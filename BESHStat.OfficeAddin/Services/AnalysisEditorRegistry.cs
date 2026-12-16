@@ -47,6 +47,8 @@ public sealed class AnalysisEditorRegistry
         Register<PassingBablokAnalysisOptions, PassingBablokOptionDraft, PassingBablokEditor>("agreement.passing-bablok.options.v1", o => new(o));
         Register<DemingAnalysisOptions, DemingOptionDraft, DemingEditor>("agreement.deming.options.v1", o => new(o));
         Register<BlandAltmanAnalysisOptions, BlandAltmanOptionDraft, BlandAltmanEditor>("agreement.bland-altman.options.v1", o => new(o));
+        Register<KappaAnalysisOptions, KappaOptionDraft, KappaEditor>("agreement.kappa.options.v1", o => new(o));
+        Register<LinAnalysisOptions, LinOptionDraft, LinEditor>("agreement.lin-concordance.options.v1", o => new(o));
         Register<IccAnalysisOptions, IccOptionDraft, IccEditor>("agreement.icc.options.v1", o => new(o));
         RegisterSampleSize("sample-size.paired-t-test.options.v1", SampleSizeFamily.PairedT);
         RegisterSampleSize("sample-size.unpaired-t-test.options.v1", SampleSizeFamily.UnpairedT);

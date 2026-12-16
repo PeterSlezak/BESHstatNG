@@ -1,0 +1,42 @@
+@using BESHStatNG.Core.Agreement
+@implements IAnalysisOptionEditor<KappaOptionDraft>
+@implements IDisposable
+@inject OfficeStrings Text
+
+<fieldset>
+    <legend>@Text["KappaOptions"]</legend>
+    <label for="kappa-weighting">@Text["KappaWeighting"]</label>
+    <select id="kappa-weighting" @bind="Draft.Weighting">
+        <option value="@KappaWeightingScheme.Unweighted">@Text["KappaUnweighted"]</option>
+        <option value="@KappaWeightingScheme.Linear">@Text["KappaLinear"]</option>
+        <option value="@KappaWeightingScheme.Quadratic">@Text["KappaQuadratic"]</option>
+        <option value="@KappaWeightingScheme.CicchettiAllison">@Text["KappaCicchettiAllison"]</option>
+        <option value="@KappaWeightingScheme.FleissCohen">@Text["KappaFleissCohen"]</option>
+    </select>
+    <label for="kappa-interval">@Text["AgreementCiMethod"]</label>
+    <select id="kappa-interval" @bind="Draft.Interval">
+        <option value="@AgreementCiMethod.Analytical">@Text["KappaAnalytical"]</option>
+        <option value="@AgreementCiMethod.Jackknife">@Text["AgreementJackknife"]</option>
+        <option value="@AgreementCiMethod.BootstrapPercentile">@Text["AgreementBootstrapPercentile"]</option>
+        <option value="@AgreementCiMethod.BootstrapBCa">@Text["AgreementBootstrapBca"]</option>
+    </select>
+    @if (Draft.UsesBootstrap)
+    {
+        <AgreementNumberOption Id="kappa-replicates" Label="@Text["AgreementReplicates"]" @bind-Value="Draft.ReplicatesText"
+                               Integer="true" Valid="@Draft.ReplicatesValid" />
+    }
+    <label for="kappa-alpha">@Text["BlockedAlpha"]</label>
+    <input id="kappa-alpha" inputmode="decimal" value="@Draft.LocalAlpha(Text.Culture)" aria-invalid="@(!Draft.AlphaValid ? "true" : "false")"
+           @onchange="args => Draft.SetLocalAlpha(args.Value?.ToString(), Text.Culture)" />
+    @if (!Draft.IsValid)
+    {
+        <p role="alert">@Text["KappaOptionsInvalid"]</p>
+    }
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public KappaOptionDraft Draft { get; set; } = default!;
+    protected override void OnInitialized() { Text.Changed += Refresh; Draft.Changed += Refresh; }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() { Text.Changed -= Refresh; Draft.Changed -= Refresh; }
+}

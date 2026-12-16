@@ -243,6 +243,14 @@ Imports System.Threading
                     AnalysisIds.BlandAltman, AddressOf BlandAltmanApplicationService.RunRange, AddressOf WrapBlandAltman),
                 New TypedAnalysisHandler(Of PreparedAgreementPairs, BlandAltmanAnalysisOptions, BlandAltmanAnalysisResult)(
                     AnalysisIds.BlandAltman, AddressOf BlandAltmanApplicationService.Run, AddressOf WrapBlandAltman),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, KappaAnalysisOptions, KappaAnalysisResult)(
+                    AnalysisIds.Kappa, AddressOf KappaApplicationService.RunRange, AddressOf WrapKappa),
+                New TypedAnalysisHandler(Of PreparedAgreementPairs, KappaAnalysisOptions, KappaAnalysisResult)(
+                    AnalysisIds.Kappa, AddressOf KappaApplicationService.Run, AddressOf WrapKappa),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, LinAnalysisOptions, LinAnalysisResult)(
+                    AnalysisIds.LinConcordance, AddressOf LinApplicationService.RunRange, AddressOf WrapLin),
+                New TypedAnalysisHandler(Of PreparedAgreementPairs, LinAnalysisOptions, LinAnalysisResult)(
+                    AnalysisIds.LinConcordance, AddressOf LinApplicationService.Run, AddressOf WrapLin),
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, IccAnalysisOptions, IccAnalysisResult)(
                     AnalysisIds.Icc, AddressOf IccApplicationService.RunRange, AddressOf WrapIcc),
                 New TypedAnalysisHandler(Of PreparedAgreementIcc, IccAnalysisOptions, IccAnalysisResult)(
@@ -406,6 +414,16 @@ Imports System.Threading
         Private Shared Function WrapBlandAltman(detail As BlandAltmanAnalysisResult) As SpreadsheetAnalysisResult
             Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.BlandAltman,
                 detail.Tables.Select(Function(table) table.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function WrapKappa(detail As KappaAnalysisResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.Kappa, detail.Tables.Select(Function(table) table.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function WrapLin(detail As LinAnalysisResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.LinConcordance, detail.Tables.Select(Function(table) table.Model).ToList(),
                 New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
         End Function
 

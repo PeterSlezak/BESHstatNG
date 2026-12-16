@@ -32,6 +32,8 @@ Option Strict On
         Public Const Icc As String = "agreement.icc"
         Public Const Deming As String = "agreement.deming"
         Public Const BlandAltman As String = "agreement.bland-altman"
+        Public Const Kappa As String = "agreement.kappa"
+        Public Const LinConcordance As String = "agreement.lin-concordance"
         Public Const SampleSizePairedTTest As String = "sample-size.paired-t-test"
         Public Const SampleSizeUnpairedTTest As String = "sample-size.unpaired-t-test"
         Public Const SampleSizeSingleProportion As String = "sample-size.single-proportion"

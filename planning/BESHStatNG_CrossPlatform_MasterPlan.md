@@ -4,6 +4,12 @@
 
 ## Current status — 16 December 2026
 
+Local main and the recorded `origin/main` identify the accepted 05.23–05.24 corrective integration in `11e058bcf19e2c7b5b911a7f6009d34f614d0aaa`, tree `b4335eddc6783977ab91dfc274680896655d6065`. Acceptance covers the approved Deming numerical corrections and the Bland–Altman within-subject target, uncertainty, omission, transformation and trend corrections. Accepted progress is **24/31 (77.4%) in Phase 05** and **150/240 (62.5%) overall**.
+
+Weighted Cohen’s kappa (05.25) and Lin’s concordance correlation (05.26) both depend on 05.20. The owner approved bounded corrections to Kappa intervals, variance and tails, and to Lin endpoints, omissions, tails and centered moments. Lin retains its binary64 tie convention. The corrected workflows remain pending software owner acceptance. Acceptance and integration of both would produce **26/31** and **152/240**. The four public sizing calculators and five internal adapters retain their scope, Phase 04A is closed, the retained FFH decision applies, and 07.11 remains planned.
+
+## Historical status — 16 December 2026 before agreement integration
+
 The owner integrated the accepted 05.21–05.22 corrective candidate directly at `0d15214234465f1a9f44a4146c14ff82f2d40c73`. Local main and the recorded remote-tracking ref identify the exact reviewed tree `1aa77dceaf8e1b507add3eb063dc4d3d8c657637` with 4,197 entries and 78 changed paths from the 05.19–05.20 base. Accepted progress is **22/31 (71.0%) in Phase 05** and **148/240 (61.7%) overall**.
 
 The owner authorized combined development of 05.23 Deming regression and 05.24 Bland–Altman agreement, both depending on 05.19. Each retains a separate scientific verdict and remains pending owner acceptance. Projected progress after acceptance and integration of both is **24/31** and **150/240**. Public activation of advanced sizing remains in later planned scope. Phase 04A remains closed, the retained R-compatible FFH decision still applies, and 07.11 remains planned.

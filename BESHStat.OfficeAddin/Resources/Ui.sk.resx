@@ -450,6 +450,8 @@
   <data name="AgreementTestSd" xml:space="preserve"><value>Smerodajná odchýlka merania testu Y</value></data>
   <data name="DemingPairs" xml:space="preserve"><value>Referenčné a testované merania sa párujú podľa riadka hárka.</value></data>
   <data name="BlandAltmanPairs" xml:space="preserve"><value>Pred zmenou mierky sa od testovaného merania odčíta referenčné.</value></data>
+  <data name="KappaPairs" xml:space="preserve"><value>Hodnotenia sa párujú podľa riadka hárka. Skontrolujte zahrnuté dvojice a poradie kategórií.</value></data>
+  <data name="LinPairs" xml:space="preserve"><value>Referenčné a testované merania sa párujú podľa riadka hárka. V oboch stĺpcoch použite rovnaké jednotky.</value></data>
   <data name="DemingOptions" xml:space="preserve"><value>Možnosti Demingovej regresie</value></data>
   <data name="DemingVariance" xml:space="preserve"><value>Model chyby merania</value></data>
   <data name="DemingConstantLambda" xml:space="preserve"><value>Konštantný pomer rozptylov chýb</value></data>
@@ -500,4 +502,19 @@
   <data name="BlandLowerLimit" xml:space="preserve"><value>Dolná rozhodovacia hranica na vybranej stupnici</value></data>
   <data name="BlandUpperLimit" xml:space="preserve"><value>Horná rozhodovacia hranica na vybranej stupnici</value></data>
   <data name="BlandOptionsInvalid" xml:space="preserve"><value>Skontrolujte alfa (0,001–0,999), minimá opakovaných meraní, počet výberov (200–10 000 000) a poradie hraníc na vybranej stupnici.</value></data>
+  <data name="KappaOptions" xml:space="preserve"><value>Možnosti kappa</value></data>
+  <data name="KappaWeighting" xml:space="preserve"><value>Váhy zhody</value></data>
+  <data name="KappaUnweighted" xml:space="preserve"><value>Bez váh</value></data>
+  <data name="KappaLinear" xml:space="preserve"><value>Lineárne</value></data>
+  <data name="KappaQuadratic" xml:space="preserve"><value>Kvadratické</value></data>
+  <data name="KappaCicchettiAllison" xml:space="preserve"><value>Cicchetti–Allison</value></data>
+  <data name="KappaFleissCohen" xml:space="preserve"><value>Fleiss–Cohen</value></data>
+  <data name="KappaAnalytical" xml:space="preserve"><value>Analytický</value></data>
+  <data name="KappaOptionsInvalid" xml:space="preserve"><value>Skontrolujte hladinu spoľahlivosti a počet opakovaní.</value></data>
+  <data name="KappaRaterOne" xml:space="preserve"><value>Prvý hodnotiteľ</value></data>
+  <data name="KappaRaterTwo" xml:space="preserve"><value>Druhý hodnotiteľ</value></data>
+  <data name="LinOptions" xml:space="preserve"><value>Možnosti konkordancie</value></data>
+  <data name="LinNull" xml:space="preserve"><value>Konkordancia v nulovej hypotéze</value></data>
+  <data name="LinAnalytical" xml:space="preserve"><value>Analytický (Fisherova aproximácia z)</value></data>
+  <data name="LinOptionsInvalid" xml:space="preserve"><value>Zadajte nulovú konkordanciu od −0,99 do 0,99, platnú hladinu spoľahlivosti a počet opakovaní.</value></data>
 </root>

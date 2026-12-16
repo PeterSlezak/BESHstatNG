@@ -3,6 +3,7 @@ Option Explicit On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
+Imports System.Numerics
 Imports BESHStatNG.Core.AppInfrastructure
 Imports BESHStatNG.Core.Resampling
 
@@ -194,6 +195,7 @@ Namespace Agreement
             ValidateOptions(Me.pOptions)
             Me.pComputationNotes.Clear()
             Me.pBootstrapRunInfo = Nothing
+            pIntervalUnavailableReason = Nothing
 
             If Me.pOptions.SubjectIds IsNot Nothing Then
                 CoreServices.Errors.LogAndThrow(New NotSupportedException("Repeated-measures/clustered Lin concordance is not implemented in this first version. Supply independent paired measurements only."))
@@ -208,23 +210,31 @@ Namespace Agreement
                 CoreServices.Errors.LogAndThrow(New InvalidOperationException("Fewer than 3 finite paired observations remain after filtering."))
             End If
 
-            Dim core = ComputeLinConcordanceCore(Me.pFilteredReference, Me.pFilteredTest)
+            Dim z As Double
+            Dim core = CalculateLinMoments(Me.pFilteredReference, Me.pFilteredTest, z)
+            Dim n = Me.pFilteredReference.Length
             Dim ci As ConfidenceIntervalResult
             If Me.pOptions.CiMethod = AgreementCiMethod.BootstrapPercentile OrElse Me.pOptions.CiMethod = AgreementCiMethod.BootstrapBCa Then
                 Dim boot As ScalarResamplingResult = BootstrapConcordanceResamplingResult(Me.pFilteredReference,
                                                                                Me.pFilteredTest, Me.pOptions, progress, randomSeed)
                 Me.pBootstrapRunInfo = boot.RunInfo
                 If Me.pOptions.CiMethod = AgreementCiMethod.BootstrapBCa Then
-                    Dim jk As ScalarResamplingResult = JackknifeConcordanceResamplingResult(Me.pFilteredReference, Me.pFilteredTest, Me.pOptions)
-                    ci = boot.ToBcaConfidenceInterval(pOptions.Alpha, jk.ResampledStatistics)
-                    ResamplingCore.AppendNote(Me.pBootstrapRunInfo, $"BCa acceleration derived from {jk.ReplicateCount} leave-one-out jackknife replicates.")
+                    ci = BcaInterval(boot, n, progress)
                 Else
                     ci = boot.ToPercentileConfidenceInterval(pOptions.Alpha)
                 End If
+                ci.StdErr = BootstrapStandardError(boot.ResampledStatistics)
             Else
-                ci = ComputeConcordanceConfidenceInterval(core.Concordance, Me.pFilteredReference.Length, Me.pOptions)
+                ci = FisherInterval(core.Concordance, z, n, pOptions)
+                If n <= 3 Then
+                    pIntervalUnavailableReason = "The analytical Fisher interval requires at least four eligible pairs."
+                ElseIf Double.IsNaN(z) Then
+                    pIntervalUnavailableReason = "The analytical Fisher interval is undefined at exact concordance of +1 or -1."
+                End If
             End If
-            Dim ht = ComputeHypothesisTest(core.Concordance, Me.pFilteredReference.Length, Me.pOptions)
+            Dim ht = FisherTest(core.Concordance, z, n, pOptions)
+            If pIntervalUnavailableReason IsNot Nothing Then pComputationNotes.Add(pIntervalUnavailableReason)
+            If ht.Pvalue = 0.0R Then pComputationNotes.Add("The two-sided probability is smaller than the representable range.")
 
             If Me.pDroppedPairCount > 0 Then
                 Me.pComputationNotes.Add($"Dropped {Me.pDroppedPairCount} non-finite pair(s) by pairwise complete-case filtering.")
@@ -260,6 +270,54 @@ Namespace Agreement
 
             Me.pIsFitted = True
             Return Me.pResult
+        End Function
+
+        Private pIntervalUnavailableReason As String
+
+        Friend ReadOnly Property FittedIntervalUnavailableReason As String
+            Get
+                Return pIntervalUnavailableReason
+            End Get
+        End Property
+
+        Private Function BcaInterval(boot As ScalarResamplingResult, n As Integer, progress As IProgressReporter) As ConfidenceIntervalResult
+            If n = 3 Then
+                pIntervalUnavailableReason = "BCa omissions: 0 valid, 3 failed of 3 expected. Every deletion must retain at least three eligible pairs."
+            Else
+                Dim jk = JackknifeConcordanceResamplingResult(pFilteredReference, pFilteredTest, pOptions, progress)
+                Dim valid = jk.ReplicateCount
+                If valid <> n Then
+                    pIntervalUnavailableReason = $"BCa omissions: {valid} valid, {n - valid} failed of {n} expected. An omission leaves a constant measurement column."
+                ElseIf jk.ResampledStatistics.Min() = jk.ResampledStatistics.Max() Then
+                    pIntervalUnavailableReason = $"BCa omissions: {n} valid, 0 failed of {n} expected. Acceleration is undefined for identical omission statistics."
+                Else
+                    pComputationNotes.Add($"BCa omissions: {n} valid, 0 failed of {n} expected.")
+                    Dim anchor = jk.ResampledStatistics(0)
+                    Dim centered = jk.ResampledStatistics.Select(Function(value) value - anchor).ToArray()
+                    Dim scale = centered.Select(Function(value) Math.Abs(value)).Max()
+                    ' Acceleration is invariant to translation and positive scaling.
+                    ' Leave the resampled values untouched for the exact midrank.
+                    Return boot.ToBcaConfidenceInterval(pOptions.Alpha, centered.Select(Function(value) value / scale).ToArray())
+                End If
+            End If
+            Return New ConfidenceIntervalResult With {.Estimate = boot.ObservedStatistic, .alpha = pOptions.Alpha,
+                .StdErr = Double.NaN, .LowerLimit = Double.NaN, .UpperLimit = Double.NaN}
+        End Function
+
+        Private Shared Function BootstrapStandardError(values As Double()) As Double
+            Dim scale = values.Select(Function(value) Math.Abs(value)).Max()
+            If scale = 0.0R Then Return 0.0R
+            Dim origin = values(0) / scale
+            Dim sum As CompensatedTotal, squares As CompensatedTotal
+            For Each value In values
+                sum.Add(value / scale - origin)
+            Next
+            Dim center = sum.Value / values.Length
+            For Each value In values
+                Dim offset = (value / scale - origin) - center
+                squares.Add(offset * offset)
+            Next
+            Return Math.Sqrt(squares.Value / (values.Length - 1)) * scale
         End Function
 
         ''' <summary>
@@ -442,7 +500,8 @@ Namespace Agreement
 
         Friend Shared Function JackknifeConcordanceResamplingResult(reference As Double(),
                                                             test As Double(),
-                                                            opts As LinConcordanceOptions) As ScalarResamplingResult
+                                                            opts As LinConcordanceOptions,
+                                                            Optional progress As IProgressReporter = Nothing) As ScalarResamplingResult
             If reference Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(reference)))
             If test Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(test)))
             If reference.Length <> test.Length Then
@@ -451,6 +510,8 @@ Namespace Agreement
             If opts Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(opts)))
 
             Dim jkOpts As New JackknifeOptions With {.Alpha = opts.Alpha}
+            Dim checkProgress As Action(Of Integer, Integer) = Nothing
+            If progress IsNot Nothing Then checkProgress = Sub(completed, requested) progress.Report(100)
             Dim result As ScalarResamplingResult = ResamplingJackknifeRunner.RunScalarJackknife(
                 reference.Length,
                 Function(idx As Integer())
@@ -460,7 +521,7 @@ Namespace Agreement
                 jkOpts,
                 "Lin concordance correlation",
                 "Lin CCC jackknife",
-                2)
+                2, checkProgress)
 
             result.ObservedStatistic = ComputeLinConcordanceCore(reference, test).Concordance
             Return result
@@ -497,6 +558,14 @@ Namespace Agreement
                                                                                 MeanTest As Double,
                                                                                 SDReference As Double,
                                                                                 SDTest As Double)
+            Dim z As Double
+            Return CalculateLinMoments(reference, test, z)
+        End Function
+
+        Private Shared Function CalculateLinMoments(reference As Double(), test As Double(),
+                                                    ByRef fisher As Double) As (Concordance As Double, PearsonR As Double,
+                BiasCorrectionFactor As Double, LocationShift As Double, ScaleShift As Double,
+                MeanReference As Double, MeanTest As Double, SDReference As Double, SDTest As Double)
             If reference Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(reference)))
             If test Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(test)))
             If reference.Length <> test.Length Then
@@ -507,37 +576,136 @@ Namespace Agreement
             End If
 
             Dim n As Integer = reference.Length
-            Dim meanX As Double = reference.Average()
-            Dim meanY As Double = test.Average()
-            Dim varX As Double = variance(reference)
-            Dim varY As Double = variance(test)
-            Dim sdX As Double = Math.Sqrt(varX)
-            Dim sdY As Double = Math.Sqrt(varY)
-
-            If varX <= 0.0 OrElse varY <= 0.0 Then
+            Dim xExponent = ScaleExponent(reference), yExponent = ScaleExponent(test)
+            Dim commonExponent = Math.Max(xExponent, yExponent)
+            Dim xScale = Math.Pow(2.0R, xExponent), yScale = Math.Pow(2.0R, yExponent)
+            Dim commonScale = Math.Pow(2.0R, commonExponent)
+            Dim anchorX = reference(0) / xScale, anchorY = test(0) / yScale
+            Dim xSum As CompensatedTotal, ySum As CompensatedTotal, differenceSum As CompensatedTotal
+            Dim identical = True
+            For i As Integer = 0 To n - 1
+                xSum.Add(reference(i) / xScale - anchorX)
+                ySum.Add(test(i) / yScale - anchorY)
+                differenceSum.Add(reference(i) / commonScale)
+                differenceSum.Add(-test(i) / commonScale)
+                identical = identical AndAlso reference(i) = test(i)
+            Next
+            Dim centeredMeanX = xSum.Value / n, centeredMeanY = ySum.Value / n
+            Dim meanDifference = differenceSum.Value / n
+            Dim xSquares As CompensatedTotal, ySquares As CompensatedTotal, products As CompensatedTotal
+            For i As Integer = 0 To n - 1
+                Dim dx = (reference(i) / xScale - anchorX) - centeredMeanX
+                Dim dy = (test(i) / yScale - anchorY) - centeredMeanY
+                xSquares.Add(dx * dx)
+                ySquares.Add(dy * dy)
+                products.Add(dx * dy)
+            Next
+            If xSquares.Value <= 0.0R OrElse ySquares.Value <= 0.0R Then
                 CoreServices.Errors.LogAndThrow(New InvalidOperationException("Lin concordance is undefined when either method has zero sample variance."))
             End If
-
-            Dim covXY As Double = 0.0
-            For i As Integer = 0 To n - 1
-                covXY += (reference(i) - meanX) * (test(i) - meanY)
-            Next
-            covXY /= (n - 1)
-
-            Dim pearsonR As Double = covXY / (sdX * sdY)
-            Dim denominator As Double = varX + varY + (meanX - meanY) * (meanX - meanY)
-            If denominator <= 0.0 Then
-                CoreServices.Errors.LogAndThrow(New InvalidOperationException("Lin concordance denominator is non-positive; check the supplied data."))
+            Dim sdX = Math.Sqrt(xSquares.Value / (n - 1)), sdY = Math.Sqrt(ySquares.Value / (n - 1))
+            Dim pearsonR = Math.Max(-1.0R, Math.Min(1.0R, products.Value / (Math.Sqrt(xSquares.Value) * Math.Sqrt(ySquares.Value))))
+            Dim commonX = ScaleByPowerOfTwo(sdX, xExponent - commonExponent)
+            Dim commonY = ScaleByPowerOfTwo(sdY, yExponent - commonExponent)
+            Dim magnitude = Math.Max(Math.Abs(meanDifference), Math.Max(commonX, commonY))
+            Dim sx = commonX / magnitude, sy = commonY / magnitude, location = meanDifference / magnitude
+            Dim denominator = sx * sx + sy * sy + location * location
+            Dim cb = Math.Min(1.0R, 2.0R * sx * sy / denominator)
+            Dim rhoC = pearsonR * cb
+            If identical Then
+                rhoC = 1.0R
+                fisher = Double.NaN
+            ElseIf Math.Abs(rhoC) >= 0.99999R Then
+                ' Near either endpoint, rounding the coefficient first loses
+                ' information used by Fisher inference. Use the exact dyadic gap.
+                RefineEndpoint(reference, test, rhoC, fisher)
+            Else
+                fisher = FisherCoordinate(rhoC)
             End If
 
-            Dim rhoC As Double = (2.0 * covXY) / denominator
-            rhoC = ClampToOpenUnitInterval(rhoC)
+            Dim halfExponent = (xExponent + yExponent) \ 2
+            Dim fraction = (xExponent + yExponent) / 2.0R - halfExponent
+            Dim u = ScaleByPowerOfTwo(meanDifference / (Math.Sqrt(sdX * sdY) * Math.Pow(2.0R, fraction)),
+                                      commonExponent - halfExponent)
+            Dim v = ScaleByPowerOfTwo(sdX / sdY, xExponent - yExponent)
+            Return (rhoC, pearsonR, cb, u, v, (anchorX + centeredMeanX) * xScale, (anchorY + centeredMeanY) * yScale,
+                    sdX * xScale, sdY * yScale)
+        End Function
 
-            Dim u As Double = (meanX - meanY) / Math.Sqrt(sdX * sdY)
-            Dim v As Double = sdX / sdY
-            Dim cb As Double = 2.0 / (v + (1.0 / v) + (u * u))
+        Private Structure CompensatedTotal
+            Private sum As Double
+            Private correction As Double
 
-            Return (rhoC, pearsonR, cb, u, v, meanX, meanY, sdX, sdY)
+            Public Sub Add(value As Double)
+                Dim combined = sum + value
+                If Math.Abs(sum) >= Math.Abs(value) Then
+                    correction += (sum - combined) + value
+                Else
+                    correction += (value - combined) + sum
+                End If
+                sum = combined
+            End Sub
+
+            Public ReadOnly Property Value As Double
+                Get
+                    Return sum + correction
+                End Get
+            End Property
+        End Structure
+
+        Private Shared Function ScaleExponent(values As Double()) As Integer
+            Dim largest = 0.0R
+            For Each value In values
+                largest = Math.Max(largest, Math.Abs(value))
+            Next
+            Dim encoded = CInt(BitConverter.DoubleToInt64Bits(largest) >> 52)
+            Return Math.Max(1, encoded) - 1023
+        End Function
+
+        Private Shared Function ScaleByPowerOfTwo(value As Double, exponent As Integer) As Double
+            Dim leading = Math.Max(-1022, Math.Min(1023, exponent))
+            Return (value * Math.Pow(2.0R, exponent - leading)) * Math.Pow(2.0R, leading)
+        End Function
+
+        Private Shared Sub RefineEndpoint(x As Double(), y As Double(), ByRef coefficient As Double, ByRef fisher As Double)
+            Dim xTotal, yTotal, xSquares, ySquares, pairedProducts As BigInteger
+            For i As Integer = 0 To x.Length - 1
+                Dim a = Binary64Units(x(i)), b = Binary64Units(y(i))
+                xTotal += a
+                yTotal += b
+                xSquares += a * a
+                ySquares += b * b
+                pairedProducts += a * b
+            Next
+            Dim n As BigInteger = x.Length
+            Dim difference = xTotal - yTotal
+            Dim total = n * (n * (xSquares + ySquares) - xTotal * xTotal - yTotal * yTotal) +
+                (n - BigInteger.One) * difference * difference
+            Dim covariance = 2 * n * (n * pairedProducts - xTotal * yTotal)
+            Dim magnitude = BigInteger.Abs(covariance)
+            Dim gap = total - magnitude
+            If gap.IsZero Then
+                coefficient = covariance.Sign
+                fisher = Double.NaN
+            Else
+                Dim logGap = BigInteger.Log(gap)
+                coefficient = covariance.Sign * (1.0R - Math.Exp(logGap - BigInteger.Log(total)))
+                fisher = 0.5R * covariance.Sign * (BigInteger.Log(total + magnitude) - logGap)
+            End If
+        End Sub
+
+        ' Express each binary64 input as an integer multiple of 2^-1074.
+        Private Shared Function Binary64Units(value As Double) As BigInteger
+            Dim bits = BitConverter.DoubleToInt64Bits(value)
+            Dim exponent = CInt((bits >> 52) And &H7FFL)
+            Dim fraction As New BigInteger(bits And &HFFFFFFFFFFFFFL)
+            If exponent <> 0 Then fraction = (fraction + (BigInteger.One << 52)) << (exponent - 1)
+            Return If(bits < 0, BigInteger.Negate(fraction), fraction)
+        End Function
+
+        Private Shared Function FisherCoordinate(coefficient As Double) As Double
+            ' The cubic correction below this scale is smaller than the binary64 precision.
+            Return If(Math.Abs(coefficient) < 0.00000001R, coefficient, Atanh(coefficient))
         End Function
 
         ''' <summary>
@@ -567,21 +735,24 @@ Namespace Agreement
                 CoreServices.Errors.LogAndThrow(New ArgumentOutOfRangeException(NameOf(n), "At least 3 observations are required for concordance inference."))
             End If
             If opts Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(opts)))
+            Return FisherInterval(concordance, FisherCoordinate(concordance), n, opts)
+        End Function
 
+        Private Shared Function FisherInterval(concordance As Double, z As Double, n As Integer,
+                                               opts As LinConcordanceOptions) As ConfidenceIntervalResult
             If opts.CiMethod = AgreementCiMethod.Analytical OrElse opts.CiMethod = AgreementCiMethod.Jackknife Then
                 Dim out As New ConfidenceIntervalResult With {
                     .Estimate = concordance,
                     .alpha = opts.Alpha
                 }
 
-                If n <= 3 Then
+                If n <= 3 OrElse Double.IsNaN(z) Then
                     out.StdErr = Double.NaN
                     out.LowerLimit = Double.NaN
                     out.UpperLimit = Double.NaN
                     Return out
                 End If
 
-                Dim z As Double = Atanh(ClampToOpenUnitInterval(concordance))
                 Dim se As Double = 1.0 / Math.Sqrt(n - 3.0)
                 Dim crit As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - opts.Alpha / 2.0)
 
@@ -615,21 +786,25 @@ Namespace Agreement
                                                      n As Integer,
                                                      opts As LinConcordanceOptions) As TestResult
             If opts Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(opts)))
+            Return FisherTest(concordance, FisherCoordinate(concordance), n, opts)
+        End Function
 
-            If n <= 3 Then
+        Private Shared Function FisherTest(concordance As Double, z As Double, n As Integer,
+                                           opts As LinConcordanceOptions) As TestResult
+            If n <= 3 OrElse Double.IsNaN(z) Then
                 Return New TestResult With {
                     .TestStatistics1 = Double.NaN,
                     .TestStatistics2 = concordance,
                     .DF1 = n,
                     .Pvalue = Double.NaN,
-                    .strSpecialInformation = "Approximate Fisher z-style hypothesis test requires at least 4 paired observations."
+                    .strSpecialInformation = If(n <= 3, "Approximate Fisher z-style hypothesis test requires at least 4 paired observations.",
+                        "The Fisher-style test is undefined at exact concordance of +1 or -1.")
                 }
             End If
 
-            Dim zObs As Double = Atanh(ClampToOpenUnitInterval(concordance))
-            Dim zNull As Double = Atanh(ClampToOpenUnitInterval(opts.NullConcordance))
-            Dim zStat As Double = (zObs - zNull) * Math.Sqrt(n - 3.0)
-            Dim p As Double = 2.0 * (1.0 - Global.BESHStatNG.Core.distributions.PNorm(Math.Abs(zStat)))
+            Dim zNull = FisherCoordinate(opts.NullConcordance)
+            Dim zStat = (z - zNull) * Math.Sqrt(n - 3.0R)
+            Dim p = AgreementHelpers.TwoSidedNormalProbability(zStat)
 
             Return New TestResult With {
                 .TestStatistics1 = zStat,
@@ -640,19 +815,6 @@ Namespace Agreement
             }
         End Function
 
-        ''' <summary>
-        ''' Clamps a concordance-like coefficient to the open interval (-1, 1).
-        ''' </summary>
-        ''' <param name="x">Value to clamp.</param>
-        ''' <returns>
-        ''' The original value when it already lies strictly between -1 and 1; otherwise a numerically safe boundary value.
-        ''' </returns>
-        Friend Shared Function ClampToOpenUnitInterval(x As Double) As Double
-            Const eps As Double = 0.000000000001
-            If x <= -1.0 Then Return -1.0 + eps
-            If x >= 1.0 Then Return 1.0 - eps
-            Return x
-        End Function
     End Class
 
 End Namespace

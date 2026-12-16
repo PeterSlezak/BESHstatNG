@@ -837,18 +837,26 @@ Namespace WorksheetFunctions
         ''' <remarks>
         ''' <para>
         ''' Lin's concordance correlation coefficient combines precision and accuracy into a single agreement statistic:
-        ''' <c>rho_c = rho * C_b</c>, where <c>rho</c> is Pearson correlation and <c>C_b</c> is a bias-correction factor that shrinks the value when the fitted points deviate from the 45-degree line of equality.
+        ''' <c>rho_c = rho * C_b</c>, where <c>rho</c> is Pearson correlation and <c>C_b</c> is a bias-correction factor for differences in location and scale.
         ''' </para>
         ''' <para>
         ''' An equivalent moment-based formula is
-        ''' <c>rho_c = 2*s_xy / (s_x^2 + s_y^2 + (xbar - ybar)^2)</c>.
+        ''' <c>rho_c = 2*s_xy / (s_x^2 + s_y^2 + (xbar - ybar)^2)</c>. Variances and covariance use the sample divisor n-1.
+        ''' X is the reference. Location shift uses mean(X) minus mean(Y), and scale shift is SD(X)/SD(Y).
         ''' </para>
         ''' <para>
         ''' Use this function when you want a full worksheet report containing the concordance estimate, decomposition into precision and accuracy,
         ''' confidence interval, and hypothesis test. Missing or non-numeric pairs are removed pairwise before fitting.
         ''' </para>
         ''' <para>
-        ''' The procedure is intended for paired continuous measurements on the same items. It does not replace a full repeated-measures concordance model.
+        ''' Supply at least three complete, finite pairs with variation in both columns. The analytical Fisher approximation needs more than three pairs for inference.
+        ''' The worksheet <c>jackknife</c> selector uses that analytical approximation. Bootstrap resamples complete pairs and supports a reproducible seed.
+        ''' </para>
+        ''' <para>
+        ''' Exact signed endpoints are valid estimates and bootstrap limits. Fisher inference is unavailable at an exact endpoint.
+        ''' BCa uses exact binary64 midranks and requires a complete, nondegenerate set of omissions, each with at least three eligible pairs.
+        ''' Unavailable intervals retain available point and report fields. A numeric zero probability indicates underflow.
+        ''' See the Lin concordance method page for the Office safeguards and the limits of the historical worksheet calculation.
         ''' </para>
         ''' </remarks>
         <ExcelFunction(
@@ -887,7 +895,7 @@ Namespace WorksheetFunctions
         End Function
 
         ''' <summary>
-        ''' Returns the numerical value of Lin's concordance correlation coefficient together with interval information.
+        ''' Returns the numerical value of Lin's concordance correlation coefficient.
         ''' </summary>
         ''' <param name="x">One-column range of reference-method values.</param>
         ''' <param name="y">One-column range of test-method values.</param>
@@ -896,11 +904,14 @@ Namespace WorksheetFunctions
         ''' <param name="nullConcordance">Optional null concordance value for the associated hypothesis test.</param>
         ''' <param name="bootstrapReplicates">Optional bootstrap replicate count.</param>
         ''' <param name="randomSeed">Optional integer seed for reproducible bootstrap resampling.</param>
-        ''' <returns>A compact spill range containing the concordance estimate, confidence interval, and related scalar summaries.</returns>
+        ''' <returns>A scalar concordance coefficient when the inherited worksheet fit completes.</returns>
         ''' <remarks>
         ''' <para>
         ''' This is the compact numeric companion to <c>BESH.AGREE.LINCCC_FIT</c>. The main estimand is
         ''' <c>rho_c = rho * C_b</c>, where values close to 1 indicate strong agreement and values near 0 indicate poor concordance.
+        ''' </para>
+        ''' <para>
+        ''' The optional interval and seed arguments are inherited fit controls. Use the FIT function for confidence limits, decomposition, and hypothesis results.
         ''' </para>
         ''' </remarks>
         <ExcelFunction(
@@ -971,6 +982,16 @@ Namespace WorksheetFunctions
         ''' Use weighted kappa for ordinal categories where near-disagreements are less severe than far-apart disagreements.
         ''' Missing or blank category pairs are removed pairwise before fitting.
         ''' </para>
+        ''' <para>
+        ''' The worksheet defaults are quadratic weights and an analytical interval. Supply categories in the intended order when using ordinal weights.
+        ''' With no category list, order follows first encounter in the paired ratings. The custom token requires a custom matrix that this worksheet signature cannot supply.
+        ''' </para>
+        ''' <para>
+        ''' BCa bias uses the fraction of resamples strictly below the observed kappa. Ties are excluded from that count.
+        ''' Jackknife and BCa acceleration require every paired omission to give a valid estimate.
+        ''' Exact zero analytical variance gives a singleton interval and an unavailable Wald test. Small positive probabilities use the direct normal tail.
+        ''' The Cohen's / Weighted Kappa method page explains the Office safeguards and retained worksheet behavior.
+        ''' </para>
         ''' </remarks>
         <ExcelFunction(
             Name:="BESH.AGREE.KAPPA_FIT",
@@ -1011,7 +1032,7 @@ Namespace WorksheetFunctions
         End Function
 
         ''' <summary>
-        ''' Returns the numerical value of Cohen's kappa or weighted kappa together with interval information.
+        ''' Returns the numerical value of Cohen's kappa or weighted kappa.
         ''' </summary>
         ''' <param name="rater1">One-column range containing the first set of paired ratings.</param>
         ''' <param name="rater2">One-column range containing the second set of paired ratings.</param>
@@ -1021,7 +1042,7 @@ Namespace WorksheetFunctions
         ''' <param name="categories">Optional ordered category list for ordinal weighting.</param>
         ''' <param name="bootstrapReplicates">Optional bootstrap replicate count.</param>
         ''' <param name="randomSeed">Optional integer seed for reproducible bootstrap resampling.</param>
-        ''' <returns>A compact spill range containing the kappa estimate, confidence interval, and key scalar summaries.</returns>
+        ''' <returns>A scalar kappa coefficient when the inherited worksheet fit completes.</returns>
         ''' <remarks>
         ''' <para>
         ''' Kappa measures agreement beyond chance for paired categorical ratings on the same items.
@@ -1029,6 +1050,10 @@ Namespace WorksheetFunctions
         ''' </para>
         ''' <para>
         ''' Weighted versions are intended for ordinal ratings where disagreements have different severities.
+        ''' </para>
+        ''' <para>
+        ''' The default weighting is quadratic. An explicit category list controls the ordinal weights.
+        ''' Use <c>BESH.AGREE.KAPPA_FIT</c> for the confidence interval, agreement proportions, and category matrices.
         ''' </para>
         ''' </remarks>
         <ExcelFunction(

@@ -254,6 +254,7 @@ Imports System.Globalization
             Dim categorical As CategoricalAnalysisResult = Nothing
             Dim pb As PassingBablokAnalysisResult = Nothing, icc As IccAnalysisResult = Nothing
             Dim deming As DemingAnalysisResult = Nothing, bland As BlandAltmanAnalysisResult = Nothing
+            Dim kappa As KappaAnalysisResult = Nothing, lin As LinAnalysisResult = Nothing
             Dim sampleSize As SampleSizePreparedResult = Nothing
             If source.TypedDetail IsNot Nothing Then
                 source.TypedDetail.TryGet(paired)
@@ -266,6 +267,8 @@ Imports System.Globalization
                 source.TypedDetail.TryGet(icc)
                 source.TypedDetail.TryGet(deming)
                 source.TypedDetail.TryGet(bland)
+                source.TypedDetail.TryGet(kappa)
+                source.TypedDetail.TryGet(lin)
                 source.TypedDetail.TryGet(sampleSize)
             End If
             Dim items As New List(Of OutputArtifact)()
@@ -276,7 +279,8 @@ Imports System.Globalization
                             If(repeated IsNot Nothing AndAlso table.Index = 0, PortableOutputCodec.RepeatedMeasuresTableId,
                             If(friedman IsNot Nothing AndAlso table.Index = 0, PortableOutputCodec.FriedmanTableId,
                                "table-" & If(categorical IsNot Nothing OrElse pb IsNot Nothing OrElse icc IsNot Nothing OrElse
-                                   deming IsNot Nothing OrElse bland IsNot Nothing OrElse sampleSize IsNot Nothing, source.AnalysisId & "-", "") &
+                                   deming IsNot Nothing OrElse bland IsNot Nothing OrElse kappa IsNot Nothing OrElse lin IsNot Nothing OrElse
+                                   sampleSize IsNot Nothing, source.AnalysisId & "-", "") &
                                table.Index.ToString(CultureInfo.InvariantCulture))))))
                 Dim caption = If(id = PortableOutputCodec.WilcoxonTableId,
                     PortableOutputCodec.WilcoxonCaption(wilcoxon.Input.FirstName, wilcoxon.Input.SecondName), Nothing)
@@ -330,6 +334,8 @@ Imports System.Globalization
                     items.Add(deming.PlotArtifact)
                 ElseIf bland IsNot Nothing AndAlso bland.PlotArtifact IsNot Nothing Then
                     items.Add(bland.PlotArtifact)
+                ElseIf lin IsNot Nothing AndAlso lin.PlotArtifact IsNot Nothing Then
+                    items.Add(lin.PlotArtifact)
                 ElseIf paired IsNot Nothing Then
                     items.AddRange(paired.PlotArtifacts)
                 ElseIf repeated IsNot Nothing Then

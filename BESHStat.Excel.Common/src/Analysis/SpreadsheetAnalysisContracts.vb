@@ -38,6 +38,8 @@ Imports System.Collections.Generic
         SampleSizeIndependentProportions = 24
         Deming = 25
         BlandAltman = 26
+        Kappa = 27
+        LinConcordance = 28
     End Enum
 
     ''' <summary>

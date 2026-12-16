@@ -10,6 +10,165 @@ namespace BESHStat.OfficeAddin.Tests;
 public sealed class AgreementWorkflowTests
 {
     [TestMethod]
+    public async Task KappaRetainsTypedAlignedRatingsAndWritesOnlyAfterInspection()
+    {
+        var pairs = new[] { (20, "=High", "=High"), (5, "=High", "Low"), (5, "Low", "=High"), (20, "Low", "Low") };
+        var first = pairs.SelectMany(group => Enumerable.Repeat<object?[]>([group.Item2], group.Item1)).ToList();
+        var second = pairs.SelectMany(group => Enumerable.Repeat<object?[]>([group.Item3], group.Item1)).ToList();
+        first.Insert(4, [null]);
+        second.Insert(4, ["Low"]);
+        first.InsertRange(0, [[999], ["First rater"]]);
+        second.Insert(0, ["Second rater"]);
+        var sources = new[] { Range(6, 1, first.ToArray()), Range(7, 4, second.ToArray()) };
+        var descriptor = AnalysisCatalog.GetById(AnalysisIds.Kappa);
+        using var draft = (KappaOptionDraft)new AnalysisEditorRegistry().Create(descriptor)!.Draft;
+        var host = SourceHost(sources, paired: true);
+        var workbook = new AnalysisPilotTests.Workbook(sources[0]);
+        await using var state = new AnalysisPilotState(descriptor, draft, workbook, host);
+        SetReferences(state, sources, paired: true);
+        await state.ValidateAsync();
+        Assert.IsTrue(state.CanRun, state.Code);
+        CollectionAssert.AreEqual(Enumerable.Range(8, 51).Where(row => row != 12).ToArray(),
+            ((PreparedAgreementPairs)state.PreparedAgreementInput!).Pairs.Select(pair => pair.Reference.Origin.WorksheetRow).ToArray());
+        await state.RunAsync();
+        Assert.AreEqual("analysis.completed", state.Code);
+        Assert.IsNull(state.AgreementWriteBlockReason);
+        Assert.AreEqual(0, state.Plots.Count);
+        var wire = CheckDocument(state);
+        await WriteAfterInspect(state, workbook);
+        Assert.AreEqual(.6, FindResult(workbook.Plan!, "Kappa").Value.NumberValue!.Value, 1e-12);
+        Assert.AreEqual(1, host.AgreementReads);
+        Capture("cohens-kappa", sources, wire, workbook, host.Plots, newWorkflow: true);
+
+        draft.Interval = AgreementCiMethod.BootstrapBCa;
+        draft.ReplicatesText = "200";
+        Assert.IsFalse(state.Current || state.CanWrite);
+        await state.ValidateAsync();
+        await state.RunAsync();
+        Assert.AreEqual("analysis.completed", state.Code);
+        Assert.IsNull(state.AgreementWriteBlockReason);
+        var bca = CheckDocument(state);
+        await WriteAfterInspect(state, workbook);
+        Assert.AreEqual(.6, FindResult(workbook.Plan!, "Kappa").Value.NumberValue!.Value, 1e-12);
+        Assert.IsNotNull(FindResult(workbook.Plan!, "Kappa", 2).Value.NumberValue);
+        Assert.AreEqual(2, workbook.Writes);
+        Capture("cohens-kappa-corrected-bca", sources, bca, workbook, host.Plots, newWorkflow: true);
+    }
+
+    [TestMethod]
+    public async Task LinWritesOneImmutableFitAndRejectsClippedEndpoints()
+    {
+        var sources = new[] {
+            Range(6, 1, [999], ["Reference"], [3], [5], [null], [8], [9], [null], [13], [16]),
+            Range(7, 4, ["Test"], [4], [4], [5], [9], [12], [7], [10], [19], [999])
+        };
+        var descriptor = AnalysisCatalog.GetById(AnalysisIds.LinConcordance);
+        using var draft = (LinOptionDraft)new AnalysisEditorRegistry().Create(descriptor)!.Draft;
+        var host = SourceHost(sources, paired: true);
+        var workbook = new AnalysisPilotTests.Workbook(sources[0]);
+        await using var state = new AnalysisPilotState(descriptor, draft, workbook, host);
+        SetReferences(state, sources, paired: true);
+        await state.ValidateAsync();
+        Assert.IsTrue(state.CanRun, state.Code);
+        CollectionAssert.AreEqual(new[] { 8, 9, 11, 12, 14, 15 },
+            ((PreparedAgreementPairs)state.PreparedAgreementInput!).Pairs.Select(pair => pair.Reference.Origin.WorksheetRow).ToArray());
+        await state.RunAsync();
+        Assert.AreEqual("analysis.completed", state.Code);
+        Assert.IsNull(state.AgreementWriteBlockReason);
+        var plot = state.Plots.Single();
+        Assert.AreEqual("lin-concordance", plot.ReferenceKey);
+        Assert.IsTrue(state.PreviewPlot(plot)?.Svg.Contains("Identity reference", StringComparison.Ordinal) == true);
+        var wire = CheckDocument(state);
+        await WriteAfterInspect(state, workbook);
+        Assert.AreEqual(.893514811849, FindResult(workbook.Plan!, "Lin CCC").Value.NumberValue!.Value, 1e-12);
+        Assert.AreEqual(1, host.AgreementReads);
+        Capture("lins-ccc", sources, wire, workbook, host.Plots, newWorkflow: true);
+
+        var exact = new[] { Range(6, 1, ["Reference"], [1], [2], [3], [4]),
+            Range(6, 4, ["Test"], [1], [2], [3], [4]) };
+        var exactWorkbook = new AnalysisPilotTests.Workbook(exact[0]);
+        using var exactDraft = new LinOptionDraft(new());
+        var exactHost = SourceHost(exact, paired: true);
+        await using var exactState = new AnalysisPilotState(descriptor, exactDraft, exactWorkbook, exactHost);
+        SetReferences(exactState, exact, paired: true);
+        await exactState.ValidateAsync();
+        await exactState.RunAsync();
+        Assert.AreEqual("analysis.completed", exactState.Code);
+        Assert.IsNull(exactState.AgreementWriteBlockReason);
+        var exactWire = CheckDocument(exactState);
+        await WriteAfterInspect(exactState, exactWorkbook);
+        Assert.AreEqual(1d, FindResult(exactWorkbook.Plan!, "Lin CCC").Value.NumberValue!.Value);
+        Assert.IsNull(FindResult(exactWorkbook.Plan!, "Lin CCC", 2).Value.NumberValue);
+        Assert.AreEqual(1, exactHost.Plots.Count);
+        Capture("lins-ccc-corrected-endpoint", exact, exactWire, exactWorkbook, exactHost.Plots, newWorkflow: true);
+    }
+
+    [TestMethod]
+    public async Task DegenerateAgreementInputsRemainUnwritable()
+    {
+        var sources = new[] { Range(6, 1, ["Reference"], [1], [1], [1], [1]), Range(6, 4, ["Test"], [1], [1], [1], [1]) };
+        foreach (var id in new[] { AnalysisIds.Kappa, AnalysisIds.LinConcordance })
+        {
+            var descriptor = AnalysisCatalog.GetById(id);
+            using var draft = new AnalysisEditorRegistry().Create(descriptor)!.Draft;
+            var workbook = new AnalysisPilotTests.Workbook(sources[0]);
+            await using var state = new AnalysisPilotState(descriptor, draft, workbook, SourceHost(sources, paired: true));
+            SetReferences(state, sources, paired: true);
+            await state.ValidateAsync();
+            Assert.IsFalse(state.CanRun);
+            await state.InspectAsync();
+            await state.WriteResultsAsync();
+            Assert.AreEqual(0, workbook.Writes);
+        }
+    }
+
+    [TestMethod]
+    public async Task LinWritesCorrectedSmallProbabilityAndScaledGeometry()
+    {
+        var sources = new[] {
+            Range(7, 1, ["Reference"], [1e154], [2e154], [3e154], [4e154], [5e154], [6e154]),
+            Range(7, 4, ["Test"], [1e154], [2e154], [3e154], [4e154], [5e154], [7.15e154])
+        };
+        var descriptor = AnalysisCatalog.GetById(AnalysisIds.LinConcordance);
+        using var draft = new LinOptionDraft(new()) { NullText = "-0.99" };
+        var workbook = new AnalysisPilotTests.Workbook(sources[0]);
+        var host = SourceHost(sources, paired: true);
+        await using var state = new AnalysisPilotState(descriptor, draft, workbook, host);
+        SetReferences(state, sources, paired: true);
+        await state.ValidateAsync();
+        await state.RunAsync();
+        Assert.AreEqual("analysis.completed", state.Code);
+        var wire = CheckDocument(state);
+        await WriteAfterInspect(state, workbook);
+        var hypothesis = workbook.Plan!.Tables.Single(table => table.ArtifactId == "table-agreement.lin-concordance-3");
+        var p = hypothesis.Cells.Single(cell => cell.Row == 2 && cell.Column == 2).Value.NumberValue!.Value;
+        Assert.AreEqual(1d, p / 2.5896054425518014e-16, 5e-12);
+        Assert.AreEqual(1, host.Plots.Count);
+        Capture("lins-ccc-corrected-tail", sources, wire, workbook, host.Plots, newWorkflow: true);
+    }
+
+    [TestMethod]
+    public async Task KappaWritesThePointWithUndefinedJackknifeUncertainty()
+    {
+        var sources = new[] { Range(6, 1, ["Rater 1"], [0], [0], [1]), Range(6, 4, ["Rater 2"], [0], [0], [1]) };
+        var descriptor = AnalysisCatalog.GetById(AnalysisIds.Kappa);
+        using var draft = new KappaOptionDraft(new()) { Interval = AgreementCiMethod.Jackknife };
+        var workbook = new AnalysisPilotTests.Workbook(sources[0]);
+        var host = SourceHost(sources, paired: true);
+        await using var state = new AnalysisPilotState(descriptor, draft, workbook, host);
+        SetReferences(state, sources, paired: true);
+        await state.ValidateAsync();
+        await state.RunAsync();
+        var wire = CheckDocument(state);
+        await WriteAfterInspect(state, workbook);
+        Assert.AreEqual(1d, FindResult(workbook.Plan!, "Kappa").Value.NumberValue!.Value);
+        Assert.IsNull(FindResult(workbook.Plan!, "Kappa", 2).Value.NumberValue);
+        Assert.IsNull(FindResult(workbook.Plan!, "Kappa", 4).Value.NumberValue);
+        Assert.AreEqual(0, host.Plots.Count);
+        Capture("cohens-kappa-corrected-partial", sources, wire, workbook, host.Plots, newWorkflow: true);
+    }
+
+    [TestMethod]
     public async Task DemingInspectsAlignedMeasurementsAndWritesTheStoredFit()
     {
         var sources = new[] {
@@ -471,16 +630,17 @@ public sealed class AgreementWorkflowTests
 
     private static async Task WriteAfterInspect(AnalysisPilotState state, AnalysisPilotTests.Workbook workbook)
     {
+        var previousWrites = workbook.Writes;
         await state.WriteResultsAsync();
-        Assert.AreEqual(0, workbook.Writes);
+        Assert.AreEqual(previousWrites, workbook.Writes);
         await state.InspectAsync();
         Assert.IsTrue(state.CanWrite, state.Code);
-        Assert.AreEqual(0, workbook.Writes);
+        Assert.AreEqual(previousWrites, workbook.Writes);
         await state.WriteResultsAsync();
         Assert.AreEqual(OutputWriteState.Completed, state.WriteOutcome!.State);
-        Assert.AreEqual(1, workbook.Writes);
+        Assert.AreEqual(previousWrites + 1, workbook.Writes);
         await state.WriteResultsAsync();
-        Assert.AreEqual(1, workbook.Writes);
+        Assert.AreEqual(previousWrites + 1, workbook.Writes);
     }
 
     private static OfficeOutputCell FindResult(OfficeOutputPlan plan, string label, int offset = 1)
@@ -560,6 +720,7 @@ public sealed class AgreementWorkflowTests
             Rows = rows.Select(line => line.Select(value => value switch {
                 string text => new SpreadsheetCellValue { Kind = SpreadsheetCellKind.Text, TextValue = text },
                 int integer => new SpreadsheetCellValue { Kind = SpreadsheetCellKind.Number, NumberValue = integer },
+                    double number => new SpreadsheetCellValue { Kind = SpreadsheetCellKind.Number, NumberValue = number },
                 _ => new SpreadsheetCellValue()
             }).ToList()).ToList()
         };
@@ -568,7 +729,9 @@ public sealed class AgreementWorkflowTests
     private static void Capture(string id, SpreadsheetRangeData[] sources, string document,
         AnalysisPilotTests.Workbook workbook, IReadOnlyList<WorksheetPlot> plots, bool newWorkflow = false)
     {
-        if (!newWorkflow && Environment.GetEnvironmentVariable("BESHSTAT_AGREEMENT_JS_CAPTURES") is { Length: > 0 } reciprocal)
+        var reciprocalVariable = newWorkflow ? "BESHSTAT_METHOD_AGREEMENT_JS_CAPTURES" : "BESHSTAT_AGREEMENT_JS_CAPTURES";
+        if (Environment.GetEnvironmentVariable(reciprocalVariable) is { Length: > 0 } reciprocal &&
+            File.Exists(Path.Combine(reciprocal, id + "-js-accepted.json")))
         {
             var accepted = File.ReadAllText(Path.Combine(reciprocal, id + "-js-accepted.json"));
             var rejected = File.ReadAllText(Path.Combine(reciprocal, id + "-js-rejected.json"));

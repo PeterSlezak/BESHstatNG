@@ -13,13 +13,14 @@ internal static class AgreementWorksheetPlots
     public static BlockedPlotPreview? Preview(OutputPlotArtifact artifact)
     {
         if (artifact.Data is not { Kind: "agreement-scatter", ScatterGeometry: { Available: true } plot } ||
-            plot.Key is not ("passing-bablok-fit" or "deming-fit" or "bland-altman-limits"))
+            plot.Key is not ("passing-bablok-fit" or "deming-fit" or "bland-altman-limits" or "lin-concordance"))
             return null;
 
-        const int width = 720, left = 88, right = 688, top = 38, bottom = 326;
+        const int width = 720, left = 88, top = 38, bottom = 326;
         const int legendRowHeight = 24;
+        var right = plot.Key == "lin-concordance" ? left + bottom - top : 688;
         var legendColumns = plot.Key == "bland-altman-limits" ? 2 : 3;
-        var legendColumnWidth = (right - left) / legendColumns;
+        var legendColumnWidth = (688 - left) / legendColumns;
         var legendRows = (plot.Series.Count + legendColumns - 1) / legendColumns;
         var height = 432 + (legendRows - 1) * legendRowHeight;
         var xScale = Math.Max(Math.Abs(plot.XMinimum), Math.Abs(plot.XMaximum));

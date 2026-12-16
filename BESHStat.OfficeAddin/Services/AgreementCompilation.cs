@@ -36,11 +36,14 @@ internal static class AgreementCompilation
                 DemingOptionDraft => AgreementPairPreparation.PrepareNumeric(joined.Data, roles, header,
                     SpreadsheetIncompleteObservationPolicy.Skip, unexpected, cancellation: token),
                 BlandAltmanOptionDraft blandOptions => AgreementPairPreparation.PrepareBlandAltman(joined.Data, roles, header, unexpected, blandOptions.Mode, token),
+                KappaOptionDraft => KappaApplicationService.PrepareRatings(joined.Data, roles, header, token),
+                LinOptionDraft => AgreementPairPreparation.PrepareNumeric(joined.Data, roles, header,
+                    SpreadsheetIncompleteObservationPolicy.Skip, unexpected, cancellation: token),
                 _ => AgreementPairPreparation.PreparePassingBablok(joined.Data, roles, header, unexpected, cancellation: token)
             };
             var input = prepared.Data;
             var issues = Project(joined.Validation.Issues.Concat(prepared.Validation.Issues));
-            if (draft is DemingOptionDraft or BlandAltmanOptionDraft && input is { Pairs.Count: < 3 })
+            if (draft is DemingOptionDraft or BlandAltmanOptionDraft or LinOptionDraft && input is { Pairs.Count: < 3 })
                 return new(null, [.. issues, new InputIssue("agreement.too-few", "observations", 0, 0, 0, 0, SpreadsheetValidationSeverity.Error)
                     { Message = "This analysis requires at least three eligible paired observations." }], [], null);
             if (draft is BlandAltmanOptionDraft bland && input is not null)
@@ -59,9 +62,30 @@ internal static class AgreementCompilation
                         { Message = ex.Message }], Project(input.SkippedDetails), null);
                 }
             }
+            if (input is not null && draft is LinOptionDraft or KappaOptionDraft)
+            {
+                try
+                {
+                    if (draft is KappaOptionDraft kappa)
+                        KappaApplicationService.ValidateDesign(input, (KappaAnalysisOptions)kappa.Snapshot(), token);
+                    else
+                        LinApplicationService.ValidateDesign(input, token);
+                }
+                catch (SpreadsheetInputValidationException ex)
+                {
+                    return new(null, [.. issues, .. Project(ex.Report.Issues)], Project(input.SkippedDetails), null);
+                }
+                catch (ArgumentException ex)
+                {
+                    return new(null, [.. issues, new InputIssue("agreement.design", "observations", 0, 0, 0, 0, SpreadsheetValidationSeverity.Error)
+                        { Message = ex.Message }], Project(input.SkippedDetails), null);
+                }
+            }
             var hint = draft switch {
                 DemingOptionDraft => "DemingPairs",
                 BlandAltmanOptionDraft => "BlandAltmanPairs",
+                KappaOptionDraft => "KappaPairs",
+                LinOptionDraft => "LinPairs",
                 _ => grouped ? "PassingBablokGrouped" : "PassingBablokClassical"
             };
             return new(input, issues,

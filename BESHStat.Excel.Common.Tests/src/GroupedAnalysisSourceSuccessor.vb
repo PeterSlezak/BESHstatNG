@@ -33,7 +33,19 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim mannWhitney = MannWhitneySourceSuccessor.Resolve(relative, unpaired)
         Dim normality = AppendNormalityEnum(mannWhitney)
         Dim agreement = AppendAgreementEnums(AppendCategoricalEnums(AppendBlockedEnums(AppendWilcoxonEnum(AppendSpearmanEnum(AppendPairedTTestEnum(AppendVarianceSymmetryEnums(AppendOutlierEnum(normality))))))))
-        Return AppendDemingBlandAltmanEnums(AppendSampleSizeEnums(agreement))
+        Return AppendKappaLinEnums(AppendDemingBlandAltmanEnums(AppendSampleSizeEnums(agreement)))
+    End Function
+    Friend Shared Function AppendKappaLinEnums(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "cfff0b38a5b0bed7cef475d956a0887c24baf34f5151bf244ed4941523c7c93f",
+                "Retain exact Deming and Bland–Altman analysis predecessor")
+        Const former As String = "        BlandAltman = 26" & vbLf
+        Const boundary As String = former & "    End Enum" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim position = prior.IndexOf(boundary, StringComparison.Ordinal)
+        Require(position >= 0 AndAlso position = prior.LastIndexOf(boundary, StringComparison.Ordinal), "Exact spreadsheet analysis enum boundary")
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(position + former.Length, "        Kappa = 27" & vbLf & "        LinConcordance = 28" & vbLf))
+        Require(Hash(successor) = "fc86d5a97cabe70f1baa7a1a2a5aa5ce7899e4e0ae292d5a7f70437085194602", "Exact Kappa and Lin enum-only successor")
+        Return successor
     End Function
     Friend Shared Function AppendDemingBlandAltmanEnums(predecessor As Byte()) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "5d1ba8a487da9b2adfcf7fc6ac33600e622b4726806dbaff859e64ee79640d97",

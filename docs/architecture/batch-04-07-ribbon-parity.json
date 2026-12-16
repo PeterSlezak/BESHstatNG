@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sources": {
     "ribbonSha256": "cc3bf8062eae48c388dcae6b2eb1592402689cfd5f211c44c0ded72112f16dcd",
-    "catalogSha256": "b8d8dc8ed061ecede311a7cfecb8daa034b63c840507e879019493217f6769ac"
+    "catalogSha256": "c97a4461dc36b22880c3cc671cae841c221f8b46452180f451bbca0b1b58d626"
   },
   "categories": [
     "Assumptions",
@@ -1266,7 +1266,7 @@
       "caption": "Lin's Concordance Correlation Coefficient",
       "callback": "OnbtmLCCC",
       "catalogKey": "LinsCCC",
-      "analysisId": null,
+      "analysisId": "agreement.lin-concordance",
       "kind": "method",
       "commandId": "method.LinsCCC",
       "manifestId": "Besh.btn10_4LCCC",
@@ -1283,7 +1283,7 @@
       "caption": "Cohen's / Weighted Kappa",
       "callback": "OnbtmCohenKappa",
       "catalogKey": "CohensKappa",
-      "analysisId": null,
+      "analysisId": "agreement.kappa",
       "kind": "method",
       "commandId": "method.CohensKappa",
       "manifestId": "Besh.btn10_5Cohen",

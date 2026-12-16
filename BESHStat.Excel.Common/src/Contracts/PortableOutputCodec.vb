@@ -11,6 +11,7 @@ Imports System.Text
 Imports System.Xml
 Imports System.Linq
 Imports BESHStatNG.Core
+Imports BESHStatNG.Core.Agreement
 
 ''' <summary>
 ''' Opt-in version-one transport for the existing output document and scatter specification.
@@ -183,11 +184,11 @@ Partial Public NotInheritable Class PortableOutputCodec
         Dim tables = document.Artifacts.OfType(Of OutputTableArtifact)().ToArray()
         Dim agreement = tables.Where(Function(table) table.Id.StartsWith(prefix, StringComparison.Ordinal)).ToArray()
         Dim plots = document.Artifacts.OfType(Of OutputPlotArtifact)().
-            Where(Function(plot) {"passing-bablok-fit", "deming-fit", "bland-altman-limits"}.Contains(plot.ReferenceKey) OrElse
+            Where(Function(plot) {"passing-bablok-fit", "deming-fit", "bland-altman-limits", LinApplicationService.PlotKey}.Contains(plot.ReferenceKey) OrElse
                 (plot.Data IsNot Nothing AndAlso plot.Data.Kind = "agreement-scatter")).ToArray()
         If agreement.Length = 0 AndAlso plots.Length = 0 Then Return
         If agreement.Length = 0 OrElse agreement.Length <> tables.Length Then Throw Invalid("Agreement output requires one typed table family.")
-        Dim method = {AnalysisIds.PassingBablok, AnalysisIds.Icc, AnalysisIds.Deming, AnalysisIds.BlandAltman}.
+        Dim method = {AnalysisIds.PassingBablok, AnalysisIds.Icc, AnalysisIds.Deming, AnalysisIds.BlandAltman, AnalysisIds.Kappa, AnalysisIds.LinConcordance}.
             FirstOrDefault(Function(id) agreement(0).Id = "table-" & id & "-0")
         If method Is Nothing OrElse Not agreement.Select(Function(table) table.Id).
             SequenceEqual(Enumerable.Range(0, agreement.Length).Select(Function(i) "table-" & method & "-" & i.ToString(CultureInfo.InvariantCulture))) Then
@@ -196,7 +197,10 @@ Partial Public NotInheritable Class PortableOutputCodec
         For Each table In agreement
             Dim values = table.Model.Values
             Dim trend = method = AnalysisIds.BlandAltman AndAlso Object.Equals(values(0, 0), "Proportional Bias Check")
-            If table.Model.PvalueColumns.Count <> 0 OrElse (Not trend AndAlso table.Model.PvalueCells.Count <> 0) OrElse
+            Dim probabilityColumn = If(method = AnalysisIds.Kappa AndAlso Object.Equals(values(0, 0), "Hypothesis Test"), 2,
+                If(method = AnalysisIds.LinConcordance AndAlso Object.Equals(values(0, 0), "Approximate Hypothesis Test"), 3, 0))
+            If probabilityColumn > 0 Then ValidateAgreementProbability(table.Model, probabilityColumn)
+            If (probabilityColumn = 0 AndAlso table.Model.PvalueColumns.Count <> 0) OrElse (Not trend AndAlso table.Model.PvalueCells.Count <> 0) OrElse
                 (trend AndAlso (table.Model.PvalueCells.Count <> 1 OrElse values.GetLength(0) < 6 OrElse
                 values.GetLength(1) <> 3 OrElse Not Object.Equals(values(5, 0), "Two-sided p-value") OrElse
                 table.Model.PvalueCells(0).BodyRow <> 4 OrElse table.Model.PvalueCells(0).BodyColumn <> 1)) Then
@@ -210,7 +214,8 @@ Partial Public NotInheritable Class PortableOutputCodec
             Next
         Next
         Dim plotKey = If(method = AnalysisIds.PassingBablok, "passing-bablok-fit",
-            If(method = AnalysisIds.Deming, "deming-fit", If(method = AnalysisIds.BlandAltman, "bland-altman-limits", Nothing)))
+            If(method = AnalysisIds.Deming, "deming-fit", If(method = AnalysisIds.BlandAltman, "bland-altman-limits",
+                If(method = AnalysisIds.LinConcordance, LinApplicationService.PlotKey, Nothing))))
         If plots.Length > 1 OrElse (plots.Length = 1 AndAlso (plotKey Is Nothing OrElse plots(0).ReferenceKey <> plotKey OrElse
             plots(0).Data Is Nothing OrElse plots(0).Data.Kind <> "agreement-scatter")) OrElse
             document.Artifacts.OfType(Of OutputPlotArtifact)().Count() <> plots.Length Then
@@ -241,6 +246,10 @@ Partial Public NotInheritable Class PortableOutputCodec
             End If
         ElseIf method = AnalysisIds.Deming OrElse method = AnalysisIds.BlandAltman Then
             ValidateNewAgreementOutput(agreement, If(plots.Length = 1, plots(0).Data.ScatterGeometry, Nothing), method)
+        ElseIf method = AnalysisIds.Kappa Then
+            ValidateKappaOutput(agreement)
+        ElseIf method = AnalysisIds.LinConcordance Then
+            ValidateLinOutput(agreement, If(plots.Length = 1, plots(0).Data.ScatterGeometry, Nothing))
         Else
             If agreement.Length <> 1 Then Throw Invalid("Invalid ICC table family.")
             Dim values = agreement(0).Model.Values
@@ -257,6 +266,147 @@ Partial Public NotInheritable Class PortableOutputCodec
                 ValidateAgreementInterval(values, 2, 4)
             End If
         End If
+    End Sub
+
+    Private Shared Sub ValidateAgreementProbability(model As ResultTableOutputModel, column As Integer)
+        Dim cells = model.Values
+        If model.RowCount <> 3 OrElse model.ColumnCount <> 3 OrElse Not Object.Equals(cells(1, column - 1), "Two-sided p-value") Then
+            Throw Invalid("Invalid agreement hypothesis table.")
+        End If
+        Dim p = cells(2, column - 1)
+        Dim z = cells(2, column - 2)
+        If p Is Nothing Then
+            If model.PvalueColumns.Count <> 0 Then Throw Invalid("Unavailable agreement probability has a numeric role.")
+        ElseIf Not TypeOf p Is Double OrElse Not TypeOf z Is Double OrElse CDbl(p) < 0.0R OrElse CDbl(p) > 1.0R OrElse
+            ((CDbl(p) = 0.0R) <> (Math.Abs(CDbl(z)) >= AgreementHelpers.FirstZeroNormalProbabilityZ)) OrElse
+            Not model.PvalueColumns.SequenceEqual({column}) Then
+            Throw Invalid("Invalid agreement probability.")
+        End If
+    End Sub
+
+    Private Shared Sub ValidateFittedAgreementInterval(summary As Object(,))
+        ValidateAgreementInterval(summary, 2, 6)
+        If (summary(2, 2) IsNot Nothing AndAlso summary(2, 6) IsNot Nothing) OrElse
+            (summary(2, 4) IsNot Nothing AndAlso (Not TypeOf summary(2, 4) Is Double OrElse CDbl(summary(2, 4)) < 0.0R)) Then
+            Throw Invalid("Contradictory agreement interval availability or standard error.")
+        End If
+    End Sub
+
+    Private Shared Sub ValidateKappaOutput(tables As OutputTableArtifact())
+        If tables.Length < 4 OrElse tables.Length > 6 Then Throw Invalid("Invalid Kappa table family.")
+        Dim info = tables(0).Model.Values, summary = tables(1).Model.Values, square = tables(3).Model.Values
+        If info.GetLength(0) <> 9 OrElse info.GetLength(1) <> 2 OrElse Not Object.Equals(info(0, 0), "Weighted Kappa Agreement") OrElse
+            Not TypeOf info(3, 1) Is Integer OrElse Not TypeOf info(4, 1) Is Integer OrElse summary.GetLength(0) <> 7 OrElse
+            summary.GetLength(1) <> 7 OrElse Not Object.Equals(summary(2, 0), "Kappa") OrElse
+            Not Object.Equals(tables(2).Model.Values(0, 0), "Hypothesis Test") Then Throw Invalid("Invalid Kappa output tables.")
+        ValidateFittedAgreementInterval(summary)
+        Dim levels = CInt(info(3, 1)), count = CInt(info(4, 1)), weighting = TryCast(info(6, 1), String)
+        Dim hypothesis = tables(2).Model.Values
+        If Object.Equals(info(7, 1), "Analytical") AndAlso Object.Equals(summary(2, 4), 0.0R) AndAlso
+            (hypothesis(2, 0) IsNot Nothing OrElse hypothesis(2, 1) IsNot Nothing) Then Throw Invalid("Kappa analytical Wald inference requires positive variance.")
+        If levels < 2 OrElse levels > 100 OrElse count < 2 OrElse
+            Not {"Unweighted", "Linear", "Quadratic", "CicchettiAllison", "FleissCohen"}.Contains(weighting) OrElse
+            Not Object.Equals(square(0, 0), "Confusion Matrix") OrElse square.GetLength(0) <> levels + 2 OrElse
+            square.GetLength(1) <> levels + 1 Then Throw Invalid("Invalid Kappa category square.")
+        Dim weights As Object(,) = Nothing
+        Dim requiredTables = If(levels <= 10, 5, 4)
+        If tables.Length < requiredTables OrElse tables.Length > requiredTables + 1 OrElse
+            (tables.Length > requiredTables AndAlso Not Object.Equals(tables.Last().Model.Values(0, 0), "Notes")) Then
+            Throw Invalid("Unexpected Kappa table order or count.")
+        End If
+        If levels <= 10 Then
+            weights = tables(4).Model.Values
+            If Not Object.Equals(weights(0, 0), "Weight Matrix") OrElse weights.GetLength(0) <> levels + 2 OrElse
+                weights.GetLength(1) <> levels + 1 Then Throw Invalid("Invalid Kappa weight matrix.")
+        End If
+        Dim labels As New HashSet(Of String)(StringComparer.Ordinal)
+        Dim rowTotals(levels - 1) As Double, columnTotals(levels - 1) As Double
+        Dim observed = 0.0R, weightedObserved = 0.0R
+        For row = 0 To levels - 1
+            Dim label = TryCast(square(row + 2, 0), String)
+            If String.IsNullOrWhiteSpace(label) OrElse Not labels.Add(label) OrElse Not Object.Equals(square(1, row + 1), label) OrElse
+                (weights IsNot Nothing AndAlso (Not Object.Equals(weights(1, row + 1), label) OrElse Not Object.Equals(weights(row + 2, 0), label))) Then
+                Throw Invalid("Conflicting Kappa category order.")
+            End If
+            For column = 0 To levels - 1
+                Dim weight = KappaAgreementWeight(weighting, row, column, levels)
+                Dim cell = square(row + 2, column + 1)
+                If Not TypeOf cell Is Double Then Throw Invalid("Invalid Kappa count type.")
+                Dim amount = CDbl(cell)
+                If amount < 0 OrElse amount > count OrElse amount <> Math.Truncate(amount) OrElse
+                    (weights IsNot Nothing AndAlso (Not TypeOf weights(row + 2, column + 1) Is Double OrElse
+                        CDbl(weights(row + 2, column + 1)) <> weight)) Then Throw Invalid("Invalid Kappa cell or weight.")
+                rowTotals(row) += amount
+                columnTotals(column) += amount
+                If row = column Then observed += amount
+                weightedObserved += weight * amount
+            Next
+        Next
+        If rowTotals.Sum() <> count Then Throw Invalid("Kappa counts contradict the stored sample size.")
+        Dim expected = 0.0R, weightedExpected = 0.0R
+        For row = 0 To levels - 1
+            expected += rowTotals(row) * columnTotals(row)
+            For column = 0 To levels - 1
+                weightedExpected += KappaAgreementWeight(weighting, row, column, levels) * rowTotals(row) * columnTotals(column)
+            Next
+        Next
+        observed /= count
+        weightedObserved /= count
+        expected /= CDbl(count) * count
+        weightedExpected /= CDbl(count) * count
+        If Not SameAgreementNumber(summary(3, 1), observed) OrElse Not SameAgreementNumber(summary(4, 1), expected) OrElse
+            Not SameAgreementNumber(summary(5, 1), weightedObserved) OrElse Not SameAgreementNumber(summary(6, 1), weightedExpected) OrElse
+            Not SameAgreementNumber(summary(2, 1), (weightedObserved - weightedExpected) / (1.0R - weightedExpected), 0.000000001) Then
+            Throw Invalid("Kappa statistics contradict the stored category square.")
+        End If
+    End Sub
+
+    Private Shared Function KappaAgreementWeight(weighting As String, row As Integer, column As Integer, levels As Integer) As Double
+        If weighting = "Unweighted" Then Return If(row = column, 1.0R, 0.0R)
+        Dim distance = Math.Abs(row - column) / CDbl(levels - 1)
+        Return 1.0R - If(weighting = "Linear" OrElse weighting = "CicchettiAllison", distance, distance * distance)
+    End Function
+
+    Private Shared Function SameAgreementNumber(stored As Object, expected As Double, Optional tolerance As Double = 0.00000000001) As Boolean
+        Return TypeOf stored Is Double AndAlso Math.Abs(CDbl(stored) - expected) <= tolerance
+    End Function
+
+    Private Shared Sub ValidateLinOutput(tables As OutputTableArtifact(), plot As StatisticalPlotSpec)
+        If tables.Length < 4 OrElse tables.Length > 6 Then Throw Invalid("Invalid concordance table family.")
+        Dim info = tables(0).Model.Values, summary = tables(1).Model.Values
+        If info.GetLength(0) <> 8 OrElse info.GetLength(1) <> 2 OrElse Not Object.Equals(info(0, 0), "Lin Concordance Correlation Coefficient") OrElse
+            Not TypeOf info(3, 1) Is Integer OrElse CInt(info(3, 1)) < 3 OrElse summary.GetLength(0) <> 5 OrElse summary.GetLength(1) <> 7 OrElse
+            Not Object.Equals(summary(2, 0), "Lin CCC") OrElse Not Object.Equals(summary(3, 0), "Pearson r") OrElse
+            Not Object.Equals(summary(4, 0), "Bias-correction factor") OrElse
+            Not Object.Equals(tables(3).Model.Values(0, 0), "Approximate Hypothesis Test") Then Throw Invalid("Invalid concordance output tables.")
+        ValidateFittedAgreementInterval(summary)
+        Dim hypothesis = tables(3).Model.Values
+        If (summary(2, 1) Is Nothing AndAlso (hypothesis(2, 1) IsNot Nothing OrElse hypothesis(2, 2) IsNot Nothing)) OrElse
+            (TypeOf summary(2, 6) Is String AndAlso DirectCast(summary(2, 6), String).Contains("undefined at exact concordance") AndAlso
+            (hypothesis(2, 1) IsNot Nothing OrElse hypothesis(2, 2) IsNot Nothing)) Then Throw Invalid("Contradictory concordance inference availability.")
+        If summary(2, 1) IsNot Nothing AndAlso (Not TypeOf summary(3, 1) Is Double OrElse Not TypeOf summary(4, 1) Is Double OrElse
+            Not SameAgreementNumber(summary(2, 1), CDbl(summary(3, 1)) * CDbl(summary(4, 1)))) Then
+            Throw Invalid("Concordance contradicts its precision and accuracy components.")
+        End If
+        If plot Is Nothing OrElse Not plot.Available Then Return
+        Dim observed = plot.Series(0), identity = plot.Series(1), points = tables.Last().Model.Values
+        If (hypothesis(2, 1) IsNot Nothing OrElse hypothesis(2, 2) IsNot Nothing) AndAlso
+            (Object.Equals(summary(2, 1), 1.0R) AndAlso observed.XValues.SequenceEqual(observed.YValues) OrElse
+             Object.Equals(summary(2, 1), -1.0R) AndAlso observed.XValues.SequenceEqual(observed.YValues.Select(Function(value) -value))) Then
+            Throw Invalid("Fisher inference is unavailable for exact concordance.")
+        End If
+        If Not Object.Equals(info(1, 1), plot.XAxisTitle) OrElse Not Object.Equals(info(2, 1), plot.YAxisTitle) OrElse
+            CInt(info(3, 1)) <> observed.XValues.Length OrElse points.GetLength(0) <> observed.XValues.Length + 2 OrElse
+            points.GetLength(1) <> 3 OrElse Not Object.Equals(points(0, 0), "Plotted measurement pairs") OrElse
+            Not identity.XValues.SequenceEqual({Math.Min(observed.XValues.Min(), observed.YValues.Min()),
+                                                Math.Max(observed.XValues.Max(), observed.YValues.Max())}) Then
+            Throw Invalid("Concordance plot contradicts the captured extent or identities.")
+        End If
+        For row = 0 To observed.XValues.Length - 1
+            If Not Object.Equals(points(row + 2, 0), observed.Labels(row)) OrElse
+                Not Object.Equals(points(row + 2, 1), observed.XValues(row)) OrElse
+                Not Object.Equals(points(row + 2, 2), observed.YValues(row)) Then Throw Invalid("Concordance plot contradicts stored pairs.")
+        Next
     End Sub
 
     Private Shared Sub ValidateNewAgreementOutput(tables As OutputTableArtifact(), plot As StatisticalPlotSpec, method As String)
@@ -462,7 +612,7 @@ Partial Public NotInheritable Class PortableOutputCodec
                 ValidateComparisonCorrespondence(ReadMcp(payload), ReadPlot(geometry), available)
             Case "agreement-scatter"
                 Dim plot = ReadPlot(payload)
-                If Not {"passing-bablok-fit", "deming-fit", "bland-altman-limits"}.Contains(plot.Key) OrElse
+                If Not {"passing-bablok-fit", "deming-fit", "bland-altman-limits", LinApplicationService.PlotKey}.Contains(plot.Key) OrElse
                     id <> "plot-" & plot.Key OrElse referenceKey <> plot.Key OrElse
                     geometry <> "" OrElse plot.Available <> available OrElse plot.Diagnostic <> diagnostic OrElse sources.Any() Then
                     Throw Invalid("Inconsistent agreement plot identity or availability.")
@@ -482,6 +632,17 @@ Partial Public NotInheritable Class PortableOutputCodec
                             Throw Invalid("Invalid Bland–Altman reference series.")
                         End If
                     Next
+                ElseIf available AndAlso plot.Key = LinApplicationService.PlotKey Then
+                    If plot.Logarithmic OrElse plot.Series.Count <> 2 OrElse plot.XMinimum <> plot.YMinimum OrElse
+                        plot.XMaximum <> plot.YMaximum OrElse plot.XMajorUnit <> plot.YMajorUnit Then Throw Invalid("Invalid concordance shared axes.")
+                    Dim observations = plot.Series(0), identity = plot.Series(1)
+                    If observations.Name <> "Observed pairs" OrElse Not observations.Markers OrElse observations.Connect OrElse
+                        observations.Labels.Length <> observations.XValues.Length OrElse observations.Labels.Any(Function(label) String.IsNullOrWhiteSpace(label)) OrElse
+                        observations.Labels.Distinct(StringComparer.Ordinal).Count() <> observations.Labels.Length OrElse
+                        identity.Name <> "Identity reference (y = x)" OrElse identity.Markers OrElse Not identity.Connect OrElse Not identity.Dashed OrElse
+                        identity.Labels.Length <> 0 OrElse identity.XValues.Length <> 2 OrElse Not identity.XValues.SequenceEqual(identity.YValues) Then
+                        Throw Invalid("Invalid concordance observation or identity series.")
+                    End If
                 ElseIf available Then
                     If plot.Logarithmic OrElse plot.Series.Count <> 3 Then Throw Invalid("Invalid agreement regression axes or series.")
                     Dim observations = plot.Series(0), fitted = plot.Series(1), identity = plot.Series(2)

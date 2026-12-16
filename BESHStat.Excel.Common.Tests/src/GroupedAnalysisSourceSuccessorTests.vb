@@ -27,7 +27,16 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim agreement = GroupedAnalysisSourceSuccessor.AppendAgreementEnums(categorical)
         Dim sizing = GroupedAnalysisSourceSuccessor.AppendSampleSizeEnums(agreement)
         Dim methodComparison = GroupedAnalysisSourceSuccessor.AppendDemingBlandAltmanEnums(sizing)
-        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), methodComparison)
+        Dim concordance = GroupedAnalysisSourceSuccessor.AppendKappaLinEnums(methodComparison)
+        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), concordance)
+        Const concordanceMembers As String = "        Kappa = 27" & vbLf & "        LinConcordance = 28" & vbLf
+        Dim concordanceText = Encoding.UTF8.GetString(concordance)
+        Dim concordanceInsertion = concordanceText.IndexOf(concordanceMembers, StringComparison.Ordinal)
+        Assert.IsTrue(concordanceInsertion >= 0)
+        Assert.AreEqual(concordanceInsertion, concordanceText.LastIndexOf(concordanceMembers, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(methodComparison, Encoding.UTF8.GetBytes(concordanceText.Remove(concordanceInsertion, concordanceMembers.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendKappaLinEnums(sizing))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendKappaLinEnums(methodComparison.Concat(New Byte() {10}).ToArray()))
         Const methodComparisonMembers As String = "        Deming = 25" & vbLf & "        BlandAltman = 26" & vbLf
         Dim methodComparisonText = Encoding.UTF8.GetString(methodComparison)
         Dim methodComparisonInsertion = methodComparisonText.IndexOf(methodComparisonMembers, StringComparison.Ordinal)

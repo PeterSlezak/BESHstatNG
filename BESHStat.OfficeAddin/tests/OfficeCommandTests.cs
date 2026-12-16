@@ -80,7 +80,8 @@ public sealed class OfficeCommandTests
         var editors=registry.All.Where(c=>c.Capability==OfficeCommandCapability.MethodEditor).Select(c=>c.AnalysisId).Order().ToArray();
         CollectionAssert.AreEqual(new[]{AnalysisIds.OneWayAnova,AnalysisIds.KruskalWallis,AnalysisIds.DescriptiveStatistics,AnalysisIds.UnpairedTTest,AnalysisIds.MannWhitney,AnalysisIds.NormalityTests,AnalysisIds.UnivariateOutliers,AnalysisIds.HomogeneityOfVariance,AnalysisIds.Symmetry,AnalysisIds.PairedTTest,AnalysisIds.SpearmanRankCorrelation,AnalysisIds.WilcoxonSignedRank,AnalysisIds.RepeatedMeasuresAnova,AnalysisIds.Friedman,
             AnalysisIds.TwoByTwoTable,AnalysisIds.Proportions,AnalysisIds.RxCTable,AnalysisIds.MantelHaenszel,
-            AnalysisIds.PassingBablok,AnalysisIds.Icc,AnalysisIds.Deming,AnalysisIds.BlandAltman,AnalysisIds.SampleSizePairedTTest,AnalysisIds.SampleSizeUnpairedTTest,
+            AnalysisIds.PassingBablok,AnalysisIds.Icc,AnalysisIds.Deming,AnalysisIds.BlandAltman,AnalysisIds.Kappa,AnalysisIds.LinConcordance,
+            AnalysisIds.SampleSizePairedTTest,AnalysisIds.SampleSizeUnpairedTTest,
             AnalysisIds.SampleSizeSingleProportion,AnalysisIds.SampleSizeIndependentProportions}.Order().ToArray(),editors);
         foreach(var m in GeneratedMethodMetadata.All){Assert.IsTrue(registry.TryGet("method."+m.Key,out var command));Assert.IsTrue(command!.Sources.Count>0);}
         foreach(var group in GeneratedRibbonCommands.All.GroupBy(s=>s.WindowsId))Assert.AreEqual(1,group.Count());

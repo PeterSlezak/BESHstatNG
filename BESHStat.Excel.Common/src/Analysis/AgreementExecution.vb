@@ -234,7 +234,8 @@ Public NotInheritable Class AgreementExecution
         Dim settings As New AgreementFitSettings(AgreementMethod.LinConcordance, options.Alpha, "Lin concordance",
             seed, options.CiMethod, lin:=options, effectiveBootstrapSeed:=model.FittedBootstrapSeed)
         Return New AgreementPreparedReport(input, Nothing, settings, model.wrapResults(), plot,
-            {New AgreementInterval("Lin concordance correlation", fitted.ConcordanceCI, True)}, metrics, model.FittedNotes())
+            {New AgreementInterval("Lin concordance correlation", fitted.ConcordanceCI, True)}, metrics, model.FittedNotes(),
+            intervalUnavailableReason:=model.FittedIntervalUnavailableReason)
     End Function
 
     Public Shared Function Kappa(input As PreparedAgreementPairs, options As KappaOptions,
@@ -288,7 +289,8 @@ Public NotInheritable Class AgreementExecution
         Dim settings As New AgreementFitSettings(AgreementMethod.Kappa, selected.Alpha, selected.Weighting.ToString(),
             seed, selected.CiMethod, kappa:=selected, effectiveBootstrapSeed:=model.FittedBootstrapSeed)
         Return New AgreementPreparedReport(input, Nothing, settings, model.wrapResults(), AgreementPlotPayload.TableOnly(AgreementMethod.Kappa),
-            {New AgreementInterval("Kappa", fitted.KappaCI, True)}, metrics, model.FittedNotes(), kappa:=design)
+            {New AgreementInterval("Kappa", fitted.KappaCI, True)}, metrics, model.FittedNotes(), kappa:=design,
+            intervalUnavailableReason:=model.FittedIntervalUnavailableReason)
     End Function
 
     Public Shared Function Icc(input As PreparedAgreementIcc, intent As IccRequestIntent,

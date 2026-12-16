@@ -1111,7 +1111,8 @@ methods:
 - key: LinsCCC
   title: Lin's Concordance Correlation Coefficient
   slug: lins-ccc
-  short: '**Includes:** Lin CCC, Pearson r, bias-correction factor Cb, analytical or bootstrap confidence intervals, null-concordance test, and identity-line plot.'
+  analysisId: agreement.lin-concordance
+  short: Measure agreement between paired numeric measurements using sample-moment concordance, conditional confidence intervals, precision and accuracy, and an identity plot.
   ribbonIds:
   - btn10_4LCCC
   onActions:
@@ -1125,7 +1126,8 @@ methods:
 - key: CohensKappa
   title: Cohen's / Weighted Kappa
   slug: cohens-kappa
-  short: '**Includes:** Cohen''s / weighted kappa for paired categorical ratings, with unweighted, linear, quadratic, Cicchetti–Allison, and Fleiss–Cohen weighting schemes; analytical and bootstrap confidence intervals; confusion-matrix output; and weight-matrix output.'
+  analysisId: agreement.kappa
+  short: Measure agreement beyond chance between two raters with category weights, confidence intervals, and a paired rating table.
   ribbonIds:
   - btn10_5Cohen
   onActions:

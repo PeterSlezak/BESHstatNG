@@ -450,6 +450,8 @@
   <data name="AgreementTestSd" xml:space="preserve"><value>Measurement SD for test Y</value></data>
   <data name="DemingPairs" xml:space="preserve"><value>Reference and test measurements are matched by worksheet row.</value></data>
   <data name="BlandAltmanPairs" xml:space="preserve"><value>Differences are computed as test minus reference before scaling.</value></data>
+  <data name="KappaPairs" xml:space="preserve"><value>Ratings are matched by worksheet row. Review the admitted pairs and category order.</value></data>
+  <data name="LinPairs" xml:space="preserve"><value>Reference and test measurements are matched by worksheet row. Use the same units for both columns.</value></data>
   <data name="DemingOptions" xml:space="preserve"><value>Deming regression options</value></data>
   <data name="DemingVariance" xml:space="preserve"><value>Measurement error model</value></data>
   <data name="DemingConstantLambda" xml:space="preserve"><value>Constant error variance ratio</value></data>
@@ -500,4 +502,19 @@
   <data name="BlandLowerLimit" xml:space="preserve"><value>Lower decision limit on the selected scale</value></data>
   <data name="BlandUpperLimit" xml:space="preserve"><value>Upper decision limit on the selected scale</value></data>
   <data name="BlandOptionsInvalid" xml:space="preserve"><value>Check alpha (0.001–0.999), repeated-measurement minima, replicate count (200–10,000,000), and ordered limits on the selected scale.</value></data>
+  <data name="KappaOptions" xml:space="preserve"><value>Kappa options</value></data>
+  <data name="KappaWeighting" xml:space="preserve"><value>Agreement weights</value></data>
+  <data name="KappaUnweighted" xml:space="preserve"><value>Unweighted</value></data>
+  <data name="KappaLinear" xml:space="preserve"><value>Linear</value></data>
+  <data name="KappaQuadratic" xml:space="preserve"><value>Quadratic</value></data>
+  <data name="KappaCicchettiAllison" xml:space="preserve"><value>Cicchetti–Allison</value></data>
+  <data name="KappaFleissCohen" xml:space="preserve"><value>Fleiss–Cohen</value></data>
+  <data name="KappaAnalytical" xml:space="preserve"><value>Analytical</value></data>
+  <data name="KappaOptionsInvalid" xml:space="preserve"><value>Check the confidence level and replicate count.</value></data>
+  <data name="KappaRaterOne" xml:space="preserve"><value>First rater</value></data>
+  <data name="KappaRaterTwo" xml:space="preserve"><value>Second rater</value></data>
+  <data name="LinOptions" xml:space="preserve"><value>Concordance options</value></data>
+  <data name="LinNull" xml:space="preserve"><value>Null concordance</value></data>
+  <data name="LinAnalytical" xml:space="preserve"><value>Analytical (Fisher z approximation)</value></data>
+  <data name="LinOptionsInvalid" xml:space="preserve"><value>Use a null concordance from −0.99 to 0.99 and a valid confidence level and replicate count.</value></data>
 </root>

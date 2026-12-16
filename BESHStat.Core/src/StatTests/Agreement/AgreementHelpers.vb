@@ -349,6 +349,28 @@ Namespace Agreement
     End Class
 
     Public Module AgreementHelpers
+        ' First binary64 |z| for which the exact doubled normal tail rounds to zero.
+        Friend Const FirstZeroNormalProbabilityZ As Double = 38.5034026479314R
+
+        Friend Function TwoSidedNormalProbability(statistic As Double) As Double
+            Dim z = Math.Abs(statistic)
+            If Double.IsNaN(z) Then Return Double.NaN
+            If z >= FirstZeroNormalProbabilityZ Then Return 0.0R
+            If z < 26.0R Then Return distributions.Erfc(z / Math.Sqrt(2.0R))
+
+            ' Evaluate the normal Mills ratio by its continued fraction. Form the
+            ' doubled tail in log space so the single tail never rounds first.
+            Dim denominator = z
+            For term As Integer = 12 To 1 Step -1
+                denominator = z + term / denominator
+            Next
+            Dim logProbability = -0.5R * z * z + Math.Log(Math.Sqrt(2.0R / Math.PI) / denominator)
+            If logProbability < -708.3964185322641R Then
+                ' Legacy CLR Exp can return zero before correct subnormal rounding.
+                Return Math.Max(Double.Epsilon, Math.Exp(logProbability + 1074.0R * Math.Log(2.0R)) * Double.Epsilon)
+            End If
+            Return Math.Exp(logProbability)
+        End Function
 
         Friend Function ExcludeIndex(values As Double(), indexToExclude As Integer) As Double()
             Dim out(values.Length - 2) As Double

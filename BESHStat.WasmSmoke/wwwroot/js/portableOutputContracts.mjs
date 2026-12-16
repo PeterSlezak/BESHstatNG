@@ -198,7 +198,7 @@ export function readDocument(json) {
                 } else if (data.kind === 'agreement-scatter') {
                     const plot = readPlot(data.payload);
                     data.scatterGeometry = plot;
-                    requireValue(['passing-bablok-fit', 'deming-fit', 'bland-altman-limits'].includes(plot.key)
+                    requireValue(['passing-bablok-fit', 'deming-fit', 'bland-altman-limits', 'lin-concordance'].includes(plot.key)
                         && id === 'plot-' + plot.key && reference.key === plot.key
                         && data.geometryPayload === '' && plot.available === data.available
                         && plot.diagnostic === data.diagnostic && raw.sources.length === 0, 'Inconsistent agreement plot identity or availability');
@@ -215,6 +215,16 @@ export function readDocument(json) {
                                 requireValue(series.connect && series.x.length === 2 && series.labels.length === 0,
                                     'Invalid Bland–Altman reference series');
                         }
+                    } else if (plot.available && plot.key === 'lin-concordance') {
+                        const [observed, identity] = plot.series;
+                        requireValue(plot.series.length === 2 && !plot.logarithmic
+                            && plot.xmin === plot.ymin && plot.xmax === plot.ymax && plot.xmajor === plot.ymajor
+                            && observed.name === 'Observed pairs' && observed.markers && !observed.connect
+                            && observed.labels.length === observed.x.length && observed.labels.every(label => label?.trim())
+                            && new Set(observed.labels).size === observed.labels.length
+                            && identity.name === 'Identity reference (y = x)' && !identity.markers && identity.connect && identity.dashed
+                            && identity.x.length === 2 && !identity.labels.length
+                            && identity.x.every((x, i) => x === identity.y[i]), 'Invalid concordance scatter series');
                     } else if (plot.available) {
                         requireValue(!plot.logarithmic && plot.series.length === 3, 'Invalid agreement regression axes or series');
                         const [observations, fitted, identity] = plot.series;
@@ -471,25 +481,29 @@ function validateAgreementOutput(artifacts) {
     const tables = artifacts.filter(artifact => artifact.kind === 'table');
     const agreement = tables.filter(table => table.id.startsWith('table-agreement.'));
     const plots = artifacts.filter(artifact => artifact.kind === 'plot');
-    const agreementPlots = plots.filter(plot => ['passing-bablok-fit', 'deming-fit', 'bland-altman-limits'].includes(plot.reference.key)
+    const agreementPlots = plots.filter(plot => ['passing-bablok-fit', 'deming-fit', 'bland-altman-limits', 'lin-concordance'].includes(plot.reference.key)
         || plot.reference.data?.kind === 'agreement-scatter');
     if (!agreement.length && !agreementPlots.length) return;
     requireValue(agreement.length === tables.length && agreement.length > 0, 'Agreement output requires one typed table family');
-    const method = ['agreement.icc', 'agreement.passing-bablok', 'agreement.deming', 'agreement.bland-altman']
+    const method = ['agreement.icc', 'agreement.passing-bablok', 'agreement.deming', 'agreement.bland-altman',
+        'agreement.kappa', 'agreement.lin-concordance']
         .find(id => agreement[0].id === `table-${id}-0`);
     requireValue(method && agreement.every((table, i) => table.id === `table-${method}-${i}`), 'Invalid agreement method table identity');
     const at = (table, row, col) => table.values[row * table.columns + col];
     const value = (table, row, col) => at(table, row, col)?.value;
     for (const { table } of agreement) {
         const trend = method === 'agreement.bland-altman' && value(table, 0, 0) === 'Proportional Bias Check';
-        requireValue(!table.pvalueColumns.length && (trend
+        let probabilityColumn = 0;
+        if (method === 'agreement.kappa' && value(table, 0, 0) === 'Hypothesis Test') probabilityColumn = 2;
+        if (method === 'agreement.lin-concordance' && value(table, 0, 0) === 'Approximate Hypothesis Test') probabilityColumn = 3;
+        requireValue((probabilityColumn ? validProbability(table, probabilityColumn) : !table.pvalueColumns.length) && (trend
             ? table.pvalueCells.length === 1 && table.rows >= 6 && table.columns === 3 && value(table, 5, 0) === 'Two-sided p-value'
                 && table.pvalueCells[0].row === 4 && table.pvalueCells[0].column === 1
             : !table.pvalueCells.length) && table.values.every(cell => !['double', 'single'].includes(cell.kind) || Number.isFinite(cell.value)),
             'Invalid agreement measurements or p-value roles');
     }
     const plotKey = { 'agreement.passing-bablok': 'passing-bablok-fit', 'agreement.deming': 'deming-fit',
-        'agreement.bland-altman': 'bland-altman-limits' }[method];
+        'agreement.bland-altman': 'bland-altman-limits', 'agreement.lin-concordance': 'lin-concordance' }[method];
     requireValue(plots.length === agreementPlots.length && agreementPlots.length <= 1
         && (!agreementPlots.length || (plotKey === agreementPlots[0].reference.key && agreementPlots[0].reference.data?.kind === 'agreement-scatter')),
         'Plot does not belong to this agreement method');
@@ -631,6 +645,10 @@ function validateAgreementOutput(artifacts) {
                     && matches(line, value(margins, row, 1)), 'Bland–Altman decision lines contradict the stored limits');
             }
         }
+    } else if (method === 'agreement.kappa') {
+        validateKappa();
+    } else if (method === 'agreement.lin-concordance') {
+        validateConcordance(agreementPlots[0]?.reference.data?.scatterGeometry);
     } else {
         requireValue(agreement.length === 1, 'Invalid ICC table family');
         const table = agreement[0].table;
@@ -644,6 +662,123 @@ function validateAgreementOutput(artifacts) {
                 && at(table, 3, 2).kind === 'null' && at(table, 3, 3).kind === 'null', 'Invalid ICC supplement rows');
             validateAgreementInterval(table, 2, 4);
         }
+    }
+
+    function validProbability(table, column) {
+        if (table.rows !== 3 || table.columns !== 3 || value(table, 1, column - 1) !== 'Two-sided p-value') return false;
+        const probability = at(table, 2, column - 1);
+        const statistic = at(table, 2, column - 2);
+        if (probability.kind === 'null') return !table.pvalueColumns.length;
+        // A genuine doubled normal tail can round to zero at this binary64 boundary.
+        return probability.kind === 'double' && statistic.kind === 'double' && probability.value >= 0 && probability.value <= 1
+            && ((probability.value === 0) === (Math.abs(statistic.value) >= 38.5034026479314))
+            && table.pvalueColumns.length === 1 && table.pvalueColumns[0] === column;
+    }
+
+    function validateFittedAgreementInterval(summary) {
+        validateAgreementInterval(summary, 2, 6);
+        const error = at(summary, 2, 4);
+        requireValue((at(summary, 2, 2).kind === 'null' || at(summary, 2, 6).kind === 'null')
+            && (error.kind === 'null' || error.kind === 'double' && error.value >= 0),
+            'Contradictory agreement interval availability or standard error');
+    }
+
+    function validateKappa() {
+        requireValue(agreement.length >= 4 && agreement.length <= 6, 'Invalid Kappa table family');
+        const [info, summary, test, square, weights] = agreement.map(item => item.table);
+        requireValue(info.rows === 9 && info.columns === 2 && value(info, 0, 0) === 'Weighted Kappa Agreement'
+            && at(info, 3, 1).kind === 'int32' && at(info, 4, 1).kind === 'int32'
+            && summary.rows === 7 && summary.columns === 7 && value(summary, 2, 0) === 'Kappa'
+            && value(test, 0, 0) === 'Hypothesis Test', 'Invalid Kappa output tables');
+        validateFittedAgreementInterval(summary);
+        const levels = Number(value(info, 3, 1)), count = Number(value(info, 4, 1)), weighting = value(info, 6, 1);
+        if (value(info, 7, 1) === 'Analytical' && value(summary, 2, 4) === 0)
+            requireValue([0, 1].every(column => at(test, 2, column).kind === 'null'),
+                'Kappa analytical Wald inference requires positive variance');
+        const choices = ['Unweighted', 'Linear', 'Quadratic', 'CicchettiAllison', 'FleissCohen'];
+        const validShape = table => table && table.rows === levels + 2 && table.columns === levels + 1;
+        requireValue(levels >= 2 && levels <= 100 && count >= 2 && choices.includes(weighting)
+            && validShape(square) && value(square, 0, 0) === 'Confusion Matrix', 'Invalid Kappa category square');
+        const showWeights = levels <= 10;
+        const requiredTables = showWeights ? 5 : 4;
+        requireValue(agreement.length >= requiredTables && agreement.length <= requiredTables + 1
+            && (agreement.length === requiredTables || value(agreement.at(-1).table, 0, 0) === 'Notes'),
+            'Unexpected Kappa table order or count');
+        if (showWeights) requireValue(validShape(weights) && value(weights, 0, 0) === 'Weight Matrix', 'Invalid Kappa weight matrix');
+        const labels = new Set(), rowTotals = Array(levels).fill(0), columnTotals = Array(levels).fill(0);
+        const weight = (row, column) => {
+            if (weighting === 'Unweighted') return row === column ? 1 : 0;
+            const distance = Math.abs(row - column) / (levels - 1);
+            return 1 - (weighting === 'Linear' || weighting === 'CicchettiAllison' ? distance : distance * distance);
+        };
+        let observed = 0, weightedObserved = 0;
+        for (let row = 0; row < levels; row++) {
+            const label = value(square, row + 2, 0);
+            requireValue(typeof label === 'string' && label.trim() && !labels.has(label)
+                && value(square, 1, row + 1) === label
+                && (!showWeights || (value(weights, 1, row + 1) === label && value(weights, row + 2, 0) === label)),
+                'Conflicting Kappa category order');
+            labels.add(label);
+            for (let column = 0; column < levels; column++) {
+                const cell = at(square, row + 2, column + 1), amount = cell.value, w = weight(row, column);
+                requireValue(cell.kind === 'double' && Number.isInteger(amount) && amount >= 0 && amount <= count
+                    && (!showWeights || (at(weights, row + 2, column + 1).kind === 'double'
+                        && value(weights, row + 2, column + 1) === w)), 'Invalid Kappa cell or weight');
+                rowTotals[row] += amount;
+                columnTotals[column] += amount;
+                if (row === column) observed += amount;
+                weightedObserved += w * amount;
+            }
+        }
+        requireValue(rowTotals.reduce((sum, total) => sum + total, 0) === count, 'Kappa counts contradict the sample size');
+        let expected = 0, weightedExpected = 0;
+        for (let row = 0; row < levels; row++) {
+            expected += rowTotals[row] * columnTotals[row];
+            for (let column = 0; column < levels; column++) weightedExpected += weight(row, column) * rowTotals[row] * columnTotals[column];
+        }
+        observed /= count;
+        weightedObserved /= count;
+        expected /= count * count;
+        weightedExpected /= count * count;
+        const expectedValues = [(weightedObserved - weightedExpected) / (1 - weightedExpected), observed,
+            expected, weightedObserved, weightedExpected];
+        requireValue(expectedValues.every((target, i) => at(summary, i + 2, 1).kind === 'double'
+            && Math.abs(value(summary, i + 2, 1) - target) <= (i === 0 ? 1e-9 : 1e-11)),
+            'Kappa statistics contradict the stored category square');
+    }
+
+    function validateConcordance(plot) {
+        requireValue(agreement.length >= 4 && agreement.length <= 6, 'Invalid concordance table family');
+        const [info, summary, , test] = agreement.map(item => item.table);
+        requireValue(info.rows === 8 && info.columns === 2 && value(info, 0, 0) === 'Lin Concordance Correlation Coefficient'
+            && at(info, 3, 1).kind === 'int32' && value(info, 3, 1) >= 3n && summary.rows === 5 && summary.columns === 7
+            && ['Lin CCC', 'Pearson r', 'Bias-correction factor'].every((name, i) => value(summary, i + 2, 0) === name)
+            && value(test, 0, 0) === 'Approximate Hypothesis Test', 'Invalid concordance tables');
+        validateFittedAgreementInterval(summary);
+        const fisherAvailable = [1, 2].some(column => at(test, 2, column).kind !== 'null');
+        if (at(summary, 2, 1).kind === 'null' || (typeof value(summary, 2, 6) === 'string'
+            && value(summary, 2, 6).includes('undefined at exact concordance')))
+            requireValue(!fisherAvailable, 'Contradictory concordance inference availability');
+        if (at(summary, 2, 1).kind !== 'null') {
+            requireValue([3, 4].every(row => at(summary, row, 1).kind === 'double')
+                && Math.abs(value(summary, 2, 1) - value(summary, 3, 1) * value(summary, 4, 1)) <= 1e-11,
+                'Concordance contradicts its precision and accuracy components');
+        }
+        if (!plot?.available) return;
+        const [observed, identity] = plot.series, points = agreement[agreement.length - 1].table;
+        const coefficient = value(summary, 2, 1);
+        if (fisherAvailable && Math.abs(coefficient) === 1)
+            requireValue(!observed.x.every((x, i) => x === coefficient * observed.y[i]),
+                'Fisher inference is unavailable for exact concordance');
+        const extent = [...observed.x, ...observed.y].reduce(([lo, hi], point) =>
+            [Math.min(lo, point), Math.max(hi, point)], [Infinity, -Infinity]);
+        requireValue(value(info, 1, 1) === plot.xTitle && value(info, 2, 1) === plot.yTitle
+            && value(info, 3, 1) === BigInt(observed.x.length) && points.rows === observed.x.length + 2 && points.columns === 3
+            && value(points, 0, 0) === 'Plotted measurement pairs' && identity.x.every((x, i) => x === extent[i]),
+            'Concordance plot contradicts the captured extent or identities');
+        requireValue(observed.x.every((x, i) => value(points, i + 2, 0) === observed.labels[i]
+            && value(points, i + 2, 1) === x && value(points, i + 2, 2) === observed.y[i]),
+            'Concordance plot contradicts the captured worksheet points');
     }
 
     function validateAgreementInterval(table, row, status, allowUnbounded = false) {

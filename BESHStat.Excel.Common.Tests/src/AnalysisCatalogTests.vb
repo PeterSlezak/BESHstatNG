@@ -20,12 +20,12 @@ Public Class AnalysisCatalogTests
         Assert.AreEqual("descriptive.statistics", AnalysisIds.DescriptiveStatistics)
         Assert.AreEqual("parametric.paired-t-test", AnalysisIds.PairedTTest)
         CollectionAssert.AreEqual(New String() {AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis}, AnalysisCatalog.All.Take(2).Select(Function(d) d.Id).ToArray())
-        Assert.AreEqual(26, AnalysisCatalog.All.Count)
-        Assert.AreEqual(26, AnalysisCatalog.All.Select(Function(d) d.Id).Distinct(StringComparer.Ordinal).Count())
-        Assert.AreEqual(26, AnalysisCatalog.All.Select(Function(d) d.LegacyKind.Value).Distinct().Count())
+        Assert.AreEqual(28, AnalysisCatalog.All.Count)
+        Assert.AreEqual(28, AnalysisCatalog.All.Select(Function(d) d.Id).Distinct(StringComparer.Ordinal).Count())
+        Assert.AreEqual(28, AnalysisCatalog.All.Select(Function(d) d.LegacyKind.Value).Distinct().Count())
         AnalysisCatalog.ValidateDescriptors(AnalysisCatalog.All)
         CollectionAssert.AreEqual(
-            New String() {AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers, AnalysisIds.HomogeneityOfVariance, AnalysisIds.Symmetry, AnalysisIds.PairedTTest, AnalysisIds.SpearmanRankCorrelation, AnalysisIds.WilcoxonSignedRank, AnalysisIds.RepeatedMeasuresAnova, AnalysisIds.Friedman, AnalysisIds.TwoByTwoTable, AnalysisIds.Proportions, AnalysisIds.RxCTable, AnalysisIds.MantelHaenszel, AnalysisIds.PassingBablok, AnalysisIds.Deming, AnalysisIds.BlandAltman, AnalysisIds.Icc, AnalysisIds.SampleSizePairedTTest, AnalysisIds.SampleSizeUnpairedTTest, AnalysisIds.SampleSizeSingleProportion, AnalysisIds.SampleSizeIndependentProportions},
+            New String() {AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers, AnalysisIds.HomogeneityOfVariance, AnalysisIds.Symmetry, AnalysisIds.PairedTTest, AnalysisIds.SpearmanRankCorrelation, AnalysisIds.WilcoxonSignedRank, AnalysisIds.RepeatedMeasuresAnova, AnalysisIds.Friedman, AnalysisIds.TwoByTwoTable, AnalysisIds.Proportions, AnalysisIds.RxCTable, AnalysisIds.MantelHaenszel, AnalysisIds.PassingBablok, AnalysisIds.Deming, AnalysisIds.BlandAltman, AnalysisIds.Kappa, AnalysisIds.LinConcordance, AnalysisIds.Icc, AnalysisIds.SampleSizePairedTTest, AnalysisIds.SampleSizeUnpairedTTest, AnalysisIds.SampleSizeSingleProportion, AnalysisIds.SampleSizeIndependentProportions},
             AnalysisCatalog.All.Select(Function(d) d.Id).ToArray())
     End Sub
 
@@ -51,6 +51,8 @@ Public Class AnalysisCatalogTests
         Assert.AreEqual(24, CInt(SpreadsheetAnalysisKind.SampleSizeIndependentProportions))
         Assert.AreEqual(25, CInt(SpreadsheetAnalysisKind.Deming))
         Assert.AreEqual(26, CInt(SpreadsheetAnalysisKind.BlandAltman))
+        Assert.AreEqual(27, CInt(SpreadsheetAnalysisKind.Kappa))
+        Assert.AreEqual(28, CInt(SpreadsheetAnalysisKind.LinConcordance))
 
         For Each descriptor As IAnalysisDescriptor In AnalysisCatalog.All
             Assert.IsTrue(descriptor.LegacyKind.HasValue)
@@ -122,7 +124,8 @@ Public Class AnalysisCatalogTests
                 CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), expected}, d.InputTypes.ToArray())
                 Dim schemas As New Dictionary(Of String, String)(StringComparer.Ordinal) From {
                     {AnalysisIds.PassingBablok, "agreement.ordered-pairs.v1"}, {AnalysisIds.Icc, "agreement.subject-rater.v1"},
-                    {AnalysisIds.Deming, "agreement.deming-pairs.v1"}, {AnalysisIds.BlandAltman, "agreement.bland-altman-pairs.v1"}}
+                    {AnalysisIds.Deming, "agreement.deming-pairs.v1"}, {AnalysisIds.BlandAltman, "agreement.bland-altman-pairs.v1"},
+                    {AnalysisIds.Kappa, "agreement.kappa-ratings.v1"}, {AnalysisIds.LinConcordance, "agreement.lin-concordance-pairs.v1"}}
                 Assert.AreEqual(schemas(d.Id), d.InputSchemaId)
                 Assert.AreEqual(d.Id & ".options.v1", d.OptionsSchemaId)
             ElseIf categorical Then

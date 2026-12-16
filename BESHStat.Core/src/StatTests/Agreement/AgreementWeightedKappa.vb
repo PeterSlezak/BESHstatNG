@@ -3,6 +3,7 @@ Option Explicit On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
+Imports System.Numerics
 Imports BESHStatNG.Core.AppInfrastructure
 Imports BESHStatNG.Core.Resampling
 
@@ -48,7 +49,7 @@ Namespace Agreement
     ''' unweighted kappa in the first version.
     ''' </para>
     ''' <para>
-    ''' Bootstrap percentile confidence intervals are supported for paired raw ratings, and also for square
+    ''' Bootstrap percentile and BCa confidence intervals are supported for paired raw ratings, and also for square
     ''' contingency tables when all counts are non-negative integers so that the table can be expanded into item-level
     ''' pairs internally.
     ''' </para>
@@ -72,6 +73,13 @@ Namespace Agreement
         Private pComputationNotes As New List(Of String)
         Private pBootstrapRunInfo As ResamplingRunInfo = Nothing
         Private pJackknifeRunInfo As ResamplingRunInfo = Nothing
+        Private pIntervalUnavailableReason As String
+
+        Friend ReadOnly Property FittedIntervalUnavailableReason As String
+            Get
+                Return If(pIsFitted, pIntervalUnavailableReason, Nothing)
+            End Get
+        End Property
 
         Friend ReadOnly Property FittedBootstrapSeed As Integer?
             Get
@@ -252,6 +260,7 @@ Namespace Agreement
             Me.pComputationNotes.Clear()
             Me.pBootstrapRunInfo = Nothing
             Me.pJackknifeRunInfo = Nothing
+            Me.pIntervalUnavailableReason = Nothing
 
             Dim labels As Object()
             Dim table As Double(,)
@@ -278,44 +287,35 @@ Namespace Agreement
             Dim metrics = ComputeKappaMetrics(table, weights)
 
             Dim ci As ConfidenceIntervalResult
-            If Me.pOptions.CiMethod = AgreementCiMethod.BootstrapPercentile OrElse Me.pOptions.CiMethod = AgreementCiMethod.BootstrapBCa Then
-                Dim bootResult As ScalarResamplingResult = BootstrapKappaResamplingResult(table, labels, Me.pOptions, metrics.Kappa, progress, randomSeed)
-                Me.pBootstrapRunInfo = bootResult.RunInfo
-                ci = bootResult.ToPercentileConfidenceInterval(Me.pOptions.Alpha)
-            ElseIf Me.pOptions.CiMethod = AgreementCiMethod.Jackknife Then
-                Dim jkResult As ScalarResamplingResult = JackknifeKappaResamplingResult(table, labels, Me.pOptions, metrics.Kappa, progress)
-                If jkResult IsNot Nothing AndAlso jkResult.ResampledStatistics IsNot Nothing AndAlso jkResult.ResampledStatistics.Length > 1 Then
-                    Me.pJackknifeRunInfo = jkResult.RunInfo
-                    Dim seJk As Double = ResamplingJackknife.JackknifeStandardError(jkResult.ResampledStatistics)
-                    Dim df As Integer = Math.Max(1, jkResult.ResampledStatistics.Length - 1)
-                    Dim tCrit As Double = Global.BESHStatNG.Core.distributions.T_Inv(1.0 - Me.pOptions.Alpha / 2.0, df)
-                    ci = jkResult.ToConfidenceIntervalResult(Me.pOptions.Alpha,
-                                                 metrics.Kappa - tCrit * seJk,
-                                                 metrics.Kappa + tCrit * seJk,
-                                                 seJk)
-                Else
-                    ci = ComputeAnalyticalConfidenceInterval(table, weights, metrics.Kappa, Me.pOptions)
-                    Me.pComputationNotes.Add("Jackknife confidence interval could not be computed for the current input; analytical delta-method interval was used instead.")
-                End If
-            Else
-                ci = ComputeAnalyticalConfidenceInterval(table, weights, metrics.Kappa, Me.pOptions)
-            End If
+            Select Case pOptions.CiMethod
+                Case AgreementCiMethod.BootstrapPercentile, AgreementCiMethod.BootstrapBCa
+                    ci = FitBootstrapInterval(table, labels, weights, metrics.Kappa, progress, randomSeed)
+                Case AgreementCiMethod.Jackknife
+                    ci = FitJackknifeInterval(table, labels, weights, metrics.Kappa, progress)
+                Case Else
+                    ci = ComputeAnalyticalConfidenceInterval(table, weights, metrics.Kappa, pOptions)
+            End Select
+            If pIntervalUnavailableReason IsNot Nothing Then pComputationNotes.Add(pIntervalUnavailableReason)
 
             Dim seForTest As Double = ci.StdErr
-            If Double.IsNaN(seForTest) OrElse seForTest <= 0.0 Then
+            If (Not IsFinite(seForTest) OrElse seForTest <= 0.0) AndAlso pOptions.CiMethod <> AgreementCiMethod.Analytical Then
                 seForTest = ComputeAnalyticalStandardError(table, weights)
+                If IsFinite(seForTest) AndAlso seForTest > 0.0 Then
+                    pComputationNotes.Add("The Wald test uses the analytical delta-method standard error because the selected interval did not supply a positive standard error.")
+                End If
             End If
             Dim ht = ComputeHypothesisTest(metrics.Kappa, seForTest)
+            If Not String.IsNullOrEmpty(ht.strSpecialInformation) Then pComputationNotes.Add(ht.strSpecialInformation)
 
             If Me.pConstructedFromTable Then
                 Me.pDroppedPairCount = 0
             End If
 
-            If Me.pConstructedFromTable AndAlso (Me.pOptions.CiMethod = AgreementCiMethod.BootstrapPercentile OrElse Me.pOptions.CiMethod = AgreementCiMethod.BootstrapBCa) Then
-                Me.pComputationNotes.Add("Bootstrap interval from a contingency table is available only because the table could be expanded into item-level pairs.")
+            If Me.pConstructedFromTable AndAlso Me.pBootstrapRunInfo IsNot Nothing Then
+                Me.pComputationNotes.Add("Bootstrap resamples use paired observations expanded from the contingency table.")
             End If
-            If Me.pConstructedFromTable AndAlso Me.pOptions.CiMethod = AgreementCiMethod.Jackknife Then
-                Me.pComputationNotes.Add("Jackknife interval from a contingency table is available only because the table could be expanded into item-level pairs.")
+            If Me.pConstructedFromTable AndAlso Me.pJackknifeRunInfo IsNot Nothing Then
+                Me.pComputationNotes.Add("Jackknife omissions use paired observations represented by the contingency table.")
             End If
 
             If Me.pBootstrapRunInfo IsNot Nothing Then
@@ -599,7 +599,8 @@ Namespace Agreement
             Return w
         End Function
 
-        Private Function ComputeKappaMetrics(table As Double(,), weights As Double(,)) As (Kappa As Double, WeightedObservedAgreement As Double, WeightedExpectedAgreement As Double, UnweightedObservedAgreement As Double, UnweightedExpectedAgreement As Double)
+        Private Function ComputeKappaMetrics(table As Double(,), weights As Double(,),
+                                             Optional allowUndefined As Boolean = False) As (Kappa As Double, WeightedObservedAgreement As Double, WeightedExpectedAgreement As Double, UnweightedObservedAgreement As Double, UnweightedExpectedAgreement As Double)
             Dim k As Integer = table.GetLength(0)
             Dim n As Double = StatFunc.Sum2D(table)
             Dim probs = MatrixToProbabilities(table, n)
@@ -620,6 +621,7 @@ Namespace Agreement
             Next
 
             If Math.Abs(1.0 - peW) < 0.000000000001 Then
+                If allowUndefined Then Return (Double.NaN, poW, peW, po, pe)
                 CoreServices.Errors.LogAndThrow(New InvalidOperationException("Weighted expected agreement is equal to 1, so kappa is not estimable."))
             End If
 
@@ -629,198 +631,382 @@ Namespace Agreement
 
         Private Function ComputeAnalyticalConfidenceInterval(table As Double(,), weights As Double(,), kappa As Double, opts As KappaOptions) As ConfidenceIntervalResult
             Dim se As Double = ComputeAnalyticalStandardError(table, weights)
+            If Not IsFinite(se) Then
+                pIntervalUnavailableReason = "Analytical confidence interval is unavailable because the multinomial standard error is undefined."
+                Return UnavailableInterval(kappa)
+            End If
             Dim z As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(opts.Alpha)
-            Dim ci As New ConfidenceIntervalResult With {
+            Dim lower = kappa - z * se
+            Dim upper = kappa + z * se
+            If opts.Weighting <> KappaWeightingScheme.Custom Then
+                lower = Math.Max(-1.0, lower)
+                upper = Math.Min(1.0, upper)
+            End If
+            Return New ConfidenceIntervalResult With {
                     .alpha = opts.Alpha,
                     .Estimate = kappa,
                     .StdErr = se,
-                    .LowerLimit = Math.Max(-1.0, kappa - z * se),
-                    .UpperLimit = Math.Min(1.0, kappa + z * se)
+                    .LowerLimit = lower,
+                    .UpperLimit = upper
                 }
-            Return ci
         End Function
 
         Private Function ComputeAnalyticalStandardError(table As Double(,), weights As Double(,)) As Double
-            Dim n As Double = StatFunc.Sum2D(table)
+            Dim n = StatFunc.Sum2D(table)
             If n <= 1.0 Then Return Double.NaN
 
-            Dim probs = MatrixToProbabilities(table, n)
-            Dim pVec = FlattenMatrix(probs)
-            Dim grad = NumericalGradientForKappa(pVec, table.GetLength(0), weights)
-
-            Dim var As Double = 0.0
-            For i As Integer = 0 To pVec.Length - 1
-                For j As Integer = 0 To pVec.Length - 1
-                    Dim cov As Double = If(i = j, pVec(i), 0.0) - pVec(i) * pVec(j)
-                    var += grad(i) * cov * grad(j)
+            Dim k = table.GetLength(0)
+            Dim originRow = 0, originColumn = 0
+            Dim hasOrigin = False
+            Dim isIntegral = True
+            For i = 0 To k - 1
+                For j = 0 To k - 1
+                    isIntegral = isIntegral AndAlso table(i, j) = Math.Truncate(table(i, j))
+                    If Not hasOrigin AndAlso table(i, j) > 0.0 Then
+                        originRow = i
+                        originColumn = j
+                        hasOrigin = True
+                    End If
                 Next
             Next
-            var /= n
-            If var < 0.0 AndAlso var > -0.000000000001 Then var = 0.0
-            If var < 0.0 Then Return Double.NaN
-            Return Math.Sqrt(var)
-        End Function
 
-        Private Function NumericalGradientForKappa(pVec As Double(), k As Integer, weights As Double(,)) As Double()
-            Dim g(pVec.Length - 1) As Double
-            Const h As Double = 0.0000001
-
-            For idx As Integer = 0 To pVec.Length - 1
-                Dim pPlus = DirectCast(pVec.Clone(), Double())
-                Dim pMinus = DirectCast(pVec.Clone(), Double())
-                pPlus(idx) += h
-                pMinus(idx) = Math.Max(0.0, pMinus(idx) - h)
-                RenormalizeProbabilities(pPlus)
-                RenormalizeProbabilities(pMinus)
-                Dim fPlus As Double = KappaFromProbabilityVector(pPlus, k, weights)
-                Dim fMinus As Double = KappaFromProbabilityVector(pMinus, k, weights)
-                Dim stepSize As Double = 2.0 * h
-                If pVec(idx) < h Then stepSize = h
-                g(idx) = (fPlus - fMinus) / stepSize
-            Next
-
-            Return g
-        End Function
-
-        Private Sub RenormalizeProbabilities(ByRef p As Double())
-            For i As Integer = 0 To p.Length - 1
-                If p(i) < 0.0 Then p(i) = 0.0
-            Next
-            Dim s As Double = p.Sum()
-            If s <= 0.0 Then
-                Dim uniform As Double = 1.0 / p.Length
-                For i As Integer = 0 To p.Length - 1
-                    p(i) = uniform
+            Dim differences(k - 1, k - 1) As Double
+            If isIntegral AndAlso pOptions.Weighting <> KappaWeightingScheme.Custom Then
+                Dim moments = CalculateStandardMoments(table)
+                Dim origin = moments.InfluenceNumerator(originRow, originColumn)
+                For i = 0 To k - 1
+                    For j = 0 To k - 1
+                        If table(i, j) = 0.0 Then Continue For
+                        Dim exactDifference = moments.InfluenceNumerator(i, j) - origin
+                        differences(i, j) = CDbl(exactDifference * moments.SampleSize * moments.SampleSize) /
+                            CDbl(moments.ExpectedGap * moments.ExpectedGap)
+                    Next
                 Next
             Else
-                For i As Integer = 0 To p.Length - 1
-                    p(i) /= s
+                ' The multinomial derivative is w/(1-Pe) + (Po-1) dPe/(1-Pe)^2.
+                ' Differences from an occupied cell remove the common location before centering.
+                Dim probabilities = MatrixToProbabilities(table, n)
+                Dim rows = RowMarginals(probabilities), columns = ColumnMarginals(probabilities)
+                Dim rowSensitivity(k - 1) As Double, columnSensitivity(k - 1) As Double
+                Dim observedGap = 0.0
+                For i = 0 To k - 1
+                    For j = 0 To k - 1
+                        Dim gap = 1.0 - weights(i, j)
+                        observedGap -= gap * probabilities(i, j)
+                        rowSensitivity(i) += gap * columns(j)
+                        columnSensitivity(j) += gap * rows(i)
+                    Next
+                Next
+                Dim expectedGap = 0.0
+                For i = 0 To k - 1
+                    expectedGap += rows(i) * rowSensitivity(i)
+                Next
+                Dim slope = observedGap / expectedGap
+                For i = 0 To k - 1
+                    For j = 0 To k - 1
+                        If table(i, j) = 0.0 Then Continue For
+                        Dim marginDifference = (rowSensitivity(i) - rowSensitivity(originRow)) +
+                            (columnSensitivity(j) - columnSensitivity(originColumn))
+                        differences(i, j) = ((weights(i, j) - weights(originRow, originColumn)) - slope * marginDifference) / expectedGap
+                    Next
                 Next
             End If
-        End Sub
 
-        Private Function KappaFromProbabilityVector(pVec As Double(), k As Integer, weights As Double(,)) As Double
-            Dim probs(k - 1, k - 1) As Double
-            Dim idx As Integer = 0
-            For i As Integer = 0 To k - 1
-                For j As Integer = 0 To k - 1
-                    probs(i, j) = pVec(idx)
-                    idx += 1
+            Dim scale = 0.0
+            For Each difference As Double In differences
+                scale = Math.Max(scale, Math.Abs(difference))
+            Next
+            If scale = 0.0 Then Return 0.0
+            If Not IsFinite(scale) Then Return Double.NaN
+
+            Dim center = 0.0
+            For i = 0 To k - 1
+                For j = 0 To k - 1
+                    center += (table(i, j) / n) * (differences(i, j) / scale)
                 Next
             Next
-            Return ComputeKappaMetrics(AsFrequencyMatrix(probs), weights).Kappa
+            Dim dispersion = 0.0
+            For i = 0 To k - 1
+                For j = 0 To k - 1
+                    Dim centered = differences(i, j) / scale - center
+                    dispersion += (table(i, j) / n) * centered * centered
+                Next
+            Next
+            Return scale * Math.Sqrt(dispersion / n)
         End Function
 
-        Private Function AsFrequencyMatrix(probs As Double(,)) As Double(,)
-            Return probs
-        End Function
+        Private Structure StandardCountMoments
+            Public SampleSize As BigInteger
+            Public ObservedGap As BigInteger
+            Public ExpectedGap As BigInteger
+            Public WeightDenominator As Long
+            Public RowSensitivity As BigInteger()
+            Public ColumnSensitivity As BigInteger()
+            Public Weighting As KappaWeightingScheme
 
-        Private Function BootstrapKappaResamplingResult(table As Double(,),
-                                               labels As Object(),
-                                               opts As KappaOptions,
-                                               observedKappa As Double,
-                                               Optional progress As IProgressReporter = Nothing,
-                                               Optional randomSeed As Integer = Integer.MinValue) As ScalarResamplingResult
-            Dim pairs = ExpandTableToPairs(table, labels)
-            If pairs Is Nothing OrElse pairs.Item1 Is Nothing OrElse pairs.Item1.Length < 2 Then
-                CoreServices.Errors.LogAndThrow(New InvalidOperationException("Bootstrap confidence interval requires paired item-level data or an integer-valued contingency table that can be expanded to pairs."))
-            End If
+            Public Function InfluenceNumerator(row As Integer, column As Integer) As BigInteger
+                Return StandardWeightNumerator(row, column, WeightDenominator, Weighting) * ExpectedGap +
+                    ObservedGap * (RowSensitivity(row) + ColumnSensitivity(column))
+            End Function
 
-            Dim bootOpts As New BootstrapOptions With {
-                .Alpha = opts.Alpha,
-                .Replicates = opts.BootstrapReplicates,
-                .RandomSeed = randomSeed,
-                .MaxFailures = Math.Max(1000, opts.BootstrapReplicates)
+            Public Function KappaRatio() As (Numerator As BigInteger, Denominator As BigInteger)
+                Return (ExpectedGap + SampleSize * ObservedGap, ExpectedGap)
+            End Function
+        End Structure
+
+        Private Function CalculateStandardMoments(table As Double(,)) As StandardCountMoments
+            Dim k = table.GetLength(0)
+            Dim distance As Long = k - 1
+            Dim denominator As Long = 1
+            Select Case pOptions.Weighting
+                Case KappaWeightingScheme.Linear, KappaWeightingScheme.CicchettiAllison
+                    denominator = distance
+                Case KappaWeightingScheme.Quadratic, KappaWeightingScheme.FleissCohen
+                    denominator = distance * distance
+            End Select
+
+            Dim rows(k - 1) As BigInteger, columns(k - 1) As BigInteger
+            Dim observed = BigInteger.Zero
+            Dim n = BigInteger.Zero
+            For i = 0 To k - 1
+                For j = 0 To k - 1
+                    If table(i, j) = 0.0 Then Continue For
+                    Dim count = New BigInteger(table(i, j))
+                    observed += StandardWeightNumerator(i, j, denominator, pOptions.Weighting) * count
+                    rows(i) += count
+                    columns(j) += count
+                    n += count
+                Next
+            Next
+            Dim rowSensitivity(k - 1) As BigInteger, columnSensitivity(k - 1) As BigInteger
+            Dim expected = BigInteger.Zero
+            For i = 0 To k - 1
+                For j = 0 To k - 1
+                    Dim weight = StandardWeightNumerator(i, j, denominator, pOptions.Weighting)
+                    rowSensitivity(i) += weight * columns(j)
+                    columnSensitivity(j) += weight * rows(i)
+                Next
+                expected += rows(i) * rowSensitivity(i)
+            Next
+            Return New StandardCountMoments With {
+                .SampleSize = n, .ObservedGap = observed - denominator * n, .ExpectedGap = denominator * n * n - expected,
+                .WeightDenominator = denominator, .RowSensitivity = rowSensitivity, .ColumnSensitivity = columnSensitivity,
+                .Weighting = pOptions.Weighting
             }
-
-            Dim progressCallback As Action(Of Integer, Integer) = Nothing
-            If progress IsNot Nothing Then
-                progress.Report(0)
-                progressCallback = Sub(completed As Integer, total As Integer)
-                                       Dim progressValue As Integer = Convert.ToInt32(Math.Min(100.0, Math.Round(100.0 * completed / Math.Max(1, total))))
-                                       progress.Report(progressValue)
-                                   End Sub
-            End If
-
-            Dim result As ScalarResamplingResult = ResamplingBootstrapRunner.RunScalarBootstrap(
-                pairs.Item1.Length,
-                Function(idx As Integer())
-                    Dim resampled = ResamplingBootstrap.TakeByIndices(Of Object, Object)(pairs.Item1, pairs.Item2, idx)
-                    Dim built = BuildConfusionMatrixFromPairs(resampled.Values1, resampled.Values2, DirectCast(labels.Clone(), Object()))
-                    Dim w = BuildWeightMatrix(built.Labels.Length, opts)
-                    Return ComputeKappaMetrics(built.Table, w).Kappa
-                End Function,
-                bootOpts,
-                "Weighted kappa",
-                "Weighted kappa bootstrap",
-                1,
-                progressCallback)
-
-            result.ObservedStatistic = observedKappa
-            Return result
         End Function
 
-        Private Function JackknifeKappaResamplingResult(table As Double(,),
-                                                labels As Object(),
-                                                opts As KappaOptions,
-                                                observedKappa As Double,
-                                                Optional progress As IProgressReporter = Nothing) As ScalarResamplingResult
-            Dim pairs = ExpandTableToPairs(table, labels)
-            If pairs Is Nothing OrElse pairs.Item1 Is Nothing OrElse pairs.Item1.Length < 3 Then Return Nothing
-            Dim jkOpts As New JackknifeOptions With {.Alpha = opts.Alpha}
-
-            Dim progressCallback As Action(Of Integer, Integer) = Nothing
-            If progress IsNot Nothing Then
-                progress.Report(0)
-                progressCallback = Sub(completed As Integer, total As Integer)
-                                       Dim progressValue As Integer = Convert.ToInt32(Math.Min(100.0, Math.Round(100.0 * completed / Math.Max(1, total))))
-                                       progress.Report(progressValue)
-                                   End Sub
-            End If
-
-            Dim result As ScalarResamplingResult = ResamplingJackknifeRunner.RunScalarJackknife(
-                pairs.Item1.Length,
-                Function(idx As Integer())
-                    Dim resampled = ResamplingBootstrap.TakeByIndices(Of Object, Object)(pairs.Item1, pairs.Item2, idx)
-                    Dim built = BuildConfusionMatrixFromPairs(resampled.Values1, resampled.Values2, DirectCast(labels.Clone(), Object()))
-                    Dim w = BuildWeightMatrix(built.Labels.Length, opts)
-                    Return ComputeKappaMetrics(built.Table, w).Kappa
-                End Function,
-                jkOpts,
-                "Weighted kappa",
-                "Weighted kappa jackknife",
-                2,
-                progressCallback)
-
-            result.ObservedStatistic = observedKappa
-            Return result
+        Private Shared Function StandardWeightNumerator(row As Integer, column As Integer, denominator As Long, scheme As KappaWeightingScheme) As Long
+            Dim distance As Long = Math.Abs(row - column)
+            Select Case scheme
+                Case KappaWeightingScheme.Unweighted
+                    Return If(distance = 0, 1L, 0L)
+                Case KappaWeightingScheme.Linear, KappaWeightingScheme.CicchettiAllison
+                    Return denominator - distance
+                Case Else
+                    Return denominator - distance * distance
+            End Select
         End Function
 
-        Private Function JackknifeKappaResamplingResult(table As Double(,),
-                                               labels As Object(),
-                                               opts As KappaOptions,
-                                               observedKappa As Double) As ScalarResamplingResult
-            Dim pairs = ExpandTableToPairs(table, labels)
-            If pairs Is Nothing OrElse pairs.Item1 Is Nothing OrElse pairs.Item1.Length < 2 Then
-                CoreServices.Errors.LogAndThrow(New InvalidOperationException("BCa confidence interval requires paired item-level data or an integer-valued contingency table that can be expanded to pairs."))
+        Private Function FitJackknifeInterval(table As Double(,), labels As Object(), weights As Double(,),
+                                              observedKappa As Double, progress As IProgressReporter) As ConfidenceIntervalResult
+            Dim counts = RoundedPairCounts(table)
+            If counts Is Nothing Then
+                pComputationNotes.Add("Fractional counts cannot be expanded to pairs for the jackknife. The analytical delta-method interval was used instead.")
+                Return ComputeAnalyticalConfidenceInterval(table, weights, observedKappa, pOptions)
             End If
 
-            Dim jkOpts As New JackknifeOptions With {.Alpha = opts.Alpha}
-            Dim result As ScalarResamplingResult = ResamplingJackknifeRunner.RunScalarJackknife(
-                pairs.Item1.Length,
-                Function(idx As Integer())
-                    Dim resampled = ResamplingBootstrap.TakeByIndices(Of Object, Object)(pairs.Item1, pairs.Item2, idx)
-                    Dim built = BuildConfusionMatrixFromPairs(resampled.Values1, resampled.Values2, DirectCast(labels.Clone(), Object()))
-                    Dim w = BuildWeightMatrix(built.Labels.Length, opts)
-                    Return ComputeKappaMetrics(built.Table, w).Kappa
-                End Function,
-                jkOpts,
-                "Weighted kappa",
-                "Weighted kappa jackknife",
-                2)
+            Dim count = CInt(StatFunc.Sum2D(counts))
+            If count < 3 Then
+                pComputationNotes.Add("Fewer than three pairs are available for the jackknife. The analytical delta-method interval was used instead.")
+                Return ComputeAnalyticalConfidenceInterval(table, weights, observedKappa, pOptions)
+            End If
 
-            result.ObservedStatistic = observedKappa
-            Return result
+            BuildCategoryIndex(DirectCast(labels.Clone(), Object()))
+            Dim omissions = JackknifeKappaChanges(counts, weights, observedKappa, progress)
+            If pJackknifeRunInfo.FailedReplicates > 0 Then
+                pIntervalUnavailableReason = "Jackknife confidence interval and standard error are unavailable because at least one required leave-one-out kappa is undefined. Select the analytical interval."
+                Return UnavailableInterval(observedKappa)
+            End If
+
+            pComputationNotes.Add("Confidence interval method = Jackknife.")
+            ' Center before averaging so identical binary64 changes have
+            ' exactly zero spread, even when their shared value is not dyadic.
+            Dim origin = omissions(0)
+            Dim centered = Array.ConvertAll(omissions, Function(value) value - origin)
+            Dim se = ResamplingJackknife.JackknifeStandardError(centered)
+            Dim critical = Global.BESHStatNG.Core.distributions.T_Inv(1.0 - pOptions.Alpha / 2.0, count - 1)
+            Return New ConfidenceIntervalResult With {
+                .alpha = pOptions.Alpha, .Estimate = observedKappa, .StdErr = se,
+                .LowerLimit = observedKappa - critical * se, .UpperLimit = observedKappa + critical * se
+            }
+        End Function
+
+        Private Function FitBootstrapInterval(table As Double(,), labels As Object(), weights As Double(,),
+                                              observedKappa As Double, progress As IProgressReporter,
+                                              randomSeed As Integer) As ConfidenceIntervalResult
+            Dim bca = pOptions.CiMethod = AgreementCiMethod.BootstrapBCa
+            Dim pairs = ExpandTableToPairs(table, labels)
+            If pairs Is Nothing OrElse pairs.Item1.Length < 2 Then
+                If Not bca Then
+                    CoreServices.Errors.LogAndThrow(New InvalidOperationException("Bootstrap confidence interval requires paired item-level data or an integer-valued contingency table that can be expanded to pairs."))
+                End If
+                pIntervalUnavailableReason = "BCa confidence interval is unavailable without at least two complete pairs or an integer-valued table. Select the analytical interval."
+                Return UnavailableInterval(observedKappa)
+            End If
+
+            Dim opts As New BootstrapOptions With {
+                .Alpha = pOptions.Alpha, .Replicates = pOptions.BootstrapReplicates, .RandomSeed = randomSeed
+            }
+            Dim context = ResamplingBootstrap.CreateBootstrapContext(opts, If(bca, "Weighted kappa bootstrap BCa", "Weighted kappa bootstrap"))
+            Dim attempts = context.Info.ReplicatesRequested
+            Dim values As New List(Of Double)(attempts)
+            Dim observedCounts = BuildConfusionMatrixFromPairs(pairs.Item1, pairs.Item2, labels).Table
+            Dim exactRanks = bca AndAlso pOptions.Weighting <> KappaWeightingScheme.Custom
+            Dim observedRatio As (Numerator As BigInteger, Denominator As BigInteger)
+            If exactRanks Then observedRatio = CalculateStandardMoments(observedCounts).KappaRatio()
+            Dim resamplingPoint = ComputeKappaMetrics(observedCounts, weights).Kappa
+            Dim less = 0, tied = 0, completed = 0
+            If progress IsNot Nothing Then progress.Report(0)
+            For Each indices In ResamplingBootstrap.BootstrapIndices(pairs.Item1.Length, attempts, context.Rng)
+                Dim resampled = ResamplingBootstrap.TakeByIndices(Of Object, Object)(pairs.Item1, pairs.Item2, indices)
+                Dim built = BuildConfusionMatrixFromPairs(resampled.Values1, resampled.Values2, labels)
+                Dim value = ComputeKappaMetrics(built.Table, weights, allowUndefined:=True).Kappa
+                If IsFinite(value) Then
+                    values.Add(value)
+                    If bca Then
+                        Dim comparison = value.CompareTo(resamplingPoint)
+                        If exactRanks Then
+                            Dim ratio = CalculateStandardMoments(built.Table).KappaRatio()
+                            comparison = (ratio.Numerator * observedRatio.Denominator).CompareTo(observedRatio.Numerator * ratio.Denominator)
+                        End If
+                        If comparison < 0 Then less += 1
+                        If comparison = 0 Then tied += 1
+                    End If
+                End If
+                completed += 1
+                ReportResamplingProgress(progress, completed, attempts)
+            Next
+            pBootstrapRunInfo = context.Info
+            ResamplingCore.CompleteRunInfo(pBootstrapRunInfo, values.Count, completed - values.Count)
+            ResamplingCore.AppendNote(pBootstrapRunInfo, $"Bootstrap attempts = {completed}; undefined draws = {pBootstrapRunInfo.FailedReplicates}.")
+            If values.Count = 0 Then
+                If Not bca Then CoreServices.Errors.LogAndThrow(New InvalidOperationException("Too few successful bootstrap replicates were obtained (0 < 1)."))
+                pIntervalUnavailableReason = "BCa confidence interval is unavailable because no bootstrap draw has an estimable kappa. Select the analytical interval."
+                Return UnavailableInterval(observedKappa)
+            End If
+
+            Dim bootstrap As New ScalarResamplingResult With {
+                .ObservedStatistic = observedKappa, .RunInfo = pBootstrapRunInfo,
+                .ResampledStatistics = values.ToArray(), .StatisticLabel = "Weighted kappa"
+            }
+            If Not bca Then
+                pComputationNotes.Add("Confidence interval method = Bootstrap percentile.")
+                Return bootstrap.ToPercentileConfidenceInterval(pOptions.Alpha)
+            End If
+
+            Dim se = If(values.Count > 1, bootstrap.StdDevResampledStatistic(), Double.NaN)
+            ' The jackknife shares the resampling table and categories and does not advance the bootstrap RNG.
+            Dim omissions = JackknifeKappaChanges(observedCounts, weights, resamplingPoint, Nothing)
+            pComputationNotes.Add($"BCa bootstrap ranks below estimate = {less}; tied with estimate = {tied}.")
+            If pJackknifeRunInfo.FailedReplicates > 0 Then
+                pIntervalUnavailableReason = "BCa confidence interval is unavailable because at least one required leave-one-out kappa is undefined. Select the analytical or bootstrap percentile interval."
+                Return UnavailableInterval(observedKappa, se)
+            End If
+            If less = 0 OrElse less = values.Count Then
+                pIntervalUnavailableReason = "BCa confidence interval is unavailable because the strict bootstrap bias correction is undefined. Select the analytical or bootstrap percentile interval."
+                Return UnavailableInterval(observedKappa, se)
+            End If
+
+            Dim lowerOmission = omissions.Min()
+            Dim spread = omissions.Max() - lowerOmission
+            If Not IsFinite(spread) OrElse spread <= 0.0 Then
+                pIntervalUnavailableReason = "BCa confidence interval is unavailable because the leave-one-out estimates do not identify acceleration. Select the analytical or bootstrap percentile interval."
+                Return UnavailableInterval(observedKappa, se)
+            End If
+            Dim scaled = Array.ConvertAll(omissions, Function(value) (value - lowerOmission) / spread)
+            Dim acceleration = ResamplingResults.ComputeBcaAcceleration(scaled)
+            Dim bias = Global.BESHStatNG.Core.distributions.NormSInv(less / CDbl(values.Count))
+            Dim lowerZ = bias + Global.BESHStatNG.Core.distributions.NormSInv(pOptions.Alpha / 2.0)
+            Dim upperZ = bias + Global.BESHStatNG.Core.distributions.NormSInv(1.0 - pOptions.Alpha / 2.0)
+            If Not IsFinite(bias) OrElse Not IsFinite(acceleration) OrElse
+                1.0 - acceleration * lowerZ <= 0.0 OrElse 1.0 - acceleration * upperZ <= 0.0 Then
+                pIntervalUnavailableReason = "BCa confidence interval is unavailable because the adjusted quantiles are undefined. Select the analytical or bootstrap percentile interval."
+                Return UnavailableInterval(observedKappa, se)
+            End If
+            Dim lower = AdjustedBcaProbability(bias, acceleration, lowerZ)
+            Dim upper = AdjustedBcaProbability(bias, acceleration, upperZ)
+            Dim sorted = bootstrap.SortedResampledStatistics()
+            pComputationNotes.Add("Confidence interval method = Bootstrap BCa.")
+            Return bootstrap.ToConfidenceIntervalResult(pOptions.Alpha,
+                ResamplingResults.QuantileSorted(sorted, lower), ResamplingResults.QuantileSorted(sorted, upper), se)
+        End Function
+
+        Private Shared Function AdjustedBcaProbability(bias As Double, acceleration As Double, score As Double) As Double
+            Dim adjusted = bias + score / (1.0 - acceleration * score)
+            Dim tail = AgreementHelpers.TwoSidedNormalProbability(adjusted) / 2.0
+            Return If(adjusted < 0.0, tail, 1.0 - tail)
+        End Function
+
+        Private Function JackknifeKappaChanges(counts As Double(,), weights As Double(,), observed As Double,
+                                               progress As IProgressReporter) As Double()
+            Dim n = CInt(StatFunc.Sum2D(counts))
+            Dim changes As New List(Of Double)(n)
+            Dim failed = 0, completed = 0
+            Dim exact = pOptions.Weighting <> KappaWeightingScheme.Custom
+            Dim observedRatio As (Numerator As BigInteger, Denominator As BigInteger)
+            If exact Then observedRatio = CalculateStandardMoments(counts).KappaRatio()
+            pJackknifeRunInfo = ResamplingCore.CreateRunInfo("Weighted kappa jackknife", n, Integer.MinValue, pOptions.Alpha)
+            If progress IsNot Nothing Then progress.Report(0)
+            ' Items in the same confusion cell give identical omissions. Count each omitted item.
+            For i = 0 To counts.GetLength(0) - 1
+                For j = 0 To counts.GetLength(1) - 1
+                    Dim multiplicity = CInt(counts(i, j))
+                    If multiplicity = 0 Then Continue For
+
+                    counts(i, j) -= 1.0
+                    Dim value = If(n >= 3, ComputeKappaMetrics(counts, weights, allowUndefined:=True).Kappa, Double.NaN)
+                    If IsFinite(value) Then
+                        Dim change = value - observed
+                        If exact Then
+                            Dim ratio = CalculateStandardMoments(counts).KappaRatio()
+                            change = CDbl(ratio.Numerator * observedRatio.Denominator - observedRatio.Numerator * ratio.Denominator) /
+                                CDbl(ratio.Denominator * observedRatio.Denominator)
+                        End If
+                        For item = 1 To multiplicity
+                            changes.Add(change)
+                        Next
+                    Else
+                        failed += multiplicity
+                    End If
+                    counts(i, j) += 1.0
+                    completed += multiplicity
+                    ReportResamplingProgress(progress, completed, n)
+                Next
+            Next
+            ResamplingCore.CompleteRunInfo(pJackknifeRunInfo, changes.Count, failed)
+            ResamplingCore.AppendNote(pJackknifeRunInfo, $"Jackknife omissions attempted = {completed}; undefined omissions = {failed}.")
+            Return changes.ToArray()
+        End Function
+
+        Private Function UnavailableInterval(observedKappa As Double, Optional se As Double = Double.NaN) As ConfidenceIntervalResult
+            Return New ConfidenceIntervalResult With {.Estimate = observedKappa, .alpha = pOptions.Alpha, .StdErr = se,
+                .LowerLimit = Double.NaN, .UpperLimit = Double.NaN}
+        End Function
+
+        Private Shared Sub ReportResamplingProgress(progress As IProgressReporter, completed As Integer, total As Integer)
+            If progress IsNot Nothing Then progress.Report(CInt(Math.Round(100.0 * completed / total)))
+        End Sub
+
+        Private Shared Function RoundedPairCounts(table As Double(,)) As Double(,)
+            Dim counts(table.GetLength(0) - 1, table.GetLength(1) - 1) As Double
+            For i = 0 To table.GetLength(0) - 1
+                For j = 0 To table.GetLength(1) - 1
+                    Dim rounded = Math.Round(table(i, j))
+                    If Math.Abs(table(i, j) - rounded) > 0.000000001 Then Return Nothing
+                    counts(i, j) = rounded
+                Next
+            Next
+            Return counts
         End Function
 
         Private Function ExpandTableToPairs(table As Double(,), labels As Object()) As Tuple(Of Object(), Object())
@@ -851,17 +1037,24 @@ Namespace Agreement
 
         Private Function ComputeHypothesisTest(kappa As Double, se As Double) As TestResult
             Dim out As New TestResult
-            If Double.IsNaN(se) OrElse se <= 0.0 Then
+            If Not IsFinite(se) OrElse se <= 0.0 Then
                 out.TestStatistics1 = Double.NaN
                 out.Pvalue = Double.NaN
-                out.strSpecialInformation = "Approximate z-test could not be computed because the kappa standard error was not available."
+                out.strSpecialInformation = If(se = 0.0,
+                    "The approximate Wald test is unavailable because the kappa standard error is zero.",
+                    "The approximate Wald test is unavailable because the kappa standard error is undefined.")
                 Return out
             End If
 
             Dim z As Double = kappa / se
-            out.TestStatistics1 = z
-            out.Pvalue = 2.0 * (1.0 - Global.BESHStatNG.Core.distributions.PNorm(Math.Abs(z), 0, 1))
+            out.TestStatistics1 = If(IsFinite(z), z, Double.NaN)
+            out.Pvalue = If(IsFinite(z), AgreementHelpers.TwoSidedNormalProbability(z), Double.NaN)
+            If Not IsFinite(z) Then out.strSpecialInformation = "The approximate Wald test is unavailable because the z statistic is not finite."
             Return out
+        End Function
+
+        Private Shared Function IsFinite(value As Double) As Boolean
+            Return Not Double.IsNaN(value) AndAlso Not Double.IsInfinity(value)
         End Function
 
         Private Function MatrixToProbabilities(table As Double(,), n As Double) As Double(,)
@@ -905,18 +1098,6 @@ Namespace Agreement
                 End If
             Next
             Return headers
-        End Function
-
-        Private Function FlattenMatrix(m As Double(,)) As Double()
-            Dim out(m.Length - 1) As Double
-            Dim idx As Integer = 0
-            For i As Integer = 0 To m.GetLength(0) - 1
-                For j As Integer = 0 To m.GetLength(1) - 1
-                    out(idx) = m(i, j)
-                    idx += 1
-                Next
-            Next
-            Return out
         End Function
 
     End Class

@@ -98,7 +98,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     internal BlockedSubjectPreparation? PreparedBlockedInput => blocked;
     internal SpreadsheetAnalysisInput? PreparedCategoricalInput => categorical;
     internal SpreadsheetAnalysisInput? PreparedAgreementInput => agreement;
-    public string? AgreementRunFaultMessage => IsDeming || IsBlandAltman ? result?.Faults.FirstOrDefault()?.Message : null;
+    public string? AgreementRunFaultMessage => IsDeming || IsBlandAltman || IsKappa || IsLin ? result?.Faults.FirstOrDefault()?.Message : null;
     public string? AgreementWriteBlockReason
     {
         get
@@ -106,7 +106,11 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             if (result?.TypedDetail is not { } detail) return null;
             DemingAnalysisResult? deming = null;
             BlandAltmanAnalysisResult? bland = null;
+            KappaAnalysisResult? kappa = null;
+            LinAnalysisResult? lin = null;
             if (IsDeming && detail.TryGet(ref deming)) return deming!.WriteBlockReason;
+            if (IsKappa && detail.TryGet(ref kappa)) return kappa!.WriteBlockReason;
+            if (IsLin && detail.TryGet(ref lin)) return lin!.WriteBlockReason;
             return IsBlandAltman && detail.TryGet(ref bland) ? bland!.WriteBlockReason : null;
         }
     }
@@ -213,7 +217,9 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public bool IsPassingBablok => draft is PassingBablokOptionDraft;
     public bool IsDeming => draft is DemingOptionDraft;
     public bool IsBlandAltman => draft is BlandAltmanOptionDraft;
-    public bool IsAgreementPair => IsPassingBablok || IsDeming || IsBlandAltman;
+    public bool IsKappa => draft is KappaOptionDraft;
+    public bool IsLin => draft is LinOptionDraft;
+    public bool IsAgreementPair => IsPassingBablok || IsDeming || IsBlandAltman || IsKappa || IsLin;
     public bool RequiresStandardDeviations => draft is DemingOptionDraft { RequiresStandardDeviations: true };
     public bool EnteredCategoricalInput => draft is CategoricalOptionDraft { EnteredInput: true };
     public bool CategoricalHeadersAvailable => draft is CategoricalOptionDraft { AllowsHeaders: true };
@@ -719,11 +725,11 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (Header == SpreadsheetHeaderMode.Auto) { Code = "input.agreement-headers"; return; }
         RangeReferenceState[] inputs = !IsAgreementPair ? [InputReference]
             : RequiresStandardDeviations ? [FirstPairedReference, SecondPairedReference, InputReference, TestSdReference]
-            : !IsDeming && InputReference.Text.Length != 0 ? [FirstPairedReference, SecondPairedReference, InputReference]
+            : (IsPassingBablok || IsBlandAltman) && InputReference.Text.Length != 0 ? [FirstPairedReference, SecondPairedReference, InputReference]
             : [FirstPairedReference, SecondPairedReference];
         string[] names = !IsAgreementPair ? ["Subject-by-rater range"]
             : RequiresStandardDeviations ? ["Reference method (X)", "Test method (Y)", "SD of X", "SD of Y"]
-            : ["Reference method (X)", "Test method (Y)", IsBlandAltman ? "Subject ID" : "Group"];
+            : IsKappa ? ["Rater 1", "Rater 2"] : ["Reference method (X)", "Test method (Y)", IsBlandAltman ? "Subject ID" : "Group"];
         var budget = new InputAcquisitionBudget(new InputSizeLimits(), token);
         for (var index = 0; index < inputs.Length; index++)
         {

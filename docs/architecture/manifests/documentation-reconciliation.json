@@ -14540,7 +14540,7 @@
         "categories": [
           "Agreement"
         ],
-        "analysis_id": null,
+        "analysis_id": "agreement.lin-concordance",
         "ribbon_ids": [
           "btn10_4LCCC"
         ],
@@ -14576,7 +14576,7 @@
         "categories": [
           "Agreement"
         ],
-        "analysis_id": null,
+        "analysis_id": "agreement.kappa",
         "ribbon_ids": [
           "btn10_5Cohen"
         ],

@@ -521,9 +521,17 @@ where disagreements closer to the diagonal receive partial credit through a weig
 Use weighted kappa for ordinal categories where near-disagreements are less severe than far-apart disagreements.
 Missing or blank category pairs are removed pairwise before fitting.
 
+The worksheet defaults are quadratic weights and an analytical interval. Supply categories in the intended order when using ordinal weights.
+With no category list, order follows first encounter in the paired ratings. The custom token requires a custom matrix that this worksheet signature cannot supply.
+
+BCa bias uses the fraction of resamples strictly below the observed kappa. Ties are excluded from that count.
+Jackknife and BCa acceleration require every paired omission to give a valid estimate.
+Exact zero analytical variance gives a singleton interval and an unavailable Wald test. Small positive probabilities use the direct normal tail.
+The Cohen's / Weighted Kappa method page explains the Office safeguards and retained worksheet behavior.
+
 ## BESH.AGREE.KAPPA_VALUE
 
-Returns the numerical value of Cohen's kappa or weighted kappa together with interval information.
+Returns the numerical value of Cohen's kappa or weighted kappa.
 
 **Function wizard:** Cohen's / weighted kappa value for two paired rating columns.
 
@@ -544,7 +552,7 @@ Returns the numerical value of Cohen's kappa or weighted kappa together with int
 
 ### Returns
 
-A compact spill range containing the kappa estimate, confidence interval, and key scalar summaries.
+A scalar kappa coefficient when the inherited worksheet fit completes.
 
 ### Notes
 
@@ -552,6 +560,9 @@ Kappa measures agreement beyond chance for paired categorical ratings on the sam
 Values near 1 indicate strong agreement, values near 0 indicate agreement comparable to chance, and negative values indicate worse-than-chance agreement.
 
 Weighted versions are intended for ordinal ratings where disagreements have different severities.
+
+The default weighting is quadratic. An explicit category list controls the ordinal weights.
+Use `BESH.AGREE.KAPPA_FIT` for the confidence interval, agreement proportions, and category matrices.
 
 ## BESH.AGREE.LINCCC_FIT
 
@@ -581,19 +592,26 @@ A two-dimensional spill range containing a full Lin CCC report.
 ### Notes
 
 Lin's concordance correlation coefficient combines precision and accuracy into a single agreement statistic:
-`rho_c = rho * C_b`, where `rho` is Pearson correlation and `C_b` is a bias-correction factor that shrinks the value when the fitted points deviate from the 45-degree line of equality.
+`rho_c = rho * C_b`, where `rho` is Pearson correlation and `C_b` is a bias-correction factor for differences in location and scale.
 
 An equivalent moment-based formula is
-`rho_c = 2*s_xy / (s_x^2 + s_y^2 + (xbar - ybar)^2)`.
+`rho_c = 2*s_xy / (s_x^2 + s_y^2 + (xbar - ybar)^2)`. Variances and covariance use the sample divisor n-1.
+X is the reference. Location shift uses mean(X) minus mean(Y), and scale shift is SD(X)/SD(Y).
 
 Use this function when you want a full worksheet report containing the concordance estimate, decomposition into precision and accuracy,
 confidence interval, and hypothesis test. Missing or non-numeric pairs are removed pairwise before fitting.
 
-The procedure is intended for paired continuous measurements on the same items. It does not replace a full repeated-measures concordance model.
+Supply at least three complete, finite pairs with variation in both columns. The analytical Fisher approximation needs more than three pairs for inference.
+The worksheet `jackknife` selector uses that analytical approximation. Bootstrap resamples complete pairs and supports a reproducible seed.
+
+Exact signed endpoints are valid estimates and bootstrap limits. Fisher inference is unavailable at an exact endpoint.
+BCa uses exact binary64 midranks and requires a complete, nondegenerate set of omissions, each with at least three eligible pairs.
+Unavailable intervals retain available point and report fields. A numeric zero probability indicates underflow.
+See the Lin concordance method page for the Office safeguards and the limits of the historical worksheet calculation.
 
 ## BESH.AGREE.LINCCC_VALUE
 
-Returns the numerical value of Lin's concordance correlation coefficient together with interval information.
+Returns the numerical value of Lin's concordance correlation coefficient.
 
 **Function wizard:** Lin's concordance correlation coefficient value for two paired methods.
 
@@ -613,12 +631,14 @@ Returns the numerical value of Lin's concordance correlation coefficient togethe
 
 ### Returns
 
-A compact spill range containing the concordance estimate, confidence interval, and related scalar summaries.
+A scalar concordance coefficient when the inherited worksheet fit completes.
 
 ### Notes
 
 This is the compact numeric companion to `BESH.AGREE.LINCCC_FIT`. The main estimand is
 `rho_c = rho * C_b`, where values close to 1 indicate strong agreement and values near 0 indicate poor concordance.
+
+The optional interval and seed arguments are inherited fit controls. Use the FIT function for confidence limits, decomposition, and hypothesis results.
 
 ## BESH.AGREE.PASSINGBABLOK_COEF
 

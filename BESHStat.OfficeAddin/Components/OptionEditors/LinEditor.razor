@@ -1,0 +1,30 @@
+@using BESHStatNG.Core.Agreement
+@implements IAnalysisOptionEditor<LinOptionDraft>
+@inject OfficeStrings Text
+
+<fieldset>
+    <legend>@Text["LinOptions"]</legend>
+    <AgreementNumberOption Id="lin-null" Label="@Text["LinNull"]" @bind-Value="Draft.NullText" Valid="@Draft.NullValid" />
+    <label for="lin-interval">@Text["AgreementCiMethod"]</label>
+    <select id="lin-interval" @bind="Draft.Interval">
+        <option value="@AgreementCiMethod.Analytical">@Text["LinAnalytical"]</option>
+        <option value="@AgreementCiMethod.BootstrapPercentile">@Text["AgreementBootstrapPercentile"]</option>
+        <option value="@AgreementCiMethod.BootstrapBCa">@Text["AgreementBootstrapBca"]</option>
+    </select>
+    @if (Draft.UsesBootstrap)
+    {
+        <AgreementNumberOption Id="lin-replicates" Label="@Text["AgreementReplicates"]" @bind-Value="Draft.ReplicatesText"
+                               Integer="true" Valid="@Draft.ReplicatesValid" />
+    }
+    <label for="lin-alpha">@Text["BlockedAlpha"]</label>
+    <input id="lin-alpha" inputmode="decimal" value="@Draft.LocalAlpha(Text.Culture)"
+           @onchange="args => Draft.SetLocalAlpha(args.Value?.ToString(), Text.Culture)" />
+    @if (!Draft.IsValid)
+    {
+        <p role="alert">@Text["LinOptionsInvalid"]</p>
+    }
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public LinOptionDraft Draft { get; set; } = default!;
+}

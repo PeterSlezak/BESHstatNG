@@ -60,7 +60,8 @@ Imports System.Threading
                     TypeOf input Is SampleSizeScalarRequest) AndAlso ex.Report.Issues.Count > 0
                 Dim issue = ex.Report.Issues(0)
                 Return AnalysisResultDocument.Failure(safeId, New AnalysisFault(issue.Code, issue.Message, issue.FieldPath))
-            Catch ex As ArgumentException When analysisId = AnalysisIds.Deming OrElse analysisId = AnalysisIds.BlandAltman
+            Catch ex As ArgumentException When analysisId = AnalysisIds.Deming OrElse analysisId = AnalysisIds.BlandAltman OrElse
+                analysisId = AnalysisIds.Kappa OrElse analysisId = AnalysisIds.LinConcordance
                 Return AnalysisResultDocument.Failure(safeId,
                     New AnalysisFault(AnalysisFaultCodes.InvalidRequest, ex.Message, "request"))
             Catch ex As ArgumentException
