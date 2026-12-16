@@ -664,7 +664,12 @@ Public Class Agreement_Tests
         Dim d As New Global.BESHStatNG.Core.Agreement.WeightedDemingRegression(x, y, "x", "y")
         d.Lambda = 1.0
         d.alpha = 0.05
-        Assert.ThrowsException(Of InvalidOperationException)(Sub() d.DemingAnalyticalCI())
+        'The test identity is retained. The corrected zero-covariance rule distinguishes horizontal from vertical.
+        Dim horizontal = d.DemingAnalyticalCI()
+        Assert.AreEqual(0.0R, horizontal.SlopeCI.Estimate)
+        Assert.AreEqual(5.0R, horizontal.InterceptCI.Estimate)
+        Dim vertical As New Global.BESHStatNG.Core.Agreement.WeightedDemingRegression(y, x, "x", "y")
+        Assert.ThrowsException(Of InvalidOperationException)(Sub() vertical.DemingAnalyticalCI())
     End Sub
 
     <TestMethod>

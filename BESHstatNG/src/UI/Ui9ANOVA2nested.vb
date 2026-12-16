@@ -137,14 +137,19 @@ Public Class Ui9ANOVA2nested
 
         Dim out = New MultiGroupsPairedDataObj
         Dim byIdData = New DataObj
-        Dim hasGroup = Not String.IsNullOrWhiteSpace(Me.RefEdit1_Group.Address)
+        Dim ignoreSubject = Me.Tag = HelpTopic.BlandAltman AndAlso
+            PairedOptionPolicy.ProjectBland(Me.cmbBlandMode.SelectedIndex, Me.cmbBlandScale.SelectedIndex,
+                Me.optBlandBootstrap.Checked, Me.optBlandBootstrapBCa.Checked, Me.optBlandJackknife.Checked).Mode =
+            Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode.SimplePairs
+        Dim hasGroup = Not ignoreSubject AndAlso Not String.IsNullOrWhiteSpace(Me.RefEdit1_Group.Address)
         Dim controls = If(hasGroup, New Excel2007RefEdit() {Me.RefEdit1_Group, Me.RefEdit2_nested, Me.RefEdit3_Data},
                          New Excel2007RefEdit() {Me.RefEdit2_nested, Me.RefEdit3_Data})
         Dim operation = PrepareAlignedInput(controls)
         operation.ImportInto(0, byIdData, If(hasGroup, 1, -1))
 
         If byIdData.bZeroValid OrElse byIdData.FinalData Is Nothing OrElse byIdData.nRows = 0 OrElse byIdData.varNames.Length = 0 Then
-            strErr = "Zero valid data!"
+            strErr = If(Me.Tag = HelpTopic.BlandAltman AndAlso hasGroup,
+                "No complete measurement pair has a usable aligned subject ID. Check the ranges or choose Simple.", "Zero valid data!")
             Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("Zero valid data!", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
             Return Nothing
         End If
@@ -228,11 +233,20 @@ Public Class Ui9ANOVA2nested
             Dim fit = ba.Fit()
             res = ba.wrapResults()
             If limits IsNot Nothing Then
+                If Not {fit.BiasCI, fit.LowerLoACI, fit.UpperLoACI}.All(
+                    Function(interval) Global.BESHStatNG.Core.equivalencetests.EquivalenceNonInferiorityMethods.HasBlandConfidenceInterval(interval)) Then
+                    MsgBox("The requested decision-limit assessment needs estimable confidence intervals. Remove the decision limits or select an estimable interval and rerun.", vbExclamation)
+                    Exit Sub
+                End If
                 Dim scaleText As String = If(String.IsNullOrWhiteSpace(Me.cmbBlandScale.Text), "Raw difference", Me.cmbBlandScale.Text)
                 limits.AppendTables(res, fit, scaleText)
             End If
         Else
             captured = AgreementExecution.FitNativeBland(preparedInput, selection, limits)
+            If limits IsNot Nothing AndAlso captured.Intervals.Any(Function(interval) Not interval.IntervalAvailable) Then
+                MsgBox("The requested decision-limit assessment needs estimable confidence intervals. Remove the decision limits or select an estimable interval and rerun.", vbExclamation)
+                Exit Sub
+            End If
             res = captured.TablesForWriter()
         End If
 

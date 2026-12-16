@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sources": {
     "ribbonSha256": "cc3bf8062eae48c388dcae6b2eb1592402689cfd5f211c44c0ded72112f16dcd",
-    "catalogSha256": "7eb89653364f835cc5494c5e466f831c993b69fd6caa3881e859d00070adfc30"
+    "catalogSha256": "b8d8dc8ed061ecede311a7cfecb8daa034b63c840507e879019493217f6769ac"
   },
   "categories": [
     "Assumptions",
@@ -1232,16 +1232,16 @@
       "caption": "Deming Regression",
       "callback": "OnbtmDeming",
       "catalogKey": "DemingRegression",
-      "analysisId": null,
+      "analysisId": "agreement.deming",
       "kind": "method",
       "commandId": "method.DemingRegression",
       "manifestId": "Besh.btn10_2Deming",
       "officeGroup": "Besh.Analysis3",
-      "function": "BeshUnavailable",
+      "function": "BeshDeming",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btn10_3Bland",
@@ -1249,16 +1249,16 @@
       "caption": "Bland–Altman Analysis",
       "callback": "OnbtmBlandAltman",
       "catalogKey": "BlandAltman",
-      "analysisId": null,
+      "analysisId": "agreement.bland-altman",
       "kind": "method",
       "commandId": "method.BlandAltman",
       "manifestId": "Besh.btn10_3Bland",
       "officeGroup": "Besh.Analysis3",
-      "function": "BeshUnavailable",
+      "function": "BeshBlandAltman",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btn10_4LCCC",

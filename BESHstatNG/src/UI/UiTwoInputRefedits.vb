@@ -504,6 +504,10 @@ Public Class UiTwoInputRefedits
             Else
                 captured = AgreementExecution.FitNativeDeming(preparedInput, tt, selection, progress)
             End If
+            If useBootstrap AndAlso Not String.IsNullOrWhiteSpace(tt.IntervalUnavailableReason) Then
+                MsgBox(tt.IntervalUnavailableReason, vbExclamation)
+                Exit Sub
+            End If
             Dim presentation As New AgreementReportPlan(AgreementMethod.Deming, If(captured Is Nothing, tt.wrapResults(), captured.TablesForWriter()), axis)
             Dim res = presentation.TablesForWriter()
 

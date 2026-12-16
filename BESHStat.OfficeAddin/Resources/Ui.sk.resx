@@ -445,4 +445,59 @@
   <data name="SizingOutputCell" xml:space="preserve"><value>Počiatočná bunka výstupu (A1)</value></data>
   <data name="SizingOutputHint" xml:space="preserve"><value>Pri bunke bez názvu hárka sa používa aktívny hárok. Ak chcete použiť iný hárok, uveďte jeho názov.</value></data>
   <data name="SizingResultTable" xml:space="preserve"><value>Tabuľka plánovania veľkosti vzorky</value></data>
+  <data name="AgreementSubject" xml:space="preserve"><value>Identifikátor subjektu (voliteľný pri jednoduchej analýze)</value></data>
+  <data name="AgreementReferenceSd" xml:space="preserve"><value>Smerodajná odchýlka merania referencie X</value></data>
+  <data name="AgreementTestSd" xml:space="preserve"><value>Smerodajná odchýlka merania testu Y</value></data>
+  <data name="DemingPairs" xml:space="preserve"><value>Referenčné a testované merania sa párujú podľa riadka hárka.</value></data>
+  <data name="BlandAltmanPairs" xml:space="preserve"><value>Pred zmenou mierky sa od testovaného merania odčíta referenčné.</value></data>
+  <data name="DemingOptions" xml:space="preserve"><value>Možnosti Demingovej regresie</value></data>
+  <data name="DemingVariance" xml:space="preserve"><value>Model chyby merania</value></data>
+  <data name="DemingConstantLambda" xml:space="preserve"><value>Konštantný pomer rozptylov chýb</value></data>
+  <data name="DemingPointwiseSd" xml:space="preserve"><value>Známe smerodajné odchýlky pre každý pár</value></data>
+  <data name="DemingConstantCv" xml:space="preserve"><value>Konštantné variačné koeficienty</value></data>
+  <data name="DemingLambda" xml:space="preserve"><value>Pomer rozptylov chýb λ (rozptyl chyby X / rozptyl chyby Y)</value></data>
+  <data name="DemingCvX" xml:space="preserve"><value>Variačný koeficient referenčnej metódy (podiel)</value></data>
+  <data name="DemingCvY" xml:space="preserve"><value>Variačný koeficient testovanej metódy (podiel)</value></data>
+  <data name="DemingFitIntercept" xml:space="preserve"><value>Odhadnúť absolútny člen</value></data>
+  <data name="DemingOriginHeld" xml:space="preserve"><value>Model prechádzajúci počiatkom čaká na odborné posúdenie.</value></data>
+  <data name="DemingClosedForm" xml:space="preserve"><value>Analytický (uzavretý tvar)</value></data>
+  <data name="DemingLinnet" xml:space="preserve"><value>Analytický (Linnetove pseudohodnoty)</value></data>
+  <data name="DemingOptionsInvalid" xml:space="preserve"><value>Skontrolujte alfa (0,001–0,999), vstupy modelu chyby a počet bootstrapových výberov (200–1 000 000).</value></data>
+  <data name="AgreementCiMethod" xml:space="preserve"><value>Metóda intervalu spoľahlivosti</value></data>
+  <data name="AgreementJackknife" xml:space="preserve"><value>Jackknife</value></data>
+  <data name="AgreementBootstrapPercentile" xml:space="preserve"><value>Percentilový bootstrap</value></data>
+  <data name="AgreementBootstrapBca" xml:space="preserve"><value>Bootstrap BCa</value></data>
+  <data name="AgreementReplicates" xml:space="preserve"><value>Počet bootstrapových výberov</value></data>
+  <data name="BlandAgreementOptions" xml:space="preserve"><value>Možnosti Blandovej–Altmanovej analýzy</value></data>
+  <data name="BlandMode" xml:space="preserve"><value>Režim analýzy</value></data>
+  <data name="BlandAuto" xml:space="preserve"><value>Automatický</value></data>
+  <data name="BlandSimple" xml:space="preserve"><value>Jednoduché párové pozorovania</value></data>
+  <data name="BlandRepeated" xml:space="preserve"><value>Opakované merania podľa subjektu</value></data>
+  <data name="BlandScale" xml:space="preserve"><value>Stupnica rozdielov</value></data>
+  <data name="BlandRaw" xml:space="preserve"><value>Rozdiel (Y − X)</value></data>
+  <data name="BlandMeanPercent" xml:space="preserve"><value>Percento z priemeru páru</value></data>
+  <data name="BlandReferencePercent" xml:space="preserve"><value>Percento z referenčnej hodnoty</value></data>
+  <data name="BlandTestPercent" xml:space="preserve"><value>Percento z testovanej hodnoty</value></data>
+  <data name="BlandLogRatio" xml:space="preserve"><value>Prirodzený logaritmus pomeru ln(Y/X)</value></data>
+  <data name="BlandXAxis" xml:space="preserve"><value>Vodorovná os grafu</value></data>
+  <data name="BlandMeanAxis" xml:space="preserve"><value>Priemer metód</value></data>
+  <data name="BlandReferenceAxis" xml:space="preserve"><value>Referenčné meranie</value></data>
+  <data name="BlandTestAxis" xml:space="preserve"><value>Testované meranie</value></data>
+  <data name="BlandAnalytical" xml:space="preserve"><value>Analytický</value></data>
+  <data name="BlandStudentT" xml:space="preserve"><value>Použiť kritickú hodnotu Studentovho t-rozdelenia</value></data>
+  <data name="DemingBootstrapAttempts" xml:space="preserve"><value>Počet pokusov bootstrapu (aspoň 200)</value></data>
+  <data name="BlandProportionalBias" xml:space="preserve"><value>Zobraziť trend proporcionálneho skreslenia</value></data>
+  <data name="BlandRepeatedOptions" xml:space="preserve"><value>Možnosti opakovaných meraní</value></data>
+  <data name="BlandMinimumSubjects" xml:space="preserve"><value>Minimálny počet subjektov</value></data>
+  <data name="BlandMinimumPairs" xml:space="preserve"><value>Minimálny počet párov na subjekt</value></data>
+  <data name="BlandExcludeSingletons" xml:space="preserve"><value>Vylúčiť subjekty s jedným párom</value></data>
+  <data name="BlandFallback" xml:space="preserve"><value>Použiť jednoduchú analýzu, ak platné identifikátory tvoria príliš málo opakovaných skupín</value></data>
+  <data name="BlandRepeatedPlot" xml:space="preserve"><value>Body grafu opakovaných meraní</value></data>
+  <data name="BlandPlotPairs" xml:space="preserve"><value>Všetky pozorovania</value></data>
+  <data name="BlandPlotMeans" xml:space="preserve"><value>Priemery subjektov</value></data>
+  <data name="BlandPlotBoth" xml:space="preserve"><value>Pozorovania aj priemery subjektov</value></data>
+  <data name="BlandDecisionLimits" xml:space="preserve"><value>Vyhodnotiť voči zadaným rozhodovacím hraniciam</value></data>
+  <data name="BlandLowerLimit" xml:space="preserve"><value>Dolná rozhodovacia hranica na vybranej stupnici</value></data>
+  <data name="BlandUpperLimit" xml:space="preserve"><value>Horná rozhodovacia hranica na vybranej stupnici</value></data>
+  <data name="BlandOptionsInvalid" xml:space="preserve"><value>Skontrolujte alfa (0,001–0,999), minimá opakovaných meraní, počet výberov (200–10 000 000) a poradie hraníc na vybranej stupnici.</value></data>
 </root>

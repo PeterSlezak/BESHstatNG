@@ -2,7 +2,15 @@
 
 The main development and migration plan is [`BESHStatNG_CrossPlatform_MasterPlan.md`](BESHStatNG_CrossPlatform_MasterPlan.md). It covers the portable numerical engine, shared spreadsheet layer, supported Windows product and future Office.js/WebAssembly product. It is a development guide, not a released feature list or a substitute for source and review evidence.
 
-## Current authoritative status — 15 December 2026
+## Current authoritative status — 16 December 2026
+
+Local main and the recorded `origin/main` both point to `0d15214234465f1a9f44a4146c14ff82f2d40c73`, with the exact accepted 05.21–05.22 tree `1aa77dceaf8e1b507add3eb063dc4d3d8c657637`. Accepted progress is **22/31 (71.0%) in Phase 05** and **148/240 (61.7%) overall**. The four public sizing calculators and five internal adapters retain their accepted scope.
+
+Deming regression (05.23) and Bland–Altman agreement (05.24) depend on 05.19 and each remain pending owner acceptance. Acceptance and integration of both would advance progress to **24/31** and **150/240**. The retained FFH decision, closed Phase 04A and planned 07.11 retain their recorded scope.
+
+The owner approved bounded corrections to the two agreement workflows after the held scientific review. These cover Deming direction, through-origin fits, analytical covariance and bootstrap eligibility, and Bland–Altman repeated bias uncertainty, complete clustered omissions, subject input, descriptive trends and stable scale transformations. The Bland–Altman BCa binary64 tie convention is retained. Owner acceptance and integration are separate from implementation approval.
+
+## Historical status — 15 December 2026
 
 Integrated main `29a9e46bfc4131fff7b762b5c6661e628599c8e4` matches the owner-reviewed 05.19–05.20 closure tree `ce7047265be1fb60ef37fa4020bc500a52fb3421`. The FFH ordering limitation remains recorded. Accepted progress is **20/31 (64.5%) in Phase 05** and **146/240 (60.8%) overall**.
 

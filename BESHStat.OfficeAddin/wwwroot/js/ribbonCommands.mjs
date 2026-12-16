@@ -4,6 +4,7 @@ const actions = Object.freeze({ BeshAnova:'method.OneWayANOVA', BeshKruskal:'met
     BeshWilcoxon:'method.WilcoxonSignedRankTest', BeshRepeatedMeasures:'method.OneWayRepeatedMeasuresANOVA', BeshFriedman:'method.FriedmanTest',
     BeshTwoByTwo:'method.T2x2Table', BeshProportions:'method.Proportions', BeshRxC:'method.RxCTable', BeshMantelHaenszel:'method.MantelHaenszelTest',
     BeshPassingBablok:'method.PassingBablokRegression', BeshIcc:'method.IntraclassCorrelationCoefficients',
+    BeshDeming:'method.DemingRegression', BeshBlandAltman:'method.BlandAltman',
     BeshSampleSizePairedTTest:'method.PairedTTest', BeshSampleSizeUnpairedTTest:'method.UnpairedTTest', BeshSampleSizeSingleProportion:'method.SingleProportion', BeshSampleSizeIndependentProportions:'method.IndependentProportions',
     BeshAbout:'about', BeshHelp:'help', BeshSettings:'options', BeshLog:'diagnostics', BeshUnavailable:'export' });
 const allowed = new Set(['analysis', ...Object.values(actions)]);

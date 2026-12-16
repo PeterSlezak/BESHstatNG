@@ -12,10 +12,16 @@ internal static class AgreementWorksheetPlots
 
     public static BlockedPlotPreview? Preview(OutputPlotArtifact artifact)
     {
-        if (artifact.Data is not { Kind: "agreement-scatter", ScatterGeometry: { Available: true, Key: "passing-bablok-fit" } plot })
+        if (artifact.Data is not { Kind: "agreement-scatter", ScatterGeometry: { Available: true } plot } ||
+            plot.Key is not ("passing-bablok-fit" or "deming-fit" or "bland-altman-limits"))
             return null;
 
-        const int width = 720, height = 432, left = 88, right = 688, top = 38, bottom = 326;
+        const int width = 720, left = 88, right = 688, top = 38, bottom = 326;
+        const int legendRowHeight = 24;
+        var legendColumns = plot.Key == "bland-altman-limits" ? 2 : 3;
+        var legendColumnWidth = (right - left) / legendColumns;
+        var legendRows = (plot.Series.Count + legendColumns - 1) / legendColumns;
+        var height = 432 + (legendRows - 1) * legendRowHeight;
         var xScale = Math.Max(Math.Abs(plot.XMinimum), Math.Abs(plot.XMaximum));
         var yScale = Math.Max(Math.Abs(plot.YMinimum), Math.Abs(plot.YMaximum));
         var xMinimum = plot.XMinimum / xScale;
@@ -43,26 +49,27 @@ internal static class AgreementWorksheetPlots
         Label((left + right) / 2, bottom + 44, plot.XAxisTitle);
         Label(19, 182, plot.YAxisTitle, vertical: true);
 
-        var legendX = left;
-        foreach (var series in plot.Series)
+        for (var index = 0; index < plot.Series.Count; index++)
         {
+            var series = plot.Series[index];
+            var legendX = left + index % legendColumns * legendColumnWidth;
+            var legendY = bottom + 67 + index / legendColumns * legendRowHeight;
             var points = series.XValues.Zip(series.YValues, (x, y) => (X: X(x), Y: Y(y))).ToArray();
             if (points.Any(point => !double.IsFinite(point.X) || !double.IsFinite(point.Y))) return null;
             var color = "#" + series.Color.ToString("X6", CultureInfo.InvariantCulture);
             if (series.Connect)
             {
-                for (var index = 1; index < points.Length; index++)
-                    Line(points[index - 1].X, points[index - 1].Y, points[index].X, points[index].Y, color, series.Dashed);
-                Line(legendX, bottom + 67, legendX + 16, bottom + 67, color, series.Dashed);
+                for (var p = 1; p < points.Length; p++)
+                    Line(points[p - 1].X, points[p - 1].Y, points[p].X, points[p].Y, color, series.Dashed);
+                Line(legendX, legendY, legendX + 16, legendY, color, series.Dashed);
             }
             if (series.Markers)
             {
                 foreach (var point in points)
                     Circle(point.X, point.Y, color);
-                Circle(legendX + 8, bottom + 67, color);
+                Circle(legendX + 8, legendY, color);
             }
-            Label(legendX + 23, bottom + 71, series.Name, "start");
-            legendX += 170;
+            Label(legendX + 23, legendY + 4, series.Name, "start");
         }
         svg.Append("</svg>");
         var description = string.IsNullOrWhiteSpace(artifact.Description) ? plot.Title : artifact.Description;

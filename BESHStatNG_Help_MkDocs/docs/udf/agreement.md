@@ -174,23 +174,11 @@ A two-dimensional spill range containing a full Bland–Altman worksheet-style r
 
 ### Notes
 
-Bland–Altman analysis is an agreement method, not a correlation method. For ordinary paired data the key summaries are:
+Bland–Altman summarizes agreement from paired observations. With raw differences, each difference is test Y minus reference X. The simple result reports the mean and sample SD of differences and the limits `bias ± 1.96 × SD`. Alpha sets the confidence level of reported intervals around these estimates.
 
-- Bias = mean of the paired differences `d_i`
-- Standard deviation of differences = sample standard deviation of `d_i`
-- Limits of agreement = `bias +/- 1.96 * SD(d)` on the chosen scale
+Percentage scales divide the signed difference by the selected mean, reference or test measurement and require a nonzero denominator. The natural log-ratio scale requires both measurements to be strictly positive. Missing or invalid measurement rows are removed pairwise. Repeated analysis with subject identifiers uses pooled within-subject variation in the limits.
 
-The function can also run a repeated-measures version when `subjectIds` is supplied, allowing within-subject variation
-to drive the agreement limits rather than treating every row as fully independent.
-
-Important assumptions depend on the chosen scale:
-
-- `raw`: disagreement is interpreted in the original measurement units.
-- `meanpct`, `refpct`, and `testpct`: denominators must be non-zero for retained rows.
-- `logratio`: both methods must be strictly positive for retained rows.
-- Rows must represent paired measurements on the same item in the same order.
-
-Missing or invalid paired rows are removed pairwise before analysis.
+Worksheet options and the Office editor have different acquisition and validation boundaries. See [the method guide](../methods/bland-altman.md) for worked examples, source alignment and the current Office uncertainty restrictions.
 
 ## BESH.AGREE.BLANDALTMAN_PLOTDATA
 
@@ -293,6 +281,9 @@ the estimated slope and intercept together with interval estimates.
 The slope quantifies proportional difference between methods; the intercept quantifies systematic offset.
 When `fitIntercept` is FALSE, the fitted line is constrained to pass through the origin.
 
+Bootstrap uses exactly the requested attempts and needs at least 200 usable draws and 90% usable attempts.
+This fixed-shape result shows unavailable bounds as missing values. Use `BESH.AGREE.DEMING_FIT` for resampling diagnostics.
+
 ## BESH.AGREE.DEMING_FIT
 
 Returns a spillable labeled result table for Deming or weighted Deming regression.
@@ -331,25 +322,11 @@ A two-dimensional spill range containing the fitted coefficients, confidence int
 
 ### Notes
 
-Deming regression is an errors-in-variables method-comparison regression. Unlike ordinary least squares, it acknowledges
-that both axes may be measured with error. The fitted line has the form `y = a + b x` unless the intercept is fixed at zero.
+Deming fits measurement pairs with uncertainty on both axes. With an estimated intercept, the reported line has the form `y = a + b x`. The constant-ratio argument uses `lambda = sigma_x^2 / sigma_y^2`. Pointwise SDs are in each measurement's original units and belong to the same retained pair. Constant CVs are positive fractions and scale the magnitudes of the observed measurements.
 
-In the constant-ratio model, the procedure minimizes squared orthogonal deviations weighted according to the ratio
-`lambda = sigma_x^2 / sigma_y^2`. In the pointwise-SD model, each row has its own measurement precision. In the constant-CV model,
-the standard deviation is taken to be proportional to the absolute measurement magnitude, approximately
-`sd_x,i = CV_x * |x_i|` and `sd_y,i = CV_y * |y_i|`.
+The worksheet report includes the fit, intervals and diagnostics. Use `BESH.AGREE.DEMING_COEF` for the coefficient spill, in slope then intercept order. See [the method guide](../methods/deming-regression.md) for the worked example and Office validation and inference restrictions.
 
-Typical assumptions are:
-
-- The paired rows represent the same items or subjects in the same order.
-- The relation between methods is approximately linear over the observed range.
-- The chosen error model (`lambda`, `pointwise`, or `cv`) is a reasonable description of the measurement process.
-- Missing or non-numeric paired rows are removed pairwise; if pointwise standard deviations are supplied, they must be available for every retained row.
-
-Use this function when you want the full formatted worksheet report. Use `BESH.AGREE.DEMING_COEF`
-when you only want slope and intercept estimates with confidence intervals.
-
-### Worksheet and analysis options
+### Other agreement worksheet options
 
 ICC worksheet functions default to ICC21. The native analysis dialog and Office candidate open at ICC(1,1). The Office Passing–Bablok analysis keeps fixed 95% coefficient intervals independently of global settings. Worksheet Passing–Bablok functions retain their documented alpha argument. See the worked [Passing–Bablok](../methods/passing-bablok-regression.md) and [ICC](../methods/intraclass-correlation-coefficients.md) examples for reproducible values and boundary notes.
 

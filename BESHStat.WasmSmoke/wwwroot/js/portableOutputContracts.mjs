@@ -198,18 +198,32 @@ export function readDocument(json) {
                 } else if (data.kind === 'agreement-scatter') {
                     const plot = readPlot(data.payload);
                     data.scatterGeometry = plot;
-                    requireValue(plot.key === 'passing-bablok-fit' && id === 'plot-passing-bablok-fit' && reference.key === plot.key
+                    requireValue(['passing-bablok-fit', 'deming-fit', 'bland-altman-limits'].includes(plot.key)
+                        && id === 'plot-' + plot.key && reference.key === plot.key
                         && data.geometryPayload === '' && plot.available === data.available
-                        && plot.diagnostic === data.diagnostic && raw.sources.length === 0, 'Inconsistent Passing-Bablok plot identity or availability');
-                    if (plot.available) {
-                        requireValue(!plot.logarithmic && plot.series.length === 3, 'Invalid Passing-Bablok axes or series');
+                        && plot.diagnostic === data.diagnostic && raw.sources.length === 0, 'Inconsistent agreement plot identity or availability');
+                    if (plot.available && plot.key === 'bland-altman-limits') {
+                        requireValue(!plot.logarithmic && plot.series.length >= 4 && plot.series.length <= 14
+                            && new Set(plot.series.map(series => series.name)).size === plot.series.length
+                            && plot.series[0].markers, 'Invalid Bland–Altman axes or series');
+                        for (const series of plot.series) {
+                            if (series.markers)
+                                requireValue(!series.connect && ['Observed pairs', 'Subject means'].includes(series.name)
+                                    && series.labels.length === series.x.length && series.labels.every(label => label?.trim())
+                                    && new Set(series.labels).size === series.labels.length, 'Invalid Bland–Altman point sources');
+                            else
+                                requireValue(series.connect && series.x.length === 2 && series.labels.length === 0,
+                                    'Invalid Bland–Altman reference series');
+                        }
+                    } else if (plot.available) {
+                        requireValue(!plot.logarithmic && plot.series.length === 3, 'Invalid agreement regression axes or series');
                         const [observations, fitted, identity] = plot.series;
                         requireValue(observations.markers && !observations.connect && observations.labels.length === observations.x.length
                             && new Set(observations.labels).size === observations.labels.length && observations.labels.every(label => label?.trim())
                             && !fitted.markers && fitted.connect && fitted.x.length === 2
                             && !identity.markers && identity.connect && identity.dashed && identity.x.length === 2
                             && fitted.x.every((x, i) => x === identity.x[i] && x === identity.y[i]),
-                            'Invalid Passing-Bablok observation, fit or identity series');
+                            'Invalid agreement regression observation, fit or identity series');
                     }
                 } else if (data.kind === 'categorical-scatter') {
                     const plot = readPlot(data.payload);
@@ -457,21 +471,28 @@ function validateAgreementOutput(artifacts) {
     const tables = artifacts.filter(artifact => artifact.kind === 'table');
     const agreement = tables.filter(table => table.id.startsWith('table-agreement.'));
     const plots = artifacts.filter(artifact => artifact.kind === 'plot');
-    const agreementPlots = plots.filter(plot => plot.reference.key === 'passing-bablok-fit'
+    const agreementPlots = plots.filter(plot => ['passing-bablok-fit', 'deming-fit', 'bland-altman-limits'].includes(plot.reference.key)
         || plot.reference.data?.kind === 'agreement-scatter');
     if (!agreement.length && !agreementPlots.length) return;
     requireValue(agreement.length === tables.length && agreement.length > 0, 'Agreement output requires one typed table family');
-    const method = ['agreement.icc', 'agreement.passing-bablok'].find(id => agreement[0].id === `table-${id}-0`);
+    const method = ['agreement.icc', 'agreement.passing-bablok', 'agreement.deming', 'agreement.bland-altman']
+        .find(id => agreement[0].id === `table-${id}-0`);
     requireValue(method && agreement.every((table, i) => table.id === `table-${method}-${i}`), 'Invalid agreement method table identity');
-    requireValue(agreement.every(({ table }) => !table.pvalueColumns.length && !table.pvalueCells.length
-        && table.values.every(cell => !['double', 'single'].includes(cell.kind) || Number.isFinite(cell.value))),
-        'Agreement output requires finite measurements and interval limits without p-value roles');
-    requireValue(plots.length === agreementPlots.length && agreementPlots.length <= 1
-        && (!agreementPlots.length || (method === 'agreement.passing-bablok' && agreementPlots[0].reference.data?.kind === 'agreement-scatter')),
-        'Plot does not belong to this agreement method');
-
     const at = (table, row, col) => table.values[row * table.columns + col];
     const value = (table, row, col) => at(table, row, col)?.value;
+    for (const { table } of agreement) {
+        const trend = method === 'agreement.bland-altman' && value(table, 0, 0) === 'Proportional Bias Check';
+        requireValue(!table.pvalueColumns.length && (trend
+            ? table.pvalueCells.length === 1 && table.rows >= 6 && table.columns === 3 && value(table, 5, 0) === 'Two-sided p-value'
+                && table.pvalueCells[0].row === 4 && table.pvalueCells[0].column === 1
+            : !table.pvalueCells.length) && table.values.every(cell => !['double', 'single'].includes(cell.kind) || Number.isFinite(cell.value)),
+            'Invalid agreement measurements or p-value roles');
+    }
+    const plotKey = { 'agreement.passing-bablok': 'passing-bablok-fit', 'agreement.deming': 'deming-fit',
+        'agreement.bland-altman': 'bland-altman-limits' }[method];
+    requireValue(plots.length === agreementPlots.length && agreementPlots.length <= 1
+        && (!agreementPlots.length || (plotKey === agreementPlots[0].reference.key && agreementPlots[0].reference.data?.kind === 'agreement-scatter')),
+        'Plot does not belong to this agreement method');
     if (method === 'agreement.passing-bablok') {
         requireValue(agreement.length === 2 || agreement.length === 3, 'Missing Passing-Bablok coefficient table');
         const coefficients = agreement[1].table;
@@ -489,6 +510,126 @@ function validateAgreementOutput(artifacts) {
                 && Number.isFinite(slope) && Number.isFinite(intercept), 'Passing-Bablok plot contradicts the stored fit or observation roles');
             requireValue(fit.x[0] === Math.min(...observations.x) && fit.x[1] === Math.max(...observations.x)
                 && fit.x.every((x, i) => fit.y[i] === intercept + slope * x), 'Passing-Bablok lines contradict the stored fit');
+        }
+    } else if (method === 'agreement.deming' || method === 'agreement.bland-altman') {
+        const deming = method === 'agreement.deming';
+        requireValue(agreement.length >= 2, 'Missing agreement estimate table');
+        const table = agreement[1].table;
+        const names = deming ? ['Slope', 'Intercept'] :
+            ['Bias (test relative to reference)', 'Lower limit of agreement', 'Upper limit of agreement'];
+        requireValue(table.columns === 7 && table.rows === (deming ? 4 : 7), 'Invalid agreement estimate table');
+        names.forEach((name, i) => {
+            requireValue(value(table, i + 2, 0) === name && at(table, i + 2, 1).kind === 'double', 'Invalid agreement estimate rows');
+            validateAgreementInterval(table, i + 2, 6);
+        });
+        const plot = agreementPlots[0]?.reference.data?.scatterGeometry;
+        if (!deming) {
+            const summary = agreement[0].table;
+            const summaryRows = Array.from({ length: summary.rows }, (_, row) => row);
+            const repeated = summaryRows.some(row => value(summary, row, 0) === 'Model used'
+                && value(summary, row, 1) === 'Repeated Bland–Altman');
+            const modes = summaryRows.filter(row => value(summary, row, 0) === 'Proportional-bias trend')
+                .map(row => value(summary, row, 1));
+            const tablesWithTitle = title => agreement.map(item => item.table).filter(table => value(table, 0, 0) === title);
+            const tests = tablesWithTitle('Proportional Bias Check');
+            const descriptions = tablesWithTitle('Proportional bias (descriptive)');
+            const anchors = tablesWithTitle('Proportional-bias line');
+            requireValue(tests.length <= 1 && descriptions.length <= 1 && anchors.length <= 1
+                && (!repeated || !tests.length), 'Contradictory Bland–Altman trend inference');
+            for (const descriptive of descriptions) requireValue(descriptive.rows === 3 && descriptive.columns === 2
+                && value(descriptive, 1, 0) === 'Slope' && value(descriptive, 2, 0) === 'Inference'
+                && value(descriptive, 2, 1) === 'Unavailable for this repeated design.'
+                && (['null', 'double'].includes(at(descriptive, 1, 1).kind) || value(descriptive, 1, 1) === 'Unavailable'),
+                'Invalid descriptive Bland–Altman trend');
+            if (modes.length) {
+                requireValue(modes.length === 1, 'Duplicate Bland–Altman trend option');
+                const mode = modes[0];
+                requireValue(mode === 'Off' && !tests.length && !descriptions.length && !anchors.length
+                        && !plot?.series?.some(series => series.name === 'Proportional-bias trend')
+                    || mode === 'Descriptive' && repeated && descriptions.length === 1
+                    || mode === 'Inferential' && !repeated && tests.length === 1 && !descriptions.length,
+                    'Contradictory Bland–Altman trend option');
+            }
+        }
+        if (plot?.available) {
+            const observations = plot.series.filter(series => series.markers);
+            const points = agreement[agreement.length - 1].table;
+            requireValue(points.rows === 2 + observations.reduce((n, series) => n + series.x.length, 0)
+                && points.columns === (deming ? 5 : 4)
+                && value(points, 0, 0) === (deming ? 'Fitted values and residuals' : 'Plotted observations'),
+                'Missing agreement point-source table');
+            let row = 2;
+            for (const series of observations) {
+                const label = deming ? 0 : 1;
+                const level = series.name === 'Subject means' ? 'Subject mean' : 'Observed pair';
+                for (let i = 0; i < series.x.length; i++, row++) {
+                    requireValue((deming || value(points, row, 0) === level)
+                        && value(points, row, label) === series.labels[i] && at(points, row, label + 1).kind === 'double'
+                        && at(points, row, label + 2).kind === 'double' && value(points, row, label + 1) === series.x[i]
+                        && value(points, row, label + 2) === series.y[i], 'Agreement plot contradicts its stored point sources');
+                }
+            }
+        }
+        if (plot?.available && deming) {
+            const [observed, fitted] = plot.series;
+            const slope = value(table, 2, 1), intercept = value(table, 3, 1);
+            const summary = agreement[0].table;
+            requireValue(summary.rows >= 4 && summary.columns === 2 && value(summary, 1, 1) === plot.xTitle
+                && value(summary, 2, 1) === plot.yTitle && at(summary, 3, 1).kind === 'int32'
+                && value(summary, 3, 1) === BigInt(observed.x.length), 'Deming plot contradicts the captured roles or pair count');
+            requireValue(fitted.x[0] === Math.min(...observed.x) && fitted.x[1] === Math.max(...observed.x)
+                && fitted.x.every((x, i) => fitted.y[i] === intercept + slope * x), 'Deming plot contradicts the stored fit');
+        } else if (plot?.available) {
+            const aliases = ['Bias', 'Lower limit of agreement', 'Upper limit of agreement'];
+            const domain = plot.series[1].x;
+            const first = plot.series[0];
+            const minimum = Math.min(...first.x), maximum = Math.max(...first.x);
+            const constant = minimum === maximum;
+            requireValue(domain[0] === minimum - (constant ? .5 : 0) && domain[1] === maximum + (constant ? .5 : 0),
+                'Bland–Altman lines contradict the plotted domain');
+            const allowed = new Set([...aliases, 'Observed pairs', 'Subject means', 'Proportional-bias trend', 'Lower decision limit', 'Upper decision limit']);
+            const matches = (line, estimate) => line.x.every((x, i) => x === domain[i])
+                && line.y.every(y => y === estimate);
+            names.forEach((name, i) => {
+                const line = plot.series[i + 1];
+                requireValue(line.name === aliases[i] && matches(line, value(table, i + 2, 1)),
+                    'Bland–Altman lines contradict the stored estimates');
+                for (const [column, side] of [[2, 'lower'], [3, 'upper']]) {
+                    const label = name + ' CI ' + side;
+                    allowed.add(label);
+                    const bounds = plot.series.filter(series => series.name === label);
+                    const bound = value(table, i + 2, column);
+                    requireValue(at(table, i + 2, column).kind === 'null' ? bounds.length === 0
+                        : bounds.length === 1 && matches(bounds[0], bound), 'Bland–Altman confidence lines contradict the stored bounds');
+                }
+            });
+            requireValue(plot.series.every(series => allowed.has(series.name)
+                && (!series.connect || series.x.every((x, i) => x === domain[i]))), 'Invalid Bland–Altman line identity or domain');
+            const trend = plot.series.find(series => series.name === 'Proportional-bias trend');
+            const anchor = agreement.map(a => a.table).find(table => value(table, 0, 0) === 'Proportional-bias line');
+            if (anchor) {
+                requireValue(anchor.rows === 4 && anchor.columns === 2
+                    && [['Mean horizontal coordinate', 'Mean difference'], ['Anchor horizontal coordinate', 'Fitted difference at anchor']]
+                        .some(labels => labels.every((name, i) => value(anchor, i + 1, 0) === name))
+                    && value(anchor, 3, 0) === 'Slope'
+                    && [1, 2, 3].every(row => at(anchor, row, 1).kind === 'double'), 'Invalid Bland–Altman trend coefficients');
+                const expected = domain.map(x => value(anchor, 2, 1) + value(anchor, 3, 1) * (x - value(anchor, 1, 1)));
+                requireValue(expected.every(Number.isFinite) ? trend && trend.y.every((y, i) => y === expected[i]) : !trend,
+                    'Bland–Altman trend contradicts the stored coefficients');
+            } else requireValue(!trend, 'Bland–Altman trend requires stored coefficients');
+            const margins = agreement.map(a => a.table).find(table =>
+                ['Allowable-bias assessment', 'Bland–Altman decision limits'].includes(value(table, 0, 0)));
+            for (const side of ['Lower', 'Upper']) {
+                const line = plot.series.find(series => series.name === side + ' decision limit');
+                if (!margins) {
+                    requireValue(!line, 'Bland–Altman decision lines require stored decision limits');
+                    continue;
+                }
+                const row = Array.from({ length: margins.rows - 1 }, (_, i) => i + 1)
+                    .find(i => value(margins, i, 0) === side + ' acceptable limit');
+                requireValue(line && row && margins.columns >= 2 && at(margins, row, 1).kind === 'double'
+                    && matches(line, value(margins, row, 1)), 'Bland–Altman decision lines contradict the stored limits');
+            }
         }
     } else {
         requireValue(agreement.length === 1, 'Invalid ICC table family');

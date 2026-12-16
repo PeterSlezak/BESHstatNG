@@ -1,0 +1,20 @@
+@inject OfficeStrings Text
+<label for="@Id">@Label</label>
+<input id="@Id" inputmode="@(Integer ? "numeric" : "decimal")"
+       value="@(Integer ? Value : AgreementMethodOptionDraft.LocalNumber(Value, Text.Culture))"
+       @onchange="OnInput" aria-invalid="@(Valid ? "false" : "true")" />
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public string Value { get; set; } = "";
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public bool Integer { get; set; }
+    [Parameter] public bool Valid { get; set; } = true;
+
+    private Task OnInput(ChangeEventArgs args)
+    {
+        var value = args.Value?.ToString() ?? "";
+        return ValueChanged.InvokeAsync(Integer ? value : AgreementMethodOptionDraft.InvariantNumber(value, Text.Culture));
+    }
+}

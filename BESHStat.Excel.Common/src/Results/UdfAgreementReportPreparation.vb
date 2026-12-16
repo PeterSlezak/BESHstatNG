@@ -45,12 +45,13 @@ Imports BESHStatNG.Core
         Public Shared Function BuildBlandAltmanStatistics(res As Global.BESHStatNG.Core.Agreement.BlandAltmanResult) As ResultTable
                 Dim t As New ResultTable
                 t.AddTitle("Bland–Altman Statistics")
-                t.AddHeaderLeftRow({"Bias", "Lower LoA", "Upper LoA", "SD(diff)", "Repeatability coefficient"})
+                t.AddHeaderLeftRow({"Bias", If(res.UsedRepeatedModel, "Lower within-subject LoA", "Lower LoA"),
+                    If(res.UsedRepeatedModel, "Upper within-subject LoA", "Upper LoA"), "SD(diff)", "Repeatability coefficient"})
                 t.AddHeaderTopRow({"Estimate", res.BiasCI.CIlabel, "Lower", "Upper"})
                 t.SetBody(New Object(,) {
-                    {res.BiasCI.Estimate, res.BiasCI.strConfidenceInterval(CIformat.LL_to_UL), res.BiasCI.LowerLimit, res.BiasCI.UpperLimit},
-                    {res.LowerLoACI.Estimate, res.LowerLoACI.strConfidenceInterval(CIformat.LL_to_UL), res.LowerLoACI.LowerLimit, res.LowerLoACI.UpperLimit},
-                    {res.UpperLoACI.Estimate, res.UpperLoACI.strConfidenceInterval(CIformat.LL_to_UL), res.UpperLoACI.LowerLimit, res.UpperLoACI.UpperLimit},
+                    {res.BiasCI.Estimate, BlandAgreementDecisionLimits.ConfidenceText(res.BiasCI), res.BiasCI.LowerLimit, res.BiasCI.UpperLimit},
+                    {res.LowerLoACI.Estimate, BlandAgreementDecisionLimits.ConfidenceText(res.LowerLoACI), res.LowerLoACI.LowerLimit, res.LowerLoACI.UpperLimit},
+                    {res.UpperLoACI.Estimate, BlandAgreementDecisionLimits.ConfidenceText(res.UpperLoACI), res.UpperLoACI.LowerLimit, res.UpperLoACI.UpperLimit},
                     {res.SdDifference, "", "", ""},
                     {res.RepeatabilityCoefficient, "", "", ""}
                 })

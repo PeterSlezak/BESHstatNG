@@ -148,7 +148,10 @@ Public NotInheritable Class AgreementPreparedReport
                    metrics As IEnumerable(Of AnalysisMetricArtifact), notes As String, Optional analyzedPairs As IEnumerable(Of Integer) = Nothing,
                    Optional repeatedSdPairs As IEnumerable(Of Integer) = Nothing, Optional kappa As AgreementKappaDesign = Nothing,
                    Optional issues As IEnumerable(Of SpreadsheetValidationIssue) = Nothing,
-                   Optional decisionLimits As BlandAgreementDecisionLimits = Nothing, Optional usedRepeatedModel As Boolean? = Nothing)
+                   Optional decisionLimits As BlandAgreementDecisionLimits = Nothing, Optional usedRepeatedModel As Boolean? = Nothing,
+                   Optional blandTrend As (Slope As Double, MeanX As Double, MeanY As Double)? = Nothing,
+                   Optional blandJackknifeCounts As (Attempted As Integer, Used As Integer)? = Nothing,
+                   Optional intervalUnavailableReason As String = Nothing)
         Me.PairInput = pairInput
         Me.IccInput = iccInput
         Me.Settings = settings
@@ -159,6 +162,9 @@ Public NotInheritable Class AgreementPreparedReport
         Me.Kappa = kappa
         Me.DecisionLimits = decisionLimits
         Me.UsedRepeatedModel = usedRepeatedModel
+        Me.BlandTrend = blandTrend
+        Me.BlandJackknifeCounts = blandJackknifeCounts
+        Me.IntervalUnavailableReason = intervalUnavailableReason
         Me.AnalyzedPairs = Array.AsReadOnly(If(analyzedPairs, Enumerable.Range(0, If(pairInput Is Nothing, 0, pairInput.Pairs.Count))).ToArray())
         Me.RepeatedSdPairs = Array.AsReadOnly(If(repeatedSdPairs, Array.Empty(Of Integer)()).ToArray())
         nativeTables = tableSource.Select(Function(table) table.CopyStructure()).ToArray()
@@ -187,6 +193,9 @@ Public NotInheritable Class AgreementPreparedReport
     Public ReadOnly Property DecisionLimits As BlandAgreementDecisionLimits
     Public ReadOnly Property UsedRepeatedModel As Boolean?
     Public ReadOnly Property Validation As SpreadsheetValidationReport
+    Friend ReadOnly Property BlandTrend As (Slope As Double, MeanX As Double, MeanY As Double)?
+    Friend ReadOnly Property BlandJackknifeCounts As (Attempted As Integer, Used As Integer)?
+    Friend ReadOnly Property IntervalUnavailableReason As String
 
     Public Function TablesForWriter() As List(Of ResultTable)
         Return nativeTables.Select(Function(table) table.CopyStructure()).ToList()

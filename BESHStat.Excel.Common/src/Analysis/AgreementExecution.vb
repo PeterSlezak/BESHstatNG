@@ -67,7 +67,7 @@ Public NotInheritable Class AgreementExecution
             options.SDx = input.Pairs.Select(Function(pair) DirectCast(pair.ReferenceSd.Value, Double)).ToArray()
             options.SDy = input.Pairs.Select(Function(pair) DirectCast(pair.TestSd.Value, Double)).ToArray()
         End If
-        Dim model As New WeightedDemingRegression(values.Reference, values.Test, input.ReferenceName, input.TestName, options)
+        Dim model As New WeightedDemingRegression(values.Reference, values.Test, input.ReferenceName, input.TestName, options) With {.FitCancellation = cancellation}
         ExecuteDeming(model, selection.Execution, seed, progress)
         cancellation.ThrowIfCancellationRequested()
         Return DemingReport(input, model, options, selection.Execution, seed)
@@ -106,7 +106,7 @@ Public NotInheritable Class AgreementExecution
             deming:=options, demingExecution:=execution, effectiveBootstrapSeed:=model.FittedBootstrapSeed)
         Return New AgreementPreparedReport(input, Nothing, settings, model.wrapResults(), payload,
             {New AgreementInterval("Intercept", fitted.InterceptCI, True), New AgreementInterval("Slope", fitted.SlopeCI, True)},
-            {Metric("Residual SD", fitted.ResidualSD)}, fitted.Notes)
+            {Metric("Residual SD", fitted.ResidualSD)}, fitted.Notes, intervalUnavailableReason:=model.IntervalUnavailableReason)
     End Function
 
     Public Shared Sub ExecuteDeming(model As WeightedDemingRegression, execution As DemingExecutionIntent,
@@ -129,7 +129,9 @@ Public NotInheritable Class AgreementExecution
         Dim values = NumericValues(input)
         Dim options = selection.CreateOptions()
         If options.SubjectIds IsNot Nothing Then Throw New ArgumentException("Use the bound subject role instead of a separate ID array.", NameOf(selection))
-        If input.Pairs(0).Key IsNot Nothing Then options.SubjectIds = KeyValues(input)
+        If input.Roles?.KeyColumn.HasValue OrElse input.Pairs.Any(Function(pair) pair.Key IsNot Nothing) Then
+            options.SubjectIds = input.Pairs.Select(Function(pair) pair.Key?.Value).ToArray()
+        End If
         Dim validation = PairedOptionPolicy.ValidateBland(options, values.Reference, values.Test)
         If validation.HasErrors Then
             Dim mapped = validation.Issues.Select(Function(issue) MapBlandIssue(issue, input))
@@ -159,7 +161,8 @@ Public NotInheritable Class AgreementExecution
                                      options As BlandAltmanOptions, seed As Integer?, cancellation As CancellationToken,
                                      decisionLimits As BlandAgreementDecisionLimits, scaleLabel As String,
                                      issues As IEnumerable(Of SpreadsheetValidationIssue)) As AgreementPreparedReport
-        Dim model As New BlandAltmanAgreement(reference, test, input.ReferenceName, input.TestName, options) With {.RecordSourceMembership = True}
+        Dim model As New BlandAltmanAgreement(reference, test, input.ReferenceName, input.TestName, options) With {
+            .RecordSourceMembership = True, .FitCancellation = cancellation}
         Dim fitted = model.Fit(If(seed, Integer.MinValue))
         cancellation.ThrowIfCancellationRequested()
         Dim tables = model.wrapResults()
@@ -177,13 +180,19 @@ Public NotInheritable Class AgreementExecution
             metrics.Add(Metric("Within-subject SD", fitted.WithinSubjectSD))
             metrics.Add(Metric("Between-subject SD", fitted.BetweenSubjectSD))
         End If
-        If fitted.ProportionalBias IsNot Nothing Then metrics.Add(Probability("Proportional bias", fitted.ProportionalBias.Pvalue))
+        If fitted.ProportionalBias IsNot Nothing AndAlso Not fitted.UsedRepeatedModel Then
+            metrics.Add(Probability("Proportional bias", fitted.ProportionalBias.Pvalue))
+        End If
+        Dim trend As (Slope As Double, MeanX As Double, MeanY As Double)? = Nothing
+        If model.FittedTrendAnchor.HasValue Then
+            trend = (fitted.ProportionalBias.TestStatistics1, model.FittedTrendAnchor.Value.X, model.FittedTrendAnchor.Value.Y)
+        End If
         Return New AgreementPreparedReport(input, Nothing, settings, tables, plot,
             {New AgreementInterval("Bias (test relative to reference)", fitted.BiasCI, True),
              New AgreementInterval("Lower limit of agreement", fitted.LowerLoACI, True),
              New AgreementInterval("Upper limit of agreement", fitted.UpperLoACI, True)}, metrics, fitted.Notes,
              membership.Observations, membership.RepeatedSD, issues:=issues, decisionLimits:=decisionLimits,
-             usedRepeatedModel:=fitted.UsedRepeatedModel)
+             usedRepeatedModel:=fitted.UsedRepeatedModel, blandTrend:=trend, blandJackknifeCounts:=model.FittedJackknifeCounts)
     End Function
 
     Public Shared Function LinConcordance(input As PreparedAgreementPairs, selection As LinRequestSelection,

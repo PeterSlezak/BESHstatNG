@@ -66,6 +66,8 @@ class MethodsCatalogValidationTests(unittest.TestCase):
                           "Proportions": "contingency.proportions", "RxCTable": "contingency.rxc",
                           "MantelHaenszelTest": "contingency.mantel-haenszel",
                           "PassingBablokRegression": "agreement.passing-bablok",
+                          "DemingRegression": "agreement.deming",
+                          "BlandAltman": "agreement.bland-altman",
                           "IntraclassCorrelationCoefficients": "agreement.icc",
                           "PairedTTest": "sample-size.paired-t-test",
                           "UnpairedTTest": "sample-size.unpaired-t-test",

@@ -9,7 +9,7 @@ public interface IPairedSourceHost
     Task<PairedSourceReply?> ReadPairedSourcesAsync(IReadOnlyList<PairedSourceReference> sources, CancellationToken token);
 }
 
-/// <summary>One checked source read for all Passing–Bablok roles or the ICC rater rectangle.</summary>
+/// <summary>One checked source read for paired agreement roles or the ICC rater rectangle.</summary>
 public interface IAgreementSourceHost
 {
     Task<PairedSourceReply?> ReadAgreementSourcesAsync(IReadOnlyList<PairedSourceReference> sources, bool paired, CancellationToken token);

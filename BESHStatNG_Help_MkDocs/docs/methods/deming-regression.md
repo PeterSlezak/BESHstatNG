@@ -1,5 +1,42 @@
 # Deming Regression
 
+## Office development workflow
+
+Select X (reference) and Y (test) on the same worksheet and state whether the selection includes headers. **Validate input** aligns the columns by absolute worksheet row. Unequal ranges use the physical overlap. An excluded cell excludes its entire pair. Pointwise SD mode requires both positive finite SDs at each admitted row. A short SD selection can cover a subset of the overlap only if it covers every admitted row.
+
+**Run analysis** fits once. Inspect the coefficients and scatterplot, then inspect the destination before consenting to write. The fitted and unity lines use the plotted X extent. The slope is in Y units per X unit, and the intercept is in Y units. The unity line is a descriptive reference when X and Y share a unit. The residual diagnostic in the report is orthogonal residual SD. The plot displays the point fit, and coefficient uncertainty is in the table.
+
+The default is constant \(\lambda=1\), estimated intercept and jackknife intervals. Constant CV uses positive fractions such as 0.05 for 5%. Its weights use the magnitudes of the observed measurements, with an SD floor for observations near zero. Known pointwise SDs use the corresponding measurement units. The analytical choices apply to constant lambda with an estimated intercept. Bootstrap fits keep observations and their SDs together in each resample.
+
+The classical fit takes the leading direction after scaling each axis by its measurement error. It supports negative slopes and small slopes. At zero covariance, a dominant reference direction identifies a horizontal fit. A vertical or tied direction has no identifiable finite slope. A through-origin fit minimizes squared standardized discrepancies with zero intercept. This intercept has no estimated uncertainty. Its orthogonal residual SD uses \(n-1\) degrees of freedom, while the free-intercept fit uses \(n-2\).
+
+Both bootstrap methods make exactly the requested number of attempts. Confidence intervals require at least 200 usable fits and at least 90% usable attempts. Unidentifiable samples are discarded without replacement attempts. The intervals condition on the usable fits. BCa also requires a usable bias correction and jackknife acceleration. Below these requirements the report retains any valid point fit, explains the interval availability and reports requested, attempted, usable and rejected draws and the effective seed. Office blocks worksheet writes for an unavailable requested bootstrap interval. [Agreement worksheet functions](../udf/agreement.md)
+
+For Deming BCa, coefficients separated only by the relative binary64 roundoff allowance are treated as tied for the bias-correction rank. This keeps equivalent directions from different bootstrap samples from ranking below the observed fit due to rounding alone.
+
+### Worked constant-ratio example
+
+Use constant lambda 4 (X error variance four times Y error variance), fit an intercept and select the analytical closed-form interval.
+
+| X | Y |
+|---:|---:|
+| 1 | 5 |
+| 2 | 4 |
+| 4 | 11 |
+| 7 | 12 |
+| 9 | 18 |
+| 13 | 22 |
+| 16 | 25 |
+| 20 | 31 |
+
+Expected slope **1.4229554436**, intercept **3.1934010079** and orthogonal residual SD **0.9257522136**. The fitted line runs from **(1, 4.6163564514)** to **(20, 31.6525098793)**.
+
+Adding \(10^9\) to X and subtracting \(10^9\) from Y keeps the analytical slope SE near **0.0897373680**. The earlier uncentered calculation gave about **0.0221181921**. For X=(1, 2, 3) and Y=(5, 3, 1) with lambda 1, the corrected line is **Y = 7 − 2X**, with zero orthogonal residual error. For X=(1, 2, 3), Y=(3, 3, 6), and lambda 4, the through-origin slope is **1.9956432610**.
+
+[R example](../assets/data/deming-regression.R) · [Python example](../assets/data/deming-regression.py)
+
+## Windows and worksheet reference
+
 **Includes:** Classical Deming regression (constant error ratio), orthogonal regression as a special case when the error ratio is 1, and generalized weighted Deming regression with **constant lambda**, **constant CV**, or **known pointwise SD** variance models; confidence intervals via **Jackknife**, **Analytical – Linnet (jackknife pseudo-values)**, **Analytical (closed form / linearization)**, **Bootstrap Percentile**, or **Bootstrap BCa**; regression plot with unity line.  
 **Purpose:** Use when **both X and Y have measurement error** and you want a symmetric method-comparison regression.
 
@@ -411,7 +448,7 @@ the classical Deming slope is:
 
 $$
 \hat\beta =
-\frac{S_{yy}-\delta S_{xx} + \operatorname{sign}(S_{xy})\sqrt{(S_{yy}-\delta S_{xx})^2 + 4\delta S_{xy}^2}}{2S_{xy}}
+\frac{S_{yy}-\delta S_{xx} + \sqrt{(S_{yy}-\delta S_{xx})^2 + 4\delta S_{xy}^2}}{2S_{xy}}
 $$
 
 and the intercept is:
@@ -421,6 +458,8 @@ $$
 $$
 
 When \(\lambda = 1\), this becomes orthogonal regression.
+
+The expression applies when \(S_{xy}\ne0\). The fit scales the moments and uses an equivalent rationalized expression when the numerator would lose precision. The closed-form interval uses the centered residual Jacobian and transforms the intercept covariance to the original units.
 
 ### Objective view
 
@@ -563,7 +602,7 @@ A practical workflow is often to report both:
 
 - The Deming slope is sensitive to the chosen error structure. If the selected variance model is wrong, slope and intercept may be biased.
 - For the classical model, misspecifying the **Error Ratio** can materially change the slope.
-- If the association is degenerate (for example \(S_{xy}=0\) in the classical model), the slope is undefined.
+- With zero covariance, the slope is zero if the leading direction lies along X after error scaling. A vertical or tied leading direction has no unique finite slope.
 - **Analytical – Linnet** and **Analytical (closed form)** are primarily classical constant-lambda Deming options.
 - For generalized weighted models, if an exact analytical interval is not implemented, the add-in falls back to jackknife and reports that in the notes.
 

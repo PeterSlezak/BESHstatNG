@@ -183,26 +183,35 @@ Partial Public NotInheritable Class PortableOutputCodec
         Dim tables = document.Artifacts.OfType(Of OutputTableArtifact)().ToArray()
         Dim agreement = tables.Where(Function(table) table.Id.StartsWith(prefix, StringComparison.Ordinal)).ToArray()
         Dim plots = document.Artifacts.OfType(Of OutputPlotArtifact)().
-            Where(Function(plot) plot.ReferenceKey = "passing-bablok-fit" OrElse
+            Where(Function(plot) {"passing-bablok-fit", "deming-fit", "bland-altman-limits"}.Contains(plot.ReferenceKey) OrElse
                 (plot.Data IsNot Nothing AndAlso plot.Data.Kind = "agreement-scatter")).ToArray()
         If agreement.Length = 0 AndAlso plots.Length = 0 Then Return
         If agreement.Length = 0 OrElse agreement.Length <> tables.Length Then Throw Invalid("Agreement output requires one typed table family.")
-        Dim method = {AnalysisIds.PassingBablok, AnalysisIds.Icc}.
+        Dim method = {AnalysisIds.PassingBablok, AnalysisIds.Icc, AnalysisIds.Deming, AnalysisIds.BlandAltman}.
             FirstOrDefault(Function(id) agreement(0).Id = "table-" & id & "-0")
         If method Is Nothing OrElse Not agreement.Select(Function(table) table.Id).
             SequenceEqual(Enumerable.Range(0, agreement.Length).Select(Function(i) "table-" & method & "-" & i.ToString(CultureInfo.InvariantCulture))) Then
             Throw Invalid("Invalid agreement method table identity.")
         End If
         For Each table In agreement
-            If table.Model.PvalueColumns.Count <> 0 OrElse table.Model.PvalueCells.Count <> 0 Then Throw Invalid("Agreement estimates and intervals are not p-values.")
-            For Each value As Object In table.Model.Values
+            Dim values = table.Model.Values
+            Dim trend = method = AnalysisIds.BlandAltman AndAlso Object.Equals(values(0, 0), "Proportional Bias Check")
+            If table.Model.PvalueColumns.Count <> 0 OrElse (Not trend AndAlso table.Model.PvalueCells.Count <> 0) OrElse
+                (trend AndAlso (table.Model.PvalueCells.Count <> 1 OrElse values.GetLength(0) < 6 OrElse
+                values.GetLength(1) <> 3 OrElse Not Object.Equals(values(5, 0), "Two-sided p-value") OrElse
+                table.Model.PvalueCells(0).BodyRow <> 4 OrElse table.Model.PvalueCells(0).BodyColumn <> 1)) Then
+                Throw Invalid("Invalid agreement p-value roles.")
+            End If
+            For Each value As Object In values
                 If (TypeOf value Is Double OrElse TypeOf value Is Single) AndAlso
                     (Double.IsNaN(CDbl(value)) OrElse Double.IsInfinity(CDbl(value))) Then
                     Throw Invalid("Agreement output requires finite measurements and interval limits.")
                 End If
             Next
         Next
-        If plots.Length > 1 OrElse (plots.Length = 1 AndAlso (method <> AnalysisIds.PassingBablok OrElse
+        Dim plotKey = If(method = AnalysisIds.PassingBablok, "passing-bablok-fit",
+            If(method = AnalysisIds.Deming, "deming-fit", If(method = AnalysisIds.BlandAltman, "bland-altman-limits", Nothing)))
+        If plots.Length > 1 OrElse (plots.Length = 1 AndAlso (plotKey Is Nothing OrElse plots(0).ReferenceKey <> plotKey OrElse
             plots(0).Data Is Nothing OrElse plots(0).Data.Kind <> "agreement-scatter")) OrElse
             document.Artifacts.OfType(Of OutputPlotArtifact)().Count() <> plots.Length Then
             Throw Invalid("Plot does not belong to this agreement method.")
@@ -230,6 +239,8 @@ Partial Public NotInheritable Class PortableOutputCodec
                 If x(0) <> spec.Series(0).XValues.Min() OrElse x(1) <> spec.Series(0).XValues.Max() OrElse
                     Not fitted.YValues.SequenceEqual(expected.YValues) Then Throw Invalid("Passing-Bablok lines contradict the stored fit.")
             End If
+        ElseIf method = AnalysisIds.Deming OrElse method = AnalysisIds.BlandAltman Then
+            ValidateNewAgreementOutput(agreement, If(plots.Length = 1, plots(0).Data.ScatterGeometry, Nothing), method)
         Else
             If agreement.Length <> 1 Then Throw Invalid("Invalid ICC table family.")
             Dim values = agreement(0).Model.Values
@@ -246,6 +257,164 @@ Partial Public NotInheritable Class PortableOutputCodec
                 ValidateAgreementInterval(values, 2, 4)
             End If
         End If
+    End Sub
+
+    Private Shared Sub ValidateNewAgreementOutput(tables As OutputTableArtifact(), plot As StatisticalPlotSpec, method As String)
+        Dim deming = method = AnalysisIds.Deming
+        If tables.Length < 2 Then Throw Invalid("Missing agreement estimate table.")
+        Dim values = tables(1).Model.Values
+        Dim names = If(deming, {"Slope", "Intercept"},
+            {"Bias (test relative to reference)", "Lower limit of agreement", "Upper limit of agreement"})
+        If values.GetLength(1) <> 7 OrElse values.GetLength(0) <> If(deming, 4, 7) Then Throw Invalid("Invalid agreement estimate table.")
+        For i = 0 To names.Length - 1
+            If Not Object.Equals(values(i + 2, 0), names(i)) OrElse Not TypeOf values(i + 2, 1) Is Double Then
+                Throw Invalid("Invalid agreement estimate rows.")
+            End If
+            ValidateAgreementInterval(values, i + 2, 6)
+        Next
+        If Not deming Then ValidateBlandTrendTables(tables, plot)
+        If plot Is Nothing OrElse Not plot.Available Then Return
+        ValidateAgreementPointTable(tables.Last().Model.Values, plot, deming)
+        If deming Then
+            Dim observed = plot.Series(0), fitted = plot.Series(1), x = fitted.XValues
+            Dim summary = tables(0).Model.Values
+            If summary.GetLength(0) < 4 OrElse summary.GetLength(1) <> 2 OrElse
+                Not Object.Equals(summary(1, 1), plot.XAxisTitle) OrElse Not Object.Equals(summary(2, 1), plot.YAxisTitle) OrElse
+                Not Object.Equals(summary(3, 1), observed.XValues.Length) Then Throw Invalid("Deming plot contradicts the captured roles or pair count.")
+            Dim expected = ChartReferenceSeries.Affine(x(0), x(1), CDbl(values(3, 1)), CDbl(values(2, 1)))
+            If x(0) <> observed.XValues.Min() OrElse x(1) <> observed.XValues.Max() OrElse
+                Not fitted.YValues.SequenceEqual(expected.YValues) Then Throw Invalid("Deming plot contradicts the stored fit.")
+        Else
+            Dim aliases = {"Bias", "Lower limit of agreement", "Upper limit of agreement"}
+            Dim domain = plot.Series(1).XValues
+            Dim range = ChartPreparation.AgreementSeries.AgreementSeriesPreparation.BaseSpan(plot.Series(0).XValues)
+            If Not domain.SequenceEqual({range.Min, range.Max}) Then Throw Invalid("Bland–Altman lines contradict the plotted domain.")
+            Dim acceptedNames As New HashSet(Of String)(aliases, StringComparer.Ordinal) From {
+                "Observed pairs", "Subject means", "Proportional-bias trend", "Lower decision limit", "Upper decision limit"}
+            For i = 0 To aliases.Length - 1
+                Dim line = plot.Series(i + 1), estimate = CDbl(values(i + 2, 1))
+                If line.Name <> aliases(i) OrElse Not line.XValues.SequenceEqual(domain) OrElse
+                    line.YValues.Any(Function(y) y <> estimate) Then Throw Invalid("Bland–Altman lines contradict the stored estimates.")
+                For column = 2 To 3
+                    Dim label = names(i) & If(column = 2, " CI lower", " CI upper")
+                    acceptedNames.Add(label)
+                    Dim bounds = plot.Series.Where(Function(series) series.Name = label).ToArray()
+                    Dim bound = values(i + 2, column)
+                    If bound Is Nothing Then
+                        If bounds.Length <> 0 Then Throw Invalid("Bland–Altman confidence bounds are unavailable.")
+                    ElseIf bounds.Length <> 1 OrElse Not bounds(0).XValues.SequenceEqual(domain) OrElse
+                        bounds(0).YValues.Any(Function(y) y <> CDbl(bound)) Then
+                        Throw Invalid("Bland–Altman confidence lines contradict the stored bounds.")
+                    End If
+                Next
+            Next
+            If plot.Series.Any(Function(series) Not acceptedNames.Contains(series.Name) OrElse
+                (series.Connect AndAlso Not series.XValues.SequenceEqual(domain))) Then Throw Invalid("Invalid Bland–Altman line identity or domain.")
+            Dim trendLine = plot.Series.FirstOrDefault(Function(series) series.Name = "Proportional-bias trend")
+            Dim anchor = tables.Select(Function(table) table.Model.Values).
+                FirstOrDefault(Function(valuesByTable) Object.Equals(valuesByTable(0, 0), "Proportional-bias line"))
+            If anchor Is Nothing Then
+                If trendLine IsNot Nothing Then Throw Invalid("Bland–Altman trend requires stored coefficients.")
+            Else
+                If anchor.GetLength(0) <> 4 OrElse anchor.GetLength(1) <> 2 OrElse
+                    Not ((Object.Equals(anchor(1, 0), "Mean horizontal coordinate") AndAlso Object.Equals(anchor(2, 0), "Mean difference")) OrElse
+                         (Object.Equals(anchor(1, 0), "Anchor horizontal coordinate") AndAlso Object.Equals(anchor(2, 0), "Fitted difference at anchor"))) OrElse
+                    Not Object.Equals(anchor(3, 0), "Slope") OrElse
+                    Not Enumerable.Range(1, 3).All(Function(row) TypeOf anchor(row, 1) Is Double) Then
+                    Throw Invalid("Invalid Bland–Altman trend coefficients.")
+                End If
+                Dim trend = domain.Select(Function(x) CDbl(anchor(2, 1)) + CDbl(anchor(3, 1)) * (x - CDbl(anchor(1, 1)))).ToArray()
+                If trend.All(AddressOf AgreementPairPreparation.Finite) Then
+                    If trendLine Is Nothing OrElse Not trendLine.YValues.SequenceEqual(trend) Then Throw Invalid("Bland–Altman trend contradicts the stored coefficients.")
+                ElseIf trendLine IsNot Nothing Then
+                    Throw Invalid("Bland–Altman trend geometry exceeds finite coordinates.")
+                End If
+            End If
+            Dim margins = tables.Select(Function(table) table.Model.Values).
+                FirstOrDefault(Function(table) Object.Equals(table(0, 0), "Allowable-bias assessment") OrElse
+                    Object.Equals(table(0, 0), "Bland–Altman decision limits"))
+            Dim marginNames = {"Lower acceptable limit", "Upper acceptable limit"}
+            Dim lineNames = {"Lower decision limit", "Upper decision limit"}
+            For i = 0 To marginNames.Length - 1
+                Dim name = lineNames(i), caption = marginNames(i)
+                Dim line = plot.Series.FirstOrDefault(Function(series) series.Name = name)
+                If margins Is Nothing Then
+                    If line IsNot Nothing Then Throw Invalid("Bland–Altman decision lines require stored decision limits.")
+                Else
+                    Dim marginRow = Enumerable.Range(1, margins.GetLength(0) - 1).
+                        FirstOrDefault(Function(row) Object.Equals(margins(row, 0), caption))
+                    If line Is Nothing OrElse marginRow = 0 OrElse margins.GetLength(1) < 2 OrElse
+                        Not TypeOf margins(marginRow, 1) Is Double OrElse
+                        line.YValues.Any(Function(y) y <> CDbl(margins(marginRow, 1))) Then
+                        Throw Invalid("Bland–Altman decision lines contradict the stored limits.")
+                    End If
+                End If
+            Next
+        End If
+    End Sub
+
+    Private Shared Sub ValidateBlandTrendTables(tables As OutputTableArtifact(), plot As StatisticalPlotSpec)
+        Dim summary = tables(0).Model.Values
+        If summary.GetLength(1) < 2 Then Return
+        Dim rows = Enumerable.Range(0, summary.GetLength(0))
+        Dim repeated = rows.Any(Function(row) Object.Equals(summary(row, 0), "Model used") AndAlso
+            Object.Equals(summary(row, 1), "Repeated Bland–Altman"))
+        Dim mode = rows.Where(Function(row) Object.Equals(summary(row, 0), "Proportional-bias trend")).
+            Select(Function(row) TryCast(summary(row, 1), String)).ToArray()
+        Dim allTables = tables.Select(Function(table) table.Model.Values)
+        Dim tests = allTables.Where(Function(table) Object.Equals(table(0, 0), "Proportional Bias Check")).ToArray()
+        Dim descriptions = allTables.Where(Function(table) Object.Equals(table(0, 0), "Proportional bias (descriptive)")).ToArray()
+        Dim anchors = allTables.Where(Function(table) Object.Equals(table(0, 0), "Proportional-bias line")).ToArray()
+        If tests.Length > 1 OrElse descriptions.Length > 1 OrElse anchors.Length > 1 OrElse
+            (repeated AndAlso tests.Length <> 0) Then Throw Invalid("Contradictory Bland–Altman trend inference.")
+        For Each descriptive In descriptions
+            If descriptive.GetLength(0) <> 3 OrElse descriptive.GetLength(1) <> 2 OrElse
+                Not Object.Equals(descriptive(1, 0), "Slope") OrElse
+                Not Object.Equals(descriptive(2, 0), "Inference") OrElse
+                Not Object.Equals(descriptive(2, 1), "Unavailable for this repeated design.") OrElse
+                (descriptive(1, 1) IsNot Nothing AndAlso Not TypeOf descriptive(1, 1) Is Double AndAlso
+                 Not Object.Equals(descriptive(1, 1), "Unavailable")) Then Throw Invalid("Invalid descriptive Bland–Altman trend.")
+        Next
+        If mode.Length = 0 Then Return
+        If mode.Length <> 1 Then Throw Invalid("Duplicate Bland–Altman trend option.")
+        Select Case mode(0)
+            Case "Off"
+                If tests.Length + descriptions.Length + anchors.Length <> 0 OrElse
+                    (plot IsNot Nothing AndAlso plot.Series.Any(Function(series) series.Name = "Proportional-bias trend")) Then
+                    Throw Invalid("A disabled Bland–Altman trend cannot include output.")
+                End If
+            Case "Descriptive"
+                If Not repeated OrElse descriptions.Length <> 1 Then Throw Invalid("The repeated trend must be descriptive.")
+            Case "Inferential"
+                If repeated OrElse tests.Length <> 1 OrElse descriptions.Length <> 0 Then Throw Invalid("Invalid independent-pair trend report.")
+            Case Else
+                Throw Invalid("Unknown Bland–Altman trend option.")
+        End Select
+    End Sub
+
+    Private Shared Sub ValidateAgreementPointTable(values As Object(,), plot As StatisticalPlotSpec, deming As Boolean)
+        Dim observations = plot.Series.Where(Function(series) series.Markers).ToArray()
+        Dim columns = If(deming, 5, 4)
+        Dim title = If(deming, "Fitted values and residuals", "Plotted observations")
+        If values.GetLength(0) <> 2 + observations.Sum(Function(series) series.XValues.Length) OrElse
+            values.GetLength(1) <> columns OrElse Not Object.Equals(values(0, 0), title) Then
+            Throw Invalid("Missing agreement point-source table.")
+        End If
+        Dim row = 2
+        For Each series In observations
+            Dim labels = series.Labels, x = series.XValues, y = series.YValues
+            Dim labelColumn = If(deming, 0, 1)
+            Dim level = If(series.Name = "Subject means", "Subject mean", "Observed pair")
+            For index = 0 To x.Length - 1
+                If (Not deming AndAlso Not Object.Equals(values(row, 0), level)) OrElse
+                    Not Object.Equals(values(row, labelColumn), labels(index)) OrElse
+                    Not Object.Equals(values(row, labelColumn + 1), x(index)) OrElse
+                    Not Object.Equals(values(row, labelColumn + 2), y(index)) Then
+                    Throw Invalid("Agreement plot contradicts its stored point sources.")
+                End If
+                row += 1
+            Next
+        Next
     End Sub
 
     Private Shared Sub ValidateAgreementInterval(values As Object(,), row As Integer, status As Integer,
@@ -293,12 +462,28 @@ Partial Public NotInheritable Class PortableOutputCodec
                 ValidateComparisonCorrespondence(ReadMcp(payload), ReadPlot(geometry), available)
             Case "agreement-scatter"
                 Dim plot = ReadPlot(payload)
-                If plot.Key <> "passing-bablok-fit" OrElse id <> "plot-passing-bablok-fit" OrElse referenceKey <> plot.Key OrElse
+                If Not {"passing-bablok-fit", "deming-fit", "bland-altman-limits"}.Contains(plot.Key) OrElse
+                    id <> "plot-" & plot.Key OrElse referenceKey <> plot.Key OrElse
                     geometry <> "" OrElse plot.Available <> available OrElse plot.Diagnostic <> diagnostic OrElse sources.Any() Then
-                    Throw Invalid("Inconsistent Passing-Bablok plot identity or availability.")
+                    Throw Invalid("Inconsistent agreement plot identity or availability.")
                 End If
-                If available Then
-                    If plot.Logarithmic OrElse plot.Series.Count <> 3 Then Throw Invalid("Invalid Passing-Bablok axes or series.")
+                If available AndAlso plot.Key = "bland-altman-limits" Then
+                    If plot.Logarithmic OrElse plot.Series.Count < 4 OrElse plot.Series.Count > 14 OrElse
+                        plot.Series.Select(Function(series) series.Name).Distinct(StringComparer.Ordinal).Count() <> plot.Series.Count OrElse
+                        Not plot.Series(0).Markers Then Throw Invalid("Invalid Bland–Altman axes or series.")
+                    For Each series In plot.Series
+                        If series.Markers Then
+                            If series.Connect OrElse Not {"Observed pairs", "Subject means"}.Contains(series.Name) OrElse
+                                series.Labels.Length <> series.XValues.Length OrElse series.Labels.Any(Function(label) String.IsNullOrWhiteSpace(label)) OrElse
+                                series.Labels.Distinct(StringComparer.Ordinal).Count() <> series.Labels.Length Then
+                                Throw Invalid("Invalid Bland–Altman point sources.")
+                            End If
+                        ElseIf Not series.Connect OrElse series.XValues.Length <> 2 OrElse series.Labels.Length <> 0 Then
+                            Throw Invalid("Invalid Bland–Altman reference series.")
+                        End If
+                    Next
+                ElseIf available Then
+                    If plot.Logarithmic OrElse plot.Series.Count <> 3 Then Throw Invalid("Invalid agreement regression axes or series.")
                     Dim observations = plot.Series(0), fitted = plot.Series(1), identity = plot.Series(2)
                     If Not observations.Markers OrElse observations.Connect OrElse observations.Labels.Length <> observations.XValues.Length OrElse
                         observations.Labels.Distinct(StringComparer.Ordinal).Count() <> observations.Labels.Length OrElse
@@ -306,7 +491,7 @@ Partial Public NotInheritable Class PortableOutputCodec
                         fitted.Markers OrElse Not fitted.Connect OrElse fitted.XValues.Length <> 2 OrElse
                         identity.Markers OrElse Not identity.Connect OrElse Not identity.Dashed OrElse identity.XValues.Length <> 2 OrElse
                         Not fitted.XValues.SequenceEqual(identity.XValues) OrElse Not identity.XValues.SequenceEqual(identity.YValues) Then
-                        Throw Invalid("Invalid Passing-Bablok observation, fit or identity series.")
+                        Throw Invalid("Invalid agreement regression observation, fit or identity series.")
                     End If
                 End If
             Case "categorical-scatter"

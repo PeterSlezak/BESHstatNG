@@ -92,12 +92,24 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         : result?.Faults.FirstOrDefault() is { } fault ? UserFaultMapper.FromAnalysisFault(fault) : null;
     public IReadOnlyList<OutputPlotArtifact> Plots => document?.Artifacts.OfType<OutputPlotArtifact>().ToArray() ?? [];
     internal BlockedPlotPreview? PreviewPlot(OutputPlotArtifact plot) => IsCategoricalInput ? CategoricalWorksheetPlots.Preview(plot)
-        : IsPassingBablok ? AgreementWorksheetPlots.Preview(plot)
+        : IsAgreementPair ? AgreementWorksheetPlots.Preview(plot)
         : IsBlockedInput ? BlockedWorksheetPlots.Preview(plot) : null;
     internal OutputDocument? PreparedDocument => document;
     internal BlockedSubjectPreparation? PreparedBlockedInput => blocked;
     internal SpreadsheetAnalysisInput? PreparedCategoricalInput => categorical;
     internal SpreadsheetAnalysisInput? PreparedAgreementInput => agreement;
+    public string? AgreementRunFaultMessage => IsDeming || IsBlandAltman ? result?.Faults.FirstOrDefault()?.Message : null;
+    public string? AgreementWriteBlockReason
+    {
+        get
+        {
+            if (result?.TypedDetail is not { } detail) return null;
+            DemingAnalysisResult? deming = null;
+            BlandAltmanAnalysisResult? bland = null;
+            if (IsDeming && detail.TryGet(ref deming)) return deming!.WriteBlockReason;
+            return IsBlandAltman && detail.TryGet(ref bland) ? bland!.WriteBlockReason : null;
+        }
+    }
     public SampleSizeScalarRequest? ValidatedSampleSizeRequest => Current ? scalarInput : null;
     public IReadOnlyList<SpreadsheetValidationIssue> ScalarIssues { get; private set; } = [];
     public IReadOnlyList<OutputTableArtifact> ValueTables => draft.PreviewValues
@@ -126,6 +138,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         "input.empty-columns" => "The selected columns contain no used values. Choose columns with data or type a bounded input range.",
         "input.range-count" => "Whole-column verification found too many separate formula areas. Type a smaller bounded input range.",
         "output.inspecting" => "Checking sources and destination. No cells have been changed.",
+        "output.agreement-uncertainty" => AgreementWriteBlockReason ?? "Run an eligible agreement design before writing.",
         "output.writing" => "Writing results. Submitted Excel writes cannot be interrupted safely.",
         "input.total-cells" => "The combined input ranges exceed 10,000 cells. Select fewer rows in both ranges.",
         "input.estimated-bytes" => "The combined input exceeds the memory budget. Select fewer rows or smaller cell contents.",
@@ -155,7 +168,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                 && (draft is CategoricalOptionDraft
                     ? descriptor.InputTypes.Any(type => type == typeof(PreparedContingencyInput) ||
                         type == typeof(PreparedProportionsInput) || type == typeof(MantelHaenszelInput))
-                    : descriptor.InputTypes.Contains(IsScalarInput ? typeof(SampleSizeScalarRequest) : IsPassingBablok ? typeof(PreparedAgreementPairs)
+                    : descriptor.InputTypes.Contains(IsScalarInput ? typeof(SampleSizeScalarRequest) : IsAgreementPair ? typeof(PreparedAgreementPairs)
                         : IsAgreementInput ? typeof(PreparedAgreementIcc) : IsBlockedInput ? typeof(BlockedSubjectPreparation)
                         : IsPairedInput ? typeof(SpreadsheetPairedNumericInput) : typeof(GroupedNumericData)));
         }
@@ -163,7 +176,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public bool CanRun => !disposed && preferenceSession?.Applying != true && !RequiresRecovery && !Picking && !Busy && Supported
         && (!RequiresExplicitInspection || (Current && (IsScalarInput ? scalarInput is not null
             : Preview?.Valid == true && (blocked is not null || categorical is not null || agreement is not null))));
-    public bool CanInspect => !disposed && preferenceSession?.Applying != true && !RequiresRecovery && !Picking && !Busy && Current && OutputDraftValid && document is not null && Tables.Count > 0 && result?.Faults.Count == 0 && Supported;
+    public bool CanInspect => !disposed && preferenceSession?.Applying != true && !RequiresRecovery && !Picking && !Busy && Current && OutputDraftValid && AgreementWriteBlockReason is null && document is not null && Tables.Count > 0 && result?.Faults.Count == 0 && Supported;
     private bool OutputDraftValid => Destination == SpreadsheetOutputDestination.NewWorksheet ||
         (Destination == SpreadsheetOutputDestination.CurrentWorksheet &&
             (IsScalarInput ? IsSingleOutputCell(StartCell) : OutputReference.IsValid));
@@ -182,11 +195,12 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public RangeReferenceState InputReference { get; }
     public RangeReferenceState CategoryReference { get; }
     public RangeReferenceState ValueReference { get; }
+    public RangeReferenceState TestSdReference { get; }
     public RangeReferenceState OutputReference { get; }
     public SpreadsheetGroupedOrientation Orientation { get; private set; } = SpreadsheetGroupedOrientation.GroupsInColumns;
     public SpreadsheetHeaderMode Header { get; private set; } = SpreadsheetHeaderMode.Required;
     public bool Picking => References.Any(r => r.Armed || r.Busy);
-    private RangeReferenceState[] References => [InputReference, CategoryReference, ValueReference, OutputReference];
+    private RangeReferenceState[] References => [InputReference, CategoryReference, ValueReference, TestSdReference, OutputReference];
     public bool IndependentSamples => (descriptor.Id == AnalysisIds.UnpairedTTest || IsMannWhitney) && Orientation == SpreadsheetGroupedOrientation.GroupsInColumns;
     public bool IsIndependentTTest => descriptor.Id == AnalysisIds.UnpairedTTest;
     public bool IsPairedTTest => descriptor.Id == AnalysisIds.PairedTTest;
@@ -197,6 +211,10 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public bool IsCategoricalInput => draft is CategoricalOptionDraft;
     public bool IsAgreementInput => draft is AgreementOptionDraft;
     public bool IsPassingBablok => draft is PassingBablokOptionDraft;
+    public bool IsDeming => draft is DemingOptionDraft;
+    public bool IsBlandAltman => draft is BlandAltmanOptionDraft;
+    public bool IsAgreementPair => IsPassingBablok || IsDeming || IsBlandAltman;
+    public bool RequiresStandardDeviations => draft is DemingOptionDraft { RequiresStandardDeviations: true };
     public bool EnteredCategoricalInput => draft is CategoricalOptionDraft { EnteredInput: true };
     public bool CategoricalHeadersAvailable => draft is CategoricalOptionDraft { AllowsHeaders: true };
     public bool IsScalarInput => draft is SampleSizeOptionDraft;
@@ -231,6 +249,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         InputReference = new(host as IRangeCaptureHost, false, Invalidate, WaitForRetirementsAsync);
         CategoryReference = new(host as IRangeCaptureHost, false, Invalidate, WaitForRetirementsAsync);
         ValueReference = new(host as IRangeCaptureHost, false, Invalidate, WaitForRetirementsAsync);
+        TestSdReference = new(host as IRangeCaptureHost, false, Invalidate, WaitForRetirementsAsync);
+        TestSdReference.Changed += ReferenceChanged;
         OutputReference = new(host as IRangeCaptureHost, true, DestinationEdited, WaitForRetirementsAsync);
         InputReference.Changed += ReferenceChanged; OutputReference.Changed += OutputReferenceChanged;
         CategoryReference.Changed += ReferenceChanged; ValueReference.Changed += ReferenceChanged;
@@ -697,11 +717,13 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     {
         if (host is not IAgreementSourceHost agreementHost) { Code = "office.unsupported-api"; return; }
         if (Header == SpreadsheetHeaderMode.Auto) { Code = "input.agreement-headers"; return; }
-        var inputs = !IsPassingBablok ? new[] { InputReference }
-            : InputReference.Text.Length != 0 ? new[] { FirstPairedReference, SecondPairedReference, InputReference }
-            : new[] { FirstPairedReference, SecondPairedReference };
-        var names = IsPassingBablok ? new[] { "Reference method (X)", "Test method (Y)", "Group" }
-            : new[] { "Subject-by-rater range" };
+        RangeReferenceState[] inputs = !IsAgreementPair ? [InputReference]
+            : RequiresStandardDeviations ? [FirstPairedReference, SecondPairedReference, InputReference, TestSdReference]
+            : !IsDeming && InputReference.Text.Length != 0 ? [FirstPairedReference, SecondPairedReference, InputReference]
+            : [FirstPairedReference, SecondPairedReference];
+        string[] names = !IsAgreementPair ? ["Subject-by-rater range"]
+            : RequiresStandardDeviations ? ["Reference method (X)", "Test method (Y)", "SD of X", "SD of Y"]
+            : ["Reference method (X)", "Test method (Y)", IsBlandAltman ? "Subject ID" : "Group"];
         var budget = new InputAcquisitionBudget(new InputSizeLimits(), token);
         for (var index = 0; index < inputs.Length; index++)
         {
@@ -709,7 +731,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             SpreadsheetRangeReference reference;
             try { reference = RangeReferenceState.Parse(inputs[index].Text, false); }
             catch (ArgumentException) { Code = "input.invalid-reference"; return; }
-            if (IsPassingBablok && reference.ColumnCount != 1) { Code = "input.paired-shape"; return; }
+            if (IsAgreementPair && reference.ColumnCount != 1) { Code = "input.paired-shape"; return; }
             if (!RangeReferenceState.WholeColumns(reference)) budget.AddRange(reference.RowCount, reference.ColumnCount);
         }
         var unexpected = preferenceSession?.UnexpectedCells ?? UnexpectedNumericCellPolicy.Ignore;
@@ -725,14 +747,14 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             if (!Accept(version, token)) return;
             if (reply?.Reference is not { } effective || string.IsNullOrEmpty(reply.Handle))
             { Code = inputs[index].Code; return; }
-            if (IsPassingBablok && effective.ColumnCount != 1) { Code = "input.paired-shape"; return; }
+            if (IsAgreementPair && effective.ColumnCount != 1) { Code = "input.paired-shape"; return; }
             budget.AddRange(effective.RowCount, effective.ColumnCount);
             if (reply.OriginalReference is { } original && RangeReferenceState.WholeColumns(original))
                 InputNotices = InputNotices.Append(new("input.columns-narrowed", names[index], effective.RowCount, 0)).ToArray();
             resolved[index] = new(effective, reply.Handle);
         }
         InputRole = null;
-        var read = await agreementHost.ReadAgreementSourcesAsync(resolved, IsPassingBablok, token);
+        var read = await agreementHost.ReadAgreementSourcesAsync(resolved, IsAgreementPair, token);
         if (!Accept(version, token)) return;
         Code = Safe(read?.Code);
         if (read?.Code != "workbook.ok") return;
@@ -969,6 +991,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public Task InspectAsync() => Operation(InspectWithinOperationAsync);
     private async Task InspectWithinOperationAsync(CancellationToken token, long version)
     {
+        if (AgreementWriteBlockReason is not null) { ClearOutput(); Code = "output.agreement-uncertainty"; return; }
         SetStage(ExecutionStage.Output);
         await ReportAsync("diagnostic.output.attempted", "output");
         if (Picking || !Current || document is null || Tables.Count == 0 || result?.Faults.Count != 0) { Code = "input.preview-stale"; return; }
@@ -1040,7 +1063,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             decision.EnsureSupported();
             var wire = OutputPlanPresentation.Prepare(document, decision.ToTarget(), runAlpha, preferences, runPortableErrors);
             IReadOnlyList<WorksheetPlot> plots = IsCategoricalInput ? CategoricalWorksheetPlots.Place(Plots, wire)
-                : IsPassingBablok ? AgreementWorksheetPlots.Place(Plots, wire)
+                : IsAgreementPair ? AgreementWorksheetPlots.Place(Plots, wire)
                 : IsBlockedInput ? BlockedWorksheetPlots.Place(Plots, wire) : [];
             var regions = wire.Tables.Select(t => new WriteRegion(t.ArtifactId, t.Bounds))
                 .Concat(plots.Select(plot => new WriteRegion(plot.ArtifactId, plot.Bounds)));
@@ -1083,6 +1106,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public Task WriteAsync(bool? approve = null) => Operation((token, version) => WriteWithinOperationAsync(token, version, approve));
     private async Task WriteWithinOperationAsync(CancellationToken token, long version, bool? approve)
     {
+        if (AgreementWriteBlockReason is not null) { ClearOutput(); Code = "output.agreement-uncertainty"; return; }
         if (Picking || !Current || !OutputDraftValid || plan is null || intent is null || Inspection is null ||
             (Inspection.State == OutputOccupancy.Occupied && !approve.HasValue) || (Inspection.State == OutputOccupancy.Empty && approve.HasValue))
         { Code = "output.rejected"; return; }

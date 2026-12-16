@@ -1,0 +1,83 @@
+@using BESHStatNG.Core.Agreement
+@implements IAnalysisOptionEditor<BlandAltmanOptionDraft>
+@implements IDisposable
+@inject OfficeStrings Text
+
+<fieldset>
+    <legend>@Text["BlandAgreementOptions"]</legend>
+    <label for="bland-mode">@Text["BlandMode"]</label>
+    <select id="bland-mode" @bind="Draft.Mode">
+        <option value="@RepeatedBlandAltmanMode.Auto">@Text["BlandAuto"]</option>
+        <option value="@RepeatedBlandAltmanMode.SimplePairs">@Text["BlandSimple"]</option>
+        <option value="@RepeatedBlandAltmanMode.RepeatedBySubject">@Text["BlandRepeated"]</option>
+    </select>
+    <label for="bland-scale">@Text["BlandScale"]</label>
+    <select id="bland-scale" @bind="Draft.Scale">
+        <option value="@BlandAltmanScale.RawDifference">@Text["BlandRaw"]</option>
+        <option value="@BlandAltmanScale.PercentOfMean">@Text["BlandMeanPercent"]</option>
+        <option value="@BlandAltmanScale.PercentOfReference">@Text["BlandReferencePercent"]</option>
+        <option value="@BlandAltmanScale.PercentOfTest">@Text["BlandTestPercent"]</option>
+        <option value="@BlandAltmanScale.LogRatio">@Text["BlandLogRatio"]</option>
+    </select>
+    <label for="bland-x-axis">@Text["BlandXAxis"]</label>
+    <select id="bland-x-axis" @bind="Draft.XAxis">
+        <option value="@BlandAltmanXAxisMode.MeanOfMethods">@Text["BlandMeanAxis"]</option>
+        <option value="@BlandAltmanXAxisMode.ReferenceMethod">@Text["BlandReferenceAxis"]</option>
+        <option value="@BlandAltmanXAxisMode.TestMethod">@Text["BlandTestAxis"]</option>
+    </select>
+    <label for="bland-interval">@Text["AgreementCiMethod"]</label>
+    <select id="bland-interval" @bind="Draft.Interval">
+        <option value="@AgreementCiMethod.Analytical">@Text["BlandAnalytical"]</option>
+        <option value="@AgreementCiMethod.Jackknife">@Text["AgreementJackknife"]</option>
+        <option value="@AgreementCiMethod.BootstrapPercentile">@Text["AgreementBootstrapPercentile"]</option>
+        <option value="@AgreementCiMethod.BootstrapBCa">@Text["AgreementBootstrapBca"]</option>
+    </select>
+    @if (Draft.UsesTChoice)
+    {
+        <BooleanOption Id="bland-t" Label="@Text["BlandStudentT"]" @bind-Value="Draft.UseT" />
+    }
+    @if (Draft.UsesBootstrap)
+    {
+        <AgreementNumberOption Id="bland-replicates" Label="@Text["AgreementReplicates"]" @bind-Value="Draft.ReplicatesText"
+                               Integer="true" Valid="@Draft.ReplicatesValid" />
+    }
+    <label for="bland-alpha">@Text["BlockedAlpha"]</label>
+    <input id="bland-alpha" inputmode="decimal" value="@Draft.LocalAlpha(Text.Culture)"
+           @onchange="args => Draft.SetLocalAlpha(args.Value?.ToString(), Text.Culture)" />
+    <BooleanOption Id="bland-proportional-bias" Label="@Text["BlandProportionalBias"]" @bind-Value="Draft.ProportionalBias" />
+    @if (Draft.MayRepeat)
+    {
+        <details open="@(Draft.Mode == RepeatedBlandAltmanMode.RepeatedBySubject)">
+            <summary>@Text["BlandRepeatedOptions"]</summary>
+            <AgreementNumberOption Id="bland-min-subjects" Label="@Text["BlandMinimumSubjects"]" @bind-Value="Draft.MinSubjectsText"
+                                   Integer="true" Valid="@Draft.MinSubjectsValid" />
+            <AgreementNumberOption Id="bland-min-pairs" Label="@Text["BlandMinimumPairs"]" @bind-Value="Draft.MinPairsText"
+                                   Integer="true" Valid="@Draft.MinPairsValid" />
+            <BooleanOption Id="bland-singletons" Label="@Text["BlandExcludeSingletons"]" @bind-Value="Draft.ExcludeSingletons" />
+            <BooleanOption Id="bland-fallback" Label="@Text["BlandFallback"]" @bind-Value="Draft.AllowFallback" />
+            <label for="bland-plot-mode">@Text["BlandRepeatedPlot"]</label>
+            <select id="bland-plot-mode" @bind="Draft.PlotMode">
+                <option value="@RepeatedBlandAltmanPlotMode.AllObservations">@Text["BlandPlotPairs"]</option>
+                <option value="@RepeatedBlandAltmanPlotMode.SubjectMeansOnly">@Text["BlandPlotMeans"]</option>
+                <option value="@RepeatedBlandAltmanPlotMode.AllObservationsAndSubjectMeans">@Text["BlandPlotBoth"]</option>
+            </select>
+        </details>
+    }
+    <BooleanOption Id="bland-decision-limits" Label="@Text["BlandDecisionLimits"]" @bind-Value="Draft.UseDecisionLimits" />
+    @if (Draft.UseDecisionLimits)
+    {
+        <AgreementNumberOption Id="bland-lower" Label="@Text["BlandLowerLimit"]" @bind-Value="Draft.LowerText" Valid="@Draft.LimitsValid" />
+        <AgreementNumberOption Id="bland-upper" Label="@Text["BlandUpperLimit"]" @bind-Value="Draft.UpperText" Valid="@Draft.LimitsValid" />
+    }
+    @if (!Draft.IsValid)
+    {
+        <p role="alert">@Text["BlandOptionsInvalid"]</p>
+    }
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public BlandAltmanOptionDraft Draft { get; set; } = default!;
+    protected override void OnInitialized() { Text.Changed += Refresh; Draft.Changed += Refresh; }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() { Text.Changed -= Refresh; Draft.Changed -= Refresh; }
+}

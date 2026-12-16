@@ -14468,7 +14468,7 @@
         "categories": [
           "Agreement"
         ],
-        "analysis_id": null,
+        "analysis_id": "agreement.deming",
         "ribbon_ids": [
           "btn10_2Deming"
         ],
@@ -14504,7 +14504,7 @@
         "categories": [
           "Agreement"
         ],
-        "analysis_id": null,
+        "analysis_id": "agreement.bland-altman",
         "ribbon_ids": [
           "btn10_3Bland"
         ],

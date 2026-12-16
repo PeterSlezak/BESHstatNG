@@ -311,6 +311,14 @@ Public NotInheritable Class AgreementPairPreparation
         Return Prepare(frame, roles, header, missing, True, unexpected, cellPolicy, cancellation)
     End Function
 
+    Public Shared Function PreparePointwiseDeming(frame As SpreadsheetTransportFrame, header As SpreadsheetHeaderMode,
+                                                  unexpected As UnexpectedNumericCellPolicy,
+                                                  Optional cancellation As CancellationToken = Nothing) As SpreadsheetTypedParseResult(Of PreparedAgreementPairs)
+        Return Prepare(frame, New AgreementPairRoles(0, 1, referenceSdColumn:=2, testSdColumn:=3),
+                       header, SpreadsheetIncompleteObservationPolicy.Skip, True, unexpected, Nothing, cancellation,
+                       validateAuxiliaryHeaders:=False)
+    End Function
+
     Public Shared Function PrepareRaters(frame As SpreadsheetTransportFrame, roles As AgreementPairRoles,
                                          header As SpreadsheetHeaderMode, missing As SpreadsheetIncompleteObservationPolicy,
                                          Optional cellPolicy As SpreadsheetCellPolicyOptions = Nothing,
@@ -327,11 +335,31 @@ Public NotInheritable Class AgreementPairPreparation
                        skipMissingKey:=True)
     End Function
 
+    Public Shared Function PrepareBlandAltman(frame As SpreadsheetTransportFrame, roles As AgreementPairRoles,
+                                             header As SpreadsheetHeaderMode, unexpected As UnexpectedNumericCellPolicy,
+                                             Optional cancellation As CancellationToken = Nothing) As SpreadsheetTypedParseResult(Of PreparedAgreementPairs)
+        Return Prepare(frame, roles, header, SpreadsheetIncompleteObservationPolicy.Skip, True, unexpected, Nothing,
+                       cancellation, skipMissingKey:=True, keyLabel:="subject ID")
+    End Function
+
+    ''' <summary>Bind the optional subject role only when the requested analysis uses it.</summary>
+    Public Shared Function PrepareBlandAltman(frame As SpreadsheetTransportFrame, roles As AgreementPairRoles,
+                                             header As SpreadsheetHeaderMode, unexpected As UnexpectedNumericCellPolicy,
+                                             mode As Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode,
+                                             cancellation As CancellationToken) As SpreadsheetTypedParseResult(Of PreparedAgreementPairs)
+        If mode = Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode.SimplePairs AndAlso roles IsNot Nothing Then
+            roles = New AgreementPairRoles(roles.ReferenceColumn, roles.TestColumn)
+        End If
+        Return PrepareBlandAltman(frame, roles, header, unexpected, cancellation)
+    End Function
+
     Private Shared Function Prepare(frame As SpreadsheetTransportFrame, roles As AgreementPairRoles,
                                     header As SpreadsheetHeaderMode, missing As SpreadsheetIncompleteObservationPolicy,
                                     numeric As Boolean, unexpected As UnexpectedNumericCellPolicy, cellPolicy As SpreadsheetCellPolicyOptions,
                                     cancellation As CancellationToken,
-                                    Optional skipMissingKey As Boolean = False) As SpreadsheetTypedParseResult(Of PreparedAgreementPairs)
+                                    Optional skipMissingKey As Boolean = False,
+                                    Optional validateAuxiliaryHeaders As Boolean = True,
+                                    Optional keyLabel As String = "Group") As SpreadsheetTypedParseResult(Of PreparedAgreementPairs)
         cancellation.ThrowIfCancellationRequested()
         Dim issues As New List(Of SpreadsheetValidationIssue)
         If frame Is Nothing OrElse roles Is Nothing Then Return Refuse("agreement.capture", "A verified selection and explicit agreement roles are required.")
@@ -394,7 +422,7 @@ Public NotInheritable Class AgreementPairPreparation
         Dim skipByRow As New HashSet(Of Integer)(admission.SkippedObservations.Select(Function(issue) issue.SelectedRow - 1))
         Dim records As New List(Of AgreementPairRecord)
         Dim pairIndex As Integer = 0
-        If hasHeader Then
+        If hasHeader AndAlso validateAuxiliaryHeaders Then
             For Each column In columns.Skip(2)
                 ReadRaterHeader(frame, raw, column, True, Nothing, issues)
             Next
@@ -407,7 +435,8 @@ Public NotInheritable Class AgreementPairPreparation
             If keep AndAlso missingKey Then
                 keep = False
                 issues.Add(MapIssue(frame, New SpreadsheetValidationIssue("agreement.group-missing", SpreadsheetValidationSeverity.Warning,
-                    "The matched worksheet row was excluded because its selected group cell is missing.", "roles.key", row + 1, roles.KeyColumn.Value + 1)))
+                    If(keyLabel = "Group", "The matched worksheet row was excluded because its selected group cell is missing.",
+                       "The matched worksheet row was excluded because its subject ID is missing."), "roles.key", row + 1, roles.KeyColumn.Value + 1)))
             End If
             Dim requireKey = keep OrElse (Not skipMissingKey AndAlso
                 (HasCell(raw.Rows(row)(roles.ReferenceColumn)) OrElse HasCell(raw.Rows(row)(roles.TestColumn))))
@@ -421,7 +450,9 @@ Public NotInheritable Class AgreementPairPreparation
             If keep Then pairIndex += 1
         Next
         If skipMissingKey AndAlso pairIndex < 2 Then
-            issues.Add(Problem("agreement.too-few", "At least two complete measurement rows with their selected group values are required."))
+            issues.Add(Problem("agreement.too-few", If(keyLabel = "Group", "At least two complete measurement rows with their selected group values are required.",
+                If(pairIndex = 0, "The selected subject range has no usable IDs on complete pairs. Supply aligned IDs or choose Simple.",
+                    "At least two complete measurement rows with subject IDs are required."))))
         End If
         Dim skipped = admission.SkippedObservations.Select(Function(issue) MapIssue(frame, issue)).ToArray()
         If unexpected = UnexpectedNumericCellPolicy.Warn AndAlso skipped.Length > 0 Then
@@ -431,7 +462,7 @@ Public NotInheritable Class AgreementPairPreparation
         Dim report As New SpreadsheetValidationReport(issues)
         If report.HasErrors Then Return New SpreadsheetTypedParseResult(Of PreparedAgreementPairs)(Nothing, report)
         Dim keyName = If(skipMissingKey AndAlso roles.KeyColumn.HasValue,
-            If(hasHeader, raw.Rows(0)(roles.KeyColumn.Value).TextValue, "Group"), Nothing)
+            If(hasHeader, raw.Rows(0)(roles.KeyColumn.Value).TextValue, keyLabel), Nothing)
         Return New SpreadsheetTypedParseResult(Of PreparedAgreementPairs)(New PreparedAgreementPairs(frame, roles, numeric, firstName, secondName,
                     hasHeader, missing, unexpected, records, report, skipped, keyName:=keyName), report)
     End Function
@@ -489,6 +520,11 @@ Public NotInheritable Class AgreementPairPreparation
             cancellation.ThrowIfCancellationRequested()
             For column = 0 To raw.ColumnCount - 1
                 Dim source = frame.SourceAt(row, column)
+                If source Is Nothing Then
+                    If raw.Rows(row)(column) Is Nothing Then Continue For
+                    issues.Add(Problem("agreement.source-map", "An uncovered companion cell cannot contain a captured value."))
+                    Return issues
+                End If
                 Dim area = areas(source.AreaIndex)
                 Dim expected = area.Rows(source.SelectedRow - 1)(source.SelectedColumn - 1)
                 If frame.AreaSourceRows(source.AreaIndex)(source.SelectedRow - 1) <> source.WorksheetRow OrElse
@@ -569,6 +605,8 @@ Public NotInheritable Class AgreementPairPreparation
         If issue.SelectedColumn <= 0 Then Return New SpreadsheetValidationIssue(issue.Code, issue.Severity, issue.Message,
             issue.FieldPath, 0, 0, frame.RowIds(issue.SelectedRow - 1), 0)
         Dim origin = frame.SourceAt(issue.SelectedRow - 1, issue.SelectedColumn - 1)
+        If origin Is Nothing Then Return New SpreadsheetValidationIssue(issue.Code, issue.Severity, issue.Message,
+            issue.FieldPath, 0, 0, frame.RowIds(issue.SelectedRow - 1), 0)
         Return New SpreadsheetValidationIssue(issue.Code, issue.Severity, issue.Message, issue.FieldPath,
             origin.SelectedRow, origin.SelectedColumn, origin.WorksheetRow, origin.WorksheetColumn)
     End Function

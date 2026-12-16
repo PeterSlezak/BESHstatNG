@@ -18,11 +18,22 @@ function fixture(){
     return {scope,bridge,calls,handlers,event:{completed(){done++;}},get done(){return done;},reference:{invokeMethodAsync:async(_,id)=>{calls.push(id);return 'command.navigated';}}};
 }
 test('associations install once and every event completes without Excel or storage access',async()=>{
-    const f=fixture();assert.equal(f.bridge.install(),true);f.bridge.install();assert.equal(f.handlers.size,27);
+    const f=fixture();assert.equal(f.bridge.install(),true);f.bridge.install();assert.equal(f.handlers.size,29);
     f.bridge.bind('owner',f.reference);await f.bridge.ready('owner');
     for(const name of ['BeshAnova','BeshKruskal','BeshDescriptive','BeshNormality','BeshAbout','BeshSettings','BeshLog','BeshHelp']) assert.equal(await f.handlers.get(name)(f.event),'command.navigated');
     assert.equal(f.done,8);assert.ok(f.calls.includes('method.NormalityTests'));assert.ok(f.calls.includes('method.OneWayANOVA'));assert.ok(f.calls.includes('method.KruskalWallisTest'));assert.ok(f.calls.includes('method.DescriptiveStatistics'));
 });
+for (const [action, method] of [['BeshDeming', 'DemingRegression'], ['BeshBlandAltman', 'BlandAltman']]) {
+    test(`${method} ribbon command opens its own editor`, async () => {
+        const f = fixture();
+        assert.equal(f.bridge.install(), true);
+        f.bridge.bind('agreement-owner', f.reference);
+        await f.bridge.ready('agreement-owner');
+        assert.equal(await f.handlers.get(action)(f.event), 'command.navigated');
+        assert.deepEqual(f.calls, ['show', 'method.' + method]);
+        assert.equal(f.done, 1);
+    });
+}
 test('descriptive ribbon command opens the registered method without calculation or workbook calls',async()=>{
     const f=fixture();assert.equal(f.bridge.install(),true);f.bridge.bind('descriptive-owner',f.reference);await f.bridge.ready('descriptive-owner');
     assert.equal(await f.handlers.get('BeshDescriptive')(f.event),'command.navigated');

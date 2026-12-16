@@ -47,15 +47,29 @@ Namespace Agreement
         Private pInterceptSE As Double = Double.NaN
         Private pSlopeSE As Double = Double.NaN
         Private pCItype As String = String.Empty
-        Private pBootstrapRunInfo As ResamplingRunInfo = Nothing
+        Private pBootstrapDiagnostics As DemingResamplingDiagnostics
+        Private pIntervalUnavailableReason As String
         Private pJackknifeRunInfo As ResamplingRunInfo = Nothing
+        Friend Property FitCancellation As Threading.CancellationToken
 
         Friend ReadOnly Property FittedBootstrapSeed As Integer?
             Get
-                If Not pIsFitted OrElse pBootstrapRunInfo Is Nothing OrElse pBootstrapRunInfo.SeedUsed = Integer.MinValue Then Return Nothing
-                Return pBootstrapRunInfo.SeedUsed
+                If Not pIsFitted OrElse pBootstrapDiagnostics Is Nothing Then Return Nothing
+                Return pBootstrapDiagnostics.SeedUsed
             End Get
         End Property
+        Friend ReadOnly Property FittedResamplingDiagnostics As DemingResamplingDiagnostics
+            Get
+                Return If(pIsFitted, pBootstrapDiagnostics, Nothing)
+            End Get
+        End Property
+
+        Friend ReadOnly Property IntervalUnavailableReason As String
+            Get
+                Return If(pIsFitted, pIntervalUnavailableReason, Nothing)
+            End Get
+        End Property
+
         Private pFilteredReference As Double() = Nothing
         Private pFilteredTest As Double() = Nothing
         Private pKeptPairIndices As Integer() = Nothing
@@ -215,6 +229,24 @@ Namespace Agreement
             Return ComputeWeightedDemingPointEstimate(Me.pFilteredReference, Me.pFilteredTest, sd.SDx, sd.SDy, Me.pOptions)
         End Function
 
+        ''' <summary>Completes the existing point estimator for a caller withholding unsupported uncertainty.</summary>
+        Friend Sub FitPointForInspection(reason As String)
+            FitCancellation.ThrowIfCancellationRequested()
+            ResetNotes()
+            Dim estimate = FitPointEstimate()
+            pCItype = "Unavailable"
+            pComputationNotes.Add(reason)
+            FinalizeFitResult(New MethodComparisonFitResult With {
+                .InterceptCI = PointInterval(estimate.Intercept),
+                .SlopeCI = PointInterval(estimate.Slope),
+                .ResidualSD = ComputeOrthogonalResidualSD(pFilteredReference, pFilteredTest, estimate.Intercept, estimate.Slope)})
+        End Sub
+
+        Private Function PointInterval(estimate As Double) As ConfidenceIntervalResult
+            Return New ConfidenceIntervalResult With {.Estimate = estimate, .alpha = pOptions.Alpha,
+                .LowerLimit = Double.NaN, .UpperLimit = Double.NaN, .StdErr = Double.NaN}
+        End Function
+
         ''' <summary>
         ''' Fits weighted/generalized Deming regression using the confidence-interval method configured in <see cref="Options"/>.
         ''' </summary>
@@ -230,7 +262,8 @@ Namespace Agreement
             ResetNotes()
 
             Dim sd = BuildObservationStandardDeviationsForCurrentData()
-            Dim pointFit = ComputeWeightedDemingPointEstimate(Me.pFilteredReference, Me.pFilteredTest, sd.SDx, sd.SDy, Me.pOptions)
+            Dim interceptRoundoffScale As Double
+            Dim pointFit = ComputeWeightedDemingPointEstimate(Me.pFilteredReference, Me.pFilteredTest, sd.SDx, sd.SDy, Me.pOptions, interceptRoundoffScale)
             Dim res As MethodComparisonFitResult
 
             Select Case Me.pOptions.CiMethod
@@ -239,7 +272,7 @@ Namespace Agreement
                 Case AgreementCiMethod.Jackknife
                     res = FitJackknifeCore(Me.pFilteredReference, Me.pFilteredTest, sd.SDx, sd.SDy, pointFit)
                 Case AgreementCiMethod.BootstrapPercentile, AgreementCiMethod.BootstrapBCa
-                    res = FitBootstrapCore(Me.pFilteredReference, Me.pFilteredTest, sd.SDx, sd.SDy, pointFit, progress, randomSeed)
+                    res = FitBootstrapCore(Me.pFilteredReference, Me.pFilteredTest, sd.SDx, sd.SDy, pointFit, interceptRoundoffScale, progress, randomSeed)
                 Case Else
                     CoreServices.Errors.LogAndThrow(New NotSupportedException($"Unsupported CI method: {Me.pOptions.CiMethod}."))
                     Return Nothing
@@ -352,7 +385,7 @@ Namespace Agreement
             t.AddTitle(Me.pResult.MethodName)
             t.SetBody({
                 {Me.pResult.SlopeCI.Estimate, Me.pResult.SlopeCI.strConfidenceInterval(CIformat.LL_to_UL), "Proportional differences"},
-                {Me.pResult.InterceptCI.Estimate, Me.pResult.InterceptCI.strConfidenceInterval(CIformat.LL_to_UL), "Systematic differences"}
+                {Me.pResult.InterceptCI.Estimate, Me.pResult.InterceptCI.strConfidenceInterval(CIformat.LL_to_UL), If(pOptions.FitIntercept, "Systematic differences", "Fixed at zero")}
             })
             t.AddHeaderLeftRow({"Slope", "Intercept"})
             t.AddHeaderTopRow({"Estimate", Me.pResult.SlopeCI.CIlabel, "Meaning"})
@@ -414,8 +447,12 @@ Namespace Agreement
                                                                sdY As Double(),
                                                                Optional fitIntercept As Boolean = True,
                                                                Optional maxIterations As Integer = DEFAULT_MAX_ITER,
-                                                               Optional tolerance As Double = DEFAULT_TOLERANCE) As (Intercept As Double, Slope As Double)
+                                                               Optional tolerance As Double = DEFAULT_TOLERANCE,
+                                                               Optional cancellation As Threading.CancellationToken = Nothing,
+                                                               Optional ByRef interceptRoundoffScale As Double = 0.0R) As (Intercept As Double, Slope As Double)
             ValidateCoreInputs(x, y, sdX, sdY)
+            interceptRoundoffScale = 0.0R
+            If Not fitIntercept Then Return (0.0R, DemingOriginObjective.Slope(x, y, sdX, sdY, cancellation))
 
             Dim wx(x.Length - 1) As Double
             Dim wy(y.Length - 1) As Double
@@ -424,10 +461,11 @@ Namespace Agreement
                 wy(i) = 1.0 / (sdY(i) * sdY(i))
             Next
 
-            Dim slope As Double = InitialSlopeGuess(x, y, fitIntercept)
+            Dim slope As Double = InitialSlopeGuess(x, y)
             If Double.IsNaN(slope) OrElse Double.IsInfinity(slope) Then slope = 1.0
 
             For iter As Integer = 1 To maxIterations
+                cancellation.ThrowIfCancellationRequested()
                 Dim w(x.Length - 1) As Double
                 For i As Integer = 0 To x.Length - 1
                     Dim denom As Double = wx(i) + (slope * slope * wy(i))
@@ -437,31 +475,19 @@ Namespace Agreement
                     w(i) = (wx(i) * wy(i)) / denom
                 Next
 
-                Dim slopeNew As Double
-                If fitIntercept Then
-                    Dim xBar As Double = WeightedMean(x, w)
-                    Dim yBar As Double = WeightedMean(y, w)
-                    Dim num As Double = 0.0
-                    Dim den As Double = 0.0
-                    For i As Integer = 0 To x.Length - 1
-                        Dim ui As Double = x(i) - xBar
-                        Dim vi As Double = y(i) - yBar
-                        Dim betaI As Double = w(i) * (ui / wy(i) + slope * vi / wx(i))
-                        num += w(i) * betaI * vi
-                        den += w(i) * betaI * ui
-                    Next
-                    If den = 0.0 Then CoreServices.Errors.LogAndThrow(New InvalidOperationException("The generalized Deming slope is undefined because the York denominator is zero."))
-                    slopeNew = num / den
-                Else
-                    Dim num As Double = 0.0
-                    Dim den As Double = 0.0
-                    For i As Integer = 0 To x.Length - 1
-                        num += w(i) * x(i) * y(i)
-                        den += w(i) * x(i) * x(i)
-                    Next
-                    If den = 0.0 Then CoreServices.Errors.LogAndThrow(New InvalidOperationException("The through-origin generalized Deming slope is undefined because the weighted x sum of squares is zero."))
-                    slopeNew = num / den
-                End If
+                Dim xBar As Double = WeightedMean(x, w)
+                Dim yBar As Double = WeightedMean(y, w)
+                Dim num As Double = 0.0
+                Dim den As Double = 0.0
+                For i As Integer = 0 To x.Length - 1
+                    Dim ui As Double = x(i) - xBar
+                    Dim vi As Double = y(i) - yBar
+                    Dim betaI As Double = w(i) * (ui / wy(i) + slope * vi / wx(i))
+                    num += w(i) * betaI * vi
+                    den += w(i) * betaI * ui
+                Next
+                If den = 0.0 Then CoreServices.Errors.LogAndThrow(New InvalidOperationException("The generalized Deming slope is undefined because the York denominator is zero."))
+                Dim slopeNew = num / den
 
                 If Math.Abs(slopeNew - slope) <= tolerance * Math.Max(1.0, Math.Abs(slopeNew)) Then
                     slope = slopeNew
@@ -474,20 +500,16 @@ Namespace Agreement
                 End If
             Next
 
-            Dim intercept As Double
-            If fitIntercept Then
-                Dim w(x.Length - 1) As Double
-                For i As Integer = 0 To x.Length - 1
-                    Dim wxi As Double = 1.0 / (sdX(i) * sdX(i))
-                    Dim wyi As Double = 1.0 / (sdY(i) * sdY(i))
-                    w(i) = (wxi * wyi) / (wxi + slope * slope * wyi)
-                Next
-                intercept = WeightedMean(y, w) - slope * WeightedMean(x, w)
-            Else
-                intercept = 0.0
-            End If
-
-            Return (intercept, slope)
+            Dim finalWeights(x.Length - 1) As Double
+            For i As Integer = 0 To x.Length - 1
+                Dim wxi As Double = 1.0 / (sdX(i) * sdX(i))
+                Dim wyi As Double = 1.0 / (sdY(i) * sdY(i))
+                finalWeights(i) = (wxi * wyi) / (wxi + slope * slope * wyi)
+            Next
+            Dim testCenter = WeightedMean(y, finalWeights)
+            Dim referenceAtCenter = slope * WeightedMean(x, finalWeights)
+            interceptRoundoffScale = Math.Max(Math.Abs(testCenter), Math.Abs(referenceAtCenter))
+            Return (testCenter - referenceAtCenter, slope)
         End Function
 
         ''' <summary>
@@ -559,7 +581,7 @@ Namespace Agreement
                                            sdY As Double(),
                                            pointFit As (Intercept As Double, Slope As Double)) As MethodComparisonFitResult
             If Me.pOptions.VarianceModel = DemingVarianceModel.ConstantLambda AndAlso Me.pOptions.FitIntercept Then
-                Return FitClassicalAnalyticalClosedFormCore(x, y)
+                Return FitClassicalAnalyticalClosedFormCore(x, y, pointFit)
             End If
 
             Me.pComputationNotes.Add("Exact analytical CIs are not yet implemented for the selected generalized variance model; jackknife CI was used instead.")
@@ -572,7 +594,7 @@ Namespace Agreement
                                               sdY As Double(),
                                               pointFit As (Intercept As Double, Slope As Double)) As MethodComparisonFitResult
             If Me.pOptions.VarianceModel = DemingVarianceModel.ConstantLambda AndAlso Me.pOptions.FitIntercept Then
-                Return FitClassicalAnalyticalMcrCore(x, y)
+                Return FitClassicalAnalyticalMcrCore(x, y, pointFit)
             End If
 
             Me.pComputationNotes.Add("Linnet/MCR analytical CIs are not yet implemented for the selected generalized variance model; jackknife CI was used instead.")
@@ -592,7 +614,7 @@ Namespace Agreement
             Dim jackSlope As Double() = jk.GetParameterReplicates(1)
             Dim seIntercept As Double = ResamplingJackknife.JackknifeStandardError(jackIntercept)
             Dim seSlope As Double = ResamplingJackknife.JackknifeStandardError(jackSlope)
-            Dim df As Integer = If(dfForTCrit.HasValue, dfForTCrit.Value, x.Length - 2)
+            Dim df As Integer = If(dfForTCrit.HasValue, dfForTCrit.Value, x.Length - If(pOptions.FitIntercept, 2, 1))
             If df < 1 Then df = 1
             Dim tCrit As Double = Global.BESHStatNG.Core.distributions.T_Inv(1.0 - Me.pOptions.Alpha / 2.0, df)
 
@@ -623,268 +645,307 @@ Namespace Agreement
             }
         End Function
 
-        Private Function FitBootstrapCore(x As Double(),
-                                  y As Double(),
-                                  sdXin As Double(),
-                                  sdYin As Double(),
-                                  pointFit As (Intercept As Double, Slope As Double),
-                                  Optional progress As IProgressReporter = Nothing,
-                                  Optional randomSeed As Integer = Integer.MinValue) As MethodComparisonFitResult
-            Dim b As Integer = Math.Max(200, Me.pOptions.BootstrapReplicates)
-            Dim n As Integer = x.Length
-            Dim bootIntercept(b - 1) As Double
-            Dim bootSlope(b - 1) As Double
-            Dim rng = CoreServices.AnalysisDefaults.CreateRandom(randomSeed)
-
+        Private Function FitBootstrapCore(x As Double(), y As Double(), sdX As Double(), sdY As Double(),
+                                          pointFit As (Intercept As Double, Slope As Double),
+                                          observedInterceptRoundoffScale As Double,
+                                          Optional progress As IProgressReporter = Nothing,
+                                          Optional randomSeed As Integer = Integer.MinValue) As MethodComparisonFitResult
+            Dim requested = pOptions.BootstrapReplicates
+            Dim n = x.Length
+            Dim bootIntercept As New List(Of Double)(requested)
+            Dim bootSlope As New List(Of Double)(requested)
+            Dim random = CoreServices.AnalysisDefaults.CreateRandomWithResolvedSeed(randomSeed)
+            Dim attemptX(n - 1) As Double, attemptY(n - 1) As Double, attemptSdX(n - 1) As Double, attemptSdY(n - 1) As Double
+            Dim bca = pOptions.CiMethod = AgreementCiMethod.BootstrapBCa
+            Dim interceptRoundoffScales As New List(Of Double)(If(bca AndAlso pOptions.FitIntercept, requested, 0))
+            Dim membership = If(bca, BootstrapMembership(x, y, sdX, sdY), Nothing)
+            Dim drawCounts = If(bca, New Integer(membership.Counts.Length - 1) {}, Nothing)
             If progress IsNot Nothing Then progress.Report(0)
 
-            For r As Integer = 0 To b - 1
-                Dim xx(n - 1) As Double
-                Dim yy(n - 1) As Double
-                Dim sdx_(n - 1) As Double
-                Dim sdy_(n - 1) As Double
-                For i As Integer = 0 To n - 1
-                    Dim idx As Integer = rng.Next(0, n)
-                    xx(i) = x(idx)
-                    yy(i) = y(idx)
-                    sdx_(i) = sdXin(idx)
-                    sdy_(i) = sdYin(idx)
+            For draw = 1 To requested
+                FitCancellation.ThrowIfCancellationRequested()
+                If bca Then Array.Clear(drawCounts, 0, drawCounts.Length)
+                For i = 0 To n - 1
+                    Dim index = random.Rng.Next(0, n)
+                    attemptX(i) = x(index)
+                    attemptY(i) = y(index)
+                    attemptSdX(i) = sdX(index)
+                    attemptSdY(i) = sdY(index)
+                    If bca Then drawCounts(membership.Groups(index)) += 1
                 Next
-                Dim fitR = ComputeWeightedDemingPointEstimate(xx, yy, sdx_, sdy_, Me.pOptions)
-                bootIntercept(r) = fitR.Intercept
-                bootSlope(r) = fitR.Slope
-
-                If progress IsNot Nothing Then
-                    Dim progressValue As Integer = Convert.ToInt32(Math.Min(100.0, Math.Round(100.0 * (r + 1) / b)))
-                    progress.Report(progressValue)
+                'Identical paired multisets have exactly the observed coefficients. Preserve
+                'that identity so BCa's strict-less rank is independent of summation order.
+                Dim drawInterceptScale = observedInterceptRoundoffScale
+                Dim estimate = If(bca AndAlso drawCounts.SequenceEqual(membership.Counts),
+                    CType(pointFit, (Intercept As Double, Slope As Double)?),
+                    TryResample(attemptX, attemptY, attemptSdX, attemptSdY, drawInterceptScale))
+                If estimate.HasValue Then
+                    bootIntercept.Add(estimate.Value.Intercept)
+                    bootSlope.Add(estimate.Value.Slope)
+                    If bca AndAlso pOptions.FitIntercept Then interceptRoundoffScales.Add(drawInterceptScale)
                 End If
+                If progress IsNot Nothing Then progress.Report(Convert.ToInt32(Math.Round(100.0R * draw / requested)))
             Next
 
-            Dim interceptCI As ConfidenceIntervalResult
-            Dim slopeCI As ConfidenceIntervalResult
-
-            If Me.pOptions.CiMethod = AgreementCiMethod.BootstrapBCa Then
-                Dim jackIntercept(n - 1) As Double
-                Dim jackSlope(n - 1) As Double
-                For i As Integer = 0 To n - 1
-                    Dim xx = AgreementHelpers.ExcludeIndex(x, i)
-                    Dim yy = AgreementHelpers.ExcludeIndex(y, i)
-                    Dim sdx = AgreementHelpers.ExcludeIndex(sdXin, i)
-                    Dim sdy = AgreementHelpers.ExcludeIndex(sdYin, i)
-                    Dim fitI = ComputeWeightedDemingPointEstimate(xx, yy, sdx, sdy, Me.pOptions)
-                    jackIntercept(i) = fitI.Intercept
-                    jackSlope(i) = fitI.Slope
+            pCItype = If(bca, "Bootstrap BCa", "Bootstrap percentile")
+            If bca Then pComputationNotes.Add("SE / CI type = Bootstrap BCa.")
+            Dim reason As String = Nothing
+            Dim jackknifeAttempted = 0, jackknifeUsable = 0
+            Dim slope As ConfidenceIntervalResult = Nothing, intercept As ConfidenceIntervalResult = PointInterval(0.0R)
+            If Not DemingResamplingDiagnostics.MeetsBootstrapThreshold(bootSlope.Count, requested) Then
+                reason = "The bootstrap requires at least 200 usable draws and at least 90% usable draws. Increase the requested count or review the fitted design."
+            ElseIf bca Then
+                Dim jackIntercept As New List(Of Double)(n)
+                Dim jackSlope As New List(Of Double)(n)
+                For i = 0 To n - 1
+                    FitCancellation.ThrowIfCancellationRequested()
+                    Dim estimate = TryResample(ExcludeIndex(x, i), ExcludeIndex(y, i), ExcludeIndex(sdX, i), ExcludeIndex(sdY, i))
+                    If estimate.HasValue Then
+                        jackIntercept.Add(estimate.Value.Intercept)
+                        jackSlope.Add(estimate.Value.Slope)
+                    End If
                 Next
-
-                interceptCI = BcaConfidenceInterval(pointFit.Intercept, bootIntercept, jackIntercept, Me.pOptions.Alpha)
-                slopeCI = BcaConfidenceInterval(pointFit.Slope, bootSlope, jackSlope, Me.pOptions.Alpha)
-                Me.pCItype = "Bootstrap BCa"
-                Me.pComputationNotes.Add("SE / CI type = Bootstrap BCa.")
+                jackknifeAttempted = n
+                jackknifeUsable = jackSlope.Count
+                If jackknifeUsable = jackknifeAttempted Then
+                    slope = BcaConfidenceInterval(pointFit.Slope, bootSlope.ToArray(), jackSlope.ToArray(), pOptions.Alpha)
+                    If pOptions.FitIntercept Then intercept = BcaConfidenceInterval(pointFit.Intercept, bootIntercept.ToArray(),
+                        jackIntercept.ToArray(), pOptions.Alpha, observedInterceptRoundoffScale, interceptRoundoffScales.ToArray())
+                End If
+                If jackknifeUsable <> jackknifeAttempted OrElse slope Is Nothing OrElse intercept Is Nothing Then
+                    reason = "BCa requires every leave-one-out fit and finite bias correction, acceleration and adjusted probabilities. Choose percentile intervals or review the fitted design."
+                End If
             Else
-                Dim interceptRes As New ScalarResamplingResult With {
-                        .ObservedStatistic = pointFit.Intercept,
-                        .ResampledStatistics = DirectCast(bootIntercept.Clone(), Double()),
-                        .RunInfo = Nothing
-                    }
-
-                Dim slopeRes As New ScalarResamplingResult With {
-                        .ObservedStatistic = pointFit.Slope,
-                        .ResampledStatistics = DirectCast(bootSlope.Clone(), Double()),
-                        .RunInfo = Nothing
-                    }
-
-                interceptCI = interceptRes.ToPercentileConfidenceInterval(Me.pOptions.Alpha)
-                slopeCI = slopeRes.ToPercentileConfidenceInterval(Me.pOptions.Alpha)
-                Me.pCItype = "Bootstrap percentile"
+                slope = BootstrapPercentile(pointFit.Slope, bootSlope)
+                If pOptions.FitIntercept Then intercept = BootstrapPercentile(pointFit.Intercept, bootIntercept)
+                If Not IntervalFinite(slope) OrElse (pOptions.FitIntercept AndAlso Not IntervalFinite(intercept)) Then
+                    reason = "The percentile interval or standard error exceeds the finite numeric range."
+                End If
             End If
 
-            Me.pInterceptSE = interceptCI.StdErr
-            Me.pSlopeSE = slopeCI.StdErr
+            pBootstrapDiagnostics = New DemingResamplingDiagnostics(requested, requested, bootSlope.Count, random.SeedUsed,
+                jackknifeAttempted, jackknifeUsable, reason)
+            pComputationNotes.Add($"Resampling seed = {random.SeedUsed}.")
+            pComputationNotes.Add($"Bootstrap draws requested = {requested}; attempted = {requested}; usable = {bootSlope.Count}; rejected = {requested - bootSlope.Count}.")
+            If jackknifeAttempted > 0 Then pComputationNotes.Add($"BCa jackknife fits used = {jackknifeUsable} / {jackknifeAttempted}.")
+            If reason IsNot Nothing Then Return WithoutUncertainty(x, y, pointFit, reason)
+            Return FitWithIntervals(x, y, intercept, slope)
+        End Function
 
-            Return New MethodComparisonFitResult With {
-                .InterceptCI = interceptCI,
-                .SlopeCI = slopeCI,
-                .MethodName = BuildMethodName(),
-                .ResidualSD = ComputeOrthogonalResidualSD(x, y, pointFit.Intercept, pointFit.Slope)
-            }
+        Private Shared Function BootstrapMembership(x As Double(), y As Double(), sdX As Double(), sdY As Double()) As (Groups As Integer(), Counts As Integer())
+            Dim groupOf As New Dictionary(Of (Double, Double, Double, Double), Integer)
+            Dim groups(x.Length - 1) As Integer
+            Dim counts As New List(Of Integer)
+            For index = 0 To x.Length - 1
+                Dim key = (x(index), y(index), sdX(index), sdY(index))
+                Dim group As Integer
+                If Not groupOf.TryGetValue(key, group) Then
+                    group = counts.Count
+                    groupOf.Add(key, group)
+                    counts.Add(0)
+                End If
+                groups(index) = group
+                counts(group) += 1
+            Next
+            Return (groups, counts.ToArray())
+        End Function
+
+        Private Function BootstrapPercentile(estimate As Double, draws As List(Of Double)) As ConfidenceIntervalResult
+            Dim resampling As New ScalarResamplingResult With {.ObservedStatistic = estimate, .ResampledStatistics = draws.ToArray()}
+            Return resampling.ToPercentileConfidenceInterval(pOptions.Alpha)
+        End Function
+
+        Private Function TryResample(x As Double(), y As Double(), sdX As Double(), sdY As Double(),
+                                     Optional ByRef interceptRoundoffScale As Double = 0.0R) As (Intercept As Double, Slope As Double)?
+            Try
+                Dim estimate = ComputeWeightedDemingPointEstimate(x, y, sdX, sdY, pOptions, interceptRoundoffScale)
+                If DemingPrincipalDirection.Finite(estimate.Intercept) AndAlso DemingPrincipalDirection.Finite(estimate.Slope) Then Return estimate
+            Catch ex As InvalidOperationException When IsScientificFitFailure(ex)
+                Return Nothing
+            End Try
+            Return Nothing
+        End Function
+
+        Private Shared Function IsScientificFitFailure(errorValue As InvalidOperationException) As Boolean
+            Select Case errorValue.Message
+                Case DemingPrincipalDirection.UndefinedDirection, DemingOriginObjective.UndefinedMinimum, DemingOriginObjective.SearchFailure,
+                    "Invalid York weight denominator encountered.",
+                    "The generalized Deming slope is undefined because the York denominator is zero.",
+                    "York weighted Deming iteration did not converge within the configured iteration limit.",
+                    "Weighted mean is undefined because the total weight is zero."
+                    Return True
+                Case Else
+                    Return False
+            End Select
+        End Function
+
+        Private Function WithoutUncertainty(x As Double(), y As Double(), estimate As (Intercept As Double, Slope As Double),
+                                            reason As String) As MethodComparisonFitResult
+            pIntervalUnavailableReason = reason
+            pComputationNotes.Add(reason)
+            Return FitWithIntervals(x, y, PointInterval(estimate.Intercept), PointInterval(estimate.Slope))
+        End Function
+
+        Private Function FitWithIntervals(x As Double(), y As Double(), intercept As ConfidenceIntervalResult,
+                                          slope As ConfidenceIntervalResult) As MethodComparisonFitResult
+            Return New MethodComparisonFitResult With {.InterceptCI = intercept, .SlopeCI = slope,
+                .MethodName = BuildMethodName(), .ResidualSD = ComputeOrthogonalResidualSD(x, y, intercept.Estimate, slope.Estimate)}
+        End Function
+
+        Private Shared Function IntervalFinite(value As ConfidenceIntervalResult) As Boolean
+            Return value IsNot Nothing AndAlso DemingPrincipalDirection.Finite(value.StdErr) AndAlso
+                DemingPrincipalDirection.Finite(value.LowerLimit) AndAlso DemingPrincipalDirection.Finite(value.UpperLimit) AndAlso
+                value.LowerLimit <= value.UpperLimit
         End Function
 
         Private Shared Function BcaConfidenceInterval(estimate As Double,
                                               bootstrapEstimates As Double(),
                                               jackknifeEstimates As Double(),
-                                              alpha As Double) As ConfidenceIntervalResult
+                                              alpha As Double,
+                                              Optional observedRoundoffScale As Double = 0.0R,
+                                              Optional drawRoundoffScales As Double() = Nothing) As ConfidenceIntervalResult
             Dim sorted = DirectCast(bootstrapEstimates.Clone(), Double())
             Array.Sort(sorted)
 
-            Dim z0 As Double = ComputeBcaBiasCorrectionZ0(estimate, sorted)
+            Dim z0 As Double = ComputeBcaBiasCorrectionZ0(estimate, bootstrapEstimates, observedRoundoffScale, drawRoundoffScales)
             Dim a As Double = ComputeBcaAcceleration(jackknifeEstimates)
+            If Not DemingPrincipalDirection.Finite(z0) OrElse Not DemingPrincipalDirection.Finite(a) Then Return Nothing
             Dim lowerP As Double = ComputeBcaAdjustedProbability(alpha / 2.0, z0, a)
             Dim upperP As Double = ComputeBcaAdjustedProbability(1.0 - alpha / 2.0, z0, a)
+            If Not DemingPrincipalDirection.Finite(lowerP) OrElse Not DemingPrincipalDirection.Finite(upperP) OrElse
+                lowerP < 0.0R OrElse upperP > 1.0R OrElse lowerP >= upperP Then Return Nothing
             Dim lower As Double = QuantileSorted(sorted, lowerP)
             Dim upper As Double = QuantileSorted(sorted, upperP)
             Dim se As Double = StatFunc.stDev(sorted)
 
-            Return New ConfidenceIntervalResult With {
-        .Estimate = estimate,
-        .alpha = alpha,
-        .StdErr = se,
-        .LowerLimit = lower,
-        .UpperLimit = upper
-    }
+            Dim interval As New ConfidenceIntervalResult With {.Estimate = estimate, .alpha = alpha,
+                .StdErr = se, .LowerLimit = lower, .UpperLimit = upper}
+            Return If(IntervalFinite(interval), interval, Nothing)
         End Function
 
         Private Shared Function ComputeBcaBiasCorrectionZ0(observedEstimate As Double,
-                                                   sortedBootstrapEstimates As Double()) As Double
+                                                          bootstrapEstimates As Double(), observedRoundoffScale As Double,
+                                                          drawRoundoffScales As Double()) As Double
             Dim countLess As Integer = 0
-            For i As Integer = 0 To sortedBootstrapEstimates.Length - 1
-                If sortedBootstrapEstimates(i) < observedEstimate Then countLess += 1
+            For i As Integer = 0 To bootstrapEstimates.Length - 1
+                Dim arithmeticScale = If(drawRoundoffScales Is Nothing, observedRoundoffScale, Math.Max(observedRoundoffScale, drawRoundoffScales(i)))
+                If BcaEstimateIsBelow(bootstrapEstimates(i), observedEstimate, arithmeticScale) Then countLess += 1
             Next
-            Dim p As Double = ClampOpenUnitProbability(countLess / Convert.ToDouble(sortedBootstrapEstimates.Length))
+            If countLess = 0 OrElse countLess = bootstrapEstimates.Length Then Return Double.NaN
+            Dim p As Double = countLess / CDbl(bootstrapEstimates.Length)
             Return Global.BESHStatNG.Core.distributions.NormSInv(p)
         End Function
 
-        Private Shared Function ComputeBcaAcceleration(jackknifeEstimates As Double()) As Double
-            If jackknifeEstimates Is Nothing OrElse jackknifeEstimates.Length < 2 Then Return 0.0
+        Private Const BcaRelativeRoundoff As Double = 3.5527136788005009E-15
 
-            Dim meanJack As Double = jackknifeEstimates.Average()
+        Friend Shared Function BcaEstimateIsBelow(bootstrapEstimate As Double, observedEstimate As Double,
+                                                  Optional arithmeticScale As Double = 0.0R) As Boolean
+            If bootstrapEstimate >= observedEstimate Then Return False
+            'Distinct sample multisets can identify the same coefficient. Roundoff of up to
+            '16 machine epsilons on the coefficient's arithmetic scale does not move a tie below it.
+            'For the intercept, the two centering operands also account for their cancellation.
+            Dim scale = Math.Max(arithmeticScale, Math.Max(Math.Abs(bootstrapEstimate), Math.Abs(observedEstimate)))
+            Return (observedEstimate - bootstrapEstimate) / scale > BcaRelativeRoundoff
+        End Function
+
+        Private Shared Function ComputeBcaAcceleration(jackknifeEstimates As Double()) As Double
+            If jackknifeEstimates Is Nothing OrElse jackknifeEstimates.Length < 2 Then Return Double.NaN
+
+            Dim centered = DemingPrincipalDirection.CenteredAxis(jackknifeEstimates, center:=True)
+            'A few ulps of solver noise on an exact line cannot identify acceleration.
+            Dim largest = jackknifeEstimates.Max(Function(value) Math.Abs(value))
+            If centered.Scale = 0.0R OrElse centered.Scale <= largest * BcaRelativeRoundoff Then Return Double.NaN
             Dim num As Double = 0.0
             Dim denBase As Double = 0.0
 
             For i As Integer = 0 To jackknifeEstimates.Length - 1
-                Dim d As Double = meanJack - jackknifeEstimates(i)
+                Dim d As Double = -centered.Values(i)
                 num += d * d * d
                 denBase += d * d
             Next
 
-            If denBase <= 0.0 Then Return 0.0
+            If denBase <= 0.0 Then Return Double.NaN
             Dim den As Double = 6.0 * Math.Pow(denBase, 1.5)
-            If den = 0.0 OrElse Double.IsNaN(den) OrElse Double.IsInfinity(den) Then Return 0.0
+            If den = 0.0 OrElse Not DemingPrincipalDirection.Finite(den) Then Return Double.NaN
             Return num / den
         End Function
 
         Private Shared Function ComputeBcaAdjustedProbability(tailProbability As Double,
                                                       z0 As Double,
                                                       acceleration As Double) As Double
-            Dim zAlpha As Double = Global.BESHStatNG.Core.distributions.NormSInv(ClampOpenUnitProbability(tailProbability))
+            If tailProbability <= 0.0R OrElse tailProbability >= 1.0R Then Return Double.NaN
+            Dim zAlpha As Double = Global.BESHStatNG.Core.distributions.NormSInv(tailProbability)
             Dim denom As Double = 1.0 - acceleration * (z0 + zAlpha)
-            If Math.Abs(denom) < 0.000000000001 Then
-                denom = If(denom < 0.0, -0.000000000001, 0.000000000001)
-            End If
+            If denom <= 0.0R Then Return Double.NaN
 
             Dim adjustedZ As Double = z0 + (z0 + zAlpha) / denom
-            Return ClampOpenUnitProbability(Global.BESHStatNG.Core.distributions.PNorm(adjustedZ))
+            If Not DemingPrincipalDirection.Finite(adjustedZ) Then Return Double.NaN
+            Return Global.BESHStatNG.Core.distributions.PNorm(adjustedZ)
         End Function
 
-        Private Shared Function ClampOpenUnitProbability(p As Double) As Double
-            If Double.IsNaN(p) Then Return 0.5
-            Const eps As Double = 0.0000000001
-            If p <= 0.0 Then Return eps
-            If p >= 1.0 Then Return 1.0 - eps
-            Return p
-        End Function
+        Private Function FitClassicalAnalyticalClosedFormCore(x As Double(), y As Double(),
+                                                               estimate As (Intercept As Double, Slope As Double)) As MethodComparisonFitResult
+            pCItype = "Analytical (closed form / linearization)"
+            Dim n = x.Length
+            Dim xAxis = DemingPrincipalDirection.CenteredAxis(x, center:=True)
+            Dim yAxis = DemingPrincipalDirection.CenteredAxis(y, center:=True)
+            Dim normalization = DemingPrincipalDirection.Hypot(1.0R / Math.Sqrt(pOptions.Lambda), estimate.Slope)
+            Dim slopeWeight = (estimate.Slope / normalization) / normalization
+            Dim column(n - 1) As Double
+            Dim residualNorm = 0.0R
+            For index = 0 To n - 1
+                Dim dx = xAxis.Values(index) * xAxis.Scale, dy = yAxis.Values(index) * yAxis.Scale
+                Dim residual = dy - estimate.Slope * dx
+                residualNorm = DemingPrincipalDirection.Hypot(residualNorm, residual)
+                column(index) = dx + slopeWeight * residual
+            Next
 
-        Private Function FitClassicalAnalyticalClosedFormCore(x As Double(), y As Double()) As MethodComparisonFitResult
-            Dim n As Integer = x.Length
-            If n < 3 Then CoreServices.Errors.LogAndThrow(New ArgumentException("At least 3 observations are required (n>=3)."))
-            If Me.pOptions.Lambda <= 0 OrElse Double.IsNaN(Me.pOptions.Lambda) OrElse Double.IsInfinity(Me.pOptions.Lambda) Then
-                CoreServices.Errors.LogAndThrow(New ArgumentOutOfRangeException(NameOf(Me.pOptions.Lambda), "Error ratio (Lambda) must be finite and > 0."))
+            'Center the Jacobian's slope column against the constant column. Their
+            'orthogonal norms replace subtraction of large products in the information matrix.
+            Dim basis = DemingPrincipalDirection.CenteredAxis(column, center:=True)
+            Dim centeredNorm = basis.Scale * Math.Sqrt(basis.Values.Sum(Function(value) value * value))
+            If centeredNorm <= 0.0R OrElse Not DemingPrincipalDirection.Finite(centeredNorm) Then
+                Return WithoutUncertainty(x, y, estimate, "The centered analytical information matrix does not identify finite coefficient uncertainty.")
             End If
-
-            Me.pCItype = "Analytical (closed form / linearization)"
-            Dim delta As Double = 1.0 / Me.pOptions.Lambda
-            Dim xbar As Double = x.Average()
-            Dim ybar As Double = y.Average()
-            Dim Sxx As Double = 0.0, Syy As Double = 0.0, Sxy As Double = 0.0
-            For i As Integer = 0 To n - 1
-                Dim dx As Double = x(i) - xbar
-                Dim dy As Double = y(i) - ybar
-                Sxx += dx * dx
-                Syy += dy * dy
-                Sxy += dx * dy
-            Next
-            Sxx /= (n - 1)
-            Syy /= (n - 1)
-            Sxy /= (n - 1)
-            If Sxy = 0.0 Then CoreServices.Errors.LogAndThrow(New InvalidOperationException("Deming slope is undefined because Sxy = 0 (degenerate association)."))
-
-            Dim A As Double = Syy - delta * Sxx
-            Dim disc As Double = A * A + 4.0 * delta * Sxy * Sxy
-            Dim root As Double = Math.Sqrt(disc)
-            Dim sgn As Double = If(Sxy >= 0.0, 1.0, -1.0)
-            Dim slope As Double = (A + sgn * root) / (2.0 * Sxy)
-            Dim intercept As Double = ybar - slope * xbar
-
-            Dim D As Double = delta + slope * slope
-            Dim sseOverD As Double = 0.0
-            Dim resid(n - 1) As Double
-            For i As Integer = 0 To n - 1
-                resid(i) = y(i) - intercept - slope * x(i)
-                sseOverD += (resid(i) * resid(i)) / D
-            Next
-            Dim s2 As Double = sseOverD / Math.Max(1, n - 2)
-
-            Dim invSqrtD As Double = 1.0 / Math.Sqrt(D)
-            Dim invD32 As Double = 1.0 / (D * Math.Sqrt(D))
-            Dim a11 As Double = 0.0, a12 As Double = 0.0, a22 As Double = 0.0
-            For i As Integer = 0 To n - 1
-                Dim j1 As Double = -invSqrtD
-                Dim j2 As Double = -(x(i) * invSqrtD) - (slope * resid(i)) * invD32
-                a11 += j1 * j1
-                a12 += j1 * j2
-                a22 += j2 * j2
-            Next
-
-            Dim det As Double = a11 * a22 - a12 * a12
-            If det <= 0 OrElse Double.IsNaN(det) OrElse Double.IsInfinity(det) Then
-                CoreServices.Errors.LogAndThrow(New InvalidOperationException("Failed to invert information matrix for analytical SE."))
+            Dim residualSD = residualNorm / Math.Sqrt(n - 2)
+            Dim seSlope = residualSD / centeredNorm
+            Dim seIntercept = DemingPrincipalDirection.Hypot(residualSD / Math.Sqrt(n), (xAxis.Mean + basis.Mean) * seSlope)
+            Dim tCrit = Global.BESHStatNG.Core.distributions.T_Inv(1.0R - pOptions.Alpha / 2.0R, n - 2)
+            Dim intercept = TInterval(estimate.Intercept, seIntercept, tCrit)
+            Dim slope = TInterval(estimate.Slope, seSlope, tCrit)
+            If Not IntervalFinite(intercept) OrElse Not IntervalFinite(slope) Then
+                Return WithoutUncertainty(x, y, estimate, "The analytical coefficient interval exceeds the finite numeric range.")
             End If
-            Dim inv00 As Double = a22 / det
-            Dim inv11 As Double = a11 / det
-            Dim seIntercept As Double = Math.Sqrt(Math.Max(0.0, s2 * inv00))
-            Dim seSlope As Double = Math.Sqrt(Math.Max(0.0, s2 * inv11))
-            Dim tCrit As Double = Global.BESHStatNG.Core.distributions.T_Inv(1.0 - Me.pOptions.Alpha / 2.0, Math.Max(1, n - 2))
-
-            Dim interceptCI As New ConfidenceIntervalResult With {
-                .Estimate = intercept,
-                .alpha = Me.pOptions.Alpha,
-                .StdErr = seIntercept,
-                .LowerLimit = intercept - tCrit * seIntercept,
-                .UpperLimit = intercept + tCrit * seIntercept
-            }
-            Dim slopeCI As New ConfidenceIntervalResult With {
-                .Estimate = slope,
-                .alpha = Me.pOptions.Alpha,
-                .StdErr = seSlope,
-                .LowerLimit = slope - tCrit * seSlope,
-                .UpperLimit = slope + tCrit * seSlope
-            }
-
-            Me.pInterceptSE = seIntercept
-            Me.pSlopeSE = seSlope
-            Return New MethodComparisonFitResult With {
-                .InterceptCI = interceptCI,
-                .SlopeCI = slopeCI,
-                .MethodName = BuildMethodName(),
-                .ResidualSD = ComputeOrthogonalResidualSD(x, y, intercept, slope)
-            }
+            Return FitWithIntervals(x, y, intercept, slope)
         End Function
 
-        Private Function FitClassicalAnalyticalMcrCore(x As Double(), y As Double()) As MethodComparisonFitResult
+        Private Function TInterval(estimate As Double, standardError As Double, critical As Double) As ConfidenceIntervalResult
+            Return New ConfidenceIntervalResult With {.Estimate = estimate, .alpha = pOptions.Alpha,
+                .StdErr = standardError, .LowerLimit = estimate - critical * standardError,
+                .UpperLimit = estimate + critical * standardError}
+        End Function
+
+        Private Function FitClassicalAnalyticalMcrCore(x As Double(), y As Double(),
+            fit As (Intercept As Double, Slope As Double)) As MethodComparisonFitResult
             Dim n As Integer = x.Length
             If n < 3 Then CoreServices.Errors.LogAndThrow(New ArgumentException("Deming analytical CI requires at least 3 observations (df = n-2)."))
 
-            Dim fit = ComputeClassicDemingCoefficients(x, y, Me.pOptions.Lambda)
             Dim b0 As Double = fit.Intercept
             Dim b1 As Double = fit.Slope
             Dim jackB0(n - 1) As Double
             Dim jackB1(n - 1) As Double
 
             For i As Integer = 0 To n - 1
+                FitCancellation.ThrowIfCancellationRequested()
                 Dim xLOO = ExcludeIndex(x, i)
                 Dim yLOO = ExcludeIndex(y, i)
-                Dim fitI = ComputeClassicDemingCoefficients(xLOO, yLOO, Me.pOptions.Lambda)
-                jackB0(i) = fitI.Intercept
-                jackB1(i) = fitI.Slope
+                Try
+                    Dim fitI = DemingPrincipalDirection.ClassicalCoefficients(xLOO, yLOO, pOptions.Lambda, fitIntercept:=True)
+                    jackB0(i) = fitI.Intercept
+                    jackB1(i) = fitI.Slope
+                Catch ex As InvalidOperationException When IsScientificFitFailure(ex)
+                    Return WithoutUncertainty(x, y, fit, "A required Linnet leave-one-out fit has no finite principal slope.")
+                End Try
             Next
 
             Dim pvB0(n - 1) As Double
@@ -928,19 +989,23 @@ Namespace Agreement
                                                             y As Double(),
                                                             sdX As Double(),
                                                             sdY As Double(),
-                                                            opts As DemingOptions) As (Intercept As Double, Slope As Double)
+                                                            opts As DemingOptions,
+                                                            Optional ByRef interceptRoundoffScale As Double = 0.0R) As (Intercept As Double, Slope As Double)
             If opts Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(opts)))
 
-            If opts.VarianceModel = DemingVarianceModel.ConstantLambda AndAlso opts.FitIntercept Then
-                Return ComputeClassicDemingCoefficients(x, y, opts.Lambda)
+            If opts.VarianceModel = DemingVarianceModel.ConstantLambda Then
+                Return DemingPrincipalDirection.ClassicalCoefficients(x, y, opts.Lambda, opts.FitIntercept, interceptRoundoffScale)
             End If
 
-            Return ComputeYorkWeightedCoefficients(x, y, sdX, sdY, opts.FitIntercept)
+            Return ComputeYorkWeightedCoefficients(x, y, sdX, sdY, opts.FitIntercept, cancellation:=FitCancellation,
+                interceptRoundoffScale:=interceptRoundoffScale)
         End Function
 
         Private Function FinalizeFitResult(res As MethodComparisonFitResult) As MethodComparisonFitResult
             AppendResamplingRunInfoNotes(Me.pJackknifeRunInfo)
-            AppendResamplingRunInfoNotes(Me.pBootstrapRunInfo)
+            If Not pOptions.FitIntercept Then res.InterceptCI = PointInterval(0.0R)
+            pInterceptSE = res.InterceptCI.StdErr
+            pSlopeSE = res.SlopeCI.StdErr
             res.MethodName = BuildMethodName()
             res.Notes = String.Join(Environment.NewLine, Me.pComputationNotes)
             Me.pResult = res
@@ -954,13 +1019,15 @@ Namespace Agreement
             Me.pInterceptSE = Double.NaN
             Me.pSlopeSE = Double.NaN
             Me.pCItype = String.Empty
-            Me.pBootstrapRunInfo = Nothing
+            pBootstrapDiagnostics = Nothing
+            pIntervalUnavailableReason = Nothing
             Me.pJackknifeRunInfo = Nothing
         End Sub
 
         Private Sub ResetNotes()
             Me.pComputationNotes.Clear()
-            Me.pBootstrapRunInfo = Nothing
+            pBootstrapDiagnostics = Nothing
+            pIntervalUnavailableReason = Nothing
             Me.pJackknifeRunInfo = Nothing
             If Me.pDroppedPairCount > 0 Then
                 Me.pComputationNotes.Add($"Dropped {Me.pDroppedPairCount} non-finite pair(s) by pairwise complete-case filtering.")
@@ -986,44 +1053,7 @@ Namespace Agreement
             End If
         End Sub
 
-        Private Function BootstrapDemingResamplingResult(x As Double(),
-                                                         y As Double(),
-                                                         sdXin As Double(),
-                                                         sdYin As Double(),
-                                                         Optional progress As IProgressReporter = Nothing,
-                                                         Optional randomSeed As Integer = Integer.MinValue) As VectorResamplingResult
-            Dim bootOpts As New BootstrapOptions With {
-                .Alpha = Me.pOptions.Alpha,
-                .Replicates = Math.Max(200, Me.pOptions.BootstrapReplicates),
-                .RandomSeed = randomSeed,
-                .MaxFailures = Math.Max(50, Math.Max(200, Me.pOptions.BootstrapReplicates) \ 4)
-            }
 
-            Dim progressCallback As Action(Of Integer, Integer) = Nothing
-            If progress IsNot Nothing Then
-                progress.Report(0)
-                progressCallback = Sub(completed As Integer, total As Integer)
-                                       Dim progressValue As Integer = Convert.ToInt32(Math.Min(100.0, Math.Round(100.0 * completed / Math.Max(1, total))))
-                                       progress.Report(progressValue)
-                                   End Sub
-            End If
-
-            Return ResamplingBootstrapRunner.RunVectorBootstrap(
-                x.Length,
-                Function(idx As Integer())
-                    Dim xx As Double() = ResamplingBootstrap.TakeByIndices(x, idx)
-                    Dim yy As Double() = ResamplingBootstrap.TakeByIndices(y, idx)
-                    Dim sdx As Double() = ResamplingBootstrap.TakeByIndices(sdXin, idx)
-                    Dim sdy As Double() = ResamplingBootstrap.TakeByIndices(sdYin, idx)
-                    Dim fitR = ComputeWeightedDemingPointEstimate(xx, yy, sdx, sdy, Me.pOptions)
-                    Return New Double() {fitR.Intercept, fitR.Slope}
-                End Function,
-                bootOpts,
-                New String() {"Intercept", "Slope"},
-                BuildMethodName() & " bootstrap",
-                1,
-                progressCallback)
-        End Function
 
         Private Function JackknifeDemingResamplingResult(x As Double(),
                                                  y As Double(),
@@ -1031,6 +1061,8 @@ Namespace Agreement
                                                  sdYin As Double()) As VectorResamplingResult
             Dim jkOpts As New JackknifeOptions With {.Alpha = Me.pOptions.Alpha}
 
+            Dim progressCallback As Action(Of Integer, Integer) = Nothing
+            If FitCancellation.CanBeCanceled Then progressCallback = Sub(attempted, requested) FitCancellation.ThrowIfCancellationRequested()
             Dim result As VectorResamplingResult = ResamplingJackknifeRunner.RunVectorJackknife(
                     x.Length,
                     Function(idx As Integer())
@@ -1044,7 +1076,7 @@ Namespace Agreement
                     jkOpts,
                     New String() {"Intercept", "Slope"},
                     BuildMethodName() & " jackknife",
-                    2)
+                    2, progressCallback)
 
             ResamplingCore.AppendNote(result.RunInfo, "Jackknife CIs use leave-one-pair-out resampling.")
             Return result
@@ -1077,37 +1109,7 @@ Namespace Agreement
             Return (sx, sy)
         End Function
 
-        Private Shared Function ComputeClassicDemingCoefficients(x As Double(), y As Double(), errorRatio As Double) As (Intercept As Double, Slope As Double)
-            Dim n As Integer = x.Length
-            If n <> y.Length Then CoreServices.Errors.LogAndThrow(New ArgumentException("x and y must have the same length."))
-            If n < 2 Then Return (Double.NaN, Double.NaN)
-            If errorRatio <= 0.0 OrElse Double.IsNaN(errorRatio) OrElse Double.IsInfinity(errorRatio) Then Return (Double.NaN, Double.NaN)
 
-            Dim delta As Double = 1.0 / errorRatio
-            Dim xBar As Double = x.Average()
-            Dim yBar As Double = y.Average()
-            Dim Sxx As Double = 0.0
-            Dim Syy As Double = 0.0
-            Dim Sxy As Double = 0.0
-
-            For i As Integer = 0 To n - 1
-                Dim dx As Double = x(i) - xBar
-                Dim dy As Double = y(i) - yBar
-                Sxx += dx * dx
-                Syy += dy * dy
-                Sxy += dx * dy
-            Next
-
-            If Sxy = 0.0 Then Return (Double.NaN, Double.NaN)
-            Dim A As Double = Syy - delta * Sxx
-            Dim B As Double = 2.0 * Sxy
-            Dim disc As Double = A * A + 4.0 * delta * Sxy * Sxy
-            Dim root As Double = Math.Sqrt(disc)
-            Dim sgn As Double = If(Sxy >= 0.0, 1.0, -1.0)
-            Dim slope As Double = (A + sgn * root) / B
-            Dim intercept As Double = yBar - slope * xBar
-            Return (intercept, slope)
-        End Function
 
         Private Sub PrepareFilteredData()
             Dim filtered = AgreementHelpers.FilterFinitePairsWithIndices(Me.pRawReference, Me.pRawTest)
@@ -1125,8 +1127,8 @@ Namespace Agreement
             If Double.IsNaN(opts.Alpha) OrElse Double.IsInfinity(opts.Alpha) OrElse opts.Alpha <= 0.0 OrElse opts.Alpha >= 1.0 Then
                 CoreServices.Errors.LogAndThrow(New ArgumentOutOfRangeException(NameOf(opts.Alpha), "Alpha must be in (0,1)."))
             End If
-            If (opts.CiMethod = AgreementCiMethod.BootstrapPercentile OrElse opts.CiMethod = AgreementCiMethod.BootstrapBCa) AndAlso opts.BootstrapReplicates < 50 Then
-                CoreServices.Errors.LogAndThrow(New ArgumentOutOfRangeException(NameOf(opts.BootstrapReplicates), "BootstrapReplicates must be at least 50."))
+            If (opts.CiMethod = AgreementCiMethod.BootstrapPercentile OrElse opts.CiMethod = AgreementCiMethod.BootstrapBCa) AndAlso opts.BootstrapReplicates < 200 Then
+                CoreServices.Errors.LogAndThrow(New ArgumentOutOfRangeException(NameOf(opts.BootstrapReplicates), "Request at least 200 bootstrap replicates before running Deming regression."))
             End If
             If opts.VarianceModel = DemingVarianceModel.ConstantLambda Then
                 If opts.Lambda <= 0.0 OrElse Double.IsNaN(opts.Lambda) OrElse Double.IsInfinity(opts.Lambda) Then
@@ -1156,30 +1158,19 @@ Namespace Agreement
             Next
         End Sub
 
-        Private Shared Function InitialSlopeGuess(x As Double(), y As Double(), fitIntercept As Boolean) As Double
-            If fitIntercept Then
-                Dim xBar As Double = x.Average()
-                Dim yBar As Double = y.Average()
-                Dim sxx As Double = 0.0
-                Dim sxy As Double = 0.0
-                For i As Integer = 0 To x.Length - 1
-                    Dim dx As Double = x(i) - xBar
-                    Dim dy As Double = y(i) - yBar
-                    sxx += dx * dx
-                    sxy += dx * dy
-                Next
-                If sxx = 0.0 Then Return Double.NaN
-                Return sxy / sxx
-            Else
-                Dim num As Double = 0.0
-                Dim den As Double = 0.0
-                For i As Integer = 0 To x.Length - 1
-                    num += x(i) * y(i)
-                    den += x(i) * x(i)
-                Next
-                If den = 0.0 Then Return Double.NaN
-                Return num / den
-            End If
+        Private Shared Function InitialSlopeGuess(x As Double(), y As Double()) As Double
+            Dim xBar As Double = x.Average()
+            Dim yBar As Double = y.Average()
+            Dim sxx As Double = 0.0
+            Dim sxy As Double = 0.0
+            For i As Integer = 0 To x.Length - 1
+                Dim dx As Double = x(i) - xBar
+                Dim dy As Double = y(i) - yBar
+                sxx += dx * dx
+                sxy += dx * dy
+            Next
+            If sxx = 0.0 Then Return Double.NaN
+            Return sxy / sxx
         End Function
 
         Private Shared Function WeightedMean(values As Double(), weights As Double()) As Double
@@ -1200,20 +1191,17 @@ Namespace Agreement
             Return Math.Max(sd, DEFAULT_SD_FLOOR)
         End Function
 
-        Private Shared Function ComputeOrthogonalResidualSD(x As Double(),
-                                                            y As Double(),
-                                                            intercept As Double,
-                                                            slope As Double) As Double
-            Dim n As Integer = x.Length
-            Dim p As Integer = If(Double.IsNaN(intercept), 1, 2)
-            Dim denom As Integer = Math.Max(1, n - p)
-            Dim ss As Double = 0.0
-            Dim scale As Double = 1.0 + slope * slope
-            For i As Integer = 0 To n - 1
-                Dim v As Double = y(i) - intercept - slope * x(i)
-                ss += (v * v) / scale
+        Private Function ComputeOrthogonalResidualSD(x As Double(), y As Double(), intercept As Double, slope As Double) As Double
+            Dim denominator = Math.Max(1, x.Length - If(pOptions.FitIntercept, 2, 1))
+            Dim norm = DemingPrincipalDirection.Hypot(1.0R, slope)
+            Dim sumNorm = 0.0R
+            For index = 0 To x.Length - 1
+                Dim residual = y(index) - intercept - slope * x(index)
+                Dim standardized = If(DemingPrincipalDirection.Finite(residual), residual / norm,
+                    y(index) / norm - intercept / norm - (slope / norm) * x(index))
+                sumNorm = DemingPrincipalDirection.Hypot(sumNorm, standardized)
             Next
-            Return Math.Sqrt(ss / denom)
+            Return sumNorm / Math.Sqrt(denominator)
         End Function
 
         Private Shared Function AppendRows(top(,) As Object, bottom(,) As Object) As Object(,)

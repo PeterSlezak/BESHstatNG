@@ -445,4 +445,59 @@
   <data name="SizingOutputCell" xml:space="preserve"><value>Output start cell (A1)</value></data>
   <data name="SizingOutputHint" xml:space="preserve"><value>Inspection uses the active worksheet for an unqualified cell. Include a worksheet name to target another sheet.</value></data>
   <data name="SizingResultTable" xml:space="preserve"><value>Sample-size planning table</value></data>
+  <data name="AgreementSubject" xml:space="preserve"><value>Subject ID (optional for simple analysis)</value></data>
+  <data name="AgreementReferenceSd" xml:space="preserve"><value>Measurement SD for reference X</value></data>
+  <data name="AgreementTestSd" xml:space="preserve"><value>Measurement SD for test Y</value></data>
+  <data name="DemingPairs" xml:space="preserve"><value>Reference and test measurements are matched by worksheet row.</value></data>
+  <data name="BlandAltmanPairs" xml:space="preserve"><value>Differences are computed as test minus reference before scaling.</value></data>
+  <data name="DemingOptions" xml:space="preserve"><value>Deming regression options</value></data>
+  <data name="DemingVariance" xml:space="preserve"><value>Measurement error model</value></data>
+  <data name="DemingConstantLambda" xml:space="preserve"><value>Constant error variance ratio</value></data>
+  <data name="DemingPointwiseSd" xml:space="preserve"><value>Known SDs for each pair</value></data>
+  <data name="DemingConstantCv" xml:space="preserve"><value>Constant coefficients of variation</value></data>
+  <data name="DemingLambda" xml:space="preserve"><value>Error variance ratio λ (X error variance / Y error variance)</value></data>
+  <data name="DemingCvX" xml:space="preserve"><value>Reference CV (fraction)</value></data>
+  <data name="DemingCvY" xml:space="preserve"><value>Test CV (fraction)</value></data>
+  <data name="DemingFitIntercept" xml:space="preserve"><value>Estimate intercept</value></data>
+  <data name="DemingOriginHeld" xml:space="preserve"><value>The through-origin fit is pending scientific review.</value></data>
+  <data name="DemingClosedForm" xml:space="preserve"><value>Analytical (closed form)</value></data>
+  <data name="DemingLinnet" xml:space="preserve"><value>Analytical (Linnet pseudo-values)</value></data>
+  <data name="DemingOptionsInvalid" xml:space="preserve"><value>Check alpha (0.001–0.999), active error inputs, and the bootstrap count (200–1,000,000).</value></data>
+  <data name="AgreementCiMethod" xml:space="preserve"><value>Confidence interval method</value></data>
+  <data name="AgreementJackknife" xml:space="preserve"><value>Jackknife</value></data>
+  <data name="AgreementBootstrapPercentile" xml:space="preserve"><value>Bootstrap percentile</value></data>
+  <data name="AgreementBootstrapBca" xml:space="preserve"><value>Bootstrap BCa</value></data>
+  <data name="AgreementReplicates" xml:space="preserve"><value>Bootstrap replicates</value></data>
+  <data name="BlandAgreementOptions" xml:space="preserve"><value>Bland–Altman options</value></data>
+  <data name="BlandMode" xml:space="preserve"><value>Analysis mode</value></data>
+  <data name="BlandAuto" xml:space="preserve"><value>Automatic</value></data>
+  <data name="BlandSimple" xml:space="preserve"><value>Simple paired observations</value></data>
+  <data name="BlandRepeated" xml:space="preserve"><value>Repeated measurements by subject</value></data>
+  <data name="BlandScale" xml:space="preserve"><value>Difference scale</value></data>
+  <data name="BlandRaw" xml:space="preserve"><value>Raw difference (Y − X)</value></data>
+  <data name="BlandMeanPercent" xml:space="preserve"><value>Percent of paired mean</value></data>
+  <data name="BlandReferencePercent" xml:space="preserve"><value>Percent of reference</value></data>
+  <data name="BlandTestPercent" xml:space="preserve"><value>Percent of test</value></data>
+  <data name="BlandLogRatio" xml:space="preserve"><value>Natural log ratio ln(Y/X)</value></data>
+  <data name="BlandXAxis" xml:space="preserve"><value>Plot horizontal axis</value></data>
+  <data name="BlandMeanAxis" xml:space="preserve"><value>Mean of methods</value></data>
+  <data name="BlandReferenceAxis" xml:space="preserve"><value>Reference measurement</value></data>
+  <data name="BlandTestAxis" xml:space="preserve"><value>Test measurement</value></data>
+  <data name="BlandAnalytical" xml:space="preserve"><value>Analytical</value></data>
+  <data name="BlandStudentT" xml:space="preserve"><value>Use Student’s t critical value</value></data>
+  <data name="DemingBootstrapAttempts" xml:space="preserve"><value>Bootstrap attempts (minimum 200)</value></data>
+  <data name="BlandProportionalBias" xml:space="preserve"><value>Show proportional-bias trend</value></data>
+  <data name="BlandRepeatedOptions" xml:space="preserve"><value>Repeated-measurement options</value></data>
+  <data name="BlandMinimumSubjects" xml:space="preserve"><value>Minimum subjects</value></data>
+  <data name="BlandMinimumPairs" xml:space="preserve"><value>Minimum pairs per subject</value></data>
+  <data name="BlandExcludeSingletons" xml:space="preserve"><value>Exclude subjects with one pair</value></data>
+  <data name="BlandFallback" xml:space="preserve"><value>Use simple analysis if valid IDs give too few repeated groups</value></data>
+  <data name="BlandRepeatedPlot" xml:space="preserve"><value>Repeated-measurement plot points</value></data>
+  <data name="BlandPlotPairs" xml:space="preserve"><value>All observations</value></data>
+  <data name="BlandPlotMeans" xml:space="preserve"><value>Subject means</value></data>
+  <data name="BlandPlotBoth" xml:space="preserve"><value>Observations and subject means</value></data>
+  <data name="BlandDecisionLimits" xml:space="preserve"><value>Assess against supplied decision limits</value></data>
+  <data name="BlandLowerLimit" xml:space="preserve"><value>Lower decision limit on the selected scale</value></data>
+  <data name="BlandUpperLimit" xml:space="preserve"><value>Upper decision limit on the selected scale</value></data>
+  <data name="BlandOptionsInvalid" xml:space="preserve"><value>Check alpha (0.001–0.999), repeated-measurement minima, replicate count (200–10,000,000), and ordered limits on the selected scale.</value></data>
 </root>

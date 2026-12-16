@@ -36,6 +36,8 @@ Imports System.Collections.Generic
         SampleSizeUnpairedTTest = 22
         SampleSizeSingleProportion = 23
         SampleSizeIndependentProportions = 24
+        Deming = 25
+        BlandAltman = 26
     End Enum
 
     ''' <summary>

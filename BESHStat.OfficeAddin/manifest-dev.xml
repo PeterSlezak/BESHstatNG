@@ -1450,9 +1450,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshDeming</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btn10_3Bland">
                       <Label resid="M72.Label" />
@@ -1466,9 +1466,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshBlandAltman</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btn10_4LCCC">
                       <Label resid="M73.Label" />
@@ -1791,9 +1791,9 @@
         <bt:String id="C9.Title" DefaultValue="Agreement" />
         <bt:String id="M70.Label" DefaultValue="Passing-Bablok Regression" />
         <bt:String id="M70.Title" DefaultValue="Passing-Bablok Regression" />
-        <bt:String id="M71.Label" DefaultValue="Deming Regression (not yet available)" />
+        <bt:String id="M71.Label" DefaultValue="Deming Regression" />
         <bt:String id="M71.Title" DefaultValue="Deming Regression" />
-        <bt:String id="M72.Label" DefaultValue="Bland–Altman Analysis (not yet available)" />
+        <bt:String id="M72.Label" DefaultValue="Bland–Altman Analysis" />
         <bt:String id="M72.Title" DefaultValue="Bland–Altman Analysis" />
         <bt:String id="M73.Label" DefaultValue="Lin's Concordance Correlation Coefficient (not yet available)" />
         <bt:String id="M73.Title" DefaultValue="Lin's Concordance Correlation Coefficient" />
@@ -1901,8 +1901,8 @@
         <bt:String id="M69.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="C9.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
         <bt:String id="M70.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
-        <bt:String id="M71.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="M72.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
+        <bt:String id="M71.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
+        <bt:String id="M72.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M73.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M74.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M75.Tip" DefaultValue="Open the supported editor; no automatic calculation." />

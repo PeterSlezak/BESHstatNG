@@ -14,7 +14,8 @@ Partial Friend Module UdfDataImport
     Friend Function TryGetAlignedNumericWithOptionalCategory(x As Object,
                                                                y As Object,
                                                                category As Object,
-                                                               requireCategory As Boolean) As (X As Double(), Y As Double(), Category As Object(), DetectedNames As String(), [Error] As ExcelError?)
+                                                               requireCategory As Boolean,
+                                                               Optional preserveMissingCategory As Boolean = False) As (X As Double(), Y As Double(), Category As Object(), DetectedNames As String(), [Error] As ExcelError?)
         Dim ax As Object(,) = Get2D(x)
         Dim ay As Object(,) = Get2D(y)
         If ax Is Nothing OrElse ay Is Nothing Then Return (Nothing, Nothing, Nothing, Nothing, ExcelError.ExcelErrorValue)
@@ -50,8 +51,8 @@ Partial Friend Module UdfDataImport
                 yv.Add(dy.Value)
                 If useCategory Then
                     Dim s As String = Global.BESHStatNG.WorksheetFunctions.ExcelArgReaders.CellToTrimmedText(ac(r, 0))
-                    If s = "" Then Return (Nothing, Nothing, Nothing, Nothing, ExcelError.ExcelErrorValue)
-                    cv.Add(s)
+                    If s = "" AndAlso Not preserveMissingCategory Then Return (Nothing, Nothing, Nothing, Nothing, ExcelError.ExcelErrorValue)
+                    cv.Add(If(s = "", Nothing, s))
                 End If
             End If
         Next
@@ -337,7 +338,7 @@ Partial Friend Module UdfDataImport
                                               varNames As Object,
                                               ByRef names() As String) As Global.BESHStatNG.Core.Agreement.BlandAltmanResult
 
-        Dim input = TryGetAlignedNumericWithOptionalCategory(x, y, subjectIds, requireCategory:=False)
+        Dim input = TryGetAlignedNumericWithOptionalCategory(x, y, subjectIds, requireCategory:=False, preserveMissingCategory:=True)
         If input.Error.HasValue Then Throw New ArgumentException("Inputs must be aligned one-column ranges with matching row counts.")
         If input.X Is Nothing OrElse input.X.Length < 2 Then Throw New ArgumentException("At least two usable numeric pairs are required.")
 

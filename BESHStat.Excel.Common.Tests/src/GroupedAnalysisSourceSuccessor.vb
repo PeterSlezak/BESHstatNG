@@ -33,7 +33,20 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim mannWhitney = MannWhitneySourceSuccessor.Resolve(relative, unpaired)
         Dim normality = AppendNormalityEnum(mannWhitney)
         Dim agreement = AppendAgreementEnums(AppendCategoricalEnums(AppendBlockedEnums(AppendWilcoxonEnum(AppendSpearmanEnum(AppendPairedTTestEnum(AppendVarianceSymmetryEnums(AppendOutlierEnum(normality))))))))
-        Return AppendSampleSizeEnums(agreement)
+        Return AppendDemingBlandAltmanEnums(AppendSampleSizeEnums(agreement))
+    End Function
+    Friend Shared Function AppendDemingBlandAltmanEnums(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "5d1ba8a487da9b2adfcf7fc6ac33600e622b4726806dbaff859e64ee79640d97",
+                "Retain exact sample-size analysis predecessor")
+        Const former As String = "        SampleSizeIndependentProportions = 24" & vbLf
+        Const boundary As String = former & "    End Enum" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim position = prior.IndexOf(boundary, StringComparison.Ordinal)
+        Require(position >= 0 AndAlso position = prior.LastIndexOf(boundary, StringComparison.Ordinal), "Exact spreadsheet analysis enum boundary")
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(position + former.Length, "        Deming = 25" & vbLf & "        BlandAltman = 26" & vbLf))
+        Require(Hash(successor) = "cfff0b38a5b0bed7cef475d956a0887c24baf34f5151bf244ed4941523c7c93f",
+                "Exact Deming and Bland–Altman enum-only successor")
+        Return successor
     End Function
     Friend Shared Function AppendSampleSizeEnums(predecessor As Byte()) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "45618b9a39d1763a8754f88eb40872fd74b07841ce94aec183e786303b33f858",

@@ -91,6 +91,7 @@ Imports System.Linq
         Public Function SourceAt(rowIndex As Integer, columnIndex As Integer) As SpreadsheetTransportCoordinate
             If rowIndex < 0 OrElse rowIndex >= rows.Length OrElse columnIndex < 0 OrElse columnIndex >= areaColumns.Length Then Throw New ArgumentOutOfRangeException()
             Dim area = areaColumns(columnIndex), column = localColumns(columnIndex)
+            If sourceRows(rowIndex, area) = 0 Then Return Nothing
             Return New SpreadsheetTransportCoordinate(area, sourceRows(rowIndex, area), column + 1, rows(rowIndex),
                 If(origins(area).StartColumn > 0, origins(area).StartColumn + column, 0), origins(area))
         End Function
@@ -147,6 +148,22 @@ Imports System.Linq
 
         Public Shared Function JoinColumns(input As SpreadsheetRangeSetData, alignment As SpreadsheetAreaAlignment,
                                            Optional limits As InputSizeLimits = Nothing) As SpreadsheetTypedParseResult(Of SpreadsheetTransportFrame)
+            Return JoinPhysicalColumns(input, alignment, limits, False)
+        End Function
+
+        ''' <summary>Align X and Y first. The two SD columns supply coverage for admitted X/Y rows.</summary>
+        Public Shared Function JoinPointwiseDemingColumns(input As SpreadsheetRangeSetData,
+                                                           Optional limits As InputSizeLimits = Nothing) As SpreadsheetTypedParseResult(Of SpreadsheetTransportFrame)
+            If input Is Nothing OrElse input.Ranges Is Nothing OrElse input.Ranges.Count <> 4 OrElse
+                input.Ranges.Any(Function(area) area Is Nothing OrElse area.ColumnCount <> 1) Then
+                Return Result(Nothing, {New SpreadsheetValidationIssue("transport.deming-roles", SpreadsheetValidationSeverity.Error,
+                    "Pointwise Deming requires four distinct single-column ranges.", "ranges")})
+            End If
+            Return JoinPhysicalColumns(input, SpreadsheetAreaAlignment.PhysicalIntersection, limits, True)
+        End Function
+
+        Private Shared Function JoinPhysicalColumns(input As SpreadsheetRangeSetData, alignment As SpreadsheetAreaAlignment,
+                                                      limits As InputSizeLimits, primaryPairOnly As Boolean) As SpreadsheetTypedParseResult(Of SpreadsheetTransportFrame)
             Dim issues As New List(Of SpreadsheetValidationIssue)
             If input Is Nothing OrElse input.Ranges Is Nothing OrElse input.Ranges.Count = 0 Then
                 Add(issues, "transport.ranges", "At least one captured area is required.", "ranges")
@@ -181,8 +198,9 @@ Imports System.Linq
                 End If
             Next
             If issues.Count > 0 Then Return Result(Nothing, issues)
-            Dim start = input.Ranges.Max(Function(a) a.StartRow)
-            Dim finish = input.Ranges.Min(Function(a) a.StartRow + a.RowCount - 1)
+            Dim intersected = If(primaryPairOnly, input.Ranges.Take(2), input.Ranges.AsEnumerable())
+            Dim start = intersected.Max(Function(a) a.StartRow)
+            Dim finish = intersected.Min(Function(a) a.StartRow + a.RowCount - 1)
             If alignment = SpreadsheetAreaAlignment.RequireIdenticalRows AndAlso input.Ranges.Any(Function(a) a.StartRow <> first.StartRow OrElse a.RowCount <> first.RowCount) Then
                 Add(issues, "transport.row-alignment", "Selected areas have different physical rows; ordinal pairing is forbidden.", "ranges")
                 Return Result(Nothing, issues)
@@ -199,7 +217,7 @@ Imports System.Linq
                     If Not occupied.Add(area.StartColumn + c) Then Add(issues, "transport.duplicate-cell", "Overlapping/repeated selected cells are not independent columns.", "ranges", area)
                     columnAreas.Add(i) : columnOffsets.Add(c)
                 Next
-                If area.StartRow <> start OrElse area.RowCount <> finish - start + 1 Then
+                If (Not primaryPairOnly OrElse i < 2) AndAlso (area.StartRow <> start OrElse area.RowCount <> finish - start + 1) Then
                     Add(issues, "transport.rows-excluded", "Only explicitly requested common physical rows are retained; original areas remain in the sidecar.", "ranges", area, SpreadsheetValidationSeverity.Warning)
                 End If
             Next
@@ -213,10 +231,12 @@ Imports System.Linq
             For r = 0 To rowIds.Length - 1
                 Dim cells As New List(Of SpreadsheetCellValue)
                 For a = 0 To input.Ranges.Count - 1
-                    selected(r, a) = rowIds(r) - input.Ranges(a).StartRow + 1
+                    Dim index = rowIds(r) - input.Ranges(a).StartRow + 1
+                    If index >= 1 AndAlso index <= input.Ranges(a).RowCount Then selected(r, a) = index
                 Next
                 For c = 0 To columnAreas.Count - 1
-                    cells.Add(CloneCell(input.Ranges(columnAreas(c)).Rows(selected(r, columnAreas(c)) - 1)(columnOffsets(c))))
+                    Dim area = columnAreas(c), index = selected(r, area)
+                    cells.Add(If(index = 0, Nothing, CloneCell(input.Ranges(area).Rows(index - 1)(columnOffsets(c)))))
                 Next
                 data.Rows.Add(cells)
             Next

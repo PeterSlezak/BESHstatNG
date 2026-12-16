@@ -1,5 +1,6 @@
 using System.Text.Json;
 using BESHStat.OfficeAddin.Services;
+using BESHStatNG.Core.Agreement;
 using BESHStatNG.Excel.Common;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -8,6 +9,218 @@ namespace BESHStat.OfficeAddin.Tests;
 [TestClass]
 public sealed class AgreementWorkflowTests
 {
+    [TestMethod]
+    public async Task DemingInspectsAlignedMeasurementsAndWritesTheStoredFit()
+    {
+        var sources = new[] {
+            Range(10, 1, [999], ["Reference"], [1], [2], [4], [7], [9], [13], [16], [20]),
+            Range(11, 4, ["Test"], [5], [4], [11], [12], [18], [22], [25], [31], [999])
+        };
+        var descriptor = AnalysisCatalog.GetById(AnalysisIds.Deming);
+        using var draft = (DemingOptionDraft)new AnalysisEditorRegistry().Create(descriptor)!.Draft;
+        var host = SourceHost(sources, paired: true);
+        var workbook = new AnalysisPilotTests.Workbook(sources[0]);
+        await using var state = new AnalysisPilotState(descriptor, draft, workbook, host);
+        SetReferences(state, sources, paired: true);
+        await state.ValidateAsync();
+        Assert.IsTrue(state.CanRun, state.Code);
+        CollectionAssert.AreEqual(Enumerable.Range(12, 8).ToArray(),
+            ((PreparedAgreementPairs)state.PreparedAgreementInput!).Pairs.Select(pair => pair.Reference.Origin.WorksheetRow).ToArray());
+        await state.RunAsync();
+        Assert.AreEqual("analysis.completed", state.Code);
+        var plot = state.Plots.Single();
+        Assert.AreEqual("deming-fit", plot.ReferenceKey);
+        Assert.IsTrue(state.PreviewPlot(plot)?.Svg.Contains("Regression line", StringComparison.Ordinal) == true);
+        var wire = CheckDocument(state);
+        await WriteAfterInspect(state, workbook);
+        Assert.AreEqual(1, host.AgreementReads);
+        Assert.AreEqual(1, host.Plots.Count);
+        Assert.AreEqual(1.4154571081602618, FindResult(workbook.Plan!, "Slope").Value.NumberValue!.Value, 1e-12);
+        Capture("deming-regression", sources, wire, workbook, host.Plots, newWorkflow: true);
+    }
+
+    [TestMethod]
+    public void DemingPointwiseCompanionsCannotEraseAnAdmittedMeasurementRow()
+    {
+        var sources = new[] {
+            Range(10, 1, ["Reference"], [null], [2], [4], [7], [9]),
+            Range(10, 4, ["Test"], [3], [4], [11], [12], [18]),
+            Range(12, 6, [1], [1], [1], [1]),
+            Range(12, 7, [1], [1], [1], [1])
+        };
+        using var draft = new DemingOptionDraft(new());
+        draft.VarianceModel = DemingVarianceModel.KnownPointwiseSD;
+        var ready = AgreementCompilation.Compile(sources, draft, SpreadsheetHeaderMode.Required, UnexpectedNumericCellPolicy.Error, default);
+        CollectionAssert.AreEqual(new[] { 12, 13, 14, 15 }, ((PreparedAgreementPairs)ready.Input!).Pairs
+            .Select(pair => pair.ReferenceSd.Origin.WorksheetRow).ToArray());
+        sources[0].Rows[1][0] = new() { Kind = SpreadsheetCellKind.Number, NumberValue = 1 };
+        var missing = AgreementCompilation.Compile(sources, draft, SpreadsheetHeaderMode.Required, UnexpectedNumericCellPolicy.Error, default);
+        Assert.IsNull(missing.Input);
+        Assert.AreEqual(2, missing.Issues.Count(issue => issue.Code == "agreement.sd" && issue.WorksheetRow == 11));
+    }
+
+    [TestMethod]
+    public async Task DemingUnsafeClassicalSlopeSurfacesAnActionableRunFault()
+    {
+        var sources = new[] {
+            Range(10, 1, ["Reference"], [1], [2], [3]),
+            Range(10, 4, ["Test"], [5], [3], [1])
+        };
+        var descriptor = AnalysisCatalog.GetById(AnalysisIds.Deming);
+        using var draft = (DemingOptionDraft)new AnalysisEditorRegistry().Create(descriptor)!.Draft;
+        var host = SourceHost(sources, paired: true);
+        var workbook = new AnalysisPilotTests.Workbook(sources[0]);
+        await using var state = new AnalysisPilotState(descriptor, draft, workbook, host);
+        SetReferences(state, sources, paired: true);
+        await state.ValidateAsync();
+        await state.RunAsync();
+        Assert.AreEqual("analysis.completed", state.Code);
+        var wire = CheckDocument(state);
+        await WriteAfterInspect(state, workbook);
+        Assert.AreEqual(-2d, FindResult(workbook.Plan!, "Slope").Value.NumberValue!.Value, 1e-12);
+        Assert.AreEqual(7d, FindResult(workbook.Plan!, "Intercept").Value.NumberValue!.Value, 1e-12);
+        CollectionAssert.AreEqual(new[] { 5d, 1d }, state.Plots.Single().Data!.ScatterGeometry.Series[1].YValues);
+        Capture("deming-negative-corrected", sources, wire, workbook, host.Plots, newWorkflow: true);
+    }
+
+    [TestMethod]
+    public async Task DemingOriginWritesWithUnestimatedIntercept()
+    {
+        var sources = new[] {
+            Range(10, 1, ["Reference"], [1], [2], [3]),
+            Range(10, 4, ["Test"], [3], [3], [6])
+        };
+        var descriptor = AnalysisCatalog.GetById(AnalysisIds.Deming);
+        using var draft = (DemingOptionDraft)new AnalysisEditorRegistry().Create(descriptor)!.Draft;
+        draft.FitIntercept = false;
+        draft.LambdaText = "4";
+        var host = SourceHost(sources, paired: true);
+        var workbook = new AnalysisPilotTests.Workbook(sources[0]);
+        await using var state = new AnalysisPilotState(descriptor, draft, workbook, host);
+        SetReferences(state, sources, paired: true);
+        await state.ValidateAsync();
+        await state.RunAsync();
+        var wire = CheckDocument(state);
+        await WriteAfterInspect(state, workbook);
+        Assert.AreEqual(1.995643261013669, FindResult(workbook.Plan!, "Slope").Value.NumberValue!.Value, 1e-12);
+        Assert.AreEqual(0d, FindResult(workbook.Plan!, "Intercept").Value.NumberValue!.Value);
+        Assert.IsNull(FindResult(workbook.Plan!, "Intercept", 2).Value.NumberValue);
+        Capture("deming-origin-corrected", sources, wire, workbook, host.Plots, newWorkflow: true);
+    }
+
+    [TestMethod]
+    public async Task DemingExactLineBcaPreservesTheFitAndRefusesAWrite()
+    {
+        var sources = new[] {
+            Range(10, 1, Enumerable.Repeat<object?[]>(["Reference"], 1).Concat(
+                Enumerable.Range(1, 12).Select(value => new object?[] { value })).ToArray()),
+            Range(10, 4, Enumerable.Repeat<object?[]>(["Test"], 1).Concat(
+                Enumerable.Range(1, 12).Select(value => new object?[] { 3 * value + 1 })).ToArray())
+        };
+        var descriptor = AnalysisCatalog.GetById(AnalysisIds.Deming);
+        using var draft = (DemingOptionDraft)new AnalysisEditorRegistry().Create(descriptor)!.Draft;
+        draft.Interval = DemingIntervalMethod.BootstrapBCa;
+        draft.ReplicatesText = "200";
+        var host = SourceHost(sources, paired: true);
+        var workbook = new AnalysisPilotTests.Workbook(sources[0]);
+        await using var state = new AnalysisPilotState(descriptor, draft, workbook, host);
+        SetReferences(state, sources, paired: true);
+        await state.ValidateAsync();
+        await state.RunAsync();
+        Assert.AreEqual("analysis.completed", state.Code);
+        Assert.IsNotNull(state.AgreementWriteBlockReason);
+        Assert.IsFalse(state.CanInspect);
+        Assert.AreEqual(1, state.Plots.Count);
+        CheckDocument(state);
+        await state.InspectAsync();
+        await state.WriteResultsAsync();
+        Assert.AreEqual(0, workbook.Writes);
+    }
+
+    [DataTestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task BlandAltmanWritesSimpleLimitsAndHoldsUnverifiedRepeatedUncertainty(bool repeated)
+    {
+        var sources = repeated ? new[] {
+            Range(10, 1, ["Reference"], [10], [20], [30], [40], [50], [60]),
+            Range(10, 4, ["Test"], [9], [21], [39], [51], [69], [81]),
+            Range(10, 7, ["Subject"], ["A"], ["A"], ["B"], ["B"], ["C"], ["C"])
+        } : new[] {
+            Range(10, 1, ["Reference"], [8], [10], [12], [15], [20]),
+            Range(10, 4, ["Test"], [11], [9], [16], [17], [25])
+        };
+        var descriptor = AnalysisCatalog.GetById(AnalysisIds.BlandAltman);
+        using var draft = (BlandAltmanOptionDraft)new AnalysisEditorRegistry().Create(descriptor)!.Draft;
+        var host = SourceHost(sources, paired: true);
+        var workbook = new AnalysisPilotTests.Workbook(sources[0]);
+        await using var state = new AnalysisPilotState(descriptor, draft, workbook, host);
+        SetReferences(state, sources, paired: true);
+        await state.ValidateAsync();
+        Assert.IsTrue(state.CanRun, state.Code);
+        await state.RunAsync();
+        Assert.AreEqual("analysis.completed", state.Code);
+        var plot = state.Plots.Single();
+        Assert.AreEqual("bland-altman-limits", plot.ReferenceKey);
+        Assert.IsTrue(state.PreviewPlot(plot)?.Svg.Contains("Lower limit of agreement", StringComparison.Ordinal) == true);
+        var wire = CheckDocument(state);
+        if (repeated)
+        {
+            Assert.IsNull(state.AgreementWriteBlockReason);
+            Assert.IsTrue(plot.Data!.ScatterGeometry.Series.Any(series => series.Name == "Subject means"));
+            await WriteAfterInspect(state, workbook);
+            Assert.AreEqual(5.773502691896258, FindResult(workbook.Plan!, "Bias (test relative to reference)", 4).Value.NumberValue!.Value, 1e-12);
+            Assert.IsNull(FindResult(workbook.Plan!, "Lower limit of agreement", 2).Value.NumberValue);
+            Capture("bland-altman-repeated-partial", sources, wire, workbook, host.Plots, newWorkflow: true);
+            draft.UseDecisionLimits = true;
+            draft.LowerText = "-30";
+            draft.UpperText = "40";
+            Assert.IsFalse(state.Current || state.CanWrite);
+            await state.ValidateAsync();
+            await state.RunAsync();
+            Assert.IsNotNull(state.AgreementWriteBlockReason);
+            Assert.IsFalse(state.CanInspect);
+            await state.InspectAsync();
+            await state.WriteResultsAsync();
+            Assert.AreEqual(1, workbook.Writes);
+        }
+        else
+        {
+            await WriteAfterInspect(state, workbook);
+            Assert.AreEqual(1, host.AgreementReads);
+            Assert.AreEqual(2.6, FindResult(workbook.Plan!, "Bias (test relative to reference)").Value.NumberValue!.Value, 1e-12);
+            Assert.AreEqual(-1.912258857822764, FindResult(workbook.Plan!, "Lower limit of agreement").Value.NumberValue!.Value, 1e-12);
+            Capture("bland-altman-simple", sources, wire, workbook, host.Plots, newWorkflow: true);
+        }
+    }
+
+    [TestMethod]
+    public async Task BlandAltmanWholeSubjectUncertaintyWritesTheRequestedDecisionTable()
+    {
+        var sources = new[] {
+            Range(10, 1, ["Reference"], [10], [20], [30], [40], [50], [60]),
+            Range(10, 4, ["Test"], [9], [21], [39], [51], [69], [81]),
+            Range(10, 7, ["Subject"], ["A"], ["A"], ["B"], ["B"], ["C"], ["C"])
+        };
+        var descriptor = AnalysisCatalog.GetById(AnalysisIds.BlandAltman);
+        using var draft = (BlandAltmanOptionDraft)new AnalysisEditorRegistry().Create(descriptor)!.Draft;
+        draft.Interval = AgreementCiMethod.Jackknife;
+        draft.UseDecisionLimits = true;
+        draft.LowerText = "-30";
+        draft.UpperText = "40";
+        var host = SourceHost(sources, paired: true);
+        var workbook = new AnalysisPilotTests.Workbook(sources[0]);
+        await using var state = new AnalysisPilotState(descriptor, draft, workbook, host);
+        SetReferences(state, sources, paired: true);
+        await state.ValidateAsync();
+        await state.RunAsync();
+        var wire = CheckDocument(state);
+        await WriteAfterInspect(state, workbook);
+        Assert.AreEqual(6, state.Plots.Single().Data!.ScatterGeometry.Series.Count(series => series.Name.Contains(" CI ")));
+        Assert.AreEqual(true, FindResult(workbook.Plan!, "LoA confidence intervals within allowable limits").Value.BooleanValue);
+        Capture("bland-altman-repeated-cluster", sources, wire, workbook, host.Plots, newWorkflow: true);
+    }
+
     [DataTestMethod]
     [DataRow(false)]
     [DataRow(true)]
@@ -291,7 +504,8 @@ public sealed class AgreementWorkflowTests
         {
             state.FirstPairedReference.Edit(address[0]);
             state.SecondPairedReference.Edit(address[1]);
-            if (address.Length == 3) state.InputReference.Edit(address[2]);
+            if (address.Length >= 3) state.InputReference.Edit(address[2]);
+            if (address.Length == 4) state.TestSdReference.Edit(address[3]);
         }
         else state.InputReference.Edit(address[0]);
     }
@@ -352,16 +566,17 @@ public sealed class AgreementWorkflowTests
     }
 
     private static void Capture(string id, SpreadsheetRangeData[] sources, string document,
-        AnalysisPilotTests.Workbook workbook, IReadOnlyList<WorksheetPlot> plots)
+        AnalysisPilotTests.Workbook workbook, IReadOnlyList<WorksheetPlot> plots, bool newWorkflow = false)
     {
-        if (Environment.GetEnvironmentVariable("BESHSTAT_AGREEMENT_JS_CAPTURES") is { Length: > 0 } reciprocal)
+        if (!newWorkflow && Environment.GetEnvironmentVariable("BESHSTAT_AGREEMENT_JS_CAPTURES") is { Length: > 0 } reciprocal)
         {
             var accepted = File.ReadAllText(Path.Combine(reciprocal, id + "-js-accepted.json"));
             var rejected = File.ReadAllText(Path.Combine(reciprocal, id + "-js-rejected.json"));
             Assert.AreEqual(document, PortableOutputCodec.WriteDocument(PortableOutputCodec.ReadDocument(accepted)));
             Assert.ThrowsException<FormatException>(() => PortableOutputCodec.ReadDocument(rejected));
         }
-        if (Environment.GetEnvironmentVariable("BESHSTAT_AGREEMENT_MANAGED_CAPTURES") is not { Length: > 0 } directory) return;
+        var variable = newWorkflow ? "BESHSTAT_METHOD_AGREEMENT_MANAGED_CAPTURES" : "BESHSTAT_AGREEMENT_MANAGED_CAPTURES";
+        if (Environment.GetEnvironmentVariable(variable) is not { Length: > 0 } directory) return;
         Directory.CreateDirectory(directory);
         File.WriteAllText(Path.Combine(directory, id + "-workflow.json"),
             JsonSerializer.Serialize(new { sources, document, plan = workbook.Plan, intent = workbook.Intent, plots },

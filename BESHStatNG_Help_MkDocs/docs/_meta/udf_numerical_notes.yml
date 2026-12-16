@@ -1,4 +1,22 @@
 # Authored development-source corrections. ExcelFunction attributes remain export authority.
+BESH.AGREE.BLANDALTMAN_FIT:
+  remarks: |
+    Bland–Altman summarizes agreement from paired observations. With raw differences, each difference is test Y minus reference X. The simple result reports the mean and sample SD of differences and the limits `bias ± 1.96 × SD`. Alpha sets the confidence level of reported intervals around these estimates.
+
+    Percentage scales divide the signed difference by the selected mean, reference or test measurement and require a nonzero denominator. The natural log-ratio scale requires both measurements to be strictly positive. Missing or invalid measurement rows are removed pairwise. Repeated analysis with subject identifiers uses pooled within-subject variation in the limits.
+
+    Worksheet options and the Office editor have different acquisition and validation boundaries. See [the method guide](../methods/bland-altman.md) for worked examples, source alignment and the current Office uncertainty restrictions.
+BESH.AGREE.DEMING_FIT:
+  remarks: |
+    Deming fits measurement pairs with uncertainty on both axes. With an estimated intercept, the reported line has the form `y = a + b x`. The constant-ratio argument uses `lambda = sigma_x^2 / sigma_y^2`. Pointwise SDs are in each measurement's original units and belong to the same retained pair. Constant CVs are positive fractions and scale the magnitudes of the observed measurements.
+
+    The worksheet report includes the fit, intervals and diagnostics. Use `BESH.AGREE.DEMING_COEF` for the coefficient spill, in slope then intercept order. See [the method guide](../methods/deming-regression.md) for the worked example and Office validation and inference restrictions.
+
+    ### Other agreement worksheet options
+
+    ICC worksheet functions default to ICC21. The native analysis dialog and Office candidate open at ICC(1,1). The Office Passing–Bablok analysis keeps fixed 95% coefficient intervals independently of global settings. Worksheet Passing–Bablok functions retain their documented alpha argument. See the worked [Passing–Bablok](../methods/passing-bablok-regression.md) and [ICC](../methods/intraclass-correlation-coefficients.md) examples for reproducible values and boundary notes.
+
+    Passing–Bablok coefficient spills retain the finite fit when an interval is unavailable. An unbounded limit is labeled separately from a missing interval. ICC coefficient and repeatability spills retain their existing dimensions and identify unavailable values. The scalar ICC function uses the worksheet numerical error for an undefined coefficient.
 BESH.DIST.PRTRNG:
   remarks: |
     The supported lower CDF uses finite-degree chi-square scale mixing and

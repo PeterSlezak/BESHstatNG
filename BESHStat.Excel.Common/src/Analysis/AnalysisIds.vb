@@ -30,6 +30,8 @@ Option Strict On
         Public Const MantelHaenszel As String = "contingency.mantel-haenszel"
         Public Const PassingBablok As String = "agreement.passing-bablok"
         Public Const Icc As String = "agreement.icc"
+        Public Const Deming As String = "agreement.deming"
+        Public Const BlandAltman As String = "agreement.bland-altman"
         Public Const SampleSizePairedTTest As String = "sample-size.paired-t-test"
         Public Const SampleSizeUnpairedTTest As String = "sample-size.unpaired-t-test"
         Public Const SampleSizeSingleProportion As String = "sample-size.single-proportion"

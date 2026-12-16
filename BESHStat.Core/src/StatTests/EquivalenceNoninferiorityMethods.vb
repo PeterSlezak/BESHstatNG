@@ -691,7 +691,11 @@ Namespace equivalencetests
                 Throw New ArgumentOutOfRangeException(NameOf(lowerAllowableBias), "Lower allowable bias must not exceed the upper allowable bias.")
             End If
 
-            Return AssessConfidenceIntervalAgainstMargins(blandAltmanResult.BiasCI, lowerAllowableBias, upperAllowableBias)
+            Dim assessment = AssessConfidenceIntervalAgainstMargins(blandAltmanResult.BiasCI, lowerAllowableBias, upperAllowableBias)
+            If Not HasBlandConfidenceInterval(blandAltmanResult.BiasCI) Then
+                assessment.Conclusion = "The bias confidence interval is unavailable. The point estimate can be compared with the allowable limits."
+            End If
+            Return assessment
         End Function
 
         ''' <summary>
@@ -716,16 +720,20 @@ Namespace equivalencetests
                 Throw New ArgumentOutOfRangeException(NameOf(lowerAllowableLimit), "Lower allowable limit must not exceed the upper allowable limit.")
             End If
 
-            Dim biasAssessment As MarginCiAssessmentResult = AssessConfidenceIntervalAgainstMargins(blandAltmanResult.BiasCI, lowerAllowableLimit, upperAllowableLimit)
+            Dim biasAssessment As MarginCiAssessmentResult = AssessAllowableBias(blandAltmanResult, lowerAllowableLimit, upperAllowableLimit)
 
             Dim observedLoAOk As Boolean = (blandAltmanResult.LowerLoACI.Estimate >= lowerAllowableLimit AndAlso
                                     blandAltmanResult.UpperLoACI.Estimate <= upperAllowableLimit)
 
-            Dim loaCiOk As Boolean = (blandAltmanResult.LowerLoACI.LowerLimit >= lowerAllowableLimit AndAlso
+            Dim loaCiAvailable = HasBlandConfidenceInterval(blandAltmanResult.LowerLoACI) AndAlso
+                HasBlandConfidenceInterval(blandAltmanResult.UpperLoACI)
+            Dim loaCiOk As Boolean = (loaCiAvailable AndAlso blandAltmanResult.LowerLoACI.LowerLimit >= lowerAllowableLimit AndAlso
                               blandAltmanResult.UpperLoACI.UpperLimit <= upperAllowableLimit)
 
             Dim conclusion As String
-            If loaCiOk AndAlso biasAssessment.IsConfidenceIntervalWithinMargins Then
+            If Not loaCiAvailable OrElse Not HasBlandConfidenceInterval(blandAltmanResult.BiasCI) Then
+                conclusion = "At least one confidence interval is unavailable. Only the available intervals and point estimates can be compared with the allowable region."
+            ElseIf loaCiOk AndAlso biasAssessment.IsConfidenceIntervalWithinMargins Then
                 conclusion = "Bias and limits of agreement, together with their confidence intervals, are within the allowable region."
             ElseIf observedLoAOk AndAlso biasAssessment.IsPointEstimateWithinMargins Then
                 conclusion = "Point estimates are within the allowable region, but the confidence intervals are wider than the limits allow."
@@ -742,6 +750,11 @@ Namespace equivalencetests
                 .AreLoAConfidenceIntervalsWithinAllowableLimits = loaCiOk,
                 .Conclusion = conclusion
             }
+        End Function
+
+        Friend Function HasBlandConfidenceInterval(interval As ConfidenceIntervalResult) As Boolean
+            Return interval IsNot Nothing AndAlso Not Double.IsInfinity(interval.LowerLimit) AndAlso
+                Not Double.IsInfinity(interval.UpperLimit) AndAlso interval.LowerLimit <= interval.UpperLimit
         End Function
 
         ' ---------------------------------------------------------------------------------

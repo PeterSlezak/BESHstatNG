@@ -1081,6 +1081,7 @@ methods:
 - key: DemingRegression
   title: Deming Regression
   slug: deming-regression
+  analysisId: agreement.deming
   short: "**Includes:** Deming (errors-in-variables) regression with configurable error ratio (λ), weighted/generalized variance models, point estimates and confidence intervals.  \nUse when both X and Y have measurement error and you want a symmetric method-comparison regression."
   ribbonIds:
   - btn10_2Deming
@@ -1095,6 +1096,7 @@ methods:
 - key: BlandAltman
   title: Bland–Altman Analysis
   slug: bland-altman
+  analysisId: agreement.bland-altman
   short: '**Includes:** Simple paired Bland–Altman analysis, repeated-measures Bland–Altman by subject, bias and limits of agreement (LoA), analytical / jackknife / bootstrap confidence intervals, optional proportional-bias check, optional allowable-bias / decision-limit reporting, raw-difference / percentage / log-ratio scales, several x-axis conventions, and Bland–Altman plots with optional subject means.'
   ribbonIds:
   - btn10_3Bland

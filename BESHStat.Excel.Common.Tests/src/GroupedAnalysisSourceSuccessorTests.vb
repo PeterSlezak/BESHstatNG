@@ -26,7 +26,16 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim categorical = GroupedAnalysisSourceSuccessor.AppendCategoricalEnums(blocked)
         Dim agreement = GroupedAnalysisSourceSuccessor.AppendAgreementEnums(categorical)
         Dim sizing = GroupedAnalysisSourceSuccessor.AppendSampleSizeEnums(agreement)
-        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), sizing)
+        Dim methodComparison = GroupedAnalysisSourceSuccessor.AppendDemingBlandAltmanEnums(sizing)
+        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), methodComparison)
+        Const methodComparisonMembers As String = "        Deming = 25" & vbLf & "        BlandAltman = 26" & vbLf
+        Dim methodComparisonText = Encoding.UTF8.GetString(methodComparison)
+        Dim methodComparisonInsertion = methodComparisonText.IndexOf(methodComparisonMembers, StringComparison.Ordinal)
+        Assert.IsTrue(methodComparisonInsertion >= 0)
+        Assert.AreEqual(methodComparisonInsertion, methodComparisonText.LastIndexOf(methodComparisonMembers, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(sizing, Encoding.UTF8.GetBytes(methodComparisonText.Remove(methodComparisonInsertion, methodComparisonMembers.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendDemingBlandAltmanEnums(agreement))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendDemingBlandAltmanEnums(sizing.Concat(New Byte() {10}).ToArray()))
         Const sizingMembers As String = "        SampleSizePairedTTest = 21" & vbLf & "        SampleSizeUnpairedTTest = 22" & vbLf &
             "        SampleSizeSingleProportion = 23" & vbLf & "        SampleSizeIndependentProportions = 24" & vbLf
         Dim sizingText = Encoding.UTF8.GetString(sizing)

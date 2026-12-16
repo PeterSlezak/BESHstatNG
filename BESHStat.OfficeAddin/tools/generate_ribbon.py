@@ -23,6 +23,7 @@ SUPPORTED = {'anova.oneway': 'BeshAnova', 'nonparametric.kruskal-wallis': 'BeshK
              'contingency.two-by-two': 'BeshTwoByTwo', 'contingency.proportions': 'BeshProportions',
              'contingency.rxc': 'BeshRxC', 'contingency.mantel-haenszel': 'BeshMantelHaenszel',
              'agreement.passing-bablok': 'BeshPassingBablok', 'agreement.icc': 'BeshIcc',
+             'agreement.deming': 'BeshDeming', 'agreement.bland-altman': 'BeshBlandAltman',
              'sample-size.paired-t-test': 'BeshSampleSizePairedTTest',
              'sample-size.unpaired-t-test': 'BeshSampleSizeUnpairedTTest',
              'sample-size.single-proportion': 'BeshSampleSizeSingleProportion',

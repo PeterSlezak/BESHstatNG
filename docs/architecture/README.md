@@ -39,6 +39,10 @@ Current source-to-Help, UDF signature, host-availability and evidence dispositio
 
 For native captures with physical evidence, the Windows adapter binds the evaluated measurements from the existing importer to the selected roles before fitting. Known-pointwise Deming also binds the two SD selections to their roles and to each retained pair's physical row. Physical origins and excluded observations are reported only where acquisition retained the evidence. The internal ICC compatibility route for complete blocks still carries its deferred provenance limitation.
 
+The Deming and Bland–Altman Office adapters use distinct typed handlers over the same detached agreement frame. The first uses X/Y overlap to admit pairs and checks companion SD coverage against each admitted row. The second keeps subject IDs with their original rows. The Office scatter document binds fit and limits lines to the stored report. The lifecycle retires stale source leases and write consent and uses the existing worksheet writer for all consented output.
+
+Deming degeneracy and bootstrap eligibility are decided in Core and carried through the report from the same fit. Bland–Altman uses the requested mode before admitting rows by subject. It preserves the pair-weighted bias and within-subject limits and determines interval availability separately for the bias and each limit. The Office writer can deliver available estimates without decision limits. It refuses a requested decision-limit assessment with unavailable uncertainty. Both portable readers check the trend table against the recorded mode and reject ordinary inference in a repeated report.
+
 Passing–Bablok freezes the coefficients, confidence limits, mode and alpha when the Core fit completes. Its prepared tables, intervals and plot come from that completion. The native output path checks overwrite consent, writes the tables and then draws the owned chart.
 
 See the [Help implementation notes](../../BESHStatNG_Help_MkDocs/docs/implementation-notes.md#agreement-input-and-result-foundation) for examples and the managed/passive transport limits.

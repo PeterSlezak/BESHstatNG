@@ -446,7 +446,7 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
             if (scope.Office?.context?.requirements?.isSetSupported("ExcelApi", "1.17") !== true || !scope.crypto?.randomUUID) fail("office.unsupported-api");
             const rectangle = shape === "icc";
             if (!Array.isArray(sources) || (rectangle ? sources.length !== 1
-                : sources.length !== 2 && !(shape === "agreement-pairs" && sources.length === 3))) fail("input.invalid-reference");
+                : sources.length !== 2 && !(shape === "agreement-pairs" && [3, 4].includes(sources.length)))) fail("input.invalid-reference");
             const parts = sources.map(item => {
                 const ref = item?.reference;
                 if (!ref || (rectangle ? !integer(ref.columnCount, MAX) : ref.columnCount !== 1) ||
@@ -460,9 +460,11 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
                 return { reference, meta: { ...reference.meta } };
             });
             const metadata = parts.map(part => part.meta), first = metadata[0];
+            // Pointwise SD coverage is checked against admitted X/Y rows in Common.
+            const overlap = shape === "agreement-pairs" && metadata.length === 4 ? metadata.slice(0, 2) : metadata;
             if (!rectangle && (metadata.some(part => part.worksheetId !== first.worksheetId || part.worksheetName !== first.worksheetName) ||
                 new Set(metadata.map(part => part.startColumn)).size !== metadata.length ||
-                Math.max(...metadata.map(part => part.startRow)) > Math.min(...metadata.map(part => part.startRow + part.rowCount - 1))))
+                Math.max(...overlap.map(part => part.startRow)) > Math.min(...overlap.map(part => part.startRow + part.rowCount - 1))))
                 fail("input.paired-alignment");
             if (metadata.reduce((cells, part) => cells + part.rowCount * part.columnCount, 0) > MAX) fail("input.total-cells");
             const pinned = { epoch, document: document(), token: token(), callback, parts, meta: first, paired: true };

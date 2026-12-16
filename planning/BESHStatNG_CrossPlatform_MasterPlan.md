@@ -2,6 +2,14 @@
 
 **Revision 2.34 · 13 December 2026 · Current progress update and new planned 07.11 — R-compatible Cox proportional hazards assumption tests.**
 
+## Current status — 16 December 2026
+
+The owner integrated the accepted 05.21–05.22 corrective candidate directly at `0d15214234465f1a9f44a4146c14ff82f2d40c73`. Local main and the recorded remote-tracking ref identify the exact reviewed tree `1aa77dceaf8e1b507add3eb063dc4d3d8c657637` with 4,197 entries and 78 changed paths from the 05.19–05.20 base. Accepted progress is **22/31 (71.0%) in Phase 05** and **148/240 (61.7%) overall**.
+
+The owner authorized combined development of 05.23 Deming regression and 05.24 Bland–Altman agreement, both depending on 05.19. Each retains a separate scientific verdict and remains pending owner acceptance. Projected progress after acceptance and integration of both is **24/31** and **150/240**. Public activation of advanced sizing remains in later planned scope. Phase 04A remains closed, the retained R-compatible FFH decision still applies, and 07.11 remains planned.
+
+The owner approved the bounded 05.23 and 05.24 scientific corrections after reviewing the held candidate. The same corrected calculations serve Core, Windows, worksheet and Office use. The repeated Bland–Altman limits remain within-subject estimates, and unsupported analytical limit intervals remain unavailable. The exact Bland–Altman BCa tie convention is retained.
+
 ## Current status — 15 December 2026, following 05.17–05.18 integration
 
 Integrated main `29a9e46bfc4131fff7b762b5c6661e628599c8e4` matches the owner-reviewed Passing–Bablok and ICC tree `ce7047265be1fb60ef37fa4020bc500a52fb3421`. Owner-accepted progress is **20/31 (64.5%) in Phase 05** and **146/240 (60.8%) overall**. D2g remains declined with the retained R-compatible limitation.

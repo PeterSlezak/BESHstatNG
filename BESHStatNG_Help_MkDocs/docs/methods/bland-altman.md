@@ -1,5 +1,37 @@
 # Bland–Altman Analysis
 
+## Office development workflow
+
+Select reference X, test Y and, for repeated observations, a subject ID column. **Validate input** pairs the columns on the same physical worksheet row. Simple mode uses the measurement pairs independently of ID values. Automatic and Repeated modes with an ID range use the overlap with that range and exclude rows with missing IDs. **Run analysis** captures a single completed report. Inspect the report and destination, then explicitly consent to write.
+
+Raw differences are test minus reference. Mean, reference and test percentages use the signed denominator specified by the scale. Zero denominators are ineligible. Log-ratio analysis requires both values to be positive and reports natural-log units. Exponentiating a log difference gives the test/reference ratio. The X-axis selector controls the horizontal quantity independently of the difference definition.
+
+Automatic mode without an ID range uses Simple and reports why. Explicit Repeated mode requires usable IDs even when fallback is enabled. A malformed supplied ID range is a validation error. Valid IDs that leave too few eligible repeated groups follow the selected fallback setting. Singletons contribute to the pair-weighted bias and observation plot. They contribute no within-subject variance and may be absent from the subject-mean plot.
+
+The limits use bias ± 1.96 SD. Alpha controls confidence around the estimates. Repeated **within-subject limits of agreement** exclude between-subject variability and cannot establish agreement for a new subject. Repeated analytical results provide a subject-based bias interval. Analytical uncertainty for the two within-subject limits is unavailable. Use an estimable whole-subject resampling interval to assess uncertainty in those limits.
+
+The trend checkbox controls the trend table and plot. For repeated observations the trend is descriptive, with slope only. The report marks unavailable intervals and dependent decisions. If decision limits are selected and a required interval is unavailable, the Office workflow blocks the write. A report without decision limits can be written with its available estimates and intervals.
+
+### Worked raw-difference example
+
+Select Simple, raw differences, mean X-axis, analytical Student-t intervals and alpha 0.05.
+
+| X | Y | Y − X |
+|---:|---:|---:|
+| 8 | 11 | 3 |
+| 10 | 9 | −1 |
+| 12 | 16 | 4 |
+| 15 | 17 | 2 |
+| 20 | 25 | 5 |
+
+Expected bias **2.6**, SD **2.3021728866**, lower limit **−1.9122588578** and upper limit **7.1122588578**. The 95% bias confidence interval is **[−0.2585251910, 5.4585251910]**. The rightmost point is **(22.5, 5)**.
+
+For repeated X=(10, 20, 30, 40, 50, 60), Y=(9, 21, 39, 51, 69, 81), and IDs=(A, A, B, B, C, C), the subject means are 0, 10 and 20. The bias is **10**, the pooled within-subject SD is **1.4142135624**, and the within-subject limits are **7.2281414177** and **12.7718585823**. The corrected analytical bias SE is **5.7735026919** with **2** Student degrees of freedom. The earlier calculation gave **0.5773502692**.
+
+[R example](../assets/data/bland-altman.R) · [Python example](../assets/data/bland-altman.py)
+
+## Windows and worksheet reference
+
 **Includes:** simple paired Bland–Altman analysis, repeated-measures Bland–Altman by subject, raw / percentage / log-ratio scales, multiple x-axis conventions, analytical / jackknife / bootstrap confidence intervals, optional proportional-bias check, and optional **allowable-bias / decision-limit reporting**.  
 **Purpose:** assess **agreement between two paired measurement methods** and quantify the expected size of their differences in practical units.
 
@@ -383,6 +415,10 @@ Use **Analytical** when:
 - a fast formula-based interval is preferred,
 - the difference distribution is not severely non-normal.
 
+For repeated observations with independent subjects and equal replication, the analytical bias SE is the sample SD of subject means divided by the square root of the subject count. With unequal replication, the bias remains pair-weighted. An approximate cluster sandwich interval uses \(G\) independent contributing subjects, group counts \(m_g\), group sums \(T_g\) and \(N=\sum_g m_g\). Its variance is \(G\sum_g(T_g-m_g\bar d)^2/[(G-1)N^2]\). This assumes independent subjects with finite second moments of cluster sizes and sums. A dominant cluster or a small number of subjects can make the approximation weak. Student inference uses \(G-1\) degrees of freedom. Repeated analytical limit intervals remain unavailable.
+
+Repeated jackknife and BCa need all applicable whole-subject omissions for each statistic. Bias can remain estimable when an omission leaves too few groups for the within-subject limits. Bland–Altman BCa uses exact binary64 ties and midranks. In the seeded worked simple fixture, a single draw at the tie boundary gives 89 below and 8 equal in binary64, compared with 88 below and 9 equal in a higher-precision calculation. The resulting lower bound for the lower limit is about −4.61295 compared with −4.61945.
+
 #### Jackknife
 
 The current implementation supports **true jackknife confidence intervals**:
@@ -594,7 +630,7 @@ $$
 d_i = \alpha + \beta m_i + \varepsilon_i
 $$
 
-Reported output includes:
+For independent ordinary pairs with nonzero residual variability, reported output includes:
 
 - slope,
 - t statistic,
@@ -602,6 +638,8 @@ Reported output includes:
 - two-sided p-value.
 
 This is useful as a screening tool for trend in disagreement across the measurement range.
+
+With repeated observations, the optional OLS slope describes the plotted trend. The report supplies no ordinary regression SE, test, p-value or confidence band for that slope. A constant horizontal axis leaves the slope unavailable.
 
 ---
 

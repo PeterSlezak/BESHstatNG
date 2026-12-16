@@ -219,6 +219,13 @@ Public Class PairedBlockPolicyTests
         opts.AllowFallbackToSimple = False
         Assert.IsTrue(PairedOptionPolicy.ValidateBland(opts, {1.0}, {2.0}).HasErrors)
         opts.AllowFallbackToSimple = True
+        Dim omittedIds = PairedOptionPolicy.ValidateBland(opts, {1.0}, {2.0})
+        Assert.IsTrue(omittedIds.HasErrors)
+        Assert.IsTrue(omittedIds.Issues.Any(Function(issue) issue.Code = "bland.subjects.required"))
+        opts.SubjectIds = {Nothing}
+        Assert.IsTrue(PairedOptionPolicy.ValidateBland(opts, {1.0}, {2.0}).Issues.Any(
+            Function(issue) issue.Code = "bland.subjects.unusable"))
+        opts.SubjectIds = {CObj("s")}
         Assert.IsTrue(PairedOptionPolicy.ValidateBland(opts, {1.0}, {2.0}).IsValid)
         opts.SubjectIds = {CObj("s"), CObj("s")}
         Assert.IsTrue(PairedOptionPolicy.ValidateBland(opts, {1.0}, {2.0}).HasErrors)

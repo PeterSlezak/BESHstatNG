@@ -235,6 +235,14 @@ Imports System.Threading
                     AnalysisIds.PassingBablok, AddressOf PassingBablokApplicationService.RunRange, AddressOf WrapPassingBablok),
                 New TypedAnalysisHandler(Of PreparedAgreementPairs, PassingBablokAnalysisOptions, PassingBablokAnalysisResult)(
                     AnalysisIds.PassingBablok, AddressOf PassingBablokApplicationService.Run, AddressOf WrapPassingBablok),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, DemingAnalysisOptions, DemingAnalysisResult)(
+                    AnalysisIds.Deming, AddressOf DemingApplicationService.RunRange, AddressOf WrapDeming),
+                New TypedAnalysisHandler(Of PreparedAgreementPairs, DemingAnalysisOptions, DemingAnalysisResult)(
+                    AnalysisIds.Deming, AddressOf DemingApplicationService.Run, AddressOf WrapDeming),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, BlandAltmanAnalysisOptions, BlandAltmanAnalysisResult)(
+                    AnalysisIds.BlandAltman, AddressOf BlandAltmanApplicationService.RunRange, AddressOf WrapBlandAltman),
+                New TypedAnalysisHandler(Of PreparedAgreementPairs, BlandAltmanAnalysisOptions, BlandAltmanAnalysisResult)(
+                    AnalysisIds.BlandAltman, AddressOf BlandAltmanApplicationService.Run, AddressOf WrapBlandAltman),
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, IccAnalysisOptions, IccAnalysisResult)(
                     AnalysisIds.Icc, AddressOf IccApplicationService.RunRange, AddressOf WrapIcc),
                 New TypedAnalysisHandler(Of PreparedAgreementIcc, IccAnalysisOptions, IccAnalysisResult)(
@@ -387,6 +395,18 @@ Imports System.Threading
         Private Shared Function RequirePrepared(Of T As SpreadsheetAnalysisInput)(parsed As SpreadsheetTypedParseResult(Of T)) As T
             If Not parsed.Success Then Throw New ArgumentException(String.Join(" ", parsed.Validation.Issues.Select(Function(issue) issue.Message)))
             Return parsed.Data
+        End Function
+
+        Private Shared Function WrapDeming(detail As DemingAnalysisResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.Deming,
+                detail.Tables.Select(Function(table) table.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function WrapBlandAltman(detail As BlandAltmanAnalysisResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.BlandAltman,
+                detail.Tables.Select(Function(table) table.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
         End Function
 
         Private Shared Function WrapPassingBablok(detail As PassingBablokAnalysisResult) As SpreadsheetAnalysisResult

@@ -220,6 +220,9 @@ Namespace WorksheetFunctions
         ''' Use this function when you want the full formatted worksheet report. Use <c>BESH.AGREE.DEMING_COEF</c>
         ''' when you only want slope and intercept estimates with confidence intervals.
         ''' </para>
+        ''' <para>The classical fit uses the leading error-scaled direction. Through-origin fits hold the intercept at zero and show no intercept interval.
+        ''' Deming bootstrap uses exactly the requested attempts, with no replacement for a rejected fit. At least 200 usable draws and 90% usable attempts
+        ''' are needed. BCa also needs a valid bias correction and acceleration. Otherwise the report retains the valid point fit and reports unavailable intervals.</para>
         ''' </remarks>
         <ExcelFunction(
             Name:="BESH.AGREE.DEMING_FIT",
@@ -255,7 +258,7 @@ Namespace WorksheetFunctions
                     .FitIntercept = GetOptionalBool(fitIntercept, True),
                     .CVx = ParseOptionalNullableDouble(cvX),
                     .CVy = ParseOptionalNullableDouble(cvY),
-                    .BootstrapReplicates = Math.Max(200, GetOptionalInt(bootstrapReplicates, 2000))
+                    .BootstrapReplicates = GetOptionalInt(bootstrapReplicates, 2000)
                 }
                 If Not IsMissingArg(sdX) Then opts.SDx = data.SDx
                 If Not IsMissingArg(sdY) Then opts.SDy = data.SDy
@@ -294,6 +297,8 @@ Namespace WorksheetFunctions
         ''' The slope quantifies proportional difference between methods; the intercept quantifies systematic offset.
         ''' When <paramref name="fitIntercept"/> is FALSE, the fitted line is constrained to pass through the origin.
         ''' </para>
+        ''' <para>Bootstrap uses exactly the requested attempts and needs at least 200 usable draws and 90% usable attempts.
+        ''' This fixed-shape result shows unavailable bounds as missing values. Use <c>BESH.AGREE.DEMING_FIT</c> for resampling diagnostics.</para>
         ''' </remarks>
         <ExcelFunction(
             Name:="BESH.AGREE.DEMING_COEF",
@@ -327,7 +332,7 @@ Namespace WorksheetFunctions
                     .FitIntercept = GetOptionalBool(fitIntercept, True),
                     .CVx = ParseOptionalNullableDouble(cvX),
                     .CVy = ParseOptionalNullableDouble(cvY),
-                    .BootstrapReplicates = Math.Max(200, GetOptionalInt(bootstrapReplicates, 2000))
+                    .BootstrapReplicates = GetOptionalInt(bootstrapReplicates, 2000)
                 }
                 If Not IsMissingArg(sdX) Then opts.SDx = data.SDx
                 If Not IsMissingArg(sdY) Then opts.SDy = data.SDy
@@ -387,6 +392,9 @@ Namespace WorksheetFunctions
         ''' The function can also run a repeated-measures version when <paramref name="subjectIds"/> is supplied, allowing within-subject variation
         ''' to drive the agreement limits rather than treating every row as fully independent.
         ''' </para>
+        ''' <para>The repeated within-subject limits exclude between-subject variability. The analytical bias interval uses independent subjects.
+        ''' Within-subject analytical limit intervals are unavailable. Jackknife and BCa need all applicable subject omissions for each statistic.
+        ''' Simple mode uses measurement pairs independently of ID values. Explicit Repeated mode requires usable IDs and the optional trend is descriptive.</para>
         ''' <para>
         ''' Important assumptions depend on the chosen scale:
         ''' </para>
@@ -425,7 +433,8 @@ Namespace WorksheetFunctions
             <ExcelArgument(Name:="randomSeed", Description:="Optional random seed used by bootstrap CI methods.")> Optional randomSeed As Object = Nothing,
             <ExcelArgument(Name:="varNames", Description:="Optional names as comma-separated text or 1-row/1-column range.")> Optional varNames As Object = Nothing) As Object
             Try
-                Dim input = Global.BESHStatNG.UdfDataImport.TryGetAlignedNumericWithOptionalCategory(x, y, subjectIds, requireCategory:=False)
+                Dim input = Global.BESHStatNG.UdfDataImport.TryGetAlignedNumericWithOptionalCategory(x, y, subjectIds,
+                    requireCategory:=False, preserveMissingCategory:=True)
                 If input.Error.HasValue Then Return input.Error.Value
                 If input.X Is Nothing OrElse input.X.Length < 2 Then Return ExcelError.ExcelErrorNum
                 Dim names() As String = ParametricUDFs.ResolveNames(varNames, input.DetectedNames, 2, "Method")
@@ -497,7 +506,8 @@ Namespace WorksheetFunctions
             <ExcelArgument(Name:="bootstrapReplicates", Description:="Optional bootstrap replicate count.")> Optional bootstrapReplicates As Object = Nothing,
             <ExcelArgument(Name:="randomSeed", Description:="Optional random seed used by bootstrap CI methods.")> Optional randomSeed As Object = Nothing) As Object
             Try
-                Dim input = Global.BESHStatNG.UdfDataImport.TryGetAlignedNumericWithOptionalCategory(x, y, subjectIds, requireCategory:=False)
+                Dim input = Global.BESHStatNG.UdfDataImport.TryGetAlignedNumericWithOptionalCategory(x, y, subjectIds,
+                    requireCategory:=False, preserveMissingCategory:=True)
                 If input.Error.HasValue Then Return input.Error.Value
                 If input.X Is Nothing OrElse input.X.Length < 2 Then Return ExcelError.ExcelErrorNum
 
@@ -555,7 +565,8 @@ Namespace WorksheetFunctions
             <ExcelArgument(Name:="plotMode", Description:="Optional plot mode: all | means | both.")> Optional plotMode As Object = Nothing,
             <ExcelArgument(Name:="randomSeed", Description:="Optional random seed for bootstrap-enabled modes.")> Optional randomSeed As Object = Nothing) As Object
             Try
-                Dim input = Global.BESHStatNG.UdfDataImport.TryGetAlignedNumericWithOptionalCategory(x, y, subjectIds, requireCategory:=False)
+                Dim input = Global.BESHStatNG.UdfDataImport.TryGetAlignedNumericWithOptionalCategory(x, y, subjectIds,
+                    requireCategory:=False, preserveMissingCategory:=True)
                 If input.Error.HasValue Then Return input.Error.Value
                 If input.X Is Nothing OrElse input.X.Length < 2 Then Return ExcelError.ExcelErrorNum
 
@@ -680,13 +691,13 @@ Namespace WorksheetFunctions
                     {"Model actually used", If(fit.UsedRepeatedModel, "Repeated-measures Bland–Altman", "Ordinary paired Bland–Altman")},
                     {"Difference scale", UdfDataImport.DescribeBlandAltmanScale(UdfDataImport.ParseBlandAltmanScale(scale, Global.BESHStatNG.Core.Agreement.BlandAltmanScale.RawDifference))},
                     {"Bias estimate", assessment.Estimate},
-                    {Global.BESHStatNG.Excel.Common.UdfOutputTablesReports.SafeCiLabel(assessment.ConfidenceInterval), Global.BESHStatNG.Excel.Common.UdfOutputTablesReports.SafeCiText(assessment.ConfidenceInterval)},
+                    {Global.BESHStatNG.Excel.Common.UdfOutputTablesReports.SafeCiLabel(assessment.ConfidenceInterval), BlandAgreementDecisionLimits.ConfidenceText(assessment.ConfidenceInterval)},
                     {"Lower allowable bias", assessment.LowerMargin},
                     {"Upper allowable bias", assessment.UpperMargin},
                     {"Point estimate within allowable limits", assessment.IsPointEstimateWithinMargins},
-                    {"Confidence interval within allowable limits", assessment.IsConfidenceIntervalWithinMargins},
-                    {"Lower limit supported by CI", assessment.SupportsLowerNonInferiority},
-                    {"Upper limit supported by CI", assessment.SupportsUpperNonInferiority},
+                    {"Confidence interval within allowable limits", BlandAgreementDecisionLimits.ConfidenceDecision(assessment.IsConfidenceIntervalWithinMargins, assessment.ConfidenceInterval)},
+                    {"Lower limit supported by CI", BlandAgreementDecisionLimits.ConfidenceDecision(assessment.SupportsLowerNonInferiority, assessment.ConfidenceInterval)},
+                    {"Upper limit supported by CI", BlandAgreementDecisionLimits.ConfidenceDecision(assessment.SupportsUpperNonInferiority, assessment.ConfidenceInterval)},
                     {"Conclusion", assessment.Conclusion}
                 }
                 Return BuildResultTable("Bland–Altman Allowable-Bias Assessment", body)
@@ -793,16 +804,16 @@ Namespace WorksheetFunctions
                     {"Model actually used", If(fit.UsedRepeatedModel, "Repeated-measures Bland–Altman", "Ordinary paired Bland–Altman")},
                     {"Difference scale", UdfDataImport.DescribeBlandAltmanScale(UdfDataImport.ParseBlandAltmanScale(scale, Global.BESHStatNG.Core.Agreement.BlandAltmanScale.RawDifference))},
                     {"Bias estimate", fit.BiasCI.Estimate},
-                    {"Bias confidence interval", Global.BESHStatNG.Excel.Common.UdfOutputTablesReports.SafeCiText(fit.BiasCI)},
-                    {"Lower limit of agreement", fit.LowerLoACI.Estimate},
-                    {"Lower LoA confidence interval", Global.BESHStatNG.Excel.Common.UdfOutputTablesReports.SafeCiText(fit.LowerLoACI)},
-                    {"Upper limit of agreement", fit.UpperLoACI.Estimate},
-                    {"Upper LoA confidence interval", Global.BESHStatNG.Excel.Common.UdfOutputTablesReports.SafeCiText(fit.UpperLoACI)},
+                    {"Bias confidence interval", BlandAgreementDecisionLimits.ConfidenceText(fit.BiasCI)},
+                    {If(fit.UsedRepeatedModel, "Lower within-subject limit of agreement", "Lower limit of agreement"), fit.LowerLoACI.Estimate},
+                    {"Lower LoA confidence interval", BlandAgreementDecisionLimits.ConfidenceText(fit.LowerLoACI)},
+                    {If(fit.UsedRepeatedModel, "Upper within-subject limit of agreement", "Upper limit of agreement"), fit.UpperLoACI.Estimate},
+                    {"Upper LoA confidence interval", BlandAgreementDecisionLimits.ConfidenceText(fit.UpperLoACI)},
                     {"Lower allowable limit", assessment.LowerAllowableLimit},
                     {"Upper allowable limit", assessment.UpperAllowableLimit},
-                    {"Bias confidence interval within allowable limits", assessment.BiasAssessment.IsConfidenceIntervalWithinMargins},
+                    {"Bias confidence interval within allowable limits", BlandAgreementDecisionLimits.ConfidenceDecision(assessment.BiasAssessment.IsConfidenceIntervalWithinMargins, fit.BiasCI)},
                     {"Observed limits of agreement within allowable limits", assessment.AreObservedLoAWithinAllowableLimits},
-                    {"LoA confidence intervals within allowable limits", assessment.AreLoAConfidenceIntervalsWithinAllowableLimits},
+                    {"LoA confidence intervals within allowable limits", BlandAgreementDecisionLimits.ConfidenceDecision(assessment.AreLoAConfidenceIntervalsWithinAllowableLimits, fit.LowerLoACI, fit.UpperLoACI)},
                     {"Conclusion", assessment.Conclusion}
                 }
                 Return BuildResultTable("Bland–Altman Decision-Limit Assessment", body)

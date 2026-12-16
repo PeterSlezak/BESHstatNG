@@ -49,6 +49,20 @@ test("Passing–Bablok acquires ordered X, Y and optional group as one watched s
     } finally { await kit.transport.dispose(); }
 });
 
+test("Pointwise Deming acquires four roles and preserves a separately offset SD selection", async () => {
+    const kit = await setup([reference(1, 21, 5), reference(9, 20, 7), reference(5, 23, 3), reference(6, 24, 2)]);
+    try {
+        kit.state.setCell(24, 5, 0.25);
+        const source = await kit.transport.readAgreementSources(kit.selections, true);
+        assert.equal(source.code, "workbook.ok");
+        assert.deepEqual(source.parts.map(p => [p.metadata.startRow, p.metadata.startColumn]), [[21, 1], [20, 9], [23, 5], [24, 6]]);
+        assert.equal(source.parts[2].rows[1][0].numberValue, 0.25);
+        kit.state.setCell(24, 5, 0.5);
+        assert.equal((await kit.transport.checkSource(source.sourceToken)).code, "user.document-changed");
+        assert.equal(kit.state.mutations, 0);
+    } finally { await kit.transport.dispose(); }
+});
+
 test("ICC acquires one subject-by-rater rectangle and invalidates on an edited internal rater cell", async () => {
     const kit = await setup([reference(4, 17, 3, 3)]);
     try {

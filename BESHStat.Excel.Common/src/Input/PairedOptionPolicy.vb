@@ -72,11 +72,14 @@ Imports System.Collections.Generic
             If Not [Enum].IsDefined(GetType(Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode), options.Mode) Then Add(issues, "bland.mode", "Unknown mode.", "options.mode")
             If Not [Enum].IsDefined(GetType(Global.BESHStatNG.Core.Agreement.AgreementCiMethod), options.CiMethod) Then Add(issues, "bland.ci", "Unknown interval method.", "options.ci")
             If options.SubjectIds IsNot Nothing AndAlso options.SubjectIds.Length <> x.Count Then Add(issues, "bland.subjects", "Subject IDs must match the paired observations.", "options.subjectIds")
-            If options.Mode = Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode.RepeatedBySubject AndAlso options.SubjectIds Is Nothing AndAlso Not options.AllowFallbackToSimple Then Add(issues, "bland.subjects.required", "Repeated mode requires subject IDs when fallback is disabled.", "options.subjectIds")
+            If options.Mode = Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode.RepeatedBySubject AndAlso options.SubjectIds Is Nothing Then
+                Add(issues, "bland.subjects.required", "Explicit Repeated mode requires a usable subject ID range. Supply IDs or choose Automatic or Simple.", "options.subjectIds")
+            End If
+            Dim usableSubjects = 0
+            Dim requiresSubject = options.Mode <> Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode.SimplePairs AndAlso
+                options.SubjectIds IsNot Nothing AndAlso options.SubjectIds.Length = x.Count
             For i = 0 To x.Count - 1
-                Dim requiresSubject = options.Mode = Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode.RepeatedBySubject OrElse
-                    (options.Mode = Global.BESHStatNG.Core.Agreement.RepeatedBlandAltmanMode.Auto AndAlso options.SubjectIds IsNot Nothing)
-                If requiresSubject AndAlso options.SubjectIds IsNot Nothing AndAlso options.SubjectIds.Length = x.Count Then
+                If requiresSubject Then
                     Dim subject = options.SubjectIds(i)
                     If subject Is Nothing OrElse Convert.IsDBNull(subject) OrElse
                         (TypeOf subject Is String AndAlso String.IsNullOrWhiteSpace(DirectCast(subject, String))) Then
@@ -89,15 +92,17 @@ Imports System.Collections.Generic
                     issues.Add(New SpreadsheetValidationIssue("bland.pair.filtered", SpreadsheetValidationSeverity.Warning, "Nonfinite whole pair is filtered by the engine.", "input.pairs", i + 1))
                     Continue For
                 End If
-                Dim invalid As Boolean = False
-                Select Case options.Scale
-                    Case Global.BESHStatNG.Core.Agreement.BlandAltmanScale.PercentOfMean : invalid = invalid OrElse (x(i) + y(i)) * 0.5 = 0
-                    Case Global.BESHStatNG.Core.Agreement.BlandAltmanScale.PercentOfReference : invalid = invalid OrElse x(i) = 0
-                    Case Global.BESHStatNG.Core.Agreement.BlandAltmanScale.PercentOfTest : invalid = invalid OrElse y(i) = 0
-                    Case Global.BESHStatNG.Core.Agreement.BlandAltmanScale.LogRatio : invalid = invalid OrElse x(i) <= 0 OrElse y(i) <= 0
-                End Select
-                If invalid Then issues.Add(New SpreadsheetValidationIssue("bland.scale.domain", SpreadsheetValidationSeverity.Error, "Paired values are outside the active scale's domain.", "input.pairs", i + 1))
+                If requiresSubject Then usableSubjects += 1
+                Dim difference As Double, axis As Double, detail As String = Nothing
+                If [Enum].IsDefined(GetType(Global.BESHStatNG.Core.Agreement.BlandAltmanXAxisMode), options.XAxisMode) AndAlso
+                    Not Global.BESHStatNG.Core.Agreement.BlandAltmanAgreement.TryTransformPair(x(i), y(i), options, difference, axis, detail) Then
+                    Dim code = If(detail.Contains("supported numeric range"), "bland.scale.nonfinite", "bland.scale.domain")
+                    issues.Add(New SpreadsheetValidationIssue(code, SpreadsheetValidationSeverity.Error, detail, "input.pairs", i + 1))
+                End If
             Next
+            If requiresSubject AndAlso usableSubjects = 0 Then
+                Add(issues, "bland.subjects.unusable", "The selected subject range has no usable IDs on complete pairs. Supply aligned IDs or choose Simple.", "options.subjectIds")
+            End If
             Return New SpreadsheetValidationReport(issues)
         End Function
 

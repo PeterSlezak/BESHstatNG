@@ -22,10 +22,10 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub Registry_CoversEveryImplementedDescriptorAndBothInputShapes()
         AnalysisHandlerRegistry.ValidateRegistrations(AnalysisCatalog.All, AnalysisHandlerRegistry.All)
-        Assert.AreEqual(48, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(52, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Select(Function(h) h.InputType).ToArray())
-        Assert.AreEqual(24, AnalysisCatalog.All.Count)
+        Assert.AreEqual(26, AnalysisCatalog.All.Count)
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
             AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.PairedTTest).Select(Function(h) h.InputType).ToArray())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
@@ -149,6 +149,17 @@ Public Class AnalysisHandlerRegistryTests
     End Function
 
     Private Shared Function AgreementShapes(id As String) As (SpreadsheetAnalysisInput, SpreadsheetAnalysisInput)
+        If id = AnalysisIds.Deming OrElse id = AnalysisIds.BlandAltman Then
+            Dim data = ContingencyInputPolicy.NumericSnapshot({{1R, 5R}, {2R, 4R}, {4R, 11R}, {7R, 12R},
+                {9R, 18R}, {13R, 22R}, {16R, 25R}, {20R, 31R}})
+            Dim frame = SpreadsheetSelectionTransport.Capture(data).Data
+            Dim roles As New AgreementPairRoles(0, 1)
+            Dim typed = If(id = AnalysisIds.Deming, AgreementPairPreparation.PrepareNumeric(frame, roles, SpreadsheetHeaderMode.None,
+                SpreadsheetIncompleteObservationPolicy.Skip, UnexpectedNumericCellPolicy.Warn),
+                AgreementPairPreparation.PrepareBlandAltman(frame, roles, SpreadsheetHeaderMode.None, UnexpectedNumericCellPolicy.Warn))
+            Assert.IsTrue(typed.Success, id)
+            Return (data, typed.Data)
+        End If
         If id = AnalysisIds.PassingBablok Then
             Dim data = ContingencyInputPolicy.NumericSnapshot({{1R, 5R}, {2R, 7R}, {3R, 9R}, {4R, 11R}, {5R, 13R}, {6R, 15R}, {7R, 17R}, {8R, 19R}})
             Dim frame = SpreadsheetSelectionTransport.Capture(data).Data
@@ -255,7 +266,7 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub DocumentationOnlyMethodsCannotDispatch()
         Assert.AreEqual(76, GeneratedMethodMetadata.All.Count)
-        Assert.AreEqual(24, AnalysisCatalog.All.Count)
+        Assert.AreEqual(26, AnalysisCatalog.All.Count)
         Dim docsOnly As AnalysisMethodMetadata = GeneratedMethodMetadata.All.First(Function(m) m.AnalysisId Is Nothing)
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         Assert.ThrowsException(Of NotSupportedException)(

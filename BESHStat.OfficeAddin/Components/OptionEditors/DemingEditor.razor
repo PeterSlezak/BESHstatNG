@@ -1,0 +1,59 @@
+@using BESHStatNG.Core.Agreement
+@using BESHStatNG.Excel.Common
+@implements IAnalysisOptionEditor<DemingOptionDraft>
+@implements IDisposable
+@inject OfficeStrings Text
+
+<fieldset>
+    <legend>@Text["DemingOptions"]</legend>
+    <label for="deming-variance">@Text["DemingVariance"]</label>
+    <select id="deming-variance" @bind="Draft.VarianceModel">
+        <option value="@DemingVarianceModel.ConstantLambda">@Text["DemingConstantLambda"]</option>
+        <option value="@DemingVarianceModel.KnownPointwiseSD">@Text["DemingPointwiseSd"]</option>
+        <option value="@DemingVarianceModel.ConstantCV">@Text["DemingConstantCv"]</option>
+    </select>
+    @if (Draft.VarianceModel == DemingVarianceModel.ConstantLambda)
+    {
+        <AgreementNumberOption Id="deming-lambda" Label="@Text["DemingLambda"]" @bind-Value="Draft.LambdaText" Valid="@Draft.LambdaValid" />
+    }
+    else if (Draft.VarianceModel == DemingVarianceModel.ConstantCV)
+    {
+        <AgreementNumberOption Id="deming-cvx" Label="@Text["DemingCvX"]" @bind-Value="Draft.CvXText" Valid="@Draft.CvXValid" />
+        <AgreementNumberOption Id="deming-cvy" Label="@Text["DemingCvY"]" @bind-Value="Draft.CvYText" Valid="@Draft.CvYValid" />
+    }
+    <BooleanOption Id="deming-intercept" Label="@Text["DemingFitIntercept"]" @bind-Value="Draft.FitIntercept" />
+    @if (!Draft.FitIntercept)
+    {
+        <p role="status">@Text["DemingOriginHeld"]</p>
+    }
+    <label for="deming-interval">@Text["AgreementCiMethod"]</label>
+    <select id="deming-interval" @bind="Draft.Interval">
+        <option value="@DemingIntervalMethod.Jackknife">@Text["AgreementJackknife"]</option>
+        @if (Draft.CanUseAnalytical)
+        {
+            <option value="@DemingIntervalMethod.AnalyticalClosedForm">@Text["DemingClosedForm"]</option>
+            <option value="@DemingIntervalMethod.AnalyticalLinnet">@Text["DemingLinnet"]</option>
+        }
+        <option value="@DemingIntervalMethod.BootstrapPercentile">@Text["AgreementBootstrapPercentile"]</option>
+        <option value="@DemingIntervalMethod.BootstrapBCa">@Text["AgreementBootstrapBca"]</option>
+    </select>
+    @if (Draft.UsesBootstrap)
+    {
+        <AgreementNumberOption Id="deming-replicates" Label="@Text["DemingBootstrapAttempts"]" @bind-Value="Draft.ReplicatesText"
+                               Integer="true" Valid="@Draft.ReplicatesValid" />
+    }
+    <label for="deming-alpha">@Text["BlockedAlpha"]</label>
+    <input id="deming-alpha" inputmode="decimal" value="@Draft.LocalAlpha(Text.Culture)"
+           @onchange="args => Draft.SetLocalAlpha(args.Value?.ToString(), Text.Culture)" />
+    @if (!Draft.IsValid)
+    {
+        <p role="alert">@Text["DemingOptionsInvalid"]</p>
+    }
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public DemingOptionDraft Draft { get; set; } = default!;
+    protected override void OnInitialized() { Text.Changed += Refresh; Draft.Changed += Refresh; }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() { Text.Changed -= Refresh; Draft.Changed -= Refresh; }
+}

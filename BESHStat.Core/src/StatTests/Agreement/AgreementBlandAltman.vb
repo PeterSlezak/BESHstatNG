@@ -3,6 +3,7 @@ Option Explicit On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
+Imports System.Numerics
 Imports BESHStatNG.Core.AppInfrastructure
 Imports BESHStatNG.Core.Resampling
 
@@ -69,6 +70,7 @@ Namespace Agreement
         Private pRepeatedIndices As List(Of Integer)
         Private pSubjectMeanIndices As List(Of Integer())
         Friend Property RecordSourceMembership As Boolean
+        Friend Property FitCancellation As Threading.CancellationToken
 
         Friend Function FittedSourceMembership() As (Observations As Integer(), RepeatedSD As Integer(), SubjectMeans As Integer()())
             If Not pIsFitted OrElse pFittedIndices Is Nothing Then Throw New InvalidOperationException("Fit source membership was not captured.")
@@ -78,6 +80,23 @@ Namespace Agreement
 
         Private pBootstrapRunInfo As ResamplingRunInfo = Nothing
         Private pJackknifeRunInfo As ResamplingRunInfo = Nothing
+        Private pWithinOmissions As (Attempted As Integer, Used As Integer)?
+        Private pTrendAnchor As (X As Double, Y As Double)?
+
+        Friend ReadOnly Property FittedTrendAnchor As (X As Double, Y As Double)?
+            Get
+                Return If(pIsFitted, pTrendAnchor, Nothing)
+            End Get
+        End Property
+
+        Friend ReadOnly Property FittedJackknifeCounts As (Attempted As Integer, Used As Integer)?
+            Get
+                If Not pIsFitted Then Return Nothing
+                If pWithinOmissions.HasValue Then Return pWithinOmissions
+                If pJackknifeRunInfo Is Nothing Then Return Nothing
+                Return (pJackknifeRunInfo.ReplicatesUsed + pJackknifeRunInfo.FailedReplicates, pJackknifeRunInfo.ReplicatesUsed)
+            End Get
+        End Property
 
         Friend ReadOnly Property FittedBootstrapSeed As Integer?
             Get
@@ -201,6 +220,7 @@ Namespace Agreement
         ''' </para>
         ''' </remarks>
         Public Function Fit(Optional randomSeed As Integer = Integer.MinValue) As BlandAltmanResult
+            FitCancellation.ThrowIfCancellationRequested()
             Dim opts As BlandAltmanOptions = NormalizeOptions(Me.Options)
             ValidateOptions(opts)
             ResetFitState()
@@ -214,6 +234,9 @@ Namespace Agreement
                 Case Else
                     requireSubjectIds = False
             End Select
+            If opts.Mode = RepeatedBlandAltmanMode.RepeatedBySubject AndAlso opts.SubjectIds Is Nothing Then
+                Throw New InvalidOperationException("Repeated Bland–Altman requires a usable subject ID range. Supply subject IDs or select Automatic or Simple.")
+            End If
 
             pFittedIndices = If(RecordSourceMembership, New List(Of Integer), Nothing)
             pRepeatedIndices = If(RecordSourceMembership, New List(Of Integer), Nothing)
@@ -223,6 +246,10 @@ Namespace Agreement
             Dim y As Double() = filtered.Test
             Dim subjectIds As Object() = filtered.SubjectIds
             pDroppedPairCount = filtered.DroppedCount
+            If requireSubjectIds AndAlso x.Length = 0 AndAlso
+                Enumerable.Range(0, pReferenceData.Length).Any(Function(i) IsFinite(pReferenceData(i)) AndAlso IsFinite(pTestData(i))) Then
+                Throw New InvalidOperationException("The selected subject ID range has no usable IDs on complete pairs. Supply aligned subject IDs or select Simple.")
+            End If
 
             If x.Length < 3 Then
                 CoreServices.Errors.LogAndThrow(New ArgumentException("Fewer than 3 complete finite pairs remain after filtering."))
@@ -236,7 +263,7 @@ Namespace Agreement
             Dim d As Double() = transformed.Differences
             Dim plotX As Double() = transformed.PlotX
             Dim n As Integer = d.Length
-            Dim bias As Double = d.Average()
+            Dim bias As Double = AgreementMean(d)
             Dim sdForLoA As Double
             Dim repeatedBetweenSubjectSD As Double = Double.NaN
             Dim repeatedSubjectMeanXAxis As Double() = Nothing
@@ -247,6 +274,9 @@ Namespace Agreement
             If Not String.IsNullOrWhiteSpace(pScaleNote) Then noteParts.Add(pScaleNote)
             noteParts.Add($"n = {n} complete finite pairs.")
             If pDroppedPairCount > 0 Then noteParts.Add($"Dropped {pDroppedPairCount} pair(s) with missing/non-finite values.")
+            If opts.Mode = RepeatedBlandAltmanMode.Auto AndAlso opts.SubjectIds Is Nothing Then
+                noteParts.Add("Automatic mode used ordinary Bland–Altman because no subject ID range was supplied.")
+            End If
 
             Dim requestedRepeated As Boolean
             Select Case opts.Mode
@@ -259,16 +289,6 @@ Namespace Agreement
             End Select
 
             If requestedRepeated Then
-                If subjectIds Is Nothing Then
-                    Dim msg As String = "Repeated Bland–Altman was requested, but no subject IDs were supplied."
-                    If opts.AllowFallbackToSimple Then
-                        sdForLoA = StatFunc.stDev(d)
-                        noteParts.Add(msg & " Ordinary Bland–Altman was used.")
-                    Else
-                        CoreServices.Errors.LogAndThrow(New InvalidOperationException(msg))
-                        Return Nothing
-                    End If
-                Else
                     Dim repeated = ComputeRepeatedStatistics(subjectIds, plotX, d, opts, pFittedIndices, pRepeatedIndices, pSubjectMeanIndices)
 
                     If repeated.UseRepeated Then
@@ -287,22 +307,22 @@ Namespace Agreement
                         repeatedSubjectObservationCounts = repeated.SubjectObservationCounts
 
                         noteParts.Add($"Repeated-measures Bland–Altman used with {pSubjectCount} subject(s).")
+                        noteParts.Add("Within-subject limits of agreement exclude between-subject variability and cannot establish agreement for a new subject.")
                         If pExcludedSubjectCount > 0 Then
                             noteParts.Add($"Excluded {pExcludedSubjectCount} subject(s) that did not meet the repeated-measures requirements.")
                         End If
                     Else
                         If opts.AllowFallbackToSimple Then
                             pUsedRepeatedModel = False
-                            sdForLoA = StatFunc.stDev(d)
+                            sdForLoA = AgreementSd(d)
                             noteParts.Add("Repeated-measures requirements were not met; ordinary Bland–Altman was used.")
                         Else
                             CoreServices.Errors.LogAndThrow(New InvalidOperationException(If(String.IsNullOrWhiteSpace(repeated.Note), "Repeated-measures requirements were not met.", repeated.Note)))
                             Return Nothing
                         End If
                     End If
-                End If
             Else
-                sdForLoA = StatFunc.stDev(d)
+                sdForLoA = AgreementSd(d)
                 If subjectIds IsNot Nothing AndAlso opts.Mode = RepeatedBlandAltmanMode.SimplePairs Then
                     noteParts.Add("Subject IDs were supplied, but ordinary Bland–Altman was explicitly requested.")
                 End If
@@ -317,24 +337,31 @@ Namespace Agreement
                         Dim boot As VectorResamplingResult = RepeatedBootstrapBlandAltmanResamplingResult(subjectIds, plotX, d, bias, pWithinSubjectSD, opts, Nothing, randomSeed)
                         pBootstrapRunInfo = boot.RunInfo
                         If opts.CiMethod = AgreementCiMethod.BootstrapBCa Then
-                            Dim jk As VectorResamplingResult = RepeatedJackknifeBlandAltmanResamplingResult(subjectIds, plotX, d, bias, pWithinSubjectSD, opts)
-                            pJackknifeRunInfo = jk.RunInfo
-                            biasCI = boot.ToScalar(0).ToBcaConfidenceInterval(opts.Alpha, jk.ToScalar(0).ResampledStatistics)
-                            loaCI = (boot.ToScalar(1).ToBcaConfidenceInterval(opts.Alpha, jk.ToScalar(1).ResampledStatistics),
-                         boot.ToScalar(2).ToBcaConfidenceInterval(opts.Alpha, jk.ToScalar(2).ResampledStatistics))
+                            Dim jk = RepeatedSubjectOmissions(subjectIds, plotX, d, opts, noteParts)
+                            biasCI = If(jk.Bias.Length = jk.Expected, boot.ToScalar(0).ToBcaConfidenceInterval(opts.Alpha, jk.Bias),
+                                EstimateOnly(bias, opts.Alpha))
+                            loaCI = UnavailableWithinLimits(bias, sdForLoA, opts.Alpha)
+                            If jk.Lower.Length = jk.Expected Then loaCI.Lower = boot.ToScalar(1).ToBcaConfidenceInterval(opts.Alpha, jk.Lower)
+                            If jk.Upper.Length = jk.Expected Then loaCI.Upper = boot.ToScalar(2).ToBcaConfidenceInterval(opts.Alpha, jk.Upper)
                         Else
                             biasCI = boot.ToScalar(0).ToPercentileConfidenceInterval(opts.Alpha)
                             loaCI = (boot.ToScalar(1).ToPercentileConfidenceInterval(opts.Alpha), boot.ToScalar(2).ToPercentileConfidenceInterval(opts.Alpha))
                         End If
                     Case AgreementCiMethod.Jackknife
-                        Dim jk As VectorResamplingResult = RepeatedJackknifeBlandAltmanResamplingResult(subjectIds, plotX, d, bias, pWithinSubjectSD, opts)
-                        pJackknifeRunInfo = jk.RunInfo
-                        biasCI = BuildJackknifeConfidenceInterval(bias, jk.ToScalar(0).ResampledStatistics, opts.Alpha, opts.UseTDistribution)
-                        loaCI = (BuildJackknifeConfidenceInterval(bias - DefaultLoAMultiplier * pWithinSubjectSD, jk.ToScalar(1).ResampledStatistics, opts.Alpha, opts.UseTDistribution),
-                     BuildJackknifeConfidenceInterval(bias + DefaultLoAMultiplier * pWithinSubjectSD, jk.ToScalar(2).ResampledStatistics, opts.Alpha, opts.UseTDistribution))
+                        Dim jk = RepeatedSubjectOmissions(subjectIds, plotX, d, opts, noteParts)
+                        biasCI = If(jk.Bias.Length = jk.Expected, BuildJackknifeConfidenceInterval(bias, jk.Bias, opts.Alpha, opts.UseTDistribution),
+                            EstimateOnly(bias, opts.Alpha))
+                        loaCI = UnavailableWithinLimits(bias, sdForLoA, opts.Alpha)
+                        If jk.Lower.Length = jk.Expected Then
+                            loaCI.Lower = BuildJackknifeConfidenceInterval(loaCI.Lower.Estimate, jk.Lower, opts.Alpha, opts.UseTDistribution)
+                        End If
+                        If jk.Upper.Length = jk.Expected Then
+                            loaCI.Upper = BuildJackknifeConfidenceInterval(loaCI.Upper.Estimate, jk.Upper, opts.Alpha, opts.UseTDistribution)
+                        End If
                     Case Else
-                        biasCI = ComputeBiasConfidenceInterval(d, bias, sdForLoA, opts)
-                        loaCI = ComputeLimitsOfAgreementConfidenceIntervals(d, bias, sdForLoA, opts)
+                        biasCI = ComputeClusterBiasConfidenceInterval(subjectIds, d, bias, opts, noteParts)
+                        loaCI = UnavailableWithinLimits(bias, sdForLoA, opts.Alpha)
+                        noteParts.Add("Analytical confidence intervals for within-subject limits are unavailable for this repeated design. Select an estimable whole-subject resampling interval to assess uncertainty in the limits.")
                 End Select
             Else
                 Select Case opts.CiMethod
@@ -384,7 +411,7 @@ Namespace Agreement
                 .SubjectMeanPlotY = repeatedSubjectMeanDifferences,
                 .SubjectObservationCounts = repeatedSubjectObservationCounts,
                 .SubjectLabels = pSubjectLabels,
-                .ProportionalBias = ComputeProportionalBiasTrend(plotX, d),
+                .ProportionalBias = If(opts.CheckProportionalBias, ComputeProportionalBiasTrend(plotX, d, pUsedRepeatedModel, pTrendAnchor), Nothing),
                 .MethodName = If(pUsedRepeatedModel, "Repeated-measures Bland–Altman agreement analysis", "Bland–Altman agreement analysis"),
                 .Notes = String.Join(" ", noteParts.Where(Function(s) Not String.IsNullOrWhiteSpace(s)))
             }
@@ -414,7 +441,8 @@ Namespace Agreement
                                     {"Scale", GetScaleDisplayText(Me.Options.Scale)},
                                     {"X-axis", GetXAxisDisplayText(Me.Options.XAxisMode)},
                                     {"CI method", GetCiMethodDisplayText(Me.Options.CiMethod)},
-                                    {"Plot mode", Me.Options.PlotMode.ToString()}})
+                                    {"Plot mode", Me.Options.PlotMode.ToString()},
+                                    {"Proportional-bias trend", If(Not Me.Options.CheckProportionalBias, "Off", If(pResult.UsedRepeatedModel, "Descriptive", "Inferential"))}})
 
             If Not String.IsNullOrWhiteSpace(pScaleNote) Then tSummary.AddFootnote(pScaleNote)
             out.Add(tSummary)
@@ -422,11 +450,12 @@ Namespace Agreement
             Dim tAgreement As New ResultTable()
             tAgreement.AddTitle("Bland–Altman Agreement")
             tAgreement.AddHeaderTopRow({"Estimate", ciLabel, "Interpretation"})
-            tAgreement.AddHeaderLeftRow({"Bias", "Lower LoA", "Upper LoA", "SD(diff)", "Repeatability coefficient"})
+            tAgreement.AddHeaderLeftRow({"Bias", If(pResult.UsedRepeatedModel, "Lower within-subject LoA", "Lower LoA"),
+                If(pResult.UsedRepeatedModel, "Upper within-subject LoA", "Upper LoA"), "SD(diff)", "Repeatability coefficient"})
             tAgreement.SetBody(New Object(,) {
-                       {pResult.BiasCI.Estimate, pResult.BiasCI.strConfidenceInterval(CIformat.LL_to_UL), "Average signed difference (test minus reference)."},
-                       {pResult.LowerLoACI.Estimate, pResult.LowerLoACI.strConfidenceInterval(CIformat.LL_to_UL), "Lower limit of agreement."},
-                       {pResult.UpperLoACI.Estimate, pResult.UpperLoACI.strConfidenceInterval(CIformat.LL_to_UL), "Upper limit of agreement."},
+                       {pResult.BiasCI.Estimate, AgreementIntervalText(pResult.BiasCI), "Average signed difference (test minus reference)."},
+                       {pResult.LowerLoACI.Estimate, AgreementIntervalText(pResult.LowerLoACI), If(pResult.UsedRepeatedModel, "Lower within-subject limit of agreement.", "Lower limit of agreement.")},
+                       {pResult.UpperLoACI.Estimate, AgreementIntervalText(pResult.UpperLoACI), If(pResult.UsedRepeatedModel, "Upper within-subject limit of agreement.", "Upper limit of agreement.")},
                        {pResult.SdDifference, "", If(pResult.UsedRepeatedModel, "Pooled within-subject SD of transformed paired differences.", "Sample SD of transformed paired differences.")},
                        {pResult.RepeatabilityCoefficient, "", "Half-width of the classical LoA band (1.96 × SD(diff))."}})
 
@@ -463,15 +492,22 @@ Namespace Agreement
 
             If pResult.ProportionalBias IsNot Nothing Then
                 Dim tTrend As New ResultTable()
-                tTrend.AddTitle("Proportional Bias Check")
-                tTrend.AddHeaderTopRow({"Value", "Meaning"})
-                tTrend.AddHeaderLeftRow({"Slope", "t statistic", "df", "Two-sided p-value"})
-                tTrend.SetBody(New Object(,) {
-                       {pResult.ProportionalBias.TestStatistics1, "Slope from regression of differences on the selected x-axis quantity."},
-                       {pResult.ProportionalBias.TestStatistics2, "Student-t statistic for the slope."},
-                       {pResult.ProportionalBias.DF1, "Residual degrees of freedom for the trend model."},
-                       {pResult.ProportionalBias.Pvalue, "Two-sided p-value for testing slope = 0."}})
-                tTrend.AddPvalueCellToFormat(4, 1)
+                If pResult.UsedRepeatedModel Then
+                    tTrend.AddTitle("Proportional bias (descriptive)")
+                    tTrend.SetBody(New Object(,) {
+                        {"Slope", If(IsFinite(pResult.ProportionalBias.TestStatistics1), CObj(pResult.ProportionalBias.TestStatistics1), "Unavailable")},
+                        {"Inference", "Unavailable for this repeated design."}})
+                Else
+                    tTrend.AddTitle("Proportional Bias Check")
+                    tTrend.AddHeaderTopRow({"Value", "Meaning"})
+                    tTrend.AddHeaderLeftRow({"Slope", "t statistic", "df", "Two-sided p-value"})
+                    tTrend.SetBody(New Object(,) {
+                           {pResult.ProportionalBias.TestStatistics1, "Slope from regression of differences on the selected x-axis quantity."},
+                           {pResult.ProportionalBias.TestStatistics2, "Student-t statistic for the slope."},
+                           {pResult.ProportionalBias.DF1, "Residual degrees of freedom for the trend model."},
+                           {pResult.ProportionalBias.Pvalue, "Two-sided p-value for testing slope = 0."}})
+                    tTrend.AddPvalueCellToFormat(4, 1)
+                End If
                 If Not String.IsNullOrWhiteSpace(pResult.ProportionalBias.strSpecialInformation) Then
                     tTrend.AddFootnote(pResult.ProportionalBias.strSpecialInformation)
                 End If
@@ -479,6 +515,11 @@ Namespace Agreement
             End If
 
             Return out
+        End Function
+
+        Private Shared Function AgreementIntervalText(interval As ConfidenceIntervalResult) As String
+            Return If(IsFinite(interval.LowerLimit) AndAlso IsFinite(interval.UpperLimit),
+                Agreement.FormatAgreementLimitPair(interval), "Unavailable")
         End Function
 
         ''' <summary> 
@@ -512,6 +553,7 @@ Namespace Agreement
             Dim subjectMeanX As Double() = Nothing
             Dim subjectMeanY As Double() = Nothing
             Dim showSubjectMeans As Boolean = False
+            If pResult.UsedRepeatedModel Then chartTitle &= " – within-subject limits of agreement"
 
             If pResult.UsedRepeatedModel AndAlso Me.Options.PlotMode = RepeatedBlandAltmanPlotMode.SubjectMeansOnly AndAlso
                     pResult.SubjectMeanPlotX IsNot Nothing AndAlso pResult.SubjectMeanPlotY IsNot Nothing AndAlso pResult.SubjectMeanPlotX.Length > 0 Then
@@ -635,48 +677,126 @@ Namespace Agreement
             Dim yLabel As String = String.Empty
             Dim scaleNote As String = String.Empty
 
-            For i As Integer = 0 To n - 1
-                Dim x As Double = reference(i)
-                Dim y As Double = test(i)
-                plotX(i) = ComputeXAxisValue(x, y, opts.XAxisMode)
-
-                Select Case opts.Scale
+            Select Case opts.Scale
                     Case BlandAltmanScale.RawDifference
-                        d(i) = y - x
                         yLabel = $"Difference ({testName} − {referenceName})"
                         scaleNote = $"Differences are analysed on the raw scale as {testName} − {referenceName}."
 
                     Case BlandAltmanScale.PercentOfMean
-                        Dim denom As Double = 0.5 * (x + y)
-                        If denom = 0.0 Then CoreServices.Errors.LogAndThrow(New InvalidOperationException("Percent-of-mean Bland–Altman analysis is undefined when the paired mean equals zero."))
-                        d(i) = 100.0 * (y - x) / denom
                         yLabel = $"Difference (%) relative to mean({referenceName},{testName})"
                         scaleNote = "Differences are expressed as 100 × (test − reference) / paired mean."
 
                     Case BlandAltmanScale.PercentOfReference
-                        If x = 0.0 Then CoreServices.Errors.LogAndThrow(New InvalidOperationException("Percent-of-reference Bland–Altman analysis is undefined when the reference value equals zero."))
-                        d(i) = 100.0 * (y - x) / x
                         yLabel = $"Difference (%) relative to {referenceName}"
                         scaleNote = $"Differences are expressed as 100 × ({testName} − {referenceName}) / {referenceName}."
 
                     Case BlandAltmanScale.PercentOfTest
-                        If y = 0.0 Then CoreServices.Errors.LogAndThrow(New InvalidOperationException("Percent-of-test Bland–Altman analysis is undefined when the test value equals zero."))
-                        d(i) = 100.0 * (y - x) / y
                         yLabel = $"Difference (%) relative to {testName}"
                         scaleNote = $"Differences are expressed as 100 × ({testName} − {referenceName}) / {testName}."
 
                     Case BlandAltmanScale.LogRatio
-                        If x <= 0.0 OrElse y <= 0.0 Then CoreServices.Errors.LogAndThrow(New InvalidOperationException("Log-ratio Bland–Altman analysis requires strictly positive paired values."))
-                        d(i) = Math.Log(y / x)
                         yLabel = $"Log ratio ln({testName}/{referenceName})"
                         scaleNote = "Differences are analysed on the natural-log ratio scale. Exponentiation converts estimates back to ratio form."
 
                     Case Else
                         CoreServices.Errors.LogAndThrow(New ArgumentOutOfRangeException(NameOf(opts.Scale), "Unsupported Bland–Altman scale."))
-                End Select
+            End Select
+            For i As Integer = 0 To n - 1
+                Dim errorMessage As String = Nothing
+                If Not TryTransformPair(reference(i), test(i), opts, d(i), plotX(i), errorMessage) Then
+                    Throw New InvalidOperationException($"Pair {i + 1}: {errorMessage}")
+                End If
             Next
 
             Return (d, plotX, xLabel, yLabel, scaleNote)
+        End Function
+
+        Friend Shared Function TryTransformPair(x As Double, y As Double, opts As BlandAltmanOptions,
+                                                ByRef difference As Double, ByRef plotX As Double, ByRef errorMessage As String) As Boolean
+            plotX = ComputeXAxisValue(x, y, opts.XAxisMode)
+            Dim raw = y - x
+            Select Case opts.Scale
+                Case BlandAltmanScale.RawDifference
+                    difference = raw
+                Case BlandAltmanScale.PercentOfMean
+                    If x = -y Then
+                        errorMessage = "Percent-of-mean Bland–Altman analysis is undefined when the paired mean equals zero."
+                        Return False
+                    End If
+                    Dim total = x + y
+                    If IsFinite(total) AndAlso Math.Abs(total) < 4.450147717014403E-308 Then
+                        ' The exact mean may be below or between representable subnormals.
+                        difference = PercentDifference(x, y, total, 200.0)
+                    Else
+                        difference = PercentDifference(x, y, StablePairMean(x, y), 100.0)
+                    End If
+                Case BlandAltmanScale.PercentOfReference, BlandAltmanScale.PercentOfTest
+                    Dim denominator = If(opts.Scale = BlandAltmanScale.PercentOfReference, x, y)
+                    If denominator = 0.0 Then
+                        errorMessage = "The selected Bland–Altman percentage denominator is zero."
+                        Return False
+                    End If
+                    difference = PercentDifference(x, y, denominator, 100.0)
+                Case BlandAltmanScale.LogRatio
+                    If x <= 0.0 OrElse y <= 0.0 Then
+                        errorMessage = "Log-ratio Bland–Altman analysis requires strictly positive paired values."
+                        Return False
+                    End If
+                    Dim ratio = y / x
+                    If ratio < 2.2250738585072014E-308 OrElse Double.IsInfinity(ratio) Then
+                        difference = Math.Log(y) - Math.Log(x)
+                    ElseIf Math.Abs(raw) <= 0.01 * x Then
+                        ' Correct rounding of 1 + delta before taking the logarithm.
+                        Dim delta = raw / x
+                        Dim rounded = 1.0 + delta
+                        difference = If(rounded = 1.0, delta, Math.Log(rounded) * (delta / (rounded - 1.0)))
+                    Else
+                        difference = Math.Log(ratio)
+                    End If
+                Case Else
+                    errorMessage = "Unsupported Bland–Altman scale."
+                    Return False
+            End Select
+            If Not IsFinite(difference) OrElse Not IsFinite(plotX) Then
+                errorMessage = "The transformed difference or horizontal coordinate exceeds the supported numeric range."
+                Return False
+            End If
+            Return True
+        End Function
+
+        Private Shared Function PercentDifference(x As Double, y As Double, denominator As Double, multiplier As Double) As Double
+            Dim raw = y - x
+            Dim numerator = multiplier * raw
+            If IsFinite(numerator) Then Return numerator / denominator
+            If IsFinite(raw) Then Return (raw / denominator) * multiplier
+            ' Only opposite-signed finite operands can overflow their difference.
+            Return ((y * 0.5 - x * 0.5) / denominator) * (multiplier * 2.0)
+        End Function
+
+        Private Shared Function StablePairMean(x As Double, y As Double) As Double
+            Dim sum = x + y
+            Return If(IsFinite(sum), 0.5 * sum, 0.5 * x + 0.5 * y)
+        End Function
+
+        Friend Shared Function AgreementMean(values As Double()) As Double
+            Dim mean = values.Average()
+            If IsFinite(mean) Then Return mean
+            Dim scale = values.Max(Function(value) Math.Abs(value))
+            Return scale * values.Average(Function(value) value / scale)
+        End Function
+
+        Private Shared Function AgreementSd(values As Double()) As Double
+            Dim sd = StatFunc.stDev(values)
+            If IsFinite(sd) AndAlso (sd > 0.0 OrElse values.All(Function(value) value = values(0))) Then Return sd
+            If values.Length < 2 Then Return sd
+            Dim scale = values.Max(Function(value) Math.Abs(value))
+            If scale = 0.0 Then Return 0.0
+            Dim center = AgreementMean(values)
+            Dim normalizedSum = values.Sum(Function(value)
+                Dim distance = ScaledDeviation(value, center, scale)
+                Return distance * distance
+            End Function)
+            Return scale * Math.Sqrt(normalizedSum / (values.Length - 1))
         End Function
 
         ''' <summary>
@@ -699,6 +819,52 @@ Namespace Agreement
                 .LowerLimit = bias - crit * se,
                 .UpperLimit = bias + crit * se
             }
+        End Function
+
+        Private Shared Function ComputeClusterBiasConfidenceInterval(subjectIds As Object(), differences As Double(),
+                                                                     bias As Double, opts As BlandAltmanOptions,
+                                                                     notes As List(Of String)) As ConfidenceIntervalResult
+            Dim clusters = ResamplingBootstrap.BuildClusterIndexBlocks(subjectIds)
+            Dim count = clusters.Count
+            If count < 2 Then Return EstimateOnly(bias, opts.Alpha)
+
+            ' The pair-weighted mean is a ratio of sums over independent subjects. Its
+            ' cluster influence is the sum of residuals from that subject divided by n.
+            Dim scale = differences.Max(Function(value) Math.Abs(value))
+            Dim se = 0.0
+            If scale > 0.0 Then
+                Dim centeredBias = bias / scale
+                Dim shares = clusters.Select(Function(indices)
+                    Dim residualTotal = indices.Sum(Function(i) If(IsFinite(differences(i) - bias),
+                                                                    (differences(i) - bias) / scale,
+                                                                    differences(i) / scale - centeredBias))
+                    Return residualTotal / differences.Length
+                End Function).ToArray()
+                se = scale * Math.Sqrt((count / (count - 1.0)) * shares.Sum(Function(share) share * share))
+            End If
+            Dim critical = If(opts.UseTDistribution,
+                distributions.T_Inv(1.0 - opts.Alpha / 2.0, count - 1),
+                distributions.NormSInv(1.0 - opts.Alpha / 2.0))
+            Dim equalReplication = clusters.All(Function(indices) indices.Length = clusters(0).Length)
+            Dim reference = If(opts.UseTDistribution, $"Student t reference with {count - 1} degrees of freedom.", "Normal reference.")
+            notes.Add($"Analytical bias uses {count} independent contributing subjects, including any singleton with an admitted pair. " &
+                If(equalReplication, "Equal replication reduces the SE to the sample SD of subject means divided by the square root of the subject count. ",
+                    "Unequal replication uses a cluster sandwich SE for the pair-weighted target and approximate inference. ") & reference)
+            If Not IsFinite(se) OrElse Not IsFinite(bias - critical * se) OrElse Not IsFinite(bias + critical * se) Then
+                notes.Add("The analytical bias confidence interval exceeds the supported numeric range.")
+                Return EstimateOnly(bias, opts.Alpha)
+            End If
+            Return New ConfidenceIntervalResult With {.Estimate = bias, .alpha = opts.Alpha, .StdErr = se,
+                .LowerLimit = bias - critical * se, .UpperLimit = bias + critical * se}
+        End Function
+
+        Private Shared Function EstimateOnly(estimate As Double, alpha As Double) As ConfidenceIntervalResult
+            Return New ConfidenceIntervalResult With {.Estimate = estimate, .alpha = alpha, .StdErr = Double.NaN,
+                .LowerLimit = Double.NaN, .UpperLimit = Double.NaN}
+        End Function
+
+        Private Shared Function UnavailableWithinLimits(bias As Double, withinSD As Double, alpha As Double) As (Lower As ConfidenceIntervalResult, Upper As ConfidenceIntervalResult)
+            Return (EstimateOnly(bias - DefaultLoAMultiplier * withinSD, alpha), EstimateOnly(bias + DefaultLoAMultiplier * withinSD, alpha))
         End Function
 
         ''' <summary>
@@ -766,19 +932,36 @@ Namespace Agreement
         End Function
 
         Friend Shared Function ComputeProportionalBiasTrend(plotX As Double(), differences As Double()) As TestResult
+            Dim unusedAnchor As (X As Double, Y As Double)? = Nothing
+            Return ComputeProportionalBiasTrend(plotX, differences, False, unusedAnchor)
+        End Function
+
+        Private Shared Function ComputeProportionalBiasTrend(plotX As Double(), differences As Double(),
+                                                             descriptive As Boolean,
+                                                             ByRef anchor As (X As Double, Y As Double)?) As TestResult
             If plotX Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(plotX)))
             If differences Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(differences)))
             If plotX.Length <> differences.Length Then CoreServices.Errors.LogAndThrow(New ArgumentException("plotX and differences must have the same length."))
             If plotX.Length < 3 Then CoreServices.Errors.LogAndThrow(New ArgumentException("At least 3 points are required for the proportional-bias trend check."))
 
             Dim n As Integer = plotX.Length
-            Dim meanX As Double = plotX.Average()
-            Dim meanY As Double = differences.Average()
+            Dim axisScale = plotX.Max(Function(value) Math.Abs(value))
+            Dim differenceScale = differences.Max(Function(value) Math.Abs(value))
+            If axisScale = 0.0 Then axisScale = 1.0
+            If differenceScale = 0.0 Then differenceScale = 1.0
+            ' Center relative to an observed origin so the mean can lie between
+            ' adjacent representable axis values without rounding away that offset.
+            Dim firstX = plotX(0), firstY = differences(0)
+            Dim centeredX = plotX.Select(Function(value) ScaledDeviation(value, firstX, axisScale)).ToArray()
+            Dim centeredY = differences.Select(Function(value) ScaledDeviation(value, firstY, differenceScale)).ToArray()
+            Dim meanOffsetX = centeredX.Average(), meanOffsetY = centeredY.Average()
             Dim sxx As Double = 0.0
             Dim sxy As Double = 0.0
             For i As Integer = 0 To n - 1
-                Dim dx As Double = plotX(i) - meanX
-                Dim dy As Double = differences(i) - meanY
+                Dim dx = centeredX(i) - meanOffsetX
+                Dim dy = centeredY(i) - meanOffsetY
+                centeredX(i) = dx
+                centeredY(i) = dy
                 sxx += dx * dx
                 sxy += dx * dy
             Next
@@ -788,34 +971,82 @@ Namespace Agreement
                     .Pvalue = Double.NaN,
                     .TestStatistics1 = Double.NaN,
                     .TestStatistics2 = Double.NaN,
-                    .DF1 = n - 2,
+                    .DF1 = Double.NaN,
                     .strSpecialInformation = "Proportional-bias trend not computed because the x-axis values have zero variance."
                 }
             End If
 
-            Dim slope As Double = sxy / sxx
-            Dim intercept As Double = meanY - slope * meanX
+            Dim scaledSlope = sxy / sxx
+            Dim slope = ScaledCoefficient(scaledSlope, differenceScale, axisScale)
+            Dim fittedAtFirst = firstY + differenceScale * (meanOffsetY - scaledSlope * meanOffsetX)
+            If IsFinite(slope) AndAlso IsFinite(fittedAtFirst) Then anchor = (firstX, fittedAtFirst)
+            If descriptive OrElse Not IsFinite(slope) Then
+                Return New TestResult With {.Pvalue = Double.NaN, .TestStatistics1 = If(IsFinite(slope), slope, Double.NaN),
+                    .TestStatistics2 = Double.NaN, .DF1 = Double.NaN,
+                    .strSpecialInformation = If(descriptive, "Descriptive OLS trend. Inference is unavailable for repeated observations.",
+                        "The trend slope is outside the supported numeric range.")}
+            End If
             Dim sse As Double = 0.0
             For i As Integer = 0 To n - 1
-                Dim fitted As Double = intercept + slope * plotX(i)
-                Dim resid As Double = differences(i) - fitted
+                Dim resid = centeredY(i) - scaledSlope * centeredX(i)
                 sse += resid * resid
             Next
 
             Dim df As Integer = n - 2
             Dim mse As Double = sse / Math.Max(1, df)
-            Dim seSlope As Double = Math.Sqrt(mse / sxx)
-            Dim tValue As Double = slope / seSlope
-            Dim cdf As Double = Global.BESHStatNG.Core.distributions.T_CDF(Math.Abs(tValue), Math.Max(1, df))
-            Dim pTwoSided As Double = 2.0 * (1.0 - cdf)
+            Dim scaledError = Math.Sqrt(mse / sxx)
+            Const roundoff As Double = 1.4210854715202004E-14
+            Dim fittedRange = Math.Abs(scaledSlope) * centeredX.Max(Function(value) Math.Abs(value))
+            Dim nearExact = Math.Sqrt(mse) <= roundoff * Math.Max(1.0, fittedRange)
+            Dim exact = nearExact AndAlso ExactCollinearity(plotX, differences)
+            Dim tValue = If(scaledError > 0.0 AndAlso Not exact, scaledSlope / scaledError, Double.NaN)
+            Dim pTwoSided = If(IsFinite(tValue), 2.0 * (1.0 - distributions.T_CDF(Math.Abs(tValue), df)), Double.NaN)
 
             Return New TestResult With {
                 .Pvalue = pTwoSided,
                 .TestStatistics1 = slope,
                 .TestStatistics2 = tValue,
                 .DF1 = df,
-                .strSpecialInformation = $"OLS trend of differences on the selected x-axis quantity. Intercept = {Convert.ToSingle(intercept)}, SE(slope) = {Convert.ToSingle(seSlope)}."
+                .strSpecialInformation = If(IsFinite(tValue),
+                    $"OLS trend of differences on the selected x-axis quantity. SE(slope) = {ScaledCoefficient(scaledError, differenceScale, axisScale)}.",
+                    "OLS trend inference is unavailable because the residual variance is zero or the statistic is outside the supported numeric range.")
             }
+        End Function
+
+        Private Shared Function ExactCollinearity(x As Double(), y As Double()) As Boolean
+            Dim second = Array.FindIndex(x, Function(value) value <> x(0))
+            If second < 0 Then Return False
+            ' Binary64 values are integers in units of 2^-1074. Cross-products of
+            ' the integer differences distinguish an exact line from a near-exact one.
+            Dim xOrigin = Binary64Integer(x(0)), yOrigin = Binary64Integer(y(0))
+            Dim dx = Binary64Integer(x(second)) - xOrigin
+            Dim dy = Binary64Integer(y(second)) - yOrigin
+            For i = 1 To x.Length - 1
+                If (Binary64Integer(x(i)) - xOrigin) * dy <> (Binary64Integer(y(i)) - yOrigin) * dx Then Return False
+            Next
+            Return True
+        End Function
+
+        Private Shared Function Binary64Integer(value As Double) As BigInteger
+            Dim bits = BitConverter.DoubleToInt64Bits(value)
+            Dim exponent = CInt((bits >> 52) And &H7FFL)
+            Dim fraction = bits And &HFFFFFFFFFFFFFL
+            Dim magnitude = If(exponent = 0, New BigInteger(fraction),
+                New BigInteger(fraction Or &H10000000000000L) << (exponent - 1))
+            Return If(bits < 0L, -magnitude, magnitude)
+        End Function
+
+        Private Shared Function ScaledDeviation(value As Double, center As Double, scale As Double) As Double
+            Dim deviation = value - center
+            Return If(IsFinite(deviation), deviation / scale, value / scale - center / scale)
+        End Function
+
+        Private Shared Function ScaledCoefficient(value As Double, numeratorScale As Double, denominatorScale As Double) As Double
+            Dim product = value * numeratorScale
+            If IsFinite(product) AndAlso (product <> 0.0 OrElse value = 0.0) Then Return product / denominatorScale
+            Dim quotient = value / denominatorScale
+            If IsFinite(quotient) AndAlso quotient <> 0.0 Then Return quotient * numeratorScale
+            Return Math.Sign(value) * Math.Exp(Math.Log(Math.Abs(value)) + Math.Log(numeratorScale) - Math.Log(denominatorScale))
         End Function
 
         ''' <summary> 
@@ -906,10 +1137,12 @@ Namespace Agreement
 
             Dim ssWithin As Double = 0.0
             Dim dfWithin As Integer = 0
+            Dim nonconstant As Boolean = False
 
             For Each s In eligible
                 Dim meanD As Double = s.DifferenceMean
                 For Each dVal As Double In s.Differences
+                    nonconstant = nonconstant OrElse dVal <> s.Differences(0)
                     ssWithin += (dVal - meanD) * (dVal - meanD)
                 Next
                 dfWithin += s.Count - 1
@@ -924,8 +1157,22 @@ Namespace Agreement
             End If
 
             Dim sw As Double = Math.Sqrt(ssWithin / dfWithin)
+            If Not IsFinite(sw) OrElse (sw = 0.0 AndAlso nonconstant) Then
+                Dim scale = eligible.Max(Function(subject) subject.Differences.Max(Function(value) Math.Abs(value)))
+                If scale > 0.0 Then
+                    Dim scaledSS = 0.0
+                    For Each subject In eligible
+                        Dim center = subject.DifferenceMean
+                        For Each value In subject.Differences
+                            Dim distance = ScaledDeviation(value, center, scale)
+                            scaledSS += distance * distance
+                        Next
+                    Next
+                    sw = scale * Math.Sqrt(scaledSS / dfWithin)
+                End If
+            End If
             Dim eligibleMeanDiffs As Double() = eligible.Select(Function(s) s.DifferenceMean).ToArray()
-            Dim betweenSubjectSD As Double = If(eligibleMeanDiffs.Length >= 2, StatFunc.stDev(eligibleMeanDiffs), Double.NaN)
+            Dim betweenSubjectSD As Double = If(eligibleMeanDiffs.Length >= 2, AgreementSd(eligibleMeanDiffs), Double.NaN)
             If membership IsNot Nothing Then repeatedIndices.AddRange(eligible.SelectMany(Function(subject) membership(subject)).OrderBy(Function(index) index))
 
             ' Only materialize subject-mean arrays when the selected plot mode can actually use them.
@@ -988,7 +1235,7 @@ Namespace Agreement
                     .MaxFailures = Math.Max(1000, opts.BootstrapReplicates)
                 }
 
-            Dim progressCallback As Action(Of Integer, Integer) = Nothing
+            Dim progressCallback As Action(Of Integer, Integer) = CancellationProgress()
             If progress IsNot Nothing Then
                 progress.Report(0)
                 progressCallback = Sub(completed As Integer, total As Integer)
@@ -1032,7 +1279,7 @@ Namespace Agreement
                 jkOpts,
                 New String() {"Bias", "Lower LoA", "Upper LoA"},
                 "Bland–Altman jackknife",
-                2)
+                2, CancellationProgress())
 
             result.ObservedStatistics = New Double() {
                 observedBias,
@@ -1043,39 +1290,40 @@ Namespace Agreement
             Return result
         End Function
 
-        Private Function RepeatedJackknifeBlandAltmanResamplingResult(subjectIds As Object(),
-                                                              plotX As Double(),
-                                                              differences As Double(),
-                                                              observedBias As Double,
-                                                              observedWithinSubjectSD As Double,
-                                                              opts As BlandAltmanOptions) As VectorResamplingResult
-            Dim jkOpts As New JackknifeOptions With {.Alpha = opts.Alpha}
-
-            Dim result As VectorResamplingResult = ResamplingJackknifeRunner.RunVectorClusterJackknife(
-                subjectIds,
-                Function(idx As Integer())
-                    Dim redSubj As Object() = ResamplingBootstrap.TakeByIndices(subjectIds, idx)
-                    Dim redX As Double() = ResamplingBootstrap.TakeByIndices(plotX, idx)
-                    Dim redD As Double() = ResamplingBootstrap.TakeByIndices(differences, idx)
-                    Dim repeated = ComputeRepeatedStatistics(redSubj, redX, redD, opts)
-                    If Not repeated.UseRepeated OrElse Double.IsNaN(repeated.WithinSubjectSD) OrElse repeated.WithinSubjectSD <= 0.0 Then
-                        Throw New InvalidOperationException("Repeated-measures statistics could not be estimated for this clustered jackknife replicate.")
-                    End If
-                    Dim biasJ As Double = redD.Average()
-                    Return New Double() {biasJ, biasJ - DefaultLoAMultiplier * repeated.WithinSubjectSD, biasJ + DefaultLoAMultiplier * repeated.WithinSubjectSD}
-                End Function,
-                jkOpts,
-                New String() {"Bias", "Lower LoA", "Upper LoA"},
-                "Repeated Bland–Altman jackknife",
-                2)
-
-            result.ObservedStatistics = New Double() {
-                observedBias,
-                observedBias - DefaultLoAMultiplier * observedWithinSubjectSD,
-                observedBias + DefaultLoAMultiplier * observedWithinSubjectSD}
-
-            ResamplingCore.AppendNote(result.RunInfo, "Repeated-measures jackknife CIs use leave-one-subject-out resampling.")
-            Return result
+        Private Function RepeatedSubjectOmissions(subjectIds As Object(), plotX As Double(), differences As Double(),
+                                                   opts As BlandAltmanOptions, notes As List(Of String)) As (Expected As Integer, Bias As Double(), Lower As Double(), Upper As Double())
+            Dim blocks = ResamplingBootstrap.BuildClusterIndexBlocks(subjectIds)
+            Dim bias As New List(Of Double)(blocks.Count)
+            Dim lower As New List(Of Double)(blocks.Count)
+            Dim upper As New List(Of Double)(blocks.Count)
+            Dim failedRepeatDesign = 0
+            Dim failedRange = 0
+            For Each indices In ResamplingJackknife.ClusterLeaveOneOutIndices(blocks)
+                FitCancellation.ThrowIfCancellationRequested()
+                Dim remainingDifferences = ResamplingBootstrap.TakeByIndices(differences, indices)
+                Dim estimate = AgreementMean(remainingDifferences)
+                If IsFinite(estimate) Then bias.Add(estimate)
+                Dim repeated = ComputeRepeatedStatistics(ResamplingBootstrap.TakeByIndices(subjectIds, indices),
+                    ResamplingBootstrap.TakeByIndices(plotX, indices), remainingDifferences, opts)
+                If Not repeated.UseRepeated Then
+                    failedRepeatDesign += 1
+                    Continue For
+                End If
+                Dim halfWidth = DefaultLoAMultiplier * repeated.WithinSubjectSD
+                Dim lowerEstimate = estimate - halfWidth
+                Dim upperEstimate = estimate + halfWidth
+                If Not IsFinite(lowerEstimate) OrElse Not IsFinite(upperEstimate) Then failedRange += 1
+                If IsFinite(lowerEstimate) Then lower.Add(lowerEstimate)
+                If IsFinite(upperEstimate) Then upper.Add(upperEstimate)
+            Next
+            pWithinOmissions = (blocks.Count, Math.Min(lower.Count, upper.Count))
+            notes.Add($"Whole-subject omissions expected {blocks.Count}. Bias: {bias.Count} successful, {blocks.Count - bias.Count} failed. " &
+                If(lower.Count = upper.Count, $"Within-subject limits: {lower.Count} successful, {blocks.Count - lower.Count} failed.",
+                   $"Lower within-subject limit: {lower.Count} successful, {blocks.Count - lower.Count} failed. " &
+                   $"Upper within-subject limit: {upper.Count} successful, {blocks.Count - upper.Count} failed."))
+            If failedRepeatDesign > 0 Then notes.Add($"{failedRepeatDesign} omission(s) left too few eligible subjects for within-subject limits. Limit inference requires every omission.")
+            If failedRange > 0 Then notes.Add($"{failedRange} omission(s) produced limits outside the supported numeric range.")
+            Return (blocks.Count, bias.ToArray(), lower.ToArray(), upper.ToArray())
         End Function
 
         Private Function RepeatedBootstrapBlandAltmanResamplingResult(subjectIds As Object(),
@@ -1095,7 +1343,7 @@ Namespace Agreement
             Dim clusterBlocks As List(Of Integer()) = ResamplingBootstrap.BuildClusterIndexBlocks(subjectIds)
             Dim minSuccessful As Integer = Math.Max(100, Convert.ToInt32(Math.Ceiling(bootOpts.Replicates * 0.5)))
 
-            Dim progressCallback As Action(Of Integer, Integer) = Nothing
+            Dim progressCallback As Action(Of Integer, Integer) = CancellationProgress()
             If progress IsNot Nothing Then
                 progress.Report(0)
                 progressCallback = Sub(completed As Integer, total As Integer)
@@ -1125,6 +1373,11 @@ Namespace Agreement
             ResamplingCore.AppendNote(result.RunInfo, "Repeated-measures bootstrap CIs use clustered resampling at the subject level.")
 
             Return result
+        End Function
+
+        Private Function CancellationProgress() As Action(Of Integer, Integer)
+            If Not FitCancellation.CanBeCanceled Then Return Nothing
+            Return Sub(attempted, requested) FitCancellation.ThrowIfCancellationRequested()
         End Function
 
         Private Shared Function BuildSyntheticSubjectBootstrapSample(subjectIds As Object(),
@@ -1193,7 +1446,7 @@ Namespace Agreement
                                                   test As Double,
                                                   mode As BlandAltmanXAxisMode) As Double
             Select Case mode
-                Case BlandAltmanXAxisMode.MeanOfMethods : Return 0.5 * (reference + test)
+                Case BlandAltmanXAxisMode.MeanOfMethods : Return StablePairMean(reference, test)
                 Case BlandAltmanXAxisMode.ReferenceMethod : Return reference
                 Case BlandAltmanXAxisMode.TestMethod : Return test
                 Case Else
@@ -1259,6 +1512,8 @@ Namespace Agreement
             pSubjectLabels = Nothing
             pBootstrapRunInfo = Nothing
             pJackknifeRunInfo = Nothing
+            pWithinOmissions = Nothing
+            pTrendAnchor = Nothing
         End Sub
 
         Private NotInheritable Class SubjectAccumulator
@@ -1283,13 +1538,13 @@ Namespace Agreement
 
             Public ReadOnly Property XMean As Double
                 Get
-                    Return If(XValues.Count = 0, Double.NaN, XValues.Average())
+                    Return If(XValues.Count = 0, Double.NaN, AgreementMean(XValues.ToArray()))
                 End Get
             End Property
 
             Public ReadOnly Property DifferenceMean As Double
                 Get
-                    Return If(Differences.Count = 0, Double.NaN, Differences.Average())
+                    Return If(Differences.Count = 0, Double.NaN, AgreementMean(Differences.ToArray()))
                 End Get
             End Property
         End Class
