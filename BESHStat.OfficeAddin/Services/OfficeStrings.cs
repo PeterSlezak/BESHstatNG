@@ -63,6 +63,10 @@ public sealed class OfficeStrings : IDisposable
         AnalysisIds.SampleSizeUnpairedTTest => this["SizingUnpairedT"],
         AnalysisIds.SampleSizeSingleProportion => this["SizingSingleProportion"],
         AnalysisIds.SampleSizeIndependentProportions => this["SizingIndependentProportions"],
+        AnalysisIds.SampleSizeLogRank => this["SizingLogRank"],
+        AnalysisIds.SampleSizeCox => this["SizingCox"],
+        AnalysisIds.SampleSizeIcc => this["SizingIcc"],
+        AnalysisIds.SampleSizeBlandAltman => this["SizingBlandAltman"],
         _ => displayName
     };
     public string UnexpectedCellPolicyLabel(UnexpectedNumericCellPolicy policy) => this[policy switch {

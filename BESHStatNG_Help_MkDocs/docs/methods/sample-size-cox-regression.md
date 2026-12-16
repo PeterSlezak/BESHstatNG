@@ -291,3 +291,29 @@ If \(q\) is omitted, the add-in reports the event count only.
 An omitted R-squared has effective value zero and retains its omitted state. An omitted overall event proportion requests events only. It has no numeric enrollment estimate. Supplying zero is invalid for that proportion. At alpha 0.05 and beta 0.2, binary HR 0.75, allocation 1, R-squared zero and event fraction 0.4 give 380 events and 950 subjects. Continuous HR per unit 1.25 and covariate SD 1 give 158 events and 395 subjects. Beta is type-II error, with derived target power 1 minus beta.
 
 The managed foundation uses the existing numerical owner. Public Office sample-size editors and writing await their method-specific batches. [Shared scalar contracts](../implementation-notes.md#range-free-sample-size-planning).
+
+
+## Office calculator
+
+Choose this calculator under **Sample Size**. Enter the planning assumptions directly. No worksheet range is needed. **Validate** checks the inputs. **Run** calculates the design. **Inspect** shows the tables and the proposed worksheet placement. Use **Write results** to approve that destination. Changing assumptions or the destination retires the previous write approval.
+
+
+### Worked Office designs
+
+Select **Binary covariate** or **Continuous covariate**. Both examples use two-sided alpha **0.01** and beta **0.10** (90% power).
+
+| Mode | Hazard ratio | Covariate specification | R² with other covariates | Event fraction | Required events | Estimated enrollment |
+| --- | ---: | --- | ---: | ---: | ---: | ---: |
+| Binary | 0.68 | Control / experimental ratio 1.4 | 0.30 | 0.225 | 588 | 2,614 |
+| Continuous | 1.45 per unit | SD 0.65 in covariate units | 0.26 | 0.62 | 345 | 557 |
+
+The binary information term is the product of the planned group fractions. The continuous term uses the covariate variance with the log hazard ratio for one unit of the same covariate. The factor \(1-R^2\) reduces available information for association with other covariates. Blank R² uses zero. Blank event fraction keeps the event count and leaves enrollment unavailable. An event fraction of zero is invalid. With a fraction supplied, enrollment rounds the event count divided by that fraction up to the next integer. Each design assumes proportional hazards and event fractions appropriate to its follow-up window.
+
+Download the reproducible [R example](../assets/data/sample-size-advanced.R) or [Python example](../assets/data/sample-size-advanced.py). Both scripts reproduce all five designs.
+
+### Power and measurement scale
+The directional event approximation requires \(1-\beta>\alpha/2\) for two-sided planning and \(1-\beta>\alpha\) for a one-sided worksheet call. At alpha .05, beta .975 is the two-sided boundary. The usual decimal boundary values are handled as equality.
+
+Continuous event information uses the standardized effect \(\log(\mathrm{HR})\times SD\) and adjustment \(1-R^2\). Consistent units preserve the plan subject to input rounding. A positive requirement can be smaller than one and then rounds to one event. An unrepresentable dimensional variance is shown as unavailable in its existing row.
+
+With HR/unit 1.25, SD \(10^{155}\), \(R^2=0\), alpha .05 and beta .20, the result requires one event. Blank event fraction leaves enrollment unavailable. A raw two-sided worksheet or Core call with HR 2 and SD 1 requires 178 events at alpha \(5\times10^{-17}\), beta .20, and 220 at alpha .05, beta \(5\times10^{-17}\). The dialog and Office bounds stay .001 through .999.

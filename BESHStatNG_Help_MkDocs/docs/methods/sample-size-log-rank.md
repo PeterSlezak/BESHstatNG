@@ -351,3 +351,34 @@ c(D = D, qBar = qBar, nC = nC, nE = nE, N = nC + nE)
 The range-free foundation retains the native two-sided design. Required events and estimated subjects have separate units. HR 0.75, control and experimental event fractions 0.4 and 0.3, and kappa 1 give 380 events and 543 subjects in each arm. The existing owner rounds events, total enrollment and allocation in its original sequence. UDF one-sided options retain their own supported route.
 
 The managed foundation uses the existing numerical owner. Public Office sample-size editors and writing await their method-specific batches. [Shared scalar contracts](../implementation-notes.md#range-free-sample-size-planning).
+
+
+## Office calculator
+
+Choose this calculator under **Sample Size**. Enter the planning assumptions directly. No worksheet range is needed. **Validate** checks the inputs. **Run** calculates the design. **Inspect** shows the tables and the proposed worksheet placement. Use **Write results** to approve that destination. Changing assumptions or the destination retires the previous write approval.
+
+
+### Worked Office design
+
+Use hazard ratio **0.70** (experimental / control), control event fraction **0.57**, experimental event fraction **0.21**, control-to-experimental allocation **1.70**, two-sided alpha **0.01**, and beta **0.10** (90% power).
+
+| Stage | Result |
+| --- | ---: |
+| Planned fractions, control and experimental | 0.62962963 and 0.37037037 |
+| Weighted planned event fraction | 0.43666667 |
+| Required events | 502 |
+| Initial enrollment after the event-fraction ceiling | 1,150 |
+| Experimental subjects after allocation and ceiling | 426 |
+| Control subjects after multiplying 426 by 1.70 and rounding up | 725 |
+| Final enrollment | 1,151 |
+
+The event fractions describe the same planned observation window. The calculator assumes a proportional hazard effect and uses the two-sided normal approximation. The worksheet function has a separate sidedness argument. Very small designs can lose statistical information when both arm counts are rounded. If the nominal arms miss either target, the calculator increases the experimental arm to the first qualifying count and rounds controls up using the requested ratio. Unsupported totals are reported explicitly.
+
+Download the reproducible [R example](../assets/data/sample-size-advanced.R) or [Python example](../assets/data/sample-size-advanced.py). Both scripts reproduce all five designs.
+
+### Integer allocation check
+For control count \(C\) and experimental count \(E\), expected events are \(A=Cq_C+Eq_E\), and the approximation uses information \(I=A\,CE/(C+E)^2\). Both the nominal event target and required information must be met. Required events and initial enrollment describe the nominal design. The reported arms and total describe the verified integer allocation.
+
+As an arithmetic stress test, enter HR 300, event fractions .025 and .99, ratio 1.01, two-sided alpha .05, and beta .20. The initial rounded arms are 2 controls and 1 experimental subject. Their 1.04 expected events reach the target of 1, but their approximate power is .7829142727. The first qualifying design is 3 controls and 2 experimental subjects, with approximate power .9796070398. Expected events and approximate power describe the input assumptions. Actual events depend on follow-up and the underlying hazards.
+
+Target power must exceed half of alpha for the two-sided directional approximation. A one-sided worksheet call requires target power above alpha. The calculation uses upper-tail normal quantiles directly for raw worksheet and API requests.

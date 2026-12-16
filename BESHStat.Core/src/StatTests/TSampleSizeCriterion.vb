@@ -107,6 +107,153 @@ Namespace SampleSizeCalc
             Return If(probability > 0.5R, -magnitude, magnitude)
         End Function
 
+        Friend Shared Function PlanLoAPrecision(sd As Double, target As Double, alpha As Double,
+                                                 multiplier As Double) As (Pairs As Integer, Width As Double)
+            Dim solver As New TSampleSizeCriterion(1.0R, Math.Min(sd, Math.Min(target, multiplier)), alpha, 0.5R, Nothing)
+            Dim deviation = Number.FromDouble(sd, solver.precision)
+            Dim widthTarget = Number.FromDouble(target, solver.precision)
+            Dim factor = Number.FromDouble(multiplier, solver.precision)
+            Dim logComparisonScale = Math.Log(sd) - Math.Log(target)
+            Dim minimum = ReliabilityPlanningSearch.MinimumCount(3,
+                Function(n)
+                    Dim gap = LogLoAWidthFactor(n, alpha, multiplier) + logComparisonScale
+                    ' Retain the same criterion. Resolve close comparisons in fixed point.
+                    If Math.Abs(gap) > 2.0E-9R Then Return gap < 0.0R
+                    Return solver.LoaMeetsTarget(n, deviation, widthTarget, factor)
+                End Function, "Bland-Altman precision")
+            Dim selectedGap = LogLoAWidthFactor(minimum, alpha, multiplier) + logComparisonScale
+            Dim width = If(Math.Abs(selectedGap) <= 2.0E-9R, solver.RoundLoAWidth(solver.LoaWidth(minimum, deviation, factor)),
+                           LoAWidthAt(minimum, sd, alpha, multiplier))
+            Return (minimum, width)
+        End Function
+
+        Friend Shared Function LoAWidthAt(pairs As Integer, sd As Double, alpha As Double, multiplier As Double) As Double
+            Dim widthFactor = Math.Exp(LogLoAWidthFactor(pairs, alpha, multiplier))
+            Dim width = sd * widthFactor
+            Const smallestNormal As Double = 2.2250738585072014E-308R
+            If width >= smallestNormal * (1.0R + 2.0E-9R) AndAlso Not Double.IsInfinity(width) Then Return width
+            If width < smallestNormal Then
+                ' Compare a subnormal midpoint in units of Double.Epsilon. The deciding
+                ' count has already been selected before rounding any dimensional width.
+                Dim units = (sd / Double.Epsilon) * widthFactor
+                If Not Double.IsInfinity(units) AndAlso
+                   Math.Abs(units - Math.Floor(units) - 0.5R) > 2.0E-10R * Math.Max(1.0R, units) Then Return width
+            End If
+            Dim solver As New TSampleSizeCriterion(1.0R, Math.Min(sd, multiplier), alpha, 0.5R, Nothing)
+            Return solver.RoundLoAWidth(solver.LoaWidth(pairs, Number.FromDouble(sd, solver.precision),
+                                                       Number.FromDouble(multiplier, solver.precision)))
+        End Function
+
+        Private Shared Function LogLoAWidthFactor(pairs As Integer, alpha As Double, multiplier As Double) As Double
+            ' If T is Student(n-1), T^2/(n-1+T^2) is beta(1/2,(n-1)/2).
+            ' Its upper tail at the positive two-sided critical is alpha itself.
+            Dim law As New PlanningBetaTail(0.5R, (pairs - 1.0R) / 2.0R)
+            Dim upper = alpha <= 0.5R
+            Dim point = law.Quantile(Math.Log(If(upper, alpha, 1.0R - alpha)), upper)
+            Dim first = 1.0R / Math.Sqrt(pairs)
+            Dim second = multiplier / Math.Sqrt(2.0R * (pairs - 1.0R))
+            Dim high = Math.Max(first, second)
+            Dim ratio = Math.Min(first, second) / high
+            ' The beta log-odds mode is log(1/(n-1)), which cancels on
+            ' transforming the centered coordinate back to log(t).
+            Return point * law.Scale / 2.0R + Math.Log(high) + 0.5R * PlanningBetaTail.LogOnePlus(ratio * ratio)
+        End Function
+
+        Private Function LoaMeetsTarget(pairs As Integer, deviation As Number, target As Number, factor As Number) As Boolean
+            If pairs = 3 Then
+                ' The two-df critical has a rational square. Compare exact dyadic products,
+                ' including the equality case, before dimensional rounding.
+                Dim alpha = alphaTail.Raw << 1
+                Dim unit = one.Raw * one.Raw
+                Dim left = 12 * target.Raw * target.Raw * alpha * (2 * one.Raw - alpha) * unit
+                Dim residual = one.Raw - alpha
+                Dim right = 2 * deviation.Raw * deviation.Raw * residual * residual * (4 * unit + 3 * factor.Raw * factor.Raw)
+                Return left >= right
+            End If
+            Return LoaWidth(pairs, deviation, factor).Raw <= target.Raw
+        End Function
+
+        Private Function LoaWidth(pairs As Integer, deviation As Number, factor As Number) As Number
+            Dim df = Whole(pairs - 1L)
+            Dim normalization = If(pairs = 3, Whole(0), LogBeta(df.Shift(-1)))
+            Dim critical = PositiveQuantile(alphaTail, df, normalization)
+            Dim shape = (one / Whole(pairs) + (factor * factor) / df.Shift(1)).SquareRoot()
+            ' Retain the width in fixed point throughout the decision. The operands and
+            ' their products can exceed binary64's range without overflowing here.
+            Return deviation * shape * critical
+        End Function
+
+        Private Function RoundLoAWidth(width As Number) As Double
+            If width.Raw.IsZero Then Return 0.0R
+            Dim shift = Math.Max(precision - 1074, Number.BitLength(width.Raw) - 53)
+            If shift <= 0 Then Return width.ToDouble()
+            Dim digits = width.Raw >> shift
+            Dim midpoint = BigInteger.One << (shift - 1)
+            Dim remainder = width.Raw - (digits << shift)
+            If remainder > midpoint OrElse (remainder = midpoint AndAlso Not digits.IsEven) Then digits += BigInteger.One
+            Return CDbl(digits) * Math.Pow(2.0R, shift - precision)
+        End Function
+
+        Friend Shared Function ResolveIccBoundary(df1 As Long, df2 As Long, measurements As Integer,
+                                                nullIcc As Double, alternativeIcc As Double,
+                                                alpha As Double, beta As Double) As Boolean
+            Dim solver As New TSampleSizeCriterion(1.0R, 1.0R, alpha, beta, Nothing)
+            Return solver.FixedIccDecision(df1, df2, measurements, nullIcc, alternativeIcc, alpha, beta)
+        End Function
+
+        Private Function FixedIccDecision(df1 As Long, df2 As Long, measurements As Integer, nullIcc As Double,
+                                          alternativeIcc As Double, alpha As Double, beta As Double) As Boolean
+            Dim a = Whole(df1).Shift(-1), b = Whole(df2).Shift(-1)
+            Dim normalizer = FixedLogGamma(a) + FixedLogGamma(b) - FixedLogGamma(a + b)
+            Dim target = Number.FromDouble(If(alpha <= 0.5R, alpha, 1.0R - alpha), precision)
+            Dim lo = Whole(0), hi = one, critical = half
+            For i = 0 To precision - 1
+                Dim tail = FixedBetaTail(critical, a, b, normalizer, alpha <= 0.5R)
+                If BigInteger.Abs(tail.Raw - target.Raw) <= target.Shift(-157).Raw Then Exit For
+                If (tail.Raw > target.Raw) = (alpha <= 0.5R) Then
+                    lo = critical
+                Else
+                    hi = critical
+                End If
+                critical = (lo + hi).Shift(-1)
+            Next
+            Dim rho0 = Number.FromDouble(nullIcc, precision), rho1 = Number.FromDouble(alternativeIcc, precision)
+            Dim m = Whole(measurements - 1L)
+            Dim scaling = ((one + m * rho0) * (one - rho1)) / ((one + m * rho1) * (one - rho0))
+            Dim shifted = critical * scaling
+            Dim coordinate = shifted / (one - critical + shifted)
+            Dim getMiss = beta <= 0.5R
+            Dim criterion = Number.FromDouble(If(getMiss, beta, 1.0R - beta), precision)
+            Dim difference = FixedBetaTail(coordinate, a, b, normalizer, Not getMiss) - criterion
+            If BigInteger.Abs(difference.Raw) <= criterion.Shift(-114).Raw Then
+                Throw New InvalidOperationException("The ICC power boundary cannot be distinguished at the supported numerical precision.")
+            End If
+            Return If(getMiss, difference.Raw.Sign < 0, difference.Raw.Sign > 0)
+        End Function
+
+        Private Function FixedBetaTail(x As Number, a As Number, b As Number, normalizer As Number, upper As Boolean) As Number
+            If x.Raw.IsZero Then Return If(upper, one, Whole(0))
+            If x.Raw = one.Raw Then Return If(upper, Whole(0), one)
+            Dim y = one - x
+            Dim front = ExpValue(a * LogValue(x) + b * LogValue(y) - normalizer)
+            If x.Raw <= ((a + one) / (a + b + two)).Raw Then
+                Dim lower = front * BetaFraction(x, a, b) / a
+                Return If(upper, one - lower, lower)
+            End If
+            Dim directUpper = front * BetaFraction(y, b, a) / b
+            Return If(upper, directUpper, one - directUpper)
+        End Function
+
+        Private Function FixedLogGamma(x As Number) As Number
+            Dim product = one
+            Dim threshold = Whole(128)
+            While x.Raw < threshold.Raw
+                product *= x
+                x += one
+            End While
+            Return (x - half) * LogValue(x) - x + logSqrtPi + logTwo.Shift(-1) + StirlingCorrection(x) - LogValue(product)
+        End Function
+
         Private Function CauchyRadical(p As Number, ByRef rational As Integer, ByRef radical As Integer) As Boolean
             ' Cotangents at these eighth-turn angles are exactly a + b sqrt(2).
             Dim eighth = half.Shift(-2)

@@ -53,7 +53,7 @@ around the Bland-Altman limits of agreement.
 
 The result is the number of complete pairs of measurements required.
 
-The managed scalar framework uses the same numerical planning owners and preserves the UDF-specific admission and optional controls. Beta is type-II error and target power is 1 minus beta where applicable. Counts retain their original per-arm rounding convention. See [scalar planning contracts](../implementation-notes.md#range-free-sample-size-planning).
+This precision design uses independent complete pairs. Difference SD, target half-width and achieved half-width share the original difference units. The LoA multiplier defines the limits and the Student critical value defines interval confidence. No beta or power applies. The precision comparison takes place before rounding on the measurement scale. A width below the numeric range is marked unavailable while the pair count is retained. The inclusive cap is one million pairs. See the [worked example and Office calculator](../methods/sample-size-bland-altman.md#office-calculator).
 
 ### Example
 
@@ -116,7 +116,7 @@ such as treatment assignment, exposure status, or membership in one of two group
 The function can be used either for pure event-count planning or, when an overall event proportion is available,
 for an approximate total-sample-size calculation.
 
-The managed scalar framework uses the same numerical planning owners and preserves the UDF-specific admission and optional controls. Beta is type-II error and target power is 1 minus beta where applicable. Counts retain their original per-arm rounding convention. See [scalar planning contracts](../implementation-notes.md#range-free-sample-size-planning).
+The binary information term is the product of the planned group fractions, reduced by the factor 1 minus R². Omitting R² uses zero. Omitting the event fraction returns event sizing without a subject estimate. A supplied fraction yields enrollment rounded up from required events divided by that fraction. The directional calculation requires target power above the applicable alpha tail and uses direct upper normal quantiles. See the [worked example and Office calculator](../methods/sample-size-cox-regression.md#office-calculator).
 
 ### Example
 
@@ -176,7 +176,7 @@ such as age, biomarker level, dose, or another quantitative measurement.
 
 The hazard ratio is interpreted per one-unit increase, so the units of the covariate must be chosen carefully.
 
-The managed scalar framework uses the same numerical planning owners and preserves the UDF-specific admission and optional controls. Beta is type-II error and target power is 1 minus beta where applicable. Counts retain their original per-arm rounding convention. See [scalar planning contracts](../implementation-notes.md#range-free-sample-size-planning).
+Express the hazard ratio per unit and the SD in the same covariate units. The variance term is the square of that SD, reduced by the factor 1 minus R². Omitted R² uses zero. Omitted event fraction keeps enrollment unavailable. The calculation uses a standardized log hazard effect. A valid one-event design is retained when the existing variance row is unavailable at the input scale. See the [worked example and Office calculator](../methods/sample-size-cox-regression.md#office-calculator).
 
 ### Example
 
@@ -224,7 +224,7 @@ or by multiple raters, and the goal is to demonstrate that the intraclass correl
 
 The design is based on a one-way random-effects testing framework and requires at least two observations per subject.
 
-The managed scalar framework uses the same numerical planning owners and preserves the UDF-specific admission and optional controls. Beta is type-II error and target power is 1 minus beta where applicable. Counts retain their original per-arm rounding convention. See [scalar planning contracts](../implementation-notes.md#range-free-sample-size-planning).
+Alpha is the upper-tail test size. The alternative ICC must exceed the null ICC. The planner uses widened degrees of freedom, tests the inclusive one-million-subject endpoint and compares miss probability directly for high-power requests. Achieved power can round to one. See the [worked example and Office calculator](../methods/sample-size-icc.md#office-calculator).
 
 ### Example
 
@@ -284,7 +284,7 @@ then inflates that event count to a total sample size using the expected event p
 
 The event proportions should reflect the anticipated follow-up duration, accrual pattern, and censoring context for the study.
 
-The managed scalar framework uses the same numerical planning owners and preserves the UDF-specific admission and optional controls. Beta is type-II error and target power is 1 minus beta where applicable. Counts retain their original per-arm rounding convention. See [scalar planning contracts](../implementation-notes.md#range-free-sample-size-planning).
+The hazard ratio is experimental / control. Allocation is control / experimental. Required events, initial enrollment and each arm round up in sequence. Total enrollment is the actual sum of the arm counts. Both expected events and information must reach their nominal targets at the returned integer allocation. If needed, the planner advances to the first qualifying allocation. For two-sided requests target power must exceed half of alpha. For one-sided worksheet requests it must exceed alpha. See the [worked example and Office calculator](../methods/sample-size-log-rank.md#office-calculator).
 
 ### Example
 

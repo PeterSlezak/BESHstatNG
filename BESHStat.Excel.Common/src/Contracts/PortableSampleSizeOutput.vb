@@ -32,10 +32,19 @@ Partial Public NotInheritable Class PortableOutputCodec
             Case SampleSizeFamily.UnpairedT : family = AnalysisIds.SampleSizeUnpairedTTest
             Case SampleSizeFamily.SingleProportion : family = AnalysisIds.SampleSizeSingleProportion
             Case SampleSizeFamily.IndependentProportions : family = AnalysisIds.SampleSizeIndependentProportions
+            Case SampleSizeFamily.LogRank : family = AnalysisIds.SampleSizeLogRank
+            Case SampleSizeFamily.Cox : family = AnalysisIds.SampleSizeCox
+            Case SampleSizeFamily.Icc : family = AnalysisIds.SampleSizeIcc
+            Case SampleSizeFamily.BlandAltman : family = AnalysisIds.SampleSizeBlandAltman
             Case Else : Throw Invalid("This sizing variant has no public document route.")
         End Select
         If tables(0).Id <> "table-" & family & "-0" OrElse tables(1).Id <> "table-" & family & "-1" OrElse
             Not Object.Equals(results(1, 1), variantKey) Then Throw Invalid("The sizing tables disagree on their family or variant.")
+        If schema.Description.Family = SampleSizeFamily.LogRank OrElse schema.Description.Family = SampleSizeFamily.Cox OrElse
+            schema.Description.Family = SampleSizeFamily.Icc OrElse schema.Description.Family = SampleSizeFamily.BlandAltman Then
+            ValidateAdvancedSizing(schema, inputs, results)
+            Return
+        End If
         If Not RowMatches(inputs, 0, "Parameter", "Value", "Unit") OrElse Not RowMatches(results, 0, "Result", "Value", "Unit") OrElse
             Not RowMatches(inputs, 1, "Variant", variantKey, "Planning method") OrElse Not RowMatches(results, 1, "Variant", variantKey, "Planning method") OrElse
             inputs.GetLength(0) <> 4 + schema.Fields.Count Then Throw Invalid("Invalid sizing table headings or fields.")
@@ -128,6 +137,119 @@ Partial Public NotInheritable Class PortableOutputCodec
             row += 1
         Next
         If row <> results.GetLength(0) Then Throw Invalid("Unexpected sizing result rows.")
+    End Sub
+
+    Private Shared Sub ValidateAdvancedSizing(schema As SampleSizeScalarSchema, inputs As Object(,), results As Object(,))
+        Dim start = If(schema.Description.BetaVisible, 4, 3)
+        Dim variantName = schema.VariantKey
+        If Not RowMatches(inputs, 0, "Parameter", "Value", "Unit") OrElse Not RowMatches(results, 0, "Result", "Value", "Unit") OrElse
+           Not RowMatches(inputs, 1, "Variant", variantName, "Planning method") OrElse Not RowMatches(results, 1, "Variant", variantName, "Planning method") OrElse
+           inputs.GetLength(0) <> start + schema.Fields.Count OrElse
+           Not TypeOf inputs(2, 1) Is Double OrElse Not RowMatches(inputs, 2, "Alpha", inputs(2, 1), schema.AlphaConvention) Then
+            Throw Invalid("Invalid sizing table headings or fields.")
+        End If
+        Dim beta As Double? = Nothing
+        If schema.Description.BetaVisible Then
+            If Not TypeOf inputs(3, 1) Is Double OrElse Not RowMatches(inputs, 3, "Target power", inputs(3, 1), "Probability") Then
+                Throw Invalid("Invalid target-power row.")
+            End If
+            Dim power = CDbl(inputs(3, 1))
+            If Not SampleSizeScalarRequest.Finite(power) OrElse power < 0.001R OrElse power > 0.999R Then Throw Invalid("Invalid target power.")
+            beta = 1.0R - power
+        End If
+        Dim supplied As New List(Of SampleSizeScalarValue)
+        For i = 0 To schema.Fields.Count - 1
+            Dim field = schema.Fields(i)
+            Dim value = inputs(start + i, 1)
+            If Not RowMatches(inputs, start + i, SampleSizeTables.InputLabel(schema, field), value, field.Units) Then
+                Throw Invalid("Unexpected sizing parameter name or unit.")
+            End If
+            supplied.Add(If(value Is Nothing, SampleSizeScalarValue.Omitted(field.Role), New SampleSizeScalarValue(field.Role, value)))
+        Next
+        Dim compiled = SampleSizeScalarRequest.Compile(schema.Method, supplied, alpha:=CDbl(inputs(2, 1)), beta:=beta)
+        If Not compiled.Success OrElse SampleSizeWorkflow.ValidateCalculator(compiled.Request).HasErrors Then
+            Throw Invalid("Sizing parameters fail the declared planning schema.")
+        End If
+        Dim family = schema.Description.Family, descriptors = schema.ResultFields
+        If results.GetLength(0) <> 2 + descriptors.Count + If(family = SampleSizeFamily.LogRank, 1, 0) Then
+            Throw Invalid("Unexpected sizing result rows.")
+        End If
+        Dim values As New Dictionary(Of String, Object)(StringComparer.Ordinal)
+        For i = 0 To descriptors.Count - 1
+            Dim field = descriptors(i), value = results(i + 2, 1)
+            Dim available = field.RequiresProvidedRole Is Nothing OrElse supplied.Single(Function(item) item.Role = field.RequiresProvidedRole).IsProvided
+            If Not RowMatches(results, i + 2, SampleSizeTables.ResultLabel(field.Role), value, field.Units) Then Throw Invalid("Unexpected sizing result role or unit.")
+            If Not available Then
+                If value IsNot Nothing Then Throw Invalid("Event-only Cox estimates require blank enrollment and event fraction.")
+            ElseIf field.Kind = SampleSizeResultFieldKind.Count Then
+                If Not TypeOf value Is Integer OrElse CInt(value) <= 0 Then Throw Invalid("Invalid sizing count.")
+            ElseIf Not (field.MayBeUnrepresentable AndAlso Object.Equals(value, SampleSizeUDFsReports.UnavailableAtScale)) AndAlso
+                (Not TypeOf value Is Double OrElse Not SampleSizeScalarRequest.Finite(CDbl(value))) Then
+                Throw Invalid("Invalid continuous sizing result.")
+            End If
+            values.Add(field.Role, value)
+        Next
+        ValidateAdvancedRelations(family, compiled.Request, values, results)
+    End Sub
+
+    Private Shared Sub ValidateAdvancedRelations(family As SampleSizeFamily, request As SampleSizeScalarRequest,
+                                                 values As Dictionary(Of String, Object), results As Object(,))
+        Dim input = request.Values
+        Select Case family
+            Case SampleSizeFamily.LogRank
+                Dim ratio = CDbl(input(3).Value)
+                Dim controlShare = ratio / (1.0R + ratio), experimentalShare = 1.0R / (1.0R + ratio)
+                Dim fraction = controlShare * CDbl(input(1).Value) + experimentalShare * CDbl(input(2).Value)
+                Dim initial = Math.Ceiling(CDbl(values("RequiredEvents")) / fraction)
+                Dim experimental = CInt(values("NumberOfExperimental")), controls = CInt(values("NumberOfControls"))
+                Dim initialExperimental = Math.Ceiling(initial / (1.0R + ratio))
+                If CDbl(values("ControlAllocationProportion")) <> controlShare OrElse CDbl(values("ExperimentalAllocationProportion")) <> experimentalShare OrElse
+                   CDbl(values("AverageEventProportion")) <> fraction OrElse initial > Integer.MaxValue OrElse
+                   Not RowMatches(results, results.GetLength(0) - 1, "Initial enrollment", CInt(initial), "Subjects") OrElse
+                   experimental < initialExperimental OrElse experimental > initialExperimental + 3.0R OrElse
+                   controls <> Math.Ceiling(experimental * ratio) OrElse
+                   CLng(controls) + experimental <> CInt(values("TotalNumberOfSubjects")) Then Throw Invalid("Inconsistent log-rank enrollment or allocation.")
+            Case SampleSizeFamily.Cox
+                Dim binary = request.Method = SampleSizePlanningMethod.CoxEventCountBinaryCovariate
+                Dim scale = CDbl(input(1).Value)
+                Dim variance = If(binary, (scale / (1.0R + scale)) * (1.0R / (1.0R + scale)), scale * scale)
+                Dim logHazard = Math.Log(CDbl(input(0).Value))
+                Dim expectedVariance As Object = If(Not binary AndAlso (Not SampleSizeScalarRequest.Finite(variance) OrElse variance = 0.0R),
+                    CObj(SampleSizeUDFsReports.UnavailableAtScale), variance)
+                If CDbl(values("LogHazardRatio")) <> logHazard OrElse Not Object.Equals(values("EffectiveVariance"), expectedVariance) OrElse
+                   CDbl(values("RSquaredWithOtherCovariates")) <> CDbl(input(2).Value) Then Throw Invalid("Inconsistent Cox covariate summary.")
+                If input(3).IsProvided Then
+                    Dim fraction = CDbl(input(3).Value)
+                    If CDbl(values("OverallEventProportion")) <> fraction OrElse
+                       CInt(values("EstimatedNumberOfSubjects")) <> Math.Ceiling(CDbl(values("RequiredEvents")) / fraction) Then
+                        Throw Invalid("Inconsistent Cox enrollment or event fraction.")
+                    End If
+                End If
+            Case SampleSizeFamily.Icc
+                Dim power = CDbl(values("AchievedPower"))
+                If CInt(values("NumberOfSubjects")) < 2 OrElse CInt(values("NumberOfSubjects")) > 1000000 OrElse
+                   CInt(values("NumberOfObservationsPerSubject")) <> CInt(input(2).Value) OrElse
+                   CDbl(values("NullIcc")) <> CDbl(input(0).Value) OrElse CDbl(values("AlternativeIcc")) <> CDbl(input(1).Value) OrElse
+                   power > 1.0R OrElse power + 4.0E-15R < request.TargetPower.Value Then Throw Invalid("Inconsistent ICC design or achieved power.")
+            Case SampleSizeFamily.BlandAltman
+                Dim achieved = values("AchievedHalfWidth")
+                Dim pairs = CInt(values("NumberOfPairs"))
+                Dim sd = CDbl(input(0).Value)
+                ' The central t density is below .4. Thus t critical is above
+                ' 1.25*(1-alpha). Use that and a lower bound on the width factor.
+                Dim shapeBound = Math.Max(1.0R / Math.Sqrt(pairs), CDbl(input(2).Value) / Math.Sqrt(2.0R * (pairs - 1)))
+                Dim unitsBound = (sd / Double.Epsilon) * (1.25R * (1.0R - request.Alpha)) * shapeBound
+                Dim belowResolution = unitsBound <= 0.500000000000001R
+                Dim validWidth = If(TypeOf achieved Is Double, CDbl(achieved) > 0.0R AndAlso CDbl(achieved) <= CDbl(input(1).Value),
+                    belowResolution AndAlso Object.Equals(achieved, SampleSizeUDFsReports.UnavailableAtScale))
+                If pairs < 3 OrElse pairs > 1000000 OrElse
+                   CDbl(values("ExpectedSdOfDifferences")) <> CDbl(input(0).Value) OrElse
+                   CDbl(values("DesiredHalfWidth")) <> CDbl(input(1).Value) OrElse
+                   CDbl(values("LoAMultiplier")) <> CDbl(input(2).Value) OrElse
+                   CDbl(values("Alpha")) <> request.Alpha OrElse Not validWidth Then
+                    Throw Invalid("Inconsistent Bland–Altman precision design.")
+                End If
+        End Select
     End Sub
 
     Private Shared Function RowMatches(table As Object(,), row As Integer, label As String, value As Object, unit As String) As Boolean

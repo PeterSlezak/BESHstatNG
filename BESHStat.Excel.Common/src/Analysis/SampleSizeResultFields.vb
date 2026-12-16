@@ -8,16 +8,18 @@ Imports System.Linq
 
 Public NotInheritable Class SampleSizeResultFieldDescriptor
     Friend Sub New(role As String, kind As SampleSizeResultFieldKind, units As String,
-                   Optional requiresProvidedRole As String = Nothing)
+                   Optional requiresProvidedRole As String = Nothing, Optional mayBeUnrepresentable As Boolean = False)
         Me.Role = role
         Me.Kind = kind
         Me.Units = units
         Me.RequiresProvidedRole = requiresProvidedRole
+        Me.MayBeUnrepresentable = mayBeUnrepresentable
     End Sub
 
     Public ReadOnly Property Role As String
     Public ReadOnly Property Kind As SampleSizeResultFieldKind
     Public ReadOnly Property Units As String
+    Friend ReadOnly Property MayBeUnrepresentable As Boolean
     ''' <summary>Input that controls availability, with absent distinct from zero or a default.</summary>
     Public ReadOnly Property RequiresProvidedRole As String
 End Class
@@ -38,7 +40,7 @@ Friend NotInheritable Class SampleSizeResultFields
                 Return Array.AsReadOnly({
                     Count("RequiredEvents", "Events"), Count("EstimatedNumberOfSubjects", "Subjects", "overallEventProportion"),
                     Number("OverallEventProportion", "Fraction", "overallEventProportion"),
-                    Number("LogHazardRatio", "Log hazard ratio"), Number("EffectiveVariance", "Effective covariate variance"),
+                    Number("LogHazardRatio", "Log hazard ratio"), Number("EffectiveVariance", "Effective covariate variance", mayBeUnrepresentable:=method = SampleSizePlanningMethod.CoxEventCountContinuousCovariate),
                     Number("RSquaredWithOtherCovariates", "Fraction")})
             Case SampleSizePlanningMethod.IccHypothesisTestSampleSize
                 Return Array.AsReadOnly({
@@ -48,7 +50,7 @@ Friend NotInheritable Class SampleSizeResultFields
             Case SampleSizePlanningMethod.BlandAltmanLoASampleSize
                 Return Array.AsReadOnly({
                     Count("NumberOfPairs", "Pairs"), Number("ExpectedSdOfDifferences", "Measurement scale"),
-                    Number("DesiredHalfWidth", "LoA CI half-width"), Number("AchievedHalfWidth", "LoA CI half-width"),
+                    Number("DesiredHalfWidth", "LoA CI half-width"), Number("AchievedHalfWidth", "LoA CI half-width", mayBeUnrepresentable:=True),
                     Number("Alpha", "Precision CI significance"), Number("LoAMultiplier", "LoA SD multiplier")})
             Case Else
                 Return Array.AsReadOnly(SampleSizeTables.ResultRoles(method).Select(Function(role)
@@ -65,7 +67,8 @@ Friend NotInheritable Class SampleSizeResultFields
         Return New SampleSizeResultFieldDescriptor(role, SampleSizeResultFieldKind.Count, units, dependency)
     End Function
 
-    Private Shared Function Number(role As String, units As String, Optional dependency As String = Nothing) As SampleSizeResultFieldDescriptor
-        Return New SampleSizeResultFieldDescriptor(role, SampleSizeResultFieldKind.Continuous, units, dependency)
+    Private Shared Function Number(role As String, units As String, Optional dependency As String = Nothing,
+                                   Optional mayBeUnrepresentable As Boolean = False) As SampleSizeResultFieldDescriptor
+        Return New SampleSizeResultFieldDescriptor(role, SampleSizeResultFieldKind.Continuous, units, dependency, mayBeUnrepresentable)
     End Function
 End Class

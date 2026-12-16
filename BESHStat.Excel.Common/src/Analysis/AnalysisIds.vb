@@ -38,5 +38,9 @@ Option Strict On
         Public Const SampleSizeUnpairedTTest As String = "sample-size.unpaired-t-test"
         Public Const SampleSizeSingleProportion As String = "sample-size.single-proportion"
         Public Const SampleSizeIndependentProportions As String = "sample-size.independent-proportions"
+        Public Const SampleSizeLogRank As String = "sample-size.log-rank"
+        Public Const SampleSizeCox As String = "sample-size.cox-regression"
+        Public Const SampleSizeIcc As String = "sample-size.icc"
+        Public Const SampleSizeBlandAltman As String = "sample-size.bland-altman"
 
     End Class

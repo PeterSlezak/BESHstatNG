@@ -15,8 +15,8 @@ Public Class GeneratedMethodMetadataTests
     Public Sub GeneratedMethods_DescribeAllAuthoredFeatures_ButOnlyTwoHaveRuntimeIds()
         Assert.AreEqual(76, GeneratedMethodMetadata.All.Count)
         Assert.AreEqual(76, GeneratedMethodMetadata.All.Select(Function(m) m.Key).Distinct(StringComparer.Ordinal).Count())
-        Assert.AreEqual(28, GeneratedMethodMetadata.All.Where(Function(m) m.AnalysisId IsNot Nothing).Count())
-        CollectionAssert.AreEqual(New String() {AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers, AnalysisIds.HomogeneityOfVariance, AnalysisIds.Symmetry, AnalysisIds.PairedTTest, AnalysisIds.SpearmanRankCorrelation, AnalysisIds.WilcoxonSignedRank, AnalysisIds.RepeatedMeasuresAnova, AnalysisIds.Friedman, AnalysisIds.TwoByTwoTable, AnalysisIds.Proportions, AnalysisIds.RxCTable, AnalysisIds.MantelHaenszel, AnalysisIds.PassingBablok, AnalysisIds.Icc, AnalysisIds.Deming, AnalysisIds.BlandAltman, AnalysisIds.Kappa, AnalysisIds.LinConcordance, AnalysisIds.SampleSizePairedTTest, AnalysisIds.SampleSizeUnpairedTTest, AnalysisIds.SampleSizeSingleProportion, AnalysisIds.SampleSizeIndependentProportions}.OrderBy(Function(id) id, StringComparer.Ordinal).ToArray(), GeneratedMethodMetadata.All.Where(Function(m) m.AnalysisId IsNot Nothing).Select(Function(m) m.AnalysisId).OrderBy(Function(id) id, StringComparer.Ordinal).ToArray())
+        Assert.AreEqual(32, GeneratedMethodMetadata.All.Where(Function(m) m.AnalysisId IsNot Nothing).Count())
+        CollectionAssert.AreEqual(New String() {AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers, AnalysisIds.HomogeneityOfVariance, AnalysisIds.Symmetry, AnalysisIds.PairedTTest, AnalysisIds.SpearmanRankCorrelation, AnalysisIds.WilcoxonSignedRank, AnalysisIds.RepeatedMeasuresAnova, AnalysisIds.Friedman, AnalysisIds.TwoByTwoTable, AnalysisIds.Proportions, AnalysisIds.RxCTable, AnalysisIds.MantelHaenszel, AnalysisIds.PassingBablok, AnalysisIds.Icc, AnalysisIds.Deming, AnalysisIds.BlandAltman, AnalysisIds.Kappa, AnalysisIds.LinConcordance, AnalysisIds.SampleSizePairedTTest, AnalysisIds.SampleSizeUnpairedTTest, AnalysisIds.SampleSizeSingleProportion, AnalysisIds.SampleSizeIndependentProportions, AnalysisIds.SampleSizeLogRank, AnalysisIds.SampleSizeCox, AnalysisIds.SampleSizeIcc, AnalysisIds.SampleSizeBlandAltman}.OrderBy(Function(id) id, StringComparer.Ordinal).ToArray(), GeneratedMethodMetadata.All.Where(Function(m) m.AnalysisId IsNot Nothing).Select(Function(m) m.AnalysisId).OrderBy(Function(id) id, StringComparer.Ordinal).ToArray())
         For Each method As AnalysisMethodMetadata In GeneratedMethodMetadata.All
             Assert.IsFalse(String.IsNullOrWhiteSpace(method.DisplayName))
             Assert.IsFalse(String.IsNullOrWhiteSpace(method.Category))
@@ -25,12 +25,13 @@ Public Class GeneratedMethodMetadataTests
             Assert.IsFalse(method.Description.Contains("**"), method.Key)
             Assert.AreSame(method, GeneratedMethodMetadata.GetByKey(method.Key))
         Next
-        Assert.AreEqual(28, AnalysisCatalog.All.Count, "Documentation-only methods must never become executable.")
+        Assert.AreEqual(32, AnalysisCatalog.All.Count, "Documentation-only methods must never become executable.")
         Assert.AreEqual("PairedSingleSampleTTests", GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.PairedTTest).Key)
         Assert.AreEqual(AnalysisIds.SampleSizePairedTTest, GeneratedMethodMetadata.GetByKey("PairedTTest").AnalysisId)
-        For Each advancedKey In {"SSlogrank", "SScox", "SSicc", "SSblandaltman"}
-            Assert.IsNull(GeneratedMethodMetadata.GetByKey(advancedKey).AnalysisId, advancedKey)
-        Next
+        Assert.AreEqual(AnalysisIds.SampleSizeLogRank, GeneratedMethodMetadata.GetByKey("SSlogrank").AnalysisId)
+        Assert.AreEqual(AnalysisIds.SampleSizeCox, GeneratedMethodMetadata.GetByKey("SScox").AnalysisId)
+        Assert.AreEqual(AnalysisIds.SampleSizeIcc, GeneratedMethodMetadata.GetByKey("SSicc").AnalysisId)
+        Assert.AreEqual(AnalysisIds.SampleSizeBlandAltman, GeneratedMethodMetadata.GetByKey("SSblandaltman").AnalysisId)
     End Sub
 
     <TestMethod>

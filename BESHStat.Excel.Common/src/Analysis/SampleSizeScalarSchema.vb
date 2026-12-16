@@ -48,7 +48,7 @@ Public NotInheritable Class SampleSizeScalarField
                 Case "experimentalProp" : Return "Planned experimental proportion"
                 Case "kappa", "kappaSuperiority" : Return "Control / experimental allocation ratio"
                 Case "marginAbsolute" : Return "Absolute margin"
-                Case "hazardRatio" : Return "Hazard ratio"
+                Case "hazardRatio" : Return "Hazard ratio (experimental / control)"
                 Case "hazardRatioPerUnit" : Return "Hazard ratio per unit"
                 Case "controlEventProportion" : Return "Planned control event proportion"
                 Case "experimentalEventProportion" : Return "Planned experimental event proportion"

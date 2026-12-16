@@ -7,7 +7,7 @@ Imports System.Collections.Generic
 Imports System.Linq
 Imports BESHStatNG.Core
 
-''' <summary>Worksheet projection used only by the four registered scalar calculators.</summary>
+''' <summary>Worksheet projection for registered scalar calculators.</summary>
 Friend NotInheritable Class SampleSizeTables
     Friend Const IdPrefix As String = "table-sample-size."
 
@@ -20,22 +20,29 @@ Friend NotInheritable Class SampleSizeTables
         Dim assumptions As New List(Of Object()) From {
             New Object() {"Parameter", "Value", "Unit"},
             New Object() {"Variant", schema.VariantKey, "Planning method"},
-            New Object() {"Alpha", request.Alpha, schema.AlphaConvention},
-            New Object() {PowerLabel(schema), request.TargetPower.Value, "Probability"}
+            New Object() {"Alpha", request.Alpha, schema.AlphaConvention}
         }
+        If request.TargetPower.HasValue Then assumptions.Add({PowerLabel(schema), request.TargetPower.Value, "Probability"})
         For i = 0 To schema.Fields.Count - 1
-            assumptions.Add({InputLabel(schema, schema.Fields(i)), request.Values(i).Value, schema.Fields(i).Units})
+            Dim value = request.Values(i)
+            assumptions.Add({InputLabel(schema, schema.Fields(i)), If(value.IsProvided, value.Value, Nothing), schema.Fields(i).Units})
         Next
         Dim rows As New List(Of Object()) From {
             New Object() {"Result", "Value", "Unit"},
             New Object() {"Variant", schema.VariantKey, "Planning method"}
         }
         For Each field In result.Fields
-            rows.Add({ResultLabel(field.Role), field.Value, field.Units})
+            Dim value = If(Not field.IsAvailable AndAlso (field.Role = "EffectiveVariance" OrElse field.Role = "AchievedHalfWidth"),
+                           SampleSizeUDFsReports.UnavailableAtScale, field.Value)
+            rows.Add({ResultLabel(field.Role), value, field.Units})
         Next
-        AddTotal(rows, result, "", "Required total")
-        AddTotal(rows, result, "Uncorrected", "Total without continuity correction")
-        AddTotal(rows, result, "Corrected", "Total with continuity correction")
+        If schema.Description.Family = SampleSizeFamily.LogRank Then
+            rows.Add({"Initial enrollment", result.InitialEnrollment.Value, "Subjects"})
+        Else
+            AddTotal(rows, result, "", "Required total")
+            AddTotal(rows, result, "Uncorrected", "Total without continuity correction")
+            AddTotal(rows, result, "Corrected", "Total with continuity correction")
+        End If
         Return New List(Of ResultTableOutputModel) From {AsTable(assumptions), AsTable(rows)}
     End Function
 
@@ -95,6 +102,25 @@ Friend NotInheritable Class SampleSizeTables
             Case "NumberOfControls" : Return "Required control subjects"
             Case "NumberOfExperimental" : Return "Required experimental subjects"
             Case "DrivingBound" : Return "Driving bound"
+            Case "RequiredEvents" : Return "Required events"
+            Case "TotalNumberOfSubjects" : Return "Required total"
+            Case "ControlAllocationProportion" : Return "Planned control allocation fraction"
+            Case "ExperimentalAllocationProportion" : Return "Planned experimental allocation fraction"
+            Case "AverageEventProportion" : Return "Weighted planned event fraction"
+            Case "EstimatedNumberOfSubjects" : Return "Estimated enrollment"
+            Case "OverallEventProportion" : Return "Overall event proportion"
+            Case "LogHazardRatio" : Return "Log hazard ratio"
+            Case "EffectiveVariance" : Return "Covariate variance before R² adjustment"
+            Case "RSquaredWithOtherCovariates" : Return "R squared with other covariates"
+            Case "NumberOfObservationsPerSubject" : Return "Measurements per subject"
+            Case "NullIcc" : Return "Null ICC"
+            Case "AlternativeIcc" : Return "Alternative ICC"
+            Case "AchievedPower" : Return "Achieved power"
+            Case "ExpectedSdOfDifferences" : Return "Standard deviation of paired differences"
+            Case "DesiredHalfWidth" : Return "Desired confidence interval half-width"
+            Case "AchievedHalfWidth" : Return "Achieved confidence interval half-width"
+            Case "Alpha" : Return "Alpha"
+            Case "LoAMultiplier" : Return "Limits of agreement SD multiplier"
         End Select
         Dim description = role.Replace("NumberOfControls", "control subjects").Replace("NumberOfExperimental", "experimental subjects").
             Replace("Uncorrected", "Without continuity correction · ").Replace("Corrected", "With continuity correction · ").

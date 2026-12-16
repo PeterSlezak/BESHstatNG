@@ -1356,9 +1356,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshSampleSizeLogRank</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btn9_6cox">
                       <Label resid="M67.Label" />
@@ -1372,9 +1372,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshSampleSizeCox</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btn9_7icc">
                       <Label resid="M68.Label" />
@@ -1388,9 +1388,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshSampleSizeIcc</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btn9_8ba">
                       <Label resid="M69.Label" />
@@ -1404,9 +1404,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshSampleSizeBlandAltman</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                   </Items>
                 </Control>
@@ -1779,13 +1779,13 @@
         <bt:String id="M64.Title" DefaultValue="Single Proportion" />
         <bt:String id="M65.Label" DefaultValue="Independent Proportions" />
         <bt:String id="M65.Title" DefaultValue="Independent Proportions" />
-        <bt:String id="M66.Label" DefaultValue="Log-rank Test (not yet available)" />
+        <bt:String id="M66.Label" DefaultValue="Log-rank Test" />
         <bt:String id="M66.Title" DefaultValue="Log-rank Test" />
-        <bt:String id="M67.Label" DefaultValue="Cox Regression (not yet available)" />
+        <bt:String id="M67.Label" DefaultValue="Cox Regression" />
         <bt:String id="M67.Title" DefaultValue="Cox Regression" />
-        <bt:String id="M68.Label" DefaultValue="Intraclass Correlation (ICC) (not yet available)" />
+        <bt:String id="M68.Label" DefaultValue="Intraclass Correlation (ICC)" />
         <bt:String id="M68.Title" DefaultValue="Intraclass Correlation (ICC)" />
-        <bt:String id="M69.Label" DefaultValue="Agreement (Bland-Altman) (not yet available)" />
+        <bt:String id="M69.Label" DefaultValue="Agreement (Bland-Altman)" />
         <bt:String id="M69.Title" DefaultValue="Agreement (Bland-Altman)" />
         <bt:String id="C9.Label" DefaultValue="Agreement" />
         <bt:String id="C9.Title" DefaultValue="Agreement" />
@@ -1895,10 +1895,10 @@
         <bt:String id="M63.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M64.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M65.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
-        <bt:String id="M66.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="M67.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="M68.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="M69.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
+        <bt:String id="M66.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
+        <bt:String id="M67.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
+        <bt:String id="M68.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
+        <bt:String id="M69.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="C9.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
         <bt:String id="M70.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M71.Tip" DefaultValue="Open the supported editor; no automatic calculation." />

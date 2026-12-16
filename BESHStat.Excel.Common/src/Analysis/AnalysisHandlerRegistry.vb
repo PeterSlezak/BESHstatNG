@@ -278,7 +278,31 @@ Imports System.Threading
                     Function(detail) WrapSampleSize(SpreadsheetAnalysisKind.SampleSizeIndependentProportions, detail)),
                 New TypedAnalysisHandler(Of SampleSizeScalarRequest, SampleSizeAnalysisOptions, SampleSizePreparedResult)(
                     AnalysisIds.SampleSizeIndependentProportions, Function(input, options, cancellation) SampleSizeApplicationService.Run(input, SampleSizeFamily.IndependentProportions, cancellation),
-                    Function(detail) WrapSampleSize(SpreadsheetAnalysisKind.SampleSizeIndependentProportions, detail))
+                    Function(detail) WrapSampleSize(SpreadsheetAnalysisKind.SampleSizeIndependentProportions, detail)),
+                New TypedAnalysisHandler(Of SampleSizeAnalysisInput, SampleSizeAnalysisOptions, SampleSizePreparedResult)(
+                    AnalysisIds.SampleSizeLogRank, Function(input, options, cancellation) SampleSizeApplicationService.Run(input, SampleSizeFamily.LogRank, cancellation),
+                    Function(detail) WrapSampleSize(SpreadsheetAnalysisKind.SampleSizeLogRank, detail)),
+                New TypedAnalysisHandler(Of SampleSizeScalarRequest, SampleSizeAnalysisOptions, SampleSizePreparedResult)(
+                    AnalysisIds.SampleSizeLogRank, Function(input, options, cancellation) SampleSizeApplicationService.Run(input, SampleSizeFamily.LogRank, cancellation),
+                    Function(detail) WrapSampleSize(SpreadsheetAnalysisKind.SampleSizeLogRank, detail)),
+                New TypedAnalysisHandler(Of SampleSizeAnalysisInput, SampleSizeAnalysisOptions, SampleSizePreparedResult)(
+                    AnalysisIds.SampleSizeCox, Function(input, options, cancellation) SampleSizeApplicationService.Run(input, SampleSizeFamily.Cox, cancellation),
+                    Function(detail) WrapSampleSize(SpreadsheetAnalysisKind.SampleSizeCox, detail)),
+                New TypedAnalysisHandler(Of SampleSizeScalarRequest, SampleSizeAnalysisOptions, SampleSizePreparedResult)(
+                    AnalysisIds.SampleSizeCox, Function(input, options, cancellation) SampleSizeApplicationService.Run(input, SampleSizeFamily.Cox, cancellation),
+                    Function(detail) WrapSampleSize(SpreadsheetAnalysisKind.SampleSizeCox, detail)),
+                New TypedAnalysisHandler(Of SampleSizeAnalysisInput, SampleSizeAnalysisOptions, SampleSizePreparedResult)(
+                    AnalysisIds.SampleSizeIcc, Function(input, options, cancellation) SampleSizeApplicationService.Run(input, SampleSizeFamily.Icc, cancellation),
+                    Function(detail) WrapSampleSize(SpreadsheetAnalysisKind.SampleSizeIcc, detail)),
+                New TypedAnalysisHandler(Of SampleSizeScalarRequest, SampleSizeAnalysisOptions, SampleSizePreparedResult)(
+                    AnalysisIds.SampleSizeIcc, Function(input, options, cancellation) SampleSizeApplicationService.Run(input, SampleSizeFamily.Icc, cancellation),
+                    Function(detail) WrapSampleSize(SpreadsheetAnalysisKind.SampleSizeIcc, detail)),
+                New TypedAnalysisHandler(Of SampleSizeAnalysisInput, SampleSizeAnalysisOptions, SampleSizePreparedResult)(
+                    AnalysisIds.SampleSizeBlandAltman, Function(input, options, cancellation) SampleSizeApplicationService.Run(input, SampleSizeFamily.BlandAltman, cancellation),
+                    Function(detail) WrapSampleSize(SpreadsheetAnalysisKind.SampleSizeBlandAltman, detail)),
+                New TypedAnalysisHandler(Of SampleSizeScalarRequest, SampleSizeAnalysisOptions, SampleSizePreparedResult)(
+                    AnalysisIds.SampleSizeBlandAltman, Function(input, options, cancellation) SampleSizeApplicationService.Run(input, SampleSizeFamily.BlandAltman, cancellation),
+                    Function(detail) WrapSampleSize(SpreadsheetAnalysisKind.SampleSizeBlandAltman, detail))
             }
             ValidateRegistrations(AnalysisCatalog.All, handlers)
             Return Array.AsReadOnly(handlers)

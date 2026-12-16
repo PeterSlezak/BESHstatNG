@@ -5,6 +5,7 @@ Option Infer On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
+Imports BESHStatNG.Core.SampleSizeCalc
 
 Public NotInheritable Class SampleSizeScalarValue
     Public Sub New(role As String, value As Object)
@@ -99,6 +100,11 @@ Public NotInheritable Class SampleSizeScalarRequest
         ElseIf beta.HasValue Then
             issues.Add(Issue("planning.beta-inactive", "Beta does not apply to LoA precision planning.", "beta"))
         End If
+        Dim family = schema.Description.Family
+        If issues.Count = 0 AndAlso (family = SampleSizeFamily.LogRank OrElse family = SampleSizeFamily.Cox) AndAlso
+            Not SurvivalPlanningNumerics.SupportsDirectionalPower(effectiveAlpha, effectiveBeta.Value, True) Then
+            issues.Add(Issue("planning.survival-power", "Target power must exceed half of alpha for this event-count approximation. Reduce beta.", "beta"))
+        End If
 
         Dim known = schema.Fields.ToDictionary(Function(field) field.Role, StringComparer.Ordinal)
         Dim received As New Dictionary(Of String, SampleSizeScalarValue)(StringComparer.Ordinal)
@@ -177,8 +183,7 @@ Public NotInheritable Class SampleSizeScalarRequest
             issues.Add(Issue("planning.effect-zero", "Anticipated and null proportions must differ.", "inputs.prop"))
         ElseIf family = SampleSizeFamily.Icc AndAlso CDbl(fields("nullIcc")) >= CDbl(fields("alternativeIcc")) Then
             issues.Add(Issue("planning.icc-order", "Alternative ICC must exceed null ICC.", "inputs.alternativeIcc"))
-        ElseIf family = SampleSizeFamily.Icc AndAlso CLng(4) * (CLng(DirectCast(fields("observationsPerSubjectValue"), Integer)) - 1L) > Integer.MaxValue Then
-            issues.Add(Issue("planning.icc-df-overflow", "The initial owning ICC search degrees of freedom exceed Int32.", "inputs.observationsPerSubjectValue"))
+
         ElseIf family = SampleSizeFamily.UnpairedT OrElse family = SampleSizeFamily.IndependentProportions Then
             Dim difference = If(family = SampleSizeFamily.UnpairedT,
                 If(hypothesis = SampleSizeHypothesis.Superiority, CDbl(fields("diff")), CDbl(fields("expectedDifference"))),

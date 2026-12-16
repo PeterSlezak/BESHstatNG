@@ -40,6 +40,10 @@ Imports System.Collections.Generic
         BlandAltman = 26
         Kappa = 27
         LinConcordance = 28
+        SampleSizeLogRank = 29
+        SampleSizeCox = 30
+        SampleSizeIcc = 31
+        SampleSizeBlandAltman = 32
     End Enum
 
     ''' <summary>

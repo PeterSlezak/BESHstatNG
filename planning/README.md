@@ -2,6 +2,12 @@
 
 The main development and migration plan is [`BESHStatNG_CrossPlatform_MasterPlan.md`](BESHStatNG_CrossPlatform_MasterPlan.md). It covers the portable numerical engine, shared spreadsheet layer, supported Windows product and future Office.js/WebAssembly product. It is a development guide, not a released feature list or a substitute for source and review evidence.
 
+## Current authoritative status — 16 December 2026 after 05.25–05.26 integration
+
+Local main and its recorded remote-tracking ref identify the accepted Kappa and Lin corrections at `8a49b798d4f3ee0e619b1529f8cc5411952a1cb1`, tree `4fadd56e1be51e0466e0e5d5cdeeecc6d5b97dd5`. Accepted progress is **26/31 Phase 05 and 152/240 overall**. Phase 04A remains closed. The retained FFH decision and planned 07.11 retain their scope.
+
+The Office candidate adds log-rank and both Cox modes in 05.27, plus ICC hypothesis testing and Bland–Altman precision in 05.28. Both depend on 05.22. The owner approved twelve numerical corrections for these two batches. The corrective candidate retains the existing planning models and remains pending software owner acceptance. After acceptance and integration, projected progress is **28/31 and 154/240**. See the [scalar execution architecture](../docs/architecture/sample-size-scalar-execution.md).
+
 ## Current authoritative status — 16 December 2026
 
 Local main and the recorded `origin/main` identify the accepted 05.23–05.24 corrective integration in `11e058bcf19e2c7b5b911a7f6009d34f614d0aaa`, tree `b4335eddc6783977ab91dfc274680896655d6065`. Acceptance covers the approved Deming numerical corrections and the Bland–Altman within-subject target, uncertainty, omission, transformation and trend corrections. Accepted progress is **24/31 (77.4%) in Phase 05** and **150/240 (62.5%) overall**.

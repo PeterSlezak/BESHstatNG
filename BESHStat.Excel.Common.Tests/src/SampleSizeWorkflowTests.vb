@@ -69,9 +69,24 @@ Public Class SampleSizeWorkflowTests
         Assert.ThrowsException(Of SpreadsheetInputValidationException)(Sub()
             SharedAnalysisApplicationService.Run(AnalysisIds.SampleSizePairedTTest, compiled.Request, New SampleSizeAnalysisOptions())
         End Sub)
-        Assert.ThrowsException(Of NotSupportedException)(Sub()
-            SharedAnalysisApplicationService.Run("sample-size." & compiled.Request.Schema.VariantKey, raw, New SampleSizeAnalysisOptions())
-        End Sub)
+        Dim id As String
+        Select Case method
+            Case SampleSizePlanningMethod.LogRankSampleSize : id = AnalysisIds.SampleSizeLogRank
+            Case SampleSizePlanningMethod.CoxEventCountBinaryCovariate, SampleSizePlanningMethod.CoxEventCountContinuousCovariate : id = AnalysisIds.SampleSizeCox
+            Case SampleSizePlanningMethod.IccHypothesisTestSampleSize : id = AnalysisIds.SampleSizeIcc
+            Case SampleSizePlanningMethod.BlandAltmanLoASampleSize : id = AnalysisIds.SampleSizeBlandAltman
+            Case Else : Throw New InvalidOperationException()
+        End Select
+        Dim typed = SharedAnalysisApplicationService.RunDocument(id, compiled.Request, New SampleSizeAnalysisOptions())
+        Dim fromInput = SharedAnalysisApplicationService.RunDocument(id, raw, New SampleSizeAnalysisOptions())
+        Assert.AreEqual(0, typed.Faults.Count)
+        Assert.AreEqual(0, fromInput.Faults.Count)
+        Assert.AreEqual(2, typed.Tables.Count)
+        Dim wire = PortableOutputCodec.WriteDocument(OutputDocument.FromPreparedAnalysis(typed))
+        Assert.AreEqual(wire, PortableOutputCodec.WriteDocument(OutputDocument.FromPreparedAnalysis(fromInput)))
+        Assert.AreEqual(wire, PortableOutputCodec.WriteDocument(PortableOutputCodec.ReadDocument(wire)))
+        CollectionAssert.AreEqual(prepared.Data.Fields.Select(Function(field) field.Value).ToArray(),
+            Enumerable.Range(2, prepared.Data.Fields.Count).Select(Function(row) typed.Tables(1).Model.Values(row, 1)).ToArray())
     End Sub
 
     <TestMethod>

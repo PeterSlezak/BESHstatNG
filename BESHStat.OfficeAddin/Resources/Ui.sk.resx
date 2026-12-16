@@ -517,4 +517,27 @@
   <data name="LinNull" xml:space="preserve"><value>Konkordancia v nulovej hypotéze</value></data>
   <data name="LinAnalytical" xml:space="preserve"><value>Analytický (Fisherova aproximácia z)</value></data>
   <data name="LinOptionsInvalid" xml:space="preserve"><value>Zadajte nulovú konkordanciu od −0,99 do 0,99, platnú hladinu spoľahlivosti a počet opakovaní.</value></data>
+  <data name="SizingLogRank" xml:space="preserve"><value>Veľkosť vzorky pre log-rank test</value></data>
+  <data name="SizingCox" xml:space="preserve"><value>Veľkosť vzorky pre Coxovu regresiu</value></data>
+  <data name="SizingIcc" xml:space="preserve"><value>Veľkosť vzorky pre test ICC</value></data>
+  <data name="SizingBlandAltman" xml:space="preserve"><value>Veľkosť vzorky pre presnosť Bland–Altman</value></data>
+  <data name="SizingCoxMode" xml:space="preserve"><value>Typ kovariátu</value></data>
+  <data name="SizingCoxBinary" xml:space="preserve"><value>Binárny kovariát</value></data>
+  <data name="SizingCoxContinuous" xml:space="preserve"><value>Spojitý kovariát</value></data>
+  <data name="SizingHazardRatio" xml:space="preserve"><value>Pomer rizík (experimentálna / kontrolná skupina)</value></data>
+  <data name="SizingHazardRatioUnit" xml:space="preserve"><value>Pomer rizík pri zvýšení o jednu jednotku</value></data>
+  <data name="SizingControlEvent" xml:space="preserve"><value>Plánovaný podiel udalostí v kontrolnej skupine</value></data>
+  <data name="SizingExperimentalEvent" xml:space="preserve"><value>Plánovaný podiel udalostí v experimentálnej skupine</value></data>
+  <data name="SizingRSquared" xml:space="preserve"><value>R² s ostatnými kovariátmi (prázdne znamená 0)</value></data>
+  <data name="SizingOverallEvent" xml:space="preserve"><value>Celkový podiel udalostí (prázdne dá iba počet udalostí)</value></data>
+  <data name="SizingCovariateSd" xml:space="preserve"><value>Smerodajná odchýlka kovariátu</value></data>
+  <data name="SizingNullIcc" xml:space="preserve"><value>ICC nulovej hypotézy</value></data>
+  <data name="SizingAlternativeIcc" xml:space="preserve"><value>ICC alternatívnej hypotézy</value></data>
+  <data name="SizingMeasurements" xml:space="preserve"><value>Počet meraní na subjekt</value></data>
+  <data name="SizingHalfWidth" xml:space="preserve"><value>Požadovaná polovičná šírka IS (jednotky rozdielu)</value></data>
+  <data name="SizingLoAMultiplier" xml:space="preserve"><value>Násobok SD pre medze zhody</value></data>
+  <data name="SizingInteger" xml:space="preserve"><value>Zadajte celé číslo.</value></data>
+  <data name="SizingPrecisionAlpha" xml:space="preserve"><value>Alfa intervalu spoľahlivosti (obojstranná)</value></data>
+  <data name="SizingUpperTailAlpha" xml:space="preserve"><value>Alfa jednostranného testu v hornom chvoste</value></data>
+  <data name="SizingSurvivalPowerHint" xml:space="preserve"><value>Cieľová sila musí byť väčšia ako polovica obojstrannej alfy.</value></data>
 </root>

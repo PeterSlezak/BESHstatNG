@@ -54,6 +54,10 @@ public sealed class AnalysisEditorRegistry
         RegisterSampleSize("sample-size.unpaired-t-test.options.v1", SampleSizeFamily.UnpairedT);
         RegisterSampleSize("sample-size.single-proportion.options.v1", SampleSizeFamily.SingleProportion);
         RegisterSampleSize("sample-size.independent-proportions.options.v1", SampleSizeFamily.IndependentProportions);
+        RegisterSampleSize("sample-size.log-rank.options.v1", SampleSizeFamily.LogRank);
+        RegisterSampleSize("sample-size.cox-regression.options.v1", SampleSizeFamily.Cox);
+        RegisterSampleSize("sample-size.icc.options.v1", SampleSizeFamily.Icc);
+        RegisterSampleSize("sample-size.bland-altman.options.v1", SampleSizeFamily.BlandAltman);
     }
     private void RegisterSampleSize(string schema, SampleSizeFamily family) =>
         Register<SampleSizeAnalysisOptions, SampleSizeOptionDraft, SampleSizeEditor>(schema, _ => new(family));

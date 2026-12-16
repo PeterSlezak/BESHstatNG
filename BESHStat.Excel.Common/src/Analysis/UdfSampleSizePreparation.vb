@@ -232,6 +232,9 @@ Imports BESHStatNG.Core.SampleSizeCalc
             End If
 
             Dim isTwoSided As Boolean = readOptionalBool(twoSided, True)
+            If Not SurvivalPlanningNumerics.SupportsDirectionalPower(a.Value, b.Value, isTwoSided) Then
+                Return Failed(errorKind, UdfSampleSizeError.Numeric)
+            End If
             Dim result As LogRankSampleSizeResult = SampleSizeCalculator.CalculateLogRankSampleSize(hr.Value,
                                                                                                     pControl.Value,
                                                                                                     pExperimental.Value,
@@ -283,6 +286,9 @@ Imports BESHStatNG.Core.SampleSizeCalc
             End If
 
             Dim isTwoSided As Boolean = readOptionalBool(twoSided, True)
+            If Not SurvivalPlanningNumerics.SupportsDirectionalPower(a.Value, b.Value, isTwoSided) Then
+                Return Failed(errorKind, UdfSampleSizeError.Numeric)
+            End If
             Dim result As CoxEventCountPlanningResult = SampleSizeCalculator.CalculateCoxEventCountBinaryCovariate(hr.Value,
                                                                                                                    kappa.Value,
                                                                                                                    a.Value,
@@ -334,6 +340,9 @@ Imports BESHStatNG.Core.SampleSizeCalc
             End If
 
             Dim isTwoSided As Boolean = readOptionalBool(twoSided, True)
+            If Not SurvivalPlanningNumerics.SupportsDirectionalPower(a.Value, b.Value, isTwoSided) Then
+                Return Failed(errorKind, UdfSampleSizeError.Numeric)
+            End If
             Dim result As CoxEventCountPlanningResult = SampleSizeCalculator.CalculateCoxEventCountContinuousCovariate(hr.Value,
                                                                                                                        sdX.Value,
                                                                                                                        a.Value,

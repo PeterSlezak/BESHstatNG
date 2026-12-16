@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sources": {
     "ribbonSha256": "cc3bf8062eae48c388dcae6b2eb1592402689cfd5f211c44c0ded72112f16dcd",
-    "catalogSha256": "c97a4461dc36b22880c3cc671cae841c221f8b46452180f451bbca0b1b58d626"
+    "catalogSha256": "2de3a33fb18b5de24b697735206de73c30aed6e105e4eedeadca67167f2a5fb5"
   },
   "categories": [
     "Assumptions",
@@ -1147,16 +1147,16 @@
       "caption": "Log-rank Test",
       "callback": "OnbtmSSlogrankPressed",
       "catalogKey": "SSlogrank",
-      "analysisId": null,
+      "analysisId": "sample-size.log-rank",
       "kind": "method",
       "commandId": "method.SSlogrank",
       "manifestId": "Besh.btn9_5logrank",
       "officeGroup": "Besh.Analysis3",
-      "function": "BeshUnavailable",
+      "function": "BeshSampleSizeLogRank",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btn9_6cox",
@@ -1164,16 +1164,16 @@
       "caption": "Cox Regression",
       "callback": "OnbtmSScoxPressed",
       "catalogKey": "SScox",
-      "analysisId": null,
+      "analysisId": "sample-size.cox-regression",
       "kind": "method",
       "commandId": "method.SScox",
       "manifestId": "Besh.btn9_6cox",
       "officeGroup": "Besh.Analysis3",
-      "function": "BeshUnavailable",
+      "function": "BeshSampleSizeCox",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btn9_7icc",
@@ -1181,16 +1181,16 @@
       "caption": "Intraclass Correlation (ICC)",
       "callback": "OnbtmSSiccPressed",
       "catalogKey": "SSicc",
-      "analysisId": null,
+      "analysisId": "sample-size.icc",
       "kind": "method",
       "commandId": "method.SSicc",
       "manifestId": "Besh.btn9_7icc",
       "officeGroup": "Besh.Analysis3",
-      "function": "BeshUnavailable",
+      "function": "BeshSampleSizeIcc",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btn9_8ba",
@@ -1198,16 +1198,16 @@
       "caption": "Agreement (Bland-Altman)",
       "callback": "OnbtmSSblandaltmanPressed",
       "catalogKey": "SSblandaltman",
-      "analysisId": null,
+      "analysisId": "sample-size.bland-altman",
       "kind": "method",
       "commandId": "method.SSblandaltman",
       "manifestId": "Besh.btn9_8ba",
       "officeGroup": "Besh.Analysis3",
-      "function": "BeshUnavailable",
+      "function": "BeshSampleSizeBlandAltman",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btn10_1PassingBablok",

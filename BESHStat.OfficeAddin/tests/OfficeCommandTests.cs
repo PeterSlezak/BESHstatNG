@@ -82,7 +82,7 @@ public sealed class OfficeCommandTests
             AnalysisIds.TwoByTwoTable,AnalysisIds.Proportions,AnalysisIds.RxCTable,AnalysisIds.MantelHaenszel,
             AnalysisIds.PassingBablok,AnalysisIds.Icc,AnalysisIds.Deming,AnalysisIds.BlandAltman,AnalysisIds.Kappa,AnalysisIds.LinConcordance,
             AnalysisIds.SampleSizePairedTTest,AnalysisIds.SampleSizeUnpairedTTest,
-            AnalysisIds.SampleSizeSingleProportion,AnalysisIds.SampleSizeIndependentProportions}.Order().ToArray(),editors);
+            AnalysisIds.SampleSizeSingleProportion,AnalysisIds.SampleSizeIndependentProportions, AnalysisIds.SampleSizeLogRank, AnalysisIds.SampleSizeCox, AnalysisIds.SampleSizeIcc, AnalysisIds.SampleSizeBlandAltman}.Order().ToArray(),editors);
         foreach(var m in GeneratedMethodMetadata.All){Assert.IsTrue(registry.TryGet("method."+m.Key,out var command));Assert.IsTrue(command!.Sources.Count>0);}
         foreach(var group in GeneratedRibbonCommands.All.GroupBy(s=>s.WindowsId))Assert.AreEqual(1,group.Count());
     }
@@ -474,6 +474,7 @@ public sealed class OfficeCommandTests
                 or "method.T2x2Table" or "method.RxCTable" or "method.MantelHaenszelTest" or "method.Proportions"
                 or "method.PassingBablokRegression" or "method.IntraclassCorrelationCoefficients" or "method.DemingRegression" or "method.BlandAltman"
                 or "method.PairedTTest" or "method.UnpairedTTest" or "method.SingleProportion" or "method.IndependentProportions"
+                or "method.SSlogrank" or "method.SScox" or "method.SSicc" or "method.SSblandaltman"
                 or "about" or "help" or "options" or "diagnostics",enabled,source.ManifestId);}
         var resources=xml.Descendants().Where(e=>e.Parent?.Name.LocalName is "Images" or "Urls" or "ShortStrings" or "LongStrings").Select(e=>(string?)e.Attribute("id")).ToHashSet();
         foreach(var attr in xml.Descendants().Attributes("resid")){Assert.IsTrue(resources.Contains(attr.Value),attr.Value);Assert.IsTrue(attr.Value.Length<=32);}

@@ -821,7 +821,8 @@ methods:
 - key: SSlogrank
   title: Sample Size – Log-rank test
   slug: sample-size-log-rank
-  short: "**Includes:** Sample size planning for a two-group log-rank test.  \nEstimate the required number of events, plus the corresponding numbers of controls, experimental subjects, and total subjects for a study with a time-to-event endpoint."
+  analysisId: sample-size.log-rank
+  short: Estimate required events and enrollment for a two-group log-rank test.
   ribbonIds:
   - btn9_5logrank
   onActions:
@@ -967,7 +968,8 @@ methods:
 - key: SScox
   title: Sample Size – Cox Regression
   slug: sample-size-cox-regression
-  short: '**Includes:** Event-count and subject-count planning for a Cox proportional hazards model with either a binary covariate or a continuous covariate.  /nEstimate the required number of events, and when an overall event proportion is supplied, the corresponding number of subjects..'
+  analysisId: sample-size.cox-regression
+  short: Estimate required events for a binary or continuous Cox covariate.
   ribbonIds:
   - btn9_6cox
   onActions:
@@ -981,7 +983,8 @@ methods:
 - key: SSicc
   title: Sample Size – Intraclass Correlation (ICC)
   slug: sample-size-icc
-  short: '**Includes:** Sample size planning for a one-sided hypothesis test on an intraclass correlation coefficient (ICC).  /nEstimate the required number of subjects for a study in which each subject is measured repeatedly or rated multiple times.'
+  analysisId: sample-size.icc
+  short: Estimate the subjects required for a one-way ICC hypothesis test.
   ribbonIds:
   - btn9_7icc
   onActions:
@@ -995,7 +998,8 @@ methods:
 - key: SSblandaltman
   title: Sample Size – Agreement (Bland-Altman)
   slug: sample-size-bland-altman
-  short: '**Includes:** Sample size planning for a Bland-Altman agreement study when the goal is to control the confidence-interval half-width around a limit of agreement (LoA).  /nEstimate the required number of paired measurements so that the confidence interval around either LoA is sufficiently precise on the original measurement scale.'
+  analysisId: sample-size.bland-altman
+  short: Estimate the pairs required for limits-of-agreement precision.
   ribbonIds:
   - btn9_8ba
   onActions:

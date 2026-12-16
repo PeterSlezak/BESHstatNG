@@ -1111,6 +1111,8 @@ Imports BESHStatNG.Excel.Common.UdfRegressionOutputReports
             Return New UdfReportProjection(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation.Raw)
         End Function
 
+        Friend Const UnavailableAtScale As String = "Unavailable at this numeric scale"
+
         Public Shared Function MakeCoxPlanningTable(modelLabel As String, result As CoxEventCountPlanningResult) As UdfReportProjection
             Dim out(7, 1) As Object
             out(0, 0) = "Metric"
@@ -1128,7 +1130,7 @@ Imports BESHStatNG.Excel.Common.UdfRegressionOutputReports
             out(5, 0) = "Log hazard ratio"
             out(5, 1) = result.LogHazardRatio
             out(6, 0) = "Effective variance"
-            out(6, 1) = result.EffectiveVariance
+            out(6, 1) = If(Double.IsNaN(result.EffectiveVariance), CObj(UnavailableAtScale), result.EffectiveVariance)
             out(7, 0) = "R-squared with other covariates"
             out(7, 1) = result.RSquaredWithOtherCovariates
             Return New UdfReportProjection(New Global.BESHStatNG.Core.ResultTableOutputModel(out), UdfReportPreparation.Raw)
@@ -1162,7 +1164,7 @@ Imports BESHStatNG.Excel.Common.UdfRegressionOutputReports
             out(3, 0) = "Desired half-width"
             out(3, 1) = result.DesiredHalfWidth
             out(4, 0) = "Achieved half-width"
-            out(4, 1) = result.AchievedHalfWidth
+            out(4, 1) = If(result.AchievedHalfWidth = 0.0R, CObj(UnavailableAtScale), result.AchievedHalfWidth)
             out(5, 0) = "Alpha"
             out(5, 1) = result.Alpha
             out(6, 0) = "LoA multiplier"

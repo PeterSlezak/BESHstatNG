@@ -38,7 +38,7 @@ Public NotInheritable Class SampleSizeAnalysisOptions
     Inherits SpreadsheetAnalysisOptions
 End Class
 
-''' <summary>Shared compiled path for basic and deferred sizing. This does not register public handlers.</summary>
+''' <summary>Shared compiled path for all scalar sizing variants.</summary>
 Public NotInheritable Class SampleSizeWorkflow
     Private Sub New()
     End Sub
@@ -68,12 +68,26 @@ Public NotInheritable Class SampleSizeWorkflow
             Dim actual = execution.Data.Fields(i)
             Dim available = field.RequiresProvidedRole Is Nothing OrElse
                 request.Values.Single(Function(value) value.Role = field.RequiresProvidedRole).IsProvided
+            Dim expectedKind = If(available, field.Kind, SampleSizeResultFieldKind.Unavailable)
             If actual.Role <> field.Role OrElse actual.Units <> field.Units OrElse
-                actual.Kind <> If(available, field.Kind, SampleSizeResultFieldKind.Unavailable) Then
+                (actual.Kind <> expectedKind AndAlso Not (field.MayBeUnrepresentable AndAlso actual.Kind = SampleSizeResultFieldKind.Unavailable)) Then
                 Return ResultMismatch("result." & field.Role)
             End If
         Next
         Return execution
+    End Function
+
+    ''' <summary>Public calculator prerequisites which do not run the numerical method.</summary>
+    Public Shared Function ValidateCalculator(request As SampleSizeScalarRequest) As SpreadsheetValidationReport
+        Dim issue As SpreadsheetValidationIssue = Nothing
+        If request.Alpha < 0.001R OrElse request.Alpha > 0.999R Then
+            issue = SampleSizeScalarRequest.Issue("planning.alpha-bounds", "Alpha must be from 0.001 through 0.999 in this calculator.", "alpha")
+        ElseIf request.Schema.Description.BetaVisible AndAlso
+            (Not request.Beta.HasValue OrElse request.Beta.Value < 0.001R OrElse request.Beta.Value > 0.999R) Then
+            issue = SampleSizeScalarRequest.Issue("planning.beta-bounds", "Beta must be from 0.001 through 0.999 in this calculator.", "beta")
+
+        End If
+        Return New SpreadsheetValidationReport(If(issue Is Nothing, Array.Empty(Of SpreadsheetValidationIssue)(), {issue}))
     End Function
 
     Private Shared Function ResultMismatch(path As String) As SampleSizeScalarPreparation
@@ -100,12 +114,8 @@ Friend NotInheritable Class SampleSizeApplicationService
         If request Is Nothing OrElse request.Schema.Description.Family <> family Then
             Throw Refuse("planning.family", "The planning variant does not belong to this calculator.", "method")
         End If
-        If request.Alpha < 0.001R OrElse request.Alpha > 0.999R Then
-            Throw Refuse("planning.alpha-bounds", "Alpha must be from 0.001 through 0.999 in this calculator.", "alpha")
-        End If
-        If Not request.Beta.HasValue OrElse request.Beta.Value < 0.001R OrElse request.Beta.Value > 0.999R Then
-            Throw Refuse("planning.beta-bounds", "Beta must be from 0.001 through 0.999 in this calculator.", "beta")
-        End If
+        Dim validation = SampleSizeWorkflow.ValidateCalculator(request)
+        If validation.HasErrors Then Throw New SpreadsheetInputValidationException(validation)
         Dim prepared = SampleSizeWorkflow.Prepare(request, cancellation)
         If Not prepared.Success Then Throw New SpreadsheetInputValidationException(prepared.Validation)
         Return prepared.Data

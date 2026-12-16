@@ -33,7 +33,21 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim mannWhitney = MannWhitneySourceSuccessor.Resolve(relative, unpaired)
         Dim normality = AppendNormalityEnum(mannWhitney)
         Dim agreement = AppendAgreementEnums(AppendCategoricalEnums(AppendBlockedEnums(AppendWilcoxonEnum(AppendSpearmanEnum(AppendPairedTTestEnum(AppendVarianceSymmetryEnums(AppendOutlierEnum(normality))))))))
-        Return AppendKappaLinEnums(AppendDemingBlandAltmanEnums(AppendSampleSizeEnums(agreement)))
+        Return AppendAdvancedSizingEnums(AppendKappaLinEnums(AppendDemingBlandAltmanEnums(AppendSampleSizeEnums(agreement))))
+    End Function
+    Friend Shared Function AppendAdvancedSizingEnums(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "fc86d5a97cabe70f1baa7a1a2a5aa5ce7899e4e0ae292d5a7f70437085194602",
+                "Retain exact Kappa and Lin analysis predecessor")
+        Const former As String = "        LinConcordance = 28" & vbLf
+        Const boundary As String = former & "    End Enum" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim position = prior.IndexOf(boundary, StringComparison.Ordinal)
+        Require(position >= 0 AndAlso position = prior.LastIndexOf(boundary, StringComparison.Ordinal), "Exact spreadsheet analysis enum boundary")
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(position + former.Length,
+            "        SampleSizeLogRank = 29" & vbLf & "        SampleSizeCox = 30" & vbLf &
+            "        SampleSizeIcc = 31" & vbLf & "        SampleSizeBlandAltman = 32" & vbLf))
+        Require(Hash(successor) = "b2060c372426e4e4229acf9b71b1b3719c8d684b0567309fe13dfc540e8a1279", "Exact advanced sizing enum-only successor")
+        Return successor
     End Function
     Friend Shared Function AppendKappaLinEnums(predecessor As Byte()) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "cfff0b38a5b0bed7cef475d956a0887c24baf34f5151bf244ed4941523c7c93f",

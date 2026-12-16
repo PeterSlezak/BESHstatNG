@@ -4,11 +4,11 @@
 
 @if (Draft.Methods.Count > 1)
 {
-    <label for="sizing-method">@Text["SizingHypothesis"]</label>
+    <label for="sizing-method">@Text[Draft.Family == SampleSizeFamily.Cox ? "SizingCoxMode" : "SizingHypothesis"]</label>
     <select id="sizing-method" value="@Draft.Method" @onchange="SelectMethod">
         @foreach (var method in Draft.Methods)
         {
-            <option value="@method">@Text[HypothesisLabel(method)]</option>
+            <option value="@method">@Text[MethodLabel(method)]</option>
         }
     </select>
 }
@@ -17,7 +17,7 @@
 {
     <div @key="field.Role">
         <label for="@($"sizing-{field.Role}")">@Text[Draft.FieldLabel(field.Role)]</label>
-        <input id="@($"sizing-{field.Role}")" type="text" inputmode="decimal" value="@Draft.FieldText(field, Text.Culture)"
+        <input id="@($"sizing-{field.Role}")" type="text" inputmode="@(field.Kind == SampleSizeScalarKind.ExactInteger ? "numeric" : "decimal")" value="@Draft.FieldText(field, Text.Culture)"
                aria-describedby="sizing-number-hint" @oninput="e => Draft.SetField(field.Role, e.Value as string, Text.Culture)" />
     </div>
 }
@@ -27,17 +27,26 @@
            aria-describedby="sizing-number-hint" @oninput="e => Draft.SetLocalizedAlpha(e.Value as string, Text.Culture)" />
     <button id="sizing-use-global-alpha" type="button" disabled="@Draft.AlphaInherited" @onclick="Draft.UseGlobalAlpha">@Text["SizingGlobalAlpha"]</button>
 </div>
+@if (Draft.UsesPower)
+{
 <div>
     <label for="sizing-beta">@Text["SizingBeta"]</label>
     <input id="sizing-beta" type="text" inputmode="decimal" value="@Draft.LocalBeta(Text.Culture)" aria-describedby="sizing-number-hint sizing-power"
            @oninput="e => Draft.SetLocalizedBeta(e.Value as string, Text.Culture)" />
     <output id="sizing-power" for="sizing-beta">@((Draft.TargetPower is double power) ? Text.Format("SizingTargetPower", power) : "")</output>
+    @if (Draft.Family is SampleSizeFamily.LogRank or SampleSizeFamily.Cox)
+    {
+        <p class="option-hint">@Text["SizingSurvivalPowerHint"]</p>
+    }
 </div>
+}
 <button id="sizing-reset" type="button" @onclick="Draft.Reset">@Text["SizingReset"]</button>
 
 @code {
     [Parameter, EditorRequired] public SampleSizeOptionDraft Draft { get; set; } = default!;
-    private string AlphaLabel => Draft.Schema.Description.Hypothesis == SampleSizeHypothesis.Equivalence ? "SizingEquivalenceAlpha"
+    private string AlphaLabel => Draft.Family == SampleSizeFamily.BlandAltman ? "SizingPrecisionAlpha"
+        : Draft.Family == SampleSizeFamily.Icc ? "SizingUpperTailAlpha"
+        : Draft.Schema.Description.Hypothesis == SampleSizeHypothesis.Equivalence ? "SizingEquivalenceAlpha"
         : Draft.Schema.Description.AlphaIsOneSided ? "SizingOneSidedAlpha" : "SizingTwoSidedAlpha";
 
     private void SelectMethod(ChangeEventArgs args)
@@ -46,10 +55,15 @@
             Draft.SelectMethod(method);
     }
 
-    private static string HypothesisLabel(SampleSizePlanningMethod method) =>
-        SampleSizePlanningDescriptions.Describe(method).Hypothesis switch {
+    private static string MethodLabel(SampleSizePlanningMethod method) => method switch
+    {
+        SampleSizePlanningMethod.CoxEventCountBinaryCovariate => "SizingCoxBinary",
+        SampleSizePlanningMethod.CoxEventCountContinuousCovariate => "SizingCoxContinuous",
+        _ => SampleSizePlanningDescriptions.Describe(method).Hypothesis switch
+        {
             SampleSizeHypothesis.Noninferiority => "SizingNoninferiority",
             SampleSizeHypothesis.Equivalence => "SizingEquivalence",
             _ => "SizingSuperiority"
-        };
+        }
+    };
 }

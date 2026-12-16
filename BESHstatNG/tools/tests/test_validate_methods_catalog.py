@@ -68,11 +68,17 @@ class MethodsCatalogValidationTests(unittest.TestCase):
                           "PassingBablokRegression": "agreement.passing-bablok",
                           "DemingRegression": "agreement.deming",
                           "BlandAltman": "agreement.bland-altman",
+                          "CohensKappa": "agreement.kappa",
+                          "LinsCCC": "agreement.lin-concordance",
                           "IntraclassCorrelationCoefficients": "agreement.icc",
                           "PairedTTest": "sample-size.paired-t-test",
                           "UnpairedTTest": "sample-size.unpaired-t-test",
                           "SingleProportion": "sample-size.single-proportion",
-                          "IndependentProportions": "sample-size.independent-proportions"}, ids)
+                          "IndependentProportions": "sample-size.independent-proportions",
+                          "SSlogrank": "sample-size.log-rank",
+                          "SScox": "sample-size.cox-regression",
+                          "SSicc": "sample-size.icc",
+                          "SSblandaltman": "sample-size.bland-altman"}, ids)
 
     def test_regression_bullet_agreement_and_multiple_category_links(self):
         methods = {m["key"]: m for m in self.original["methods"]}

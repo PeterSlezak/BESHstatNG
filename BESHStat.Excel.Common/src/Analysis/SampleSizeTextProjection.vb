@@ -47,7 +47,7 @@ Imports BESHStatNG.Core.SampleSizeCalc
                 $"alpha={Alpha}; beta={Beta}.{PlanningTextNewLine.Value}" &
                 $"Required events:{result.RequiredEvents}{PlanningTextNewLine.Value}" &
                 $"Estimated Number of Subjects:{subjectsText}{PlanningTextNewLine.Value}" &
-                $"log(HR)={result.LogHazardRatio}; Effective variance={result.EffectiveVariance}{PlanningTextNewLine.Value}{PlanningTextNewLine.Value}"
+                $"log(HR)={result.LogHazardRatio}; Effective variance={If(Double.IsNaN(result.EffectiveVariance), SampleSizeUDFsReports.UnavailableAtScale, result.EffectiveVariance.ToString())}{PlanningTextNewLine.Value}{PlanningTextNewLine.Value}"
 
                         Return out
         End Function
@@ -102,7 +102,7 @@ Imports BESHStatNG.Core.SampleSizeCalc
         Dim out As String =
             $"Inputs: SD of differences={sdDifference}; Desired LoA CI half-width={desiredHalfWidth}; LoA multiplier={loaMultiplier}; alpha={Alpha}.{PlanningTextNewLine.Value}" &
             $"Estimated Number of Pairs:{result.NumberOfPairs}{PlanningTextNewLine.Value}" &
-            $"Achieved LoA CI half-width={result.AchievedHalfWidth}{PlanningTextNewLine.Value}{PlanningTextNewLine.Value}"
+            $"Achieved LoA CI half-width={If(result.AchievedHalfWidth = 0.0R, SampleSizeUDFsReports.UnavailableAtScale, result.AchievedHalfWidth.ToString())}{PlanningTextNewLine.Value}{PlanningTextNewLine.Value}"
 
                     Return out
         End Function

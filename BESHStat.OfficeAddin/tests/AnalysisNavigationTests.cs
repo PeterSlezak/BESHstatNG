@@ -23,7 +23,7 @@ public sealed class AnalysisNavigationTests
         CollectionAssert.AreEquivalent(new[] { AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers, AnalysisIds.HomogeneityOfVariance, AnalysisIds.Symmetry, AnalysisIds.PairedTTest, AnalysisIds.SpearmanRankCorrelation, AnalysisIds.WilcoxonSignedRank, AnalysisIds.RepeatedMeasuresAnova, AnalysisIds.Friedman,
             AnalysisIds.TwoByTwoTable, AnalysisIds.Proportions, AnalysisIds.RxCTable, AnalysisIds.MantelHaenszel,
             AnalysisIds.PassingBablok, AnalysisIds.Icc, AnalysisIds.Deming, AnalysisIds.BlandAltman, AnalysisIds.Kappa, AnalysisIds.LinConcordance, AnalysisIds.SampleSizePairedTTest, AnalysisIds.SampleSizeUnpairedTTest,
-            AnalysisIds.SampleSizeSingleProportion, AnalysisIds.SampleSizeIndependentProportions }, catalog.All.Select(d => d.Id).ToArray());
+            AnalysisIds.SampleSizeSingleProportion, AnalysisIds.SampleSizeIndependentProportions, AnalysisIds.SampleSizeLogRank, AnalysisIds.SampleSizeCox, AnalysisIds.SampleSizeIcc, AnalysisIds.SampleSizeBlandAltman }, catalog.All.Select(d => d.Id).ToArray());
         foreach (var actual in catalog.All)
         {
             var expected = AnalysisCatalog.GetById(actual.Id);
@@ -100,6 +100,10 @@ public sealed class AnalysisNavigationTests
     [DataRow(AnalysisIds.SampleSizeUnpairedTTest, typeof(SampleSizeEditor), typeof(SampleSizeOptionDraft))]
     [DataRow(AnalysisIds.SampleSizeSingleProportion, typeof(SampleSizeEditor), typeof(SampleSizeOptionDraft))]
     [DataRow(AnalysisIds.SampleSizeIndependentProportions, typeof(SampleSizeEditor), typeof(SampleSizeOptionDraft))]
+    [DataRow(AnalysisIds.SampleSizeLogRank, typeof(SampleSizeEditor), typeof(SampleSizeOptionDraft))]
+    [DataRow(AnalysisIds.SampleSizeCox, typeof(SampleSizeEditor), typeof(SampleSizeOptionDraft))]
+    [DataRow(AnalysisIds.SampleSizeIcc, typeof(SampleSizeEditor), typeof(SampleSizeOptionDraft))]
+    [DataRow(AnalysisIds.SampleSizeBlandAltman, typeof(SampleSizeEditor), typeof(SampleSizeOptionDraft))]
     public void ValidatedSchemaSelectsTypedEditor(string id, Type component, Type draft)
     {
         using var state = State();
@@ -279,7 +283,7 @@ public sealed class AnalysisNavigationTests
         CollectionAssert.AreEquivalent(new[] { AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers, AnalysisIds.HomogeneityOfVariance, AnalysisIds.Symmetry, AnalysisIds.PairedTTest, AnalysisIds.SpearmanRankCorrelation, AnalysisIds.WilcoxonSignedRank, AnalysisIds.RepeatedMeasuresAnova, AnalysisIds.Friedman,
             AnalysisIds.TwoByTwoTable, AnalysisIds.Proportions, AnalysisIds.RxCTable, AnalysisIds.MantelHaenszel,
             AnalysisIds.PassingBablok, AnalysisIds.Icc, AnalysisIds.Deming, AnalysisIds.BlandAltman, AnalysisIds.Kappa, AnalysisIds.LinConcordance, AnalysisIds.SampleSizePairedTTest, AnalysisIds.SampleSizeUnpairedTTest,
-            AnalysisIds.SampleSizeSingleProportion, AnalysisIds.SampleSizeIndependentProportions },
+            AnalysisIds.SampleSizeSingleProportion, AnalysisIds.SampleSizeIndependentProportions, AnalysisIds.SampleSizeLogRank, AnalysisIds.SampleSizeCox, AnalysisIds.SampleSizeIcc, AnalysisIds.SampleSizeBlandAltman },
             menu.Groups.SelectMany(g => g.Methods).Where(m => m.CanEdit).Select(m => m.AnalysisId).ToArray());
         var reversed = new AnalysisNavigationMenu(catalog, new(), GeneratedMethodMetadata.All.Reverse());
         CollectionAssert.AreEqual(menu.Groups.SelectMany(g => g.Methods).Select(m => m.Key).ToArray(),

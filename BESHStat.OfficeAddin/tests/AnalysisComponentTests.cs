@@ -504,7 +504,7 @@ public sealed class AnalysisComponentTests
                     or AnalysisIds.TwoByTwoTable or AnalysisIds.Proportions or AnalysisIds.RxCTable or AnalysisIds.MantelHaenszel
                     or AnalysisIds.PassingBablok or AnalysisIds.Icc or AnalysisIds.Deming or AnalysisIds.BlandAltman or AnalysisIds.Kappa or AnalysisIds.LinConcordance or AnalysisIds.SampleSizePairedTTest
                     or AnalysisIds.SampleSizeUnpairedTTest or AnalysisIds.SampleSizeSingleProportion
-                    or AnalysisIds.SampleSizeIndependentProportions;
+                    or AnalysisIds.SampleSizeIndependentProportions or AnalysisIds.SampleSizeLogRank or AnalysisIds.SampleSizeCox or AnalysisIds.SampleSizeIcc or AnalysisIds.SampleSizeBlandAltman;
                 var name = metadata[i].AnalysisId switch
                 {
                     AnalysisIds.PairedTTest => "Paired t-test",
@@ -514,6 +514,10 @@ public sealed class AnalysisComponentTests
                     AnalysisIds.SampleSizeUnpairedTTest => "Unpaired t-test sample size",
                     AnalysisIds.SampleSizeSingleProportion => "Single proportion sample size",
                     AnalysisIds.SampleSizeIndependentProportions => "Independent proportions sample size",
+                    AnalysisIds.SampleSizeLogRank => "Log-rank sample size",
+                    AnalysisIds.SampleSizeCox => "Cox regression sample size",
+                    AnalysisIds.SampleSizeIcc => "ICC hypothesis-test sample size",
+                    AnalysisIds.SampleSizeBlandAltman => "Bland–Altman precision sample size",
                     _ => metadata[i].DisplayName
                 };
                 Assert.AreEqual(name + (supported ? "" : " — Not yet available"), options[i].Label);

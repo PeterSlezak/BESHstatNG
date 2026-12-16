@@ -31,6 +31,11 @@ public sealed class SampleSizeOptionDraft : AnalysisOptionDraft
             SampleSizeFamily.SingleProportion => [SampleSizePlanningMethod.SingleProportion],
             SampleSizeFamily.IndependentProportions => [SampleSizePlanningMethod.IndependentProportions,
                 SampleSizePlanningMethod.NonInferiorityIndependentProportions, SampleSizePlanningMethod.EquivalenceIndependentProportions],
+            SampleSizeFamily.LogRank => [SampleSizePlanningMethod.LogRankSampleSize],
+            SampleSizeFamily.Cox => [SampleSizePlanningMethod.CoxEventCountBinaryCovariate,
+                SampleSizePlanningMethod.CoxEventCountContinuousCovariate],
+            SampleSizeFamily.Icc => [SampleSizePlanningMethod.IccHypothesisTestSampleSize],
+            SampleSizeFamily.BlandAltman => [SampleSizePlanningMethod.BlandAltmanLoASampleSize],
             _ => throw new ArgumentOutOfRangeException(nameof(family))
         });
         scalar = new(Methods[0]);
@@ -40,7 +45,8 @@ public sealed class SampleSizeOptionDraft : AnalysisOptionDraft
     public IReadOnlyList<SampleSizePlanningMethod> Methods { get; }
     public SampleSizeScalarSchema Schema => scalar.Schema;
     public SampleSizePlanningMethod Method => Schema.Method;
-    public double? TargetPower => beta is null ? .8 : beta.Value is double value ? 1 - value : null;
+    public bool UsesPower => Schema.Description.BetaVisible;
+    public double? TargetPower => !UsesPower ? null : beta is null ? .8 : beta.Value is double value ? 1 - value : null;
     internal override bool PreviewValues => true;
     public override SpreadsheetAnalysisOptions Snapshot() => new SampleSizeAnalysisOptions();
 
@@ -98,6 +104,7 @@ public sealed class SampleSizeOptionDraft : AnalysisOptionDraft
 
     public void SetLocalizedBeta(string? text, CultureInfo culture)
     {
+        if (!UsesPower) throw new InvalidOperationException("Beta is inactive for precision planning.");
         beta = ParseProbability(text, culture);
         NotifyChanged();
     }
@@ -133,6 +140,19 @@ public sealed class SampleSizeOptionDraft : AnalysisOptionDraft
         "prop" => "SizingPlannedProportion",
         "H0Prop" => "SizingNullProportion",
         "marginAbsolute" => Family == SampleSizeFamily.IndependentProportions ? "SizingFractionMargin" : "SizingMargin",
+        "hazardRatio" => "SizingHazardRatio",
+        "hazardRatioPerUnit" => "SizingHazardRatioUnit",
+        "controlEventProportion" => "SizingControlEvent",
+        "experimentalEventProportion" => "SizingExperimentalEvent",
+        "rSquaredWithOtherCovariates" => "SizingRSquared",
+        "overallEventProportion" => "SizingOverallEvent",
+        "covariateSd" => "SizingCovariateSd",
+        "nullIcc" => "SizingNullIcc",
+        "alternativeIcc" => "SizingAlternativeIcc",
+        "observationsPerSubjectValue" => "SizingMeasurements",
+        "sdDifference" => "SizingPairedSd",
+        "desiredHalfWidth" => "SizingHalfWidth",
+        "loaMultiplier" => "SizingLoAMultiplier",
         _ => role
     };
 
@@ -141,12 +161,19 @@ public sealed class SampleSizeOptionDraft : AnalysisOptionDraft
         var issues = new List<SpreadsheetValidationIssue>();
         foreach (var field in Schema.Fields)
             if (edits.TryGetValue(RoleKey(field.Role), out var entry) && entry.Value is null)
-                issues.Add(ParseIssue("inputs." + field.Role, string.IsNullOrWhiteSpace(entry.Text) ? "SizingRequired" : "SizingFiniteNumber"));
+            {
+                var blank = string.IsNullOrWhiteSpace(entry.Text);
+                if (field.Optional && blank) continue;
+                issues.Add(ParseIssue("inputs." + field.Role, blank ? "SizingRequired"
+                    : field.Kind == SampleSizeScalarKind.ExactInteger ? "SizingInteger" : "SizingFiniteNumber"));
+            }
         if (alpha is { Value: null }) issues.Add(ParseIssue("alpha", "SizingProbabilityRange"));
         if (beta is { Value: null }) issues.Add(ParseIssue("beta", "SizingProbabilityRange"));
         if (issues.Count > 0) return (null, new SpreadsheetValidationReport(issues));
         var compiled = SampleSizeScalarRequest.Compile(Method, scalar.Values, effectiveAlpha, alpha?.Value as double?, beta?.Value as double?);
-        return (compiled.Request, compiled.Validation);
+        if (compiled.Request is not { } request) return (null, compiled.Validation);
+        var validation = SampleSizeWorkflow.ValidateCalculator(request);
+        return (validation.HasErrors ? null : request, validation);
     }
 
     private static Entry ParseProbability(string? text, CultureInfo culture)

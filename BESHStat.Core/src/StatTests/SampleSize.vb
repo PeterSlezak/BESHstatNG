@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 
 Imports BESHStatNG.Core.AppInfrastructure
 
@@ -8,6 +8,7 @@ Namespace SampleSizeCalc
     ''' Result of a two-sample log-rank sample size calculation.
     ''' </summary>
     Public Class LogRankSampleSizeResult
+        Friend InitialNumberOfSubjects As Integer
         Public RequiredEvents As Integer
         Public NumberOfControls As Integer
         Public NumberOfExperimental As Integer
@@ -202,26 +203,20 @@ Namespace SampleSizeCalc
             Dim pExperimental As Double
             GetAllocationProportions(controlToExperimentalRatio, pControl, pExperimental)
 
-            Dim requiredEvents As Integer = Convert.ToInt32(Math.Ceiling(CalculateRequiredEventsFromHazardRatio(hazardRatio,
-                                                                                                     pControl,
-                                                                                                     pExperimental,
-                                                                                                     alpha,
-                                                                                                     beta,
-                                                                                                     twoSided,
-                                                                                                     0.0)))
-
-            Dim averageEventProportion As Double = (pControl * controlEventProportion) + (pExperimental * experimentalEventProportion)
-            ValidateOpenUnitInterval(averageEventProportion, "averageEventProportion")
-
-            Dim totalSubjects As Integer = Convert.ToInt32(Math.Ceiling(requiredEvents / averageEventProportion))
-            Dim experimentalSubjects As Integer = Convert.ToInt32(Math.Ceiling(totalSubjects / (1.0 + controlToExperimentalRatio)))
-            Dim controlSubjects As Integer = Convert.ToInt32(Math.Ceiling(experimentalSubjects * controlToExperimentalRatio))
+            Dim critical = SurvivalPlanningNumerics.DirectionalCriticalSum(alpha, beta, twoSided)
+            Dim logHr = Math.Log(hazardRatio)
+            Dim requiredEvents = SurvivalPlanningNumerics.RequiredBinaryEvents(critical, logHr, controlToExperimentalRatio, 0.0R)
+            Dim averageEventProportion = (pControl * controlEventProportion) + (pExperimental * experimentalEventProportion)
+            Dim allocation = SurvivalPlanningNumerics.AllocateLogRank(requiredEvents, controlToExperimentalRatio,
+                controlEventProportion, experimentalEventProportion, critical, logHr)
 
             Return New LogRankSampleSizeResult With {
                 .RequiredEvents = requiredEvents,
-                .NumberOfControls = controlSubjects,
-                .NumberOfExperimental = experimentalSubjects,
-                .TotalNumberOfSubjects = controlSubjects + experimentalSubjects,
+                .InitialNumberOfSubjects = SurvivalPlanningNumerics.LogRankInitialEnrollment(requiredEvents, controlToExperimentalRatio,
+                                                                                             controlEventProportion, experimentalEventProportion),
+                .NumberOfControls = allocation.Control,
+                .NumberOfExperimental = allocation.Experimental,
+                .TotalNumberOfSubjects = allocation.Total,
                 .ControlAllocationProportion = pControl,
                 .ExperimentalAllocationProportion = pExperimental,
                 .AverageEventProportion = averageEventProportion
@@ -267,26 +262,23 @@ Namespace SampleSizeCalc
             Dim pExperimental As Double
             GetAllocationProportions(controlToExperimentalRatio, pControl, pExperimental)
 
-            Dim effectiveVariance As Double = pControl * pExperimental
-            Dim requiredEvents As Integer = Convert.ToInt32(Math.Ceiling(CalculateRequiredEventsFromHazardRatio(hazardRatio,
-                                                                                                     pControl,
-                                                                                                     pExperimental,
-                                                                                                     alpha,
-                                                                                                     beta,
-                                                                                                     twoSided,
-                                                                                                     rSquaredWithOtherCovariates)))
+            Dim effectiveVariance = pControl * pExperimental
+            Dim logHr = Math.Log(hazardRatio)
+            Dim critical = SurvivalPlanningNumerics.DirectionalCriticalSum(alpha, beta, twoSided)
+            Dim requiredEvents = SurvivalPlanningNumerics.RequiredBinaryEvents(critical, logHr, controlToExperimentalRatio,
+                                                                              rSquaredWithOtherCovariates)
 
             Dim nSubjects As Integer = 0
             If Not Double.IsNaN(overallEventProportion) Then
                 ValidateOpenUnitInterval(overallEventProportion, NameOf(overallEventProportion))
-                nSubjects = Convert.ToInt32(Math.Ceiling(requiredEvents / overallEventProportion))
+                nSubjects = SurvivalPlanningNumerics.EnrollmentForEvents(requiredEvents, overallEventProportion)
             End If
 
             Return New CoxEventCountPlanningResult With {
                 .RequiredEvents = requiredEvents,
                 .EstimatedNumberOfSubjects = nSubjects,
                 .OverallEventProportion = If(Double.IsNaN(overallEventProportion), Double.NaN, overallEventProportion),
-                .LogHazardRatio = Math.Log(hazardRatio),
+                .LogHazardRatio = logHr,
                 .EffectiveVariance = effectiveVariance,
                 .RSquaredWithOtherCovariates = rSquaredWithOtherCovariates
             }
@@ -321,21 +313,16 @@ Namespace SampleSizeCalc
                 Throw New ArgumentOutOfRangeException(NameOf(hazardRatioPerUnit), "Hazard ratio must differ from 1.0 for event-count planning.")
             End If
 
-            Dim zAlpha As Double = GetCriticalNormal(alpha, twoSided)
-            Dim zBeta As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - beta)
-            Dim logHr As Double = Math.Log(hazardRatioPerUnit)
-            Dim effectiveVariance As Double = covariateSd * covariateSd
-            Dim attenuation As Double = 1.0 - rSquaredWithOtherCovariates
-
-            Dim requiredEventsRaw As Double = ((zAlpha + zBeta) * (zAlpha + zBeta)) /
-                                              (attenuation * effectiveVariance * logHr * logHr)
-
-            Dim requiredEvents As Integer = Convert.ToInt32(Math.Ceiling(requiredEventsRaw))
+            Dim critical = SurvivalPlanningNumerics.DirectionalCriticalSum(alpha, beta, twoSided)
+            Dim logHr = Math.Log(hazardRatioPerUnit)
+            Dim effectiveVariance = SurvivalPlanningNumerics.DimensionalVariance(covariateSd)
+            Dim requiredEvents = SurvivalPlanningNumerics.RequiredContinuousEvents(critical, logHr, covariateSd,
+                                                                                  rSquaredWithOtherCovariates)
 
             Dim nSubjects As Integer = 0
             If Not Double.IsNaN(overallEventProportion) Then
                 ValidateOpenUnitInterval(overallEventProportion, NameOf(overallEventProportion))
-                nSubjects = Convert.ToInt32(Math.Ceiling(requiredEvents / overallEventProportion))
+                nSubjects = SurvivalPlanningNumerics.EnrollmentForEvents(requiredEvents, overallEventProportion)
             End If
 
             Return New CoxEventCountPlanningResult With {
@@ -574,29 +561,10 @@ Namespace SampleSizeCalc
                 Throw New ArgumentOutOfRangeException(NameOf(alternativeIcc), "Alternative ICC must be greater than the null ICC.")
             End If
 
-            Dim targetPower As Double = 1.0 - beta
-            Dim low As Integer = 2
-            Dim high As Integer = 4
-
-            Do While ComputeIccOneWayTestPower(high, observationsPerSubject, nullIcc, alternativeIcc, alpha) < targetPower
-                high *= 2
-                If high > 1000000 Then
-                    Throw New InvalidOperationException("Unable to bracket the ICC sample size within the search limit.")
-                End If
-            Loop
-
-            While low < high
-                Dim mid As Integer = low + ((high - low) \ 2)
-                Dim power As Double = ComputeIccOneWayTestPower(mid, observationsPerSubject, nullIcc, alternativeIcc, alpha)
-
-                If power >= targetPower Then
-                    high = mid
-                Else
-                    low = mid + 1
-                End If
-            End While
-
-            Dim achievedPower As Double = ComputeIccOneWayTestPower(low, observationsPerSubject, nullIcc, alternativeIcc, alpha)
+            Dim law As New IccPlanningPower(observationsPerSubject, nullIcc, alternativeIcc, alpha)
+            Dim low = ReliabilityPlanningSearch.MinimumCount(2,
+                Function(n) law.MeetsTarget(n, beta), "ICC hypothesis test")
+            Dim achievedPower = Math.Exp(law.AtCount(low, True))
 
             Return New IccHypothesisTestSampleSizeResult With {
                 .NumberOfSubjects = low,
@@ -626,34 +594,13 @@ Namespace SampleSizeCalc
             ValidateOpenUnitInterval(alpha, NameOf(alpha))
             ValidatePositive(loaMultiplier, NameOf(loaMultiplier))
 
-            Dim low As Integer = 3
-            Dim high As Integer = 6
-
-            Do While EstimateBlandAltmanLoAHalfWidth(high, sdDifference, alpha, loaMultiplier) > desiredHalfWidth
-                high *= 2
-                If high > 1000000 Then
-                    Throw New InvalidOperationException("Unable to bracket the Bland-Altman sample size within the search limit.")
-                End If
-            Loop
-
-            While low < high
-                Dim mid As Integer = low + ((high - low) \ 2)
-                Dim halfWidth As Double = EstimateBlandAltmanLoAHalfWidth(mid, sdDifference, alpha, loaMultiplier)
-
-                If halfWidth <= desiredHalfWidth Then
-                    high = mid
-                Else
-                    low = mid + 1
-                End If
-            End While
-
-            Dim achievedHalfWidth As Double = EstimateBlandAltmanLoAHalfWidth(low, sdDifference, alpha, loaMultiplier)
+            Dim plan = TSampleSizeCriterion.PlanLoAPrecision(sdDifference, desiredHalfWidth, alpha, loaMultiplier)
 
             Return New BlandAltmanAgreementStudyPlanningResult With {
-                .NumberOfPairs = low,
+                .NumberOfPairs = plan.Pairs,
                 .ExpectedSdOfDifferences = sdDifference,
                 .DesiredHalfWidth = desiredHalfWidth,
-                .AchievedHalfWidth = achievedHalfWidth,
+                .AchievedHalfWidth = plan.Width,
                 .Alpha = alpha,
                 .LoAMultiplier = loaMultiplier
             }
@@ -808,23 +755,6 @@ Namespace SampleSizeCalc
         ' Private helpers
         ' -----------------------------------------------------------------------------------------------------
 
-        Private Function CalculateRequiredEventsFromHazardRatio(hazardRatio As Double,
-                                                                pControl As Double,
-                                                                pExperimental As Double,
-                                                                alpha As Double,
-                                                                beta As Double,
-                                                                twoSided As Boolean,
-                                                                rSquaredWithOtherCovariates As Double) As Double
-
-            Dim zAlpha As Double = GetCriticalNormal(alpha, twoSided)
-            Dim zBeta As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - beta)
-            Dim logHr As Double = Math.Log(hazardRatio)
-            Dim attenuation As Double = 1.0 - rSquaredWithOtherCovariates
-            Dim informationPerEvent As Double = pControl * pExperimental
-
-            Return ((zAlpha + zBeta) * (zAlpha + zBeta)) / (attenuation * informationPerEvent * logHr * logHr)
-        End Function
-
         Private Function CalculateMarginBasedIndependentProportions(controlProp As Double,
                                                                    experimentalProp As Double,
                                                                    nullMargin As Double,
@@ -874,17 +804,8 @@ Namespace SampleSizeCalc
                                                    alternativeIcc As Double,
                                                    alpha As Double) As Double
 
-            Dim df1 As Integer = numberOfSubjects - 1
-            Dim df2 As Integer = numberOfSubjects * (observationsPerSubject - 1)
-
-            Dim cNull As Double = 1.0 + (observationsPerSubject * nullIcc) / (1.0 - nullIcc)
-            Dim cAlt As Double = 1.0 + (observationsPerSubject * alternativeIcc) / (1.0 - alternativeIcc)
-            Dim scaling As Double = cNull / cAlt
-
-            Dim fCritical As Double = Global.BESHStatNG.Core.distributions.F_Inv(1.0 - alpha, df1, df2)
-            Dim threshold As Double = scaling * fCritical
-
-            Return 1.0 - Global.BESHStatNG.Core.distributions.F_CDF(threshold, df1, df2)
+            Dim law As New IccPlanningPower(observationsPerSubject, nullIcc, alternativeIcc, alpha)
+            Return Math.Exp(law.AtCount(numberOfSubjects, True))
         End Function
 
         Private Function EstimateBlandAltmanLoAHalfWidth(numberOfPairs As Integer,
@@ -896,10 +817,7 @@ Namespace SampleSizeCalc
                 Throw New ArgumentOutOfRangeException(NameOf(numberOfPairs), "At least three paired observations are required.")
             End If
 
-            Dim crit As Double = Global.BESHStatNG.Core.distributions.T_Inv(1.0 - alpha / 2.0, Math.Max(1, numberOfPairs - 1))
-            Dim seLoA As Double = sdDifference * Math.Sqrt((1.0 / numberOfPairs) + ((loaMultiplier * loaMultiplier) / (2.0 * Math.Max(1.0, numberOfPairs - 1.0))))
-
-            Return crit * seLoA
+            Return TSampleSizeCriterion.LoAWidthAt(numberOfPairs, sdDifference, alpha, loaMultiplier)
         End Function
 
         Private Function DetermineDrivingEquivalenceBound(lower As IndependentProportionsSampleSizeResult,
@@ -920,14 +838,6 @@ Namespace SampleSizeCalc
             pExperimental = 1.0 / (1.0 + controlToExperimentalRatio)
             pControl = controlToExperimentalRatio / (1.0 + controlToExperimentalRatio)
         End Sub
-
-        Private Function GetCriticalNormal(alpha As Double, twoSided As Boolean) As Double
-            If twoSided Then
-                Return Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0)
-            Else
-                Return Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha)
-            End If
-        End Function
 
         Private Function OneSidedAlphaToTwoSidedEquivalent(alphaOneSided As Double) As Double
             ValidateOpenUnitInterval(alphaOneSided, NameOf(alphaOneSided))

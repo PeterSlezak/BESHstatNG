@@ -288,3 +288,24 @@ If you tighten the target half-width, the required sample size increases quickly
 This objective plans confidence-interval precision for the limits of agreement. Beta and target power are inapplicable. Positive difference SD 10, desired LoA CI half-width 5, multiplier 1.96 and alpha 0.05 give 48 pairs, with achieved half-width about 4.997117209581114. The multiplier is part of the LoA definition. This is separate from an ordinary mean-difference confidence interval.
 
 The managed foundation uses the existing numerical owner. Public Office sample-size editors and writing await their method-specific batches. [Shared scalar contracts](../implementation-notes.md#range-free-sample-size-planning).
+
+
+## Office calculator
+
+Choose this calculator under **Sample Size**. Enter the planning assumptions directly. No worksheet range is needed. **Validate** checks the inputs. **Run** calculates the design. **Inspect** shows the tables and the proposed worksheet placement. Use **Write results** to approve that destination. Changing assumptions or the destination retires the previous write approval.
+
+
+### Worked Office design
+
+Enter paired-difference SD **3.4**, desired CI half-width **0.53**, multiplier **2.5758** and two-sided alpha **0.01**. The result is **1,184 pairs** with an achieved half-width of **0.529873418294**. At 1,183 pairs the half-width is **0.530098194429**, which exceeds the target.
+
+The SD and half-width use the same units as the differences. The full interval width is twice its half-width. The LoA multiplier defines the agreement limits. The Student critical value controls the confidence interval around a limit. This design assumes independent pairs with approximately normal differences. Beta, target power and repeated-measures agreement options do not apply. If the calculator cannot verify an extreme measurement scale, rescale both the SD and target half-width together.
+
+Download the reproducible [R example](../assets/data/sample-size-advanced.R) or [Python example](../assets/data/sample-size-advanced.py). Both scripts reproduce all five designs.
+
+### Width decisions and capacity
+The search compares precision before rounding achieved width to the measurement scale. Scaling the SD and target half-width together leaves the count unchanged subject to input rounding. Very large LoA multipliers can be combined with very small SDs when the resulting width is representable. If a positive width rounds below the smallest positive numeric value, the report retains the required pair count and marks the width as unavailable at that scale.
+
+At alpha .05 and multiplier 1.96, the unit-scale case with SD and target half-width both 1 requires **15 pairs**. The same count is required when both equal twice the smallest positive binary64 subnormal. At SD \(10^{-200}\), multiplier \(10^{200}\), target width .5 and alpha .05, the minimum is 11 pairs, with width .4982269936349654. A raw call with alpha \(10^{-18}\), SD and target width 1 and multiplier 1.96 requires 267 pairs. The dialog and Office bounds stay .001 through .999.
+
+The search tests the inclusive cap of 1,000,000 pairs. A tighter target outside that range produces a diagnostic.

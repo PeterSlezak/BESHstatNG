@@ -22,10 +22,10 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub Registry_CoversEveryImplementedDescriptorAndBothInputShapes()
         AnalysisHandlerRegistry.ValidateRegistrations(AnalysisCatalog.All, AnalysisHandlerRegistry.All)
-        Assert.AreEqual(56, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(64, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Select(Function(h) h.InputType).ToArray())
-        Assert.AreEqual(28, AnalysisCatalog.All.Count)
+        Assert.AreEqual(32, AnalysisCatalog.All.Count)
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
             AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.PairedTTest).Select(Function(h) h.InputType).ToArray())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
@@ -142,6 +142,10 @@ Public Class AnalysisHandlerRegistryTests
             Case AnalysisIds.SampleSizeUnpairedTTest : method = SampleSizePlanningMethod.UnpairedTTest
             Case AnalysisIds.SampleSizeSingleProportion : method = SampleSizePlanningMethod.SingleProportion
             Case AnalysisIds.SampleSizeIndependentProportions : method = SampleSizePlanningMethod.IndependentProportions
+            Case AnalysisIds.SampleSizeLogRank : method = SampleSizePlanningMethod.LogRankSampleSize
+            Case AnalysisIds.SampleSizeCox : method = SampleSizePlanningMethod.CoxEventCountBinaryCovariate
+            Case AnalysisIds.SampleSizeIcc : method = SampleSizePlanningMethod.IccHypothesisTestSampleSize
+            Case AnalysisIds.SampleSizeBlandAltman : method = SampleSizePlanningMethod.BlandAltmanLoASampleSize
             Case Else : Throw New ArgumentOutOfRangeException(NameOf(id))
         End Select
         Dim draft As New SampleSizeScalarDraft(method)
@@ -272,7 +276,7 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub DocumentationOnlyMethodsCannotDispatch()
         Assert.AreEqual(76, GeneratedMethodMetadata.All.Count)
-        Assert.AreEqual(28, AnalysisCatalog.All.Count)
+        Assert.AreEqual(32, AnalysisCatalog.All.Count)
         Dim docsOnly As AnalysisMethodMetadata = GeneratedMethodMetadata.All.First(Function(m) m.AnalysisId Is Nothing)
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         Assert.ThrowsException(Of NotSupportedException)(

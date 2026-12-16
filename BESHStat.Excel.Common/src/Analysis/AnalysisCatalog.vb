@@ -274,7 +274,11 @@ Imports System.Collections.Generic
                 SampleSizeDescriptor(AnalysisIds.SampleSizePairedTTest, SpreadsheetAnalysisKind.SampleSizePairedTTest),
                 SampleSizeDescriptor(AnalysisIds.SampleSizeUnpairedTTest, SpreadsheetAnalysisKind.SampleSizeUnpairedTTest),
                 SampleSizeDescriptor(AnalysisIds.SampleSizeSingleProportion, SpreadsheetAnalysisKind.SampleSizeSingleProportion),
-                SampleSizeDescriptor(AnalysisIds.SampleSizeIndependentProportions, SpreadsheetAnalysisKind.SampleSizeIndependentProportions)
+                SampleSizeDescriptor(AnalysisIds.SampleSizeIndependentProportions, SpreadsheetAnalysisKind.SampleSizeIndependentProportions),
+                SampleSizeDescriptor(AnalysisIds.SampleSizeLogRank, SpreadsheetAnalysisKind.SampleSizeLogRank),
+                SampleSizeDescriptor(AnalysisIds.SampleSizeCox, SpreadsheetAnalysisKind.SampleSizeCox),
+                SampleSizeDescriptor(AnalysisIds.SampleSizeIcc, SpreadsheetAnalysisKind.SampleSizeIcc),
+                SampleSizeDescriptor(AnalysisIds.SampleSizeBlandAltman, SpreadsheetAnalysisKind.SampleSizeBlandAltman)
             }
             ValidateDescriptors(entries)
             Return Array.AsReadOnly(entries)

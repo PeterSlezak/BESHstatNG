@@ -108,6 +108,13 @@ Public Class SampleSizeAdvancedAdapterTests
         Dim draft As New SampleSizeScalarDraft(method)
         draft.SetValue(role, invalidValue)
         Dim result = SampleSizeWorkflow.Prepare(New SampleSizeAnalysisInput(method, draft.Values, 0.05R))
+        If code = "planning.icc-df-overflow" Then
+            ' Keep the held test identity and exercise the approved widened domain.
+            Assert.IsTrue(result.Success)
+            Assert.AreEqual(14, Field(result.Data, "NumberOfSubjects").Value)
+            Assert.AreEqual(536870913, Field(result.Data, "NumberOfObservationsPerSubject").Value)
+            Return
+        End If
         Assert.IsFalse(result.Success)
         Assert.IsNull(result.Data)
         Assert.AreEqual(code, result.Validation.Issues(0).Code)

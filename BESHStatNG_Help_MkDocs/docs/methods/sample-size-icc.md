@@ -259,3 +259,24 @@ This ensures that the reported sample size is the minimum integer number of subj
 The new scalar request carries one exact integer count of measurements per subject, at least two. The existing one-way random-effects F-test search returns subjects and achieved power. Null ICC 0.6, alternative ICC 0.8, two measurements, alpha 0.05 and beta 0.2 give 39 subjects. Measurements per subject remain a separate design value.
 
 The managed foundation uses the existing numerical owner. Public Office sample-size editors and writing await their method-specific batches. [Shared scalar contracts](../implementation-notes.md#range-free-sample-size-planning).
+
+
+## Office calculator
+
+Choose this calculator under **Sample Size**. Enter the planning assumptions directly. No worksheet range is needed. **Validate** checks the inputs. **Run** calculates the design. **Inspect** shows the tables and the proposed worksheet placement. Use **Write results** to approve that destination. Changing assumptions or the destination retires the previous write approval.
+
+
+### Worked Office design
+
+Enter null ICC **0.45**, alternative ICC **0.70**, **5** measurements per subject, upper-tail alpha **0.01** and beta **0.10** (90% power). The result is **39 subjects** with achieved power **0.901760214815**. At 38 subjects, power is **0.894067402100**.
+
+Use whole measurements per subject and an alternative ICC above the null. The one-way test assumes a common measurement count with independent subjects. Its F degrees of freedom depend on the subject and measurement counts. Inputs outside the inherited representable degrees of freedom or bracket receive an unavailable result. A search limit is never reported as a successful design.
+
+Download the reproducible [R example](../assets/data/sample-size-advanced.R) or [Python example](../assets/data/sample-size-advanced.py). Both scripts reproduce all five designs.
+
+### Tail decisions and capacity
+The search evaluates the upper F critical and alternative tail directly. In high-power designs, it compares the probability of missing the target with beta. An achieved-power value displayed as one can still have a positive miss probability.
+
+The balanced design supports up to 1,000,000 subjects and uses widened degrees of freedom for the denominator. The upper endpoint is tested before a capacity refusal. Entering more measurements changes the degrees of freedom. It does not create a total-measurements worksheet field.
+
+At null ICC 0, alternative .6, 536,870,913 observations per subject, alpha .05 and beta .20, the reference minimum is **2 subjects**. The design is a numerical boundary check. In a raw calculation with null 0, alternative .8 and three observations, alpha \(10^{-18}\) with beta .20 requires 42 subjects. Alpha .05 with beta \(10^{-18}\) requires 68 and has miss probability approximately \(6.096631119\times10^{-19}\). Use a worksheet or API probe for these probabilities. The dialog and Office bounds stay .001 through .999.

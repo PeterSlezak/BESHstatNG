@@ -28,7 +28,16 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim sizing = GroupedAnalysisSourceSuccessor.AppendSampleSizeEnums(agreement)
         Dim methodComparison = GroupedAnalysisSourceSuccessor.AppendDemingBlandAltmanEnums(sizing)
         Dim concordance = GroupedAnalysisSourceSuccessor.AppendKappaLinEnums(methodComparison)
-        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), concordance)
+        Dim advancedSizing = GroupedAnalysisSourceSuccessor.AppendAdvancedSizingEnums(concordance)
+        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), advancedSizing)
+        Const advancedMembers As String = "        SampleSizeLogRank = 29" & vbLf & "        SampleSizeCox = 30" & vbLf &
+            "        SampleSizeIcc = 31" & vbLf & "        SampleSizeBlandAltman = 32" & vbLf
+        Dim advancedText = Encoding.UTF8.GetString(advancedSizing)
+        Dim advancedInsertion = advancedText.IndexOf(advancedMembers, StringComparison.Ordinal)
+        Assert.IsTrue(advancedInsertion >= 0)
+        Assert.AreEqual(advancedInsertion, advancedText.LastIndexOf(advancedMembers, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(concordance, Encoding.UTF8.GetBytes(advancedText.Remove(advancedInsertion, advancedMembers.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendAdvancedSizingEnums(methodComparison))
         Const concordanceMembers As String = "        Kappa = 27" & vbLf & "        LinConcordance = 28" & vbLf
         Dim concordanceText = Encoding.UTF8.GetString(concordance)
         Dim concordanceInsertion = concordanceText.IndexOf(concordanceMembers, StringComparison.Ordinal)

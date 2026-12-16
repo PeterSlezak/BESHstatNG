@@ -27,7 +27,11 @@ SUPPORTED = {'anova.oneway': 'BeshAnova', 'nonparametric.kruskal-wallis': 'BeshK
              'sample-size.paired-t-test': 'BeshSampleSizePairedTTest',
              'sample-size.unpaired-t-test': 'BeshSampleSizeUnpairedTTest',
              'sample-size.single-proportion': 'BeshSampleSizeSingleProportion',
-             'sample-size.independent-proportions': 'BeshSampleSizeIndependentProportions',}
+             'sample-size.independent-proportions': 'BeshSampleSizeIndependentProportions',
+             'sample-size.log-rank': 'BeshSampleSizeLogRank',
+             'sample-size.cox-regression': 'BeshSampleSizeCox',
+             'sample-size.icc': 'BeshSampleSizeIcc',
+             'sample-size.bland-altman': 'BeshSampleSizeBlandAltman',}
 UTILITIES = {'About': ('about', 'BeshAbout'), 'Help': ('help', 'BeshHelp'), 'Settings': ('options', 'BeshSettings'),
              'ShowLog': ('diagnostics', 'BeshLog'), 'ExportChart': ('export', 'BeshUnavailable')}
 

@@ -36,12 +36,13 @@ End Class
 ''' <summary>Detached values, native text and existing passive table projection from one owning calculation.</summary>
 Public NotInheritable Class SampleSizePreparedResult
     Private Sub New(request As SampleSizeScalarRequest, fields As IEnumerable(Of SampleSizeResultField),
-                    nativeText As String, table As UdfReportProjection, ownerType As String)
+                    nativeText As String, table As UdfReportProjection, ownerType As String, initialEnrollment As Integer?)
         Me.Request = request
         Me.Fields = Array.AsReadOnly(fields.ToArray())
         Me.NativeText = nativeText
         Me.Table = New AnalysisTableArtifact(0, table.ToOutputModel())
         OwnerResultType = ownerType
+        Me.InitialEnrollment = initialEnrollment
     End Sub
 
     Public Const ContractVersion As Integer = 1
@@ -50,6 +51,7 @@ Public NotInheritable Class SampleSizePreparedResult
     Public ReadOnly Property NativeText As String
     Public ReadOnly Property Table As AnalysisTableArtifact
     Public ReadOnly Property OwnerResultType As String
+    Friend ReadOnly Property InitialEnrollment As Integer?
 
     Public Function ToPassiveTables() As OutputDocument
         Return New OutputDocument({New OutputTableArtifact("table-1", Table.Model)})
@@ -62,6 +64,7 @@ Public NotInheritable Class SampleSizePreparedResult
         cancellation.ThrowIfCancellationRequested()
         Dim fields As New List(Of SampleSizeResultField)
         Dim projection As UdfReportProjection
+        Dim initialEnrollment As Integer? = Nothing
         Select Case report.CoreResult.GetType()
             Case GetType(PairedTTestSampleSizeResult)
                 Dim result = DirectCast(report.CoreResult, PairedTTestSampleSizeResult)
@@ -120,6 +123,7 @@ Public NotInheritable Class SampleSizePreparedResult
                 Number(fields, "ControlAllocationProportion", result.ControlAllocationProportion, "Planned fraction", positive:=True)
                 Number(fields, "ExperimentalAllocationProportion", result.ExperimentalAllocationProportion, "Planned fraction", positive:=True)
                 Number(fields, "AverageEventProportion", result.AverageEventProportion, "Fraction", positive:=True)
+                initialEnrollment = result.InitialNumberOfSubjects
                 projection = SampleSizeUDFsReports.MakeLogRankPlanningTable(result)
             Case GetType(CoxEventCountPlanningResult)
                 Dim result = DirectCast(report.CoreResult, CoxEventCountPlanningResult)
@@ -134,7 +138,7 @@ Public NotInheritable Class SampleSizePreparedResult
                     fields.Add(New SampleSizeResultField("OverallEventProportion", Nothing, SampleSizeResultFieldKind.Unavailable, "Fraction"))
                 End If
                 Number(fields, "LogHazardRatio", result.LogHazardRatio, "Log hazard ratio", nonzero:=True)
-                Number(fields, "EffectiveVariance", result.EffectiveVariance, "Effective covariate variance", positive:=True)
+                DiagnosticNumber(fields, "EffectiveVariance", result.EffectiveVariance, "Effective covariate variance")
                 Number(fields, "RSquaredWithOtherCovariates", result.RSquaredWithOtherCovariates, "Fraction")
                 projection = SampleSizeUDFsReports.MakeCoxPlanningTable(If(request.Method = SampleSizePlanningMethod.CoxEventCountBinaryCovariate,
                     "Binary covariate", "Continuous covariate"), result)
@@ -152,7 +156,7 @@ Public NotInheritable Class SampleSizePreparedResult
                 Count(fields, "NumberOfPairs", result.NumberOfPairs, "Pairs")
                 Number(fields, "ExpectedSdOfDifferences", result.ExpectedSdOfDifferences, "Measurement scale", positive:=True)
                 Number(fields, "DesiredHalfWidth", result.DesiredHalfWidth, "LoA CI half-width", positive:=True)
-                Number(fields, "AchievedHalfWidth", result.AchievedHalfWidth, "LoA CI half-width", positive:=True)
+                DiagnosticNumber(fields, "AchievedHalfWidth", result.AchievedHalfWidth, "LoA CI half-width")
                 Number(fields, "Alpha", result.Alpha, "Precision CI significance", positive:=True)
                 Number(fields, "LoAMultiplier", result.LoAMultiplier, "LoA SD multiplier", positive:=True)
                 projection = SampleSizeUDFsReports.MakeBlandAltmanPlanningTable(result)
@@ -160,7 +164,7 @@ Public NotInheritable Class SampleSizePreparedResult
                 Throw New InvalidOperationException("The planning owner returned an unsupported result type.")
         End Select
         cancellation.ThrowIfCancellationRequested()
-        Return New SampleSizePreparedResult(request, fields, report.Text, projection, report.CoreResult.GetType().FullName)
+        Return New SampleSizePreparedResult(request, fields, report.Text, projection, report.CoreResult.GetType().FullName, initialEnrollment)
     End Function
 
     Private Shared Sub Count(fields As List(Of SampleSizeResultField), role As String, value As Integer, units As String)
@@ -172,6 +176,13 @@ Public NotInheritable Class SampleSizePreparedResult
         If Not SampleSizeScalarRequest.Finite(value) Then Throw InvalidOutput("planning.result-nonfinite", "The owning planning result contains a nonfinite field.", role)
         If (positive AndAlso value <= 0.0R) OrElse (nonzero AndAlso value = 0.0R) Then Throw InvalidOutput("planning.result-domain", "The owning planning field is outside its result domain.", role)
         fields.Add(New SampleSizeResultField(role, value, SampleSizeResultFieldKind.Continuous, units))
+    End Sub
+    Private Shared Sub DiagnosticNumber(fields As List(Of SampleSizeResultField), role As String, value As Double, units As String)
+        If Double.IsNaN(value) OrElse value = 0.0R Then
+            fields.Add(New SampleSizeResultField(role, Nothing, SampleSizeResultFieldKind.Unavailable, units))
+        Else
+            Number(fields, role, value, units, positive:=True)
+        End If
     End Sub
     Private Shared Sub Text(fields As List(Of SampleSizeResultField), role As String, value As String)
         fields.Add(New SampleSizeResultField(role, value, SampleSizeResultFieldKind.Text, "Component"))

@@ -357,7 +357,10 @@ function validateSampleSizeOutput(artifacts) {
         ['SingleProportion', 'single-proportion'],
         ['IndependentProportions', 'independent-proportions'],
         ['NonInferiorityIndependentProportions', 'independent-proportions'],
-        ['EquivalenceIndependentProportions', 'independent-proportions']
+        ['EquivalenceIndependentProportions', 'independent-proportions'],
+        ['LogRankSampleSize', 'log-rank'],
+        ['CoxEventCountBinaryCovariate', 'cox-regression'], ['CoxEventCountContinuousCovariate', 'cox-regression'],
+        ['IccHypothesisTestSampleSize', 'icc'], ['BlandAltmanLoASampleSize', 'bland-altman']
     ]);
     const family = families.get(variant);
     requireValue(family && artifacts.every(({ id }, index) => id === `table-sample-size.${family}-${index}`),
@@ -365,6 +368,10 @@ function validateSampleSizeOutput(artifacts) {
     requireValue(rowMatches(inputs, 0, 'Parameter', 'Value', 'Unit') && rowMatches(results, 0, 'Result', 'Value', 'Unit')
         && rowMatches(inputs, 1, 'Variant', variant, 'Planning method') && rowMatches(results, 1, 'Variant', variant, 'Planning method'),
         'Invalid sizing table headings');
+    if (['log-rank', 'cox-regression', 'icc', 'bland-altman'].includes(family)) {
+        validateAdvancedSizing(inputs, results, family, variant);
+        return;
+    }
     const equivalence = variant.startsWith('Equivalence');
     const oneSided = equivalence || variant.startsWith('NonInferiority');
     const alpha = at(inputs, 2, 1), power = at(inputs, 3, 1);
@@ -475,6 +482,128 @@ function validateSampleSizeOutput(artifacts) {
         requireValue(count(label, 'Subjects') === control + experimental, 'Sizing total disagrees with the reported integer allocation');
     }
     requireValue(row === results.rows, 'Unexpected sizing result rows');
+}
+
+function validateAdvancedSizing(inputs, results, family, variant) {
+    const cell = (table, row) => table.values[row * table.columns + 1];
+    const validRow = (table, row, label, unit, kind, accepts) => {
+        const entry = cell(table, row);
+        requireValue(table.values[row * table.columns]?.value === label
+            && table.values[row * table.columns + 2]?.value === unit && entry?.kind === kind
+            && accepts(entry.value), 'Invalid advanced sizing row, value or unit');
+        return entry.value;
+    };
+    const number = test => value => Number.isFinite(value) && test(value);
+    const positive = number(value => value > 0);
+    const fraction = number(value => value > 0 && value < 1);
+    const zeroAllowed = number(value => value >= 0 && value < 1);
+    const probability = number(value => value >= .001 && value <= .999);
+    const precision = family === 'bland-altman';
+    const survival = family === 'log-rank' || family === 'cox-regression';
+    const alpha = validRow(inputs, 2, 'Alpha', precision ? 'Two-sided LoA precision confidence interval'
+        : family === 'icc' ? 'One-sided' : 'Two-sided', 'double', probability);
+    const power = precision ? null : validRow(inputs, 3, 'Target power', 'Probability', 'double', probability);
+    if (survival) {
+        const beta = 1 - power;
+        const tail = alpha / 2;
+        const gap = beta >= .5 ? (1 - beta) - tail : (.5 - tail) + (.5 - beta);
+        let admissible = gap > 0;
+        if (beta === 1 - tail) {
+            // These bounded probabilities have ordinary decimal notation. Resolve the
+            // rounded beta boundary on their shortest decimal representations.
+            const parts = value => {
+                const [whole, fraction = ''] = String(value).split('.');
+                return { digits: BigInt(whole + fraction), scale: fraction.length };
+            };
+            const a = parts(alpha), b = parts(beta);
+            const scale = Math.max(a.scale, b.scale);
+            const scaled = part => part.digits * 10n ** BigInt(scale - part.scale);
+            admissible = scaled(a) + 2n * scaled(b) < 2n * 10n ** BigInt(scale);
+        }
+        requireValue(admissible, 'Target power must exceed half of alpha');
+    }
+    let i = precision ? 3 : 4, r = 2;
+    const parameter = (label, unit, test, kind = 'double') => validRow(inputs, i++, label, unit, kind, test);
+    const optional = (label, unit, test) => cell(inputs, i)?.kind === 'null'
+        ? parameter(label, unit, n => n === null, 'null') : parameter(label, unit, test);
+    const result = (label, unit, test, kind = 'double') => validRow(results, r++, label, unit, kind, test);
+    const count = (label, unit, min = 1n, max = 2147483647n) =>
+        Number(result(label, unit, value => value >= min && value <= max, 'int32'));
+    const matches = (label, unit, expected) => result(label, unit, n => n === expected);
+    const unavailable = (label, unit) => result(label, unit, n => n === null, 'null');
+    const scaleUnavailable = (label, unit) => result(label, unit, value => value === 'Unavailable at this numeric scale', 'string');
+    const hazard = number(n => n > 0 && n !== 1);
+    const hazardLabel = 'Hazard ratio (experimental / control)';
+    const ratio = 'Control / experimental allocation ratio';
+    if (family === 'log-rank') {
+        parameter(hazardLabel, 'Hazard ratio', hazard);
+        const pc = parameter('Planned control event proportion', 'Fraction', fraction);
+        const pe = parameter('Planned experimental event proportion', 'Fraction', fraction);
+        const kappa = parameter(ratio, ratio, positive);
+        const events = count('Required events', 'Events');
+        const control = count('Required control subjects', 'Control subjects');
+        const experimental = count('Required experimental subjects', 'Experimental subjects');
+        const total = count('Required total', 'Subjects');
+        const shareC = kappa / (1 + kappa), shareE = 1 / (1 + kappa);
+        const average = shareC * pc + shareE * pe;
+        matches('Planned control allocation fraction', 'Planned fraction', shareC);
+        matches('Planned experimental allocation fraction', 'Planned fraction', shareE);
+        matches('Weighted planned event fraction', 'Fraction', average);
+        const initial = count('Initial enrollment', 'Subjects');
+        const initialExperimental = Math.ceil(initial / (1 + kappa));
+        requireValue(initial === Math.ceil(events / average) && experimental >= initialExperimental
+            && experimental <= initialExperimental + 3 && control === Math.ceil(experimental * kappa) && total === control + experimental,
+        'Inconsistent log-rank enrollment or allocation');
+    } else if (family === 'cox-regression') {
+        const binary = variant === 'CoxEventCountBinaryCovariate';
+        const hr = parameter(binary ? hazardLabel : 'Hazard ratio per unit', 'Hazard ratio', hazard);
+        const scale = binary ? parameter(ratio, ratio, positive)
+            : parameter('Covariate standard deviation', 'Measurement scale', positive);
+        const r2 = optional('R squared with other covariates', 'Fraction', zeroAllowed) ?? 0;
+        const eventFraction = optional('Overall event proportion', 'Fraction', fraction);
+        const events = count('Required events', 'Events');
+        if (eventFraction === null) {
+            unavailable('Estimated enrollment', 'Subjects');
+            unavailable('Overall event proportion', 'Fraction');
+        } else {
+            requireValue(count('Estimated enrollment', 'Subjects') === Math.ceil(events / eventFraction), 'Inconsistent Cox enrollment');
+            matches('Overall event proportion', 'Fraction', eventFraction);
+        }
+        const logHr = Math.log(hr);
+        result('Log hazard ratio', 'Log hazard ratio',
+            n => Number.isFinite(n) && Math.abs(n - logHr) <= 4 * Number.EPSILON * Math.abs(logHr));
+        const variance = binary ? (scale / (1 + scale)) * (1 / (1 + scale)) : scale * scale;
+        if (!binary && !positive(variance)) scaleUnavailable('Covariate variance before R² adjustment', 'Effective covariate variance');
+        else matches('Covariate variance before R² adjustment', 'Effective covariate variance', variance);
+        matches('R squared with other covariates', 'Fraction', r2);
+    } else if (family === 'icc') {
+        const nullIcc = parameter('Null ICC', 'Intraclass correlation', zeroAllowed);
+        const alternative = parameter('Alternative ICC', 'Intraclass correlation', zeroAllowed);
+        const measurements = parameter('Measurements per subject', 'Measurements per subject',
+            n => n >= 2n, 'int32');
+        requireValue(alternative > nullIcc, 'Alternative ICC must exceed null ICC');
+        count('Required subjects', 'Subjects', 2n, 1000000n);
+        result('Measurements per subject', 'Measurements per subject', n => n === measurements, 'int32');
+        matches('Null ICC', 'Intraclass correlation', nullIcc);
+        matches('Alternative ICC', 'Intraclass correlation', alternative);
+        result('Achieved power', 'Probability', number(n => n <= 1 && n + 4e-15 >= power));
+    } else {
+        const sd = parameter('Standard deviation of paired differences', 'Measurement scale', positive);
+        const halfWidth = parameter('Desired confidence interval half-width', 'Measurement scale', positive);
+        const multiplier = parameter('Limits of agreement SD multiplier', 'LoA SD multiplier', positive);
+        const pairs = count('Required complete pairs', 'Pairs', 3n, 1000000n);
+        matches('Standard deviation of paired differences', 'Measurement scale', sd);
+        matches('Desired confidence interval half-width', 'LoA CI half-width', halfWidth);
+        if (cell(results, r)?.kind === 'string') {
+            const shapeBound = Math.max(1 / Math.sqrt(pairs), multiplier / Math.sqrt(2 * (pairs - 1)));
+            const unitsBound = (sd / Number.MIN_VALUE) * (1.25 * (1 - alpha)) * shapeBound;
+            requireValue(unitsBound <= 0.500000000000001, 'Width is representable at this scale');
+            scaleUnavailable('Achieved confidence interval half-width', 'LoA CI half-width');
+        } else result('Achieved confidence interval half-width', 'LoA CI half-width', number(n => n > 0 && n <= halfWidth));
+        matches('Alpha', 'Precision CI significance', alpha);
+        matches('Limits of agreement SD multiplier', 'LoA SD multiplier', multiplier);
+    }
+    requireValue(i === inputs.rows && r === results.rows, 'Unexpected advanced sizing rows');
 }
 
 function validateAgreementOutput(artifacts) {

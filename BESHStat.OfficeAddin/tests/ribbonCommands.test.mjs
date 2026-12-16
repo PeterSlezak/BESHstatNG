@@ -18,7 +18,7 @@ function fixture(){
     return {scope,bridge,calls,handlers,event:{completed(){done++;}},get done(){return done;},reference:{invokeMethodAsync:async(_,id)=>{calls.push(id);return 'command.navigated';}}};
 }
 test('associations install once and every event completes without Excel or storage access',async()=>{
-    const f=fixture();assert.equal(f.bridge.install(),true);f.bridge.install();assert.equal(f.handlers.size,29);
+    const f=fixture();assert.equal(f.bridge.install(),true);f.bridge.install();assert.equal(f.handlers.size,33);
     f.bridge.bind('owner',f.reference);await f.bridge.ready('owner');
     for(const name of ['BeshAnova','BeshKruskal','BeshDescriptive','BeshNormality','BeshAbout','BeshSettings','BeshLog','BeshHelp']) assert.equal(await f.handlers.get(name)(f.event),'command.navigated');
     assert.equal(f.done,8);assert.ok(f.calls.includes('method.NormalityTests'));assert.ok(f.calls.includes('method.OneWayANOVA'));assert.ok(f.calls.includes('method.KruskalWallisTest'));assert.ok(f.calls.includes('method.DescriptiveStatistics'));
@@ -108,7 +108,7 @@ for (const [action, method] of [['BeshPassingBablok', 'PassingBablokRegression']
         assert.equal(f.done, 1);
     });
 }
-test('public sizing Ribbon commands route by family and leave advanced calculators deferred', async () => {
+test('public sizing Ribbon commands route by all eight registered families', async () => {
     const f = fixture();
     assert.equal(f.bridge.install(), true);
     f.bridge.bind('sizing-owner', f.reference);
@@ -117,8 +117,9 @@ test('public sizing Ribbon commands route by family and leave advanced calculato
         assert.equal(await f.handlers.get('BeshSampleSize' + method)(f.event), 'command.navigated');
         assert.equal(f.calls.at(-1), 'method.' + method);
     }
-    for (const method of ['SSlogrank', 'SScox', 'SSicc', 'SSblandaltman']) {
-        assert.equal(await f.bridge.invoke('method.' + method, f.event), 'command.invalid');
+    for (const [action, method] of [['LogRank', 'SSlogrank'], ['Cox', 'SScox'], ['Icc', 'SSicc'], ['BlandAltman', 'SSblandaltman']]) {
+        assert.equal(await f.handlers.get('BeshSampleSize' + action)(f.event), 'command.navigated');
+        assert.equal(f.calls.at(-1), 'method.' + method);
     }
     assert.equal(f.done, 8);
 });
