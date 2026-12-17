@@ -2,11 +2,15 @@
 
 The main development and migration plan is [`BESHStatNG_CrossPlatform_MasterPlan.md`](BESHStatNG_CrossPlatform_MasterPlan.md). It covers the portable numerical engine, shared spreadsheet layer, supported Windows product and future Office.js/WebAssembly product. It is a development guide, not a released feature list or a substitute for source and review evidence.
 
-## Current status — 17 December 2026 after 05.27–05.28 integration
+## Current status — 17 December 2026 after 05.31 integration
 
-The owner accepted and integrated 05.29–05.30 as commit 2dcbf9a5c4c531cdab85141240f8ccab2353ba45 with reviewed tree ebf08271b919ac041f3058847c96b3a5839f1a3a. Accepted progress is **30/31 Phase 05 and 156/240 overall**.
+The owner accepted and integrated 05.31 in `42626097db4433cbb1d711fe6f131b51d4b29d55`. The two Office workflows cover Cochran’s Q and Skillings–Mack, use direct chi-square upper tails, and require a connected comparison graph across every selected Skillings–Mack treatment. Batch 05.31 depends on 05.16.
 
-Batch 05.31 adds separate Office workflows for Cochran’s Q and Skillings–Mack, with 05.16 as dependency. The corrective candidate uses direct upper tails and requires support across all selected Skillings–Mack treatments. Both workflows remain pending owner review. Separate acceptance and integration would bring progress to **31/31 Phase 05 and 157/240 overall**. Phase 04A is closed, the retained FFH decision applies, and 07.11 remains planned.
+Accepted implementation is **31/31 Phase 05 (100%) and 157/240 overall (65.4%), with 83 remaining**. All 31 Phase 05 batches are integrated. Formal Phase 05 closure awaits separate owner sign-off. Phase 06 remains planned and unauthorized. Phase 04A retains its administrative closure and historical qualifications, the retained Fisher–Freeman–Halton ordering limitation applies, and 07.11 remains planned.
+
+## Historical status — 17 December 2026 after 05.29–05.30 integration
+
+The owner accepted and integrated 05.29–05.30 as commit 2dcbf9a5c4c531cdab85141240f8ccab2353ba45 with reviewed tree ebf08271b919ac041f3058847c96b3a5839f1a3a. Accepted progress at that integration was **30/31 Phase 05 and 156/240 overall**.
 
 ## Historical status — 16 December 2026 after 05.25–05.26 integration
 

@@ -2,11 +2,15 @@
 
 **Revision 2.34 · 13 December 2026 · Current progress update and new planned 07.11 — R-compatible Cox proportional hazards assumption tests.**
 
-## Current status — 17 December 2026 after 05.27–05.28 integration
+## Current status — 17 December 2026 after 05.31 integration
 
-The owner accepted and integrated 05.29–05.30 as commit 2dcbf9a5c4c531cdab85141240f8ccab2353ba45 with reviewed tree ebf08271b919ac041f3058847c96b3a5839f1a3a. Accepted progress is **30/31 Phase 05 and 156/240 overall**.
+The owner accepted and integrated 05.31 in `42626097db4433cbb1d711fe6f131b51d4b29d55`. The two Office workflows cover Cochran’s Q and Skillings–Mack, use direct chi-square upper tails, and require a connected comparison graph across every selected Skillings–Mack treatment. Batch 05.31 depends on 05.16.
 
-Batch 05.31 adds separate Office workflows for Cochran’s Q and Skillings–Mack, with 05.16 as dependency. The corrective candidate uses direct upper tails and requires support across all selected Skillings–Mack treatments. Both workflows remain pending owner review. Separate acceptance and integration would bring progress to **31/31 Phase 05 and 157/240 overall**. Phase 04A is closed, the retained FFH decision applies, and 07.11 remains planned.
+Accepted implementation is **31/31 Phase 05 (100%) and 157/240 overall (65.4%), with 83 remaining**. All 31 Phase 05 batches are integrated. Formal Phase 05 closure awaits separate owner sign-off. Phase 06 remains planned and unauthorized. Phase 04A retains its administrative closure and historical qualifications, the retained Fisher–Freeman–Halton ordering limitation applies, and 07.11 remains planned.
+
+## Historical status — 17 December 2026 after 05.29–05.30 integration
+
+The owner accepted and integrated 05.29–05.30 as commit 2dcbf9a5c4c531cdab85141240f8ccab2353ba45 with reviewed tree ebf08271b919ac041f3058847c96b3a5839f1a3a. Accepted progress at that integration was **30/31 Phase 05 and 156/240 overall**.
 
 ## Historical status — 16 December 2026 after 05.25–05.26 integration
 
@@ -609,7 +613,7 @@ Acceptance: independently reviewed semantic coverage matrix, no lost unapproved 
 
 71 rechecks chart semantics, labels, accessible distinctions, axes/enclosure and chart ownership; 72 reconciles Help/Ribbon/metadata/availability; 73 verifies stable portable serialization and managed .NET 10/WASM contracts (actual host execution remains separate); 76 optimizes the accepted MCP numerical engines under original accuracy budgets. 83–85 reconcile scientific state and reference failures; 88 delivers actual weighted/optional-intercept GEE and warning publication, with the elected scientific support matrix, explicit unresolved policy dispositions and preserved old default contracts; 86 reconciles report/precision failures including the new feature projections, and 87 validates semantic coverage and full-profile test accounting after consolidation. 74 is the original exit gate plus these prerequisites, not a new 04A.48 campaign. It must reconcile each original 259-failure observation and all new/retained/retired identities, all unresolved scientific/evidence/policy decisions, full-profile coverage and measured performance, documentation, protected legacy and new typed transport contracts, and owner native/host verification status. Require explicit owner disposition of stopped48 and applicable gates; no automatic all-green requirement, acceptance, handoff or release. Preserve missing historical evidence qualifications and any unresolved issues; do not force closure by deleting evidence or tests.
 
-## E. Phases 05–13 — current phase index (Revision 2.34)
+## E. Phases 05–13 — historical phase index (Revision 2.34)
 
 | Phase | Batches | Status and purpose |
 |---|---:|---|
@@ -637,7 +641,7 @@ Use the synchronized detailed roadmap to reconcile reusable work already done in
 
 ## G. Precedence and preservation
 
-Revision 2.34 current authority: the 13 December 2026 opening layer and synchronized Phase 05/07 indexes supersede earlier dated status/denominator statements; all prior technical and evidence restrictions retain their scope. The 07.11 addition does not authorize implementation or change any other batch dependency.
+Revision 2.34 authority at publication: the 13 December 2026 opening layer and synchronized Phase 05/07 indexes supersede earlier dated status/denominator statements; all prior technical and evidence restrictions retain their scope. The 07.11 addition does not authorize implementation or change any other batch dependency.
 
 Current authority: this Revision 2.33 status layer, synchronized Phase 04A index and later explicit owner decisions; actual verified live Git tree for source and status; checked-in notes and authenticated receipts; original 2.12 technical charter and retained historical text. The previously accepted bounded feature/maintenance corrections and new 83–88 planning scopes do not waive original scientific/native obligations. No automatic 04A.48 restart. Retain all original numbered rows/dependencies and frozen history, adding only named scope/dependency changes above. If live repository differs from the delivered snapshot, reconcile non-destructively; do not overwrite owner edits.
 
@@ -1103,7 +1107,7 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 
 ### Phase 05 — Low-to-medium complexity statistical workflows
 
-*Accepted progress is 30/31. The owner integrated 05.01–05.30. Batch 05.31 remains pending owner review.* PHASE_04A_CLOSED_BY_OWNER supersedes the former 04A.74 sequencing prerequisite. Original scientific and native unmet requirements remain historical limitations. Later batches require separate approval.
+*Accepted and integrated implementation is 31/31 (100%). Formal owner sign-off on Phase 05 closure is pending.* PHASE_04A_CLOSED_BY_OWNER supersedes the former 04A.74 sequencing prerequisite. Original scientific and native unmet requirements remain historical limitations. Phase 06 remains planned and requires separate owner authorization.
 
 | Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
 |---|---|---|---|---|
@@ -1117,31 +1121,31 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 | **05.08** **✓** | Sample-size option/input/output framework | 03.01,04.04 | No-range scalar options and rounding contracts → Can dispatch range-free analytical requests | Medium |
 | **05.09** **✓** | Normality tests and distribution checks | 05.02 | Normality algorithms and missing values → All normality choices use shared results | Medium |
 | **05.10** **✓** | Outlier tests and flagged-row annotations | 05.02 | Outlier flags and source row mapping → Flags and row IDs agree | Medium |
-| **05.11** | Variance, homogeneity and symmetry workflows | 05.02 | Levene/Bartlett/Fligner/symmetry fixtures → All tables/p-values match Windows | Medium |
-| **05.12** | Paired tests as a distinct workflow | 05.03 | Pairwise missing and paired t fixtures → No groupwise misalignment | Medium |
-| **05.13** | Spearman correlation workflow | 05.04 | Spearman ties/reference → Spearman outputs and labels parity | Medium |
-| **05.14** | Wilcoxon signed-rank workflow | 05.04 | Signed ranks/ties/exact fixture → Signed rank parity | Medium |
-| **05.15** | One-way repeated-measures ANOVA | 05.05 | Sphericity and repeated subjects → Correct subject/visit mapping | High |
-| **05.16** | Friedman blocked rank workflow | 05.05 | Blocked rank inference → Friedman parity | High |
-| **05.17** | Exact Fisher and 2x2/proportions outputs | 05.06 | 2x2 odds, CI and exact tests → Result formatting/parity | Medium |
-| **05.18** | RxC and Mantel–Haenszel strata | 05.06 | Stratified estimators and invalid counts → Strata options and table parity | Medium |
-| **05.19** | Passing–Bablok agreement regression | 05.07 | Slope/CI and ties → Numerical and plot-spec parity | High |
-| **05.20** | ICC agreement methods | 05.07 | ICC type and CI fixtures → ICC options/result parity | High |
-| **05.21** | T-test and proportion sample-size utilities | 05.08 | Power/alpha/integer rounding → One-input family panels work | Medium |
-| **05.22** | Advanced sample-size input schema and execution adapters | 05.08 | Power option/default contract → Shared sizing schema ready | High |
-| **05.23** | Deming regression agreement workflow | 05.19 | Slope/intercept, weighting and CI fixtures → All Deming options parity | Medium |
-| **05.24** | Bland–Altman agreement and limits plots | 05.19 | Bias, limits and plot-source positions → Limits and diagnostic payload parity | Medium |
-| **05.25** | Weighted Cohen kappa agreement | 05.20 | Weights/coding/tables → All weight choices supported | Medium |
-| **05.26** | Lin concordance correlation agreement | 05.20 | CCC/CI/paired-data reference → Numeric parity | Medium |
-| **05.27** | Logrank and Cox sample size calculators | 05.22 | Event power and allocation cases → Survival calculators parity | Medium |
-| **05.28** | ICC and Bland–Altman sample size | 05.22 | Reliability/sample-size power → Reliability calculators parity | Medium |
-| **05.29** | Kendall correlation workflow | 05.13 | Kendall tie variants/reference → Tie-corrected parity | Medium |
-| **05.30** | Theil–Sen regression workflow | 05.14 | Slope/confidence and rank/reference → Model and chart payload parity | Medium |
-| **05.31** | Cochran Q and Skillings–Mack blocked tests | 05.16 | Block data and missing cases → Blocked test options parity | High |
+| **05.11** **✓** | Variance, homogeneity and symmetry workflows | 05.02 | Levene/Bartlett/Fligner/symmetry fixtures → All tables/p-values match Windows | Medium |
+| **05.12** **✓** | Paired tests as a distinct workflow | 05.03 | Pairwise missing and paired t fixtures → No groupwise misalignment | Medium |
+| **05.13** **✓** | Spearman correlation workflow | 05.04 | Spearman ties/reference → Spearman outputs and labels parity | Medium |
+| **05.14** **✓** | Wilcoxon signed-rank workflow | 05.04 | Signed ranks/ties/exact fixture → Signed rank parity | Medium |
+| **05.15** **✓** | One-way repeated-measures ANOVA | 05.05 | Sphericity and repeated subjects → Correct subject/visit mapping | High |
+| **05.16** **✓** | Friedman blocked rank workflow | 05.05 | Blocked rank inference → Friedman parity | High |
+| **05.17** **✓** | Exact Fisher and 2x2/proportions outputs | 05.06 | 2x2 odds, CI and exact tests → Result formatting/parity | Medium |
+| **05.18** **✓** | RxC and Mantel–Haenszel strata | 05.06 | Stratified estimators and invalid counts → Strata options and table parity | Medium |
+| **05.19** **✓** | Passing–Bablok agreement regression | 05.07 | Slope/CI and ties → Numerical and plot-spec parity | High |
+| **05.20** **✓** | ICC agreement methods | 05.07 | ICC type and CI fixtures → ICC options/result parity | High |
+| **05.21** **✓** | T-test and proportion sample-size utilities | 05.08 | Power/alpha/integer rounding → One-input family panels work | Medium |
+| **05.22** **✓** | Advanced sample-size input schema and execution adapters | 05.08 | Power option/default contract → Shared sizing schema ready | High |
+| **05.23** **✓** | Deming regression agreement workflow | 05.19 | Slope/intercept, weighting and CI fixtures → All Deming options parity | Medium |
+| **05.24** **✓** | Bland–Altman agreement and limits plots | 05.19 | Bias, limits and plot-source positions → Limits and diagnostic payload parity | Medium |
+| **05.25** **✓** | Weighted Cohen kappa agreement | 05.20 | Weights/coding/tables → All weight choices supported | Medium |
+| **05.26** **✓** | Lin concordance correlation agreement | 05.20 | CCC/CI/paired-data reference → Numeric parity | Medium |
+| **05.27** **✓** | Logrank and Cox sample size calculators | 05.22 | Event power and allocation cases → Survival calculators parity | Medium |
+| **05.28** **✓** | ICC and Bland–Altman sample size | 05.22 | Reliability/sample-size power → Reliability calculators parity | Medium |
+| **05.29** **✓** | Kendall correlation workflow | 05.13 | Kendall tie variants/reference → Tie-corrected parity | Medium |
+| **05.30** **✓** | Theil–Sen regression workflow | 05.14 | Slope/confidence and rank/reference → Model and chart payload parity | Medium |
+| **05.31** **✓** | Cochran Q and Skillings–Mack blocked tests | 05.16 | Block data and missing cases → Blocked test options parity | High |
 
 ### Phase 06 — Regression and advanced categorical models
 
-*Planned.* Office formula/regression handlers and model diagnostics, reusing extracted Core/Common.
+*Planned. Implementation requires separate owner authorization.* Office formula/regression handlers and model diagnostics, reusing extracted Core/Common.
 
 | Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
 |---|---|---|---|---|
