@@ -100,6 +100,17 @@ Namespace Reporting
             r.ResidualDf = r.EffectiveObservations - r.MeanParameters
             r.CoefficientInferenceDispersion = model.CoefficientInferenceScale()
             r.FitObjectiveDeviance = objective
+            If model.HasNonunitPoissonPriors Then
+                r.EffectiveObservations = model.n
+                r.ResidualDf = model.DFresid
+                r.CoefficientInferenceDispersion = 1.0R
+                r.LikelihoodKind = "UNAVAILABLE_NONUNIT_PRIOR_WEIGHTS"
+                r.Normalization = "Prior-weight fit; observation-count degrees of freedom"
+                r.Status = "NONUNIT_PRIOR_DESCRIPTIVE_ONLY"
+                r.AICStatus = "UNSUPPORTED_NONUNIT_PRIOR_WEIGHTS"
+                r.LRStatus = "UNAVAILABLE_NONUNIT_PRIOR_WEIGHTS"
+                Return r
+            End If
             r.LikelihoodKind = If(meaning = WeightMeaningV1.PriorPower, "POWER_LIKELIHOOD", "INDEPENDENT_SAMPLING_LIKELIHOOD")
             Dim phi As Double = 1
             If gaussian Then

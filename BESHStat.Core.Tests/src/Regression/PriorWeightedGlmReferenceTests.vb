@@ -119,8 +119,15 @@ Public Class PriorWeightedGlmReferenceTests
             Assert.IsTrue(fit.HasReportData)
             Assert.AreEqual(247, fit.DFresid)
             Close(r.ReportScale, fit.ScaleSECoef, 0.0000001R, 0.00000002R, "descriptive unweighted reporting scale")
-            Close(r.LogLikelihood, fit.LogLikelihood, 0.000000001R, 0.00000000001R, "descriptive scaled likelihood")
-            Close(r.UnscaledLogLikelihood, fit.LogLikelihoodUnscaled, 0.000000001R, 0.00000000001R, "unscaled likelihood")
+            If design = "PoissonLog" Then
+                Assert.IsTrue(Double.IsNaN(fit.LogLikelihood))
+                Assert.IsTrue(Double.IsNaN(fit.LogLikelihoodUnscaled))
+                Assert.AreEqual("Log likelihood (descriptive unweighted row sum)", fit.results.ModelTableLabels(4))
+                Close(r.LogLikelihood, CDbl(fit.results.ModelTableVals(4, 0)), 0.000000001R, 0.00000000001R, "labelled unweighted log sum")
+            Else
+                Close(r.LogLikelihood, fit.LogLikelihood, 0.000000001R, 0.00000000001R, "descriptive scaled likelihood")
+                Close(r.UnscaledLogLikelihood, fit.LogLikelihoodUnscaled, 0.000000001R, 0.00000000001R, "unscaled likelihood")
+            End If
             Dim covariance = fit.VarCovar, lower = If(alpha = 0.05R, r.Lower95, r.Lower97), upper = If(alpha = 0.05R, r.Upper95, r.Upper97)
             For j = 0 To 2
                 Close(r.Beta(j), fit.results.Coeffs_est(j), 0.00000001R, 0.00000001R, "independent beta " & j)

@@ -266,6 +266,7 @@ Imports System.Globalization
             Dim kappa As KappaAnalysisResult = Nothing, lin As LinAnalysisResult = Nothing
             Dim sampleSize As SampleSizePreparedResult = Nothing
             Dim linearModel As LinearModelAnalysisResult = Nothing
+            Dim generalizedModel As GeneralizedLinearModelResult = Nothing
             If source.TypedDetail IsNot Nothing Then
                 source.TypedDetail.TryGet(paired)
                 source.TypedDetail.TryGet(spearman)
@@ -284,6 +285,7 @@ Imports System.Globalization
                 source.TypedDetail.TryGet(lin)
                 source.TypedDetail.TryGet(sampleSize)
                 source.TypedDetail.TryGet(linearModel)
+                source.TypedDetail.TryGet(generalizedModel)
             End If
             Dim items As New List(Of OutputArtifact)()
             For Each table As AnalysisTableArtifact In source.Tables
@@ -300,6 +302,7 @@ Imports System.Globalization
                 If table.Index = 0 AndAlso theilSen IsNot Nothing Then id = PortableOutputCodec.TheilSenTableId
                 If omnibus IsNot Nothing Then id = PortableOutputCodec.OmnibusTableId(omnibus.Method, table.Index)
                 If linearModel IsNot Nothing Then id = linearModel.TableKey(table.Index)
+                If generalizedModel IsNot Nothing Then id = generalizedModel.Tables(table.Index).Id
                 Dim caption = If(id = PortableOutputCodec.WilcoxonTableId,
                     PortableOutputCodec.WilcoxonCaption(wilcoxon.Input.FirstName, wilcoxon.Input.SecondName), Nothing)
                 items.Add(New OutputTableArtifact(id, table.Model, caption))
@@ -319,6 +322,10 @@ Imports System.Globalization
             If linearModel?.WriteBlockReason IsNot Nothing Then
                 items.Add(New OutputDiagnosticArtifact("linear-model-write-hold", OutputDiagnosticSeverity.Fault,
                     LinearModelAnalysisResult.UnsafeWriteCode, linearModel.WriteBlockReason, "output"))
+            End If
+            If generalizedModel?.WriteBlockReason IsNot Nothing Then
+                items.Add(New OutputDiagnosticArtifact("poisson-log-write-hold", OutputDiagnosticSeverity.Fault,
+                    GeneralizedLinearModelResult.UnsafeWriteCode, generalizedModel.WriteBlockReason, "output"))
             End If
             Dim outlierWitness As PortableOutputCodec.OutlierWitness = Nothing
             Dim verifySymmetry As Boolean = False

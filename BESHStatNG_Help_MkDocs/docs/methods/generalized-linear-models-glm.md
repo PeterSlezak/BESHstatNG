@@ -32,7 +32,109 @@ BESH Stat NG implements GLM fitting using **iteratively reweighted least squares
 
 ---
 
-## User interface
+## Office Poisson/log worksheet workflow
+
+Open **Poisson Regression (log link)** under **Regression** in the Office task pane.
+This editor fixes the family to Poisson and the link to log. The Windows GLM dialog
+and worksheet functions retain their documented family and link options.
+
+1. Select the worksheet rectangle with headers, then assign the count outcome,
+   predictors and any separate offset or weight column. Define effects visually
+   or enter the [right-hand-side formula](../udf/regression-formula-syntax.md).
+2. Select **Validate** to check rows, roles and the expanded design. Select **Run**
+   to fit the model. Select **Inspect** with a destination chosen, then explicitly
+   write the inspected tables. Changes to the inputs, options or destination require
+   a fresh check. Validation and inspection do not edit the worksheet.
+
+The response accepts nonnegative whole counts below 2^53, including zero. With
+the default missing-row policy, a blank in any required field omits that physical row.
+Unused columns do not determine the mask. Numeric text uses invariant notation.
+Invalid counts and nonnumeric data in required continuous fields prevent a fit.
+Reference-coded categorical levels are determined from admitted rows. An intercept
+is included by default. The formula can declare powers and supported interactions.
+Precalculated powers supplied as separate worksheet columns keep their captured values.
+
+Supply the offset on the **log scale**. The fit adds it once with coefficient one.
+For positive exposure T, create a worksheet column containing ln(T) before selecting
+the offset role. The optional nonnegative prior weights multiply contributions to
+the score and information. Zero-weight rows remain in the native observation count
+and residual degrees of freedom. They contribute zero to the score. Poisson
+dispersion is fixed at one. Reset restores 50 IRLS iterations, an absolute weighted
+objective-deviance tolerance of 0.000001, the session alpha (initially 0.05), and
+clears starts and optional residual, covariance and iteration tables.
+
+The output includes log-scale coefficients, model-based SEs, normal z tests and Wald
+limits, deviance, fit criteria, linear predictors and means. Optional rows include
+raw, Pearson and deviance residuals, leverage, standardized residuals and Cook's
+distance. Row and omission tables refer to the original worksheet. The native
+overall comparison uses a chi-square deviance difference and the two goodness-of-fit
+comparisons use residual deviance and Pearson chi-square. Separate term tests and
+exponentiated coefficient tables are unavailable. With an intercept, the null fit
+uses the same offsets and weights; without an intercept its means are exp(offset).
+For nonunit prior weights, the null and residual deviance, Pearson statistic
+and log likelihood are labelled descriptive unweighted sums. The deviance-based
+pseudo R-squared is descriptive when the unweighted null deviance is finite and
+positive. The LR statistic and its p-value, both goodness-of-fit probabilities,
+and AIC, AICc and BIC are unavailable. Unit dispersion and observation-count
+residual degrees of freedom still apply. An offset alone, or admitted weights
+equal to one, keeps the ordinary inference.
+
+Eligible chi-square tests use direct upper tails, so a very small positive
+probability may be present even when a formatted worksheet table displays a
+threshold. Poisson deviance residuals use the observed count and fitted mean,
+with sign from their difference. An exact match gives zero; a zero count
+contributes twice the fitted mean to the unit deviance. Standardized residuals
+and Cook's distance are unavailable when the leverage complement is zero or
+numerically unresolved. Raw residuals and independently verified leverage
+remain available. Unsuccessful optimization or unsafe projection/covariance
+checks can still prevent writing.
+
+The Windows GLM model summary and worksheet `BESH.REGR.GLM_TESTS` apply the
+same Poisson/log reporting policy. `BESH.REGR.GLM_RESID` preserves its
+existing columns and leaves unavailable Poisson/log cells blank. For existing
+Poisson/log fits with nonunit priors, `BESH.REGR.GLM_REPORT_V1` reports
+weighted likelihood and model-selection fields as unavailable. A reporting
+selector does not reinterpret fitted priors as frequency weights.
+
+### Pasteable Office examples
+
+Paste the tab-separated hand control, assign Y and X and include the intercept.
+
+~~~text
+Y	X
+0	0
+1	0
+2	0
+1	1
+2	1
+3	1
+~~~
+
+The coefficients are 0 and ln(2). The fitted means are 1, 1, 1, 2, 2, 2.
+Pearson chi-square is 3 with four residual degrees of freedom. The covariance
+entries on the diagonal are 1/3 and 1/2, with off-diagonal entries −1/3.
+
+For the next example, assign LogExposure as the offset and Weight as the optional
+prior weight. Both reference scripts show the fitted coefficients.
+
+~~~text
+Y	X	LogExposure	Weight
+1	0	0	1
+4	1	0.6931471805599453	2
+3	2	0	3
+7	3	1.3862943611198906	4
+5	4	0.6931471805599453	2
+4	5	0	1
+11	6	1.0986122886681098	1
+8	7	0.6931471805599453	3
+~~~
+
+[Download the R example](../assets/data/poisson-log-reference.R) ·
+[Download the Python example](../assets/data/poisson-log-reference.py).
+The Python script uses NumPy and SciPy and prints the reference data and fit
+quantities for each control.
+
+## Windows user interface
 
 In Excel ribbon: **BESH Stat NG → Analyse → Regression → Generalized Linear Models (GLM)**.
 

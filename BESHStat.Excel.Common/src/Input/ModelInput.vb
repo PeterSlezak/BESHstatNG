@@ -30,6 +30,8 @@ Imports System.Collections.ObjectModel
         Public Property AllowQuotedVariableNames As Boolean = True
         Friend Property UseLinearModelDesign As Boolean
         Friend Property WeightColumnIndex As Integer = -1
+        Friend Property OffsetColumnIndex As Integer = -1
+        Friend Property PoissonLogDesign As Boolean
     End Class
 
     Public NotInheritable Class SpreadsheetModelSourceRow
@@ -87,6 +89,7 @@ Imports System.Collections.ObjectModel
         Private ReadOnly _rows As ReadOnlyCollection(Of SpreadsheetModelSourceRow)
         Private ReadOnly _categories As ReadOnlyCollection(Of SpreadsheetModelCategoricalColumn)
         Friend Property LinearDesign As LinearModelDesign
+        Friend Property CountDesign As PoissonLogModelDesign
 
         Public Sub New(responseName As String, response As Double(), rawPredictors As Double(,),
                        design As Double(,), predictorNames As IEnumerable(Of String),

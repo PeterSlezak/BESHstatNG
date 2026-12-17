@@ -28,6 +28,7 @@ Option Strict On
         Public Const CochranQ As String = "nonparametric.cochrans-q"
         Public Const SkillingsMack As String = "nonparametric.skillings-mack"
         Public Const LinearModel As String = "regression.linear-model"
+        Public Const PoissonLog As String = "regression.poisson-log"
         Public Const Friedman As String = "nonparametric.friedman"
         Public Const TwoByTwoTable As String = "contingency.two-by-two"
         Public Const Proportions As String = "contingency.proportions"

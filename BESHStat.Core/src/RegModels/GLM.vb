@@ -263,6 +263,36 @@ Public Class GLM
     ''' <c>Dᵢ = ( (1/p) · (hᵢ/(1−hᵢ)) · (StdPearsonᵢ)² ) / ScaleSECoef</c>.</description></item>
     ''' </list>
     ''' </remarks>
+    Friend ReadOnly Property UsesPoissonLogReporting As Boolean
+        Get
+            Return pFamily IsNot Nothing AndAlso pFamily.GetType() Is GetType(Global.BESHStatNG.Core.regression.Poisson) AndAlso
+                pLink IsNot Nothing AndAlso pLink.GetType() Is GetType(Global.BESHStatNG.Core.regression.Log)
+        End Get
+    End Property
+
+    Friend ReadOnly Property HasNonunitPoissonPriors As Boolean
+        Get
+            Return UsesPoissonLogReporting AndAlso pWeights IsNot Nothing AndAlso Array.Exists(pWeights, Function(w) w <> 1.0R)
+        End Get
+    End Property
+
+    Friend Const PoissonPriorWarning As String = "Nonunit prior weights affect fitting. Deviance, Pearson and log mass summaries are descriptive unweighted row sums. LR inference, goodness-of-fit probabilities and information criteria are unavailable."
+
+    Friend ReadOnly Property PoissonProjectionFault As Boolean
+        Get
+            Return poissonProjectionInvalid
+        End Get
+    End Property
+
+    Friend ReadOnly Property PoissonUnitLeverage As Boolean
+        Get
+            Return poissonUnresolvedComplement
+        End Get
+    End Property
+
+    Private poissonProjectionInvalid As Boolean
+    Private poissonUnresolvedComplement As Boolean
+
     Public Overridable ReadOnly Property AllResiduals() As Object(,)
         Get
             If Me.pRaw_res Is Nothing Then Return Nothing
@@ -277,7 +307,17 @@ Public Class GLM
                 o(i, 5) = Me.pStPearsChisq_res(i)
                 o(i, 6) = Me.pCookDistance(i)
             Next
-            t.SetBody(o)
+            If UsesPoissonLogReporting Then
+                Dim cells(n - 1, 6) As Object
+                For i As Integer = 0 To n - 1
+                    For j As Integer = 0 To 6
+                        cells(i, j) = PoissonReportCell(o(i, j))
+                    Next
+                Next
+                t.SetBody(cells)
+            Else
+                t.SetBody(o)
+            End If
             t.AddHeaderTopRow({"Raw Resid.", "Deviance Resid.", "Pearson Resid.", "Laverage", "Std Deviance Resid.", "Std Pearson Resid.", "Cook Distance"})
             Return t.returnSelf()
         End Get
@@ -417,13 +457,17 @@ Public Class GLM
     ''' </remarks>
     Public ReadOnly Property PearsonGOFchisq() As Double
         Get
-            Dim sum As Double = 0.0
-            For i As Integer = 0 To Me.n - 1
-                sum += ((Me.y(i) - Me.mu(i)) ^ 2 / Me.pFamily.Variance(Me.mu(i)))
-            Next
-            Return sum
+            Return If(HasNonunitPoissonPriors, Double.NaN, PearsonRowSum())
         End Get
     End Property
+
+    Private Function PearsonRowSum() As Double
+        Dim sum As Double = 0.0
+        For i As Integer = 0 To Me.n - 1
+            sum += ((Me.y(i) - Me.mu(i)) ^ 2 / Me.pFamily.Variance(Me.mu(i)))
+        Next
+        Return sum
+    End Function
 
     ''' <summary>
     ''' Upper-tail p-value for the Pearson goodness-of-fit statistic using a chi-square reference distribution.
@@ -440,6 +484,7 @@ Public Class GLM
     Public ReadOnly Property PearsonGOFpvalue() As Double
         Get
             If Me.DFresid <= 0 Then Return Double.NaN
+            If UsesPoissonLogReporting Then Return PoissonTestProbability(Me.PearsonGOFchisq, Me.DFresid)
             Return 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(Me.PearsonGOFchisq, Me.DFresid)
         End Get
     End Property
@@ -456,7 +501,7 @@ Public Class GLM
     ''' </remarks>
     Public ReadOnly Property DevianceG2chisq() As Double
         Get
-            Return (Me.pNullDeviance - Me.pFinalDeviance) / Me.ScaleSECoef
+            Return If(HasNonunitPoissonPriors, Double.NaN, (Me.pNullDeviance - Me.pFinalDeviance) / Me.ScaleSECoef)
         End Get
     End Property
 
@@ -487,6 +532,7 @@ Public Class GLM
         Get
             Dim df As Integer = Me.DevianceG2df
             If df <= 0 Then Return Double.NaN
+            If UsesPoissonLogReporting Then Return PoissonTestProbability(Me.DevianceG2chisq, df)
             Return 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(Me.DevianceG2chisq, df)
         End Get
     End Property
@@ -499,7 +545,7 @@ Public Class GLM
     ''' </remarks>
     Public ReadOnly Property DevianceGOFchisq() As Double
         Get 'deviance goodnes of fit
-            Return Me.pFinalDeviance / Me.ScaleSECoef
+            Return If(HasNonunitPoissonPriors, Double.NaN, Me.pFinalDeviance / Me.ScaleSECoef)
         End Get
     End Property
 
@@ -512,6 +558,7 @@ Public Class GLM
     Public ReadOnly Property DevianceGOFpvalue() As Double
         Get
             If Me.DFresid <= 0 Then Return Double.NaN
+            If UsesPoissonLogReporting Then Return PoissonTestProbability(Me.DevianceGOFchisq, Me.DFresid)
             Return 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(Me.DevianceGOFchisq, Me.DFresid)
         End Get
     End Property
@@ -525,7 +572,7 @@ Public Class GLM
     ''' </remarks>
     Public ReadOnly Property LogLikelihood() As Double
         Get
-            Return ReadLogLikelihoodCore()
+            Return If(HasNonunitPoissonPriors, Double.NaN, ReadLogLikelihoodCore())
         End Get
     End Property
 
@@ -541,7 +588,7 @@ Public Class GLM
     ''' </remarks>
     Public ReadOnly Property LogLikelihoodUnscaled() As Double
         Get
-            Return ReadUnscaledLogLikelihoodCore()
+            Return If(HasNonunitPoissonPriors, Double.NaN, ReadUnscaledLogLikelihoodCore())
         End Get
     End Property
 
@@ -600,6 +647,7 @@ Public Class GLM
     ''' </remarks>
     Public ReadOnly Property PseudoR2() As Double
         Get
+            If HasNonunitPoissonPriors Then Return Double.NaN
             If Me.pNullDeviance <= 0.0 OrElse Double.IsNaN(Me.pNullDeviance) OrElse Double.IsInfinity(Me.pNullDeviance) Then
                 Return 0.0
             End If
@@ -855,7 +903,11 @@ Public Class GLM
         out.Add(t)
 
         'Model Info
-        out.Add(Me.results.getModelDiagnasticTable_toPrint())
+        t = Me.results.getModelDiagnasticTable_toPrint()
+        If HasNonunitPoissonPriors Then t.AddFootnote(PoissonPriorWarning)
+        If UsesPoissonLogReporting AndAlso poissonProjectionInvalid Then t.AddFootnote("The covariance-based leverage failed projection checks. Dependent influence is unavailable.")
+        If UsesPoissonLogReporting AndAlso poissonUnresolvedComplement Then t.AddFootnote("Standardized residuals and Cook distances are unavailable where the leverage complement is zero or numerically unresolved.")
+        out.Add(t)
 
         If TypeOf pFamily Is Global.BESHStatNG.Core.regression.Binomial Then
             t = New ResultTable
@@ -994,6 +1046,8 @@ Public Class GLM
     Private Sub ResetFitOutputs()
         Me.results = New LMresult
         Me.pBoundaryReportV1 = Nothing
+        poissonProjectionInvalid = False
+        poissonUnresolvedComplement = False
         Me.pbVarCovarComputed = False
         Me.pVarCovar = Nothing
         Me.y = Nothing
@@ -1461,6 +1515,7 @@ Public Class GLM
                                     {Me.pLastIterLLchange, "", ""},
                                     {Me.pbConverged.ToString(), "", ""}}
 
+        If UsesPoissonLogReporting Then QualifyPoissonModelSummary(mu0)
         If Me.pFamily.GetType() Is GetType(Global.BESHStatNG.Core.regression.NegativeBinomial) Then FinalizeNbInferenceV1()
         stopwatch.Stop()
         Me.CompTime = stopwatch.Elapsed.TotalSeconds
@@ -2134,16 +2189,59 @@ Public Class GLM
         Return True
     End Function
 
+    Private Function PoissonTestProbability(statistic As Double, df As Integer) As Double
+        If Not pbConverged OrElse HasNonunitPoissonPriors OrElse bSeparation OrElse bQuasiSeparation Then Return Double.NaN
+        Return Global.BESHStatNG.Core.regression.PoissonLogDiagnostics.Survival(statistic, df)
+    End Function
+
+    Private Shared Function PoissonReportCell(value As Double) As Object
+        If Not Global.BESHStatNG.Core.regression.PoissonLogDiagnostics.Finite(value) Then Return Nothing
+        Return value
+    End Function
+
+    Private Sub QualifyPoissonModelSummary(nullMeans() As Double)
+        Dim values = results.ModelTableVals, labels = results.ModelTableLabels
+        For index As Integer = 6 To 8
+            values(index, 2) = PoissonReportCell(CDbl(values(index, 2)))
+        Next
+        If Not HasNonunitPoissonPriors Then Return
+        labels(2) = "Null deviance (descriptive unweighted row sum)"
+        labels(3) = "Residual deviance (descriptive unweighted row sum)"
+        labels(4) = "Log likelihood (descriptive unweighted row sum)"
+        labels(6) = "LR inference unavailable (nonunit prior weights)"
+        labels(7) = "Residual deviance (descriptive unweighted row sum; GOF p unavailable)"
+        labels(8) = "Pearson statistic (descriptive unweighted row sum; GOF p unavailable)"
+        labels(9) = "Deviance ratio pseudo R-squared (descriptive unweighted)"
+        values(4, 0) = PoissonReportCell(ReadLogLikelihoodCore())
+        values(6, 0) = Nothing
+        values(6, 1) = Nothing
+        ' Descriptive rows use the actual reported means. The legacy deviance
+        ' values used by the fitting and unit-weight tests stay untouched.
+        Dim nullSum = Global.BESHStatNG.Core.regression.PoissonLogDiagnostics.RowSum(y, nullMeans, True)
+        Dim residualSum = Global.BESHStatNG.Core.regression.PoissonLogDiagnostics.RowSum(y, mu, True)
+        values(2, 0) = PoissonReportCell(nullSum)
+        values(3, 0) = PoissonReportCell(residualSum)
+        values(7, 0) = PoissonReportCell(residualSum)
+        values(8, 0) = PoissonReportCell(Global.BESHStatNG.Core.regression.PoissonLogDiagnostics.RowSum(y, mu, False))
+        values(9, 0) = If(nullSum > 0.0R AndAlso Global.BESHStatNG.Core.regression.PoissonLogDiagnostics.Finite(nullSum),
+                          PoissonReportCell(1.0R - residualSum / nullSum), Nothing)
+        For index As Integer = 10 To 12
+            values(index, 0) = Nothing
+        Next
+    End Sub
+
     Protected Friend Sub Residuals()
         'call this sub only after we have parameters estimated
         Dim xv(n - 1, p - 1) As Double
         ReDim pRaw_res(n - 1), pPearsChisq_res(n - 1), pDeviance_res(n - 1), pCookDistance(n - 1)
         ReDim pLeverage(n - 1), pStPearsChisq_res(n - 1), pStDeviance_res(n - 1)
 
+        Dim poisson = UsesPoissonLogReporting
         For i = 0 To n - 1
             pRaw_res(i) = Me.y(i) - Me.mu(i)
             pPearsChisq_res(i) = pRaw_res(i) / Math.Sqrt(pFamily.Variance(mu(i)))
-            pDeviance_res(i) = pFamily.residDev(Me.y(i), mu(i))
+            pDeviance_res(i) = If(poisson, Global.BESHStatNG.Core.regression.PoissonLogDiagnostics.SignedDeviance(Me.y(i), mu(i)),
+                                 pFamily.residDev(Me.y(i), mu(i)))
         Next
 
         'Compute Leverage - diagonals of the Hat matrix H
@@ -2162,9 +2260,49 @@ Public Class GLM
                 diagonal += weightedCovariance(i, k) * xv(i, k)
             Next
             pLeverage(i) = diagonal 'Leverage
+            If poisson Then Continue For
             pStPearsChisq_res(i) = pPearsChisq_res(i) / Math.Sqrt(1.0 - pLeverage(i)) 'Std Pearson
             pStDeviance_res(i) = pDeviance_res(i) / Math.Sqrt(1.0 - pLeverage(i)) 'Std Deviance
             pCookDistance(i) = ((1.0 / p) * (pLeverage(i) / (1.0 - pLeverage(i))) * pStPearsChisq_res(i) ^ 2) / ScaleSECoef
+        Next
+        If poisson Then CompletePoissonInfluence()
+    End Sub
+
+    Private Sub CompletePoissonInfluence()
+        Dim leverage() As Double = Nothing
+        Dim complement() As Global.BESHStatNG.Core.regression.LinearModelNumber = Nothing
+        Dim projected = Global.BESHStatNG.Core.regression.PoissonLogDiagnostics.TryProjection(x, pFinalWeights, leverage, complement)
+        ' Keep the covariance check. A reliable orthogonal projection alone does
+        ' not qualify the unchanged inverse-information calculation for writing.
+        poissonProjectionInvalid = Not projected
+        poissonUnresolvedComplement = False
+        Const boundRoundoff As Double = 3.552713678800501E-15R
+        Dim trace As Double = 0.0R
+        For i As Integer = 0 To n - 1
+            Dim old = pLeverage(i)
+            trace += old
+            If Not Global.BESHStatNG.Core.regression.PoissonLogDiagnostics.Finite(old) OrElse old < -boundRoundoff OrElse old > 1.0R + boundRoundoff Then poissonProjectionInvalid = True
+            If projected AndAlso Math.Abs(old - leverage(i)) > 0.000001R Then poissonProjectionInvalid = True
+        Next
+        If Math.Abs(trace - p) > 0.000001R * p Then poissonProjectionInvalid = True
+
+        For i As Integer = 0 To n - 1
+            pLeverage(i) = If(projected, leverage(i), Double.NaN)
+            pStPearsChisq_res(i) = Double.NaN
+            pStDeviance_res(i) = Double.NaN
+            pCookDistance(i) = Double.NaN
+            If Not projected Then Continue For
+            Dim gap = complement(i).Value
+            If gap = 0.0R Then
+                poissonUnresolvedComplement = True
+                Continue For
+            End If
+            If poissonProjectionInvalid Then Continue For
+            Dim root = Math.Sqrt(gap)
+            pStPearsChisq_res(i) = pPearsChisq_res(i) / root
+            pStDeviance_res(i) = pDeviance_res(i) / root
+            Dim scaled = (pPearsChisq_res(i) * Math.Sqrt(pLeverage(i) / p)) / gap
+            pCookDistance(i) = scaled * scaled
         Next
     End Sub
 

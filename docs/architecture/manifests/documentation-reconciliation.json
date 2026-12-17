@@ -12473,7 +12473,7 @@
         "categories": [
           "Regression"
         ],
-        "analysis_id": null,
+        "analysis_id": "regression.poisson-log",
         "ribbon_ids": [
           "btm7_2GLM"
         ],

@@ -107,7 +107,7 @@ Friend NotInheritable Class LinearModelDesign
                                       options.IncludeIntercept), required.ToArray(), polynomialColumns)
     End Function
 
-    Private Shared Sub CheckExpansion(spec As RegressionFormulaDesignSpec, options As SpreadsheetModelParseOptions,
+    Friend Shared Sub CheckExpansion(spec As RegressionFormulaDesignSpec, options As SpreadsheetModelParseOptions,
                                       factors As Dictionary(Of String, SpreadsheetModelCategoricalColumn))
         Dim width As Long = If(options.IncludeIntercept, 1, 0)
         For Each term In spec.ParsedTerms
@@ -123,7 +123,7 @@ Friend NotInheritable Class LinearModelDesign
             Next
             width += termWidth
             If width > options.MaximumExpandedColumns Then Throw New ArgumentException(
-                "The expanded LM design exceeds the column limit. Reduce the number of terms or factor levels.")
+                "The expanded model design exceeds the column limit. Reduce the number of terms or factor levels.")
         Next
     End Sub
 End Class

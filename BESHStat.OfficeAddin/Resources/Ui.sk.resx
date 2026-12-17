@@ -583,4 +583,14 @@
   <data name="LinearModelDesignSummary" xml:space="preserve"><value>Pozorovania: {0}, hodnosť: {1}, reziduálne stupne voľnosti: {2}, vynechané riadky: {3}.</value></data>
   <data name="LinearModelDesignDetails" xml:space="preserve"><value>Členy, stĺpce návrhu a úrovne faktorov</value></data>
   <data name="LinearModelRunHint" xml:space="preserve"><value>Pred výpočtom overte aktuálny vzorec a údaje. Pred zápisom skontrolujte výsledok a cieľ.</value></data>
+  <data name="PoissonLogTitle" xml:space="preserve"><value>Poissonova regresia (logaritmická väzba)</value></data>
+  <data name="PoissonLogFitOptions" xml:space="preserve"><value>Nastavenia modelu a výstupu</value></data>
+  <data name="PoissonLogIterations" xml:space="preserve"><value>Najvyšší počet iterácií IRLS</value></data>
+  <data name="PoissonLogTolerance" xml:space="preserve"><value>Tolerancia IRLS</value></data>
+  <data name="PoissonLogStarts" xml:space="preserve"><value>Počiatočné koeficienty (voliteľné, oddelené čiarkou)</value></data>
+  <data name="PoissonLogIterationDetails" xml:space="preserve"><value>Podrobnosti iterácií</value></data>
+  <data name="PoissonLogOffset" xml:space="preserve"><value>Offset na logaritmickej škále (voliteľné)</value></data>
+  <data name="PoissonLogIterationError" xml:space="preserve"><value>Zadajte celé číslo od 1 do 10 000.</value></data>
+  <data name="PoissonLogToleranceError" xml:space="preserve"><value>Zadajte kladnú konečnú toleranciu.</value></data>
+  <data name="PoissonLogStartsError" xml:space="preserve"><value>Zadajte konečné koeficienty oddelené čiarkami.</value></data>
 </root>

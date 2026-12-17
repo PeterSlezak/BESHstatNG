@@ -172,6 +172,7 @@ Public Class RegressionWorkflowBaselines
                 End Using
             End If
             Dim expected = File.ReadAllLines(Path.Combine(root, name))
+            If kind = "GLM" AndAlso Not alternate Then expected = PoissonReportingSuccessor(expected)
             Assert.AreEqual(expected.Length, actual.Length, kind)
             For i = 0 To expected.Length - 1
                 If expected(i).StartsWith("D:", StringComparison.Ordinal) AndAlso actual(i).StartsWith("D:", StringComparison.Ordinal) Then
@@ -189,4 +190,34 @@ Public Class RegressionWorkflowBaselines
             CultureInfo.CurrentCulture = savedCulture
         End Try
     End Sub
+    ' The immutable predecessor supplies every unchanged cell, including all
+    ' descriptive numeric values. Only authorized availability/label changes are projected.
+    Private Shared Function PoissonReportingSuccessor(predecessor As String()) As String()
+        Dim result = predecessor.ToList()
+        Dim marker = result.FindIndex(Function(line) line.StartsWith("TABLE 18 4 0 1 1 0 3 ", StringComparison.Ordinal))
+        Assert.IsTrue(marker >= 0)
+        Dim start = marker + 6
+        Dim labels As New Dictionary(Of Integer, String) From {
+            {2, "Null deviance (descriptive unweighted row sum)"},
+            {3, "Residual deviance (descriptive unweighted row sum)"},
+            {4, "Log likelihood (descriptive unweighted row sum)"},
+            {6, "LR inference unavailable (nonunit prior weights)"},
+            {7, "Residual deviance (descriptive unweighted row sum; GOF p unavailable)"},
+            {8, "Pearson statistic (descriptive unweighted row sum; GOF p unavailable)"},
+            {9, "Deviance ratio pseudo R-squared (descriptive unweighted)"}}
+        For Each pair In labels
+            result(start + 4 * pair.Key) = Encoded(pair.Value)
+        Next
+        For Each column In {1, 2, 3} : result(start + 4 * 6 + column) = "NULL" : Next
+        For Each row In {7, 8} : result(start + 4 * row + 3) = "NULL" : Next
+        For Each row In {10, 11, 12} : result(start + 4 * row + 1) = "NULL" : Next
+        result(marker) = "TABLE 19 4 0 1 1 1 3 "
+        result(marker + 1) = "19 4"
+        result.InsertRange(marker + 2 + 18 * 4, {Encoded("Nonunit prior weights affect fitting. Deviance, Pearson and log mass summaries are descriptive unweighted row sums. LR inference, goodness-of-fit probabilities and information criteria are unavailable."), "NULL", "NULL", "NULL"})
+        Return result.ToArray()
+    End Function
+
+    Private Shared Function Encoded(value As String) As String
+        Return "String:" & Convert.ToBase64String(Encoding.UTF8.GetBytes(value))
+    End Function
 End Class

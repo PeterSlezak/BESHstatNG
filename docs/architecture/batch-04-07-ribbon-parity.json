@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sources": {
     "ribbonSha256": "cc3bf8062eae48c388dcae6b2eb1592402689cfd5f211c44c0ded72112f16dcd",
-    "catalogSha256": "f7fe45960bdf6614486809f1b7d24c7dac55356e524cb5f0bdfc98c5a9f06425"
+    "catalogSha256": "a873820baead093515ec8932251305295f51507d4749e406f7bb18d23d1481ff"
   },
   "categories": [
     "Assumptions",
@@ -790,16 +790,16 @@
       "caption": "Generalized Linear Models (GLM)",
       "callback": "OnbtmGLMPressed",
       "catalogKey": "GeneralizedLinearModelsGLM",
-      "analysisId": null,
+      "analysisId": "regression.poisson-log",
       "kind": "method",
       "commandId": "method.GeneralizedLinearModelsGLM",
       "manifestId": "Besh.btm7_2GLM",
       "officeGroup": "Besh.Analysis2",
-      "function": "BeshUnavailable",
+      "function": "BeshPoissonLog",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm7_3GLM_NB2",

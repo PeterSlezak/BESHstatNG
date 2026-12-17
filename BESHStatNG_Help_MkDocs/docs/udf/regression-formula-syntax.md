@@ -9,6 +9,11 @@ The [Office linear model editor](../methods/multiple-linear-regression-lm.md#off
 uses the same parser for right-hand-side formulas and visual effects. It binds the response, optional weights,
 intercept and worksheet column roles separately. Its relative letters address the selected predictor list.
 Factor codes are established from the complete observations in the validated design.
+The [Office Poisson/log editor](../methods/generalized-linear-models-glm.md#office-poissonlog-worksheet-workflow)
+uses the same formula entry and native GLM expansion. Select log offsets and prior weights separately;
+these roles are excluded from formula terms. Worksheet UDF signatures retain their existing optional arguments.
+For Poisson/log, see the [shared GLM reporting policy](../methods/generalized-linear-models-glm.md#office-poissonlog-worksheet-workflow)
+for direct tails, descriptive prior-weight summaries and unavailable residual or influence cells.
 
 ---
 

@@ -57,13 +57,14 @@ Imports System.Threading
                 Return AnalysisResultDocument.Failure(safeId,
                     New AnalysisFault(AnalysisFaultCodes.UnsupportedAnalysis, "The requested analysis is not supported.", "analysisId"))
             Catch ex As SpreadsheetInputValidationException When (TypeOf input Is SampleSizeAnalysisInput OrElse
-                    TypeOf input Is SampleSizeScalarRequest OrElse analysisId = AnalysisIds.LinearModel) AndAlso ex.Report.Issues.Count > 0
+                    TypeOf input Is SampleSizeScalarRequest OrElse analysisId = AnalysisIds.LinearModel OrElse
+                    analysisId = AnalysisIds.PoissonLog) AndAlso ex.Report.Issues.Count > 0
                 Dim issue = ex.Report.Issues(0)
                 Return AnalysisResultDocument.Failure(safeId, New AnalysisFault(issue.Code, issue.Message, issue.FieldPath))
             Catch ex As ArgumentException When analysisId = AnalysisIds.Deming OrElse analysisId = AnalysisIds.BlandAltman OrElse
                 analysisId = AnalysisIds.Kappa OrElse analysisId = AnalysisIds.LinConcordance OrElse
                 analysisId = AnalysisIds.TheilSenSimpleRegression OrElse analysisId = AnalysisIds.KendallRankCorrelation OrElse
-                analysisId = AnalysisIds.LinearModel
+                analysisId = AnalysisIds.LinearModel OrElse analysisId = AnalysisIds.PoissonLog
                 Return AnalysisResultDocument.Failure(safeId,
                     New AnalysisFault(AnalysisFaultCodes.InvalidRequest, ex.Message, "request"))
             Catch ex As ArgumentException

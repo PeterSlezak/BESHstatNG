@@ -57,6 +57,15 @@ Public Class PublicInferencePolicyTests
         Dim replicated = InterceptFit(FamilyUtils.createFamily(familyName, 0.7), expanded, Enumerable.Repeat(1.0, expanded.Length).ToArray())
         Dim a = weighted.GetPriorWeightReportV1(WeightMeaningV1.Frequency)
         Dim b = replicated.GetPriorWeightReportV1(WeightMeaningV1.Frequency)
+        If familyName = "Poisson" Then
+            Assert.AreEqual("NONUNIT_PRIOR_DESCRIPTIVE_ONLY", a.Status)
+            Assert.IsTrue(Double.IsNaN(a.LogLikelihood))
+            Assert.IsTrue(Double.IsNaN(a.AIC))
+            Assert.AreEqual(4.0, a.EffectiveObservations)
+            Assert.AreEqual(3.0, a.ResidualDf)
+            Assert.AreEqual(replicated.PredictedResponses(0), weighted.PredictedResponses(0), 0.0000001)
+            Return
+        End If
         Assert.AreEqual(b.LogLikelihood, a.LogLikelihood, 0.0000001)
         Assert.AreEqual(b.MLDispersion, a.MLDispersion, 0.0000001)
         Assert.AreEqual(b.AIC, a.AIC, 0.000001)
@@ -72,7 +81,12 @@ Public Class PublicInferencePolicyTests
         Dim y() As Double = If(familyName = "Binomial", New Double() {0, 1, 0, 1}, New Double() {1, 2, 5, 3})
         Dim model = InterceptFit(FamilyUtils.createFamily(familyName, 0.7), y, New Double() {0.5, 1.5, 2.25, 0})
         Dim r = model.GetPriorWeightReportV1(WeightMeaningV1.PriorPower)
-        Assert.AreEqual("POWER_LIKELIHOOD", r.LikelihoodKind)
+        If familyName = "Poisson" Then
+            Assert.AreEqual("UNAVAILABLE_NONUNIT_PRIOR_WEIGHTS", r.LikelihoodKind)
+            Assert.IsTrue(Double.IsNaN(r.LogLikelihood))
+        Else
+            Assert.AreEqual("POWER_LIKELIHOOD", r.LikelihoodKind)
+        End If
         Assert.IsTrue(Double.IsNaN(r.AIC))
         StringAssert.Contains(r.AICStatus, "UNSUPPORTED")
         StringAssert.Contains(r.LRStatus, "UNAVAILABLE")

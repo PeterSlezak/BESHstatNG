@@ -583,4 +583,14 @@
   <data name="LinearModelDesignSummary" xml:space="preserve"><value>{0} observations; rank {1}; residual df {2}; {3} omitted rows.</value></data>
   <data name="LinearModelDesignDetails" xml:space="preserve"><value>Terms, design columns and factor levels</value></data>
   <data name="LinearModelRunHint" xml:space="preserve"><value>Validate the current formula and data before running. Inspect the result and destination before writing.</value></data>
+  <data name="PoissonLogTitle" xml:space="preserve"><value>Poisson Regression (log link)</value></data>
+  <data name="PoissonLogFitOptions" xml:space="preserve"><value>Fit and output options</value></data>
+  <data name="PoissonLogIterations" xml:space="preserve"><value>Maximum IRLS iterations</value></data>
+  <data name="PoissonLogTolerance" xml:space="preserve"><value>IRLS tolerance</value></data>
+  <data name="PoissonLogStarts" xml:space="preserve"><value>Starting coefficients (optional, comma-separated)</value></data>
+  <data name="PoissonLogIterationDetails" xml:space="preserve"><value>Iteration details</value></data>
+  <data name="PoissonLogOffset" xml:space="preserve"><value>Offset on the log scale (optional)</value></data>
+  <data name="PoissonLogIterationError" xml:space="preserve"><value>Enter a whole number from 1 to 10,000.</value></data>
+  <data name="PoissonLogToleranceError" xml:space="preserve"><value>Enter a positive finite tolerance.</value></data>
+  <data name="PoissonLogStartsError" xml:space="preserve"><value>Enter finite coefficients separated by commas.</value></data>
 </root>

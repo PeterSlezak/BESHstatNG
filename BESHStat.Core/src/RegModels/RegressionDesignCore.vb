@@ -801,7 +801,8 @@ Public Module RegressionDesignCore
                                                       omitCategoricalReference As Boolean,
                                                       ByRef outPredictorCols As List(Of Double()),
                                                       ByRef outPredictorNames As List(Of String),
-                                                      polynomialColumns As List(Of regression.LinearModelPolynomialColumn))
+                                                      polynomialColumns As List(Of regression.LinearModelPolynomialColumn),
+                                                      Optional columnEffects As List(Of String) = Nothing)
 
         If effectItems Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(effectItems)))
 
@@ -833,6 +834,7 @@ Public Module RegressionDesignCore
         outPredictorNames = New List(Of String)
 
         For Each effKey As String In effects
+            Dim firstColumn As Integer = outPredictorCols.Count
             Dim kind As String = "MainEffect"
             Dim baseKeys As List(Of String) = Nothing
             Dim degree As Integer = 1
@@ -956,6 +958,11 @@ Public Module RegressionDesignCore
                     outPredictorNames.Add(baseName)
                 End If
             End If
+            If columnEffects IsNot Nothing Then
+                For column As Integer = firstColumn To outPredictorCols.Count - 1
+                    columnEffects.Add(effKey)
+                Next
+            End If
         Next
     End Sub
 
@@ -1004,6 +1011,20 @@ Public Module RegressionDesignCore
                                             ByRef outX(,) As Double,
                                             ByRef outPredictorNames() As String,
                                             polynomialColumns As List(Of regression.LinearModelPolynomialColumn))
+        BuildExpandedPredictorMatrix(rawX, rawXKeys, effectItems, termSpecs, omitCategoricalReference,
+                                     outX, outPredictorNames, polynomialColumns, Nothing)
+    End Sub
+
+    ''' <summary>Optionally retains the authored effect key for each expanded column.</summary>
+    Public Sub BuildExpandedPredictorMatrix(rawX(,) As Double,
+                                            rawXKeys As IEnumerable,
+                                            effectItems As IEnumerable,
+                                            termSpecs As Dictionary(Of String, TermSpec),
+                                            omitCategoricalReference As Boolean,
+                                            ByRef outX(,) As Double,
+                                            ByRef outPredictorNames() As String,
+                                            polynomialColumns As List(Of regression.LinearModelPolynomialColumn),
+                                            columnEffects As List(Of String))
 
         Dim predictorCols As List(Of Double()) = Nothing
         Dim predictorNames As List(Of String) = Nothing
@@ -1015,7 +1036,8 @@ Public Module RegressionDesignCore
                                               omitCategoricalReference:=omitCategoricalReference,
                                               outPredictorCols:=predictorCols,
                                               outPredictorNames:=predictorNames,
-                                              polynomialColumns:=polynomialColumns)
+                                              polynomialColumns:=polynomialColumns,
+                                              columnEffects:=columnEffects)
 
         outPredictorNames = predictorNames.ToArray()
 

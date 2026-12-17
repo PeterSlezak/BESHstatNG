@@ -22,6 +22,7 @@ SUPPORTED = {'anova.oneway': 'BeshAnova', 'nonparametric.kruskal-wallis': 'BeshK
              'nonparametric.cochrans-q': 'BeshCochranQ',
              'nonparametric.skillings-mack': 'BeshSkillingsMack',
              'regression.linear-model': 'BeshLinearModel',
+             'regression.poisson-log': 'BeshPoissonLog',
              'nonparametric.wilcoxon-signed-rank': 'BeshWilcoxon',
              'anova.oneway-repeated-measures': 'BeshRepeatedMeasures',
              'nonparametric.friedman': 'BeshFriedman',
@@ -108,8 +109,9 @@ def projections(ledger):
             group += f'<Control xsi:type="Menu" id="Besh.Category{ci}">'+label(f'C{ci}.Label',category)+tip(f'C{ci}',category,'ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled.')+icon+'<Items>'
             for ri,r in enumerate(rows):
                 if r['kind']!='method' or r['category']!=category: continue
-                caption = r['caption'] + ('' if r['available'] else ' (not yet available)')
-                group += f'<Item id="{r["manifestId"]}">'+label(f'M{ri}.Label',caption[:125])+tip(f'M{ri}',r['caption'],'Open the supported editor; no automatic calculation.' if r['available'] else 'Not yet available in Office. The specification builder is read-only, not a fitted method.')+icon+action(r)+'</Item>'
+                method_caption = 'Poisson Regression (log link)' if r['analysisId']=='regression.poisson-log' else r['caption']
+                caption = method_caption + ('' if r['available'] else ' (not yet available)')
+                group += f'<Item id="{r["manifestId"]}">'+label(f'M{ri}.Label',caption[:125])+tip(f'M{ri}',method_caption,'Open the supported editor; no automatic calculation.' if r['available'] else 'Not yet available in Office. The specification builder is read-only, not a fitted method.')+icon+action(r)+'</Item>'
             group += '</Items></Control>'
         groups.append(group+'</Group>')
     xml = '''<?xml version="1.0" encoding="UTF-8"?>

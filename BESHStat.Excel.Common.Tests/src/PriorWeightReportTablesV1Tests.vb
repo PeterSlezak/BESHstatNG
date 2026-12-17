@@ -20,7 +20,8 @@ Public Class PriorWeightReportTablesV1Tests
         Assert.AreEqual(2, r.GetLength(1))
         Assert.AreEqual("BESH.PRIOR_WEIGHT_REPORT/1", CStr(r(1, 1)))
         Assert.AreEqual("UNAVAILABLE_SEE_STATUS", CStr(r(20, 1)))
-        Assert.AreEqual("UNSUPPORTED_ARBITRARY_POWER_LIKELIHOOD", CStr(r(21, 1)))
+        Assert.AreEqual("UNSUPPORTED_NONUNIT_PRIOR_WEIGHTS", CStr(r(21, 1)))
+        Assert.AreEqual("UNAVAILABLE_SEE_STATUS", CStr(r(15, 1)))
         CollectionAssert.AreEqual(legacyLabels, model.results.ModelTableLabels)
     End Sub
 

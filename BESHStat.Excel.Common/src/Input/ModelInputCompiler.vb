@@ -50,10 +50,17 @@ Imports System.Linq
                 predictors.AddRange(config.PredictorColumnIndices)
             End If
             Dim weightColumn = config.WeightColumnIndex
+            Dim offsetColumn = config.OffsetColumnIndex
             If weightColumn < -1 OrElse weightColumn >= frame.ColumnCount OrElse
                 (weightColumn >= 0 AndAlso (weightColumn = responseColumn OrElse predictors.Contains(weightColumn))) Then
                 Add(issues, Nothing, "model.weight-role", SpreadsheetValidationSeverity.[Error],
                     "Choose a separate in-range column for weights.", "options.weights")
+                Return Finish(Nothing, issues)
+            End If
+            If offsetColumn < -1 OrElse offsetColumn >= frame.ColumnCount OrElse
+                (offsetColumn >= 0 AndAlso (offsetColumn = responseColumn OrElse offsetColumn = weightColumn OrElse predictors.Contains(offsetColumn))) Then
+                Add(issues, Nothing, "model.offset-role", SpreadsheetValidationSeverity.[Error],
+                    "Choose a separate in-range column for the log-scale offset.", "options.offset")
                 Return Finish(Nothing, issues)
             End If
             If predictors.Count = 0 OrElse predictors.Distinct().Count() <> predictors.Count OrElse
@@ -114,7 +121,7 @@ Imports System.Linq
                 End If
             Next
             For p As Integer = 0 To predictors.Count - 1
-                If config.UseLinearModelDesign AndAlso factorKeys.Contains(keys(p)) Then categories.Add(predictors(p))
+                If (config.UseLinearModelDesign OrElse config.PoissonLogDesign) AndAlso factorKeys.Contains(keys(p)) Then categories.Add(predictors(p))
                 If required.Contains(keys(p)) AndAlso categories.Contains(predictors(p)) AndAlso Not factorKeys.Contains(keys(p)) Then
                     Add(issues, Nothing, "model.factor-required", SpreadsheetValidationSeverity.[Error],
                         "Categorical predictor '" & names(p) & "' must use factor(...) in the formula.", "options.formula")
@@ -129,6 +136,7 @@ Imports System.Linq
             Dim typedRows As New List(Of SpreadsheetCategoryValue())()
             Dim responses As New List(Of Double)()
             Dim weights As New List(Of Double)()
+            Dim offsets As New List(Of Double)()
             Dim omissions As New List(Of LinearModelOmission)()
             For r As Integer = 0 To frame.RowCount - 1
                 Dim responseCell As SpreadsheetFrameCell = frame.Cell(r, responseColumn)
@@ -138,19 +146,35 @@ Imports System.Linq
                 ReadNumeric(responseCell, config.CellPolicy, issues, "response", responseValue, rowMissing, rowInvalid)
                 Dim missingFields As New List(Of String)()
                 If rowMissing Then missingFields.Add(frame.Columns(responseColumn).Name)
+                If config.PoissonLogDesign AndAlso Not rowMissing AndAlso Not rowInvalid AndAlso
+                    (responseValue < 0 OrElse responseValue <> Math.Truncate(responseValue) OrElse responseValue >= 9007199254740992.0R) Then
+                    Add(issues, responseCell, "poisson-log.count", SpreadsheetValidationSeverity.[Error],
+                        "A count must be a nonnegative whole number below 2^53.", "response")
+                    rowInvalid = True
+                End If
                 Dim weight As Double = 1.0R
                 If weightColumn >= 0 Then
                     Dim missingWeight = False, invalidWeight = False
                     Dim weightCell = frame.Cell(r, weightColumn)
                     ReadNumeric(weightCell, config.CellPolicy, issues, "weights", weight, missingWeight, invalidWeight)
                     If missingWeight Then missingFields.Add(frame.Columns(weightColumn).Name)
-                    If Not missingWeight AndAlso Not invalidWeight AndAlso weight <= 0.0R Then
-                        Add(issues, weightCell, "model.weight-positive", SpreadsheetValidationSeverity.[Error],
-                            "Enter a strictly positive weight.", "weights")
+                    If Not missingWeight AndAlso Not invalidWeight AndAlso
+                        (weight < 0.0R OrElse (Not config.PoissonLogDesign AndAlso weight = 0.0R)) Then
+                        Add(issues, weightCell, If(config.PoissonLogDesign, "model.weight-nonnegative", "model.weight-positive"),
+                            SpreadsheetValidationSeverity.[Error],
+                            If(config.PoissonLogDesign, "Enter a nonnegative weight.", "Enter a strictly positive weight."), "weights")
                         invalidWeight = True
                     End If
                     rowMissing = rowMissing OrElse missingWeight
                     rowInvalid = rowInvalid OrElse invalidWeight
+                End If
+                Dim offset As Double = 0.0R
+                If offsetColumn >= 0 Then
+                    Dim missingOffset As Boolean = False, invalidOffset As Boolean = False
+                    ReadNumeric(frame.Cell(r, offsetColumn), config.CellPolicy, issues, "offset", offset, missingOffset, invalidOffset)
+                    If missingOffset Then missingFields.Add(frame.Columns(offsetColumn).Name)
+                    rowMissing = rowMissing OrElse missingOffset
+                    rowInvalid = rowInvalid OrElse invalidOffset
                 End If
                 Dim numeric(predictors.Count - 1) As Double
                 Dim typed(predictors.Count - 1) As SpreadsheetCategoryValue
@@ -180,7 +204,7 @@ Imports System.Linq
                     Add(issues, responseCell, If(config.Missing = SpreadsheetIncompleteObservationPolicy.Skip,
                         "model.incomplete-skipped", "model.incomplete"), severity,
                         "Incomplete model observation " & If(severity = SpreadsheetValidationSeverity.Warning, "skipped.", "is not permitted."), "rows")
-                    If config.UseLinearModelDesign Then omissions.Add(New LinearModelOmission(
+                    If config.UseLinearModelDesign OrElse config.PoissonLogDesign Then omissions.Add(New LinearModelOmission(
                         New SpreadsheetModelSourceRow(responseCell.SelectedRow, responseCell.WorksheetRow),
                         "Missing: " & String.Join(", ", missingFields)))
                     Continue For
@@ -190,6 +214,7 @@ Imports System.Linq
                 typedRows.Add(typed)
                 responses.Add(responseValue)
                 If weightColumn >= 0 Then weights.Add(weight)
+                If offsetColumn >= 0 Then offsets.Add(offset)
             Next
             If complete.Count < config.MinimumCompleteRows Then
                 Add(issues, Nothing, "model.too-few", SpreadsheetValidationSeverity.[Error],
@@ -233,11 +258,18 @@ Imports System.Linq
 
             Dim built As Global.BESHStatNG.Core.RegressionFormulaMatrixBuildResult = Nothing
             Dim linear As LinearModelDesign = Nothing
+            Dim countDesign As PoissonLogModelDesign = Nothing
             Try
                 If config.UseLinearModelDesign Then
                     linear = LinearModelDesign.Expand(raw, keys, names, responses, frame.Columns(responseColumn).Name,
                         spec, config, levels, weights, omissions)
                     built = linear.Expanded
+                ElseIf config.PoissonLogDesign Then
+                    countDesign = PoissonLogModelDesign.Expand(raw, keys, names, spec, config.IncludeIntercept, levels,
+                        config,
+                        If(weightColumn < 0, Nothing, frame.Columns(weightColumn).Name), weights,
+                        If(offsetColumn < 0, Nothing, frame.Columns(offsetColumn).Name), offsets, omissions)
+                    built = countDesign.Expanded
                 ElseIf Not Global.BESHStatNG.Core.RegressionFormulaDesignService.TryBuildExpandedPredictorMatrixFromFormula(
                     rawX:=raw, result:=built, errorMessage:=formulaError,
                     predictorNames:=names, formulaText:=config.FormulaText,
@@ -286,7 +318,17 @@ Imports System.Linq
                     design(i, j + If(config.IncludeIntercept, 1, 0)) = value
                 Next
             Next
-            Dim rank As Integer = EstimateRank(design, config.UseLinearModelDesign)
+            Dim rankDesign = design
+            If config.PoissonLogDesign AndAlso weightColumn >= 0 Then
+                rankDesign = DirectCast(design.Clone(), Double(,))
+                For i As Integer = 0 To n - 1
+                    If weights(i) <> 0.0R Then Continue For
+                    For j As Integer = 0 To width - 1
+                        rankDesign(i, j) = 0.0R
+                    Next
+                Next
+            End If
+            Dim rank As Integer = EstimateRank(rankDesign, config.UseLinearModelDesign OrElse config.PoissonLogDesign)
             If rank < width Then
                 Add(issues, Nothing, "model.rank-deficient", If(config.RejectRankDeficiency,
                     SpreadsheetValidationSeverity.[Error], SpreadsheetValidationSeverity.Warning),
@@ -304,6 +346,7 @@ Imports System.Linq
                 config.FormulaText, spec.NormalizedFormulaText, config.IncludeIntercept, rank,
                 frame.WorkbookId, frame.WorksheetId, frame.SelectionRevision)
             model.LinearDesign = linear
+            model.CountDesign = countDesign
             Return Finish(model, issues)
         End Function
 

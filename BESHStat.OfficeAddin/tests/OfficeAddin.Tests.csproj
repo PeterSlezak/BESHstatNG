@@ -14,6 +14,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="..\..\BESHStat.Core\BESHStat.Core.vbproj" />
     <ProjectReference Include="..\..\BESHStat.Excel.Common\BESHStat.Excel.Common.vbproj" />
+    <None Update="poisson-log-reference.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\BESHStat.Core.Tests\TestData\NIST_LLS\*.csv" Link="NIST_LLS\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Infrastructure\*.cs" Link="Infrastructure\%(Filename)%(Extension)" />
     <Compile Include="..\Services\*.cs" Link="Services\%(Filename)%(Extension)" />

@@ -2,21 +2,14 @@ using BESHStatNG.Excel.Common;
 
 namespace BESHStat.OfficeAddin.Services;
 
-public sealed class LinearModelOptionDraft : AnalysisOptionDraft
+public abstract class RegressionModelOptionDraft : AnalysisOptionDraft
 {
-    private readonly LinearModelAnalysisOptions defaults;
     private bool capturing;
-    private bool residuals, covariance;
-    private LinearModelSumOfSquares sumOfSquares;
     private int weight = -1;
     private string? sourceIdentity;
 
-    public LinearModelOptionDraft(LinearModelAnalysisOptions options) : base(options.Alpha)
+    protected RegressionModelOptionDraft(double alpha) : base(alpha)
     {
-        defaults = options;
-        residuals = options.Residuals;
-        covariance = options.Covariance;
-        sumOfSquares = options.SumOfSquares;
         Specification = new() { Response = -1, Missing = SpreadsheetIncompleteObservationPolicy.Skip };
         Specification.Changed += () => { if (!capturing) NotifyChanged(); };
     }
@@ -25,9 +18,6 @@ public sealed class LinearModelOptionDraft : AnalysisOptionDraft
     public IReadOnlyList<SpecificationColumn> Columns { get; private set; } = [];
     public IReadOnlyList<SpreadsheetModelCategoricalColumn> Levels { get; private set; } = [];
     public int Weight { get => weight; set => SetChoice(ref weight, value); }
-    public bool Residuals { get => residuals; set => SetFlag(ref residuals, value); }
-    public bool Covariance { get => covariance; set => SetFlag(ref covariance, value); }
-    public LinearModelSumOfSquares SumOfSquares { get => sumOfSquares; set => SetChoice(ref sumOfSquares, value); }
     internal override bool PreviewValues => true;
     internal override bool RequiresObservationBinding => true;
 
@@ -43,6 +33,7 @@ public sealed class LinearModelOptionDraft : AnalysisOptionDraft
                 Specification.ResetRoles();
                 Specification.Header = header;
                 weight = -1;
+                ClearAdditionalRoles();
                 Levels = [];
                 sourceIdentity = identity;
             }
@@ -53,9 +44,9 @@ public sealed class LinearModelOptionDraft : AnalysisOptionDraft
 
     internal void CaptureLevels(IReadOnlyList<SpreadsheetModelCategoricalColumn> levels) => Levels = levels;
 
-    public override SpreadsheetAnalysisOptions Snapshot() => new LinearModelAnalysisOptions(ValidAlpha, SumOfSquares, Residuals, Covariance);
+    protected virtual void ClearAdditionalRoles() { }
 
-    public override void Reset()
+    protected void ResetSpecification()
     {
         sourceIdentity = null;
         Columns = [];
@@ -65,6 +56,33 @@ public sealed class LinearModelOptionDraft : AnalysisOptionDraft
         Specification.Missing = SpreadsheetIncompleteObservationPolicy.Skip;
         Specification.IgnoreCase = false;
         Weight = -1;
+        ClearAdditionalRoles();
+    }
+}
+
+public sealed class LinearModelOptionDraft : RegressionModelOptionDraft
+{
+    private readonly LinearModelAnalysisOptions defaults;
+    private bool residuals, covariance;
+    private LinearModelSumOfSquares sumOfSquares;
+
+    public LinearModelOptionDraft(LinearModelAnalysisOptions options) : base(options.Alpha)
+    {
+        defaults = options;
+        residuals = options.Residuals;
+        covariance = options.Covariance;
+        sumOfSquares = options.SumOfSquares;
+    }
+
+    public bool Residuals { get => residuals; set => SetFlag(ref residuals, value); }
+    public bool Covariance { get => covariance; set => SetFlag(ref covariance, value); }
+    public LinearModelSumOfSquares SumOfSquares { get => sumOfSquares; set => SetChoice(ref sumOfSquares, value); }
+
+    public override SpreadsheetAnalysisOptions Snapshot() => new LinearModelAnalysisOptions(ValidAlpha, SumOfSquares, Residuals, Covariance);
+
+    public override void Reset()
+    {
+        ResetSpecification();
         SumOfSquares = defaults.SumOfSquares;
         Residuals = defaults.Residuals;
         Covariance = defaults.Covariance;

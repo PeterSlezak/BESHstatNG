@@ -1,0 +1,44 @@
+@implements IAnalysisOptionEditor<PoissonLogOptionDraft>
+@inject OfficeStrings Text
+
+<label for="poisson-log-alpha">@Text["LinearModelAlpha"]</label>
+<input id="poisson-log-alpha" value="@Draft.AlphaText" @oninput="e => Draft.SetAlpha(e.Value as string)" aria-invalid="@(Draft.AlphaError is not null)" />
+@if (Draft.AlphaError is not null) { <p role="alert">@Draft.AlphaError</p> }
+
+<details>
+    <summary>@Text["PoissonLogFitOptions"]</summary>
+    <label for="poisson-log-iterations">@Text["PoissonLogIterations"]</label>
+    <input id="poisson-log-iterations" inputmode="numeric" @bind="Draft.Iterations" @bind:event="oninput" aria-invalid="@(!Draft.HasValidIterations)" />
+    @if (!Draft.HasValidIterations) { <p role="alert">@Text["PoissonLogIterationError"]</p> }
+    <label for="poisson-log-epsilon">@Text["PoissonLogTolerance"]</label>
+    <input id="poisson-log-epsilon" inputmode="decimal" @bind="Draft.Epsilon" @bind:event="oninput" aria-invalid="@(!Draft.HasValidEpsilon)" />
+    @if (!Draft.HasValidEpsilon) { <p role="alert">@Text["PoissonLogToleranceError"]</p> }
+    <label for="poisson-log-starts">@Text["PoissonLogStarts"]</label>
+    <input id="poisson-log-starts" maxlength="2048" @bind="Draft.Starts" @bind:event="oninput" aria-invalid="@(!Draft.HasValidStarts)" />
+    @if (!Draft.HasValidStarts) { <p role="alert">@Text["PoissonLogStartsError"]</p> }
+    <label><input id="poisson-log-residuals" type="checkbox" @bind="Draft.Residuals" /> @Text["LinearModelResiduals"]</label>
+    <label><input id="poisson-log-covariance" type="checkbox" @bind="Draft.Covariance" /> @Text["LinearModelCovariance"]</label>
+    <label><input id="poisson-log-history" type="checkbox" @bind="Draft.IterationDetails" /> @Text["PoissonLogIterationDetails"]</label>
+</details>
+
+@if (Draft.Columns.Count > 0)
+{
+    <ColumnRoleEditor Id="poisson-log-response" Label="@Text["LinearModelResponse"]" Columns="Draft.Columns" @bind-Value="Spec.Response" />
+    <ColumnRoleEditor Id="poisson-log-offset" Label="@Text["PoissonLogOffset"]" Columns="Draft.Columns" Optional="true" @bind-Value="Draft.Offset" />
+    <ColumnRoleEditor Id="poisson-log-weight" Label="@Text["LinearModelWeight"]" Columns="Draft.Columns" Optional="true" @bind-Value="Draft.Weight" />
+    <VariableList Id="poisson-log-predictors" Label="@Text["LinearModelPredictors"]" Columns="Draft.Columns" Selected="Spec.Predictors"
+        SelectedChanged="Spec.SetPredictors" Hint="@Text["LinearModelPredictorHint"]" />
+    <CategoricalRoleEditor Draft="Spec" Columns="Draft.Columns" Categories="Draft.Levels" />
+    <label><input id="poisson-log-intercept" type="checkbox" @bind="Spec.IncludeIntercept" /> @Text["LinearModelIntercept"]</label>
+    <label for="poisson-log-missing">@Text["LinearModelIncomplete"]</label>
+    <select id="poisson-log-missing" @bind="Spec.Missing">
+        <option value="Skip">@Text["LinearModelSkip"]</option>
+        <option value="Reject">@Text["LinearModelReject"]</option>
+    </select>
+    <FormulaBuilder Draft="Spec" Columns="Draft.Columns" />
+}
+
+@code {
+    [Parameter, EditorRequired] public PoissonLogOptionDraft Draft { get; set; } = default!;
+    private SpecificationDraft Spec => Draft.Specification;
+}

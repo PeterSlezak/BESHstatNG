@@ -574,6 +574,31 @@ Namespace WorksheetFunctions
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
                 Dim key As String = ParseGlmResidualType(residType)
 
+                If h.Model.UsesPoissonLogReporting Then
+                    Dim all = h.Model.AllResiduals
+                    Dim c As Integer
+                    Select Case key
+                        Case "raw" : c = 0
+                        Case "deviance" : c = 1
+                        Case "pearson" : c = 2
+                        Case "leverage" : c = 3
+                        Case "stddeviance" : c = 4
+                        Case "stdpearson" : c = 5
+                        Case "cook" : c = 6
+                        Case Else : c = -1
+                    End Select
+                    Dim headers = {"RawResidual", "DevianceResidual", "PearsonResidual", "Leverage",
+                                   "StdDevianceResidual", "StdPearsonResidual", "CookDistance"}
+                    Dim rowOffset = If(hdr, 0, 1)
+                    Dim spill(all.GetLength(0) - 1 - rowOffset, If(c < 0, 6, 0)) As Object
+                    For row As Integer = 0 To spill.GetLength(0) - 1
+                        For j As Integer = 0 To spill.GetLength(1) - 1
+                            Dim sourceCol = If(c < 0, j, c)
+                            spill(row, j) = If(hdr AndAlso row = 0, headers(sourceCol), all(row + rowOffset, sourceCol))
+                        Next
+                    Next
+                    Return Global.BESHStatNG.Excel.Common.UdfSpillPreparation.NormalizeBlanks(spill)
+                End If
                 Select Case key
                     Case "all"
                         Return BuildAllResidualOutput(h.Model, hdr)

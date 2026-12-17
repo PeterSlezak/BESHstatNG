@@ -566,6 +566,7 @@
       <Link>UDFs\UdfInputPolicyTests.vb</Link>
     </Compile>
     <Compile Include="src\UDFs\UdfPreparationAdapterTests.vb" />
+    <Compile Include="src\UDFs\PoissonLogReportingTests.vb" />
     <Compile Include="src\UDFs\UdfHandleSessionTests.vb" />
     <Compile Include="src\InfrastructurePolicyAdapterTests.vb" />
     <Compile Include="src\WindowsRuntimeHarness.vb" />

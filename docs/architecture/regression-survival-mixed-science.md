@@ -68,3 +68,28 @@ All unresolved original scientific/reference/native/48/71/81/82/74 qualification
 The Office method uses the 04.05 role and formula controls and the 01.07 formula parser and worksheet input compiler. The Common LM preparation supplies the joint complete-case matrix to the same expansion used by Windows. The prepared input keeps fitted column names, source-row identity, factor coding, term columns and omitted-row reasons. Type I and Type III use the Windows term groups. Type II omits strict supersets of the tested term from both nested designs and uses the full-fit residual mean square.
 
 Run calls the Core linear model once and captures the resulting tables through the existing Common regression report policy. Scaled, pivoted Householder QR operates on the accepted weighted design and supplies coefficients, inference, and leverage. LM carries extra working precision for parser-authored powers while preserving the original coefficient units and independently supplied predictors. All term tests use the shared full-model residual mean square and direct F survival. Near unit leverage uses the squared orthogonal residual of the observation basis vector. Undefined dependent diagnostics stay blank. A withheld numerical result stays inspectable and prevents planning a write. The ordinary typed table document feeds the existing multi-artifact placement, workbook binding and consent protocol. Output inspection and retries consume the completed report. [Linear model Help](../../BESHStatNG_Help_MkDocs/docs/methods/multiple-linear-regression-lm.md)
+
+## Office Poisson/log workflow
+
+The Office picker prepares one captured worksheet view using the shared model
+parser and native GLM expansion. It binds separate roles for response, predictors,
+optional log offset and optional prior weights. The expanded design keeps physical
+rows, omissions, coefficient labels, factor codes and the map from coefficients
+to authored terms. The existing native Core IRLS workflow fits Poisson/log once.
+Its native null model is part of that workflow.
+
+The Common GLM result exposes options, convergence, term and coefficient mapping,
+observation counts and residual degrees of freedom, fit measures, diagnostics and
+typed report tables. Public Office registration accepts only Poisson/log. The
+ordinary portable tables and both existing readers carry the report, including
+numeric p-value roles and physical row provenance. Inspection and writes reuse the
+completed report and existing output planner with source and destination checks.
+
+The Poisson/log report separates its direct chi-square survival and signed unit
+deviance calculations from IRLS state. Weighted residual diagnostics use an
+orthogonal projection of the fitted working design, with an explicit leverage
+complement for rows close to unit leverage. The covariance-based projection check
+still holds suspect writes. Nonunit prior weights keep coefficient inference and
+label descriptive unweighted summaries while withholding LR tests, goodness-of-fit
+probabilities and model-selection criteria. Native and worksheet consumers use
+the same policy without changing estimator or export signatures. [GLM Help](../../BESHStatNG_Help_MkDocs/docs/methods/generalized-linear-models-glm.md)

@@ -49,6 +49,7 @@ Imports System.Collections.Generic
         CochranQ = 35
         SkillingsMack = 36
         LinearModel = 37
+        PoissonLog = 38
     End Enum
 
     ''' <summary>

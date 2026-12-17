@@ -32,7 +32,15 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim pairedRank = GroupedAnalysisSourceSuccessor.AppendPairedRankEnums(advancedSizing)
         Dim omnibus = GroupedAnalysisSourceSuccessor.AppendBlockedOmnibusEnums(pairedRank)
         Dim linearModel = GroupedAnalysisSourceSuccessor.AppendLinearModelEnum(omnibus)
-        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), linearModel)
+        Dim poissonLog = GroupedAnalysisSourceSuccessor.AppendPoissonLogEnum(linearModel)
+        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), poissonLog)
+        Const poissonMember As String = "        PoissonLog = 38" & vbLf
+        Dim poissonText = Encoding.UTF8.GetString(poissonLog)
+        Dim poissonInsertion = poissonText.IndexOf(poissonMember, StringComparison.Ordinal)
+        Assert.IsTrue(poissonInsertion >= 0)
+        Assert.AreEqual(poissonInsertion, poissonText.LastIndexOf(poissonMember, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(linearModel, Encoding.UTF8.GetBytes(poissonText.Remove(poissonInsertion, poissonMember.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendPoissonLogEnum(omnibus))
         Const linearModelMember As String = "        LinearModel = 37" & vbLf
         Dim linearModelText = Encoding.UTF8.GetString(linearModel)
         Dim linearModelInsertion = linearModelText.IndexOf(linearModelMember, StringComparison.Ordinal)

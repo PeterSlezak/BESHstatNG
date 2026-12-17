@@ -57,7 +57,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     private BlockedSubjectPreparation? blocked;
     private SpreadsheetAnalysisInput? categorical;
     private SpreadsheetAnalysisInput? agreement;
-    private PreparedLinearModelInput? linearModel;
+    private SpreadsheetAnalysisInput? regressionModel;
     private SampleSizeScalarRequest? scalarInput;
     private string? scalarDocumentIdentity;
     private EnteredCategoricalSourceReply? enteredSource;
@@ -100,8 +100,9 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     internal BlockedSubjectPreparation? PreparedBlockedInput => blocked;
     internal SpreadsheetAnalysisInput? PreparedCategoricalInput => categorical;
     internal SpreadsheetAnalysisInput? PreparedAgreementInput => agreement;
-    public PreparedLinearModelInput? ValidatedLinearModel => Current ? linearModel : null;
-    public string? AgreementRunFaultMessage => IsDeming || IsBlandAltman || IsKappa || IsLin || IsRankPair || IsLinearModel ? result?.Faults.FirstOrDefault()?.Message : null;
+    public PreparedLinearModelInput? ValidatedLinearModel => Current ? regressionModel as PreparedLinearModelInput : null;
+    public PreparedPoissonLogInput? ValidatedPoissonLog => Current ? regressionModel as PreparedPoissonLogInput : null;
+    public string? AgreementRunFaultMessage => IsDeming || IsBlandAltman || IsKappa || IsLin || IsRankPair || IsRegressionModel ? result?.Faults.FirstOrDefault()?.Message : null;
     public string? AgreementWriteBlockReason
     {
         get
@@ -109,6 +110,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             if (result?.TypedDetail is not { } detail) return null;
             LinearModelAnalysisResult? linear = null;
             if (IsLinearModel && detail.TryGet(ref linear)) return linear!.WriteBlockReason;
+            GeneralizedLinearModelResult? glm = null;
+            if (IsPoissonLog && detail.TryGet(ref glm)) return glm!.WriteBlockReason;
             KendallCorrelationAnalysisResult? kendall = null;
             TheilSenAnalysisResult? theilSen = null;
             if (IsKendall && detail.TryGet(ref kendall)) return kendall!.Inference.Tau.HasValue
@@ -187,13 +190,14 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                     : descriptor.InputTypes.Contains(IsScalarInput ? typeof(SampleSizeScalarRequest) : IsAgreementPair ? typeof(PreparedAgreementPairs)
                         : IsAgreementInput ? typeof(PreparedAgreementIcc) : IsBlockedInput ? typeof(BlockedSubjectPreparation)
                         : IsLinearModel ? typeof(PreparedLinearModelInput)
+                        : IsPoissonLog ? typeof(PreparedPoissonLogInput)
                         : IsPairedInput ? typeof(SpreadsheetPairedNumericInput) : typeof(GroupedNumericData)));
         }
     }
     public bool CanRun => !disposed && preferenceSession?.Applying != true && !RequiresRecovery && !Picking && !Busy && Supported
-        && (!IsLinearModel || result is null)
+        && (!IsRegressionModel || result is null)
         && (!RequiresExplicitInspection || (Current && (IsScalarInput ? scalarInput is not null
-            : Preview?.Valid == true && (blocked is not null || categorical is not null || agreement is not null || paired is not null || linearModel is not null))));
+            : Preview?.Valid == true && (blocked is not null || categorical is not null || agreement is not null || paired is not null || regressionModel is not null))));
     public bool CanInspect => !disposed && preferenceSession?.Applying != true && !RequiresRecovery && !Picking && !Busy && Current && OutputDraftValid && AgreementWriteBlockReason is null && document is not null && Tables.Count > 0 && result?.Faults.Count == 0 && Supported;
     private bool OutputDraftValid => Destination == SpreadsheetOutputDestination.NewWorksheet ||
         (Destination == SpreadsheetOutputDestination.CurrentWorksheet &&
@@ -244,7 +248,9 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public bool CategoricalHeadersAvailable => draft is CategoricalOptionDraft { AllowsHeaders: true };
     public bool IsScalarInput => draft is SampleSizeOptionDraft;
     public bool IsLinearModel => draft is LinearModelOptionDraft;
-    public bool RequiresExplicitInspection => IsBlockedInput || IsCategoricalInput || IsAgreementInput || IsScalarInput || IsRankPair || IsLinearModel;
+    public bool IsPoissonLog => draft is PoissonLogOptionDraft;
+    public bool IsRegressionModel => draft is RegressionModelOptionDraft;
+    public bool RequiresExplicitInspection => IsBlockedInput || IsCategoricalInput || IsAgreementInput || IsScalarInput || IsRankPair || IsRegressionModel;
     public RangeReferenceState FirstPairedReference => CategoryReference;
     public RangeReferenceState SecondPairedReference => ValueReference;
     public bool IsMannWhitney => descriptor.Id == AnalysisIds.MannWhitney;
@@ -255,7 +261,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         get { MannWhitneyApplicationResult? prepared = null;
             return result?.TypedDetail is { } detail && detail.TryGet(ref prepared) ? prepared!.HistogramPayload : null; }
     }
-    public string Interpretation => IsCategoricalInput || IsAgreementInput || IsLinearModel ? ""
+    public string Interpretation => IsCategoricalInput || IsAgreementInput || IsRegressionModel ? ""
         : IsBlockedInput ? $"Subjects in worksheet rows, treatments in columns. Headers: {Header}."
         : IsPairedInput ? $"Paired worksheet rows; headers: {Header}" : $"{Orientation}; headers: {Header}";
     public event Action? Changed;
@@ -357,7 +363,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (clearChoices) draft.InvalidateInput();
         foreach (var reference in References) reference.Stop();
         generation++; pending?.Cancel(); source = null; grouped = null; paired = null; blocked = null; categorical = null; agreement = null;
-        scalarInput = null; scalarDocumentIdentity = null; ScalarIssues = []; linearModel = null;
+        scalarInput = null; scalarDocumentIdentity = null; ScalarIssues = []; regressionModel = null;
         enteredSource = null; sourceToken = session = null;
         result = null; document = null; Tables = []; ClearOutput(); Code = RequiresRecovery ? "output.mutation-uncertain" : "input.preview-stale";
         Preview = null; skippedObservations = []; ShowPreview = false; validationRequested = false; InputRole = null; InputNotices = [];
@@ -455,7 +461,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             return;
         }
         if (RequiresRecovery) { Code = "output.mutation-uncertain"; return; }
-        source = null; grouped = null; paired = null; blocked = null; categorical = null; agreement = null; linearModel = null; enteredSource = null;
+        source = null; grouped = null; paired = null; blocked = null; categorical = null; agreement = null; regressionModel = null; enteredSource = null;
         sourceToken = session = null; result = null; document = null; Tables = []; ClearOutput();
         Preview = null; skippedObservations = []; InputRole = null; InputNotices = [];
         draft.CaptureInput(null);
@@ -536,9 +542,9 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         SetStage(ExecutionStage.Validation);
         await ReportAsync("diagnostic.stage.entered", "validation");
         if (!Accept(version, token)) return;
-        if (draft is LinearModelOptionDraft linearDraft)
+        if (draft is RegressionModelOptionDraft modelDraft)
         {
-            await ValidateLinearCaptureAsync(linearDraft, physical[0], resolvedInputs[0]?.OriginalReference,
+            await ValidateRegressionCaptureAsync(modelDraft, physical[0], resolvedInputs[0]?.OriginalReference,
                 acquisitionPreferenceRevision, token, version);
             return;
         }
@@ -590,7 +596,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (!multiple) InputReference.FromSnapshot(primary, pin.SourceToken, resolvedInputs[0]?.OriginalReference);
     }
 
-    private async Task ValidateLinearCaptureAsync(LinearModelOptionDraft options, PhysicalSource physical,
+    private async Task ValidateRegressionCaptureAsync(RegressionModelOptionDraft options, PhysicalSource physical,
         SpreadsheetRangeReference? originalReference, long acquisitionPreferenceRevision, CancellationToken token, long version)
     {
         var snapshot = physical.Snapshot;
@@ -600,13 +606,33 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         options.Discover(snapshot, Header, columns);
         var spec = options.Specification;
         var config = spec.ModelOptions(columns);
-        var parsed = LinearModelApplicationService.Prepare(snapshot, config, options.Weight, token);
-        var issues = parsed.Validation.Issues.Select(issue => new InputIssue(issue.Code, issue.FieldPath,
-            issue.SelectedRow, issue.SelectedColumn, issue.WorksheetRow, issue.WorksheetColumn, issue.Severity) { Message = issue.Message }).ToList();
-        if (parsed.Success)
+        SpreadsheetModelInput? model;
+        SpreadsheetAnalysisInput? prepared;
+        SpreadsheetValidationReport validation;
+        if (options is PoissonLogOptionDraft count)
         {
-            var levels = parsed.Data.Model.CategoricalColumns;
+            var parsed = PoissonLogApplicationService.Prepare(snapshot, config, count.Weight, count.Offset, token);
+            prepared = parsed.Data;
+            model = parsed.Data?.Model;
+            validation = parsed.Validation;
+        }
+        else
+        {
+            var parsed = LinearModelApplicationService.Prepare(snapshot, config, options.Weight, token);
+            prepared = parsed.Data;
+            model = parsed.Data?.Model;
+            validation = parsed.Validation;
+        }
+        var issues = validation.Issues.Select(issue => new InputIssue(issue.Code, issue.FieldPath,
+            issue.SelectedRow, issue.SelectedColumn, issue.WorksheetRow, issue.WorksheetColumn, issue.Severity) { Message = issue.Message }).ToList();
+        if (model is not null)
+        {
+            var levels = model.CategoricalColumns;
             options.CaptureLevels(levels);
+            if (options is PoissonLogOptionDraft poisson && !poisson.StartsMatch(model.DesignColumnCount))
+                issues.Add(new("poisson-log.starts-count", "options.starts", 0, 0, 0, 0) {
+                    Message = "Enter one starting value for each expanded coefficient, including the intercept when selected."
+                });
             if (!spec.ManualFormula && spec.Factors.Any(column => spec.ReferenceKey(column) is { } key &&
                 levels.FirstOrDefault(c => c.SelectedColumn == column + 1)?.Levels
                     .FirstOrDefault(level => level.Code == spec.Reference(column))?.Value.Key != key))
@@ -614,7 +640,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                     Message = "The typed level for this code changed. Choose the reference again from the current levels."
                 });
         }
-        var valid = parsed.Success && issues.All(issue => issue.Severity != SpreadsheetValidationSeverity.Error);
+        var valid = model is not null && issues.All(issue => issue.Severity != SpreadsheetValidationSeverity.Error);
         var cells = snapshot.Rows.SelectMany(row => row).ToArray();
         int Count(SpreadsheetCellKind kind) => cells.Count(cell => cell?.Kind == kind);
         Preview = new(snapshot.RowCount, snapshot.ColumnCount, Count(SpreadsheetCellKind.Number), Count(SpreadsheetCellKind.Blank),
@@ -629,7 +655,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         Code = Safe(pin?.Code);
         if (pin?.Code != "workbook.ok" || string.IsNullOrWhiteSpace(pin.SourceToken) || string.IsNullOrWhiteSpace(pin.SessionIdentity)) return;
         source = snapshot;
-        linearModel = parsed.Data;
+        regressionModel = prepared;
         sourceToken = pin.SourceToken;
         session = pin.SessionIdentity;
         sourceRevision = draft.Revision;
@@ -1008,7 +1034,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     }
 
     public Task RunAsync() => Operation(async (token, version) => {
-        if (IsLinearModel && result is not null && Current) return;
+        if (IsRegressionModel && result is not null && Current) return;
         if (diagnosticRun is not null) await diagnosticRun.EndAsync();
         preferences = preferenceSession?.Effective ?? preferences;
         diagnosticRun = diagnosticEmitter is null ? null : await diagnosticEmitter.StartAsync(descriptor.Id, preferences.TraceEnabled);
@@ -1019,7 +1045,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (!RequiresExplicitInspection) await AcquireWithinOperationAsync(token, version);
         if (!Accept(version, token)) return;
         SpreadsheetAnalysisInput? preparedInput = IsScalarInput ? scalarInput : IsAgreementInput ? agreement
-            : IsCategoricalInput ? categorical : IsBlockedInput ? blocked : IsPairedInput ? paired : IsLinearModel ? linearModel : grouped;
+            : IsCategoricalInput ? categorical : IsBlockedInput ? blocked : IsPairedInput ? paired : IsRegressionModel ? regressionModel : grouped;
         if (!Current || (!IsScalarInput && Preview?.Valid != true) || preparedInput is null)
         {
             if (RequiresExplicitInspection) Code = "input.preview-stale";
@@ -1224,7 +1250,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         var check = await host.CheckSourceAsync(sourceToken!, token);
         if (!Accept(version, token)) return;
         if (check?.Code != "workbook.ok") { Invalidate(); Code = "output.consent-stale"; return; }
-        if (IsLinearModel && approve == false)
+        if (IsRegressionModel && approve == false)
         {
             await host.InvalidateOutputAsync();
             if (Accept(version, token)) { ClearOutput(); Code = "output.cancelled"; }
@@ -1255,7 +1281,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                 var current = await host.CheckSourceAsync(sourceToken!, token);
                 retainSource = !disposed && generation == version && !token.IsCancellationRequested && current?.Code == "workbook.ok";
             } catch (Exception) { /* The observed write outcome is retained; source continuity is unavailable. */ }
-        if (!retainSource) { source = null; grouped = null; paired = null; blocked = null; categorical = null; agreement = null; linearModel = null; enteredSource = null; sourceToken = session = null; scalarInput = null; scalarDocumentIdentity = null; }
+        if (!retainSource) { source = null; grouped = null; paired = null; blocked = null; categorical = null; agreement = null; regressionModel = null; enteredSource = null; sourceToken = session = null; scalarInput = null; scalarDocumentIdentity = null; }
         var notice = SheetNameNotice is { } n ? n with { Created = written.State == OutputWriteState.Completed } : null;
         var resolvedName = ResolvedWorksheetName;
         ClearOutput(); SheetNameNotice = notice; ResolvedWorksheetName = resolvedName;
@@ -1272,7 +1298,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (diagnosticRun is not null) await diagnosticRun.EndAsync();
         foreach (var reference in References) await reference.DisposeAsync();
         await retirement; source = null; grouped = null; paired = null; blocked = null; categorical = null; agreement = null; enteredSource = null;
-        scalarInput = null; scalarDocumentIdentity = null; ScalarIssues = []; linearModel = null;
+        scalarInput = null; scalarDocumentIdentity = null; ScalarIssues = []; regressionModel = null;
         result = null; document = null; ClearOutput(); lifetime.Dispose();
     }
 }

@@ -4,11 +4,13 @@ The main development and migration plan is [`BESHStatNG_CrossPlatform_MasterPlan
 
 ## Current status — 17 December 2026
 
-The owner accepted the direct F survival, stable coefficient inference, leverage and authored polynomial corrections for the **06.01** closure candidate. The Office workflow covers worksheet and formula validation, Type I/II/III term tests, inspection and consented table writes. Verification compares Filip’s authored polynomial with the certificate and compares explicitly rounded predictors with an independent reference for their exact input bits. The Hsu cache test checks cold and warm calibration separately. Live host verification and owner integration are pending. [Linear model Help](../BESHStatNG_Help_MkDocs/docs/methods/multiple-linear-regression-lm.md)
+The owner accepted and integrated **06.01** in commit **044bbba0532b22af8a9b7294608470ddb3c9b34d** with reviewed tree **0296b7c17fb35db68a38964b75657e175f48748a**. The Office workflow includes Type I/II/III ANOVA, certified authored Filip and independent exact-input supplied-column checks. Live host verification remains pending. [Linear model Help](../BESHStatNG_Help_MkDocs/docs/methods/multiple-linear-regression-lm.md)
+
+**06.02** implements the fixed Poisson/log workflow for Office preview, fit, result inspection and consented table writes. The corrective candidate retains the shared native IRLS estimator and adds direct Poisson/log chi-square tails, stable signed deviance residuals, qualified nonunit prior-weight reports and leverage-based diagnostic availability. Owner review and integration are pending. Acceptance and integration would bring overall progress to **159/240**. [GLM Help](../BESHStatNG_Help_MkDocs/docs/methods/generalized-linear-models-glm.md)
 
 The owner accepted and integrated 05.31 in `42626097db4433cbb1d711fe6f131b51d4b29d55`. The two Office workflows cover Cochran’s Q and Skillings–Mack, use direct chi-square upper tails, and require a connected comparison graph across every selected Skillings–Mack treatment. Batch 05.31 depends on 05.16.
 
-Accepted implementation is **31/31 Phase 05 (100%) and 157/240 overall (65.4%), with 83 remaining**. All 31 Phase 05 batches and the closure documentation are integrated. Formal Phase 05 closure awaits separate owner sign-off. Later Phase 06 batches still require separate authorization. Phase 04A retains its administrative closure and historical qualifications, the retained Fisher–Freeman–Halton ordering limitation applies, and 07.11 remains planned.
+Accepted implementation is **31/31 Phase 05 (100%) and 158/240 overall (65.8%), with 82 remaining**. All 31 Phase 05 batches and the closure documentation are integrated. Formal Phase 05 closure awaits separate owner sign-off. Later Phase 06 batches still require separate authorization. Phase 04A retains its administrative closure and historical qualifications, the retained Fisher–Freeman–Halton ordering limitation applies, and 07.11 remains planned.
 
 ## Historical status — 17 December 2026 after 05.29–05.30 integration
 

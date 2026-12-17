@@ -6,7 +6,7 @@
 
 The owner accepted and integrated 05.31 in `42626097db4433cbb1d711fe6f131b51d4b29d55`. The two Office workflows cover Cochran’s Q and Skillings–Mack, use direct chi-square upper tails, and require a connected comparison graph across every selected Skillings–Mack treatment. Batch 05.31 depends on 05.16.
 
-Accepted implementation is **31/31 Phase 05 (100%) and 157/240 overall (65.4%), with 83 remaining**. All 31 Phase 05 batches and the closure documentation are integrated. Formal Phase 05 closure awaits separate owner sign-off. The owner authorized 06.01 for implementation and verification. Acceptance and integration of 06.01 remain pending. Phase 04A retains its administrative closure and historical qualifications, the retained Fisher–Freeman–Halton ordering limitation applies, and 07.11 remains planned.
+Accepted implementation is **31/31 Phase 05 (100%) and 158/240 overall (65.8%), with 82 remaining**. All 31 Phase 05 batches and the closure documentation are integrated. Formal Phase 05 closure awaits separate owner sign-off. The owner integrated 06.01. The 06.02 Poisson/log corrective candidate is pending owner review. The approved reporting corrections preserve the existing estimator. Integration would raise progress to 159/240. Phase 04A retains its administrative closure and historical qualifications, the retained Fisher–Freeman–Halton ordering limitation applies, and 07.11 remains planned.
 
 ## Historical status — 17 December 2026 after 05.29–05.30 integration
 
@@ -1145,12 +1145,12 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 
 ### Phase 06 — Regression and advanced categorical models
 
-*06.01 closure candidate in review. Later batches require separate owner authorization.* Office formula/regression handlers and model diagnostics reuse Core and Common. The owner accepted the LM-specific F survival, coefficient inference, leverage and polynomial stabilization implementations. The closure tests retain the original Filip certified thresholds for the authored fit, use exact-input references for supplied columns, and verify cold and warm Hsu cache states separately. Owner integration and live host verification remain pending.
+*06.01 integrated. 06.02 candidate in review. Later batches require separate owner authorization.* Office formula/regression handlers and model diagnostics reuse Core and Common. The owner accepted the LM-specific F survival, coefficient inference, leverage and polynomial stabilization implementations. The closure tests retain the original Filip certified thresholds for the authored fit, use exact-input references for supplied columns, and verify cold and warm Hsu cache states separately. The 06.01 integration is 044bbba0532b22af8a9b7294608470ddb3c9b34d, tree 0296b7c17fb35db68a38964b75657e175f48748a. Live host verification remains pending.
 
 | Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
 |---|---|---|---|---|
 | **06.01** | Linear model formula/design and result workflow | 01.07,04.05,02.07 | NIST parity; Type I/II/III ANOVA; diagnostics → Coef/ANOVA/residual/fit tables retained | High |
-| **06.02** | Poisson/log GLM shared workflow and model-result contract | 06.01 | Poisson/link model table parity → Current WASM-tested model exposed in production shell | High |
+| **06.02** | Poisson/log GLM shared workflow and model-result contract | 06.01 | Poisson/log shared fit and typed report parity → Validated design, inspection and consented table writes in Office; managed and simulated boundary checks | High |
 | **06.03** | GLM extended-family registration and option contract | 06.02 | Family option mapping and fault codes → Typed family contract ready for distinct handlers | High |
 | **06.04** | GEE cluster/covariance workflows | 01.06,06.02 | Indep/Exch/AR1/Toeplitz/UN reference → Stable covariance options and diagnostics | High |
 | **06.05** | Multinomial and ordinal logistic models | 06.01,01.05 | Coding, links, baseline levels, fit tables → All category contrasts and warnings preserved | High |
