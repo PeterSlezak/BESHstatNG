@@ -69,6 +69,10 @@ Public Class DataObj
     Private StartRow As Integer
     Private pbAllowMissing As Boolean = False
 
+    ' The selected Skillings–Mack grid retains valid source positions even if
+    ' a full row or column is missing. Other importers use the existing cleanup.
+    Friend Property PreserveMissingGrid As Boolean
+
     Public ReadOnly Property AllowMissing As Boolean
         Get
             Return pbAllowMissing
@@ -254,6 +258,7 @@ Public Class DataObj
         If options Is Nothing Then options = New DataImportOptions()
 
         Me.pbAllowMissing = options.AllowMissing
+        Me.PreserveMissingGrid = options.PreserveMissingGrid
         Me.DataImportRawMatrix(rawInput,
                                variableNames,
                                firstSourceRow:=options.FirstSourceRow,
@@ -348,7 +353,7 @@ Public Class DataObj
             Next
 
             If Me.pbAllowMissing Then
-                If currentMiss = Me.nCols Then
+                If currentMiss = Me.nCols AndAlso Not Me.PreserveMissingGrid Then
                     noMissing += 1
                     count -= 1
                 Else
@@ -381,7 +386,7 @@ Public Class DataObj
         'check if any variable have all values missing
         Dim originalCols As Integer = Me.nCols
         Dim columnsToDrop As New List(Of Integer)()
-        If Me.pbAllowMissing Then
+        If Me.pbAllowMissing AndAlso Not Me.PreserveMissingGrid Then
             For columnIndex As Integer = 0 To originalCols - 1
                 Dim nMiss As Integer = 0
                 For rowIndex As Integer = 0 To count - 1

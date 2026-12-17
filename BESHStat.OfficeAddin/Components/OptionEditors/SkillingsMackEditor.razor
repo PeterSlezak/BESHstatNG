@@ -1,0 +1,7 @@
+@implements IAnalysisOptionEditor<SkillingsMackOptionDraft>
+@inject OfficeStrings Text
+<p>@Text["SkillingsMackInputHint"]</p>
+
+@code {
+    [Parameter, EditorRequired] public SkillingsMackOptionDraft Draft { get; set; } = default!;
+}

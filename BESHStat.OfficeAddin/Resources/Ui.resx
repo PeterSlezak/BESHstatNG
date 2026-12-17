@@ -556,4 +556,8 @@
   <data name="TheilSenFitUnavailable" xml:space="preserve"><value>Change measurement units so the slope and intercept can be represented.</value></data>
   <data name="TheilSenIntervalHeld" xml:space="preserve"><value>Slope confidence limits are blank pending review of the inherited Sen ranks.</value></data>
   <data name="TheilSenPlotUnavailable" xml:space="preserve"><value>Rescale the predictor and response to obtain a drawable plot before writing.</value></data>
+  <data name="CochranQInputHint" xml:space="preserve"><value>Use one row per block and one column per treatment. Enter numeric zeros and ones.</value></data>
+  <data name="SkillingsMackInputHint" xml:space="preserve"><value>Use one row per block and one column per treatment. Leave missing responses blank.</value></data>
+  <data name="CochranQTest" xml:space="preserve"><value>Cochran’s Q Test</value></data>
+  <data name="SkillingsMackTest" xml:space="preserve"><value>Skillings–Mack Test</value></data>
 </root>

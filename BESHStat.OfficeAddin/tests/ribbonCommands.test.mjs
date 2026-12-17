@@ -18,7 +18,7 @@ function fixture(){
     return {scope,bridge,calls,handlers,event:{completed(){done++;}},get done(){return done;},reference:{invokeMethodAsync:async(_,id)=>{calls.push(id);return 'command.navigated';}}};
 }
 test('associations install once and every event completes without Excel or storage access',async()=>{
-    const f=fixture();assert.equal(f.bridge.install(),true);f.bridge.install();assert.equal(f.handlers.size,35);
+    const f=fixture();assert.equal(f.bridge.install(),true);f.bridge.install();assert.equal(f.handlers.size,37);
     f.bridge.bind('owner',f.reference);await f.bridge.ready('owner');
     for(const name of ['BeshAnova','BeshKruskal','BeshDescriptive','BeshNormality','BeshAbout','BeshSettings','BeshLog','BeshHelp']) assert.equal(await f.handlers.get(name)(f.event),'command.navigated');
     assert.equal(f.done,8);assert.ok(f.calls.includes('method.NormalityTests'));assert.ok(f.calls.includes('method.OneWayANOVA'));assert.ok(f.calls.includes('method.KruskalWallisTest'));assert.ok(f.calls.includes('method.DescriptiveStatistics'));
@@ -165,3 +165,14 @@ test('rapid show completion cannot publish an older command',async()=>{
     const releaseFirst=release;const second=f.bridge.invoke('about');release();assert.equal(await second,'command.navigated');releaseFirst();
     assert.equal(await first,'command.superseded');assert.deepEqual(f.calls,['about']);
 });
+
+for (const [action, method] of [['BeshCochranQ', 'CochranSQTest'], ['BeshSkillingsMack', 'SkillingsMackTest']]) {
+    test(method + ' ribbon command opens the blocked editor', async () => {
+        const f = fixture();
+        f.bridge.install();
+        f.bridge.bind('blocked-owner', f.reference);
+        await f.bridge.ready('blocked-owner');
+        assert.equal(await f.handlers.get(action)(f.event), 'command.navigated');
+        assert.deepEqual(f.calls, ['show', 'method.' + method]);
+    });
+}

@@ -1,7 +1,9 @@
 # Current implementation and evidence limits
 
 
-**Kendall and Theil–Sen Office candidates.** Kendall rank correlation and Theil–Sen simple regression now have separate Office editors and reports. Each validates physically aligned worksheet pairs, runs the compiled analysis and requires destination inspection and explicit consent before writing. The corrective candidate adds tie-adjusted Kendall normal tails and exact inference where supported. Theil–Sen reports the separate-medians fit, approximate Sen slope limits where supported, and the fitted scatterplot. Both candidates are pending owner acceptance. See [Kendall rank correlation](methods/kendalls-rank-correlation.md) and [Theil–Sen regression](methods/theil-sen-simple-regression.md).
+**Cochran’s Q and Skillings–Mack Office candidates.** The wide-range editors preserve complete matched binary blocks for [Cochran’s Q](methods/cochrans-q-test.md) and retain incomplete blocks with comparisons for [Skillings–Mack](methods/skillings-mack-test.md). Both use direct chi-square upper tails. Skillings–Mack requires a connected comparison graph across every selected treatment and blocks writes for unsupported designs. Both workflows are pending owner review.
+
+**Kendall and Theil–Sen accepted and integrated.** The corrected [Kendall](methods/kendalls-rank-correlation.md) and [Theil–Sen](methods/theil-sen-simple-regression.md) workflows are on main. Accepted totals are 30 of 31 in Phase 05 and 156 of 240 overall.
 
 **Advanced sample-size calculators accepted and integrated.** The 05.27–05.28 corrective candidate is included in main. These four Office families cover five survival and reliability variants. Accepted totals are 28 of 31 in Phase 05 and 154 of 240 overall.
 

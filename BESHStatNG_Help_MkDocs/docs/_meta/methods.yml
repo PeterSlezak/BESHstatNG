@@ -93,9 +93,10 @@ methods:
   categories:
   - Graphics
 - key: CochranSQTest
+  analysisId: nonparametric.cochrans-q
   title: Cochran's Q Test
   slug: cochrans-q-test
-  short: "**Includes:** Cochran’s Q, Percent of 1’s per condition.  \nTest differences in matched binary outcomes across three or more conditions (extension of McNemar)."
+  short: Compare complete matched binary blocks. Reports Cochran’s Q, a direct chi-square upper-tail probability, and percentages of ones.
   ribbonIds:
   - btm4_5CochranQ
   onActions:
@@ -850,9 +851,10 @@ methods:
   categories:
   - Sample Size
 - key: SkillingsMackTest
+  analysisId: nonparametric.skillings-mack
   title: Skillings-Mack Test
   slug: skillings-mack-test
-  short: "**Includes:** Skillings–Mack test (handles missing values).  \nNonparametric test for block designs like Friedman, but robust to missing observations."
+  short: Compare observed ranks in complete or incomplete blocks with a connected comparison graph across all selected treatments.
   ribbonIds:
   - btm4_6Skilling
   onActions:

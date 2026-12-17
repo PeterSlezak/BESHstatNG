@@ -710,9 +710,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshCochranQ</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btm4_6Skilling">
                       <Label resid="M32.Label" />
@@ -726,9 +726,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshSkillingsMack</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btm4_7Spearman">
                       <Label resid="M33.Label" />
@@ -1697,9 +1697,9 @@
         <bt:String id="M29.Title" DefaultValue="Kruskal-Wallis Test" />
         <bt:String id="M30.Label" DefaultValue="Friedman Test" />
         <bt:String id="M30.Title" DefaultValue="Friedman Test" />
-        <bt:String id="M31.Label" DefaultValue="Cochran's Q Test (not yet available)" />
+        <bt:String id="M31.Label" DefaultValue="Cochran's Q Test" />
         <bt:String id="M31.Title" DefaultValue="Cochran's Q Test" />
-        <bt:String id="M32.Label" DefaultValue="Skillings-Mack Test (not yet available)" />
+        <bt:String id="M32.Label" DefaultValue="Skillings-Mack Test" />
         <bt:String id="M32.Title" DefaultValue="Skillings-Mack Test" />
         <bt:String id="M33.Label" DefaultValue="Spearman Rank Correlation" />
         <bt:String id="M33.Title" DefaultValue="Spearman Rank Correlation" />
@@ -1855,8 +1855,8 @@
         <bt:String id="M28.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M29.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M30.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
-        <bt:String id="M31.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="M32.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
+        <bt:String id="M31.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
+        <bt:String id="M32.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M33.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M34.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M35.Tip" DefaultValue="Open the supported editor; no automatic calculation." />

@@ -22,10 +22,10 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub Registry_CoversEveryImplementedDescriptorAndBothInputShapes()
         AnalysisHandlerRegistry.ValidateRegistrations(AnalysisCatalog.All, AnalysisHandlerRegistry.All)
-        Assert.AreEqual(68, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(72, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Select(Function(h) h.InputType).ToArray())
-        Assert.AreEqual(34, AnalysisCatalog.All.Count)
+        Assert.AreEqual(36, AnalysisCatalog.All.Count)
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
             AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.PairedTTest).Select(Function(h) h.InputType).ToArray())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
@@ -83,8 +83,9 @@ Public Class AnalysisHandlerRegistryTests
                 Continue For
             End If
             If descriptor.InputTypes.Contains(GetType(BlockedSubjectPreparation)) Then
-                CompareResults(SharedAnalysisApplicationService.Run(descriptor.Id, range, options),
-                    SharedAnalysisApplicationService.Run(descriptor.Id, AdmitBlocks(range), options), descriptor.Id)
+                Dim blockRange = If(descriptor.Id = AnalysisIds.CochranQ, BinaryRange(), range)
+                CompareResults(SharedAnalysisApplicationService.Run(descriptor.Id, blockRange, options),
+                    SharedAnalysisApplicationService.Run(descriptor.Id, AdmitBlocks(blockRange), options), descriptor.Id)
                 Continue For
             End If
             If descriptor.Id.StartsWith("sample-size.", StringComparison.Ordinal) Then
@@ -125,7 +126,7 @@ Public Class AnalysisHandlerRegistryTests
         For Each descriptor As IAnalysisDescriptor In AnalysisCatalog.All
             Dim admitted As SpreadsheetAnalysisInput = If((descriptor.Id = AnalysisIds.UnpairedTTest OrElse descriptor.Id = AnalysisIds.MannWhitney), GroupedNumericRangeParser.Parse(IndependentRange(BuildRange())), grouped)
             If descriptor.InputTypes.Contains(GetType(SpreadsheetPairedRangeInput)) Then admitted = AdmitPairs(PairedRanges(BuildRange()), descriptor.CreateDefaultOptions())
-            If descriptor.InputTypes.Contains(GetType(BlockedSubjectPreparation)) Then admitted = AdmitBlocks(BuildRange())
+            If descriptor.InputTypes.Contains(GetType(BlockedSubjectPreparation)) Then admitted = AdmitBlocks(If(descriptor.Id = AnalysisIds.CochranQ, BinaryRange(), BuildRange()))
             If descriptor.Id.StartsWith("contingency.", StringComparison.Ordinal) Then admitted = CategoricalShapes(descriptor.Id).Item2
             If descriptor.Id.StartsWith("agreement.", StringComparison.Ordinal) Then admitted = AgreementShapes(descriptor.Id).Item2
             If descriptor.Id.StartsWith("sample-size.", StringComparison.Ordinal) Then admitted = SampleSizeShapes(descriptor.Id).Item2
@@ -276,12 +277,22 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub DocumentationOnlyMethodsCannotDispatch()
         Assert.AreEqual(76, GeneratedMethodMetadata.All.Count)
-        Assert.AreEqual(34, AnalysisCatalog.All.Count)
+        Assert.AreEqual(36, AnalysisCatalog.All.Count)
         Dim docsOnly As AnalysisMethodMetadata = GeneratedMethodMetadata.All.First(Function(m) m.AnalysisId Is Nothing)
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         Assert.ThrowsException(Of NotSupportedException)(
             Function() SharedAnalysisApplicationService.Run(docsOnly.Key, grouped))
     End Sub
+
+    Private Shared Function BinaryRange() As SpreadsheetRangeData
+        Dim data = BuildRange()
+        For row = 1 To data.RowCount - 1
+            For column = 0 To data.ColumnCount - 1
+                data.Rows(row)(column) = SpreadsheetCellValue.NumberCell(If(row = column + 1 OrElse row = 4, 1.0R, 0.0R))
+            Next
+        Next
+        Return data
+    End Function
 
     Private Shared Function BuildRange() As SpreadsheetRangeData
         Dim data As New SpreadsheetRangeData With {

@@ -1882,7 +1882,11 @@ Namespace nonparametric
             Return ComputeStatistics(True)
         End Function
 
-        Private Function ComputeStatistics(useFriedmanInference As Boolean) As TestResult
+        Friend Function ComputeCochranQ() As TestResult
+            Return ComputeStatistics(False, True)
+        End Function
+
+        Private Function ComputeStatistics(useFriedmanInference As Boolean, Optional cochranTail As Boolean = False) As TestResult
             Me.useFriedmanInference = useFriedmanInference
             Me.Conover = Nothing
             Me.SPSS = Nothing
@@ -1935,8 +1939,9 @@ Namespace nonparametric
 
             hasEligibleBlocks = ranksAvailable AndAlso NoBlocks >= 2 AndAlso NoGroups >= 2
             Me.FriedmanResult.TestStatistics1 = If(useFriedmanInference AndAlso Not hasEligibleBlocks, Double.NaN, T1)
-            Me.FriedmanResult.Pvalue = If(useFriedmanInference AndAlso Not hasEligibleBlocks, Double.NaN,
-                1.0R - Global.BESHStatNG.Core.distributions.ChiSquareCDF(T1, NoGroups - 1))
+            Me.FriedmanResult.Pvalue = If(cochranTail, BlockedChiSquareTail.Survival(T1, NoGroups - 1),
+                If(useFriedmanInference AndAlso Not hasEligibleBlocks, Double.NaN,
+                   1.0R - Global.BESHStatNG.Core.distributions.ChiSquareCDF(T1, NoGroups - 1)))
             If useFriedmanInference AndAlso hasEligibleBlocks AndAlso Me.FriedmanResult.Pvalue = 0.0R AndAlso
                 NumericGuards.IsFinite(T1) AndAlso T1 > 0.0R Then
                 Dim tail = Global.BESHStatNG.Core.StatisticalSpecialFunctions.UpperIncompleteGamma((NoGroups - 1) / 2.0R, T1 / 2.0R)
@@ -2457,106 +2462,7 @@ Namespace nonparametric
         ''' </list>
         ''' </returns>
         Public Function SkillingsMack(data(,) As Double) As TestResult
-            'bSimulatedPvalue = true if you want to calculate simpulated p-value
-            'NoBlocks - output
-            'SMoutcome user defined type (test statistic, asymptotic p-value and simulated p-value)
-
-            'assumes that treatments are in columns and block are in rows
-            Dim NoColumns As Integer = data.GetLength(1) '# of treatments
-            Dim NoRows As Integer = data.GetLength(0)
-            Dim nanCount As Integer = data.Cast(Of Double)().Count(Function(x) Double.IsNaN(x)) 'data.Cast(Of Double)() flattens the 2D array into a sequence of doubles.
-            Dim n As Integer = NoRows * NoColumns - nanCount
-
-            'check for bloks with missing data. In each block, there have to be at least two valid data, otherwise the block is ommited
-            'rewrite the "correct" blocks from range to the array
-            ' Filter rows with at least 2 non-NaN values
-            Dim validRows = Enumerable.Range(0, NoRows).
-                                    Where(Function(i) Enumerable.Range(0, NoColumns).
-                                        Count(Function(j) Not Double.IsNaN(data(i, j))) >= 2).
-                                    ToList()
-
-            ' Build new 2D array
-            Dim arData(validRows.Count - 1, NoColumns - 1) As Double
-            For r As Integer = 0 To validRows.Count - 1
-                For c As Integer = 0 To NoColumns - 1
-                    arData(r, c) = data(validRows(r), c)
-                Next
-            Next
-
-            Dim NoBlocks As Integer = arData.GetLength(0)
-            'compute ranks
-            Dim Ranks(NoBlocks - 1, NoColumns - 1) As Double, NonMiss(NoBlocks - 1, NoColumns - 1) As Boolean
-            Dim ki(NoBlocks - 1) As Double 'reference array in the ranking when there are missing data
-            Dim RanksSum(NoColumns - 1, 0) As Double, RanksSum2(NoColumns - 2, 0) As Double
-
-            For i = 0 To NoBlocks - 1
-                Dim arTempMis(NoColumns - 1) As Double
-                Dim ii As Integer = 0
-                For j = 0 To NoColumns - 1
-                    If Not Double.IsNaN(arData(i, j)) Then
-                        arTempMis(ii) = arData(i, j) 'reference array in the ranking when there are missing data
-                        ii += 1
-                        NonMiss(i, j) = True
-                    Else
-                        NonMiss(i, j) = False
-                    End If
-                Next
-                ki(i) = ii
-                ReDim Preserve arTempMis(ii - 1)
-
-                'calculate ranks
-                Dim arRnk = ComputeAvgRanks(arTempMis)
-                ii = 0
-                For j = 0 To NoColumns - 1
-                    If NonMiss(i, j) Then
-                        Ranks(i, j) = arRnk(ii)
-                        ii += 1
-                    Else
-                        Ranks(i, j) = (ki(i) + 1) / 2
-                    End If
-                    RanksSum(j, 0) += (Math.Sqrt(12 / (ki(i) + 1))) * (Ranks(i, j) - (ki(i) + 1) / 2)
-                    If j < NoColumns - 1 Then RanksSum2(j, 0) = RanksSum(j, 0)
-                Next
-            Next
-
-            'compute covariance matrix
-            Dim covarianceMatrix(NoColumns - 1, NoColumns - 1) As Double, CovMat2(NoColumns - 2, NoColumns - 2) As Double
-
-            For i = 0 To NoColumns - 1
-                For ii = 0 To NoColumns - 1
-                    If i <> ii Then
-                        For j = 0 To NoBlocks - 1
-                            If NonMiss(j, i) And NonMiss(j, ii) Then
-                                covarianceMatrix(i, i) += 1 'diagonal elements
-                                If i < ii Then 'count it only once
-                                    'off-diagonal elements
-                                    covarianceMatrix(i, ii) -= 1
-                                    covarianceMatrix(ii, i) = covarianceMatrix(i, ii)
-                                End If
-                            End If
-                        Next
-                    End If
-                Next
-            Next i
-
-            'compute test statistic - in the form of quadratic sum
-            For i = 0 To NoColumns - 2
-                For j = 0 To NoColumns - 2
-                    CovMat2(i, j) = covarianceMatrix(i, j)
-                Next
-            Next
-
-            Dim CovInv = MatrixDecompositionCore.InvertMatrix(CovMat2, method:="CHOL") 'find inverese using LU decomposition
-            Dim TestStatistic = MatrixArithmeticCore.Multiply(MatrixArithmeticCore.Multiply(MatrixArithmeticCore.Transpose(RanksSum2), CovInv), RanksSum2)
-
-            Dim P_value As Double = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(TestStatistic(0, 0), NoColumns - 1)
-
-            'return outcomes-----------------------------------------------------
-            Dim out = New TestResult
-            out.TestStatistics1 = TestStatistic(0, 0)
-            out.Pvalue = P_value
-
-            Return out
+            Return SkillingsMackAnalysis.Compute(data).Test
         End Function
     End Module
 End Namespace

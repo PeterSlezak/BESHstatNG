@@ -4,9 +4,9 @@ The main development and migration plan is [`BESHStatNG_CrossPlatform_MasterPlan
 
 ## Current status — 17 December 2026 after 05.27–05.28 integration
 
-Local main and the recorded origin/main point to the owner-integrated 05.27–05.28 commit `f9154c8a685ae3a6958a9d382d936ed97ac60021`. Its tree `2c97d82ec8a32d2f9f2eb9367d8b791daaf2d950` matches the reviewed corrective delivery. Accepted progress is **28/31 Phase 05 and 154/240 overall**.
+The owner accepted and integrated 05.29–05.30 as commit 2dcbf9a5c4c531cdab85141240f8ccab2353ba45 with reviewed tree ebf08271b919ac041f3058847c96b3a5839f1a3a. Accepted progress is **30/31 Phase 05 and 156/240 overall**.
 
-The Kendall rank correlation (05.29, dependency 05.13) and Theil–Sen simple regression (05.30, dependency 05.14) Office candidates share physically aligned paired acquisition. Each has a separate scientific disposition. The owner-approved corrective candidate uses comparison-based Kendall tau-b, tie-adjusted normal tails and exact conditional inference where supported. It uses separate-medians Theil–Sen point estimates, corrected approximate Sen slope ranks and adaptive fitted-plot labels. Both remain pending owner acceptance. After separate acceptance and integration, projected progress is **30/31 Phase 05 and 156/240 overall**. Batch 05.31 remains pending. Phase 04A is closed, the retained FFH decision applies, and 07.11 remains planned.
+Batch 05.31 adds separate Office workflows for Cochran’s Q and Skillings–Mack, with 05.16 as dependency. The corrective candidate uses direct upper tails and requires support across all selected Skillings–Mack treatments. Both workflows remain pending owner review. Separate acceptance and integration would bring progress to **31/31 Phase 05 and 157/240 overall**. Phase 04A is closed, the retained FFH decision applies, and 07.11 remains planned.
 
 ## Historical status — 16 December 2026 after 05.25–05.26 integration
 

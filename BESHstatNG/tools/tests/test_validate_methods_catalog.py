@@ -62,6 +62,8 @@ class MethodsCatalogValidationTests(unittest.TestCase):
                           "SpearmanRankCorrelation": "nonparametric.spearman-rank-correlation",
                           "KendallSRankCorrelation": "nonparametric.kendall-rank-correlation",
                           "TheilSenSimpleRegression": "nonparametric.theil-sen-simple-regression",
+                          "CochranSQTest": "nonparametric.cochrans-q",
+                          "SkillingsMackTest": "nonparametric.skillings-mack",
                           "WilcoxonSignedRankTest": "nonparametric.wilcoxon-signed-rank",
                           "OneWayRepeatedMeasuresANOVA": "anova.oneway-repeated-measures",
                           "FriedmanTest": "nonparametric.friedman", "T2x2Table": "contingency.two-by-two",

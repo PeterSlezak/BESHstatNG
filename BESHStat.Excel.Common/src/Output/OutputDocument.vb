@@ -256,6 +256,7 @@ Imports System.Globalization
             Dim paired As PairedTTestAnalysisResult = Nothing
             Dim kendall As KendallCorrelationAnalysisResult = Nothing
             Dim theilSen As TheilSenAnalysisResult = Nothing
+            Dim omnibus As BlockedOmnibusResult = Nothing
             Dim spearman As SpearmanCorrelationAnalysisResult = Nothing
             Dim wilcoxon As WilcoxonSignedRankAnalysisResult = Nothing
             Dim repeated As RepeatedMeasuresAnovaAnalysisResult = Nothing, friedman As FriedmanAnalysisResult = Nothing
@@ -269,6 +270,7 @@ Imports System.Globalization
                 source.TypedDetail.TryGet(spearman)
                 source.TypedDetail.TryGet(kendall)
                 source.TypedDetail.TryGet(theilSen)
+                source.TypedDetail.TryGet(omnibus)
                 source.TypedDetail.TryGet(wilcoxon)
                 source.TypedDetail.TryGet(repeated)
                 source.TypedDetail.TryGet(friedman)
@@ -294,6 +296,7 @@ Imports System.Globalization
                                table.Index.ToString(CultureInfo.InvariantCulture))))))
                 If table.Index = 0 AndAlso kendall IsNot Nothing Then id = PortableOutputCodec.KendallTableId
                 If table.Index = 0 AndAlso theilSen IsNot Nothing Then id = PortableOutputCodec.TheilSenTableId
+                If omnibus IsNot Nothing Then id = PortableOutputCodec.OmnibusTableId(omnibus.Method, table.Index)
                 Dim caption = If(id = PortableOutputCodec.WilcoxonTableId,
                     PortableOutputCodec.WilcoxonCaption(wilcoxon.Input.FirstName, wilcoxon.Input.SecondName), Nothing)
                 items.Add(New OutputTableArtifact(id, table.Model, caption))
@@ -375,6 +378,7 @@ Imports System.Globalization
             ElseIf friedman IsNot Nothing Then
                 blockedWitness = PortableOutputCodec.CaptureBlockedSubjects(friedman.Input, AnalysisIds.Friedman, friedman.Options.Alpha)
             End If
+            If omnibus IsNot Nothing Then blockedWitness = PortableOutputCodec.CaptureBlockedOmnibus(omnibus)
             Dim kendallWitness = If(kendall Is Nothing, Nothing, PortableOutputCodec.CaptureKendallWitness(kendall))
             Dim theilSenWitness = If(theilSen Is Nothing, Nothing, PortableOutputCodec.CaptureTheilSenWitness(theilSen, includePreparedPlots))
             Dim document As New OutputDocument(items, outlierWitness, pairedWitness, spearmanWitness, wilcoxonWitness, blockedWitness, kendallWitness, theilSenWitness)

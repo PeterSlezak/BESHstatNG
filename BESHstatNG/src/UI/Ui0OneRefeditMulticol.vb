@@ -303,6 +303,11 @@ Public Class Ui0OneRefeditMulticol
                 Exit Sub
             End If
 
+            If Me.Tag = HelpTopic.SkillingsMackTest Then
+                Me.RunSkillingsMack()
+                Exit Sub
+            End If
+
             'Get Data
             If Me.Tag = HelpTopic.CorrespondenceAnalysis Then
                 CAdata = getCAdata(errText)
@@ -322,8 +327,6 @@ Public Class Ui0OneRefeditMulticol
                 Me.Run1WayRmANOVA(data)
             ElseIf Me.Tag = HelpTopic.CochranSQTest Then
                 Me.RunCochran(data)
-            ElseIf Me.Tag = HelpTopic.SkillingsMackTest Then
-                Me.RunSkillingsMack()
             ElseIf Me.Tag = HelpTopic.CorrespondenceAnalysis Then
                 Me.RunCA(CAdata)
             ElseIf Me.Tag = HelpTopic.IntraclassCorrelationCoefficients Then
@@ -620,9 +623,22 @@ Public Class Ui0OneRefeditMulticol
     End Sub
 
     Friend Function GetSkillingsMackInput() As DataObj
-        Dim data As New DataObj With {.bAllowMissing = True}
+        Dim data As New DataObj With {.bAllowMissing = True, .PreserveMissingGrid = True}
         Dim operation = PrepareTableInput()
-        operation.ImportInto(0, data)
+        Dim table = operation.Acquire(0)
+        Dim evidence = ExcelDnaDataImporter.GetPhysicalImportEvidence(table)
+        If evidence IsNot Nothing Then
+            table.FirstSourceColumn = evidence.Data.SourceAt(0, 0).WorksheetColumn
+            table.SourceInfo.FirstSourceColumn = table.FirstSourceColumn
+        End If
+        Dim hasText = False, hasNumeric = False
+        For column = 0 To table.ObjectMatrix.GetLength(1) - 1
+            Dim value = table.ObjectMatrix(0, column)
+            Dim number As Double
+            hasText = hasText OrElse (TypeOf value Is String AndAlso Not String.IsNullOrWhiteSpace(CStr(value)))
+            hasNumeric = hasNumeric OrElse CoreDataTable.TryConvertToDouble(value, number)
+        Next
+        data.LoadCoreDataTable(table, SkipRow:=If(hasText AndAlso Not hasNumeric, 1, 0), cloneTable:=False)
         If data.bZeroValid OrElse data.FinalData Is Nothing OrElse data.nRows = 0 Then Throw New ArgumentException("The selected block range contains no valid numeric observations.")
         Return data
     End Function
@@ -640,15 +656,23 @@ Public Class Ui0OneRefeditMulticol
         Dim res = New List(Of ResultTable), t = New ResultTable, tdata = New ResultTable
         Dim columData = GetSkillingsMackInput()
 
-        'analyzed table
-        Dim head(UBound(columData.FinalData, 2)) As String
-        head(0) = "Analyzed table"
-        tdata.AddHeaderTopRow(head)
+        Dim outcome = Global.BESHStatNG.Core.nonparametric.SkillingsMackAnalysis.Compute(columData.DataDbl())
+        If outcome.Status <> "available" Then
+            Dim evidence = ExcelDnaDataImporter.GetPhysicalImportEvidence(columData.CoreTable)
+            Dim columns = Enumerable.Range(0, columData.nCols).Select(
+                Function(column) If(evidence Is Nothing, columData.SourceInfo.FirstSourceColumn + column,
+                    evidence.Data.SourceAt(0, column).WorksheetColumn)).ToArray()
+            MsgBox(outcome.Explain(columData.varNames, columns), vbExclamation)
+            Return
+        End If
+
+        tdata.AddHeaderTopRow({"Analyzed table"}.Concat(columData.varNames).ToArray())
+        tdata.AddHeaderLeftRow(columData.RowIds.Select(Function(row) row.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToArray())
         tdata.SetBody(columData.FinalData)
 
-        Dim sm = Global.BESHStatNG.Core.nonparametric.SkillingsMack(columData.DataDbl())
+        Dim sm = outcome.Test
         t.AddHeaderTopRow({"Skillings-Mack", ""})
-        t.SetBody({{"Test Statistic", sm.TestStatistics1}, {"two-sided P-value", sm.Pvalue}})
+        t.SetBody({{"Test Statistic", sm.TestStatistics1}, {"Asymptotic p-value", sm.Pvalue}})
         t.AddPvalueCellToFormat(2, 2)
         res.Add(t)
         res.Add(tdata)
@@ -757,10 +781,14 @@ Public Class Ui0OneRefeditMulticol
 
         'compute cochran q
         Dim F = New Global.BESHStatNG.Core.nonparametric.Friedman(data.X, data.varNames)
-        Dim tr = F.compute()
+        Dim tr = F.ComputeCochranQ()
+        If Double.IsNaN(tr.TestStatistics1) OrElse Double.IsNaN(tr.Pvalue) Then
+            MsgBox("Cochran's Q is undefined. Select complete blocks with both zero and one in at least one block.", vbExclamation)
+            Return
+        End If
         Dim t = New ResultTable
         t.SetBody({{"Q", tr.TestStatistics1},
-                   {"Two-sided p-value", tr.Pvalue}})
+                   {"Asymptotic p-value", tr.Pvalue}})
         t.AddPvalueCellToFormat(2, 2)
         t.AddHeaderTopRow({"Cochran's Q Test", ""})
         res.Add(t)

@@ -30,7 +30,13 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim concordance = GroupedAnalysisSourceSuccessor.AppendKappaLinEnums(methodComparison)
         Dim advancedSizing = GroupedAnalysisSourceSuccessor.AppendAdvancedSizingEnums(concordance)
         Dim pairedRank = GroupedAnalysisSourceSuccessor.AppendPairedRankEnums(advancedSizing)
-        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), pairedRank)
+        Dim omnibus = GroupedAnalysisSourceSuccessor.AppendBlockedOmnibusEnums(pairedRank)
+        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), omnibus)
+        Dim omnibusText = Encoding.UTF8.GetString(omnibus)
+        Const omnibusMembers As String = "        CochranQ = 35" & vbLf & "        SkillingsMack = 36" & vbLf
+        Dim omnibusInsertion = omnibusText.IndexOf(omnibusMembers, StringComparison.Ordinal)
+        Assert.IsTrue(omnibusInsertion >= 0)
+        CollectionAssert.AreEqual(pairedRank, Encoding.UTF8.GetBytes(omnibusText.Remove(omnibusInsertion, omnibusMembers.Length)))
         Const pairedRankMembers As String = "        KendallRankCorrelation = 33" & vbLf & "        TheilSenSimpleRegression = 34" & vbLf
         Dim pairedRankText = Encoding.UTF8.GetString(pairedRank)
         Dim pairedRankInsertion = pairedRankText.IndexOf(pairedRankMembers, StringComparison.Ordinal)

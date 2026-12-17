@@ -41,6 +41,8 @@ public sealed class AnalysisEditorRegistry
         Register<TheilSenAnalysisOptions, TheilSenOptionDraft, TheilSenEditor>("nonparametric.theil-sen-simple-regression.options.v1", o => new(o));
         Register<WilcoxonSignedRankAnalysisOptions, WilcoxonOptionDraft, WilcoxonEditor>("nonparametric.wilcoxon-signed-rank.options.v1", o => new(o));
         Register<RepeatedMeasuresAnovaAnalysisOptions, RepeatedMeasuresAnovaOptionDraft, RepeatedMeasuresAnovaEditor>("anova.oneway-repeated-measures.options.v1", o => new(o));
+        Register<CochranQAnalysisOptions, CochranQOptionDraft, CochranQEditor>("nonparametric.cochrans-q.options.v1", _ => new());
+        Register<SkillingsMackAnalysisOptions, SkillingsMackOptionDraft, SkillingsMackEditor>("nonparametric.skillings-mack.options.v1", _ => new());
         Register<FriedmanAnalysisOptions, FriedmanOptionDraft, FriedmanEditor>("nonparametric.friedman.options.v1", o => new(o));
         Register<TwoByTwoAnalysisOptions, TwoByTwoOptionDraft, TwoByTwoEditor>("contingency.two-by-two.options.v1", o => new(o));
         Register<ProportionsAnalysisOptions, ProportionsOptionDraft, ProportionsEditor>("contingency.proportions.options.v1", o => new(o));

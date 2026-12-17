@@ -46,6 +46,8 @@ Imports System.Collections.Generic
         SampleSizeBlandAltman = 32
         KendallRankCorrelation = 33
         TheilSenSimpleRegression = 34
+        CochranQ = 35
+        SkillingsMack = 36
     End Enum
 
     ''' <summary>

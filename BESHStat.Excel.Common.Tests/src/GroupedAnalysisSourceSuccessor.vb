@@ -33,7 +33,20 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim mannWhitney = MannWhitneySourceSuccessor.Resolve(relative, unpaired)
         Dim normality = AppendNormalityEnum(mannWhitney)
         Dim agreement = AppendAgreementEnums(AppendCategoricalEnums(AppendBlockedEnums(AppendWilcoxonEnum(AppendSpearmanEnum(AppendPairedTTestEnum(AppendVarianceSymmetryEnums(AppendOutlierEnum(normality))))))))
-        Return AppendPairedRankEnums(AppendAdvancedSizingEnums(AppendKappaLinEnums(AppendDemingBlandAltmanEnums(AppendSampleSizeEnums(agreement)))))
+        Return AppendBlockedOmnibusEnums(AppendPairedRankEnums(AppendAdvancedSizingEnums(AppendKappaLinEnums(AppendDemingBlandAltmanEnums(AppendSampleSizeEnums(agreement))))))
+    End Function
+    Friend Shared Function AppendBlockedOmnibusEnums(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "9505f782356cde7ac24008dd1be0529d49fcc5c04c33bd17896d9a429da392f1",
+                "Retain the exact integrated paired rank predecessor")
+        Const former As String = "        TheilSenSimpleRegression = 34" & vbLf
+        Const boundary As String = former & "    End Enum" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim position = prior.IndexOf(boundary, StringComparison.Ordinal)
+        Require(position >= 0 AndAlso position = prior.LastIndexOf(boundary, StringComparison.Ordinal), "Exact spreadsheet analysis enum boundary")
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(position + former.Length,
+            "        CochranQ = 35" & vbLf & "        SkillingsMack = 36" & vbLf))
+        Require(Hash(successor) = "f374f6da72dd9da2b1c4d01ede25382f9a1ece4ad0c3f27584f958eb1732ef9e", "Exact blocked omnibus enum-only successor")
+        Return successor
     End Function
     Friend Shared Function AppendPairedRankEnums(predecessor As Byte()) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "b2060c372426e4e4229acf9b71b1b3719c8d684b0567309fe13dfc540e8a1279",

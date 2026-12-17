@@ -11,6 +11,7 @@ Public Class DataImportOptions
     Public Property CharCols As Integer = -1
     Public Property SkipRows As Integer = 0
     Public Property AllowMissing As Boolean = False
+    Friend Property PreserveMissingGrid As Boolean
     Public Property SourceKind As String = "RawMatrix"
     Public Property SourceAddress As String = Nothing
 End Class

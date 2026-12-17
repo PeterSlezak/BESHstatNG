@@ -244,6 +244,35 @@ Public Class WholeColumnTableFormTests
         End Using
     End Sub
 
+    <DataTestMethod><DataRow(0, False)><DataRow(1, False)><DataRow(2, False)>
+    <DataRow(0, True)><DataRow(1, True)><DataRow(2, True)>
+    Public Sub ActualSkillingsImporterKeepsEverySelectedMargin(missingColumn As Integer, header As Boolean)
+        Dim grid As New Grid
+        Dim headerRow = If(header, 1, 0)
+        Dim firstColumn = 7
+        For i = 0 To 2
+            If header Then grid.Put(21, firstColumn + i, "Repeated")
+            If i <> missingColumn Then
+                grid.Put(21 + headerRow, firstColumn + i, CDbl(i))
+                grid.Put(23 + headerRow, firstColumn + i, 3.0R - i)
+            End If
+        Next
+        Using form As New Ui0OneRefeditMulticol("Skillings-Mack Test", HelpTopic.SkillingsMackTest)
+            Configure(form, grid, If(header, "G21:I24", "G21:I23"))
+            Dim data = form.GetSkillingsMackInput()
+            Assert.AreEqual(3, data.nCols)
+            Assert.AreEqual(firstColumn, data.SourceInfo.FirstSourceColumn)
+            If header Then CollectionAssert.AreEqual(New String() {"Repeated", "Repeated", "Repeated"}, data.varNames)
+            CollectionAssert.AreEqual(Enumerable.Range(21 + headerRow, 3).ToArray(), data.RowIds)
+            Assert.IsTrue(Double.IsNaN(data.DataDbl()(0, missingColumn)))
+            Assert.IsTrue(Double.IsNaN(data.DataDbl()(1, 0)))
+            Dim result = SkillingsMackAnalysis.Compute(data.DataDbl())
+            Assert.AreEqual("disconnected", result.Status)
+            Assert.AreEqual(1, result.Rank)
+            StringAssert.Contains(result.Explain(data.varNames, {7, 8, 9}), $"column {firstColumn + missingColumn}")
+        End Using
+    End Sub
+
     <DataTestMethod><DataRow(False)><DataRow(True)>
     Public Sub ActualLabelledCaAndRxCInputsPreserveCountsHeadersAndReports(whole As Boolean)
         Dim labelled As New Grid

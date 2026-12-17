@@ -62,3 +62,49 @@ for (const method of ['repeated', 'friedman']) {
         assert.throws(() => readDocument(readFileSync(join(directory, method + '-managed-rejected.json'), 'utf8')), /admission mismatch/);
     });
 }
+
+if (process.env.BESHSTAT_BLOCKED_OMNIBUS_CAPTURES) {
+    for (const [file, method, stat, admitted] of [
+        ['cochran-q', 'nonparametric.cochrans-q', 1.5, 6],
+        ['skillings-mack', 'nonparametric.skillings-mack', 37 / 7, 5]
+    ]) test(method + ' reads final compiled Office captures and rejects malformed evidence', () => {
+        const path = join(process.env.BESHSTAT_BLOCKED_OMNIBUS_CAPTURES, file + '-workflow.json');
+        const capture = JSON.parse(readFileSync(path, 'utf8'));
+        const decoded = readDocument(capture.document);
+        assert.equal(decoded.blockedSubjects.method, method);
+        assert.equal(decoded.blockedSubjects.admitted.length, admitted);
+        assert.ok(Math.abs(decoded.blockedSubjects.statistic - stat) < 1e-13);
+        const replacements = [
+            witness => { witness.method = 'nonparametric.friedman'; },
+            witness => { witness.cells[1].row += 100; },
+            witness => { witness.admitted[0] = 100; },
+            witness => { witness.probability = bits(0); },
+            witness => { witness.cells[0].value = bits(Infinity); }
+        ];
+        for (const change of replacements) {
+            const altered = JSON.parse(capture.document);
+            change(altered.blockedSubjects);
+            assert.throws(() => readDocument(JSON.stringify(altered)));
+        }
+        const original = JSON.parse(capture.document);
+        const reordered = Object.fromEntries(Object.entries(original).reverse());
+        assert.deepEqual(readDocument(JSON.stringify(reordered)).blockedSubjects, decoded.blockedSubjects);
+    });
+}
+
+if (process.env.BESHSTAT_BLOCKED_OMNIBUS_CAPTURES) {
+    for (const [file, expected] of [['cochran-q-tail-40', 4.248354255291589e-18],
+        ['skillings-mack-tail-40', 4.248354255291589e-18],
+        ['cochran-q-tail-745', Number.MIN_VALUE], ['skillings-mack-tail-746', 0]]) {
+        test(file + ' preserves the binary64 worksheet probability and role', () => {
+            const path = join(process.env.BESHSTAT_BLOCKED_OMNIBUS_CAPTURES, file + '-workflow.json');
+            const capture = JSON.parse(readFileSync(path, 'utf8'));
+            const actual = readDocument(capture.document).blockedSubjects.probability;
+            if (expected > Number.MIN_VALUE) assert.ok(Math.abs(actual / expected - 1) < 2e-12);
+            else assert.equal(actual, expected);
+            const forged = JSON.parse(capture.document);
+            forged.blockedSubjects.probability = bits(expected === 0 ? 1 : 0);
+            assert.throws(() => readDocument(JSON.stringify(forged)));
+        });
+    }
+}

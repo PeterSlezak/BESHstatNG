@@ -109,6 +109,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             TheilSenAnalysisResult? theilSen = null;
             if (IsKendall && detail.TryGet(ref kendall)) return kendall!.Inference.Tau.HasValue
                 ? null : "Kendall’s tau-b is unavailable. Review the diagnostic and select two varying measurement columns in a supported range.";
+            BlockedOmnibusResult? blockedOmnibus = null;
+            if (detail.TryGet(ref blockedOmnibus)) return blockedOmnibus!.WriteBlockReason;
             if (IsTheilSen && detail.TryGet(ref theilSen)) return theilSen!.WriteBlockReason;
             DemingAnalysisResult? deming = null;
             BlandAltmanAnalysisResult? bland = null;
@@ -220,6 +222,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public bool IsSpearman => descriptor.Id == AnalysisIds.SpearmanRankCorrelation;
     public bool IsWilcoxon => draft is WilcoxonOptionDraft;
     public bool IsPairedInput => descriptor.InputTypes.Contains(typeof(SpreadsheetPairedNumericInput));
+    public bool IsCochranQ => descriptor.Id == AnalysisIds.CochranQ;
+    public bool IsSkillingsMack => descriptor.Id == AnalysisIds.SkillingsMack;
     public bool IsBlockedInput => descriptor.InputTypes.Contains(typeof(BlockedSubjectPreparation));
     public bool IsCategoricalInput => draft is CategoricalOptionDraft;
     public bool IsAgreementInput => draft is AgreementOptionDraft;
@@ -583,11 +587,22 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             return;
         }
         var policy = new BlockedSubjectOptions(BlockedSubjectMissingPolicy.SkipIncompleteBlocks, 1, 2);
-        var parsed = BlockedSubjectCompilation.CompileWide(snapshot, Header, policy, cellPolicy, token);
+        var omnibus = IsCochranQ || IsSkillingsMack;
+        var parsed = omnibus
+            ? BlockedOmnibusApplicationService.Prepare(snapshot, Header, IsCochranQ, UnexpectedNumericCellPolicy.Error, token)
+            : BlockedSubjectCompilation.CompileWide(snapshot, Header, policy, cellPolicy, token);
         var issues = parsed.Validation.Issues.Select(issue => new InputIssue(issue.Code, issue.FieldPath,
-            issue.SelectedRow, issue.SelectedColumn, issue.WorksheetRow, issue.WorksheetColumn, issue.Severity)).ToArray();
+            issue.SelectedRow, issue.SelectedColumn, issue.WorksheetRow, issue.WorksheetColumn, issue.Severity) { Message = issue.Message }).ToArray();
         var excludedRows = issues.Where(issue => issue.Code == "blocks.incomplete-skipped" && issue.WorksheetRow > 0)
             .Select(issue => issue.WorksheetRow).Distinct().ToArray();
+        var included = parsed.Data?.IncludedSubjects.Count ?? 0;
+        if (omnibus && parsed.Data is { } data)
+        {
+            var eligible = BlockedOmnibusApplicationService.EligibleBlocks(data, IsCochranQ);
+            included = eligible.Length;
+            excludedRows = Enumerable.Range(0, data.Subjects.Count).Except(eligible)
+                .Select(index => data.Cell(index, 0).ResponseSource.WorksheetRow).ToArray();
+        }
         var cells = snapshot.Rows.SelectMany(row => row).ToArray();
         int Count(SpreadsheetCellKind kind) => cells.Count(cell => cell?.Kind == kind);
         Preview = new(snapshot.RowCount, snapshot.ColumnCount, Count(SpreadsheetCellKind.Number), Count(SpreadsheetCellKind.Blank),
@@ -595,7 +610,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             parsed.Success)
         {
             Blocked = new(snapshot.RowCount - (Header == SpreadsheetHeaderMode.Required ? 1 : 0),
-                parsed.Data?.IncludedSubjects.Count ?? 0, Array.AsReadOnly(excludedRows))
+                included, Array.AsReadOnly(excludedRows))
         };
         InputRole = null;
         if (!parsed.Success) { Code = "input.validation-failed"; return; }

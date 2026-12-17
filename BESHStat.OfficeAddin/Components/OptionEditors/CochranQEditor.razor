@@ -1,0 +1,7 @@
+@implements IAnalysisOptionEditor<CochranQOptionDraft>
+@inject OfficeStrings Text
+<p>@Text["CochranQInputHint"]</p>
+
+@code {
+    [Parameter, EditorRequired] public CochranQOptionDraft Draft { get; set; } = default!;
+}

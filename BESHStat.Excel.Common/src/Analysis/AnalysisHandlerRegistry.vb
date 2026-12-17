@@ -216,6 +216,16 @@ Imports System.Threading
                     AnalysisIds.RepeatedMeasuresAnova, Function(input, options, cancellation) RepeatedMeasuresAnovaApplicationService.Run(PrepareBlocks(input, cancellation), options, cancellation), AddressOf WrapRepeatedMeasures),
                 New TypedAnalysisHandler(Of BlockedSubjectPreparation, RepeatedMeasuresAnovaAnalysisOptions, RepeatedMeasuresAnovaAnalysisResult)(
                     AnalysisIds.RepeatedMeasuresAnova, AddressOf RepeatedMeasuresAnovaApplicationService.Run, AddressOf WrapRepeatedMeasures),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, CochranQAnalysisOptions, BlockedOmnibusResult)(
+                    AnalysisIds.CochranQ, Function(input, options, cancellation) BlockedOmnibusApplicationService.RunCochran(
+                        BlockedOmnibusApplicationService.PrepareRegistered(input, True, cancellation), options, cancellation), AddressOf WrapBlockedOmnibus),
+                New TypedAnalysisHandler(Of BlockedSubjectPreparation, CochranQAnalysisOptions, BlockedOmnibusResult)(
+                    AnalysisIds.CochranQ, AddressOf BlockedOmnibusApplicationService.RunCochran, AddressOf WrapBlockedOmnibus),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, SkillingsMackAnalysisOptions, BlockedOmnibusResult)(
+                    AnalysisIds.SkillingsMack, Function(input, options, cancellation) BlockedOmnibusApplicationService.RunSkillings(
+                        BlockedOmnibusApplicationService.PrepareRegistered(input, False, cancellation), options, cancellation), AddressOf WrapBlockedOmnibus),
+                New TypedAnalysisHandler(Of BlockedSubjectPreparation, SkillingsMackAnalysisOptions, BlockedOmnibusResult)(
+                    AnalysisIds.SkillingsMack, AddressOf BlockedOmnibusApplicationService.RunSkillings, AddressOf WrapBlockedOmnibus),
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, FriedmanAnalysisOptions, FriedmanAnalysisResult)(
                     AnalysisIds.Friedman, Function(input, options, cancellation) RunRegisteredFriedman(PrepareBlocks(input, cancellation), options, cancellation), AddressOf WrapFriedman),
                 New TypedAnalysisHandler(Of BlockedSubjectPreparation, FriedmanAnalysisOptions, FriedmanAnalysisResult)(
@@ -428,6 +438,12 @@ Imports System.Threading
         Private Shared Function WrapRepeatedMeasures(detail As RepeatedMeasuresAnovaAnalysisResult) As SpreadsheetAnalysisResult
             Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.RepeatedMeasuresAnova,
                 detail.Tables.Select(Function(table) table.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function WrapBlockedOmnibus(detail As BlockedOmnibusResult) As SpreadsheetAnalysisResult
+            Dim kind = If(detail.Method = AnalysisIds.CochranQ, SpreadsheetAnalysisKind.CochranQ, SpreadsheetAnalysisKind.SkillingsMack)
+            Return New SpreadsheetAnalysisResult(kind, detail.Tables.Select(Function(table) table.Model).ToList(),
                 New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
         End Function
 

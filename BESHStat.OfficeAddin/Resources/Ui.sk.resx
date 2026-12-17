@@ -556,4 +556,8 @@
   <data name="TheilSenFitUnavailable" xml:space="preserve"><value>Zmeňte jednotky merania, aby sa sklon a úsek dali číselne vyjadriť.</value></data>
   <data name="TheilSenIntervalHeld" xml:space="preserve"><value>Hranice intervalu spoľahlivosti sklonu sú prázdne, kým sa nepreveria pôvodné Senove poradia.</value></data>
   <data name="TheilSenPlotUnavailable" xml:space="preserve"><value>Pred zápisom zmeňte mierku prediktora a odozvy, aby sa dal graf vykresliť.</value></data>
+  <data name="CochranQInputHint" xml:space="preserve"><value>Pre každý blok použite jeden riadok a pre každú podmienku jeden stĺpec. Zadajte číselné nuly a jednotky.</value></data>
+  <data name="SkillingsMackInputHint" xml:space="preserve"><value>Pre každý blok použite jeden riadok a pre každú podmienku jeden stĺpec. Chýbajúce odpovede nechajte prázdne.</value></data>
+  <data name="CochranQTest" xml:space="preserve"><value>Cochranov Q test</value></data>
+  <data name="SkillingsMackTest" xml:space="preserve"><value>Skillingsov–Mackov test</value></data>
 </root>

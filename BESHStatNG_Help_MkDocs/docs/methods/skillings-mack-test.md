@@ -1,155 +1,24 @@
-# Skillings-Mack Test
+# Skillings–Mack Test
 
-**Includes:** Skillings–Mack test (handles missing values).  
-**Purpose:** A rank-based test for **repeated-measures / block designs** (like the Friedman test), but it **allows missing observations** within blocks.
+Skillings–Mack compares treatment ranks in blocked designs where some observations are missing. Place blocks in rows and treatments in columns. Choose whether the range has a header row and leave missing responses blank. Two observations in a block are enough to contribute a comparison.
 
----
+## Run in Office
 
-## Overview
+Choose **Validate**, **Run analysis**, and **Inspect**, then approve **Write** for the inspected destination. The analyzed table keeps the source worksheet rows and missing positions. Blocks with zero or one observed treatment contribute no comparison. Repeated treatment labels retain their distinct column positions.
 
-The Skillings–Mack test can be seen as a generalization of the Friedman test to **incomplete block designs** (not every block needs to contain every treatment/condition).
+Ranks are computed among the observed treatments and ties use midranks. Each score is centered and weighted by the number of treatments observed in its block. The Windows convention uses pair co-observation counts as the covariance structure, including for tied blocks. This gives an approximate chi-square upper tail with one fewer degree of freedom than the number of treatments when the comparison graph is connected. The Windows dialog has no test-specific options. There are no pairwise, exact, simulation, descriptive, chart or worksheet-function outputs.
 
----
+Every selected treatment must connect through a chain of within-block comparisons. Windows and Office retain all selected columns, including fully missing treatments and treatments observed only in singleton blocks. For an unsupported design, the diagnostic identifies these treatments or the separate comparison groups and blocks writing. Supply blocks that link the groups, or explicitly reselect supported treatment columns and rerun. Windows and Office evaluate the chi-square upper tail directly. With a connected all-tied design, the centered scores are zero, so this covariance convention gives statistic zero and nominal p = 1. This reflects the absence of rank contrasts in the observed blocks.
 
-## When to use it
+## Worked data
 
-Use the Skillings–Mack test when:
+    A,B,C,D
+    1,3,,2
+    2,,4,
+    ,1,3,
+    2,4,3,
+    ,,5,4
 
-- The same subjects/blocks are measured under **3 or more conditions** (treatments in columns).
-- Some blocks have **missing measurements** for one or more conditions.
-- You want a **nonparametric** alternative to repeated-measures ANOVA.
+All five blocks contribute, even though no block is complete. The statistic is 37/7, with three degrees of freedom and p approximately 0.15203206. For rows (1, 2, blank) and (2, 1, blank), the third treatment has no comparisons and the statistic is unavailable. Adding (blank, 4, 5) connects the third treatment through the second and gives statistic 1 with two degrees of freedom. See the [native example data](../assets/data/023skillingsmack/023skillingsmack.csv), [R reproduction](../assets/data/skillings-mack.R), and [Python reproduction](../assets/data/skillings-mack.py).
 
-**Null hypothesis:** all treatments have the same distribution (equivalently: no systematic treatment effect in ranks).  
-**Alternative:** at least one treatment tends to have systematically higher/lower ranks.
-
----
-
-## Example dataset
-
-Example data: [`023skillingsmack.csv`](../assets/data/023skillingsmack/023skillingsmack.csv)
-
-- **Columns** = treatments/conditions (A–D)  
-- **Rows** = blocks/subjects  
-- Missing values are allowed (empty cells / `NaN`).
-
----
-
-## Input dialog
-
-![Skillings–Mack input](../assets/images/023skillingsmack/023skillingsmack_input.png)
-
-- **Data:** Select the full rectangular range (treatments in columns, blocks in rows).
-
----
-
-## Options
-
-The Skillings–Mack dialog has no additional options (the method is defined by the selected data range).
-
----
-
-## Output
-
-![Skillings–Mack results](../assets/images/023skillingsmack/023skillingsmack_results.png)
-
-BESHStatNG writes the results to a new worksheet (default) or to the selected output location.
-
-### Skillings–Mack section
-
-- **Test Statistic** — the Skillings–Mack statistic \(T\).
-- **two-sided P-value** — asymptotic p-value from a chi-square distribution with \(k-1\) degrees of freedom (\(k\) = number of treatments/columns).
-
-### Analyzed table
-
-The output includes an **Analyzed table** showing the data actually used by the test:
-
-- Blocks with fewer than **two** valid observations are omitted.
-- Missing values within retained blocks are kept as blanks.
-
----
-
-## Mathematical details
-
-Let \(k\) be the number of treatments (columns) and \(b\) the number of blocks (rows).  
-Within block \(i\), let \(k_i\) be the number of **non-missing** observations (\(k_i \ge 2\) for the block to contribute).
-
-### 1) Ranks within each block (ties averaged)
-
-For each block \(i\), compute ranks \(r_{ij}\) among the **observed** values only (average ranks for ties).  
-Missing observations are treated as having the block mid-rank, so they contribute 0 after centering.
-
-### 2) Standardized centered rank scores
-
-BESHStatNG forms standardized scores
-
-$$
-s_{ij}=\sqrt{\frac{12}{k_i+1}}\left(r_{ij}-\frac{k_i+1}{2}\right).
-$$
-
-For a missing value in block \(i\), the add-in sets \(r_{ij}=(k_i+1)/2\), so \(s_{ij}=0\).
-
-Then the treatment score totals are
-
-$$
-S_j = \sum_{i=1}^{b} s_{ij}.
-$$
-
-### 3) Covariance matrix for incomplete blocks
-
-Let \(c_{j\ell}\) be based on co-occurrence of treatments within blocks:
-
-- If treatments \(j\) and \(\ell\) are both observed in a block, it contributes +1 to the diagonal and −1 to the corresponding off-diagonal (Laplacian-style structure).
-- Summed over blocks, this yields a \(k\times k\) matrix \(\mathbf{C}\).
-
-### 4) Test statistic and p-value
-
-BESHStatNG computes the quadratic form (using a \((k-1)\times(k-1)\) invertible submatrix of \(\mathbf{C}\)):
-
-$$
-T = \mathbf{S}_{1:(k-1)}^{\mathsf{T}}\,\mathbf{C}_{1:(k-1),1:(k-1)}^{-1}\,\mathbf{S}_{1:(k-1)}.
-$$
-
-Under \(H_0\), \(T\) is approximately chi-square distributed:
-
-$$
-T \;\overset{\cdot}{\sim}\; \chi^2_{k-1}.
-$$
-
-> **Relation to Friedman:** If there are **no missing values** (all \(k_i=k\)), Skillings–Mack is closely related to the Friedman test; with missing data, Skillings–Mack remains applicable while Friedman requires complete blocks.
-
----
-
-## R reference code
-
-In R, the Skillings–Mack test is available in the **Skillings.Mack** package.
-
-```r
-# install.packages("Skillings.Mack")
-library(Skillings.Mack)
-
-dat <- read.csv("023skillingsmack.csv")
-
-# Ensure the data are treated as a numeric matrix with NA for missing values
-x <- as.matrix(dat)
-
-res <- Skillings.Mack(x)
-res
-```
-
-### Why results may differ slightly
-
-Different implementations can differ slightly due to:
-
-- **Tie handling** (average ranks is standard, but corner cases can differ),
-- how missing values are represented/filtered (e.g., blocks with too few observations),
-- numerical details of the matrix inversion / generalized inverse used for the covariance structure.
-
-For this dataset, the R package result should match the add-in very closely (same \(T\) and p-value up to rounding).
-
----
-
-## See also
-
-- [Friedman Test](friedman-test.md)
-- [Kruskal–Wallis Test](kruskal-wallis-test.md)
-- [Home](../index.md)
+![Native Skillings–Mack input](../assets/images/023skillingsmack/023skillingsmack_input.png)

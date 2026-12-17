@@ -68,3 +68,21 @@ public sealed class FriedmanOptionDraft(FriedmanAnalysisOptions options) : Block
         IncludeNemenyi = CriticalDifference = MeanRank = false;
     }
 }
+
+public abstract class BlockedOmnibusDraft : BlockedSubjectOptionDraft
+{
+    protected BlockedOmnibusDraft() : base(.05) { }
+    protected override bool AlphaRequired => false;
+    internal override void FollowGlobalAlpha(double value) { }
+    public override void Reset() => NotifyChanged();
+}
+
+public sealed class CochranQOptionDraft : BlockedOmnibusDraft
+{
+    public override SpreadsheetAnalysisOptions Snapshot() => new CochranQAnalysisOptions();
+}
+
+public sealed class SkillingsMackOptionDraft : BlockedOmnibusDraft
+{
+    public override SpreadsheetAnalysisOptions Snapshot() => new SkillingsMackAnalysisOptions();
+}

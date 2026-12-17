@@ -501,7 +501,7 @@ public sealed class AnalysisComponentTests
             for (int i = 0; i < options.Length; i++)
             {
                 var supported = metadata[i].AnalysisId is AnalysisIds.OneWayAnova or AnalysisIds.KruskalWallis or AnalysisIds.DescriptiveStatistics or AnalysisIds.UnpairedTTest or AnalysisIds.MannWhitney or AnalysisIds.NormalityTests or AnalysisIds.UnivariateOutliers or AnalysisIds.HomogeneityOfVariance or AnalysisIds.Symmetry or AnalysisIds.PairedTTest or AnalysisIds.SpearmanRankCorrelation or AnalysisIds.WilcoxonSignedRank or AnalysisIds.RepeatedMeasuresAnova or AnalysisIds.Friedman
-                    or AnalysisIds.KendallRankCorrelation or AnalysisIds.TheilSenSimpleRegression
+                    or AnalysisIds.KendallRankCorrelation or AnalysisIds.TheilSenSimpleRegression or AnalysisIds.CochranQ or AnalysisIds.SkillingsMack
                     or AnalysisIds.TwoByTwoTable or AnalysisIds.Proportions or AnalysisIds.RxCTable or AnalysisIds.MantelHaenszel
                     or AnalysisIds.PassingBablok or AnalysisIds.Icc or AnalysisIds.Deming or AnalysisIds.BlandAltman or AnalysisIds.Kappa or AnalysisIds.LinConcordance or AnalysisIds.SampleSizePairedTTest
                     or AnalysisIds.SampleSizeUnpairedTTest or AnalysisIds.SampleSizeSingleProportion
@@ -510,6 +510,8 @@ public sealed class AnalysisComponentTests
                 {
                     AnalysisIds.PairedTTest => "Paired t-test",
                     AnalysisIds.TheilSenSimpleRegression => "Theil–Sen Simple Regression",
+                    AnalysisIds.CochranQ => "Cochran’s Q Test",
+                    AnalysisIds.SkillingsMack => "Skillings–Mack Test",
                     AnalysisIds.TwoByTwoTable => "2×2 Table",
                     AnalysisIds.MantelHaenszel => "Mantel–Haenszel Test",
                     AnalysisIds.SampleSizePairedTTest => "Paired t-test sample size",
@@ -550,7 +552,13 @@ public sealed class AnalysisComponentTests
         StringAssert.Contains((string)renderer.Attribute("id", "analysis-navigation-status", "text")!, "Options are unavailable");
         await renderer.Change("analysis-method", "unavailable:CochranSQTest");
         Assert.IsFalse(renderer.Has("id", "analysis-alpha"));
-        Assert.IsTrue(renderer.Options("analysis-method").Single(option => option.Label.StartsWith("Cochran's Q Test", StringComparison.Ordinal)).Disabled);
+        Assert.IsFalse(renderer.Options("analysis-method").Single(option => option.Value == AnalysisIds.CochranQ).Disabled);
+        await renderer.Change("analysis-method", AnalysisIds.CochranQ);
+        Assert.AreEqual(AnalysisIds.CochranQ, renderer.Attribute("id", "analysis-method", "value"));
+        Assert.IsFalse(renderer.Has("id", "analysis-alpha"));
+        await renderer.Change("analysis-method", AnalysisIds.SkillingsMack);
+        Assert.AreEqual(AnalysisIds.SkillingsMack, renderer.Attribute("id", "analysis-method", "value"));
+        Assert.IsFalse(renderer.Has("id", "analysis-alpha"));
         await renderer.Change("analysis-method", AnalysisIds.KendallRankCorrelation);
         Assert.AreEqual(AnalysisIds.KendallRankCorrelation, renderer.Attribute("id", "analysis-method", "value"));
         Assert.IsTrue(renderer.Has("id", "analysis-alpha"));

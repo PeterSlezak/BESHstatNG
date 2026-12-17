@@ -75,6 +75,8 @@ public sealed class OfficeStrings : IDisposable
         AnalysisIds.SpearmanRankCorrelation => this["SpearmanRankCorrelation"],
         AnalysisIds.WilcoxonSignedRank => this["WilcoxonSignedRankTest"],
         AnalysisIds.RepeatedMeasuresAnova => this["RepeatedMeasuresAnova"],
+        AnalysisIds.CochranQ => this["CochranQTest"],
+        AnalysisIds.SkillingsMack => this["SkillingsMackTest"],
         AnalysisIds.Friedman => this["FriedmanTest"],
         AnalysisIds.SampleSizePairedTTest => this["SizingPairedT"],
         AnalysisIds.SampleSizeUnpairedTTest => this["SizingUnpairedT"],

@@ -263,6 +263,10 @@ Imports System.Collections.Generic
                     SpreadsheetAnalysisKind.WilcoxonSignedRank),
                 BlockedDescriptor(AnalysisIds.RepeatedMeasuresAnova, SpreadsheetAnalysisKind.RepeatedMeasuresAnova,
                     GetType(RepeatedMeasuresAnovaAnalysisOptions), Function() New RepeatedMeasuresAnovaAnalysisOptions()),
+                BlockedDescriptor(AnalysisIds.CochranQ, SpreadsheetAnalysisKind.CochranQ,
+                    GetType(CochranQAnalysisOptions), Function() New CochranQAnalysisOptions(), AnalysisOutputKinds.None),
+                BlockedDescriptor(AnalysisIds.SkillingsMack, SpreadsheetAnalysisKind.SkillingsMack,
+                    GetType(SkillingsMackAnalysisOptions), Function() New SkillingsMackAnalysisOptions(), AnalysisOutputKinds.None),
                 BlockedDescriptor(AnalysisIds.Friedman, SpreadsheetAnalysisKind.Friedman,
                     GetType(FriedmanAnalysisOptions), Function() New FriedmanAnalysisOptions(0.05R, True, True, False, False, False)),
                 PreparedDescriptor(AnalysisIds.TwoByTwoTable, SpreadsheetAnalysisKind.TwoByTwoTable, "categorical.counts-or-pairs.v1",
@@ -325,12 +329,13 @@ Imports System.Collections.Generic
         End Function
 
         Private Shared Function BlockedDescriptor(id As String, kind As SpreadsheetAnalysisKind, optionsType As Type,
-                                                  createOptions As Func(Of SpreadsheetAnalysisOptions)) As IAnalysisDescriptor
+                                                  createOptions As Func(Of SpreadsheetAnalysisOptions),
+                                                  Optional charts As AnalysisOutputKinds = AnalysisOutputKinds.ChartDocument) As IAnalysisDescriptor
             Dim method = GeneratedMethodMetadata.GetByAnalysisId(id)
             Return New AnalysisDescriptor(id, method.DisplayName, method.Category, method.Description, method.HelpUrl,
                 1, "blocked-subject.wide.v1", id & ".options.v1",
                 New Type() {GetType(SpreadsheetRangeData), GetType(BlockedSubjectPreparation)}, optionsType, createOptions,
-                AnalysisOutputKinds.Tables Or AnalysisOutputKinds.TypedDetail Or AnalysisOutputKinds.ChartDocument,
+                AnalysisOutputKinds.Tables Or AnalysisOutputKinds.TypedDetail Or charts,
                 AnalysisAvailability.ImplementedInCommon, AnalysisExecutionCost.Moderate, Array.Empty(Of String)(), kind)
         End Function
 

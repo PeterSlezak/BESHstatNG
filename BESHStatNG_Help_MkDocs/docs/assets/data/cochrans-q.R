@@ -1,0 +1,16 @@
+x <- rbind(c(1,0,0), c(1,1,0), c(1,0,1), c(0,1,0), c(1,1,1), c(0,0,0))
+k <- ncol(x)
+totals <- colSums(x)
+total <- sum(totals)
+denominator <- k * total - sum(rowSums(x)^2)
+q <- (k - 1) * (k * sum(totals^2) - total^2) / denominator
+stopifnot(q == 1.5, denominator == 8)
+print(c(Q = q, df = k - 1, p = pchisq(q, k - 1, lower.tail = FALSE)))
+
+repeated <- matrix(rep(c(0, 0, 1), 40), ncol = 3, byrow = TRUE)
+totals <- colSums(repeated)
+total <- sum(totals)
+q <- 2 * (3 * sum(totals^2) - total^2) / (3 * total - sum(rowSums(repeated)^2))
+p <- pchisq(q, 2, lower.tail = FALSE)
+stopifnot(q == 80, abs(p / 4.248354255291589e-18 - 1) < 1e-14)
+print(c(Q = q, df = 2, p = p))

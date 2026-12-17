@@ -19,6 +19,8 @@ SUPPORTED = {'anova.oneway': 'BeshAnova', 'nonparametric.kruskal-wallis': 'BeshK
              'nonparametric.spearman-rank-correlation': 'BeshSpearman',
              'nonparametric.kendall-rank-correlation': 'BeshKendall',
              'nonparametric.theil-sen-simple-regression': 'BeshTheilSen',
+             'nonparametric.cochrans-q': 'BeshCochranQ',
+             'nonparametric.skillings-mack': 'BeshSkillingsMack',
              'nonparametric.wilcoxon-signed-rank': 'BeshWilcoxon',
              'anova.oneway-repeated-measures': 'BeshRepeatedMeasures',
              'nonparametric.friedman': 'BeshFriedman',
