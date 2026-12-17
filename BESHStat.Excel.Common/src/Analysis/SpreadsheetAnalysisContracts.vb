@@ -48,6 +48,7 @@ Imports System.Collections.Generic
         TheilSenSimpleRegression = 34
         CochranQ = 35
         SkillingsMack = 36
+        LinearModel = 37
     End Enum
 
     ''' <summary>

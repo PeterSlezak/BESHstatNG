@@ -530,9 +530,10 @@ methods:
   categories:
   - Multivariate Analysis
 - key: MultipleLinearRegressionLM
+  analysisId: regression.linear-model
   title: Multiple Linear Regression (LM)
   slug: multiple-linear-regression-lm
-  short: "**Includes:** OLS multiple regression, Optional weights, Type I or Type III term SS (ANOVA table), Optional covariance matrix, residuals, VIF, and partial r.  \nFit a standard linear regression model, report coefficients, ANOVA-style term tests, and adjusted predictor diagnostics."
+  short: "Fit an ordinary or weighted linear model with numeric predictors, factors, interactions and polynomial terms. Inspect coefficients, fit, ANOVA, residuals and influence diagnostics. Windows supports Type I and Type III term tests. The Office workflow also supports Type II."
   ribbonIds:
   - btm7_1LM
   onActions:

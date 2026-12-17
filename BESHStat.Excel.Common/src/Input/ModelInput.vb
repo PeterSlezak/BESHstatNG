@@ -28,6 +28,8 @@ Imports System.Collections.ObjectModel
         Public Property AllowRelativeColumnLetters As Boolean = True
         Public Property AllowAbsoluteColumnLetters As Boolean = False
         Public Property AllowQuotedVariableNames As Boolean = True
+        Friend Property UseLinearModelDesign As Boolean
+        Friend Property WeightColumnIndex As Integer = -1
     End Class
 
     Public NotInheritable Class SpreadsheetModelSourceRow
@@ -84,6 +86,7 @@ Imports System.Collections.ObjectModel
         Private ReadOnly _requiredNames As ReadOnlyCollection(Of String)
         Private ReadOnly _rows As ReadOnlyCollection(Of SpreadsheetModelSourceRow)
         Private ReadOnly _categories As ReadOnlyCollection(Of SpreadsheetModelCategoricalColumn)
+        Friend Property LinearDesign As LinearModelDesign
 
         Public Sub New(responseName As String, response As Double(), rawPredictors As Double(,),
                        design As Double(,), predictorNames As IEnumerable(Of String),

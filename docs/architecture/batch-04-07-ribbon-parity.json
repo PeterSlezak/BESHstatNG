@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sources": {
     "ribbonSha256": "cc3bf8062eae48c388dcae6b2eb1592402689cfd5f211c44c0ded72112f16dcd",
-    "catalogSha256": "1413d3dd026724b14284a54d88fa97199d5a90ed6958dc10d04a77ae291f3c87"
+    "catalogSha256": "f7fe45960bdf6614486809f1b7d24c7dac55356e524cb5f0bdfc98c5a9f06425"
   },
   "categories": [
     "Assumptions",
@@ -773,16 +773,16 @@
       "caption": "Multiple Linear Regression (LM)",
       "callback": "OnbtmLMPressed",
       "catalogKey": "MultipleLinearRegressionLM",
-      "analysisId": null,
+      "analysisId": "regression.linear-model",
       "kind": "method",
       "commandId": "method.MultipleLinearRegressionLM",
       "manifestId": "Besh.btm7_1LM",
       "officeGroup": "Besh.Analysis2",
-      "function": "BeshUnavailable",
+      "function": "BeshLinearModel",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm7_2GLM",

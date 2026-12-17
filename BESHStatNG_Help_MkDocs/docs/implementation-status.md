@@ -1,5 +1,7 @@
 # Current implementation and evidence limits
 
+**Office linear model in software-owner review.** The development route validates a worksheet design, runs the shared least-squares fit, and offers Type I, II and III term comparisons alongside coefficient and residual tables. Worksheet writes require fresh inspection and consent. The review retains precision holds for affected F-tests and ill-conditioned inference. Excel-DNA, genuine Office or Excel Online in Edge, and browser WASM are NOT_RUN. Mac is UNOBSERVED. [Linear model workflow](methods/multiple-linear-regression-lm.md)
+
 
 **Cochran’s Q and Skillings–Mack accepted and integrated.** The wide-range editors preserve complete matched binary blocks for [Cochran’s Q](methods/cochrans-q-test.md) and retain incomplete blocks with comparisons for [Skillings–Mack](methods/skillings-mack-test.md). Both use direct chi-square upper tails. Skillings–Mack requires a connected comparison graph across every selected treatment and blocks writes for unsupported designs. These workflows complete the Phase 05 implementation scope. Accepted progress is 31 of 31 in Phase 05 and 157 of 240 overall. Formal closure awaits separate owner sign-off. For 05.31, live Excel-DNA, genuine Office or Excel Online in Edge, and browser WASM are NOT_RUN. Mac is UNOBSERVED.
 

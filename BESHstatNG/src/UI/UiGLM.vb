@@ -844,6 +844,7 @@ Public Class UiGLM
         Dim expanded(,) As Double = Nothing
         Dim expandedNames() As String = Nothing
         Dim customGroups As Dictionary(Of String, Integer()) = Nothing
+        Dim polynomialColumns As New List(Of Global.BESHStatNG.Core.regression.LinearModelPolynomialColumn)
 
         RegressionDesignCore.BuildExpandedLmDataMatrix(raw:=MyData,
                                        yKey:=CStr(Me.lbY.Items(0)),
@@ -852,7 +853,9 @@ Public Class UiGLM
                                        includeIntercept:=Me.ckIntercept.Checked,
                                        outData:=expanded,
                                        outVarNames:=expandedNames,
-                                       outTermGroups:=customGroups)
+                                       outTermGroups:=customGroups,
+                                       columnBases:=Nothing,
+                                       polynomialColumns:=polynomialColumns)
 
         Dim request = CaptureRegressionRequest(RegressionAnalysisKind.LinearModel, MyData, expanded, expandedNames)
         Dim options = request.Options
@@ -874,7 +877,7 @@ Public Class UiGLM
         Dim intent = LinearBinomialRegressionPolicy.Project(request, ss, customGroups, codingNotes, LinearFitAlphaMode.Requested)
         LinearBinomialRegressionPolicy.ConfigureUdfFit(lm, options)
         lm.Data(intent.Request.Primary.Data, intent.Request.Primary.Names, intent.Request.Primary.RowIds,
-                If(intent.Request.Weights Is Nothing, Nothing, intent.Request.Weights.Values))
+                If(intent.Request.Weights Is Nothing, Nothing, intent.Request.Weights.Values), polynomialColumns)
         lm.SetPredictorCodingFootnotes(If(intent.PredictorCodingFootnotes Is Nothing, Nothing, intent.PredictorCodingFootnotes.ToList()))
         lm.Fit(intent.IncludeIntercept, intent.TermGroups, intent.SumOfSquares)
 

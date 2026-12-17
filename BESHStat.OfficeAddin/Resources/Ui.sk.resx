@@ -560,4 +560,27 @@
   <data name="SkillingsMackInputHint" xml:space="preserve"><value>Pre každý blok použite jeden riadok a pre každú podmienku jeden stĺpec. Chýbajúce odpovede nechajte prázdne.</value></data>
   <data name="CochranQTest" xml:space="preserve"><value>Cochranov Q test</value></data>
   <data name="SkillingsMackTest" xml:space="preserve"><value>Skillingsov–Mackov test</value></data>
+  <data name="LinearModelTitle" xml:space="preserve"><value>Viacnásobná lineárna regresia (LM)</value></data>
+  <data name="LinearModelAlpha" xml:space="preserve"><value>Hladina významnosti (alfa)</value></data>
+  <data name="LinearModelAnova" xml:space="preserve"><value>Súčty štvorcov pre členy modelu</value></data>
+  <data name="LinearModelTypeI" xml:space="preserve"><value>Typ I (sekvenčný)</value></data>
+  <data name="LinearModelTypeII" xml:space="preserve"><value>Typ II (marginálny s hierarchiou)</value></data>
+  <data name="LinearModelTypeIII" xml:space="preserve"><value>Typ III (upravený o všetky ostatné členy)</value></data>
+  <data name="LinearModelResiduals" xml:space="preserve"><value>Rezíduá a diagnostika vplyvu</value></data>
+  <data name="LinearModelCovariance" xml:space="preserve"><value>Kovariančná matica koeficientov</value></data>
+  <data name="LinearModelResponse" xml:space="preserve"><value>Číselná odozva</value></data>
+  <data name="LinearModelWeight" xml:space="preserve"><value>Kladné váhy (voliteľné)</value></data>
+  <data name="LinearModelPredictors" xml:space="preserve"><value>Prediktory</value></data>
+  <data name="LinearModelPredictorHint" xml:space="preserve"><value>Vyberte prediktory odlišné od odozvy a váh.</value></data>
+  <data name="LinearModelIntercept" xml:space="preserve"><value>Zahrnúť absolútny člen</value></data>
+  <data name="LinearModelIncomplete" xml:space="preserve"><value>Neúplné pozorovania</value></data>
+  <data name="LinearModelSkip" xml:space="preserve"><value>Vynechať a uviesť riadky hárka</value></data>
+  <data name="LinearModelReject" xml:space="preserve"><value>Vyžadovať úplné pozorovania</value></data>
+  <data name="LinearModelRangeHint" xml:space="preserve"><value>Zachyťte alebo zadajte rozsah a overte jeho stĺpce. Vyberte roly modelu a pred výpočtom znova overte vstup.</value></data>
+  <data name="LinearModelUseSelection" xml:space="preserve"><value>Načítať aktuálny výber</value></data>
+  <data name="LinearModelValidate" xml:space="preserve"><value>Overiť vstup lineárneho modelu</value></data>
+  <data name="LinearModelDesign" xml:space="preserve"><value>Overený návrh modelu</value></data>
+  <data name="LinearModelDesignSummary" xml:space="preserve"><value>Pozorovania: {0}, hodnosť: {1}, reziduálne stupne voľnosti: {2}, vynechané riadky: {3}.</value></data>
+  <data name="LinearModelDesignDetails" xml:space="preserve"><value>Členy, stĺpce návrhu a úrovne faktorov</value></data>
+  <data name="LinearModelRunHint" xml:space="preserve"><value>Pred výpočtom overte aktuálny vzorec a údaje. Pred zápisom skontrolujte výsledok a cieľ.</value></data>
 </root>

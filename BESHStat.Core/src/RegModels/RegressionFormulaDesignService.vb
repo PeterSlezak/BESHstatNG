@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 Option Strict On
 
 Imports System
@@ -100,6 +100,22 @@ Public Module RegressionFormulaDesignService
                                                                Optional allowAbsoluteColumnLetters As Boolean = False,
                                                                Optional allowQuotedVariableNames As Boolean = True,
                                                                Optional omitCategoricalReference As Boolean = True) As Boolean
+        Return TryBuildExpandedPredictorMatrixFromFormula(rawX, result, errorMessage, Nothing, predictorNames, formulaText, baseKeys,
+            absoluteColumnLetters, allowRelativeColumnLetters, allowAbsoluteColumnLetters, allowQuotedVariableNames, omitCategoricalReference)
+    End Function
+
+    Public Function TryBuildExpandedPredictorMatrixFromFormula(rawX(,) As Double,
+                                                               ByRef result As RegressionFormulaMatrixBuildResult,
+                                                               ByRef errorMessage As String,
+                                                               polynomialColumns As List(Of regression.LinearModelPolynomialColumn),
+                                                               Optional predictorNames As IEnumerable(Of String) = Nothing,
+                                                               Optional formulaText As String = Nothing,
+                                                               Optional baseKeys As IEnumerable(Of String) = Nothing,
+                                                               Optional absoluteColumnLetters As IEnumerable(Of String) = Nothing,
+                                                               Optional allowRelativeColumnLetters As Boolean = True,
+                                                               Optional allowAbsoluteColumnLetters As Boolean = False,
+                                                               Optional allowQuotedVariableNames As Boolean = True,
+                                                               Optional omitCategoricalReference As Boolean = True) As Boolean
 
         result = Nothing
         errorMessage = Nothing
@@ -145,7 +161,8 @@ Public Module RegressionFormulaDesignService
                                                              termSpecs:=spec.TermSpecs,
                                                              omitCategoricalReference:=omitCategoricalReference,
                                                              outX:=expandedX,
-                                                             outPredictorNames:=expandedNames)
+                                                             outPredictorNames:=expandedNames,
+                                                             polynomialColumns:=polynomialColumns)
 
             result = New RegressionFormulaMatrixBuildResult With {
                 .VariableCatalog = catalog,
@@ -239,6 +256,22 @@ Public Module RegressionFormulaDesignService
                                                                     Optional allowAbsoluteColumnLetters As Boolean = False,
                                                                     Optional allowQuotedVariableNames As Boolean = True,
                                                                     Optional omitCategoricalReference As Boolean = True) As Boolean
+        Return TryBuildExpandedRegressionDataMatrixFromFormula(raw, yKey, result, errorMessage, Nothing, formulaText, baseKeys, absoluteColumnLetters,
+            allowRelativeColumnLetters, allowAbsoluteColumnLetters, allowQuotedVariableNames, omitCategoricalReference)
+    End Function
+
+    Public Function TryBuildExpandedRegressionDataMatrixFromFormula(raw As DataObj,
+                                                                    yKey As String,
+                                                                    ByRef result As RegressionFormulaRegressionDataBuildResult,
+                                                                    ByRef errorMessage As String,
+                                                                    polynomialColumns As List(Of regression.LinearModelPolynomialColumn),
+                                                                    Optional formulaText As String = Nothing,
+                                                                    Optional baseKeys As IEnumerable(Of String) = Nothing,
+                                                                    Optional absoluteColumnLetters As IEnumerable(Of String) = Nothing,
+                                                                    Optional allowRelativeColumnLetters As Boolean = True,
+                                                                    Optional allowAbsoluteColumnLetters As Boolean = False,
+                                                                    Optional allowQuotedVariableNames As Boolean = True,
+                                                                    Optional omitCategoricalReference As Boolean = True) As Boolean
         result = Nothing
         errorMessage = Nothing
 
@@ -277,7 +310,8 @@ Public Module RegressionFormulaDesignService
                                                               allowQuotedVariableNames:=allowQuotedVariableNames,
                                                               omitCategoricalReference:=omitCategoricalReference,
                                                               result:=matrixResult,
-                                                              errorMessage:=errorMessage) Then
+                                                              errorMessage:=errorMessage,
+                                                              polynomialColumns:=polynomialColumns) Then
                 Return False
             End If
 
@@ -391,6 +425,17 @@ Public Module RegressionFormulaDesignService
                                                                   ByRef expandedPredictorNames As String(),
                                                                   ByRef errorMessage As String,
                                                                   Optional omitCategoricalReference As Boolean = True) As Boolean
+        Return TryBuildExpandedPredictorMatrixFromDesignSpec(rawX, fullRawPredictorKeys, designSpec, expandedX, expandedPredictorNames, errorMessage, Nothing, omitCategoricalReference)
+    End Function
+
+    Public Function TryBuildExpandedPredictorMatrixFromDesignSpec(rawX(,) As Double,
+                                                                  fullRawPredictorKeys As IEnumerable(Of String),
+                                                                  designSpec As RegressionFormulaDesignSpec,
+                                                                  ByRef expandedX As Double(,),
+                                                                  ByRef expandedPredictorNames As String(),
+                                                                  ByRef errorMessage As String,
+                                                                  polynomialColumns As List(Of regression.LinearModelPolynomialColumn),
+                                                                  Optional omitCategoricalReference As Boolean = True) As Boolean
 
         expandedX = Nothing
         expandedPredictorNames = Nothing
@@ -421,7 +466,8 @@ Public Module RegressionFormulaDesignService
                                                              termSpecs:=designSpec.TermSpecs,
                                                              omitCategoricalReference:=omitCategoricalReference,
                                                              outX:=expandedX,
-                                                             outPredictorNames:=expandedPredictorNames)
+                                                             outPredictorNames:=expandedPredictorNames,
+                                                             polynomialColumns:=polynomialColumns)
 
             Return True
 

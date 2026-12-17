@@ -560,4 +560,27 @@
   <data name="SkillingsMackInputHint" xml:space="preserve"><value>Use one row per block and one column per treatment. Leave missing responses blank.</value></data>
   <data name="CochranQTest" xml:space="preserve"><value>Cochran’s Q Test</value></data>
   <data name="SkillingsMackTest" xml:space="preserve"><value>Skillings–Mack Test</value></data>
+  <data name="LinearModelTitle" xml:space="preserve"><value>Multiple Linear Regression (LM)</value></data>
+  <data name="LinearModelAlpha" xml:space="preserve"><value>Significance level (alpha)</value></data>
+  <data name="LinearModelAnova" xml:space="preserve"><value>Term sums of squares</value></data>
+  <data name="LinearModelTypeI" xml:space="preserve"><value>Type I (sequential)</value></data>
+  <data name="LinearModelTypeII" xml:space="preserve"><value>Type II (marginal, respecting hierarchy)</value></data>
+  <data name="LinearModelTypeIII" xml:space="preserve"><value>Type III (adjusted for all other terms)</value></data>
+  <data name="LinearModelResiduals" xml:space="preserve"><value>Residuals and influence diagnostics</value></data>
+  <data name="LinearModelCovariance" xml:space="preserve"><value>Coefficient covariance matrix</value></data>
+  <data name="LinearModelResponse" xml:space="preserve"><value>Numeric response</value></data>
+  <data name="LinearModelWeight" xml:space="preserve"><value>Positive weights (optional)</value></data>
+  <data name="LinearModelPredictors" xml:space="preserve"><value>Predictors</value></data>
+  <data name="LinearModelPredictorHint" xml:space="preserve"><value>Choose predictors distinct from the response and weights.</value></data>
+  <data name="LinearModelIntercept" xml:space="preserve"><value>Include intercept</value></data>
+  <data name="LinearModelIncomplete" xml:space="preserve"><value>Incomplete observations</value></data>
+  <data name="LinearModelSkip" xml:space="preserve"><value>Omit and list worksheet rows</value></data>
+  <data name="LinearModelReject" xml:space="preserve"><value>Require complete observations</value></data>
+  <data name="LinearModelRangeHint" xml:space="preserve"><value>Capture or enter a rectangle, then validate to discover its columns. Choose model roles and validate again before running.</value></data>
+  <data name="LinearModelUseSelection" xml:space="preserve"><value>Read current selection</value></data>
+  <data name="LinearModelValidate" xml:space="preserve"><value>Validate linear model input</value></data>
+  <data name="LinearModelDesign" xml:space="preserve"><value>Validated model design</value></data>
+  <data name="LinearModelDesignSummary" xml:space="preserve"><value>{0} observations; rank {1}; residual df {2}; {3} omitted rows.</value></data>
+  <data name="LinearModelDesignDetails" xml:space="preserve"><value>Terms, design columns and factor levels</value></data>
+  <data name="LinearModelRunHint" xml:space="preserve"><value>Validate the current formula and data before running. Inspect the result and destination before writing.</value></data>
 </root>

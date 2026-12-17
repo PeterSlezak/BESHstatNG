@@ -29,6 +29,7 @@
     <Folder Include="TestData\Survival\" />
   </ItemGroup>
   <ItemGroup>
+    <None Update="TestData\NIST_LLS\filip_*.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestData\ShapiroWilk\*.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestData\AndersonDarling\*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestData\Friedman51\*.tsv" CopyToOutputDirectory="PreserveNewest" />

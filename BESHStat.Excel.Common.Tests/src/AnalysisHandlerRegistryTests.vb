@@ -22,10 +22,10 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub Registry_CoversEveryImplementedDescriptorAndBothInputShapes()
         AnalysisHandlerRegistry.ValidateRegistrations(AnalysisCatalog.All, AnalysisHandlerRegistry.All)
-        Assert.AreEqual(72, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(74, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Select(Function(h) h.InputType).ToArray())
-        Assert.AreEqual(36, AnalysisCatalog.All.Count)
+        Assert.AreEqual(37, AnalysisCatalog.All.Count)
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
             AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.PairedTTest).Select(Function(h) h.InputType).ToArray())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
@@ -88,6 +88,12 @@ Public Class AnalysisHandlerRegistryTests
                     SharedAnalysisApplicationService.Run(descriptor.Id, AdmitBlocks(blockRange), options), descriptor.Id)
                 Continue For
             End If
+            If descriptor.Id = AnalysisIds.LinearModel Then
+                Dim lmRange = LinearModelRange()
+                CompareResults(SharedAnalysisApplicationService.Run(descriptor.Id, lmRange, options),
+                    SharedAnalysisApplicationService.Run(descriptor.Id, AdmitLinearModel(lmRange), options), descriptor.Id)
+                Continue For
+            End If
             If descriptor.Id.StartsWith("sample-size.", StringComparison.Ordinal) Then
                 Dim shapes = SampleSizeShapes(descriptor.Id)
                 CompareResults(SharedAnalysisApplicationService.Run(descriptor.Id, shapes.Item1, options),
@@ -130,11 +136,28 @@ Public Class AnalysisHandlerRegistryTests
             If descriptor.Id.StartsWith("contingency.", StringComparison.Ordinal) Then admitted = CategoricalShapes(descriptor.Id).Item2
             If descriptor.Id.StartsWith("agreement.", StringComparison.Ordinal) Then admitted = AgreementShapes(descriptor.Id).Item2
             If descriptor.Id.StartsWith("sample-size.", StringComparison.Ordinal) Then admitted = SampleSizeShapes(descriptor.Id).Item2
+            If descriptor.Id = AnalysisIds.LinearModel Then admitted = AdmitLinearModel(LinearModelRange())
             Dim withNull As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, admitted)
             Dim withDefaults As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, admitted, descriptor.CreateDefaultOptions())
             CompareResults(withNull, withDefaults, descriptor.Id)
         Next
     End Sub
+
+    Private Shared Function LinearModelRange() As SpreadsheetRangeData
+        Dim range As New SpreadsheetRangeData With {.WorksheetName = "Source", .Address = "A1:B6", .RowCount = 6, .ColumnCount = 2}
+        range.Rows.Add(New List(Of SpreadsheetCellValue) From {SpreadsheetCellValue.TextCell("Y"), SpreadsheetCellValue.TextCell("X")})
+        Dim response = {1R, 3R, 4R, 8R, 9R}
+        For row As Integer = 0 To 4
+            range.Rows.Add(New List(Of SpreadsheetCellValue) From {SpreadsheetCellValue.NumberCell(response(row)), SpreadsheetCellValue.NumberCell(row)})
+        Next
+        Return range
+    End Function
+
+    Private Shared Function AdmitLinearModel(range As SpreadsheetRangeData) As PreparedLinearModelInput
+        Dim prepared = LinearModelApplicationService.Prepare(range, New SpreadsheetModelParseOptions With {.Missing = SpreadsheetIncompleteObservationPolicy.Skip})
+        Assert.IsTrue(prepared.Success)
+        Return prepared.Data
+    End Function
 
     Private Shared Function SampleSizeShapes(id As String) As (SpreadsheetAnalysisInput, SpreadsheetAnalysisInput)
         Dim method As SampleSizePlanningMethod
@@ -277,7 +300,7 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub DocumentationOnlyMethodsCannotDispatch()
         Assert.AreEqual(76, GeneratedMethodMetadata.All.Count)
-        Assert.AreEqual(36, AnalysisCatalog.All.Count)
+        Assert.AreEqual(37, AnalysisCatalog.All.Count)
         Dim docsOnly As AnalysisMethodMetadata = GeneratedMethodMetadata.All.First(Function(m) m.AnalysisId Is Nothing)
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         Assert.ThrowsException(Of NotSupportedException)(

@@ -1,4 +1,4 @@
-﻿Option Strict On
+Option Strict On
 Option Explicit On
 
 Imports System
@@ -88,7 +88,7 @@ Namespace regression
     '''   <item><description>
     '''     T-based inference (p-values and confidence intervals) uses the Student t distribution functions in
     '''     <see cref="Distributions"/> (e.g., <see cref="Distributions.T_CDF"/> and <see cref="Distributions.T_Inv"/>).
-    '''     Overall model F-tests use <see cref="Distributions.F_CDF"/>.
+    '''     Overall model F-tests use <see cref="Distributions.F_RT"/>.
     '''   </description></item>
     '''   <item><description>
     '''     Tabular outputs are returned as <see cref="ResultTable"/> instances for consistent printing/export within the project.
@@ -153,6 +153,13 @@ Namespace regression
         Private pJackknifeResidual() As Double
         Private pCooksD() As Double
         Private pCovariance(,) As Double
+        Private covarianceFactor As LinearModelQr
+        Private weightedDesign As LinearModelWeightedDesign
+        Private normalizedResidualSum As LinearModelNumber
+        Private normalizedMse As LinearModelNumber
+        Private fittedCoefficients() As LinearModelNumber
+        Private polynomialColumns As LinearModelPolynomialColumn() = Array.Empty(Of LinearModelPolynomialColumn)()
+
 
         'Model scalars
         Private pSSE As Double
@@ -224,7 +231,17 @@ Namespace regression
                     Optional varNames() As String = Nothing,
                     Optional RowNums() As Integer = Nothing,
                     Optional weights() As Double = Nothing)
+            Data(dataMatrix, varNames, RowNums, weights, Nothing)
+        End Sub
 
+        Public Sub Data(dataMatrix(,) As Double, varNames() As String, rowNums() As Integer, weights() As Double,
+                        authoredPowers As IEnumerable(Of LinearModelPolynomialColumn))
+            results = Nothing
+            pCovariance = Nothing
+            covarianceFactor = Nothing
+            pFitted = Nothing
+            pResiduals = Nothing
+            polynomialColumns = If(authoredPowers, Enumerable.Empty(Of LinearModelPolynomialColumn)()).ToArray()
             If dataMatrix Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(dataMatrix)))
             Me.pData = dataMatrix
 
@@ -325,13 +342,18 @@ Namespace regression
         ''' </remarks>
         Public ReadOnly Property Covariance() As Double(,)
             Get
+                If pCovariance Is Nothing AndAlso covarianceFactor IsNot Nothing Then
+                    Dim ignored As Double() = Nothing
+                    covarianceFactor.Inference(pDFResid, True, ignored, pCovariance)
+                    covarianceFactor = Nothing
+                End If
                 Return pCovariance
             End Get
         End Property
 
         ''' <summary>Gets the overall ANOVA table (Model/Residuals/Total) as a <see cref="ResultTable"/>.</summary>
         ''' <remarks>
-        ''' The overall F-test uses <see cref="Distributions.F_CDF"/>. For intercept-only models, df_model = 0 and F is undefined.
+        ''' The overall F-test uses <see cref="Distributions.F_RT"/>. For intercept-only models, df_model = 0 and F is undefined.
         ''' </remarks>
         Public ReadOnly Property AnovaOverall_toPrint() As ResultTable
             Get
@@ -463,6 +485,41 @@ Namespace regression
         End Function
 
         ''' <summary>
+        ''' Tests each fitted term after all terms except its strict supersets. Both
+        ''' nested models omit those supersets and use the full fit's residual mean square.
+        ''' </summary>
+        Public Function MarginalTermAnova(containingColumns As IReadOnlyDictionary(Of String, Integer())) As ResultTable
+            If results Is Nothing Then Throw New InvalidOperationException("Model is not fitted.")
+            Dim keys = containingColumns.Keys.ToArray()
+            Dim labels = keys.Concat({"Residuals"}).ToArray()
+            Dim body(keys.Length, 4) As Object
+            Dim allColumns = Enumerable.Range(0, p).ToArray()
+            For index As Integer = 0 To keys.Length - 1
+                Dim term = keys(index)
+                Dim tested = termGroups(term)
+                Dim large = allColumns.Except(containingColumns(term)).ToArray()
+                Dim small = large.Except(tested).ToArray()
+                Dim sseLarge = SSEForColumns(large)
+                Dim sseSmall = SSEForColumns(small)
+                Dim values = TermInference(sseSmall, sseLarge, large.Length - small.Length)
+                For col As Integer = 0 To 4
+                    body(index, col) = values(col)
+                Next
+            Next
+            body(keys.Length, 0) = pDFResid
+            body(keys.Length, 1) = pSSE
+            body(keys.Length, 2) = pMSE
+            Dim table As New ResultTable
+            table.AddTitle("ANOVA (TypeII)")
+            table.AddHeaderTopRow({"df", "SS", "MS", "F", "p"})
+            table.AddHeaderLeftRow(labels)
+            table.SetBody(body)
+            table.AddPvalueToFormat(5)
+            AddPredictorCodingFootnotes(table)
+            Return table
+        End Function
+
+        ''' <summary>
         ''' Fits the linear model using OLS/WLS and computes coefficients, inference, diagnostics, ANOVA tables, and VIFs.
         ''' </summary>
         ''' <param name="includeIntercept">
@@ -484,7 +541,7 @@ Namespace regression
         ''' <para>
         ''' The fitted coefficients solve:
         ''' <c>β̂ = argmin_β Σ_i w_i (y_i − x_i'β)^2</c>.
-        ''' This is computed by <see cref="MatrixStatisticsCore.FitWeightedLeastSquares"/>.
+        ''' A column-scaled, pivoted Householder factorization solves the weighted design.
         ''' </para>
         ''' <para><b>Sums of squares</b></para>
         ''' <para>
@@ -503,7 +560,7 @@ Namespace regression
         ''' <para>
         ''' Degrees of freedom: <c>df_resid = n − p</c>, <c>df_model = p−1</c> when an intercept is present (else <c>df_model = p</c>).
         ''' Mean squares: <c>MSE = SSE/df_resid</c>, <c>MSR = SSR/df_model</c>.
-        ''' Overall F statistic: <c>F = MSR/MSE</c> with p-value <c>1 − F_CDF(F; df_model, df_resid)</c>.
+        ''' Overall F statistic: <c>F = MSR/MSE</c> with p-value <c>F_RT(F; df_model, df_resid)</c>.
         ''' For intercept-only models, <c>df_model = 0</c> and the F-test is not defined (reported as NaN/blank).
         ''' </para>
         ''' <para><b>Coefficient inference</b></para>
@@ -535,7 +592,7 @@ Namespace regression
         ''' <para><b>VIF</b></para>
         ''' <para>
         ''' Variance inflation factors are computed from the inverse of the weighted predictor correlation matrix (excluding the intercept):
-        ''' <c>VIF_j = (R^{-1})_{jj}</c>. The inversion uses <see cref="MatrixDecompositionCore.InvertMatrix"/>.
+        ''' <c>VIF_j = (R^{-1})_{jj}</c>. Triangular solves compute this diagonal from the weighted QR factorization.
         ''' If the correlation matrix is singular or not positive definite, VIFs are reported as <c>+∞</c>.
         ''' The same output table also reports coefficient-level partial correlations, computed as
         ''' <c>r_partial,j = t_j / sqrt(t_j² + df_resid)</c>.
@@ -591,80 +648,53 @@ Namespace regression
             'term groups (used only for term-wise ANOVA)
             termGroups = BuildDefaultTermGroups(includeIntercept, pPredictors, customTermGroups)
 
-            '=== Fit via MinimalWLS ===
-            Dim params As Double(,) = MatrixStatisticsCore.FitWeightedLeastSquares(y, X, w)
-
-            Dim beta(p - 1) As Double
-            Dim seFromMinimal(p - 1) As Double
-            For j As Integer = 0 To p - 1
-                beta(j) = params(j, 0)
-                seFromMinimal(j) = params(j, 1)
-            Next
-
-            'Predicted / residuals
-            Dim yhat() As Double = Predict1D(X, beta)
-            Dim resid() As Double = MatrixArithmeticCore.Subtract(y, yhat)
-            Me.pFitted = yhat
-            Me.pResiduals = resid
-
-            'SSE
-            Dim sse As Double = 0.0
-            For i As Integer = 0 To n - 1
-                sse += w(i) * resid(i) * resid(i)
-            Next
-
-            'SST (centered if intercept present; uncentered if no intercept)
-            Dim sst As Double
-            If includeIntercept Then
-                Dim ybarW As Double = WeightedMean(y, w)
-                sst = 0.0
-                For i As Integer = 0 To n - 1
-                    Dim dy As Double = y(i) - ybarW
-                    sst += w(i) * dy * dy
-                Next
-            Else
-                'uncentered total SS
-                sst = 0.0
-                For i As Integer = 0 To n - 1
-                    sst += w(i) * y(i) * y(i)
-                Next
-            End If
-
-            Dim ssr As Double = sst - sse
             Dim dfResid As Integer = n - p
+            If p = 0 Then Throw New InvalidOperationException("The linear-model design has no columns.")
             If dfResid <= 0 Then CoreServices.Errors.LogAndThrow(New InvalidOperationException("Insufficient degrees of freedom: n - p <= 0."))
+
+            Dim powers As New Dictionary(Of Integer, LinearModelPolynomialColumn)
+            For Each power In polynomialColumns
+                If power Is Nothing OrElse power.PredictorIndex < 0 OrElse power.PredictorIndex >= pPredictors OrElse
+                    power.RowCount <> n Then Throw New ArgumentException("Invalid authored polynomial column.")
+                powers.Add(power.PredictorIndex + colOffset, power)
+            Next
+            weightedDesign = New LinearModelWeightedDesign(X, y, w, powers)
+            Dim factor As New LinearModelQr(weightedDesign, Enumerable.Range(0, p).ToArray(), includeIntercept)
+            fittedCoefficients = factor.Coefficients()
+            Dim beta = fittedCoefficients.Select(Function(value) value.Value).ToArray()
+            Dim weightedResidual = factor.ResidualVector()
+            ReDim pFitted(n - 1), pResiduals(n - 1)
+            For i As Integer = 0 To n - 1
+                Dim er = weightedResidual(i) / weightedDesign.RootWeights(i) * weightedDesign.ResponseScale
+                pResiduals(i) = er.Value
+                pFitted(i) = (New LinearModelNumber(y(i)) - er).Value
+            Next
+
+            normalizedResidualSum = factor.ResidualSum
+            Dim total = weightedDesign.NullSumOfSquares(includeIntercept)
+            Dim explained = NestedDifference(total, normalizedResidualSum)
+            normalizedMse = normalizedResidualSum / CDbl(dfResid)
+            Dim sse = weightedDesign.SumOfSquares(normalizedResidualSum)
+            Dim sst = weightedDesign.SumOfSquares(total)
+            Dim ssr = weightedDesign.SumOfSquares(explained)
             Dim dfModel As Integer = If(includeIntercept, p - 1, p)
-            Dim dfTotal As Integer = If(includeIntercept, n - 1, n) 'common convention for uncentered total
-
-            Dim mse As Double = sse / dfResid
-            Dim rmse As Double = Math.Sqrt(mse)
-
-            Dim r2 As Double = If(sst > 0, 1.0 - (sse / sst), 0.0)
-            Dim adjR2 As Double = If(dfTotal > 0, 1.0 - (1.0 - r2) * (dfTotal / dfResid), Double.NaN)
+            Dim dfTotal As Integer = If(includeIntercept, n - 1, n)
+            Dim mse = weightedDesign.SumOfSquares(normalizedMse)
+            Dim rmse = Math.Sqrt(mse)
+            Dim r2 As Double = If(total.Value > 0, (explained / total).Value, 0.0R)
+            Dim adjR2 As Double = If(dfTotal > 0, 1.0R - (1.0R - r2) * (dfTotal / dfResid), Double.NaN)
 
             Me.pSSE = sse : Me.pSST = sst : Me.pSSR = ssr
             Me.pMSE = mse : Me.pRMSE = rmse
             Me.pRSquared = r2 : Me.pAdjRSquared = adjR2
             Me.pDFModel = dfModel : Me.pDFResid = dfResid : Me.pDFTotal = dfTotal
 
-            'Covariance: mse*(X'WX)^-1 using your MatInv
-            Dim cov(,) As Double = Nothing
-            If bReturnCov OrElse bComputeResiduals Then
-                Dim invXtWX As Double(,) = InvertXtWX(X, w)
-                cov = MatrixArithmeticCore.Multiply(invXtWX, mse) 'ScaleMatrix(invXtWX, mse)
-            End If
-            Me.pCovariance = cov
+            Dim se As Double() = Nothing
+            factor.Inference(dfResid, bReturnCov, se, pCovariance)
+            covarianceFactor = If(bComputeResiduals AndAlso Not bReturnCov, factor, Nothing)
 
-            'Inference (use covariance diagonal)
-            Dim se(p - 1) As Double
-            For j As Integer = 0 To p - 1
-                se(j) = If(cov Is Nothing, params(j, 1), Math.Sqrt(Math.Max(0.0, cov(j, j))))
-            Next
-
-            'Overall F-test (also shown in overall ANOVA)
-            Dim msr As Double = If(dfModel > 0, ssr / dfModel, Double.NaN)
-            Dim fStat As Double = If(dfModel > 0 AndAlso mse > 0, msr / mse, Double.NaN)
-            Dim pStat As Double = If(dfModel > 0 AndAlso mse > 0, 1.0 - Global.BESHStatNG.Core.distributions.F_CDF(fStat, Convert.ToDouble(dfModel), Convert.ToDouble(dfResid)), Double.NaN)
+            Dim fStat = FStatistic(explained, dfModel)
+            Dim pStat = Global.BESHStatNG.Core.distributions.F_RT(fStat, dfModel, dfResid)
 
             'Gaussian LL/AIC/BIC (common convention)
             Dim sigma2ML As Double = Math.Max(sse / n, 1.0E-300R)
@@ -674,27 +704,21 @@ Namespace regression
 
             Me.pLogLik = ll : Me.pAIC = aic : Me.pBIC = bic
 
-            'Diagnostics
-            Dim leverage() As Double = Nothing
-            Dim stdRes() As Double = Nothing
-            Dim cooks() As Double = Nothing
-            If bComputeResiduals Then
-                If cov Is Nothing Then CoreServices.Errors.LogAndThrow(New InvalidOperationException("Covariance is required for diagnostics."))
-                ComputeDiagnostics(X, w, cov, mse)
-            End If
+            pLeverage = Nothing : pStdResidual = Nothing : pCooksD = Nothing : pJackknifeResidual = Nothing
+            If bComputeResiduals Then ComputeDiagnostics(factor, weightedResidual)
 
             '==== Build ResultTables ====
             pAnovaOverall = BuildOverallAnovaTable(ssr, sse, sst, dfModel, dfResid, dfTotal, mse, fStat, pStat)
-            pVIF = ComputeVIFTable_toPrint(X, w, includeIntercept, beta, se, dfResid) 'VIF + partial correlations
+            pVIF = ComputeVIFTable_toPrint(factor, includeIntercept, beta, se, dfResid)
 
             'Optional term ANOVA (Type I and Type III only)
             If computeTermAnova = TermSumOfSquaresType.TypeI Then
-                pAnovaTypeI = BuildTermAnova_toPrint(TermSumOfSquaresType.TypeI, includeIntercept, mse, dfResid)
+                pAnovaTypeI = BuildTermAnova_toPrint(TermSumOfSquaresType.TypeI, includeIntercept)
             Else
                 pAnovaTypeI = Nothing
             End If
             If computeTermAnova = TermSumOfSquaresType.TypeIII Then
-                pAnovaTypeIII = BuildTermAnova_toPrint(TermSumOfSquaresType.TypeIII, includeIntercept, mse, dfResid)
+                pAnovaTypeIII = BuildTermAnova_toPrint(TermSumOfSquaresType.TypeIII, includeIntercept)
             Else
                 pAnovaTypeIII = Nothing
             End If
@@ -751,7 +775,7 @@ Namespace regression
         ''' <param name="dfTotal">Total degrees of freedom (typically <c>n − 1</c> with intercept).</param>
         ''' <param name="mse">Mean squared error, <c>MSE = SSE / dfResid</c>.</param>
         ''' <param name="fStat">Overall F statistic, <c>F = (SSR/dfModel) / MSE</c> (undefined when <c>dfModel = 0</c>).</param>
-        ''' <param name="pStat">Overall model p-value computed from <see cref="Distributions.F_CDF"/>.</param>
+        ''' <param name="pStat">Overall model p-value computed from <see cref="Distributions.F_RT"/>.</param>
         ''' <returns>A <see cref="ResultTable"/> containing the overall ANOVA decomposition and F-test.</returns>
         ''' <remarks>
         ''' <para>
@@ -879,12 +903,11 @@ Namespace regression
         '''   </item>
         ''' </list>
         ''' <para>
-        ''' Reduced-model fits are performed using <see cref="MatrixStatisticsCore.FitWeightedLeastSquares(Double(), Double(,), Double())"/> inside <see cref="SSEForDesign"/>.
-        ''' F-tests use <see cref="Distributions.F_CDF"/>.
+        ''' Reduced models factor subsets of the same accepted weighted design.
+        ''' F-tests use <see cref="Distributions.F_RT"/>.
         ''' </para>
         ''' </remarks>
-        Private Function BuildTermAnova_toPrint(ssType As TermSumOfSquaresType, includeIntercept As Boolean,
-                                           mseFull As Double, dfResidFull As Integer) As ResultTable
+        Private Function BuildTermAnova_toPrint(ssType As TermSumOfSquaresType, includeIntercept As Boolean) As ResultTable
 
             Dim termKeys As List(Of String) = termGroups.Keys.
             Where(Function(k) Not String.Equals(k, "Intercept", StringComparison.OrdinalIgnoreCase)).ToList()
@@ -892,8 +915,6 @@ Namespace regression
             Dim t As New ResultTable
             t.AddTitle($"ANOVA ({ssType})")
             t.AddHeaderTopRow({"df", "SS", "MS", "F", "p"})
-
-            Dim sseFull As Double = SSEForDesign(X)
 
             Dim rows As New List(Of String)()
             Dim vals As New List(Of Object())()
@@ -904,7 +925,7 @@ Namespace regression
                     Dim includedCols As New List(Of Integer)
                     If includeIntercept Then includedCols.Add(0)
 
-                    Dim ssePrev As Double = SSEForColumns(includedCols.ToArray())
+                    Dim ssePrev = SSEForColumns(includedCols.ToArray())
                     Dim dfPrev As Integer = includedCols.Count
 
                     For Each term As String In termKeys
@@ -912,17 +933,11 @@ Namespace regression
                         Dim newCols As New List(Of Integer)(includedCols)
                         newCols.AddRange(colsThis.Where(Function(c) Not newCols.Contains(c)))
 
-                        Dim sseNew As Double = SSEForColumns(newCols.ToArray())
+                        Dim sseNew = SSEForColumns(newCols.ToArray())
                         Dim dfNew As Integer = newCols.Count
 
-                        Dim ssTerm As Double = ssePrev - sseNew
-                        Dim dfTerm As Integer = dfNew - dfPrev
-                        Dim msTerm As Double = If(dfTerm > 0, ssTerm / dfTerm, Double.NaN)
-                        Dim fTerm As Double = If(dfTerm > 0, msTerm / mseFull, Double.NaN)
-                        Dim pTerm As Double = If(dfTerm > 0, 1.0 - Global.BESHStatNG.Core.distributions.F_CDF(fTerm, Convert.ToDouble(dfTerm), Convert.ToDouble(dfResidFull)), Double.NaN)
-
                         rows.Add(term)
-                        vals.Add(New Object() {dfTerm, ssTerm, msTerm, fTerm, pTerm})
+                        vals.Add(TermInference(ssePrev, sseNew, dfNew - dfPrev))
 
                         includedCols = newCols
                         ssePrev = sseNew
@@ -936,15 +951,8 @@ Namespace regression
                         Dim dropCols As Integer() = termGroups(term)
                         Dim keepCols As Integer() = fullCols.Where(Function(c) Not dropCols.Contains(c)).ToArray()
 
-                        Dim sseReduced As Double = SSEForColumns(keepCols)
-                        Dim ssTerm As Double = sseReduced - sseFull
-                        Dim dfTerm As Integer = dropCols.Length
-                        Dim msTerm As Double = ssTerm / dfTerm
-                        Dim fTerm As Double = msTerm / mseFull
-                        Dim pTerm As Double = 1.0 - Global.BESHStatNG.Core.distributions.F_CDF(fTerm, Convert.ToDouble(dfTerm), Convert.ToDouble(dfResidFull))
-
                         rows.Add(term)
-                        vals.Add(New Object() {dfTerm, ssTerm, msTerm, fTerm, pTerm})
+                        vals.Add(TermInference(SSEForColumns(keepCols), normalizedResidualSum, dropCols.Length))
                     Next
 
                 Case Else
@@ -953,7 +961,7 @@ Namespace regression
 
             'Add residual row
             rows.Add("Residuals")
-            vals.Add(New Object() {dfResidFull, sseFull, mseFull, Nothing, Nothing})
+            vals.Add(New Object() {pDFResid, pSSE, pMSE, Nothing, Nothing})
 
             t.AddHeaderLeftRow(rows.ToArray())
 
@@ -970,92 +978,60 @@ Namespace regression
             Return t
         End Function
 
-        ''' <summary>
-        ''' Computes the weighted residual sum of squares (SSE) for a submodel defined by a subset of columns of <c>X</c>.
-        ''' </summary>
-        ''' <param name="cols">Indices of columns to include from the full design matrix <c>X</c>.</param>
-        ''' <returns>The weighted SSE for the submodel.</returns>
-        ''' <remarks>
-        ''' This method forms a submatrix <c>X_sub</c> and calls <see cref="SSEForDesign"/> to refit via WLS and compute SSE.
-        ''' </remarks>
-        Private Function SSEForColumns(cols As Integer()) As Double
-            Dim Xsub(,) As Double = SubMatrixColumns(X, cols)
-            Return SSEForDesign(Xsub)
+        ''' <summary>Prepares the sequential term table using the retained full model and residual mean square.</summary>
+        Public Function SequentialTermAnova() As ResultTable
+            If results Is Nothing Then Throw New InvalidOperationException("Model is not fitted.")
+            Return If(pAnovaTypeI, BuildTermAnova_toPrint(TermSumOfSquaresType.TypeI, pIncludeIntercept))
         End Function
 
-        ''' <summary>
-        ''' Fits a WLS/OLS model for a given design matrix and returns its weighted residual sum of squares (SSE).
-        ''' </summary>
-        ''' <param name="Xdesign">Design matrix to fit (may be the full matrix or a reduced submatrix).</param>
-        ''' <returns>Weighted residual sum of squares, <c>SSE = Σ wᵢ (yᵢ − ŷᵢ)²</c>.</returns>
-        ''' <remarks>
-        ''' <para>
-        ''' Coefficients are computed using <see cref="MatrixStatisticsCore.FitWeightedLeastSquares(Double(), Double(,), Double())"/> and predictions using <see cref="Predict1D"/>.
-        ''' This function is the computational core used by term-wise ANOVA (Type I/III), where many reduced models are fit.
-        ''' </para>
-        ''' </remarks>
-        Private Function SSEForDesign(Xdesign(,) As Double) As Double
-            Dim params As Double(,) = MatrixStatisticsCore.FitWeightedLeastSquares(y, Xdesign, w)
-            Dim betaLocal() As Double = ArrayUtilities.GetColumn(params, 0)
-            Dim yhat() As Double = Predict1D(Xdesign, betaLocal)
+        Private Function SSEForColumns(columns As Integer()) As LinearModelNumber
+            If columns.Length = p Then Return normalizedResidualSum
+            Dim hasIntercept = pIncludeIntercept AndAlso columns.Contains(0)
+            If columns.Length = If(hasIntercept, 1, 0) Then Return weightedDesign.NullSumOfSquares(hasIntercept)
+            Return New LinearModelQr(weightedDesign, columns, hasIntercept).ResidualSum
+        End Function
 
-            Dim sse As Double = 0.0
+        Private Shared Function NestedDifference(largerResidual As LinearModelNumber, smallerResidual As LinearModelNumber) As LinearModelNumber
+            Dim change = largerResidual - smallerResidual
+            ' A theoretically nonnegative difference may be negative within the
+            ' error of a two-component projection. Material negatives stay invalid.
+            If change.Value < 0.0R AndAlso -change.Value <= 1.0E-28R * Math.Max(largerResidual.Value, smallerResidual.Value) Then
+                Return 0.0R
+            End If
+            Return change
+        End Function
+
+        Private Function FStatistic(normalizedSS As LinearModelNumber, df As Integer) As Double
+            If df <= 0 OrElse normalizedSS.Value < 0.0R OrElse normalizedMse.Value <= 0.0R Then Return Double.NaN
+            Return ((normalizedSS / CDbl(df)) / normalizedMse).Value
+        End Function
+
+        Private Function TermInference(smallerModel As LinearModelNumber, largerModel As LinearModelNumber, df As Integer) As Object()
+            Dim change = NestedDifference(smallerModel, largerModel)
+            Dim ss = weightedDesign.SumOfSquares(change)
+            If df <= 0 OrElse change.Value < 0.0R OrElse Not LinearModelWeightedDesign.Finite(ss) Then
+                Return New Object(4) {}
+            End If
+            Dim statistic = FStatistic(change, df)
+            Dim probability = Global.BESHStatNG.Core.distributions.F_RT(statistic, df, pDFResid)
+            Return {df, ss, ss / df, statistic, probability}
+        End Function
+
+        Private Sub ComputeDiagnostics(factor As LinearModelQr, weightedResidual As LinearModelNumber())
+            Dim complement As LinearModelNumber() = Nothing
+            factor.Leverage(pLeverage, complement)
+            ReDim pStdResidual(n - 1), pCooksD(n - 1), pJackknifeResidual(n - 1)
             For i As Integer = 0 To n - 1
-                Dim r As Double = y(i) - yhat(i)
-                sse += w(i) * r * r
-            Next
-            Return sse
-        End Function
-
-
-        ''' <summary>
-        ''' Computes observation-level diagnostics: leverage, standardized residuals, Cook's distance, and jackknife (PRESS) residuals.
-        ''' </summary>
-        ''' <param name="Xfull">Full design matrix used in the final fit.</param>
-        ''' <param name="wvec">Weights vector <c>w</c> (must be positive).</param>
-        ''' <param name="covBeta">Coefficient covariance matrix <c>Var(β̂) = MSE · (X'WX)^{-1}</c>.</param>
-        ''' <param name="mse">Mean squared error <c>MSE = SSE/(n − p)</c>.</param>
-        ''' <remarks>
-        ''' <para>
-        ''' The diagonal of the WLS hat matrix is computed as:
-        ''' <c>h_ii = w_i · x_i' (X'WX)^{-1} x_i</c>.
-        ''' Standardized residuals are computed as:
-        ''' <c>r_i = e_i · sqrt(w_i) / sqrt(MSE · (1 − h_ii))</c>.
-        ''' Jackknife/deleted (PRESS) residuals are:
-        ''' <c>e_(i) = e_i / (1 − h_ii)</c>.
-        ''' Cook's distance uses the common form:
-        ''' <c>D_i = (e_i² w_i / (p·MSE)) · (h_ii / (1 − h_ii)²)</c>.
-        ''' </para>
-        ''' <para>
-        ''' The inverse information <c>(X'WX)^{-1}</c> is obtained by un-scaling <paramref name="covBeta"/>:
-        ''' <c>(X'WX)^{-1} = Var(β̂) / MSE</c>.
-        ''' </para>
-        ''' </remarks>
-        Private Sub ComputeDiagnostics(Xfull(,) As Double, wvec() As Double, covBeta(,) As Double, mse As Double)
-
-            Dim invXtWX As Double(,) = MatrixArithmeticCore.Multiply(covBeta, 1.0R / mse) 'undo sigma^2 scaling
-            Dim nLocal As Integer = Xfull.GetLength(0)
-            Dim pLocal As Integer = Xfull.GetLength(1)
-
-            ReDim Me.pLeverage(nLocal - 1), Me.pStdResidual(nLocal - 1), Me.pCooksD(nLocal - 1), Me.pJackknifeResidual(nLocal - 1)
-
-            For i As Integer = 0 To nLocal - 1
-                Dim tmp As Double = 0.0
-                For a As Integer = 0 To pLocal - 1
-                    For b As Integer = 0 To pLocal - 1
-                        tmp += Xfull(i, a) * invXtWX(a, b) * Xfull(i, b)
-                    Next
-                Next
-
-                pLeverage(i) = wvec(i) * tmp
-                pLeverage(i) = Math.Min(0.999999, Math.Max(0.0, pLeverage(i)))
-                Dim oneMinus As Double = Math.Max(0.000000000001, 1.0 - pLeverage(i))
-
-                pJackknifeResidual(i) = Me.pResiduals(i) / oneMinus ' Jackknife / deleted (PRESS) residual
-
-                Dim denom As Double = Math.Sqrt(Math.Max(1.0E-300R, mse * oneMinus))
-                pStdResidual(i) = Me.pResiduals(i) * Math.Sqrt(wvec(i)) / denom
-                pCooksD(i) = (Me.pResiduals(i) * Me.pResiduals(i) * wvec(i) / (pLocal * mse)) * (pLeverage(i) / (oneMinus * oneMinus))
+                pStdResidual(i) = Double.NaN
+                pCooksD(i) = Double.NaN
+                pJackknifeResidual(i) = Double.NaN
+                If complement(i).Value = 0.0R Then Continue For
+                pJackknifeResidual(i) = ((weightedResidual(i) / weightedDesign.RootWeights(i)) /
+                    complement(i) * weightedDesign.ResponseScale).Value
+                If normalizedMse.Value <= 0.0R Then Continue For
+                Dim standardized = weightedResidual(i) / LinearModelNumber.Sqrt(normalizedMse * complement(i))
+                pStdResidual(i) = standardized.Value
+                pCooksD(i) = (standardized * standardized * pLeverage(i) / (complement(i) * CDbl(p))).Value
             Next
         End Sub
 
@@ -1085,85 +1061,29 @@ Namespace regression
         ''' <c>r_partial,j = t_j / sqrt(t_j² + df_resid)</c>, preserving the sign of the fitted coefficient.
         ''' </para>
         ''' </remarks>
-        Private Function ComputeVIFTable_toPrint(Xfull(,) As Double, wvec() As Double, includeIntercept As Boolean, beta() As Double, se() As Double, dfResid As Double) As ResultTable
-            Dim t As New ResultTable
-            t.AddTitle("VIF")
-
-            Dim pLocal As Integer = Xfull.GetLength(1)
-            Dim startCol As Integer = If(includeIntercept, 1, 0)
-            Dim m As Integer = pLocal - startCol
-            If m <= 0 Then Return t
-
-            ' Extract predictor matrix Z (skip intercept)
-            Dim Z(n - 1, m - 1) As Double
-            For i As Integer = 0 To n - 1
-                For j As Integer = 0 To m - 1
-                    Z(i, j) = Xfull(i, j + startCol)
-                Next
-            Next
-
-            ' Weighted means
-            Dim mean(m - 1) As Double
-            For j As Integer = 0 To m - 1
-                Dim col() As Double = ArrayUtilities.GetColumn(Z, j)
-                mean(j) = WeightedMean(col, wvec)
-            Next
-
-            ' Weighted covariance matrix
-            Dim wSum As Double = wvec.Sum()
-            Dim covMat(m - 1, m - 1) As Double
-
-            For a As Integer = 0 To m - 1
-                For b As Integer = a To m - 1
-                    Dim acc As Double = 0.0
-                    For i As Integer = 0 To n - 1
-                        Dim da As Double = Z(i, a) - mean(a)
-                        Dim db As Double = Z(i, b) - mean(b)
-                        acc += wvec(i) * da * db
-                    Next
-
-                    acc /= Math.Max(1.0, wSum - 1.0)
-                    covMat(a, b) = acc
-                    covMat(b, a) = acc
-                Next
-            Next
-
-            ' Correlation matrix R
-            Dim R(m - 1, m - 1) As Double
-            For a As Integer = 0 To m - 1
-                For b As Integer = 0 To m - 1
-                    Dim denom As Double = Math.Sqrt(Math.Max(1.0E-300R, covMat(a, a) * covMat(b, b)))
-                    R(a, b) = If(denom > 0, covMat(a, b) / denom, 0.0)
-                Next
-            Next
-
-            ' Invert correlation matrix -> VIF = diag(invR)
-            Dim invR As Double(,)
-            Dim namesOK As Boolean = (pVarNames IsNot Nothing AndAlso pVarNames.Length = m)
-
-            Dim rowNames As New List(Of String)
-            Dim body(m - 1, 1) As Object
-
+        Private Function ComputeVIFTable_toPrint(factor As LinearModelQr, includeIntercept As Boolean, beta() As Double, se() As Double, dfResid As Double) As ResultTable
+            Dim table As New ResultTable
+            table.AddTitle("VIF")
+            Dim first = If(includeIntercept, 1, 0), count = p - first
+            If count <= 0 Then Return table
+            Dim vif As Double()
             Try
-                invR = MatrixDecompositionCore.InvertMatrix(R, "CHOL")
-                For j As Integer = 0 To m - 1
-                    rowNames.Add(If(namesOK, pVarNames(j), $"X{j + 1}"))
-                    body(j, 0) = invR(j, j)
-                    body(j, 1) = PartialCorrelationFromCoefficient(beta, se, j + startCol, dfResid)
-                Next
-            Catch
-                For j As Integer = 0 To m - 1
-                    rowNames.Add(If(namesOK, pVarNames(j), $"X{j + 1}"))
-                    body(j, 0) = Double.PositiveInfinity
-                    body(j, 1) = PartialCorrelationFromCoefficient(beta, se, j + startCol, dfResid)
-                Next
+                ' VIF convention uses centered predictors even in a model without an intercept.
+                If Not includeIntercept Then factor = New LinearModelQr(weightedDesign.Centered(), Enumerable.Range(0, p).ToArray())
+                vif = factor.VarianceInflation(first)
+            Catch ex As InvalidOperationException
+                vif = Enumerable.Repeat(Double.PositiveInfinity, count).ToArray()
             End Try
-
-            t.AddHeaderTopRow({"VIF", "Partial r"})
-            t.AddHeaderLeftRow(rowNames.ToArray())
-            t.SetBody(body)
-
-            Return t
+            Dim names = BuildPredictorNames(count)
+            Dim body(count - 1, 1) As Object
+            For j As Integer = 0 To count - 1
+                body(j, 0) = vif(j)
+                body(j, 1) = PartialCorrelationFromCoefficient(beta, se, j + first, dfResid)
+            Next
+            table.AddHeaderTopRow({"VIF", "Partial r"})
+            table.AddHeaderLeftRow(names)
+            table.SetBody(body)
+            Return table
         End Function
 
         ''' <summary>
@@ -1216,203 +1136,36 @@ Namespace regression
             Return sign / Math.Sqrt(1.0 + (dfResid / (absT * absT)))
         End Function
 
-        ''' <summary>
-        ''' Computes (X' W X)^(-1) using a scaled weighted-design pseudoinverse.
-        ''' The implementation is tuned for numerical stability on ill-conditioned
-        ''' designs (for example Filip / high-degree polynomial regressions).
-        ''' </summary>
-        ''' <param name="Xfull">Full design matrix X (including intercept column if present).</param>
-        ''' <param name="wvec">Observation weights.</param>
-        ''' <returns>The covariance factor (X' W X)^(-1).</returns>
-        Private Function InvertXtWX(Xfull(,) As Double, wvec() As Double) As Double(,)
-            Dim nR As Integer = Xfull.GetLength(0)
-            Dim nC As Integer = Xfull.GetLength(1)
-
-            ' ------------------------------------------------------------
-            ' Detect an intercept column in Xfull.
-            ' If present, keep it unscaled (same convention as RegrL).
-            ' ------------------------------------------------------------
-            Dim hasIntercept As Boolean = False
-            If nC > 0 Then
-                hasIntercept = True
-                For i As Integer = 0 To nR - 1
-                    If Math.Abs(Xfull(i, 0) - 1.0) > 0.000000000000001 Then
-                        hasIntercept = False
-                        Exit For
-                    End If
-                Next
+        ''' <summary>Evaluates a completed model on an already expanded predictor matrix.</summary>
+        Public Function PredictExpanded(predictors(,) As Double, authoredPowers As IEnumerable(Of LinearModelPolynomialColumn),
+                                        Optional offset As Double() = Nothing) As Double()
+            If results Is Nothing Then Throw New InvalidOperationException("Model is not fitted.")
+            Dim first = If(pIncludeIntercept, 1, 0)
+            Dim count = predictors.GetLength(0)
+            If predictors.GetLength(1) + first <> p OrElse (offset IsNot Nothing AndAlso offset.Length <> count) Then
+                Throw New ArgumentException("Prediction inputs do not match the fitted model.")
             End If
-
-            ' ------------------------------------------------------------
-            ' Build weighted design matrix: Xw = sqrt(W) * X
-            ' ------------------------------------------------------------
-            Dim Xw(nR - 1, nC - 1) As Double
-            For i As Integer = 0 To nR - 1
-                Dim sw As Double = Math.Sqrt(wvec(i))
-                For j As Integer = 0 To nC - 1
-                    Xw(i, j) = Xfull(i, j) * sw
+            Dim powers = If(authoredPowers, Enumerable.Empty(Of LinearModelPolynomialColumn)()).ToDictionary(Function(term) term.PredictorIndex)
+            Dim prediction(count - 1) As Double
+            For row As Integer = 0 To count - 1
+                Dim value As LinearModelNumber = If(first = 1, fittedCoefficients(0), New LinearModelNumber(0.0R))
+                For col As Integer = 0 To predictors.GetLength(1) - 1
+                    Dim term As LinearModelPolynomialColumn = Nothing
+                    Dim x As LinearModelNumber = predictors(row, col)
+                    If Not LinearModelWeightedDesign.Finite(x.Value) Then Throw New ArgumentException("Prediction inputs must be finite.")
+                    If powers.TryGetValue(col, term) Then
+                        x = term.Evaluate(row)
+                        If x.Value <> predictors(row, col) Then Throw New ArgumentException("A prediction polynomial does not match the expanded column.")
+                    End If
+                    value += x * fittedCoefficients(col + first)
                 Next
+                If offset IsNot Nothing Then value += offset(row)
+                prediction(row) = value.Value
             Next
-
-            ' ------------------------------------------------------------
-            ' Column scaling around the strict-SVD pseudoinverse:
-            '
-            ' Let XwScaled = Xw * D^{-1}, where D is diagonal with column 2-norms.
-            ' Then:
-            '   (X' W X)^(-1) = D^{-1} * (XwScaled' XwScaled)^(-1) * D^{-1}
-            '
-            ' and for full-column-rank designs:
-            '   (XwScaled' XwScaled)^(-1) = XwScaled^+ * (XwScaled^+)'
-            '
-            ' Keep the intercept column unscaled when present.
-            ' ------------------------------------------------------------
-            Dim XwScaled(nR - 1, nC - 1) As Double, colScale(nC - 1) As Double, invColScale(nC - 1) As Double
-
-            For j As Integer = 0 To nC - 1
-                If hasIntercept AndAlso j = 0 Then
-                    colScale(j) = 1.0
-                Else
-                    'Compensated sum of squares for better accuracy
-                    Dim ss As Double = 0.0
-                    Dim c As Double = 0.0
-                    For i As Integer = 0 To nR - 1
-                        Dim term As Double = Xw(i, j) * Xw(i, j)
-                        Dim yk As Double = term - c
-                        Dim tk As Double = ss + yk
-                        c = (tk - ss) - yk
-                        ss = tk
-                    Next
-
-                    colScale(j) = Math.Sqrt(ss)
-                    If colScale(j) = 0.0 Then colScale(j) = 1.0
-                End If
-
-                invColScale(j) = 1.0 / colScale(j)
-
-                For i As Integer = 0 To nR - 1
-                    XwScaled(i, j) = Xw(i, j) * invColScale(j)
-                Next
-            Next
-
-            ' Strict SVD pseudoinverse on the scaled weighted design matrix
-            Dim XwPlusScaled(,) As Double = MatrixDecompositionCore.ComputePseudoInverse(XwScaled, 0.0R)
-
-            ' ------------------------------------------------------------
-            ' Recover (XwScaled' XwScaled)^(-1) as:
-            '   XwPlusScaled * XwPlusScaled'
-            '
-            ' Compute this explicitly with compensated dot-products instead of
-            ' generic MatrixMult to reduce roundoff in the covariance diagonals.
-            ' ------------------------------------------------------------
-            Dim XtWXinvScaled(nC - 1, nC - 1) As Double
-            Dim nK As Integer = XwPlusScaled.GetLength(1)  ' = nR
-
-            For i As Integer = 0 To nC - 1
-                For j As Integer = i To nC - 1
-                    Dim s As Double = 0.0
-                    Dim c As Double = 0.0
-
-                    For k As Integer = 0 To nK - 1
-                        Dim term As Double = XwPlusScaled(i, k) * XwPlusScaled(j, k)
-                        Dim yk As Double = term - c
-                        Dim tk As Double = s + yk
-                        c = (tk - s) - yk
-                        s = tk
-                    Next
-
-                    XtWXinvScaled(i, j) = s
-                    XtWXinvScaled(j, i) = s
-                Next
-            Next
-
-            ' Transform back to the original scale:
-            ' (X' W X)^(-1) = D^{-1} * XtWXinvScaled * D^{-1}
-            Dim XtWXinv(nC - 1, nC - 1) As Double
-            For i As Integer = 0 To nC - 1
-                For j As Integer = i To nC - 1
-                    Dim v As Double = XtWXinvScaled(i, j) * invColScale(i) * invColScale(j)
-                    XtWXinv(i, j) = v
-                    XtWXinv(j, i) = v
-                Next
-            Next
-
-            ' Final symmetrization to damp tiny numerical asymmetry
-            For i As Integer = 0 To nC - 1
-                For j As Integer = i + 1 To nC - 1
-                    Dim v As Double = 0.5 * (XtWXinv(i, j) + XtWXinv(j, i))
-                    XtWXinv(i, j) = v
-                    XtWXinv(j, i) = v
-                Next
-            Next
-
-            Return XtWXinv
+            Return prediction
         End Function
 
-        '==========================================================
-        ' Glue helpers
-        '==========================================================
-        ''' <summary>
-        ''' Computes fitted values <c>ŷ = X β</c> for a given design matrix and coefficient vector.
-        ''' </summary>
-        ''' <param name="Xdesign">Design matrix <c>X</c>.</param>
-        ''' <param name="beta">Coefficient vector <c>β</c>.</param>
-        ''' <returns>Vector of fitted values <c>ŷ</c>.</returns>
-        ''' <remarks>
-        ''' This method converts <paramref name="beta"/> into a <c>p×1</c> matrix and multiplies using
-        ''' <see cref="MatrixArithmeticCore.Multiply(Double(,), Double(,))"/>, then extracts the single output column using
-        ''' <see cref="ArrayUtilities.GetColumn"/>.
-        ''' </remarks>
-        Private Function Predict1D(Xdesign(,) As Double, beta() As Double) As Double()
-            Dim beta2D(beta.Length - 1, 0) As Double
-            For j As Integer = 0 To beta.Length - 1
-                beta2D(j, 0) = beta(j)
-            Next
 
-            Dim yhat2D As Double(,) = MatrixArithmeticCore.Multiply(Xdesign, beta2D)
-            Return ArrayUtilities.GetColumn(yhat2D, 0)
-        End Function
-
-        ''' <summary>
-        ''' Extracts a submatrix containing only the specified columns from a given 2D array.
-        ''' </summary>
-        ''' <param name="A">Source matrix.</param>
-        ''' <param name="cols">Zero-based column indices to extract.</param>
-        ''' <returns>A matrix with the same number of rows as <paramref name="A"/> and columns given by <paramref name="cols"/>.</returns>
-        ''' <remarks>
-        ''' Used to construct reduced design matrices for term-wise ANOVA refits.
-        ''' </remarks>
-        Private Function SubMatrixColumns(A(,) As Double, cols As Integer()) As Double(,)
-            Dim nR As Integer = A.GetLength(0)
-            Dim nC As Integer = cols.Length
-            Dim out(nR - 1, nC - 1) As Double
-            For i As Integer = 0 To nR - 1
-                For j As Integer = 0 To nC - 1
-                    out(i, j) = A(i, cols(j))
-                Next
-            Next
-            Return out
-        End Function
-
-        ''' <summary>
-        ''' Computes the weighted mean of a vector.
-        ''' </summary>
-        ''' <param name="x">Values.</param>
-        ''' <param name="wvec">Weights (must be non-negative; typically positive).</param>
-        ''' <returns>
-        ''' The weighted mean <c>ȳ_w = (Σ wᵢ xᵢ)/(Σ wᵢ)</c>. If the sum of weights is not positive, returns 0.
-        ''' </returns>
-        ''' <remarks>
-        ''' Used for computing centered total sum of squares and for weighted covariance/correlation in VIF.
-        ''' </remarks>
-        Private Function WeightedMean(x() As Double, wvec() As Double) As Double
-            Dim sw As Double = 0.0, sx As Double = 0.0
-            For i As Integer = 0 To x.Length - 1
-                sw += wvec(i)
-                sx += wvec(i) * x(i)
-            Next
-            If sw <= 0 Then Return 0.0
-            Return sx / sw
-        End Function
 
     End Class
 End Namespace

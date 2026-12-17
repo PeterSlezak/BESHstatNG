@@ -31,7 +31,15 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim advancedSizing = GroupedAnalysisSourceSuccessor.AppendAdvancedSizingEnums(concordance)
         Dim pairedRank = GroupedAnalysisSourceSuccessor.AppendPairedRankEnums(advancedSizing)
         Dim omnibus = GroupedAnalysisSourceSuccessor.AppendBlockedOmnibusEnums(pairedRank)
-        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), omnibus)
+        Dim linearModel = GroupedAnalysisSourceSuccessor.AppendLinearModelEnum(omnibus)
+        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), linearModel)
+        Const linearModelMember As String = "        LinearModel = 37" & vbLf
+        Dim linearModelText = Encoding.UTF8.GetString(linearModel)
+        Dim linearModelInsertion = linearModelText.IndexOf(linearModelMember, StringComparison.Ordinal)
+        Assert.IsTrue(linearModelInsertion >= 0)
+        Assert.AreEqual(linearModelInsertion, linearModelText.LastIndexOf(linearModelMember, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(omnibus, Encoding.UTF8.GetBytes(linearModelText.Remove(linearModelInsertion, linearModelMember.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendLinearModelEnum(pairedRank))
         Dim omnibusText = Encoding.UTF8.GetString(omnibus)
         Const omnibusMembers As String = "        CochranQ = 35" & vbLf & "        SkillingsMack = 36" & vbLf
         Dim omnibusInsertion = omnibusText.IndexOf(omnibusMembers, StringComparison.Ordinal)

@@ -5,6 +5,11 @@ This page describes the `formula=` and `formulaAddressing=` arguments used by re
 This background formula facility is used by supported regression fit UDFs and by
 `BESH.REGR.FORMULA_VALIDATE`, which validates the same formula grammar against a supplied raw predictor matrix.
 
+The [Office linear model editor](../methods/multiple-linear-regression-lm.md#office-worksheet-workflow)
+uses the same parser for right-hand-side formulas and visual effects. It binds the response, optional weights,
+intercept and worksheet column roles separately. Its relative letters address the selected predictor list.
+Factor codes are established from the complete observations in the validated design.
+
 ---
 
 ## Overview
@@ -81,6 +86,8 @@ Currently:
 - the degree must be an integer
 - the degree must be at least `2`
 - polynomial terms are supported only for continuous predictors
+
+In the linear model, formulas and visual effects calculate authored powers from raw predictor values with extra working precision. Coefficients refer to the original powers in the formula. When precomputed powers are supplied as separate main-effect columns, each column is fitted using its captured values. Existing `BESH.REGR.LM_PRED` handles evaluate authored powers using the same basis as the fit.
 
 ### Interaction terms
 

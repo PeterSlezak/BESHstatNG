@@ -33,7 +33,20 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim mannWhitney = MannWhitneySourceSuccessor.Resolve(relative, unpaired)
         Dim normality = AppendNormalityEnum(mannWhitney)
         Dim agreement = AppendAgreementEnums(AppendCategoricalEnums(AppendBlockedEnums(AppendWilcoxonEnum(AppendSpearmanEnum(AppendPairedTTestEnum(AppendVarianceSymmetryEnums(AppendOutlierEnum(normality))))))))
-        Return AppendBlockedOmnibusEnums(AppendPairedRankEnums(AppendAdvancedSizingEnums(AppendKappaLinEnums(AppendDemingBlandAltmanEnums(AppendSampleSizeEnums(agreement))))))
+        Dim omnibus = AppendBlockedOmnibusEnums(AppendPairedRankEnums(AppendAdvancedSizingEnums(AppendKappaLinEnums(AppendDemingBlandAltmanEnums(AppendSampleSizeEnums(agreement))))))
+        Return AppendLinearModelEnum(omnibus)
+    End Function
+    Friend Shared Function AppendLinearModelEnum(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "f374f6da72dd9da2b1c4d01ede25382f9a1ece4ad0c3f27584f958eb1732ef9e",
+                "Retain the exact integrated blocked omnibus predecessor")
+        Const former As String = "        SkillingsMack = 36" & vbLf
+        Const boundary As String = former & "    End Enum" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim position = prior.IndexOf(boundary, StringComparison.Ordinal)
+        Require(position >= 0 AndAlso position = prior.LastIndexOf(boundary, StringComparison.Ordinal), "Exact spreadsheet analysis enum boundary")
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(position + former.Length, "        LinearModel = 37" & vbLf))
+        Require(Hash(successor) = "f5412b781cf670cad7d0e69aebda05f75c16a75efbffb5c43cce2b7290f5e9d2", "Exact linear model enum-only successor")
+        Return successor
     End Function
     Friend Shared Function AppendBlockedOmnibusEnums(predecessor As Byte()) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "9505f782356cde7ac24008dd1be0529d49fcc5c04c33bd17896d9a429da392f1",

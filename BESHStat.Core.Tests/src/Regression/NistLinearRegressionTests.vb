@@ -6,6 +6,8 @@ Imports System.IO
 Imports System.Globalization
 Imports System.Linq
 Imports System.Collections.Generic
+Imports System.Security.Cryptography
+Imports System.Text
 Imports BESHStatNG, BESHStatNG.Core
 
 <TestClass()>
@@ -70,13 +72,19 @@ Public Class NistLinearRegression_Tests
         Dim raw As List(Of Dictionary(Of String, Double)) = LoadCsvAsRows($"nist_lls_{datasetName.ToLowerInvariant()}_data.csv")
         Assert.AreEqual(meta.ObservationCount, raw.Count, $"Unexpected row count for {datasetName}.")
 
-        Dim loaded As Tuple(Of Double(,), String()) = BuildLinearModelData(raw, meta)
-        Dim data(,) As Double = loaded.Item1
-        Dim varNames() As String = loaded.Item2
-
-        Dim lm As New Global.BESHStatNG.Core.regression.LinearModel()
-        lm.Data(data, varNames)
-        lm.Fit(includeIntercept:=meta.IncludeIntercept, computeTermAnova:=Global.BESHStatNG.Core.regression.TermSumOfSquaresType.TypeI)
+        Dim lm As LinearModel
+        If datasetName = "Filip" Then
+            Dim authored = BuildAuthoredFilip(raw, meta.MaxPower)
+            Dim inputs = ReadFilip("authored")
+            CollectionAssert.AreEqual(inputs.Item1.SelectMany(Function(row) row).ToArray(),
+                raw.SelectMany(Function(row) {row("y"), row("x")}).ToArray())
+            lm = FitFilipOptions(authored.Item1, authored.Item2, authored.Item3, authored.Item4, inputs.Item2)
+        Else
+            Dim loaded = BuildLinearModelData(raw, meta)
+            lm = New LinearModel()
+            lm.Data(loaded.Item1, loaded.Item2)
+            lm.Fit(includeIntercept:=meta.IncludeIntercept, computeTermAnova:=TermSumOfSquaresType.TypeI)
+        End If
 
         Dim expected As ReferenceValues = LoadReference(datasetName)
         Dim relTolCoef As Double = GetRelativeTolerance(datasetName, "coef")
@@ -139,6 +147,122 @@ Public Class NistLinearRegression_Tests
 
         Dim actualResidualSd As Double = Math.Sqrt(Math.Max(0.0, numsResidual(2)))
         AssertClose(expected.ResidualStandardDeviation, actualResidualSd, relTolStat, ABS_TOL, $"{datasetName} residual standard deviation")
+    End Sub
+
+    <TestMethod>
+    <TestCategory("LinearModel")>
+    Public Sub FilipExplicitColumnsMatchTheirExactInputReference()
+        Dim inputs = ReadFilip("supplied")
+        Dim data(inputs.Item1.Length - 1, 10) As Double
+        For i As Integer = 0 To inputs.Item1.Length - 1
+            Dim row = inputs.Item1(i)
+            Assert.AreEqual(1.0R, row(1), "Pinned intercept")
+            data(i, 0) = row(0)
+            For j As Integer = 1 To 10
+                data(i, j) = row(j + 1)
+            Next
+        Next
+        Dim names = {"Y"}.Concat(Enumerable.Range(1, 10).Select(Function(i) $"X{i}")).ToArray()
+        FitFilipOptions(data, names, Nothing, Nothing, inputs.Item2)
+    End Sub
+
+    <TestMethod>
+    <TestCategory("LinearModel")>
+    Public Sub FilipFixtureBindingRejectsAnAlteredBitAndWrongReference()
+        Dim lines = File.ReadAllLines(GetTestDataPath("filip_supplied_bits.csv"))
+        Dim held = ReadFilip("supplied").Item2
+        Dim x = lines(1).Split(","c)
+        Dim original = Convert.ToInt64(x(2), 16)
+        x(2) = (original Xor 1L).ToString("X16", CultureInfo.InvariantCulture)
+        lines(1) = String.Join(",", x)
+        Assert.ThrowsException(Of AssertFailedException)(Sub() AssertFilipInputPin(lines, held))
+        Dim authored = File.ReadAllLines(GetTestDataPath("filip_authored_bits.csv"))
+        Assert.ThrowsException(Of AssertFailedException)(Sub() AssertFilipInputPin(authored, held))
+    End Sub
+
+    Private Shared Function BuildAuthoredFilip(raw As List(Of Dictionary(Of String, Double)), degree As Integer) As _
+        Tuple(Of Double(,), String(), Dictionary(Of String, Integer()), List(Of LinearModelPolynomialColumn))
+
+        Dim source(raw.Count - 1, 1) As Object
+        For i As Integer = 0 To raw.Count - 1
+            source(i, 0) = raw(i)("y")
+            source(i, 1) = raw(i)("x")
+        Next
+        Dim imported As New glmData With {.FinalData = source, .nRows = raw.Count, .nCols = 2}
+        Dim catalog = RegressionVariableCatalog.Build({"X"}, {"X"})
+        Dim rhs = "'X' + " & String.Join(" + ", Enumerable.Range(2, degree - 1).Select(Function(i) $"'X'^{i}"))
+        Dim specification As RegressionFormulaDesignSpec = Nothing, errorMessage As String = Nothing
+        Assert.IsTrue(RegressionFormulaParser.TryParseFormulaToDesignSpec(rhs, catalog, specification, errorMessage), errorMessage)
+        Dim data(,) As Double = Nothing, names() As String = Nothing, groups As Dictionary(Of String, Integer()) = Nothing
+        Dim powers As New List(Of LinearModelPolynomialColumn)
+        RegressionDesignCore.BuildExpandedLmDataMatrix(imported, "Y", specification.EffectItems, specification.TermSpecs,
+                                                        True, data, names, groups, Nothing, powers)
+        CollectionAssert.AreEqual(Enumerable.Range(2, degree - 1).ToArray(), powers.Select(Function(power) power.Degree).ToArray())
+        Return Tuple.Create(data, names, groups, powers)
+    End Function
+
+    Private Shared Function ReadFilip(kind As String) As Tuple(Of Double()(), Dictionary(Of String, String()))
+        Dim lines = File.ReadAllLines(GetTestDataPath($"filip_{kind}_bits.csv"))
+        Dim reference = File.ReadLines(GetTestDataPath($"filip_{kind}_fit.csv")).
+            Select(Function(line) line.Split(","c)).
+            ToDictionary(Function(fields) fields(0), Function(fields) fields.Skip(1).ToArray())
+        AssertFilipInputPin(lines, reference)
+        Dim observed = lines.Skip(1).Select(Function(line) line.Split(","c).
+            Select(Function(token) BitConverter.Int64BitsToDouble(Convert.ToInt64(token, 16))).ToArray()).ToArray()
+        Return Tuple.Create(observed, reference)
+    End Function
+
+    Private Shared Sub AssertFilipInputPin(lines As String(), reference As Dictionary(Of String, String()))
+        Using hash = SHA256.Create()
+            Dim digest = hash.ComputeHash(Encoding.ASCII.GetBytes(String.Join(vbLf, lines) & vbLf))
+            Assert.AreEqual(reference("sha256")(0), BitConverter.ToString(digest).Replace("-", "").ToLowerInvariant(),
+                            "Filip input bits and frozen reference must have the same identity.")
+        End Using
+    End Sub
+
+    Private Shared Function FitFilipOptions(data(,) As Double, names As String(), groups As Dictionary(Of String, Integer()),
+                                           powers As List(Of LinearModelPolynomialColumn), reference As Dictionary(Of String, String())) As LinearModel
+        Dim fit As LinearModel = Nothing
+        For Each residuals In {False, True}
+            For Each covariance In {False, True}
+                fit = New LinearModel With {.bComputeResiduals = residuals, .bReturnCov = covariance}
+                fit.Data(data, names, Nothing, Nothing, powers)
+                fit.Fit(True, groups, TermSumOfSquaresType.TypeI)
+                CheckFilipVector(reference("beta"), fit.results.Coeffs_est, "coefficient")
+                CheckFilipVector(reference("se"), fit.results.Coeffs_SEs, "SE")
+                Dim actual = fit.AnovaOverall_toPrint.returnSelf()
+                For Each row In {"model", "error", "total"}
+                    Dim index = FindRowByLabel(actual, If(row = "error", "Residuals", row))
+                    CheckFilipVector(reference(row), GetNumericValuesFromRow(actual, index).ToArray(), row)
+                Next
+                Dim errorRow = FindRowByLabel(actual, "Residuals")
+                CheckFilipVector(reference("fit"), {CDbl(fit.results.ModelTableVals(4, 0)),
+                    Math.Sqrt(CDbl(actual(errorRow, 3)))}, "fit")
+                If covariance Then
+                    Dim matrix = fit.Covariance
+                    For i As Integer = 0 To 10
+                        Dim row = i
+                        CheckFilipVector(reference($"cov{i}"), Enumerable.Range(0, 11).Select(Function(j) matrix(row, j)).ToArray(), $"covariance {i}")
+                    Next
+                End If
+                If residuals Then
+                    Dim influence = fit.AllResiduals_toPrint
+                    For i As Integer = 0 To data.GetLength(0) - 1
+                        Dim row = i + 1
+                        CheckFilipVector(reference($"diag{i}"), Enumerable.Range(0, 6).Select(Function(j) CDbl(influence(row, j))).ToArray(), $"observation {i}")
+                    Next
+                End If
+            Next
+        Next
+        Return fit
+    End Function
+
+    Private Shared Sub CheckFilipVector(reference As String(), actual As Double(), field As String)
+        Assert.AreEqual(reference.Length, actual.Length, field)
+        For i As Integer = 0 To reference.Length - 1
+            Dim expected = ParseDoubleInvariant(reference(i))
+            Assert.AreEqual(expected, actual(i), Math.Abs(expected) * 2.0E-12R, $"{field} [{i}]")
+        Next
     End Sub
 
     Private Shared Function GetTestDataPath(fileName As String) As String

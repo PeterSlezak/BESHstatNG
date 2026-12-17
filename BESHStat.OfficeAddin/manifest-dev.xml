@@ -968,9 +968,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshLinearModel</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btm7_2GLM">
                       <Label resid="M45.Label" />
@@ -1730,7 +1730,7 @@
         <bt:String id="M43.Title" DefaultValue="Cox Regression" />
         <bt:String id="C6.Label" DefaultValue="Regression" />
         <bt:String id="C6.Title" DefaultValue="Regression" />
-        <bt:String id="M44.Label" DefaultValue="Multiple Linear Regression (LM) (not yet available)" />
+        <bt:String id="M44.Label" DefaultValue="Multiple Linear Regression (LM)" />
         <bt:String id="M44.Title" DefaultValue="Multiple Linear Regression (LM)" />
         <bt:String id="M45.Label" DefaultValue="Generalized Linear Models (GLM) (not yet available)" />
         <bt:String id="M45.Title" DefaultValue="Generalized Linear Models (GLM)" />
@@ -1871,7 +1871,7 @@
         <bt:String id="M42.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M43.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="C6.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
-        <bt:String id="M44.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
+        <bt:String id="M44.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M45.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M46.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M47.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />

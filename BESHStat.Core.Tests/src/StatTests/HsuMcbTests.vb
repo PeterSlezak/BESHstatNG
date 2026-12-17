@@ -98,26 +98,51 @@ Public Class HsuMcbTests
         Next
         Dim document As New XDocument(root) : document.Save(IO.Path.Combine(directory,key & ".xml"))
     End Sub
-#If BESHSTAT_WINDOWS_PARALLEL_POLICY Then
     <DoNotParallelize>
     <TestMethod>
     Public Sub BalancedCalibrationProjectionAndClosedZeroBounds()
-#Else
-    <TestMethod>
-    Public Sub BalancedCalibrationProjectionAndClosedZeroBounds()
-#End If
-        McpCalibrationCache.Clear() ' Assert original within-analysis reuse from a cold design.
-        Dim result=HsuMcb.Analyze(Balanced(),BestDirection.HighestMean)
+        Dim groups = Balanced()
+        Try
+            ' Simulate a predecessor that left the identical calibration key warm.
+            Dim predecessor = HsuMcb.Analyze(groups, BestDirection.HighestMean)
+            Assert.IsTrue(predecessor.Available, predecessor.Diagnostic)
+            Dim primed = HsuMcb.Analyze(groups, BestDirection.HighestMean)
+            AssertBalancedProjection(primed, 4)
+
+            McpCalibrationCache.Clear()
+            CollectionAssert.AreEqual(New Long() {0, 0, 0, 0}, McpCalibrationCache.Statistics())
+            Dim cold = HsuMcb.Analyze(groups, BestDirection.HighestMean)
+            AssertBalancedProjection(cold, 3)
+            Dim warm = HsuMcb.Analyze(groups, BestDirection.HighestMean)
+            AssertBalancedProjection(warm, 4)
+            For i As Integer = 0 To cold.Comparisons.Count - 1
+                Dim before = cold.Comparisons(i), after = warm.Comparisons(i)
+                Assert.AreEqual(before.Group.Id, after.Group.Id)
+                Assert.AreEqual(before.Estimate, after.Estimate)
+                Assert.AreEqual(before.Lower, after.Lower)
+                Assert.AreEqual(before.Upper, after.Upper)
+            Next
+            For i As Integer = 0 To cold.Calibrations.Count - 1
+                Assert.AreEqual(cold.Calibrations(i).Lower, warm.Calibrations(i).Lower)
+                Assert.AreEqual(cold.Calibrations(i).Upper, warm.Calibrations(i).Upper)
+            Next
+            Capture("balanced-high-.05", cold)
+            Capture("balanced-high-.05-warm", warm)
+        Finally
+            McpCalibrationCache.Clear()
+        End Try
+    End Sub
+
+    Private Shared Sub AssertBalancedProjection(result As HsuMcbResult, expectedReuses As Integer)
         Assert.IsTrue(result.Available,result.Diagnostic)
         Assert.AreEqual(8.0,result.DegreesOfFreedom) : Assert.AreEqual(1.0,result.MeanSquareError)
-        Assert.AreEqual(3,result.Calibrations.Where(Function(c) c.Reused).Count())
+        Assert.AreEqual(expectedReuses,result.Calibrations.Where(Function(c) c.Reused).Count())
         Dim width=result.Calibrations(0).Upper*Math.Sqrt(2.0/3)
         For Each row In result.Comparisons
             Assert.AreEqual(Math.Min(0,row.Estimate-width),row.Lower,1.0E-12)
             Assert.AreEqual(Math.Max(0,row.Estimate+width),row.Upper,1.0E-12)
             Assert.IsTrue(row.Lower<=0 AndAlso row.Upper>=0)
         Next
-        Capture("balanced-high-.05",result)
     End Sub
     <TestMethod>
     Public Sub SingleComparisonFiniteDfAndExactHalfAlphaBoundary()

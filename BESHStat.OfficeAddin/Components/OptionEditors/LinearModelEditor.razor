@@ -1,0 +1,35 @@
+@implements IAnalysisOptionEditor<LinearModelOptionDraft>
+@inject OfficeStrings Text
+
+<label for="linear-model-alpha">@Text["LinearModelAlpha"]</label>
+<input id="linear-model-alpha" value="@Draft.AlphaText" @oninput="e => Draft.SetAlpha(e.Value as string)" aria-invalid="@(Draft.AlphaError is not null)" />
+@if (Draft.AlphaError is not null) { <p role="alert">@Draft.AlphaError</p> }
+<label for="linear-model-ss">@Text["LinearModelAnova"]</label>
+<select id="linear-model-ss" @bind="Draft.SumOfSquares">
+    <option value="TypeI">@Text["LinearModelTypeI"]</option>
+    <option value="TypeII">@Text["LinearModelTypeII"]</option>
+    <option value="TypeIII">@Text["LinearModelTypeIII"]</option>
+</select>
+<label><input id="linear-model-residuals" type="checkbox" @bind="Draft.Residuals" /> @Text["LinearModelResiduals"]</label>
+<label><input id="linear-model-covariance" type="checkbox" @bind="Draft.Covariance" /> @Text["LinearModelCovariance"]</label>
+
+@if (Draft.Columns.Count > 0)
+{
+    <ColumnRoleEditor Id="linear-model-response" Label="@Text["LinearModelResponse"]" Columns="Draft.Columns" @bind-Value="Spec.Response" />
+    <ColumnRoleEditor Id="linear-model-weight" Label="@Text["LinearModelWeight"]" Columns="Draft.Columns" Optional="true" @bind-Value="Draft.Weight" />
+    <VariableList Id="linear-model-predictors" Label="@Text["LinearModelPredictors"]" Columns="Draft.Columns" Selected="Spec.Predictors"
+        SelectedChanged="Spec.SetPredictors" Hint="@Text["LinearModelPredictorHint"]" />
+    <CategoricalRoleEditor Draft="Spec" Columns="Draft.Columns" Categories="Draft.Levels" />
+    <label><input id="linear-model-intercept" type="checkbox" @bind="Spec.IncludeIntercept" /> @Text["LinearModelIntercept"]</label>
+    <label for="linear-model-missing">@Text["LinearModelIncomplete"]</label>
+    <select id="linear-model-missing" @bind="Spec.Missing">
+        <option value="Skip">@Text["LinearModelSkip"]</option>
+        <option value="Reject">@Text["LinearModelReject"]</option>
+    </select>
+    <FormulaBuilder Draft="Spec" Columns="Draft.Columns" />
+}
+
+@code {
+    [Parameter, EditorRequired] public LinearModelOptionDraft Draft { get; set; } = default!;
+    private SpecificationDraft Spec => Draft.Specification;
+}

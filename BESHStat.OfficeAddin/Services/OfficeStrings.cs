@@ -77,6 +77,7 @@ public sealed class OfficeStrings : IDisposable
         AnalysisIds.RepeatedMeasuresAnova => this["RepeatedMeasuresAnova"],
         AnalysisIds.CochranQ => this["CochranQTest"],
         AnalysisIds.SkillingsMack => this["SkillingsMackTest"],
+        AnalysisIds.LinearModel => this["LinearModelTitle"],
         AnalysisIds.Friedman => this["FriedmanTest"],
         AnalysisIds.SampleSizePairedTTest => this["SizingPairedT"],
         AnalysisIds.SampleSizeUnpairedTTest => this["SizingUnpairedT"],

@@ -49,6 +49,13 @@ Imports System.Linq
             Else
                 predictors.AddRange(config.PredictorColumnIndices)
             End If
+            Dim weightColumn = config.WeightColumnIndex
+            If weightColumn < -1 OrElse weightColumn >= frame.ColumnCount OrElse
+                (weightColumn >= 0 AndAlso (weightColumn = responseColumn OrElse predictors.Contains(weightColumn))) Then
+                Add(issues, Nothing, "model.weight-role", SpreadsheetValidationSeverity.[Error],
+                    "Choose a separate in-range column for weights.", "options.weights")
+                Return Finish(Nothing, issues)
+            End If
             If predictors.Count = 0 OrElse predictors.Distinct().Count() <> predictors.Count OrElse
                predictors.Any(Function(col) col < 0 OrElse col >= frame.ColumnCount OrElse col = responseColumn) Then
                 Add(issues, Nothing, "model.predictor-role", SpreadsheetValidationSeverity.[Error],
@@ -63,7 +70,7 @@ Imports System.Linq
                     "Categorical column roles must be unique and selected as predictors.", "options.categorical")
                 Return Finish(Nothing, issues)
             End If
-            If If(config.FormulaText, String.Empty).Contains("~") Then
+            If Not config.UseLinearModelDesign AndAlso If(config.FormulaText, String.Empty).Contains("~") Then
                 Add(issues, Nothing, "model.rhs-only", SpreadsheetValidationSeverity.[Error],
                     "The response is selected separately; supply only the formula right-hand side.", "options.formula")
                 Return Finish(Nothing, issues)
@@ -107,6 +114,7 @@ Imports System.Linq
                 End If
             Next
             For p As Integer = 0 To predictors.Count - 1
+                If config.UseLinearModelDesign AndAlso factorKeys.Contains(keys(p)) Then categories.Add(predictors(p))
                 If required.Contains(keys(p)) AndAlso categories.Contains(predictors(p)) AndAlso Not factorKeys.Contains(keys(p)) Then
                     Add(issues, Nothing, "model.factor-required", SpreadsheetValidationSeverity.[Error],
                         "Categorical predictor '" & names(p) & "' must use factor(...) in the formula.", "options.formula")
@@ -120,12 +128,30 @@ Imports System.Linq
             Dim numericRows As New List(Of Double())()
             Dim typedRows As New List(Of SpreadsheetCategoryValue())()
             Dim responses As New List(Of Double)()
+            Dim weights As New List(Of Double)()
+            Dim omissions As New List(Of LinearModelOmission)()
             For r As Integer = 0 To frame.RowCount - 1
                 Dim responseCell As SpreadsheetFrameCell = frame.Cell(r, responseColumn)
                 Dim responseValue As Double = 0.0R
                 Dim rowMissing As Boolean = False
                 Dim rowInvalid As Boolean = False
                 ReadNumeric(responseCell, config.CellPolicy, issues, "response", responseValue, rowMissing, rowInvalid)
+                Dim missingFields As New List(Of String)()
+                If rowMissing Then missingFields.Add(frame.Columns(responseColumn).Name)
+                Dim weight As Double = 1.0R
+                If weightColumn >= 0 Then
+                    Dim missingWeight = False, invalidWeight = False
+                    Dim weightCell = frame.Cell(r, weightColumn)
+                    ReadNumeric(weightCell, config.CellPolicy, issues, "weights", weight, missingWeight, invalidWeight)
+                    If missingWeight Then missingFields.Add(frame.Columns(weightColumn).Name)
+                    If Not missingWeight AndAlso Not invalidWeight AndAlso weight <= 0.0R Then
+                        Add(issues, weightCell, "model.weight-positive", SpreadsheetValidationSeverity.[Error],
+                            "Enter a strictly positive weight.", "weights")
+                        invalidWeight = True
+                    End If
+                    rowMissing = rowMissing OrElse missingWeight
+                    rowInvalid = rowInvalid OrElse invalidWeight
+                End If
                 Dim numeric(predictors.Count - 1) As Double
                 Dim typed(predictors.Count - 1) As SpreadsheetCategoryValue
                 For p As Integer = 0 To predictors.Count - 1
@@ -135,12 +161,14 @@ Imports System.Linq
                         Dim missing As Boolean = False
                         Dim invalid As Boolean = False
                         typed(p) = ReadCategory(cell, config.CellPolicy, config.IgnoreCategoryCase, issues, missing, invalid)
+                        If missing Then missingFields.Add(names(p))
                         rowMissing = rowMissing OrElse missing
                         rowInvalid = rowInvalid OrElse invalid
                     Else
                         Dim missing As Boolean = False
                         Dim invalid As Boolean = False
                         ReadNumeric(cell, config.CellPolicy, issues, "predictors", numeric(p), missing, invalid)
+                        If missing Then missingFields.Add(names(p))
                         rowMissing = rowMissing OrElse missing
                         rowInvalid = rowInvalid OrElse invalid
                     End If
@@ -152,12 +180,16 @@ Imports System.Linq
                     Add(issues, responseCell, If(config.Missing = SpreadsheetIncompleteObservationPolicy.Skip,
                         "model.incomplete-skipped", "model.incomplete"), severity,
                         "Incomplete model observation " & If(severity = SpreadsheetValidationSeverity.Warning, "skipped.", "is not permitted."), "rows")
+                    If config.UseLinearModelDesign Then omissions.Add(New LinearModelOmission(
+                        New SpreadsheetModelSourceRow(responseCell.SelectedRow, responseCell.WorksheetRow),
+                        "Missing: " & String.Join(", ", missingFields)))
                     Continue For
                 End If
                 complete.Add(r)
                 numericRows.Add(numeric)
                 typedRows.Add(typed)
                 responses.Add(responseValue)
+                If weightColumn >= 0 Then weights.Add(weight)
             Next
             If complete.Count < config.MinimumCompleteRows Then
                 Add(issues, Nothing, "model.too-few", SpreadsheetValidationSeverity.[Error],
@@ -200,8 +232,13 @@ Imports System.Linq
             Next
 
             Dim built As Global.BESHStatNG.Core.RegressionFormulaMatrixBuildResult = Nothing
+            Dim linear As LinearModelDesign = Nothing
             Try
-                If Not Global.BESHStatNG.Core.RegressionFormulaDesignService.TryBuildExpandedPredictorMatrixFromFormula(
+                If config.UseLinearModelDesign Then
+                    linear = LinearModelDesign.Expand(raw, keys, names, responses, frame.Columns(responseColumn).Name,
+                        spec, config, levels, weights, omissions)
+                    built = linear.Expanded
+                ElseIf Not Global.BESHStatNG.Core.RegressionFormulaDesignService.TryBuildExpandedPredictorMatrixFromFormula(
                     rawX:=raw, result:=built, errorMessage:=formulaError,
                     predictorNames:=names, formulaText:=config.FormulaText,
                     baseKeys:=keys, absoluteColumnLetters:=absoluteLetters,
@@ -249,7 +286,7 @@ Imports System.Linq
                     design(i, j + If(config.IncludeIntercept, 1, 0)) = value
                 Next
             Next
-            Dim rank As Integer = EstimateRank(design)
+            Dim rank As Integer = EstimateRank(design, config.UseLinearModelDesign)
             If rank < width Then
                 Add(issues, Nothing, "model.rank-deficient", If(config.RejectRankDeficiency,
                     SpreadsheetValidationSeverity.[Error], SpreadsheetValidationSeverity.Warning),
@@ -266,6 +303,7 @@ Imports System.Linq
                 design, outputNames, names, built.RequiredRawPredictorNames, rows, levels,
                 config.FormulaText, spec.NormalizedFormulaText, config.IncludeIntercept, rank,
                 frame.WorkbookId, frame.WorksheetId, frame.SelectionRevision)
+            model.LinearDesign = linear
             Return Finish(model, issues)
         End Function
 
@@ -323,9 +361,22 @@ Imports System.Linq
         End Function
 
         ''' <summary>Reorthogonalized MGS for preflight rank diagnostics, not a model fit.</summary>
-        Private Shared Function EstimateRank(design As Double(,)) As Integer
+        Private Shared Function EstimateRank(design As Double(,), scaleColumns As Boolean) As Integer
             Dim n As Integer = design.GetLength(0)
             Dim p As Integer = design.GetLength(1)
+            If scaleColumns Then
+                design = DirectCast(design.Clone(), Double(,))
+                For c As Integer = 0 To p - 1
+                    Dim scale As Double = 0
+                    For r As Integer = 0 To n - 1
+                        scale = Math.Max(scale, Math.Abs(design(r, c)))
+                    Next
+                    If scale = 0 Then Continue For
+                    For r As Integer = 0 To n - 1
+                        design(r, c) /= scale
+                    Next
+                Next
+            End If
             Dim maxNorm As Double = 0.0R
             For c As Integer = 0 To p - 1
                 Dim ss As Double = 0.0R
@@ -334,7 +385,7 @@ Imports System.Linq
                 Next
                 maxNorm = Math.Max(maxNorm, Math.Sqrt(ss))
             Next
-            Dim tolerance As Double = maxNorm * 0.0000000001R
+            Dim tolerance As Double = maxNorm * If(scaleColumns, 0.0000000000001R, 0.0000000001R)
             Dim vectors As New List(Of Double())()
             For c As Integer = 0 To p - 1
                 Dim v(n - 1) As Double

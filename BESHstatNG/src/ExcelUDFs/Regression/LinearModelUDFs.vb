@@ -198,6 +198,7 @@ Namespace WorksheetFunctions
 
                 Dim designBuild As RegressionFormulaRegressionDataBuildResult = Nothing
                 Dim designErr As String = Nothing
+                Dim polynomialColumns As New List(Of Global.BESHStatNG.Core.regression.LinearModelPolynomialColumn)
                 If Not RegressionFormulaDesignService.TryBuildExpandedRegressionDataMatrixFromFormula(raw:=imported,
                                                                                                      yKey:=imported.varNames(0),
                                                                                                      result:=designBuild,
@@ -207,7 +208,8 @@ Namespace WorksheetFunctions
                                                                                                      allowRelativeColumnLetters:=allowRelativeColumnLetters,
                                                                                                      allowAbsoluteColumnLetters:=allowAbsoluteColumnLetters,
                                                                                                      allowQuotedVariableNames:=allowQuotedVariableNames,
-                                                                                                     omitCategoricalReference:=True) Then
+                                                                                                     omitCategoricalReference:=True,
+                                                                                                     polynomialColumns:=polynomialColumns) Then
                     Return ExcelError.ExcelErrorValue
                 End If
 
@@ -267,16 +269,9 @@ Namespace WorksheetFunctions
                 Dim lm As New Global.BESHStatNG.Core.regression.LinearModel()
                 Global.BESHStatNG.Excel.Common.LinearBinomialRegressionPolicy.ConfigureUdfFit(lm,
                     New Global.BESHStatNG.Excel.Common.RegressionOptions With {.Alpha = alphaValue, .Residuals = residualFlag, .Covariance = False})
-                lm.Data(fitDataAdjusted, fitVarNames, rowIds, fitWeights)
+                lm.Data(fitDataAdjusted, fitVarNames, rowIds, fitWeights, polynomialColumns)
                 lm.SetPredictorCodingFootnotes(codingNotes)
                 lm.Fit(interceptFlag, customGroups, Global.BESHStatNG.Core.regression.TermSumOfSquaresType.TypeIII)
-
-                Dim lmTypeI As New Global.BESHStatNG.Core.regression.LinearModel()
-                Global.BESHStatNG.Excel.Common.LinearBinomialRegressionPolicy.ConfigureUdfFit(lmTypeI,
-                    New Global.BESHStatNG.Excel.Common.RegressionOptions With {.Alpha = alphaValue, .Residuals = False, .Covariance = False})
-                lmTypeI.Data(fitDataAdjusted, fitVarNames, rowIds, fitWeights)
-                lmTypeI.SetPredictorCodingFootnotes(codingNotes)
-                lmTypeI.Fit(interceptFlag, customGroups, Global.BESHStatNG.Core.regression.TermSumOfSquaresType.TypeI)
 
                 Dim handleKey As String = "LM:" & Guid.NewGuid().ToString("N")
                 Dim h As New LinearModelHandle With {
@@ -294,7 +289,7 @@ Namespace WorksheetFunctions
                     .PredictorCount = fitPredictorNames.Length,
                     .Alpha = alphaValue,
                     .PredictorCodingFootnotes = If(codingNotes Is Nothing, New String() {}, codingNotes.ToArray()),
-                    .TypeIAnovaTable = PrepareResultTableForUdf(lmTypeI.AnovaTypeI_toPrint),
+                    .TypeIAnovaTable = PrepareResultTableForUdf(lm.SequentialTermAnova()),
                     .TypeIIIAnovaTable = PrepareResultTableForUdf(lm.AnovaTypeIII_toPrint)
                 }
 
@@ -638,13 +633,15 @@ Namespace WorksheetFunctions
                 Dim expandedX As Double(,) = Nothing
                 Dim expandedNames() As String = Nothing
                 Dim designErr As String = Nothing
+                Dim polynomialColumns As New List(Of Global.BESHStatNG.Core.regression.LinearModelPolynomialColumn)
                 If Not RegressionFormulaDesignService.TryBuildExpandedPredictorMatrixFromDesignSpec(rawX:=imported.DataDbl,
                                                                                                    fullRawPredictorKeys:=rawPredictorKeys,
                                                                                                    designSpec:=h.DesignSpec,
                                                                                                    expandedX:=expandedX,
                                                                                                    expandedPredictorNames:=expandedNames,
                                                                                                    errorMessage:=designErr,
-                                                                                                   omitCategoricalReference:=h.OmitCategoricalReference) Then
+                                                                                                   omitCategoricalReference:=h.OmitCategoricalReference,
+                                                                                                   polynomialColumns:=polynomialColumns) Then
                     Return ExcelError.ExcelErrorValue
                 End If
 
@@ -654,31 +651,17 @@ Namespace WorksheetFunctions
                 Dim offsetVals() As Double = If(imported.bOffset, imported.OffsetData, Nothing)
                 If Not Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.HasOnlyFinite(offsetVals) Then Return ExcelError.ExcelErrorValue
 
-                Dim beta() As Double = h.Model.results.Coeffs_est
-                If beta Is Nothing Then Return ExcelError.ExcelErrorNA
-
                 Dim nRows As Integer = imported.nRows
                 Dim hdr As Boolean = GetOptionalBool(includeHeader, True)
                 Dim r0 As Integer = 0
                 Dim out As Object(,) = Global.BESHStatNG.Excel.Common.UdfRegressionFamilyReportPreparation.CreateLmPredictionTable(nRows, hdr, r0)
 
+                If Not expandedX.Cast(Of Double)().All(Function(value) Not Double.IsNaN(value) AndAlso Not Double.IsInfinity(value)) Then
+                    Return ExcelError.ExcelErrorValue
+                End If
+                Dim predicted = h.Model.PredictExpanded(expandedX, polynomialColumns, offsetVals)
                 For i As Integer = 0 To nRows - 1
-                    Dim pred As Double = 0.0
-                    If h.IncludeIntercept Then
-                        pred = beta(0)
-                    End If
-
-                    For j As Integer = 0 To h.PredictorCount - 1
-                        Dim xv As Double = expandedX(i, j)
-                        If Double.IsNaN(xv) OrElse Double.IsInfinity(xv) Then Return ExcelError.ExcelErrorValue
-                        pred += xv * beta(j + If(h.IncludeIntercept, 1, 0))
-                    Next
-
-                    If offsetVals IsNot Nothing Then
-                        pred += offsetVals(i)
-                    End If
-
-                    out(r0 + i, 0) = pred
+                    out(r0 + i, 0) = predicted(i)
                 Next
 
                 Return out

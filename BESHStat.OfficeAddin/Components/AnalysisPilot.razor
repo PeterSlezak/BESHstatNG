@@ -60,7 +60,29 @@
         </details>
         @if (s.RequiresExplicitInspection && s.ShowPreview && !s.IsScalarInput)
         { <ValidationPreview Preview="s.Preview" Interpretation="@s.Interpretation" /> }
-        <p id="run-guidance">@Text[s.IsScalarInput ? "SizingRunHint" : s.RequiresExplicitInspection ? "BlockedRunHint" : "RunHint"]</p>
+        @if (s.ValidatedLinearModel is { } linear)
+        {
+            <section aria-label="@Text["LinearModelDesign"]">
+                <h4>@Text["LinearModelDesign"]</h4>
+                <p>@Text.Format("LinearModelDesignSummary", linear.Model.ObservationCount, linear.Model.MatrixRank,
+                    linear.Model.ObservationCount - linear.Model.MatrixRank, linear.Omissions.Count)</p>
+                <p><code>@linear.Model.NormalizedFormula</code></p>
+                <details><summary>@Text["LinearModelDesignDetails"]</summary>
+                    <ul>
+                    @foreach (var term in linear.TermNames)
+                    {
+                        <li>@term · @string.Join(", ", linear.TermColumns(term).Select(column => linear.Model.PredictorNames[column]))</li>
+                    }
+                    @foreach (var factor in linear.Model.CategoricalColumns)
+                    {
+                        <li>@factor.ColumnName · @string.Join(", ", factor.Levels.Select(level =>
+                            $"{level.Code.ToString("R", System.Globalization.CultureInfo.InvariantCulture)} = {level.Value.DisplayText}"))</li>
+                    }
+                    </ul>
+                </details>
+            </section>
+        }
+        <p id="run-guidance">@Text[s.IsLinearModel ? "LinearModelRunHint" : s.IsScalarInput ? "SizingRunHint" : s.RequiresExplicitInspection ? "BlockedRunHint" : "RunHint"]</p>
         <button type="button" disabled="@(!HostAvailable || !s.CanRun)" @onclick="s.RunAsync" aria-describedby="run-guidance">@(s.IsScalarInput ? Text["SizingRun"] : "Run analysis")</button>
         <button type="button" disabled="@(!s.Busy)" @onclick="s.Cancel" aria-describedby="cancel-hint">Cancel operation</button>
         <span id="cancel-hint" hidden>@Text["CancelHint"]</span>

@@ -27,6 +27,7 @@ Option Strict On
         Public Const RepeatedMeasuresAnova As String = "anova.oneway-repeated-measures"
         Public Const CochranQ As String = "nonparametric.cochrans-q"
         Public Const SkillingsMack As String = "nonparametric.skillings-mack"
+        Public Const LinearModel As String = "regression.linear-model"
         Public Const Friedman As String = "nonparametric.friedman"
         Public Const TwoByTwoTable As String = "contingency.two-by-two"
         Public Const Proportions As String = "contingency.proportions"

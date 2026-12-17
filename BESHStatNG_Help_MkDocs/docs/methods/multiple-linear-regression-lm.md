@@ -1,22 +1,13 @@
 # Multiple Linear Regression (LM)
 
-**Includes:** Ordinary least squares (OLS) / weighted least squares (WLS), categorical factors and categorical-factor interactions, optional intercept, Type I or Type III term sums-of-squares (ANOVA), coefficient covariance matrix, residual/influence diagnostics, VIF and partial predictor correlations.  
+**Includes:** Ordinary and weighted least squares, categorical factors and interactions, optional intercept, term ANOVA, coefficient covariance, residual and influence diagnostics, VIF and partial predictor correlations. Windows offers Types I and III. The Office development workflow also offers Type II.
 **Purpose:** Fit a standard linear regression model, report coefficients and ANOVA-style term tests.
  
 ---
 
 ## Overview
 
-### Current Windows confidence-interval limitation
-
-The current Windows dialog still fits LM coefficient intervals with Core alpha
-**0.05** (95% intervals), even if another alpha is selected in the dialog. The
-shared portable policy now supports the requested alpha, but activating that
-assignment in the Windows fit is pending native verification and approval. Do
-not interpret an alpha 0.10 request as an available 90% GUI coefficient interval
-until that activation is confirmed. The LM worksheet-function alpha parameter
-already supplies the requested alpha. Existing screenshots remain historical
-examples and are not new native verification of this correction.
+The current Windows preparation, Office workflow and LM worksheet function pass the selected alpha to the fit. An alpha of 0.05 gives 95% coefficient intervals where inference is available. The Windows screenshots below show the native interface.
 
 Multiple linear regression models a continuous outcome \(y\) as a linear combination of predictors:
 
@@ -30,13 +21,56 @@ This add-in fits the model using **OLS** (all weights \(w_i=1\)) or **WLS** (use
 
 - coefficient estimates, standard errors, t-tests, and confidence intervals,
 - overall model fit (R², adjusted R², overall F-test),
-- ANOVA decomposition and **Type I** (sequential) or **Type III** (partial) term tests,
+- ANOVA decomposition and **Type I**, **II** and **III** term tests where the host offers them,
 - multicollinearity and adjusted-association diagnostics (VIF and partial r),
 - residual and influence diagnostics (optional).
 
 ---
 
 ## User interface
+
+### Office worksheet workflow
+
+1. Choose **Regression → Multiple Linear Regression (LM)**. Capture a contiguous worksheet range, or enter a worksheet-qualified reference. Select whether the first row contains headers. Read the current selection or validate the typed reference to discover the columns.
+2. Select a numeric response, distinct predictors and an optional positive weight column. Mark categorical predictors in the visual editor. Add effects in the order you want, or switch to the manual formula field. With no visual effects, the selected predictors enter as main effects.
+3. Keep or clear the intercept. Type III and residual output are initially selected. Covariance is initially off. Set alpha and the term test, then validate. Review the design columns, rank, residual degrees of freedom, used observations and omitted-row count.
+4. Choose **Run analysis**. Inspect the coefficients, fit, overall and term ANOVA, VIF/partial correlations and selected supplemental tables. Select a destination and inspect it. Use the write button for an empty destination or explicitly approve the inspected occupied cells. Changing input or destination invalidates relevant validation or consent. A submitted write can leave partial changes if the host fails, so check the worksheet before trying again.
+
+An Office formula is a right-hand side such as `factor('Treatment', ref=1) + 'Dose' + factor('Treatment', ref=1):'Dose'`. The response and intercept have separate controls. Use `+` between terms, `:` for explicit interactions, `^2` through `^16` for integer powers in manual formulas, and single quotes around headers. Double an apostrophe inside a quoted name. Relative letters refer to the selected predictor list. Excel expressions, `y ~ x`, R-style `*` expansion, and polynomial components inside interactions are outside the grammar.
+
+All required model fields use one complete-observation mask. Blank required fields can be omitted with worksheet-row reasons or rejected. Unused columns have no effect on row admission. Required error cells and nonnumeric continuous values are validation errors. The Office workbook reader accepts numeric text with an invariant decimal point in continuous roles. Headers must identify columns unambiguously. Numeric factors retain their values, Boolean factors use 0/1, and text or mixed levels receive numeric codes in complete-case encounter order. With an intercept, the smallest observed code is the default reference. Explicit references must be observed. Without an intercept, all levels are included and the total sum of squares is uncentered. Selections with aliased terms or insufficient residual degrees of freedom require a revised design.
+
+- **Type I** tests successive term blocks in their specified order. Powers of a predictor share the parent predictor's term block, following the Windows LM design.
+- **Type II** tests each term after terms that do not strictly contain its base variables. Both nested models omit higher-order containing terms. The denominator comes from the full model.
+- **Type III** tests a term's coefficient block with all other fitted columns retained. With treatment coding and an interaction, a main-effect test can depend on the other factor's reference level. This differs from a Type III hypothesis based on sum-to-zero contrasts.
+
+Coefficient tests use one parameter at a time. An ANOVA row can test multiple parameters. Overall and term F tests calculate the upper tail directly. The write plan stores each available p-value as a number, including very small positive tails. Its displayed format can round to fewer digits. Coefficient inference uses the same weighted factorization with any combination of covariance and residual output settings.
+
+Leverage is the diagonal of the projection of the weighted design. At unit leverage, the deleted residual, standardized residual and Cook's distance are undefined and are left blank. A representable near-unit case uses its computed distance from unit leverage. Perfect fits may have unavailable variance-dependent quantities even when leverage and fitted values are available. Office shows blank cells for undefined quantities and holds worksheet output if a numerical safety check fails.
+
+A formula term such as `'X'^3` is evaluated from the captured numeric X using extra working precision. Only the requested powers are included. Coefficients remain in raw power units, including for sparse powers and models without an intercept. A worksheet column supplied as a predictor enters with its captured values. For an ill-conditioned polynomial, such as the NIST Filip example, rounding the individual powers in advance can change reported standard errors. Compare an explicit design with a reference calculated from those exact column values.
+
+The Filip validation fits the certified model from the original X and Y data with authored powers. The same fit is also checked against a high-precision reference for the captured binary64 X and Y values. A separate comparison uses the exact bits of precomputed worksheet predictors. In the Filip example, the B2 standard error is about 466.47757213 for the authored polynomial and 466.47758154 for the supplied predictor columns in the managed reference design.
+
+### Pasteable Office control
+
+Paste this tab-separated example into an empty worksheet. Select response **Y** and predictor **X**. Use the default intercept, leave **Unused** out of the model, and choose any term test. Expected intercept and slope are 0.8 and 2.1, with residual SS 1.9 and 3 residual degrees of freedom. The row with response 17 is omitted because X is blank. The two retained tables identify residuals and omitted cases by worksheet row.
+
+```text
+Y	X	Unused
+1	0
+3	1
+17
+4	2
+8	3	5
+9	4
+```
+
+Independent checks for the hand control, the weighted and no-intercept fits, the unbalanced factorial model and the direct F survival probability are available as [R](../assets/data/linear-model-reference.R) and [Python](../assets/data/linear-model-reference.py) downloads.
+
+For the small-tail control, put X = 0 through 19 into one column. Set Y to `1 + 2*X + 0.01` for even X and `1 + 2*X - 0.01` for odd X. Fit Y on X with an intercept. The overall F statistic is about 24,117,736.5 with 1 and 18 degrees of freedom. Its p-value is about \(1.33259 \times 10^{-56}\).
+
+### Windows dialog
 
 ### Select Variables
 
@@ -55,7 +89,7 @@ This add-in fits the model using **OLS** (all weights \(w_i=1\)) or **WLS** (use
 #### Adding categorical factors
 
 - **Add as Categorical Factor >>**: marks the selected predictor(s) as categorical main effects in the linear model.
-- Categorical predictors must be supplied as numeric-coded columns (for example `0/1`, `1/2/3`, etc.). Text/string factor columns are not supported in LM.
+- The Windows dialog uses numeric-coded factors, for example `0/1` or `1/2/3`. Office also accepts typed text levels.
 - Categorical predictors can be used as main effects and in interactions.
 - Interactions are expanded after reference coding: factor × continuous interactions create one product column per non-reference factor level; factor × factor interactions create product columns for non-reference level combinations.
 - Polynomial subterms inside interactions are not supported; create polynomial main effects separately when needed.

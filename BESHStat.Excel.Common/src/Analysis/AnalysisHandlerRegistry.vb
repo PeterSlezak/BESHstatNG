@@ -226,6 +226,10 @@ Imports System.Threading
                         BlockedOmnibusApplicationService.PrepareRegistered(input, False, cancellation), options, cancellation), AddressOf WrapBlockedOmnibus),
                 New TypedAnalysisHandler(Of BlockedSubjectPreparation, SkillingsMackAnalysisOptions, BlockedOmnibusResult)(
                     AnalysisIds.SkillingsMack, AddressOf BlockedOmnibusApplicationService.RunSkillings, AddressOf WrapBlockedOmnibus),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, LinearModelAnalysisOptions, LinearModelAnalysisResult)(
+                    AnalysisIds.LinearModel, AddressOf LinearModelApplicationService.RunRange, AddressOf WrapLinearModel),
+                New TypedAnalysisHandler(Of PreparedLinearModelInput, LinearModelAnalysisOptions, LinearModelAnalysisResult)(
+                    AnalysisIds.LinearModel, AddressOf LinearModelApplicationService.Run, AddressOf WrapLinearModel),
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, FriedmanAnalysisOptions, FriedmanAnalysisResult)(
                     AnalysisIds.Friedman, Function(input, options, cancellation) RunRegisteredFriedman(PrepareBlocks(input, cancellation), options, cancellation), AddressOf WrapFriedman),
                 New TypedAnalysisHandler(Of BlockedSubjectPreparation, FriedmanAnalysisOptions, FriedmanAnalysisResult)(
@@ -444,6 +448,11 @@ Imports System.Threading
         Private Shared Function WrapBlockedOmnibus(detail As BlockedOmnibusResult) As SpreadsheetAnalysisResult
             Dim kind = If(detail.Method = AnalysisIds.CochranQ, SpreadsheetAnalysisKind.CochranQ, SpreadsheetAnalysisKind.SkillingsMack)
             Return New SpreadsheetAnalysisResult(kind, detail.Tables.Select(Function(table) table.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function WrapLinearModel(detail As LinearModelAnalysisResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.LinearModel, detail.Tables.Select(Function(table) table.Model).ToList(),
                 New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
         End Function
 

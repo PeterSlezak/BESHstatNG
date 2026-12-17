@@ -183,6 +183,10 @@ Imports BESHStatNG.Core.AppInfrastructure
         Private Shared Function PrepareCore(document As OutputDocument, semantics As OutputSemanticPlan,
                                             layout As OutputLayoutPlan, autoFit As Boolean, allowPortableErrors As Boolean) As OfficeOutputPlan
             If document Is Nothing OrElse semantics Is Nothing OrElse layout Is Nothing Then Throw New ArgumentNullException("plan")
+            If document.Artifacts.OfType(Of OutputDiagnosticArtifact)().Any(
+                Function(item) item.Severity = OutputDiagnosticSeverity.Fault AndAlso item.Code = LinearModelAnalysisResult.UnsafeWriteCode) Then
+                Throw New ArgumentException("The linear model report is held for scientific review.")
+            End If
             If Not Object.ReferenceEquals(document, semantics.SourceDocument) Then Throw New ArgumentException("Stale semantic source document.")
             If layout.Destination <> SpreadsheetOutputDestination.CurrentWorksheet AndAlso
                layout.Destination <> SpreadsheetOutputDestination.NewWorksheet Then Throw New ArgumentException("Unsupported Office output destination.")

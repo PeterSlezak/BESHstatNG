@@ -2,11 +2,13 @@
 
 The main development and migration plan is [`BESHStatNG_CrossPlatform_MasterPlan.md`](BESHStatNG_CrossPlatform_MasterPlan.md). It covers the portable numerical engine, shared spreadsheet layer, supported Windows product and future Office.js/WebAssembly product. It is a development guide, not a released feature list or a substitute for source and review evidence.
 
-## Current status — 17 December 2026 after 05.31 integration
+## Current status — 17 December 2026
+
+The owner accepted the direct F survival, stable coefficient inference, leverage and authored polynomial corrections for the **06.01** closure candidate. The Office workflow covers worksheet and formula validation, Type I/II/III term tests, inspection and consented table writes. Verification compares Filip’s authored polynomial with the certificate and compares explicitly rounded predictors with an independent reference for their exact input bits. The Hsu cache test checks cold and warm calibration separately. Live host verification and owner integration are pending. [Linear model Help](../BESHStatNG_Help_MkDocs/docs/methods/multiple-linear-regression-lm.md)
 
 The owner accepted and integrated 05.31 in `42626097db4433cbb1d711fe6f131b51d4b29d55`. The two Office workflows cover Cochran’s Q and Skillings–Mack, use direct chi-square upper tails, and require a connected comparison graph across every selected Skillings–Mack treatment. Batch 05.31 depends on 05.16.
 
-Accepted implementation is **31/31 Phase 05 (100%) and 157/240 overall (65.4%), with 83 remaining**. All 31 Phase 05 batches are integrated. Formal Phase 05 closure awaits separate owner sign-off. Phase 06 remains planned and unauthorized. Phase 04A retains its administrative closure and historical qualifications, the retained Fisher–Freeman–Halton ordering limitation applies, and 07.11 remains planned.
+Accepted implementation is **31/31 Phase 05 (100%) and 157/240 overall (65.4%), with 83 remaining**. All 31 Phase 05 batches and the closure documentation are integrated. Formal Phase 05 closure awaits separate owner sign-off. Later Phase 06 batches still require separate authorization. Phase 04A retains its administrative closure and historical qualifications, the retained Fisher–Freeman–Halton ordering limitation applies, and 07.11 remains planned.
 
 ## Historical status — 17 December 2026 after 05.29–05.30 integration
 

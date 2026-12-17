@@ -21,6 +21,7 @@ SUPPORTED = {'anova.oneway': 'BeshAnova', 'nonparametric.kruskal-wallis': 'BeshK
              'nonparametric.theil-sen-simple-regression': 'BeshTheilSen',
              'nonparametric.cochrans-q': 'BeshCochranQ',
              'nonparametric.skillings-mack': 'BeshSkillingsMack',
+             'regression.linear-model': 'BeshLinearModel',
              'nonparametric.wilcoxon-signed-rank': 'BeshWilcoxon',
              'anova.oneway-repeated-measures': 'BeshRepeatedMeasures',
              'nonparametric.friedman': 'BeshFriedman',

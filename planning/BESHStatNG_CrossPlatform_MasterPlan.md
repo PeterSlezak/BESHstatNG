@@ -6,7 +6,7 @@
 
 The owner accepted and integrated 05.31 in `42626097db4433cbb1d711fe6f131b51d4b29d55`. The two Office workflows cover Cochran’s Q and Skillings–Mack, use direct chi-square upper tails, and require a connected comparison graph across every selected Skillings–Mack treatment. Batch 05.31 depends on 05.16.
 
-Accepted implementation is **31/31 Phase 05 (100%) and 157/240 overall (65.4%), with 83 remaining**. All 31 Phase 05 batches are integrated. Formal Phase 05 closure awaits separate owner sign-off. Phase 06 remains planned and unauthorized. Phase 04A retains its administrative closure and historical qualifications, the retained Fisher–Freeman–Halton ordering limitation applies, and 07.11 remains planned.
+Accepted implementation is **31/31 Phase 05 (100%) and 157/240 overall (65.4%), with 83 remaining**. All 31 Phase 05 batches and the closure documentation are integrated. Formal Phase 05 closure awaits separate owner sign-off. The owner authorized 06.01 for implementation and verification. Acceptance and integration of 06.01 remain pending. Phase 04A retains its administrative closure and historical qualifications, the retained Fisher–Freeman–Halton ordering limitation applies, and 07.11 remains planned.
 
 ## Historical status — 17 December 2026 after 05.29–05.30 integration
 
@@ -1145,7 +1145,7 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 
 ### Phase 06 — Regression and advanced categorical models
 
-*Planned. Implementation requires separate owner authorization.* Office formula/regression handlers and model diagnostics, reusing extracted Core/Common.
+*06.01 closure candidate in review. Later batches require separate owner authorization.* Office formula/regression handlers and model diagnostics reuse Core and Common. The owner accepted the LM-specific F survival, coefficient inference, leverage and polynomial stabilization implementations. The closure tests retain the original Filip certified thresholds for the authored fit, use exact-input references for supplied columns, and verify cold and warm Hsu cache states separately. Owner integration and live host verification remain pending.
 
 | Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
 |---|---|---|---|---|

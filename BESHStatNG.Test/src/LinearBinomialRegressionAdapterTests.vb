@@ -4,11 +4,13 @@ Imports BESHStatNG.Core.WorksheetCompatibility
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
+Imports System.IO
 Imports System.Linq
 Imports BESHStatNG.Core, BESHStatNG
 Imports BESHStatNG.Excel.Common
 Imports BESHStatNG.Core.regression, BESHStatNG.regression
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
+Imports Udfs = BESHStatNG.WorksheetFunctions
 
 <TestClass>
 Public Class LinearBinomialRegressionAdapterTests
@@ -96,5 +98,98 @@ Public Class LinearBinomialRegressionAdapterTests
         Dim intent = LinearBinomialRegressionPolicy.Project(request)
         Assert.IsFalse(intent.Validation.IsValid)
         Assert.IsTrue(intent.Validation.Diagnostics.Any(Function(d) d.FieldPath = "weights"))
+    End Sub
+
+    <DataTestMethod>
+    <DataRow(1)>
+    <DataRow(3)>
+    Public Sub LinearModelNativePreparationAndWorksheetFunctionsPreserveOfficeHandControl(ssType As Integer)
+        Dim response() As Double = {1, 3, 4, 8, 9}
+        Dim selected(,) As Object = {{1R, 0R}, {3R, 1R}, {4R, 2R}, {8R, 3R}, {9R, 4R}}
+        Dim physicalRows = {4, 5, 7, 8, 9}
+        Dim catalog = RegressionVariableCatalog.Build({"X"}, {"X"})
+        Dim spec As RegressionFormulaDesignSpec = Nothing, errorMessage As String = Nothing
+        Assert.IsTrue(RegressionFormulaParser.TryParseFormulaToDesignSpec("'X'", catalog, spec, errorMessage), errorMessage)
+        Dim raw As New glmData With {.FinalData = selected, .nRows = 5, .nCols = 2, .RowIds = physicalRows}
+        Dim data(,) As Double = Nothing, names() As String = Nothing, groups As Dictionary(Of String, Integer()) = Nothing
+        RegressionDesignCore.BuildExpandedLmDataMatrix(raw, "Y", spec.EffectItems, spec.TermSpecs, True, data, names, groups)
+        Dim request = WindowsRegressionRequestAdapter.Capture(RegressionAnalysisKind.LinearModel, "Y", raw, data, names,
+            RegressionEffectModel.FromProjection(spec.EffectItems, spec.TermSpecs, True),
+            New RegressionOptions With {.Alpha = 0.1, .Residuals = True})
+        Dim intent = LinearBinomialRegressionPolicy.Project(request, CType(ssType, TermSumOfSquaresType), groups)
+        Assert.IsTrue(intent.Validation.IsValid)
+        Dim native As New LinearModel()
+        LinearBinomialRegressionPolicy.ConfigureUdfFit(native, request.Options)
+        native.Data(request.Primary.Data, request.Primary.Names, request.Primary.RowIds)
+        native.Fit(intent.IncludeIntercept, intent.TermGroups, intent.SumOfSquares)
+        Dim report = LinearBinomialRegressionPolicy.Compose(intent, native.wrapResults(), native.Fitted, native.AllResiduals_toPrint)
+        CollectionAssert.AreEqual(physicalRows, report.Rows.RowIds)
+        Assert.AreEqual(0.1R, report.ActualFitAlpha, 0.0R)
+        Assert.AreEqual(0.8R, native.results.Coeffs_est(0), 0.00000000001R)
+        Assert.AreEqual(2.1R, native.results.Coeffs_est(1), 0.00000000001R)
+        Dim scope = If(ssType = 1, "type1", "type3")
+        Dim y(4, 0) As Object, x(4, 0) As Object
+        For row As Integer = 0 To 4
+            y(row, 0) = response(row)
+            x(row, 0) = selected(row, 1)
+        Next
+        Dim handle = Udfs.LinearModelUDFs.LM_FIT(y, x, "X", formula:="'X'", formulaAddressing:="names", alpha:=0.1R)
+        Assert.IsInstanceOfType(handle, GetType(String))
+        Try
+            Dim summary = DirectCast(Udfs.LinearModelUDFs.LM_SUMMARY(handle), Object(,))
+            Dim anova = DirectCast(Udfs.LinearModelUDFs.LM_ANOVA(handle, scope), Object(,))
+            Assert.AreEqual(0.8R, CDbl(summary(1, 2)), 0.00000000001R)
+            Assert.IsTrue(anova.Cast(Of Object)().Any(Function(value) TypeOf value Is Double AndAlso
+                Math.Abs(CDbl(value) - 44.1R) < 0.00000000001R))
+            Dim folder = Environment.GetEnvironmentVariable("BESHSTAT_LINEAR_MODEL_NATIVE_CAPTURES")
+            If Not String.IsNullOrEmpty(folder) Then
+                Directory.CreateDirectory(folder)
+                Dim artifacts = OutputDocument.FromAnalysis(report.Document).Artifacts.ToList()
+                artifacts.Add(New OutputTableArtifact("compiled-worksheet-coefficients", New ResultTableOutputModel(summary)))
+                artifacts.Add(New OutputTableArtifact("compiled-worksheet-term-anova", New ResultTableOutputModel(anova)))
+                Dim rows(4, 3) As Object
+                For row As Integer = 0 To 4
+                    rows(row, 0) = physicalRows(row)
+                    rows(row, 1) = data(row, 1)
+                    rows(row, 2) = native.Fitted(row)
+                    rows(row, 3) = native.Residuals(row)
+                Next
+                artifacts.Add(New OutputTableArtifact("compiled-native-row-axis", New ResultTableOutputModel(rows)))
+                File.WriteAllText(Path.Combine(folder, "native-" & scope & ".json"),
+                    PortableOutputCodec.WriteDocument(New OutputDocument(artifacts)))
+            End If
+        Finally
+            Udfs.LinearModelUDFs.LM_DROP(handle)
+        End Try
+    End Sub
+
+    <TestMethod>
+    Public Sub LinearModelWorksheetAnovaPreservesTinyOverallAndTermTails()
+        Dim y(19, 0) As Object, x(19, 0) As Object
+        For i As Integer = 0 To 19
+            x(i, 0) = CDbl(i)
+            y(i, 0) = 1.0R + 2.0R * i + If(i Mod 2 = 0, 0.01R, -0.01R)
+        Next
+        Dim handle = Udfs.LinearModelUDFs.LM_FIT(y, x, "X", formula:="'X'", formulaAddressing:="names")
+        Assert.IsInstanceOfType(handle, GetType(String))
+        Try
+            Dim artifacts As New List(Of OutputArtifact)
+            For Each scope In {"overall", "type1", "type3"}
+                Dim table = DirectCast(Udfs.LinearModelUDFs.LM_ANOVA(handle, scope), Object(,))
+                Assert.AreEqual(24117736.5R, CDbl(table(2, 4)), 0.00001R, scope)
+                Dim displayedTail = PValuePresentation.FormatForDisplay(1.33258798660923825E-56R,
+                    Global.BESHStatNG.AppInfrastructure.AppGlobals.PValuePresentation)
+                Assert.AreEqual(displayedTail, CStr(table(2, 5)), scope)
+                artifacts.Add(New OutputTableArtifact("compiled-worksheet-tail-" & scope, New ResultTableOutputModel(table)))
+            Next
+            Dim folder = Environment.GetEnvironmentVariable("BESHSTAT_LINEAR_MODEL_NATIVE_CAPTURES")
+            If Not String.IsNullOrEmpty(folder) Then
+                Directory.CreateDirectory(folder)
+                File.WriteAllText(Path.Combine(folder, "native-tiny-tail.json"),
+                    PortableOutputCodec.WriteDocument(New OutputDocument(artifacts)))
+            End If
+        Finally
+            Udfs.LinearModelUDFs.LM_DROP(handle)
+        End Try
     End Sub
 End Class

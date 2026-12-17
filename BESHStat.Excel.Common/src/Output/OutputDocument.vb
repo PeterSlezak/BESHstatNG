@@ -265,6 +265,7 @@ Imports System.Globalization
             Dim deming As DemingAnalysisResult = Nothing, bland As BlandAltmanAnalysisResult = Nothing
             Dim kappa As KappaAnalysisResult = Nothing, lin As LinAnalysisResult = Nothing
             Dim sampleSize As SampleSizePreparedResult = Nothing
+            Dim linearModel As LinearModelAnalysisResult = Nothing
             If source.TypedDetail IsNot Nothing Then
                 source.TypedDetail.TryGet(paired)
                 source.TypedDetail.TryGet(spearman)
@@ -282,6 +283,7 @@ Imports System.Globalization
                 source.TypedDetail.TryGet(kappa)
                 source.TypedDetail.TryGet(lin)
                 source.TypedDetail.TryGet(sampleSize)
+                source.TypedDetail.TryGet(linearModel)
             End If
             Dim items As New List(Of OutputArtifact)()
             For Each table As AnalysisTableArtifact In source.Tables
@@ -297,6 +299,7 @@ Imports System.Globalization
                 If table.Index = 0 AndAlso kendall IsNot Nothing Then id = PortableOutputCodec.KendallTableId
                 If table.Index = 0 AndAlso theilSen IsNot Nothing Then id = PortableOutputCodec.TheilSenTableId
                 If omnibus IsNot Nothing Then id = PortableOutputCodec.OmnibusTableId(omnibus.Method, table.Index)
+                If linearModel IsNot Nothing Then id = linearModel.TableKey(table.Index)
                 Dim caption = If(id = PortableOutputCodec.WilcoxonTableId,
                     PortableOutputCodec.WilcoxonCaption(wilcoxon.Input.FirstName, wilcoxon.Input.SecondName), Nothing)
                 items.Add(New OutputTableArtifact(id, table.Model, caption))
@@ -313,6 +316,10 @@ Imports System.Globalization
                     OutputDiagnosticSeverity.Fault, fault.Code, fault.Message, fault.FieldPath))
                 index += 1
             Next
+            If linearModel?.WriteBlockReason IsNot Nothing Then
+                items.Add(New OutputDiagnosticArtifact("linear-model-write-hold", OutputDiagnosticSeverity.Fault,
+                    LinearModelAnalysisResult.UnsafeWriteCode, linearModel.WriteBlockReason, "output"))
+            End If
             Dim outlierWitness As PortableOutputCodec.OutlierWitness = Nothing
             Dim verifySymmetry As Boolean = False
             If source.TypedDetail IsNot Nothing Then
