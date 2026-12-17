@@ -200,6 +200,14 @@ Imports System.Threading
                     AnalysisIds.SpearmanRankCorrelation, Function(input, options, cancellation) SpearmanCorrelationApplicationService.Run(input, options, cancellation), AddressOf WrapSpearman),
                 New TypedAnalysisHandler(Of SpreadsheetPairedNumericInput, SpearmanCorrelationAnalysisOptions, SpearmanCorrelationAnalysisResult)(
                     AnalysisIds.SpearmanRankCorrelation, Function(input, options, cancellation) SpearmanCorrelationApplicationService.Run(input, options, cancellation), AddressOf WrapSpearman),
+                New TypedAnalysisHandler(Of SpreadsheetPairedRangeInput, KendallCorrelationAnalysisOptions, KendallCorrelationAnalysisResult)(
+                    AnalysisIds.KendallRankCorrelation, Function(input, options, cancellation) KendallCorrelationApplicationService.Run(input, options, cancellation), AddressOf WrapKendallCorrelation),
+                New TypedAnalysisHandler(Of SpreadsheetPairedNumericInput, KendallCorrelationAnalysisOptions, KendallCorrelationAnalysisResult)(
+                    AnalysisIds.KendallRankCorrelation, Function(input, options, cancellation) KendallCorrelationApplicationService.Run(input, options, cancellation), AddressOf WrapKendallCorrelation),
+                New TypedAnalysisHandler(Of SpreadsheetPairedRangeInput, TheilSenAnalysisOptions, TheilSenAnalysisResult)(
+                    AnalysisIds.TheilSenSimpleRegression, Function(input, options, cancellation) TheilSenApplicationService.Run(input, options, cancellation), AddressOf WrapTheilSen),
+                New TypedAnalysisHandler(Of SpreadsheetPairedNumericInput, TheilSenAnalysisOptions, TheilSenAnalysisResult)(
+                    AnalysisIds.TheilSenSimpleRegression, Function(input, options, cancellation) TheilSenApplicationService.Run(input, options, cancellation), AddressOf WrapTheilSen),
                 New TypedAnalysisHandler(Of SpreadsheetPairedRangeInput, WilcoxonSignedRankAnalysisOptions, WilcoxonSignedRankAnalysisResult)(
                     AnalysisIds.WilcoxonSignedRank, Function(input, options, cancellation) WilcoxonSignedRankApplicationService.Run(input, options, cancellation), AddressOf WrapWilcoxon),
                 New TypedAnalysisHandler(Of SpreadsheetPairedNumericInput, WilcoxonSignedRankAnalysisOptions, WilcoxonSignedRankAnalysisResult)(
@@ -382,6 +390,16 @@ Imports System.Threading
 
         Private Shared Function WrapPaired(detail As PairedTTestAnalysisResult) As SpreadsheetAnalysisResult
             Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.PairedTTest, detail.Tables.Select(Function(t) t.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function WrapKendallCorrelation(detail As KendallCorrelationAnalysisResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.KendallRankCorrelation, detail.Tables.Select(Function(t) t.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function WrapTheilSen(detail As TheilSenAnalysisResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.TheilSenSimpleRegression, detail.Tables.Select(Function(t) t.Model).ToList(),
                 New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
         End Function
 

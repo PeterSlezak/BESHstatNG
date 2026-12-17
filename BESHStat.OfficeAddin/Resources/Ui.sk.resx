@@ -540,4 +540,20 @@
   <data name="SizingPrecisionAlpha" xml:space="preserve"><value>Alfa intervalu spoľahlivosti (obojstranná)</value></data>
   <data name="SizingUpperTailAlpha" xml:space="preserve"><value>Alfa jednostranného testu v hornom chvoste</value></data>
   <data name="SizingSurvivalPowerHint" xml:space="preserve"><value>Cieľová sila musí byť väčšia ako polovica obojstrannej alfy.</value></data>
+  <data name="KendallRankCorrelation" xml:space="preserve"><value>Kendallova poradová korelácia</value></data>
+  <data name="TheilSenSimpleRegression" xml:space="preserve"><value>Theilova–Senova jednoduchá regresia</value></data>
+  <data name="TheilSenPredictor" xml:space="preserve"><value>Prediktor X</value></data>
+  <data name="TheilSenResponse" xml:space="preserve"><value>Odozva Y</value></data>
+  <data name="RankPairInputHint" xml:space="preserve"><value>Vyberte dva stĺpce v tom istom hárku. Merania sa párujú podľa pôvodného riadka.</value></data>
+  <data name="KendallWriteUnavailable" xml:space="preserve"><value>Kendallovo tau-b nie je dostupné. Pred zápisom skontrolujte diagnostiku vstupu.</value></data>
+  <data name="KendallNormalTies" xml:space="preserve"><value>Normálne p-hodnoty sú pri zhodách prázdne, pretože pôvodný rozptyl nezohľadňuje zhody.</value></data>
+  <data name="KendallNormalSmallTail" xml:space="preserve"><value>Normálna aproximácia stráca presnosť pri malej pravdepodobnosti v chvoste. Príslušné p-hodnoty sú prázdne.</value></data>
+  <data name="KendallExactUnavailable" xml:space="preserve"><value>Exaktné p-hodnoty sú dostupné najviac pre desať úplných párov alebo pre 29 párov bez zhôd na oboch osiach.</value></data>
+  <data name="KendallConstant" xml:space="preserve"><value>Na výpočet tau-b vyberte merania, ktoré sa menia v oboch stĺpcoch.</value></data>
+  <data name="KendallRange" xml:space="preserve"><value>Pre Kendallovu koreláciu vyberte najviac 5 000 úplných párov.</value></data>
+  <data name="KendallScale" xml:space="preserve"><value>Zmeňte mierku párových meraní a znova spustite analýzu.</value></data>
+  <data name="TheilSenIntervalUnavailable" xml:space="preserve"><value>Približné hranice intervalu spoľahlivosti sklonu pre tieto merania nie sú dostupné.</value></data>
+  <data name="TheilSenFitUnavailable" xml:space="preserve"><value>Zmeňte jednotky merania, aby sa sklon a úsek dali číselne vyjadriť.</value></data>
+  <data name="TheilSenIntervalHeld" xml:space="preserve"><value>Hranice intervalu spoľahlivosti sklonu sú prázdne, kým sa nepreveria pôvodné Senove poradia.</value></data>
+  <data name="TheilSenPlotUnavailable" xml:space="preserve"><value>Pred zápisom zmeňte mierku prediktora a odozvy, aby sa dal graf vykresliť.</value></data>
 </root>

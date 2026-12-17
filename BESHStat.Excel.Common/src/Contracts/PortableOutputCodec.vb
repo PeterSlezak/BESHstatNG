@@ -47,6 +47,7 @@ Partial Public NotInheritable Class PortableOutputCodec
         ValidatePairedTTestOutput(document)
         ValidateSpearmanOutput(document)
         ValidateWilcoxonOutput(document)
+        ValidateRankOutput(document)
         ValidateBlockedSubjects(document)
         ValidateCategoricalOutput(document)
         ValidateAgreementOutput(document)
@@ -86,11 +87,13 @@ Partial Public NotInheritable Class PortableOutputCodec
             End Select
             artifacts.Add(item)
         Next
-        Dim version = If(outliers IsNot Nothing OrElse document.Wilcoxon IsNot Nothing OrElse document.BlockedSubjects IsNot Nothing, 3,
+        Dim version = If(outliers IsNot Nothing OrElse document.Wilcoxon IsNot Nothing OrElse document.BlockedSubjects IsNot Nothing OrElse
+            document.Kendall IsNot Nothing OrElse document.TheilSen IsNot Nothing, 3,
             If(document.Artifacts.OfType(Of OutputPlotArtifact)().Any(Function(p) p.Data IsNot Nothing), 2, 1))
         Return Serialize(New WireDocument With {.Schema = DocumentSchema, .Version = version, .TextEncoding = TextEncoding,
             .Artifacts = artifacts.ToArray(), .OutlierAnnotations = outliers, .PairedTTest = document.PairedWitness,
-            .Spearman = document.Spearman, .Wilcoxon = document.Wilcoxon, .BlockedSubjects = document.BlockedSubjects})
+            .Spearman = document.Spearman, .Wilcoxon = document.Wilcoxon, .BlockedSubjects = document.BlockedSubjects,
+            .Kendall = document.Kendall, .TheilSen = document.TheilSen})
     End Function
 
     ''' <summary>Reads through the existing constructors; malformed wire throws FormatException, null API input ArgumentNullException.</summary>
@@ -100,7 +103,8 @@ Partial Public NotInheritable Class PortableOutputCodec
         Dim wire = Deserialize(Of WireDocument)(json)
         If wire.Schema <> DocumentSchema OrElse wire.Version < 1 OrElse wire.Version > 3 OrElse
             wire.TextEncoding <> TextEncoding OrElse (wire.Version = 3) <>
-            (wire.OutlierAnnotations IsNot Nothing OrElse wire.Wilcoxon IsNot Nothing OrElse wire.BlockedSubjects IsNot Nothing) Then
+            (wire.OutlierAnnotations IsNot Nothing OrElse wire.Wilcoxon IsNot Nothing OrElse wire.BlockedSubjects IsNot Nothing OrElse
+             wire.Kendall IsNot Nothing OrElse wire.TheilSen IsNot Nothing) Then
             Throw Invalid("Unsupported document schema, version or text encoding.")
         End If
         If wire.OutlierAnnotations IsNot Nothing AndAlso wire.OutlierAnnotations.Method = "None" Then Throw Invalid("An outlier annotation witness requires an inference method.")
@@ -139,13 +143,14 @@ Partial Public NotInheritable Class PortableOutputCodec
             End Select
         Next
         If wire.Version = 2 AndAlso Not artifacts.OfType(Of OutputPlotArtifact)().Any(Function(p) p.Data IsNot Nothing) Then Throw Invalid("Document version two requires typed plot data.")
-        Dim document As New OutputDocument(artifacts, wire.OutlierAnnotations, wire.PairedTTest, wire.Spearman, wire.Wilcoxon, wire.BlockedSubjects)
+        Dim document As New OutputDocument(artifacts, wire.OutlierAnnotations, wire.PairedTTest, wire.Spearman, wire.Wilcoxon, wire.BlockedSubjects, wire.Kendall, wire.TheilSen)
         ValidateOutlierAnnotations(document)
         ValidateSymmetryOutput(document)
         ValidateCochranOutput(document)
         ValidatePairedTTestOutput(document)
         ValidateSpearmanOutput(document)
         ValidateWilcoxonOutput(document)
+        ValidateRankOutput(document)
         ValidateBlockedSubjects(document)
         ValidateCategoricalOutput(document)
         ValidateAgreementOutput(document)
@@ -610,6 +615,12 @@ Partial Public NotInheritable Class PortableOutputCodec
                 If geometry <> "" OrElse represented <> available OrElse diagnostic <> expectedDiagnostic Then Throw Invalid("Invalid box geometry state.")
             Case "comparison"
                 ValidateComparisonCorrespondence(ReadMcp(payload), ReadPlot(geometry), available)
+            Case "theil-sen-scatter"
+                Dim plot = ReadPlot(payload)
+                If plot.Key <> TheilSenApplicationService.PlotKey OrElse id <> "plot-" & plot.Key OrElse referenceKey <> plot.Key OrElse
+                    geometry <> "" OrElse Not available OrElse diagnostic <> "" OrElse Not plot.Available OrElse plot.Diagnostic <> "" OrElse sources.Any() Then
+                    Throw Invalid("Inconsistent Theil-Sen plot identity or availability.")
+                End If
             Case "agreement-scatter"
                 Dim plot = ReadPlot(payload)
                 If Not {"passing-bablok-fit", "deming-fit", "bland-altman-limits", LinApplicationService.PlotKey}.Contains(plot.Key) OrElse
@@ -1266,6 +1277,8 @@ Partial Public NotInheritable Class PortableOutputCodec
                     Case "pairedTTest" : If owner = "document" Then Return "object:paired-t-witness"
                     Case "spearman" : If owner = "document" Then Return "object:spearman-witness"
                     Case "wilcoxon" : If owner = "document" Then Return "object:wilcoxon-witness"
+                    Case "kendall" : If owner = "document" Then Return "object:kendall-witness"
+                    Case "theilSen" : If owner = "document" Then Return "object:theil-sen-witness"
                     Case "plot" : If owner = "plot-envelope" Then Return "object:scatter"
                 End Select
             Case "artifact"
@@ -1321,6 +1334,8 @@ Partial Public NotInheritable Class PortableOutputCodec
                 End Select
         End Select
         If owner = "document" AndAlso name = "blockedSubjects" Then Return "object:blocked-subjects"
+        Dim rankShape = If(RankInputMemberShape(owner, name), If(KendallMemberShape(owner, name), TheilSenMemberShape(owner, name)))
+        If rankShape IsNot Nothing Then Return rankShape
         Return If(BlockedMemberShape(owner, name),
             If(WilcoxonMemberShape(owner, name), If(SpearmanMemberShape(owner, name), If(PairedTTestMemberShape(owner, name), OutlierMemberShape(owner, name)))))
     End Function
@@ -1357,6 +1372,8 @@ Partial Public NotInheritable Class PortableOutputCodec
         <DataMember(Name:="spearman", Order:=6, EmitDefaultValue:=False)> Public Property Spearman As SpearmanWitness
         <DataMember(Name:="wilcoxon", Order:=7, EmitDefaultValue:=False)> Public Property Wilcoxon As WilcoxonWitness
         <DataMember(Name:="blockedSubjects", Order:=8, EmitDefaultValue:=False)> Public Property BlockedSubjects As BlockedSubjectWitness
+        <DataMember(Name:="kendall", Order:=9, EmitDefaultValue:=False)> Public Property Kendall As KendallWitness
+        <DataMember(Name:="theilSen", Order:=10, EmitDefaultValue:=False)> Public Property TheilSen As TheilSenWitness
     End Class
 
     <DataContract(Name:="plot-envelope", Namespace:=ContractNamespace)>

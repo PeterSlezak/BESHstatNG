@@ -58,6 +58,12 @@ function readSpearmanPairs(witness) {
     return { firstSource, secondSource, pairs: Object.freeze(pairs), excluded: Object.freeze(excluded) };
 }
 
+export function readRankInput(input) {
+    validateContractFields(input, ['firstName', 'secondName', 'firstSource', 'secondSource', 'pairs', 'candidateCount', 'excluded']);
+    const firstName = decodeContractText(input.firstName), secondName = decodeContractText(input.secondName);
+    return { firstName, secondName, ...readSpearmanPairs(input) };
+}
+
 function centeredMidranks(values) {
     const order = values.map((value, index) => ({ value, index })).sort((a, b) => a.value - b.value);
     const ranks = new Array(order.length);
@@ -164,7 +170,7 @@ function readPrimary(table, witness, n, alpha, rho) {
     return limits;
 }
 
-function validateDescriptives(table, stored, names, samples) {
+export function validateDescriptives(table, stored, names, samples) {
     validateContractFields(stored, [...tableShape, 'values', 'pvalueColumns', 'pvalueCells']);
     validateContract(tableShape.every(key => table[key] === stored[key]) && table.rows === 19 && table.columns === 3
         && table.titleRows === 1 && table.headerTopRows === 1 && Array.isArray(stored.values)

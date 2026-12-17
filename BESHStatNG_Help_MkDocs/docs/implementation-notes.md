@@ -1,5 +1,9 @@
 # Implementation notes
 
+## Paired rank-analysis review
+
+The Office candidates share physical worksheet row alignment, explicit headers, completed-result inspection and destination-specific write consent. Kendall has no plot. Theil–Sen projects the stored observations and one fitted segment below its tables. The method pages explain which outcomes are withheld pending scientific review and give independently reproducible fixtures.
+
 ## Categorical workflow review
 
 The combined 05.17–05.18 review candidate adds the 2×2 Table, Proportions, RxC Table and Mantel–Haenszel Test task panes. Validated inputs can be run and inspected before the user consents to the table or image write. The method pages document the corrected exact definitions, tail probabilities, ordinal availability and strata eligibility.

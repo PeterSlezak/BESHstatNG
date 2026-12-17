@@ -502,7 +502,7 @@ Namespace WorksheetFunctions
         ''' <list type="bullet">
         '''   <item><description>Each input must be a single-column range.</description></item>
         '''   <item><description>The two ranges must have the same number of rows (paired by row).</description></item>
-        '''   <item><description>At least 4 valid numeric pairs are required for the associated significance test.</description></item>
+        '''   <item><description>Use 3 to 5,000 valid numeric pairs. A constant margin returns a numeric Excel error.</description></item>
         '''   <item><description><c>alpha</c> must satisfy 0 &lt; alpha &lt; 1.</description></item>
         ''' </list>
         ''' </para>
@@ -538,6 +538,7 @@ Namespace WorksheetFunctions
 
             Dim test = New KendallsTau(x, y, "X", "Y")
             test.compute(Nothing, alphaValue)
+            If Double.IsNaN(test.correlCoef) Then Return ExcelError.ExcelErrorNum
             Return test.correlCoef
         End Function
 
@@ -563,8 +564,8 @@ Namespace WorksheetFunctions
         ''' </returns>
         ''' <remarks>
         ''' <para>
-        ''' The test is based on Kendall’s τ<sub>b</sub> and uses an exact permutation distribution for very small samples
-        ''' when feasible; otherwise it uses an accurate approximation that accounts for ties.
+        ''' Returns the primary two-sided normal approximation with a tie-adjusted null variance and no continuity correction.
+        ''' Use 4 to 5,000 valid numeric pairs. A constant margin returns a numeric Excel error.
         ''' </para>
         ''' </remarks>
         ''' <example>
@@ -598,6 +599,7 @@ Namespace WorksheetFunctions
 
             Dim test = New KendallsTau(x, y, "X", "Y")
             test.compute(Nothing, alphaValue)
+            If Double.IsNaN(test.pvalue) Then Return ExcelError.ExcelErrorNum
             Return test.pvalue
         End Function
 

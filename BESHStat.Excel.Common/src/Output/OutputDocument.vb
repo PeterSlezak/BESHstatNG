@@ -183,7 +183,9 @@ Imports System.Globalization
                        Optional pairedWitness As PortableOutputCodec.PairedTTestWitness = Nothing,
                        Optional spearmanWitness As PortableOutputCodec.SpearmanWitness = Nothing,
                        Optional wilcoxonWitness As PortableOutputCodec.WilcoxonWitness = Nothing,
-                       Optional blockedWitness As PortableOutputCodec.BlockedSubjectWitness = Nothing)
+                       Optional blockedWitness As PortableOutputCodec.BlockedSubjectWitness = Nothing,
+                       Optional kendallWitness As PortableOutputCodec.KendallWitness = Nothing,
+                       Optional theilSenWitness As PortableOutputCodec.TheilSenWitness = Nothing)
             If artifacts Is Nothing Then Throw New ArgumentNullException(NameOf(artifacts))
             Dim items As New List(Of OutputArtifact)()
             Dim ids As New HashSet(Of String)(StringComparer.Ordinal)
@@ -198,10 +200,14 @@ Imports System.Globalization
             Me.Spearman = spearmanWitness
             Me.Wilcoxon = wilcoxonWitness
             Me.BlockedSubjects = blockedWitness
+            Me.Kendall = kendallWitness
+            Me.TheilSen = theilSenWitness
         End Sub
 
         Friend ReadOnly Property OutlierWitness As PortableOutputCodec.OutlierWitness
         Friend ReadOnly Property PairedWitness As PortableOutputCodec.PairedTTestWitness
+        Friend ReadOnly Property Kendall As PortableOutputCodec.KendallWitness
+        Friend ReadOnly Property TheilSen As PortableOutputCodec.TheilSenWitness
         Friend ReadOnly Property Spearman As PortableOutputCodec.SpearmanWitness
         Friend ReadOnly Property Wilcoxon As PortableOutputCodec.WilcoxonWitness
         Friend ReadOnly Property BlockedSubjects As PortableOutputCodec.BlockedSubjectWitness
@@ -248,6 +254,8 @@ Imports System.Globalization
                                                    trailingArtifacts As IEnumerable(Of OutputArtifact)) As OutputDocument
             If source Is Nothing Then Throw New ArgumentNullException(NameOf(source))
             Dim paired As PairedTTestAnalysisResult = Nothing
+            Dim kendall As KendallCorrelationAnalysisResult = Nothing
+            Dim theilSen As TheilSenAnalysisResult = Nothing
             Dim spearman As SpearmanCorrelationAnalysisResult = Nothing
             Dim wilcoxon As WilcoxonSignedRankAnalysisResult = Nothing
             Dim repeated As RepeatedMeasuresAnovaAnalysisResult = Nothing, friedman As FriedmanAnalysisResult = Nothing
@@ -259,6 +267,8 @@ Imports System.Globalization
             If source.TypedDetail IsNot Nothing Then
                 source.TypedDetail.TryGet(paired)
                 source.TypedDetail.TryGet(spearman)
+                source.TypedDetail.TryGet(kendall)
+                source.TypedDetail.TryGet(theilSen)
                 source.TypedDetail.TryGet(wilcoxon)
                 source.TypedDetail.TryGet(repeated)
                 source.TypedDetail.TryGet(friedman)
@@ -282,6 +292,8 @@ Imports System.Globalization
                                    deming IsNot Nothing OrElse bland IsNot Nothing OrElse kappa IsNot Nothing OrElse lin IsNot Nothing OrElse
                                    sampleSize IsNot Nothing, source.AnalysisId & "-", "") &
                                table.Index.ToString(CultureInfo.InvariantCulture))))))
+                If table.Index = 0 AndAlso kendall IsNot Nothing Then id = PortableOutputCodec.KendallTableId
+                If table.Index = 0 AndAlso theilSen IsNot Nothing Then id = PortableOutputCodec.TheilSenTableId
                 Dim caption = If(id = PortableOutputCodec.WilcoxonTableId,
                     PortableOutputCodec.WilcoxonCaption(wilcoxon.Input.FirstName, wilcoxon.Input.SecondName), Nothing)
                 items.Add(New OutputTableArtifact(id, table.Model, caption))
@@ -332,6 +344,8 @@ Imports System.Globalization
                     items.Add(pb.PlotArtifact)
                 ElseIf deming IsNot Nothing AndAlso deming.PlotArtifact IsNot Nothing Then
                     items.Add(deming.PlotArtifact)
+                ElseIf includePreparedPlots AndAlso theilSen IsNot Nothing AndAlso theilSen.PlotArtifact IsNot Nothing Then
+                    items.Add(theilSen.PlotArtifact)
                 ElseIf bland IsNot Nothing AndAlso bland.PlotArtifact IsNot Nothing Then
                     items.Add(bland.PlotArtifact)
                 ElseIf lin IsNot Nothing AndAlso lin.PlotArtifact IsNot Nothing Then
@@ -361,7 +375,10 @@ Imports System.Globalization
             ElseIf friedman IsNot Nothing Then
                 blockedWitness = PortableOutputCodec.CaptureBlockedSubjects(friedman.Input, AnalysisIds.Friedman, friedman.Options.Alpha)
             End If
-            Dim document As New OutputDocument(items, outlierWitness, pairedWitness, spearmanWitness, wilcoxonWitness, blockedWitness)
+            Dim kendallWitness = If(kendall Is Nothing, Nothing, PortableOutputCodec.CaptureKendallWitness(kendall))
+            Dim theilSenWitness = If(theilSen Is Nothing, Nothing, PortableOutputCodec.CaptureTheilSenWitness(theilSen, includePreparedPlots))
+            Dim document As New OutputDocument(items, outlierWitness, pairedWitness, spearmanWitness, wilcoxonWitness, blockedWitness, kendallWitness, theilSenWitness)
+            PortableOutputCodec.ValidateRankOutput(document)
             If spearmanWitness IsNot Nothing Then PortableOutputCodec.ValidateSpearmanOutput(document)
             If outlierWitness IsNot Nothing Then PortableOutputCodec.ValidateOutlierAnnotations(document)
             If verifySymmetry Then PortableOutputCodec.ValidateSymmetryOutput(document)

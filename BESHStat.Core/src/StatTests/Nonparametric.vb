@@ -6,6 +6,7 @@ Imports System.Linq
 Imports System.Text
 Imports System.Globalization
 Imports System.Threading
+Imports System.Numerics
 Imports BESHStatNG.Core.AppInfrastructure
 Imports BESHStatNG.Core.DataManagement
 Imports BESHStatNG.Core.Matrix
@@ -1005,353 +1006,246 @@ Namespace nonparametric
     End Class
 
 
-    ''' <summary>
-    ''' Implements Kendall's rank correlation coefficient τ<sub>b</sub>, including:
-    ''' <list type="bullet">
-    '''   <item><description>Computation of Kendall's τ<sub>b</sub> with tie adjustment</description></item>
-    '''   <item><description>Exact permutation p-values for n ≤ 10</description></item>
-    '''   <item><description>Edgeworth-series approximation for 4 ≤ n ≤ 50 (no ties)</description></item>
-    '''   <item><description>Normal approximation for general n</description></item>
-    '''   <item><description>Approximate confidence interval at level <c>1 - alpha</c></description></item>
-    ''' </list>
-    '''
-    ''' Kendall's τ<sub>b</sub> measures the strength of monotonic association between two variables.
-    ''' It is defined as:
-    ''' <code>
-    ''' τ = (C − D) / √((C + Tₓ)(C + Tᵧ))
-    ''' </code>
-    ''' where:
-    ''' <list type="bullet">
-    '''   <item><description>C = number of concordant pairs</description></item>
-    '''   <item><description>D = number of discordant pairs</description></item>
-    '''   <item><description>Tₓ = number of ties in X</description></item>
-    '''   <item><description>Tᵧ = number of ties in Y</description></item>
-    ''' </list>
-    '''
-    ''' Exact p-values are computed by permutation enumeration.
-    ''' For larger samples, a normal approximation is used:
-    ''' <code>
-    ''' Z = τ / √((4n + 10) / (9n(n − 1)))
-    ''' </code>
-    '''
-    ''' The approximate confidence interval is computed as:
-    ''' <code>
-    ''' CI = τ ± z_(1 − alpha/2) × SE(τ)
-    ''' </code>
-    ''' and truncated to the valid correlation range [-1, 1].
-    '''
-    ''' External dependencies:
-    ''' <list type="bullet">
-    '''   <item><description><c>ComputeAvgRanks</c> — rank computation for inherited utilities</description></item>
-    '''   <item><description><c>PNorm</c> — normal CDF</description></item>
-    '''   <item><description><c>ZCritTwoSided</c> — two-sided normal critical value</description></item>
-    '''   <item><description><c>NonparametricArrayHelpers.AppendRows</c>, <c>ResultTable</c>, <c>TestResult</c>, <c>ConfidenceIntervalResult</c></description></item>
-    ''' </list>
-    ''' </summary>
+    ''' <summary>Kendall tau-b with comparison-based ordering and separately reported inference.</summary>
     Class KendallsTau
         Inherits SpearmanRho
 
-        ''' <summary>
-        ''' Standard error of Kendall’s τ used for confidence interval computation.
-        ''' Computed using the variance estimator from Hollander and Wolfe (1999).
-        ''' </summary>
+        ' Bounds the quadratic observed scan to 12,497,500 pairs. The exact branch
+        ' has separate small-sample limits. Counts and variance arithmetic are wider.
+        Public Const MaximumObservations As Integer = 5000
         Private pSE As Double
 
-        ''' <summary>
-        ''' Initializes a new Kendall’s τ<sub>b</sub> test instance.
-        ''' </summary>
-        ''' <param name="x">Vector X.</param>
-        ''' <param name="y">Vector Y.</param>
-        ''' <param name="xname">Name of X.</param>
-        ''' <param name="yname">Name of Y.</param>
         Sub New(x() As Double, y() As Double, xname As String, yname As String)
             MyBase.New(x, y, xname, yname)
         End Sub
 
-        ''' <summary>
-        ''' Produces formatted result tables summarizing:
-        ''' <list type="bullet">
-        '''   <item><description>Kendall's τ<sub>b</sub></description></item>
-        '''   <item><description>Approximate confidence interval at level <c>1 - alpha</c></description></item>
-        '''   <item><description>Approximate p-values</description></item>
-        '''   <item><description>Exact p-values (if available)</description></item>
-        ''' </list>
-        '''
-        ''' External dependency:
-        ''' <c>NonparametricArrayHelpers.AppendRows</c> for table formatting.
-        ''' </summary>
-        ''' <returns>A list of <see cref="ResultTable"/> objects.</returns>
         Public Shadows Function wrapResults() As List(Of ResultTable)
-            Dim out = New List(Of ResultTable), t = New ResultTable, pexactOut(,) As Object
-
-            If Me.CorrelationResult.bExactAvailable Then
-                pexactOut = {{"Exact Two sided p-value", Me.CorrelationResult.PvalueExact},
-                      {"Exact Low-side p-value", Me.CorrelationResult.pValueExactLowerSide},
-                      {"Exact Upper-side p-value", Me.CorrelationResult.pValueExactUpperSide}
-                     }
-            Else
-                pexactOut = {{"Exact Two sided p-value", "NE"}}
+            Dim table As New ResultTable()
+            Dim body As Object(,) = {{"Number of valid data pairs", n},
+                {"Tau-b", Available(correlCoef)},
+                {"Approximate " & If(correlationCI Is Nothing, "Confidence Interval", correlationCI.CIlabel),
+                    If(HasConfidenceInterval, CObj(correlationCI.strConfidenceInterval(CIformat.LL_to_UL)), Nothing)},
+                {"Two-sided p-value (approx.)", Available(pvalue)},
+                {"Low-side p-value (approx.)", Available(CorrelationResult.PvalueLowerSide)},
+                {"Upper-side p-value (approx.)", Available(CorrelationResult.PvalueUpperSide)}}
+            Dim exact As Object(,) = If(ExactAvailable,
+                New Object(,) {{"Exact Two sided p-value", CorrelationResult.PvalueExact},
+                    {"Exact Low-side p-value", CorrelationResult.pValueExactLowerSide},
+                    {"Exact Upper-side p-value", CorrelationResult.pValueExactUpperSide}},
+                New Object(,) {{"Exact Two sided p-value", "NE"}})
+            table.SetBody(NonparametricArrayHelpers.AppendRows(body, exact))
+            If TAvailable Then
+                For row = 4 To 6
+                    table.AddPvalueCellToFormat(row, 2)
+                Next
             End If
-
-            Dim o = {{"Number of valid data pairs", Me.n},
-                 {"Tau-b", Me.CorrelationResult.TestStatistics1},
-                 {"Approximate " & Me.correlationCI.CIlabel, Me.correlationCI.strConfidenceInterval(CIformat.LL_to_UL)},
-                 {"Two-sided p-value (approx.)", Me.CorrelationResult.Pvalue},
-                 {"Low-side p-value (approx.)", Me.CorrelationResult.PvalueLowerSide},
-                 {"Upper-sid p-value (approx.)", Me.CorrelationResult.PvalueUpperSide}
-                }
-
-            t.SetBody(NonparametricArrayHelpers.AppendRows(o, pexactOut))
-            t.AddPvalueCellToFormat(4, 2)
-            t.AddPvalueCellToFormat(5, 2)
-            t.AddPvalueCellToFormat(6, 2)
-            t.AddPvalueCellToFormat(7, 2)
-            t.AddPvalueCellToFormat(8, 2)
-            t.AddPvalueCellToFormat(9, 2)
-            t.AddHeaderTopRow({"Kendall's tau-b correlation coefficient", ""})
-            out.Add(t)
-            Return out
+            If ExactAvailable Then
+                For row = 7 To 9
+                    table.AddPvalueCellToFormat(row, 2)
+                Next
+            End If
+            table.AddHeaderTopRow({"Kendall's tau-b correlation coefficient", ""})
+            Return New List(Of ResultTable) From {table}
         End Function
 
-        ''' <summary>
-        ''' Computes Kendall’s τ<sub>b</sub> using the algorithm from
-        ''' Numerical Recipes in Fortran 77, Chapter 14.
-        '''
-        ''' For each pair (i, j), determines whether the pair is:
-        ''' <list type="bullet">
-        '''   <item><description>Concordant (C)</description></item>
-        '''   <item><description>Discordant (D)</description></item>
-        '''   <item><description>Tied in X</description></item>
-        '''   <item><description>Tied in Y</description></item>
-        ''' </list>
-        '''
-        ''' τ<sub>b</sub> is computed as:
-        ''' <code>
-        ''' τ = S / √(n₁ n₂)
-        ''' </code>
-        ''' where:
-        ''' <list type="bullet">
-        '''   <item><description>S = C − D</description></item>
-        '''   <item><description>n₁ = total non-tied comparisons in X</description></item>
-        '''   <item><description>n₂ = total non-tied comparisons in Y</description></item>
-        ''' </list>
-        '''
-        ''' When <paramref name="bComputeSE"/> is True, computes the standard error
-        ''' using the variance estimator from Hollander and Wolfe (1999).
-        ''' </summary>
-        ''' <param name="x">Vector X.</param>
-        ''' <param name="y">Vector Y.</param>
-        ''' <param name="bComputeSE">If True, computes SE(τ) for CI.</param>
-        ''' <returns>Kendall’s τ<sub>b</sub>.</returns>
+        Private Shared Function Available(value As Double) As Object
+            Return If(Double.IsNaN(value) OrElse Double.IsInfinity(value), Nothing, CObj(value))
+        End Function
+
         Public Shadows Function correlationCoefficient(x As Double(), y As Double(), Optional bComputeSE As Boolean = False) As Double
-            'computes tau-b
-            Dim Ci() As Double, Sc() As Double, sd() As Double, k As Integer
-            Dim n1 As Integer, n2 As Integer, S As Integer, Sigma As Double, temp As Double
+            Dim score As Long
+            Return Observe(x, y, bComputeSE, CancellationToken.None, score)
+        End Function
 
-            Dim n = x.Length
-            ReDim Sc(n - 1), sd(n - 1)
+        Private Function Observe(x As Double(), y As Double(), withPlacement As Boolean,
+                                 cancellation As CancellationToken, ByRef score As Long) As Double
+            pSE = Double.NaN
+            score = 0L
+            If x Is Nothing OrElse y Is Nothing OrElse x.Length <> y.Length OrElse
+                x.Length < 2 OrElse x.Length > MaximumObservations OrElse
+                x.Any(Function(v) Available(v) Is Nothing) OrElse y.Any(Function(v) Available(v) Is Nothing) Then Return Double.NaN
 
-            'from NUMERICAL RECIPES IN FORTRAN 77: THE ART OF SCIENTIFIC COMPUTING chapter 14.
-            For j = 0 To n - 2                      'Loop over 1st member of pair
-                For k = j + 1 To n - 1                'and 2nd member
-                    Dim a1 As Double = x(j) - x(k)
-                    Dim a2 As Double = y(j) - y(k)
-                    Dim AA As Double = a1 * a2
-                    If AA <> 0 Then                 'Neither array has a tie
-                        n1 += 1
-                        n2 += 1
-                        If AA > 0 Then
-                            S += 1
-                            Sc(j) += 1
-                            Sc(k) += 1
-                        Else
-                            S = S - 1
-                            sd(j) += 1
-                            sd(k) += 1
-                        End If
-                    Else                            'One or both arrays have ties
-                        If a1 <> 0 Then n1 += 1 'An "extra x" event
-                        If a2 <> 0 Then n2 += 1 'An "extra pY" event
+            Dim activeX As Long = 0L, activeY As Long = 0L
+            Dim placement As Long() = If(withPlacement, New Long(x.Length - 1) {}, Nothing)
+            For i = 0 To x.Length - 2
+                cancellation.ThrowIfCancellationRequested()
+                For j = i + 1 To x.Length - 1
+                    Dim sx = x(i).CompareTo(x(j)), sy = y(i).CompareTo(y(j))
+                    If sx <> 0 Then activeX += 1
+                    If sy <> 0 Then activeY += 1
+                    If sx = 0 OrElse sy = 0 Then Continue For
+                    Dim sign = If(sx = sy, 1L, -1L)
+                    score += sign
+                    If placement IsNot Nothing Then
+                        placement(i) += sign
+                        placement(j) += sign
                     End If
                 Next
             Next
-
-            Dim tau As Double = S / Math.Sqrt(n1 * n2)
-
-            'Confidence interval caluclation
-            If bComputeSE Then
-                Ci = MatrixArithmeticCore.Subtract(Sc, sd)
-                Dim Cbar As Double = Ci.Sum() / Convert.ToDouble(n)
-
-                For i = 0 To n - 1
-                    Sigma += (Ci(i) - Cbar) ^ 2
-                Next
-
-                temp = (2.0 * (n - 2)) / (n * ((n - 1) ^ 2))
-                Sigma = temp * Sigma + 1 - tau ^ 2
-                Sigma = Math.Sqrt(Sigma * (2.0 / (n * (n - 1))))
-                Me.pSE = Sigma
+            If activeX = 0 OrElse activeY = 0 Then Return Double.NaN
+            Dim tau = score / Math.Sqrt(CDbl(activeX) * CDbl(activeY))
+            If placement IsNot Nothing Then
+                Dim count = CDbl(x.Length)
+                Dim mean = 2.0R * score / count
+                Dim squares = placement.Sum(Function(value) (value - mean) ^ 2)
+                Dim variance = (2.0R * (count - 2.0R)) / (count * (count - 1.0R) ^ 2) * squares + 1.0R - tau ^ 2
+                pSE = Math.Sqrt(Math.Max(0.0R, variance) * 2.0R / (count * (count - 1.0R)))
             End If
-
             Return tau
         End Function
 
-        ''' <summary>
-        ''' Computes Kendall's τ<sub>b</sub> correlation test, including:
-        ''' <list type="bullet">
-        '''   <item><description>Computation of τ<sub>b</sub> and SE(τ)</description></item>
-        '''   <item><description>Exact permutation p-values for n ≤ 10</description></item>
-        '''   <item><description>Edgeworth-series approximation for 4 ≤ n ≤ 50 (no ties)</description></item>
-        '''   <item><description>Normal approximation for general n</description></item>
-        '''   <item><description>Approximate confidence interval at level <c>1 - alpha</c></description></item>
-        ''' </list>
-        '''
-        ''' Normal approximation:
-        ''' <code>
-        ''' Z = τ / √((4n + 10) / (9n(n − 1)))
-        ''' </code>
-        '''
-        ''' Confidence interval:
-        ''' <code>
-        ''' CI = τ ± z_(1 − alpha/2) × SE(τ)
-        ''' </code>
-        '''
-        ''' The interval is truncated to the valid correlation range [-1, 1].
-        '''
-        ''' External dependencies:
-        ''' <list type="bullet">
-        '''   <item><description><c>PNorm</c> — normal CDF</description></item>
-        '''   <item><description><c>ZCritTwoSided</c></description></item>
-        ''' </list>
-        ''' </summary>
-        ''' <param name="progress">Optional host-neutral progress reporter for permutation enumeration.</param>
-        ''' <param name="alpha">
-        ''' Optional two-sided significance level used for the approximate confidence interval.
-        ''' The default is <c>0.05</c>, corresponding to a 95% confidence interval.
-        ''' </param>
-        ''' <returns>A <see cref="TestResult"/> containing τ<sub>b</sub> and p-values.</returns>
         Public Shadows Function compute(Optional progress As IProgressReporter = Nothing, Optional alpha As Double = 0.05) As TestResult
-            CorrelationResult = New TestResult
-            Me.n = X.Length
-            Dim tauObs As Double = correlationCoefficient(X, Y, True)
-            Dim hasTies As Boolean = ResamplingPermutation.HasTies(Y)
+            Return ComputeWithCancellation(progress, alpha, CancellationToken.None)
+        End Function
 
+        Public Function ComputeWithCancellation(progress As IProgressReporter, alpha As Double, cancellation As CancellationToken) As TestResult
+            cancellation.ThrowIfCancellationRequested()
+            CorrelationResult = New TestResult With {.TestStatistics1 = Double.NaN, .Pvalue = Double.NaN,
+                .PvalueLowerSide = Double.NaN, .PvalueUpperSide = Double.NaN, .PvalueExact = Double.NaN,
+                .pValueExactLowerSide = Double.NaN, .pValueExactUpperSide = Double.NaN}
+            correlationCI = Nothing
+            n = X.Length
+            Dim score As Long
+            Dim tau = Observe(X, Y, True, cancellation, score)
+            If Double.IsNaN(tau) Then Return CorrelationResult
+            CorrelationResult.TestStatistics1 = tau
+
+            Dim xGroups = X.GroupBy(Function(v) v).Select(Function(g) g.Count()).ToArray()
+            Dim yGroups = Y.GroupBy(Function(v) v).Select(Function(g) g.Count()).ToArray()
+            Dim variance = NullVariance(n, xGroups, yGroups)
+            If variance > 0.0R Then SetNormalTails(score / Math.Sqrt(variance))
             If n <= 10 Then
-                Dim perm = ComputeExactPermutationResult(
-                                observedStatistic:=tauObs,
-                                permutableValues:=Y,
-                                statisticEvaluator:=Function(yPerm As Double()) correlationCoefficient(X, yPerm),
-                                progress:=progress,
-                                alpha:=alpha,
-                                statisticLabel:="Kendall's tau-b")
-
-                Me.CorrelationResult.bExactAvailable = True
-                Me.CorrelationResult.PvalueExact = perm.TwoSidedPValue
-                Me.CorrelationResult.pValueExactUpperSide = perm.UpperTailPValue
-                Me.CorrelationResult.pValueExactLowerSide = perm.LowerTailPValue
-            ElseIf Not hasTies And n < 30 Then
-                Me.CorrelationResult.bExactAvailable = Me.KendallTailProbabilities(tauObs)
+                ExactLabelled(score, cancellation, progress)
+            ElseIf n <= 29 AndAlso xGroups.Length = n AndAlso yGroups.Length = n Then
+                ExactInversions(score, cancellation)
             End If
 
-            Me.CorrelationResult.TestStatistics1 = tauObs
-            Dim z = tauObs / Math.Sqrt((4 * n + 10) / (9 * n * (n - 1)))
-            'two-sided
-            Me.CorrelationResult.Pvalue = 2.0 * (1.0 - Global.BESHStatNG.Core.distributions.PNorm(Math.Abs(z)))
-            'upper side
-            Me.CorrelationResult.PvalueUpperSide = 1.0 - Global.BESHStatNG.Core.distributions.PNorm(z)
-            'lower side
-            Me.CorrelationResult.PvalueLowerSide = Global.BESHStatNG.Core.distributions.PNorm(z)
-
-
-            'Kendall TAU Confidence Interval as described in
-            'Hollander M, Wolfe DA. Non-parametric Statistical Methods (2nd edition). New York: Wiley 1999. page 384
-            Me.correlationCI = New ConfidenceIntervalResult
-            Me.correlationCI.alpha = alpha
-            Me.correlationCI.Estimate = tauObs
-            Dim zz As Double = Global.BESHStatNG.Core.distributions.ZCritTwoSided(alpha)
-            Me.correlationCI.LowerLimit = tauObs - Me.pSE * zz
-            If Me.correlationCI.LowerLimit < -1.0 Then Me.correlationCI.LowerLimit = -1.0
-            Me.correlationCI.UpperLimit = tauObs + Me.pSE * zz
-            If Me.correlationCI.UpperLimit > 1.0 Then Me.correlationCI.UpperLimit = 1.0
-
-            Return Me.CorrelationResult
+            Dim critical = Global.BESHStatNG.Core.distributions.ZCritTwoSided(alpha)
+            correlationCI = New ConfidenceIntervalResult With {.alpha = alpha, .Estimate = tau,
+                .LowerLimit = Math.Max(-1.0R, tau - pSE * critical), .UpperLimit = Math.Min(1.0R, tau + pSE * critical)}
+            Return CorrelationResult
         End Function
 
-        ''' <summary>
-        ''' Computes approximate tail probabilities for Kendall’s τ using the
-        ''' Edgeworth-series expansion (Algorithm AS 89, Best and Roberts, 1975).
-        '''
-        ''' Valid for:
-        ''' <code>
-        ''' 4 ≤ n ≤ 50
-        ''' </code>
-        ''' and only when no ties are present.
-        '''
-        ''' External dependency:
-        ''' <c>PNorm</c> — normal CDF.
-        ''' </summary>
-        ''' <param name="tau">Observed Kendall τ.</param>
-        ''' <returns><c>True</c> if approximation was applied; otherwise <c>False</c>.</returns>
-        Private Function KendallTailProbabilities(tau As Double) As Boolean
-            Dim H(15) As Double
+        Private Shared Function NullVariance(count As Integer, xGroups As Integer(), yGroups As Integer()) As Double
+            If count = 2 Then Return 1.0R
+            Dim m As New BigInteger(CLng(count) * (count - 1L))
+            Dim ax = Moments(xGroups), ay = Moments(yGroups)
+            ' Combine the terms over one denominator before converting to binary64.
+            ' This preserves cancellation and widened cross-products for small variances.
+            Dim numerator = (m * (2L * count + 5L) - ax.A - ay.A) * m * (count - 2L) +
+                9L * ax.B * ay.B * (count - 2L) + 2L * ax.C * ay.C
+            Dim denominator = 18L * m * (count - 2L)
+            Return CDbl(numerator) / CDbl(denominator)
+        End Function
 
-            'computes p-value using Edgeworth series expansion based on Algorithm AS 89 Appl. Statist. (1975) Vol.24, No. 3, P377.
-            If n < 4 OrElse n > 50 Then Return False ' AS 89 is valid for 4 ≤ n ≤ 50
-
-            'calculate the s statistic from tau (s = n over two multiplied by tau)
-            Dim S As Double = tau * n * (n - 1) / 2
-
-            'CALCUIATION OF TCHEBYCHEFF-HERMITE POLYNOMIALS
-            Dim X As Double = (S - 1.0) / Math.Sqrt((((6 + n * (5 - n * (3 + 2 * n)))) / (-18)))
-            H(1) = X
-            H(2) = X * X - 1
-            For i = 3 To 15
-                H(i) = X * H(i - 1) - Convert.ToDouble(i - 1) * H(i - 2)
+        Private Shared Function Moments(groups As Integer()) As (A As BigInteger, B As BigInteger, C As BigInteger)
+            Dim a As BigInteger, b As BigInteger, c As BigInteger
+            For Each group In groups
+                Dim pairs As New BigInteger(CLng(group) * (group - 1L))
+                a += pairs * (2L * group + 5L)
+                b += pairs
+                c += pairs * (group - 2L)
             Next
+            Return (a, b, c)
+        End Function
 
-            'PROBABILITIES CALCULATED BY MODIFIED EDGEWORTH SERIES FOR N GREATER THAN 8
-            Dim r As Double = 1.0 / Convert.ToDouble(n)
-            Dim c1 As Double = (-0.09 + r * (0.045 + r * (-0.5325 + r * 0.506)))
-            Dim c2 As Double = (0.036735 + r * (-0.036735 + r * 0.3214))
-            Dim c3 As Double = (0.00405 + r * (-0.023336 + r * 0.07787))
-            Dim c4 As Double = (-0.0033061 - r * 0.0065166)
-            Dim c5 As Double = (-0.0001215 + r * 0.0025927)
-            Dim c6 As Double = (H(13) * 0.00014878 + H(15) * 0.0000027338)
-
-            Dim Sc As Double = r * (H(3) * c1 + r * (H(5) * c2 + H(7) * c3 + r * (H(9) * c4 + H(11) * c5 + r * c6)))
-            Dim P_value As Double = Sc * 0.398942 * Math.Exp(-0.3 * X * X) + (1.0 - Global.BESHStatNG.Core.distributions.PNorm(X))
-
-            If P_value > 1.0 Then
-                Me.CorrelationResult.PvalueExact = 0.5
-                Me.CorrelationResult.pValueExactUpperSide = 0.5
-                Me.CorrelationResult.pValueExactLowerSide = 1.0
-            ElseIf P_value < 0.0 Then
-                Me.CorrelationResult.PvalueExact = 0.0
-                Me.CorrelationResult.pValueExactUpperSide = 0.0
-                Me.CorrelationResult.pValueExactLowerSide = 1.0
-            ElseIf P_value > 0.5 And P_value < 1.0 Then 'return "smaller side" p-value (program originaly compute upper tail probability)
-                Me.CorrelationResult.PvalueExact = 2.0 * (1.0 - P_value)
-                Me.CorrelationResult.pValueExactUpperSide = 1.0 - P_value
-                Me.CorrelationResult.pValueExactLowerSide = P_value
+        Private Sub SetNormalTails(z As Double)
+            Dim magnitude = Math.Abs(z), small As Double, twoSided As Double
+            If magnitude < 35.0R Then
+                twoSided = Global.BESHStatNG.Core.distributions.Erfc(magnitude / Math.Sqrt(2.0R))
+                small = twoSided / 2.0R
             Else
-                Me.CorrelationResult.PvalueExact = 2.0 * P_value
-                Me.CorrelationResult.pValueExactUpperSide = P_value
-                Me.CorrelationResult.pValueExactLowerSide = 1.0 - P_value
+                ' The Mills expansion keeps the multiplier inside the exponential
+                ' near subnormal rounding. Six terms suffice for |z| >= 35.
+                Dim inverseSquare = 1.0R / (magnitude * magnitude)
+                Dim series = 1.0R, term = 1.0R
+                For index = 1 To 7
+                    term *= -(2 * index - 1) * inverseSquare
+                    series += term
+                Next
+                Dim logTail = -0.5R * magnitude * magnitude - 0.5R * Math.Log(2.0R * Math.PI) -
+                    Math.Log(magnitude) + Math.Log(series)
+                small = TailExponential(logTail)
+                twoSided = TailExponential(logTail + Math.Log(2.0R))
             End If
+            Dim large = If(magnitude >= 35.0R, 1.0R,
+                Global.BESHStatNG.Core.distributions.Erfc(-magnitude / Math.Sqrt(2.0R)) / 2.0R)
+            CorrelationResult.Pvalue = twoSided
+            CorrelationResult.PvalueLowerSide = If(z < 0.0R, small, large)
+            CorrelationResult.PvalueUpperSide = If(z < 0.0R, large, small)
+        End Sub
 
-            Return True
+        Private Shared Function TailExponential(logProbability As Double) As Double
+            If logProbability < -750.0R Then Return 0.0R
+            If logProbability < -700.0R Then Return Math.Exp(logProbability + 700.0R) * Math.Exp(-700.0R)
+            Return Math.Exp(logProbability)
         End Function
 
-        ''' <summary>
-        ''' Returns True if the data contain tied values.
-        ''' Used to determine whether exact permutation enumeration
-        ''' requires tie‑aware deduplication.
-        ''' </summary>
-        ''' <param name="data">Input vector.</param>
-        ''' <returns>True if ties exist; otherwise False.</returns>
-        Private Function HasTies(data As Double()) As Boolean
-            Return data.Distinct().Count() < data.Length
+        Private Sub ExactLabelled(observed As Long, cancellation As CancellationToken, progress As IProgressReporter)
+            Dim xOrders(n - 1, n - 1) As Integer, yOrders(n - 1, n - 1) As Integer
+            For i = 0 To n - 1
+                For j = 0 To n - 1
+                    xOrders(i, j) = X(i).CompareTo(X(j))
+                    yOrders(i, j) = Y(i).CompareTo(Y(j))
+                Next
+            Next
+            Dim total = ResamplingPermutation.Factorial(n)
+            Dim stride = Math.Max(1L, total \ 100L), processed As Long, lower As Long, upper As Long, absolute As Long
+            For Each permutation In ResamplingPermutation.EnumeratePermutations(n)
+                Dim score As Integer = 0
+                For i = 0 To n - 2
+                    For j = i + 1 To n - 1
+                        score += xOrders(i, j) * yOrders(permutation(i), permutation(j))
+                    Next
+                Next
+                If score <= observed Then lower += 1
+                If score >= observed Then upper += 1
+                If Math.Abs(score) >= Math.Abs(observed) Then absolute += 1
+                processed += 1
+                If (processed And 1023L) = 0L Then cancellation.ThrowIfCancellationRequested()
+                If progress IsNot Nothing AndAlso (processed Mod stride = 0 OrElse processed = total) Then
+                    progress.Report(CInt((100L * processed) \ total))
+                End If
+            Next
+            SetExact(absolute, lower, upper, total)
+        End Sub
+
+        Private Shared Function InversionMasses(count As Integer, cancellation As CancellationToken) As BigInteger()
+            Dim masses As BigInteger() = {BigInteger.One}
+            For size = 2 To count
+                cancellation.ThrowIfCancellationRequested()
+                Dim nextMasses(size * (size - 1) \ 2) As BigInteger
+                Dim window = BigInteger.Zero
+                For k = 0 To nextMasses.Length - 1
+                    If k < masses.Length Then window += masses(k)
+                    If k >= size AndAlso k - size < masses.Length Then window -= masses(k - size)
+                    nextMasses(k) = window
+                Next
+                masses = nextMasses
+            Next
+            Return masses
         End Function
+
+        Private Sub ExactInversions(observed As Long, cancellation As CancellationToken)
+            Dim masses = InversionMasses(n, cancellation)
+            Dim total As BigInteger
+            Dim lower As BigInteger, upper As BigInteger, absolute As BigInteger
+            For k = 0 To masses.Length - 1
+                total += masses(k)
+                Dim score = CLng(masses.Length - 1) - 2L * k
+                If score <= observed Then lower += masses(k)
+                If score >= observed Then upper += masses(k)
+                If Math.Abs(score) >= Math.Abs(observed) Then absolute += masses(k)
+            Next
+            SetExact(CDbl(absolute), CDbl(lower), CDbl(upper), CDbl(total))
+        End Sub
+
+        Private Sub SetExact(absolute As Double, lower As Double, upper As Double, total As Double)
+            CorrelationResult.bExactAvailable = True
+            CorrelationResult.PvalueExact = absolute / total
+            CorrelationResult.pValueExactLowerSide = lower / total
+            CorrelationResult.pValueExactUpperSide = upper / total
+        End Sub
     End Class
 
 
@@ -2151,9 +2045,9 @@ Namespace nonparametric
     Public Class TheilSenResults
 
         ''' <summary>
-        ''' Number of non‑tied slope pairs used in the computation.
+        ''' Number of pairs with equal predictor values.
         '''
-        ''' This equals the number of (i, j) pairs where xⱼ ≠ xᵢ.
+        ''' Equal-X pairs are excluded from the slope vector.
         ''' Ties reduce the effective sample size for the slope distribution.
         ''' </summary>
         Public lNoTies As Integer
@@ -2162,19 +2056,19 @@ Namespace nonparametric
         ''' The Theil–Sen median slope estimate, defined as the median of all
         ''' pairwise slopes (yⱼ − yᵢ) / (xⱼ − xᵢ).
         ''' </summary>
-        Public MedianSlope As Double
+        Public MedianSlope As Double = Double.NaN
 
         ''' <summary>
         ''' Lower confidence limit for the slope estimate.
         ''' Typically computed using Kendall‑based variance or
         ''' distributional inversion of the ordered slopes.
         ''' </summary>
-        Public LLslope As Double
+        Public LLslope As Double = Double.NaN
 
         ''' <summary>
         ''' Upper confidence limit for the slope estimate.
         ''' </summary>
-        Public ULslope As Double
+        Public ULslope As Double = Double.NaN
 
         ''' <summary>
         ''' Intercept estimate for the Theil–Sen regression line.
@@ -2184,13 +2078,34 @@ Namespace nonparametric
         ''' </code>
         ''' ensuring robustness to outliers in both variables.
         ''' </summary>
-        Public Intercept As Double
+        Public Intercept As Double = Double.NaN
 
         ''' <summary>
         ''' Two-sided significance level used to construct the slope confidence interval.
         ''' The reported interval level is <c>100 × (1 - alpha)%</c>.
         ''' </summary>
         Public alpha As Double = 0.05
+        Public Property ValidSlopeCount As Long
+        Public Property SlopeVariance As Double = Double.NaN
+        Public Property RawLowerRank As Double = Double.NaN
+        Public Property RawUpperRank As Double = Double.NaN
+        Public Property LowerRank As Integer
+        Public Property UpperRank As Integer
+        Public Property Diagnostic As String
+        Friend Property FittedMinimum As Double = Double.NaN
+        Friend Property FittedMaximum As Double = Double.NaN
+
+        Public ReadOnly Property HasPointFit As Boolean
+            Get
+                Return TheilSenNumerics.Finite(MedianSlope) AndAlso TheilSenNumerics.Finite(Intercept)
+            End Get
+        End Property
+
+        Public ReadOnly Property HasSlopeInterval As Boolean
+            Get
+                Return TheilSenNumerics.Finite(LLslope) AndAlso TheilSenNumerics.Finite(ULslope)
+            End Get
+        End Property
 
         ''' <summary>
         ''' Display label for the confidence interval level.
@@ -2293,11 +2208,18 @@ Namespace nonparametric
             Dim t = New ResultTable
             Dim strYname As String = If(varNames(0) = String.Empty, "Y", varNames(0))
             Dim strXNameEq As String = If(varNames(1) = String.Empty, "X", varNames(1))
+            Dim fit = Me.TSresults
+            Dim value As Object = If(TheilSenNumerics.Finite(fit.MedianSlope), CObj(fit.MedianSlope), Nothing)
+            If fit.HasSlopeInterval AndAlso value IsNot Nothing Then
+                value = fit.MedianSlope.ToString(CultureInfo.CurrentCulture) & " (" &
+                    fit.LLslope.ToString(CultureInfo.CurrentCulture) & " to " & fit.ULslope.ToString(CultureInfo.CurrentCulture) & ")"
+            End If
             t.SetBody({{"Number of data points", Me.data.GetLength(0)},
-                  {"Number of X-ties", Me.TSresults.lNoTies},
-                  {"Median Slope (" & Me.TSresults.CIlabel & ")", TSresults.MedianSlope.ToString(CultureInfo.CurrentCulture) & " (" & TSresults.LLslope.ToString(CultureInfo.CurrentCulture) & " to " & TSresults.ULslope.ToString(CultureInfo.CurrentCulture) & ")"},
-                  {"Intercept", Me.TSresults.Intercept},
-                  {"Equation", strYname & " = " & TSresults.MedianSlope.ToString(CultureInfo.CurrentCulture) & " " & strXNameEq & " + " & TSresults.Intercept.ToString(CultureInfo.CurrentCulture)}
+                  {"Number of X-ties", fit.lNoTies},
+                  {"Median Slope (" & If(fit.HasSlopeInterval, "approximate " & fit.CIlabel, "CI unavailable") & ")", value},
+                  {"Intercept", If(TheilSenNumerics.Finite(fit.Intercept), CObj(fit.Intercept), Nothing)},
+                  {"Equation", If(fit.HasPointFit, strYname & " = " & fit.MedianSlope.ToString(CultureInfo.CurrentCulture) &
+                    " " & strXNameEq & " + " & fit.Intercept.ToString(CultureInfo.CurrentCulture), fit.Diagnostic)}
                  })
             t.AddHeaderTopRow({"Theil-Sen nonparametric linear regression", ""})
             out.Add(t)
@@ -2339,61 +2261,12 @@ Namespace nonparametric
         ''' the intercept estimate, and the number of non-tied slope pairs used.
         ''' </returns>
         Public Function compute(Optional alpha As Double = 0.05) As TheilSenResults
-            ' Theil-Sen nonparametric simple linear regression
-            Dim jj As Long, arSlopes() As Double, dYmedian As Double, dXmedian As Double
-            TSresults = New TheilSenResults
-            TSresults.alpha = alpha
+            Return ComputeWithCancellation(alpha, CancellationToken.None)
+        End Function
 
-            'calculate nonparametric regression parameters
-            dYmedian = Median(ArrayUtilities.GetColumn(Me.data, 0))
-            dXmedian = Median(ArrayUtilities.GetColumn(Me.data, 1))
-            Dim n As Long = Me.data.GetLength(0)
-
-            'calculate all posible slopes from data points with distinc X-axis coordinate
-            ReDim arSlopes(n * (n - 1) / 2 - 1) 'all pairwise slopes between two data points will be caluculated
-
-            Dim ii As Long = 0
-            For i = 0 To n - 2
-                For j = i + 1 To n - 1
-                    If data(i, 1) <> data(j, 1) Then
-                        arSlopes(ii) = (data(i, 0) - data(j, 0)) / (data(i, 1) - data(j, 1))
-                        ii += 1
-                    ElseIf data(j, 1) = data(i, 1) Then
-                        jj += 1 'only slopes actualy calucalted are considered in subsequent median slope calculation
-                    End If
-                Next
-            Next
-
-            Me.TSresults.lNoTies = jj
-            ReDim Preserve arSlopes(ii - 1)
-
-            'Fit Median slope
-            Array.Sort(arSlopes)
-            If ii Mod 2 = 0 Then
-                Me.TSresults.MedianSlope = (arSlopes(ii / 2 - 1) + arSlopes(ii / 2)) / 2
-            Else
-                Me.TSresults.MedianSlope = arSlopes((ii - 1) / 2)
-            End If
-
-            'Confidence interval for slope at the selected alpha level
-            'are calculated according large-sample approximation equations. The large-sample approximation is appropriate
-            'for samples that include at least 20 pairs of data. A sample size of five XY points is, algebraically,
-            'the min sample size that will produce meaningful ranks. Use of eq. 4 and 5 with five XY points
-            'will produce a very wide interval including all 10 pairwise slopes when alpha = 0.05.
-
-            'if there are less then 5 distinct points, then confidence limits are the min and max calculated slope
-            Dim q As Double = Global.BESHStatNG.Core.distributions.NormSInv(1.0 - alpha / 2.0)
-            Dim lLLrank As Long = (ii - q * Math.Sqrt((n * (n - 1) * (2 * n + 5)) / 18)) / 2
-            If lLLrank < 1 Then lLLrank = 1
-            Dim lULrank As Long = (ii + q * Math.Sqrt((n * (n - 1) * (2 * n + 5)) / 18)) / 2
-            If lULrank > ii Then lULrank = ii
-
-            Me.TSresults.LLslope = arSlopes(lLLrank - 1) 'zero based
-            Me.TSresults.ULslope = arSlopes(lULrank - 1)
-
-            'The estimate of the intercept is calculated by use of the Conover (1980) eq.
-            Me.TSresults.Intercept = dYmedian - Me.TSresults.MedianSlope * dXmedian
-
+        Public Function ComputeWithCancellation(alpha As Double, cancellation As CancellationToken) As TheilSenResults
+            TSresults = Nothing
+            TSresults = TheilSenNumerics.Fit(data, alpha, cancellation)
             Return TSresults
         End Function
 
@@ -2402,6 +2275,8 @@ Namespace nonparametric
         ''' and fitted regression line.
         ''' </summary>
         Public Function GetPlotData() As TheilSenPlotData
+            If TSresults Is Nothing OrElse Not TSresults.HasPointFit OrElse
+                Not TheilSenNumerics.Finite(TSresults.FittedMinimum) OrElse Not TheilSenNumerics.Finite(TSresults.FittedMaximum) Then Return Nothing
             Dim xValues() As Double = ArrayUtilities.GetColumn(Me.data, 1)
             Dim yValues() As Double = ArrayUtilities.GetColumn(Me.data, 0)
             Dim minX As Double = xValues.Min()
@@ -2414,8 +2289,8 @@ Namespace nonparametric
                 .YName = Me.varNames(0),
                 .MinX = minX,
                 .MaxX = maxX,
-                .FittedYAtMinX = Me.TSresults.Intercept + Me.TSresults.MedianSlope * minX,
-                .FittedYAtMaxX = Me.TSresults.Intercept + Me.TSresults.MedianSlope * maxX
+                .FittedYAtMinX = Me.TSresults.FittedMinimum,
+                .FittedYAtMaxX = Me.TSresults.FittedMaximum
             }
         End Function
 

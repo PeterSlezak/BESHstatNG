@@ -44,6 +44,8 @@ Imports System.Collections.Generic
         SampleSizeCox = 30
         SampleSizeIcc = 31
         SampleSizeBlandAltman = 32
+        KendallRankCorrelation = 33
+        TheilSenSimpleRegression = 34
     End Enum
 
     ''' <summary>

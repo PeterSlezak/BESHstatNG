@@ -2,7 +2,13 @@
 
 **Revision 2.34 · 13 December 2026 · Current progress update and new planned 07.11 — R-compatible Cox proportional hazards assumption tests.**
 
-## Current authoritative status — 16 December 2026 after 05.25–05.26 integration
+## Current status — 17 December 2026 after 05.27–05.28 integration
+
+Local main and the recorded origin/main point to the owner-integrated 05.27–05.28 commit `f9154c8a685ae3a6958a9d382d936ed97ac60021`. Its tree `2c97d82ec8a32d2f9f2eb9367d8b791daaf2d950` matches the reviewed corrective delivery. Accepted progress is **28/31 Phase 05 and 154/240 overall**.
+
+The Kendall rank correlation (05.29, dependency 05.13) and Theil–Sen simple regression (05.30, dependency 05.14) Office candidates share physically aligned paired acquisition. Each has a separate scientific disposition. The owner-approved corrective candidate uses comparison-based Kendall tau-b, tie-adjusted normal tails and exact conditional inference where supported. It uses separate-medians Theil–Sen point estimates, corrected approximate Sen slope ranks and adaptive fitted-plot labels. Both remain pending owner acceptance. After separate acceptance and integration, projected progress is **30/31 Phase 05 and 156/240 overall**. Batch 05.31 remains pending. Phase 04A is closed, the retained FFH decision applies, and 07.11 remains planned.
+
+## Historical status — 16 December 2026 after 05.25–05.26 integration
 
 Local main and its recorded remote-tracking ref identify the accepted Kappa and Lin corrections at `8a49b798d4f3ee0e619b1529f8cc5411952a1cb1`, tree `4fadd56e1be51e0466e0e5d5cdeeecc6d5b97dd5`. Accepted progress is **26/31 Phase 05 and 152/240 overall**. Phase 04A remains closed. The retained FFH decision and planned 07.11 retain their scope.
 
@@ -1097,7 +1103,7 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 
 ### Phase 05 — Low-to-medium complexity statistical workflows
 
-*Current progress is 14/31. The owner accepted and integrated 05.01–05.14 and authorized combined implementation and review of 05.15 and 05.16.* PHASE_04A_CLOSED_BY_OWNER supersedes the former 04A.74 sequencing prerequisite. Original scientific and native unmet requirements remain historical limitations. Later batches require separate approval.
+*Accepted progress is 28/31. The owner integrated 05.01–05.28 and authorized combined implementation and separate review of 05.29 and 05.30.* PHASE_04A_CLOSED_BY_OWNER supersedes the former 04A.74 sequencing prerequisite. Original scientific and native unmet requirements remain historical limitations. Later batches require separate approval.
 
 | Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
 |---|---|---|---|---|

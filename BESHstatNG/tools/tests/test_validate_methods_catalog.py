@@ -60,6 +60,8 @@ class MethodsCatalogValidationTests(unittest.TestCase):
                           "Symmetry": "assumptions.symmetry",
                           "PairedSingleSampleTTests": "parametric.paired-t-test",
                           "SpearmanRankCorrelation": "nonparametric.spearman-rank-correlation",
+                          "KendallSRankCorrelation": "nonparametric.kendall-rank-correlation",
+                          "TheilSenSimpleRegression": "nonparametric.theil-sen-simple-regression",
                           "WilcoxonSignedRankTest": "nonparametric.wilcoxon-signed-rank",
                           "OneWayRepeatedMeasuresANOVA": "anova.oneway-repeated-measures",
                           "FriedmanTest": "nonparametric.friedman", "T2x2Table": "contingency.two-by-two",

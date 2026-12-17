@@ -73,9 +73,18 @@
                 <dl>@foreach (var metric in s.Metrics.Take(12)) { <dt>@metric.Name</dt><dd>@metric.Value.ToString("G10", System.Globalization.CultureInfo.InvariantCulture)</dd> }</dl>
             }
             @foreach (var table in s.ValueTables) { <PreparedTablePreview Table="table" Caption="@(s.IsScalarInput ? Text["SizingResultTable"] : null)" /> }
-            @if (s.AgreementWriteBlockReason is { } reason) { <p role="status">@reason</p> }
+            @if (s.AgreementWriteBlockReason is { } reason)
+            { <p role="status">@(s.IsKendall ? Text["KendallWriteUnavailable"] : s.IsTheilSen ? Text["TheilSenPlotUnavailable"] : reason)</p> }
             @if (s.AgreementRunFaultMessage is { } failure) { <p role="alert">@failure</p> }
-            @foreach (var issueCode in s.WarningCodes.Take(20)) { <p>Warning: <code>@issueCode</code></p> }
+            @if (s.IsRankPair)
+            {
+                @foreach (var warning in s.RankWarnings.Take(20))
+                { <p role="status">@Text.RankWarning(warning)</p> }
+            }
+            else
+            {
+                @foreach (var issueCode in s.WarningCodes.Take(20)) { <p>Warning: <code>@issueCode</code></p> }
+            }
             @foreach (var issueCode in s.FaultCodes.Take(20)) { <p role="alert">Fault: <code>@issueCode</code></p> }
             @if (s.Plots.Count > 0 && !s.RequiresExplicitInspection) { <p>@Text["PlotDataOnly"]</p> }
             @foreach (var plot in s.Plots)

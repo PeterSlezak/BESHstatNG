@@ -85,6 +85,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public const string RecoveryGuidance = "Inspect the workbook manually and wait for the previous native operation to finish. Do not retry this write. Close and reopen the task pane before another operation. No rollback is available.";
     public IReadOnlyList<TablePreview> Tables { get; private set; } = [];
     public IReadOnlyList<AnalysisMetricArtifact> Metrics => result?.Metrics ?? Array.Empty<AnalysisMetricArtifact>();
+    public IReadOnlyList<AnalysisWarning> RankWarnings => IsRankPair ? result?.Warnings ?? [] : [];
     public IReadOnlyList<string> WarningCodes => result?.Warnings.Select(w => w.Code).ToArray() ?? [];
     public IReadOnlyList<string> FaultCodes => result?.Faults.Select(w => w.Code).ToArray() ?? [];
     public UserFault? Fault => RequiresRecovery ? UserFaultMapper.FromWriteState(OutputWriteState.PartiallyWritten, WriteCodes.MutationUncertain, true)
@@ -92,18 +93,23 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         : result?.Faults.FirstOrDefault() is { } fault ? UserFaultMapper.FromAnalysisFault(fault) : null;
     public IReadOnlyList<OutputPlotArtifact> Plots => document?.Artifacts.OfType<OutputPlotArtifact>().ToArray() ?? [];
     internal BlockedPlotPreview? PreviewPlot(OutputPlotArtifact plot) => IsCategoricalInput ? CategoricalWorksheetPlots.Preview(plot)
-        : IsAgreementPair ? AgreementWorksheetPlots.Preview(plot)
+        : (IsAgreementPair || IsTheilSen) ? AgreementWorksheetPlots.Preview(plot)
         : IsBlockedInput ? BlockedWorksheetPlots.Preview(plot) : null;
     internal OutputDocument? PreparedDocument => document;
     internal BlockedSubjectPreparation? PreparedBlockedInput => blocked;
     internal SpreadsheetAnalysisInput? PreparedCategoricalInput => categorical;
     internal SpreadsheetAnalysisInput? PreparedAgreementInput => agreement;
-    public string? AgreementRunFaultMessage => IsDeming || IsBlandAltman || IsKappa || IsLin ? result?.Faults.FirstOrDefault()?.Message : null;
+    public string? AgreementRunFaultMessage => IsDeming || IsBlandAltman || IsKappa || IsLin || IsRankPair ? result?.Faults.FirstOrDefault()?.Message : null;
     public string? AgreementWriteBlockReason
     {
         get
         {
             if (result?.TypedDetail is not { } detail) return null;
+            KendallCorrelationAnalysisResult? kendall = null;
+            TheilSenAnalysisResult? theilSen = null;
+            if (IsKendall && detail.TryGet(ref kendall)) return kendall!.Inference.Tau.HasValue
+                ? null : "Kendall’s tau-b is unavailable. Review the diagnostic and select two varying measurement columns in a supported range.";
+            if (IsTheilSen && detail.TryGet(ref theilSen)) return theilSen!.WriteBlockReason;
             DemingAnalysisResult? deming = null;
             BlandAltmanAnalysisResult? bland = null;
             KappaAnalysisResult? kappa = null;
@@ -179,7 +185,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     }
     public bool CanRun => !disposed && preferenceSession?.Applying != true && !RequiresRecovery && !Picking && !Busy && Supported
         && (!RequiresExplicitInspection || (Current && (IsScalarInput ? scalarInput is not null
-            : Preview?.Valid == true && (blocked is not null || categorical is not null || agreement is not null))));
+            : Preview?.Valid == true && (blocked is not null || categorical is not null || agreement is not null || paired is not null))));
     public bool CanInspect => !disposed && preferenceSession?.Applying != true && !RequiresRecovery && !Picking && !Busy && Current && OutputDraftValid && AgreementWriteBlockReason is null && document is not null && Tables.Count > 0 && result?.Faults.Count == 0 && Supported;
     private bool OutputDraftValid => Destination == SpreadsheetOutputDestination.NewWorksheet ||
         (Destination == SpreadsheetOutputDestination.CurrentWorksheet &&
@@ -208,6 +214,9 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public bool IndependentSamples => (descriptor.Id == AnalysisIds.UnpairedTTest || IsMannWhitney) && Orientation == SpreadsheetGroupedOrientation.GroupsInColumns;
     public bool IsIndependentTTest => descriptor.Id == AnalysisIds.UnpairedTTest;
     public bool IsPairedTTest => descriptor.Id == AnalysisIds.PairedTTest;
+    public bool IsKendall => descriptor.Id == AnalysisIds.KendallRankCorrelation;
+    public bool IsTheilSen => descriptor.Id == AnalysisIds.TheilSenSimpleRegression;
+    public bool IsRankPair => IsKendall || IsTheilSen;
     public bool IsSpearman => descriptor.Id == AnalysisIds.SpearmanRankCorrelation;
     public bool IsWilcoxon => draft is WilcoxonOptionDraft;
     public bool IsPairedInput => descriptor.InputTypes.Contains(typeof(SpreadsheetPairedNumericInput));
@@ -224,7 +233,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public bool EnteredCategoricalInput => draft is CategoricalOptionDraft { EnteredInput: true };
     public bool CategoricalHeadersAvailable => draft is CategoricalOptionDraft { AllowsHeaders: true };
     public bool IsScalarInput => draft is SampleSizeOptionDraft;
-    public bool RequiresExplicitInspection => IsBlockedInput || IsCategoricalInput || IsAgreementInput || IsScalarInput;
+    public bool RequiresExplicitInspection => IsBlockedInput || IsCategoricalInput || IsAgreementInput || IsScalarInput || IsRankPair;
     public RangeReferenceState FirstPairedReference => CategoryReference;
     public RangeReferenceState SecondPairedReference => ValueReference;
     public bool IsMannWhitney => descriptor.Id == AnalysisIds.MannWhitney;
@@ -789,7 +798,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     {
         if (host is not IPairedSourceHost pairedHost) { Code = "office.unsupported-api"; return; }
         if (draft is not IPairedOptionDraft pairedDraft) { Code = "analysis.invalid-request"; return; }
-        var roleNames = IsSpearman ? new[] { "Measurement X", "Measurement Y" }
+        var roleNames = IsTheilSen ? new[] { "Predictor X", "Response Y" }
+            : IsSpearman || IsKendall ? new[] { "Measurement X", "Measurement Y" }
             : new[] { "First measurement", "Second measurement" };
         var inputs = new[] { FirstPairedReference, SecondPairedReference };
         var references = new SpreadsheetRangeReference[2];
@@ -843,15 +853,32 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (!Accept(version, token)) return;
         IReadOnlyList<SpreadsheetValidationIssue> skipped = [];
         var range = new SpreadsheetPairedRangeInput(snapshots[0], snapshots[1]);
-        var parsed = pairedDraft.Admit(range, Header, cellPolicy, ref skipped, token);
-        static InputIssue Project(SpreadsheetValidationIssue issue) => new(issue.Code, issue.FieldPath,
-            issue.SelectedRow, issue.SelectedColumn, issue.WorksheetRow, issue.WorksheetColumn, issue.Severity);
+        var parsed = IsRankPair
+            ? PairedRankWorkflowSupport.AdmitWithDiagnostics(range, Header, cellPolicy, ref skipped, token, System.Globalization.CultureInfo.CurrentCulture)
+            : pairedDraft.Admit(range, Header, cellPolicy, ref skipped, token);
+        InputIssue Project(SpreadsheetValidationIssue issue) => new(issue.Code, issue.FieldPath,
+            issue.SelectedRow, issue.SelectedColumn, issue.WorksheetRow, issue.WorksheetColumn, issue.Severity)
+            { Message = IsRankPair ? issue.Message : null };
         skippedObservations = Array.AsReadOnly(skipped.Select(Project).ToArray());
         var issues = parsed.Validation.Issues.Select(Project);
         if (HasSkippedWarning) issues = issues.Concat(skippedObservations);
         var cells = snapshots.SelectMany(part => part.Rows).Select(row => row[0]).ToArray();
         int Count(SpreadsheetCellKind kind) => cells.Count(cell => cell.Kind == kind);
         var admitted = parsed.Data;
+        var valid = parsed.Success;
+        if (valid && IsRankPair)
+        {
+            try
+            {
+                if (IsTheilSen) TheilSenApplicationService.ValidateDesign(admitted, token);
+                else if (admitted!.Count < 2) throw new ArgumentException("Select at least two complete measurement pairs.");
+            }
+            catch (ArgumentException failure)
+            {
+                valid = false;
+                issues = issues.Append(new InputIssue("input.validation-failed", "pairs", 0, 0, 0, 0) { Message = failure.Message });
+            }
+        }
         var provenance = admitted?.Provenance;
         WilcoxonDifferencePreview? wilcoxon = null;
         if (IsWilcoxon && admitted is not null)
@@ -862,9 +889,9 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         }
         Preview = new(snapshots.Sum(part => part.RowCount), 2, Count(SpreadsheetCellKind.Number), Count(SpreadsheetCellKind.Blank),
             Count(SpreadsheetCellKind.Text), Count(SpreadsheetCellKind.Bool), Count(SpreadsheetCellKind.CellError), [], issues.ToArray(),
-            parsed.Success, new(primary.RowCount, snapshots[1].RowCount, provenance?.CandidateRowCount ?? 0,
+            valid, new(primary.RowCount, snapshots[1].RowCount, provenance?.CandidateRowCount ?? 0,
                 admitted?.Count ?? 0, provenance?.ExcludedPairCount ?? 0) { Wilcoxon = wilcoxon });
-        if (!parsed.Success) { Code = "input.validation-failed"; await host.InvalidateAsync(); return; }
+        if (!valid) { Code = "input.validation-failed"; await host.InvalidateAsync(); return; }
         var check = await host.CheckSourceAsync(read.SourceToken!, token);
         if (!Accept(version, token)) return;
         if (check?.Code != "workbook.ok") { Invalidate(); Code = Safe(check?.Code); return; }
@@ -1069,7 +1096,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             decision.EnsureSupported();
             var wire = OutputPlanPresentation.Prepare(document, decision.ToTarget(), runAlpha, preferences, runPortableErrors);
             IReadOnlyList<WorksheetPlot> plots = IsCategoricalInput ? CategoricalWorksheetPlots.Place(Plots, wire)
-                : IsAgreementPair ? AgreementWorksheetPlots.Place(Plots, wire)
+                : (IsAgreementPair || IsTheilSen) ? AgreementWorksheetPlots.Place(Plots, wire)
                 : IsBlockedInput ? BlockedWorksheetPlots.Place(Plots, wire) : [];
             var regions = wire.Tables.Select(t => new WriteRegion(t.ArtifactId, t.Bounds))
                 .Concat(plots.Select(plot => new WriteRegion(plot.ArtifactId, plot.Bounds)));

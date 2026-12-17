@@ -40,10 +40,11 @@ class RibbonTests(unittest.TestCase):
             self.assertEqual(b'\x89PNG\r\n\x1a\n',raw[:8]);self.assertEqual((size,size),struct.unpack('>II',raw[16:24]));self.assertTrue(raw.endswith(b'IEND\xaeB`\x82'))
     def test_only_supported_methods_and_working_utilities_enabled(self):
         rows=ribbon.inventory()['occurrences'];active=[r for r in rows if r['available']]
-        self.assertEqual(32,len(active));self.assertFalse(next(r for r in rows if r['catalogKey']=='ExportChart')['available'])
+        self.assertEqual(34,len(active));self.assertFalse(next(r for r in rows if r['catalogKey']=='ExportChart')['available'])
         self.assertEqual({'anova.oneway','nonparametric.kruskal-wallis','descriptive.statistics','assumptions.normality-tests',
                           'assumptions.univariate-outliers','assumptions.homogeneity-of-variance','assumptions.symmetry','parametric.paired-t-test',
                           'nonparametric.wilcoxon-signed-rank','nonparametric.spearman-rank-correlation',
+                          'nonparametric.kendall-rank-correlation','nonparametric.theil-sen-simple-regression',
                           'anova.oneway-repeated-measures','nonparametric.friedman',
                           'contingency.two-by-two','contingency.proportions','contingency.rxc','contingency.mantel-haenszel','agreement.passing-bablok','agreement.icc','agreement.deming','agreement.bland-altman',
                           'sample-size.log-rank','sample-size.cox-regression','sample-size.icc','sample-size.bland-altman',
@@ -55,6 +56,12 @@ class RibbonTests(unittest.TestCase):
         spearman = next(r for r in active if r['analysisId']=='nonparametric.spearman-rank-correlation')
         self.assertEqual(('SpearmanRankCorrelation','btm4_7Spearman','BeshSpearman'),
                          (spearman['catalogKey'],spearman['windowsId'],spearman['function']))
+        for analysis, button, key, function in (
+            ('nonparametric.kendall-rank-correlation', 'btm4_8Kendall', 'KendallSRankCorrelation', 'BeshKendall'),
+            ('nonparametric.theil-sen-simple-regression', 'btm4_9TheilSen', 'TheilSenSimpleRegression', 'BeshTheilSen'),
+        ):
+            row = next(r for r in active if r['analysisId'] == analysis)
+            self.assertEqual((button, key, function), (row['windowsId'], row['catalogKey'], row['function']))
         repeated = next(r for r in active if r['analysisId']=='anova.oneway-repeated-measures')
         self.assertEqual(('OneWayRepeatedMeasuresANOVA','btm3_4OneWayRMANOVA','BeshRepeatedMeasures'),
                          (repeated['catalogKey'],repeated['windowsId'],repeated['function']))

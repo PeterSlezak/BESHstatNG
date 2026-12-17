@@ -37,6 +37,8 @@ public sealed class AnalysisEditorRegistry
         Register<SymmetryAnalysisOptions, SymmetryOptionDraft, SymmetryEditor>("assumptions.symmetry.options.v1", o => new(o));
         Register<PairedTTestAnalysisOptions, PairedTTestOptionDraft, PairedTTestEditor>("parametric.paired-t-test.options.v1", o => new(o));
         Register<SpearmanCorrelationAnalysisOptions, SpearmanOptionDraft, SpearmanEditor>("nonparametric.spearman-rank-correlation.options.v1", o => new(o));
+        Register<KendallCorrelationAnalysisOptions, KendallOptionDraft, KendallEditor>("nonparametric.kendall-rank-correlation.options.v1", o => new(o));
+        Register<TheilSenAnalysisOptions, TheilSenOptionDraft, TheilSenEditor>("nonparametric.theil-sen-simple-regression.options.v1", o => new(o));
         Register<WilcoxonSignedRankAnalysisOptions, WilcoxonOptionDraft, WilcoxonEditor>("nonparametric.wilcoxon-signed-rank.options.v1", o => new(o));
         Register<RepeatedMeasuresAnovaAnalysisOptions, RepeatedMeasuresAnovaOptionDraft, RepeatedMeasuresAnovaEditor>("anova.oneway-repeated-measures.options.v1", o => new(o));
         Register<FriedmanAnalysisOptions, FriedmanOptionDraft, FriedmanEditor>("nonparametric.friedman.options.v1", o => new(o));

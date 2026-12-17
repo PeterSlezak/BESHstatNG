@@ -540,4 +540,20 @@
   <data name="SizingPrecisionAlpha" xml:space="preserve"><value>Confidence interval alpha (two-sided)</value></data>
   <data name="SizingUpperTailAlpha" xml:space="preserve"><value>Upper-tail test alpha</value></data>
   <data name="SizingSurvivalPowerHint" xml:space="preserve"><value>Target power must exceed half of the two-sided alpha.</value></data>
+  <data name="KendallRankCorrelation" xml:space="preserve"><value>Kendall's Rank Correlation</value></data>
+  <data name="TheilSenSimpleRegression" xml:space="preserve"><value>Theil–Sen Simple Regression</value></data>
+  <data name="TheilSenPredictor" xml:space="preserve"><value>Predictor X</value></data>
+  <data name="TheilSenResponse" xml:space="preserve"><value>Response Y</value></data>
+  <data name="RankPairInputHint" xml:space="preserve"><value>Select two columns on the same worksheet. Measurements pair by original worksheet row.</value></data>
+  <data name="KendallWriteUnavailable" xml:space="preserve"><value>Kendall’s tau-b is unavailable. Review the input diagnostic before writing.</value></data>
+  <data name="KendallNormalTies" xml:space="preserve"><value>The normal p-values are blank for tied measurements because the inherited variance omits tie corrections.</value></data>
+  <data name="KendallNormalSmallTail" xml:space="preserve"><value>The normal approximation loses precision in a small tail. Affected p-values are blank.</value></data>
+  <data name="KendallExactUnavailable" xml:space="preserve"><value>Exact p-values are available through ten complete pairs, or through 29 when neither axis has ties.</value></data>
+  <data name="KendallConstant" xml:space="preserve"><value>Select measurements that vary in both columns to estimate tau-b.</value></data>
+  <data name="KendallRange" xml:space="preserve"><value>Select at most 5,000 complete pairs for Kendall correlation.</value></data>
+  <data name="KendallScale" xml:space="preserve"><value>Rescale the paired measurements and run the analysis again.</value></data>
+  <data name="TheilSenIntervalUnavailable" xml:space="preserve"><value>Approximate slope confidence limits are unavailable for these measurements.</value></data>
+  <data name="TheilSenFitUnavailable" xml:space="preserve"><value>Change measurement units so the slope and intercept can be represented.</value></data>
+  <data name="TheilSenIntervalHeld" xml:space="preserve"><value>Slope confidence limits are blank pending review of the inherited Sen ranks.</value></data>
+  <data name="TheilSenPlotUnavailable" xml:space="preserve"><value>Rescale the predictor and response to obtain a drawable plot before writing.</value></data>
 </root>

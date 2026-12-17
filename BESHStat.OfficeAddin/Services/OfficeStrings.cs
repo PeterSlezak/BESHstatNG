@@ -44,6 +44,21 @@ public sealed class OfficeStrings : IDisposable
         if (Changed is { } observers) foreach (Action observer in observers.GetInvocationList()) try { observer(); } catch { }
     }
     public void Dispose() { disposed = true; preferences.Changed -= ApplyLanguage; Changed = null; }
+    public string RankWarning(AnalysisWarning warning) => warning.Code switch
+    {
+        "KD-TIE-NULL" => this["KendallNormalTies"],
+        "KD-DIRECT-TAIL" => this["KendallNormalSmallTail"],
+        "KD-SECONDARY" or "KENDALL_EXACT_UNAVAILABLE" => this["KendallExactUnavailable"],
+        "KENDALL_CONSTANT_MEASUREMENT" => this["KendallConstant"],
+        "KD-COEFFICIENT-RANGE" => this["KendallRange"],
+        "KD-COEFFICIENT-SCALE" => this["KendallScale"],
+        "theil-sen.interval-unavailable" => this["TheilSenIntervalUnavailable"],
+        "theil-sen.fit-unavailable" => this["TheilSenFitUnavailable"],
+        "theil-sen.interval-held" => this["TheilSenIntervalHeld"],
+        "theil-sen.plot-unavailable" => this["TheilSenPlotUnavailable"],
+        _ => warning.Message
+    };
+
     public string Format(string key, params object[] values) => string.Format(Culture, this[key], values);
     public string AnalysisTitle(string? id, string displayName) => id switch
     {
@@ -55,6 +70,8 @@ public sealed class OfficeStrings : IDisposable
         AnalysisIds.HomogeneityOfVariance => this["HomogeneityOfVariance"],
         AnalysisIds.Symmetry => this["Symmetry"],
         AnalysisIds.PairedTTest => this["PairedTTest"],
+        AnalysisIds.KendallRankCorrelation => this["KendallRankCorrelation"],
+        AnalysisIds.TheilSenSimpleRegression => this["TheilSenSimpleRegression"],
         AnalysisIds.SpearmanRankCorrelation => this["SpearmanRankCorrelation"],
         AnalysisIds.WilcoxonSignedRank => this["WilcoxonSignedRankTest"],
         AnalysisIds.RepeatedMeasuresAnova => this["RepeatedMeasuresAnova"],

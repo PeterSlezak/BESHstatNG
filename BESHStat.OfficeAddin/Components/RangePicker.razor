@@ -47,8 +47,8 @@
     }
     else if (State.IsPairedInput)
     {
-        <RangeReferencePicker State="State.FirstPairedReference" Id="paired-first-reference" Label="@Text[State.IsSpearman ? "SpearmanFirst" : "PairedFirst"]" HostAvailable="HostAvailable" />
-        <RangeReferencePicker State="State.SecondPairedReference" Id="paired-second-reference" Label="@Text[State.IsSpearman ? "SpearmanSecond" : "PairedSecond"]" HostAvailable="HostAvailable" />
+        <RangeReferencePicker State="State.FirstPairedReference" Id="paired-first-reference" Label="@Text[State.IsTheilSen ? "TheilSenPredictor" : State.IsSpearman || State.IsKendall ? "SpearmanFirst" : "PairedFirst"]" HostAvailable="HostAvailable" />
+        <RangeReferencePicker State="State.SecondPairedReference" Id="paired-second-reference" Label="@Text[State.IsTheilSen ? "TheilSenResponse" : State.IsSpearman || State.IsKendall ? "SpearmanSecond" : "PairedSecond"]" HostAvailable="HostAvailable" />
     }
     else if (State.IndependentSamples)
     {
@@ -68,7 +68,7 @@
     {
         <p>
             @if (State.Orientation == SpreadsheetGroupedOrientation.LongFormat) { @Text["LongInputHint"] <text> </text> }
-            @if (State.IsPairedInput) { @Text[State.IsWilcoxon ? "WilcoxonInputHint" : State.IsSpearman ? "SpearmanInputHint" : "PairedInputHint"] }
+            @if (State.IsPairedInput) { @Text[State.IsRankPair ? "RankPairInputHint" : State.IsWilcoxon ? "WilcoxonInputHint" : State.IsSpearman ? "SpearmanInputHint" : "PairedInputHint"] }
             else if (State.IsBlockedInput) { @Text["BlockedInputHint"] }
             else if (State.IsUnivariateOutliers) { @Text["OutlierInputMinimum"] }
             else if (State.IsVarianceOrSymmetry) { @Text["AssumptionInputMinimum"] }

@@ -1,0 +1,18 @@
+@implements IAnalysisOptionEditor<KendallOptionDraft>
+@implements IDisposable
+@inject OfficeStrings Text
+<fieldset>
+    <legend>@Text["KendallRankCorrelation"]</legend>
+    <BooleanOption Id="kendall-descriptives" Label="@Text["NormalityDescriptives"]" @bind-Value="Draft.IncludeDescriptive" />
+    <label for="analysis-alpha">@Text["SpearmanAlpha"]</label>
+    <input id="analysis-alpha" inputmode="decimal" value="@Draft.LocalAlpha(Text.Culture)"
+        @onchange="args => Draft.SetLocalAlpha(args.Value?.ToString(), Text.Culture)"
+        aria-invalid="@(!Draft.IsValid ? "true" : "false")" />
+    @if (!Draft.IsValid) { <p role="alert">@Text["SpearmanAlphaInvalid"]</p> }
+</fieldset>
+@code {
+    [Parameter, EditorRequired] public KendallOptionDraft Draft { get; set; } = default!;
+    protected override void OnInitialized() { Text.Changed += Refresh; Draft.Changed += Refresh; }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() { Text.Changed -= Refresh; Draft.Changed -= Refresh; }
+}

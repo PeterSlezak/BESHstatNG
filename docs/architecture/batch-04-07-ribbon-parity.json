@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sources": {
     "ribbonSha256": "cc3bf8062eae48c388dcae6b2eb1592402689cfd5f211c44c0ded72112f16dcd",
-    "catalogSha256": "2de3a33fb18b5de24b697735206de73c30aed6e105e4eedeadca67167f2a5fb5"
+    "catalogSha256": "1c5e1155e6998d70ad522d38b88c58b018b53284e4bf2509768e399c81c3023f"
   },
   "categories": [
     "Assumptions",
@@ -603,16 +603,16 @@
       "caption": "Kendall's Rank Correlation",
       "callback": "OnbtmKendallPressed",
       "catalogKey": "KendallSRankCorrelation",
-      "analysisId": null,
+      "analysisId": "nonparametric.kendall-rank-correlation",
       "kind": "method",
       "commandId": "method.KendallSRankCorrelation",
       "manifestId": "Besh.btm4_8Kendall",
       "officeGroup": "Besh.Analysis1",
-      "function": "BeshUnavailable",
+      "function": "BeshKendall",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm4_9TheilSen",
@@ -620,16 +620,16 @@
       "caption": "Theil-Sen Simple Regression",
       "callback": "OnbtmTheilSenPressed",
       "catalogKey": "TheilSenSimpleRegression",
-      "analysisId": null,
+      "analysisId": "nonparametric.theil-sen-simple-regression",
       "kind": "method",
       "commandId": "method.TheilSenSimpleRegression",
       "manifestId": "Besh.btm4_9TheilSen",
       "officeGroup": "Besh.Analysis1",
-      "function": "BeshUnavailable",
+      "function": "BeshTheilSen",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm5_12x2",

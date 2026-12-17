@@ -20,6 +20,8 @@ Option Strict On
         Public Const HomogeneityOfVariance As String = "assumptions.homogeneity-of-variance"
         Public Const Symmetry As String = "assumptions.symmetry"
         Public Const PairedTTest As String = "parametric.paired-t-test"
+        Public Const KendallRankCorrelation As String = "nonparametric.kendall-rank-correlation"
+        Public Const TheilSenSimpleRegression As String = "nonparametric.theil-sen-simple-regression"
         Public Const SpearmanRankCorrelation As String = "nonparametric.spearman-rank-correlation"
         Public Const WilcoxonSignedRank As String = "nonparametric.wilcoxon-signed-rank"
         Public Const RepeatedMeasuresAnova As String = "anova.oneway-repeated-measures"

@@ -12732,7 +12732,7 @@
         "categories": [
           "Nonparametric"
         ],
-        "analysis_id": null,
+        "analysis_id": "nonparametric.kendall-rank-correlation",
         "ribbon_ids": [
           "btm4_8Kendall"
         ],
@@ -14000,7 +14000,7 @@
         "categories": [
           "Nonparametric"
         ],
-        "analysis_id": null,
+        "analysis_id": "nonparametric.theil-sen-simple-regression",
         "ribbon_ids": [
           "btm4_9TheilSen"
         ],

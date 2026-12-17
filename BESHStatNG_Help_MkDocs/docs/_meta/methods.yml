@@ -381,9 +381,10 @@ methods:
   - Graphics
   - Survival Analysis
 - key: KendallSRankCorrelation
+  analysisId: nonparametric.kendall-rank-correlation
   title: Kendall's Rank Correlation
   slug: kendalls-rank-correlation
-  short: "**Includes:** Kendall’s τ, p-value / CI where applicable.  \nMeasure ordinal association between two variables, with good behavior under ties and small samples."
+  short: "Measure paired monotonic association with Kendall’s tau-b and tie-adjusted inference."
   ribbonIds:
   - btm4_8Kendall
   onActions:
@@ -893,9 +894,10 @@ methods:
   categories:
   - Assumptions
 - key: TheilSenSimpleRegression
+  analysisId: nonparametric.theil-sen-simple-regression
   title: Theil-Sen Simple Regression
   slug: theil-sen-simple-regression
-  short: "**Includes:** Median slope (Theil–Sen), CI at the selected level (Sen/large-sample approx.), Robust intercept.  \nUse when you want a robust simple linear trend estimate that resists outliers."
+  short: "Fit the median slope across distinct predictors and estimate an approximate slope interval."
   ribbonIds:
   - btm4_9TheilSen
   onActions:

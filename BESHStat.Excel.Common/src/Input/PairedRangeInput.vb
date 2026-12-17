@@ -123,7 +123,9 @@ Friend NotInheritable Class PairedRangeAdmission
 
     Friend Shared Function Admit(input As SpreadsheetPairedRangeInput, header As SpreadsheetHeaderMode,
                                  unexpectedCells As UnexpectedNumericCellPolicy, ByRef skipped As IReadOnlyList(Of SpreadsheetValidationIssue),
-                                 cancellation As CancellationToken) As SpreadsheetTypedParseResult(Of SpreadsheetPairedNumericInput)
+                                 cancellation As CancellationToken,
+                                 Optional cellPolicy As SpreadsheetCellPolicyOptions = Nothing,
+                                 Optional defaultLabels As String() = Nothing) As SpreadsheetTypedParseResult(Of SpreadsheetPairedNumericInput)
         If input Is Nothing Then Throw New ArgumentNullException(NameOf(input))
         cancellation.ThrowIfCancellationRequested()
         skipped = Array.Empty(Of SpreadsheetValidationIssue)()
@@ -148,7 +150,8 @@ Friend NotInheritable Class PairedRangeAdmission
         End If
         If HasErrors(issues) Then Return Finish(Nothing, issues)
 
-        Dim policy As New SpreadsheetCellPolicyOptions()
+        Dim policy = If(cellPolicy, New SpreadsheetCellPolicyOptions())
+        Dim defaultNames = If(defaultLabels, {"Series 1", "Series 2"})
         Dim headerIssues As New List(Of SpreadsheetValidationIssue)()
         Dim hasHeader = TypedNumericRangeParsers.ResolveHeader(New SpreadsheetRangeData(), first.Rows(0)(0), second.Rows(0)(0),
             header, policy, 0, 0, 0, 1, headerIssues)
@@ -160,8 +163,8 @@ Friend NotInheritable Class PairedRangeAdmission
                 issues.Add(issue)
             End If
         Next
-        Dim firstName = If(hasHeader, TypedNumericRangeParsers.LabelText(first.Rows(0)(0)), "Series 1")
-        Dim secondName = If(hasHeader, TypedNumericRangeParsers.LabelText(second.Rows(0)(0)), "Series 2")
+        Dim firstName = If(hasHeader, TypedNumericRangeParsers.LabelText(first.Rows(0)(0)), defaultNames(0))
+        Dim secondName = If(hasHeader, TypedNumericRangeParsers.LabelText(second.Rows(0)(0)), defaultNames(1))
         For role = 0 To 1
             If {firstName, secondName}(role).Length = 0 Then
                 issues.Add(Remap(New SpreadsheetValidationIssue("paired.header", SpreadsheetValidationSeverity.Error,

@@ -2,13 +2,19 @@
 
 The main development and migration plan is [`BESHStatNG_CrossPlatform_MasterPlan.md`](BESHStatNG_CrossPlatform_MasterPlan.md). It covers the portable numerical engine, shared spreadsheet layer, supported Windows product and future Office.js/WebAssembly product. It is a development guide, not a released feature list or a substitute for source and review evidence.
 
-## Current authoritative status — 16 December 2026 after 05.25–05.26 integration
+## Current status — 17 December 2026 after 05.27–05.28 integration
+
+Local main and the recorded origin/main point to the owner-integrated 05.27–05.28 commit `f9154c8a685ae3a6958a9d382d936ed97ac60021`. Its tree `2c97d82ec8a32d2f9f2eb9367d8b791daaf2d950` matches the reviewed corrective delivery. Accepted progress is **28/31 Phase 05 and 154/240 overall**.
+
+The Kendall rank correlation (05.29, dependency 05.13) and Theil–Sen simple regression (05.30, dependency 05.14) Office candidates share physically aligned paired acquisition. Each has a separate scientific disposition. The owner-approved corrective candidate uses comparison-based Kendall tau-b, tie-adjusted normal tails and exact conditional inference where supported. It uses separate-medians Theil–Sen point estimates, corrected approximate Sen slope ranks and adaptive fitted-plot labels. Both remain pending owner acceptance. After separate acceptance and integration, projected progress is **30/31 Phase 05 and 156/240 overall**. Batch 05.31 remains pending. Phase 04A is closed, the retained FFH decision applies, and 07.11 remains planned.
+
+## Historical status — 16 December 2026 after 05.25–05.26 integration
 
 Local main and its recorded remote-tracking ref identify the accepted Kappa and Lin corrections at `8a49b798d4f3ee0e619b1529f8cc5411952a1cb1`, tree `4fadd56e1be51e0466e0e5d5cdeeecc6d5b97dd5`. Accepted progress is **26/31 Phase 05 and 152/240 overall**. Phase 04A remains closed. The retained FFH decision and planned 07.11 retain their scope.
 
 The Office candidate adds log-rank and both Cox modes in 05.27, plus ICC hypothesis testing and Bland–Altman precision in 05.28. Both depend on 05.22. The owner approved twelve numerical corrections for these two batches. The corrective candidate retains the existing planning models and remains pending software owner acceptance. After acceptance and integration, projected progress is **28/31 and 154/240**. See the [scalar execution architecture](../docs/architecture/sample-size-scalar-execution.md).
 
-## Current authoritative status — 16 December 2026
+## Historical status — 16 December 2026
 
 Local main and the recorded `origin/main` identify the accepted 05.23–05.24 corrective integration in `11e058bcf19e2c7b5b911a7f6009d34f614d0aaa`, tree `b4335eddc6783977ab91dfc274680896655d6065`. Acceptance covers the approved Deming numerical corrections and the Bland–Altman within-subject target, uncertainty, omission, transformation and trend corrections. Accepted progress is **24/31 (77.4%) in Phase 05** and **150/240 (62.5%) overall**.
 
@@ -77,6 +83,6 @@ The accepted 05.09 Debug composite is **30,144 executions = 30,131 PASS / 13 ret
 
 For current implementation consult project READMEs, the checked-in source, owner acceptance records and the [architecture dossiers](../docs/architecture/README.md). Historical dated plan layers and the [Windows portability audit proposal](BESHStatNG_Phase04A_Windows_Portability_Audit_20261018.md) preserve their original scope; their old next-batch instructions and counts are not current. Do not rerender or rewrite sealed evidence to make it agree with the latest status.
 
-The accepted Office baseline has fourteen public analysis IDs and twenty-eight handlers. The supported product is the Windows Excel-DNA add-in. Native Excel-DNA, genuine Office in Edge and browser WASM are NOT_RUN for the latest reviewed generation. Mac is UNOBSERVED. Scientific qualifications, release, installer, signing, deployment and real-host validation retain separate verification. LibreOffice remains an architectural consideration.
+The accepted Office baseline has 32 public analysis IDs and 64 typed handlers. The two candidate routes bring the catalog to 34 IDs and 68 handlers. The supported product is the Windows Excel-DNA add-in. Native Excel-DNA, genuine Office in Edge and browser WASM are NOT_RUN for the latest reviewed generation. Mac is UNOBSERVED. Scientific qualifications, release, installer, signing, deployment and real-host validation retain separate verification. LibreOffice remains an architectural consideration.
 
 When updating the roadmap, preserve existing identities, order, dependencies and historical evidence, distinguish accepted versus integrated software, and verify current registered handlers, host capabilities, project targets and actual test populations. Use [the repository verification guide](../scripts/README.md) for development checks.

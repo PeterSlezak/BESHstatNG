@@ -58,7 +58,7 @@ Public NotInheritable Class OutputPlotData
     End Property
     Public ReadOnly Property ScatterGeometry As StatisticalPlotSpec
         Get
-            If Kind = "categorical-scatter" OrElse Kind = "agreement-scatter" Then Return If(_scatter, PortableOutputCodec.ReadPlot(Payload))
+            If Kind = "categorical-scatter" OrElse Kind = "agreement-scatter" OrElse Kind = "theil-sen-scatter" Then Return If(_scatter, PortableOutputCodec.ReadPlot(Payload))
             If Kind <> "comparison" Then Return Nothing
             Return If(_scatter, PortableOutputCodec.ReadPlot(GeometryPayload))
         End Get
@@ -71,6 +71,10 @@ Public NotInheritable Class OutputPlotData
     Public Shared Function FromAgreementPlot(spec As StatisticalPlotSpec) As OutputPlotData
         If spec Is Nothing Then Throw New ArgumentNullException(NameOf(spec))
         Return New OutputPlotData("agreement-scatter", PortableOutputCodec.WritePlot(spec), "",
+                                  spec.Available, spec.Diagnostic, True, "", Nothing, Nothing, spec, Nothing)
+    End Function
+    Friend Shared Function FromTheilSenPlot(spec As StatisticalPlotSpec) As OutputPlotData
+        Return New OutputPlotData("theil-sen-scatter", PortableOutputCodec.WritePlot(spec), "",
                                   spec.Available, spec.Diagnostic, True, "", Nothing, Nothing, spec, Nothing)
     End Function
     Public ReadOnly Property CochranPlot As CochranVarianceSpec

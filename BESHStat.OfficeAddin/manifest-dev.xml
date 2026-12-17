@@ -758,9 +758,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshKendall</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btm4_9TheilSen">
                       <Label resid="M35.Label" />
@@ -774,9 +774,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshTheilSen</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                   </Items>
                 </Control>
@@ -1703,9 +1703,9 @@
         <bt:String id="M32.Title" DefaultValue="Skillings-Mack Test" />
         <bt:String id="M33.Label" DefaultValue="Spearman Rank Correlation" />
         <bt:String id="M33.Title" DefaultValue="Spearman Rank Correlation" />
-        <bt:String id="M34.Label" DefaultValue="Kendall's Rank Correlation (not yet available)" />
+        <bt:String id="M34.Label" DefaultValue="Kendall's Rank Correlation" />
         <bt:String id="M34.Title" DefaultValue="Kendall's Rank Correlation" />
-        <bt:String id="M35.Label" DefaultValue="Theil-Sen Simple Regression (not yet available)" />
+        <bt:String id="M35.Label" DefaultValue="Theil-Sen Simple Regression" />
         <bt:String id="M35.Title" DefaultValue="Theil-Sen Simple Regression" />
         <bt:String id="G1.Label" DefaultValue="Analysis 2" />
         <bt:String id="C4.Label" DefaultValue="Contingency Table Analysis" />
@@ -1858,8 +1858,8 @@
         <bt:String id="M31.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M32.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M33.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
-        <bt:String id="M34.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="M35.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
+        <bt:String id="M34.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
+        <bt:String id="M35.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="C4.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
         <bt:String id="M36.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M37.Tip" DefaultValue="Open the supported editor; no automatic calculation." />

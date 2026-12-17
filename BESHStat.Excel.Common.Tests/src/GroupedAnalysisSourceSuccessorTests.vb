@@ -29,7 +29,15 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim methodComparison = GroupedAnalysisSourceSuccessor.AppendDemingBlandAltmanEnums(sizing)
         Dim concordance = GroupedAnalysisSourceSuccessor.AppendKappaLinEnums(methodComparison)
         Dim advancedSizing = GroupedAnalysisSourceSuccessor.AppendAdvancedSizingEnums(concordance)
-        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), advancedSizing)
+        Dim pairedRank = GroupedAnalysisSourceSuccessor.AppendPairedRankEnums(advancedSizing)
+        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), pairedRank)
+        Const pairedRankMembers As String = "        KendallRankCorrelation = 33" & vbLf & "        TheilSenSimpleRegression = 34" & vbLf
+        Dim pairedRankText = Encoding.UTF8.GetString(pairedRank)
+        Dim pairedRankInsertion = pairedRankText.IndexOf(pairedRankMembers, StringComparison.Ordinal)
+        Assert.IsTrue(pairedRankInsertion >= 0)
+        Assert.AreEqual(pairedRankInsertion, pairedRankText.LastIndexOf(pairedRankMembers, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(advancedSizing, Encoding.UTF8.GetBytes(pairedRankText.Remove(pairedRankInsertion, pairedRankMembers.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendPairedRankEnums(concordance))
         Const advancedMembers As String = "        SampleSizeLogRank = 29" & vbLf & "        SampleSizeCox = 30" & vbLf &
             "        SampleSizeIcc = 31" & vbLf & "        SampleSizeBlandAltman = 32" & vbLf
         Dim advancedText = Encoding.UTF8.GetString(advancedSizing)

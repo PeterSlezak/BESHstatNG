@@ -1,246 +1,62 @@
 # Kendall's Rank Correlation
 
-**Includes:** Kendall’s \(\tau_b\), p-value / CI where applicable.  
-**Purpose:** Measure ordinal association between two variables, with good behavior under ties and small samples.
+Kendall’s tau-b measures monotonic association in paired observations. It uses the order of the measurements and adjusts the coefficient for ties on both axes.
 
----
+## Select the data
 
-## Overview
+In Windows Excel-DNA, open **Analyse → Nonparametric → Kendall's Rank Correlation**. Select the X column as Group 1 and the Y column as Group 2. The first intersecting cells supply the native labels. Numeric first cells can also be measurements.
 
-Kendall’s rank correlation (\(\tau\)) measures the strength and direction of a **monotonic** relationship between two variables based on **pairwise order agreement**.
+In the Office task pane, select **Measurement X** and **Measurement Y** from different columns on the same worksheet. Choose whether the first cells are headers. Select **Validate**, **Run analysis**, and **Inspect**. Review the destination and choose **Write** to send the inspected result to Excel.
 
-Compared to Spearman’s \(\rho\), Kendall’s \(\tau\) often has a more direct interpretation:
+Both workflows align by physical worksheet row. Excluded rows stay identifiable. Complete pairs keep zeros and repeated measurements. Blank or error cells omit the whole pair. Numeric text is interpreted using the acquisition culture. Office applies the selected unexpected-cell policy to other nonnumeric observations. Use at least two complete pairs with variation in both columns. Both dialogs start from Global Settings alpha, with factory value 0.05, and enable full descriptive statistics on the admitted pairs.
 
-- \(\tau\) is proportional to the difference between the probability of concordance and discordance.
+## Coefficient and inference
 
-BESHStatNG reports **Kendall’s \(\tau_b\)**, which includes a tie adjustment.
-
----
-
-## Example dataset
-
-In the screenshots, the full dataset below was used (two columns):
-
-- **Age**
-- **%Fat**
-
-Download:
-
-- [001Normality.csv](../assets/data/001normality/001Normality.csv)
-
----
-
-## Screenshots
-
-### Input tab
-![Kendall – Input tab](../assets/images/025kendallstau/025kendallstau_input.png)
-
-### Options tab
-![Kendall – Options tab](../assets/images/025kendallstau/025kendallstau_options.png)
-
-### Results
-![Kendall – Results](../assets/images/025kendallstau/025kendallstau_results.png)
-
----
-
-## When to use it
-
-Use Kendall’s \(\tau\) when:
-
-- your data are ordinal or contain many ties,
-- you want a rank-based measure with a clear probabilistic interpretation,
-- sample sizes are small to moderate and you prefer a robust association test.
-
-Notes:
-
-- Kendall’s \(\tau_b\) explicitly adjusts for ties.
-- Missing values are handled by **pairwise deletion** (rows with missing \(X\) or \(Y\) are excluded).
-
----
-
-## Inputs in Excel
-
-- **Data: Group 1** – first variable (single column).
-- **Data: Group 2** – second variable (single column).
-
-Output destination:
-
-- Output range (current sheet)
-- New worksheet
-- New workbook
-
-Options:
-
-- **Full Descriptive Statistics** – adds a descriptive table for each variable (mean, median, SD, quartiles, Shapiro–Wilk, etc.).
-- **Alpha** – two-sided significance level used for the approximate confidence interval.  
-  Initial value: **Global Settings → Default Alpha** (factory value **0.05**, giving a 95% confidence interval)
-
----
-
-## Steps in the add-in
-
-1. Ribbon: **BESH Stat NG → Analyse → Nonparametric → Kendall's Rank Correlation**
-2. In **Input**:
-   - Select **Group 1** and **Group 2** data ranges.
-   - Choose output destination.
-3. In **Options** (optional):
-   - Enable **Full Descriptive Statistics**
-   - Set **Alpha** for the approximate confidence interval
-4. Click **Compute**.
-
----
-
-## Output
-
-The results sheet reports:
-
-- **Number of valid data pairs** (\(n\))
-- **Tau-b** (Kendall’s \(\tau_b\))
-- **Approximate CI at the selected level** (for example \(\alpha=0.05\), i.e. 95%)
-- **Approximate p-values** (two-sided, lower-side, upper-side)
-- **Exact p-values** (two-sided, lower-side, upper-side) when available
-
-Interpretation:
-
-- \(\tau\) close to **+1**: strong increasing monotonic association
-- \(\tau\) close to **−1**: strong decreasing monotonic association
-- p-value assesses evidence against \(H_0: \tau = 0\)
-
----
-
-## What it does (math and implementation details)
-
-### A) Concordant and discordant pairs
-
-For all pairs \((i, j)\) with \(i < j\):
-
-- **Concordant** if \((x_i - x_j)(y_i - y_j) > 0\)
-- **Discordant** if \((x_i - x_j)(y_i - y_j) < 0\)
-- **Ties** occur when \(x_i = x_j\) or \(y_i = y_j\).
-
-Let:
-
-- \(C\) = number of concordant pairs
-- \(D\) = number of discordant pairs
-- \(T_x\) = number of pairs tied only in \(X\)
-- \(T_y\) = number of pairs tied only in \(Y\)
-
-### B) Kendall’s \(\tau_b\)
-
-BESHStatNG reports \(\tau_b\):
+Classify each unordered pair of rows as concordant, discordant, tied only on X, tied only on Y, or tied on both. Let \(N=n(n-1)/2\), \(S=C-D\), and \(T_X,T_Y\) count all pairs tied on each axis, including joint ties.
 
 $$
-\tau_b = \frac{C - D}{\sqrt{(C + T_x)(C + T_y)}}
+\tau_b = \frac{S}{\sqrt{(N-T_X)(N-T_Y)}}.
 $$
 
-This reduces to \(\tau\) without tie adjustment when there are no ties.
+A zero denominator leaves tau-b undefined. In Office the result explains the unavailable coefficient and blocks writing it.
 
-### C) Approximate p-values (normal approximation)
+The report distinguishes three calculations.
 
-BESHStatNG computes an approximate z-statistic:
+- **Normal p-values.** The primary test uses \(z=S/\sqrt{\operatorname{Var}(S)}\) without continuity correction. For each axis, sum \(A=\sum t(t-1)(2t+5)\), \(B=\sum t(t-1)\) and \(C=\sum t(t-1)(t-2)\) over groups of size \(t\). With \(m=n(n-1)\), the variance for \(n>2\) is \([m(2n+5)-A_X-A_Y]/18+B_XB_Y/(2m)+C_XC_Y/[9m(n-2)]\). With two pairs varying on both axes, the variance is 1. Both tails are evaluated directly. The two-sided value is twice the small tail at \(|z|\), rounded to the available numeric precision.
+- **Exact conditional permutation p-values.** For two through ten complete pairs, the calculation permutes labelled Y observations conditional on X. Equal-valued labels retain their multiplicities. For 11 through 29 pairs with both axes untied, integer inversion counts give the exact distribution. For either margin tied at 11 through 29 pairs, and for all samples of 30 or more pairs, the normal approximation is the only test. The exact lower and upper tails include equality. The exact two-sided p-value counts \(|S^*|\ge |S|\). With ties this can differ from twice the smaller inclusive tail.
+- **Approximate confidence interval.** The inherited placement-score standard error estimates variability of the coefficient separately from the null variance used in the test. The interval uses the selected \(1-\alpha\) normal critical value and clips to [−1, 1]. It is a large-sample approximation. The historical placement-score calculation can collapse to an endpoint on perfectly ordered untied data. The review reproduces the calculation and its clipping. Coverage of the tied and boundary cases is a separate scientific question.
 
-$$
-Z = \frac{\tau_b}{\sqrt{\frac{4n + 10}{9n(n - 1)}}}
-$$
+BESH.NP.KENDALL_TAU requires three usable pairs and returns the compiled coefficient. BESH.NP.KENDALL_P requires four and returns the primary normal two-sided p-value. Worksheet alpha defaults to 0.05 and does not change either worksheet return value. The worksheet functions return a numeric Excel error for a constant margin or a sample beyond the calculation limit. The compiled Windows dialogs, worksheet functions and Kendall correlation-matrix calculation share the corrected coefficient. The work limit is 5,000 complete pairs, or at most 12,497,500 comparisons for the coefficient. Cancellable callers can interrupt the pair comparisons or exact enumeration.
 
-Two-sided p-value:
+## Worked data
 
-$$
-p = 2\,\big(1 - \Phi(|Z|)\big)
-$$
+Copy the four columns into a worksheet. Run the untied columns together, then the tied columns together.
 
-where \(\Phi\) is the standard normal CDF.
-
-### D) Exact p-values (tie-aware; computed by BESHStatNG)
-
-BESHStatNG can also report an additional p-value in the “Exact … p-value” rows:
-
-- for **\(n \le 10\)**, it enumerates permutations to obtain a permutation p-value;
-- for **11 ≤ n ≤ 29**, without ties in the permuted Y variable, it calls the existing Edgeworth / AS 89-style approximation. This branch is approximate even though it appears in the legacy “Exact … p-value” rows; it is not permutation-exact inference.
-
-For n ≥ 30, or when the larger-sample branch is unavailable, the legacy “Exact …” rows show **NE**. The separately reported normal-approximation p-values retain their existing policy.
-
-### E) Approximate confidence interval at level \(1-\alpha\) (normal approximation; tie-adjusted)
-
-BESHStatNG computes a standard error for \(\tau\) using an asymptotic variance formula with tie adjustment, then forms the interval as
-
-$$
-\tau_{L,U} = \tau_b \pm z_{1-\alpha/2}\,\mathrm{SE}(\tau_b).
-$$
-
-The owning **rank-correlation** calculation clamps these approximate limits to **[−1,1]**. This retained policy is different from the untruncated ordinal-association Wald intervals in [R×C Table](rxc-table.md); the two routes must not be interchanged.
-
-In the current dialog, **Alpha** is user-selectable and starts from **Global Settings → Default Alpha**. Confidence is \(100(1-\alpha)\)%: an alpha of 0.05 gives an **approximate 95% CI**; another preference or selection changes that level.
-
-Small differences versus other software may occur because several equivalent (and valid) tie-adjusted variance conventions are used in practice.
-
-!!! note "Why results may differ slightly across software"
-    For Kendall’s \(\tau\), small differences between software can occur because there are multiple valid conventions:
-    
-    - different \(\tau\) variants (e.g. \(\tau_a\) vs tie-adjusted \(\tau_b\)),
-    - different definitions of “exact” p-values when ties are present,
-    - different two-sided p-value conventions for discrete statistics,
-    - and different (but valid) asymptotic variance formulas used to form confidence intervals under ties.
-
----
-
-## Relation to Spearman’s \(\rho\) and Theil–Sen regression
-
-Spearman’s \(\rho\) and Kendall’s \(\tau\) are both rank-based association measures:
-
-- **Kendall (\(\tau\))** is based on concordance and is often preferred when there are many ties or when interpretability matters.
-- **Spearman (\(\rho\))** is the Pearson correlation of ranks and is sometimes slightly more sensitive to strong monotonic trends.
-
-If you want a **robust slope estimate** (effect size in original units), consider **Theil–Sen simple regression**, which estimates the slope as the median of pairwise slopes.
-
-Links:
-
-- [Spearman Rank Correlation](spearman-rank-correlation.md)
-- [Theil-Sen Simple Regression](theil-sen-simple-regression.md)
-
----
-
-## R reference code
-
-```r
-# Kendall rank correlation (R)
-
-d <- read.csv("001Normality.csv")
-
-x <- d$Age
-y <- d$`%Fat`
-
-# Kendall tau (R reports tau; with ties, tau-b is typically used)
-cor.test(x, y, method = "kendall")
-
-# If you want tau-b explicitly (ties adjusted), many users rely on a package
-# such as DescTools:
-# DescTools::KendallTauB(x, y)
-
-# The add-in's normal-approximation p-value uses a specific z approximation.
-# If you want to match that calculation, you can compute tau-b and then:
-# z <- tau_b / sqrt((4*n + 10)/(9*n*(n-1)))
-# p <- 2*(1 - pnorm(abs(z)))
+```csv
+Untied X,Untied Y,Tied X,Tied Y
+1,1,1,1
+2,3,1,2
+3,2,2,2
+4,6,3,4
+5,5,3,4
+6,4,4,3
 ```
 
-### Why R may differ slightly from BESHStatNG
+| Fixture | C | D | X only | Y only | Joint | S | Tau-b | Exact two-sided p |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Untied | 11 | 4 | 0 | 0 | 0 | 7 | 7/15 | 196/720 |
+| Tied | 10 | 2 | 1 | 1 | 1 | 8 | 8/13 | 84/720 |
 
-- R’s `cor.test(..., method = "kendall")` may use a different variance approximation and can return a p-value that differs slightly from the add-in’s \(Z\) approximation.
-- “Exact” p-values may not be provided by base R in the presence of ties; BESHStatNG reports a separate “Exact … p-value” line when its exact/permutation or AS89-style computation is available (as implemented).
-- Confidence intervals can differ depending on method; the add-in uses an SE-based normal-approximation interval with tie adjustment. In the current dialog this is reported at the user-selected level; an approximate 95% CI corresponds to \(\alpha=0.05\), rather than a fixed level for every session.
+For the tied data the inclusive lower tail is 688/720 and the inclusive upper tail is 48/720. Twice the smaller tail is 96/720. The absolute-score two-sided probability is 84/720. The tied null variance is 24.6 and the normal two-sided p-value is about 0.1067541. At alpha 0.05 the approximate placement-score confidence interval is [0.10619294, 1]. The preceding Windows calculation used the untied variance and gave about 0.0828898 for the normal p-value. See [R Kendall association inference](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/cor.test.html).
 
----
+Download the [R reproduction](../assets/data/kendall-rank-correlation.R) or the [Python reproduction](../assets/data/kendall-rank-correlation.py).
 
-## Notes
+## Windows dialog
 
-- If either variable has zero variance (all equal), \(\tau_b\) is reported as 0.
-- The descriptive statistics table follows the same conventions as [Descriptive Statistics](descriptive-statistics.md) (quartiles follow the project’s standard percentile definition).
+![Kendall input](../assets/images/025kendallstau/025kendallstau_input.png)
 
----
+![Kendall options](../assets/images/025kendallstau/025kendallstau_options.png)
 
-## See also
+![Kendall results](../assets/images/025kendallstau/025kendallstau_results.png)
 
-- [Spearman Rank Correlation](spearman-rank-correlation.md)
-- [Theil-Sen Simple Regression](theil-sen-simple-regression.md)
-- [Home](../index.md)
-
+See [Spearman Rank Correlation](spearman-rank-correlation.md) and [Theil–Sen Simple Regression](theil-sen-simple-regression.md).

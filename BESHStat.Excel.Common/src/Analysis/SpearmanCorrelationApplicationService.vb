@@ -116,20 +116,20 @@ Public NotInheritable Class SpearmanCorrelationApplicationService
         If input Is Nothing Then Throw New ArgumentNullException(NameOf(input))
         options = If(options, New SpearmanCorrelationAnalysisOptions())
         cancellation.ThrowIfCancellationRequested()
-        VerifyPairs(input, cancellation)
+        PairedRankWorkflowSupport.VerifyPairs(input, cancellation)
         Dim first = input.FirstValues, second = input.SecondValues
         Dim calculated As New SpearmanRho(first, second, input.FirstName, input.SecondName)
         Dim test = calculated.Compute(Nothing, options.Alpha, cancellation)
         Dim inference As New SpearmanCorrelationInference(calculated, test)
-        Dim warnings = AdmissionWarnings(input.Provenance)
+        Dim warnings = PairedRankWorkflowSupport.AdmissionWarnings(input.Provenance, "spearman.input")
         AddInferenceWarnings(inference, warnings)
         Dim tables As New List(Of AnalysisTableArtifact) From {
             New AnalysisTableArtifact(0, calculated.wrapResults(useBlankUnavailable:=True)(0).ToOutputModel())
         }
         If options.IncludeDescriptive Then
             Try
-                Dim description = PrepareDescriptive(first, second, input.FirstName, input.SecondName).ToOutputModel()
-                If BlankNonfinite(description) Then
+                Dim description = PairedRankWorkflowSupport.PrepareDescriptive(first, second, input.FirstName, input.SecondName).ToOutputModel()
+                If PairedRankWorkflowSupport.BlankNonfinite(description) Then
                     warnings.Add(New AnalysisWarning("SPEARMAN_DESCRIPTIVE_VALUES_UNAVAILABLE",
                         "Unavailable descriptive or Shapiro–Wilk values are blank.", "spearman.descriptive"))
                 End If
@@ -152,75 +152,8 @@ Public NotInheritable Class SpearmanCorrelationApplicationService
         Dim calculated As New SpearmanRho(first, second, firstName, secondName)
         calculated.Compute(progress, alpha)
         Dim tables = calculated.wrapResults()
-        If includeDescriptive Then tables.Add(PrepareDescriptive(first, second, firstName, secondName))
+        If includeDescriptive Then tables.Add(PairedRankWorkflowSupport.PrepareDescriptive(first, second, firstName, secondName))
         Return tables
-    End Function
-
-    Private Shared Function PrepareDescriptive(first As Double(), second As Double(), firstName As String, secondName As String) As ResultTable
-        If first.Length = 0 Then Throw New ArgumentException("No admitted measurements are available for descriptives.")
-        Dim dsFirst As New DescriptiveStat(DirectCast(first.Clone(), Double()))
-        Dim dsSecond As New DescriptiveStat(DirectCast(second.Clone(), Double()))
-        dsFirst.compute()
-        dsSecond.compute()
-        Dim body = ArrayUtilities.VerticalStackArrays(dsFirst.wrapSelf(True), dsSecond.wrapSelf(False))
-        Dim table As New ResultTable()
-        table.SetBody(body)
-        table.AddHeaderTopRow({"", firstName, secondName})
-        For row = 0 To body.GetLength(0) - 1
-            If String.Equals(CStr(body(row, 0)), "Two-sided p-value", StringComparison.OrdinalIgnoreCase) Then
-                table.AddPvalueCellToFormat(row + 1, 2)
-                table.AddPvalueCellToFormat(row + 1, 3)
-            End If
-        Next
-        table.AddTitle("Descriptive Statistics")
-        Return table
-    End Function
-
-    Private Shared Sub VerifyPairs(input As SpreadsheetPairedNumericInput, cancellation As CancellationToken)
-        If input.Count = 0 Then Return
-        Dim budget As New InputAcquisitionBudget(cancellation:=cancellation)
-        budget.AddRange(input.Count, 2)
-        Dim firstPositions As New HashSet(Of (Integer, Integer))()
-        Dim secondPositions As New HashSet(Of (Integer, Integer))()
-        Dim physicalCells As New HashSet(Of (Integer, Integer))()
-        For Each pair In input.Pairs
-            cancellation.ThrowIfCancellationRequested()
-            If input.Provenance Is Nothing AndAlso
-                (pair.First.WorksheetRow <> 0 OrElse pair.First.WorksheetColumn <> 0 OrElse
-                 pair.Second.WorksheetRow <> 0 OrElse pair.Second.WorksheetColumn <> 0) Then
-                Throw New ArgumentException("Detached measurement pairs cannot claim a physical worksheet identity.", NameOf(input))
-            End If
-            VerifyObservation(pair.First, firstPositions, physicalCells)
-            VerifyObservation(pair.Second, secondPositions, physicalCells)
-            If pair.First.WorksheetRow > 0 AndAlso pair.Second.WorksheetRow > 0 AndAlso
-                pair.First.WorksheetColumn > 0 AndAlso pair.Second.WorksheetColumn > 0 AndAlso
-                Not ((pair.First.WorksheetRow = pair.Second.WorksheetRow) Xor (pair.First.WorksheetColumn = pair.Second.WorksheetColumn)) Then
-                Throw New ArgumentException("Known cells must form a distinct physical row or column pair.", NameOf(input))
-            End If
-        Next
-    End Sub
-
-    Private Shared Sub VerifyObservation(observation As SpreadsheetNumericObservation,
-                                         selectedCells As HashSet(Of (Integer, Integer)), physicalCells As HashSet(Of (Integer, Integer)))
-        If observation.SelectedRow > SpreadsheetRangeAddress.ExcelMaxRows OrElse observation.WorksheetRow > SpreadsheetRangeAddress.ExcelMaxRows OrElse
-           observation.SelectedColumn > SpreadsheetRangeAddress.ExcelMaxColumns OrElse observation.WorksheetColumn > SpreadsheetRangeAddress.ExcelMaxColumns OrElse
-           Not selectedCells.Add((observation.SelectedRow, observation.SelectedColumn)) OrElse
-           (observation.WorksheetRow > 0 AndAlso observation.WorksheetColumn > 0 AndAlso
-            Not physicalCells.Add((observation.WorksheetRow, observation.WorksheetColumn))) Then
-            Throw New ArgumentException("Paired measurement coordinates exceed worksheet boundaries or identify the same cell twice.")
-        End If
-    End Sub
-
-    Private Shared Function AdmissionWarnings(provenance As SpreadsheetPairedProvenance) As List(Of AnalysisWarning)
-        If provenance Is Nothing Then Return New List(Of AnalysisWarning)()
-        Dim notices = provenance.Diagnostics.Where(Function(issue) issue.Severity = SpreadsheetValidationSeverity.Warning).ToArray()
-        If notices.Length <= PortableOutputCodec.MaximumArtifacts \ 2 Then
-            Return notices.Select(Function(issue) New AnalysisWarning(issue.Code, issue.Message, issue.FieldPath)).ToList()
-        End If
-        Return notices.GroupBy(Function(issue) issue.Code).
-            Select(Function(group) New AnalysisWarning(group.Key, String.Format(CultureInfo.InvariantCulture,
-                "{0} paired input notices: {1} See the validation details for the original cells.",
-                group.Count(), group.First().Message), "spearman.input")).ToList()
     End Function
 
     Private Shared Sub AddInferenceWarnings(inference As SpearmanCorrelationInference, warnings As List(Of AnalysisWarning))
@@ -242,19 +175,4 @@ Public NotInheritable Class SpearmanCorrelationApplicationService
         End If
     End Sub
 
-    Private Shared Function BlankNonfinite(table As ResultTableOutputModel) As Boolean
-        Dim found As Boolean
-        For row = 0 To table.RowCount - 1
-            For column = 0 To table.ColumnCount - 1
-                If TypeOf table.Values(row, column) Is Double Then
-                    Dim value = CDbl(table.Values(row, column))
-                    If Double.IsNaN(value) OrElse Double.IsInfinity(value) Then
-                        table.Values(row, column) = Nothing
-                        found = True
-                    End If
-                End If
-            Next
-        Next
-        Return found
-    End Function
 End Class

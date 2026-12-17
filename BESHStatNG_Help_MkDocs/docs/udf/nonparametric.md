@@ -165,8 +165,8 @@ Returns an Excel error code if inputs are invalid.
 
 ### Notes
 
-The test is based on Kendall’s τb and uses an exact permutation distribution for very small samples
-when feasible; otherwise it uses an accurate approximation that accounts for ties.
+Returns the primary two-sided normal approximation with a tie-adjusted null variance and no continuity correction.
+Use 4 to 5,000 valid numeric pairs. A constant margin returns a numeric Excel error.
 
 ### Example
 
@@ -211,7 +211,7 @@ Input requirements:
 
 - Each input must be a single-column range.
 - The two ranges must have the same number of rows (paired by row).
-- At least 4 valid numeric pairs are required for the associated significance test.
+- Use 3 to 5,000 valid numeric pairs. A constant margin returns a numeric Excel error.
 - `alpha` must satisfy 0 < alpha < 1.
 
 ### Example

@@ -5,6 +5,8 @@ import { readBox, readCochranPlot, readFriedmanPlot, readGrubbs, readKolmogorovS
 import { validateOutlierAnnotations } from './portableOutlierAnnotations.mjs';
 import { validatePairedTTestOutput } from './portablePairedTTest.mjs';
 import { validateSpearmanOutput } from './portableSpearman.mjs';
+import { validateKendallOutput } from './portableKendall.mjs';
+import { validateTheilSenOutput } from './portableTheilSen.mjs';
 import { validateWilcoxonOutput } from './portableWilcoxon.mjs';
 import { validateBlockedSubjects, validateFriedmanGeometry } from './portableBlockedSubjects.mjs';
 const limit = 8388608;
@@ -142,7 +144,7 @@ export function readDocument(json) {
     const root = object(json, 'beshstat.output.document', [1, 2, 3]);
     fields(root, ['artifacts']);
     requireValue((root.version === 3) === (Object.hasOwn(root, 'outlierAnnotations') || Object.hasOwn(root, 'wilcoxon')
-        || Object.hasOwn(root, 'blockedSubjects')),
+        || Object.hasOwn(root, 'blockedSubjects') || Object.hasOwn(root, 'kendall') || Object.hasOwn(root, 'theilSen')),
         'The method witness requires document version three');
     requireValue(Array.isArray(root.artifacts) && root.artifacts.length <= 1024, 'Artifact limit');
     let cells = 0, metadata = 0, typedPlots = 0;
@@ -195,6 +197,13 @@ export function readDocument(json) {
                     data.comparisonData = readMcp(data.payload);
                     data.scatterGeometry = readPlot(data.geometryPayload);
                     validateComparisonCorrespondence(data.comparisonData, data.scatterGeometry, data.available);
+                } else if (data.kind === 'theil-sen-scatter') {
+                    const plot = readPlot(data.payload);
+                    data.scatterGeometry = plot;
+                    requireValue(plot.key === 'theil-sen-fit' && id === 'plot-' + plot.key && reference.key === plot.key
+                        && data.geometryPayload === '' && plot.available && data.available
+                        && plot.diagnostic === '' && data.diagnostic === '' && raw.sources.length === 0,
+                    'Inconsistent Theil-Sen plot identity or availability');
                 } else if (data.kind === 'agreement-scatter') {
                     const plot = readPlot(data.payload);
                     data.scatterGeometry = plot;
@@ -333,6 +342,12 @@ export function readDocument(json) {
     const blockedSubjects = validateBlockedSubjects(artifacts, root.blockedSubjects,
         paired !== null || spearman !== null || wilcoxon !== null || Object.hasOwn(root, 'outlierAnnotations'));
     if (blockedSubjects !== null) Object.defineProperty(artifacts, 'blockedSubjects', { value: blockedSubjects });
+    const hasOtherWitness = paired !== null || spearman !== null || wilcoxon !== null || blockedSubjects !== null
+        || Object.hasOwn(root, 'outlierAnnotations');
+    const kendall = validateKendallOutput(artifacts, root.kendall, hasOtherWitness || Object.hasOwn(root, 'theilSen'));
+    if (kendall !== null) Object.defineProperty(artifacts, 'kendall', { value: kendall });
+    const theilSen = validateTheilSenOutput(artifacts, root.theilSen, hasOtherWitness || kendall !== null);
+    if (theilSen !== null) Object.defineProperty(artifacts, 'theilSen', { value: theilSen });
     validateCategoricalOutput(artifacts);
     validateAgreementOutput(artifacts);
     validateSampleSizeOutput(artifacts);

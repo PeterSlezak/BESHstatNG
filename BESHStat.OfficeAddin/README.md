@@ -6,6 +6,8 @@
 
 The supported and distributed product remains the [Windows Excel-DNA add-in](../BESHstatNG/README.md). The latest owner-accepted 05.08 generation did not run genuine native Excel-DNA, live Office/Edge or browser WASM (`NOT_RUN`); Mac is `UNOBSERVED`. Earlier host observations do not certify this generation or a release. Portable chart preparation in Core/Common is not an Office chart renderer.
 
+Kendall rank correlation and Theil–Sen simple regression use two worksheet columns paired by physical row. Theil–Sen takes predictor X first and response Y second. Validate the selected rows, run the analysis and inspect the output destination before consenting to write.
+
 ## Current capabilities
 
 - **Office host and lifecycle:** readiness, retry and failure handling, standalone-browser fallback, scoped services, documented host requirements and no automatic workbook mutation on page load.

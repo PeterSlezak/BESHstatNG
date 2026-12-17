@@ -33,7 +33,20 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim mannWhitney = MannWhitneySourceSuccessor.Resolve(relative, unpaired)
         Dim normality = AppendNormalityEnum(mannWhitney)
         Dim agreement = AppendAgreementEnums(AppendCategoricalEnums(AppendBlockedEnums(AppendWilcoxonEnum(AppendSpearmanEnum(AppendPairedTTestEnum(AppendVarianceSymmetryEnums(AppendOutlierEnum(normality))))))))
-        Return AppendAdvancedSizingEnums(AppendKappaLinEnums(AppendDemingBlandAltmanEnums(AppendSampleSizeEnums(agreement))))
+        Return AppendPairedRankEnums(AppendAdvancedSizingEnums(AppendKappaLinEnums(AppendDemingBlandAltmanEnums(AppendSampleSizeEnums(agreement)))))
+    End Function
+    Friend Shared Function AppendPairedRankEnums(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "b2060c372426e4e4229acf9b71b1b3719c8d684b0567309fe13dfc540e8a1279",
+                "Retain exact advanced sizing analysis predecessor")
+        Const former As String = "        SampleSizeBlandAltman = 32" & vbLf
+        Const boundary As String = former & "    End Enum" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim position = prior.IndexOf(boundary, StringComparison.Ordinal)
+        Require(position >= 0 AndAlso position = prior.LastIndexOf(boundary, StringComparison.Ordinal), "Exact spreadsheet analysis enum boundary")
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(position + former.Length,
+            "        KendallRankCorrelation = 33" & vbLf & "        TheilSenSimpleRegression = 34" & vbLf))
+        Require(Hash(successor) = "9505f782356cde7ac24008dd1be0529d49fcc5c04c33bd17896d9a429da392f1", "Exact paired rank enum-only successor")
+        Return successor
     End Function
     Friend Shared Function AppendAdvancedSizingEnums(predecessor As Byte()) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "fc86d5a97cabe70f1baa7a1a2a5aa5ce7899e4e0ae292d5a7f70437085194602",

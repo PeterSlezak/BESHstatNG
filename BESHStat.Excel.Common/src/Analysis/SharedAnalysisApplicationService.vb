@@ -61,7 +61,8 @@ Imports System.Threading
                 Dim issue = ex.Report.Issues(0)
                 Return AnalysisResultDocument.Failure(safeId, New AnalysisFault(issue.Code, issue.Message, issue.FieldPath))
             Catch ex As ArgumentException When analysisId = AnalysisIds.Deming OrElse analysisId = AnalysisIds.BlandAltman OrElse
-                analysisId = AnalysisIds.Kappa OrElse analysisId = AnalysisIds.LinConcordance
+                analysisId = AnalysisIds.Kappa OrElse analysisId = AnalysisIds.LinConcordance OrElse
+                analysisId = AnalysisIds.TheilSenSimpleRegression OrElse analysisId = AnalysisIds.KendallRankCorrelation
                 Return AnalysisResultDocument.Failure(safeId,
                     New AnalysisFault(AnalysisFaultCodes.InvalidRequest, ex.Message, "request"))
             Catch ex As ArgumentException

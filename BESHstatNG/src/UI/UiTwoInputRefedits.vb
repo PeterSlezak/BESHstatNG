@@ -1,4 +1,4 @@
-﻿Imports BESHStatNG.Core
+Imports BESHStatNG.Core
 Imports BESHStatNG.Core.Agreement
 Imports BESHStatNG.Core.DataManagement
 Imports BESHStatNG.Core.Matrix
@@ -671,7 +671,7 @@ Public Class UiTwoInputRefedits
         End If
 
         rr.writeToSheet(WriteRes, True)
-        ts.AddPlot(WriteRes.ws)
+        If ts.GetPlotData() IsNot Nothing Then ts.AddPlot(WriteRes.ws)
     End Sub
 
     Private Sub RunKendall(data As TwoGroupsPairedData)
