@@ -8,20 +8,24 @@ Imports BESHStatNG.Core
 Imports BESHStatNG.Core.regression
 
 Public NotInheritable Class CategoricalLogitResult
+    Implements IRegressionDiagnosticResult
     Friend Const UnsafeWriteCode As String = "categorical-logit.unsafe-write"
 
     Friend Sub New(input As PreparedCategoricalLogitInput, tables As IEnumerable(Of OutputTableArtifact),
-                   warnings As IEnumerable(Of AnalysisWarning), writeBlockReason As String, converged As Boolean)
+                   warnings As IEnumerable(Of AnalysisWarning), writeBlockReason As String, converged As Boolean,
+                   Optional plots As IReadOnlyList(Of OutputPlotArtifact) = Nothing)
         Me.Input = input
         Me.Tables = Array.AsReadOnly(tables.ToArray())
         Me.Warnings = Array.AsReadOnly(warnings.ToArray())
         Me.WriteBlockReason = writeBlockReason
+        DiagnosticPlots = If(plots, Array.Empty(Of OutputPlotArtifact)())
         Me.Converged = converged
     End Sub
     Public ReadOnly Property Input As PreparedCategoricalLogitInput
     Public ReadOnly Property Tables As IReadOnlyList(Of OutputTableArtifact)
     Public ReadOnly Property Warnings As IReadOnlyList(Of AnalysisWarning)
     Public ReadOnly Property WriteBlockReason As String
+    Friend ReadOnly Property DiagnosticPlots As IReadOnlyList(Of OutputPlotArtifact) Implements IRegressionDiagnosticResult.DiagnosticPlots
     Public ReadOnly Property Converged As Boolean
 End Class
 
@@ -32,7 +36,7 @@ Friend NotInheritable Class CategoricalLogitReport
     End Sub
 
     Public Shared Function Compose(input As PreparedCategoricalLogitInput, ordinal As OrdinalLogitModel,
-                                   nominal As MultinomialLogitModel) As CategoricalLogitResult
+                                   nominal As MultinomialLogitModel, Optional prediction As RegressionPredictionRows = Nothing) As CategoricalLogitResult
         Dim r = If(ordinal Is Nothing, nominal.results, ordinal.results)
         Dim values = r.ModelTableVals, labels = r.ModelTableLabels
         Dim index = Array.IndexOf(labels, "Converged?")
@@ -91,7 +95,54 @@ Friend NotInheritable Class CategoricalLogitReport
             writeHold = "The complete report exceeds the Office table-write budget. Reduce the selected optional output."
             warnings.Add(New AnalysisWarning("categorical-logit.output-budget", writeHold, "output"))
         End If
-        Return New CategoricalLogitResult(input, tables, warnings, writeHold, True)
+        Dim plots As IReadOnlyList(Of OutputPlotArtifact) = Nothing
+        If input.Options.Diagnostics.Requested Then
+            Dim residual = If(ordinal Is Nothing, nominal.ResidualDiagnostics, ordinal.Residuals)
+            Dim request = input.Intent.Request
+            Dim captured As New RegressionDiagnosticOutput(input.Model, request.Primary.RowIds)
+            Dim levels = input.Levels
+            Dim category = input.Model.CategoricalLogitDesign.Response.Select(Function(v) CObj(v.DisplayText)).ToArray()
+            captured.AddValues("Observed category", category)
+            captured.AddValues("Observed category key", input.Model.CategoricalLogitDesign.Response.Select(Function(v) CObj(v.Key)).ToArray())
+            Dim axis = residual.Categories
+            If axis.Length <> levels.Count OrElse axis.Distinct().Count() <> levels.Count OrElse
+               residual.Probabilities.GetLength(0) <> input.Model.ObservationCount OrElse residual.Probabilities.GetLength(1) <> axis.Length Then
+                Throw New ArgumentException("The fitted class probabilities do not match the retained level and observation axes.")
+            End If
+            Dim n = input.Model.ObservationCount
+            Dim running(n - 1) As Double
+            For j As Integer = 0 To levels.Count - 1
+                Dim level = levels(j), position = Array.IndexOf(axis, level.Code)
+                If position < 0 Then Throw New ArgumentException("The fitter returned an unexpected response level.")
+                Dim probability = Enumerable.Range(0, n).Select(Function(i) residual.Probabilities(i, position)).ToArray()
+                If probability.Any(Function(p) Not CategoricalLogitApplicationService.Finite(p) OrElse p < 0 OrElse p > 1) Then
+                    writeHold = If(writeHold, "At least one fitted category probability is unavailable.")
+                End If
+                captured.AddNumbers(RegressionDiagnosticOutput.ProbabilityPrefix & level.Label, probability)
+                If ordinal IsNot Nothing AndAlso j < levels.Count - 1 Then
+                    For i As Integer = 0 To n - 1 : running(i) += probability(i) : Next
+                    captured.AddNumbers("Cumulative probability through " & level.Label, running)
+                End If
+            Next
+            captured.AddNumbers("Offset", request.Offset?.Values)
+            captured.AddNumbers("Case weight", request.Weights?.Values)
+            Dim levelMap(levels.Count, 3) As Object
+            levelMap(0, 0) = "Typed category key" : levelMap(0, 1) = "Probability column"
+            levelMap(0, 2) = "Effective order" : levelMap(0, 3) = "Baseline"
+            For j As Integer = 0 To levels.Count - 1
+                levelMap(j + 1, 0) = levels(j).Value.Key
+                levelMap(j + 1, 1) = RegressionDiagnosticOutput.ProbabilityPrefix & levels(j).Label
+                levelMap(j + 1, 2) = j + 1
+                levelMap(j + 1, 3) = input.Baseline IsNot Nothing AndAlso input.Baseline.Code = levels(j).Code
+            Next
+            tables.Add(New OutputTableArtifact("table-regression-diagnostic-levels",
+                New ResultTableOutputModel(levelMap, headerTopRows:=1, headerLeftColumns:=1), "Class probability keys"))
+            captured.AddTo(tables, warnings, input.Options.Diagnostics,
+                If(ordinal Is Nothing, "Multinomial logistic", "Ordinal logistic"), True, plots, writeHold)
+        End If
+        If prediction IsNot Nothing AndAlso writeHold Is Nothing Then prediction.Append(tables, warnings,
+            prediction.Categorical(input, estimates), writeHold)
+        Return New CategoricalLogitResult(input, tables, warnings, writeHold, True, plots)
     End Function
 
     Public Shared Function Unavailable(input As PreparedCategoricalLogitInput, code As String, reason As String) As CategoricalLogitResult

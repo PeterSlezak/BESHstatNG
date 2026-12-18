@@ -12,7 +12,11 @@ namespace BESHStat.OfficeAddin.Services;
 internal enum GeeWorkerShape { Range = 1, Prepared = 2 }
 
 internal sealed record GeeWorkerRequest(int Version, GeeWorkerShape Shape, SpreadsheetRangeData Source,
-    SpreadsheetModelParseOptions? Model, GeeWorkerOptions Options);
+    SpreadsheetModelParseOptions? Model, GeeWorkerOptions Options)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public SpreadsheetRangeData? Prediction { get; init; }
+}
 
 internal sealed record GeeWorkerOptions(RegressionFamily Family, RegressionLink? Link,
     GeeWorkingCorrelation Correlation, GeeStandardError StandardError, double Alpha,
@@ -20,13 +24,19 @@ internal sealed record GeeWorkerOptions(RegressionFamily Family, RegressionLink?
     double? Dispersion, double ScalingFactor, bool Residuals, bool IterationDetails,
     double[]? InitialValues, int ClusterColumn, int VisitColumn, int WeightColumn, int OffsetColumn)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FittedOutput { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool DiagnosticPlots { get; init; }
+
     internal static GeeWorkerOptions Capture(GeeAnalysisOptions o) => new(o.Family, o.Link, o.Correlation, o.StandardError,
         o.Alpha, o.MaximumIterations, o.Epsilon, o.UseP, o.IncludeIntercept, o.Power, o.Dispersion, o.ScalingFactor,
-        o.Residuals, o.IterationDetails, o.InitialValues?.ToArray(), o.ClusterColumn, o.VisitColumn, o.WeightColumn, o.OffsetColumn);
+        o.Residuals, o.IterationDetails, o.InitialValues?.ToArray(), o.ClusterColumn, o.VisitColumn, o.WeightColumn, o.OffsetColumn)
+        { FittedOutput = o.Diagnostics.Fitted, DiagnosticPlots = o.Diagnostics.Plots };
 
-    internal GeeAnalysisOptions Bind() => new(Family, Link, Correlation, StandardError, Alpha, MaximumIterations, Epsilon,
+    internal GeeAnalysisOptions Bind() => (GeeAnalysisOptions)new GeeAnalysisOptions(Family, Link, Correlation, StandardError, Alpha, MaximumIterations, Epsilon,
         UseP, IncludeIntercept, Power, Dispersion, ScalingFactor, Residuals, IterationDetails, InitialValues,
-        ClusterColumn, VisitColumn, WeightColumn, OffsetColumn);
+        ClusterColumn, VisitColumn, WeightColumn, OffsetColumn).WithDiagnostics(new(FittedOutput, DiagnosticPlots));
 }
 
 internal static class GeeWorkerContract
@@ -49,7 +59,8 @@ internal static class GeeWorkerContract
     {
         ValidateRange(source);
         var shape = model is null ? GeeWorkerShape.Range : GeeWorkerShape.Prepared;
-        var wire = JsonSerializer.Serialize(new GeeWorkerRequest(Version, shape, source, model, GeeWorkerOptions.Capture(options)), Json.GeeWorkerRequest);
+        var wire = JsonSerializer.Serialize(new GeeWorkerRequest(Version, shape, source, model, GeeWorkerOptions.Capture(options))
+            { Prediction = options.Prediction?.CopySource() }, Json.GeeWorkerRequest);
         CheckLength(wire);
         return wire;
     }
@@ -67,7 +78,9 @@ internal static class GeeWorkerContract
 
     internal static OutputDocument Compute(GeeWorkerRequest request)
     {
-        var options = request.Options.Bind();
+        GeeAnalysisOptions options;
+        try { options = (GeeAnalysisOptions)request.Options.Bind().WithPrediction(RegressionWorkerPrediction.Bind(request.Prediction)); }
+        catch (SpreadsheetInputValidationException ex) { return RegressionWorkerPrediction.Faults(AnalysisIds.Gee, ex.Report); }
         if (request.Model is null)
             return OutputDocument.FromPreparedAnalysis(SharedAnalysisApplicationService.RunDocument(AnalysisIds.Gee, request.Source, options));
 

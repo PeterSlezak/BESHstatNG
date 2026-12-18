@@ -38,6 +38,18 @@ internal static partial class GeeWorkerEntry
         finally { CoreServices.Logger = preceding; }
     }
 
+    [JSExport]
+    internal static string RunBasicRegression(string wire)
+    {
+        BasicRegressionWorkerRequest request;
+        try { request = BasicRegressionWorkerContract.Decode(wire); }
+        catch (JsonException) { return string.Empty; }
+        var preceding = CoreServices.Logger;
+        CoreServices.Logger = new FitSignal(request.Kind == BasicRegressionKind.Linear ? "LinearModel" : "GLM");
+        try { return PortableOutputCodec.WriteDocument(BasicRegressionWorkerContract.Compute(request)); }
+        finally { CoreServices.Logger = preceding; }
+    }
+
     [JSImport("fitEntered", "beshstat.gee.worker")]
     private static partial void FitEntered();
 

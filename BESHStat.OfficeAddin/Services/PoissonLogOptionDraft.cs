@@ -40,10 +40,10 @@ public sealed class PoissonLogOptionDraft : RegressionModelOptionDraft
     private string[] StartTokens => starts.Split(',', StringSplitOptions.TrimEntries);
     protected override void ClearAdditionalRoles() => offset = -1;
 
-    public override SpreadsheetAnalysisOptions Snapshot() => new PoissonLogAnalysisOptions(ValidAlpha,
+    public override SpreadsheetAnalysisOptions Snapshot() => WithDiagnosticOutput(new PoissonLogAnalysisOptions(ValidAlpha,
         int.Parse(iterations, CultureInfo.InvariantCulture), double.Parse(epsilon, CultureInfo.InvariantCulture),
         Residuals, Covariance, IterationDetails, string.IsNullOrWhiteSpace(starts) ? null :
-            StartTokens.Select(token => double.Parse(token, CultureInfo.InvariantCulture)));
+            StartTokens.Select(token => double.Parse(token, CultureInfo.InvariantCulture))));
 
     public override void Reset()
     {

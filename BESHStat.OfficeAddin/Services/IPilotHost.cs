@@ -70,6 +70,10 @@ public interface IScalarPlacementHost
 
 /// <summary>Host-scoped composite lease; each member is a real physical range and resolved handle.</summary>
 public sealed record PhysicalSource(SpreadsheetRangeData Snapshot, string Handle);
+public interface IRegressionSourceHost
+{
+    Task<PilotReply?> PinRegressionSourcesAsync(IReadOnlyList<PhysicalSource> sources, CancellationToken token);
+}
 public interface ICompositeSourceHost
 {
     Task<PilotReply?> PinSourcesAsync(IReadOnlyList<PhysicalSource> sources, CancellationToken token);

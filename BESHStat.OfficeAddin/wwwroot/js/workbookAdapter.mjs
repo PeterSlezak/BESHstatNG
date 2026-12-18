@@ -318,6 +318,7 @@ export function createWorkbookTransport(scope = globalThis, { now = () => perfor
         scalarWorkbookContext: () => pilot("scalarWorkbookContext"),
         pinScalarPlacement: (expectedDocument, callback) => pilot("pinScalarPlacement", expectedDocument, callback),
         pinSources: (sources, callback) => pilot("pinSources", sources, callback),
+        pinRegressionSources: (sources, callback) => pilot("pinRegressionSources", sources, callback),
         pinIndependentSources: (sources, callback) => pilot("pinIndependentSources", sources, callback),
         readPairedSources: (sources, callback) => pilot("readPairedSources", sources, callback),
         readAgreementSources: (sources, paired, callback) => pilot("readAgreementSources", sources, paired, callback),

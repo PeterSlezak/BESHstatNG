@@ -95,6 +95,17 @@ Imports System.Collections.ObjectModel
         Friend Property CountDesign As PoissonLogModelDesign
         Friend Property GeeDesign As GeeRangeDesign
         Friend Property CategoricalLogitDesign As CategoricalLogitDesign
+        Friend Property PredictionDesign As RegressionPredictionDesign
+
+        Public Function ValidatePrediction(request As RegressionPredictionRequest,
+                                           Optional cancellation As Threading.CancellationToken = Nothing) As SpreadsheetValidationReport
+            Try
+                RegressionPredictionDesign.Prepare(Me, request, cancellation)
+                Return New SpreadsheetValidationReport(Array.Empty(Of SpreadsheetValidationIssue)())
+            Catch ex As SpreadsheetInputValidationException
+                Return ex.Report
+            End Try
+        End Function
 
         Public Sub New(responseName As String, response As Double(), rawPredictors As Double(,),
                        design As Double(,), predictorNames As IEnumerable(Of String),

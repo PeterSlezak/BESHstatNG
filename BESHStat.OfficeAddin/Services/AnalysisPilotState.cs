@@ -54,7 +54,10 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     private SpreadsheetRangeData? source;
     private readonly IGeeBackgroundExecution? geeBackground;
     private string? geeSnapshot;
-    private bool UseRegressionWorker => (IsGee || IsCategoricalLogit) && (OperatingSystem.IsBrowser() || geeBackground?.UsesWorker == true);
+    private RegressionPredictionRequest? predictionRequest;
+    private bool UseRegressionWorker => (IsGee || IsCategoricalLogit || draft is RegressionModelOptionDraft
+        { FittedOutput: true } or RegressionModelOptionDraft { DiagnosticPlots: true } ||
+        IsRegressionModel && PredictionReference.Text.Length != 0) && (OperatingSystem.IsBrowser() || geeBackground?.UsesWorker == true);
     private string WorkerStatus(string code) => IsCategoricalLogit && code.StartsWith("gee.worker.", StringComparison.Ordinal)
         ? "categorical-logit.worker." + code["gee.worker.".Length..] : code;
     private GroupedNumericData? grouped;
@@ -100,7 +103,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public IReadOnlyList<OutputPlotArtifact> Plots => document?.Artifacts.OfType<OutputPlotArtifact>().ToArray() ?? [];
     internal BlockedPlotPreview? PreviewPlot(OutputPlotArtifact plot) => IsCategoricalInput ? CategoricalWorksheetPlots.Preview(plot)
         : (IsAgreementPair || IsTheilSen) ? AgreementWorksheetPlots.Preview(plot)
-        : IsBlockedInput ? BlockedWorksheetPlots.Preview(plot) : null;
+        : IsBlockedInput ? BlockedWorksheetPlots.Preview(plot)
+        : IsRegressionModel ? AgreementWorksheetPlots.Preview(plot) : null;
     internal OutputDocument? PreparedDocument => document;
     internal BlockedSubjectPreparation? PreparedBlockedInput => blocked;
     internal SpreadsheetAnalysisInput? PreparedCategoricalInput => categorical;
@@ -114,15 +118,10 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     {
         get
         {
-            if (IsGee) return document?.Artifacts.OfType<OutputDiagnosticArtifact>()
-                .FirstOrDefault(diagnostic => diagnostic.Code == "gee.unsafe-write")?.Message;
-            if (IsCategoricalLogit) return document?.Artifacts.OfType<OutputDiagnosticArtifact>()
-                .FirstOrDefault(diagnostic => diagnostic.Code == "categorical-logit.unsafe-write")?.Message;
+            if (IsRegressionModel) return document?.Artifacts.OfType<OutputDiagnosticArtifact>().FirstOrDefault(
+                diagnostic => diagnostic.Code is "gee.unsafe-write" or "categorical-logit.unsafe-write" or
+                "linear-model.unsafe-write" or "poisson-log.unsafe-write")?.Message;
             if (result?.TypedDetail is not { } detail) return null;
-            LinearModelAnalysisResult? linear = null;
-            if (IsLinearModel && detail.TryGet(ref linear)) return linear!.WriteBlockReason;
-            GeneralizedLinearModelResult? glm = null;
-            if (IsPoissonLog && detail.TryGet(ref glm)) return glm!.WriteBlockReason;
             KendallCorrelationAnalysisResult? kendall = null;
             TheilSenAnalysisResult? theilSen = null;
             if (IsKendall && detail.TryGet(ref kendall)) return kendall!.Inference.Tau.HasValue
@@ -231,11 +230,12 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public RangeReferenceState CategoryReference { get; }
     public RangeReferenceState ValueReference { get; }
     public RangeReferenceState TestSdReference { get; }
+    public RangeReferenceState PredictionReference { get; }
     public RangeReferenceState OutputReference { get; }
     public SpreadsheetGroupedOrientation Orientation { get; private set; } = SpreadsheetGroupedOrientation.GroupsInColumns;
     public SpreadsheetHeaderMode Header { get; private set; } = SpreadsheetHeaderMode.Required;
     public bool Picking => References.Any(r => r.Armed || r.Busy);
-    private RangeReferenceState[] References => [InputReference, CategoryReference, ValueReference, TestSdReference, OutputReference];
+    private RangeReferenceState[] References => [InputReference, CategoryReference, ValueReference, TestSdReference, PredictionReference, OutputReference];
     public bool IndependentSamples => (descriptor.Id == AnalysisIds.UnpairedTTest || IsMannWhitney) && Orientation == SpreadsheetGroupedOrientation.GroupsInColumns;
     public bool IsIndependentTTest => descriptor.Id == AnalysisIds.UnpairedTTest;
     public bool IsPairedTTest => descriptor.Id == AnalysisIds.PairedTTest;
@@ -299,6 +299,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         CategoryReference = new(host as IRangeCaptureHost, false, Invalidate, WaitForRetirementsAsync);
         ValueReference = new(host as IRangeCaptureHost, false, Invalidate, WaitForRetirementsAsync);
         TestSdReference = new(host as IRangeCaptureHost, false, Invalidate, WaitForRetirementsAsync);
+        PredictionReference = new(host as IRangeCaptureHost, false, Invalidate, WaitForRetirementsAsync);
+        PredictionReference.Changed += ReferenceChanged;
         TestSdReference.Changed += ReferenceChanged;
         OutputReference = new(host as IRangeCaptureHost, true, DestinationEdited, WaitForRetirementsAsync);
         InputReference.Changed += ReferenceChanged; OutputReference.Changed += OutputReferenceChanged;
@@ -380,7 +382,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (clearChoices) draft.InvalidateInput();
         foreach (var reference in References) reference.Stop();
         generation++; pending?.Cancel(); source = null; grouped = null; paired = null; blocked = null; categorical = null; agreement = null;
-        scalarInput = null; scalarDocumentIdentity = null; ScalarIssues = []; regressionModel = null; geeSnapshot = null;
+        scalarInput = null; scalarDocumentIdentity = null; ScalarIssues = []; regressionModel = null; geeSnapshot = null; predictionRequest = null;
         enteredSource = null; sourceToken = session = null;
         result = null; document = null; Tables = []; ClearOutput(); Code = RequiresRecovery ? "output.mutation-uncertain" : "input.preview-stale";
         Preview = null; skippedObservations = []; ShowPreview = false; validationRequested = false; InputRole = null; InputNotices = [];
@@ -626,6 +628,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         SpreadsheetRangeReference? originalReference, long acquisitionPreferenceRevision, CancellationToken token, long version)
     {
         var snapshot = physical.Snapshot;
+        predictionRequest = null;
         var frame = RectangularCategoricalParsers.ParseDataFrame(snapshot, new() { Header = Header });
         var columns = frame.Success ? frame.Data.Columns.Select((column, index) => new SpecificationColumn(index,
             column.Name, column.WorksheetColumn) { WorksheetId = snapshot.WorksheetId, DocumentIdentity = snapshot.WorkbookId }).ToArray() : [];
@@ -687,6 +690,35 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                     Message = "The typed level for this code changed. Choose the reference again from the current levels."
                 });
         }
+        PhysicalSource? predictionSource = null;
+        RegressionPredictionRequest? prediction = null;
+        if (model is not null && issues.All(issue => issue.Severity != SpreadsheetValidationSeverity.Error) &&
+            PredictionReference.Text.Length != 0)
+        {
+            var reference = await PredictionReference.ResolveAsync(token);
+            if (!Accept(version, token)) return;
+            if (reference?.Reference is null) { Code = PredictionReference.Code; return; }
+            if (reference.Reference.RowCount > 513 || (long)reference.Reference.RowCount * reference.Reference.ColumnCount > 8192)
+            { Code = "input.range-cells"; return; }
+            var acquired = await workbook.ReadRangeAsync(reference.Reference, cancellationToken: token);
+            if (!Accept(version, token)) return;
+            if (!acquired.Succeeded) { Code = Safe(acquired.Code); return; }
+            try
+            {
+                prediction = new(acquired.Value!);
+                var preflight = model.ValidatePrediction(prediction, token);
+                foreach (var issue in preflight.Issues)
+                    issues.Add(new(issue.Code, issue.FieldPath, issue.SelectedRow, issue.SelectedColumn,
+                        issue.WorksheetRow, issue.WorksheetColumn, issue.Severity) { Message = issue.Message });
+                if (!preflight.HasErrors) predictionSource = new(prediction.CopySource(), reference.Handle ?? "");
+            }
+            catch (SpreadsheetInputValidationException ex)
+            {
+                foreach (var issue in ex.Report.Issues)
+                    issues.Add(new(issue.Code, issue.FieldPath, issue.SelectedRow, issue.SelectedColumn,
+                        issue.WorksheetRow, issue.WorksheetColumn, issue.Severity) { Message = issue.Message });
+            }
+        }
         var valid = model is not null && issues.All(issue => issue.Severity != SpreadsheetValidationSeverity.Error);
         var cells = snapshot.Rows.SelectMany(row => row).ToArray();
         int Count(SpreadsheetCellKind kind) => cells.Count(cell => cell?.Kind == kind);
@@ -699,13 +731,19 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         {
             try
             {
-                if (geeOptions is not null) workerInput = GeeWorkerContract.Capture(snapshot, config, geeOptions);
-                else if (categoricalLogitOptions is not null) workerInput = CategoricalLogitWorkerContract.Capture(snapshot, config, categoricalLogitOptions);
+                if (geeOptions is not null) workerInput = GeeWorkerContract.Capture(snapshot, config, (GeeAnalysisOptions)geeOptions.WithPrediction(prediction));
+                else if (categoricalLogitOptions is not null) workerInput = CategoricalLogitWorkerContract.Capture(snapshot, config,
+                    (CategoricalLogitOptions)categoricalLogitOptions.WithPrediction(prediction));
+                else workerInput = BasicRegressionWorkerContract.Capture(snapshot, config,
+                    ((RegressionSpreadsheetAnalysisOptions)options.Snapshot()).WithPrediction(prediction), options.Weight,
+                    options is PoissonLogOptionDraft countOptions ? countOptions.Offset : -1);
             }
             catch (System.Text.Json.JsonException) { Code = WorkerStatus("gee.worker.input-budget"); return; }
         }
         SetDefaultOutput(snapshot);
-        var pin = physical.Handle.Length > 0 && host is IRangeCaptureHost rangeHost
+        if (predictionSource is not null && host is not IRegressionSourceHost) { Code = "office.unsupported-api"; return; }
+        var pin = predictionSource is not null ? await ((IRegressionSourceHost)host).PinRegressionSourcesAsync([physical, predictionSource], token)
+            : physical.Handle.Length > 0 && host is IRangeCaptureHost rangeHost
             ? await rangeHost.PinReferenceSourceAsync(snapshot, physical.Handle, token)
             : await host.PinSourceAsync(snapshot, token);
         if (!Accept(version, token)) return;
@@ -713,6 +751,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (pin?.Code != "workbook.ok" || string.IsNullOrWhiteSpace(pin.SourceToken) || string.IsNullOrWhiteSpace(pin.SessionIdentity)) return;
         source = snapshot;
         regressionModel = prepared;
+        predictionRequest = prediction;
         geeSnapshot = workerInput;
         sourceToken = pin.SourceToken;
         session = pin.SessionIdentity;
@@ -1127,6 +1166,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             IPairedOptionDraft pairedDraft => pairedDraft.SnapshotForPairedInput(Header, preferenceSession?.UnexpectedCells ?? UnexpectedNumericCellPolicy.Ignore),
             _ => draft.SnapshotForInput(Orientation, Header)
         };
+        if (options is RegressionSpreadsheetAnalysisOptions regressionOptions)
+            options = regressionOptions.WithPrediction(predictionRequest);
         runAlpha = preparedInput is SampleSizeScalarRequest sizing ? sizing.Alpha : options switch {
             OneWayAnovaAnalysisOptions a => a.Alpha,
             KruskalWallisAnalysisOptions k => k.Alpha,
@@ -1151,7 +1192,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             if (geeBackground is null || geeSnapshot is null) { Code = WorkerStatus("gee.worker.startup"); return; }
             var background = IsCategoricalLogit
                 ? await geeBackground.RunCategoricalLogitAsync(geeSnapshot, token)
-                : await geeBackground.RunAsync(geeSnapshot, token);
+                : IsGee ? await geeBackground.RunAsync(geeSnapshot, token)
+                : await geeBackground.RunBasicRegressionAsync(geeSnapshot, token);
             if (!Accept(version, token)) return;
             workerDocument = background.Document;
             if (workerDocument is null) { Code = WorkerStatus(background.Code); return; }
@@ -1160,7 +1202,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                 diagnostics.Where(i => i.Severity == OutputDiagnosticSeverity.Warning)
                     .Select(i => new AnalysisWarning(i.Code, i.Message, i.FieldPath)),
                 diagnostics.Where(i => i.Severity == OutputDiagnosticSeverity.Fault &&
-                    i.Code is not ("gee.unsafe-write" or "categorical-logit.unsafe-write"))
+                    i.Code is not ("gee.unsafe-write" or "categorical-logit.unsafe-write" or "linear-model.unsafe-write" or "poisson-log.unsafe-write"))
                     .Select(i => new AnalysisFault(i.Code, i.Message, i.FieldPath)));
         }
         else if (IsGee || IsCategoricalLogit)
@@ -1285,7 +1327,9 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             var wire = OutputPlanPresentation.Prepare(document, decision.ToTarget(), runAlpha, preferences, runPortableErrors);
             IReadOnlyList<WorksheetPlot> plots = IsCategoricalInput ? CategoricalWorksheetPlots.Place(Plots, wire)
                 : (IsAgreementPair || IsTheilSen) ? AgreementWorksheetPlots.Place(Plots, wire)
-                : IsBlockedInput ? BlockedWorksheetPlots.Place(Plots, wire) : [];
+                : IsBlockedInput ? BlockedWorksheetPlots.Place(Plots, wire)
+                : IsRegressionModel ? BlockedWorksheetPlots.PlacePreviews(
+                    Plots.Select(AgreementWorksheetPlots.Preview).OfType<BlockedPlotPreview>().ToArray(), wire, 3) : [];
             var regions = wire.Tables.Select(t => new WriteRegion(t.ArtifactId, t.Bounds))
                 .Concat(plots.Select(plot => new WriteRegion(plot.ArtifactId, plot.Bounds)));
             var writeIntent = new WriteIntent(Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N"), decision.ToTarget(),
@@ -1385,6 +1429,6 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         foreach (var reference in References) await reference.DisposeAsync();
         await retirement; source = null; grouped = null; paired = null; blocked = null; categorical = null; agreement = null; enteredSource = null;
         scalarInput = null; scalarDocumentIdentity = null; ScalarIssues = []; regressionModel = null;
-        result = null; document = null; geeSnapshot = null; ClearOutput(); lifetime.Dispose();
+        result = null; document = null; geeSnapshot = null; predictionRequest = null; ClearOutput(); lifetime.Dispose();
     }
 }

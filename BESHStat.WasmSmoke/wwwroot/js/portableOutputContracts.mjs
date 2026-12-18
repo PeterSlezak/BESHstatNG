@@ -197,6 +197,27 @@ export function readDocument(json) {
                     data.comparisonData = readMcp(data.payload);
                     data.scatterGeometry = readPlot(data.geometryPayload);
                     validateComparisonCorrespondence(data.comparisonData, data.scatterGeometry, data.available);
+                } else if (data.kind === 'regression-scatter') {
+                    const plot = readPlot(data.payload);
+                    data.scatterGeometry = plot;
+                    requireValue(['regression-observed-fitted', 'regression-residual-fitted',
+                        'regression-influence', 'regression-probability'].includes(plot.key)
+                        && id === 'plot-' + plot.key && reference.key === plot.key && !plot.logarithmic
+                        && data.geometryPayload === '' && plot.available === data.available && plot.diagnostic === data.diagnostic,
+                    'Invalid regression plot identity or availability');
+                    const markers = plot.series.filter(item => item.markers);
+                    requireValue(markers.every(item => !item.connect && item.labels.length === item.x.length) &&
+                        raw.sources.length === markers.reduce((count, item) => count + item.x.length, 0) &&
+                        raw.sources.length <= 3000, 'Invalid regression point map');
+                    const lines = plot.series.filter(item => !item.markers);
+                    requireValue(lines.length === (plot.available && plot.key === 'regression-residual-fitted' ? 1 : 0),
+                        'Invalid regression reference count');
+                    if (lines.length) {
+                        const line = lines[0];
+                        requireValue(line === plot.series.at(-1) && line.name === 'Zero residual reference' && line.connect
+                            && line.dashed && line.labels.length === 0 && line.x.length === 2 && line.x[0] === plot.xmin
+                            && line.x[1] === plot.xmax && line.y.every(v => v === 0), 'Invalid zero-residual reference');
+                    }
                 } else if (data.kind === 'theil-sen-scatter') {
                     const plot = readPlot(data.payload);
                     data.scatterGeometry = plot;
@@ -332,6 +353,7 @@ export function readDocument(json) {
     requireValue(root.version !== 2 || typedPlots > 0, 'Document version two requires typed plot data');
     validateOutlierAnnotations(artifacts, root.outlierAnnotations);
     validateSymmetryOutput(artifacts);
+    validateRegressionDiagnosticOutput(artifacts);
     validateCochranOutput(artifacts);
     const paired = validatePairedTTestOutput(artifacts, root.pairedTTest, Object.hasOwn(root, 'outlierAnnotations'));
     if (paired !== null) Object.defineProperty(artifacts, 'pairedTTest', { value: paired });
@@ -352,6 +374,60 @@ export function readDocument(json) {
     validateAgreementOutput(artifacts);
     validateSampleSizeOutput(artifacts);
     return artifacts;
+}
+
+function validateRegressionDiagnosticOutput(artifacts) {
+    const plots = artifacts.filter(item => item.reference?.data?.kind === 'regression-scatter');
+    if (!plots.length) return;
+    const table = artifacts.find(item => item.id === 'table-regression-diagnostic-rows')?.table;
+    requireValue(table?.headerTopRows === 1 && table.titleRows === 0 && table.footerRows === 0 &&
+        table.rows > 1 && table.columns >= 4, 'Regression plots require their fitted-observation table');
+    const at = (row, column) => {
+        const cell = table.values[row * table.columns + column];
+        return cell?.kind === 'int32' ? Number(cell.value) : cell?.value;
+    };
+    const headers = table.values.slice(0, table.columns).map(cell => cell.value);
+    requireValue(headers[0] === 'Source row' && headers[1] === 'Selected row' && headers[2] === 'Fit position'
+        && headers.every(hasText) && new Set(headers).size === headers.length, 'Invalid fitted-observation table headings');
+    const indexed = new Set();
+    const observations = Array.from({ length: table.rows - 1 }, (_, index) => index + 1);
+    for (const row of observations) {
+        const physical = at(row, 0), selected = at(row, 1), fit = at(row, 2);
+        requireValue([physical, selected, fit].every(Number.isInteger) && physical > 0 &&
+            selected > (row > 1 ? at(row - 1, 1) : 0) && fit > 0 && fit < table.rows && !indexed.has(fit),
+        'Invalid fitted-observation row identity');
+        indexed.add(fit);
+    }
+    const probability = 'Class probability | ';
+    for (const artifact of plots) {
+        const { scatterGeometry: plot, sources } = artifact.reference.data;
+        if (!plot.available) continue;
+        const categories = plot.key === 'regression-probability';
+        const x = headers.indexOf(categories ? 'Source row' : plot.key === 'regression-influence' ? 'Leverage' : 'Fitted response');
+        const yCols = categories ? headers.map((header, i) => header.startsWith(probability) ? i : -1).filter(i => i >= 0)
+            : [headers.indexOf(plot.key === 'regression-influence' ? 'Cook distance'
+                : plot.key === 'regression-residual-fitted' ? 'Response residual' : 'Observed response')];
+        const series = plot.series.filter(item => item.markers);
+        requireValue(x >= 0 && yCols.length > 0 && yCols.every(col => col >= 0) && series.length > 0 &&
+            (categories ? plot.ymin === 0 && plot.ymax === 1 : series.length === 1), 'Invalid regression axes or series');
+        let group = 0, index = 0;
+        for (const y of yCols) {
+            const admitted = observations.filter(row => Number.isFinite(at(row, x)) && Number.isFinite(at(row, y)));
+            if (!admitted.length) continue;
+            const item = series[group];
+            requireValue(item?.name === (categories ? headers[y].slice(probability.length) : headers[y])
+                && item.x.length === admitted.length, 'Unexpected regression series or omission');
+            for (const [i, row] of admitted.entries()) {
+                const source = sources[index++];
+                requireValue(source?.groupIndex === group && source.observationIndex === at(row, 2) - 1
+                    && (source.worksheetRow || source.selectedRow) === at(row, 0) && source.selectedRow === at(row, 1)
+                    && item.x[i] === at(row, x) && item.y[i] === at(row, y),
+                'Plotted regression values do not match their source row');
+            }
+            group++;
+        }
+        requireValue(group === series.length && index === sources.length, 'Unexpected observations in regression plot');
+    }
 }
 
 function validateSampleSizeOutput(artifacts) {

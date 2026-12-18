@@ -7,6 +7,7 @@ public abstract class RegressionModelOptionDraft : AnalysisOptionDraft
     private bool capturing;
     private int weight = -1;
     private string? sourceIdentity;
+    private bool fittedOutput, diagnosticPlots;
 
     protected RegressionModelOptionDraft(double alpha) : base(alpha)
     {
@@ -18,6 +19,10 @@ public abstract class RegressionModelOptionDraft : AnalysisOptionDraft
     public IReadOnlyList<SpecificationColumn> Columns { get; private set; } = [];
     public IReadOnlyList<SpreadsheetModelCategoricalColumn> Levels { get; private set; } = [];
     public int Weight { get => weight; set => SetChoice(ref weight, value); }
+    public bool FittedOutput { get => fittedOutput; set => SetFlag(ref fittedOutput, value); }
+    public bool DiagnosticPlots { get => diagnosticPlots; set => SetFlag(ref diagnosticPlots, value); }
+    protected SpreadsheetAnalysisOptions WithDiagnosticOutput(RegressionSpreadsheetAnalysisOptions options) =>
+        options.WithDiagnostics(new(FittedOutput, DiagnosticPlots));
     internal override bool PreviewValues => true;
     internal override bool RequiresObservationBinding => true;
 
@@ -56,6 +61,8 @@ public abstract class RegressionModelOptionDraft : AnalysisOptionDraft
         Specification.Missing = SpreadsheetIncompleteObservationPolicy.Skip;
         Specification.IgnoreCase = false;
         Weight = -1;
+        FittedOutput = false;
+        DiagnosticPlots = false;
         ClearAdditionalRoles();
     }
 }
@@ -78,7 +85,8 @@ public sealed class LinearModelOptionDraft : RegressionModelOptionDraft
     public bool Covariance { get => covariance; set => SetFlag(ref covariance, value); }
     public LinearModelSumOfSquares SumOfSquares { get => sumOfSquares; set => SetChoice(ref sumOfSquares, value); }
 
-    public override SpreadsheetAnalysisOptions Snapshot() => new LinearModelAnalysisOptions(ValidAlpha, SumOfSquares, Residuals, Covariance);
+    public override SpreadsheetAnalysisOptions Snapshot() =>
+        WithDiagnosticOutput(new LinearModelAnalysisOptions(ValidAlpha, SumOfSquares, Residuals, Covariance));
 
     public override void Reset()
     {

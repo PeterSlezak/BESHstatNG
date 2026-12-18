@@ -8,7 +8,7 @@ globalThis.addEventListener('message', async ({ data }) => {
     const send = (kind, fields) => globalThis.postMessage({ version: schema, id, kind, ...fields });
     if (version !== schema || typeof id !== 'string' || typeof request !== 'string' ||
         request.length < 1 || request.length > 24 * 1024 * 1024 || typeof build !== 'string' ||
-        (workflow !== 'gee' && workflow !== 'categorical-logit')) {
+        (workflow !== 'gee' && workflow !== 'categorical-logit' && workflow !== 'basic-regression')) {
         send('error', { code: 'gee.worker.protocol' });
         return;
     }
@@ -29,7 +29,8 @@ globalThis.addEventListener('message', async ({ data }) => {
     }
 
     try {
-        const document = workflow === 'gee' ? api.Run(request) : api.RunCategoricalLogit(request);
+        const document = workflow === 'gee' ? api.Run(request)
+            : workflow === 'categorical-logit' ? api.RunCategoricalLogit(request) : api.RunBasicRegression(request);
         if (document.length === 0) send('error', { code: 'gee.worker.protocol' });
         else send('result', { document });
     }

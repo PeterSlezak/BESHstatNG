@@ -456,6 +456,14 @@ Imports System.Linq
                 frame.WorkbookId, frame.WorksheetId, frame.SelectionRevision)
             model.LinearDesign = linear
             model.CountDesign = countDesign
+            If config.UseLinearModelDesign OrElse config.PoissonLogDesign OrElse categoryModel OrElse gee IsNot Nothing Then
+                model.PredictionDesign = New RegressionPredictionDesign(
+                    RegressionEffectModel.FromProjection(spec.EffectItems, spec.TermSpecs, config.IncludeIntercept),
+                    keys, If(offsetColumn < 0, Nothing, frame.Columns(offsetColumn).Name),
+                    config.UseLinearModelDesign OrElse thresholds OrElse config.IncludeIntercept OrElse
+                        (gee IsNot Nothing AndAlso GeeWorkflowPolicy.OmitCategoricalReference),
+                    config.IgnoreCategoryCase, config.UseLinearModelDesign)
+            End If
             If categoryModel Then
                 Dim ids = rows.Select(Function(row) If(row.WorksheetRow > 0, row.WorksheetRow, row.SelectedRow)).ToArray()
                 model.CategoricalLogitDesign = New CategoricalLogitDesign(responseCategories,

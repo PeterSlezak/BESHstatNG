@@ -9,7 +9,8 @@ Friend NotInheritable Class GeeOfficeReport
     Private Sub New()
     End Sub
 
-    Friend Shared Function Prepare(input As PreparedGeeInput, fit As GEE) As GeeAnalysisResult
+    Friend Shared Function Prepare(input As PreparedGeeInput, fit As GEE,
+                                   Optional prediction As RegressionPredictionRows = Nothing) As GeeAnalysisResult
         Dim slots = If(fit.WorkingCorrelationUsesObservationPositions, input.Intent.Order.WithinClusterPositions.Max() + 1,
                        input.Intent.Order.DistinctVisitLabels.Length)
         Dim dense = CLng(slots + 1) * (slots + 1) <= New InputSizeLimits().MaxTotalCells
@@ -51,7 +52,26 @@ Friend NotInheritable Class GeeOfficeReport
             reason = "The complete report exceeds the Office table-write budget. Reduce the selected diagnostics or design size."
             warnings.Add(New AnalysisWarning("gee.output.write-budget", reason, "output"))
         End If
-        Return New GeeAnalysisResult(input, report, tables, warnings, reason, fit.Converged)
+        Dim plots As IReadOnlyList(Of OutputPlotArtifact) = Nothing
+        If input.Options.Diagnostics.Requested AndAlso fit.Converged Then
+            Dim intent = input.Intent
+            Dim captured As New RegressionDiagnosticOutput(input.Model, report.Rows.RowIds, intent.Order.ClusteredToInputIndices)
+            captured.AddNumbers(RegressionDiagnosticOutput.ObservedHeader, report.Observed)
+            captured.AddFitted(report.Rows.Fitted)
+            captured.AddValues("Cluster", intent.Cluster.Values.Select(Function(v) CObj(v)).ToArray())
+            captured.AddNumbers("Visit label", intent.Time?.Values)
+            captured.AddValues("Within-cluster position", intent.Order.WithinClusterPositions.Select(Function(i) CObj(i + 1)).ToArray())
+            captured.AddNumbers("Offset", intent.MeanRequest.Offset?.Values)
+            captured.AddNumbers("Case weight", report.ObservationWeights)
+            Dim residual = report.Rows.Residuals
+            captured.AddMatrixColumn(RegressionDiagnosticOutput.ResidualHeader, residual, 0, 1)
+            captured.AddMatrixColumn("Deviance residual", residual, 1, 1)
+            captured.AddMatrixColumn("Pearson residual", residual, 2, 1)
+            captured.AddTo(tables, warnings, input.Options.Diagnostics, "GEE marginal response", False, plots, reason)
+        End If
+        If prediction IsNot Nothing AndAlso reason Is Nothing Then prediction.Append(tables, warnings,
+            prediction.Means(fit.results.Coeffs_est, input.Model.IncludesIntercept, input.Intent.CreateLink()), reason)
+        Return New GeeAnalysisResult(input, report, tables, warnings, reason, fit.Converged, plots)
     End Function
 
     Friend Shared Function Unavailable(input As PreparedGeeInput, boundary As Boolean) As GeeAnalysisResult

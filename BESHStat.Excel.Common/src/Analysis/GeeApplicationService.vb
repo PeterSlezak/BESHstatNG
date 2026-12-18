@@ -18,7 +18,7 @@ End Enum
 
 ''' <summary>Immutable Office options. Column indices are relative to the selected rectangle.</summary>
 Public NotInheritable Class GeeAnalysisOptions
-    Inherits SpreadsheetAnalysisOptions
+    Inherits RegressionSpreadsheetAnalysisOptions
 
     Public Sub New(Optional family As RegressionFamily = RegressionFamily.Binomial,
                    Optional link As RegressionLink? = Nothing,
@@ -90,7 +90,7 @@ Public NotInheritable Class GeeAnalysisOptions
             MaximumIterations = other.MaximumIterations AndAlso Epsilon = other.Epsilon AndAlso UseP = other.UseP AndAlso
             IncludeIntercept = other.IncludeIntercept AndAlso Nullable.Equals(Power, other.Power) AndAlso
             Nullable.Equals(Dispersion, other.Dispersion) AndAlso ScalingFactor = other.ScalingFactor AndAlso
-            Residuals = other.Residuals AndAlso IterationDetails = other.IterationDetails AndAlso
+            Residuals = other.Residuals AndAlso IterationDetails = other.IterationDetails AndAlso Diagnostics.Matches(other.Diagnostics) AndAlso
             ClusterColumn = other.ClusterColumn AndAlso VisitColumn = other.VisitColumn AndAlso
             WeightColumn = other.WeightColumn AndAlso OffsetColumn = other.OffsetColumn AndAlso
             If(InitialValues Is Nothing, other.InitialValues Is Nothing,
@@ -118,15 +118,18 @@ Public NotInheritable Class PreparedGeeInput
 End Class
 
 Public NotInheritable Class GeeAnalysisResult
+    Implements IRegressionDiagnosticResult
     Friend Const UnsafeWriteCode As String = "gee.unsafe-write"
 
     Friend Sub New(input As PreparedGeeInput, report As GeeReport, tables As IEnumerable(Of OutputTableArtifact),
-                   warnings As IEnumerable(Of AnalysisWarning), writeBlockReason As String, converged As Boolean)
+                   warnings As IEnumerable(Of AnalysisWarning), writeBlockReason As String, converged As Boolean,
+                   Optional plots As IReadOnlyList(Of OutputPlotArtifact) = Nothing)
         Me.Input = input
         Me.Report = report
         Me.Tables = Array.AsReadOnly(tables.ToArray())
         Me.Warnings = Array.AsReadOnly(warnings.ToArray())
         Me.WriteBlockReason = writeBlockReason
+        DiagnosticPlots = If(plots, Array.Empty(Of OutputPlotArtifact)())
         Me.Converged = converged
     End Sub
 
@@ -135,6 +138,7 @@ Public NotInheritable Class GeeAnalysisResult
     Public ReadOnly Property Tables As IReadOnlyList(Of OutputTableArtifact)
     Public ReadOnly Property Warnings As IReadOnlyList(Of AnalysisWarning)
     Public ReadOnly Property WriteBlockReason As String
+    Friend ReadOnly Property DiagnosticPlots As IReadOnlyList(Of OutputPlotArtifact) Implements IRegressionDiagnosticResult.DiagnosticPlots
     Public ReadOnly Property Converged As Boolean
 End Class
 
@@ -190,7 +194,7 @@ Public NotInheritable Class GeeApplicationService
         Dim meanOptions As New RegressionOptions With {
             .Family = o.Family, .Link = If(o.Link, GeeAnalysisOptions.FamilySpecification(o.Family).DefaultLink.Value),
             .Alpha = o.Alpha, .MaximumIterations = o.MaximumIterations, .Epsilon = o.Epsilon,
-            .Power = o.Power, .Dispersion = o.Dispersion, .Residuals = o.Residuals, .IterationDetails = o.IterationDetails}
+            .Power = o.Power, .Dispersion = o.Dispersion, .Residuals = o.Residuals OrElse o.Diagnostics.Plots, .IterationDetails = o.IterationDetails}
         Dim component As New RegressionComponent(expanded, names, ids, design.Effects, keys, o.InitialValues?.ToArray())
         Dim mean As New RegressionRequest(RegressionAnalysisKind.GeneralizedLinearModel, data.ResponseName, component,
                                           meanOptions, design.Offsets, design.Weights)
@@ -225,12 +229,13 @@ Public NotInheritable Class GeeApplicationService
         Dim fault = OptionsFault(o)
         If fault IsNot Nothing Then ThrowValidation(fault)
         If Not input.Options.Matches(o) OrElse Not input.Intent.Validation.IsValid Then ThrowValidation(StaleIssue())
+        Dim prediction = RegressionPredictionDesign.Prepare(input.Model, o.Prediction, cancellation)
         Using CoreServices.Regression.UseRequestCancellation(cancellation)
             Try
                 Dim fit = input.Intent.CreateCoreModel()
                 fit.Fit(o.InitialValues IsNot Nothing, o.ScalingFactor)
                 cancellation.ThrowIfCancellationRequested()
-                Return GeeOfficeReport.Prepare(input, fit)
+                Return GeeOfficeReport.Prepare(input, fit, prediction)
             Catch ex As OperationCanceledException
                 Throw
             Catch ex As Exception When TypeOf ex Is ArgumentException OrElse TypeOf ex Is ArithmeticException OrElse

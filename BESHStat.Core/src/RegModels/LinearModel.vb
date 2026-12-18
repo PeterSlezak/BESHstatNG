@@ -609,6 +609,7 @@ Namespace regression
                    Optional computeTermAnova As TermSumOfSquaresType = TermSumOfSquaresType.TypeIII)
 
             If pData Is Nothing Then CoreServices.Errors.LogAndThrow(New InvalidOperationException("Call Data(...) first."))
+            CoreServices.Logger.Debug("LinearModel.Fit start.")
 
             Dim lastCol As Integer = pData.GetUpperBound(1)  '0 means only Y column
             If lastCol < 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("Data matrix must contain at least one column (Y)."))
@@ -759,6 +760,7 @@ Namespace regression
             {ll, "", ""},
             {aic, p, ""},
             {bic, p, ""}}
+            CoreServices.Logger.Debug("LinearModel.Fit completed.")
         End Sub
 
         ''' <summary>

@@ -4,13 +4,15 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 Imports BESHStatNG.Core
+Imports BESHStatNG.Core.regression
 
 Friend NotInheritable Class LinearModelReport
     Private Sub New()
     End Sub
 
     Friend Shared Function Prepare(input As PreparedLinearModelInput, options As LinearModelAnalysisOptions,
-                                   report As LinearBinomialReport) As LinearModelAnalysisResult
+                                   report As LinearBinomialReport, Optional fittedModel As LinearModel = Nothing,
+                                   Optional prediction As RegressionPredictionRows = Nothing) As LinearModelAnalysisResult
         Dim tables = report.Document.Tables.Select(Function(table) table.Model).ToList()
         Dim warnings As New List(Of AnalysisWarning)
         Dim issues As New List(Of String)
@@ -71,7 +73,11 @@ Friend NotInheritable Class LinearModelReport
                 If vif.ColumnCount > 2 Then vif.Values(row, 2) = Nothing
             Next
         End If
-        If options.Residuals Then tables.Add(ResidualTable(input, report.Rows.Residuals, effectivelyExact, issues, warnings))
+        Dim safeResiduals As ResultTableOutputModel = Nothing
+        If options.Residuals OrElse options.Diagnostics.Plots Then
+            safeResiduals = ResidualTable(input, report.Rows.Residuals, effectivelyExact, issues, warnings)
+            If options.Residuals Then tables.Add(safeResiduals)
+        End If
         If input.Omissions.Count > 0 Then
             warnings.Add(New AnalysisWarning("linear-model.omitted-rows",
                 "Incomplete observations were excluded using the same model fields for all outputs. The omissions table lists their worksheet rows."))
@@ -110,8 +116,24 @@ Friend NotInheritable Class LinearModelReport
             End Select
             warnings.Add(New AnalysisWarning(issue, reason))
         Next
+        Dim plots As IReadOnlyList(Of OutputPlotArtifact) = Nothing
+        Dim supplementary As List(Of OutputTableArtifact) = tables.Select(Function(table, index) New OutputTableArtifact("lm-" & index, table)).ToList()
+        If options.Diagnostics.Requested Then
+            Dim captured As New RegressionDiagnosticOutput(input.Model, report.Rows.RowIds)
+            captured.AddNumbers(RegressionDiagnosticOutput.ObservedHeader, input.Model.Response)
+            captured.AddFitted(report.Rows.Fitted)
+            captured.AddMatrixColumn(RegressionDiagnosticOutput.ResidualHeader, safeResiduals?.Values, 3, 1)
+            captured.AddMatrixColumn(RegressionDiagnosticOutput.LeverageHeader, safeResiduals?.Values, 4, 1)
+            captured.AddMatrixColumn(RegressionDiagnosticOutput.InfluenceHeader, safeResiduals?.Values, 6, 1)
+            captured.AddNumbers("Prior weight", input.Model.LinearDesign.Weights)
+            captured.AddTo(supplementary, warnings, options.Diagnostics, "Linear model", False, plots, reason)
+        End If
+        If prediction IsNot Nothing AndAlso reason Is Nothing Then prediction.Append(supplementary, warnings, prediction.Linear(fittedModel), reason)
+        Dim additional = supplementary.Skip(tables.Count).ToArray()
+        tables.AddRange(additional.Select(Function(table) table.Model))
         Return New LinearModelAnalysisResult(input, options,
-            tables.Select(Function(table, index) New AnalysisTableArtifact(index, table)).ToList(), warnings, reason)
+            tables.Select(Function(table, index) New AnalysisTableArtifact(index, table)).ToList(), warnings, reason, plots,
+            Array.AsReadOnly(additional.Select(Function(table) table.Id).ToArray()))
     End Function
 
     Private Shared Sub GuardF(values As Object(,), row As Integer, fColumn As Integer, pColumn As Integer,

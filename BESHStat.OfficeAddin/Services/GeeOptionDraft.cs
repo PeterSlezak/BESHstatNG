@@ -81,12 +81,12 @@ public sealed class GeeOptionDraft : RegressionModelOptionDraft
         starts.Length <= 2048 && (string.IsNullOrWhiteSpace(starts) || Starts.Split(',').All(x => TryNumber(x, out _)));
     public override bool IsValid => base.IsValid && FitControlsValid && Links.Contains(Link);
 
-    public override SpreadsheetAnalysisOptions Snapshot() => new GeeAnalysisOptions(Family, Link, Correlation, StandardError,
+    public override SpreadsheetAnalysisOptions Snapshot() => WithDiagnosticOutput(new GeeAnalysisOptions(Family, Link, Correlation, StandardError,
         ValidAlpha, int.Parse(iterations, CultureInfo.InvariantCulture), Parse(tolerance), UseP, Specification.IncludeIntercept,
         Link == RegressionLink.Power ? Parse(power) : null,
         Family == RegressionFamily.NegativeBinomial && !string.IsNullOrWhiteSpace(dispersion) ? Parse(dispersion) : null,
         Parse(scaling), Residuals, IterationDetails, string.IsNullOrWhiteSpace(Starts) ? null : Starts.Split(',').Select(Parse),
-        Cluster, Visit, Weight, Offset);
+        Cluster, Visit, Weight, Offset));
 
     protected override void ClearAdditionalRoles() => cluster = visit = offset = -1;
 

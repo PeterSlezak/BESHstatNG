@@ -656,4 +656,9 @@
   <data name="gee.visit.duplicate" xml:space="preserve"><value>Použite rôzne označenia návštev v rámci skupiny.</value></data>
   <data name="gee.visit.pair-support" xml:space="preserve"><value>Zadajte pozorovania pre všetky použiteľné dvojice označení návštev.</value></data>
   <data name="gee.input.stale" xml:space="preserve"><value>Znova overte aktuálny rozsah a nastavenia.</value></data>
+  <data name="RegressionOutputOptions" xml:space="preserve"><value>Predikcie a grafy</value></data>
+  <data name="RegressionFittedOutput" xml:space="preserve"><value>Vypočítané hodnoty so zdrojovými riadkami</value></data>
+  <data name="RegressionDiagnosticPlots" xml:space="preserve"><value>Diagnostické grafy a ich zdrojové hodnoty</value></data>
+  <data name="RegressionPredictionRange" xml:space="preserve"><value>Rozsah nových predikcií (voliteľné)</value></data>
+  <data name="RegressionPredictionHeaders" xml:space="preserve"><value>Použite pôvodné názvy prediktorov a offsetu. Prázdne pole použije len pôvodné pozorovania.</value></data>
 </root>

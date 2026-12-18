@@ -341,6 +341,10 @@ Imports System.Globalization
                 items.Add(New OutputDiagnosticArtifact("categorical-logit-write-hold", OutputDiagnosticSeverity.Fault,
                     CategoricalLogitResult.UnsafeWriteCode, categoricalLogit.WriteBlockReason, "output"))
             End If
+            If includePreparedPlots AndAlso source.TypedDetail IsNot Nothing Then
+                Dim regression As IRegressionDiagnosticResult = Nothing
+                If source.TypedDetail.TryGet(regression) Then items.AddRange(regression.DiagnosticPlots)
+            End If
             Dim outlierWitness As PortableOutputCodec.OutlierWitness = Nothing
             Dim verifySymmetry As Boolean = False
             If source.TypedDetail IsNot Nothing Then

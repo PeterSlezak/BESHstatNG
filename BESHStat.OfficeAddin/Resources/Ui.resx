@@ -656,4 +656,9 @@
   <data name="gee.visit.duplicate" xml:space="preserve"><value>Use distinct visit labels within each cluster.</value></data>
   <data name="gee.visit.pair-support" xml:space="preserve"><value>Supply observations for all usable pairs of visit labels.</value></data>
   <data name="gee.input.stale" xml:space="preserve"><value>Validate the current range and options again.</value></data>
+  <data name="RegressionOutputOptions" xml:space="preserve"><value>Fitted output and charts</value></data>
+  <data name="RegressionFittedOutput" xml:space="preserve"><value>Fitted values with source rows</value></data>
+  <data name="RegressionDiagnosticPlots" xml:space="preserve"><value>Diagnostic charts and their source values</value></data>
+  <data name="RegressionPredictionRange" xml:space="preserve"><value>New prediction range (optional)</value></data>
+  <data name="RegressionPredictionHeaders" xml:space="preserve"><value>Use the training predictor and offset headers. Leave blank for training observations only.</value></data>
 </root>

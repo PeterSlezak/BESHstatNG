@@ -10,7 +10,7 @@ Imports BESHStatNG.Core.AppInfrastructure
 Imports BESHStatNG.Core.regression
 
 Public NotInheritable Class PoissonLogAnalysisOptions
-    Inherits SpreadsheetAnalysisOptions
+    Inherits RegressionSpreadsheetAnalysisOptions
 
     Public Sub New(Optional alpha As Double = 0.05R, Optional maximumIterations As Integer = 50,
                    Optional epsilon As Double = 0.000001R, Optional residuals As Boolean = False,
@@ -73,12 +73,14 @@ End Class
 
 ''' <summary>Completed, host-neutral model snapshot. Status is independent of worksheet write eligibility.</summary>
 Public NotInheritable Class GeneralizedLinearModelResult
+    Implements IRegressionDiagnosticResult
     Friend Const UnsafeWriteCode As String = "poisson-log.unsafe-write"
 
     Friend Sub New(input As PreparedPoissonLogInput, options As PoissonLogAnalysisOptions,
                    status As RegressionConvergence, coefficients As Double(), fitted As Double(), linearPredictor As Double(),
                    measures As Dictionary(Of String, Double), tables As List(Of OutputTableArtifact),
-                   warnings As List(Of AnalysisWarning), writeBlockReason As String)
+                   warnings As List(Of AnalysisWarning), writeBlockReason As String,
+                   Optional plots As IReadOnlyList(Of OutputPlotArtifact) = Nothing)
         Me.Input = input
         Me.Options = options
         Me.Status = status
@@ -89,6 +91,7 @@ Public NotInheritable Class GeneralizedLinearModelResult
         Me.Tables = tables.AsReadOnly()
         Me.Warnings = warnings.AsReadOnly()
         Me.WriteBlockReason = writeBlockReason
+        DiagnosticPlots = If(plots, Array.Empty(Of OutputPlotArtifact)())
     End Sub
 
     Public ReadOnly Property Input As PreparedPoissonLogInput
@@ -101,6 +104,7 @@ Public NotInheritable Class GeneralizedLinearModelResult
     Public ReadOnly Property Tables As IReadOnlyList(Of OutputTableArtifact)
     Public ReadOnly Property Warnings As IReadOnlyList(Of AnalysisWarning)
     Public ReadOnly Property WriteBlockReason As String
+    Friend ReadOnly Property DiagnosticPlots As IReadOnlyList(Of OutputPlotArtifact) Implements IRegressionDiagnosticResult.DiagnosticPlots
     Public ReadOnly Property ObservationCount As Integer
         Get
             Return Input.Model.ObservationCount
@@ -195,6 +199,7 @@ Public NotInheritable Class PoissonLogApplicationService
             Throw New ArgumentException("Prepare the Poisson/log design again before running the model.")
         End If
         Dim intercept As Integer = If(model.IncludesIntercept, 1, 0)
+        Dim prediction = RegressionPredictionDesign.Prepare(model, options.Prediction, cancellation)
         Dim y = model.Response, x = model.DesignMatrix
         Dim data(y.Length - 1, model.DesignColumnCount - intercept) As Double
         For row As Integer = 0 To y.Length - 1
@@ -213,13 +218,13 @@ Public NotInheritable Class PoissonLogApplicationService
         Dim request As New RegressionRequest(RegressionAnalysisKind.GeneralizedLinearModel, model.ResponseName, component,
             New RegressionOptions With {.Family = options.Family, .Link = options.Link, .Alpha = options.Alpha,
                 .MaximumIterations = options.MaximumIterations, .Epsilon = options.Epsilon, .Covariance = options.Covariance,
-                .IterationDetails = options.IterationDetails, .Residuals = options.Residuals}, offset, weights)
+                .IterationDetails = options.IterationDetails, .Residuals = options.Residuals OrElse options.Diagnostics.Plots}, offset, weights)
         Dim binding = GlmFamilyRegistry.Bind(GlmFamilyRegistry.PoissonId, request)
         If binding.Fault IsNot Nothing Then Throw New ArgumentException(binding.Fault.Message)
         request = binding.Request
 
         Dim fit As New GLM(New Poisson(), New Log()) With {
-            .bReturnCov = options.Covariance, .bComputeResiduals = options.Residuals,
+            .bReturnCov = options.Covariance, .bComputeResiduals = options.Residuals OrElse options.Diagnostics.Plots,
             .bIterationDetails = options.IterationDetails, .bHosmerLemeshow = False}
         fit.data(data, rowIds, design.Offsets, design.Weights)
         fit.setVarNames(names)
@@ -228,7 +233,7 @@ Public NotInheritable Class PoissonLogApplicationService
         Try
             fit.Fit(intercept, starts IsNot Nothing, New CancellationProgress(cancellation))
             cancellation.ThrowIfCancellationRequested()
-            Return PoissonLogReport.Prepare(input, options, request, fit)
+            Return PoissonLogReport.Prepare(input, options, request, fit, prediction)
         Catch ex As OperationCanceledException
             Throw
         Catch ex As Exception When TypeOf ex Is ArgumentException OrElse TypeOf ex Is ArithmeticException OrElse

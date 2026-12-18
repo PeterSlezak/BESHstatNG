@@ -411,31 +411,35 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
             }
         });
     }
-    async function pinSources(sources, callback = null, independent = false) {
+    async function pinSources(sources, callback = null, independent = false, regression = false) {
         return guarded(async op => {
             await ranges.stop(); invalidate(); op.cancelled = false; op.invalidated = false;
             ranges.retire();
             if (scope.Office?.context?.requirements?.isSetSupported("ExcelApi", "1.17") !== true || !scope.crypto?.randomUUID) fail("office.unsupported-api");
             if (!Array.isArray(sources) || sources.length !== 2) fail("input.invalid-reference");
             const parts = sources.map(({ snapshot: s, handle }) => {
-                if (!s || s.columnCount !== 1 || !integer(s.rowCount, MAX) || !integer(s.startRow, 1048576) ||
+                if (!s || (regression ? !integer(s.columnCount, MAX) : s.columnCount !== 1) || !integer(s.rowCount, MAX) || !integer(s.startRow, 1048576) ||
                     !integer(s.startColumn, 16384) || s.startRow + s.rowCount - 1 > 1048576 ||
+                    s.startColumn + s.columnCount - 1 > 16384 ||
                     !boundedText(s.worksheetId, 1024) || !boundedText(s.worksheetName, 256) ||
-                    !Array.isArray(s.rows) || s.rows.length !== s.rowCount || s.rows.some(r => !Array.isArray(r) || r.length !== 1)) fail("input.invalid-reference");
-                const reference = ranges.verify(handle, s); // Every original selection stays bound to this Office document.
+                    !Array.isArray(s.rows) || s.rows.length !== s.rowCount || s.rows.some(r => !Array.isArray(r) || r.length !== s.columnCount)) fail("input.invalid-reference");
+                const reference = regression && !handle ? null : ranges.verify(handle, s);
                 return { reference, meta: { worksheetId: s.worksheetId, worksheetName: s.worksheetName, startRow: s.startRow,
-                    startColumn: s.startColumn, rowCount: s.rowCount, columnCount: 1 } };
+                    startColumn: s.startColumn, rowCount: s.rowCount, columnCount: s.columnCount } };
             });
             const [a, b] = parts.map(p => p.meta);
             if (!independent && (a.worksheetId !== b.worksheetId || a.worksheetName !== b.worksheetName || a.startColumn === b.startColumn ||
                 Math.max(a.startRow, b.startRow) > Math.min(a.startRow + a.rowCount - 1, b.startRow + b.rowCount - 1))) fail("input.long-alignment");
-            if (a.rowCount + b.rowCount > MAX) fail("input.total-cells");
+            if (regression && (b.rowCount > 513 || b.rowCount * b.columnCount > 8192)) fail("input.range-cells");
+            if (a.rowCount * a.columnCount + b.rowCount * b.columnCount > MAX) fail("input.total-cells");
             const pinned = { epoch, document: document(), token: token(), callback, parts, meta: a };
             if (!pinned.document) fail("user.document-changed");
             source = pinned; await watch(op, pinned);
-            const expected = sources.map(({ snapshot: s }) => s.rows.map(([c]) => [c.kind, c.numberValue, c.textValue, c.booleanValue, c.numberFormat]));
+            const expected = sources.map(({ snapshot: s }) => s.rows.flatMap(row =>
+                row.map(c => [c.kind, c.numberValue, c.textValue, c.booleanValue, c.numberFormat])));
             await observe(op, pinned, expected);
             checkpoint(op, pinned);
+            if (regression) ranges.bind(pinned.token, a, parts[0].reference);
             return { code: "workbook.ok", sourceToken: pinned.token, sessionIdentity: pinned.token };
         });
     }
@@ -736,6 +740,7 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
         scalarWorkbookContext,
         pinScalarPlacement: (expectedDocument, callback) => pinEnteredPlacement(callback, expectedDocument),
         pinSources, pinIndependentSources: (sources, callback) => pinSources(sources, callback, true),
+        pinRegressionSources: (sources, callback) => pinSources(sources, callback, true, true),
         readPairedSources: (sources, callback = null) => readPhysicalSources(sources, callback, "pair"),
         readAgreementSources: (sources, paired, callback = null) => readPhysicalSources(sources, callback, paired === true ? "agreement-pairs" : "icc"),
         checkSource, resolveNewWorksheetName, prepareOutput, execute,

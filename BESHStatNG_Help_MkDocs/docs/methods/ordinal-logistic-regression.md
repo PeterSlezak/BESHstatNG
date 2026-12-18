@@ -404,3 +404,7 @@ fit_rev <- polr(APPLY_rev ~ PARED + PUBLIC + GPA, data = df, method = "logistic"
 ## See also
 - [Multinomial Logistic Regression](multinomial-logistic-regression.md)
 - [Home](../index.md)
+
+### Fitted values, predictions and charts in Office
+
+The optional fitted output retains source worksheet rows. Diagnostic charts use the same completed fit and report omitted points. An optional range with training predictor and offset headers supplies new observations for point predictions. [Regression predictions and diagnostic charts in Office](regression-diagnostics-office.md)

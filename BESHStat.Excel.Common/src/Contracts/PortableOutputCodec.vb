@@ -52,6 +52,7 @@ Partial Public NotInheritable Class PortableOutputCodec
         ValidateCategoricalOutput(document)
         ValidateAgreementOutput(document)
         ValidateSampleSizeOutput(document)
+        ValidateRegressionDiagnosticOutput(document)
         Dim outliers = SelectPortableOutlierWitness(document)
         Dim budget As New Budget(), artifacts As New List(Of WireArtifact)()
         For Each artifact In document.Artifacts
@@ -155,6 +156,7 @@ Partial Public NotInheritable Class PortableOutputCodec
         ValidateCategoricalOutput(document)
         ValidateAgreementOutput(document)
         ValidateSampleSizeOutput(document)
+        ValidateRegressionDiagnosticOutput(document)
         Return document
         Catch ex As ArgumentException
             Throw New FormatException("Invalid portable output document.", ex)
@@ -615,6 +617,25 @@ Partial Public NotInheritable Class PortableOutputCodec
                 If geometry <> "" OrElse represented <> available OrElse diagnostic <> expectedDiagnostic Then Throw Invalid("Invalid box geometry state.")
             Case "comparison"
                 ValidateComparisonCorrespondence(ReadMcp(payload), ReadPlot(geometry), available)
+            Case RegressionDiagnosticOutput.PlotKind
+                Dim plot = ReadPlot(payload)
+                If Not {"regression-observed-fitted", "regression-residual-fitted", "regression-influence", "regression-probability"}.Contains(plot.Key) OrElse
+                   plot.Logarithmic OrElse id <> "plot-" & plot.Key OrElse referenceKey <> plot.Key OrElse geometry <> "" OrElse
+                   plot.Available <> available OrElse diagnostic <> plot.Diagnostic Then Throw Invalid("Invalid regression plot identity or availability.")
+                Dim markers = plot.Series.Where(Function(series) series.Markers).ToArray()
+                If markers.Any(Function(series) series.Connect OrElse series.Labels.Length <> series.XValues.Length) OrElse
+                   sources.Count() <> markers.Sum(Function(series) series.XValues.Length) OrElse
+                   sources.Count() > RegressionDiagnosticOutput.MaxPoints Then Throw Invalid("Invalid regression plot point map.")
+                Dim references = plot.Series.Where(Function(series) Not series.Markers).ToArray()
+                If references.Length <> If(available AndAlso plot.Key = "regression-residual-fitted", 1, 0) Then
+                    Throw Invalid("Invalid regression reference count.")
+                End If
+                If references.Length = 1 AndAlso (Not references(0).Connect OrElse Not references(0).Dashed OrElse
+                   references(0).Name <> "Zero residual reference" OrElse references(0).Labels.Length <> 0 OrElse
+                   Not references(0).XValues.SequenceEqual({plot.XMinimum, plot.XMaximum}) OrElse
+                   Not references(0).YValues.SequenceEqual({0.0R, 0.0R}) OrElse Not ReferenceEquals(references(0), plot.Series.Last())) Then
+                    Throw Invalid("Invalid zero-residual reference.")
+                End If
             Case "theil-sen-scatter"
                 Dim plot = ReadPlot(payload)
                 If plot.Key <> TheilSenApplicationService.PlotKey OrElse id <> "plot-" & plot.Key OrElse referenceKey <> plot.Key OrElse

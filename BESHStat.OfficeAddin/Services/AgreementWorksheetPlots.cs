@@ -12,37 +12,43 @@ internal static class AgreementWorksheetPlots
 
     public static BlockedPlotPreview? Preview(OutputPlotArtifact artifact)
     {
-        if (artifact.Data is not { Kind: "agreement-scatter" or "theil-sen-scatter", ScatterGeometry: { Available: true } plot } ||
-            plot.Key is not ("passing-bablok-fit" or "deming-fit" or "bland-altman-limits" or "lin-concordance" or "theil-sen-fit"))
+        if (artifact.Data is not { Kind: "agreement-scatter" or "theil-sen-scatter" or "regression-scatter", ScatterGeometry: { Available: true } plot } ||
+            plot.Key is not ("passing-bablok-fit" or "deming-fit" or "bland-altman-limits" or "lin-concordance" or "theil-sen-fit" or
+                "regression-observed-fitted" or "regression-residual-fitted" or "regression-influence" or "regression-probability"))
             return null;
 
         const int width = 720, top = 38, bottom = 326;
         var theilSen = plot.Key == "theil-sen-fit";
-        var xLabels = AxisLabels(plot.XMinimum, plot.XMaximum, theilSen);
-        var yLabels = AxisLabels(plot.YMinimum, plot.YMaximum, theilSen);
-        var left = theilSen ? Math.Max(88, 39 + 9 * Math.Max(yLabels.Min.Length, yLabels.Max.Length)) : 88;
+        var regression = artifact.Data.Kind == "regression-scatter";
+        var adaptive = theilSen || regression;
+        var xLabels = AxisLabels(plot.XMinimum, plot.XMaximum, adaptive);
+        var yLabels = AxisLabels(plot.YMinimum, plot.YMaximum, adaptive);
+        var left = adaptive ? Math.Max(88, 39 + 9 * Math.Max(yLabels.Min.Length, yLabels.Max.Length)) : 88;
         const int legendRowHeight = 24;
         var right = plot.Key == "lin-concordance" ? left + bottom - top : 688;
-        var legendColumns = plot.Key == "bland-altman-limits" ? 2 : 3;
+        var legendColumns = plot.Key == "bland-altman-limits" || regression ? 2 : 3;
         var legendColumnWidth = (688 - left) / legendColumns;
         var legendRows = (plot.Series.Count + legendColumns - 1) / legendColumns;
-        var height = 432 + (legendRows - 1) * legendRowHeight;
+        var note = regression ? plot.Diagnostic : "";
+        var height = 432 + (legendRows - 1) * legendRowHeight + (note.Length > 0 ? 22 : 0);
         var xScale = Math.Max(Math.Abs(plot.XMinimum), Math.Abs(plot.XMaximum));
         var yScale = Math.Max(Math.Abs(plot.YMinimum), Math.Abs(plot.YMaximum));
         var xMinimum = plot.XMinimum / xScale;
         var yMinimum = plot.YMinimum / yScale;
         var xSpan = plot.XMaximum / xScale - xMinimum;
         var ySpan = plot.YMaximum / yScale - yMinimum;
-        if (!theilSen && (!(xSpan > 0) || !(ySpan > 0) || !double.IsFinite(xSpan) || !double.IsFinite(ySpan))) return null;
+        if (!adaptive && (!(xSpan > 0) || !(ySpan > 0) || !double.IsFinite(xSpan) || !double.IsFinite(ySpan))) return null;
 
-        double X(double value) => left + (right - left) * (theilSen
+        double X(double value) => left + (right - left) * (adaptive
             ? Position(value, plot.XMinimum, plot.XMaximum) : (value / xScale - xMinimum) / xSpan);
-        double Y(double value) => bottom - (bottom - top) * (theilSen
+        double Y(double value) => bottom - (bottom - top) * (adaptive
             ? Position(value, plot.YMinimum, plot.YMaximum) : (value / yScale - yMinimum) / ySpan);
         var description = string.IsNullOrWhiteSpace(artifact.Description) ? plot.Title : artifact.Description;
         var svg = new StringBuilder().Append(CultureInfo.InvariantCulture,
             $"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width} {height}\"><title>{Escape(artifact.Caption)}</title><rect x=\"0\" y=\"0\" width=\"{width}\" height=\"{height}\" fill=\"#ffffff\"/>");
-        if (theilSen) svg.Append("<desc>").Append(Escape(description)).Append("</desc>");
+        if (adaptive) svg.Append("<desc>").Append(Escape(description)).Append("</desc>");
+        if (regression) svg.Append(CultureInfo.InvariantCulture,
+            $"<text x=\"{left}\" y=\"23\" font-family=\"sans-serif\" font-size=\"16\" fill=\"#172b41\">{Escape(Shorten(artifact.Caption, 62))}</text>");
         void Line(double x1, double y1, double x2, double y2, string color, bool dashed = false) =>
             svg.Append(CultureInfo.InvariantCulture,
                 $"<line x1=\"{x1:R}\" y1=\"{y1:R}\" x2=\"{x2:R}\" y2=\"{y2:R}\" stroke=\"{color}\"{(dashed ? " stroke-dasharray=\"5 4\"" : "")}/>");
@@ -51,12 +57,12 @@ internal static class AgreementWorksheetPlots
                 $"<text x=\"{x:R}\" y=\"{y:R}\" font-family=\"sans-serif\" font-size=\"13\" text-anchor=\"{anchor}\" fill=\"#172b41\"{(vertical ? " transform=\"rotate(-90 19 182)\"" : "")}>{Escape(value)}</text>");
         Line(left, bottom, right, bottom, "#52647a");
         Line(left, top, left, bottom, "#52647a");
-        Label(left, bottom + 20, xLabels.Min, theilSen ? "start" : "middle");
-        Label(right, bottom + 20, xLabels.Max, theilSen ? "end" : "middle");
+        Label(left, bottom + 20, xLabels.Min, adaptive ? "start" : "middle");
+        Label(right, bottom + 20, xLabels.Max, adaptive ? "end" : "middle");
         Label(left - 8, top + 5, yLabels.Max, "end");
         Label(left - 8, bottom + 5, yLabels.Min, "end");
-        Label((left + right) / 2, bottom + 44, theilSen ? Shorten(plot.XAxisTitle, 54) : plot.XAxisTitle);
-        Label(19, 182, theilSen ? Shorten(plot.YAxisTitle, 27) : plot.YAxisTitle, vertical: true);
+        Label((left + right) / 2, bottom + 44, adaptive ? Shorten(plot.XAxisTitle, 54) : plot.XAxisTitle);
+        Label(19, 182, adaptive ? Shorten(plot.YAxisTitle, 27) : plot.YAxisTitle, vertical: true);
 
         for (var index = 0; index < plot.Series.Count; index++)
         {
@@ -76,21 +82,28 @@ internal static class AgreementWorksheetPlots
             {
                 var labels = series.Labels;
                 for (int p = 0; p < points.Length; p++)
-                    Circle(points[p].X, points[p].Y, color, theilSen && labels.Length > p ? labels[p] : null);
-                Circle(legendX + 8, legendY, color);
+                    Marker(points[p].X, points[p].Y, color, adaptive && labels.Length > p ? labels[p] : null, index);
+                Marker(legendX + 8, legendY, color, null, index);
             }
-            Label(legendX + 23, legendY + 4, series.Name, "start");
+            Label(legendX + 23, legendY + 4, regression ? Shorten(PlainXmlText(series.Name), 33) : series.Name, "start");
         }
+        if (note.Length > 0) Label((left + right) / 2, height - 12, Shorten(note, 68));
         svg.Append("</svg>");
         return new(artifact.Id, artifact.Caption, description, svg.ToString(), width, height);
 
-        void Circle(double x, double y, string color, string? label = null)
+        void Marker(double x, double y, string color, string? label, int index)
         {
-            svg.Append(CultureInfo.InvariantCulture, $"<circle cx=\"{x:R}\" cy=\"{y:R}\" r=\"3\" fill=\"{color}\"");
+            var tag = !regression || index % 3 == 0 ? "circle" : index % 3 == 1 ? "rect" : "polygon";
+            if (tag == "circle") svg.Append(CultureInfo.InvariantCulture, $"<circle cx=\"{x:R}\" cy=\"{y:R}\" r=\"3\" fill=\"{color}\"");
+            else if (tag == "rect") svg.Append(CultureInfo.InvariantCulture, $"<rect x=\"{x - 3:R}\" y=\"{y - 3:R}\" width=\"6\" height=\"6\" fill=\"{color}\"");
+            else svg.Append(CultureInfo.InvariantCulture, $"<polygon points=\"{x:R},{y - 4:R} {x + 4:R},{y + 3:R} {x - 4:R},{y + 3:R}\" fill=\"{color}\"");
             if (label is null) svg.Append("/>");
-            else svg.Append("><title>").Append(Escape(label)).Append("</title></circle>");
+            else svg.Append("><title>").Append(Escape(regression ? Shorten(PlainXmlText(label), 144) : label)).Append("</title></").Append(tag).Append('>');
         }
     }
+
+    private static string PlainXmlText(string value) => string.Concat(value.EnumerateRunes()
+        .Where(rune => rune.Value >= 32 && rune.Value is not (0xfffe or 0xffff)).Select(rune => rune.ToString()));
 
     private static string Shorten(string text, int limit)
     {

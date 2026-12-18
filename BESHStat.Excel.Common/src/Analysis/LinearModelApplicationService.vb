@@ -6,6 +6,7 @@ Imports System.Globalization
 Imports System.Linq
 Imports System.Threading
 Imports BESHStatNG.Core
+Imports BESHStatNG.Core.AppInfrastructure
 Imports BESHStatNG.Core.regression
 
 Public Enum LinearModelSumOfSquares
@@ -15,7 +16,7 @@ Public Enum LinearModelSumOfSquares
 End Enum
 
 Public NotInheritable Class LinearModelAnalysisOptions
-    Inherits SpreadsheetAnalysisOptions
+    Inherits RegressionSpreadsheetAnalysisOptions
 
     Public Sub New(Optional alpha As Double = 0.05R, Optional sumsOfSquares As LinearModelSumOfSquares = LinearModelSumOfSquares.TypeIII,
                    Optional residuals As Boolean = True, Optional covariance As Boolean = False)
@@ -51,15 +52,20 @@ Public NotInheritable Class PreparedLinearModelInput
 End Class
 
 Public NotInheritable Class LinearModelAnalysisResult
+    Implements IRegressionDiagnosticResult
     Friend Const UnsafeWriteCode As String = "linear-model.unsafe-write"
 
     Friend Sub New(input As PreparedLinearModelInput, options As LinearModelAnalysisOptions,
-                   tables As List(Of AnalysisTableArtifact), warnings As List(Of AnalysisWarning), writeBlockReason As String)
+                   tables As List(Of AnalysisTableArtifact), warnings As List(Of AnalysisWarning), writeBlockReason As String,
+                   Optional plots As IReadOnlyList(Of OutputPlotArtifact) = Nothing,
+                   Optional extraTables As IReadOnlyList(Of String) = Nothing)
         Me.Input = input
         Me.Options = options
         Me.Tables = tables.AsReadOnly()
         Me.Warnings = warnings.AsReadOnly()
         Me.WriteBlockReason = writeBlockReason
+        DiagnosticPlots = If(plots, Array.Empty(Of OutputPlotArtifact)())
+        ExtraTableIds = If(extraTables, Array.Empty(Of String)())
     End Sub
 
     Public ReadOnly Property Input As PreparedLinearModelInput
@@ -67,12 +73,15 @@ Public NotInheritable Class LinearModelAnalysisResult
     Public ReadOnly Property Tables As IReadOnlyList(Of AnalysisTableArtifact)
     Public ReadOnly Property Warnings As IReadOnlyList(Of AnalysisWarning)
     Public ReadOnly Property WriteBlockReason As String
+    Friend ReadOnly Property DiagnosticPlots As IReadOnlyList(Of OutputPlotArtifact) Implements IRegressionDiagnosticResult.DiagnosticPlots
+    Private ReadOnly Property ExtraTableIds As IReadOnlyList(Of String)
 
     Friend Function TableKey(index As Integer) As String
         Dim keys As New List(Of String) From {"coefficients", "fit", "overall-anova", "term-anova", "vif"}
         If Options.Covariance Then keys.Add("covariance")
         If Options.Residuals Then keys.Add("residuals")
         If Input.Omissions.Count > 0 Then keys.Add("omissions")
+        If index >= keys.Count Then Return ExtraTableIds(index - keys.Count)
         Return "table-linear-model-" & keys(index)
     End Function
 End Class
@@ -142,6 +151,7 @@ Public NotInheritable Class LinearModelApplicationService
         End If
         cancellation.ThrowIfCancellationRequested()
         Dim model = input.Model
+        Dim prediction = RegressionPredictionDesign.Prepare(model, options.Prediction, cancellation)
         Dim linear = model.LinearDesign
         Dim y = model.Response
         Dim design = model.DesignMatrix
@@ -167,15 +177,17 @@ Public NotInheritable Class LinearModelApplicationService
         LinearBinomialRegressionPolicy.ConfigureUdfFit(fit, fitOptions)
         fit.Data(data, component.Names, rowIds, linear.Weights, linear.PolynomialColumns)
         fit.SetPredictorCodingFootnotes(linear.Notes)
-        fit.Fit(intent.IncludeIntercept, intent.TermGroups, intent.SumOfSquares)
+        Using scope = CoreServices.Regression.UseRequestCancellation(cancellation)
+            fit.Fit(intent.IncludeIntercept, intent.TermGroups, intent.SumOfSquares)
+        End Using
         cancellation.ThrowIfCancellationRequested()
         Dim nativeTables = fit.wrapResults()
         If options.SumOfSquares = LinearModelSumOfSquares.TypeII Then
             nativeTables.Insert(3, fit.MarginalTermAnova(linear.ContainingColumns))
         End If
         Dim report = LinearBinomialRegressionPolicy.Compose(intent, nativeTables, fit.Fitted,
-            If(options.Residuals, fit.AllResiduals_toPrint, Nothing), actualFitAlpha:=fit.Alpha)
-        Return LinearModelReport.Prepare(input, options, report)
+            If(options.Residuals OrElse options.Diagnostics.Plots, fit.AllResiduals_toPrint, Nothing), actualFitAlpha:=fit.Alpha)
+        Return LinearModelReport.Prepare(input, options, report, fit, prediction)
     End Function
 
     Friend Shared Function Finite(value As Double) As Boolean

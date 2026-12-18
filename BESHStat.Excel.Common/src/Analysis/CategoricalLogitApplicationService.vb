@@ -15,7 +15,7 @@ Public Enum CategoricalLogitKind
 End Enum
 
 Public MustInherit Class CategoricalLogitOptions
-    Inherits SpreadsheetAnalysisOptions
+    Inherits RegressionSpreadsheetAnalysisOptions
 
     Friend Sub New(kind As CategoricalLogitKind, includeIntercept As Boolean, alpha As Double,
                    maximumIterations As Integer, epsilon As Double, covariance As Boolean,
@@ -50,7 +50,7 @@ Public MustInherit Class CategoricalLogitOptions
         If other Is Nothing OrElse Kind <> other.Kind OrElse IncludeIntercept <> other.IncludeIntercept OrElse Alpha <> other.Alpha OrElse
             MaximumIterations <> other.MaximumIterations OrElse Epsilon <> other.Epsilon OrElse Covariance <> other.Covariance OrElse
             Residuals <> other.Residuals OrElse IterationDetails <> other.IterationDetails OrElse WeightColumn <> other.WeightColumn OrElse
-            OffsetColumn <> other.OffsetColumn OrElse Not SequenceMatches(InitialValues, other.InitialValues) Then Return False
+            OffsetColumn <> other.OffsetColumn OrElse Not Diagnostics.Matches(other.Diagnostics) OrElse Not SequenceMatches(InitialValues, other.InitialValues) Then Return False
         Dim nominal = TryCast(Me, MultinomialLogitOptions)
         If nominal IsNot Nothing Then
             Dim candidate = DirectCast(other, MultinomialLogitOptions)
@@ -261,7 +261,7 @@ Public NotInheritable Class CategoricalLogitApplicationService
         Dim keys = design.Effects.Effects.SelectMany(Function(effect) effect.Spec.BaseVarKeys).Distinct(StringComparer.Ordinal).ToArray()
         Dim component As New RegressionComponent(x, names, ids, design.Effects, keys, options.InitialValues?.ToArray())
         Dim controls As New RegressionOptions With {.Alpha = options.Alpha, .MaximumIterations = options.MaximumIterations,
-            .Epsilon = options.Epsilon, .Covariance = options.Covariance, .Residuals = options.Residuals,
+            .Epsilon = options.Epsilon, .Covariance = options.Covariance, .Residuals = options.Residuals OrElse options.Diagnostics.Requested,
             .IterationDetails = options.IterationDetails, .Reference = nativeReference}
         Dim kind = If(options.Kind = CategoricalLogitKind.Ordinal, RegressionAnalysisKind.Ordinal, RegressionAnalysisKind.Multinomial)
         Dim intent = ExtendedRegressionFamilyPolicy.Project(New RegressionRequest(kind, data.ResponseName, component, controls, design.Offset, design.Weights))
@@ -306,6 +306,7 @@ Public NotInheritable Class CategoricalLogitApplicationService
             Throw New SpreadsheetInputValidationException(New SpreadsheetValidationReport({Issue("categorical-logit.input-stale", "input", "Validate the current model settings and response levels again before fitting.")}))
         End If
         Dim intent = input.Intent, request = intent.Request, component = intent.Primary, controls = intent.Options
+        Dim prediction = RegressionPredictionDesign.Prepare(input.Model, options.Prediction, cancellation)
         Dim offset = request.Offset?.Values, weights = request.Weights?.Values, starts = component.InitialValues
         Dim ol As OrdinalLogitModel = Nothing, ml As MultinomialLogitModel = Nothing
         Using scope = CoreServices.Regression.UseRequestCancellation(cancellation)
@@ -334,7 +335,7 @@ Public NotInheritable Class CategoricalLogitApplicationService
             End Try
         End Using
         cancellation.ThrowIfCancellationRequested()
-        Return CategoricalLogitReport.Compose(input, ol, ml)
+        Return CategoricalLogitReport.Compose(input, ol, ml, prediction)
     End Function
 
     Private Shared Function CheckOptions(o As CategoricalLogitOptions) As SpreadsheetValidationIssue

@@ -8,7 +8,7 @@ public sealed class WorkbookTransportException(string code) : Exception(code)
     public string Code { get; } = code;
 }
 
-public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagnostics = null) : IWorkbookTransport, IPilotHost, IPilotPlotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPairedSourceHost, IAgreementSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost, IEnteredCategoricalSourceHost, IScalarPlacementHost
+public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagnostics = null) : IWorkbookTransport, IPilotHost, IPilotPlotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPairedSourceHost, IAgreementSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost, IEnteredCategoricalSourceHost, IScalarPlacementHost, IRegressionSourceHost
 {
     private IJSObjectReference? module, adapter;
     private readonly object gate = new();
@@ -129,11 +129,17 @@ public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagno
         if (!disposed && version == sourceGeneration && !token.IsCancellationRequested && reply?.Code == "workbook.ok") activeSourceToken = reply.SourceToken;
         return reply;
     }
-    public async Task<PilotReply?> PinSourcesAsync(IReadOnlyList<PhysicalSource> sources, CancellationToken token)
+    public Task<PilotReply?> PinSourcesAsync(IReadOnlyList<PhysicalSource> sources, CancellationToken token) =>
+        PinSourcePartsAsync("pinSources", sources, token);
+
+    public Task<PilotReply?> PinRegressionSourcesAsync(IReadOnlyList<PhysicalSource> sources, CancellationToken token) =>
+        PinSourcePartsAsync("pinRegressionSources", sources, token);
+
+    private async Task<PilotReply?> PinSourcePartsAsync(string method, IReadOnlyList<PhysicalSource> sources, CancellationToken token)
     {
         activeSourceToken = null;
         var version = ++sourceGeneration;
-        var reply = await InvokeAsync<PilotReply>("pinSources", token, sources, callback ??= DotNetObjectReference.Create(this));
+        var reply = await InvokeAsync<PilotReply>(method, token, sources, callback ??= DotNetObjectReference.Create(this));
         if (!disposed && version == sourceGeneration && !token.IsCancellationRequested && reply?.Code == "workbook.ok") activeSourceToken = reply.SourceToken;
         return reply;
     }

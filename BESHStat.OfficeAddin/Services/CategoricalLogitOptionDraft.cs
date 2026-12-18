@@ -79,10 +79,10 @@ public sealed class MultinomialLogitDraft : CategoricalLogitOptionDraft
 
     public string BaselineChoice { get => baselineChoice; set => SetChoice(ref baselineChoice, value); }
     protected override void ClearOutcomeSelection() => baselineChoice = Last;
-    public override SpreadsheetAnalysisOptions Snapshot() => new MultinomialLogitOptions(
+    public override SpreadsheetAnalysisOptions Snapshot() => WithDiagnosticOutput(new MultinomialLogitOptions(
         baselineChoice == First ? ReferenceCategory.First : ReferenceCategory.Last,
         baselineChoice is First or Last ? null : baselineChoice, Specification.IncludeIntercept,
-        ValidAlpha, IterationLimit, Epsilon, Covariance, Residuals, IterationDetails, InitialValues, Weight, Offset);
+        ValidAlpha, IterationLimit, Epsilon, Covariance, Residuals, IterationDetails, InitialValues, Weight, Offset));
 }
 
 public sealed class OrdinalLogitDraft : CategoricalLogitOptionDraft
@@ -120,6 +120,6 @@ public sealed class OrdinalLogitDraft : CategoricalLogitOptionDraft
 
     protected override void ClearOutcomeSelection() => order = null;
     public override void Reset() { base.Reset(); Reverse = false; }
-    public override SpreadsheetAnalysisOptions Snapshot() => new OrdinalLogitOptions(order, Reverse, ValidAlpha,
-        IterationLimit, Epsilon, Covariance, Residuals, IterationDetails, InitialValues, Weight, Offset);
+    public override SpreadsheetAnalysisOptions Snapshot() => WithDiagnosticOutput(new OrdinalLogitOptions(order, Reverse, ValidAlpha,
+        IterationLimit, Epsilon, Covariance, Residuals, IterationDetails, InitialValues, Weight, Offset));
 }

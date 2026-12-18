@@ -22,7 +22,7 @@ export function createGeeBackground(createWorker = () => new Worker(new URL('./g
         if (active) return Promise.resolve({ code: 'gee.worker.busy' });
         if (typeof id !== 'string' || !/^[0-9a-f]{32}$/.test(id) || typeof build !== 'string' || build.length > 128 ||
             typeof request !== 'string' || request.length < 1 || request.length > requestLimit ||
-            (workflow !== 'gee' && workflow !== 'categorical-logit'))
+            (workflow !== 'gee' && workflow !== 'categorical-logit' && workflow !== 'basic-regression'))
             return Promise.resolve({ code: 'gee.worker.protocol' });
 
         return new Promise(complete => {

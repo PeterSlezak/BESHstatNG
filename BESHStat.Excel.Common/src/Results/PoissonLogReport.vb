@@ -5,6 +5,7 @@ Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
 Imports BESHStatNG.Core
+Imports BESHStatNG.Core.regression
 
 Friend NotInheritable Class PoissonLogReport
     Private Sub New()
@@ -20,14 +21,15 @@ Friend NotInheritable Class PoissonLogReport
     End Function
 
     Friend Shared Function Prepare(input As PreparedPoissonLogInput, options As PoissonLogAnalysisOptions,
-                                   request As RegressionRequest, fit As GLM) As GeneralizedLinearModelResult
+                                   request As RegressionRequest, fit As GLM,
+                                   Optional prediction As RegressionPredictionRows = Nothing) As GeneralizedLinearModelResult
         If Not fit.HasReportData Then Return Unavailable(input, options,
             "The shared Poisson fit did not produce inference. Check observation count, scale and estimability.")
         Dim design = input.Model.CountDesign
         Dim offsetName = If(design.OffsetName, Nothing)
         Dim weightsName = If(design.WeightName, Nothing)
         Dim native = fit.wrapResults(offsetName, weightsName)
-        Dim residuals = If(options.Residuals, fit.AllResiduals, Nothing)
+        Dim residuals = If(options.Residuals OrElse options.Diagnostics.Plots, fit.AllResiduals, Nothing)
         Dim fitted = fit.PredictedResponses
         Dim eta = fit.LinPred
         Dim report = RegressionReportPolicy.Compose(request, native,
@@ -64,14 +66,33 @@ Friend NotInheritable Class PoissonLogReport
             ClearNonfinite(table.Values)
             tables.Add(New OutputTableArtifact("table-poisson-log-" & keys(i), table))
         Next
-        tables.Add(RowOutput(input, fitted, eta, residuals, fit, warnings, issues))
+        tables.Add(RowOutput(input, fitted, eta, If(options.Residuals, residuals, Nothing), fit, warnings, issues))
+        If options.Diagnostics.Plots AndAlso Not options.Residuals Then ValidateProjection(fit, warnings, issues)
         tables.Add(EffectsOutput(input))
         If input.Omissions.Count > 0 Then tables.Add(OmissionsOutput(input))
         If issues.Count > 0 Then
             warnings.Add(New AnalysisWarning("poisson-log.review", String.Join(" ", issues), "output"))
         End If
+        Dim reason = If(issues.Count = 0, Nothing, issues(0))
+        Dim plots As IReadOnlyList(Of OutputPlotArtifact) = Nothing
+        If options.Diagnostics.Requested Then
+            Dim captured As New RegressionDiagnosticOutput(input.Model, report.Rows.RowIds)
+            captured.AddNumbers(RegressionDiagnosticOutput.ObservedHeader, input.Model.Response)
+            captured.AddNumbers(RegressionDiagnosticOutput.FittedHeader, fitted)
+            captured.AddNumbers("Linear predictor (log count)", eta)
+            captured.AddNumbers("Additive log offset", input.Offsets)
+            captured.AddNumbers("Prior weight", input.Weights)
+            captured.AddMatrixColumn(RegressionDiagnosticOutput.ResidualHeader, residuals, 0, 1)
+            captured.AddMatrixColumn("Deviance residual", residuals, 1, 1)
+            captured.AddMatrixColumn("Pearson residual", residuals, 2, 1)
+            captured.AddMatrixColumn(RegressionDiagnosticOutput.LeverageHeader, residuals, 3, 1)
+            captured.AddMatrixColumn(RegressionDiagnosticOutput.InfluenceHeader, residuals, 6, 1)
+            captured.AddTo(tables, warnings, options.Diagnostics, "Poisson / log", False, plots, reason)
+        End If
+        If prediction IsNot Nothing AndAlso reason Is Nothing Then prediction.Append(tables, warnings,
+            prediction.Means(fit.results.Coeffs_est, input.Model.IncludesIntercept, New Log()), reason)
         Return New GeneralizedLinearModelResult(input, options, status, SafeNumbers(fit.results.Coeffs_est),
-            SafeNumbers(fitted), SafeNumbers(eta), measures, tables, warnings, If(issues.Count = 0, Nothing, issues(0)))
+            SafeNumbers(fitted), SafeNumbers(eta), measures, tables, warnings, reason, plots)
     End Function
 
     Private Shared Sub AuditFit(table As ResultTableOutputModel, fit As GLM, input As PreparedPoissonLogInput,
@@ -155,12 +176,7 @@ Friend NotInheritable Class PoissonLogReport
                     values(row, firstResidual + j) = residuals(row, j)
                 Next
             Next
-            If fit.PoissonProjectionFault Then
-                issues.Add("The native leverage values fail projection bounds, rank or trace checks.")
-            ElseIf fit.PoissonUnitLeverage Then
-                warnings.Add(New AnalysisWarning("poisson-log.unit-leverage",
-                    "Standardized residuals and Cook distances are unavailable where the leverage complement is zero or numerically unresolved."))
-            End If
+            ValidateProjection(fit, warnings, issues)
         End If
         If ClearNonfinite(values) Then
             warnings.Add(New AnalysisWarning("poisson-log.row-diagnostic-unavailable",
@@ -168,6 +184,15 @@ Friend NotInheritable Class PoissonLogReport
         End If
         Return New OutputTableArtifact("table-poisson-log-rows", New ResultTableOutputModel(values, headerTopRows:=1, headerLeftColumns:=1))
     End Function
+
+    Private Shared Sub ValidateProjection(fit As GLM, warnings As List(Of AnalysisWarning), issues As List(Of String))
+        If fit.PoissonProjectionFault Then
+            issues.Add("The native leverage values fail projection bounds, rank or trace checks.")
+        ElseIf fit.PoissonUnitLeverage Then
+            warnings.Add(New AnalysisWarning("poisson-log.unit-leverage",
+                "Standardized residuals and Cook distances are unavailable where the leverage complement is zero or numerically unresolved."))
+        End If
+    End Sub
 
     Private Shared Function EffectsOutput(input As PreparedPoissonLogInput) As OutputTableArtifact
         Dim table As New ResultTable
