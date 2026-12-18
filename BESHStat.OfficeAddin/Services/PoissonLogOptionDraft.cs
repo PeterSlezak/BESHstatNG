@@ -12,6 +12,9 @@ public sealed class PoissonLogOptionDraft : RegressionModelOptionDraft
 
     public PoissonLogOptionDraft(PoissonLogAnalysisOptions options) : base(options.Alpha)
     {
+        if (options.Family != RegressionFamily.Poisson ||
+            GlmFamilyRegistry.OfficeFault(GlmFamilyRegistry.PoissonId, options.Link) is not null)
+            throw new ArgumentException("This workflow accepts only the Poisson family with a log link.", nameof(options));
         defaults = options;
         residuals = options.Residuals;
         covariance = options.Covariance;

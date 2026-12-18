@@ -173,6 +173,8 @@ Public NotInheritable Class PoissonLogApplicationService
 
     Friend Shared Function RunRange(input As SpreadsheetRangeData, options As PoissonLogAnalysisOptions,
                                     cancellation As CancellationToken) As GeneralizedLinearModelResult
+        options = If(options, New PoissonLogAnalysisOptions())
+        RequirePoissonLog(options)
         Dim parsed = Prepare(input, New SpreadsheetModelParseOptions With {.Missing = SpreadsheetIncompleteObservationPolicy.Skip},
                              cancellation:=cancellation)
         If Not parsed.Success Then Throw New SpreadsheetInputValidationException(parsed.Validation)
@@ -183,14 +185,15 @@ Public NotInheritable Class PoissonLogApplicationService
                                Optional cancellation As CancellationToken = Nothing) As GeneralizedLinearModelResult
         If input Is Nothing Then Throw New ArgumentNullException(NameOf(input))
         options = If(options, New PoissonLogAnalysisOptions())
-        If options.Family <> RegressionFamily.Poisson OrElse options.Link <> RegressionLink.Log Then
-            Throw New ArgumentException("This workflow accepts only the Poisson family with a log link.")
-        End If
+        RequirePoissonLog(options)
         If options.MaximumIterations < 1 OrElse options.MaximumIterations > 10000 Then
             Throw New ArgumentException("Enter an iteration limit from 1 to 10,000.")
         End If
         cancellation.ThrowIfCancellationRequested()
-        Dim model = input.Model, design = model.CountDesign
+        Dim model = input.Model, design = model?.CountDesign
+        If design Is Nothing OrElse design.Effects Is Nothing OrElse design.Effects.IncludeIntercept <> model.IncludesIntercept Then
+            Throw New ArgumentException("Prepare the Poisson/log design again before running the model.")
+        End If
         Dim intercept As Integer = If(model.IncludesIntercept, 1, 0)
         Dim y = model.Response, x = model.DesignMatrix
         Dim data(y.Length - 1, model.DesignColumnCount - intercept) As Double
@@ -211,15 +214,16 @@ Public NotInheritable Class PoissonLogApplicationService
             New RegressionOptions With {.Family = options.Family, .Link = options.Link, .Alpha = options.Alpha,
                 .MaximumIterations = options.MaximumIterations, .Epsilon = options.Epsilon, .Covariance = options.Covariance,
                 .IterationDetails = options.IterationDetails, .Residuals = options.Residuals}, offset, weights)
-        Dim validation = RegressionRequestPolicy.Validate(request)
-        If Not validation.IsValid Then Throw New ArgumentException(validation.Diagnostics.First(Function(issue) issue.Blocking).Message)
+        Dim binding = GlmFamilyRegistry.Bind(GlmFamilyRegistry.PoissonId, request)
+        If binding.Fault IsNot Nothing Then Throw New ArgumentException(binding.Fault.Message)
+        request = binding.Request
 
         Dim fit As New GLM(New Poisson(), New Log()) With {
             .bReturnCov = options.Covariance, .bComputeResiduals = options.Residuals,
             .bIterationDetails = options.IterationDetails, .bHosmerLemeshow = False}
         fit.data(data, rowIds, design.Offsets, design.Weights)
         fit.setVarNames(names)
-        fit.settingInputs(options.Alpha, options.MaximumIterations, options.Epsilon)
+        RegressionRequestPolicy.ConfigureUdfGlmFit(fit, request.Options)
         If starts IsNot Nothing Then fit.startParams = starts
         Try
             fit.Fit(intercept, starts IsNot Nothing, New CancellationProgress(cancellation))
@@ -234,6 +238,13 @@ Public NotInheritable Class PoissonLogApplicationService
                 "The shared Poisson fit could not compute finite inference. Check scale, offsets and estimability.")
         End Try
     End Function
+
+    Private Shared Sub RequirePoissonLog(options As PoissonLogAnalysisOptions)
+        If options.Family <> RegressionFamily.Poisson OrElse
+            GlmFamilyRegistry.OfficeFault(GlmFamilyRegistry.PoissonId, options.Link) IsNot Nothing Then
+            Throw New ArgumentException("This workflow accepts only the Poisson family with a log link.")
+        End If
+    End Sub
 
     ' An individual signed column can certify a recession direction without another fit.
     ' This check does not claim to diagnose every separation involving combinations of columns.

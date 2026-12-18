@@ -43,7 +43,7 @@ if (captures) {
         assert.ok(tail.probability > 0 && tail.probability < 4e-11);
     });
 
-    for (const scenario of ['empty', 'approve', 'decline', 'no-consent', 'source-changed', 'output-changed', 'protected', 'partial', 'small-tail', 'extreme-tail', 'weighted-omissions']) {
+    for (const scenario of ['empty', 'approve', 'decline', 'no-consent', 'source-changed', 'output-changed', 'protected', 'partial', 'small-tail', 'extreme-tail', 'weighted-omissions', 'forged-family-artifact']) {
         test(`Poisson compiled consented writer Â· ${scenario}`, async () => {
             const host = pilotWorkbook();
             const scenarioSample = { 'small-tail': tail, 'extreme-tail': tiny, 'weighted-omissions': weighted }[scenario] ?? sample;
@@ -68,6 +68,14 @@ if (captures) {
                 const occupied = ['approve', 'decline', 'no-consent'].includes(scenario);
                 if (occupied) host.state.setCell(target.startRow, target.startColumn, 'existing');
                 if (scenario === 'protected') host.state.protected = true;
+                if (scenario === 'forged-family-artifact') {
+                    plan.tables[0].artifactId = 'table-nb2-coefficients';
+                    const inspection = await transport.prepareOutput(plan, intent, pin.sourceToken);
+                    assert.notEqual(inspection.code, 'workbook.ok');
+                    assert.notEqual((await transport.write(plan, intent, null)).code, 'output.completed');
+                    assert.equal(host.state.mutations, 0);
+                    return;
+                }
                 const inspection = await transport.prepareOutput(plan, intent, pin.sourceToken);
                 assert.equal(host.state.mutations, 0);
                 if (scenario === 'protected') {

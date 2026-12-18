@@ -2,11 +2,11 @@
 
 **Revision 2.34 · 13 December 2026 · Current progress update and new planned 07.11 — R-compatible Cox proportional hazards assumption tests.**
 
-## Current status — 17 December 2026 after 05.31 integration
+## Current status — 18 December 2026 after 06.02 integration
 
 The owner accepted and integrated 05.31 in `42626097db4433cbb1d711fe6f131b51d4b29d55`. The two Office workflows cover Cochran’s Q and Skillings–Mack, use direct chi-square upper tails, and require a connected comparison graph across every selected Skillings–Mack treatment. Batch 05.31 depends on 05.16.
 
-Accepted implementation is **31/31 Phase 05 (100%) and 158/240 overall (65.8%), with 82 remaining**. All 31 Phase 05 batches and the closure documentation are integrated. Formal Phase 05 closure awaits separate owner sign-off. The owner integrated 06.01. The 06.02 Poisson/log corrective candidate is pending owner review. The approved reporting corrections preserve the existing estimator. Integration would raise progress to 159/240. Phase 04A retains its administrative closure and historical qualifications, the retained Fisher–Freeman–Halton ordering limitation applies, and 07.11 remains planned.
+Accepted implementation is **31/31 Phase 05 (100%) and 159/240 overall (66.3%), with 81 remaining**. All 31 Phase 05 batches and the closure documentation are integrated. Formal Phase 05 closure awaits separate owner sign-off. The owner integrated 06.01. The owner integrated the 06.02 Poisson/log workflow at `752f33bc846facd6f421349b8aa3495808b7e39b`, tree `6444d8c92b0be3253063da3fedf64a50db9c5bfb`. The 06.03 family contract is pending owner review. Separate acceptance and integration would raise progress to 160/240. Phase 04A retains its administrative closure and historical qualifications, the retained Fisher–Freeman–Halton ordering limitation applies, and 07.11 remains planned.
 
 ## Historical status — 17 December 2026 after 05.29–05.30 integration
 
@@ -1145,7 +1145,7 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 
 ### Phase 06 — Regression and advanced categorical models
 
-*06.01 integrated. 06.02 candidate in review. Later batches require separate owner authorization.* Office formula/regression handlers and model diagnostics reuse Core and Common. The owner accepted the LM-specific F survival, coefficient inference, leverage and polynomial stabilization implementations. The closure tests retain the original Filip certified thresholds for the authored fit, use exact-input references for supplied columns, and verify cold and warm Hsu cache states separately. The 06.01 integration is 044bbba0532b22af8a9b7294608470ddb3c9b34d, tree 0296b7c17fb35db68a38964b75657e175f48748a. Live host verification remains pending.
+*06.01 and 06.02 integrated. 06.03 pending owner review. Later batches require separate owner authorization.* [GLM family contract](../docs/architecture/glm-family-contract.md). Office formula/regression handlers and model diagnostics reuse Core and Common. The owner accepted the LM-specific F survival, coefficient inference, leverage and polynomial stabilization implementations. The closure tests retain the original Filip certified thresholds for the authored fit, use exact-input references for supplied columns, and verify cold and warm Hsu cache states separately. The 06.01 integration is 044bbba0532b22af8a9b7294608470ddb3c9b34d, tree 0296b7c17fb35db68a38964b75657e175f48748a. Live host verification remains pending.
 
 | Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
 |---|---|---|---|---|

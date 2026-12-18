@@ -71,6 +71,9 @@ Imports BESHStatNG.Core.regression
                 _maximumIterations = value : _provided.Add("maximumIterations")
             End Set
         End Property
+        Friend Sub ApplyIterationDefault(value As Integer)
+            _maximumIterations = value
+        End Sub
         Public Property EmIterations As Integer
             Get
                 Return _emIterations
@@ -83,7 +86,16 @@ Imports BESHStatNG.Core.regression
         Public Property Covariance As Boolean
         Public Property Residuals As Boolean
         Public Property Reference As ReferenceCategory = ReferenceCategory.Last
+        Private _classification As Boolean
         Public Property Classification As Boolean
+            Get
+                Return _classification
+            End Get
+            Set(value As Boolean)
+                _classification = value
+                _provided.Add("classification")
+            End Set
+        End Property
         Public Property Threshold As Double
             Get
                 Return _threshold
@@ -92,10 +104,46 @@ Imports BESHStatNG.Core.regression
                 _threshold = value : _provided.Add("threshold")
             End Set
         End Property
+        Private _thresholdTable As Boolean
         Public Property ThresholdTable As Boolean
+            Get
+                Return _thresholdTable
+            End Get
+            Set(value As Boolean)
+                _thresholdTable = value
+                _provided.Add("thresholdTable")
+            End Set
+        End Property
+        Private _calibration As Boolean
         Public Property Calibration As Boolean
-        Public Property CalibrationBins As Integer = 10
+            Get
+                Return _calibration
+            End Get
+            Set(value As Boolean)
+                _calibration = value
+                _provided.Add("calibration")
+            End Set
+        End Property
+        Private _calibrationBins As Integer = 10
+        Public Property CalibrationBins As Integer
+            Get
+                Return _calibrationBins
+            End Get
+            Set(value As Integer)
+                _calibrationBins = value
+                _provided.Add("calibrationBins")
+            End Set
+        End Property
+        Private _brier As Boolean
         Public Property Brier As Boolean
+            Get
+                Return _brier
+            End Get
+            Set(value As Boolean)
+                _brier = value
+                _provided.Add("brier")
+            End Set
+        End Property
         Public Property PValuePresentation As OutputPValuePolicy = New OutputPValuePolicy(Nothing)
 
         Public Function Copy() As RegressionOptions
@@ -199,8 +247,13 @@ Imports BESHStatNG.Core.regression
         Public Sub New(kind As RegressionAnalysisKind, responseKey As String, primary As RegressionComponent,
                        Optional options As RegressionOptions = Nothing, Optional offset As RegressionVector = Nothing,
                        Optional weights As RegressionVector = Nothing, Optional logistic As RegressionComponent = Nothing)
+            Me.New(kind, responseKey, primary, options, offset, weights, logistic, options Is Nothing)
+        End Sub
+        Friend Sub New(kind As RegressionAnalysisKind, responseKey As String, primary As RegressionComponent,
+                       options As RegressionOptions, offset As RegressionVector, weights As RegressionVector,
+                       logistic As RegressionComponent, optionsDefaulted As Boolean)
             Me.Kind = kind : Me.ResponseKey = responseKey : Me.Primary = primary : Me.Logistic = logistic
-            Me.Offset = offset : Me.Weights = weights : Me.OptionsDefaulted = options Is Nothing
+            Me.Offset = offset : Me.Weights = weights : Me.OptionsDefaulted = optionsDefaulted
             _options = If(options, New RegressionOptions()).Copy()
         End Sub
         Public ReadOnly Property Kind As RegressionAnalysisKind
@@ -279,7 +332,7 @@ Imports BESHStatNG.Core.regression
                 If request.Kind = RegressionAnalysisKind.GeneralizedLinearModel AndAlso (Not o.Family.HasValue OrElse Not [Enum].IsDefined(GetType(RegressionFamily), o.Family.Value)) Then
                     Add(issues, "options.family", "A GLM family is required.")
                 Else
-                    family = FamilyUtils.createFamily(If(request.Kind = RegressionAnalysisKind.NegativeBinomial2, "NegativeBinomial", o.Family.Value.ToString()))
+                    family = FamilyUtils.createFamily(If(request.Kind = RegressionAnalysisKind.NegativeBinomial2, "negativebinomial", o.Family.Value.ToString().ToLowerInvariant()))
                 End If
                 If request.Kind = RegressionAnalysisKind.NegativeBinomial2 AndAlso o.Family.HasValue AndAlso o.Family.Value <> RegressionFamily.NegativeBinomial Then Add(issues, "options.family", "NB2 uses the Core negative-binomial family.")
                 If Not o.Link.HasValue OrElse Not [Enum].IsDefined(GetType(RegressionLink), o.Link.Value) Then

@@ -82,6 +82,7 @@ public sealed class AnalysisEditorRegistry
 
     internal AnalysisEditor? Create(IAnalysisDescriptor descriptor)
     {
+        if (descriptor.OptionsType == typeof(PoissonLogAnalysisOptions) && descriptor.Id != AnalysisIds.PoissonLog) return null;
         if (!registrations.TryGetValue((descriptor.OptionsSchemaId, descriptor.OptionsType), out var registration)) return null;
         try {
             var editor = registration.Create(descriptor.CreateDefaultOptions());

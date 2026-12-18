@@ -34,6 +34,10 @@ BESH Stat NG implements GLM fitting using **iteratively reweighted least squares
 
 ## Office Poisson/log worksheet workflow
 
+The Office task pane offers Poisson with a log link. The family and link settings
+described for the Windows dialog below apply to the Windows add-in. Separate
+Office workflows for Gaussian, Binomial, Gamma, NB2 and ZIP are planned.
+
 Open **Poisson Regression (log link)** under **Regression** in the Office task pane.
 This editor fixes the family to Poisson and the link to log. The Windows GLM dialog
 and worksheet functions retain their documented family and link options.

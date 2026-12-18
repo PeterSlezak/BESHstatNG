@@ -147,7 +147,7 @@ Imports System.Linq
                 Dim missingFields As New List(Of String)()
                 If rowMissing Then missingFields.Add(frame.Columns(responseColumn).Name)
                 If config.PoissonLogDesign AndAlso Not rowMissing AndAlso Not rowInvalid AndAlso
-                    (responseValue < 0 OrElse responseValue <> Math.Truncate(responseValue) OrElse responseValue >= 9007199254740992.0R) Then
+                    Not GlmFamilyRegistry.ValidOfficeCount(responseValue) Then
                     Add(issues, responseCell, "poisson-log.count", SpreadsheetValidationSeverity.[Error],
                         "A count must be a nonnegative whole number below 2^53.", "response")
                     rowInvalid = True

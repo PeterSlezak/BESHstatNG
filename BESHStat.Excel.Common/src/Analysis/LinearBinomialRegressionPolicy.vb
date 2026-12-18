@@ -70,12 +70,12 @@ Imports BESHStatNG.Core.regression
         Public Function CreateFamily() As Family
             If IsLinearModel Then Throw New InvalidOperationException("LM uses LinearModel, not a GLM family instance.")
             ' Gaussian dispersion is estimated by the existing GLM. Do not inject NB pdAlpha.
-            Return FamilyUtils.createFamily(Request.Options.Family.Value.ToString())
+            Return FamilyUtils.createFamily(Request.Options.Family.Value.ToString().ToLowerInvariant())
         End Function
         Public Function CreateLink() As Link
             If IsLinearModel Then Throw New InvalidOperationException("LM has no selectable GLM link.")
             Dim o = Request.Options
-            Return If(o.Link = RegressionLink.Power, LinkUtils.createLink(o.Link.Value.ToString(), o.Power.GetValueOrDefault()), LinkUtils.createLink(o.Link.Value.ToString()))
+            Return If(o.Link = RegressionLink.Power, LinkUtils.createLink(o.Link.Value.ToString().ToLowerInvariant(), o.Power.GetValueOrDefault()), LinkUtils.createLink(o.Link.Value.ToString().ToLowerInvariant()))
         End Function
         Private Shared Function CopyGroups(groups As Dictionary(Of String, Integer())) As Dictionary(Of String, Integer())
             If groups Is Nothing Then Return Nothing

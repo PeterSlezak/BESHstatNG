@@ -68,7 +68,7 @@ Imports BESHStatNG.Core.regression
         Public Function CreateLink() As Link
             If Request.Kind <> RegressionAnalysisKind.NegativeBinomial2 Then Throw New InvalidOperationException("Only the NB2 route selects a GLM link.")
             Dim o = Options
-            Return If(o.Link = RegressionLink.Power, LinkUtils.createLink(o.Link.Value.ToString(), o.Power.GetValueOrDefault()), LinkUtils.createLink(o.Link.Value.ToString()))
+            Return If(o.Link = RegressionLink.Power, LinkUtils.createLink(o.Link.Value.ToString().ToLowerInvariant(), o.Power.GetValueOrDefault()), LinkUtils.createLink(o.Link.Value.ToString().ToLowerInvariant()))
         End Function
     End Class
 

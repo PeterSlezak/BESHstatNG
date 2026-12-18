@@ -196,3 +196,16 @@ test('Poisson ribbon command opens the fixed family editor without running the f
     assert.deepEqual(f.calls, ['show', 'method.GeneralizedLinearModelsGLM']);
     assert.equal(f.done, 1);
 });
+
+test('GLM family contracts cannot invoke Office ribbon commands', async () => {
+    const f = fixture();
+    assert.equal(f.bridge.install(), true);
+    f.bridge.bind('glm-owner', f.reference);
+    await f.bridge.ready('glm-owner');
+    const deferred = ['glm.poisson', 'glm.gaussian', 'glm.binomial', 'glm.gamma', 'glm.nb2', 'glm.zip',
+        'glm.negative-binomial', 'method.NegativeBinomialRegressionNB2',
+        'method.ZeroInflatedPoissonRegression'];
+    for (const id of deferred) assert.equal(await f.bridge.invoke(id, f.event), 'command.invalid', id);
+    assert.deepEqual(f.calls, []);
+    assert.equal(f.done, deferred.length);
+});

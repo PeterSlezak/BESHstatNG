@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="regression.family.unknown" xml:space="preserve"><value>Vyberte podporovanú rodinu modelu GLM.</value></data>
+  <data name="regression.link.unknown" xml:space="preserve"><value>Vyberte podporovanú funkciu väzby.</value></data>
+  <data name="regression.link.incompatible" xml:space="preserve"><value>Vyberte funkciu väzby podporovanú zvolenou rodinou.</value></data>
+  <data name="regression.payload.invalid" xml:space="preserve"><value>Pripravte úplnú požiadavku pre zvolenú rodinu modelu GLM.</value></data>
+  <data name="regression.workflow.unavailable" xml:space="preserve"><value>Vyberte dostupný postup. Aktuálne nastavenie toto pole nepodporuje.</value></data>
+  <data name="regression.workflow.unavailable|options.link" xml:space="preserve"><value>Odhad modelu NB2 vyžaduje logaritmickú väzbu.</value></data>
+  <data name="regression.workflow.unavailable|response.trials" xml:space="preserve"><value>Skupinové počty pokusov nie sú dostupné. Zadajte binárnu odpoveď alebo podiel so samostatnými apriórnymi váhami.</value></data>
+  <data name="regression.options.forbidden" xml:space="preserve"><value>Zrušte toto nastavenie alebo vyberte model, ktorý ho podporuje.</value></data>
+  <data name="regression.value.required" xml:space="preserve"><value>Zadajte požadovanú hodnotu.</value></data>
+  <data name="regression.numeric.nonfinite" xml:space="preserve"><value>Zadajte konečnú číselnú hodnotu.</value></data>
+  <data name="regression.value.domain" xml:space="preserve"><value>Zadajte hodnotu z prípustného rozsahu pre zvolenú rodinu.</value></data>
+  <data name="regression.value.domain|options.power" xml:space="preserve"><value>Zadajte nenulový exponent mocninovej väzby.</value></data>
+  <data name="regression.roles.incompatible" xml:space="preserve"><value>Vyberte úlohu stĺpca vhodnú pre zvolenú rodinu a nastavenia.</value></data>
+  <data name="regression.dimensions" xml:space="preserve"><value>Pre NB2 použite 2 až 1 024 riadkov, 1 až 16 parametrov a viac riadkov než parametrov.</value></data>
+  <data name="regression.options.alpha" xml:space="preserve"><value>Zadajte konečnú hladinu alfa väčšiu než 0 a menšiu než 1.</value></data>
+  <data name="regression.options.epsilon" xml:space="preserve"><value>Zadajte kladnú konečnú toleranciu.</value></data>
+  <data name="regression.options.maximumIterations" xml:space="preserve"><value>Zadajte kladný počet iterácií.</value></data>
+  <data name="poisson-log.count" xml:space="preserve"><value>Zadajte nezáporné celé číslo menšie než 2^53.</value></data>
+  <data name="fallback" xml:space="preserve"><value>Skontrolujte nastavenie alebo vstupný stĺpec uvedený pri chybe.</value></data>
+</root>

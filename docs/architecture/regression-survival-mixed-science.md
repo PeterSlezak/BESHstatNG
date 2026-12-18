@@ -1,5 +1,7 @@
 # Regression, survival and mixed-model scientific reconciliation
 
+The shared GLM family and link options, typed request mapping, diagnostics and Office availability are described in the [GLM family contract](glm-family-contract.md).
+
 04A.85 is software-owner review pending on the authenticated Revision 2.33 roadmap. Accepted counters remain 82/88 Phase04A and 122/239 overall; acceptance forecasts are 83/88 and 123/239. Sequence is 85 → 88 → 86 → 87 → 74, each separately authorized. No new method, schema, framework, weight policy, activation or native certification follows.
 
 ## Owning corrections and witnesses
