@@ -33,9 +33,15 @@ Imports System.Collections.ObjectModel
         Friend Property OffsetColumnIndex As Integer = -1
         Friend Property PoissonLogDesign As Boolean
         Friend Property GaussianIdentityDesign As Boolean
+        Friend Property NegativeBinomial2Design As Boolean
+        Friend ReadOnly Property AllowsInterceptOnlyGlm As Boolean
+            Get
+                Return GaussianIdentityDesign OrElse NegativeBinomial2Design
+            End Get
+        End Property
         Friend ReadOnly Property UsesGlmDesign As Boolean
             Get
-                Return PoissonLogDesign OrElse GaussianIdentityDesign
+                Return PoissonLogDesign OrElse AllowsInterceptOnlyGlm
             End Get
         End Property
         Friend Property GeeRoles As GeeRangeRoles

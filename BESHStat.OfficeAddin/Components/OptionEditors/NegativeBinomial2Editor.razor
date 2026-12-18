@@ -1,0 +1,11 @@
+@implements IAnalysisOptionEditor<NegativeBinomial2OptionDraft>
+@inject OfficeStrings Text
+
+<p>@Text["NegativeBinomial2Dispersion"]</p>
+<GlmEditorFields Draft="Draft" Prefix="negative-binomial-2" OffsetLabel="PoissonLogOffset"
+    WeightLabel="GaussianIdentityWeight" IterationErrorLabel="NegativeBinomial2IterationError"
+    ResponseLabel="NegativeBinomial2Response" />
+
+@code {
+    [Parameter, EditorRequired] public NegativeBinomial2OptionDraft Draft { get; set; } = default!;
+}

@@ -670,4 +670,15 @@
   <data name="GaussianIdentityWorkerTimeout" xml:space="preserve"><value>The Gaussian GLM run reached its time limit. Select less data or simplify the model and retry.</value></data>
   <data name="GaussianIdentityWorkerBudget" xml:space="preserve"><value>The Gaussian GLM input exceeds the background limit. Reduce the selection or simplify the model.</value></data>
   <data name="GaussianIdentityWorkerFailed" xml:space="preserve"><value>The Gaussian GLM worker could not return a usable result. Retry or validate a simpler model.</value></data>
+  <data name="NegativeBinomial2Title" xml:space="preserve"><value>Negative Binomial Regression (NB2, log link)</value></data>
+  <data name="NegativeBinomial2Response" xml:space="preserve"><value>Response counts</value></data>
+  <data name="NegativeBinomial2Dispersion" xml:space="preserve"><value>Fit count responses with a log link and estimate NB2 dispersion from the data.</value></data>
+  <data name="NegativeBinomial2IterationError" xml:space="preserve"><value>Enter a whole number of at least eight iterations.</value></data>
+  <data name="NegativeBinomial2Validate" xml:space="preserve"><value>Validate NB2 input</value></data>
+  <data name="NegativeBinomial2FitUnavailable" xml:space="preserve"><value>NB2 could not establish a finite positive dispersion estimate with usable inference.</value></data>
+  <data name="NegativeBinomial2Boundary" xml:space="preserve"><value>The fit reached a demonstrated Poisson boundary.</value></data>
+  <data name="NegativeBinomial2WorkerStartup" xml:space="preserve"><value>The background NB2 calculation could not start. Try again.</value></data>
+  <data name="NegativeBinomial2WorkerTimeout" xml:space="preserve"><value>The background NB2 calculation exceeded its time limit. Reduce the selection or simplify the model.</value></data>
+  <data name="NegativeBinomial2WorkerBudget" xml:space="preserve"><value>The NB2 input exceeds the background limit. Reduce the selection or simplify the model.</value></data>
+  <data name="NegativeBinomial2WorkerFailed" xml:space="preserve"><value>The NB2 worker could not return a usable result. Retry or validate a simpler model.</value></data>
 </root>

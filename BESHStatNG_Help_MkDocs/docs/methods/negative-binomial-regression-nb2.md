@@ -13,9 +13,9 @@ A rejected pre-admission request preserves an earlier completed terminal packet 
 
 ### Office add-in availability
 
-This regression method is not currently executable in the Office task pane in
-Excel Online. The instructions on this page describe the Windows Excel-DNA add-in.
-The shared request/report policy does not add an Office regression screen.
+See [Negative Binomial Regression (NB2) in Office](negative-binomial-2-office.md)
+for the Office task pane workflow, worked example and output qualifications.
+The instructions and screenshots on this page describe the Windows Excel-DNA add-in.
 
 ### Current output-label limitation
 
@@ -115,7 +115,10 @@ where \(o_i\) is an optional **offset** (commonly \(\log(\text{exposure})\)). Th
 \eta_i = g(\mu_i), \qquad \mu_i = g^{-1}(\eta_i).
 \]
 
-### Links supported for NB2 in BESHStatNG
+### Link settings in the Windows interface
+
+The bounded estimated-dispersion fitter currently requires the built-in Log link.
+Windows and worksheet option handling historically recognize the following forms.
 
 - **Log**: \(g(\mu)=\log\mu\), so \(\mu=\exp(\eta)\)
 - **Identity**: \(g(\mu)=\mu\), so \(\mu=\eta\)

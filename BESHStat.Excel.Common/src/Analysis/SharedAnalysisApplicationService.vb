@@ -56,6 +56,15 @@ Imports System.Threading
             Catch ex As NotSupportedException
                 Return AnalysisResultDocument.Failure(safeId,
                     New AnalysisFault(AnalysisFaultCodes.UnsupportedAnalysis, "The requested analysis is not supported.", "analysisId"))
+            Catch ex As SpreadsheetInputValidationException When analysisId = AnalysisIds.NegativeBinomial2 AndAlso ex.Report.HasErrors
+                Dim issue = ex.Report.Issues.First(Function(item) item.Severity = SpreadsheetValidationSeverity.[Error])
+                Dim message = issue.Message
+                If issue.WorksheetRow > 0 Then
+                    message &= " Worksheet row " & issue.WorksheetRow.ToString(CultureInfo.InvariantCulture) & "."
+                ElseIf issue.SelectedRow > 0 Then
+                    message &= " Selected row " & issue.SelectedRow.ToString(CultureInfo.InvariantCulture) & "."
+                End If
+                Return AnalysisResultDocument.Failure(safeId, New AnalysisFault(issue.Code, message, issue.FieldPath))
             Catch ex As SpreadsheetInputValidationException When (TypeOf input Is SampleSizeAnalysisInput OrElse
                     TypeOf input Is SampleSizeScalarRequest OrElse analysisId = AnalysisIds.LinearModel OrElse
                     analysisId = AnalysisIds.PoissonLog OrElse analysisId = AnalysisIds.GaussianIdentity OrElse analysisId = AnalysisIds.Gee OrElse

@@ -1132,6 +1132,22 @@
                       </Action>
                       <Enabled>true</Enabled>
                     </Item>
+                    <Item id="Besh.Office.NegativeBinomial2GLM">
+                      <Label resid="M85.Label" />
+                      <Supertip>
+                        <Title resid="M85.Title" />
+                        <Description resid="M85.Tip" />
+                      </Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Icon.16" />
+                        <bt:Image size="32" resid="Icon.32" />
+                        <bt:Image size="80" resid="Icon.80" />
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction">
+                        <FunctionName>BeshNegativeBinomial2</FunctionName>
+                      </Action>
+                      <Enabled>true</Enabled>
+                    </Item>
                   </Items>
                 </Control>
                 <Control xsi:type="Menu" id="Besh.Category7">
@@ -1768,6 +1784,8 @@
         <bt:String id="M53.Title" DefaultValue="Ordinal Logistic Regression" />
         <bt:String id="M84.Label" DefaultValue="Gaussian GLM (identity link)" />
         <bt:String id="M84.Title" DefaultValue="Gaussian GLM (identity link)" />
+        <bt:String id="M85.Label" DefaultValue="Negative Binomial Regression (NB2, log link)" />
+        <bt:String id="M85.Title" DefaultValue="Negative Binomial Regression (NB2, log link)" />
         <bt:String id="C7.Label" DefaultValue="Multivariate Analysis" />
         <bt:String id="C7.Title" DefaultValue="Multivariate Analysis" />
         <bt:String id="M54.Label" DefaultValue="Hotelling's T-Squared Test (not yet available)" />
@@ -1900,6 +1918,7 @@
         <bt:String id="M52.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M53.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M84.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
+        <bt:String id="M85.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="C7.Tip" DefaultValue="ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled." />
         <bt:String id="M54.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M55.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />

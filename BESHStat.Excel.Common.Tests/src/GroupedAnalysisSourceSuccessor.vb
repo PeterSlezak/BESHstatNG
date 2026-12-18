@@ -34,7 +34,19 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim normality = AppendNormalityEnum(mannWhitney)
         Dim agreement = AppendAgreementEnums(AppendCategoricalEnums(AppendBlockedEnums(AppendWilcoxonEnum(AppendSpearmanEnum(AppendPairedTTestEnum(AppendVarianceSymmetryEnums(AppendOutlierEnum(normality))))))))
         Dim omnibus = AppendBlockedOmnibusEnums(AppendPairedRankEnums(AppendAdvancedSizingEnums(AppendKappaLinEnums(AppendDemingBlandAltmanEnums(AppendSampleSizeEnums(agreement))))))
-        Return AppendGaussianIdentityEnum(AppendCategoricalLogitEnums(AppendGeeEnum(AppendPoissonLogEnum(AppendLinearModelEnum(omnibus)))))
+        Return AppendNegativeBinomial2Enum(AppendGaussianIdentityEnum(AppendCategoricalLogitEnums(AppendGeeEnum(AppendPoissonLogEnum(AppendLinearModelEnum(omnibus))))))
+    End Function
+    Friend Shared Function AppendNegativeBinomial2Enum(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "b562eec4514bc1838e97dd9bbc15f77336dcefb5c0d5d267295ddda39ea08a27",
+                "Retain the exact integrated Gaussian identity predecessor")
+        Const former As String = "        GaussianIdentity = 42" & vbLf
+        Const boundary As String = former & "    End Enum" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim position = prior.IndexOf(boundary, StringComparison.Ordinal)
+        Require(position >= 0 AndAlso position = prior.LastIndexOf(boundary, StringComparison.Ordinal), "Exact spreadsheet analysis enum boundary")
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(position + former.Length, "        NegativeBinomial2 = 43" & vbLf))
+        Require(Hash(successor) = "a9ed69dcd24137ee64cfd12bd042cfbe413c2353a6ab7fca1c624ca6e6424ee4", "Exact estimated-dispersion NB2 enum successor")
+        Return successor
     End Function
     Friend Shared Function AppendGaussianIdentityEnum(predecessor As Byte()) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "f954dca3ef37f2b35b89aa5360f8e51e89b7c0decc2f9b0f686951823eece4b0",

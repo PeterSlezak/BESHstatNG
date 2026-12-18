@@ -13,11 +13,7 @@ Public Class HelpMetadataTests
     <TestMethod>
     Public Sub EveryWindowsTopicRetainsGeneratedIdentityAndLatestRelativePath()
         For Each item In GeneratedMethodMetadata.All
-            If item.AnalysisId = AnalysisIds.GaussianIdentity Then
-                Assert.AreEqual("GaussianIdentityGLM", item.Key)
-                Assert.IsFalse([Enum].IsDefined(GetType(HelpTopic), item.Key))
-                Continue For
-            End If
+            If AssertOfficeOnlyTopic(item) Then Continue For
             Dim topic = CType([Enum].Parse(GetType(HelpTopic), item.Key), HelpTopic)
             Assert.AreEqual(item.HelpUrl, HelpLinks.GetUrl(topic))
         Next
@@ -79,11 +75,7 @@ Public Class HelpMetadataTests
         Dim version As ProductVersionDescriptor = Nothing
         Assert.IsTrue(ProductVersionDescriptor.TryParse(value, version))
         For Each item In GeneratedMethodMetadata.All
-            If item.AnalysisId = AnalysisIds.GaussianIdentity Then
-                Assert.AreEqual("GaussianIdentityGLM", item.Key)
-                Assert.IsFalse([Enum].IsDefined(GetType(HelpTopic), item.Key))
-                Continue For
-            End If
+            If AssertOfficeOnlyTopic(item) Then Continue For
             Dim topic = CType([Enum].Parse(GetType(HelpTopic), item.Key), HelpTopic)
             Assert.AreEqual(item.HelpUrl, HelpLinks.GetUrl(topic))
             Assert.AreEqual(HelpDestination.ForMethodKey(item.Key).GetLaunchTarget(version, True).Url, HelpLinks.GetLaunchUrl(topic, version, True))
@@ -96,6 +88,20 @@ Public Class HelpMetadataTests
         Assert.AreEqual(HelpLaunchTarget.CreateHome(version, True).Url, HelpLinks.GetLaunchUrl(HelpTopic.Home, version, True))
         Assert.AreEqual(GeneratedMethodMetadata.HomeUrl, HelpLinks.GetLaunchUrl(CType(-1, HelpTopic), version, True))
     End Sub
+
+    Private Shared Function AssertOfficeOnlyTopic(item As AnalysisMethodMetadata) As Boolean
+        Select Case item.AnalysisId
+            Case AnalysisIds.GaussianIdentity
+                Assert.AreEqual("GaussianIdentityGLM", item.Key)
+            Case AnalysisIds.NegativeBinomial2
+                Assert.AreEqual("NegativeBinomial2GLM", item.Key)
+                Assert.AreEqual(GeneratedMethodMetadata.HomeUrl & "methods/negative-binomial-2-office/", item.HelpUrl)
+            Case Else
+                Return False
+        End Select
+        Assert.IsFalse([Enum].IsDefined(GetType(HelpTopic), item.Key))
+        Return True
+    End Function
 
     <TestMethod>
     Public Sub WindowsShellAcceptsOnlyGeneratedDestinationsAndStagedResolverQueries()

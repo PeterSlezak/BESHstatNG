@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "sources": {
-    "ribbonSha256": "cc3bf8062eae48c388dcae6b2eb1592402689cfd5f211c44c0ded72112f16dcd",
-    "catalogSha256": "b18be1164231d5d7d5ee94523fddc1997f6823a6ba1025611e00ee13f9491437"
+    "ribbonSha256": "162370cb5d317f58dac392e8b62bedd4a6817e138c3763fcf5a39e80d32021e3",
+    "catalogSha256": "2843da3e9e98d48797ee39dedba6f72ae0421a7bcc2da88fe679469587f2ca0d"
   },
   "categories": [
     "Assumptions",
@@ -1463,13 +1463,30 @@
       "available": true,
       "capability": "registered-editor/ExcelApi1.17",
       "disposition": "Office-only editor; explicit Run/Write"
+    },
+    {
+      "windowsId": "",
+      "category": "Regression",
+      "caption": "Negative Binomial Regression (NB2, log link)",
+      "callback": "",
+      "catalogKey": "NegativeBinomial2GLM",
+      "analysisId": "regression.negative-binomial-2",
+      "kind": "method",
+      "commandId": "method.NegativeBinomial2GLM",
+      "manifestId": "Besh.Office.NegativeBinomial2GLM",
+      "officeGroup": "Besh.Analysis2",
+      "function": "BeshNegativeBinomial2",
+      "destination": "analysis",
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "Office-only editor; explicit Run/Write"
     }
   ],
   "summary": {
     "buttons": 84,
     "methodOccurrences": 79,
     "methods": 76,
-    "officeOnlyMethods": 1,
+    "officeOnlyMethods": 2,
     "utilities": 5,
     "categories": 12
   },

@@ -22,10 +22,10 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub Registry_CoversEveryImplementedDescriptorAndBothInputShapes()
         AnalysisHandlerRegistry.ValidateRegistrations(AnalysisCatalog.All, AnalysisHandlerRegistry.All)
-        Assert.AreEqual(84, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(86, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Select(Function(h) h.InputType).ToArray())
-        Assert.AreEqual(42, AnalysisCatalog.All.Count)
+        Assert.AreEqual(43, AnalysisCatalog.All.Count)
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
             AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.PairedTTest).Select(Function(h) h.InputType).ToArray())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
@@ -112,6 +112,12 @@ Public Class AnalysisHandlerRegistryTests
                     SharedAnalysisApplicationService.Run(descriptor.Id, AdmitGaussianIdentity(gaussianRange), options), descriptor.Id)
                 Continue For
             End If
+            If descriptor.Id = AnalysisIds.NegativeBinomial2 Then
+                Dim source = NegativeBinomial2Range()
+                CompareResults(SharedAnalysisApplicationService.Run(descriptor.Id, source, options),
+                    SharedAnalysisApplicationService.Run(descriptor.Id, AdmitNegativeBinomial2(source), options), descriptor.Id)
+                Continue For
+            End If
             If descriptor.Id = AnalysisIds.LinearModel Then
                 Dim lmRange = LinearModelRange()
                 CompareResults(SharedAnalysisApplicationService.Run(descriptor.Id, lmRange, options),
@@ -164,6 +170,7 @@ Public Class AnalysisHandlerRegistryTests
             If descriptor.Id = AnalysisIds.Gee Then admitted = AdmitGee(GeeRange())
             If descriptor.Id = AnalysisIds.PoissonLog Then admitted = AdmitPoissonLog(LinearModelRange())
             If descriptor.Id = AnalysisIds.GaussianIdentity Then admitted = AdmitGaussianIdentity(LinearModelRange())
+            If descriptor.Id = AnalysisIds.NegativeBinomial2 Then admitted = AdmitNegativeBinomial2(NegativeBinomial2Range())
             If TypeOf descriptor.CreateDefaultOptions() Is CategoricalLogitOptions Then
                 admitted = AdmitCategoricalLogit(CategoricalLogitRange(), descriptor.CreateDefaultOptions())
             End If
@@ -221,6 +228,22 @@ Public Class AnalysisHandlerRegistryTests
 
     Private Shared Function AdmitPoissonLog(range As SpreadsheetRangeData) As PreparedPoissonLogInput
         Dim prepared = PoissonLogApplicationService.Prepare(range, New SpreadsheetModelParseOptions With {.Missing = SpreadsheetIncompleteObservationPolicy.Skip})
+        Assert.IsTrue(prepared.Success)
+        Return prepared.Data
+    End Function
+
+    Private Shared Function NegativeBinomial2Range() As SpreadsheetRangeData
+        Dim y As Integer() = {0, 0, 1, 3, 6, 0, 1, 2, 7, 10}
+        Dim source As New SpreadsheetRangeData With {.WorksheetName = "Source", .Address = "A1:B11", .RowCount = 11, .ColumnCount = 2}
+        source.Rows.Add(New List(Of SpreadsheetCellValue) From {SpreadsheetCellValue.TextCell("Y"), SpreadsheetCellValue.TextCell("X")})
+        For i As Integer = 0 To y.Length - 1
+            source.Rows.Add(New List(Of SpreadsheetCellValue) From {SpreadsheetCellValue.NumberCell(y(i)), SpreadsheetCellValue.NumberCell(i \ 5)})
+        Next
+        Return source
+    End Function
+
+    Private Shared Function AdmitNegativeBinomial2(source As SpreadsheetRangeData) As PreparedNegativeBinomial2Input
+        Dim prepared = NegativeBinomial2ApplicationService.Prepare(source, New SpreadsheetModelParseOptions With {.Missing = SpreadsheetIncompleteObservationPolicy.Skip})
         Assert.IsTrue(prepared.Success)
         Return prepared.Data
     End Function
@@ -377,8 +400,8 @@ Public Class AnalysisHandlerRegistryTests
 
     <TestMethod>
     Public Sub DocumentationOnlyMethodsCannotDispatch()
-        Assert.AreEqual(77, GeneratedMethodMetadata.All.Count)
-        Assert.AreEqual(42, AnalysisCatalog.All.Count)
+        Assert.AreEqual(78, GeneratedMethodMetadata.All.Count)
+        Assert.AreEqual(43, AnalysisCatalog.All.Count)
         Dim docsOnly As AnalysisMethodMetadata = GeneratedMethodMetadata.All.First(Function(m) m.AnalysisId Is Nothing)
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         Assert.ThrowsException(Of NotSupportedException)(

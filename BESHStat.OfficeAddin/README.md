@@ -12,7 +12,7 @@ Kendall rank correlation and Theil–Sen simple regression use two worksheet col
 
 - **Office host and lifecycle:** readiness, retry and failure handling, standalone-browser fallback, scoped services, documented host requirements and no automatic workbook mutation on page load.
 - **Method catalog and Ribbon:** group/method navigation using the authoritative generated catalog; Office commands open the existing task pane. Only supported runnable methods are enabled. Other documented methods and the Ribbon Chart Export command are unavailable, not silently emulated.
-- **Runnable analyses:** 39 stable IDs and 78 typed handlers with corresponding editors following 06.02 integration. The defaults and output scope are detailed below. The Office task pane can write supported tables and preview prepared plot data. Rendered charts and Chart Export are unavailable.
+- **Runnable analyses:** 42 accepted analysis IDs and 84 typed handlers after Gaussian/identity integration. The NB2 candidate adds one ID and two typed handlers. Supported regression diagnostics can render and write worksheet images through inspected output. The general Chart Export command is unavailable.
 - **Input experience:** RefEdit-like worksheet-qualified range capture and manual entry; groups in columns, groups in rows and long format with two independently selected, possibly nonadjacent columns. Bounded whole-column acquisition, actual worksheet-row alignment, missing-value semantics, overhang warnings and source revalidation are enforced.
 - **Read-only specification builders:** formula/design, categorical and reference-level, subject/visit and mixed-model role previews. Variables are discovered from the active or chosen worksheet, named like Excel-DNA (`Header | VarA` or `VarA`), with blank physical columns omitted but original Excel letters retained. These previews **do not fit or write unsupported public models**. Additional engineering preparation boundaries are described below.
 - **Results and guarded output:** Common result artifacts and numeric/p-value presentation; current or another existing worksheet, or a new worksheet. `Write results` performs fresh inspection, requests explicit consent for occupied cells, supports safe numeric suffixes for new worksheet names, and verifies submitted values and styles. **New Workbook output is unavailable**. Native writes cannot be rolled back as an atomic transaction.
@@ -32,6 +32,7 @@ Kendall rank correlation and Theil–Sen simple regression use two worksheet col
 | Spearman rank correlation (`nonparametric.spearman-rank-correlation`) | Two measurements paired by physical row, inherited alpha with explicit override, original-variable descriptives on, and consented table writes. |
 | Wilcoxon signed-rank (`nonparametric.wilcoxon-signed-rank`, candidate) | Ordered complete pairs, inherited alpha with explicit override, Sign Test and descriptives on, and consented table writes. |
 | Mann–Whitney (`nonparametric.mann-whitney`) | Shift estimate, descriptive and box outputs on, with the automatic Freedman–Diaconis comparative histogram payload. |
+| Negative Binomial Regression (NB2, log link) (`regression.negative-binomial-2`, candidate) | Estimated NB2 dispersion, intercept on, 50 iterations, tolerance 1e-6, automatic coefficient starts and inherited significance level. Residuals, covariance, iteration details, fitted rows and plots off. [NB2 Office Help](../BESHStatNG_Help_MkDocs/docs/methods/negative-binomial-2-office.md) |
 
 Effective alpha follows the global preference unless explicitly overridden. Eligibility checks may suppress an ineligible optional result without silently substituting another statistical method. Use method Help for exact options and inference.
 
@@ -52,7 +53,9 @@ The sticky workspace header includes **About BESHStatNG** and **Help home**. Fou
 | **Export Chart** | **Informational placeholder** and chart-export Help link. Export is not implemented in this host; its Ribbon action is disabled. |
 | **Diagnostics / Log** | Review and copy sanitized session diagnostics; opt-in development probes remain separate from normal user workflows. |
 
-The Office command registry derives method-editor capability from the actual registered navigation/editor set (the five analyses above). Utilities include About, Settings, Help and Show Log. Future methods and Chart Export remain unavailable; runtime host capability checks also gate Ribbon dispatch. Actual manifest loading, Ribbon rendering and command activation must be checked in genuine Excel; managed registry/manifest checks are not live-host observations.
+The Office command registry derives method-editor capability from the registered navigation and editors. Utilities include About, Settings, Help and Show Log. Runtime host capability checks also gate Ribbon dispatch. Genuine Excel manifest loading and Ribbon rendering are separate host checks.
+
+For NB2, bind the response counts, predictors, optional log-scale offset and optional prior weights, then validate the selected rows. Run once and review the fit status, dispersion and warnings. Inspect the worksheet target for the entire table and image footprint, then consent to write. A target change requires a fresh inspection. Training or prediction source changes invalidate the old result.
 
 ## Running an analysis in a disposable workbook
 

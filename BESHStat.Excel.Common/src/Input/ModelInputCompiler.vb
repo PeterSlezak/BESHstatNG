@@ -45,16 +45,18 @@ Imports System.Linq
             Dim categoryModel = config.CategoricalLogit.HasValue
             Dim thresholds As Boolean = categoryModel AndAlso config.CategoricalLogit.GetValueOrDefault() = CategoricalLogitKind.Ordinal
             Dim emptyCategoricalDesign = categoryModel AndAlso (thresholds OrElse config.IncludeIntercept)
+            Dim weightColumn = config.WeightColumnIndex
+            Dim offsetColumn = config.OffsetColumnIndex
             Dim predictors As New List(Of Integer)()
             If config.PredictorColumnIndices Is Nothing Then
                 For col As Integer = 0 To frame.ColumnCount - 1
-                    If col <> responseColumn Then predictors.Add(col)
+                    If col = responseColumn OrElse
+                        (config.NegativeBinomial2Design AndAlso (col = weightColumn OrElse col = offsetColumn)) Then Continue For
+                    predictors.Add(col)
                 Next
             Else
                 predictors.AddRange(config.PredictorColumnIndices)
             End If
-            Dim weightColumn = config.WeightColumnIndex
-            Dim offsetColumn = config.OffsetColumnIndex
             If weightColumn < -1 OrElse weightColumn >= frame.ColumnCount OrElse
                 (weightColumn >= 0 AndAlso (weightColumn = responseColumn OrElse predictors.Contains(weightColumn))) Then
                 Add(issues, Nothing, "model.weight-role", SpreadsheetValidationSeverity.[Error],
@@ -71,7 +73,7 @@ Imports System.Linq
             If gee IsNot Nothing AndAlso Not gee.CheckColumns(frame.ColumnCount, responseColumn, predictors, weightColumn, offsetColumn, issues) Then
                 Return Finish(Nothing, issues)
             End If
-            Dim allowsInterceptOnly = config.IncludeIntercept AndAlso (config.GaussianIdentityDesign OrElse gee IsNot Nothing)
+            Dim allowsInterceptOnly = config.IncludeIntercept AndAlso (config.AllowsInterceptOnlyGlm OrElse gee IsNot Nothing)
             If (predictors.Count = 0 AndAlso Not emptyCategoricalDesign AndAlso Not allowsInterceptOnly) OrElse predictors.Distinct().Count() <> predictors.Count OrElse
                predictors.Any(Function(col) col < 0 OrElse col >= frame.ColumnCount OrElse col = responseColumn) Then
                 Add(issues, Nothing, "model.predictor-role", SpreadsheetValidationSeverity.[Error],
@@ -104,7 +106,7 @@ Imports System.Linq
             Dim spec As Global.BESHStatNG.Core.RegressionFormulaDesignSpec = Nothing
             Dim formulaError As String = Nothing
             Try
-                If (gee IsNot Nothing OrElse categoryModel OrElse config.GaussianIdentityDesign) AndAlso predictors.Count = 0 AndAlso
+                If (gee IsNot Nothing OrElse categoryModel OrElse config.AllowsInterceptOnlyGlm) AndAlso predictors.Count = 0 AndAlso
                     (String.IsNullOrWhiteSpace(config.FormulaText) OrElse config.FormulaText = "1") Then
                     spec = New RegressionFormulaDesignSpec With {.NormalizedFormulaText = "1"}
                 Else
@@ -157,6 +159,8 @@ Imports System.Linq
             Dim clusters As New List(Of Object)()
             Dim visits As New List(Of Double)()
             Dim excludedZero As New List(Of Integer)()
+            Dim nb2CountTotal As Integer = 0
+            Dim nb2WeightTotal As Double = 0
             For r As Integer = 0 To frame.RowCount - 1
                 config.Cancellation.ThrowIfCancellationRequested()
                 Dim responseCell As SpreadsheetFrameCell = frame.Cell(r, responseColumn)
@@ -250,6 +254,26 @@ Imports System.Linq
                         "Missing: " & String.Join(", ", missingFields)))
                     Continue For
                 End If
+                If config.NegativeBinomial2Design Then
+                    If responseValue < 0 OrElse responseValue > 4096 OrElse responseValue <> Math.Truncate(responseValue) Then
+                        Add(issues, responseCell, "negative-binomial-2.count", SpreadsheetValidationSeverity.[Error],
+                            "Enter a whole count from 0 to 4,096.", "response")
+                        Continue For
+                    End If
+                    Dim count = CInt(responseValue)
+                    If count > 65536 - nb2CountTotal Then
+                        Add(issues, responseCell, "negative-binomial-2.count-total", SpreadsheetValidationSeverity.[Error],
+                            "Complete counts must total at most 65,536.", "response")
+                        Return Finish(Nothing, issues)
+                    End If
+                    nb2CountTotal += count
+                    nb2WeightTotal += weight
+                    If complete.Count = 1024 Then
+                        Add(issues, responseCell, "negative-binomial-2.row-limit", SpreadsheetValidationSeverity.[Error],
+                            "NB2 accepts at most 1,024 complete observations.", "rows")
+                        Return Finish(Nothing, issues)
+                    End If
+                End If
                 If categoryModel Then
                     If weight = 0 Then
                         omissions.Add(New LinearModelOmission(New SpreadsheetModelSourceRow(responseCell.SelectedRow, responseCell.WorksheetRow), "Zero case weight"))
@@ -304,6 +328,11 @@ Imports System.Linq
             If complete.Count < config.MinimumCompleteRows Then
                 Add(issues, Nothing, "model.too-few", SpreadsheetValidationSeverity.[Error],
                     "Not enough complete model observations.", "rows")
+            End If
+            If config.NegativeBinomial2Design AndAlso complete.Count >= config.MinimumCompleteRows AndAlso
+                (Double.IsInfinity(nb2WeightTotal) OrElse nb2WeightTotal <= 0) Then
+                Add(issues, Nothing, "negative-binomial-2.weight-total", SpreadsheetValidationSeverity.[Error],
+                    "Use a finite positive total prior weight across complete observations.", "weights")
             End If
             If HasErrors(issues) Then Return Finish(Nothing, issues)
 

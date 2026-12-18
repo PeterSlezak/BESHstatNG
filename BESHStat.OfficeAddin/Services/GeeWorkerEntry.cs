@@ -45,7 +45,12 @@ internal static partial class GeeWorkerEntry
         try { request = BasicRegressionWorkerContract.Decode(wire); }
         catch (JsonException) { return string.Empty; }
         var preceding = CoreServices.Logger;
-        CoreServices.Logger = new FitSignal(request.Kind == BasicRegressionKind.Linear ? "LinearModel" : "GLM");
+        CoreServices.Logger = request.Kind switch
+        {
+            BasicRegressionKind.Linear => new FitSignal("LinearModel"),
+            BasicRegressionKind.NegativeBinomial2 => new FitSignal("NB2 Office fit started.", "NB2 Office fit finished."),
+            _ => new FitSignal("GLM")
+        };
         try { return PortableOutputCodec.WriteDocument(BasicRegressionWorkerContract.Compute(request)); }
         finally { CoreServices.Logger = preceding; }
     }
@@ -56,10 +61,9 @@ internal static partial class GeeWorkerEntry
     [JSImport("fitFinished", "beshstat.gee.worker")]
     private static partial void FitFinished();
 
-    private sealed class FitSignal(string fitName = "GEE") : IAppLogger
+    private sealed class FitSignal(string start, string end) : IAppLogger
     {
-        private readonly string start = fitName + ".Fit start.";
-        private readonly string end = fitName + ".Fit completed.";
+        public FitSignal(string fitName = "GEE") : this(fitName + ".Fit start.", fitName + ".Fit completed.") { }
 
         public void Debug(string message)
         {

@@ -87,4 +87,5 @@ public static class GeneratedRibbonCommands { public static readonly System.Coll
     new("btn00_4logShow", "Utilities", "Show Log", "OnbtmShowLogPressed", "ShowLog", "diagnostics", "Besh.btn00_4logShow"),
     new("btn00_5ExportChart", "Utilities", "Export Chart", "OnbtmShowExportChart", "ExportChart", "export", "Besh.btn00_5ExportChart"),
     new("", "Regression", "Gaussian GLM (identity link)", "", "GaussianIdentityGLM", "method.GaussianIdentityGLM", "Besh.Office.GaussianIdentityGLM"),
+    new("", "Regression", "Negative Binomial Regression (NB2, log link)", "", "NegativeBinomial2GLM", "method.NegativeBinomial2GLM", "Besh.Office.NegativeBinomial2GLM"),
 }); }

@@ -186,7 +186,7 @@ Imports BESHStatNG.Core.AppInfrastructure
             If document.Artifacts.OfType(Of OutputDiagnosticArtifact)().Any(
                 Function(item) item.Severity = OutputDiagnosticSeverity.Fault AndAlso
                     (item.Code = LinearModelAnalysisResult.UnsafeWriteCode OrElse item.Code = GeneralizedLinearModelResult.UnsafeWriteCode OrElse
-                     item.Code = GaussianIdentityResult.UnsafeWriteCode OrElse
+                     item.Code = GaussianIdentityResult.UnsafeWriteCode OrElse item.Code = NegativeBinomial2Result.UnsafeWriteCode OrElse
                      item.Code = GeeAnalysisResult.UnsafeWriteCode OrElse item.Code = CategoricalLogitResult.UnsafeWriteCode)) Then
                 Throw New ArgumentException("The model report is held for scientific review.")
             End If

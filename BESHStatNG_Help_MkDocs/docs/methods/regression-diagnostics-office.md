@@ -1,12 +1,13 @@
 # Regression predictions and diagnostic charts in Office
 
-The Linear Model, Poisson/log, Gaussian/identity GLM, GEE, Multinomial Logistic and Ordinal Logistic editors offer **Fitted values with source rows** and **Diagnostic charts and their source values**. Choose these before validating. The results keep worksheet rows, rows relative to the selection, and fit positions. In GEE, fit positions can differ from worksheet order because clusters and visits are ordered for computation. The exclusion table identifies omissions independently of blank diagnostics on retained observations.
+The Linear Model, Poisson/log, Gaussian/identity GLM, NB2/log, GEE, Multinomial Logistic and Ordinal Logistic editors offer **Fitted values with source rows** and **Diagnostic charts and their source values**. Choose these before validating. The results keep worksheet rows, rows relative to the selection, and fit positions. In GEE, fit positions can differ from worksheet order because clusters and visits are ordered for computation. The exclusion table identifies omissions independently of blank diagnostics on retained observations.
 
 | Model | Read the plot on this scale |
 |---|---|
 | Linear model | Observed and fitted response use the original response units. The raw residual is observed minus fitted. Cook distance describes influence and is plotted against leverage when defined. |
 | Poisson/log | Fitted response is the expected count. The additive exposure offset enters the log predictor. The residual plot shows the raw count difference. The report can also provide signed deviance and Pearson residuals. |
 | [Gaussian/identity GLM](gaussian-identity-glm-office.md) | The fitted response equals the identity predictor, including any additive offset. Residuals are in response units. The leverage uses prior weights. Cook distance is available for unit-weight fits with a resolved complement. |
+| [NB2/log](negative-binomial-2-office.md) | The observed/fitted and residual plots use fitted mean counts. The response residual is the observed count minus that fitted mean. Pearson residuals use the fitted NB2 variance. Cook distance is unavailable for joint estimation of the mean and dispersion. |
 | GEE | Fitted response is the marginal mean. The raw residual uses the response scale. Cluster association and covariance use separate tables. |
 | Multinomial logistic | Every series gives a named class probability, including the baseline. Each worksheet row has one probability per class. Baseline-relative logits use the selected reference and the fitted offset convention. |
 | Ordinal logistic | Every series gives a class probability in the effective order. Cumulative probabilities through cutpoints are separate table columns. In that order the model uses cutpoint minus linear predictor for the lower-tail logit. |

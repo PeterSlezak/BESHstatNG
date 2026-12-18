@@ -25,7 +25,7 @@ Friend NotInheritable Class GlmModelDesign
         LinearModelDesign.CheckExpansion(spec, options, factors)
         Dim matrix(,) As Double = Nothing, labels() As String = Nothing
         Dim columnKeys As New List(Of String)
-        If options.GaussianIdentityDesign AndAlso intercept AndAlso spec.EffectItems.Count = 0 Then
+        If options.AllowsInterceptOnlyGlm AndAlso intercept AndAlso spec.EffectItems.Count = 0 Then
             ReDim matrix(raw.GetLength(0) - 1, -1)
             labels = Array.Empty(Of String)()
         Else

@@ -33,6 +33,7 @@ Option Strict On
         Public Const OrdinalLogit As String = "regression.ordinal-logit"
         Public Const PoissonLog As String = "regression.poisson-log"
         Public Const GaussianIdentity As String = "regression.gaussian-identity"
+        Public Const NegativeBinomial2 As String = "regression.negative-binomial-2"
         Public Const Friedman As String = "nonparametric.friedman"
         Public Const TwoByTwoTable As String = "contingency.two-by-two"
         Public Const Proportions As String = "contingency.proportions"

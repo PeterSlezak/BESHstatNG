@@ -1174,6 +1174,13 @@ officeMethods:
   short: Fit continuous responses with a Gaussian identity-link GLM, optional prior weights and additive offsets.
   categories:
   - Regression
+- key: NegativeBinomial2GLM
+  analysisId: regression.negative-binomial-2
+  title: Negative Binomial Regression (NB2, log link)
+  slug: negative-binomial-2-office
+  short: Fit count responses with a log link and estimated NB2 dispersion.
+  categories:
+  - Regression
 categories:
 - name: Assumptions
   items:

@@ -250,6 +250,10 @@ Imports System.Threading
                     AnalysisIds.GaussianIdentity, AddressOf GaussianIdentityApplicationService.RunRange, AddressOf WrapGaussianIdentity),
                 New TypedAnalysisHandler(Of PreparedGaussianIdentityInput, GaussianIdentityAnalysisOptions, GaussianIdentityResult)(
                     AnalysisIds.GaussianIdentity, AddressOf GaussianIdentityApplicationService.Run, AddressOf WrapGaussianIdentity),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, NegativeBinomial2AnalysisOptions, NegativeBinomial2Result)(
+                    AnalysisIds.NegativeBinomial2, AddressOf NegativeBinomial2ApplicationService.RunRange, AddressOf WrapNegativeBinomial2),
+                New TypedAnalysisHandler(Of PreparedNegativeBinomial2Input, NegativeBinomial2AnalysisOptions, NegativeBinomial2Result)(
+                    AnalysisIds.NegativeBinomial2, AddressOf NegativeBinomial2ApplicationService.Run, AddressOf WrapNegativeBinomial2),
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, FriedmanAnalysisOptions, FriedmanAnalysisResult)(
                     AnalysisIds.Friedman, Function(input, options, cancellation) RunRegisteredFriedman(PrepareBlocks(input, cancellation), options, cancellation), AddressOf WrapFriedman),
                 New TypedAnalysisHandler(Of BlockedSubjectPreparation, FriedmanAnalysisOptions, FriedmanAnalysisResult)(
@@ -494,6 +498,11 @@ Imports System.Threading
 
         Private Shared Function WrapGaussianIdentity(detail As GaussianIdentityResult) As SpreadsheetAnalysisResult
             Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.GaussianIdentity, detail.Tables.Select(Function(table) table.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function WrapNegativeBinomial2(detail As NegativeBinomial2Result) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.NegativeBinomial2, detail.Tables.Select(Function(table) table.Model).ToList(),
                 New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
         End Function
 

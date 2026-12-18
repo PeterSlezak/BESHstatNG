@@ -133,8 +133,12 @@ Public NotInheritable Class GlmFamilyRegistry
         If issue IsNot Nothing Then Return issue
         Dim selected = link.GetValueOrDefault(specification.DefaultLink.GetValueOrDefault())
         If (id = PoissonId AndAlso selected = RegressionLink.Log) OrElse
-           (id = GaussianId AndAlso selected = RegressionLink.Identity) Then Return Nothing
-        Return Fault("workflow.unavailable", "options.family", "Office supports Poisson with a log link and Gaussian with an identity link.")
+           (id = GaussianId AndAlso selected = RegressionLink.Identity) OrElse
+           (id = NegativeBinomial2Id AndAlso selected = RegressionLink.Log) Then Return Nothing
+        If id = NegativeBinomial2Id Then
+            Return Fault("workflow.unavailable", "options.link", "The bounded NB2 estimator requires the log link.")
+        End If
+        Return Fault("workflow.unavailable", "options.family", "Office supports Poisson/log, Gaussian/identity and estimated-dispersion NB2/log.")
     End Function
 
     ''' <summary>Bind the shared request profile. Host adapters supply their own existing defaults when they differ.</summary>

@@ -8,7 +8,7 @@
     <summary>@Text["PoissonLogFitOptions"]</summary>
     <label for="@(Prefix + "-iterations")">@Text["PoissonLogIterations"]</label>
     <input id="@(Prefix + "-iterations")" inputmode="numeric" @bind="Draft.Iterations" @bind:event="oninput" aria-invalid="@(!Draft.HasValidIterations)" />
-    @if (!Draft.HasValidIterations) { <p role="alert">@Text["PoissonLogIterationError"]</p> }
+    @if (!Draft.HasValidIterations) { <p role="alert">@Text[IterationErrorLabel]</p> }
     <label for="@(Prefix + "-epsilon")">@Text["PoissonLogTolerance"]</label>
     <input id="@(Prefix + "-epsilon")" inputmode="decimal" @bind="Draft.Epsilon" @bind:event="oninput" aria-invalid="@(!Draft.HasValidEpsilon)" />
     @if (!Draft.HasValidEpsilon) { <p role="alert">@Text["PoissonLogToleranceError"]</p> }
@@ -22,7 +22,7 @@
 
 @if (Draft.Columns.Count > 0)
 {
-    <ColumnRoleEditor Id="@(Prefix + "-response")" Label="@Text["LinearModelResponse"]" Columns="Draft.Columns" @bind-Value="Spec.Response" />
+    <ColumnRoleEditor Id="@(Prefix + "-response")" Label="@Text[ResponseLabel]" Columns="Draft.Columns" @bind-Value="Spec.Response" />
     <ColumnRoleEditor Id="@(Prefix + "-offset")" Label="@Text[OffsetLabel]" Columns="Draft.Columns" Optional="true" @bind-Value="Draft.Offset" />
     <ColumnRoleEditor Id="@(Prefix + "-weight")" Label="@Text[WeightLabel]" Columns="Draft.Columns" Optional="true" @bind-Value="Draft.Weight" />
     <VariableList Id="@(Prefix + "-predictors")" Label="@Text["LinearModelPredictors"]" Columns="Draft.Columns" Selected="Spec.Predictors"
@@ -42,5 +42,7 @@
     [Parameter, EditorRequired] public string Prefix { get; set; } = "";
     [Parameter, EditorRequired] public string OffsetLabel { get; set; } = "";
     [Parameter] public string WeightLabel { get; set; } = "LinearModelWeight";
+    [Parameter] public string IterationErrorLabel { get; set; } = "PoissonLogIterationError";
+    [Parameter] public string ResponseLabel { get; set; } = "LinearModelResponse";
     private SpecificationDraft Spec => Draft.Specification;
 }

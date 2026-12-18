@@ -26,6 +26,7 @@ SUPPORTED = {'anova.oneway': 'BeshAnova', 'nonparametric.kruskal-wallis': 'BeshK
              'regression.multinomial-logit': 'BeshMultinomial', 'regression.ordinal-logit': 'BeshOrdinal',
              'regression.poisson-log': 'BeshPoissonLog',
              'regression.gaussian-identity': 'BeshGaussianIdentity',
+             'regression.negative-binomial-2': 'BeshNegativeBinomial2',
              'nonparametric.wilcoxon-signed-rank': 'BeshWilcoxon',
              'anova.oneway-repeated-measures': 'BeshRepeatedMeasures',
              'nonparametric.friedman': 'BeshFriedman',

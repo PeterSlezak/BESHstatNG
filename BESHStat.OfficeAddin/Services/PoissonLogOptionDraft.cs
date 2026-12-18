@@ -30,7 +30,10 @@ public abstract class GlmOptionDraft : RegressionModelOptionDraft
     public string Iterations { get => iterations; set => SetChoice(ref iterations, value); }
     public string Epsilon { get => epsilon; set => SetChoice(ref epsilon, value); }
     public string Starts { get => starts; set => SetChoice(ref starts, value); }
-    public bool HasValidIterations => int.TryParse(iterations, NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value is >= 1 and <= 10000;
+    protected virtual int MinimumIterations => 1;
+    protected virtual int MaximumIterations => 10000;
+    public bool HasValidIterations => int.TryParse(iterations, NumberStyles.None, CultureInfo.InvariantCulture, out var value)
+        && value >= MinimumIterations && value <= MaximumIterations;
     public bool HasValidEpsilon => TryNumber(epsilon, out var value) && value > 0;
     public bool HasValidStarts => starts.Length <= 2048 && (string.IsNullOrWhiteSpace(starts) || StartTokens.All(token => TryNumber(token, out _)));
     public override bool IsValid => base.IsValid && HasValidIterations && HasValidEpsilon && HasValidStarts;
@@ -94,4 +97,23 @@ public sealed class GaussianIdentityOptionDraft : GlmOptionDraft
     protected override RegressionSpreadsheetAnalysisOptions CreateOptions(double alpha, int iterations, double epsilon,
         bool residuals, bool covariance, bool history, IEnumerable<double>? starts) =>
         new GaussianIdentityAnalysisOptions(alpha, iterations, epsilon, residuals, covariance, history, starts);
+}
+
+public sealed class NegativeBinomial2OptionDraft : GlmOptionDraft
+{
+    public NegativeBinomial2OptionDraft(NegativeBinomial2AnalysisOptions options)
+        : base(options.Alpha, options.MaximumIterations, options.Epsilon, options.Residuals, options.Covariance,
+            options.IterationDetails, options.InitialValues)
+    {
+        if (options.Family != RegressionFamily.NegativeBinomial ||
+            GlmFamilyRegistry.OfficeFault(GlmFamilyRegistry.NegativeBinomial2Id, options.Link) is not null)
+            throw new ArgumentException("This workflow requires estimated-dispersion NB2 with a log link.", nameof(options));
+    }
+
+    protected override int MinimumIterations => 8;
+    protected override int MaximumIterations => int.MaxValue;
+
+    protected override RegressionSpreadsheetAnalysisOptions CreateOptions(double alpha, int iterations, double epsilon,
+        bool residuals, bool covariance, bool history, IEnumerable<double>? starts) =>
+        new NegativeBinomial2AnalysisOptions(alpha, iterations, epsilon, residuals, covariance, history, starts);
 }

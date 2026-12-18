@@ -91,18 +91,20 @@
                 <p><code>@gee.Model.NormalizedFormula</code></p>
             </section>
         }
-        @if ((s.ValidatedPoissonLog?.Model ?? s.ValidatedGaussianIdentity?.Model) is { } glmModel)
+        @if ((s.ValidatedPoissonLog?.Model ?? s.ValidatedGaussianIdentity?.Model ?? s.ValidatedNegativeBinomial2?.Model) is { } glmModel)
         {
             <section aria-label="@Text["LinearModelDesign"]">
                 <h4>@Text["LinearModelDesign"]</h4>
                 <p>@Text.Format("LinearModelDesignSummary", glmModel.ObservationCount, glmModel.MatrixRank,
-                    glmModel.ObservationCount - glmModel.MatrixRank, s.ValidatedPoissonLog?.Omissions.Count ?? s.ValidatedGaussianIdentity!.Omissions.Count)</p>
+                    glmModel.ObservationCount - glmModel.MatrixRank, s.ValidatedPoissonLog?.Omissions.Count ??
+                    s.ValidatedGaussianIdentity?.Omissions.Count ?? s.ValidatedNegativeBinomial2!.Omissions.Count)</p>
                 <p><code>@glmModel.NormalizedFormula</code></p>
                 <details><summary>@Text["LinearModelDesignDetails"]</summary>
                     <ul>
                     @for (var index = 0; index < glmModel.DesignColumnCount; index++)
                     {
-                        <li>@((s.ValidatedPoissonLog?.ColumnEffects ?? s.ValidatedGaussianIdentity!.ColumnEffects)[index]) · @glmModel.PredictorNames[index]</li>
+                        <li>@((s.ValidatedPoissonLog?.ColumnEffects ?? s.ValidatedGaussianIdentity?.ColumnEffects ??
+                            s.ValidatedNegativeBinomial2!.ColumnEffects)[index]) · @glmModel.PredictorNames[index]</li>
                     }
                     @foreach (var factor in glmModel.CategoricalColumns)
                     {
