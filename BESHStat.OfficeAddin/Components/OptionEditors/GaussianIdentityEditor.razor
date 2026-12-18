@@ -1,0 +1,7 @@
+@implements IAnalysisOptionEditor<GaussianIdentityOptionDraft>
+
+<GlmEditorFields Draft="Draft" Prefix="gaussian-identity" OffsetLabel="GaussianIdentityOffset" WeightLabel="GaussianIdentityWeight" />
+
+@code {
+    [Parameter, EditorRequired] public GaussianIdentityOptionDraft Draft { get; set; } = default!;
+}

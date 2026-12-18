@@ -34,7 +34,19 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim normality = AppendNormalityEnum(mannWhitney)
         Dim agreement = AppendAgreementEnums(AppendCategoricalEnums(AppendBlockedEnums(AppendWilcoxonEnum(AppendSpearmanEnum(AppendPairedTTestEnum(AppendVarianceSymmetryEnums(AppendOutlierEnum(normality))))))))
         Dim omnibus = AppendBlockedOmnibusEnums(AppendPairedRankEnums(AppendAdvancedSizingEnums(AppendKappaLinEnums(AppendDemingBlandAltmanEnums(AppendSampleSizeEnums(agreement))))))
-        Return AppendCategoricalLogitEnums(AppendGeeEnum(AppendPoissonLogEnum(AppendLinearModelEnum(omnibus))))
+        Return AppendGaussianIdentityEnum(AppendCategoricalLogitEnums(AppendGeeEnum(AppendPoissonLogEnum(AppendLinearModelEnum(omnibus)))))
+    End Function
+    Friend Shared Function AppendGaussianIdentityEnum(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "f954dca3ef37f2b35b89aa5360f8e51e89b7c0decc2f9b0f686951823eece4b0",
+                "Retain the exact integrated categorical logistic predecessor")
+        Const former As String = "        OrdinalLogit = 41" & vbLf
+        Const boundary As String = former & "    End Enum" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim position = prior.IndexOf(boundary, StringComparison.Ordinal)
+        Require(position >= 0 AndAlso position = prior.LastIndexOf(boundary, StringComparison.Ordinal), "Exact spreadsheet analysis enum boundary")
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(position + former.Length, "        GaussianIdentity = 42" & vbLf))
+        Require(Hash(successor) = "b562eec4514bc1838e97dd9bbc15f77336dcefb5c0d5d267295ddda39ea08a27", "Exact Gaussian identity enum successor")
+        Return successor
     End Function
     Friend Shared Function AppendCategoricalLogitEnums(predecessor As Byte()) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "e6ac8c6d9268c3e5397e7338be68a9ad8dd064cbaac70e1944cd5c89d6b13710",

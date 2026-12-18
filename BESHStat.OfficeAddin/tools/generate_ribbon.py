@@ -25,6 +25,7 @@ SUPPORTED = {'anova.oneway': 'BeshAnova', 'nonparametric.kruskal-wallis': 'BeshK
              'regression.gee': 'BeshGee',
              'regression.multinomial-logit': 'BeshMultinomial', 'regression.ordinal-logit': 'BeshOrdinal',
              'regression.poisson-log': 'BeshPoissonLog',
+             'regression.gaussian-identity': 'BeshGaussianIdentity',
              'nonparametric.wilcoxon-signed-rank': 'BeshWilcoxon',
              'anova.oneway-repeated-measures': 'BeshRepeatedMeasures',
              'nonparametric.friedman': 'BeshFriedman',
@@ -76,10 +77,21 @@ def inventory(ribbon=RIBBON, catalog=CATALOG):
     if set(mapped) != seen: raise ValueError('Authored Ribbon IDs absent in XML: '+str(sorted(set(mapped)-seen)))
     missing = {m['key'] for m in methods} - {r['catalogKey'] for r in rows if r['kind']=='method'}
     if missing: raise ValueError('Catalog methods without Ribbon mapping: '+str(sorted(missing)))
+    for m in data.get('officeMethods', []):
+        category, analysis = m['categories'][0], m['analysisId']
+        if category not in categories or analysis not in SUPPORTED:
+            raise ValueError('Office workflow lacks an implemented Ribbon action: '+analysis)
+        rows.append(dict(windowsId='', category=category, caption=m['title'], callback='', catalogKey=m['key'],
+            analysisId=analysis, kind='method', commandId='method.'+m['key'], manifestId='Besh.Office.'+m['key'],
+            officeGroup='Besh.Analysis'+str((categories.index(category)//4)+1), function=SUPPORTED[analysis],
+            destination='analysis', available=True, capability='registered-editor/ExcelApi1.17',
+            disposition='Office-only editor; explicit Run/Write'))
     repeated = {m['key']: [r['windowsId'] for r in rows if r['catalogKey']==m['key']] for m in methods}
     return dict(schemaVersion=1, sources={'ribbonSha256':hashlib.sha256(ribbon.read_bytes()).hexdigest(),
         'catalogSha256':hashlib.sha256(catalog.read_bytes()).hexdigest()}, categories=categories, occurrences=rows,
-        summary={'buttons':len(rows),'methodOccurrences':sum(r['kind']=='method' for r in rows),'methods':len(methods),
+        summary={'buttons':sum(bool(r['windowsId']) for r in rows),
+                 'methodOccurrences':sum(r['kind']=='method' and bool(r['windowsId']) for r in rows),'methods':len(methods),
+                 'officeOnlyMethods':len(data.get('officeMethods', [])),
                  'utilities':len(commands),'categories':len(categories)},
         repeatedMethods={k:v for k,v in repeated.items() if len(v)>1}, omissions=[], unknownIds=[])
 

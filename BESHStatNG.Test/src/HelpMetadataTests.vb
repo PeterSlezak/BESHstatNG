@@ -13,6 +13,11 @@ Public Class HelpMetadataTests
     <TestMethod>
     Public Sub EveryWindowsTopicRetainsGeneratedIdentityAndLatestRelativePath()
         For Each item In GeneratedMethodMetadata.All
+            If item.AnalysisId = AnalysisIds.GaussianIdentity Then
+                Assert.AreEqual("GaussianIdentityGLM", item.Key)
+                Assert.IsFalse([Enum].IsDefined(GetType(HelpTopic), item.Key))
+                Continue For
+            End If
             Dim topic = CType([Enum].Parse(GetType(HelpTopic), item.Key), HelpTopic)
             Assert.AreEqual(item.HelpUrl, HelpLinks.GetUrl(topic))
         Next
@@ -74,6 +79,11 @@ Public Class HelpMetadataTests
         Dim version As ProductVersionDescriptor = Nothing
         Assert.IsTrue(ProductVersionDescriptor.TryParse(value, version))
         For Each item In GeneratedMethodMetadata.All
+            If item.AnalysisId = AnalysisIds.GaussianIdentity Then
+                Assert.AreEqual("GaussianIdentityGLM", item.Key)
+                Assert.IsFalse([Enum].IsDefined(GetType(HelpTopic), item.Key))
+                Continue For
+            End If
             Dim topic = CType([Enum].Parse(GetType(HelpTopic), item.Key), HelpTopic)
             Assert.AreEqual(item.HelpUrl, HelpLinks.GetUrl(topic))
             Assert.AreEqual(HelpDestination.ForMethodKey(item.Key).GetLaunchTarget(version, True).Url, HelpLinks.GetLaunchUrl(topic, version, True))

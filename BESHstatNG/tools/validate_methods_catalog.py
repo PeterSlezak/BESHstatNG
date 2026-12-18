@@ -129,7 +129,8 @@ def validate_catalog(root: Path, methods_yml: Path | None = None) -> tuple[list[
         return ["Catalog root must be a YAML mapping"], stats
 
     methods, pages, commands, categories = [meta.get(k) for k in ("methods", "pages", "commands", "categories")]
-    for name, obj in (("methods", methods), ("pages", pages), ("commands", commands), ("categories", categories)):
+    office_methods = meta.get("officeMethods", [])
+    for name, obj in (("methods", methods), ("officeMethods", office_methods), ("pages", pages), ("commands", commands), ("categories", categories)):
         if not _list(obj):
             issues.append(f"{name} must be a list")
     if issues:
@@ -175,7 +176,7 @@ def validate_catalog(root: Path, methods_yml: Path | None = None) -> tuple[list[
         if not VB_IDENTIFIER_RE.fullmatch(enum_name) or enum_name in enum_names:
             issues.append(f"Duplicate/invalid HelpTopic enum name {enum_name!r} for {key}")
         enum_names[enum_name] = key
-        relative = f"methods/{slug}.md" if section == "methods" else f"{slug}.md"
+        relative = f"methods/{slug}.md" if section in ("methods", "officeMethods") else f"{slug}.md"
         if not (docs / relative).is_file():
             issues.append(f"{where}: missing documentation page docs/{relative}")
         forms = entry.get("forms", [])
@@ -243,9 +244,24 @@ def validate_catalog(root: Path, methods_yml: Path | None = None) -> tuple[list[
                 if aid not in registered_values:
                     issues.append(f"{where}: analysisId {aid} is not present in compiled AnalysisIds.vb")
 
+    for i, office in enumerate(office_methods):
+        check_entry(office, "officeMethods", i)
+        if not isinstance(office, dict):
+            continue
+        key, aid, c = office.get("key"), office.get("analysisId"), office.get("categories")
+        if not _str(aid) or aid not in registered_values or aid in analysis_ids:
+            issues.append(f"Office method {key}: analysisId must identify a unique registered Office workflow")
+        else:
+            analysis_ids[aid] = key
+        if not _str(office.get("short")) or not _list(c) or len(c) != 1 or not _str(c[0]):
+            issues.append(f"Office method {key}: short description and one category are required")
+        if any(field in office for field in ("ribbonIds", "onActions", "forms")):
+            issues.append(f"Office method {key}: native callbacks belong to the native methods catalog")
     for i, page in enumerate(pages):
         check_entry(page, "pages", i)
     stats["methods"] = len(methods)
+    if office_methods:
+        stats["office_methods"] = len(office_methods)
     stats["pages"] = len(pages)
     stats["method_button_mappings"] = len(assigned)
     stats["analysis_ids"] = len(analysis_ids)
@@ -331,6 +347,11 @@ def validate_catalog(root: Path, methods_yml: Path | None = None) -> tuple[list[
             for category in m.get("categories", []):
                 if category not in cat_names:
                     issues.append(f"Method {m['key']}: undefined category {category}")
+    for m in office_methods:
+        if isinstance(m, dict) and _list(m.get("categories")):
+            for category in m["categories"]:
+                if category not in cat_names:
+                    issues.append(f"Office method {m.get('key')}: undefined category {category}")
 
     # Callback names must actually exist as VB Subs, not just match in YAML/XML.
     ribbon_source = (root / "BESHstatNG/BESHStatAddIn.vb").read_text(encoding="utf-8-sig")
@@ -347,7 +368,7 @@ def validate_catalog(root: Path, methods_yml: Path | None = None) -> tuple[list[
         for file in nav_paths:
             if not (docs / file).is_file():
                 issues.append(f"MkDocs nav points to missing docs/{file}")
-        for m in methods:
+        for m in methods + office_methods:
             if isinstance(m, dict) and _str(m.get("slug")):
                 target = f"methods/{m['slug']}.md"
                 if target not in nav_paths:

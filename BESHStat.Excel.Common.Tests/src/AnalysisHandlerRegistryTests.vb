@@ -22,10 +22,10 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub Registry_CoversEveryImplementedDescriptorAndBothInputShapes()
         AnalysisHandlerRegistry.ValidateRegistrations(AnalysisCatalog.All, AnalysisHandlerRegistry.All)
-        Assert.AreEqual(82, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(84, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Select(Function(h) h.InputType).ToArray())
-        Assert.AreEqual(41, AnalysisCatalog.All.Count)
+        Assert.AreEqual(42, AnalysisCatalog.All.Count)
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
             AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.PairedTTest).Select(Function(h) h.InputType).ToArray())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
@@ -106,6 +106,12 @@ Public Class AnalysisHandlerRegistryTests
                     SharedAnalysisApplicationService.Run(descriptor.Id, AdmitPoissonLog(poissonRange), options), descriptor.Id)
                 Continue For
             End If
+            If descriptor.Id = AnalysisIds.GaussianIdentity Then
+                Dim gaussianRange = LinearModelRange()
+                CompareResults(SharedAnalysisApplicationService.Run(descriptor.Id, gaussianRange, options),
+                    SharedAnalysisApplicationService.Run(descriptor.Id, AdmitGaussianIdentity(gaussianRange), options), descriptor.Id)
+                Continue For
+            End If
             If descriptor.Id = AnalysisIds.LinearModel Then
                 Dim lmRange = LinearModelRange()
                 CompareResults(SharedAnalysisApplicationService.Run(descriptor.Id, lmRange, options),
@@ -157,6 +163,7 @@ Public Class AnalysisHandlerRegistryTests
             If descriptor.Id = AnalysisIds.LinearModel Then admitted = AdmitLinearModel(LinearModelRange())
             If descriptor.Id = AnalysisIds.Gee Then admitted = AdmitGee(GeeRange())
             If descriptor.Id = AnalysisIds.PoissonLog Then admitted = AdmitPoissonLog(LinearModelRange())
+            If descriptor.Id = AnalysisIds.GaussianIdentity Then admitted = AdmitGaussianIdentity(LinearModelRange())
             If TypeOf descriptor.CreateDefaultOptions() Is CategoricalLogitOptions Then
                 admitted = AdmitCategoricalLogit(CategoricalLogitRange(), descriptor.CreateDefaultOptions())
             End If
@@ -214,6 +221,12 @@ Public Class AnalysisHandlerRegistryTests
 
     Private Shared Function AdmitPoissonLog(range As SpreadsheetRangeData) As PreparedPoissonLogInput
         Dim prepared = PoissonLogApplicationService.Prepare(range, New SpreadsheetModelParseOptions With {.Missing = SpreadsheetIncompleteObservationPolicy.Skip})
+        Assert.IsTrue(prepared.Success)
+        Return prepared.Data
+    End Function
+
+    Private Shared Function AdmitGaussianIdentity(range As SpreadsheetRangeData) As PreparedGaussianIdentityInput
+        Dim prepared = GaussianIdentityApplicationService.Prepare(range, New SpreadsheetModelParseOptions With {.Missing = SpreadsheetIncompleteObservationPolicy.Skip})
         Assert.IsTrue(prepared.Success)
         Return prepared.Data
     End Function
@@ -364,8 +377,8 @@ Public Class AnalysisHandlerRegistryTests
 
     <TestMethod>
     Public Sub DocumentationOnlyMethodsCannotDispatch()
-        Assert.AreEqual(76, GeneratedMethodMetadata.All.Count)
-        Assert.AreEqual(41, AnalysisCatalog.All.Count)
+        Assert.AreEqual(77, GeneratedMethodMetadata.All.Count)
+        Assert.AreEqual(42, AnalysisCatalog.All.Count)
         Dim docsOnly As AnalysisMethodMetadata = GeneratedMethodMetadata.All.First(Function(m) m.AnalysisId Is Nothing)
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         Assert.ThrowsException(Of NotSupportedException)(
@@ -494,7 +507,8 @@ Public Class AnalysisHandlerRegistryTests
                     Dim y As Object = b.Values(row, col)
                     Dim tag As String = description & " table=" & t.ToString(CultureInfo.InvariantCulture) &
                         " cell=" & row.ToString(CultureInfo.InvariantCulture) & "," & col.ToString(CultureInfo.InvariantCulture)
-                    If ((description = AnalysisIds.PoissonLog AndAlso t = 0) OrElse (description = AnalysisIds.Gee AndAlso t = 1)) AndAlso col = 0 AndAlso row >= a.RowCount - a.FooterRows AndAlso
+                    If (((description = AnalysisIds.PoissonLog OrElse description = AnalysisIds.GaussianIdentity) AndAlso t = 0) OrElse
+                        (description = AnalysisIds.Gee AndAlso t = 1)) AndAlso col = 0 AndAlso row >= a.RowCount - a.FooterRows AndAlso
                         TypeOf x Is String AndAlso DirectCast(x, String).StartsWith("Computational time: ", StringComparison.Ordinal) Then
                         Dim elapsedPattern As String = "^Computational time: [0-9]+(?:[.,][0-9]+)?(?:E[+-][0-9]+)? seconds[.]$"
                         StringAssert.Matches(DirectCast(x, String), New System.Text.RegularExpressions.Regex(elapsedPattern), tag)

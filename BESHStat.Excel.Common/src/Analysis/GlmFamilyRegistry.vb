@@ -125,16 +125,16 @@ Public NotInheritable Class GlmFamilyRegistry
         Return fault.Message
     End Function
 
-    ''' <summary>Tests the single production workflow independently of contract recognition.</summary>
+    ''' <summary>Tests execution availability independently of the broader family and link contract.</summary>
     Public Shared Function OfficeFault(id As String, link As RegressionLink?) As RegressionDiagnostic
         Dim specification = Find(id)
         If specification Is Nothing Then Return Fault("family.unknown", "options.family", "Select a recognized GLM family.")
         Dim issue = CheckLink(specification, link)
         If issue IsNot Nothing Then Return issue
-        If id <> PoissonId OrElse link.GetValueOrDefault(specification.DefaultLink.GetValueOrDefault()) <> RegressionLink.Log Then
-            Return Fault("workflow.unavailable", "options.family", "Only Poisson with a log link is available in this Office workflow.")
-        End If
-        Return Nothing
+        Dim selected = link.GetValueOrDefault(specification.DefaultLink.GetValueOrDefault())
+        If (id = PoissonId AndAlso selected = RegressionLink.Log) OrElse
+           (id = GaussianId AndAlso selected = RegressionLink.Identity) Then Return Nothing
+        Return Fault("workflow.unavailable", "options.family", "Office supports Poisson with a log link and Gaussian with an identity link.")
     End Function
 
     ''' <summary>Bind the shared request profile. Host adapters supply their own existing defaults when they differ.</summary>

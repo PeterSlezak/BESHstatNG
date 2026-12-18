@@ -1166,6 +1166,14 @@ methods:
     analysisTitle: Intraclass Correlation Coefficients
   categories:
   - Agreement
+officeMethods:
+- key: GaussianIdentityGLM
+  analysisId: regression.gaussian-identity
+  title: Gaussian GLM (identity link)
+  slug: gaussian-identity-glm-office
+  short: Fit continuous responses with a Gaussian identity-link GLM, optional prior weights and additive offsets.
+  categories:
+  - Regression
 categories:
 - name: Assumptions
   items:

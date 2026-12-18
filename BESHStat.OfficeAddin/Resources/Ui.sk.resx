@@ -661,4 +661,13 @@
   <data name="RegressionDiagnosticPlots" xml:space="preserve"><value>Diagnostické grafy a ich zdrojové hodnoty</value></data>
   <data name="RegressionPredictionRange" xml:space="preserve"><value>Rozsah nových predikcií (voliteľné)</value></data>
   <data name="RegressionPredictionHeaders" xml:space="preserve"><value>Použite pôvodné názvy prediktorov a offsetu. Prázdne pole použije len pôvodné pozorovania.</value></data>
+  <data name="GaussianIdentityTitle" xml:space="preserve"><value>Gaussovský GLM (identická väzba)</value></data>
+  <data name="GaussianIdentityOffset" xml:space="preserve"><value>Aditívny posun (v jednotkách odozvy)</value></data>
+  <data name="GaussianIdentityValidate" xml:space="preserve"><value>Overiť vstup Gaussovského GLM</value></data>
+  <data name="GaussianIdentityWeight" xml:space="preserve"><value>Nezáporná apriórna váha (voliteľná)</value></data>
+  <data name="GaussianIdentityFitUnavailable" xml:space="preserve"><value>Gaussovský GLM neposkytol výsledok so spoľahlivou inferenciou.</value></data>
+  <data name="GaussianIdentityWorkerStartup" xml:space="preserve"><value>Výpočet Gaussovského GLM na pozadí sa nespustil. Skúste ho znova.</value></data>
+  <data name="GaussianIdentityWorkerTimeout" xml:space="preserve"><value>Výpočet Gaussovského GLM prekročil časový limit. Zmenšite výber alebo zjednodušte model.</value></data>
+  <data name="GaussianIdentityWorkerBudget" xml:space="preserve"><value>Vstup Gaussovského GLM prekračuje limit. Zmenšite výber alebo zjednodušte model.</value></data>
+  <data name="GaussianIdentityWorkerFailed" xml:space="preserve"><value>Výpočet Gaussovského GLM na pozadí neposkytol použiteľný výsledok. Skúste znova alebo overte jednoduchší model.</value></data>
 </root>

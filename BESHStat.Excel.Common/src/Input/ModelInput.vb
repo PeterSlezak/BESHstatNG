@@ -32,6 +32,12 @@ Imports System.Collections.ObjectModel
         Friend Property WeightColumnIndex As Integer = -1
         Friend Property OffsetColumnIndex As Integer = -1
         Friend Property PoissonLogDesign As Boolean
+        Friend Property GaussianIdentityDesign As Boolean
+        Friend ReadOnly Property UsesGlmDesign As Boolean
+            Get
+                Return PoissonLogDesign OrElse GaussianIdentityDesign
+            End Get
+        End Property
         Friend Property GeeRoles As GeeRangeRoles
         Friend Property CategoricalLogit As CategoricalLogitKind?
         Friend Property Cancellation As Threading.CancellationToken
@@ -92,7 +98,7 @@ Imports System.Collections.ObjectModel
         Private ReadOnly _rows As ReadOnlyCollection(Of SpreadsheetModelSourceRow)
         Private ReadOnly _categories As ReadOnlyCollection(Of SpreadsheetModelCategoricalColumn)
         Friend Property LinearDesign As LinearModelDesign
-        Friend Property CountDesign As PoissonLogModelDesign
+        Friend Property CountDesign As GlmModelDesign
         Friend Property GeeDesign As GeeRangeDesign
         Friend Property CategoricalLogitDesign As CategoricalLogitDesign
         Friend Property PredictionDesign As RegressionPredictionDesign

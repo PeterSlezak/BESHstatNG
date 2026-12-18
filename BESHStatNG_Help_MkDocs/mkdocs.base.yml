@@ -88,6 +88,7 @@ nav:
     - Multiple Linear Regression (LM): methods/multiple-linear-regression-lm.md
     - Regression predictions and diagnostics in Office: methods/regression-diagnostics-office.md
     - Generalized Linear Models (GLM): methods/generalized-linear-models-glm.md
+    - Gaussian GLM (identity link) in Office: methods/gaussian-identity-glm-office.md
     - Negative Binomial Regression (NB2): methods/negative-binomial-regression-nb2.md
     - Generalized Estimating Equations (GEE): methods/generalized-estimating-equations-gee.md
     - Mixed Models for Repeated Measures (MMRM):

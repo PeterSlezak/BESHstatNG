@@ -64,13 +64,15 @@ Imports System.Linq
             If offsetColumn < -1 OrElse offsetColumn >= frame.ColumnCount OrElse
                 (offsetColumn >= 0 AndAlso (offsetColumn = responseColumn OrElse offsetColumn = weightColumn OrElse predictors.Contains(offsetColumn))) Then
                 Add(issues, Nothing, "model.offset-role", SpreadsheetValidationSeverity.[Error],
-                    "Choose a separate in-range column for the log-scale offset.", "options.offset")
+                    If(config.GaussianIdentityDesign, "Choose a separate in-range column for the additive offset.",
+                       "Choose a separate in-range column for the log-scale offset."), "options.offset")
                 Return Finish(Nothing, issues)
             End If
             If gee IsNot Nothing AndAlso Not gee.CheckColumns(frame.ColumnCount, responseColumn, predictors, weightColumn, offsetColumn, issues) Then
                 Return Finish(Nothing, issues)
             End If
-            If (predictors.Count = 0 AndAlso Not emptyCategoricalDesign AndAlso (gee Is Nothing OrElse Not config.IncludeIntercept)) OrElse predictors.Distinct().Count() <> predictors.Count OrElse
+            Dim allowsInterceptOnly = config.IncludeIntercept AndAlso (config.GaussianIdentityDesign OrElse gee IsNot Nothing)
+            If (predictors.Count = 0 AndAlso Not emptyCategoricalDesign AndAlso Not allowsInterceptOnly) OrElse predictors.Distinct().Count() <> predictors.Count OrElse
                predictors.Any(Function(col) col < 0 OrElse col >= frame.ColumnCount OrElse col = responseColumn) Then
                 Add(issues, Nothing, "model.predictor-role", SpreadsheetValidationSeverity.[Error],
                     "Select unique predictor columns that do not overlap the response.", "options.predictors")
@@ -102,7 +104,7 @@ Imports System.Linq
             Dim spec As Global.BESHStatNG.Core.RegressionFormulaDesignSpec = Nothing
             Dim formulaError As String = Nothing
             Try
-                If (gee IsNot Nothing OrElse categoryModel) AndAlso predictors.Count = 0 AndAlso
+                If (gee IsNot Nothing OrElse categoryModel OrElse config.GaussianIdentityDesign) AndAlso predictors.Count = 0 AndAlso
                     (String.IsNullOrWhiteSpace(config.FormulaText) OrElse config.FormulaText = "1") Then
                     spec = New RegressionFormulaDesignSpec With {.NormalizedFormulaText = "1"}
                 Else
@@ -133,7 +135,7 @@ Imports System.Linq
                 End If
             Next
             For p As Integer = 0 To predictors.Count - 1
-                If (config.UseLinearModelDesign OrElse config.PoissonLogDesign OrElse gee IsNot Nothing OrElse categoryModel) AndAlso factorKeys.Contains(keys(p)) Then categories.Add(predictors(p))
+                If (config.UseLinearModelDesign OrElse config.UsesGlmDesign OrElse gee IsNot Nothing OrElse categoryModel) AndAlso factorKeys.Contains(keys(p)) Then categories.Add(predictors(p))
                 If required.Contains(keys(p)) AndAlso categories.Contains(predictors(p)) AndAlso Not factorKeys.Contains(keys(p)) Then
                     Add(issues, Nothing, "model.factor-required", SpreadsheetValidationSeverity.[Error],
                         "Categorical predictor '" & names(p) & "' must use factor(...) in the formula.", "options.formula")
@@ -182,10 +184,10 @@ Imports System.Linq
                     ReadNumeric(weightCell, config.CellPolicy, issues, "weights", weight, missingWeight, invalidWeight)
                     If missingWeight Then missingFields.Add(frame.Columns(weightColumn).Name)
                     If Not missingWeight AndAlso Not invalidWeight AndAlso
-                        (weight < 0.0R OrElse (Not config.PoissonLogDesign AndAlso gee Is Nothing AndAlso Not categoryModel AndAlso weight = 0.0R)) Then
-                        Add(issues, weightCell, If(config.PoissonLogDesign OrElse gee IsNot Nothing OrElse categoryModel, "model.weight-nonnegative", "model.weight-positive"),
+                        (weight < 0.0R OrElse (Not config.UsesGlmDesign AndAlso gee Is Nothing AndAlso Not categoryModel AndAlso weight = 0.0R)) Then
+                        Add(issues, weightCell, If(config.UsesGlmDesign OrElse gee IsNot Nothing OrElse categoryModel, "model.weight-nonnegative", "model.weight-positive"),
                             SpreadsheetValidationSeverity.[Error],
-                            If(config.PoissonLogDesign OrElse gee IsNot Nothing OrElse categoryModel, "Enter a nonnegative weight.", "Enter a strictly positive weight."), "weights")
+                            If(config.UsesGlmDesign OrElse gee IsNot Nothing OrElse categoryModel, "Enter a nonnegative weight.", "Enter a strictly positive weight."), "weights")
                         invalidWeight = True
                     End If
                     rowMissing = rowMissing OrElse missingWeight
@@ -243,7 +245,7 @@ Imports System.Linq
                     Add(issues, responseCell, If(config.Missing = SpreadsheetIncompleteObservationPolicy.Skip,
                         "model.incomplete-skipped", "model.incomplete"), severity,
                         "Incomplete model observation " & If(severity = SpreadsheetValidationSeverity.Warning, "skipped.", "is not permitted."), "rows")
-                    If config.UseLinearModelDesign OrElse config.PoissonLogDesign OrElse gee IsNot Nothing OrElse categoryModel Then omissions.Add(New LinearModelOmission(
+                    If config.UseLinearModelDesign OrElse config.UsesGlmDesign OrElse gee IsNot Nothing OrElse categoryModel Then omissions.Add(New LinearModelOmission(
                         New SpreadsheetModelSourceRow(responseCell.SelectedRow, responseCell.WorksheetRow),
                         "Missing: " & String.Join(", ", missingFields)))
                     Continue For
@@ -341,14 +343,14 @@ Imports System.Linq
 
             Dim built As Global.BESHStatNG.Core.RegressionFormulaMatrixBuildResult = Nothing
             Dim linear As LinearModelDesign = Nothing
-            Dim countDesign As PoissonLogModelDesign = Nothing
+            Dim countDesign As GlmModelDesign = Nothing
             Try
                 If config.UseLinearModelDesign Then
                     linear = LinearModelDesign.Expand(raw, keys, names, responses, frame.Columns(responseColumn).Name,
                         spec, config, levels, weights, omissions)
                     built = linear.Expanded
-                ElseIf config.PoissonLogDesign Then
-                    countDesign = PoissonLogModelDesign.Expand(raw, keys, names, spec, config.IncludeIntercept, levels,
+                ElseIf config.UsesGlmDesign Then
+                    countDesign = GlmModelDesign.Expand(raw, keys, names, spec, config.IncludeIntercept, levels,
                         config,
                         If(weightColumn < 0, Nothing, frame.Columns(weightColumn).Name), weights,
                         If(offsetColumn < 0, Nothing, frame.Columns(offsetColumn).Name), offsets, omissions)
@@ -416,7 +418,7 @@ Imports System.Linq
                 Next
             Next
             Dim rankDesign = design
-            If config.PoissonLogDesign AndAlso weightColumn >= 0 Then
+            If config.UsesGlmDesign AndAlso weightColumn >= 0 Then
                 rankDesign = DirectCast(design.Clone(), Double(,))
                 For i As Integer = 0 To n - 1
                     If weights(i) <> 0.0R Then Continue For
@@ -436,7 +438,7 @@ Imports System.Linq
                 Next
                 rank = EstimateRank(locationDesign, True) - 1
             Else
-                rank = EstimateRank(rankDesign, config.UseLinearModelDesign OrElse config.PoissonLogDesign OrElse categoryModel)
+                rank = EstimateRank(rankDesign, config.UseLinearModelDesign OrElse config.UsesGlmDesign OrElse categoryModel)
             End If
             If rank < width Then
                 Add(issues, Nothing, "model.rank-deficient", If(config.RejectRankDeficiency,
@@ -456,7 +458,7 @@ Imports System.Linq
                 frame.WorkbookId, frame.WorksheetId, frame.SelectionRevision)
             model.LinearDesign = linear
             model.CountDesign = countDesign
-            If config.UseLinearModelDesign OrElse config.PoissonLogDesign OrElse categoryModel OrElse gee IsNot Nothing Then
+            If config.UseLinearModelDesign OrElse config.UsesGlmDesign OrElse categoryModel OrElse gee IsNot Nothing Then
                 model.PredictionDesign = New RegressionPredictionDesign(
                     RegressionEffectModel.FromProjection(spec.EffectItems, spec.TermSpecs, config.IncludeIntercept),
                     keys, If(offsetColumn < 0, Nothing, frame.Columns(offsetColumn).Name),

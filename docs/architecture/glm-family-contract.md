@@ -1,6 +1,6 @@
 # Shared GLM family contract
 
-The Office task pane offers Poisson with a log link through `regression.poisson-log`. The range and prepared-design Run registrations use the same Common family binder. The Office catalog, typed Run registry, and editor registry continue to define executable workflows. The seven semantic IDs below identify Common contracts.
+The Office task pane offers Poisson with a log link through `regression.poisson-log` and Gaussian with an identity link through `regression.gaussian-identity`. Their range and prepared-design Run registrations use the Common family binder. The catalog, typed Run registry and editor registry define executable workflows. The seven semantic IDs below identify Common contracts.
 
 ## Families and links
 
@@ -9,7 +9,7 @@ The generic links come from Core `Family.testLink` over the existing `Regression
 | Common ID | Native dialog and worksheet links | Typed response and options | Office workflow and roadmap |
 | --- | --- | --- | --- |
 | `glm.poisson` | Log (default), Identity, Sqrt, Power. The generic Core family admits nonnegative responses. | Log uses the Office whole-count rule `0 <= y < 2^53`. Other typed links retain the generic family domain. Unit scale. | Log has both Run registrations and a fixed editor (06.02). Other links have no Office activation batch specified. |
-| `glm.gaussian` | Identity (default), Log, Sqrt, Inverse, Power. | Finite continuous response and existing Pearson scale convention. A requested link can still be numerically infeasible on a particular design. | Deferred. 06.07 specifies Gaussian/identity reporting. |
+| `glm.gaussian` | Identity (default), Log, Sqrt, Inverse, Power. | Finite continuous response and existing Pearson scale convention. A requested link can still be numerically infeasible on a particular design. | Office runs Identity through its two typed routes and dedicated editor. Other links remain recognized family contracts. [Gaussian GLM Office architecture](gaussian-identity-office.md) |
 | `glm.binomial` | Logit (default), Probit, Log, Identity. Windows can request separate binary classification output. | Finite response in `[0,1]` and unit scale. Explicit binary events and classification require exact 0/1. Proportions and prior weights have distinct semantics. The grouped-trial role is unavailable because the existing request has no trial denominator or success-count mapping. | Deferred to 06.10. |
 | `glm.gamma` | Inverse (default), Log, Identity, Sqrt, Power. Native generic admission permits zero. | Positive continuous response and existing Pearson scale. At `y=0`, `mu=1`, Core admits the observation but produces infinite deviance. The strict contract requires `y>0`. | Deferred to 06.11. |
 | `glm.negative-binomial` | Fixed-dispersion generic GLM. Log (default), Identity, Power. Native uses 1 when no valid dispersion override is read. Worksheet default is 1. | Nonnegative finite response under generic Core admission, unit scale, and positive fixed shape/dispersion parameter with default 1. Confidence alpha is separate. | Recognized internal contract. No Office activation batch specified. |
@@ -40,7 +40,7 @@ The binder returns the first blocking diagnostic. It resolves the ID and input e
 | --- | --- | --- |
 | Contract identity | `regression.family.unknown` | `options.family`. Select a supported semantic ID or a defined family enum. |
 | Envelope and pair | `regression.payload.invalid`, `regression.link.unknown`, `regression.link.incompatible` | Supply a typed request. A present link is checked before matching the request kind and family. ZIP forbids a selectable link. |
-| Execution availability | `regression.workflow.unavailable` | Office permits only Poisson/log. NB2 nonlog links and grouped trials identify their unavailable field during binding. |
+| Execution availability | `regression.workflow.unavailable` | Office permits Poisson/log and Gaussian/identity. NB2 nonlog links and grouped trials identify their unavailable field during binding. |
 | Forbidden fields | `regression.options.forbidden` | Clear the specified field. Power, fixed dispersion, EM controls and binomial classification fields have family or feature-specific scope. |
 | Scalar and role checks | `regression.value.required`, `regression.numeric.nonfinite`, `regression.value.domain`, `regression.roles.incompatible` | Supply the finite power value, clear incompatible roles or supply the required domain. Existing validation has field-specific `regression.options.*` codes for ranges such as alpha and iterations. |
 | Data, alignment and dimensions | `regression.primary.*`, `regression.logistic.*`, `regression.weights.*`, `regression.offset.*`, `regression.dimensions`, `poisson-log.count` | Provide the expected shape, consistent source IDs and role vectors, finite data and valid family responses. The existing Common validator checks dimensions and finiteness before strict Gamma, NB2 and Poisson/log checks. |

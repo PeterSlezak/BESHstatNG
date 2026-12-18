@@ -267,6 +267,7 @@ Imports System.Globalization
             Dim sampleSize As SampleSizePreparedResult = Nothing
             Dim linearModel As LinearModelAnalysisResult = Nothing
             Dim generalizedModel As GeneralizedLinearModelResult = Nothing
+            Dim gaussian As GaussianIdentityResult = Nothing
             Dim gee As GeeAnalysisResult = Nothing
             Dim categoricalLogit As CategoricalLogitResult = Nothing
             If source.TypedDetail IsNot Nothing Then
@@ -288,6 +289,7 @@ Imports System.Globalization
                 source.TypedDetail.TryGet(sampleSize)
                 source.TypedDetail.TryGet(linearModel)
                 source.TypedDetail.TryGet(generalizedModel)
+                source.TypedDetail.TryGet(gaussian)
                 source.TypedDetail.TryGet(gee)
                 source.TypedDetail.TryGet(categoricalLogit)
             End If
@@ -307,6 +309,7 @@ Imports System.Globalization
                 If omnibus IsNot Nothing Then id = PortableOutputCodec.OmnibusTableId(omnibus.Method, table.Index)
                 If linearModel IsNot Nothing Then id = linearModel.TableKey(table.Index)
                 If generalizedModel IsNot Nothing Then id = generalizedModel.Tables(table.Index).Id
+                If gaussian IsNot Nothing Then id = gaussian.Tables(table.Index).Id
                 If gee IsNot Nothing Then id = gee.Tables(table.Index).Id
                 If categoricalLogit IsNot Nothing Then id = categoricalLogit.Tables(table.Index).Id
                 Dim caption = If(id = PortableOutputCodec.WilcoxonTableId,
@@ -332,6 +335,10 @@ Imports System.Globalization
             If generalizedModel?.WriteBlockReason IsNot Nothing Then
                 items.Add(New OutputDiagnosticArtifact("poisson-log-write-hold", OutputDiagnosticSeverity.Fault,
                     GeneralizedLinearModelResult.UnsafeWriteCode, generalizedModel.WriteBlockReason, "output"))
+            End If
+            If gaussian?.WriteBlockReason IsNot Nothing Then
+                items.Add(New OutputDiagnosticArtifact("gaussian-identity-write-hold", OutputDiagnosticSeverity.Fault,
+                    GaussianIdentityResult.UnsafeWriteCode, gaussian.WriteBlockReason, "output"))
             End If
             If gee?.WriteBlockReason IsNot Nothing Then
                 items.Add(New OutputDiagnosticArtifact("gee-write-hold", OutputDiagnosticSeverity.Fault,

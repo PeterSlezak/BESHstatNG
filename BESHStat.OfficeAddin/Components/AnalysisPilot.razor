@@ -91,20 +91,20 @@
                 <p><code>@gee.Model.NormalizedFormula</code></p>
             </section>
         }
-        @if (s.ValidatedPoissonLog is { } count)
+        @if ((s.ValidatedPoissonLog?.Model ?? s.ValidatedGaussianIdentity?.Model) is { } glmModel)
         {
             <section aria-label="@Text["LinearModelDesign"]">
                 <h4>@Text["LinearModelDesign"]</h4>
-                <p>@Text.Format("LinearModelDesignSummary", count.Model.ObservationCount, count.Model.MatrixRank,
-                    count.Model.ObservationCount - count.Model.MatrixRank, count.Omissions.Count)</p>
-                <p><code>@count.Model.NormalizedFormula</code></p>
+                <p>@Text.Format("LinearModelDesignSummary", glmModel.ObservationCount, glmModel.MatrixRank,
+                    glmModel.ObservationCount - glmModel.MatrixRank, s.ValidatedPoissonLog?.Omissions.Count ?? s.ValidatedGaussianIdentity!.Omissions.Count)</p>
+                <p><code>@glmModel.NormalizedFormula</code></p>
                 <details><summary>@Text["LinearModelDesignDetails"]</summary>
                     <ul>
-                    @for (var index = 0; index < count.Model.DesignColumnCount; index++)
+                    @for (var index = 0; index < glmModel.DesignColumnCount; index++)
                     {
-                        <li>@count.ColumnEffects[index] · @count.Model.PredictorNames[index]</li>
+                        <li>@((s.ValidatedPoissonLog?.ColumnEffects ?? s.ValidatedGaussianIdentity!.ColumnEffects)[index]) · @glmModel.PredictorNames[index]</li>
                     }
-                    @foreach (var factor in count.Model.CategoricalColumns)
+                    @foreach (var factor in glmModel.CategoricalColumns)
                     {
                         <li>@factor.ColumnName · @string.Join(", ", factor.Levels.Select(level =>
                             $"{level.Code.ToString("R", System.Globalization.CultureInfo.InvariantCulture)} = {level.Value.DisplayText}"))</li>

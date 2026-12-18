@@ -4,16 +4,16 @@ using BESHStatNG.Excel.Common;
 
 namespace BESHStat.OfficeAddin.Services;
 
-internal enum BasicRegressionKind { Linear = 1, PoissonLog = 2 }
+internal enum BasicRegressionKind { Linear = 1, PoissonLog = 2, GaussianIdentity = 3 }
 
 internal sealed record BasicRegressionWorkerRequest(int Version, GeeWorkerShape Shape, BasicRegressionKind Kind,
     SpreadsheetRangeData Source, SpreadsheetModelParseOptions? Model, SpreadsheetRangeData? Prediction,
-    BasicLinearOptions? Linear, BasicPoissonOptions? Count, int Weight, int Offset);
+    BasicLinearOptions? Linear, BasicGlmOptions? Count, int Weight, int Offset, BasicGlmOptions? Gaussian = null);
 
 internal sealed record BasicLinearOptions(double Alpha, LinearModelSumOfSquares SumOfSquares, bool Residuals, bool Covariance,
     bool FittedOutput, bool Plots);
 
-internal sealed record BasicPoissonOptions(double Alpha, int Iterations, double Tolerance, bool Residuals, bool Covariance,
+internal sealed record BasicGlmOptions(double Alpha, int Iterations, double Tolerance, bool Residuals, bool Covariance,
     bool IterationDetails, double[]? InitialValues, bool FittedOutput, bool Plots);
 
 internal static class RegressionWorkerPrediction
@@ -48,6 +48,11 @@ internal static class BasicRegressionWorkerContract
                 new BasicRegressionWorkerRequest(1, shape, BasicRegressionKind.PoissonLog, source, model, prediction, null,
                     new(count.Alpha, count.MaximumIterations, count.Epsilon, count.Residuals, count.Covariance,
                         count.IterationDetails, count.InitialValues?.ToArray(), presentation.Fitted, presentation.Plots), weight, offset),
+            GaussianIdentityAnalysisOptions gaussian when gaussian.Family == RegressionFamily.Gaussian &&
+                gaussian.Link == RegressionLink.Identity =>
+                new BasicRegressionWorkerRequest(1, shape, BasicRegressionKind.GaussianIdentity, source, model, prediction, null,
+                    null, weight, offset, new(gaussian.Alpha, gaussian.MaximumIterations, gaussian.Epsilon, gaussian.Residuals,
+                        gaussian.Covariance, gaussian.IterationDetails, gaussian.InitialValues?.ToArray(), presentation.Fitted, presentation.Plots)),
             _ => throw new JsonException()
         };
         var wire = JsonSerializer.Serialize(request, Json.BasicRegressionWorkerRequest);
@@ -64,8 +69,11 @@ internal static class BasicRegressionWorkerContract
             (request.Model is null && (request.Weight != -1 || request.Offset != -1)) ||
             request.Kind switch
             {
-                BasicRegressionKind.Linear => request.Linear is null || request.Count is not null || request.Offset != -1,
-                BasicRegressionKind.PoissonLog => request.Count is null || request.Linear is not null || request.Count.InitialValues is { Length: > 128 },
+                BasicRegressionKind.Linear => request.Linear is null || request.Count is not null || request.Gaussian is not null || request.Offset != -1,
+                BasicRegressionKind.PoissonLog => request.Count is null || request.Gaussian is not null || request.Linear is not null ||
+                    request.Count.InitialValues is { Length: > 128 },
+                BasicRegressionKind.GaussianIdentity => request.Gaussian is null || request.Count is not null || request.Linear is not null ||
+                    request.Gaussian.InitialValues is { Length: > 128 },
                 _ => true
             }) throw new JsonException();
         GeeWorkerContract.ValidateRange(request.Source);
@@ -74,7 +82,13 @@ internal static class BasicRegressionWorkerContract
 
     internal static OutputDocument Compute(BasicRegressionWorkerRequest request)
     {
-        var id = request.Kind == BasicRegressionKind.Linear ? AnalysisIds.LinearModel : AnalysisIds.PoissonLog;
+        var id = request.Kind switch
+        {
+            BasicRegressionKind.Linear => AnalysisIds.LinearModel,
+            BasicRegressionKind.PoissonLog => AnalysisIds.PoissonLog,
+            BasicRegressionKind.GaussianIdentity => AnalysisIds.GaussianIdentity,
+            _ => throw new JsonException()
+        };
         try
         {
             var prediction = RegressionWorkerPrediction.Bind(request.Prediction);
@@ -82,6 +96,10 @@ internal static class BasicRegressionWorkerContract
             if (request.Linear is { } linear)
                 options = new LinearModelAnalysisOptions(linear.Alpha, linear.SumOfSquares, linear.Residuals, linear.Covariance)
                     .WithDiagnostics(new(linear.FittedOutput, linear.Plots)).WithPrediction(prediction);
+            else if (request.Gaussian is { } gaussian)
+                options = new GaussianIdentityAnalysisOptions(gaussian.Alpha, gaussian.Iterations, gaussian.Tolerance,
+                    gaussian.Residuals, gaussian.Covariance, gaussian.IterationDetails, gaussian.InitialValues)
+                    .WithDiagnostics(new(gaussian.FittedOutput, gaussian.Plots)).WithPrediction(prediction);
             else
             {
                 var count = request.Count!;
@@ -94,6 +112,12 @@ internal static class BasicRegressionWorkerContract
             if (request.Kind == BasicRegressionKind.Linear)
             {
                 var prepared = LinearModelApplicationService.Prepare(request.Source, request.Model, request.Weight);
+                return prepared.Success ? OutputDocument.FromPreparedAnalysis(SharedAnalysisApplicationService.RunDocument(id, prepared.Data, options))
+                    : RegressionWorkerPrediction.Faults(id, prepared.Validation);
+            }
+            if (request.Kind == BasicRegressionKind.GaussianIdentity)
+            {
+                var prepared = GaussianIdentityApplicationService.Prepare(request.Source, request.Model, request.Weight, request.Offset);
                 return prepared.Success ? OutputDocument.FromPreparedAnalysis(SharedAnalysisApplicationService.RunDocument(id, prepared.Data, options))
                     : RegressionWorkerPrediction.Faults(id, prepared.Validation);
             }

@@ -6,7 +6,7 @@ Imports System.Globalization
 Imports System.Linq
 Imports BESHStatNG.Core
 
-Friend NotInheritable Class PoissonLogModelDesign
+Friend NotInheritable Class GlmModelDesign
     Friend Property Expanded As RegressionFormulaMatrixBuildResult
     Friend Property Effects As RegressionEffectModel
     Friend Property ColumnEffects As IReadOnlyList(Of String)
@@ -20,16 +20,21 @@ Friend NotInheritable Class PoissonLogModelDesign
                                   spec As RegressionFormulaDesignSpec, intercept As Boolean,
                                   levels As List(Of SpreadsheetModelCategoricalColumn), options As SpreadsheetModelParseOptions,
                                   weightName As String, weights As List(Of Double), offsetName As String,
-                                  offsets As List(Of Double), omissions As List(Of LinearModelOmission)) As PoissonLogModelDesign
+                                  offsets As List(Of Double), omissions As List(Of LinearModelOmission)) As GlmModelDesign
         Dim factors = levels.ToDictionary(Function(level) "V" & level.SelectedColumn.ToString(CultureInfo.InvariantCulture), StringComparer.Ordinal)
         LinearModelDesign.CheckExpansion(spec, options, factors)
         Dim matrix(,) As Double = Nothing, labels() As String = Nothing
         Dim columnKeys As New List(Of String)
-        RegressionDesignCore.BuildExpandedPredictorMatrix(raw, keys, spec.EffectItems, spec.TermSpecs, intercept,
-            matrix, labels, Nothing, columnKeys)
+        If options.GaussianIdentityDesign AndAlso intercept AndAlso spec.EffectItems.Count = 0 Then
+            ReDim matrix(raw.GetLength(0) - 1, -1)
+            labels = Array.Empty(Of String)()
+        Else
+            RegressionDesignCore.BuildExpandedPredictorMatrix(raw, keys, spec.EffectItems, spec.TermSpecs, intercept,
+                matrix, labels, Nothing, columnKeys)
+        End If
         If matrix Is Nothing Then Throw New ArgumentException("Enter a formula that expands to at least one predictor column.")
         Dim effects = columnKeys.Select(Function(key) If(spec.TermSpecs(key).DisplayNameForCoef, key))
-        Return New PoissonLogModelDesign With {
+        Return New GlmModelDesign With {
             .Expanded = New RegressionFormulaMatrixBuildResult With {
                 .ExpandedPredictorMatrix = matrix, .ExpandedPredictorNames = labels,
                 .RequiredRawPredictorNames = spec.RequiredRawVarKeys.Select(Function(key) names(keys.IndexOf(key))).ToArray()

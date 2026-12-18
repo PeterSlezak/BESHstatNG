@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sources": {
     "ribbonSha256": "cc3bf8062eae48c388dcae6b2eb1592402689cfd5f211c44c0ded72112f16dcd",
-    "catalogSha256": "df77f13ad5cdbf16a784bd381359f8f3dbc8ad2ed31999fa86ae0dd4663ecad9"
+    "catalogSha256": "b18be1164231d5d7d5ee94523fddc1997f6823a6ba1025611e00ee13f9491437"
   },
   "categories": [
     "Assumptions",
@@ -1446,12 +1446,30 @@
       "available": false,
       "capability": "not-implemented",
       "disposition": "disabled; no execution"
+    },
+    {
+      "windowsId": "",
+      "category": "Regression",
+      "caption": "Gaussian GLM (identity link)",
+      "callback": "",
+      "catalogKey": "GaussianIdentityGLM",
+      "analysisId": "regression.gaussian-identity",
+      "kind": "method",
+      "commandId": "method.GaussianIdentityGLM",
+      "manifestId": "Besh.Office.GaussianIdentityGLM",
+      "officeGroup": "Besh.Analysis2",
+      "function": "BeshGaussianIdentity",
+      "destination": "analysis",
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "Office-only editor; explicit Run/Write"
     }
   ],
   "summary": {
     "buttons": 84,
     "methodOccurrences": 79,
     "methods": 76,
+    "officeOnlyMethods": 1,
     "utilities": 5,
     "categories": 12
   },

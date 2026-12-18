@@ -55,11 +55,17 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     private readonly IGeeBackgroundExecution? geeBackground;
     private string? geeSnapshot;
     private RegressionPredictionRequest? predictionRequest;
-    private bool UseRegressionWorker => (IsGee || IsCategoricalLogit || draft is RegressionModelOptionDraft
+    private bool UseRegressionWorker => (IsGee || IsCategoricalLogit || IsGaussianIdentity || draft is RegressionModelOptionDraft
         { FittedOutput: true } or RegressionModelOptionDraft { DiagnosticPlots: true } ||
         IsRegressionModel && PredictionReference.Text.Length != 0) && (OperatingSystem.IsBrowser() || geeBackground?.UsesWorker == true);
-    private string WorkerStatus(string code) => IsCategoricalLogit && code.StartsWith("gee.worker.", StringComparison.Ordinal)
-        ? "categorical-logit.worker." + code["gee.worker.".Length..] : code;
+    private string WorkerStatus(string code)
+    {
+        const string prefix = "gee.worker.";
+        if (!code.StartsWith(prefix, StringComparison.Ordinal)) return code;
+        if (IsCategoricalLogit) return "categorical-logit.worker." + code[prefix.Length..];
+        if (IsGaussianIdentity) return "gaussian-identity.worker." + code[prefix.Length..];
+        return code;
+    }
     private GroupedNumericData? grouped;
     private SpreadsheetPairedNumericInput? paired;
     private BlockedSubjectPreparation? blocked;
@@ -113,6 +119,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public PreparedGeeInput? ValidatedGee => Current ? regressionModel as PreparedGeeInput : null;
     public PreparedCategoricalLogitInput? ValidatedCategoricalLogit => Current ? regressionModel as PreparedCategoricalLogitInput : null;
     public PreparedPoissonLogInput? ValidatedPoissonLog => Current ? regressionModel as PreparedPoissonLogInput : null;
+    public PreparedGaussianIdentityInput? ValidatedGaussianIdentity => Current ? regressionModel as PreparedGaussianIdentityInput : null;
     public string? AgreementRunFaultMessage => IsDeming || IsBlandAltman || IsKappa || IsLin || IsRankPair || IsRegressionModel ? result?.Faults.FirstOrDefault()?.Message : null;
     public string? AgreementWriteBlockReason
     {
@@ -120,7 +127,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         {
             if (IsRegressionModel) return document?.Artifacts.OfType<OutputDiagnosticArtifact>().FirstOrDefault(
                 diagnostic => diagnostic.Code is "gee.unsafe-write" or "categorical-logit.unsafe-write" or
-                "linear-model.unsafe-write" or "poisson-log.unsafe-write")?.Message;
+                "linear-model.unsafe-write" or "poisson-log.unsafe-write" or "gaussian-identity.unsafe-write")?.Message;
             if (result?.TypedDetail is not { } detail) return null;
             KendallCorrelationAnalysisResult? kendall = null;
             TheilSenAnalysisResult? theilSen = null;
@@ -201,6 +208,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                         : IsAgreementInput ? typeof(PreparedAgreementIcc) : IsBlockedInput ? typeof(BlockedSubjectPreparation)
                         : IsLinearModel ? typeof(PreparedLinearModelInput)
                         : IsPoissonLog ? typeof(PreparedPoissonLogInput)
+                        : IsGaussianIdentity ? typeof(PreparedGaussianIdentityInput)
                         : IsGee ? typeof(PreparedGeeInput)
                         : IsCategoricalLogit ? typeof(PreparedCategoricalLogitInput)
                         : IsPairedInput ? typeof(SpreadsheetPairedNumericInput) : typeof(GroupedNumericData)));
@@ -264,6 +272,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public bool IsGee => draft is GeeOptionDraft;
     public bool IsCategoricalLogit => draft is CategoricalLogitOptionDraft;
     public bool IsPoissonLog => draft is PoissonLogOptionDraft;
+    public bool IsGaussianIdentity => draft is GaussianIdentityOptionDraft;
     public bool IsRegressionModel => draft is RegressionModelOptionDraft;
     public bool RequiresExplicitInspection => IsBlockedInput || IsCategoricalInput || IsAgreementInput || IsScalarInput || IsRankPair || IsRegressionModel;
     public RangeReferenceState FirstPairedReference => CategoryReference;
@@ -664,6 +673,13 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             model = parsed.Data?.Model;
             validation = parsed.Validation;
         }
+        else if (options is GaussianIdentityOptionDraft gaussian)
+        {
+            var parsed = GaussianIdentityApplicationService.Prepare(snapshot, config, gaussian.Weight, gaussian.Offset, token);
+            prepared = parsed.Data;
+            model = parsed.Data?.Model;
+            validation = parsed.Validation;
+        }
         else
         {
             var parsed = LinearModelApplicationService.Prepare(snapshot, config, options.Weight, token);
@@ -679,8 +695,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         {
             var levels = model.CategoricalColumns;
             options.CaptureLevels(levels);
-            if (options is PoissonLogOptionDraft poisson && !poisson.StartsMatch(model.DesignColumnCount))
-                issues.Add(new("poisson-log.starts-count", "options.starts", 0, 0, 0, 0) {
+            if (options is GlmOptionDraft glm && !glm.StartsMatch(model.DesignColumnCount))
+                issues.Add(new(IsGaussianIdentity ? "gaussian-identity.starts-count" : "poisson-log.starts-count", "options.starts", 0, 0, 0, 0) {
                     Message = "Enter one starting value for each expanded coefficient, including the intercept when selected."
                 });
             if (!spec.ManualFormula && spec.Factors.Any(column => spec.ReferenceKey(column) is { } key &&
@@ -736,7 +752,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                     (CategoricalLogitOptions)categoricalLogitOptions.WithPrediction(prediction));
                 else workerInput = BasicRegressionWorkerContract.Capture(snapshot, config,
                     ((RegressionSpreadsheetAnalysisOptions)options.Snapshot()).WithPrediction(prediction), options.Weight,
-                    options is PoissonLogOptionDraft countOptions ? countOptions.Offset : -1);
+                    options is GlmOptionDraft glmOptions ? glmOptions.Offset : -1);
             }
             catch (System.Text.Json.JsonException) { Code = WorkerStatus("gee.worker.input-budget"); return; }
         }
@@ -1202,10 +1218,10 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                 diagnostics.Where(i => i.Severity == OutputDiagnosticSeverity.Warning)
                     .Select(i => new AnalysisWarning(i.Code, i.Message, i.FieldPath)),
                 diagnostics.Where(i => i.Severity == OutputDiagnosticSeverity.Fault &&
-                    i.Code is not ("gee.unsafe-write" or "categorical-logit.unsafe-write" or "linear-model.unsafe-write" or "poisson-log.unsafe-write"))
+                    i.Code is not ("gee.unsafe-write" or "categorical-logit.unsafe-write" or "linear-model.unsafe-write" or "poisson-log.unsafe-write" or "gaussian-identity.unsafe-write"))
                     .Select(i => new AnalysisFault(i.Code, i.Message, i.FieldPath)));
         }
-        else if (IsGee || IsCategoricalLogit)
+        else if (IsGee || IsCategoricalLogit || IsGaussianIdentity)
             computed = await Task.Run(() => SharedAnalysisApplicationService.RunDocument(descriptor.Id, preparedInput, options, token), token);
         else
             computed = SharedAnalysisApplicationService.RunDocument(descriptor.Id, preparedInput, options, token);
@@ -1238,7 +1254,9 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         var logitFailure = IsCategoricalLogit && AgreementWriteBlockReason is not null ? computed.Warnings.FirstOrDefault(warning =>
             warning.Code is "categorical-logit.nonconverged" or "categorical-logit.inference-unavailable" or
             "categorical-logit.fit-unavailable" or "categorical-logit.output-budget") : null;
-        Code = computed.Faults.Count == 0 ? geeFailure?.Code ?? logitFailure?.Code ?? "analysis.completed" : computed.Faults[0].Code;
+        var gaussianFailure = IsGaussianIdentity && AgreementWriteBlockReason is not null ? computed.Warnings.FirstOrDefault(warning =>
+            warning.Code is "gaussian-identity.fit-unavailable" or "gaussian-identity.inference-unavailable" or "regression.diagnostics.table-budget") : null;
+        Code = computed.Faults.Count == 0 ? geeFailure?.Code ?? logitFailure?.Code ?? gaussianFailure?.Code ?? "analysis.completed" : computed.Faults[0].Code;
         await ReportAsync(computed.Faults.Count == 0 ? "diagnostic.analysis.completed" : "diagnostic.run.failed", "analysis");
     });
 

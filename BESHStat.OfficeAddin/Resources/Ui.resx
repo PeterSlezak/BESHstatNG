@@ -661,4 +661,13 @@
   <data name="RegressionDiagnosticPlots" xml:space="preserve"><value>Diagnostic charts and their source values</value></data>
   <data name="RegressionPredictionRange" xml:space="preserve"><value>New prediction range (optional)</value></data>
   <data name="RegressionPredictionHeaders" xml:space="preserve"><value>Use the training predictor and offset headers. Leave blank for training observations only.</value></data>
+  <data name="GaussianIdentityTitle" xml:space="preserve"><value>Gaussian GLM (identity link)</value></data>
+  <data name="GaussianIdentityOffset" xml:space="preserve"><value>Additive offset (response units)</value></data>
+  <data name="GaussianIdentityValidate" xml:space="preserve"><value>Validate Gaussian input</value></data>
+  <data name="GaussianIdentityWeight" xml:space="preserve"><value>Nonnegative prior weight (optional)</value></data>
+  <data name="GaussianIdentityFitUnavailable" xml:space="preserve"><value>The Gaussian GLM did not produce a fit with reliable inference.</value></data>
+  <data name="GaussianIdentityWorkerStartup" xml:space="preserve"><value>The Gaussian GLM worker could not start. Retry the run.</value></data>
+  <data name="GaussianIdentityWorkerTimeout" xml:space="preserve"><value>The Gaussian GLM run reached its time limit. Select less data or simplify the model and retry.</value></data>
+  <data name="GaussianIdentityWorkerBudget" xml:space="preserve"><value>The Gaussian GLM input exceeds the background limit. Reduce the selection or simplify the model.</value></data>
+  <data name="GaussianIdentityWorkerFailed" xml:space="preserve"><value>The Gaussian GLM worker could not return a usable result. Retry or validate a simpler model.</value></data>
 </root>

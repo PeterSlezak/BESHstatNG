@@ -48,6 +48,7 @@ public sealed class AnalysisEditorRegistry
         Register<MultinomialLogitOptions, MultinomialLogitDraft, MultinomialLogitEditor>("regression.multinomial-logit.options.v1", o => new(o));
         Register<OrdinalLogitOptions, OrdinalLogitDraft, OrdinalLogitEditor>("regression.ordinal-logit.options.v1", o => new(o));
         Register<PoissonLogAnalysisOptions, PoissonLogOptionDraft, PoissonLogEditor>("regression.poisson-log.options.v1", o => new(o));
+        Register<GaussianIdentityAnalysisOptions, GaussianIdentityOptionDraft, GaussianIdentityEditor>("regression.gaussian-identity.options.v1", o => new(o));
         Register<FriedmanAnalysisOptions, FriedmanOptionDraft, FriedmanEditor>("nonparametric.friedman.options.v1", o => new(o));
         Register<TwoByTwoAnalysisOptions, TwoByTwoOptionDraft, TwoByTwoEditor>("contingency.two-by-two.options.v1", o => new(o));
         Register<ProportionsAnalysisOptions, ProportionsOptionDraft, ProportionsEditor>("contingency.proportions.options.v1", o => new(o));
@@ -89,6 +90,7 @@ public sealed class AnalysisEditorRegistry
         if (descriptor.OptionsType == typeof(MultinomialLogitOptions) && descriptor.Id != AnalysisIds.MultinomialLogit) return null;
         if (descriptor.OptionsType == typeof(OrdinalLogitOptions) && descriptor.Id != AnalysisIds.OrdinalLogit) return null;
         if (descriptor.OptionsType == typeof(PoissonLogAnalysisOptions) && descriptor.Id != AnalysisIds.PoissonLog) return null;
+        if (descriptor.OptionsType == typeof(GaussianIdentityAnalysisOptions) && descriptor.Id != AnalysisIds.GaussianIdentity) return null;
         if (!registrations.TryGetValue((descriptor.OptionsSchemaId, descriptor.OptionsType), out var registration)) return null;
         try {
             var editor = registration.Create(descriptor.CreateDefaultOptions());

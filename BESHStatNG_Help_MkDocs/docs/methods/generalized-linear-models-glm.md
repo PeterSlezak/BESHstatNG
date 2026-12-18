@@ -34,6 +34,8 @@ BESH Stat NG implements GLM fitting using **iteratively reweighted least squares
 
 ## Office Poisson/log worksheet workflow
 
+Office also has a separate [Gaussian GLM (identity link)](gaussian-identity-glm-office.md) workflow for continuous responses. Its coefficient report uses estimated Pearson dispersion. The Poisson/log workflow below uses unit dispersion for counts.
+
 The Office task pane offers Poisson with a log link. The family and link settings
 described for the Windows dialog below apply to the Windows add-in. Separate
 Office workflows for Gaussian, Binomial, Gamma, NB2 and ZIP are planned.

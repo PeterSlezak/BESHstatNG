@@ -246,6 +246,10 @@ Imports System.Threading
                     AnalysisIds.PoissonLog, AddressOf PoissonLogApplicationService.RunRange, AddressOf WrapPoissonLog),
                 New TypedAnalysisHandler(Of PreparedPoissonLogInput, PoissonLogAnalysisOptions, GeneralizedLinearModelResult)(
                     AnalysisIds.PoissonLog, AddressOf PoissonLogApplicationService.Run, AddressOf WrapPoissonLog),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, GaussianIdentityAnalysisOptions, GaussianIdentityResult)(
+                    AnalysisIds.GaussianIdentity, AddressOf GaussianIdentityApplicationService.RunRange, AddressOf WrapGaussianIdentity),
+                New TypedAnalysisHandler(Of PreparedGaussianIdentityInput, GaussianIdentityAnalysisOptions, GaussianIdentityResult)(
+                    AnalysisIds.GaussianIdentity, AddressOf GaussianIdentityApplicationService.Run, AddressOf WrapGaussianIdentity),
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, FriedmanAnalysisOptions, FriedmanAnalysisResult)(
                     AnalysisIds.Friedman, Function(input, options, cancellation) RunRegisteredFriedman(PrepareBlocks(input, cancellation), options, cancellation), AddressOf WrapFriedman),
                 New TypedAnalysisHandler(Of BlockedSubjectPreparation, FriedmanAnalysisOptions, FriedmanAnalysisResult)(
@@ -485,6 +489,11 @@ Imports System.Threading
 
         Private Shared Function WrapPoissonLog(detail As GeneralizedLinearModelResult) As SpreadsheetAnalysisResult
             Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.PoissonLog, detail.Tables.Select(Function(table) table.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function WrapGaussianIdentity(detail As GaussianIdentityResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.GaussianIdentity, detail.Tables.Select(Function(table) table.Model).ToList(),
                 New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
         End Function
 

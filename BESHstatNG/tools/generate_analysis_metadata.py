@@ -39,7 +39,7 @@ def render_catalog(root: Path) -> str:
         raise ValueError('Cannot generate from invalid methods.yml:\n' + '\n'.join(problems))
     yaml_file = root / YAML_REL
     catalog = _load_yaml(yaml_file)
-    methods = catalog['methods']
+    methods = catalog['methods'] + catalog.get('officeMethods', [])
     base_url = str(catalog['site']['baseUrl']).rstrip('/')
     runtime_ids = set(_read_registered_ids(root / 'BESHStat.Excel.Common/src/Analysis/AnalysisIds.vb').values())
     published_ids = [m['analysisId'] for m in methods if m.get('analysisId')]

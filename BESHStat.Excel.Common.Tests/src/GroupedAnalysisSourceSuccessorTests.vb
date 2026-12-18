@@ -35,7 +35,15 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim poissonLog = GroupedAnalysisSourceSuccessor.AppendPoissonLogEnum(linearModel)
         Dim gee = GroupedAnalysisSourceSuccessor.AppendGeeEnum(poissonLog)
         Dim logit = GroupedAnalysisSourceSuccessor.AppendCategoricalLogitEnums(gee)
-        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), logit)
+        Dim gaussian = GroupedAnalysisSourceSuccessor.AppendGaussianIdentityEnum(logit)
+        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), gaussian)
+        Const gaussianMember As String = "        GaussianIdentity = 42" & vbLf
+        Dim gaussianText = Encoding.UTF8.GetString(gaussian)
+        Dim gaussianInsertion = gaussianText.IndexOf(gaussianMember, StringComparison.Ordinal)
+        Assert.IsTrue(gaussianInsertion >= 0)
+        Assert.AreEqual(gaussianInsertion, gaussianText.LastIndexOf(gaussianMember, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(logit, Encoding.UTF8.GetBytes(gaussianText.Remove(gaussianInsertion, gaussianMember.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendGaussianIdentityEnum(gee))
         Const logitMembers As String = "        MultinomialLogit = 40" & vbLf & "        OrdinalLogit = 41" & vbLf
         Dim logitText = Encoding.UTF8.GetString(logit)
         Dim insertion = logitText.IndexOf(logitMembers, StringComparison.Ordinal)

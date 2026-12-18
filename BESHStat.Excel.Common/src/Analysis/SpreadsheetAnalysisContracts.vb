@@ -53,6 +53,7 @@ Imports System.Collections.Generic
         Gee = 39
         MultinomialLogit = 40
         OrdinalLogit = 41
+        GaussianIdentity = 42
     End Enum
 
     ''' <summary>

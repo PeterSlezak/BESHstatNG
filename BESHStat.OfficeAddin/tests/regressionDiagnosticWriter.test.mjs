@@ -7,12 +7,18 @@ import { createProductionWriter } from "../wwwroot/js/productionWriter.mjs";
 import { pilotWorkbook } from "./helpers/pilotWorkbook.mjs";
 
 const captures = process.env.BESHSTAT_REGRESSION_DIAGNOSTICS_CAPTURES;
+const gaussianCaptures = process.env.BESHSTAT_GAUSSIAN_IDENTITY_CAPTURES;
 const pixel = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRr8AAAAASUVORK5CYII=";
 
-if (captures) for (const kind of ["linear", "poisson", "gee-ar", "multinomial", "ordinal"]) {
-    const example = JSON.parse(readFileSync(join(captures, kind + ".json"), "utf8"));
+const cohorts = [
+    ...(captures ? ["linear", "poisson", "gee-ar", "multinomial", "ordinal"].map(kind => [kind, captures]) : []),
+    ...(gaussianCaptures ? ["gaussian-unweighted", "gaussian-weighted"].map(kind => [kind, gaussianCaptures]) : [])
+];
+for (const [kind, folder] of cohorts) {
+    const example = JSON.parse(readFileSync(join(folder, kind + ".json"), "utf8"));
     const scenarios = ["approve", "decline", "changed-prediction", "changed-geometry"];
-    if (kind === "linear") scenarios.push("image-readback");
+    if (kind === "linear" || kind === "gaussian-weighted") scenarios.push("image-readback");
+    if (kind === "gaussian-weighted") scenarios.push("changed-training");
     for (const scenario of scenarios) {
         test(`regression ${kind} combined writer ${scenario}`, async () => {
             const fake = pilotWorkbook();
@@ -52,6 +58,7 @@ if (captures) for (const kind of ["linear", "poisson", "gee-ar", "multinomial", 
                     state.sheetId = source.worksheetId;
                 }
                 if (scenario === "changed-geometry") state.columnWidth = 45;
+                if (scenario === "changed-training") state.setCell(source.startRow+1,source.startColumn,1234);
                 if (scenario === "image-readback") state.plotReadbackMismatch = true;
                 const result = await writer.execute(plan,intent,{inspection,approved:scenario !== "decline"});
                 if (scenario === "image-readback") {

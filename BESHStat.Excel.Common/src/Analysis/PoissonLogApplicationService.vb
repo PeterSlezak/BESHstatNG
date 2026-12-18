@@ -231,7 +231,7 @@ Public NotInheritable Class PoissonLogApplicationService
         RegressionRequestPolicy.ConfigureUdfGlmFit(fit, request.Options)
         If starts IsNot Nothing Then fit.startParams = starts
         Try
-            fit.Fit(intercept, starts IsNot Nothing, New CancellationProgress(cancellation))
+            fit.Fit(intercept, starts IsNot Nothing, New GlmCancellationProgress(cancellation))
             cancellation.ThrowIfCancellationRequested()
             Return PoissonLogReport.Prepare(input, options, request, fit, prediction)
         Catch ex As OperationCanceledException
@@ -267,14 +267,4 @@ Public NotInheritable Class PoissonLogApplicationService
         issues.Add(New SpreadsheetValidationIssue(code, SpreadsheetValidationSeverity.Error, message, field))
     End Sub
 
-    Private NotInheritable Class CancellationProgress
-        Implements IProgressReporter
-        Private ReadOnly token As CancellationToken
-        Friend Sub New(token As CancellationToken)
-            Me.token = token
-        End Sub
-        Public Sub Report(percent As Integer, Optional message As String = Nothing) Implements IProgressReporter.Report
-            token.ThrowIfCancellationRequested()
-        End Sub
-    End Class
 End Class
