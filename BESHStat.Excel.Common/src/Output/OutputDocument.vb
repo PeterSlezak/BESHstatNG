@@ -268,6 +268,7 @@ Imports System.Globalization
             Dim linearModel As LinearModelAnalysisResult = Nothing
             Dim generalizedModel As GeneralizedLinearModelResult = Nothing
             Dim gee As GeeAnalysisResult = Nothing
+            Dim categoricalLogit As CategoricalLogitResult = Nothing
             If source.TypedDetail IsNot Nothing Then
                 source.TypedDetail.TryGet(paired)
                 source.TypedDetail.TryGet(spearman)
@@ -288,6 +289,7 @@ Imports System.Globalization
                 source.TypedDetail.TryGet(linearModel)
                 source.TypedDetail.TryGet(generalizedModel)
                 source.TypedDetail.TryGet(gee)
+                source.TypedDetail.TryGet(categoricalLogit)
             End If
             Dim items As New List(Of OutputArtifact)()
             For Each table As AnalysisTableArtifact In source.Tables
@@ -306,6 +308,7 @@ Imports System.Globalization
                 If linearModel IsNot Nothing Then id = linearModel.TableKey(table.Index)
                 If generalizedModel IsNot Nothing Then id = generalizedModel.Tables(table.Index).Id
                 If gee IsNot Nothing Then id = gee.Tables(table.Index).Id
+                If categoricalLogit IsNot Nothing Then id = categoricalLogit.Tables(table.Index).Id
                 Dim caption = If(id = PortableOutputCodec.WilcoxonTableId,
                     PortableOutputCodec.WilcoxonCaption(wilcoxon.Input.FirstName, wilcoxon.Input.SecondName), Nothing)
                 items.Add(New OutputTableArtifact(id, table.Model, caption))
@@ -333,6 +336,10 @@ Imports System.Globalization
             If gee?.WriteBlockReason IsNot Nothing Then
                 items.Add(New OutputDiagnosticArtifact("gee-write-hold", OutputDiagnosticSeverity.Fault,
                     GeeAnalysisResult.UnsafeWriteCode, gee.WriteBlockReason, "output"))
+            End If
+            If categoricalLogit?.WriteBlockReason IsNot Nothing Then
+                items.Add(New OutputDiagnosticArtifact("categorical-logit-write-hold", OutputDiagnosticSeverity.Fault,
+                    CategoricalLogitResult.UnsafeWriteCode, categoricalLogit.WriteBlockReason, "output"))
             End If
             Dim outlierWitness As PortableOutputCodec.OutlierWitness = Nothing
             Dim verifySymmetry As Boolean = False

@@ -25,18 +25,34 @@ internal static partial class GeeWorkerEntry
         finally { CoreServices.Logger = preceding; }
     }
 
+    [JSExport]
+    internal static string RunCategoricalLogit(string wire)
+    {
+        (CategoricalLogitWorkerRequest Request, CategoricalLogitOptions Options) input;
+        try { input = CategoricalLogitWorkerContract.Decode(wire); }
+        catch (JsonException) { return string.Empty; }
+        var preceding = CoreServices.Logger;
+        var fitName = input.Options.Kind == CategoricalLogitKind.Ordinal ? "OrdinalLogitModel" : "MultinomialLogtModel";
+        CoreServices.Logger = new FitSignal(fitName);
+        try { return CategoricalLogitWorkerContract.EncodeResult(CategoricalLogitWorkerContract.Compute(input.Request, input.Options)); }
+        finally { CoreServices.Logger = preceding; }
+    }
+
     [JSImport("fitEntered", "beshstat.gee.worker")]
     private static partial void FitEntered();
 
     [JSImport("fitFinished", "beshstat.gee.worker")]
     private static partial void FitFinished();
 
-    private sealed class FitSignal : IAppLogger
+    private sealed class FitSignal(string fitName = "GEE") : IAppLogger
     {
+        private readonly string start = fitName + ".Fit start.";
+        private readonly string end = fitName + ".Fit completed.";
+
         public void Debug(string message)
         {
-            if (message.StartsWith("GEE.Fit start.", StringComparison.Ordinal)) FitEntered();
-            else if (message.StartsWith("GEE.Fit completed.", StringComparison.Ordinal)) FitFinished();
+            if (message.StartsWith(start, StringComparison.Ordinal)) FitEntered();
+            else if (message.StartsWith(end, StringComparison.Ordinal)) FitFinished();
         }
 
         public void Info(string message) { }

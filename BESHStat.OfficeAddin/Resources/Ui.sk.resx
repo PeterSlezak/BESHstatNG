@@ -594,6 +594,29 @@
   <data name="PoissonLogToleranceError" xml:space="preserve"><value>Zadajte kladnú konečnú toleranciu.</value></data>
   <data name="PoissonLogStartsError" xml:space="preserve"><value>Zadajte konečné koeficienty oddelené čiarkami.</value></data>
   <data name="GeeTitle" xml:space="preserve"><value>Zovšeobecnené odhadovacie rovnice (GEE)</value></data>
+  <data name="MultinomialLogitTitle" xml:space="preserve"><value>Multinomická logistická regresia</value></data>
+  <data name="OrdinalLogitTitle" xml:space="preserve"><value>Ordinálna logistická regresia</value></data>
+  <data name="CatLogitResponse" xml:space="preserve"><value>Kategorická závislá premenná</value></data>
+  <data name="CatLogitBaseline" xml:space="preserve"><value>Referenčná kategória</value></data>
+  <data name="CatLogitFirst" xml:space="preserve"><value>Prvá zahrnutá kategória</value></data>
+  <data name="CatLogitLast" xml:space="preserve"><value>Posledná zahrnutá kategória</value></data>
+  <data name="CatLogitReverse" xml:space="preserve"><value>Obrátiť poradie kategórií pri výpočte</value></data>
+  <data name="CatLogitOrder" xml:space="preserve"><value>Poradie kategórií</value></data>
+  <data name="CatLogitMoveUp" xml:space="preserve"><value>Posunúť vyššie</value></data>
+  <data name="CatLogitMoveDown" xml:space="preserve"><value>Posunúť nižšie</value></data>
+  <data name="CatLogitMoveUpLabel" xml:space="preserve"><value>Posunúť {0} vyššie</value></data>
+  <data name="CatLogitMoveDownLabel" xml:space="preserve"><value>Posunúť {0} nižšie</value></data>
+  <data name="CatLogitAutomaticOrder" xml:space="preserve"><value>Použiť automatické poradie</value></data>
+  <data name="CatLogitEffective" xml:space="preserve"><value>Použité kódovanie závislej premennej</value></data>
+  <data name="CatLogitCounts" xml:space="preserve"><value>Zahrnuté pozorovania: {0}. Vylúčené riadky: {1}.</value></data>
+  <data name="CatLogitShowBaseline" xml:space="preserve"><value>Referenčná kategória je {0}.</value></data>
+  <data name="CatLogitLowerTail" xml:space="preserve"><value>Každý prah zahŕňa úrovne až po príslušnú hranicu v zobrazenom poradí.</value></data>
+  <data name="CatLogitFactorCodes" xml:space="preserve"><value>Kódy faktorov prediktorov</value></data>
+  <data name="CatLogitFactorReference" xml:space="preserve"><value>referenčný kód {0}</value></data>
+  <data name="CatLogitFitUnavailable" xml:space="preserve"><value>Výsledok tohto modelu nemožno zapísať. Skontrolujte diagnostiku, úrovne závislej premennej a model.</value></data>
+  <data name="CatLogitOutputBudget" xml:space="preserve"><value>Výstup prekračuje limit zápisu. Zmenšite voliteľný výstup a zopakujte výpočet.</value></data>
+  <data name="CatLogitWorkerFailed" xml:space="preserve"><value>Výpočet na pozadí sa nedokončil. Skúste znova alebo obnovte tablu úloh.</value></data>
+  <data name="CatLogitWorkerTimeout" xml:space="preserve"><value>Výpočet na pozadí dosiahol časový limit. Vyberte menej údajov alebo zjednodušte model.</value></data>
   <data name="GeeWorkerStartup" xml:space="preserve"><value>Výpočet GEE sa nepodarilo spustiť na pozadí. Skúste ho spustiť znova. Ak sú súbory naďalej nedostupné, obnovte tablu úloh.</value></data>
   <data name="GeeWorkerVersion" xml:space="preserve"><value>Súbory výpočtu GEE pochádzajú z inej verzie. Obnovte tablu úloh a znova overte vstup.</value></data>
   <data name="GeeWorkerTimeout" xml:space="preserve"><value>Výpočet GEE na pozadí dosiahol časový limit. Vyberte menej údajov alebo zjednodušte model a skúste znova.</value></data>

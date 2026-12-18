@@ -1,0 +1,7 @@
+@implements IAnalysisOptionEditor<MultinomialLogitDraft>
+
+<CategoricalLogitEditorFields Draft="Draft" />
+
+@code {
+    [Parameter, EditorRequired] public MultinomialLogitDraft Draft { get; set; } = default!;
+}

@@ -34,7 +34,15 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim linearModel = GroupedAnalysisSourceSuccessor.AppendLinearModelEnum(omnibus)
         Dim poissonLog = GroupedAnalysisSourceSuccessor.AppendPoissonLogEnum(linearModel)
         Dim gee = GroupedAnalysisSourceSuccessor.AppendGeeEnum(poissonLog)
-        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), gee)
+        Dim logit = GroupedAnalysisSourceSuccessor.AppendCategoricalLogitEnums(gee)
+        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), logit)
+        Const logitMembers As String = "        MultinomialLogit = 40" & vbLf & "        OrdinalLogit = 41" & vbLf
+        Dim logitText = Encoding.UTF8.GetString(logit)
+        Dim insertion = logitText.IndexOf(logitMembers, StringComparison.Ordinal)
+        Assert.IsTrue(insertion >= 0)
+        Assert.AreEqual(insertion, logitText.LastIndexOf(logitMembers, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(gee, Encoding.UTF8.GetBytes(logitText.Remove(insertion, logitMembers.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendCategoricalLogitEnums(poissonLog))
         Const geeMember As String = "        Gee = 39" & vbLf
         Dim geeText = Encoding.UTF8.GetString(gee)
         Dim geeInsertion = geeText.IndexOf(geeMember, StringComparison.Ordinal)
@@ -134,10 +142,10 @@ Public Class GroupedAnalysisSourceSuccessorTests
             Sub() GroupedAnalysisSourceSuccessor.AppendPairedTTestEnum(successor.Concat(New Byte() {10}).ToArray()))
         Const approvedMembers As String = "        HomogeneityOfVariance = 8" & vbLf & "        Symmetry = 9" & vbLf
         Dim successorText = Encoding.UTF8.GetString(successor)
-        Dim insertion = successorText.IndexOf(approvedMembers, StringComparison.Ordinal)
-        Assert.IsTrue(insertion >= 0)
-        Assert.AreEqual(insertion, successorText.LastIndexOf(approvedMembers, StringComparison.Ordinal))
-        CollectionAssert.AreEqual(outliers, Encoding.UTF8.GetBytes(successorText.Remove(insertion, approvedMembers.Length)))
+        Dim varianceInsertion = successorText.IndexOf(approvedMembers, StringComparison.Ordinal)
+        Assert.IsTrue(varianceInsertion >= 0)
+        Assert.AreEqual(varianceInsertion, successorText.LastIndexOf(approvedMembers, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(outliers, Encoding.UTF8.GetBytes(successorText.Remove(varianceInsertion, approvedMembers.Length)))
         Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendVarianceSymmetryEnums(normality))
         Assert.ThrowsException(Of InvalidDataException)(
             Sub() GroupedAnalysisSourceSuccessor.AppendVarianceSymmetryEnums(outliers.Concat(New Byte() {10}).ToArray()))

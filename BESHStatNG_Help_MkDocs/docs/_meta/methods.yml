@@ -504,9 +504,10 @@ methods:
   categories:
   - Contingency Table Analysis
 - key: MultinomialLogisticRegression
+  analysisId: regression.multinomial-logit
   title: Multinomial Logistic Regression
   slug: multinomial-logistic-regression
-  short: "**Includes:** Multinomial logistic regression, Reference category selection (first/last), categorical factors, polynomial terms, continuous and categorical-factor interactions, optional starting values, optional offset/weights, covariance matrix, residuals.  \nModel nominal outcomes with more than two categories."
+  short: Fit nominal outcomes and compare each nonreference category with the selected baseline.
   ribbonIds:
   - btm7_7MultiLogit
   onActions:
@@ -638,9 +639,10 @@ methods:
   categories:
   - Parametric
 - key: OrdinalLogisticRegression
+  analysisId: regression.ordinal-logit
   title: Ordinal Logistic Regression
   slug: ordinal-logistic-regression
-  short: "**Includes:** Ordinal logistic regression, Reference category selection (first/last), categorical factors, polynomial terms, continuous and categorical-factor interactions, optional starting values, optional offset/weights, covariance matrix, residuals.  \nModel ordered categorical outcomes using an ordinal logistic framework."
+  short: Fit a cumulative logit model for ordered outcomes with shared slopes and separate cutpoints.
   ribbonIds:
   - btm7_8OrdLogit
   onActions:

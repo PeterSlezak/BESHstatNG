@@ -9,11 +9,24 @@
 
 ### Office add-in availability
 
-Multinomial regression is not currently executable in the Office task pane in
-Excel Online. This page describes the Windows Excel-DNA add-in. The shared policy
-retains Core's class identities and probability-column order; it does not add an
-Office screen. Existing screenshots are unchanged and have not been revalidated
-against live Excel in this batch.
+Choose **Multinomial Logistic Regression** from **Regression** in the Office task pane. Select a response, predictors, and any separate offset or case-weight column. Validate to see the retained response levels and baseline. Office sorts numeric levels and uses first appearance for text and mixed types. Numeric `1`, text `"1"`, and Boolean `TRUE` are separate categories. Choose first, last, or a specific retained level as the baseline. Validate again after edits. If an explicitly selected baseline loses all its observations, choose a retained level before running.
+
+Each equation gives the log odds of its category relative to the selected baseline. Predictor factors have their own reference choices. A numeric offset enters every nonbaseline logit. Changing the baseline while keeping a nonzero offset can change the model. The report retains the coefficient blocks, fit summaries and optional covariance, iterations, and row diagnostics. Blank numeric values are unavailable. A failed or unresolved fit holds worksheet output. The browser runs the estimator in the background. After a successful run, use **Inspect output destination**, then approve the write separately.
+
+#### Worked Office example
+
+Paste these two tab-separated columns, choose **Response** as the categorical response and **Cases** as the case weights, and leave the predictors empty. Keep the intercept and select the last retained category as baseline. Select the covariance output before validating.
+
+```text
+Response	Cases
+1	12
+2	18
+3	30
+```
+
+The probabilities are `0.2`, `0.3`, and `0.5`. The intercepts for categories 1 and 2 versus category 3 are `−0.916290732` and `−0.510825624`. The log likelihood is `−61.779180844`. The corresponding covariance diagonal is `0.116666667` and `0.088888889`, and the off-diagonal is `0.033333333`.
+
+[Download the R calculation](../assets/data/multinomial-office-reference.R) or [download the Python calculation](../assets/data/multinomial-office-reference.py).
 
 Multinomial logistic regression is used when the outcome has **more than two unordered (nominal) categories** (for example `APPLY` taking values `1`, `2`, `3`) and you want to model how predictors shift the *relative* probability of each category. BESHStatNG fits a **baseline-category (reference-category) logit model**: one category is chosen as the reference, and the model estimates a separate set of coefficients for each non-reference category. Results are reported as coefficients, Wald tests, and **odds ratios** for each category-versus-reference comparison, along with model fit statistics, optional residual diagnostics, and a classification table.
 

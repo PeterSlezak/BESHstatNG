@@ -234,6 +234,14 @@ Imports System.Threading
                     AnalysisIds.Gee, AddressOf GeeApplicationService.RunRange, AddressOf WrapGee),
                 New TypedAnalysisHandler(Of PreparedGeeInput, GeeAnalysisOptions, GeeAnalysisResult)(
                     AnalysisIds.Gee, AddressOf GeeApplicationService.Run, AddressOf WrapGee),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, MultinomialLogitOptions, CategoricalLogitResult)(
+                    AnalysisIds.MultinomialLogit, AddressOf CategoricalLogitApplicationService.RunMultinomialRange, AddressOf WrapCategoricalLogit),
+                New TypedAnalysisHandler(Of PreparedCategoricalLogitInput, MultinomialLogitOptions, CategoricalLogitResult)(
+                    AnalysisIds.MultinomialLogit, AddressOf CategoricalLogitApplicationService.RunMultinomial, AddressOf WrapCategoricalLogit),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, OrdinalLogitOptions, CategoricalLogitResult)(
+                    AnalysisIds.OrdinalLogit, AddressOf CategoricalLogitApplicationService.RunOrdinalRange, AddressOf WrapCategoricalLogit),
+                New TypedAnalysisHandler(Of PreparedCategoricalLogitInput, OrdinalLogitOptions, CategoricalLogitResult)(
+                    AnalysisIds.OrdinalLogit, AddressOf CategoricalLogitApplicationService.RunOrdinal, AddressOf WrapCategoricalLogit),
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, PoissonLogAnalysisOptions, GeneralizedLinearModelResult)(
                     AnalysisIds.PoissonLog, AddressOf PoissonLogApplicationService.RunRange, AddressOf WrapPoissonLog),
                 New TypedAnalysisHandler(Of PreparedPoissonLogInput, PoissonLogAnalysisOptions, GeneralizedLinearModelResult)(
@@ -466,6 +474,12 @@ Imports System.Threading
 
         Private Shared Function WrapGee(detail As GeeAnalysisResult) As SpreadsheetAnalysisResult
             Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.Gee, detail.Tables.Select(Function(table) table.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function WrapCategoricalLogit(detail As CategoricalLogitResult) As SpreadsheetAnalysisResult
+            Dim kind = If(detail.Input.Options.Kind = CategoricalLogitKind.Ordinal, SpreadsheetAnalysisKind.OrdinalLogit, SpreadsheetAnalysisKind.MultinomialLogit)
+            Return New SpreadsheetAnalysisResult(kind, detail.Tables.Select(Function(table) table.Model).ToList(),
                 New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
         End Function
 

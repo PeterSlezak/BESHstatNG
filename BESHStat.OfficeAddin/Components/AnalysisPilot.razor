@@ -113,6 +113,28 @@
                 </details>
             </section>
         }
+        @if (s.ValidatedCategoricalLogit is { } logit)
+        {
+            <section aria-label="@Text["CatLogitEffective"]" id="catlogit-mapping">
+                <h4>@Text["CatLogitEffective"]</h4>
+                <p>@Text.Format("CatLogitCounts", logit.Model.ObservationCount, logit.Omissions.Count)</p>
+                @if (logit.Baseline is { } baseline) { <p>@Text.Format("CatLogitShowBaseline", baseline.Label)</p> }
+                else { <p>@Text["CatLogitLowerTail"]</p> }
+                <ol>@foreach (var level in logit.Levels) { <li>@level.Label (@level.Count)</li> }</ol>
+                @if (logit.Model.CategoricalColumns.Count > 0)
+                {
+                    <details><summary>@Text["CatLogitFactorCodes"]</summary>
+                    <ul>@foreach (var column in logit.Model.CategoricalColumns)
+                        {
+                            var reference = logit.FactorReferenceCode(column);
+                            <li>@column.ColumnName · @string.Join(", ", column.Levels.Select(level => $"{level.Code:R} = {level.Value.DisplayText}"))
+                                @if (reference.HasValue) { <span> · @Text.Format("CatLogitFactorReference", reference.Value)</span> }
+                            </li>
+                        }
+                    </ul></details>
+                }
+            </section>
+        }
         <p id="run-guidance">@Text[s.IsRegressionModel ? "LinearModelRunHint" : s.IsScalarInput ? "SizingRunHint" : s.RequiresExplicitInspection ? "BlockedRunHint" : "RunHint"]</p>
         <button type="button" disabled="@(!HostAvailable || !s.CanRun)" @onclick="s.RunAsync" aria-describedby="run-guidance">@(s.IsScalarInput ? Text["SizingRun"] : "Run analysis")</button>
         <button type="button" disabled="@(!s.Busy)" @onclick="s.Cancel" aria-describedby="cancel-hint">Cancel operation</button>

@@ -34,7 +34,20 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim normality = AppendNormalityEnum(mannWhitney)
         Dim agreement = AppendAgreementEnums(AppendCategoricalEnums(AppendBlockedEnums(AppendWilcoxonEnum(AppendSpearmanEnum(AppendPairedTTestEnum(AppendVarianceSymmetryEnums(AppendOutlierEnum(normality))))))))
         Dim omnibus = AppendBlockedOmnibusEnums(AppendPairedRankEnums(AppendAdvancedSizingEnums(AppendKappaLinEnums(AppendDemingBlandAltmanEnums(AppendSampleSizeEnums(agreement))))))
-        Return AppendGeeEnum(AppendPoissonLogEnum(AppendLinearModelEnum(omnibus)))
+        Return AppendCategoricalLogitEnums(AppendGeeEnum(AppendPoissonLogEnum(AppendLinearModelEnum(omnibus))))
+    End Function
+    Friend Shared Function AppendCategoricalLogitEnums(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "e6ac8c6d9268c3e5397e7338be68a9ad8dd064cbaac70e1944cd5c89d6b13710",
+                "Retain the exact integrated GEE predecessor")
+        Const former As String = "        Gee = 39" & vbLf
+        Const boundary As String = former & "    End Enum" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim position = prior.IndexOf(boundary, StringComparison.Ordinal)
+        Require(position >= 0 AndAlso position = prior.LastIndexOf(boundary, StringComparison.Ordinal), "Exact spreadsheet analysis enum boundary")
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(position + former.Length,
+            "        MultinomialLogit = 40" & vbLf & "        OrdinalLogit = 41" & vbLf))
+        Require(Hash(successor) = "f954dca3ef37f2b35b89aa5360f8e51e89b7c0decc2f9b0f686951823eece4b0", "Exact categorical logistic enum successor")
+        Return successor
     End Function
     Friend Shared Function AppendGeeEnum(predecessor As Byte()) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "eb05680297e2fff0821f55c3563f2a0539644fbdcdbeeb84c1d387889abec318",

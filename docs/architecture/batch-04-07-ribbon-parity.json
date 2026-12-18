@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sources": {
     "ribbonSha256": "cc3bf8062eae48c388dcae6b2eb1592402689cfd5f211c44c0ded72112f16dcd",
-    "catalogSha256": "22c867fe77b200381f833d5ced14580b31f67596fb984e37d2ff19ec2c2c838d"
+    "catalogSha256": "df77f13ad5cdbf16a784bd381359f8f3dbc8ad2ed31999fa86ae0dd4663ecad9"
   },
   "categories": [
     "Assumptions",
@@ -909,16 +909,16 @@
       "caption": "Multinomial Logistic Regression",
       "callback": "OnbtmMultiLogitPressed",
       "catalogKey": "MultinomialLogisticRegression",
-      "analysisId": null,
+      "analysisId": "regression.multinomial-logit",
       "kind": "method",
       "commandId": "method.MultinomialLogisticRegression",
       "manifestId": "Besh.btm7_7MultiLogit",
       "officeGroup": "Besh.Analysis2",
-      "function": "BeshUnavailable",
+      "function": "BeshMultinomial",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm7_8OrdLogit",
@@ -926,16 +926,16 @@
       "caption": "Ordinal Logistic Regression",
       "callback": "OnbtmOrdLogitPressed",
       "catalogKey": "OrdinalLogisticRegression",
-      "analysisId": null,
+      "analysisId": "regression.ordinal-logit",
       "kind": "method",
       "commandId": "method.OrdinalLogisticRegression",
       "manifestId": "Besh.btm7_8OrdLogit",
       "officeGroup": "Besh.Analysis2",
-      "function": "BeshUnavailable",
+      "function": "BeshOrdinal",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btn8_1Hotteling",

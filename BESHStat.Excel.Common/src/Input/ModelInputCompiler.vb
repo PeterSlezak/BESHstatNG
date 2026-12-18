@@ -42,6 +42,9 @@ Imports System.Linq
             End If
 
             Dim gee = config.GeeRoles
+            Dim categoryModel = config.CategoricalLogit.HasValue
+            Dim thresholds As Boolean = categoryModel AndAlso config.CategoricalLogit.GetValueOrDefault() = CategoricalLogitKind.Ordinal
+            Dim emptyCategoricalDesign = categoryModel AndAlso (thresholds OrElse config.IncludeIntercept)
             Dim predictors As New List(Of Integer)()
             If config.PredictorColumnIndices Is Nothing Then
                 For col As Integer = 0 To frame.ColumnCount - 1
@@ -67,7 +70,7 @@ Imports System.Linq
             If gee IsNot Nothing AndAlso Not gee.CheckColumns(frame.ColumnCount, responseColumn, predictors, weightColumn, offsetColumn, issues) Then
                 Return Finish(Nothing, issues)
             End If
-            If (predictors.Count = 0 AndAlso (gee Is Nothing OrElse Not config.IncludeIntercept)) OrElse predictors.Distinct().Count() <> predictors.Count OrElse
+            If (predictors.Count = 0 AndAlso Not emptyCategoricalDesign AndAlso (gee Is Nothing OrElse Not config.IncludeIntercept)) OrElse predictors.Distinct().Count() <> predictors.Count OrElse
                predictors.Any(Function(col) col < 0 OrElse col >= frame.ColumnCount OrElse col = responseColumn) Then
                 Add(issues, Nothing, "model.predictor-role", SpreadsheetValidationSeverity.[Error],
                     "Select unique predictor columns that do not overlap the response.", "options.predictors")
@@ -99,7 +102,8 @@ Imports System.Linq
             Dim spec As Global.BESHStatNG.Core.RegressionFormulaDesignSpec = Nothing
             Dim formulaError As String = Nothing
             Try
-                If gee IsNot Nothing AndAlso predictors.Count = 0 AndAlso String.IsNullOrWhiteSpace(config.FormulaText) Then
+                If (gee IsNot Nothing OrElse categoryModel) AndAlso predictors.Count = 0 AndAlso
+                    (String.IsNullOrWhiteSpace(config.FormulaText) OrElse config.FormulaText = "1") Then
                     spec = New RegressionFormulaDesignSpec With {.NormalizedFormulaText = "1"}
                 Else
                 Dim catalog = Global.BESHStatNG.Core.RegressionVariableCatalog.Build(names, keys, absoluteLetters,
@@ -129,7 +133,7 @@ Imports System.Linq
                 End If
             Next
             For p As Integer = 0 To predictors.Count - 1
-                If (config.UseLinearModelDesign OrElse config.PoissonLogDesign OrElse gee IsNot Nothing) AndAlso factorKeys.Contains(keys(p)) Then categories.Add(predictors(p))
+                If (config.UseLinearModelDesign OrElse config.PoissonLogDesign OrElse gee IsNot Nothing OrElse categoryModel) AndAlso factorKeys.Contains(keys(p)) Then categories.Add(predictors(p))
                 If required.Contains(keys(p)) AndAlso categories.Contains(predictors(p)) AndAlso Not factorKeys.Contains(keys(p)) Then
                     Add(issues, Nothing, "model.factor-required", SpreadsheetValidationSeverity.[Error],
                         "Categorical predictor '" & names(p) & "' must use factor(...) in the formula.", "options.formula")
@@ -143,6 +147,8 @@ Imports System.Linq
             Dim numericRows As New List(Of Double())()
             Dim typedRows As New List(Of SpreadsheetCategoryValue())()
             Dim responses As New List(Of Double)()
+            Dim responseCategories As New List(Of SpreadsheetCategoryValue)()
+            Dim responseCodes As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
             Dim weights As New List(Of Double)()
             Dim offsets As New List(Of Double)()
             Dim omissions As New List(Of LinearModelOmission)()
@@ -155,7 +161,12 @@ Imports System.Linq
                 Dim responseValue As Double = 0.0R
                 Dim rowMissing As Boolean = False
                 Dim rowInvalid As Boolean = False
-                ReadNumeric(responseCell, config.CellPolicy, issues, "response", responseValue, rowMissing, rowInvalid)
+                Dim responseCategory As SpreadsheetCategoryValue = Nothing
+                If categoryModel Then
+                    responseCategory = ReadCategory(responseCell, config.CellPolicy, False, issues, rowMissing, rowInvalid, "response")
+                Else
+                    ReadNumeric(responseCell, config.CellPolicy, issues, "response", responseValue, rowMissing, rowInvalid)
+                End If
                 Dim missingFields As New List(Of String)()
                 If rowMissing Then missingFields.Add(frame.Columns(responseColumn).Name)
                 If config.PoissonLogDesign AndAlso Not rowMissing AndAlso Not rowInvalid AndAlso
@@ -171,10 +182,10 @@ Imports System.Linq
                     ReadNumeric(weightCell, config.CellPolicy, issues, "weights", weight, missingWeight, invalidWeight)
                     If missingWeight Then missingFields.Add(frame.Columns(weightColumn).Name)
                     If Not missingWeight AndAlso Not invalidWeight AndAlso
-                        (weight < 0.0R OrElse (Not config.PoissonLogDesign AndAlso gee Is Nothing AndAlso weight = 0.0R)) Then
-                        Add(issues, weightCell, If(config.PoissonLogDesign OrElse gee IsNot Nothing, "model.weight-nonnegative", "model.weight-positive"),
+                        (weight < 0.0R OrElse (Not config.PoissonLogDesign AndAlso gee Is Nothing AndAlso Not categoryModel AndAlso weight = 0.0R)) Then
+                        Add(issues, weightCell, If(config.PoissonLogDesign OrElse gee IsNot Nothing OrElse categoryModel, "model.weight-nonnegative", "model.weight-positive"),
                             SpreadsheetValidationSeverity.[Error],
-                            If(config.PoissonLogDesign OrElse gee IsNot Nothing, "Enter a nonnegative weight.", "Enter a strictly positive weight."), "weights")
+                            If(config.PoissonLogDesign OrElse gee IsNot Nothing OrElse categoryModel, "Enter a nonnegative weight.", "Enter a strictly positive weight."), "weights")
                         invalidWeight = True
                     End If
                     rowMissing = rowMissing OrElse missingWeight
@@ -232,10 +243,23 @@ Imports System.Linq
                     Add(issues, responseCell, If(config.Missing = SpreadsheetIncompleteObservationPolicy.Skip,
                         "model.incomplete-skipped", "model.incomplete"), severity,
                         "Incomplete model observation " & If(severity = SpreadsheetValidationSeverity.Warning, "skipped.", "is not permitted."), "rows")
-                    If config.UseLinearModelDesign OrElse config.PoissonLogDesign OrElse gee IsNot Nothing Then omissions.Add(New LinearModelOmission(
+                    If config.UseLinearModelDesign OrElse config.PoissonLogDesign OrElse gee IsNot Nothing OrElse categoryModel Then omissions.Add(New LinearModelOmission(
                         New SpreadsheetModelSourceRow(responseCell.SelectedRow, responseCell.WorksheetRow),
                         "Missing: " & String.Join(", ", missingFields)))
                     Continue For
+                End If
+                If categoryModel Then
+                    If weight = 0 Then
+                        omissions.Add(New LinearModelOmission(New SpreadsheetModelSourceRow(responseCell.SelectedRow, responseCell.WorksheetRow), "Zero case weight"))
+                        Continue For
+                    End If
+                    Dim code As Integer
+                    If Not responseCodes.TryGetValue(responseCategory.Key, code) Then
+                        code = responseCodes.Count + 1
+                        responseCodes.Add(responseCategory.Key, code)
+                    End If
+                    responseValue = code
+                    responseCategories.Add(responseCategory)
                 End If
                 complete.Add(r)
                 If gee IsNot Nothing Then
@@ -329,7 +353,7 @@ Imports System.Linq
                         If(weightColumn < 0, Nothing, frame.Columns(weightColumn).Name), weights,
                         If(offsetColumn < 0, Nothing, frame.Columns(offsetColumn).Name), offsets, omissions)
                     built = countDesign.Expanded
-                ElseIf gee IsNot Nothing Then
+                ElseIf gee IsNot Nothing OrElse categoryModel Then
                     LinearModelDesign.CheckExpansion(spec, config, levels.ToDictionary(Function(level) "V" & level.SelectedColumn.ToString(CultureInfo.InvariantCulture), StringComparer.Ordinal))
                     Dim matrix(,) As Double = Nothing, labels() As String = Nothing
                     If predictors.Count = 0 Then
@@ -337,7 +361,7 @@ Imports System.Linq
                         labels = Array.Empty(Of String)()
                     Else
                         RegressionDesignCore.BuildExpandedPredictorMatrix(raw, keys, spec.EffectItems, spec.TermSpecs,
-                            GeeWorkflowPolicy.OmitCategoricalReference, matrix, labels, Nothing, Nothing)
+                            If(categoryModel, thresholds OrElse config.IncludeIntercept, GeeWorkflowPolicy.OmitCategoricalReference), matrix, labels, Nothing, Nothing)
                     End If
                     built = New RegressionFormulaMatrixBuildResult With {
                         .ExpandedPredictorMatrix = matrix, .ExpandedPredictorNames = labels,
@@ -370,7 +394,7 @@ Imports System.Linq
             Dim expanded As Double(,) = built.ExpandedPredictorMatrix
             Dim n As Integer = complete.Count
             Dim width As Integer = expanded.GetLength(1) + If(config.IncludeIntercept, 1, 0)
-            If width < 1 OrElse width > config.MaximumExpandedColumns Then
+            If (width < 1 AndAlso Not thresholds) OrElse width > config.MaximumExpandedColumns Then
                 Add(issues, Nothing, "model.design-width", SpreadsheetValidationSeverity.[Error],
                     "Expanded design contains zero or too many columns.", "options.max-columns")
                 Return Finish(Nothing, issues)
@@ -401,7 +425,19 @@ Imports System.Linq
                     Next
                 Next
             End If
-            Dim rank As Integer = EstimateRank(rankDesign, config.UseLinearModelDesign OrElse config.PoissonLogDesign)
+            Dim rank As Integer
+            If thresholds Then
+                Dim locationDesign(n - 1, width) As Double
+                For i As Integer = 0 To n - 1
+                    locationDesign(i, 0) = 1.0R
+                    For j As Integer = 0 To width - 1
+                        locationDesign(i, j + 1) = design(i, j)
+                    Next
+                Next
+                rank = EstimateRank(locationDesign, True) - 1
+            Else
+                rank = EstimateRank(rankDesign, config.UseLinearModelDesign OrElse config.PoissonLogDesign OrElse categoryModel)
+            End If
             If rank < width Then
                 Add(issues, Nothing, "model.rank-deficient", If(config.RejectRankDeficiency,
                     SpreadsheetValidationSeverity.[Error], SpreadsheetValidationSeverity.Warning),
@@ -420,6 +456,13 @@ Imports System.Linq
                 frame.WorkbookId, frame.WorksheetId, frame.SelectionRevision)
             model.LinearDesign = linear
             model.CountDesign = countDesign
+            If categoryModel Then
+                Dim ids = rows.Select(Function(row) If(row.WorksheetRow > 0, row.WorksheetRow, row.SelectedRow)).ToArray()
+                model.CategoricalLogitDesign = New CategoricalLogitDesign(responseCategories,
+                    RegressionEffectModel.FromProjection(spec.EffectItems, spec.TermSpecs, config.IncludeIntercept),
+                    If(offsetColumn < 0, Nothing, New RegressionVector(frame.Columns(offsetColumn).Name, offsets.ToArray(), ids)),
+                    If(weightColumn < 0, Nothing, New RegressionVector(frame.Columns(weightColumn).Name, weights.ToArray(), ids)), omissions)
+            End If
             If gee IsNot Nothing Then
                 Dim ids = rows.Select(Function(row) If(row.WorksheetRow > 0, row.WorksheetRow, row.SelectedRow)).ToArray()
                 model.GeeDesign = New GeeRangeDesign(
@@ -463,17 +506,18 @@ Imports System.Linq
 
         Private Shared Function ReadCategory(cell As SpreadsheetFrameCell, policy As SpreadsheetCellPolicyOptions,
                                              ignoreCase As Boolean, issues As List(Of SpreadsheetValidationIssue),
-                                             ByRef missing As Boolean, ByRef invalid As Boolean) As SpreadsheetCategoryValue
+                                             ByRef missing As Boolean, ByRef invalid As Boolean,
+                                             Optional path As String = "predictors") As SpreadsheetCategoryValue
             Dim eval As SpreadsheetCellEvaluation
             Try
                 eval = SpreadsheetCellValuePolicy.Evaluate(cell.ToCellValue(), policy)
             Catch ex As ArgumentException
-                Add(issues, cell, "model.invalid-value", SpreadsheetValidationSeverity.[Error], ex.Message, "predictors")
+                Add(issues, cell, "model.invalid-value", SpreadsheetValidationSeverity.[Error], ex.Message, path)
                 invalid = True
                 Return Nothing
             End Try
             If eval.IsError AndAlso policy.Errors = SpreadsheetErrorPolicy.Reject Then
-                Add(issues, cell, "model.cell-error", SpreadsheetValidationSeverity.[Error], "Error cell cannot be a category.", "predictors")
+                Add(issues, cell, "model.cell-error", SpreadsheetValidationSeverity.[Error], "Error cell cannot be a category.", path)
                 invalid = True
                 Return Nothing
             End If
@@ -484,7 +528,7 @@ Imports System.Linq
             Try
                 Return New SpreadsheetCategoryValue(cell.ToCellValue(), ignoreCase)
             Catch ex As ArgumentException
-                Add(issues, cell, "model.category-invalid", SpreadsheetValidationSeverity.[Error], ex.Message, "predictors")
+                Add(issues, cell, "model.category-invalid", SpreadsheetValidationSeverity.[Error], ex.Message, path)
                 invalid = True
                 Return Nothing
             End Try

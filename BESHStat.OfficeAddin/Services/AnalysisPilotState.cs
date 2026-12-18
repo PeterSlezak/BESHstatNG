@@ -54,7 +54,9 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     private SpreadsheetRangeData? source;
     private readonly IGeeBackgroundExecution? geeBackground;
     private string? geeSnapshot;
-    private bool UseGeeWorker => IsGee && (OperatingSystem.IsBrowser() || geeBackground?.UsesWorker == true);
+    private bool UseRegressionWorker => (IsGee || IsCategoricalLogit) && (OperatingSystem.IsBrowser() || geeBackground?.UsesWorker == true);
+    private string WorkerStatus(string code) => IsCategoricalLogit && code.StartsWith("gee.worker.", StringComparison.Ordinal)
+        ? "categorical-logit.worker." + code["gee.worker.".Length..] : code;
     private GroupedNumericData? grouped;
     private SpreadsheetPairedNumericInput? paired;
     private BlockedSubjectPreparation? blocked;
@@ -105,6 +107,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     internal SpreadsheetAnalysisInput? PreparedAgreementInput => agreement;
     public PreparedLinearModelInput? ValidatedLinearModel => Current ? regressionModel as PreparedLinearModelInput : null;
     public PreparedGeeInput? ValidatedGee => Current ? regressionModel as PreparedGeeInput : null;
+    public PreparedCategoricalLogitInput? ValidatedCategoricalLogit => Current ? regressionModel as PreparedCategoricalLogitInput : null;
     public PreparedPoissonLogInput? ValidatedPoissonLog => Current ? regressionModel as PreparedPoissonLogInput : null;
     public string? AgreementRunFaultMessage => IsDeming || IsBlandAltman || IsKappa || IsLin || IsRankPair || IsRegressionModel ? result?.Faults.FirstOrDefault()?.Message : null;
     public string? AgreementWriteBlockReason
@@ -113,6 +116,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         {
             if (IsGee) return document?.Artifacts.OfType<OutputDiagnosticArtifact>()
                 .FirstOrDefault(diagnostic => diagnostic.Code == "gee.unsafe-write")?.Message;
+            if (IsCategoricalLogit) return document?.Artifacts.OfType<OutputDiagnosticArtifact>()
+                .FirstOrDefault(diagnostic => diagnostic.Code == "categorical-logit.unsafe-write")?.Message;
             if (result?.TypedDetail is not { } detail) return null;
             LinearModelAnalysisResult? linear = null;
             if (IsLinearModel && detail.TryGet(ref linear)) return linear!.WriteBlockReason;
@@ -198,6 +203,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                         : IsLinearModel ? typeof(PreparedLinearModelInput)
                         : IsPoissonLog ? typeof(PreparedPoissonLogInput)
                         : IsGee ? typeof(PreparedGeeInput)
+                        : IsCategoricalLogit ? typeof(PreparedCategoricalLogitInput)
                         : IsPairedInput ? typeof(SpreadsheetPairedNumericInput) : typeof(GroupedNumericData)));
         }
     }
@@ -256,6 +262,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public bool IsScalarInput => draft is SampleSizeOptionDraft;
     public bool IsLinearModel => draft is LinearModelOptionDraft;
     public bool IsGee => draft is GeeOptionDraft;
+    public bool IsCategoricalLogit => draft is CategoricalLogitOptionDraft;
     public bool IsPoissonLog => draft is PoissonLogOptionDraft;
     public bool IsRegressionModel => draft is RegressionModelOptionDraft;
     public bool RequiresExplicitInspection => IsBlockedInput || IsCategoricalInput || IsAgreementInput || IsScalarInput || IsRankPair || IsRegressionModel;
@@ -405,7 +412,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     {
         _ = ReportAsync("diagnostic.user.cancelled", "invocation");
         if (writing) { pending?.Cancel(); QueueRetirement(); Code = "output.cancellation-requested"; Changed?.Invoke(); }
-        else { Invalidate(); Code = "user.cancelled"; if (IsGee) Changed?.Invoke(); }
+        else { Invalidate(); Code = "user.cancelled"; if (IsGee || IsCategoricalLogit) Changed?.Invoke(); }
     }
     private async Task Operation(Func<CancellationToken, long, Task> action)
     {
@@ -420,9 +427,9 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         {
             if (!disposed && version == generation)
             {
-                var fitDeadline = UseGeeWorker && Stage == ExecutionStage.Analysis;
+                var fitDeadline = UseRegressionWorker && Stage == ExecutionStage.Analysis;
                 Invalidate();
-                Code = lifetime.IsCancellationRequested ? "user.cancelled" : fitDeadline ? "gee.worker.timeout" : "input.time-budget";
+                Code = lifetime.IsCancellationRequested ? "user.cancelled" : fitDeadline ? WorkerStatus("gee.worker.timeout") : "input.time-budget";
                 ShowPreview = !lifetime.IsCancellationRequested;
             }
         }
@@ -629,6 +636,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         SpreadsheetAnalysisInput? prepared;
         SpreadsheetValidationReport validation;
         GeeAnalysisOptions? geeOptions = null;
+        CategoricalLogitOptions? categoricalLogitOptions = null;
         if (options is GeeOptionDraft gee)
         {
             geeOptions = (GeeAnalysisOptions)gee.Snapshot();
@@ -636,6 +644,15 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             prepared = parsed.Data;
             model = parsed.Data?.Model;
             validation = parsed.Validation;
+        }
+        else if (options is CategoricalLogitOptionDraft logit)
+        {
+            categoricalLogitOptions = (CategoricalLogitOptions)logit.Snapshot();
+            var parsed = CategoricalLogitApplicationService.Prepare(snapshot, config, categoricalLogitOptions, token);
+            prepared = parsed.Data;
+            model = parsed.Data?.Model;
+            validation = parsed.Validation;
+            if (parsed.Data is { } logitInput) logit.CaptureOutcome(logitInput);
         }
         else if (options is PoissonLogOptionDraft count)
         {
@@ -678,10 +695,14 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         InputRole = null;
         if (!valid) { Code = "input.validation-failed"; return; }
         string? workerInput = null;
-        if (UseGeeWorker && geeOptions is not null)
+        if (UseRegressionWorker)
         {
-            try { workerInput = GeeWorkerContract.Capture(snapshot, config, geeOptions); }
-            catch (System.Text.Json.JsonException) { Code = "gee.worker.input-budget"; return; }
+            try
+            {
+                if (geeOptions is not null) workerInput = GeeWorkerContract.Capture(snapshot, config, geeOptions);
+                else if (categoricalLogitOptions is not null) workerInput = CategoricalLogitWorkerContract.Capture(snapshot, config, categoricalLogitOptions);
+            }
+            catch (System.Text.Json.JsonException) { Code = WorkerStatus("gee.worker.input-budget"); return; }
         }
         SetDefaultOutput(snapshot);
         var pin = physical.Handle.Length > 0 && host is IRangeCaptureHost rangeHost
@@ -1125,21 +1146,24 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (!Accept(version, token)) return;
         AnalysisResultDocument computed;
         OutputDocument? workerDocument = null;
-        if (UseGeeWorker)
+        if (UseRegressionWorker)
         {
-            if (geeBackground is null || geeSnapshot is null) { Code = "gee.worker.startup"; return; }
-            var background = await geeBackground.RunAsync(geeSnapshot, token);
+            if (geeBackground is null || geeSnapshot is null) { Code = WorkerStatus("gee.worker.startup"); return; }
+            var background = IsCategoricalLogit
+                ? await geeBackground.RunCategoricalLogitAsync(geeSnapshot, token)
+                : await geeBackground.RunAsync(geeSnapshot, token);
             if (!Accept(version, token)) return;
             workerDocument = background.Document;
-            if (workerDocument is null) { Code = background.Code; return; }
+            if (workerDocument is null) { Code = WorkerStatus(background.Code); return; }
             var diagnostics = workerDocument.Artifacts.OfType<OutputDiagnosticArtifact>().ToArray();
             computed = new AnalysisResultDocument(descriptor.Id, [], [], null,
                 diagnostics.Where(i => i.Severity == OutputDiagnosticSeverity.Warning)
                     .Select(i => new AnalysisWarning(i.Code, i.Message, i.FieldPath)),
-                diagnostics.Where(i => i.Severity == OutputDiagnosticSeverity.Fault && i.Code != "gee.unsafe-write")
+                diagnostics.Where(i => i.Severity == OutputDiagnosticSeverity.Fault &&
+                    i.Code is not ("gee.unsafe-write" or "categorical-logit.unsafe-write"))
                     .Select(i => new AnalysisFault(i.Code, i.Message, i.FieldPath)));
         }
-        else if (IsGee)
+        else if (IsGee || IsCategoricalLogit)
             computed = await Task.Run(() => SharedAnalysisApplicationService.RunDocument(descriptor.Id, preparedInput, options, token), token);
         else
             computed = SharedAnalysisApplicationService.RunDocument(descriptor.Id, preparedInput, options, token);
@@ -1169,7 +1193,10 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         var geeFailure = IsGee && AgreementWriteBlockReason is not null ? computed.Warnings.FirstOrDefault(warning =>
             warning.Code.StartsWith("gee.fit.", StringComparison.Ordinal) && warning.Code != "gee.fit.diagnostic" ||
             warning.Code is "gee.output.inference-unavailable" or "gee.output.write-budget") : null;
-        Code = computed.Faults.Count == 0 ? geeFailure?.Code ?? "analysis.completed" : computed.Faults[0].Code;
+        var logitFailure = IsCategoricalLogit && AgreementWriteBlockReason is not null ? computed.Warnings.FirstOrDefault(warning =>
+            warning.Code is "categorical-logit.nonconverged" or "categorical-logit.inference-unavailable" or
+            "categorical-logit.fit-unavailable" or "categorical-logit.output-budget") : null;
+        Code = computed.Faults.Count == 0 ? geeFailure?.Code ?? logitFailure?.Code ?? "analysis.completed" : computed.Faults[0].Code;
         await ReportAsync(computed.Faults.Count == 0 ? "diagnostic.analysis.completed" : "diagnostic.run.failed", "analysis");
     });
 

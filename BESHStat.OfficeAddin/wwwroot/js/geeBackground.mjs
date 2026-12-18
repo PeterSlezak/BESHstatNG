@@ -18,10 +18,11 @@ export function createGeeBackground(createWorker = () => new Worker(new URL('./g
         run.complete({ code, document, fitted: run.fit });
     }
 
-    function start(id, build, request) {
+    function start(id, build, request, workflow = 'gee') {
         if (active) return Promise.resolve({ code: 'gee.worker.busy' });
         if (typeof id !== 'string' || !/^[0-9a-f]{32}$/.test(id) || typeof build !== 'string' || build.length > 128 ||
-            typeof request !== 'string' || request.length < 1 || request.length > requestLimit)
+            typeof request !== 'string' || request.length < 1 || request.length > requestLimit ||
+            (workflow !== 'gee' && workflow !== 'categorical-logit'))
             return Promise.resolve({ code: 'gee.worker.protocol' });
 
         return new Promise(complete => {
@@ -66,7 +67,7 @@ export function createGeeBackground(createWorker = () => new Worker(new URL('./g
             worker.addEventListener('error', run.error);
             worker.addEventListener('messageerror', run.invalid);
             run.timer = setTimeout(() => stop(run, 'gee.worker.timeout'), timeoutMs);
-            try { worker.postMessage({ version, id, build, request }); }
+            try { worker.postMessage({ version, id, build, request, workflow }); }
             catch { stop(run, 'gee.worker.protocol'); }
         });
     }

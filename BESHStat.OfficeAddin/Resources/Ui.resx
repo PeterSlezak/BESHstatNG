@@ -594,6 +594,29 @@
   <data name="PoissonLogToleranceError" xml:space="preserve"><value>Enter a positive finite tolerance.</value></data>
   <data name="PoissonLogStartsError" xml:space="preserve"><value>Enter finite coefficients separated by commas.</value></data>
   <data name="GeeTitle" xml:space="preserve"><value>Generalized Estimating Equations (GEE)</value></data>
+  <data name="MultinomialLogitTitle" xml:space="preserve"><value>Multinomial Logistic Regression</value></data>
+  <data name="OrdinalLogitTitle" xml:space="preserve"><value>Ordinal Logistic Regression</value></data>
+  <data name="CatLogitResponse" xml:space="preserve"><value>Categorical response</value></data>
+  <data name="CatLogitBaseline" xml:space="preserve"><value>Baseline category</value></data>
+  <data name="CatLogitFirst" xml:space="preserve"><value>First retained category</value></data>
+  <data name="CatLogitLast" xml:space="preserve"><value>Last retained category</value></data>
+  <data name="CatLogitReverse" xml:space="preserve"><value>Reverse response order for the fit</value></data>
+  <data name="CatLogitOrder" xml:space="preserve"><value>Response order</value></data>
+  <data name="CatLogitMoveUp" xml:space="preserve"><value>Move up</value></data>
+  <data name="CatLogitMoveDown" xml:space="preserve"><value>Move down</value></data>
+  <data name="CatLogitMoveUpLabel" xml:space="preserve"><value>Move {0} up</value></data>
+  <data name="CatLogitMoveDownLabel" xml:space="preserve"><value>Move {0} down</value></data>
+  <data name="CatLogitAutomaticOrder" xml:space="preserve"><value>Use automatic order</value></data>
+  <data name="CatLogitEffective" xml:space="preserve"><value>Effective response mapping</value></data>
+  <data name="CatLogitCounts" xml:space="preserve"><value>{0} retained observations and {1} excluded rows.</value></data>
+  <data name="CatLogitShowBaseline" xml:space="preserve"><value>Baseline category is {0}.</value></data>
+  <data name="CatLogitLowerTail" xml:space="preserve"><value>Each cutpoint accumulates the levels up to its boundary in the displayed order.</value></data>
+  <data name="CatLogitFactorCodes" xml:space="preserve"><value>Predictor factor codes</value></data>
+  <data name="CatLogitFactorReference" xml:space="preserve"><value>reference code {0}</value></data>
+  <data name="CatLogitFitUnavailable" xml:space="preserve"><value>Worksheet output is unavailable for this fit. Review the diagnostic, response levels and design.</value></data>
+  <data name="CatLogitOutputBudget" xml:space="preserve"><value>The report exceeds the worksheet output budget. Reduce optional output and fit again.</value></data>
+  <data name="CatLogitWorkerFailed" xml:space="preserve"><value>The background fit could not complete. Retry Run or reload the task pane if the calculation files are unavailable.</value></data>
+  <data name="CatLogitWorkerTimeout" xml:space="preserve"><value>The background fit reached its time limit. Select less data or simplify the model and retry.</value></data>
   <data name="GeeWorkerStartup" xml:space="preserve"><value>GEE could not start in the background. Retry Run. Reload the task pane if the calculation files are still unavailable.</value></data>
   <data name="GeeWorkerVersion" xml:space="preserve"><value>The GEE calculation files are from a different build. Reload the task pane and validate again.</value></data>
   <data name="GeeWorkerTimeout" xml:space="preserve"><value>The background GEE run reached its time limit. Select less data or simplify the model and retry.</value></data>

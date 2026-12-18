@@ -45,6 +45,8 @@ public sealed class AnalysisEditorRegistry
         Register<SkillingsMackAnalysisOptions, SkillingsMackOptionDraft, SkillingsMackEditor>("nonparametric.skillings-mack.options.v1", _ => new());
         Register<LinearModelAnalysisOptions, LinearModelOptionDraft, LinearModelEditor>("regression.linear-model.options.v1", o => new(o));
         Register<GeeAnalysisOptions, GeeOptionDraft, GeeEditor>("regression.gee.options.v1", o => new(o));
+        Register<MultinomialLogitOptions, MultinomialLogitDraft, MultinomialLogitEditor>("regression.multinomial-logit.options.v1", o => new(o));
+        Register<OrdinalLogitOptions, OrdinalLogitDraft, OrdinalLogitEditor>("regression.ordinal-logit.options.v1", o => new(o));
         Register<PoissonLogAnalysisOptions, PoissonLogOptionDraft, PoissonLogEditor>("regression.poisson-log.options.v1", o => new(o));
         Register<FriedmanAnalysisOptions, FriedmanOptionDraft, FriedmanEditor>("nonparametric.friedman.options.v1", o => new(o));
         Register<TwoByTwoAnalysisOptions, TwoByTwoOptionDraft, TwoByTwoEditor>("contingency.two-by-two.options.v1", o => new(o));
@@ -84,6 +86,8 @@ public sealed class AnalysisEditorRegistry
     internal AnalysisEditor? Create(IAnalysisDescriptor descriptor)
     {
         if (descriptor.OptionsType == typeof(GeeAnalysisOptions) && descriptor.Id != AnalysisIds.Gee) return null;
+        if (descriptor.OptionsType == typeof(MultinomialLogitOptions) && descriptor.Id != AnalysisIds.MultinomialLogit) return null;
+        if (descriptor.OptionsType == typeof(OrdinalLogitOptions) && descriptor.Id != AnalysisIds.OrdinalLogit) return null;
         if (descriptor.OptionsType == typeof(PoissonLogAnalysisOptions) && descriptor.Id != AnalysisIds.PoissonLog) return null;
         if (!registrations.TryGetValue((descriptor.OptionsSchemaId, descriptor.OptionsType), out var registration)) return null;
         try {

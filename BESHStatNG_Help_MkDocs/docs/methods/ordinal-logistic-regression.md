@@ -9,11 +9,25 @@
 
 ### Office add-in availability
 
-Ordinal regression is not currently executable in the Office task pane in Excel
-Online. This page describes the Windows Excel-DNA add-in. Extracting the shared
-request/report policy preserves the existing category/reference ordering and
-does not add an Office screen. Existing screenshots are unchanged and have not
-been revalidated against live Excel in this batch.
+Choose **Ordinal Logistic Regression** from **Regression** in the Office task pane. Select the ordered response, predictors, and any separate offset or case-weight column. Validate to see the retained levels. Office sorts numeric levels and uses first appearance for text and mixed types. Use the order controls for a different scale and validate again. An explicit order must list every retained typed level once. Predictor factor references are separate settings.
+
+For each cutpoint the cumulative logit is the cutpoint minus the linear predictor, including any offset. The displayed fit order determines what “up to the boundary” means. Reversing the order changes the direction of the slopes. Cutpoints supply the model's location parameters, and the task pane displays slope odds ratios. Blank numeric cells are unavailable. A failed or unresolved fit holds worksheet output. The browser runs the estimator in the background. Inspect the completed result and explicitly consent before writing.
+
+#### Worked Office example
+
+Paste these two tab-separated columns, choose **Response** as the response and **Cases** as the case weights, and leave the predictors empty. Keep the ascending order and select the covariance output before validating.
+
+```text
+Response	Cases
+1	8
+2	12
+3	16
+4	4
+```
+
+The cumulative probabilities at cutpoints 1, 2, and 3 are `0.2`, `0.5`, and `0.9`. Their logits are `−1.386294361`, `0`, and `2.197224577`. The category probabilities are `0.2`, `0.3`, `0.4`, and `0.1`. The zero cutpoint is a fitted value. The log likelihood is `−51.194169033`.
+
+[Download the R calculation](../assets/data/ordinal-office-reference.R) or [download the Python calculation](../assets/data/ordinal-office-reference.py).
 
 Ordinal logistic regression (also called the **proportional-odds cumulative logit model**) is used when the outcome is **ordered categorical** (e.g., 1 < 2 < 3) and you want to relate that ordering to one or more predictors. BESHStatNG fits a cumulative logit model that estimates a set of **cutpoints** (thresholds between outcome levels) and a common set of **slope coefficients** for the predictors. The fitted coefficients are interpreted via **odds ratios**: for a one-unit increase in a predictor, the odds of being above a cutpoint \(Y > k\) (versus \(Y \le k\)) change by a multiplicative factor \(\exp(\beta)\), assumed to be the same for all cutpoints \(k\) (the proportional-odds assumption). The add-in reports parameter estimates with standard errors, Wald \(Z\) tests, confidence intervals, odds ratios, model fit statistics (log-likelihood, likelihood-ratio test, information criteria, pseudo-\(R^2\)), optional residual diagnostics, and a classification table based on the highest predicted category probability.
 

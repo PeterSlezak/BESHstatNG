@@ -404,7 +404,9 @@ Imports BESHStatNG.Core.regression
             If c.Effects Is Nothing Then
                 Add(issues, path & ".effects", "Typed effects snapshot is required.")
             Else
-                If c.Effects.Effects.Count = 0 AndAlso Not c.Effects.IncludeIntercept Then Add(issues, path & ".effects", "No intercept and effects were specified.")
+                If c.Effects.Effects.Count = 0 AndAlso Not c.Effects.IncludeIntercept AndAlso kind <> RegressionAnalysisKind.Ordinal Then
+                    Add(issues, path & ".effects", "No intercept and effects were specified.")
+                End If
                 Dim seen As New HashSet(Of String)(StringComparer.Ordinal)
                 For Each e In c.Effects.Effects
                     If Not seen.Add(e.Key) Then Add(issues, path & ".effects", "Duplicate effect key.")

@@ -1,0 +1,7 @@
+@implements IAnalysisOptionEditor<OrdinalLogitDraft>
+
+<CategoricalLogitEditorFields Draft="Draft" />
+
+@code {
+    [Parameter, EditorRequired] public OrdinalLogitDraft Draft { get; set; } = default!;
+}

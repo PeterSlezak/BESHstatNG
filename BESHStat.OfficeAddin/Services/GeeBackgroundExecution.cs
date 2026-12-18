@@ -8,6 +8,8 @@ public interface IGeeBackgroundExecution
 {
     bool UsesWorker { get; }
     Task<GeeBackgroundResult> RunAsync(string snapshot, CancellationToken cancellation);
+    Task<GeeBackgroundResult> RunCategoricalLogitAsync(string snapshot, CancellationToken cancellation) =>
+        Task.FromResult(new GeeBackgroundResult("gee.worker.startup"));
 }
 
 public sealed record GeeBackgroundResult(string Code, OutputDocument? Document = null);
@@ -20,7 +22,12 @@ internal sealed class GeeBackgroundExecution(IServiceProvider services) : IGeeBa
 
     public bool UsesWorker => OperatingSystem.IsBrowser();
 
-    public async Task<GeeBackgroundResult> RunAsync(string snapshot, CancellationToken cancellation)
+    public Task<GeeBackgroundResult> RunAsync(string snapshot, CancellationToken cancellation) => RunWorkerAsync(snapshot, "gee", cancellation);
+
+    public Task<GeeBackgroundResult> RunCategoricalLogitAsync(string snapshot, CancellationToken cancellation) =>
+        RunWorkerAsync(snapshot, "categorical-logit", cancellation);
+
+    private async Task<GeeBackgroundResult> RunWorkerAsync(string snapshot, string workflow, CancellationToken cancellation)
     {
         if (disposed || !OperatingSystem.IsBrowser()) return new("gee.worker.startup");
         var id = Guid.NewGuid().ToString("N");
@@ -43,7 +50,7 @@ internal sealed class GeeBackgroundExecution(IServiceProvider services) : IGeeBa
         {
             // Start is dispatched before attaching cancellation. A concurrent cancellation is
             // observed by WaitAsync and finally revokes this exact worker even during bootstrap.
-            var active = module.InvokeAsync<Reply>("start", id, GeeWorkerEntry.BuildIdentity(), snapshot).AsTask();
+            var active = module.InvokeAsync<Reply>("start", id, GeeWorkerEntry.BuildIdentity(), snapshot, workflow).AsTask();
             var reply = await active.WaitAsync(cancellation);
             cancellation.ThrowIfCancellationRequested();
             if (reply is { Code: "gee.worker.ok", Document: { } wire })

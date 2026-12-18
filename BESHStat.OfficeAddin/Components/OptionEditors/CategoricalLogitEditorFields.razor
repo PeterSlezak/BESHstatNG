@@ -1,0 +1,69 @@
+@inject OfficeStrings Text
+
+<label for="catlogit-alpha">@Text["LinearModelAlpha"]</label>
+<input id="catlogit-alpha" value="@Draft.AlphaText" @oninput="e => Draft.SetAlpha(e.Value as string)" aria-invalid="@(Draft.AlphaError is not null)" />
+@if (Draft.AlphaError is not null) { <p role="alert">@Draft.AlphaError</p> }
+<details>
+    <summary>@Text["PoissonLogFitOptions"]</summary>
+    <label for="catlogit-iterations">@Text["GeeIterations"]</label>
+    <input id="catlogit-iterations" inputmode="numeric" @bind="Draft.Iterations" @bind:event="oninput" />
+    <label for="catlogit-tolerance">@Text["GeeTolerance"]</label>
+    <input id="catlogit-tolerance" inputmode="decimal" @bind="Draft.Tolerance" @bind:event="oninput" />
+    <label for="catlogit-starts">@Text["PoissonLogStarts"]</label>
+    <input id="catlogit-starts" maxlength="2048" @bind="Draft.Starts" @bind:event="oninput" />
+    <label><input id="catlogit-covariance" type="checkbox" @bind="Draft.Covariance" /> @Text["LinearModelCovariance"]</label>
+    <label><input id="catlogit-residuals" type="checkbox" @bind="Draft.Residuals" /> @Text["LinearModelResiduals"]</label>
+    <label><input id="catlogit-iteration-detail" type="checkbox" @bind="Draft.IterationDetails" /> @Text["PoissonLogIterationDetails"]</label>
+    @if (!Draft.FitControlsValid) { <p role="alert">@Text["GeeControlsInvalid"]</p> }
+</details>
+
+@if (Draft.Columns.Count > 0)
+{
+    <ColumnRoleEditor Id="catlogit-response" Label="@Text["CatLogitResponse"]" Columns="Draft.Columns" @bind-Value="Spec.Response" />
+    <ColumnRoleEditor Id="catlogit-offset" Label="@Text["GeeOffset"]" Columns="Draft.Columns" Optional="true" @bind-Value="Draft.Offset" />
+    <ColumnRoleEditor Id="catlogit-weight" Label="@Text["LinearModelWeight"]" Columns="Draft.Columns" Optional="true" @bind-Value="Draft.Weight" />
+    <VariableList Id="catlogit-predictors" Label="@Text["LinearModelPredictors"]" Columns="Draft.Columns" Selected="Spec.Predictors"
+        SelectedChanged="Spec.SetPredictors" Hint="@Text["LinearModelPredictorHint"]" />
+    <CategoricalRoleEditor Draft="Spec" Columns="Draft.Columns" Categories="Draft.Levels" />
+    @if (Draft is MultinomialLogitDraft nominal)
+    {
+        <label><input id="catlogit-intercept" type="checkbox" @bind="Spec.IncludeIntercept" /> @Text["LinearModelIntercept"]</label>
+        <label for="catlogit-baseline">@Text["CatLogitBaseline"]</label>
+        <select id="catlogit-baseline" @bind="nominal.BaselineChoice">
+            <option value="last">@Text["CatLogitLast"]</option>
+            <option value="first">@Text["CatLogitFirst"]</option>
+            @foreach (var level in nominal.OutcomeLevels)
+            { <option @key="level.Value.Key" value="@level.Value.Key">@level.Label</option> }
+        </select>
+    }
+    else if (Draft is OrdinalLogitDraft ordinal)
+    {
+        <label><input id="catlogit-reverse" type="checkbox" @bind="ordinal.Reverse" /> @Text["CatLogitReverse"]</label>
+        @if (ordinal.OrderedLevels.Count > 0)
+        {
+            <h4>@Text["CatLogitOrder"]</h4>
+            <ol id="catlogit-order">
+                @for (int i = 0; i < ordinal.OrderedLevels.Count; i++)
+                {
+                    var level = ordinal.OrderedLevels[i];
+                    <li @key="level.Value.Key">@level.Label
+                        <button type="button" disabled="@(i == 0)" aria-label="@Text.Format("CatLogitMoveUpLabel", level.Label)" @onclick="() => ordinal.Move(level.Value.Key, -1)">@Text["CatLogitMoveUp"]</button>
+                        <button type="button" disabled="@(i + 1 == ordinal.OrderedLevels.Count)" aria-label="@Text.Format("CatLogitMoveDownLabel", level.Label)" @onclick="() => ordinal.Move(level.Value.Key, 1)">@Text["CatLogitMoveDown"]</button>
+                    </li>
+                }
+            </ol>
+            @if (ordinal.HasCustomOrder) { <button type="button" @onclick="ordinal.AutomaticOrder">@Text["CatLogitAutomaticOrder"]</button> }
+        }
+    }
+    <label for="catlogit-missing">@Text["LinearModelIncomplete"]</label>
+    <select id="catlogit-missing" @bind="Spec.Missing">
+        <option value="Skip">@Text["LinearModelSkip"]</option>
+        <option value="Reject">@Text["LinearModelReject"]</option>
+    </select>
+    <FormulaBuilder Draft="Spec" Columns="Draft.Columns" />
+}
+
+@code {
+    [Parameter, EditorRequired] public CategoricalLogitOptionDraft Draft { get; set; } = default!;
+    private SpecificationDraft Spec => Draft.Specification;
+}

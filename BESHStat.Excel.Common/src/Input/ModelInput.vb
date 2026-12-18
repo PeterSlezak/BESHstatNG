@@ -33,6 +33,7 @@ Imports System.Collections.ObjectModel
         Friend Property OffsetColumnIndex As Integer = -1
         Friend Property PoissonLogDesign As Boolean
         Friend Property GeeRoles As GeeRangeRoles
+        Friend Property CategoricalLogit As CategoricalLogitKind?
         Friend Property Cancellation As Threading.CancellationToken
     End Class
 
@@ -93,6 +94,7 @@ Imports System.Collections.ObjectModel
         Friend Property LinearDesign As LinearModelDesign
         Friend Property CountDesign As PoissonLogModelDesign
         Friend Property GeeDesign As GeeRangeDesign
+        Friend Property CategoricalLogitDesign As CategoricalLogitDesign
 
         Public Sub New(responseName As String, response As Double(), rawPredictors As Double(,),
                        design As Double(,), predictorNames As IEnumerable(Of String),

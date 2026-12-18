@@ -33,7 +33,9 @@ internal static class GeeWorkerContract
 {
     internal const int Version = 1;
     internal const int MaxCharacters = 24 * 1024 * 1024;
-    private static readonly GeeWorkerJson Json = new(new JsonSerializerOptions
+    private static readonly GeeWorkerJson Json = new(WorkerJsonOptions());
+
+    internal static JsonSerializerOptions WorkerJsonOptions() => new()
     {
         IgnoreReadOnlyProperties = true,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
@@ -41,7 +43,7 @@ internal static class GeeWorkerContract
         RespectRequiredConstructorParameters = true,
         MaxDepth = 16,
         Converters = { new Binary64(), new Utf16Text() }
-    });
+    };
 
     internal static string Capture(SpreadsheetRangeData source, SpreadsheetModelParseOptions? model, GeeAnalysisOptions options)
     {
@@ -92,12 +94,12 @@ internal static class GeeWorkerContract
         }
     }
 
-    private static void CheckLength(string wire)
+    internal static void CheckLength(string wire)
     {
         if (wire.Length is 0 or > MaxCharacters) throw new JsonException();
     }
 
-    private static void ValidateRange(SpreadsheetRangeData source)
+    internal static void ValidateRange(SpreadsheetRangeData source)
     {
         if (source is null || source.RowCount is < 1 or > 10000 || source.ColumnCount < 1 ||
             (long)source.RowCount * source.ColumnCount > 250000 || source.Rows?.Count != source.RowCount ||

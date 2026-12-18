@@ -4,10 +4,11 @@ let used = false;
 globalThis.addEventListener('message', async ({ data }) => {
     if (used) return;
     used = true;
-    const { id, version, request, build } = data ?? {};
+    const { id, version, request, build, workflow = 'gee' } = data ?? {};
     const send = (kind, fields) => globalThis.postMessage({ version: schema, id, kind, ...fields });
     if (version !== schema || typeof id !== 'string' || typeof request !== 'string' ||
-        request.length < 1 || request.length > 24 * 1024 * 1024 || typeof build !== 'string') {
+        request.length < 1 || request.length > 24 * 1024 * 1024 || typeof build !== 'string' ||
+        (workflow !== 'gee' && workflow !== 'categorical-logit')) {
         send('error', { code: 'gee.worker.protocol' });
         return;
     }
@@ -28,7 +29,7 @@ globalThis.addEventListener('message', async ({ data }) => {
     }
 
     try {
-        const document = api.Run(request);
+        const document = workflow === 'gee' ? api.Run(request) : api.RunCategoricalLogit(request);
         if (document.length === 0) send('error', { code: 'gee.worker.protocol' });
         else send('result', { document });
     }

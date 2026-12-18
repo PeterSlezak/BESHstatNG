@@ -51,6 +51,8 @@ Imports System.Collections.Generic
         LinearModel = 37
         PoissonLog = 38
         Gee = 39
+        MultinomialLogit = 40
+        OrdinalLogit = 41
     End Enum
 
     ''' <summary>

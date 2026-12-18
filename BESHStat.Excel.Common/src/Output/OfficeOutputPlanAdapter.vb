@@ -186,7 +186,7 @@ Imports BESHStatNG.Core.AppInfrastructure
             If document.Artifacts.OfType(Of OutputDiagnosticArtifact)().Any(
                 Function(item) item.Severity = OutputDiagnosticSeverity.Fault AndAlso
                     (item.Code = LinearModelAnalysisResult.UnsafeWriteCode OrElse item.Code = GeneralizedLinearModelResult.UnsafeWriteCode OrElse
-                     item.Code = GeeAnalysisResult.UnsafeWriteCode)) Then
+                     item.Code = GeeAnalysisResult.UnsafeWriteCode OrElse item.Code = CategoricalLogitResult.UnsafeWriteCode)) Then
                 Throw New ArgumentException("The model report is held for scientific review.")
             End If
             If Not Object.ReferenceEquals(document, semantics.SourceDocument) Then Throw New ArgumentException("Stale semantic source document.")

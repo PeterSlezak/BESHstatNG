@@ -4,6 +4,8 @@ const actions = Object.freeze({ BeshAnova:'method.OneWayANOVA', BeshKruskal:'met
     BeshKendall:'method.KendallSRankCorrelation', BeshTheilSen:'method.TheilSenSimpleRegression',
     BeshCochranQ:'method.CochranSQTest', BeshSkillingsMack:'method.SkillingsMackTest', BeshLinearModel:'method.MultipleLinearRegressionLM',
     BeshGee:'method.GeneralizedEstimatingEquationsGEE',
+    BeshMultinomial:'method.MultinomialLogisticRegression',
+    BeshOrdinal:'method.OrdinalLogisticRegression',
     BeshPoissonLog:'method.GeneralizedLinearModelsGLM',
     BeshWilcoxon:'method.WilcoxonSignedRankTest', BeshRepeatedMeasures:'method.OneWayRepeatedMeasuresANOVA', BeshFriedman:'method.FriedmanTest',
     BeshTwoByTwo:'method.T2x2Table', BeshProportions:'method.Proportions', BeshRxC:'method.RxCTable', BeshMantelHaenszel:'method.MantelHaenszelTest',
