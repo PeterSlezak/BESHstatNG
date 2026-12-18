@@ -52,6 +52,9 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     private bool disposed;
     private bool writing;
     private SpreadsheetRangeData? source;
+    private readonly IGeeBackgroundExecution? geeBackground;
+    private string? geeSnapshot;
+    private bool UseGeeWorker => IsGee && (OperatingSystem.IsBrowser() || geeBackground?.UsesWorker == true);
     private GroupedNumericData? grouped;
     private SpreadsheetPairedNumericInput? paired;
     private BlockedSubjectPreparation? blocked;
@@ -101,12 +104,15 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     internal SpreadsheetAnalysisInput? PreparedCategoricalInput => categorical;
     internal SpreadsheetAnalysisInput? PreparedAgreementInput => agreement;
     public PreparedLinearModelInput? ValidatedLinearModel => Current ? regressionModel as PreparedLinearModelInput : null;
+    public PreparedGeeInput? ValidatedGee => Current ? regressionModel as PreparedGeeInput : null;
     public PreparedPoissonLogInput? ValidatedPoissonLog => Current ? regressionModel as PreparedPoissonLogInput : null;
     public string? AgreementRunFaultMessage => IsDeming || IsBlandAltman || IsKappa || IsLin || IsRankPair || IsRegressionModel ? result?.Faults.FirstOrDefault()?.Message : null;
     public string? AgreementWriteBlockReason
     {
         get
         {
+            if (IsGee) return document?.Artifacts.OfType<OutputDiagnosticArtifact>()
+                .FirstOrDefault(diagnostic => diagnostic.Code == "gee.unsafe-write")?.Message;
             if (result?.TypedDetail is not { } detail) return null;
             LinearModelAnalysisResult? linear = null;
             if (IsLinearModel && detail.TryGet(ref linear)) return linear!.WriteBlockReason;
@@ -191,6 +197,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                         : IsAgreementInput ? typeof(PreparedAgreementIcc) : IsBlockedInput ? typeof(BlockedSubjectPreparation)
                         : IsLinearModel ? typeof(PreparedLinearModelInput)
                         : IsPoissonLog ? typeof(PreparedPoissonLogInput)
+                        : IsGee ? typeof(PreparedGeeInput)
                         : IsPairedInput ? typeof(SpreadsheetPairedNumericInput) : typeof(GroupedNumericData)));
         }
     }
@@ -248,6 +255,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public bool CategoricalHeadersAvailable => draft is CategoricalOptionDraft { AllowsHeaders: true };
     public bool IsScalarInput => draft is SampleSizeOptionDraft;
     public bool IsLinearModel => draft is LinearModelOptionDraft;
+    public bool IsGee => draft is GeeOptionDraft;
     public bool IsPoissonLog => draft is PoissonLogOptionDraft;
     public bool IsRegressionModel => draft is RegressionModelOptionDraft;
     public bool RequiresExplicitInspection => IsBlockedInput || IsCategoricalInput || IsAgreementInput || IsScalarInput || IsRankPair || IsRegressionModel;
@@ -268,9 +276,11 @@ public sealed class AnalysisPilotState : IAsyncDisposable
 
     public AnalysisPilotState(IAnalysisDescriptor descriptor, AnalysisOptionDraft draft, IWorkbookAdapter workbook, IPilotHost host,
         GroupedInputConstraints? constraints = null, PreferenceSnapshot? preferences = null,
-        OfficePreferenceSession? preferenceSession = null, DiagnosticEmitter? diagnostics = null)
+        OfficePreferenceSession? preferenceSession = null, DiagnosticEmitter? diagnostics = null,
+        IGeeBackgroundExecution? geeBackground = null)
     {
         this.descriptor = descriptor; this.draft = draft; this.workbook = workbook; this.host = host;
+        this.geeBackground = geeBackground;
         this.constraints = constraints ?? draft.InputConstraints; this.preferences = preferences ?? PreferenceSnapshot.Defaults();
         Header = draft.InitialInputHeader;
         this.preferenceSession = preferenceSession; diagnosticEmitter = diagnostics;
@@ -363,7 +373,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (clearChoices) draft.InvalidateInput();
         foreach (var reference in References) reference.Stop();
         generation++; pending?.Cancel(); source = null; grouped = null; paired = null; blocked = null; categorical = null; agreement = null;
-        scalarInput = null; scalarDocumentIdentity = null; ScalarIssues = []; regressionModel = null;
+        scalarInput = null; scalarDocumentIdentity = null; ScalarIssues = []; regressionModel = null; geeSnapshot = null;
         enteredSource = null; sourceToken = session = null;
         result = null; document = null; Tables = []; ClearOutput(); Code = RequiresRecovery ? "output.mutation-uncertain" : "input.preview-stale";
         Preview = null; skippedObservations = []; ShowPreview = false; validationRequested = false; InputRole = null; InputNotices = [];
@@ -395,7 +405,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     {
         _ = ReportAsync("diagnostic.user.cancelled", "invocation");
         if (writing) { pending?.Cancel(); QueueRetirement(); Code = "output.cancellation-requested"; Changed?.Invoke(); }
-        else { Invalidate(); Code = "user.cancelled"; }
+        else { Invalidate(); Code = "user.cancelled"; if (IsGee) Changed?.Invoke(); }
     }
     private async Task Operation(Func<CancellationToken, long, Task> action)
     {
@@ -406,7 +416,16 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         using var bound = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         bound.CancelAfter(TimeSpan.FromSeconds(30)); pending = bound;
         try { await WaitForRetirementsAsync(bound.Token); if (Accept(version, bound.Token)) await action(bound.Token, version); }
-        catch (OperationCanceledException) { if (!disposed && version == generation) { Invalidate(); Code = lifetime.IsCancellationRequested ? "user.cancelled" : "input.time-budget"; ShowPreview = !lifetime.IsCancellationRequested; } }
+        catch (OperationCanceledException)
+        {
+            if (!disposed && version == generation)
+            {
+                var fitDeadline = UseGeeWorker && Stage == ExecutionStage.Analysis;
+                Invalidate();
+                Code = lifetime.IsCancellationRequested ? "user.cancelled" : fitDeadline ? "gee.worker.timeout" : "input.time-budget";
+                ShowPreview = !lifetime.IsCancellationRequested;
+            }
+        }
         catch (SpreadsheetInputValidationException ex)
         {
             if (!disposed && version == generation)
@@ -461,7 +480,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             return;
         }
         if (RequiresRecovery) { Code = "output.mutation-uncertain"; return; }
-        source = null; grouped = null; paired = null; blocked = null; categorical = null; agreement = null; regressionModel = null; enteredSource = null;
+        source = null; grouped = null; paired = null; blocked = null; categorical = null; agreement = null; regressionModel = null; geeSnapshot = null; enteredSource = null;
         sourceToken = session = null; result = null; document = null; Tables = []; ClearOutput();
         Preview = null; skippedObservations = []; InputRole = null; InputNotices = [];
         draft.CaptureInput(null);
@@ -609,7 +628,16 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         SpreadsheetModelInput? model;
         SpreadsheetAnalysisInput? prepared;
         SpreadsheetValidationReport validation;
-        if (options is PoissonLogOptionDraft count)
+        GeeAnalysisOptions? geeOptions = null;
+        if (options is GeeOptionDraft gee)
+        {
+            geeOptions = (GeeAnalysisOptions)gee.Snapshot();
+            var parsed = GeeApplicationService.Prepare(snapshot, config, geeOptions, token);
+            prepared = parsed.Data;
+            model = parsed.Data?.Model;
+            validation = parsed.Validation;
+        }
+        else if (options is PoissonLogOptionDraft count)
         {
             var parsed = PoissonLogApplicationService.Prepare(snapshot, config, count.Weight, count.Offset, token);
             prepared = parsed.Data;
@@ -625,6 +653,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         }
         var issues = validation.Issues.Select(issue => new InputIssue(issue.Code, issue.FieldPath,
             issue.SelectedRow, issue.SelectedColumn, issue.WorksheetRow, issue.WorksheetColumn, issue.Severity) { Message = issue.Message }).ToList();
+        if (options is GeeOptionDraft { Cluster: < 0 } && !issues.Any(issue => issue.Field == "options.cluster"))
+            issues.Add(new("gee.cluster.role", "options.cluster", 0, 0, 0, 0) { Message = "Select a subject or cluster ID column." });
         if (model is not null)
         {
             var levels = model.CategoricalColumns;
@@ -647,6 +677,12 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             Count(SpreadsheetCellKind.Text), Count(SpreadsheetCellKind.Bool), Count(SpreadsheetCellKind.CellError), [], issues.AsReadOnly(), valid);
         InputRole = null;
         if (!valid) { Code = "input.validation-failed"; return; }
+        string? workerInput = null;
+        if (UseGeeWorker && geeOptions is not null)
+        {
+            try { workerInput = GeeWorkerContract.Capture(snapshot, config, geeOptions); }
+            catch (System.Text.Json.JsonException) { Code = "gee.worker.input-budget"; return; }
+        }
         SetDefaultOutput(snapshot);
         var pin = physical.Handle.Length > 0 && host is IRangeCaptureHost rangeHost
             ? await rangeHost.PinReferenceSourceAsync(snapshot, physical.Handle, token)
@@ -656,6 +692,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (pin?.Code != "workbook.ok" || string.IsNullOrWhiteSpace(pin.SourceToken) || string.IsNullOrWhiteSpace(pin.SessionIdentity)) return;
         source = snapshot;
         regressionModel = prepared;
+        geeSnapshot = workerInput;
         sourceToken = pin.SourceToken;
         session = pin.SessionIdentity;
         sourceRevision = draft.Revision;
@@ -1084,12 +1121,31 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         });
         SetStage(ExecutionStage.Analysis);
         await ReportAsync("diagnostic.stage.entered", "analysis");
-        await Task.Yield(); // Render busy before synchronous Common computation, without claiming interruptibility.
+        await Task.Yield(); // Allow the busy state to render before invoking computation.
         if (!Accept(version, token)) return;
-        var computed = SharedAnalysisApplicationService.RunDocument(descriptor.Id, preparedInput, options, token);
+        AnalysisResultDocument computed;
+        OutputDocument? workerDocument = null;
+        if (UseGeeWorker)
+        {
+            if (geeBackground is null || geeSnapshot is null) { Code = "gee.worker.startup"; return; }
+            var background = await geeBackground.RunAsync(geeSnapshot, token);
+            if (!Accept(version, token)) return;
+            workerDocument = background.Document;
+            if (workerDocument is null) { Code = background.Code; return; }
+            var diagnostics = workerDocument.Artifacts.OfType<OutputDiagnosticArtifact>().ToArray();
+            computed = new AnalysisResultDocument(descriptor.Id, [], [], null,
+                diagnostics.Where(i => i.Severity == OutputDiagnosticSeverity.Warning)
+                    .Select(i => new AnalysisWarning(i.Code, i.Message, i.FieldPath)),
+                diagnostics.Where(i => i.Severity == OutputDiagnosticSeverity.Fault && i.Code != "gee.unsafe-write")
+                    .Select(i => new AnalysisFault(i.Code, i.Message, i.FieldPath)));
+        }
+        else if (IsGee)
+            computed = await Task.Run(() => SharedAnalysisApplicationService.RunDocument(descriptor.Id, preparedInput, options, token), token);
+        else
+            computed = SharedAnalysisApplicationService.RunDocument(descriptor.Id, preparedInput, options, token);
         if (!Accept(version, token)) return;
         if (IsScalarInput && !await ScalarContextCurrentAsync(token, version)) return;
-        if (draft.RequiresObservationBinding)
+        if (IsGee || draft.RequiresObservationBinding)
         {
             var after = await host.CheckSourceAsync(sourceToken!, token);
             if (!Accept(version, token)) return;
@@ -1108,9 +1164,12 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                 return;
             }
         }
-        document = OutputDocument.FromPreparedAnalysis(computed);
+        document = workerDocument ?? OutputDocument.FromPreparedAnalysis(computed);
         Tables = Array.AsReadOnly(document.Artifacts.OfType<OutputTableArtifact>().Select(t => new TablePreview(t.Id, t.RowCount, t.ColumnCount)).ToArray());
-        Code = computed.Faults.Count == 0 ? "analysis.completed" : computed.Faults[0].Code;
+        var geeFailure = IsGee && AgreementWriteBlockReason is not null ? computed.Warnings.FirstOrDefault(warning =>
+            warning.Code.StartsWith("gee.fit.", StringComparison.Ordinal) && warning.Code != "gee.fit.diagnostic" ||
+            warning.Code is "gee.output.inference-unavailable" or "gee.output.write-budget") : null;
+        Code = computed.Faults.Count == 0 ? geeFailure?.Code ?? "analysis.completed" : computed.Faults[0].Code;
         await ReportAsync(computed.Faults.Count == 0 ? "diagnostic.analysis.completed" : "diagnostic.run.failed", "analysis");
     });
 
@@ -1281,7 +1340,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                 var current = await host.CheckSourceAsync(sourceToken!, token);
                 retainSource = !disposed && generation == version && !token.IsCancellationRequested && current?.Code == "workbook.ok";
             } catch (Exception) { /* The observed write outcome is retained; source continuity is unavailable. */ }
-        if (!retainSource) { source = null; grouped = null; paired = null; blocked = null; categorical = null; agreement = null; regressionModel = null; enteredSource = null; sourceToken = session = null; scalarInput = null; scalarDocumentIdentity = null; }
+        if (!retainSource) { source = null; grouped = null; paired = null; blocked = null; categorical = null; agreement = null; regressionModel = null; geeSnapshot = null; enteredSource = null; sourceToken = session = null; scalarInput = null; scalarDocumentIdentity = null; }
         var notice = SheetNameNotice is { } n ? n with { Created = written.State == OutputWriteState.Completed } : null;
         var resolvedName = ResolvedWorksheetName;
         ClearOutput(); SheetNameNotice = notice; ResolvedWorksheetName = resolvedName;
@@ -1299,6 +1358,6 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         foreach (var reference in References) await reference.DisposeAsync();
         await retirement; source = null; grouped = null; paired = null; blocked = null; categorical = null; agreement = null; enteredSource = null;
         scalarInput = null; scalarDocumentIdentity = null; ScalarIssues = []; regressionModel = null;
-        result = null; document = null; ClearOutput(); lifetime.Dispose();
+        result = null; document = null; geeSnapshot = null; ClearOutput(); lifetime.Dispose();
     }
 }

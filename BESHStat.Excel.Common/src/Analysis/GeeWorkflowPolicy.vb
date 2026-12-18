@@ -200,7 +200,7 @@ Imports BESHStatNG.Core.regression
             End Get
         End Property
         Public Function CreateFamily() As Family
-            Dim o = MeanRequest.Options, family = FamilyUtils.createFamily(o.Family.Value.ToString())
+            Dim o = MeanRequest.Options, family = FamilyUtils.createFamily(o.Family.Value.ToString().ToLowerInvariant())
             ' Exact legacy UI normalization: only positive supplied values are applied.
             ' Diagnostics remain observational; no new finite-value refusal here.
             If o.Dispersion.HasValue AndAlso o.Dispersion.Value > 0 Then family.pdAlpha = o.Dispersion.Value
@@ -208,7 +208,7 @@ Imports BESHStatNG.Core.regression
         End Function
         Public Function CreateLink() As Link
             Dim o = MeanRequest.Options
-            Return If(o.Link = RegressionLink.Power, LinkUtils.createLink(o.Link.Value.ToString(), o.Power.GetValueOrDefault()), LinkUtils.createLink(o.Link.Value.ToString()))
+            Return If(o.Link = RegressionLink.Power, LinkUtils.createLink(o.Link.Value.ToString().ToLowerInvariant(), o.Power.GetValueOrDefault()), LinkUtils.createLink(o.Link.Value.ToString().ToLowerInvariant()))
         End Function
         Public Function CreateCorrelation() As GEEcovStruct
             ' Core owns every alias, including its retained Exchangable spelling.

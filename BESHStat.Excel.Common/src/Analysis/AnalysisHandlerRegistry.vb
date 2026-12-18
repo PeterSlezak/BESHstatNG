@@ -230,6 +230,10 @@ Imports System.Threading
                     AnalysisIds.LinearModel, AddressOf LinearModelApplicationService.RunRange, AddressOf WrapLinearModel),
                 New TypedAnalysisHandler(Of PreparedLinearModelInput, LinearModelAnalysisOptions, LinearModelAnalysisResult)(
                     AnalysisIds.LinearModel, AddressOf LinearModelApplicationService.Run, AddressOf WrapLinearModel),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, GeeAnalysisOptions, GeeAnalysisResult)(
+                    AnalysisIds.Gee, AddressOf GeeApplicationService.RunRange, AddressOf WrapGee),
+                New TypedAnalysisHandler(Of PreparedGeeInput, GeeAnalysisOptions, GeeAnalysisResult)(
+                    AnalysisIds.Gee, AddressOf GeeApplicationService.Run, AddressOf WrapGee),
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, PoissonLogAnalysisOptions, GeneralizedLinearModelResult)(
                     AnalysisIds.PoissonLog, AddressOf PoissonLogApplicationService.RunRange, AddressOf WrapPoissonLog),
                 New TypedAnalysisHandler(Of PreparedPoissonLogInput, PoissonLogAnalysisOptions, GeneralizedLinearModelResult)(
@@ -457,6 +461,11 @@ Imports System.Threading
 
         Private Shared Function WrapLinearModel(detail As LinearModelAnalysisResult) As SpreadsheetAnalysisResult
             Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.LinearModel, detail.Tables.Select(Function(table) table.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function WrapGee(detail As GeeAnalysisResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.Gee, detail.Tables.Select(Function(table) table.Model).ToList(),
                 New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
         End Function
 

@@ -59,6 +59,12 @@ public sealed class OfficeStrings : IDisposable
         _ => warning.Message
     };
 
+    public string GeeIssue(string code, string fallback)
+    {
+        if (!code.StartsWith("gee.", StringComparison.Ordinal) || Culture.TwoLetterISOLanguageName != "sk") return fallback;
+        return SlovakResources.GetString(code, CultureInfo.InvariantCulture) ?? this["GeeValidationFallback"];
+    }
+
     public string Format(string key, params object[] values) => string.Format(Culture, this[key], values);
     public string AnalysisTitle(string? id, string displayName) => id switch
     {
@@ -78,6 +84,7 @@ public sealed class OfficeStrings : IDisposable
         AnalysisIds.CochranQ => this["CochranQTest"],
         AnalysisIds.SkillingsMack => this["SkillingsMackTest"],
         AnalysisIds.LinearModel => this["LinearModelTitle"],
+        AnalysisIds.Gee => this["GeeTitle"],
         AnalysisIds.PoissonLog => this["PoissonLogTitle"],
         AnalysisIds.Friedman => this["FriedmanTest"],
         AnalysisIds.SampleSizePairedTTest => this["SizingPairedT"],
@@ -127,6 +134,12 @@ public sealed class OfficeStrings : IDisposable
         "output.occupancy-occupied" => "Confirming",
         "output.completed" => "WriteCompleted",
         "host.busy" => "Wait",
+        "gee.worker.startup" => "GeeWorkerStartup",
+        "gee.worker.version" => "GeeWorkerVersion",
+        "gee.worker.timeout" => "GeeWorkerTimeout",
+        "gee.worker.input-budget" => "GeeWorkerInputBudget",
+        "gee.worker.busy" => "Wait",
+        "gee.worker.execution" or "gee.worker.protocol" => "GeeWorkerFailed",
         _ when code.StartsWith("input.", StringComparison.Ordinal) => "CheckInput",
         _ when code.StartsWith("output.", StringComparison.Ordinal) => "CheckOutput",
         _ => "OperationFailed"

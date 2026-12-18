@@ -141,11 +141,16 @@ Imports System.Linq
             Return DirectCast(residual.Clone(), Object(,))
         End Function
         Public Shared Function ComposeFromCore(intent As GeeWorkflowIntent, model As GEE) As GeeReport
+            Return ComposeFromCore(intent, model, True)
+        End Function
+
+        Friend Shared Function ComposeFromCore(intent As GeeWorkflowIntent, model As GEE, includeDenseWorkingCorrelation As Boolean) As GeeReport
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
-            Dim report = Compose(intent, model.wrapResults(), model.PredictedResponses,
-                If(intent.MeanRequest.Options.Residuals, model.AllResiduals(), Nothing), model.ObservedResponses(), model.ObservationWeights(), model.WorkingCorrelationMatrix)
-            Dim diagnostics = model.Diagnostics
-            Return New GeeReport(intent, report.MeanReport, model.PredictedResponses, model.ObservedResponses, model.ObservationWeights, model.WorkingCorrelationMatrix, diagnostics)
+            Dim prediction = model.PredictedResponses, observed = model.ObservedResponses, weights = model.ObservationWeights
+            Dim working = If(includeDenseWorkingCorrelation, model.WorkingCorrelationMatrix, Nothing)
+            Dim report = Compose(intent, model.wrapResults(includeDenseWorkingCorrelation), prediction,
+                If(intent.MeanRequest.Options.Residuals, model.AllResiduals(), Nothing), observed, weights, working)
+            Return New GeeReport(intent, report.MeanReport, prediction, observed, weights, working, model.Diagnostics)
         End Function
 
         Public Shared Function Compose(intent As GeeWorkflowIntent, tables As IEnumerable(Of ResultTable), corePredictions() As Double,

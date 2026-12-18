@@ -135,6 +135,12 @@ Public Class GEE
     End Function
 
     ''' <summary>Whether the effective fitted design automatically includes one intercept column.</summary>
+    Public ReadOnly Property Converged As Boolean
+        Get
+            Return pConverged
+        End Get
+    End Property
+
     Public ReadOnly Property IncludeIntercept As Boolean
         Get
             Return pIncludeIntercept
@@ -1117,7 +1123,11 @@ Public Class GEE
     ''' predictor names are reported without the dependent variable name and with an explicit "Intercept".
     ''' </para>
     ''' </remarks>
-    Public Function wrapResults() As List(Of ResultTable)
+    Public Overloads Function wrapResults() As List(Of ResultTable)
+        Return wrapResults(True)
+    End Function
+
+    Public Overloads Function wrapResults(includeDenseWorkingCorrelation As Boolean) As List(Of ResultTable)
         Dim out As New List(Of ResultTable)
         Dim t = New ResultTable
 
@@ -1140,8 +1150,10 @@ Public Class GEE
 
         'Working correlation matrix
         t = New ResultTable
-        Dim workingMatrix(,) As Double = Me.pCovStruct.DepParams(Me)
-        If workingMatrix Is Nothing AndAlso IsWeightedFullCorrelationRequest Then
+        Dim workingMatrix(,) As Double = If(includeDenseWorkingCorrelation, Me.pCovStruct.DepParams(Me), Nothing)
+        If Not includeDenseWorkingCorrelation Then
+            t.SetBody(New Object(,) {{"Unavailable: the dense working-correlation table exceeds the selected report budget. The fitted working structure was retained."}})
+        ElseIf workingMatrix Is Nothing AndAlso IsWeightedFullCorrelationRequest Then
             t.SetBody(New Object(,) {{"Unavailable: dense AR working-correlation output exceeds 1024 positions; analytic fitted means and available covariance remain valid."}})
         Else
             t.SetBody(workingMatrix)

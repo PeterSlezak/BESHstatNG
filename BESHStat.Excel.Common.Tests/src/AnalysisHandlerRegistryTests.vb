@@ -22,10 +22,10 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub Registry_CoversEveryImplementedDescriptorAndBothInputShapes()
         AnalysisHandlerRegistry.ValidateRegistrations(AnalysisCatalog.All, AnalysisHandlerRegistry.All)
-        Assert.AreEqual(76, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(78, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Select(Function(h) h.InputType).ToArray())
-        Assert.AreEqual(38, AnalysisCatalog.All.Count)
+        Assert.AreEqual(39, AnalysisCatalog.All.Count)
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
             AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.PairedTTest).Select(Function(h) h.InputType).ToArray())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
@@ -88,6 +88,12 @@ Public Class AnalysisHandlerRegistryTests
                     SharedAnalysisApplicationService.Run(descriptor.Id, AdmitBlocks(blockRange), options), descriptor.Id)
                 Continue For
             End If
+            If descriptor.Id = AnalysisIds.Gee Then
+                Dim rangeGee = GeeRange()
+                CompareResults(SharedAnalysisApplicationService.Run(descriptor.Id, rangeGee, options),
+                    SharedAnalysisApplicationService.Run(descriptor.Id, AdmitGee(rangeGee), options), descriptor.Id)
+                Continue For
+            End If
             If descriptor.Id = AnalysisIds.PoissonLog Then
                 Dim poissonRange = LinearModelRange()
                 CompareResults(SharedAnalysisApplicationService.Run(descriptor.Id, poissonRange, options),
@@ -143,12 +149,31 @@ Public Class AnalysisHandlerRegistryTests
             If descriptor.Id.StartsWith("agreement.", StringComparison.Ordinal) Then admitted = AgreementShapes(descriptor.Id).Item2
             If descriptor.Id.StartsWith("sample-size.", StringComparison.Ordinal) Then admitted = SampleSizeShapes(descriptor.Id).Item2
             If descriptor.Id = AnalysisIds.LinearModel Then admitted = AdmitLinearModel(LinearModelRange())
+            If descriptor.Id = AnalysisIds.Gee Then admitted = AdmitGee(GeeRange())
             If descriptor.Id = AnalysisIds.PoissonLog Then admitted = AdmitPoissonLog(LinearModelRange())
             Dim withNull As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, admitted)
             Dim withDefaults As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, admitted, descriptor.CreateDefaultOptions())
             CompareResults(withNull, withDefaults, descriptor.Id)
         Next
     End Sub
+
+    Private Shared Function GeeRange() As SpreadsheetRangeData
+        Dim range As New SpreadsheetRangeData With {.WorksheetName = "Source", .Address = "A1:C25", .RowCount = 25, .ColumnCount = 3}
+        range.Rows.Add(New List(Of SpreadsheetCellValue) From {SpreadsheetCellValue.TextCell("Y"), SpreadsheetCellValue.TextCell("X"), SpreadsheetCellValue.TextCell("Subject")})
+        For group As Integer = 0 To 7
+            For visit As Integer = 0 To 2
+                range.Rows.Add(New List(Of SpreadsheetCellValue) From {SpreadsheetCellValue.NumberCell(If((group + visit) Mod 3 = 0, 1, 0)),
+                    SpreadsheetCellValue.NumberCell(visit + 0.1R * group), SpreadsheetCellValue.NumberCell(group)})
+            Next
+        Next
+        Return range
+    End Function
+
+    Private Shared Function AdmitGee(range As SpreadsheetRangeData) As PreparedGeeInput
+        Dim parsed = GeeApplicationService.Prepare(range, New SpreadsheetModelParseOptions With {.Missing = SpreadsheetIncompleteObservationPolicy.Skip})
+        Assert.IsTrue(parsed.Success)
+        Return parsed.Data
+    End Function
 
     Private Shared Function LinearModelRange() As SpreadsheetRangeData
         Dim range As New SpreadsheetRangeData With {.WorksheetName = "Source", .Address = "A1:B6", .RowCount = 6, .ColumnCount = 2}
@@ -313,7 +338,7 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub DocumentationOnlyMethodsCannotDispatch()
         Assert.AreEqual(76, GeneratedMethodMetadata.All.Count)
-        Assert.AreEqual(38, AnalysisCatalog.All.Count)
+        Assert.AreEqual(39, AnalysisCatalog.All.Count)
         Dim docsOnly As AnalysisMethodMetadata = GeneratedMethodMetadata.All.First(Function(m) m.AnalysisId Is Nothing)
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         Assert.ThrowsException(Of NotSupportedException)(
@@ -442,7 +467,7 @@ Public Class AnalysisHandlerRegistryTests
                     Dim y As Object = b.Values(row, col)
                     Dim tag As String = description & " table=" & t.ToString(CultureInfo.InvariantCulture) &
                         " cell=" & row.ToString(CultureInfo.InvariantCulture) & "," & col.ToString(CultureInfo.InvariantCulture)
-                    If description = AnalysisIds.PoissonLog AndAlso t = 0 AndAlso col = 0 AndAlso row >= a.RowCount - a.FooterRows AndAlso
+                    If ((description = AnalysisIds.PoissonLog AndAlso t = 0) OrElse (description = AnalysisIds.Gee AndAlso t = 1)) AndAlso col = 0 AndAlso row >= a.RowCount - a.FooterRows AndAlso
                         TypeOf x Is String AndAlso DirectCast(x, String).StartsWith("Computational time: ", StringComparison.Ordinal) Then
                         Dim elapsedPattern As String = "^Computational time: [0-9]+(?:[.,][0-9]+)?(?:E[+-][0-9]+)? seconds[.]$"
                         StringAssert.Matches(DirectCast(x, String), New System.Text.RegularExpressions.Regex(elapsedPattern), tag)

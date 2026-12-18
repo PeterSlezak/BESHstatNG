@@ -8,11 +8,11 @@ The owner accepted and integrated **06.01** in commit **044bbba0532b22af8a9b7294
 
 **06.02** implements the fixed Poisson/log workflow for Office preview, fit, result inspection and consented table writes. The corrective candidate retains the shared native IRLS estimator and adds direct Poisson/log chi-square tails, stable signed deviance residuals, qualified nonunit prior-weight reports and leverage-based diagnostic availability. The owner integrated 06.02 at commit `752f33bc846facd6f421349b8aa3495808b7e39b` with reviewed tree `6444d8c92b0be3253063da3fedf64a50db9c5bfb`. [GLM Help](../BESHStatNG_Help_MkDocs/docs/methods/generalized-linear-models-glm.md)
 
-**06.03** adds the shared GLM family contract and remains pending owner review. Poisson/log remains the Office GLM workflow. Separate acceptance and integration would bring progress to **160/240**. [GLM family contract](../docs/architecture/glm-family-contract.md)
+**06.03** integrated the shared GLM family contract at `6b0cad162e3af760be319416a4ed6092a52eca3b`. Poisson/log remains the Office GLM workflow. **06.04** adds a separate Office GEE workflow. The corrective candidate runs GEE in a cancellable browser worker and remains pending owner review. Separate acceptance and integration would bring progress to **161/240**. [GLM family contract](../docs/architecture/glm-family-contract.md) · [GEE Office architecture](../docs/architecture/gee-office-workflow.md)
 
 The owner accepted and integrated 05.31 in `42626097db4433cbb1d711fe6f131b51d4b29d55`. The two Office workflows cover Cochran’s Q and Skillings–Mack, use direct chi-square upper tails, and require a connected comparison graph across every selected Skillings–Mack treatment. Batch 05.31 depends on 05.16.
 
-Accepted implementation is **31/31 Phase 05 (100%) and 159/240 overall (66.3%), with 81 remaining**. All 31 Phase 05 batches and the closure documentation are integrated. Formal Phase 05 closure awaits separate owner sign-off. Later Phase 06 batches still require separate authorization. Phase 04A retains its administrative closure and historical qualifications, the retained Fisher–Freeman–Halton ordering limitation applies, and 07.11 remains planned.
+Accepted implementation is **31/31 Phase 05 (100%) and 160/240 overall (66.7%), with 80 remaining**. All 31 Phase 05 batches and the closure documentation are integrated. Formal Phase 05 closure awaits separate owner sign-off. Later Phase 06 batches still require separate authorization. Phase 04A retains its administrative closure and historical qualifications, the retained Fisher–Freeman–Halton ordering limitation applies, and 07.11 remains planned.
 
 ## Historical status — 17 December 2026 after 05.29–05.30 integration
 

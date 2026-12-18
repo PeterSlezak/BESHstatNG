@@ -1016,9 +1016,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshGee</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btm7_9MMRM">
                       <Label resid="M48.Label" />
@@ -1736,7 +1736,7 @@
         <bt:String id="M45.Title" DefaultValue="Poisson Regression (log link)" />
         <bt:String id="M46.Label" DefaultValue="Negative Binomial Regression (NB2) (not yet available)" />
         <bt:String id="M46.Title" DefaultValue="Negative Binomial Regression (NB2)" />
-        <bt:String id="M47.Label" DefaultValue="Generalized Estimating Equations (GEE) (not yet available)" />
+        <bt:String id="M47.Label" DefaultValue="Generalized Estimating Equations (GEE)" />
         <bt:String id="M47.Title" DefaultValue="Generalized Estimating Equations (GEE)" />
         <bt:String id="M48.Label" DefaultValue="Mixed Models for Repeated Measures (MMRM) (not yet available)" />
         <bt:String id="M48.Title" DefaultValue="Mixed Models for Repeated Measures (MMRM)" />
@@ -1874,7 +1874,7 @@
         <bt:String id="M44.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M45.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M46.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="M47.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
+        <bt:String id="M47.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M48.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M49.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M50.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />

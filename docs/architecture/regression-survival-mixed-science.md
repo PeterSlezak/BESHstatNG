@@ -4,6 +4,8 @@ The shared GLM family and link options, typed request mapping, diagnostics and O
 
 04A.85 is software-owner review pending on the authenticated Revision 2.33 roadmap. Accepted counters remain 82/88 Phase04A and 122/239 overall; acceptance forecasts are 83/88 and 123/239. Sequence is 85 → 88 → 86 → 87 → 74, each separately authorized. No new method, schema, framework, weight policy, activation or native certification follows.
 
+The [Office GEE workflow](gee-office-workflow.md) uses the accepted weighted estimating equations, association mapping and covariance guards.
+
 ## Owning corrections and witnesses
 
 Core GLM clears derived output at its existing fit boundary while preserving request state. Fresh/reused insufficient-fit, interrupt/cancel/limit/retry witnesses run on .NET10 and linked net48. The actual GLM_FIT registry requires HasReportData, retaining legitimate current partial payloads and the existing diagnostic-text/value failure branch. Available-report stop warnings still require an owner publication decision.

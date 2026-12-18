@@ -41,6 +41,7 @@ Imports System.Linq
                 Return Finish(Nothing, issues)
             End If
 
+            Dim gee = config.GeeRoles
             Dim predictors As New List(Of Integer)()
             If config.PredictorColumnIndices Is Nothing Then
                 For col As Integer = 0 To frame.ColumnCount - 1
@@ -63,7 +64,10 @@ Imports System.Linq
                     "Choose a separate in-range column for the log-scale offset.", "options.offset")
                 Return Finish(Nothing, issues)
             End If
-            If predictors.Count = 0 OrElse predictors.Distinct().Count() <> predictors.Count OrElse
+            If gee IsNot Nothing AndAlso Not gee.CheckColumns(frame.ColumnCount, responseColumn, predictors, weightColumn, offsetColumn, issues) Then
+                Return Finish(Nothing, issues)
+            End If
+            If (predictors.Count = 0 AndAlso (gee Is Nothing OrElse Not config.IncludeIntercept)) OrElse predictors.Distinct().Count() <> predictors.Count OrElse
                predictors.Any(Function(col) col < 0 OrElse col >= frame.ColumnCount OrElse col = responseColumn) Then
                 Add(issues, Nothing, "model.predictor-role", SpreadsheetValidationSeverity.[Error],
                     "Select unique predictor columns that do not overlap the response.", "options.predictors")
@@ -95,12 +99,16 @@ Imports System.Linq
             Dim spec As Global.BESHStatNG.Core.RegressionFormulaDesignSpec = Nothing
             Dim formulaError As String = Nothing
             Try
+                If gee IsNot Nothing AndAlso predictors.Count = 0 AndAlso String.IsNullOrWhiteSpace(config.FormulaText) Then
+                    spec = New RegressionFormulaDesignSpec With {.NormalizedFormulaText = "1"}
+                Else
                 Dim catalog = Global.BESHStatNG.Core.RegressionVariableCatalog.Build(names, keys, absoluteLetters,
                     config.AllowRelativeColumnLetters, config.AllowAbsoluteColumnLetters, config.AllowQuotedVariableNames)
                 If Not Global.BESHStatNG.Core.RegressionFormulaParser.TryParseFormulaToDesignSpec(config.FormulaText, catalog, spec, formulaError) Then
                     Add(issues, Nothing, "model.formula", SpreadsheetValidationSeverity.[Error],
                         If(formulaError, "Invalid regression formula."), "options.formula")
                     Return Finish(Nothing, issues)
+                End If
                 End If
             Catch ex As ArgumentException
                 Add(issues, Nothing, "model.formula", SpreadsheetValidationSeverity.[Error], ex.Message, "options.formula")
@@ -121,7 +129,7 @@ Imports System.Linq
                 End If
             Next
             For p As Integer = 0 To predictors.Count - 1
-                If (config.UseLinearModelDesign OrElse config.PoissonLogDesign) AndAlso factorKeys.Contains(keys(p)) Then categories.Add(predictors(p))
+                If (config.UseLinearModelDesign OrElse config.PoissonLogDesign OrElse gee IsNot Nothing) AndAlso factorKeys.Contains(keys(p)) Then categories.Add(predictors(p))
                 If required.Contains(keys(p)) AndAlso categories.Contains(predictors(p)) AndAlso Not factorKeys.Contains(keys(p)) Then
                     Add(issues, Nothing, "model.factor-required", SpreadsheetValidationSeverity.[Error],
                         "Categorical predictor '" & names(p) & "' must use factor(...) in the formula.", "options.formula")
@@ -138,7 +146,11 @@ Imports System.Linq
             Dim weights As New List(Of Double)()
             Dim offsets As New List(Of Double)()
             Dim omissions As New List(Of LinearModelOmission)()
+            Dim clusters As New List(Of Object)()
+            Dim visits As New List(Of Double)()
+            Dim excludedZero As New List(Of Integer)()
             For r As Integer = 0 To frame.RowCount - 1
+                config.Cancellation.ThrowIfCancellationRequested()
                 Dim responseCell As SpreadsheetFrameCell = frame.Cell(r, responseColumn)
                 Dim responseValue As Double = 0.0R
                 Dim rowMissing As Boolean = False
@@ -159,10 +171,10 @@ Imports System.Linq
                     ReadNumeric(weightCell, config.CellPolicy, issues, "weights", weight, missingWeight, invalidWeight)
                     If missingWeight Then missingFields.Add(frame.Columns(weightColumn).Name)
                     If Not missingWeight AndAlso Not invalidWeight AndAlso
-                        (weight < 0.0R OrElse (Not config.PoissonLogDesign AndAlso weight = 0.0R)) Then
-                        Add(issues, weightCell, If(config.PoissonLogDesign, "model.weight-nonnegative", "model.weight-positive"),
+                        (weight < 0.0R OrElse (Not config.PoissonLogDesign AndAlso gee Is Nothing AndAlso weight = 0.0R)) Then
+                        Add(issues, weightCell, If(config.PoissonLogDesign OrElse gee IsNot Nothing, "model.weight-nonnegative", "model.weight-positive"),
                             SpreadsheetValidationSeverity.[Error],
-                            If(config.PoissonLogDesign, "Enter a nonnegative weight.", "Enter a strictly positive weight."), "weights")
+                            If(config.PoissonLogDesign OrElse gee IsNot Nothing, "Enter a nonnegative weight.", "Enter a strictly positive weight."), "weights")
                         invalidWeight = True
                     End If
                     rowMissing = rowMissing OrElse missingWeight
@@ -175,6 +187,22 @@ Imports System.Linq
                     If missingOffset Then missingFields.Add(frame.Columns(offsetColumn).Name)
                     rowMissing = rowMissing OrElse missingOffset
                     rowInvalid = rowInvalid OrElse invalidOffset
+                End If
+                Dim cluster As Object = Nothing, visit As Double = 0.0R
+                If gee IsNot Nothing Then
+                    Dim subjectMissing As Boolean, label As SpreadsheetCategoryValue = Nothing
+                    Dim subject = frame.Cell(r, gee.Cluster)
+                    If Not LongitudinalParsers.TryCategory(subject, config.CellPolicy, False, issues, "cluster", label, subjectMissing) Then rowInvalid = True
+                    If label IsNot Nothing Then cluster = GeeRangeRoles.ClusterValue(label)
+                    If subjectMissing Then missingFields.Add(frame.Columns(gee.Cluster).Name)
+                    rowMissing = rowMissing OrElse subjectMissing
+                    If gee.Visit >= 0 Then
+                        Dim visitMissing As Boolean, visitInvalid As Boolean
+                        ReadNumeric(frame.Cell(r, gee.Visit), config.CellPolicy, issues, "visit", visit, visitMissing, visitInvalid)
+                        If visitMissing Then missingFields.Add(frame.Columns(gee.Visit).Name)
+                        rowMissing = rowMissing OrElse visitMissing
+                        rowInvalid = rowInvalid OrElse visitInvalid
+                    End If
                 End If
                 Dim numeric(predictors.Count - 1) As Double
                 Dim typed(predictors.Count - 1) As SpreadsheetCategoryValue
@@ -204,18 +232,49 @@ Imports System.Linq
                     Add(issues, responseCell, If(config.Missing = SpreadsheetIncompleteObservationPolicy.Skip,
                         "model.incomplete-skipped", "model.incomplete"), severity,
                         "Incomplete model observation " & If(severity = SpreadsheetValidationSeverity.Warning, "skipped.", "is not permitted."), "rows")
-                    If config.UseLinearModelDesign OrElse config.PoissonLogDesign Then omissions.Add(New LinearModelOmission(
+                    If config.UseLinearModelDesign OrElse config.PoissonLogDesign OrElse gee IsNot Nothing Then omissions.Add(New LinearModelOmission(
                         New SpreadsheetModelSourceRow(responseCell.SelectedRow, responseCell.WorksheetRow),
                         "Missing: " & String.Join(", ", missingFields)))
                     Continue For
                 End If
                 complete.Add(r)
+                If gee IsNot Nothing Then
+                    clusters.Add(cluster)
+                    visits.Add(visit)
+                End If
                 numericRows.Add(numeric)
                 typedRows.Add(typed)
                 responses.Add(responseValue)
                 If weightColumn >= 0 Then weights.Add(weight)
                 If offsetColumn >= 0 Then offsets.Add(offset)
             Next
+            Dim originalAdmitted = complete.Count
+            If gee IsNot Nothing AndAlso Not HasErrors(issues) Then
+                Dim sourceIds = complete.Select(Function(r) GeeRangeRoles.SourceId(frame.Cell(r, responseColumn))).ToArray()
+                Dim order As Integer()
+                Try
+                    order = GeeWorkflowPolicy.ImportSortPermutation(clusters.ToArray(), sourceIds, If(gee.Visit >= 0, visits.ToArray(), Nothing))
+                Catch ex As Exception When TypeOf ex Is ArgumentException OrElse TypeOf ex Is InvalidOperationException OrElse TypeOf ex Is InvalidCastException OrElse TypeOf ex Is FormatException
+                    Add(issues, Nothing, "gee.cluster.order", SpreadsheetValidationSeverity.[Error], "Use one consistently sortable cluster ID type.", "cluster")
+                    Return Finish(Nothing, issues)
+                End Try
+                If weightColumn >= 0 Then
+                    For Each i In order.Where(Function(j) weights(j) = 0)
+                        excludedZero.Add(sourceIds(i))
+                        Dim cell = frame.Cell(complete(i), responseColumn)
+                        omissions.Add(New LinearModelOmission(New SpreadsheetModelSourceRow(cell.SelectedRow, cell.WorksheetRow), "Zero prior weight"))
+                    Next
+                    order = order.Where(Function(i) weights(i) > 0).ToArray()
+                    weights = Reorder(weights, order)
+                End If
+                If offsetColumn >= 0 Then offsets = Reorder(offsets, order)
+                complete = Reorder(complete, order)
+                numericRows = Reorder(numericRows, order)
+                typedRows = Reorder(typedRows, order)
+                responses = Reorder(responses, order)
+                clusters = Reorder(clusters, order)
+                visits = Reorder(visits, order)
+            End If
             If complete.Count < config.MinimumCompleteRows Then
                 Add(issues, Nothing, "model.too-few", SpreadsheetValidationSeverity.[Error],
                     "Not enough complete model observations.", "rows")
@@ -270,6 +329,20 @@ Imports System.Linq
                         If(weightColumn < 0, Nothing, frame.Columns(weightColumn).Name), weights,
                         If(offsetColumn < 0, Nothing, frame.Columns(offsetColumn).Name), offsets, omissions)
                     built = countDesign.Expanded
+                ElseIf gee IsNot Nothing Then
+                    LinearModelDesign.CheckExpansion(spec, config, levels.ToDictionary(Function(level) "V" & level.SelectedColumn.ToString(CultureInfo.InvariantCulture), StringComparer.Ordinal))
+                    Dim matrix(,) As Double = Nothing, labels() As String = Nothing
+                    If predictors.Count = 0 Then
+                        ReDim matrix(complete.Count - 1, -1)
+                        labels = Array.Empty(Of String)()
+                    Else
+                        RegressionDesignCore.BuildExpandedPredictorMatrix(raw, keys, spec.EffectItems, spec.TermSpecs,
+                            GeeWorkflowPolicy.OmitCategoricalReference, matrix, labels, Nothing, Nothing)
+                    End If
+                    built = New RegressionFormulaMatrixBuildResult With {
+                        .ExpandedPredictorMatrix = matrix, .ExpandedPredictorNames = labels,
+                        .RequiredRawPredictorNames = spec.RequiredRawVarKeys.Select(Function(key) names(keys.IndexOf(key))).ToArray()
+                    }
                 ElseIf Not Global.BESHStatNG.Core.RegressionFormulaDesignService.TryBuildExpandedPredictorMatrixFromFormula(
                     rawX:=raw, result:=built, errorMessage:=formulaError,
                     predictorNames:=names, formulaText:=config.FormulaText,
@@ -347,7 +420,21 @@ Imports System.Linq
                 frame.WorkbookId, frame.WorksheetId, frame.SelectionRevision)
             model.LinearDesign = linear
             model.CountDesign = countDesign
+            If gee IsNot Nothing Then
+                Dim ids = rows.Select(Function(row) If(row.WorksheetRow > 0, row.WorksheetRow, row.SelectedRow)).ToArray()
+                model.GeeDesign = New GeeRangeDesign(
+                    RegressionEffectModel.FromProjection(spec.EffectItems, spec.TermSpecs, config.IncludeIntercept),
+                    New GeeClusterVector(frame.Columns(gee.Cluster).Name, clusters.ToArray(), ids),
+                    If(gee.Visit < 0, Nothing, New RegressionVector(frame.Columns(gee.Visit).Name, visits.ToArray(), ids)),
+                    If(offsetColumn < 0, Nothing, New RegressionVector(frame.Columns(offsetColumn).Name, offsets.ToArray(), ids)),
+                    If(weightColumn < 0, Nothing, New RegressionVector(frame.Columns(weightColumn).Name, weights.ToArray(), ids)),
+                    originalAdmitted, excludedZero.ToArray(), omissions.AsReadOnly())
+            End If
             Return Finish(model, issues)
+        End Function
+
+        Private Shared Function Reorder(Of T)(values As List(Of T), order As Integer()) As List(Of T)
+            Return order.Select(Function(i) values(i)).ToList()
         End Function
 
         Private Shared Sub ReadNumeric(cell As SpreadsheetFrameCell, policy As SpreadsheetCellPolicyOptions,

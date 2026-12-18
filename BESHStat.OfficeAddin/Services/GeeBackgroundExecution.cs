@@ -1,0 +1,98 @@
+using System.Text.Json.Serialization;
+using BESHStatNG.Excel.Common;
+using Microsoft.JSInterop;
+
+namespace BESHStat.OfficeAddin.Services;
+
+public interface IGeeBackgroundExecution
+{
+    bool UsesWorker { get; }
+    Task<GeeBackgroundResult> RunAsync(string snapshot, CancellationToken cancellation);
+}
+
+public sealed record GeeBackgroundResult(string Code, OutputDocument? Document = null);
+
+internal sealed class GeeBackgroundExecution(IServiceProvider services) : IGeeBackgroundExecution, IAsyncDisposable
+{
+    private Task<IJSObjectReference>? import;
+    private string? currentId;
+    private bool disposed;
+
+    public bool UsesWorker => OperatingSystem.IsBrowser();
+
+    public async Task<GeeBackgroundResult> RunAsync(string snapshot, CancellationToken cancellation)
+    {
+        if (disposed || !OperatingSystem.IsBrowser()) return new("gee.worker.startup");
+        var id = Guid.NewGuid().ToString("N");
+        IJSObjectReference module;
+        try
+        {
+            var pending = import ??= ((IJSRuntime)services.GetService(typeof(IJSRuntime))!)
+                .InvokeAsync<IJSObjectReference>("import", "./js/geeBackground.mjs").AsTask();
+            try { module = await pending.WaitAsync(cancellation); }
+            finally { if (pending.IsFaulted || pending.IsCanceled) import = null; }
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { throw; }
+        catch (Exception) { return new("gee.worker.startup"); }
+
+        cancellation.ThrowIfCancellationRequested();
+        if (disposed) return new("gee.worker.startup");
+        if (currentId is not null) return new("gee.worker.busy");
+        currentId = id;
+        try
+        {
+            // Start is dispatched before attaching cancellation. A concurrent cancellation is
+            // observed by WaitAsync and finally revokes this exact worker even during bootstrap.
+            var active = module.InvokeAsync<Reply>("start", id, GeeWorkerEntry.BuildIdentity(), snapshot).AsTask();
+            var reply = await active.WaitAsync(cancellation);
+            cancellation.ThrowIfCancellationRequested();
+            if (reply is { Code: "gee.worker.ok", Document: { } wire })
+            {
+                try
+                {
+                    var document = PortableOutputCodec.ReadDocument(wire);
+                    if (!reply.Fitted && document.Artifacts.Any(a => a is OutputTableArtifact)) return new("gee.worker.protocol");
+                    return new(reply.Code, document);
+                }
+                catch (FormatException) { return new("gee.worker.protocol"); }
+            }
+            return new(reply?.Code switch
+            {
+                "gee.worker.startup" or "gee.worker.version" or "gee.worker.execution" or "gee.worker.timeout"
+                    or "gee.worker.protocol" or "gee.worker.busy" => reply.Code,
+                _ => "gee.worker.protocol"
+            });
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { throw; }
+        catch (Exception) { return new("gee.worker.execution"); }
+        finally
+        {
+            if (currentId == id) currentId = null;
+            await CancelWorkerAsync(module, id);
+        }
+    }
+
+    private static async Task CancelWorkerAsync(IJSObjectReference module, string id)
+    {
+        try { await module.InvokeVoidAsync("cancel", id); }
+        catch (JSException) { }
+        catch (ObjectDisposedException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        if (import is null) return;
+        try
+        {
+            var module = await import;
+            if (currentId is { } id) await CancelWorkerAsync(module, id);
+            await module.DisposeAsync();
+        }
+        catch (JSException) { }
+    }
+
+    private sealed record Reply([property: JsonPropertyName("code")] string Code,
+        [property: JsonPropertyName("document")] string? Document,
+        [property: JsonPropertyName("fitted")] bool Fitted);
+}

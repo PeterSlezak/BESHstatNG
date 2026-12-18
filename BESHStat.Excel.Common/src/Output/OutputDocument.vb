@@ -267,6 +267,7 @@ Imports System.Globalization
             Dim sampleSize As SampleSizePreparedResult = Nothing
             Dim linearModel As LinearModelAnalysisResult = Nothing
             Dim generalizedModel As GeneralizedLinearModelResult = Nothing
+            Dim gee As GeeAnalysisResult = Nothing
             If source.TypedDetail IsNot Nothing Then
                 source.TypedDetail.TryGet(paired)
                 source.TypedDetail.TryGet(spearman)
@@ -286,6 +287,7 @@ Imports System.Globalization
                 source.TypedDetail.TryGet(sampleSize)
                 source.TypedDetail.TryGet(linearModel)
                 source.TypedDetail.TryGet(generalizedModel)
+                source.TypedDetail.TryGet(gee)
             End If
             Dim items As New List(Of OutputArtifact)()
             For Each table As AnalysisTableArtifact In source.Tables
@@ -303,6 +305,7 @@ Imports System.Globalization
                 If omnibus IsNot Nothing Then id = PortableOutputCodec.OmnibusTableId(omnibus.Method, table.Index)
                 If linearModel IsNot Nothing Then id = linearModel.TableKey(table.Index)
                 If generalizedModel IsNot Nothing Then id = generalizedModel.Tables(table.Index).Id
+                If gee IsNot Nothing Then id = gee.Tables(table.Index).Id
                 Dim caption = If(id = PortableOutputCodec.WilcoxonTableId,
                     PortableOutputCodec.WilcoxonCaption(wilcoxon.Input.FirstName, wilcoxon.Input.SecondName), Nothing)
                 items.Add(New OutputTableArtifact(id, table.Model, caption))
@@ -326,6 +329,10 @@ Imports System.Globalization
             If generalizedModel?.WriteBlockReason IsNot Nothing Then
                 items.Add(New OutputDiagnosticArtifact("poisson-log-write-hold", OutputDiagnosticSeverity.Fault,
                     GeneralizedLinearModelResult.UnsafeWriteCode, generalizedModel.WriteBlockReason, "output"))
+            End If
+            If gee?.WriteBlockReason IsNot Nothing Then
+                items.Add(New OutputDiagnosticArtifact("gee-write-hold", OutputDiagnosticSeverity.Fault,
+                    GeeAnalysisResult.UnsafeWriteCode, gee.WriteBlockReason, "output"))
             End If
             Dim outlierWitness As PortableOutputCodec.OutlierWitness = Nothing
             Dim verifySymmetry As Boolean = False

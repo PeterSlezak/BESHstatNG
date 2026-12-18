@@ -34,7 +34,19 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim normality = AppendNormalityEnum(mannWhitney)
         Dim agreement = AppendAgreementEnums(AppendCategoricalEnums(AppendBlockedEnums(AppendWilcoxonEnum(AppendSpearmanEnum(AppendPairedTTestEnum(AppendVarianceSymmetryEnums(AppendOutlierEnum(normality))))))))
         Dim omnibus = AppendBlockedOmnibusEnums(AppendPairedRankEnums(AppendAdvancedSizingEnums(AppendKappaLinEnums(AppendDemingBlandAltmanEnums(AppendSampleSizeEnums(agreement))))))
-        Return AppendPoissonLogEnum(AppendLinearModelEnum(omnibus))
+        Return AppendGeeEnum(AppendPoissonLogEnum(AppendLinearModelEnum(omnibus)))
+    End Function
+    Friend Shared Function AppendGeeEnum(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "eb05680297e2fff0821f55c3563f2a0539644fbdcdbeeb84c1d387889abec318",
+                "Retain the exact integrated Poisson/log predecessor")
+        Const former As String = "        PoissonLog = 38" & vbLf
+        Const boundary As String = former & "    End Enum" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim position = prior.IndexOf(boundary, StringComparison.Ordinal)
+        Require(position >= 0 AndAlso position = prior.LastIndexOf(boundary, StringComparison.Ordinal), "Exact spreadsheet analysis enum boundary")
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(position + former.Length, "        Gee = 39" & vbLf))
+        Require(Hash(successor) = "e6ac8c6d9268c3e5397e7338be68a9ad8dd064cbaac70e1944cd5c89d6b13710", "Exact GEE enum-only successor")
+        Return successor
     End Function
     Friend Shared Function AppendPoissonLogEnum(predecessor As Byte()) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "f5412b781cf670cad7d0e69aebda05f75c16a75efbffb5c43cce2b7290f5e9d2",

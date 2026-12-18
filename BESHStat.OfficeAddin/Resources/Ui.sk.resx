@@ -593,4 +593,44 @@
   <data name="PoissonLogIterationError" xml:space="preserve"><value>Zadajte celé číslo od 1 do 10 000.</value></data>
   <data name="PoissonLogToleranceError" xml:space="preserve"><value>Zadajte kladnú konečnú toleranciu.</value></data>
   <data name="PoissonLogStartsError" xml:space="preserve"><value>Zadajte konečné koeficienty oddelené čiarkami.</value></data>
+  <data name="GeeTitle" xml:space="preserve"><value>Zovšeobecnené odhadovacie rovnice (GEE)</value></data>
+  <data name="GeeWorkerStartup" xml:space="preserve"><value>Výpočet GEE sa nepodarilo spustiť na pozadí. Skúste ho spustiť znova. Ak sú súbory naďalej nedostupné, obnovte tablu úloh.</value></data>
+  <data name="GeeWorkerVersion" xml:space="preserve"><value>Súbory výpočtu GEE pochádzajú z inej verzie. Obnovte tablu úloh a znova overte vstup.</value></data>
+  <data name="GeeWorkerTimeout" xml:space="preserve"><value>Výpočet GEE na pozadí dosiahol časový limit. Vyberte menej údajov alebo zjednodušte model a skúste znova.</value></data>
+  <data name="GeeWorkerInputBudget" xml:space="preserve"><value>Vstup GEE je pre výpočet na pozadí príliš veľký. Vyberte menší rozsah a zopakujte overenie.</value></data>
+  <data name="GeeWorkerFailed" xml:space="preserve"><value>Výpočet GEE na pozadí nevrátil použiteľný výsledok. Skúste ho spustiť znova alebo overte jednoduchší model.</value></data>
+  <data name="GeeFamily" xml:space="preserve"><value>Rodina rozdelenia odpovede</value></data>
+  <data name="GeeLink" xml:space="preserve"><value>Funkcia väzby</value></data>
+  <data name="GeeFamilyBinomial" xml:space="preserve"><value>Binomická</value></data>
+  <data name="GeeFamilyPoisson" xml:space="preserve"><value>Poissonova</value></data>
+  <data name="GeeFamilyGaussian" xml:space="preserve"><value>Normálna</value></data>
+  <data name="GeeFamilyGamma" xml:space="preserve"><value>Gama</value></data>
+  <data name="GeeFamilyNegativeBinomial" xml:space="preserve"><value>Negatívna binomická (pevná disperzia)</value></data>
+  <data name="GeeCorrelation" xml:space="preserve"><value>Pracovná korelácia</value></data>
+  <data name="GeeCorrelationIndependence" xml:space="preserve"><value>Nezávislá</value></data>
+  <data name="GeeCorrelationExchangeable" xml:space="preserve"><value>Výmenná</value></data>
+  <data name="GeeCorrelationAutoregressive" xml:space="preserve"><value>AR(1)</value></data>
+  <data name="GeeCorrelationToeplitz" xml:space="preserve"><value>Toeplitzova</value></data>
+  <data name="GeeCorrelationUnstructured" xml:space="preserve"><value>Neštruktúrovaná</value></data>
+  <data name="GeeCovariance" xml:space="preserve"><value>Odhad kovariancie</value></data>
+  <data name="GeeCovarianceRobust" xml:space="preserve"><value>Robustný (sendvičový)</value></data>
+  <data name="GeeCovarianceNaive" xml:space="preserve"><value>Modelový</value></data>
+  <data name="GeeCovarianceBiasReduced" xml:space="preserve"><value>Korigovaný (Mancl–DeRouen)</value></data>
+  <data name="GeePower" xml:space="preserve"><value>Mocninový exponent</value></data>
+  <data name="GeeDispersion" xml:space="preserve"><value>Pevná disperzia (predvolené 1)</value></data>
+  <data name="GeeIterations" xml:space="preserve"><value>Najvyšší počet iterácií GEE</value></data>
+  <data name="GeeTolerance" xml:space="preserve"><value>Tolerancia konvergencie</value></data>
+  <data name="GeeScale" xml:space="preserve"><value>Násobiteľ kovariancie</value></data>
+  <data name="GeeUseP" xml:space="preserve"><value>Použiť korekciu n − p</value></data>
+  <data name="GeeControlsInvalid" xml:space="preserve"><value>Zadajte platné limity, kladnú toleranciu a mierku a konečné počiatočné hodnoty.</value></data>
+  <data name="GeeCluster" xml:space="preserve"><value>ID subjektu alebo skupiny</value></data>
+  <data name="GeeVisit" xml:space="preserve"><value>Označenie návštevy (voliteľné)</value></data>
+  <data name="GeeOffset" xml:space="preserve"><value>Posun lineárneho prediktora (voliteľný)</value></data>
+  <data name="GeeDesignSummary" xml:space="preserve"><value>Počet pozorovaní: {0}. Počet skupín: {1}. Vylúčené riadky: {2}.</value></data>
+  <data name="GeeValidationFallback" xml:space="preserve"><value>Skontrolujte označený stĺpec, riadok alebo nastavenie modelu.</value></data>
+  <data name="gee.cluster.role" xml:space="preserve"><value>Vyberte stĺpec s identifikátorom subjektu alebo skupiny.</value></data>
+  <data name="gee.visit.role" xml:space="preserve"><value>Vyberte samostatný stĺpec návštevy alebo rolu vynechajte.</value></data>
+  <data name="gee.visit.duplicate" xml:space="preserve"><value>Použite rôzne označenia návštev v rámci skupiny.</value></data>
+  <data name="gee.visit.pair-support" xml:space="preserve"><value>Zadajte pozorovania pre všetky použiteľné dvojice označení návštev.</value></data>
+  <data name="gee.input.stale" xml:space="preserve"><value>Znova overte aktuálny rozsah a nastavenia.</value></data>
 </root>

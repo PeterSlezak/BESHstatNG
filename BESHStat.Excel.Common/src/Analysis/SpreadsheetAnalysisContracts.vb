@@ -50,6 +50,7 @@ Imports System.Collections.Generic
         SkillingsMack = 36
         LinearModel = 37
         PoissonLog = 38
+        Gee = 39
     End Enum
 
     ''' <summary>

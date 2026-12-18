@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sources": {
     "ribbonSha256": "cc3bf8062eae48c388dcae6b2eb1592402689cfd5f211c44c0ded72112f16dcd",
-    "catalogSha256": "a873820baead093515ec8932251305295f51507d4749e406f7bb18d23d1481ff"
+    "catalogSha256": "22c867fe77b200381f833d5ced14580b31f67596fb984e37d2ff19ec2c2c838d"
   },
   "categories": [
     "Assumptions",
@@ -824,16 +824,16 @@
       "caption": "Generalized Estimating Equations (GEE)",
       "callback": "OnbtmGEEPressed",
       "catalogKey": "GeneralizedEstimatingEquationsGEE",
-      "analysisId": null,
+      "analysisId": "regression.gee",
       "kind": "method",
       "commandId": "method.GeneralizedEstimatingEquationsGEE",
       "manifestId": "Besh.btm7_4_GEE",
       "officeGroup": "Besh.Analysis2",
-      "function": "BeshUnavailable",
+      "function": "BeshGee",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm7_9MMRM",

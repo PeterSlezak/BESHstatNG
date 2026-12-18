@@ -3,6 +3,7 @@
 @inject IPilotHost Host
 @inject OfficePreferenceSession Preferences
 @inject BESHStatNG.Excel.Common.DiagnosticEmitter Diagnostics
+@inject IGeeBackgroundExecution GeeBackground
 @inject OfficeStrings Text
 
 @if (state is { } s)
@@ -80,6 +81,14 @@
                     }
                     </ul>
                 </details>
+            </section>
+        }
+        @if (s.ValidatedGee is { } gee)
+        {
+            <section aria-label="@Text["LinearModelDesign"]">
+                <h4>@Text["LinearModelDesign"]</h4>
+                <p>@Text.Format("GeeDesignSummary", gee.Model.ObservationCount, gee.Intent.Order.ClusterCount, gee.Omissions.Count)</p>
+                <p><code>@gee.Model.NormalizedFormula</code></p>
             </section>
         }
         @if (s.ValidatedPoissonLog is { } count)
@@ -217,7 +226,7 @@
         _ when Draft is SampleSizeOptionDraft sizing && path.StartsWith("inputs.", StringComparison.Ordinal) => Text[sizing.FieldLabel(path[7..])],
         _ => Text["SizingParameters"]
     };
-    protected override void OnInitialized() { state = new(Descriptor, Draft, Workbook, Host, preferenceSession: Preferences, diagnostics: Diagnostics); state.Changed += Refresh; Text.Changed += Refresh; readiness = ReadinessGeneration; previousHostAvailable = HostAvailable; }
+    protected override void OnInitialized() { state = new(Descriptor, Draft, Workbook, Host, preferenceSession: Preferences, diagnostics: Diagnostics, geeBackground: GeeBackground); state.Changed += Refresh; Text.Changed += Refresh; readiness = ReadinessGeneration; previousHostAvailable = HostAvailable; }
     protected override void OnParametersSet()
     {
         var invalidate = readiness != ReadinessGeneration || (previousHostAvailable && !HostAvailable);

@@ -1,0 +1,36 @@
+const schema = 1;
+let used = false;
+
+globalThis.addEventListener('message', async ({ data }) => {
+    if (used) return;
+    used = true;
+    const { id, version, request, build } = data ?? {};
+    const send = (kind, fields) => globalThis.postMessage({ version: schema, id, kind, ...fields });
+    if (version !== schema || typeof id !== 'string' || typeof request !== 'string' ||
+        request.length < 1 || request.length > 24 * 1024 * 1024 || typeof build !== 'string') {
+        send('error', { code: 'gee.worker.protocol' });
+        return;
+    }
+
+    let api;
+    try {
+        const { dotnet } = await import('../_framework/dotnet.js');
+        const runtime = await dotnet.withApplicationEnvironment('Production').create();
+        runtime.setModuleImports('beshstat.gee.worker', { fitEntered: () => send('fit'), fitFinished: () => send('fit-finished') });
+        const exports = await runtime.getAssemblyExports('BESHStat.OfficeAddin');
+        api = exports.BESHStat.OfficeAddin.Services.GeeWorkerEntry;
+        const identity = api.BuildIdentity();
+        if (identity !== build) { send('error', { code: 'gee.worker.version' }); return; }
+        send('ready', { build: identity });
+    } catch {
+        send('error', { code: 'gee.worker.startup' });
+        return;
+    }
+
+    try {
+        const document = api.Run(request);
+        if (document.length === 0) send('error', { code: 'gee.worker.protocol' });
+        else send('result', { document });
+    }
+    catch { send('error', { code: 'gee.worker.execution' }); }
+}, { once: true });

@@ -32,6 +32,8 @@ Imports System.Collections.ObjectModel
         Friend Property WeightColumnIndex As Integer = -1
         Friend Property OffsetColumnIndex As Integer = -1
         Friend Property PoissonLogDesign As Boolean
+        Friend Property GeeRoles As GeeRangeRoles
+        Friend Property Cancellation As Threading.CancellationToken
     End Class
 
     Public NotInheritable Class SpreadsheetModelSourceRow
@@ -90,6 +92,7 @@ Imports System.Collections.ObjectModel
         Private ReadOnly _categories As ReadOnlyCollection(Of SpreadsheetModelCategoricalColumn)
         Friend Property LinearDesign As LinearModelDesign
         Friend Property CountDesign As PoissonLogModelDesign
+        Friend Property GeeDesign As GeeRangeDesign
 
         Public Sub New(responseName As String, response As Double(), rawPredictors As Double(,),
                        design As Double(,), predictorNames As IEnumerable(Of String),

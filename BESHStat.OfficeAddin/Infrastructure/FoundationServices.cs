@@ -19,6 +19,7 @@ public static class FoundationServices
         services.TryAddScoped<IWorkbookAdapter, WorkbookAdapter>();
         services.TryAddScoped<IAnalysisNavigationCatalog, AnalysisNavigationCatalog>();
         services.TryAddScoped<AnalysisEditorRegistry>();
+        services.TryAddScoped<IGeeBackgroundExecution, GeeBackgroundExecution>();
         services.TryAddScoped<AnalysisNavigationMenu>();
         services.TryAddScoped<OfficeBrowser>();
         services.TryAddScoped<IOfficePreferenceStorage>(p => p.GetRequiredService<OfficeBrowser>());

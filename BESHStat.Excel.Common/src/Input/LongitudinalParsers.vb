@@ -323,7 +323,7 @@ Imports System.Globalization
             End Try
         End Function
 
-        Private Shared Function TryCategory(cell As SpreadsheetFrameCell, policy As SpreadsheetCellPolicyOptions,
+        Friend Shared Function TryCategory(cell As SpreadsheetFrameCell, policy As SpreadsheetCellPolicyOptions,
                     ignoreCase As Boolean, issues As List(Of SpreadsheetValidationIssue), path As String,
                     ByRef category As SpreadsheetCategoryValue, ByRef missing As Boolean) As Boolean
             category = Nothing

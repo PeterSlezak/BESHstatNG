@@ -262,6 +262,30 @@ Namespace AppInfrastructure
     ''' </summary>
     Public Class RegressionComputationCoordinator
         Private _messagePump As IUiMessagePump = New NoOpUiMessagePump()
+        Private ReadOnly requestCancellation As New AsyncLocal(Of CancellationToken?)()
+
+        Public Function UseRequestCancellation(token As CancellationToken) As IDisposable
+            Return New RequestCancellationScope(requestCancellation, token)
+        End Function
+
+        Private NotInheritable Class RequestCancellationScope
+            Implements IDisposable
+            Private ReadOnly slot As AsyncLocal(Of CancellationToken?)
+            Private ReadOnly previous As CancellationToken?
+            Private disposed As Boolean
+
+            Friend Sub New(slot As AsyncLocal(Of CancellationToken?), token As CancellationToken)
+                Me.slot = slot
+                previous = slot.Value
+                slot.Value = token
+            End Sub
+
+            Public Sub Dispose() Implements IDisposable.Dispose
+                If disposed Then Return
+                slot.Value = previous
+                disposed = True
+            End Sub
+        End Class
 
         Public Property CancellationRequested As Func(Of Boolean) = Nothing
         Public Property InterruptionRequested As Func(Of Boolean) = Nothing
@@ -287,6 +311,7 @@ Namespace AppInfrastructure
         End Sub
 
         Public Function IsCancellationRequested() As Boolean
+            If requestCancellation.Value.HasValue Then Return requestCancellation.Value.Value.IsCancellationRequested
             If CancellationRequested Is Nothing Then Return False
 
             Try
@@ -297,6 +322,7 @@ Namespace AppInfrastructure
         End Function
 
         Public Function IsInterruptionRequested() As Boolean
+            If requestCancellation.Value.HasValue Then Return False
             If InterruptionRequested Is Nothing Then Return False
 
             Try
@@ -312,6 +338,7 @@ Namespace AppInfrastructure
         End Sub
 
         Public Sub PumpMessages()
+            If requestCancellation.Value.HasValue Then Return
             If CancellationRequested Is Nothing AndAlso InterruptionRequested Is Nothing Then Return
 
             Try

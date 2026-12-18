@@ -3,6 +3,7 @@ const actions = Object.freeze({ BeshAnova:'method.OneWayANOVA', BeshKruskal:'met
     BeshOutliers:'method.UnivariateOutliers', BeshHomogeneity:'method.HomogeneityOfVariance', BeshSymmetry:'method.Symmetry', BeshPairedTTest:'method.PairedSingleSampleTTests', BeshSpearman:'method.SpearmanRankCorrelation',
     BeshKendall:'method.KendallSRankCorrelation', BeshTheilSen:'method.TheilSenSimpleRegression',
     BeshCochranQ:'method.CochranSQTest', BeshSkillingsMack:'method.SkillingsMackTest', BeshLinearModel:'method.MultipleLinearRegressionLM',
+    BeshGee:'method.GeneralizedEstimatingEquationsGEE',
     BeshPoissonLog:'method.GeneralizedLinearModelsGLM',
     BeshWilcoxon:'method.WilcoxonSignedRankTest', BeshRepeatedMeasures:'method.OneWayRepeatedMeasuresANOVA', BeshFriedman:'method.FriedmanTest',
     BeshTwoByTwo:'method.T2x2Table', BeshProportions:'method.Proportions', BeshRxC:'method.RxCTable', BeshMantelHaenszel:'method.MantelHaenszelTest',

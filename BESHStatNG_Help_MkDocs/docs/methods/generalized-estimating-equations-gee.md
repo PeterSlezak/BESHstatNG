@@ -587,11 +587,61 @@ The portable policy does not add a GUI panel or change these worksheet exports.
 
 ### Office add-in availability
 
-GEE is not executable in the current Office task pane (Excel Online). Its catalog and
-Help entry do not establish an implemented web analysis route. Use the existing Windows
-workflow when available; no Excel Online GEE run instructions or new screenshots are
-claimed here. Existing screenshots are retained and have not been reverified in a live
-Windows/Excel session by this software batch.
+Open **Generalized Estimating Equations (GEE)** in the Office Regression menu. Select the worksheet range, then choose the response, subject or cluster ID, predictors and optional numeric visit, case weight and offset columns. Validate after changing roles or settings. Review the effective observation and cluster counts, run the analysis and inspect the destination before approving the write. A fit without convergence or selected covariance can show diagnostics while withholding worksheet output.
+
+Office runs GEE in the background. **Cancel operation** stops that run and clears its result and write consent. Validate again before retrying after cancellation. If the background calculation files fail to load, retry Run. Reload the task pane and validate again if Office reports a build mismatch. For a run that exceeds its time limit, try a smaller range or simpler model. Worksheet inspection and writes require their own explicit actions after a completed result.
+
+The task pane offers Independence, Exchangeable, AR(1), Toeplitz and Unstructured with model-based, robust and Mancl–DeRouen covariance. The initial choices are Binomial/logit, Independence and robust covariance. The intercept is included, with 50 iterations and tolerance `1e-6`. Select Gaussian/identity for the example below. A negative-binomial GEE uses fixed dispersion, with default 1. `Use n − p` uses the physical effective observation count. The covariance scale multiplier changes covariance and standard errors. It is separate from the fitted Pearson scale and fixed negative-binomial dispersion.
+
+### Worked weighted AR(1) example
+
+Paste this tab-separated dataset with headers. Select `Y` as the response, `X` as the predictor, `Subject` as the cluster, `Visit` as the visit label, `Weight` as case weight and `Offset` as the additive linear-predictor offset.
+
+```text
+Y	X	Subject	Visit	Weight	Offset
+1.4700000000000002	0	S00	2	0.69999999999999996	-0.17999999999999999
+1.5927759584012757	0.80000000000000004	S00	11	0.95999999999999996	-0.13999999999999999
+2.0480435199239473	0.29000000000000004	S01	2	0.95999999999999996	-0.14999999999999999
+1.6887179053893724	0.89000000000000012	S01	5	1.0899999999999999	-0.13
+2.1791091195379746	1.0900000000000001	S01	11	1.22	-0.10999999999999999
+1.5168886784595101	0.58000000000000007	S02	2	1.22	-0.12
+1.5370251246083548	0.78000000000000003	S02	5	1.3500000000000001	-0.099999999999999992
+2.6246443918656039	1.3800000000000001	S02	11	1.48	-0.079999999999999988
+1.1926173160322446	0.87000000000000011	S03	2	1.48	-0.089999999999999997
+2.1454073384135626	1.0700000000000001	S03	5	0.69999999999999996	-0.069999999999999993
+2.0404011006356324	1.6700000000000002	S03	11	0.82999999999999996	-0.049999999999999996
+1.5762290596610316	0.76000000000000001	S04	2	0.82999999999999996	-0.059999999999999998
+1.9092224645937592	1.3600000000000001	S04	5	0.95999999999999996	-0.039999999999999994
+1.5143146338675866	1.5600000000000001	S04	11	1.0899999999999999	-0.019999999999999997
+1.853848466165799	1.05	S05	2	1.0899999999999999	-0.029999999999999999
+1.4809021953822072	1.6500000000000001	S05	5	1.22	-0.0099999999999999985
+2.2863251809353073	1.8500000000000001	S05	11	1.3500000000000001	0.010000000000000002
+1.4918367911909491	1.3400000000000001	S06	2	1.3500000000000001	0
+1.9206000188975798	1.54	S06	5	1.48	0.02
+2.7066125633772473	2.1400000000000001	S06	11	0.69999999999999996	0.040000000000000001
+1.9483990140862519	1.6300000000000001	S07	2	0.69999999999999996	0.029999999999999999
+2.4671937928281324	2.4299999999999997	S07	11	0.95999999999999996	0.070000000000000007
+2.8047440102367469	1.52	S08	2	0.95999999999999996	0.059999999999999998
+2.7527350358952463	2.1200000000000001	S08	5	1.0899999999999999	0.080000000000000002
+2.7205863698411239	2.3200000000000003	S08	11	1.22	0.10000000000000001
+3.0181934937583477	1.8100000000000001	S09	2	1.22	0.089999999999999997
+2.836136062496903	2.4100000000000001	S09	5	1.3500000000000001	0.11
+3.7853910458632112	2.6099999999999999	S09	11	1.48	0.13
+2.7119285581263615	2.1000000000000001	S10	2	1.48	0.12
+3.4765042131174395	2.2999999999999998	S10	5	0.69999999999999996	0.13999999999999999
+3.8626936708815398	2.9000000000000004	S10	11	0.82999999999999996	0.16
+3.2071434131578958	2.3899999999999997	S11	2	0.82999999999999996	0.14999999999999999
+3.7908314654720083	2.5899999999999999	S11	5	0.95999999999999996	0.16999999999999998
+3.4077121966522728	3.1899999999999995	S11	11	1.0899999999999999	0.19
+```
+
+Choose Gaussian/identity, AR(1), robust covariance, an intercept, alpha `0.08`, 100 iterations, tolerance `1e-8`, covariance multiplier `1.25`, and enable `Use n − p`. Leave starts blank. With 34 observations in 12 clusters the expected intercept is **1.18584063** (SE **0.21487075**) and the `X` coefficient is **0.69726124** (SE **0.11176350**). The positional AR association is **0.13898218** and the Pearson scale is **0.18995961**.
+
+Visits are sorted within each subject. AR(1) uses retained occurrence positions. For a subject with visits 2 and 11 only, those observations are neighbors in AR(1). Toeplitz uses the global slot lag across labels 2, 5 and 11, so that pair has lag two. Unstructured uses the pair of visit labels. Office retains the physical worksheet rows for fitted means and residuals. Zero-weight rows are excluded before the effective design is constructed. Missing required cells follow the selected skip or reject policy. Weighted Toeplitz and Unstructured require distinct effective visits within subjects and adequate lag or pair support.
+
+Nonunit case weights enter the score on the right of the inverse working correlation. They are distinct from replicate counts, precision weights and survey weights. Model-based covariance assumes the chosen working covariance describes the residual covariance. Robust covariance uses cluster score variation. Bias reduction adjusts the residual contribution within each cluster and remains subject to numerical and size limits. Weighted QIC and QICu are unavailable. A missing statistic is displayed separately from a numeric zero.
+
+The downloadable calculations solve the weighted Gaussian mean and AR(1) association independently. R uses base R. Python uses NumPy and SciPy. [R example](../assets/data/gee-office-reference.R) · [Python example](../assets/data/gee-office-reference.py)
 
 ## Windows column selection — Response, design and cluster roles
 

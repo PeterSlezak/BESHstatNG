@@ -593,4 +593,44 @@
   <data name="PoissonLogIterationError" xml:space="preserve"><value>Enter a whole number from 1 to 10,000.</value></data>
   <data name="PoissonLogToleranceError" xml:space="preserve"><value>Enter a positive finite tolerance.</value></data>
   <data name="PoissonLogStartsError" xml:space="preserve"><value>Enter finite coefficients separated by commas.</value></data>
+  <data name="GeeTitle" xml:space="preserve"><value>Generalized Estimating Equations (GEE)</value></data>
+  <data name="GeeWorkerStartup" xml:space="preserve"><value>GEE could not start in the background. Retry Run. Reload the task pane if the calculation files are still unavailable.</value></data>
+  <data name="GeeWorkerVersion" xml:space="preserve"><value>The GEE calculation files are from a different build. Reload the task pane and validate again.</value></data>
+  <data name="GeeWorkerTimeout" xml:space="preserve"><value>The background GEE run reached its time limit. Select less data or simplify the model and retry.</value></data>
+  <data name="GeeWorkerInputBudget" xml:space="preserve"><value>The GEE input is too large to send to the background calculation. Use a smaller range and validate again.</value></data>
+  <data name="GeeWorkerFailed" xml:space="preserve"><value>The background GEE run could not return a usable result. Retry Run or validate a simpler model.</value></data>
+  <data name="GeeFamily" xml:space="preserve"><value>Response family</value></data>
+  <data name="GeeLink" xml:space="preserve"><value>Link</value></data>
+  <data name="GeeFamilyBinomial" xml:space="preserve"><value>Binomial</value></data>
+  <data name="GeeFamilyPoisson" xml:space="preserve"><value>Poisson</value></data>
+  <data name="GeeFamilyGaussian" xml:space="preserve"><value>Gaussian</value></data>
+  <data name="GeeFamilyGamma" xml:space="preserve"><value>Gamma</value></data>
+  <data name="GeeFamilyNegativeBinomial" xml:space="preserve"><value>Negative binomial (fixed dispersion)</value></data>
+  <data name="GeeCorrelation" xml:space="preserve"><value>Working correlation</value></data>
+  <data name="GeeCorrelationIndependence" xml:space="preserve"><value>Independence</value></data>
+  <data name="GeeCorrelationExchangeable" xml:space="preserve"><value>Exchangeable</value></data>
+  <data name="GeeCorrelationAutoregressive" xml:space="preserve"><value>AR(1)</value></data>
+  <data name="GeeCorrelationToeplitz" xml:space="preserve"><value>Toeplitz</value></data>
+  <data name="GeeCorrelationUnstructured" xml:space="preserve"><value>Unstructured</value></data>
+  <data name="GeeCovariance" xml:space="preserve"><value>Covariance estimator</value></data>
+  <data name="GeeCovarianceRobust" xml:space="preserve"><value>Robust (sandwich)</value></data>
+  <data name="GeeCovarianceNaive" xml:space="preserve"><value>Model-based</value></data>
+  <data name="GeeCovarianceBiasReduced" xml:space="preserve"><value>Bias reduced (Mancl–DeRouen)</value></data>
+  <data name="GeePower" xml:space="preserve"><value>Power exponent</value></data>
+  <data name="GeeDispersion" xml:space="preserve"><value>Fixed dispersion (default 1)</value></data>
+  <data name="GeeIterations" xml:space="preserve"><value>Maximum GEE iterations</value></data>
+  <data name="GeeTolerance" xml:space="preserve"><value>Convergence tolerance</value></data>
+  <data name="GeeScale" xml:space="preserve"><value>Covariance scaling factor</value></data>
+  <data name="GeeUseP" xml:space="preserve"><value>Apply the n − p correction</value></data>
+  <data name="GeeControlsInvalid" xml:space="preserve"><value>Enter valid limits, positive tolerance and scale, and finite starts.</value></data>
+  <data name="GeeCluster" xml:space="preserve"><value>Subject or cluster ID</value></data>
+  <data name="GeeVisit" xml:space="preserve"><value>Visit label (optional)</value></data>
+  <data name="GeeOffset" xml:space="preserve"><value>Linear predictor offset (optional)</value></data>
+  <data name="GeeDesignSummary" xml:space="preserve"><value>{0} observations in {1} clusters. Excluded rows: {2}.</value></data>
+  <data name="GeeValidationFallback" xml:space="preserve"><value>Check the marked column, row or fit option.</value></data>
+  <data name="gee.cluster.role" xml:space="preserve"><value>Select a subject or cluster ID column.</value></data>
+  <data name="gee.visit.role" xml:space="preserve"><value>Select a separate visit column or omit the visit role.</value></data>
+  <data name="gee.visit.duplicate" xml:space="preserve"><value>Use distinct visit labels within each cluster.</value></data>
+  <data name="gee.visit.pair-support" xml:space="preserve"><value>Supply observations for all usable pairs of visit labels.</value></data>
+  <data name="gee.input.stale" xml:space="preserve"><value>Validate the current range and options again.</value></data>
 </root>
