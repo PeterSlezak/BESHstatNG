@@ -115,6 +115,35 @@
                 </details>
             </section>
         }
+        @if (s.ValidatedBinomialGlm is { } binomial && Draft is BinomialGlmOptionDraft binomialDraft)
+        {
+            var design = binomial.Model;
+            <section id="binomial-glm-design" aria-label="@Text["LinearModelDesign"]">
+                <h4>@Text["LinearModelDesign"]</h4>
+                <p>@Text.Format("BinomialGlmDesignSummary", design.Response.Count(value => value == 1d),
+                    design.ObservationCount, binomial.Omissions.Count)</p>
+                <p>@Text.Format("BinomialGlmModelSummary", Text["BinomialGlm" + binomialDraft.Link],
+                    binomialDraft.AlphaText, Text[binomialDraft.Offset < 0 ? "BinomialGlmNoOffset" : "BinomialGlmWithOffset"],
+                    Text[binomialDraft.Weight < 0 ? "BinomialGlmUnitWeights" : "BinomialGlmWithWeights"])</p>
+                <p><code>@design.NormalizedFormula</code></p>
+                @if (binomial.Factors.Count > 0)
+                {
+                    <details>
+                        <summary>@Text["CatLogitFactorCodes"]</summary>
+                        <ul>
+                            @foreach (var factor in binomial.Factors)
+                            {
+                                <li>
+                                    @factor.ColumnName · @string.Join(", ", factor.Levels.Select(level => $"{level.Code:R} = {level.Value.DisplayText}"))
+                                    @if (factor.Reference is { } reference) { <span> · @Text.Format("BinomialGlmReference", reference.Value.DisplayText)</span> }
+                                    else { <span> · @Text["BinomialGlmIndicators"]</span> }
+                                </li>
+                            }
+                        </ul>
+                    </details>
+                }
+            </section>
+        }
         @if (s.ValidatedCategoricalLogit is { } logit)
         {
             <section aria-label="@Text["CatLogitEffective"]" id="catlogit-mapping">

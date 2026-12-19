@@ -44,7 +44,13 @@ class HelpResolverBuildTests(unittest.TestCase):
         self.assertNotIn('help-resolver', generator.YAML.read_text(encoding='utf-8'))
         source = generator.render()
         routes = json.loads(source.split('Object.freeze(')[1].split(');')[0])
-        self.assertEqual(79, len(routes))
+        office_routes = {
+            'GaussianIdentityGLM': 'methods/gaussian-identity-glm-office/',
+            'NegativeBinomial2GLM': 'methods/negative-binomial-2-office/',
+            'BinomialGLM': 'methods/binomial-glm-office/',
+        }
+        self.assertEqual(office_routes, {key: routes[key] for key in office_routes})
+        self.assertEqual(79, len(routes.keys() - office_routes.keys()))
         self.assertEqual('', routes['Home'])
         self.assertEqual('global-settings/', routes['GlobalSettings'])
         self.assertEqual('methods/one-way-anova/', routes['OneWayANOVA'])

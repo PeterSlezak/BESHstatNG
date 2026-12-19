@@ -66,8 +66,9 @@ Imports System.Linq
             If offsetColumn < -1 OrElse offsetColumn >= frame.ColumnCount OrElse
                 (offsetColumn >= 0 AndAlso (offsetColumn = responseColumn OrElse offsetColumn = weightColumn OrElse predictors.Contains(offsetColumn))) Then
                 Add(issues, Nothing, "model.offset-role", SpreadsheetValidationSeverity.[Error],
-                    If(config.GaussianIdentityDesign, "Choose a separate in-range column for the additive offset.",
-                       "Choose a separate in-range column for the log-scale offset."), "options.offset")
+                    If(config.BinomialGlmDesign, "Choose a separate in-range column for the link-scale offset.",
+                        If(config.GaussianIdentityDesign, "Choose a separate in-range column for the additive offset.",
+                           "Choose a separate in-range column for the log-scale offset.")), "options.offset")
                 Return Finish(Nothing, issues)
             End If
             If gee IsNot Nothing AndAlso Not gee.CheckColumns(frame.ColumnCount, responseColumn, predictors, weightColumn, offsetColumn, issues) Then
@@ -179,6 +180,12 @@ Imports System.Linq
                     Not GlmFamilyRegistry.ValidOfficeCount(responseValue) Then
                     Add(issues, responseCell, "poisson-log.count", SpreadsheetValidationSeverity.[Error],
                         "A count must be a nonnegative whole number below 2^53.", "response")
+                    rowInvalid = True
+                End If
+                If config.BinomialGlmDesign AndAlso Not rowMissing AndAlso Not rowInvalid AndAlso
+                    responseValue <> 0.0R AndAlso responseValue <> 1.0R Then
+                    Add(issues, responseCell, "binomial-glm.response", SpreadsheetValidationSeverity.[Error],
+                        "Enter 0 for a non-event or 1 for the modeled event.", "response")
                     rowInvalid = True
                 End If
                 Dim weight As Double = 1.0R
@@ -457,6 +464,7 @@ Imports System.Linq
                 Next
             End If
             Dim rank As Integer
+            Dim rankBasis As List(Of Double()) = Nothing
             If thresholds Then
                 Dim locationDesign(n - 1, width) As Double
                 For i As Integer = 0 To n - 1
@@ -467,7 +475,7 @@ Imports System.Linq
                 Next
                 rank = EstimateRank(locationDesign, True) - 1
             Else
-                rank = EstimateRank(rankDesign, config.UseLinearModelDesign OrElse config.UsesGlmDesign OrElse categoryModel)
+                rank = EstimateRank(rankDesign, config.UseLinearModelDesign OrElse config.UsesGlmDesign OrElse categoryModel, rankBasis)
             End If
             If rank < width Then
                 Add(issues, Nothing, "model.rank-deficient", If(config.RejectRankDeficiency,
@@ -475,6 +483,16 @@ Imports System.Linq
                     "Design matrix has rank " & rank.ToString(CultureInfo.InvariantCulture) &
                     " of " & width.ToString(CultureInfo.InvariantCulture) & ".", "design")
                 If HasErrors(issues) Then Return Finish(Nothing, issues)
+            End If
+            If config.BinomialGlmDesign AndAlso n > width + If(config.IncludeIntercept, 0, 1) AndAlso
+               (weightColumn < 0 OrElse Enumerable.Count(weights, Function(weight) weight > 0) > width) Then
+                Dim isolated = FindIsolatedDesignRow(rankDesign, rankBasis, config.Cancellation)
+                If isolated >= 0 Then
+                    Add(issues, frame.Cell(complete(isolated), responseColumn), "binomial-glm.separation",
+                        SpreadsheetValidationSeverity.[Error],
+                        "A positive-weight observation is the only one supporting a fitted direction. Its binary outcome separates that direction.", "design")
+                    Return Finish(Nothing, issues)
+                End If
             End If
             Dim rows As New List(Of SpreadsheetModelSourceRow)()
             For Each r As Integer In complete
@@ -493,7 +511,8 @@ Imports System.Linq
                     keys, If(offsetColumn < 0, Nothing, frame.Columns(offsetColumn).Name),
                     config.UseLinearModelDesign OrElse thresholds OrElse config.IncludeIntercept OrElse
                         (gee IsNot Nothing AndAlso GeeWorkflowPolicy.OmitCategoricalReference),
-                    config.IgnoreCategoryCase, config.UseLinearModelDesign)
+                    config.IgnoreCategoryCase, config.UseLinearModelDesign,
+                    If(config.BinomialGlmDesign, countDesign.BinomialTermSpecs, Nothing))
             End If
             If categoryModel Then
                 Dim ids = rows.Select(Function(row) If(row.WorksheetRow > 0, row.WorksheetRow, row.SelectedRow)).ToArray()
@@ -574,7 +593,8 @@ Imports System.Linq
         End Function
 
         ''' <summary>Reorthogonalized MGS for preflight rank diagnostics, not a model fit.</summary>
-        Private Shared Function EstimateRank(design As Double(,), scaleColumns As Boolean) As Integer
+        Private Shared Function EstimateRank(design As Double(,), scaleColumns As Boolean,
+                                             Optional ByRef basis As List(Of Double()) = Nothing) As Integer
             Dim n As Integer = design.GetLength(0)
             Dim p As Integer = design.GetLength(1)
             If scaleColumns Then
@@ -628,7 +648,40 @@ Imports System.Linq
                     vectors.Add(v)
                 End If
             Next
+            basis = vectors
             Return vectors.Count
+        End Function
+
+        ' If deleting a positive-weight row destroys design rank, some linear predictor
+        ' direction changes only its binary outcome's likelihood. Check the strongest
+        ' candidates identified by the existing rank basis without an unbounded deletion scan.
+        Private Shared Function FindIsolatedDesignRow(design As Double(,), basis As List(Of Double()),
+                                                      token As Threading.CancellationToken) As Integer
+            Const maximumChecks As Integer = 8
+            Const nearUnitLeverage As Double = 0.9999999999R
+            Dim candidates As New List(Of (Row As Integer, Leverage As Double))
+            For row As Integer = 0 To design.GetLength(0) - 1
+                token.ThrowIfCancellationRequested()
+                Dim leverage = 0.0R
+                For Each column In basis
+                    leverage += column(row) * column(row)
+                Next
+                If leverage >= nearUnitLeverage Then candidates.Add((row, leverage))
+            Next
+            If candidates.Count = 0 Then Return -1
+
+            Dim deletion = DirectCast(design.Clone(), Double(,))
+            For Each candidate In candidates.OrderByDescending(Function(item) item.Leverage).Take(maximumChecks)
+                token.ThrowIfCancellationRequested()
+                For col As Integer = 0 To design.GetLength(1) - 1
+                    deletion(candidate.Row, col) = 0.0R
+                Next
+                If EstimateRank(deletion, True) < basis.Count Then Return candidate.Row
+                For col As Integer = 0 To design.GetLength(1) - 1
+                    deletion(candidate.Row, col) = design(candidate.Row, col)
+                Next
+            Next
+            Return -1
         End Function
 
         Private Shared Sub Add(issues As List(Of SpreadsheetValidationIssue), cell As SpreadsheetFrameCell,

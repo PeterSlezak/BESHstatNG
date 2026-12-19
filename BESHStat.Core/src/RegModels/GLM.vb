@@ -2306,6 +2306,16 @@ Public Class GLM
         Next
     End Sub
 
+    Friend Function TryGetHosmerLemeshowReport(ByRef groups As Double(,), ByRef statistic As Double,
+                                              ByRef degreesOfFreedom As Integer, ByRef probability As Double) As Boolean
+        If Me.pHosmerLemeshowTab Is Nothing OrElse Me.pHosmerLemeshowTest Is Nothing Then Return False
+        groups = DirectCast(Me.pHosmerLemeshowTab.Clone(), Double(,))
+        statistic = Me.pHosmerLemeshowTest.TestStatistics1
+        degreesOfFreedom = CInt(Me.pHosmerLemeshowTest.DF1)
+        probability = Me.pHosmerLemeshowTest.Pvalue
+        Return True
+    End Function
+
     Private Sub HosmerLemeshowTest()
         'Fit Hosmer Lemeshow Goodness of Fit test
         'Computed as described in Hosmer, Lemeshow Applied Logistic Regression, 3rd ed. page 170 STATA

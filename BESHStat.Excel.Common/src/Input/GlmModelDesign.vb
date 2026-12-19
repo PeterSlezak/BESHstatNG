@@ -15,6 +15,9 @@ Friend NotInheritable Class GlmModelDesign
     Friend Property Weights As Double()
     Friend Property Offsets As Double()
     Friend Property Omissions As IReadOnlyList(Of LinearModelOmission)
+    Friend Property BinomialReferenceCodes As Dictionary(Of Integer, Double?)
+    Friend Property BinomialRawKeys As String()
+    Friend Property BinomialTermSpecs As Dictionary(Of String, TermSpec)
 
     Friend Shared Function Expand(raw As Double(,), keys As List(Of String), names As List(Of String),
                                   spec As RegressionFormulaDesignSpec, intercept As Boolean,
@@ -44,7 +47,22 @@ Friend NotInheritable Class GlmModelDesign
             .WeightName = weightName, .OffsetName = offsetName,
             .Weights = If(weightName Is Nothing, Nothing, weights.ToArray()),
             .Offsets = If(offsetName Is Nothing, Nothing, offsets.ToArray()),
-            .Omissions = omissions.AsReadOnly()
+            .Omissions = omissions.AsReadOnly(),
+            .BinomialRawKeys = If(options.BinomialGlmDesign, keys.ToArray(), Nothing),
+            .BinomialTermSpecs = If(options.BinomialGlmDesign, spec.TermSpecs, Nothing),
+            .BinomialReferenceCodes = If(options.BinomialGlmDesign, factors.ToDictionary(
+                Function(factor) factor.Value.SelectedColumn,
+                Function(factor) ReferenceCode(factor.Key, factor.Value, spec, intercept)), Nothing)
         }
+    End Function
+
+    Private Shared Function ReferenceCode(key As String, factor As SpreadsheetModelCategoricalColumn,
+                                          spec As RegressionFormulaDesignSpec, intercept As Boolean) As Double?
+        If Not intercept Then Return Nothing
+        Dim term As TermSpec = Nothing
+        If spec.TermSpecs.TryGetValue(RegressionDesignCore.MakeCategoricalEffectKey(key), term) AndAlso term.ReferenceValue.HasValue Then
+            Return term.ReferenceValue
+        End If
+        Return factor.Levels.Min(Function(level) level.Code)
     End Function
 End Class

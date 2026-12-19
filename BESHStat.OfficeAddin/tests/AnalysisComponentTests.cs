@@ -501,7 +501,7 @@ public sealed class AnalysisComponentTests
             for (int i = 0; i < options.Length; i++)
             {
                 var supported = metadata[i].AnalysisId is AnalysisIds.OneWayAnova or AnalysisIds.KruskalWallis or AnalysisIds.DescriptiveStatistics or AnalysisIds.UnpairedTTest or AnalysisIds.MannWhitney or AnalysisIds.NormalityTests or AnalysisIds.UnivariateOutliers or AnalysisIds.HomogeneityOfVariance or AnalysisIds.Symmetry or AnalysisIds.PairedTTest or AnalysisIds.SpearmanRankCorrelation or AnalysisIds.WilcoxonSignedRank or AnalysisIds.RepeatedMeasuresAnova or AnalysisIds.Friedman
-                    or AnalysisIds.KendallRankCorrelation or AnalysisIds.TheilSenSimpleRegression or AnalysisIds.CochranQ or AnalysisIds.SkillingsMack or AnalysisIds.LinearModel or AnalysisIds.Gee or AnalysisIds.MultinomialLogit or AnalysisIds.OrdinalLogit or AnalysisIds.PoissonLog or AnalysisIds.GaussianIdentity or AnalysisIds.NegativeBinomial2
+                    or AnalysisIds.KendallRankCorrelation or AnalysisIds.TheilSenSimpleRegression or AnalysisIds.CochranQ or AnalysisIds.SkillingsMack or AnalysisIds.LinearModel or AnalysisIds.Gee or AnalysisIds.MultinomialLogit or AnalysisIds.OrdinalLogit or AnalysisIds.PoissonLog or AnalysisIds.GaussianIdentity or AnalysisIds.NegativeBinomial2 or AnalysisIds.BinomialGlm
                     or AnalysisIds.TwoByTwoTable or AnalysisIds.Proportions or AnalysisIds.RxCTable or AnalysisIds.MantelHaenszel
                     or AnalysisIds.PassingBablok or AnalysisIds.Icc or AnalysisIds.Deming or AnalysisIds.BlandAltman or AnalysisIds.Kappa or AnalysisIds.LinConcordance or AnalysisIds.SampleSizePairedTTest
                     or AnalysisIds.SampleSizeUnpairedTTest or AnalysisIds.SampleSizeSingleProportion
@@ -514,6 +514,7 @@ public sealed class AnalysisComponentTests
                     AnalysisIds.PoissonLog => "Poisson Regression (log link)",
                     AnalysisIds.GaussianIdentity => "Gaussian GLM (identity link)",
                     AnalysisIds.NegativeBinomial2 => "Negative Binomial Regression (NB2, log link)",
+                    AnalysisIds.BinomialGlm => "Binomial GLM (binary event)",
                     AnalysisIds.SkillingsMack => "Skillings–Mack Test",
                     AnalysisIds.TwoByTwoTable => "2×2 Table",
                     AnalysisIds.MantelHaenszel => "Mantel–Haenszel Test",
@@ -532,7 +533,7 @@ public sealed class AnalysisComponentTests
                 if (supported) Assert.AreEqual(metadata[i].AnalysisId, options[i].Value);
             }
         }
-        Assert.AreEqual(78, methods);
+        Assert.AreEqual(79, methods);
         foreach (var category in new[] { "Multivariate Analysis", "Graphics" })
         {
             await renderer.Change("analysis-group", category);

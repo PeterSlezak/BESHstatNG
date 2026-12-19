@@ -34,7 +34,20 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim normality = AppendNormalityEnum(mannWhitney)
         Dim agreement = AppendAgreementEnums(AppendCategoricalEnums(AppendBlockedEnums(AppendWilcoxonEnum(AppendSpearmanEnum(AppendPairedTTestEnum(AppendVarianceSymmetryEnums(AppendOutlierEnum(normality))))))))
         Dim omnibus = AppendBlockedOmnibusEnums(AppendPairedRankEnums(AppendAdvancedSizingEnums(AppendKappaLinEnums(AppendDemingBlandAltmanEnums(AppendSampleSizeEnums(agreement))))))
-        Return AppendNegativeBinomial2Enum(AppendGaussianIdentityEnum(AppendCategoricalLogitEnums(AppendGeeEnum(AppendPoissonLogEnum(AppendLinearModelEnum(omnibus))))))
+        Dim nb2 = AppendNegativeBinomial2Enum(AppendGaussianIdentityEnum(AppendCategoricalLogitEnums(AppendGeeEnum(AppendPoissonLogEnum(AppendLinearModelEnum(omnibus))))))
+        Return AppendBinomialGlmEnum(nb2)
+    End Function
+    Friend Shared Function AppendBinomialGlmEnum(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "a9ed69dcd24137ee64cfd12bd042cfbe413c2353a6ab7fca1c624ca6e6424ee4",
+                "Retain the exact integrated NB2 predecessor")
+        Const former As String = "        NegativeBinomial2 = 43" & vbLf
+        Const boundary As String = former & "    End Enum" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim position = prior.IndexOf(boundary, StringComparison.Ordinal)
+        Require(position >= 0 AndAlso position = prior.LastIndexOf(boundary, StringComparison.Ordinal), "Exact spreadsheet analysis enum boundary")
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(position + former.Length, "        BinomialGlm = 44" & vbLf))
+        Require(Hash(successor) = "7c1a0c47de75265641cdebe081e7835c94a57589566a8c8aff7eb5bdabc03e35", "Exact Binomial GLM enum successor")
+        Return successor
     End Function
     Friend Shared Function AppendNegativeBinomial2Enum(predecessor As Byte()) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "b562eec4514bc1838e97dd9bbc15f77336dcefb5c0d5d267295ddda39ea08a27",

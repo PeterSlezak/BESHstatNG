@@ -681,4 +681,36 @@
   <data name="NegativeBinomial2WorkerTimeout" xml:space="preserve"><value>The background NB2 calculation exceeded its time limit. Reduce the selection or simplify the model.</value></data>
   <data name="NegativeBinomial2WorkerBudget" xml:space="preserve"><value>The NB2 input exceeds the background limit. Reduce the selection or simplify the model.</value></data>
   <data name="NegativeBinomial2WorkerFailed" xml:space="preserve"><value>The NB2 worker could not return a usable result. Retry or validate a simpler model.</value></data>
+  <data name="BinomialGlmTitle" xml:space="preserve"><value>Binomial GLM (binary event)</value></data>
+  <data name="BinomialGlmLink" xml:space="preserve"><value>Link function</value></data>
+  <data name="BinomialGlmLogit" xml:space="preserve"><value>Logit</value></data>
+  <data name="BinomialGlmProbit" xml:space="preserve"><value>Probit</value></data>
+  <data name="BinomialGlmEvent" xml:space="preserve"><value>Outcome 1 is the modeled event. Use numeric 0 for the other outcome.</value></data>
+  <data name="BinomialGlmResponse" xml:space="preserve"><value>Binary response (0 or 1)</value></data>
+  <data name="BinomialGlmOffset" xml:space="preserve"><value>Link-scale offset (optional)</value></data>
+  <data name="BinomialGlmWeight" xml:space="preserve"><value>Prior weight (optional)</value></data>
+  <data name="BinomialGlmClassification" xml:space="preserve"><value>In-sample classification</value></data>
+  <data name="BinomialGlmClassify" xml:space="preserve"><value>Classify fitted observations</value></data>
+  <data name="BinomialGlmThreshold" xml:space="preserve"><value>Event threshold (default 0.5, ties count as events)</value></data>
+  <data name="BinomialGlmThresholdError" xml:space="preserve"><value>Enter a probability between 0 and 1, or leave blank for 0.5.</value></data>
+  <data name="BinomialGlmThresholdTable" xml:space="preserve"><value>Threshold table</value></data>
+  <data name="BinomialGlmBrier" xml:space="preserve"><value>Brier score</value></data>
+  <data name="BinomialGlmCalibration" xml:space="preserve"><value>Calibration table</value></data>
+  <data name="BinomialGlmBins" xml:space="preserve"><value>Calibration groups (default 10)</value></data>
+  <data name="BinomialGlmBinsError" xml:space="preserve"><value>Enter a whole number from 2 to 100, or leave blank for 10.</value></data>
+  <data name="BinomialGlmHl" xml:space="preserve"><value>Hosmer–Lemeshow table and test when available</value></data>
+  <data name="BinomialGlmValidate" xml:space="preserve"><value>Validate Binomial GLM input</value></data>
+  <data name="BinomialGlmDesignSummary" xml:space="preserve"><value>Event 1 in {0} of {1} retained rows. Excluded rows: {2}.</value></data>
+  <data name="BinomialGlmModelSummary" xml:space="preserve"><value>{0} link · alpha {1} · {2} · {3}</value></data>
+  <data name="BinomialGlmNoOffset" xml:space="preserve"><value>offset zero</value></data>
+  <data name="BinomialGlmWithOffset" xml:space="preserve"><value>link-scale offset supplied</value></data>
+  <data name="BinomialGlmUnitWeights" xml:space="preserve"><value>unit prior weights</value></data>
+  <data name="BinomialGlmWithWeights" xml:space="preserve"><value>prior-weight column supplied</value></data>
+  <data name="BinomialGlmReference" xml:space="preserve"><value>Treatment coding, reference {0}</value></data>
+  <data name="BinomialGlmIndicators" xml:space="preserve"><value>Full indicators, no reference</value></data>
+  <data name="BinomialGlmFitUnavailable" xml:space="preserve"><value>The Binomial GLM did not produce a fit with usable inference. Check response variation, separation and model terms.</value></data>
+  <data name="BinomialGlmWorkerStartup" xml:space="preserve"><value>The background Binomial GLM calculation could not start. Try again.</value></data>
+  <data name="BinomialGlmWorkerTimeout" xml:space="preserve"><value>The background Binomial GLM run reached its time limit. Reduce the selection or simplify the model.</value></data>
+  <data name="BinomialGlmWorkerBudget" xml:space="preserve"><value>The Binomial GLM input exceeds the background limit. Reduce the selection or simplify the model.</value></data>
+  <data name="BinomialGlmWorkerFailed" xml:space="preserve"><value>The Binomial GLM worker could not return a usable result. Try again or validate a simpler model.</value></data>
 </root>

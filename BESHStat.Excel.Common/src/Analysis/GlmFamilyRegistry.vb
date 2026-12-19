@@ -134,11 +134,15 @@ Public NotInheritable Class GlmFamilyRegistry
         Dim selected = link.GetValueOrDefault(specification.DefaultLink.GetValueOrDefault())
         If (id = PoissonId AndAlso selected = RegressionLink.Log) OrElse
            (id = GaussianId AndAlso selected = RegressionLink.Identity) OrElse
+           (id = BinomialId AndAlso (selected = RegressionLink.Logit OrElse selected = RegressionLink.Probit)) OrElse
            (id = NegativeBinomial2Id AndAlso selected = RegressionLink.Log) Then Return Nothing
+        If id = BinomialId Then
+            Return Fault("link.office-binomial", "options.link", "Choose Logit or Probit for the Office Binomial GLM.")
+        End If
         If id = NegativeBinomial2Id Then
             Return Fault("workflow.unavailable", "options.link", "The bounded NB2 estimator requires the log link.")
         End If
-        Return Fault("workflow.unavailable", "options.family", "Office supports Poisson/log, Gaussian/identity and estimated-dispersion NB2/log.")
+        Return Fault("workflow.unavailable", "options.family", "Choose a GLM family and link with an available Office workflow.")
     End Function
 
     ''' <summary>Bind the shared request profile. Host adapters supply their own existing defaults when they differ.</summary>

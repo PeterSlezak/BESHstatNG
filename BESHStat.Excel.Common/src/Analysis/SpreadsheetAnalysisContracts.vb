@@ -55,6 +55,7 @@ Imports System.Collections.Generic
         OrdinalLogit = 41
         GaussianIdentity = 42
         NegativeBinomial2 = 43
+        BinomialGlm = 44
     End Enum
 
     ''' <summary>

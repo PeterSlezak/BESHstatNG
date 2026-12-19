@@ -1181,6 +1181,13 @@ officeMethods:
   short: Fit count responses with a log link and estimated NB2 dispersion.
   categories:
   - Regression
+- key: BinomialGLM
+  analysisId: regression.binomial-glm
+  title: Binomial GLM (binary event)
+  slug: binomial-glm-office
+  short: Model the probability of event 1 with a logit or probit link, factor contrasts and optional classification.
+  categories:
+  - Regression
 categories:
 - name: Assumptions
   items:

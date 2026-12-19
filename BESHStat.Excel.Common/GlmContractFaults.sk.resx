@@ -23,4 +23,5 @@
   <data name="regression.options.maximumIterations" xml:space="preserve"><value>Zadajte kladný počet iterácií.</value></data>
   <data name="poisson-log.count" xml:space="preserve"><value>Zadajte nezáporné celé číslo menšie než 2^53.</value></data>
   <data name="fallback" xml:space="preserve"><value>Skontrolujte nastavenie alebo vstupný stĺpec uvedený pri chybe.</value></data>
+  <data name="regression.link.office-binomial" xml:space="preserve"><value>Pre binomický GLM v Office vyberte väzbu Logit alebo Probit.</value></data>
 </root>

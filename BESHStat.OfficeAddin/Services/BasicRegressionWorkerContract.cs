@@ -4,18 +4,22 @@ using BESHStatNG.Excel.Common;
 
 namespace BESHStat.OfficeAddin.Services;
 
-internal enum BasicRegressionKind { Linear = 1, PoissonLog = 2, GaussianIdentity = 3, NegativeBinomial2 = 4 }
+internal enum BasicRegressionKind { Linear = 1, PoissonLog = 2, GaussianIdentity = 3, NegativeBinomial2 = 4, BinomialGlm = 5 }
 
 internal sealed record BasicRegressionWorkerRequest(int Version, GeeWorkerShape Shape, BasicRegressionKind Kind,
     SpreadsheetRangeData Source, SpreadsheetModelParseOptions? Model, SpreadsheetRangeData? Prediction,
     BasicLinearOptions? Linear, BasicGlmOptions? Count, int Weight, int Offset, BasicGlmOptions? Gaussian = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BasicGlmOptions? NegativeBinomial2 = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BasicGlmOptions? NegativeBinomial2 = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BinomialWorkerOptions? Binomial = null);
 
 internal sealed record BasicLinearOptions(double Alpha, LinearModelSumOfSquares SumOfSquares, bool Residuals, bool Covariance,
     bool FittedOutput, bool Plots);
 
 internal sealed record BasicGlmOptions(double Alpha, int Iterations, double Tolerance, bool Residuals, bool Covariance,
     bool IterationDetails, double[]? InitialValues, bool FittedOutput, bool Plots);
+
+internal sealed record BinomialWorkerOptions(BasicGlmOptions Fit, RegressionLink Link, bool Classification,
+    double? Threshold, bool ThresholdTable, bool Calibration, int? CalibrationBins, bool Brier, bool HosmerLemeshow);
 
 internal static class RegressionWorkerPrediction
 {
@@ -29,7 +33,7 @@ internal static class RegressionWorkerPrediction
 
     private static string FaultMessage(string id, SpreadsheetValidationIssue issue)
     {
-        if (id != AnalysisIds.NegativeBinomial2) return issue.Message;
+        if (id != AnalysisIds.NegativeBinomial2 && id != AnalysisIds.BinomialGlm) return issue.Message;
         if (issue.WorksheetRow > 0)
             return FormattableString.Invariant($"{issue.Message} Worksheet row {issue.WorksheetRow}.");
         if (issue.SelectedRow > 0)
@@ -70,6 +74,15 @@ internal static class BasicRegressionWorkerContract
                     null, null, weight, offset, NegativeBinomial2: new(nb2.Alpha, nb2.MaximumIterations, nb2.Epsilon,
                         nb2.Residuals, nb2.Covariance, nb2.IterationDetails, nb2.InitialValues?.ToArray(),
                         presentation.Fitted, presentation.Plots)),
+            BinomialGlmAnalysisOptions binomial when binomial.Family == RegressionFamily.Binomial &&
+                GlmFamilyRegistry.OfficeFault(GlmFamilyRegistry.BinomialId, binomial.Link) is null =>
+                new BasicRegressionWorkerRequest(1, shape, BasicRegressionKind.BinomialGlm, source, model, prediction,
+                    null, null, weight, offset, Binomial: new(
+                        new(binomial.Alpha, binomial.MaximumIterations, binomial.Epsilon, binomial.Residuals,
+                            binomial.Covariance, binomial.IterationDetails, binomial.InitialValues?.ToArray(),
+                            presentation.Fitted, presentation.Plots),
+                        binomial.Link, binomial.Classification, binomial.Threshold, binomial.ThresholdTable,
+                        binomial.Calibration, binomial.CalibrationBins, binomial.Brier, binomial.HosmerLemeshow)),
             _ => throw new JsonException()
         };
         var wire = JsonSerializer.Serialize(request, Json.BasicRegressionWorkerRequest);
@@ -84,6 +97,7 @@ internal static class BasicRegressionWorkerContract
         if (request is not { Version: 1, Source: not null } ||
             request.Shape != (request.Model is null ? GeeWorkerShape.Range : GeeWorkerShape.Prepared) ||
             (request.Model is null && (request.Weight != -1 || request.Offset != -1)) ||
+            (request.Kind != BasicRegressionKind.BinomialGlm && request.Binomial is not null) ||
             request.Kind switch
             {
                 BasicRegressionKind.Linear => request.Linear is null || request.Count is not null || request.Gaussian is not null ||
@@ -95,10 +109,16 @@ internal static class BasicRegressionWorkerContract
                 BasicRegressionKind.NegativeBinomial2 => request.NegativeBinomial2 is null || request.Count is not null ||
                     request.Gaussian is not null || request.Linear is not null || request.NegativeBinomial2.InitialValues is { Length: > 16 } ||
                     request.Model is { } model && (!Enum.IsDefined(model.Header) || !Enum.IsDefined(model.Missing)),
+                BasicRegressionKind.BinomialGlm => request.Binomial is not { Fit: not null } binomial ||
+                    request.Count is not null || request.Gaussian is not null ||
+                    request.Linear is not null || request.NegativeBinomial2 is not null ||
+                    binomial.Fit.InitialValues is { Length: > 128 } ||
+                    request.Model is { } specification && (!Enum.IsDefined(specification.Header) || !Enum.IsDefined(specification.Missing)),
                 _ => true
             }) throw new JsonException();
         GeeWorkerContract.ValidateRange(request.Source);
-        if (request.Kind == BasicRegressionKind.NegativeBinomial2 && request.Prediction is { } prediction)
+        if (request.Kind is BasicRegressionKind.NegativeBinomial2 or BasicRegressionKind.BinomialGlm &&
+            request.Prediction is { } prediction)
             GeeWorkerContract.ValidateRange(prediction);
         return request;
     }
@@ -111,6 +131,7 @@ internal static class BasicRegressionWorkerContract
             BasicRegressionKind.PoissonLog => AnalysisIds.PoissonLog,
             BasicRegressionKind.GaussianIdentity => AnalysisIds.GaussianIdentity,
             BasicRegressionKind.NegativeBinomial2 => AnalysisIds.NegativeBinomial2,
+            BasicRegressionKind.BinomialGlm => AnalysisIds.BinomialGlm,
             _ => throw new JsonException()
         };
         try
@@ -128,6 +149,16 @@ internal static class BasicRegressionWorkerContract
                 options = new NegativeBinomial2AnalysisOptions(nb2.Alpha, nb2.Iterations, nb2.Tolerance,
                     nb2.Residuals, nb2.Covariance, nb2.IterationDetails, nb2.InitialValues)
                     .WithDiagnostics(new(nb2.FittedOutput, nb2.Plots)).WithPrediction(prediction);
+            else if (request.Binomial is { } binomial)
+            {
+                var fit = binomial.Fit;
+                options = new BinomialGlmAnalysisOptions(fit.Alpha, fit.Iterations, fit.Tolerance, fit.Residuals,
+                    fit.Covariance, fit.IterationDetails, fit.InitialValues, link: binomial.Link,
+                    classification: binomial.Classification, threshold: binomial.Threshold,
+                    thresholdTable: binomial.ThresholdTable, calibration: binomial.Calibration, calibrationBins: binomial.CalibrationBins,
+                    brier: binomial.Brier, hosmerLemeshow: binomial.HosmerLemeshow)
+                    .WithDiagnostics(new(fit.FittedOutput, fit.Plots)).WithPrediction(prediction);
+            }
             else
             {
                 var count = request.Count!;
@@ -152,6 +183,12 @@ internal static class BasicRegressionWorkerContract
             if (request.Kind == BasicRegressionKind.NegativeBinomial2)
             {
                 var prepared = NegativeBinomial2ApplicationService.Prepare(request.Source, request.Model, request.Weight, request.Offset);
+                return prepared.Success ? OutputDocument.FromPreparedAnalysis(SharedAnalysisApplicationService.RunDocument(id, prepared.Data, options))
+                    : RegressionWorkerPrediction.Faults(id, prepared.Validation);
+            }
+            if (request.Kind == BasicRegressionKind.BinomialGlm)
+            {
+                var prepared = BinomialGlmApplicationService.Prepare(request.Source, request.Model, request.Weight, request.Offset);
                 return prepared.Success ? OutputDocument.FromPreparedAnalysis(SharedAnalysisApplicationService.RunDocument(id, prepared.Data, options))
                     : RegressionWorkerPrediction.Faults(id, prepared.Validation);
             }

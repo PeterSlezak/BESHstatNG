@@ -269,6 +269,7 @@ Imports System.Globalization
             Dim generalizedModel As GeneralizedLinearModelResult = Nothing
             Dim gaussian As GaussianIdentityResult = Nothing
             Dim nb2 As NegativeBinomial2Result = Nothing
+            Dim binomial As BinomialGlmResult = Nothing
             Dim gee As GeeAnalysisResult = Nothing
             Dim categoricalLogit As CategoricalLogitResult = Nothing
             If source.TypedDetail IsNot Nothing Then
@@ -292,6 +293,7 @@ Imports System.Globalization
                 source.TypedDetail.TryGet(generalizedModel)
                 source.TypedDetail.TryGet(gaussian)
                 source.TypedDetail.TryGet(nb2)
+                source.TypedDetail.TryGet(binomial)
                 source.TypedDetail.TryGet(gee)
                 source.TypedDetail.TryGet(categoricalLogit)
             End If
@@ -313,6 +315,7 @@ Imports System.Globalization
                 If generalizedModel IsNot Nothing Then id = generalizedModel.Tables(table.Index).Id
                 If gaussian IsNot Nothing Then id = gaussian.Tables(table.Index).Id
                 If nb2 IsNot Nothing Then id = nb2.Tables(table.Index).Id
+                If binomial IsNot Nothing Then id = binomial.Tables(table.Index).Id
                 If gee IsNot Nothing Then id = gee.Tables(table.Index).Id
                 If categoricalLogit IsNot Nothing Then id = categoricalLogit.Tables(table.Index).Id
                 Dim caption = If(id = PortableOutputCodec.WilcoxonTableId,
@@ -346,6 +349,10 @@ Imports System.Globalization
             If nb2?.WriteBlockReason IsNot Nothing Then
                 items.Add(New OutputDiagnosticArtifact("negative-binomial-2-write-hold", OutputDiagnosticSeverity.Fault,
                     NegativeBinomial2Result.UnsafeWriteCode, nb2.WriteBlockReason, "output"))
+            End If
+            If binomial?.WriteBlockReason IsNot Nothing Then
+                items.Add(New OutputDiagnosticArtifact("binomial-glm-write-hold", OutputDiagnosticSeverity.Fault,
+                    BinomialGlmResult.UnsafeWriteCode, binomial.WriteBlockReason, "output"))
             End If
             If gee?.WriteBlockReason IsNot Nothing Then
                 items.Add(New OutputDiagnosticArtifact("gee-write-hold", OutputDiagnosticSeverity.Fault,

@@ -37,7 +37,15 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim logit = GroupedAnalysisSourceSuccessor.AppendCategoricalLogitEnums(gee)
         Dim gaussian = GroupedAnalysisSourceSuccessor.AppendGaussianIdentityEnum(logit)
         Dim nb2 = GroupedAnalysisSourceSuccessor.AppendNegativeBinomial2Enum(gaussian)
-        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), nb2)
+        Dim binomial = GroupedAnalysisSourceSuccessor.AppendBinomialGlmEnum(nb2)
+        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), binomial)
+        Const binomialMember As String = "        BinomialGlm = 44" & vbLf
+        Dim binomialText = Encoding.UTF8.GetString(binomial)
+        Dim binomialInsertion = binomialText.IndexOf(binomialMember, StringComparison.Ordinal)
+        Assert.IsTrue(binomialInsertion >= 0)
+        Assert.AreEqual(binomialInsertion, binomialText.LastIndexOf(binomialMember, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(nb2, Encoding.UTF8.GetBytes(binomialText.Remove(binomialInsertion, binomialMember.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendBinomialGlmEnum(gaussian))
         Const nb2Member As String = "        NegativeBinomial2 = 43" & vbLf
         Dim nb2Text = Encoding.UTF8.GetString(nb2)
         Dim nb2Insertion = nb2Text.IndexOf(nb2Member, StringComparison.Ordinal)

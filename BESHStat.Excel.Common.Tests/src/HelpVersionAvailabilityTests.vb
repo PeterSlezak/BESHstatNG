@@ -54,7 +54,7 @@ Public Class HelpVersionAvailabilityTests
             Assert.IsTrue(url.AbsolutePath.EndsWith("/", StringComparison.Ordinal))
             Assert.IsTrue(urls.Add(entry.HelpUrl))
         Next
-        Assert.AreEqual(80, urls.Count)
+        Assert.AreEqual(81, urls.Count)
         Assert.AreEqual(GeneratedMethodMetadata.HomeUrl & "global-settings/", HelpDestination.ForPageKey("GlobalSettings").Url)
         Assert.AreEqual(GeneratedMethodMetadata.HomeUrl & "export-chart/", HelpDestination.ForPageKey("ExportChart").Url)
         Assert.IsTrue(HelpDestination.ForMethodKey("GlobalSettings").IsFallback)

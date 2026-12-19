@@ -21,7 +21,7 @@ public sealed class NegativeBinomial2WorkflowTests
         Assert.IsNull(GlmFamilyRegistry.OfficeFault(GlmFamilyRegistry.NegativeBinomial2Id, RegressionLink.Log));
         foreach (var link in new[] { RegressionLink.Identity, RegressionLink.Power })
             Assert.AreEqual("options.link", GlmFamilyRegistry.OfficeFault(GlmFamilyRegistry.NegativeBinomial2Id, link).FieldPath);
-        foreach (var family in new[] { GlmFamilyRegistry.FixedNegativeBinomialId, GlmFamilyRegistry.BinomialId,
+        foreach (var family in new[] { GlmFamilyRegistry.FixedNegativeBinomialId,
                      GlmFamilyRegistry.GammaId, GlmFamilyRegistry.ZeroInflatedPoissonId })
             Assert.IsNotNull(GlmFamilyRegistry.OfficeFault(family, null));
     }

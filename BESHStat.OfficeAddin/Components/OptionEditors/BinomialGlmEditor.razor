@@ -1,0 +1,43 @@
+@using BESHStatNG.Excel.Common
+@implements IAnalysisOptionEditor<BinomialGlmOptionDraft>
+@inject OfficeStrings Text
+
+<label for="binomial-glm-link">@Text["BinomialGlmLink"]</label>
+<select id="binomial-glm-link" @bind="Draft.Link">
+    <option value="@RegressionLink.Logit">@Text["BinomialGlmLogit"]</option>
+    <option value="@RegressionLink.Probit">@Text["BinomialGlmProbit"]</option>
+</select>
+<p>@Text["BinomialGlmEvent"]</p>
+
+<GlmEditorFields Draft="Draft" Prefix="binomial-glm" OffsetLabel="BinomialGlmOffset"
+    WeightLabel="BinomialGlmWeight" ResponseLabel="BinomialGlmResponse" />
+
+<fieldset>
+    <legend>@Text["BinomialGlmClassification"]</legend>
+    <label><input id="binomial-glm-classification" type="checkbox" @bind="Draft.Classification" /> @Text["BinomialGlmClassify"]</label>
+    @if (Draft.Classification)
+    {
+        <label for="binomial-glm-threshold">@Text["BinomialGlmThreshold"]</label>
+        <input id="binomial-glm-threshold" inputmode="decimal" @bind="Draft.Threshold" @bind:event="oninput"
+               aria-invalid="@(!Draft.HasValidThreshold)" />
+        @if (!Draft.HasValidThreshold) { <p role="alert">@Text["BinomialGlmThresholdError"]</p> }
+        <label><input id="binomial-glm-threshold-table" type="checkbox" @bind="Draft.ThresholdTable" /> @Text["BinomialGlmThresholdTable"]</label>
+        <label><input id="binomial-glm-brier" type="checkbox" @bind="Draft.Brier" /> @Text["BinomialGlmBrier"]</label>
+        <label><input id="binomial-glm-calibration" type="checkbox" @bind="Draft.Calibration" /> @Text["BinomialGlmCalibration"]</label>
+        @if (Draft.Calibration)
+        {
+            <label for="binomial-glm-calibration-bins">@Text["BinomialGlmBins"]</label>
+            <input id="binomial-glm-calibration-bins" inputmode="numeric" @bind="Draft.CalibrationBins" @bind:event="oninput"
+                   aria-invalid="@(!Draft.HasValidBins)" />
+            @if (!Draft.HasValidBins) { <p role="alert">@Text["BinomialGlmBinsError"]</p> }
+        }
+        @if (Draft.Link == RegressionLink.Logit)
+        {
+            <label><input id="binomial-glm-hl" type="checkbox" @bind="Draft.HosmerLemeshow" /> @Text["BinomialGlmHl"]</label>
+        }
+    }
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public BinomialGlmOptionDraft Draft { get; set; } = default!;
+}

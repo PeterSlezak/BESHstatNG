@@ -13,6 +13,7 @@ This folder contains implementation decisions, contract descriptions, migration 
 - [`portable-namespace-ownership.md`](portable-namespace-ownership.md) describes the distinct Core/Common namespaces, .NET consumer migration and stable external contracts; managed software verification is recorded in the batch status.
 - [`shared-excel-contracts.md`](shared-excel-contracts.md) describes the shared application boundary.
 - [`development-validation.md`](development-validation.md) covers repository-wide verification, prerequisites and reproducibility.
+- [`binomial-glm-office.md`](binomial-glm-office.md) records the binary event, link, contrast and report contracts for Office.
 - [`dotnet-10-migration.md`](dotnet-10-migration.md) describes the modern SDK/test/WASM toolchain update.
 - [`gate-b-common-v1-contract-freeze.md`](gate-b-common-v1-contract-freeze.md) captures approved Common contract stability and exceptions.
 - Additional topic-specific reports cover metadata, input parsing, output semantics, host lifecycle, Office readiness, selected-range acquisition, guarded writes, worksheet-based model specification, global Options/localization and Office Ribbon integration.

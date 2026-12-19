@@ -254,6 +254,10 @@ Imports System.Threading
                     AnalysisIds.NegativeBinomial2, AddressOf NegativeBinomial2ApplicationService.RunRange, AddressOf WrapNegativeBinomial2),
                 New TypedAnalysisHandler(Of PreparedNegativeBinomial2Input, NegativeBinomial2AnalysisOptions, NegativeBinomial2Result)(
                     AnalysisIds.NegativeBinomial2, AddressOf NegativeBinomial2ApplicationService.Run, AddressOf WrapNegativeBinomial2),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, BinomialGlmAnalysisOptions, BinomialGlmResult)(
+                    AnalysisIds.BinomialGlm, AddressOf BinomialGlmApplicationService.RunRange, AddressOf WrapBinomialGlm),
+                New TypedAnalysisHandler(Of PreparedBinomialGlmInput, BinomialGlmAnalysisOptions, BinomialGlmResult)(
+                    AnalysisIds.BinomialGlm, AddressOf BinomialGlmApplicationService.Run, AddressOf WrapBinomialGlm),
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, FriedmanAnalysisOptions, FriedmanAnalysisResult)(
                     AnalysisIds.Friedman, Function(input, options, cancellation) RunRegisteredFriedman(PrepareBlocks(input, cancellation), options, cancellation), AddressOf WrapFriedman),
                 New TypedAnalysisHandler(Of BlockedSubjectPreparation, FriedmanAnalysisOptions, FriedmanAnalysisResult)(
@@ -503,6 +507,11 @@ Imports System.Threading
 
         Private Shared Function WrapNegativeBinomial2(detail As NegativeBinomial2Result) As SpreadsheetAnalysisResult
             Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.NegativeBinomial2, detail.Tables.Select(Function(table) table.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function WrapBinomialGlm(detail As BinomialGlmResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.BinomialGlm, detail.Tables.Select(Function(table) table.Model).ToList(),
                 New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
         End Function
 

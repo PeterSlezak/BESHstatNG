@@ -44,15 +44,19 @@ Friend NotInheritable Class RegressionPredictionDesign
     Private ReadOnly _omitReference As Boolean
     Private ReadOnly _ignoreCase As Boolean
     Private ReadOnly _precisionPowers As Boolean
+    Private ReadOnly _trainingTerms As Dictionary(Of String, TermSpec)
 
     Friend Sub New(effects As RegressionEffectModel, keys As IEnumerable(Of String), offset As String,
-                   omitReference As Boolean, ignoreCase As Boolean, precisionPowers As Boolean)
+                   omitReference As Boolean, ignoreCase As Boolean, precisionPowers As Boolean,
+                   Optional trainingTerms As Dictionary(Of String, TermSpec) = Nothing)
         _effects = effects
         _keys = keys.ToArray()
         _offset = offset
         _omitReference = omitReference
         _ignoreCase = ignoreCase
         _precisionPowers = precisionPowers
+        If trainingTerms IsNot Nothing Then _trainingTerms = trainingTerms.ToDictionary(
+            Function(entry) entry.Key, Function(entry) RegressionAuthoredEffect.CopySpec(entry.Value), StringComparer.Ordinal)
     End Sub
 
     Friend Shared Function Report(code As String, message As String, path As String,
@@ -147,7 +151,9 @@ Friend NotInheritable Class RegressionPredictionDesign
         If width > 0 Then
             Dim work As Double(,) = Nothing, labels As String() = Nothing
             Try
-                RegressionDesignCore.BuildExpandedPredictorMatrix(raw, _keys, _effects.Effects.Select(Function(effect) effect.Key), _effects.ToTermSpecs(), _omitReference,
+                Dim terms = If(_trainingTerms Is Nothing, _effects.ToTermSpecs(), _trainingTerms.ToDictionary(
+                    Function(entry) entry.Key, Function(entry) RegressionAuthoredEffect.CopySpec(entry.Value), StringComparer.Ordinal))
+                RegressionDesignCore.BuildExpandedPredictorMatrix(raw, _keys, _effects.Effects.Select(Function(effect) effect.Key), terms, _omitReference,
                     work, labels, If(_precisionPowers, powers, Nothing))
             Catch ex As ArgumentException
                 Throw New SpreadsheetInputValidationException(Report("regression.prediction.design", "Predictor values could not be expanded using the training design.", "prediction.predictors"))

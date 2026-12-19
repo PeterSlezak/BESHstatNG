@@ -681,4 +681,36 @@
   <data name="NegativeBinomial2WorkerTimeout" xml:space="preserve"><value>Výpočet NB2 prekročil časový limit. Zmenšite výber alebo zjednodušte model.</value></data>
   <data name="NegativeBinomial2WorkerBudget" xml:space="preserve"><value>Vstup NB2 prekračuje limit. Zmenšite výber alebo zjednodušte model.</value></data>
   <data name="NegativeBinomial2WorkerFailed" xml:space="preserve"><value>Výpočet NB2 nevrátil použiteľný výsledok. Skúste ho znova alebo overte jednoduchší model.</value></data>
+  <data name="BinomialGlmTitle" xml:space="preserve"><value>Binomický GLM (binárna udalosť)</value></data>
+  <data name="BinomialGlmLink" xml:space="preserve"><value>Linková funkcia</value></data>
+  <data name="BinomialGlmLogit" xml:space="preserve"><value>Logit</value></data>
+  <data name="BinomialGlmProbit" xml:space="preserve"><value>Probit</value></data>
+  <data name="BinomialGlmEvent" xml:space="preserve"><value>Modelovaná udalosť má hodnotu 1. Pre druhý výsledok použite číselnú hodnotu 0.</value></data>
+  <data name="BinomialGlmResponse" xml:space="preserve"><value>Binárna odozva (0 alebo 1)</value></data>
+  <data name="BinomialGlmOffset" xml:space="preserve"><value>Posun na škále linkovej funkcie (voliteľný)</value></data>
+  <data name="BinomialGlmWeight" xml:space="preserve"><value>Apriórna váha (voliteľná)</value></data>
+  <data name="BinomialGlmClassification" xml:space="preserve"><value>Klasifikácia v tréningovej vzorke</value></data>
+  <data name="BinomialGlmClassify" xml:space="preserve"><value>Klasifikovať pozorovania použité pri odhade</value></data>
+  <data name="BinomialGlmThreshold" xml:space="preserve"><value>Prah udalosti (predvolené 0,5, zhoda sa počíta ako udalosť)</value></data>
+  <data name="BinomialGlmThresholdError" xml:space="preserve"><value>Zadajte pravdepodobnosť od 0 do 1 alebo ponechajte prázdne pre 0,5.</value></data>
+  <data name="BinomialGlmThresholdTable" xml:space="preserve"><value>Tabuľka prahov</value></data>
+  <data name="BinomialGlmBrier" xml:space="preserve"><value>Brierovo skóre</value></data>
+  <data name="BinomialGlmCalibration" xml:space="preserve"><value>Kalibračná tabuľka</value></data>
+  <data name="BinomialGlmBins" xml:space="preserve"><value>Kalibračné skupiny (predvolené 10)</value></data>
+  <data name="BinomialGlmBinsError" xml:space="preserve"><value>Zadajte celé číslo od 2 do 100 alebo ponechajte prázdne pre 10.</value></data>
+  <data name="BinomialGlmHl" xml:space="preserve"><value>Hosmerova–Lemeshowova tabuľka a test, ak sú dostupné</value></data>
+  <data name="BinomialGlmValidate" xml:space="preserve"><value>Overiť vstup pre binomický GLM</value></data>
+  <data name="BinomialGlmDesignSummary" xml:space="preserve"><value>Udalosť 1 v {0} z {1} zahrnutých riadkov. Vylúčené riadky: {2}.</value></data>
+  <data name="BinomialGlmModelSummary" xml:space="preserve"><value>Linková funkcia {0} · alfa {1} · {2} · {3}</value></data>
+  <data name="BinomialGlmNoOffset" xml:space="preserve"><value>nulový posun</value></data>
+  <data name="BinomialGlmWithOffset" xml:space="preserve"><value>zadaný posun na škále linkovej funkcie</value></data>
+  <data name="BinomialGlmUnitWeights" xml:space="preserve"><value>jednotkové apriórne váhy</value></data>
+  <data name="BinomialGlmWithWeights" xml:space="preserve"><value>zadaný stĺpec apriórnych váh</value></data>
+  <data name="BinomialGlmReference" xml:space="preserve"><value>Indikátorové kódovanie, referencia {0}</value></data>
+  <data name="BinomialGlmIndicators" xml:space="preserve"><value>Úplné indikátory bez referencie</value></data>
+  <data name="BinomialGlmFitUnavailable" xml:space="preserve"><value>Binomický GLM neposkytol odhad s použiteľnou inferenciou. Skontrolujte variabilitu odozvy, separáciu a členy modelu.</value></data>
+  <data name="BinomialGlmWorkerStartup" xml:space="preserve"><value>Výpočet binomického GLM na pozadí sa nespustil. Skúste znova.</value></data>
+  <data name="BinomialGlmWorkerTimeout" xml:space="preserve"><value>Výpočet binomického GLM na pozadí prekročil časový limit. Zmenšite výber alebo zjednodušte model.</value></data>
+  <data name="BinomialGlmWorkerBudget" xml:space="preserve"><value>Vstup pre binomický GLM prekračuje limit výpočtu na pozadí. Zmenšite výber alebo zjednodušte model.</value></data>
+  <data name="BinomialGlmWorkerFailed" xml:space="preserve"><value>Výpočet binomického GLM na pozadí nevrátil použiteľný výsledok. Skúste znova alebo overte jednoduchší model.</value></data>
 </root>

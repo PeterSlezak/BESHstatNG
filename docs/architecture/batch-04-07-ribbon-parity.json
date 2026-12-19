@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "sources": {
-    "ribbonSha256": "162370cb5d317f58dac392e8b62bedd4a6817e138c3763fcf5a39e80d32021e3",
-    "catalogSha256": "2843da3e9e98d48797ee39dedba6f72ae0421a7bcc2da88fe679469587f2ca0d"
+    "ribbonSha256": "cc3bf8062eae48c388dcae6b2eb1592402689cfd5f211c44c0ded72112f16dcd",
+    "catalogSha256": "fe085a17a6242a8dedca0e9eb6ca18b1eb95f66e64580acad6d7ae52c3576e64"
   },
   "categories": [
     "Assumptions",
@@ -1480,13 +1480,30 @@
       "available": true,
       "capability": "registered-editor/ExcelApi1.17",
       "disposition": "Office-only editor; explicit Run/Write"
+    },
+    {
+      "windowsId": "",
+      "category": "Regression",
+      "caption": "Binomial GLM (binary event)",
+      "callback": "",
+      "catalogKey": "BinomialGLM",
+      "analysisId": "regression.binomial-glm",
+      "kind": "method",
+      "commandId": "method.BinomialGLM",
+      "manifestId": "Besh.Office.BinomialGLM",
+      "officeGroup": "Besh.Analysis2",
+      "function": "BeshBinomialGlm",
+      "destination": "analysis",
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "Office-only editor; explicit Run/Write"
     }
   ],
   "summary": {
     "buttons": 84,
     "methodOccurrences": 79,
     "methods": 76,
-    "officeOnlyMethods": 2,
+    "officeOnlyMethods": 3,
     "utilities": 5,
     "categories": 12
   },
