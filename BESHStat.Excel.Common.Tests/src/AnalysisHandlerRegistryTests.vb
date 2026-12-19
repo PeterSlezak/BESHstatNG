@@ -22,10 +22,10 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub Registry_CoversEveryImplementedDescriptorAndBothInputShapes()
         AnalysisHandlerRegistry.ValidateRegistrations(AnalysisCatalog.All, AnalysisHandlerRegistry.All)
-        Assert.AreEqual(88, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(90, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Select(Function(h) h.InputType).ToArray())
-        Assert.AreEqual(44, AnalysisCatalog.All.Count)
+        Assert.AreEqual(45, AnalysisCatalog.All.Count)
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
             AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.PairedTTest).Select(Function(h) h.InputType).ToArray())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
@@ -124,6 +124,12 @@ Public Class AnalysisHandlerRegistryTests
                     SharedAnalysisApplicationService.Run(descriptor.Id, AdmitBinomial(source), options), descriptor.Id)
                 Continue For
             End If
+            If descriptor.Id = AnalysisIds.GammaGlm Then
+                Dim source = GammaRange()
+                CompareResults(SharedAnalysisApplicationService.Run(descriptor.Id, source, options),
+                    SharedAnalysisApplicationService.Run(descriptor.Id, AdmitGamma(source), options), descriptor.Id)
+                Continue For
+            End If
             If descriptor.Id = AnalysisIds.LinearModel Then
                 Dim lmRange = LinearModelRange()
                 CompareResults(SharedAnalysisApplicationService.Run(descriptor.Id, lmRange, options),
@@ -178,6 +184,7 @@ Public Class AnalysisHandlerRegistryTests
             If descriptor.Id = AnalysisIds.GaussianIdentity Then admitted = AdmitGaussianIdentity(LinearModelRange())
             If descriptor.Id = AnalysisIds.NegativeBinomial2 Then admitted = AdmitNegativeBinomial2(NegativeBinomial2Range())
             If descriptor.Id = AnalysisIds.BinomialGlm Then admitted = AdmitBinomial(BinomialRange())
+            If descriptor.Id = AnalysisIds.GammaGlm Then admitted = AdmitGamma(GammaRange())
             If TypeOf descriptor.CreateDefaultOptions() Is CategoricalLogitOptions Then
                 admitted = AdmitCategoricalLogit(CategoricalLogitRange(), descriptor.CreateDefaultOptions())
             End If
@@ -186,6 +193,24 @@ Public Class AnalysisHandlerRegistryTests
             CompareResults(withNull, withDefaults, descriptor.Id)
         Next
     End Sub
+
+    Private Shared Function GammaRange() As SpreadsheetRangeData
+        Dim response = {1, 2, 3, 2, 4, 6}
+        Dim range As New SpreadsheetRangeData With {.WorksheetName = "Source", .Address = "A1:B7", .RowCount = 7, .ColumnCount = 2}
+        range.Rows.Add(New List(Of SpreadsheetCellValue) From {SpreadsheetCellValue.TextCell("Y"), SpreadsheetCellValue.TextCell("X")})
+        For i As Integer = 0 To response.Length - 1
+            range.Rows.Add(New List(Of SpreadsheetCellValue) From {
+                SpreadsheetCellValue.NumberCell(response(i)), SpreadsheetCellValue.NumberCell(i \ 3)})
+        Next
+        Return range
+    End Function
+
+    Private Shared Function AdmitGamma(source As SpreadsheetRangeData) As PreparedGammaGlmInput
+        Dim parsed = GammaGlmApplicationService.Prepare(source, New SpreadsheetModelParseOptions With {
+            .Missing = SpreadsheetIncompleteObservationPolicy.Skip})
+        Assert.IsTrue(parsed.Success)
+        Return parsed.Data
+    End Function
 
     Private Shared Function BinomialRange() As SpreadsheetRangeData
         Dim response = {0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 1}
@@ -425,8 +450,8 @@ Public Class AnalysisHandlerRegistryTests
 
     <TestMethod>
     Public Sub DocumentationOnlyMethodsCannotDispatch()
-        Assert.AreEqual(79, GeneratedMethodMetadata.All.Count)
-        Assert.AreEqual(44, AnalysisCatalog.All.Count)
+        Assert.AreEqual(80, GeneratedMethodMetadata.All.Count)
+        Assert.AreEqual(45, AnalysisCatalog.All.Count)
         Dim docsOnly As AnalysisMethodMetadata = GeneratedMethodMetadata.All.First(Function(m) m.AnalysisId Is Nothing)
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         Assert.ThrowsException(Of NotSupportedException)(

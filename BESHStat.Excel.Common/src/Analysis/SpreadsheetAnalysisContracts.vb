@@ -56,6 +56,7 @@ Imports System.Collections.Generic
         GaussianIdentity = 42
         NegativeBinomial2 = 43
         BinomialGlm = 44
+        GammaGlm = 45
     End Enum
 
     ''' <summary>

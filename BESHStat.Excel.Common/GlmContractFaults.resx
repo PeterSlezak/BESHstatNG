@@ -6,4 +6,6 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
   <data name="fallback" xml:space="preserve"><value>Check the setting or input column identified by the fault.</value></data>
   <data name="regression.link.office-binomial" xml:space="preserve"><value>Choose Logit or Probit for the Office Binomial GLM.</value></data>
+  <data name="regression.link.office-gamma" xml:space="preserve"><value>Choose Inverse or Log for the Office Gamma GLM.</value></data>
+  <data name="gamma.response.positive" xml:space="preserve"><value>Enter a strictly positive Gamma response.</value></data>
 </root>

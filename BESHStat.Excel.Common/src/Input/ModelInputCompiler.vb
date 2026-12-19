@@ -66,7 +66,7 @@ Imports System.Linq
             If offsetColumn < -1 OrElse offsetColumn >= frame.ColumnCount OrElse
                 (offsetColumn >= 0 AndAlso (offsetColumn = responseColumn OrElse offsetColumn = weightColumn OrElse predictors.Contains(offsetColumn))) Then
                 Add(issues, Nothing, "model.offset-role", SpreadsheetValidationSeverity.[Error],
-                    If(config.BinomialGlmDesign, "Choose a separate in-range column for the link-scale offset.",
+                    If(config.BinomialGlmDesign OrElse config.GammaGlmDesign, "Choose a separate in-range column for the link-scale offset.",
                         If(config.GaussianIdentityDesign, "Choose a separate in-range column for the additive offset.",
                            "Choose a separate in-range column for the log-scale offset.")), "options.offset")
                 Return Finish(Nothing, issues)
@@ -186,6 +186,13 @@ Imports System.Linq
                     responseValue <> 0.0R AndAlso responseValue <> 1.0R Then
                     Add(issues, responseCell, "binomial-glm.response", SpreadsheetValidationSeverity.[Error],
                         "Enter 0 for a non-event or 1 for the modeled event.", "response")
+                    rowInvalid = True
+                End If
+                If config.GammaGlmDesign AndAlso Not rowMissing AndAlso Not rowInvalid AndAlso responseValue <= 0.0R Then
+                    Dim fault As New RegressionDiagnostic("regression.value.domain", "primary.response",
+                        GlmFamilyRegistry.GammaResponseDomainMessage(), responseCell.WorksheetRow, frame.Columns(responseColumn).Name)
+                    Add(issues, responseCell, fault.Code, SpreadsheetValidationSeverity.[Error],
+                        fault.Message, fault.FieldPath)
                     rowInvalid = True
                 End If
                 Dim weight As Double = 1.0R

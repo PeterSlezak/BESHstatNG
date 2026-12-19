@@ -48,6 +48,7 @@ class HelpResolverBuildTests(unittest.TestCase):
             'GaussianIdentityGLM': 'methods/gaussian-identity-glm-office/',
             'NegativeBinomial2GLM': 'methods/negative-binomial-2-office/',
             'BinomialGLM': 'methods/binomial-glm-office/',
+            'GammaGLM': 'methods/gamma-glm-office/',
         }
         self.assertEqual(office_routes, {key: routes[key] for key in office_routes})
         self.assertEqual(79, len(routes.keys() - office_routes.keys()))

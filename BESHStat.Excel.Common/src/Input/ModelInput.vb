@@ -34,10 +34,11 @@ Imports System.Collections.ObjectModel
         Friend Property PoissonLogDesign As Boolean
         Friend Property GaussianIdentityDesign As Boolean
         Friend Property BinomialGlmDesign As Boolean
+        Friend Property GammaGlmDesign As Boolean
         Friend Property NegativeBinomial2Design As Boolean
         Friend ReadOnly Property AllowsInterceptOnlyGlm As Boolean
             Get
-                Return GaussianIdentityDesign OrElse BinomialGlmDesign OrElse NegativeBinomial2Design
+                Return GaussianIdentityDesign OrElse BinomialGlmDesign OrElse GammaGlmDesign OrElse NegativeBinomial2Design
             End Get
         End Property
         Friend ReadOnly Property UsesGlmDesign As Boolean

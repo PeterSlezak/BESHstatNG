@@ -125,6 +125,10 @@ Public NotInheritable Class GlmFamilyRegistry
         Return fault.Message
     End Function
 
+    Friend Shared Function GammaResponseDomainMessage() As String
+        Return faultMessages.GetString("gamma.response.positive", CultureInfo.CurrentUICulture)
+    End Function
+
     ''' <summary>Tests execution availability independently of the broader family and link contract.</summary>
     Public Shared Function OfficeFault(id As String, link As RegressionLink?) As RegressionDiagnostic
         Dim specification = Find(id)
@@ -135,9 +139,13 @@ Public NotInheritable Class GlmFamilyRegistry
         If (id = PoissonId AndAlso selected = RegressionLink.Log) OrElse
            (id = GaussianId AndAlso selected = RegressionLink.Identity) OrElse
            (id = BinomialId AndAlso (selected = RegressionLink.Logit OrElse selected = RegressionLink.Probit)) OrElse
+           (id = GammaId AndAlso (selected = RegressionLink.Inverse OrElse selected = RegressionLink.Log)) OrElse
            (id = NegativeBinomial2Id AndAlso selected = RegressionLink.Log) Then Return Nothing
         If id = BinomialId Then
             Return Fault("link.office-binomial", "options.link", "Choose Logit or Probit for the Office Binomial GLM.")
+        End If
+        If id = GammaId Then
+            Return Fault("link.office-gamma", "options.link", "Choose Inverse or Log for the Office Gamma GLM.")
         End If
         If id = NegativeBinomial2Id Then
             Return Fault("workflow.unavailable", "options.link", "The bounded NB2 estimator requires the log link.")

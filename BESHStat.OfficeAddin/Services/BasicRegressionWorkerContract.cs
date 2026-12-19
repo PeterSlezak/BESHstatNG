@@ -4,13 +4,14 @@ using BESHStatNG.Excel.Common;
 
 namespace BESHStat.OfficeAddin.Services;
 
-internal enum BasicRegressionKind { Linear = 1, PoissonLog = 2, GaussianIdentity = 3, NegativeBinomial2 = 4, BinomialGlm = 5 }
+internal enum BasicRegressionKind { Linear = 1, PoissonLog = 2, GaussianIdentity = 3, NegativeBinomial2 = 4, BinomialGlm = 5, GammaGlm = 6 }
 
 internal sealed record BasicRegressionWorkerRequest(int Version, GeeWorkerShape Shape, BasicRegressionKind Kind,
     SpreadsheetRangeData Source, SpreadsheetModelParseOptions? Model, SpreadsheetRangeData? Prediction,
     BasicLinearOptions? Linear, BasicGlmOptions? Count, int Weight, int Offset, BasicGlmOptions? Gaussian = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BasicGlmOptions? NegativeBinomial2 = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BinomialWorkerOptions? Binomial = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BinomialWorkerOptions? Binomial = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GammaWorkerOptions? Gamma = null);
 
 internal sealed record BasicLinearOptions(double Alpha, LinearModelSumOfSquares SumOfSquares, bool Residuals, bool Covariance,
     bool FittedOutput, bool Plots);
@@ -20,6 +21,8 @@ internal sealed record BasicGlmOptions(double Alpha, int Iterations, double Tole
 
 internal sealed record BinomialWorkerOptions(BasicGlmOptions Fit, RegressionLink Link, bool Classification,
     double? Threshold, bool ThresholdTable, bool Calibration, int? CalibrationBins, bool Brier, bool HosmerLemeshow);
+
+internal sealed record GammaWorkerOptions(BasicGlmOptions Fit, RegressionLink Link);
 
 internal static class RegressionWorkerPrediction
 {
@@ -33,7 +36,7 @@ internal static class RegressionWorkerPrediction
 
     private static string FaultMessage(string id, SpreadsheetValidationIssue issue)
     {
-        if (id != AnalysisIds.NegativeBinomial2 && id != AnalysisIds.BinomialGlm) return issue.Message;
+        if (id != AnalysisIds.NegativeBinomial2 && id != AnalysisIds.BinomialGlm && id != AnalysisIds.GammaGlm) return issue.Message;
         if (issue.WorksheetRow > 0)
             return FormattableString.Invariant($"{issue.Message} Worksheet row {issue.WorksheetRow}.");
         if (issue.SelectedRow > 0)
@@ -83,6 +86,13 @@ internal static class BasicRegressionWorkerContract
                             presentation.Fitted, presentation.Plots),
                         binomial.Link, binomial.Classification, binomial.Threshold, binomial.ThresholdTable,
                         binomial.Calibration, binomial.CalibrationBins, binomial.Brier, binomial.HosmerLemeshow)),
+            GammaGlmAnalysisOptions gamma when gamma.Family == RegressionFamily.Gamma &&
+                GlmFamilyRegistry.OfficeFault(GlmFamilyRegistry.GammaId, gamma.Link) is null =>
+                new BasicRegressionWorkerRequest(1, shape, BasicRegressionKind.GammaGlm, source, model, prediction,
+                    null, null, weight, offset, Gamma: new(
+                        new(gamma.Alpha, gamma.MaximumIterations, gamma.Epsilon, gamma.Residuals,
+                            gamma.Covariance, gamma.IterationDetails, gamma.InitialValues?.ToArray(),
+                            presentation.Fitted, presentation.Plots), gamma.Link)),
             _ => throw new JsonException()
         };
         var wire = JsonSerializer.Serialize(request, Json.BasicRegressionWorkerRequest);
@@ -98,6 +108,7 @@ internal static class BasicRegressionWorkerContract
             request.Shape != (request.Model is null ? GeeWorkerShape.Range : GeeWorkerShape.Prepared) ||
             (request.Model is null && (request.Weight != -1 || request.Offset != -1)) ||
             (request.Kind != BasicRegressionKind.BinomialGlm && request.Binomial is not null) ||
+            (request.Kind != BasicRegressionKind.GammaGlm && request.Gamma is not null) ||
             request.Kind switch
             {
                 BasicRegressionKind.Linear => request.Linear is null || request.Count is not null || request.Gaussian is not null ||
@@ -114,10 +125,15 @@ internal static class BasicRegressionWorkerContract
                     request.Linear is not null || request.NegativeBinomial2 is not null ||
                     binomial.Fit.InitialValues is { Length: > 128 } ||
                     request.Model is { } specification && (!Enum.IsDefined(specification.Header) || !Enum.IsDefined(specification.Missing)),
+                BasicRegressionKind.GammaGlm => request.Gamma is not { Fit: not null } gamma ||
+                    request.Count is not null || request.Gaussian is not null ||
+                    request.Linear is not null || request.NegativeBinomial2 is not null ||
+                    gamma.Fit.InitialValues is { Length: > 128 } ||
+                    request.Model is { } gammaModel && (!Enum.IsDefined(gammaModel.Header) || !Enum.IsDefined(gammaModel.Missing)),
                 _ => true
             }) throw new JsonException();
         GeeWorkerContract.ValidateRange(request.Source);
-        if (request.Kind is BasicRegressionKind.NegativeBinomial2 or BasicRegressionKind.BinomialGlm &&
+        if (request.Kind is BasicRegressionKind.NegativeBinomial2 or BasicRegressionKind.BinomialGlm or BasicRegressionKind.GammaGlm &&
             request.Prediction is { } prediction)
             GeeWorkerContract.ValidateRange(prediction);
         return request;
@@ -132,6 +148,7 @@ internal static class BasicRegressionWorkerContract
             BasicRegressionKind.GaussianIdentity => AnalysisIds.GaussianIdentity,
             BasicRegressionKind.NegativeBinomial2 => AnalysisIds.NegativeBinomial2,
             BasicRegressionKind.BinomialGlm => AnalysisIds.BinomialGlm,
+            BasicRegressionKind.GammaGlm => AnalysisIds.GammaGlm,
             _ => throw new JsonException()
         };
         try
@@ -157,6 +174,13 @@ internal static class BasicRegressionWorkerContract
                     classification: binomial.Classification, threshold: binomial.Threshold,
                     thresholdTable: binomial.ThresholdTable, calibration: binomial.Calibration, calibrationBins: binomial.CalibrationBins,
                     brier: binomial.Brier, hosmerLemeshow: binomial.HosmerLemeshow)
+                    .WithDiagnostics(new(fit.FittedOutput, fit.Plots)).WithPrediction(prediction);
+            }
+            else if (request.Gamma is { } gamma)
+            {
+                var fit = gamma.Fit;
+                options = new GammaGlmAnalysisOptions(fit.Alpha, fit.Iterations, fit.Tolerance, fit.Residuals,
+                    fit.Covariance, fit.IterationDetails, fit.InitialValues, link: gamma.Link)
                     .WithDiagnostics(new(fit.FittedOutput, fit.Plots)).WithPrediction(prediction);
             }
             else
@@ -189,6 +213,12 @@ internal static class BasicRegressionWorkerContract
             if (request.Kind == BasicRegressionKind.BinomialGlm)
             {
                 var prepared = BinomialGlmApplicationService.Prepare(request.Source, request.Model, request.Weight, request.Offset);
+                return prepared.Success ? OutputDocument.FromPreparedAnalysis(SharedAnalysisApplicationService.RunDocument(id, prepared.Data, options))
+                    : RegressionWorkerPrediction.Faults(id, prepared.Validation);
+            }
+            if (request.Kind == BasicRegressionKind.GammaGlm)
+            {
+                var prepared = GammaGlmApplicationService.Prepare(request.Source, request.Model, request.Weight, request.Offset);
                 return prepared.Success ? OutputDocument.FromPreparedAnalysis(SharedAnalysisApplicationService.RunDocument(id, prepared.Data, options))
                     : RegressionWorkerPrediction.Faults(id, prepared.Validation);
             }

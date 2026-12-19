@@ -38,8 +38,8 @@ public sealed class FoundationTests
         Assert.IsTrue(result.CommonPassed);
         Assert.AreEqual(AnalysisCatalog.All.Count, result.DescriptorCount);
         Assert.AreEqual(AnalysisHandlerRegistry.All.Count, result.HandlerCount);
-        Assert.AreEqual(44, result.DescriptorCount);
-        Assert.AreEqual(88, result.HandlerCount);
+        Assert.AreEqual(45, result.DescriptorCount);
+        Assert.AreEqual(90, result.HandlerCount);
         Assert.AreEqual(2, AnalysisCatalog.All.Count(d => d.Id is AnalysisIds.KendallRankCorrelation or AnalysisIds.TheilSenSimpleRegression));
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Count(h => h.AnalysisId is AnalysisIds.KendallRankCorrelation or AnalysisIds.TheilSenSimpleRegression));
         Assert.AreEqual(2, AnalysisCatalog.All.Count(d => d.Id is "anova.oneway" or "nonparametric.kruskal-wallis"));

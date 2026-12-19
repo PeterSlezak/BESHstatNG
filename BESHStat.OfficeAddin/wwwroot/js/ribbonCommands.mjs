@@ -10,6 +10,7 @@ const actions = Object.freeze({ BeshAnova:'method.OneWayANOVA', BeshKruskal:'met
     BeshGaussianIdentity:'method.GaussianIdentityGLM',
     BeshNegativeBinomial2:'method.NegativeBinomial2GLM',
     BeshBinomialGlm:'method.BinomialGLM',
+    BeshGammaGlm:'method.GammaGLM',
     BeshWilcoxon:'method.WilcoxonSignedRankTest', BeshRepeatedMeasures:'method.OneWayRepeatedMeasuresANOVA', BeshFriedman:'method.FriedmanTest',
     BeshTwoByTwo:'method.T2x2Table', BeshProportions:'method.Proportions', BeshRxC:'method.RxCTable', BeshMantelHaenszel:'method.MantelHaenszelTest',
     BeshPassingBablok:'method.PassingBablokRegression', BeshIcc:'method.IntraclassCorrelationCoefficients',

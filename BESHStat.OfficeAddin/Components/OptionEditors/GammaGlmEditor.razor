@@ -1,0 +1,17 @@
+@using BESHStatNG.Excel.Common
+@implements IAnalysisOptionEditor<GammaGlmOptionDraft>
+@inject OfficeStrings Text
+
+<label for="gamma-glm-link">@Text["GammaGlmLink"]</label>
+<select id="gamma-glm-link" @bind="Draft.Link">
+    <option value="@RegressionLink.Inverse">@Text["GammaGlmInverse"]</option>
+    <option value="@RegressionLink.Log">@Text["GammaGlmLog"]</option>
+</select>
+<p>@Text["GammaGlmDispersion"]</p>
+
+<GlmEditorFields Draft="Draft" Prefix="gamma-glm" OffsetLabel="GammaGlmOffset"
+    WeightLabel="GammaGlmWeight" ResponseLabel="GammaGlmResponse" />
+
+@code {
+    [Parameter, EditorRequired] public GammaGlmOptionDraft Draft { get; set; } = default!;
+}

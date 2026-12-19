@@ -16,6 +16,7 @@ Friend NotInheritable Class GlmModelDesign
     Friend Property Offsets As Double()
     Friend Property Omissions As IReadOnlyList(Of LinearModelOmission)
     Friend Property BinomialReferenceCodes As Dictionary(Of Integer, Double?)
+    Friend Property GammaReferenceCodes As Dictionary(Of Integer, Double?)
     Friend Property BinomialRawKeys As String()
     Friend Property BinomialTermSpecs As Dictionary(Of String, TermSpec)
 
@@ -50,6 +51,9 @@ Friend NotInheritable Class GlmModelDesign
             .Omissions = omissions.AsReadOnly(),
             .BinomialRawKeys = If(options.BinomialGlmDesign, keys.ToArray(), Nothing),
             .BinomialTermSpecs = If(options.BinomialGlmDesign, spec.TermSpecs, Nothing),
+            .GammaReferenceCodes = If(options.GammaGlmDesign, factors.ToDictionary(
+                Function(factor) factor.Value.SelectedColumn,
+                Function(factor) ReferenceCode(factor.Key, factor.Value, spec, intercept)), Nothing),
             .BinomialReferenceCodes = If(options.BinomialGlmDesign, factors.ToDictionary(
                 Function(factor) factor.Value.SelectedColumn,
                 Function(factor) ReferenceCode(factor.Key, factor.Value, spec, intercept)), Nothing)

@@ -713,4 +713,26 @@
   <data name="BinomialGlmWorkerTimeout" xml:space="preserve"><value>The background Binomial GLM run reached its time limit. Reduce the selection or simplify the model.</value></data>
   <data name="BinomialGlmWorkerBudget" xml:space="preserve"><value>The Binomial GLM input exceeds the background limit. Reduce the selection or simplify the model.</value></data>
   <data name="BinomialGlmWorkerFailed" xml:space="preserve"><value>The Binomial GLM worker could not return a usable result. Try again or validate a simpler model.</value></data>
+  <data name="GammaGlmTitle" xml:space="preserve"><value>Gamma GLM</value></data>
+  <data name="GammaGlmLink" xml:space="preserve"><value>Link function</value></data>
+  <data name="GammaGlmInverse" xml:space="preserve"><value>Inverse</value></data>
+  <data name="GammaGlmLog" xml:space="preserve"><value>Log</value></data>
+  <data name="GammaGlmResponse" xml:space="preserve"><value>Positive response</value></data>
+  <data name="GammaGlmDispersion" xml:space="preserve"><value>Dispersion is estimated from Pearson residuals. Use numeric responses strictly above zero.</value></data>
+  <data name="GammaGlmWeight" xml:space="preserve"><value>Prior weight (optional)</value></data>
+  <data name="GammaGlmOffset" xml:space="preserve"><value>Link-scale offset (optional)</value></data>
+  <data name="GammaGlmValidate" xml:space="preserve"><value>Validate Gamma GLM input</value></data>
+  <data name="GammaGlmModelSummary" xml:space="preserve"><value>{0} link · Pearson dispersion · alpha {1} · {2} · {3}</value></data>
+  <data name="GammaGlmNoOffset" xml:space="preserve"><value>offset zero</value></data>
+  <data name="GammaGlmWithOffset" xml:space="preserve"><value>link-scale offset supplied</value></data>
+  <data name="GammaGlmUnitWeights" xml:space="preserve"><value>unit prior weights</value></data>
+  <data name="GammaGlmWithWeights" xml:space="preserve"><value>prior-weight column supplied</value></data>
+  <data name="GammaGlmReference" xml:space="preserve"><value>Reference {0}</value></data>
+  <data name="GammaGlmFitUnavailable" xml:space="preserve"><value>The Gamma fit is unavailable. Check the link domain, response scale and iteration settings.</value></data>
+  <data name="GammaGlmInferenceUnavailable" xml:space="preserve"><value>Gamma inference is unavailable. Review the dispersion and coefficient covariance.</value></data>
+  <data name="GammaGlmWorkerStartup" xml:space="preserve"><value>The background Gamma calculation could not start. Try again.</value></data>
+  <data name="GammaGlmWorkerTimeout" xml:space="preserve"><value>The background Gamma calculation reached its time limit. Reduce the selection or simplify the model.</value></data>
+  <data name="GammaGlmWorkerVersion" xml:space="preserve"><value>The Gamma calculation files are from a different build. Reload the task pane and validate again.</value></data>
+  <data name="GammaGlmWorkerBudget" xml:space="preserve"><value>The Gamma input exceeds the background limit. Use a smaller range and validate again.</value></data>
+  <data name="GammaGlmWorkerFailed" xml:space="preserve"><value>The Gamma worker could not return a usable result. Retry or validate a simpler model.</value></data>
 </root>

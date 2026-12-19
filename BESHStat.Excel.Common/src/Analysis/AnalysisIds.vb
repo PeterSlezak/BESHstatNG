@@ -35,6 +35,7 @@ Option Strict On
         Public Const GaussianIdentity As String = "regression.gaussian-identity"
         Public Const NegativeBinomial2 As String = "regression.negative-binomial-2"
         Public Const BinomialGlm As String = "regression.binomial-glm"
+        Public Const GammaGlm As String = "regression.gamma-glm"
         Public Const Friedman As String = "nonparametric.friedman"
         Public Const TwoByTwoTable As String = "contingency.two-by-two"
         Public Const Proportions As String = "contingency.proportions"

@@ -40,6 +40,8 @@ The Office task pane offers Poisson with a log link. The family and link setting
 described for the Windows dialog below apply to the Windows add-in. Separate
 Office also offers [Gaussian GLM (identity link)](gaussian-identity-glm-office.md), [Negative Binomial Regression (NB2)](negative-binomial-2-office.md) and [Binomial GLM](binomial-glm-office.md). Binomial GLM models the probability of event 1 with logit or probit for individual binary observations.
 
+[Gamma GLM in Office](gamma-glm-office.md) fits strictly positive continuous responses with Inverse or Log and estimated Pearson dispersion.
+
 Open **Poisson Regression (log link)** under **Regression** in the Office task pane.
 This editor fixes the family to Poisson and the link to log. The Windows GLM dialog
 and worksheet functions retain their documented family and link options.

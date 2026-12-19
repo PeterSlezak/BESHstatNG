@@ -76,10 +76,10 @@ public sealed class OfficeCommandTests
     {
         await using var services=AnalysisComponentTests.Services().BuildServiceProvider();var registry=services.GetRequiredService<OfficeCommandRegistry>();
         Assert.AreEqual(GeneratedMethodMetadata.All.Count+6,registry.All.Count);
-        Assert.AreEqual(87,GeneratedRibbonCommands.All.Count);Assert.AreEqual(12,GeneratedRibbonCommands.All.Where(r=>r.CommandId.StartsWith("method.")).Select(r=>r.Category).Distinct().Count());
+        Assert.AreEqual(88,GeneratedRibbonCommands.All.Count);Assert.AreEqual(12,GeneratedRibbonCommands.All.Where(r=>r.CommandId.StartsWith("method.")).Select(r=>r.Category).Distinct().Count());
         var editors=registry.All.Where(c=>c.Capability==OfficeCommandCapability.MethodEditor).Select(c=>c.AnalysisId).Order().ToArray();
         CollectionAssert.AreEqual(new[]{AnalysisIds.OneWayAnova,AnalysisIds.KruskalWallis,AnalysisIds.DescriptiveStatistics,AnalysisIds.UnpairedTTest,AnalysisIds.MannWhitney,AnalysisIds.NormalityTests,AnalysisIds.UnivariateOutliers,AnalysisIds.HomogeneityOfVariance,AnalysisIds.Symmetry,AnalysisIds.PairedTTest,AnalysisIds.SpearmanRankCorrelation,AnalysisIds.WilcoxonSignedRank,AnalysisIds.RepeatedMeasuresAnova,AnalysisIds.Friedman,
-            AnalysisIds.KendallRankCorrelation,AnalysisIds.TheilSenSimpleRegression,AnalysisIds.CochranQ,AnalysisIds.SkillingsMack, AnalysisIds.LinearModel, AnalysisIds.PoissonLog, AnalysisIds.GaussianIdentity, AnalysisIds.NegativeBinomial2, AnalysisIds.BinomialGlm, AnalysisIds.Gee, AnalysisIds.MultinomialLogit, AnalysisIds.OrdinalLogit,
+            AnalysisIds.KendallRankCorrelation,AnalysisIds.TheilSenSimpleRegression,AnalysisIds.CochranQ,AnalysisIds.SkillingsMack, AnalysisIds.LinearModel, AnalysisIds.PoissonLog, AnalysisIds.GaussianIdentity, AnalysisIds.NegativeBinomial2, AnalysisIds.BinomialGlm, AnalysisIds.GammaGlm, AnalysisIds.Gee, AnalysisIds.MultinomialLogit, AnalysisIds.OrdinalLogit,
             AnalysisIds.TwoByTwoTable,AnalysisIds.Proportions,AnalysisIds.RxCTable,AnalysisIds.MantelHaenszel,
             AnalysisIds.PassingBablok,AnalysisIds.Icc,AnalysisIds.Deming,AnalysisIds.BlandAltman,AnalysisIds.Kappa,AnalysisIds.LinConcordance,
             AnalysisIds.SampleSizePairedTTest,AnalysisIds.SampleSizeUnpairedTTest,
@@ -88,7 +88,7 @@ public sealed class OfficeCommandTests
         var native = GeneratedRibbonCommands.All.Where(source => source.WindowsId.Length > 0).ToArray();
         Assert.AreEqual(84, native.Length);
         Assert.AreEqual(native.Length, native.Select(source => source.WindowsId).Distinct(StringComparer.Ordinal).Count());
-        CollectionAssert.AreEquivalent(new[] { "method.GaussianIdentityGLM", "method.NegativeBinomial2GLM", "method.BinomialGLM" },
+        CollectionAssert.AreEquivalent(new[] { "method.GaussianIdentityGLM", "method.NegativeBinomial2GLM", "method.BinomialGLM", "method.GammaGLM" },
             GeneratedRibbonCommands.All.Where(source => source.WindowsId.Length == 0).Select(source => source.CommandId).ToArray());
     }
     [DataTestMethod]
@@ -476,7 +476,7 @@ public sealed class OfficeCommandTests
         Assert.AreEqual(1,xml.Descendants(ov+"Runtime").Count());Assert.AreEqual("long",(string?)xml.Descendants(ov+"Runtime").Single().Attribute("lifetime"));Assert.IsFalse(xml.Descendants(ov+"TaskpaneID").Any());
         foreach(var source in GeneratedRibbonCommands.All){var control=controls.Single(c=>(string?)c.Attribute("id")==source.ManifestId);var enabled=control.Element(ov+"Enabled")!.Value=="true";
             Assert.AreEqual(source.CommandId is "method.OneWayANOVA" or "method.KruskalWallisTest" or "method.DescriptiveStatistics" or "method.NormalityTests" or "method.UnivariateOutliers" or "method.HomogeneityOfVariance" or "method.Symmetry" or "method.PairedSingleSampleTTests" or "method.SpearmanRankCorrelation" or "method.WilcoxonSignedRankTest" or "method.OneWayRepeatedMeasuresANOVA" or "method.FriedmanTest"
-                or "method.KendallSRankCorrelation" or "method.TheilSenSimpleRegression" or "method.CochranSQTest" or "method.SkillingsMackTest" or "method.MultipleLinearRegressionLM" or "method.GeneralizedLinearModelsGLM" or "method.GaussianIdentityGLM" or "method.NegativeBinomial2GLM" or "method.BinomialGLM" or "method.GeneralizedEstimatingEquationsGEE" or "method.MultinomialLogisticRegression" or "method.OrdinalLogisticRegression"
+                or "method.KendallSRankCorrelation" or "method.TheilSenSimpleRegression" or "method.CochranSQTest" or "method.SkillingsMackTest" or "method.MultipleLinearRegressionLM" or "method.GeneralizedLinearModelsGLM" or "method.GaussianIdentityGLM" or "method.NegativeBinomial2GLM" or "method.BinomialGLM" or "method.GammaGLM" or "method.GeneralizedEstimatingEquationsGEE" or "method.MultinomialLogisticRegression" or "method.OrdinalLogisticRegression"
                 or "method.T2x2Table" or "method.RxCTable" or "method.MantelHaenszelTest" or "method.Proportions"
                 or "method.PassingBablokRegression" or "method.IntraclassCorrelationCoefficients" or "method.DemingRegression" or "method.BlandAltman"
                 or "method.PairedTTest" or "method.UnpairedTTest" or "method.SingleProportion" or "method.IndependentProportions"
@@ -488,7 +488,7 @@ public sealed class OfficeCommandTests
         using var ledger=JsonDocument.Parse(File.ReadAllText(Path.Combine(root.FullName,"docs/architecture/batch-04-07-ribbon-parity.json")));
         var occurrences=ledger.RootElement.GetProperty("occurrences").EnumerateArray().ToArray();
         Assert.AreEqual(84,occurrences.Count(row=>row.GetProperty("windowsId").GetString()!.Length>0));
-        CollectionAssert.AreEquivalent(new[] { AnalysisIds.GaussianIdentity, AnalysisIds.NegativeBinomial2, AnalysisIds.BinomialGlm },
+        CollectionAssert.AreEquivalent(new[] { AnalysisIds.GaussianIdentity, AnalysisIds.NegativeBinomial2, AnalysisIds.BinomialGlm, AnalysisIds.GammaGlm },
             occurrences.Where(row => row.GetProperty("windowsId").GetString() == "")
                 .Select(row => row.GetProperty("analysisId").GetString()).ToArray());
         Assert.AreEqual(0,ledger.RootElement.GetProperty("omissions").GetArrayLength());

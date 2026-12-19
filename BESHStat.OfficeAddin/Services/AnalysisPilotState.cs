@@ -55,7 +55,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     private readonly IGeeBackgroundExecution? geeBackground;
     private string? geeSnapshot;
     private RegressionPredictionRequest? predictionRequest;
-    private bool UseRegressionWorker => (IsGee || IsCategoricalLogit || IsGaussianIdentity || IsNegativeBinomial2 || IsBinomialGlm || draft is RegressionModelOptionDraft
+    private bool UseRegressionWorker => (IsGee || IsCategoricalLogit || IsGaussianIdentity || IsNegativeBinomial2 || IsBinomialGlm || IsGammaGlm || draft is RegressionModelOptionDraft
         { FittedOutput: true } or RegressionModelOptionDraft { DiagnosticPlots: true } ||
         IsRegressionModel && PredictionReference.Text.Length != 0) && (OperatingSystem.IsBrowser() || geeBackground?.UsesWorker == true);
     private string WorkerStatus(string code)
@@ -66,6 +66,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (IsGaussianIdentity) return "gaussian-identity.worker." + code[prefix.Length..];
         if (IsNegativeBinomial2) return "negative-binomial-2.worker." + code[prefix.Length..];
         if (IsBinomialGlm) return "binomial-glm.worker." + code[prefix.Length..];
+        if (IsGammaGlm) return "gamma-glm.worker." + code[prefix.Length..];
         return code;
     }
     private GroupedNumericData? grouped;
@@ -124,9 +125,11 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public PreparedGaussianIdentityInput? ValidatedGaussianIdentity => Current ? regressionModel as PreparedGaussianIdentityInput : null;
     public PreparedNegativeBinomial2Input? ValidatedNegativeBinomial2 => Current ? regressionModel as PreparedNegativeBinomial2Input : null;
     public PreparedBinomialGlmInput? ValidatedBinomialGlm => Current ? regressionModel as PreparedBinomialGlmInput : null;
+    public PreparedGammaGlmInput? ValidatedGammaGlm => Current ? regressionModel as PreparedGammaGlmInput : null;
     private static bool IsRegressionWriteBlock(string code) => code is
         "gee.unsafe-write" or "categorical-logit.unsafe-write" or "linear-model.unsafe-write" or
-        "poisson-log.unsafe-write" or "gaussian-identity.unsafe-write" or "negative-binomial-2.unsafe-write" or "binomial-glm.unsafe-write";
+        "poisson-log.unsafe-write" or "gaussian-identity.unsafe-write" or "negative-binomial-2.unsafe-write" or
+        "binomial-glm.unsafe-write" or "gamma-glm.unsafe-write";
     public string? AgreementRunFaultMessage => IsDeming || IsBlandAltman || IsKappa || IsLin || IsRankPair || IsRegressionModel ? result?.Faults.FirstOrDefault()?.Message : null;
     public string? AgreementWriteBlockReason
     {
@@ -217,6 +220,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                         : IsGaussianIdentity ? typeof(PreparedGaussianIdentityInput)
                         : IsNegativeBinomial2 ? typeof(PreparedNegativeBinomial2Input)
                         : IsBinomialGlm ? typeof(PreparedBinomialGlmInput)
+                        : IsGammaGlm ? typeof(PreparedGammaGlmInput)
                         : IsGee ? typeof(PreparedGeeInput)
                         : IsCategoricalLogit ? typeof(PreparedCategoricalLogitInput)
                         : IsPairedInput ? typeof(SpreadsheetPairedNumericInput) : typeof(GroupedNumericData)));
@@ -282,6 +286,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public bool IsPoissonLog => draft is PoissonLogOptionDraft;
     public bool IsGaussianIdentity => draft is GaussianIdentityOptionDraft;
     public bool IsBinomialGlm => draft is BinomialGlmOptionDraft;
+    public bool IsGammaGlm => draft is GammaGlmOptionDraft;
     public bool IsNegativeBinomial2 => draft is NegativeBinomial2OptionDraft;
     public bool IsRegressionModel => draft is RegressionModelOptionDraft;
     public bool RequiresExplicitInspection => IsBlockedInput || IsCategoricalInput || IsAgreementInput || IsScalarInput || IsRankPair || IsRegressionModel;
@@ -708,6 +713,15 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                 parsed.Validation.Issues.Concat(BinomialGlmApplicationService.Validate(parsed.Data,
                     (BinomialGlmAnalysisOptions)binomial.Snapshot(), token).Issues));
         }
+        else if (options is GammaGlmOptionDraft gamma)
+        {
+            var parsed = GammaGlmApplicationService.Prepare(snapshot, config, gamma.Weight, gamma.Offset, token);
+            prepared = parsed.Data;
+            model = parsed.Data?.Model;
+            validation = parsed.Data is null ? parsed.Validation : new SpreadsheetValidationReport(
+                parsed.Validation.Issues.Concat(GammaGlmApplicationService.Validate(parsed.Data,
+                    (GammaGlmAnalysisOptions)gamma.Snapshot(), token).Issues));
+        }
         else
         {
             var parsed = LinearModelApplicationService.Prepare(snapshot, config, options.Weight, token);
@@ -723,7 +737,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         {
             var levels = model.CategoricalColumns;
             options.CaptureLevels(levels);
-            if (!IsNegativeBinomial2 && !IsBinomialGlm && options is GlmOptionDraft glm && !glm.StartsMatch(model.DesignColumnCount))
+            if (!IsNegativeBinomial2 && !IsBinomialGlm && !IsGammaGlm && options is GlmOptionDraft glm && !glm.StartsMatch(model.DesignColumnCount))
                 issues.Add(new(IsGaussianIdentity ? "gaussian-identity.starts-count" : "poisson-log.starts-count", "options.starts", 0, 0, 0, 0) {
                     Message = "Enter one starting value for each expanded coefficient, including the intercept when selected."
                 });
@@ -1248,13 +1262,13 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                 diagnostics.Where(i => i.Severity == OutputDiagnosticSeverity.Fault && !IsRegressionWriteBlock(i.Code))
                     .Select(i => new AnalysisFault(i.Code, i.Message, i.FieldPath)));
         }
-        else if (IsGee || IsCategoricalLogit || IsGaussianIdentity || IsNegativeBinomial2 || IsBinomialGlm)
+        else if (IsGee || IsCategoricalLogit || IsGaussianIdentity || IsNegativeBinomial2 || IsBinomialGlm || IsGammaGlm)
             computed = await Task.Run(() => SharedAnalysisApplicationService.RunDocument(descriptor.Id, preparedInput, options, token), token);
         else
             computed = SharedAnalysisApplicationService.RunDocument(descriptor.Id, preparedInput, options, token);
         if (!Accept(version, token)) return;
         if (IsScalarInput && !await ScalarContextCurrentAsync(token, version)) return;
-        if (IsGee || IsNegativeBinomial2 || IsBinomialGlm || draft.RequiresObservationBinding)
+        if (IsGee || IsNegativeBinomial2 || IsBinomialGlm || IsGammaGlm || draft.RequiresObservationBinding)
         {
             var after = await host.CheckSourceAsync(sourceToken!, token);
             if (!Accept(version, token)) return;
@@ -1288,8 +1302,10 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                 "negative-binomial-2.inference-unavailable" or "regression.diagnostics.table-budget") : null;
         var binomialFailure = IsBinomialGlm && AgreementWriteBlockReason is not null ? computed.Warnings.FirstOrDefault(warning =>
             warning.Code is "binomial-glm.fit-unavailable" or "binomial-glm.inference-unavailable" or "regression.diagnostics.table-budget") : null;
+        var gammaFailure = IsGammaGlm && AgreementWriteBlockReason is not null ? computed.Warnings.FirstOrDefault(warning =>
+            warning.Code is "gamma-glm.fit-unavailable" or "gamma-glm.inference-unavailable" or "regression.diagnostics.table-budget") : null;
         Code = computed.Faults.Count == 0
-            ? geeFailure?.Code ?? logitFailure?.Code ?? gaussianFailure?.Code ?? nb2Failure?.Code ?? binomialFailure?.Code ?? "analysis.completed"
+            ? geeFailure?.Code ?? logitFailure?.Code ?? gaussianFailure?.Code ?? nb2Failure?.Code ?? binomialFailure?.Code ?? gammaFailure?.Code ?? "analysis.completed"
             : computed.Faults[0].Code;
         await ReportAsync(computed.Faults.Count == 0 ? "diagnostic.analysis.completed" : "diagnostic.run.failed", "analysis");
     });

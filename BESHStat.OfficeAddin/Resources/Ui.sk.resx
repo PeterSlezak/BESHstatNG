@@ -713,4 +713,26 @@
   <data name="BinomialGlmWorkerTimeout" xml:space="preserve"><value>Výpočet binomického GLM na pozadí prekročil časový limit. Zmenšite výber alebo zjednodušte model.</value></data>
   <data name="BinomialGlmWorkerBudget" xml:space="preserve"><value>Vstup pre binomický GLM prekračuje limit výpočtu na pozadí. Zmenšite výber alebo zjednodušte model.</value></data>
   <data name="BinomialGlmWorkerFailed" xml:space="preserve"><value>Výpočet binomického GLM na pozadí nevrátil použiteľný výsledok. Skúste znova alebo overte jednoduchší model.</value></data>
+  <data name="GammaGlmTitle" xml:space="preserve"><value>Gamma GLM</value></data>
+  <data name="GammaGlmLink" xml:space="preserve"><value>Linková funkcia</value></data>
+  <data name="GammaGlmInverse" xml:space="preserve"><value>Inverzná</value></data>
+  <data name="GammaGlmLog" xml:space="preserve"><value>Logaritmická</value></data>
+  <data name="GammaGlmResponse" xml:space="preserve"><value>Kladná odozva</value></data>
+  <data name="GammaGlmDispersion" xml:space="preserve"><value>Disperzia sa odhaduje z Pearsonových rezíduí. Použite číselné odozvy väčšie ako nula.</value></data>
+  <data name="GammaGlmWeight" xml:space="preserve"><value>Apriórna váha (voliteľná)</value></data>
+  <data name="GammaGlmOffset" xml:space="preserve"><value>Posun na škále linkovej funkcie (voliteľný)</value></data>
+  <data name="GammaGlmValidate" xml:space="preserve"><value>Overiť vstup pre Gamma GLM</value></data>
+  <data name="GammaGlmModelSummary" xml:space="preserve"><value>Linková funkcia {0} · Pearsonova disperzia · alfa {1} · {2} · {3}</value></data>
+  <data name="GammaGlmNoOffset" xml:space="preserve"><value>nulový posun</value></data>
+  <data name="GammaGlmWithOffset" xml:space="preserve"><value>zadaný posun na škále linkovej funkcie</value></data>
+  <data name="GammaGlmUnitWeights" xml:space="preserve"><value>jednotkové apriórne váhy</value></data>
+  <data name="GammaGlmWithWeights" xml:space="preserve"><value>zadaný stĺpec apriórnych váh</value></data>
+  <data name="GammaGlmReference" xml:space="preserve"><value>Referencia {0}</value></data>
+  <data name="GammaGlmFitUnavailable" xml:space="preserve"><value>Odhad Gamma GLM nie je dostupný. Skontrolujte obor linkovej funkcie, škálu odozvy a nastavenia iterácií.</value></data>
+  <data name="GammaGlmInferenceUnavailable" xml:space="preserve"><value>Inferencia pre Gamma GLM nie je dostupná. Skontrolujte disperziu a kovarianciu koeficientov.</value></data>
+  <data name="GammaGlmWorkerStartup" xml:space="preserve"><value>Výpočet Gamma GLM na pozadí sa nespustil. Skúste znova.</value></data>
+  <data name="GammaGlmWorkerTimeout" xml:space="preserve"><value>Výpočet Gamma GLM prekročil časový limit. Zmenšite výber alebo zjednodušte model.</value></data>
+  <data name="GammaGlmWorkerVersion" xml:space="preserve"><value>Súbory výpočtu Gamma GLM pochádzajú z inej zostavy. Znova načítajte pracovnú tablu a overte vstup.</value></data>
+  <data name="GammaGlmWorkerBudget" xml:space="preserve"><value>Vstup pre Gamma GLM prekračuje limit výpočtu na pozadí. Zmenšite rozsah a zopakujte overenie.</value></data>
+  <data name="GammaGlmWorkerFailed" xml:space="preserve"><value>Výpočet Gamma GLM na pozadí nevrátil použiteľný výsledok. Skúste znova alebo overte jednoduchší model.</value></data>
 </root>

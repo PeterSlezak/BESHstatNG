@@ -99,6 +99,9 @@ Public Class HelpMetadataTests
             Case AnalysisIds.BinomialGlm
                 Assert.AreEqual("BinomialGLM", item.Key)
                 Assert.AreEqual(GeneratedMethodMetadata.HomeUrl & "methods/binomial-glm-office/", item.HelpUrl)
+            Case AnalysisIds.GammaGlm
+                Assert.AreEqual("GammaGLM", item.Key)
+                Assert.AreEqual(GeneratedMethodMetadata.HomeUrl & "methods/gamma-glm-office/", item.HelpUrl)
             Case Else
                 Return False
         End Select

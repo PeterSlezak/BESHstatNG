@@ -24,4 +24,6 @@
   <data name="poisson-log.count" xml:space="preserve"><value>Zadajte nezáporné celé číslo menšie než 2^53.</value></data>
   <data name="fallback" xml:space="preserve"><value>Skontrolujte nastavenie alebo vstupný stĺpec uvedený pri chybe.</value></data>
   <data name="regression.link.office-binomial" xml:space="preserve"><value>Pre binomický GLM v Office vyberte väzbu Logit alebo Probit.</value></data>
+  <data name="regression.link.office-gamma" xml:space="preserve"><value>Pre Gamma GLM v Office vyberte inverznú alebo logaritmickú väzbu.</value></data>
+  <data name="gamma.response.positive" xml:space="preserve"><value>Zadajte kladnú hodnotu odozvy pre Gamma GLM.</value></data>
 </root>

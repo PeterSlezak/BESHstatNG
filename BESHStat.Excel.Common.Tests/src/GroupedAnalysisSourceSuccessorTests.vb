@@ -38,7 +38,15 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim gaussian = GroupedAnalysisSourceSuccessor.AppendGaussianIdentityEnum(logit)
         Dim nb2 = GroupedAnalysisSourceSuccessor.AppendNegativeBinomial2Enum(gaussian)
         Dim binomial = GroupedAnalysisSourceSuccessor.AppendBinomialGlmEnum(nb2)
-        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), binomial)
+        Dim gamma = GroupedAnalysisSourceSuccessor.AppendGammaGlmEnum(binomial)
+        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), gamma)
+        Const gammaMember As String = "        GammaGlm = 45" & vbLf
+        Dim gammaText = Encoding.UTF8.GetString(gamma)
+        Dim gammaInsertion = gammaText.IndexOf(gammaMember, StringComparison.Ordinal)
+        Assert.IsTrue(gammaInsertion >= 0)
+        Assert.AreEqual(gammaInsertion, gammaText.LastIndexOf(gammaMember, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(binomial, Encoding.UTF8.GetBytes(gammaText.Remove(gammaInsertion, gammaMember.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendGammaGlmEnum(nb2))
         Const binomialMember As String = "        BinomialGlm = 44" & vbLf
         Dim binomialText = Encoding.UTF8.GetString(binomial)
         Dim binomialInsertion = binomialText.IndexOf(binomialMember, StringComparison.Ordinal)

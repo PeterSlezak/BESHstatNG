@@ -19,11 +19,12 @@ function fake(handler = (url, options) => response(url, 200, options.method === 
 }
 
 test('79 generated routes are immutable and never include resolver/navigation input', () => {
-    const {GaussianIdentityGLM, NegativeBinomial2GLM, BinomialGLM, ...nativeRoutes} = routes;
+    const {GaussianIdentityGLM, NegativeBinomial2GLM, BinomialGLM, GammaGLM, ...nativeRoutes} = routes;
     assert.equal(Object.keys(nativeRoutes).length, 79);
     assert.equal(GaussianIdentityGLM, 'methods/gaussian-identity-glm-office/');
     assert.equal(NegativeBinomial2GLM, 'methods/negative-binomial-2-office/');
     assert.equal(BinomialGLM, 'methods/binomial-glm-office/');
+    assert.equal(GammaGLM, 'methods/gamma-glm-office/');
     assert.equal(routes.OneWayANOVA, 'methods/one-way-anova/');
     assert.equal(routes.KruskalWallisTest, 'methods/kruskal-wallis-test/');
     assert.equal(routes.ExportChart, 'export-chart/');

@@ -144,6 +144,35 @@
                 }
             </section>
         }
+        @if (s.ValidatedGammaGlm is { } gamma && Draft is GammaGlmOptionDraft gammaDraft)
+        {
+            var design = gamma.Model;
+            <section id="gamma-glm-design" aria-label="@Text["LinearModelDesign"]">
+                <h4>@Text["LinearModelDesign"]</h4>
+                <p>@Text.Format("LinearModelDesignSummary", design.ObservationCount, design.MatrixRank,
+                    design.ObservationCount - design.MatrixRank, gamma.Omissions.Count)</p>
+                <p>@Text.Format("GammaGlmModelSummary", Text["GammaGlm" + gammaDraft.Link], gammaDraft.AlphaText,
+                    Text[gammaDraft.Offset < 0 ? "GammaGlmNoOffset" : "GammaGlmWithOffset"],
+                    Text[gammaDraft.Weight < 0 ? "GammaGlmUnitWeights" : "GammaGlmWithWeights"])</p>
+                <p><code>@design.NormalizedFormula</code></p>
+                <details>
+                    <summary>@Text["LinearModelDesignDetails"]</summary>
+                    <ul>
+                        @for (var index = 0; index < design.DesignColumnCount; index++)
+                        {
+                            <li>@gamma.ColumnEffects[index] · @design.PredictorNames[index]</li>
+                        }
+                        @foreach (var factor in gamma.Factors)
+                        {
+                            <li>
+                                @factor.ColumnName · @string.Join(", ", factor.Levels.Select(level => $"{level.Code:R} = {level.Value.DisplayText}"))
+                                @if (factor.Reference is { } reference) { <span> · @Text.Format("GammaGlmReference", reference.Value.DisplayText)</span> }
+                            </li>
+                        }
+                    </ul>
+                </details>
+            </section>
+        }
         @if (s.ValidatedCategoricalLogit is { } logit)
         {
             <section aria-label="@Text["CatLogitEffective"]" id="catlogit-mapping">

@@ -1188,6 +1188,13 @@ officeMethods:
   short: Model the probability of event 1 with a logit or probit link, factor contrasts and optional classification.
   categories:
   - Regression
+- key: GammaGLM
+  analysisId: regression.gamma-glm
+  title: Gamma GLM
+  slug: gamma-glm-office
+  short: Model positive continuous responses with an inverse or log link and estimated Pearson dispersion.
+  categories:
+  - Regression
 categories:
 - name: Assumptions
   items:
