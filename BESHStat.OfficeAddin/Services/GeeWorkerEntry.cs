@@ -49,6 +49,7 @@ internal static partial class GeeWorkerEntry
         {
             BasicRegressionKind.Linear => new FitSignal("LinearModel"),
             BasicRegressionKind.NegativeBinomial2 => new FitSignal("NB2 Office fit started.", "NB2 Office fit finished."),
+            BasicRegressionKind.ZeroInflatedPoisson => new FitSignal("ZIP Office fit started.", "ZIP Office fit finished."),
             _ => new FitSignal("GLM")
         };
         try { return PortableOutputCodec.WriteDocument(BasicRegressionWorkerContract.Compute(request)); }

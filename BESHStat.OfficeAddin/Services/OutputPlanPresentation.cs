@@ -6,6 +6,22 @@ namespace BESHStat.OfficeAddin.Services;
 /// <summary>Reusable presentation preparation using Common's existing immutable preference snapshot.</summary>
 internal static class OutputPlanPresentation
 {
+    internal static OutputDocument LocalizeZipWarning(OutputDocument document, string message)
+    {
+        return new OutputDocument(document.Artifacts.Select(item =>
+        {
+            if (item is not OutputTableArtifact { Id: "zip.warnings" } table) return item;
+            var model = table.Model;
+            for (var row = 1; row < table.RowCount; row++)
+            {
+                if (!Equals(model.Values[row, 0], ZeroInflatedPoissonResult.ConvergenceLimitationCode)) continue;
+                model.Values[row, 1] = message;
+                return new OutputTableArtifact(table.Id, model, table.Caption);
+            }
+            return item;
+        }));
+    }
+
     public static OfficeOutputPlan Prepare(OutputDocument document, SpreadsheetOutputTarget target, double alpha, PreferenceSnapshot preferences)
     {
         return Prepare(document, target, alpha, preferences, false);
@@ -21,6 +37,8 @@ internal static class OutputPlanPresentation
 
     private static OutputDocument WithRegressionWarnings(OutputDocument document)
     {
+        if (document.Artifacts.OfType<OutputTableArtifact>().Any(table => table.Id == "zip.warnings"))
+            return document;
         if (!document.Artifacts.Any(item => item.Id is "table-regression-diagnostic-rows" or "table-regression-new-predictions"))
             return document;
         var warnings = document.Artifacts.OfType<OutputDiagnosticArtifact>()

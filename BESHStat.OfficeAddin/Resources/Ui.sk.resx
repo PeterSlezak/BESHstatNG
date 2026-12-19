@@ -735,4 +735,22 @@
   <data name="GammaGlmWorkerVersion" xml:space="preserve"><value>Súbory výpočtu Gamma GLM pochádzajú z inej zostavy. Znova načítajte pracovnú tablu a overte vstup.</value></data>
   <data name="GammaGlmWorkerBudget" xml:space="preserve"><value>Vstup pre Gamma GLM prekračuje limit výpočtu na pozadí. Zmenšite rozsah a zopakujte overenie.</value></data>
   <data name="GammaGlmWorkerFailed" xml:space="preserve"><value>Výpočet Gamma GLM na pozadí nevrátil použiteľný výsledok. Skúste znova alebo overte jednoduchší model.</value></data>
+  <data name="ZipTitle" xml:space="preserve"><value>Poissonova regresia s nadbytkom núl</value></data>
+  <data name="ZipCountComponent" xml:space="preserve"><value>Početná zložka (Poissonova, logaritmická väzba)</value></data>
+  <data name="ZipZeroComponent" xml:space="preserve"><value>Zložka štrukturálnych núl (logitová väzba)</value></data>
+  <data name="ZipValidate" xml:space="preserve"><value>Overiť vstup ZIP</value></data>
+  <data name="ZipInnerIterations" xml:space="preserve"><value>Maximálny počet iterácií IRLS pre každú zložku</value></data>
+  <data name="ZipEmIterations" xml:space="preserve"><value>Limit vonkajších iterácií EM</value></data>
+  <data name="ZipIterationsError" xml:space="preserve"><value>Zadajte kladný celý počet iterácií.</value></data>
+  <data name="ZipCountStarts" xml:space="preserve"><value>Počiatočné koeficienty početnej zložky</value></data>
+  <data name="ZipZeroStarts" xml:space="preserve"><value>Počiatočné koeficienty zložky štrukturálnych núl</value></data>
+  <data name="ZipDesignRows" xml:space="preserve"><value>{0} zahrnutých pozorovaní, {1} vylúčených riadkov</value></data>
+  <data name="ZipDesignResponse" xml:space="preserve"><value>Závislá premenná {0}</value></data>
+  <data name="ZipDesignOffset" xml:space="preserve"><value>Posun početnej zložky {0}</value></data>
+  <data name="ZipWorkerStartup" xml:space="preserve"><value>Výpočtový proces ZIP sa nespustil.</value></data>
+  <data name="ZipWorkerTimeout" xml:space="preserve"><value>Čas na výpočet ZIP vypršal.</value></data>
+  <data name="ZipWorkerBudget" xml:space="preserve"><value>Vstup ZIP prekračuje limity prenosu.</value></data>
+  <data name="ZipWorkerFailed" xml:space="preserve"><value>Výpočet ZIP bol prerušený. Skúste znova.</value></data>
+  <data name="ZipFitHeld" xml:space="preserve"><value>Výsledok ZIP je pozastavený. Skontrolujte upozornenia modelu.</value></data>
+  <data name="ZipConvergenceLimitation" xml:space="preserve"><value>Pri zle podmienených údajoch výpočet nemusí konvergovať alebo môže hlásiť konvergenciu aj pri nestabilných odhadoch. Pred vyvodením záverov skontrolujte upozornenia modelu a citlivosť odhadov.</value></data>
 </root>

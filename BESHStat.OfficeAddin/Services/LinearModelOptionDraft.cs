@@ -12,7 +12,7 @@ public abstract class RegressionModelOptionDraft : AnalysisOptionDraft
     protected RegressionModelOptionDraft(double alpha) : base(alpha)
     {
         Specification = new() { Response = -1, Missing = SpreadsheetIncompleteObservationPolicy.Skip };
-        Specification.Changed += () => { if (!capturing) NotifyChanged(); };
+        Specification.Changed += NotifySpecificationChanged;
     }
 
     public SpecificationDraft Specification { get; }
@@ -48,6 +48,11 @@ public abstract class RegressionModelOptionDraft : AnalysisOptionDraft
     }
 
     internal void CaptureLevels(IReadOnlyList<SpreadsheetModelCategoricalColumn> levels) => Levels = levels;
+
+    protected void NotifySpecificationChanged()
+    {
+        if (!capturing) NotifyChanged();
+    }
 
     protected virtual void ClearAdditionalRoles() { }
 

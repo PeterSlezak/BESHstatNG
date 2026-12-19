@@ -173,6 +173,18 @@
                 </details>
             </section>
         }
+        @if (s.ValidatedZeroInflatedPoisson is { } zip && Draft is ZeroInflatedPoissonOptionDraft zipDraft)
+        {
+            <section id="zip-design" aria-label="@Text["LinearModelDesign"]">
+                <h4>@Text["LinearModelDesign"]</h4>
+                <p>@Text.Format("ZipDesignRows", zip.CountModel.ObservationCount, zip.Omissions.Count)</p>
+                <p>@Text.Format("ZipDesignResponse", zip.CountModel.ResponseName)</p>
+                @if (zipDraft.Columns.FirstOrDefault(column => column.Index == zipDraft.Offset) is { } offset)
+                { <p>@Text.Format("ZipDesignOffset", offset.DisplayText)</p> }
+                <ZipDesignDetails Model="zip.CountModel" Label="@Text["ZipCountComponent"]" />
+                <ZipDesignDetails Model="zip.ZeroModel" Label="@Text["ZipZeroComponent"]" />
+            </section>
+        }
         @if (s.ValidatedCategoricalLogit is { } logit)
         {
             <section aria-label="@Text["CatLogitEffective"]" id="catlogit-mapping">
@@ -319,7 +331,7 @@
         _ when Draft is SampleSizeOptionDraft sizing && path.StartsWith("inputs.", StringComparison.Ordinal) => Text[sizing.FieldLabel(path[7..])],
         _ => Text["SizingParameters"]
     };
-    protected override void OnInitialized() { state = new(Descriptor, Draft, Workbook, Host, preferenceSession: Preferences, diagnostics: Diagnostics, geeBackground: GeeBackground); state.Changed += Refresh; Text.Changed += Refresh; readiness = ReadinessGeneration; previousHostAvailable = HostAvailable; }
+    protected override void OnInitialized() { state = new(Descriptor, Draft, Workbook, Host, preferenceSession: Preferences, diagnostics: Diagnostics, geeBackground: GeeBackground, strings: Text); state.Changed += Refresh; Text.Changed += Refresh; readiness = ReadinessGeneration; previousHostAvailable = HostAvailable; }
     protected override void OnParametersSet()
     {
         var invalidate = readiness != ReadinessGeneration || (previousHostAvailable && !HostAvailable);

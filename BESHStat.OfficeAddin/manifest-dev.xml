@@ -1080,9 +1080,9 @@
                         <bt:Image size="80" resid="Icon.80" />
                       </Icon>
                       <Action xsi:type="ExecuteFunction">
-                        <FunctionName>BeshUnavailable</FunctionName>
+                        <FunctionName>BeshZeroInflatedPoisson</FunctionName>
                       </Action>
-                      <Enabled>false</Enabled>
+                      <Enabled>true</Enabled>
                     </Item>
                     <Item id="Besh.btm7_7MultiLogit">
                       <Label resid="M52.Label" />
@@ -1808,7 +1808,7 @@
         <bt:String id="M49.Title" DefaultValue="Linear Mixed Model (LMM)" />
         <bt:String id="M50.Label" DefaultValue="Cox Regression (not yet available)" />
         <bt:String id="M50.Title" DefaultValue="Cox Regression" />
-        <bt:String id="M51.Label" DefaultValue="Zero-Inflated Poisson Regression (not yet available)" />
+        <bt:String id="M51.Label" DefaultValue="Zero-Inflated Poisson Regression" />
         <bt:String id="M51.Title" DefaultValue="Zero-Inflated Poisson Regression" />
         <bt:String id="M52.Label" DefaultValue="Multinomial Logistic Regression" />
         <bt:String id="M52.Title" DefaultValue="Multinomial Logistic Regression" />
@@ -1950,7 +1950,7 @@
         <bt:String id="M48.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M49.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
         <bt:String id="M50.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
-        <bt:String id="M51.Tip" DefaultValue="Not yet available in Office. The specification builder is read-only, not a fitted method." />
+        <bt:String id="M51.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M52.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M53.Tip" DefaultValue="Open the supported editor; no automatic calculation." />
         <bt:String id="M84.Tip" DefaultValue="Open the supported editor; no automatic calculation." />

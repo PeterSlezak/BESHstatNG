@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sources": {
     "ribbonSha256": "cc3bf8062eae48c388dcae6b2eb1592402689cfd5f211c44c0ded72112f16dcd",
-    "catalogSha256": "649b67bb4b78a267892ea2b9fccae6ee3de3605d394270d1194f60ae837d71cf"
+    "catalogSha256": "728171f03e6cad7abe83273ec034b7a2573870f67a78172767fde3e28d403a3c"
   },
   "categories": [
     "Assumptions",
@@ -892,16 +892,16 @@
       "caption": "Zero-Inflated Poisson Regression",
       "callback": "OnbtmZeroPressed",
       "catalogKey": "ZeroInflatedPoissonRegression",
-      "analysisId": null,
+      "analysisId": "regression.zero-inflated-poisson",
       "kind": "method",
       "commandId": "method.ZeroInflatedPoissonRegression",
       "manifestId": "Besh.btm7_6ZIP",
       "officeGroup": "Besh.Analysis2",
-      "function": "BeshUnavailable",
+      "function": "BeshZeroInflatedPoisson",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm7_7MultiLogit",

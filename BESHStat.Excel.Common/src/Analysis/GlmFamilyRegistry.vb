@@ -140,7 +140,7 @@ Public NotInheritable Class GlmFamilyRegistry
            (id = GaussianId AndAlso selected = RegressionLink.Identity) OrElse
            (id = BinomialId AndAlso (selected = RegressionLink.Logit OrElse selected = RegressionLink.Probit)) OrElse
            (id = GammaId AndAlso (selected = RegressionLink.Inverse OrElse selected = RegressionLink.Log)) OrElse
-           (id = NegativeBinomial2Id AndAlso selected = RegressionLink.Log) Then Return Nothing
+           (id = NegativeBinomial2Id AndAlso selected = RegressionLink.Log) OrElse id = ZeroInflatedPoissonId Then Return Nothing
         If id = BinomialId Then
             Return Fault("link.office-binomial", "options.link", "Choose Logit or Probit for the Office Binomial GLM.")
         End If

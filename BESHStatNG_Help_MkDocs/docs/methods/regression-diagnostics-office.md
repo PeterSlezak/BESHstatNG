@@ -1,12 +1,13 @@
 # Regression predictions and diagnostic charts in Office
 
-The Linear Model, Poisson/log, Gaussian/identity GLM, NB2/log, Binomial GLM, GEE, Multinomial Logistic and Ordinal Logistic editors offer **Fitted values with source rows** and **Diagnostic charts and their source values**. Choose these before validating. The results keep worksheet rows, rows relative to the selection, and fit positions. In GEE, fit positions can differ from worksheet order because clusters and visits are ordered for computation. The exclusion table identifies omissions independently of blank diagnostics on retained observations.
+The Linear Model, Poisson/log, Gaussian/identity GLM, NB2/log, Binomial GLM, Gamma GLM, ZIP, GEE, Multinomial Logistic and Ordinal Logistic editors offer **Fitted values with source rows** and **Diagnostic charts and their source values**. Choose these before validating. The results keep worksheet rows, rows relative to the selection, and fit positions. In GEE, fit positions can differ from worksheet order because clusters and visits are ordered for computation. The exclusion table identifies omissions independently of blank diagnostics on retained observations.
 
 | Model | Read the plot on this scale |
 |---|---|
 | Linear model | Observed and fitted response use the original response units. The raw residual is observed minus fitted. Cook distance describes influence and is plotted against leverage when defined. |
 | Poisson/log | Fitted response is the expected count. The additive exposure offset enters the log predictor. The residual plot shows the raw count difference. The report can also provide signed deviance and Pearson residuals. |
 | [Gaussian/identity GLM](gaussian-identity-glm-office.md) | The fitted response equals the identity predictor, including any additive offset. Residuals are in response units. The leverage uses prior weights. Cook distance is available for unit-weight fits with a resolved complement. |
+| [ZIP](zero-inflated-poisson-office.md) | Plots use marginal fitted counts and observed counts. ZIP Pearson residuals use the mixture variance. Leverage and Cook distance are unavailable. |
 | [NB2/log](negative-binomial-2-office.md) | The observed/fitted and residual plots use fitted mean counts. The response residual is the observed count minus that fitted mean. Pearson residuals use the fitted NB2 variance. Cook distance is unavailable for joint estimation of the mean and dispersion. |
 | [Binomial GLM](binomial-glm-office.md) | Fitted values are probabilities of event 1. The raw residual is the observed 0 or 1 minus the fitted probability. Signed deviance and Pearson residuals use the Binomial variance model. |
 | [Gamma GLM](gamma-glm-office.md) | Fitted values are positive response means. Pearson residuals divide the raw residual by the fitted mean. Signed deviance residuals use Gamma unit deviance. Standardized diagnostics depend on a resolved leverage complement. |

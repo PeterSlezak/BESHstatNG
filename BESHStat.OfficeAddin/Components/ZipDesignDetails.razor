@@ -1,0 +1,24 @@
+@inject OfficeStrings Text
+@using BESHStatNG.Excel.Common
+
+<section aria-label="@Label">
+    <h5>@Label</h5>
+    <p><code>@Model.NormalizedFormula</code></p>
+    <details>
+        <summary>@Text["LinearModelDesignDetails"]</summary>
+        <ul>
+            @foreach (var name in Model.PredictorNames)
+            { <li>@name</li> }
+            @foreach (var factor in Model.CategoricalColumns)
+            {
+                <li>@factor.ColumnName · @string.Join(", ", factor.Levels.Select(level =>
+                    $"{level.Code:R} = {level.Value.DisplayText}"))</li>
+            }
+        </ul>
+    </details>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public SpreadsheetModelInput Model { get; set; } = default!;
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+}

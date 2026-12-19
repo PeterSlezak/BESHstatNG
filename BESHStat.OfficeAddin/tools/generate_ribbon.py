@@ -29,6 +29,7 @@ SUPPORTED = {'anova.oneway': 'BeshAnova', 'nonparametric.kruskal-wallis': 'BeshK
              'regression.negative-binomial-2': 'BeshNegativeBinomial2',
              'regression.binomial-glm': 'BeshBinomialGlm',
              'regression.gamma-glm': 'BeshGammaGlm',
+             'regression.zero-inflated-poisson': 'BeshZeroInflatedPoisson',
              'nonparametric.wilcoxon-signed-rank': 'BeshWilcoxon',
              'anova.oneway-repeated-measures': 'BeshRepeatedMeasures',
              'nonparametric.friedman': 'BeshFriedman',

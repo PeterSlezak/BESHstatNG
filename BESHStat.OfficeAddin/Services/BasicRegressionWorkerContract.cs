@@ -4,14 +4,15 @@ using BESHStatNG.Excel.Common;
 
 namespace BESHStat.OfficeAddin.Services;
 
-internal enum BasicRegressionKind { Linear = 1, PoissonLog = 2, GaussianIdentity = 3, NegativeBinomial2 = 4, BinomialGlm = 5, GammaGlm = 6 }
+internal enum BasicRegressionKind { Linear = 1, PoissonLog = 2, GaussianIdentity = 3, NegativeBinomial2 = 4, BinomialGlm = 5, GammaGlm = 6, ZeroInflatedPoisson = 7 }
 
 internal sealed record BasicRegressionWorkerRequest(int Version, GeeWorkerShape Shape, BasicRegressionKind Kind,
     SpreadsheetRangeData Source, SpreadsheetModelParseOptions? Model, SpreadsheetRangeData? Prediction,
     BasicLinearOptions? Linear, BasicGlmOptions? Count, int Weight, int Offset, BasicGlmOptions? Gaussian = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BasicGlmOptions? NegativeBinomial2 = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BinomialWorkerOptions? Binomial = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GammaWorkerOptions? Gamma = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GammaWorkerOptions? Gamma = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ZipWorkerOptions? Zip = null);
 
 internal sealed record BasicLinearOptions(double Alpha, LinearModelSumOfSquares SumOfSquares, bool Residuals, bool Covariance,
     bool FittedOutput, bool Plots);
@@ -36,7 +37,7 @@ internal static class RegressionWorkerPrediction
 
     private static string FaultMessage(string id, SpreadsheetValidationIssue issue)
     {
-        if (id != AnalysisIds.NegativeBinomial2 && id != AnalysisIds.BinomialGlm && id != AnalysisIds.GammaGlm) return issue.Message;
+        if (id != AnalysisIds.NegativeBinomial2 && id != AnalysisIds.BinomialGlm && id != AnalysisIds.GammaGlm && id != AnalysisIds.ZeroInflatedPoisson) return issue.Message;
         if (issue.WorksheetRow > 0)
             return FormattableString.Invariant($"{issue.Message} Worksheet row {issue.WorksheetRow}.");
         if (issue.SelectedRow > 0)
@@ -104,7 +105,19 @@ internal static class BasicRegressionWorkerContract
     {
         GeeWorkerContract.CheckLength(wire);
         var request = JsonSerializer.Deserialize(wire, Json.BasicRegressionWorkerRequest);
-        if (request is not { Version: 1, Source: not null } ||
+        if (request is not { Version: 1, Source: not null }) throw new JsonException();
+        if (request.Kind == BasicRegressionKind.ZeroInflatedPoisson)
+        {
+            if (request.Zip is null || request.Model is not null || request.Linear is not null || request.Count is not null ||
+                request.Gaussian is not null || request.NegativeBinomial2 is not null ||
+                request.Binomial is not null || request.Gamma is not null || request.Weight != -1 || request.Offset != -1 ||
+                !Enum.IsDefined(request.Shape)) throw new JsonException();
+            request.Zip.ValidateEnvelope();
+            GeeWorkerContract.ValidateRange(request.Source);
+            if (request.Prediction is { } zipPrediction) GeeWorkerContract.ValidateRange(zipPrediction);
+            return request;
+        }
+        if (request.Zip is not null ||
             request.Shape != (request.Model is null ? GeeWorkerShape.Range : GeeWorkerShape.Prepared) ||
             (request.Model is null && (request.Weight != -1 || request.Offset != -1)) ||
             (request.Kind != BasicRegressionKind.BinomialGlm && request.Binomial is not null) ||
@@ -139,6 +152,23 @@ internal static class BasicRegressionWorkerContract
         return request;
     }
 
+    internal static string CaptureZip(SpreadsheetRangeData source, SpreadsheetModelParseOptions countModel,
+        SpreadsheetModelParseOptions? zeroModel, ZeroInflatedPoissonAnalysisOptions options, int offset = -1,
+        GeeWorkerShape shape = GeeWorkerShape.Prepared)
+    {
+        GeeWorkerContract.ValidateRange(source);
+        var prediction = options.Prediction?.CopySource();
+        if (prediction is not null) GeeWorkerContract.ValidateRange(prediction);
+        var zip = ZipWorkerOptions.Capture(countModel, zeroModel, offset, options);
+        zip.ValidateEnvelope();
+        if (!Enum.IsDefined(shape)) throw new JsonException();
+        var request = new BasicRegressionWorkerRequest(1, shape, BasicRegressionKind.ZeroInflatedPoisson, source, null,
+            prediction, null, null, -1, -1, Zip: zip);
+        var wire = JsonSerializer.Serialize(request, Json.BasicRegressionWorkerRequest);
+        GeeWorkerContract.CheckLength(wire);
+        return wire;
+    }
+
     internal static OutputDocument Compute(BasicRegressionWorkerRequest request)
     {
         var id = request.Kind switch
@@ -149,11 +179,14 @@ internal static class BasicRegressionWorkerContract
             BasicRegressionKind.NegativeBinomial2 => AnalysisIds.NegativeBinomial2,
             BasicRegressionKind.BinomialGlm => AnalysisIds.BinomialGlm,
             BasicRegressionKind.GammaGlm => AnalysisIds.GammaGlm,
+            BasicRegressionKind.ZeroInflatedPoisson => AnalysisIds.ZeroInflatedPoisson,
             _ => throw new JsonException()
         };
         try
         {
             var prediction = RegressionWorkerPrediction.Bind(request.Prediction);
+            if (request.Kind == BasicRegressionKind.ZeroInflatedPoisson)
+                return request.Zip!.Compute(request.Source, request.Shape, prediction);
             RegressionSpreadsheetAnalysisOptions options;
             if (request.Linear is { } linear)
                 options = new LinearModelAnalysisOptions(linear.Alpha, linear.SumOfSquares, linear.Residuals, linear.Covariance)

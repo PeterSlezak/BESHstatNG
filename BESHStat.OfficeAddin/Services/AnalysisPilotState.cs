@@ -53,9 +53,10 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     private bool writing;
     private SpreadsheetRangeData? source;
     private readonly IGeeBackgroundExecution? geeBackground;
+    private readonly OfficeStrings? strings;
     private string? geeSnapshot;
     private RegressionPredictionRequest? predictionRequest;
-    private bool UseRegressionWorker => (IsGee || IsCategoricalLogit || IsGaussianIdentity || IsNegativeBinomial2 || IsBinomialGlm || IsGammaGlm || draft is RegressionModelOptionDraft
+    private bool UseRegressionWorker => (IsGee || IsCategoricalLogit || IsGaussianIdentity || IsNegativeBinomial2 || IsBinomialGlm || IsGammaGlm || IsZeroInflatedPoisson || draft is RegressionModelOptionDraft
         { FittedOutput: true } or RegressionModelOptionDraft { DiagnosticPlots: true } ||
         IsRegressionModel && PredictionReference.Text.Length != 0) && (OperatingSystem.IsBrowser() || geeBackground?.UsesWorker == true);
     private string WorkerStatus(string code)
@@ -67,6 +68,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (IsNegativeBinomial2) return "negative-binomial-2.worker." + code[prefix.Length..];
         if (IsBinomialGlm) return "binomial-glm.worker." + code[prefix.Length..];
         if (IsGammaGlm) return "gamma-glm.worker." + code[prefix.Length..];
+        if (IsZeroInflatedPoisson) return "zero-inflated-poisson.worker." + code[prefix.Length..];
         return code;
     }
     private GroupedNumericData? grouped;
@@ -126,10 +128,12 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public PreparedNegativeBinomial2Input? ValidatedNegativeBinomial2 => Current ? regressionModel as PreparedNegativeBinomial2Input : null;
     public PreparedBinomialGlmInput? ValidatedBinomialGlm => Current ? regressionModel as PreparedBinomialGlmInput : null;
     public PreparedGammaGlmInput? ValidatedGammaGlm => Current ? regressionModel as PreparedGammaGlmInput : null;
+    public PreparedZeroInflatedPoissonInput? ValidatedZeroInflatedPoisson => Current ? regressionModel as PreparedZeroInflatedPoissonInput : null;
     private static bool IsRegressionWriteBlock(string code) => code is
         "gee.unsafe-write" or "categorical-logit.unsafe-write" or "linear-model.unsafe-write" or
         "poisson-log.unsafe-write" or "gaussian-identity.unsafe-write" or "negative-binomial-2.unsafe-write" or
-        "binomial-glm.unsafe-write" or "gamma-glm.unsafe-write";
+        "binomial-glm.unsafe-write" or "gamma-glm.unsafe-write" or
+        ZeroInflatedPoissonResult.UnsafeWriteCode;
     public string? AgreementRunFaultMessage => IsDeming || IsBlandAltman || IsKappa || IsLin || IsRankPair || IsRegressionModel ? result?.Faults.FirstOrDefault()?.Message : null;
     public string? AgreementWriteBlockReason
     {
@@ -221,6 +225,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                         : IsNegativeBinomial2 ? typeof(PreparedNegativeBinomial2Input)
                         : IsBinomialGlm ? typeof(PreparedBinomialGlmInput)
                         : IsGammaGlm ? typeof(PreparedGammaGlmInput)
+                        : IsZeroInflatedPoisson ? typeof(PreparedZeroInflatedPoissonInput)
                         : IsGee ? typeof(PreparedGeeInput)
                         : IsCategoricalLogit ? typeof(PreparedCategoricalLogitInput)
                         : IsPairedInput ? typeof(SpreadsheetPairedNumericInput) : typeof(GroupedNumericData)));
@@ -288,6 +293,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public bool IsBinomialGlm => draft is BinomialGlmOptionDraft;
     public bool IsGammaGlm => draft is GammaGlmOptionDraft;
     public bool IsNegativeBinomial2 => draft is NegativeBinomial2OptionDraft;
+    public bool IsZeroInflatedPoisson => draft is ZeroInflatedPoissonOptionDraft;
     public bool IsRegressionModel => draft is RegressionModelOptionDraft;
     public bool RequiresExplicitInspection => IsBlockedInput || IsCategoricalInput || IsAgreementInput || IsScalarInput || IsRankPair || IsRegressionModel;
     public RangeReferenceState FirstPairedReference => CategoryReference;
@@ -308,10 +314,11 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public AnalysisPilotState(IAnalysisDescriptor descriptor, AnalysisOptionDraft draft, IWorkbookAdapter workbook, IPilotHost host,
         GroupedInputConstraints? constraints = null, PreferenceSnapshot? preferences = null,
         OfficePreferenceSession? preferenceSession = null, DiagnosticEmitter? diagnostics = null,
-        IGeeBackgroundExecution? geeBackground = null)
+        IGeeBackgroundExecution? geeBackground = null, OfficeStrings? strings = null)
     {
         this.descriptor = descriptor; this.draft = draft; this.workbook = workbook; this.host = host;
         this.geeBackground = geeBackground;
+        this.strings = strings;
         this.constraints = constraints ?? draft.InputConstraints; this.preferences = preferences ?? PreferenceSnapshot.Defaults();
         Header = draft.InitialInputHeader;
         this.preferenceSession = preferenceSession; diagnosticEmitter = diagnostics;
@@ -664,6 +671,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         SpreadsheetValidationReport validation;
         GeeAnalysisOptions? geeOptions = null;
         CategoricalLogitOptions? categoricalLogitOptions = null;
+        PreparedZeroInflatedPoissonInput? zipInput = null;
+        SpreadsheetModelParseOptions? zeroDesign = null;
         if (options is GeeOptionDraft gee)
         {
             geeOptions = (GeeAnalysisOptions)gee.Snapshot();
@@ -722,6 +731,18 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                 parsed.Validation.Issues.Concat(GammaGlmApplicationService.Validate(parsed.Data,
                     (GammaGlmAnalysisOptions)gamma.Snapshot(), token).Issues));
         }
+        else if (options is ZeroInflatedPoissonOptionDraft zip)
+        {
+            zeroDesign = zip.ZeroModelOptions(columns);
+            var parsed = ZeroInflatedPoissonApplicationService.Prepare(snapshot, config, zeroDesign, zip.Offset, token);
+            zipInput = parsed.Data;
+            prepared = zipInput;
+            model = zipInput?.CountModel;
+            validation = zipInput is null ? parsed.Validation : new SpreadsheetValidationReport(
+                parsed.Validation.Issues.Concat(ZeroInflatedPoissonApplicationService.Validate(zipInput,
+                    (ZeroInflatedPoissonAnalysisOptions)zip.Snapshot(), token).Issues));
+            if (zipInput is not null) zip.CaptureZeroLevels(zipInput.ZeroModel.CategoricalColumns);
+        }
         else
         {
             var parsed = LinearModelApplicationService.Prepare(snapshot, config, options.Weight, token);
@@ -741,12 +762,19 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                 issues.Add(new(IsGaussianIdentity ? "gaussian-identity.starts-count" : "poisson-log.starts-count", "options.starts", 0, 0, 0, 0) {
                     Message = "Enter one starting value for each expanded coefficient, including the intercept when selected."
                 });
-            if (!spec.ManualFormula && spec.Factors.Any(column => spec.ReferenceKey(column) is { } key &&
-                levels.FirstOrDefault(c => c.SelectedColumn == column + 1)?.Levels
-                    .FirstOrDefault(level => level.Code == spec.Reference(column))?.Value.Key != key))
+            if (HasStaleReference(spec, levels))
                 issues.Add(new("spec.reference-stale", "factors.reference", 0, 0, 0, 0) {
                     Message = "The typed level for this code changed. Choose the reference again from the current levels."
                 });
+        }
+        if (options is ZeroInflatedPoissonOptionDraft zipDraft)
+        {
+            if (zipDraft.Weight != -1)
+                issues.Add(new("zero-inflated-poisson.weights", "options.weights", 0, 0, 0, 0)
+                    { Message = "Remove prior weights for zero-inflated Poisson regression." });
+            if (zipInput is not null && HasStaleReference(zipDraft.ZeroSpecification, zipInput.ZeroModel.CategoricalColumns))
+                issues.Add(new("spec.reference-stale", "zero.factors.reference", 0, 0, 0, 0)
+                    { Message = "Choose the zero component's reference again from the current levels." });
         }
         PhysicalSource? predictionSource = null;
         RegressionPredictionRequest? prediction = null;
@@ -764,7 +792,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             try
             {
                 prediction = new(acquired.Value!);
-                var preflight = model.ValidatePrediction(prediction, token);
+                var preflight = zipInput is null ? model.ValidatePrediction(prediction, token) : zipInput.ValidatePrediction(prediction, token);
                 foreach (var issue in preflight.Issues)
                     issues.Add(new(issue.Code, issue.FieldPath, issue.SelectedRow, issue.SelectedColumn,
                         issue.WorksheetRow, issue.WorksheetColumn, issue.Severity) { Message = issue.Message });
@@ -792,6 +820,10 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                 if (geeOptions is not null) workerInput = GeeWorkerContract.Capture(snapshot, config, (GeeAnalysisOptions)geeOptions.WithPrediction(prediction));
                 else if (categoricalLogitOptions is not null) workerInput = CategoricalLogitWorkerContract.Capture(snapshot, config,
                     (CategoricalLogitOptions)categoricalLogitOptions.WithPrediction(prediction));
+                else if (options is ZeroInflatedPoissonOptionDraft zip)
+                    workerInput = BasicRegressionWorkerContract.CaptureZip(snapshot, config, zeroDesign,
+                        (ZeroInflatedPoissonAnalysisOptions)((ZeroInflatedPoissonAnalysisOptions)zip.Snapshot()).WithPrediction(prediction),
+                        zip.Offset);
                 else workerInput = BasicRegressionWorkerContract.Capture(snapshot, config,
                     ((RegressionSpreadsheetAnalysisOptions)options.Snapshot()).WithPrediction(prediction), options.Weight,
                     options is GlmOptionDraft glmOptions ? glmOptions.Offset : -1);
@@ -817,6 +849,11 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         sourcePreferenceRevision = acquisitionPreferenceRevision;
         InputReference.FromSnapshot(snapshot, pin.SourceToken, originalReference);
     }
+
+    private static bool HasStaleReference(SpecificationDraft spec, IReadOnlyList<SpreadsheetModelCategoricalColumn> levels) =>
+        !spec.ManualFormula && spec.Factors.Any(column => spec.ReferenceKey(column) is { } key &&
+            levels.FirstOrDefault(c => c.SelectedColumn == column + 1)?.Levels
+                .FirstOrDefault(level => level.Code == spec.Reference(column))?.Value.Key != key);
 
     private async Task ValidateBlockedCaptureAsync(PhysicalSource physical, SpreadsheetRangeReference? originalReference,
         UnexpectedNumericCellPolicy cellPolicy, long acquisitionPreferenceRevision, CancellationToken token, long version)
@@ -1262,7 +1299,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                 diagnostics.Where(i => i.Severity == OutputDiagnosticSeverity.Fault && !IsRegressionWriteBlock(i.Code))
                     .Select(i => new AnalysisFault(i.Code, i.Message, i.FieldPath)));
         }
-        else if (IsGee || IsCategoricalLogit || IsGaussianIdentity || IsNegativeBinomial2 || IsBinomialGlm || IsGammaGlm)
+        else if (IsGee || IsCategoricalLogit || IsGaussianIdentity || IsNegativeBinomial2 || IsBinomialGlm || IsGammaGlm || IsZeroInflatedPoisson)
             computed = await Task.Run(() => SharedAnalysisApplicationService.RunDocument(descriptor.Id, preparedInput, options, token), token);
         else
             computed = SharedAnalysisApplicationService.RunDocument(descriptor.Id, preparedInput, options, token);
@@ -1288,6 +1325,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             }
         }
         document = workerDocument ?? OutputDocument.FromPreparedAnalysis(computed);
+        if (IsZeroInflatedPoisson && strings?.Culture.TwoLetterISOLanguageName == "sk")
+            document = OutputPlanPresentation.LocalizeZipWarning(document, strings["ZipConvergenceLimitation"]);
         Tables = Array.AsReadOnly(document.Artifacts.OfType<OutputTableArtifact>().Select(t => new TablePreview(t.Id, t.RowCount, t.ColumnCount)).ToArray());
         var geeFailure = IsGee && AgreementWriteBlockReason is not null ? computed.Warnings.FirstOrDefault(warning =>
             warning.Code.StartsWith("gee.fit.", StringComparison.Ordinal) && warning.Code != "gee.fit.diagnostic" ||
@@ -1305,7 +1344,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         var gammaFailure = IsGammaGlm && AgreementWriteBlockReason is not null ? computed.Warnings.FirstOrDefault(warning =>
             warning.Code is "gamma-glm.fit-unavailable" or "gamma-glm.inference-unavailable" or "regression.diagnostics.table-budget") : null;
         Code = computed.Faults.Count == 0
-            ? geeFailure?.Code ?? logitFailure?.Code ?? gaussianFailure?.Code ?? nb2Failure?.Code ?? binomialFailure?.Code ?? gammaFailure?.Code ?? "analysis.completed"
+            ? geeFailure?.Code ?? logitFailure?.Code ?? gaussianFailure?.Code ?? nb2Failure?.Code ?? binomialFailure?.Code ?? gammaFailure?.Code ??
+                (IsZeroInflatedPoisson && AgreementWriteBlockReason is not null ? ZeroInflatedPoissonResult.UnsafeWriteCode : "analysis.completed")
             : computed.Faults[0].Code;
         await ReportAsync(computed.Faults.Count == 0 ? "diagnostic.analysis.completed" : "diagnostic.run.failed", "analysis");
     });

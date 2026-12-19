@@ -19,6 +19,24 @@ Imports System.Linq
 
         Public Shared Function Compile(input As SpreadsheetRangeData,
                         Optional options As SpreadsheetModelParseOptions = Nothing) As SpreadsheetTypedParseResult(Of SpreadsheetModelInput)
+            Return CompileCore(input, options, Nothing, Nothing)
+        End Function
+
+        ' Both ZIP components declare omissions before either component expands factors
+        ' or computes rank. Only the intersection is passed back for expansion.
+        Friend Shared Function DiscoverZipOmissions(input As SpreadsheetRangeData, options As SpreadsheetModelParseOptions,
+                                                   omissions As List(Of LinearModelOmission)) As SpreadsheetValidationReport
+            Return CompileCore(input, options, omissions, Nothing).Validation
+        End Function
+
+        Friend Shared Function CompileZipComponent(input As SpreadsheetRangeData, options As SpreadsheetModelParseOptions,
+                                                   jointlyExcluded As HashSet(Of Integer)) As SpreadsheetTypedParseResult(Of SpreadsheetModelInput)
+            Return CompileCore(input, options, Nothing, jointlyExcluded)
+        End Function
+
+        Private Shared Function CompileCore(input As SpreadsheetRangeData, options As SpreadsheetModelParseOptions,
+                                            admissionOmissions As List(Of LinearModelOmission),
+                                            jointlyExcluded As HashSet(Of Integer)) As SpreadsheetTypedParseResult(Of SpreadsheetModelInput)
             Dim config As SpreadsheetModelParseOptions = If(options, New SpreadsheetModelParseOptions())
             Dim issues As New List(Of SpreadsheetValidationIssue)()
             If config.CellPolicy Is Nothing OrElse config.MinimumCompleteRows < 1 OrElse
@@ -51,7 +69,8 @@ Imports System.Linq
             If config.PredictorColumnIndices Is Nothing Then
                 For col As Integer = 0 To frame.ColumnCount - 1
                     If col = responseColumn OrElse
-                        (config.NegativeBinomial2Design AndAlso (col = weightColumn OrElse col = offsetColumn)) Then Continue For
+                        ((config.NegativeBinomial2Design OrElse config.ZeroInflatedPoissonDesign) AndAlso
+                         (col = weightColumn OrElse col = offsetColumn)) Then Continue For
                     predictors.Add(col)
                 Next
             Else
@@ -165,6 +184,7 @@ Imports System.Linq
             For r As Integer = 0 To frame.RowCount - 1
                 config.Cancellation.ThrowIfCancellationRequested()
                 Dim responseCell As SpreadsheetFrameCell = frame.Cell(r, responseColumn)
+                If jointlyExcluded IsNot Nothing AndAlso jointlyExcluded.Contains(responseCell.SelectedRow) Then Continue For
                 Dim responseValue As Double = 0.0R
                 Dim rowMissing As Boolean = False
                 Dim rowInvalid As Boolean = False
@@ -268,6 +288,13 @@ Imports System.Linq
                         "Missing: " & String.Join(", ", missingFields)))
                     Continue For
                 End If
+                If config.ZeroInflatedPoissonDesign AndAlso
+                   (responseValue < 0 OrElse responseValue > Integer.MaxValue OrElse responseValue <> Math.Truncate(responseValue)) Then
+                    Add(issues, responseCell, "zero-inflated-poisson.count", SpreadsheetValidationSeverity.[Error],
+                        "Enter a whole count from 0 to 2,147,483,647.", "response")
+                    Continue For
+                End If
+                If admissionOmissions IsNot Nothing Then Continue For
                 If config.NegativeBinomial2Design Then
                     If responseValue < 0 OrElse responseValue > 4096 OrElse responseValue <> Math.Truncate(responseValue) Then
                         Add(issues, responseCell, "negative-binomial-2.count", SpreadsheetValidationSeverity.[Error],
@@ -312,6 +339,10 @@ Imports System.Linq
                 If weightColumn >= 0 Then weights.Add(weight)
                 If offsetColumn >= 0 Then offsets.Add(offset)
             Next
+            If admissionOmissions IsNot Nothing Then
+                admissionOmissions.AddRange(omissions)
+                Return Finish(Nothing, issues)
+            End If
             Dim originalAdmitted = complete.Count
             If gee IsNot Nothing AndAlso Not HasErrors(issues) Then
                 Dim sourceIds = complete.Select(Function(r) GeeRangeRoles.SourceId(frame.Cell(r, responseColumn))).ToArray()

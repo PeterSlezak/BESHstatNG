@@ -1,0 +1,21 @@
+@inject OfficeStrings Text
+@using BESHStatNG.Excel.Common
+
+<fieldset>
+    <legend>@Label</legend>
+    @ChildContent
+    <VariableList Id="@(Id + "-predictors")" Label="@Text["LinearModelPredictors"]" Columns="Columns" Selected="Spec.Predictors"
+        SelectedChanged="Spec.SetPredictors" Hint="@Text["LinearModelPredictorHint"]" />
+    <CategoricalRoleEditor Draft="Spec" Columns="Columns" Categories="Levels" IdPrefix="@Id" />
+    <label><input id="@(Id + "-intercept")" type="checkbox" @bind="Spec.IncludeIntercept" /> @Text["LinearModelIntercept"]</label>
+    <FormulaBuilder Draft="Spec" Columns="Columns" IdPrefix="@Id" />
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public SpecificationDraft Spec { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyList<SpecificationColumn> Columns { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<SpreadsheetModelCategoricalColumn> Levels { get; set; } = [];
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

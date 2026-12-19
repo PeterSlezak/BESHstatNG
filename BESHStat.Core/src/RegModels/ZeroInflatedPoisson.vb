@@ -187,6 +187,60 @@ Public Class ZeroInflatedPoisson
         End Get
     End Property
 
+    ''' <summary>Capture component IRLS status for a host that reports a detached ZIP result.</summary>
+    Public Property ObserveComponentFits As Boolean
+    Private ReadOnly componentWarnings As New List(Of String)
+
+    Public Function CopyComponentWarnings() As String()
+        Return componentWarnings.ToArray()
+    End Function
+
+    Public Function CopyCovariance() As Double(,)
+        Return If(pHessianMat Is Nothing, Nothing, DirectCast(pHessianMat.Clone(), Double(,)))
+    End Function
+
+    ''' <summary>Native Cholesky status for the final joint observed information.</summary>
+    Public ReadOnly Property ObservedInformationStatus As Integer
+        Get
+            Return observedInformationStatusCode
+        End Get
+    End Property
+
+    Private observedInformationStatusCode As Integer
+
+    ''' <summary>Rows are zero coefficients, count coefficients, likelihood and absolute likelihood change.</summary>
+    Public Function CopyIterationHistory() As Double(,)
+        Return If(Not bIterationDetails OrElse Not HasObservedLikelihood OrElse pItInfo Is Nothing,
+                  Nothing, DirectCast(pItInfo.Clone(), Double(,)))
+    End Function
+
+    Public ReadOnly Property HasObservedLikelihood As Boolean
+        Get
+            Return observedLikelihoodAvailable
+        End Get
+    End Property
+
+    Private observedLikelihoodAvailable As Boolean
+
+    Private Sub RecordComponentFit(fit As GLM, component As String)
+        If Not ObserveComponentFits Then Return
+        If Not String.IsNullOrWhiteSpace(fit.strError) Then
+            AddComponentWarning(component & ": " & fit.strError.Trim())
+        End If
+        If Not fit.Converged AndAlso String.IsNullOrWhiteSpace(fit.strError) Then
+            AddComponentWarning(component & ": IRLS did not converge.")
+        End If
+        If fit.bSeparation Then
+            AddComponentWarning(component & ": Complete separation of data points. Maximum likelihood estimates may Not exist.")
+        ElseIf fit.bQuasiSeparation Then
+            AddComponentWarning(component & ": Quasi-separation of the iterative algorithm. Results may be misleading.")
+        End If
+    End Sub
+
+    Private Sub AddComponentWarning(message As String)
+        If Not componentWarnings.Contains(message) Then componentWarnings.Add(message)
+    End Sub
+
     Private pAlpha As Double
     Private pMaxEMIter As Integer
     Private pMaxIRLSIter As Integer
@@ -498,6 +552,9 @@ Public Class ZeroInflatedPoisson
                    Optional bStartParamsLog As Boolean = False,
                    Optional progress As IProgressReporter = Nothing)
         Dim y0 As Integer, LL_old As Double, LL_new As Double
+        componentWarnings.Clear()
+        observedLikelihoodAvailable = False
+        observedInformationStatusCode = 0
         Dim stopwatch As Stopwatch = Stopwatch.StartNew()
         Me.resultsPoisson = New LMresult
         Me.resultsPoisson.varNames = GLM.SafePredictorNames(Me.pVarNames_count)
@@ -576,7 +633,11 @@ Public Class ZeroInflatedPoisson
             .setVarNames(Me.pVarNames_count)
             .settingInputs(pAlpha, pMaxIRLSIter, pEps)
             If bStartParamsPois Then .startParams = Me.startParamsPois
-            .Fit(interceptPois, bStartParamsPois)
+            Try
+                .Fit(interceptPois, bStartParamsPois)
+            Finally
+                RecordComponentFit(model_count, "Count initialization")
+            End Try
         End With
         Dim countParam = model_count.results.Coeffs_est
 
@@ -591,7 +652,11 @@ Public Class ZeroInflatedPoisson
             .setVarNames(Me.pVarNames_zero)
             .settingInputs(pAlpha, pMaxIRLSIter, pEps)
             If bStartParamsLog Then .startParams = Me.startParamsLog
-            .Fit(interceptLog, bStartParamsLog) 'allways calculate intercept
+            Try
+                .Fit(interceptLog, bStartParamsLog)
+            Finally
+                RecordComponentFit(model_zero, "Zero-component initialization")
+            End Try
         End With
         Dim zeroParam = model_zero.results.Coeffs_est
 
@@ -627,7 +692,11 @@ Public Class ZeroInflatedPoisson
             With model_count
                 .data(Data_count,, If(Me.pbOffset, Me.pOffset, Nothing), probi1)
                 .startParams = countParam
-                .Fit(interceptPois, True)
+                Try
+                    .Fit(interceptPois, True)
+                Finally
+                    RecordComponentFit(model_count, "Count M-step")
+                End Try
             End With
             countParam = model_count.results.Coeffs_est
 
@@ -638,7 +707,11 @@ Public Class ZeroInflatedPoisson
             With model_zero
                 .data(YX_zero)
                 .startParams = zeroParam
-                .Fit(interceptLog, True)
+                Try
+                    .Fit(interceptLog, True)
+                Finally
+                    RecordComponentFit(model_zero, "Zero-component M-step")
+                End Try
             End With
             zeroParam = model_zero.results.Coeffs_est
 
@@ -726,6 +799,7 @@ Public Class ZeroInflatedPoisson
         'Finalize results ------------------------------------------------------------------------------
         ReDim Preserve pItInfo(pItInfo.GetUpperBound(0), pEMiterations - 1)
         Me.pLogLikelihood = LL_new
+        observedLikelihoodAvailable = True
         Me.pFinalDeviance = -2.0 * LL_new
 
         'Create results
@@ -1152,7 +1226,7 @@ Public Class ZeroInflatedPoisson
         Next
 
         Dim tmp2 = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Transpose(xx), dd), xx)
-        Return Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(tmp2, "CHOL")
+        Return Global.BESHStatNG.Core.Matrix.MatrixDecompositionCore.InvertMatrix(tmp2, "CHOL", observedInformationStatusCode)
     End Function
 
     Sub Residuals()

@@ -1,0 +1,50 @@
+@implements IAnalysisOptionEditor<ZeroInflatedPoissonOptionDraft>
+@inject OfficeStrings Text
+
+<label for="zip-alpha">@Text["LinearModelAlpha"]</label>
+<input id="zip-alpha" value="@Draft.AlphaText" @oninput="e => Draft.SetAlpha(e.Value as string)" aria-invalid="@(Draft.AlphaError is not null)" />
+@if (Draft.AlphaError is not null) { <p role="alert">@Draft.AlphaError</p> }
+
+@if (Draft.Columns.Count > 0)
+{
+    <ColumnRoleEditor Id="zip-response" Label="@Text["NegativeBinomial2Response"]" Columns="Draft.Columns" @bind-Value="Count.Response" />
+    <ZipComponentFields Id="zip-count" Label="@Text["ZipCountComponent"]" Spec="Count" Columns="Draft.Columns"
+        Levels="Draft.Levels">
+        <ColumnRoleEditor Id="zip-count-offset" Label="@Text["PoissonLogOffset"]" Columns="Draft.Columns" Optional="true" @bind-Value="Draft.Offset" />
+    </ZipComponentFields>
+    <ZipComponentFields Id="zip-zero" Label="@Text["ZipZeroComponent"]" Spec="Zero" Columns="Draft.Columns"
+        Levels="Draft.ZeroLevels" />
+    <label for="zip-missing">@Text["LinearModelIncomplete"]</label>
+    <select id="zip-missing" @bind="Count.Missing">
+        <option value="Skip">@Text["LinearModelSkip"]</option>
+        <option value="Reject">@Text["LinearModelReject"]</option>
+    </select>
+}
+
+<details>
+    <summary>@Text["PoissonLogFitOptions"]</summary>
+    <label for="zip-iterations">@Text["ZipInnerIterations"]</label>
+    <input id="zip-iterations" inputmode="numeric" @bind="Draft.Iterations" @bind:event="oninput" aria-invalid="@(!Draft.HasValidIterations)" />
+    @if (!Draft.HasValidIterations) { <p role="alert">@Text["ZipIterationsError"]</p> }
+    <label for="zip-em-iterations">@Text["ZipEmIterations"]</label>
+    <input id="zip-em-iterations" inputmode="numeric" @bind="Draft.EmIterations" @bind:event="oninput" aria-invalid="@(!Draft.HasValidEmIterations)" />
+    @if (!Draft.HasValidEmIterations) { <p role="alert">@Text["ZipIterationsError"]</p> }
+    <label for="zip-epsilon">@Text["PoissonLogTolerance"]</label>
+    <input id="zip-epsilon" inputmode="decimal" @bind="Draft.Epsilon" @bind:event="oninput" aria-invalid="@(!Draft.HasValidEpsilon)" />
+    @if (!Draft.HasValidEpsilon) { <p role="alert">@Text["PoissonLogToleranceError"]</p> }
+    <label for="zip-count-starts">@Text["ZipCountStarts"]</label>
+    <input id="zip-count-starts" maxlength="2048" @bind="Draft.CountStarts" @bind:event="oninput" aria-invalid="@(!Draft.HasValidCountStarts)" />
+    @if (!Draft.HasValidCountStarts) { <p role="alert">@Text["PoissonLogStartsError"]</p> }
+    <label for="zip-zero-starts">@Text["ZipZeroStarts"]</label>
+    <input id="zip-zero-starts" maxlength="2048" @bind="Draft.ZeroStarts" @bind:event="oninput" aria-invalid="@(!Draft.HasValidZeroStarts)" />
+    @if (!Draft.HasValidZeroStarts) { <p role="alert">@Text["PoissonLogStartsError"]</p> }
+    <label><input id="zip-residuals" type="checkbox" @bind="Draft.Residuals" /> @Text["LinearModelResiduals"]</label>
+    <label><input id="zip-covariance" type="checkbox" @bind="Draft.Covariance" /> @Text["LinearModelCovariance"]</label>
+    <label><input id="zip-history" type="checkbox" @bind="Draft.IterationDetails" /> @Text["PoissonLogIterationDetails"]</label>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public ZeroInflatedPoissonOptionDraft Draft { get; set; } = default!;
+    private SpecificationDraft Count => Draft.Specification;
+    private SpecificationDraft Zero => Draft.ZeroSpecification;
+}

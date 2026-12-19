@@ -39,7 +39,15 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim nb2 = GroupedAnalysisSourceSuccessor.AppendNegativeBinomial2Enum(gaussian)
         Dim binomial = GroupedAnalysisSourceSuccessor.AppendBinomialGlmEnum(nb2)
         Dim gamma = GroupedAnalysisSourceSuccessor.AppendGammaGlmEnum(binomial)
-        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), gamma)
+        Dim zip = GroupedAnalysisSourceSuccessor.AppendZipEnum(gamma)
+        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), zip)
+        Const zipMember As String = "        ZeroInflatedPoisson = 46" & vbLf
+        Dim zipText = Encoding.UTF8.GetString(zip)
+        Dim zipInsertion = zipText.IndexOf(zipMember, StringComparison.Ordinal)
+        Assert.IsTrue(zipInsertion >= 0)
+        Assert.AreEqual(zipInsertion, zipText.LastIndexOf(zipMember, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(gamma, Encoding.UTF8.GetBytes(zipText.Remove(zipInsertion, zipMember.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendZipEnum(binomial))
         Const gammaMember As String = "        GammaGlm = 45" & vbLf
         Dim gammaText = Encoding.UTF8.GetString(gamma)
         Dim gammaInsertion = gammaText.IndexOf(gammaMember, StringComparison.Ordinal)

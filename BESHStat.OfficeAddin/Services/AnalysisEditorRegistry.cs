@@ -52,6 +52,7 @@ public sealed class AnalysisEditorRegistry
         Register<BinomialGlmAnalysisOptions, BinomialGlmOptionDraft, BinomialGlmEditor>("regression.binomial-glm.options.v1", o => new(o));
         Register<GammaGlmAnalysisOptions, GammaGlmOptionDraft, GammaGlmEditor>("regression.gamma-glm.options.v1", o => new(o));
         Register<NegativeBinomial2AnalysisOptions, NegativeBinomial2OptionDraft, NegativeBinomial2Editor>("regression.negative-binomial-2.options.v1", o => new(o));
+        Register<ZeroInflatedPoissonAnalysisOptions, ZeroInflatedPoissonOptionDraft, ZeroInflatedPoissonEditor>("regression.zero-inflated-poisson.options.v1", o => new(o));
         Register<FriedmanAnalysisOptions, FriedmanOptionDraft, FriedmanEditor>("nonparametric.friedman.options.v1", o => new(o));
         Register<TwoByTwoAnalysisOptions, TwoByTwoOptionDraft, TwoByTwoEditor>("contingency.two-by-two.options.v1", o => new(o));
         Register<ProportionsAnalysisOptions, ProportionsOptionDraft, ProportionsEditor>("contingency.proportions.options.v1", o => new(o));
@@ -97,6 +98,7 @@ public sealed class AnalysisEditorRegistry
         if (descriptor.OptionsType == typeof(BinomialGlmAnalysisOptions) && descriptor.Id != AnalysisIds.BinomialGlm) return null;
         if (descriptor.OptionsType == typeof(GammaGlmAnalysisOptions) && descriptor.Id != AnalysisIds.GammaGlm) return null;
         if (descriptor.OptionsType == typeof(NegativeBinomial2AnalysisOptions) && descriptor.Id != AnalysisIds.NegativeBinomial2) return null;
+        if (descriptor.OptionsType == typeof(ZeroInflatedPoissonAnalysisOptions) && descriptor.Id != AnalysisIds.ZeroInflatedPoisson) return null;
         if (!registrations.TryGetValue((descriptor.OptionsSchemaId, descriptor.OptionsType), out var registration)) return null;
         try {
             var editor = registration.Create(descriptor.CreateDefaultOptions());

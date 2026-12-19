@@ -262,6 +262,10 @@ Imports System.Threading
                     AnalysisIds.GammaGlm, AddressOf GammaGlmApplicationService.RunRange, AddressOf WrapGammaGlm),
                 New TypedAnalysisHandler(Of PreparedGammaGlmInput, GammaGlmAnalysisOptions, GammaGlmResult)(
                     AnalysisIds.GammaGlm, AddressOf GammaGlmApplicationService.Run, AddressOf WrapGammaGlm),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, ZeroInflatedPoissonAnalysisOptions, ZeroInflatedPoissonResult)(
+                    AnalysisIds.ZeroInflatedPoisson, AddressOf ZeroInflatedPoissonApplicationService.RunRange, AddressOf WrapZeroInflatedPoisson),
+                New TypedAnalysisHandler(Of PreparedZeroInflatedPoissonInput, ZeroInflatedPoissonAnalysisOptions, ZeroInflatedPoissonResult)(
+                    AnalysisIds.ZeroInflatedPoisson, AddressOf ZeroInflatedPoissonApplicationService.Run, AddressOf WrapZeroInflatedPoisson),
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, FriedmanAnalysisOptions, FriedmanAnalysisResult)(
                     AnalysisIds.Friedman, Function(input, options, cancellation) RunRegisteredFriedman(PrepareBlocks(input, cancellation), options, cancellation), AddressOf WrapFriedman),
                 New TypedAnalysisHandler(Of BlockedSubjectPreparation, FriedmanAnalysisOptions, FriedmanAnalysisResult)(
@@ -521,6 +525,11 @@ Imports System.Threading
 
         Private Shared Function WrapGammaGlm(detail As GammaGlmResult) As SpreadsheetAnalysisResult
             Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.GammaGlm, detail.Tables.Select(Function(table) table.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function WrapZeroInflatedPoisson(detail As ZeroInflatedPoissonResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.ZeroInflatedPoisson, detail.Tables.Select(Function(table) table.Model).ToList(),
                 New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
         End Function
 

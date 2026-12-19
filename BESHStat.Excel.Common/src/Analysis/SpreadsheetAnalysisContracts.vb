@@ -57,6 +57,7 @@ Imports System.Collections.Generic
         NegativeBinomial2 = 43
         BinomialGlm = 44
         GammaGlm = 45
+        ZeroInflatedPoisson = 46
     End Enum
 
     ''' <summary>

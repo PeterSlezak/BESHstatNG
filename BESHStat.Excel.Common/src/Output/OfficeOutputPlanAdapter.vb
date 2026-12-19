@@ -189,6 +189,7 @@ Imports BESHStatNG.Core.AppInfrastructure
                      item.Code = GaussianIdentityResult.UnsafeWriteCode OrElse item.Code = NegativeBinomial2Result.UnsafeWriteCode OrElse
                      item.Code = BinomialGlmResult.UnsafeWriteCode OrElse
                      item.Code = GammaGlmResult.UnsafeWriteCode OrElse
+                     item.Code = ZeroInflatedPoissonResult.UnsafeWriteCode OrElse
                      item.Code = GeeAnalysisResult.UnsafeWriteCode OrElse item.Code = CategoricalLogitResult.UnsafeWriteCode)) Then
                 Throw New ArgumentException("The model report is held for scientific review.")
             End If

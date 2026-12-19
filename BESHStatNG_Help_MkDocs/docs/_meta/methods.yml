@@ -1065,6 +1065,7 @@ methods:
 - key: ZeroInflatedPoissonRegression
   title: Zero-Inflated Poisson Regression
   slug: zero-inflated-poisson-regression
+  analysisId: regression.zero-inflated-poisson
   short: "**Includes:** ZIP model (Poisson count + logistic inflation part), separate authored effects for the Poisson and Logistic components, categorical factors, polynomial terms, continuous and categorical-factor interactions, EM-style fitting (with iterations/ε), optional starting values for both parts.  \nModel count data with excess zeros by combining a Poisson model with a separate zero-inflation process."
   ribbonIds:
   - btm7_6ZIP

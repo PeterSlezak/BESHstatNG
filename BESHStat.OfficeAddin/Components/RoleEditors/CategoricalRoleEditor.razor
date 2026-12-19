@@ -1,11 +1,11 @@
-<VariableList Id="model-factors" Label="Categorical factors" Columns="Columns" Selected="Draft.Factors" SelectedChanged="Draft.SetFactors"
+<VariableList Id="@ElementId("model-factors")" Label="Categorical factors" Columns="Columns" Selected="Draft.Factors" SelectedChanged="Draft.SetFactors"
     Hint="Factors must also be selected as predictors. Text, numeric and Boolean levels retain distinct typed identities." />
 @if (Draft.Factors.Any(c => !Draft.Predictors.Contains(c)))
 { <p role="alert">Select each factor as a predictor, or remove its factor role.</p> }
 <p>Core uses numeric factor reference codes. Text/mixed levels receive codes in complete-case first-appearance order; numeric levels retain their values. Preview once to inspect the mapping, then choose a reference and preview again.</p>
 @foreach (var column in Draft.Factors)
 {
-    var id = "factor-reference-" + column;
+    var id = ElementId("factor-reference-" + column);
     var mapped = Columns.FirstOrDefault(c => c.Index == column);
     var factor = Categories.FirstOrDefault(c => c.SelectedColumn == mapped?.SelectedColumn);
     <label for="@id">Reference code for @(mapped?.DisplayText ?? "Unselected variable")</label>
@@ -18,6 +18,8 @@
     [Parameter, EditorRequired] public SpecificationDraft Draft { get; set; } = default!;
     [Parameter] public IReadOnlyList<SpecificationColumn> Columns { get; set; } = [];
     [Parameter] public IReadOnlyList<BESHStatNG.Excel.Common.SpreadsheetModelCategoricalColumn> Categories { get; set; } = [];
+    [Parameter] public string? IdPrefix { get; set; }
+    private string ElementId(string name) => IdPrefix is null ? name : IdPrefix + "-" + name;
     private void SetReference(int column, string? value)
     {
         double? code = string.IsNullOrWhiteSpace(value) ? null : double.TryParse(value, System.Globalization.NumberStyles.Float,
