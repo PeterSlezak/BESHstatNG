@@ -1,12 +1,12 @@
 # BESHStatNG — Cross-platform development master plan
 
-**Revision 2.41 · 20 December 2026 · Office MMRM integration.**
+**Revision 2.42 · 20 December 2026 · Office LMM integration.**
 
 Peter opened Phase 07 with an unnumbered Office usability campaign on `office-usability-charts`. It covers chart placement and editable worksheet charts, the compact Office ribbon, WasmSmoke dependency review, cancellable KS, reusable results across destinations, automatic Run validation and Write inspection, RM ANOVA and Friedman responsiveness, the 2×2 count editor, and removal of the production specification preview entry.
 
-Peter accepted and integrated **07.03** in commit `6408ba75616c6c829f84229b97f73c7ea24b6381`. The Office MMRM workflow uses the shared fitter with nine covariance structures, standard estimated means and inspected worksheet tables. Phase 07 is **3/11** and overall accepted implementation is **171/240 (71.25%)**, with **69 batches remaining**. Main contains 50 public Office analysis IDs and 100 typed Run registrations. [MMRM Office architecture](../docs/architecture/mmrm-office-workflow.md)
+Peter accepted and integrated **07.04** in commit `fa3418b322c4ea873c27e550c85e7764e6372648`. Office LMM fits a subject random intercept with Identity residuals, ML or REML, and supported fixed-effect inference. Dedicated LMM Satterthwaite and between-within inference remain open. Phase 07 is **4/11** and overall accepted implementation is **172/240 (71.7%)**, with **68 batches remaining**. Main contains 51 public Office analysis IDs and 102 typed Run registrations. [LMM Office architecture](../docs/architecture/lmm-office-workflow.md)
 
-The 07.04 review candidate adds the Office random-intercept LMM and two typed routes for one public ID. Owner acceptance and integration would bring overall progress to **172/240 (71.7%)** and Phase 07 to **4/11**, with **68 batches remaining**. Dedicated LMM Satterthwaite and between-within inference require separate scientific work. [LMM Office architecture](../docs/architecture/lmm-office-workflow.md)
+Peter accepted and integrated **07.03** in commit `6408ba75616c6c829f84229b97f73c7ea24b6381`. The Office MMRM workflow uses the shared fitter with nine covariance structures, standard estimated means and inspected worksheet tables. [MMRM Office architecture](../docs/architecture/mmrm-office-workflow.md)
 
 Peter accepted and integrated **07.02** in commit `dc9dec4338edb5c91154b7c8ac0bd0e7085e3897`. Office Cox proportional hazards supports right censoring, optional strata and Breslow, Efron and Exact ties. [Cox Office architecture](../docs/architecture/cox-office-workflow.md)
 
@@ -1188,7 +1188,7 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 | **07.01** **✓** | Kaplan–Meier and log-rank workflow | 01.06,04.04 | Accepted and integrated. Verified censoring, ties, stratified testing, survival tables and curve payloads. | Medium |
 | **07.02** **✓** | Cox PH model and censor/strata options | 07.01,06.01 | Accepted and integrated. Breslow, Efron and Exact use the shared fitter with right censoring and strata. Estimate, diagnostic and failed-fit checks govern report and write availability. [Architecture](../docs/architecture/cox-office-workflow.md) | High |
 | **07.03** **✓** | MMRM covariance and repeated-measure model workflow | 01.06,04.05,03.03 | Accepted and integrated. The shared fitter provides repeated covariance, supported inference, LS means and inspected Office worksheet reports. [Architecture](../docs/architecture/mmrm-office-workflow.md) | High |
-| **07.04** | LMM random-effects/fit and inference workflow | 07.03 | Random terms, REML/ML, KR/Satt/BW → Formula, estimates, diagnostics parity | High |
+| **07.04** **✓** | LMM random-effects/fit and inference workflow | 07.03 | Accepted for random-intercept G and Identity R. Verified ML/REML, normal, residual df, and available KR. Dedicated LMM Satterthwaite and between-within remain open. [Architecture](../docs/architecture/lmm-office-workflow.md) | High |
 | **07.05** | Mixed/survival post-estimation and model diagnostics | 07.02-07.04,06.06 | Survival curve, contrasts, LS means, fitted IDs → No host-specific inference calculation | High |
 | **07.06** | MMRM post-estimation and covariance structures | 07.03 | Covariance structures and contrasts → Full inferential choices represented | High |
 | **07.07** | LMM random-effect variants and fit summaries | 07.04 | Random slope and fit comparison → Variant parity and diagnostics | High |

@@ -1,6 +1,6 @@
 # Current implementation and evidence limits
 
-**Current cross-platform status — 20 December 2026.** Phase 06 closed with **11/11 workflows accepted**. Overall accepted implementation is **171/240 (71.25%)**, with **69 remaining**, and Phase 07 is **3/11**. Main contains 50 public Office analysis IDs and 100 typed Run registrations. The native inventory contains 274 worksheet exports, 1,006 argument identities and 79 native Help topics. [Binomial GLM](methods/binomial-glm-office.md) · [Gamma GLM](methods/gamma-glm-office.md)
+**Current cross-platform status — 20 December 2026.** Phase 06 closed with **11/11 workflows accepted**. Overall accepted implementation is **172/240 (71.7%)**, with **68 remaining**, and Phase 07 is **4/11**. Main contains 51 public Office analysis IDs and 102 typed Run registrations. The native inventory contains 274 worksheet exports, 1,006 argument identities and 79 native Help topics. [Binomial GLM](methods/binomial-glm-office.md) · [Gamma GLM](methods/gamma-glm-office.md)
 
 **Office survival workflows integrated.** Kaplan–Meier and weighted log-rank use the shared survival engine and support consented worksheet output. Debug verification ran the Office WASM worker against a simulated workbook in Chromium and exercised the compiled Windows adapter and worksheet functions. [Kaplan–Meier](methods/kaplan-meier-plot.md) · [Log-rank](methods/logrank-test.md)
 
@@ -8,7 +8,7 @@
 
 **Office MMRM accepted and integrated.** The workflow fits long-format repeated measures with nine covariance structures, standard estimated means and inspected worksheet output. Debug Chromium verification used a simulated workbook. Requested inference can be unavailable for small or ill-conditioned fits. [MMRM](methods/mixed-models-for-repeated-measures-mmrm.md)
 
-**Office LMM candidate, pending owner acceptance.** The editor fits a subject random intercept with Identity residuals. It supports ML and REML, normal and residual-df inference, and available Kenward–Roger adjustment under REML. Current LMM Satterthwaite and between-within requests are unavailable in Office. [LMM workflow and examples](methods/linear-mixed-models-lmm.md)
+**Office LMM accepted and integrated.** The editor fits a subject random intercept with Identity residuals. It supports ML and REML, normal and residual-df inference, and available Kenward–Roger adjustment under REML. Current LMM Satterthwaite and between-within requests are unavailable in Office. [LMM workflow and examples](methods/linear-mixed-models-lmm.md)
 
 **Office ZIP integrated.** The original 06.09 campaign ended CLOSED_BY_OWNER_INCOMPLETE. Peter accepted the subsequently restored Office ZIP workflow with its documented convergence limitation. On ill-conditioned data, ZIP may fail to converge or may report convergence with unstable estimates. Detected failures still block unsafe writes. [Office ZIP workflow](methods/zero-inflated-poisson-office.md).
 

@@ -4,7 +4,7 @@ The main development and migration plan is [`BESHStatNG_CrossPlatform_MasterPlan
 
 ## Current status — 20 December 2026, Phase 07 opening
 
-The 07.04 candidate adds the Office linear mixed model with a subject random intercept and Identity residuals. The separate owner review covers ML and REML, normal and residual-df inference, available Kenward–Roger inference, subject predictions and inspected output. The roadmap's LMM Satterthwaite and between-within methods require a separate scientific decision. [LMM Office architecture](../docs/architecture/lmm-office-workflow.md)
+Peter accepted and integrated **07.04** in commit `fa3418b322c4ea873c27e550c85e7764e6372648`. Office LMM uses the shared fitter for a subject random intercept with Identity residuals. The workflow supports ML and REML, normal and residual-df inference, and available Kenward–Roger inference. Dedicated LMM Satterthwaite and between-within inference require separate scientific work. [LMM Office architecture](../docs/architecture/lmm-office-workflow.md)
 
 Peter accepted and integrated **07.03** in commit `6408ba75616c6c829f84229b97f73c7ea24b6381`. Office MMRM uses the shared fitter for long-format repeated measures with nine covariance structures, estimated means and consented worksheet output. The batch depends on 01.06, 04.05 and 03.03. [MMRM Office architecture](../docs/architecture/mmrm-office-workflow.md)
 
@@ -12,7 +12,7 @@ Peter accepted and integrated **07.02** in commit `dc9dec4338edb5c91154b7c8ac0bd
 
 Peter accepted and integrated **07.01** in commit `366c31fd18cbe84e585c51417a6c4898d9e3bc70` with reviewed tree `af66d9f5138ff2d96e42c42b00dd7715332bc994`. The Office Kaplan–Meier and log-rank workflows use the shared survival engine and the Office output consent workflow. [Office survival architecture](../docs/architecture/survival-office-workflow.md)
 
-Peter formally closed Phase 06 with **11/11 workflows accepted (100%)**. Overall accepted implementation is **171/240 (71.25%)**, with **69 remaining**. Main contains 50 public Office analysis IDs and 100 typed Run registrations. Phase 07 is **3/11**. The native inventory contains 274 worksheet exports, 1,006 argument identities and 79 native Help topics.
+Peter formally closed Phase 06 with **11/11 workflows accepted (100%)**. Overall accepted implementation is **172/240 (71.7%)**, with **68 remaining**. Main contains 51 public Office analysis IDs and 102 typed Run registrations. Phase 07 is **4/11**. The native inventory contains 274 worksheet exports, 1,006 argument identities and 79 native Help topics.
 
 The owner accepted and integrated **06.01** in commit **044bbba0532b22af8a9b7294608470ddb3c9b34d** with reviewed tree **0296b7c17fb35db68a38964b75657e175f48748a**. The Office workflow includes Type I/II/III ANOVA, certified authored Filip and independent exact-input supplied-column checks. Live host verification remains pending. [Linear model Help](../BESHStatNG_Help_MkDocs/docs/methods/multiple-linear-regression-lm.md)
 
