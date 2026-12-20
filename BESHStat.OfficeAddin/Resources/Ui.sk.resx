@@ -1119,4 +1119,42 @@
   <data name="lmm.status.fitunavailable" xml:space="preserve"><value>Odhad kovariancie neposkytol konečnú vierohodnosť a použiteľnú kovarianciu.</value></data>
   <data name="lmm.status.inferenceunavailable" xml:space="preserve"><value>Požadovaná inferencia fixných efektov nie je dostupná.</value></data>
   <data name="lmm.status.observationaxisunavailable" xml:space="preserve"><value>Odhadnuté hodnoty a predikcie subjektov sa nepodarilo priradiť k fyzickým riadkom hárka.</value></data>
+  <data name="CoxProfileOptions" xml:space="preserve"><value>Profily prežitia</value></data>
+  <data name="CoxProfileRange" xml:space="preserve"><value>Rozsah profilov (voliteľné)</value></data>
+  <data name="CoxPredictionTimes" xml:space="preserve"><value>Časy predikcie</value></data>
+  <data name="CoxProfileHint" xml:space="preserve"><value>Použite hlavičky prediktorov z odhadnutého modelu a presný názov straty pod pôvodnou hlavičkou. Časy oddeľte medzerami a použite desatinnú bodku. Poradie aj opakované časy sa zachovajú. Po zmene rozsahu alebo časov spustite analýzu znova.</value></data>
+  <data name="cox.prediction.times" xml:space="preserve"><value>Zadajte 1 až 512 konečných nezáporných časov oddelených medzerami.</value></data>
+  <data name="CoxBaseline" xml:space="preserve"><value>Základná krivka</value></data>
+  <data name="CoxAllProfiles" xml:space="preserve"><value>Všetky načítané profily</value></data>
+  <data name="CoxProfileNumber" xml:space="preserve"><value>Profil {0}</value></data>
+  <data name="CoxTimeAxis" xml:space="preserve"><value>Čas</value></data>
+  <data name="CoxSurvivalCurve" xml:space="preserve"><value>Coxova krivka prežitia</value></data>
+  <data name="FittedArtifactChoice" xml:space="preserve"><value>Výsledok z odhadnutého modelu</value></data>
+  <data name="FittedModelReport" xml:space="preserve"><value>Výstup modelu</value></data>
+  <data name="FittedArtifactHint" xml:space="preserve"><value>Výber použije odhadnutý model. Pred potvrdením zápisu skontrolujte nový výstup.</value></data>
+  <data name="LmmFittedObservations" xml:space="preserve"><value>Odhadnuté hodnoty a rezíduá podľa riadka hárka</value></data>
+  <data name="PostFitEstimateOnly" xml:space="preserve"><value>{0} (len odhad)</value></data>
+  <data name="PostFitStale" xml:space="preserve"><value>Vyberte výsledok aktuálneho modelu a znova skontrolujte výstup.</value></data>
+  <data name="cox.baseline.budget" xml:space="preserve"><value>Základná krivka prežitia a predikcie prekračujú limit výpočtu alebo výstupu.</value></data>
+  <data name="cox.observations.budget" xml:space="preserve"><value>Tabuľka s priradením riadkov prekračuje limit výstupu.</value></data>
+  <data name="cox.baseline.unavailable" xml:space="preserve"><value>Základná krivka prežitia a predikcie nie sú dostupné.</value></data>
+  <data name="cox.prediction.fit-unavailable" xml:space="preserve"><value>Predikcie vyžadujú úspešný odhad modelu.</value></data>
+  <data name="cox.prediction.budget" xml:space="preserve"><value>Vyberte menej profilov alebo časov.</value></data>
+  <data name="cox.prediction.source" xml:space="preserve"><value>Vyberte rozsah profilov v tom istom zošite ako vstup modelu.</value></data>
+  <data name="cox.prediction.stratum-header" xml:space="preserve"><value>V rozsahu profilov použite pôvodnú hlavičku stĺpca straty.</value></data>
+  <data name="cox.prediction.stratum" xml:space="preserve"><value>Každý profil musí obsahovať presný názov straty z odhadnutého modelu.</value></data>
+  <data name="cox.prediction.design" xml:space="preserve"><value>Skontrolujte hlavičky, úplnosť prediktorov a úrovne faktorov v rozsahu profilov.</value></data>
+  <data name="cox.prediction.precision" xml:space="preserve"><value>Pre niektoré profily sa nedá vypočítať konečná hodnota prežitia.</value></data>
+  <data name="cox.vertices.budget" xml:space="preserve"><value>Tabuľky sú dostupné. Body krivky prekračujú limit výstupu.</value></data>
+  <data name="cox.vertices.precision" xml:space="preserve"><value>Niektoré celé krivky profilov nie sú dostupné. Platné predikcie v zadaných časoch zostali zachované.</value></data>
+  <data name="cox.vertices.profile-budget" xml:space="preserve"><value>Tabuľka predikcií je dostupná. Krivky profilov prekračujú limit výstupu.</value></data>
+  <data name="preview.table-fitted-model-identity" xml:space="preserve"><value>Identita odhadnutého modelu</value></data>
+  <data name="preview.table-cox-baseline" xml:space="preserve"><value>Základná Coxova tabuľka prežitia</value></data>
+  <data name="preview.table-cox-profile-predictions" xml:space="preserve"><value>Coxove predikcie pre profily</value></data>
+  <data name="preview.table-cox-survival-vertices" xml:space="preserve"><value>Body schodovitej krivky prežitia</value></data>
+  <data name="mmrm.post-fit.means-unavailable" xml:space="preserve"><value>Porovnania vyžadujú dostupné odhadnuté priemery.</value></data>
+  <data name="mmrm.post-fit.reference-unavailable" xml:space="preserve"><value>Referenčná mriežka pre porovnania nie je dostupná.</value></data>
+  <data name="mmrm.post-fit.choice-limit" xml:space="preserve"><value>Počet návštev a skupín prekračuje limit 96 smerových porovnaní.</value></data>
+  <data name="mmrm.post-fit.absent-profile" xml:space="preserve"><value>Pre niektoré skupiny pri danej návšteve chýba použiteľný profil. Porovnania týchto profilov nie sú dostupné.</value></data>
+  <data name="mmrm.post-fit.no-comparisons" xml:space="preserve"><value>Model neposkytol dve odhadnuteľné skupiny alebo návštevy na porovnanie.</value></data>
 </root>

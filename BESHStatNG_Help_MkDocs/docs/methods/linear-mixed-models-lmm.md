@@ -105,6 +105,13 @@ The completed report identifies the optimizer and gradient that actually ran. Av
 
 The G variance is between subjects and the Identity R variance is within subjects. The marginal block has their sum on its diagonal and the G variance off-diagonal. These quantities have squared response units. Fixed-effect covariance describes uncertainty in the coefficient estimates. The report distinguishes marginal fitted values `Xβ` and residuals from conditional fitted values `Xβ + Zb` and residuals. A subject BLUP is an estimated deviation shared by all observations in that subject. The report identifies retained and excluded observations by their source worksheet rows.
 
+After Run, use **Post-fit result** to inspect fitted values and residuals by
+worksheet row, subject BLUPs when requested, or the population mean over the
+retained fixed-effect profiles. The population mean weights retained rows
+equally and uses the fixed-effect covariance for uncertainty. It applies no
+subject deviation. Selecting another result or destination reuses the fitted
+model and requires a fresh inspection before writing.
+
 Office requires enough repeated information to distinguish G from R. Excessive fixed terms, aliased columns, a missing factor reference after exclusions, or a requested random slope require revising the specification. A random intercept with unrestricted compound symmetry or unstructured R may assign the same shared covariance to both sides. Office supports Identity R and reports a refusal for other covariance requests.
 
 ### Balanced worked example
@@ -124,6 +131,15 @@ S4	1	8
 ```
 
 Set response **Y**, grouping **Subject** and fixed numeric predictor **Visit**. Leave the optional visit role empty. Keep both intercepts enabled and select **Large-sample normal** for the ordinary model-based comparison. The intercept is 3 and the Visit coefficient is 2. REML gives G variance 4, R variance 2/3 and ordinary variance 1/3 for the Visit coefficient. Under ML those three values are 3, 1/2 and 1/4. The REML deviations for S1–S4 are −30/13, −6/13, 6/13 and 30/13. Add each subject's deviation to its marginal fitted values to obtain the conditional fitted values.
+
+For the REML example, enable **Random effects** and run. Choose **Fitted
+values and residuals by worksheet row**. S1 at visit 0 has marginal fit 3 and
+conditional fit 9/13. Observed minus fitted gives marginal residual −2 and
+conditional residual 4/13. Select the subject table to inspect the BLUPs,
+then select a destination, inspect it and confirm the write. The
+[post-fit R control](../assets/data/post-fit-worked.R) and
+[post-fit Python control](../assets/data/post-fit-worked.py) calculate these
+values for all eight rows.
 
 ### Treatment worked example
 

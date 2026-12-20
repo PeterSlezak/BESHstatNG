@@ -140,6 +140,12 @@ Public NotInheritable Class LmmApplicationService
     Private Sub New()
     End Sub
 
+    Public Shared Function ValidateArtifactReceipt(input As PreparedLmmInput, document As OutputDocument) As Boolean
+        If input Is Nothing Then Return False
+        Return MixedModelArtifactReceipt.Matches(input.Model, input.Roles, input.Request(input.Options), input.Options.Report,
+            input.ExcludedRowIds, document)
+    End Function
+
     Public Shared Function Prepare(input As SpreadsheetRangeSetData, options As LmmAnalysisOptions,
                                    Optional cancellation As CancellationToken = Nothing) As SpreadsheetTypedParseResult(Of PreparedLmmInput)
         cancellation.ThrowIfCancellationRequested()

@@ -2722,29 +2722,7 @@ Public Class CoxPH
     End Function
 
     Public Function BaseSurvivalForPloting(inX(,) As Double) As Double(,)
-        Dim n As Integer = inX.GetLength(0) - 1
-        Dim inX_(n + 1, 2) As Double
-        inX_(0, 1) = 1 'Probability at time 0
-        For i = 0 To n
-            For j = 0 To inX.GetLength(1) - 1
-                inX_(i + 1, j) = inX(i, j)
-            Next
-        Next
-        n += 1
-        Dim out(0 To 2 * n, 2) As Double
-        out(0, 1) = 1 'Probability at time 0 to create 1st step
-        For i = 1 To n
-            'Probability
-            out(i * 2 - 1, 1) = inX_(i - 1, 1)
-            out(i * 2, 1) = inX_(i, 1)
-            'Time
-            out(i * 2 - 1, 0) = inX_(i, 0)
-            out(i * 2, 0) = inX_(i, 0)
-            'Hazard
-            out(i * 2 - 1, 2) = inX_(i - 1, 2)
-            out(i * 2, 2) = inX_(i, 2)
-        Next
-        Return out
+        Return CoxCurveGeometry.StepVertices(inX)
     End Function
 
 End Class

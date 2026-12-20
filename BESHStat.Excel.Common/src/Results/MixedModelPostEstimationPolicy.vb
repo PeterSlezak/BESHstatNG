@@ -188,6 +188,12 @@ Imports BESHStatNG.Core.regression
                 Return EmptyReport(New AnalysisWarning("mixed.post.reference.unavailable", "Reference-grid specification could not be built."))
             End If
             Dim rows = MixedModelReferenceGridService.BuildReferenceGridRows(spec)
+            Return ProjectReferenceRows(result, spec, intent, rows, sink)
+        End Function
+
+        Friend Shared Function ProjectReferenceRows(result As MixedModelResult, spec As MixedModelReferenceGridSpec,
+                                                    intent As MixedModelPostEstimationIntent, rows As List(Of MixedModelReferenceGridRow),
+                                                    Optional sink As Action(Of MixedModelPostEstimationNotice) = Nothing) As MixedModelSupplementalReport
             If rows Is Nothing OrElse rows.Count = 0 Then
                 Log(sink, "Reference-grid LS-means skipped: no reference-grid rows were created.", True)
                 Return EmptyReport(New AnalysisWarning("mixed.post.reference.empty", "No reference-grid rows were created."))

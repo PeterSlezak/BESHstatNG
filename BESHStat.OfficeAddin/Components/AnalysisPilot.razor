@@ -307,6 +307,18 @@
                 <p class="option-hint">@Text["RegressionPredictionHeaders"]</p>
             </fieldset>
         }
+        @if (Draft is CoxOptionDraft coxProfiles)
+        {
+            <fieldset>
+                <legend>@Text["CoxProfileOptions"]</legend>
+                <RangeReferencePicker State="s.PredictionReference" Id="cox-profile-reference"
+                    Label="@Text["CoxProfileRange"]" HostAvailable="HostAvailable" />
+                <label for="cox-prediction-times">@Text["CoxPredictionTimes"]</label>
+                <input id="cox-prediction-times" type="text" @bind="coxProfiles.PredictionTimesText"
+                    maxlength="8192" aria-describedby="cox-profile-hint" />
+                <p id="cox-profile-hint" class="option-hint">@Text["CoxProfileHint"]</p>
+            </fieldset>
+        }
         <p id="run-guidance">@Text["RunHint"]</p>
         <button type="button" disabled="@(!HostAvailable || !s.CanRun)" @onclick="s.RunAsync" aria-describedby="run-guidance">@Text[s.IsScalarInput ? "SizingRun" : "RunAnalysis"]</button>
         <button type="button" disabled="@(!s.Busy)" @onclick="s.Cancel" aria-describedby="cancel-hint">@Text["CancelOperation"]</button>
@@ -314,16 +326,41 @@
         @if (s.PreparedDocument is not null)
         {
             <h4>@(s.IsSurvivalInput || s.IsCox || s.IsMmrm || s.IsLmm ? Text["SurvivalResultPreview"] : "Read-only result preview")</h4>
+            @if (s.FittedModelId is { } fitId && s.FittedArtifactChoices.Count > 0)
+            {
+                <label for="fitted-artifact-choice">@Text["FittedArtifactChoice"]</label>
+                <select @key="fitId" id="fitted-artifact-choice" value="@(s.SelectedFittedArtifact ?? "")"
+                    disabled="@s.Busy" aria-describedby="fitted-artifact-hint"
+                    @onchange="e => s.SelectFittedArtifactAsync(fitId, e.Value is string { Length: > 0 } id ? id : null)">
+                    <option value="">@Text["FittedModelReport"]</option>
+                    @foreach (var choice in s.FittedArtifactChoices)
+                    {
+                        <option value="@choice.Id">@Text.FittedArtifactLabel(choice)</option>
+                    }
+                </select>
+                <p id="fitted-artifact-hint" class="option-hint">@Text["FittedArtifactHint"]</p>
+                @if (s.SelectedFittedTable is { } selected)
+                {
+                    <PreparedTablePreview Table="selected" ColumnLimit="16" Caption="@Text.LmmTableCaption(selected)" />
+                }
+            }
             @if (!s.IsScalarInput && !s.IsSurvivalInput && !s.IsCox && !s.IsMmrm && !s.IsLmm)
             {
                 <ul>@foreach (var t in s.Tables.Take(64)) { <li>@t.Id: @t.Rows rows × @t.Columns columns</li> }</ul>
                 <dl>@foreach (var metric in s.Metrics.Take(12)) { <dt>@metric.Name</dt><dd>@metric.Value.ToString("G10", System.Globalization.CultureInfo.InvariantCulture)</dd> }</dl>
             }
-            @foreach (var table in s.ValueTables)
+            @foreach (var table in s.ValueTables.Where(table => table.Id != s.SelectedFittedTable?.Id))
             {
-                <PreparedTablePreview Table="table" ColumnLimit="@(s.IsLmm ? 16 : 9)" Caption="@(s.IsScalarInput ? Text["SizingResultTable"] :
-                    s.IsLmm ? Text.LmmTableCaption(table) :
+                <PreparedTablePreview Table="table" ColumnLimit="@(s.IsLmm || s.IsCox ? 16 : 9)" Caption="@(s.IsScalarInput ? Text["SizingResultTable"] :
+                    s.IsLmm || s.IsCox ? Text.LmmTableCaption(table) :
                     (s.IsSurvivalInput || s.IsCox || s.IsMmrm) && table.Caption.Length > 0 ? table.Caption : null)" />
+            }
+            @if (s.CoxCurvePreview is { } coxCurve)
+            {
+                <details class="plot-data">
+                    <summary>@Text["CoxSurvivalCurve"]</summary>
+                    <img src="@coxCurve.ImageSource" alt="@coxCurve.Description" style="max-width: 100%; height: auto;" />
+                </details>
             }
             @if (s.AgreementWriteBlockReason is { } reason)
             { <p role="status">@(s.IsCox ? Text.InputIssueMessage("cox.unsafe-write", reason) : s.IsMmrm ? Text.InputIssueMessage("mmrm.unsafe-write", reason) : s.IsLmm ? Text.InputIssueMessage("lmm.unsafe-write", reason) : s.IsKendall ? Text["KendallWriteUnavailable"] : s.IsTheilSen ? Text["TheilSenPlotUnavailable"] : reason)</p> }

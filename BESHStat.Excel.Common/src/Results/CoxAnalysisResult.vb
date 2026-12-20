@@ -28,7 +28,8 @@ Public NotInheritable Class CoxAnalysisResult
     Public ReadOnly Property WriteBlockReason As String
 
     Friend Shared Function Create(input As PreparedCoxInput, options As CoxOptions, records As List(Of SurvivalRecord),
-                                  status As CoxFitStatus, fit As CoxResult, model As CoxPH, cancellation As CancellationToken) As CoxAnalysisResult
+                                  status As CoxFitStatus, fit As CoxResult, model As CoxPH, cancellation As CancellationToken,
+                                  Optional prediction As CoxPredictionRequest = Nothing) As CoxAnalysisResult
         Dim artifacts As New List(Of OutputArtifact)
         Dim reason = FailureMessage(status)
         Dim events = Enumerable.Count(records, Function(record) record.Censorship = 1)
@@ -115,6 +116,11 @@ Public NotInheritable Class CoxAnalysisResult
             Warning(artifacts, "fit." & If(status = CoxFitStatus.Converged, "inference-unavailable", status.ToString()), reason)
             artifacts.Add(New OutputDiagnosticArtifact("cox-unsafe-write", OutputDiagnosticSeverity.Fault, UnsafeWriteCode, reason, "fit"))
         End If
+        If status = CoxFitStatus.Converged Then
+            CoxSurvivalArtifacts.Append(artifacts, input, options, model, strata, prediction, cancellation)
+        ElseIf prediction IsNot Nothing Then
+            Warning(artifacts, "prediction.fit-unavailable", "Profile survival predictions require a usable completed Cox fit.")
+        End If
         cancellation.ThrowIfCancellationRequested()
         Return New CoxAnalysisResult(input, status, New OutputDocument(artifacts), reason)
     End Function
@@ -188,9 +194,7 @@ Public NotInheritable Class CoxAnalysisResult
             Dim eventOnly = kind = ResidualType.Schoenfeld OrElse kind = ResidualType.SchoenfeldScaled
             Dim scalar = kind = ResidualType.Martingale OrElse kind = ResidualType.Deviance OrElse kind = ResidualType.CoxSnell
             Dim columnLabels = If(scalar, {id}, names)
-            Dim ordered = If(eventOnly, records.Where(Function(record) record.Censorship = 1).
-                OrderBy(Function(record) record.Stratum, StringComparer.Ordinal).ThenBy(Function(record) record.Time).ThenBy(Function(record) record.Index),
-                records.OrderBy(Function(record) record.Index)).ToArray()
+            Dim ordered = ResidualOrder(records, eventOnly)
             Dim values As Dictionary(Of Integer, Double()) = Nothing
             Try
                 values = model.Residuals(kind)
@@ -230,6 +234,12 @@ Public NotInheritable Class CoxAnalysisResult
         Next
         Warning(artifacts, "likelihood-displacement-unavailable", "Likelihood displacement is unavailable because its native output has no verified worksheet key.")
     End Sub
+
+    Friend Shared Function ResidualOrder(records As List(Of SurvivalRecord), eventOnly As Boolean) As SurvivalRecord()
+        Return If(eventOnly, records.Where(Function(record) record.Censorship = 1).
+            OrderBy(Function(record) record.Stratum, StringComparer.Ordinal).ThenBy(Function(record) record.Time).ThenBy(Function(record) record.Index),
+            records.OrderBy(Function(record) record.Index)).ToArray()
+    End Function
 
     Private Shared Sub AddPhTest(artifacts As List(Of OutputArtifact), model As CoxPH, names As String(),
                                  records As List(Of SurvivalRecord), options As CoxOptions, cancellation As CancellationToken)
@@ -280,7 +290,7 @@ Public NotInheritable Class CoxAnalysisResult
         Return native
     End Function
 
-    Private Shared Function Table(id As String, title As String, headers As String(), body As Object(,),
+    Friend Shared Function Table(id As String, title As String, headers As String(), body As Object(,),
                                   Optional pvalues As Integer() = Nothing, Optional note As String = Nothing) As OutputTableArtifact
         Dim tableRows = body.GetLength(0)
         Dim values(tableRows + If(note Is Nothing, 0, 1), headers.Length - 1) As Object
@@ -296,7 +306,7 @@ Public NotInheritable Class CoxAnalysisResult
         Return New OutputTableArtifact("table-cox-" & id, New ResultTableOutputModel(values, 1, 1, If(note Is Nothing, 0, 1), pvalues), title)
     End Function
 
-    Private Shared Sub Warning(artifacts As List(Of OutputArtifact), code As String, message As String)
+    Friend Shared Sub Warning(artifacts As List(Of OutputArtifact), code As String, message As String)
         artifacts.Add(New OutputDiagnosticArtifact("cox-" & code, OutputDiagnosticSeverity.Warning, "cox." & code, message))
     End Sub
 

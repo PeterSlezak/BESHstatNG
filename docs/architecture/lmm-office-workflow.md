@@ -38,5 +38,9 @@ write status. Destination changes retire the pending inspection and consent
 while retaining the completed fit. The existing workbook adapter rechecks the
 source and exact target immediately before a consented write.
 
+The post-fit selector uses that completed document to focus on keyed fitted
+values, requested subject BLUPs or a fixed-effect population mean over the
+retained profiles. [Shared fitted artifact lifecycle](fitted-model-artifacts-office.md)
+
 See the [LMM Help and worked examples](../../BESHStatNG_Help_MkDocs/docs/methods/linear-mixed-models-lmm.md)
 for the model, editor steps and reproducible worksheet data.

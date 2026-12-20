@@ -31,7 +31,8 @@ Friend NotInheritable Class MmrmSupplementalTables
     End Function
 
     Friend Shared Function Create(input As PreparedMmrmInput, fit As MixedModelResult, request As MixedModelWorkflowRequest,
-                                  options As MixedModelReportOptions, cancellation As CancellationToken) As MixedModelSupplementalReport
+                                  options As MixedModelReportOptions, cancellation As CancellationToken,
+                                  ByRef comparisons As MixedModelPostFitComparisons) As MixedModelSupplementalReport
         Dim group = GetGroup(input, options)
         Dim visits = input.Roles.Visits
         Dim groupValues = group?.Values
@@ -46,9 +47,13 @@ Friend NotInheritable Class MmrmSupplementalTables
         End If
         Dim intent As New MixedModelPostEstimationIntent(MixedModelWorkflowKind.MMRM, request.FixedNames, request.VisitKey,
             visits, hasGroup, group?.Key, groupValues, reportOptions, request.Data.InputRowIds, request.Decision)
+        Dim admittedSpec As MixedModelReferenceGridSpec = Nothing
+        Dim admittedRows As List(Of MixedModelReferenceGridRow) = Nothing
         Dim report = MixedModelPostEstimationPolicy.ProjectMMRM(fit, x, intent,
             Function() ClassInformation(input, group),
-            Function() ReferenceGrid(input, fit, x, intent, reportOptions, cancellation))
+            Function() ReferenceGrid(input, fit, x, intent, reportOptions, cancellation, admittedSpec, admittedRows))
+        cancellation.ThrowIfCancellationRequested()
+        comparisons = MixedModelPostFitComparisons.Mmrm(input, fit, x, intent, admittedSpec, admittedRows, cancellation)
         If warning Is Nothing Then Return report
         Return New MixedModelSupplementalReport(report.Sections, report.LegacyTables(), report.Document.Warnings.Concat({warning}))
     End Function
@@ -79,7 +84,8 @@ Friend NotInheritable Class MmrmSupplementalTables
 
     Private Shared Function ReferenceGrid(input As PreparedMmrmInput, fit As MixedModelResult, x As Double(,),
                                           intent As MixedModelPostEstimationIntent, options As MixedModelReportOptions,
-                                          cancellation As CancellationToken) As MixedModelSupplementalReport
+                                          cancellation As CancellationToken, ByRef admittedSpec As MixedModelReferenceGridSpec,
+                                          ByRef admittedRows As List(Of MixedModelReferenceGridRow)) As MixedModelSupplementalReport
         Dim spec = intent.Reference.CreateCoreSpec()
         spec.IncludeIntercept = input.Model.IncludesIntercept
         Dim visitName = MixedModelReferenceGridService.NormalizeProfileName(input.Roles.VisitName)
@@ -123,7 +129,11 @@ Friend NotInheritable Class MmrmSupplementalTables
                 End If
             Next
         Next
-        Return MixedModelPostEstimationPolicy.ProjectReference(fit, spec, intent)
+        Dim rows = MixedModelReferenceGridService.BuildReferenceGridRows(spec)
+        Dim report = MixedModelPostEstimationPolicy.ProjectReferenceRows(fit, spec, intent, rows)
+        admittedSpec = spec
+        admittedRows = rows
+        Return report
     End Function
 
     Private Shared Function GridUnavailable(reason As String) As MixedModelSupplementalReport

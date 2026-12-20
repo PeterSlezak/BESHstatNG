@@ -31,7 +31,7 @@ target are rechecked before a consented write.
 | ML or REML and coefficient inference | The initial fit is unstructured REML with Kenward–Roger inference. Office discloses the effective REML choice for ML plus Kenward–Roger. The selected inference basis and available degrees of freedom are reported. |
 | Iteration settings and diagnostics | The existing average-information optimizer, gradient policy and settings feed the same fit lifecycle. A reported iteration count, optimizer status and available diagnostic fields accompany the model. |
 | Fitted values, raw residuals and covariance output | Observation output joins the Core vector axis to original physical worksheet rows. Residual covariance uses visit names. Fixed-effect covariance uses the expanded column names. |
-| Standard estimated means | The fit report uses the chosen observed design or reference grid and identifies its reference population and available uncertainty. Custom controlled contrasts and extended post-hoc settings have their own later scope. |
+| Estimated means and directed comparisons | The fit uses the chosen observed design or reference grid and reports its reference population and available uncertainty. The completed fit supplies eligible within-visit group differences and within-group visit changes. |
 
 Read the [MMRM Help](../../BESHStatNG_Help_MkDocs/docs/methods/mixed-models-for-repeated-measures-mmrm.md)
 for the two worked controls and the distinction between covariance and fixed

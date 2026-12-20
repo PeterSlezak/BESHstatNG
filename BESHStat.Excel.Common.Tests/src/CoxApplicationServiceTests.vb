@@ -47,6 +47,172 @@ Public Class CoxApplicationServiceTests
         Assert.AreEqual(1.0R, Number(fit, "tests", 2, 3), 0.000000000001R)
     End Sub
 
+    <DataTestMethod>
+    <DataRow(TieMethod.Breslow, 0.5R)>
+    <DataRow(TieMethod.Efron, 7.0R / 12.0R)>
+    <DataRow(TieMethod.Exact, 0.5R)>
+    Public Sub FittedBaselineUsesAcceptedTiedIncrement(ties As TieMethod, expectedHazard As Double)
+        Dim data = Range({Row(1, 1, 0), Row(1, 1, 1), Row(2, 0, 0), Row(2, 0, 1)})
+        Dim request = Prediction({"X"}, {Row(1)}, {1.0R, 0.0R})
+        Dim fit = Run(data, Settings(ties).WithPrediction(request))
+        Assert.AreEqual("Overall", Cell(fit, "baseline", 1, 0))
+        Assert.AreEqual(1.0R, Number(fit, "baseline", 1, 1))
+        Assert.AreEqual(expectedHazard, Number(fit, "baseline", 1, 2), 0.000000000001R)
+        Assert.AreEqual(Math.Exp(-expectedHazard), Number(fit, "baseline", 1, 3), 0.000000000001R)
+        Assert.AreEqual(expectedHazard, Number(fit, "profile-predictions", 1, 7), 0.000000000001R)
+        Assert.AreEqual(1.0R, Number(fit, "profile-predictions", 2, 8))
+        If ties = TieMethod.Exact Then StringAssert.Contains(CStr(Cell(fit, "baseline", 3, 0)), "Breslow baseline approximation")
+    End Sub
+
+    <TestMethod>
+    Public Sub RiskSetsProfileSlotsAndStepVerticesAreDistinctAxes()
+        Dim beforeEvent = BitConverter.Int64BitsToDouble(BitConverter.DoubleToInt64Bits(1.0R) - 1L)
+        Dim afterEvent = BitConverter.Int64BitsToDouble(BitConverter.DoubleToInt64Bits(1.0R) + 1L)
+        Dim timeSlots = {1.0R, 0.0R, 1.0R, 2.0R, beforeEvent, afterEvent, 8.0R}
+        Dim data = Range({Row(1, 1, 1, "A"), Row(2, 0, 0, "A"),
+            Row(3, 1, 1, "B"), Row(4, 0, 0, "B"), Row(5, 1, 0, "C"), Row(6, 0, 1, "C"), Row(0, 0, 2, "D")})
+        Dim request = Prediction({"Stratum", "X"}, {Row("A", 0), Row("A", 1), Row("B", 1), Row("D", 1)}, timeSlots)
+        Dim options = Settings(TieMethod.Breslow, stratum:=3).WithPrediction(request)
+        Dim fit = Run(data, options)
+        Assert.AreEqual(CoxFitStatus.Converged, fit.FitStatus)
+        Assert.AreEqual(1 / 3.0R, Number(fit, "baseline", 1, 2), 0.000001R)
+        Assert.AreEqual(0.0R, Number(fit, "baseline", 7, 2), 0.000001R)
+        Assert.AreEqual("D", Cell(fit, "baseline", 7, 0))
+        Dim values = fit.Tables.Single(Function(table) table.Id = "table-cox-profile-predictions").Model.Values
+        CollectionAssert.AreEqual(timeSlots, Enumerable.Range(1, 7).Select(Function(i) CDbl(values(i, 6))).ToArray())
+        CollectionAssert.AreEqual(Enumerable.Range(1, 7).ToArray(),
+                                  Enumerable.Range(1, 7).Select(Function(i) CInt(values(i, 5))).ToArray())
+        Assert.AreEqual(81, CInt(values(1, 2)))
+        Assert.AreEqual(2, CInt(values(1, 3)))
+        Assert.AreEqual(82, CInt(values(8, 2)))
+        Assert.AreEqual(3, CInt(values(8, 3)))
+        Assert.AreEqual("Profiles", CStr(values(1, 1)))
+        Assert.AreEqual(Math.Exp(-1 / 3.0R), CDbl(values(1, 8)), 0.000001R)
+        Assert.AreEqual(1.0R, CDbl(values(5, 8)))
+        Assert.AreEqual(Math.Exp(-1 / 3.0R), CDbl(values(6, 8)), 0.000001R)
+        Assert.IsTrue(CBool(values(7, 9)))
+        Assert.AreEqual(Math.Exp(-2 / 3.0R), CDbl(values(8, 8)), 0.000001R)
+        Assert.AreEqual(1.0R, CDbl(values(15, 8)))
+        Assert.AreEqual(1.0R, CDbl(values(28, 8)))
+        Dim steps = fit.Tables.Single(Function(table) table.Id = "table-cox-survival-vertices").Model.Values
+        CollectionAssert.AreEqual({0.0R, 1.0R, 1.0R, 2.0R, 2.0R},
+                                  Enumerable.Range(1, 5).Select(Function(i) CDbl(steps(i, 3))).ToArray())
+        Assert.AreEqual(1.0R, CDbl(steps(2, 5)))
+        Assert.AreEqual(Math.Exp(-1 / 3.0R), CDbl(steps(3, 5)), 0.000001R)
+        Assert.AreEqual(2.0R, CDbl(steps(5, 3)))
+
+        Dim pooled = Run(data, Settings(TieMethod.Breslow))
+        Assert.AreEqual(1 / 9.0R, Number(pooled, "baseline", 1, 2), 0.000001R)
+        Assert.AreEqual(11 / 18.0R, Number(pooled, "baseline", 3, 2), 0.000001R)
+    End Sub
+
+    <TestMethod>
+    Public Sub TimeZeroAndCoincidentCensorUsePostEventSurvival()
+        Dim data = Range({Row(0, 1, 1, "A"), Row(0, 0, 0, "A"),
+            Row(3, 1, 1, "B"), Row(4, 0, 0, "B"), Row(5, 1, 0, "C"), Row(6, 0, 1, "C")})
+        Dim request = Prediction({"Stratum", "X"}, {Row("A", 1)}, {0.0R, Double.Epsilon})
+        Dim fit = Run(data, Settings(TieMethod.Breslow, stratum:=3).WithPrediction(request))
+        Assert.AreEqual(Math.Exp(-2 / 3.0R), Number(fit, "profile-predictions", 1, 8), 0.000001R)
+        Assert.AreEqual(Number(fit, "profile-predictions", 1, 8), Number(fit, "profile-predictions", 2, 8))
+        Assert.IsFalse(CBool(Cell(fit, "profile-predictions", 1, 9)))
+        Assert.IsTrue(CBool(Cell(fit, "profile-predictions", 2, 9)))
+        Assert.AreEqual(0.0R, Number(fit, "survival-vertices", 1, 3))
+        Assert.AreEqual(0.0R, Number(fit, "survival-vertices", 2, 3))
+        Assert.AreEqual(0.0R, Number(fit, "survival-vertices", 3, 3))
+        Assert.AreEqual(1.0R, Number(fit, "survival-vertices", 2, 5))
+        Assert.AreEqual(Math.Exp(-1 / 3.0R), Number(fit, "survival-vertices", 3, 5), 0.000001R)
+    End Sub
+
+    <TestMethod>
+    Public Sub InvalidProfileRequestsPreserveUsableFitAndBaseline()
+        Dim data = Range({Row(1, 1, 1, "A"), Row(2, 0, 0, "A"), Row(3, 1, 1, "B"),
+            Row(4, 0, 0, "B"), Row(5, 1, 0, "C"), Row(6, 0, 1, "C")})
+        Dim options = Settings(TieMethod.Breslow, stratum:=3)
+        Dim refusals = {
+            New With {.Request = Prediction({"Stratum", "X"}, {Row("a", 0)}, {1.0R}), .Code = "cox.prediction.stratum"},
+            New With {.Request = Prediction({"Stratum", "X"}, {Row("A", Nothing)}, {1.0R}), .Code = "cox.prediction.design"},
+            New With {.Request = Prediction({"Stratum", "X"}, {Row("A", "NaN")}, {1.0R}), .Code = "cox.prediction.design"},
+            New With {.Request = Prediction({"Stratum", "X"}, {Row("A", 2000)}, {1.0R}), .Code = "cox.prediction.precision"},
+            New With {.Request = Prediction({"NotStratum", "X"}, {Row("A", 1)}, {1.0R}), .Code = "cox.prediction.stratum-header"}}
+        For Each refusal In refusals
+            Dim fit = Run(data, options.WithPrediction(refusal.Request))
+            Assert.AreEqual(CoxFitStatus.Converged, fit.FitStatus)
+            Assert.IsNull(fit.WriteBlockReason)
+            Assert.IsTrue(fit.Tables.Any(Function(table) table.Id = "table-cox-baseline"))
+            Assert.IsFalse(fit.Tables.Any(Function(table) table.Id = "table-cox-profile-predictions"))
+            Assert.IsTrue(fit.Document.Artifacts.OfType(Of OutputDiagnosticArtifact)().Any(Function(item) item.Code = refusal.Code), refusal.Code)
+        Next
+        Assert.ThrowsException(Of ArgumentException)(Sub() Prediction({"X"}, {Row(0)}, {Double.PositiveInfinity}))
+    End Sub
+
+    <TestMethod>
+    Public Sub NewProfileUsesFittedFactorPolynomialAndInteractionOrder()
+        Dim rows As New List(Of Object())()
+        Dim candidateValues = {Row(1, "Reference"), Row(2, "Reference"), Row(0, "Active"), Row(1, "Active")}
+        For i = 0 To candidateValues.Length - 1
+            For j = 0 To 2
+                Dim stratum = $"S{i}-{j}"
+                Dim candidateEvent = j < 2
+                rows.Add(Row(If(candidateEvent, 2, 1), If(candidateEvent, 0, 1), 0, stratum, "Reference"))
+                rows.Add(Row(If(candidateEvent, 1, 2), If(candidateEvent, 1, 0), candidateValues(i)(0), stratum, candidateValues(i)(1)))
+            Next
+        Next
+        Dim data = Range(rows.ToArray())
+        data.Rows(0).Add(SpreadsheetCellValue.TextCell("Treatment"))
+        Dim options = Settings(TieMethod.Breslow, stratum:=3)
+        Dim config = options.Model
+        config.PredictorColumnIndices = {2, 4}
+        config.CategoricalColumnIndices = {4}
+        config.FormulaText = "'X' + 'X'^2 + factor('Treatment', ref=1) + 'X':factor('Treatment', ref=1)"
+        options = New CoxAnalysisOptions(config, 1, 3, options.Options)
+        Dim request = Prediction({"Treatment", "Stratum", "X"}, {Row("Active", "S0-0", 3), Row("Reference", "S0-0", 0)}, {1.0R})
+        Dim fit = Run(data, options.WithPrediction(request))
+        Assert.AreEqual(CoxFitStatus.Converged, fit.FitStatus)
+        ' eta(1, reference), eta(2, reference), eta(0, active), eta(1, active) all equal ln(2).
+        ' The linear, quadratic and interaction slopes are 3ln(2)/2, -ln(2)/2 and -ln(2).
+        ' Thus eta(3, active) is -2ln(2), its risk is 1/4, and S0-0 has H0 = 1/3.
+        Assert.AreEqual(1 / 12.0R, Number(fit, "profile-predictions", 1, 7), 0.000002R)
+        Assert.AreEqual(1 / 3.0R, Number(fit, "profile-predictions", 2, 7), 0.000002R)
+    End Sub
+
+    <TestMethod>
+    Public Sub ReceiptRejectsForgedRowsTermsStrataAndProfileTimeSlots()
+        Dim data = Range({Row(1, 1, 1, "A"), Row(2, 0, 0, "A"), Row(3, 1, 1, "B"),
+            Row(4, 0, 0, "B"), Row(5, 1, 0, "C"), Row(6, 0, 1, "C"), Row(7, 0, Nothing, "A")})
+        Dim request = Prediction({"X", "Stratum"}, {Row(1, "A"), Row(0, "B")}, {2.0R, 1.0R, 1.0R})
+        Dim options = Settings(TieMethod.Efron, stratum:=3, residuals:=True).WithPrediction(request)
+        Dim result = Run(data, options)
+        Dim doc = PortableOutputCodec.ReadDocument(PortableOutputCodec.WriteDocument(result.Document))
+        Assert.IsTrue(CoxApplicationService.ValidateArtifactReceipt(result.Input, request, doc))
+        Dim otherTimes = Prediction({"X", "Stratum"}, {Row(1, "A"), Row(0, "B")}, {1.0R, 1.0R, 2.0R})
+        Dim otherStratum = Prediction({"X", "Stratum"}, {Row(1, "C"), Row(0, "B")}, {2.0R, 1.0R, 1.0R})
+        Assert.IsFalse(CoxApplicationService.ValidateArtifactReceipt(result.Input, otherTimes, doc))
+        Assert.IsFalse(CoxApplicationService.ValidateArtifactReceipt(result.Input, otherStratum, doc))
+        Assert.IsFalse(CoxApplicationService.ValidateArtifactReceipt(result.Input, Nothing, doc))
+        Assert.IsFalse(CoxApplicationService.ValidateArtifactReceipt(result.Input, request,
+            ChangeCell(doc, "profile-predictions", 1, 2, 82)))
+        Assert.IsFalse(CoxApplicationService.ValidateArtifactReceipt(result.Input, request,
+            ChangeCell(doc, "profile-predictions", 2, 8, 0.0R)))
+        Assert.IsFalse(CoxApplicationService.ValidateArtifactReceipt(result.Input, request,
+            ChangeCell(doc, "survival-vertices", 2, 3, 1.5R)))
+        Assert.IsFalse(CoxApplicationService.ValidateArtifactReceipt(result.Input, request,
+            ChangeCell(doc, "schoenfeld", 1, 0, 37)))
+        Assert.IsFalse(CoxApplicationService.ValidateArtifactReceipt(result.Input, request,
+            ChangeCell(doc, "observations", 1, 1, 37)))
+        Assert.IsFalse(CoxApplicationService.ValidateArtifactReceipt(result.Input, request,
+            ChangeCell(doc, "exclusions", 1, 0, 37)))
+        Assert.IsFalse(CoxApplicationService.ValidateArtifactReceipt(result.Input, request,
+            ChangeCell(doc, "coefficients", 1, 0, "Other term")))
+    End Sub
+
+    Private Shared Function ChangeCell(document As OutputDocument, key As String, row As Integer, column As Integer, value As Object) As OutputDocument
+        Dim table = document.Artifacts.OfType(Of OutputTableArtifact)().Single(Function(artifact) artifact.Id = "table-cox-" & key)
+        Dim model = table.Model
+        model.Values(row, column) = value
+        Dim changed As New OutputTableArtifact(table.Id, model, table.Caption)
+        Return New OutputDocument(document.Artifacts.Select(Function(artifact) If(artifact.Id = table.Id, changed, artifact)))
+    End Function
+
     <TestMethod>
     Public Sub JointOmissionsAndTiedEventKeysUsePhysicalWorksheetRows()
         Dim data = Range({
@@ -238,6 +404,19 @@ Public Class CoxApplicationServiceTests
         Dim data As New SpreadsheetRangeData With {.StartRow = 35, .StartColumn = 8, .RowCount = rows.Length + 1,
             .ColumnCount = rows(0).Length, .WorkbookId = "workbook", .WorksheetId = "worksheet"}
         data.Rows.Add({"Time", "Status", "X", "Stratum"}.Take(data.ColumnCount).Select(Function(name) SpreadsheetCellValue.TextCell(name)).ToList())
+        AddRows(data, rows)
+        Return data
+    End Function
+
+    Private Shared Function Prediction(headers As String(), rows As Object()(), times As Double()) As CoxPredictionRequest
+        Dim data As New SpreadsheetRangeData With {.StartRow = 80, .StartColumn = 6, .RowCount = rows.Length + 1,
+            .ColumnCount = headers.Length, .WorkbookId = "workbook", .WorksheetId = "profiles", .WorksheetName = "Profiles"}
+        data.Rows.Add(headers.Select(Function(name) SpreadsheetCellValue.TextCell(name)).ToList())
+        AddRows(data, rows)
+        Return New CoxPredictionRequest(New RegressionPredictionRequest(data), times)
+    End Function
+
+    Private Shared Sub AddRows(data As SpreadsheetRangeData, rows As Object()())
         For Each values In rows
             Dim cells As New List(Of SpreadsheetCellValue)
             For Each value In values
@@ -253,6 +432,5 @@ Public Class CoxApplicationServiceTests
             Next
             data.Rows.Add(cells)
         Next
-        Return data
-    End Function
+    End Sub
 End Class

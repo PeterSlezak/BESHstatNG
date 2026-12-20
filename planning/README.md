@@ -4,6 +4,10 @@ The main development and migration plan is [`BESHStatNG_CrossPlatform_MasterPlan
 
 ## Current status — 20 December 2026, Phase 07 opening
 
+The **07.05** candidate uses completed Cox, MMRM and LMM fits for survival
+profiles, directed mixed-model comparisons and keyed diagnostics. Owner
+acceptance and integration remain pending. [Fitted artifact architecture](../docs/architecture/fitted-model-artifacts-office.md)
+
 Peter accepted and integrated **07.04** in commit `fa3418b322c4ea873c27e550c85e7764e6372648`. Office LMM uses the shared fitter for a subject random intercept with Identity residuals. The workflow supports ML and REML, normal and residual-df inference, and available Kenward–Roger inference. Dedicated LMM Satterthwaite and between-within inference require separate scientific work. [LMM Office architecture](../docs/architecture/lmm-office-workflow.md)
 
 Peter accepted and integrated **07.03** in commit `6408ba75616c6c829f84229b97f73c7ea24b6381`. Office MMRM uses the shared fitter for long-format repeated measures with nine covariance structures, estimated means and consented worksheet output. The batch depends on 01.06, 04.05 and 03.03. [MMRM Office architecture](../docs/architecture/mmrm-office-workflow.md)

@@ -35,7 +35,7 @@
         <p id="new-worksheet-cell-error" class="option-error" role="status">@(!State.OutputDraftValid ? Text["OutputCellInvalid"] : null)</p>
         <p class="option-hint">@Text["NewWorksheetHint"]</p>
     }
-    @if (State.Plots.Count > 0)
+    @if (State.Plots.Count > 0 || State.CoxCurvePreview is not null)
     {
         <label for="chart-placement">@Text["ChartPlacement"]</label>
         <select id="chart-placement" value="@State.ChartPlacement.ToString()" disabled="@State.Picking" @onchange="PlacementChanged">

@@ -44,10 +44,31 @@ coefficients. In a treatment-by-visit model, the treatment main-effect test
 uses the reference visit. An equal-weight treatment comparison across visits
 uses a different hypothesis.
 
-Observation tables use the original worksheet rows. The Office fit report
-includes standard estimated means. The controlled change-from-baseline,
-difference-in-change and custom post-hoc controls described below are Windows
-workflows.
+Observation tables use the original worksheet rows. With estimated means
+enabled, **Post-fit result** offers supported directed comparisons from the
+completed fit. Compare two group means at a visit or two visit means in the
+same group. The estimate is the first named profile minus the comparator. Reversing
+direction negates the estimate and reflects the confidence interval while
+retaining the standard error and two-sided p-value.
+
+**Observed design** averages retained rows separately within each profile.
+**Reference grid** evaluates the configured covariate settings and weighting.
+With a treatment-by-visit interaction, an active-minus-control comparison at a
+nonreference visit uses the treatment and interaction columns of the fitted
+design. The comparison table gives the expanded contrast vector, alpha,
+ordinary model-based variance and the selected inference variance, including
+the available Kenward–Roger adjustment and contrast-specific degrees of
+freedom. Inference uses the full coefficient covariance. A withheld interval
+or p-value remains blank. Single contrasts are unadjusted. A group and visit
+combination with no supported profile cannot enter a comparison. The pane
+precomputes up to 96 directed comparisons from the captured axes.
+
+The shared Kenward–Roger method supplies its own contrast denominator df.
+In the incomplete treatment-by-visit review control, its observed-design
+denominator was about 74.91656. R mmrm gave about 74.91959 at the same fitted
+covariance. The difference exceeded the review tolerance of 0.0005 for df.
+The adjusted variance, interval and two-sided p passed their comparison
+tolerances. The owner review retains this numerical qualification.
 
 Choose **Write** to inspect the exact worksheet destination and give consent.
 Changing only the destination keeps the fit and requires a fresh inspection.
@@ -70,12 +91,16 @@ standard errors are about 0.081649658 and 0.115470054. REML gives variance 0.03.
 | S3 | 0 | 1.1 |
 | S3 | 1 | 2.9 |
 
-For the second control, use an intercept, categorical Visit with reference 0,
-Unstructured covariance and REML. Use model-based inference for the first
-comparison. The two visit means are 3 and 5, with a Visit coefficient of 2.
+For the second control, select Subject and numeric Visit as the covariance
+roles. Set Y as response and add Visit as a categorical fixed predictor with
+reference 0. Keep the intercept, select Unstructured, REML and **Residual DF**,
+and enable estimated means. Run the fit. Under **Post-fit result**, choose
+Visit 1 minus Visit 0. The two visit means are 3 and 5, with a change of 2.
 The residual cross-product matrix has diagonal 10 and 18 and off-diagonal
 12. Divide it by 3 for REML and by 4 for ML. The REML model-based variance of
-the Visit coefficient is 1/3.
+the change is 1/3 and the residual denominator df is 6. Switch the comparison
+to Visit 0 minus Visit 1 to inspect the reversed direction in the same fit.
+Choose **Write**, inspect the destination and confirm.
 
 | Subject | Visit | Y |
 |---|---:|---:|
@@ -91,6 +116,9 @@ the Visit coefficient is 1/3.
 The [base R example](../assets/data/mmrm-worked.R) and
 [Python example](../assets/data/mmrm-worked.py) calculate both controls
 directly from the observations.
+The [post-fit R control](../assets/data/post-fit-worked.R) and
+[post-fit Python control](../assets/data/post-fit-worked.py) also calculate the
+directed confidence intervals and p-values.
 
 ## Windows workflow notes
 

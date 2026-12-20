@@ -128,6 +128,13 @@ Public NotInheritable Class MmrmApplicationService
     Private Sub New()
     End Sub
 
+    Public Shared Function ValidateArtifactReceipt(input As PreparedMmrmInput, document As OutputDocument) As Boolean
+        If input Is Nothing Then Return False
+        Dim options = input.Options.Report
+        Return MixedModelArtifactReceipt.Matches(input.Model, input.Roles, input.Request(input.Options), options,
+            input.ExcludedRowIds, document, MmrmSupplementalTables.GetGroup(input, options))
+    End Function
+
     Public Shared Function Prepare(input As SpreadsheetRangeSetData, options As MmrmAnalysisOptions,
                                    Optional cancellation As CancellationToken = Nothing) As SpreadsheetTypedParseResult(Of PreparedMmrmInput)
         cancellation.ThrowIfCancellationRequested()

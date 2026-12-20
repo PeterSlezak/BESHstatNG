@@ -159,7 +159,7 @@ methods:
   analysisId: survival.cox-ph
   title: Cox Regression
   slug: cox-regression
-  short: "**Includes:** Cox proportional hazards model, Tie handling: Breslow, Efron, Exact, categorical factors, polynomial terms, continuous and categorical-factor interactions, optional starting values, robust variance (optional), residuals + PH score test (optional), baseline + adjusted survival curves.  \nFit a proportional hazards model to time-to-event data and report hazard ratios with diagnostics."
+  short: "**Includes:** Cox proportional hazards model, Tie handling: Breslow, Efron, Exact, categorical factors, polynomial terms, continuous and categorical-factor interactions, optional starting values, robust variance (optional), residuals + PH score test (optional), baseline + adjusted survival curves.  \nFit a proportional hazards model to time-to-event data and report hazard ratios with diagnostics. Office fitted artifacts include baseline and captured-profile survival tables and bounded step curves."
   ribbonIds:
   - btm6_3Cox
   - btm7_5Cox
@@ -660,7 +660,7 @@ methods:
   analysisId: regression.mmrm
   title: Mixed Models for Repeated Measures (MMRM)
   slug: mixed-models-for-repeated-measures-mmrm
-  short: "**Includes:** Gaussian MMRM, ML / REML, subject-level residual covariance structures, Satterthwaite and Kenward-Roger inference, LS-means, contrasts, change from baseline, reference-grid estimated marginal means, diagnostics, and worksheet UDFs.  \nFit a marginal repeated-measures model for continuous longitudinal outcomes and estimate visit-specific means and treatment differences."
+  short: "**Includes:** Gaussian MMRM, ML / REML, subject-level residual covariance structures, Satterthwaite and Kenward-Roger inference, LS-means, contrasts, change from baseline, reference-grid estimated marginal means, diagnostics, and worksheet UDFs.  \nFit a marginal repeated-measures model for continuous longitudinal outcomes and estimate visit-specific means and treatment differences. Office can select a supported directed post-fit comparison from the completed fit."
   ribbonIds:
   - btm7_9MMRM
   onActions:
@@ -675,7 +675,7 @@ methods:
   analysisId: regression.lmm
   title: Linear Mixed Models (LMM)
   slug: linear-mixed-models-lmm
-  short: "**Includes:** Gaussian linear mixed models, ML / REML, fixed effects with categorical factors, polynomial terms and interactions, random intercepts, random slopes and random-effect interactions, G-side covariance structures (RI, RI+slope, ID, VC/Diag, CS, CSH, AR1, ARH1, TOEP, TOEPH, Unstructured), optional R-side residual covariance structures, normal, residual-df and Kenward-Roger inference, fitted values/residuals, BLUPs, covariance/correlation output, diagnostics and trace output.  \nFit subject- or cluster-level random-effects models for continuous outcomes, including random-intercept, random-slope and richer mixed-model specifications."
+  short: "**Includes:** Gaussian linear mixed models, ML / REML, fixed effects with categorical factors, polynomial terms and interactions, random intercepts, random slopes and random-effect interactions, G-side covariance structures (RI, RI+slope, ID, VC/Diag, CS, CSH, AR1, ARH1, TOEP, TOEPH, Unstructured), optional R-side residual covariance structures, normal, residual-df and Kenward-Roger inference, fitted values/residuals, BLUPs, covariance/correlation output, diagnostics and trace output.  \nFit subject- or cluster-level random-effects models for continuous outcomes, including random-intercept, random-slope and richer mixed-model specifications. Office random-intercept output includes keyed diagnostics and a fixed-effect population mean."
   ribbonIds:
   - btm7_10LMM
   onActions:

@@ -53,6 +53,57 @@ Public Class LmmApplicationServiceTests
         StringAssert.Contains(CStr(Table(fit, "exclusions")(1, 1)), "Subject")
     End Sub
 
+    <TestMethod>
+    Public Sub ShiftedRowsKeepEveryConditionalPredictionAndPopulationMeanSeparate()
+        Dim range = MakeRange({Row(5, "S4", 4, 0), Row(5, "S2", 2, 1), Row(4, "S3", 3, 0), Row(1, "S1", 1, 0),
+            Row(8, "S4", 4, 1), Row(2, "S1", 1, 1), Row(99, Nothing, 7, 0), Row(2, "S2", 2, 0),
+            Row(5, "S3", 3, 1)}, "Y", "Subject", "Visit", "Time")
+        range.StartRow = 180
+        range.StartColumn = 7
+        Dim basis = Settings(visit:=2)
+        Dim model = basis.Model
+        model.PredictorColumnIndices = {3}
+        model.FormulaText = "'Time'"
+        Dim fit = LmmApplicationService.RunRangeSet(Ranges(range), New LmmAnalysisOptions(model, 1, 2, basis.Options, basis.Report))
+        Assert.AreEqual("Converged", fit.FitStatus, fit.WriteBlockReason)
+        Assert.IsTrue(LmmApplicationService.ValidateArtifactReceipt(fit.Input, fit.Document))
+        Dim observations = Table(fit, "observations")
+        Dim subjectOrder = {"S4", "S2", "S3", "S1", "S4", "S1", "S2", "S3"}
+        Dim visitLabels = {4, 2, 3, 1, 4, 1, 2, 3}
+        Dim timeOrder = {0, 1, 0, 0, 1, 1, 0, 1}
+        Dim outcomeOrder = {5, 5, 4, 1, 8, 2, 2, 5}
+        Dim worksheetRows = {181, 182, 183, 184, 185, 186, 188, 189}
+        Dim offsets As New Dictionary(Of String, Double) From {
+            {"S1", -30.0R / 13}, {"S2", -6.0R / 13}, {"S3", 6.0R / 13}, {"S4", 30.0R / 13}
+        }
+        For i = 0 To subjectOrder.Length - 1
+            Dim marginal = 3.0R + 2.0R * timeOrder(i)
+            Dim conditional = marginal + offsets(subjectOrder(i))
+            Assert.AreEqual(worksheetRows(i), CInt(observations(i + 1, 0)))
+            Assert.AreEqual(subjectOrder(i), observations(i + 1, Column(observations, "Subject")))
+            Assert.AreEqual(CDbl(visitLabels(i)), CDbl(observations(i + 1, Column(observations, "Visit"))))
+            AssertVarianceScale(marginal, CDbl(observations(i + 1, Column(observations, "Fitted marginal"))))
+            AssertVarianceScale(conditional, CDbl(observations(i + 1, Column(observations, "Fitted conditional"))))
+            AssertVarianceScale(outcomeOrder(i) - marginal, CDbl(observations(i + 1, Column(observations, "Residual marginal"))))
+            AssertVarianceScale(outcomeOrder(i) - conditional, CDbl(observations(i + 1, Column(observations, "Residual conditional"))))
+        Next
+        Dim predictions = Table(fit, "random-effects")
+        For i = 1 To predictions.GetLength(0) - 1
+            AssertVarianceScale(offsets(CStr(predictions(i, 0))), CDbl(predictions(i, 1)))
+        Next
+        Dim mean = Table(fit, "population-mean-0")
+        Dim measures = Enumerable.Range(1, mean.GetLength(0) - 1).ToDictionary(Function(i) CStr(mean(i, 0)), Function(i) mean(i, 1))
+        Assert.AreEqual(4.0R, CDbl(measures("Estimate")), 0.000002R)
+        Assert.AreEqual(False, measures("Subject BLUP applied"))
+        Assert.AreEqual("Available", measures("Status"))
+        Dim replacement = fit.Tables.Single(Function(tableOutput) tableOutput.Id = "table-lmm-observations")
+        Dim forged = replacement.Model
+        forged.Values(1, 0) = forged.Values(2, 0)
+        Dim document As New OutputDocument(fit.Document.Artifacts.Select(Function(artifact) If(artifact.Id = replacement.Id,
+            New OutputTableArtifact(replacement.Id, forged, replacement.Caption), artifact)))
+        Assert.IsFalse(LmmApplicationService.ValidateArtifactReceipt(fit.Input, document))
+    End Sub
+
     <DataTestMethod>
     <DataRow("Satterthwaite")>
     <DataRow("Between-within DF")>

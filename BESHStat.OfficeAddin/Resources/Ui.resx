@@ -1095,4 +1095,20 @@
   <data name="lmm.tests.reference-coded" xml:space="preserve"><value>Kenward–Roger term tests group expanded coefficients. With interactions, the main effects use the reference levels and zero-valued covariates.</value></data>
   <data name="lmm.term-inference-unavailable" xml:space="preserve"><value>Some Kenward–Roger term inference values are unavailable. Affected cells are blank.</value></data>
   <data name="lmm.variance-boundary" xml:space="preserve"><value>The fitted random-intercept variance is at the zero boundary.</value></data>
+  <data name="CoxProfileOptions" xml:space="preserve"><value>Survival profiles</value></data>
+  <data name="CoxProfileRange" xml:space="preserve"><value>Profile range (optional)</value></data>
+  <data name="CoxPredictionTimes" xml:space="preserve"><value>Prediction times</value></data>
+  <data name="CoxProfileHint" xml:space="preserve"><value>Use the fitted predictor headers and the exact stratum label under its original header. Separate times with spaces and use a decimal point. The order and repeated times are retained. Run again after changing the profile range or times.</value></data>
+  <data name="cox.prediction.times" xml:space="preserve"><value>Enter 1 to 512 finite nonnegative times, separated by spaces.</value></data>
+  <data name="CoxBaseline" xml:space="preserve"><value>Baseline</value></data>
+  <data name="CoxAllProfiles" xml:space="preserve"><value>All captured profiles</value></data>
+  <data name="CoxProfileNumber" xml:space="preserve"><value>Profile {0}</value></data>
+  <data name="CoxTimeAxis" xml:space="preserve"><value>Time</value></data>
+  <data name="CoxSurvivalCurve" xml:space="preserve"><value>Fitted Cox survival curve</value></data>
+  <data name="FittedArtifactChoice" xml:space="preserve"><value>Post-fit result</value></data>
+  <data name="FittedModelReport" xml:space="preserve"><value>Fit report</value></data>
+  <data name="FittedArtifactHint" xml:space="preserve"><value>This selection uses the completed fit. Inspect the new output before confirming a write.</value></data>
+  <data name="LmmFittedObservations" xml:space="preserve"><value>Fitted values and residuals by worksheet row</value></data>
+  <data name="PostFitEstimateOnly" xml:space="preserve"><value>{0} (estimate only)</value></data>
+  <data name="PostFitStale" xml:space="preserve"><value>Choose a result from the current fit and inspect the output again.</value></data>
 </root>

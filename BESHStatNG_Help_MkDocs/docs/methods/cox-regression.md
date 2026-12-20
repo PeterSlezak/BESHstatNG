@@ -41,6 +41,21 @@ residuals use event rows and one column per expanded coefficient when those
 values can be identified. The native PH score diagnostic has its own method
 and availability.
 
+The fitted baseline evaluates the profile with all expanded covariates zero.
+Its risk denominators use the fitted coefficients. Exact coefficient fits use
+the Breslow baseline approximation. Each stratum has its own cumulative
+hazard and survival table. An event-free stratum has zero cumulative hazard.
+
+For new profiles, select **Profile range** under **Survival profiles**. Use
+the original predictor headers and the exact fitted stratum label under its
+original header. Enter nonnegative times separated by spaces. The prediction
+table preserves the supplied profile order, time order and repeat slots.
+The curve uses ordered step vertices. Prediction beyond a stratum's last
+observation carries the terminal survival value and is flagged. It provides
+no evidence of survival after follow-up. The prediction tables have no
+uncertainty bands. Changing the profile range or requested times requires a
+new run. After Run, choose a captured profile to inspect it using the same fit.
+
 The results distinguish invalid input from an unsuccessful fit and report
 the fit status alongside any available descriptive information. A failed
 fit cannot be written. For a successful fit, **Write** inspects the chosen
@@ -64,9 +79,25 @@ about −1.90954 to −3.70130. The coefficient is the same in this particular e
 | 5 | 1 | 0 | C |
 | 6 | 0 | 1 | C |
 
+For a prediction, paste these profiles separately, for example at H1:I3.
+
+| X | Stratum |
+|---:|:---|
+| 0 | A |
+| 1 | A |
+
+Set **Profile range** to that rectangle and **Prediction times** to
+`1 0 1 2`. Select **Run analysis**, then pick Profile 2 under **Post-fit
+result**. At time 0 both profiles have survival 1. At time 1, Profile 1 has
+cumulative hazard 1/3 and survival `exp(-1/3)`. Profile 2 has cumulative
+hazard 2/3 and survival `exp(-2/3)`. The first and third slots repeat the
+same time. Inspect the target sheet and confirm to write the selected output.
+
 For control B, select X as the only predictor and request model-based
 covariance. The coefficient is zero and the hazard ratio is 1. The variance
 is 2 under Breslow and Efron and 3 under Exact.
+The first baseline jump is 1/2 for Breslow, 7/12 for Efron and 1/2 for
+the Exact-fit Breslow baseline.
 
 | Time | Status | X |
 |---:|---:|---:|
@@ -78,6 +109,9 @@ is 2 under Breslow and Efron and 3 under Exact.
 Run the examples with the [R script](../assets/data/cox-worked.R) or the
 [Python risk-set calculation](../assets/data/cox-worked.py). The R example
 disables automatic merging of near-equal times.
+The [post-fit R control](../assets/data/post-fit-worked.R) and
+[post-fit Python control](../assets/data/post-fit-worked.py) reproduce the
+fitted baseline jumps and ordered time slots.
 
 ## Windows workflow boundaries and limitations
 

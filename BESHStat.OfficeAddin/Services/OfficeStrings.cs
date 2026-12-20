@@ -70,6 +70,19 @@ public sealed class OfficeStrings : IDisposable
             ? SlovakResources.GetString("preview." + table.Id, CultureInfo.InvariantCulture) ?? table.Caption
             : table.Caption;
 
+    public string FittedArtifactLabel(FittedArtifactChoice choice)
+    {
+        var label = choice.Kind switch
+        {
+            "CoxProfiles" => this["CoxAllProfiles"],
+            "CoxProfile" => Format("CoxProfileNumber", choice.Label),
+            "LmmObservations" => this["LmmFittedObservations"],
+            "LmmRandomEffects" => this["LmmRandomEffects"],
+            _ => choice.Label
+        };
+        return choice.InferenceAvailable ? label : Format("PostFitEstimateOnly", label);
+    }
+
     public string InputIssueMessage(string code, string fallback)
     {
         const string excelErrorPrefix = "The source contains a spreadsheet error (";
@@ -214,6 +227,8 @@ public sealed class OfficeStrings : IDisposable
         "cox.worker.timeout" => "CoxWorkerTimeout",
         "cox.worker.busy" => "Wait",
         "cox.worker.input-budget" => "CoxWorkerBudget",
+        "cox.prediction.times" => "cox.prediction.times",
+        "analysis.post-fit-stale" => "PostFitStale",
         _ when code.StartsWith("cox.worker.", StringComparison.Ordinal) => "AnalysisWorkerFailure",
         MmrmAnalysisResult.UnsafeWriteCode => MmrmAnalysisResult.UnsafeWriteCode,
         "mmrm.worker.startup" or "mmrm.worker.version" => "AnalysisWorkerStartup",

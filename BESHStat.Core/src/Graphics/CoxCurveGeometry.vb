@@ -19,4 +19,24 @@ Public NotInheritable Class CoxCurveGeometry
     Public Shared Function Snapshot(values As Double()) As Double()
         Return DirectCast(values.Clone(),Double())
     End Function
+
+    ''' <summary>Time, survival and cumulative hazard vertices for the native Cox step curve.</summary>
+    Public Shared Function StepVertices(baseline As Double(,)) As Double(,)
+        Dim count = baseline.GetLength(0)
+        Dim vertices(2 * count, 2) As Double
+        vertices(0, 1) = 1.0R
+        For row = 0 To count - 1
+            Dim left = 2 * row + 1
+            If baseline.GetLength(1) > 0 Then
+                vertices(left, 0) = baseline(row, 0)
+                vertices(left + 1, 0) = baseline(row, 0)
+            End If
+            vertices(left, 1) = vertices(left - 1, 1)
+            vertices(left, 2) = vertices(left - 1, 2)
+            For column = 1 To baseline.GetLength(1) - 1
+                vertices(left + 1, column) = baseline(row, column)
+            Next
+        Next
+        Return vertices
+    End Function
 End Class

@@ -11,13 +11,64 @@ internal static class SurvivalWorksheetPlots
     private static readonly string[] Colors =
         ["#1e5d91", "#a33536", "#29734f", "#68469c", "#93591a", "#007178", "#af3476", "#525862"];
 
+    private sealed record CurveSeries(string Name, string Group, int GroupOrdinal, KaplanMeierSeriesRole Role,
+        IReadOnlyList<double> Times, IReadOnlyList<double?> Probabilities);
+
     internal static BlockedPlotPreview? Preview(OutputPlotArtifact artifact, KaplanMeierPlotArtifactData curve, OfficeStrings? strings)
     {
         var settings = curve.Options;
-        var series = curve.Geometry;
+        var unitsKey = "SurvivalUnit_" + settings.XUnits;
+        var localizedUnits = strings?[unitsKey];
+        var units = localizedUnits is null || localizedUnits == unitsKey ? settings.XUnits : localizedUnits;
+        var timeTitle = strings?.Format("SurvivalTimeAxis", units) ?? $"Time ({units})";
+        var title = settings.DisplayTitle && !string.IsNullOrWhiteSpace(settings.Title) ? settings.Title : artifact.Caption;
+        var description = artifact.Description.Length > 0 ? artifact.Description : artifact.Caption;
+        var series = curve.Geometry.Select(item => new CurveSeries(item.Name, item.Group, item.GroupOrdinal,
+            item.Role, item.Times, item.Probabilities)).ToArray();
+        return Render(artifact.Id, title, description, series, settings.DisplayTitle ? settings.Title : null,
+            settings.ShowLegend, curve.Stratified, timeTitle, strings);
+    }
+
+    internal static BlockedPlotPreview? PreviewCox(OutputTableArtifact table, OfficeStrings? strings)
+    {
+        var model = table.Model;
+        if (model.ColumnCount != 6 || model.TitleRows != 0 || model.HeaderTopRows != 1 || model.RowCount > 5001)
+            return null;
+        var series = new List<CurveSeries>();
+        var points = Enumerable.Range(1, model.RowCount - model.FooterRows - 1).Select(row => (
+            Profile: Convert.ToInt32(model.Values[row, 0], CultureInfo.InvariantCulture),
+            Stratum: model.Values[row, 1] as string ?? "",
+            Vertex: Convert.ToInt32(model.Values[row, 2], CultureInfo.InvariantCulture),
+            Time: Convert.ToDouble(model.Values[row, 3], CultureInfo.InvariantCulture),
+            Survival: Convert.ToDouble(model.Values[row, 5], CultureInfo.InvariantCulture)));
+        foreach (var group in points.GroupBy(point => (point.Profile, point.Stratum)))
+        {
+            if (series.Count == Colors.Length) return null;
+            var vertices = group.ToArray();
+            for (var index = 0; index < vertices.Length; index++)
+            {
+                var vertex = vertices[index];
+                if (vertex.Vertex != index + 1 || !double.IsFinite(vertex.Time) || vertex.Time < 0 ||
+                    !double.IsFinite(vertex.Survival) || vertex.Survival is < 0 or > 1 ||
+                    index > 0 && (vertex.Time < vertices[index - 1].Time || vertex.Survival > vertices[index - 1].Survival))
+                    return null;
+            }
+            var label = group.Key.Profile == 0 ? strings?["CoxBaseline"] ?? "Baseline"
+                : strings?.Format("CoxProfileNumber", group.Key.Profile) ?? $"Profile {group.Key.Profile}";
+            label = group.Key.Stratum.Length > 0 ? $"{label} · {group.Key.Stratum}" : label;
+            series.Add(new(label, label, series.Count, KaplanMeierSeriesRole.Survival,
+                vertices.Select(point => point.Time).ToArray(), vertices.Select(point => (double?)point.Survival).ToArray()));
+        }
+        var title = strings?["CoxSurvivalCurve"] ?? "Fitted Cox survival";
+        return Render("plot-cox-survival", title, title, series, title, true, false, strings?["CoxTimeAxis"] ?? "Time", strings);
+    }
+
+    private static BlockedPlotPreview? Render(string id, string title, string description, IReadOnlyList<CurveSeries> series,
+        string? displayTitle, bool showLegend, bool pooledWithinGroups, string timeTitle, OfficeStrings? strings)
+    {
         var groups = series.Where(item => item.Role == KaplanMeierSeriesRole.Survival).ToArray();
         if (groups.Length == 0) return null;
-        var legend = settings.ShowLegend && groups.Length > 1;
+        var legend = showLegend && groups.Length > 1;
         var hasCensors = series.Any(item => item.Role == KaplanMeierSeriesRole.Censor && item.Times.Count > 0);
         var hasBounds = series.Any(item => (item.Role is KaplanMeierSeriesRole.LowerConfidence or KaplanMeierSeriesRole.UpperConfidence) &&
             item.Probabilities.Any(value => value.HasValue));
@@ -25,23 +76,17 @@ internal static class SurvivalWorksheetPlots
         if (!double.IsFinite(xMaximum) || xMaximum < 0) return null;
         var allAtOrigin = xMaximum == 0;
         if (allAtOrigin) xMaximum = 1;
-        var unitsKey = "SurvivalUnit_" + settings.XUnits;
-        var localizedUnits = strings?[unitsKey];
-        var units = localizedUnits is null || localizedUnits == unitsKey ? settings.XUnits : localizedUnits;
-        var timeTitle = strings?.Format("SurvivalTimeAxis", units) ?? $"Time ({units})";
         var probabilityTitle = strings?["SurvivalProbability"] ?? "Survival probability";
         var censorTitle = strings?["SurvivalCensorMarkers"] ?? "Censoring marks";
         var confidenceTitle = strings?["SurvivalConfidenceLines"] ?? "Confidence limits";
         var pooledTitle = strings?["SurvivalPooledCurve"] ?? "Observed curves pooled within groups";
-        var title = settings.DisplayTitle && !string.IsNullOrWhiteSpace(settings.Title) ? settings.Title : artifact.Caption;
-
         const int width = 780, left = 73, right = 744;
-        var titleLines = settings.DisplayTitle ? Wrap(settings.Title, 78) : [];
+        var titleLines = displayTitle is not null ? Wrap(displayTitle, 78) : [];
         var top = 43 + 17 * Math.Max(0, titleLines.Length - 1);
         var bottom = top + 290;
         var legendRows = legend ? groups.Chunk(3).Select(row => row.Select(item => Wrap(item.Group, 22)).ToArray()).ToArray() : [];
         var height = bottom + 69 + legendRows.Sum(row => 9 + 17 * row.Max(lines => lines.Length)) +
-            (hasCensors || hasBounds ? 22 : 0) + (curve.Stratified ? 22 : 0);
+            (hasCensors || hasBounds ? 22 : 0) + (pooledWithinGroups ? 22 : 0);
         if (height > BlockedWorksheetPlots.MaximumDimension) return null;
         double X(double value) => left + (right - left) * (value / xMaximum);
         double Y(double value) => bottom - (bottom - top) * value;
@@ -136,24 +181,23 @@ internal static class SurvivalWorksheetPlots
         }
         var note = string.Join("  ·  ", new[] { hasCensors ? "+ " + censorTitle : "", hasBounds ? "– – " + confidenceTitle : "" }
             .Where(item => item.Length > 0));
-        if (note.Length > 0) Label(left, height - (curve.Stratified ? 34 : 12), note, "start");
-        if (curve.Stratified) Label(left, height - 12, pooledTitle, "start");
+        if (note.Length > 0) Label(left, height - (pooledWithinGroups ? 34 : 12), note, "start");
+        if (pooledWithinGroups) Label(left, height - 12, pooledTitle, "start");
         svg.Append("</svg>");
         if (svg.Length > 2_000_000) return null;
-        var description = artifact.Description.Length > 0 ? artifact.Description : artifact.Caption;
-        if (curve.Stratified) description += ". " + pooledTitle;
-        return new(artifact.Id, title, description, svg.ToString(), width, height)
+        if (pooledWithinGroups) description += ". " + pooledTitle;
+        return new(id, title, description, svg.ToString(), width, height)
         {
-            Scatter = curve.Stratified ? null : EligibleNative(series, settings, legend, hasCensors, hasBounds, allAtOrigin, xMaximum, timeTitle, probabilityTitle)
+            Scatter = pooledWithinGroups ? null : EligibleNative(series, displayTitle is not null, legend, hasCensors, hasBounds, allAtOrigin, xMaximum, timeTitle, probabilityTitle)
         };
     }
 
-    private static NativeWorksheetScatter? EligibleNative(IReadOnlyList<SurvivalCurveSeries> series, SurvivalOptions settings,
+    private static NativeWorksheetScatter? EligibleNative(IReadOnlyList<CurveSeries> series, bool displayTitle,
         bool legend, bool hasCensors, bool hasBounds, bool allAtOrigin, double maximum, string xTitle, string yTitle)
     {
         // Current native charts always show the title and use a series-count legend.
         // Their marker and gap semantics differ from the survival presentation.
-        if (!settings.DisplayTitle || hasCensors || hasBounds || allAtOrigin || legend != (series.Count > 1) ||
+        if (!displayTitle || hasCensors || hasBounds || allAtOrigin || legend != (series.Count > 1) ||
             series.Count > Colors.Length || series.Sum(item => item.Times.Count) > 5000 ||
             series.Any(item => item.Role != KaplanMeierSeriesRole.Survival || item.Times.Count < 2 ||
                 item.Times.Any(time => time > 0 && !double.IsNormal(time)) ||
@@ -164,7 +208,7 @@ internal static class SurvivalWorksheetPlots
                 Colors[item.GroupOrdinal], true, false, false)).ToArray()) { YMajor = 0.2 };
     }
 
-    private static int DrawOrder(SurvivalCurveSeries series) => series.Role switch
+    private static int DrawOrder(CurveSeries series) => series.Role switch
     {
         KaplanMeierSeriesRole.Survival => 1,
         KaplanMeierSeriesRole.Censor => 2,

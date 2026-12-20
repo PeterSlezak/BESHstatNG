@@ -17,11 +17,17 @@ Public NotInheritable Class CoxAnalysisOptions
 
     Public Sub New(model As SpreadsheetModelParseOptions, statusColumn As Integer, stratumColumn As Integer,
                    options As CoxOptions, Optional starts As Double() = Nothing)
+        Me.New(model, statusColumn, stratumColumn, options, starts, Nothing)
+    End Sub
+
+    Private Sub New(model As SpreadsheetModelParseOptions, statusColumn As Integer, stratumColumn As Integer,
+                    options As CoxOptions, starts As Double(), prediction As CoxPredictionRequest)
         _model = CopyModel(If(model, New SpreadsheetModelParseOptions With {.IncludeIntercept = False}))
         Me.StatusColumn = statusColumn
         Me.StratumColumn = stratumColumn
         _options = If(options, New CoxOptions()).Copy()
         _starts = If(starts Is Nothing, Nothing, DirectCast(starts.Clone(), Double()))
+        Me.Prediction = prediction
     End Sub
 
     Public Shared Function Defaults() As CoxAnalysisOptions
@@ -47,6 +53,11 @@ Public NotInheritable Class CoxAnalysisOptions
             Return If(_starts Is Nothing, Nothing, DirectCast(_starts.Clone(), Double()))
         End Get
     End Property
+    Public ReadOnly Property Prediction As CoxPredictionRequest
+
+    Public Function WithPrediction(request As CoxPredictionRequest) As CoxAnalysisOptions
+        Return New CoxAnalysisOptions(_model, StatusColumn, StratumColumn, _options, _starts, request)
+    End Function
 
     Friend Function SameDesign(other As CoxAnalysisOptions) As Boolean
         If other Is Nothing Then Return False
@@ -113,6 +124,7 @@ Friend NotInheritable Class CoxRangeRoles
             New RegressionVector(statusName, statusValues.ToArray(), rows),
             strata:=If(Stratum < 0, Nothing, New SurvivalLabels(stratumName, SurvivalApplicationService.CategoryLabels(strata), rows)))
         Effects = RegressionEffectModel.FromProjection(spec.EffectItems, spec.TermSpecs, False)
+        model.PredictionDesign = New RegressionPredictionDesign(Effects, keys, Nothing, True, False, False)
         Me.Keys = keys.ToArray()
         Omissions = omitted.AsReadOnly()
         Dim references As New Dictionary(Of Integer, Double)
@@ -238,6 +250,12 @@ Public NotInheritable Class CoxApplicationService
         Return New SpreadsheetValidationReport(issues)
     End Function
 
+    ''' <summary>Checks a captured Cox document against the originating fitted design and profile request.</summary>
+    Public Shared Function ValidateArtifactReceipt(input As PreparedCoxInput, request As CoxPredictionRequest, document As OutputDocument,
+                                                   Optional cancellation As CancellationToken = Nothing) As Boolean
+        Return CoxArtifactReceipt.Validate(input, request, document, cancellation)
+    End Function
+
     Public Shared Function RunRangeSet(input As SpreadsheetRangeSetData, options As CoxAnalysisOptions,
                                        Optional cancellation As CancellationToken = Nothing) As CoxAnalysisResult
         Return RunPrepared(Prepare(input, options, cancellation), options, cancellation)
@@ -263,7 +281,9 @@ Public NotInheritable Class CoxApplicationService
         Dim fitOptions = intent.Options
         Dim records = CoxWorkflowPolicy.BuildExpandedRecords(intent.Input, intent.Expanded.Data)
         Dim assessment = CoxFitAvailability.AssessDesign(records, input.Model.MatrixRank, fitOptions.Ties, cancellation)
-        If assessment <> CoxFitStatus.Converged Then Return CoxAnalysisResult.Create(input, fitOptions, records, assessment, Nothing, Nothing, cancellation)
+        If assessment <> CoxFitStatus.Converged Then
+            Return CoxAnalysisResult.Create(input, fitOptions, records, assessment, Nothing, Nothing, cancellation, options.Prediction)
+        End If
 
         Dim model = intent.CreateAcquiredModel(records)
         ' Collect keyed diagnostics after the fit so diagnostic failures cannot discard valid coefficients.
@@ -287,7 +307,7 @@ Public NotInheritable Class CoxApplicationService
                 status = CoxFitStatus.SingularInformation
             End Try
             cancellation.ThrowIfCancellationRequested()
-            Return CoxAnalysisResult.Create(input, fitOptions, records, status, fit, model, cancellation)
+            Return CoxAnalysisResult.Create(input, fitOptions, records, status, fit, model, cancellation, options.Prediction)
         End Using
     End Function
 

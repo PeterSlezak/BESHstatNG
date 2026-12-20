@@ -31,6 +31,7 @@ Public NotInheritable Class MmrmAnalysisResult
         Dim reason As String = failure
         Dim status As String = If(failure Is Nothing, "Converged", "FitFailed")
         Dim inferenceAvailable As Boolean = False
+        Dim comparisons As MixedModelPostFitComparisons = Nothing
         If fit IsNot Nothing Then
             If Not fit.Converged OrElse fit.Interrupted Then
                 status = If(fit.Interrupted, "Interrupted", "NonConverged")
@@ -58,7 +59,7 @@ Public NotInheritable Class MmrmAnalysisResult
         If fit IsNot Nothing AndAlso fit.Beta IsNot Nothing AndAlso fit.Beta.Length = input.Model.DesignColumnCount Then
             If inferenceAvailable Then
                 fit.RequireRequestedLinearInference = True
-                Dim supplemental = MmrmSupplementalTables.Create(input, fit, request, options, cancellation)
+                Dim supplemental = MmrmSupplementalTables.Create(input, fit, request, options, cancellation, comparisons)
                 If fit.AdditionalResultTables Is Nothing Then fit.AdditionalResultTables = New List(Of ResultTable)()
                 fit.AdditionalResultTables.AddRange(supplemental.LegacyTables())
                 For Each supplementalWarning In supplemental.Document.Warnings
@@ -125,6 +126,11 @@ Public NotInheritable Class MmrmAnalysisResult
         Dim summary As New List(Of OutputArtifact)
         AddFitSummary(summary, input, request, options, fit, status, inferenceAvailable)
         artifacts.InsertRange(0, summary)
+        If reason IsNot Nothing OrElse comparisons Is Nothing Then
+            comparisons = MixedModelPostFitComparisons.Unavailable("mmrm", "fit-unavailable",
+                "A verified completed MMRM fit is required for post-fit comparisons.")
+        End If
+        comparisons.AppendTo(artifacts)
         If reason IsNot Nothing Then
             AddDiagnostic(artifacts, "fit.unavailable", reason)
             artifacts.Add(New OutputDiagnosticArtifact("mmrm-unsafe-write", OutputDiagnosticSeverity.Fault, UnsafeWriteCode, reason, "fit"))

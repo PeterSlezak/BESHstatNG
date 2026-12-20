@@ -10,6 +10,7 @@ public sealed class CoxOptionDraft : RegressionModelOptionDraft
     private CoxOptions settings;
     private int status = -1, stratum = -1;
     private string iterations, epsilon, starts;
+    private string predictionTimesText = "";
     private (long Draft, int Status, int Stratum) coefficientDesign;
     private IReadOnlyList<string> coefficients = [];
 
@@ -76,6 +77,20 @@ public sealed class CoxOptionDraft : RegressionModelOptionDraft
     public string Iterations { get => iterations; set => SetChoice(ref iterations, value); }
     public string Epsilon { get => epsilon; set => SetChoice(ref epsilon, value); }
     public string Starts { get => starts; set => SetChoice(ref starts, value); }
+    public string PredictionTimesText { get => predictionTimesText; set => SetChoice(ref predictionTimesText, value); }
+    internal double[]? PredictionTimes
+    {
+        get
+        {
+            if (predictionTimesText.Length > 8192) return null;
+            var slots = predictionTimesText.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            if (slots.Length is < 1 or > CoxPredictionRequest.MaximumTimeSlots) return null;
+            var values = new double[slots.Length];
+            for (var index = 0; index < slots.Length; index++)
+                if (!TryNumber(slots[index], out values[index]) || values[index] < 0) return null;
+            return values;
+        }
+    }
     public bool HasValidIterations => int.TryParse(iterations, NumberStyles.None, CultureInfo.InvariantCulture, out var value) &&
         value is >= 1 and <= 1_000_000;
     public bool HasValidEpsilon => TryNumber(epsilon, out var value) && value > 0;
@@ -126,6 +141,7 @@ public sealed class CoxOptionDraft : RegressionModelOptionDraft
         Specification.IncludeIntercept = false;
         Specification.Missing = defaults.Model.Missing;
         settings = defaults.Options;
+        predictionTimesText = "";
         (iterations, epsilon, starts) = FormatControls(defaults);
         RestoreInheritedAlpha();
         NotifyChanged();

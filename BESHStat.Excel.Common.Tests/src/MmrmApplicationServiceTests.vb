@@ -44,6 +44,13 @@ Public Class MmrmApplicationServiceTests
         Assert.AreEqual(Math.Sqrt(0.12R / 24.0R), Value(fit, "fixed-effects", 2, 2), 0.000001R)
         Assert.AreEqual(0.9R, Value(fit, "fit", 12, 1), 0.000000000001R)
         Assert.IsTrue(fit.Document.Artifacts.OfType(Of OutputDiagnosticArtifact)().Any(Function(warning) warning.Code = "mmrm.fit.reml"))
+        Assert.IsTrue(MmrmApplicationService.ValidateArtifactReceipt(fit.Input, fit.Document))
+        Dim contrast = Comparison(fit, "Visit=1 minus Visit=0")
+        Assert.AreEqual("Available", contrast("Status"))
+        Assert.AreEqual(2.0R, CDbl(contrast("Estimate")), 0.000001R)
+        Assert.AreEqual(6.0R, CDbl(contrast("Denominator df")), 0.000001R)
+        Assert.AreEqual(1.0R, CDbl(contrast("KR t scaling")), 0.000000000001R)
+        Assert.AreEqual(0.1R, CDbl(contrast("Alpha")), 0.000000000001R)
     End Sub
 
     <TestMethod>
@@ -85,7 +92,7 @@ Public Class MmrmApplicationServiceTests
     Public Sub SupportedMeansUseActualVisitAndGroupFixedDesign(mode As MixedModelMeansMode, tableId As String)
         Dim source = Range({Row(1.1R, "S1", 0, 0), Row(2.9R, "S1", 1, 0), Row(0.9R, "S2", 0, 0), Row(3.1R, "S2", 1, 0),
                             Row(2.2R, "S3", 0, 1), Row(5.1R, "S3", 1, 1), Row(1.8R, "S4", 0, 1), Row(4.9R, "S4", 1, 1)})
-        Dim base = Settings("Identity", "ML", "Large-sample normal")
+        Dim base = Settings("Identity", "ML", "Residual DF")
         Dim model = base.Model
         model.PredictorColumnIndices = {2, 3}
         model.CategoricalColumnIndices = {2, 3}
@@ -98,7 +105,89 @@ Public Class MmrmApplicationServiceTests
             String.Join(" | ", fit.Document.Artifacts.OfType(Of OutputDiagnosticArtifact)().Select(Function(artifact) artifact.Message)))
         Assert.AreEqual(0.0R, fit.Input.ReferenceCodes(3))
         Assert.AreEqual(0.0R, fit.Input.ReferenceCodes(4))
+        Dim active = Comparison(fit, "Visit=1, Group=1 minus Visit=1, Group=0")
+        Assert.AreEqual(2.0R, CDbl(active("Estimate")), 0.000002R)
+        Assert.AreEqual("Available", active("Status"))
+        Assert.AreEqual(2, active.Where(Function(entry) entry.Key.StartsWith("L: ", StringComparison.Ordinal) AndAlso
+            CDbl(entry.Value) = 1.0R).Count())
+        Assert.AreEqual(mode.ToString(), active("Grid"))
     End Sub
+
+    <TestMethod>
+    Public Sub StrongNormalContrastDoesNotPublishAnUnverifiedTail()
+        Dim source = Range({Row(1.1R, "S1", 0), Row(2.9R, "S1", 1), Row(0.9R, "S2", 0), Row(3.1R, "S2", 1),
+                            Row(1.2R, "S3", 0), Row(2.9R, "S3", 1), Row(0.8R, "S4", 0), Row(3.1R, "S4", 1)})
+        Dim fit = Run(source, Settings("Identity", "ML", "Large-sample normal"))
+        Assert.AreEqual("Converged", fit.FitStatus, fit.WriteBlockReason)
+        Dim contrast = Comparison(fit, "Visit=1 minus Visit=0")
+        Assert.AreEqual("InferenceUnavailable", contrast("Status"))
+        Assert.AreEqual(2.0R, CDbl(contrast("Estimate")), 0.000002R)
+        Assert.IsNotNull(contrast("Standard error"))
+        Assert.IsNull(contrast("Two-sided p"))
+    End Sub
+
+    <TestMethod>
+    Public Sub AbsentReferenceGridCellIsExcludedFromChoiceCatalog()
+        Dim source = Range({Row(1.0R, "S1", 0, 0), Row(3.0R, "S1", 1, 0), Row(3.5R, "S1", 2, 0),
+                            Row(1.2R, "S2", 0, 0), Row(2.7R, "S2", 1, 0), Row(4.0R, "S2", 2, 0),
+                            Row(1.8R, "S3", 0, 1), Row(3.2R, "S3", 1, 1),
+                            Row(2.5R, "S4", 0, 1), Row(4.0R, "S4", 1, 1)})
+        Dim base = Settings("Identity", "ML", "Residual DF")
+        Dim model = base.Model
+        model.PredictorColumnIndices = {2, 3}
+        model.CategoricalColumnIndices = {2, 3}
+        model.FormulaText = "factor(A) + factor(B)"
+        Dim report = base.Report
+        report.MeansMode = MixedModelMeansMode.ReferenceGrid
+        Dim fit = Run(source, New MmrmAnalysisOptions(model, 1, 2, base.Options, report))
+        Assert.AreEqual("Converged", fit.FitStatus, fit.WriteBlockReason)
+        Assert.AreEqual("Available", Comparison(fit, "Visit=1, Group=1 minus Visit=1, Group=0")("Status"))
+        Dim catalog = Table(fit, "post-fit-choices").Values
+        Assert.IsFalse(Enumerable.Range(1, catalog.GetLength(0) - 1).Any(Function(i) CStr(catalog(i, 1)).Contains("Visit=2, Group=1")))
+        Assert.IsTrue(fit.Document.Artifacts.OfType(Of OutputDiagnosticArtifact)().
+            Any(Function(warning) warning.Code = "mmrm.post-fit.absent-profile"))
+    End Sub
+
+    <TestMethod>
+    Public Sub DirectedVisitContrastUsesFullUnstructuredCovarianceAndReverses()
+        Dim source = Range({Row(1, "S1", 0), Row(2, "S1", 1), Row(2, "S2", 0), Row(5, "S2", 1),
+                            Row(4, "S3", 0), Row(5, "S3", 1), Row(5, "S4", 0), Row(8, "S4", 1)})
+        Dim base = Settings("Unstructured", "REML", "Residual DF")
+        Dim model = base.Model
+        model.CategoricalColumnIndices = {2}
+        model.FormulaText = "factor('Visit')"
+        Dim fit = Run(source, New MmrmAnalysisOptions(model, 1, 2, base.Options, base.Report))
+        Assert.AreEqual("Converged", fit.FitStatus, fit.WriteBlockReason)
+        Assert.IsTrue(MmrmApplicationService.ValidateArtifactReceipt(fit.Input, fit.Document))
+        Dim forward = Comparison(fit, "Visit=1 minus Visit=0")
+        Dim reverse = Comparison(fit, "Visit=0 minus Visit=1")
+        Assert.AreEqual("Available", forward("Status"))
+        Assert.AreEqual("ResidualDF", forward("Inference"))
+        Assert.AreEqual(2.0R, CDbl(forward("Estimate")), 0.000002R)
+        Assert.AreEqual(1.0R / 3.0R, CDbl(forward("Inference variance")), 0.00002R)
+        Assert.AreEqual(6.0R, CDbl(forward("Denominator df")), 0.000001R)
+        Assert.AreEqual(-CDbl(forward("Estimate")), CDbl(reverse("Estimate")), 0.000000000001R)
+        Assert.AreEqual(CDbl(forward("Standard error")), CDbl(reverse("Standard error")), 0.000000000001R)
+        Assert.AreEqual(CDbl(forward("Two-sided p")), CDbl(reverse("Two-sided p")), 0.000000000001R)
+        Assert.AreEqual(-CDbl(forward("Lower confidence limit")), CDbl(reverse("Upper confidence limit")), 0.000000000001R)
+        Assert.AreEqual(-CDbl(forward("Upper confidence limit")), CDbl(reverse("Lower confidence limit")), 0.000000000001R)
+        Dim replacement = fit.Tables.Single(Function(tableOutput) tableOutput.Id = "table-mmrm-comparison-0")
+        Dim forged = replacement.Model
+        Dim estimateRow = Enumerable.Range(1, forged.RowCount - 1).Single(Function(i) CStr(forged.Values(i, 0)) = "Estimate")
+        forged.Values(estimateRow, 1) = 9000.0R
+        Dim document As New OutputDocument(fit.Document.Artifacts.Select(Function(artifact) If(artifact.Id = replacement.Id,
+            New OutputTableArtifact(replacement.Id, forged, replacement.Caption), artifact)))
+        Assert.IsFalse(MmrmApplicationService.ValidateArtifactReceipt(fit.Input, document))
+    End Sub
+
+    Private Shared Function Comparison(fit As MmrmAnalysisResult, label As String) As Dictionary(Of String, Object)
+        Dim catalog = Table(fit, "post-fit-choices").Values
+        Dim choice = Enumerable.Range(1, catalog.GetLength(0) - 1).Single(Function(rowIndex) CStr(catalog(rowIndex, 1)) = label)
+        Dim id = CStr(catalog(choice, 0))
+        Dim cells = fit.Tables.Single(Function(tableOutput) tableOutput.Id = id).Model.Values
+        Return Enumerable.Range(1, cells.GetLength(0) - 1).ToDictionary(Function(rowIndex) CStr(cells(rowIndex, 0)),
+            Function(rowIndex) cells(rowIndex, 1), StringComparer.Ordinal)
+    End Function
 
     <TestMethod>
     Public Sub RankDeficiencyAndChangedPreparedRolesCannotRun()

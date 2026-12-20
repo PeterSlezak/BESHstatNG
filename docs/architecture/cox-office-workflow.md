@@ -26,7 +26,7 @@ failed fit and rechecks the inspected source and destination before writing.
 | Model-based or sandwich variance, optional covariance and coefficient tests | Covariance, standard errors, Wald statistics and hazard ratio intervals use the selected basis. Likelihood-ratio and score statistics follow the ordinary model. Exact uses model-based inference. | Covariance and tail comparisons, control B |
 | Observation and event residuals | Native keyed values are projected with physical row IDs and expanded coefficient names. Schoenfeld output contains only event rows. The report marks unsupported combinations or unverified quantities unavailable. | Native and Common keyed residual checks |
 | PH score output | Native scaled Schoenfeld time trend with its existing transforms and availability checks. | Native reporting cases and tied/zero-time guards |
-| Trace, native baseline and adjusted charts | The Office workflow has iteration tables, capture diagnostics and inspected worksheet tables. Baseline prediction and chart work have separate planned batches. | Office worksheet plan and consent replay |
+| Trace, native baseline and adjusted charts | The Office workflow has iteration tables, fitted baseline and captured-profile predictions, and bounded step geometry for inspected tables and charts. | Office worksheet plan and consent replay |
 
 The Windows form writes separate model, adjusted-curve and residual sheets.
 Office uses a single inspected destination for its result tables, including the

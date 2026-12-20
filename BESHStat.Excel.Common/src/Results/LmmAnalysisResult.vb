@@ -111,6 +111,11 @@ Public NotInheritable Class LmmAnalysisResult
 
         cancellation.ThrowIfCancellationRequested()
         artifacts.Insert(0, FitSummary(input, request, options, fit, status, inferenceAvailable))
+        Dim means = If(reason Is Nothing AndAlso validFit,
+            MixedModelPostFitComparisons.Lmm(input, fit, request.FixedNames, options.Alpha, cancellation),
+            MixedModelPostFitComparisons.Unavailable("lmm", "fit-unavailable",
+                "A verified completed LMM fit is required for post-fit population means."))
+        means.AppendTo(artifacts)
         If reason IsNot Nothing Then
             AddDiagnostic(artifacts, "status." & status.ToLowerInvariant(), reason, "fit")
             artifacts.Add(New OutputDiagnosticArtifact("lmm-unsafe-write", OutputDiagnosticSeverity.Fault, UnsafeWriteCode, reason, "fit"))

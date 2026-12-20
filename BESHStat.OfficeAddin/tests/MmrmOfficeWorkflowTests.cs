@@ -151,6 +151,54 @@ public sealed class MmrmOfficeWorkflowTests
     }
 
     [TestMethod]
+    public async Task DirectedChoiceKeepsOneFitAndRejectsAnOlderFitIdentity()
+    {
+        var source = Balanced();
+        using var draft = new MmrmOptionDraft(MmrmAnalysisOptions.Defaults())
+        {
+            Covariance = "Identity", Inference = "Residual DF", EstimatedMeans = true
+        };
+        var workbook = new AnalysisPilotTests.Workbook(source);
+        var host = new AnalysisPilotTests.Host { Occupancy = OutputOccupancy.Empty };
+        var worker = new Worker();
+        await using var state = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.Mmrm), draft, workbook, host, geeBackground: worker);
+        await state.AcquireSelectionAsync();
+        SetRoles(draft);
+        await state.RunAsync();
+        Assert.AreEqual("analysis.completed", state.Code);
+        var originalFit = state.FittedModelId!;
+        var identity = state.PreparedDocument!.Artifacts.OfType<OutputTableArtifact>()
+            .Single(table => table.Id == "table-fitted-model-identity").Model.Values;
+        Assert.AreEqual(originalFit, identity[1, 0]);
+        Assert.IsFalse(string.IsNullOrWhiteSpace(identity[1, 4] as string));
+        var choices = state.FittedArtifactChoices.Where(choice => choice.Kind == "VisitChange").ToArray();
+        Assert.AreEqual(6, choices.Length);
+        var forward = choices[0];
+        var reverse = choices[1];
+        Assert.IsNull(state.SelectedFittedTable);
+
+        await state.SelectFittedArtifactAsync(originalFit, forward.Id);
+        Assert.AreEqual(originalFit, state.FittedModelId);
+        Assert.AreEqual(forward.Id, state.SelectedFittedTable!.Id);
+        await state.WriteResultsAsync();
+        Assert.IsTrue(state.CanWrite, state.Code);
+        await state.SelectFittedArtifactAsync(originalFit, reverse.Id);
+        Assert.AreEqual(reverse.Id, state.SelectedFittedTable!.Id);
+        Assert.IsFalse(state.CanWrite);
+        Assert.AreEqual(1, worker.Calls);
+        Assert.AreEqual(0, workbook.Writes);
+
+        draft.SetAlpha(".10");
+        await state.RunAsync();
+        Assert.AreEqual("analysis.completed", state.Code);
+        Assert.AreNotEqual(originalFit, state.FittedModelId);
+        await state.SelectFittedArtifactAsync(originalFit, forward.Id);
+        Assert.AreEqual("analysis.post-fit-stale", state.Code);
+        Assert.IsNull(state.SelectedFittedTable);
+        Assert.AreEqual(2, worker.Calls);
+    }
+
+    [TestMethod]
     public async Task DuplicateSubjectVisitNeverEntersTheWorker()
     {
         var source = Balanced();

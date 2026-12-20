@@ -6,16 +6,21 @@ namespace BESHStat.OfficeAddin.Services;
 
 internal sealed record MmrmWorkerRequest(int Version, GeeWorkerShape Shape, SpreadsheetRangeData Source,
     SpreadsheetModelParseOptions Model, int SubjectColumn, int VisitColumn,
-    MixedModelWorkflowOptions Options, MixedModelReportOptions Report);
+    MixedModelWorkflowOptions Options, MixedModelReportOptions Report)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public string? FitId { get; init; }
+}
 
 internal static class MmrmWorkerContract
 {
     private static readonly MmrmWorkerJson Json = new(GeeWorkerContract.WorkerJsonOptions());
 
-    internal static string Capture(SpreadsheetRangeData source, MmrmAnalysisOptions options, GeeWorkerShape shape = GeeWorkerShape.Prepared)
+    internal static string Capture(SpreadsheetRangeData source, MmrmAnalysisOptions options,
+        GeeWorkerShape shape = GeeWorkerShape.Prepared, string? fitId = null)
     {
         var request = new MmrmWorkerRequest(GeeWorkerContract.Version, shape, source, options.Model,
-            options.SubjectColumn, options.VisitColumn, options.Options, options.Report);
+            options.SubjectColumn, options.VisitColumn, options.Options, options.Report) { FitId = fitId };
         Validate(request);
         var wire = JsonSerializer.Serialize(request, Json.MmrmWorkerRequest);
         GeeWorkerContract.CheckLength(wire);
@@ -44,6 +49,7 @@ internal static class MmrmWorkerContract
             request.Model.MaximumExpandedColumns < 1)
             throw new JsonException();
         GeeWorkerContract.ValidateRange(request.Source);
+        FittedModelReceipt.ValidateRequestId(request.FitId);
     }
 
     internal static OutputDocument Compute(MmrmWorkerRequest request, CancellationToken cancellation = default)
@@ -64,8 +70,9 @@ internal static class MmrmWorkerContract
             }
             input = prepared.Data;
         }
-        return OutputDocument.FromPreparedAnalysis(
-            SharedAnalysisApplicationService.RunDocument(AnalysisIds.Mmrm, input, options, cancellation));
+        var result = SharedAnalysisApplicationService.RunDocument(AnalysisIds.Mmrm, input, options, cancellation);
+        return FittedModelReceipt.Attach(OutputDocument.FromPreparedAnalysis(result),
+            request.FitId, AnalysisIds.Mmrm, request.Source, request.Report.Alpha);
     }
 }
 

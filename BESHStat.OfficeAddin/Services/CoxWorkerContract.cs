@@ -6,7 +6,15 @@ using BESHStatNG.Excel.Common;
 namespace BESHStat.OfficeAddin.Services;
 
 internal sealed record CoxWorkerRequest(int Version, GeeWorkerShape Shape, SpreadsheetRangeData Source,
-    SpreadsheetModelParseOptions Model, int StatusColumn, int StratumColumn, CoxWorkerOptions Options);
+    SpreadsheetModelParseOptions Model, int StatusColumn, int StratumColumn, CoxWorkerOptions Options)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public string? FitId { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public SpreadsheetRangeData? Profiles { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public double[]? Times { get; init; }
+}
 
 internal sealed record CoxWorkerOptions(TieMethod Ties, double Alpha, int Iterations, double Epsilon,
     bool RobustVariance, bool Covariance, bool Residuals, bool PHScoreTest, bool IterationDetails, double[]? Starts)
@@ -29,10 +37,14 @@ internal static class CoxWorkerContract
 {
     private static readonly CoxWorkerJson Json = new(GeeWorkerContract.WorkerJsonOptions());
 
-    internal static string Capture(SpreadsheetRangeData source, CoxAnalysisOptions options, GeeWorkerShape shape = GeeWorkerShape.Prepared)
+    internal static string Capture(SpreadsheetRangeData source, CoxAnalysisOptions options,
+        GeeWorkerShape shape = GeeWorkerShape.Prepared, string? fitId = null, CoxPredictionRequest? prediction = null)
     {
         var request = new CoxWorkerRequest(GeeWorkerContract.Version, shape, source, options.Model,
-            options.StatusColumn, options.StratumColumn, CoxWorkerOptions.Capture(options));
+            options.StatusColumn, options.StratumColumn, CoxWorkerOptions.Capture(options))
+        {
+            FitId = fitId, Profiles = prediction?.Profiles.CopySource(), Times = prediction?.Times.ToArray()
+        };
         Validate(request);
         var wire = JsonSerializer.Serialize(request, Json.CoxWorkerRequest);
         GeeWorkerContract.CheckLength(wire);
@@ -61,12 +73,23 @@ internal static class CoxWorkerContract
             request.Model.MaximumExpandedColumns < 1 || request.Options.Starts?.Length > 128)
             throw new JsonException();
         GeeWorkerContract.ValidateRange(request.Source);
+        FittedModelReceipt.ValidateRequestId(request.FitId);
+        if (request.Profiles is not null) GeeWorkerContract.ValidateRange(request.Profiles);
+        if ((request.Profiles is null) != (request.Times is null) ||
+            request.Times is { Length: < 1 or > CoxPredictionRequest.MaximumTimeSlots } ||
+            request.Times?.Any(time => !double.IsFinite(time) || time < 0) == true)
+            throw new JsonException("Invalid Cox profile request.");
     }
 
     internal static OutputDocument Compute(CoxWorkerRequest request, CancellationToken cancellation = default)
     {
         var options = new CoxAnalysisOptions(request.Model, request.StatusColumn, request.StratumColumn,
             request.Options.Bind(), request.Options.Starts);
+        if (request.Profiles is { } profiles)
+        {
+            try { options = options.WithPrediction(new(new RegressionPredictionRequest(profiles), request.Times!)); }
+            catch (SpreadsheetInputValidationException ex) { return RegressionWorkerPrediction.Faults(AnalysisIds.CoxPh, ex.Report); }
+        }
         var ranges = new SpreadsheetRangeSetData { Ranges = [request.Source] };
         SpreadsheetAnalysisInput input = ranges;
         if (request.Shape == GeeWorkerShape.Prepared)
@@ -83,8 +106,9 @@ internal static class CoxWorkerContract
             input = prepared.Data;
         }
 
-        return OutputDocument.FromPreparedAnalysis(
-            SharedAnalysisApplicationService.RunDocument(AnalysisIds.CoxPh, input, options, cancellation));
+        var result = SharedAnalysisApplicationService.RunDocument(AnalysisIds.CoxPh, input, options, cancellation);
+        return FittedModelReceipt.Attach(OutputDocument.FromPreparedAnalysis(result),
+            request.FitId, AnalysisIds.CoxPh, request.Source, request.Options.Alpha);
     }
 
     internal static bool IsPreflightDocument(OutputDocument document) =>
