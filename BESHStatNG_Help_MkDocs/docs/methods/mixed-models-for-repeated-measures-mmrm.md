@@ -38,37 +38,74 @@ retains the available estimates for inspection.
 The report distinguishes the within-subject residual covariance from the
 covariance of fitted coefficients and any inferential adjustment. Estimated
 means describe the model predictions for the displayed observed design or
-reference grid. Review the grid and weighting before comparing means from two
-runs. Available Kenward–Roger term F tests select groups of expanded fixed-effect
+reference grid. Available Kenward–Roger term F tests select groups of expanded fixed-effect
 coefficients. In a treatment-by-visit model, the treatment main-effect test
 uses the reference visit. An equal-weight treatment comparison across visits
 uses a different hypothesis.
 
-Observation tables use the original worksheet rows. With estimated means
-enabled, **Post-fit result** offers supported directed comparisons from the
-completed fit. Compare two group means at a visit or two visit means in the
-same group. The estimate is the first named profile minus the comparator. Reversing
-direction negates the estimate and reflects the confidence interval while
-retaining the standard error and two-sided p-value.
+### Post-estimation
+
+Open the advanced post-estimation controls to request overall visit means,
+group means within visit, changes from baseline, group differences by visit,
+or differences in change. Select the categorical fixed predictor that defines
+the groups. Group comparison modes include none, all pairs, each group versus
+control, and one selected comparison. Choose a retained baseline visit and,
+when applicable, the control and comparison levels. Each row gives the
+resolved subtraction order. Individual results use the selected direction,
+including higher minus lower in fitted order or the chosen order relative to
+control. The fixed-effect coding reference and the comparison control are
+separate settings.
+
+Let \(L(g,v)\) be the fitted design row averaged for group \(g\) at visit \(v\).
+For group A minus group C, the visit difference uses \(L(A,v)-L(C,v)\).
+The change for group A uses \(L(A,v)-L(A,b)\) at baseline \(b\). Their
+difference in change uses \([L(A,v)-L(A,b)]-[L(C,v)-L(C,b)]\). The full contrast
+and fitted covariance determine its variance, including cross-covariances.
+Reversing the contrast negates the estimate and statistic and reflects the
+confidence limits. It preserves the standard error, df and two-sided p-value.
 
 **Observed design** averages retained rows separately within each profile.
-**Reference grid** evaluates the configured covariate settings and weighting.
-With a treatment-by-visit interaction, an active-minus-control comparison at a
-nonreference visit uses the treatment and interaction columns of the fitted
-design. The comparison table gives the expanded contrast vector, alpha,
-ordinary model-based variance and the selected inference variance, including
-the available Kenward–Roger adjustment and contrast-specific degrees of
-freedom. Inference uses the full coefficient covariance. A withheld interval
-or p-value remains blank. Single contrasts are unadjusted. A group and visit
-combination with no supported profile cannot enter a comparison. The pane
-precomputes up to 96 directed comparisons from the captured axes.
+**Reference grid** uses a common distribution of nuisance class cells across
+the retained observations. Equal weights give each occupied nuisance cell
+the same weight. Observed weights use the retained frequency of each joint
+cell. Set continuous covariates to their retained means or to zero. A missing
+observed profile has no observed-design mean. A supported reference-grid
+prediction can exist for the same profile when its design row is estimable.
+Changes require both the requested visit and its selected baseline. Blank
+fields indicate unavailable quantities.
+
+Each requested comparison table defines a separate adjustment family. Group
+differences cover the selected pairs across visits. Changes and differences
+in change cover the other visits and include eligible groups or
+pairs for that table. Only available valid raw p-values enter the adjustment.
+Choose None, Bonferroni, Holm, or Šidák. The report gives the family size and
+raw and adjusted p-values. Confidence intervals are pointwise and unadjusted.
+Between-within comparisons retain estimates when no validated contrast
+denominator is available. The analysis holds writes when the requested fit
+inference is unavailable and the existing model safety rules require a hold.
+With incomplete subject visits, advanced tables retain estimates and
+model-based variance and withhold contrast inference in three cases.
+The cases are unstructured covariance with Kenward–Roger or Satterthwaite,
+and AR(1) covariance with Satterthwaite. Matched-covariance checks on an
+incomplete panel identified denominator differences against R `mmrm` beyond
+the review tolerance. Choose an available inference method and run again to
+request tests and intervals for those families.
+
+Use **Post-fit result** to view and select a computed table. Browsing and
+changing the worksheet destination reuse the completed fit and preserve the
+original adjustment. Apply changes to the grid, baseline, family or inference
+with an explicit new Run. The editor bounds the comparison request to 96
+directed rows. Reduce the requested scope when prompted. Observation tables
+retain the original worksheet row numbers.
 
 The shared Kenward–Roger method supplies its own contrast denominator df.
 In the incomplete treatment-by-visit review control, its observed-design
 denominator was about 74.91656. R mmrm gave about 74.91959 at the same fitted
 covariance. The difference exceeded the review tolerance of 0.0005 for df.
 The adjusted variance, interval and two-sided p passed their comparison
-tolerances. The owner review retains this numerical qualification.
+tolerances. The owner accepted this numerical qualification for the existing
+simple comparison. The advanced family qualification described above applies
+to the new workflow.
 
 Choose **Write** to inspect the exact worksheet destination and give consent.
 Changing only the destination keeps the fit and requires a fresh inspection.
@@ -119,6 +156,49 @@ directly from the observations.
 The [post-fit R control](../assets/data/post-fit-worked.R) and
 [post-fit Python control](../assets/data/post-fit-worked.py) also calculate the
 directed confidence intervals and p-values.
+
+#### Two arms and two visits
+
+Paste these tab-separated rows at A1 with headers. Assign Y as response, ID as
+subject and Visit as repeated axis. Fit an intercept with categorical Arm,
+categorical Visit and their interaction. Use Control and visit 0 as coding
+references, Unstructured covariance, REML, Residual DF, and alpha .05. Select
+Arm as the group, visit 0 as baseline and Control as the comparison control.
+Request group means, change, group differences and difference in change. Start
+with no p-value adjustment.
+
+```text
+ID	Arm	Visit	Y
+C1	Control	0	1
+C1	Control	1	2
+C2	Control	0	2
+C2	Control	1	5
+C3	Control	0	4
+C3	Control	1	5
+C4	Control	0	5
+C4	Control	1	8
+A1	Active	0	2
+A1	Active	1	5
+A2	Active	0	3
+A2	Active	1	8
+A3	Active	0	5
+A3	Active	1	8
+A4	Active	0	6
+A4	Active	1	11
+```
+
+Control has visit means 3 and 5, and Active has means 4 and 8. Active minus
+Control is 1 at visit 0 and 3 at visit 1. The changes from baseline are 2 and
+4. The difference in change is 2 with REML variance 2/3, standard error
+\(\sqrt{2/3}\), and 12 residual degrees of freedom. Reversing the group order
+changes the estimate to −2. ML gives a difference-in-change variance of 1/2.
+For the four-value adjustment example in the downloads, raw p-values .040,
+.010, .030 and .002 give Bonferroni .160, .040, .120 and .008, and Holm .060,
+.030, .060 and .008.
+
+The [advanced R example](../assets/data/mmrm-advanced-worked.R) and
+[advanced Python example](../assets/data/mmrm-advanced-worked.py) calculate
+the covariance, contrast estimates, pointwise inference and adjustments.
 
 ## Windows workflow notes
 

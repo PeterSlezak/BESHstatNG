@@ -11,6 +11,17 @@ internal sealed class FittedModelReceipt
     private const string IdentityTable = "table-fitted-model-identity";
     private const string Profiles = "table-cox-profile-predictions";
     private const string Vertices = "table-cox-survival-vertices";
+    private const string AllMmrmFamilies = "all-mmrm-families";
+    private static readonly IReadOnlyDictionary<string, string> MmrmFamilies =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["table-mmrm-advanced-mean-visit"] = "MeansByVisit",
+            ["table-mmrm-advanced-mean-group"] = "MeansByGroup",
+            ["table-mmrm-advanced-change-visit"] = "ChangesByVisit",
+            ["table-mmrm-advanced-change-group"] = "ChangesByGroup",
+            ["table-mmrm-advanced-group-difference"] = "GroupDifferences",
+            ["table-mmrm-advanced-difference-in-change"] = "DifferencesInChange"
+        };
     private readonly OutputDocument captured;
     private readonly string model;
     private readonly string catalog;
@@ -32,6 +43,14 @@ internal sealed class FittedModelReceipt
 
     internal string Id { get; }
     internal IReadOnlyList<FittedArtifactChoice> Choices { get; }
+    internal string? DefaultChoice => Choices.FirstOrDefault()?.Id switch
+    {
+        AllMmrmFamilies => AllMmrmFamilies,
+        "all-profiles" => "all-profiles",
+        _ => null
+    };
+
+    internal static bool IsMmrmFamily(string id) => MmrmFamilies.ContainsKey(id);
 
     internal static void ValidateRequestId(string? id)
     {
@@ -88,7 +107,8 @@ internal sealed class FittedModelReceipt
             }).Where(item => item is not null).Select(item => item!));
         }
         return new(captured.Artifacts.Where(item => item.Id != catalog &&
-            (!item.Id.StartsWith(choicePrefix, StringComparison.Ordinal) || item.Id == choice)));
+            (!item.Id.StartsWith(choicePrefix, StringComparison.Ordinal) || item.Id == choice) &&
+            (model != AnalysisIds.Mmrm || !IsMmrmFamily(item.Id) || choice == AllMmrmFamilies || item.Id == choice)));
     }
 
     private FittedArtifactChoice[] ReadChoices()
@@ -118,12 +138,24 @@ internal sealed class FittedModelReceipt
             var ids = new HashSet<string>(StringComparer.Ordinal);
             for (var row = 1; row < m.RowCount; row++)
             {
-                if (m.Values[row, 0] is not string id || !id.StartsWith(choicePrefix, StringComparison.Ordinal) ||
+                if (m.Values[row, 0] is not string id || m.Values[row, 2] is not string kind ||
+                    !ValidChoiceIdentity(id, kind) ||
                     !ids.Add(id) || Find(captured, id) is null || m.Values[row, 1] is not string label ||
-                    m.Values[row, 2] is not string kind || m.Values[row, 3] is not ("Available" or "InferenceUnavailable"))
+                    m.Values[row, 3] is not ("Available" or "InferenceUnavailable"))
                     throw new FormatException("Invalid fitted artifact choice.");
                 choices.Add(new(id, label, kind, Equals(m.Values[row, 3], "Available")));
             }
+        }
+        if (model == AnalysisIds.Mmrm)
+        {
+            var actual = captured.Artifacts.OfType<OutputTableArtifact>()
+                .Where(table => IsMmrmFamily(table.Id)).Select(table => table.Id).ToArray();
+            var listed = choices.Where(choice => IsMmrmFamily(choice.Id)).Select(choice => choice.Id).ToArray();
+            if (actual.Length != listed.Length || !actual.ToHashSet(StringComparer.Ordinal).SetEquals(listed) ||
+                listed.Length > 0 && listed.Length != choices.Count)
+                throw new FormatException("Invalid MMRM family selection.");
+            if (listed.Length > 0)
+                choices.Insert(0, new(AllMmrmFamilies, "", "AllMmrmFamilies", true));
         }
         if (model == AnalysisIds.Lmm)
         {
@@ -134,6 +166,10 @@ internal sealed class FittedModelReceipt
         }
         return choices.ToArray();
     }
+
+    private bool ValidChoiceIdentity(string id, string kind) =>
+        id.StartsWith(choicePrefix, StringComparison.Ordinal) ||
+        model == AnalysisIds.Mmrm && MmrmFamilies.TryGetValue(id, out var expected) && expected == kind;
 
     private static OutputTableArtifact? FilterProfiles(OutputTableArtifact table, string? choice, bool includeBaseline)
     {

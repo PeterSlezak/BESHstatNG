@@ -1,4 +1,5 @@
 @using BESHStatNG.Excel.Common
+@using BESHStatNG.Core
 @using System.Globalization
 @inject OfficeStrings Text
 @{
@@ -14,8 +15,8 @@
                     @for (var column = 0; column < Math.Min(model.ColumnCount, ColumnLimit); column++)
                     {
                         @if (row < model.TitleRows + model.HeaderTopRows || column < model.HeaderLeftColumns)
-                        { <th scope="@(row < model.TitleRows + model.HeaderTopRows ? "col" : "row")">@Display(model.Values[row, column])</th> }
-                        else { <td>@Display(model.Values[row, column])</td> }
+                        { <th scope="@(row < model.TitleRows + model.HeaderTopRows ? "col" : "row")">@Cell(model, row, column)</th> }
+                        else { <td>@Cell(model, row, column)</td> }
                     }
                 </tr>
             }
@@ -28,6 +29,16 @@
     [Parameter, EditorRequired] public OutputTableArtifact Table { get; set; } = default!;
     [Parameter] public string? Caption { get; set; }
     [Parameter] public int ColumnLimit { get; set; } = 9;
+    private string Cell(ResultTableOutputModel m, int row, int column)
+    {
+        var value = m.Values[row, column];
+        if (value is string label && FittedModelReceipt.IsMmrmFamily(Table.Id) &&
+            (row < m.TitleRows + m.HeaderTopRows ||
+             m.Values[m.TitleRows, column] is "Status" or "Profile support" or "Adjustment" or "Intervals" or "Grid"))
+            return Text.MmrmResultText(label);
+        return Display(value);
+    }
+
     private static string Display(object? value) => value switch {
         null => "", double number => number.ToString("G17", CultureInfo.InvariantCulture),
         float number => number.ToString("G9", CultureInfo.InvariantCulture),

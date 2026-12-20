@@ -17,13 +17,18 @@ Friend NotInheritable Class MixedModelPostFitComparisons
     Private _warningCode As String
     Private _warning As String
 
-    Private Sub New(family As String)
+    Friend Sub New(family As String)
         _family = family
     End Sub
 
     Friend Shared Function Unavailable(family As String, code As String, reason As String) As MixedModelPostFitComparisons
         Return New MixedModelPostFitComparisons(family) With {._warningCode = code, ._warning = reason}
     End Function
+
+    Friend Sub AddTable(table As OutputTableArtifact, label As String, kind As String, status As String)
+        _tables.Add(table)
+        _choices.Add({table.Id, label, kind, status})
+    End Sub
 
     Friend Sub AppendTo(artifacts As List(Of OutputArtifact))
         Dim table(_choices.Count, 3) As Object

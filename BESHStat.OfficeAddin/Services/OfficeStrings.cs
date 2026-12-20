@@ -78,10 +78,33 @@ public sealed class OfficeStrings : IDisposable
             "CoxProfile" => Format("CoxProfileNumber", choice.Label),
             "LmmObservations" => this["LmmFittedObservations"],
             "LmmRandomEffects" => this["LmmRandomEffects"],
+            "AllMmrmFamilies" => this["MmrmAllFamilies"],
+            "MeansByVisit" => this["MmrmMeansByVisit"],
+            "MeansByGroup" => this["MmrmMeansByGroup"],
+            "ChangesByVisit" => this["MmrmChangesByVisit"],
+            "ChangesByGroup" => this["MmrmChangesByGroup"],
+            "GroupDifferences" => this["MmrmGroupDifferences"],
+            "DifferencesInChange" => this["MmrmDifferencesInChange"],
             _ => choice.Label
         };
         return choice.InferenceAvailable ? label : Format("PostFitEstimateOnly", label);
     }
+
+    public string MmrmTableCaption(OutputTableArtifact table) => table.Id switch
+    {
+        "table-mmrm-advanced-mean-visit" => this["MmrmMeansByVisit"],
+        "table-mmrm-advanced-mean-group" => this["MmrmMeansByGroup"],
+        "table-mmrm-advanced-change-visit" => this["MmrmChangesByVisit"],
+        "table-mmrm-advanced-change-group" => this["MmrmChangesByGroup"],
+        "table-mmrm-advanced-group-difference" => this["MmrmGroupDifferences"],
+        "table-mmrm-advanced-difference-in-change" => this["MmrmDifferencesInChange"],
+        _ => LmmTableCaption(table)
+    };
+
+    public string MmrmResultText(string value) =>
+        Culture.TwoLetterISOLanguageName == "sk"
+            ? SlovakResources.GetString("MmrmResult." + value, CultureInfo.InvariantCulture) ?? value
+            : value;
 
     public string InputIssueMessage(string code, string fallback)
     {

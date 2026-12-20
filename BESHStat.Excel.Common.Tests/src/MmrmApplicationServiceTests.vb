@@ -3,8 +3,10 @@ Option Strict On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
+Imports System.Reflection
 Imports System.Threading
 Imports BESHStatNG.Core
+Imports BESHStatNG.Core.regression
 Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
@@ -204,6 +206,220 @@ Public Class MmrmApplicationServiceTests
         Assert.IsTrue(rejected.Validation.Issues.Any(Function(issue) issue.Code = "model.rank-deficient"))
         Assert.ThrowsException(Of SpreadsheetInputValidationException)(Sub() MmrmApplicationService.Run(valid.Data, rankDeficient))
         Assert.ThrowsException(Of OperationCanceledException)(Sub() MmrmApplicationService.Run(valid.Data, normal, New CancellationToken(True)))
+    End Sub
+
+    <DataTestMethod>
+    <DataRow(False, False)>
+    <DataRow(True, False)>
+    <DataRow(False, True)>
+    Public Sub AdvancedCompleteInteractionsUseContrastCovarianceAndBindFamilies(reverse As Boolean, ml As Boolean)
+        Dim rows = {
+            Row(1, "C1", 0, "Control"), Row(2, "C1", 1, "Control"),
+            Row(2, "C2", 0, "Control"), Row(5, "C2", 1, "Control"),
+            Row(4, "C3", 0, "Control"), Row(5, "C3", 1, "Control"),
+            Row(5, "C4", 0, "Control"), Row(8, "C4", 1, "Control"),
+            Row(2, "A1", 0, "Active"), Row(5, "A1", 1, "Active"),
+            Row(3, "A2", 0, "Active"), Row(8, "A2", 1, "Active"),
+            Row(5, "A3", 0, "Active"), Row(8, "A3", 1, "Active"),
+            Row(6, "A4", 0, "Active"), Row(11, "A4", 1, "Active")}
+        Dim source = Range(If(reverse, rows.Reverse().ToArray(), rows))
+        Dim base = Settings("Unstructured", If(ml, "ML", "REML"), "Residual DF")
+        Dim model = base.Model
+        model.PredictorColumnIndices = {2, 3}
+        model.CategoricalColumnIndices = {2, 3}
+        model.FormulaText = "factor('Visit') + factor('Group') + factor('Visit'):factor('Group')"
+        Dim report = base.Report
+        report.Contrast = MixedModelContrastSelection.SelectedComparison
+        report.Direction = If(reverse, MixedModelContrastDirection.ControlMinusTreatment, MixedModelContrastDirection.TreatmentMinusControl)
+        report.ChangeFromBaseline = True
+        report.DifferenceInChange = True
+        report.Multiplicity = MixedModelMultiplicityAdjustment.Holm
+        Dim postHoc As New MmrmPostHocOptions With {.GroupColumn = 3, .BaselineVisit = 0,
+            .ControlLevelKey = "T:7:Control", .ComparisonLevelKey = "T:6:Active"}
+        Dim options As New MmrmAnalysisOptions(model, 1, 2, base.Options, report, postHoc)
+        Dim fit = Run(source, options)
+        Assert.AreEqual("Converged", fit.FitStatus, fit.WriteBlockReason)
+        Assert.IsTrue(MmrmApplicationService.ValidateArtifactReceipt(fit.Input, fit.Document))
+        Dim sign = If(reverse, -1.0R, 1.0R)
+        Dim groupDifferences = Table(fit, "advanced-group-difference")
+        Assert.AreEqual(3, groupDifferences.RowCount)
+        Assert.AreEqual(sign, CDbl(groupDifferences.Values(1, 7)), 0.000002R)
+        Assert.AreEqual(3 * sign, CDbl(groupDifferences.Values(2, 7)), 0.000002R)
+        Assert.AreEqual(2, CInt(groupDifferences.Values(2, 20)))
+        Assert.AreEqual("Pointwise, unadjusted", groupDifferences.Values(2, 22))
+        CollectionAssert.AreEqual({14, 15}, groupDifferences.PvalueColumns.ToArray())
+        Dim did = Table(fit, "advanced-difference-in-change")
+        Assert.AreEqual("Available", did.Values(1, 5))
+        Assert.AreEqual(2 * sign, CDbl(did.Values(1, 7)), 0.000002R)
+        Assert.AreEqual(If(ml, 0.5R, 2.0R / 3), CDbl(did.Values(1, 9)), 0.00003R)
+        Assert.AreEqual(12.0R, CDbl(did.Values(1, 12)), 0.000001R)
+        Assert.AreEqual(did.Values(1, 13), did.Values(1, 14))
+        Assert.AreEqual(0, CInt(Table(fit, "advanced-mean-visit").Values(1, 20)))
+        Assert.IsNull(Table(fit, "advanced-mean-visit").Values(1, 14))
+
+        Dim preparedFit = MmrmApplicationService.Run(fit.Input, options)
+        Assert.AreEqual(did.Values(1, 7), Table(preparedFit, "advanced-difference-in-change").Values(1, 7))
+        Assert.IsTrue(MmrmApplicationService.ValidateArtifactReceipt(preparedFit.Input, preparedFit.Document))
+        Dim changed = options.PostHoc
+        changed.BaselineVisit = 1
+        Dim stale = MmrmApplicationService.Prepare(source, New MmrmAnalysisOptions(model, 1, 2, base.Options, report, changed))
+        Assert.IsTrue(stale.Success)
+        Assert.IsFalse(MmrmApplicationService.ValidateArtifactReceipt(stale.Data, fit.Document))
+
+        Dim artifactId = "table-mmrm-advanced-group-difference"
+        groupDifferences.Values(1, 14) = 0.0R
+        Dim forged As New OutputDocument(fit.Document.Artifacts.Select(Function(artifact) If(artifact.Id = artifactId,
+            New OutputTableArtifact(artifactId, groupDifferences, artifact.Caption), artifact)))
+        Assert.IsFalse(MmrmApplicationService.ValidateArtifactReceipt(fit.Input, forged))
+    End Sub
+
+    <DataTestMethod>
+    <DataRow(MixedModelMeansMode.ObservedDesign, "AbsentObservedProfile", 2)>
+    <DataRow(MixedModelMeansMode.ReferenceGrid, "Available", 3)>
+    Public Sub AdvancedReferencePredictionDistinguishesAbsentObservedCell(mode As MixedModelMeansMode, status As String, members As Integer)
+        Dim source = Range({Row(1.0R, "S1", 0, 0), Row(3.0R, "S1", 1, 0), Row(3.5R, "S1", 2, 0),
+                            Row(1.2R, "S2", 0, 0), Row(2.7R, "S2", 1, 0), Row(4.0R, "S2", 2, 0),
+                            Row(1.8R, "S3", 0, 1), Row(3.2R, "S3", 1, 1),
+                            Row(2.5R, "S4", 0, 1), Row(4.0R, "S4", 1, 1)})
+        Dim base = Settings("Identity", "ML", "Residual DF")
+        Dim model = base.Model
+        model.PredictorColumnIndices = {2, 3}
+        model.CategoricalColumnIndices = {2, 3}
+        model.FormulaText = "factor('Visit') + factor('Group')"
+        Dim report = base.Report
+        report.MeansMode = mode
+        report.Contrast = MixedModelContrastSelection.Pairwise
+        report.Multiplicity = MixedModelMultiplicityAdjustment.Bonferroni
+        Dim postHoc As New MmrmPostHocOptions With {.GroupColumn = 3, .OverallMeans = False, .GroupedMeans = False}
+        Dim fit = Run(source, New MmrmAnalysisOptions(model, 1, 2, base.Options, report, postHoc))
+        Assert.AreEqual("Converged", fit.FitStatus, fit.WriteBlockReason)
+        Assert.IsTrue(MmrmApplicationService.ValidateArtifactReceipt(fit.Input, fit.Document))
+        Assert.IsFalse(fit.Tables.Any(Function(tableOutput) tableOutput.Id.StartsWith("table-mmrm-advanced-mean-", StringComparison.Ordinal)))
+        Dim family = Table(fit, "advanced-group-difference").Values
+        Assert.AreEqual(status, family(3, 5))
+        Assert.AreEqual(members, CInt(family(3, 20)))
+        If mode = MixedModelMeansMode.ObservedDesign Then
+            Assert.IsNull(family(3, 7))
+            Assert.IsNull(family(3, 14))
+        Else
+            Assert.AreEqual("ReferencePrediction", family(3, 6))
+            Assert.AreEqual(family(1, 7), family(3, 7))
+        End If
+    End Sub
+
+    <DataTestMethod>
+    <DataRow(16, 96)>
+    <DataRow(17, 0)>
+    Public Sub AdvancedPostFitLimitPreservesCompleteFamiliesAndFit(visitCount As Integer, expectedRows As Integer)
+        Dim rows As New List(Of Object())
+        For g = 1 To 4
+            For subjectIndex = 1 To 3
+                For visitIndex = 0 To visitCount - 1
+                    Dim y = 2 * g + visitIndex + ((g * subjectIndex + visitIndex * visitIndex) Mod 11) / 5.0R
+                    rows.Add(Row(y, g.ToString() & "/" & subjectIndex.ToString(), visitIndex, 10 * g))
+                Next
+            Next
+        Next
+        Dim base = Settings("Identity", "ML", "Residual DF")
+        Dim model = base.Model
+        model.PredictorColumnIndices = {2, 3}
+        model.CategoricalColumnIndices = {3}
+        model.FormulaText = "'Visit' + factor('Group')"
+        Dim report = base.Report
+        report.Contrast = MixedModelContrastSelection.Pairwise
+        Dim postHoc As New MmrmPostHocOptions With {.GroupColumn = 3, .OverallMeans = False, .GroupedMeans = False}
+        Dim fit = Run(Range(rows.ToArray()), New MmrmAnalysisOptions(model, 1, 2, base.Options, report, postHoc))
+        Assert.AreEqual("Converged", fit.FitStatus, fit.WriteBlockReason)
+        Assert.IsTrue(MmrmApplicationService.ValidateArtifactReceipt(fit.Input, fit.Document))
+        If expectedRows = 0 Then
+            Assert.IsFalse(fit.Tables.Any(Function(tableOutput) tableOutput.Id.StartsWith("table-mmrm-advanced-", StringComparison.Ordinal)))
+            Assert.IsTrue(fit.Document.Artifacts.OfType(Of OutputDiagnosticArtifact)().Any(Function(issue) issue.Code = "mmrm.post-fit.choice-limit"))
+        Else
+            Assert.AreEqual(expectedRows, Table(fit, "advanced-group-difference").RowCount - 1)
+        End If
+    End Sub
+
+    <DataTestMethod>
+    <DataRow("Unstructured", "Kenward-Roger", "KenwardRoger", True, "mmrm.post-fit.incomplete-un-df")>
+    <DataRow("Unstructured", "Satterthwaite", "Satterthwaite", True, "mmrm.post-fit.incomplete-un-df")>
+    <DataRow("AR(1)", "Satterthwaite", "Satterthwaite", True, "mmrm.post-fit.incomplete-ar1-satterthwaite-df")>
+    <DataRow("AR(1)", "Kenward-Roger", "KenwardRoger", True, "")>
+    <DataRow("Heterogeneous AR(1)", "Satterthwaite", "Satterthwaite", True, "")>
+    <DataRow("AR(1)", "Satterthwaite", "Satterthwaite", False, "")>
+    <DataRow("Unstructured", "Satterthwaite", "Satterthwaite", False, "")>
+    Public Sub ScopedIncompleteCovarianceMethodsHoldAdvancedInferenceAndRetainOrdinaryQuantities(
+        covariance As String, method As String, reportedMethod As String, incomplete As Boolean, issueCode As String)
+        Dim rows As New List(Of Object())
+        For subject = 1 To 48
+            Dim group = If(subject Mod 2 = 0, "Control", "Active")
+            For visit = 0 To 1
+                If incomplete AndAlso subject = 48 AndAlso visit = 1 Then Continue For
+                Dim y = 5.0R + 2.0R * visit + (subject Mod 2) * (1.0R + 0.6R * visit) +
+                    Math.Sin(subject * 1.17R) + Math.Cos(subject * (0.32R + 1.53R * visit))
+                rows.Add(Row(y, "S" & subject.ToString(), visit, group))
+            Next
+        Next
+        Dim base = Settings(covariance, "REML", method)
+        Dim model = base.Model
+        model.PredictorColumnIndices = {2, 3}
+        model.CategoricalColumnIndices = {2, 3}
+        model.FormulaText = "factor('Visit') + factor('Group') + factor('Visit'):factor('Group')"
+        Dim report = base.Report
+        report.Contrast = MixedModelContrastSelection.Pairwise
+        report.DifferenceInChange = True
+        report.Multiplicity = MixedModelMultiplicityAdjustment.Sidak
+        Dim postHoc As New MmrmPostHocOptions With {.GroupColumn = 3, .BaselineVisit = 0,
+            .GroupDifferences = False, .OverallMeans = False, .GroupedMeans = False}
+        Dim fit = Run(Range(rows.ToArray()), New MmrmAnalysisOptions(model, 1, 2, base.Options, report, postHoc))
+        Assert.AreEqual("Converged", fit.FitStatus, fit.WriteBlockReason)
+        Assert.IsNull(fit.WriteBlockReason)
+        Assert.IsTrue(MmrmApplicationService.ValidateArtifactReceipt(fit.Input, fit.Document))
+        Dim warnings = fit.Document.Artifacts.OfType(Of OutputDiagnosticArtifact)().Where(
+            Function(issue) issue.Code.StartsWith("mmrm.post-fit.incomplete-", StringComparison.Ordinal)).ToArray()
+        Dim family = Table(fit, "advanced-difference-in-change")
+        Assert.IsNotNull(family.Values(1, 7))
+        Assert.IsTrue(CDbl(family.Values(1, 8)) > 0)
+        Assert.AreEqual(reportedMethod, family.Values(1, 30))
+        If issueCode.Length = 0 Then
+            Assert.AreEqual(0, warnings.Length)
+            Assert.AreEqual("Available", family.Values(1, 5))
+            Assert.IsTrue(CDbl(family.Values(1, 12)) > 0)
+            Assert.AreEqual(1, CInt(family.Values(1, 20)))
+            Return
+        End If
+        Assert.AreEqual(issueCode, warnings.Single().Code)
+        Assert.AreEqual("InferenceUnavailable", family.Values(1, 5))
+        Assert.AreEqual(0, CInt(family.Values(1, 20)))
+        For column = 9 To 16
+            Assert.IsNull(family.Values(1, column))
+        Next
+        family.Values(1, 9) = family.Values(1, 8)
+        Dim id = "table-mmrm-advanced-difference-in-change"
+        Dim forged As New OutputDocument(fit.Document.Artifacts.Select(Function(artifact) If(artifact.Id = id,
+            New OutputTableArtifact(id, family, artifact.Caption), artifact)))
+        Assert.IsFalse(MmrmApplicationService.ValidateArtifactReceipt(fit.Input, forged))
+    End Sub
+
+    <TestMethod>
+    Public Sub AdvancedMultiplicityPreservesOrderTiesEndpointsAndSmallPositiveSidakTails()
+        Dim implementation = GetType(MmrmApplicationService).Assembly.GetType("BESHStatNG.Excel.Common.MmrmAdvancedReport", throwOnError:=True)
+        Dim method = implementation.GetMethod("Adjust", BindingFlags.Static Or BindingFlags.NonPublic)
+        Dim adjust As Func(Of Double(), MixedModelMultiplicityAdjustment, Double()) =
+            Function(values, procedure) DirectCast(method.Invoke(Nothing, {values, procedure}), Double())
+        Dim raw = {0.040R, 0.010R, 0.030R, 0.002R}
+        CollectionAssert.AreEqual({0.160R, 0.040R, 0.120R, 0.008R}, adjust(raw, MixedModelMultiplicityAdjustment.Bonferroni))
+        CollectionAssert.AreEqual({0.060R, 0.030R, 0.060R, 0.008R}, adjust(raw, MixedModelMultiplicityAdjustment.Holm))
+        CollectionAssert.AreEqual({0.06R, 0.008R, 0.03R, 0.06R}, adjust({0.03R, 0.002R, 0.01R, 0.03R}, MixedModelMultiplicityAdjustment.Holm))
+        Dim nearOne = 0.9999999999R
+        Dim sidak = adjust({1.0E-30R, 0.01R, 0.0R, nearOne}, MixedModelMultiplicityAdjustment.Sidak)
+        Assert.AreEqual(4.0E-30R, sidak(0), 1.0E-45R)
+        Assert.AreEqual(0.03940399R, sidak(1), 1.0E-15R)
+        Assert.AreEqual(0.0R, sidak(2))
+        Assert.AreEqual(1.0R, sidak(3))
+        Assert.AreEqual(nearOne, adjust({nearOne}, MixedModelMultiplicityAdjustment.Sidak)(0))
+        Dim failure = Assert.ThrowsException(Of TargetInvocationException)(
+            Sub() adjust({0.4R, Double.NaN, 1.01R}, MixedModelMultiplicityAdjustment.Holm))
+        Assert.IsInstanceOfType(failure.InnerException, GetType(ArgumentException))
     End Sub
 
     Private Shared Function Settings(covariance As String, method As String, inference As String, Optional alpha As Double = 0.05R) As MmrmAnalysisOptions

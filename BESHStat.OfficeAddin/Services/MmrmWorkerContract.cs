@@ -10,6 +10,9 @@ internal sealed record MmrmWorkerRequest(int Version, GeeWorkerShape Shape, Spre
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public string? FitId { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public MmrmPostHocOptions? PostHoc { get; init; }
 }
 
 internal static class MmrmWorkerContract
@@ -20,7 +23,7 @@ internal static class MmrmWorkerContract
         GeeWorkerShape shape = GeeWorkerShape.Prepared, string? fitId = null)
     {
         var request = new MmrmWorkerRequest(GeeWorkerContract.Version, shape, source, options.Model,
-            options.SubjectColumn, options.VisitColumn, options.Options, options.Report) { FitId = fitId };
+            options.SubjectColumn, options.VisitColumn, options.Options, options.Report) { FitId = fitId, PostHoc = options.PostHoc };
         Validate(request);
         var wire = JsonSerializer.Serialize(request, Json.MmrmWorkerRequest);
         GeeWorkerContract.CheckLength(wire);
@@ -48,13 +51,19 @@ internal static class MmrmWorkerContract
             !Enum.IsDefined(request.Report.MeansMode) || request.Model.FormulaText?.Length > 2048 ||
             request.Model.MaximumExpandedColumns < 1)
             throw new JsonException();
+        if (request.PostHoc is not null &&
+            (!Enum.IsDefined(request.Report.Contrast) || !Enum.IsDefined(request.Report.Direction) ||
+             !Enum.IsDefined(request.Report.Weighting) || !Enum.IsDefined(request.Report.CovariateMode) ||
+             !Enum.IsDefined(request.Report.Multiplicity)))
+            throw new JsonException("Invalid MMRM post-estimation choice.");
         GeeWorkerContract.ValidateRange(request.Source);
         FittedModelReceipt.ValidateRequestId(request.FitId);
     }
 
     internal static OutputDocument Compute(MmrmWorkerRequest request, CancellationToken cancellation = default)
     {
-        var options = new MmrmAnalysisOptions(request.Model, request.SubjectColumn, request.VisitColumn, request.Options, request.Report);
+        var options = new MmrmAnalysisOptions(request.Model, request.SubjectColumn, request.VisitColumn, request.Options, request.Report,
+            request.PostHoc);
         var ranges = new SpreadsheetRangeSetData { Ranges = [request.Source] };
         SpreadsheetAnalysisInput input = ranges;
         if (request.Shape == GeeWorkerShape.Prepared)

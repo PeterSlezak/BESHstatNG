@@ -829,6 +829,9 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         {
             mmrmOptions = mmrm.Capture(config);
             var parsed = MmrmApplicationService.Prepare(snapshot, mmrmOptions, token);
+            mmrm.CaptureAxes(parsed.Data ?? (mmrm.Advanced
+                ? MmrmApplicationService.Prepare(snapshot, mmrm.Capture(config, designOnly: true), token).Data
+                : null));
             prepared = parsed.Data;
             model = parsed.Data?.Model;
             validation = parsed.Validation;
@@ -1609,7 +1612,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                         PreparedLmmInput lmm => LmmApplicationService.ValidateArtifactReceipt(lmm, output),
                         _ => false
                     })) throw new FormatException("Fitted artifact axes do not match the captured input.");
-                    SelectedFittedArtifact = IsCox && fittedModel.Choices.Count > 0 ? "all-profiles" : null;
+                    SelectedFittedArtifact = fittedModel.DefaultChoice;
                     output = fittedModel.Select(SelectedFittedArtifact);
                 }
             }

@@ -1,0 +1,207 @@
+@using System.Globalization
+@using BESHStatNG.Core.regression
+@using BESHStatNG.Excel.Common
+@inject OfficeStrings Text
+
+<details class="mmrm-post-hoc">
+    <summary>@Text["MmrmPostHoc"]</summary>
+    <label><input id="mmrm-advanced" type="checkbox" @bind="Draft.Advanced" /> @Text["MmrmAdvancedEnable"]</label>
+    @if (Draft.Advanced)
+    {
+        <p class="option-hint">@Text["MmrmAdvancedRunHint"]</p>
+        @if (Draft.Covariance == "Unstructured" && Draft.Inference is "Kenward-Roger" or "Satterthwaite")
+        {
+            <p class="option-hint">@Text["MmrmIncompleteUnstructuredInference"]</p>
+        }
+        else if (Draft.Covariance == "AR(1)" && Draft.Inference == "Satterthwaite")
+        {
+            <p class="option-hint">@Text["MmrmIncompleteArInference"]</p>
+        }
+        <fieldset>
+            <legend>@Text["MmrmPostHocOutputs"]</legend>
+            <label for="mmrm-group">@Text["MmrmGroup"]</label>
+            <select id="mmrm-group" @bind="Draft.GroupColumn">
+                <option value="-1">@Text["MmrmNoGroup"]</option>
+                @if (Draft.HasGroup && Draft.GroupColumns.All(column => column.Index != Draft.GroupColumn))
+                {
+                    <option value="@Draft.GroupColumn">@Text["MmrmStaleSelection"]</option>
+                }
+                @foreach (var column in Draft.GroupColumns)
+                {
+                    <option value="@column.Index">@column.DisplayText</option>
+                }
+            </select>
+            @if (!Draft.AxesCurrent)
+            {
+                <p class="option-hint">@Text["MmrmValidateAxes"]</p>
+            }
+            <label><input id="mmrm-overall-means" type="checkbox" @bind="Draft.OverallMeans" /> @Text["MmrmMeansByVisit"]</label>
+            <label><input id="mmrm-group-means" type="checkbox" checked="@(Draft.HasGroup && Draft.GroupedMeans)"
+                disabled="@(!Draft.HasGroup)" @onchange="e => Draft.GroupedMeans = e.Value is true" /> @Text["MmrmMeansByGroup"]</label>
+            <label><input id="mmrm-changes" type="checkbox" @bind="Draft.Changes" /> @Text["MmrmChanges"]</label>
+            <label><input id="mmrm-group-differences" type="checkbox" checked="@(Draft.HasGroup && Draft.GroupDifferences)"
+                disabled="@(!Draft.HasGroup)" @onchange="e => Draft.GroupDifferences = e.Value is true" /> @Text["MmrmGroupDifferences"]</label>
+            <label><input id="mmrm-difference-in-change" type="checkbox" checked="@(Draft.HasGroup && Draft.DifferencesInChange)"
+                disabled="@(!Draft.HasGroup)" @onchange="e => Draft.DifferencesInChange = e.Value is true" /> @Text["MmrmDifferencesInChange"]</label>
+            <label for="mmrm-group-mode">@Text["MmrmGroupMode"]</label>
+            <select id="mmrm-group-mode" value="@Draft.GroupMode" disabled="@(!Draft.WantsGroupFamilies)"
+                @onchange="e => Draft.GroupMode = ParseChoice(e, Draft.GroupMode)">
+                <option value="None">@Text["MmrmNoComparisons"]</option>
+                <option value="Pairwise">@Text["MmrmPairwise"]</option>
+                <option value="EachVsControl">@Text["MmrmEachControl"]</option>
+                <option value="SelectedComparison">@Text["MmrmSelectedComparison"]</option>
+            </select>
+            @if (!Draft.HasGroup)
+            {
+                <p class="option-hint">@Text["MmrmGroupRequired"]</p>
+            }
+            @if (!Draft.WantsGroupFamilies && Draft.HasGroup)
+            {
+                <p class="option-hint">@Text["MmrmComparisonRequired"]</p>
+            }
+            @if (Draft.NeedsBaseline)
+            {
+                <label for="mmrm-baseline">@Text["MmrmBaseline"]</label>
+                <select id="mmrm-baseline" value="@FormatVisit(Draft.Baseline)" @onchange="SetBaseline">
+                    <option value="">@Text["MmrmSmallestVisit"]@(Draft.Visits.Count > 0 ? " · " + LocalVisit(Draft.Visits[0]) : "")</option>
+                    @if (Draft.Baseline is { } baseline && !Draft.Visits.Contains(baseline))
+                    {
+                        <option value="@FormatVisit(baseline)">@LocalVisit(baseline) · @Text["MmrmStaleSelection"]</option>
+                    }
+                    @foreach (var visit in Draft.Visits)
+                    {
+                        <option value="@FormatVisit(visit)">@LocalVisit(visit)</option>
+                    }
+                </select>
+            }
+            @if (Draft.NeedsControl)
+            {
+                <label for="mmrm-control">@Text["MmrmControl"]</label>
+                <select id="mmrm-control" value="@(Draft.ControlKey ?? "")" disabled="@(Draft.GroupLevels.Count == 0)"
+                    @onchange="e => Draft.ControlKey = Nonempty(e.Value as string)">
+                    <option value="">@Text["MmrmFirstControl"]@(Draft.GroupLevels.Count > 0 ? " · " + LevelLabel(Draft.GroupLevels[0]) : "")</option>
+                    @if (Draft.ControlKey is { } key && Draft.GroupLevels.All(level => level.Value.Key != key))
+                    {
+                        <option value="@key">@Text["MmrmStaleSelection"]</option>
+                    }
+                    @foreach (var level in Draft.GroupLevels)
+                    {
+                        <option value="@level.Value.Key">@LevelLabel(level)</option>
+                    }
+                </select>
+            }
+            @if (Draft.NeedsComparator)
+            {
+                <label for="mmrm-comparator">@Text["MmrmComparator"]</label>
+                <select id="mmrm-comparator" value="@(Draft.ComparisonKey ?? "")" disabled="@(Draft.GroupLevels.Count < 2)"
+                    @onchange="e => Draft.ComparisonKey = Nonempty(e.Value as string)">
+                    <option value="">@Text["MmrmChooseComparator"]</option>
+                    @if (Draft.ComparisonKey is { } comparator && Draft.GroupLevels.All(level => level.Value.Key != comparator))
+                    {
+                        <option value="@comparator">@Text["MmrmStaleSelection"]</option>
+                    }
+                    @foreach (var level in Draft.GroupLevels.Where(level => level.Value.Key != Draft.EffectiveControlKey))
+                    {
+                        <option value="@level.Value.Key">@LevelLabel(level)</option>
+                    }
+                </select>
+            }
+            @if (Draft.HasComparisons)
+            {
+                <label for="mmrm-direction">@Text["MmrmDirection"]</label>
+                <select id="mmrm-direction" value="@EffectiveDirection" disabled="@(!Draft.NeedsControl)"
+                    @onchange="e => Draft.Direction = ParseChoice(e, Draft.Direction)">
+                    <option value="HigherMinusLower">@Text["MmrmHigherMinusLower"]</option>
+                    <option value="TreatmentMinusControl">@Text["MmrmTreatmentMinusControl"]</option>
+                    <option value="ControlMinusTreatment">@Text["MmrmControlMinusTreatment"]</option>
+                </select>
+                <p class="option-hint">@Text["MmrmLevelOrder"]</p>
+                @if (SelectedSubtraction is { } subtraction)
+                {
+                    <p id="mmrm-subtraction">@subtraction</p>
+                }
+            }
+        </fieldset>
+        @if (Draft.UsesGrid)
+        {
+            <fieldset>
+                <legend>@Text["MmrmPostHocPopulation"]</legend>
+                <label for="mmrm-post-hoc-grid">@Text["MmrmMeansMode"]</label>
+                <select id="mmrm-post-hoc-grid" @bind="Draft.MeansMode">
+                    <option value="ObservedDesign">@Text["MmrmMeansObserved"]</option>
+                    <option value="ReferenceGrid">@Text["MmrmMeansReference"]</option>
+                </select>
+                @if (Draft.MeansMode == MixedModelMeansMode.ReferenceGrid)
+                {
+                    <p class="option-hint">@Text["MmrmCommonPopulation"]</p>
+                    <label for="mmrm-weighting">@Text["MmrmWeighting"]</label>
+                    <select id="mmrm-weighting" @bind="Draft.Weighting">
+                        <option value="EqualCells">@Text["MmrmEqualCells"]</option>
+                        <option value="ObservedCellFrequency">@Text["MmrmObservedCells"]</option>
+                    </select>
+                    <label for="mmrm-covariates">@Text["MmrmCovariates"]</label>
+                    <select id="mmrm-covariates" @bind="Draft.Covariates">
+                        <option value="ObservedMean">@Text["MmrmRetainedMeans"]</option>
+                        <option value="UserSpecified">@Text["MmrmCovariateZero"]</option>
+                    </select>
+                }
+                else
+                {
+                    <p class="option-hint">@Text["MmrmMeansObservedHint"] @Text["MmrmGridControlsHint"]</p>
+                }
+            </fieldset>
+        }
+        @if (Draft.HasComparisons || Draft.Changes)
+        {
+            <fieldset>
+                <legend>@Text["MmrmPostHocInference"]</legend>
+                <label for="mmrm-multiplicity">@Text["MmrmMultiplicity"]</label>
+                <select id="mmrm-multiplicity" value="@Draft.EffectiveMultiplicity" disabled="@(!Draft.SupportsMultiplicity)"
+                    @onchange="e => Draft.Multiplicity = ParseChoice(e, Draft.Multiplicity)">
+                    <option value="None">@Text["MmrmNoAdjustment"]</option>
+                    <option value="Bonferroni">Bonferroni</option>
+                    <option value="Holm">Holm</option>
+                    <option value="Sidak">Šidák</option>
+                </select>
+                <p id="mmrm-family-summary" class="option-hint">@Text[Draft.SupportsMultiplicity ? "MmrmFamilySummary" : "MmrmBetweenWithinPostHoc"]</p>
+            </fieldset>
+        }
+    }
+</details>
+
+@code {
+    [Parameter, EditorRequired] public MmrmOptionDraft Draft { get; set; } = default!;
+
+    private MixedModelContrastDirection EffectiveDirection =>
+        Draft.NeedsControl ? Draft.Direction : MixedModelContrastDirection.HigherMinusLower;
+
+    private string? SelectedSubtraction
+    {
+        get
+        {
+            if (!Draft.NeedsComparator) return null;
+            var control = Draft.GroupLevels.FirstOrDefault(level => level.Value.Key == Draft.EffectiveControlKey);
+            var other = Draft.GroupLevels.FirstOrDefault(level => level.Value.Key == Draft.ComparisonKey);
+            if (control is null || other is null || control.Code == other.Code) return null;
+            var reverse = EffectiveDirection == MixedModelContrastDirection.ControlMinusTreatment ||
+                EffectiveDirection == MixedModelContrastDirection.HigherMinusLower && control.Code > other.Code;
+            return Text.Format("MmrmResolvedDirection", (reverse ? control : other).Value.DisplayText,
+                (reverse ? other : control).Value.DisplayText);
+        }
+    }
+
+    private static string? Nonempty(string? value) => string.IsNullOrEmpty(value) ? null : value;
+    private static T ParseChoice<T>(ChangeEventArgs e, T current) where T : struct, Enum =>
+        Enum.TryParse<T>(e.Value as string, out var value) && Enum.IsDefined(value) ? value : current;
+    private static string FormatVisit(double? value) => value?.ToString("R", CultureInfo.InvariantCulture) ?? "";
+    private string LocalVisit(double value) => value.ToString("R", Text.Culture);
+    private string LevelLabel(SpreadsheetModelCategoryLevel level) =>
+        Text.Format("MmrmLevelCode", level.Value.DisplayText, FormatVisit(level.Code));
+
+    private void SetBaseline(ChangeEventArgs e)
+    {
+        if (Nonempty(e.Value as string) is not { } entry) Draft.Baseline = null;
+        else if (double.TryParse(entry, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && Draft.Visits.Contains(value))
+            Draft.Baseline = value;
+    }
+}

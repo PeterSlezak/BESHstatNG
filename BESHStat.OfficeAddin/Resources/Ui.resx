@@ -1111,4 +1111,57 @@
   <data name="LmmFittedObservations" xml:space="preserve"><value>Fitted values and residuals by worksheet row</value></data>
   <data name="PostFitEstimateOnly" xml:space="preserve"><value>{0} (estimate only)</value></data>
   <data name="PostFitStale" xml:space="preserve"><value>Choose a result from the current fit and inspect the output again.</value></data>
+  <data name="MmrmPostHoc" xml:space="preserve"><value>MMRM post-estimation</value></data>
+  <data name="MmrmAdvancedEnable" xml:space="preserve"><value>Choose post-estimation outputs</value></data>
+  <data name="MmrmAdvancedRunHint" xml:space="preserve"><value>Run after changing these choices to compute a new result. Viewing a completed family or changing the destination reuses its fit.</value></data>
+  <data name="MmrmIncompleteUnstructuredInference" xml:space="preserve"><value>With unstructured covariance and incomplete subject visits, advanced Kenward–Roger and Satterthwaite results show estimates and model-based variance. Use another supported inference method to request tests and intervals.</value></data>
+  <data name="MmrmIncompleteArInference" xml:space="preserve"><value>With AR(1) covariance and incomplete subject visits, advanced Satterthwaite results show estimates and model-based variance. Use another supported inference method to request tests and intervals.</value></data>
+  <data name="MmrmPostHocOutputs" xml:space="preserve"><value>Outputs and comparisons</value></data>
+  <data name="MmrmGroup" xml:space="preserve"><value>Grouping factor</value></data>
+  <data name="MmrmNoGroup" xml:space="preserve"><value>No grouping factor</value></data>
+  <data name="MmrmStaleSelection" xml:space="preserve"><value>Previously selected value. Validate the input and select a retained value.</value></data>
+  <data name="MmrmValidateAxes" xml:space="preserve"><value>Validate the input to list the retained visit values and group levels before making explicit selections.</value></data>
+  <data name="MmrmMeansByVisit" xml:space="preserve"><value>Estimated means by visit</value></data>
+  <data name="MmrmMeansByGroup" xml:space="preserve"><value>Estimated means by group within visit</value></data>
+  <data name="MmrmChanges" xml:space="preserve"><value>Changes from baseline by visit and by group, if selected</value></data>
+  <data name="MmrmChangesByVisit" xml:space="preserve"><value>Changes from baseline by visit</value></data>
+  <data name="MmrmChangesByGroup" xml:space="preserve"><value>Changes from baseline by group</value></data>
+  <data name="MmrmGroupDifferences" xml:space="preserve"><value>Group differences by visit</value></data>
+  <data name="MmrmDifferencesInChange" xml:space="preserve"><value>Differences in change from baseline</value></data>
+  <data name="MmrmGroupMode" xml:space="preserve"><value>Group comparison mode</value></data>
+  <data name="MmrmNoComparisons" xml:space="preserve"><value>No group comparisons</value></data>
+  <data name="MmrmPairwise" xml:space="preserve"><value>All group pairs</value></data>
+  <data name="MmrmEachControl" xml:space="preserve"><value>Each group versus control</value></data>
+  <data name="MmrmSelectedComparison" xml:space="preserve"><value>Selected comparison only</value></data>
+  <data name="MmrmGroupRequired" xml:space="preserve"><value>Choose a grouping factor to enable group outputs.</value></data>
+  <data name="MmrmComparisonRequired" xml:space="preserve"><value>Request group differences or differences in change to select a comparison mode.</value></data>
+  <data name="MmrmBaseline" xml:space="preserve"><value>Baseline visit</value></data>
+  <data name="MmrmSmallestVisit" xml:space="preserve"><value>Smallest retained visit</value></data>
+  <data name="MmrmControl" xml:space="preserve"><value>Control level</value></data>
+  <data name="MmrmFirstControl" xml:space="preserve"><value>First retained level by code</value></data>
+  <data name="MmrmComparator" xml:space="preserve"><value>Comparison level</value></data>
+  <data name="MmrmChooseComparator" xml:space="preserve"><value>Choose a comparison level</value></data>
+  <data name="MmrmDirection" xml:space="preserve"><value>Subtraction order</value></data>
+  <data name="MmrmHigherMinusLower" xml:space="preserve"><value>Higher level code minus lower level code</value></data>
+  <data name="MmrmTreatmentMinusControl" xml:space="preserve"><value>Compared group minus control</value></data>
+  <data name="MmrmControlMinusTreatment" xml:space="preserve"><value>Control minus compared group</value></data>
+  <data name="MmrmLevelOrder" xml:space="preserve"><value>Pairwise comparisons use higher minus lower. The order follows fitted level codes, with labels shown in each result.</value></data>
+  <data name="MmrmResolvedDirection" xml:space="preserve"><value>Subtraction order {0} − {1}</value></data>
+  <data name="MmrmLevelCode" xml:space="preserve"><value>{0} (code {1})</value></data>
+  <data name="MmrmPostHocPopulation" xml:space="preserve"><value>Population for predictions</value></data>
+  <data name="MmrmCommonPopulation" xml:space="preserve"><value>Predictions use a common distribution of the other class factors for each visit and group profile.</value></data>
+  <data name="MmrmWeighting" xml:space="preserve"><value>Class-cell weighting</value></data>
+  <data name="MmrmEqualCells" xml:space="preserve"><value>Equal weights for retained class cells</value></data>
+  <data name="MmrmObservedCells" xml:space="preserve"><value>Observed class-cell frequencies</value></data>
+  <data name="MmrmCovariates" xml:space="preserve"><value>Continuous covariates</value></data>
+  <data name="MmrmRetainedMeans" xml:space="preserve"><value>Means of retained rows</value></data>
+  <data name="MmrmCovariateZero" xml:space="preserve"><value>Set to zero</value></data>
+  <data name="MmrmGridControlsHint" xml:space="preserve"><value>The reference grid enables class-cell and covariate settings.</value></data>
+  <data name="MmrmPostHocInference" xml:space="preserve"><value>Multiple testing</value></data>
+  <data name="MmrmMultiplicity" xml:space="preserve"><value>P-value adjustment</value></data>
+  <data name="MmrmNoAdjustment" xml:space="preserve"><value>None</value></data>
+  <data name="MmrmFamilySummary" xml:space="preserve"><value>Each contrast output is a separate family across all eligible visits and comparisons. Baseline self-comparisons and unavailable p-values are excluded. Intervals are pointwise and unadjusted.</value></data>
+  <data name="MmrmBetweenWithinPostHoc" xml:space="preserve"><value>Between-within inference leaves arbitrary post-fit contrasts estimate only. Adjustment requires valid p-values.</value></data>
+  <data name="MmrmAllFamilies" xml:space="preserve"><value>All computed post-estimation outputs</value></data>
+  <data name="preview.table-mmrm-post-hoc-settings" xml:space="preserve"><value>MMRM post-estimation settings</value></data>
 </root>

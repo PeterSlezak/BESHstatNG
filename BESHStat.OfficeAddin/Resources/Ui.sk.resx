@@ -1154,7 +1154,118 @@
   <data name="preview.table-cox-survival-vertices" xml:space="preserve"><value>Body schodovitej krivky prežitia</value></data>
   <data name="mmrm.post-fit.means-unavailable" xml:space="preserve"><value>Porovnania vyžadujú dostupné odhadnuté priemery.</value></data>
   <data name="mmrm.post-fit.reference-unavailable" xml:space="preserve"><value>Referenčná mriežka pre porovnania nie je dostupná.</value></data>
-  <data name="mmrm.post-fit.choice-limit" xml:space="preserve"><value>Počet návštev a skupín prekračuje limit 96 smerových porovnaní.</value></data>
+  <data name="mmrm.post-fit.choice-limit" xml:space="preserve"><value>Požadované skupiny testov prekračujú limit 96 smerových kontrastov alebo limit veľkosti výstupu. Vyberte jedno porovnanie, vynechajte skupinu testov alebo použite menej návštev. Odhadnutý model zostáva dostupný.</value></data>
   <data name="mmrm.post-fit.absent-profile" xml:space="preserve"><value>Pre niektoré skupiny pri danej návšteve chýba použiteľný profil. Porovnania týchto profilov nie sú dostupné.</value></data>
   <data name="mmrm.post-fit.no-comparisons" xml:space="preserve"><value>Model neposkytol dve odhadnuteľné skupiny alebo návštevy na porovnanie.</value></data>
+  <data name="MmrmPostHoc" xml:space="preserve"><value>Následné analýzy MMRM</value></data>
+  <data name="MmrmAdvancedEnable" xml:space="preserve"><value>Vybrať výstupy následných analýz</value></data>
+  <data name="MmrmAdvancedRunHint" xml:space="preserve"><value>Po zmene týchto volieb spustite výpočet. Prezeranie hotovej skupiny testov alebo zmena umiestnenia použije existujúci model.</value></data>
+  <data name="MmrmIncompleteUnstructuredInference" xml:space="preserve"><value>Pri neštruktúrovanej kovariancii a neúplných návštevách subjektov zobrazia rozšírené výsledky Kenwardovej–Rogerovej a Satterthwaiteovej metódy odhady a rozptyl podľa modelu. Na výpočet testov a intervalov vyberte inú podporovanú metódu inferencie.</value></data>
+  <data name="MmrmIncompleteArInference" xml:space="preserve"><value>Pri kovariancii AR(1) a neúplných návštevách subjektov zobrazia rozšírené výsledky Satterthwaiteovej metódy odhady a rozptyl podľa modelu. Na výpočet testov a intervalov vyberte inú podporovanú metódu inferencie.</value></data>
+  <data name="mmrm.post-fit.incomplete-un-df" xml:space="preserve"><value>Rozšírená inferencia pre neúplné návštevy pri neštruktúrovanej kovariancii nie je dostupná. Nezávislé overenie stupňov voľnosti prekročilo toleranciu.</value></data>
+  <data name="mmrm.post-fit.incomplete-ar1-satterthwaite-df" xml:space="preserve"><value>Rozšírená Satterthwaiteova inferencia pre neúplné návštevy pri kovariancii AR(1) nie je dostupná. Nezávislé overenie stupňov voľnosti prekročilo toleranciu.</value></data>
+  <data name="MmrmResult.Requested advanced inference is withheld for incomplete subjects with Unstructured covariance. Independent denominator degrees of freedom exceeded the verification tolerance." xml:space="preserve"><value>Rozšírená inferencia pre neúplné návštevy pri neštruktúrovanej kovariancii nie je dostupná. Nezávislé overenie stupňov voľnosti prekročilo toleranciu.</value></data>
+  <data name="MmrmResult.Requested advanced Satterthwaite inference is withheld for incomplete subjects with AR(1) covariance. Independent denominator degrees of freedom exceeded the verification tolerance." xml:space="preserve"><value>Rozšírená Satterthwaiteova inferencia pre neúplné návštevy pri kovariancii AR(1) nie je dostupná. Nezávislé overenie stupňov voľnosti prekročilo toleranciu.</value></data>
+  <data name="MmrmPostHocOutputs" xml:space="preserve"><value>Výstupy a porovnania</value></data>
+  <data name="MmrmGroup" xml:space="preserve"><value>Skupinový faktor</value></data>
+  <data name="MmrmNoGroup" xml:space="preserve"><value>Bez skupinového faktora</value></data>
+  <data name="MmrmStaleSelection" xml:space="preserve"><value>Predtým vybratá hodnota. Overte vstup a vyberte hodnotu zo zachovaných pozorovaní.</value></data>
+  <data name="MmrmValidateAxes" xml:space="preserve"><value>Pred výberom overte vstup, aby sa zobrazili hodnoty návštev a úrovne skupín zo zachovaných pozorovaní.</value></data>
+  <data name="MmrmMeansByVisit" xml:space="preserve"><value>Odhadované priemery podľa návštevy</value></data>
+  <data name="MmrmMeansByGroup" xml:space="preserve"><value>Odhadované priemery podľa skupiny v rámci návštevy</value></data>
+  <data name="MmrmChanges" xml:space="preserve"><value>Zmeny oproti východiskovej návšteve podľa návštevy a prípadne podľa skupiny</value></data>
+  <data name="MmrmChangesByVisit" xml:space="preserve"><value>Zmeny oproti východiskovej návšteve podľa návštevy</value></data>
+  <data name="MmrmChangesByGroup" xml:space="preserve"><value>Zmeny oproti východiskovej návšteve podľa skupiny</value></data>
+  <data name="MmrmGroupDifferences" xml:space="preserve"><value>Rozdiely medzi skupinami podľa návštevy</value></data>
+  <data name="MmrmDifferencesInChange" xml:space="preserve"><value>Rozdiely v zmene oproti východiskovej návšteve</value></data>
+  <data name="MmrmGroupMode" xml:space="preserve"><value>Spôsob porovnania skupín</value></data>
+  <data name="MmrmNoComparisons" xml:space="preserve"><value>Bez porovnaní skupín</value></data>
+  <data name="MmrmPairwise" xml:space="preserve"><value>Všetky dvojice skupín</value></data>
+  <data name="MmrmEachControl" xml:space="preserve"><value>Každá skupina oproti kontrolnej</value></data>
+  <data name="MmrmSelectedComparison" xml:space="preserve"><value>Iba vybraté porovnanie</value></data>
+  <data name="MmrmGroupRequired" xml:space="preserve"><value>Vyberte skupinový faktor, aby sa sprístupnili výstupy podľa skupiny.</value></data>
+  <data name="MmrmComparisonRequired" xml:space="preserve"><value>Vyberte rozdiely medzi skupinami alebo rozdiely v zmene, aby ste mohli zvoliť spôsob porovnania.</value></data>
+  <data name="MmrmBaseline" xml:space="preserve"><value>Východisková návšteva</value></data>
+  <data name="MmrmSmallestVisit" xml:space="preserve"><value>Najnižšia zachovaná hodnota návštevy</value></data>
+  <data name="MmrmControl" xml:space="preserve"><value>Kontrolná úroveň</value></data>
+  <data name="MmrmFirstControl" xml:space="preserve"><value>Prvá zachovaná úroveň podľa kódu</value></data>
+  <data name="MmrmComparator" xml:space="preserve"><value>Porovnávaná úroveň</value></data>
+  <data name="MmrmChooseComparator" xml:space="preserve"><value>Vyberte porovnávanú úroveň</value></data>
+  <data name="MmrmDirection" xml:space="preserve"><value>Poradie odčítania</value></data>
+  <data name="MmrmHigherMinusLower" xml:space="preserve"><value>Vyšší kód úrovne mínus nižší</value></data>
+  <data name="MmrmTreatmentMinusControl" xml:space="preserve"><value>Porovnávaná skupina mínus kontrolná</value></data>
+  <data name="MmrmControlMinusTreatment" xml:space="preserve"><value>Kontrolná skupina mínus porovnávaná</value></data>
+  <data name="MmrmLevelOrder" xml:space="preserve"><value>Párové porovnania používajú vyššiu úroveň mínus nižšiu. Poradie vychádza z kódov úrovní v modeli a výsledok uvádza názvy úrovní.</value></data>
+  <data name="MmrmResolvedDirection" xml:space="preserve"><value>Poradie odčítania {0} − {1}</value></data>
+  <data name="MmrmLevelCode" xml:space="preserve"><value>{0} (kód {1})</value></data>
+  <data name="MmrmPostHocPopulation" xml:space="preserve"><value>Populácia pre predikcie</value></data>
+  <data name="MmrmCommonPopulation" xml:space="preserve"><value>Predikcie používajú spoločné rozdelenie ostatných kategorických faktorov pre každý profil návštevy a skupiny.</value></data>
+  <data name="MmrmWeighting" xml:space="preserve"><value>Váženie kombinácií úrovní</value></data>
+  <data name="MmrmEqualCells" xml:space="preserve"><value>Rovnaká váha zachovaných kombinácií úrovní</value></data>
+  <data name="MmrmObservedCells" xml:space="preserve"><value>Pozorované početnosti kombinácií úrovní</value></data>
+  <data name="MmrmCovariates" xml:space="preserve"><value>Spojité kovariáty</value></data>
+  <data name="MmrmRetainedMeans" xml:space="preserve"><value>Priemery zo zachovaných riadkov</value></data>
+  <data name="MmrmCovariateZero" xml:space="preserve"><value>Nastaviť na nulu</value></data>
+  <data name="MmrmGridControlsHint" xml:space="preserve"><value>Referenčná mriežka umožňuje nastaviť váhy kombinácií úrovní a kovariáty.</value></data>
+  <data name="MmrmPostHocInference" xml:space="preserve"><value>Viacnásobné testovanie</value></data>
+  <data name="MmrmMultiplicity" xml:space="preserve"><value>Korekcia p-hodnôt</value></data>
+  <data name="MmrmNoAdjustment" xml:space="preserve"><value>Bez korekcie</value></data>
+  <data name="MmrmFamilySummary" xml:space="preserve"><value>Každý výstup kontrastov tvorí samostatnú skupinu testov pre všetky použiteľné návštevy a porovnania. Vlastné porovnania na východiskovej návšteve a nedostupné p-hodnoty sa nezapočítavajú. Intervaly sú bodové a nekorigované.</value></data>
+  <data name="MmrmBetweenWithinPostHoc" xml:space="preserve"><value>Pri metóde between-within sú pre ľubovoľné kontrasty po odhade dostupné iba odhady. Korekcia vyžaduje platné p-hodnoty.</value></data>
+  <data name="MmrmAllFamilies" xml:space="preserve"><value>Všetky vypočítané výstupy následných analýz</value></data>
+  <data name="preview.table-mmrm-post-hoc-settings" xml:space="preserve"><value>Nastavenia následných analýz MMRM</value></data>
+  <data name="MmrmResult.Subtraction order" xml:space="preserve"><value>Poradie odčítania</value></data>
+  <data name="MmrmResult.Visit" xml:space="preserve"><value>Návšteva</value></data>
+  <data name="MmrmResult.Baseline visit" xml:space="preserve"><value>Východisková návšteva</value></data>
+  <data name="MmrmResult.First group" xml:space="preserve"><value>Prvá skupina</value></data>
+  <data name="MmrmResult.Comparator group" xml:space="preserve"><value>Porovnávaná skupina</value></data>
+  <data name="MmrmResult.Status" xml:space="preserve"><value>Stav</value></data>
+  <data name="MmrmResult.Profile support" xml:space="preserve"><value>Podpora profilu</value></data>
+  <data name="MmrmResult.Estimate" xml:space="preserve"><value>Odhad</value></data>
+  <data name="MmrmResult.Model-based variance" xml:space="preserve"><value>Rozptyl podľa modelu</value></data>
+  <data name="MmrmResult.Inference variance" xml:space="preserve"><value>Rozptyl použitý pri inferencii</value></data>
+  <data name="MmrmResult.Standard error" xml:space="preserve"><value>Štandardná chyba</value></data>
+  <data name="MmrmResult.Statistic" xml:space="preserve"><value>Testová štatistika</value></data>
+  <data name="MmrmResult.Denominator df" xml:space="preserve"><value>Stupne voľnosti menovateľa</value></data>
+  <data name="MmrmResult.Raw p-value" xml:space="preserve"><value>Nekorigovaná p-hodnota</value></data>
+  <data name="MmrmResult.Adjusted p-value" xml:space="preserve"><value>Korigovaná p-hodnota</value></data>
+  <data name="MmrmResult.Lower confidence limit" xml:space="preserve"><value>Dolná hranica spoľahlivosti</value></data>
+  <data name="MmrmResult.Upper confidence limit" xml:space="preserve"><value>Horná hranica spoľahlivosti</value></data>
+  <data name="MmrmResult.Inference detail" xml:space="preserve"><value>Podrobnosti inferencie</value></data>
+  <data name="MmrmResult.Family scope" xml:space="preserve"><value>Rozsah skupiny testov</value></data>
+  <data name="MmrmResult.Requested rows" xml:space="preserve"><value>Požadované riadky</value></data>
+  <data name="MmrmResult.Adjustment members" xml:space="preserve"><value>Počet testov v korekcii</value></data>
+  <data name="MmrmResult.Adjustment" xml:space="preserve"><value>Korekcia</value></data>
+  <data name="MmrmResult.Intervals" xml:space="preserve"><value>Intervaly</value></data>
+  <data name="MmrmResult.Grid" xml:space="preserve"><value>Mriežka</value></data>
+  <data name="MmrmResult.Reference population" xml:space="preserve"><value>Referenčná populácia</value></data>
+  <data name="MmrmResult.Weights" xml:space="preserve"><value>Váhy</value></data>
+  <data name="MmrmResult.Nuisance levels" xml:space="preserve"><value>Úrovne ostatných faktorov</value></data>
+  <data name="MmrmResult.Covariates" xml:space="preserve"><value>Kovariáty</value></data>
+  <data name="MmrmResult.Residual covariance" xml:space="preserve"><value>Reziduálna kovariancia</value></data>
+  <data name="MmrmResult.Covariance visits" xml:space="preserve"><value>Návštevy v kovariančnej matici</value></data>
+  <data name="MmrmResult.Inference" xml:space="preserve"><value>Inferencia</value></data>
+  <data name="MmrmResult.Alpha" xml:space="preserve"><value>Alfa</value></data>
+  <data name="MmrmResult.Available" xml:space="preserve"><value>Dostupné</value></data>
+  <data name="MmrmResult.InferenceUnavailable" xml:space="preserve"><value>Inferencia nedostupná</value></data>
+  <data name="MmrmResult.AbsentObservedProfile" xml:space="preserve"><value>Chýba pozorovaný profil</value></data>
+  <data name="MmrmResult.NonEstimable" xml:space="preserve"><value>Neodhadnuteľné</value></data>
+  <data name="MmrmResult.ReferencePrediction" xml:space="preserve"><value>Predikcia z referenčnej mriežky</value></data>
+  <data name="MmrmResult.ObservedProfile" xml:space="preserve"><value>Pozorovaný profil</value></data>
+  <data name="MmrmResult.ObservedDesign" xml:space="preserve"><value>Pozorovaný dizajn</value></data>
+  <data name="MmrmResult.ReferenceGrid" xml:space="preserve"><value>Referenčná mriežka</value></data>
+  <data name="MmrmResult.None" xml:space="preserve"><value>Bez korekcie</value></data>
+  <data name="MmrmResult.Sidak" xml:space="preserve"><value>Šidák</value></data>
+  <data name="MmrmResult.Pointwise, unadjusted" xml:space="preserve"><value>Bodové, nekorigované</value></data>
+  <data name="mmrm.post-fit.group" xml:space="preserve"><value>Vyberte zachovaný kategorický prediktor s aspoň dvoma úrovňami. Stĺpec návštevy pre kovarianciu má samostatnú úlohu.</value></data>
+  <data name="mmrm.post-fit.mode" xml:space="preserve"><value>Vyberte platný spôsob porovnania skupín a poradie odčítania.</value></data>
+  <data name="mmrm.post-fit.direction" xml:space="preserve"><value>Pri všetkých dvojiciach sa odčíta nižší kód od vyššieho. Poradie s kontrolnou úrovňou použite pri porovnaní s kontrolnou skupinou.</value></data>
+  <data name="mmrm.post-fit.baseline" xml:space="preserve"><value>Vyberte zachovanú návštevu ako východiskovú pre výpočet zmien.</value></data>
+  <data name="mmrm.post-fit.difference-in-change" xml:space="preserve"><value>Rozdiely v zmene vyžadujú porovnanie skupín.</value></data>
+  <data name="mmrm.post-fit.control" xml:space="preserve"><value>Vyberte zachovanú kontrolnú úroveň skupinového faktora pre príslušný spôsob porovnania.</value></data>
+  <data name="mmrm.post-fit.comparison" xml:space="preserve"><value>Vyberte odlišné zachované úrovne pre kontrolnú a porovnávanú skupinu.</value></data>
+  <data name="mmrm.post-fit.legacy-selection" xml:space="preserve"><value>Použite polia následných analýz pre pokročilý výber.</value></data>
+  <data name="mmrm.post-fit.grid-options" xml:space="preserve"><value>Váhy kombinácií úrovní a nastavenia kovariátov sú dostupné pre referenčnú mriežku.</value></data>
+  <data name="mmrm.post-fit.adjustment" xml:space="preserve"><value>Korekcia p-hodnôt vyžaduje zmeny oproti východiskovej návšteve alebo porovnania.</value></data>
+  <data name="mmrm.post-fit.changes" xml:space="preserve"><value>Na výpočet zmien sú potrebné aspoň dve zachované návštevy.</value></data>
 </root>

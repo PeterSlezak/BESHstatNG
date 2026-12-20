@@ -26,7 +26,8 @@ Public NotInheritable Class MmrmAnalysisResult
     Public ReadOnly Property FitStatus As String
 
     Friend Shared Function Create(input As PreparedMmrmInput, request As MixedModelWorkflowRequest, options As MixedModelReportOptions,
-                                  fit As MixedModelResult, failure As String, cancellation As CancellationToken) As MmrmAnalysisResult
+                                  fit As MixedModelResult, failure As String, cancellation As CancellationToken,
+                                  Optional postHoc As MmrmPostHocOptions = Nothing) As MmrmAnalysisResult
         Dim artifacts As New List(Of OutputArtifact)
         Dim reason As String = failure
         Dim status As String = If(failure Is Nothing, "Converged", "FitFailed")
@@ -59,12 +60,17 @@ Public NotInheritable Class MmrmAnalysisResult
         If fit IsNot Nothing AndAlso fit.Beta IsNot Nothing AndAlso fit.Beta.Length = input.Model.DesignColumnCount Then
             If inferenceAvailable Then
                 fit.RequireRequestedLinearInference = True
-                Dim supplemental = MmrmSupplementalTables.Create(input, fit, request, options, cancellation, comparisons)
-                If fit.AdditionalResultTables Is Nothing Then fit.AdditionalResultTables = New List(Of ResultTable)()
-                fit.AdditionalResultTables.AddRange(supplemental.LegacyTables())
-                For Each supplementalWarning In supplemental.Document.Warnings
-                    AddDiagnostic(artifacts, supplementalWarning.Code, supplementalWarning.Message, supplementalWarning.FieldPath)
-                Next
+                If postHoc Is Nothing Then
+                    Dim supplemental = MmrmSupplementalTables.Create(input, fit, request, options, cancellation, comparisons)
+                    If fit.AdditionalResultTables Is Nothing Then fit.AdditionalResultTables = New List(Of ResultTable)()
+                    fit.AdditionalResultTables.AddRange(supplemental.LegacyTables())
+                    For Each supplementalWarning In supplemental.Document.Warnings
+                        AddDiagnostic(artifacts, supplementalWarning.Code, supplementalWarning.Message, supplementalWarning.FieldPath)
+                    Next
+                ElseIf options.ClassInformation Then
+                    If fit.AdditionalResultTables Is Nothing Then fit.AdditionalResultTables = New List(Of ResultTable)()
+                    fit.AdditionalResultTables.Add(MmrmSupplementalTables.ClassInformation(input, MmrmAdvancedReport.Group(input, options, postHoc)))
+                End If
             Else
                 Dim estimates(fit.Beta.Length - 1, 1) As Object
                 For i = 0 To fit.Beta.Length - 1
@@ -126,6 +132,9 @@ Public NotInheritable Class MmrmAnalysisResult
         Dim summary As New List(Of OutputArtifact)
         AddFitSummary(summary, input, request, options, fit, status, inferenceAvailable)
         artifacts.InsertRange(0, summary)
+        If postHoc IsNot Nothing Then
+            comparisons = MmrmAdvancedReport.Create(input, request, options, postHoc, If(reason Is Nothing, fit, Nothing), artifacts, cancellation)
+        End If
         If reason IsNot Nothing OrElse comparisons Is Nothing Then
             comparisons = MixedModelPostFitComparisons.Unavailable("mmrm", "fit-unavailable",
                 "A verified completed MMRM fit is required for post-fit comparisons.")

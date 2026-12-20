@@ -44,6 +44,10 @@ input[aria-invalid="true"] { border: 2px solid #ad2525; }
 .analysis-pilot button { margin: .25rem .25rem .25rem 0; }
 .analysis-pilot li, .analysis-pilot dd { overflow-wrap: anywhere; }
 .analysis-pilot dt { font-weight: 600; }
+.mmrm-post-hoc fieldset { min-width: 0; margin-block: .6rem; padding: .55rem; }
+.mmrm-post-hoc label { display: block; margin-block: .35rem; }
+.mmrm-post-hoc select { box-sizing: border-box; width: 100%; max-width: 100%; padding: .4rem; font: inherit; }
+.mmrm-post-hoc input[type="checkbox"] { width: auto; margin-inline-end: .35rem; }
 @media (max-width: 380px) { main { padding: .6rem; } section { padding: .75rem; } }
 code { overflow-wrap: anywhere; }
 #blazor-error-ui { display: none; position: fixed; bottom: 0; background: #fff0c4; padding: 1rem; }

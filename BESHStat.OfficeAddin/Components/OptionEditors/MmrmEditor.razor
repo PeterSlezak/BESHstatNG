@@ -54,17 +54,21 @@
     <label><input id="mmrm-residuals" type="checkbox" @bind="Draft.Residuals" /> @Text["MmrmResiduals"]</label>
     <label><input id="mmrm-residual-covariance" type="checkbox" @bind="Draft.ResidualCovariance" /> @Text["MmrmResidualCovariance"]</label>
     <label><input id="mmrm-class-info" type="checkbox" @bind="Draft.ClassInformation" /> @Text["MmrmClassInformation"]</label>
-    <label><input id="mmrm-estimated-means" type="checkbox" @bind="Draft.EstimatedMeans" /> @Text["MmrmEstimatedMeans"]</label>
-    @if (Draft.EstimatedMeans)
+    @if (!Draft.Advanced)
     {
-        <label for="mmrm-means-mode">@Text["MmrmMeansMode"]</label>
-        <select id="mmrm-means-mode" @bind="Draft.MeansMode">
-            <option value="ObservedDesign">@Text["MmrmMeansObserved"]</option>
-            <option value="ReferenceGrid">@Text["MmrmMeansReference"]</option>
-        </select>
-        <p class="option-hint">@Text[Draft.MeansMode == MixedModelMeansMode.ObservedDesign ? "MmrmMeansObservedHint" : "MmrmMeansReferenceHint"]</p>
+        <label><input id="mmrm-estimated-means" type="checkbox" @bind="Draft.EstimatedMeans" /> @Text["MmrmEstimatedMeans"]</label>
+        @if (Draft.EstimatedMeans)
+        {
+            <label for="mmrm-means-mode">@Text["MmrmMeansMode"]</label>
+            <select id="mmrm-means-mode" @bind="Draft.MeansMode">
+                <option value="ObservedDesign">@Text["MmrmMeansObserved"]</option>
+                <option value="ReferenceGrid">@Text["MmrmMeansReference"]</option>
+            </select>
+            <p class="option-hint">@Text[Draft.MeansMode == MixedModelMeansMode.ObservedDesign ? "MmrmMeansObservedHint" : "MmrmMeansReferenceHint"]</p>
+        }
     }
 </details>
+<MmrmPostHocEditor Draft="Draft" />
 <details>
     <summary>@Text["MmrmOptimization"]</summary>
     <label for="mmrm-optimizer">@Text["MmrmOptimizer"]</label>

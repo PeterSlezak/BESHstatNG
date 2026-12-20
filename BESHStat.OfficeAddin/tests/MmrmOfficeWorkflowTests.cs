@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using BESHStat.OfficeAddin.Components;
+using BESHStat.OfficeAddin.Components.OptionEditors;
 using BESHStat.OfficeAddin.Services;
 using BESHStatNG.Core.regression;
 using BESHStatNG.Excel.Common;
@@ -217,6 +218,189 @@ public sealed class MmrmOfficeWorkflowTests
         Assert.IsFalse(state.CanRequestWrite);
     }
 
+    [TestMethod]
+    public async Task AdvancedEditorRequiresAnExplicitFamilyAndResetRestoresSimpleRun()
+    {
+        await using var services = AnalysisComponentTests.Services().BuildServiceProvider();
+        await using var renderer = new AnalysisComponentTests.EventRenderer(services);
+        using var draft = new MmrmOptionDraft(MmrmAnalysisOptions.Defaults());
+        var source = TwoArms();
+        draft.Discover(source, SpreadsheetHeaderMode.Required,
+            [new(0, "ID", 1), new(1, "Arm", 2), new(2, "Visit", 3), new(3, "Y", 4)]);
+        SetTwoArmRoles(draft);
+        draft.CaptureAxes(MmrmApplicationService.Prepare(source, (MmrmAnalysisOptions)draft.Snapshot()).Data);
+        await renderer.Mount<MmrmEditor>(ParameterView.FromDictionary(new Dictionary<string, object?>
+        {
+            [nameof(MmrmEditor.Draft)] = draft
+        }));
+
+        await renderer.Change("mmrm-advanced", true);
+        Assert.IsTrue(renderer.Labelled("mmrm-group"));
+        Assert.AreEqual(true, renderer.Attribute("id", "mmrm-group-differences", "disabled"));
+        await renderer.Change("mmrm-group", "1");
+        Assert.AreEqual(true, renderer.Attribute("id", "mmrm-group-mode", "disabled"));
+        Assert.AreEqual(MixedModelContrastSelection.None, ((MmrmAnalysisOptions)draft.Snapshot()).Report.Contrast);
+        await renderer.Change("mmrm-difference-in-change", true);
+        Assert.AreNotEqual(true, renderer.Attribute("id", "mmrm-group-mode", "disabled"));
+        Assert.AreEqual(true, renderer.Attribute("id", "mmrm-direction", "disabled"));
+        Assert.AreEqual(3, renderer.Options("mmrm-baseline").Count);
+        await renderer.Change("mmrm-group-mode", "SelectedComparison");
+        Assert.IsTrue(renderer.Labelled("mmrm-comparator"));
+        Assert.AreNotEqual(true, renderer.Attribute("id", "mmrm-direction", "disabled"));
+        Assert.AreEqual(2, renderer.Options("mmrm-comparator").Count);
+        await renderer.Change("mmrm-post-hoc-grid", "ReferenceGrid");
+        Assert.IsTrue(renderer.Labelled("mmrm-weighting"));
+        Assert.IsTrue(renderer.Labelled("mmrm-covariates"));
+        await renderer.Change("mmrm-inference", "Between-within DF");
+        Assert.AreEqual(true, renderer.Attribute("id", "mmrm-multiplicity", "disabled"));
+
+        draft.Reset();
+        Assert.IsNull(((MmrmAnalysisOptions)draft.Snapshot()).PostHoc);
+        Assert.AreEqual(-1, draft.GroupColumn);
+        Assert.AreEqual(MixedModelContrastSelection.Pairwise, draft.GroupMode);
+    }
+
+    [TestMethod]
+    public void AdvancedWorkerShapesCarryTypedSelectionsAndRejectAnUnknownAdjustment()
+    {
+        var source = TwoArms();
+        using var draft = AdvancedDraft();
+        var options = (MmrmAnalysisOptions)draft.Snapshot();
+        foreach (var shape in new[] { GeeWorkerShape.Range, GeeWorkerShape.Prepared })
+        {
+            var fitId = Guid.NewGuid().ToString("N");
+            var wire = MmrmWorkerContract.Capture(source, options, shape, fitId);
+            var request = MmrmWorkerContract.Decode(wire);
+            Assert.AreEqual(shape, request.Shape);
+            Assert.AreEqual(1, request.PostHoc!.GroupColumn);
+            Assert.AreEqual(0d, request.PostHoc.BaselineVisit);
+            Assert.AreEqual(MixedModelMultiplicityAdjustment.Holm, request.Report.Multiplicity);
+            var document = PortableOutputCodec.ReadDocument(PortableOutputCodec.WriteDocument(MmrmWorkerContract.Compute(request)));
+            var receipt = FittedModelReceipt.Read(document, fitId, AnalysisIds.Mmrm, source, options.Report.Alpha)!;
+            Assert.AreEqual("all-mmrm-families", receipt.DefaultChoice);
+            var difference = receipt.Choices.Single(choice => choice.Kind == "DifferencesInChange");
+            var table = receipt.Select(difference.Id).Artifacts.OfType<OutputTableArtifact>().Single(item => item.Id == difference.Id);
+            var estimate = Enumerable.Range(0, table.ColumnCount).Single(column => Equals(table.Model.Values[0, column], "Estimate"));
+            Assert.AreEqual(2d, Convert.ToDouble(table.Model.Values[1, estimate]), 1e-8);
+            Assert.AreEqual(1, receipt.Select(difference.Id).Artifacts.Count(item => FittedModelReceipt.IsMmrmFamily(item.Id)));
+            Assert.ThrowsException<ArgumentException>(() => receipt.Select("table-mmrm-advanced-other"));
+            var packet = JsonNode.Parse(wire)!.AsObject();
+            packet["Report"]!["Multiplicity"] = 91;
+            Assert.ThrowsException<JsonException>(() => MmrmWorkerContract.Decode(packet.ToJsonString()));
+        }
+    }
+
+    [TestMethod]
+    public async Task AdvancedFamilySelectionUsesOneWorkerFitAndRetiresConsent()
+    {
+        var source = TwoArms();
+        using var draft = new MmrmOptionDraft(MmrmAnalysisOptions.Defaults())
+        {
+            Inference = "Residual DF",
+            Advanced = true
+        };
+        var workbook = new AnalysisPilotTests.Workbook(source);
+        var host = new AnalysisPilotTests.Host { Occupancy = OutputOccupancy.Empty };
+        var worker = new Worker();
+        await using var state = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.Mmrm), draft, workbook, host, geeBackground: worker);
+        await state.AcquireSelectionAsync();
+        SetTwoArmRoles(draft);
+        draft.GroupColumn = 1;
+        draft.GroupDifferences = true;
+        draft.Changes = true;
+        draft.DifferencesInChange = true;
+        await state.RunAsync();
+        Assert.AreEqual("analysis.completed", state.Code);
+        var fit = state.FittedModelId!;
+        Assert.AreEqual("all-mmrm-families", state.SelectedFittedArtifact);
+        Assert.AreEqual(6, state.Tables.Count(table => FittedModelReceipt.IsMmrmFamily(table.Id)));
+        await state.WriteResultsAsync();
+        Assert.IsTrue(state.CanWrite, state.Code);
+        var change = state.FittedArtifactChoices.Single(choice => choice.Kind == "DifferencesInChange");
+        await state.SelectFittedArtifactAsync(fit, change.Id);
+        Assert.AreEqual(1, state.Tables.Count(table => FittedModelReceipt.IsMmrmFamily(table.Id)));
+        Assert.IsFalse(state.CanWrite);
+        await state.WriteAsync();
+        Assert.AreEqual(0, workbook.Writes);
+        await state.WriteResultsAsync();
+        await state.WriteAsync();
+        Assert.AreEqual(1, workbook.Writes);
+        Assert.AreEqual(1, worker.Calls);
+
+        draft.Baseline = 1;
+        Assert.IsNull(state.PreparedDocument);
+        Assert.IsFalse(state.CanRequestWrite);
+        await state.SelectFittedArtifactAsync(fit, change.Id);
+        Assert.AreEqual("analysis.post-fit-stale", state.Code);
+        Assert.AreEqual(1, worker.Calls);
+    }
+
+    [TestMethod]
+    public async Task ForgedFamilyResponseExposesNoWritableDocument()
+    {
+        var source = TwoArms();
+        using var draft = new MmrmOptionDraft(MmrmAnalysisOptions.Defaults())
+        {
+            Inference = "Residual DF",
+            Advanced = true
+        };
+        var workbook = new AnalysisPilotTests.Workbook(source);
+        var worker = new Worker
+        {
+            Transform = output => new(output.Artifacts.Where(item => item.Id != "table-mmrm-advanced-group-difference"))
+        };
+        await using var state = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.Mmrm), draft, workbook,
+            new AnalysisPilotTests.Host(), geeBackground: worker);
+        await state.AcquireSelectionAsync();
+        SetTwoArmRoles(draft);
+        draft.GroupColumn = 1;
+        draft.GroupDifferences = true;
+        await state.RunAsync();
+        Assert.AreEqual("mmrm.worker.protocol", state.Code);
+        Assert.IsNull(state.FittedModelId);
+        Assert.IsNull(state.PreparedDocument);
+        Assert.IsFalse(state.CanRequestWrite);
+        Assert.AreEqual(0, workbook.Writes);
+        Assert.AreEqual(1, worker.Calls);
+    }
+
+    private static MmrmOptionDraft AdvancedDraft()
+    {
+        var source = TwoArms();
+        var draft = new MmrmOptionDraft(MmrmAnalysisOptions.Defaults()) { Inference = "Residual DF", Advanced = true };
+        draft.Discover(source, SpreadsheetHeaderMode.Required,
+            [new(0, "ID", 1), new(1, "Arm", 2), new(2, "Visit", 3), new(3, "Y", 4)]);
+        SetTwoArmRoles(draft);
+        draft.GroupColumn = 1;
+        draft.Baseline = 0;
+        draft.Changes = draft.GroupDifferences = draft.DifferencesInChange = true;
+        draft.Multiplicity = MixedModelMultiplicityAdjustment.Holm;
+        return draft;
+    }
+
+    private static void SetTwoArmRoles(MmrmOptionDraft draft)
+    {
+        draft.Specification.Subject = 0;
+        draft.Specification.Visit = 2;
+        draft.Specification.Response = 3;
+        draft.Specification.SetPredictors([1, 2]);
+        draft.Specification.SetFactors([1, 2]);
+        draft.Specification.AddTerm(new(SpecificationTermKind.Main, 1));
+        draft.Specification.AddTerm(new(SpecificationTermKind.Main, 2));
+        draft.Specification.AddTerm(new(SpecificationTermKind.Interaction, 1, 2));
+    }
+
+    private static SpreadsheetRangeData TwoArms() => SpecificationBuilderTests.Source(
+        ["ID", "Arm", "Visit", "Y"],
+        ["C1", "Control", 0, 1], ["C1", "Control", 1, 2],
+        ["C2", "Control", 0, 2], ["C2", "Control", 1, 5],
+        ["C3", "Control", 0, 4], ["C3", "Control", 1, 5],
+        ["C4", "Control", 0, 5], ["C4", "Control", 1, 8],
+        ["A1", "Active", 0, 2], ["A1", "Active", 1, 5],
+        ["A2", "Active", 0, 3], ["A2", "Active", 1, 8],
+        ["A3", "Active", 0, 5], ["A3", "Active", 1, 8],
+        ["A4", "Active", 0, 6], ["A4", "Active", 1, 11]);
+
     private static SpreadsheetRangeData Balanced()
     {
         var rows = new List<object?[]> { new object?[] { "Outcome", "Subject", "Visit" } };
@@ -240,6 +424,7 @@ public sealed class MmrmOfficeWorkflowTests
     private sealed class Worker : IGeeBackgroundExecution
     {
         public int Calls { get; private set; }
+        public Func<OutputDocument, OutputDocument>? Transform { get; init; }
         public bool UsesWorker => true;
         public Task<GeeBackgroundResult> RunAsync(string snapshot, CancellationToken cancellation) =>
             throw new AssertFailedException("MMRM entered a different worker workflow.");
@@ -248,7 +433,7 @@ public sealed class MmrmOfficeWorkflowTests
         {
             Calls++;
             var document = MmrmWorkerContract.Compute(MmrmWorkerContract.Decode(snapshot), cancellation);
-            return Task.FromResult(new GeeBackgroundResult("gee.worker.ok", document));
+            return Task.FromResult(new GeeBackgroundResult("gee.worker.ok", Transform?.Invoke(document) ?? document));
         }
     }
 }

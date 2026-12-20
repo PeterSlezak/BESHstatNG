@@ -31,8 +31,38 @@ target are rechecked before a consented write.
 | ML or REML and coefficient inference | The initial fit is unstructured REML with Kenward–Roger inference. Office discloses the effective REML choice for ML plus Kenward–Roger. The selected inference basis and available degrees of freedom are reported. |
 | Iteration settings and diagnostics | The existing average-information optimizer, gradient policy and settings feed the same fit lifecycle. A reported iteration count, optimizer status and available diagnostic fields accompany the model. |
 | Fitted values, raw residuals and covariance output | Observation output joins the Core vector axis to original physical worksheet rows. Residual covariance uses visit names. Fixed-effect covariance uses the expanded column names. |
-| Estimated means and directed comparisons | The fit uses the chosen observed design or reference grid and reports its reference population and available uncertainty. The completed fit supplies eligible within-visit group differences and within-group visit changes. |
+| Estimated means and directed comparisons | The fit uses the chosen observed design or reference grid and reports its reference population and available uncertainty. The advanced request can include overall and grouped visit means, changes from a retained baseline, group differences by visit and differences in change. |
+
+## Advanced post-estimation
+
+The advanced request identifies the grouping factor by source column and the
+explicit group selections by fitted category identity. The covariance visit
+axis, fixed-effect visit term, coding reference and post-estimation baseline
+retain separate meanings. Group pairs are canonical within a family and the
+direction applies to the complete linear row. A difference in change uses
+four profile rows and its inference uses the full fitted covariance.
+
+Observed design averages retained rows within each profile. The advanced
+reference grid evaluates profiles against a common retained distribution of
+occupied nuisance cells with equal or frequency weights and continuous
+covariates held at retained means or zero. The report indicates missing
+observed profiles and unavailable fitted linear functions. The existing
+simple comparison path retains its original grid behavior.
+
+Families are evaluated within the fit worker and detached with the fitted
+artifact receipt. Available raw p-values within each requested contrast table
+enter that table's adjustment. Means keep their raw inference. The intervals
+are pointwise. Selecting existing tables preserves the original family and
+fit identity and retires the previous write consent. A changed baseline,
+family, grid or inference choice requires Run. The 96-row directed comparison
+bound applies before constructing comparison families.
+
+For incomplete subject visits, advanced results retain estimates and ordinary
+model variance in the held scopes. Matched-covariance reference checks led to
+those scopes, which cover Kenward–Roger with unstructured covariance and
+Satterthwaite with unstructured or AR(1) covariance. The previously accepted
+simple comparison continues under its named numerical qualification.
 
 Read the [MMRM Help](../../BESHStatNG_Help_MkDocs/docs/methods/mixed-models-for-repeated-measures-mmrm.md)
-for the two worked controls and the distinction between covariance and fixed
+for the worked controls and the distinction between covariance and fixed
 effects.

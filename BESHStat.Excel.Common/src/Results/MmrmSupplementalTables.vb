@@ -58,11 +58,11 @@ Friend NotInheritable Class MmrmSupplementalTables
         Return New MixedModelSupplementalReport(report.Sections, report.LegacyTables(), report.Document.Warnings.Concat({warning}))
     End Function
 
-    Private Shared Function DistinctCountWouldChange(values As Double()) As Boolean
+    Friend Shared Function DistinctCountWouldChange(values As Double()) As Boolean
         Return MixedModelPostEstimation.UniqueSortedFiniteValues(values).Length <> values.Distinct().Count()
     End Function
 
-    Private Shared Function ClassInformation(input As PreparedMmrmInput, group As MixedModelReferenceColumn) As ResultTable
+    Friend Shared Function ClassInformation(input As PreparedMmrmInput, group As MixedModelReferenceColumn) As ResultTable
         Dim subjects = input.Roles.Subjects.Select(Function(value) Convert.ToString(value, CultureInfo.InvariantCulture)).
             Distinct(StringComparer.Ordinal).ToArray()
         Dim rows As New List(Of MixedModelClassLevel) From {
@@ -86,10 +86,23 @@ Friend NotInheritable Class MmrmSupplementalTables
                                           intent As MixedModelPostEstimationIntent, options As MixedModelReportOptions,
                                           cancellation As CancellationToken, ByRef admittedSpec As MixedModelReferenceGridSpec,
                                           ByRef admittedRows As List(Of MixedModelReferenceGridRow)) As MixedModelSupplementalReport
+        Dim reason = BuildReferenceProfiles(input, x, intent, options, cancellation, admittedSpec, admittedRows, False)
+        If reason IsNot Nothing Then Return GridUnavailable(reason)
+        Return MixedModelPostEstimationPolicy.ProjectReferenceRows(fit, admittedSpec, intent, admittedRows)
+    End Function
+
+    Friend Shared Function BuildReferenceProfiles(input As PreparedMmrmInput, x As Double(,),
+                                                  intent As MixedModelPostEstimationIntent, options As MixedModelReportOptions,
+                                                  cancellation As CancellationToken, ByRef admittedSpec As MixedModelReferenceGridSpec,
+                                                  ByRef admittedRows As List(Of MixedModelReferenceGridRow),
+                                                  pooled As Boolean) As String
         Dim spec = intent.Reference.CreateCoreSpec()
         spec.IncludeIntercept = input.Model.IncludesIntercept
         Dim visitName = MixedModelReferenceGridService.NormalizeProfileName(input.Roles.VisitName)
         Dim groupName As String = If(intent.HasGroup, MixedModelReferenceGridService.NormalizeProfileName(intent.Reference.GroupKey), Nothing)
+        If groupName IsNot Nothing AndAlso String.Equals(groupName, visitName, StringComparison.OrdinalIgnoreCase) Then
+            Return "The chosen group and visit have the same normalized profile name."
+        End If
         Dim names = input.Model.RawPredictorNames
         Dim raw = input.Model.RawPredictorMatrix
         Dim columns As New Dictionary(Of String, Double())(StringComparer.OrdinalIgnoreCase)
@@ -98,19 +111,29 @@ Friend NotInheritable Class MmrmSupplementalTables
             If Not input.Roles.Spec.RequiredRawVarKeys.Contains(key) Then Continue For
             Dim name = MixedModelReferenceGridService.NormalizeProfileName(names(i))
             Dim values = ColumnValues(raw, i)
-            If columns.ContainsKey(name) Then Return GridUnavailable("Two fixed predictors have the same normalized profile name.")
+            If columns.ContainsKey(name) Then Return "Two fixed predictors have the same normalized profile name."
             columns.Add(name, values)
             If Not MixedModelPostEstimationPolicy.ReferenceColumnIncluded(names(i), visitName, groupName) Then Continue For
             Dim isFactor = input.Roles.Spec.TermSpecs.ContainsKey(RegressionDesignCore.MakeCategoricalEffectKey(key))
-            If isFactor AndAlso DistinctCountWouldChange(values) Then Return GridUnavailable("Reference-grid factor levels would merge at the shared profile tolerance.")
-            Dim role = If(isFactor, MixedModelReferenceColumnRole.MarginalFactor, MixedModelReferenceColumnRole.ContinuousCovariate)
-            MixedModelPostEstimationPolicy.AddReferenceColumn(spec, New MixedModelReferenceColumn(names(i), role, values), visitName, groupName, options)
+            If isFactor AndAlso DistinctCountWouldChange(values) Then Return "Reference-grid factor levels would merge at the shared profile tolerance."
+            If isFactor AndAlso pooled Then
+                ' Keep a singleton factor's fitted code in the profile as well.
+                spec.AddMarginalFactor(name, MixedModelPostEstimation.UniqueSortedFiniteValues(values), values)
+            Else
+                Dim role = If(isFactor, MixedModelReferenceColumnRole.MarginalFactor, MixedModelReferenceColumnRole.ContinuousCovariate)
+                MixedModelPostEstimationPolicy.AddReferenceColumn(spec, New MixedModelReferenceColumn(names(i), role, values), visitName, groupName, options)
+            End If
         Next
         Dim cells As Long = 1
         For Each factor In spec.ByFactors.Concat(spec.MarginalFactors)
+            If factor.Values.Length = 0 OrElse cells > MaximumGridCells \ x.GetLength(1) \ factor.Values.Length Then
+                Return "The selected reference profiles exceed the worksheet output limit."
+            End If
             cells *= factor.Values.Length
-            If cells * fit.P > MaximumGridCells Then Return GridUnavailable("The selected reference profiles exceed the worksheet output limit.")
         Next
+        If pooled AndAlso cells * x.GetLength(0) > 16000000L Then
+            Return "The pooled reference grid exceeds the profile work limit. Use observed design or fewer nuisance factors."
+        End If
 
         ' The legacy reference evaluator reconstructs design rows from printed term names.
         ' Verify the reconstruction against the actual expanded design before using new profiles.
@@ -125,22 +148,46 @@ Friend NotInheritable Class MmrmSupplementalTables
                 Dim expected = x(row, j)
                 If Not MixedModelWorkflowPolicy.Finite(generated(j)) OrElse
                     Math.Abs(generated(j) - expected) > 1.0E-12R * Math.Max(1, Math.Abs(expected)) Then
-                    Return GridUnavailable("The shared reference-grid evaluator cannot reproduce the fitted fixed-effect design. Use observed-design means for this formula.")
+                    Return "The shared reference-grid evaluator cannot reproduce the fitted fixed-effect design. Use observed-design means for this formula."
                 End If
             Next
         Next
-        Dim rows = MixedModelReferenceGridService.BuildReferenceGridRows(spec)
-        Dim report = MixedModelPostEstimationPolicy.ProjectReferenceRows(fit, spec, intent, rows)
+        If pooled Then
+            ' Use one common retained nuisance distribution for every by-profile.
+            For Each factor In spec.ByFactors
+                factor.ObservedValues = Nothing
+            Next
+        End If
+        If pooled AndAlso spec.MarginalFactors.Count = 0 Then
+            admittedRows = New List(Of MixedModelReferenceGridRow)
+            Dim profile = spec.Covariates.ToDictionary(Function(covariate) covariate.Name,
+                Function(covariate) covariate.ReferenceValue(), StringComparer.OrdinalIgnoreCase)
+            Dim groupLevels = If(spec.ByFactors.Count = 2, spec.ByFactors.Last().Values, New Double() {0})
+            For Each visit In spec.ByFactors.First().Values
+                For Each level In groupLevels
+                    cancellation.ThrowIfCancellationRequested()
+                    Dim byProfile As New Dictionary(Of String, Double)(StringComparer.OrdinalIgnoreCase) From {{visitName, visit}}
+                    profile(visitName) = visit
+                    If intent.HasGroup Then
+                        byProfile(groupName) = level
+                        profile(groupName) = level
+                    End If
+                    admittedRows.Add(New MixedModelReferenceGridRow With {.Profile = byProfile, .WeightSum = 1,
+                        .L = MixedModelReferenceGridService.BuildDesignRow(spec.FixedEffectNames, profile, spec.IncludeIntercept)})
+                Next
+            Next
+        Else
+            cancellation.ThrowIfCancellationRequested()
+            admittedRows = MixedModelReferenceGridService.BuildReferenceGridRows(spec)
+        End If
         admittedSpec = spec
-        admittedRows = rows
-        Return report
+        Return Nothing
     End Function
-
     Private Shared Function GridUnavailable(reason As String) As MixedModelSupplementalReport
         Return MixedModelPostEstimationPolicy.EmptyReport(New AnalysisWarning("mmrm.means.reference-unavailable", reason))
     End Function
 
-    Private Shared Function ColumnValues(matrix As Double(,), column As Integer) As Double()
+    Friend Shared Function ColumnValues(matrix As Double(,), column As Integer) As Double()
         Dim values(matrix.GetLength(0) - 1) As Double
         For row = 0 To values.Length - 1
             values(row) = matrix(row, column)

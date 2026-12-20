@@ -15,9 +15,16 @@ Public NotInheritable Class MmrmAnalysisOptions
     Private ReadOnly _model As SpreadsheetModelParseOptions
     Private ReadOnly _options As MixedModelWorkflowOptions
     Private ReadOnly _report As MixedModelReportOptions
+    Private ReadOnly _postHoc As MmrmPostHocOptions
 
     Public Sub New(model As SpreadsheetModelParseOptions, subjectColumn As Integer, visitColumn As Integer,
                    options As MixedModelWorkflowOptions, Optional report As MixedModelReportOptions = Nothing)
+        Me.New(model, subjectColumn, visitColumn, options, report, Nothing)
+    End Sub
+
+    Public Sub New(model As SpreadsheetModelParseOptions, subjectColumn As Integer, visitColumn As Integer,
+                   options As MixedModelWorkflowOptions, report As MixedModelReportOptions, postHoc As MmrmPostHocOptions)
+        _postHoc = postHoc?.Copy()
         _model = CopyModel(If(model, New SpreadsheetModelParseOptions()))
         _options = If(options, MixedModelWorkflowOptions.Defaults(MixedModelWorkflowKind.MMRM)).Copy()
         _options.FixedIntercept = _model.IncludeIntercept
@@ -46,6 +53,11 @@ Public NotInheritable Class MmrmAnalysisOptions
     Public ReadOnly Property Report As MixedModelReportOptions
         Get
             Return _report.Copy()
+        End Get
+    End Property
+    Public ReadOnly Property PostHoc As MmrmPostHocOptions
+        Get
+            Return _postHoc?.Copy()
         End Get
     End Property
     Public ReadOnly Property SubjectColumn As Integer
@@ -131,8 +143,12 @@ Public NotInheritable Class MmrmApplicationService
     Public Shared Function ValidateArtifactReceipt(input As PreparedMmrmInput, document As OutputDocument) As Boolean
         If input Is Nothing Then Return False
         Dim options = input.Options.Report
-        Return MixedModelArtifactReceipt.Matches(input.Model, input.Roles, input.Request(input.Options), options,
-            input.ExcludedRowIds, document, MmrmSupplementalTables.GetGroup(input, options))
+        Dim postHoc = input.Options.PostHoc
+        Dim request = input.Request(input.Options)
+        Return MixedModelArtifactReceipt.Matches(input.Model, input.Roles, request, options,
+            input.ExcludedRowIds, document, If(postHoc Is Nothing, MmrmSupplementalTables.GetGroup(input, options), Nothing),
+            advancedMmrm:=postHoc IsNot Nothing) AndAlso
+            MmrmAdvancedReport.Matches(input, request, options, postHoc, document)
     End Function
 
     Public Shared Function Prepare(input As SpreadsheetRangeSetData, options As MmrmAnalysisOptions,
@@ -195,17 +211,24 @@ Public NotInheritable Class MmrmApplicationService
         If reportOptions.CovariateMode = MixedModelCovariateReferenceMode.UserSpecified AndAlso reportOptions.CovariateValue <> 0 Then
             issues.Add(Issue("mmrm.reference-covariate", "Choose observed covariate means or zero for the standard reference grid.", "options.means"))
         End If
-        If reportOptions.ChangeFromBaseline OrElse reportOptions.DifferenceInChange OrElse
-            reportOptions.Contrast <> MixedModelContrastSelection.None Then
+        Dim postHoc = options.PostHoc
+        If postHoc Is Nothing AndAlso (reportOptions.ChangeFromBaseline OrElse reportOptions.DifferenceInChange OrElse
+            reportOptions.Contrast <> MixedModelContrastSelection.None) Then
             issues.Add(Issue("mmrm.advanced-contrasts", "This MMRM workflow reports standard estimated means. Separate contrast and change-from-baseline analyses are unavailable.", "options.means"))
         End If
-        Dim group = MmrmSupplementalTables.GetGroup(input, reportOptions)
-        issues.AddRange(MixedModelReportPolicy.Validate(reportOptions, input.VisitLevels.ToArray(), group?.Values.Distinct().ToArray()).Diagnostics.
+        Dim group = If(postHoc Is Nothing, MmrmSupplementalTables.GetGroup(input, reportOptions), Nothing)
+        Dim validationReport = reportOptions.Copy()
+        If postHoc IsNot Nothing Then
+            ' Advanced selections use exact typed levels instead of the native dialog text fields.
+            validationReport.Contrast = MixedModelContrastSelection.None
+            issues.AddRange(MmrmPostHocPlan.Validate(input, reportOptions, postHoc))
+        End If
+        issues.AddRange(MixedModelReportPolicy.Validate(validationReport, input.VisitLevels.ToArray(), group?.Values.Distinct().ToArray()).Diagnostics.
             Select(Function(diagnostic) Issue(diagnostic.Code, diagnostic.Message, diagnostic.FieldPath)))
         If reportOptions.Alpha > 0 AndAlso reportOptions.Alpha < 1 AndAlso 1 - reportOptions.Alpha / 2 >= 1 Then
             issues.Add(Issue("mmrm.alpha-precision", "Choose an alpha large enough for a representable confidence level.", "options.alpha"))
         End If
-        If reportOptions.EstimatedMeans AndAlso Not String.IsNullOrWhiteSpace(reportOptions.GroupSelection) AndAlso
+        If postHoc Is Nothing AndAlso reportOptions.EstimatedMeans AndAlso Not String.IsNullOrWhiteSpace(reportOptions.GroupSelection) AndAlso
             Not String.Equals(reportOptions.GroupSelection, "(None)", StringComparison.Ordinal) AndAlso
             Not String.Equals(reportOptions.GroupSelection, "(Auto)", StringComparison.Ordinal) AndAlso group Is Nothing Then
             issues.Add(Issue("mmrm.group", "Choose a retained categorical fixed predictor as the estimated-means grouping factor.", "options.group"))
@@ -291,6 +314,9 @@ Public NotInheritable Class MmrmApplicationService
         Dim validation = Validate(input, options, cancellation)
         If Not validation.IsValid Then Throw New SpreadsheetInputValidationException(validation)
         Dim request = input.Request(options)
+        If input.Options IsNot options AndAlso (input.Options.PostHoc IsNot Nothing OrElse options.PostHoc IsNot Nothing) Then
+            input = New PreparedMmrmInput(input.Model, options, input.Roles, input.Data, input.Validation)
+        End If
         Dim coreRequest = request.CreateCoreRequest()
         coreRequest.CancellationRequested = Function() cancellation.IsCancellationRequested
         Dim fit As MixedModelResult
@@ -300,12 +326,12 @@ Public NotInheritable Class MmrmApplicationService
             Catch ex As Exception When TypeOf ex Is ArgumentException OrElse TypeOf ex Is ArithmeticException OrElse
                                          TypeOf ex Is InvalidOperationException OrElse TypeOf ex Is ApplicationException
                 cancellation.ThrowIfCancellationRequested()
-                Return MmrmAnalysisResult.Create(input, request, options.Report, Nothing, ex.Message, cancellation)
+                Return MmrmAnalysisResult.Create(input, request, options.Report, Nothing, ex.Message, cancellation, options.PostHoc)
             End Try
             cancellation.ThrowIfCancellationRequested()
             If fit.Cancelled Then Throw New OperationCanceledException("MMRM calculation cancelled.", cancellation)
             Try
-                Return MmrmAnalysisResult.Create(input, request, options.Report, fit, Nothing, cancellation)
+                Return MmrmAnalysisResult.Create(input, request, options.Report, fit, Nothing, cancellation, options.PostHoc)
             Finally
                 fit.ReleaseLargePostEstimationWorkspaces()
             End Try

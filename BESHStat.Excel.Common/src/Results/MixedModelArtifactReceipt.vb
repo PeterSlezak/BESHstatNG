@@ -15,7 +15,8 @@ Friend NotInheritable Class MixedModelArtifactReceipt
     Friend Shared Function Matches(model As SpreadsheetModelInput, roles As MixedModelRangeRoles,
                                    request As MixedModelWorkflowRequest, options As MixedModelReportOptions,
                                    exclusions As IReadOnlyList(Of Integer), document As OutputDocument,
-                                   Optional comparisonGroup As MixedModelReferenceColumn = Nothing) As Boolean
+                                   Optional comparisonGroup As MixedModelReferenceColumn = Nothing,
+                                   Optional advancedMmrm As Boolean = False) As Boolean
         If document Is Nothing Then Return False
         Dim lmm = request.Kind = MixedModelWorkflowKind.LMM
         Dim family = If(lmm, "lmm", "mmrm")
@@ -74,6 +75,7 @@ Friend NotInheritable Class MixedModelArtifactReceipt
             Next
         End If
 
+        If advancedMmrm Then Return Not tables.Keys.Any(Function(id) id.StartsWith(prefix & "comparison-", StringComparison.Ordinal))
         Return ChoiceTables(tables, prefix, names, options, roles, request, comparisonGroup, held, beta, ordinary, adjusted, lmm)
     End Function
 

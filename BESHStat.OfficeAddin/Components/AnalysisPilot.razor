@@ -341,7 +341,8 @@
                 <p id="fitted-artifact-hint" class="option-hint">@Text["FittedArtifactHint"]</p>
                 @if (s.SelectedFittedTable is { } selected)
                 {
-                    <PreparedTablePreview Table="selected" ColumnLimit="16" Caption="@Text.LmmTableCaption(selected)" />
+                    <PreparedTablePreview Table="selected" ColumnLimit="@(FittedModelReceipt.IsMmrmFamily(selected.Id) ? 32 : 16)"
+                        Caption="@(s.IsMmrm ? Text.MmrmTableCaption(selected) : Text.LmmTableCaption(selected))" />
                 }
             }
             @if (!s.IsScalarInput && !s.IsSurvivalInput && !s.IsCox && !s.IsMmrm && !s.IsLmm)
@@ -351,9 +352,11 @@
             }
             @foreach (var table in s.ValueTables.Where(table => table.Id != s.SelectedFittedTable?.Id))
             {
-                <PreparedTablePreview Table="table" ColumnLimit="@(s.IsLmm || s.IsCox ? 16 : 9)" Caption="@(s.IsScalarInput ? Text["SizingResultTable"] :
+                <PreparedTablePreview Table="table" ColumnLimit="@(FittedModelReceipt.IsMmrmFamily(table.Id) ? 32 : s.IsLmm || s.IsCox ? 16 : 9)"
+                    Caption="@(s.IsScalarInput ? Text["SizingResultTable"] :
                     s.IsLmm || s.IsCox ? Text.LmmTableCaption(table) :
-                    (s.IsSurvivalInput || s.IsCox || s.IsMmrm) && table.Caption.Length > 0 ? table.Caption : null)" />
+                    s.IsMmrm && table.Caption.Length > 0 ? Text.MmrmTableCaption(table) :
+                    s.IsSurvivalInput && table.Caption.Length > 0 ? table.Caption : null)" />
             }
             @if (s.CoxCurvePreview is { } coxCurve)
             {

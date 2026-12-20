@@ -660,7 +660,7 @@ methods:
   analysisId: regression.mmrm
   title: Mixed Models for Repeated Measures (MMRM)
   slug: mixed-models-for-repeated-measures-mmrm
-  short: "**Includes:** Gaussian MMRM, ML / REML, subject-level residual covariance structures, Satterthwaite and Kenward-Roger inference, LS-means, contrasts, change from baseline, reference-grid estimated marginal means, diagnostics, and worksheet UDFs.  \nFit a marginal repeated-measures model for continuous longitudinal outcomes and estimate visit-specific means and treatment differences. Office can select a supported directed post-fit comparison from the completed fit."
+  short: "**Includes:** Gaussian MMRM, ML / REML, subject-level residual covariance structures, Satterthwaite and Kenward-Roger inference, LS-means, contrasts, change from baseline, reference-grid estimated marginal means, diagnostics, and worksheet UDFs.  \nFit a marginal repeated-measures model for longitudinal outcomes. Office can report visit and group means, group differences, changes and differences in change, with supported p-value adjustments across each requested comparison family."
   ribbonIds:
   - btm7_9MMRM
   onActions:
