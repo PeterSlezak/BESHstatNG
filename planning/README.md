@@ -4,17 +4,13 @@ The main development and migration plan is [`BESHStatNG_CrossPlatform_MasterPlan
 
 ## Current status — 20 December 2026, Phase 07 opening
 
-Peter accepted and integrated **07.02** in commit `dc9dec4338edb5c91154b7c8ac0bd0e7085e3897`. It adds Office Cox proportional hazards with right censoring, optional strata and Breslow, Efron and Exact ties. The batch depends on 07.01 and 06.01. Phase 07 is **2/11**. [Cox Office architecture](../docs/architecture/cox-office-workflow.md)
+Peter accepted and integrated **07.03** in commit `6408ba75616c6c829f84229b97f73c7ea24b6381`. Office MMRM uses the shared fitter for long-format repeated measures with nine covariance structures, estimated means and consented worksheet output. The batch depends on 01.06, 04.05 and 03.03. [MMRM Office architecture](../docs/architecture/mmrm-office-workflow.md)
+
+Peter accepted and integrated **07.02** in commit `dc9dec4338edb5c91154b7c8ac0bd0e7085e3897`. It adds Office Cox proportional hazards with right censoring, optional strata and Breslow, Efron and Exact ties. The batch depends on 07.01 and 06.01. [Cox Office architecture](../docs/architecture/cox-office-workflow.md)
 
 Peter accepted and integrated **07.01** in commit `366c31fd18cbe84e585c51417a6c4898d9e3bc70` with reviewed tree `af66d9f5138ff2d96e42c42b00dd7715332bc994`. The Office Kaplan–Meier and log-rank workflows use the shared survival engine and the Office output consent workflow. [Office survival architecture](../docs/architecture/survival-office-workflow.md)
 
-Peter formally closed Phase 06 with **11/11 workflows accepted (100%)**. Overall accepted implementation is **170/240 (70.8%)**, with **70 remaining**. Main contains 49 public Office analysis IDs and 98 typed Run registrations. The native inventory contains 274 worksheet exports, 1,006 argument identities and 79 native Help topics.
-
-The **07.03** review candidate adds the Office mixed model for repeated
-measures. It depends on 01.06, 04.05 and 03.03. It brings the branch inventory
-to 50 Office analysis IDs and 100 typed Run registrations. After owner
-acceptance and integration, progress would reach **171/240 (71.25%)** and
-**3/11** in Phase 07. [MMRM Office architecture](../docs/architecture/mmrm-office-workflow.md)
+Peter formally closed Phase 06 with **11/11 workflows accepted (100%)**. Overall accepted implementation is **171/240 (71.25%)**, with **69 remaining**. Main contains 50 public Office analysis IDs and 100 typed Run registrations. Phase 07 is **3/11**. The native inventory contains 274 worksheet exports, 1,006 argument identities and 79 native Help topics.
 
 The owner accepted and integrated **06.01** in commit **044bbba0532b22af8a9b7294608470ddb3c9b34d** with reviewed tree **0296b7c17fb35db68a38964b75657e175f48748a**. The Office workflow includes Type I/II/III ANOVA, certified authored Filip and independent exact-input supplied-column checks. Live host verification remains pending. [Linear model Help](../BESHStatNG_Help_MkDocs/docs/methods/multiple-linear-regression-lm.md)
 

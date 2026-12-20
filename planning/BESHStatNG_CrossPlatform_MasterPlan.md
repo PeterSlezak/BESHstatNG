@@ -1,10 +1,12 @@
 # BESHStatNG — Cross-platform development master plan
 
-**Revision 2.40 · 20 December 2026 · Phase 07 opening and Office usability campaign.**
+**Revision 2.41 · 20 December 2026 · Office MMRM integration.**
 
 Peter opened Phase 07 with an unnumbered Office usability campaign on `office-usability-charts`. It covers chart placement and editable worksheet charts, the compact Office ribbon, WasmSmoke dependency review, cancellable KS, reusable results across destinations, automatic Run validation and Write inspection, RM ANOVA and Friedman responsiveness, the 2×2 count editor, and removal of the production specification preview entry.
 
-Peter accepted and integrated **07.02** in commit `dc9dec4338edb5c91154b7c8ac0bd0e7085e3897`. Office Cox proportional hazards supports right censoring, optional strata and Breslow, Efron and Exact ties. Phase 07 is **2/11** and overall accepted implementation is **170/240 (70.8%)**, with **70 batches remaining**. Main contains 49 public Office analysis IDs and 98 typed Run registrations. [Cox Office architecture](../docs/architecture/cox-office-workflow.md)
+Peter accepted and integrated **07.03** in commit `6408ba75616c6c829f84229b97f73c7ea24b6381`. The Office MMRM workflow uses the shared fitter with nine covariance structures, standard estimated means and inspected worksheet tables. Phase 07 is **3/11** and overall accepted implementation is **171/240 (71.25%)**, with **69 batches remaining**. Main contains 50 public Office analysis IDs and 100 typed Run registrations. [MMRM Office architecture](../docs/architecture/mmrm-office-workflow.md)
+
+Peter accepted and integrated **07.02** in commit `dc9dec4338edb5c91154b7c8ac0bd0e7085e3897`. Office Cox proportional hazards supports right censoring, optional strata and Breslow, Efron and Exact ties. [Cox Office architecture](../docs/architecture/cox-office-workflow.md)
 
 Peter accepted and integrated **07.01** in commit `366c31fd18cbe84e585c51417a6c4898d9e3bc70` with reviewed tree `af66d9f5138ff2d96e42c42b00dd7715332bc994`. The Office Kaplan–Meier and log-rank workflows use the shared Windows survival implementation and the inspected Office writer. [Office survival architecture](../docs/architecture/survival-office-workflow.md)
 
@@ -1183,7 +1185,7 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 |---|---|---|---|---|
 | **07.01** **✓** | Kaplan–Meier and log-rank workflow | 01.06,04.04 | Accepted and integrated. Verified censoring, ties, stratified testing, survival tables and curve payloads. | Medium |
 | **07.02** **✓** | Cox PH model and censor/strata options | 07.01,06.01 | Accepted and integrated. Breslow, Efron and Exact use the shared fitter with right censoring and strata. Estimate, diagnostic and failed-fit checks govern report and write availability. [Architecture](../docs/architecture/cox-office-workflow.md) | High |
-| **07.03** | MMRM covariance and repeated-measure model workflow | 01.06,04.05,03.03 | Office review candidate with the shared fitter, repeated covariance, inference, LS means and inspected worksheet reports. [Architecture](../docs/architecture/mmrm-office-workflow.md) | High |
+| **07.03** **✓** | MMRM covariance and repeated-measure model workflow | 01.06,04.05,03.03 | Accepted and integrated. The shared fitter provides repeated covariance, supported inference, LS means and inspected Office worksheet reports. [Architecture](../docs/architecture/mmrm-office-workflow.md) | High |
 | **07.04** | LMM random-effects/fit and inference workflow | 07.03 | Random terms, REML/ML, KR/Satt/BW → Formula, estimates, diagnostics parity | High |
 | **07.05** | Mixed/survival post-estimation and model diagnostics | 07.02-07.04,06.06 | Survival curve, contrasts, LS means, fitted IDs → No host-specific inference calculation | High |
 | **07.06** | MMRM post-estimation and covariance structures | 07.03 | Covariance structures and contrasts → Full inferential choices represented | High |
