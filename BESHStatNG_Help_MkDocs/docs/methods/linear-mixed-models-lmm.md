@@ -1,19 +1,20 @@
 # Linear Mixed Models (LMM)
 
-**Includes:** Gaussian linear mixed models, fixed effects, random intercepts, random slopes, multiple random effects, random-effect interactions, G-side random-effects covariance structures, optional R-side residual covariance structures, ML and REML fitting, large-sample / residual-DF / Satterthwaite / Kenward-Roger fixed-effect inference, Type III tests, covariance parameters, fitted values, residuals, subject-level random effects, covariance matrices, convergence diagnostics, and worksheet functions.  
+**Includes:** Gaussian linear mixed models, fixed and random effects, ML and REML fitting, normal, residual-df and Kenward–Roger fixed-effect inference, covariance parameters, fitted values, residuals, subject-level random effects, and convergence diagnostics. Windows also has additional covariance structures, random slopes and worksheet functions.
+
 **Purpose:** Fit likelihood-based models for continuous outcomes when observations are grouped, clustered, or repeatedly measured and the analysis needs both population-level effects and subject- or cluster-specific random variation.
 
 ---
 
 ## Office add-in availability
 
-This method is available through the Windows Excel-DNA ribbon and worksheet functions. It is **not yet available** in the Office add-in (Excel Online) task pane. Windows tests do not verify Mac desktop operation.
+In the Office add-in, open **Analyse → Regression → Linear mixed model (LMM)**. The Office workflow fits a subject random intercept with Identity residuals. Use the Windows Excel-DNA ribbon and worksheet functions for the additional native model specifications described below.
 
 The linked dialog screenshots are historical Windows images; they were not recaptured or native-verified for the shared workflow extraction.
 
 ## Windows workflow notes
 
-Kenward-Roger inference requires REML. In the ribbon dialog, selecting Kenward-Roger with ML switches the effective fit to REML, updates the fit selection where possible and displays an information message. Satterthwaite, residual-DF and large-sample normal inference remain distinct choices.
+Kenward–Roger inference requires REML. In the Windows ribbon dialog, selecting Kenward–Roger with ML switches the effective fit to REML, updates the fit selection where possible and displays an information message. The Windows dialog still lists Satterthwaite. The current LMM engine resolves that request to Wald normal. The worksheet path also accepts between-within as an input token and resolves it to Wald normal for LMM.
 
 Worksheet acquisition and missing-row filtering remain in Windows. Retained source-row identities accompany the fitted subject blocks; within-subject sorting is a computation order, not a replacement for worksheet row numbers. LMM sorts within subject by visit when a visit variable is supplied. Random-intercept and random-intercept-plus-slope choices have dimensional restrictions; authoring multiple or interacting random effects can promote the selected simple structure to VC/Diag.
 
@@ -90,7 +91,50 @@ The subject or cluster identifier may be text or numeric in the ribbon workflow.
 
 ---
 
-## BESH Stat NG workflow
+## Office task pane workflow
+
+1. Select the worksheet rectangle with its header row. Choose the continuous response and the column containing the grouping ID. Select the fixed predictors separately. Leave the fixed predictors empty for a fixed intercept-only model.
+2. Select each predictor's continuous or categorical role. For categorical predictors, select the reference level. Use the fixed formula controls to add interactions. The grouping ID has its own role. A visit may appear as a fixed predictor, as an optional numeric visit role for ordering within subject, or in both roles.
+3. Keep the random intercept selected. Check the displayed fixed formula, subject, random term, Random Intercept G and Identity R. Identity permits repeated labels in the optional visit role as well as gaps and incomplete subjects. A blank visit only excludes an observation if you explicitly select a visit role or use that variable as a predictor.
+4. Choose REML or ML, the inference method, and any convergence or report options. The initial fit uses both intercepts, REML, Kenward–Roger, average information and automatic gradient selection. An ML request with Kenward–Roger displays the effective REML fit before Run and in the completed report.
+5. Select **Run** and review the fit status, requested and effective methods, exclusions, subject sizes, coefficients and covariance outputs. For subject-level predictions, select **Random effects** under report options. Inspect the proposed worksheet output and confirm the exact destination when prompted.
+
+Office accepts large-sample normal inference with ordinary model-based fixed-effect covariance and residual-df inference with the same covariance and (n-p) denominator df. Kenward–Roger uses the existing REML adjustment when its covariance and denominator df are available. Review the method and fit status on the report. The worksheet action is held when convergence or requested inference is unavailable. Office declines Satterthwaite and between-within for LMM.
+
+The completed report identifies the optimizer and gradient that actually ran. Average Information uses the analytic score under REML when that path succeeds. The existing optimizer uses projected BFGS for ML. The explicit analytic and finite-difference BFGS choices determine the gradient directly. With BFGS auto, use the separate gradient control to choose numerical differentiation or validate the analytic score.
+
+The G variance is between subjects and the Identity R variance is within subjects. The marginal block has their sum on its diagonal and the G variance off-diagonal. These quantities have squared response units. Fixed-effect covariance describes uncertainty in the coefficient estimates. The report distinguishes marginal fitted values `Xβ` and residuals from conditional fitted values `Xβ + Zb` and residuals. A subject BLUP is an estimated deviation shared by all observations in that subject. The report identifies retained and excluded observations by their source worksheet rows.
+
+Office requires enough repeated information to distinguish G from R. Excessive fixed terms, aliased columns, a missing factor reference after exclusions, or a requested random slope require revising the specification. A random intercept with unrestricted compound symmetry or unstructured R may assign the same shared covariance to both sides. Office supports Identity R and reports a refusal for other covariance requests.
+
+### Balanced worked example
+
+Paste this tab-separated table at A1.
+
+```text
+Subject	Visit	Y
+S1	0	1
+S1	1	2
+S2	0	2
+S2	1	5
+S3	0	4
+S3	1	5
+S4	0	5
+S4	1	8
+```
+
+Set response **Y**, grouping **Subject** and fixed numeric predictor **Visit**. Leave the optional visit role empty. Keep both intercepts enabled and select **Large-sample normal** for the ordinary model-based comparison. The intercept is 3 and the Visit coefficient is 2. REML gives G variance 4, R variance 2/3 and ordinary variance 1/3 for the Visit coefficient. Under ML those three values are 3, 1/2 and 1/4. The REML deviations for S1–S4 are −30/13, −6/13, 6/13 and 30/13. Add each subject's deviation to its marginal fitted values to obtain the conditional fitted values.
+
+### Treatment worked example
+
+Download and run either worked example with the `--tsv` argument. Paste the resulting table, including its headers, into the worksheet. The example contains intentional exclusions with missing values and a response error.
+
+- [R worked example](../assets/data/lmm-worked.R) uses `nlme`.
+- [Python worked example](../assets/data/lmm-worked.py) uses NumPy and SciPy.
+
+Set response **Response_num**, grouping **ID**, and leave the optional visit blank. Add **Male_binary**, **Hematocrit_num** and **Treatment** as fixed predictors. Mark **Treatment** as categorical, select **Validate**, then choose the displayed **control** level as the reference. The other levels are **G1_2uM**, **G1_10uM**, **G2_2uM** and **G2_10uM**. Keep both intercepts on. Select **Large-sample normal** with either ML or REML to compare ordinary estimates and covariance with the scripts. With no arguments the scripts print both fits. The model notation is `Response_num ~ Male_binary + Hematocrit_num + Treatment + (1 | ID)`. Enter the fixed effects using the editor and select the random intercept and grouping separately.
+
+## Windows ribbon workflow
 
 In Excel ribbon:
 
@@ -121,7 +165,7 @@ The best model depends on the design and scientific question, but the following 
 | Setting | Common starting choice | Why |
 |---|---|---|
 | Estimation method | REML | Common default for estimating variance components and for small-sample fixed-effect inference. |
-| Inference method | Kenward-Roger or Satterthwaite | Provides denominator degrees-of-freedom adjustments for fixed-effect tests. |
+| Inference method | Kenward–Roger, where available | Adjusts fixed-effect covariance and supplies denominator degrees of freedom for available tests. |
 | G-side random covariance | Random Intercept, Random Intercept + Slope, or Variance Components | Start with a structure that matches the random-effect design without over-parameterizing the covariance matrix. |
 | R-side residual covariance | Identity | Random effects often explain much of the within-subject dependence; add residual covariance only when needed. |
 | Optimizer | Average-information / Fisher-scoring default | Efficient starting point for standard mixed-model fits. |

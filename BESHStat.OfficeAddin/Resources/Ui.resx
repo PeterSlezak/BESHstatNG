@@ -1046,4 +1046,53 @@
   <data name="mmrm.covariance-support" xml:space="preserve"><value>The retained within-subject visit pairs cannot identify every covariance parameter. Choose a simpler structure or review the recorded visits.</value></data>
   <data name="mmrm.workspace" xml:space="preserve"><value>The covariance and inference workspace exceeds 128 MiB. Reduce the number of visits or choose a simpler covariance or inference option.</value></data>
   <data name="mmrm.alpha-precision" xml:space="preserve"><value>Choose an alpha large enough for a representable confidence level.</value></data>
+  <data name="LmmTitle" xml:space="preserve"><value>Linear mixed model (LMM)</value></data>
+  <data name="LmmInputs" xml:space="preserve"><value>Grouped observations</value></data>
+  <data name="LmmRangeHint" xml:space="preserve"><value>Use one long-format range with one observation per row, a continuous outcome and a subject ID. Read the range to select the column roles.</value></data>
+  <data name="LmmValidate" xml:space="preserve"><value>Read or validate LMM data</value></data>
+  <data name="LmmVisit" xml:space="preserve"><value>Numeric visit column (optional)</value></data>
+  <data name="LmmVisitHint" xml:space="preserve"><value>A visit column orders rows within each subject. Identity residuals allow repeated visit values and work without a visit column.</value></data>
+  <data name="LmmFixedEffectsHint" xml:space="preserve"><value>Select the predictors for the population mean. To estimate an effect of visit, add its column here as a predictor.</value></data>
+  <data name="LmmFixedIntercept" xml:space="preserve"><value>Fixed intercept</value></data>
+  <data name="LmmRandomIntercept" xml:space="preserve"><value>Random intercept by subject</value></data>
+  <data name="LmmCovariance" xml:space="preserve"><value>G uses one between-subject intercept variance. R uses Identity with one residual variance.</value></data>
+  <data name="LmmFormulaHint" xml:space="preserve"><value>The formula editor uses fixed effects only. Specify the random intercept with the separate control below.</value></data>
+  <data name="LmmInferenceLimit" xml:space="preserve"><value>LMM-specific Satterthwaite and between-within degrees of freedom are unavailable in this workflow.</value></data>
+  <data name="LmmRandomCovariance" xml:space="preserve"><value>Random-effect covariance matrix (G)</value></data>
+  <data name="LmmRandomEffects" xml:space="preserve"><value>Subject random-intercept predictions (BLUPs)</value></data>
+  <data name="LmmDesignSummary" xml:space="preserve"><value>Included observations {0}, subjects {1}, fixed-design rank {2}, excluded rows {3}.</value></data>
+  <data name="LmmWorkerTimeout" xml:space="preserve"><value>The LMM calculation timed out. Use a smaller range or model and try again.</value></data>
+  <data name="LmmWorkerBudget" xml:space="preserve"><value>The LMM input exceeds the background calculation limit. Select a smaller range and validate it again.</value></data>
+  <data name="lmm.unsafe-write" xml:space="preserve"><value>The LMM results cannot be written. Review the fit status and diagnostics.</value></data>
+  <data name="lmm.fit.unavailable" xml:space="preserve"><value>The LMM fit did not produce usable inference. Review the fit status and diagnostics.</value></data>
+  <data name="lmm.selection" xml:space="preserve"><value>Select one rectangular worksheet range for the LMM.</value></data>
+  <data name="lmm.roles" xml:space="preserve"><value>Select distinct outcome and subject columns. Use a separate column for the optional visit and keep the subject out of the fixed predictors.</value></data>
+  <data name="lmm.formula-limit" xml:space="preserve"><value>Simplify the fixed-effects formula or reduce the number of columns.</value></data>
+  <data name="lmm.fit-method" xml:space="preserve"><value>Select ML or REML.</value></data>
+  <data name="lmm.inference" xml:space="preserve"><value>Choose large-sample normal, residual degrees of freedom, or Kenward–Roger inference. LMM-specific Satterthwaite and between-within degrees of freedom are unavailable.</value></data>
+  <data name="lmm.random-intercept" xml:space="preserve"><value>Enable the subject random intercept to fit this model.</value></data>
+  <data name="lmm.random-terms" xml:space="preserve"><value>Remove the random slope or other additional random terms. This workflow supports one subject random intercept.</value></data>
+  <data name="lmm.random-covariance" xml:space="preserve"><value>Use the Random Intercept structure for G.</value></data>
+  <data name="lmm.residual-covariance" xml:space="preserve"><value>Use Identity for R. Additional free residual covariance can be confounded with the random intercept.</value></data>
+  <data name="lmm.design-changed" xml:space="preserve"><value>The prepared design no longer matches the model request. Validate the range again.</value></data>
+  <data name="lmm.support" xml:space="preserve"><value>Check the fixed design and use data with more than one subject and sufficient complete observations.</value></data>
+  <data name="lmm.repeated-support" xml:space="preserve"><value>Include repeated observations within subjects to estimate separate random intercept and residual variances.</value></data>
+  <data name="lmm.workspace" xml:space="preserve"><value>Use a smaller range or model to fit within the LMM workspace limit.</value></data>
+  <data name="lmm.alpha-precision" xml:space="preserve"><value>Enter an alpha strictly between zero and one within the supported numerical range.</value></data>
+  <data name="lmm.optimizer" xml:space="preserve"><value>Select a supported optimizer and valid convergence controls.</value></data>
+  <data name="lmm.gradient" xml:space="preserve"><value>Select a supported gradient calculation.</value></data>
+  <data name="LmmReferenceHint" xml:space="preserve"><value>Validate the data to list retained factor levels, then choose a reference level.</value></data>
+  <data name="LmmDefaultReference" xml:space="preserve"><value>Default reference</value></data>
+  <data name="LmmFactorReference" xml:space="preserve"><value>Reference level for {0}</value></data>
+  <data name="lmm.reference-unavailable" xml:space="preserve"><value>The reference level is absent after filtering. Choose a retained level.</value></data>
+  <data name="lmm.reference-stale" xml:space="preserve"><value>The selected reference code now identifies a different level. Choose the reference again from the current levels.</value></data>
+  <data name="lmm.fit-reml" xml:space="preserve"><value>Kenward–Roger requires REML. This run used REML for the selected ML request.</value></data>
+  <data name="lmm.covariance-information" xml:space="preserve"><value>To distinguish both variances, REML needs at least two residual directions and a subject-constant direction outside the fixed-effects design.</value></data>
+  <data name="lmm.constant-response" xml:space="preserve"><value>With a fixed intercept, a constant response cannot identify positive residual variation.</value></data>
+  <data name="LmmPreviewBound" xml:space="preserve"><value>Preview shows at most 32 rows and {0} columns. Writing saves the complete prepared tables.</value></data>
+  <data name="mixed.subject.ambiguous" xml:space="preserve"><value>Different subject ID types produce the same label. Use consistent text or numeric IDs in the subject column.</value></data>
+  <data name="mixed.report.alpha" xml:space="preserve"><value>Enter an alpha strictly between zero and one.</value></data>
+  <data name="lmm.tests.reference-coded" xml:space="preserve"><value>Kenward–Roger term tests group expanded coefficients. With interactions, the main effects use the reference levels and zero-valued covariates.</value></data>
+  <data name="lmm.term-inference-unavailable" xml:space="preserve"><value>Some Kenward–Roger term inference values are unavailable. Affected cells are blank.</value></data>
+  <data name="lmm.variance-boundary" xml:space="preserve"><value>The fitted random-intercept variance is at the zero boundary.</value></data>
 </root>

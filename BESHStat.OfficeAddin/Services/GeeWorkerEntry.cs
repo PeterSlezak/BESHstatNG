@@ -128,6 +128,24 @@ internal static partial class GeeWorkerEntry
         }
     }
 
+    [JSExport]
+    internal static string RunLmm(string wire)
+    {
+        LmmWorkerRequest request;
+        try { request = LmmWorkerContract.Decode(wire); }
+        catch (JsonException) { return string.Empty; }
+
+        var preceding = CoreServices.Logger;
+        var signal = new FitSignal("MixedModelEngine.Fit start.", "MixedModelEngine.Fit completed.", useInfo: true);
+        CoreServices.Logger = signal;
+        try { return PortableOutputCodec.WriteDocument(LmmWorkerContract.Compute(request)); }
+        finally
+        {
+            signal.Complete();
+            CoreServices.Logger = preceding;
+        }
+    }
+
     [JSImport("fitEntered", "beshstat.gee.worker")]
     private static partial void FitEntered();
 

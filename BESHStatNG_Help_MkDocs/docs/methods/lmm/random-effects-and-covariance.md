@@ -444,7 +444,7 @@ A practical strategy is:
 
 ### 7.3 REML and ML when comparing structures
 
-REML is commonly used for final variance-component estimation and for fixed-effect inference with Kenward-Roger or Satterthwaite methods. When comparing covariance structures under the same fixed-effect model, REML-based fit statistics can be useful diagnostics.
+REML is commonly used for final variance-component estimation and is required for Kenward–Roger inference in this workflow. When comparing covariance structures under the same fixed-effect model, REML-based fit statistics can be useful diagnostics.
 
 When comparing different fixed-effect mean models, use ML rather than REML, because REML likelihoods depend on the fixed-effect design.
 

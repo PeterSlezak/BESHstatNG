@@ -65,6 +65,11 @@ public sealed class OfficeStrings : IDisposable
         return SlovakResources.GetString(code, CultureInfo.InvariantCulture) ?? this["GeeValidationFallback"];
     }
 
+    public string LmmTableCaption(OutputTableArtifact table) =>
+        Culture.TwoLetterISOLanguageName == "sk"
+            ? SlovakResources.GetString("preview." + table.Id, CultureInfo.InvariantCulture) ?? table.Caption
+            : table.Caption;
+
     public string InputIssueMessage(string code, string fallback)
     {
         const string excelErrorPrefix = "The source contains a spreadsheet error (";
@@ -73,6 +78,8 @@ public sealed class OfficeStrings : IDisposable
             return Format("SurvivalWorksheetError", fallback[excelErrorPrefix.Length..^2]);
         if (!code.StartsWith("blocks.", StringComparison.Ordinal) && !code.StartsWith("survival.", StringComparison.Ordinal) &&
             !code.StartsWith("cox.", StringComparison.Ordinal) && !code.StartsWith("mmrm.", StringComparison.Ordinal) &&
+            !code.StartsWith("lmm.", StringComparison.Ordinal) &&
+            code != "mixed.subject.ambiguous" && code != "mixed.report.alpha" && code != "mixed.report.option" &&
             code != "transport.rows-excluded") return GeeIssue(code, fallback);
         var translated = this[code];
         return translated == code ? fallback : translated;
@@ -110,6 +117,7 @@ public sealed class OfficeStrings : IDisposable
         AnalysisIds.SurvivalLogRank => this["SurvivalLogRank"],
         AnalysisIds.CoxPh => this["CoxTitle"],
         AnalysisIds.Mmrm => this["MmrmTitle"],
+        AnalysisIds.Lmm => this["LmmTitle"],
         AnalysisIds.Friedman => this["FriedmanTest"],
         AnalysisIds.SampleSizePairedTTest => this["SizingPairedT"],
         AnalysisIds.SampleSizeUnpairedTTest => this["SizingUnpairedT"],
@@ -213,6 +221,12 @@ public sealed class OfficeStrings : IDisposable
         "mmrm.worker.busy" => "Wait",
         "mmrm.worker.input-budget" => "MmrmWorkerBudget",
         _ when code.StartsWith("mmrm.worker.", StringComparison.Ordinal) => "AnalysisWorkerFailure",
+        LmmAnalysisResult.UnsafeWriteCode => LmmAnalysisResult.UnsafeWriteCode,
+        "lmm.worker.startup" or "lmm.worker.version" => "AnalysisWorkerStartup",
+        "lmm.worker.timeout" => "LmmWorkerTimeout",
+        "lmm.worker.busy" => "Wait",
+        "lmm.worker.input-budget" => "LmmWorkerBudget",
+        _ when code.StartsWith("lmm.worker.", StringComparison.Ordinal) => "AnalysisWorkerFailure",
         _ when code.StartsWith("zero-inflated-poisson.worker.", StringComparison.Ordinal) => "ZipWorkerFailed",
         "negative-binomial-2.worker.timeout" => "NegativeBinomial2WorkerTimeout",
         "negative-binomial-2.worker.version" => "GeeWorkerVersion",

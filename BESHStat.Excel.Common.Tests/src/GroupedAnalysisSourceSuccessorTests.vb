@@ -43,7 +43,15 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim survival = GroupedAnalysisSourceSuccessor.AppendSurvivalEnums(zip)
         Dim cox = GroupedAnalysisSourceSuccessor.AppendCoxEnum(survival)
         Dim mmrm = GroupedAnalysisSourceSuccessor.AppendMmrmEnum(cox)
-        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), mmrm)
+        Dim lmm = GroupedAnalysisSourceSuccessor.AppendLmmEnum(mmrm)
+        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), lmm)
+        Const lmmMember As String = "        Lmm = 51" & vbLf
+        Dim lmmText = Encoding.UTF8.GetString(lmm)
+        Dim lmmInsertion = lmmText.IndexOf(lmmMember, StringComparison.Ordinal)
+        Assert.IsTrue(lmmInsertion >= 0)
+        Assert.AreEqual(lmmInsertion, lmmText.LastIndexOf(lmmMember, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(mmrm, Encoding.UTF8.GetBytes(lmmText.Remove(lmmInsertion, lmmMember.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendLmmEnum(cox))
         Const mmrmMember As String = "        Mmrm = 50" & vbLf
         Dim mmrmText = Encoding.UTF8.GetString(mmrm)
         Dim mmrmInsertion = mmrmText.IndexOf(mmrmMember, StringComparison.Ordinal)

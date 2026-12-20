@@ -1,3 +1,8 @@
+.analysis-pilot ::deep .prepared-table-scroll {
+    max-inline-size: 100%;
+    overflow-x: auto;
+}
+
 .occupied-cells {
     max-block-size: 16rem;
     overflow: auto;

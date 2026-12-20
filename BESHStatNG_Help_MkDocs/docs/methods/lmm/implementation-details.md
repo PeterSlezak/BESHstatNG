@@ -300,8 +300,7 @@ The LMM workflow supports:
 
 - large-sample Wald-style inference;
 - residual degrees of freedom;
-- Satterthwaite degrees of freedom;
-- Kenward-Roger adjusted inference.
+- Kenward–Roger adjusted inference where the required adjustment and denominator degrees of freedom are available.
 
 The same fitted model can produce coefficient tables and Type III tests. Type III tests are constructed from term-level hypothesis matrices rather than simply testing each expanded design column in isolation. This matters for categorical factors and interactions, where a model term may correspond to several columns.
 
@@ -309,7 +308,7 @@ The same fitted model can produce coefficient tables and Type III tests. Type II
 
 Kenward-Roger inference adjusts the covariance matrix of fixed-effect estimates and uses a finite-sample approximation for tests. In BESH Stat NG, Kenward-Roger is tied to REML because the adjustment is derived for REML-based covariance estimation.
 
-If an advanced adjustment cannot be computed reliably for a particular model, the result should include warnings or fall back to a simpler path rather than silently reporting unstable adjusted inference.
+When the adjustment or its denominator degrees of freedom are unavailable, Office withholds requested KR inference and worksheet output. The native engine can return fallback results. In LMM, the Windows Satterthwaite and between-within request tokens resolve to Wald normal.
 
 ---
 

@@ -278,6 +278,10 @@ Imports System.Threading
                     AnalysisIds.Mmrm, AddressOf MmrmApplicationService.RunRangeSet, AddressOf WrapMmrm),
                 New TypedAnalysisHandler(Of PreparedMmrmInput, MmrmAnalysisOptions, MmrmAnalysisResult)(
                     AnalysisIds.Mmrm, AddressOf MmrmApplicationService.Run, AddressOf WrapMmrm),
+                New TypedAnalysisHandler(Of SpreadsheetRangeSetData, LmmAnalysisOptions, LmmAnalysisResult)(
+                    AnalysisIds.Lmm, AddressOf LmmApplicationService.RunRangeSet, AddressOf WrapLmm),
+                New TypedAnalysisHandler(Of PreparedLmmInput, LmmAnalysisOptions, LmmAnalysisResult)(
+                    AnalysisIds.Lmm, AddressOf LmmApplicationService.Run, AddressOf WrapLmm),
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, FriedmanAnalysisOptions, FriedmanAnalysisResult)(
                     AnalysisIds.Friedman, Function(input, options, cancellation) RunRegisteredFriedman(PrepareBlocks(input, cancellation), options, cancellation), AddressOf WrapFriedman),
                 New TypedAnalysisHandler(Of BlockedSubjectPreparation, FriedmanAnalysisOptions, FriedmanAnalysisResult)(
@@ -577,6 +581,11 @@ Imports System.Threading
 
         Private Shared Function WrapMmrm(detail As MmrmAnalysisResult) As SpreadsheetAnalysisResult
             Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.Mmrm, detail.Tables.Select(Function(table) table.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail)
+        End Function
+
+        Private Shared Function WrapLmm(detail As LmmAnalysisResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.Lmm, detail.Tables.Select(Function(table) table.Model).ToList(),
                 New Dictionary(Of String, Double)(StringComparer.Ordinal), detail)
         End Function
 

@@ -41,6 +41,7 @@ Option Strict On
         Public Const SurvivalLogRank As String = "survival.logrank"
         Public Const CoxPh As String = "survival.cox-ph"
         Public Const Mmrm As String = "regression.mmrm"
+        Public Const Lmm As String = "regression.lmm"
         Public Const Friedman As String = "nonparametric.friedman"
         Public Const TwoByTwoTable As String = "contingency.two-by-two"
         Public Const Proportions As String = "contingency.proportions"

@@ -305,11 +305,11 @@ LMM runtime is driven by several quantities:
 
 ### 7.3 Inference cost
 
-Kenward-Roger and Satterthwaite inference require covariance-parameter uncertainty calculations and can take longer than large-sample or residual-DF tests. For difficult models, a practical workflow is:
+Kenward–Roger inference requires covariance-parameter uncertainty calculations and can take longer than large-sample or residual-df tests. For difficult models, begin with a model-based calculation and check the fit.
 
 1. fit the covariance model with a faster inference option;
 2. confirm convergence and covariance estimates;
-3. refit with Kenward-Roger or Satterthwaite for the final inference;
+3. refit with Kenward–Roger for the final inference when it is available;
 4. request large output tables only after the model is stable.
 
 !!! tip "Separate optimization time from output time"

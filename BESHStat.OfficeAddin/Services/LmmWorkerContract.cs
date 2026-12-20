@@ -1,0 +1,68 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using BESHStatNG.Excel.Common;
+
+namespace BESHStat.OfficeAddin.Services;
+
+internal sealed record LmmWorkerRequest(int Version, GeeWorkerShape Shape, SpreadsheetRangeData Source,
+    SpreadsheetModelParseOptions Model, int SubjectColumn, int? VisitColumn,
+    MixedModelWorkflowOptions Options, MixedModelReportOptions Report, IReadOnlyList<string> RandomTerms);
+
+internal static class LmmWorkerContract
+{
+    private static readonly LmmWorkerJson Json = new(GeeWorkerContract.WorkerJsonOptions());
+
+    internal static string Capture(SpreadsheetRangeData source, LmmAnalysisOptions options, GeeWorkerShape shape = GeeWorkerShape.Prepared)
+    {
+        var request = new LmmWorkerRequest(GeeWorkerContract.Version, shape, source, options.Model,
+            options.SubjectColumn, options.VisitColumn, options.Options, options.Report, options.RandomTerms);
+        Validate(request);
+        var wire = JsonSerializer.Serialize(request, Json.LmmWorkerRequest);
+        GeeWorkerContract.CheckLength(wire);
+        return wire;
+    }
+
+    internal static LmmWorkerRequest Decode(string wire)
+    {
+        GeeWorkerContract.CheckLength(wire);
+        LmmWorkerRequest request;
+        try { request = JsonSerializer.Deserialize(wire, Json.LmmWorkerRequest) ?? throw new JsonException(); }
+        catch (Exception ex) when (ex is InvalidOperationException or FormatException)
+        {
+            throw new JsonException("Invalid LMM worker value encoding.", ex);
+        }
+        Validate(request);
+        return request;
+    }
+
+    private static void Validate(LmmWorkerRequest request)
+    {
+        if (request is not { Version: GeeWorkerContract.Version, Model: not null, Options: not null, Report: not null,
+            RandomTerms: not null, Shape: GeeWorkerShape.Range or GeeWorkerShape.Prepared } ||
+            !Enum.IsDefined(request.Model.Header) || !Enum.IsDefined(request.Model.Missing) ||
+            request.Model.FormulaText?.Length > 2048 || request.Model.MaximumExpandedColumns < 1)
+            throw new JsonException();
+        GeeWorkerContract.ValidateRange(request.Source);
+    }
+
+    internal static OutputDocument Compute(LmmWorkerRequest request, CancellationToken cancellation = default)
+    {
+        var options = new LmmAnalysisOptions(request.Model, request.SubjectColumn, request.VisitColumn, request.Options,
+            request.Report, request.RandomTerms);
+        var ranges = new SpreadsheetRangeSetData { Ranges = [request.Source] };
+        SpreadsheetAnalysisInput input = ranges;
+        if (request.Shape == GeeWorkerShape.Prepared)
+        {
+            var prepared = LmmApplicationService.Prepare(ranges, options, cancellation);
+            if (!prepared.Success)
+                return RegressionWorkerPrediction.Faults(AnalysisIds.Lmm, prepared.Validation);
+            input = prepared.Data;
+        }
+
+        return OutputDocument.FromPreparedAnalysis(
+            SharedAnalysisApplicationService.RunDocument(AnalysisIds.Lmm, input, options, cancellation));
+    }
+}
+
+[JsonSerializable(typeof(LmmWorkerRequest))]
+internal partial class LmmWorkerJson : JsonSerializerContext;

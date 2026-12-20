@@ -286,6 +286,11 @@ Imports System.Globalization
                     If trailingArtifacts Is Nothing Then Return mmrm.Document
                     Return New OutputDocument(mmrm.Document.Artifacts.Concat(trailingArtifacts))
                 End If
+                Dim lmm As LmmAnalysisResult = Nothing
+                If source.TypedDetail.TryGet(lmm) Then
+                    If trailingArtifacts Is Nothing Then Return lmm.Document
+                    Return New OutputDocument(lmm.Document.Artifacts.Concat(trailingArtifacts))
+                End If
                 source.TypedDetail.TryGet(paired)
                 source.TypedDetail.TryGet(spearman)
                 source.TypedDetail.TryGet(kendall)

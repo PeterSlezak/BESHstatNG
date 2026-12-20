@@ -2,25 +2,54 @@
     Hint="@(Text?["CoxFactorsHint"] ?? "Factors must also be selected as predictors. Text, numeric and Boolean levels retain distinct typed identities.")" />
 @if (Draft.Factors.Any(c => !Draft.Predictors.Contains(c)))
 { <p role="alert">@(Text?["CoxFactorsRole"] ?? "Select each factor as a predictor, or remove its factor role.")</p> }
-<p>@(Text?["CoxFactorsMapping"] ?? "Core uses numeric factor reference codes. Text/mixed levels receive codes in complete-case first-appearance order; numeric levels retain their values. Preview once to inspect the mapping, then choose a reference and preview again.")</p>
+@if (ChooseReferenceByLevel)
+{
+    <p>@(Text?["LmmReferenceHint"])</p>
+}
+else
+{
+    <p>@(Text?["CoxFactorsMapping"] ?? "Core uses numeric factor reference codes. Text/mixed levels receive codes in complete-case first-appearance order; numeric levels retain their values. Preview once to inspect the mapping, then choose a reference and preview again.")</p>
+}
 @foreach (var column in Draft.Factors)
 {
     var id = ElementId("factor-reference-" + column);
     var mapped = Columns.FirstOrDefault(c => c.Index == column);
     var factor = Categories.FirstOrDefault(c => c.SelectedColumn == mapped?.SelectedColumn);
-    <label for="@id">@(Text?.Format("CoxFactorReference", mapped?.DisplayText ?? Text["CoxUnselectedVariable"]) ?? ("Reference code for " + (mapped?.DisplayText ?? "Unselected variable")))</label>
-    <input id="@id" type="number" step="any" value="@Draft.Reference(column)?.ToString("R", System.Globalization.CultureInfo.InvariantCulture)"
-        @onchange="e => SetReference(column, e.Value as string)" aria-describedby="@(id + "-hint")" />
-    <small id="@(id + "-hint")">@(Text?["CoxFactorReferenceHint"] ?? "Blank uses Core's default reference. An explicit code must be present in the validated levels.")</small>
-    @if (factor is not null) { <p>@(Text?.Format("CoxFactorLevels", factor.Levels.Count) ?? $"{factor.Levels.Count} typed levels available in the last preview. Expand “Factor levels” in the preview to inspect codes and labels.")</p> }
+    <label for="@id">@(Text?.Format(ChooseReferenceByLevel ? "LmmFactorReference" : "CoxFactorReference", mapped?.DisplayText ?? Text["CoxUnselectedVariable"]) ?? ("Reference code for " + (mapped?.DisplayText ?? "Unselected variable")))</label>
+    @if (ChooseReferenceByLevel)
+    {
+        <select id="@id" value="@(Draft.ReferenceKey(column) ?? "")" @onchange="e => SetTypedReference(column, factor, e.Value as string)">
+            <option value="">@(Text?["LmmDefaultReference"])</option>
+            @if (factor is not null)
+            {
+                @foreach (var level in factor.Levels)
+                {
+                    <option value="@level.Value.Key">@level.Value.DisplayText</option>
+                }
+            }
+        </select>
+    }
+    else
+    {
+        <input id="@id" type="number" step="any" value="@Draft.Reference(column)?.ToString("R", System.Globalization.CultureInfo.InvariantCulture)"
+            @onchange="e => SetReference(column, e.Value as string)" aria-describedby="@(id + "-hint")" />
+        <small id="@(id + "-hint")">@(Text?["CoxFactorReferenceHint"] ?? "Blank uses Core's default reference. An explicit code must be present in the validated levels.")</small>
+        @if (factor is not null) { <p>@(Text?.Format("CoxFactorLevels", factor.Levels.Count) ?? $"{factor.Levels.Count} typed levels available in the last preview. Expand “Factor levels” in the preview to inspect codes and labels.")</p> }
+    }
 }
 @code {
     [Parameter, EditorRequired] public SpecificationDraft Draft { get; set; } = default!;
     [Parameter] public IReadOnlyList<SpecificationColumn> Columns { get; set; } = [];
     [Parameter] public IReadOnlyList<BESHStatNG.Excel.Common.SpreadsheetModelCategoricalColumn> Categories { get; set; } = [];
     [Parameter] public string? IdPrefix { get; set; }
+    [Parameter] public bool ChooseReferenceByLevel { get; set; }
     [Parameter] public OfficeStrings? Text { get; set; }
     private string ElementId(string name) => IdPrefix is null ? name : IdPrefix + "-" + name;
+    private void SetTypedReference(int column, BESHStatNG.Excel.Common.SpreadsheetModelCategoricalColumn? factor, string? key)
+    {
+        var level = factor?.Levels.FirstOrDefault(item => item.Value.Key == key);
+        Draft.SetReference(column, level?.Code, level?.Value.Key);
+    }
     private void SetReference(int column, string? value)
     {
         double? code = string.IsNullOrWhiteSpace(value) ? null : double.TryParse(value, System.Globalization.NumberStyles.Float,

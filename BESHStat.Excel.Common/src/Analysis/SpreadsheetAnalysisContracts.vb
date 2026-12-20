@@ -62,6 +62,7 @@ Imports System.Collections.Generic
         SurvivalLogRank = 48
         CoxPh = 49
         Mmrm = 50
+        Lmm = 51
     End Enum
 
     ''' <summary>

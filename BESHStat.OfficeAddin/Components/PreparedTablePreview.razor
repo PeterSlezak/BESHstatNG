@@ -4,14 +4,14 @@
 @{
     var model = Table.Model;
 }
-<div class="prepared-table-preview">
+<div class="prepared-table-preview @(ColumnLimit > 9 ? "prepared-table-scroll" : null)" tabindex="@(ColumnLimit > 9 ? 0 : (int?)null)">
     <table aria-label="@(Caption ?? Text["DescriptiveRawPreview"])" data-prepared-table="@Table.Id">
         <caption>@(Caption ?? Text["DescriptiveRawPreview"])</caption>
         <tbody>
             @for (var row = 0; row < Math.Min(model.RowCount, 32); row++)
             {
                 <tr>
-                    @for (var column = 0; column < Math.Min(model.ColumnCount, 9); column++)
+                    @for (var column = 0; column < Math.Min(model.ColumnCount, ColumnLimit); column++)
                     {
                         @if (row < model.TitleRows + model.HeaderTopRows || column < model.HeaderLeftColumns)
                         { <th scope="@(row < model.TitleRows + model.HeaderTopRows ? "col" : "row")">@Display(model.Values[row, column])</th> }
@@ -21,11 +21,13 @@
             }
         </tbody>
     </table>
-    @if (model.RowCount > 32 || model.ColumnCount > 9) { <p>@Text["DescriptivePreviewBound"]</p> }
+    @if (model.RowCount > 32 || model.ColumnCount > ColumnLimit)
+    { <p>@(ColumnLimit == 9 ? Text["DescriptivePreviewBound"] : Text.Format("LmmPreviewBound", ColumnLimit))</p> }
 </div>
 @code {
     [Parameter, EditorRequired] public OutputTableArtifact Table { get; set; } = default!;
     [Parameter] public string? Caption { get; set; }
+    [Parameter] public int ColumnLimit { get; set; } = 9;
     private static string Display(object? value) => value switch {
         null => "", double number => number.ToString("G17", CultureInfo.InvariantCulture),
         float number => number.ToString("G9", CultureInfo.InvariantCulture),

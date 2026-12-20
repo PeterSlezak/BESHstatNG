@@ -66,11 +66,11 @@ Public NotInheritable Class MmrmAnalysisOptions
             SameColumns(_model.CategoricalColumnIndices, right.CategoricalColumnIndices)
     End Function
 
-    Private Shared Function SameColumns(left As Integer(), right As Integer()) As Boolean
+    Friend Shared Function SameColumns(left As Integer(), right As Integer()) As Boolean
         Return If(left Is Nothing, right Is Nothing, right IsNot Nothing AndAlso left.SequenceEqual(right))
     End Function
 
-    Private Shared Function CopyModel(model As SpreadsheetModelParseOptions) As SpreadsheetModelParseOptions
+    Friend Shared Function CopyModel(model As SpreadsheetModelParseOptions) As SpreadsheetModelParseOptions
         Return New SpreadsheetModelParseOptions With {
             .Header = model.Header, .Missing = model.Missing, .ResponseColumnIndex = model.ResponseColumnIndex,
             .PredictorColumnIndices = If(model.PredictorColumnIndices Is Nothing, Nothing, DirectCast(model.PredictorColumnIndices.Clone(), Integer())),
@@ -84,49 +84,10 @@ Public NotInheritable Class MmrmAnalysisOptions
     End Function
 End Class
 
-Friend NotInheritable Class MmrmRangeRoles
-    Friend Sub New(subject As Integer, visit As Integer)
-        Me.Subject = subject
-        Me.Visit = visit
-    End Sub
-
-    Friend ReadOnly Property Subject As Integer
-    Friend ReadOnly Property Visit As Integer
-    Friend Property SubjectName As String
-    Friend Property VisitName As String
-    Friend Property Subjects As Object()
-    Friend Property Visits As Double()
-    Friend Property Omissions As IReadOnlyList(Of LinearModelOmission)
-    Friend Property Spec As RegressionFormulaDesignSpec
-    Friend Property Keys As String()
-    Friend Property PredictorColumns As Integer()
-
-    Friend Function CheckColumns(width As Integer, outcome As Integer, predictors As List(Of Integer),
-                                 issues As List(Of SpreadsheetValidationIssue)) As Boolean
-        If Subject >= 0 AndAlso Visit >= 0 AndAlso Subject < width AndAlso Visit < width AndAlso
-            Subject <> Visit AndAlso Subject <> outcome AndAlso Visit <> outcome AndAlso Not predictors.Contains(Subject) Then Return True
-        issues.Add(MmrmApplicationService.Issue("mmrm.roles", "Choose distinct outcome, subject and visit columns. Visit can also be a fixed predictor.", "design"))
-        Return False
-    End Function
-
-    Friend Sub Capture(subjectName As String, visitName As String, subjects As List(Of Object), visits As List(Of Double),
-                       omitted As List(Of LinearModelOmission), spec As RegressionFormulaDesignSpec, keys As List(Of String),
-                       predictors As List(Of Integer))
-        Me.SubjectName = subjectName
-        Me.VisitName = visitName
-        Me.Subjects = subjects.ToArray()
-        Me.Visits = visits.ToArray()
-        Omissions = omitted.AsReadOnly()
-        Me.Spec = spec
-        Me.Keys = keys.ToArray()
-        PredictorColumns = predictors.ToArray()
-    End Sub
-End Class
-
 Public NotInheritable Class PreparedMmrmInput
     Inherits SpreadsheetAnalysisInput
 
-    Friend Sub New(model As SpreadsheetModelInput, options As MmrmAnalysisOptions, roles As MmrmRangeRoles,
+    Friend Sub New(model As SpreadsheetModelInput, options As MmrmAnalysisOptions, roles As MixedModelRangeRoles,
                    data As MixedModelWorkflowData, validation As SpreadsheetValidationReport)
         Me.Model = model
         Me.Options = options
@@ -150,7 +111,7 @@ Public NotInheritable Class PreparedMmrmInput
     Public ReadOnly Property ExcludedRowIds As IReadOnlyList(Of Integer)
     Public ReadOnly Property ReferenceCodes As IReadOnlyDictionary(Of Integer, Double)
     Friend ReadOnly Property Options As MmrmAnalysisOptions
-    Friend ReadOnly Property Roles As MmrmRangeRoles
+    Friend ReadOnly Property Roles As MixedModelRangeRoles
     Friend ReadOnly Property Data As MixedModelWorkflowData
 
     Friend Function Request(options As MmrmAnalysisOptions) As MixedModelWorkflowRequest
@@ -195,11 +156,11 @@ Public NotInheritable Class MmrmApplicationService
         config.MaximumExpandedColumns = Math.Min(128, config.MaximumExpandedColumns)
         config.RejectRankDeficiency = True
         config.Cancellation = cancellation
-        config.MmrmRange = New MmrmRangeRoles(options.SubjectColumn, options.VisitColumn)
+        config.MixedModelRange = New MixedModelRangeRoles(options.SubjectColumn, options.VisitColumn)
         Dim parsed = SpreadsheetModelInputCompiler.Compile(input, config)
         If Not parsed.Success Then Return New SpreadsheetTypedParseResult(Of PreparedMmrmInput)(Nothing, parsed.Validation)
         Dim model = parsed.Data
-        Dim roles = config.MmrmRange
+        Dim roles = config.MixedModelRange
         Dim data = MixedModelWorkflowData.FromArrays(MixedModelWorkflowKind.MMRM, model.Response, model.DesignMatrix,
             roles.Subjects, roles.Visits, model.SourceRows.Select(Function(row) row.WorksheetRow).ToArray())
         Dim prepared As New PreparedMmrmInput(model, options, roles, data, parsed.Validation)

@@ -8,6 +8,8 @@
 
 **Office MMRM accepted and integrated.** The workflow fits long-format repeated measures with nine covariance structures, standard estimated means and inspected worksheet output. Debug Chromium verification used a simulated workbook. Requested inference can be unavailable for small or ill-conditioned fits. [MMRM](methods/mixed-models-for-repeated-measures-mmrm.md)
 
+**Office LMM candidate, pending owner acceptance.** The editor fits a subject random intercept with Identity residuals. It supports ML and REML, normal and residual-df inference, and available Kenward–Roger adjustment under REML. Current LMM Satterthwaite and between-within requests are unavailable in Office. [LMM workflow and examples](methods/linear-mixed-models-lmm.md)
+
 **Office ZIP integrated.** The original 06.09 campaign ended CLOSED_BY_OWNER_INCOMPLETE. Peter accepted the subsequently restored Office ZIP workflow with its documented convergence limitation. On ill-conditioned data, ZIP may fail to converge or may report convergence with unstable estimates. Detected failures still block unsafe writes. [Office ZIP workflow](methods/zero-inflated-poisson-office.md).
 
 Phase 06 closure evidence includes 627 focused Debug passes and 128 Node passes. Chromium ran the production Debug WASM worker against a simulated workbook. The earlier full regression run belongs to 06.11 and retains the 13 inherited Common failures. The historical Stage 3.04 inventory discrepancy remains recorded. Live Excel-DNA, genuine Office and Excel Online in Edge were NOT_RUN. Mac was UNOBSERVED.

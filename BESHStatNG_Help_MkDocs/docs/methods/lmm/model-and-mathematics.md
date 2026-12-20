@@ -647,10 +647,9 @@ BESH Stat NG supports several fixed-effect inference modes:
 |---|---|
 | Large-sample / asymptotic | Uses normal or chi-square-style large-sample reference behavior. |
 | Residual degrees of freedom | Uses a residual denominator degrees of freedom approximation. |
-| Satterthwaite | Approximates denominator degrees of freedom using uncertainty in the covariance estimates. |
 | Kenward-Roger | Adjusts the fixed-effect covariance matrix and denominator degrees of freedom for small-sample mixed-model inference. |
 
-Satterthwaite and Kenward-Roger methods are approximate. They can differ from other software because of covariance parameterization, derivative calculations, convergence tolerances, rank decisions, and details of the denominator-DF approximation.
+The Kenward–Roger approximation can differ across software because of covariance parameterization, derivative calculations, convergence tolerances, rank decisions, and the denominator-df definition. The current LMM engine resolves native Satterthwaite and between-within requests to Wald normal. Office declines both requests.
 
 !!! note "Type III tests and coding choices"
     Type III tests are tests of fixed-effect terms after accounting for the other terms in the model. Their interpretation depends on the design matrix, categorical coding, included interactions, and estimability. Keep the coding and reference-level definitions with the analysis output.

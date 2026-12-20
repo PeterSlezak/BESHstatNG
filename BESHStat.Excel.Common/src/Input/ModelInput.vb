@@ -49,7 +49,7 @@ Imports System.Collections.ObjectModel
         End Property
         Friend Property GeeRoles As GeeRangeRoles
         Friend Property CoxRange As CoxRangeRoles
-        Friend Property MmrmRange As MmrmRangeRoles
+        Friend Property MixedModelRange As MixedModelRangeRoles
         Friend Property CategoricalLogit As CategoricalLogitKind?
         Friend Property Cancellation As Threading.CancellationToken
     End Class

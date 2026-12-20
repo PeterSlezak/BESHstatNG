@@ -309,7 +309,7 @@ The repository contains two portable **.NET Standard 2.0** libraries, the suppor
 
 ### Office development host
 
-The development catalog contains **50 analysis IDs and 100 typed Run registrations**, including Office MMRM, Kaplan–Meier, log-rank and Cox proportional hazards. The grouped chooser lists supported editors. The workspace provides analysis, options, Help and diagnostics, with inspected and consented worksheet output. Supported plots can be written to a worksheet. New Workbook output and the standalone Chart Export command remain unavailable.
+The development catalog contains **51 analysis IDs and 102 typed Run registrations**, including the Office random-intercept LMM candidate, MMRM, Kaplan–Meier, log-rank and Cox proportional hazards. The grouped chooser lists supported editors. The workspace provides analysis, options, Help and diagnostics, with inspected and consented worksheet output. Supported plots can be written to a worksheet. New Workbook output and the standalone Chart Export command remain unavailable.
 
 ### Accepted development progress
 

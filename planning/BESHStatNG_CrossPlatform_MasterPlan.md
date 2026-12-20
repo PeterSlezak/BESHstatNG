@@ -6,6 +6,8 @@ Peter opened Phase 07 with an unnumbered Office usability campaign on `office-us
 
 Peter accepted and integrated **07.03** in commit `6408ba75616c6c829f84229b97f73c7ea24b6381`. The Office MMRM workflow uses the shared fitter with nine covariance structures, standard estimated means and inspected worksheet tables. Phase 07 is **3/11** and overall accepted implementation is **171/240 (71.25%)**, with **69 batches remaining**. Main contains 50 public Office analysis IDs and 100 typed Run registrations. [MMRM Office architecture](../docs/architecture/mmrm-office-workflow.md)
 
+The 07.04 review candidate adds the Office random-intercept LMM and two typed routes for one public ID. Owner acceptance and integration would bring overall progress to **172/240 (71.7%)** and Phase 07 to **4/11**, with **68 batches remaining**. Dedicated LMM Satterthwaite and between-within inference require separate scientific work. [LMM Office architecture](../docs/architecture/lmm-office-workflow.md)
+
 Peter accepted and integrated **07.02** in commit `dc9dec4338edb5c91154b7c8ac0bd0e7085e3897`. Office Cox proportional hazards supports right censoring, optional strata and Breslow, Efron and Exact ties. [Cox Office architecture](../docs/architecture/cox-office-workflow.md)
 
 Peter accepted and integrated **07.01** in commit `366c31fd18cbe84e585c51417a6c4898d9e3bc70` with reviewed tree `af66d9f5138ff2d96e42c42b00dd7715332bc994`. The Office Kaplan–Meier and log-rank workflows use the shared Windows survival implementation and the inspected Office writer. [Office survival architecture](../docs/architecture/survival-office-workflow.md)

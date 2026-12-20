@@ -4,6 +4,8 @@ The main development and migration plan is [`BESHStatNG_CrossPlatform_MasterPlan
 
 ## Current status — 20 December 2026, Phase 07 opening
 
+The 07.04 candidate adds the Office linear mixed model with a subject random intercept and Identity residuals. The separate owner review covers ML and REML, normal and residual-df inference, available Kenward–Roger inference, subject predictions and inspected output. The roadmap's LMM Satterthwaite and between-within methods require a separate scientific decision. [LMM Office architecture](../docs/architecture/lmm-office-workflow.md)
+
 Peter accepted and integrated **07.03** in commit `6408ba75616c6c829f84229b97f73c7ea24b6381`. Office MMRM uses the shared fitter for long-format repeated measures with nine covariance structures, estimated means and consented worksheet output. The batch depends on 01.06, 04.05 and 03.03. [MMRM Office architecture](../docs/architecture/mmrm-office-workflow.md)
 
 Peter accepted and integrated **07.02** in commit `dc9dec4338edb5c91154b7c8ac0bd0e7085e3897`. It adds Office Cox proportional hazards with right censoring, optional strata and Breslow, Efron and Exact ties. The batch depends on 07.01 and 06.01. [Cox Office architecture](../docs/architecture/cox-office-workflow.md)

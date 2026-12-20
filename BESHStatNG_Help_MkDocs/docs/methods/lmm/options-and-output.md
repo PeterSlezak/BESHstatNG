@@ -152,7 +152,7 @@ R-side covariance is optional in LMM. Many random-intercept and random-slope mod
 Use REML when:
 
 - the fixed-effect design is already chosen;
-- Satterthwaite or Kenward-Roger inference is requested;
+- Kenward–Roger inference is requested;
 - the goal is stable covariance estimation rather than fixed-effect model selection.
 
 For REML fits, information criteria are reported as diagnostic quantities. Do not use REML AIC/BIC to compare models with different fixed-effect designs.
@@ -180,7 +180,7 @@ The inference method controls fixed-effect standard errors, test statistics, den
 |---|---|---|---|
 | **Large-sample normal** | Wald z-style tests and normal confidence intervals. | Large samples, quick checks, or comparison with asymptotic software output. | No finite-sample denominator degrees of freedom. |
 | **Residual DF** | t tests using a residual degrees-of-freedom approximation. | Simple finite-DF approximation or troubleshooting. | Less tailored to mixed-model covariance uncertainty. |
-| **Satterthwaite** | t tests with Satterthwaite denominator DF. | Small-sample fixed-effect inference when KR is not needed or is too expensive. | Approximate and can be sensitive to covariance estimates. |
+| **Satterthwaite** | The current LMM engine resolves the Windows selection to Wald normal. | Office declines the request. | Dedicated LMM Satterthwaite inference is unavailable. |
 | **Kenward-Roger** | adjusted fixed-effect covariance, denominator DF, and term-level F tests. | Moderate/small samples or final inference where KR is appropriate. | More computationally expensive, especially with rich covariance structures. |
 
 With finite-DF methods, the fixed-effects table includes a **DF** column and t statistic. With large-sample normal inference, the table reports z-style tests and confidence intervals without denominator DF.

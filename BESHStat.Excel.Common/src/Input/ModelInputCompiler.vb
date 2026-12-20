@@ -61,8 +61,8 @@ Imports System.Linq
 
             Dim gee = config.GeeRoles
             Dim cox = config.CoxRange
-            Dim mmrm = config.MmrmRange
-            Dim omitReferenceWithoutIntercept = cox IsNot Nothing OrElse mmrm IsNot Nothing
+            Dim mixed = config.MixedModelRange
+            Dim omitReferenceWithoutIntercept = cox IsNot Nothing OrElse mixed IsNot Nothing
             Dim categoryModel = config.CategoricalLogit.HasValue
             Dim thresholds As Boolean = categoryModel AndAlso config.CategoricalLogit.GetValueOrDefault() = CategoricalLogitKind.Ordinal
             Dim emptyCategoricalDesign = categoryModel AndAlso (thresholds OrElse config.IncludeIntercept)
@@ -99,10 +99,10 @@ Imports System.Linq
             If cox IsNot Nothing AndAlso Not cox.CheckColumns(frame.ColumnCount, responseColumn, predictors, issues) Then
                 Return Finish(Nothing, issues)
             End If
-            If mmrm IsNot Nothing AndAlso Not mmrm.CheckColumns(frame.ColumnCount, responseColumn, predictors, issues) Then
+            If mixed IsNot Nothing AndAlso Not mixed.CheckColumns(frame.ColumnCount, responseColumn, predictors, issues) Then
                 Return Finish(Nothing, issues)
             End If
-            Dim allowsInterceptOnly = config.IncludeIntercept AndAlso (config.AllowsInterceptOnlyGlm OrElse gee IsNot Nothing OrElse mmrm IsNot Nothing)
+            Dim allowsInterceptOnly = config.IncludeIntercept AndAlso (config.AllowsInterceptOnlyGlm OrElse gee IsNot Nothing OrElse mixed IsNot Nothing)
             If (predictors.Count = 0 AndAlso Not emptyCategoricalDesign AndAlso Not allowsInterceptOnly) OrElse predictors.Distinct().Count() <> predictors.Count OrElse
                predictors.Any(Function(col) col < 0 OrElse col >= frame.ColumnCount OrElse col = responseColumn) Then
                 Add(issues, Nothing, "model.predictor-role", SpreadsheetValidationSeverity.[Error],
@@ -135,7 +135,7 @@ Imports System.Linq
             Dim spec As Global.BESHStatNG.Core.RegressionFormulaDesignSpec = Nothing
             Dim formulaError As String = Nothing
             Try
-                If (gee IsNot Nothing OrElse categoryModel OrElse config.AllowsInterceptOnlyGlm OrElse mmrm IsNot Nothing) AndAlso predictors.Count = 0 AndAlso
+                If (gee IsNot Nothing OrElse categoryModel OrElse config.AllowsInterceptOnlyGlm OrElse mixed IsNot Nothing) AndAlso predictors.Count = 0 AndAlso
                     (String.IsNullOrWhiteSpace(config.FormulaText) OrElse config.FormulaText = "1") Then
                     spec = New RegressionFormulaDesignSpec With {.NormalizedFormulaText = "1"}
                 Else
@@ -215,7 +215,7 @@ Imports System.Linq
                     ReadNumeric(responseCell, config.CellPolicy, issues, "response", responseValue, rowMissing, rowInvalid)
                 End If
                 Dim missingFields As New List(Of String)()
-                If rowMissing Then missingFields.Add(frame.Columns(responseColumn).Name)
+                If rowMissing Then missingFields.Add(MissingField(responseCell, frame.Columns(responseColumn).Name, mixed))
                 If config.PoissonLogDesign AndAlso Not rowMissing AndAlso Not rowInvalid AndAlso
                     Not GlmFamilyRegistry.ValidOfficeCount(responseValue) Then
                     Add(issues, responseCell, "poisson-log.count", SpreadsheetValidationSeverity.[Error],
@@ -275,16 +275,18 @@ Imports System.Linq
                         rowInvalid = rowInvalid OrElse visitInvalid
                     End If
                 End If
-                Dim mmrmVisitMissing As Boolean = False, mmrmVisitInvalid As Boolean = False
-                If mmrm IsNot Nothing Then
+                Dim mixedVisitMissing As Boolean = False, mixedVisitInvalid As Boolean = False
+                If mixed IsNot Nothing Then
                     Dim subjectMissing As Boolean = False, subjectInvalid As Boolean = False
-                    Dim label = ReadCategory(frame.Cell(r, mmrm.Subject), config.CellPolicy, False, issues, subjectMissing, subjectInvalid, "subject")
+                    Dim label = ReadCategory(frame.Cell(r, mixed.Subject), config.CellPolicy, False, issues, subjectMissing, subjectInvalid, "subject")
                     If label IsNot Nothing Then cluster = GeeRangeRoles.ClusterValue(label)
-                    ReadNumeric(frame.Cell(r, mmrm.Visit), config.CellPolicy, issues, "visit", visit, mmrmVisitMissing, mmrmVisitInvalid)
-                    If subjectMissing Then missingFields.Add(frame.Columns(mmrm.Subject).Name)
-                    If mmrmVisitMissing Then missingFields.Add(frame.Columns(mmrm.Visit).Name)
-                    rowMissing = rowMissing OrElse subjectMissing OrElse mmrmVisitMissing
-                    rowInvalid = rowInvalid OrElse subjectInvalid OrElse mmrmVisitInvalid
+                    If mixed.Visit >= 0 Then
+                        ReadNumeric(frame.Cell(r, mixed.Visit), config.CellPolicy, issues, "visit", visit, mixedVisitMissing, mixedVisitInvalid)
+                    End If
+                    If subjectMissing Then missingFields.Add(MissingField(frame.Cell(r, mixed.Subject), frame.Columns(mixed.Subject).Name, mixed))
+                    If mixedVisitMissing Then missingFields.Add(MissingField(frame.Cell(r, mixed.Visit), frame.Columns(mixed.Visit).Name, mixed))
+                    rowMissing = rowMissing OrElse subjectMissing OrElse mixedVisitMissing
+                    rowInvalid = rowInvalid OrElse subjectInvalid OrElse mixedVisitInvalid
                 End If
                 Dim eventCode As Double = 0
                 Dim stratum As SpreadsheetCategoryValue = Nothing
@@ -315,8 +317,8 @@ Imports System.Linq
                 For p As Integer = 0 To predictors.Count - 1
                     If Not required.Contains(keys(p)) Then Continue For
                     Dim cell As SpreadsheetFrameCell = frame.Cell(r, predictors(p))
-                    Dim reusedVisit = mmrm IsNot Nothing AndAlso predictors(p) = mmrm.Visit
-                    If reusedVisit AndAlso (mmrmVisitMissing OrElse mmrmVisitInvalid) Then Continue For
+                    Dim reusedVisit = mixed IsNot Nothing AndAlso predictors(p) = mixed.Visit
+                    If reusedVisit AndAlso (mixedVisitMissing OrElse mixedVisitInvalid) Then Continue For
                     If categories.Contains(predictors(p)) Then
                         Dim missing As Boolean = False
                         Dim invalid As Boolean = False
@@ -325,7 +327,7 @@ Imports System.Linq
                         If omitReferenceWithoutIntercept AndAlso typed(p) IsNot Nothing AndAlso seenSourceLevels(predictors(p)).Add(typed(p).Key) Then
                             sourceFactorLevels(predictors(p)).Add(typed(p))
                         End If
-                        If missing Then missingFields.Add(names(p))
+                        If missing Then missingFields.Add(MissingField(cell, names(p), mixed))
                         rowMissing = rowMissing OrElse missing
                         rowInvalid = rowInvalid OrElse invalid
                     Else
@@ -336,7 +338,7 @@ Imports System.Linq
                         Else
                             ReadNumeric(cell, config.CellPolicy, issues, "predictors", numeric(p), missing, invalid)
                         End If
-                        If missing Then missingFields.Add(names(p))
+                        If missing Then missingFields.Add(MissingField(cell, names(p), mixed))
                         rowMissing = rowMissing OrElse missing
                         rowInvalid = rowInvalid OrElse invalid
                     End If
@@ -398,7 +400,7 @@ Imports System.Linq
                     eventCodes.Add(eventCode)
                     If cox.Stratum >= 0 Then strata.Add(stratum)
                 End If
-                If gee IsNot Nothing OrElse mmrm IsNot Nothing Then
+                If gee IsNot Nothing OrElse mixed IsNot Nothing Then
                     clusters.Add(cluster)
                     visits.Add(visit)
                 End If
@@ -504,7 +506,7 @@ Imports System.Linq
                         For Each factor In factors
                             Dim term = spec.TermSpecs(RegressionDesignCore.MakeCategoricalEffectKey(factor.Key))
                             If term.ReferenceValue.HasValue AndAlso Not factor.Value.Levels.Any(Function(level) level.Code = term.ReferenceValue.Value) Then
-                                Add(issues, Nothing, If(cox IsNot Nothing, "cox.reference-unavailable", "mmrm.reference-unavailable"), SpreadsheetValidationSeverity.Error,
+                                Add(issues, Nothing, If(cox IsNot Nothing, "cox.reference-unavailable", mixed.CodePrefix & ".reference-unavailable"), SpreadsheetValidationSeverity.Error,
                                     "The selected factor reference is absent among retained observations.", "options.formula")
                             End If
                         Next
@@ -656,8 +658,8 @@ Imports System.Linq
                     If(cox.Stratum < 0, Nothing, frame.Columns(cox.Stratum).Name),
                     eventCodes, strata, omissions, spec, keys)
             End If
-            If mmrm IsNot Nothing Then
-                mmrm.Capture(frame.Columns(mmrm.Subject).Name, frame.Columns(mmrm.Visit).Name,
+            If mixed IsNot Nothing Then
+                mixed.Capture(frame.Columns(mixed.Subject).Name, If(mixed.Visit < 0, Nothing, frame.Columns(mixed.Visit).Name),
                     clusters, visits, omissions, spec, keys, predictors)
             End If
             Return Finish(model, issues)
@@ -665,6 +667,13 @@ Imports System.Linq
 
         Private Shared Function Reorder(Of T)(values As List(Of T), order As Integer()) As List(Of T)
             Return order.Select(Function(i) values(i)).ToList()
+        End Function
+
+        Private Shared Function MissingField(cell As SpreadsheetFrameCell, name As String, mixed As MixedModelRangeRoles) As String
+            If mixed IsNot Nothing AndAlso mixed.IsLmm AndAlso cell.Kind = SpreadsheetCellKind.CellError Then
+                Return name & " (" & If(String.IsNullOrEmpty(cell.NativeErrorCode), "worksheet error", cell.NativeErrorCode) & ")"
+            End If
+            Return name
         End Function
 
         Private Shared Sub ReadNumeric(cell As SpreadsheetFrameCell, policy As SpreadsheetCellPolicyOptions,

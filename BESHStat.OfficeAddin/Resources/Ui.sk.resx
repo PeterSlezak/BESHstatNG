@@ -1046,4 +1046,77 @@
   <data name="mmrm.covariance-support" xml:space="preserve"><value>Dvojice zahrnutých návštev subjektov nestačia na identifikáciu všetkých parametrov kovariancie. Vyberte jednoduchšiu štruktúru alebo skontrolujte návštevy.</value></data>
   <data name="mmrm.workspace" xml:space="preserve"><value>Pamäť na kovarianciu a inferenciu prekračuje 128 MiB. Znížte počet návštev alebo vyberte jednoduchšiu možnosť kovariancie alebo inferencie.</value></data>
   <data name="mmrm.alpha-precision" xml:space="preserve"><value>Zvoľte hodnotu alfa dostatočne veľkú na výpočet intervalu spoľahlivosti.</value></data>
+  <data name="LmmTitle" xml:space="preserve"><value>Lineárny zmiešaný model (LMM)</value></data>
+  <data name="LmmInputs" xml:space="preserve"><value>Zoskupené pozorovania</value></data>
+  <data name="LmmRangeHint" xml:space="preserve"><value>Použite jeden rozsah v dlhom formáte s jedným pozorovaním na riadok, spojitým výsledkom a identifikátorom subjektu. Načítajte rozsah a vyberte roly stĺpcov.</value></data>
+  <data name="LmmValidate" xml:space="preserve"><value>Načítať alebo overiť údaje pre LMM</value></data>
+  <data name="LmmVisit" xml:space="preserve"><value>Stĺpec číselnej návštevy (voliteľný)</value></data>
+  <data name="LmmVisitHint" xml:space="preserve"><value>Stĺpec návštevy určuje poradie riadkov v rámci subjektu. Jednotková kovariancia rezíduí umožňuje opakované hodnoty návštev aj analýzu bez stĺpca návštevy.</value></data>
+  <data name="LmmFixedEffectsHint" xml:space="preserve"><value>Vyberte prediktory pre populačný priemer. Ak chcete odhadnúť efekt návštevy, pridajte sem jej stĺpec ako prediktor.</value></data>
+  <data name="LmmFixedIntercept" xml:space="preserve"><value>Fixný intercept</value></data>
+  <data name="LmmRandomIntercept" xml:space="preserve"><value>Náhodný intercept podľa subjektu</value></data>
+  <data name="LmmCovariance" xml:space="preserve"><value>G obsahuje jeden rozptyl interceptu medzi subjektmi. R má jednotkovú štruktúru s jedným reziduálnym rozptylom.</value></data>
+  <data name="LmmFormulaHint" xml:space="preserve"><value>Editor vzorca používa iba fixné efekty. Náhodný intercept nastavte samostatným ovládacím prvkom nižšie.</value></data>
+  <data name="LmmInferenceLimit" xml:space="preserve"><value>Satterthwaiteove a medzi-vnútorné stupne voľnosti pre LMM nie sú v tomto postupe dostupné.</value></data>
+  <data name="LmmRandomCovariance" xml:space="preserve"><value>Kovariančná matica náhodných efektov (G)</value></data>
+  <data name="LmmRandomEffects" xml:space="preserve"><value>Predikcie náhodných interceptov subjektov (BLUP)</value></data>
+  <data name="LmmDesignSummary" xml:space="preserve"><value>Zahrnuté pozorovania {0}, subjekty {1}, hodnosť matice fixných efektov {2}, vylúčené riadky {3}.</value></data>
+  <data name="LmmWorkerTimeout" xml:space="preserve"><value>Výpočet LMM prekročil časový limit. Zmenšite rozsah alebo model a skúste znova.</value></data>
+  <data name="LmmWorkerBudget" xml:space="preserve"><value>Vstup LMM presahuje limit výpočtu na pozadí. Vyberte menší rozsah a overte ho znova.</value></data>
+  <data name="lmm.unsafe-write" xml:space="preserve"><value>Výsledky LMM nemožno zapísať. Skontrolujte stav odhadu a diagnostiku.</value></data>
+  <data name="lmm.fit.unavailable" xml:space="preserve"><value>Odhad LMM neposkytol použiteľnú inferenciu. Skontrolujte stav odhadu a diagnostiku.</value></data>
+  <data name="lmm.selection" xml:space="preserve"><value>Vyberte jeden obdĺžnikový rozsah hárka pre LMM.</value></data>
+  <data name="lmm.roles" xml:space="preserve"><value>Vyberte rôzne stĺpce pre výsledok a subjekt. Pre voliteľnú návštevu použite ďalší stĺpec a subjekt nezaraďte medzi fixné prediktory.</value></data>
+  <data name="lmm.formula-limit" xml:space="preserve"><value>Zjednodušte vzorec fixných efektov alebo znížte počet stĺpcov.</value></data>
+  <data name="lmm.fit-method" xml:space="preserve"><value>Vyberte ML alebo REML.</value></data>
+  <data name="lmm.inference" xml:space="preserve"><value>Vyberte normálnu aproximáciu, reziduálne stupne voľnosti alebo Kenwardovu–Rogerovu aproximáciu. Satterthwaiteove a medzi-vnútorné stupne voľnosti pre LMM nie sú dostupné.</value></data>
+  <data name="lmm.random-intercept" xml:space="preserve"><value>Pre tento model zapnite náhodný intercept podľa subjektu.</value></data>
+  <data name="lmm.random-terms" xml:space="preserve"><value>Odstráňte náhodnú smernicu alebo ďalšie náhodné členy. Tento postup podporuje jeden náhodný intercept podľa subjektu.</value></data>
+  <data name="lmm.random-covariance" xml:space="preserve"><value>Pre G použite štruktúru náhodného interceptu.</value></data>
+  <data name="lmm.residual-covariance" xml:space="preserve"><value>Pre R použite jednotkovú štruktúru. Ďalšia voľná kovariancia rezíduí sa môže prekrývať s náhodným interceptom.</value></data>
+  <data name="lmm.design-changed" xml:space="preserve"><value>Pripravená matica už nezodpovedá špecifikácii modelu. Overte rozsah znova.</value></data>
+  <data name="lmm.support" xml:space="preserve"><value>Skontrolujte maticu fixných efektov a použite údaje s viacerými subjektmi a dostatkom úplných pozorovaní.</value></data>
+  <data name="lmm.repeated-support" xml:space="preserve"><value>Na samostatný odhad rozptylu náhodného interceptu a rozptylu rezíduí pridajte opakované pozorovania v rámci subjektov.</value></data>
+  <data name="lmm.workspace" xml:space="preserve"><value>Použite menší rozsah alebo model, aby ste neprekročili pamäťový limit LMM.</value></data>
+  <data name="lmm.alpha-precision" xml:space="preserve"><value>Zadajte alfu väčšiu ako nula a menšiu ako jeden v podporovanom numerickom rozsahu.</value></data>
+  <data name="lmm.optimizer" xml:space="preserve"><value>Vyberte podporovaný optimalizátor a platné nastavenia konvergencie.</value></data>
+  <data name="lmm.gradient" xml:space="preserve"><value>Vyberte podporovaný výpočet gradientu.</value></data>
+  <data name="LmmReferenceHint" xml:space="preserve"><value>Overte údaje, aby sa zobrazili zahrnuté úrovne faktorov, a potom vyberte referenčnú úroveň.</value></data>
+  <data name="LmmDefaultReference" xml:space="preserve"><value>Predvolená referenčná úroveň</value></data>
+  <data name="LmmFactorReference" xml:space="preserve"><value>Referenčná úroveň pre {0}</value></data>
+  <data name="lmm.reference-unavailable" xml:space="preserve"><value>Referenčná úroveň po filtrovaní chýba. Vyberte zahrnutú úroveň.</value></data>
+  <data name="lmm.reference-stale" xml:space="preserve"><value>Vybraný referenčný kód teraz označuje inú úroveň. Vyberte referenčnú úroveň znova z aktuálnych úrovní.</value></data>
+  <data name="lmm.fit-reml" xml:space="preserve"><value>Kenwardova–Rogerova aproximácia vyžaduje REML. Tento výpočet použil REML pre zvolenú požiadavku ML.</value></data>
+  <data name="lmm.covariance-information" xml:space="preserve"><value>Na rozlíšenie oboch rozptylov potrebuje REML aspoň dva reziduálne smery a smer konštantný v rámci subjektov, ktorý nie je vyjadrený fixnými efektmi.</value></data>
+  <data name="lmm.constant-response" xml:space="preserve"><value>Pri fixnom intercepte konštantný výsledok neumožňuje odhad kladného reziduálneho rozptylu.</value></data>
+  <data name="preview.table-lmm-fit" xml:space="preserve"><value>Odhad lineárneho zmiešaného modelu</value></data>
+  <data name="preview.table-lmm-subjects" xml:space="preserve"><value>Zahrnuté subjekty</value></data>
+  <data name="preview.table-lmm-exclusions" xml:space="preserve"><value>Vylúčené pozorovania</value></data>
+  <data name="preview.table-lmm-observations" xml:space="preserve"><value>Zahrnuté pozorovania s predikciami</value></data>
+  <data name="preview.table-lmm-fixed-effects" xml:space="preserve"><value>Odhady a testy fixných efektov</value></data>
+  <data name="preview.table-lmm-fixed-estimates" xml:space="preserve"><value>Odhady fixných efektov bez inferencie</value></data>
+  <data name="preview.table-lmm-fixed-covariance" xml:space="preserve"><value>Modelová kovariancia koeficientov fixných efektov</value></data>
+  <data name="preview.table-lmm-kr-fixed-covariance" xml:space="preserve"><value>Kenwardova–Rogerova upravená kovariancia koeficientov fixných efektov</value></data>
+  <data name="preview.table-lmm-kr-term-tests" xml:space="preserve"><value>Kenwardove–Rogerove testy členov</value></data>
+  <data name="preview.table-lmm-random-effects" xml:space="preserve"><value>Predikcie náhodných interceptov subjektov (BLUP)</value></data>
+  <data name="preview.table-lmm-random-covariance" xml:space="preserve"><value>Kovariancia náhodného interceptu (G)</value></data>
+  <data name="preview.table-lmm-residual-covariance" xml:space="preserve"><value>Reziduálna kovariancia v rámci subjektu (R)</value></data>
+  <data name="preview.table-lmm-marginal-covariance" xml:space="preserve"><value>Marginálna kovariancia v rámci subjektu (V)</value></data>
+  <data name="preview.table-lmm-covariance-parameters" xml:space="preserve"><value>Parametre kovariancie na stupnici výsledku</value></data>
+  <data name="preview.table-lmm-optimizer-parameters" xml:space="preserve"><value>Parametre optimalizátora</value></data>
+  <data name="preview.table-lmm-class-information" xml:space="preserve"><value>Úrovne kategoriálnych fixných efektov</value></data>
+  <data name="LmmPreviewBound" xml:space="preserve"><value>Náhľad zobrazuje najviac 32 riadkov a {0} stĺpcov. Zápis uloží celé pripravené tabuľky.</value></data>
+  <data name="mixed.subject.ambiguous" xml:space="preserve"><value>Rôzne typy identifikátorov subjektov majú rovnaký názov. V stĺpci subjektu používajte jednotné textové alebo číselné identifikátory.</value></data>
+  <data name="mixed.report.alpha" xml:space="preserve"><value>Zadajte alfu väčšiu ako nula a menšiu ako jeden.</value></data>
+  <data name="lmm.tests.reference-coded" xml:space="preserve"><value>Kenwardove–Rogerove testy členov zoskupujú rozšírené koeficienty. Pri interakciách sa hlavné efekty testujú na referenčných úrovniach a pri nulových hodnotách kovariátov.</value></data>
+  <data name="lmm.term-inference-unavailable" xml:space="preserve"><value>Niektoré inferenčné hodnoty Kenwardových–Rogerových testov členov nie sú dostupné. Príslušné bunky zostali prázdne.</value></data>
+  <data name="lmm.variance-boundary" xml:space="preserve"><value>Odhadovaný rozptyl náhodného interceptu je na nulovej hranici.</value></data>
+  <data name="mixed.report.option" xml:space="preserve"><value>Vyberte podporované nastavenia výstupu.</value></data>
+  <data name="lmm.status.fitfailed" xml:space="preserve"><value>Odhad lineárneho zmiešaného modelu zlyhal.</value></data>
+  <data name="lmm.status.interrupted" xml:space="preserve"><value>Odhad kovariancie bol prerušený.</value></data>
+  <data name="lmm.status.iterationlimit" xml:space="preserve"><value>Optimalizátor kovariancie dosiahol limit iterácií pred konvergenciou.</value></data>
+  <data name="lmm.status.nonconverged" xml:space="preserve"><value>Odhad kovariancie nekonvergoval.</value></data>
+  <data name="lmm.status.fitunavailable" xml:space="preserve"><value>Odhad kovariancie neposkytol konečnú vierohodnosť a použiteľnú kovarianciu.</value></data>
+  <data name="lmm.status.inferenceunavailable" xml:space="preserve"><value>Požadovaná inferencia fixných efektov nie je dostupná.</value></data>
+  <data name="lmm.status.observationaxisunavailable" xml:space="preserve"><value>Odhadnuté hodnoty a predikcie subjektov sa nepodarilo priradiť k fyzickým riadkom hárka.</value></data>
 </root>

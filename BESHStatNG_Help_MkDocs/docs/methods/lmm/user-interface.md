@@ -195,7 +195,7 @@ The **Options** tab controls estimation, covariance structures, inference, numer
 |---|---|---|
 | **Fit Method** | Chooses REML or ML. | Use REML for most final LMM fits and finite-sample fixed-effect inference. Use ML when comparing fixed-effect models. |
 | **R-side Residual Covariance Structure** | Chooses the residual covariance pattern after fixed and random effects. | Start with Identity. Add AR(1), Toeplitz, or other residual structures when residual serial correlation remains or is part of the analysis plan. |
-| **Inference Method** | Chooses the fixed-effect test and confidence-interval method. | Kenward-Roger and Satterthwaite are common finite-sample choices. Large-sample normal is useful for quick or asymptotic checks. |
+| **Inference Method** | Chooses the fixed-effect test and confidence-interval method. | Select Kenward–Roger with REML for adjusted inference where available. Residual DF and large-sample normal are available. The listed Satterthwaite selection resolves to Wald normal for LMM. |
 | **G-side Random-Effects Covariance Structure** | Chooses the covariance pattern among random effects. | Match the structure to the random-effect columns. Start simple and increase complexity only when supported. |
 | **Alpha** | Sets the two-sided confidence-interval level. | `0.050` gives 95% confidence intervals. |
 

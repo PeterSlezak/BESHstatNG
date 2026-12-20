@@ -156,7 +156,7 @@ The most important `BESH.REGR.LMM_FIT` options are summarized below. Blank optio
 | `residualCovariance` | `ID`, `Diagonal`, `CS`, `HCS`, `AR(1)`, `HAR(1)`, `TOEP`, `TOEPH`, `UN` | Start with `ID` for many LMMs. Add structured residual covariance only when residual dependence remains after the random effects. |
 | `randomCovariance` | `RI`, `RI+S`, `ID`, `VC`, `CS`, `CSH`, `AR1`, `ARH1`, `TOEP`, `TOEPH`, `UN` | Use `RI` for a random intercept, `RI+S` for one random slope with random intercept, `VC` for multiple independent random effects, and `UN` only when covariances among random effects are important and estimable. |
 | `fitMethod` | `REML`, `ML` | Use `REML` for routine variance-component estimation and fixed-effect inference. Use `ML` mainly for comparing different fixed-effect mean models. |
-| `inference` | `KR`, `Satterthwaite`, `BetweenWithin`, `ResidualDF`, `Wald` | `KR` or `Satterthwaite` are usually preferred for small or moderate samples. `Wald` is faster and more asymptotic. |
+| `inference` | `KR`, `Satterthwaite`, `BetweenWithin`, `ResidualDF`, `Wald` | The current LMM engine resolves the accepted `Satterthwaite` and `BetweenWithin` tokens to Wald normal. Use `KR` with REML for available adjusted inference, or request `ResidualDF` or `Wald` directly. |
 | `includeFixedIntercept` | `TRUE`, `FALSE` | Usually leave blank or use `TRUE`. Set `FALSE` when the fixed-effect design already contains all intended columns. |
 | `includeRandomIntercept` | `TRUE`, `FALSE` | Use `TRUE` for random-intercept and random-intercept-plus-slope models. Use `FALSE` for random-slope-only models. |
 | `fixedFormula` | Right-hand-side formula | Expands the raw `x` block into fixed-effect terms such as factors and interactions. |
@@ -169,7 +169,7 @@ The most important `BESH.REGR.LMM_FIT` options are summarized below. Blank optio
 | `covGradientMode` | blank/default, `Auto`, `Analytic`, `AnalyticValidation`, `Validate`, `Numerical`, `FiniteDifference` | Leave blank or use `Auto` for routine analyses. Use validation/numerical modes only for diagnostics. |
 
 !!! warning "Kenward-Roger and ML"
-    Kenward-Roger inference is REML-based. For worksheet formulas, choose `"REML"` when using `"KR"`. If you need an ML fit, choose a non-Kenward-Roger inference method such as `"Satterthwaite"`, `"ResidualDF"`, or `"Wald"`.
+    Kenward–Roger inference is REML-based. For worksheet formulas, choose `"REML"` when using `"KR"`. For an ML fit choose `"ResidualDF"` or `"Wald"`.
 
 ---
 

@@ -35,7 +35,20 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim agreement = AppendAgreementEnums(AppendCategoricalEnums(AppendBlockedEnums(AppendWilcoxonEnum(AppendSpearmanEnum(AppendPairedTTestEnum(AppendVarianceSymmetryEnums(AppendOutlierEnum(normality))))))))
         Dim omnibus = AppendBlockedOmnibusEnums(AppendPairedRankEnums(AppendAdvancedSizingEnums(AppendKappaLinEnums(AppendDemingBlandAltmanEnums(AppendSampleSizeEnums(agreement))))))
         Dim nb2 = AppendNegativeBinomial2Enum(AppendGaussianIdentityEnum(AppendCategoricalLogitEnums(AppendGeeEnum(AppendPoissonLogEnum(AppendLinearModelEnum(omnibus))))))
-        Return AppendMmrmEnum(AppendCoxEnum(AppendSurvivalEnums(AppendZipEnum(AppendGammaGlmEnum(AppendBinomialGlmEnum(nb2))))))
+        Dim mmrm = AppendMmrmEnum(AppendCoxEnum(AppendSurvivalEnums(AppendZipEnum(AppendGammaGlmEnum(AppendBinomialGlmEnum(nb2))))))
+        Return AppendLmmEnum(mmrm)
+    End Function
+    Friend Shared Function AppendLmmEnum(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "356276053713a2a18c70d333d749fd105dbd3a0c4bada6e12457f2faffdacaa2",
+                "Retain the exact integrated MMRM predecessor")
+        Const former As String = "        Mmrm = 50" & vbLf
+        Const boundary As String = former & "    End Enum" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim position = prior.IndexOf(boundary, StringComparison.Ordinal)
+        Require(position >= 0 AndAlso position = prior.LastIndexOf(boundary, StringComparison.Ordinal), "Exact spreadsheet analysis enum boundary")
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(position + former.Length, "        Lmm = 51" & vbLf))
+        Require(Hash(successor) = "e99eb5b60ab4182c0136962980c8aa1a7234cc8b66f77db8cd089a8bbdf8d797", "Exact LMM enum successor")
+        Return successor
     End Function
     Friend Shared Function AppendMmrmEnum(predecessor As Byte()) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "0f1d1f8448017ce87f38ada95f9c324e79d2a8c1da4597bab160b6c327f047bc",

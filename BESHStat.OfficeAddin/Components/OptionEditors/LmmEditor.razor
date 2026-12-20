@@ -1,0 +1,110 @@
+@using BESHStatNG.Excel.Common
+@implements IAnalysisOptionEditor<LmmOptionDraft>
+@inject OfficeStrings Text
+
+@if (Draft.Columns.Count > 0)
+{
+    <ColumnRoleEditor Id="lmm-response" Label="@Text["MmrmOutcome"]" Columns="Draft.Columns" @bind-Value="Spec.Response" Text="Text" />
+    <ColumnRoleEditor Id="lmm-subject" Label="@Text["MmrmSubject"]" Columns="Draft.Columns" @bind-Value="Spec.Subject" Text="Text" />
+    <ColumnRoleEditor Id="lmm-visit" Label="@Text["LmmVisit"]" Hint="@Text["LmmVisitHint"]" Optional="true"
+        Columns="Draft.Columns" @bind-Value="Spec.Visit" Text="Text" />
+    <VariableList Id="lmm-predictors" Label="@Text["MmrmFixedEffects"]" Columns="Draft.FixedColumns"
+        Selected="Spec.Predictors" SelectedChanged="Spec.SetPredictors" Hint="@Text["LmmFixedEffectsHint"]" />
+    <CategoricalRoleEditor IdPrefix="lmm" Draft="Spec" Columns="Draft.FixedColumns" Categories="Draft.Levels" Text="Text" ChooseReferenceByLevel="true" />
+    <label><input id="lmm-intercept" type="checkbox" @bind="Spec.IncludeIntercept" /> @Text["LmmFixedIntercept"]</label>
+    <label for="lmm-missing">@Text["LinearModelIncomplete"]</label>
+    <select id="lmm-missing" @bind="Spec.Missing">
+        <option value="Skip">@Text["LinearModelSkip"]</option>
+        <option value="Reject">@Text["LinearModelReject"]</option>
+    </select>
+    <details>
+        <summary>@Text["CoxTerms"]</summary>
+        <p class="option-hint">@Text["LmmFormulaHint"]</p>
+        <FormulaBuilder IdPrefix="lmm" Draft="Spec" Columns="Draft.Columns" Text="Text" />
+    </details>
+}
+
+<label><input id="lmm-random-intercept" type="checkbox" @bind="Draft.RandomIntercept" aria-describedby="lmm-random-model" /> @Text["LmmRandomIntercept"]</label>
+<p id="lmm-random-model" class="option-hint">@Text["LmmCovariance"]</p>
+@if (!Draft.RandomIntercept) { <p role="alert">@Text["lmm.random-intercept"]</p> }
+else if (Draft.Columns.FirstOrDefault(column => column.Index == Spec.Subject) is { } subject)
+{
+    <p id="lmm-random-term"><code>(1 | @subject.Name)</code></p>
+}
+
+<label for="lmm-fit-method">@Text["MmrmFitMethod"]</label>
+<select id="lmm-fit-method" @bind="Draft.FitMethod" aria-describedby="lmm-effective-fit">
+    <option value="REML">REML</option>
+    <option value="ML">ML</option>
+</select>
+<label for="lmm-inference">@Text["MmrmInference"]</label>
+<select id="lmm-inference" @bind="Draft.Inference" aria-describedby="lmm-effective-fit lmm-inference-limit">
+    @foreach (var (value, label) in Inferences)
+    { <option value="@value">@Text[label]</option> }
+</select>
+<p id="lmm-inference-limit" class="option-hint">@Text["LmmInferenceLimit"]</p>
+<p id="lmm-effective-fit" class="option-hint">
+    @if (Draft.Effective.Decision.CoerceToReml)
+    { @Text["MmrmMlKrRequiresReml"] }
+    else
+    { @Text.Format("MmrmEffectiveFit", Draft.Effective.Decision.EffectiveMethod) }
+</p>
+<label for="lmm-alpha">@Text["LinearModelAlpha"]</label>
+<input id="lmm-alpha" value="@Draft.AlphaText" @oninput="e => Draft.SetAlpha(e.Value as string)" aria-invalid="@(Draft.AlphaError is not null)" />
+@if (Draft.AlphaError is not null) { <p role="alert">@Text["CoxAlphaInvalid"]</p> }
+
+<details>
+    <summary>@Text["MmrmReportOptions"]</summary>
+    <label><input id="lmm-diagnostics" type="checkbox" @bind="Draft.Diagnostics" /> @Text["MmrmDiagnostics"]</label>
+    <label><input id="lmm-residuals" type="checkbox" @bind="Draft.Residuals" /> @Text["MmrmResiduals"]</label>
+    <label><input id="lmm-residual-covariance" type="checkbox" @bind="Draft.ResidualCovariance" /> @Text["MmrmResidualCovariance"]</label>
+    <label><input id="lmm-class-info" type="checkbox" @bind="Draft.ClassInformation" /> @Text["MmrmClassInformation"]</label>
+    <label><input id="lmm-random-covariance" type="checkbox" @bind="Draft.RandomCovariance" /> @Text["LmmRandomCovariance"]</label>
+    <label><input id="lmm-random-effects" type="checkbox" @bind="Draft.RandomEffects" /> @Text["LmmRandomEffects"]</label>
+</details>
+<details>
+    <summary>@Text["MmrmOptimization"]</summary>
+    <label for="lmm-optimizer">@Text["MmrmOptimizer"]</label>
+    <select id="lmm-optimizer" @bind="Draft.Optimizer">
+        @foreach (var (value, label) in Optimizers)
+        { <option value="@value">@Text[label]</option> }
+    </select>
+    <label for="lmm-gradient">@Text["MmrmGradient"]</label>
+    <select id="lmm-gradient" @bind="Draft.Gradient">
+        @foreach (var (value, label) in Gradients)
+        { <option value="@value">@Text[label]</option> }
+    </select>
+    <p class="option-hint">@Text.Format("MmrmEffectiveOptimizer", Draft.Effective.OptimizerMode, Draft.Effective.GradientMode)</p>
+    <label for="lmm-iterations">@Text["CoxIterations"]</label>
+    <input id="lmm-iterations" inputmode="numeric" @bind="Draft.Iterations" @bind:event="oninput" aria-invalid="@(!Draft.HasValidIterations)" />
+    @if (!Draft.HasValidIterations) { <p role="alert">@Text["MmrmIterationsInvalid"]</p> }
+    <label for="lmm-epsilon">@Text["CoxEpsilon"]</label>
+    <input id="lmm-epsilon" inputmode="decimal" @bind="Draft.Epsilon" @bind:event="oninput" aria-invalid="@(!Draft.HasValidEpsilon)" />
+    @if (!Draft.HasValidEpsilon) { <p role="alert">@Text["CoxEpsilonInvalid"]</p> }
+    <label><input id="lmm-iteration-details" type="checkbox" @bind="Draft.IterationDetails" /> @Text["CoxIterationDetails"]</label>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public LmmOptionDraft Draft { get; set; } = default!;
+    private SpecificationDraft Spec => Draft.Specification;
+
+    private static readonly (string Value, string Label)[] Inferences =
+    [
+        ("Large-sample normal", "MmrmNormal"), ("Residual DF", "MmrmResidualDf"),
+        ("Kenward-Roger", "MmrmKr")
+    ];
+
+    private static readonly (string Value, string Label)[] Optimizers =
+    [
+        ("AI/Fisher scoring (default)", "MmrmAi"), ("Projected BFGS (auto gradient)", "MmrmBfgsAuto"),
+        ("Projected BFGS (analytic gradient)", "MmrmBfgsAnalytic"),
+        ("Projected BFGS (finite-difference gradient)", "MmrmBfgsNumerical")
+    ];
+
+    private static readonly (string Value, string Label)[] Gradients =
+    [
+        ("Auto (analytic where available)", "MmrmGradAuto"), ("Analytic score", "MmrmGradAnalytic"),
+        ("Analytic score + finite-difference validation", "MmrmGradValidate"),
+        ("Numerical finite difference", "MmrmGradNumerical")
+    ];
+}
