@@ -309,11 +309,11 @@ The repository contains two portable **.NET Standard 2.0** libraries, the suppor
 
 ### Office development host
 
-The development catalog contains **51 analysis IDs and 102 typed Run registrations**, including the Office random-intercept LMM, MMRM, Kaplan–Meier, log-rank and Cox proportional hazards. The grouped chooser lists supported editors. The workspace provides analysis, options, Help and diagnostics, with inspected and consented worksheet output. Supported plots can be written to a worksheet. New Workbook output and the standalone Chart Export command remain unavailable.
+The development catalog contains **51 analysis IDs and 102 typed Run registrations**, including the Office LMM with random intercepts and slopes, MMRM, Kaplan–Meier, log-rank and Cox proportional hazards. The grouped chooser lists supported editors. The workspace provides analysis, options, Help and diagnostics, with inspected and consented worksheet output. Supported plots can be written to a worksheet. New Workbook output and the standalone Chart Export command remain unavailable.
 
 ### Accepted development progress
 
-Phase 06 is complete. Phase 07 includes fitted Cox curves, advanced MMRM comparison families and reusable LMM diagnostic views. Overall accepted progress is **174/240 (72.5%)**, with **66 batches remaining**, and Phase 07 is **6/11**. The Office LMM, MMRM and survival workflows ran in Chromium with the Debug WASM worker and a simulated workbook. Live Excel-DNA, genuine Office and Excel Online host checks remain pending. Mac remains unobserved.
+Phase 06 is complete. Phase 07 includes fitted Cox curves, advanced MMRM comparison families, LMM random slopes, completed-fit comparisons and reusable LMM diagnostic views. Overall accepted progress is **175/240 (72.9%)**, with **65 batches remaining**, and Phase 07 is **7/11**. The Office LMM, MMRM and survival workflows ran in Chromium with the Debug WASM worker and a simulated workbook. Live Excel-DNA, genuine Office and Excel Online host checks remain pending. Mac remains unobserved.
 
 See the [Office host README](BESHStat.OfficeAddin/README.md), [Common README](BESHStat.Excel.Common/README.md), [planning README](planning/README.md) and [verification guide](scripts/README.md).
 

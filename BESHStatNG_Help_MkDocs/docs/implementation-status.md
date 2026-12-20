@@ -1,6 +1,6 @@
 # Current implementation and evidence limits
 
-**Current cross-platform status — 20 December 2026.** Phase 06 closed with **11/11 workflows accepted**. Overall accepted implementation is **174/240 (72.5%)**, with **66 remaining**, and Phase 07 is **6/11**. Main contains 51 public Office analysis IDs and 102 typed Run registrations. The native inventory contains 274 worksheet exports, 1,006 argument identities and 79 native Help topics. [Binomial GLM](methods/binomial-glm-office.md) · [Gamma GLM](methods/gamma-glm-office.md)
+**Current cross-platform status — 20 December 2026.** Phase 06 closed with **11/11 workflows accepted**. Overall accepted implementation is **175/240 (72.9%)**, with **65 remaining**, and Phase 07 is **7/11**. Main contains 51 public Office analysis IDs and 102 typed Run registrations. The native inventory contains 274 worksheet exports, 1,006 argument identities and 79 native Help topics. [Binomial GLM](methods/binomial-glm-office.md) · [Gamma GLM](methods/gamma-glm-office.md)
 
 **Office survival workflows integrated.** Kaplan–Meier and weighted log-rank use the shared survival engine and support consented worksheet output. Debug verification ran the Office WASM worker against a simulated workbook in Chromium and exercised the compiled Windows adapter and worksheet functions. [Kaplan–Meier](methods/kaplan-meier-plot.md) · [Log-rank](methods/logrank-test.md)
 
@@ -10,7 +10,7 @@
 
 **Office LMM accepted and integrated.** The editor fits a subject random intercept with Identity residuals. It supports ML and REML, normal and residual-df inference, and available Kenward–Roger adjustment under REML. Current LMM Satterthwaite and between-within requests are unavailable in Office. [LMM workflow and examples](methods/linear-mixed-models-lmm.md)
 
-**Office LMM random-effect candidate.** The same editor adds subject-level random slopes and comparison of two completed fits. The candidate is pending software-owner review. [LMM workflow and examples](methods/linear-mixed-models-lmm.md#office-task-pane-workflow)
+**Office LMM random effects integrated.** The same editor supports subject-level random slopes and comparison of two completed fits. Simple correlated REML requires Projected BFGS. Expanded Kenward–Roger requests retain ordinary estimates and covariance under REML with inference and worksheet output held. [LMM workflow and examples](methods/linear-mixed-models-lmm.md#office-task-pane-workflow)
 
 **Advanced Office MMRM integrated.** The workflow adds means, changes and directed comparison families, along with multiplicity adjustments and consented worksheet output. Advanced results retain estimates and ordinary model variance for incomplete panels with Unstructured Kenward–Roger or Satterthwaite inference, or homogeneous AR(1) Satterthwaite inference. Matched-covariance denominator differences exceeded the original 0.0005 tolerance in those scopes. The existing simple Kenward–Roger qualification remains in effect. [MMRM](methods/mixed-models-for-repeated-measures-mmrm.md)
 
