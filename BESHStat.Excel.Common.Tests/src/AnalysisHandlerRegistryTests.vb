@@ -22,10 +22,10 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub Registry_CoversEveryImplementedDescriptorAndBothInputShapes()
         AnalysisHandlerRegistry.ValidateRegistrations(AnalysisCatalog.All, AnalysisHandlerRegistry.All)
-        Assert.AreEqual(98, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(100, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Select(Function(h) h.InputType).ToArray())
-        Assert.AreEqual(49, AnalysisCatalog.All.Count)
+        Assert.AreEqual(50, AnalysisCatalog.All.Count)
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
             AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.PairedTTest).Select(Function(h) h.InputType).ToArray())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
@@ -75,6 +75,12 @@ Public Class AnalysisHandlerRegistryTests
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(range)
         For Each descriptor As IAnalysisDescriptor In AnalysisCatalog.All
             Dim options As SpreadsheetAnalysisOptions = descriptor.CreateDefaultOptions()
+            If TypeOf options Is MmrmAnalysisOptions Then
+                Dim source = MmrmRanges()
+                CompareResults(SharedAnalysisApplicationService.Run(descriptor.Id, source, options),
+                    SharedAnalysisApplicationService.Run(descriptor.Id, AdmitMmrm(source, DirectCast(options, MmrmAnalysisOptions)), options), descriptor.Id)
+                Continue For
+            End If
             If TypeOf options Is CoxAnalysisOptions Then
                 Dim source = CoxRanges()
                 CompareResults(SharedAnalysisApplicationService.Run(descriptor.Id, source, options),
@@ -205,6 +211,7 @@ Public Class AnalysisHandlerRegistryTests
             If descriptor.Id = AnalysisIds.GammaGlm Then admitted = AdmitGamma(GammaRange())
             If descriptor.Id = AnalysisIds.ZeroInflatedPoisson Then admitted = AdmitZip(ZipRange())
             If descriptor.Id = AnalysisIds.CoxPh Then admitted = AdmitCox(CoxRanges(), DirectCast(descriptor.CreateDefaultOptions(), CoxAnalysisOptions))
+            If descriptor.Id = AnalysisIds.Mmrm Then admitted = AdmitMmrm(MmrmRanges(), DirectCast(descriptor.CreateDefaultOptions(), MmrmAnalysisOptions))
             If TypeOf descriptor.CreateDefaultOptions() Is SurvivalAnalysisOptions Then
                 admitted = AdmitSurvival(DirectCast(descriptor.CreateDefaultOptions(), SurvivalAnalysisOptions))
             End If
@@ -216,6 +223,31 @@ Public Class AnalysisHandlerRegistryTests
             CompareResults(withNull, withDefaults, descriptor.Id)
         Next
     End Sub
+
+    Private Shared Function MmrmRanges() As SpreadsheetRangeSetData
+        Dim data As New SpreadsheetRangeData With {.WorksheetName = "Source", .Address = "D8:G44",
+            .StartRow = 8, .StartColumn = 4, .RowCount = 37, .ColumnCount = 4}
+        data.Rows.Add(New List(Of SpreadsheetCellValue) From {
+            SpreadsheetCellValue.TextCell("Y"), SpreadsheetCellValue.TextCell("Subject"),
+            SpreadsheetCellValue.TextCell("Visit"), SpreadsheetCellValue.TextCell("Dose")})
+        For subject As Integer = 1 To 12
+            Dim dose = subject Mod 2
+            For visit As Integer = 0 To 2
+                Dim noise = Math.Sin(subject * 2.7R + visit * 1.35R) + 0.13R * (subject * (visit + 2) Mod 5)
+                data.Rows.Add(New List(Of SpreadsheetCellValue) From {
+                    SpreadsheetCellValue.NumberCell(5 + dose + noise),
+                    SpreadsheetCellValue.TextCell("S" & subject.ToString(CultureInfo.InvariantCulture)),
+                    SpreadsheetCellValue.NumberCell(visit), SpreadsheetCellValue.NumberCell(dose)})
+            Next
+        Next
+        Return New SpreadsheetRangeSetData With {.Ranges = New List(Of SpreadsheetRangeData) From {data}}
+    End Function
+
+    Private Shared Function AdmitMmrm(source As SpreadsheetRangeSetData, options As MmrmAnalysisOptions) As PreparedMmrmInput
+        Dim parsed = MmrmApplicationService.Prepare(source, options)
+        Assert.IsTrue(parsed.Success)
+        Return parsed.Data
+    End Function
 
     Private Shared Function CoxRanges() As SpreadsheetRangeSetData
         Dim data As New SpreadsheetRangeData With {.WorksheetName = "Source", .Address = "D8:F12",
@@ -529,7 +561,7 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub DocumentationOnlyMethodsCannotDispatch()
         Assert.AreEqual(80, GeneratedMethodMetadata.All.Count)
-        Assert.AreEqual(49, AnalysisCatalog.All.Count)
+        Assert.AreEqual(50, AnalysisCatalog.All.Count)
         Dim docsOnly As AnalysisMethodMetadata = GeneratedMethodMetadata.All.First(Function(m) m.AnalysisId Is Nothing)
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         Assert.ThrowsException(Of NotSupportedException)(
@@ -664,6 +696,18 @@ Public Class AnalysisHandlerRegistryTests
                         Dim elapsedPattern As String = "^Computational time: [0-9]+(?:[.,][0-9]+)?(?:E[+-][0-9]+)? seconds[.]$"
                         StringAssert.Matches(DirectCast(x, String), New System.Text.RegularExpressions.Regex(elapsedPattern), tag)
                         StringAssert.Matches(TryCast(y, String), New System.Text.RegularExpressions.Regex(elapsedPattern), tag)
+                    ElseIf description = AnalysisIds.Mmrm AndAlso col = 1 AndAlso
+                        String.Equals(TryCast(a.Values(0, 0), String), "Fit statistics", StringComparison.Ordinal) AndAlso
+                        String.Equals(TryCast(a.Values(row, 0), String), "Execution time", StringComparison.Ordinal) Then
+                        Dim elapsedPattern = New System.Text.RegularExpressions.Regex("^(?:[0-9]+\.[0-9]{3} s|[0-9]+(?::[0-9]{2}){1,2}\.[0-9]{3})$")
+                        StringAssert.Matches(TryCast(x, String), elapsedPattern, tag)
+                        StringAssert.Matches(TryCast(y, String), elapsedPattern, tag)
+                    ElseIf description = AnalysisIds.Mmrm AndAlso col = 1 AndAlso
+                        String.Equals(TryCast(a.Values(0, 0), String), "Performance diagnostics", StringComparison.Ordinal) AndAlso
+                        If(TryCast(a.Values(row, 0), String), String.Empty).EndsWith(" time ms", StringComparison.Ordinal) AndAlso
+                        (TypeOf x Is Double OrElse TypeOf y Is Double) Then
+                        Assert.IsTrue(TypeOf x Is Double AndAlso Double.IsFinite(CDbl(x)) AndAlso CDbl(x) >= 0, tag)
+                        Assert.IsTrue(TypeOf y Is Double AndAlso Double.IsFinite(CDbl(y)) AndAlso CDbl(y) >= 0, tag)
                     ElseIf TypeOf x Is Double AndAlso TypeOf y Is Double Then
                         Assert.AreEqual(CDbl(x), CDbl(y), 0.000000000001R, tag)
                     Else

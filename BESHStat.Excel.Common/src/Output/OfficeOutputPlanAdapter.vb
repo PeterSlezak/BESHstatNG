@@ -191,7 +191,7 @@ Imports BESHStatNG.Core.AppInfrastructure
                      item.Code = GammaGlmResult.UnsafeWriteCode OrElse
                      item.Code = ZeroInflatedPoissonResult.UnsafeWriteCode OrElse
                      item.Code = GeeAnalysisResult.UnsafeWriteCode OrElse item.Code = CategoricalLogitResult.UnsafeWriteCode OrElse
-                     item.Code = CoxAnalysisResult.UnsafeWriteCode)) Then
+                     item.Code = CoxAnalysisResult.UnsafeWriteCode OrElse item.Code = MmrmAnalysisResult.UnsafeWriteCode)) Then
                 Throw New ArgumentException("The model report is held for scientific review.")
             End If
             If Not Object.ReferenceEquals(document, semantics.SourceDocument) Then Throw New ArgumentException("Stale semantic source document.")

@@ -63,11 +63,12 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     private readonly OfficeStrings? strings;
     private string? geeSnapshot;
     private CoxAnalysisOptions? coxOptions;
+    private MmrmAnalysisOptions? mmrmOptions;
     private PreparedSurvivalInput? survival;
     private SpreadsheetRangeSetData? survivalSources;
     private bool UseSurvivalWorker => IsSurvivalInput && (OperatingSystem.IsBrowser() || geeBackground?.UsesWorker == true);
     private RegressionPredictionRequest? predictionRequest;
-    private bool UseRegressionWorker => (IsCox || IsGee || IsCategoricalLogit || IsGaussianIdentity || IsNegativeBinomial2 || IsBinomialGlm || IsGammaGlm || IsZeroInflatedPoisson || draft is RegressionModelOptionDraft
+    private bool UseRegressionWorker => (IsCox || IsMmrm || IsGee || IsCategoricalLogit || IsGaussianIdentity || IsNegativeBinomial2 || IsBinomialGlm || IsGammaGlm || IsZeroInflatedPoisson || draft is RegressionModelOptionDraft
         { FittedOutput: true } or RegressionModelOptionDraft { DiagnosticPlots: true } ||
         IsRegressionModel && PredictionReference.Text.Length != 0) && (OperatingSystem.IsBrowser() || geeBackground?.UsesWorker == true);
     private string WorkerStatus(string code)
@@ -81,6 +82,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (IsGammaGlm) return "gamma-glm.worker." + code[prefix.Length..];
         if (IsZeroInflatedPoisson) return "zero-inflated-poisson.worker." + code[prefix.Length..];
         if (IsCox) return "cox.worker." + code[prefix.Length..];
+        if (IsMmrm) return "mmrm.worker." + code[prefix.Length..];
         if (draft is NormalityOptionDraft || IsBlockedInput || IsSurvivalInput) return "analysis.worker." + code[prefix.Length..];
         return code;
     }
@@ -124,6 +126,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public IReadOnlyList<AnalysisWarning> RankWarnings => IsRankPair ? result?.Warnings ?? [] : [];
     public IReadOnlyList<AnalysisWarning> SurvivalWarnings => IsSurvivalInput ? result?.Warnings ?? [] : [];
     public IReadOnlyList<AnalysisWarning> CoxWarnings => IsCox ? result?.Warnings ?? [] : [];
+    public IReadOnlyList<AnalysisWarning> MmrmWarnings => IsMmrm ? result?.Warnings ?? [] : [];
     public IReadOnlyList<string> WarningCodes => result?.Warnings.Select(w => w.Code).Where(code =>
         code != "mann-whitney.histogram-data-only" || !Plots.Any(plot =>
             plot.ReferenceKey == "mann-whitney-comparative-histogram" && PreviewPlot(plot) is not null)).ToArray() ?? [];
@@ -160,11 +163,12 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public PreparedGammaGlmInput? ValidatedGammaGlm => Current ? regressionModel as PreparedGammaGlmInput : null;
     public PreparedZeroInflatedPoissonInput? ValidatedZeroInflatedPoisson => Current ? regressionModel as PreparedZeroInflatedPoissonInput : null;
     public PreparedCoxInput? ValidatedCox => Current ? regressionModel as PreparedCoxInput : null;
+    public PreparedMmrmInput? ValidatedMmrm => Current ? regressionModel as PreparedMmrmInput : null;
     private static bool IsRegressionWriteBlock(string code) => code is
         "gee.unsafe-write" or "categorical-logit.unsafe-write" or "linear-model.unsafe-write" or
         "poisson-log.unsafe-write" or "gaussian-identity.unsafe-write" or "negative-binomial-2.unsafe-write" or
         "binomial-glm.unsafe-write" or "gamma-glm.unsafe-write" or
-        ZeroInflatedPoissonResult.UnsafeWriteCode or CoxAnalysisResult.UnsafeWriteCode;
+        ZeroInflatedPoissonResult.UnsafeWriteCode or CoxAnalysisResult.UnsafeWriteCode or MmrmAnalysisResult.UnsafeWriteCode;
     public string? AgreementRunFaultMessage => IsDeming || IsBlandAltman || IsKappa || IsLin || IsRankPair || IsRegressionModel ? result?.Faults.FirstOrDefault()?.Message : null;
     public string? AgreementWriteBlockReason
     {
@@ -252,6 +256,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                         : IsAgreementInput ? typeof(PreparedAgreementIcc) : IsBlockedInput ? typeof(BlockedSubjectPreparation)
                         : IsSurvivalInput ? typeof(PreparedSurvivalInput)
                         : IsCox ? typeof(PreparedCoxInput)
+                        : IsMmrm ? typeof(PreparedMmrmInput)
                         : IsLinearModel ? typeof(PreparedLinearModelInput)
                         : IsPoissonLog ? typeof(PreparedPoissonLogInput)
                         : IsGaussianIdentity ? typeof(PreparedGaussianIdentityInput)
@@ -320,6 +325,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public bool IsAgreementInput => draft is AgreementOptionDraft;
     public bool IsSurvivalInput => draft is SurvivalOptionDraft;
     public bool IsCox => draft is CoxOptionDraft;
+    public bool IsMmrm => draft is MmrmOptionDraft;
     public bool RequiresSurvivalGroup => draft is SurvivalOptionDraft { RequiresGroup: true };
     public SurvivalOptionDraft? SurvivalDraft => draft as SurvivalOptionDraft;
     public RangeReferenceState SurvivalTimeReference => InputReference;
@@ -391,7 +397,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (IsScalarInput) OutputReference.SetDefault(StartCell);
         InputReference.Changed += ReferenceChanged; OutputReference.Changed += OutputReferenceChanged;
         CategoryReference.Changed += ReferenceChanged; ValueReference.Changed += ReferenceChanged;
-        if (IsSurvivalInput || IsCox) { Destination = SpreadsheetOutputDestination.NewWorksheet; StartCell = newSheetCell; }
+        if (IsSurvivalInput || IsCox || IsMmrm) { Destination = SpreadsheetOutputDestination.NewWorksheet; StartCell = newSheetCell; }
         draft.Changed += OptionsChanged; host.Invalidated += Invalidate;
     }
     private void PreferencesChanged()
@@ -484,7 +490,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         foreach (var reference in References) reference.Stop();
         generation++; pending?.Cancel(); source = null; grouped = null; paired = null; blocked = null; categorical = null; agreement = null;
         scalarInput = null; scalarDocumentIdentity = null; ScalarIssues = []; regressionModel = null; geeSnapshot = null; predictionRequest = null;
-        survival = null; survivalSources = null; coxOptions = null;
+        survival = null; survivalSources = null; coxOptions = null; mmrmOptions = null;
         enteredSource = null; sourceToken = session = null;
         result = null; document = null; writtenDocument = null; Tables = []; ClearOutput(); Code = RequiresRecovery ? "output.mutation-uncertain" : "input.preview-stale";
         Preview = null; skippedObservations = []; ShowPreview = false; validationRequested = false; InputRole = null; InputNotices = [];
@@ -498,7 +504,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         Orientation = SpreadsheetGroupedOrientation.GroupsInColumns; Header = draft.ResetInputHeader;
         Destination = SpreadsheetOutputDestination.CurrentWorksheet; StartCell = "J1"; NewSheetName = "BESHStat results";
         newSheetCell = "A1"; ChartPlacement = default; outputCellEdited = false;
-        if (IsSurvivalInput || IsCox) { Destination = SpreadsheetOutputDestination.NewWorksheet; StartCell = newSheetCell; }
+        if (IsSurvivalInput || IsCox || IsMmrm) { Destination = SpreadsheetOutputDestination.NewWorksheet; StartCell = newSheetCell; }
         if (IsScalarInput) OutputReference.SetDefault(StartCell);
         draft.Reset(); Code = RequiresRecovery ? "output.mutation-uncertain" : "input.not-acquired";
         Changed?.Invoke();
@@ -632,7 +638,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         }
         if (RequiresRecovery) { Code = "output.mutation-uncertain"; return; }
         source = null; grouped = null; paired = null; blocked = null; categorical = null; agreement = null; regressionModel = null; geeSnapshot = null; enteredSource = null;
-        survival = null; survivalSources = null; coxOptions = null;
+        survival = null; survivalSources = null; coxOptions = null; mmrmOptions = null;
         sourceToken = session = null; result = null; document = null; writtenDocument = null; Tables = []; ClearOutput();
         Preview = null; skippedObservations = []; InputRole = null; InputNotices = [];
         draft.CaptureInput(null);
@@ -781,7 +787,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         var columns = frame.Success ? frame.Data.Columns.Select((column, index) => new SpecificationColumn(index,
             column.Name, column.WorksheetColumn) { WorksheetId = snapshot.WorksheetId, DocumentIdentity = snapshot.WorkbookId }).ToArray() : [];
         options.Discover(snapshot, Header, columns);
-        if (IsCox && InputReference.Text.Length == 0 && columns.Length > 0)
+        if ((IsCox || IsMmrm) && InputReference.Text.Length == 0 && columns.Length > 0)
             InputReference.FromSnapshot(snapshot);
         var spec = options.Specification;
         var config = spec.ModelOptions(columns);
@@ -800,6 +806,14 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             model = parsed.Data?.Model;
             validation = parsed.Validation;
             cox.CaptureCoefficients(model?.PredictorNames ?? []);
+        }
+        else if (options is MmrmOptionDraft mmrm)
+        {
+            mmrmOptions = mmrm.Capture(config);
+            var parsed = MmrmApplicationService.Prepare(snapshot, mmrmOptions, token);
+            prepared = parsed.Data;
+            model = parsed.Data?.Model;
+            validation = parsed.Validation;
         }
         else if (options is GeeOptionDraft gee)
         {
@@ -906,7 +920,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         }
         PhysicalSource? predictionSource = null;
         RegressionPredictionRequest? prediction = null;
-        if (!IsCox && model is not null && issues.All(issue => issue.Severity != SpreadsheetValidationSeverity.Error) &&
+        if (!IsCox && !IsMmrm && model is not null && issues.All(issue => issue.Severity != SpreadsheetValidationSeverity.Error) &&
             PredictionReference.Text.Length != 0)
         {
             var reference = await PredictionReference.ResolveAsync(token);
@@ -938,14 +952,14 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         int Count(SpreadsheetCellKind kind) => cells.Count(cell => cell?.Kind == kind);
         Preview = new(snapshot.RowCount, snapshot.ColumnCount, Count(SpreadsheetCellKind.Number), Count(SpreadsheetCellKind.Blank),
             Count(SpreadsheetCellKind.Text), Count(SpreadsheetCellKind.Bool), Count(SpreadsheetCellKind.CellError), [], issues.AsReadOnly(), valid);
-        if (prepared is PreparedCoxInput coxInput)
+        var excludedRows = prepared switch
         {
-            Preview = Preview with
-            {
-                Survival = new(coxInput.Model.ObservationCount + coxInput.ExcludedRowIds.Count,
-                    coxInput.Model.ObservationCount, coxInput.ExcludedRowIds)
-            };
-        }
+            PreparedCoxInput coxInput => coxInput.ExcludedRowIds,
+            PreparedMmrmInput mmrmInput => mmrmInput.ExcludedRowIds,
+            _ => null
+        };
+        if (model is not null && excludedRows is not null)
+            Preview = Preview with { Survival = new(model.ObservationCount + excludedRows.Count, model.ObservationCount, excludedRows) };
         InputRole = null;
         if (!valid) { Code = "input.validation-failed"; return; }
         string? workerInput = null;
@@ -954,6 +968,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             try
             {
                 if (coxOptions is not null) workerInput = CoxWorkerContract.Capture(snapshot, coxOptions);
+                else if (mmrmOptions is not null) workerInput = MmrmWorkerContract.Capture(snapshot, mmrmOptions);
                 else if (geeOptions is not null) workerInput = GeeWorkerContract.Capture(snapshot, config, (GeeAnalysisOptions)geeOptions.WithPrediction(prediction));
                 else if (categoricalLogitOptions is not null) workerInput = CategoricalLogitWorkerContract.Capture(snapshot, config,
                     (CategoricalLogitOptions)categoricalLogitOptions.WithPrediction(prediction));
@@ -1456,6 +1471,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             IPairedOptionDraft pairedDraft => pairedDraft.SnapshotForPairedInput(Header, preferenceSession?.UnexpectedCells ?? UnexpectedNumericCellPolicy.Ignore),
             SurvivalOptionDraft survivalDraft => survivalDraft.Capture(survivalSources!.Ranges.Count, Header),
             CoxOptionDraft => coxOptions!,
+            MmrmOptionDraft => mmrmOptions!,
             _ => draft.SnapshotForInput(Orientation, Header)
         };
         if (options is RegressionSpreadsheetAnalysisOptions regressionOptions)
@@ -1467,6 +1483,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             FriedmanAnalysisOptions f => f.Alpha,
             UnivariateOutliersOptions o => o.Alpha,
             CoxAnalysisOptions cox => cox.Options.Alpha,
+            MmrmAnalysisOptions mmrm => mmrm.Report.Alpha,
             _ => draft.ValidatedAlpha
         };
         runPortableErrors = draft.UsePortableErrors || (options switch {
@@ -1496,6 +1513,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                 SurvivalAnalysisOptions survivalOptions => geeBackground.RunSurvivalAsync(
                     SurvivalWorkerContract.Capture(descriptor.Id, survivalSources!, survivalOptions), token),
                 CoxAnalysisOptions => geeBackground.RunCoxAsync(geeSnapshot!, token),
+                MmrmAnalysisOptions => geeBackground.RunMmrmAsync(geeSnapshot!, token),
                 _ when IsCategoricalLogit => geeBackground.RunCategoricalLogitAsync(geeSnapshot!, token),
                 _ when IsGee => geeBackground.RunAsync(geeSnapshot!, token),
                 _ => geeBackground.RunBasicRegressionAsync(geeSnapshot!, token)
@@ -1507,7 +1525,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             if (workerDocument is null) { Code = WorkerStatus(background.Code); return; }
             computed = ResultFromWorker(workerDocument);
         }
-        else if (IsCox || IsGee || IsCategoricalLogit || IsGaussianIdentity || IsNegativeBinomial2 || IsBinomialGlm || IsGammaGlm || IsZeroInflatedPoisson)
+        else if (IsCox || IsMmrm || IsGee || IsCategoricalLogit || IsGaussianIdentity || IsNegativeBinomial2 || IsBinomialGlm || IsGammaGlm || IsZeroInflatedPoisson)
             computed = await Task.Run(() => SharedAnalysisApplicationService.RunDocument(descriptor.Id, preparedInput, options, token), token);
         else
             computed = SharedAnalysisApplicationService.RunDocument(descriptor.Id, preparedInput, options, token);
@@ -1559,6 +1577,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         Code = computed.Faults.Count == 0
             ? geeFailure?.Code ?? logitFailure?.Code ?? gaussianFailure?.Code ?? nb2Failure?.Code ?? binomialFailure?.Code ?? gammaFailure?.Code ??
                 (IsCox && AgreementWriteBlockReason is not null ? CoxAnalysisResult.UnsafeWriteCode :
+                    IsMmrm && AgreementWriteBlockReason is not null ? MmrmAnalysisResult.UnsafeWriteCode :
                     IsZeroInflatedPoisson && AgreementWriteBlockReason is not null ? ZeroInflatedPoissonResult.UnsafeWriteCode : "analysis.completed")
             : computed.Faults[0].Code;
         await ReportAsync(computed.Faults.Count == 0 ? "diagnostic.analysis.completed" : "diagnostic.run.failed", "analysis");
@@ -1713,7 +1732,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (AlreadyWroteDestination || awaitingEmptyConfirmation) return;
         if (Inspection?.State == OutputOccupancy.Empty)
         {
-            if (IsSurvivalInput || IsCox) { awaitingEmptyConfirmation = true; SetStage(ExecutionStage.Confirmation); return; }
+            if (IsSurvivalInput || IsCox || IsMmrm) { awaitingEmptyConfirmation = true; SetStage(ExecutionStage.Confirmation); return; }
             await WriteWithinOperationAsync(token, version, null);
             return;
         }

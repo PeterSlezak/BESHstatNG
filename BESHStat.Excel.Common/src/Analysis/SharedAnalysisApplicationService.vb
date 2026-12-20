@@ -59,7 +59,7 @@ Imports System.Threading
             Catch ex As SpreadsheetInputValidationException When (analysisId = AnalysisIds.NegativeBinomial2 OrElse
                     analysisId = AnalysisIds.BinomialGlm OrElse analysisId = AnalysisIds.GammaGlm OrElse analysisId = AnalysisIds.ZeroInflatedPoisson OrElse
                     analysisId = AnalysisIds.KaplanMeier OrElse analysisId = AnalysisIds.SurvivalLogRank OrElse
-                    analysisId = AnalysisIds.CoxPh) AndAlso ex.Report.HasErrors
+                    analysisId = AnalysisIds.CoxPh OrElse analysisId = AnalysisIds.Mmrm) AndAlso ex.Report.HasErrors
                 Dim issue = ex.Report.Issues.First(Function(item) item.Severity = SpreadsheetValidationSeverity.[Error])
                 Dim message = issue.Message
                 If issue.WorksheetRow > 0 Then

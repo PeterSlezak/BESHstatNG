@@ -32,6 +32,7 @@ SUPPORTED = {'anova.oneway': 'BeshAnova', 'nonparametric.kruskal-wallis': 'BeshK
              'regression.zero-inflated-poisson': 'BeshZeroInflatedPoisson',
              'survival.kaplan-meier': 'BeshKaplanMeier', 'survival.logrank': 'BeshSurvivalLogRank',
              'survival.cox-ph': 'BeshCoxPh',
+             'regression.mmrm': 'BeshMmrm',
              'nonparametric.wilcoxon-signed-rank': 'BeshWilcoxon',
              'anova.oneway-repeated-measures': 'BeshRepeatedMeasures',
              'nonparametric.friedman': 'BeshFriedman',

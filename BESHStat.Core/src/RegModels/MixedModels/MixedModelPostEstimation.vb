@@ -272,17 +272,37 @@ Namespace regression
                 End If
 
                 diagnostic = "Kenward-Roger linear inference unavailable; ordinary covariance fallback used. " & krMsg
+                If result.RequireRequestedLinearInference Then
+                    estimate = LinearEstimate(linearRow, result.Beta)
+                    diagnostic = "Kenward-Roger linear inference is unavailable. " & krMsg
+                    Return False
+                End If
             End If
 
             Dim alphaUse As Double = Global.BESHStatNG.Core.AppInfrastructure.NormalizeAlpha(alpha)
 
             estimate = LinearEstimate(linearRow, result.Beta)
 
+            If result.RequireRequestedLinearInference AndAlso result.FixedInferenceMethod = MixedModelFixedInferenceMethod.Satterthwaite Then
+                If result.InferenceWorkspace Is Nothing OrElse Not MixedModelInferenceMath.TrySatterthwaiteDF(linearRow, result.InferenceWorkspace, df) Then
+                    diagnostic = "Row-specific Satterthwaite inference is unavailable."
+                    Return False
+                End If
+            Else
+                df = ResolveLinearEstimateDF(result, linearRow)
+            End If
             Dim varEst As Double = LinearCombinationVariance(linearRow, result.VarBeta)
             standardError = If(varEst >= 0.0 AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(varEst), Math.Sqrt(varEst), Double.NaN)
 
-            df = ResolveLinearEstimateDF(result, linearRow)
             ComputeLinearInference(estimate, standardError, df, alphaUse, statistic, pValue, lowerCI, upperCI)
+            If result.RequireRequestedLinearInference AndAlso result.FixedInferenceMethod = MixedModelFixedInferenceMethod.WaldNormal AndAlso
+                Global.BESHStatNG.Core.AppInfrastructure.IsFinite(statistic) Then
+                Dim referenceTail = 2 * Global.BESHStatNG.Core.distributions.Distributions.PNorm(-Math.Abs(statistic))
+                If Math.Abs(pValue - referenceTail) > 2.0E-10R * referenceTail Then
+                    pValue = Double.NaN
+                    diagnostic = "The linear-estimate p-value failed an upper-tail accuracy check."
+                End If
+            End If
 
             Return Global.BESHStatNG.Core.AppInfrastructure.IsFinite(estimate) AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(standardError)
         End Function

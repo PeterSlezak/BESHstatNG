@@ -408,6 +408,9 @@ Namespace regression
 
         Public Property AdditionalResultTables As List(Of ResultTable) = New List(Of ResultTable)()
 
+        ' Office report projection requires the selected row-specific inference.
+        Friend Property RequireRequestedLinearInference As Boolean
+
         ''' <summary>
         ''' Releases large intermediate post-estimation workspaces that are no longer needed after
         ''' all requested mixed-model result tables have been materialized.

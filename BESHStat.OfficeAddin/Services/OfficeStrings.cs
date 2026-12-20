@@ -72,7 +72,7 @@ public sealed class OfficeStrings : IDisposable
             fallback.StartsWith(excelErrorPrefix, StringComparison.Ordinal) && fallback.EndsWith(").", StringComparison.Ordinal))
             return Format("SurvivalWorksheetError", fallback[excelErrorPrefix.Length..^2]);
         if (!code.StartsWith("blocks.", StringComparison.Ordinal) && !code.StartsWith("survival.", StringComparison.Ordinal) &&
-            !code.StartsWith("cox.", StringComparison.Ordinal) &&
+            !code.StartsWith("cox.", StringComparison.Ordinal) && !code.StartsWith("mmrm.", StringComparison.Ordinal) &&
             code != "transport.rows-excluded") return GeeIssue(code, fallback);
         var translated = this[code];
         return translated == code ? fallback : translated;
@@ -109,6 +109,7 @@ public sealed class OfficeStrings : IDisposable
         AnalysisIds.KaplanMeier => this["SurvivalKaplanMeier"],
         AnalysisIds.SurvivalLogRank => this["SurvivalLogRank"],
         AnalysisIds.CoxPh => this["CoxTitle"],
+        AnalysisIds.Mmrm => this["MmrmTitle"],
         AnalysisIds.Friedman => this["FriedmanTest"],
         AnalysisIds.SampleSizePairedTTest => this["SizingPairedT"],
         AnalysisIds.SampleSizeUnpairedTTest => this["SizingUnpairedT"],
@@ -206,6 +207,12 @@ public sealed class OfficeStrings : IDisposable
         "cox.worker.busy" => "Wait",
         "cox.worker.input-budget" => "CoxWorkerBudget",
         _ when code.StartsWith("cox.worker.", StringComparison.Ordinal) => "AnalysisWorkerFailure",
+        MmrmAnalysisResult.UnsafeWriteCode => MmrmAnalysisResult.UnsafeWriteCode,
+        "mmrm.worker.startup" or "mmrm.worker.version" => "AnalysisWorkerStartup",
+        "mmrm.worker.timeout" => "MmrmWorkerTimeout",
+        "mmrm.worker.busy" => "Wait",
+        "mmrm.worker.input-budget" => "MmrmWorkerBudget",
+        _ when code.StartsWith("mmrm.worker.", StringComparison.Ordinal) => "AnalysisWorkerFailure",
         _ when code.StartsWith("zero-inflated-poisson.worker.", StringComparison.Ordinal) => "ZipWorkerFailed",
         "negative-binomial-2.worker.timeout" => "NegativeBinomial2WorkerTimeout",
         "negative-binomial-2.worker.version" => "GeeWorkerVersion",

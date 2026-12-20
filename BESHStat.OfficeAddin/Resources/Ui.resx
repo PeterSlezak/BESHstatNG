@@ -982,4 +982,68 @@
   <data name="cox.alpha-precision" xml:space="preserve"><value>Choose an alpha large enough for a representable two-sided confidence limit.</value></data>
   <data name="cox.reference-unavailable" xml:space="preserve"><value>The requested factor reference level is absent from the retained sample. Choose a retained level or clear the reference code.</value></data>
   <data name="cox.likelihood-displacement-unavailable" xml:space="preserve"><value>Likelihood displacement lacks verified worksheet row identity and is unavailable.</value></data>
+  <data name="MmrmTitle" xml:space="preserve"><value>Mixed model for repeated measures (MMRM)</value></data>
+  <data name="MmrmInputs" xml:space="preserve"><value>Repeated-measures data</value></data>
+  <data name="MmrmRangeHint" xml:space="preserve"><value>Use one rectangle containing the outcomes, subject IDs, visits and any fixed-effect predictors. Read the range to choose the roles.</value></data>
+  <data name="MmrmValidate" xml:space="preserve"><value>Read or validate MMRM data</value></data>
+  <data name="MmrmOutcome" xml:space="preserve"><value>Continuous outcome column</value></data>
+  <data name="MmrmSubject" xml:space="preserve"><value>Subject ID column</value></data>
+  <data name="MmrmVisit" xml:space="preserve"><value>Numeric visit column</value></data>
+  <data name="MmrmVisitHint" xml:space="preserve"><value>Visits are indexed in ascending numeric order for residual covariance. Each subject can have at most one observation per visit.</value></data>
+  <data name="MmrmFixedEffects" xml:space="preserve"><value>Fixed-effect predictors</value></data>
+  <data name="MmrmFixedEffectsHint" xml:space="preserve"><value>To estimate a visit effect, also select the visit column here. Mark it categorical to estimate separate effects by visit level.</value></data>
+  <data name="MmrmCovariance" xml:space="preserve"><value>Within-subject residual covariance</value></data>
+  <data name="MmrmCovIdentity" xml:space="preserve"><value>Identity (ID)</value></data>
+  <data name="MmrmCovDiagonal" xml:space="preserve"><value>Heterogeneous diagonal (DIAG)</value></data>
+  <data name="MmrmCovCs" xml:space="preserve"><value>Compound symmetry (CS)</value></data>
+  <data name="MmrmCovCsh" xml:space="preserve"><value>Heterogeneous compound symmetry (CSH)</value></data>
+  <data name="MmrmCovAr1" xml:space="preserve"><value>Autoregressive (AR1)</value></data>
+  <data name="MmrmCovArh1" xml:space="preserve"><value>Heterogeneous autoregressive (ARH1)</value></data>
+  <data name="MmrmCovToep" xml:space="preserve"><value>Toeplitz (TOEP)</value></data>
+  <data name="MmrmCovToeph" xml:space="preserve"><value>Heterogeneous Toeplitz (TOEPH)</value></data>
+  <data name="MmrmCovUn" xml:space="preserve"><value>Unstructured (UN)</value></data>
+  <data name="MmrmFitMethod" xml:space="preserve"><value>Fit method</value></data>
+  <data name="MmrmInference" xml:space="preserve"><value>Fixed-effect inference</value></data>
+  <data name="MmrmNormal" xml:space="preserve"><value>Large-sample normal</value></data>
+  <data name="MmrmResidualDf" xml:space="preserve"><value>Residual degrees of freedom</value></data>
+  <data name="MmrmBetweenWithin" xml:space="preserve"><value>Between-within degrees of freedom</value></data>
+  <data name="MmrmSatterthwaite" xml:space="preserve"><value>Satterthwaite</value></data>
+  <data name="MmrmKr" xml:space="preserve"><value>Kenward–Roger</value></data>
+  <data name="MmrmEffectiveFit" xml:space="preserve"><value>Effective fit method {0}.</value></data>
+  <data name="MmrmMlKrRequiresReml" xml:space="preserve"><value>Kenward–Roger requires REML. This request selects ML, so the model will be fitted with REML.</value></data>
+  <data name="MmrmReportOptions" xml:space="preserve"><value>Report options</value></data>
+  <data name="MmrmDiagnostics" xml:space="preserve"><value>Fit and covariance diagnostics</value></data>
+  <data name="MmrmResiduals" xml:space="preserve"><value>Fitted values and residuals by worksheet row</value></data>
+  <data name="MmrmResidualCovariance" xml:space="preserve"><value>Residual covariance and correlation matrices</value></data>
+  <data name="MmrmClassInformation" xml:space="preserve"><value>Class levels and coding</value></data>
+  <data name="MmrmEstimatedMeans" xml:space="preserve"><value>Estimated means</value></data>
+  <data name="MmrmMeansMode" xml:space="preserve"><value>Estimated means method</value></data>
+  <data name="MmrmMeansObserved" xml:space="preserve"><value>Observed design</value></data>
+  <data name="MmrmMeansReference" xml:space="preserve"><value>Reference-grid least-squares means</value></data>
+  <data name="MmrmMeansObservedHint" xml:space="preserve"><value>Averages fitted design rows within observed visit and group cells.</value></data>
+  <data name="MmrmMeansReferenceHint" xml:space="preserve"><value>Uses equal cell weights and observed covariate means for the standard reference grid.</value></data>
+  <data name="MmrmOptimization" xml:space="preserve"><value>Optimization options</value></data>
+  <data name="MmrmOptimizer" xml:space="preserve"><value>Covariance optimizer</value></data>
+  <data name="MmrmAi" xml:space="preserve"><value>AI/Fisher scoring</value></data>
+  <data name="MmrmBfgsAuto" xml:space="preserve"><value>Projected BFGS with automatic gradient</value></data>
+  <data name="MmrmBfgsAnalytic" xml:space="preserve"><value>Projected BFGS with analytic gradient</value></data>
+  <data name="MmrmBfgsNumerical" xml:space="preserve"><value>Projected BFGS with finite-difference gradient</value></data>
+  <data name="MmrmGradient" xml:space="preserve"><value>Gradient calculation</value></data>
+  <data name="MmrmGradAuto" xml:space="preserve"><value>Automatic when analytic gradient is available</value></data>
+  <data name="MmrmGradAnalytic" xml:space="preserve"><value>Analytic score</value></data>
+  <data name="MmrmGradValidate" xml:space="preserve"><value>Analytic score with finite-difference validation</value></data>
+  <data name="MmrmGradNumerical" xml:space="preserve"><value>Numerical finite difference</value></data>
+  <data name="MmrmEffectiveOptimizer" xml:space="preserve"><value>Selected optimizer uses {0} with {1}. Diagnostics report any fit-time fallback.</value></data>
+  <data name="MmrmIterationsInvalid" xml:space="preserve"><value>Enter a positive whole number of iterations.</value></data>
+  <data name="MmrmDesignSummary" xml:space="preserve"><value>Included observations {0}, design rank {1}, excluded rows {2}.</value></data>
+  <data name="MmrmVisitOrder" xml:space="preserve"><value>Covariance visit order {0}</value></data>
+  <data name="MmrmReferenceCode" xml:space="preserve"><value>Reference {0} (code {1})</value></data>
+  <data name="MmrmWorkerTimeout" xml:space="preserve"><value>The MMRM calculation reached its time limit. Reduce the data range or model size and retry.</value></data>
+  <data name="MmrmWorkerBudget" xml:space="preserve"><value>The MMRM input is too large to send to the background calculation. Use a smaller range and validate again.</value></data>
+  <data name="mmrm.unsafe-write" xml:space="preserve"><value>Writing is unavailable for this MMRM fit. Review the fit status and diagnostic messages.</value></data>
+  <data name="mmrm.fit.unavailable" xml:space="preserve"><value>The MMRM fit did not produce usable inference. Review the fit status and diagnostics.</value></data>
+  <data name="mmrm.duplicate-visit" xml:space="preserve"><value>A subject can have at most one observation per visit. Check the duplicate visit in the input.</value></data>
+  <data name="mmrm.covariance-support" xml:space="preserve"><value>The retained within-subject visit pairs cannot identify every covariance parameter. Choose a simpler structure or review the recorded visits.</value></data>
+  <data name="mmrm.workspace" xml:space="preserve"><value>The covariance and inference workspace exceeds 128 MiB. Reduce the number of visits or choose a simpler covariance or inference option.</value></data>
+  <data name="mmrm.alpha-precision" xml:space="preserve"><value>Choose an alpha large enough for a representable confidence level.</value></data>
 </root>

@@ -1,0 +1,38 @@
+# Mixed models for repeated measures in Office
+
+The Office catalog registers `regression.mmrm` for `SpreadsheetRangeSetData`
+and `PreparedMmrmInput`. Both shapes use the shared fixed-design compiler,
+mixed-model request and MMRM fitter. The worksheet pane supplies one rectangle.
+The subject and numeric visit roles identify the covariance blocks. The fixed
+design may also include the visit column as a continuous or categorical effect.
+
+The input compiler processes all required roles and predictors together. It
+retains incomplete subjects and attaches physical worksheet rows to exclusions
+and admitted values. Core uses a shared grid of distinct, sorted visits.
+Incomplete subject blocks refer to positions on that grid. Arithmetic
+differences between raw numeric visit labels do not determine their lag.
+
+The managed worker owns fitting and report preparation. It returns a captured
+output document with completed tables, diagnostics and a write hold when
+needed. Subsequent result viewing and output planning use that document.
+Destination changes invalidate inspection and consent. The source and exact
+target are rechecked before a consented write.
+
+## Windows and Office parity
+
+| Windows setting or output | Office workflow |
+|---|---|
+| Subject, response, numeric visit, fixed effects, intercept and categorical references | Common feeds the established Core subject blocks with original row keys and expanded fixed-effect names. Covariance visit and fixed design selections have separate roles. |
+| Identity and heterogeneous diagonal | Identity has one common residual variance. Heterogeneous diagonal uses one variance per visit. Both have zero off-diagonal entries. |
+| CS and heterogeneous CS | CS has common marginal variance and covariance. Heterogeneous CS uses visit-specific scales with a common correlation. |
+| AR(1) and heterogeneous AR(1) | Correlation powers use differences in positions on the shared retained visit grid. Heterogeneous AR(1) also has independent visit-specific scales. |
+| Toeplitz and heterogeneous Toeplitz | The existing lag bands are indexed on the shared grid. The heterogeneous structure combines visit scales and lag-specific correlations. |
+| Unstructured covariance | A joint covariance matrix on the retained visit grid, with the appropriate subject submatrix for incomplete observations. |
+| ML or REML and coefficient inference | The initial fit is unstructured REML with Kenward–Roger inference. Office discloses the effective REML choice for ML plus Kenward–Roger. The selected inference basis and available degrees of freedom are reported. |
+| Iteration settings and diagnostics | The existing average-information optimizer, gradient policy and settings feed the same fit lifecycle. A reported iteration count, optimizer status and available diagnostic fields accompany the model. |
+| Fitted values, raw residuals and covariance output | Observation output joins the Core vector axis to original physical worksheet rows. Residual covariance uses visit names. Fixed-effect covariance uses the expanded column names. |
+| Standard estimated means | The fit report uses the chosen observed design or reference grid and identifies its reference population and available uncertainty. Custom controlled contrasts and extended post-hoc settings have their own later scope. |
+
+Read the [MMRM Help](../../BESHStatNG_Help_MkDocs/docs/methods/mixed-models-for-repeated-measures-mmrm.md)
+for the two worked controls and the distinction between covariance and fixed
+effects.

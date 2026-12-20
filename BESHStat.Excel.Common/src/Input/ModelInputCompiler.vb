@@ -61,6 +61,8 @@ Imports System.Linq
 
             Dim gee = config.GeeRoles
             Dim cox = config.CoxRange
+            Dim mmrm = config.MmrmRange
+            Dim omitReferenceWithoutIntercept = cox IsNot Nothing OrElse mmrm IsNot Nothing
             Dim categoryModel = config.CategoricalLogit.HasValue
             Dim thresholds As Boolean = categoryModel AndAlso config.CategoricalLogit.GetValueOrDefault() = CategoricalLogitKind.Ordinal
             Dim emptyCategoricalDesign = categoryModel AndAlso (thresholds OrElse config.IncludeIntercept)
@@ -97,7 +99,10 @@ Imports System.Linq
             If cox IsNot Nothing AndAlso Not cox.CheckColumns(frame.ColumnCount, responseColumn, predictors, issues) Then
                 Return Finish(Nothing, issues)
             End If
-            Dim allowsInterceptOnly = config.IncludeIntercept AndAlso (config.AllowsInterceptOnlyGlm OrElse gee IsNot Nothing)
+            If mmrm IsNot Nothing AndAlso Not mmrm.CheckColumns(frame.ColumnCount, responseColumn, predictors, issues) Then
+                Return Finish(Nothing, issues)
+            End If
+            Dim allowsInterceptOnly = config.IncludeIntercept AndAlso (config.AllowsInterceptOnlyGlm OrElse gee IsNot Nothing OrElse mmrm IsNot Nothing)
             If (predictors.Count = 0 AndAlso Not emptyCategoricalDesign AndAlso Not allowsInterceptOnly) OrElse predictors.Distinct().Count() <> predictors.Count OrElse
                predictors.Any(Function(col) col < 0 OrElse col >= frame.ColumnCount OrElse col = responseColumn) Then
                 Add(issues, Nothing, "model.predictor-role", SpreadsheetValidationSeverity.[Error],
@@ -130,13 +135,13 @@ Imports System.Linq
             Dim spec As Global.BESHStatNG.Core.RegressionFormulaDesignSpec = Nothing
             Dim formulaError As String = Nothing
             Try
-                If (gee IsNot Nothing OrElse categoryModel OrElse config.AllowsInterceptOnlyGlm) AndAlso predictors.Count = 0 AndAlso
+                If (gee IsNot Nothing OrElse categoryModel OrElse config.AllowsInterceptOnlyGlm OrElse mmrm IsNot Nothing) AndAlso predictors.Count = 0 AndAlso
                     (String.IsNullOrWhiteSpace(config.FormulaText) OrElse config.FormulaText = "1") Then
                     spec = New RegressionFormulaDesignSpec With {.NormalizedFormulaText = "1"}
                 Else
                 Dim catalog = Global.BESHStatNG.Core.RegressionVariableCatalog.Build(names, keys, absoluteLetters,
                     config.AllowRelativeColumnLetters, config.AllowAbsoluteColumnLetters, config.AllowQuotedVariableNames)
-                Dim accepted = If(cox Is Nothing,
+                Dim accepted = If(Not omitReferenceWithoutIntercept,
                     RegressionFormulaParser.TryParseFormulaToDesignSpec(config.FormulaText, catalog, spec, formulaError),
                     RegressionFormulaParser.TryParseFormulaWithUniqueEffects(config.FormulaText, catalog, spec, formulaError))
                 If Not accepted Then
@@ -164,7 +169,7 @@ Imports System.Linq
                 End If
             Next
             For p As Integer = 0 To predictors.Count - 1
-                If (config.UseLinearModelDesign OrElse config.UsesGlmDesign OrElse gee IsNot Nothing OrElse categoryModel OrElse cox IsNot Nothing) AndAlso factorKeys.Contains(keys(p)) Then categories.Add(predictors(p))
+                If (config.UseLinearModelDesign OrElse config.UsesGlmDesign OrElse gee IsNot Nothing OrElse categoryModel OrElse omitReferenceWithoutIntercept) AndAlso factorKeys.Contains(keys(p)) Then categories.Add(predictors(p))
                 If required.Contains(keys(p)) AndAlso categories.Contains(predictors(p)) AndAlso Not factorKeys.Contains(keys(p)) Then
                     Add(issues, Nothing, "model.factor-required", SpreadsheetValidationSeverity.[Error],
                         "Categorical predictor '" & names(p) & "' must use factor(...) in the formula.", "options.formula")
@@ -187,11 +192,11 @@ Imports System.Linq
             Dim visits As New List(Of Double)()
             Dim eventCodes As New List(Of Double)()
             Dim strata As New List(Of SpreadsheetCategoryValue)()
-            Dim coxFactorLevels As Dictionary(Of Integer, List(Of SpreadsheetCategoryValue)) = Nothing
-            Dim coxSeenLevels As Dictionary(Of Integer, HashSet(Of String)) = Nothing
-            If cox IsNot Nothing Then
-                coxFactorLevels = categories.ToDictionary(Function(column) column, Function(column) New List(Of SpreadsheetCategoryValue)())
-                coxSeenLevels = categories.ToDictionary(Function(column) column, Function(column) New HashSet(Of String)(StringComparer.Ordinal))
+            Dim sourceFactorLevels As Dictionary(Of Integer, List(Of SpreadsheetCategoryValue)) = Nothing
+            Dim seenSourceLevels As Dictionary(Of Integer, HashSet(Of String)) = Nothing
+            If omitReferenceWithoutIntercept Then
+                sourceFactorLevels = categories.ToDictionary(Function(column) column, Function(column) New List(Of SpreadsheetCategoryValue)())
+                seenSourceLevels = categories.ToDictionary(Function(column) column, Function(column) New HashSet(Of String)(StringComparer.Ordinal))
             End If
             Dim excludedZero As New List(Of Integer)()
             Dim nb2CountTotal As Integer = 0
@@ -270,6 +275,17 @@ Imports System.Linq
                         rowInvalid = rowInvalid OrElse visitInvalid
                     End If
                 End If
+                Dim mmrmVisitMissing As Boolean = False, mmrmVisitInvalid As Boolean = False
+                If mmrm IsNot Nothing Then
+                    Dim subjectMissing As Boolean = False, subjectInvalid As Boolean = False
+                    Dim label = ReadCategory(frame.Cell(r, mmrm.Subject), config.CellPolicy, False, issues, subjectMissing, subjectInvalid, "subject")
+                    If label IsNot Nothing Then cluster = GeeRangeRoles.ClusterValue(label)
+                    ReadNumeric(frame.Cell(r, mmrm.Visit), config.CellPolicy, issues, "visit", visit, mmrmVisitMissing, mmrmVisitInvalid)
+                    If subjectMissing Then missingFields.Add(frame.Columns(mmrm.Subject).Name)
+                    If mmrmVisitMissing Then missingFields.Add(frame.Columns(mmrm.Visit).Name)
+                    rowMissing = rowMissing OrElse subjectMissing OrElse mmrmVisitMissing
+                    rowInvalid = rowInvalid OrElse subjectInvalid OrElse mmrmVisitInvalid
+                End If
                 Dim eventCode As Double = 0
                 Dim stratum As SpreadsheetCategoryValue = Nothing
                 If cox IsNot Nothing Then
@@ -299,12 +315,15 @@ Imports System.Linq
                 For p As Integer = 0 To predictors.Count - 1
                     If Not required.Contains(keys(p)) Then Continue For
                     Dim cell As SpreadsheetFrameCell = frame.Cell(r, predictors(p))
+                    Dim reusedVisit = mmrm IsNot Nothing AndAlso predictors(p) = mmrm.Visit
+                    If reusedVisit AndAlso (mmrmVisitMissing OrElse mmrmVisitInvalid) Then Continue For
                     If categories.Contains(predictors(p)) Then
                         Dim missing As Boolean = False
                         Dim invalid As Boolean = False
-                        typed(p) = ReadCategory(cell, config.CellPolicy, config.IgnoreCategoryCase, issues, missing, invalid)
-                        If cox IsNot Nothing AndAlso typed(p) IsNot Nothing AndAlso coxSeenLevels(predictors(p)).Add(typed(p).Key) Then
-                            coxFactorLevels(predictors(p)).Add(typed(p))
+                        typed(p) = If(reusedVisit, New SpreadsheetCategoryValue(SpreadsheetCellValue.NumberCell(visit)),
+                            ReadCategory(cell, config.CellPolicy, config.IgnoreCategoryCase, issues, missing, invalid))
+                        If omitReferenceWithoutIntercept AndAlso typed(p) IsNot Nothing AndAlso seenSourceLevels(predictors(p)).Add(typed(p).Key) Then
+                            sourceFactorLevels(predictors(p)).Add(typed(p))
                         End If
                         If missing Then missingFields.Add(names(p))
                         rowMissing = rowMissing OrElse missing
@@ -312,7 +331,11 @@ Imports System.Linq
                     Else
                         Dim missing As Boolean = False
                         Dim invalid As Boolean = False
-                        ReadNumeric(cell, config.CellPolicy, issues, "predictors", numeric(p), missing, invalid)
+                        If reusedVisit Then
+                            numeric(p) = visit
+                        Else
+                            ReadNumeric(cell, config.CellPolicy, issues, "predictors", numeric(p), missing, invalid)
+                        End If
                         If missing Then missingFields.Add(names(p))
                         rowMissing = rowMissing OrElse missing
                         rowInvalid = rowInvalid OrElse invalid
@@ -325,7 +348,7 @@ Imports System.Linq
                     Add(issues, responseCell, If(config.Missing = SpreadsheetIncompleteObservationPolicy.Skip,
                         "model.incomplete-skipped", "model.incomplete"), severity,
                         "Incomplete model observation " & If(severity = SpreadsheetValidationSeverity.Warning, "skipped.", "is not permitted."), "rows")
-                    If config.UseLinearModelDesign OrElse config.UsesGlmDesign OrElse gee IsNot Nothing OrElse categoryModel OrElse cox IsNot Nothing Then omissions.Add(New LinearModelOmission(
+                    If config.UseLinearModelDesign OrElse config.UsesGlmDesign OrElse gee IsNot Nothing OrElse categoryModel OrElse omitReferenceWithoutIntercept Then omissions.Add(New LinearModelOmission(
                         New SpreadsheetModelSourceRow(responseCell.SelectedRow, responseCell.WorksheetRow),
                         "Missing: " & String.Join(", ", missingFields)))
                     Continue For
@@ -375,7 +398,7 @@ Imports System.Linq
                     eventCodes.Add(eventCode)
                     If cox.Stratum >= 0 Then strata.Add(stratum)
                 End If
-                If gee IsNot Nothing Then
+                If gee IsNot Nothing OrElse mmrm IsNot Nothing Then
                     clusters.Add(cluster)
                     visits.Add(visit)
                 End If
@@ -439,7 +462,7 @@ Imports System.Linq
                     Next
                     ' Preserve original numeric/Boolean levels for Core factor(reference)
                     ' compatibility. Text or mixed-type categories need collision-free codes.
-                    Dim codeLevels = If(cox Is Nothing, observed, coxFactorLevels(predictors(p)))
+                    Dim codeLevels = If(Not omitReferenceWithoutIntercept, observed, sourceFactorLevels(predictors(p)))
                     Dim allNumeric As Boolean = codeLevels.All(Function(v) v.Kind = SpreadsheetCellKind.Number)
                     Dim allBoolean As Boolean = codeLevels.All(Function(v) v.Kind = SpreadsheetCellKind.Bool)
                     Dim codes As New Dictionary(Of String, Double)(StringComparer.Ordinal)
@@ -475,27 +498,27 @@ Imports System.Linq
                         If(weightColumn < 0, Nothing, frame.Columns(weightColumn).Name), weights,
                         If(offsetColumn < 0, Nothing, frame.Columns(offsetColumn).Name), offsets, omissions)
                     built = countDesign.Expanded
-                ElseIf gee IsNot Nothing OrElse categoryModel OrElse cox IsNot Nothing Then
+                ElseIf gee IsNot Nothing OrElse categoryModel OrElse omitReferenceWithoutIntercept Then
                     Dim factors = levels.ToDictionary(Function(level) "V" & level.SelectedColumn.ToString(CultureInfo.InvariantCulture), StringComparer.Ordinal)
-                    If cox IsNot Nothing Then
+                    If omitReferenceWithoutIntercept Then
                         For Each factor In factors
                             Dim term = spec.TermSpecs(RegressionDesignCore.MakeCategoricalEffectKey(factor.Key))
                             If term.ReferenceValue.HasValue AndAlso Not factor.Value.Levels.Any(Function(level) level.Code = term.ReferenceValue.Value) Then
-                                Add(issues, Nothing, "cox.reference-unavailable", SpreadsheetValidationSeverity.Error,
+                                Add(issues, Nothing, If(cox IsNot Nothing, "cox.reference-unavailable", "mmrm.reference-unavailable"), SpreadsheetValidationSeverity.Error,
                                     "The selected factor reference is absent among retained observations.", "options.formula")
                             End If
                         Next
                         If HasErrors(issues) Then Return Finish(Nothing, issues)
                     End If
                     LinearModelDesign.CheckExpansion(spec, config, factors,
-                        omitExtraCategoricalReference:=cox IsNot Nothing AndAlso CoxWorkflowPolicy.OmitCategoricalReference)
+                        omitExtraCategoricalReference:=omitReferenceWithoutIntercept)
                     Dim matrix(,) As Double = Nothing, labels() As String = Nothing
                     If predictors.Count = 0 Then
                         ReDim matrix(complete.Count - 1, -1)
                         labels = Array.Empty(Of String)()
                     Else
                         RegressionDesignCore.BuildExpandedPredictorMatrix(raw, keys, spec.EffectItems, spec.TermSpecs,
-                            If(cox IsNot Nothing, CoxWorkflowPolicy.OmitCategoricalReference,
+                            If(omitReferenceWithoutIntercept, True,
                                 If(categoryModel, thresholds OrElse config.IncludeIntercept, GeeWorkflowPolicy.OmitCategoricalReference)), matrix, labels, Nothing, Nothing)
                     End If
                     built = New RegressionFormulaMatrixBuildResult With {
@@ -572,7 +595,7 @@ Imports System.Linq
                 Next
                 rank = EstimateRank(locationDesign, True) - 1
             Else
-                rank = EstimateRank(rankDesign, config.UseLinearModelDesign OrElse config.UsesGlmDesign OrElse categoryModel OrElse cox IsNot Nothing, rankBasis)
+                rank = EstimateRank(rankDesign, config.UseLinearModelDesign OrElse config.UsesGlmDesign OrElse categoryModel OrElse omitReferenceWithoutIntercept, rankBasis)
             End If
             If rank < width Then
                 Add(issues, Nothing, "model.rank-deficient", If(config.RejectRankDeficiency,
@@ -632,6 +655,10 @@ Imports System.Linq
                 cox.Capture(model, frame.Columns(cox.Status).Name,
                     If(cox.Stratum < 0, Nothing, frame.Columns(cox.Stratum).Name),
                     eventCodes, strata, omissions, spec, keys)
+            End If
+            If mmrm IsNot Nothing Then
+                mmrm.Capture(frame.Columns(mmrm.Subject).Name, frame.Columns(mmrm.Visit).Name,
+                    clusters, visits, omissions, spec, keys, predictors)
             End If
             Return Finish(model, issues)
         End Function

@@ -35,7 +35,19 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim agreement = AppendAgreementEnums(AppendCategoricalEnums(AppendBlockedEnums(AppendWilcoxonEnum(AppendSpearmanEnum(AppendPairedTTestEnum(AppendVarianceSymmetryEnums(AppendOutlierEnum(normality))))))))
         Dim omnibus = AppendBlockedOmnibusEnums(AppendPairedRankEnums(AppendAdvancedSizingEnums(AppendKappaLinEnums(AppendDemingBlandAltmanEnums(AppendSampleSizeEnums(agreement))))))
         Dim nb2 = AppendNegativeBinomial2Enum(AppendGaussianIdentityEnum(AppendCategoricalLogitEnums(AppendGeeEnum(AppendPoissonLogEnum(AppendLinearModelEnum(omnibus))))))
-        Return AppendCoxEnum(AppendSurvivalEnums(AppendZipEnum(AppendGammaGlmEnum(AppendBinomialGlmEnum(nb2)))))
+        Return AppendMmrmEnum(AppendCoxEnum(AppendSurvivalEnums(AppendZipEnum(AppendGammaGlmEnum(AppendBinomialGlmEnum(nb2))))))
+    End Function
+    Friend Shared Function AppendMmrmEnum(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "0f1d1f8448017ce87f38ada95f9c324e79d2a8c1da4597bab160b6c327f047bc",
+                "Retain the exact integrated Cox predecessor")
+        Const former As String = "        CoxPh = 49" & vbLf
+        Const boundary As String = former & "    End Enum" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim position = prior.IndexOf(boundary, StringComparison.Ordinal)
+        Require(position >= 0 AndAlso position = prior.LastIndexOf(boundary, StringComparison.Ordinal), "Exact spreadsheet analysis enum boundary")
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(position + former.Length, "        Mmrm = 50" & vbLf))
+        Require(Hash(successor) = "356276053713a2a18c70d333d749fd105dbd3a0c4bada6e12457f2faffdacaa2", "Exact MMRM enum successor")
+        Return successor
     End Function
     Friend Shared Function AppendCoxEnum(predecessor As Byte()) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "6c351c046377ad18b724f734a46c1c6bffb141bc4ee349a1db41d2d51dc9f9d7",

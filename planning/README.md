@@ -10,6 +10,12 @@ Peter accepted and integrated **07.01** in commit `366c31fd18cbe84e585c51417a6c4
 
 Peter formally closed Phase 06 with **11/11 workflows accepted (100%)**. Overall accepted implementation is **170/240 (70.8%)**, with **70 remaining**. Main contains 49 public Office analysis IDs and 98 typed Run registrations. The native inventory contains 274 worksheet exports, 1,006 argument identities and 79 native Help topics.
 
+The **07.03** review candidate adds the Office mixed model for repeated
+measures. It depends on 01.06, 04.05 and 03.03. It brings the branch inventory
+to 50 Office analysis IDs and 100 typed Run registrations. After owner
+acceptance and integration, progress would reach **171/240 (71.25%)** and
+**3/11** in Phase 07. [MMRM Office architecture](../docs/architecture/mmrm-office-workflow.md)
+
 The owner accepted and integrated **06.01** in commit **044bbba0532b22af8a9b7294608470ddb3c9b34d** with reviewed tree **0296b7c17fb35db68a38964b75657e175f48748a**. The Office workflow includes Type I/II/III ANOVA, certified authored Filip and independent exact-input supplied-column checks. Live host verification remains pending. [Linear model Help](../BESHStatNG_Help_MkDocs/docs/methods/multiple-linear-regression-lm.md)
 
 **06.02** implements the fixed Poisson/log workflow for Office preview, fit, result inspection and consented table writes. The corrective candidate retains the shared native IRLS estimator and adds direct Poisson/log chi-square tails, stable signed deviance residuals, qualified nonunit prior-weight reports and leverage-based diagnostic availability. The owner integrated 06.02 at commit `752f33bc846facd6f421349b8aa3495808b7e39b` with reviewed tree `6444d8c92b0be3253063da3fedf64a50db9c5bfb`. [GLM Help](../BESHStatNG_Help_MkDocs/docs/methods/generalized-linear-models-glm.md)

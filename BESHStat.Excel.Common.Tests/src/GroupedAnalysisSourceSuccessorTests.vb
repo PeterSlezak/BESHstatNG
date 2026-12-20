@@ -42,7 +42,15 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim zip = GroupedAnalysisSourceSuccessor.AppendZipEnum(gamma)
         Dim survival = GroupedAnalysisSourceSuccessor.AppendSurvivalEnums(zip)
         Dim cox = GroupedAnalysisSourceSuccessor.AppendCoxEnum(survival)
-        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), cox)
+        Dim mmrm = GroupedAnalysisSourceSuccessor.AppendMmrmEnum(cox)
+        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), mmrm)
+        Const mmrmMember As String = "        Mmrm = 50" & vbLf
+        Dim mmrmText = Encoding.UTF8.GetString(mmrm)
+        Dim mmrmInsertion = mmrmText.IndexOf(mmrmMember, StringComparison.Ordinal)
+        Assert.IsTrue(mmrmInsertion >= 0)
+        Assert.AreEqual(mmrmInsertion, mmrmText.LastIndexOf(mmrmMember, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(cox, Encoding.UTF8.GetBytes(mmrmText.Remove(mmrmInsertion, mmrmMember.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendMmrmEnum(survival))
         Const coxMember As String = "        CoxPh = 49" & vbLf
         Dim coxText = Encoding.UTF8.GetString(cox)
         Dim coxInsertion = coxText.IndexOf(coxMember, StringComparison.Ordinal)

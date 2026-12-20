@@ -6,6 +6,10 @@
 
 **Office Cox proportional hazards integrated.** Office uses the shared fitter with right censoring, optional strata and Breslow, Efron or Exact ties. Chromium exercised fitting and consented table writes against a simulated workbook. The Windows acquisition precision difference and diagnostic availability limits remain documented. [Cox regression](methods/cox-regression.md)
 
+**Office MMRM review candidate.** The development branch adds long-format mixed
+models for repeated measures using the shared fitter and inspected table
+output. Acceptance and integration are separate. [MMRM](methods/mixed-models-for-repeated-measures-mmrm.md)
+
 **Office ZIP integrated.** The original 06.09 campaign ended CLOSED_BY_OWNER_INCOMPLETE. Peter accepted the subsequently restored Office ZIP workflow with its documented convergence limitation. On ill-conditioned data, ZIP may fail to converge or may report convergence with unstable estimates. Detected failures still block unsafe writes. [Office ZIP workflow](methods/zero-inflated-poisson-office.md).
 
 Phase 06 closure evidence includes 627 focused Debug passes and 128 Node passes. Chromium ran the production Debug WASM worker against a simulated workbook. The earlier full regression run belongs to 06.11 and retains the 13 inherited Common failures. The historical Stage 3.04 inventory discrepancy remains recorded. Live Excel-DNA, genuine Office and Excel Online in Edge were NOT_RUN. Mac was UNOBSERVED.

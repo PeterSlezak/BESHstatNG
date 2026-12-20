@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sources": {
     "ribbonSha256": "cc3bf8062eae48c388dcae6b2eb1592402689cfd5f211c44c0ded72112f16dcd",
-    "catalogSha256": "e3fe11403a3a04a4bf8e6fd414b9417a88e48768fbf40bbd120624ada6c01467"
+    "catalogSha256": "59a5d5853d1e3bf961acb8308c5722993ee12fcbe10f45db778ac9b404396fd9"
   },
   "categories": [
     "Assumptions",
@@ -841,16 +841,16 @@
       "caption": "Mixed Models for Repeated Measures (MMRM)",
       "callback": "OnbtmMMRMPressed",
       "catalogKey": "MixedModelsForRepeatedMeasuresMMRM",
-      "analysisId": null,
+      "analysisId": "regression.mmrm",
       "kind": "method",
       "commandId": "method.MixedModelsForRepeatedMeasuresMMRM",
       "manifestId": "Besh.btm7_9MMRM",
       "officeGroup": "Besh.Analysis2",
-      "function": "BeshUnavailable",
+      "function": "BeshMmrm",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm7_10LMM",

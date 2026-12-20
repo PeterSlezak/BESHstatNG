@@ -657,6 +657,7 @@ methods:
   categories:
   - Regression
 - key: MixedModelsForRepeatedMeasuresMMRM
+  analysisId: regression.mmrm
   title: Mixed Models for Repeated Measures (MMRM)
   slug: mixed-models-for-repeated-measures-mmrm
   short: "**Includes:** Gaussian MMRM, ML / REML, subject-level residual covariance structures, Satterthwaite and Kenward-Roger inference, LS-means, contrasts, change from baseline, reference-grid estimated marginal means, diagnostics, and worksheet UDFs.  \nFit a marginal repeated-measures model for continuous longitudinal outcomes and estimate visit-specific means and treatment differences."

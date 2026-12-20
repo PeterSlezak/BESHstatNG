@@ -5,11 +5,92 @@
 
 ---
 
-## Office add-in availability
+## Office workflow
 
-This method is available through the Windows Excel-DNA ribbon and worksheet functions. It is **not yet available** in the Office add-in (Excel Online) task pane. Windows tests do not verify Mac desktop operation.
+Open **Analyse → Regression → Mixed model for repeated measures (MMRM)** in the
+Office development add-in. Use one worksheet row per subject and visit, with a
+continuous outcome and separate subject and visit columns. Select fixed effects
+in the model builder. The visit role defines the covariance index. Add the same
+column to the fixed effects when you want a visit slope or categorical visit
+means. Categorical effects use the selected reference level.
 
-The linked dialog screenshots are historical Windows images; they were not recaptured or native-verified for the shared workflow extraction.
+Use a numeric visit column for the covariance index. The engine sorts distinct
+numeric visits across the retained data. AR(1) and Toeplitz use differences in
+positions on that shared grid. A subject at visits 1 and 3 uses lag 2 when
+visit 2 occurs in the retained dataset. If the entire dataset has only visits 1
+and 3, those visits occupy adjacent positions. The report keeps the actual visit
+values. An incomplete subject contributes its usable observations.
+
+The initial fit uses an unstructured residual covariance, REML, Kenward–Roger
+inference and the existing average-information optimizer. Selecting ML with
+Kenward–Roger changes the effective fit to REML. The editor and report show
+the effective settings. Choose another inference method to fit by ML. The
+five inference choices are large-sample normal, residual DF, between-within
+DF, Satterthwaite and Kenward–Roger.
+
+The shared Identity/Kenward–Roger calculation requires more than four
+residual degrees of freedom, at most eight fixed coefficients and at most
+10,008 observations. For other structures the fit may return a covariance
+adjustment without finite denominator degrees of freedom. Office holds
+worksheet output when the requested coefficient inference is unavailable and
+retains the available estimates for inspection.
+
+The report distinguishes the within-subject residual covariance from the
+covariance of fitted coefficients and any inferential adjustment. Estimated
+means describe the model predictions for the displayed observed design or
+reference grid. Review the grid and weighting before comparing means from two
+runs. Available Kenward–Roger term F tests select groups of expanded fixed-effect
+coefficients. In a treatment-by-visit model, the treatment main-effect test
+uses the reference visit. An equal-weight treatment comparison across visits
+uses a different hypothesis.
+
+Observation tables use the original worksheet rows. The Office fit report
+includes standard estimated means. The controlled change-from-baseline,
+difference-in-change and custom post-hoc controls described below are Windows
+workflows.
+
+Choose **Write** to inspect the exact worksheet destination and give consent.
+Changing only the destination keeps the fit and requires a fresh inspection.
+If the model fails or required output is unsafe, Office disables writing.
+
+### Worked controls
+
+For the first control, use an intercept, numeric Visit, Identity covariance,
+ML and large-sample normal inference. The intercept and Visit coefficients are
+1 and 2. The residual sum of squares is 0.12, the ML residual variance is 0.02,
+and the fitted log likelihood is approximately 3.222437817. The model-based
+standard errors are about 0.081649658 and 0.115470054. REML gives variance 0.03.
+
+| Subject | Visit | Y |
+|---|---:|---:|
+| S1 | 0 | 1.1 |
+| S1 | 1 | 2.9 |
+| S2 | 0 | 0.8 |
+| S2 | 1 | 3.2 |
+| S3 | 0 | 1.1 |
+| S3 | 1 | 2.9 |
+
+For the second control, use an intercept, categorical Visit with reference 0,
+Unstructured covariance and REML. Use model-based inference for the first
+comparison. The two visit means are 3 and 5, with a Visit coefficient of 2.
+The residual cross-product matrix has diagonal 10 and 18 and off-diagonal
+12. Divide it by 3 for REML and by 4 for ML. The REML model-based variance of
+the Visit coefficient is 1/3.
+
+| Subject | Visit | Y |
+|---|---:|---:|
+| S1 | 0 | 1 |
+| S1 | 1 | 2 |
+| S2 | 0 | 2 |
+| S2 | 1 | 5 |
+| S3 | 0 | 4 |
+| S3 | 1 | 5 |
+| S4 | 0 | 5 |
+| S4 | 1 | 8 |
+
+The [base R example](../assets/data/mmrm-worked.R) and
+[Python example](../assets/data/mmrm-worked.py) calculate both controls
+directly from the observations.
 
 ## Windows workflow notes
 

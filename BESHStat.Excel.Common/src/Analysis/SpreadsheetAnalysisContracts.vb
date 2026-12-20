@@ -61,6 +61,7 @@ Imports System.Collections.Generic
         KaplanMeier = 47
         SurvivalLogRank = 48
         CoxPh = 49
+        Mmrm = 50
     End Enum
 
     ''' <summary>

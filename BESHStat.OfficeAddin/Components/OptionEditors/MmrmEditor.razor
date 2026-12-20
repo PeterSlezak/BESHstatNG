@@ -1,0 +1,123 @@
+@using BESHStatNG.Excel.Common
+@implements IAnalysisOptionEditor<MmrmOptionDraft>
+@inject OfficeStrings Text
+
+@if (Draft.Columns.Count > 0)
+{
+    <ColumnRoleEditor Id="mmrm-response" Label="@Text["MmrmOutcome"]" Columns="Draft.Columns" @bind-Value="Spec.Response" Text="Text" />
+    <ColumnRoleEditor Id="mmrm-subject" Label="@Text["MmrmSubject"]" Columns="Draft.Columns" @bind-Value="Spec.Subject" Text="Text" />
+    <ColumnRoleEditor Id="mmrm-visit" Label="@Text["MmrmVisit"]" Hint="@Text["MmrmVisitHint"]"
+        Columns="Draft.Columns" @bind-Value="Spec.Visit" Text="Text" />
+    <VariableList Id="mmrm-predictors" Label="@Text["MmrmFixedEffects"]" Columns="Draft.FixedColumns"
+        Selected="Spec.Predictors" SelectedChanged="Spec.SetPredictors" Hint="@Text["MmrmFixedEffectsHint"]" />
+    <CategoricalRoleEditor IdPrefix="mmrm" Draft="Spec" Columns="Draft.FixedColumns" Categories="Draft.Levels" Text="Text" />
+    <label><input id="mmrm-intercept" type="checkbox" @bind="Spec.IncludeIntercept" /> @Text["LinearModelIntercept"]</label>
+    <label for="mmrm-missing">@Text["LinearModelIncomplete"]</label>
+    <select id="mmrm-missing" @bind="Spec.Missing">
+        <option value="Skip">@Text["LinearModelSkip"]</option>
+        <option value="Reject">@Text["LinearModelReject"]</option>
+    </select>
+    <details>
+        <summary>@Text["CoxTerms"]</summary>
+        <FormulaBuilder IdPrefix="mmrm" Draft="Spec" Columns="Draft.Columns" Text="Text" />
+    </details>
+}
+
+<label for="mmrm-covariance">@Text["MmrmCovariance"]</label>
+<select id="mmrm-covariance" @bind="Draft.Covariance">
+    @foreach (var (value, label) in Covariances)
+    { <option value="@value">@Text[label]</option> }
+</select>
+<label for="mmrm-fit-method">@Text["MmrmFitMethod"]</label>
+<select id="mmrm-fit-method" @bind="Draft.FitMethod" aria-describedby="mmrm-effective-fit">
+    <option value="REML">REML</option>
+    <option value="ML">ML</option>
+</select>
+<label for="mmrm-inference">@Text["MmrmInference"]</label>
+<select id="mmrm-inference" @bind="Draft.Inference" aria-describedby="mmrm-effective-fit">
+    @foreach (var (value, label) in Inferences)
+    { <option value="@value">@Text[label]</option> }
+</select>
+<p id="mmrm-effective-fit" class="option-hint">
+    @if (Draft.Effective.Decision.CoerceToReml)
+    { @Text["MmrmMlKrRequiresReml"] }
+    else
+    { @Text.Format("MmrmEffectiveFit", Draft.Effective.Decision.EffectiveMethod) }
+</p>
+<label for="mmrm-alpha">@Text["LinearModelAlpha"]</label>
+<input id="mmrm-alpha" value="@Draft.AlphaText" @oninput="e => Draft.SetAlpha(e.Value as string)" aria-invalid="@(Draft.AlphaError is not null)" />
+@if (Draft.AlphaError is not null) { <p role="alert">@Text["CoxAlphaInvalid"]</p> }
+
+<details>
+    <summary>@Text["MmrmReportOptions"]</summary>
+    <label><input id="mmrm-diagnostics" type="checkbox" @bind="Draft.Diagnostics" /> @Text["MmrmDiagnostics"]</label>
+    <label><input id="mmrm-residuals" type="checkbox" @bind="Draft.Residuals" /> @Text["MmrmResiduals"]</label>
+    <label><input id="mmrm-residual-covariance" type="checkbox" @bind="Draft.ResidualCovariance" /> @Text["MmrmResidualCovariance"]</label>
+    <label><input id="mmrm-class-info" type="checkbox" @bind="Draft.ClassInformation" /> @Text["MmrmClassInformation"]</label>
+    <label><input id="mmrm-estimated-means" type="checkbox" @bind="Draft.EstimatedMeans" /> @Text["MmrmEstimatedMeans"]</label>
+    @if (Draft.EstimatedMeans)
+    {
+        <label for="mmrm-means-mode">@Text["MmrmMeansMode"]</label>
+        <select id="mmrm-means-mode" @bind="Draft.MeansMode">
+            <option value="ObservedDesign">@Text["MmrmMeansObserved"]</option>
+            <option value="ReferenceGrid">@Text["MmrmMeansReference"]</option>
+        </select>
+        <p class="option-hint">@Text[Draft.MeansMode == MixedModelMeansMode.ObservedDesign ? "MmrmMeansObservedHint" : "MmrmMeansReferenceHint"]</p>
+    }
+</details>
+<details>
+    <summary>@Text["MmrmOptimization"]</summary>
+    <label for="mmrm-optimizer">@Text["MmrmOptimizer"]</label>
+    <select id="mmrm-optimizer" @bind="Draft.Optimizer">
+        @foreach (var (value, label) in Optimizers)
+        { <option value="@value">@Text[label]</option> }
+    </select>
+    <label for="mmrm-gradient">@Text["MmrmGradient"]</label>
+    <select id="mmrm-gradient" @bind="Draft.Gradient">
+        @foreach (var (value, label) in Gradients)
+        { <option value="@value">@Text[label]</option> }
+    </select>
+    <p class="option-hint">@Text.Format("MmrmEffectiveOptimizer", Draft.Effective.OptimizerMode, Draft.Effective.GradientMode)</p>
+    <label for="mmrm-iterations">@Text["CoxIterations"]</label>
+    <input id="mmrm-iterations" inputmode="numeric" @bind="Draft.Iterations" @bind:event="oninput" aria-invalid="@(!Draft.HasValidIterations)" />
+    @if (!Draft.HasValidIterations) { <p role="alert">@Text["MmrmIterationsInvalid"]</p> }
+    <label for="mmrm-epsilon">@Text["CoxEpsilon"]</label>
+    <input id="mmrm-epsilon" inputmode="decimal" @bind="Draft.Epsilon" @bind:event="oninput" aria-invalid="@(!Draft.HasValidEpsilon)" />
+    @if (!Draft.HasValidEpsilon) { <p role="alert">@Text["CoxEpsilonInvalid"]</p> }
+    <label><input id="mmrm-iteration-details" type="checkbox" @bind="Draft.IterationDetails" /> @Text["CoxIterationDetails"]</label>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public MmrmOptionDraft Draft { get; set; } = default!;
+    private SpecificationDraft Spec => Draft.Specification;
+
+    private static readonly (string Value, string Label)[] Covariances =
+    [
+        ("Identity", "MmrmCovIdentity"), ("Diagonal Heterogeneous", "MmrmCovDiagonal"),
+        ("Compound Symmetry", "MmrmCovCs"), ("Heterogeneous CS", "MmrmCovCsh"),
+        ("AR(1)", "MmrmCovAr1"), ("Heterogeneous AR(1)", "MmrmCovArh1"),
+        ("Toeplitz (TOEP)", "MmrmCovToep"), ("Heterogeneous Toeplitz (TOEPH)", "MmrmCovToeph"),
+        ("Unstructured", "MmrmCovUn")
+    ];
+
+    private static readonly (string Value, string Label)[] Inferences =
+    [
+        ("Large-sample normal", "MmrmNormal"), ("Residual DF", "MmrmResidualDf"),
+        ("Between-within DF", "MmrmBetweenWithin"), ("Satterthwaite", "MmrmSatterthwaite"),
+        ("Kenward-Roger", "MmrmKr")
+    ];
+
+    private static readonly (string Value, string Label)[] Optimizers =
+    [
+        ("AI/Fisher scoring (default)", "MmrmAi"), ("Projected BFGS (auto gradient)", "MmrmBfgsAuto"),
+        ("Projected BFGS (analytic gradient)", "MmrmBfgsAnalytic"),
+        ("Projected BFGS (finite-difference gradient)", "MmrmBfgsNumerical")
+    ];
+
+    private static readonly (string Value, string Label)[] Gradients =
+    [
+        ("Auto (analytic where available)", "MmrmGradAuto"), ("Analytic score", "MmrmGradAnalytic"),
+        ("Analytic score + finite-difference validation", "MmrmGradValidate"),
+        ("Numerical finite difference", "MmrmGradNumerical")
+    ];
+}

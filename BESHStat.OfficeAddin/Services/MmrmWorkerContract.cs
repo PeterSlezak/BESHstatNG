@@ -1,0 +1,73 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using BESHStatNG.Excel.Common;
+
+namespace BESHStat.OfficeAddin.Services;
+
+internal sealed record MmrmWorkerRequest(int Version, GeeWorkerShape Shape, SpreadsheetRangeData Source,
+    SpreadsheetModelParseOptions Model, int SubjectColumn, int VisitColumn,
+    MixedModelWorkflowOptions Options, MixedModelReportOptions Report);
+
+internal static class MmrmWorkerContract
+{
+    private static readonly MmrmWorkerJson Json = new(GeeWorkerContract.WorkerJsonOptions());
+
+    internal static string Capture(SpreadsheetRangeData source, MmrmAnalysisOptions options, GeeWorkerShape shape = GeeWorkerShape.Prepared)
+    {
+        var request = new MmrmWorkerRequest(GeeWorkerContract.Version, shape, source, options.Model,
+            options.SubjectColumn, options.VisitColumn, options.Options, options.Report);
+        Validate(request);
+        var wire = JsonSerializer.Serialize(request, Json.MmrmWorkerRequest);
+        GeeWorkerContract.CheckLength(wire);
+        return wire;
+    }
+
+    internal static MmrmWorkerRequest Decode(string wire)
+    {
+        GeeWorkerContract.CheckLength(wire);
+        MmrmWorkerRequest request;
+        try { request = JsonSerializer.Deserialize(wire, Json.MmrmWorkerRequest) ?? throw new JsonException(); }
+        catch (Exception ex) when (ex is InvalidOperationException or FormatException)
+        {
+            throw new JsonException("Invalid MMRM worker value encoding.", ex);
+        }
+        Validate(request);
+        return request;
+    }
+
+    private static void Validate(MmrmWorkerRequest request)
+    {
+        if (request is not { Version: GeeWorkerContract.Version, Model: not null, Options: not null, Report: not null,
+            Shape: GeeWorkerShape.Range or GeeWorkerShape.Prepared } ||
+            !Enum.IsDefined(request.Model.Header) || !Enum.IsDefined(request.Model.Missing) ||
+            !Enum.IsDefined(request.Report.MeansMode) || request.Model.FormulaText?.Length > 2048 ||
+            request.Model.MaximumExpandedColumns < 1)
+            throw new JsonException();
+        GeeWorkerContract.ValidateRange(request.Source);
+    }
+
+    internal static OutputDocument Compute(MmrmWorkerRequest request, CancellationToken cancellation = default)
+    {
+        var options = new MmrmAnalysisOptions(request.Model, request.SubjectColumn, request.VisitColumn, request.Options, request.Report);
+        var ranges = new SpreadsheetRangeSetData { Ranges = [request.Source] };
+        SpreadsheetAnalysisInput input = ranges;
+        if (request.Shape == GeeWorkerShape.Prepared)
+        {
+            var prepared = MmrmApplicationService.Prepare(ranges, options, cancellation);
+            if (!prepared.Success)
+            {
+                var faults = prepared.Validation.Issues.Where(issue => issue.Severity == SpreadsheetValidationSeverity.Error)
+                    .Select(issue => new AnalysisFault(issue.Code, issue.WorksheetRow > 0
+                        ? FormattableString.Invariant($"{issue.Message} Worksheet row {issue.WorksheetRow}.")
+                        : issue.Message, issue.FieldPath));
+                return OutputDocument.FromPreparedAnalysis(new AnalysisResultDocument(AnalysisIds.Mmrm, [], [], null, faults: faults));
+            }
+            input = prepared.Data;
+        }
+        return OutputDocument.FromPreparedAnalysis(
+            SharedAnalysisApplicationService.RunDocument(AnalysisIds.Mmrm, input, options, cancellation));
+    }
+}
+
+[JsonSerializable(typeof(MmrmWorkerRequest))]
+internal partial class MmrmWorkerJson : JsonSerializerContext;

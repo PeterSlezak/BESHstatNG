@@ -110,13 +110,31 @@ internal static partial class GeeWorkerEntry
         }
     }
 
+    [JSExport]
+    internal static string RunMmrm(string wire)
+    {
+        MmrmWorkerRequest request;
+        try { request = MmrmWorkerContract.Decode(wire); }
+        catch (JsonException) { return string.Empty; }
+
+        var preceding = CoreServices.Logger;
+        var signal = new FitSignal("MixedModelEngine.Fit start.", "MixedModelEngine.Fit completed.", useInfo: true);
+        CoreServices.Logger = signal;
+        try { return PortableOutputCodec.WriteDocument(MmrmWorkerContract.Compute(request)); }
+        finally
+        {
+            signal.Complete();
+            CoreServices.Logger = preceding;
+        }
+    }
+
     [JSImport("fitEntered", "beshstat.gee.worker")]
     private static partial void FitEntered();
 
     [JSImport("fitFinished", "beshstat.gee.worker")]
     private static partial void FitFinished();
 
-    private sealed class FitSignal(string start, string end) : IAppLogger
+    private sealed class FitSignal(string start, string end, bool useInfo = false) : IAppLogger
     {
         private bool hasEntered;
         private bool hasFinished;
@@ -124,6 +142,11 @@ internal static partial class GeeWorkerEntry
         public FitSignal(string fitName = "GEE") : this(fitName + ".Fit start.", fitName + ".Fit completed.") { }
 
         public void Debug(string message)
+        {
+            if (!useInfo) Observe(message);
+        }
+
+        private void Observe(string message)
         {
             if (message.StartsWith(start, StringComparison.Ordinal))
             {
@@ -140,7 +163,10 @@ internal static partial class GeeWorkerEntry
             FitFinished();
         }
 
-        public void Info(string message) { }
+        public void Info(string message)
+        {
+            if (useInfo) Observe(message);
+        }
         public void Warn(string message) { }
         public void Trace(string message) { }
         public void Error(string message) { }

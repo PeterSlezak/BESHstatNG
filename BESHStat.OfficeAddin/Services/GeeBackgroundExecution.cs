@@ -20,6 +20,8 @@ public interface IGeeBackgroundExecution
         Task.FromResult(new GeeBackgroundResult("gee.worker.startup"));
     Task<GeeBackgroundResult> RunCoxAsync(string snapshot, CancellationToken cancellation) =>
         Task.FromResult(new GeeBackgroundResult("gee.worker.startup"));
+    Task<GeeBackgroundResult> RunMmrmAsync(string snapshot, CancellationToken cancellation) =>
+        Task.FromResult(new GeeBackgroundResult("gee.worker.startup"));
 }
 
 public sealed record GeeBackgroundResult(string Code, OutputDocument? Document = null);
@@ -47,6 +49,8 @@ internal sealed class GeeBackgroundExecution(IServiceProvider services) : IGeeBa
 
     public Task<GeeBackgroundResult> RunCoxAsync(string snapshot, CancellationToken cancellation) =>
         RunWorkerAsync(snapshot, "cox", cancellation);
+    public Task<GeeBackgroundResult> RunMmrmAsync(string snapshot, CancellationToken cancellation) =>
+        RunWorkerAsync(snapshot, "mmrm", cancellation);
 
     private async Task<GeeBackgroundResult> RunWorkerAsync(string snapshot, string workflow, CancellationToken cancellation)
     {
