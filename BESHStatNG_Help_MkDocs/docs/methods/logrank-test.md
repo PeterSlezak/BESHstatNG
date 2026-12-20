@@ -5,9 +5,46 @@
 
 ## Office add-in availability
 
-Logrank is available through the Windows Excel-DNA dialog. No enabled Office add-in
-logrank screen is present; Excel Online and Mac desktop execution are not verified.
-The existing screenshots are historical Windows images, not new validation evidence.
+In the Office development add-in select **Analyse → Survival → Log-rank test**.
+Select the time, status and group columns and, for stratified testing, a separate
+stratum column on the same worksheet. Use **1 = event, 0 = censored**. Select the
+weighting method before running. The weighted test combines within-stratum scores
+and covariance. The group curves are descriptive Kaplan–Meier estimates pooled
+across strata. The screenshots below show the Windows Excel-DNA dialog.
+
+The report leaves unavailable inference blank and explains the affected result.
+Inspect the completed result before choosing where to write worksheet output.
+When the native upper-tail computation loses precision, the report can retain
+the chi-square statistic and degrees of freedom with a blank p-value. Fixed-time
+comparisons use internally selected event times, with available results restricted
+to supported post-event survival values within the groups' shared follow-up.
+
+### Worked calculation with tied times
+
+Paste into cell A1, select headers, then assign the four columns by role. Start
+with Stratum empty.
+
+```text
+Time	Status	Group	Stratum
+1	1	A	S1
+2	1	A	S2
+2	0	A	S1
+4	0	A	S2
+1	0	B	S2
+2	1	B	S1
+3	1	B	S2
+4	1	B	S1
+```
+
+For ordinary log-rank, the pooled statistic is 10/101 (approximately 0.0990099)
+with one degree of freedom and p = 0.753021. Selecting Stratum gives a statistic
+of 0 with one degree of freedom and p = 1. The tied-event risk set contains
+observations censored at the same time as events. The examples below use
+unweighted log-rank and integer times. The R example uses log-log pointwise
+confidence limits for the separate Kaplan–Meier curves.
+
+- [Worked R example](../assets/data/survival-worked.R)
+- [Worked Python example](../assets/data/survival-worked.py)
 
 ## Dialog and compatibility notes
 
@@ -30,9 +67,7 @@ are unchanged.
 
 Use exact binary status. Historical GUI rounding, UDF status truncation, UDF label
 trimming and the KM table UDF's case-insensitive group mapping are distinct legacy
-behaviors. New portable diagnostics do not change those Windows paths. KM plot-data
-limitations for no censoring or groups without censoring remain; see
-[Kaplan-Meier limitations](kaplan-meier-plot.md#input-and-output-compatibility-notes).
+behaviors. [Kaplan–Meier compatibility notes](kaplan-meier-plot.md#input-and-output-compatibility-notes)
 
 
 ---

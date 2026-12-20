@@ -58,6 +58,8 @@ Imports System.Collections.Generic
         BinomialGlm = 44
         GammaGlm = 45
         ZeroInflatedPoisson = 46
+        KaplanMeier = 47
+        SurvivalLogRank = 48
     End Enum
 
     ''' <summary>

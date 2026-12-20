@@ -212,8 +212,8 @@ public sealed class GlmFamilyContractTests
     {
         var descriptor = AnalysisCatalog.GetById(AnalysisIds.PoissonLog);
         var registry = new AnalysisEditorRegistry();
-        Assert.AreEqual(46, AnalysisCatalog.All.Count);
-        Assert.AreEqual(92, AnalysisHandlerRegistry.All.Count);
+        Assert.AreEqual(48, AnalysisCatalog.All.Count);
+        Assert.AreEqual(96, AnalysisHandlerRegistry.All.Count);
         foreach (var id in new[] {"glm.poisson", "glm.gaussian", "glm.binomial", "glm.gamma", "glm.negative-binomial", "glm.nb2", "glm.zip", "glm.missing"})
         {
             IAnalysisDescriptor? found = null;

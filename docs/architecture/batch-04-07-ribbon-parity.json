@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sources": {
     "ribbonSha256": "cc3bf8062eae48c388dcae6b2eb1592402689cfd5f211c44c0ded72112f16dcd",
-    "catalogSha256": "728171f03e6cad7abe83273ec034b7a2573870f67a78172767fde3e28d403a3c"
+    "catalogSha256": "8300c2ff84bcbfeabd677426e36bbcce31ebcd22d66c4df7aa52ff6bbfadc343"
   },
   "categories": [
     "Assumptions",
@@ -161,16 +161,16 @@
       "caption": "Kaplan-Meier Plot",
       "callback": "OnbtmKMPressed",
       "catalogKey": "KaplanMeierPlot",
-      "analysisId": null,
+      "analysisId": "survival.kaplan-meier",
       "kind": "method",
       "commandId": "method.KaplanMeierPlot",
       "manifestId": "Besh.btm2_4KM",
       "officeGroup": "Besh.Analysis1",
-      "function": "BeshUnavailable",
+      "function": "BeshKaplanMeier",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm2_5Normal",
@@ -722,16 +722,16 @@
       "caption": "Kaplan-Meier Plot",
       "callback": "OnbtmKMPressed",
       "catalogKey": "KaplanMeierPlot",
-      "analysisId": null,
+      "analysisId": "survival.kaplan-meier",
       "kind": "method",
       "commandId": "method.KaplanMeierPlot",
       "manifestId": "Besh.btm6_1KM",
       "officeGroup": "Besh.Analysis2",
-      "function": "BeshUnavailable",
+      "function": "BeshKaplanMeier",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm6_2Logrank",
@@ -739,16 +739,16 @@
       "caption": "Logrank Test",
       "callback": "OnbtmLogrankPressed",
       "catalogKey": "LogrankTest",
-      "analysisId": null,
+      "analysisId": "survival.logrank",
       "kind": "method",
       "commandId": "method.LogrankTest",
       "manifestId": "Besh.btm6_2Logrank",
       "officeGroup": "Besh.Analysis2",
-      "function": "BeshUnavailable",
+      "function": "BeshSurvivalLogRank",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm6_3Cox",

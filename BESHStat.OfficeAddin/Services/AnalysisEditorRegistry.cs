@@ -53,6 +53,8 @@ public sealed class AnalysisEditorRegistry
         Register<GammaGlmAnalysisOptions, GammaGlmOptionDraft, GammaGlmEditor>("regression.gamma-glm.options.v1", o => new(o));
         Register<NegativeBinomial2AnalysisOptions, NegativeBinomial2OptionDraft, NegativeBinomial2Editor>("regression.negative-binomial-2.options.v1", o => new(o));
         Register<ZeroInflatedPoissonAnalysisOptions, ZeroInflatedPoissonOptionDraft, ZeroInflatedPoissonEditor>("regression.zero-inflated-poisson.options.v1", o => new(o));
+        Register<SurvivalAnalysisOptions, SurvivalOptionDraft, SurvivalEditor>("survival.kaplan-meier.options.v1", o => new(o));
+        Register<SurvivalAnalysisOptions, SurvivalOptionDraft, SurvivalEditor>("survival.logrank.options.v1", o => new(o));
         Register<FriedmanAnalysisOptions, FriedmanOptionDraft, FriedmanEditor>("nonparametric.friedman.options.v1", o => new(o));
         Register<TwoByTwoAnalysisOptions, TwoByTwoOptionDraft, TwoByTwoEditor>("contingency.two-by-two.options.v1", o => new(o));
         Register<ProportionsAnalysisOptions, ProportionsOptionDraft, ProportionsEditor>("contingency.proportions.options.v1", o => new(o));

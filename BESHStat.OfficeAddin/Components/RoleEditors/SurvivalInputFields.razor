@@ -1,0 +1,25 @@
+@inject OfficeStrings Text
+
+<p class="option-hint">@Text["SurvivalRangesHint"]</p>
+<RangeReferencePicker State="State.SurvivalTimeReference" Id="survival-time-reference" Label="@Text["SurvivalTime"]"
+                      PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
+<RangeReferencePicker State="State.SurvivalStatusReference" Id="survival-status-reference" Label="@Text["SurvivalStatusCoding"]"
+                      PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
+<RangeReferencePicker State="State.SurvivalGroupReference" Id="survival-group-reference"
+                      Label="@Text[State.RequiresSurvivalGroup ? "SurvivalGroup" : "SurvivalOptionalGroup"]"
+                      PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
+@if (State.RequiresSurvivalGroup)
+{
+    <RangeReferencePicker State="State.SurvivalStratumReference" Id="survival-stratum-reference" Label="@Text["SurvivalStratum"]"
+                          PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
+    <p class="option-hint">@Text["SurvivalStratifiedCurvesHint"]</p>
+}
+@if (State.SurvivalDraft is { } draft)
+{
+    <label><input id="survival-skip-incomplete" type="checkbox" @bind="draft.SkipIncomplete" /> @Text["SurvivalSkipIncomplete"]</label>
+}
+
+@code {
+    [Parameter, EditorRequired] public AnalysisPilotState State { get; set; } = default!;
+    [Parameter] public bool HostAvailable { get; set; }
+}

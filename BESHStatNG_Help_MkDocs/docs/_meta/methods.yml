@@ -364,6 +364,7 @@ methods:
   categories:
   - Sample Size
 - key: KaplanMeierPlot
+  analysisId: survival.kaplan-meier
   title: Kaplan-Meier Plot
   slug: kaplan-meier-plot
   short: "**Includes:** Kaplan–Meier survival estimates, optional pointwise log-log confidence limits based on Greenwood uncertainty at the selected alpha, censor marks at post-event survival for tied times, and optional tabular survival output.  \nPlot survival over time for one or more groups; the per-curve limits are not simultaneous bands or a test of between-group differences."
@@ -381,8 +382,8 @@ methods:
     form: Ui4KMandLogRank
     analysisTitle: Kaplan-Meier Plot
   categories:
-  - Graphics
   - Survival Analysis
+  - Graphics
 - key: KendallSRankCorrelation
   analysisId: nonparametric.kendall-rank-correlation
   title: Kendall's Rank Correlation
@@ -460,6 +461,7 @@ methods:
   categories:
   - Graphics
 - key: LogrankTest
+  analysisId: survival.logrank
   title: Logrank Test
   slug: logrank-test
   short: "**Includes:** Logrank, Tarone–Ware, Gehan–Breslow, Peto, Modified Peto (Andersen).  \nCompare survival curves between groups using logrank-type tests (with several common weightings)."

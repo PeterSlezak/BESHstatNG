@@ -50,6 +50,15 @@ Namespace survival
         ''' <summary>Hazard ratio estimate and CI (two‑group case only).</summary>
         Private HRres As ConfidenceIntervalResult = Nothing
 
+        ''' <summary>Detached numerical view of the existing two-group observed/expected ratio.</summary>
+        Friend ReadOnly Property LogRankObservedExpectedRatio As ConfidenceIntervalResult
+            Get
+                If HRres Is Nothing Then Return Nothing
+                Return New ConfidenceIntervalResult With {.Estimate = HRres.Estimate, .LowerLimit = HRres.LowerLimit,
+                    .UpperLimit = HRres.UpperLimit, .alpha = HRres.alpha}
+            End Get
+        End Property
+
         ''' <summary>Number of groups in the data.</summary>
         Private NoGroups As Integer
 

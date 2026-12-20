@@ -266,6 +266,10 @@ Imports System.Threading
                     AnalysisIds.ZeroInflatedPoisson, AddressOf ZeroInflatedPoissonApplicationService.RunRange, AddressOf WrapZeroInflatedPoisson),
                 New TypedAnalysisHandler(Of PreparedZeroInflatedPoissonInput, ZeroInflatedPoissonAnalysisOptions, ZeroInflatedPoissonResult)(
                     AnalysisIds.ZeroInflatedPoisson, AddressOf ZeroInflatedPoissonApplicationService.Run, AddressOf WrapZeroInflatedPoisson),
+                SurvivalRangeHandler(AnalysisIds.KaplanMeier, SpreadsheetAnalysisKind.KaplanMeier, SurvivalAnalysisMode.KaplanMeier),
+                SurvivalPreparedHandler(AnalysisIds.KaplanMeier, SpreadsheetAnalysisKind.KaplanMeier, SurvivalAnalysisMode.KaplanMeier),
+                SurvivalRangeHandler(AnalysisIds.SurvivalLogRank, SpreadsheetAnalysisKind.SurvivalLogRank, SurvivalAnalysisMode.LogRank),
+                SurvivalPreparedHandler(AnalysisIds.SurvivalLogRank, SpreadsheetAnalysisKind.SurvivalLogRank, SurvivalAnalysisMode.LogRank),
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, FriedmanAnalysisOptions, FriedmanAnalysisResult)(
                     AnalysisIds.Friedman, Function(input, options, cancellation) RunRegisteredFriedman(PrepareBlocks(input, cancellation), options, cancellation), AddressOf WrapFriedman),
                 New TypedAnalysisHandler(Of BlockedSubjectPreparation, FriedmanAnalysisOptions, FriedmanAnalysisResult)(
@@ -531,6 +535,31 @@ Imports System.Threading
         Private Shared Function WrapZeroInflatedPoisson(detail As ZeroInflatedPoissonResult) As SpreadsheetAnalysisResult
             Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.ZeroInflatedPoisson, detail.Tables.Select(Function(table) table.Model).ToList(),
                 New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function SurvivalRangeHandler(id As String, kind As SpreadsheetAnalysisKind,
+                                                     mode As SurvivalAnalysisMode) As IAnalysisHandler
+            Return New TypedAnalysisHandler(Of SpreadsheetRangeSetData, SurvivalAnalysisOptions, SurvivalAnalysisResult)(
+                id, Function(input, options, cancellation) SurvivalApplicationService.RunRangeSet(input, SurvivalOptionsFor(mode, options), cancellation),
+                Function(detail) WrapSurvival(kind, detail))
+        End Function
+
+        Private Shared Function SurvivalPreparedHandler(id As String, kind As SpreadsheetAnalysisKind,
+                                                        mode As SurvivalAnalysisMode) As IAnalysisHandler
+            Return New TypedAnalysisHandler(Of PreparedSurvivalInput, SurvivalAnalysisOptions, SurvivalAnalysisResult)(
+                id, Function(input, options, cancellation) SurvivalApplicationService.Run(input, SurvivalOptionsFor(mode, options), cancellation),
+                Function(detail) WrapSurvival(kind, detail))
+        End Function
+
+        Private Shared Function SurvivalOptionsFor(mode As SurvivalAnalysisMode, options As SurvivalAnalysisOptions) As SurvivalAnalysisOptions
+            If options Is Nothing Then Return SurvivalAnalysisOptions.Defaults(mode)
+            If options.Mode <> mode Then Throw New ArgumentException("Survival options must match the requested analysis.", NameOf(options))
+            Return options
+        End Function
+
+        Private Shared Function WrapSurvival(kind As SpreadsheetAnalysisKind, detail As SurvivalAnalysisResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(kind, detail.Document.Tables.Select(Function(table) table.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Document.Warnings)
         End Function
 
         Private Shared Function WrapFriedman(detail As FriedmanAnalysisResult) As SpreadsheetAnalysisResult

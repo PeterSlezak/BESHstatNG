@@ -1,0 +1,49 @@
+@using BESHStatNG.Excel.Common
+@implements IAnalysisOptionEditor<SurvivalOptionDraft>
+@inject OfficeStrings Text
+
+<label for="analysis-alpha">@Text["SurvivalAlpha"]</label>
+<input id="analysis-alpha" inputmode="decimal" value="@Draft.AlphaText" @oninput="e => Draft.SetAlpha(e.Value?.ToString())"
+       aria-invalid="@(Draft.AlphaError is not null ? "true" : "false")" aria-describedby="survival-alpha-hint" />
+<p id="survival-alpha-hint" class="option-hint" role="@(Draft.AlphaError is null ? null : "alert")">@Text["SurvivalAlphaHint"]</p>
+<label for="survival-weight">@Text["SurvivalWeight"]</label>
+<select id="survival-weight" @bind="Draft.Weight">
+    @foreach (var weight in Enum.GetValues<SurvivalWeight>())
+    {
+        <option value="@weight">@Text["SurvivalWeight" + weight]</option>
+    }
+</select>
+@if (!Draft.RequiresGroup)
+{
+    <p class="option-hint">@Text["SurvivalGroupComparisonHint"]</p>
+}
+<details>
+    <summary>@Text["SurvivalTableOptions"]</summary>
+    <label><input id="survival-detailed-table" type="checkbox" @bind="Draft.DetailedTable" /> @Text["SurvivalDetailedTable"]</label>
+    <label><input id="survival-median-ci" type="checkbox" @bind="Draft.MedianConfidenceInterval" /> @Text["SurvivalMedianConfidence"]</label>
+    <label><input id="survival-equal-medians" type="checkbox" @bind="Draft.EqualityOfMedians" /> @Text["SurvivalCompareMedians"]</label>
+    <label><input id="survival-fixed-time" type="checkbox" @bind="Draft.FixedTimeComparison" aria-describedby="survival-fixed-time-hint" /> @Text["SurvivalFixedTime"]</label>
+    <p id="survival-fixed-time-hint" class="option-hint">@Text["SurvivalFixedTimeHint"]</p>
+</details>
+<details>
+    <summary>@Text["SurvivalChartOptions"]</summary>
+    <label><input id="survival-plot-ci" type="checkbox" @bind="Draft.PlotConfidenceIntervals" /> @Text["SurvivalPlotConfidence"]</label>
+    <label><input id="survival-plot-legend" type="checkbox" @bind="Draft.ShowLegend" /> @Text["SurvivalLegend"]</label>
+    <label><input id="survival-display-title" type="checkbox" @bind="Draft.DisplayTitle" /> @Text["SurvivalShowTitle"]</label>
+    @if (Draft.DisplayTitle)
+    {
+        <label for="survival-chart-title">@Text["SurvivalChartTitle"]</label>
+        <input id="survival-chart-title" @bind="Draft.Title" maxlength="160" />
+    }
+    <label for="survival-time-units">@Text["SurvivalTimeUnits"]</label>
+    <select id="survival-time-units" @bind="Draft.XUnits">
+        @foreach (var unit in SurvivalOptionDraft.TimeUnits)
+        {
+            <option value="@unit">@Text["SurvivalUnit_" + unit]</option>
+        }
+    </select>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public SurvivalOptionDraft Draft { get; set; } = default!;
+}

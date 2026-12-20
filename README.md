@@ -305,31 +305,21 @@ BESHStatNG provides separate builds for 32-bit and 64-bit Excel where applicable
 
 ## Cross-platform development status
 
-**Source and planning status — 13 December 2026.** The repository contains two portable **.NET Standard 2.0** libraries, the supported Windows **.NET Framework 4.8** Excel-DNA host, a **.NET 10** Office.js/Blazor WebAssembly development host and a separate WASM regression harness. The source version in `Directory.Build.props` is `1.2.6.0`; this is not a claim that a new release has been packaged or published.
+The repository contains two portable **.NET Standard 2.0** libraries, the supported Windows **.NET Framework 4.8** Excel-DNA host, and a **.NET 10** Office.js/Blazor WebAssembly development host. Independent transport and execution checks are in `tests/office-contracts`. The source version in `Directory.Build.props` is `1.2.6.0`.
 
 ### Office development host
 
-The typed Common registry currently contains **five analysis IDs and ten handlers**, with corresponding Office editors:
-
-| Analysis | Current software scope |
-|---|---|
-| One-Way ANOVA | Ordinary and Welch inference, eligible multiple comparisons and grouped supplementary outputs |
-| Kruskal–Wallis | Rank-based inference, Dunn comparisons and grouped supplements |
-| Descriptive Statistics | Shared summary tables and optional box data |
-| Independent two-sample t-test | Welch/pooled, superiority and supported noninferiority/equivalence options |
-| Mann–Whitney | Shared inference, shift estimate and prepared comparative histogram/box data |
-
-All five have guarded table-output paths in the development host; a plot-only request is not a table-write request. Available data arrangements depend on the method. The workspace provides the Analysis, Options, Export Chart (informational only), and Diagnostics / Log tabs, version-aware Help, and guarded read/write workflows. Numeric observation admission uses the global **Non-numeric input cells** preference (Ignore, Warn, Error), with role-specific rules; invalid model/scalar options are not silently omitted. New Workbook output, rendered Office charts and Office Chart Export remain unavailable. Read-only specification/preparation services for blocked/subject designs, categorical data, agreement and sample-size planning do not fit/write unsupported public workflows.
+The development catalog contains **48 analysis IDs and 96 typed Run registrations**, including the Kaplan–Meier and log-rank workflows under software-owner review. The grouped chooser lists supported editors. The workspace provides analysis, options, Help and diagnostics, with inspected and consented worksheet output. Supported plots can be written to a worksheet. New Workbook output and the standalone Chart Export command remain unavailable.
 
 ### Accepted development progress
 
-The Office host remains an **unreleased development implementation**, not a generally available Mac, Excel Online or Office desktop product. For the latest reviewed generation, genuine Excel-DNA, live Office/Edge and browser WASM are `NOT_RUN`; Mac is `UNOBSERVED`. Earlier host observations are historical and do not certify the current generation. Broader workflows, chart rendering/export (Phase 10), possible Office Custom Functions, deployment and platform qualification remain separate work. LibreOffice is an architectural consideration, not an implemented client.
+Phase 06 is accepted. Overall accepted progress is **168/240** and Phase 07 is **0/11**. The unreleased Office survival candidate has run in Chromium with the Debug WASM worker and a simulated workbook. Live Excel-DNA, genuine Office and Excel Online host checks remain pending. Mac remains unobserved.
 
 See the [Office host README](BESHStat.OfficeAddin/README.md), [Common README](BESHStat.Excel.Common/README.md), [planning README](planning/README.md) and [verification guide](scripts/README.md).
 
 ## Build from source
 
-This repository includes the **Windows add-in**, two portable libraries, a production-oriented Office.js/WebAssembly development host, and an independent WebAssembly regression harness. For ordinary users, the [signed Windows installer](https://beshstat.eu/download/) is recommended instead of a source build.
+The **Windows add-in**, portable libraries and Office.js/WebAssembly development host have separate verification commands. The supported Windows release is available through the signed installer. [Windows downloads](https://beshstat.eu/download/)
 
 ### Windows add-in
 

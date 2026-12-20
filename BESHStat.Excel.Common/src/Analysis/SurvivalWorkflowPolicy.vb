@@ -246,7 +246,10 @@ Imports BESHStatNG.Core.survival
                 If issues.Count >= MaximumDiagnostics Then Exit For
             Next
             If status.Length > 0 AndAlso Not status.Any(Function(s) s = 1) Then Issue(issues, "events.none", "No events: inference/median/baseline outputs may be undefined in Core.", blocking:=False)
-            If input.Provenance IsNot Nothing AndAlso rows.Any(Function(id) Not input.Provenance.RowIds.Contains(id)) Then Issue(issues, "provenance", "A retained source row is absent from the transport frame.")
+            If input.Provenance IsNot Nothing Then
+                Dim sourceRows As New HashSet(Of Integer)(input.Provenance.RowIds)
+                If rows.Any(Function(id) Not sourceRows.Contains(id)) Then Issue(issues, "provenance", "A retained source row is absent from the transport frame.")
+            End If
             Return New RegressionValidation(issues, 0, 0, {})
         End Function
         Public Shared Function CreateRecords(input As SurvivalInput, mode As SurvivalAnalysisMode) As List(Of SurvivalRecord)

@@ -35,7 +35,20 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim agreement = AppendAgreementEnums(AppendCategoricalEnums(AppendBlockedEnums(AppendWilcoxonEnum(AppendSpearmanEnum(AppendPairedTTestEnum(AppendVarianceSymmetryEnums(AppendOutlierEnum(normality))))))))
         Dim omnibus = AppendBlockedOmnibusEnums(AppendPairedRankEnums(AppendAdvancedSizingEnums(AppendKappaLinEnums(AppendDemingBlandAltmanEnums(AppendSampleSizeEnums(agreement))))))
         Dim nb2 = AppendNegativeBinomial2Enum(AppendGaussianIdentityEnum(AppendCategoricalLogitEnums(AppendGeeEnum(AppendPoissonLogEnum(AppendLinearModelEnum(omnibus))))))
-        Return AppendZipEnum(AppendGammaGlmEnum(AppendBinomialGlmEnum(nb2)))
+        Return AppendSurvivalEnums(AppendZipEnum(AppendGammaGlmEnum(AppendBinomialGlmEnum(nb2))))
+    End Function
+    Friend Shared Function AppendSurvivalEnums(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "20d5becab0889e879eb004b885cedd8ea00c93db78c5870b66009b1e89e762fa",
+                "Retain the exact integrated ZIP predecessor")
+        Const former As String = "        ZeroInflatedPoisson = 46" & vbLf
+        Const boundary As String = former & "    End Enum" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim position = prior.IndexOf(boundary, StringComparison.Ordinal)
+        Require(position >= 0 AndAlso position = prior.LastIndexOf(boundary, StringComparison.Ordinal), "Exact spreadsheet analysis enum boundary")
+        Dim newMembers = "        KaplanMeier = 47" & vbLf & "        SurvivalLogRank = 48" & vbLf
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(position + former.Length, newMembers))
+        Require(Hash(successor) = "6c351c046377ad18b724f734a46c1c6bffb141bc4ee349a1db41d2d51dc9f9d7", "Exact survival enum successor")
+        Return successor
     End Function
     Friend Shared Function AppendZipEnum(predecessor As Byte()) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "eef5695d713fd35f5b4656ecb982c270be3a61479824cd5c30b1eae18920a7d9",

@@ -15,7 +15,7 @@
             <option value="">@Text["SelectAnalysisGroup"]</option>
             @foreach (var group in Menu.Groups)
             {
-                <option @key="group.Category" value="@group.Category">@group.Category</option>
+                <option @key="group.Category" value="@group.Category">@(group.Category == "Survival Analysis" ? Text["SurvivalCategory"] : group.Category)</option>
             }
         </select>
         <label for="analysis-method">@Text["StatisticalMethod"]</label>

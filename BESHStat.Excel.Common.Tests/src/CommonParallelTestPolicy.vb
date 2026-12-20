@@ -597,6 +597,10 @@ Partial Public Class StatisticalPlotTests
 End Class
 
 <DoNotParallelize>
+Partial Public Class SurvivalApplicationServiceTests
+End Class
+
+<DoNotParallelize>
 Partial Public Class SurvivalWorkflowBaselines
 End Class
 

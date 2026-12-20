@@ -22,10 +22,10 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub Registry_CoversEveryImplementedDescriptorAndBothInputShapes()
         AnalysisHandlerRegistry.ValidateRegistrations(AnalysisCatalog.All, AnalysisHandlerRegistry.All)
-        Assert.AreEqual(92, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(96, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Select(Function(h) h.InputType).ToArray())
-        Assert.AreEqual(46, AnalysisCatalog.All.Count)
+        Assert.AreEqual(48, AnalysisCatalog.All.Count)
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
             AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.PairedTTest).Select(Function(h) h.InputType).ToArray())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
@@ -75,6 +75,12 @@ Public Class AnalysisHandlerRegistryTests
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(range)
         For Each descriptor As IAnalysisDescriptor In AnalysisCatalog.All
             Dim options As SpreadsheetAnalysisOptions = descriptor.CreateDefaultOptions()
+            If TypeOf options Is SurvivalAnalysisOptions Then
+                Dim source = SurvivalRanges()
+                CompareResults(SharedAnalysisApplicationService.Run(descriptor.Id, source, options),
+                    SharedAnalysisApplicationService.Run(descriptor.Id, AdmitSurvival(DirectCast(options, SurvivalAnalysisOptions)), options), descriptor.Id)
+                Continue For
+            End If
             If descriptor.InputTypes.Contains(GetType(SpreadsheetPairedRangeInput)) Then
                 Dim pairRanges = PairedRanges(range)
                 Dim fromPairedRange = SharedAnalysisApplicationService.Run(descriptor.Id, pairRanges, options)
@@ -192,6 +198,9 @@ Public Class AnalysisHandlerRegistryTests
             If descriptor.Id = AnalysisIds.BinomialGlm Then admitted = AdmitBinomial(BinomialRange())
             If descriptor.Id = AnalysisIds.GammaGlm Then admitted = AdmitGamma(GammaRange())
             If descriptor.Id = AnalysisIds.ZeroInflatedPoisson Then admitted = AdmitZip(ZipRange())
+            If TypeOf descriptor.CreateDefaultOptions() Is SurvivalAnalysisOptions Then
+                admitted = AdmitSurvival(DirectCast(descriptor.CreateDefaultOptions(), SurvivalAnalysisOptions))
+            End If
             If TypeOf descriptor.CreateDefaultOptions() Is CategoricalLogitOptions Then
                 admitted = AdmitCategoricalLogit(CategoricalLogitRange(), descriptor.CreateDefaultOptions())
             End If
@@ -200,6 +209,25 @@ Public Class AnalysisHandlerRegistryTests
             CompareResults(withNull, withDefaults, descriptor.Id)
         Next
     End Sub
+
+    Private Shared Function SurvivalRanges() As SpreadsheetRangeSetData
+        Dim input As New SpreadsheetRangeData With {.WorksheetName = "Source", .Address = "D8:F13",
+                                                   .StartRow = 8, .StartColumn = 4, .RowCount = 6, .ColumnCount = 3}
+        input.Rows.Add(New List(Of SpreadsheetCellValue) From {
+            SpreadsheetCellValue.TextCell("Time"), SpreadsheetCellValue.TextCell("Status"), SpreadsheetCellValue.TextCell("Group")})
+        For row As Integer = 0 To 4
+            input.Rows.Add(New List(Of SpreadsheetCellValue) From {
+                SpreadsheetCellValue.NumberCell(row + 1), SpreadsheetCellValue.NumberCell(If(row = 2, 0, 1)),
+                SpreadsheetCellValue.TextCell(If(row Mod 2 = 0, "A", "B"))})
+        Next
+        Return New SpreadsheetRangeSetData With {.Ranges = New List(Of SpreadsheetRangeData) From {input}}
+    End Function
+
+    Private Shared Function AdmitSurvival(options As SurvivalAnalysisOptions) As PreparedSurvivalInput
+        Dim parsed = SurvivalApplicationService.Prepare(SurvivalRanges(), options)
+        Assert.IsTrue(parsed.Success)
+        Return parsed.Data
+    End Function
 
     Private Shared Function GammaRange() As SpreadsheetRangeData
         Dim response = {1, 2, 3, 2, 4, 6}
@@ -475,7 +503,7 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub DocumentationOnlyMethodsCannotDispatch()
         Assert.AreEqual(80, GeneratedMethodMetadata.All.Count)
-        Assert.AreEqual(46, AnalysisCatalog.All.Count)
+        Assert.AreEqual(48, AnalysisCatalog.All.Count)
         Dim docsOnly As AnalysisMethodMetadata = GeneratedMethodMetadata.All.First(Function(m) m.AnalysisId Is Nothing)
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         Assert.ThrowsException(Of NotSupportedException)(

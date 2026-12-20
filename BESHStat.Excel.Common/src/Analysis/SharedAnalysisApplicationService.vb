@@ -57,7 +57,8 @@ Imports System.Threading
                 Return AnalysisResultDocument.Failure(safeId,
                     New AnalysisFault(AnalysisFaultCodes.UnsupportedAnalysis, "The requested analysis is not supported.", "analysisId"))
             Catch ex As SpreadsheetInputValidationException When (analysisId = AnalysisIds.NegativeBinomial2 OrElse
-                    analysisId = AnalysisIds.BinomialGlm OrElse analysisId = AnalysisIds.GammaGlm OrElse analysisId = AnalysisIds.ZeroInflatedPoisson) AndAlso ex.Report.HasErrors
+                    analysisId = AnalysisIds.BinomialGlm OrElse analysisId = AnalysisIds.GammaGlm OrElse analysisId = AnalysisIds.ZeroInflatedPoisson OrElse
+                    analysisId = AnalysisIds.KaplanMeier OrElse analysisId = AnalysisIds.SurvivalLogRank) AndAlso ex.Report.HasErrors
                 Dim issue = ex.Report.Issues.First(Function(item) item.Severity = SpreadsheetValidationSeverity.[Error])
                 Dim message = issue.Message
                 If issue.WorksheetRow > 0 Then

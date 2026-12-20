@@ -4,7 +4,7 @@ The main development and migration plan is [`BESHStatNG_CrossPlatform_MasterPlan
 
 ## Current status — 20 December 2026, Phase 07 opening
 
-Peter opened Phase 07 with the unnumbered Office usability and charts campaign. Numbered survival work begins with a separate instruction for **07.01**. Phase 07 remains **0/11**, and the campaign does not alter the 240-batch roadmap.
+Peter opened Phase 07 with the unnumbered Office usability and charts campaign and authorized **07.01**. The Kaplan–Meier and log-rank candidate uses the existing survival engine and the Office output consent workflow. Phase 07 acceptance remains **0/11**. [Office survival architecture](../docs/architecture/survival-office-workflow.md)
 
 Peter formally closed Phase 06 with **11/11 workflows accepted (100%)**. Overall accepted implementation is **168/240 (70.0%)**, with **72 remaining**. Main contains 46 public Office analysis IDs and 92 typed Run registrations. The native inventory remains 274 worksheet exports, 1,006 argument identities and 79 native Help topics.
 

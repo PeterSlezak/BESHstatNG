@@ -4,7 +4,7 @@
 
 Peter opened Phase 07 with an unnumbered Office usability campaign on `office-usability-charts`. It covers chart placement and editable worksheet charts, the compact Office ribbon, WasmSmoke dependency review, cancellable KS, reusable results across destinations, automatic Run validation and Write inspection, RM ANOVA and Friedman responsiveness, the 2×2 count editor, and removal of the production specification preview entry.
 
-Numbered Phase 07 implementation requires a separate instruction to start 07.01. Phase 07 remains **0/11** and overall accepted implementation remains **168/240 (70.0%)**. The usability campaign does not consume any numbered milestone.
+Peter authorized **07.01**. The Office Kaplan–Meier and log-rank candidate uses the shared Windows survival implementation with Office-specific input and output safeguards. Phase 07 acceptance remains **0/11** and overall accepted implementation remains **168/240 (70.0%)**. [Office survival architecture](../docs/architecture/survival-office-workflow.md)
 
 ## Current status — 19 December 2026 after Phase 06 closure
 
@@ -1179,7 +1179,7 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 
 | Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
 |---|---|---|---|---|
-| **07.01** | Kaplan–Meier and log-rank workflow | 01.06,04.04 | Censor/ties/strata and curve payloads → Survival tables and curves available | Medium |
+| **07.01** | Kaplan–Meier and log-rank workflow | 01.06,04.04 | Office candidate with censoring, ties, stratified testing, survival tables and curve payloads. Software-owner acceptance pending. | Medium |
 | **07.02** | Cox PH model and censor/strata options | 07.01,06.01 | Breslow/Efron/Exact; residual/failure parity → Same estimates and diagnostics | High |
 | **07.03** | MMRM covariance and repeated-measure model workflow | 01.06,04.05,03.03 | UN/CS/AR1/HCS etc; KR/Satt; LS means → Covariance/inference/diagnostics preserved | High |
 | **07.04** | LMM random-effects/fit and inference workflow | 07.03 | Random terms, REML/ML, KR/Satt/BW → Formula, estimates, diagnostics parity | High |

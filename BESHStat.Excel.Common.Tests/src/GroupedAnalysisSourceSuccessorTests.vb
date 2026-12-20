@@ -40,7 +40,15 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim binomial = GroupedAnalysisSourceSuccessor.AppendBinomialGlmEnum(nb2)
         Dim gamma = GroupedAnalysisSourceSuccessor.AppendGammaGlmEnum(binomial)
         Dim zip = GroupedAnalysisSourceSuccessor.AppendZipEnum(gamma)
-        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), zip)
+        Dim survival = GroupedAnalysisSourceSuccessor.AppendSurvivalEnums(zip)
+        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), survival)
+        Const survivalMembers As String = "        KaplanMeier = 47" & vbLf & "        SurvivalLogRank = 48" & vbLf
+        Dim survivalText = Encoding.UTF8.GetString(survival)
+        Dim survivalInsertion = survivalText.IndexOf(survivalMembers, StringComparison.Ordinal)
+        Assert.IsTrue(survivalInsertion >= 0)
+        Assert.AreEqual(survivalInsertion, survivalText.LastIndexOf(survivalMembers, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(zip, Encoding.UTF8.GetBytes(survivalText.Remove(survivalInsertion, survivalMembers.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendSurvivalEnums(gamma))
         Const zipMember As String = "        ZeroInflatedPoisson = 46" & vbLf
         Dim zipText = Encoding.UTF8.GetString(zip)
         Dim zipInsertion = zipText.IndexOf(zipMember, StringComparison.Ordinal)

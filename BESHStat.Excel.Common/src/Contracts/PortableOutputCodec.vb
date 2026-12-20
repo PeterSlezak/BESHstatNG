@@ -617,6 +617,12 @@ Partial Public NotInheritable Class PortableOutputCodec
                 If geometry <> "" OrElse represented <> available OrElse diagnostic <> expectedDiagnostic Then Throw Invalid("Invalid box geometry state.")
             Case "comparison"
                 ValidateComparisonCorrespondence(ReadMcp(payload), ReadPlot(geometry), available)
+            Case "kaplan-meier"
+                If id <> "plot-kaplan-meier" OrElse referenceKey <> "kaplan-meier" OrElse
+                    Not available OrElse diagnostic <> "" OrElse sources.Any() Then
+                    Throw Invalid("Inconsistent Kaplan-Meier plot identity or availability.")
+                End If
+                ReadKaplanMeierArtifact(payload, geometry)
             Case RegressionDiagnosticOutput.PlotKind
                 Dim plot = ReadPlot(payload)
                 If Not {"regression-observed-fitted", "regression-residual-fitted", "regression-influence", "regression-probability"}.Contains(plot.Key) OrElse

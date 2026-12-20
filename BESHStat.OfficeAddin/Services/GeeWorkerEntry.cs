@@ -80,6 +80,18 @@ internal static partial class GeeWorkerEntry
         return PortableOutputCodec.WriteDocument(document);
     }
 
+    [JSExport]
+    internal static string RunSurvival(string wire)
+    {
+        SurvivalWorkerRequest request;
+        try { request = SurvivalWorkerContract.Decode(wire); }
+        catch (JsonException) { return string.Empty; }
+        var started = false;
+        var document = SurvivalWorkerContract.Compute(request, () => { started = true; FitEntered(); });
+        if (started) FitFinished();
+        return PortableOutputCodec.WriteDocument(document);
+    }
+
     [JSImport("fitEntered", "beshstat.gee.worker")]
     private static partial void FitEntered();
 

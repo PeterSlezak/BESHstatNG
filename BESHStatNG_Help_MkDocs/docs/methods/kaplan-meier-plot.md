@@ -5,10 +5,22 @@
 
 ## Office add-in availability
 
-Kaplan-Meier is currently available through the Windows Excel-DNA dialog. The Office
-add-in has no enabled KM analysis screen. Excel Online and Mac desktop execution are
-not verified for this method. The screenshots below are historical Windows images;
-no new native UI or chart capture accompanied the internal workflow extraction.
+The Office development add-in opens **Kaplan–Meier** from **Analyse → Survival**.
+Choose time and status columns from the same worksheet and optionally add a group
+column. Use **1 = event, 0 = censored** and finite, nonnegative time, including zero.
+Select whether the ranges include headers. Columns align by physical worksheet row,
+and the report identifies omitted rows. The Office editor uses exact status codes.
+
+Select **Run** to inspect the shared survival tables and curve. The curve displays
+steps at the recorded times and marks censors at the post-event probability when
+events and censors coincide. Select **Write results**, inspect the indicated cells
+and drawing placement, then confirm. You can change the worksheet or anchor after
+the calculation. The screenshots below show the Windows Excel-DNA dialog.
+
+Office reports the native first-crossing median when the crossing is determinate.
+A blank estimate can indicate an unreached median or rounding ambiguity near 0.5.
+Available confidence limits are reported independently. The explanatory notes
+identify withheld comparisons and limits.
 
 ## Input and output compatibility notes
 

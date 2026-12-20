@@ -16,6 +16,8 @@ public interface IGeeBackgroundExecution
         Task.FromResult(new GeeBackgroundResult("gee.worker.startup"));
     Task<GeeBackgroundResult> RunBlockedAsync(string snapshot, CancellationToken cancellation) =>
         Task.FromResult(new GeeBackgroundResult("gee.worker.startup"));
+    Task<GeeBackgroundResult> RunSurvivalAsync(string snapshot, CancellationToken cancellation) =>
+        Task.FromResult(new GeeBackgroundResult("gee.worker.startup"));
 }
 
 public sealed record GeeBackgroundResult(string Code, OutputDocument? Document = null);
@@ -38,6 +40,8 @@ internal sealed class GeeBackgroundExecution(IServiceProvider services) : IGeeBa
         RunWorkerAsync(snapshot, "normality", cancellation);
     public Task<GeeBackgroundResult> RunBlockedAsync(string snapshot, CancellationToken cancellation) =>
         RunWorkerAsync(snapshot, "blocked", cancellation);
+    public Task<GeeBackgroundResult> RunSurvivalAsync(string snapshot, CancellationToken cancellation) =>
+        RunWorkerAsync(snapshot, "survival", cancellation);
 
     private async Task<GeeBackgroundResult> RunWorkerAsync(string snapshot, string workflow, CancellationToken cancellation)
     {

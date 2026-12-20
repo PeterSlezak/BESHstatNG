@@ -827,4 +827,78 @@
   <data name="RequiredHeaders" xml:space="preserve"><value>Povinné</value></data>
   <data name="NoHeaders" xml:space="preserve"><value>Bez hlavičiek</value></data>
   <data name="AutoHeaders" xml:space="preserve"><value>Automaticky – odmietnuť nejednoznačné</value></data>
+  <data name="SurvivalCategory" xml:space="preserve"><value>Analýza prežitia</value></data>
+  <data name="SurvivalKaplanMeier" xml:space="preserve"><value>Kaplanov–Meierov odhad</value></data>
+  <data name="SurvivalLogRank" xml:space="preserve"><value>Log-rank test</value></data>
+  <data name="SurvivalAlpha" xml:space="preserve"><value>Hladina významnosti (alfa)</value></data>
+  <data name="SurvivalAlphaHint" xml:space="preserve"><value>Použite desatinnú bodku. Zadajte hodnotu väčšiu ako 0 a menšiu ako 1.</value></data>
+  <data name="SurvivalWeight" xml:space="preserve"><value>Váhy porovnania</value></data>
+  <data name="SurvivalWeightLogrank" xml:space="preserve"><value>Log-rank</value></data>
+  <data name="SurvivalWeightTaroneWare" xml:space="preserve"><value>Tarone–Ware</value></data>
+  <data name="SurvivalWeightGehanBreslow" xml:space="preserve"><value>Gehan–Breslow</value></data>
+  <data name="SurvivalWeightPeto" xml:space="preserve"><value>Peto</value></data>
+  <data name="SurvivalWeightModifiedPeto" xml:space="preserve"><value>Modifikovaný Peto</value></data>
+  <data name="SurvivalGroupComparisonHint" xml:space="preserve"><value>Váhy porovnania sa použijú pri výbere dvoch alebo viacerých skupín.</value></data>
+  <data name="SurvivalTableOptions" xml:space="preserve"><value>Možnosti tabuliek</value></data>
+  <data name="SurvivalDetailedTable" xml:space="preserve"><value>Podrobné tabuľky prežitia</value></data>
+  <data name="SurvivalMedianConfidence" xml:space="preserve"><value>Intervaly spoľahlivosti mediánu</value></data>
+  <data name="SurvivalCompareMedians" xml:space="preserve"><value>Porovnať mediány dvoch alebo viacerých skupín</value></data>
+  <data name="SurvivalFixedTime" xml:space="preserve"><value>Porovnať prežitie v časoch udalostí</value></data>
+  <data name="SurvivalFixedTimeHint" xml:space="preserve"><value>Pri dvoch skupinách postup používa vyhovujúce pozorované časy udalostí.</value></data>
+  <data name="SurvivalChartOptions" xml:space="preserve"><value>Možnosti krivky</value></data>
+  <data name="SurvivalPlotConfidence" xml:space="preserve"><value>Zobraziť hranice intervalov spoľahlivosti</value></data>
+  <data name="SurvivalLegend" xml:space="preserve"><value>Zobraziť legendu pre viac skupín</value></data>
+  <data name="SurvivalShowTitle" xml:space="preserve"><value>Zobraziť názov grafu</value></data>
+  <data name="SurvivalChartTitle" xml:space="preserve"><value>Názov grafu</value></data>
+  <data name="SurvivalTimeUnits" xml:space="preserve"><value>Jednotky času</value></data>
+  <data name="SurvivalUnit_days" xml:space="preserve"><value>dni</value></data>
+  <data name="SurvivalUnit_weeks" xml:space="preserve"><value>týždne</value></data>
+  <data name="SurvivalUnit_months" xml:space="preserve"><value>mesiace</value></data>
+  <data name="SurvivalUnit_years" xml:space="preserve"><value>roky</value></data>
+  <data name="SurvivalProbability" xml:space="preserve"><value>Pravdepodobnosť prežitia</value></data>
+  <data name="SurvivalTimeAxis" xml:space="preserve"><value>Čas ({0})</value></data>
+  <data name="SurvivalCensorMarkers" xml:space="preserve"><value>Značky cenzorovania</value></data>
+  <data name="SurvivalCurveCoordinates" xml:space="preserve"><value>Súradnice krivky</value></data>
+  <data name="SurvivalSeries" xml:space="preserve"><value>Séria</value></data>
+  <data name="SurvivalTimeCoordinate" xml:space="preserve"><value>Čas</value></data>
+  <data name="SurvivalUnavailableValue" xml:space="preserve"><value>Nedostupné</value></data>
+  <data name="SurvivalInputs" xml:space="preserve"><value>Údaje o prežití</value></data>
+  <data name="SurvivalTime" xml:space="preserve"><value>Rozsah časov</value></data>
+  <data name="SurvivalStatus" xml:space="preserve"><value>Rozsah stavov</value></data>
+  <data name="SurvivalStatusCoding" xml:space="preserve"><value>Rozsah stavov (1 = udalosť, 0 = cenzorované)</value></data>
+  <data name="SurvivalGroup" xml:space="preserve"><value>Rozsah skupín</value></data>
+  <data name="SurvivalOptionalGroup" xml:space="preserve"><value>Rozsah skupín (voliteľné)</value></data>
+  <data name="SurvivalStratum" xml:space="preserve"><value>Rozsah strát (voliteľné)</value></data>
+  <data name="SurvivalRangesHint" xml:space="preserve"><value>Pre každú rolu vyberte jeden stĺpec na tom istom hárku. Riadky hárka musia v stĺpcoch zodpovedať. Čas musí byť konečné nezáporné číslo.</value></data>
+  <data name="SurvivalStratifiedCurvesHint" xml:space="preserve"><value>Stratá sa používajú vo váženom teste. Krivky opisujú spojené pozorovania v jednotlivých skupinách.</value></data>
+  <data name="SurvivalSkipIncomplete" xml:space="preserve"><value>Vynechať riadky s prázdnymi bunkami vo vybraných stĺpcoch</value></data>
+  <data name="SurvivalSelectRange" xml:space="preserve"><value>Vybrať rozsah</value></data>
+  <data name="SurvivalValidate" xml:space="preserve"><value>Overiť vstup (voliteľné)</value></data>
+  <data name="SurvivalReset" xml:space="preserve"><value>Obnoviť formulár</value></data>
+  <data name="SurvivalInputSummary" xml:space="preserve"><value>Použitých {0} z {1} riadkov zdroja. Počet vynechaných riadkov: {2}.</value></data>
+  <data name="SurvivalResultPreview" xml:space="preserve"><value>Výsledky analýzy prežitia</value></data>
+  <data name="SurvivalPlotUnavailable" xml:space="preserve"><value>Krivku tohto výsledku nemožno zobraziť.</value></data>
+  <data name="SurvivalConfidenceLines" xml:space="preserve"><value>Hranice intervalov spoľahlivosti</value></data>
+  <data name="SurvivalPointPage" xml:space="preserve"><value>Body {0}–{1} z {2}</value></data>
+  <data name="SurvivalPreviousPoints" xml:space="preserve"><value>Predchádzajúce body</value></data>
+  <data name="SurvivalNextPoints" xml:space="preserve"><value>Nasledujúce body</value></data>
+  <data name="SurvivalCurveRole_Censor" xml:space="preserve"><value>{0} · Značky cenzorovania</value></data>
+  <data name="SurvivalCurveRole_UpperConfidence" xml:space="preserve"><value>{0} · Horná hranica intervalu spoľahlivosti</value></data>
+  <data name="SurvivalCurveRole_LowerConfidence" xml:space="preserve"><value>{0} · Dolná hranica intervalu spoľahlivosti</value></data>
+  <data name="SurvivalRoleReference" xml:space="preserve"><value>Skontrolujte rozsah pre {0}.</value></data>
+  <data name="SurvivalRolesAlignment" xml:space="preserve"><value>Použite rôzne stĺpce na tom istom hárku s prekrývajúcimi sa riadkami.</value></data>
+  <data name="SurvivalRoleShape" xml:space="preserve"><value>Vyberte jeden stĺpec pre {0}.</value></data>
+  <data name="SurvivalNarrowed" xml:space="preserve"><value>{0} · Výber celého stĺpca sa zúžil na {1} riadkov hárka. Vnútorné prázdne bunky sa zachovali.</value></data>
+  <data name="SurvivalWorksheetError" xml:space="preserve"><value>Zdroj obsahuje chybu hárka ({0}).</value></data>
+  <data name="survival.status" xml:space="preserve"><value>Použite presne 0 pre cenzorovanie alebo 1 pre udalosť.</value></data>
+  <data name="survival.time" xml:space="preserve"><value>Použite konečný nezáporný čas.</value></data>
+  <data name="survival.group.count" xml:space="preserve"><value>Log-rank test vyžaduje aspoň dve pozorované skupiny.</value></data>
+  <data name="survival.header.alignment" xml:space="preserve"><value>Každá vybraná hlavička musí začínať v tom istom riadku hárka.</value></data>
+  <data name="survival.header" xml:space="preserve"><value>Pre túto rolu zadajte neprázdnu textovú hlavičku.</value></data>
+  <data name="survival.missing" xml:space="preserve"><value>Bunka pre túto vybranú rolu je prázdna.</value></data>
+  <data name="survival.rows.excluded" xml:space="preserve"><value>Riadky mimo spoločnej časti rozsahov alebo s prázdnymi bunkami vo vybraných stĺpcoch boli vynechané.</value></data>
+  <data name="transport.rows-excluded" xml:space="preserve"><value>Zahrnuté boli iba spoločné riadky hárka.</value></data>
+  <data name="survival.median.limit.unavailable" xml:space="preserve"><value>Hranice intervalu spoľahlivosti mediánu bez priesečníka s Greenwoodovým intervalom nie sú dostupné.</value></data>
+  <data name="survival.median.crossing.unavailable" xml:space="preserve"><value>Medián nie je dostupný, pretože zaokrúhľovanie môže zmeniť prvý prechod cez hodnotu 0,5.</value></data>
+  <data name="SurvivalPooledCurve" xml:space="preserve"><value>Krivky zo spojených pozorovaní v jednotlivých skupinách</value></data>
 </root>

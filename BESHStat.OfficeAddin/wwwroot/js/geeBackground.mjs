@@ -2,7 +2,7 @@ const version = 1;
 const requestLimit = 24 * 1024 * 1024;
 const documentLimit = 8 * 1024 * 1024;
 const workerErrors = new Set(['gee.worker.protocol', 'gee.worker.version', 'gee.worker.startup', 'gee.worker.execution']);
-const workflows = new Set(['gee', 'categorical-logit', 'basic-regression', 'normality', 'blocked']);
+const workflows = new Set(['gee', 'categorical-logit', 'basic-regression', 'normality', 'blocked', 'survival']);
 
 export function createGeeBackground(createWorker = () => new Worker(new URL('./geeWorker.mjs', import.meta.url),
     { type: 'module', name: 'beshstat-gee' }), timeoutMs = 30000, normalityTimeoutMs = 180000) {

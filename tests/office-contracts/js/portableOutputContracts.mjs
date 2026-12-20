@@ -1,7 +1,7 @@
 // Opt-in data reader. This module does not register commands or load a host/runtime.
 // Passive ESM imports share the existing statistical decoders. Their reverse
 // imports use function bindings only; no decoder runs during module loading.
-import { readBox, readCochranPlot, readFriedmanPlot, readGrubbs, readKolmogorovSmirnovPlot, readPairedDifferences, readSymmetryPlot } from './portableStatisticalContracts.mjs';
+import { readBox, readCochranPlot, readFriedmanPlot, readGrubbs, readKaplanMeier, readKolmogorovSmirnovPlot, readPairedDifferences, readSymmetryPlot } from './portableStatisticalContracts.mjs';
 import { validateOutlierAnnotations } from './portableOutlierAnnotations.mjs';
 import { validatePairedTTestOutput } from './portablePairedTTest.mjs';
 import { validateSpearmanOutput } from './portableSpearman.mjs';
@@ -43,6 +43,44 @@ function text(value) {
     let result = '';
     for (let i = 0; i < bytes.length; i += 2) result += String.fromCharCode(bytes.charCodeAt(i) | bytes.charCodeAt(i + 1) << 8);
     return result;
+}
+function readSurvivalArtifact(payload, geometry) {
+    const fields = geometry.split(':');
+    requireValue(fields.length === 4 && fields[0] === '1' && /^[01]{4}$/.test(fields[1]),
+        'Invalid Kaplan-Meier presentation');
+    const [displayTitle, showLegend, confidenceIntervals, stratified] = Array.from(fields[1], bit => bit === '1');
+    const title = text(fields[2]), units = text(fields[3]);
+    const plot = readKaplanMeier(payload);
+    const { alpha, groupLabels, survivalTime, maximumTimeByGroup, censoredCountByGroup,
+        survivalProbability, lowerConfidenceLimit, upperConfidenceLimit, censorMarkerTime, censorMarkerProbability } = plot;
+    const groups = groupLabels?.length;
+    requireValue(alpha > 0 && alpha < 1 && groups > 0 && new Set(groupLabels).size === groups
+        && groupLabels.every(label => typeof label === 'string' && hasText(label)) && survivalTime?.length > 0
+        && survivalTime.length % 2 === 0 && maximumTimeByGroup?.length === groups
+        && censoredCountByGroup?.length === groups && censoredCountByGroup.every(count => count >= 0),
+    'Invalid Kaplan-Meier group or time axes');
+    const observedTimes = new Set();
+    for (let index = 0; index < survivalTime.length; index += 2) {
+        const time = survivalTime[index];
+        requireValue(Number.isFinite(time) && time >= 0 && time === survivalTime[index + 1]
+            && (index === 0 || time >= survivalTime[index - 1]), 'Invalid Kaplan-Meier step order');
+        observedTimes.add(time);
+    }
+    requireValue(maximumTimeByGroup.every(time => observedTimes.has(time)), 'Invalid Kaplan-Meier terminal times');
+    const censorRows = censoredCountByGroup.reduce((largest, count) => Math.max(largest, count), 1);
+    function shape(matrix, rows) { return matrix?.rows === rows && matrix.columns === groups; }
+    requireValue([survivalProbability, lowerConfidenceLimit, upperConfidenceLimit].every(m => shape(m, survivalTime.length))
+        && [censorMarkerTime, censorMarkerProbability].every(m => shape(m, censorRows)), 'Invalid Kaplan-Meier matrix shape');
+    const probability = value => value >= 0 && value <= 1;
+    requireValue(survivalProbability.values.every(probability), 'Invalid Kaplan-Meier survival probability');
+    for (let group = 0; group < groups; group++) {
+        for (let censor = 0; censor < censoredCountByGroup[group]; censor++) {
+            const offset = censor * groups + group, time = censorMarkerTime.values[offset];
+            requireValue(observedTimes.has(time) && time <= maximumTimeByGroup[group]
+                && probability(censorMarkerProbability.values[offset]), 'Invalid Kaplan-Meier censor marker');
+        }
+    }
+    return { ...plot, presentation: { title, units, displayTitle, showLegend, confidenceIntervals, stratified } };
 }
 function floating(bits, width) {
     requireValue(typeof bits === 'string' && new RegExp(`^[0-9A-F]{${width * 2}}$`).test(bits), 'Invalid float bits');
@@ -197,6 +235,11 @@ export function readDocument(json) {
                     data.comparisonData = readMcp(data.payload);
                     data.scatterGeometry = readPlot(data.geometryPayload);
                     validateComparisonCorrespondence(data.comparisonData, data.scatterGeometry, data.available);
+                } else if (data.kind === 'kaplan-meier') {
+                    requireValue(id === 'plot-kaplan-meier' && reference.key === 'kaplan-meier'
+                        && data.available && data.diagnostic === '' && raw.sources.length === 0,
+                    'Inconsistent Kaplan-Meier plot identity or availability');
+                    data.kaplanMeier = readSurvivalArtifact(data.payload, data.geometryPayload);
                 } else if (data.kind === 'regression-scatter') {
                     const plot = readPlot(data.payload);
                     data.scatterGeometry = plot;

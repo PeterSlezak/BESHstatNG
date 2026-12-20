@@ -67,7 +67,12 @@ public sealed class OfficeStrings : IDisposable
 
     public string InputIssueMessage(string code, string fallback)
     {
-        if (!code.StartsWith("blocks.", StringComparison.Ordinal)) return GeeIssue(code, fallback);
+        const string excelErrorPrefix = "The source contains a spreadsheet error (";
+        if (code.StartsWith("survival.", StringComparison.Ordinal) &&
+            fallback.StartsWith(excelErrorPrefix, StringComparison.Ordinal) && fallback.EndsWith(").", StringComparison.Ordinal))
+            return Format("SurvivalWorksheetError", fallback[excelErrorPrefix.Length..^2]);
+        if (!code.StartsWith("blocks.", StringComparison.Ordinal) && !code.StartsWith("survival.", StringComparison.Ordinal) &&
+            code != "transport.rows-excluded") return GeeIssue(code, fallback);
         var translated = this[code];
         return translated == code ? fallback : translated;
     }
@@ -100,6 +105,8 @@ public sealed class OfficeStrings : IDisposable
         AnalysisIds.GammaGlm => this["GammaGlmTitle"],
         AnalysisIds.NegativeBinomial2 => this["NegativeBinomial2Title"],
         AnalysisIds.ZeroInflatedPoisson => this["ZipTitle"],
+        AnalysisIds.KaplanMeier => this["SurvivalKaplanMeier"],
+        AnalysisIds.SurvivalLogRank => this["SurvivalLogRank"],
         AnalysisIds.Friedman => this["FriedmanTest"],
         AnalysisIds.SampleSizePairedTTest => this["SizingPairedT"],
         AnalysisIds.SampleSizeUnpairedTTest => this["SizingUnpairedT"],

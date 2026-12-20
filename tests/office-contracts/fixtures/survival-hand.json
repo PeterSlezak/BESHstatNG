@@ -1,0 +1,19 @@
+{
+  "headers": ["Time", "Status", "Group", "Stratum"],
+  "rows": [
+    [1, 1, "A", "S1"],
+    [2, 1, "A", "S2"],
+    [2, 0, "A", "S1"],
+    [4, 0, "A", "S2"],
+    [1, 0, "B", "S2"],
+    [2, 1, "B", "S1"],
+    [3, 1, "B", "S2"],
+    [4, 1, "B", "S1"]
+  ],
+  "reference": {
+    "pooled": { "statistic": 0.09900990099009901, "df": 1, "p": 0.753021042177324 },
+    "stratified": { "statistic": 0, "df": 1, "p": 1 },
+    "A": { "terminal": 4, "eventTimes": [1, 2], "eventSurvival": [0.75, 0.5], "censors": [[2, 0.5], [4, 0.5]] },
+    "B": { "terminal": 4, "eventTimes": [2, 3, 4], "eventSurvival": [0.6666666666666666, 0.3333333333333333, 0], "censors": [[1, 1]] }
+  }
+}

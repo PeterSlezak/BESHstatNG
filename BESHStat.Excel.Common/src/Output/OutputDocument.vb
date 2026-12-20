@@ -274,6 +274,7 @@ Imports System.Globalization
             Dim zip As ZeroInflatedPoissonResult = Nothing
             Dim gee As GeeAnalysisResult = Nothing
             Dim categoricalLogit As CategoricalLogitResult = Nothing
+            Dim survival As SurvivalAnalysisResult = Nothing
             If source.TypedDetail IsNot Nothing Then
                 source.TypedDetail.TryGet(paired)
                 source.TypedDetail.TryGet(spearman)
@@ -300,6 +301,7 @@ Imports System.Globalization
                 source.TypedDetail.TryGet(zip)
                 source.TypedDetail.TryGet(gee)
                 source.TypedDetail.TryGet(categoricalLogit)
+                source.TypedDetail.TryGet(survival)
             End If
             Dim items As New List(Of OutputArtifact)()
             For Each table As AnalysisTableArtifact In source.Tables
@@ -435,6 +437,7 @@ Imports System.Globalization
                     Next
                 End If
             End If
+            If includePreparedPlots AndAlso survival?.PlotArtifact IsNot Nothing Then items.Add(survival.PlotArtifact)
             If trailingArtifacts IsNot Nothing Then items.AddRange(trailingArtifacts)
             Dim pairedWitness = If(paired Is Nothing, Nothing, PortableOutputCodec.CapturePairedTTestWitness(paired))
             Dim spearmanWitness = If(spearman Is Nothing, Nothing, PortableOutputCodec.CaptureSpearmanWitness(spearman))

@@ -58,6 +58,66 @@ Partial Public NotInheritable Class PortableOutputCodec
         End Try
     End Function
 
+    Friend Shared Function WriteKaplanMeierPresentation(options As SurvivalOptions, stratified As Boolean) As String
+        Dim flags = If(options.DisplayTitle, "1", "0") & If(options.ShowLegend, "1", "0") &
+            If(options.PlotConfidenceIntervals, "1", "0") & If(stratified, "1", "0")
+        Dim budget As New Budget()
+        Return String.Join(":", "1", flags, EncodeText(If(options.Title, ""), budget), EncodeText(If(options.XUnits, ""), budget))
+    End Function
+
+    Friend Shared Function ReadKaplanMeierArtifact(payload As String, presentation As String) As KaplanMeierPlotArtifactData
+        Dim fields = presentation.Split(":"c)
+        If fields.Length <> 4 OrElse fields(0) <> "1" OrElse fields(1).Length <> 4 OrElse
+            fields(1).Any(Function(flag) flag <> "0"c AndAlso flag <> "1"c) Then Throw Invalid("Invalid Kaplan-Meier presentation.")
+        Dim data = ReadKaplanMeier(payload)
+        Dim labels = data.GroupLabels
+        Dim times = data.SurvivalTime
+        If Not SurvivalWorkflowPolicy.Finite(data.Alpha) OrElse data.Alpha <= 0 OrElse data.Alpha >= 1 OrElse
+            labels Is Nothing OrElse labels.Length = 0 OrElse labels.Any(Function(label) String.IsNullOrWhiteSpace(label)) OrElse
+            labels.Distinct(StringComparer.Ordinal).Count() <> labels.Length OrElse times Is Nothing OrElse times.Length = 0 OrElse
+            times.Length Mod 2 <> 0 OrElse times.Any(Function(time) Not SurvivalWorkflowPolicy.Finite(time) OrElse time < 0) OrElse
+            data.MaximumTimeByGroup Is Nothing OrElse data.MaximumTimeByGroup.Length <> labels.Length OrElse
+            data.CensoredCountByGroup Is Nothing OrElse data.CensoredCountByGroup.Length <> labels.Length OrElse
+            data.CensoredCountByGroup.Any(Function(count) count < 0) Then Throw Invalid("Invalid Kaplan-Meier group or time axes.")
+        Dim timeSet As New HashSet(Of Double)(times)
+        If data.MaximumTimeByGroup.Any(Function(time) Not timeSet.Contains(time)) Then Throw Invalid("Invalid Kaplan-Meier terminal times.")
+        For i = 0 To times.Length - 1 Step 2
+            If times(i) <> times(i + 1) OrElse (i > 0 AndAlso times(i) < times(i - 1)) Then Throw Invalid("Invalid Kaplan-Meier step order.")
+        Next
+        Dim censorRows = Math.Max(1, data.CensoredCountByGroup.Max())
+        For Each matrix In {data.CensorMarkerProbability, data.CensorMarkerTime}
+            If matrix Is Nothing OrElse matrix.GetLength(0) <> censorRows OrElse matrix.GetLength(1) <> labels.Length Then
+                Throw Invalid("Invalid Kaplan-Meier censor matrix.")
+            End If
+        Next
+        For Each matrix In {data.SurvivalProbability, data.LowerConfidenceLimit, data.UpperConfidenceLimit}
+            If matrix Is Nothing OrElse matrix.GetLength(0) <> times.Length OrElse matrix.GetLength(1) <> labels.Length Then
+                Throw Invalid("Invalid Kaplan-Meier curve matrix.")
+            End If
+        Next
+        For group = 0 To labels.Length - 1
+            For i = 0 To times.Length - 1
+                Dim probability = data.SurvivalProbability(i, group)
+                If Not SurvivalWorkflowPolicy.Finite(probability) OrElse probability < 0 OrElse probability > 1 Then
+                    Throw Invalid("Invalid Kaplan-Meier survival probability.")
+                End If
+            Next
+            For i = 0 To data.CensoredCountByGroup(group) - 1
+                Dim time = data.CensorMarkerTime(i, group)
+                Dim probability = data.CensorMarkerProbability(i, group)
+                If Not timeSet.Contains(time) OrElse time > data.MaximumTimeByGroup(group) OrElse
+                    Not SurvivalWorkflowPolicy.Finite(probability) OrElse probability < 0 OrElse probability > 1 Then
+                    Throw Invalid("Invalid Kaplan-Meier censor marker.")
+                End If
+            Next
+        Next
+        Dim budget As New Budget()
+        Dim options As New SurvivalOptions With {.Alpha = data.Alpha, .DisplayTitle = fields(1)(0) = "1"c,
+            .ShowLegend = fields(1)(1) = "1"c, .PlotConfidenceIntervals = fields(1)(2) = "1"c,
+            .Title = DecodeText(fields(2), budget), .XUnits = DecodeText(fields(3), budget)}
+        Return New KaplanMeierPlotArtifactData(data, options, fields(1)(3) = "1"c)
+    End Function
+
     Public Shared Function WriteSpcPanel(panel As SpcPanelPresentation) As String
         If panel Is Nothing Then Throw New ArgumentNullException(NameOf(panel))
         If panel.Series.Count = 0 OrElse panel.Series.Count > MaximumArtifacts Then Throw Invalid("Invalid SPC series count.")

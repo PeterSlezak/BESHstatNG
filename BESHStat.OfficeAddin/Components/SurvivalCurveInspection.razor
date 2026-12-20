@@ -1,0 +1,56 @@
+@using System.Globalization
+@using BESHStatNG.Core
+@using BESHStatNG.Excel.Common
+@inject OfficeStrings Text
+
+<details>
+    <summary>@Text["SurvivalCurveCoordinates"]</summary>
+    <label for="survival-curve-series">@Text["SurvivalSeries"]</label>
+    <select id="survival-curve-series" value="@selected" @onchange="SelectSeries">
+        @for (var index = 0; index < Series.Count; index++)
+        {
+            <option value="@index">@SeriesLabel(Series[index])</option>
+        }
+    </select>
+    @if (selected < Series.Count)
+    {
+        var series = Series[selected];
+        var first = page * PageSize;
+        var end = Math.Min(first + PageSize, series.Times.Count);
+        <div class="prepared-table-preview">
+            <table data-survival-geometry="@series.Role" data-survival-group="@series.Group">
+                <caption>@SeriesLabel(series)</caption>
+                <thead><tr><th scope="col">@Text["SurvivalTimeCoordinate"]</th><th scope="col">@Text["SurvivalProbability"]</th></tr></thead>
+                <tbody>
+                    @for (var index = first; index < end; index++)
+                    {
+                        <tr><td>@Number(series.Times[index])</td><td>@(series.Probabilities[index] is { } value ? Number(value) : Text["SurvivalUnavailableValue"])</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (series.Times.Count > PageSize)
+        {
+            <p role="status">@Text.Format("SurvivalPointPage", first + 1, end, series.Times.Count)</p>
+            <button type="button" disabled="@(first == 0)" @onclick="() => page--">@Text["SurvivalPreviousPoints"]</button>
+            <button type="button" disabled="@(end == series.Times.Count)" @onclick="() => page++">@Text["SurvivalNextPoints"]</button>
+        }
+    }
+</details>
+
+@code {
+    private const int PageSize = 32;
+    private int selected, page;
+    [Parameter, EditorRequired] public IReadOnlyList<SurvivalCurveSeries> Series { get; set; } = [];
+    private void SelectSeries(ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value as string, CultureInfo.InvariantCulture, out var index) && index >= 0 && index < Series.Count)
+        {
+            selected = index;
+            page = 0;
+        }
+    }
+    private string SeriesLabel(SurvivalCurveSeries series) => series.Role == KaplanMeierSeriesRole.Survival
+        ? series.Group : Text.Format("SurvivalCurveRole_" + series.Role, series.Group);
+    private static string Number(double value) => value.ToString("R", CultureInfo.InvariantCulture);
+}

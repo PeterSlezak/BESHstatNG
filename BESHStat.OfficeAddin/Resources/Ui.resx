@@ -827,4 +827,78 @@
   <data name="RequiredHeaders" xml:space="preserve"><value>Required</value></data>
   <data name="NoHeaders" xml:space="preserve"><value>None</value></data>
   <data name="AutoHeaders" xml:space="preserve"><value>Auto — reject ambiguous</value></data>
+  <data name="SurvivalCategory" xml:space="preserve"><value>Survival</value></data>
+  <data name="SurvivalKaplanMeier" xml:space="preserve"><value>Kaplan–Meier</value></data>
+  <data name="SurvivalLogRank" xml:space="preserve"><value>Log-rank test</value></data>
+  <data name="SurvivalAlpha" xml:space="preserve"><value>Significance level (alpha)</value></data>
+  <data name="SurvivalAlphaHint" xml:space="preserve"><value>Use a decimal point. Enter a value greater than 0 and less than 1.</value></data>
+  <data name="SurvivalWeight" xml:space="preserve"><value>Comparison weights</value></data>
+  <data name="SurvivalWeightLogrank" xml:space="preserve"><value>Log-rank</value></data>
+  <data name="SurvivalWeightTaroneWare" xml:space="preserve"><value>Tarone–Ware</value></data>
+  <data name="SurvivalWeightGehanBreslow" xml:space="preserve"><value>Gehan–Breslow</value></data>
+  <data name="SurvivalWeightPeto" xml:space="preserve"><value>Peto</value></data>
+  <data name="SurvivalWeightModifiedPeto" xml:space="preserve"><value>Modified Peto</value></data>
+  <data name="SurvivalGroupComparisonHint" xml:space="preserve"><value>Comparison weights apply when two or more groups are selected.</value></data>
+  <data name="SurvivalTableOptions" xml:space="preserve"><value>Table options</value></data>
+  <data name="SurvivalDetailedTable" xml:space="preserve"><value>Detailed survival tables</value></data>
+  <data name="SurvivalMedianConfidence" xml:space="preserve"><value>Median confidence limits</value></data>
+  <data name="SurvivalCompareMedians" xml:space="preserve"><value>Compare medians for two or more groups</value></data>
+  <data name="SurvivalFixedTime" xml:space="preserve"><value>Compare survival at event times</value></data>
+  <data name="SurvivalFixedTimeHint" xml:space="preserve"><value>For two groups, the procedure uses eligible observed event times.</value></data>
+  <data name="SurvivalChartOptions" xml:space="preserve"><value>Curve options</value></data>
+  <data name="SurvivalPlotConfidence" xml:space="preserve"><value>Show confidence limits</value></data>
+  <data name="SurvivalLegend" xml:space="preserve"><value>Show legend for multiple groups</value></data>
+  <data name="SurvivalShowTitle" xml:space="preserve"><value>Show chart title</value></data>
+  <data name="SurvivalChartTitle" xml:space="preserve"><value>Chart title</value></data>
+  <data name="SurvivalTimeUnits" xml:space="preserve"><value>Time units</value></data>
+  <data name="SurvivalUnit_days" xml:space="preserve"><value>days</value></data>
+  <data name="SurvivalUnit_weeks" xml:space="preserve"><value>weeks</value></data>
+  <data name="SurvivalUnit_months" xml:space="preserve"><value>months</value></data>
+  <data name="SurvivalUnit_years" xml:space="preserve"><value>years</value></data>
+  <data name="SurvivalProbability" xml:space="preserve"><value>Survival probability</value></data>
+  <data name="SurvivalTimeAxis" xml:space="preserve"><value>Time ({0})</value></data>
+  <data name="SurvivalCensorMarkers" xml:space="preserve"><value>Censoring marks</value></data>
+  <data name="SurvivalCurveCoordinates" xml:space="preserve"><value>Curve coordinates</value></data>
+  <data name="SurvivalSeries" xml:space="preserve"><value>Series</value></data>
+  <data name="SurvivalTimeCoordinate" xml:space="preserve"><value>Time</value></data>
+  <data name="SurvivalUnavailableValue" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="SurvivalInputs" xml:space="preserve"><value>Survival data</value></data>
+  <data name="SurvivalTime" xml:space="preserve"><value>Time range</value></data>
+  <data name="SurvivalStatus" xml:space="preserve"><value>Status range</value></data>
+  <data name="SurvivalStatusCoding" xml:space="preserve"><value>Status range (1 = event, 0 = censored)</value></data>
+  <data name="SurvivalGroup" xml:space="preserve"><value>Group range</value></data>
+  <data name="SurvivalOptionalGroup" xml:space="preserve"><value>Group range (optional)</value></data>
+  <data name="SurvivalStratum" xml:space="preserve"><value>Stratum range (optional)</value></data>
+  <data name="SurvivalRangesHint" xml:space="preserve"><value>Choose one column for each role on the same worksheet. Match worksheet rows across the columns. Times must be finite and at least zero.</value></data>
+  <data name="SurvivalStratifiedCurvesHint" xml:space="preserve"><value>Strata apply to the weighted test. The curves describe the pooled observations within each group.</value></data>
+  <data name="SurvivalSkipIncomplete" xml:space="preserve"><value>Exclude rows with blank role cells</value></data>
+  <data name="SurvivalSelectRange" xml:space="preserve"><value>Select range</value></data>
+  <data name="SurvivalValidate" xml:space="preserve"><value>Validate input (optional)</value></data>
+  <data name="SurvivalReset" xml:space="preserve"><value>Reset form</value></data>
+  <data name="SurvivalInputSummary" xml:space="preserve"><value>Admitted {0} of {1} source rows. Excluded rows: {2}.</value></data>
+  <data name="SurvivalResultPreview" xml:space="preserve"><value>Survival results</value></data>
+  <data name="SurvivalPlotUnavailable" xml:space="preserve"><value>Curve rendering is unavailable for this result.</value></data>
+  <data name="SurvivalConfidenceLines" xml:space="preserve"><value>Confidence limits</value></data>
+  <data name="SurvivalPointPage" xml:space="preserve"><value>Points {0}–{1} of {2}</value></data>
+  <data name="SurvivalPreviousPoints" xml:space="preserve"><value>Previous points</value></data>
+  <data name="SurvivalNextPoints" xml:space="preserve"><value>Next points</value></data>
+  <data name="SurvivalCurveRole_Censor" xml:space="preserve"><value>{0} · Censoring marks</value></data>
+  <data name="SurvivalCurveRole_UpperConfidence" xml:space="preserve"><value>{0} · Upper confidence limit</value></data>
+  <data name="SurvivalCurveRole_LowerConfidence" xml:space="preserve"><value>{0} · Lower confidence limit</value></data>
+  <data name="SurvivalRoleReference" xml:space="preserve"><value>Check the range for {0}.</value></data>
+  <data name="SurvivalRolesAlignment" xml:space="preserve"><value>Use distinct columns on the same worksheet with overlapping rows.</value></data>
+  <data name="SurvivalRoleShape" xml:space="preserve"><value>Choose one column for {0}.</value></data>
+  <data name="SurvivalNarrowed" xml:space="preserve"><value>{0} · Whole-column selection narrowed to {1} worksheet rows. Interior blanks are retained.</value></data>
+  <data name="SurvivalWorksheetError" xml:space="preserve"><value>The source contains a worksheet error ({0}).</value></data>
+  <data name="survival.status" xml:space="preserve"><value>Use exactly 0 for censoring or 1 for an event.</value></data>
+  <data name="survival.time" xml:space="preserve"><value>Use a finite nonnegative time.</value></data>
+  <data name="survival.group.count" xml:space="preserve"><value>Log-rank requires at least two observed groups.</value></data>
+  <data name="survival.header.alignment" xml:space="preserve"><value>Start each selected header on the same worksheet row.</value></data>
+  <data name="survival.header" xml:space="preserve"><value>Enter a nonblank text heading for this role.</value></data>
+  <data name="survival.missing" xml:space="preserve"><value>This selected role is blank.</value></data>
+  <data name="survival.rows.excluded" xml:space="preserve"><value>Rows outside the shared range or with blank selected roles were excluded.</value></data>
+  <data name="transport.rows-excluded" xml:space="preserve"><value>Only shared worksheet rows were included.</value></data>
+  <data name="survival.median.limit.unavailable" xml:space="preserve"><value>Median confidence limits without a supported Greenwood crossing are unavailable.</value></data>
+  <data name="survival.median.crossing.unavailable" xml:space="preserve"><value>A median is unavailable because rounding can change the first crossing of 0.5.</value></data>
+  <data name="SurvivalPooledCurve" xml:space="preserve"><value>Observed curves pooled within groups</value></data>
 </root>

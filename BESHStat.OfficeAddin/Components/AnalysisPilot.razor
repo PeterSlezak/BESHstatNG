@@ -28,7 +28,7 @@
         }
         @foreach (var notice in s.InputNotices)
         {
-            <p role="@(notice.Populated > 0 ? "alert" : "status")" class="@(notice.Populated > 0 ? "option-error" : "option-hint")">@notice.Message</p>
+            <p role="@(notice.Populated > 0 ? "alert" : "status")" class="@(notice.Populated > 0 ? "option-error" : "option-hint")">@(s.IsSurvivalInput && notice.Code == "input.columns-narrowed" ? Text.Format("SurvivalNarrowed", notice.Role, notice.Count) : notice.Message)</p>
         }
         @if (s.Busy)
         {
@@ -42,6 +42,13 @@
             <p @ref="operationMessage" id="operation-message" tabindex="-1"
                aria-label="@(HasValidationIssues(s) ? Text["InputValidationIssues"] : null)"
                role="@(s.RequiresRecovery || s.Fault?.Severity is BESHStatNG.Excel.Common.UserFaultSeverity.Error or BESHStatNG.Excel.Common.UserFaultSeverity.Warning || s.Code is not ("workbook.ok" or "analysis.completed" or "output.completed" or "user.cancelled" or "output.cancelled") ? "alert" : "status")">@(s.IsScalarInput && !s.RequiresRecovery && s.Code is ("input.preview-stale" or "user.document-changed") ? Text["SizingStale"] : Text.ActionMessage(s.RequiresRecovery ? "output.mutation-uncertain" : s.Code, s.CategoricalInputRequiresRevalidation))</p>
+        }
+        @if (s.IsSurvivalInput && !s.Busy)
+        {
+            @if (s.Code == "input.paired-alignment")
+            { <p>@Text["SurvivalRolesAlignment"]</p> }
+            else if (s.InputRole is { } role && s.Code is ("input.paired-shape" or "input.invalid-reference"))
+            { <p>@Text.Format(s.Code == "input.paired-shape" ? "SurvivalRoleShape" : "SurvivalRoleReference", role)</p> }
         }
         @if (!s.Busy && s.UnexpectedCellWarningCount > 0)
         {
@@ -224,13 +231,17 @@
         <span id="cancel-hint" hidden>@Text["CancelHint"]</span>
         @if (s.PreparedDocument is not null)
         {
-            <h4>Read-only result preview</h4>
-            @if (!s.IsScalarInput)
+            <h4>@(s.IsSurvivalInput ? Text["SurvivalResultPreview"] : "Read-only result preview")</h4>
+            @if (!s.IsScalarInput && !s.IsSurvivalInput)
             {
                 <ul>@foreach (var t in s.Tables.Take(64)) { <li>@t.Id: @t.Rows rows × @t.Columns columns</li> }</ul>
                 <dl>@foreach (var metric in s.Metrics.Take(12)) { <dt>@metric.Name</dt><dd>@metric.Value.ToString("G10", System.Globalization.CultureInfo.InvariantCulture)</dd> }</dl>
             }
-            @foreach (var table in s.ValueTables) { <PreparedTablePreview Table="table" Caption="@(s.IsScalarInput ? Text["SizingResultTable"] : null)" /> }
+            @foreach (var table in s.ValueTables)
+            {
+                <PreparedTablePreview Table="table" Caption="@(s.IsScalarInput ? Text["SizingResultTable"] :
+                    s.IsSurvivalInput && table.Caption.Length > 0 ? table.Caption : null)" />
+            }
             @if (s.AgreementWriteBlockReason is { } reason)
             { <p role="status">@(s.IsKendall ? Text["KendallWriteUnavailable"] : s.IsTheilSen ? Text["TheilSenPlotUnavailable"] : reason)</p> }
             @if (s.AgreementRunFaultMessage is { } failure) { <p role="alert">@failure</p> }
@@ -238,6 +249,11 @@
             {
                 @foreach (var warning in s.RankWarnings.Take(20))
                 { <p role="status">@Text.RankWarning(warning)</p> }
+            }
+            else if (s.IsSurvivalInput)
+            {
+                @foreach (var warning in s.SurvivalWarnings.Take(20))
+                { <p role="status">@Text.InputIssueMessage(warning.Code, warning.Message)</p> }
             }
             else
             {
@@ -256,7 +272,9 @@
                     <summary>@plot.Caption: @Text[availability]</summary>
                     <p>@description</p>
                     @if (chart is not null)
-                    { <img src="@chart.ImageSource" alt="@(s.IsRegressionModel ? chart.Description : chart.Caption)" style="max-width: 100%; height: auto;" /> }
+                    { <img src="@chart.ImageSource" alt="@(s.IsRegressionModel || s.IsSurvivalInput ? chart.Description : chart.Caption)" style="max-width: 100%; height: auto;" /> }
+                    else if (s.IsSurvivalInput)
+                    { <p>@Text["SurvivalPlotUnavailable"]</p> }
                     else if (s.UsesTypedInputPresentation && plot.Data is { Available: true })
                     { <p>@Text["BlockedPlotImageUnavailable"]</p> }
                     @if (plot.Data is { } data)
@@ -270,6 +288,10 @@
                             <p>@Text.Format("PairedBoxSummary", summary.LQuartile, summary.Median, summary.UQuartile,
                                 summary.LQuartile - group.LowerWhiskerLength, summary.UQuartile + group.UpperWhiskerLength,
                                 summary.SmallOutliers.Length + summary.LargeOutliers.Length)</p>
+                        }
+                        @if (s.SurvivalCurve(plot) is { } survivalCurve)
+                        {
+                            <SurvivalCurveInspection @key="plot" Series="survivalCurve.Geometry" />
                         }
                     }
                 </details>

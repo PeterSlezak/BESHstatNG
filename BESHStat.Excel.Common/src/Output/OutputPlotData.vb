@@ -111,6 +111,17 @@ Public NotInheritable Class OutputPlotData
             Return PortableOutputCodec.ReadSymmetryPlot(Payload)
         End Get
     End Property
+    Public ReadOnly Property KaplanMeier As KaplanMeierPlotArtifactData
+        Get
+            If Kind <> "kaplan-meier" OrElse Not TransportAvailable Then Return Nothing
+            Return PortableOutputCodec.ReadKaplanMeierArtifact(Payload, GeometryPayload)
+        End Get
+    End Property
+    Friend Shared Function FromKaplanMeier(plot As KaplanMeierCurvePayload, stratified As Boolean) As OutputPlotData
+        Dim payload = PortableOutputCodec.WriteKaplanMeier(plot.ToCoreData())
+        Dim presentation = PortableOutputCodec.WriteKaplanMeierPresentation(plot.Options, stratified)
+        Return New OutputPlotData("kaplan-meier", payload, presentation, True, "")
+    End Function
     Public ReadOnly Property PairedDifferences As PairedDifferencePlotData
         Get
             If Kind <> "paired-differences" OrElse Not TransportAvailable Then Return Nothing
