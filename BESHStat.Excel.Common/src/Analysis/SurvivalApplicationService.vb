@@ -284,7 +284,7 @@ Public NotInheritable Class SurvivalApplicationService
         Return issues
     End Function
 
-    Private Shared Function CategoryLabels(values As List(Of SpreadsheetCategoryValue)) As String()
+    Friend Shared Function CategoryLabels(values As List(Of SpreadsheetCategoryValue)) As String()
         Dim distinct = values.GroupBy(Function(value) value.Key, StringComparer.Ordinal).Select(Function(group) group.First()).ToArray()
         Dim displayCounts = distinct.GroupBy(Function(value) value.DisplayText, StringComparer.Ordinal).
             ToDictionary(Function(group) group.Key, Function(group) group.Count(), StringComparer.Ordinal)

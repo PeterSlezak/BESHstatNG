@@ -108,7 +108,8 @@ Friend NotInheritable Class LinearModelDesign
     End Function
 
     Friend Shared Sub CheckExpansion(spec As RegressionFormulaDesignSpec, options As SpreadsheetModelParseOptions,
-                                      factors As Dictionary(Of String, SpreadsheetModelCategoricalColumn))
+                                      factors As Dictionary(Of String, SpreadsheetModelCategoricalColumn),
+                                      Optional omitExtraCategoricalReference As Boolean = False)
         Dim width As Long = If(options.IncludeIntercept, 1, 0)
         For Each term In spec.ParsedTerms
             If term.Degree > 16 Then Throw New ArgumentException("Use polynomial powers up to 16 or supply precomputed predictor columns.")
@@ -118,7 +119,7 @@ Friend NotInheritable Class LinearModelDesign
                 If Not factors.TryGetValue(key, factor) Then Continue For
                 If factor.Levels.Count < 2 Then Throw New ArgumentException(
                     "Factor '" & factor.ColumnName & "' has fewer than two levels among complete observations.")
-                termWidth *= factor.Levels.Count - If(options.IncludeIntercept, 1, 0)
+                termWidth *= factor.Levels.Count - If(options.IncludeIntercept OrElse omitExtraCategoricalReference, 1, 0)
                 If termWidth > options.MaximumExpandedColumns Then Exit For
             Next
             width += termWidth

@@ -22,10 +22,10 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub Registry_CoversEveryImplementedDescriptorAndBothInputShapes()
         AnalysisHandlerRegistry.ValidateRegistrations(AnalysisCatalog.All, AnalysisHandlerRegistry.All)
-        Assert.AreEqual(96, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(98, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Select(Function(h) h.InputType).ToArray())
-        Assert.AreEqual(48, AnalysisCatalog.All.Count)
+        Assert.AreEqual(49, AnalysisCatalog.All.Count)
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
             AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.PairedTTest).Select(Function(h) h.InputType).ToArray())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
@@ -75,6 +75,12 @@ Public Class AnalysisHandlerRegistryTests
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(range)
         For Each descriptor As IAnalysisDescriptor In AnalysisCatalog.All
             Dim options As SpreadsheetAnalysisOptions = descriptor.CreateDefaultOptions()
+            If TypeOf options Is CoxAnalysisOptions Then
+                Dim source = CoxRanges()
+                CompareResults(SharedAnalysisApplicationService.Run(descriptor.Id, source, options),
+                    SharedAnalysisApplicationService.Run(descriptor.Id, AdmitCox(source, DirectCast(options, CoxAnalysisOptions)), options), descriptor.Id)
+                Continue For
+            End If
             If TypeOf options Is SurvivalAnalysisOptions Then
                 Dim source = SurvivalRanges()
                 CompareResults(SharedAnalysisApplicationService.Run(descriptor.Id, source, options),
@@ -198,6 +204,7 @@ Public Class AnalysisHandlerRegistryTests
             If descriptor.Id = AnalysisIds.BinomialGlm Then admitted = AdmitBinomial(BinomialRange())
             If descriptor.Id = AnalysisIds.GammaGlm Then admitted = AdmitGamma(GammaRange())
             If descriptor.Id = AnalysisIds.ZeroInflatedPoisson Then admitted = AdmitZip(ZipRange())
+            If descriptor.Id = AnalysisIds.CoxPh Then admitted = AdmitCox(CoxRanges(), DirectCast(descriptor.CreateDefaultOptions(), CoxAnalysisOptions))
             If TypeOf descriptor.CreateDefaultOptions() Is SurvivalAnalysisOptions Then
                 admitted = AdmitSurvival(DirectCast(descriptor.CreateDefaultOptions(), SurvivalAnalysisOptions))
             End If
@@ -209,6 +216,25 @@ Public Class AnalysisHandlerRegistryTests
             CompareResults(withNull, withDefaults, descriptor.Id)
         Next
     End Sub
+
+    Private Shared Function CoxRanges() As SpreadsheetRangeSetData
+        Dim data As New SpreadsheetRangeData With {.WorksheetName = "Source", .Address = "D8:F12",
+            .StartRow = 8, .StartColumn = 4, .RowCount = 5, .ColumnCount = 3}
+        data.Rows.Add(New List(Of SpreadsheetCellValue) From {
+            SpreadsheetCellValue.TextCell("Time"), SpreadsheetCellValue.TextCell("Status"), SpreadsheetCellValue.TextCell("X")})
+        For row As Integer = 0 To 3
+            data.Rows.Add(New List(Of SpreadsheetCellValue) From {
+                SpreadsheetCellValue.NumberCell(If(row < 2, 1, 2)), SpreadsheetCellValue.NumberCell(If(row < 2, 1, 0)),
+                SpreadsheetCellValue.NumberCell(row Mod 2)})
+        Next
+        Return New SpreadsheetRangeSetData With {.Ranges = New List(Of SpreadsheetRangeData) From {data}}
+    End Function
+
+    Private Shared Function AdmitCox(source As SpreadsheetRangeSetData, options As CoxAnalysisOptions) As PreparedCoxInput
+        Dim parsed = CoxApplicationService.Prepare(source, options)
+        Assert.IsTrue(parsed.Success)
+        Return parsed.Data
+    End Function
 
     Private Shared Function SurvivalRanges() As SpreadsheetRangeSetData
         Dim input As New SpreadsheetRangeData With {.WorksheetName = "Source", .Address = "D8:F13",
@@ -503,7 +529,7 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub DocumentationOnlyMethodsCannotDispatch()
         Assert.AreEqual(80, GeneratedMethodMetadata.All.Count)
-        Assert.AreEqual(48, AnalysisCatalog.All.Count)
+        Assert.AreEqual(49, AnalysisCatalog.All.Count)
         Dim docsOnly As AnalysisMethodMetadata = GeneratedMethodMetadata.All.First(Function(m) m.AnalysisId Is Nothing)
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         Assert.ThrowsException(Of NotSupportedException)(

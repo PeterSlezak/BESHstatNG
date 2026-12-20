@@ -18,6 +18,8 @@ public interface IGeeBackgroundExecution
         Task.FromResult(new GeeBackgroundResult("gee.worker.startup"));
     Task<GeeBackgroundResult> RunSurvivalAsync(string snapshot, CancellationToken cancellation) =>
         Task.FromResult(new GeeBackgroundResult("gee.worker.startup"));
+    Task<GeeBackgroundResult> RunCoxAsync(string snapshot, CancellationToken cancellation) =>
+        Task.FromResult(new GeeBackgroundResult("gee.worker.startup"));
 }
 
 public sealed record GeeBackgroundResult(string Code, OutputDocument? Document = null);
@@ -42,6 +44,9 @@ internal sealed class GeeBackgroundExecution(IServiceProvider services) : IGeeBa
         RunWorkerAsync(snapshot, "blocked", cancellation);
     public Task<GeeBackgroundResult> RunSurvivalAsync(string snapshot, CancellationToken cancellation) =>
         RunWorkerAsync(snapshot, "survival", cancellation);
+
+    public Task<GeeBackgroundResult> RunCoxAsync(string snapshot, CancellationToken cancellation) =>
+        RunWorkerAsync(snapshot, "cox", cancellation);
 
     private async Task<GeeBackgroundResult> RunWorkerAsync(string snapshot, string workflow, CancellationToken cancellation)
     {
@@ -74,7 +79,9 @@ internal sealed class GeeBackgroundExecution(IServiceProvider services) : IGeeBa
                 try
                 {
                     var document = PortableOutputCodec.ReadDocument(wire);
-                    if (!reply.Fitted && document.Artifacts.Any(a => a is OutputTableArtifact)) return new("gee.worker.protocol");
+                    if (!reply.Fitted && document.Artifacts.Any(a => a is OutputTableArtifact) &&
+                        (workflow != "cox" || !CoxWorkerContract.IsPreflightDocument(document)))
+                        return new("gee.worker.protocol");
                     return new(reply.Code, document);
                 }
                 catch (FormatException) { return new("gee.worker.protocol"); }

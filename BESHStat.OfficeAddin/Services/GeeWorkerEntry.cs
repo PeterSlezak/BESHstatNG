@@ -92,6 +92,24 @@ internal static partial class GeeWorkerEntry
         return PortableOutputCodec.WriteDocument(document);
     }
 
+    [JSExport]
+    internal static string RunCox(string wire)
+    {
+        CoxWorkerRequest request;
+        try { request = CoxWorkerContract.Decode(wire); }
+        catch (JsonException) { return string.Empty; }
+
+        var preceding = CoreServices.Logger;
+        var signal = new FitSignal("COX.Fit start.", "GLM.Fit completed.");
+        CoreServices.Logger = signal;
+        try { return PortableOutputCodec.WriteDocument(CoxWorkerContract.Compute(request)); }
+        finally
+        {
+            signal.Complete();
+            CoreServices.Logger = preceding;
+        }
+    }
+
     [JSImport("fitEntered", "beshstat.gee.worker")]
     private static partial void FitEntered();
 
@@ -100,12 +118,26 @@ internal static partial class GeeWorkerEntry
 
     private sealed class FitSignal(string start, string end) : IAppLogger
     {
+        private bool hasEntered;
+        private bool hasFinished;
+
         public FitSignal(string fitName = "GEE") : this(fitName + ".Fit start.", fitName + ".Fit completed.") { }
 
         public void Debug(string message)
         {
-            if (message.StartsWith(start, StringComparison.Ordinal)) FitEntered();
-            else if (message.StartsWith(end, StringComparison.Ordinal)) FitFinished();
+            if (message.StartsWith(start, StringComparison.Ordinal))
+            {
+                hasEntered = true;
+                FitEntered();
+            }
+            else if (message.StartsWith(end, StringComparison.Ordinal)) Complete();
+        }
+
+        public void Complete()
+        {
+            if (!hasEntered || hasFinished) return;
+            hasFinished = true;
+            FitFinished();
         }
 
         public void Info(string message) { }

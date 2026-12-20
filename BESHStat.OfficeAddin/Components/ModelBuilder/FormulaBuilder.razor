@@ -1,30 +1,35 @@
-<label for="@ElementId("formula-manual")"><input id="@ElementId("formula-manual")" type="checkbox" checked="@Draft.ManualFormula" @onchange="e => Draft.ManualFormula = e.Value is true" /> Edit RHS manually</label>
-<p>Response and intercept are separate. Use relative letters A/B or single-quoted column names, for example 'Dose' + factor('Treatment', ref=1). Core supports interactions using : and numeric polynomial terms using ^. No y ~ x or +/− 1.</p>
+<label for="@ElementId("formula-manual")"><input id="@ElementId("formula-manual")" type="checkbox" checked="@Draft.ManualFormula" @onchange="e => Draft.ManualFormula = e.Value is true" /> @(Text?["CoxManualFormula"] ?? "Edit RHS manually")</label>
+<p>@(Text?["CoxFormulaHint"] ?? "Response and intercept are separate. Use relative letters A/B or single-quoted column names, for example 'Dose' + factor('Treatment', ref=1). Core supports interactions using : and numeric polynomial terms using ^. No y ~ x or +/− 1.")</p>
 @if (Draft.ManualFormula)
 {
-    <label for="@ElementId("formula-rhs")">Formula right-hand side</label>
+    <label for="@ElementId("formula-rhs")">@(Text?["CoxFormulaRhs"] ?? "Formula right-hand side")</label>
     <textarea id="@ElementId("formula-rhs")" maxlength="2048" value="@Draft.FormulaText" @oninput="e => Draft.FormulaText = e.Value as string ?? string.Empty" aria-describedby="@ElementId("formula-sync")"></textarea>
-    <p id="@ElementId("formula-sync")">Manual text is retained separately from the visual terms. Switching back restores the visual draft; manual text is never parsed or rewritten by the UI. Relative A/B letters refer to the selected predictor list.</p>
+    <p id="@ElementId("formula-sync")">@(Text?["CoxFormulaSync"] ?? "Manual text is retained separately from the visual terms. Switching back restores the visual draft; manual text is never parsed or rewritten by the UI. Relative A/B letters refer to the selected predictor list.")</p>
 }
 else
 {
-    <p>Without explicit terms, all selected predictors become main effects. Once terms are added, only listed terms are used.</p>
-    <label for="@ElementId("term-kind")">Term type</label>
-    <select id="@ElementId("term-kind")" @bind="kind"><option value="Main">Main effect</option><option value="Interaction">Interaction</option><option value="Polynomial">Polynomial power</option></select>
-    <ColumnRoleEditor Id="@ElementId("term-first")" Label="Term variable" Columns="Predictors" @bind-Value="first" />
-    @if (kind == SpecificationTermKind.Interaction) { <ColumnRoleEditor Id="@ElementId("term-second")" Label="Interaction variable" Columns="Predictors" @bind-Value="second" /> }
-    @if (kind == SpecificationTermKind.Polynomial) { <label for="@ElementId("term-degree")">Power (2–6)</label><input id="@ElementId("term-degree")" type="number" min="2" max="6" @bind="degree" /> }
-    <button type="button" disabled="@(first < 0 || Draft.Terms.Count >= 32 || kind == SpecificationTermKind.Interaction && (second < 0 || first == second) || kind == SpecificationTermKind.Polynomial && (degree < 2 || degree > 6 || Draft.Factors.Contains(first)))" @onclick="Add">Add term</button>
-    <ol aria-label="Visual formula terms">
+    <p>@(Text?["CoxTermHint"] ?? "Without explicit terms, all selected predictors become main effects. Once terms are added, only listed terms are used.")</p>
+    <label for="@ElementId("term-kind")">@(Text?["CoxTermType"] ?? "Term type")</label>
+    <select id="@ElementId("term-kind")" @bind="kind">
+        <option value="Main">@(Text?["CoxTermMain"] ?? "Main effect")</option>
+        <option value="Interaction">@(Text?["CoxTermInteraction"] ?? "Interaction")</option>
+        <option value="Polynomial">@(Text?["CoxTermPower"] ?? "Polynomial power")</option>
+    </select>
+    <ColumnRoleEditor Id="@ElementId("term-first")" Label="@(Text?["CoxTermVariable"] ?? "Term variable")" Columns="Predictors" @bind-Value="first" Text="Text" />
+    @if (kind == SpecificationTermKind.Interaction) { <ColumnRoleEditor Id="@ElementId("term-second")" Label="@(Text?["CoxTermSecondVariable"] ?? "Interaction variable")" Columns="Predictors" @bind-Value="second" Text="Text" /> }
+    @if (kind == SpecificationTermKind.Polynomial) { <label for="@ElementId("term-degree")">@(Text?["CoxTermDegree"] ?? "Power (2–6)")</label><input id="@ElementId("term-degree")" type="number" min="2" max="6" @bind="degree" /> }
+    <button type="button" disabled="@(first < 0 || Draft.Terms.Count >= 32 || kind == SpecificationTermKind.Interaction && (second < 0 || first == second) || kind == SpecificationTermKind.Polynomial && (degree < 2 || degree > 6 || Draft.Factors.Contains(first)))" @onclick="Add">@(Text?["CoxTermAdd"] ?? "Add term")</button>
+    <ol aria-label="@(Text?["CoxTermList"] ?? "Visual formula terms")">
         @for (var i = 0; i < Draft.Terms.Count; i++)
-        { var index = i; <li>@Draft.TermCaption(Draft.Terms[i], Columns) <button type="button" aria-label="@($"Remove term {i + 1}")" @onclick="() => Draft.RemoveTerm(index)">Remove</button></li> }
+        { var index = i; <li>@Draft.TermCaption(Draft.Terms[i], Columns) <button type="button" aria-label="@(Text?.Format("CoxTermRemoveEntry", i + 1) ?? $"Remove term {i + 1}")" @onclick="() => Draft.RemoveTerm(index)">@(Text?["CoxTermRemove"] ?? "Remove")</button></li> }
     </ol>
-    <p>RHS: <code id="@ElementId("visual-rhs")">@Draft.Rhs(Columns)</code></p>
+    <p>@(Text?["CoxFormulaRhs"] ?? "RHS:") <code id="@ElementId("visual-rhs")">@Draft.Rhs(Columns)</code></p>
 }
 @code {
     [Parameter, EditorRequired] public SpecificationDraft Draft { get; set; } = default!;
     [Parameter] public IReadOnlyList<SpecificationColumn> Columns { get; set; } = [];
     [Parameter] public string? IdPrefix { get; set; }
+    [Parameter] public OfficeStrings? Text { get; set; }
     private string ElementId(string name) => IdPrefix is null ? name : IdPrefix + "-" + name;
     private IReadOnlyList<SpecificationColumn> Predictors => Columns.Where(c => Draft.Predictors.Contains(c.Index)).ToArray();
     private SpecificationTermKind kind;

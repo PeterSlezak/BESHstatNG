@@ -3,14 +3,83 @@
 **Includes:** Cox proportional hazards model, tie handling (Breslow, Efron, Exact), categorical factors, polynomial terms, continuous and categorical-factor interactions, user-selected hazard-ratio confidence level (default 95%), optional starting values for the optimizer, robust variance (optional), residuals + PH score test (optional), baseline + adjusted survival curves.  
 **Purpose:** Fit a proportional hazards model to time-to-event data and report hazard ratios with diagnostics.
 
-## Office add-in availability
+## Office workflow
 
-Cox regression is currently available through Windows Excel-DNA. The Office add-in
-has no enabled Cox analysis screen. Excel Online and Mac desktop operation are not
-verified. Screenshots below remain historical Windows images; no new native UI,
-workbook-placement or rendered-chart evidence was produced by the extraction.
+Open **Analyse → Survival → Cox proportional hazards**. Select a worksheet range
+with time, status, predictors and optional strata in separate columns. Choose the
+roles, then define the predictor effects. Office offers reference-coded factors,
+continuous effects and interactions. There is no fitted intercept.
 
-## Current workflow boundaries and limitations
+Enter **1 for an event** and **0 for right censoring**. Times can equal zero.
+An observation is in its stratum's risk set at an event time when its follow-up
+is at least that time. A censor at the same time therefore contributes to the
+risk set. Office uses exact numeric equality to determine ties. Missing values
+exclude the entire row when the exclusion policy allows it. The report retains
+physical worksheet row numbers and counts the exclusions.
+
+Strata define separate risk sets and baseline hazards. Predictors share one
+coefficient vector across all strata. For a continuous main effect, the hazard
+ratio describes a one-unit increase holding the other fitted columns fixed.
+For a factor main effect it compares the named level with its reference level.
+When the model contains interactions, the combined effect depends on the
+interacting values.
+
+The initial tie method is Breslow. Efron adjusts the risk sums across tied
+failures, and Exact uses the conditional likelihood over subsets of the risk
+set. The default alpha is .05 unless the Office preference supplies a different
+default. The initial limits are 50 iterations and a log-likelihood tolerance of
+`1e-6`. Optional starting values follow the displayed expanded coefficient order.
+They initialize the optimizer at the supplied coefficients.
+
+Model-based inference uses the fitted information matrix. Robust inference
+uses the native sandwich calculation for supported tie methods. Its standard
+errors and intervals can differ, while the partial likelihood uses the
+selected tie method in either case. Exact supports model-based inference.
+The results identify the variance basis, confidence level and available
+diagnostic tables. Observation residuals carry worksheet rows. Schoenfeld
+residuals use event rows and one column per expanded coefficient when those
+values can be identified. The native PH score diagnostic has its own method
+and availability.
+
+The results distinguish invalid input from an unsuccessful fit and report
+the fit status alongside any available descriptive information. A failed
+fit cannot be written. For a successful fit, **Write** inspects the chosen
+destination before asking for consent. Changing the destination keeps the fit
+and requires a new inspection. Changing the source or model requires a new run.
+
+### Worked controls
+
+For control A, enter the following data with headers. Select X as a continuous
+predictor and Stratum as the stratum role. With model-based variance, each tie
+method gives a coefficient of `ln(2)`, a hazard ratio of 2 and a variance of 1.5.
+Removing the stratum role changes the risk sets and fitted log likelihood from
+about −1.90954 to −3.70130. The coefficient is the same in this particular example.
+
+| Time | Status | X | Stratum |
+|---:|---:|---:|:---|
+| 1 | 1 | 1 | A |
+| 2 | 0 | 0 | A |
+| 3 | 1 | 1 | B |
+| 4 | 0 | 0 | B |
+| 5 | 1 | 0 | C |
+| 6 | 0 | 1 | C |
+
+For control B, select X as the only predictor and request model-based
+covariance. The coefficient is zero and the hazard ratio is 1. The variance
+is 2 under Breslow and Efron and 3 under Exact.
+
+| Time | Status | X |
+|---:|---:|---:|
+| 1 | 1 | 0 |
+| 1 | 1 | 1 |
+| 2 | 0 | 0 |
+| 2 | 0 | 1 |
+
+Run the examples with the [R script](../assets/data/cox-worked.R) or the
+[Python risk-set calculation](../assets/data/cox-worked.py). The R example
+disables automatic merging of near-equal times.
+
+## Windows workflow boundaries and limitations
 
 Use finite nonnegative time and exact **0 = censored / 1 = event** status. Only raw
 predictors needed by the selected effects are imported. The shared effect builder
@@ -23,7 +92,10 @@ Stratification keeps separate baselines in Core's first-seen stratum order. The
 raw-matrix/UDF importer supports text strata, but the shipping GUI acquisition uses a
 different default character-column policy and can exclude nonnumeric strata. This
 existing discrepancy is retained pending input/native validation; numeric strata and
-worksheet-row alignment are not silently recoded. UDF array positions are not proof
+worksheet-row alignment retain the native acquisition behavior. The Windows
+stratified importer can round adjacent floating-point times through a text
+conversion. Such times can tie in Windows and remain distinct in Office.
+UDF array positions are not proof
 of original worksheet coordinates. Missing predictors exclude the complete row.
 
 The form creates a new workbook, then writes **Cox Regression**, **Adjusted Curves**
@@ -38,9 +110,9 @@ Adjusted survival uses the first baseline stratum by default and
 `S0(t) ^ exp(sum(beta * covariate))`. Editable cells, Excel formulas/comments, changing
 the selected stratum/time axis and native chart series remain Windows operations.
 Portable curve payloads describe those inputs; they do not execute workbook formulas.
-A stratum with no events can trigger an existing Core baseline fault. Nonconvergence,
-singular/separated designs and undefined statistics must be reviewed as actual engine
-outcomes, not evidence of a successful fit or valid inference.
+An event-free stratum contributes no information to the partial likelihood.
+Singular or separated designs can produce undefined inference. Check the fit
+status and the availability of the statistics before interpreting estimates.
 
 
 ---
@@ -229,7 +301,7 @@ Implementation details:
 - The linear system \(H\,\Delta = U\) is solved using a **QR-based solver**.
 - If **Initial parameter values** are supplied in the dialog, they are used as the optimizer starting point; otherwise fitting starts at \(\beta=0\).
 - A **step-halving line search** is applied if \(\ell(\beta_{new})\) decreases.
-- Convergence is declared when the absolute change in log-likelihood is \(\le \varepsilon\), or when the maximum iteration count is reached.
+- The optimizer checks the change in log-likelihood against \(\varepsilon\) and stops when the iteration budget is exhausted. An exhausted budget is a separate fit outcome.
 
 ---
 

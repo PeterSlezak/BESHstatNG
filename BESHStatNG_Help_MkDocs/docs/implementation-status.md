@@ -4,6 +4,8 @@
 
 **Office survival workflows integrated.** Kaplan–Meier and weighted log-rank use the shared survival engine and support consented worksheet output. Debug verification ran the Office WASM worker against a simulated workbook in Chromium and exercised the compiled Windows adapter and worksheet functions. [Kaplan–Meier](methods/kaplan-meier-plot.md) · [Log-rank](methods/logrank-test.md)
 
+**Cox proportional hazards review candidate.** Office uses the shared Cox fitter with right censoring, optional strata and Breslow, Efron or Exact ties. The candidate adds one analysis ID and two typed Run registrations. Acceptance and integration are separate. [Cox regression](methods/cox-regression.md)
+
 **Office ZIP integrated.** The original 06.09 campaign ended CLOSED_BY_OWNER_INCOMPLETE. Peter accepted the subsequently restored Office ZIP workflow with its documented convergence limitation. On ill-conditioned data, ZIP may fail to converge or may report convergence with unstable estimates. Detected failures still block unsafe writes. [Office ZIP workflow](methods/zero-inflated-poisson-office.md).
 
 Phase 06 closure evidence includes 627 focused Debug passes and 128 Node passes. Chromium ran the production Debug WASM worker against a simulated workbook. The earlier full regression run belongs to 06.11 and retains the 13 inherited Common failures. The historical Stage 3.04 inventory discrepancy remains recorded. Live Excel-DNA, genuine Office and Excel Online in Edge were NOT_RUN. Mac was UNOBSERVED.

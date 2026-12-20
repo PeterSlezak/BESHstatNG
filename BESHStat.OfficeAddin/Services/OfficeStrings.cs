@@ -72,6 +72,7 @@ public sealed class OfficeStrings : IDisposable
             fallback.StartsWith(excelErrorPrefix, StringComparison.Ordinal) && fallback.EndsWith(").", StringComparison.Ordinal))
             return Format("SurvivalWorksheetError", fallback[excelErrorPrefix.Length..^2]);
         if (!code.StartsWith("blocks.", StringComparison.Ordinal) && !code.StartsWith("survival.", StringComparison.Ordinal) &&
+            !code.StartsWith("cox.", StringComparison.Ordinal) &&
             code != "transport.rows-excluded") return GeeIssue(code, fallback);
         var translated = this[code];
         return translated == code ? fallback : translated;
@@ -107,6 +108,7 @@ public sealed class OfficeStrings : IDisposable
         AnalysisIds.ZeroInflatedPoisson => this["ZipTitle"],
         AnalysisIds.KaplanMeier => this["SurvivalKaplanMeier"],
         AnalysisIds.SurvivalLogRank => this["SurvivalLogRank"],
+        AnalysisIds.CoxPh => this["CoxTitle"],
         AnalysisIds.Friedman => this["FriedmanTest"],
         AnalysisIds.SampleSizePairedTTest => this["SizingPairedT"],
         AnalysisIds.SampleSizeUnpairedTTest => this["SizingUnpairedT"],
@@ -198,6 +200,12 @@ public sealed class OfficeStrings : IDisposable
         "zero-inflated-poisson.worker.timeout" => "ZipWorkerTimeout",
         "zero-inflated-poisson.worker.input-budget" => "ZipWorkerBudget",
         ZeroInflatedPoissonResult.UnsafeWriteCode => "ZipFitHeld",
+        CoxAnalysisResult.UnsafeWriteCode => CoxAnalysisResult.UnsafeWriteCode,
+        "cox.worker.startup" or "cox.worker.version" => "AnalysisWorkerStartup",
+        "cox.worker.timeout" => "CoxWorkerTimeout",
+        "cox.worker.busy" => "Wait",
+        "cox.worker.input-budget" => "CoxWorkerBudget",
+        _ when code.StartsWith("cox.worker.", StringComparison.Ordinal) => "AnalysisWorkerFailure",
         _ when code.StartsWith("zero-inflated-poisson.worker.", StringComparison.Ordinal) => "ZipWorkerFailed",
         "negative-binomial-2.worker.timeout" => "NegativeBinomial2WorkerTimeout",
         "negative-binomial-2.worker.version" => "GeeWorkerVersion",

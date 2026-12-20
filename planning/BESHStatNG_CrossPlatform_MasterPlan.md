@@ -1180,7 +1180,7 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 | Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
 |---|---|---|---|---|
 | **07.01** **✓** | Kaplan–Meier and log-rank workflow | 01.06,04.04 | Accepted and integrated. Verified censoring, ties, stratified testing, survival tables and curve payloads. | Medium |
-| **07.02** | Cox PH model and censor/strata options | 07.01,06.01 | Breslow/Efron/Exact; residual/failure parity → Same estimates and diagnostics | High |
+| **07.02** | Cox PH model and censor/strata options | 07.01,06.01 | Office review candidate. Breslow, Efron and Exact use the shared fitter with right censoring and strata. Estimate, diagnostic and failed-fit checks govern report and write availability. [Architecture](../docs/architecture/cox-office-workflow.md) | High |
 | **07.03** | MMRM covariance and repeated-measure model workflow | 01.06,04.05,03.03 | UN/CS/AR1/HCS etc; KR/Satt; LS means → Covariance/inference/diagnostics preserved | High |
 | **07.04** | LMM random-effects/fit and inference workflow | 07.03 | Random terms, REML/ML, KR/Satt/BW → Formula, estimates, diagnostics parity | High |
 | **07.05** | Mixed/survival post-estimation and model diagnostics | 07.02-07.04,06.06 | Survival curve, contrasts, LS means, fitted IDs → No host-specific inference calculation | High |

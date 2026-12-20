@@ -55,6 +55,7 @@ public sealed class AnalysisEditorRegistry
         Register<ZeroInflatedPoissonAnalysisOptions, ZeroInflatedPoissonOptionDraft, ZeroInflatedPoissonEditor>("regression.zero-inflated-poisson.options.v1", o => new(o));
         Register<SurvivalAnalysisOptions, SurvivalOptionDraft, SurvivalEditor>("survival.kaplan-meier.options.v1", o => new(o));
         Register<SurvivalAnalysisOptions, SurvivalOptionDraft, SurvivalEditor>("survival.logrank.options.v1", o => new(o));
+        Register<CoxAnalysisOptions, CoxOptionDraft, CoxEditor>("survival.cox-ph.options.v1", o => new(o));
         Register<FriedmanAnalysisOptions, FriedmanOptionDraft, FriedmanEditor>("nonparametric.friedman.options.v1", o => new(o));
         Register<TwoByTwoAnalysisOptions, TwoByTwoOptionDraft, TwoByTwoEditor>("contingency.two-by-two.options.v1", o => new(o));
         Register<ProportionsAnalysisOptions, ProportionsOptionDraft, ProportionsEditor>("contingency.proportions.options.v1", o => new(o));
@@ -101,6 +102,7 @@ public sealed class AnalysisEditorRegistry
         if (descriptor.OptionsType == typeof(GammaGlmAnalysisOptions) && descriptor.Id != AnalysisIds.GammaGlm) return null;
         if (descriptor.OptionsType == typeof(NegativeBinomial2AnalysisOptions) && descriptor.Id != AnalysisIds.NegativeBinomial2) return null;
         if (descriptor.OptionsType == typeof(ZeroInflatedPoissonAnalysisOptions) && descriptor.Id != AnalysisIds.ZeroInflatedPoisson) return null;
+        if (descriptor.OptionsType == typeof(CoxAnalysisOptions) && descriptor.Id != AnalysisIds.CoxPh) return null;
         if (!registrations.TryGetValue((descriptor.OptionsSchemaId, descriptor.OptionsType), out var registration)) return null;
         try {
             var editor = registration.Create(descriptor.CreateDefaultOptions());

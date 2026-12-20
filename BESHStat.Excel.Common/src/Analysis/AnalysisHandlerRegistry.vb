@@ -270,6 +270,10 @@ Imports System.Threading
                 SurvivalPreparedHandler(AnalysisIds.KaplanMeier, SpreadsheetAnalysisKind.KaplanMeier, SurvivalAnalysisMode.KaplanMeier),
                 SurvivalRangeHandler(AnalysisIds.SurvivalLogRank, SpreadsheetAnalysisKind.SurvivalLogRank, SurvivalAnalysisMode.LogRank),
                 SurvivalPreparedHandler(AnalysisIds.SurvivalLogRank, SpreadsheetAnalysisKind.SurvivalLogRank, SurvivalAnalysisMode.LogRank),
+                New TypedAnalysisHandler(Of SpreadsheetRangeSetData, CoxAnalysisOptions, CoxAnalysisResult)(
+                    AnalysisIds.CoxPh, AddressOf CoxApplicationService.RunRangeSet, AddressOf WrapCox),
+                New TypedAnalysisHandler(Of PreparedCoxInput, CoxAnalysisOptions, CoxAnalysisResult)(
+                    AnalysisIds.CoxPh, AddressOf CoxApplicationService.Run, AddressOf WrapCox),
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, FriedmanAnalysisOptions, FriedmanAnalysisResult)(
                     AnalysisIds.Friedman, Function(input, options, cancellation) RunRegisteredFriedman(PrepareBlocks(input, cancellation), options, cancellation), AddressOf WrapFriedman),
                 New TypedAnalysisHandler(Of BlockedSubjectPreparation, FriedmanAnalysisOptions, FriedmanAnalysisResult)(
@@ -560,6 +564,11 @@ Imports System.Threading
         Private Shared Function WrapSurvival(kind As SpreadsheetAnalysisKind, detail As SurvivalAnalysisResult) As SpreadsheetAnalysisResult
             Return New SpreadsheetAnalysisResult(kind, detail.Document.Tables.Select(Function(table) table.Model).ToList(),
                 New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Document.Warnings)
+        End Function
+
+        Private Shared Function WrapCox(detail As CoxAnalysisResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.CoxPh, detail.Tables.Select(Function(table) table.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail)
         End Function
 
         Private Shared Function WrapFriedman(detail As FriedmanAnalysisResult) As SpreadsheetAnalysisResult

@@ -901,4 +901,85 @@
   <data name="survival.median.limit.unavailable" xml:space="preserve"><value>Median confidence limits without a supported Greenwood crossing are unavailable.</value></data>
   <data name="survival.median.crossing.unavailable" xml:space="preserve"><value>A median is unavailable because rounding can change the first crossing of 0.5.</value></data>
   <data name="SurvivalPooledCurve" xml:space="preserve"><value>Observed curves pooled within groups</value></data>
+  <data name="CoxTitle" xml:space="preserve"><value>Cox proportional hazards</value></data>
+  <data name="CoxTime" xml:space="preserve"><value>Follow-up time column</value></data>
+  <data name="CoxStatus" xml:space="preserve"><value>Status column (1 = event, 0 = censored)</value></data>
+  <data name="CoxStratum" xml:space="preserve"><value>Stratum column (optional)</value></data>
+  <data name="CoxTimeHint" xml:space="preserve"><value>Use finite numbers greater than or equal to zero in the same time units.</value></data>
+  <data name="CoxStrataHint" xml:space="preserve"><value>Each stratum has its own risk sets and baseline hazard. Coefficients are shared across strata.</value></data>
+  <data name="CoxPredictorHint" xml:space="preserve"><value>Select continuous predictors and categorical factors. The Cox model has no fitted intercept.</value></data>
+  <data name="CoxRangeHint" xml:space="preserve"><value>Use one rectangle containing time, status, predictors and any stratum column. Read the range to choose the roles.</value></data>
+  <data name="CoxValidate" xml:space="preserve"><value>Read or validate Cox data</value></data>
+  <data name="CoxTerms" xml:space="preserve"><value>Predictor terms and interactions</value></data>
+  <data name="CoxTies" xml:space="preserve"><value>Method for tied event times</value></data>
+  <data name="CoxExact" xml:space="preserve"><value>Exact</value></data>
+  <data name="CoxVariance" xml:space="preserve"><value>Variance basis</value></data>
+  <data name="CoxModelVariance" xml:space="preserve"><value>Model-based</value></data>
+  <data name="CoxRobustVariance" xml:space="preserve"><value>Robust sandwich</value></data>
+  <data name="CoxAlphaInvalid" xml:space="preserve"><value>Enter a finite number between 0 and 1, using a decimal point.</value></data>
+  <data name="CoxResiduals" xml:space="preserve"><value>Residual tables</value></data>
+  <data name="CoxPHScore" xml:space="preserve"><value>Native PH time-trend diagnostic</value></data>
+  <data name="CoxExactAvailability" xml:space="preserve"><value>Exact ties support model-based inference. Robust variance, residual tables and the native PH time-trend diagnostic are unavailable for Exact.</value></data>
+  <data name="CoxRobustAvailability" xml:space="preserve"><value>The native PH time-trend diagnostic requires model-based variance.</value></data>
+  <data name="CoxPHAvailability" xml:space="preserve"><value>The native PH time-trend diagnostic requires positive, distinct event times and model-based variance.</value></data>
+  <data name="CoxFitOptions" xml:space="preserve"><value>Iteration settings and coefficient starts</value></data>
+  <data name="CoxIterations" xml:space="preserve"><value>Maximum iterations</value></data>
+  <data name="CoxIterationsInvalid" xml:space="preserve"><value>Enter an integer from 1 to 1,000,000.</value></data>
+  <data name="CoxEpsilon" xml:space="preserve"><value>Convergence epsilon</value></data>
+  <data name="CoxEpsilonInvalid" xml:space="preserve"><value>Enter a finite positive tolerance, using a decimal point.</value></data>
+  <data name="CoxStarts" xml:space="preserve"><value>Starting coefficients (optional)</value></data>
+  <data name="CoxStartsHint" xml:space="preserve"><value>Validate with this field blank to see the expanded coefficient order. Enter one finite number per coefficient, with commas between numbers and a decimal point. Leave blank for zero starts.</value></data>
+  <data name="CoxStartsInvalid" xml:space="preserve"><value>Enter finite numbers separated by commas.</value></data>
+  <data name="CoxCoefficientOrder" xml:space="preserve"><value>Validated coefficient order</value></data>
+  <data name="CoxIterationDetails" xml:space="preserve"><value>Iteration details table</value></data>
+  <data name="CoxDesignSummary" xml:space="preserve"><value>Included observations {0}, design rank {1}, excluded rows {2}.</value></data>
+  <data name="CoxWorkerTimeout" xml:space="preserve"><value>The Cox calculation reached its time limit. Reduce the data range or expanded predictor count and retry.</value></data>
+  <data name="CoxWorkerBudget" xml:space="preserve"><value>The Cox input is too large to send to the background calculation. Use a smaller range and validate again.</value></data>
+  <data name="CoxNoColumn" xml:space="preserve"><value>None</value></data>
+  <data name="CoxSelectColumn" xml:space="preserve"><value>Select a column</value></data>
+  <data name="CoxFactors" xml:space="preserve"><value>Categorical factors</value></data>
+  <data name="CoxFactorsHint" xml:space="preserve"><value>Select every factor as a predictor as well. Text, numeric and logical levels retain distinct identities.</value></data>
+  <data name="CoxFactorsRole" xml:space="preserve"><value>Select each factor as a predictor, or remove its factor role.</value></data>
+  <data name="CoxFactorsMapping" xml:space="preserve"><value>Validate first to see the level codes. Numeric levels retain their values and logical levels use 0 and 1. Text or mixed levels receive codes in worksheet order before exclusions, so the retained codes can have gaps.</value></data>
+  <data name="CoxFactorReference" xml:space="preserve"><value>Reference code for {0}</value></data>
+  <data name="CoxUnselectedVariable" xml:space="preserve"><value>Unselected variable</value></data>
+  <data name="CoxFactorReferenceHint" xml:space="preserve"><value>Leave blank for the default reference. Choose an explicit code from the retained levels.</value></data>
+  <data name="CoxFactorLevels" xml:space="preserve"><value>Last validation found {0} levels. Open the design details to see their codes and labels.</value></data>
+  <data name="CoxManualFormula" xml:space="preserve"><value>Edit formula manually</value></data>
+  <data name="CoxFormulaHint" xml:space="preserve"><value>Use relative letters A/B or single-quoted predictor names. Use : for interactions and ^ for numeric polynomial terms.</value></data>
+  <data name="CoxFormulaRhs" xml:space="preserve"><value>Right-hand side of the formula</value></data>
+  <data name="CoxFormulaSync" xml:space="preserve"><value>Relative letters refer to the selected predictors. The visual builder retains its own terms when you edit the formula manually.</value></data>
+  <data name="CoxTermHint" xml:space="preserve"><value>Without explicit terms, each selected predictor enters as a main effect. If you add terms, include every selected predictor in at least one term.</value></data>
+  <data name="CoxTermType" xml:space="preserve"><value>Term type</value></data>
+  <data name="CoxTermMain" xml:space="preserve"><value>Main effect</value></data>
+  <data name="CoxTermInteraction" xml:space="preserve"><value>Interaction</value></data>
+  <data name="CoxTermPower" xml:space="preserve"><value>Polynomial power</value></data>
+  <data name="CoxTermVariable" xml:space="preserve"><value>Term variable</value></data>
+  <data name="CoxTermSecondVariable" xml:space="preserve"><value>Interaction variable</value></data>
+  <data name="CoxTermDegree" xml:space="preserve"><value>Power (2–6)</value></data>
+  <data name="CoxTermAdd" xml:space="preserve"><value>Add term</value></data>
+  <data name="CoxTermList" xml:space="preserve"><value>Selected formula terms</value></data>
+  <data name="CoxTermRemoveEntry" xml:space="preserve"><value>Remove term {0}</value></data>
+  <data name="CoxTermRemove" xml:space="preserve"><value>Remove</value></data>
+  <data name="cox.unsafe-write" xml:space="preserve"><value>Writing is unavailable for this Cox fit. Review the fit status and diagnostic messages.</value></data>
+  <data name="cox.time" xml:space="preserve"><value>Follow-up time must be finite and at least zero.</value></data>
+  <data name="cox.status" xml:space="preserve"><value>Use exactly 1 for an event and 0 for censoring.</value></data>
+  <data name="cox.roles" xml:space="preserve"><value>Select distinct columns for time, status, predictors and any stratum.</value></data>
+  <data name="cox.exact-diagnostics" xml:space="preserve"><value>Exact ties do not support robust variance, residual tables or the native PH diagnostic.</value></data>
+  <data name="cox.starts.count" xml:space="preserve"><value>Enter one starting value for each expanded coefficient, in the displayed order.</value></data>
+  <data name="cox.fit.NoEvents" xml:space="preserve"><value>The retained sample contains no events. Cox coefficients are unavailable.</value></data>
+  <data name="cox.fit.NoInformation" xml:space="preserve"><value>The event risk sets contain no within-stratum predictor information for these ties.</value></data>
+  <data name="cox.fit.NonEstimable" xml:space="preserve"><value>The expanded effects are rank deficient within the event risk sets, or the fitted likelihood failed its null-model check.</value></data>
+  <data name="cox.fit.SingularInformation" xml:space="preserve"><value>The fitted information or selected covariance does not support finite positive standard errors.</value></data>
+  <data name="cox.fit.Overflow" xml:space="preserve"><value>The Cox calculation exceeded finite numeric precision. Check predictor scales and starting values.</value></data>
+  <data name="cox.fit.MonotoneLikelihood" xml:space="preserve"><value>An expanded coefficient has a monotone likelihood direction. The selected design has no finite maximum.</value></data>
+  <data name="cox.fit.IterationLimit" xml:space="preserve"><value>The Cox optimizer reached the iteration limit before convergence. Inference is unavailable.</value></data>
+  <data name="cox.fit.InvalidStart" xml:space="preserve"><value>The starting coefficients do not give a finite initial partial log likelihood.</value></data>
+  <data name="cox.fit.inference-unavailable" xml:space="preserve"><value>Some hazard ratios, confidence limits or Wald statistics exceed the representable range. Affected cells are blank.</value></data>
+  <data name="cox.ph-unavailable" xml:space="preserve"><value>The native PH time-trend diagnostic is unavailable. It requires model-based variance and at least two positive, distinct event times with no tied events.</value></data>
+  <data name="cox.exact-workspace" xml:space="preserve"><value>Exact ties require more than 64 MiB for this design and tied event set. Reduce the expanded design or choose a tie method.</value></data>
+  <data name="cox.iteration-workspace" xml:space="preserve"><value>Reduce maximum iterations or expanded predictors. The Cox iteration workspace exceeds 64 MiB.</value></data>
+  <data name="cox.alpha-precision" xml:space="preserve"><value>Choose an alpha large enough for a representable two-sided confidence limit.</value></data>
+  <data name="cox.reference-unavailable" xml:space="preserve"><value>The requested factor reference level is absent from the retained sample. Choose a retained level or clear the reference code.</value></data>
+  <data name="cox.likelihood-displacement-unavailable" xml:space="preserve"><value>Likelihood displacement lacks verified worksheet row identity and is unavailable.</value></data>
 </root>

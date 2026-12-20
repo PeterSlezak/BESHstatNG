@@ -97,7 +97,7 @@ public sealed class AnalysisComponentTests
         await renderer.Mount<App>();
         await renderer.InitializationSettled();
         var catalog = services.GetRequiredService<IAnalysisNavigationCatalog>();
-        Assert.AreEqual(48, catalog.All.Count);
+        Assert.AreEqual(49, catalog.All.Count);
         foreach (var descriptor in catalog.All)
         {
             await renderer.Choose(descriptor.Id);
@@ -504,7 +504,7 @@ public sealed class AnalysisComponentTests
             {
                 var supported = metadata[i].AnalysisId is AnalysisIds.OneWayAnova or AnalysisIds.KruskalWallis or AnalysisIds.DescriptiveStatistics or AnalysisIds.UnpairedTTest or AnalysisIds.MannWhitney or AnalysisIds.NormalityTests or AnalysisIds.UnivariateOutliers or AnalysisIds.HomogeneityOfVariance or AnalysisIds.Symmetry or AnalysisIds.PairedTTest or AnalysisIds.SpearmanRankCorrelation or AnalysisIds.WilcoxonSignedRank or AnalysisIds.RepeatedMeasuresAnova or AnalysisIds.Friedman
                     or AnalysisIds.KendallRankCorrelation or AnalysisIds.TheilSenSimpleRegression or AnalysisIds.CochranQ or AnalysisIds.SkillingsMack or AnalysisIds.LinearModel or AnalysisIds.Gee or AnalysisIds.MultinomialLogit or AnalysisIds.OrdinalLogit or AnalysisIds.PoissonLog or AnalysisIds.GaussianIdentity or AnalysisIds.NegativeBinomial2 or AnalysisIds.BinomialGlm or AnalysisIds.GammaGlm or AnalysisIds.ZeroInflatedPoisson
-                    or AnalysisIds.KaplanMeier or AnalysisIds.SurvivalLogRank
+                    or AnalysisIds.KaplanMeier or AnalysisIds.SurvivalLogRank or AnalysisIds.CoxPh
                     or AnalysisIds.TwoByTwoTable or AnalysisIds.Proportions or AnalysisIds.RxCTable or AnalysisIds.MantelHaenszel
                     or AnalysisIds.PassingBablok or AnalysisIds.Icc or AnalysisIds.Deming or AnalysisIds.BlandAltman or AnalysisIds.Kappa or AnalysisIds.LinConcordance or AnalysisIds.SampleSizePairedTTest
                     or AnalysisIds.SampleSizeUnpairedTTest or AnalysisIds.SampleSizeSingleProportion
@@ -522,6 +522,7 @@ public sealed class AnalysisComponentTests
                     AnalysisIds.ZeroInflatedPoisson => "Zero-Inflated Poisson Regression",
                     AnalysisIds.KaplanMeier => "Kaplan–Meier",
                     AnalysisIds.SurvivalLogRank => "Log-rank test",
+                    AnalysisIds.CoxPh => "Cox proportional hazards",
                     AnalysisIds.SkillingsMack => "Skillings–Mack Test",
                     AnalysisIds.TwoByTwoTable => "2×2 Table",
                     AnalysisIds.MantelHaenszel => "Mantel–Haenszel Test",

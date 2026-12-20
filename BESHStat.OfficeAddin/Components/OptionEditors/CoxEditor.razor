@@ -1,0 +1,74 @@
+@using BESHStatNG.Core
+@implements IAnalysisOptionEditor<CoxOptionDraft>
+@inject OfficeStrings Text
+
+@if (Draft.Columns.Count > 0)
+{
+    <ColumnRoleEditor Id="cox-time" Label="@Text["CoxTime"]" Hint="@Text["CoxTimeHint"]"
+        Columns="Draft.Columns" @bind-Value="Spec.Response" Text="Text" />
+    <ColumnRoleEditor Id="cox-status" Label="@Text["CoxStatus"]"
+        Columns="Draft.Columns" @bind-Value="Draft.Status" Text="Text" />
+    <ColumnRoleEditor Id="cox-stratum" Label="@Text["CoxStratum"]" Hint="@Text["CoxStrataHint"]"
+        Columns="Draft.Columns" Optional="true" @bind-Value="Draft.Stratum" Text="Text" />
+    <VariableList Id="cox-predictors" Label="@Text["LinearModelPredictors"]" Columns="Draft.PredictorColumns"
+        Selected="Spec.Predictors" SelectedChanged="Spec.SetPredictors" Hint="@Text["CoxPredictorHint"]" />
+    <CategoricalRoleEditor IdPrefix="cox" Draft="Spec" Columns="Draft.PredictorColumns" Categories="Draft.Levels" Text="Text" />
+    <label for="cox-missing">@Text["LinearModelIncomplete"]</label>
+    <select id="cox-missing" @bind="Spec.Missing">
+        <option value="Skip">@Text["LinearModelSkip"]</option>
+        <option value="Reject">@Text["LinearModelReject"]</option>
+    </select>
+    <details>
+        <summary>@Text["CoxTerms"]</summary>
+        <FormulaBuilder IdPrefix="cox" Draft="Spec" Columns="Draft.Columns" Text="Text" />
+    </details>
+}
+
+<label for="cox-ties">@Text["CoxTies"]</label>
+<select id="cox-ties" @bind="Draft.Ties">
+    <option value="Breslow">Breslow</option>
+    <option value="Efron">Efron</option>
+    <option value="Exact">@Text["CoxExact"]</option>
+</select>
+<label for="cox-variance">@Text["CoxVariance"]</label>
+<select id="cox-variance" aria-describedby="cox-availability" value="@(Draft.RobustVariance ? "robust" : "model")"
+    @onchange="ChangeVariance">
+    <option value="model">@Text["CoxModelVariance"]</option>
+    <option value="robust" disabled="@Exact">@Text["CoxRobustVariance"]</option>
+</select>
+<label for="cox-alpha">@Text["LinearModelAlpha"]</label>
+<input id="cox-alpha" value="@Draft.AlphaText" @oninput="e => Draft.SetAlpha(e.Value as string)" aria-invalid="@(Draft.AlphaError is not null)" />
+@if (Draft.AlphaError is not null) { <p role="alert">@Text["CoxAlphaInvalid"]</p> }
+<label><input id="cox-covariance" type="checkbox" @bind="Draft.Covariance" /> @Text["LinearModelCovariance"]</label>
+<label><input id="cox-residuals" type="checkbox" @bind="Draft.Residuals" aria-describedby="cox-availability" disabled="@Exact" /> @Text["CoxResiduals"]</label>
+<label><input id="cox-ph-score" type="checkbox" @bind="Draft.PHScoreTest" aria-describedby="cox-availability" disabled="@(Exact || Draft.RobustVariance)" /> @Text["CoxPHScore"]</label>
+<p id="cox-availability" class="option-hint">
+    @Text[Exact ? "CoxExactAvailability" : Draft.RobustVariance ? "CoxRobustAvailability" : "CoxPHAvailability"]
+</p>
+<details>
+    <summary>@Text["CoxFitOptions"]</summary>
+    <label for="cox-iterations">@Text["CoxIterations"]</label>
+    <input id="cox-iterations" inputmode="numeric" @bind="Draft.Iterations" @bind:event="oninput" aria-invalid="@(!Draft.HasValidIterations)" />
+    @if (!Draft.HasValidIterations) { <p role="alert">@Text["CoxIterationsInvalid"]</p> }
+    <label for="cox-epsilon">@Text["CoxEpsilon"]</label>
+    <input id="cox-epsilon" inputmode="decimal" @bind="Draft.Epsilon" @bind:event="oninput" aria-invalid="@(!Draft.HasValidEpsilon)" />
+    @if (!Draft.HasValidEpsilon) { <p role="alert">@Text["CoxEpsilonInvalid"]</p> }
+    <label for="cox-starts">@Text["CoxStarts"]</label>
+    <input id="cox-starts" maxlength="2048" @bind="Draft.Starts" @bind:event="oninput" aria-invalid="@(!Draft.HasValidStarts)" aria-describedby="cox-starts-hint" />
+    <p id="cox-starts-hint" class="option-hint">@Text["CoxStartsHint"]</p>
+    @if (Draft.Coefficients.Count > 0)
+    {
+        <ol aria-label="@Text["CoxCoefficientOrder"]">
+            @foreach (var coefficient in Draft.Coefficients) { <li>@coefficient</li> }
+        </ol>
+    }
+    @if (!Draft.HasValidStarts) { <p role="alert">@Text["CoxStartsInvalid"]</p> }
+    <label><input id="cox-iteration-details" type="checkbox" @bind="Draft.IterationDetails" /> @Text["CoxIterationDetails"]</label>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public CoxOptionDraft Draft { get; set; } = default!;
+    private SpecificationDraft Spec => Draft.Specification;
+    private bool Exact => Draft.Ties == TieMethod.Exact;
+    private void ChangeVariance(ChangeEventArgs args) => Draft.RobustVariance = args.Value as string == "robust";
+}

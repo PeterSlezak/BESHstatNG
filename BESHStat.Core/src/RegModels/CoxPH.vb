@@ -200,6 +200,14 @@ Public Class CoxPH
         Me.pPHtestRank = Nothing
     End Sub
 
+    Friend Function CaptureScoreStatistic() As Double?
+        Return If(pScoreStat Is Nothing, Nothing, CType(pScoreStat.TestStatistics1, Double?))
+    End Function
+
+    Friend Function CaptureIterationDetails() As Double(,)
+        Return If(pIterationDetails Is Nothing, Nothing, DirectCast(pIterationDetails.Clone(), Double(,)))
+    End Function
+
     Public Function wrapResiduals() As List(Of Object(,))
         Dim d(,) As Object, out = New List(Of Object(,))
 
@@ -2451,7 +2459,7 @@ Public Class CoxPH
     '''   Default = "rank".
     ''' </param>
     ''' <returns>PhScoreTestResult with per-variable and global tests.</returns>
-    Private Function ComputePHScoreTest(Optional timeTransform As String = "rank") As List(Of TestResult)
+    Friend Function ComputePHScoreTest(Optional timeTransform As String = "rank") As List(Of TestResult)
 
         If Me.pScaledSchoenfeldResiduals Is Nothing Then Me.pScaledSchoenfeldResiduals = Me.ComputeScaledSchoenfeld()
         Dim events = pRecords.Where(Function(rr) rr.Censorship = 1).ToList()

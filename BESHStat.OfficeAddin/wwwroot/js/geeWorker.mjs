@@ -1,5 +1,5 @@
 const schema = 1;
-const workflows = new Set(['gee', 'categorical-logit', 'basic-regression', 'normality', 'blocked', 'survival']);
+const workflows = new Set(['gee', 'categorical-logit', 'basic-regression', 'normality', 'blocked', 'survival', 'cox']);
 let used = false;
 
 globalThis.addEventListener('message', async ({ data }) => {
@@ -35,6 +35,7 @@ globalThis.addEventListener('message', async ({ data }) => {
             : workflow === 'normality' ? api.RunNormality(request)
             : workflow === 'blocked' ? api.RunBlocked(request)
             : workflow === 'survival' ? api.RunSurvival(request)
+            : workflow === 'cox' ? api.RunCox(request)
             : api.RunBasicRegression(request);
         if (document.length === 0) send('error', { code: 'gee.worker.protocol' });
         else send('result', { document });

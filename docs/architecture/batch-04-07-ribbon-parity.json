@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sources": {
     "ribbonSha256": "cc3bf8062eae48c388dcae6b2eb1592402689cfd5f211c44c0ded72112f16dcd",
-    "catalogSha256": "8300c2ff84bcbfeabd677426e36bbcce31ebcd22d66c4df7aa52ff6bbfadc343"
+    "catalogSha256": "e3fe11403a3a04a4bf8e6fd414b9417a88e48768fbf40bbd120624ada6c01467"
   },
   "categories": [
     "Assumptions",
@@ -756,16 +756,16 @@
       "caption": "Cox Regression",
       "callback": "OnbtmCoxPressed",
       "catalogKey": "CoxRegression",
-      "analysisId": null,
+      "analysisId": "survival.cox-ph",
       "kind": "method",
       "commandId": "method.CoxRegression",
       "manifestId": "Besh.btm6_3Cox",
       "officeGroup": "Besh.Analysis2",
-      "function": "BeshUnavailable",
+      "function": "BeshCoxPh",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm7_1LM",
@@ -875,16 +875,16 @@
       "caption": "Cox Regression",
       "callback": "OnbtmCoxPressed",
       "catalogKey": "CoxRegression",
-      "analysisId": null,
+      "analysisId": "survival.cox-ph",
       "kind": "method",
       "commandId": "method.CoxRegression",
       "manifestId": "Besh.btm7_5Cox",
       "officeGroup": "Besh.Analysis2",
-      "function": "BeshUnavailable",
+      "function": "BeshCoxPh",
       "destination": "analysis",
-      "available": false,
-      "capability": "not-implemented",
-      "disposition": "disabled; no execution"
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
     },
     {
       "windowsId": "btm7_6ZIP",

@@ -901,4 +901,85 @@
   <data name="survival.median.limit.unavailable" xml:space="preserve"><value>Hranice intervalu spoľahlivosti mediánu bez priesečníka s Greenwoodovým intervalom nie sú dostupné.</value></data>
   <data name="survival.median.crossing.unavailable" xml:space="preserve"><value>Medián nie je dostupný, pretože zaokrúhľovanie môže zmeniť prvý prechod cez hodnotu 0,5.</value></data>
   <data name="SurvivalPooledCurve" xml:space="preserve"><value>Krivky zo spojených pozorovaní v jednotlivých skupinách</value></data>
+  <data name="CoxTitle" xml:space="preserve"><value>Coxov model proporcionálnych rizík</value></data>
+  <data name="CoxTime" xml:space="preserve"><value>Stĺpec času sledovania</value></data>
+  <data name="CoxStatus" xml:space="preserve"><value>Stĺpec stavu (1 = udalosť, 0 = cenzorované)</value></data>
+  <data name="CoxStratum" xml:space="preserve"><value>Stĺpec straty (voliteľné)</value></data>
+  <data name="CoxTimeHint" xml:space="preserve"><value>Použite konečné nezáporné čísla v rovnakej časovej jednotke.</value></data>
+  <data name="CoxStrataHint" xml:space="preserve"><value>Každá strata má vlastné rizikové množiny a základnú mieru rizika. Koeficienty sú spoločné pre všetky straty.</value></data>
+  <data name="CoxPredictorHint" xml:space="preserve"><value>Vyberte spojité prediktory a kategoriálne faktory. Coxov model neodhaduje absolútny člen.</value></data>
+  <data name="CoxRangeHint" xml:space="preserve"><value>Použite jeden obdĺžnikový rozsah s časom, stavom, prediktormi a prípadnou stratou. Načítajte rozsah a vyberte roly.</value></data>
+  <data name="CoxValidate" xml:space="preserve"><value>Načítať alebo overiť údaje pre Coxov model</value></data>
+  <data name="CoxTerms" xml:space="preserve"><value>Členy a interakcie prediktorov</value></data>
+  <data name="CoxTies" xml:space="preserve"><value>Metóda pre zhodné časy udalostí</value></data>
+  <data name="CoxExact" xml:space="preserve"><value>Exaktná</value></data>
+  <data name="CoxVariance" xml:space="preserve"><value>Základ výpočtu rozptylu</value></data>
+  <data name="CoxModelVariance" xml:space="preserve"><value>Podľa modelu</value></data>
+  <data name="CoxRobustVariance" xml:space="preserve"><value>Robustný sendvičový odhad</value></data>
+  <data name="CoxAlphaInvalid" xml:space="preserve"><value>Zadajte konečné číslo medzi 0 a 1 s desatinnou bodkou.</value></data>
+  <data name="CoxResiduals" xml:space="preserve"><value>Tabuľky rezíduí</value></data>
+  <data name="CoxPHScore" xml:space="preserve"><value>Časový test proporcionality rizík z natívneho modelu</value></data>
+  <data name="CoxExactAvailability" xml:space="preserve"><value>Exaktná metóda podporuje inferenciu podľa modelu. Robustný rozptyl, tabuľky rezíduí a natívny časový test proporcionality rizík pri nej nie sú dostupné.</value></data>
+  <data name="CoxRobustAvailability" xml:space="preserve"><value>Natívny časový test proporcionality rizík vyžaduje rozptyl podľa modelu.</value></data>
+  <data name="CoxPHAvailability" xml:space="preserve"><value>Natívny časový test proporcionality rizík vyžaduje kladné, navzájom odlišné časy udalostí a rozptyl podľa modelu.</value></data>
+  <data name="CoxFitOptions" xml:space="preserve"><value>Nastavenia iterácií a začiatočné hodnoty koeficientov</value></data>
+  <data name="CoxIterations" xml:space="preserve"><value>Maximálny počet iterácií</value></data>
+  <data name="CoxIterationsInvalid" xml:space="preserve"><value>Zadajte celé číslo od 1 do 1 000 000.</value></data>
+  <data name="CoxEpsilon" xml:space="preserve"><value>Tolerancia konvergencie</value></data>
+  <data name="CoxEpsilonInvalid" xml:space="preserve"><value>Zadajte konečnú kladnú toleranciu s desatinnou bodkou.</value></data>
+  <data name="CoxStarts" xml:space="preserve"><value>Začiatočné hodnoty koeficientov (voliteľné)</value></data>
+  <data name="CoxStartsHint" xml:space="preserve"><value>Poradie rozvinutých koeficientov zobrazíte overením s prázdnym poľom. Zadajte jedno konečné číslo na koeficient, oddeľte čísla čiarkami a použite desatinnú bodku. Prázdne pole znamená nulové začiatočné hodnoty.</value></data>
+  <data name="CoxStartsInvalid" xml:space="preserve"><value>Zadajte konečné čísla oddelené čiarkami.</value></data>
+  <data name="CoxCoefficientOrder" xml:space="preserve"><value>Poradie koeficientov z posledného overenia</value></data>
+  <data name="CoxIterationDetails" xml:space="preserve"><value>Tabuľka priebehu iterácií</value></data>
+  <data name="CoxDesignSummary" xml:space="preserve"><value>Zahrnuté pozorovania {0}, hodnosť matice {1}, vylúčené riadky {2}.</value></data>
+  <data name="CoxWorkerTimeout" xml:space="preserve"><value>Výpočet Coxovho modelu prekročil časový limit. Zmenšite rozsah údajov alebo počet rozvinutých prediktorov a skúste znova.</value></data>
+  <data name="CoxWorkerBudget" xml:space="preserve"><value>Vstup Coxovho modelu je pre výpočet na pozadí príliš veľký. Vyberte menší rozsah a zopakujte overenie.</value></data>
+  <data name="CoxNoColumn" xml:space="preserve"><value>Žiadny</value></data>
+  <data name="CoxSelectColumn" xml:space="preserve"><value>Vyberte stĺpec</value></data>
+  <data name="CoxFactors" xml:space="preserve"><value>Kategoriálne faktory</value></data>
+  <data name="CoxFactorsHint" xml:space="preserve"><value>Každý faktor vyberte aj ako prediktor. Textové, číselné a logické úrovne zostávajú odlišné.</value></data>
+  <data name="CoxFactorsRole" xml:space="preserve"><value>Vyberte každý faktor aj ako prediktor alebo ho odoberte zo zoznamu faktorov.</value></data>
+  <data name="CoxFactorsMapping" xml:space="preserve"><value>Najprv overte údaje a pozrite si kódy úrovní. Číselné úrovne si ponechajú hodnoty a logické úrovne používajú 0 a 1. Textové alebo zmiešané úrovne dostanú kódy v poradí riadkov pred vynechaním, takže v kódoch môžu zostať medzery.</value></data>
+  <data name="CoxFactorReference" xml:space="preserve"><value>Kód referenčnej úrovne pre {0}</value></data>
+  <data name="CoxUnselectedVariable" xml:space="preserve"><value>Nevybratá premenná</value></data>
+  <data name="CoxFactorReferenceHint" xml:space="preserve"><value>Pre predvolenú referenciu nechajte pole prázdne. Prípadný kód vyberte zo zahrnutých úrovní.</value></data>
+  <data name="CoxFactorLevels" xml:space="preserve"><value>Pri poslednom overení sa našlo {0} úrovní. Kódy a názvy sú v podrobnostiach návrhu.</value></data>
+  <data name="CoxManualFormula" xml:space="preserve"><value>Upraviť vzorec ručne</value></data>
+  <data name="CoxFormulaHint" xml:space="preserve"><value>Použite relatívne písmená A/B alebo názvy prediktorov v apostrofoch. Interakcie zapíšte znakom : a mocniny číselných členov znakom ^.</value></data>
+  <data name="CoxFormulaRhs" xml:space="preserve"><value>Pravá strana vzorca</value></data>
+  <data name="CoxFormulaSync" xml:space="preserve"><value>Relatívne písmená odkazujú na vybraté prediktory. Manuálna úprava vzorca nemení členy grafického editora.</value></data>
+  <data name="CoxTermHint" xml:space="preserve"><value>Bez zadaných členov vstupuje každý vybratý prediktor ako hlavný efekt. Ak pridáte členy, zahrňte každý vybratý prediktor aspoň do jedného člena.</value></data>
+  <data name="CoxTermType" xml:space="preserve"><value>Typ člena</value></data>
+  <data name="CoxTermMain" xml:space="preserve"><value>Hlavný efekt</value></data>
+  <data name="CoxTermInteraction" xml:space="preserve"><value>Interakcia</value></data>
+  <data name="CoxTermPower" xml:space="preserve"><value>Polynomiálna mocnina</value></data>
+  <data name="CoxTermVariable" xml:space="preserve"><value>Premenná člena</value></data>
+  <data name="CoxTermSecondVariable" xml:space="preserve"><value>Premenná interakcie</value></data>
+  <data name="CoxTermDegree" xml:space="preserve"><value>Mocnina (2 až 6)</value></data>
+  <data name="CoxTermAdd" xml:space="preserve"><value>Pridať člen</value></data>
+  <data name="CoxTermList" xml:space="preserve"><value>Vybraté členy vzorca</value></data>
+  <data name="CoxTermRemoveEntry" xml:space="preserve"><value>Odobrať člen {0}</value></data>
+  <data name="CoxTermRemove" xml:space="preserve"><value>Odobrať</value></data>
+  <data name="cox.unsafe-write" xml:space="preserve"><value>Výsledky tohto Coxovho modelu nemožno zapísať. Skontrolujte stav odhadu a diagnostické správy.</value></data>
+  <data name="cox.time" xml:space="preserve"><value>Čas sledovania musí byť konečný a nezáporný.</value></data>
+  <data name="cox.status" xml:space="preserve"><value>Pre udalosť použite presne 1 a pre cenzorovanie 0.</value></data>
+  <data name="cox.roles" xml:space="preserve"><value>Pre čas, stav, prediktory a prípadnú stratu vyberte odlišné stĺpce.</value></data>
+  <data name="cox.exact-diagnostics" xml:space="preserve"><value>Exaktná metóda nepodporuje robustný rozptyl, tabuľky rezíduí ani natívny test proporcionality rizík.</value></data>
+  <data name="cox.starts.count" xml:space="preserve"><value>Zadajte jednu začiatočnú hodnotu pre každý rozvinutý koeficient v uvedenom poradí.</value></data>
+  <data name="cox.fit.NoEvents" xml:space="preserve"><value>Zahrnutá vzorka neobsahuje udalosti. Coxove koeficienty nie sú dostupné.</value></data>
+  <data name="cox.fit.NoInformation" xml:space="preserve"><value>Rizikové množiny udalostí pri zvolenej metóde neobsahujú informáciu o prediktoroch v rámci strát.</value></data>
+  <data name="cox.fit.NonEstimable" xml:space="preserve"><value>V rizikových množinách chýba plná hodnosť rozvinutých efektov alebo odhad neprešiel kontrolou vierohodnosti voči nulovému modelu.</value></data>
+  <data name="cox.fit.SingularInformation" xml:space="preserve"><value>Informačná alebo zvolená kovariančná matica neposkytuje konečné kladné štandardné chyby.</value></data>
+  <data name="cox.fit.Overflow" xml:space="preserve"><value>Výpočet Coxovho modelu prekročil konečný číselný rozsah. Skontrolujte mierku prediktorov a začiatočné hodnoty.</value></data>
+  <data name="cox.fit.MonotoneLikelihood" xml:space="preserve"><value>Vierohodnosť sa v jednom smere rozvinutého koeficientu mení monotónne. Zvolený návrh nemá konečné maximum.</value></data>
+  <data name="cox.fit.IterationLimit" xml:space="preserve"><value>Odhad Coxovho modelu dosiahol limit iterácií pred konvergenciou. Inferencia nie je dostupná.</value></data>
+  <data name="cox.fit.InvalidStart" xml:space="preserve"><value>Začiatočné koeficienty neposkytujú konečnú hodnotu čiastočnej logaritmickej vierohodnosti.</value></data>
+  <data name="cox.fit.inference-unavailable" xml:space="preserve"><value>Niektoré pomery rizík, hranice intervalov spoľahlivosti alebo Waldove štatistiky prekračujú reprezentovateľný rozsah. Dotknuté bunky sú prázdne.</value></data>
+  <data name="cox.ph-unavailable" xml:space="preserve"><value>Natívny časový test proporcionality rizík nie je dostupný. Vyžaduje rozptyl podľa modelu a aspoň dva kladné, odlišné časy udalostí bez zhôd.</value></data>
+  <data name="cox.exact-workspace" xml:space="preserve"><value>Exaktná metóda pri tomto návrhu a skupine zhodných udalostí vyžaduje viac ako 64 MiB. Zmenšite rozvinutý návrh alebo vyberte inú metódu.</value></data>
+  <data name="cox.iteration-workspace" xml:space="preserve"><value>Znížte maximálny počet iterácií alebo počet rozvinutých prediktorov. Pamäť na iterácie prekračuje 64 MiB.</value></data>
+  <data name="cox.alpha-precision" xml:space="preserve"><value>Zvoľte hodnotu alfa dostatočne veľkú na výpočet obojstranného intervalu spoľahlivosti.</value></data>
+  <data name="cox.reference-unavailable" xml:space="preserve"><value>Požadovaná referenčná úroveň faktora v zahrnutej vzorke chýba. Vyberte zahrnutú úroveň alebo vymažte referenčný kód.</value></data>
+  <data name="cox.likelihood-displacement-unavailable" xml:space="preserve"><value>Vplyv na vierohodnosť nemá overenú väzbu na riadky hárka a nie je dostupný.</value></data>
 </root>

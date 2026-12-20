@@ -60,6 +60,7 @@ Imports System.Collections.Generic
         ZeroInflatedPoisson = 46
         KaplanMeier = 47
         SurvivalLogRank = 48
+        CoxPh = 49
     End Enum
 
     ''' <summary>

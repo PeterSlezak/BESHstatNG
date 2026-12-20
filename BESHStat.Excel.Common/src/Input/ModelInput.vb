@@ -48,6 +48,7 @@ Imports System.Collections.ObjectModel
             End Get
         End Property
         Friend Property GeeRoles As GeeRangeRoles
+        Friend Property CoxRange As CoxRangeRoles
         Friend Property CategoricalLogit As CategoricalLogitKind?
         Friend Property Cancellation As Threading.CancellationToken
     End Class

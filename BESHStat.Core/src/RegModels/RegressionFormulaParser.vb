@@ -345,6 +345,19 @@ Public Module RegressionFormulaParser
                                                 variableCatalog As RegressionVariableCatalog,
                                                 ByRef designSpec As RegressionFormulaDesignSpec,
                                                 ByRef errorMessage As String) As Boolean
+        Return TryParseFormula(formulaText, variableCatalog, designSpec, errorMessage, rejectDuplicateEffects:=False)
+    End Function
+
+    Friend Function TryParseFormulaWithUniqueEffects(formulaText As String,
+                                                    variableCatalog As RegressionVariableCatalog,
+                                                    ByRef designSpec As RegressionFormulaDesignSpec,
+                                                    ByRef errorMessage As String) As Boolean
+        Return TryParseFormula(formulaText, variableCatalog, designSpec, errorMessage, rejectDuplicateEffects:=True)
+    End Function
+
+    Private Function TryParseFormula(formulaText As String, variableCatalog As RegressionVariableCatalog,
+                                     ByRef designSpec As RegressionFormulaDesignSpec, ByRef errorMessage As String,
+                                     rejectDuplicateEffects As Boolean) As Boolean
 
         designSpec = Nothing
         errorMessage = Nothing
@@ -391,6 +404,9 @@ Public Module RegressionFormulaParser
 
             If spec.EffectItems.Count > effectCountBefore Then
                 normalizedTerms.Add(parsed.NormalizedText)
+            ElseIf rejectDuplicateEffects Then
+                errorMessage = "Formula contains a redundant effect '" & parsed.NormalizedText & "'."
+                Return False
             End If
         Next
 

@@ -156,6 +156,7 @@ methods:
   - Contingency Table Analysis
   - Multivariate Analysis
 - key: CoxRegression
+  analysisId: survival.cox-ph
   title: Cox Regression
   slug: cox-regression
   short: "**Includes:** Cox proportional hazards model, Tie handling: Breslow, Efron, Exact, categorical factors, polynomial terms, continuous and categorical-factor interactions, optional starting values, robust variance (optional), residuals + PH score test (optional), baseline + adjusted survival curves.  \nFit a proportional hazards model to time-to-event data and report hazard ratios with diagnostics."
@@ -173,8 +174,8 @@ methods:
     form: Ui4Cox
     analysisTitle: null
   categories:
-  - Regression
   - Survival Analysis
+  - Regression
 - key: CDFplot
   title: Cumulative Distribution Function Plot
   slug: cdf-plot
