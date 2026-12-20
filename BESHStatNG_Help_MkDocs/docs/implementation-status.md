@@ -1,6 +1,6 @@
 # Current implementation and evidence limits
 
-**Current cross-platform status — 20 December 2026.** Phase 06 closed with **11/11 workflows accepted**. Overall accepted implementation is **173/240 (72.1%)**, with **67 remaining**, and Phase 07 is **5/11**. Main contains 51 public Office analysis IDs and 102 typed Run registrations. The native inventory contains 274 worksheet exports, 1,006 argument identities and 79 native Help topics. [Binomial GLM](methods/binomial-glm-office.md) · [Gamma GLM](methods/gamma-glm-office.md)
+**Current cross-platform status — 20 December 2026.** Phase 06 closed with **11/11 workflows accepted**. Overall accepted implementation is **174/240 (72.5%)**, with **66 remaining**, and Phase 07 is **6/11**. Main contains 51 public Office analysis IDs and 102 typed Run registrations. The native inventory contains 274 worksheet exports, 1,006 argument identities and 79 native Help topics. [Binomial GLM](methods/binomial-glm-office.md) · [Gamma GLM](methods/gamma-glm-office.md)
 
 **Office survival workflows integrated.** Kaplan–Meier and weighted log-rank use the shared survival engine and support consented worksheet output. Debug verification ran the Office WASM worker against a simulated workbook in Chromium and exercised the compiled Windows adapter and worksheet functions. [Kaplan–Meier](methods/kaplan-meier-plot.md) · [Log-rank](methods/logrank-test.md)
 
@@ -9,6 +9,8 @@
 **Office MMRM accepted and integrated.** The workflow fits long-format repeated measures with nine covariance structures, standard estimated means and inspected worksheet output. Debug Chromium verification used a simulated workbook. Requested inference can be unavailable for small or ill-conditioned fits. [MMRM](methods/mixed-models-for-repeated-measures-mmrm.md)
 
 **Office LMM accepted and integrated.** The editor fits a subject random intercept with Identity residuals. It supports ML and REML, normal and residual-df inference, and available Kenward–Roger adjustment under REML. Current LMM Satterthwaite and between-within requests are unavailable in Office. [LMM workflow and examples](methods/linear-mixed-models-lmm.md)
+
+**Advanced Office MMRM integrated.** The workflow adds means, changes and directed comparison families, along with multiplicity adjustments and consented worksheet output. Advanced results retain estimates and ordinary model variance for incomplete panels with Unstructured Kenward–Roger or Satterthwaite inference, or homogeneous AR(1) Satterthwaite inference. Matched-covariance denominator differences exceeded the original 0.0005 tolerance in those scopes. The existing simple Kenward–Roger qualification remains in effect. [MMRM](methods/mixed-models-for-repeated-measures-mmrm.md)
 
 **Office post-fit artifacts integrated.** Fitted Cox curves, directed MMRM comparisons and reusable LMM diagnostic views use the completed fit. The observed-design Kenward–Roger denominator df qualification against R is documented in the MMRM workflow. [Cox](methods/cox-regression.md) · [MMRM](methods/mixed-models-for-repeated-measures-mmrm.md) · [LMM](methods/linear-mixed-models-lmm.md)
 
