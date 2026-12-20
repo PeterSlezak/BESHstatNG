@@ -41,7 +41,7 @@ try {
     await send("Page.navigate", { url: "https://localhost:7141/?beshOfficeDiagnostics=1" });
     summary.stage = "startup";
     await wait("document.querySelector('#host-code')?.textContent==='office.excel-ready' && !document.querySelector('#retry-initialization').disabled");
-    assert.equal(await evaluate("document.querySelector('#core-probe').textContent.includes('0.5') && document.querySelector('#common-probe').textContent.includes('2 descriptors, 4 registered handlers')"), true);
+    assert.equal(await evaluate("document.querySelector('#core-probe').textContent.includes('0.5') && document.querySelector('#common-probe').textContent.includes('46 descriptors, 92 registered handlers')"), true);
     await choose("Parametric", "anova.oneway");
     assert.equal(await evaluate("__pilotFake.state.runs"), 0);
     await change("analysis-alpha", "0", "input");

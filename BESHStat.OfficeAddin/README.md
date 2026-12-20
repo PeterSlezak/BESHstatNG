@@ -104,7 +104,7 @@ dotnet build BESHStat.OfficeAddin/BESHStat.OfficeAddin.csproj -c Debug --no-rest
 dotnet run --project BESHStat.OfficeAddin/BESHStat.OfficeAddin.csproj --launch-profile https
 ```
 
-The Office host normally serves **https://localhost:7141/**. Sideload `manifest-dev.xml` in a **disposable** Excel workbook, following tenant policy; re-sideload after manifest command changes. The independent [`BESHStat.WasmSmoke`](../BESHStat.WasmSmoke/README.md) harness has its **own manifest and port 7131** and must not be substituted for this host. No production deployment is implied by local HTTPS, sideloading or a successful standalone browser run.
+The Office host normally serves **https://localhost:7141/**. Sideload `manifest-dev.xml` in a **disposable** Excel workbook and re-sideload after manifest command changes. The add-in's opt-in browser probes exercise the Debug WASM build. The independent transport and bridge tests run from [`tests/office-contracts`](../tests/office-contracts/README.md).
 
 ## Verification and live-host evidence
 

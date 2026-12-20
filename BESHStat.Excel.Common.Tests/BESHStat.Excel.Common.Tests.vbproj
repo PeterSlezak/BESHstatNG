@@ -18,8 +18,8 @@
   <ItemGroup>
     <ProjectReference Include="..\BESHStat.Excel.Common\BESHStat.Excel.Common.vbproj" />
     <Compile Include="..\BESHStat.Core.Tests\TestSupport\GamesHowellCaseData.vb"><Link>TestSupport\GamesHowellCaseData.vb</Link></Compile>
-    <None Include="..\BESHStat.WasmSmoke\tests\fixtures\typed-output\*.json" Link="TestData\TypedOutput\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\BESHStat.WasmSmoke\tests\fixtures\integer-tokens\cases.json" Link="TestData\IntegerTokens\cases.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\tests\office-contracts\fixtures\typed-output\*.json" Link="TestData\TypedOutput\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\tests\office-contracts\fixtures\integer-tokens\cases.json" Link="TestData\IntegerTokens\cases.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\BESHStat.Core.Tests\TestData\ShapiroWilk\*.csv" Link="TestData\ShapiroWilk\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\BESHStat.Core.Tests\TestData\Cochran60\*" Link="TestData\Cochran60\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
@@ -42,8 +42,8 @@
     <None Update="TestData\Friedman52\*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestData\Dunnett55\retained-worked-results.xml" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestData\HsuMcb58\*" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\BESHStat.WasmSmoke\tests\fixtures\composite-output\*.json" Link="TestData\CompositeOutput\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\BESHStat.WasmSmoke\tests\fixtures\output-plans\*.json" Link="TestData\OfficeOutput\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\tests\office-contracts\fixtures\composite-output\*.json" Link="TestData\CompositeOutput\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\tests\office-contracts\fixtures\output-plans\*.json" Link="TestData\OfficeOutput\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestData\Violin49\*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestData\Stage304\*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestData\04A02\*.json" CopyToOutputDirectory="PreserveNewest" />

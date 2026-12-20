@@ -83,7 +83,7 @@ try {
     const expected = mode === "excel" ? "office.excel-ready" : "office.unavailable";
     await wait(`document.querySelector('#host-code')?.textContent==='${expected}' && !document.querySelector('#retry-initialization')?.disabled`);
     assert.equal(await evaluate("document.querySelector('#core-probe').textContent.includes('CDF(0) = 0.5')"), true);
-    assert.equal(await evaluate("document.querySelector('#common-probe').textContent.includes('2 descriptors, 4 registered handlers')"), true);
+    assert.equal(await evaluate("document.querySelector('#common-probe').textContent.includes('46 descriptors, 92 registered handlers')"), true);
     assert.equal(await evaluate("document.querySelectorAll('[data-analysis-id]').length"), 0);
     assert.equal(await evaluate("document.querySelector('#analysis-group').options.length"), 13);
     assert.equal(await evaluate("document.querySelector('#analysis-method').disabled"), true);

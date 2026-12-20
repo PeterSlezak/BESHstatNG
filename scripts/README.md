@@ -13,7 +13,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-beshstatng.ps
 
 # Current standalone Office and WASM managed execution checks
 dotnet test BESHStat.OfficeAddin/tests/OfficeAddin.Tests.csproj -c Debug --no-restore
-dotnet test BESHStat.WasmSmoke/tests/Execution/Execution.Tests.csproj -c Debug --no-restore
+dotnet test tests/office-contracts/Execution/Execution.Tests.csproj -c Debug --no-restore
 ```
 
 `verify-beshstatng.ps1` runs Core then Common, with optional Windows Legacy,

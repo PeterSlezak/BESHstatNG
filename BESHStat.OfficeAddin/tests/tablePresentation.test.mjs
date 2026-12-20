@@ -5,7 +5,7 @@ import {tablePresentation} from '../wwwroot/js/tablePresentation.mjs';
 import {createProductionWriter} from '../wwwroot/js/productionWriter.mjs';
 import {pilotWorkbook} from './helpers/pilotWorkbook.mjs';
 const golden=JSON.parse(readFileSync(new URL('./fixtures/table-presentation.json',import.meta.url),'utf8'));
-const fixture=JSON.parse(readFileSync(new URL('../../BESHStat.WasmSmoke/tests/fixtures/output-plans/mixed-zero.json',import.meta.url),'utf8'));
+const fixture=JSON.parse(readFileSync(new URL('../../tests/office-contracts/fixtures/output-plans/mixed-zero.json',import.meta.url),'utf8'));
 
 for(const role of ['Title','TopColumnHeader','LeftRowHeader','Body','Footer'])for(const significant of [false,true])
 test(`reference profile preserves Common ${role} / significance=${significant} directives`,()=>{

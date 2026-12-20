@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="MSTest" Version="3.6.4" />
+    <ProjectReference Include="..\..\..\BESHStat.Excel.Common\BESHStat.Excel.Common.vbproj" />
+    <Compile Include="..\execution-reference\OfficeExecutionRun.cs" Link="OfficeExecutionRun.cs" />
+    <Compile Include="..\execution-reference\OfficeDocumentLifecycle.cs" Link="OfficeDocumentLifecycle.cs" />
+    <Compile Include="..\execution-reference\OfficeFaultPresentation.cs" Link="OfficeFaultPresentation.cs" />
+  </ItemGroup>
+</Project>

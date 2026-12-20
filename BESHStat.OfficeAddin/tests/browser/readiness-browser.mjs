@@ -110,7 +110,7 @@ try {
     summary.page = await evaluate(`(async () => ({
         moduleImport: await import('./js/officeHost.mjs').then(() => true, () => false),
         corePassed: document.querySelector('#core-probe')?.textContent.includes('CDF(0) = 0.5'),
-        commonPassed: document.querySelector('#common-probe')?.textContent.includes('2 descriptors, 4 registered handlers'),
+        commonPassed: document.querySelector('#common-probe')?.textContent.includes('46 descriptors, 92 registered handlers'),
         blazorError: getComputedStyle(document.querySelector('#blazor-error-ui')).display !== 'none',
         referenceFactory: typeof DotNet.createJSObjectReference,
         scriptInHead: document.querySelector('#office-js')?.parentElement === document.head,

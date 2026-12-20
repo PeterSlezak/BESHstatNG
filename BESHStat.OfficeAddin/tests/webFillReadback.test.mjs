@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createProductionWriter } from '../wwwroot/js/productionWriter.mjs';
 import { presentationMatches } from '../wwwroot/js/tablePresentation.mjs';
 import { pilotWorkbook } from './helpers/pilotWorkbook.mjs';
-const fixture = JSON.parse(readFileSync(new URL('../../BESHStat.WasmSmoke/tests/fixtures/output-plans/mixed-zero.json', import.meta.url), 'utf8'));
+const fixture = JSON.parse(readFileSync(new URL('../../tests/office-contracts/fixtures/output-plans/mixed-zero.json', import.meta.url), 'utf8'));
 
 for (const defect of ['none', 'header-color', 'uncleared-fill', 'unknown-pattern', 'missing-pattern', 'desktop-null'])
 test(`single-cell web fill readback: ${defect}`, async () => {

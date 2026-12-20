@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as writerModule from '../wwwroot/js/productionWriter.mjs';
 import { pilotWorkbook } from './helpers/pilotWorkbook.mjs';
-const planFixture = JSON.parse(readFileSync(new URL('../../BESHStat.WasmSmoke/tests/fixtures/output-plans/mixed-zero.json', import.meta.url), 'utf8'));
+const planFixture = JSON.parse(readFileSync(new URL('../../tests/office-contracts/fixtures/output-plans/mixed-zero.json', import.meta.url), 'utf8'));
 const golden = JSON.parse(readFileSync(new URL('../../BESHStat.Excel.Common.Tests/TestData/Stage304/anova-welch-tukey.json', import.meta.url), 'utf8'));
 const number = n => ({kind:'number',numberValue:n,textValue:null,booleanValue:null});
 

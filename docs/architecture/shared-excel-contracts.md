@@ -75,7 +75,7 @@ dotnet test BESHStat.Excel.Common.Tests/BESHStat.Excel.Common.Tests.vbproj --con
 dotnet test BESHStat.Core.Tests/BESHStat.Core.Tests.vbproj --configuration Release
 ```
 
-Also build the full Windows solution and run all `BESHStatNG.Test` legacy tests in your existing Visual Studio environment. Run the independent `BESHStat.WasmSmoke` ANOVA and Kruskal–Wallis workflows to ensure Core + Common continue to load in browser WASM. The new contract tests are **not** host integration tests; a PASS does not by itself confirm Excel Online/Mac parity.
+Build and run the Windows legacy tests in Visual Studio. Run ANOVA and Kruskal–Wallis through the Debug Office pane to check that Core and Common load in browser WASM. Run independent transport verification from `tests/office-contracts`. Genuine Excel Online and Mac evidence requires separate host checks. [Office contract verification](../../tests/office-contracts/README.md)
 
 ### Manual host smoke A — Windows Excel-DNA
 
@@ -87,7 +87,7 @@ Also build the full Windows solution and run all `BESHStatNG.Test` legacy tests 
 ### Manual host smoke B — Excel Online / Office.js
 
 1. Paste `docs/architecture/golden-inputs/kruskal-wallis-stage304.csv` into an Excel Online workbook; select `A1:C5`, including headers.
-2. Open the existing **BESHStat.WasmSmoke** task pane, select **Kruskal–Wallis** with **Dunn** enabled, alpha `0.05`, and **New Worksheet** output. Enable the existing p-value highlighting preference where available.
+2. Open the **BESHStatNG Office** task pane, select **Kruskal–Wallis** with **Dunn** enabled, alpha `0.05`, and **New Worksheet** output. Enable the p-value highlighting preference where available.
 3. Verify H = **7.875**, corrected H ≈ **8.1603260869565215**, corrected p ≈ **0.016904709225411534**. Check that the **Kruskal–Wallis** table appears before **Dunn's** table and that the primary table's two p-value cells and Dunn's p-value column carry formatting.
 4. Save output or screenshots and record client, browser, result-sheet name, start positions and formatting, including any divergences from the Windows policy.
 

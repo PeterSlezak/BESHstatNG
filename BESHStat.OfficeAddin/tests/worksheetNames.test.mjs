@@ -5,7 +5,7 @@ import { createProductionWriter, validateProductionPlan, enableWriterTrace, getW
 import { createWorkbookTransport } from "../wwwroot/js/workbookAdapter.mjs";
 import { pilotWorkbook } from "./helpers/pilotWorkbook.mjs";
 import { readFileSync } from "node:fs";
-const fixture = JSON.parse(readFileSync(new URL("../../BESHStat.WasmSmoke/tests/fixtures/output-plans/mixed-zero.json", import.meta.url), "utf8"));
+const fixture = JSON.parse(readFileSync(new URL("../../tests/office-contracts/fixtures/output-plans/mixed-zero.json", import.meta.url), "utf8"));
 
 for (const [names, resolved] of [ [[], "ANOVAresults"], [["ANOVAresults"], "ANOVAresults1"],
     [["ANOVAresults", "ANOVAresults1"], "ANOVAresults2"],

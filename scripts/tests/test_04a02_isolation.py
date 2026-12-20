@@ -58,7 +58,7 @@ class MigrationFixtureIsolationTests(unittest.TestCase):
             self.assertIn("'scratch-Debug-Common'", prepared)
             self.assertIn("'scratch-Debug-Legacy'", prepared)
             commands = [line for line in prepared.splitlines() if line.lstrip().startswith("Invoke-Checked 'dotnet'")]
-            self.assertEqual(6, len(commands))
+            self.assertEqual(5, len(commands))
             self.assertTrue(all("'--no-restore'" in line for line in commands))
             self.assertEqual(original, self.template())
 

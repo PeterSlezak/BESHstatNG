@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { createProductionWriter, validateProductionPlan } from "../../wwwroot/js/productionWriter.mjs";
-import { readDocument, decodeContractText } from "../../../BESHStat.WasmSmoke/wwwroot/js/portableOutputContracts.mjs";
+import { readDocument, decodeContractText } from "../../../tests/office-contracts/js/portableOutputContracts.mjs";
 import { pilotWorkbook } from "./pilotWorkbook.mjs";
 const plan = JSON.parse(readFileSync(process.argv[2], "utf8"));
 if (process.argv[4]) {

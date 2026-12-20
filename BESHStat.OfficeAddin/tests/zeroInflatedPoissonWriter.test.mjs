@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { readDocument } from "../../BESHStat.WasmSmoke/wwwroot/js/portableOutputContracts.mjs";
+import { readDocument } from "../../tests/office-contracts/js/portableOutputContracts.mjs";
 import { createProductionWriter } from "../wwwroot/js/productionWriter.mjs";
 import { pilotWorkbook } from "./helpers/pilotWorkbook.mjs";
 

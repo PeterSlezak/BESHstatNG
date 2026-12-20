@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createWorkbookTransport } from "../wwwroot/js/workbookAdapter.mjs";
 import { fakeWorkbook } from "./helpers/workbook.mjs";
 
-const fixture = JSON.parse(readFileSync(new URL("../../BESHStat.WasmSmoke/tests/fixtures/output-plans/mixed-zero.json", import.meta.url), "utf8"));
+const fixture = JSON.parse(readFileSync(new URL("../../tests/office-contracts/fixtures/output-plans/mixed-zero.json", import.meta.url), "utf8"));
 function setup(options = {}) {
     const {scope,state} = fakeWorkbook();
     const plan=structuredClone(fixture);

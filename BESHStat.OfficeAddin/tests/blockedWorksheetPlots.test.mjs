@@ -2,13 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { readDocument } from "../../BESHStat.WasmSmoke/wwwroot/js/portableOutputContracts.mjs";
+import { readDocument } from "../../tests/office-contracts/js/portableOutputContracts.mjs";
 import { createProductionWriter, matchesNativeOutputValue } from "../wwwroot/js/productionWriter.mjs";
 import { createWorkbookTransport } from "../wwwroot/js/workbookAdapter.mjs";
 import { renderWorksheetPlot } from "../wwwroot/js/worksheetPlotImages.mjs";
 import { pilotWorkbook } from "./helpers/pilotWorkbook.mjs";
 
-const fixture = JSON.parse(readFileSync(new URL("../../BESHStat.WasmSmoke/tests/fixtures/output-plans/mixed-zero.json", import.meta.url), "utf8"));
+const fixture = JSON.parse(readFileSync(new URL("../../tests/office-contracts/fixtures/output-plans/mixed-zero.json", import.meta.url), "utf8"));
 const pixel = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRr8AAAAASUVORK5CYII=";
 const plotImage = {
     artifactId: "blocked-box", caption: "Treatment boxes", description: "Admitted subjects",

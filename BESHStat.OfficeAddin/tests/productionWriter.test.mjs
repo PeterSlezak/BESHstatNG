@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createProductionWriter, validateProductionPlan, enableWriterTrace, getWriterTrace } from "../wwwroot/js/productionWriter.mjs";
 import { createWorkbookTransport, create } from "../wwwroot/js/workbookAdapter.mjs";
 import { pilotWorkbook } from "./helpers/pilotWorkbook.mjs";
-const fixture = JSON.parse(readFileSync(new URL("../../BESHStat.WasmSmoke/tests/fixtures/output-plans/mixed-zero.json", import.meta.url), "utf8"));
+const fixture = JSON.parse(readFileSync(new URL("../../tests/office-contracts/fixtures/output-plans/mixed-zero.json", import.meta.url), "utf8"));
 async function setup(destination = 0, options = {}) {
     const fake = pilotWorkbook(), writer = createProductionWriter(fake.scope, options);
     const pin = await writer.pinSource(fake.state.snapshot()); assert.equal(pin.code, "workbook.ok");

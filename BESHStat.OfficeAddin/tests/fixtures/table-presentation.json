@@ -2,7 +2,7 @@
   "profileVersion": 1,
   "referenceSources": [
     "BESHstatNG/src/DM/ResultWriter/ExcelDnaResultWriter.vb",
-    "BESHStat.WasmSmoke/wwwroot/js/officeBridge.js:applyPlannedStyles",
+    "tests/office-contracts/js/officeBridge.js:applyPlannedStyles",
     "BESHStat.Excel.Common.Tests/TestData/Stage304"
   ],
   "fontName": "Calibri Light",

@@ -27,7 +27,7 @@ RETIRED_SYMBOLS = (
 )
 # Active language/project source, deliberately excluding historical Markdown docs,
 # inventory snapshots, Python audit code, build intermediates and binary assets.
-SOURCE_SUFFIXES = {'.vb', '.vbproj', '.cs', '.csproj', '.razor', '.js', '.ts',
+SOURCE_SUFFIXES = {'.vb', '.vbproj', '.cs', '.csproj', '.razor', '.js', '.mjs', '.ts',
                    '.fs', '.fsproj', '.props', '.targets', '.xml'}
 IGNORED_COMPONENTS = {'bin', 'obj', '.git', 'node_modules', 'TestResults', '.vs'}
 # Ensure the supported host paths remain present. Their behavioral regressions are
@@ -39,12 +39,11 @@ REQUIRED_PATHS = {
     Path('BESHStat.Excel.Common/src/Contracts/SpreadsheetContracts.vb'): ('SpreadsheetRangeData',),
     Path('BESHStat.Excel.Common/src/Input/GroupedNumericRangeParser.vb'): ('GroupedNumericRangeParser',),
     Path('BESHStat.Excel.Common/src/Output/ResultTableWriteRequest.vb'): ('ResultTableWriteRequestFactory',),
-    Path('BESHStat.WasmSmoke/Pages/Home.razor'): (
-        'SharedAnalysisApplicationService', 'OutputDocument.FromResult',
-        'OutputSemanticPlanner.Create', 'OutputLayoutPlanner.Create',
-        'OfficeOutputPlanAdapter.Prepare', 'beshOffice.writeOutputPlan'),
+    Path('BESHStat.OfficeAddin/Services/AnalysisPilotState.cs'): (
+        'SharedAnalysisApplicationService', 'OutputDocument.FromPreparedAnalysis',
+        'OutputPlanPresentation.Prepare', 'PrepareOutputAsync', 'WriteAsync'),
     Path('BESHStat.Excel.Common/src/Output/OfficeOutputPlanAdapter.vb'): ('OfficeOutputPlanAdapter',),
-    Path('BESHStat.WasmSmoke/wwwroot/js/officeBridge.js'): ('getSelectedRangeData', 'Excel.run', 'writeOutputPlan'),
+    Path('BESHStat.OfficeAddin/wwwroot/js/workbookAdapter.mjs'): ('capture', 'Excel.run', 'createProductionWriter'),
     Path('BESHStat.Excel.Common.Tests/src/Stage304ContractSnapshotTests.vb'): ('Stage304GoldenCases',),
 }
 TOKEN_PATTERN = re.compile(r'\b(?:' + '|'.join(map(re.escape, RETIRED_SYMBOLS)) + r')\b', re.IGNORECASE)
@@ -98,7 +97,7 @@ def main() -> int:
             print(' - ' + issue)
         return 1
     print('PASS: Windows placeholder import/writer classes are absent, and current')
-    print('      Excel-DNA, Common and WasmSmoke host boundaries remain present.')
+    print('      Excel-DNA, Common and Office add-in host boundaries remain present.')
     return 0
 
 

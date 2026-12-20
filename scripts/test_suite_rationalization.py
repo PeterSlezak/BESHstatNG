@@ -29,8 +29,8 @@ SUITES={
     'Common':('BESHStat.Excel.Common.Tests','BESHStat.Excel.Common.Tests.dll','net10.0'),
     'Legacy':('BESHStatNG.Test','BESHStatNG.Test.dll','net48'),
     'OfficeAddin':('BESHStat.OfficeAddin/tests','OfficeAddin.Tests.dll','net10.0'),
-    'OfficeExecution':('BESHStat.WasmSmoke/tests/Execution','Execution.Tests.dll','net10.0')}
-PROJECTS=['BESHStat.Core/BESHStat.Core.vbproj','BESHStat.Excel.Common/BESHStat.Excel.Common.vbproj','BESHStat.Core.Tests/BESHStat.Core.Tests.vbproj','BESHStat.Excel.Common.Tests/BESHStat.Excel.Common.Tests.vbproj','BESHStat.OfficeAddin/tests/OfficeAddin.Tests.csproj','BESHStat.WasmSmoke/tests/Execution/Execution.Tests.csproj']
+    'OfficeExecution':('tests/office-contracts/Execution','Execution.Tests.dll','net10.0')}
+PROJECTS=['BESHStat.Core/BESHStat.Core.vbproj','BESHStat.Excel.Common/BESHStat.Excel.Common.vbproj','BESHStat.Core.Tests/BESHStat.Core.Tests.vbproj','BESHStat.Excel.Common.Tests/BESHStat.Excel.Common.Tests.vbproj','BESHStat.OfficeAddin/tests/OfficeAddin.Tests.csproj','tests/office-contracts/Execution/Execution.Tests.csproj']
 
 def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 def git(*args):return subprocess.check_output(['git','-c','safe.directory='+ROOT.as_posix(),*args],cwd=ROOT,text=True).strip()
@@ -184,7 +184,7 @@ class Runner:
                 results.append(self.test(config,label,'ControlMitigation',label+'-'+config+'-ControlMitigation'))
             elif letter=='C':
                 for suite in ['OfficeAddin','OfficeExecution']:results.append(self.test(config,label,suite,label+'-'+config+'-'+suite))
-                for suffix,cwd,args in [('office-check','BESHStat.OfficeAddin',['node','--check','wwwroot/js/officeHost.mjs']),('office-node','BESHStat.OfficeAddin',['node','--test','--test-concurrency=1','tests/*.test.mjs']),('resolver','.', ['node','--test','--test-concurrency=1','BESHStatNG_Help_MkDocs/tests/help-resolver.test.mjs']),('wasm-check','BESHStat.WasmSmoke',['node','--check','wwwroot/js/officeBridge.js']),('wasm-node','BESHStat.WasmSmoke',['node','--test','--test-concurrency=1'])]:
+                for suffix,cwd,args in [('office-check','BESHStat.OfficeAddin',['node','--check','wwwroot/js/officeHost.mjs']),('office-node','BESHStat.OfficeAddin',['node','--test','--test-concurrency=1','tests/*.test.mjs']),('resolver','.', ['node','--test','--test-concurrency=1','BESHStatNG_Help_MkDocs/tests/help-resolver.test.mjs']),('office-contract-check','tests/office-contracts',['node','--check','js/officeBridge.js']),('office-contract-node','tests/office-contracts',['node','--test','--test-concurrency=1'])]:
                     results.append(self.command(label+'-'+config+'-'+suffix,args,cwd=ROOT/cwd))
             else:
                 for suffix,args in [('inventory',['tools/verify_stage304_inventory.py']),('catalog',['BESHstatNG/tools/validate_methods_catalog.py']),('metadata',['BESHstatNG/tools/generate_analysis_metadata.py','--check']),('resolver-check',['BESHStatNG_Help_MkDocs/generate_help_resolver_routes.py','--check']),('help-check',['BESHstatNG/tools/generate_help_links.py','--methods-yml','BESHStatNG_Help_MkDocs/docs/_meta/methods.yml','--project-dir','BESHstatNG','--check']),('office-audit',['BESHstatNG/tools/audit_transitional_officejs.py'])]:

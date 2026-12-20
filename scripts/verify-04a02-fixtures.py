@@ -105,16 +105,15 @@ def common(args):
 # Full lines, not partial fragments: any changed or duplicated command requires review.
 SCRIPT_ANCHORS = {
     'root': "$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path",
-    'results': "$results = Join-Path $root 'TestResults\\Codex'",
+    'results': "$results = if ($ResultsDirectory) { $ResultsDirectory } else { Join-Path $root 'TestResults\\Codex' }",
     'python': "    $resolvedPython = & (Join-Path $PSScriptRoot 'resolve-beshstatng-python.ps1') -PythonExe $PythonExe",
-    'core': "Invoke-Checked 'dotnet' @('test', '.\\BESHStat.Core.Tests\\BESHStat.Core.Tests.vbproj', '-c', $Configuration, '--logger', 'trx;LogFileName=Core.trx', '--results-directory', $results)",
-    'common': "Invoke-Checked 'dotnet' @('test', '.\\BESHStat.Excel.Common.Tests\\BESHStat.Excel.Common.Tests.vbproj', '-c', $Configuration, '--logger', 'trx;LogFileName=Common.trx', '--results-directory', $results)",
-    'office-test': "    Invoke-Checked 'dotnet' @('test', '.\\BESHStat.OfficeAddin\\tests\\OfficeAddin.Tests.csproj', '-c', $Configuration, '--logger', 'trx;LogFileName=OfficeAddin.trx', '--results-directory', $results)",
-    'office-build': "    Invoke-Checked 'dotnet' @('build', '.\\BESHStat.OfficeAddin\\BESHStat.OfficeAddin.csproj', '-c', $Configuration)",
-    'smoke-test': "    Invoke-Checked 'dotnet' @('test', '.\\BESHStat.WasmSmoke\\tests\\Execution\\Execution.Tests.csproj', '-c', $Configuration, '--logger', 'trx;LogFileName=OfficeExecution.trx', '--results-directory', $results)",
-    'smoke-build': "    Invoke-Checked 'dotnet' @('build', '.\\BESHStat.WasmSmoke\\BESHStat.WasmSmoke.csproj', '-c', $Configuration)",
+    'core': "Invoke-Checked 'dotnet' (@('test', '.\\BESHStat.Core.Tests\\BESHStat.Core.Tests.vbproj', '-c', $Configuration, '--logger', 'trx;LogFileName=Core.trx', '--results-directory', $results) + $focusedArguments)",
+    'common': "Invoke-Checked 'dotnet' (@('test', '.\\BESHStat.Excel.Common.Tests\\BESHStat.Excel.Common.Tests.vbproj', '-c', $Configuration, '--logger', 'trx;LogFileName=Common.trx', '--results-directory', $results) + $focusedArguments)",
+    'office-test': "    Invoke-Checked 'dotnet' (@('test', '.\\BESHStat.OfficeAddin\\tests\\OfficeAddin.Tests.csproj', '-c', $Configuration, '--logger', 'trx;LogFileName=OfficeAddin.trx', '--results-directory', $results) + $focusedArguments)",
+    'office-build': "    Invoke-Checked 'dotnet' (@('build', '.\\BESHStat.OfficeAddin\\BESHStat.OfficeAddin.csproj', '-c', $Configuration) + $buildArguments)",
+    'smoke-test': "    Invoke-Checked 'dotnet' (@('test', '.\\tests\\office-contracts\\Execution\\Execution.Tests.csproj', '-c', $Configuration, '--logger', 'trx;LogFileName=OfficeExecution.trx', '--results-directory', $results) + $focusedArguments)",
     'legacy-build': "    $legacyArguments = @('.\\BESHStatNG.Test\\BESHStatNG.Tests.vbproj', '/t:Build', \"/p:Configuration=$Configuration\", '/m')",
-    'legacy-test': '    Invoke-Checked $vstest @($dll, \'/Logger:trx;LogFileName=Legacy.trx\', "/ResultsDirectory:$results")',
+    'legacy-test': '    Invoke-Checked $vstest $legacyTestArguments',
 }
 
 
@@ -126,9 +125,9 @@ def transform_script(original, run, config, name):
     for key, anchor in SCRIPT_ANCHORS.items():
         if lines.count(anchor) != 1:
             raise ValueError('Expected exactly one unchanged script anchor: ' + key)
-    expected_dotnet = {SCRIPT_ANCHORS[k] for k in ('core', 'common', 'office-test', 'office-build', 'smoke-test', 'smoke-build')}
+    expected_dotnet = {SCRIPT_ANCHORS[k] for k in ('core', 'common', 'office-test', 'office-build', 'smoke-test')}
     actual_dotnet = [line for line in lines if line.lstrip().startswith("Invoke-Checked 'dotnet'")]
-    if set(actual_dotnet) != expected_dotnet or len(actual_dotnet) != 6:
+    if set(actual_dotnet) != expected_dotnet or len(actual_dotnet) != len(expected_dotnet):
         raise ValueError('Unexpected dotnet command; refusing implicit restore or execution')
     relative = run.relative_to(ROOT).as_posix()
     if not re.fullmatch(r'TestResults/04A-02-initial-fixtures-[A-Za-z0-9-]+', relative):
@@ -143,8 +142,8 @@ def transform_script(original, run, config, name):
     }
     for key in ('core', 'office-test', 'smoke-test'):
         replacements[key] = SCRIPT_ANCHORS[key].replace("'--logger'", "'--no-restore', '--logger'")
-    for key in ('office-build', 'smoke-build'):
-        replacements[key] = SCRIPT_ANCHORS[key][:-1] + ", '--no-restore')"
+    replacements['office-build'] = SCRIPT_ANCHORS['office-build'].replace(
+        "$Configuration) + $buildArguments)", "$Configuration, '--no-restore') + $buildArguments)")
     copied = original
     for key, replacement in replacements.items():
         # Anchors were checked as unique full lines; replacement is line-based too.

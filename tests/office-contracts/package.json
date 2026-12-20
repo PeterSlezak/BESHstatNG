@@ -1,0 +1,14 @@
+{
+  "name": "beshstat-office-contract-tests",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Independent Office transport and bridge contract tests",
+  "scripts": {
+    "test": "node --check js/officeBridge.js && node --test",
+    "test:js": "node --test",
+    "check:js": "node --check js/officeBridge.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

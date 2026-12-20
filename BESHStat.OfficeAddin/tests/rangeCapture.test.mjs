@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createProductionWriter } from "../wwwroot/js/productionWriter.mjs";
 import { createRangeCapture } from "../wwwroot/js/rangeCapture.mjs";
 import { pilotWorkbook } from "./helpers/pilotWorkbook.mjs";
-const fixture = JSON.parse(readFileSync(new URL("../../BESHStat.WasmSmoke/tests/fixtures/output-plans/mixed-zero.json", import.meta.url), "utf8"));
+const fixture = JSON.parse(readFileSync(new URL("../../tests/office-contracts/fixtures/output-plans/mixed-zero.json", import.meta.url), "utf8"));
 test("timed-out capture keeps its native lease until the pending sync settles", async () => {
     const x = pilotWorkbook(), capture = createRangeCapture(x.scope, { begin: async () => {}, end: async () => {}, abort: async () => {} });
     let release, started;

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createProductionWriter} from '../wwwroot/js/productionWriter.mjs';
 import {pilotWorkbook} from './helpers/pilotWorkbook.mjs';
-const fixture=JSON.parse(readFileSync(new URL('../../BESHStat.WasmSmoke/tests/fixtures/output-plans/mixed-zero.json',import.meta.url),'utf8'));
+const fixture=JSON.parse(readFileSync(new URL('../../tests/office-contracts/fixtures/output-plans/mixed-zero.json',import.meta.url),'utf8'));
 async function setup(start=1){
     const x=pilotWorkbook(),writer=createProductionWriter(x.scope),sources=[];
     x.state.setCell(1,6,'Group');x.state.setCell(1,5,'Value');

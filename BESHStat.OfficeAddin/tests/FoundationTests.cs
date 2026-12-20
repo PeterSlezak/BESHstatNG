@@ -228,12 +228,10 @@ public sealed class FoundationTests
         XNamespace ns = "http://schemas.microsoft.com/office/appforoffice/1.1";
         XNamespace xsi = "http://www.w3.org/2001/XMLSchema-instance";
         var app = XDocument.Load(Path.Combine(root, "BESHStat.OfficeAddin/manifest-dev.xml")).Root!;
-        var old = XDocument.Load(Path.Combine(root, "BESHStat.WasmSmoke/office-manifest.xml")).Root!;
         Assert.AreEqual(ns + "OfficeApp", app.Name);
         Assert.AreEqual("TaskPaneApp", (string?)app.Attribute(xsi + "type"));
-        Assert.AreNotEqual(Guid.Parse(app.Element(ns + "Id")!.Value), Guid.Parse(old.Element(ns + "Id")!.Value));
-        Assert.AreNotEqual((string?)app.Element(ns + "DisplayName")!.Attribute("DefaultValue"),
-            (string?)old.Element(ns + "DisplayName")!.Attribute("DefaultValue"));
+        Assert.AreNotEqual(Guid.Parse("88e027e2-e1aa-4e03-96a9-9deb6fe0c82e"), Guid.Parse(app.Element(ns + "Id")!.Value));
+        Assert.AreNotEqual("BESHStatNG Shared Excel Stage 3", (string?)app.Element(ns + "DisplayName")!.Attribute("DefaultValue"));
         Assert.AreEqual("Workbook", (string?)app.Element(ns + "Hosts")!.Element(ns + "Host")!.Attribute("Name"));
         var set = app.Element(ns + "Requirements")!.Element(ns + "Sets")!.Element(ns + "Set")!;
         Assert.AreEqual("ExcelApi", (string?)set.Attribute("Name"));
@@ -247,7 +245,6 @@ public sealed class FoundationTests
         Assert.AreEqual("https", url.Scheme);
         Assert.AreEqual("localhost", url.Host);
         Assert.AreEqual(7141, url.Port);
-        Assert.AreEqual("https://localhost:7131/", (string?)old.Element(ns + "DefaultSettings")!.Element(ns + "SourceLocation")!.Attribute("DefaultValue"));
         CollectionAssert.AreEqual(new[] { "Id", "Version", "ProviderName", "DefaultLocale", "DisplayName", "Description", "IconUrl", "HighResolutionIconUrl", "SupportUrl", "Hosts", "Requirements", "DefaultSettings", "Permissions", "VersionOverrides" },
             app.Elements().Select(x => x.Name.LocalName).ToArray());
     }

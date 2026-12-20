@@ -23,7 +23,7 @@ SUITES = {
     "Common": Suite("net10.0", "BESHStat.Excel.Common.Tests/BESHStat.Excel.Common.Tests.vbproj", "BESHStat.Excel.Common.Tests.dll"),
     "Legacy": Suite("net48", "BESHStatNG.Test/BESHStatNG.Tests.vbproj", "BESHStatNG.Test.dll"),
     "OfficeAddin.Tests": Suite("net10.0", "BESHStat.OfficeAddin/tests/OfficeAddin.Tests.csproj", "OfficeAddin.Tests.dll"),
-    "Execution.Tests": Suite("net10.0", "BESHStat.WasmSmoke/tests/Execution/Execution.Tests.csproj", "Execution.Tests.dll"),
+    "Execution.Tests": Suite("net10.0", "tests/office-contracts/Execution/Execution.Tests.csproj", "Execution.Tests.dll"),
 }
 
 

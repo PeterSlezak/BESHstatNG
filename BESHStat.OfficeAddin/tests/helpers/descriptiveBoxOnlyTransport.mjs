@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { createHash } from "node:crypto";
-import { readDocument, decodeContractText } from "../../../BESHStat.WasmSmoke/wwwroot/js/portableOutputContracts.mjs";
-import { readBox } from "../../../BESHStat.WasmSmoke/wwwroot/js/portableStatisticalContracts.mjs";
+import { readDocument, decodeContractText } from "../../../tests/office-contracts/js/portableOutputContracts.mjs";
+import { readBox } from "../../../tests/office-contracts/js/portableStatisticalContracts.mjs";
 
 const path = process.argv[2], directory = dirname(path), encoded = readFileSync(path, "utf8");
 const raw = JSON.parse(encoded), original = JSON.stringify(raw), artifacts = readDocument(encoded);

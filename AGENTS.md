@@ -5,7 +5,7 @@
 - The approved delivery sequence is one numbered batch per feature branch; never begin the next batch without explicit approval.
 - `BESHStat.Core` and `BESHStat.Excel.Common` target `netstandard2.0`. Retain this target while .NET Framework 4.8 Excel-DNA needs it.
 - `BESHStatNG` and `BESHStatNG.Test` are Windows .NET Framework 4.8 projects. Preserve 32/64-bit Excel-DNA packaging, public entry points, and existing UI behavior.
-- The WASM smoke harness is not the production Office add-in; avoid expanding it into a permanent production UI.
+- Build and exercise Office WASM through `BESHStat.OfficeAddin`. Independent transport readers, test fixtures and legacy bridge checks live under `tests/office-contracts`.
 - `BESHStatNG_Help_MkDocs/docs/_meta/methods.yml` is authored method/help metadata authority. Ribbon XML is Windows callback authority; `<ExcelFunction>` declarations are UDF export authority.
 - LibreOffice is a future portability consideration, not an approved implementation scope.
 

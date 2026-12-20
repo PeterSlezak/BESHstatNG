@@ -18,7 +18,7 @@ class TransitionalOfficeJsAuditTests(unittest.TestCase):
         self.assertEqual([], audit_solution(ROOT))
 
     def test_each_planned_office_caller_contract_is_required(self):
-        caller = Path('BESHStat.WasmSmoke/Pages/Home.razor')
+        caller = Path('BESHStat.OfficeAddin/Services/AnalysisPilotState.cs')
         for missing_token in REQUIRED_PATHS[caller]:
             with self.subTest(missing_token=missing_token), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)

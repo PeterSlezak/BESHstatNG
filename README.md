@@ -343,11 +343,11 @@ The portable libraries target **.NET Standard 2.0**; the modern test and WebAsse
 ```powershell
 dotnet test BESHStat.Core.Tests/BESHStat.Core.Tests.vbproj -c Debug --no-restore
 dotnet test BESHStat.Excel.Common.Tests/BESHStat.Excel.Common.Tests.vbproj -c Debug --no-restore --settings BESHStat.Excel.Common.Tests/test.common.serial.runsettings
-dotnet build BESHStat.WasmSmoke/BESHStat.WasmSmoke.csproj -c Debug --no-restore
+dotnet test tests/office-contracts/Execution/Execution.Tests.csproj -c Debug --no-restore
 dotnet build BESHStat.OfficeAddin/BESHStat.OfficeAddin.csproj -c Debug --no-restore
 ```
 
-The commands assume packages/workloads have already been restored or installed. Current development-review gates use Debug/no-restore; Release, signing, packaging and genuine Excel checks are separately authorized. The legacy `BESHStatNG.Test` project targets .NET Framework 4.8 and uses Visual Studio 2026/Test Explorer or its VSTest console. The Common and Legacy assemblies have separate opt-in selective-parallel runsettings, with serial profiles for reference capture and shared-state work; see [verification scripts](scripts/README.md). Building either WebAssembly project does **not** install a production Mac/Excel Online product.
+The commands assume provisioned packages and workloads. Current development-review gates use Debug/no-restore. Release, signing, packaging and genuine Excel checks require separate authorization. The legacy `BESHStatNG.Test` project targets .NET Framework 4.8 and uses Visual Studio 2026/Test Explorer or its VSTest console. Common and Legacy have separate opt-in parallel runsettings and serial profiles for reference capture and shared-state work. The Office build is a local development artifact. [Verification scripts](scripts/README.md)
 
 ## Repository structure
 
@@ -357,7 +357,7 @@ The commands assume packages/workloads have already been restored or installed. 
 | [`BESHStat.Core/`](BESHStat.Core/README.md) | Portable numerical, statistical and graphics calculation engine | Shared library under active development |
 | [`BESHStat.Excel.Common/`](BESHStat.Excel.Common/README.md) | Host-neutral spreadsheet input, analysis orchestration and result contracts | Shared layer under active development |
 | [`BESHStat.OfficeAddin/`](BESHStat.OfficeAddin/README.md) | Blazor WebAssembly/Office.js development host, four-tab workspace and Ribbon, settings, read-only builders and five registered analyses, read-only preparation services and guarded table writes | **Development host; owner-accepted scoped flows, not a released product** |
-| [`BESHStat.WasmSmoke/`](BESHStat.WasmSmoke/README.md) | Independent Blazor WASM + Office.js compatibility and regression harness | **Experimental test harness** |
+| [`tests/office-contracts/`](tests/office-contracts/README.md) | Independent Office transport readers, fixtures and legacy bridge checks | **Verification only** |
 | [`BESHStatNG.Test/`](BESHStatNG.Test/README.md) | Windows/legacy regression and validation tests | Tests |
 | [`BESHStat.Core.Tests/`](BESHStat.Core.Tests/README.md) | Core numerical and statistical unit tests | Tests |
 | [`BESHStat.Excel.Common.Tests/`](BESHStat.Excel.Common.Tests/README.md) | Shared Excel contract, catalog and application-layer tests | Tests |

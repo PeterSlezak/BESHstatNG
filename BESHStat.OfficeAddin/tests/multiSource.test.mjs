@@ -5,7 +5,7 @@ import { createProductionWriter } from "../wwwroot/js/productionWriter.mjs";
 import { createWorkbookTransport } from "../wwwroot/js/workbookAdapter.mjs";
 import { pilotWorkbook } from "./helpers/pilotWorkbook.mjs";
 
-const fixture = JSON.parse(readFileSync(new URL("../../BESHStat.WasmSmoke/tests/fixtures/output-plans/mixed-zero.json", import.meta.url), "utf8"));
+const fixture = JSON.parse(readFileSync(new URL("../../tests/office-contracts/fixtures/output-plans/mixed-zero.json", import.meta.url), "utf8"));
 async function setup() {
     const x = pilotWorkbook(), writer = createProductionWriter(x.scope);
     const transport = createWorkbookTransport(x.scope, { writer });

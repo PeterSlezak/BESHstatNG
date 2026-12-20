@@ -28,7 +28,7 @@ ASSEMBLIES = {
     "Common": "BESHStat.Excel.Common.Tests/bin/Debug/net10.0/BESHStat.Excel.Common.Tests.dll",
     "Legacy": "BESHStatNG.Test/bin/Debug/BESHStatNG.Test.dll",
     "OfficeAddin.Tests": "BESHStat.OfficeAddin/tests/bin/Debug/net10.0/OfficeAddin.Tests.dll",
-    "Execution.Tests": "BESHStat.WasmSmoke/tests/Execution/bin/Debug/net10.0/Execution.Tests.dll",
+    "Execution.Tests": "tests/office-contracts/Execution/bin/Debug/net10.0/Execution.Tests.dll",
 }
 OWN_ASSEMBLIES = {
     "Core": "BESHstatNG/bin/Debug/BESHStat.Core.dll",

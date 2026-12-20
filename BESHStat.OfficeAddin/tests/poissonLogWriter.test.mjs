@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { createProductionWriter } from '../wwwroot/js/productionWriter.mjs';
 import { createWorkbookTransport } from '../wwwroot/js/workbookAdapter.mjs';
 import { pilotWorkbook } from './helpers/pilotWorkbook.mjs';
-import { readDocument } from '../../BESHStat.WasmSmoke/wwwroot/js/portableOutputContracts.mjs';
+import { readDocument } from '../../tests/office-contracts/js/portableOutputContracts.mjs';
 
 const captures = process.env.BESHSTAT_LINEAR_MODEL_CAPTURES;
 if (captures) {
