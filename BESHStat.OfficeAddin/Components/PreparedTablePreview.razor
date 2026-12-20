@@ -4,12 +4,16 @@
 @inject OfficeStrings Text
 @{
     var model = Table.Model;
+    var rowLimit = ShowCompleteRows ? model.RowCount : DefaultRowLimit;
+    var rows = Enumerable.Range(0, Math.Min(model.RowCount, rowLimit));
+    if (ShowCompleteRows && Table.Id == "table-lmm-model-comparison")
+        rows = rows.OrderBy(row => ComparisonRowPriority(model, row));
 }
 <div class="prepared-table-preview @(ColumnLimit > 9 ? "prepared-table-scroll" : null)" tabindex="@(ColumnLimit > 9 ? 0 : (int?)null)">
     <table aria-label="@(Caption ?? Text["DescriptiveRawPreview"])" data-prepared-table="@Table.Id">
         <caption>@(Caption ?? Text["DescriptiveRawPreview"])</caption>
         <tbody>
-            @for (var row = 0; row < Math.Min(model.RowCount, 32); row++)
+            @foreach (var row in rows)
             {
                 <tr>
                     @for (var column = 0; column < Math.Min(model.ColumnCount, ColumnLimit); column++)
@@ -22,13 +26,27 @@
             }
         </tbody>
     </table>
-    @if (model.RowCount > 32 || model.ColumnCount > ColumnLimit)
+    @if (model.RowCount > rowLimit || model.ColumnCount > ColumnLimit)
     { <p>@(ColumnLimit == 9 ? Text["DescriptivePreviewBound"] : Text.Format("LmmPreviewBound", ColumnLimit))</p> }
 </div>
 @code {
+    private const int DefaultRowLimit = 32;
     [Parameter, EditorRequired] public OutputTableArtifact Table { get; set; } = default!;
     [Parameter] public string? Caption { get; set; }
     [Parameter] public int ColumnLimit { get; set; } = 9;
+    [Parameter] public bool ShowCompleteRows { get; set; }
+
+    private static int ComparisonRowPriority(ResultTableOutputModel model, int row)
+    {
+        if (row < model.TitleRows + model.HeaderTopRows) return 0;
+        return model.Values[row, 0] switch
+        {
+            "Model" or "Comparison" => 1,
+            "Log likelihood" or "Objective" or "AIC" or "BIC" => 2,
+            _ => 3
+        };
+    }
+
     private string Cell(ResultTableOutputModel m, int row, int column)
     {
         var value = m.Values[row, column];
@@ -36,6 +54,9 @@
             (row < m.TitleRows + m.HeaderTopRows ||
              m.Values[m.TitleRows, column] is "Status" or "Profile support" or "Adjustment" or "Intervals" or "Grid"))
             return Text.MmrmResultText(label);
+        if (value is string lmmLabel && (Table.Id is "table-lmm-model-comparison" or "table-lmm-fit") &&
+            (row < m.TitleRows + m.HeaderTopRows || column == 0 || (m.Values[row, 0] is "Comparison" or "Fit status")))
+            return Text.LmmResultText(lmmLabel);
         return Display(value);
     }
 

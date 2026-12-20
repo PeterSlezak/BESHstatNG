@@ -10,6 +10,8 @@
 
 **Office LMM accepted and integrated.** The editor fits a subject random intercept with Identity residuals. It supports ML and REML, normal and residual-df inference, and available Kenward–Roger adjustment under REML. Current LMM Satterthwaite and between-within requests are unavailable in Office. [LMM workflow and examples](methods/linear-mixed-models-lmm.md)
 
+**Office LMM random-effect candidate.** The same editor adds subject-level random slopes and comparison of two completed fits. The candidate is pending software-owner review. [LMM workflow and examples](methods/linear-mixed-models-lmm.md#office-task-pane-workflow)
+
 **Advanced Office MMRM integrated.** The workflow adds means, changes and directed comparison families, along with multiplicity adjustments and consented worksheet output. Advanced results retain estimates and ordinary model variance for incomplete panels with Unstructured Kenward–Roger or Satterthwaite inference, or homogeneous AR(1) Satterthwaite inference. Matched-covariance denominator differences exceeded the original 0.0005 tolerance in those scopes. The existing simple Kenward–Roger qualification remains in effect. [MMRM](methods/mixed-models-for-repeated-measures-mmrm.md)
 
 **Office post-fit artifacts integrated.** Fitted Cox curves, directed MMRM comparisons and reusable LMM diagnostic views use the completed fit. The observed-design Kenward–Roger denominator df qualification against R is documented in the MMRM workflow. [Cox](methods/cox-regression.md) · [MMRM](methods/mixed-models-for-repeated-measures-mmrm.md) · [LMM](methods/linear-mixed-models-lmm.md)

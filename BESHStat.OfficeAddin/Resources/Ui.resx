@@ -1055,11 +1055,8 @@
   <data name="LmmFixedEffectsHint" xml:space="preserve"><value>Select the predictors for the population mean. To estimate an effect of visit, add its column here as a predictor.</value></data>
   <data name="LmmFixedIntercept" xml:space="preserve"><value>Fixed intercept</value></data>
   <data name="LmmRandomIntercept" xml:space="preserve"><value>Random intercept by subject</value></data>
-  <data name="LmmCovariance" xml:space="preserve"><value>G uses one between-subject intercept variance. R uses Identity with one residual variance.</value></data>
-  <data name="LmmFormulaHint" xml:space="preserve"><value>The formula editor uses fixed effects only. Specify the random intercept with the separate control below.</value></data>
   <data name="LmmInferenceLimit" xml:space="preserve"><value>LMM-specific Satterthwaite and between-within degrees of freedom are unavailable in this workflow.</value></data>
   <data name="LmmRandomCovariance" xml:space="preserve"><value>Random-effect covariance matrix (G)</value></data>
-  <data name="LmmRandomEffects" xml:space="preserve"><value>Subject random-intercept predictions (BLUPs)</value></data>
   <data name="LmmDesignSummary" xml:space="preserve"><value>Included observations {0}, subjects {1}, fixed-design rank {2}, excluded rows {3}.</value></data>
   <data name="LmmWorkerTimeout" xml:space="preserve"><value>The LMM calculation timed out. Use a smaller range or model and try again.</value></data>
   <data name="LmmWorkerBudget" xml:space="preserve"><value>The LMM input exceeds the background calculation limit. Select a smaller range and validate it again.</value></data>
@@ -1070,10 +1067,6 @@
   <data name="lmm.formula-limit" xml:space="preserve"><value>Simplify the fixed-effects formula or reduce the number of columns.</value></data>
   <data name="lmm.fit-method" xml:space="preserve"><value>Select ML or REML.</value></data>
   <data name="lmm.inference" xml:space="preserve"><value>Choose large-sample normal, residual degrees of freedom, or Kenward–Roger inference. LMM-specific Satterthwaite and between-within degrees of freedom are unavailable.</value></data>
-  <data name="lmm.random-intercept" xml:space="preserve"><value>Enable the subject random intercept to fit this model.</value></data>
-  <data name="lmm.random-terms" xml:space="preserve"><value>Remove the random slope or other additional random terms. This workflow supports one subject random intercept.</value></data>
-  <data name="lmm.random-covariance" xml:space="preserve"><value>Use the Random Intercept structure for G.</value></data>
-  <data name="lmm.residual-covariance" xml:space="preserve"><value>Use Identity for R. Additional free residual covariance can be confounded with the random intercept.</value></data>
   <data name="lmm.design-changed" xml:space="preserve"><value>The prepared design no longer matches the model request. Validate the range again.</value></data>
   <data name="lmm.support" xml:space="preserve"><value>Check the fixed design and use data with more than one subject and sufficient complete observations.</value></data>
   <data name="lmm.repeated-support" xml:space="preserve"><value>Include repeated observations within subjects to estimate separate random intercept and residual variances.</value></data>
@@ -1087,14 +1080,12 @@
   <data name="lmm.reference-unavailable" xml:space="preserve"><value>The reference level is absent after filtering. Choose a retained level.</value></data>
   <data name="lmm.reference-stale" xml:space="preserve"><value>The selected reference code now identifies a different level. Choose the reference again from the current levels.</value></data>
   <data name="lmm.fit-reml" xml:space="preserve"><value>Kenward–Roger requires REML. This run used REML for the selected ML request.</value></data>
-  <data name="lmm.covariance-information" xml:space="preserve"><value>To distinguish both variances, REML needs at least two residual directions and a subject-constant direction outside the fixed-effects design.</value></data>
   <data name="lmm.constant-response" xml:space="preserve"><value>With a fixed intercept, a constant response cannot identify positive residual variation.</value></data>
   <data name="LmmPreviewBound" xml:space="preserve"><value>Preview shows at most 32 rows and {0} columns. Writing saves the complete prepared tables.</value></data>
   <data name="mixed.subject.ambiguous" xml:space="preserve"><value>Different subject ID types produce the same label. Use consistent text or numeric IDs in the subject column.</value></data>
   <data name="mixed.report.alpha" xml:space="preserve"><value>Enter an alpha strictly between zero and one.</value></data>
   <data name="lmm.tests.reference-coded" xml:space="preserve"><value>Kenward–Roger term tests group expanded coefficients. With interactions, the main effects use the reference levels and zero-valued covariates.</value></data>
   <data name="lmm.term-inference-unavailable" xml:space="preserve"><value>Some Kenward–Roger term inference values are unavailable. Affected cells are blank.</value></data>
-  <data name="lmm.variance-boundary" xml:space="preserve"><value>The fitted random-intercept variance is at the zero boundary.</value></data>
   <data name="CoxProfileOptions" xml:space="preserve"><value>Survival profiles</value></data>
   <data name="CoxProfileRange" xml:space="preserve"><value>Profile range (optional)</value></data>
   <data name="CoxPredictionTimes" xml:space="preserve"><value>Prediction times</value></data>
@@ -1164,4 +1155,47 @@
   <data name="MmrmBetweenWithinPostHoc" xml:space="preserve"><value>Between-within inference leaves arbitrary post-fit contrasts estimate only. Adjustment requires valid p-values.</value></data>
   <data name="MmrmAllFamilies" xml:space="preserve"><value>All computed post-estimation outputs</value></data>
   <data name="preview.table-mmrm-post-hoc-settings" xml:space="preserve"><value>MMRM post-estimation settings</value></data>
+  <data name="LmmCovariance" xml:space="preserve"><value>G describes covariance among the selected random coefficients. Identity R uses one residual variance and independent errors within each subject.</value></data>
+  <data name="LmmFormulaHint" xml:space="preserve"><value>The formula editor uses fixed effects. Choose random terms in the random-effects section.</value></data>
+  <data name="LmmRandomEffects" xml:space="preserve"><value>Subject random-effect predictions (BLUPs)</value></data>
+  <data name="lmm.random-intercept" xml:space="preserve"><value>Enable a random intercept or select a random term.</value></data>
+  <data name="lmm.random-terms" xml:space="preserve"><value>Check the selected random terms and simplify the random design if needed.</value></data>
+  <data name="lmm.random-covariance" xml:space="preserve"><value>Choose a covariance structure compatible with the expanded random coefficients.</value></data>
+  <data name="lmm.residual-covariance" xml:space="preserve"><value>Choose Identity for R. Free residual covariance can be confounded with random-effect covariance.</value></data>
+  <data name="lmm.covariance-information" xml:space="preserve"><value>The design has insufficient information to distinguish the requested covariance parameters. Check within-subject variation and replication.</value></data>
+  <data name="lmm.variance-boundary" xml:space="preserve"><value>A fitted random-effect variance is at the zero boundary.</value></data>
+  <data name="LmmRandomSection" xml:space="preserve"><value>Random effects by subject</value></data>
+  <data name="LmmRandomVariables" xml:space="preserve"><value>Random-effect variables</value></data>
+  <data name="LmmRandomVariablesHint" xml:space="preserve"><value>Select variables for the subject-specific effects. The same variable can be used as a fixed predictor.</value></data>
+  <data name="LmmRandomTermsEditor" xml:space="preserve"><value>Categorical effects and interactions</value></data>
+  <data name="LmmRandomFactorsHint" xml:space="preserve"><value>Mark the selected random-effect variables that use categorical coding.</value></data>
+  <data name="LmmCovarianceChoice" xml:space="preserve"><value>Random-effect covariance (G)</value></data>
+  <data name="LmmEffectiveG" xml:space="preserve"><value>Effective G: {0}. R: Identity.</value></data>
+  <data name="LmmPromotedG" xml:space="preserve"><value>With these terms, G uses {0} ({1} selected). R: Identity.</value></data>
+  <data name="LmmModelNotationHint" xml:space="preserve"><value>For Reaction ~ Days + (1 + Days | Subject), choose Days in both designs. Random intercept + slope allows correlation. For Reaction ~ Days + (1 + Days || Subject), choose Variance Components for independent effects. Use the controls to enter either model.</value></data>
+  <data name="LmmFixedDesign" xml:space="preserve"><value>Fixed part</value></data>
+  <data name="LmmRandomDesign" xml:space="preserve"><value>Random part</value></data>
+  <data name="LmmExpandedRandomColumns" xml:space="preserve"><value>Expanded random coefficients ({0}): {1}</value></data>
+  <data name="lmm.random-stale-term" xml:space="preserve"><value>Restore a variable used by a random term or remove its term and factor roles.</value></data>
+  <data name="lmm.optimizer-slope-reml" xml:space="preserve"><value>Choose Projected BFGS for correlated intercept and slope under REML. Average Information missed the verified optimum in this model.</value></data>
+  <data name="lmm.kr-qualification" xml:space="preserve"><value>Kenward–Roger inference for this random design is unavailable. Choose normal or residual degrees of freedom for inference and worksheet output.</value></data>
+  <data name="LmmCompareTitle" xml:space="preserve"><value>Compare LMM fits</value></data>
+  <data name="LmmComparatorLabel" xml:space="preserve"><value>Comparator: {0}</value></data>
+  <data name="LmmClearComparator" xml:space="preserve"><value>Remove comparator</value></data>
+  <data name="LmmKeepComparator" xml:space="preserve"><value>Keep current fit as comparator</value></data>
+  <data name="LmmReplaceComparator" xml:space="preserve"><value>Replace comparator with current fit</value></data>
+  <data name="LmmCompareFits" xml:space="preserve"><value>Compare current fit with comparator</value></data>
+  <data name="LmmCompareHint" xml:space="preserve"><value>Keep one fitted model, then change the model and run it on this same source range. A source change clears the comparator.</value></data>
+  <data name="LmmCompareDelta" xml:space="preserve"><value>Deltas equal current fit minus comparator. A lower information criterion alone gives no significance test.</value></data>
+  <data name="lmm.comparison-descriptive" xml:space="preserve"><value>The comparison is descriptive only. Remove the comparator to write the current fit.</value></data>
+  <data name="lmm.comparison.receipt" xml:space="preserve"><value>A completed fit could not be verified. Run the models again.</value></data>
+  <data name="lmm.comparison.source" xml:space="preserve"><value>The source capture differs. Deliberately refit both models on one common range.</value></data>
+  <data name="lmm.comparison.response" xml:space="preserve"><value>Response or transformation differs. Use the same response for both fits.</value></data>
+  <data name="lmm.comparison.sample" xml:space="preserve"><value>The retained worksheet rows differ. Deliberately refit on a common sample that covers the variables of both models.</value></data>
+  <data name="lmm.comparison.grouping" xml:space="preserve"><value>Subject grouping differs. Use the same grouping column for both fits.</value></data>
+  <data name="lmm.comparison.visit" xml:space="preserve"><value>The visit alignment differs. Use the same visit role for both fits.</value></data>
+  <data name="lmm.comparison.fit" xml:space="preserve"><value>A fit did not converge. Review each fit and its covariance diagnostics.</value></data>
+  <data name="lmm.comparison.likelihood" xml:space="preserve"><value>The likelihoods differ in scale or estimation method. Use ML for both fits or REML for both.</value></data>
+  <data name="lmm.comparison.fixed-design" xml:space="preserve"><value>Direct REML comparison requires the same fixed design and parameterization. Deliberately refit both models with ML to compare different fixed effects.</value></data>
+  <data name="lmm.comparison.criteria" xml:space="preserve"><value>A likelihood criterion is unavailable. Review the fit diagnostics.</value></data>
 </root>

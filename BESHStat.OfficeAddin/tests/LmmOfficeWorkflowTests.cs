@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using BESHStat.OfficeAddin.Components;
 using BESHStat.OfficeAddin.Services;
+using BESHStatNG.Core;
 using BESHStatNG.Core.regression;
 using BESHStatNG.Excel.Common;
 using Microsoft.AspNetCore.Components;
@@ -13,10 +14,35 @@ namespace BESHStat.OfficeAddin.Tests;
 [TestClass]
 public sealed class LmmOfficeWorkflowTests
 {
+    [TestMethod]
+    public async Task ComparisonShowsCriterionDeltasAndDetailsBeyondTheStandardPreviewLimit()
+    {
+        var cells = new object[44, 4];
+        cells[0, 0] = "Measure";
+        cells[1, 0] = "Model";
+        cells[2, 0] = "Comparison";
+        cells[3, 0] = "Fit status";
+        cells[35, 0] = "AIC";
+        cells[35, 1] = 53.75d;
+        cells[35, 2] = 56d;
+        cells[35, 3] = -2.25d;
+        cells[43, 0] = "Material warnings";
+        var comparison = new OutputTableArtifact("table-lmm-model-comparison", new ResultTableOutputModel(cells, 1, 1));
+        await using var services = AnalysisComponentTests.Services().BuildServiceProvider();
+        await using var renderer = new AnalysisComponentTests.EventRenderer(services);
+        var parameters = new Dictionary<string, object?> { [nameof(PreparedTablePreview.Table)] = comparison };
+        await renderer.Mount<PreparedTablePreview>(ParameterView.FromDictionary(parameters));
+        Assert.IsFalse(renderer.Has("text", "-2.25"));
+        parameters[nameof(PreparedTablePreview.ShowCompleteRows)] = true;
+        await renderer.SetParameters(ParameterView.FromDictionary(parameters));
+        Assert.IsTrue(renderer.Has("text", "-2.25"));
+        Assert.IsTrue(renderer.Has("text", "Material warnings"));
+    }
+
     [DataTestMethod]
-    [DataRow("en-GB", "Linear mixed model (LMM)", "LMM-specific Satterthwaite")]
-    [DataRow("sk-SK", "Lineárny zmiešaný model (LMM)", "Satterthwaiteove a medzi-vnútorné")]
-    public async Task EditorIsLocalizedAndDisclosesMlKrAndInferenceLimits(string locale, string title, string limit)
+    [DataRow("en-GB", "Linear mixed model (LMM)", "LMM-specific Satterthwaite", "Variance Components (VC/Diag)")]
+    [DataRow("sk-SK", "Lineárny zmiešaný model (LMM)", "Satterthwaiteove a medzi-vnútorné", "Samostatné zložky rozptylu (VC/Diag)")]
+    public async Task EditorIsLocalizedAndDisclosesMlKrAndInferenceLimits(string locale, string title, string limit, string diagonalLabel)
     {
         await using var services = AnalysisComponentTests.Services()
             .AddSingleton<IOfficeWorkspaceBrowser>(new OfficePreferenceTests.Browser(locale))
@@ -38,6 +64,9 @@ public sealed class LmmOfficeWorkflowTests
         var inferenceLimit = renderer.Attribute("id", "lmm-inference-limit", "text") as string;
         StringAssert.Contains(inferenceLimit, limit);
         Assert.IsTrue(renderer.Labelled("lmm-alpha"));
+        Assert.IsTrue(renderer.Labelled("lmm-random-covariance-choice"));
+        Assert.AreEqual(diagonalLabel, renderer.Options("lmm-random-covariance-choice")
+            .Single(option => option.Value == "Variance Components (VC/Diag)").Label);
         Assert.IsFalse(renderer.Has("id", "regression-prediction-reference"));
 
         await renderer.Change("lmm-fit-method", "ML");
@@ -83,6 +112,104 @@ public sealed class LmmOfficeWorkflowTests
         Assert.AreEqual("500", draft.Iterations);
         Assert.IsTrue(draft.Residuals && draft.RandomIntercept && draft.Specification.IncludeIntercept);
         Assert.IsTrue(draft.IsValid);
+    }
+
+    [TestMethod]
+    public async Task RandomTermsFollowTheNativePromotionAndRetainSeparateIntercepts()
+    {
+        using var draft = new LmmOptionDraft(LmmAnalysisOptions.Defaults());
+        var workbook = new AnalysisPilotTests.Workbook(SlopeControl());
+        await using var state = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.Lmm), draft, workbook,
+            new AnalysisPilotTests.Host(), geeBackground: new Worker());
+        await state.AcquireSelectionAsync();
+        draft.Specification.Response = 2;
+        draft.Specification.Subject = 0;
+        draft.Specification.SetPredictors([1]);
+        draft.Specification.IncludeIntercept = false;
+        draft.RandomSpecification.SetPredictors([1]);
+
+        var correlated = (LmmAnalysisOptions)draft.Snapshot();
+        Assert.AreEqual("Random Intercept + Slope", correlated.Options.RandomStructure);
+        Assert.IsTrue(correlated.Options.RandomIntercept);
+        Assert.IsFalse(correlated.Options.FixedIntercept);
+        CollectionAssert.AreEqual(new[] { "'X'" }, correlated.RandomTerms.ToArray());
+
+        draft.RandomIntercept = false;
+        Assert.AreEqual("Variance Components (VC/Diag)", ((LmmAnalysisOptions)draft.Snapshot()).Options.RandomStructure);
+        draft.RandomIntercept = true;
+        draft.RandomStructure = "Variance Components (VC/Diag)";
+        Assert.AreEqual("Variance Components (VC/Diag)", ((LmmAnalysisOptions)draft.Snapshot()).Options.RandomStructure);
+        draft.RandomSpecification.AddTerm(new(SpecificationTermKind.Main, 1));
+        draft.RandomSpecification.SetPredictors([]);
+        Assert.AreEqual("lmm.random-stale-term", draft.ValidateInput());
+        draft.Reset();
+        Assert.AreEqual("Random Intercept", ((LmmAnalysisOptions)draft.Snapshot()).Options.RandomStructure);
+        Assert.AreEqual(0, draft.RandomTerms.Count);
+    }
+
+    [DataTestMethod]
+    [DataRow("REML", true, true)]
+    [DataRow("REML", true, false)]
+    [DataRow("ML", false, false)]
+    public async Task ExplicitComparatorUsesThePinnedSourceAndNoAdditionalFits(string secondMethod, bool eligible,
+        bool workbookIdAvailable)
+    {
+        using var draft = new LmmOptionDraft(LmmAnalysisOptions.Defaults()) { Inference = "Large-sample normal" };
+        var source = SlopeControl();
+        if (!workbookIdAvailable) source.WorkbookId = "";
+        var workbook = new AnalysisPilotTests.Workbook(source);
+        var host = new AnalysisPilotTests.Host { Occupancy = OutputOccupancy.Empty };
+        var worker = new Worker();
+        await using var state = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.Lmm), draft, workbook, host, geeBackground: worker);
+        await state.AcquireSelectionAsync();
+        draft.Specification.Response = 2;
+        draft.Specification.Subject = 0;
+        draft.Specification.SetPredictors([1]);
+        await state.RunAsync();
+        Assert.AreEqual("analysis.completed", state.Code);
+        var comparator = state.FittedModelId!;
+        await state.KeepLmmComparatorAsync(comparator);
+        var pins = host.Pins;
+        var reads = workbook.Reads;
+
+        draft.RandomSpecification.SetPredictors([1]);
+        draft.FitMethod = secondMethod;
+        draft.Optimizer = "Projected BFGS (auto gradient)";
+        Assert.IsNull(state.PreparedDocument);
+        Assert.AreEqual(comparator, state.LmmComparatorId);
+        await state.RunAsync();
+        Assert.AreEqual("analysis.completed", state.Code);
+        Assert.AreEqual(pins, host.Pins);
+        Assert.AreEqual(reads, workbook.Reads);
+        Assert.AreEqual(2, worker.Calls);
+        var current = state.FittedModelId!;
+        Assert.AreNotEqual(comparator, current);
+        await state.CompareLmmAsync(comparator, current);
+        Assert.IsNull(state.LmmComparison);
+        await state.CompareLmmAsync(current, comparator);
+        Assert.AreEqual(eligible, state.LmmComparison!.Eligible);
+        Assert.AreEqual(0, workbook.Writes);
+        Assert.AreEqual(eligible, state.PreparedDocument!.Artifacts.Any(item => item.Id == "table-lmm-model-comparison"));
+
+        await state.WriteResultsAsync();
+        if (eligible)
+        {
+            Assert.IsTrue(state.ShowsEmptyConfirmation, state.Code);
+            host.CheckCode = "user.document-changed";
+            await state.WriteAsync();
+            Assert.IsNull(state.LmmComparatorId);
+        }
+        else
+        {
+            Assert.AreEqual("likelihood", state.LmmComparison!.Code);
+            Assert.IsFalse(state.CanRequestWrite);
+            state.ClearLmmComparator(comparator);
+            Assert.IsNull(state.LmmComparison);
+            Assert.IsTrue(state.CanRequestWrite);
+            Assert.IsFalse(state.CanWrite);
+        }
+        Assert.AreEqual(0, workbook.Writes);
+        Assert.AreEqual(2, worker.Calls);
     }
 
     [TestMethod]
@@ -194,6 +321,13 @@ public sealed class LmmOfficeWorkflowTests
         ["Outcome", "Subject", "Visit"],
         [1d, "S1", 0d], [4d, "S3", 0d], [2d, "S2", 0d], [8d, "S4", 1d],
         [2d, "S1", 1d], [5d, "S2", 1d], [5d, "S3", 1d], [5d, "S4", 0d]);
+
+    private static SpreadsheetRangeData SlopeControl() => SpecificationBuilderTests.Source(
+        ["Subject", "X", "Y"],
+        ["S1", -1d, 6.5d], ["S1", 0d, 6d], ["S1", 1d, 8.5d],
+        ["S2", -1d, 5.5d], ["S2", 0d, 10d], ["S2", 1d, 11.5d],
+        ["S3", -1d, 10.5d], ["S3", 0d, 10d], ["S3", 1d, 12.5d],
+        ["S4", -1d, 9.5d], ["S4", 0d, 14d], ["S4", 1d, 15.5d]);
 
     private sealed class Worker : IGeeBackgroundExecution
     {

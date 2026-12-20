@@ -9,6 +9,7 @@ public sealed class LmmOptionDraft : RegressionModelOptionDraft
     private MixedModelWorkflowOptions settings;
     private MixedModelReportOptions report;
     private string iterations, epsilon;
+    private bool authoredRandomTerms;
 
     public LmmOptionDraft(LmmAnalysisOptions options) : base(options.Report.Alpha)
     {
@@ -19,11 +20,50 @@ public sealed class LmmOptionDraft : RegressionModelOptionDraft
         Specification.IncludeIntercept = options.Model.IncludeIntercept;
         Specification.Missing = options.Model.Missing;
         Specification.Visit = -1;
+        RandomSpecification.Changed += () =>
+        {
+            authoredRandomTerms = true;
+            NotifySpecificationChanged();
+        };
     }
 
+    public SpecificationDraft RandomSpecification { get; } = new();
     public IReadOnlyList<SpecificationColumn> FixedColumns => Columns
         .Where(column => column.Index != Specification.Response && column.Index != Specification.Subject ||
             Specification.Predictors.Contains(column.Index) || Specification.Factors.Contains(column.Index)).ToArray();
+    public IReadOnlyList<SpecificationColumn> RandomColumns => Columns
+        .Where(column => column.Index != Specification.Response && column.Index != Specification.Subject ||
+            RandomSpecification.Predictors.Contains(column.Index) || RandomSpecification.Factors.Contains(column.Index)).ToArray();
+    public IReadOnlyList<SpecificationColumn> RandomFactorColumns => RandomColumns
+        .Where(column => RandomSpecification.Predictors.Contains(column.Index) || RandomSpecification.Factors.Contains(column.Index)).ToArray();
+
+    private IEnumerable<SpecificationTerm> VisualRandomTerms => RandomSpecification.Terms.Count > 0
+        ? RandomSpecification.Terms
+        : RandomSpecification.Predictors.Select(column => new SpecificationTerm(SpecificationTermKind.Main, column));
+    public IReadOnlyList<string> RandomTerms => authoredRandomTerms
+        ? VisualRandomTerms.Select(term => RandomSpecification.TermText(term, Columns)).ToArray()
+        : defaults.RandomTerms;
+    public string RandomStructure { get => settings.RandomStructure; set => Update(settings.RandomStructure, value, updated => settings.RandomStructure = updated); }
+    public string EffectiveRandomStructure
+    {
+        get
+        {
+            var count = RandomTerms.Count;
+            // Going back to the intercept-only editor restores its simple covariance choice.
+            if (count == 0 && RandomIntercept && RandomStructure == "Random Intercept + Slope")
+                return "Random Intercept";
+            var general = VisualRandomTerms.Any(term => term.Kind != SpecificationTermKind.Main ||
+                RandomSpecification.Factors.Contains(term.Column));
+            return MixedModelWorkflowPolicy.PromotedRandomStructure(RandomStructure,
+                new RegressionEffectModel(includeIntercept: RandomIntercept), general, count);
+        }
+    }
+
+    internal override string? ValidateInput() =>
+        RandomSpecification.Factors.Any(column => !RandomSpecification.Predictors.Contains(column)) ||
+        VisualRandomTerms.Any(term => !RandomSpecification.Predictors.Contains(term.Column) ||
+            term.Kind == SpecificationTermKind.Interaction && !RandomSpecification.Predictors.Contains(term.OtherColumn))
+            ? "lmm.random-stale-term" : null;
 
     public string FitMethod { get => settings.FitMethod; set => Update(settings.FitMethod, value, updated => settings.FitMethod = updated); }
     public string Inference { get => settings.Inference; set => Update(settings.Inference, value, updated => settings.Inference = updated); }
@@ -39,12 +79,12 @@ public sealed class LmmOptionDraft : RegressionModelOptionDraft
     public bool ResidualCovariance { get => report.ResidualCovariance; set => Update(report.ResidualCovariance, value, updated => report.ResidualCovariance = updated); }
     public bool RandomEffects { get => report.RandomEffects; set => Update(report.RandomEffects, value, updated => report.RandomEffects = updated); }
     public bool ClassInformation { get => report.ClassInformation; set => Update(report.ClassInformation, value, updated => report.ClassInformation = updated); }
-    public MixedModelFittingOptions Effective => new(MixedModelWorkflowKind.LMM, settings);
+    public MixedModelFittingOptions Effective => new(MixedModelWorkflowKind.LMM, EffectiveSettings());
 
     public bool HasValidIterations => int.TryParse(iterations, NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value > 0;
     public bool HasValidEpsilon => double.TryParse(epsilon, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) &&
         double.IsFinite(value) && value > 0;
-    public override bool IsValid => base.IsValid && HasValidIterations && HasValidEpsilon && RandomIntercept;
+    public override bool IsValid => base.IsValid && HasValidIterations && HasValidEpsilon && (RandomIntercept || RandomTerms.Count > 0);
     internal override bool UsePortableErrors => true;
 
     private void Update<T>(T current, T value, Action<T> assign)
@@ -56,14 +96,27 @@ public sealed class LmmOptionDraft : RegressionModelOptionDraft
 
     internal LmmAnalysisOptions Capture(SpreadsheetModelParseOptions model)
     {
-        var options = settings.Copy();
+        var options = EffectiveSettings();
         options.FixedIntercept = model.IncludeIntercept;
         options.MaximumIterations = int.Parse(iterations, CultureInfo.InvariantCulture);
         options.Epsilon = double.Parse(epsilon, CultureInfo.InvariantCulture);
         var output = report.Copy();
         output.Alpha = ValidAlpha;
         output.IterationDetails = options.IterationDetails;
-        return new(model, Specification.Subject, Specification.Visit < 0 ? null : Specification.Visit, options, output, defaults.RandomTerms);
+        return new(model, Specification.Subject, Specification.Visit < 0 ? null : Specification.Visit, options, output, RandomTerms);
+    }
+
+    private MixedModelWorkflowOptions EffectiveSettings()
+    {
+        var options = settings.Copy();
+        options.RandomStructure = EffectiveRandomStructure;
+        return options;
+    }
+
+    protected override void ClearAdditionalRoles()
+    {
+        RandomSpecification.ResetRoles();
+        authoredRandomTerms = false;
     }
 
     public override SpreadsheetAnalysisOptions Snapshot() => Capture(Specification.ModelOptions(Columns));

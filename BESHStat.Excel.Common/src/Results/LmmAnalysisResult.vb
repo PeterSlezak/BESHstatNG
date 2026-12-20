@@ -26,12 +26,14 @@ Public NotInheritable Class LmmAnalysisResult
     Public ReadOnly Property FitStatus As String
 
     Friend Shared Function Create(input As PreparedLmmInput, request As MixedModelWorkflowRequest, options As MixedModelReportOptions,
-                                  fit As MixedModelResult, failure As String, cancellation As CancellationToken) As LmmAnalysisResult
+                                  fit As MixedModelResult, failure As String, validation As SpreadsheetValidationReport,
+                                  cancellation As CancellationToken) As LmmAnalysisResult
         Dim artifacts As New List(Of OutputArtifact)
         Dim reason = failure
         Dim status = "FitFailed"
         Dim validFit = False
         Dim inferenceAvailable = False
+        Dim expandedKr = request.Decision.EffectiveInference = MixedModelFixedInferenceMethod.KenwardRoger AndAlso Not input.KenwardRogerQualified
 
         If fit IsNot Nothing Then
             If fit.Interrupted Then
@@ -51,15 +53,19 @@ Public NotInheritable Class LmmAnalysisResult
             Else
                 validFit = True
                 status = "Converged"
-                inferenceAvailable = InferenceUsable(fit, request.Decision.EffectiveInference)
+                inferenceAvailable = Not expandedKr AndAlso InferenceUsable(fit, request.Decision.EffectiveInference)
                 If Not inferenceAvailable Then
                     status = "InferenceUnavailable"
-                    reason = "The requested fixed-effect inference is unavailable. Fallback inference and worksheet output are held."
+                    reason = If(expandedKr, LmmApplicationService.ExpandedKenwardRogerHold,
+                        "The requested fixed-effect inference is unavailable. Fallback inference and worksheet output are held.")
                 End If
             End If
         End If
 
         AddSourceSummary(artifacts, input, request, options)
+        For Each issue In validation.Issues.Where(Function(item) item.Code = "lmm.random-support")
+            AddDiagnostic(artifacts, "random-support", issue.Message, issue.FieldPath)
+        Next
         If request.Decision.CoerceToReml Then AddDiagnostic(artifacts, "fit-reml",
             "Kenward–Roger inference requires REML. This run used REML for the selected ML request.")
         If validFit Then
@@ -73,6 +79,7 @@ Public NotInheritable Class LmmAnalysisResult
                 Dim table = native.Document.Tables(i).Model
                 Dim section = native.Sections(i)
                 Dim id = section.Code.Substring("mixed.section.".Length)
+                If expandedKr AndAlso id.StartsWith("kr-", StringComparison.Ordinal) Then Continue For
                 Select Case id
                     Case "fixed-effects"
                         If Not inferenceAvailable Then Continue For
@@ -131,10 +138,10 @@ Public NotInheritable Class LmmAnalysisResult
 
     Private Shared Function FitUsable(input As PreparedLmmInput, fit As MixedModelResult) As Boolean
         Return fit.Nobs = input.Model.ObservationCount AndAlso fit.NoSubjects = input.SubjectCount AndAlso
-            fit.P = input.Model.DesignColumnCount AndAlso fit.Q = 1 AndAlso ValidVector(fit.Beta, fit.P) AndAlso
+            fit.P = input.Model.DesignColumnCount AndAlso fit.Q = input.RandomNames.Count AndAlso ValidVector(fit.Beta, fit.P) AndAlso
             MixedModelWorkflowPolicy.Finite(fit.LogLik) AndAlso MixedModelWorkflowPolicy.Finite(fit.Objective) AndAlso
             PositiveCovariance(fit.VarBeta, fit.P) AndAlso
-            CovarianceDiagonal(fit.RandomCovarianceUserScale) >= 0 AndAlso CovarianceDiagonal(fit.ResidualCovarianceUserScale) > 0
+            ValidRandomCovariance(fit.RandomCovarianceUserScale, fit.Q) AndAlso CovarianceDiagonal(fit.ResidualCovarianceUserScale) > 0
     End Function
 
     Private Shared Function InferenceUsable(fit As MixedModelResult, expected As MixedModelFixedInferenceMethod) As Boolean
@@ -166,6 +173,30 @@ Public NotInheritable Class LmmAnalysisResult
         Return matrix(0, 0)
     End Function
 
+    Private Shared Function ValidRandomCovariance(matrix As Double(,), q As Integer) As Boolean
+        If matrix Is Nothing OrElse matrix.GetLength(0) <> q OrElse matrix.GetLength(1) <> q Then Return False
+        Dim scale = 0.0R
+        For i = 0 To q - 1
+            If Not MixedModelWorkflowPolicy.Finite(matrix(i, i)) OrElse matrix(i, i) < 0 Then Return False
+            scale = Math.Max(scale, matrix(i, i))
+            For j = 0 To i - 1
+                If Not MixedModelWorkflowPolicy.Finite(matrix(i, j)) OrElse matrix(i, j) <> matrix(j, i) Then Return False
+            Next
+        Next
+        If q = 1 OrElse PositiveCovariance(matrix, q) Then Return True
+        If scale = 0 Then Return matrix.Cast(Of Double)().All(Function(value) value = 0)
+        ' Test positive semidefiniteness within floating-point tolerance.
+        ' This matrix is used only for validation; the reported fit is untouched.
+        Dim normalized(q - 1, q - 1) As Double
+        For i = 0 To q - 1
+            For j = 0 To q - 1
+                normalized(i, j) = matrix(i, j) / scale
+            Next
+            normalized(i, i) += 1.0E-12R
+        Next
+        Return PositiveCovariance(normalized, q)
+    End Function
+
     Private Shared Function FitSummary(input As PreparedLmmInput, request As MixedModelWorkflowRequest, options As MixedModelReportOptions,
                                        fit As MixedModelResult, status As String, inferenceAvailable As Boolean) As OutputTableArtifact
         Dim body As Object(,) = {
@@ -181,7 +212,9 @@ Public NotInheritable Class LmmAnalysisResult
             {"Visit worksheet column", input.VisitWorksheetColumn},
             {"Fixed formula (RHS)", request.FixedText},
             {"Fixed intercept", If(input.Model.IncludesIntercept, "Enabled", "Disabled")},
-            {"Random term", "(1 | " & request.SubjectKey & ")"},
+            {"Fixed coefficients", String.Join(", ", request.FixedNames)},
+            {"Random term", request.RandomText},
+            {"Random coefficients", String.Join(", ", request.RandomNames)},
             {"Requested G covariance", request.Fitting.Random.RequestedToken},
             {"Effective G covariance", fit?.RandomCovarianceStructureName},
             {"Requested R covariance", request.Fitting.Residual.RequestedToken},
@@ -201,6 +234,19 @@ Public NotInheritable Class LmmAnalysisResult
             {"Effective optimizer", fit?.PerformanceDiagnostics?.ActualCovarianceOptimizerName},
             {"Requested covariance gradient", request.Options.Gradient},
             {"Effective covariance gradient", fit?.PerformanceDiagnostics?.ActualCovarianceGradientProviderName},
+            {"Analytic gradient fallback", fit?.PerformanceDiagnostics?.AnalyticGradientFallbackUsed},
+            {"Fixed coefficient count", request.FixedNames.Length},
+            {"Random coefficient count", request.RandomNames.Length},
+            {"G parameter count", request.Fitting.Random.ParameterCount(request.Data.CoreData)},
+            {"R parameter count", request.Fitting.Residual.ParameterCount(request.Data.CoreData)},
+            {"Covariance parameter count", If(fit?.Theta Is Nothing, Nothing, CObj(fit.Theta.Length))},
+            {"Information criterion k", If(fit?.Theta Is Nothing, Nothing, CObj(fit.Theta.Length +
+                If(request.Decision.EffectiveMethod = MixedModelFitMethod.ML, fit.P, 0)))},
+            {"Information criterion n", input.Model.ObservationCount},
+            {"Log likelihood", fit?.LogLik},
+            {"Objective", fit?.Objective},
+            {"AIC", fit?.AIC},
+            {"BIC", fit?.BIC},
             {"Iterations", If(fit Is Nothing, Nothing, CObj(fit.Iterations))},
             {"Convergence message", fit?.Message},
             {"Kenward–Roger status", fit?.KenwardRogerStatusMessage}
@@ -230,12 +276,20 @@ Public NotInheritable Class LmmAnalysisResult
             artifacts.Add(Table("exclusions", "Excluded LMM observations", {"Worksheet row", "Reason"}, body))
         End If
 
-        If options.ClassInformation AndAlso input.Model.CategoricalColumns.Count > 0 Then
+        If options.ClassInformation Then
+            AddClassInformation(artifacts, input.Model, input.ReferenceCodes, "class-information", "Fixed categorical levels")
+            AddClassInformation(artifacts, input.RandomModel, input.RandomReferenceCodes, "random-class-information", "Random categorical levels")
+        End If
+    End Sub
+
+    Private Shared Sub AddClassInformation(artifacts As List(Of OutputArtifact), model As SpreadsheetModelInput,
+                                           references As IReadOnlyDictionary(Of Integer, Double), id As String, caption As String)
+        If model IsNot Nothing AndAlso model.CategoricalColumns.Count > 0 Then
             Dim body As New List(Of Object())
-            For Each factor In input.Model.CategoricalColumns
+            For Each factor In model.CategoricalColumns
                 For Each level In factor.Levels
                     body.Add({CObj(factor.ColumnName), level.Value.DisplayText, level.Code,
-                        If(input.ReferenceCodes(factor.SelectedColumn) = level.Code, "Reference", String.Empty)})
+                        If(references(factor.SelectedColumn) = level.Code, "Reference", String.Empty)})
                 Next
             Next
             Dim values(body.Count - 1, 3) As Object
@@ -244,7 +298,7 @@ Public NotInheritable Class LmmAnalysisResult
                     values(i, j) = body(i)(j)
                 Next
             Next
-            artifacts.Add(Table("class-information", "Fixed categorical levels", {"Factor", "Level", "Code", "Coding role"}, values))
+            artifacts.Add(Table(id, caption, {"Factor", "Level", "Code", "Coding role"}, values))
         End If
     End Sub
 
@@ -261,30 +315,77 @@ Public NotInheritable Class LmmAnalysisResult
                                      options As MixedModelReportOptions, fit As MixedModelResult, inferenceAvailable As Boolean)
         Dim g = CovarianceDiagonal(fit.RandomCovarianceUserScale)
         Dim r = CovarianceDiagonal(fit.ResidualCovarianceUserScale)
-        artifacts.Add(Table("covariance-parameters", "LMM covariance parameters on the response scale", {"Side", "Parameter", "Variance"}, {
-            {"G", "Between-subject random-intercept variance", CObj(g)},
-            {"R", "Within-subject residual variance", CObj(r)}
-        }))
-        If g = 0 Then AddDiagnostic(artifacts, "variance-boundary", "The fitted random-intercept variance is at the zero boundary.")
+        Dim names = request.RandomNames
+        Dim gMatrix = fit.RandomCovarianceUserScale
+        If fit.Q = 1 AndAlso request.Options.RandomIntercept Then
+            artifacts.Add(Table("covariance-parameters", "LMM covariance parameters on the response scale", {"Side", "Parameter", "Variance"}, {
+                {"G", "Between-subject random-intercept variance", CObj(g)},
+                {"R", "Within-subject residual variance", CObj(r)}
+            }))
+            If g = 0 Then AddDiagnostic(artifacts, "variance-boundary", "The fitted random-intercept variance is at the zero boundary.")
+        End If
+        If fit.Q > 1 OrElse Not request.Options.RandomIntercept Then AddExpandedCovariance(artifacts, request, fit, r)
         If options.RandomCovariance Then
-            AddCovarianceMatrix(artifacts, "random-covariance", "G random-intercept covariance", request.RandomNames, fit.RandomCovarianceUserScale)
+            Dim label = If(fit.Q = 1 AndAlso request.Options.RandomIntercept, "G random-intercept covariance", "G covariance of random coefficients")
+            AddCovarianceMatrix(artifacts, "random-covariance", label, names, gMatrix)
         End If
         If options.ResidualCovariance Then
             artifacts.Add(Table("residual-covariance", "R residual covariance within each subject", {"Matrix entry", "Covariance"},
                 {{"Diagonal", CObj(r)}, {"Off-diagonal", CObj(0.0R)}}))
         End If
-        artifacts.Add(Table("marginal-covariance", "V marginal covariance within each subject", {"Matrix entry", "Covariance"},
-            {{"Diagonal", CObj(g + r)}, {"Off-diagonal", CObj(g)}}))
+        If fit.Q = 1 AndAlso request.Options.RandomIntercept Then
+            artifacts.Add(Table("marginal-covariance", "V marginal covariance within each subject", {"Matrix entry", "Covariance"},
+                {{"Diagonal", CObj(g + r)}, {"Off-diagonal", CObj(g)}}))
+        End If
         AddCovarianceMatrix(artifacts, "fixed-covariance", "Model-based fixed coefficient covariance", request.FixedNames, fit.VarBeta)
         If inferenceAvailable AndAlso fit.FixedInferenceMethod = MixedModelFixedInferenceMethod.KenwardRoger Then
             AddCovarianceMatrix(artifacts, "kr-fixed-covariance", "Kenward–Roger adjusted fixed coefficient covariance",
                 request.FixedNames, fit.KenwardRogerAdjustedVarBeta)
-            If PositiveCovariance(fit.KenwardRogerWorkspace?.ThetaCovariance, 2) AndAlso
-                fit.KenwardRogerCovarianceParameterNames IsNot Nothing AndAlso fit.KenwardRogerCovarianceParameterNames.Length = 2 Then
+            If fit.KenwardRogerCovarianceParameterNames IsNot Nothing AndAlso
+                PositiveCovariance(fit.KenwardRogerWorkspace?.ThetaCovariance, fit.KenwardRogerCovarianceParameterNames.Length) Then
                 AddCovarianceMatrix(artifacts, "kr-parameter-covariance", "KR parameter covariance (" & fit.KenwardRogerParameterScale.ToString() & ")",
                     fit.KenwardRogerCovarianceParameterNames, fit.KenwardRogerWorkspace.ThetaCovariance)
             End If
         End If
+    End Sub
+
+    Private Shared Sub AddExpandedCovariance(artifacts As List(Of OutputArtifact), request As MixedModelWorkflowRequest,
+                                             fit As MixedModelResult, residualVariance As Double)
+        Dim names = request.RandomNames
+        Dim g = fit.RandomCovarianceUserScale
+        Dim body(fit.Q * (fit.Q + 1) \ 2, 4) As Object
+        Dim row = 0
+        For i = 0 To fit.Q - 1
+            body(row, 0) = "G"
+            body(row, 1) = names(i)
+            body(row, 2) = g(i, i)
+            body(row, 3) = Math.Sqrt(g(i, i))
+            row += 1
+            For j = 0 To i - 1
+                body(row, 0) = "G"
+                body(row, 1) = names(i) & " / " & names(j)
+                body(row, 2) = g(i, j)
+                If g(i, i) > 0 AndAlso g(j, j) > 0 Then body(row, 4) = g(i, j) / Math.Sqrt(g(i, i)) / Math.Sqrt(g(j, j))
+                row += 1
+            Next
+        Next
+        body(row, 0) = "R"
+        body(row, 1) = "Within-subject residual"
+        body(row, 2) = residualVariance
+        body(row, 3) = Math.Sqrt(residualVariance)
+        artifacts.Add(Table("covariance-parameters", "LMM covariance parameters on the response scale",
+            {"Side", "Parameter", "Variance or covariance", "SD", "Correlation"}, body))
+        If Not PositiveCovariance(g, fit.Q) OrElse Enumerable.Range(0, fit.Q).Any(Function(i) g(i, i) = 0) OrElse
+            Enumerable.Range(0, row).Any(Function(i) TypeOf body(i, 4) Is Double AndAlso Math.Abs(CDbl(body(i, 4))) >= 0.99999R) Then
+            AddDiagnostic(artifacts, "variance-boundary", "The fitted G is singular or near a variance or correlation boundary.")
+        End If
+
+        Dim block = request.Data.CoreData.Blocks.FirstOrDefault(Function(subject) subject.Nobs >= 2 AndAlso subject.Nobs <= 32)
+        If block Is Nothing Then Return
+        Dim v = MixedModelCovariance.BuildVi(block, request.Data.CoreData, request.Fitting.Random.CreateRandomStructure(),
+            request.Fitting.Residual.CreateResidualStructure(), fit.ThetaG, fit.ThetaR)
+        Dim rows = block.RowIndices.Select(Function(id) id.ToString(CultureInfo.InvariantCulture)).ToArray()
+        AddCovarianceMatrix(artifacts, "marginal-covariance", "V covariance for subject " & block.SubjectKey & " by worksheet row", rows, v)
     End Sub
 
     Private Shared Sub AddCovarianceMatrix(artifacts As List(Of OutputArtifact), id As String, caption As String,
@@ -313,17 +414,26 @@ Public NotInheritable Class LmmAnalysisResult
         Dim groups = request.Data.CoreData.Blocks
         If groups.Count <> fit.RandomEffects.Count Then Return False
         Dim labels = SubjectLabels(input)
-        Dim blups(groups.Count - 1, 1) As Object
+        Dim q = request.RandomNames.Length
+        Dim blups(groups.Count - 1, q) As Object
         Dim rowBlups As New Dictionary(Of Integer, Double)
         For i = 0 To groups.Count - 1
             cancellation.ThrowIfCancellationRequested()
             Dim group = groups(i)
             Dim b As Double() = Nothing
-            If Not fit.RandomEffects.TryGetValue(group.SubjectKey, b) OrElse Not ValidVector(b, 1) Then Return False
+            If Not fit.RandomEffects.TryGetValue(group.SubjectKey, b) OrElse Not ValidVector(b, q) Then Return False
             blups(i, 0) = labels(group.SubjectKey)
-            blups(i, 1) = b(0)
-            For Each rowId In group.RowIndices
-                rowBlups.Add(rowId, b(0))
+            For j = 0 To q - 1
+                blups(i, j + 1) = b(j)
+            Next
+            Dim z = group.Z
+            Dim rowIds = group.RowIndices
+            For row = 0 To rowIds.Length - 1
+                Dim contribution = 0.0R
+                For j = 0 To q - 1
+                    contribution += z(row, j) * b(j)
+                Next
+                rowBlups.Add(rowIds(row), contribution)
             Next
         Next
 
@@ -348,8 +458,11 @@ Public NotInheritable Class LmmAnalysisResult
                 body(i, headers.Length + 1) = residual
             End If
         Next
-        If options.RandomEffects Then artifacts.Add(Table("random-effects", "Subject random-intercept predictions (BLUPs)",
-            {"Subject", "Random intercept"}, blups))
+        If options.RandomEffects Then
+            Dim names = If(q = 1 AndAlso request.Options.RandomIntercept, {"Random intercept"}, request.RandomNames)
+            Dim label = If(q = 1 AndAlso request.Options.RandomIntercept, "Subject random-intercept predictions (BLUPs)", "Subject random coefficients (BLUPs)")
+            artifacts.Add(Table("random-effects", label, {"Subject"}.Concat(names).ToArray(), blups))
+        End If
         artifacts.Add(Table("observations", "Included LMM observations", headers.Concat(extraHeaders).ToArray(), body))
         Return True
     End Function

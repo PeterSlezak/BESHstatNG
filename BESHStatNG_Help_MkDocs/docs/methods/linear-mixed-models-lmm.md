@@ -8,7 +8,7 @@
 
 ## Office add-in availability
 
-In the Office add-in, open **Analyse → Regression → Linear mixed model (LMM)**. The Office workflow fits a subject random intercept with Identity residuals. Use the Windows Excel-DNA ribbon and worksheet functions for the additional native model specifications described below.
+In the Office add-in, open **Analyse → Regression → Linear mixed model (LMM)**. The editor starts with a subject random intercept and Identity residuals. You can add random slopes and compare two deliberately fitted models on the same captured observations. The Windows Excel-DNA ribbon and worksheet functions provide the visit-indexed residual structures described below.
 
 The linked dialog screenshots are historical Windows images; they were not recaptured or native-verified for the shared workflow extraction.
 
@@ -94,16 +94,54 @@ The subject or cluster identifier may be text or numeric in the ribbon workflow.
 ## Office task pane workflow
 
 1. Select the worksheet rectangle with its header row. Choose the continuous response and the column containing the grouping ID. Select the fixed predictors separately. Leave the fixed predictors empty for a fixed intercept-only model.
-2. Select each predictor's continuous or categorical role. For categorical predictors, select the reference level. Use the fixed formula controls to add interactions. The grouping ID has its own role. A visit may appear as a fixed predictor, as an optional numeric visit role for ordering within subject, or in both roles.
-3. Keep the random intercept selected. Check the displayed fixed formula, subject, random term, Random Intercept G and Identity R. Identity permits repeated labels in the optional visit role as well as gaps and incomplete subjects. A blank visit only excludes an observation if you explicitly select a visit role or use that variable as a predictor.
+2. Select each predictor's continuous or categorical role. For categorical predictors, select the reference level. Use the fixed formula controls to add interactions. A column can contribute to the fixed design, the random design, or both. The grouping ID has its own role. The optional numeric visit role orders observations within subject and is independent of the slope role.
+3. Use **Random effects** to select a random intercept and the terms whose coefficients vary by subject. The fixed intercept is a separate choice. Review the expanded random coefficient names and effective covariance before Run. Identity residuals permit repeated visit labels, gaps, and incomplete subjects. A blank visit only excludes an observation if you select the visit role or use the column in either design.
 4. Choose REML or ML, the inference method, and any convergence or report options. The initial fit uses both intercepts, REML, Kenward–Roger, average information and automatic gradient selection. An ML request with Kenward–Roger displays the effective REML fit before Run and in the completed report.
 5. Select **Run** and review the fit status, requested and effective methods, exclusions, subject sizes, coefficients and covariance outputs. For subject-level predictions, select **Random effects** under report options. Inspect the proposed worksheet output and confirm the exact destination when prompted.
 
-Office accepts large-sample normal inference with ordinary model-based fixed-effect covariance and residual-df inference with the same covariance and (n-p) denominator df. Kenward–Roger uses the existing REML adjustment when its covariance and denominator df are available. Review the method and fit status on the report. The worksheet action is held when convergence or requested inference is unavailable. Office declines Satterthwaite and between-within for LMM.
+For `Reaction ~ Days + (1 + Days | Subject)`, choose Reaction as the response, Subject as the grouping ID, Days as a continuous fixed term and as a random term, and keep both intercepts selected. Select **Random Intercept + Slope** for an estimated intercept–slope covariance. For independent intercept and slope coefficients, select **Variance Components (VC/Diag)**. It fits two distinct variances and fixes their covariance to zero. This notation describes the model; enter it using the worksheet roles and controls. Centering Days changes the interpretation of the intercept and can change an independent-coefficients model.
 
-The completed report identifies the optimizer and gradient that actually ran. Average Information uses the analytic score under REML when that path succeeds. The existing optimizer uses projected BFGS for ML. The explicit analytic and finite-difference BFGS choices determine the gradient directly. With BFGS auto, use the separate gradient control to choose numerical differentiation or validate the analytic score.
+To fit a slope without a random intercept, clear the random intercept and keep the slope selected. For multiple terms, factors and interactions, check the expanded column names before Run. The editor supports the native G families below with Identity R. A simple G choice is promoted to VC/Diag when the authored terms require a general random design. Identity uses a common variance for all expanded random coefficients. VC/Diag uses separate coefficient variances.
 
-The G variance is between subjects and the Identity R variance is within subjects. The marginal block has their sum on its diagonal and the G variance off-diagonal. These quantities have squared response units. Fixed-effect covariance describes uncertainty in the coefficient estimates. The report distinguishes marginal fitted values `Xβ` and residuals from conditional fitted values `Xβ + Zb` and residuals. A subject BLUP is an estimated deviation shared by all observations in that subject. The report identifies retained and excluded observations by their source worksheet rows.
+The expanded random columns index rows and columns of G. The retained observations within each subject index R. Under Identity R, diagonal entries are a common residual variance. For structured G, changing the order of the expanded columns can change the model. Review the covariance matrix in response units and its labels. Near-zero variances or correlations close to ±1 may signal a boundary fit. Review the optimizer status and the affected covariance before using inference or comparing models.
+
+### Compare completed fits
+
+1. Run the random-intercept model and explicitly keep it as the comparator.
+2. Add the random slope while keeping the response, source rectangle, fixed terms and estimation method. Review the design and run the second model.
+3. Open the comparison table. It identifies the current model and comparator and shows the criteria side by side. Deltas are **current minus comparator**. Use table selection, target inspection and explicit consent to include an eligible comparison in worksheet output.
+
+The comparison requires the same captured data source, physical rows, response values, subject grouping, relevant visit alignment and likelihood scale. An added slope can exclude rows with missing values, even if all fixed predictors are complete. If the samples differ, explicitly select common complete rows and fit both models again. REML comparison additionally requires the same expanded fixed design and parameterization. Fits with different effective likelihoods or unsuccessful termination have descriptive summaries only. A lower criterion describes the fit under that criterion and supplies no significance test.
+
+The Gaussian objective is `−2 × log likelihood`. BESHStatNG uses `AIC = objective + 2k` and `BIC = objective + k log(n)`, with *n* equal to the retained observation count under ML and REML. Under ML, *k* counts covariance parameters and fixed coefficients. Under REML it counts covariance parameters. R's `lme4` counts fixed coefficients in its REML `logLik` parameter attribute, so its reported criteria differ even at the same likelihood.
+
+### Pasteable random-slope control
+
+Paste this tab-separated block at A1. Choose Y, Subject and X in the roles described above. Use ordinary model-based inference, both intercepts, correlated intercept and slope, and Identity residuals. Leave the visit role blank.
+
+```text
+Subject	X	Y
+S1	-1	6.5
+S1	0	6
+S1	1	8.5
+S2	-1	5.5
+S2	0	10
+S2	1	11.5
+S3	-1	10.5
+S3	0	10
+S3	1	12.5
+S4	-1	9.5
+S4	0	14
+S4	1	15.5
+```
+
+The fixed intercept and slope are 10 and 2. At the REML optimum, G has variances 37/6 and 7/12 with covariance 4/3, and the residual variance is 3/2. The ordinary fixed-slope variance is 1/3. Compare the fitted model with a random-intercept-only fit using the same fixed design and rows. The [R example](../assets/data/lmm-random-slope-worked.R) and [Python example](../assets/data/lmm-random-slope-worked.py) calculate both fits, the keyed conditional predictions, and the criterion deltas for ML and REML. Both accept `--tsv` to print the worksheet data.
+
+Office accepts large-sample normal inference with ordinary model-based fixed-effect covariance and residual-df inference with the same covariance and (n-p) denominator df. The original random-intercept workflow uses the existing REML Kenward–Roger adjustment when its covariance and denominator df are available. For expanded random designs, choose normal or residual-df inference for worksheet output. A Kenward–Roger request on an expanded design retains descriptive estimates and ordinary covariance under effective REML and holds inference and worksheet output. This safeguard reflects differences in independent denominator checks. Office declines Satterthwaite and between-within for LMM.
+
+The completed report identifies the optimizer and gradient that actually ran. For **Random Intercept + Slope** under REML, choose **Projected BFGS** before running. Average Information reported convergence at a different objective in the exact control, and the pane requires the independently checked BFGS path for that combination. The explicit analytic and finite-difference BFGS choices determine the gradient directly. With BFGS auto, use the separate gradient control to choose numerical differentiation or validate the analytic score.
+
+G describes variation between subjects in random coefficients. Identity R describes independent residual variation within each subject. Only the random-intercept-only model contributes one common G variance to every entry of the marginal subject block. With random slopes, the random contribution changes with the rows of Z. Fixed-effect covariance describes uncertainty in the population coefficient estimates. The report distinguishes marginal fitted values `Xβ` and residuals from conditional fitted values `Xβ + Zb` and residuals. A subject BLUP contains one estimated deviation per expanded random coefficient. The report identifies retained and excluded observations by their source worksheet rows.
 
 After Run, use **Post-fit result** to inspect fitted values and residuals by
 worksheet row, subject BLUPs when requested, or the population mean over the

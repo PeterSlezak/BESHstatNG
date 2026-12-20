@@ -1,11 +1,11 @@
 @using BESHStatNG.Excel.Common
+@using BESHStatNG.Core.regression
 @implements IAnalysisOptionEditor<LmmOptionDraft>
 @inject OfficeStrings Text
 
 @if (Draft.Columns.Count > 0)
 {
     <ColumnRoleEditor Id="lmm-response" Label="@Text["MmrmOutcome"]" Columns="Draft.Columns" @bind-Value="Spec.Response" Text="Text" />
-    <ColumnRoleEditor Id="lmm-subject" Label="@Text["MmrmSubject"]" Columns="Draft.Columns" @bind-Value="Spec.Subject" Text="Text" />
     <ColumnRoleEditor Id="lmm-visit" Label="@Text["LmmVisit"]" Hint="@Text["LmmVisitHint"]" Optional="true"
         Columns="Draft.Columns" @bind-Value="Spec.Visit" Text="Text" />
     <VariableList Id="lmm-predictors" Label="@Text["MmrmFixedEffects"]" Columns="Draft.FixedColumns"
@@ -22,15 +22,54 @@
         <p class="option-hint">@Text["LmmFormulaHint"]</p>
         <FormulaBuilder IdPrefix="lmm" Draft="Spec" Columns="Draft.Columns" Text="Text" />
     </details>
+    @if (Draft.Columns.FirstOrDefault(column => column.Index == Spec.Response) is { } response)
+    {
+        <p id="lmm-fixed-term">@Text["LmmFixedDesign"] <code>@response.Name ~ @(Spec.IncludeIntercept ? "1" : "0")@FixedRhs</code></p>
+    }
 }
 
-<label><input id="lmm-random-intercept" type="checkbox" @bind="Draft.RandomIntercept" aria-describedby="lmm-random-model" /> @Text["LmmRandomIntercept"]</label>
-<p id="lmm-random-model" class="option-hint">@Text["LmmCovariance"]</p>
-@if (!Draft.RandomIntercept) { <p role="alert">@Text["lmm.random-intercept"]</p> }
-else if (Draft.Columns.FirstOrDefault(column => column.Index == Spec.Subject) is { } subject)
-{
-    <p id="lmm-random-term"><code>(1 | @subject.Name)</code></p>
-}
+<fieldset id="lmm-random-model">
+    <legend>@Text["LmmRandomSection"]</legend>
+    @if (Draft.Columns.Count > 0)
+    {
+        <ColumnRoleEditor Id="lmm-subject" Label="@Text["MmrmSubject"]" Columns="Draft.Columns" @bind-Value="Spec.Subject" Text="Text" />
+    }
+    <label><input id="lmm-random-intercept" type="checkbox" @bind="Draft.RandomIntercept" /> @Text["LmmRandomIntercept"]</label>
+    @if (Draft.RandomColumns.Count > 0)
+    {
+        <VariableList Id="lmm-random-predictors" Label="@Text["LmmRandomVariables"]" Columns="Draft.RandomColumns"
+            Selected="Draft.RandomSpecification.Predictors" SelectedChanged="Draft.RandomSpecification.SetPredictors" Hint="@Text["LmmRandomVariablesHint"]" />
+        @if (Draft.RandomFactorColumns.Count > 0)
+        {
+            <details>
+                <summary>@Text["LmmRandomTermsEditor"]</summary>
+                <VariableList Id="lmm-random-factors" Label="@Text["CoxFactors"]" Columns="Draft.RandomFactorColumns"
+                    Selected="Draft.RandomSpecification.Factors" SelectedChanged="Draft.RandomSpecification.SetFactors"
+                    Hint="@Text["LmmRandomFactorsHint"]" />
+                <FormulaBuilder IdPrefix="lmm-random" Draft="Draft.RandomSpecification" Columns="Draft.RandomColumns"
+                    Text="Text" AllowManualFormula="false" />
+            </details>
+        }
+    }
+    <label for="lmm-random-covariance-choice">@Text["LmmCovarianceChoice"]</label>
+    <select id="lmm-random-covariance-choice" @bind="Draft.RandomStructure" aria-describedby="lmm-effective-g">
+        @foreach (var value in LmmApplicationService.RandomCovarianceChoices())
+        {
+            <option value="@value">@Text.LmmGLabel(value)</option>
+        }
+    </select>
+    <p id="lmm-effective-g" class="option-hint">@Text.Format(
+        Draft.RandomStructure == Draft.EffectiveRandomStructure ? "LmmEffectiveG" : "LmmPromotedG",
+        Text.LmmGLabel(Draft.EffectiveRandomStructure), Text.LmmGLabel(Draft.RandomStructure))</p>
+    <p class="option-hint">@Text["LmmCovariance"]</p>
+    @if (!Draft.RandomIntercept && Draft.RandomTerms.Count == 0) { <p role="alert">@Text["lmm.random-intercept"]</p> }
+    @if (Draft.ValidateInput() is { } randomIssue) { <p role="alert">@Text[randomIssue]</p> }
+    @if (Draft.Columns.FirstOrDefault(column => column.Index == Spec.Subject) is { } subject)
+    {
+        <p id="lmm-random-term">@Text["LmmRandomDesign"] <code>(@(Draft.RandomIntercept ? "1" : "0")@RandomRhs | @subject.Name)</code></p>
+    }
+    <p class="option-hint">@Text["LmmModelNotationHint"]</p>
+</fieldset>
 
 <label for="lmm-fit-method">@Text["MmrmFitMethod"]</label>
 <select id="lmm-fit-method" @bind="Draft.FitMethod" aria-describedby="lmm-effective-fit">
@@ -43,6 +82,11 @@ else if (Draft.Columns.FirstOrDefault(column => column.Index == Spec.Subject) is
     { <option value="@value">@Text[label]</option> }
 </select>
 <p id="lmm-inference-limit" class="option-hint">@Text["LmmInferenceLimit"]</p>
+@if (Draft.Inference == "Kenward-Roger" &&
+    (Draft.RandomTerms.Count > 0 || Draft.EffectiveRandomStructure != "Random Intercept"))
+{
+    <p id="lmm-kr-qualification" class="option-hint">@Text["lmm.kr-qualification"]</p>
+}
 <p id="lmm-effective-fit" class="option-hint">
     @if (Draft.Effective.Decision.CoerceToReml)
     { @Text["MmrmMlKrRequiresReml"] }
@@ -62,8 +106,12 @@ else if (Draft.Columns.FirstOrDefault(column => column.Index == Spec.Subject) is
     <label><input id="lmm-random-covariance" type="checkbox" @bind="Draft.RandomCovariance" /> @Text["LmmRandomCovariance"]</label>
     <label><input id="lmm-random-effects" type="checkbox" @bind="Draft.RandomEffects" /> @Text["LmmRandomEffects"]</label>
 </details>
-<details>
+<details open="@RequiresSlopeOptimizer">
     <summary>@Text["MmrmOptimization"]</summary>
+    @if (RequiresSlopeOptimizer)
+    {
+        <p id="lmm-slope-optimizer" class="option-hint">@Text["lmm.optimizer-slope-reml"]</p>
+    }
     <label for="lmm-optimizer">@Text["MmrmOptimizer"]</label>
     <select id="lmm-optimizer" @bind="Draft.Optimizer">
         @foreach (var (value, label) in Optimizers)
@@ -87,6 +135,10 @@ else if (Draft.Columns.FirstOrDefault(column => column.Index == Spec.Subject) is
 @code {
     [Parameter, EditorRequired] public LmmOptionDraft Draft { get; set; } = default!;
     private SpecificationDraft Spec => Draft.Specification;
+    private bool RequiresSlopeOptimizer => Draft.EffectiveRandomStructure == "Random Intercept + Slope" &&
+        Draft.Effective.Decision.EffectiveMethod == MixedModelFitMethod.REML && Draft.Optimizer == "AI/Fisher scoring (default)";
+    private string FixedRhs => Spec.Rhs(Draft.Columns) is { Length: > 0 } rhs ? " + " + rhs : "";
+    private string RandomRhs => Draft.RandomTerms.Count == 0 ? "" : " + " + string.Join(" + ", Draft.RandomTerms);
 
     private static readonly (string Value, string Label)[] Inferences =
     [

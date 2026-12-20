@@ -16,7 +16,8 @@ Friend NotInheritable Class MixedModelArtifactReceipt
                                    request As MixedModelWorkflowRequest, options As MixedModelReportOptions,
                                    exclusions As IReadOnlyList(Of Integer), document As OutputDocument,
                                    Optional comparisonGroup As MixedModelReferenceColumn = Nothing,
-                                   Optional advancedMmrm As Boolean = False) As Boolean
+                                   Optional advancedMmrm As Boolean = False,
+                                   Optional lmmRandomDesign As Double(,) = Nothing) As Boolean
         If document Is Nothing Then Return False
         Dim lmm = request.Kind = MixedModelWorkflowKind.LMM
         Dim family = If(lmm, "lmm", "mmrm")
@@ -31,6 +32,7 @@ Friend NotInheritable Class MixedModelArtifactReceipt
         If status Is Nothing OrElse (status = "Converged") = held Then Return False
         If Not SameNumber(Fact(summary, "Included rows"), model.ObservationCount) OrElse
             Not SameNumber(Fact(summary, "Excluded rows"), exclusions.Count) Then Return False
+        If lmm AndAlso Not LmmSummaryMatches(summary, request, options, held) Then Return False
 
         Dim omitted = Cells(tables, prefix & "exclusions")
         If exclusions.Count > 0 Then
@@ -65,13 +67,34 @@ Friend NotInheritable Class MixedModelArtifactReceipt
         Dim observations = Cells(tables, prefix & "observations")
         Dim randomEffects = Cells(tables, prefix & "random-effects")
         If observations Is Nothing AndAlso Not held Then Return False
-        If observations IsNot Nothing AndAlso Not ObservationAxis(observations, model, roles, request, lmm, held, randomEffects) Then Return False
+        If observations IsNot Nothing AndAlso Not ObservationAxis(observations, model, roles, request, lmm, held, randomEffects, lmmRandomDesign, beta) Then Return False
+        If lmm Then
+            Dim g As Double(,) = Nothing
+            If Not Covariance(Cells(tables, prefix & "random-covariance"), request.RandomNames, g) Then Return False
+            Dim variances = Cells(tables, prefix & "covariance-parameters")
+            If (Not held AndAlso variances Is Nothing) OrElse
+                (variances IsNot Nothing AndAlso Not LmmNaturalCovarianceMatches(variances, request, g)) Then Return False
+            If Not held AndAlso ((randomEffects IsNot Nothing) <> options.RandomEffects OrElse
+                (g IsNot Nothing) <> options.RandomCovariance OrElse
+                tables.ContainsKey(prefix & "residual-covariance") <> options.ResidualCovariance) Then Return False
+            If status = "InferenceUnavailable" AndAlso (tables.ContainsKey(prefix & "fixed-effects") OrElse
+                tables.ContainsKey(prefix & "kr-term-tests") OrElse adjusted IsNot Nothing) Then Return False
+        End If
         If lmm AndAlso randomEffects IsNot Nothing Then
             Dim subjects = roles.Subjects.Select(AddressOf SubjectKey).Distinct(StringComparer.Ordinal).ToArray()
-            If randomEffects.GetLength(0) <> subjects.Length + 1 OrElse randomEffects.GetLength(1) <> 2 Then Return False
+            Dim randomNames = request.RandomNames
+            If randomEffects.GetLength(0) <> subjects.Length + 1 OrElse randomEffects.GetLength(1) <> randomNames.Length + 1 OrElse
+                Not SameText(randomEffects(0, 0), "Subject") Then Return False
+            For j = 0 To randomNames.Length - 1
+                Dim label = If(randomNames.Length = 1 AndAlso request.Options.RandomIntercept, "Random intercept", randomNames(j))
+                If Not SameText(randomEffects(0, j + 1), label) Then Return False
+            Next
             Dim admitted As New HashSet(Of String)(subjects, StringComparer.Ordinal)
             For i = 1 To randomEffects.GetLength(0) - 1
-                If Not admitted.Remove(SubjectKey(randomEffects(i, 0))) OrElse Not ReadNumber(randomEffects(i, 1), Nothing) Then Return False
+                If Not admitted.Remove(SubjectKey(randomEffects(i, 0))) Then Return False
+                For j = 1 To randomNames.Length
+                    If Not ReadNumber(randomEffects(i, j), Nothing) Then Return False
+                Next
             Next
         End If
 
@@ -79,12 +102,100 @@ Friend NotInheritable Class MixedModelArtifactReceipt
         Return ChoiceTables(tables, prefix, names, options, roles, request, comparisonGroup, held, beta, ordinary, adjusted, lmm)
     End Function
 
+    Private Shared Function LmmSummaryMatches(summary As Object(,), request As MixedModelWorkflowRequest,
+                                             report As MixedModelReportOptions, held As Boolean) As Boolean
+        If summary Is Nothing OrElse summary.GetLength(1) <> 2 OrElse summary.GetLength(0) > 64 OrElse
+            Not SameText(summary(0, 0), "Measure") OrElse Not SameText(summary(0, 1), "Value") Then Return False
+        Dim measures As New HashSet(Of String)(StringComparer.Ordinal)
+        For i = 1 To summary.GetLength(0) - 1
+            Dim name = TryCast(summary(i, 0), String)
+            If String.IsNullOrWhiteSpace(name) OrElse Not measures.Add(name) Then Return False
+        Next
+        Dim fitting = request.Options
+        If Not SameText(Fact(summary, "Response"), request.ResponseKey) OrElse
+            Not SameText(Fact(summary, "Subject"), request.SubjectKey) OrElse
+            Not SameText(Fact(summary, "Visit"), If(request.VisitKey, "(None)")) OrElse
+            Not SameText(Fact(summary, "Fixed formula (RHS)"), request.FixedText) OrElse
+            Not SameText(Fact(summary, "Fixed coefficients"), String.Join(", ", request.FixedNames)) OrElse
+            Not SameText(Fact(summary, "Random term"), request.RandomText) OrElse
+            Not SameText(Fact(summary, "Random coefficients"), String.Join(", ", request.RandomNames)) OrElse
+            Not SameText(Fact(summary, "Requested G covariance"), fitting.RandomStructure) OrElse
+            Not SameText(Fact(summary, "Requested R covariance"), fitting.ResidualStructure) OrElse
+            Not SameText(Fact(summary, "Requested fit method"), fitting.FitMethod) OrElse
+            Not SameText(Fact(summary, "Effective fit method"), request.Decision.EffectiveMethod.ToString()) OrElse
+            Not SameText(Fact(summary, "Requested inference"), fitting.Inference) OrElse
+            Not SameText(Fact(summary, "Requested optimizer"), fitting.Optimizer) OrElse
+            Not SameText(Fact(summary, "Requested covariance gradient"), fitting.Gradient) OrElse
+            Not SameNumber(Fact(summary, "Maximum iterations"), fitting.MaximumIterations) OrElse
+            Not SameNumber(Fact(summary, "Convergence tolerance"), fitting.Epsilon) OrElse
+            Not SameNumber(Fact(summary, "Alpha"), report.Alpha) Then Return False
+        If held Then Return True
+        Dim core = request.Data.CoreData
+        Dim g = request.Fitting.Random.ParameterCount(core).GetValueOrDefault()
+        Dim r = request.Fitting.Residual.ParameterCount(core).GetValueOrDefault()
+        Dim k = g + r + If(request.Decision.EffectiveMethod = MixedModelFitMethod.ML, core.P, 0)
+        Dim logLikelihood As Double
+        Return SameText(Fact(summary, "Effective G covariance"), request.Fitting.Random.EffectiveName) AndAlso
+            SameText(Fact(summary, "Effective R covariance"), request.Fitting.Residual.EffectiveName) AndAlso
+            SameText(Fact(summary, "Reported inference"), request.Decision.EffectiveInference.ToString()) AndAlso
+            SameNumber(Fact(summary, "G parameter count"), g) AndAlso SameNumber(Fact(summary, "R parameter count"), r) AndAlso
+            SameNumber(Fact(summary, "Covariance parameter count"), g + r) AndAlso
+            SameNumber(Fact(summary, "Information criterion k"), k) AndAlso SameNumber(Fact(summary, "Information criterion n"), core.Nobs) AndAlso
+            ReadNumber(Fact(summary, "Log likelihood"), logLikelihood) AndAlso
+            Near(Fact(summary, "Objective"), -2.0R * logLikelihood) AndAlso
+            Near(Fact(summary, "AIC"), -2.0R * logLikelihood + 2.0R * k) AndAlso
+            Near(Fact(summary, "BIC"), -2.0R * logLikelihood + Math.Log(core.Nobs) * k)
+    End Function
+
+    Private Shared Function LmmNaturalCovarianceMatches(values As Object(,), request As MixedModelWorkflowRequest,
+                                                        g As Double(,)) As Boolean
+        Dim names = request.RandomNames
+        Dim q = names.Length
+        Dim residual As Double
+        If q = 1 AndAlso request.Options.RandomIntercept Then
+            Dim random As Double
+            Return values.GetLength(0) = 3 AndAlso values.GetLength(1) = 3 AndAlso
+                SameText(values(1, 0), "G") AndAlso SameText(values(1, 1), "Between-subject random-intercept variance") AndAlso
+                ReadNumber(values(1, 2), random) AndAlso random >= 0 AndAlso (g Is Nothing OrElse Near(random, g(0, 0))) AndAlso
+                SameText(values(2, 0), "R") AndAlso SameText(values(2, 1), "Within-subject residual variance") AndAlso
+                ReadNumber(values(2, 2), residual) AndAlso residual > 0
+        End If
+        If values.GetLength(0) <> q * (q + 1) \ 2 + 2 OrElse values.GetLength(1) <> 5 Then Return False
+        Dim variances(q - 1) As Double
+        Dim row = 1
+        For i = 0 To q - 1
+            If Not SameText(values(row, 0), "G") OrElse Not SameText(values(row, 1), names(i)) OrElse
+                Not ReadNumber(values(row, 2), variances(i)) OrElse variances(i) < 0 OrElse
+                (g IsNot Nothing AndAlso Not Near(variances(i), g(i, i))) OrElse
+                Not Near(values(row, 3), Math.Sqrt(variances(i))) OrElse values(row, 4) IsNot Nothing Then Return False
+            row += 1
+            For j = 0 To i - 1
+                Dim cov As Double
+                If Not SameText(values(row, 0), "G") OrElse Not SameText(values(row, 1), names(i) & " / " & names(j)) OrElse
+                    Not ReadNumber(values(row, 2), cov) OrElse (g IsNot Nothing AndAlso Not Near(cov, g(i, j))) OrElse
+                    values(row, 3) IsNot Nothing Then Return False
+                If variances(i) > 0 AndAlso variances(j) > 0 Then
+                    If Not Near(values(row, 4), cov / Math.Sqrt(variances(i)) / Math.Sqrt(variances(j))) Then Return False
+                ElseIf values(row, 4) IsNot Nothing Then
+                    Return False
+                End If
+                row += 1
+            Next
+        Next
+        Return SameText(values(row, 0), "R") AndAlso SameText(values(row, 1), "Within-subject residual") AndAlso
+            ReadNumber(values(row, 2), residual) AndAlso residual > 0 AndAlso Near(values(row, 3), Math.Sqrt(residual)) AndAlso
+            values(row, 4) Is Nothing
+    End Function
+
     Private Shared Function ObservationAxis(data As Object(,), model As SpreadsheetModelInput, roles As MixedModelRangeRoles,
                                             request As MixedModelWorkflowRequest, lmm As Boolean, held As Boolean,
-                                            randomEffects As Object(,)) As Boolean
+                                            randomEffects As Object(,), z As Double(,), beta As Double()) As Boolean
         Dim n = model.ObservationCount
         Dim names = request.FixedNames
-        Dim subjectColumn = 2 + names.Length + If(lmm, 1, 0)
+        Dim randomNames = If(lmm, request.RandomNames, Array.Empty(Of String)())
+        Dim q = randomNames.Length
+        Dim zStart = 2 + names.Length
+        Dim subjectColumn = zStart + q
         Dim hasVisit = request.Data.CoreData.HasVisit
         Dim fittedColumn = subjectColumn + If(hasVisit, 2, 1)
         If data.GetLength(0) <> n + 1 OrElse data.GetLength(1) < fittedColumn OrElse
@@ -94,7 +205,11 @@ Friend NotInheritable Class MixedModelArtifactReceipt
         For j = 0 To names.Length - 1
             If Not SameText(data(0, j + 2), names(j)) Then Return False
         Next
-        If lmm AndAlso Not SameText(data(0, subjectColumn - 1), "Z: " & request.RandomNames(0)) Then Return False
+        If lmm AndAlso ((z Is Nothing AndAlso q <> 1) OrElse
+            (z IsNot Nothing AndAlso (z.GetLength(0) <> n OrElse z.GetLength(1) <> q))) Then Return False
+        For j = 0 To q - 1
+            If Not SameText(data(0, zStart + j), "Z: " & randomNames(j)) Then Return False
+        Next
 
         Dim x = model.DesignMatrix
         Dim y = model.Response
@@ -103,13 +218,17 @@ Friend NotInheritable Class MixedModelArtifactReceipt
         Dim visits = roles.Visits
         Dim hasFitted = data.GetLength(1) > fittedColumn AndAlso SameText(data(0, fittedColumn), "Fitted marginal")
         If Not held AndAlso Not hasFitted Then Return False
-        Dim blups As New Dictionary(Of String, Double)(StringComparer.Ordinal)
-        If lmm AndAlso Not held AndAlso randomEffects IsNot Nothing AndAlso randomEffects.GetLength(1) = 2 Then
+        Dim blups As New Dictionary(Of String, Double())(StringComparer.Ordinal)
+        If lmm AndAlso Not held AndAlso randomEffects IsNot Nothing Then
+            If randomEffects.GetLength(1) <> q + 1 Then Return False
             For i = 1 To randomEffects.GetLength(0) - 1
                 Dim key = SubjectKey(randomEffects(i, 0))
-                Dim value As Double
-                If Not ReadNumber(randomEffects(i, 1), value) OrElse blups.ContainsKey(key) Then Return False
-                blups.Add(key, value)
+                Dim values(q - 1) As Double
+                If blups.ContainsKey(key) Then Return False
+                For j = 0 To q - 1
+                    If Not ReadNumber(randomEffects(i, j + 1), values(j)) Then Return False
+                Next
+                blups.Add(key, values)
             Next
         End If
 
@@ -122,7 +241,9 @@ Friend NotInheritable Class MixedModelArtifactReceipt
             If Not SameNumber(data(row, 0), ids(i)) OrElse Not SameNumber(data(row, 1), y(i)) OrElse
                 Not SameSubject(data(row, subjectColumn), subjects(i)) Then Return False
             If hasVisit AndAlso Not SameNumber(data(row, subjectColumn + 1), visits(i)) Then Return False
-            If lmm AndAlso Not SameNumber(data(row, subjectColumn - 1), 1) Then Return False
+            For j = 0 To q - 1
+                If Not SameNumber(data(row, zStart + j), If(z Is Nothing, 1.0R, z(i, j))) Then Return False
+            Next
             For j = 0 To names.Length - 1
                 If Not SameNumber(data(row, j + 2), x(i, j)) Then Return False
             Next
@@ -132,11 +253,23 @@ Friend NotInheritable Class MixedModelArtifactReceipt
             If Not ReadNumber(data(row, fittedColumn), marginal) OrElse
                 (marginalResidual >= 0 AndAlso Not Near(data(row, marginalResidual), y(i) - marginal)) Then Return False
             If lmm Then
-                Dim conditional As Double, blup As Double
+                Dim predicted = 0.0R
+                For j = 0 To names.Length - 1
+                    predicted += x(i, j) * beta(j)
+                Next
+                If Not Near(marginal, predicted) Then Return False
+                Dim conditional As Double
                 If Not ReadNumber(data(row, conditionalFit), conditional) OrElse
-                    (conditionalResidual >= 0 AndAlso Not Near(data(row, conditionalResidual), y(i) - conditional)) OrElse
-                    (blups.Count > 0 AndAlso (Not blups.TryGetValue(SubjectKey(subjects(i)), blup) OrElse
-                        Not Near(conditional, marginal + blup))) Then Return False
+                    (conditionalResidual >= 0 AndAlso Not Near(data(row, conditionalResidual), y(i) - conditional)) Then Return False
+                If blups.Count > 0 Then
+                    Dim subjectEffects As Double() = Nothing
+                    If Not blups.TryGetValue(SubjectKey(subjects(i)), subjectEffects) Then Return False
+                    Dim contribution = 0.0R
+                    For j = 0 To q - 1
+                        contribution += If(z Is Nothing, 1.0R, z(i, j)) * subjectEffects(j)
+                    Next
+                    If Not Near(conditional, marginal + contribution) Then Return False
+                End If
             End If
         Next
         Return True

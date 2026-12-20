@@ -1,6 +1,9 @@
-<label for="@ElementId("formula-manual")"><input id="@ElementId("formula-manual")" type="checkbox" checked="@Draft.ManualFormula" @onchange="e => Draft.ManualFormula = e.Value is true" /> @(Text?["CoxManualFormula"] ?? "Edit RHS manually")</label>
-<p>@(Text?["CoxFormulaHint"] ?? "Response and intercept are separate. Use relative letters A/B or single-quoted column names, for example 'Dose' + factor('Treatment', ref=1). Core supports interactions using : and numeric polynomial terms using ^. No y ~ x or +/− 1.")</p>
-@if (Draft.ManualFormula)
+@if (AllowManualFormula)
+{
+    <label for="@ElementId("formula-manual")"><input id="@ElementId("formula-manual")" type="checkbox" checked="@Draft.ManualFormula" @onchange="e => Draft.ManualFormula = e.Value is true" /> @(Text?["CoxManualFormula"] ?? "Edit RHS manually")</label>
+    <p>@(Text?["CoxFormulaHint"] ?? "Response and intercept are separate. Use relative letters A/B or single-quoted column names, for example 'Dose' + factor('Treatment', ref=1). Core supports interactions using : and numeric polynomial terms using ^. No y ~ x or +/− 1.")</p>
+}
+@if (AllowManualFormula && Draft.ManualFormula)
 {
     <label for="@ElementId("formula-rhs")">@(Text?["CoxFormulaRhs"] ?? "Formula right-hand side")</label>
     <textarea id="@ElementId("formula-rhs")" maxlength="2048" value="@Draft.FormulaText" @oninput="e => Draft.FormulaText = e.Value as string ?? string.Empty" aria-describedby="@ElementId("formula-sync")"></textarea>
@@ -30,6 +33,7 @@ else
     [Parameter] public IReadOnlyList<SpecificationColumn> Columns { get; set; } = [];
     [Parameter] public string? IdPrefix { get; set; }
     [Parameter] public OfficeStrings? Text { get; set; }
+    [Parameter] public bool AllowManualFormula { get; set; } = true;
     private string ElementId(string name) => IdPrefix is null ? name : IdPrefix + "-" + name;
     private IReadOnlyList<SpecificationColumn> Predictors => Columns.Where(c => Draft.Predictors.Contains(c.Index)).ToArray();
     private SpecificationTermKind kind;

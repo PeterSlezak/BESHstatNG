@@ -148,7 +148,10 @@
             <section id="lmm-design" aria-label="@Text["LinearModelDesign"]">
                 <h4>@Text["LinearModelDesign"]</h4>
                 <p>@Text.Format("LmmDesignSummary", lmm.Model.ObservationCount, lmm.Subjects.Count, lmm.Model.MatrixRank, lmm.ExcludedRowIds.Count)</p>
-                <p><code>@lmm.Model.NormalizedFormula</code></p>
+                <p>@Text["LmmFixedDesign"] <code>@lmm.Model.NormalizedFormula</code></p>
+                <p>@Text["LmmRandomDesign"] <code>@lmm.RandomFormula</code></p>
+                <p>@Text.Format("LmmEffectiveG", Text.LmmGLabel(lmm.EffectiveRandomStructure))</p>
+                <p>@Text.Format("LmmExpandedRandomColumns", lmm.RandomNames.Count, string.Join(", ", lmm.RandomNames))</p>
                 <details><summary>@Text["LinearModelDesignDetails"]</summary>
                     <ol>
                     @foreach (var coefficient in lmm.Model.PredictorNames)
@@ -323,6 +326,46 @@
         <button type="button" disabled="@(!HostAvailable || !s.CanRun)" @onclick="s.RunAsync" aria-describedby="run-guidance">@Text[s.IsScalarInput ? "SizingRun" : "RunAnalysis"]</button>
         <button type="button" disabled="@(!s.Busy)" @onclick="s.Cancel" aria-describedby="cancel-hint">@Text["CancelOperation"]</button>
         <span id="cancel-hint" hidden>@Text["CancelHint"]</span>
+        @if (s.IsLmm && (s.FittedModelId is not null || s.LmmComparatorId is not null))
+        {
+            <section id="lmm-comparison" aria-label="@Text["LmmCompareTitle"]">
+                <h4>@Text["LmmCompareTitle"]</h4>
+                @if (s.LmmComparatorId is { } comparatorId)
+                {
+                    <p id="lmm-comparator-label">@Text.Format("LmmComparatorLabel", s.LmmComparatorLabel ?? "")</p>
+                    <button id="lmm-clear-comparator" type="button" disabled="@s.Busy"
+                        @onclick="() => s.ClearLmmComparator(comparatorId)">@Text["LmmClearComparator"]</button>
+                    @if (s.FittedModelId is { } comparisonFit && s.CanCompareLmm)
+                    {
+                        <button id="lmm-compare-fits" type="button" @onclick="() => s.CompareLmmAsync(comparisonFit, comparatorId)">@Text["LmmCompareFits"]</button>
+                    }
+                }
+                @if (s.FittedModelId is { } currentFit && s.CanKeepLmmComparator)
+                {
+                    <button id="lmm-keep-comparator" type="button" @onclick="() => s.KeepLmmComparatorAsync(currentFit)">@Text[s.LmmComparatorId is null ? "LmmKeepComparator" : "LmmReplaceComparator"]</button>
+                }
+                @if (s.LmmComparison is { } comparison)
+                {
+                    @if (!comparison.Eligible)
+                    {
+                        <p id="lmm-comparison-refusal" role="status">@Text.InputIssueMessage("lmm.comparison." + comparison.Code, comparison.Reason)</p>
+                        <p>@Text["lmm.comparison-descriptive"]</p>
+                    }
+                    else
+                    {
+                        <p>@Text["LmmCompareDelta"]</p>
+                    }
+                    @if (comparison.Table is { } comparisonTable)
+                    {
+                        <PreparedTablePreview Table="comparisonTable" ShowCompleteRows="true" ColumnLimit="16" Caption="@Text["LmmCompareTitle"]" />
+                    }
+                }
+                else
+                {
+                    <p class="option-hint">@Text["LmmCompareHint"]</p>
+                }
+            </section>
+        }
         @if (s.PreparedDocument is not null)
         {
             <h4>@(s.IsSurvivalInput || s.IsCox || s.IsMmrm || s.IsLmm ? Text["SurvivalResultPreview"] : "Read-only result preview")</h4>
@@ -350,7 +393,8 @@
                 <ul>@foreach (var t in s.Tables.Take(64)) { <li>@t.Id: @t.Rows rows × @t.Columns columns</li> }</ul>
                 <dl>@foreach (var metric in s.Metrics.Take(12)) { <dt>@metric.Name</dt><dd>@metric.Value.ToString("G10", System.Globalization.CultureInfo.InvariantCulture)</dd> }</dl>
             }
-            @foreach (var table in s.ValueTables.Where(table => table.Id != s.SelectedFittedTable?.Id))
+            @foreach (var table in s.ValueTables.Where(table => table.Id != s.SelectedFittedTable?.Id &&
+                table.Id != s.LmmComparison?.Table?.Id))
             {
                 <PreparedTablePreview Table="table" ColumnLimit="@(FittedModelReceipt.IsMmrmFamily(table.Id) ? 32 : s.IsLmm || s.IsCox ? 16 : 9)"
                     Caption="@(s.IsScalarInput ? Text["SizingResultTable"] :

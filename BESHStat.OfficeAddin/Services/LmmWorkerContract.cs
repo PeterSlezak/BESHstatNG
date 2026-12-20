@@ -45,7 +45,9 @@ internal static class LmmWorkerContract
         if (request is not { Version: GeeWorkerContract.Version, Model: not null, Options: not null, Report: not null,
             RandomTerms: not null, Shape: GeeWorkerShape.Range or GeeWorkerShape.Prepared } ||
             !Enum.IsDefined(request.Model.Header) || !Enum.IsDefined(request.Model.Missing) ||
-            request.Model.FormulaText?.Length > 2048 || request.Model.MaximumExpandedColumns < 1)
+            request.Model.FormulaText?.Length > 2048 || request.Model.MaximumExpandedColumns < 1 ||
+            request.RandomTerms.Count > 32 || request.RandomTerms.Any(term => term is null || term.Length > 2048) ||
+            request.RandomTerms.Sum(term => term.Length) > 2048)
             throw new JsonException();
         GeeWorkerContract.ValidateRange(request.Source);
         FittedModelReceipt.ValidateRequestId(request.FitId);

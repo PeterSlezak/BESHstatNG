@@ -34,6 +34,16 @@ Imports System.Linq
             Return CompileCore(input, options, Nothing, jointlyExcluded)
         End Function
 
+        Friend Shared Function DiscoverLmmOmissions(input As SpreadsheetRangeData, options As SpreadsheetModelParseOptions,
+                                                   omissions As List(Of LinearModelOmission)) As SpreadsheetValidationReport
+            Return CompileCore(input, options, omissions, Nothing).Validation
+        End Function
+
+        Friend Shared Function CompileLmmDesign(input As SpreadsheetRangeData, options As SpreadsheetModelParseOptions,
+                                                jointlyExcluded As HashSet(Of Integer)) As SpreadsheetTypedParseResult(Of SpreadsheetModelInput)
+            Return CompileCore(input, options, Nothing, jointlyExcluded)
+        End Function
+
         Private Shared Function CompileCore(input As SpreadsheetRangeData, options As SpreadsheetModelParseOptions,
                                             admissionOmissions As List(Of LinearModelOmission),
                                             jointlyExcluded As HashSet(Of Integer)) As SpreadsheetTypedParseResult(Of SpreadsheetModelInput)
@@ -204,7 +214,8 @@ Imports System.Linq
             For r As Integer = 0 To frame.RowCount - 1
                 config.Cancellation.ThrowIfCancellationRequested()
                 Dim responseCell As SpreadsheetFrameCell = frame.Cell(r, responseColumn)
-                If jointlyExcluded IsNot Nothing AndAlso jointlyExcluded.Contains(responseCell.SelectedRow) Then Continue For
+                Dim excludedByJointAdmission = jointlyExcluded IsNot Nothing AndAlso jointlyExcluded.Contains(responseCell.SelectedRow)
+                If excludedByJointAdmission AndAlso mixed Is Nothing Then Continue For
                 Dim responseValue As Double = 0.0R
                 Dim rowMissing As Boolean = False
                 Dim rowInvalid As Boolean = False
@@ -343,7 +354,9 @@ Imports System.Linq
                         rowInvalid = rowInvalid OrElse invalid
                     End If
                 Next
-                If rowInvalid Then Continue For
+                ' Factors in either LMM design retain the source coding used
+                ' by the single-design compiler, even on jointly omitted rows.
+                If excludedByJointAdmission OrElse rowInvalid Then Continue For
                 If rowMissing Then
                     Dim severity As SpreadsheetValidationSeverity = If(config.Missing = SpreadsheetIncompleteObservationPolicy.Skip,
                         SpreadsheetValidationSeverity.Warning, SpreadsheetValidationSeverity.[Error])

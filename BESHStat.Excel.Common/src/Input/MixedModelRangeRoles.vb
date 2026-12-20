@@ -28,6 +28,10 @@ Friend NotInheritable Class MixedModelRangeRoles
     Friend Property Keys As String()
     Friend Property PredictorColumns As Integer()
 
+    Friend Sub SetOmissions(jointOmissions As LinearModelOmission())
+        Omissions = Array.AsReadOnly(jointOmissions)
+    End Sub
+
     Friend Function CheckColumns(width As Integer, outcome As Integer, predictors As List(Of Integer),
                                  issues As List(Of SpreadsheetValidationIssue)) As Boolean
         Dim validVisit = (IsLmm AndAlso Visit = -1) OrElse

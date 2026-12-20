@@ -70,6 +70,13 @@ public sealed class OfficeStrings : IDisposable
             ? SlovakResources.GetString("preview." + table.Id, CultureInfo.InvariantCulture) ?? table.Caption
             : table.Caption;
 
+    public string LmmGLabel(string token)
+    {
+        var key = "LmmG." + token;
+        var label = this[key];
+        return label == key ? token : label;
+    }
+
     public string FittedArtifactLabel(FittedArtifactChoice choice)
     {
         var label = choice.Kind switch
@@ -104,6 +111,11 @@ public sealed class OfficeStrings : IDisposable
     public string MmrmResultText(string value) =>
         Culture.TwoLetterISOLanguageName == "sk"
             ? SlovakResources.GetString("MmrmResult." + value, CultureInfo.InvariantCulture) ?? value
+            : value;
+
+    public string LmmResultText(string value) =>
+        Culture.TwoLetterISOLanguageName == "sk"
+            ? SlovakResources.GetString("LmmResult." + value, CultureInfo.InvariantCulture) ?? value
             : value;
 
     public string InputIssueMessage(string code, string fallback)
@@ -260,6 +272,7 @@ public sealed class OfficeStrings : IDisposable
         "mmrm.worker.input-budget" => "MmrmWorkerBudget",
         _ when code.StartsWith("mmrm.worker.", StringComparison.Ordinal) => "AnalysisWorkerFailure",
         LmmAnalysisResult.UnsafeWriteCode => LmmAnalysisResult.UnsafeWriteCode,
+        "lmm.comparison-descriptive" or "lmm.random-stale-term" => code,
         "lmm.worker.startup" or "lmm.worker.version" => "AnalysisWorkerStartup",
         "lmm.worker.timeout" => "LmmWorkerTimeout",
         "lmm.worker.busy" => "Wait",

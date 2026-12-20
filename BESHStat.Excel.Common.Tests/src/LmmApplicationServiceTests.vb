@@ -224,6 +224,181 @@ Public Class LmmApplicationServiceTests
         Assert.AreEqual("Unavailable", Measure(fit, "Reported inference"))
     End Sub
 
+    <DataTestMethod>
+    <DataRow("REML", 37.0R / 6, 4.0R / 3, 7.0R / 12, 4)>
+    <DataRow("ML", 4.5R, 1.0R, 0.25R, 6)>
+    Public Sub CorrelatedSlopeFitUsesBothDesignColumns(method As String, g00 As Double, g01 As Double, g11 As Double, k As Integer)
+        Dim source = SlopeControl()
+        Dim options = SlopeSettings(method, "Random Intercept + Slope")
+        Dim prepared = LmmApplicationService.Prepare(source, options)
+        Assert.IsTrue(prepared.Success, Messages(prepared.Validation))
+        Dim fit = If(method = "ML", LmmApplicationService.Run(prepared.Data, options),
+            LmmApplicationService.RunRangeSet(Ranges(source), options))
+        Assert.AreEqual("Converged", fit.FitStatus, fit.WriteBlockReason)
+        Assert.IsTrue(LmmApplicationService.ValidateArtifactReceipt(fit.Input, fit.Document))
+        CollectionAssert.AreEqual({"(Intercept)", "X"}, fit.Input.RandomNames.ToArray())
+        Dim g = Table(fit, "random-covariance")
+        AssertVarianceScale(g00, CDbl(g(1, 1)))
+        AssertVarianceScale(g01, CDbl(g(1, 2)))
+        AssertVarianceScale(g11, CDbl(g(2, 2)))
+        Dim parameters = Table(fit, "covariance-parameters")
+        AssertVarianceScale(1.5R, CDbl(parameters(4, 2)))
+        Assert.AreEqual(k, CInt(Measure(fit, "Information criterion k")))
+        Assert.AreEqual(12, CInt(Measure(fit, "Information criterion n")))
+        Assert.AreEqual(If(method = "REML", -22.91261660687423R, -24.194300275368292R), CDbl(Measure(fit, "Log likelihood")), 0.00005R)
+        Assert.AreEqual(If(method = "REML", 53.82523321374846R, 60.388600550736584R), CDbl(Measure(fit, "AIC")), 0.0001R)
+        Assert.AreEqual(If(method = "REML", 55.76485981290046R, 63.29804044946459R), CDbl(Measure(fit, "BIC")), 0.0001R)
+        Dim blups = Table(fit, "random-effects")
+        Dim obs = Table(fit, "observations")
+        Dim xColumn = Column(obs, "Z: X")
+        Dim marginalColumn = Column(obs, "Fitted marginal")
+        Dim conditionalColumn = Column(obs, "Fitted conditional")
+        For rowIndex = 1 To 12
+            Dim group = (rowIndex - 1) \ 3 + 1
+            Dim x = CDbl(obs(rowIndex, xColumn))
+            Dim marginal = CDbl(obs(rowIndex, marginalColumn))
+            Assert.AreEqual(70 + rowIndex, CInt(obs(rowIndex, 0)))
+            AssertVarianceScale(10 + 2 * x, marginal)
+            AssertVarianceScale(marginal + CDbl(blups(group, 1)) + x * CDbl(blups(group, 2)), CDbl(obs(rowIndex, conditionalColumn)))
+        Next
+        If method = "REML" Then AssertVarianceScale(1.0R / 3, CDbl(Table(fit, "fixed-covariance")(2, 2)))
+    End Sub
+
+    <TestMethod>
+    Public Sub CompletedComparisonRequiresMatchingLikelihoodAndRetainedAxes()
+        Dim source = SlopeControl()
+        Dim ri = LmmApplicationService.RunRange(source, SlopeSettings("REML", "Random Intercept"))
+        Dim slope = LmmApplicationService.RunRange(source, SlopeSettings("REML", "Random Intercept + Slope"))
+        Dim riSummary = LmmApplicationService.CaptureComparisonSummary(ri.Input, ri.Document)
+        Dim slopeSummary = LmmApplicationService.CaptureComparisonSummary(slope.Input, slope.Document)
+        Dim comparison = LmmApplicationService.Compare(slopeSummary, riSummary)
+        Assert.IsTrue(comparison.Eligible, comparison.Reason)
+        Dim cells = comparison.Table.Model.Values
+        Dim aicRow = Enumerable.Range(1, cells.GetLength(0) - 1).Single(Function(row) CStr(cells(row, 0)) = "AIC")
+        Assert.AreEqual(CDbl(Measure(slope, "AIC")) - CDbl(Measure(ri, "AIC")), CDbl(cells(aicRow, 3)), 0.00000001R)
+        Assert.AreEqual(3.0428872736056R, CDbl(cells(aicRow, 3)), 0.0001R)
+
+        Dim ml = LmmApplicationService.RunRange(source, SlopeSettings("ML", "Random Intercept + Slope"))
+        Assert.AreEqual("likelihood", LmmApplicationService.Compare(ml.Input, ml.Document, ri.Input, ri.Document).Code)
+        Dim options = SlopeSettings("REML", "Random Intercept")
+        Dim interceptOnly = options.Model
+        interceptOnly.PredictorColumnIndices = Array.Empty(Of Integer)()
+        interceptOnly.FormulaText = "1"
+        Dim changedFixedFit = LmmApplicationService.RunRange(source, New LmmAnalysisOptions(interceptOnly, 1, Nothing, options.Options, options.Report))
+        Dim changedFixed = LmmApplicationService.Compare(changedFixedFit.Input, changedFixedFit.Document, ri.Input, ri.Document)
+        Assert.AreEqual("fixed-design", changedFixed.Code, changedFixed.Reason)
+        Assert.IsNull(changedFixed.Table.Model.Values(aicRow, 3))
+
+        source.Rows(1)(3) = SpreadsheetCellValue.BlankCell()
+        Dim omitted = LmmApplicationService.RunRange(source, SlopeSettings("REML", "Variance Components (VC/Diag)", "'Extra'"))
+        Assert.AreEqual("sample", LmmApplicationService.Compare(omitted.Input, omitted.Document, ri.Input, ri.Document).Code)
+        Assert.AreEqual(71, omitted.Input.ExcludedRowIds.Single())
+        StringAssert.Contains(CStr(Table(omitted, "exclusions")(1, 1)), "Extra")
+        Assert.IsNull(LmmApplicationService.CaptureComparisonSummary(slope.Input, ri.Document))
+    End Sub
+
+    <TestMethod>
+    Public Sub ComparisonAcceptsVerifiedSourcePinAndRefusesForgedVariance()
+        Dim source = SlopeControl()
+        source.WorkbookId = String.Empty
+        Dim ri = LmmApplicationService.RunRange(source, SlopeSettings("REML", "Random Intercept"))
+        Dim slope = LmmApplicationService.RunRange(source, SlopeSettings("REML", "Random Intercept + Slope"))
+        Assert.AreEqual("source", LmmApplicationService.Compare(slope.Input, slope.Document, ri.Input, ri.Document).Code)
+        Dim current = LmmApplicationService.CaptureComparisonSummary(slope.Input, slope.Document, "source-pin-1")
+        Dim comparator = LmmApplicationService.CaptureComparisonSummary(ri.Input, ri.Document, "source-pin-1")
+        Dim paired = LmmApplicationService.Compare(current, comparator)
+        Assert.IsTrue(paired.Eligible, paired.Reason)
+        comparator = LmmApplicationService.CaptureComparisonSummary(ri.Input, ri.Document, "source-pin-2")
+        Assert.AreEqual("source", LmmApplicationService.Compare(current, comparator).Code)
+        Dim variance = slope.Tables.Single(Function(tableOutput) tableOutput.Id = "table-lmm-covariance-parameters")
+        Dim forged = variance.Model
+        forged.Values(1, 2) = 10.1R
+        Dim forgedDocument As New OutputDocument(slope.Document.Artifacts.Select(Function(artifact) If(artifact.Id = variance.Id,
+            New OutputTableArtifact(variance.Id, forged, variance.Caption), artifact)))
+        Assert.IsNull(LmmApplicationService.CaptureComparisonSummary(slope.Input, forgedDocument, "source-pin-1"))
+    End Sub
+
+    <TestMethod>
+    Public Sub ValidatesNativePromotionAndDistinctExpandedRandomColumns()
+        Dim range = SlopeControl()
+        Dim unresolved = SlopeSettings("REML", "Random Intercept", "'X'")
+        AssertCode(LmmApplicationService.Prepare(range, unresolved).Validation, "lmm.random-covariance")
+        Dim correlated = SlopeSettings("REML", "Random Intercept + Slope")
+        Dim ai = correlated.Options
+        ai.Optimizer = "AI/Fisher scoring (default)"
+        AssertCode(LmmApplicationService.Prepare(range,
+            New LmmAnalysisOptions(correlated.Model, 1, Nothing, ai, correlated.Report, correlated.RandomTerms)).Validation,
+            "lmm.optimizer-slope-reml")
+        Dim settings = SlopeSettings("REML", "Variance Components (VC/Diag)", "'Extra'")
+        Dim slopeOnly = settings.Options
+        slopeOnly.RandomIntercept = False
+        Dim prepared = LmmApplicationService.Prepare(range, New LmmAnalysisOptions(settings.Model, 1, Nothing, slopeOnly, settings.Report, settings.RandomTerms))
+        Assert.IsTrue(prepared.Success, Messages(prepared.Validation))
+        CollectionAssert.AreEqual({"Extra"}, prepared.Data.RandomNames.ToArray())
+
+        Dim repeated = SlopeSettings("REML", "Variance Components (VC/Diag)", "'X'", "'X'")
+        Assert.IsFalse(LmmApplicationService.Prepare(range, repeated).Success)
+    End Sub
+
+    <TestMethod>
+    Public Sub DistinctColumnsWithAliasedVarianceComponentsAreRefused()
+        Dim range = SlopeControl()
+        For rowIndex = 1 To 12
+            range.Rows(rowIndex)(3) = SpreadsheetCellValue.NumberCell(If(((rowIndex - 1) \ 3) Mod 2 = 0, 1.0R, -1.0R))
+        Next
+        Dim options = SlopeSettings("REML", "Variance Components (VC/Diag)", "'Extra'")
+        AssertCode(LmmApplicationService.Prepare(range, options).Validation, "lmm.random-variance-alias")
+    End Sub
+
+    <TestMethod>
+    Public Sub ExpandedKenwardRogerKeepsDescriptiveRemlAndHoldsWrite()
+        Dim base = SlopeSettings("ML", "Unstructured Random Effects", "'X'")
+        Dim fitting = base.Options
+        fitting.Inference = "Kenward-Roger"
+        Dim options = New LmmAnalysisOptions(base.Model, 1, Nothing, fitting, base.Report, base.RandomTerms)
+        Dim input = LmmApplicationService.Prepare(SlopeControl(), options)
+        Assert.IsTrue(input.Success, Messages(input.Validation))
+        Assert.AreEqual(MixedModelFitMethod.REML, input.Data.EffectiveFitMethod)
+        Assert.IsFalse(input.Data.KenwardRogerQualified)
+        Assert.IsTrue(input.Validation.Issues.Any(Function(issue) issue.Code = "lmm.kr-qualification"))
+        Dim fit = LmmApplicationService.Run(input.Data, options)
+        Assert.AreEqual("InferenceUnavailable", fit.FitStatus, fit.WriteBlockReason)
+        Assert.AreEqual("Unavailable", Measure(fit, "Reported inference"))
+        Assert.AreEqual(10.0R, CDbl(Table(fit, "fixed-estimates")(1, 1)), 0.00005R)
+        Assert.IsTrue(fit.Tables.Any(Function(tableOutput) tableOutput.Id = "table-lmm-fixed-covariance"))
+        Assert.IsFalse(fit.Tables.Any(Function(tableOutput) tableOutput.Id.StartsWith("table-lmm-kr-", StringComparison.Ordinal) OrElse
+            tableOutput.Id = "table-lmm-fixed-effects"))
+        Dim performance = Table(fit, "performance")
+        Dim workspaceTime As Object = Nothing
+        For rowIndex = 0 To performance.GetLength(0) - 1
+            If Object.Equals(performance(rowIndex, 0), "KR workspace build time ms") Then
+                workspaceTime = performance(rowIndex, 1)
+                Exit For
+            End If
+        Next
+        Assert.AreEqual("Not recorded", TryCast(workspaceTime, String))
+        Assert.IsTrue(fit.Document.Artifacts.OfType(Of OutputDiagnosticArtifact)().Any(Function(item) item.Code = LmmAnalysisResult.UnsafeWriteCode))
+    End Sub
+
+    Private Shared Function SlopeControl() As SpreadsheetRangeData
+        Dim y = {6.5R, 6.0R, 8.5R, 5.5R, 10.0R, 11.5R, 10.5R, 10.0R, 12.5R, 9.5R, 14.0R, 15.5R}
+        Return MakeRange(y.Select(Function(value, i) Row(value, "S" & ((i \ 3) + 1).ToString(), i Mod 3 - 1, i Mod 3 - 1)).ToArray(),
+            "Y", "Subject", "X", "Extra")
+    End Function
+
+    Private Shared Function SlopeSettings(method As String, covariance As String, ParamArray randomTerms As String()) As LmmAnalysisOptions
+        Dim defaults = Settings(method)
+        Dim model = defaults.Model
+        model.FormulaText = "'X'"
+        Dim fit = defaults.Options
+        fit.RandomStructure = covariance
+        If method = "REML" AndAlso covariance = "Random Intercept + Slope" Then fit.Optimizer = "Projected BFGS (analytic gradient)"
+        Dim report = defaults.Report
+        report.RandomCovariance = True
+        If covariance = "Random Intercept + Slope" AndAlso randomTerms.Length = 0 Then randomTerms = {"'X'"}
+        Return New LmmAnalysisOptions(model, 1, Nothing, fit, report, randomTerms)
+    End Function
+
     Private Shared Sub AssertVarianceScale(expected As Double, actual As Double)
         ' Frozen independent likelihood/prediction tolerances for the interior hand controls.
         Assert.AreEqual(expected, actual, Math.Max(0.00005R, Math.Abs(expected) * 0.0005R))

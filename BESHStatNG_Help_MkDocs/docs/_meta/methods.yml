@@ -675,7 +675,7 @@ methods:
   analysisId: regression.lmm
   title: Linear Mixed Models (LMM)
   slug: linear-mixed-models-lmm
-  short: "**Includes:** Gaussian linear mixed models, ML / REML, fixed effects with categorical factors, polynomial terms and interactions, random intercepts, random slopes and random-effect interactions, G-side covariance structures (RI, RI+slope, ID, VC/Diag, CS, CSH, AR1, ARH1, TOEP, TOEPH, Unstructured), optional R-side residual covariance structures, normal, residual-df and Kenward-Roger inference, fitted values/residuals, BLUPs, covariance/correlation output, diagnostics and trace output.  \nFit subject- or cluster-level random-effects models for continuous outcomes, including random-intercept, random-slope and richer mixed-model specifications. Office random-intercept output includes keyed diagnostics and a fixed-effect population mean."
+  short: "**Includes:** Gaussian linear mixed models, ML / REML, fixed effects with categorical factors, polynomial terms and interactions, random intercepts, random slopes and random-effect interactions, G-side covariance structures (RI, RI+slope, ID, VC/Diag, CS, CSH, AR1, ARH1, TOEP, TOEPH, Unstructured), optional R-side residual covariance structures, normal, residual-df and Kenward-Roger inference, fitted values/residuals, BLUPs, covariance/correlation output, diagnostics and trace output.  \nOffice supports subject-level random intercepts and slopes with Identity residuals, keyed diagnostics, fixed-effect population means and eligible completed-fit comparisons."
   ribbonIds:
   - btm7_10LMM
   onActions:

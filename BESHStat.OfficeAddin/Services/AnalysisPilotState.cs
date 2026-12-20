@@ -66,6 +66,16 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     private CoxPredictionRequest? coxPrediction;
     private MmrmAnalysisOptions? mmrmOptions;
     private LmmAnalysisOptions? lmmOptions;
+    private sealed record LmmComparatorCapture(string Id, LmmComparisonSummary Summary,
+        SpreadsheetRangeData Source, string SourceToken, string Session);
+    private LmmComparatorCapture? lmmComparator;
+    private LmmComparisonSummary? lmmSummary;
+    public LmmModelComparison? LmmComparison { get; private set; }
+    public string? LmmComparatorId => lmmComparator?.Id;
+    public string? LmmComparatorLabel => lmmComparator?.Summary.Label;
+    public bool CanKeepLmmComparator => CanStartOperation && Current && lmmSummary is not null &&
+        fittedModel is not null && fittedModel.Id != lmmComparator?.Id;
+    public bool CanCompareLmm => CanKeepLmmComparator && lmmComparator is not null;
     private PreparedSurvivalInput? survival;
     private SpreadsheetRangeSetData? survivalSources;
     private bool UseSurvivalWorker => IsSurvivalInput && (OperatingSystem.IsBrowser() || geeBackground?.UsesWorker == true);
@@ -293,7 +303,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             : InputReference.Text.Length > 0);
     public bool CanRun => CanStartOperation && Supported && HasInputDraft && (!(IsRegressionModel || IsSurvivalInput) || result is null);
     public bool CanRequestWrite => CanStartOperation && Current && AgreementWriteBlockReason is null &&
-        document is not null && Tables.Count > 0 && result?.Faults.Count == 0 && !AlreadyWroteDestination;
+        LmmComparison?.Eligible != false && document is not null && Tables.Count > 0 &&
+        result?.Faults.Count == 0 && !AlreadyWroteDestination;
     private bool AlreadyWroteDestination => document is not null && ReferenceEquals(document, writtenDocument) &&
         writtenDestinationGeneration == destinationGeneration;
     public bool CanInspect => CanRequestWrite && OutputDraftValid;
@@ -501,16 +512,21 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     private void InvalidateCore(bool clearChoices)
     {
         if (disposed) return;
-        if (clearChoices) draft.InvalidateInput();
+        if (clearChoices)
+        {
+            draft.InvalidateInput();
+            lmmComparator = null;
+        }
         foreach (var reference in References) reference.Stop();
         generation++; pending?.Cancel(); source = null; grouped = null; paired = null; blocked = null; categorical = null; agreement = null;
         scalarInput = null; scalarDocumentIdentity = null; ScalarIssues = []; regressionModel = null; geeSnapshot = null; predictionRequest = null;
         survival = null; survivalSources = null; coxOptions = null; coxPrediction = null; mmrmOptions = null; lmmOptions = null;
         enteredSource = null; sourceToken = session = null;
         result = null; document = null; writtenDocument = null; fittedModel = null; SelectedFittedArtifact = null;
+        lmmSummary = null; LmmComparison = null;
         CoxCurvePreview = null; Tables = []; ClearOutput(); Code = RequiresRecovery ? "output.mutation-uncertain" : "input.preview-stale";
         Preview = null; skippedObservations = []; ShowPreview = false; validationRequested = false; InputRole = null; InputNotices = [];
-        QueueRetirement(); Changed?.Invoke();
+        QueueRetirement(outputOnly: lmmComparator is not null); Changed?.Invoke();
     }
     private void ClearOutput() { plan = null; intent = null; Inspection = null; awaitingEmptyConfirmation = false; OccupiedCells = []; Geometry = null; SheetNameNotice = null; ResolvedWorksheetName = null; }
     public void Reset()
@@ -657,9 +673,20 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         survival = null; survivalSources = null; coxOptions = null; coxPrediction = null; mmrmOptions = null; lmmOptions = null;
         sourceToken = session = null; result = null; document = null; writtenDocument = null;
         fittedModel = null; SelectedFittedArtifact = null; CoxCurvePreview = null; Tables = []; ClearOutput();
+        lmmSummary = null; LmmComparison = null;
         Preview = null; skippedObservations = []; InputRole = null; InputNotices = [];
         draft.CaptureInput(null);
         if (Picking || !Supported || !Enum.IsDefined(Orientation) || !Enum.IsDefined(Header)) { Code = "analysis.invalid-request"; return; }
+        if (draft is LmmOptionDraft lmm && lmmComparator is { } comparator)
+        {
+            var check = await host.CheckSourceAsync(comparator.SourceToken, token);
+            if (!Accept(version, token)) return;
+            if (check?.Code != "workbook.ok") { Invalidate(); Code = Safe(check?.Code); return; }
+            SetStage(ExecutionStage.Validation);
+            await ValidateRegressionCaptureAsync(lmm, new(comparator.Source, ""), null,
+                preferenceSession?.Revision ?? 0, token, version, comparator);
+            return;
+        }
         if (draft is CategoricalOptionDraft categoricalDraft)
         {
             await AcquireCategoricalWithinOperationAsync(categoricalDraft, allowSelection, token, version);
@@ -796,9 +823,12 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     }
 
     private async Task ValidateRegressionCaptureAsync(RegressionModelOptionDraft options, PhysicalSource physical,
-        SpreadsheetRangeReference? originalReference, long acquisitionPreferenceRevision, CancellationToken token, long version)
+        SpreadsheetRangeReference? originalReference, long acquisitionPreferenceRevision, CancellationToken token, long version,
+        LmmComparatorCapture? comparator = null)
     {
         var snapshot = physical.Snapshot;
+        if (IsLmm && string.IsNullOrEmpty(snapshot.SelectionRevision))
+            snapshot.SelectionRevision = "capture-" + Guid.NewGuid().ToString("N");
         predictionRequest = null;
         coxPrediction = null;
         var frame = RectangularCategoricalParsers.ParseDataFrame(snapshot, new() { Header = Header });
@@ -838,6 +868,11 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         }
         else if (options is LmmOptionDraft lmm)
         {
+            if (lmm.ValidateInput() is { } invalidTerm)
+            {
+                Code = invalidTerm;
+                return;
+            }
             lmmOptions = lmm.Capture(config);
             var parsed = LmmApplicationService.Prepare(snapshot, lmmOptions, token);
             prepared = parsed.Data;
@@ -1028,7 +1063,9 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         }
         SetDefaultOutput(snapshot);
         if (predictionSource is not null && host is not IRegressionSourceHost) { Code = "office.unsupported-api"; return; }
-        var pin = predictionSource is not null ? await ((IRegressionSourceHost)host).PinRegressionSourcesAsync([physical, predictionSource], token)
+        var pin = comparator is not null
+            ? new PilotReply { Code = "workbook.ok", SourceToken = comparator.SourceToken, SessionIdentity = comparator.Session }
+            : predictionSource is not null ? await ((IRegressionSourceHost)host).PinRegressionSourcesAsync([physical, predictionSource], token)
             : physical.Handle.Length > 0 && host is IRangeCaptureHost rangeHost
             ? await rangeHost.PinReferenceSourceAsync(snapshot, physical.Handle, token)
             : await host.PinSourceAsync(snapshot, token);
@@ -1045,7 +1082,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         session = pin.SessionIdentity;
         sourceRevision = draft.Revision;
         sourcePreferenceRevision = acquisitionPreferenceRevision;
-        InputReference.FromSnapshot(snapshot, pin.SourceToken, originalReference);
+        if (comparator is null) InputReference.FromSnapshot(snapshot, pin.SourceToken, originalReference);
     }
 
     private static bool HasStaleReference(SpecificationDraft spec, IReadOnlyList<SpreadsheetModelCategoricalColumn> levels) =>
@@ -1511,6 +1548,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         }
         if (!await CheckPreparedSourceAsync(token, version)) return;
         ClearOutput(); result = null; document = null; writtenDocument = null; fittedModel = null; SelectedFittedArtifact = null;
+        lmmSummary = null; LmmComparison = null;
         CoxCurvePreview = null; Tables = [];
         if (draft.ValidateInput() is { } optionError) { Code = optionError; ShowPreview = true; return; }
         var options = draft switch
@@ -1612,6 +1650,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                         PreparedLmmInput lmm => LmmApplicationService.ValidateArtifactReceipt(lmm, output),
                         _ => false
                     })) throw new FormatException("Fitted artifact axes do not match the captured input.");
+                    if (preparedInput is PreparedLmmInput lmmInput && sourceToken is not null)
+                        lmmSummary = LmmApplicationService.CaptureComparisonSummary(lmmInput, output, sourceToken);
                     SelectedFittedArtifact = fittedModel.DefaultChoice;
                     output = fittedModel.Select(SelectedFittedArtifact);
                 }
@@ -1619,6 +1659,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             catch (FormatException)
             {
                 fittedModel = null;
+                lmmSummary = null;
                 SelectedFittedArtifact = null;
                 Code = WorkerStatus("gee.worker.protocol");
                 return;
@@ -1680,11 +1721,51 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (!Accept(version, token)) return;
         if (check?.Code != "workbook.ok") { Invalidate(); Code = Safe(check?.Code); return; }
         if (SelectedFittedArtifact == choice) return;
-        document = receipt.Select(choice);
+        document = WithLmmComparison(receipt.Select(choice));
         SelectedFittedArtifact = choice;
         UpdateTablePreviews();
         DestinationEdited();
     });
+
+    public Task KeepLmmComparatorAsync(string fitId) => Operation(async (token, version) =>
+    {
+        if (!Current || fittedModel?.Id != fitId || lmmSummary is null || source is null ||
+            sourceToken is null || session is null || fitId == lmmComparator?.Id) return;
+        if (!await CheckPreparedSourceAsync(token, version)) return;
+        lmmComparator = new(fitId, lmmSummary, source, sourceToken, session);
+        SetLmmComparison(null);
+    });
+
+    public Task CompareLmmAsync(string fitId, string comparatorId) => Operation(async (token, version) =>
+    {
+        if (!Current || fittedModel?.Id != fitId || lmmSummary is null || lmmComparator is not { } comparator ||
+            comparatorId != comparator.Id || comparator.Id == fitId || comparator.SourceToken != sourceToken) return;
+        if (!await CheckPreparedSourceAsync(token, version)) return;
+        SetLmmComparison(LmmApplicationService.Compare(lmmSummary, comparator.Summary));
+    });
+
+    public void ClearLmmComparator(string comparatorId)
+    {
+        if (!CanStartOperation || lmmComparator?.Id != comparatorId) return;
+        lmmComparator = null;
+        SetLmmComparison(null);
+        if (sourceToken is null) QueueRetirement();
+    }
+
+    private void SetLmmComparison(LmmModelComparison? comparison)
+    {
+        if (LmmComparison is null && comparison is null) { Changed?.Invoke(); return; }
+        LmmComparison = comparison;
+        if (fittedModel is { } receipt)
+        {
+            document = WithLmmComparison(receipt.Select(SelectedFittedArtifact));
+            UpdateTablePreviews();
+        }
+        DestinationEdited();
+    }
+
+    private OutputDocument WithLmmComparison(OutputDocument fit) => LmmComparison is { Eligible: true, Table: { } table }
+        ? new OutputDocument(fit.Artifacts.Append(table)) : fit;
 
     private void UpdateTablePreviews()
     {
@@ -1716,6 +1797,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public Task InspectAsync() => Operation(InspectWithinOperationAsync, usesDestination: true);
     private async Task InspectWithinOperationAsync(CancellationToken token, long version)
     {
+        if (LmmComparison?.Eligible == false) { ClearOutput(); Code = "lmm.comparison-descriptive"; return; }
         if (AgreementWriteBlockReason is not null) { ClearOutput(); Code = "output.agreement-uncertainty"; return; }
         SetStage(ExecutionStage.Output);
         await ReportAsync("diagnostic.output.attempted", "output");
@@ -1869,6 +1951,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public Task WriteAsync(bool? approve = null) => Operation((token, version) => WriteWithinOperationAsync(token, version, approve), usesDestination: true);
     private async Task WriteWithinOperationAsync(CancellationToken token, long version, bool? approve)
     {
+        if (LmmComparison?.Eligible == false) { ClearOutput(); Code = "lmm.comparison-descriptive"; return; }
         if (AgreementWriteBlockReason is not null) { ClearOutput(); Code = "output.agreement-uncertainty"; return; }
         if (Picking || !Current || !OutputDraftValid || plan is null || intent is null || Inspection is null ||
             (Inspection.State == OutputOccupancy.Occupied && !approve.HasValue) || (Inspection.State == OutputOccupancy.Empty && approve.HasValue))
