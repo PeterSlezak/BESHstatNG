@@ -2,7 +2,7 @@
 
 `BESHStat.OfficeAddin` is the production-oriented **.NET 10** Office.js/Blazor WebAssembly development implementation for an Excel task pane. Statistical computation belongs to [`BESHStat.Core`](../BESHStat.Core/README.md); typed spreadsheet inputs, request/report contracts, preferences and lifecycle policies belong to [`BESHStat.Excel.Common`](../BESHStat.Excel.Common/README.md). JavaScript adapts these services to Office.js; it is not a second statistical engine.
 
-**Development availability.** Kaplan–Meier and log-rank are available in the candidate under software-owner review. Chromium exercised the Debug worker and writer against a simulated workbook. Genuine Office, Excel Online and live Excel-DNA remain owner host checks. Mac remains unobserved.
+**Development availability.** The accepted Kaplan–Meier and log-rank workflows are integrated into main. Chromium exercised the Debug worker and writer against a simulated workbook. Genuine Office, Excel Online and live Excel-DNA remain owner host checks. Mac remains unobserved.
 
 The supported and distributed product is the Windows Excel-DNA add-in. [Windows add-in](../BESHstatNG/README.md)
 

@@ -4,9 +4,9 @@ The main development and migration plan is [`BESHStatNG_CrossPlatform_MasterPlan
 
 ## Current status — 20 December 2026, Phase 07 opening
 
-Peter opened Phase 07 with the unnumbered Office usability and charts campaign and authorized **07.01**. The Kaplan–Meier and log-rank candidate uses the existing survival engine and the Office output consent workflow. Phase 07 acceptance remains **0/11**. [Office survival architecture](../docs/architecture/survival-office-workflow.md)
+Peter accepted and integrated **07.01** in commit `366c31fd18cbe84e585c51417a6c4898d9e3bc70` with reviewed tree `af66d9f5138ff2d96e42c42b00dd7715332bc994`. The Office Kaplan–Meier and log-rank workflows use the shared survival engine and the Office output consent workflow. Phase 07 is **1/11**. [Office survival architecture](../docs/architecture/survival-office-workflow.md)
 
-Peter formally closed Phase 06 with **11/11 workflows accepted (100%)**. Overall accepted implementation is **168/240 (70.0%)**, with **72 remaining**. Main contains 46 public Office analysis IDs and 92 typed Run registrations. The native inventory remains 274 worksheet exports, 1,006 argument identities and 79 native Help topics.
+Peter formally closed Phase 06 with **11/11 workflows accepted (100%)**. Overall accepted implementation is **169/240 (70.4%)**, with **71 remaining**. Main contains 48 public Office analysis IDs and 96 typed Run registrations. The native inventory contains 274 worksheet exports, 1,006 argument identities and 79 native Help topics.
 
 The owner accepted and integrated **06.01** in commit **044bbba0532b22af8a9b7294608470ddb3c9b34d** with reviewed tree **0296b7c17fb35db68a38964b75657e175f48748a**. The Office workflow includes Type I/II/III ANOVA, certified authored Filip and independent exact-input supplied-column checks. Live host verification remains pending. [Linear model Help](../BESHStatNG_Help_MkDocs/docs/methods/multiple-linear-regression-lm.md)
 
