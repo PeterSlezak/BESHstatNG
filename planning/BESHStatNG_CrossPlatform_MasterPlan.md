@@ -4,9 +4,11 @@
 
 Peter opened Phase 07 with an unnumbered Office usability campaign on `office-usability-charts`. It covers chart placement and editable worksheet charts, the compact Office ribbon, WasmSmoke dependency review, cancellable KS, reusable results across destinations, automatic Run validation and Write inspection, RM ANOVA and Friedman responsiveness, the 2×2 count editor, and removal of the production specification preview entry.
 
-Peter accepted and integrated **07.01** in commit `366c31fd18cbe84e585c51417a6c4898d9e3bc70` with reviewed tree `af66d9f5138ff2d96e42c42b00dd7715332bc994`. The Office Kaplan–Meier and log-rank workflows use the shared Windows survival implementation and the inspected Office writer. Phase 07 is **1/11** and overall accepted implementation is **169/240 (70.4%)**, with **71 batches remaining**. [Office survival architecture](../docs/architecture/survival-office-workflow.md)
+Peter accepted and integrated **07.02** in commit `dc9dec4338edb5c91154b7c8ac0bd0e7085e3897`. Office Cox proportional hazards supports right censoring, optional strata and Breslow, Efron and Exact ties. Phase 07 is **2/11** and overall accepted implementation is **170/240 (70.8%)**, with **70 batches remaining**. Main contains 49 public Office analysis IDs and 98 typed Run registrations. [Cox Office architecture](../docs/architecture/cox-office-workflow.md)
 
-## Current status — 19 December 2026 after Phase 06 closure
+Peter accepted and integrated **07.01** in commit `366c31fd18cbe84e585c51417a6c4898d9e3bc70` with reviewed tree `af66d9f5138ff2d96e42c42b00dd7715332bc994`. The Office Kaplan–Meier and log-rank workflows use the shared Windows survival implementation and the inspected Office writer. [Office survival architecture](../docs/architecture/survival-office-workflow.md)
+
+## Status at Phase 06 closure — 19 December 2026
 
 The owner accepted and integrated 05.31 in `42626097db4433cbb1d711fe6f131b51d4b29d55`. The two Office workflows cover Cochran’s Q and Skillings–Mack, use direct chi-square upper tails, and require a connected comparison graph across every selected Skillings–Mack treatment. Batch 05.31 depends on 05.16.
 
@@ -1180,7 +1182,7 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 | Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
 |---|---|---|---|---|
 | **07.01** **✓** | Kaplan–Meier and log-rank workflow | 01.06,04.04 | Accepted and integrated. Verified censoring, ties, stratified testing, survival tables and curve payloads. | Medium |
-| **07.02** | Cox PH model and censor/strata options | 07.01,06.01 | Office review candidate. Breslow, Efron and Exact use the shared fitter with right censoring and strata. Estimate, diagnostic and failed-fit checks govern report and write availability. [Architecture](../docs/architecture/cox-office-workflow.md) | High |
+| **07.02** **✓** | Cox PH model and censor/strata options | 07.01,06.01 | Accepted and integrated. Breslow, Efron and Exact use the shared fitter with right censoring and strata. Estimate, diagnostic and failed-fit checks govern report and write availability. [Architecture](../docs/architecture/cox-office-workflow.md) | High |
 | **07.03** | MMRM covariance and repeated-measure model workflow | 01.06,04.05,03.03 | UN/CS/AR1/HCS etc; KR/Satt; LS means → Covariance/inference/diagnostics preserved | High |
 | **07.04** | LMM random-effects/fit and inference workflow | 07.03 | Random terms, REML/ML, KR/Satt/BW → Formula, estimates, diagnostics parity | High |
 | **07.05** | Mixed/survival post-estimation and model diagnostics | 07.02-07.04,06.06 | Survival curve, contrasts, LS means, fitted IDs → No host-specific inference calculation | High |

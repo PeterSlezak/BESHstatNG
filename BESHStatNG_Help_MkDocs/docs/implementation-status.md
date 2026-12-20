@@ -1,10 +1,10 @@
 # Current implementation and evidence limits
 
-**Current cross-platform status — 20 December 2026.** Phase 06 closed with **11/11 workflows accepted**. Overall accepted implementation is **169/240 (70.4%)**, with **71 remaining**, and Phase 07 is **1/11**. Main contains 48 public Office analysis IDs and 96 typed Run registrations. The native inventory contains 274 worksheet exports, 1,006 argument identities and 79 native Help topics. [Binomial GLM](methods/binomial-glm-office.md) · [Gamma GLM](methods/gamma-glm-office.md)
+**Current cross-platform status — 20 December 2026.** Phase 06 closed with **11/11 workflows accepted**. Overall accepted implementation is **170/240 (70.8%)**, with **70 remaining**, and Phase 07 is **2/11**. Main contains 49 public Office analysis IDs and 98 typed Run registrations. The native inventory contains 274 worksheet exports, 1,006 argument identities and 79 native Help topics. [Binomial GLM](methods/binomial-glm-office.md) · [Gamma GLM](methods/gamma-glm-office.md)
 
 **Office survival workflows integrated.** Kaplan–Meier and weighted log-rank use the shared survival engine and support consented worksheet output. Debug verification ran the Office WASM worker against a simulated workbook in Chromium and exercised the compiled Windows adapter and worksheet functions. [Kaplan–Meier](methods/kaplan-meier-plot.md) · [Log-rank](methods/logrank-test.md)
 
-**Cox proportional hazards review candidate.** Office uses the shared Cox fitter with right censoring, optional strata and Breslow, Efron or Exact ties. The candidate adds one analysis ID and two typed Run registrations. Acceptance and integration are separate. [Cox regression](methods/cox-regression.md)
+**Office Cox proportional hazards integrated.** Office uses the shared fitter with right censoring, optional strata and Breslow, Efron or Exact ties. Chromium exercised fitting and consented table writes against a simulated workbook. The Windows acquisition precision difference and diagnostic availability limits remain documented. [Cox regression](methods/cox-regression.md)
 
 **Office ZIP integrated.** The original 06.09 campaign ended CLOSED_BY_OWNER_INCOMPLETE. Peter accepted the subsequently restored Office ZIP workflow with its documented convergence limitation. On ill-conditioned data, ZIP may fail to converge or may report convergence with unstable estimates. Detected failures still block unsafe writes. [Office ZIP workflow](methods/zero-inflated-poisson-office.md).
 

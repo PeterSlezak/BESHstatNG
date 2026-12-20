@@ -2,7 +2,7 @@
 
 `BESHStat.OfficeAddin` is the production-oriented **.NET 10** Office.js/Blazor WebAssembly development implementation for an Excel task pane. Statistical computation belongs to [`BESHStat.Core`](../BESHStat.Core/README.md); typed spreadsheet inputs, request/report contracts, preferences and lifecycle policies belong to [`BESHStat.Excel.Common`](../BESHStat.Excel.Common/README.md). JavaScript adapts these services to Office.js; it is not a second statistical engine.
 
-**Development availability.** The accepted Kaplan–Meier and log-rank workflows are integrated into main. Chromium exercised the Debug worker and writer against a simulated workbook. Genuine Office, Excel Online and live Excel-DNA remain owner host checks. Mac remains unobserved.
+**Development availability.** Kaplan–Meier, log-rank and Cox proportional hazards are integrated into main. Chromium exercised the Debug worker and writer against a simulated workbook. Genuine Office, Excel Online and live Excel-DNA remain owner host checks. Mac remains unobserved.
 
 The supported and distributed product is the Windows Excel-DNA add-in. [Windows add-in](../BESHstatNG/README.md)
 
@@ -12,7 +12,7 @@ Kendall rank correlation and Theil–Sen simple regression use two worksheet col
 
 - **Office host and lifecycle:** readiness, retry and failure handling, standalone-browser fallback, scoped services, documented host requirements and no automatic workbook mutation on page load.
 - **Method catalog and Ribbon:** group/method navigation using the authoritative generated catalog; Office commands open the existing task pane. Only supported runnable methods are enabled. Other documented methods and the Ribbon Chart Export command are unavailable, not silently emulated.
-- **Runnable analyses:** The development catalog contains 49 analysis IDs and 98 typed handlers. Survival includes Kaplan–Meier, log-rank and the Cox proportional hazards review candidate. Cox reports tables through the inspected worksheet writer. Supported plots from other workflows can also be written through inspected worksheet output.
+- **Runnable analyses:** The development catalog contains 49 analysis IDs and 98 typed handlers. Survival includes Kaplan–Meier, log-rank and Cox proportional hazards. Cox reports tables through the inspected worksheet writer. Supported plots from other workflows can also be written through inspected worksheet output.
 - **Input experience:** RefEdit-like worksheet-qualified range capture and manual entry; groups in columns, groups in rows and long format with two independently selected, possibly nonadjacent columns. Bounded whole-column acquisition, actual worksheet-row alignment, missing-value semantics, overhang warnings and source revalidation are enforced.
 - **Model and role editors:** Available analyses provide their own formula/design, categorical, reference-level, subject/visit and survival controls as applicable. Worksheet variable discovery preserves physical Excel columns.
 - **Results and guarded output:** Common result artifacts and numeric/p-value presentation; current or another existing worksheet, or a new worksheet. `Write results` performs fresh inspection, requests explicit consent for occupied cells, supports safe numeric suffixes for new worksheet names, and verifies submitted values and styles. **New Workbook output is unavailable**. Native writes cannot be rolled back as an atomic transaction.

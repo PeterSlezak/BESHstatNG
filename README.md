@@ -309,11 +309,11 @@ The repository contains two portable **.NET Standard 2.0** libraries, the suppor
 
 ### Office development host
 
-The development catalog contains **48 analysis IDs and 96 typed Run registrations**, including the accepted Kaplan–Meier and log-rank workflows. The grouped chooser lists supported editors. The workspace provides analysis, options, Help and diagnostics, with inspected and consented worksheet output. Supported plots can be written to a worksheet. New Workbook output and the standalone Chart Export command remain unavailable.
+The development catalog contains **49 analysis IDs and 98 typed Run registrations**, including Kaplan–Meier, log-rank and Cox proportional hazards. The grouped chooser lists supported editors. The workspace provides analysis, options, Help and diagnostics, with inspected and consented worksheet output. Supported plots can be written to a worksheet. New Workbook output and the standalone Chart Export command remain unavailable.
 
 ### Accepted development progress
 
-Phase 06 is complete. Overall accepted progress is **169/240 (70.4%)**, with **71 batches remaining**, and Phase 07 is **1/11**. The Office survival workflows ran in Chromium with the Debug WASM worker and a simulated workbook. Live Excel-DNA, genuine Office and Excel Online host checks remain pending. Mac remains unobserved.
+Phase 06 is complete. Overall accepted progress is **170/240 (70.8%)**, with **70 batches remaining**, and Phase 07 is **2/11**. The Office survival workflows ran in Chromium with the Debug WASM worker and a simulated workbook. Live Excel-DNA, genuine Office and Excel Online host checks remain pending. Mac remains unobserved.
 
 See the [Office host README](BESHStat.OfficeAddin/README.md), [Common README](BESHStat.Excel.Common/README.md), [planning README](planning/README.md) and [verification guide](scripts/README.md).
 
