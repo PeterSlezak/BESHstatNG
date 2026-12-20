@@ -58,7 +58,7 @@
   <data name="ResultReady" xml:space="preserve"><value>Results are ready. Choose a destination and write results.</value></data>
   <data name="Cancelled" xml:space="preserve"><value>Operation cancelled. Run again when ready.</value></data>
   <data name="StaleInput" xml:space="preserve"><value>The preview is out of date. Run again to read and validate the same input references.</value></data>
-  <data name="CategoricalStaleInput" xml:space="preserve"><value>The inputs have changed. Validate again before running the analysis.</value></data>
+  <data name="CategoricalStaleInput" xml:space="preserve"><value>The inputs have changed. Run again to check the current references and options.</value></data>
   <data name="StaleConsent" xml:space="preserve"><value>Output consent expired. Check the destination again before confirming a new write.</value></data>
   <data name="Uncertain" xml:space="preserve"><value>Excel may have changed cells. Inspect the workbook manually. Do not retry this write. Wait for native work to finish, then close and reopen the pane. No rollback is available.</value></data>
   <data name="ValidationFailed" xml:space="preserve"><value>Open Technical details to find the input errors. Correct them and run again.</value></data>
@@ -115,7 +115,7 @@
   <data name="SupplementaryOutputs" xml:space="preserve"><value>Supplementary outputs</value></data>
   <data name="IncludeDescriptive" xml:space="preserve"><value>Include descriptive summaries</value></data>
   <data name="IncludeBoxPlot" xml:space="preserve"><value>Prepare box summary and box plot data</value></data>
-  <data name="PlotDataOnly" xml:space="preserve"><value>Plot data and geometry are prepared by the shared analysis. This Office version writes tables only; charts are not rendered.</value></data>
+  <data name="PlotDataOnly" xml:space="preserve"><value>This report includes prepared plot data. A worksheet chart is unavailable for this plot family.</value></data>
   <data name="VarianceChecks" xml:space="preserve"><value>Variance and homogeneity checks</value></data>
   <data name="IncludeFligner" xml:space="preserve"><value>Include Fligner–Killeen test</value></data>
   <data name="IncludeLevene" xml:space="preserve"><value>Include median-centered Levene test</value></data>
@@ -142,12 +142,13 @@
   <data name="CochranEligible" xml:space="preserve"><value>Loaded groups have equal replication. Numerical availability is reported by the shared test.</value></data>
   <data name="CochranUnequal" xml:space="preserve"><value>Cochran C requires equal group sizes with at least two observations per group. Other selected analyses can run.</value></data>
   <data name="PlotDataAvailable" xml:space="preserve"><value>Plot data available; chart not rendered</value></data>
+  <data name="ChartPreviewAvailable" xml:space="preserve"><value>Chart preview</value></data>
   <data name="PlotDataUnavailable" xml:space="preserve"><value>Plot data unavailable; chart not rendered</value></data>
   <data name="OptionsInvalid" xml:space="preserve"><value>Check supplementary options and explicitly reload any stale control before running again.</value></data>
   <data name="SupplementaryAlphaInvalid" xml:space="preserve"><value>Dunnett and Hsu comparisons require alpha from 0.000001 through 0.5. Other choices retain their existing alpha rules.</value></data>
   <data name="SelectBestDirection" xml:space="preserve"><value>Select highest or lowest mean as best</value></data>
   <data name="UndefinedOutput" xml:space="preserve"><value>Undefined values in selected supplementary outputs are written as labelled diagnostic text, such as Undefined (NaN). Their original typed error metadata remains in the prepared result; these are not native Excel error cells.</value></data>
-  <data name="PlotGeometryAvailable" xml:space="preserve"><value>Complete portable geometry available; chart not rendered.</value></data>
+  <data name="PlotGeometryAvailable" xml:space="preserve"><value>Complete plot geometry available.</value></data>
   <data name="PlotGeometryUnavailable" xml:space="preserve"><value>Complete plot data retained; portable geometry unavailable. Chart not rendered.</value></data>
   <data name="DescriptiveStatisticsOptions" xml:space="preserve"><value>Descriptive statistics</value></data>
   <data name="DescriptiveOptionsHint" xml:space="preserve"><value>Choose statistics in the displayed order. Defaults select every statistic, Shapiro–Wilk and box data. Values are computed once in the shared summary preparation.</value></data>
@@ -159,7 +160,7 @@
   <data name="DescriptiveInputMinimum" xml:space="preserve"><value>Descriptive statistics accept one or more variables/groups, with at least one finite numeric observation per group.</value></data>
   <data name="DescriptiveRawPreview" xml:space="preserve"><value>Prepared values (raw precision)</value></data>
   <data name="DescriptivePreviewBound" xml:space="preserve"><value>Preview shows at most 32 rows and 9 columns. Writing saves the complete prepared tables.</value></data>
-  <data name="DescriptiveBoxOnly" xml:space="preserve"><value>Box data are available above. No cells are written because no statistics were selected. Chart rendering is unavailable in Office.</value></data>
+  <data name="DescriptiveBoxOnly" xml:space="preserve"><value>Box data are available above. Select a statistic to enable worksheet output.</value></data>
   <data name="DescriptiveStatCount" xml:space="preserve"><value>Valid data (n)</value></data>
   <data name="DescriptiveStatMean" xml:space="preserve"><value>Mean</value></data>
   <data name="DescriptiveStatMedian" xml:space="preserve"><value>Median</value></data>
@@ -206,7 +207,7 @@
   <data name="MannWhitneyInvalid" xml:space="preserve"><value>Enter a finite alpha strictly between zero and one.</value></data>
   <data name="MannWhitneyFirst" xml:space="preserve"><value>Sample 1 / Group 1</value></data>
   <data name="MannWhitneySecond" xml:space="preserve"><value>Sample 2 / Group 2</value></data>
-  <data name="MannWhitneyHistogramData" xml:space="preserve"><value>Complete prepared comparative-histogram data are available. Chart rendering remains unavailable in Office.</value></data>
+  <data name="MannWhitneyHistogramData" xml:space="preserve"><value>The histogram shows the percentage of each group in each measurement interval. The first group appears above zero and the second below.</value></data>
   <data name="UnexpectedCells" xml:space="preserve"><value>Non-numeric input cells</value></data>
   <data name="UnexpectedCellsIgnore" xml:space="preserve"><value>Ignore non-numeric cells</value></data>
   <data name="UnexpectedCellsWarn" xml:space="preserve"><value>Show a warning when non-numeric cells are ignored</value></data>
@@ -218,7 +219,7 @@
   <data name="UnavailableMethodsHint" xml:space="preserve"><value>Methods marked “Not yet available” cannot run in Office.</value></data>
   <data name="LongInputHint" xml:space="preserve"><value>Use two columns on the same worksheet. Match category and value by worksheet row.</value></data>
   <data name="GroupedInputMinimum" xml:space="preserve"><value>Requires at least {0} groups and {1} numeric observations per group.</value></data>
-  <data name="RunHint" xml:space="preserve"><value>Finish range selection before running. Run reads fresh input.</value></data>
+  <data name="RunHint" xml:space="preserve"><value>Run checks the current input and options before calculating. Use Validate input to review the input separately.</value></data>
   <data name="CancelHint" xml:space="preserve"><value>Calculation and submitted Excel writes may finish after cancellation.</value></data>
   <data name="InputValidated" xml:space="preserve"><value>Input is valid.</value></data>
   <data name="RawInputSummary" xml:space="preserve"><value>Captured input: {0} × {1}. Numbers {2}, blanks {3}, text {4}, Booleans {5}, Excel errors {6}.</value></data>
@@ -440,10 +441,10 @@
   <data name="SizingValidating" xml:space="preserve"><value>Validating planning parameters</value></data>
   <data name="SizingRun" xml:space="preserve"><value>Calculate sample size</value></data>
   <data name="SizingRunHint" xml:space="preserve"><value>Validate the planning parameters before calculating.</value></data>
-  <data name="SizingStale" xml:space="preserve"><value>Validate the current planning parameters again.</value></data>
+  <data name="SizingStale" xml:space="preserve"><value>Run again to check the current planning parameters.</value></data>
   <data name="SizingParameters" xml:space="preserve"><value>Planning parameters</value></data>
   <data name="SizingOutputCell" xml:space="preserve"><value>Output start cell (A1)</value></data>
-  <data name="SizingOutputHint" xml:space="preserve"><value>Inspection uses the active worksheet for an unqualified cell. Include a worksheet name to target another sheet.</value></data>
+  <data name="SizingOutputHint" xml:space="preserve"><value>For this workbook, a cell without a worksheet name uses the active sheet when the result first binds to a destination. To choose another sheet, include the name or use Pick output cell.</value></data>
   <data name="SizingResultTable" xml:space="preserve"><value>Sample-size planning table</value></data>
   <data name="AgreementSubject" xml:space="preserve"><value>Subject ID (optional for simple analysis)</value></data>
   <data name="AgreementReferenceSd" xml:space="preserve"><value>Measurement SD for reference X</value></data>
@@ -753,4 +754,77 @@
   <data name="ZipWorkerFailed" xml:space="preserve"><value>The ZIP calculation was interrupted. Try again.</value></data>
   <data name="ZipFitHeld" xml:space="preserve"><value>The ZIP result is held. Review the model warnings.</value></data>
   <data name="ZipConvergenceLimitation" xml:space="preserve"><value>With ill-conditioned data, the fit may fail to converge or may report convergence even when estimates are unstable. Check model warnings and the sensitivity of estimates before relying on inference.</value></data>
+  <data name="TwoByTwoRow1" xml:space="preserve"><value>Row 1</value></data>
+  <data name="TwoByTwoRow2" xml:space="preserve"><value>Row 2</value></data>
+  <data name="TwoByTwoColumn1" xml:space="preserve"><value>Column 1</value></data>
+  <data name="TwoByTwoColumn2" xml:space="preserve"><value>Column 2</value></data>
+  <data name="ChooseAnalysis" xml:space="preserve"><value>Choose an analysis</value></data>
+  <data name="AnalysisGroup" xml:space="preserve"><value>Analysis group</value></data>
+  <data name="SelectAnalysisGroup" xml:space="preserve"><value>Select an analysis group</value></data>
+  <data name="StatisticalMethod" xml:space="preserve"><value>Statistical method</value></data>
+  <data name="SelectStatisticalMethod" xml:space="preserve"><value>Select a statistical method</value></data>
+  <data name="MethodOptionsPrompt" xml:space="preserve"><value>Select a method to edit its options.</value></data>
+  <data name="AnalysisSpecification" xml:space="preserve"><value>Analysis specification</value></data>
+  <data name="RunAnalysis" xml:space="preserve"><value>Run analysis</value></data>
+  <data name="CancelOperation" xml:space="preserve"><value>Cancel operation</value></data>
+  <data name="WriteResults" xml:space="preserve"><value>Write results</value></data>
+  <data name="WriteResultsHint" xml:space="preserve"><value>Write checks the chosen destination before making changes. Occupied cells require separate approval.</value></data>
+  <data name="OverwriteOutput" xml:space="preserve"><value>Overwrite occupied output?</value></data>
+  <data name="OverwriteOutputHint" xml:space="preserve"><value>Yes rechecks the inspected cells and writes only if the plan and contents still match. No leaves the worksheet unchanged.</value></data>
+  <data name="AffectedCell" xml:space="preserve"><value>Cell</value></data>
+  <data name="AffectedValue" xml:space="preserve"><value>Current value</value></data>
+  <data name="AffectedFormula" xml:space="preserve"><value>Current formula</value></data>
+  <data name="DeclineOverwrite" xml:space="preserve"><value>No, keep existing output</value></data>
+  <data name="ApproveOverwrite" xml:space="preserve"><value>Yes, overwrite inspected output</value></data>
+  <data name="OutputDestination" xml:space="preserve"><value>Output destination</value></data>
+  <data name="Destination" xml:space="preserve"><value>Destination</value></data>
+  <data name="ExistingWorksheet" xml:space="preserve"><value>Existing worksheet</value></data>
+  <data name="NewWorksheet" xml:space="preserve"><value>New worksheet</value></data>
+  <data name="NewWorkbookUnavailable" xml:space="preserve"><value>New workbook — unavailable</value></data>
+  <data name="PickOutputCell" xml:space="preserve"><value>Pick output cell</value></data>
+  <data name="OutputReferenceHint" xml:space="preserve"><value>A cell without a sheet name targets the input worksheet. To choose another worksheet, include its name or use Pick output cell.</value></data>
+  <data name="NewWorksheetName" xml:space="preserve"><value>New worksheet name</value></data>
+  <data name="NewWorksheetCell" xml:space="preserve"><value>Start cell on new sheet (A1)</value></data>
+  <data name="NewWorksheetHint" xml:space="preserve"><value>Writing creates a new worksheet. If its name already exists, the first available positive numeric suffix is used.</value></data>
+  <data name="WorksheetNameExists" xml:space="preserve"><value>Worksheet '{0}' already exists.</value></data>
+  <data name="WorksheetNameCreated" xml:space="preserve"><value>Created '{0}' after verified completion.</value></data>
+  <data name="WorksheetNameWillUse" xml:space="preserve"><value>Will use '{0}'.</value></data>
+  <data name="WorksheetNameAllocated" xml:space="preserve"><value>Allocated '{0}'. Another Write checks availability again.</value></data>
+  <data name="OutputCellInvalid" xml:space="preserve"><value>Enter one A1 cell, such as B20. Include the worksheet name when targeting another existing sheet.</value></data>
+  <data name="OutputSheetNameInvalid" xml:space="preserve"><value>Enter a valid Excel worksheet name of 1 to 31 characters.</value></data>
+  <data name="OutputTimeBudget" xml:space="preserve"><value>Destination verification took too long. Check the target and try Write results again.</value></data>
+  <data name="ChartPlacementUnavailable" xml:space="preserve"><value>There is no safe room for the charts at this destination. Choose another output cell or chart position.</value></data>
+  <data name="ChartPlacement" xml:space="preserve"><value>Chart placement</value></data>
+  <data name="ChartPlacementAuto" xml:space="preserve"><value>Auto</value></data>
+  <data name="ChartPlacementRight" xml:space="preserve"><value>Right</value></data>
+  <data name="ChartPlacementBelow" xml:space="preserve"><value>Below</value></data>
+  <data name="CaptureArmed" xml:space="preserve"><value>Selection capture is armed. Select or drag cells in Excel, then finish. Typing stops capture.</value></data>
+  <data name="FinishSelection" xml:space="preserve"><value>Finish selection</value></data>
+  <data name="CancelSelection" xml:space="preserve"><value>Cancel selection</value></data>
+  <data name="CaptureSelectedRange" xml:space="preserve"><value>Capture selected range</value></data>
+  <data name="CaptureUnavailable" xml:space="preserve"><value>Event capture is unavailable. Use explicit capture or type a qualified reference.</value></data>
+  <data name="InputRangeInvalid" xml:space="preserve"><value>Enter one worksheet-qualified A1 reference. Multiple areas and external workbooks are unavailable. Output requires one cell.</value></data>
+  <data name="ConfirmEmptyOutput" xml:space="preserve"><value>Write to this empty destination?</value></data>
+  <data name="DismissOutputPreview" xml:space="preserve"><value>Cancel write</value></data>
+  <data name="OutputPreviewTarget" xml:space="preserve"><value>Worksheet '{0}', start cell {1}.</value></data>
+  <data name="TableOutputGeometry" xml:space="preserve"><value>{0} tables, rows {1}–{2}, columns {3}–{4}</value></data>
+  <data name="PlotOutputGeometry" xml:space="preserve"><value>{0} plots, rows {1}–{2}, columns {3}–{4}</value></data>
+  <data name="ChartDataOutputGeometry" xml:space="preserve"><value>{0} chart data ranges, rows {1}–{2}, columns {3}–{4}</value></data>
+  <data name="NoOutputCells" xml:space="preserve"><value>No cell output</value></data>
+  <data name="AnalysisWorkerStartup" xml:space="preserve"><value>The background calculation could not start. Retry Run or reload the task pane.</value></data>
+  <data name="AnalysisWorkerFailure" xml:space="preserve"><value>The background calculation returned no usable result. Retry Run or reload the task pane.</value></data>
+  <data name="AnalysisWorkerTimeout" xml:space="preserve"><value>The background calculation reached its time limit. Select less data or reduce simulation replicates and retry.</value></data>
+  <data name="blocks.options" xml:space="preserve"><value>Choose Required or None for treatment headers and specify valid complete-block options.</value></data>
+  <data name="blocks.treatments" xml:space="preserve"><value>Select enough treatment columns.</value></data>
+  <data name="blocks.header" xml:space="preserve"><value>Enter a text label in the treatment header cell.</value></data>
+  <data name="blocks.names" xml:space="preserve"><value>Treatment labels must correspond to the selected columns.</value></data>
+  <data name="blocks.duplicate-name" xml:space="preserve"><value>Use distinct treatment labels.</value></data>
+  <data name="blocks.numeric" xml:space="preserve"><value>Enter a permitted finite number in this cell.</value></data>
+  <data name="blocks.incomplete" xml:space="preserve"><value>Complete the missing measurements in this row.</value></data>
+  <data name="blocks.incomplete-skipped" xml:space="preserve"><value>This subject row was excluded because a measurement is missing.</value></data>
+  <data name="blocks.too-few" xml:space="preserve"><value>Select more complete subject rows.</value></data>
+  <data name="HeaderMode" xml:space="preserve"><value>Header mode</value></data>
+  <data name="RequiredHeaders" xml:space="preserve"><value>Required</value></data>
+  <data name="NoHeaders" xml:space="preserve"><value>None</value></data>
+  <data name="AutoHeaders" xml:space="preserve"><value>Auto — reject ambiguous</value></data>
 </root>

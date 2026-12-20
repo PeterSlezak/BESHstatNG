@@ -181,17 +181,12 @@ confidence intervals.** Blanks and rejected cells are handled by the selected
 host's existing admission policy before any of these outputs are prepared;
 supplementary selections do not reshape the samples.
 
-The current Office version writes tables and carries lossless neutral plot
-data/geometry with accessibility descriptions within the existing transport
-limits. It visibly reports
-**Plot data available; chart not rendered** for available box/MCP/variance plot
-data. An unavailable numerical family has its own diagnostic. Office does not
-render these charts or a replacement SVG/Canvas picture in this batch.
-Windows retains its standard native box, MCP and Cochran charts, subject to
-the existing display guards. A chart-only limitation retains complete inference
-and prepared plot data; a Games--Howell numerical unavailability remains specific to GH.
-Actual Excel Online/browser and Mac desktop chart parity are not certified;
-new native/browser execution is **NOT_RUN** until separately observed.
+Office can preview prepared box, comparison and Cochran variance figures and write
+up to three eligible plots as worksheet images in report order. Select **Chart
+placement** to choose where they appear. The figures keep the stored comparison
+labels, estimate markers and endpoints. An unavailable numerical family has its
+own diagnostic. A chart-only limit preserves the inference and prepared figures.
+The Windows dialog retains its native box, comparison and Cochran charts.
 
 Large optional plot payloads can exceed the existing portable cell, metadata or
 byte limits even when the analysis and native prepared data are valid. The

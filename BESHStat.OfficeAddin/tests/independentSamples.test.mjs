@@ -35,7 +35,9 @@ for(const destination of [0,1]) test(`independent nonadjacent unequal-length sou
         const cell=x.cells.get(`sheet-1:${source.snapshot.startRow+i}:${source.snapshot.startColumn}`);
         assert.ok(cell);assert.equal(cell.value,source.snapshot.rows[i][0].kind===1?source.snapshot.rows[i][0].numberValue:source.snapshot.rows[i][0].textValue);
     }
-    assert.equal(x.state.listenerCount(),0);await x.transport.dispose();
+    assert.equal(x.state.listenerCount(), 9);
+    await x.transport.dispose();
+    assert.equal(x.state.listenerCount(), 0);
 });
 test("independent lease does not relax the existing strict long-format alignment route",async()=>{
     const x=await setup();assert.equal((await x.transport.pinSources(x.sources)).code,"input.long-alignment");assert.equal(x.state.mutations,0);await x.transport.dispose();

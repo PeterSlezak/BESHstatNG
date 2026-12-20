@@ -4,6 +4,7 @@ using BESHStat.OfficeAddin.Components;
 using BESHStat.OfficeAddin.Components.OptionEditors;
 using BESHStat.OfficeAddin.Infrastructure;
 using BESHStat.OfficeAddin.Services;
+using BESHStat.OfficeAddin.Tests.Fixtures;
 using BESHStatNG.Excel.Common;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.RenderTree;
@@ -31,19 +32,21 @@ public sealed class AnalysisComponentTests
         Assert.IsFalse(renderer.Has("text", "Select range"));
         foreach (var id in new[] { "sizing-diff", "sizing-sd", "sizing-alpha", "sizing-beta" })
             Assert.IsTrue(renderer.Labelled(id), id);
-        Assert.AreEqual(true, renderer.Attribute("text", "Calculate sample size", "disabled"));
+        Assert.AreNotEqual(true, renderer.Attribute("text", "Calculate sample size", "disabled"));
         await renderer.Event("id", "sizing-diff", "oninput", new ChangeEventArgs { Value = "" });
-        await renderer.ClickText("Validate parameters");
+        await renderer.ClickText("Calculate sample size");
         StringAssert.Contains((string)renderer.Attribute("id", "sizing-validation-issues", "text")!, "Enter a value for this parameter.");
         Assert.AreEqual(0, host.ContextReads);
         await renderer.ClickText("Reset planning parameters");
-        await renderer.ClickText("Validate parameters");
         await renderer.ClickText("Calculate sample size");
         Assert.IsTrue(renderer.Has("text", "Sample-size planning table"));
-        Assert.IsFalse(renderer.Has("text", "Write inspected results"));
+        Assert.AreNotEqual(true, renderer.Attribute("text", "Write results", "disabled"));
         Assert.AreEqual(0, host.Placements);
-        await renderer.ClickText("Inspect output destination");
         Assert.AreEqual(0, workbook.Reads);
+        Assert.AreEqual(0, workbook.Writes);
+        await renderer.Change("output-destination", "1");
+        await renderer.ClickText("Write results");
+        Assert.IsTrue(renderer.Has("id", "write-empty-heading"));
         Assert.AreEqual(0, workbook.Writes);
         await renderer.ClickText("Write inspected results");
         Assert.AreEqual(1, workbook.Writes);
@@ -51,18 +54,16 @@ public sealed class AnalysisComponentTests
     }
 
     [TestMethod]
-    public async Task SpecificationPreviewIsOptInAccessibleAndLocalEditingDoesNotReadOrWrite()
+    public async Task SpecificationFixtureIsAccessibleAndLocalEditingDoesNotReadOrWrite()
     {
         var workbook = new AnalysisPilotTests.Workbook(WorksheetDiscoveryTests.AtRowOne(SpecificationBuilderTests.Model()));
         var host = new AnalysisPilotTests.Host();
         host.ConfigureWorksheet(workbook.Range);
         await using var services = Services().AddSingleton<IWorkbookAdapter>(workbook).AddSingleton<IPilotHost>(host)
             .AddSingleton<IOfficeHostReadiness>(new Ready(HostState.Excel)).BuildServiceProvider();
-        await using var renderer = new EventRenderer(services); await renderer.Mount<App>();
-        Assert.IsFalse(renderer.Has("id", "spec-worksheet"));
-        await renderer.ClickText("Open specification builder preview (no fit / write)");
-        Assert.AreEqual("true", renderer.Attribute("id", "spec-toggle", "aria-expanded"));
-        Assert.AreEqual(true, renderer.Attribute("id", "analysis-group", "disabled"));
+        await using var renderer = new EventRenderer(services);
+        await renderer.Mount<ModelSpecificationEditor>(BuilderParameters(0));
+        await renderer.InitializationSettled();
         foreach (var id in new[] { "spec-worksheet", "spec-family", "spec-header", "spec-missing", "spec-case" }) Assert.IsTrue(renderer.Labelled(id), id);
         Assert.IsFalse(renderer.Has("id", "spec-source"));
         Assert.AreEqual("sheet-1",renderer.Attribute("id","spec-worksheet","value"));
@@ -79,37 +80,32 @@ public sealed class AnalysisComponentTests
         Assert.IsTrue(renderer.Has("id", "normalized-rhs"));
         StringAssert.Contains((string)renderer.Attribute("id", "normalized-rhs", "text")!, "factor('Treatment')");
         foreach (var id in new[] { "model-response", "model-intercept", "formula-manual", "factor-reference-2" }) Assert.IsTrue(renderer.Labelled(id), id);
-        await renderer.ClickText("Diagnostics / Log"); await renderer.ClickText("Analysis");
-        Assert.IsTrue(renderer.Has("id", "normalized-rhs")); Assert.AreEqual(2, workbook.Reads);
         await renderer.Change("model-response", "document-1/sheet-1/3");
         Assert.AreEqual("true", renderer.Attribute("id", "model-response", "aria-invalid"));
         await renderer.ClickText("Validate specification / Preview design");
         StringAssert.Contains((string)renderer.Attribute("id", "spec-status", "text")!, "spec.invalid");
-        await renderer.ClickText("Return to analysis"); Assert.IsFalse(renderer.Has("id", "spec-worksheet"));
-        Assert.AreEqual(4, renderer.Count("role", "tab"));
         Assert.AreEqual(0, workbook.Writes);
     }
 
     [TestMethod]
-    public async Task BuilderHandoffRetiresPilotConsentAndReturningRequiresFreshRun()
+    public async Task ProductionNavigationExposesEveryPublicEditorWithoutTheSpecificationFixture()
     {
-        using var fixture = AnalysisPilotTests.Fixture("anova-base");
-        var workbook = new AnalysisPilotTests.Workbook(AnalysisPilotTests.Range(fixture.RootElement));
-        var host = new AnalysisPilotTests.Host { Occupancy = OutputOccupancy.Occupied };
-        await using var services = Services().AddSingleton<IWorkbookAdapter>(workbook).AddSingleton<IPilotHost>(host)
+        var workbook = new AnalysisPilotTests.Workbook(new SpreadsheetRangeData());
+        await using var services = Services().AddSingleton<IWorkbookAdapter>(workbook)
             .AddSingleton<IOfficeHostReadiness>(new Ready(HostState.Excel)).BuildServiceProvider();
-        await using var renderer = new EventRenderer(services); await renderer.Mount<App>(); await renderer.Choose(AnalysisIds.OneWayAnova);
-        await renderer.Event("id", "input-reference", "oninput", new ChangeEventArgs { Value = "'Input'!A1:C4" });
-        await renderer.ClickText("Run analysis"); await renderer.ClickText("Inspect output destination");
-        Assert.IsTrue(renderer.Has("text", "Yes, overwrite inspected output"));
-        var reads = workbook.Reads;
-        await renderer.ClickText("Open specification builder preview (no fit / write)");
-        Assert.IsFalse(renderer.Has("text", "Yes, overwrite inspected output"));
-        Assert.AreEqual(reads+1, workbook.Reads); Assert.AreEqual(0, workbook.Writes);
-        await renderer.ClickText("Return to analysis");
-        Assert.AreEqual("'Input'!A1:C4", renderer.Attribute("id", "input-reference", "value"));
-        await renderer.ClickText("Run analysis"); Assert.AreEqual(reads + 2, workbook.Reads);
-        Assert.IsTrue(renderer.Has("text", "Write results")); Assert.AreEqual(0, workbook.Writes);
+        await using var renderer = new EventRenderer(services);
+        await renderer.Mount<App>();
+        await renderer.InitializationSettled();
+        var catalog = services.GetRequiredService<IAnalysisNavigationCatalog>();
+        Assert.AreEqual(46, catalog.All.Count);
+        foreach (var descriptor in catalog.All)
+        {
+            await renderer.Choose(descriptor.Id);
+            Assert.AreEqual(descriptor.OptionsSchemaId, renderer.Attribute("id", "option-schema", "text"));
+            Assert.IsFalse(renderer.Has("id", "spec-toggle"));
+            Assert.IsFalse(renderer.Has("id", "spec-worksheet"));
+        }
+        Assert.AreEqual(0, workbook.Writes);
     }
 
     [TestMethod]
@@ -119,8 +115,9 @@ public sealed class AnalysisComponentTests
         host.ConfigureWorksheet(workbook.Range);
         await using var services = Services().AddSingleton<IWorkbookAdapter>(workbook).AddSingleton<IPilotHost>(host)
             .AddSingleton<IOfficeHostReadiness>(new Ready(HostState.Excel)).BuildServiceProvider();
-        await using var renderer = new EventRenderer(services); await renderer.Mount<App>();
-        await renderer.ClickText("Open specification builder preview (no fit / write)");
+        await using var renderer = new EventRenderer(services);
+        await renderer.Mount<ModelSpecificationEditor>(BuilderParameters(0));
+        await renderer.InitializationSettled();
         Assert.IsFalse(renderer.Has("id","spec-source"));
         await renderer.Change("spec-family", "Repeated");
         await renderer.Change("repeat-subject", "document-1/sheet-1/2"); await renderer.Change("repeat-visit", "document-1/sheet-1/3");
@@ -132,7 +129,7 @@ public sealed class AnalysisComponentTests
         Assert.AreEqual(1, workbook.Reads);
         await renderer.ClickText("Validate specification / Preview design");
         StringAssert.Contains((string)renderer.Attribute("id", "spec-status", "text")!, "spec.ready");
-        await renderer.ClickText("Retry initialization");
+        await renderer.SetParameters(BuilderParameters(1));
         Assert.AreEqual("-1", renderer.Attribute("id", "repeat-response", "value"));
         Assert.IsFalse(renderer.Has("id", "normalized-rhs"));
         await renderer.Change("repeat-subject","document-1/sheet-1/2");await renderer.Change("repeat-visit","document-1/sheet-1/3");await renderer.Change("repeat-response","document-1/sheet-1/4");await renderer.Change("repeat-group","document-1/sheet-1/5");
@@ -141,6 +138,10 @@ public sealed class AnalysisComponentTests
         await renderer.Change("spec-family", "Mixed");
         Assert.IsTrue(renderer.Labelled("mixed-fixed-4")); Assert.IsTrue(renderer.Labelled("mixed-random-0"));
     }
+
+    private static ParameterView BuilderParameters(int generation) => ParameterView.FromDictionary(
+        new Dictionary<string, object?> { [nameof(ModelSpecificationEditor.HostAvailable)] = true,
+            [nameof(ModelSpecificationEditor.ReadinessGeneration)] = generation });
 
     [TestMethod]
     public async Task RealHtmlRenderContainsDescriptorNavigationAndDisabledHonestRun()
@@ -369,7 +370,8 @@ public sealed class AnalysisComponentTests
         await using var services = Services().AddSingleton<IWorkbookAdapter>(workbook).AddSingleton<IPilotHost>(new AnalysisPilotTests.Host())
             .AddSingleton<IOfficeHostReadiness>(new Ready(HostState.Excel)).BuildServiceProvider();
         await using var renderer = new EventRenderer(services); await renderer.Mount<App>(); await renderer.Choose(AnalysisIds.OneWayAnova);
-        await renderer.ClickText("Run analysis"); Assert.IsTrue(renderer.Has("aria-label", "Input validation issues")); Assert.AreEqual(0, workbook.Reads);
+        await renderer.ClickText("Validate input (optional)");
+        Assert.IsTrue(renderer.Has("aria-label", "Input validation issues")); Assert.AreEqual(0, workbook.Reads);
         await renderer.Event("id", "input-reference", "oninput", new ChangeEventArgs { Value = "'Input'!A1:C4" });
         Assert.IsFalse(renderer.Has("aria-label", "Input validation issues"));
         await renderer.ClickText("Validate input (optional)"); Assert.IsTrue(renderer.Has("aria-label", "Redacted input preview"));
@@ -408,7 +410,7 @@ public sealed class AnalysisComponentTests
         Assert.AreEqual("BESHStat results", renderer.Attribute("id", "output-name", "value"));
         await renderer.Change("output-destination", "0");
         await renderer.Event("id", "output-start", "oninput", new ChangeEventArgs { Value = "'Input'!M7" });
-        await renderer.ClickText("Inspect output destination"); Assert.AreEqual(0, workbook.Writes);
+        await renderer.ClickText("Write results"); Assert.AreEqual(0, workbook.Writes);
         await renderer.ClickText(approve ? "Yes, overwrite inspected output" : "No, keep existing output");
         Assert.AreEqual(1, workbook.Writes); Assert.AreEqual(approve, workbook.Consent!.Approved);
         Assert.AreEqual(7, workbook.Intent!.StartRow); Assert.AreEqual(13, workbook.Intent.StartColumn);
@@ -621,11 +623,12 @@ public sealed class AnalysisComponentTests
         public override Dispatcher Dispatcher { get; } = Dispatcher.CreateDefault();
         protected override void HandleException(Exception exception) => throw new AssertFailedException("Component render failed.", exception);
         protected override Task UpdateDisplayAsync(in RenderBatch renderBatch) { Displays++; return Task.CompletedTask; }
-        public Task Mount<T>() where T : IComponent => Dispatcher.InvokeAsync(() =>
+        public Task Mount<T>(ParameterView? parameters = null) where T : IComponent => Dispatcher.InvokeAsync(() =>
         {
             root = AssignRootComponentId(InstantiateComponent(typeof(T)));
-            displays.Add(RenderRootComponentAsync(root));
+            displays.Add(RenderRootComponentAsync(root, parameters ?? ParameterView.Empty));
         });
+        public Task SetParameters(ParameterView parameters) => Dispatcher.InvokeAsync(() => RenderRootComponentAsync(root, parameters));
         public Task InitializationSettled() => Dispatcher.InvokeAsync(async () => { await Task.WhenAll(displays); });
         private IEnumerable<RenderTreeFrame[]> Trees(int id)
         {

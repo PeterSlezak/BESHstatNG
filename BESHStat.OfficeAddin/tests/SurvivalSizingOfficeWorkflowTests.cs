@@ -289,7 +289,8 @@ public sealed class SurvivalSizingOfficeWorkflowTests
         await using var state = new AnalysisPilotState(descriptor, draft, workbook, host);
         await state.ValidateAsync();
         Assert.IsNull(state.ValidatedSampleSizeRequest, state.Code);
-        Assert.IsFalse(state.CanRun);
+        await state.RunAsync();
+        Assert.IsNull(state.PreparedDocument);
         Assert.IsTrue(state.ScalarIssues.Any(issue =>
             issue.Code == "planning.survival-power" && issue.FieldPath == "planning.beta"), state.Code);
         await state.RunAsync();

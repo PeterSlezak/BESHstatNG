@@ -2,6 +2,10 @@ import { createRangeCapture } from "./rangeCapture.mjs";
 import { tablePresenter, applyPresentation, loadPresentation, presentationMatches } from "./tablePresentation.mjs";
 import { allocateWorksheetName, validWorksheetName, worksheetNameKey } from "./worksheetNames.mjs";
 import { isPngImage, isWorksheetPlot, renderWorksheetPlot } from "./worksheetPlotImages.mjs";
+import { worksheetArea, plotGeometryProperties as plotProperties, measurePlotLane,
+    newWorksheetPlotBoxes, fitNewWorksheetPlot } from "./worksheetPlotLayout.mjs";
+import { canWriteNativeChart, nativeBacking, createWorksheetNativeChart, configureWorksheetNativeChart,
+    loadWorksheetNativeChart, verifyWorksheetNativeChart } from "./worksheetNativeCharts.mjs";
 
 // Production session protocol v1. Common table wire v1 remains unchanged.
 // Explicit table wire v2 adds portable error descriptors displayed as quoted text.
@@ -13,9 +17,19 @@ const boundedText = (s, max = 256) => typeof s === "string" && s.length > 0 && s
 const integer = (n, max) => Number.isSafeInteger(n) && n > 0 && n <= max;
 const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function column(n) { let s = ""; for (; n; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; }
-const area = b => `${column(b.startColumn)}${b.startRow}:${column(b.endColumn)}${b.endRow}`;
+const area = worksheetArea;
 const box = b => b && integer(b.startRow, 1048576) && integer(b.endRow, 1048576) && integer(b.startColumn, 16384) && integer(b.endColumn, 16384) && b.endRow >= b.startRow && b.endColumn >= b.startColumn;
 const intersects = (a, b) => a.startRow <= b.endRow && b.startRow <= a.endRow && a.startColumn <= b.endColumn && b.startColumn <= a.endColumn;
+function eventBounds(address) {
+    if (typeof address !== "string") return null;
+    const unqualified = address.slice(address.lastIndexOf("!") + 1);
+    const match = /^\$?([A-Z]{1,3})\$?([1-9]\d*)(?::\$?([A-Z]{1,3})\$?([1-9]\d*))?$/i.exec(unqualified);
+    if (!match) return null;
+    const parseColumn = name => [...name.toUpperCase()].reduce((number, letter) => number * 26 + letter.charCodeAt(0) - 64, 0);
+    const bounds = { startRow: Number(match[2]), endRow: Number(match[4] ?? match[2]),
+        startColumn: parseColumn(match[1]), endColumn: parseColumn(match[3] ?? match[1]) };
+    return box(bounds) ? bounds : null;
+}
 const code = e => e?.safeCode || (e?.code === "InvalidSelection" ? "input.invalid-selection"
     : ["ItemNotFound", "InvalidObjectPath"].includes(e?.code) ? "user.document-changed" : "host.operation-failed");
 const outcome = (state, code, mutationMayHaveOccurred = false, confirmedWrittenIds = [], confirmationRequired = null, overwriteApproved = null) =>
@@ -102,6 +116,8 @@ export function validateProductionPlan(plan, intent, plots = []) {
         }
     }
     if (plan.schemaVersion === 2 && portableErrors === 0) fail("output.rejected");
+    if (plots.some(plot => plot?.placement !== plots[0]?.placement) ||
+        (plots[0]?.placement != null && ![0, 1, 2].includes(plots[0].placement))) fail("output.rejected");
     for (let i = 0; i < plots.length; i++) {
         const plot = plots[i], region = intent.regions[plan.tables.length + i];
         if (!isWorksheetPlot(plot) || !box(plot.bounds) || ids.has(plot.artifactId) ||
@@ -113,12 +129,14 @@ export function validateProductionPlan(plan, intent, plots = []) {
     }
 }
 
-export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, renderPlot = renderWorksheetPlot } = {}) {
+export function createProductionWriter(scope = globalThis, {
+    timeoutMs = 30000, renderPlot = renderWorksheetPlot, getWorksheetViewport = null
+} = {}) {
     let disposed = false, busy = false, uncertain = false, epoch = 0, source = null, prepared = null, operation = null;
-    let listeners = [], pickingOutput = false;
+    let listeners = [], pickingOutput = false, outputRevision = 0;
     const workbookIdentities = new WeakMap();
     const ranges = createRangeCapture(scope, {
-        begin: async output => { prepared = null; if (output && source) { await observe({ cancelled: false }, source); pickingOutput = true; } },
+        begin: async output => { clearOutput(); if (output && source) { await observe({ cancelled: false }, source); pickingOutput = true; } },
         end: async (output, expected) => {
             if (output && source) {
                 const pinned = source, op = { cancelled: false }; checkpoint(op, pinned);
@@ -127,6 +145,7 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
                     const selection = meta(selected);
                     if (expected && Object.keys(selection).some(k => selection[k] !== expected[k])) fail("user.document-changed");
                     pinned.selection = selection;
+                    if (pinned.entered) pinned.activeSheet = { worksheetId: selection.worksheetId, worksheetName: selection.worksheetName };
                 });
                 await observe(op, pinned);
             }
@@ -141,7 +160,9 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
         return workbookIdentities.get(current);
     }
     const token = () => scope.crypto.randomUUID();
-    function invalidate() { pickingOutput = false; epoch++; source = null; prepared = null; if (operation) { operation.cancelled = true; operation.invalidated = true; } }
+    function clearOutput() { outputRevision++; prepared = null; }
+    function checkOutputRevision(revision) { if (revision !== outputRevision) fail("output.consent-stale"); }
+    function invalidate() { pickingOutput = false; epoch++; source = null; clearOutput(); if (operation) { operation.cancelled = true; operation.invalidated = true; } }
     function checkpoint(op, pinned = source) {
         if (disposed || op.cancelled || op.timedOut) fail("user.cancelled");
         if (!pinned || pinned.epoch !== epoch || document() !== pinned.document) fail("user.document-changed");
@@ -172,7 +193,7 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
             if (writing && op.completed) { traceResult(op, op.completed); return op.completed; }
             if (writing) { uncertain ||= op.mutation; const why = code(e); const result = outcome(op.mutation ? 4 : 2, op.mutation ? "output.mutation-uncertain" :
                 why.startsWith("output.") ? why : why === "user.document-changed" ? "output.consent-stale" : "output.rejected", op.mutation, op.confirmed ?? [], op.required, op.approved);
-                if (op.mutation) { source = null; prepared = null; epoch++; ranges.retire(); }
+                if (op.mutation) { source = null; clearOutput(); epoch++; ranges.retire(); }
                 traceResult(op, result); return result; }
             return { code: code(e) };
         } finally { clearTimeout(timer); if (settled) release(); }
@@ -189,16 +210,40 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
             checkpoint(op, pinned);
             const sheets = context.workbook.worksheets;
             const changed = () => { if (!disposed && source === pinned) {
-                epoch++; prepared = null;
+                epoch++; clearOutput();
                 if (operation) operation.invalidated = true;
                 trace(operation, "lifecycle.event", operation?.mutation ? "after-mutation-queued" : "before-mutation");
                 // Own mutations cannot turn an observed completion into a cancellation.
                 if (!operation?.mutation) try { void pinned.callback?.invokeMethodAsync("SourceInvalidated", pinned.token).catch(() => {}); } catch { /* Disposed callback. */ }
             } };
-            const selectionChanged = () => { if (pinned.scalarPlacement) return; if (pickingOutput) { prepared = null; return; } changed(); };
-            const events = [[sheets.onChanged, changed], [sheets.onSelectionChanged, selectionChanged], [sheets.onNameChanged, changed], [sheets.onDeleted, changed],
-                [sheets.onAdded, changed], [sheets.onActivated, pinned.scalarPlacement ? changed : selectionChanged],
-                [sheets.onProtectionChanged, changed], [sheets.onFormatChanged, changed], [context.workbook.onActivated, changed]];
+            const cellsChanged = args => {
+                if (disposed || source !== pinned) return;
+                clearOutput();
+                const bounds = eventBounds(args?.address);
+                if (boundedText(args?.worksheetId, 1024) && bounds) {
+                    if (!outputSources(pinned, args.worksheetId).some(sourceBounds => intersects(bounds, sourceBounds))) return;
+                }
+                changed();
+            };
+            const sheetAdded = args => {
+                if (disposed || source !== pinned) return;
+                clearOutput();
+                if (operation?.creatingSheet || boundedText(args?.worksheetId, 1024)) return;
+                changed();
+            };
+            const selectionChanged = () => {
+                if (pickingOutput) { clearOutput(); return; }
+                if (pinned.scalarPlacement) return;
+                changed();
+            };
+            const sheetActivated = () => {
+                if (pickingOutput) { clearOutput(); return; }
+                changed();
+            };
+            const events = [[sheets.onChanged, cellsChanged], [sheets.onSelectionChanged, selectionChanged],
+                [sheets.onNameChanged, changed], [sheets.onDeleted, changed], [sheets.onAdded, sheetAdded],
+                [sheets.onActivated, sheetActivated], [sheets.onProtectionChanged, changed],
+                [sheets.onFormatChanged, cellsChanged], [context.workbook.onActivated, changed]];
             for (const [event, handler] of events) {
                 if (typeof event?.add !== "function") fail("office.unsupported-api");
                 listeners.push(event.add(handler));
@@ -219,9 +264,14 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
         sheet.load("id,name");
         return sheet;
     }
-    function checkEnteredWorksheet(sheet, pinned) {
-        if (sheet.id !== pinned.entered.worksheetId || sheet.name !== pinned.entered.worksheetName)
+    function checkEnteredWorksheet(sheet, expected) {
+        if (sheet.id !== expected.worksheetId || sheet.name !== expected.worksheetName)
             fail("user.document-changed");
+    }
+    function loadEnteredSheet(context, pinned) {
+        const sheet = context.workbook.worksheets.getItem(pinned.entered.worksheetId);
+        sheet.load("id,name");
+        return sheet;
     }
     function scalar(value, type, format) {
         const kind = { Empty: 0, Integer: 1, Double: 1, String: 2, Boolean: 3, Error: 4 }[type];
@@ -232,9 +282,10 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
         if (pinned.entered) {
             await scope.Excel.run(async context => {
                 checkpoint(op, pinned);
-                const sheet = loadActiveSheet(context);
+                const sheet = loadEnteredSheet(context, pinned), active = loadActiveSheet(context);
                 await context.sync(); checkpoint(op, pinned);
-                checkEnteredWorksheet(sheet, pinned);
+                checkEnteredWorksheet(sheet, pinned.entered);
+                checkEnteredWorksheet(active, pinned.activeSheet);
             });
             return;
         }
@@ -402,6 +453,7 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
                     await context.sync(); checkpoint(op, pinned);
                     if (!boundedText(sheet.id, 1024) || !boundedText(sheet.name, 31)) fail("host.invalid-response");
                     pinned.entered = { worksheetId: sheet.id, worksheetName: sheet.name };
+                    pinned.activeSheet = pinned.entered;
                 });
                 return { code: "workbook.ok", sourceToken: pinned.token, sessionIdentity: pinned.token, ...pinned.entered };
             } catch (error) {
@@ -502,7 +554,58 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
     };
     const overlapsDrawing = (a, b) => a.left < b.left + b.width && b.left < a.left + a.width
         && a.top < b.top + b.height && b.top < a.top + a.height;
-    const plotProperties = "left,top,width,height";
+    function inspectRange(sheet, bounds, geometry = false) {
+        const range = sheet.getRange(area(bounds));
+        range.load("values,formulas,valueTypes,numberFormat,hasSpill");
+        if (geometry) range.load(plotProperties);
+        const merged = range.getMergedAreasOrNullObject();
+        const tables = range.getTables(false); tables.load("items/id");
+        const pivots = range.getPivotTables(false); pivots.load("items/id");
+        const formulaAreas = range.getSpecialCellsOrNullObject("Formulas");
+        return { range, merged, tables, pivots, formulaAreas, bounds };
+    }
+    const obstructed = item => item.merged.isNullObject !== true || item.range.hasSpill !== false ||
+        item.tables.items.length > 0 || item.pivots.items.length > 0;
+    const containsValues = range => range.valueTypes.some(row => row.some(type => type !== "Empty"));
+    function containsFormulas(item) {
+        if (typeof item.formulaAreas.isNullObject !== "boolean") fail("output.occupancy-unverified");
+        return !item.formulaAreas.isNullObject;
+    }
+    function occupiedCells(items) {
+        return items.flatMap(({ range, bounds, formulaAreas }) =>
+            range.valueTypes.flatMap((line, r) => line.flatMap((type, c) => {
+                const row = bounds.startRow + r, col = bounds.startColumn + c;
+                const found = formulaAreas.isNullObject === false && formulaAreas.areas.items.some(part =>
+                    row > part.rowIndex && row <= part.rowIndex + part.rowCount &&
+                    col > part.columnIndex && col <= part.columnIndex + part.columnCount);
+                return type === "Empty" && !found ? [] : [{
+                    address: `${column(col)}${row}`,
+                    value: type === "Empty" ? null : String(range.values[r][c]),
+                    formula: found ? String(range.formulas[r][c]) : null
+                }];
+            })));
+    }
+    function outputSources(pinned, sheetId) {
+        return (pinned.entered ? [] : pinned.parts || [pinned]).flatMap(part => {
+            const m = part.reference?.original ?? part.meta;
+            return m.worksheetId !== sheetId ? [] : [{ startRow: m.startRow, startColumn: m.startColumn,
+                endRow: m.startRow + m.rowCount - 1, endColumn: m.startColumn + m.columnCount - 1 }];
+        });
+    }
+    function backingProposals(sheet, plan, plots, plotBoxes) {
+        let row = Math.max(...plan.tables.map(table => table.bounds.endRow), ...plotBoxes.map(bounds => bounds.endRow)) + 2;
+        return plots.map(plot => {
+            if (!canWriteNativeChart(scope, sheet, plot)) return null;
+            const proposal = nativeBacking(plot, row, plan.target.startColumn, plan);
+            if (proposal?.bounds) row = proposal.bounds.endRow + 2;
+            return proposal;
+        });
+    }
+    function worksheetDrawings(sheet) {
+        if (!Array.isArray(sheet.shapes.items) || !Array.isArray(sheet.charts.items)) fail("output.occupancy-unverified");
+        return [...sheet.shapes.items, ...sheet.charts.items].map(plotBounds);
+    }
+    const overlapsAnyDrawing = (anchor, drawings) => drawings.some(drawing => overlapsDrawing(anchor, drawing));
     async function inspect(context, op, pinned, plan, intent, plots) {
         checkpoint(op, pinned);
         if (intent.workbookIdentity !== pinned.token) fail("user.document-changed");
@@ -510,35 +613,39 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
         if (typeof readWrite !== "string" || document()?.mode !== readWrite) fail("output.target-unwritable");
         const book = context.workbook, sheets = book.worksheets;
         const selected = pinned.entered ? loadActiveSheet(context) : loadSelection(context);
+        const entered = pinned.entered ? loadEnteredSheet(context, pinned) : null;
         book.protection.load("protected"); sheets.load("items/id,items/name");
         await context.sync(); checkpoint(op, pinned);
-        if (pinned.entered) checkEnteredWorksheet(selected, pinned);
-        else if (!equal(meta(selected), pinned.selection)) fail("user.document-changed");
+        if (entered) {
+            checkEnteredWorksheet(entered, pinned.entered);
+            checkEnteredWorksheet(selected, pinned.activeSheet);
+        } else if (!equal(meta(selected), pinned.selection)) fail("user.document-changed");
         if (book.protection.protected !== false) fail("output.target-unwritable");
         const matching = sheets.items.filter(s => worksheetNameKey(s.name) === worksheetNameKey(intent.worksheetName));
+        const placement = plots[0]?.placement;
         if (intent.destination === 1) {
             if (matching.length) fail("output.sheet-name-collision");
             if (!validWorksheetName(intent.worksheetName) || intent.worksheetIdentity !== null) fail("output.target-invalid");
-            return { state: 0, occupiedRegionIds: [], hasValues: false, hasFormulas: false, fingerprint: "new-sheet" };
+            const facts = { state: 0, occupiedRegionIds: [], hasValues: false, hasFormulas: false, fingerprint: "new-sheet" };
+            if (placement == null) return facts;
+            const plotBoxes = newWorksheetPlotBoxes(plan, plots);
+            if (plotBoxes.some(bounds => bounds === null)) fail("output.chart-placement-unavailable");
+            const backing = backingProposals(sheets.getActiveWorksheet(), plan, plots, plotBoxes);
+            return { ...facts, plotBoxes, backing };
         }
         const match = matching.find(s => s.id === intent.worksheetIdentity);
         if (!match || match.name !== intent.worksheetName) fail("user.document-changed");
         const sheet = sheets.getItem(match.id); sheet.protection.load("protected");
-        for (const part of pinned.entered ? [] : pinned.parts || [pinned]) {
-            const m = part.reference?.original ?? part.meta;
-            const sourceBounds = { startRow: m.startRow, startColumn: m.startColumn,
-                endRow: m.startRow + m.rowCount - 1, endColumn: m.startColumn + m.columnCount - 1 };
-            if (match.id === m.worksheetId && intent.regions.some(t => intersects(t.bounds, sourceBounds))) fail("output.target-invalid");
-        }
-        const ranges = intent.regions.map((region, index) => {
-            const range = sheet.getRange(area(region.bounds)); range.load("values,formulas,valueTypes,numberFormat,hasSpill");
-            if (index >= plan.tables.length) range.load(plotProperties);
-            const merged = range.getMergedAreasOrNullObject(); // OrNullObject resolves isNullObject at sync.
-            const tables = range.getTables(false); tables.load("items/id");
-            const pivots = range.getPivotTables(false); pivots.load("items/id");
-            const formulaAreas = range.getSpecialCellsOrNullObject("Formulas");
-            return { range, merged, tables, pivots, formulaAreas };
-        });
+        const sourceBoxes = outputSources(pinned, match.id);
+        const overlapsSource = bounds => sourceBoxes.some(sourceBounds => intersects(bounds, sourceBounds));
+        const inspectedRegions = placement == null ? intent.regions : intent.regions.slice(0, plan.tables.length);
+        if (inspectedRegions.some(region => overlapsSource(region.bounds))) fail("output.target-invalid");
+        const ranges = inspectedRegions.map((region, index) => inspectRange(sheet, region.bounds,
+            index >= plan.tables.length || placement != null));
+        const viewport = placement === 0 && getWorksheetViewport ? await getWorksheetViewport(context, sheet) : null;
+        const viewportVerified = viewport && Number.isFinite(viewport.left) && Number.isFinite(viewport.right) && viewport.right > viewport.left;
+        const rightLane = placement === 1 || viewportVerified ? measurePlotLane(sheet, plan, plots, true, viewport) : null;
+        const belowLane = placement === 0 || placement === 2 ? measurePlotLane(sheet, plan, plots, false, null) : null;
         if (plots.length) {
             if (typeof sheet.shapes?.load !== "function" || typeof sheet.charts?.load !== "function") fail("office.unsupported-api");
             const drawingProperties = "items/left,items/top,items/width,items/height";
@@ -548,26 +655,56 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
         await context.sync(); checkpoint(op, pinned);
         if (sheet.protection.protected !== false) fail("output.target-unwritable");
         if (ranges.some(r => r.merged.isNullObject !== true)) fail("output.target-merged");
-        if (ranges.some(r => r.range.hasSpill !== false || r.tables.items.length || r.pivots.items.length)) fail("output.target-invalid");
+        if (ranges.some(obstructed)) fail("output.target-invalid");
+        const drawings = plots.length ? worksheetDrawings(sheet) : [];
+        if (placement != null && ranges.some(({ range }) => overlapsAnyDrawing(plotBounds(range), drawings)))
+            fail("output.target-invalid");
         const occupiedRegionIds = []; let hasValues = false, hasFormulas = false;
         for (let i = 0; i < ranges.length; i++) {
-            const r = ranges[i].range;
-            const values = r.valueTypes.some(row => row.some(t => t !== "Empty"));
-            if (typeof ranges[i].formulaAreas.isNullObject !== "boolean") fail("output.occupancy-unverified");
-            const formulas = !ranges[i].formulaAreas.isNullObject;
+            const values = containsValues(ranges[i].range);
+            const formulas = containsFormulas(ranges[i]);
             if (i >= plan.tables.length && (values || formulas)) fail("output.target-invalid");
             hasValues ||= values; hasFormulas ||= formulas;
             if (values || formulas) occupiedRegionIds.push(plan.tables[i].artifactId);
         }
-        const anchoredPlots = ranges.slice(plan.tables.length).map(item => plotBounds(item.range));
-        if (anchoredPlots.length) {
-            if (!Array.isArray(sheet.shapes.items) || !Array.isArray(sheet.charts.items)) fail("output.occupancy-unverified");
-            const drawings = [...sheet.shapes.items, ...sheet.charts.items].map(plotBounds);
-            if (anchoredPlots.some(anchor => drawings.some(drawing => overlapsDrawing(anchor, drawing)))) fail("output.target-invalid");
+        const tableRanges = ranges.slice(0, plan.tables.length);
+        if (hasFormulas) {
+            const formulaRanges = tableRanges.filter(containsFormulas);
+            for (const { formulaAreas } of formulaRanges) formulaAreas.areas.load("items/rowIndex,items/columnIndex,items/rowCount,items/columnCount");
+            await context.sync(); checkpoint(op, pinned);
         }
-        return { state: occupiedRegionIds.length ? 1 : 0, occupiedRegionIds, hasValues, hasFormulas,
+        const facts = { state: occupiedRegionIds.length ? 1 : 0, occupiedRegionIds, hasValues, hasFormulas,
+            occupiedCells: occupiedCells(tableRanges),
             fingerprint: JSON.stringify(ranges.map(r => [r.range.values, r.range.formulas, r.range.valueTypes, r.range.numberFormat])),
-            ...(anchoredPlots.length ? { anchoredPlots } : {}) };
+        };
+        if (placement == null) {
+            const anchoredPlots = ranges.slice(plan.tables.length).map(item => plotBounds(item.range));
+            if (anchoredPlots.some(anchor => overlapsAnyDrawing(anchor, drawings))) fail("output.target-invalid");
+            return anchoredPlots.length ? { ...facts, anchoredPlots } : facts;
+        }
+        let layout = null;
+        for (const measured of [rightLane?.(), belowLane?.()]) {
+            if (!measured || measured.some(({ bounds, points }) => overlapsSource(bounds) || overlapsAnyDrawing(points, drawings))) continue;
+            const plotRanges = measured.map(({ bounds }) => inspectRange(sheet, bounds, true));
+            await context.sync(); checkpoint(op, pinned);
+            if (plotRanges.some(item => obstructed(item) || containsValues(item.range) || containsFormulas(item))) continue;
+            layout = measured.map((item, index) => ({ ...item, guardPoints: plotBounds(plotRanges[index].range) }));
+            break;
+        }
+        if (!layout) fail("output.chart-placement-unavailable");
+        const plotBoxes = layout.map(item => item.bounds);
+        const proposed = backingProposals(sheet, plan, plots, plotBoxes);
+        const backingRanges = proposed.map(proposal => proposal?.bounds && !overlapsSource(proposal.bounds) && inspectRange(sheet, proposal.bounds, true));
+        if (backingRanges.some(Boolean)) { await context.sync(); checkpoint(op, pinned); }
+        const backing = backingRanges.map((item, index) => {
+            const proposal = proposed[index];
+            if (proposal && !proposal.bounds) return proposal;
+            return item && !obstructed(item) && !containsValues(item.range) &&
+                !containsFormulas(item) && !overlapsAnyDrawing(plotBounds(item.range), drawings) ? proposal : null;
+        });
+        const guardPoints = layout.map(item => item.guardPoints).concat(backingRanges.flatMap((item, index) =>
+            item && backing[index] ? [plotBounds(item.range)] : []));
+        return { ...facts, plotBoxes, anchoredPlots: layout.map(item => item.points), backing, guardPoints };
     }
     async function resolveNewWorksheetName(requestedName, id) {
         return guarded(async op => {
@@ -591,15 +728,20 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
         });
     }
     async function prepareOutput(plan, intent, id, plots = []) {
+        const revision = outputRevision;
         return guarded(async op => {
             prepared = null; validateProductionPlan(plan, intent, plots);
-            plots = plots.map(plot => ({ ...plot, bounds: { ...plot.bounds } }));
+            plots = plots.map(plot => JSON.parse(JSON.stringify(plot)));
             const pinned = source;
             if (ranges.armed || pinned?.token !== id) fail("user.document-changed");
             const renderedPlots = [];
             if (plots.length && scope.Office?.context?.requirements?.isSetSupported?.("ExcelApi", "1.9") !== true)
                 fail("office.unsupported-api");
-            for (const plot of plots) {
+            await observe(op, pinned);
+            const facts = await scope.Excel.run(context => inspect(context, op, pinned, plan, intent, plots));
+            for (let index = 0; index < plots.length; index++) {
+                const plot = plots[index];
+                if (facts.backing?.[index]) { renderedPlots.push({ spec: plot }); continue; }
                 let png;
                 try { png = await renderPlot(scope, plot); }
                 catch { fail("output.rejected"); }
@@ -607,13 +749,15 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
                 if (!isPngImage(png)) fail("output.rejected");
                 renderedPlots.push({ spec: plot, png });
             }
-            await observe(op, pinned);
-            const facts = await scope.Excel.run(context => inspect(context, op, pinned, plan, intent, plots));
+            checkpoint(op, pinned);
+            checkOutputRevision(revision);
             const observationIdentity = token();
             const inspection = { intent, state: facts.state, observationIdentity, occupiedRegionIds: facts.occupiedRegionIds,
                 hasValues: facts.hasValues, hasFormulas: facts.hasFormulas };
-            prepared = { plan: JSON.stringify(plan), intent: JSON.stringify(intent), facts, inspection, pinned, renderedPlots };
-            return { code: "workbook.ok", ...inspection, facts: { workbookAvailable: true, sheetExists: intent.destination === 0,
+            prepared = { revision, plan: JSON.stringify(plan), intent: JSON.stringify(intent), facts, inspection, pinned, renderedPlots };
+            return { code: "workbook.ok", ...inspection, occupiedCells: facts.occupiedCells ?? [], plotBounds: facts.plotBoxes,
+                chartDataBounds: facts.backing?.flatMap(item => item?.bounds ? [item.bounds] : []),
+                facts: { workbookAvailable: true, sheetExists: intent.destination === 0,
                 identityUnambiguous: true, writable: true, protectedSheet: false, mergedConflict: false,
                 canCreateWorksheet: true, worksheetNameValid: true, newWorksheetNameCollision: false } };
         });
@@ -629,8 +773,9 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
         return guarded(async op => {
             const bound = prepared; prepared = null; // Single-use, including refusals and failed attempts.
             const plots = bound?.renderedPlots.map(plot => plot.spec) ?? [];
-            validateProductionPlan(plan, intent, plots);
             if (!bound || bound.plan !== JSON.stringify(plan) || bound.intent !== JSON.stringify(intent)) fail("output.consent-stale");
+            checkOutputRevision(bound.revision);
+            validateProductionPlan(plan, intent, plots);
             checkpoint(op, bound.pinned);
             op.required = bound.facts.state === 1;
             if (op.required) {
@@ -645,18 +790,30 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
                 const fresh = await inspect(context, op, bound.pinned, plan, intent, plots);
                 if (!equal(fresh, bound.facts)) fail("output.consent-stale");
                 checkpoint(op, bound.pinned);
+                checkOutputRevision(bound.revision);
                 let sheet;
                 // No request to create a worksheet is ever queued during inspection.
-                if (intent.destination === 1) { trace(op, "worksheet.add.before"); op.mutation = true; sheet = context.workbook.worksheets.add(intent.worksheetName); }
+                if (intent.destination === 1) {
+                    trace(op, "worksheet.add.before");
+                    op.mutation = true;
+                    op.creatingSheet = true;
+                    sheet = context.workbook.worksheets.add(intent.worksheetName);
+                }
                 else sheet = context.workbook.worksheets.getItem(intent.worksheetIdentity);
-                let anchors = fresh.anchoredPlots ?? [];
+                let anchors = fresh.anchoredPlots ?? [], measuredGuards = fresh.guardPoints;
                 if (plots.length) {
-                    if (typeof sheet.shapes?.addImage !== "function") fail("output.rejected");
+                    if (bound.renderedPlots.some(item => item.png) && typeof sheet.shapes?.addImage !== "function") fail("output.rejected");
                     if (intent.destination === 1) {
-                        const geometry = plots.map(plot => { const region = sheet.getRange(area(plot.bounds)); region.load(plotProperties); return region; });
+                        const geometry = plots.map((plot, index) => {
+                            const region = sheet.getRange(area(fresh.plotBoxes?.[index] ?? plot.bounds));
+                            region.load(plotProperties);
+                            return region;
+                        });
                         await mutationSync(context, op, "worksheet-geometry");
                         if (op.cancelled || op.timedOut || document() !== bound.pinned.document) fail("user.cancelled");
-                        anchors = geometry.map(plotBounds);
+                        anchors = geometry.map((region, index) => fresh.plotBoxes ? fitNewWorksheetPlot(plotBounds(region), plots[index]) : plotBounds(region));
+                        if (anchors.some(anchor => !anchor)) fail("output.target-invalid");
+                        if (fresh.plotBoxes) measuredGuards = geometry.map(plotBounds);
                     }
                 }
                 const written = [];
@@ -673,13 +830,25 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
                     const presentation = table.cells.map((c, i) => applyPresentation(range.getCell(c.row, c.column), styles[i]));
                     written.push({ range, presentation, styles, table });
                 }
-                const images = bound.renderedPlots.map(({ spec, png }, index) => {
+                if (measuredGuards) {
+                    // Font or native worksheet layout changes can move a drawing across cell boundaries.
+                    // Publish no drawing after such a change. The already-queued table write remains uncertain.
+                    const boxes = intent.destination === 1 ? fresh.plotBoxes : [...fresh.plotBoxes,
+                        ...fresh.backing.flatMap(item => item?.bounds ? [item.bounds] : [])];
+                    const checks = boxes.map(bounds => { const range = sheet.getRange(area(bounds)); range.load(plotProperties); return range; });
+                    await mutationSync(context, op, "plot-footprint");
+                    if (checks.some((range, index) => !equal(plotBounds(range), measuredGuards[index]))) fail("output.mutation-uncertain");
+                    checkpoint(op, bound.pinned);
+                }
+                const artifacts = bound.renderedPlots.map(({ spec, png }, index) => {
                     const { left, top, width, height } = anchors[index];
                     const factor = Math.min(width / spec.width, height / spec.height);
-                    const expected = { left, top, width: spec.width * factor, height: spec.height * factor };
+                    const expected = fresh.plotBoxes ? anchors[index] : { left, top, width: spec.width * factor, height: spec.height * factor };
                     const name = `BESHStat_${intent.planIdentity}_${index + 1}`;
                     trace(op, "plot.add.before");
                     op.mutation = true;
+                    if (fresh.backing?.[index])
+                        return { native: createWorksheetNativeChart(sheet, spec, fresh.backing[index], name, expected), name, spec, expected };
                     const image = sheet.shapes.addImage(png);
                     image.name = name;
                     image.altTextTitle = spec.caption;
@@ -689,10 +858,19 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
                     return { image, name, spec, expected };
                 });
                 await mutationSync(context, op, "mutation"); // Cancellation cannot abort native mutation.
+                const nativeCharts = artifacts.filter(artifact => artifact.native);
+                if (nativeCharts.length) {
+                    if (op.cancelled || op.timedOut || document() !== bound.pinned.document) fail("user.cancelled");
+                    nativeCharts.forEach(({ native }) => configureWorksheetNativeChart(sheet, native));
+                    await mutationSync(context, op, "native-charts");
+                }
                 for (const w of written) { w.range.load("values,formulas,numberFormat"); w.presentation.forEach(loadPresentation);
                     w.formulaAreas = w.range.getSpecialCellsOrNullObject("Formulas"); }
                 sheet.load("id,name");
-                images.forEach(({ image }) => image.load(`${plotProperties},id,name,type,altTextTitle,altTextDescription`));
+                artifacts.forEach(({ image, native }) => {
+                    if (native) loadWorksheetNativeChart(native, plotProperties);
+                    else image.load(`${plotProperties},id,name,type,altTextTitle,altTextDescription`);
+                });
                 await mutationSync(context, op, "readback");
                 const verify = (category, test, detail = () => "") => {
                     trace(op, `verify.${category}.start`);
@@ -716,21 +894,26 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
                 for (const category of ["font-name", "font-size", "alignment", "fill", "borders"])
                     verify(category, () => cells.every(({p, s}) => presentationMatches(p, s, category, scope.Office?.context?.platform === "OfficeOnline")));
                 op.confirmed = plan.tables.map(t => t.artifactId);
-                for (const { image, name, spec, expected } of images) {
-                    verify("plot", () => boundedText(image.id, 1024) && image.type === "Image" && image.name === name &&
-                        image.altTextTitle === spec.caption && image.altTextDescription === spec.description &&
-                        Object.keys(expected).every(key => Number.isFinite(image[key]) && Math.abs(image[key] - expected[key]) <= 0.1));
+                for (const { image, native, name, spec, expected } of artifacts) {
+                    const drawing = native?.chart ?? image;
+                    verify("plot", () => boundedText(drawing.id, 1024) && drawing.name === name &&
+                        Object.keys(expected).every(key => Number.isFinite(drawing[key]) && Math.abs(drawing[key] - expected[key]) <= 0.1));
+                    if (native) {
+                        const sameNumber = (actual, expected) => matchesNativeOutputValue(actual,
+                            { kind: "number", numberValue: expected }, scope.Office?.context?.platform === "OfficeOnline");
+                        verify("chart-series", () => verifyWorksheetNativeChart(native, sameNumber, intent.worksheetName));
+                    } else verify("plot-image", () => image.type === "Image" &&
+                        image.altTextTitle === spec.caption && image.altTextDescription === spec.description);
                     op.confirmed.push(spec.artifactId);
                 }
                 // A timed-out caller has already received uncertainty, even if later readback matches.
                 if (op.timedOut) fail("output.mutation-uncertain");
-                source = null; epoch++; ranges.retire();
                 op.completed = outcome(0, "output.completed", true, op.confirmed, op.required, op.approved);
                 return op.completed;
             });
-            // Remove subscriptions after the native write batch settles, using their owning context.
-            // Listener cleanup cannot downgrade a verified write; stale closures are already inert.
-            await detach();
+            // A verified write consumes the destination observation. Keep the physical source
+            // lease and its observers for a fresh inspection when no source event invalidated it.
+            if (op.invalidated) await detach();
             return result;
         }, true);
     }
@@ -748,5 +931,5 @@ export function createProductionWriter(scope = globalThis, { timeoutMs = 30000, 
         captureSelection: single => guarded(() => ranges.selection(single), false, true),
         beginCapture: (owner, output, callback) => guarded(() => ranges.begin(owner, output, callback), false, true),
         endCapture: (owner, cancel) => guarded(() => ranges.end(owner, cancel)),
-        invalidate: () => { invalidate(); void ranges.stop(); }, clearOutput: () => { prepared = null; }, dispose });
+        invalidate: () => { invalidate(); void ranges.stop(); }, clearOutput, dispose });
 }

@@ -214,6 +214,6 @@ public sealed class PoissonLogWorkflowTests
         draft.Specification.ManualFormula = true;
         draft.Specification.FormulaText = formula;
         await state.ValidateAsync();
-        Assert.AreEqual(expectSuccess, state.CanRun, $"{state.Code} {string.Join(" | ", state.Preview?.Issues.Select(i => i.Message) ?? [])}");
+        Assert.AreEqual(expectSuccess, state.Preview?.Valid == true && state.Current, $"{state.Code} {string.Join(" | ", state.Preview?.Issues.Select(i => i.Message) ?? [])}");
     }
 }

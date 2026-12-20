@@ -1539,5 +1539,17 @@
     ]
   },
   "omissions": [],
-  "unknownIds": []
+  "unknownIds": [],
+  "currentOfficeSurface": {
+    "tab": "BESH Stat NG",
+    "group": "BESH Stat menu",
+    "launcher": "Analyse",
+    "controlIds": [
+      "Besh.Open",
+      "Besh.btn00_1About",
+      "Besh.btn00_2Help",
+      "Besh.btn00_3Settings",
+      "Besh.btn00_4logShow"
+    ]
+  }
 }

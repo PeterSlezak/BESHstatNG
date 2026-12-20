@@ -65,13 +65,17 @@ public sealed class MannWhitneyWorkflowTests
     {
         using var draft=new MannWhitneyOptionDraft(new());var workbook=Workbook();var host=new AnalysisPilotTests.Host{Occupancy=OutputOccupancy.Occupied};await using var state=new AnalysisPilotState(Descriptor,draft,workbook,host);
         Input(state);await state.RunAsync();await state.InspectAsync();Assert.IsTrue(state.CanWrite,state.Code);
+        var completed = state.PreparedDocument;
+        var histogram = state.HistogramPayload;
         switch(edit) {
             case "shift":draft.IncludeShift=false;break;case "descriptive":draft.IncludeDescriptive=false;break;case "box":draft.IncludeBoxPlot=false;break;case "alpha":draft.SetAlpha("Infinity");break;
             case "headers":state.SetInterpretation(state.Orientation,SpreadsheetHeaderMode.None);break;case "arrangement":state.SetInterpretation(SpreadsheetGroupedOrientation.LongFormat,state.Header);break;
             case "input":state.CategoryReference.Edit("'Input'!B6:B11");break;case "destination":state.SetDestination(SpreadsheetOutputDestination.CurrentWorksheet,"'Input'!K1","Results");break;
             case "workbook":host.ChangeDocument();break;case "cancel":state.Cancel();break;
         }
-        Assert.IsNull(state.PreparedDocument);Assert.IsFalse(state.CanWrite);await state.WriteAsync();Assert.AreEqual(0,workbook.Writes);Assert.IsNull(state.HistogramPayload);
+        Assert.AreSame(edit == "destination" ? completed : null, state.PreparedDocument);
+        Assert.IsFalse(state.CanWrite); await state.WriteAsync(); Assert.AreEqual(0, workbook.Writes);
+        Assert.AreEqual(edit == "destination" ? histogram : null, state.HistogramPayload);
     }
     [DataTestMethod][DataRow(false)][DataRow(true)]
     public async Task OccupiedOutputRequiresCurrentConsentAndPartialWritesRemainUncertain(bool accept)

@@ -163,8 +163,17 @@ export function createRangeCapture(scope, hooks) {
         await remove(item);
         // Drain the one bounded metadata request before the final explicit capture.
         while (item.processing) await new Promise(resolve => setTimeout(resolve, 5));
+        let reply;
         try {
-            const reply = cancel ? { code: "range.capture-cancelled", owner } : await selection(item.output, owner);
+            reply = cancel ? { code: "range.capture-cancelled", owner } : await selection(item.output, owner);
+        } catch (e) {
+            // A rectangle is an invalid destination, but selection movement during an armed
+            // output pick is allowed. Recheck the bound input even when the pick is rejected.
+            if (item.output && e?.safeCode === "input.invalid-reference") await hooks.end(true);
+            else await hooks.abort();
+            throw e;
+        }
+        try {
             await hooks.end(item.output, reply.reference); return reply;
         } catch (e) { await hooks.abort(); throw e; }
     }

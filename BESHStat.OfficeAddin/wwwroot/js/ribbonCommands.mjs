@@ -1,4 +1,5 @@
 // One shared runtime, no workbook calls, no storage queue, no untrusted URLs.
+// Method actions remain available to previously sideloaded manifests.
 const actions = Object.freeze({ BeshAnova:'method.OneWayANOVA', BeshKruskal:'method.KruskalWallisTest', BeshDescriptive:'method.DescriptiveStatistics', BeshNormality:'method.NormalityTests',
     BeshOutliers:'method.UnivariateOutliers', BeshHomogeneity:'method.HomogeneityOfVariance', BeshSymmetry:'method.Symmetry', BeshPairedTTest:'method.PairedSingleSampleTTests', BeshSpearman:'method.SpearmanRankCorrelation',
     BeshKendall:'method.KendallSRankCorrelation', BeshTheilSen:'method.TheilSenSimpleRegression',
@@ -27,7 +28,7 @@ export function createCommandBridge(scope = globalThis, now = () => Date.now()) 
         return { excel: !!scope.Office?.context && supported('ExcelApi','1.1'), excel117:supported('ExcelApi','1.17'),
             addinCommands:supported('AddinCommands','1.1'), sharedRuntime:supported('SharedRuntime','1.1') };
     };
-    const notify = code => { try { const e=scope.document?.getElementById('command-bootstrap-status'); if(e)e.textContent=code==='command.open-failed'?'Ribbon could not open the pane. Use Open BESHStatNG.':''; } catch { } };
+    const notify = code => { try { const e=scope.document?.getElementById('command-bootstrap-status'); if(e)e.textContent=code==='command.open-failed'?'Ribbon could not open the pane. Use Analyse.':''; } catch { } };
     async function deliver(intent) {
         pending = undefined;
         if (!binding?.ready || intent.expires < now() || intent.serial !== serial) return 'command.expired';

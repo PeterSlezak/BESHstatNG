@@ -1,6 +1,10 @@
 # BESHStatNG — Cross-platform development master plan
 
-**Revision 2.39 · 19 December 2026 · Phase 06 formally closed.**
+**Revision 2.40 · 20 December 2026 · Phase 07 opening and Office usability campaign.**
+
+Peter opened Phase 07 with an unnumbered Office usability campaign on `office-usability-charts`. It covers chart placement and editable worksheet charts, the compact Office ribbon, WasmSmoke dependency review, cancellable KS, reusable results across destinations, automatic Run validation and Write inspection, RM ANOVA and Friedman responsiveness, the 2×2 count editor, and removal of the production specification preview entry.
+
+Numbered Phase 07 implementation requires a separate instruction to start 07.01. Phase 07 remains **0/11** and overall accepted implementation remains **168/240 (70.0%)**. The usability campaign does not consume any numbered milestone.
 
 ## Current status — 19 December 2026 after Phase 06 closure
 
@@ -10,7 +14,7 @@ Accepted implementation is **31/31 Phase 05 (100%)**. All 31 Phase 05 batches an
 
 Peter formally closed Phase 06 with **11/11 workflows accepted (100%)**. Overall accepted implementation is **168/240 (70.0%)**, with **72 remaining**. Main contains 46 public Office analysis IDs and 92 typed Run registrations. The native inventory remains 274 worksheet exports, 1,006 argument identities and 79 native Help topics.
 
-The original 06.09 campaign ended CLOSED_BY_OWNER_INCOMPLETE. Peter accepted the subsequently restored Office ZIP workflow with its documented convergence limitation, integrated in `e6660865ddaf5164d90b910a4256dac039e4c8ce`. It uses the existing estimator. On ill-conditioned data, ZIP may fail to converge or may report convergence with unstable estimates. Detected failures still block unsafe writes. Phase 07 remains planned and unauthorized.
+The original 06.09 campaign ended CLOSED_BY_OWNER_INCOMPLETE. Peter accepted the subsequently restored Office ZIP workflow with its documented convergence limitation, integrated in `e6660865ddaf5164d90b910a4256dac039e4c8ce`. It uses the existing estimator. On ill-conditioned data, ZIP may fail to converge or may report convergence with unstable estimates. Detected failures still block unsafe writes.
 
 Phase 06 closure evidence includes 627 focused Debug passes and 128 Node passes. Chromium ran the production Debug WASM worker against a simulated workbook. The earlier full regression run belongs to 06.11 and retains the 13 inherited Common failures. The historical Stage 3.04 inventory discrepancy remains recorded. Live Excel-DNA, genuine Office and Excel Online in Edge were NOT_RUN. Mac was UNOBSERVED. Phase 04A retains its administrative closure and historical qualifications, the retained Fisher–Freeman–Halton ordering limitation applies, and 07.11 remains planned.
 

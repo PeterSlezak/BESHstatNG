@@ -56,10 +56,10 @@
                 "output.sheet-name-collision" or "output.sheet-name-unavailable" or "output.target-invalid" or "output.rejected")
             { <p>@s.Guidance</p> }
             @foreach (var notice in s.InputNotices) { <p><code>@notice.Code</code></p> }
-            @if (!s.RequiresExplicitInspection && (s.ShowPreview || s.UnexpectedCellWarningCount > 0))
+            @if (!s.ShowPreview && !s.UsesTypedInputPresentation && s.UnexpectedCellWarningCount > 0)
             { <ValidationPreview Preview="s.Preview" Interpretation="@s.Interpretation" /> }
         </details>
-        @if (s.RequiresExplicitInspection && s.ShowPreview && !s.IsScalarInput)
+        @if (s.ShowPreview && !s.IsScalarInput)
         { <ValidationPreview Preview="s.Preview" Interpretation="@s.Interpretation" /> }
         @if (s.ValidatedLinearModel is { } linear)
         {
@@ -218,9 +218,9 @@
                 <p class="option-hint">@Text["RegressionPredictionHeaders"]</p>
             </fieldset>
         }
-        <p id="run-guidance">@Text[s.IsRegressionModel ? "LinearModelRunHint" : s.IsScalarInput ? "SizingRunHint" : s.RequiresExplicitInspection ? "BlockedRunHint" : "RunHint"]</p>
-        <button type="button" disabled="@(!HostAvailable || !s.CanRun)" @onclick="s.RunAsync" aria-describedby="run-guidance">@(s.IsScalarInput ? Text["SizingRun"] : "Run analysis")</button>
-        <button type="button" disabled="@(!s.Busy)" @onclick="s.Cancel" aria-describedby="cancel-hint">Cancel operation</button>
+        <p id="run-guidance">@Text["RunHint"]</p>
+        <button type="button" disabled="@(!HostAvailable || !s.CanRun)" @onclick="s.RunAsync" aria-describedby="run-guidance">@Text[s.IsScalarInput ? "SizingRun" : "RunAnalysis"]</button>
+        <button type="button" disabled="@(!s.Busy)" @onclick="s.Cancel" aria-describedby="cancel-hint">@Text["CancelOperation"]</button>
         <span id="cancel-hint" hidden>@Text["CancelHint"]</span>
         @if (s.PreparedDocument is not null)
         {
@@ -244,17 +244,21 @@
                 @foreach (var issueCode in s.WarningCodes.Take(20)) { <p>Warning: <code>@issueCode</code></p> }
             }
             @foreach (var issueCode in s.FaultCodes.Take(20)) { <p role="alert">Fault: <code>@issueCode</code></p> }
-            @if (s.Plots.Count > 0 && !s.RequiresExplicitInspection) { <p>@Text["PlotDataOnly"]</p> }
+            @if (s.Plots.Count > 0 && s.Plots.All(plot => s.PreviewPlot(plot) is null)) { <p>@Text["PlotDataOnly"]</p> }
             @foreach (var plot in s.Plots)
             {
-                <details class="plot-data" aria-label="@plot.Description">
-                    <summary>@plot.Caption: @Text[plot.Data is not null || plot.ReferenceKey == "mann-whitney-comparative-histogram" && s.HistogramPayload is not null ? "PlotDataAvailable" : "PlotDataUnavailable"]</summary>
-                    <p>@plot.Description</p>
-                    @if (s.PreviewPlot(plot) is { } chart)
+                var chart = s.PreviewPlot(plot);
+                var histogram = plot.ReferenceKey == "mann-whitney-comparative-histogram";
+                var description = histogram && chart is not null ? Text["MannWhitneyHistogramData"] : plot.Description;
+                var availability = chart is not null ? "ChartPreviewAvailable"
+                    : plot.Data is not null || histogram && s.HistogramPayload is not null ? "PlotDataAvailable" : "PlotDataUnavailable";
+                <details class="plot-data" aria-label="@description">
+                    <summary>@plot.Caption: @Text[availability]</summary>
+                    <p>@description</p>
+                    @if (chart is not null)
                     { <img src="@chart.ImageSource" alt="@(s.IsRegressionModel ? chart.Description : chart.Caption)" style="max-width: 100%; height: auto;" /> }
-                    else if (s.RequiresExplicitInspection && plot.Data is { Available: true })
+                    else if (s.UsesTypedInputPresentation && plot.Data is { Available: true })
                     { <p>@Text["BlockedPlotImageUnavailable"]</p> }
-                    @if (plot.ReferenceKey == "mann-whitney-comparative-histogram" && s.HistogramPayload is not null) { <p>@Text["MannWhitneyHistogramData"]</p> }
                     @if (plot.Data is { } data)
                     {
                         <p role="status">@Text[data.Available ? "PlotGeometryAvailable" : "PlotGeometryUnavailable"]</p>
@@ -273,30 +277,47 @@
             @if (s.Tables.Count > 0)
             {
             <OutputPicker State="s" HostAvailable="HostAvailable" />
-            @if (s.RequiresExplicitInspection)
+            @if (!s.ShowsEmptyConfirmation && s.Inspection?.ConfirmationRequired != true)
             {
-                <button type="button" disabled="@(!HostAvailable || !s.CanInspect)" @onclick="s.InspectAsync">@Text["InspectBlockedOutput"]</button>
-                @if (s.Inspection?.State == BESHStatNG.Excel.Common.OutputOccupancy.Empty)
-                { <button type="button" disabled="@(!HostAvailable || !s.CanWrite)" @onclick="s.WriteResultsAsync">@Text["WriteBlockedOutput"]</button> }
+                <button type="button" disabled="@(!HostAvailable || !s.CanRequestWrite)" @onclick="s.WriteResultsAsync"
+                        aria-describedby="write-guidance">@Text["WriteResults"]</button>
             }
-            else
-            {
-                @if (s.Inspection?.ConfirmationRequired != true)
-                { <button type="button" disabled="@(!HostAvailable || !s.CanInspect)" @onclick="s.WriteResultsAsync">Write results</button> }
-                <details><summary>Advanced output check</summary>
-                    <button type="button" disabled="@(!s.CanInspect)" @onclick="s.InspectAsync">Inspect output destination</button>
-                </details>
-            }
-            @if (s.Geometry is not null) { <p>@s.Geometry. Spacing gaps are not inspected or overwritten.</p> }
+            <button type="button" disabled="@(!HostAvailable || !s.CanInspect)" @onclick="s.InspectAsync">@Text["InspectBlockedOutput"]</button>
+            <p id="write-guidance" class="option-hint">@Text["WriteResultsHint"]</p>
+            @if (s.Geometry is not null) { <p>@s.Geometry</p> }
             @if (s.Inspection is { } inspection)
             {
-                @if (inspection.ConfirmationRequired)
+                @if (s.ShowsEmptyConfirmation)
                 {
-                    <div role="alert" aria-labelledby="overwrite-heading">
-                        <h4 id="overwrite-heading">Overwrite occupied output?</h4>
-                        <p>@inspection.OccupiedRegionIds.Count occupied regions; values: @inspection.HasValues; formulas: @inspection.HasFormulas. Only the inspected table regions may change. Yes rechecks the same plan and contents; No makes no changes.</p>
-                        <button type="button" disabled="@(!s.CanWrite)" @onclick="() => s.WriteAsync(true)">Yes, overwrite inspected output</button>
-                        <button type="button" disabled="@(!s.CanWrite)" @onclick="() => s.WriteAsync(false)">No, keep existing output</button>
+                    <div role="region" aria-labelledby="write-empty-heading" @onkeydown="e => OverwriteKeyAsync(e, s)">
+                        <h4 id="write-empty-heading">@Text["ConfirmEmptyOutput"]</h4>
+                        <p>@Text.Format("OutputPreviewTarget", inspection.Intent.WorksheetName, s.StartCell)</p>
+                        <button type="button" @ref="declineOverwrite" disabled="@(!HostAvailable || !s.CanWrite)" @onclick="s.DismissEmptyConfirmation">@Text["DismissOutputPreview"]</button>
+                        <button type="button" disabled="@(!HostAvailable || !s.CanWrite)" @onclick="() => s.WriteAsync()">@Text["WriteBlockedOutput"]</button>
+                    </div>
+                }
+                else if (inspection.ConfirmationRequired)
+                {
+                    <div role="region" aria-labelledby="overwrite-heading" @onkeydown="e => OverwriteKeyAsync(e, s)">
+                        <h4 id="overwrite-heading">@Text["OverwriteOutput"]</h4>
+                        <p>@Text.Format("OutputPreviewTarget", inspection.Intent.WorksheetName, s.StartCell)</p>
+                        <p>@Text["OverwriteOutputHint"]</p>
+                        @if (s.OccupiedCells.Count > 0)
+                        {
+                            <div class="occupied-cells">
+                                <table>
+                                    <thead><tr><th scope="col">@Text["AffectedCell"]</th><th scope="col">@Text["AffectedValue"]</th><th scope="col">@Text["AffectedFormula"]</th></tr></thead>
+                                    <tbody>
+                                        @foreach (var cell in s.OccupiedCells)
+                                        {
+                                            <tr><th scope="row">@cell.Address</th><td>@cell.Value</td><td>@cell.Formula</td></tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                        <button type="button" @ref="declineOverwrite" disabled="@(!HostAvailable || !s.CanWrite)" @onclick="() => s.WriteAsync(false)">@Text["DeclineOverwrite"]</button>
+                        <button type="button" disabled="@(!HostAvailable || !s.CanWrite)" @onclick="() => s.WriteAsync(true)">@Text["ApproveOverwrite"]</button>
                     </div>
                 }
             }
@@ -321,6 +342,8 @@
     private bool disposed;
     private bool previousHostAvailable, reportedBusy;
     private ElementReference operationMessage;
+    private ElementReference declineOverwrite;
+    private BESHStatNG.Excel.Common.WriteInspection? focusedInspection;
     private InputPreview? focusedPreview;
     private string? focusedCode;
     private static bool HasValidationIssues(AnalysisPilotState state) => state.IsScalarInput
@@ -340,11 +363,25 @@
     }
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (state is { Busy: false, Inspection: { } inspection } && (inspection.ConfirmationRequired || state.ShowsEmptyConfirmation) &&
+            !ReferenceEquals(focusedInspection, inspection))
+        {
+            focusedInspection = inspection;
+            try { await declineOverwrite.FocusAsync(); } catch (InvalidOperationException) { }
+            return;
+        }
         if (state is not { Busy: false, ShowPreview: true } s || !HasValidationIssues(s) ||
             (!s.IsScalarInput && ReferenceEquals(focusedPreview, s.Preview) && focusedCode == s.Code)) return;
         focusedPreview = s.Preview;
         focusedCode = s.Code;
         try { await operationMessage.FocusAsync(); } catch (InvalidOperationException) { }
+    }
+    private Task OverwriteKeyAsync(KeyboardEventArgs args, AnalysisPilotState s)
+    {
+        if (args.Key != "Escape" || !HostAvailable || !s.CanWrite) return Task.CompletedTask;
+        if (!s.ShowsEmptyConfirmation) return s.WriteAsync(false);
+        s.DismissEmptyConfirmation();
+        return Task.CompletedTask;
     }
     private void Refresh()
     {
@@ -355,6 +392,5 @@
             StateHasChanged();
         });
     }
-    private void ChangeDestination((BESHStatNG.Excel.Common.SpreadsheetOutputDestination Destination, string Cell, string Name) value) => state?.SetDestination(value.Destination, value.Cell, value.Name);
     public async ValueTask DisposeAsync() { disposed = true; Text.Changed -= Refresh; if (state is not null) { state.Changed -= Refresh; await state.DisposeAsync(); } }
 }

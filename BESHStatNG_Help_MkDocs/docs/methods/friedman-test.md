@@ -106,7 +106,7 @@ The first scenario has the informative F limit and p=0 for the F approximation. 
 
 The Windows dialog initially selects a new worksheet. The worksheet functions [BESH.NP.FRIEDMAN_P and BESH.NP.FRIEDMAN_STAT](../udf/nonparametric.md#beshnpfriedman_p) use positional worksheet data and require at least two complete blocks and two treatments.
 
-In Office, select the worksheet rectangle and its header setting. Validate, run and inspect the complete-block count and results before confirming **Write results**. Conover and Dunn are included when inference is available. The **Nemenyi** report, **Critical-difference diagram** and **Mean-rank plot** are separate choices and start clear. Descriptive statistics and boxes start selected. Changing the data selection, method, options or alpha requires a fresh inspection before writing to the current or a new worksheet.
+In Office, select the worksheet rectangle and its header setting. Click **Run analysis** to validate the input and review the complete-block count and results. Choose a destination and click **Write results** to inspect the proposed output. If table cells are occupied, review the cells and confirm the replacement. Conover and Dunn are included when inference is available. The **Nemenyi** report, **Critical-difference diagram** and **Mean-rank plot** are separate choices and start clear. Descriptive statistics and boxes start selected. Changing only the destination keeps the current results. Changes to data, method, options or alpha require a new run.
 
 ## What it does (math and implementation details)
 
@@ -379,7 +379,7 @@ filled dark points, lighter gridlines, clearer type sizes and a prominent
 The SVG illustrations below are regenerated portable schematics, not native
 Excel screenshots. Native rendering/navigation remain **NOT_RUN**.
 
-The Friedman **Options** tab has two independent, initially unchecked controls, **Critical-difference diagram** and **Mean-rank plot**. Either or both can be selected independently of descriptive statistics and box plot. The Windows report includes the Nemenyi tables regardless of these display choices. Office has a separate Nemenyi report choice. Optional plots are written as worksheet images in Office.
+The Friedman **Options** tab has two independent, initially unchecked controls, **Critical-difference diagram** and **Mean-rank plot**. Either or both can be selected independently of descriptive statistics and box plot. The Windows report includes the Nemenyi tables regardless of these display choices. Office has a separate Nemenyi report choice. Office writes optional plots as worksheet images and stacks them in one lane. Choose **Auto**, **Right** or **Below** under **Chart placement**.
 
 Both plots use the same stored Nemenyi result as the tables, including alpha,
 admitted blocks, unrounded mean ranks, CD and strict pair decisions. The numeric

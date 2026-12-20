@@ -25,6 +25,41 @@ test("production empty current output commits and verifies exact values/formats/
     await x.writer.dispose(); assert.equal(x.state.listenerCount(), 0);
 });
 
+test("verified output permits a second destination from the same source lease", async () => {
+    const x = await setup();
+    assert.equal((await x.inspect()).code, "workbook.ok");
+    assert.equal((await x.writer.execute(x.plan, x.intent, null)).code, "output.completed");
+    const prior = structuredClone([...x.cells.entries()]);
+    assert.equal((await x.writer.execute(x.plan, x.intent, null)).code, "output.consent-stale");
+    const plan = { ...x.plan, target: { ...x.plan.target, destination: 1, worksheetName: "Elsewhere" } };
+    const intent = { ...x.intent, destination: 1, worksheetName: "Elsewhere", worksheetIdentity: null,
+        planIdentity: "second-plan", targetIdentity: "second-target" };
+    assert.equal((await x.writer.prepareOutput(plan, intent, x.pin.sourceToken)).code, "workbook.ok");
+    assert.equal((await x.writer.execute(plan, intent, null)).code, "output.completed");
+    for (const [key, value] of prior) assert.deepEqual(x.cells.get(key), value);
+    await x.writer.dispose();
+});
+
+test("disjoint changes clear output consent and keep the result source; source edits retire it", async () => {
+    const x = await setup();
+    x.state.setCell(6, 3, 42, "Double", "=6*7");
+    x.state.setCell(7, 3, "=looks-like-a-formula");
+    const inspection = await x.inspect();
+    assert.deepEqual(inspection.occupiedCells, [
+        { address: "C6", value: "42", formula: "=6*7" },
+        { address: "C7", value: "=looks-like-a-formula", formula: null }
+    ]);
+    x.state.emit("onChanged", { worksheetId: "sheet-1", address: "Input!$C$6:$C$7" });
+    assert.equal((await x.writer.execute(x.plan, x.intent, { inspection, approved: true })).code, "output.consent-stale");
+    assert.equal((await x.writer.checkSource(x.pin.sourceToken)).code, "workbook.ok");
+    const fresh = await x.inspect();
+    assert.equal((await x.writer.execute(x.plan, x.intent, { inspection: fresh, approved: false })).code, "output.cancelled");
+    assert.equal(x.state.mutations, 0);
+    x.state.emit("onChanged", { worksheetId: "sheet-1", address: "A2" });
+    assert.notEqual((await x.writer.checkSource(x.pin.sourceToken)).code, "workbook.ok");
+    await x.writer.dispose();
+});
+
 for (const { destination, occupied } of [{ destination: 0, occupied: false }, { destination: 0, occupied: true }, { destination: 1, occupied: false }])
 test(`verified ${destination ? "new" : "existing"} sheet -> capture/resolve/pin independent source (occupied=${occupied})`, async () => {
     const x = await setup(destination);
@@ -32,7 +67,8 @@ test(`verified ${destination ? "new" : "existing"} sheet -> capture/resolve/pin 
     const inspection = await x.inspect(), staleEvent = x.state.queuedEvent("onAdded");
     const result = await x.writer.execute(x.plan, x.intent, inspection.state === 1 ? { inspection, approved: true } : null);
     assert.deepEqual([result.state, result.code, result.mutationMayHaveOccurred, result.confirmedWrittenIds.length], [0, "output.completed", true, x.plan.tables.length]);
-    assert.equal(x.state.listenerCount(), 0);
+    assert.equal(x.state.listenerCount(), 9);
+    assert.equal((await x.writer.checkSource(x.pin.sourceToken)).code, "workbook.ok");
     const firstCells = structuredClone([...x.cells.entries()]);
     x.sheets.set("source-b", { id: "source-b", name: "Second source" }); x.state.sheetId = "source-b";
     for (let c = 1; c <= 3; c++) { x.state.setCell(1, c, `B ${c}`); for (let r = 2; r <= 4; r++) x.state.setCell(r, c, r * c); }
@@ -53,7 +89,7 @@ test(`verified ${destination ? "new" : "existing"} sheet -> capture/resolve/pin 
     assert.equal((await x.writer.prepareOutput(x.plan, x.intent, pin.sourceToken)).state, 0);
     assert.equal((await x.writer.execute(x.plan, x.intent, null)).code, "output.completed");
     for (const [key, cell] of firstCells) assert.deepEqual(x.cells.get(key), cell);
-    assert.equal(x.state.listenerCount(), 0); await x.writer.dispose();
+    assert.equal(x.state.listenerCount(), 9); await x.writer.dispose();
 });
 
 for (const event of ["onAdded", "onChanged", "onActivated", "onSelectionChanged"]) for (const stage of ["mutation", "readback", "delayed"])
@@ -102,7 +138,10 @@ test("timed-out native mutation retains busy lease through settlement and never 
 test("timeout during listener cleanup preserves already verified Completed and blocks overlap until cleanup settles", async () => {
     const x = await setup(1, { timeoutMs: 100 }); await x.inspect();
     let release; const gate = new Promise(resolve => { release = resolve; }), at = x.state.syncs + 5;
-    x.state.hook = async n => { if (n === at) await gate; };
+    x.state.hook = async n => {
+        if (n === at - 1) x.state.emit("onSelectionChanged");
+        if (n === at) await gate;
+    };
     const result = await x.writer.execute(x.plan, x.intent, null);
     assert.equal(result.code, "output.completed"); assert.equal(result.confirmedWrittenIds.length, x.plan.tables.length);
     assert.equal((await x.writer.captureSelection(false)).code, "host.busy");

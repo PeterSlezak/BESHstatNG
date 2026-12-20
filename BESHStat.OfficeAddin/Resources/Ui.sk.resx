@@ -58,7 +58,7 @@
   <data name="ResultReady" xml:space="preserve"><value>Výsledky sú pripravené. Vyberte cieľ a zapíšte výsledky.</value></data>
   <data name="Cancelled" xml:space="preserve"><value>Operácia bola zrušená. Keď budete pripravení, spustite ju znova.</value></data>
   <data name="StaleInput" xml:space="preserve"><value>Náhľad je neaktuálny. Spustite analýzu znova; rovnaké vstupné odkazy sa načítajú a overia.</value></data>
-  <data name="CategoricalStaleInput" xml:space="preserve"><value>Vstupy sa zmenili. Pred spustením analýzy ich znova overte.</value></data>
+  <data name="CategoricalStaleInput" xml:space="preserve"><value>Vstupy sa zmenili. Spustite analýzu znova, aby sa skontrolovali aktuálne odkazy a možnosti.</value></data>
   <data name="StaleConsent" xml:space="preserve"><value>Súhlas so zápisom vypršal. Pred novým potvrdením znova overte cieľ.</value></data>
   <data name="Uncertain" xml:space="preserve"><value>Excel mohol zmeniť bunky. Ručne skontrolujte zošit. Tento zápis neopakujte. Počkajte na dokončenie operácie Excelu, potom panel zatvorte a znova otvorte. Vrátenie zmien nie je dostupné.</value></data>
   <data name="ValidationFailed" xml:space="preserve"><value>Chyby vstupu nájdete v technických podrobnostiach. Opravte ich a spustite analýzu znova.</value></data>
@@ -115,7 +115,7 @@
   <data name="SupplementaryOutputs" xml:space="preserve"><value>Doplnkové výstupy</value></data>
   <data name="IncludeDescriptive" xml:space="preserve"><value>Zahrnúť opisné štatistiky</value></data>
   <data name="IncludeBoxPlot" xml:space="preserve"><value>Pripraviť súhrn a údaje krabicového grafu</value></data>
-  <data name="PlotDataOnly" xml:space="preserve"><value>Údaje a geometria grafov sa pripravujú v spoločnej analýze. Táto verzia Office zapisuje iba tabuľky; grafy sa nevykresľujú.</value></data>
+  <data name="PlotDataOnly" xml:space="preserve"><value>Výsledok obsahuje pripravené údaje pre graf. Pre tento typ grafu nie je graf v hárku dostupný.</value></data>
   <data name="VarianceChecks" xml:space="preserve"><value>Testy rozptylu a homogenity</value></data>
   <data name="IncludeFligner" xml:space="preserve"><value>Zahrnúť Flignerov–Killeenov test</value></data>
   <data name="IncludeLevene" xml:space="preserve"><value>Zahrnúť Leveneho test so stredom v mediáne</value></data>
@@ -142,12 +142,13 @@
   <data name="CochranEligible" xml:space="preserve"><value>Načítané skupiny majú rovnaký počet pozorovaní. Numerickú dostupnosť uvádza spoločný test.</value></data>
   <data name="CochranUnequal" xml:space="preserve"><value>Cochranov C test vyžaduje rovnako veľké skupiny s aspoň dvoma pozorovaniami v každej skupine. Ostatné vybrané analýzy možno spustiť.</value></data>
   <data name="PlotDataAvailable" xml:space="preserve"><value>Údaje grafu sú dostupné; graf sa nevykreslil</value></data>
+  <data name="ChartPreviewAvailable" xml:space="preserve"><value>Náhľad grafu</value></data>
   <data name="PlotDataUnavailable" xml:space="preserve"><value>Údaje grafu sú nedostupné; graf sa nevykreslil</value></data>
   <data name="OptionsInvalid" xml:space="preserve"><value>Skontrolujte doplnkové možnosti a pred opätovným spustením znova vyberte neaktuálnu kontrolu.</value></data>
   <data name="SupplementaryAlphaInvalid" xml:space="preserve"><value>Dunnettove a Hsuove porovnania vyžadujú alfa od 0.000001 do 0.5. Ostatné možnosti zachovávajú svoje pravidlá pre alfa.</value></data>
   <data name="SelectBestDirection" xml:space="preserve"><value>Vyberte najvyšší alebo najnižší priemer ako najlepší</value></data>
   <data name="UndefinedOutput" xml:space="preserve"><value>Nedefinované hodnoty vo vybraných doplnkových výstupoch sa zapisujú ako označený diagnostický text, napríklad Undefined (NaN). Pôvodné typované chybové metadáta zostávajú v pripravenom výsledku; nejde o natívne chybové bunky Excelu.</value></data>
-  <data name="PlotGeometryAvailable" xml:space="preserve"><value>Úplná prenosná geometria je dostupná; graf sa nevykreslil.</value></data>
+  <data name="PlotGeometryAvailable" xml:space="preserve"><value>Úplná geometria grafu je dostupná.</value></data>
   <data name="PlotGeometryUnavailable" xml:space="preserve"><value>Úplné údaje grafu sú zachované; prenosná geometria je nedostupná. Graf sa nevykreslil.</value></data>
   <data name="DescriptiveStatisticsOptions" xml:space="preserve"><value>Opisné štatistiky</value></data>
   <data name="DescriptiveOptionsHint" xml:space="preserve"><value>Vyberte štatistiky v zobrazenom poradí. Predvolene sú vybrané všetky štatistiky, Shapirov–Wilkov test a údaje krabicového grafu. Hodnoty sa vypočítajú raz v spoločnej príprave súhrnu.</value></data>
@@ -159,7 +160,7 @@
   <data name="DescriptiveInputMinimum" xml:space="preserve"><value>Opisné štatistiky prijímajú jednu alebo viac premenných/skupín s aspoň jedným konečným číselným pozorovaním v každej skupine.</value></data>
   <data name="DescriptiveRawPreview" xml:space="preserve"><value>Pripravené hodnoty (pôvodná presnosť)</value></data>
   <data name="DescriptivePreviewBound" xml:space="preserve"><value>Náhľad zobrazuje najviac 32 riadkov a 9 stĺpcov. Zápis uloží celé pripravené tabuľky.</value></data>
-  <data name="DescriptiveBoxOnly" xml:space="preserve"><value>Údaje krabicového grafu sú uvedené vyššie. Žiadne bunky sa nezapíšu, pretože neboli vybrané štatistiky. Vykreslenie grafu v Office nie je dostupné.</value></data>
+  <data name="DescriptiveBoxOnly" xml:space="preserve"><value>Údaje krabicového grafu sú uvedené vyššie. Vyberte štatistiku, aby ste mohli zapísať výstup do hárka.</value></data>
   <data name="DescriptiveStatCount" xml:space="preserve"><value>Platné údaje (n)</value></data>
   <data name="DescriptiveStatMean" xml:space="preserve"><value>Priemer</value></data>
   <data name="DescriptiveStatMedian" xml:space="preserve"><value>Medián</value></data>
@@ -206,7 +207,7 @@
   <data name="MannWhitneyInvalid" xml:space="preserve"><value>Zadajte konečnú hodnotu alfa medzi nulou a jednotkou.</value></data>
   <data name="MannWhitneyFirst" xml:space="preserve"><value>Vzorka 1 / Skupina 1</value></data>
   <data name="MannWhitneySecond" xml:space="preserve"><value>Vzorka 2 / Skupina 2</value></data>
-  <data name="MannWhitneyHistogramData" xml:space="preserve"><value>Kompletné pripravené údaje porovnávacieho histogramu sú dostupné. Vykreslenie grafu v Office zostáva nedostupné.</value></data>
+  <data name="MannWhitneyHistogramData" xml:space="preserve"><value>Histogram zobrazuje percentuálny podiel každej skupiny v jednotlivých intervaloch merania. Prvá skupina je nad nulou a druhá pod nulou.</value></data>
   <data name="UnexpectedCells" xml:space="preserve"><value>Nečíselné vstupné bunky</value></data>
   <data name="UnexpectedCellsIgnore" xml:space="preserve"><value>Ignorovať nečíselné bunky</value></data>
   <data name="UnexpectedCellsWarn" xml:space="preserve"><value>Upozorniť na ignorované nečíselné bunky</value></data>
@@ -218,7 +219,7 @@
   <data name="UnavailableMethodsHint" xml:space="preserve"><value>Metódy označené „Not yet available“ nemožno v Office spustiť.</value></data>
   <data name="LongInputHint" xml:space="preserve"><value>Použite dva stĺpce v rovnakom hárku. Kategóriu a hodnotu zadajte v tom istom riadku.</value></data>
   <data name="GroupedInputMinimum" xml:space="preserve"><value>Minimálny počet skupín: {0}. Minimálny počet číselných pozorovaní na skupinu: {1}.</value></data>
-  <data name="RunHint" xml:space="preserve"><value>Pred spustením dokončite výber rozsahu. Analýza načíta aktuálne údaje.</value></data>
+  <data name="RunHint" xml:space="preserve"><value>Pred výpočtom sa skontrolujú aktuálne vstupy a možnosti. Ak si chcete vstupy najprv prezrieť, použite možnosť Overiť vstup.</value></data>
   <data name="CancelHint" xml:space="preserve"><value>Výpočet a odoslaný zápis do Excelu sa môžu dokončiť aj po zrušení.</value></data>
   <data name="InputValidated" xml:space="preserve"><value>Vstup je platný.</value></data>
   <data name="RawInputSummary" xml:space="preserve"><value>Načítaný vstup: {0} × {1}. Čísla {2}, prázdne bunky {3}, text {4}, logické hodnoty {5}, chyby Excelu {6}.</value></data>
@@ -440,10 +441,10 @@
   <data name="SizingValidating" xml:space="preserve"><value>Overujú sa parametre plánovania</value></data>
   <data name="SizingRun" xml:space="preserve"><value>Vypočítať veľkosť vzorky</value></data>
   <data name="SizingRunHint" xml:space="preserve"><value>Pred výpočtom overte parametre plánovania.</value></data>
-  <data name="SizingStale" xml:space="preserve"><value>Opäť overte aktuálne parametre plánovania.</value></data>
+  <data name="SizingStale" xml:space="preserve"><value>Spustite výpočet znova, aby sa skontrolovali aktuálne parametre plánovania.</value></data>
   <data name="SizingParameters" xml:space="preserve"><value>Parametre plánovania</value></data>
   <data name="SizingOutputCell" xml:space="preserve"><value>Počiatočná bunka výstupu (A1)</value></data>
-  <data name="SizingOutputHint" xml:space="preserve"><value>Pri bunke bez názvu hárka sa používa aktívny hárok. Ak chcete použiť iný hárok, uveďte jeho názov.</value></data>
+  <data name="SizingOutputHint" xml:space="preserve"><value>Pri bunke bez názvu sa použije hárok, ktorý je aktívny pri prvom priradení cieľa. Pre iný hárok uveďte názov alebo použite možnosť Vybrať výstupnú bunku.</value></data>
   <data name="SizingResultTable" xml:space="preserve"><value>Tabuľka plánovania veľkosti vzorky</value></data>
   <data name="AgreementSubject" xml:space="preserve"><value>Identifikátor subjektu (voliteľný pri jednoduchej analýze)</value></data>
   <data name="AgreementReferenceSd" xml:space="preserve"><value>Smerodajná odchýlka merania referencie X</value></data>
@@ -753,4 +754,77 @@
   <data name="ZipWorkerFailed" xml:space="preserve"><value>Výpočet ZIP bol prerušený. Skúste znova.</value></data>
   <data name="ZipFitHeld" xml:space="preserve"><value>Výsledok ZIP je pozastavený. Skontrolujte upozornenia modelu.</value></data>
   <data name="ZipConvergenceLimitation" xml:space="preserve"><value>Pri zle podmienených údajoch výpočet nemusí konvergovať alebo môže hlásiť konvergenciu aj pri nestabilných odhadoch. Pred vyvodením záverov skontrolujte upozornenia modelu a citlivosť odhadov.</value></data>
+  <data name="TwoByTwoRow1" xml:space="preserve"><value>Riadok 1</value></data>
+  <data name="TwoByTwoRow2" xml:space="preserve"><value>Riadok 2</value></data>
+  <data name="TwoByTwoColumn1" xml:space="preserve"><value>Stĺpec 1</value></data>
+  <data name="TwoByTwoColumn2" xml:space="preserve"><value>Stĺpec 2</value></data>
+  <data name="ChooseAnalysis" xml:space="preserve"><value>Vyberte analýzu</value></data>
+  <data name="AnalysisGroup" xml:space="preserve"><value>Skupina analýz</value></data>
+  <data name="SelectAnalysisGroup" xml:space="preserve"><value>Vyberte skupinu analýz</value></data>
+  <data name="StatisticalMethod" xml:space="preserve"><value>Štatistická metóda</value></data>
+  <data name="SelectStatisticalMethod" xml:space="preserve"><value>Vyberte štatistickú metódu</value></data>
+  <data name="MethodOptionsPrompt" xml:space="preserve"><value>Ak chcete upraviť možnosti, vyberte metódu.</value></data>
+  <data name="AnalysisSpecification" xml:space="preserve"><value>Nastavenie analýzy</value></data>
+  <data name="RunAnalysis" xml:space="preserve"><value>Spustiť analýzu</value></data>
+  <data name="CancelOperation" xml:space="preserve"><value>Zrušiť operáciu</value></data>
+  <data name="WriteResults" xml:space="preserve"><value>Zapísať výsledky</value></data>
+  <data name="WriteResultsHint" xml:space="preserve"><value>Pred zápisom sa skontroluje vybraný cieľ. Prepísanie obsadených buniek vyžaduje samostatný súhlas.</value></data>
+  <data name="OverwriteOutput" xml:space="preserve"><value>Prepísať obsadené cieľové bunky?</value></data>
+  <data name="OverwriteOutputHint" xml:space="preserve"><value>Voľba Áno znova skontroluje bunky a zapíše výsledky iba vtedy, ak sa plán a obsah nezmenili. Voľba Nie ponechá hárok bez zmien.</value></data>
+  <data name="AffectedCell" xml:space="preserve"><value>Bunka</value></data>
+  <data name="AffectedValue" xml:space="preserve"><value>Aktuálna hodnota</value></data>
+  <data name="AffectedFormula" xml:space="preserve"><value>Aktuálny vzorec</value></data>
+  <data name="DeclineOverwrite" xml:space="preserve"><value>Nie, ponechať existujúci obsah</value></data>
+  <data name="ApproveOverwrite" xml:space="preserve"><value>Áno, prepísať skontrolovaný obsah</value></data>
+  <data name="OutputDestination" xml:space="preserve"><value>Cieľ výstupu</value></data>
+  <data name="Destination" xml:space="preserve"><value>Cieľ</value></data>
+  <data name="ExistingWorksheet" xml:space="preserve"><value>Existujúci hárok</value></data>
+  <data name="NewWorksheet" xml:space="preserve"><value>Nový hárok</value></data>
+  <data name="NewWorkbookUnavailable" xml:space="preserve"><value>Nový zošit – nedostupný</value></data>
+  <data name="PickOutputCell" xml:space="preserve"><value>Vybrať výstupnú bunku</value></data>
+  <data name="OutputReferenceHint" xml:space="preserve"><value>Bunka bez názvu hárka smeruje na vstupný hárok. Ak chcete zvoliť iný hárok, uveďte jeho názov alebo použite možnosť Vybrať výstupnú bunku.</value></data>
+  <data name="NewWorksheetName" xml:space="preserve"><value>Názov nového hárka</value></data>
+  <data name="NewWorksheetCell" xml:space="preserve"><value>Počiatočná bunka na novom hárku (A1)</value></data>
+  <data name="NewWorksheetHint" xml:space="preserve"><value>Pri zápise vznikne nový hárok. Ak už názov existuje, pridá sa prvá dostupná kladná číselná prípona.</value></data>
+  <data name="WorksheetNameExists" xml:space="preserve"><value>Hárok „{0}“ už existuje.</value></data>
+  <data name="WorksheetNameCreated" xml:space="preserve"><value>Overený zápis vytvoril hárok „{0}“.</value></data>
+  <data name="WorksheetNameWillUse" xml:space="preserve"><value>Použije sa hárok „{0}“.</value></data>
+  <data name="WorksheetNameAllocated" xml:space="preserve"><value>Pridelený názov „{0}“. Pri ďalšom zápise sa dostupnosť overí znova.</value></data>
+  <data name="OutputCellInvalid" xml:space="preserve"><value>Zadajte jednu bunku vo formáte A1, napríklad B20. Pre iný existujúci hárok uveďte jeho názov.</value></data>
+  <data name="OutputSheetNameInvalid" xml:space="preserve"><value>Zadajte platný názov hárka Excelu s dĺžkou 1 až 31 znakov.</value></data>
+  <data name="OutputTimeBudget" xml:space="preserve"><value>Kontrola cieľa trvala príliš dlho. Overte cieľ a znova zvoľte Zapísať výsledky.</value></data>
+  <data name="ChartPlacementUnavailable" xml:space="preserve"><value>V tomto cieli nie je pre grafy bezpečné miesto. Vyberte inú výstupnú bunku alebo polohu grafov.</value></data>
+  <data name="ChartPlacement" xml:space="preserve"><value>Umiestnenie grafov</value></data>
+  <data name="ChartPlacementAuto" xml:space="preserve"><value>Automaticky</value></data>
+  <data name="ChartPlacementRight" xml:space="preserve"><value>Vpravo</value></data>
+  <data name="ChartPlacementBelow" xml:space="preserve"><value>Pod tabuľkami</value></data>
+  <data name="CaptureArmed" xml:space="preserve"><value>Výber je aktívny. V Exceli vyberte bunky a výber dokončite. Písaním sa výber ukončí.</value></data>
+  <data name="FinishSelection" xml:space="preserve"><value>Dokončiť výber</value></data>
+  <data name="CancelSelection" xml:space="preserve"><value>Zrušiť výber</value></data>
+  <data name="CaptureSelectedRange" xml:space="preserve"><value>Použiť vybratý rozsah</value></data>
+  <data name="CaptureUnavailable" xml:space="preserve"><value>Sledovanie výberu nie je dostupné. Použite aktuálny výber alebo zadajte odkaz s názvom hárka.</value></data>
+  <data name="InputRangeInvalid" xml:space="preserve"><value>Zadajte jeden odkaz vo formáte A1 s názvom hárka. Viac oblastí a externé zošity nie sú dostupné.</value></data>
+  <data name="ConfirmEmptyOutput" xml:space="preserve"><value>Zapísať do prázdneho cieľa?</value></data>
+  <data name="DismissOutputPreview" xml:space="preserve"><value>Zrušiť zápis</value></data>
+  <data name="OutputPreviewTarget" xml:space="preserve"><value>Hárok „{0}“, počiatočná bunka {1}.</value></data>
+  <data name="TableOutputGeometry" xml:space="preserve"><value>{0} tabuliek, riadky {1}–{2}, stĺpce {3}–{4}</value></data>
+  <data name="PlotOutputGeometry" xml:space="preserve"><value>{0} grafov, riadky {1}–{2}, stĺpce {3}–{4}</value></data>
+  <data name="ChartDataOutputGeometry" xml:space="preserve"><value>{0} oblastí s údajmi grafov, riadky {1}–{2}, stĺpce {3}–{4}</value></data>
+  <data name="NoOutputCells" xml:space="preserve"><value>Bez výstupu do buniek</value></data>
+  <data name="AnalysisWorkerStartup" xml:space="preserve"><value>Výpočet na pozadí sa nepodarilo spustiť. Skúste ho znova alebo obnovte pracovnú tablu.</value></data>
+  <data name="AnalysisWorkerFailure" xml:space="preserve"><value>Výpočet na pozadí neposkytol použiteľný výsledok. Skúste ho znova alebo obnovte pracovnú tablu.</value></data>
+  <data name="AnalysisWorkerTimeout" xml:space="preserve"><value>Výpočet na pozadí prekročil časový limit. Zmenšite rozsah údajov alebo počet opakovaní simulácie a skúste znova.</value></data>
+  <data name="blocks.options" xml:space="preserve"><value>Pre hlavičky meraní zvoľte Povinné alebo Bez hlavičiek a zadajte platné nastavenia pre úplné bloky.</value></data>
+  <data name="blocks.treatments" xml:space="preserve"><value>Vyberte dostatočný počet stĺpcov s meraniami.</value></data>
+  <data name="blocks.header" xml:space="preserve"><value>Do bunky hlavičky merania zadajte textový názov.</value></data>
+  <data name="blocks.names" xml:space="preserve"><value>Názvy meraní musia zodpovedať vybratým stĺpcom.</value></data>
+  <data name="blocks.duplicate-name" xml:space="preserve"><value>Použite odlišné názvy meraní.</value></data>
+  <data name="blocks.numeric" xml:space="preserve"><value>Do tejto bunky zadajte povolené konečné číslo.</value></data>
+  <data name="blocks.incomplete" xml:space="preserve"><value>Doplňte chýbajúce merania v tomto riadku.</value></data>
+  <data name="blocks.incomplete-skipped" xml:space="preserve"><value>Riadok subjektu bol vynechaný pre chýbajúce meranie.</value></data>
+  <data name="blocks.too-few" xml:space="preserve"><value>Vyberte viac úplných riadkov subjektov.</value></data>
+  <data name="HeaderMode" xml:space="preserve"><value>Režim hlavičiek</value></data>
+  <data name="RequiredHeaders" xml:space="preserve"><value>Povinné</value></data>
+  <data name="NoHeaders" xml:space="preserve"><value>Bez hlavičiek</value></data>
+  <data name="AutoHeaders" xml:space="preserve"><value>Automaticky – odmietnuť nejednoznačné</value></data>
 </root>

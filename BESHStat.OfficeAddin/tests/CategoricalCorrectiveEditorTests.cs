@@ -38,15 +38,16 @@ public sealed class CategoricalCorrectiveEditorTests
         await renderer.Event("id", "proportions-margin", "oninput", new ChangeEventArgs { Value = ".3" });
         await renderer.Event("id", "proportions-r1", "oninput", new ChangeEventArgs { Value = "0" });
         await renderer.Event("id", "proportions-r2", "oninput", new ChangeEventArgs { Value = "1" });
-        await renderer.ClickText("Validate input");
         await renderer.ClickText("Run analysis");
-        await renderer.ClickText("Inspect output destination");
+        await renderer.ClickText("Write results");
         Assert.IsTrue(renderer.Has("text", "Write inspected results"));
         Assert.AreEqual(0, workbook.Writes);
         await renderer.Event("id", "proportions-margin", "oninput", new ChangeEventArgs { Value = ".2" });
-        StringAssert.Contains((string)renderer.Attribute("id", "operation-message", "text")!, "Validate again");
+        StringAssert.Contains((string)renderer.Attribute("id", "operation-message", "text")!, "Run again");
         Assert.IsFalse(renderer.Has("text", "Write inspected results"));
         Assert.AreEqual(0, workbook.Writes);
+        await renderer.ClickText("Run analysis");
+        Assert.IsTrue(renderer.Has("text", "Write results"));
     }
 
     private sealed class Ready : IOfficeHostReadiness

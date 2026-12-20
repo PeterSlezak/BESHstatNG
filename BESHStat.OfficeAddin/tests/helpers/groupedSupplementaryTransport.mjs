@@ -194,7 +194,8 @@ for (const table of plan.tables) {
 }
 for (const [key, value] of before) if (!output.has(key)) assert.deepEqual(x.cells.get(key), value, "Nonoutput cell changed");
 for (const key of x.fonts.keys()) assert.ok(output.has(key), "Presentation touched an unapproved cell");
-assert.equal(x.state.listenerCount(), 0);
+assert.ok(x.state.listenerCount() > 0, "A verified write must retain observation of the original source.");
 await writer.dispose();
+assert.equal(x.state.listenerCount(), 0);
 assert.equal(JSON.stringify(plan), capturedPlan, "Prepared typed transport changed during writing");
 process.stdout.write(JSON.stringify({ status: "PASS", tables: plan.tables.length, cells: count, destination: plan.target.destination }) + "\n");

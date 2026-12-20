@@ -1,3 +1,4 @@
+@inject OfficeStrings Text
 <div class="range-reference" aria-busy="@State.Busy.ToString().ToLowerInvariant()">
     <label for="@Id">@Label</label>
     <input @ref="textbox" id="@Id" type="text" spellcheck="false" autocomplete="off" maxlength="1024" value="@State.Text"
@@ -5,20 +6,20 @@
            aria-describedby="@(Id + "-status")" @oninput="e => State.Edit(e.Value as string ?? string.Empty)" />
     @if (State.Armed)
     {
-        <p role="status">Selection capture is armed. Select or drag cells in Excel, then finish. Typing stops capture.</p>
-        <button type="button" disabled="@(Disabled || State.Busy)" @onclick="Finish">Finish selection</button>
-        <button type="button" disabled="@(Disabled || State.Busy)" @onclick="Cancel">Cancel selection</button>
+        <p role="status">@Text["CaptureArmed"]</p>
+        <button type="button" disabled="@(Disabled || State.Busy)" @onclick="Finish">@Text["FinishSelection"]</button>
+        <button type="button" disabled="@(Disabled || State.Busy)" @onclick="Cancel">@Text["CancelSelection"]</button>
     }
     else
     {
         <button type="button" disabled="@(Disabled || !HostAvailable || State.Busy)" @onclick="State.ArmAsync">@PickLabel</button>
-        <button type="button" disabled="@(Disabled || !HostAvailable || State.Busy)" @onclick="State.CaptureAsync">Capture selected range</button>
+        <button type="button" disabled="@(Disabled || !HostAvailable || State.Busy)" @onclick="State.CaptureAsync">@Text["CaptureSelectedRange"]</button>
     }
     <p id="@(Id + "-status")" role="status"><code>@State.Code</code>
         @if (State.Code == "range.capture-unavailable" || State.Code == "office.unavailable")
-        { <span>Event capture is unavailable. Use explicit capture or type a qualified reference.</span> }
+        { <span>@Text["CaptureUnavailable"]</span> }
         @if (State.Code == "input.invalid-reference")
-        { <span>Enter one worksheet-qualified A1 reference. Multiple areas and external workbooks are unavailable. Output requires one cell.</span> }
+        { <span>@Text[SingleCell ? "OutputCellInvalid" : "InputRangeInvalid"]</span> }
         @if (State.Code == "input.invalid-selection")
         { <span>Select one contiguous range for this field. Multiple areas are unavailable; long-format roles each require one column.</span> }
         @if (State.Code == "output.mutation-uncertain")

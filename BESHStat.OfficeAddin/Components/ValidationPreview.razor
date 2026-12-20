@@ -59,7 +59,7 @@
                         ? Text.Format("BlockedWorksheetRow", issue.WorksheetRow) : Text["UnknownCoordinate"];
                 <li><code>@issue.Code</code> · @Text["InputSeverity" + issue.Severity] · @issue.Field ·
                     @Text.Format("InputIssueLocation", issue.SelectedRow, issue.SelectedColumn, location)
-                    @if (issue.Message is { Length: > 0 } message) { <span> · @Text.GeeIssue(issue.Code, message)</span> }</li>
+                    @if (issue.Message is { Length: > 0 } message) { <span> · @Text.InputIssueMessage(issue.Code, message)</span> }</li>
             }
         </ul>
         @if (preview.Issues.Count > IssueLimit)

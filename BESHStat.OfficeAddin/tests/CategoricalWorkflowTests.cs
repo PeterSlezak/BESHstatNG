@@ -8,6 +8,40 @@ namespace BESHStat.OfficeAddin.Tests;
 [TestClass]
 public sealed class CategoricalWorkflowTests
 {
+    [TestMethod]
+    public void TwoByTwoEnteredAndWorksheetCountsKeepTheSameRiskOrientation()
+    {
+        using var draft = new TwoByTwoOptionDraft(new()) { A = "12", B = "3", C = "5", D = "20" };
+        var source = SpecificationBuilderTests.Source([12, 3], [5, 20]);
+        var entered = draft.Admit(null, SpreadsheetHeaderMode.None, default);
+        draft.WorksheetCounts = true;
+        var worksheet = draft.Admit(source, SpreadsheetHeaderMode.None, default);
+        Assert.IsTrue(entered.Valid);
+        Assert.IsTrue(worksheet.Valid);
+        var options = (TwoByTwoAnalysisOptions)draft.Snapshot();
+        foreach (var admission in new[] { entered, worksheet })
+        {
+            var input = (PreparedContingencyInput)admission.Input!;
+            var counts = input.Table.Counts;
+            CollectionAssert.AreEqual(new long[] { 12, 3 }, counts[0]);
+            CollectionAssert.AreEqual(new long[] { 5, 20 }, counts[1]);
+            var intervals = TwoByTwoApplicationService.Run(input, options, default).Intervals;
+            Assert.IsTrue(intervals.Any(i => i.Available && Math.Abs(i.Estimate - (12.0 / 17) / (3.0 / 23)) < 1E-12));
+        }
+    }
+
+    [DataTestMethod]
+    [DataRow("0", "3", "5", "20", true)]
+    [DataRow("0", "0", "0", "0", false)]
+    [DataRow("", "3", "5", "20", false)]
+    [DataRow("-1", "3", "5", "20", false)]
+    [DataRow("1.5", "3", "5", "20", false)]
+    public void TwoByTwoEnteredAdmissionPreservesCountRules(string a, string b, string c, string d, bool valid)
+    {
+        using var draft = new TwoByTwoOptionDraft(new()) { A = a, B = b, C = c, D = d };
+        Assert.AreEqual(valid, draft.Admit(null, SpreadsheetHeaderMode.None, default).Valid);
+    }
+
     private static SpreadsheetRangeData Source(string method) => method == AnalysisIds.MantelHaenszel
         ? SpecificationBuilderTests.Source([8, 2], [4, 6], [3, 5], [2, 10])
         : SpecificationBuilderTests.Source([4, 2, 1], [3, 4, 3], [2, 3, 7]);
@@ -47,17 +81,14 @@ public sealed class CategoricalWorkflowTests
         var workbook = new AnalysisPilotTests.Workbook(source);
         await using var state = new AnalysisPilotState(descriptor, draft, workbook, host);
         if (!draft.EnteredInput) state.InputReference.Edit(SpreadsheetRangeReference.FromAddress(source.Address, source.WorksheetName).QualifiedAddress);
-        Assert.IsFalse(state.CanRun);
+        Assert.IsTrue(state.CanRun);
         await state.RunAsync();
-        Assert.AreEqual(0, workbook.Reads);
-        await state.ValidateAsync();
+        Assert.AreEqual("analysis.completed", state.Code);
         Assert.IsTrue(state.CanRun, state.Code);
         Assert.AreEqual(draft.EnteredInput ? 1 : 0, host.EnteredPins);
         Assert.AreEqual(draft.EnteredInput ? 0 : 1, workbook.Reads);
         var admitted = state.PreparedCategoricalInput;
         Assert.IsNotNull(admitted);
-        await state.RunAsync();
-        Assert.AreEqual("analysis.completed", state.Code);
         Assert.AreSame(admitted, state.PreparedCategoricalInput);
         Assert.AreEqual(draft.EnteredInput ? 0 : 1, workbook.Reads);
         var document = state.PreparedDocument!;
@@ -112,10 +143,10 @@ public sealed class CategoricalWorkflowTests
         if (!draft.EnteredInput) state.InputReference.Edit(SpreadsheetRangeReference.FromAddress(wrong.Address, wrong.WorksheetName).QualifiedAddress);
         if (draft is TwoByTwoOptionDraft table) table.A = "-1";
         if (draft is ProportionsOptionDraft rates) rates.Total = "0";
-        await state.ValidateAsync();
+        await state.RunAsync();
         Assert.AreEqual("input.validation-failed", state.Code);
         Assert.IsTrue(state.Preview!.Issues.Any(issue => issue.Severity == SpreadsheetValidationSeverity.Error));
-        Assert.IsFalse(state.CanRun);
+        Assert.IsNull(state.PreparedDocument);
         Assert.IsFalse(state.CanWrite);
         Assert.AreEqual(0, host.Pins + host.EnteredPins);
         Assert.AreEqual(0, workbook.Writes);
@@ -144,7 +175,7 @@ public sealed class CategoricalWorkflowTests
         await state.WriteAsync(true);
         Assert.AreEqual("output.consent-stale", state.Code);
         Assert.IsTrue(state.CategoricalInputRequiresRevalidation);
-        StringAssert.Contains(state.Guidance, "Validate again");
+        StringAssert.Contains(state.Guidance, "Run again");
         Assert.AreEqual(0, workbook.Writes);
         Assert.IsNull(state.Inspection);
     }
@@ -268,10 +299,10 @@ public sealed class CategoricalWorkflowTests
         using var text = new OfficeStrings(new OfficePreferenceTests.Browser("sk-SK"), session);
         await session.SaveAsync(session.Effective, sessionOnly: true, forceEnglish: false);
         await text.InitializeAsync();
-        Assert.AreEqual("Vstupy sa zmenili. Pred spustením analýzy ich znova overte.", text.ActionMessage("input.preview-stale", true));
+        Assert.AreEqual("Vstupy sa zmenili. Spustite analýzu znova, aby sa skontrolovali aktuálne odkazy a možnosti.", text.ActionMessage("input.preview-stale", true));
         StringAssert.Contains(text.ActionMessage("input.preview-stale"), "Spustite analýzu znova");
         await session.SaveAsync(session.Effective, sessionOnly: true, forceEnglish: true);
-        Assert.AreEqual("The inputs have changed. Validate again before running the analysis.", text.ActionMessage("output.consent-stale", true));
+        Assert.AreEqual("The inputs have changed. Run again to check the current references and options.", text.ActionMessage("output.consent-stale", true));
         StringAssert.Contains(text.ActionMessage("input.preview-stale"), "Run again");
         StringAssert.Contains(text.ActionMessage("output.consent-stale"), "Check the destination");
     }

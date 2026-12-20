@@ -32,6 +32,11 @@ selects a refitted normal Monte Carlo reference and 9,999 replicates by default
 deviation, initially 0 and 1. Alpha follows the effective global setting until
 overridden. Reset restores these choices and the inherited alpha.
 
+Select **Run analysis** to validate the input and calculate the selected tests.
+With KS enabled, Office runs the combined analysis in a background worker.
+**Cancel operation** stops that run and keeps the inputs available for retry.
+For slow simulations, use 1,999 replicates or select fewer observations.
+
 Excel blanks remain missing. Office uses the global [numeric observation
 preference](../global-settings.md#non-numeric-input-cells-in-office) for text,
 Boolean values and Excel errors in observation cells. A genuine number with a
@@ -44,9 +49,11 @@ and text IDs can have the same displayed label while forming separate groups.
 Direct numerical inputs may have unknown or partial worksheet locations.
 
 Review the output and use **Write results** for the current worksheet or a new
-worksheet. The Office task pane can prepare box and KS plot geometry and report
-its availability. Office chart insertion is pending Phase 10. Normal Q–Q and
-detrended Q–Q use observed values on X and normal scores or score deviations on Y.
+worksheet. Office can add up to three supplementary plots to the worksheet.
+The KS chart uses an editable XY scatter with straight lines on compatible hosts.
+The empirical steps and stored reference and separation lines use the original
+numeric X coordinates. Box plots and KS image fallback use the prepared geometry.
+Normal Q–Q and detrended Q–Q use observed values on X and normal scores or score deviations on Y.
 See [Normal Plot](normal-plot.md) for interpreting these checks. A saved KS
 plot map can contain only members of that plot's stored original sample.
 A plot with no stored sample has no worksheet locations in its portable map.

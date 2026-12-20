@@ -12,6 +12,10 @@ public interface IGeeBackgroundExecution
         Task.FromResult(new GeeBackgroundResult("gee.worker.startup"));
     Task<GeeBackgroundResult> RunBasicRegressionAsync(string snapshot, CancellationToken cancellation) =>
         Task.FromResult(new GeeBackgroundResult("gee.worker.startup"));
+    Task<GeeBackgroundResult> RunNormalityAsync(string snapshot, CancellationToken cancellation) =>
+        Task.FromResult(new GeeBackgroundResult("gee.worker.startup"));
+    Task<GeeBackgroundResult> RunBlockedAsync(string snapshot, CancellationToken cancellation) =>
+        Task.FromResult(new GeeBackgroundResult("gee.worker.startup"));
 }
 
 public sealed record GeeBackgroundResult(string Code, OutputDocument? Document = null);
@@ -30,6 +34,10 @@ internal sealed class GeeBackgroundExecution(IServiceProvider services) : IGeeBa
         RunWorkerAsync(snapshot, "categorical-logit", cancellation);
     public Task<GeeBackgroundResult> RunBasicRegressionAsync(string snapshot, CancellationToken cancellation) =>
         RunWorkerAsync(snapshot, "basic-regression", cancellation);
+    public Task<GeeBackgroundResult> RunNormalityAsync(string snapshot, CancellationToken cancellation) =>
+        RunWorkerAsync(snapshot, "normality", cancellation);
+    public Task<GeeBackgroundResult> RunBlockedAsync(string snapshot, CancellationToken cancellation) =>
+        RunWorkerAsync(snapshot, "blocked", cancellation);
 
     private async Task<GeeBackgroundResult> RunWorkerAsync(string snapshot, string workflow, CancellationToken cancellation)
     {
@@ -78,8 +86,8 @@ internal sealed class GeeBackgroundExecution(IServiceProvider services) : IGeeBa
         catch (Exception) { return new("gee.worker.execution"); }
         finally
         {
-            if (currentId == id) currentId = null;
             await CancelWorkerAsync(module, id);
+            if (currentId == id) currentId = null;
         }
     }
 

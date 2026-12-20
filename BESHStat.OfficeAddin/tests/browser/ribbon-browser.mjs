@@ -60,8 +60,10 @@ try{
     assert.equal(await evaluate("getComputedStyle(document.querySelector('.workspace-header h1')).position==='absolute'"),true);
     summary.stage='manifest';
     const manifest=readFileSync(new URL('../../manifest-dev.xml',import.meta.url),'utf8');
-    const counts=await evaluate(`(()=>{const doc=new DOMParser().parseFromString(${JSON.stringify(manifest)},'text/xml');const items=[...doc.getElementsByTagNameNS('*','Item')];return {items:items.length,disabled:items.filter(i=>i.getElementsByTagNameNS('*','Enabled')[0]?.textContent==='false').length,menus:[...doc.getElementsByTagNameNS('*','Control')].filter(c=>c.getAttributeNS('http://www.w3.org/2001/XMLSchema-instance','type')==='Menu').length};})()`);
-    assert.deepEqual(counts,{items:79,disabled:77,menus:12});summary.manifest=counts;
+    const surface=await evaluate(`(()=>{const doc=new DOMParser().parseFromString(${JSON.stringify(manifest)},'text/xml');return {groups:doc.getElementsByTagNameNS('*','Group').length,controls:[...doc.getElementsByTagNameNS('*','Control')].map(control=>control.id),actions:[...doc.getElementsByTagNameNS('*','FunctionName')].map(action=>action.textContent)};})()`);
+    assert.deepEqual(surface,{groups:1,controls:['Besh.Open','Besh.btn00_1About','Besh.btn00_2Help','Besh.btn00_3Settings','Besh.btn00_4logShow'],actions:['BeshAbout','BeshHelp','BeshSettings','BeshLog']});
+    for (const action of surface.actions) assert.equal(await evaluate(`typeof __commands[${JSON.stringify(action)}]`),'function');
+    summary.manifest=surface;
     summary.stage='anova';assert.equal(await action('BeshAnova'),'command.navigated');await wait("document.querySelector('#analysis-method').value==='anova.oneway'");
     await change('analysis-alpha','0.125');assert.equal(await action('BeshAnova'),'command.navigated');assert.equal(await evaluate("document.querySelector('#analysis-alpha').value"),'0.125');
     assert.equal(await evaluate('__pilotFake.state.runs'),0);assert.equal(await evaluate('__pilotFake.state.mutations'),0);

@@ -215,7 +215,7 @@ public sealed class LinearModelWorkflowTests
             state.ValidatedLinearModel!.Model.DesignMatrix.Cast<double>().ToArray());
         source.Rows[2][2] = SpreadsheetCellValue.NumberCell(0);
         await state.ValidateAsync();
-        Assert.IsFalse(state.CanRun);
+        Assert.IsFalse(state.Preview!.Valid);
         Assert.IsTrue(state.Preview!.Issues.Any(issue => issue.Code == "model.weight-positive" && issue.WorksheetRow == 5));
     }
 
@@ -231,7 +231,7 @@ public sealed class LinearModelWorkflowTests
         draft.Specification.ManualFormula = true;
         draft.Specification.FormulaText = formula;
         await state.ValidateAsync();
-        Assert.AreEqual(expectSuccess, state.CanRun, $"{state.Code} {string.Join(" | ", state.Preview?.Issues.Select(i => i.Message) ?? [])}");
+        Assert.AreEqual(expectSuccess, state.Preview?.Valid == true && state.Current, $"{state.Code} {string.Join(" | ", state.Preview?.Issues.Select(i => i.Message) ?? [])}");
     }
 
     private static SpreadsheetRangeData Factorial() => SpecificationBuilderTests.Source(

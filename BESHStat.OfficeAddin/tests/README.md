@@ -2,10 +2,10 @@
 
 This folder validates the development [`BESHStat.OfficeAddin`](../README.md) through several complementary layers:
 
-- `OfficeAddin.Tests.csproj` and the C# test sources exercise linked production services, lifecycle contracts, navigation, Razor-component bindings, specification previews, global options/locale changes, Ribbon dispatch and guarded output behavior on **.NET 10**.
+- `OfficeAddin.Tests.csproj` and the C# test sources exercise linked production services, lifecycle contracts, navigation, Razor-component bindings, global options/locale changes, ribbon dispatch and guarded output on **.NET 10**. The test-only [specification fixture](fixtures/ModelSpecificationEditor.razor) exercises the shared preview builders.
 - The managed suite includes the five registered analysis workflows, native-style defaults, numeric observation admission, stale-source/output retirement, read-only blocked/categorical/agreement preparation and the 13 `SampleSizePlanningStateTests` executions added in 05.08. Scalar preparation is tested without worksheet/plan/write calls; it is not a public sample-size UI.
 - `*.test.mjs` use Node's built-in test runner to exercise Office JavaScript adapters, diagnostics, workbook/whole-column acquisition, physical-row matching, persisted preferences, command routing, presentation readback and production writer/consent paths.
-- `browser/*.mjs` are **opt-in** isolated-Edge scenarios running real WASM/Blazor with simulated Office interfaces, not an authenticated Excel workbook. The suite includes simulations for the four-tab workspace, specification builders, settings, Help and Ribbon navigation.
+- `browser/*.mjs` are **opt-in** isolated Chromium or Edge scenarios running real WASM/Blazor with simulated Office interfaces. `specification-builder-browser.mjs` verifies that the production pane exposes all 46 available analyses and checks 2×2 orientation, keyboard order, localizations and direct Run and Write. It accepts `BESH_OFFICE_CDP`, `BESH_OFFICE_URL` and `BESH_OFFICE_EVIDENCE` overrides.
 
 From the repository root, with the .NET 10 SDK and restored dependencies:
 

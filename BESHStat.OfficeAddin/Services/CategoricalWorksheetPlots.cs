@@ -79,7 +79,14 @@ internal static class CategoricalWorksheetPlots
         }
         svg.Append("</svg>");
         var description = string.IsNullOrWhiteSpace(artifact.Description) ? plot.Title : artifact.Description;
-        return new(artifact.Id, artifact.Caption, description, svg.ToString(), width, height);
+        return new(artifact.Id, artifact.Caption, description, svg.ToString(), width, height)
+        {
+            Scatter = plot.Logarithmic ? null : new(plot.XAxisTitle, plot.YAxisTitle, plot.XMinimum, plot.XMaximum,
+                plot.YMinimum, plot.YMaximum, plot.Series
+                    .Select(series => new NativeWorksheetSeries(series.Name, series.XValues, series.YValues,
+                        "#" + series.Color.ToString("X6", CultureInfo.InvariantCulture), series.Connect, series.Markers, series.Dashed))
+                    .ToArray()) { HideY = true, XMajor = plot.XMajorUnit, YMajor = plot.YMajorUnit }
+        };
     }
 
     private static string ArtifactAxisLabel(OutputPlotArtifact artifact, StatisticalPlotSpec plot) =>

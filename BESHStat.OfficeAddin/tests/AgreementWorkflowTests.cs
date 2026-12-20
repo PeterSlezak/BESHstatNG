@@ -114,8 +114,8 @@ public sealed class AgreementWorkflowTests
             var workbook = new AnalysisPilotTests.Workbook(sources[0]);
             await using var state = new AnalysisPilotState(descriptor, draft, workbook, SourceHost(sources, paired: true));
             SetReferences(state, sources, paired: true);
-            await state.ValidateAsync();
-            Assert.IsFalse(state.CanRun);
+            await state.RunAsync();
+            Assert.IsNull(state.PreparedDocument);
             await state.InspectAsync();
             await state.WriteResultsAsync();
             Assert.AreEqual(0, workbook.Writes);
@@ -394,11 +394,9 @@ public sealed class AgreementWorkflowTests
         var workbook = new AnalysisPilotTests.Workbook(sources[0]);
         await using var state = new AnalysisPilotState(descriptor, draft, workbook, host);
         SetReferences(state, sources, paired: true);
-        Assert.IsFalse(state.CanRun);
+        Assert.IsTrue(state.CanRun);
         await state.RunAsync();
-        Assert.AreEqual(0, host.AgreementReads);
-        await state.ValidateAsync();
-        Assert.IsTrue(state.CanRun, state.Code);
+        Assert.AreEqual("analysis.completed", state.Code);
         var admitted = (PreparedAgreementPairs)state.PreparedAgreementInput!;
         Assert.AreEqual("X", admitted.ReferenceName);
         Assert.AreEqual("Y", admitted.TestName);
@@ -408,8 +406,6 @@ public sealed class AgreementWorkflowTests
         Assert.AreEqual(9, admitted.Pairs[0].Test.Origin.WorksheetColumn);
         Assert.AreEqual("verified-Office-workbook", admitted.Pairs[0].Test.Origin.WorkbookId);
         if (grouped) Assert.AreEqual(5, admitted.Pairs[0].Key.Origin.WorksheetColumn);
-        await state.RunAsync();
-        Assert.AreEqual("analysis.completed", state.Code);
         Assert.AreSame(admitted, state.PreparedAgreementInput);
         Assert.AreEqual(0, workbook.Reads);
         Assert.AreEqual(1, host.AgreementReads);
@@ -633,10 +629,9 @@ public sealed class AgreementWorkflowTests
         var previousWrites = workbook.Writes;
         await state.WriteResultsAsync();
         Assert.AreEqual(previousWrites, workbook.Writes);
-        await state.InspectAsync();
+        Assert.IsTrue(state.ShowsEmptyConfirmation);
         Assert.IsTrue(state.CanWrite, state.Code);
-        Assert.AreEqual(previousWrites, workbook.Writes);
-        await state.WriteResultsAsync();
+        await state.WriteAsync();
         Assert.AreEqual(OutputWriteState.Completed, state.WriteOutcome!.State);
         Assert.AreEqual(previousWrites + 1, workbook.Writes);
         await state.WriteResultsAsync();

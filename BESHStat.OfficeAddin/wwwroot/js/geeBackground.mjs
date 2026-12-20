@@ -2,9 +2,10 @@ const version = 1;
 const requestLimit = 24 * 1024 * 1024;
 const documentLimit = 8 * 1024 * 1024;
 const workerErrors = new Set(['gee.worker.protocol', 'gee.worker.version', 'gee.worker.startup', 'gee.worker.execution']);
+const workflows = new Set(['gee', 'categorical-logit', 'basic-regression', 'normality', 'blocked']);
 
 export function createGeeBackground(createWorker = () => new Worker(new URL('./geeWorker.mjs', import.meta.url),
-    { type: 'module', name: 'beshstat-gee' }), timeoutMs = 30000) {
+    { type: 'module', name: 'beshstat-gee' }), timeoutMs = 30000, normalityTimeoutMs = 180000) {
     let active;
 
     function stop(run, code, document) {
@@ -22,7 +23,7 @@ export function createGeeBackground(createWorker = () => new Worker(new URL('./g
         if (active) return Promise.resolve({ code: 'gee.worker.busy' });
         if (typeof id !== 'string' || !/^[0-9a-f]{32}$/.test(id) || typeof build !== 'string' || build.length > 128 ||
             typeof request !== 'string' || request.length < 1 || request.length > requestLimit ||
-            (workflow !== 'gee' && workflow !== 'categorical-logit' && workflow !== 'basic-regression'))
+            !workflows.has(workflow))
             return Promise.resolve({ code: 'gee.worker.protocol' });
 
         return new Promise(complete => {
@@ -66,7 +67,8 @@ export function createGeeBackground(createWorker = () => new Worker(new URL('./g
             worker.addEventListener('message', run.receive);
             worker.addEventListener('error', run.error);
             worker.addEventListener('messageerror', run.invalid);
-            run.timer = setTimeout(() => stop(run, 'gee.worker.timeout'), timeoutMs);
+            run.timer = setTimeout(() => stop(run, 'gee.worker.timeout'),
+                workflow === 'normality' ? normalityTimeoutMs : timeoutMs);
             try { worker.postMessage({ version, id, build, request, workflow }); }
             catch { stop(run, 'gee.worker.protocol'); }
         });

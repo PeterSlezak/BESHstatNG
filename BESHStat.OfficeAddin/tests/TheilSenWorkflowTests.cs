@@ -24,13 +24,12 @@ public sealed class TheilSenWorkflowTests
         using var draft = new TheilSenOptionDraft(new(alpha, true, SpreadsheetHeaderMode.Required));
         await using var state = new AnalysisPilotState(Descriptor, draft, workbook, host);
         PairedTTestWorkflowTests.SetReferences(state, sources);
-        Assert.IsFalse(state.CanRun);
-        await state.ValidateAsync();
+        Assert.IsTrue(state.CanRun);
+        await state.RunAsync();
         Assert.IsTrue(state.CanRun, state.Code);
         Assert.AreEqual(count, state.Preview!.Paired!.Admitted);
         Assert.AreEqual(0, workbook.Reads);
         Assert.AreEqual(0, workbook.Writes);
-        await state.RunAsync();
         Assert.AreEqual("analysis.completed", state.Code);
         var plot = state.Plots.Single();
         var prepared = plot.Data!.ScatterGeometry;
@@ -102,7 +101,8 @@ public sealed class TheilSenWorkflowTests
         await state.ValidateAsync();
         Assert.IsFalse(state.Preview!.Valid);
         StringAssert.Contains(state.Preview.Issues.First(issue => issue.Message is not null).Message!, "distinct");
-        Assert.IsFalse(state.CanRun);
+        await state.RunAsync();
+        Assert.IsNull(state.PreparedDocument);
         Assert.IsFalse(state.CanInspect);
         Assert.AreEqual(0, workbook.Writes);
     }

@@ -27,6 +27,40 @@ public sealed class OfficeCommandTests
         public Task<BESHStat.OfficeAddin.Infrastructure.HostStatus> InitializeAsync(CancellationToken cancellationToken=default,bool retry=false) => Task.FromResult(new BESHStat.OfficeAddin.Infrastructure.HostStatus(BESHStat.OfficeAddin.Infrastructure.HostState.Excel,"office.excel-ready","OfficeOnline"));
         public ValueTask DisposeAsync()=>ValueTask.CompletedTask;
     }
+
+    [DataTestMethod]
+    [DataRow("en-US", "Column 1", "Row 1")]
+    [DataRow("sk-SK", "Stĺpec 1", "Riadok 1")]
+    public async Task TwoByTwoEditorKeepsLabeledCountCellsInTwoSemanticRows(string locale, string column, string row)
+    {
+        var storage = new Storage { Saved = PreferenceSnapshot.Defaults().ToData(), SavedForceEnglish = false };
+        await using var services = AnalysisComponentTests.Services()
+            .AddSingleton<IOfficeWorkspaceBrowser>(new Browser(locale)).AddSingleton<IOfficePreferenceStorage>(storage).BuildServiceProvider();
+        await services.GetRequiredService<OfficeStrings>().InitializeAsync();
+        await using var renderer = new HtmlRenderer(services, services.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>());
+        using var draft = new TwoByTwoOptionDraft(new()) { A = "12", B = "3", C = "5", D = "20" };
+        var html = await renderer.Dispatcher.InvokeAsync(async () =>
+            (await renderer.RenderComponentAsync<BESHStat.OfficeAddin.Components.OptionEditors.TwoByTwoEditor>(
+                ParameterView.FromDictionary(new Dictionary<string, object?> { ["Draft"] = draft }))).ToHtmlString());
+        var table = XDocument.Parse(html[html.IndexOf("<table", StringComparison.Ordinal)..(html.IndexOf("</table>", StringComparison.Ordinal) + 8)]).Root!;
+        Assert.AreEqual(column, table.Descendants("th").First().Value);
+        var rows = table.Element("tbody")!.Elements("tr").ToArray();
+        Assert.AreEqual(row, rows[0].Element("th")!.Value);
+        Assert.AreEqual(2, rows.Length);
+        for (var index = 0; index < rows.Length; index++)
+        {
+            var cells = rows[index].Elements("td").ToArray();
+            Assert.AreEqual(2, cells.Length);
+            for (var col = 0; col < cells.Length; col++)
+            {
+                var input = cells[col].Element("input")!;
+                var id = "two-by-two-" + (char)('a' + index * 2 + col);
+                Assert.AreEqual(id, (string?)input.Attribute("id"));
+                Assert.AreEqual(id, (string?)cells[col].Element("label")!.Attribute("for"));
+                Assert.AreEqual(new[] { "12", "3", "5", "20" }[index * 2 + col], (string?)input.Attribute("value"));
+            }
+        }
+    }
     [DataTestMethod]
     [DataRow("sk-SK",true,"Export Chart","About BESHStatNG","Chart export is not yet implemented in this Office add-in.")]
     [DataRow("sk-SK",false,"Export grafu","O BESHStatNG","Export grafov v tomto doplnku Office zatiaľ nie je implementovaný.")]
@@ -189,16 +223,16 @@ public sealed class OfficeCommandTests
         await ui.ClickText("Validate input (optional)");
         Assert.IsFalse(ui.Has("id", "output-start"));
         await ui.Change("paired-difference-box", true);
-        await ui.ClickText("Run analysis");
+        await ui.ClickText(services.GetRequiredService<OfficeStrings>()["RunAnalysis"]);
         Assert.IsTrue(ui.Has("id", "output-start"));
         Assert.IsTrue(ui.Has("class", "plot-data"));
         await ui.Event("id", "output-start", "oninput", new ChangeEventArgs { Value = "Input!M2" });
-        await ui.ClickText("Inspect output destination");
+        await ui.ClickText(services.GetRequiredService<OfficeStrings>()["InspectBlockedOutput"]);
         Assert.AreEqual(0, workbook.Writes);
-        await ui.ClickText("No, keep existing output");
+        await ui.ClickText(services.GetRequiredService<OfficeStrings>()["DeclineOverwrite"]);
         Assert.AreEqual(false, workbook.Consent!.Approved);
-        await ui.ClickText("Write results");
-        await ui.ClickText("Yes, overwrite inspected output");
+        await ui.ClickText(services.GetRequiredService<OfficeStrings>()["WriteResults"]);
+        await ui.ClickText(services.GetRequiredService<OfficeStrings>()["ApproveOverwrite"]);
         Assert.AreEqual(true, workbook.Consent!.Approved);
         Assert.AreEqual(2, workbook.Writes);
         Assert.AreEqual(2, host.PairedReads);
@@ -241,12 +275,12 @@ public sealed class OfficeCommandTests
         await ui.Event("id", "paired-first-reference", "oninput", new ChangeEventArgs { Value = "Input!A20:A26" });
         await ui.Event("id", "paired-second-reference", "oninput", new ChangeEventArgs { Value = "Input!K20:K26" });
         await ui.ClickText("Validate input (optional)");
-        await ui.ClickText("Run analysis");
+        await ui.ClickText(services.GetRequiredService<OfficeStrings>()["RunAnalysis"]);
         Assert.IsFalse(ui.Has("class", "plot-data"));
         await ui.Event("id", "output-start", "oninput", new ChangeEventArgs { Value = "Input!M2" });
-        await ui.ClickText("Inspect output destination");
+        await ui.ClickText(services.GetRequiredService<OfficeStrings>()["InspectBlockedOutput"]);
         Assert.AreEqual(0, workbook.Writes);
-        await ui.ClickText("Yes, overwrite inspected output");
+        await ui.ClickText(services.GetRequiredService<OfficeStrings>()["ApproveOverwrite"]);
         Assert.AreEqual(true, workbook.Consent!.Approved);
         Assert.AreEqual(1, workbook.Writes);
         Assert.AreEqual(0, workbook.Reads);
@@ -300,14 +334,14 @@ public sealed class OfficeCommandTests
         await ui.Event("id", "input-reference", "oninput", new ChangeEventArgs { Value = "Input!A8:C15" });
         await ui.ClickText("Validate input (optional)");
         Assert.IsFalse(ui.Has("id", "output-start"));
-        await ui.ClickText("Run analysis");
+        await ui.ClickText(services.GetRequiredService<OfficeStrings>()["RunAnalysis"]);
         Assert.IsTrue(ui.Has("id", "output-start"));
-        await ui.ClickText("Inspect output destination");
+        await ui.ClickText(services.GetRequiredService<OfficeStrings>()["InspectBlockedOutput"]);
         Assert.AreEqual(0, workbook.Writes);
-        await ui.ClickText("No, keep existing output");
+        await ui.ClickText(services.GetRequiredService<OfficeStrings>()["DeclineOverwrite"]);
         Assert.IsFalse(workbook.Consent!.Approved);
-        await ui.ClickText("Inspect output destination");
-        await ui.ClickText("Yes, overwrite inspected output");
+        await ui.ClickText(services.GetRequiredService<OfficeStrings>()["InspectBlockedOutput"]);
+        await ui.ClickText(services.GetRequiredService<OfficeStrings>()["ApproveOverwrite"]);
         Assert.IsTrue(workbook.Consent!.Approved);
         Assert.AreEqual(2, workbook.Writes);
         Assert.IsTrue(workbook.Plan!.Tables.SelectMany(table => table.Cells).Any(cell => cell.Value.TextValue == "Confirmed outlier"));
@@ -396,11 +430,11 @@ public sealed class OfficeCommandTests
         await ui.ClickText("Validate input (optional)");
         Assert.AreEqual(0, workbook.Writes);
         Assert.IsFalse(ui.Has("id", "output-start"));
-        await ui.ClickText("Run analysis");
+        await ui.ClickText(services.GetRequiredService<OfficeStrings>()["RunAnalysis"]);
         Assert.IsTrue(ui.Has("id", "output-start"));
-        await ui.ClickText("Inspect output destination");
+        await ui.ClickText(services.GetRequiredService<OfficeStrings>()["InspectBlockedOutput"]);
         Assert.AreEqual(0, workbook.Writes);
-        await ui.ClickText("Yes, overwrite inspected output");
+        await ui.ClickText(services.GetRequiredService<OfficeStrings>()["ApproveOverwrite"]);
         Assert.AreEqual(1, workbook.Writes);
         Assert.IsTrue(workbook.Consent!.Approved);
         var cells = workbook.Plan!.Tables[0].Cells;
@@ -453,12 +487,12 @@ public sealed class OfficeCommandTests
         Assert.AreEqual("0.1", ui.Attribute("id", "analysis-alpha", "value"));
         foreach (var flag in enabled) Assert.AreEqual(true, ui.Attribute("id", flag, "checked"), flag);
         await ui.Event("id", "input-reference", "oninput", new ChangeEventArgs { Value = "'Hárok 1'!B3:D11" });
-        await ui.ClickText("Validate input");
         await ui.ClickText("Run analysis");
         Assert.AreEqual(1, workbook.Reads);
         Assert.AreEqual(0, workbook.Writes);
         Assert.AreEqual(0, host.Inspections);
-        await ui.ClickText("Inspect output destination");
+        await ui.ClickText("Write results");
+        Assert.IsTrue(ui.Has("id", "write-empty-heading"));
         Assert.AreEqual(0, workbook.Writes);
         await ui.ClickText("Write inspected results");
         Assert.AreEqual(1, workbook.Writes);
@@ -466,25 +500,31 @@ public sealed class OfficeCommandTests
     }
 
     [TestMethod]
-    public void ManifestResourcesDisabledItemsAndLedgerAreExact()
+    public void ManifestResourcesCompactCommandsAndLedgerAreExact()
     {
         var root=new DirectoryInfo(AppContext.BaseDirectory);while(root is not null&&!File.Exists(Path.Combine(root.FullName,"BESHStatNG.sln")))root=root.Parent;
         var xml=XDocument.Load(Path.Combine(root!.FullName,"BESHStat.OfficeAddin/manifest-dev.xml"));XNamespace ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides",bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0",xsi="http://www.w3.org/2001/XMLSchema-instance";
         var controls=xml.Descendants().Where(e=>e.Name.LocalName is "Control" or "Item").ToArray();Assert.AreEqual(controls.Length,controls.Select(c=>(string?)c.Attribute("id")).Distinct().Count());
         Assert.AreEqual("BESHStatNG Office workspace",(string?)xml.Descendants().Single(e=>e.Name.LocalName=="DisplayName").Attribute("DefaultValue"));
-        Assert.AreEqual(12,controls.Count(c=>(string?)c.Attribute(xsi+"type")=="Menu"));Assert.IsFalse(xml.Descendants(ov+"Item").Any(i=>i.Descendants(ov+"Items").Any()));
+        CollectionAssert.AreEqual(new[] { "Besh.Open", "Besh.btn00_1About", "Besh.btn00_2Help", "Besh.btn00_3Settings", "Besh.btn00_4logShow" },
+            controls.Select(c=>(string?)c.Attribute("id")).ToArray());
+        Assert.AreEqual(1,xml.Descendants(ov+"Group").Count());
+        Assert.IsTrue(controls.All(c=>(string?)c.Attribute(xsi+"type")=="Button"));
         Assert.AreEqual(1,xml.Descendants(ov+"Runtime").Count());Assert.AreEqual("long",(string?)xml.Descendants(ov+"Runtime").Single().Attribute("lifetime"));Assert.IsFalse(xml.Descendants(ov+"TaskpaneID").Any());
-        foreach(var source in GeneratedRibbonCommands.All){var control=controls.Single(c=>(string?)c.Attribute("id")==source.ManifestId);var enabled=control.Element(ov+"Enabled")!.Value=="true";
-            Assert.AreEqual(source.CommandId is "method.OneWayANOVA" or "method.KruskalWallisTest" or "method.DescriptiveStatistics" or "method.NormalityTests" or "method.UnivariateOutliers" or "method.HomogeneityOfVariance" or "method.Symmetry" or "method.PairedSingleSampleTTests" or "method.SpearmanRankCorrelation" or "method.WilcoxonSignedRankTest" or "method.OneWayRepeatedMeasuresANOVA" or "method.FriedmanTest"
-                or "method.KendallSRankCorrelation" or "method.TheilSenSimpleRegression" or "method.CochranSQTest" or "method.SkillingsMackTest" or "method.MultipleLinearRegressionLM" or "method.GeneralizedLinearModelsGLM" or "method.GaussianIdentityGLM" or "method.NegativeBinomial2GLM" or "method.BinomialGLM" or "method.GammaGLM" or "method.ZeroInflatedPoissonRegression" or "method.GeneralizedEstimatingEquationsGEE" or "method.MultinomialLogisticRegression" or "method.OrdinalLogisticRegression"
-                or "method.T2x2Table" or "method.RxCTable" or "method.MantelHaenszelTest" or "method.Proportions"
-                or "method.PassingBablokRegression" or "method.IntraclassCorrelationCoefficients" or "method.DemingRegression" or "method.BlandAltman"
-                or "method.PairedTTest" or "method.UnpairedTTest" or "method.SingleProportion" or "method.IndependentProportions"
-                or "method.SSlogrank" or "method.SScox" or "method.SSicc" or "method.SSblandaltman"
-                or "about" or "help" or "options" or "diagnostics",enabled,source.ManifestId);}
+        Assert.IsFalse(xml.Descendants(ov+"Enabled").Any());
+        Assert.AreEqual("ShowTaskpane",(string?)controls[0].Element(ov+"Action")?.Attribute(xsi+"type"));
+        CollectionAssert.AreEqual(new[] { "BeshAbout", "BeshHelp", "BeshSettings", "BeshLog" },
+            controls.Skip(1).Select(c=>c.Descendants(ov+"FunctionName").Single().Value).ToArray());
         var resources=xml.Descendants().Where(e=>e.Parent?.Name.LocalName is "Images" or "Urls" or "ShortStrings" or "LongStrings").Select(e=>(string?)e.Attribute("id")).ToHashSet();
         foreach(var attr in xml.Descendants().Attributes("resid")){Assert.IsTrue(resources.Contains(attr.Value),attr.Value);Assert.IsTrue(attr.Value.Length<=32);}
-        foreach(var str in xml.Descendants(bt+"String"))Assert.IsTrue(((string?)str.Attribute("DefaultValue"))!.Length<=(str.Parent!.Name.LocalName=="ShortStrings"?125:250));
+        foreach(var str in xml.Descendants(bt+"String"))
+        {
+            var limit = str.Parent!.Name.LocalName=="ShortStrings" ? 125 : 250;
+            Assert.IsTrue(((string?)str.Attribute("DefaultValue"))!.Length <= limit);
+            var localized = str.Elements(bt+"Override").Single();
+            Assert.AreEqual("sk-SK",(string?)localized.Attribute("Locale"));
+            Assert.IsTrue(((string?)localized.Attribute("Value"))!.Length <= limit);
+        }
         using var ledger=JsonDocument.Parse(File.ReadAllText(Path.Combine(root.FullName,"docs/architecture/batch-04-07-ribbon-parity.json")));
         var occurrences=ledger.RootElement.GetProperty("occurrences").EnumerateArray().ToArray();
         Assert.AreEqual(84,occurrences.Count(row=>row.GetProperty("windowsId").GetString()!.Length>0));

@@ -19,8 +19,13 @@ public sealed class PilotReply
     public List<string> OccupiedRegionIds { get; set; } = [];
     public bool HasValues { get; set; }
     public bool HasFormulas { get; set; }
+    public IReadOnlyList<OutputRectangle>? PlotBounds { get; set; }
+    public IReadOnlyList<OutputRectangle>? ChartDataBounds { get; set; }
+    public IReadOnlyList<PilotOccupiedCell>? OccupiedCells { get; set; }
     public PilotTargetFacts? Facts { get; set; }
 }
+
+public sealed record PilotOccupiedCell(string Address, string? Value, string? Formula);
 
 public sealed class PilotTargetFacts
 {

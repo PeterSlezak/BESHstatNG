@@ -104,6 +104,37 @@ test("output capture rejects rectangles and disjoint selection without cell chan
     x.state.multiple = true; assert.notEqual((await writer.captureSelection(false)).code, "workbook.ok");
     assert.equal(x.state.mutations, 0); await writer.dispose();
 });
+test("an invalid rectangle picked as output leaves a verified source available", async () => {
+    const x = await setup();
+    assert.equal((await x.writer.beginCapture("output", true, callback([]))).code, "workbook.ok");
+    x.state.selected = { row: 9, col: 9, rows: 2, cols: 2 };
+    x.state.emit("onSelectionChanged");
+    assert.equal((await x.writer.endCapture("output", false)).code, "input.invalid-reference");
+    assert.equal((await x.writer.checkSource(x.pin.sourceToken)).code, "workbook.ok");
+    assert.equal((await x.writer.prepareOutput(x.plan, x.intent, x.pin.sourceToken)).code, "workbook.ok");
+    assert.equal(x.state.mutations, 0);
+    await x.writer.dispose();
+});
+for (const stage of ["inspect", "write"]) test(`retiring output during ${stage} cannot authorize an old target`, async () => {
+    const x = await setup();
+    if (stage === "write") assert.equal((await x.writer.prepareOutput(x.plan, x.intent, x.pin.sourceToken)).code, "workbook.ok");
+    const holdAt = x.state.syncs + 1;
+    let entered, release;
+    const started = new Promise(resolve => { entered = resolve; });
+    const gate = new Promise(resolve => { release = resolve; });
+    x.state.hook = async count => { if (count === holdAt) { entered(); await gate; } };
+    const previous = stage === "inspect" ? x.writer.prepareOutput(x.plan, x.intent, x.pin.sourceToken)
+        : x.writer.execute(x.plan, x.intent, null);
+    await started;
+    x.writer.clearOutput();
+    release();
+    assert.equal((await previous).code, "output.consent-stale");
+    assert.equal((await x.writer.execute(x.plan, x.intent, null)).code, "output.consent-stale");
+    assert.equal((await x.writer.checkSource(x.pin.sourceToken)).code, "workbook.ok");
+    assert.equal((await x.writer.prepareOutput(x.plan, x.intent, x.pin.sourceToken)).code, "workbook.ok");
+    assert.equal(x.state.mutations, 0);
+    await x.writer.dispose();
+});
 for (const approved of [false, true]) test(`explicit different-sheet output capture preserves source and occupied ${approved ? "Yes" : "No"}`, async () => {
     const x = await setup();
     x.sheets.set("output-id", { id: "output-id", name: "O'Brien Results" });

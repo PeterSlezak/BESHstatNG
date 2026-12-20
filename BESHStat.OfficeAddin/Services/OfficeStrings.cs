@@ -65,6 +65,13 @@ public sealed class OfficeStrings : IDisposable
         return SlovakResources.GetString(code, CultureInfo.InvariantCulture) ?? this["GeeValidationFallback"];
     }
 
+    public string InputIssueMessage(string code, string fallback)
+    {
+        if (!code.StartsWith("blocks.", StringComparison.Ordinal)) return GeeIssue(code, fallback);
+        var translated = this[code];
+        return translated == code ? fallback : translated;
+    }
+
     public string Format(string key, params object[] values) => string.Format(Culture, this[key], values);
     public string AnalysisTitle(string? id, string displayName) => id switch
     {
@@ -134,6 +141,10 @@ public sealed class OfficeStrings : IDisposable
         "input.paired-shape" => "PairedShape",
         "input.blocked-headers" => "BlockedHeaders",
         "input.time-budget" => "Timeout",
+        "output.cell-invalid" => "OutputCellInvalid",
+        "output.sheet-name-invalid" => "OutputSheetNameInvalid",
+        "output.time-budget" => "OutputTimeBudget",
+        "output.chart-placement-unavailable" => "ChartPlacementUnavailable",
         "output.writing" => "Writing",
         "output.cancellation-requested" => "CancelRequested",
         "output.inspecting" => "Inspecting",
@@ -141,6 +152,10 @@ public sealed class OfficeStrings : IDisposable
         "output.occupancy-occupied" => "Confirming",
         "output.completed" => "WriteCompleted",
         "host.busy" => "Wait",
+        "analysis.worker.startup" or "analysis.worker.version" => "AnalysisWorkerStartup",
+        "analysis.worker.timeout" => "AnalysisWorkerTimeout",
+        "analysis.worker.busy" => "Wait",
+        _ when code.StartsWith("analysis.worker.", StringComparison.Ordinal) => "AnalysisWorkerFailure",
         "gee.worker.startup" => "GeeWorkerStartup",
         "gee.worker.version" => "GeeWorkerVersion",
         "gee.worker.timeout" => "GeeWorkerTimeout",

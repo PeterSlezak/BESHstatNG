@@ -49,6 +49,12 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     private CancellationTokenSource? pending;
     private Task retirement = Task.CompletedTask;
     private long generation;
+    private long destinationGeneration;
+    private long writtenDestinationGeneration = -1;
+    private OutputDocument? writtenDocument;
+    private long? activeDestinationGeneration;
+    private bool settingDestination;
+    private bool outputCellEdited;
     private bool disposed;
     private bool writing;
     private SpreadsheetRangeData? source;
@@ -69,6 +75,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (IsBinomialGlm) return "binomial-glm.worker." + code[prefix.Length..];
         if (IsGammaGlm) return "gamma-glm.worker." + code[prefix.Length..];
         if (IsZeroInflatedPoisson) return "zero-inflated-poisson.worker." + code[prefix.Length..];
+        if (draft is NormalityOptionDraft || IsBlockedInput) return "analysis.worker." + code[prefix.Length..];
         return code;
     }
     private GroupedNumericData? grouped;
@@ -96,6 +103,9 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     private bool validationRequested;
     public string? InputRole { get; private set; }
     public WriteInspection? Inspection { get; private set; }
+    private bool awaitingEmptyConfirmation;
+    public bool ShowsEmptyConfirmation => RequiresEmptyConfirmation && Inspection?.State == OutputOccupancy.Empty;
+    public IReadOnlyList<PilotOccupiedCell> OccupiedCells { get; private set; } = [];
     public WriteResult? WriteOutcome { get; private set; }
     public WorksheetNameNotice? SheetNameNotice { get; private set; }
     public string? ResolvedWorksheetName { get; private set; }
@@ -106,7 +116,9 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public IReadOnlyList<TablePreview> Tables { get; private set; } = [];
     public IReadOnlyList<AnalysisMetricArtifact> Metrics => result?.Metrics ?? Array.Empty<AnalysisMetricArtifact>();
     public IReadOnlyList<AnalysisWarning> RankWarnings => IsRankPair ? result?.Warnings ?? [] : [];
-    public IReadOnlyList<string> WarningCodes => result?.Warnings.Select(w => w.Code).ToArray() ?? [];
+    public IReadOnlyList<string> WarningCodes => result?.Warnings.Select(w => w.Code).Where(code =>
+        code != "mann-whitney.histogram-data-only" || !Plots.Any(plot =>
+            plot.ReferenceKey == "mann-whitney-comparative-histogram" && PreviewPlot(plot) is not null)).ToArray() ?? [];
     public IReadOnlyList<string> FaultCodes => result?.Faults.Select(w => w.Code).ToArray() ?? [];
     public UserFault? Fault => RequiresRecovery ? UserFaultMapper.FromWriteState(OutputWriteState.PartiallyWritten, WriteCodes.MutationUncertain, true)
         : WriteOutcome is { } outcome && outcome.Code == Code ? UserFaultMapper.FromWriteResult(outcome)
@@ -115,7 +127,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     internal BlockedPlotPreview? PreviewPlot(OutputPlotArtifact plot) => IsCategoricalInput ? CategoricalWorksheetPlots.Preview(plot)
         : (IsAgreementPair || IsTheilSen) ? AgreementWorksheetPlots.Preview(plot)
         : IsBlockedInput ? BlockedWorksheetPlots.Preview(plot)
-        : IsRegressionModel ? AgreementWorksheetPlots.Preview(plot) : null;
+        : IsRegressionModel ? AgreementWorksheetPlots.Preview(plot) : SupplementaryWorksheetPlots.Preview(plot, PreparedHistogram);
     internal OutputDocument? PreparedDocument => document;
     internal BlockedSubjectPreparation? PreparedBlockedInput => blocked;
     internal SpreadsheetAnalysisInput? PreparedCategoricalInput => categorical;
@@ -171,9 +183,9 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         (Code is "input.preview-stale" or "user.document-changed" || Code == "output.consent-stale" && !Current);
     public string Guidance => RequiresRecovery ? RecoveryGuidance : Code switch {
         "office.unsupported-api" => "The pilot requires ExcelApi 1.17. The existing read-only diagnostic remains independent.",
-        _ when CategoricalInputRequiresRevalidation => "Validate again before running the analysis. If the source worksheet changed, update the input reference first.",
+        _ when CategoricalInputRequiresRevalidation => "Run again to check the current references and options. If the source worksheet changed, update its reference first.",
         _ when IsAgreementInput && Code is ("input.preview-stale" or "user.document-changed") =>
-            "Validate the current agreement input again before running. Update any changed worksheet references first.",
+            "Run again to check the current agreement input. Update any changed worksheet references first.",
         "input.preview-stale" or "user.document-changed" or "output.consent-stale" => "Click Run analysis to read and validate the current input references again. If a sheet was renamed or replaced, correct its reference first. Write results checks sources and destination afresh.",
         "input.validation-failed" => "Correct the input using the issue codes and physical row/column locations below, then Run again.",
         "input.long-shape" => $"{InputRole}: choose one column only. Category and values must be distinct columns on the same worksheet with overlapping rows.",
@@ -207,7 +219,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public bool Current => (IsScalarInput ? scalarInput is not null && scalarDocumentIdentity is not null
         : (source is not null || enteredSource is not null) && sourceToken is not null) && sourceRevision == draft.Revision && draft.IsValid &&
         sourcePreferenceRevision == (preferenceSession?.Revision ?? 0);
-    private bool Supported
+    internal bool Supported
     {
         get
         {
@@ -231,14 +243,21 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                         : IsPairedInput ? typeof(SpreadsheetPairedNumericInput) : typeof(GroupedNumericData)));
         }
     }
-    public bool CanRun => !disposed && preferenceSession?.Applying != true && !RequiresRecovery && !Picking && !Busy && Supported
-        && (!IsRegressionModel || result is null)
-        && (!RequiresExplicitInspection || (Current && (IsScalarInput ? scalarInput is not null
-            : Preview?.Valid == true && (blocked is not null || categorical is not null || agreement is not null || paired is not null || regressionModel is not null))));
-    public bool CanInspect => !disposed && preferenceSession?.Applying != true && !RequiresRecovery && !Picking && !Busy && Current && OutputDraftValid && AgreementWriteBlockReason is null && document is not null && Tables.Count > 0 && result?.Faults.Count == 0 && Supported;
-    private bool OutputDraftValid => Destination == SpreadsheetOutputDestination.NewWorksheet ||
-        (Destination == SpreadsheetOutputDestination.CurrentWorksheet &&
-            (IsScalarInput ? IsSingleOutputCell(StartCell) : OutputReference.IsValid));
+    private bool CanStartOperation => !disposed && preferenceSession?.Applying != true && !RequiresRecovery && !Picking && !Busy;
+    private bool CanUseSelectedRange => !IsScalarInput && !IsRegressionModel && !IsAgreementInput && !IsPairedInput &&
+        !IndependentSamples && Orientation != SpreadsheetGroupedOrientation.LongFormat;
+    private bool HasInputDraft => IsScalarInput || EnteredCategoricalInput || CanUseSelectedRange ||
+        (IndependentSamples || IsPairedInput || IsAgreementPair || Orientation == SpreadsheetGroupedOrientation.LongFormat
+            ? CategoryReference.Text.Length > 0 || ValueReference.Text.Length > 0 || InputReference.Text.Length > 0
+            : InputReference.Text.Length > 0);
+    public bool CanRun => CanStartOperation && Supported && HasInputDraft && (!IsRegressionModel || result is null);
+    public bool CanRequestWrite => CanStartOperation && Current && AgreementWriteBlockReason is null &&
+        document is not null && Tables.Count > 0 && result?.Faults.Count == 0 && !AlreadyWroteDestination;
+    private bool AlreadyWroteDestination => document is not null && ReferenceEquals(document, writtenDocument) &&
+        writtenDestinationGeneration == destinationGeneration;
+    public bool CanInspect => CanRequestWrite && OutputDraftValid;
+    internal bool OutputDraftValid => (Destination == SpreadsheetOutputDestination.NewWorksheet && IsSingleOutputCell(StartCell)) ||
+        (Destination == SpreadsheetOutputDestination.CurrentWorksheet && OutputReference.IsValid);
     private static bool IsSingleOutputCell(string address)
     {
         try {
@@ -250,6 +269,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public SpreadsheetOutputDestination Destination { get; private set; }
     public string StartCell { get; private set; } = "J1";
     public string NewSheetName { get; private set; } = "BESHStat results";
+    public ChartPlacement ChartPlacement { get; private set; }
+    private string newSheetCell = "A1";
     public string? Geometry { get; private set; }
     public RangeReferenceState InputReference { get; }
     public RangeReferenceState CategoryReference { get; }
@@ -295,16 +316,19 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public bool IsNegativeBinomial2 => draft is NegativeBinomial2OptionDraft;
     public bool IsZeroInflatedPoisson => draft is ZeroInflatedPoissonOptionDraft;
     public bool IsRegressionModel => draft is RegressionModelOptionDraft;
-    public bool RequiresExplicitInspection => IsBlockedInput || IsCategoricalInput || IsAgreementInput || IsScalarInput || IsRankPair || IsRegressionModel;
+    public bool UsesTypedInputPresentation => IsBlockedInput || IsCategoricalInput || IsAgreementInput || IsScalarInput || IsRankPair || IsRegressionModel;
+    private bool RequiresEmptyConfirmation => IsBlockedInput || IsCategoricalInput || IsAgreementInput || IsScalarInput || IsRankPair || IsRegressionModel;
     public RangeReferenceState FirstPairedReference => CategoryReference;
     public RangeReferenceState SecondPairedReference => ValueReference;
     public bool IsMannWhitney => descriptor.Id == AnalysisIds.MannWhitney;
     public bool IsUnivariateOutliers => descriptor.Id == AnalysisIds.UnivariateOutliers;
     public bool IsVarianceOrSymmetry => descriptor.Id is AnalysisIds.HomogeneityOfVariance or AnalysisIds.Symmetry;
-    public string? HistogramPayload
+    public string? HistogramPayload => MannWhitneyResult?.HistogramPayload;
+    private BESHStatNG.Core.CategoricalHistogramResult? PreparedHistogram => MannWhitneyResult?.Histogram;
+    private MannWhitneyApplicationResult? MannWhitneyResult
     {
         get { MannWhitneyApplicationResult? prepared = null;
-            return result?.TypedDetail is { } detail && detail.TryGet(ref prepared) ? prepared!.HistogramPayload : null; }
+            return result?.TypedDetail is { } detail && detail.TryGet(ref prepared) ? prepared : null; }
     }
     public string Interpretation => IsCategoricalInput || IsAgreementInput || IsRegressionModel ? ""
         : IsBlockedInput ? $"Subjects in worksheet rows, treatments in columns. Headers: {Header}."
@@ -333,7 +357,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         PredictionReference = new(host as IRangeCaptureHost, false, Invalidate, WaitForRetirementsAsync);
         PredictionReference.Changed += ReferenceChanged;
         TestSdReference.Changed += ReferenceChanged;
-        OutputReference = new(host as IRangeCaptureHost, true, DestinationEdited, WaitForRetirementsAsync);
+        OutputReference = new(host as IRangeCaptureHost, true, OutputReferenceEdited, WaitForRetirementsAsync);
+        if (IsScalarInput) OutputReference.SetDefault(StartCell);
         InputReference.Changed += ReferenceChanged; OutputReference.Changed += OutputReferenceChanged;
         CategoryReference.Changed += ReferenceChanged; ValueReference.Changed += ReferenceChanged;
         draft.Changed += OptionsChanged; host.Invalidated += Invalidate;
@@ -358,8 +383,13 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         else if (WriteOutcome?.State == OutputWriteState.Completed) Code = WriteOutcome.Code;
     }
     private void SetStage(ExecutionStage stage) { Stage = stage; Changed?.Invoke(); }
-    private Task ReportAsync(string code, string stage) => diagnosticRun is { } run ? run.ReportAsync(code, stage,
-        new Dictionary<string, string> { ["host"] = "office" }) : Task.CompletedTask;
+    private Task ReportAsync(string code, string stage, string? outcome = null)
+    {
+        if (diagnosticRun is not { } run) return Task.CompletedTask;
+        var metadata = new Dictionary<string, string> { ["host"] = "office" };
+        if (outcome is not null) metadata["outcome"] = outcome;
+        return run.ReportAsync(code, stage, metadata);
+    }
     private async Task EnsureDiagnosticRunAsync()
     {
         if (diagnosticRun is null && diagnosticEmitter is not null)
@@ -368,21 +398,30 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     private void ReferenceChanged() => Changed?.Invoke();
     private void OutputReferenceChanged()
     {
-        if (OutputReference.Code == "user.document-changed" && source is not null) { Invalidate(); return; }
-        if (Destination == SpreadsheetOutputDestination.CurrentWorksheet && StartCell != OutputReference.Text) { StartCell = OutputReference.Text; DestinationEdited(); }
+        if (settingDestination) return;
+        if (OutputReference.Code == "user.document-changed" && Current) { Invalidate(); return; }
+        if (Destination == SpreadsheetOutputDestination.CurrentWorksheet &&
+            !OutputReference.Armed && !OutputReference.Busy && StartCell != OutputReference.Text)
+            OutputReferenceEdited();
         Changed?.Invoke();
     }
-    private void RetireDestinationOutput()
+    private void OutputReferenceEdited()
     {
-        RetireSkippedObservations();
-        if (IsIndependentTTest || IsMannWhitney)
-        {
-            result = null; document = null; Tables = [];
-            Code = RequiresRecovery ? "output.mutation-uncertain" : "input.preview-stale";
-        }
-        ClearOutput();
+        if (settingDestination || Destination != SpreadsheetOutputDestination.CurrentWorksheet) return;
+        outputCellEdited = true;
+        StartCell = OutputReference.Text;
+        DestinationEdited();
     }
-    private void DestinationEdited() { generation++; pending?.Cancel(); RetireDestinationOutput(); QueueRetirement(true); Changed?.Invoke(); }
+    private void DestinationEdited()
+    {
+        destinationGeneration++;
+        if (activeDestinationGeneration.HasValue && !writing) pending?.Cancel();
+        ClearOutput();
+        if (document is not null)
+            Code = RequiresRecovery ? "output.mutation-uncertain" : "analysis.completed";
+        QueueRetirement(true);
+        Changed?.Invoke();
+    }
     private void QueueRetirement(bool outputOnly = false) => retirement = RetireAfterAsync(retirement, outputOnly);
     private async Task RetireAfterAsync(Task previous, bool outputOnly)
     {
@@ -396,7 +435,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     }
     public void SetInterpretation(SpreadsheetGroupedOrientation orientation, SpreadsheetHeaderMode header)
     {
-        if (IsPairedInput || RequiresExplicitInspection) orientation = SpreadsheetGroupedOrientation.GroupsInColumns;
+        if (IsPairedInput || UsesTypedInputPresentation) orientation = SpreadsheetGroupedOrientation.GroupsInColumns;
         if (disposed || (Orientation == orientation && Header == header)) return;
         Orientation = orientation; Header = header; Invalidate();
     }
@@ -415,80 +454,119 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         generation++; pending?.Cancel(); source = null; grouped = null; paired = null; blocked = null; categorical = null; agreement = null;
         scalarInput = null; scalarDocumentIdentity = null; ScalarIssues = []; regressionModel = null; geeSnapshot = null; predictionRequest = null;
         enteredSource = null; sourceToken = session = null;
-        result = null; document = null; Tables = []; ClearOutput(); Code = RequiresRecovery ? "output.mutation-uncertain" : "input.preview-stale";
+        result = null; document = null; writtenDocument = null; Tables = []; ClearOutput(); Code = RequiresRecovery ? "output.mutation-uncertain" : "input.preview-stale";
         Preview = null; skippedObservations = []; ShowPreview = false; validationRequested = false; InputRole = null; InputNotices = [];
         QueueRetirement(); Changed?.Invoke();
     }
-    private void ClearOutput() { plan = null; intent = null; Inspection = null; Geometry = null; SheetNameNotice = null; ResolvedWorksheetName = null; }
-    private void RetireSkippedObservations()
-    {
-        if (HasSkippedWarning && Preview is { } preview)
-            Preview = preview with { Issues = preview.Issues.Take(preview.Issues.Count - skippedObservations.Count).ToArray() };
-        skippedObservations = [];
-    }
+    private void ClearOutput() { plan = null; intent = null; Inspection = null; awaitingEmptyConfirmation = false; OccupiedCells = []; Geometry = null; SheetNameNotice = null; ResolvedWorksheetName = null; }
     public void Reset()
     {
         if (Busy || disposed) return;
         Invalidate(); foreach (var reference in References) reference.Reset();
         Orientation = SpreadsheetGroupedOrientation.GroupsInColumns; Header = draft.ResetInputHeader;
         Destination = SpreadsheetOutputDestination.CurrentWorksheet; StartCell = "J1"; NewSheetName = "BESHStat results";
+        newSheetCell = "A1"; ChartPlacement = default; outputCellEdited = false;
+        if (IsScalarInput) OutputReference.SetDefault(StartCell);
         draft.Reset(); Code = RequiresRecovery ? "output.mutation-uncertain" : "input.not-acquired";
         Changed?.Invoke();
     }
     public void SetDestination(SpreadsheetOutputDestination destination, string cell, string name)
     {
         if (disposed || (Destination == destination && StartCell == cell && NewSheetName == name)) return;
-        generation++; pending?.Cancel(); Destination = destination; StartCell = cell; NewSheetName = name;
-        if (destination == SpreadsheetOutputDestination.CurrentWorksheet && !IsScalarInput) OutputReference.Edit(cell); RetireDestinationOutput(); QueueRetirement(true); Changed?.Invoke();
+        Destination = destination; StartCell = cell; NewSheetName = name;
+        if (destination == SpreadsheetOutputDestination.NewWorksheet) newSheetCell = cell;
+        if (destination == SpreadsheetOutputDestination.CurrentWorksheet && OutputReference.Text != cell)
+        {
+            outputCellEdited = true;
+            settingDestination = true;
+            try { OutputReference.Edit(cell); }
+            finally { settingDestination = false; }
+        }
+        DestinationEdited();
+    }
+    public void SwitchDestination(SpreadsheetOutputDestination destination)
+    {
+        var cell = destination == SpreadsheetOutputDestination.NewWorksheet ? newSheetCell : OutputReference.Text;
+        if (destination == SpreadsheetOutputDestination.CurrentWorksheet && !IsScalarInput && !outputCellEdited && cell.Length == 0)
+        {
+            Destination = destination; StartCell = "J1";
+            DestinationEdited();
+            return;
+        }
+        SetDestination(destination, cell, NewSheetName);
+    }
+    public void SetChartPlacement(ChartPlacement placement)
+    {
+        if (disposed || !Enum.IsDefined(placement) || ChartPlacement == placement) return;
+        ChartPlacement = placement;
+        DestinationEdited();
     }
     public void Cancel()
     {
         _ = ReportAsync("diagnostic.user.cancelled", "invocation");
-        if (writing) { pending?.Cancel(); QueueRetirement(); Code = "output.cancellation-requested"; Changed?.Invoke(); }
-        else { Invalidate(); Code = "user.cancelled"; if (IsGee || IsCategoricalLogit) Changed?.Invoke(); }
-    }
-    private async Task Operation(Func<CancellationToken, long, Task> action)
-    {
-        if (disposed || Busy || preferenceSession?.Applying == true) { if (!disposed) Code = "host.busy"; return; }
-        Busy = true;
+        if (writing) { pending?.Cancel(); QueueRetirement(); Code = "output.cancellation-requested"; }
+        else if (Busy && (activeDestinationGeneration.HasValue || Stage == ExecutionStage.Analysis))
+        {
+            generation++; pending?.Cancel(); ClearOutput(); QueueRetirement(true); Code = "user.cancelled";
+        }
+        else { Invalidate(); Code = "user.cancelled"; }
         Changed?.Invoke();
+    }
+    private async Task Operation(Func<CancellationToken, long, Task> action, bool usesDestination = false)
+    {
+        if (disposed || Busy || preferenceSession?.Applying == true) return;
+        Stage = ExecutionStage.None;
+        Busy = true;
         var version = generation;
         using var bound = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
-        bound.CancelAfter(TimeSpan.FromSeconds(30)); pending = bound;
-        try { await WaitForRetirementsAsync(bound.Token); if (Accept(version, bound.Token)) await action(bound.Token, version); }
+        bound.CancelAfter(TimeSpan.FromSeconds(30));
+        pending = bound;
+        activeDestinationGeneration = usesDestination ? destinationGeneration : null;
+        try { Changed?.Invoke(); await WaitForRetirementsAsync(bound.Token); if (Accept(version, bound.Token)) await action(bound.Token, version); }
         catch (OperationCanceledException)
         {
-            if (!disposed && version == generation)
+            if (VersionsCurrent(version))
             {
-                var fitDeadline = UseRegressionWorker && Stage == ExecutionStage.Analysis;
-                Invalidate();
-                Code = lifetime.IsCancellationRequested ? "user.cancelled" : fitDeadline ? WorkerStatus("gee.worker.timeout") : "input.time-budget";
+                var fitDeadline = (UseRegressionWorker || IsBlockedInput || draft is NormalityOptionDraft { IncludeKs: true }) && Stage == ExecutionStage.Analysis;
+                if (usesDestination || fitDeadline) { ClearOutput(); QueueRetirement(true); }
+                else Invalidate();
+                Code = lifetime.IsCancellationRequested ? "user.cancelled" : fitDeadline ? WorkerStatus("gee.worker.timeout") : usesDestination ? "output.time-budget" : "input.time-budget";
                 ShowPreview = !lifetime.IsCancellationRequested;
             }
         }
         catch (SpreadsheetInputValidationException ex)
         {
-            if (!disposed && version == generation)
+            if (VersionsCurrent(version))
             {
                 ClearOutput(); ShowPreview = true;
                 if (IsScalarInput) { ScalarIssues = ex.Report.Issues; Code = "input.validation-failed"; }
                 else Code = Safe(ex.Report.Issues[0].Code);
             }
         }
-        catch (GroupedInputException ex) { if (!disposed && version == generation) { ClearOutput(); Code = ex.Code; ShowPreview = true; } }
-        catch (Exception) { if (!disposed && version == generation) { ClearOutput(); Code = "host.operation-failed"; } }
+        catch (GroupedInputException ex) { if (VersionsCurrent(version)) { ClearOutput(); Code = ex.Code; ShowPreview = true; } }
+        catch (Exception) { if (VersionsCurrent(version)) { ClearOutput(); Code = "host.operation-failed"; } }
         finally {
-            if (pending == bound) pending = null; Busy = false;
-            if (diagnosticRun is not null && !disposed) {
-                if (Code is "input.validation-failed" || Code.StartsWith("input.", StringComparison.Ordinal) && Code != "input.not-acquired") await ReportAsync("diagnostic.validation.rejected", "validation");
-                else if (Code == "host.operation-failed") await ReportAsync("diagnostic.run.failed", "invocation");
+            try
+            {
+                if (diagnosticRun is not null && !disposed) {
+                    if (Code is "input.validation-failed" || Code.StartsWith("input.", StringComparison.Ordinal) && Code != "input.not-acquired") await ReportAsync("diagnostic.validation.rejected", "validation");
+                    else if (Code == "host.operation-failed") await ReportAsync("diagnostic.run.failed", "invocation");
+                }
             }
-            if (!disposed) Changed?.Invoke();
+            finally
+            {
+                if (pending == bound) pending = null;
+                activeDestinationGeneration = null;
+                Busy = false;
+                if (!disposed) Changed?.Invoke();
+            }
         }
     }
+    private bool VersionsCurrent(long version) => !disposed && version == generation &&
+        (!activeDestinationGeneration.HasValue || activeDestinationGeneration == destinationGeneration);
     private bool Accept(long version, CancellationToken token)
     {
-        if (disposed || version != generation) return false;
+        if (!VersionsCurrent(version)) return false;
         // A deadline is a visible failed operation even if an adapter returned a cancellation reply.
         token.ThrowIfCancellationRequested();
         return true;
@@ -496,7 +574,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     private static string Safe(string? code) => code is "workbook.ok" or "host.busy" or "user.cancelled" or "user.document-changed" or
         "office.unavailable" or "office.unsupported-api" or "input.range-cells" or "input.range-count" or "input.empty-columns" or "input.invalid-selection" or "input.time-budget" or
         "input.estimated-bytes" or "input.total-cells" or "input.invalid-reference" or "input.paired-alignment" or "range.capture-unavailable" or "output.rejected" or "output.mutation-uncertain" or "output.target-unwritable" or
-        "output.target-merged" or "output.target-invalid" or "output.sheet-name-collision" or "output.sheet-name-adjusted" or "output.sheet-name-unavailable" or "output.consent-stale" ? code : "host.operation-failed";
+        "output.target-merged" or "output.target-invalid" or "output.chart-placement-unavailable" or "output.sheet-name-collision" or "output.sheet-name-adjusted" or "output.sheet-name-unavailable" or "output.consent-stale" ? code : "host.operation-failed";
 
     public Task AcquireAsync() => Operation(async (token, version) => {
         await EnsureDiagnosticRunAsync();
@@ -521,7 +599,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         }
         if (RequiresRecovery) { Code = "output.mutation-uncertain"; return; }
         source = null; grouped = null; paired = null; blocked = null; categorical = null; agreement = null; regressionModel = null; geeSnapshot = null; enteredSource = null;
-        sourceToken = session = null; result = null; document = null; Tables = []; ClearOutput();
+        sourceToken = session = null; result = null; document = null; writtenDocument = null; Tables = []; ClearOutput();
         Preview = null; skippedObservations = []; InputRole = null; InputNotices = [];
         draft.CaptureInput(null);
         if (Picking || !Supported || !Enum.IsDefined(Orientation) || !Enum.IsDefined(Header)) { Code = "analysis.invalid-request"; return; }
@@ -869,6 +947,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         var parsed = omnibus
             ? BlockedOmnibusApplicationService.Prepare(snapshot, Header, IsCochranQ, UnexpectedNumericCellPolicy.Error, token)
             : BlockedSubjectCompilation.CompileWide(snapshot, Header, policy, cellPolicy, token);
+        await ReportAsync("diagnostic.stage.entered", "validation", parsed.Success ? "completed" : "rejected");
+        if (!Accept(version, token)) return;
         var issues = parsed.Validation.Issues.Select(issue => new InputIssue(issue.Code, issue.FieldPath,
             issue.SelectedRow, issue.SelectedColumn, issue.WorksheetRow, issue.WorksheetColumn, issue.Severity) { Message = issue.Message }).ToArray();
         var excludedRows = issues.Where(issue => issue.Code == "blocks.incomplete-skipped" && issue.WorksheetRow > 0)
@@ -1015,7 +1095,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
 
     private void SetDefaultOutput(string worksheetName)
     {
-        if (OutputReference.Text.Length != 0) return;
+        if (IsScalarInput || outputCellEdited || OutputReference.Text.Length != 0) return;
         var defaultOutput = SpreadsheetRangeReference.FromAddress("J1", worksheetName).QualifiedAddress;
         if (Destination == SpreadsheetOutputDestination.CurrentWorksheet) StartCell = defaultOutput;
         OutputReference.SetDefault(defaultOutput);
@@ -1195,7 +1275,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
 
     private async Task ValidateScalarAsync(SampleSizeOptionDraft sizing, CancellationToken token, long version)
     {
-        scalarInput = null; scalarDocumentIdentity = null; result = null; document = null; Tables = []; ClearOutput();
+        scalarInput = null; scalarDocumentIdentity = null; result = null; document = null; writtenDocument = null; Tables = []; ClearOutput();
         if (sourceToken is not null)
         {
             enteredSource = null; sourceToken = session = null;
@@ -1225,6 +1305,20 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         return false;
     }
 
+    private SpreadsheetAnalysisInput? PreparedInput => IsScalarInput ? scalarInput : IsAgreementInput ? agreement
+        : IsCategoricalInput ? categorical : IsBlockedInput ? blocked : IsPairedInput ? paired : IsRegressionModel ? regressionModel : grouped;
+
+    private async Task<bool> CheckPreparedSourceAsync(CancellationToken token, long version)
+    {
+        if (IsScalarInput) return await ScalarContextCurrentAsync(token, version);
+        var check = await host.CheckSourceAsync(sourceToken!, token);
+        if (!Accept(version, token)) return false;
+        if (check?.Code == "workbook.ok") return true;
+        Invalidate();
+        Code = Safe(check?.Code);
+        return false;
+    }
+
     public Task RunAsync() => Operation(async (token, version) => {
         if (IsRegressionModel && result is not null && Current) return;
         if (diagnosticRun is not null) await diagnosticRun.EndAsync();
@@ -1234,28 +1328,19 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (Picking || !Supported) { Code = "analysis.invalid-request"; return; }
         if (draft is UnpairedTTestOptionDraft { Directional: true } && Orientation == SpreadsheetGroupedOrientation.LongFormat)
         { Invalidate(); Code = "options.unpaired-direction"; return; }
-        if (!RequiresExplicitInspection) await AcquireWithinOperationAsync(token, version);
         if (!Accept(version, token)) return;
-        SpreadsheetAnalysisInput? preparedInput = IsScalarInput ? scalarInput : IsAgreementInput ? agreement
-            : IsCategoricalInput ? categorical : IsBlockedInput ? blocked : IsPairedInput ? paired : IsRegressionModel ? regressionModel : grouped;
+        if (!Current || PreparedInput is null || result is not null)
+            await AcquireWithinOperationAsync(token, version, allowSelection: CanUseSelectedRange);
+        if (!Accept(version, token)) return;
+        var preparedInput = PreparedInput;
         if (!Current || (!IsScalarInput && Preview?.Valid != true) || preparedInput is null)
         {
-            if (RequiresExplicitInspection) Code = "input.preview-stale";
             ShowPreview = true;
             return;
         }
-        ClearOutput(); result = null; document = null; Tables = [];
-        if (IsScalarInput)
-        {
-            if (!await ScalarContextCurrentAsync(token, version)) return;
-        }
-        else
-        {
-            var check = await host.CheckSourceAsync(sourceToken!, token);
-            if (!Accept(version, token)) return;
-            if (check?.Code != "workbook.ok") { Invalidate(); Code = Safe(check?.Code); return; }
-        }
-        if (draft.ValidateInput() is { } optionError) { Code = optionError; return; }
+        if (!await CheckPreparedSourceAsync(token, version)) return;
+        ClearOutput(); result = null; document = null; writtenDocument = null; Tables = [];
+        if (draft.ValidateInput() is { } optionError) { Code = optionError; ShowPreview = true; return; }
         var options = draft switch
         {
             IPairedOptionDraft pairedDraft => pairedDraft.SnapshotForPairedInput(Header, preferenceSession?.UnexpectedCells ?? UnexpectedNumericCellPolicy.Ignore),
@@ -1282,28 +1367,40 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (!Accept(version, token)) return;
         AnalysisResultDocument computed;
         OutputDocument? workerDocument = null;
-        if (UseRegressionWorker)
+        var offload = geeBackground?.UsesWorker == true && options is
+            (NormalityAnalysisOptions { KolmogorovSmirnov: not null } or RepeatedMeasuresAnovaAnalysisOptions or FriedmanAnalysisOptions);
+        if (UseRegressionWorker || offload)
         {
-            if (geeBackground is null || geeSnapshot is null) { Code = WorkerStatus("gee.worker.startup"); return; }
-            var background = IsCategoricalLogit
-                ? await geeBackground.RunCategoricalLogitAsync(geeSnapshot, token)
-                : IsGee ? await geeBackground.RunAsync(geeSnapshot, token)
-                : await geeBackground.RunBasicRegressionAsync(geeSnapshot, token);
+            if (geeBackground is null || UseRegressionWorker && geeSnapshot is null)
+            { Code = WorkerStatus("gee.worker.startup"); return; }
+            if (options is NormalityAnalysisOptions) pending?.CancelAfter(TimeSpan.FromSeconds(185));
+            var execution = options switch
+            {
+                NormalityAnalysisOptions normality => geeBackground.RunNormalityAsync(
+                    NormalityWorkerContract.Capture((GroupedNumericData)preparedInput, normality), token),
+                RepeatedMeasuresAnovaAnalysisOptions or FriedmanAnalysisOptions => geeBackground.RunBlockedAsync(
+                    BlockedWorkerContract.Capture(source!, Header, preferenceSession?.UnexpectedCells ?? UnexpectedNumericCellPolicy.Ignore, options), token),
+                _ when IsCategoricalLogit => geeBackground.RunCategoricalLogitAsync(geeSnapshot!, token),
+                _ when IsGee => geeBackground.RunAsync(geeSnapshot!, token),
+                _ => geeBackground.RunBasicRegressionAsync(geeSnapshot!, token)
+            };
+            var background = await execution;
             if (!Accept(version, token)) return;
+            if (options is NormalityAnalysisOptions) pending?.CancelAfter(TimeSpan.FromSeconds(30));
             workerDocument = background.Document;
             if (workerDocument is null) { Code = WorkerStatus(background.Code); return; }
-            var diagnostics = workerDocument.Artifacts.OfType<OutputDiagnosticArtifact>().ToArray();
-            computed = new AnalysisResultDocument(descriptor.Id, [], [], null,
-                diagnostics.Where(i => i.Severity == OutputDiagnosticSeverity.Warning)
-                    .Select(i => new AnalysisWarning(i.Code, i.Message, i.FieldPath)),
-                diagnostics.Where(i => i.Severity == OutputDiagnosticSeverity.Fault && !IsRegressionWriteBlock(i.Code))
-                    .Select(i => new AnalysisFault(i.Code, i.Message, i.FieldPath)));
+            computed = ResultFromWorker(workerDocument);
         }
         else if (IsGee || IsCategoricalLogit || IsGaussianIdentity || IsNegativeBinomial2 || IsBinomialGlm || IsGammaGlm || IsZeroInflatedPoisson)
             computed = await Task.Run(() => SharedAnalysisApplicationService.RunDocument(descriptor.Id, preparedInput, options, token), token);
         else
             computed = SharedAnalysisApplicationService.RunDocument(descriptor.Id, preparedInput, options, token);
         if (!Accept(version, token)) return;
+        if (IsBlockedInput)
+        {
+            await ReportAsync("diagnostic.stage.entered", "analysis", computed.Faults.Count == 0 ? "completed" : "failed");
+            if (!Accept(version, token)) return;
+        }
         if (IsScalarInput && !await ScalarContextCurrentAsync(token, version)) return;
         if (IsGee || IsNegativeBinomial2 || IsBinomialGlm || IsGammaGlm || draft.RequiresObservationBinding)
         {
@@ -1350,6 +1447,16 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         await ReportAsync(computed.Faults.Count == 0 ? "diagnostic.analysis.completed" : "diagnostic.run.failed", "analysis");
     });
 
+    private AnalysisResultDocument ResultFromWorker(OutputDocument output)
+    {
+        var diagnostics = output.Artifacts.OfType<OutputDiagnosticArtifact>().ToArray();
+        return new AnalysisResultDocument(descriptor.Id, [], [], null,
+            diagnostics.Where(i => i.Severity == OutputDiagnosticSeverity.Warning)
+                .Select(i => new AnalysisWarning(i.Code, i.Message, i.FieldPath)),
+            diagnostics.Where(i => i.Severity == OutputDiagnosticSeverity.Fault && (!IsRegressionModel || !IsRegressionWriteBlock(i.Code)))
+                .Select(i => new AnalysisFault(i.Code, i.Message, i.FieldPath)));
+    }
+
     private static SpreadsheetRangeData CopySource(SpreadsheetRangeData s) => new()
     {
         WorksheetId = s.WorksheetId, WorksheetName = s.WorksheetName, Address = s.Address, AddressDialect = s.AddressDialect,
@@ -1359,16 +1466,18 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         { Kind = c.Kind, NumberValue = c.NumberValue, TextValue = c.TextValue, BooleanValue = c.BooleanValue, NumberFormat = c.NumberFormat, NativeErrorCode = c.NativeErrorCode }).ToList()).ToList()
     };
 
-    public Task InspectAsync() => Operation(InspectWithinOperationAsync);
+    public Task InspectAsync() => Operation(InspectWithinOperationAsync, usesDestination: true);
     private async Task InspectWithinOperationAsync(CancellationToken token, long version)
     {
         if (AgreementWriteBlockReason is not null) { ClearOutput(); Code = "output.agreement-uncertainty"; return; }
         SetStage(ExecutionStage.Output);
         await ReportAsync("diagnostic.output.attempted", "output");
+        if (!Accept(version, token)) return;
+        if (AlreadyWroteDestination) { Code = "output.completed"; return; }
         if (Picking || !Current || document is null || Tables.Count == 0 || result?.Faults.Count != 0) { Code = "input.preview-stale"; return; }
-        if (!OutputDraftValid) { Code = "output.rejected"; return; }
+        if (!OutputDraftValid) { Code = "output.cell-invalid"; return; }
         ClearOutput();
-        if (IsScalarInput)
+        if (IsScalarInput && sourceToken is null)
         {
             if (host is not IScalarPlacementHost placementHost) { Code = "office.unsupported-api"; return; }
             var placement = await placementHost.PinScalarPlacementAsync(scalarDocumentIdentity!, token);
@@ -1398,13 +1507,11 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             var targetId = source?.WorksheetId ?? enteredSource!.WorksheetId!;
             if (Destination == SpreadsheetOutputDestination.CurrentWorksheet && cell.WorksheetName.Length > 0)
             {
-                if (host is IRangeCaptureHost captureHost)
+                if (host is IRangeCaptureHost)
                 {
-                    var destination = IsScalarInput
-                        ? await captureHost.ResolveReferenceAsync(RangeReferenceState.Parse(StartCell, true), null, token)
-                        : await OutputReference.ResolveAsync(token);
+                    var destination = await OutputReference.ResolveAsync(token);
                     if (!Accept(version, token)) return;
-                    if (destination?.Reference is not { } resolved) { Code = IsScalarInput ? Safe(destination?.Code) : OutputReference.Code; return; }
+                    if (destination?.Reference is not { } resolved) { Code = OutputReference.Code; return; }
                     targetName = resolved.WorksheetName; targetId = resolved.WorksheetId;
                 }
                 else if (cell.WorksheetName != targetName) throw new ArgumentException();
@@ -1416,7 +1523,11 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                 if (host is not IWorksheetNameHost nameHost) { Code = "office.unsupported-api"; return; }
                 var allocation = await nameHost.ResolveNewWorksheetNameAsync(NewSheetName, sourceToken!, token);
                 if (!Accept(version, token)) return;
-                if (allocation?.Code != "workbook.ok") { Code = Safe(allocation?.Code); return; }
+                if (allocation?.Code != "workbook.ok")
+                {
+                    Code = allocation?.Code == "output.target-invalid" ? "output.sheet-name-invalid" : Safe(allocation?.Code);
+                    return;
+                }
                 if (allocation.RequestedName != NewSheetName || string.IsNullOrWhiteSpace(allocation.ResolvedName) ||
                     allocation.ResolvedName.Length > 31 ||
                     (allocation.ResolvedName == NewSheetName ? allocation.WarningCode is not null : allocation.WarningCode != "output.sheet-name-adjusted"))
@@ -1437,7 +1548,9 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                 : (IsAgreementPair || IsTheilSen) ? AgreementWorksheetPlots.Place(Plots, wire)
                 : IsBlockedInput ? BlockedWorksheetPlots.Place(Plots, wire)
                 : IsRegressionModel ? BlockedWorksheetPlots.PlacePreviews(
-                    Plots.Select(AgreementWorksheetPlots.Preview).OfType<BlockedPlotPreview>().ToArray(), wire, 3) : [];
+                    Plots.Select(AgreementWorksheetPlots.Preview).OfType<BlockedPlotPreview>().ToArray(), wire, 3)
+                : SupplementaryWorksheetPlots.Place(Plots, wire, PreparedHistogram);
+            plots = plots.Select(plot => plot with { Placement = ChartPlacement }).ToArray();
             var regions = wire.Tables.Select(t => new WriteRegion(t.ArtifactId, t.Bounds))
                 .Concat(plots.Select(plot => new WriteRegion(plot.ArtifactId, plot.Bounds)));
             var writeIntent = new WriteIntent(Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N"), decision.ToTarget(),
@@ -1454,18 +1567,33 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             var inspection = new WriteInspection(writeIntent, observation.State, observation.ObservationIdentity!, observation.OccupiedRegionIds,
                 observation.HasValues, observation.HasFormulas);
             plan = wire; intent = writeIntent; Inspection = inspection;
-            Geometry = wire.UsedBounds is { } b ? $"{wire.Tables.Count} tables; rows {b.StartRow}–{b.EndRow}, columns {b.StartColumn}–{b.EndColumn}" : "No cell output";
+            OccupiedCells = observation.OccupiedCells ?? [];
+            Geometry = wire.UsedBounds is { } b ? GeometryLabel("TableOutputGeometry", wire.Tables.Count, b.StartRow, b.EndRow, b.StartColumn, b.EndColumn)
+                : strings?["NoOutputCells"] ?? "No cell output";
             if (plots.Count > 0)
-                Geometry += $". {plots.Count} plot images; rows {plots[0].Bounds.StartRow}–{plots[^1].Bounds.EndRow}, columns {plots[0].Bounds.StartColumn}–{plots[^1].Bounds.EndColumn}";
+            {
+                var bounds = observation.PlotBounds ?? plots.Select(plot => plot.Bounds).ToArray();
+                if (bounds.Count > 0)
+                    Geometry += ". " + GeometryLabel("PlotOutputGeometry", plots.Count,
+                        bounds.Min(b => b.StartRow), bounds.Max(b => b.EndRow), bounds.Min(b => b.StartColumn), bounds.Max(b => b.EndColumn));
+            }
+            if (observation.ChartDataBounds is { Count: > 0 } backing)
+                Geometry += ". " + GeometryLabel("ChartDataOutputGeometry", backing.Count,
+                    backing.Min(b => b.StartRow), backing.Max(b => b.EndRow), backing.Min(b => b.StartColumn), backing.Max(b => b.EndColumn));
             Code = inspection.Code;
             if (inspection.ConfirmationRequired) SetStage(ExecutionStage.Confirmation);
         }
         catch (ArgumentException) { Code = "output.rejected"; }
     }
 
+    private string GeometryLabel(string key, int count, int firstRow, int lastRow, int firstColumn, int lastColumn) =>
+        strings?.Format(key, count, firstRow, lastRow, firstColumn, lastColumn)
+        ?? $"{count} {(key == "TableOutputGeometry" ? "tables" : key == "PlotOutputGeometry" ? "plots" : "chart data ranges")}; rows {firstRow}–{lastRow}, columns {firstColumn}–{lastColumn}";
+
     public Task WriteResultsAsync() => Operation(async (token, version) => {
         if (RequiresRecovery) { Code = "output.mutation-uncertain"; return; }
-        if (RequiresExplicitInspection)
+        if (AlreadyWroteDestination || awaitingEmptyConfirmation) return;
+        if (Inspection?.State == OutputOccupancy.Empty)
         {
             await WriteWithinOperationAsync(token, version, null);
             return;
@@ -1473,10 +1601,22 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         Code = "output.inspecting"; Changed?.Invoke();
         await InspectWithinOperationAsync(token, version);
         if (Accept(version, token) && Inspection?.State == OutputOccupancy.Empty)
-            await WriteWithinOperationAsync(token, version, null);
-    });
+        {
+            if (RequiresEmptyConfirmation) { awaitingEmptyConfirmation = true; SetStage(ExecutionStage.Confirmation); }
+            else await WriteWithinOperationAsync(token, version, null);
+        }
+    }, usesDestination: true);
 
-    public Task WriteAsync(bool? approve = null) => Operation((token, version) => WriteWithinOperationAsync(token, version, approve));
+    public void DismissEmptyConfirmation()
+    {
+        if (!CanWrite || !ShowsEmptyConfirmation) return;
+        ClearOutput();
+        QueueRetirement(true);
+        Code = "output.cancelled";
+        Changed?.Invoke();
+    }
+
+    public Task WriteAsync(bool? approve = null) => Operation((token, version) => WriteWithinOperationAsync(token, version, approve), usesDestination: true);
     private async Task WriteWithinOperationAsync(CancellationToken token, long version, bool? approve)
     {
         if (AgreementWriteBlockReason is not null) { ClearOutput(); Code = "output.agreement-uncertainty"; return; }
@@ -1484,7 +1624,9 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             (Inspection.State == OutputOccupancy.Occupied && !approve.HasValue) || (Inspection.State == OutputOccupancy.Empty && approve.HasValue))
         { Code = "output.rejected"; return; }
         var boundPlan = plan; var boundIntent = intent; var inspection = Inspection;
-        plan = null; intent = null; Inspection = null;
+        var boundDocument = document;
+        var boundDestination = destinationGeneration;
+        plan = null; intent = null; Inspection = null; awaitingEmptyConfirmation = false;
         var check = await host.CheckSourceAsync(sourceToken!, token);
         if (!Accept(version, token)) return;
         if (check?.Code != "workbook.ok") { Invalidate(); Code = "output.consent-stale"; return; }
@@ -1496,6 +1638,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         }
         var consent = approve.HasValue ? new WriteConsent(inspection, approve.Value) : null;
         if (approve.HasValue) await ReportAsync("diagnostic.output.consent", "output");
+        if (!Accept(version, token)) return;
         writing = true;
         SetStage(ExecutionStage.Output);
         Code = "output.writing"; Changed?.Invoke();
@@ -1506,22 +1649,42 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         (host as IPilotSafetyHost)?.RecordWriteOutcome(written);
         // An observed write outcome remains truthful after late Cancel or host invalidation.
         if (disposed) return;
-        WriteOutcome = written; Code = written.Code;
+        WriteOutcome = written;
+        if (written.State == OutputWriteState.Completed && ReferenceEquals(document, boundDocument))
+        {
+            writtenDocument = boundDocument;
+            writtenDestinationGeneration = boundDestination;
+        }
+        requiresRecovery |= written.State == OutputWriteState.PartiallyWritten && written.MutationMayHaveOccurred;
         await ReportAsync(written.State == OutputWriteState.Completed ? "diagnostic.output.completed" : "diagnostic.output.incomplete", "output");
+        if (!VersionsCurrent(version))
+        {
+            if (requiresRecovery) Code = "output.mutation-uncertain";
+            else if (destinationGeneration == boundDestination) Code = written.Code;
+            return;
+        }
+        Code = written.Code;
         CreatedWorksheetName = written.State == OutputWriteState.Completed && boundIntent.Destination == SpreadsheetOutputDestination.NewWorksheet
             ? boundIntent.WorksheetName : null;
-        requiresRecovery |= written.State == OutputWriteState.PartiallyWritten && written.MutationMayHaveOccurred;
-        // A declined/rejected non-mutation may retain results only after a fresh physical-source check.
-        // The consumed plan/consent is always retired; another mutation still needs an explicit new click.
-        var retainSource = false;
-        if (!written.MutationMayHaveOccurred && written.State is OutputWriteState.CancelledByUser or OutputWriteState.RejectedBeforeWrite)
-            try {
-                var current = await host.CheckSourceAsync(sourceToken!, token);
-                retainSource = !disposed && generation == version && !token.IsCancellationRequested && current?.Code == "workbook.ok";
-            } catch (Exception) { /* The observed write outcome is retained; source continuity is unavailable. */ }
-        if (!retainSource) { source = null; grouped = null; paired = null; blocked = null; categorical = null; agreement = null; regressionModel = null; geeSnapshot = null; enteredSource = null; sourceToken = session = null; scalarInput = null; scalarDocumentIdentity = null; }
         var notice = SheetNameNotice is { } n ? n with { Created = written.State == OutputWriteState.Completed } : null;
         var resolvedName = ResolvedWorksheetName;
+        var retainSource = false;
+        if (written.State == OutputWriteState.Completed ||
+            (!written.MutationMayHaveOccurred && written.State is OutputWriteState.CancelledByUser or OutputWriteState.RejectedBeforeWrite))
+        {
+            try
+            {
+                var current = await host.CheckSourceAsync(sourceToken!, token);
+                retainSource = VersionsCurrent(version) && !token.IsCancellationRequested && current?.Code == "workbook.ok";
+            }
+            catch (Exception) { /* Keep the native outcome even if source continuity cannot be established. */ }
+        }
+        if (!VersionsCurrent(version)) return;
+        if (!retainSource)
+        {
+            Invalidate();
+            Code = written.Code;
+        }
         ClearOutput(); SheetNameNotice = notice; ResolvedWorksheetName = resolvedName;
     }
 

@@ -11,13 +11,13 @@ Depending on the options you select, BESHStatNG reports tests of association (Fi
 
 ## Office review candidate
 
-Enter the four counts directly or select the two count rows and two count columns on the worksheet. For a worksheet source, explicitly indicate whether it includes column headers or a leading row-label column. Counts must be nonnegative whole numbers. Keep totals outside the selected data. Validation shows the admitted row and column order before you run the analysis.
+Enter the four counts in order, with **a, b** in the first row and **c, d** in the second row, or select the equivalent worksheet range. For a worksheet source, explicitly indicate whether it includes column headers or a leading row-label column. Counts must be nonnegative whole numbers. Keep totals outside the selected data. Optional input validation shows the admitted row and column order.
 
 The candidate starts with entered counts of 10 in all four cells and inherits the default alpha. Set alpha to change the confidence level. Pearson uses the uncorrected independence statistic, and selecting either Pearson or nominal association produces both tables. Use **Paired Data** to interpret (b) and (c) as discordant pairs. For risk ratio, the first row is the event and the first column is the numerator group. Row or column exchanges can change the effect and its interpretation.
 
 Fisher exact and mid-p results are available through a total count of 1,000. The two-sided test includes mathematical probability ties using exact integer weights. The one-sided row uses the smaller probability-filtered tail. Pearson evaluates the upper tail directly. A zero shown for a computed tail may reflect floating-point underflow. Unavailable results carry no numeric p-value formatting.
 
-Validate, run and inspect the planned tables and images before confirming Write. Odds Ratio and Risk Ratio request their own forest images when the endpoints are finite, positive and ordered. Each eligible plot uses original ratio coordinates on a base-10 axis with a reference line at 1. Ineligible plots leave any valid tables available. Editing the input or destination invalidates earlier consent.
+**Run analysis** validates the counts, then calculates the results. **Write results** checks the planned tables and plots before making changes and asks for approval if it would replace occupied cells. Odds Ratio and Risk Ratio request their own forest images when the endpoints are finite, positive and ordered. Each eligible plot uses original ratio coordinates on a base-10 axis with a reference line at 1. Ineligible plots leave any valid tables available. You can move a completed result to a new destination while the inputs are current. The new target needs a fresh check and its own consent.
 
 ## Worked download
 

@@ -12,12 +12,31 @@
     { <BooleanOption Id="two-by-two-row-labels" Label="@Text["CategoricalRowLabels"]" @bind-Value="Draft.RowLabels" /> }
     else
     {
-        <CategoricalCountField Id="two-by-two-a" Label="@Text["CategoricalCountA"]" @bind-Value="Draft.A" />
-        <CategoricalCountField Id="two-by-two-b" Label="@Text["CategoricalCountB"]" @bind-Value="Draft.B" />
-        <CategoricalCountField Id="two-by-two-c" Label="@Text["CategoricalCountC"]" @bind-Value="Draft.C" />
-        <CategoricalCountField Id="two-by-two-d" Label="@Text["CategoricalCountD"]" @bind-Value="Draft.D" />
+        <div class="two-by-two-scroll">
+            <table class="two-by-two-counts" aria-label="@Text["CategoricalEnteredCounts"]" aria-describedby="two-by-two-orientation">
+                <thead>
+                    <tr>
+                        <td></td>
+                        <th scope="col">@Text["TwoByTwoColumn1"]</th>
+                        <th scope="col">@Text["TwoByTwoColumn2"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th scope="row">@Text["TwoByTwoRow1"]</th>
+                        <td><CategoricalCountField Id="two-by-two-a" Label="@Text["CategoricalCountA"]" @bind-Value="Draft.A" /></td>
+                        <td><CategoricalCountField Id="two-by-two-b" Label="@Text["CategoricalCountB"]" @bind-Value="Draft.B" /></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">@Text["TwoByTwoRow2"]</th>
+                        <td><CategoricalCountField Id="two-by-two-c" Label="@Text["CategoricalCountC"]" @bind-Value="Draft.C" /></td>
+                        <td><CategoricalCountField Id="two-by-two-d" Label="@Text["CategoricalCountD"]" @bind-Value="Draft.D" /></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
     }
-    <p>@Text["CategoricalRiskOrientation"]</p>
+    <p id="two-by-two-orientation">@Text["CategoricalRiskOrientation"]</p>
     <BooleanOption Id="two-by-two-fisher" Label="@Text["CategoricalFisher"]" @bind-Value="Draft.Fisher" />
     <BooleanOption Id="two-by-two-chi-square" Label="@Text["CategoricalPearson"]" @bind-Value="Draft.ChiSquare" />
     <BooleanOption Id="two-by-two-association" Label="@Text["CategoricalNominal"]" @bind-Value="Draft.Association" />

@@ -146,9 +146,9 @@ public sealed class RangeReferenceTests
         await state.AcquireAsync(); await state.RunAsync(); await state.InspectAsync();
         state.SetInterpretation(SpreadsheetGroupedOrientation.LongFormat, SpreadsheetHeaderMode.Required);
         state.CategoryReference.Edit(category); state.ValueReference.Edit(value);
-        Assert.IsFalse(state.Current); Assert.IsNull(state.Inspection); Assert.AreEqual(0, state.Tables.Count); Assert.AreEqual(2, workbook.Reads); Assert.IsTrue(draft.IncludeWelch);
+        Assert.IsFalse(state.Current); Assert.IsNull(state.Inspection); Assert.AreEqual(0, state.Tables.Count); Assert.AreEqual(1, workbook.Reads); Assert.IsTrue(draft.IncludeWelch);
         await state.RunAsync(); Assert.IsFalse(state.Current); Assert.IsTrue(state.ShowPreview);
-        Assert.AreEqual(2, workbook.Reads); Assert.AreEqual(0, workbook.Writes);
+        Assert.AreEqual(1, workbook.Reads); Assert.AreEqual(0, workbook.Writes);
         Assert.IsTrue(state.Code is "input.long-shape" or "input.long-alignment" or "input.long-header-alignment");
     }
     [TestMethod]

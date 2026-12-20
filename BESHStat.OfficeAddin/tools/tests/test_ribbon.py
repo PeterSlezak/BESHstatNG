@@ -34,13 +34,40 @@ class RibbonTests(unittest.TestCase):
                     if child.get('id')=='btn00_1About':node.remove(child)
             tree.write(path,encoding='utf-8')
             with self.assertRaisesRegex(ValueError,'absent in XML'):ribbon.inventory(path)
-    def test_icons_are_valid_png_at_manifest_dimensions(self):
-        for size in (16,32,80):
-            raw=(ribbon.ROOT/f'BESHStat.OfficeAddin/wwwroot/icons/ribbon-{size}.png').read_bytes()
-            self.assertEqual(b'\x89PNG\r\n\x1a\n',raw[:8]);self.assertEqual((size,size),struct.unpack('>II',raw[16:24]));self.assertTrue(raw.endswith(b'IEND\xaeB`\x82'))
-    def test_only_supported_methods_and_working_utilities_enabled(self):
+    def test_compact_manifest_buttons_locales_and_distinct_icons(self):
+        manifest=ET.parse(ribbon.ROOT/'BESHStat.OfficeAddin/manifest-dev.xml')
+        ns={'ov':'http://schemas.microsoft.com/office/taskpaneappversionoverrides',
+            'bt':'http://schemas.microsoft.com/office/officeappbasictypes/1.0',
+            'xsi':'http://www.w3.org/2001/XMLSchema-instance'}
+        tab,=manifest.findall('.//ov:CustomTab',ns)
+        group,=tab.findall('ov:Group',ns)
+        controls=group.findall('ov:Control',ns)
+        self.assertEqual(ribbon.inventory()['currentOfficeSurface']['controlIds'],[c.get('id') for c in controls])
+        self.assertEqual(['Button']*5,[c.get('{'+ns['xsi']+'}type') for c in controls])
+        self.assertFalse(manifest.findall('.//ov:Enabled',ns))
+        strings={s.get('id'):s for s in manifest.findall('.//bt:String',ns)}
+        images={s.get('id'):s.get('DefaultValue') for s in manifest.findall('.//bt:Images/bt:Image',ns)}
+        self.assertEqual(18,len(set(images.values())))
+        for element in [tab,group,*controls]:
+            label=strings[element.find('ov:Label',ns).get('resid')]
+            self.assertTrue(label.get('DefaultValue'))
+            localized=label.find('bt:Override[@Locale="sk-SK"]',ns)
+            self.assertTrue(localized.get('Value'))
+        self.assertEqual('Taskpane.Url',controls[0].find('ov:Action/ov:SourceLocation',ns).get('resid'))
+        self.assertEqual(['BeshAbout','BeshHelp','BeshSettings','BeshLog'],
+                         [c.find('ov:Action/ov:FunctionName',ns).text for c in controls[1:]])
+        for image in manifest.findall('.//ov:Icon/bt:Image',ns):
+            size=int(image.get('size'))
+            url=images[image.get('resid')]
+            self.assertTrue(url.startswith('https://localhost:7141/icons/'))
+            raw=(ribbon.ROOT/'BESHStat.OfficeAddin/wwwroot/icons'/url.rsplit('/',1)[1]).read_bytes()
+            self.assertEqual(b'\x89PNG\r\n\x1a\n',raw[:8])
+            self.assertEqual((size,size),struct.unpack('>II',raw[16:24]))
+            self.assertTrue(raw.endswith(b'IEND\xaeB`\x82'))
+
+    def test_legacy_actions_retain_verified_method_and_utility_routes(self):
         rows=ribbon.inventory()['occurrences'];active=[r for r in rows if r['available']]
-        self.assertEqual(36,len(active));self.assertFalse(next(r for r in rows if r['catalogKey']=='ExportChart')['available'])
+        self.assertEqual(46,len(active));self.assertFalse(next(r for r in rows if r['catalogKey']=='ExportChart')['available'])
         self.assertEqual({'anova.oneway','nonparametric.kruskal-wallis','descriptive.statistics','assumptions.normality-tests',
                           'assumptions.univariate-outliers','assumptions.homogeneity-of-variance','assumptions.symmetry','parametric.paired-t-test',
                           'nonparametric.wilcoxon-signed-rank','nonparametric.spearman-rank-correlation',
@@ -48,7 +75,10 @@ class RibbonTests(unittest.TestCase):
                           'anova.oneway-repeated-measures','nonparametric.friedman','nonparametric.cochrans-q','nonparametric.skillings-mack',
                           'contingency.two-by-two','contingency.proportions','contingency.rxc','contingency.mantel-haenszel','agreement.passing-bablok','agreement.icc','agreement.deming','agreement.bland-altman',
                           'sample-size.log-rank','sample-size.cox-regression','sample-size.icc','sample-size.bland-altman',
-                          'sample-size.independent-proportions','sample-size.paired-t-test','sample-size.single-proportion','sample-size.unpaired-t-test'},
+                          'sample-size.independent-proportions','sample-size.paired-t-test','sample-size.single-proportion','sample-size.unpaired-t-test',
+                          'regression.linear-model','regression.gee','regression.multinomial-logit','regression.ordinal-logit',
+                          'regression.poisson-log','regression.gaussian-identity','regression.negative-binomial-2',
+                          'regression.binomial-glm','regression.gamma-glm','regression.zero-inflated-poisson'},
                          {r['analysisId'] for r in active if r['kind']=='method'})
         paired = next(r for r in active if r['analysisId']=='parametric.paired-t-test')
         self.assertEqual(('PairedSingleSampleTTests','btm3_1PairedT','BeshPairedTTest'),

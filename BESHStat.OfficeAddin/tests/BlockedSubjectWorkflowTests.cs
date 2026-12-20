@@ -30,10 +30,9 @@ public sealed class BlockedSubjectWorkflowTests
             var workbook = new AnalysisPilotTests.Workbook(source);
             await using var state = new AnalysisPilotState(descriptor, draft, workbook, host);
             state.InputReference.Edit("'Hárok 1'!B3:D11");
-            Assert.IsFalse(state.CanRun);
+            Assert.IsTrue(state.CanRun);
             await state.RunAsync();
-            Assert.AreEqual(0, workbook.Reads);
-            await state.ValidateAsync();
+            Assert.AreEqual("analysis.completed", state.Code);
             Assert.IsTrue(state.CanRun, state.Code);
             Assert.AreEqual(1, host.Pins);
             Assert.AreEqual(1, workbook.Reads);
@@ -44,8 +43,6 @@ public sealed class BlockedSubjectWorkflowTests
             CollectionAssert.AreEqual(new[] { 2, 3, 4 }, prepared.SourceHeaders.Select(v => v.WorksheetColumn).ToArray());
             CollectionAssert.AreEqual(new[] { "Baseline", "Visit", "Visit" }, prepared.TreatmentNames.ToArray());
             var original = prepared.CompleteMatrix().Cast<double>().ToArray();
-            await state.RunAsync();
-            Assert.AreEqual("analysis.completed", state.Code);
             Assert.AreSame(prepared, state.PreparedBlockedInput);
             CollectionAssert.AreEqual(original, prepared.CompleteMatrix().Cast<double>().ToArray());
             Assert.AreEqual(1, workbook.Reads);
@@ -58,10 +55,9 @@ public sealed class BlockedSubjectWorkflowTests
             Assert.AreEqual(0, workbook.Writes);
             await state.WriteResultsAsync();
             Assert.AreEqual(0, workbook.Writes);
-            await state.InspectAsync();
+            Assert.IsTrue(state.ShowsEmptyConfirmation);
             Assert.IsTrue(state.CanWrite, state.Code);
-            Assert.AreEqual(0, workbook.Writes);
-            await state.WriteResultsAsync();
+            await state.WriteAsync();
             Assert.AreEqual(OutputWriteState.Completed, state.WriteOutcome!.State);
             Assert.AreEqual(1, workbook.Writes);
             Assert.AreEqual(state.Plots.Count, workbook.Intent!.Guards.Count);
@@ -156,7 +152,7 @@ public sealed class BlockedSubjectWorkflowTests
         await using var state = new AnalysisPilotState(descriptor, draft, workbook, new AnalysisPilotTests.Host());
         state.InputReference.Edit("'Hárok 1'!B3:C6");
         await state.ValidateAsync();
-        Assert.IsFalse(state.CanRun);
+        Assert.IsFalse(state.Preview!.Valid);
         Assert.AreEqual(0, state.Preview!.Blocked!.Admitted);
         CollectionAssert.AreEqual(new[] { 4, 5, 6 }, state.Preview.Blocked.ExcludedWorksheetRows.ToArray());
         workbook.Range = one;

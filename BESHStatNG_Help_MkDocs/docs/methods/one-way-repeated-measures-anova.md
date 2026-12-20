@@ -1,6 +1,6 @@
 # One-Way Repeated-Measures ANOVA
 
-One-way repeated-measures ANOVA compares condition means across complete subjects. The review candidate includes the Windows calculation and an Office workflow with separate steps to validate the input, run the analysis, inspect the result and consent to writing. See the [blocked-subject input contract](../implementation-notes.md#blockedsubject-preparation-boundary). Live Excel-DNA, Office or Excel Online in Edge, and browser WASM are NOT_RUN for this review. Mac is UNOBSERVED. The screenshots show earlier Windows output.
+One-way repeated-measures ANOVA compares condition means across complete subjects. The Windows dialog and Office task pane use the same statistical conventions. The screenshots show Windows output. See the [blocked-subject input contract](../implementation-notes.md#blockedsubject-preparation-boundary).
 
 **Includes:** RM ANOVA, Sphericity: Mauchly test (optional), Corrections: Greenhouse–Geisser, Huynh–Feldt (optional), Post-hoc: Tukey–Kramer (optional), Descriptive stats / box plot (optional).  
 **Purpose:** Compare means across repeated conditions for the same subjects, with optional sphericity diagnostics and corrections.
@@ -123,7 +123,9 @@ The first row may contain column labels (A, B, C, D). BESHStatNG uses the column
 
 The Windows dialog initially selects all six options. GG and HF can be requested independently of Mauchly's test. The dialog uses the global alpha setting and initially selects a new worksheet. The worksheet functions [BESH.PAR.RMANOVA1 and BESH.PAR.RMANOVA1_MCP](../udf/parametric.md#beshparrmanova1) use worksheet-array inputs and their documented correction, complete-case and alpha rules.
 
-The Office editor uses the same six initial selections. Select the worksheet rectangle and its header setting, then validate the range. Run the analysis and inspect the admitted-subject count, tables and any selected box plot. Choose the output sheet and confirm **Write results**. A change to the selection, header setting, method, options or alpha requires a fresh inspection before writing. Office writes to the current or a new worksheet and places optional plots as worksheet images. The Windows dialog also offers a new workbook.
+The Office editor uses the same six initial selections. Select the worksheet rectangle and its header setting, then click **Run analysis**. The pane validates the input and shows the admitted-subject count, tables and any selected box plot. Choose a destination and click **Write results** to check the complete output footprint. If table cells are occupied, review the cells and confirm the replacement. Changing only the destination keeps the current results. Changes to source data, headers, options or alpha require a new run.
+
+Office places optional box plots as worksheet images. Use **Chart placement** to choose **Auto**, **Right** or **Below**. When the worksheet viewport cannot be measured, **Auto** stacks images below the tables. The Windows dialog also offers a new workbook.
 
 ### Output destination
 - Output range (current sheet)

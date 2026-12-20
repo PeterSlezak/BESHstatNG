@@ -1,45 +1,49 @@
 @using BESHStatNG.Excel.Common
 @inject OfficeStrings Text
 <fieldset disabled="@State.Busy">
-    <legend>Output destination</legend>
-    <label for="output-destination">Destination</label>
+    <legend>@Text["OutputDestination"]</legend>
+    <label for="output-destination">@Text["Destination"]</label>
     <select id="output-destination" value="@((int)State.Destination)" disabled="@State.Picking" @onchange="DestinationChanged">
-        <option value="0">Existing worksheet</option><option value="1">New worksheet</option>
-        <option value="2" disabled>New workbook — unavailable</option>
+        <option value="0">@Text["ExistingWorksheet"]</option><option value="1">@Text["NewWorksheet"]</option>
+        <option value="2" disabled>@Text["NewWorkbookUnavailable"]</option>
     </select>
-    @if (State.Destination == SpreadsheetOutputDestination.CurrentWorksheet && State.IsScalarInput)
+    @if (State.Destination == SpreadsheetOutputDestination.CurrentWorksheet)
     {
-        <label for="output-start">@Text["SizingOutputCell"]</label>
-        <input id="output-start" value="@State.StartCell" @oninput="e => Change(State.Destination, e.Value as string ?? string.Empty, State.NewSheetName)" />
-        <p class="option-hint">@Text["SizingOutputHint"]</p>
-    }
-    else if (State.Destination == SpreadsheetOutputDestination.CurrentWorksheet)
-    {
-        <RangeReferencePicker State="State.OutputReference" Id="output-start" Label="Output start cell (worksheet-qualified A1)" PickLabel="Pick output cell" SingleCell="true" HostAvailable="HostAvailable" />
-        <p>The input worksheet is the default. Pick output cell explicitly permits selection movement and rechecks the unchanged source at Finish; ordinary selection changes invalidate the input. Capturing a rectangle is rejected.</p>
+        <RangeReferencePicker State="State.OutputReference" Id="output-start" Label="@Text["SizingOutputCell"]" PickLabel="@Text["PickOutputCell"]" SingleCell="true" HostAvailable="HostAvailable" />
+        <p class="option-hint">@Text[State.IsScalarInput ? "SizingOutputHint" : "OutputReferenceHint"]</p>
     }
     else
     {
-        <label for="output-name">New worksheet name</label>
-        <input id="output-name" maxlength="31" value="@State.NewSheetName" @oninput="e => Change(State.Destination, State.StartCell, e.Value as string ?? string.Empty)" />
+        <label for="output-name">@Text["NewWorksheetName"]</label>
+        <input id="output-name" maxlength="31" value="@State.NewSheetName"
+               aria-invalid="@(State.Code == "output.sheet-name-invalid" ? "true" : "false")"
+               aria-describedby="new-worksheet-name-error"
+               @oninput="e => Change(State.Destination, State.StartCell, e.Value as string ?? string.Empty)" />
+        <p id="new-worksheet-name-error" class="option-error" role="status">@(State.Code == "output.sheet-name-invalid" ? Text["OutputSheetNameInvalid"] : null)</p>
         @if (State.SheetNameNotice is { } notice)
         {
-            <p role="status" class="option-hint">Worksheet '@notice.RequestedName' already exists.
-                @if (notice.Created) { <span>Created '@notice.ResolvedName' after verified completion.</span> }
-                else if (State.Inspection is not null || State.Busy) { <span>Will use '@notice.ResolvedName'.</span> }
-                else { <span>Allocated '@notice.ResolvedName'; creation is not confirmed. Another Write checks availability afresh.</span> }
+            <p role="status" class="option-hint">@Text.Format("WorksheetNameExists", notice.RequestedName)
+                @if (notice.Created) { <span>@Text.Format("WorksheetNameCreated", notice.ResolvedName)</span> }
+                else if (State.Inspection is not null || State.Busy) { <span>@Text.Format("WorksheetNameWillUse", notice.ResolvedName)</span> }
+                else { <span>@Text.Format("WorksheetNameAllocated", notice.ResolvedName)</span> }
                 <code>@notice.Code</code>
             </p>
         }
-        <label for="output-start">Start cell on new sheet (A1)</label>
-        <input id="output-start" value="@State.StartCell" @oninput="e => Change(State.Destination, e.Value as string ?? string.Empty, State.NewSheetName)" />
-        <p>Writing creates exactly one sheet. If the requested name exists, the first available positive numeric suffix is used, shortening the prefix if needed. The requested base stays unchanged. Inspection never creates a sheet; the new sheet cannot be picked before creation.</p>
+        <label for="output-start">@Text["NewWorksheetCell"]</label>
+        <input id="output-start" value="@State.StartCell" aria-invalid="@(!State.OutputDraftValid ? "true" : "false")"
+               aria-describedby="new-worksheet-cell-error" @oninput="e => Change(State.Destination, e.Value as string ?? string.Empty, State.NewSheetName)" />
+        <p id="new-worksheet-cell-error" class="option-error" role="status">@(!State.OutputDraftValid ? Text["OutputCellInvalid"] : null)</p>
+        <p class="option-hint">@Text["NewWorksheetHint"]</p>
     }
-    <p>New Workbook is unavailable: populated XLSX generation and verification in the separately opened workbook are not implemented. This remains a Phase 04 exit review follow-up.</p>
-    @if (State.RequiresExplicitInspection)
-    { <p>@Text["BlockedPlotWriteHint"]</p> }
-    else
-    { <p>Only exact table regions are written. Input overlap, merged/protected cells, spills, Excel tables and pivot tables reject. Auto-fit and plots are unavailable.</p> }
+    @if (State.Plots.Count > 0)
+    {
+        <label for="chart-placement">@Text["ChartPlacement"]</label>
+        <select id="chart-placement" value="@State.ChartPlacement.ToString()" disabled="@State.Picking" @onchange="PlacementChanged">
+            <option value="@ChartPlacement.Auto">@Text["ChartPlacementAuto"]</option>
+            <option value="@ChartPlacement.Right">@Text["ChartPlacementRight"]</option>
+            <option value="@ChartPlacement.Below">@Text["ChartPlacementBelow"]</option>
+        </select>
+    }
 </fieldset>
 @code {
     [Parameter, EditorRequired] public AnalysisPilotState State { get; set; } = default!;
@@ -48,6 +52,10 @@
     private void DestinationChanged(ChangeEventArgs e)
     {
         var destination = int.TryParse(e.Value as string, out var v) && v is 0 or 1 ? (SpreadsheetOutputDestination)v : SpreadsheetOutputDestination.NewWorkbook;
-        Change(destination, destination == SpreadsheetOutputDestination.NewWorksheet ? "A1" : State.OutputReference.Text, State.NewSheetName);
+        State.SwitchDestination(destination);
+    }
+    private void PlacementChanged(ChangeEventArgs e)
+    {
+        if (Enum.TryParse<ChartPlacement>(e.Value as string, out var placement)) State.SetChartPlacement(placement);
     }
 }

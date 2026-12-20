@@ -240,12 +240,12 @@ public sealed class AnalysisPilotTests
         await using var state = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.OneWayAnova), draft, workbook, new Host());
         await state.AcquireAsync(); await state.RunAsync(); await state.InspectAsync();
         draft.SetAlpha(alpha); Assert.IsFalse(state.Current); Assert.IsFalse(state.CanWrite); Assert.IsNull(state.Inspection);
-        Assert.AreEqual(2, workbook.Reads); Assert.AreEqual(0, state.Tables.Count);
+        Assert.AreEqual(1, workbook.Reads); Assert.AreEqual(0, state.Tables.Count);
         await state.RunAsync(); Assert.AreEqual(0, workbook.Writes);
     }
 
     [DataTestMethod]
-    [DataRow("A0")] [DataRow("XFE1")] [DataRow("A1:B2")] [DataRow("'[Other.xlsx]Other'!A1")] [DataRow("J1")]
+    [DataRow("A0")] [DataRow("XFE1")] [DataRow("A1:B2")] [DataRow("'[Other.xlsx]Other'!A1")] [DataRow("J")]
     public async Task InvalidStartCellRejectsBeforeHostInspection(string cell)
     {
         using var f = Fixture("anova-base"); using var draft = new AnovaOptionDraft(new()); var host = new Host();
@@ -286,7 +286,8 @@ public sealed class AnalysisPilotTests
         var state = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.OneWayAnova), draft, new Workbook(Range(f.RootElement)), host);
         await state.AcquireAsync(); await state.RunAsync(); Assert.IsFalse(state.Current); Assert.AreEqual(0, state.Tables.Count);
         host.Pending = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        var pending = state.AcquireAsync(); Assert.IsTrue(state.Busy); await state.AcquireAsync(); Assert.AreEqual("host.busy", state.Code);
+        var pending = state.AcquireAsync(); Assert.IsTrue(state.Busy);
+        var started = host.Pins; await state.AcquireAsync(); Assert.AreEqual(started, host.Pins);
         await state.DisposeAsync(); host.Pending.SetResult(new() { Code = "workbook.ok", SourceToken = "late", SessionIdentity = "late" });
         await pending; Assert.IsFalse(state.Current); Assert.IsFalse(state.CanRun);
     }
@@ -299,7 +300,7 @@ public sealed class AnalysisPilotTests
         await using var state = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.OneWayAnova), draft, workbook, host);
         await state.AcquireAsync(); await state.RunAsync(); await state.InspectAsync();
         host.ChangeDocument(); Assert.IsFalse(state.Current); Assert.IsFalse(state.CanWrite);
-        Assert.IsTrue(draft.IncludeWelch); Assert.AreEqual(2, workbook.Reads); Assert.AreEqual(0, workbook.Writes);
+        Assert.IsTrue(draft.IncludeWelch); Assert.AreEqual(1, workbook.Reads); Assert.AreEqual(0, workbook.Writes);
     }
 
     [TestMethod]
@@ -319,7 +320,7 @@ public sealed class AnalysisPilotTests
         await using var state = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.OneWayAnova), draft, workbook, host);
         await state.AcquireAsync(); await state.RunAsync(); await state.InspectAsync();
         workbook.Range = Range(f.RootElement); workbook.Range.WorksheetId = "same-name-new-id";
-        await state.AcquireSelectionAsync(); Assert.IsNull(state.Inspection); Assert.AreEqual(0, state.Tables.Count); Assert.AreEqual(3, host.Pins);
+        await state.AcquireSelectionAsync(); Assert.IsNull(state.Inspection); Assert.AreEqual(0, state.Tables.Count); Assert.AreEqual(2, host.Pins);
         await state.RunAsync(); await state.InspectAsync(); await state.WriteAsync();
         Assert.AreEqual("same-name-new-id", workbook.Intent!.WorksheetIdentity);
     }
@@ -334,14 +335,14 @@ public sealed class AnalysisPilotTests
         await state.AcquireAsync(); await state.RunAsync(); state.SetDestination(destination, destination == SpreadsheetOutputDestination.NewWorksheet ? "J1" : "'Input'!J1", "First result");
         await state.InspectAsync(); await state.WriteAsync(true);
         var firstIntent = workbook.Intent!; var firstConsent = workbook.Consent!;
-        Assert.AreEqual(OutputWriteState.Completed, state.WriteOutcome!.State); Assert.IsFalse(state.Current);
+        Assert.AreEqual(OutputWriteState.Completed, state.WriteOutcome!.State); Assert.IsTrue(state.Current);
         workbook.Range = Range(f.RootElement); workbook.Range.WorksheetId = "source-b"; workbook.Range.WorksheetName = "Second input";
         await state.InputReference.CaptureAsync(); // Read-only capture alone keeps the previous outcome visible.
         Assert.AreEqual(OutputWriteState.Completed, state.WriteOutcome.State);
         await state.AcquireSelectionAsync(); await state.RunAsync();
         state.SetDestination(SpreadsheetOutputDestination.CurrentWorksheet, "'Second input'!J1", "Second result");
         await state.InspectAsync(); await state.WriteAsync(true);
-        Assert.AreEqual(2, workbook.Writes); Assert.AreEqual(4, host.Pins);
+        Assert.AreEqual(2, workbook.Writes); Assert.AreEqual(2, host.Pins);
         Assert.AreNotEqual(firstIntent.WorkbookIdentity, workbook.Intent!.WorkbookIdentity);
         Assert.AreNotSame(firstIntent, workbook.Intent); Assert.AreNotSame(firstConsent, workbook.Consent);
         Assert.AreEqual("source-b", workbook.Intent.WorksheetIdentity); Assert.IsFalse(state.RequiresRecovery);
@@ -357,7 +358,7 @@ public sealed class AnalysisPilotTests
         Assert.AreEqual(OutputWriteState.PartiallyWritten, outcome!.State); Assert.IsTrue(state.RequiresRecovery);
         state.InputReference.Edit("'Input'!B1:C4"); state.Cancel(); state.Invalidate();
         await state.AcquireSelectionAsync(); await state.RunAsync(); await state.InspectAsync(); await state.WriteAsync();
-        Assert.AreSame(outcome, state.WriteOutcome); Assert.AreEqual(1, workbook.Writes); Assert.AreEqual(2, workbook.Reads);
+        Assert.AreSame(outcome, state.WriteOutcome); Assert.AreEqual(1, workbook.Writes); Assert.AreEqual(1, workbook.Reads);
         Assert.IsFalse(state.Current); Assert.IsFalse(state.CanRun); Assert.IsFalse(state.CanWrite);
         StringAssert.Contains(state.Guidance, "wait for the previous native operation to finish");
         StringAssert.Contains(state.Guidance, "Close and reopen");

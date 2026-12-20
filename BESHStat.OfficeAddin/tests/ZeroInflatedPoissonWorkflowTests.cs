@@ -88,7 +88,7 @@ public sealed class ZeroInflatedPoissonWorkflowTests
 
         draft.ZeroStarts = "1, 2";
         await state.ValidateAsync();
-        Assert.IsFalse(state.CanRun);
+        Assert.IsFalse(state.Preview!.Valid);
         await state.RunAsync();
         Assert.AreEqual(1, fits.Started);
         Assert.IsFalse(state.CanInspect);

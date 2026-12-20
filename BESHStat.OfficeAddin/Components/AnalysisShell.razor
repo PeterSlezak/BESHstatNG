@@ -2,27 +2,27 @@
 @inject IAnalysisNavigationCatalog Catalog
 @inject AnalysisEditorRegistry Editors
 @inject AnalysisNavigationMenu Menu
-@inject IPilotHost PreviewHost
+@inject IPilotHost Host
 @inject OfficeStrings Text
 @inject OfficePreferenceSession Preferences
 
 <section aria-labelledby="analysis-navigation-title">
-    <h2 id="analysis-navigation-title">Choose an analysis</h2>
+    <h2 id="analysis-navigation-title">@Text["ChooseAnalysis"]</h2>
     <div class="analysis-navigation">
-        <label for="analysis-group">Analysis group</label>
-        <select id="analysis-group" value="@(state?.SelectedGroup?.Category ?? "")" @onchange="ChangeGroup" disabled="@(pilotBusy || builderActive)"
+        <label for="analysis-group">@Text["AnalysisGroup"]</label>
+        <select id="analysis-group" value="@(state?.SelectedGroup?.Category ?? "")" @onchange="ChangeGroup" disabled="@(pilotBusy || switching)"
                 aria-describedby="analysis-availability">
-            <option value="">Select an analysis group</option>
+            <option value="">@Text["SelectAnalysisGroup"]</option>
             @foreach (var group in Menu.Groups)
             {
                 <option @key="group.Category" value="@group.Category">@group.Category</option>
             }
         </select>
-        <label for="analysis-method">Statistical method</label>
+        <label for="analysis-method">@Text["StatisticalMethod"]</label>
         <select id="analysis-method" @key="state?.SelectedGroup?.Category" value="@(state?.Selected?.Id ?? "")"
-                @onchange="ChangeMethod" disabled="@(state?.SelectedGroup is null || pilotBusy || builderActive)"
+                @onchange="ChangeMethod" disabled="@(state?.SelectedGroup is null || pilotBusy || switching)"
                 aria-describedby="analysis-availability analysis-navigation-status">
-            <option value="">Select a statistical method</option>
+            <option value="">@Text["SelectStatisticalMethod"]</option>
             @if (state?.SelectedGroup is { } selectedGroup)
             {
                 @foreach (var method in selectedGroup.Methods)
@@ -34,15 +34,6 @@
         <p id="analysis-availability" class="option-hint">@Text["UnavailableMethodsHint"]</p>
         <p id="analysis-navigation-status" role="status">@(state?.Rejection ?? (state?.SelectedGroup is { HasSupportedEditor: false } ? AnalysisNavigationState.GroupUnavailableReason : ""))</p>
     </div>
-    <button id="spec-toggle" type="button" disabled="@(pilotBusy || builderBusy || switching)" aria-expanded="@builderActive.ToString().ToLowerInvariant()" @onclick="ToggleBuilder">
-        @(builderActive ? "Return to analysis" : "Open specification builder preview (no fit / write)")
-    </button>
-    @if (builderActive)
-    {
-        <p>Opening this preview retires analysis results and overwrite consent. Returning preserves the analysis draft; Run reads fresh data.</p>
-        <ModelSpecificationEditor @ref="builder" HostAvailable="HostAvailable" ReadinessGeneration="ReadinessGeneration" BusyChanged="BuilderBusyChanged" />
-    }
-    <div hidden="@builderActive">
     @if (state?.Selected is { } selected)
     {
         <div @key="selected.Id" class="analysis-editor" aria-labelledby="selected-analysis-title">
@@ -51,16 +42,15 @@
             <span id="option-schema" hidden>@selected.OptionsSchemaId</span>
             @if (state.Editor is { } editor)
             {
-                <fieldset disabled="@pilotBusy"><legend>Analysis specification</legend>
+                <fieldset disabled="@pilotBusy"><legend>@Text["AnalysisSpecification"]</legend>
                     <p role="status">@Text[editor.Draft.AlphaInherited ? "Inherited" : "Explicit"]</p>
                     <DynamicComponent Type="editor.ComponentType" Parameters="@(new Dictionary<string, object> { ["Draft"] = editor.Draft })" />
                 </fieldset>
-                <AnalysisPilot Descriptor="selected" Draft="editor.Draft" HostAvailable="@(HostAvailable && !builderActive)" ReadinessGeneration="ReadinessGeneration" BusyChanged="PilotBusyChanged" />
+                <AnalysisPilot Descriptor="selected" Draft="editor.Draft" HostAvailable="HostAvailable" ReadinessGeneration="ReadinessGeneration" BusyChanged="PilotBusyChanged" />
             }
         </div>
     }
-    else { <p>Select a method to edit its options.</p> }
-    </div>
+    else { <p>@Text["MethodOptionsPrompt"]</p> }
     <p class="option-hint">Changing groups or methods resets options to Common defaults. Retry initialization preserves the current draft; reopening the pane resets navigation.</p>
 </section>
 
@@ -70,36 +60,22 @@
     [Parameter] public int ReadinessGeneration { get; set; }
     [Parameter] public EventCallback<bool> BusyChanged { get; set; }
     private bool pilotBusy;
-    private bool builderActive, builderBusy, switching;
-    private ModelSpecificationEditor? builder;
+    private bool switching;
     public async Task<bool> NavigateFromCommandAsync(string analysisId)
     {
-        if (disposed || pilotBusy || builderBusy || switching || Preferences.Applying || !Catalog.TryGet(analysisId,out var descriptor)) return false;
-        if (state?.Selected?.Id == analysisId && !builderActive) return true;
+        if (disposed || pilotBusy || switching || Preferences.Applying || !Catalog.TryGet(analysisId,out var descriptor)) return false;
+        if (state?.Selected?.Id == analysisId) return true;
         switching = true;
         try {
-            if (builderActive && builder is not null) await builder.RetireAsync();
-            await PreviewHost.InvalidateAsync();
+            await Host.InvalidateAsync();
             if (disposed) return false;
-            builderActive = false;
             if (state?.SelectGroup(descriptor!.Category) != true || !state.Select(analysisId)) return false;
             ObserveDraft(); StateHasChanged(); return true;
         } finally { switching = false; }
     }
-    private async Task ToggleBuilder()
-    {
-        if (pilotBusy || builderBusy || switching) return;
-        switching = true;
-        try {
-            if (builderActive && builder is not null) await builder.RetireAsync();
-            await PreviewHost.InvalidateAsync();
-            builderActive = !builderActive;
-        } finally { switching = false; }
-    }
-    private async Task BuilderBusyChanged(bool busy) { builderBusy = busy; await BusyChanged.InvokeAsync(busy || pilotBusy); }
     private AnalysisOptionDraft? observedDraft;
     private bool disposed;
-    private async Task PilotBusyChanged(bool busy) { pilotBusy = busy; await BusyChanged.InvokeAsync(busy || builderBusy); }
+    private async Task PilotBusyChanged(bool busy) { pilotBusy = busy; await BusyChanged.InvokeAsync(busy); }
     protected override void OnInitialized() { state = new(Catalog, Editors, Menu); Text.Changed += DraftChanged; }
     private void ObserveDraft()
     {
@@ -109,7 +85,7 @@
         if (observedDraft is not null) observedDraft.Changed += DraftChanged;
     }
     private void DraftChanged() { if (!disposed) _ = InvokeAsync(() => { if (!disposed) StateHasChanged(); }); }
-    private void ChangeGroup(ChangeEventArgs args) { if (builderActive) return; state?.SelectGroup(args.Value as string); ObserveDraft(); }
-    private void ChangeMethod(ChangeEventArgs args) { if (builderActive) return; state?.Select(args.Value as string); ObserveDraft(); }
+    private void ChangeGroup(ChangeEventArgs args) { if (switching) return; state?.SelectGroup(args.Value as string); ObserveDraft(); }
+    private void ChangeMethod(ChangeEventArgs args) { if (switching) return; state?.Select(args.Value as string); ObserveDraft(); }
     public void Dispose() { disposed = true; Text.Changed -= DraftChanged; if (observedDraft is not null) observedDraft.Changed -= DraftChanged; state?.Dispose(); }
 }

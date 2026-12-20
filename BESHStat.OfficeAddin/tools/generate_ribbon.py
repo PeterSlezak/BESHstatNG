@@ -47,6 +47,12 @@ SUPPORTED = {'anova.oneway': 'BeshAnova', 'nonparametric.kruskal-wallis': 'BeshK
              'sample-size.bland-altman': 'BeshSampleSizeBlandAltman',}
 UTILITIES = {'About': ('about', 'BeshAbout'), 'Help': ('help', 'BeshHelp'), 'Settings': ('options', 'BeshSettings'),
              'ShowLog': ('diagnostics', 'BeshLog'), 'ExportChart': ('export', 'BeshUnavailable')}
+UTILITY_RESOURCES = {
+    'About': ('O doplnku', 'Show version, license, and platform.', 'Zobrazí verziu, licenciu a platformu.'),
+    'Help': ('Pomoc', 'Open BESHStatNG Help.', 'Otvorí pomocníka BESHStatNG.'),
+    'Settings': ('Nastavenia', 'Edit analysis and language defaults.', 'Upraví predvolené možnosti analýzy a jazyka.'),
+    'ShowLog': ('Zobraziť denník', 'View the session diagnostics.', 'Zobrazí diagnostiku relácie.'),
+}
 
 def inventory(ribbon=RIBBON, catalog=CATALOG):
     data = yaml.safe_load(catalog.read_text(encoding='utf-8'))
@@ -90,6 +96,10 @@ def inventory(ribbon=RIBBON, catalog=CATALOG):
             officeGroup='Besh.Analysis'+str((categories.index(category)//4)+1), function=SUPPORTED[analysis],
             destination='analysis', available=True, capability='registered-editor/ExcelApi1.17',
             disposition='Office-only editor; explicit Run/Write'))
+    tab = tree.find('.//r:tab', ns)
+    group = tab.find('r:group', ns)
+    launcher = group.find("r:menu[@id='MainMenu']", ns)
+    controls = ['Besh.Open', *(r['manifestId'] for r in rows if r['catalogKey'] in UTILITY_RESOURCES)]
     repeated = {m['key']: [r['windowsId'] for r in rows if r['catalogKey']==m['key']] for m in methods}
     return dict(schemaVersion=1, sources={'ribbonSha256':hashlib.sha256(ribbon.read_bytes()).hexdigest(),
         'catalogSha256':hashlib.sha256(catalog.read_bytes()).hexdigest()}, categories=categories, occurrences=rows,
@@ -97,7 +107,9 @@ def inventory(ribbon=RIBBON, catalog=CATALOG):
                  'methodOccurrences':sum(r['kind']=='method' and bool(r['windowsId']) for r in rows),'methods':len(methods),
                  'officeOnlyMethods':len(data.get('officeMethods', [])),
                  'utilities':len(commands),'categories':len(categories)},
-        repeatedMethods={k:v for k,v in repeated.items() if len(v)>1}, omissions=[], unknownIds=[])
+        repeatedMethods={k:v for k,v in repeated.items() if len(v)>1}, omissions=[], unknownIds=[],
+        currentOfficeSurface={'tab': tab.attrib['label'], 'group': group.attrib['label'],
+                              'launcher': launcher.attrib['label'], 'controlIds': controls})
 
 def projections(ledger):
     rows = ledger['occurrences']
@@ -106,32 +118,43 @@ def projections(ledger):
     cs += 'public static class GeneratedRibbonCommands { public static readonly System.Collections.Generic.IReadOnlyList<RibbonSource> All = System.Array.AsReadOnly(new RibbonSource[] {\n'
     for r in rows: cs += '    new('+', '.join(json.dumps(r[k], ensure_ascii=True) for k in ['windowsId','category','caption','callback','catalogKey','commandId','manifestId'])+'),\n'
     cs += '}); }\n'
-    shorts = {}; longs = {}
-    def label(key, value): shorts[key] = value; return f'<Label resid="{key}"/>'
-    def tip(key, title, description):
-        shorts[key+'.Title'] = title[:125]; longs[key+'.Tip'] = description[:250]
-        return f'<Supertip><Title resid="{key}.Title"/><Description resid="{key}.Tip"/></Supertip>'
-    icon = '<Icon>'+''.join(f'<bt:Image size="{s}" resid="Icon.{s}"/>' for s in (16,32,80))+'</Icon>'
-    def action(row): return f'<Action xsi:type="ExecuteFunction"><FunctionName>{row["function"]}</FunctionName></Action><Enabled>{str(row["available"]).lower()}</Enabled>'
-    groups = []
-    workspace = '<Group id="Besh.Workspace">'+label('Workspace.Label','BESHStatNG')+icon
-    workspace += '<Control xsi:type="Button" id="Besh.Open">'+label('Open.Label','Open BESHStatNG')+tip('Open','Open BESHStatNG','Open the existing analysis workspace. No analysis runs automatically.')+icon+'<Action xsi:type="ShowTaskpane"><SourceLocation resid="Taskpane.Url"/></Action></Control>'
-    for i, r in enumerate(r for r in rows if r['kind']=='utility'):
-        caption = r['caption'] if r['catalogKey']!='ExportChart' else 'Export Chart (unavailable)'
-        workspace += f'<Control xsi:type="Button" id="{r["manifestId"]}">'+label('U'+str(i)+'.Label',caption)+tip('U'+str(i),caption,'Chart export is not implemented in Office.' if not r['available'] else 'Open '+r['destination']+' in this BESHStatNG pane.')+icon+action(r)+'</Control>'
-    groups.append(workspace+'</Group>')
-    for g in range(3):
-        group = f'<Group id="Besh.Analysis{g+1}">'+label(f'G{g}.Label','Analysis '+str(g+1))+icon
-        for ci, category in enumerate(ledger['categories']):
-            if ci//4 != g: continue
-            group += f'<Control xsi:type="Menu" id="Besh.Category{ci}">'+label(f'C{ci}.Label',category)+tip(f'C{ci}',category,'ANOVA, Kruskal-Wallis and Descriptive Statistics have Office editors. Other entries are disabled.')+icon+'<Items>'
-            for ri,r in enumerate(rows):
-                if r['kind']!='method' or r['category']!=category: continue
-                method_caption = 'Poisson Regression (log link)' if r['analysisId']=='regression.poisson-log' else r['caption']
-                caption = method_caption + ('' if r['available'] else ' (not yet available)')
-                group += f'<Item id="{r["manifestId"]}">'+label(f'M{ri}.Label',caption[:125])+tip(f'M{ri}',method_caption,'Open the supported editor; no automatic calculation.' if r['available'] else 'Not yet available in Office. The specification builder is read-only, not a fitted method.')+icon+action(r)+'</Item>'
-            group += '</Items></Control>'
-        groups.append(group+'</Group>')
+    shorts, longs, images = {}, {}, {}
+
+    def label(key, english, slovak):
+        shorts[key] = (english, slovak)
+        return f'<Label resid="{key}"/>'
+
+    def icon(key, filename):
+        sizes = (16, 32, 80)
+        for size in sizes:
+            images[f'{key}.{size}'] = f'https://localhost:7141/icons/{filename}-{size}.png'
+        return '<Icon>' + ''.join(f'<bt:Image size="{size}" resid="{key}.{size}"/>' for size in sizes) + '</Icon>'
+
+    def button(control_id, key, english, slovak, description, description_sk, action):
+        caption = label(key + '.Label', english, slovak)
+        longs[key + '.Tip'] = (description, description_sk)
+        tip = f'<Supertip><Title resid="{key}.Label"/><Description resid="{key}.Tip"/></Supertip>'
+        return f'<Control xsi:type="Button" id="{control_id}">{caption}{tip}{icon(key, key.lower())}{action}</Control>'
+
+    surface = ledger['currentOfficeSurface']
+    workspace = '<Group id="Besh.Workspace">' + label('Workspace.Label', surface['group'], 'Ponuka BESH Stat') + icon('Workspace', 'ribbon')
+    workspace += button('Besh.Open', 'Analyse', surface['launcher'], 'Analyzovať',
+                        'Choose an analysis in the task pane.', 'Vyberte analýzu na pracovnej table.',
+                        '<Action xsi:type="ShowTaskpane"><SourceLocation resid="Taskpane.Url"/></Action>')
+    for row in rows:
+        key = row['catalogKey']
+        if key in UTILITY_RESOURCES:
+            slovak, description, description_sk = UTILITY_RESOURCES[key]
+            action = f'<Action xsi:type="ExecuteFunction"><FunctionName>{row["function"]}</FunctionName></Action>'
+            workspace += button(row['manifestId'], key, row['caption'], slovak, description, description_sk, action)
+    workspace += '</Group>'
+
+    def strings(resources):
+        def attribute(value):
+            return escape(value, {'"': '&quot;'})
+        return ''.join(f'<bt:String id="{key}" DefaultValue="{attribute(en)}">'
+                       f'<bt:Override Locale="sk-SK" Value="{attribute(sk)}"/></bt:String>'
+                       for key, (en, sk) in resources.items())
     xml = '''<?xml version="1.0" encoding="UTF-8"?>
 <!-- Generated development manifest. Identity/base URL preserved; sideload only. -->
 <OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xsi:type="TaskPaneApp">
@@ -142,14 +165,14 @@ def projections(ledger):
 <Hosts><Host Name="Workbook"/></Hosts><Requirements><Sets DefaultMinVersion="1.1"><Set Name="ExcelApi" MinVersion="1.1"/></Sets></Requirements>
 <DefaultSettings><SourceLocation DefaultValue="https://localhost:7141/"/></DefaultSettings><Permissions>ReadWriteDocument</Permissions>
 <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
-<Requirements><bt:Sets DefaultMinVersion="1.1"><bt:Set Name="AddinCommands" MinVersion="1.1"/><bt:Set Name="SharedRuntime" MinVersion="1.1"/><bt:Set Name="RibbonApi" MinVersion="1.1"/></bt:Sets></Requirements>
+<Requirements><bt:Sets DefaultMinVersion="1.1"><bt:Set Name="AddinCommands" MinVersion="1.1"/><bt:Set Name="SharedRuntime" MinVersion="1.1"/></bt:Sets></Requirements>
 <Hosts><Host xsi:type="Workbook"><Runtimes><Runtime resid="Taskpane.Url" lifetime="long"/></Runtimes><DesktopFormFactor>
 <FunctionFile resid="Taskpane.Url"/><ExtensionPoint xsi:type="PrimaryCommandSurface"><CustomTab id="Besh.Tab">
-'''+''.join(groups)+label('Tab.Label','BESHStatNG')+'''</CustomTab></ExtensionPoint></DesktopFormFactor></Host></Hosts><Resources><bt:Images>'''
-    xml += ''.join(f'<bt:Image id="Icon.{s}" DefaultValue="https://localhost:7141/icons/ribbon-{s}.png"/>' for s in (16,32,80))
+'''+workspace+label('Tab.Label',surface['tab'],surface['tab'])+'''</CustomTab></ExtensionPoint></DesktopFormFactor></Host></Hosts><Resources><bt:Images>'''
+    xml += ''.join(f'<bt:Image id="{key}" DefaultValue="{url}"/>' for key, url in images.items())
     xml += '</bt:Images><bt:Urls><bt:Url id="Taskpane.Url" DefaultValue="https://localhost:7141/"/></bt:Urls><bt:ShortStrings>'
-    xml += ''.join(f'<bt:String id="{k}" DefaultValue="{escape(v, {chr(34): "&quot;"})}"/>' for k,v in shorts.items())
-    xml += '</bt:ShortStrings><bt:LongStrings>'+''.join(f'<bt:String id="{k}" DefaultValue="{escape(v, {chr(34): "&quot;"})}"/>' for k,v in longs.items())+'</bt:LongStrings></Resources></VersionOverrides></OfficeApp>'
+    xml += strings(shorts)
+    xml += '</bt:ShortStrings><bt:LongStrings>'+strings(longs)+'</bt:LongStrings></Resources></VersionOverrides></OfficeApp>'
     tree=ET.fromstring(xml); ET.indent(tree,space='  ')
     serialized=ET.tostring(tree,encoding='unicode')
     # xsi:type is a QName: its unprefixed value must resolve in the override namespace.

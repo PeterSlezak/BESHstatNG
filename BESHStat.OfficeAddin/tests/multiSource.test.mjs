@@ -43,7 +43,7 @@ test("composite transport reads only E/J, pins both, writes verified new sheet t
     const untouched = structuredClone([...x.cells.entries()]);
     assert.equal((await x.transport.write(x.plan, x.intent)).code, "output.completed");
     for (const [k, value] of untouched) assert.deepEqual(x.cells.get(k), value);
-    assert.equal(x.state.listenerCount(), 0);
+    assert.equal(x.state.listenerCount(), 9);
     const fresh = await x.transport.pinSource(x.state.snapshot()); assert.equal(fresh.code, "workbook.ok");
     assert.notEqual(fresh.sourceToken, x.pin.sourceToken);
     await x.transport.dispose(); assert.equal(x.state.listenerCount(), 0);

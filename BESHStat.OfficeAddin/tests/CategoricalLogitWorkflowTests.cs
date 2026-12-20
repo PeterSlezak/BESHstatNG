@@ -199,8 +199,8 @@ public sealed class CategoricalLogitWorkflowTests
         Assert.IsTrue(state.CanRun, $"{state.Code} {string.Join(" | ", state.Preview!.Issues.Select(issue => issue.Message))}");
         if (draft is MultinomialLogitDraft nominal) nominal.BaselineChoice = Key("middle");
         else ((OrdinalLogitDraft)draft).Move(draft.OutcomeLevels[1].Value.Key,-1);
-        Assert.IsFalse(state.CanRun);
-        await state.ValidateAsync();
+        Assert.IsTrue(state.CanRun);
+        Assert.IsNull(state.ValidatedCategoricalLogit);
         var logger = new FitLog();
         var previous = CoreServices.Logger;
         CoreServices.Logger = logger;

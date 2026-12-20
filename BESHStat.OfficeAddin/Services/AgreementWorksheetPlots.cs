@@ -89,7 +89,14 @@ internal static class AgreementWorksheetPlots
         }
         if (note.Length > 0) Label((left + right) / 2, height - 12, Shorten(note, 68));
         svg.Append("</svg>");
-        return new(artifact.Id, artifact.Caption, description, svg.ToString(), width, height);
+        return new(artifact.Id, artifact.Caption, description, svg.ToString(), width, height)
+        {
+            Scatter = plot.Key == "lin-concordance" || plot.Logarithmic ? null : new(plot.XAxisTitle, plot.YAxisTitle,
+                plot.XMinimum, plot.XMaximum, plot.YMinimum, plot.YMaximum, plot.Series
+                    .Select(series => new NativeWorksheetSeries(series.Name, series.XValues, series.YValues,
+                        "#" + series.Color.ToString("X6", CultureInfo.InvariantCulture), series.Connect, series.Markers, series.Dashed))
+                    .ToArray()) { XMajor = plot.XMajorUnit, YMajor = plot.YMajorUnit }
+        };
 
         void Marker(double x, double y, string color, string? label, int index)
         {

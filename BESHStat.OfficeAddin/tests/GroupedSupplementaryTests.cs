@@ -216,8 +216,8 @@ public sealed class GroupedSupplementaryTests
         Assert.AreEqual(4, renderer.Options("anova-control").Count); Assert.AreNotEqual(true, renderer.Attribute("id", "anova-control", "disabled"));
         await renderer.Change("anova-control", renderer.Options("anova-control")[2].Value); Assert.AreEqual("false", renderer.Attribute("id", "anova-control", "aria-invalid"));
         await renderer.ClickText("Run analysis"); Assert.IsTrue(renderer.Has("text", "analysis.completed")); Assert.AreEqual(0, workbook.Writes);
-        Assert.IsTrue(renderer.Has("text", "Plot data and geometry are prepared by the shared analysis. This Office version writes tables only; charts are not rendered."));
-        Assert.IsTrue(renderer.Has("text", "Complete portable geometry available; chart not rendered."));
+        Assert.IsTrue(renderer.Has("id", "chart-placement"));
+        Assert.IsTrue(renderer.Has("text", "Complete plot geometry available."));
         await renderer.Change("anova-box", false); Assert.IsFalse(renderer.Has("text", "Write results")); Assert.AreEqual(0, workbook.Writes);
         await renderer.Choose(AnalysisIds.KruskalWallis); foreach (var id in new[] { "kw-dunn", "kw-descriptive", "kw-box", "kw-fligner", "kw-levene", "kw-squared-ranks", "kw-bartlett" }) Assert.IsTrue(renderer.Labelled(id));
         Assert.IsFalse(renderer.Has("id", "anova-control")); Assert.IsFalse(renderer.Has("id", "anova-hsu-direction"));

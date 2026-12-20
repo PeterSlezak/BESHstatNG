@@ -222,8 +222,11 @@ public sealed class WorkbookAdapter : IWorkbookAdapter
             static bool SameBounds(OutputRectangle expected, WriteRegion region) =>
                 region.MayMutate && region.Bounds is { } actual &&
                 expected.Contains(actual) && actual.Contains(expected);
+            var ordinalPlotSet = intent.Guards.Count == CategoricalWorksheetPlots.OrdinalKeys.Count &&
+                intent.Regions.Skip(plan.Tables.Count).Select(region => region.ArtifactId)
+                    .SequenceEqual(CategoricalWorksheetPlots.OrdinalKeys.Select(key => "plot-" + key));
             if (plan.Tables.Count + intent.Guards.Count != intent.Regions.Count ||
-                intent.Guards.Count > BlockedWorksheetPlots.MaximumPlots || intent.Reservations.Count != 0 ||
+                (intent.Guards.Count > BlockedWorksheetPlots.MaximumPlots && !ordinalPlotSet) || intent.Reservations.Count != 0 ||
                 plan.Tables.Where((table, index) => intent.Regions[index].ArtifactId != table.ArtifactId ||
                     !SameBounds(table.Bounds, intent.Regions[index])).Any() ||
                 intent.Guards.Where((bounds, index) => !SameBounds(bounds, intent.Regions[plan.Tables.Count + index])).Any())
@@ -235,7 +238,7 @@ public sealed class WorkbookAdapter : IWorkbookAdapter
             var reply = await transport.WriteAsync(plan, intent, consent, bound.Token).WaitAsync(bound.Token);
             if (reply is null || reply.Code is not ("output.completed" or "output.cancelled" or "output.rejected" or "output.destination-unsupported" or
                 "output.occupancy-unverified" or "output.confirmation-required" or "output.consent-stale" or "output.mutation-uncertain" or "output.host-failed" or
-                "output.target-unwritable" or "output.target-merged" or "output.target-invalid" or "output.sheet-name-collision"))
+                "output.target-unwritable" or "output.target-merged" or "output.target-invalid" or "output.chart-placement-unavailable" or "output.sheet-name-collision"))
                 return Uncertain(intent);
             if ((reply.State == OutputWriteState.Completed && reply.Code != WriteCodes.Completed) ||
                 (reply.State == OutputWriteState.CancelledByUser && reply.Code != WriteCodes.Cancelled) ||

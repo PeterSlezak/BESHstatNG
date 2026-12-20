@@ -56,6 +56,30 @@ internal static partial class GeeWorkerEntry
         finally { CoreServices.Logger = preceding; }
     }
 
+    [JSExport]
+    internal static string RunNormality(string wire)
+    {
+        NormalityWorkerRequest request;
+        try { request = NormalityWorkerContract.Decode(wire); }
+        catch (JsonException) { return string.Empty; }
+        FitEntered();
+        var document = NormalityWorkerContract.Compute(request);
+        FitFinished();
+        return PortableOutputCodec.WriteDocument(document);
+    }
+
+    [JSExport]
+    internal static string RunBlocked(string wire)
+    {
+        BlockedWorkerRequest request;
+        try { request = BlockedWorkerContract.Decode(wire); }
+        catch (JsonException) { return string.Empty; }
+        var started = false;
+        var document = BlockedWorkerContract.Compute(request, () => { started = true; FitEntered(); });
+        if (started) FitFinished();
+        return PortableOutputCodec.WriteDocument(document);
+    }
+
     [JSImport("fitEntered", "beshstat.gee.worker")]
     private static partial void FitEntered();
 

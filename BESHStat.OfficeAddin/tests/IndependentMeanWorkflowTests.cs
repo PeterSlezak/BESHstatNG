@@ -103,6 +103,7 @@ public sealed class IndependentMeanWorkflowTests
         using var draft = new UnpairedTTestOptionDraft(new()) { Hypothesis=IndependentMeanHypothesis.NonInferiority, MarginText="6" };
         var workbook=Workbook(); var host=new AnalysisPilotTests.Host { Occupancy=OutputOccupancy.Occupied };
         await using var state=new AnalysisPilotState(Descriptor,draft,workbook,host); Input(state); await state.RunAsync(); await state.InspectAsync(); Assert.IsTrue(state.CanWrite,state.Code);
+        var completed = state.PreparedDocument;
         switch(edit) {
             case "hypothesis": draft.Hypothesis=IndependentMeanHypothesis.Equivalence; break;
             case "variance": draft.Variance=IndependentVariance.Pooled; break;
@@ -115,7 +116,9 @@ public sealed class IndependentMeanWorkflowTests
             case "workbook": host.ChangeDocument(); break;
             case "cancel": state.Cancel(); break;
         }
-        Assert.IsFalse(state.CanWrite); Assert.IsNull(state.Inspection); Assert.IsNull(state.PreparedDocument); await state.WriteAsync(true); Assert.AreEqual(0,workbook.Writes);
+        Assert.IsFalse(state.CanWrite); Assert.IsNull(state.Inspection);
+        Assert.AreSame(edit == "destination" ? completed : null, state.PreparedDocument);
+        await state.WriteAsync(true); Assert.AreEqual(0,workbook.Writes);
         if(edit is "alpha" or "margin" or "role") { await state.RunAsync(); Assert.IsFalse(state.CanWrite); Assert.IsNull(state.PreparedDocument); }
     }
     [DataTestMethod] [DataRow("decline")] [DataRow("accept")] [DataRow("partial")]

@@ -1,20 +1,32 @@
 const svgNamespace = "http://www.w3.org/2000/svg";
-const tags = new Set(["svg", "title", "desc", "text", "line", "rect", "circle", "polygon"]);
-const numeric = new Set(["x", "y", "x1", "y1", "x2", "y2", "width", "height", "cx", "cy", "r", "font-size", "stroke-width"]);
-const plain = new Set(["id", "data-source", "data-spec-version", "data-style", "data-role", "aria-label", "role"]);
+const tags = new Set(["svg", "title", "desc", "text", "tspan", "line", "rect", "circle", "polygon", "g", "path"]);
+const numeric = new Set(["x", "y", "dy", "x1", "y1", "x2", "y2", "width", "height", "cx", "cy", "r", "font-size", "stroke-width", "textLength", "data-value", "data-variance"]);
+const plain = new Set(["id", "data-id", "data-source", "data-spec-version", "data-style", "data-role", "data-native", "aria-label", "role"]);
 const numberText = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
 const number = value => numberText.test(value) && Number.isFinite(Number(value));
 const numericList = value => value.trim().split(/[ ,]+/).every(number);
+function linearPath(value) {
+    const tokens = value.trim().split(/\s+/);
+    if (tokens.at(-1) === "Z") tokens.pop();
+    if (tokens.length < 3 || tokens.length % 3 || tokens[0] !== "M") return false;
+    for (let k = 0; k < tokens.length; k += 3)
+        if ((k && tokens[k] !== "L") || !number(tokens[k + 1]) || !number(tokens[k + 2])) return false;
+    return true;
+}
 const isAllowedAttribute = (name, value) =>
     numeric.has(name) ? number(value) :
     plain.has(name) ? value.length <= 2048 :
     name === "xmlns" ? value === svgNamespace :
-    name === "viewBox" || name === "points" || name === "stroke-dasharray" ? numericList(value) :
-    name === "fill" || name === "stroke" ? /^(?:none|#[a-f\d]{6})$/i.test(value) :
+    name === "viewBox" || name === "points" ? numericList(value) :
+    name === "stroke-dasharray" ? value === "none" || numericList(value) :
+    name === "data-maximum" || name === "data-flagged" ? value === "true" || value === "false" :
+    name === "fill" || name === "stroke" ? /^(?:none|white|#[a-f\d]{3}|#[a-f\d]{6})$/i.test(value) :
     name === "font-family" ? /^[a-z\d ,'-]+$/i.test(value) :
     name === "font-weight" ? /^(?:normal|bold)$/.test(value) :
     name === "text-anchor" ? /^(?:start|middle|end)$/.test(value) :
-    name === "transform" ? value.startsWith("rotate(") && value.endsWith(")") && numericList(value.slice(7, -1)) :
+    name === "lengthAdjust" ? value === "spacingAndGlyphs" :
+    name === "d" ? linearPath(value) :
+    name === "transform" ? /^(rotate|translate)\([^)]+\)$/.test(value) && numericList(value.slice(value.indexOf("(") + 1, -1)) :
     name === "style" && value === "background:#ffffff";
 
 export function isWorksheetPlot(value) {

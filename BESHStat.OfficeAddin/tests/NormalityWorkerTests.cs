@@ -1,0 +1,48 @@
+using System.Text.Json;
+using BESHStat.OfficeAddin.Services;
+using BESHStatNG.Excel.Common;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace BESHStat.OfficeAddin.Tests;
+
+[TestClass]
+public sealed class NormalityWorkerTests
+{
+    [TestMethod]
+    [DataRow(KolmogorovSmirnovNormalityMode.FixedNormal, 1999, false)]
+    [DataRow(KolmogorovSmirnovNormalityMode.FixedNormal, 9999, true)]
+    [DataRow(KolmogorovSmirnovNormalityMode.FittedNormalMonteCarlo, 1999, true)]
+    [DataRow(KolmogorovSmirnovNormalityMode.FittedNormalMonteCarlo, 9999, false)]
+    public void WorkerUsesTheSameDeterministicResultAndPhysicalObservationSources(
+        KolmogorovSmirnovNormalityMode mode, int replicates, bool includeSupplements)
+    {
+        double[][] groups = [[-0.0, -0.5, 0.25, 1, 1.5, 2, 2.5, 3], [0, 0.25, 0.5, 1.5, 2.25, 3, 5, 7]];
+        var sources = groups.SelectMany((group, g) => group.Select((_, index) =>
+            new UnivariateObservationSource(g, index, 2 + index * 2 + g, 4, 20 + index * 2 + g, 8,
+                "book", "sheet", "Merania ľ", "H19:H37")));
+        var input = new SourcedGroupedNumericData(["A", "B"], groups, sources);
+        var options = new NormalityAnalysisOptions(.07, includeSupplements, includeSupplements,
+            new KolmogorovSmirnovNormalityOptions(mode, 1.7, 2.1, replicates, seed: 319),
+            SpreadsheetHeaderMode.Required, SpreadsheetGroupedOrientation.LongFormat);
+
+        var packet = NormalityWorkerContract.Decode(NormalityWorkerContract.Capture(input, options));
+        Assert.AreEqual(BitConverter.DoubleToInt64Bits(-0.0), BitConverter.DoubleToInt64Bits(packet.Groups[0][0]));
+        Assert.AreEqual(22, packet.Sources[1].WorksheetRow);
+        Assert.AreEqual("Merania ľ", packet.Sources[1].WorksheetName);
+        Assert.AreEqual(options.KolmogorovSmirnov.Seed, packet.Seed);
+        Assert.AreEqual(options.KolmogorovSmirnov.Replicates, packet.Replicates);
+
+        var direct = OutputDocument.FromPreparedAnalysis(
+            SharedAnalysisApplicationService.RunDocument(AnalysisIds.NormalityTests, input, options));
+        var background = NormalityWorkerContract.Compute(packet);
+        Assert.AreEqual(PortableOutputCodec.WriteDocument(direct), PortableOutputCodec.WriteDocument(background));
+        Assert.IsTrue(background.Artifacts.OfType<OutputPlotArtifact>().Any(plot => plot.Id == "plot-ks-group-1"));
+    }
+
+    [TestMethod]
+    public void WorkerRejectsInvalidSnapshotBeforeComputing()
+    {
+        Assert.ThrowsException<JsonException>(() => NormalityWorkerContract.Decode(""));
+        Assert.ThrowsException<JsonException>(() => NormalityWorkerContract.Decode("""{"Version":1,"Names":[],"Groups":[]}"""));
+    }
+}

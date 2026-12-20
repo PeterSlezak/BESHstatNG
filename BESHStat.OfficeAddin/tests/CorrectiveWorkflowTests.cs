@@ -106,7 +106,8 @@ public sealed class CorrectiveWorkflowTests
         await using var state = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.OneWayAnova), draft, workbook, host);
         state.InputReference.Edit("'Input'!A1:C4"); await state.RunAsync(); int tables = state.Tables.Count;
         state.SetDestination(SpreadsheetOutputDestination.NewWorksheet, "A1", "ANOVAresults"); await state.WriteResultsAsync();
-        Assert.AreEqual(code, state.Code); Assert.AreEqual(0, workbook.Writes); Assert.AreEqual(tables, state.Tables.Count);
+        Assert.AreEqual(code == "output.target-invalid" ? "output.sheet-name-invalid" : code, state.Code);
+        Assert.AreEqual(0, workbook.Writes); Assert.AreEqual(tables, state.Tables.Count);
         Assert.IsTrue(draft.IncludeWelch); Assert.IsTrue(state.Current); Assert.IsFalse(state.RequiresRecovery);
         host.NameReply = null; await state.WriteResultsAsync(); Assert.AreEqual(OutputWriteState.Completed, state.WriteOutcome!.State);
         Assert.IsNull(state.SheetNameNotice); Assert.AreEqual("ANOVAresults", state.CreatedWorksheetName);

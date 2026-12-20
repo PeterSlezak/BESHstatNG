@@ -1,0 +1,17 @@
+.occupied-cells {
+    max-block-size: 16rem;
+    overflow: auto;
+}
+
+.occupied-cells table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.occupied-cells th,
+.occupied-cells td {
+    border-bottom: 1px solid currentColor;
+    padding: .25rem;
+    text-align: start;
+    overflow-wrap: anywhere;
+}

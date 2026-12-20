@@ -70,12 +70,13 @@ public sealed class RangeReferenceState : IAsyncDisposable
             var columns = System.Text.RegularExpressions.Regex.Match(text[(separator + 1)..], @"^\$?([A-Za-z]{1,3}):\$?([A-Za-z]{1,3})$");
             if (columns.Success) text = text[..(separator + 1)] + columns.Groups[1].Value + "1:" + columns.Groups[2].Value + "1048576";
         }
-        var reference = SpreadsheetRangeReference.FromUserInput("", text);
-        Validate(reference, singleCell); return reference;
+        var reference = singleCell ? SpreadsheetRangeReference.FromAddress(text) : SpreadsheetRangeReference.FromUserInput("", text);
+        Validate(reference, singleCell, allowRelativeOutput: singleCell); return reference;
     }
-    private static void Validate(SpreadsheetRangeReference reference, bool singleCell)
+    private static void Validate(SpreadsheetRangeReference reference, bool singleCell, bool allowRelativeOutput = false)
     {
-        if (reference.WorkbookName.Length != 0 || reference.WorkbookId.Length != 0 || reference.WorksheetName.Length is 0 or > 256 ||
+        if (reference.WorkbookName.Length != 0 || reference.WorkbookId.Length != 0 ||
+            reference.WorksheetName.Length > 256 || !allowRelativeOutput && reference.WorksheetName.Length == 0 ||
             reference.Address.Length > 40 || reference.AddressDialect != SpreadsheetAddressDialect.ExcelA1 ||
             (singleCell && (reference.RowCount != 1 || reference.ColumnCount != 1)) ||
             (!singleCell && !WholeColumns(reference) && (long)reference.RowCount * reference.ColumnCount > 10000) ||
@@ -122,8 +123,8 @@ public sealed class RangeReferenceState : IAsyncDisposable
         {
             Armed = false;
             await EndHost(true);
-            if (host is IPilotHost pilot) await pilot.InvalidateAsync();
-            if (!disposed) Code = output ? "user.document-changed" : "range.capture-unavailable";
+            if (!output && host is IPilotHost pilot) await pilot.InvalidateAsync();
+            if (!disposed) { Text = committed; resolved = committedReference; Code = "range.capture-unavailable"; }
         }
         finally { Busy = false; if (!disposed) Changed?.Invoke(); }
     }
@@ -149,7 +150,8 @@ public sealed class RangeReferenceState : IAsyncDisposable
         var version = generation;
         var reply = await host.EndCaptureAsync(owner, false, token);
         if (disposed || version != generation) return;
-        Armed = false; Apply(reply, true);
+        Armed = false;
+        if (!Apply(reply, true)) { Text = committed; resolved = committedReference; }
     });
     public async Task CancelAsync()
     {

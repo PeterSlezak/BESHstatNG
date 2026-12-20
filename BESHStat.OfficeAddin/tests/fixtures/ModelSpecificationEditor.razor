@@ -1,4 +1,9 @@
 @implements IAsyncDisposable
+@namespace BESHStat.OfficeAddin.Tests.Fixtures
+@using Microsoft.AspNetCore.Components
+@using BESHStat.OfficeAddin.Services
+@using BESHStat.OfficeAddin.Components.ModelBuilder
+@using BESHStat.OfficeAddin.Components.RoleEditors
 @inject IWorkbookAdapter Workbook
 @inject IPilotHost Host
 @inject OfficePreferenceSession Preferences
@@ -59,12 +64,10 @@
 @code {
     [Parameter] public bool HostAvailable { get; set; }
     [Parameter] public int ReadinessGeneration { get; set; }
-    [Parameter] public EventCallback<bool> BusyChanged { get; set; }
     private SpecificationBuilderState? state;
     private int readiness;
     private bool available, disposed;
     private int initializedGeneration = -1;
-    public async Task RetireAsync() { if (state is not null) await state.DisposeAsync(); }
     protected override void OnInitialized() { state = new(Workbook, Host, Preferences); state.Changed += Refresh; readiness = ReadinessGeneration; available = HostAvailable; }
     protected override void OnParametersSet()
     {
@@ -77,6 +80,6 @@
         initializedGeneration=ReadinessGeneration;
         await state!.InitializeAsync();
     }
-    private void Refresh() { if (!disposed) _ = InvokeAsync(async () => { if (disposed) return; await BusyChanged.InvokeAsync(state?.Busy == true); StateHasChanged(); }); }
+    private void Refresh() { if (!disposed) _ = InvokeAsync(() => { if (!disposed) StateHasChanged(); }); }
     public async ValueTask DisposeAsync() { disposed = true; if (state is not null) { state.Changed -= Refresh; await state.DisposeAsync(); } }
 }

@@ -111,7 +111,7 @@ public sealed class FormatInputAmendmentTests
         await using var state=new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.OneWayAnova),draft,workbook,host);
         state.InputReference.Edit("'Input'!A1:C4");await state.RunAsync();await state.WriteResultsAsync();Assert.AreEqual(0,workbook.Writes);
         await state.WriteAsync(approve);Assert.AreEqual(approve?OutputWriteState.Completed:OutputWriteState.CancelledByUser,state.WriteOutcome!.State);
-        Assert.AreEqual(approve,workbook.Consent!.Approved);Assert.IsFalse(state.CanWrite);Assert.AreEqual(!approve,state.Current);
+        Assert.AreEqual(approve,workbook.Consent!.Approved);Assert.IsFalse(state.CanWrite);Assert.IsTrue(state.Current);
         await state.WriteAsync(approve);Assert.AreEqual(1,workbook.Writes);Assert.AreEqual(1,workbook.Reads);
         if(!approve){await state.WriteResultsAsync();Assert.AreEqual(2,host.Inspections);Assert.AreEqual(1,workbook.Reads);}
     }

@@ -173,7 +173,7 @@ public sealed class ProductionUxTests
         await using var state = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.OneWayAnova), draft, workbook, host);
         state.InputReference.Edit("'Input'!A1:C4"); await state.ValidateAsync();
         Assert.IsTrue(state.ShowPreview); Assert.AreEqual(0, state.Tables.Count); Assert.AreEqual(0, host.Inspections);
-        await state.RunAsync(); Assert.AreEqual(2, workbook.Reads); Assert.IsTrue(state.ShowPreview);
+        await state.RunAsync(); Assert.AreEqual(1, workbook.Reads); Assert.IsTrue(state.ShowPreview);
         draft.SetAlpha("0.1"); Assert.IsFalse(state.ShowPreview); Assert.IsNull(state.Preview);
         await state.RunAsync(); Assert.AreEqual("analysis.completed", state.Code); Assert.IsFalse(state.ShowPreview);
         await state.InspectAsync(); workbook.Uncertain = true; await state.WriteAsync();
@@ -183,11 +183,11 @@ public sealed class ProductionUxTests
         Assert.AreEqual(SpreadsheetGroupedOrientation.GroupsInColumns, state.Orientation); Assert.AreEqual(SpreadsheetHeaderMode.Required, state.Header);
         Assert.AreEqual(SpreadsheetOutputDestination.CurrentWorksheet, state.Destination); Assert.IsNull(state.Preview); Assert.IsNull(state.Inspection);
         Assert.IsTrue(state.RequiresRecovery); Assert.AreSame(outcome, state.WriteOutcome); Assert.IsFalse(state.CanRun);
-        await state.RunAsync(); Assert.AreEqual(3, workbook.Reads); Assert.AreEqual(1, workbook.Writes);
+        await state.RunAsync(); Assert.AreEqual(2, workbook.Reads); Assert.AreEqual(1, workbook.Writes);
         using var otherDraft = new KruskalWallisOptionDraft(new());
         await using var other = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.KruskalWallis), otherDraft, workbook, host);
         Assert.IsTrue(other.RequiresRecovery); Assert.AreSame(outcome, other.WriteOutcome); Assert.IsFalse(other.CanRun);
         other.InputReference.Edit("'Input'!A1:C4"); await other.RunAsync();
-        Assert.AreEqual(3, workbook.Reads); Assert.AreEqual(1, workbook.Writes);
+        Assert.AreEqual(2, workbook.Reads); Assert.AreEqual(1, workbook.Writes);
     }
 }

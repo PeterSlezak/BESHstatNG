@@ -152,7 +152,7 @@ public sealed class NegativeBinomial2WorkflowTests
         draft.Specification.Response = 0;
         draft.Specification.SetPredictors([1]);
         await state.ValidateAsync();
-        Assert.IsFalse(state.CanRun);
+        Assert.IsFalse(state.Preview!.Valid);
         Assert.IsFalse(state.CanInspect);
         Assert.IsTrue(state.Preview!.Issues.Any(issue => issue.Code == "negative-binomial-2.zero-count-direction"));
         await state.RunAsync();

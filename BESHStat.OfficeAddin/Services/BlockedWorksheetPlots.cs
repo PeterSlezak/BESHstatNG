@@ -1,17 +1,37 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Security;
 using System.Text;
+using System.Xml.Linq;
 using BESHStatNG.Core;
 using BESHStatNG.Excel.Common;
 
 namespace BESHStat.OfficeAddin.Services;
 
+public enum ChartPlacement { Auto, Right, Below }
+
 public sealed record WorksheetPlot(string ArtifactId, string Caption, string Description, string Svg,
-    double Width, double Height, OutputRectangle Bounds);
+    double Width, double Height, OutputRectangle Bounds)
+{
+    public ChartPlacement? Placement { get; init; }
+    public NativeWorksheetScatter? Scatter { get; init; }
+}
+
+public sealed record NativeWorksheetScatter(string XTitle, string YTitle, double XMinimum, double XMaximum,
+    double YMinimum, double YMaximum, IReadOnlyList<NativeWorksheetSeries> Series)
+{
+    public bool HideY { get; init; }
+    public double? XMajor { get; init; }
+    public double? YMajor { get; init; }
+}
+
+public sealed record NativeWorksheetSeries(string Name, double[] X, double[] Y, string Color,
+    bool Connect, bool Markers, bool Dashed);
 
 internal sealed record BlockedPlotPreview(string ArtifactId, string Caption, string Description, string Svg,
     double Width, double Height)
 {
+    public NativeWorksheetScatter? Scatter { get; init; }
     public string ImageSource => "data:image/svg+xml;base64," + Convert.ToBase64String(Encoding.UTF8.GetBytes(Svg));
 }
 
@@ -19,12 +39,21 @@ internal static class BlockedWorksheetPlots
 {
     internal const int MaximumPlots = 3;
     internal const int MaximumDimension = 6000;
+    private sealed record CachedPreview(BlockedPlotPreview? Preview);
+    private static readonly ConditionalWeakTable<OutputPlotArtifact, CachedPreview> Previews = new();
 
-    public static BlockedPlotPreview? Preview(OutputPlotArtifact artifact)
+    public static BlockedPlotPreview? Preview(OutputPlotArtifact artifact) =>
+        Previews.GetValue(artifact, item => new(BuildPreview(item))).Preview;
+
+    private static BlockedPlotPreview? BuildPreview(OutputPlotArtifact artifact)
     {
         if (artifact.Data is not { Available: true } data) return null;
         if (data.BoxPlot is { } box)
             return BoxPreview(artifact, box);
+        if (data.PairedDifferences is { Available: true } paired)
+            return BoxPreview(artifact, paired.Series);
+        if (data.Kind == "ks" && data.TransportAvailable && data.Payload.Length <= 2_000_000)
+            return KsPreview(artifact, PortableOutputCodec.ReadKolmogorovSmirnovPlot(data.Payload));
         if (data.FriedmanPlot is not { } friedman || artifact.ReferenceKey is not ("friedman-mean-rank" or "friedman-critical-difference"))
             return null;
         var scene = FriedmanPlotScene.Build(friedman, artifact.ReferenceKey == "friedman-mean-rank");
@@ -37,6 +66,28 @@ internal static class BlockedWorksheetPlots
         return PlacePreviews(previews, tables, MaximumPlots);
     }
 
+    public static IReadOnlyList<WorksheetPlot> PlaceSupplementary(IEnumerable<OutputPlotArtifact> artifacts, OfficeOutputPlan tables) =>
+        PlacePreviews(artifacts.Select(Preview).OfType<BlockedPlotPreview>()
+            .Where(preview => preview.Svg.Length <= 2_000_000 && preview.Width <= MaximumDimension && preview.Height <= MaximumDimension)
+            .Take(MaximumPlots).ToArray(), tables, MaximumPlots);
+
+    private static BlockedPlotPreview? KsPreview(OutputPlotArtifact artifact, KolmogorovSmirnovPlotSpec geometry)
+    {
+        if (!geometry.Available) return null;
+        var svg = geometry.ToSvg();
+        var view = XElement.Parse(svg).Attribute("viewBox")!.Value.Split(' ');
+        var height = double.Parse(view[^1], CultureInfo.InvariantCulture);
+        var series = geometry.Series.Select(item => new NativeWorksheetSeries(item.Name, item.Payload.XValues, item.Payload.YValues,
+            $"#{item.Color & 0xff:X2}{(item.Color >> 8) & 0xff:X2}{(item.Color >> 16) & 0xff:X2}", true, false, item.Dashed)).ToArray();
+        const string prefix = "Kolmogorov–Smirnov: ";
+        var title = prefix + artifact.Caption[..Math.Min(artifact.Caption.Length, 256 - prefix.Length)];
+        var description = geometry.AccessibleDescription();
+        return new(artifact.Id, title, description[..Math.Min(description.Length, 2048)], svg, 960, height)
+        {
+            Scatter = new("Original measurement", "Probability", geometry.XMinimum, geometry.XMaximum, 0, 1, series)
+        };
+    }
+
     internal static IReadOnlyList<WorksheetPlot> PlacePreviews(IReadOnlyList<BlockedPlotPreview> previews, OfficeOutputPlan tables, int plotLimit)
     {
         if (previews.Count == 0) return [];
@@ -45,14 +96,32 @@ internal static class BlockedWorksheetPlots
         var row = tableBounds.EndRow + 2;
         const int columns = 16;
         var column = tables.Target.StartColumn;
-        if (column + columns - 1 > 16384) throw new ArgumentException("Plot placement exceeds the worksheet columns.");
+        var rowCounts = previews.Select(preview => (int)Math.Clamp(Math.Ceiling(preview.Height * 48 / preview.Width), 16, 84)).ToArray();
+        var right = tableBounds.EndColumn + 1;
+        var fitsProposal = column + columns - 1 <= 16384 && row + rowCounts.Sum() + previews.Count - 2 <= 1048576;
         var placed = new List<WorksheetPlot>();
-        foreach (var preview in previews)
+        for (var index = 0; index < previews.Count; index++)
         {
-            var rows = (int)Math.Clamp(Math.Ceiling(preview.Height * 48 / preview.Width), 16, 84);
-            if (row + rows - 1 > 1048576) throw new ArgumentException("Plot placement exceeds the worksheet rows.");
+            var preview = previews[index];
+            var rows = rowCounts[index];
+            // These bounds pair each plot with its write guard. The Office writer measures the
+            // final lane before inspecting cells and gives the pane the resulting footprint.
+            OutputRectangle bounds;
+            if (fitsProposal)
+                bounds = new(row, column, row + rows - 1, column + columns - 1);
+            else if (tableBounds.EndRow + previews.Count <= 1048576)
+            {
+                var reservedRow = tableBounds.EndRow + index + 1;
+                bounds = new(reservedRow, column, reservedRow, column);
+            }
+            else if (right <= 16384 && tables.Target.StartRow + previews.Count - 1 <= 1048576)
+            {
+                var reservedRow = tables.Target.StartRow + index;
+                bounds = new(reservedRow, right, reservedRow, right);
+            }
+            else throw new ArgumentException("Plot placement exceeds the worksheet bounds.");
             placed.Add(new(preview.ArtifactId, preview.Caption, preview.Description, preview.Svg, preview.Width, preview.Height,
-                new OutputRectangle(row, column, row + rows - 1, column + columns - 1)));
+                bounds) { Scatter = preview.Scatter });
             row += rows + 1;
         }
         return placed.AsReadOnly();

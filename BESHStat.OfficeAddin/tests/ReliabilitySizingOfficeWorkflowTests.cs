@@ -120,7 +120,8 @@ public sealed class ReliabilitySizingOfficeWorkflowTests
         Assert.AreEqual("input.validation-failed", state.Code);
         Assert.IsNull(state.ValidatedSampleSizeRequest);
         Assert.AreEqual(0, host.ContextReads);
-        Assert.IsFalse(state.CanRun);
+        await state.RunAsync();
+        Assert.IsNull(state.PreparedDocument);
         Assert.AreEqual(0, workbook.Writes);
     }
 
