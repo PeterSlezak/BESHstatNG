@@ -481,6 +481,7 @@ Public Class Parametric_Tests
         Next
 
         For k = 0 To comps.Count - 1
+            Dim kk As Integer = k
             Dim i = comps(k).i, j = comps(k).j
             Assert.AreEqual(names(i) & " vs. " & names(j), CStr(got(k, 0)), "Label mismatch (RM2)")
 
@@ -490,7 +491,7 @@ Public Class Parametric_Tests
                 Assert.AreEqual(-2.0F, ParseSingleWithCulture(CStr(got(k, 1))))
                 Assert.IsNull(got(k, 2), "Zero-SE contrast has no q statistic (RM2)")
                 Assert.IsNull(got(k, 3), "Zero-SE contrast has no probability (RM2)")
-                Assert.IsFalse(a.wrapResults()(1).PvalCells.Any(Function(cell) cell.BodyRow = k + 1))
+                Assert.IsFalse(a.wrapResults()(1).PvalCells.Any(Function(cell) cell.BodyRow = kk + 1))
                 Continue For
             End If
 
@@ -510,7 +511,7 @@ Public Class Parametric_Tests
             Dim expectedDisplay As String = CSng(comps(k).p).ToString(CultureInfo.CurrentCulture)
             Assert.AreEqual(ParseSingleWithCulture(expectedDisplay), pStop.Item1, TOL_SNG, "p display mismatch (RM2)")
             Assert.IsFalse(pStop.Item2, "Unexpected stop marker (RM2)")
-            Dim referenceP As Double() = {0.866601334387567475R, 0.0R, 0.070224529046785749R}
+            Dim referenceP As Double() = {0.86660133438756748R, 0.0R, 0.07022452904678575R}
             Dim rawP = Global.BESHStatNG.Core.WorksheetCompatibility.UdfNumericPreparation.PrepareStudentizedRangeTail(comps(k).q, CDbl(df), CDbl(noGroups))
             Assert.IsTrue(rawP.HasValue)
             Assert.AreEqual(referenceP(k), rawP.Value, referenceP(k) * 0.00000000001R, "Independent paired studentized-range p (RM2)")

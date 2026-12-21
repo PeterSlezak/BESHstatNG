@@ -8,3 +8,6 @@
 <DoNotParallelize>
 Partial Public Class GlmFitLifecycleTests
 End Class
+<DoNotParallelize>
+Partial Public Class HsuMcbTests
+End Class
