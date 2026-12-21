@@ -16,6 +16,8 @@ Peter accepted and integrated **07.01** in commit `366c31fd18cbe84e585c51417a6c4
 
 Peter integrated **07.08** in commit `3887f9f4f6f43378a0e53a194d15b5777392cdfd`. It provides portable Aalen–Johansen point estimates with typed risk-set audits and independent verification. Windows and Office tabular access is scheduled for 07.10. [Competing risks architecture](../docs/architecture/competing-risk-cumulative-incidence.md)
 
+**07.09** portable Fine–Gray point fitting, baseline and profile CIFs are under owner review. Coefficient inference is withheld. Windows and Office tabular access is scheduled for 07.10. [Fine–Gray architecture](../docs/architecture/fine-gray-regression.md)
+
 Peter formally closed Phase 06 with **11/11 workflows accepted (100%)**. Overall accepted implementation is **176/240 (73.3%)**, with **64 remaining**. Main contains 51 public Office analysis IDs and 102 typed Run registrations. Phase 07 is **8/11 (72.7%)**. The native inventory contains 274 worksheet exports, 1,006 argument identities and 79 native Help topics.
 
 Peter integrated **07.06** in commit `a742ec93049593717592d52fce3c094121a38cd3`. Office MMRM supports explicit post-estimation families, fitted contrast inference, a common reference distribution and consented worksheet output. Advanced results retain estimates and ordinary model variance for incomplete panels with Unstructured Kenward–Roger or Satterthwaite inference, or homogeneous AR(1) Satterthwaite inference. Matched-covariance denominator differences exceeded the original 0.0005 tolerance in those scopes. The existing simple Kenward–Roger qualification remains in effect. [MMRM Office architecture](../docs/architecture/mmrm-office-workflow.md)

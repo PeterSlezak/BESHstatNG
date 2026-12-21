@@ -48,6 +48,7 @@ Imports System.Collections.ObjectModel
             End Get
         End Property
         Friend Property GeeRoles As GeeRangeRoles
+        Friend Property FineGrayReferences As IReadOnlyDictionary(Of Integer, String)
         Friend Property CoxRange As CoxRangeRoles
         Friend Property MixedModelRange As MixedModelRangeRoles
         Friend Property CategoricalLogit As CategoricalLogitKind?
@@ -113,6 +114,7 @@ Imports System.Collections.ObjectModel
         Friend Property GeeDesign As GeeRangeDesign
         Friend Property CategoricalLogitDesign As CategoricalLogitDesign
         Friend Property PredictionDesign As RegressionPredictionDesign
+        Friend Property FineGrayReferenceLevels As IReadOnlyDictionary(Of String, SpreadsheetModelCategoryLevel)
 
         Public Function ValidatePrediction(request As RegressionPredictionRequest,
                                            Optional cancellation As Threading.CancellationToken = Nothing) As SpreadsheetValidationReport

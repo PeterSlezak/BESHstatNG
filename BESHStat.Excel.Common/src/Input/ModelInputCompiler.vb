@@ -44,6 +44,16 @@ Imports System.Linq
             Return CompileCore(input, options, Nothing, jointlyExcluded)
         End Function
 
+        Friend Shared Function DiscoverFineGrayOmissions(input As SpreadsheetRangeData, options As SpreadsheetModelParseOptions,
+                                                        omissions As List(Of LinearModelOmission)) As SpreadsheetValidationReport
+            Return CompileCore(input, options, omissions, Nothing).Validation
+        End Function
+
+        Friend Shared Function CompileFineGrayDesign(input As SpreadsheetRangeData, options As SpreadsheetModelParseOptions,
+                                                     jointlyExcluded As HashSet(Of Integer)) As SpreadsheetTypedParseResult(Of SpreadsheetModelInput)
+            Return CompileCore(input, options, Nothing, jointlyExcluded)
+        End Function
+
         Private Shared Function CompileCore(input As SpreadsheetRangeData, options As SpreadsheetModelParseOptions,
                                             admissionOmissions As List(Of LinearModelOmission),
                                             jointlyExcluded As HashSet(Of Integer)) As SpreadsheetTypedParseResult(Of SpreadsheetModelInput)
@@ -72,7 +82,8 @@ Imports System.Linq
             Dim gee = config.GeeRoles
             Dim cox = config.CoxRange
             Dim mixed = config.MixedModelRange
-            Dim omitReferenceWithoutIntercept = cox IsNot Nothing OrElse mixed IsNot Nothing
+            Dim fineGray = config.FineGrayReferences IsNot Nothing
+            Dim omitReferenceWithoutIntercept = cox IsNot Nothing OrElse mixed IsNot Nothing OrElse fineGray
             Dim categoryModel = config.CategoricalLogit.HasValue
             Dim thresholds As Boolean = categoryModel AndAlso config.CategoricalLogit.GetValueOrDefault() = CategoricalLogitKind.Ordinal
             Dim emptyCategoricalDesign = categoryModel AndAlso (thresholds OrElse config.IncludeIntercept)
@@ -477,7 +488,7 @@ Imports System.Linq
                     Next
                     ' Preserve original numeric/Boolean levels for Core factor(reference)
                     ' compatibility. Text or mixed-type categories need collision-free codes.
-                    Dim codeLevels = If(Not omitReferenceWithoutIntercept, observed, sourceFactorLevels(predictors(p)))
+                    Dim codeLevels = If(Not omitReferenceWithoutIntercept OrElse fineGray, observed, sourceFactorLevels(predictors(p)))
                     Dim allNumeric As Boolean = codeLevels.All(Function(v) v.Kind = SpreadsheetCellKind.Number)
                     Dim allBoolean As Boolean = codeLevels.All(Function(v) v.Kind = SpreadsheetCellKind.Bool)
                     Dim codes As New Dictionary(Of String, Double)(StringComparer.Ordinal)
@@ -499,6 +510,7 @@ Imports System.Linq
                 End If
             Next
 
+            Dim fineGrayLevels As New Dictionary(Of String, SpreadsheetModelCategoryLevel)(StringComparer.Ordinal)
             Dim built As Global.BESHStatNG.Core.RegressionFormulaMatrixBuildResult = Nothing
             Dim linear As LinearModelDesign = Nothing
             Dim countDesign As GlmModelDesign = Nothing
@@ -518,7 +530,20 @@ Imports System.Linq
                     If omitReferenceWithoutIntercept Then
                         For Each factor In factors
                             Dim term = spec.TermSpecs(RegressionDesignCore.MakeCategoricalEffectKey(factor.Key))
-                            If term.ReferenceValue.HasValue AndAlso Not factor.Value.Levels.Any(Function(level) level.Code = term.ReferenceValue.Value) Then
+                            If fineGray Then
+                                Dim explicitKey As String = Nothing
+                                Dim reference = If(config.FineGrayReferences.TryGetValue(factor.Value.SelectedColumn - 1, explicitKey),
+                                    factor.Value.Levels.FirstOrDefault(Function(level) level.Value.Key = explicitKey),
+                                    factor.Value.Levels.OrderBy(Function(level) level.Code).FirstOrDefault())
+                                If reference Is Nothing OrElse factor.Value.Levels.Count < 2 OrElse
+                                   factor.Value.Levels.Select(Function(level) level.Value.Kind).Distinct().Count() <> 1 Then
+                                    Add(issues, Nothing, "fine-gray.factor-levels", SpreadsheetValidationSeverity.Error,
+                                        "Each factor needs at least two retained levels of one type and an observed reference.", "predictors")
+                                Else
+                                    term.ReferenceValue = reference.Code
+                                    fineGrayLevels.Add(factor.Value.ColumnName, reference)
+                                End If
+                            ElseIf term.ReferenceValue.HasValue AndAlso Not factor.Value.Levels.Any(Function(level) level.Code = term.ReferenceValue.Value) Then
                                 Add(issues, Nothing, If(cox IsNot Nothing, "cox.reference-unavailable", mixed.CodePrefix & ".reference-unavailable"), SpreadsheetValidationSeverity.Error,
                                     "The selected factor reference is absent among retained observations.", "options.formula")
                             End If
@@ -640,6 +665,12 @@ Imports System.Linq
                 frame.WorkbookId, frame.WorksheetId, frame.SelectionRevision)
             model.LinearDesign = linear
             model.CountDesign = countDesign
+            If fineGray Then
+                model.FineGrayReferenceLevels = New Collections.ObjectModel.ReadOnlyDictionary(Of String, SpreadsheetModelCategoryLevel)(fineGrayLevels)
+                model.PredictionDesign = New RegressionPredictionDesign(
+                    RegressionEffectModel.FromProjection(spec.EffectItems, spec.TermSpecs, includeIntercept:=False),
+                    keys, Nothing, True, config.IgnoreCategoryCase, False, spec.TermSpecs, requireNumericCells:=True)
+            End If
             If config.UseLinearModelDesign OrElse config.UsesGlmDesign OrElse categoryModel OrElse gee IsNot Nothing Then
                 model.PredictionDesign = New RegressionPredictionDesign(
                     RegressionEffectModel.FromProjection(spec.EffectItems, spec.TermSpecs, config.IncludeIntercept),
