@@ -56,6 +56,11 @@ Friend NotInheritable Class MixedModelArtifactReceipt
             For j = 0 To names.Length - 1
                 If Not SameText(values(first + j, 0), names(j)) OrElse Not ReadNumber(values(first + j, 1), beta(j)) Then Return False
             Next
+            If Not lmm AndAlso fixedTable.Id = prefix & "fixed-effects" AndAlso
+                request.Decision.EffectiveMethod = MixedModelFitMethod.REML AndAlso
+                request.Decision.EffectiveInference = MixedModelFixedInferenceMethod.Satterthwaite AndAlso
+                request.Fitting.Residual.EffectiveCoreType = NameOf(AR1R) AndAlso
+                Not MmrmAr1CoefficientTestsMatch(values, first, beta) Then Return False
         ElseIf Not held Then
             Return False
         End If
@@ -403,6 +408,26 @@ Friend NotInheritable Class MixedModelArtifactReceipt
         Dim numeric As Double
         Return ReadNumber(value, numeric) AndAlso MixedModelWorkflowPolicy.Finite(expected) AndAlso
             Math.Abs(numeric - expected) <= 1.0E-10R * Math.Max(1.0R, Math.Abs(expected))
+    End Function
+
+    Private Shared Function MmrmAr1CoefficientTestsMatch(values As Object(,), first As Integer, beta As Double()) As Boolean
+        If values.GetLength(1) <> 8 Then Return False
+        For j = 0 To beta.Length - 1
+            Dim i = first + j
+            Dim se, df, statistic, p As Double
+            If Not ReadNumber(values(i, 2), se) OrElse se <= 0.0R Then Return False
+            If values(i, 5) Is Nothing Then
+                If values(i, 3) IsNot Nothing OrElse values(i, 4) IsNot Nothing OrElse
+                    values(i, 6) IsNot Nothing OrElse values(i, 7) IsNot Nothing Then Return False
+            Else
+                If Not ReadNumber(values(i, 3), df) OrElse df <= 0.0R OrElse
+                    Not ReadNumber(values(i, 4), statistic) OrElse Not Near(statistic, beta(j) / se) OrElse
+                    Not ReadNumber(values(i, 5), p) OrElse p <= 0.0R OrElse p > 1.0R Then Return False
+                Dim expected = Global.BESHStatNG.Core.distributions.Distributions.T_2T(Math.Abs(statistic), df)
+                If Math.Abs(p - expected) > 2.1E-10R * expected Then Return False
+            End If
+        Next
+        Return True
     End Function
 
     Private Shared Function ReadNumber(value As Object, ByRef numeric As Double) As Boolean

@@ -57,11 +57,32 @@ fit identity and retires the previous write consent. A changed baseline,
 family, grid or inference choice requires Run. The 96-row directed comparison
 bound applies before constructing comparison families.
 
-For incomplete subject visits, advanced results retain estimates and ordinary
-model variance in the held scopes. Matched-covariance reference checks led to
-those scopes, which cover Kenward–Roger with unstructured covariance and
-Satterthwaite with unstructured or AR(1) covariance. The previously accepted
-simple comparison continues under its named numerical qualification.
+For unstructured and homogeneous AR(1) REML MMRM, Core differentiates the
+analytic restricted-likelihood score in optimizer coordinates with symmetric
+step refinement. The result is checked for refinement stability, approximate
+symmetry, rank, positive definiteness and inverse accuracy. The inverse,
+multiplied by two for the minus-two-log-likelihood scale, is kept with the
+completed fit. Kenward–Roger and Satterthwaite apply their existing
+parameter-coordinate and inference rules. The estimation path is shared with
+ordinary models and is unchanged.
+
+The original incomplete-panel holds covered unstructured Kenward–Roger,
+unstructured Satterthwaite and homogeneous AR(1) Satterthwaite. Each can now
+publish validated results with incomplete visits under effective REML,
+including the existing coercion for a Kenward–Roger request with ML.
+The common advanced report and receipt verifier use the fitted covariance
+type and retained block sizes on the global visit axis. Under effective ML,
+the two Satterthwaite scopes keep the estimate and ordinary variance and omit
+inference fields. Nonestimable rows retain their existing disposition.
+
+The existing per-fit and per-contrast availability checks still apply. If the covariance information
+or a required moment is unreliable, supported estimates and ordinary
+model variance remain available and unsafe write requests are refused.
+
+Advanced contrast families exclude unrepresentably small positive p-values
+from their multiplicity divisor. The homogeneous AR(1) REML Satterthwaite
+coefficient report withholds affected tests and intervals in the shared table
+builder. Other supported rows remain eligible for ordinary worksheet consent.
 
 Read the [MMRM Help](../../BESHStatNG_Help_MkDocs/docs/methods/mixed-models-for-repeated-measures-mmrm.md)
 for the worked controls and the distinction between covariance and fixed

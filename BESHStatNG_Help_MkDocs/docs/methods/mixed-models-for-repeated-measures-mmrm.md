@@ -83,13 +83,25 @@ raw and adjusted p-values. Confidence intervals are pointwise and unadjusted.
 Between-within comparisons retain estimates when no validated contrast
 denominator is available. The analysis holds writes when the requested fit
 inference is unavailable and the existing model safety rules require a hold.
-With incomplete subject visits, advanced tables retain estimates and
-model-based variance and withhold contrast inference in three cases.
-The cases are unstructured covariance with Kenward–Roger or Satterthwaite,
-and AR(1) covariance with Satterthwaite. Matched-covariance checks on an
-incomplete panel identified denominator differences against R `mmrm` beyond
-the review tolerance. Choose an available inference method and run again to
-request tests and intervals for those families.
+With REML and incomplete visits, advanced tables can show Kenward–Roger and
+Satterthwaite inference with unstructured covariance, and Satterthwaite
+inference with homogeneous AR(1). The analysis checks the fitted covariance
+information and the degrees of freedom for the requested comparison. When
+inference is unavailable, the table can still show the estimate and
+model-based variance. Review visit coverage and covariance diagnostics, or
+run again with an appropriate ordinary inference method.
+
+With ML and incomplete visits, advanced Satterthwaite tables for those two
+covariance structures show estimates and model-based variance. Select REML
+and run again to request the tests and intervals. When you select Kenward–Roger
+with ML, Office announces the effective REML fit. Complete panels continue to
+use their existing method rules.
+
+A positive probability can be too small to represent. Affected comparisons
+show the reason and leave tests and intervals blank. They do not enter the
+multiplicity calculation. The fit retains its supported estimates and
+other available inference. The REML homogeneous AR(1) Satterthwaite
+coefficient table also leaves affected tests and intervals blank.
 
 Use **Post-fit result** to view and select a computed table. Browsing and
 changing the worksheet destination reuse the completed fit and preserve the
@@ -99,13 +111,12 @@ directed rows. Reduce the requested scope when prompted. Observation tables
 retain the original worksheet row numbers.
 
 The shared Kenward–Roger method supplies its own contrast denominator df.
-In the incomplete treatment-by-visit review control, its observed-design
-denominator was about 74.91656. R mmrm gave about 74.91959 at the same fitted
-covariance. The difference exceeded the review tolerance of 0.0005 for df.
-The adjusted variance, interval and two-sided p passed their comparison
-tolerances. The owner accepted this numerical qualification for the existing
-simple comparison. The advanced family qualification described above applies
-to the new workflow.
+The original incomplete treatment-by-visit comparison reported about
+74.91656 df in the observed design. At the same fitted covariance, R mmrm
+gave 74.91959. The original owner qualification recorded this difference
+against a 0.0005 tolerance. With refined observed information, the shared
+engine gives about 74.91962 df for that control and about 74.92651 on the
+reference grid. The model estimates and the original tolerance are preserved.
 
 Choose **Write** to inspect the exact worksheet destination and give consent.
 Changing only the destination keeps the fit and requires a fresh inspection.
@@ -199,6 +210,15 @@ For the four-value adjustment example in the downloads, raw p-values .040,
 The [advanced R example](../assets/data/mmrm-advanced-worked.R) and
 [advanced Python example](../assets/data/mmrm-advanced-worked.py) calculate
 the covariance, contrast estimates, pointwise inference and adjustments.
+
+To exercise the incomplete-visit path, copy the advanced example and remove
+one subject's follow-up row while preserving both visits in the rest of the
+sample. Run with REML, Unstructured and Satterthwaite. Inspect the retained
+subject count, the model-based variance and the denominator df in the change
+table. Change the fit method to ML and re-run the incomplete panel to see
+the estimate-only result. An unavailable comparison gives its reason in the same row. The
+downloaded examples continue to provide the complete-panel Residual DF
+reference.
 
 ## Windows workflow notes
 

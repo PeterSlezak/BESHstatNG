@@ -886,8 +886,9 @@ Namespace regression
 
             Dim inference As MixedModelFixedInferenceMethod = ResolveFixedInferenceMethod()
             If pIidRemlClosedForm Then inference = MixedModelFixedInferenceMethod.KenwardRoger
+            Dim requireRequestedInference As Boolean = UsesRefinedRemlObservedInformation()
 
-            If inference = MixedModelFixedInferenceMethod.KenwardRoger AndAlso (res.KenwardRogerWorkspace Is Nothing OrElse
+            If Not requireRequestedInference AndAlso inference = MixedModelFixedInferenceMethod.KenwardRoger AndAlso (res.KenwardRogerWorkspace Is Nothing OrElse
                     MixedModelKenwardRogerInference.ResolveAdjustedVarBeta(res) Is Nothing) Then
 
                 AppendWarn("Kenward-Roger fixed-effect inference requested, but KR adjusted Var(beta) is unavailable; falling back to Wald normal inference.")
@@ -931,7 +932,7 @@ Namespace regression
                             se(j) = Double.NaN
                         End If
 
-                        If se(j) > 0.0 AndAlso IsFinite(se(j)) Then
+                        If Not requireRequestedInference AndAlso se(j) > 0.0 AndAlso IsFinite(se(j)) Then
                             stat(j) = res.Beta(j) / se(j)
                             z(j) = stat(j)
                             pv(j) = Global.BESHStatNG.Core.distributions.Distributions.Erfc(Math.Abs(stat(j)) / Math.Sqrt(2.0R))
@@ -956,11 +957,13 @@ Namespace regression
                         se(j) = Double.NaN
                     End If
 
-                    If se(j) > 0.0 AndAlso IsFinite(se(j)) Then
+                    Dim usableDf As Boolean = df IsNot Nothing AndAlso j < df.Length AndAlso IsFinite(df(j)) AndAlso df(j) > 0.0R
+                    If se(j) > 0.0 AndAlso IsFinite(se(j)) AndAlso
+                        (Not requireRequestedInference OrElse inference <> MixedModelFixedInferenceMethod.Satterthwaite OrElse usableDf) Then
                         stat(j) = res.Beta(j) / se(j)
                         z(j) = stat(j)
 
-                        If inference = MixedModelFixedInferenceMethod.WaldNormal OrElse df Is Nothing OrElse j >= df.Length OrElse Not IsFinite(df(j)) OrElse df(j) <= 0.0 Then
+                        If inference = MixedModelFixedInferenceMethod.WaldNormal OrElse Not usableDf Then
                             pv(j) = Global.BESHStatNG.Core.distributions.Distributions.Erfc(Math.Abs(stat(j)) / Math.Sqrt(2.0R))
                         Else
                             pv(j) = Global.BESHStatNG.Core.distributions.Distributions.T_2T(Math.Abs(stat(j)), df(j))

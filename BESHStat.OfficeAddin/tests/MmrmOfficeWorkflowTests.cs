@@ -364,6 +364,108 @@ public sealed class MmrmOfficeWorkflowTests
         Assert.AreEqual(1, worker.Calls);
     }
 
+    [DataTestMethod]
+    [DataRow("Unstructured", "ML", "Satterthwaite", true, false, "mmrm.post-fit.incomplete-un-df")]
+    [DataRow("AR(1)", "ML", "Satterthwaite", true, true, "mmrm.post-fit.incomplete-ar1-satterthwaite-df")]
+    [DataRow("Unstructured", "ML", "Kenward-Roger", true, true, "")]
+    [DataRow("Unstructured", "REML", "Satterthwaite", true, false, "")]
+    [DataRow("AR(1)", "REML", "Satterthwaite", true, true, "")]
+    [DataRow("Unstructured", "ML", "Satterthwaite", false, true, "")]
+    [DataRow("AR(1)", "ML", "Satterthwaite", false, false, "")]
+    public async Task AdvancedLikelihoodScopeSurvivesBothWorkerShapesAndConsentedWrite(
+        string covariance, string likelihood, string inference, bool incomplete, bool referenceGrid, string hold)
+    {
+        var source = PublicationPanel(incomplete);
+        using var draft = new MmrmOptionDraft(MmrmAnalysisOptions.Defaults())
+        {
+            Covariance = covariance, FitMethod = likelihood, Inference = inference, Advanced = true
+        };
+        var workbook = new AnalysisPilotTests.Workbook(source);
+        bool forge = false;
+        var worker = new Worker
+        {
+            Transform = document => !forge ? document : new OutputDocument(document.Artifacts.Select(artifact =>
+            {
+                if (artifact is not OutputTableArtifact table || artifact.Id != "table-mmrm-advanced-group-difference")
+                    return artifact;
+                var model = table.Model;
+                model.Values[1, 13] = 0.125d;
+                return new OutputTableArtifact(table.Id, model, table.Caption);
+            }))
+        };
+        await using var state = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.Mmrm), draft, workbook,
+            new AnalysisPilotTests.Host { Occupancy = OutputOccupancy.Empty }, geeBackground: worker);
+        await state.AcquireSelectionAsync();
+        SetTwoArmRoles(draft);
+        draft.GroupColumn = 1;
+        draft.GroupDifferences = true;
+        draft.Multiplicity = MixedModelMultiplicityAdjustment.Holm;
+        draft.MeansMode = referenceGrid ? MixedModelMeansMode.ReferenceGrid : MixedModelMeansMode.ObservedDesign;
+        var options = (MmrmAnalysisOptions)draft.Snapshot();
+        foreach (var shape in new[] { GeeWorkerShape.Range, GeeWorkerShape.Prepared })
+        {
+            var request = MmrmWorkerContract.Decode(MmrmWorkerContract.Capture(source, options, shape));
+            var document = PortableOutputCodec.ReadDocument(PortableOutputCodec.WriteDocument(MmrmWorkerContract.Compute(request)));
+            var family = document.Artifacts.OfType<OutputTableArtifact>().Single(item => item.Id == "table-mmrm-advanced-group-difference");
+            var issues = document.Artifacts.OfType<OutputDiagnosticArtifact>().ToArray();
+            Assert.AreEqual(hold.Length != 0, issues.Any(issue => issue.Code == hold));
+            if (inference == "Kenward-Roger" && likelihood == "ML")
+                Assert.IsTrue(issues.Any(issue => issue.Code == "mmrm.fit.reml"));
+            for (int row = 1; row < family.RowCount; row++)
+            {
+                var cells = family.Model.Values;
+                Assert.IsInstanceOfType<double>(cells[row, 7]);
+                Assert.IsInstanceOfType<double>(cells[row, 8]);
+                Assert.AreEqual(hold.Length != 0 ? "InferenceUnavailable" : "Available", cells[row, 5]);
+                if (hold.Length != 0)
+                    for (int column = 9; column <= 16; column++)
+                        Assert.IsNull(cells[row, column]);
+                else
+                    Assert.IsTrue(Convert.ToDouble(cells[row, 13]) > 0);
+            }
+        }
+
+        await state.RunAsync();
+        Assert.AreEqual("analysis.completed", state.Code);
+        Assert.IsTrue(state.CanRequestWrite);
+        await state.WriteAsync();
+        Assert.AreEqual(0, workbook.Writes);
+        await state.WriteResultsAsync();
+        Assert.IsTrue(state.CanWrite, state.Code);
+        await state.WriteAsync();
+        Assert.AreEqual(1, workbook.Writes);
+        Assert.AreEqual(1, worker.Calls);
+        if (hold.Length != 0)
+        {
+            forge = true;
+            draft.MeansMode = referenceGrid ? MixedModelMeansMode.ObservedDesign : MixedModelMeansMode.ReferenceGrid;
+            await state.RunAsync();
+            Assert.AreEqual("mmrm.worker.protocol", state.Code);
+            Assert.IsFalse(state.CanRequestWrite);
+            await state.WriteAsync();
+            Assert.AreEqual(1, workbook.Writes);
+            Assert.AreEqual(2, worker.Calls);
+        }
+    }
+
+    private static SpreadsheetRangeData PublicationPanel(bool incomplete)
+    {
+        var rows = new List<object?[]> { new object?[] { "ID", "Arm", "Visit", "Y" } };
+        for (int subject = 1; subject <= 48; subject++)
+        {
+            for (int visit = 0; visit < 2; visit++)
+            {
+                if (incomplete && subject == 48 && visit == 1)
+                    continue;
+                int group = subject % 2;
+                var y = 5 + 2 * visit + group * (1 + .6 * visit)
+                    + Math.Sin(subject * 1.17) + Math.Cos(subject * (.32 + 1.53 * visit));
+                rows.Add([$"S{subject}", group, visit, y]);
+            }
+        }
+        return SpecificationBuilderTests.Source(rows.ToArray());
+    }
+
     private static MmrmOptionDraft AdvancedDraft()
     {
         var source = TwoArms();

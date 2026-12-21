@@ -1105,8 +1105,11 @@
   <data name="MmrmPostHoc" xml:space="preserve"><value>MMRM post-estimation</value></data>
   <data name="MmrmAdvancedEnable" xml:space="preserve"><value>Choose post-estimation outputs</value></data>
   <data name="MmrmAdvancedRunHint" xml:space="preserve"><value>Run after changing these choices to compute a new result. Viewing a completed family or changing the destination reuses its fit.</value></data>
-  <data name="MmrmIncompleteUnstructuredInference" xml:space="preserve"><value>With unstructured covariance and incomplete subject visits, advanced Kenward–Roger and Satterthwaite results show estimates and model-based variance. Use another supported inference method to request tests and intervals.</value></data>
-  <data name="MmrmIncompleteArInference" xml:space="preserve"><value>With AR(1) covariance and incomplete subject visits, advanced Satterthwaite results show estimates and model-based variance. Use another supported inference method to request tests and intervals.</value></data>
+  <data name="MmrmRemlCovarianceInference" xml:space="preserve"><value>Incomplete visits are allowed. Tests and confidence intervals require reliable covariance information and valid degrees of freedom for the selected method.</value></data>
+  <data name="MmrmMlIncompleteCovarianceInference" xml:space="preserve"><value>With ML and incomplete visits, advanced Satterthwaite results show estimates and model-based variance. Select REML to request tests and intervals.</value></data>
+  <data name="mmrm.post-fit.incomplete-un-df" xml:space="preserve"><value>Advanced Satterthwaite inference with unstructured covariance and incomplete visits is unavailable under ML. Select REML and run again to request tests and intervals.</value></data>
+  <data name="mmrm.post-fit.incomplete-ar1-satterthwaite-df" xml:space="preserve"><value>Advanced Satterthwaite inference with homogeneous AR(1) covariance and incomplete visits is unavailable under ML. Select REML and run again to request tests and intervals.</value></data>
+  <data name="mmrm.fit.coefficient-tail-unavailable" xml:space="preserve"><value>Some coefficient tests and intervals are unavailable because their p-values are outside positive working precision. Estimates and supported comparisons remain available.</value></data>
   <data name="MmrmPostHocOutputs" xml:space="preserve"><value>Outputs and comparisons</value></data>
   <data name="MmrmGroup" xml:space="preserve"><value>Grouping factor</value></data>
   <data name="MmrmNoGroup" xml:space="preserve"><value>No grouping factor</value></data>

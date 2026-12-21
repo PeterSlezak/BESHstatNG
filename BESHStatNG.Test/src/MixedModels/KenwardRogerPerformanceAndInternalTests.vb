@@ -652,7 +652,8 @@ Public Class MixedModelKenwardRogerPerformanceAndNumericalHardeningTests
         Dim res As MixedModelResult = FitSyntheticKrMmrm(subjectCount:=200,
                                                          visitCount:=6,
                                                          residualStruct:=New UnstructuredR(),
-                                                         maxIter:=80)
+                                                         maxIter:=80,
+                                                         fullRankUnstructured:=True)
         sw.Stop()
 
         AssertKrPerformanceResult(res, expectedSubjects:=200, label:="200 subjects x 6 visits UN")
@@ -667,6 +668,14 @@ Public Class MixedModelKenwardRogerPerformanceAndNumericalHardeningTests
         Assert.IsTrue(res.KenwardRogerWorkspace.PqrDesignPatternCache.Hits > 0, "200 subjects x 6 visits UN: P/Q/R design-pattern cache should report hits.")
         Assert.IsTrue(res.KenwardRogerWorkspace.PqrPairDiagnostics.QPairMatricesComputed < res.KenwardRogerWorkspace.PqrDesignPatternCache.BlockCount * ((res.KenwardRogerWorkspace.K * (res.KenwardRogerWorkspace.K + 1)) \ 2),
                       "200 subjects x 6 visits UN: P/Q/R cache should reduce Q pair matrix computations versus one full set per block. Elapsed seconds=" & sw.Elapsed.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture))
+    End Sub
+
+    <TestMethod>
+    Public Sub KrPerformance_RankDeficientSixVisitUnstructuredRefusesInference()
+        Dim result = FitSyntheticKrMmrm(200, 6, New UnstructuredR(), 80)
+        Assert.AreEqual(80, result.Iterations)
+        Assert.IsTrue(result.Message.Contains("Maximum iterations"))
+        KrUnstructuredTestPanel.AssertRefusal(result, 200, 3)
     End Sub
 
     Private Shared Sub AssertKrPerformanceResult(res As MixedModelResult,
@@ -1000,7 +1009,8 @@ Public Class MixedModelKenwardRogerPerformanceAndNumericalHardeningTests
                                                residualStruct As MixedModelRStruct,
                                                maxIter As Integer,
                                                Optional useKrPqrDesignPatternCache As Boolean = True,
-                                               Optional useKrPqrFastFactorization As Boolean = True) As MixedModelResult
+                                               Optional useKrPqrFastFactorization As Boolean = True,
+                                               Optional fullRankUnstructured As Boolean = False) As MixedModelResult
         Dim n As Integer = subjectCount * visitCount
         Dim y(n - 1) As Double
         Dim x(n - 1, 2) As Double
@@ -1009,10 +1019,11 @@ Public Class MixedModelKenwardRogerPerformanceAndNumericalHardeningTests
 
         Dim idx As Integer = 0
         Dim visitCenter As Double = (CDbl(visitCount) - 1.0) / 2.0
-
         For s As Integer = 0 To subjectCount - 1
             Dim treatment As Double = If((s Mod 2) = 0, 0.0, 1.0)
             Dim subjectShift As Double = 0.04 * CDbl(s Mod 11)
+            Dim regularResidual As Double() = If(fullRankUnstructured,
+                KrUnstructuredTestPanel.BalancedResidual(s, subjectCount, visitCount), Nothing)
 
             For v As Integer = 0 To visitCount - 1
                 subject(idx) = "S" & s.ToString("0000", CultureInfo.InvariantCulture)
@@ -1025,6 +1036,7 @@ Public Class MixedModelKenwardRogerPerformanceAndNumericalHardeningTests
 
                 Dim deterministicNoise As Double = 0.15 * Math.Sin(0.37 * CDbl(s + 1) + 0.71 * CDbl(v + 1))
                 y(idx) = 20.0 + 1.5 * treatment + 0.45 * visitC + subjectShift + deterministicNoise
+                If regularResidual IsNot Nothing Then y(idx) = 20.0R + 1.5R * treatment + 0.45R * visitC + regularResidual(v)
                 idx += 1
             Next
         Next
@@ -1042,6 +1054,7 @@ Public Class MixedModelKenwardRogerPerformanceAndNumericalHardeningTests
 
         req.FixedEffectNames = New String() {"(Intercept)", "treatment", "visit_c"}
         req.EnableFullKenwardRogerForMmrm()
+        If fullRankUnstructured Then req.StartThetaR = residualStruct.StartParams(blockData, KrUnstructuredTestPanel.PerformanceVariance)
 
         Dim control As MixedModelControl = req.Control
         control.MaxIter = maxIter
@@ -1053,7 +1066,9 @@ Public Class MixedModelKenwardRogerPerformanceAndNumericalHardeningTests
         control.UseKrPqrFastFactorization = useKrPqrFastFactorization
         req.Control = control
 
-        Return (New MMRM(req)).Fit()
+        Dim result = (New MMRM(req)).Fit()
+        If fullRankUnstructured Then KrUnstructuredTestPanel.AssertRegularFit(blockData, result, visitCount)
+        Return result
     End Function
 
     Private Shared Function FitSyntheticMmrmForCancellationDiagnostics(subjectCount As Integer,
@@ -2635,3 +2650,72 @@ Public Class MMRMMulticovariateMissingKRInternalIngredientParityTests
 End Class
 
 ' ===== END MMRM multicovariate missing KR internal ingredient R-reference diagnostics =====
+
+Friend NotInheritable Class KrUnstructuredTestPanel
+    Friend Const PerformanceVariance As Double = 0.09R
+
+    Friend Shared Function BalancedResidual(subject As Integer, subjects As Integer, visits As Integer) As Double()
+        ' Both arms use orthogonal Fourier columns with zero within-arm mean.
+        ' At R = variance * I the restricted score removes two intercept directions
+        ' and one visit-slope direction from the residual scatter across subjects.
+        Dim residual(visits - 1) As Double
+        Dim centered(visits - 1) As Double
+        For visit = 0 To visits - 1
+            centered(visit) = visit - (visits - 1.0R) / 2.0R
+            residual(visit) = Math.Sqrt(2.0R * PerformanceVariance) *
+                Math.Cos(2.0R * Math.PI * (visit + 1) * Math.Floor(subject / 2.0R) / (subjects / 2.0R))
+        Next
+        Dim meanCorrection = (Math.Sqrt(1.0R - 2.0R / subjects) - 1.0R) * residual.Average()
+        Dim slopeCorrection = (Math.Sqrt(1.0R - 1.0R / subjects) - 1.0R) *
+            Enumerable.Range(0, visits).Sum(Function(i) centered(i) * residual(i)) / centered.Sum(Function(value) value * value)
+        For visit = 0 To visits - 1
+            residual(visit) += meanCorrection + slopeCorrection * centered(visit)
+        Next
+        Return residual
+    End Function
+
+    Friend Shared Function NextResidual(ByRef state As Long) As Double
+        ' A reproducible independent draw for each subject and visit.
+        state = (state * 16807L) Mod 2147483647L
+        Return 0.6R * (CDbl(state) / 2147483647.0R - 0.5R)
+    End Function
+
+    Friend Shared Sub AssertRegularFit(data As MixedModelBlockData, fit As MixedModelResult, visits As Integer)
+        Assert.IsTrue(fit.Converged, fit.Message)
+        Dim complete = data.Blocks.Where(Function(block) block.Nobs = visits).ToArray()
+        Dim crossProducts(visits - 1, visits - 1) As Double
+        For Each block In complete
+            Dim residual = DirectCast(block.Y.Clone(), Double())
+            For i = 0 To visits - 1
+                For j = 0 To fit.Beta.Length - 1
+                    residual(i) -= block.X(i, j) * fit.Beta(j)
+                Next
+            Next
+            For i = 0 To visits - 1
+                For j = 0 To visits - 1
+                    crossProducts(i, j) += residual(i) * residual(j)
+                Next
+            Next
+        Next
+        Assert.AreEqual(visits, MixedModelNumericalDiagnostics.NumericRankBySvd(crossProducts))
+        Dim factor(,) As Double = Nothing
+        Assert.IsTrue(MixedModelCovariance.TryCholesky(fit.ResidualCovarianceUserScale, factor))
+        Assert.IsTrue(MixedModelNumericalDiagnostics.EstimateConditionNumberBySvd(fit.ResidualCovarianceUserScale) < 100.0R)
+    End Sub
+
+    Friend Shared Sub AssertRefusal(fit As MixedModelResult, subjects As Integer, coefficients As Integer)
+        Assert.IsFalse(fit.Converged)
+        Assert.AreEqual(subjects, fit.NoSubjects)
+        Assert.AreEqual(coefficients, fit.Beta.Length)
+        Assert.IsTrue(fit.Beta.All(Function(value) Not Double.IsNaN(value) AndAlso Not Double.IsInfinity(value)))
+        Assert.AreEqual(MixedModelFixedInferenceMethod.KenwardRoger, fit.FixedInferenceMethod)
+        Assert.IsNull(fit.KenwardRogerWorkspace)
+        Assert.IsNull(fit.KenwardRogerAdjustedVarBeta)
+        Assert.AreEqual(coefficients, fit.BetaDF.Length)
+        Assert.AreEqual(coefficients, fit.BetaP.Length)
+        Assert.IsTrue(fit.BetaDF.All(AddressOf Double.IsNaN))
+        Assert.IsTrue(fit.BetaP.All(AddressOf Double.IsNaN))
+        StringAssert.Contains(fit.KenwardRogerStatusMessage, "covariance of optimizer covariance parameters")
+        Assert.IsTrue(fit.UserWarnings.Any(Function(message) message.Contains("observed covariance-parameter information could not be verified")))
+    End Sub
+End Class

@@ -71,6 +71,10 @@ Namespace regression
     ''' </remarks>
     Public Class MixedModelResult
 
+        ' Per-fit cache in optimizer coordinates, distinct from the workspace's KR parameter scale.
+        Friend Property ObservedInformationEvaluated As Boolean
+        Friend Property ObservedOptimizerThetaCovariance As Double(,)
+
         ''' <summary>True when the optimizer reports convergence.</summary>
         Public Property Converged As Boolean = False
 
@@ -652,6 +656,7 @@ Namespace regression
             If hasDF Then
                 Dim body(Math.Max(0, p - 1), 6) As Object
                 Dim rowNames(Math.Max(0, p - 1)) As String
+                Dim tailWithheld As Boolean = False
 
                 For j As Integer = 0 To p - 1
                     rowNames(j) = SafeName(Me.FixedEffectNames, j, "b" & j.ToString(Globalization.CultureInfo.InvariantCulture))
@@ -672,6 +677,12 @@ Namespace regression
 
                     body(j, 0) = est
                     body(j, 1) = se
+                    If pv = 0.0R AndAlso Me.Q = 0 AndAlso Me.FitMethod = MixedModelFitMethod.REML AndAlso
+                        Me.FixedInferenceMethod = MixedModelFixedInferenceMethod.Satterthwaite AndAlso
+                        String.Equals(Me.ResidualCovarianceStructureName, "AR(1)", StringComparison.Ordinal) Then
+                        tailWithheld = True
+                        Continue For
+                    End If
                     body(j, 2) = df
                     body(j, 3) = stat
                     body(j, 4) = pv
@@ -701,6 +712,9 @@ Namespace regression
 
                 If Me.FitMethod = MixedModelFitMethod.REML Then
                     t.AddFootnote("For REML fits, compare models with different fixed effects using ML rather than REML.")
+                End If
+                If tailWithheld Then
+                    t.AddFootnote("Some coefficient tests and intervals are unavailable because their p-values are outside positive working precision.")
                 End If
                 ' Body column 5 is p-value when DF column is included.
                 t.AddPvalueToFormat(5)

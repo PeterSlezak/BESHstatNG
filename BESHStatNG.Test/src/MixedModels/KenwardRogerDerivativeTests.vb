@@ -741,7 +741,8 @@ Public Class MixedModelKRFiniteDifferenceDerivativeValidationTests
             Dim res As MixedModelResult = FitSyntheticMmrmForDerivativeValidation(structureName,
                                                                                  subjectCount:=28,
                                                                                  visitCount:=4,
-                                                                                 incompleteVisits:=False)
+                                                                                 incompleteVisits:=False,
+                                                                                 fullRankUnstructured:=structureName = "Unstructured")
 
             AssertDerivativeWorkspaceUsable(res, structureName)
             AssertKrDerivativeBlocksFiniteSymmetricAndConformable(res.KenwardRogerWorkspace, structureName)
@@ -765,7 +766,8 @@ Public Class MixedModelKRFiniteDifferenceDerivativeValidationTests
             Dim res As MixedModelResult = FitSyntheticMmrmForDerivativeValidation(structureName,
                                                                                  subjectCount:=30,
                                                                                  visitCount:=4,
-                                                                                 incompleteVisits:=True)
+                                                                                 incompleteVisits:=True,
+                                                                                 fullRankUnstructured:=structureName = "Unstructured")
 
             AssertDerivativeWorkspaceUsable(res, structureName & " incomplete visits")
             AssertKrDerivativeBlocksFiniteSymmetricAndConformable(res.KenwardRogerWorkspace, structureName & " incomplete visits")
@@ -774,6 +776,15 @@ Public Class MixedModelKRFiniteDifferenceDerivativeValidationTests
             AssertFiniteDifferenceDiagnosticsAvailable(res, structureName & " incomplete visits")
             AssertNoFiniteDifferenceFallbackWarnings(res, structureName & " incomplete visits")
         Next
+    End Sub
+
+    <DataTestMethod>
+    <DataRow(28, False)>
+    <DataRow(30, True)>
+    Public Sub MMRM_KRDerivativePanelsWithRankDeficientUnstructuredResidualsRefuseInference(subjects As Integer, incomplete As Boolean)
+        Dim result = FitSyntheticMmrmForDerivativeValidation("Unstructured", subjects, 4, incomplete)
+        StringAssert.Contains(result.Message, "Line search failed")
+        KrUnstructuredTestPanel.AssertRefusal(result, subjects, 4)
     End Sub
 
 
@@ -849,7 +860,8 @@ Public Class MixedModelKRFiniteDifferenceDerivativeValidationTests
     Private Shared Function FitSyntheticMmrmForDerivativeValidation(structureName As String,
                                                                     subjectCount As Integer,
                                                                     visitCount As Integer,
-                                                                    incompleteVisits As Boolean) As MixedModelResult
+                                                                    incompleteVisits As Boolean,
+                                                                    Optional fullRankUnstructured As Boolean = False) As MixedModelResult
         Dim yList As New List(Of Double)()
         Dim subjectList As New List(Of Object)()
         Dim visitList As New List(Of Double)()
@@ -857,6 +869,7 @@ Public Class MixedModelKRFiniteDifferenceDerivativeValidationTests
         Dim visitCenteredList As New List(Of Double)()
 
         Dim visitCenter As Double = (CDbl(visitCount) + 1.0) / 2.0
+        Dim noiseState As Long = 13579
 
         For s As Integer = 1 To subjectCount
             Dim trt As Double = If(s Mod 2 = 0, 1.0, 0.0)
@@ -876,6 +889,7 @@ Public Class MixedModelKRFiniteDifferenceDerivativeValidationTests
                                   0.28 * trt * visitCentered +
                                   subjectShift +
                                   deterministicNoise
+                If fullRankUnstructured Then y += KrUnstructuredTestPanel.NextResidual(noiseState)
 
                 yList.Add(y)
                 subjectList.Add("S" & s.ToString("000", CultureInfo.InvariantCulture))
@@ -909,7 +923,9 @@ Public Class MixedModelKRFiniteDifferenceDerivativeValidationTests
         req.EnableFullKenwardRogerForMmrm()
         req.Control = DerivativeValidationControl()
 
-        Return (New MMRM(req)).Fit()
+        Dim result = (New MMRM(req)).Fit()
+        If fullRankUnstructured Then KrUnstructuredTestPanel.AssertRegularFit(blockData, result, visitCount)
+        Return result
     End Function
 
 

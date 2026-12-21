@@ -340,18 +340,30 @@ Public Class MmrmApplicationServiceTests
     End Sub
 
     <DataTestMethod>
-    <DataRow("Unstructured", "Kenward-Roger", "KenwardRoger", True, "mmrm.post-fit.incomplete-un-df")>
-    <DataRow("Unstructured", "Satterthwaite", "Satterthwaite", True, "mmrm.post-fit.incomplete-un-df")>
-    <DataRow("AR(1)", "Satterthwaite", "Satterthwaite", True, "mmrm.post-fit.incomplete-ar1-satterthwaite-df")>
-    <DataRow("AR(1)", "Kenward-Roger", "KenwardRoger", True, "")>
-    <DataRow("Heterogeneous AR(1)", "Satterthwaite", "Satterthwaite", True, "")>
-    <DataRow("AR(1)", "Satterthwaite", "Satterthwaite", False, "")>
-    <DataRow("Unstructured", "Satterthwaite", "Satterthwaite", False, "")>
-    Public Sub ScopedIncompleteCovarianceMethodsHoldAdvancedInferenceAndRetainOrdinaryQuantities(
-        covariance As String, method As String, reportedMethod As String, incomplete As Boolean, issueCode As String)
+    <DataRow("Unstructured", "Kenward-Roger", "KenwardRoger", True, "REML", False, False)>
+    <DataRow("Unstructured", "Satterthwaite", "Satterthwaite", True, "REML", False, False)>
+    <DataRow("AR(1)", "Satterthwaite", "Satterthwaite", True, "REML", False, False)>
+    <DataRow("AR(1)", "Kenward-Roger", "KenwardRoger", True, "REML", False, False)>
+    <DataRow("Heterogeneous AR(1)", "Satterthwaite", "Satterthwaite", True, "REML", False, False)>
+    <DataRow("AR(1)", "Satterthwaite", "Satterthwaite", False, "REML", False, False)>
+    <DataRow("Unstructured", "Satterthwaite", "Satterthwaite", False, "REML", False, False)>
+    <DataRow("Unstructured", "Kenward-Roger", "KenwardRoger", True, "ML", True, False)>
+    <DataRow("Unstructured", "Satterthwaite", "Satterthwaite", True, "REML", True, False)>
+    <DataRow("AR(1)", "Satterthwaite", "Satterthwaite", True, "REML", True, False)>
+    <DataRow("Unstructured", "Satterthwaite", "Satterthwaite", True, "ML", False, True)>
+    <DataRow("Unstructured", "Satterthwaite", "Satterthwaite", True, "ML", True, True)>
+    <DataRow("AR(1)", "Satterthwaite", "Satterthwaite", True, "ML", False, True)>
+    <DataRow("AR(1)", "Satterthwaite", "Satterthwaite", True, "ML", True, True)>
+    <DataRow("Unstructured", "Satterthwaite", "Satterthwaite", False, "ML", False, False)>
+    <DataRow("AR(1)", "Satterthwaite", "Satterthwaite", False, "ML", True, False)>
+    <DataRow("Heterogeneous AR(1)", "Satterthwaite", "Satterthwaite", True, "ML", True, False)>
+    <DataRow("AR(1)", "Residual DF", "ResidualDF", True, "ML", False, False)>
+    Public Sub AdvancedInferenceUsesRequestedMethodWithCompleteOrIncompleteVisits(
+        covariance As String, method As String, reportedMethod As String, incomplete As Boolean,
+        likelihood As String, referenceGrid As Boolean, held As Boolean)
         Dim rows As New List(Of Object())
         For subject = 1 To 48
-            Dim group = If(subject Mod 2 = 0, "Control", "Active")
+            Dim group = subject Mod 2
             For visit = 0 To 1
                 If incomplete AndAlso subject = 48 AndAlso visit = 1 Then Continue For
                 Dim y = 5.0R + 2.0R * visit + (subject Mod 2) * (1.0R + 0.6R * visit) +
@@ -359,15 +371,16 @@ Public Class MmrmApplicationServiceTests
                 rows.Add(Row(y, "S" & subject.ToString(), visit, group))
             Next
         Next
-        Dim base = Settings(covariance, "REML", method)
+        Dim base = Settings(covariance, likelihood, method)
         Dim model = base.Model
         model.PredictorColumnIndices = {2, 3}
         model.CategoricalColumnIndices = {2, 3}
-        model.FormulaText = "factor('Visit') + factor('Group') + factor('Visit'):factor('Group')"
+        model.FormulaText = "factor(A, ref=0) + factor(B, ref=0) + factor(A, ref=0):factor(B, ref=0)"
         Dim report = base.Report
         report.Contrast = MixedModelContrastSelection.Pairwise
         report.DifferenceInChange = True
         report.Multiplicity = MixedModelMultiplicityAdjustment.Sidak
+        report.MeansMode = If(referenceGrid, MixedModelMeansMode.ReferenceGrid, MixedModelMeansMode.ObservedDesign)
         Dim postHoc As New MmrmPostHocOptions With {.GroupColumn = 3, .BaselineVisit = 0,
             .GroupDifferences = False, .OverallMeans = False, .GroupedMeans = False}
         Dim fit = Run(Range(rows.ToArray()), New MmrmAnalysisOptions(model, 1, 2, base.Options, report, postHoc))
@@ -377,26 +390,50 @@ Public Class MmrmApplicationServiceTests
         Dim warnings = fit.Document.Artifacts.OfType(Of OutputDiagnosticArtifact)().Where(
             Function(issue) issue.Code.StartsWith("mmrm.post-fit.incomplete-", StringComparison.Ordinal)).ToArray()
         Dim family = Table(fit, "advanced-difference-in-change")
-        Assert.IsNotNull(family.Values(1, 7))
+        Assert.IsNotNull(family.Values(1, 7), CStr(family.Values(1, 17)))
         Assert.IsTrue(CDbl(family.Values(1, 8)) > 0)
         Assert.AreEqual(reportedMethod, family.Values(1, 30))
-        If issueCode.Length = 0 Then
+        Dim catalog = Table(fit, "post-fit-choices")
+        If likelihood = "ML" AndAlso method = "Kenward-Roger" Then
+            Assert.IsTrue(fit.Document.Artifacts.OfType(Of OutputDiagnosticArtifact)().Any(Function(issue) issue.Code = "mmrm.fit.reml"))
+        End If
+        If held Then
+            Assert.AreEqual(If(covariance = "Unstructured", "mmrm.post-fit.incomplete-un-df", "mmrm.post-fit.incomplete-ar1-satterthwaite-df"),
+                            warnings.Single().Code)
+            Assert.AreEqual("InferenceUnavailable", family.Values(1, 5))
+            Assert.AreEqual("InferenceUnavailable", catalog.Values(1, 3))
+            StringAssert.Contains(CStr(family.Values(1, 17)), "Select REML")
+            Assert.AreEqual(0, CInt(family.Values(1, 20)))
+            For j = 9 To 16
+                Assert.IsNull(family.Values(1, j))
+            Next
+
+            ' Inject a coherent t test at the actual estimate and ordinary variance.
+            Dim estimate = CDbl(family.Values(1, 7)), variance = CDbl(family.Values(1, 8))
+            Dim se = Math.Sqrt(variance), df = 20.0R, statistic = estimate / se
+            Dim p = BESHStatNG.Core.distributions.Distributions.T_2T(Math.Abs(statistic), df)
+            Dim halfWidth = BESHStatNG.Core.distributions.Distributions.T_Inv_2T(report.Alpha, df) * se
+            Dim cells As Object() = {variance, se, statistic, df, p, p, estimate - halfWidth, estimate + halfWidth}
+            family.Values(1, 5) = "Available"
+            For j = 0 To cells.Length - 1
+                family.Values(1, 9 + j) = cells(j)
+            Next
+            family.Values(1, 20) = 1
+            catalog.Values(1, 3) = "Available"
+        Else
             Assert.AreEqual(0, warnings.Length)
             Assert.AreEqual("Available", family.Values(1, 5))
             Assert.IsTrue(CDbl(family.Values(1, 12)) > 0)
+            Assert.IsTrue(CDbl(family.Values(1, 13)) > 0)
             Assert.AreEqual(1, CInt(family.Values(1, 20)))
-            Return
+            family.Values(1, 13) = 0.99R
         End If
-        Assert.AreEqual(issueCode, warnings.Single().Code)
-        Assert.AreEqual("InferenceUnavailable", family.Values(1, 5))
-        Assert.AreEqual(0, CInt(family.Values(1, 20)))
-        For column = 9 To 16
-            Assert.IsNull(family.Values(1, column))
-        Next
-        family.Values(1, 9) = family.Values(1, 8)
         Dim id = "table-mmrm-advanced-difference-in-change"
-        Dim forged As New OutputDocument(fit.Document.Artifacts.Select(Function(artifact) If(artifact.Id = id,
-            New OutputTableArtifact(id, family, artifact.Caption), artifact)))
+        Dim forged As New OutputDocument(fit.Document.Artifacts.Select(Function(artifact)
+            If artifact.Id = id Then Return New OutputTableArtifact(id, family, artifact.Caption)
+            If artifact.Id = "table-mmrm-post-fit-choices" Then Return New OutputTableArtifact(artifact.Id, catalog, artifact.Caption)
+            Return artifact
+        End Function))
         Assert.IsFalse(MmrmApplicationService.ValidateArtifactReceipt(fit.Input, forged))
     End Sub
 

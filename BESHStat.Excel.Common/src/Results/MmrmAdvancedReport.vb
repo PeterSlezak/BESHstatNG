@@ -15,10 +15,8 @@ Friend NotInheritable Class MmrmAdvancedReport
     Private Const CatalogId As String = "table-mmrm-post-fit-choices"
     Private Const FitIdentityId As String = "table-fitted-model-identity"
     Private Const FitIdentityCells As Integer = 16
-    Private Const IncompleteUnDetail As String =
-        "Requested advanced inference is withheld for incomplete subjects with Unstructured covariance. Independent denominator degrees of freedom exceeded the verification tolerance."
-    Private Const IncompleteAr1SatterthwaiteDetail As String =
-        "Requested advanced Satterthwaite inference is withheld for incomplete subjects with AR(1) covariance. Independent denominator degrees of freedom exceeded the verification tolerance."
+    Private Const IncompleteUnCode As String = "mmrm.post-fit.incomplete-un-df"
+    Private Const IncompleteArCode As String = "mmrm.post-fit.incomplete-ar1-satterthwaite-df"
     Private Const RawColumn As Integer = 13
     Private Const AdjustedColumn As Integer = 14
     Private Const MemberCountColumn As Integer = 20
@@ -150,20 +148,25 @@ Friend NotInheritable Class MmrmAdvancedReport
         Return baseCells + FitIdentityCells + catalogCells + familyCells > PortableOutputCodec.MaximumValues
     End Function
 
-    Private Shared Function IncompleteInferenceHold(request As MixedModelWorkflowRequest, visitCount As Integer) As OutputDiagnosticArtifact
-        Dim method = request.Decision.EffectiveInference
-        If method <> MixedModelFixedInferenceMethod.KenwardRoger AndAlso method <> MixedModelFixedInferenceMethod.Satterthwaite Then Return Nothing
-        Dim covariance = request.Fitting.Residual.EffectiveCoreType
-        If covariance <> NameOf(UnstructuredR) AndAlso
-            (covariance <> NameOf(AR1R) OrElse method <> MixedModelFixedInferenceMethod.Satterthwaite) Then Return Nothing
-        If Not request.Data.CoreData.Blocks.Any(Function(block) block.Nobs < visitCount) Then Return Nothing
+    Private Shared Function IncompleteMlInferenceHold(request As MixedModelWorkflowRequest, visitCount As Integer) As OutputDiagnosticArtifact
+        If request.Decision.EffectiveMethod <> MixedModelFitMethod.ML OrElse
+            request.Decision.EffectiveInference <> MixedModelFixedInferenceMethod.Satterthwaite OrElse
+            Not request.Data.CoreData.Blocks.Any(Function(block) block.Nobs < visitCount) Then Return Nothing
 
-        If covariance = NameOf(UnstructuredR) Then
-            Return New OutputDiagnosticArtifact("mmrm-post-fit-incomplete-un-df", OutputDiagnosticSeverity.Warning,
-                "mmrm.post-fit.incomplete-un-df", IncompleteUnDetail, "postFit")
-        End If
-        Return New OutputDiagnosticArtifact("mmrm-post-fit-incomplete-ar1-satterthwaite-df", OutputDiagnosticSeverity.Warning,
-            "mmrm.post-fit.incomplete-ar1-satterthwaite-df", IncompleteAr1SatterthwaiteDetail, "postFit")
+        Dim code As String, label As String
+        Select Case request.Fitting.Residual.EffectiveCoreType
+            Case NameOf(UnstructuredR)
+                code = IncompleteUnCode
+                label = "Unstructured"
+            Case NameOf(AR1R)
+                code = IncompleteArCode
+                label = "homogeneous AR(1)"
+            Case Else
+                Return Nothing
+        End Select
+        Return New OutputDiagnosticArtifact(code.Replace("."c, "-"c), OutputDiagnosticSeverity.Warning, code,
+            "Advanced Satterthwaite inference with " & label & " covariance and incomplete visits is unavailable under ML. Select REML and run again to request tests and intervals.",
+            "postFit")
     End Function
 
     Friend Shared Function Create(input As PreparedMmrmInput, request As MixedModelWorkflowRequest, options As MixedModelReportOptions,
@@ -182,6 +185,8 @@ Friend NotInheritable Class MmrmAdvancedReport
             Return MixedModelPostFitComparisons.Unavailable("mmrm", "choice-limit",
                 "The full families plus the fit report exceed the Office result capacity. Use a selected comparison, remove a family, or fit fewer visits. The fitted model remains available.")
         End If
+        Dim inferenceHold = If(families.Length = 0, Nothing, IncompleteMlInferenceHold(request, plan.Visits.Count))
+        If inferenceHold IsNot Nothing Then artifacts.Add(inferenceHold)
         Dim ordinary As Profiles = Nothing, grouped As Profiles = Nothing
         Dim ordinaryProblem As String = Nothing, groupedProblem As String = Nothing
         Dim x = input.Model.DesignMatrix
@@ -191,13 +196,12 @@ Friend NotInheritable Class MmrmAdvancedReport
         If families.Any(Function(family) family.Grouped) Then
             grouped = CollectProfiles(input, request, plan, x, True, cancellation, groupedProblem)
         End If
-        Dim inferenceHold = IncompleteInferenceHold(request, plan.Visits.Count)
-        If inferenceHold IsNot Nothing AndAlso families.Length > 0 Then artifacts.Add(inferenceHold)
         Dim visits = String.Join(", ", plan.Visits.Select(AddressOf VisitText))
         For Each family In families
             cancellation.ThrowIfCancellationRequested()
             Dim grid = If(family.Grouped, grouped, ordinary)
-            Dim body = FamilyRows(family, plan, grid, If(family.Grouped, groupedProblem, ordinaryProblem), fit, visits, request.FixedNames, inferenceHold?.Message, cancellation)
+            Dim body = FamilyRows(family, plan, grid, If(family.Grouped, groupedProblem, ordinaryProblem), fit, visits, request.FixedNames,
+                                  inferenceHold?.Message, cancellation)
             Dim status = If(Enumerable.Range(1, family.Members.Count).Any(Function(i) CStr(body(i, 5)) = "Available"),
                 "Available", "InferenceUnavailable")
             report.AddTable(New OutputTableArtifact(family.Id, New ResultTableOutputModel(body, 1, 0,
@@ -397,8 +401,8 @@ Friend NotInheritable Class MmrmAdvancedReport
         Return MixedModelPostEstimation.MakeDirectedDifference(first, second, Nothing, "", "reverse")
     End Function
 
-    Private Shared Function Inference(values As Object(,), i As Integer, fit As MixedModelResult, row As Double(), alpha As Double,
-                                      inferenceHold As String) As Double
+    Private Shared Function Inference(values As Object(,), i As Integer, fit As MixedModelResult, row As Double(),
+                                      alpha As Double, inferenceHold As String) As Double
         Dim estimate = MixedModelPostEstimation.LinearEstimate(row, fit.Beta)
         Dim ordinaryVariance = MixedModelPostEstimation.LinearCombinationVariance(row, fit.VarBeta)
         values(i, 7) = Number(estimate)
@@ -489,6 +493,16 @@ Friend NotInheritable Class MmrmAdvancedReport
         If TransportCellLimit(tables.Values, families, request.FixedNames.Length) Then Return familyCount = 0
         If families.Length <> familyCount Then Return False
         If families.Length = 0 Then Return True
+        Dim inferenceHold = IncompleteMlInferenceHold(request, plan.Visits.Count)
+        Dim holdIssues = document.Artifacts.OfType(Of OutputDiagnosticArtifact)().
+            Where(Function(issue) issue.Code = IncompleteUnCode OrElse issue.Code = IncompleteArCode).ToArray()
+        If inferenceHold Is Nothing Then
+            If holdIssues.Length <> 0 Then Return False
+        ElseIf holdIssues.Length <> 1 OrElse holdIssues(0).Id <> inferenceHold.Id OrElse holdIssues(0).Code <> inferenceHold.Code OrElse
+            holdIssues(0).Severity <> inferenceHold.Severity OrElse holdIssues(0).FieldPath <> inferenceHold.FieldPath OrElse
+            holdIssues(0).Message <> inferenceHold.Message Then
+            Return False
+        End If
         Dim x = input.Model.DesignMatrix
         Dim ungrouped As Profiles = Nothing, grouped As Profiles = Nothing
         Dim ungroupedProblem As String = Nothing, groupedProblem As String = Nothing
@@ -514,7 +528,6 @@ Friend NotInheritable Class MmrmAdvancedReport
         Dim ordinary = ReceiptCovariance(tables, "table-mmrm-fixed-covariance", names.Length)
         Dim inferenceMethod = request.Decision.EffectiveInference
         Dim residualDf = input.Model.ObservationCount - names.Length
-        Dim inferenceHold = IncompleteInferenceHold(request, plan.Visits.Count)
         Dim inferenceCovariance = If(inferenceMethod = MixedModelFixedInferenceMethod.KenwardRoger,
             ReceiptCovariance(tables, "table-mmrm-kr-fixed-covariance", names.Length), ordinary)
         Dim visits = String.Join(", ", plan.Visits.Select(AddressOf VisitText))
@@ -538,8 +551,7 @@ Friend NotInheritable Class MmrmAdvancedReport
     Private Shared Function MatchFamily(body As Object(,), family As Family, plan As MmrmPostHocPlan, profiles As Profiles,
                                         names As String(), beta As Double(), ordinary As Double(,), inferenceCovariance As Double(,),
                                         covariance As Object, visits As String, inferenceMethod As MixedModelFixedInferenceMethod, residualDf As Integer,
-                                        inferenceHold As String,
-                                        catalogStatus As Object) As Boolean
+                                        inferenceHold As String, catalogStatus As Object) As Boolean
         Dim columns = Headers.Concat(names.Select(Function(name) "L: " & name)).ToArray()
         If body.GetLength(0) <> family.Members.Count + 1 OrElse body.GetLength(1) <> columns.Length Then Return False
         For j = 0 To columns.Length - 1

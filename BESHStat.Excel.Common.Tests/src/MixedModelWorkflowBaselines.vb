@@ -152,6 +152,44 @@ Public NotInheritable Class MixedModelWorkflowFixture
     Public Shared Function Name(key As String, culture As String) As String
         Return String.Join("-", key.Split("|"c)).Replace(" ", "").Replace("/", "_") & "-" & If(culture = "", "iv", culture) & If(Environment.Version.Major < 5, "-net48", "") & ".txt"
     End Function
+
+    Friend Shared Function ReviewedRemlInferenceExpectations(key As String, historical As String()) As String()
+        Const revisedKey As String = "MMRM|AR1|Satterthwaite|REML|missing"
+        If key <> revisedKey Then Return historical
+
+        ' Successor v1, approved 2026-12-20. The archived p records use the original
+        ' tail implementation. The review's before values use the integrated tail
+        ' implementation at the same old df. Validate the archived records here.
+        Assert.AreEqual(revisedKey, historical(1))
+        Assert.AreEqual("ARRAY|2", historical(249))
+        Assert.AreEqual("ARRAY|2", historical(252))
+        Assert.AreEqual("String:SW50ZXJjZXB0", historical(343))
+        Assert.AreEqual("String:dmlzaXQ=", historical(351))
+        Assert.AreEqual("String:REY=", historical(338))
+        Assert.AreEqual("String:UHIoPnx0fCk=", historical(340))
+        Assert.AreEqual("String:TG93ZXIgOTUlIENJ", historical(341))
+        Assert.AreEqual("String:VXBwZXIgOTUlIENJ", historical(342))
+
+        Dim positions = {250, 251, 253, 254, 346, 348, 349, 350, 354, 356, 357, 358}
+        Dim archived = {17.35053922882937R, 24.787022287605414R, 0.0R, 2.220446049250313E-16R,
+                        17.35053922882937R, 0.0R, 7.82156165784266R, 8.158300747536966R,
+                        24.787022287605414R, 2.220446049250313E-16R, 0.7138253103542124R, 0.88229062105027R}
+        Dim successor = {17.349773551206827R, 24.78662299848315R, 2.106323271748092E-25R, 1.463633287475208E-16R,
+                         17.349773551206827R, 2.106323271748092E-25R, 7.821561103994635R, 8.158301301384991R,
+                         24.78662299848315R, 1.463633287475208E-16R, 0.7138252409328218R, 0.8822906904716605R}
+        Dim result = DirectCast(historical.Clone(), String())
+        For i = 0 To positions.Length - 1
+            Dim position = positions(i)
+            Dim record = historical(position)
+            Assert.IsTrue(record.StartsWith("D:", StringComparison.Ordinal), "Historical capture cell " & position)
+            Dim value = Double.Parse(record.Substring(2), CultureInfo.InvariantCulture)
+            Assert.AreEqual(archived(i), value, 4.0E-16R * Math.Abs(archived(i)), "Historical capture cell " & position)
+            result(position) = "D:" & successor(i).ToString("R", CultureInfo.InvariantCulture)
+        Next
+        CollectionAssert.AreEqual(positions,
+            Enumerable.Range(0, historical.Length).Where(Function(i) result(i) <> historical(i)).ToArray())
+        Return result
+    End Function
 End Class
 
 <TestClass>
@@ -172,7 +210,7 @@ Public Class MixedModelWorkflowBaselines
                         End Using
                     End Using
                 End If
-                LinearBinomialRegressionFixture.AssertCapture(File.ReadAllLines(path), actual, key)
+                LinearBinomialRegressionFixture.AssertCapture(MixedModelWorkflowFixture.ReviewedRemlInferenceExpectations(key, File.ReadAllLines(path)), actual, key)
             Next
         Finally
             CultureInfo.CurrentCulture = saved

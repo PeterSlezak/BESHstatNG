@@ -9,13 +9,11 @@
     @if (Draft.Advanced)
     {
         <p class="option-hint">@Text["MmrmAdvancedRunHint"]</p>
-        @if (Draft.Covariance == "Unstructured" && Draft.Inference is "Kenward-Roger" or "Satterthwaite")
+        @if ((Draft.Covariance == "Unstructured" && Draft.Inference is "Kenward-Roger" or "Satterthwaite") ||
+            (Draft.Covariance == "AR(1)" && Draft.Inference == "Satterthwaite"))
         {
-            <p class="option-hint">@Text["MmrmIncompleteUnstructuredInference"]</p>
-        }
-        else if (Draft.Covariance == "AR(1)" && Draft.Inference == "Satterthwaite")
-        {
-            <p class="option-hint">@Text["MmrmIncompleteArInference"]</p>
+            <p class="option-hint">@(Draft.FitMethod == "ML" && Draft.Inference == "Satterthwaite"
+                ? Text["MmrmMlIncompleteCovarianceInference"] : Text["MmrmRemlCovarianceInference"])</p>
         }
         <fieldset>
             <legend>@Text["MmrmPostHocOutputs"]</legend>

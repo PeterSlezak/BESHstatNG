@@ -43,7 +43,7 @@ Public Class MixedModelWorkflowWorkflowTests
                 Dim report = MixedModelReportPolicy.Project(intent.Kind, result, New MixedModelReportOptions With {.IterationDetails = True, .Diagnostics = False})
                 Dim actual = MixedModelWorkflowFixture.Capture(key, req, result, report.LegacyTables())
                 Dim path = IO.Path.Combine(RegressionWorkflowFixture.Root(), "evidence", "04A14", "baselines", MixedModelWorkflowFixture.Name(key, culture))
-                LinearBinomialRegressionFixture.AssertCapture(File.ReadAllLines(path), actual, key)
+                LinearBinomialRegressionFixture.AssertCapture(MixedModelWorkflowFixture.ReviewedRemlInferenceExpectations(key, File.ReadAllLines(path)), actual, key)
                 Assert.AreEqual(result.Converged, report.Converged.Value)
                 Assert.AreEqual(result.Cancelled, report.Cancelled.Value)
                 Assert.AreEqual(result.Interrupted, report.Interrupted.Value)

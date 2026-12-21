@@ -71,6 +71,10 @@ Namespace regression
                     Return sat
                 End If
 
+                If UsesRefinedRemlObservedInformation() Then
+                    AppendWarn("Satterthwaite denominator df could not be computed reliably; check the covariance fit and visit coverage.")
+                    Return sat
+                End If
                 AppendWarn("Satterthwaite denominator df could not be computed reliably; falling back to Between-within df.")
                 Return ComputeBetweenWithinDenominatorDFs(p)
             End If
@@ -280,7 +284,7 @@ Namespace regression
             Next
 
             If res Is Nothing OrElse res.Theta Is Nothing OrElse res.Theta.Length = 0 Then
-                Return ComputeResidualDenominatorDFs(p)
+                Return If(UsesRefinedRemlObservedInformation(), out, ComputeResidualDenominatorDFs(p))
             End If
 
             If res.VarBeta Is Nothing OrElse res.VarBeta.GetLength(0) <> p OrElse res.VarBeta.GetLength(1) <> p Then
@@ -288,7 +292,7 @@ Namespace regression
             End If
 
             Dim theta() As Double = CType(res.Theta.Clone(), Double())
-            Dim thetaCov(,) As Double = ComputeApproxCovThetaFromProfileHessian(theta)
+            Dim thetaCov(,) As Double = GetInferenceThetaCovariance(res)
 
             If thetaCov Is Nothing Then
                 Return out
@@ -501,10 +505,12 @@ Namespace regression
                 Dim thetaOptimizer() As Double = CType(res.Theta.Clone(), Double())
 
                 Dim thetaCovOpt(,) As Double = Nothing
-                If res.InferenceWorkspace IsNot Nothing Then thetaCovOpt = res.InferenceWorkspace.ThetaCovariance
+                If Not UsesRefinedRemlObservedInformation() AndAlso res.InferenceWorkspace IsNot Nothing Then
+                    thetaCovOpt = res.InferenceWorkspace.ThetaCovariance
+                End If
                 If thetaCovOpt Is Nothing Then
                     ReportProgress("Kenward-Roger theta covariance/Hessian", 96, message:="Approximating covariance-parameter covariance")
-                    thetaCovOpt = ComputeApproxCovThetaFromProfileHessian(thetaOptimizer)
+                    thetaCovOpt = GetInferenceThetaCovariance(res)
                 End If
 
                 If thetaCovOpt Is Nothing Then
@@ -660,6 +666,8 @@ Namespace regression
                            "; adjustmentUsed='" & ws.AdjustmentUsed.ToString() & "'" &
                            "; status='" & diagnostic & "'.")
 
+            Catch ex As OperationCanceledException When UsesRefinedRemlObservedInformation()
+                Throw
             Catch ex As Exception
                 If res IsNot Nothing Then res.KenwardRogerStatusMessage = "KR workspace failed: " & ex.Message
                 AppendWarn("PopulateKenwardRogerWorkspace failed: " & ex.ToString())

@@ -100,6 +100,12 @@ Public NotInheritable Class MmrmAnalysisResult
                 If id = "kr-term-tests" Then
                     AddDiagnostic(artifacts, "tests.reference-coded", "Kenward–Roger term tests select groups of expanded coefficients. With an interaction, a main-effect test applies at the interacting factor reference or at a zero-valued interacting covariate.")
                 End If
+                If id = "fixed-effects" AndAlso request.Decision.EffectiveMethod = MixedModelFitMethod.REML AndAlso
+                    request.Decision.EffectiveInference = MixedModelFixedInferenceMethod.Satterthwaite AndAlso
+                    request.Fitting.Residual.EffectiveCoreType = NameOf(AR1R) AndAlso fit.BetaP.Any(Function(p) p = 0.0R) Then
+                    AddDiagnostic(artifacts, "fit.coefficient-tail-unavailable",
+                        "Some coefficient tests and intervals are unavailable because their p-values are outside positive working precision. Estimates and supported comparisons remain available.")
+                End If
                 Dim available = Sanitize(tableModel)
                 If Not available AndAlso id = "fixed-effects" AndAlso reason Is Nothing Then
                     status = "InferenceUnavailable"
