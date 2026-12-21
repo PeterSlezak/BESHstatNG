@@ -44,17 +44,20 @@ Friend NotInheritable Class RegressionPredictionDesign
     Private ReadOnly _omitReference As Boolean
     Private ReadOnly _ignoreCase As Boolean
     Private ReadOnly _precisionPowers As Boolean
+    Private ReadOnly _requireNumericCells As Boolean
     Private ReadOnly _trainingTerms As Dictionary(Of String, TermSpec)
 
     Friend Sub New(effects As RegressionEffectModel, keys As IEnumerable(Of String), offset As String,
                    omitReference As Boolean, ignoreCase As Boolean, precisionPowers As Boolean,
-                   Optional trainingTerms As Dictionary(Of String, TermSpec) = Nothing)
+                   Optional trainingTerms As Dictionary(Of String, TermSpec) = Nothing,
+                   Optional requireNumericCells As Boolean = False)
         _effects = effects
         _keys = keys.ToArray()
         _offset = offset
         _omitReference = omitReference
         _ignoreCase = ignoreCase
         _precisionPowers = precisionPowers
+        _requireNumericCells = requireNumericCells
         If trainingTerms IsNot Nothing Then _trainingTerms = trainingTerms.ToDictionary(
             Function(entry) entry.Key, Function(entry) RegressionAuthoredEffect.CopySpec(entry.Value), StringComparer.Ordinal)
     End Sub
@@ -109,7 +112,8 @@ Friend NotInheritable Class RegressionPredictionDesign
             Throw New SpreadsheetInputValidationException(Report("regression.prediction.design-budget", "Reduce the number of new observations for this expanded design.", "prediction"))
         End If
         Dim raw(n + padding - 1, predictors.Count - 1) As Double
-        Dim cellPolicy As New SpreadsheetCellPolicyOptions With {.NumericText = SpreadsheetNumericTextPolicy.Invariant,
+        Dim cellPolicy As New SpreadsheetCellPolicyOptions With {.NumericText = If(_requireNumericCells,
+            SpreadsheetNumericTextPolicy.Reject, SpreadsheetNumericTextPolicy.Invariant),
             .MissingText = SpreadsheetMissingTextPolicy.BlankOrWhitespaceText}
         For p As Integer = 0 To predictors.Count - 1
             Dim name = predictors(p)

@@ -1,0 +1,164 @@
+Option Explicit On
+Option Strict On
+
+Imports System
+Imports System.Collections.Generic
+Imports System.Linq
+Imports System.Threading
+Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.survival
+
+Public NotInheritable Class FineGrayPredictionRequest
+    Friend Const MaximumHorizons As Integer = 20000
+
+    Public Sub New(profiles As RegressionPredictionRequest, identities As IEnumerable(Of String),
+                   Optional horizons As IEnumerable(Of Double) = Nothing)
+        If profiles Is Nothing OrElse identities Is Nothing Then Throw New ArgumentNullException(NameOf(profiles))
+        Me.Profiles = profiles
+        Dim ids = identities.Take(RegressionPredictionRequest.MaximumRows + 1).ToArray()
+        If ids.Length <> profiles.Input.RowCount - 1 OrElse ids.Distinct(StringComparer.Ordinal).Count() <> ids.Length OrElse
+           ids.Any(Function(id) String.IsNullOrWhiteSpace(id) OrElse id.Length > 128) Then
+            Throw New ArgumentException("Supply a distinct nonblank identity for each profile.", NameOf(identities))
+        End If
+        Me.Identities = Array.AsReadOnly(ids)
+        If horizons Is Nothing Then Return
+        Dim times = horizons.Take(MaximumHorizons + 1).ToArray()
+        If times.Length = 0 OrElse times.Length > MaximumHorizons OrElse
+           times.Any(Function(t) Double.IsInfinity(t) OrElse Double.IsNaN(t) OrElse t < 0) Then
+            Throw New ArgumentException("Supply finite nonnegative prediction horizons within the portable row budget.", NameOf(horizons))
+        End If
+        Me.Horizons = Array.AsReadOnly(times)
+    End Sub
+
+    Public ReadOnly Property Profiles As RegressionPredictionRequest
+    Public ReadOnly Property Identities As IReadOnlyList(Of String)
+    ''' <summary>Nothing selects the complete fitted target-time grid.</summary>
+    Public ReadOnly Property Horizons As IReadOnlyList(Of Double)
+End Class
+
+Public Structure FineGrayPrediction
+    Friend Sub New(identity As String, worksheetRow As Integer, horizon As Double, cif As Double?, availability As String)
+        Me.Identity = identity
+        Me.WorksheetRow = worksheetRow
+        Me.Horizon = horizon
+        Me.Cif = cif
+        Me.Availability = availability
+    End Sub
+
+    Public ReadOnly Property Identity As String
+    Public ReadOnly Property WorksheetRow As Integer
+    Public ReadOnly Property Horizon As Double
+    Public ReadOnly Property Cif As Double?
+    Public ReadOnly Property Availability As String
+End Structure
+
+''' <summary>A completed or refused fit with its detached source. Repeated projections reuse this fit.</summary>
+Public NotInheritable Class FineGrayFittedModel
+    Friend Sub New(input As PreparedFineGrayInput, fit As FineGrayFit)
+        Me.Input = input
+        Me.Fit = fit
+    End Sub
+    Public ReadOnly Property Input As PreparedFineGrayInput
+    Public ReadOnly Property Fit As FineGrayFit
+End Class
+
+Public NotInheritable Class FineGrayAnalysisResult
+    Friend Sub New(model As FineGrayFittedModel, predictions As IReadOnlyList(Of FineGrayPrediction), output As OutputDocument)
+        Me.Model = model
+        Me.Predictions = predictions
+        Me.Output = output
+    End Sub
+    Public ReadOnly Property Model As FineGrayFittedModel
+    Public ReadOnly Property Predictions As IReadOnlyList(Of FineGrayPrediction)
+    Public ReadOnly Property Output As OutputDocument
+    Public ReadOnly Property Status As AnalysisDocumentStatus
+        Get
+            Return If(Model.Fit.Status = FineGrayFitStatus.Completed, AnalysisDocumentStatus.Succeeded, AnalysisDocumentStatus.Failed)
+        End Get
+    End Property
+    Public ReadOnly Property CoefficientInferenceAvailable As Boolean
+        Get
+            Return False
+        End Get
+    End Property
+End Class
+
+Public NotInheritable Class FineGrayApplicationService
+    Private Sub New()
+    End Sub
+
+    Public Shared Function Fit(input As PreparedFineGrayInput, Optional maximumIterations As Integer = 64,
+                               Optional cancellation As CancellationToken = Nothing,
+                               Optional progress As IProgressReporter = Nothing) As FineGrayFittedModel
+        cancellation.ThrowIfCancellationRequested()
+        If input Is Nothing Then Throw New ArgumentNullException(NameOf(input))
+        Dim observations(input.Rows.Count - 1) As CompetingRiskObservation
+        Dim groups(input.Rows.Count - 1) As Integer
+        Dim codes As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
+        Dim targetTimes As New HashSet(Of Double)
+        For i = 0 To input.Rows.Count - 1
+            cancellation.ThrowIfCancellationRequested()
+            Dim row = input.Rows(i)
+            observations(i) = row.Observation
+            If row.Observation.CauseIndex = input.TargetIndex Then targetTimes.Add(row.Observation.Time)
+            Dim key = If(row.Group?.Key, String.Empty)
+            Dim index As Integer
+            If Not codes.TryGetValue(key, index) Then
+                index = codes.Count
+                codes.Add(key, index)
+            End If
+            groups(i) = index
+        Next
+        FineGrayReport.CheckSize(input, targetTimes.Count, Nothing)
+        Dim computed = FineGrayModel.Fit(observations, input.Design.DesignMatrix, input.TargetIndex, groups, maximumIterations, cancellation, progress)
+        cancellation.ThrowIfCancellationRequested()
+        Return New FineGrayFittedModel(input, computed)
+    End Function
+
+    Public Shared Function Run(input As PreparedFineGrayInput, Optional prediction As FineGrayPredictionRequest = Nothing,
+                               Optional maximumIterations As Integer = 64, Optional cancellation As CancellationToken = Nothing,
+                               Optional progress As IProgressReporter = Nothing) As FineGrayAnalysisResult
+        If input Is Nothing Then Throw New ArgumentNullException(NameOf(input))
+        cancellation.ThrowIfCancellationRequested()
+        If prediction IsNot Nothing Then FineGrayReport.CheckSize(input, input.Rows.Where(Function(row) row.Observation.CauseIndex = input.TargetIndex).
+            Select(Function(row) row.Observation.Time).Distinct().Count(), prediction)
+        Return Project(Fit(input, maximumIterations, cancellation, progress), prediction, cancellation, progress)
+    End Function
+
+    Public Shared Function Project(model As FineGrayFittedModel, Optional prediction As FineGrayPredictionRequest = Nothing,
+                                   Optional cancellation As CancellationToken = Nothing, Optional progress As IProgressReporter = Nothing) As FineGrayAnalysisResult
+        cancellation.ThrowIfCancellationRequested()
+        If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
+        Dim points As New List(Of FineGrayPrediction)
+        Dim fit = model.Fit
+        If fit.Status = FineGrayFitStatus.Completed AndAlso prediction IsNot Nothing Then
+            FineGrayReport.CheckSize(model.Input, fit.Baseline.Count, prediction)
+            progress?.Report(85, "Predicting cumulative incidence from the completed fit")
+            Dim design = RegressionPredictionDesign.Prepare(model.Input.Design, prediction.Profiles, cancellation)
+            Dim horizons = If(prediction.Horizons, fit.Baseline.Select(Function(row) row.Time).ToArray())
+            For i = 0 To design.Expanded.GetLength(0) - 1
+                Dim values(fit.Coefficients.Count - 1) As Double
+                For j = 0 To values.Length - 1
+                    values(j) = design.Expanded(i, j)
+                Next
+                For Each horizon In horizons
+                    cancellation.ThrowIfCancellationRequested()
+                    Dim probability As Double?
+                    Try
+                        probability = fit.Predict(values, horizon)
+                    Catch ex As ArgumentException
+                        Throw New SpreadsheetInputValidationException(RegressionPredictionDesign.Report("fine-gray.prediction.numeric", ex.Message, "prediction"))
+                    End Try
+                    Dim availability = If(probability.HasValue, "Available",
+                        If(horizon > fit.EndOfFollowUp.Value, "Beyond observed follow-up", "Probability below numeric range"))
+                    points.Add(New FineGrayPrediction(prediction.Identities(i), design.Source.Cell(i, 0).WorksheetRow, horizon, probability, availability))
+                Next
+            Next
+        End If
+        progress?.Report(95, "Projecting portable Fine–Gray tables")
+        Dim output = FineGrayReport.Compose(model, points, cancellation)
+        progress?.Report(100, If(fit.Status = FineGrayFitStatus.Completed, "Fine–Gray calculation completed", "Fine–Gray fit refused"))
+        cancellation.ThrowIfCancellationRequested()
+        Return New FineGrayAnalysisResult(model, points.AsReadOnly(), output)
+    End Function
+End Class

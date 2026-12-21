@@ -6,6 +6,8 @@
 
 **Portable Aalen–Johansen accepted and integrated.** The point estimator covers right-censored first events with explicit cause codes and tied risk sets. Windows and Office tabular access is scheduled for 07.10. Standard errors and confidence limits are unsupported. [Competing risks and worked example](methods/aalen-johansen.md)
 
+**Portable Fine–Gray under software-owner review.** Fixed covariates, a zero-design baseline and profile cumulative incidence are available in the portable candidate. Coefficient inference is unsupported. Windows and Office tabular access is scheduled for 07.10. [Fine–Gray method and worked example](methods/fine-gray.md)
+
 **Office Cox proportional hazards integrated.** Office uses the shared fitter with right censoring, optional strata and Breslow, Efron or Exact ties. Chromium exercised fitting and consented table writes against a simulated workbook. The Windows acquisition precision difference and diagnostic availability limits remain documented. [Cox regression](methods/cox-regression.md)
 
 **Office MMRM accepted and integrated.** The workflow fits long-format repeated measures with nine covariance structures, standard estimated means and inspected worksheet output. Debug Chromium verification used a simulated workbook. Requested inference can be unavailable for small or ill-conditioned fits. [MMRM](methods/mixed-models-for-repeated-measures-mmrm.md)
