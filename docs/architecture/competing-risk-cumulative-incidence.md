@@ -1,6 +1,6 @@
 # Portable competing-risk cumulative incidence
 
-07.08 is under software-owner review. The portable boundary covers a nonparametric single-origin first-event point estimator with right censoring. Windows and Office tabular exposure is scheduled for 07.10. Fine–Gray regression remains in 07.09 and competing-risk curve rendering in 10.04. Method catalog and Help routing entries are reserved for registered host capabilities.
+07.08 is accepted and integrated. The portable boundary covers a nonparametric single-origin first-event point estimator with right censoring. Windows and Office tabular exposure is scheduled for 07.10. Fine–Gray regression remains in 07.09 and competing-risk curve rendering in 10.04. Method catalog and Help routing entries are reserved for registered host capabilities.
 
 ## Prerequisites
 

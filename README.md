@@ -313,7 +313,7 @@ The development catalog contains **51 analysis IDs and 102 typed Run registratio
 
 ### Accepted development progress
 
-Phase 06 is complete. Phase 07 includes fitted Cox curves, advanced MMRM comparison families, LMM random slopes, completed-fit comparisons and reusable LMM diagnostic views. Overall accepted progress is **175/240 (72.9%)**, with **65 batches remaining**, and Phase 07 is **7/11**. The Office LMM, MMRM and survival workflows ran in Chromium with the Debug WASM worker and a simulated workbook. Live Excel-DNA, genuine Office and Excel Online host checks remain pending. Mac remains unobserved.
+Phase 06 is complete. Phase 07 includes fitted Cox curves, advanced MMRM comparison families, LMM random slopes, completed-fit comparisons, reusable LMM diagnostic views and portable Aalen–Johansen point estimation. Overall accepted progress is **176/240 (73.3%)**, with **64 batches remaining**, and Phase 07 is **8/11 (72.7%)**. The Office LMM, MMRM and survival workflows ran in Chromium with the Debug WASM worker and a simulated workbook. Live Excel-DNA, genuine Office and Excel Online host checks remain pending. Mac remains unobserved.
 
 See the [Office host README](BESHStat.OfficeAddin/README.md), [Common README](BESHStat.Excel.Common/README.md), [planning README](planning/README.md) and [verification guide](scripts/README.md).
 

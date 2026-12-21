@@ -1,6 +1,6 @@
 # Aalen–Johansen cumulative incidence
 
-The portable point estimator is under software-owner review. Windows and Office tabular access is scheduled for 07.10. Curve rendering is scheduled separately for 10.04.
+The portable point estimator is integrated. Windows and Office tabular access is scheduled for 07.10. Curve rendering is scheduled separately for 10.04.
 
 ## What the estimate means
 
