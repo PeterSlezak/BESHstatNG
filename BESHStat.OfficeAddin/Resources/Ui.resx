@@ -1201,4 +1201,35 @@
   <data name="lmm.comparison.likelihood" xml:space="preserve"><value>The likelihoods differ in scale or estimation method. Use ML for both fits or REML for both.</value></data>
   <data name="lmm.comparison.fixed-design" xml:space="preserve"><value>Direct REML comparison requires the same fixed design and parameterization. Deliberately refit both models with ML to compare different fixed effects.</value></data>
   <data name="lmm.comparison.criteria" xml:space="preserve"><value>A likelihood criterion is unavailable. Review the fit diagnostics.</value></data>
+  <data name="CompetingRiskAjTitle" xml:space="preserve"><value>Aalen–Johansen</value></data>
+  <data name="CompetingRiskFgTitle" xml:space="preserve"><value>Fine–Gray regression</value></data>
+  <data name="CompetingRiskRoles" xml:space="preserve"><value>First-event roles</value></data>
+  <data name="CompetingRiskStatus" xml:space="preserve"><value>Event status</value></data>
+  <data name="CompetingRiskSubject" xml:space="preserve"><value>Subject ID</value></data>
+  <data name="CompetingRiskGroup" xml:space="preserve"><value>Descriptive group</value></data>
+  <data name="CompetingRiskCensorGroup" xml:space="preserve"><value>Censoring group</value></data>
+  <data name="CompetingRiskTimeUnit" xml:space="preserve"><value>Time unit</value></data>
+  <data name="CompetingRiskSkip" xml:space="preserve"><value>Skip rows with missing values</value></data>
+  <data name="CompetingRiskMap" xml:space="preserve"><value>Status codes</value></data>
+  <data name="CompetingRiskCodeType" xml:space="preserve"><value>Code type</value></data>
+  <data name="CompetingRiskReviewRoles" xml:space="preserve"><value>The source changed. Review all roles, including ID and group.</value></data>
+  <data name="CompetingRiskReviewStatuses" xml:space="preserve"><value>Rediscover status codes and confirm the censor and event roles.</value></data>
+  <data name="CompetingRiskInteger" xml:space="preserve"><value>Integer</value></data>
+  <data name="CompetingRiskText" xml:space="preserve"><value>Text</value></data>
+  <data name="CompetingRiskDiscover" xml:space="preserve"><value>Discover codes</value></data>
+  <data name="CompetingRiskAddCode" xml:space="preserve"><value>Add code</value></data>
+  <data name="CompetingRiskRemoveCode" xml:space="preserve"><value>Remove code</value></data>
+  <data name="CompetingRiskCode" xml:space="preserve"><value>Code</value></data>
+  <data name="CompetingRiskLabel" xml:space="preserve"><value>Label</value></data>
+  <data name="CompetingRiskCensor" xml:space="preserve"><value>Censor</value></data>
+  <data name="CompetingRiskTarget" xml:space="preserve"><value>Target event</value></data>
+  <data name="CompetingRiskShow" xml:space="preserve"><value>Show incidence</value></data>
+  <data name="CompetingRiskFactor" xml:space="preserve"><value>Categorical predictor</value></data>
+  <data name="CompetingRiskReference" xml:space="preserve"><value>Reference (blank = retained default)</value></data>
+  <data name="CompetingRiskNumericReference" xml:space="preserve"><value>Numeric reference</value></data>
+  <data name="CompetingRiskPointOnly" xml:space="preserve"><value>Point estimates only. Standard errors, tests and intervals are unavailable.</value></data>
+  <data name="CompetingRiskProfileOptions" xml:space="preserve"><value>Prediction profiles</value></data>
+  <data name="CompetingRiskProfiles" xml:space="preserve"><value>Profile range with text IDs in the first column</value></data>
+  <data name="CompetingRiskHorizons" xml:space="preserve"><value>Horizons separated by spaces (blank = target times)</value></data>
+  <data name="CompetingRiskTrainingHint" xml:space="preserve"><value>Choose one rectangular range with all roles. Validate to load its columns.</value></data>
 </root>

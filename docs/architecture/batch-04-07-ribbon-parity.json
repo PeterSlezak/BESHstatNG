@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "sources": {
-    "ribbonSha256": "cc3bf8062eae48c388dcae6b2eb1592402689cfd5f211c44c0ded72112f16dcd",
-    "catalogSha256": "04259070147a247022a341a15c35b6a4316c99e8b487af9ccc24119ad2b3a535"
+    "ribbonSha256": "662bc27553d012a5b7d6e37b645aa509c4d9448eb4b35477b3fe7631eff9e906",
+    "catalogSha256": "c17f26d4777e2f68afcea5a3cea8053e633b9ae6b0387c21401fbacbc3f4068f"
   },
   "categories": [
     "Assumptions",
@@ -768,6 +768,40 @@
       "disposition": "editor-only; explicit Run/Write"
     },
     {
+      "windowsId": "btm6_4AalenJohansen",
+      "category": "Survival Analysis",
+      "caption": "Aalen–Johansen",
+      "callback": "OnbtmAalenJohansenPressed",
+      "catalogKey": "AalenJohansen",
+      "analysisId": "survival.aalen-johansen",
+      "kind": "method",
+      "commandId": "method.AalenJohansen",
+      "manifestId": "Besh.btm6_4AalenJohansen",
+      "officeGroup": "Besh.Analysis2",
+      "function": "BeshAalenJohansen",
+      "destination": "analysis",
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
+    },
+    {
+      "windowsId": "btm6_5FineGray",
+      "category": "Survival Analysis",
+      "caption": "Fine–Gray Regression",
+      "callback": "OnbtmFineGrayPressed",
+      "catalogKey": "FineGray",
+      "analysisId": "survival.fine-gray",
+      "kind": "method",
+      "commandId": "method.FineGray",
+      "manifestId": "Besh.btm6_5FineGray",
+      "officeGroup": "Besh.Analysis2",
+      "function": "BeshFineGray",
+      "destination": "analysis",
+      "available": true,
+      "capability": "registered-editor/ExcelApi1.17",
+      "disposition": "editor-only; explicit Run/Write"
+    },
+    {
       "windowsId": "btm7_1LM",
       "category": "Regression",
       "caption": "Multiple Linear Regression (LM)",
@@ -1517,9 +1551,9 @@
     }
   ],
   "summary": {
-    "buttons": 84,
-    "methodOccurrences": 79,
-    "methods": 76,
+    "buttons": 86,
+    "methodOccurrences": 81,
+    "methods": 78,
     "officeOnlyMethods": 4,
     "utilities": 5,
     "categories": 12

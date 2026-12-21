@@ -21,7 +21,7 @@ public sealed class AnalysisNavigationTests
     {
         var catalog = new AnalysisNavigationCatalog();
         CollectionAssert.AreEquivalent(new[] { AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers, AnalysisIds.HomogeneityOfVariance, AnalysisIds.Symmetry, AnalysisIds.PairedTTest, AnalysisIds.SpearmanRankCorrelation, AnalysisIds.KendallRankCorrelation, AnalysisIds.TheilSenSimpleRegression, AnalysisIds.WilcoxonSignedRank, AnalysisIds.RepeatedMeasuresAnova, AnalysisIds.Friedman, AnalysisIds.CochranQ, AnalysisIds.SkillingsMack, AnalysisIds.LinearModel, AnalysisIds.Gee, AnalysisIds.MultinomialLogit, AnalysisIds.OrdinalLogit, AnalysisIds.PoissonLog, AnalysisIds.GaussianIdentity, AnalysisIds.NegativeBinomial2, AnalysisIds.BinomialGlm, AnalysisIds.GammaGlm, AnalysisIds.ZeroInflatedPoisson, AnalysisIds.KaplanMeier, AnalysisIds.SurvivalLogRank, AnalysisIds.CoxPh, AnalysisIds.Mmrm, AnalysisIds.Lmm,
-            AnalysisIds.TwoByTwoTable, AnalysisIds.Proportions, AnalysisIds.RxCTable, AnalysisIds.MantelHaenszel,
+            AnalysisIds.AalenJohansen, AnalysisIds.FineGray, AnalysisIds.TwoByTwoTable, AnalysisIds.Proportions, AnalysisIds.RxCTable, AnalysisIds.MantelHaenszel,
             AnalysisIds.PassingBablok, AnalysisIds.Icc, AnalysisIds.Deming, AnalysisIds.BlandAltman, AnalysisIds.Kappa, AnalysisIds.LinConcordance, AnalysisIds.SampleSizePairedTTest, AnalysisIds.SampleSizeUnpairedTTest,
             AnalysisIds.SampleSizeSingleProportion, AnalysisIds.SampleSizeIndependentProportions, AnalysisIds.SampleSizeLogRank, AnalysisIds.SampleSizeCox, AnalysisIds.SampleSizeIcc, AnalysisIds.SampleSizeBlandAltman }, catalog.All.Select(d => d.Id).ToArray());
         foreach (var actual in catalog.All)
@@ -95,6 +95,8 @@ public sealed class AnalysisNavigationTests
     [DataRow(AnalysisIds.RepeatedMeasuresAnova, typeof(RepeatedMeasuresAnovaEditor), typeof(RepeatedMeasuresAnovaOptionDraft))]
     [DataRow(AnalysisIds.Friedman, typeof(FriedmanEditor), typeof(FriedmanOptionDraft))]
     [DataRow(AnalysisIds.PassingBablok, typeof(PassingBablokEditor), typeof(PassingBablokOptionDraft))]
+    [DataRow(AnalysisIds.AalenJohansen, typeof(CompetingRiskEditor), typeof(CompetingRiskOptionDraft))]
+    [DataRow(AnalysisIds.FineGray, typeof(CompetingRiskEditor), typeof(CompetingRiskOptionDraft))]
     [DataRow(AnalysisIds.Icc, typeof(IccEditor), typeof(IccOptionDraft))]
     [DataRow(AnalysisIds.SampleSizePairedTTest, typeof(SampleSizeEditor), typeof(SampleSizeOptionDraft))]
     [DataRow(AnalysisIds.SampleSizeUnpairedTTest, typeof(SampleSizeEditor), typeof(SampleSizeOptionDraft))]
@@ -278,7 +280,7 @@ public sealed class AnalysisNavigationTests
         var catalog = new AnalysisNavigationCatalog();
         var menu = new AnalysisNavigationMenu(catalog, new());
         Assert.AreEqual(12, menu.Groups.Count);
-        Assert.AreEqual(80, menu.Groups.Sum(g => g.Methods.Count));
+        Assert.AreEqual(82, menu.Groups.Sum(g => g.Methods.Count));
         CollectionAssert.AreEqual(GeneratedMethodMetadata.All.Select(m => m.Category).Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal).ToArray(), menu.Groups.Select(g => g.Category).ToArray());
         foreach (var group in menu.Groups)
@@ -290,7 +292,7 @@ public sealed class AnalysisNavigationTests
             Assert.AreEqual(group.Methods.Count, group.Methods.Select(m => m.DisplayName).Distinct(StringComparer.Ordinal).Count());
         }
         CollectionAssert.AreEquivalent(new[] { AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers, AnalysisIds.HomogeneityOfVariance, AnalysisIds.Symmetry, AnalysisIds.PairedTTest, AnalysisIds.SpearmanRankCorrelation, AnalysisIds.KendallRankCorrelation, AnalysisIds.TheilSenSimpleRegression, AnalysisIds.WilcoxonSignedRank, AnalysisIds.RepeatedMeasuresAnova, AnalysisIds.Friedman, AnalysisIds.CochranQ, AnalysisIds.SkillingsMack, AnalysisIds.LinearModel, AnalysisIds.Gee, AnalysisIds.MultinomialLogit, AnalysisIds.OrdinalLogit, AnalysisIds.PoissonLog, AnalysisIds.GaussianIdentity, AnalysisIds.NegativeBinomial2, AnalysisIds.BinomialGlm, AnalysisIds.GammaGlm, AnalysisIds.ZeroInflatedPoisson, AnalysisIds.KaplanMeier, AnalysisIds.SurvivalLogRank, AnalysisIds.CoxPh, AnalysisIds.Mmrm, AnalysisIds.Lmm,
-            AnalysisIds.TwoByTwoTable, AnalysisIds.Proportions, AnalysisIds.RxCTable, AnalysisIds.MantelHaenszel,
+            AnalysisIds.AalenJohansen, AnalysisIds.FineGray, AnalysisIds.TwoByTwoTable, AnalysisIds.Proportions, AnalysisIds.RxCTable, AnalysisIds.MantelHaenszel,
             AnalysisIds.PassingBablok, AnalysisIds.Icc, AnalysisIds.Deming, AnalysisIds.BlandAltman, AnalysisIds.Kappa, AnalysisIds.LinConcordance, AnalysisIds.SampleSizePairedTTest, AnalysisIds.SampleSizeUnpairedTTest,
             AnalysisIds.SampleSizeSingleProportion, AnalysisIds.SampleSizeIndependentProportions, AnalysisIds.SampleSizeLogRank, AnalysisIds.SampleSizeCox, AnalysisIds.SampleSizeIcc, AnalysisIds.SampleSizeBlandAltman },
             menu.Groups.SelectMany(g => g.Methods).Where(m => m.CanEdit).Select(m => m.AnalysisId).ToArray());

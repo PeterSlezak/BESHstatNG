@@ -88,6 +88,7 @@ def generate(methods_yml: Path, project_dir: Path, check: bool = False) -> None:
 
     # 1) Build HelpTopic enum + URL mapping
     topics: list[tuple[str, str]] = [("Home", "/")]
+    appended_topics: list[tuple[str, str]] = []
 
     # Method pages live under /methods/<slug>/
     for m in methods:
@@ -95,7 +96,8 @@ def generate(methods_yml: Path, project_dir: Path, check: bool = False) -> None:
         slug = m.get("slug")
         if not key or not slug:
             continue
-        topics.append((vb_ident(key), f"/methods/{slug}/"))
+        sequence = appended_topics if m.get("appendHelpTopic", False) else topics
+        sequence.append((vb_ident(key), f"/methods/{slug}/"))
 
     # Non-method pages live at /<slug>/ (MkDocs page "export-chart.md" -> "/export-chart/")
     for p in pages:
@@ -111,7 +113,7 @@ def generate(methods_yml: Path, project_dir: Path, check: bool = False) -> None:
     # de-dupe by enum name (stable order)
     seen: set[str] = set()
     uniq_topics: list[tuple[str, str]] = []
-    for k, rel in topics:
+    for k, rel in topics + appended_topics:
         if k in seen:
             continue
         seen.add(k)

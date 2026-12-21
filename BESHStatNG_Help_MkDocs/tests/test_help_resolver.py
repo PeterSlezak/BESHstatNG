@@ -51,7 +51,7 @@ class HelpResolverBuildTests(unittest.TestCase):
             'GammaGLM': 'methods/gamma-glm-office/',
         }
         self.assertEqual(office_routes, {key: routes[key] for key in office_routes})
-        self.assertEqual(79, len(routes.keys() - office_routes.keys()))
+        self.assertEqual(81, len(routes.keys() - office_routes.keys()))
         self.assertEqual('', routes['Home'])
         self.assertEqual('global-settings/', routes['GlobalSettings'])
         self.assertEqual('methods/one-way-anova/', routes['OneWayANOVA'])

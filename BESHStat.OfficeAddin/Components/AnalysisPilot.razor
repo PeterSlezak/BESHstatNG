@@ -310,7 +310,17 @@
                 <p class="option-hint">@Text["RegressionPredictionHeaders"]</p>
             </fieldset>
         }
-        @if (Draft is CoxOptionDraft coxProfiles)
+          @if (Draft is CompetingRiskOptionDraft { IsFineGray: true } competingProfiles)
+          {
+              <fieldset>
+                  <legend>@Text["CompetingRiskProfileOptions"]</legend>
+                  <RangeReferencePicker State="s.PredictionReference" Id="fg-profile-reference"
+                      Label="@Text["CompetingRiskProfiles"]" PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
+                  <label for="fg-horizons">@Text["CompetingRiskHorizons"]</label>
+                  <input id="fg-horizons" type="text" @bind="competingProfiles.Horizons" maxlength="4096" />
+              </fieldset>
+          }
+          @if (Draft is CoxOptionDraft coxProfiles)
         {
             <fieldset>
                 <legend>@Text["CoxProfileOptions"]</legend>
@@ -368,7 +378,7 @@
         }
         @if (s.PreparedDocument is not null)
         {
-            <h4>@(s.IsSurvivalInput || s.IsCox || s.IsMmrm || s.IsLmm ? Text["SurvivalResultPreview"] : "Read-only result preview")</h4>
+            <h4>@(s.IsSurvivalInput || s.IsCox || s.IsMmrm || s.IsLmm || s.IsCompetingRisk ? Text["SurvivalResultPreview"] : "Read-only result preview")</h4>
             @if (s.FittedModelId is { } fitId && s.FittedArtifactChoices.Count > 0)
             {
                 <label for="fitted-artifact-choice">@Text["FittedArtifactChoice"]</label>

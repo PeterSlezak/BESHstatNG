@@ -478,6 +478,18 @@ Friend Class RibbonProjection
     '--------------------------------------------------------------------------
     ' Survival
     '--------------------------------------------------------------------------
+    Public Sub OnbtmAalenJohansenPressed(control As IRibbonControl)
+        Dim form As New Ui4KMandLogRank("Aalen–Johansen", HelpTopic.AalenJohansen)
+        form.Show()
+    End Sub
+
+    Public Sub OnbtmFineGrayPressed(control As IRibbonControl)
+        Dim form As New Ui4Cox(HelpTopic.FineGray)
+        Dim sheet = FakeGlobals.app.ActiveSheet
+        If sheet IsNot Nothing Then form.Populate(sheet)
+        form.Show()
+    End Sub
+
     Public Sub OnbtmLogrankPressed(control As IRibbonControl)
         Dim mwForm As New Ui4KMandLogRank("Logrank Test", HelpTopic.LogrankTest)
         mwForm.Show()

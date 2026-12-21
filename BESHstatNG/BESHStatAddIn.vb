@@ -98,6 +98,7 @@ Public Class Ribbon
 
     Friend Shared XllName As String = Nothing
     Friend Shared XllPath As String = Nothing
+    Friend Property ConfigureCompetingRiskForm As Action(Of System.Windows.Forms.Form)
 
     Public Overrides Function GetCustomUI(RibbonID As String) As String
         Return My.Resources.RibbonXML ' The name here is the resource name that the ribbon xml has in the BESHStatResources resource file
@@ -344,6 +345,23 @@ Public Class Ribbon
 
         mwForm.Populate(sh)
         mwForm.Show()
+    End Sub
+
+    Public Sub OnbtmAalenJohansenPressed(control As IRibbonControl)
+        Dim form As New Ui4KMandLogRank("Aalen–Johansen", HelpTopic.AalenJohansen)
+        ConfigureCompetingRiskForm?.Invoke(form)
+        form.Show()
+    End Sub
+
+    Public Sub OnbtmFineGrayPressed(control As IRibbonControl)
+        Dim form As New Ui4Cox(HelpTopic.FineGray)
+        If ConfigureCompetingRiskForm Is Nothing Then
+            Dim sheet = TryCast(AppGlobals.app?.ActiveSheet, Worksheet)
+            If sheet IsNot Nothing Then form.Populate(sheet)
+        Else
+            ConfigureCompetingRiskForm.Invoke(form)
+        End If
+        form.Show()
     End Sub
 
     '--------------------------------------------------------------------------

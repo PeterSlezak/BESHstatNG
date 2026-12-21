@@ -36,7 +36,21 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim omnibus = AppendBlockedOmnibusEnums(AppendPairedRankEnums(AppendAdvancedSizingEnums(AppendKappaLinEnums(AppendDemingBlandAltmanEnums(AppendSampleSizeEnums(agreement))))))
         Dim nb2 = AppendNegativeBinomial2Enum(AppendGaussianIdentityEnum(AppendCategoricalLogitEnums(AppendGeeEnum(AppendPoissonLogEnum(AppendLinearModelEnum(omnibus))))))
         Dim mmrm = AppendMmrmEnum(AppendCoxEnum(AppendSurvivalEnums(AppendZipEnum(AppendGammaGlmEnum(AppendBinomialGlmEnum(nb2))))))
-        Return AppendLmmEnum(mmrm)
+        Return AppendCompetingRiskEnums(AppendLmmEnum(mmrm))
+    End Function
+    Friend Shared Function AppendCompetingRiskEnums(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "e99eb5b60ab4182c0136962980c8aa1a7234cc8b66f77db8cd089a8bbdf8d797",
+                "Retain the exact integrated LMM predecessor")
+        Const former As String = "        Lmm = 51" & vbLf
+        Const boundary As String = former & "    End Enum" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim position = prior.IndexOf(boundary, StringComparison.Ordinal)
+        Require(position >= 0 AndAlso position = prior.LastIndexOf(boundary, StringComparison.Ordinal), "Exact spreadsheet analysis enum boundary")
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(position + former.Length,
+            "        AalenJohansen = 52" & vbLf & "        FineGray = 53" & vbLf))
+        Require(Hash(successor) = "3950b956f6fb661a8b5d0ca66448a36f5587fee983a0107d85ddf0c41aedacd2",
+                "Exact competing-risk enum-only successor")
+        Return successor
     End Function
     Friend Shared Function AppendLmmEnum(predecessor As Byte()) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "356276053713a2a18c70d333d749fd105dbd3a0c4bada6e12457f2faffdacaa2",

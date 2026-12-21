@@ -43,7 +43,10 @@
             @if (state.Editor is { } editor)
             {
                 <fieldset disabled="@pilotBusy"><legend>@Text["AnalysisSpecification"]</legend>
-                    <p role="status">@Text[editor.Draft.AlphaInherited ? "Inherited" : "Explicit"]</p>
+                    @if (editor.Draft is not CompetingRiskOptionDraft)
+                    {
+                        <p role="status">@Text[editor.Draft.AlphaInherited ? "Inherited" : "Explicit"]</p>
+                    }
                     <DynamicComponent Type="editor.ComponentType" Parameters="@(new Dictionary<string, object> { ["Draft"] = editor.Draft })" />
                 </fieldset>
                 <AnalysisPilot Descriptor="selected" Draft="editor.Draft" HostAvailable="HostAvailable" ReadinessGeneration="ReadinessGeneration" BusyChanged="PilotBusyChanged" />

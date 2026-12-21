@@ -20,6 +20,7 @@ Public Class ExcelDnaResultWriter
     Public ws As Worksheet
     Friend Property LastSharedWriteResult As Global.BESHStatNG.Excel.Common.WriteResult
     Friend Property PvalueHighlightAlphaOverride As Double?
+    Friend Property WriteLiteralText As Boolean
     Private ReadOnly presentations As New Runtime.CompilerServices.ConditionalWeakTable(Of ResultTableOutputBlock, ResultTablePresentationIntent)
 
     Public Sub New(Optional row As Integer = 1, Optional col As Integer = 1)
@@ -109,7 +110,18 @@ Public Class ExcelDnaResultWriter
             ws.Cells(If(plannedBounds Is Nothing, block.EndRow, plannedBounds.EndRow),
                      If(plannedBounds Is Nothing, block.EndColumn, plannedBounds.EndColumn)))
 
-        rng.Value = block.Model.Values
+        If WriteLiteralText Then
+            Dim literal = DirectCast(block.Model.Values.Clone(), Object(,))
+            For row = 0 To literal.GetLength(0) - 1
+                For column = 0 To literal.GetLength(1) - 1
+                    Dim text = TryCast(literal(row, column), String)
+                    If text IsNot Nothing Then literal(row, column) = "'" & text
+                Next
+            Next
+            rng.Value2 = literal
+        Else
+            rng.Value = block.Model.Values
+        End If
 
         If block.Model.IsResultTable Then
             Me.format(

@@ -56,6 +56,8 @@ public sealed class AnalysisEditorRegistry
         Register<SurvivalAnalysisOptions, SurvivalOptionDraft, SurvivalEditor>("survival.kaplan-meier.options.v1", o => new(o));
         Register<SurvivalAnalysisOptions, SurvivalOptionDraft, SurvivalEditor>("survival.logrank.options.v1", o => new(o));
         Register<CoxAnalysisOptions, CoxOptionDraft, CoxEditor>("survival.cox-ph.options.v1", o => new(o));
+        Register<CompetingRiskWorksheetOptions, CompetingRiskOptionDraft, CompetingRiskEditor>("survival.aalen-johansen.options.v1", o => new(o));
+        Register<CompetingRiskWorksheetOptions, CompetingRiskOptionDraft, CompetingRiskEditor>("survival.fine-gray.options.v1", o => new(o));
         Register<MmrmAnalysisOptions, MmrmOptionDraft, MmrmEditor>("regression.mmrm.options.v1", o => new(o));
         Register<LmmAnalysisOptions, LmmOptionDraft, LmmEditor>("regression.lmm.options.v1", o => new(o));
         Register<FriedmanAnalysisOptions, FriedmanOptionDraft, FriedmanEditor>("nonparametric.friedman.options.v1", o => new(o));

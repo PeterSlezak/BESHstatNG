@@ -1,6 +1,15 @@
 # Fine–Gray subdistribution-hazard regression
 
-The portable first-event regression is under software-owner review. Windows and Office tabular access is scheduled for 07.10. Coefficient standard errors, Wald tests and confidence limits are unsupported in this candidate. Baseline and prediction uncertainty are also unavailable.
+The corrected portable first-event regression is accepted. Its Windows and Office tabular workflows are under software-owner review in 07.10. Coefficient standard errors, Wald tests and confidence limits are unsupported. Baseline and prediction uncertainty are also unavailable.
+
+## Run the analysis
+
+- In Windows, open **Survival Analysis → Fine–Gray Regression**. On **Select Variables**, choose the worksheet and assign time, **Event status**, and predictors. On **Build Model**, add the numeric and categorical main effects. On **Fine–Gray**, confirm one censor and one target cause, and set headers, missing-row policy and time units. Optionally select an ID column, a censoring group and explicit factor references. Use **Fit** to write the completed tables to a new worksheet. The shared **Interrupt** button cancels pending computation.
+- In Office, select **Analyse → Survival Analysis → Fine–Gray regression**, choose one rectangular training range and validate it to load its columns. Assign time, event status, predictors and any subject or censoring group. Select categorical predictors and set any reference overrides. Discover or enter every event code, confirm the censor and choose one target cause. Run, then inspect and confirm the output destination.
+
+For profile predictions, select a separate range whose first column contains unique nonblank text IDs. Include headers matching the original predictor names. Use space-separated finite nonnegative horizons, or leave horizons blank to use all target event times. Predictions stay blank past observed follow-up. Omit the range to request a fit without profiles. A censoring group estimates a separate censoring distribution while retaining a common baseline and coefficient vector.
+
+Set **Headers** before choosing variables. Windows discovery includes text-only event codes, subject IDs, censoring groups and categorical predictors. Time and continuous predictors still require numeric cells. After **Reload** or a change of header mode, review the columns and select the roles again. Rediscover event status and confirm the censor and target when the source or code type changes. Review any previously selected subject or censoring group. For an explicit Windows factor reference, enter the predictor’s worksheet column letter and the reference value on **Fine–Gray**. Leave **Numeric** clear for text.
 
 ## What the model estimates
 
@@ -33,6 +42,8 @@ D	3	1	1
 E	4	1	0
 F	4	1	1
 ```
+
+For a text-coded version, enter `censored`, `target` and `other` in place of codes 0, 1 and 2. Replace `x = 0` with `Control` and `x = 1` with `Treated`. Select a categorical main effect and use `Control` as its reference. Give the profile columns the headings `Profile` and `x` and use the same factor values.
 
 Subject A remains in both target blocks. The censor at time 2 is one of five ordinary subjects at risk, giving A weight 4/5 thereafter. If `r = exp(β)`, the denominators are `2 + (14/5)r` and `1 + (9/5)r`. The combined score equation gives `63r² = 25`.
 

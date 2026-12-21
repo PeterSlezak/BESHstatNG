@@ -1,0 +1,86 @@
+@using BESHStat.OfficeAddin.Components.RoleEditors
+@implements IAnalysisOptionEditor<CompetingRiskOptionDraft>
+@inject OfficeStrings Text
+
+<fieldset>
+    <legend>@Text["CompetingRiskRoles"]</legend>
+    @if (Draft.ReviewColumnRoles) { <p role="status">@Text["CompetingRiskReviewRoles"]</p> }
+    <ColumnRoleEditor Id="cr-time" Label="@Text["CoxTime"]" Columns="Draft.Columns" @bind-Value="Draft.Time" Text="Text" />
+    <ColumnRoleEditor Id="cr-status" Label="@Text["CompetingRiskStatus"]" Columns="Draft.Columns" @bind-Value="Draft.Status" Text="Text" />
+    <ColumnRoleEditor Id="cr-subject" Label="@Text["CompetingRiskSubject"]" Columns="Draft.Columns" Optional="true" @bind-Value="Draft.Subject" Text="Text" />
+    <ColumnRoleEditor Id="cr-group" Label="@Text[Draft.IsFineGray ? "CompetingRiskCensorGroup" : "CompetingRiskGroup"]"
+        Columns="Draft.Columns" Optional="true" @bind-Value="Draft.Group" Text="Text" />
+    <label for="cr-unit">@Text["CompetingRiskTimeUnit"]</label>
+    <input id="cr-unit" maxlength="64" @bind="Draft.Unit" />
+    <label><input id="cr-skip" type="checkbox" @bind="Draft.Skip" /> @Text["CompetingRiskSkip"]</label>
+</fieldset>
+<fieldset>
+    <legend>@Text["CompetingRiskMap"]</legend>
+    <label for="cr-code-type">@Text["CompetingRiskCodeType"]</label>
+    <select id="cr-code-type" @bind="CodeType">
+        <option value="true">@Text["CompetingRiskInteger"]</option>
+        <option value="false">@Text["CompetingRiskText"]</option>
+    </select>
+    <button id="cr-discover" type="button" disabled="@(!Draft.CanDiscover)" @onclick="Draft.DiscoverStatuses">@Text["CompetingRiskDiscover"]</button>
+    <button id="cr-add-code" type="button" @onclick="Draft.AddCode">@Text["CompetingRiskAddCode"]</button>
+    @if (Draft.ReviewStatusMap) { <p role="status">@Text["CompetingRiskReviewStatuses"]</p> }
+    @if (Draft.DiscoveryMessage is { } problem) { <p role="status">@problem</p> }
+    @for (var index = 0; index < Draft.Map.Count; index++)
+    {
+        var i = index;
+        var row = Draft.Map[i];
+        <div class="column-role">
+            <label for="@($"cr-code-{i}")">@Text["CompetingRiskCode"] @(i + 1)</label>
+            <input id="@($"cr-code-{i}")" maxlength="128" value="@row.Code" @onchange="e => Draft.SetMap(i, row with { Code = Value(e) })" />
+            <label for="@($"cr-label-{i}")">@Text["CompetingRiskLabel"]</label>
+            <input id="@($"cr-label-{i}")" maxlength="128" value="@row.Label" @onchange="e => Draft.SetMap(i, row with { Label = Value(e) })" />
+            <label><input id="@($"cr-censor-{i}")" type="checkbox" checked="@row.Censor" @onchange="e => Draft.SetMap(i, row with { Censor = Checked(e) })" /> @Text["CompetingRiskCensor"]</label>
+            <label><input id="@($"cr-selected-{i}")" type="checkbox" checked="@row.Selected" @onchange="e => Draft.SetMap(i, row with { Selected = Checked(e) })" />
+                @Text[Draft.IsFineGray ? "CompetingRiskTarget" : "CompetingRiskShow"]</label>
+            <button type="button" @onclick="() => Draft.RemoveCode(i)">@Text["CompetingRiskRemoveCode"] @(i + 1)</button>
+        </div>
+    }
+</fieldset>
+@if (Draft.IsFineGray)
+{
+    <fieldset>
+        <legend>@Text["LinearModelPredictors"]</legend>
+        @foreach (var column in Draft.Columns.Where(c => c.Index != Draft.Time && c.Index != Draft.Status &&
+            c.Index != Draft.Subject && c.Index != Draft.Group))
+        {
+            var id = column.Index;
+            var predictor = Draft.Predictors.FirstOrDefault(p => p.Column == id);
+            <div class="column-role">
+                <label><input id="@($"fg-predictor-{id}")" type="checkbox" checked="@(predictor is not null)"
+                    @onchange="e => SetPredictor(id, Checked(e))" /> @column.DisplayText</label>
+                @if (predictor is not null)
+                {
+                    <label><input type="checkbox" checked="@predictor.IsFactor"
+                        @onchange="e => Draft.SetPredictor(id, predictor with { IsFactor = Checked(e) })" /> @Text["CompetingRiskFactor"]</label>
+                    @if (predictor.IsFactor)
+                    {
+                        <label for="@($"fg-reference-{id}")">@Text["CompetingRiskReference"]</label>
+                        <input id="@($"fg-reference-{id}")" maxlength="128" value="@predictor.Reference"
+                            @onchange="e => Draft.SetPredictor(id, predictor with { Reference = Value(e) })" />
+                        <label><input type="checkbox" checked="@predictor.NumericReference"
+                            @onchange="e => Draft.SetPredictor(id, predictor with { NumericReference = Checked(e) })" /> @Text["CompetingRiskNumericReference"]</label>
+                    }
+                }
+            </div>
+        }
+    </fieldset>
+}
+<p class="option-hint">@Text["CompetingRiskPointOnly"]</p>
+
+@code {
+    [Parameter, EditorRequired] public CompetingRiskOptionDraft Draft { get; set; } = default!;
+    private string CodeType
+    {
+        get => Draft.Numeric ? "true" : "false";
+        set => Draft.Numeric = value == "true";
+    }
+    private static bool Checked(ChangeEventArgs args) => args.Value is true;
+    private static string Value(ChangeEventArgs args) => args.Value as string ?? "";
+    private void SetPredictor(int column, bool enabled) =>
+        Draft.SetPredictor(column, enabled ? new(column, false, "", false) : null);
+}

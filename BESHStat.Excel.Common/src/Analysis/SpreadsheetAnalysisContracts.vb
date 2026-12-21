@@ -63,6 +63,8 @@ Imports System.Collections.Generic
         CoxPh = 49
         Mmrm = 50
         Lmm = 51
+        AalenJohansen = 52
+        FineGray = 53
     End Enum
 
     ''' <summary>

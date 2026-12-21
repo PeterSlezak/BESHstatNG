@@ -128,7 +128,8 @@ Public Module UIprocedures
     Public Function VarNamesToLBox(VarRng As Range,
                                    MaxRows As Integer,
                                    lbox As System.Windows.Forms.ListBox,
-                                   Optional bNumeric_only As Boolean = True) As Dictionary(Of String, VarColumnInfo)
+                                   Optional bNumeric_only As Boolean = True,
+                                   Optional explicitHeaders As Boolean? = Nothing) As Dictionary(Of String, VarColumnInfo)
         If VarRng Is Nothing Then Throw New ArgumentNullException(NameOf(VarRng))
         Try
             If VarRng.Areas.Count <> 1 OrElse VarRng.Rows.Count <> 1 Then Throw New ArgumentException("Select one contiguous header row for variable discovery.")
@@ -146,11 +147,13 @@ Public Module UIprocedures
                                               End If
                                               ExcelDnaSharedApplicationAdapter.VerifyReference(expected, ExcelDnaSharedApplicationAdapter.ToRangeReference(VarRng))
                                           End Sub
+            Dim firstDataRow = If(explicitHeaders.GetValueOrDefault(), expected.StartRow + 1, 1)
             Return DiscoverVariableHeaders(expected.StartColumn, expected.ColumnCount, worksheetColumns, MaxRows, worksheetRows,
                 lbox, bNumeric_only,
-                Function(column) CBool(ownerApplication.WorksheetFunction.IsNA(ws.Cells(expected.StartRow, column))),
-                Function(column) ws.Cells(expected.StartRow, column).Value,
-                Function(column, rows, numericOnly) CountNonmissing(ws.Range(ws.Cells(1, column), ws.Cells(rows, column)), numericOnly), verify)
+                Function(column) Not explicitHeaders.GetValueOrDefault(True) OrElse CBool(ownerApplication.WorksheetFunction.IsNA(ws.Cells(expected.StartRow, column))),
+                Function(column) If(explicitHeaders.GetValueOrDefault(True), ws.Cells(expected.StartRow, column).Value, Nothing),
+                Function(column, rows, numericOnly) If(rows < firstDataRow, 0,
+                    CountNonmissing(ws.Range(ws.Cells(firstDataRow, column), ws.Cells(rows, column)), numericOnly)), verify)
         Catch ex As Runtime.InteropServices.COMException
             Throw New ArgumentException("The selected header worksheet is unavailable; reload its variables.", ex)
         End Try

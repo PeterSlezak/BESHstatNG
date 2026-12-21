@@ -39,6 +39,14 @@ Public Class WindowsRuntimeHarnessTests
             Assert.AreEqual(1, FakeTrace.Events.Where(Function(v) v = "Construct:" & name).Count())
             Assert.AreEqual(1, FakeTrace.Events.Where(Function(v) v = "Show:" & name).Count())
             Assert.IsTrue(FakeTrace.Events.IndexOf("Construct:" & name) < FakeTrace.Events.IndexOf("Show:" & name))
+            If callback = "OnbtmAalenJohansenPressed" OrElse callback = "OnbtmFineGrayPressed" Then
+                FakeTrace.Reset()
+                FakeGlobals.app.Workbooks.Count = 0
+                FakeGlobals.app.ActiveSheet = Nothing
+                CallbackHarness.DispatchFake(Xml(), controlId)
+                CollectionAssert.AreEqual({"Construct:" & name, "Show:" & name}, FakeTrace.Events.ToArray())
+                Assert.AreEqual(0, FakeGlobals.app.Workbooks.Count)
+            End If
         Else
             CollectionAssert.AreEqual(New String() {"Help:synthetic-help/"}, FakeTrace.Events.ToArray())
         End If

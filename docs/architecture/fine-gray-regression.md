@@ -1,6 +1,6 @@
 # Portable Fine–Gray fit and projection
 
-07.09 implements a fixed-covariate proportional subdistribution-hazards model for one specified failure cause. The portable implementation is under review. Windows and Office tabular workflows are scheduled for 07.10. Cox assumptions and competing-risk plots remain later tasks.
+07.09 implements an accepted fixed-covariate proportional subdistribution-hazards model for one specified failure cause. Windows and Office tabular workflows are under review in 07.10. Cox assumptions and competing-risk plots remain later tasks.
 
 `FineGrayPreparation` calls the accepted first-event preparation and the shared 06.01 treatment-contrast compiler. It forms one joint mask, keeping original coordinates and typed statuses. It validates covariates and event roles independently before intersecting admissions. The completed case list supplies the design, censoring groups and model. The same fitted design encodes new profiles. An optional ID denotes one independent subject. The censoring grouping role changes the nuisance product-limit distribution only.
 
@@ -13,3 +13,7 @@ The per-evaluation work limit counts `subjects × target times × (p(p + 1)/2 + 
 The predecessor contracts are the 07.08 exhaustive first-event dictionary and typed row provenance, the 07.02 distinction between fitted design, estimand and prediction availability, the 06.01 effect encoder and the 03.03 truthful execution lifecycle. The portable table uses 02.07 placement and capacity contracts without registering a host feature.
 
 [Help and six-subject example](../../BESHStatNG_Help_MkDocs/docs/methods/fine-gray.md)
+
+The 07.10 Office worker retains one completed fit per worker. It compares exact typed training cells, source identity and model options before reusing a fit for profile or horizon edits. The worker's response is bound to the method and request ID. Windows retains one complete detached fit per form and rechecks typed training snapshots before reprojection. Output inspection and changing destinations use the existing placement and consent contracts.
+
+Windows discovery admits populated numeric and text columns for Fine–Gray. It retains physical column roles, uses the selected header mode, and requires role review after reloading. The status mapping is bound to the physical sheet and status column, header choice and observed encoding. The Windows form captures typed cells before starting background work and rechecks the training rows and optional profile snapshot before writing. Synthetic STA verification substitutes worksheet operations at the acquisition and destination boundaries while using the production callbacks, forms, preparation, fit, preflight and write decision.

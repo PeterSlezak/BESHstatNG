@@ -110,17 +110,17 @@ public sealed class OfficeCommandTests
     {
         await using var services=AnalysisComponentTests.Services().BuildServiceProvider();var registry=services.GetRequiredService<OfficeCommandRegistry>();
         Assert.AreEqual(GeneratedMethodMetadata.All.Count+6,registry.All.Count);
-        Assert.AreEqual(88,GeneratedRibbonCommands.All.Count);Assert.AreEqual(12,GeneratedRibbonCommands.All.Where(r=>r.CommandId.StartsWith("method.")).Select(r=>r.Category).Distinct().Count());
+        Assert.AreEqual(90,GeneratedRibbonCommands.All.Count);Assert.AreEqual(12,GeneratedRibbonCommands.All.Where(r=>r.CommandId.StartsWith("method.")).Select(r=>r.Category).Distinct().Count());
         var editors=registry.All.Where(c=>c.Capability==OfficeCommandCapability.MethodEditor).Select(c=>c.AnalysisId).Order().ToArray();
         CollectionAssert.AreEqual(new[]{AnalysisIds.OneWayAnova,AnalysisIds.KruskalWallis,AnalysisIds.DescriptiveStatistics,AnalysisIds.UnpairedTTest,AnalysisIds.MannWhitney,AnalysisIds.NormalityTests,AnalysisIds.UnivariateOutliers,AnalysisIds.HomogeneityOfVariance,AnalysisIds.Symmetry,AnalysisIds.PairedTTest,AnalysisIds.SpearmanRankCorrelation,AnalysisIds.WilcoxonSignedRank,AnalysisIds.RepeatedMeasuresAnova,AnalysisIds.Friedman,
             AnalysisIds.KendallRankCorrelation,AnalysisIds.TheilSenSimpleRegression,AnalysisIds.CochranQ,AnalysisIds.SkillingsMack, AnalysisIds.LinearModel, AnalysisIds.PoissonLog, AnalysisIds.GaussianIdentity, AnalysisIds.NegativeBinomial2, AnalysisIds.BinomialGlm, AnalysisIds.GammaGlm, AnalysisIds.ZeroInflatedPoisson, AnalysisIds.KaplanMeier, AnalysisIds.SurvivalLogRank, AnalysisIds.CoxPh, AnalysisIds.Mmrm, AnalysisIds.Lmm, AnalysisIds.Gee, AnalysisIds.MultinomialLogit, AnalysisIds.OrdinalLogit,
-            AnalysisIds.TwoByTwoTable,AnalysisIds.Proportions,AnalysisIds.RxCTable,AnalysisIds.MantelHaenszel,
+            AnalysisIds.AalenJohansen,AnalysisIds.FineGray,AnalysisIds.TwoByTwoTable,AnalysisIds.Proportions,AnalysisIds.RxCTable,AnalysisIds.MantelHaenszel,
             AnalysisIds.PassingBablok,AnalysisIds.Icc,AnalysisIds.Deming,AnalysisIds.BlandAltman,AnalysisIds.Kappa,AnalysisIds.LinConcordance,
             AnalysisIds.SampleSizePairedTTest,AnalysisIds.SampleSizeUnpairedTTest,
             AnalysisIds.SampleSizeSingleProportion,AnalysisIds.SampleSizeIndependentProportions, AnalysisIds.SampleSizeLogRank, AnalysisIds.SampleSizeCox, AnalysisIds.SampleSizeIcc, AnalysisIds.SampleSizeBlandAltman}.Order().ToArray(),editors);
         foreach(var m in GeneratedMethodMetadata.All){Assert.IsTrue(registry.TryGet("method."+m.Key,out var command));Assert.IsTrue(command!.Sources.Count>0);}
         var native = GeneratedRibbonCommands.All.Where(source => source.WindowsId.Length > 0).ToArray();
-        Assert.AreEqual(84, native.Length);
+        Assert.AreEqual(86, native.Length);
         Assert.AreEqual(native.Length, native.Select(source => source.WindowsId).Distinct(StringComparer.Ordinal).Count());
         CollectionAssert.AreEquivalent(new[] { "method.GaussianIdentityGLM", "method.NegativeBinomial2GLM", "method.BinomialGLM", "method.GammaGLM" },
             GeneratedRibbonCommands.All.Where(source => source.WindowsId.Length == 0).Select(source => source.CommandId).ToArray());
@@ -527,7 +527,7 @@ public sealed class OfficeCommandTests
         }
         using var ledger=JsonDocument.Parse(File.ReadAllText(Path.Combine(root.FullName,"docs/architecture/batch-04-07-ribbon-parity.json")));
         var occurrences=ledger.RootElement.GetProperty("occurrences").EnumerateArray().ToArray();
-        Assert.AreEqual(84,occurrences.Count(row=>row.GetProperty("windowsId").GetString()!.Length>0));
+        Assert.AreEqual(86,occurrences.Count(row=>row.GetProperty("windowsId").GetString()!.Length>0));
         CollectionAssert.AreEquivalent(new[] { AnalysisIds.GaussianIdentity, AnalysisIds.NegativeBinomial2, AnalysisIds.BinomialGlm, AnalysisIds.GammaGlm },
             occurrences.Where(row => row.GetProperty("windowsId").GetString() == "")
                 .Select(row => row.GetProperty("analysisId").GetString()).ToArray());

@@ -64,6 +64,9 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     private string? geeSnapshot;
     private CoxAnalysisOptions? coxOptions;
     private CoxPredictionRequest? coxPrediction;
+    private CompetingRiskConfiguration? competingRiskOptions;
+    private SpreadsheetRangeData? competingRiskProfiles;
+    private readonly FineGrayProjectionCache competingRiskCache = new();
     private MmrmAnalysisOptions? mmrmOptions;
     private LmmAnalysisOptions? lmmOptions;
     private sealed record LmmComparatorCapture(string Id, LmmComparisonSummary Summary,
@@ -96,7 +99,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (IsCox) return "cox.worker." + code[prefix.Length..];
         if (IsMmrm) return "mmrm.worker." + code[prefix.Length..];
         if (IsLmm) return "lmm.worker." + code[prefix.Length..];
-        if (draft is NormalityOptionDraft || IsBlockedInput || IsSurvivalInput) return "analysis.worker." + code[prefix.Length..];
+        if (draft is NormalityOptionDraft || IsBlockedInput || IsSurvivalInput || IsCompetingRisk) return "analysis.worker." + code[prefix.Length..];
         return code;
     }
     private GroupedNumericData? grouped;
@@ -192,7 +195,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         "poisson-log.unsafe-write" or "gaussian-identity.unsafe-write" or "negative-binomial-2.unsafe-write" or
         "binomial-glm.unsafe-write" or "gamma-glm.unsafe-write" or
         ZeroInflatedPoissonResult.UnsafeWriteCode or CoxAnalysisResult.UnsafeWriteCode or MmrmAnalysisResult.UnsafeWriteCode or LmmAnalysisResult.UnsafeWriteCode;
-    public string? AgreementRunFaultMessage => IsDeming || IsBlandAltman || IsKappa || IsLin || IsRankPair || IsRegressionModel ? result?.Faults.FirstOrDefault()?.Message : null;
+    public string? AgreementRunFaultMessage => IsDeming || IsBlandAltman || IsKappa || IsLin || IsRankPair || IsRegressionModel ||
+        IsCompetingRisk ? result?.Faults.FirstOrDefault()?.Message : null;
     public string? AgreementWriteBlockReason
     {
         get
@@ -278,6 +282,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                     : descriptor.InputTypes.Contains(IsScalarInput ? typeof(SampleSizeScalarRequest) : IsAgreementPair ? typeof(PreparedAgreementPairs)
                         : IsAgreementInput ? typeof(PreparedAgreementIcc) : IsBlockedInput ? typeof(BlockedSubjectPreparation)
                         : IsSurvivalInput ? typeof(PreparedSurvivalInput)
+                        : IsCompetingRisk ? IsFineGray ? typeof(PreparedFineGrayInput) : typeof(PreparedCompetingRiskInput)
                         : IsCox ? typeof(PreparedCoxInput)
                         : IsMmrm ? typeof(PreparedMmrmInput)
                         : IsLmm ? typeof(PreparedLmmInput)
@@ -301,7 +306,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         (IndependentSamples || IsPairedInput || IsAgreementPair || Orientation == SpreadsheetGroupedOrientation.LongFormat
             ? CategoryReference.Text.Length > 0 || ValueReference.Text.Length > 0 || InputReference.Text.Length > 0
             : InputReference.Text.Length > 0);
-    public bool CanRun => CanStartOperation && Supported && HasInputDraft && (!(IsRegressionModel || IsSurvivalInput) || result is null);
+    public bool CanRun => CanStartOperation && Supported && HasInputDraft && (!(IsRegressionModel || IsSurvivalInput || IsCompetingRisk) || result is null);
     public bool CanRequestWrite => CanStartOperation && Current && AgreementWriteBlockReason is null &&
         LmmComparison?.Eligible != false && document is not null && Tables.Count > 0 &&
         result?.Faults.Count == 0 && !AlreadyWroteDestination;
@@ -350,6 +355,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public bool IsAgreementInput => draft is AgreementOptionDraft;
     public bool IsSurvivalInput => draft is SurvivalOptionDraft;
     public bool IsCox => draft is CoxOptionDraft;
+    public bool IsCompetingRisk => draft is CompetingRiskOptionDraft;
+    public bool IsFineGray => draft is CompetingRiskOptionDraft { IsFineGray: true };
     public bool IsMmrm => draft is MmrmOptionDraft;
     public bool IsLmm => draft is LmmOptionDraft;
     public bool RequiresSurvivalGroup => draft is SurvivalOptionDraft { RequiresGroup: true };
@@ -378,7 +385,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public bool IsNegativeBinomial2 => draft is NegativeBinomial2OptionDraft;
     public bool IsZeroInflatedPoisson => draft is ZeroInflatedPoissonOptionDraft;
     public bool IsRegressionModel => draft is RegressionModelOptionDraft;
-    public bool UsesTypedInputPresentation => IsBlockedInput || IsCategoricalInput || IsAgreementInput || IsScalarInput || IsRankPair || IsRegressionModel || IsSurvivalInput;
+    public bool UsesTypedInputPresentation => IsBlockedInput || IsCategoricalInput || IsAgreementInput || IsScalarInput || IsRankPair || IsRegressionModel || IsSurvivalInput || IsCompetingRisk;
     private bool RequiresEmptyConfirmation => UsesTypedInputPresentation;
     public RangeReferenceState FirstPairedReference => CategoryReference;
     public RangeReferenceState SecondPairedReference => ValueReference;
@@ -423,7 +430,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (IsScalarInput) OutputReference.SetDefault(StartCell);
         InputReference.Changed += ReferenceChanged; OutputReference.Changed += OutputReferenceChanged;
         CategoryReference.Changed += ReferenceChanged; ValueReference.Changed += ReferenceChanged;
-        if (IsSurvivalInput || IsCox || IsMmrm || IsLmm) { Destination = SpreadsheetOutputDestination.NewWorksheet; StartCell = newSheetCell; }
+        if (IsSurvivalInput || IsCox || IsMmrm || IsLmm || IsCompetingRisk) { Destination = SpreadsheetOutputDestination.NewWorksheet; StartCell = newSheetCell; }
         draft.Changed += OptionsChanged; host.Invalidated += Invalidate;
     }
     private void PreferencesChanged()
@@ -536,7 +543,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         Orientation = SpreadsheetGroupedOrientation.GroupsInColumns; Header = draft.ResetInputHeader;
         Destination = SpreadsheetOutputDestination.CurrentWorksheet; StartCell = "J1"; NewSheetName = "BESHStat results";
         newSheetCell = "A1"; ChartPlacement = default; outputCellEdited = false;
-        if (IsSurvivalInput || IsCox || IsMmrm || IsLmm) { Destination = SpreadsheetOutputDestination.NewWorksheet; StartCell = newSheetCell; }
+        if (IsSurvivalInput || IsCox || IsMmrm || IsLmm || IsCompetingRisk) { Destination = SpreadsheetOutputDestination.NewWorksheet; StartCell = newSheetCell; }
         if (IsScalarInput) OutputReference.SetDefault(StartCell);
         draft.Reset(); Code = RequiresRecovery ? "output.mutation-uncertain" : "input.not-acquired";
         Changed?.Invoke();
@@ -774,6 +781,12 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                 acquisitionPreferenceRevision, token, version);
             return;
         }
+        if (draft is CompetingRiskOptionDraft competingRisk)
+        {
+            await ValidateCompetingRiskCaptureAsync(competingRisk, physical[0], resolvedInputs[0]?.OriginalReference,
+                acquisitionPreferenceRevision, token, version);
+            return;
+        }
         if (IsBlockedInput)
         {
             await ValidateBlockedCaptureAsync(physical[0], resolvedInputs[0]?.OriginalReference, cellPolicy,
@@ -820,6 +833,81 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         source = primary; grouped = parsed.Data; sourceToken = pin.SourceToken; session = pin.SessionIdentity; sourceRevision = draft.Revision;
         sourcePreferenceRevision = acquisitionPreferenceRevision;
         if (!multiple) InputReference.FromSnapshot(primary, pin.SourceToken, resolvedInputs[0]?.OriginalReference);
+    }
+
+    private async Task ValidateCompetingRiskCaptureAsync(CompetingRiskOptionDraft options, PhysicalSource physical,
+        SpreadsheetRangeReference? original, long preferenceRevision, CancellationToken token, long version)
+    {
+        var training = physical.Snapshot;
+        options.DiscoverColumns(training, Header);
+        if (InputReference.Text.Length == 0) InputReference.FromSnapshot(training);
+        var issues = new List<InputIssue>();
+        SpreadsheetAnalysisInput? prepared = null;
+        CompetingRiskConfiguration? config = null;
+        PhysicalSource? prediction = null;
+        InputRole = null;
+        try
+        {
+            if (IsFineGray && PredictionReference.Text.Length != 0)
+            {
+                var reference = await PredictionReference.ResolveAsync(token);
+                if (!Accept(version, token)) return;
+                if (reference?.Reference is null) { Code = PredictionReference.Code; return; }
+                if (reference.Reference.RowCount > 513 || (long)reference.Reference.RowCount * reference.Reference.ColumnCount > 8705)
+                { Code = "input.range-cells"; return; }
+                var capture = await workbook.ReadRangeAsync(reference.Reference, cancellationToken: token);
+                if (!Accept(version, token)) return;
+                if (!capture.Succeeded) { Code = Safe(capture.Code); return; }
+                prediction = new(CopySource(capture.Value!), reference.Handle ?? "");
+            }
+            config = options.Capture(Header);
+            var bound = config.Bind(IsFineGray, prediction?.Snapshot);
+            SpreadsheetValidationReport validation;
+            if (IsFineGray)
+            {
+                var parsed = FineGrayPreparation.Prepare(training, bound.Model, cancellation: token);
+                prepared = parsed.Data;
+                validation = parsed.Validation;
+            }
+            else
+            {
+                var parsed = CompetingRiskPreparation.Prepare(training, bound.FirstEvent, cancellation: token);
+                prepared = parsed.Data;
+                validation = parsed.Validation;
+            }
+            issues.AddRange(validation.Issues.Select(issue => new InputIssue(issue.Code, issue.FieldPath,
+                issue.SelectedRow, issue.SelectedColumn, issue.WorksheetRow, issue.WorksheetColumn, issue.Severity) { Message = issue.Message }));
+            if (prepared is not null)
+                CompetingRiskWorkerContract.Capture(new(GeeWorkerContract.Version, descriptor.Id, Guid.NewGuid().ToString("N"),
+                    training, config, prediction?.Snapshot));
+        }
+        catch (Exception ex) when (ex is ArgumentException or FormatException or OverflowException or System.Text.Json.JsonException)
+        {
+            issues.Add(new("competing-risk.options", "options", 0, 0, 0, 0) { Message = ex.Message });
+        }
+        var valid = prepared is not null && issues.All(issue => issue.Severity != SpreadsheetValidationSeverity.Error);
+        var cells = training.Rows.SelectMany(row => row).ToArray();
+        int Count(SpreadsheetCellKind kind) => cells.Count(value => value?.Kind == kind);
+        Preview = new(training.RowCount, training.ColumnCount, Count(SpreadsheetCellKind.Number), Count(SpreadsheetCellKind.Blank),
+            Count(SpreadsheetCellKind.Text), Count(SpreadsheetCellKind.Bool), Count(SpreadsheetCellKind.CellError), [], issues, valid);
+        if (!valid) { Code = "input.validation-failed"; return; }
+        SetDefaultOutput(training);
+        if (prediction is not null && host is not IRegressionSourceHost) { Code = "office.unsupported-api"; return; }
+        var pin = prediction is not null ? await ((IRegressionSourceHost)host).PinRegressionSourcesAsync([physical, prediction], token)
+            : physical.Handle.Length > 0 && host is IRangeCaptureHost rangeHost
+                ? await rangeHost.PinReferenceSourceAsync(training, physical.Handle, token) : await host.PinSourceAsync(training, token);
+        if (!Accept(version, token)) return;
+        Code = Safe(pin?.Code);
+        if (pin?.Code != "workbook.ok" || string.IsNullOrWhiteSpace(pin.SourceToken) || string.IsNullOrWhiteSpace(pin.SessionIdentity)) return;
+        source = training;
+        regressionModel = prepared;
+        competingRiskOptions = config;
+        competingRiskProfiles = prediction?.Snapshot;
+        sourceToken = pin.SourceToken;
+        session = pin.SessionIdentity;
+        sourceRevision = draft.Revision;
+        sourcePreferenceRevision = preferenceRevision;
+        InputReference.FromSnapshot(training, pin.SourceToken, original);
     }
 
     private async Task ValidateRegressionCaptureAsync(RegressionModelOptionDraft options, PhysicalSource physical,
@@ -1514,7 +1602,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     }
 
     private SpreadsheetAnalysisInput? PreparedInput => IsScalarInput ? scalarInput : IsAgreementInput ? agreement : IsSurvivalInput ? survival
-        : IsCategoricalInput ? categorical : IsBlockedInput ? blocked : IsPairedInput ? paired : IsRegressionModel ? regressionModel : grouped;
+        : IsCategoricalInput ? categorical : IsBlockedInput ? blocked : IsPairedInput ? paired : IsRegressionModel || IsCompetingRisk ? regressionModel : grouped;
 
     private async Task<bool> CheckPreparedSourceAsync(CancellationToken token, long version)
     {
@@ -1528,7 +1616,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     }
 
     public Task RunAsync() => Operation(async (token, version) => {
-        if ((IsRegressionModel || IsSurvivalInput) && result is not null && Current) return;
+        if ((IsRegressionModel || IsSurvivalInput || IsCompetingRisk) && result is not null && Current) return;
         if (diagnosticRun is not null) await diagnosticRun.EndAsync();
         preferences = preferenceSession?.Effective ?? preferences;
         diagnosticRun = diagnosticEmitter is null ? null : await diagnosticEmitter.StartAsync(descriptor.Id, preferences.TraceEnabled);
@@ -1587,7 +1675,26 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         OutputDocument? workerDocument = null;
         var offload = geeBackground?.UsesWorker == true && options is
             (NormalityAnalysisOptions { KolmogorovSmirnov: not null } or RepeatedMeasuresAnovaAnalysisOptions or FriedmanAnalysisOptions);
-        if (UseRegressionWorker || UseSurvivalWorker || offload)
+        if (IsCompetingRisk)
+        {
+            var request = new CompetingRiskWorkerRequest(GeeWorkerContract.Version, descriptor.Id, Guid.NewGuid().ToString("N"),
+                source!, competingRiskOptions!, competingRiskProfiles, ((CompetingRiskOptionDraft)draft).TrainingOwner);
+            OutputDocument? response;
+            if (OperatingSystem.IsBrowser() || geeBackground?.UsesWorker == true)
+            {
+                if (geeBackground is null) { Code = WorkerStatus("gee.worker.startup"); return; }
+                var background = await geeBackground.RunCompetingRiskAsync(CompetingRiskWorkerContract.Capture(request), token);
+                if (!Accept(version, token)) return;
+                response = background.Document;
+                if (response is null) { Code = WorkerStatus(background.Code); return; }
+            }
+            else response = await Task.Run(() => CompetingRiskWorkerContract.Compute(request, token, competingRiskCache), token);
+            if (!Accept(version, token)) return;
+            try { workerDocument = CompetingRiskWorkerContract.ReadCompleted(response, request.Method, request.RunId, request.Profiles is not null); }
+            catch (FormatException) { Code = WorkerStatus("gee.worker.protocol"); return; }
+            computed = ResultFromWorker(workerDocument);
+        }
+        else if (UseRegressionWorker || UseSurvivalWorker || offload)
         {
             if (geeBackground is null || UseRegressionWorker && geeSnapshot is null)
             { Code = WorkerStatus("gee.worker.startup"); return; }
@@ -1926,7 +2033,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (AlreadyWroteDestination || awaitingEmptyConfirmation) return;
         if (Inspection?.State == OutputOccupancy.Empty)
         {
-            if (IsSurvivalInput || IsCox || IsMmrm || IsLmm) { awaitingEmptyConfirmation = true; SetStage(ExecutionStage.Confirmation); return; }
+            if (IsSurvivalInput || IsCox || IsMmrm || IsLmm || IsCompetingRisk) { awaitingEmptyConfirmation = true; SetStage(ExecutionStage.Confirmation); return; }
             await WriteWithinOperationAsync(token, version, null);
             return;
         }
@@ -1963,7 +2070,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         var check = await host.CheckSourceAsync(sourceToken!, token);
         if (!Accept(version, token)) return;
         if (check?.Code != "workbook.ok") { Invalidate(); Code = "output.consent-stale"; return; }
-        if ((IsRegressionModel || IsSurvivalInput) && approve == false)
+        if ((IsRegressionModel || IsSurvivalInput || IsCompetingRisk) && approve == false)
         {
             await host.InvalidateOutputAsync();
             if (Accept(version, token)) { ClearOutput(); Code = "output.cancelled"; }

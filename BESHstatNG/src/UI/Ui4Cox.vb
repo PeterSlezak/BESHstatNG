@@ -4,8 +4,25 @@ Imports BESHStatNG.Core.survival
 Imports System.Drawing
 Imports BESHStatNG.Excel.Common
 Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
+Imports System.Globalization
+Imports System.Threading
+Imports System.Threading.Tasks
+Imports InteropExcel = Microsoft.Office.Interop.Excel
 
 Public Class Ui4Cox
+    Private ReadOnly isFineGray As Boolean
+    Private fgCancellation As CancellationTokenSource
+    Private fgFit As FineGrayFittedModel
+    Private fgSource As SpreadsheetRangeSetData
+    Private fgTrainingKey As String()
+    Private fgCloseAfterCancel As Boolean
+    Friend ReadOnly FineGrayStatusBinding As New CompetingRiskStatusBinding
+    Friend Property CompetingRiskWorksheets As CompetingRiskWorksheetBridge
+    Friend ReadOnly Property CompletedFineGrayFit As FineGrayFittedModel
+        Get
+            Return fgFit
+        End Get
+    End Property
 
     Private pWorksheet As Object
     Private pWorkbook As Object
@@ -21,6 +38,7 @@ Public Class Ui4Cox
     Private pRegressionCloseAfterCancel As Boolean = False
 
     Sub New(tagn As Integer)
+        isFineGray = tagn = HelpTopic.FineGray
 
         ' This call is required by the designer.
         InitializeComponent()
@@ -96,10 +114,31 @@ Public Class Ui4Cox
         Me.EffectsController = New RegressionEffectsController(Me.lbSelectedVariables,
                                                                Me.lbSelectedEffectsList,
                                                                Me.TermSpecs)
+        TabPageFineGray.Enabled = isFineGray
+        If isFineGray Then
+            Text = "Fine–Gray Regression"
+            lblCensor.Text = "Event status *"
+            lbStrata.Enabled = False
+            btAddStrata.Enabled = False
+            btRemoveStrata.Enabled = False
+            TabPage3.Enabled = False
+            tbInitValues.Enabled = False
+            lblInitValues.Enabled = False
+            btnPoly.Enabled = False
+            spinBtnPoly.Enabled = False
+            btn2Interactions.Enabled = False
+            btnCustomInteraction.Enabled = False
+            FgProfileRange.ExcelConnector = AppGlobals.app
+            WindowsCompetingRiskWorkflow.SetCodeTypes(FgStatusType)
+        End If
         Me.WireHelp(Me.btnHelp)
     End Sub
 
     Private Sub btCalculate_Click(sender As Object, e As System.EventArgs) Handles btCalculate.Click
+        If isFineGray Then
+            If fgCancellation Is Nothing Then RunFineGray()
+            Return
+        End If
         Dim inputOperation As WindowsImportOperation = Nothing
         BeginRegressionComputation()
 
@@ -314,7 +353,225 @@ Public Class Ui4Cox
         End Try
     End Sub
 
+    Private Sub LimitCoxPages(sender As Object, e As Windows.Forms.TabControlCancelEventArgs) Handles TabControl1.Selecting
+        If (e.TabPage Is TabPageFineGray AndAlso Not isFineGray) OrElse (isFineGray AndAlso e.TabPage Is TabPage3) Then
+            e.Cancel = True
+        End If
+    End Sub
+
+    Private Function FineGrayColumnNumber(key As String) As Integer
+        Dim definition As VarColumnInfo = Nothing
+        If key Is Nothing OrElse Not VariableColumnsInfo.TryGetValue(key, definition) Then Throw New ArgumentException("Select an available worksheet column.")
+        Return definition.ColumnNumber
+    End Function
+
+    Private Shared Function FineGrayLastRow(sheet As InteropExcel.Worksheet, columns As IEnumerable(Of Integer)) As Integer
+        Dim bottom = sheet.Rows.Count
+        Return columns.Select(Function(column)
+            Dim last = DirectCast(sheet.Cells(bottom, column), InteropExcel.Range)
+            Return If(last.Value2 IsNot Nothing OrElse Object.Equals(last.HasFormula, True), bottom,
+                      last.End(InteropExcel.XlDirection.xlUp).Row)
+        End Function).Max()
+    End Function
+
+    Private Shared Function FineGrayColumn(sheet As InteropExcel.Worksheet, column As Integer, lastRow As Integer) As InteropExcel.Range
+        Return sheet.Range(sheet.Cells(1, column), sheet.Cells(lastRow, column))
+    End Function
+
+    Private Function ReadFineGrayColumns(columns As Integer(), statusArea As Integer, token As CancellationToken) As CompetingRiskCapture
+        If CompetingRiskWorksheets IsNot Nothing Then Return CompetingRiskWorksheets.ReadColumns(columns, statusArea, token)
+        Dim sheet = DirectCast(pWorksheet, InteropExcel.Worksheet)
+        If Not String.Equals(TryCast(cbSheetsList.SelectedItem, String), sheet.Name, StringComparison.Ordinal) OrElse
+            Not Object.ReferenceEquals(pWorkbook.Worksheets.Item(sheet.Name), sheet) Then
+            Throw New ArgumentException("Reload the selected worksheet and confirm its roles.")
+        End If
+        Dim lastRow = FineGrayLastRow(sheet, columns)
+        Return WindowsCompetingRiskWorkflow.Capture(columns.Select(Function(column) FineGrayColumn(sheet, column, lastRow)).ToArray(),
+            statusArea, token, Sub()
+                                   If FineGrayLastRow(sheet, columns) <> lastRow Then Throw New ArgumentException("Training rows changed. Fit again.")
+                               End Sub)
+    End Function
+
+    Private Sub DiscoverFineGray(sender As Object, e As Global.System.EventArgs) Handles FgDiscover.Click
+        Try
+            If (pWorksheet Is Nothing AndAlso CompetingRiskWorksheets Is Nothing) OrElse lbCensoring.Items.Count <> 1 Then
+                Throw New ArgumentException("Select the Event status column first.")
+            End If
+            Dim column = FineGrayColumnNumber(CStr(lbCensoring.Items(0)))
+            Dim captured = ReadFineGrayColumns({column}, 0, CancellationToken.None)
+            WindowsCompetingRiskWorkflow.Discover(FgStatusMap, FgStatusType, captured.Data.Ranges(0), 0, FgHeaders.Checked,
+                FineGrayStatusBinding, captured.SheetIdentity, wholeColumn:=True)
+            FgMessage.Text = "Confirm one censor code and one target cause."
+        Catch ex As Exception
+            ForgetFineGrayStatus()
+            FgMessage.Text = ex.Message
+        End Try
+    End Sub
+
+    Private Sub FineGrayEncodingChanged(sender As Object, e As Global.System.EventArgs) Handles FgStatusType.SelectedIndexChanged
+        If Not isFineGray OrElse FineGrayStatusBinding.SettingEncoding Then Return
+        ForgetFineGrayStatus()
+        FgMessage.Text = "Rediscover event status and confirm the roles."
+    End Sub
+
+    Private Async Sub RunFineGray()
+        fgCancellation = New CancellationTokenSource()
+        fgCloseAfterCancel = False
+        Dim token = fgCancellation.Token
+        btCalculate.Enabled = False
+        btInterrupt.Enabled = True
+        Try
+            If (pWorksheet Is Nothing AndAlso CompetingRiskWorksheets Is Nothing) OrElse lbTime.Items.Count <> 1 OrElse lbCensoring.Items.Count <> 1 Then
+                Throw New ArgumentException("Select a worksheet, follow-up time and Event status.")
+            End If
+            If FgSubject.SelectedIndex < 0 OrElse FgCensorGroup.SelectedIndex < 0 Then
+                Throw New ArgumentException("Review the Subject ID and Censoring group choices after reloading.")
+            End If
+            Dim keys As New List(Of String) From {CStr(lbTime.Items(0)), CStr(lbCensoring.Items(0))}
+            Dim id = -1, group = -1
+            If FgSubject.SelectedIndex > 0 Then
+                id = keys.Count
+                keys.Add(CStr(FgSubject.SelectedItem))
+            End If
+            If FgCensorGroup.SelectedIndex > 0 Then
+                group = keys.Count
+                keys.Add(CStr(FgCensorGroup.SelectedItem))
+            End If
+            Dim predictors As New List(Of Integer), factors As New List(Of Integer)
+            For Each key As String In lbSelectedEffectsList.Items.Cast(Of String)()
+                Dim effect As TermSpec = Nothing
+                If Not TermSpecs.TryGetValue(key, effect) OrElse effect.Kind <> "MainEffect" OrElse effect.BaseVarKeys.Count <> 1 OrElse
+                    Not lbXs.Items.Contains(effect.BaseVarKeys(0)) Then Throw New ArgumentException("Use selected numeric or categorical main effects only.")
+                predictors.Add(keys.Count)
+                If effect.Scale = PredictorScale.Categorical Then factors.Add(keys.Count)
+                keys.Add(effect.BaseVarKeys(0))
+            Next
+            If keys.Distinct(StringComparer.Ordinal).Count() <> keys.Count Then Throw New ArgumentException("Use distinct role and predictor columns.")
+            Dim columns = keys.Select(AddressOf FineGrayColumnNumber).ToArray()
+            Dim captured = ReadFineGrayColumns(columns, 1, token)
+            Dim source = captured.Data
+            If FgHeaders.Checked Then
+                For index = 0 To keys.Count - 1
+                    Dim heading = source.Ranges(index).Rows(0)(0)
+                    Dim expected = VariableColumnsInfo(keys(index))
+                    If heading.Kind <> SpreadsheetCellKind.Text OrElse Not String.Equals(heading.TextValue, expected.HeaderText, StringComparison.Ordinal) Then
+                        Throw New ArgumentException("The selected heading in column " & expected.ColumnLetter & " changed or is blank. Reload and verify the roles.")
+                    End If
+                Next
+            End If
+            FineGrayStatusBinding.RequireSource(FgStatusMap, source.Ranges(1), FgHeaders.Checked,
+                captured.SheetIdentity, True, FgStatusType.SelectedIndex = 0)
+            Dim selected As SpreadsheetCellValue() = Nothing
+            Dim map = WindowsCompetingRiskWorkflow.ReadMap(FgStatusMap, FgStatusType.SelectedIndex = 0, True, selected)
+            Dim references As New Dictionary(Of Integer, SpreadsheetCellValue)
+            FgReferences.EndEdit()
+            For Each row As Windows.Forms.DataGridViewRow In FgReferences.Rows
+                If row.IsNewRow Then Continue For
+                Dim letter = Convert.ToString(row.Cells(0).Value, CultureInfo.InvariantCulture).Trim().ToUpperInvariant()
+                Dim index = factors.SingleOrDefault(Function(offset) VariableColumnsInfo(keys(offset)).ColumnLetter.Trim("$"c) = letter)
+                If index = 0 OrElse references.ContainsKey(index) Then Throw New ArgumentException("Choose each factor reference column once.")
+                Dim value = TryCast(row.Cells(1).Value, String)
+                If Object.Equals(row.Cells(2).Value, True) Then
+                    Dim number As Double
+                    If Not Double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, number) OrElse
+                        Double.IsNaN(number) OrElse Double.IsInfinity(number) Then Throw New ArgumentException("Enter a finite numeric reference.")
+                    references.Add(index, SpreadsheetCellValue.NumberCell(number))
+                Else
+                    references.Add(index, SpreadsheetCellValue.TextCell(value))
+                End If
+            Next
+            Dim first = WindowsCompetingRiskWorkflow.FirstEvent(map, 0, 1, id, group, FgHeaders.Checked, FgSkipMissing.Checked, FgTimeUnit.Text)
+            Dim options As New FineGrayInputOptions(first, selected(0), predictors, factors, references)
+            Dim identity = keys.Concat({captured.SheetIdentity}).Concat(factors.Select(Function(i) CStr(i))).
+                Concat({CStr(id), CStr(group), CStr(first.Header), CStr(first.Missing), first.TimeUnit}).
+                Concat(references.OrderBy(Function(pair) pair.Key).SelectMany(Function(pair) {CStr(pair.Key), CellIdentity(pair.Value)})).
+                Concat({map.Censor.Code.Key, map.Censor.Label}).
+                Concat(map.Causes.SelectMany(Function(item) {item.Code.Key, item.Label})).
+                Concat({CellIdentity(selected(0))}).ToArray()
+            Dim prediction As FineGrayPredictionRequest = Nothing
+            Dim profiles As CompetingRiskCapture = Nothing
+            Dim profileAddress = FgProfileRange.Address, horizonText = FgHorizons.Text
+            If Not String.IsNullOrWhiteSpace(profileAddress) Then
+                Dim times As Double() = Nothing
+                If Not String.IsNullOrWhiteSpace(horizonText) Then
+                    times = horizonText.Split({" "c, ChrW(9), ChrW(10), ChrW(13)}, StringSplitOptions.RemoveEmptyEntries).
+                        Select(Function(text) Double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture)).ToArray()
+                End If
+                profiles = If(CompetingRiskWorksheets Is Nothing,
+                    WindowsCompetingRiskWorkflow.Capture({FgProfileRange.ResolveInputRange()}, 0, token),
+                    CompetingRiskWorksheets.ReadRanges({FgProfileRange}, 0, token))
+                prediction = CompetingRiskWorksheetWorkflow.Prediction(profiles.Data.Ranges(0), times)
+            ElseIf Not String.IsNullOrWhiteSpace(horizonText) Then
+                Throw New ArgumentException("Select a profile range before entering prediction times.")
+            End If
+            Dim current As Func(Of Boolean) = Function() Not IsDisposed AndAlso Not token.IsCancellationRequested AndAlso
+                profileAddress = FgProfileRange.Address AndAlso horizonText = FgHorizons.Text
+            Using session = If(CompetingRiskWorksheets Is Nothing,
+                WindowsCompetingRiskWorkflow.OpenOutput(captured, profiles, 1, Nothing, Nothing, current),
+                CompetingRiskWorksheets.OpenOutput(captured, profiles, 1, Nothing, current))
+                TabControl1.Enabled = False
+                lblProgress.Text = "Computing point estimates…"
+                Dim cached = If(fgFit IsNot Nothing AndAlso identity.SequenceEqual(fgTrainingKey, StringComparer.Ordinal) AndAlso
+                    WindowsCompetingRiskWorkflow.SameTraining(source, fgSource), fgFit, Nothing)
+                Dim progress As New FineGrayProgress(New Progress(Of Integer)(
+                    Sub(percent)
+                        If fgCancellation IsNot Nothing AndAlso fgCancellation.Token = token AndAlso Not IsDisposed Then
+                            ProgressBar1.Value = percent
+                        End If
+                    End Sub))
+                Dim completed = Await Task.Run(Function()
+                    If cached Is Nothing Then
+                        cached = WindowsCompetingRiskWorkflow.FitFineGray(source, options, token, progress)
+                    End If
+                    Return FineGrayApplicationService.Project(cached, prediction, token, progress)
+                End Function, token)
+                token.ThrowIfCancellationRequested()
+                session.EnsureCurrent()
+                If completed.Status = AnalysisDocumentStatus.Succeeded Then
+                    fgFit = completed.Model
+                    fgTrainingKey = identity
+                    fgSource = source
+                End If
+                FgMessage.Text = session.Publish(completed.Output)
+            End Using
+        Catch ex As OperationCanceledException
+            FgMessage.Text = "Cancelled. No pending result was written."
+        Catch ex As SpreadsheetInputValidationException
+            FgMessage.Text = WindowsCompetingRiskWorkflow.ValidationMessage(ex.Report)
+        Catch ex As Exception
+            FgMessage.Text = ex.Message
+        Finally
+            fgCancellation.Dispose()
+            fgCancellation = Nothing
+            If Not IsDisposed Then
+                TabControl1.Enabled = True
+                btCalculate.Enabled = True
+                btInterrupt.Enabled = False
+                lblProgress.Text = FgMessage.Text
+                If fgCloseAfterCancel Then Me.Close()
+            End If
+        End Try
+    End Sub
+
+    Private NotInheritable Class FineGrayProgress
+        Implements IProgressReporter
+        Private ReadOnly destination As IProgress(Of Integer)
+        Public Sub New(destination As IProgress(Of Integer))
+            Me.destination = destination
+        End Sub
+        Public Sub Report(percent As Integer, Optional message As String = Nothing) Implements IProgressReporter.Report
+            destination.Report(percent)
+        End Sub
+    End Class
+
+    Private Shared Function CellIdentity(cell As SpreadsheetCellValue) As String
+        Return If(cell Is Nothing, "", CInt(cell.Kind).ToString(CultureInfo.InvariantCulture) & ":" &
+            BitConverter.DoubleToInt64Bits(cell.NumberValue).ToString(CultureInfo.InvariantCulture) & ":" &
+            cell.BooleanValue.ToString() & ":" & cell.TextValue)
+    End Function
+
     Private Sub btReload_Click(sender As Object, e As System.EventArgs) Handles btReload.Click
+        If pWorksheet Is Nothing Then Return
         Dim newSheet As Object
         Me.lbAllColumns.Items.Clear()
 
@@ -338,17 +595,71 @@ Public Class Ui4Cox
         Dim VarRng As Object, ws_temp As Object
         pWorksheet = ws
         pWorkbook = ws.parent
-        Dim FinalCol = LastColumnInSheet(ws)
         Dim MaxRows = MaxRowsInSheet(ws)
+        Dim FinalCol As Integer
+        If isFineGray Then
+            Dim used = DirectCast(ws.UsedRange, InteropExcel.Range)
+            FinalCol = used.Column + used.Columns.Count - 1
+        Else
+            FinalCol = LastColumnInSheet(ws)
+        End If
         VarRng = ws.Range(ws.Cells(1, 1), ws.Cells(1, FinalCol)) 'Create range object to contain variable names
-        Me.VariableColumnsInfo = VarNamesToLBox(VarRng, MaxRows, Me.lbAllColumns) 'Cycle through the range and add the variable names to the listbox
+        PopulateVariableChoices(Function(list, numericOnly)
+            Return VarNamesToLBox(VarRng, MaxRows, list, numericOnly,
+                                  If(isFineGray, CType(FgHeaders.Checked, Boolean?), Nothing))
+        End Function)
 
         'We may call this method multiple times so populate sheet combo box only once
         Me.cbSheetsList.Items.Clear()
         For Each ws_temp In pWorkbook.worksheets
             Me.cbSheetsList.Items.Add(ws_temp.name)
         Next
-        Me.cbSheetsList.SelectedIndex = Me.cbSheetsList.FindStringExact(Me.pWorkbook.activesheet.name)
+        Me.cbSheetsList.SelectedIndex = Me.cbSheetsList.FindStringExact(If(isFineGray, CStr(ws.Name), CStr(Me.pWorkbook.activesheet.name)))
+    End Sub
+
+    Friend Sub PopulateVariableChoices(read As Func(Of Windows.Forms.ListBox, Boolean, Dictionary(Of String, VarColumnInfo)))
+        If Not isFineGray Then
+            Me.VariableColumnsInfo = read(Me.lbAllColumns, True)
+            Return
+        End If
+        If isFineGray Then
+            lbAllColumns.Items.Clear()
+            ForgetFineGrayStatus()
+            lbTime.Items.Clear()
+            lbCensoring.Items.Clear()
+            lbXs.Items.Clear()
+            lbSelectedVariables.Items.Clear()
+            Remove_Item(lbSelectedEffectsList, "all", TermSpecs)
+            FgReferences.Rows.Clear()
+            Dim selectors = {FgSubject, FgCensorGroup}
+            Dim requireChoice = selectors.Select(Function(selector) selector.Items.Count > 0 AndAlso selector.SelectedIndex <> 0).ToArray()
+            For Each selector In selectors
+                selector.Items.Clear()
+                selector.Items.Add("(None)")
+            Next
+            Try
+                Me.VariableColumnsInfo = read(Me.lbAllColumns, False)
+                For index = 0 To selectors.Length - 1
+                    selectors(index).Items.AddRange(lbAllColumns.Items.Cast(Of Object)().ToArray())
+                    selectors(index).SelectedIndex = If(requireChoice(index), -1, 0)
+                Next
+                FgMessage.Text = "Review the columns and choose the roles again. Rediscover event status before fitting."
+            Catch ex As ArgumentException
+                Me.VariableColumnsInfo = New Dictionary(Of String, VarColumnInfo)(StringComparer.Ordinal)
+                FgMessage.Text = ex.Message
+            End Try
+        End If
+    End Sub
+
+    Private Sub FineGrayHeadersChanged(sender As Object, e As Global.System.EventArgs) Handles FgHeaders.CheckedChanged
+        If isFineGray AndAlso pWorksheet IsNot Nothing Then btReload_Click(sender, e)
+    End Sub
+
+    Private Sub ForgetFineGrayStatus()
+        FineGrayStatusBinding.Clear(FgStatusMap)
+        fgFit = Nothing
+        fgSource = Nothing
+        fgTrainingKey = Nothing
     End Sub
 
     Private Function GetData(ByRef inputOperation As WindowsImportOperation) As CoxPHData
@@ -585,11 +896,14 @@ Public Class Ui4Cox
     End Sub
 
     Private Sub btAddCensorting_Click(sender As Object, e As System.EventArgs) Handles btAddCensorting.Click
+        Dim selected = lbCensoring.Items.Cast(Of Object)().ToArray()
         AddItemToListbox(Me.lbCensoring, Me.lbAllColumns, Me.lbXs, Me.lbTime, Me.lbStrata)
+        If isFineGray AndAlso Not selected.SequenceEqual(lbCensoring.Items.Cast(Of Object)()) Then ForgetFineGrayStatus()
     End Sub
 
     Private Sub btRemoveCensoring_Click(sender As Object, e As System.EventArgs) Handles btRemoveCensoring.Click
         Remove_Item(Me.lbCensoring)
+        If isFineGray Then ForgetFineGrayStatus()
     End Sub
 
     Private Sub btAddStrata_Click(sender As Object, e As System.EventArgs) Handles btAddStrata.Click
@@ -606,6 +920,7 @@ Public Class Ui4Cox
 
     Private Sub btRemoveX_Click(sender As Object, e As System.EventArgs) Handles btRemoveX.Click
         Remove_Item(Me.lbXs, "selected")
+        If isFineGray Then FgReferences.Rows.Clear()
     End Sub
 
     Private Sub btAddEffect_Click(sender As Object, e As System.EventArgs) Handles btAddEffect.Click
@@ -637,6 +952,7 @@ Public Class Ui4Cox
     End Sub
 
     Private Sub tbInitValues_Leave(sender As Object, e As System.EventArgs) Handles tbInitValues.Leave
+        If isFineGray Then Return
         Dim vals() As Double, bErr As Boolean, tiptext As String
 
         setTextBoxProperties(Me.tbInitValues, Color.White, String.Empty) 'give the text box its usual background
@@ -653,6 +969,25 @@ Public Class Ui4Cox
     End Sub
 
     Private Sub TabControl1_SelectedIndexChanged(sender As Object, e As System.EventArgs) Handles TabControl1.SelectedIndexChanged
+        If (TabControl1.SelectedTab Is TabPageFineGray AndAlso Not isFineGray) OrElse
+            (isFineGray AndAlso TabControl1.SelectedTab Is TabPage3) Then
+            TabControl1.SelectedTab = TabPage1
+            Return
+        End If
+        If isFineGray Then
+            If TabControl1.SelectedTab Is TabPage2 Then
+                lbSelectedVariables.Items.Clear()
+                lbSelectedVariables.Items.AddRange(lbXs.Items.Cast(Of Object)().ToArray())
+                For itemIndex As Integer = lbSelectedEffectsList.Items.Count - 1 To 0 Step -1
+                    Dim key = CStr(lbSelectedEffectsList.Items(itemIndex))
+                    If Not TermSpecs(key).BaseVarKeys.All(Function(name) lbXs.Items.Contains(name)) Then
+                        lbSelectedEffectsList.Items.RemoveAt(itemIndex)
+                        TermSpecs.Remove(key)
+                    End If
+                Next
+            End If
+            Return
+        End If
         Dim i As Integer
 
         If Me.lbSelectedVariables.Items.Count > 0 Then
@@ -678,6 +1013,10 @@ Public Class Ui4Cox
     End Sub
 
     Private Sub btInterrupt_Click(sender As Object, e As System.EventArgs) Handles btInterrupt.Click
+        If isFineGray Then
+            fgCancellation?.Cancel()
+            Return
+        End If
         If Not pRegressionCalculationRunning Then Exit Sub
 
         pRegressionInterruptRequested = True
@@ -691,6 +1030,12 @@ Public Class Ui4Cox
     End Sub
 
     Private Sub RegressionForm_FormClosing(sender As Object, e As Windows.Forms.FormClosingEventArgs) Handles Me.FormClosing
+        If isFineGray AndAlso fgCancellation IsNot Nothing Then
+            fgCloseAfterCancel = True
+            fgCancellation.Cancel()
+            e.Cancel = True
+            Return
+        End If
         If Not pRegressionCalculationRunning Then Exit Sub
 
         pRegressionCancelRequested = True

@@ -1338,4 +1338,35 @@
   <data name="LmmResult.Converged" xml:space="preserve"><value>Konvergoval</value></data>
   <data name="LmmResult.Included rows" xml:space="preserve"><value>Zahrnuté riadky</value></data>
   <data name="LmmResult.Excluded rows" xml:space="preserve"><value>Vylúčené riadky</value></data>
+  <data name="CompetingRiskAjTitle" xml:space="preserve"><value>Aalenov–Johansenov odhad</value></data>
+  <data name="CompetingRiskFgTitle" xml:space="preserve"><value>Fineova–Grayova regresia</value></data>
+  <data name="CompetingRiskRoles" xml:space="preserve"><value>Úlohy pre prvú udalosť</value></data>
+  <data name="CompetingRiskStatus" xml:space="preserve"><value>Stav udalosti</value></data>
+  <data name="CompetingRiskSubject" xml:space="preserve"><value>Identifikátor subjektu</value></data>
+  <data name="CompetingRiskGroup" xml:space="preserve"><value>Opisná skupina</value></data>
+  <data name="CompetingRiskCensorGroup" xml:space="preserve"><value>Skupina cenzorovania</value></data>
+  <data name="CompetingRiskTimeUnit" xml:space="preserve"><value>Jednotka času</value></data>
+  <data name="CompetingRiskSkip" xml:space="preserve"><value>Vynechať riadky s chýbajúcimi hodnotami</value></data>
+  <data name="CompetingRiskMap" xml:space="preserve"><value>Kódy stavov</value></data>
+  <data name="CompetingRiskCodeType" xml:space="preserve"><value>Typ kódu</value></data>
+  <data name="CompetingRiskReviewRoles" xml:space="preserve"><value>Zdroj sa zmenil. Skontrolujte všetky roly vrátane ID a skupiny.</value></data>
+  <data name="CompetingRiskReviewStatuses" xml:space="preserve"><value>Znova načítajte kódy stavov a potvrďte cenzorovanie a udalosti.</value></data>
+  <data name="CompetingRiskInteger" xml:space="preserve"><value>Celé číslo</value></data>
+  <data name="CompetingRiskText" xml:space="preserve"><value>Text</value></data>
+  <data name="CompetingRiskDiscover" xml:space="preserve"><value>Vyhľadať kódy</value></data>
+  <data name="CompetingRiskAddCode" xml:space="preserve"><value>Pridať kód</value></data>
+  <data name="CompetingRiskRemoveCode" xml:space="preserve"><value>Odstrániť kód</value></data>
+  <data name="CompetingRiskCode" xml:space="preserve"><value>Kód</value></data>
+  <data name="CompetingRiskLabel" xml:space="preserve"><value>Označenie</value></data>
+  <data name="CompetingRiskCensor" xml:space="preserve"><value>Cenzorovanie</value></data>
+  <data name="CompetingRiskTarget" xml:space="preserve"><value>Cieľová udalosť</value></data>
+  <data name="CompetingRiskShow" xml:space="preserve"><value>Zobraziť incidenciu</value></data>
+  <data name="CompetingRiskFactor" xml:space="preserve"><value>Kategorický prediktor</value></data>
+  <data name="CompetingRiskReference" xml:space="preserve"><value>Referencia (prázdne = predvolená úroveň)</value></data>
+  <data name="CompetingRiskNumericReference" xml:space="preserve"><value>Číselná referencia</value></data>
+  <data name="CompetingRiskPointOnly" xml:space="preserve"><value>Iba bodové odhady. Štandardné chyby, testy a intervaly nie sú dostupné.</value></data>
+  <data name="CompetingRiskProfileOptions" xml:space="preserve"><value>Predikčné profily</value></data>
+  <data name="CompetingRiskProfiles" xml:space="preserve"><value>Rozsah profilov s textovým ID v prvom stĺpci</value></data>
+  <data name="CompetingRiskHorizons" xml:space="preserve"><value>Časy oddelené medzerami (prázdne = časy cieľových udalostí)</value></data>
+  <data name="CompetingRiskTrainingHint" xml:space="preserve"><value>Vyberte jeden súvislý rozsah so všetkými úlohami. Overením načítate jeho stĺpce.</value></data>
 </root>

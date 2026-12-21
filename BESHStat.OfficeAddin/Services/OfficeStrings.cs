@@ -164,6 +164,8 @@ public sealed class OfficeStrings : IDisposable
         AnalysisIds.KaplanMeier => this["SurvivalKaplanMeier"],
         AnalysisIds.SurvivalLogRank => this["SurvivalLogRank"],
         AnalysisIds.CoxPh => this["CoxTitle"],
+        AnalysisIds.AalenJohansen => this["CompetingRiskAjTitle"],
+        AnalysisIds.FineGray => this["CompetingRiskFgTitle"],
         AnalysisIds.Mmrm => this["MmrmTitle"],
         AnalysisIds.Lmm => this["LmmTitle"],
         AnalysisIds.Friedman => this["FriedmanTest"],

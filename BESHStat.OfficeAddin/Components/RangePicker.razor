@@ -2,7 +2,7 @@
 @using BESHStat.OfficeAddin.Components.RoleEditors
 @inject OfficeStrings Text
 <fieldset disabled="@State.Busy">
-    <legend>@(State.IsSurvivalInput || State.IsCox ? Text["SurvivalInputs"] : State.IsMmrm ? Text["MmrmInputs"] : State.IsLmm ? Text["LmmInputs"] : "Input data")</legend>
+    <legend>@(State.IsSurvivalInput || State.IsCox || State.IsCompetingRisk ? Text["SurvivalInputs"] : State.IsMmrm ? Text["MmrmInputs"] : State.IsLmm ? Text["LmmInputs"] : "Input data")</legend>
     @if (!State.IsPairedInput && !State.UsesTypedInputPresentation)
     {
         <label for="group-arrangement">Grouped data arrangement</label>
@@ -67,12 +67,18 @@
     }
     else
     {
-        <RangeReferencePicker State="State.InputReference" Id="input-reference" Label="@(State.IsCox || State.IsMmrm || State.IsLmm || State.IsCategoricalInput ? Text["CategoricalWorksheetRange"] : State.IsBlockedInput ? Text["BlockedRange"] : "Input range (worksheet-qualified A1)")" HostAvailable="HostAvailable" />
+        <RangeReferencePicker State="State.InputReference" Id="input-reference" Label="@(State.IsCox || State.IsMmrm || State.IsLmm || State.IsCategoricalInput || State.IsCompetingRisk ? Text["CategoricalWorksheetRange"] : State.IsBlockedInput ? Text["BlockedRange"] : "Input range (worksheet-qualified A1)")"
+            PickLabel="@(State.IsCompetingRisk ? Text["SurvivalSelectRange"] : "Select range")" HostAvailable="HostAvailable" />
     }
     @if (State.IsRegressionModel)
     {
         <p>@Text[State.IsCox ? "CoxRangeHint" : State.IsMmrm ? "MmrmRangeHint" : State.IsLmm ? "LmmRangeHint" : "LinearModelRangeHint"]</p>
         <button type="button" disabled="@(!HostAvailable || State.Picking || State.RequiresRecovery)" @onclick="State.AcquireSelectionAsync">@Text["LinearModelUseSelection"]</button>
+    }
+    else if (State.IsCompetingRisk)
+    {
+        <button type="button" disabled="@(!HostAvailable || State.Picking || State.RequiresRecovery)" @onclick="State.AcquireSelectionAsync">@Text["LinearModelUseSelection"]</button>
+        <p class="option-hint">@Text["CompetingRiskTrainingHint"]</p>
     }
     else if (!State.IsCategoricalInput && !State.IsAgreementInput && !State.IsSurvivalInput)
     {
@@ -87,7 +93,7 @@
         </p>
     }
     <button type="button" disabled="@(!HostAvailable || State.Picking || State.RequiresRecovery)" @onclick="State.ValidateAsync">@(State.IsCox ? Text["CoxValidate"] : State.IsMmrm ? Text["MmrmValidate"] : State.IsLmm ? Text["LmmValidate"] : State.IsSurvivalInput ? Text["SurvivalValidate"] : State.IsZeroInflatedPoisson ? Text["ZipValidate"] : State.IsGammaGlm ? Text["GammaGlmValidate"] : State.IsBinomialGlm ? Text["BinomialGlmValidate"] : State.IsNegativeBinomial2 ? Text["NegativeBinomial2Validate"] : State.IsGaussianIdentity ? Text["GaussianIdentityValidate"] : State.IsRegressionModel ? Text["LinearModelValidate"] : State.UsesTypedInputPresentation ? Text["ValidateBlockedInput"] : "Validate input (optional)")</button>
-    <button type="button" @onclick="State.Reset">@(State.IsSurvivalInput || State.IsCox || State.IsMmrm || State.IsLmm ? Text["SurvivalReset"] : "Reset form")</button>
+    <button type="button" @onclick="State.Reset">@(State.IsSurvivalInput || State.IsCox || State.IsMmrm || State.IsLmm || State.IsCompetingRisk ? Text["SurvivalReset"] : "Reset form")</button>
     @if (!HostAvailable) { <p role="status">Input reading requires an Excel-ready host.</p> }
 </fieldset>
 @code {

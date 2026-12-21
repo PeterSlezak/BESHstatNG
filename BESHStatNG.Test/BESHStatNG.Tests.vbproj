@@ -217,6 +217,7 @@
     <Compile Include="src\LegacyRegressionEffects.vb" />
     <Compile Include="src\LegacyRegressionRemoval.vb" />
     <Compile Include="src\RegressionEffectsTests.vb" />
+    <Compile Include="src\CompetingRiskFormTests.vb" />
     <Compile Include="src\RegressionWorkflowAdapterTests.vb" />
     <Compile Include="src\LinearBinomialRegressionAdapterTests.vb" />
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\GeeWorkflowBaselines.vb">

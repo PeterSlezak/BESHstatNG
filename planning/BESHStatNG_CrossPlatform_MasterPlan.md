@@ -1,6 +1,8 @@
 # BESHStatNG — Cross-platform development master plan
 
-**Revision 2.45 · 20 December 2026 · Office LMM random-effect and fit comparison integration.**
+**21 December 2026 · Accepted portable Fine–Gray and 07.10 tabular review.**
+
+Peter accepted and integrated corrected **07.09** in `427e07c1e318c195ade5a35188eee4b16dbddd75`. Accepted progress is **177/240 (73.8%)**, **9/11 (81.8%)** in Phase 07, with **63 remaining**. Both competing-risk methods have tabular host workflows under review in 07.10.
 
 Peter opened Phase 07 with an unnumbered Office usability campaign on `office-usability-charts`. It covers chart placement and editable worksheet charts, the compact Office ribbon, WasmSmoke dependency review, cancellable KS, reusable results across destinations, automatic Run validation and Write inspection, RM ANOVA and Friedman responsiveness, the 2×2 count editor, and removal of the production specification preview entry.
 
@@ -1199,8 +1201,8 @@ P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
 | **07.06** **✓** | MMRM post-estimation and covariance structures | 07.03 | Integrated. Office supports advanced means, change and group-comparison families. Incomplete-panel inference holds apply as documented. | High |
 | **07.07** **✓** | LMM random-effect variants and fit summaries | 07.04 | Integrated. Office fits subject random slopes and compares eligible completed fits. The documented optimizer and inference qualifications apply. | High |
 | **07.08** **✓** | Aalen–Johansen cause-specific cumulative-incidence estimator for competing risks; portable event codes, risk sets and point estimates. | 07.01,01.06,02.07 | Accepted and integrated in `3887f9f4f6f43378a0e53a194d15b5777392cdfd`. Independent exact and R verification support point estimates. Uncertainty is unsupported. Windows and Office tabular exposure remains in 07.10. [Architecture](../docs/architecture/competing-risk-cumulative-incidence.md) | High |
-| **07.09** | Fine–Gray subdistribution-hazard regression: cause-specific failure request, covariates, baseline/CIF predictions and independent validation. | 07.08,07.02,06.01,03.03 | Portable point fit and CIF workflow under owner review. Independent exact-time checks and cmprsk convention comparisons. Coefficient uncertainty is withheld. [Architecture](../docs/architecture/fine-gray-regression.md) | High |
-| **07.10** | Wire validated Aalen–Johansen and Fine–Gray tabular workflows into Windows and Office feature surfaces with truthful capabilities. | 07.08–07.09,04.05,02.07,03.03 | Validated tables/host exposure; no 10.x plots before tabular validation. | High |
+| **07.09** **✓** | Fine–Gray subdistribution-hazard regression: cause-specific failure request, covariates, baseline/CIF predictions and independent validation. | 07.08,07.02,06.01,03.03 | Accepted corrected point fit and CIF workflow. Independent exact-time checks and cmprsk convention comparisons. Coefficient uncertainty is withheld. [Architecture](../docs/architecture/fine-gray-regression.md) | High |
+| **07.10** | Wire validated Aalen–Johansen and Fine–Gray tabular workflows into Windows and Office feature surfaces with truthful capabilities. | 07.08–07.09,04.05,02.07,03.03 | Corrected Windows and Office tabular workflows remain under owner review. Curve rendering remains in 10.04. | High |
 | **07.11** | R-compatible Cox proportional hazards assumption tests (score-information diagnostics, including KM transformation) | 07.02,07.05 | Pinned R survival::cox.zph reference, coefficient/term/global χ², df, p and transformed-time parity; ties/censor/strata/robust/Exact/degeneracy and portable host checks → Verified PH diagnostics without changing fitting or residual definitions | High |
 
 #### 07.11 — Detailed implementation and acceptance charter

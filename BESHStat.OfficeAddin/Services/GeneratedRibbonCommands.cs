@@ -46,6 +46,8 @@ public static class GeneratedRibbonCommands { public static readonly System.Coll
     new("btm6_1KM", "Survival Analysis", "Kaplan-Meier Plot", "OnbtmKMPressed", "KaplanMeierPlot", "method.KaplanMeierPlot", "Besh.btm6_1KM"),
     new("btm6_2Logrank", "Survival Analysis", "Logrank Test", "OnbtmLogrankPressed", "LogrankTest", "method.LogrankTest", "Besh.btm6_2Logrank"),
     new("btm6_3Cox", "Survival Analysis", "Cox Regression", "OnbtmCoxPressed", "CoxRegression", "method.CoxRegression", "Besh.btm6_3Cox"),
+    new("btm6_4AalenJohansen", "Survival Analysis", "Aalen\u2013Johansen", "OnbtmAalenJohansenPressed", "AalenJohansen", "method.AalenJohansen", "Besh.btm6_4AalenJohansen"),
+    new("btm6_5FineGray", "Survival Analysis", "Fine\u2013Gray Regression", "OnbtmFineGrayPressed", "FineGray", "method.FineGray", "Besh.btm6_5FineGray"),
     new("btm7_1LM", "Regression", "Multiple Linear Regression (LM)", "OnbtmLMPressed", "MultipleLinearRegressionLM", "method.MultipleLinearRegressionLM", "Besh.btm7_1LM"),
     new("btm7_2GLM", "Regression", "Generalized Linear Models (GLM)", "OnbtmGLMPressed", "GeneralizedLinearModelsGLM", "method.GeneralizedLinearModelsGLM", "Besh.btm7_2GLM"),
     new("btm7_3GLM_NB2", "Regression", "Negative Binomial Regression (NB2)", "OnbtmGLMNB2Pressed", "NegativeBinomialRegressionNB2", "method.NegativeBinomialRegressionNB2", "Besh.btm7_3GLM_NB2"),

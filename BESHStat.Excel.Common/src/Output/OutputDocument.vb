@@ -276,6 +276,11 @@ Imports System.Globalization
             Dim categoricalLogit As CategoricalLogitResult = Nothing
             Dim survival As SurvivalAnalysisResult = Nothing
             If source.TypedDetail IsNot Nothing Then
+                Dim competingRisk As OutputDocument = Nothing
+                If source.TypedDetail.TryGet(competingRisk) Then
+                    If trailingArtifacts Is Nothing Then Return competingRisk
+                    Return New OutputDocument(competingRisk.Artifacts.Concat(trailingArtifacts))
+                End If
                 Dim cox As CoxAnalysisResult = Nothing
                 If source.TypedDetail.TryGet(cox) Then
                     If trailingArtifacts Is Nothing Then Return cox.Document

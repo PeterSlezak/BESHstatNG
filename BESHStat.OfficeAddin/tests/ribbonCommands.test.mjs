@@ -18,7 +18,7 @@ function fixture(){
     return {scope,bridge,calls,handlers,event:{completed(){done++;}},get done(){return done;},reference:{invokeMethodAsync:async(_,id)=>{calls.push(id);return 'command.navigated';}}};
 }
 test('associations install once and every event completes without Excel or storage access',async()=>{
-    const f=fixture();assert.equal(f.bridge.install(),true);f.bridge.install();assert.equal(f.handlers.size,52);
+    const f=fixture();assert.equal(f.bridge.install(),true);f.bridge.install();assert.equal(f.handlers.size,54);
     f.bridge.bind('owner',f.reference);await f.bridge.ready('owner');
     for(const name of ['BeshAnova','BeshKruskal','BeshDescriptive','BeshNormality','BeshAbout','BeshSettings','BeshLog','BeshHelp']) assert.equal(await f.handlers.get(name)(f.event),'command.navigated');
     assert.equal(f.done,8);assert.ok(f.calls.includes('method.NormalityTests'));assert.ok(f.calls.includes('method.OneWayANOVA'));assert.ok(f.calls.includes('method.KruskalWallisTest'));assert.ok(f.calls.includes('method.DescriptiveStatistics'));
@@ -32,7 +32,8 @@ test('Gaussian identity command selects its own Office GLM editor',async()=>{
 for (const [action, method] of [['BeshDeming', 'DemingRegression'], ['BeshBlandAltman', 'BlandAltman'],
     ['BeshNegativeBinomial2', 'NegativeBinomial2GLM'], ['BeshBinomialGlm', 'BinomialGLM'], ['BeshGammaGlm', 'GammaGLM'],
     ['BeshZeroInflatedPoisson', 'ZeroInflatedPoissonRegression'], ['BeshKaplanMeier', 'KaplanMeierPlot'],
-    ['BeshSurvivalLogRank', 'LogrankTest'], ['BeshCoxPh', 'CoxRegression'], ['BeshMmrm', 'MixedModelsForRepeatedMeasuresMMRM'],
+    ['BeshSurvivalLogRank', 'LogrankTest'], ['BeshCoxPh', 'CoxRegression'],
+    ['BeshAalenJohansen', 'AalenJohansen'], ['BeshFineGray', 'FineGray'], ['BeshMmrm', 'MixedModelsForRepeatedMeasuresMMRM'],
     ['BeshLmm', 'LinearMixedModelsLMM']]) {
     test(`${method} ribbon command opens its own editor`, async () => {
         const f = fixture();

@@ -1,12 +1,14 @@
 # Portable competing-risk cumulative incidence
 
-07.08 is accepted and integrated. The portable boundary covers a nonparametric single-origin first-event point estimator with right censoring. Windows and Office tabular exposure is scheduled for 07.10. Fine–Gray regression remains in 07.09 and competing-risk curve rendering in 10.04. Method catalog and Help routing entries are reserved for registered host capabilities.
+07.08 is accepted and integrated. The portable boundary covers a nonparametric single-origin first-event point estimator with right censoring. Its tabular Windows and Office entry points are under review in 07.10. Fine–Gray regression is integrated in 07.09 and competing-risk curve rendering belongs to 10.04.
 
 ## Prerequisites
 
 - **01.06** supplies typed cell policies, exact categorical identity, source coordinates, row admission and validation. `CompetingRiskPreparation` uses that infrastructure with a dedicated exhaustive status map and distinct time, status, optional ID and group roles. Physical area alignment is exact. A caller selects `Required` or `None` for headers and `Skip` or `Reject` for missing roles. Invalid roles are checked even on incomplete rows.
 - **07.01** supplies the accepted right-censor, exact-time and tie conventions. The existing binary KM/log-rank status 0/1 input and results are independent of this request. Aalen–Johansen fits all causes in one process. Its event-free survival equals KM with all failures included, and restricting the display preserves the full process.
-- **02.07** supplies ordered output artifacts, layout/capacity and composite placement of tables, diagnostics and explanatory notes. AJ provides its own stable table IDs and count/probability roles with no p-value annotations. Generic `PortableOutputCodec` round-trips the document. No writer, chart, registration, worker or host action is involved.
+- **02.07** supplies ordered output artifacts and layout/capacity checks. AJ provides stable table IDs and count/probability roles with no p-value annotations. Generic `PortableOutputCodec` round-trips the document. Windows and Office take responsibility for leases, preflight and write consent.
+
+The Windows status map belongs to the physical workbook and status selection, header mode and typed encoding. Confirm roles again after a source or type change. Status definitions remain scoped to the current compatible selection. The Windows writer checks complete output bounds, source overlap and destination facts before acquisition. It rechecks the typed source and destination around the consent check.
 
 ## Portable entry points and data flow
 

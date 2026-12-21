@@ -274,6 +274,18 @@ Imports System.Threading
                     AnalysisIds.CoxPh, AddressOf CoxApplicationService.RunRangeSet, AddressOf WrapCox),
                 New TypedAnalysisHandler(Of PreparedCoxInput, CoxAnalysisOptions, CoxAnalysisResult)(
                     AnalysisIds.CoxPh, AddressOf CoxApplicationService.Run, AddressOf WrapCox),
+                New TypedAnalysisHandler(Of SpreadsheetRangeSetData, CompetingRiskWorksheetOptions, OutputDocument)(
+                    AnalysisIds.AalenJohansen, AddressOf CompetingRiskWorksheetWorkflow.RunAalenJohansenRanges,
+                    Function(detail) WrapCompetingRisk(SpreadsheetAnalysisKind.AalenJohansen, detail)),
+                New TypedAnalysisHandler(Of PreparedCompetingRiskInput, CompetingRiskWorksheetOptions, OutputDocument)(
+                    AnalysisIds.AalenJohansen, AddressOf CompetingRiskWorksheetWorkflow.RunAalenJohansen,
+                    Function(detail) WrapCompetingRisk(SpreadsheetAnalysisKind.AalenJohansen, detail)),
+                New TypedAnalysisHandler(Of SpreadsheetRangeSetData, CompetingRiskWorksheetOptions, OutputDocument)(
+                    AnalysisIds.FineGray, AddressOf CompetingRiskWorksheetWorkflow.RunFineGrayRanges,
+                    Function(detail) WrapCompetingRisk(SpreadsheetAnalysisKind.FineGray, detail)),
+                New TypedAnalysisHandler(Of PreparedFineGrayInput, CompetingRiskWorksheetOptions, OutputDocument)(
+                    AnalysisIds.FineGray, AddressOf CompetingRiskWorksheetWorkflow.RunFineGray,
+                    Function(detail) WrapCompetingRisk(SpreadsheetAnalysisKind.FineGray, detail)),
                 New TypedAnalysisHandler(Of SpreadsheetRangeSetData, MmrmAnalysisOptions, MmrmAnalysisResult)(
                     AnalysisIds.Mmrm, AddressOf MmrmApplicationService.RunRangeSet, AddressOf WrapMmrm),
                 New TypedAnalysisHandler(Of PreparedMmrmInput, MmrmAnalysisOptions, MmrmAnalysisResult)(
@@ -572,6 +584,19 @@ Imports System.Threading
         Private Shared Function WrapSurvival(kind As SpreadsheetAnalysisKind, detail As SurvivalAnalysisResult) As SpreadsheetAnalysisResult
             Return New SpreadsheetAnalysisResult(kind, detail.Document.Tables.Select(Function(table) table.Model).ToList(),
                 New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Document.Warnings)
+        End Function
+
+        Private Shared Function WrapCompetingRisk(kind As SpreadsheetAnalysisKind, detail As OutputDocument) As SpreadsheetAnalysisResult
+            Dim diagnostics = detail.Artifacts.OfType(Of OutputDiagnosticArtifact)().ToArray()
+            Dim fault = diagnostics.FirstOrDefault(Function(item) item.Severity = OutputDiagnosticSeverity.Fault)
+            If fault IsNot Nothing Then
+                Throw New SpreadsheetInputValidationException(New SpreadsheetValidationReport({
+                    New SpreadsheetValidationIssue(fault.Code, SpreadsheetValidationSeverity.Error, fault.Message, fault.FieldPath)}))
+            End If
+            Return New SpreadsheetAnalysisResult(kind, detail.Artifacts.OfType(Of OutputTableArtifact)().
+                Select(Function(table) table.Model).ToList(), New Dictionary(Of String, Double)(StringComparer.Ordinal), detail,
+                diagnostics.Where(Function(item) item.Severity = OutputDiagnosticSeverity.Warning).
+                    Select(Function(item) New AnalysisWarning(item.Code, item.Message, item.FieldPath)))
         End Function
 
         Private Shared Function WrapCox(detail As CoxAnalysisResult) As SpreadsheetAnalysisResult

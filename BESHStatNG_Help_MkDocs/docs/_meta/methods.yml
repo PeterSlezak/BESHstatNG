@@ -155,6 +155,38 @@ methods:
   categories:
   - Contingency Table Analysis
   - Multivariate Analysis
+- key: AalenJohansen
+  appendHelpTopic: true
+  analysisId: survival.aalen-johansen
+  title: Aalen–Johansen
+  slug: aalen-johansen
+  short: Tabulate cumulative incidence for explicitly coded competing events.
+  ribbonIds:
+  - btm6_4AalenJohansen
+  onActions:
+  - OnbtmAalenJohansenPressed
+  forms:
+  - handler: OnbtmAalenJohansenPressed
+    form: Ui4KMandLogRank
+    analysisTitle: Aalen–Johansen
+  categories:
+  - Survival Analysis
+- key: FineGray
+  appendHelpTopic: true
+  analysisId: survival.fine-gray
+  title: Fine–Gray Regression
+  slug: fine-gray
+  short: Fit a subdistribution hazard for one event cause and report point predictions.
+  ribbonIds:
+  - btm6_5FineGray
+  onActions:
+  - OnbtmFineGrayPressed
+  forms:
+  - handler: OnbtmFineGrayPressed
+    form: Ui4Cox
+    analysisTitle: Fine–Gray Regression
+  categories:
+  - Survival Analysis
 - key: CoxRegression
   analysisId: survival.cox-ph
   title: Cox Regression
@@ -1390,6 +1422,14 @@ categories:
     ribbonId: btm6_3Cox
     title: Cox Regression
     slug: cox-regression
+  - ref: AalenJohansen
+    ribbonId: btm6_4AalenJohansen
+    title: Aalen–Johansen
+    slug: aalen-johansen
+  - ref: FineGray
+    ribbonId: btm6_5FineGray
+    title: Fine–Gray Regression
+    slug: fine-gray
 - name: Regression
   items:
   - ref: MultipleLinearRegressionLM

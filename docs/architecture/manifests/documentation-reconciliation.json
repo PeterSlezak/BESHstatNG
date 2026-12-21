@@ -2,29 +2,29 @@
   "entry": "b3bb5b837ab3fb15450a72d4a1882284f5c7b2f5",
   "scope": "Maintained source-to-doc contract reconciliation; historical documents remain version-bound.",
   "coverage": {
-    "methods": 76,
-    "family_semantic_items": 424,
-    "ribbon_button_occurrences": 84,
-    "help_routes": 79,
+    "methods": 78,
+    "family_semantic_items": 426,
+    "ribbon_button_occurrences": 86,
+    "help_routes": 81,
     "exports": 274,
     "declared_arguments": 1006,
     "udf_categories": 13,
     "generated_udf_pages": 14,
-    "all_items": 1954,
+    "all_items": 1962,
     "status_counts": {
-      "MATCH": 1776,
+      "MATCH": 1784,
       "OPEN_EVIDENCE": 89,
       "CORRECTED": 84,
       "OPEN_IMPLEMENTATION": 2,
       "NOT_APPLICABLE": 3
     },
     "kind_counts": {
-      "method_semantics": 424,
-      "catalog": 76,
-      "ribbon": 84,
+      "method_semantics": 426,
+      "catalog": 78,
+      "ribbon": 86,
       "export": 274,
       "argument": 1006,
-      "help_route": 79,
+      "help_route": 81,
       "shared": 11
     },
     "method_category_appearances": {
@@ -34,7 +34,7 @@
       "Statistical Process Control": 2,
       "Multivariate Analysis": 8,
       "Regression": 10,
-      "Survival Analysis": 3,
+      "Survival Analysis": 5,
       "Assumptions": 5,
       "Sample Size": 8,
       "Parametric": 5,
@@ -62307,6 +62307,186 @@
       ],
       "status": "NOT_APPLICABLE",
       "disposition": "Preserve conceptual/dated references; no new family/host capability."
+    },
+    {
+      "status": "MATCH",
+      "disposition": "07.10 tabular host contract under software-owner review.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/aalen-johansen.md"
+      ],
+      "method_key": "AalenJohansen",
+      "id": "catalog:AalenJohansen",
+      "kind": "catalog",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/_meta/methods.yml"
+        }
+      ],
+      "actual_behavior": {
+        "title": "Aalen–Johansen",
+        "slug": "aalen-johansen",
+        "categories": [
+          "Survival Analysis"
+        ],
+        "analysis_id": "survival.aalen-johansen",
+        "ribbon_ids": [
+          "btm6_4AalenJohansen"
+        ],
+        "forms": [
+          {
+            "handler": "OnbtmAalenJohansenPressed",
+            "form": "Ui4KMandLogRank",
+            "analysisTitle": "Aalen–Johansen"
+          }
+        ],
+        "udf_names": []
+      }
+    },
+    {
+      "status": "MATCH",
+      "disposition": "07.10 tabular host contract under software-owner review.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/aalen-johansen.md"
+      ],
+      "method_key": "AalenJohansen",
+      "id": "method:AalenJohansen/point-estimation",
+      "kind": "method_semantics",
+      "source": [
+        {
+          "path": "BESHStat.Excel.Common/src/Analysis/CompetingRiskWorksheetWorkflow.vb"
+        }
+      ],
+      "actual_behavior": {
+        "scope": "First-event tabular point estimation and explicit competing-event status map"
+      }
+    },
+    {
+      "status": "MATCH",
+      "disposition": "07.10 tabular host contract under software-owner review.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/aalen-johansen.md"
+      ],
+      "method_key": "AalenJohansen",
+      "id": "ribbon:btm6_4AalenJohansen",
+      "kind": "ribbon",
+      "source": [
+        {
+          "path": "BESHstatNG/Resources/RibbonXML.xml"
+        }
+      ],
+      "route_or_option": "btm6_4AalenJohansen",
+      "actual_behavior": {
+        "callback": "OnbtmAalenJohansenPressed"
+      }
+    },
+    {
+      "status": "MATCH",
+      "disposition": "07.10 tabular host contract under software-owner review.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/aalen-johansen.md"
+      ],
+      "method_key": "AalenJohansen",
+      "id": "help:AalenJohansen",
+      "kind": "help_route",
+      "source": [
+        {
+          "path": "BESHstatNG/src/Help/HelpLinks.vb"
+        }
+      ],
+      "route_or_option": "AalenJohansen",
+      "actual_behavior": {
+        "path": "methods/aalen-johansen/"
+      }
+    },
+    {
+      "status": "MATCH",
+      "disposition": "07.10 tabular host contract under software-owner review.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/fine-gray.md"
+      ],
+      "method_key": "FineGray",
+      "id": "catalog:FineGray",
+      "kind": "catalog",
+      "source": [
+        {
+          "path": "BESHStatNG_Help_MkDocs/docs/_meta/methods.yml"
+        }
+      ],
+      "actual_behavior": {
+        "title": "Fine–Gray Regression",
+        "slug": "fine-gray",
+        "categories": [
+          "Survival Analysis"
+        ],
+        "analysis_id": "survival.fine-gray",
+        "ribbon_ids": [
+          "btm6_5FineGray"
+        ],
+        "forms": [
+          {
+            "handler": "OnbtmFineGrayPressed",
+            "form": "Ui4Cox",
+            "analysisTitle": "Fine–Gray Regression"
+          }
+        ],
+        "udf_names": []
+      }
+    },
+    {
+      "status": "MATCH",
+      "disposition": "07.10 tabular host contract under software-owner review.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/fine-gray.md"
+      ],
+      "method_key": "FineGray",
+      "id": "method:FineGray/point-estimation",
+      "kind": "method_semantics",
+      "source": [
+        {
+          "path": "BESHStat.Excel.Common/src/Analysis/CompetingRiskWorksheetWorkflow.vb"
+        }
+      ],
+      "actual_behavior": {
+        "scope": "First-event tabular point estimation and explicit competing-event status map"
+      }
+    },
+    {
+      "status": "MATCH",
+      "disposition": "07.10 tabular host contract under software-owner review.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/fine-gray.md"
+      ],
+      "method_key": "FineGray",
+      "id": "ribbon:btm6_5FineGray",
+      "kind": "ribbon",
+      "source": [
+        {
+          "path": "BESHstatNG/Resources/RibbonXML.xml"
+        }
+      ],
+      "route_or_option": "btm6_5FineGray",
+      "actual_behavior": {
+        "callback": "OnbtmFineGrayPressed"
+      }
+    },
+    {
+      "status": "MATCH",
+      "disposition": "07.10 tabular host contract under software-owner review.",
+      "docs": [
+        "BESHStatNG_Help_MkDocs/docs/methods/fine-gray.md"
+      ],
+      "method_key": "FineGray",
+      "id": "help:FineGray",
+      "kind": "help_route",
+      "source": [
+        {
+          "path": "BESHstatNG/src/Help/HelpLinks.vb"
+        }
+      ],
+      "route_or_option": "FineGray",
+      "actual_behavior": {
+        "path": "methods/fine-gray/"
+      }
     }
   ],
   "source_control_inventories": [

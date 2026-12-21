@@ -1,12 +1,12 @@
 # Current implementation and evidence limits
 
-**Current cross-platform status — 21 December 2026.** Phase 06 closed with **11/11 workflows accepted**. Overall accepted implementation is **176/240 (73.3%)**, with **64 remaining**, and Phase 07 is **8/11 (72.7%)**. Main contains 51 public Office analysis IDs and 102 typed Run registrations. The native inventory contains 274 worksheet exports, 1,006 argument identities and 79 native Help topics. [Binomial GLM](methods/binomial-glm-office.md) · [Gamma GLM](methods/gamma-glm-office.md)
+**Current cross-platform status — 21 December 2026.** Phase 06 closed with **11/11 workflows accepted**. Overall accepted implementation is **177/240 (73.8%)**, with **63 remaining**, and Phase 07 is **9/11 (81.8%)**. Main contains 51 public Office analysis IDs and 102 typed Run registrations. The native inventory contains 274 worksheet exports, 1,006 argument identities and 79 native Help topics. [Binomial GLM](methods/binomial-glm-office.md) · [Gamma GLM](methods/gamma-glm-office.md)
 
 **Office survival workflows integrated.** Kaplan–Meier and weighted log-rank use the shared survival engine and support consented worksheet output. Debug verification ran the Office WASM worker against a simulated workbook in Chromium and exercised the compiled Windows adapter and worksheet functions. [Kaplan–Meier](methods/kaplan-meier-plot.md) · [Log-rank](methods/logrank-test.md)
 
-**Portable Aalen–Johansen accepted and integrated.** The point estimator covers right-censored first events with explicit cause codes and tied risk sets. Windows and Office tabular access is scheduled for 07.10. Standard errors and confidence limits are unsupported. [Competing risks and worked example](methods/aalen-johansen.md)
+**Portable Aalen–Johansen accepted and integrated.** The point estimator covers right-censored first events with explicit cause codes and tied risk sets. Windows and Office tabular access is under review in 07.10. Standard errors and confidence limits are unsupported. [Competing risks and worked example](methods/aalen-johansen.md)
 
-**Portable Fine–Gray under software-owner review.** Fixed covariates, a zero-design baseline and profile cumulative incidence are available in the portable candidate. Coefficient inference is unsupported. Windows and Office tabular access is scheduled for 07.10. [Fine–Gray method and worked example](methods/fine-gray.md)
+**Corrected portable Fine–Gray accepted and integrated.** Fixed covariates, a zero-design baseline and profile cumulative incidence are available in the portable fit. Coefficient inference is unsupported. Windows and Office tabular access is under review in 07.10. [Fine–Gray method and worked example](methods/fine-gray.md)
 
 **Office Cox proportional hazards integrated.** Office uses the shared fitter with right censoring, optional strata and Breslow, Efron or Exact ties. Chromium exercised fitting and consented table writes against a simulated workbook. The Windows acquisition precision difference and diagnostic availability limits remain documented. [Cox regression](methods/cox-regression.md)
 

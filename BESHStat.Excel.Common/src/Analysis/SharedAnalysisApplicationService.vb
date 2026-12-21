@@ -59,7 +59,8 @@ Imports System.Threading
             Catch ex As SpreadsheetInputValidationException When (analysisId = AnalysisIds.NegativeBinomial2 OrElse
                     analysisId = AnalysisIds.BinomialGlm OrElse analysisId = AnalysisIds.GammaGlm OrElse analysisId = AnalysisIds.ZeroInflatedPoisson OrElse
                     analysisId = AnalysisIds.KaplanMeier OrElse analysisId = AnalysisIds.SurvivalLogRank OrElse
-                    analysisId = AnalysisIds.CoxPh OrElse analysisId = AnalysisIds.Mmrm OrElse analysisId = AnalysisIds.Lmm) AndAlso ex.Report.HasErrors
+                    analysisId = AnalysisIds.CoxPh OrElse analysisId = AnalysisIds.Mmrm OrElse analysisId = AnalysisIds.Lmm OrElse
+                    analysisId = AnalysisIds.AalenJohansen OrElse analysisId = AnalysisIds.FineGray) AndAlso ex.Report.HasErrors
                 Dim issue = ex.Report.Issues.First(Function(item) item.Severity = SpreadsheetValidationSeverity.[Error])
                 Dim message = issue.Message
                 If issue.WorksheetRow > 0 Then
@@ -77,7 +78,8 @@ Imports System.Threading
             Catch ex As ArgumentException When analysisId = AnalysisIds.Deming OrElse analysisId = AnalysisIds.BlandAltman OrElse
                 analysisId = AnalysisIds.Kappa OrElse analysisId = AnalysisIds.LinConcordance OrElse
                 analysisId = AnalysisIds.TheilSenSimpleRegression OrElse analysisId = AnalysisIds.KendallRankCorrelation OrElse
-                analysisId = AnalysisIds.LinearModel OrElse analysisId = AnalysisIds.PoissonLog
+                analysisId = AnalysisIds.LinearModel OrElse analysisId = AnalysisIds.PoissonLog OrElse
+                analysisId = AnalysisIds.AalenJohansen OrElse analysisId = AnalysisIds.FineGray
                 Return AnalysisResultDocument.Failure(safeId,
                     New AnalysisFault(AnalysisFaultCodes.InvalidRequest, ex.Message, "request"))
             Catch ex As ArgumentException

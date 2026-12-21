@@ -15,6 +15,8 @@ const actions = Object.freeze({ BeshAnova:'method.OneWayANOVA', BeshKruskal:'met
     BeshZeroInflatedPoisson:'method.ZeroInflatedPoissonRegression',
     BeshKaplanMeier:'method.KaplanMeierPlot', BeshSurvivalLogRank:'method.LogrankTest',
     BeshCoxPh:'method.CoxRegression',
+    BeshAalenJohansen:'method.AalenJohansen',
+    BeshFineGray:'method.FineGray',
     BeshMmrm:'method.MixedModelsForRepeatedMeasuresMMRM',
     BeshLmm:'method.LinearMixedModelsLMM',
     BeshWilcoxon:'method.WilcoxonSignedRankTest', BeshRepeatedMeasures:'method.OneWayRepeatedMeasuresANOVA', BeshFriedman:'method.FriedmanTest',

@@ -4,10 +4,18 @@ Imports BESHStatNG.Excel.Common
 Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports BESHStatNG.Core.survival, BESHStatNG.survival
 Imports Microsoft.Office.Interop.Excel
+Imports System.Threading
+Imports System.Threading.Tasks
 
 Public Class Ui4KMandLogRank
+    Private ReadOnly isAalenJohansen As Boolean
+    Private ajCancellation As CancellationTokenSource
+    Private ajCloseAfterCancel As Boolean
+    Friend ReadOnly AalenJohansenStatusBinding As New CompetingRiskStatusBinding
+    Friend Property CompetingRiskWorksheets As CompetingRiskWorksheetBridge
 
     Sub New(analysis As String, tagn As Integer)
+        isAalenJohansen = tagn = HelpTopic.AalenJohansen
         ' This call is required by the designer.
         InitializeComponent()
 
@@ -28,7 +36,17 @@ Public Class Ui4KMandLogRank
         End With
         Me.cbXunits.SelectedIndex = 0
 
-        If Me.Tag = HelpTopic.KaplanMeierPlot Then
+        Me.TabPageAalenJohansen.Enabled = isAalenJohansen
+        If isAalenJohansen Then
+            Me.AjIdRange.ExcelConnector = AppGlobals.app
+            WindowsCompetingRiskWorkflow.SetCodeTypes(AjStatusType)
+            Me.lblCensor.Text = "Event status"
+            Me.lblGroup.Text = "Group ID (Optional)"
+            Me.lblStrata.Visible = False
+            Me.RefEdit4_StrataID.Visible = False
+            Me.TabPage_OptionsLogRank.Enabled = False
+            Me.TabPage_OptionsKM.Enabled = False
+        ElseIf Me.Tag = HelpTopic.KaplanMeierPlot Then
             Me.lblGroup.Text = "Group ID (Optional)"
             Me.lblStrata.Visible = False
             Me.RefEdit4_StrataID.Visible = False
@@ -40,6 +58,14 @@ Public Class Ui4KMandLogRank
     End Sub
 
     Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click
+        If isAalenJohansen Then
+            If ajCancellation Is Nothing Then
+                RunAalenJohansen()
+            Else
+                ajCancellation.Cancel()
+            End If
+            Return
+        End If
         Try
             Dim errText As String = String.Empty, data As DataObj
             Dim checkpoint As System.Action = Nothing, hasGroup As Boolean, hasStrata As Boolean
@@ -66,6 +92,123 @@ Public Class Ui4KMandLogRank
         Catch ex As Exception
             CoreServices.Errors.LogAndThrow(ex, False, True)
         End Try
+    End Sub
+
+    Private Sub LimitSurvivalPages(sender As Object, e As Global.System.Windows.Forms.TabControlCancelEventArgs) Handles TabMultipage.Selecting
+        If e.TabPage Is TabPageAalenJohansen Then
+            e.Cancel = Not isAalenJohansen
+        ElseIf isAalenJohansen AndAlso e.TabPage IsNot TabPage1 Then
+            e.Cancel = True
+        End If
+    End Sub
+
+    Private Sub KeepSurvivalPageInMode(sender As Object, e As Global.System.EventArgs) Handles TabMultipage.SelectedIndexChanged
+        Dim selected = TabMultipage.SelectedTab
+        If (selected Is TabPageAalenJohansen AndAlso Not isAalenJohansen) OrElse
+            (isAalenJohansen AndAlso (selected Is TabPage_OptionsLogRank OrElse selected Is TabPage_OptionsKM)) Then
+            TabMultipage.SelectedTab = TabPage1
+        End If
+    End Sub
+
+    Private Sub DiscoverAalenJohansen(sender As Object, e As Global.System.EventArgs) Handles AjDiscover.Click
+        Try
+            Dim captured = ReadAalenJohansenRanges({RefEdit2_Censor}, 0, CancellationToken.None)
+            Dim source = captured.Data.Ranges(0)
+            If source.ColumnCount <> 1 Then Throw New ArgumentException("Select one event status column.")
+            WindowsCompetingRiskWorkflow.Discover(AjStatusMap, AjStatusType, source, 0, AjHeaders.Checked, AalenJohansenStatusBinding,
+                captured.SheetIdentity)
+            AjMessage.Text = "Confirm one censor code and the cause columns to show."
+        Catch ex As Exception
+            AalenJohansenStatusBinding.Clear(AjStatusMap)
+            AjMessage.Text = ex.Message
+        End Try
+    End Sub
+
+    Private Function ReadAalenJohansenRanges(pickers As IReadOnlyList(Of Excel2007RefEdit), statusArea As Integer,
+                                            token As CancellationToken) As CompetingRiskCapture
+        If CompetingRiskWorksheets IsNot Nothing Then Return CompetingRiskWorksheets.ReadRanges(pickers, statusArea, token)
+        Return WindowsCompetingRiskWorkflow.Capture(pickers.Select(Function(picker) picker.ResolveInputRange()).ToArray(), statusArea, token)
+    End Function
+
+    Private Sub AalenJohansenStatusSettingsChanged(sender As Object, e As Global.System.EventArgs) _
+        Handles AjHeaders.CheckedChanged, AjStatusType.SelectedIndexChanged
+        If Not isAalenJohansen OrElse AalenJohansenStatusBinding.SettingEncoding Then Return
+        AalenJohansenStatusBinding.Clear(AjStatusMap)
+        AjMessage.Text = "Rediscover event status and confirm the roles."
+    End Sub
+
+    Private Async Sub RunAalenJohansen()
+        ajCancellation = New CancellationTokenSource()
+        ajCloseAfterCancel = False
+        Dim token = ajCancellation.Token
+        btCompute.Text = "Cancel"
+        Try
+            Dim pickers As New List(Of Excel2007RefEdit) From {RefEdit1_SurvivalTime, RefEdit2_Censor}
+            Dim id = -1, group = -1
+            If Not String.IsNullOrWhiteSpace(AjIdRange.Address) Then
+                id = pickers.Count
+                pickers.Add(AjIdRange)
+            End If
+            If Not String.IsNullOrWhiteSpace(RefEdit3_GroupID.Address) Then
+                group = pickers.Count
+                pickers.Add(RefEdit3_GroupID)
+            End If
+            Dim captured = ReadAalenJohansenRanges(pickers, 1, token)
+            Dim inputs = pickers.Select(Function(picker) picker.Address).ToArray()
+            Dim source = captured.Data
+            If source.Ranges.Any(Function(area) area.ColumnCount <> 1) Then
+                Throw New ArgumentException("Select one aligned worksheet column for each input role.")
+            End If
+            Dim kind = If(optWorkbook.Checked, 2, If(optWorksheet.Checked, 1, 0))
+            Dim address = If(kind = 0, If(CompetingRiskWorksheets Is Nothing, RefEditOutput.OutputAddress(), RefEditOutput.Address), Nothing)
+            Dim outputBook = If(kind = 0 AndAlso CompetingRiskWorksheets Is Nothing, RefEditOutput.ExcelWorkBook, Nothing)
+            Dim selection = RefEditOutput.Address
+            Dim current As Func(Of Boolean) =
+                Function() Not IsDisposed AndAlso Not token.IsCancellationRequested AndAlso
+                    inputs.SequenceEqual(pickers.Select(Function(picker) picker.Address), StringComparer.Ordinal) AndAlso
+                    kind = If(optWorkbook.Checked, 2, If(optWorksheet.Checked, 1, 0)) AndAlso
+                    (kind <> 0 OrElse (RefEditOutput.Address = selection AndAlso
+                     (CompetingRiskWorksheets IsNot Nothing OrElse Object.ReferenceEquals(outputBook, RefEditOutput.ExcelWorkBook))))
+            Using session = If(CompetingRiskWorksheets Is Nothing,
+                WindowsCompetingRiskWorkflow.OpenOutput(captured, Nothing, kind, address, outputBook, current),
+                CompetingRiskWorksheets.OpenOutput(captured, Nothing, kind, address, current))
+                Dim selected As SpreadsheetCellValue() = Nothing
+                AalenJohansenStatusBinding.RequireSource(AjStatusMap, source.Ranges(1), AjHeaders.Checked, captured.SheetIdentity,
+                    False, AjStatusType.SelectedIndex = 0)
+                Dim map = WindowsCompetingRiskWorkflow.ReadMap(AjStatusMap, AjStatusType.SelectedIndex = 0, False, selected)
+                Dim options = WindowsCompetingRiskWorkflow.FirstEvent(map, 0, 1, id, group, AjHeaders.Checked, AjSkipMissing.Checked, AjTimeUnit.Text)
+                TabMultipage.Enabled = False
+                AjMessage.Text = "Computing point estimates…"
+                Dim output = Await Task.Run(Function() WindowsCompetingRiskWorkflow.AalenJohansen(source, options, selected, token), token)
+                token.ThrowIfCancellationRequested()
+                AjMessage.Text = session.Publish(output)
+            End Using
+        Catch ex As OperationCanceledException
+            AjMessage.Text = "Cancelled. No pending result was written."
+        Catch ex As SpreadsheetInputValidationException
+            AjMessage.Text = WindowsCompetingRiskWorkflow.ValidationMessage(ex.Report)
+        Catch ex As Exception
+            AjMessage.Text = ex.Message
+        Finally
+            ajCancellation.Dispose()
+            ajCancellation = Nothing
+            If Not IsDisposed Then
+                TabMultipage.Enabled = True
+                btCompute.Text = "Compute"
+                If ajCloseAfterCancel Then Me.Close()
+            End If
+        End Try
+        If Not IsDisposed AndAlso TabMultipage.SelectedTab IsNot TabPageAalenJohansen Then
+            TabMultipage.SelectedTab = TabPageAalenJohansen
+        End If
+    End Sub
+
+    Private Sub CancelAalenJohansenOnClose(sender As Object, e As Global.System.Windows.Forms.FormClosingEventArgs) Handles Me.FormClosing
+        If ajCancellation IsNot Nothing Then
+            ajCloseAfterCancel = True
+            ajCancellation.Cancel()
+            e.Cancel = True
+        End If
     End Sub
 
     Private Sub RunLogrank(data As DataObj, hasGroup As Boolean, hasStrata As Boolean, checkpoint As System.Action)

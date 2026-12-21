@@ -649,6 +649,7 @@ echo ========================================================</PostBuildEvent>
   </ItemGroup>
   <ItemGroup>
     <Compile Include="src\DM\StatisticalOutputSession.vb" />
+    <Compile Include="src\DM\WindowsCompetingRiskWorkflow.vb" />
     <Compile Include="src\DM\WindowsContingencyPlotOutput.vb" />
     <Compile Include="src\UI\RatioPlotForm.vb">
       <SubType>Form</SubType>

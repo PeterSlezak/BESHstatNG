@@ -22,10 +22,10 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub Registry_CoversEveryImplementedDescriptorAndBothInputShapes()
         AnalysisHandlerRegistry.ValidateRegistrations(AnalysisCatalog.All, AnalysisHandlerRegistry.All)
-        Assert.AreEqual(102, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(106, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Select(Function(h) h.InputType).ToArray())
-        Assert.AreEqual(51, AnalysisCatalog.All.Count)
+        Assert.AreEqual(53, AnalysisCatalog.All.Count)
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
             AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.PairedTTest).Select(Function(h) h.InputType).ToArray())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
@@ -91,6 +91,29 @@ Public Class AnalysisHandlerRegistryTests
                 Dim source = CoxRanges()
                 CompareResults(SharedAnalysisApplicationService.Run(descriptor.Id, source, options),
                     SharedAnalysisApplicationService.Run(descriptor.Id, AdmitCox(source, DirectCast(options, CoxAnalysisOptions)), options), descriptor.Id)
+                Continue For
+            End If
+            If TypeOf options Is CompetingRiskWorksheetOptions Then
+                Dim source = CoxRanges()
+                source.Ranges(0).WorkbookName = "Synthetic"
+                Dim censor As New CompetingRiskStatusDefinition(SpreadsheetCellValue.NumberCell(0), "Censored")
+                Dim target As New CompetingRiskStatusDefinition(SpreadsheetCellValue.NumberCell(1), "Target")
+                Dim first As New CompetingRiskAnalysisOptions(New CompetingRiskStatusMap(censor, {target}), 0, 1)
+                Dim prepared As SpreadsheetAnalysisInput
+                If descriptor.Id = AnalysisIds.FineGray Then
+                    Dim model As New FineGrayInputOptions(first, SpreadsheetCellValue.NumberCell(1), {2})
+                    prepared = FineGrayPreparation.Prepare(source, model).Data
+                    options = New CompetingRiskWorksheetOptions(model)
+                Else
+                    prepared = CompetingRiskPreparation.Prepare(source, first).Data
+                    options = New CompetingRiskWorksheetOptions(first)
+                End If
+                Assert.IsNotNull(prepared)
+                Dim ranged = SharedAnalysisApplicationService.Run(descriptor.Id, source, options)
+                Dim admitted = SharedAnalysisApplicationService.Run(descriptor.Id, prepared, options)
+                Assert.AreEqual(AnalysisDocumentStatus.Succeeded, ranged.Document.Status)
+                Assert.AreEqual(PortableOutputCodec.WriteDocument(OutputDocument.FromResult(ranged)),
+                    PortableOutputCodec.WriteDocument(OutputDocument.FromResult(admitted)))
                 Continue For
             End If
             If TypeOf options Is SurvivalAnalysisOptions Then
@@ -202,6 +225,11 @@ Public Class AnalysisHandlerRegistryTests
     Public Sub Registry_NullOptionsPreserveAnalysisSpecificDefaults()
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         For Each descriptor As IAnalysisDescriptor In AnalysisCatalog.All
+            If TypeOf descriptor.CreateDefaultOptions() Is CompetingRiskWorksheetOptions Then
+                Assert.ThrowsException(Of ArgumentException)(
+                    Function() SharedAnalysisApplicationService.Run(descriptor.Id, CoxRanges()))
+                Continue For
+            End If
             Dim admitted As SpreadsheetAnalysisInput = If((descriptor.Id = AnalysisIds.UnpairedTTest OrElse descriptor.Id = AnalysisIds.MannWhitney), GroupedNumericRangeParser.Parse(IndependentRange(BuildRange())), grouped)
             If descriptor.InputTypes.Contains(GetType(SpreadsheetPairedRangeInput)) Then admitted = AdmitPairs(PairedRanges(BuildRange()), descriptor.CreateDefaultOptions())
             If descriptor.InputTypes.Contains(GetType(BlockedSubjectPreparation)) Then admitted = AdmitBlocks(If(descriptor.Id = AnalysisIds.CochranQ, BinaryRange(), BuildRange()))
@@ -586,8 +614,8 @@ Public Class AnalysisHandlerRegistryTests
 
     <TestMethod>
     Public Sub DocumentationOnlyMethodsCannotDispatch()
-        Assert.AreEqual(80, GeneratedMethodMetadata.All.Count)
-        Assert.AreEqual(51, AnalysisCatalog.All.Count)
+        Assert.AreEqual(82, GeneratedMethodMetadata.All.Count)
+        Assert.AreEqual(53, AnalysisCatalog.All.Count)
         Dim docsOnly As AnalysisMethodMetadata = GeneratedMethodMetadata.All.First(Function(m) m.AnalysisId Is Nothing)
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         Assert.ThrowsException(Of NotSupportedException)(

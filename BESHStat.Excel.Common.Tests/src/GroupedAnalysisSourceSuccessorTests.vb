@@ -44,7 +44,17 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim cox = GroupedAnalysisSourceSuccessor.AppendCoxEnum(survival)
         Dim mmrm = GroupedAnalysisSourceSuccessor.AppendMmrmEnum(cox)
         Dim lmm = GroupedAnalysisSourceSuccessor.AppendLmmEnum(mmrm)
-        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)), lmm)
+        Dim competingRisk = GroupedAnalysisSourceSuccessor.AppendCompetingRiskEnums(lmm)
+        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(),
+            GroupedAnalysisSourceLineage.ContractsPath)), competingRisk)
+        Const competingRiskMembers As String = "        AalenJohansen = 52" & vbLf & "        FineGray = 53" & vbLf
+        Dim competingRiskText = Encoding.UTF8.GetString(competingRisk)
+        Dim competingRiskInsertion = competingRiskText.IndexOf(competingRiskMembers, StringComparison.Ordinal)
+        Assert.IsTrue(competingRiskInsertion >= 0)
+        Assert.AreEqual(competingRiskInsertion, competingRiskText.LastIndexOf(competingRiskMembers, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(lmm, Encoding.UTF8.GetBytes(competingRiskText.Remove(competingRiskInsertion, competingRiskMembers.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendCompetingRiskEnums(mmrm))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendCompetingRiskEnums(competingRisk))
         Const lmmMember As String = "        Lmm = 51" & vbLf
         Dim lmmText = Encoding.UTF8.GetString(lmm)
         Dim lmmInsertion = lmmText.IndexOf(lmmMember, StringComparison.Ordinal)

@@ -6,6 +6,8 @@ Option Strict On
     ''' <summary>Stable, host-independent identifiers for published analyses.</summary>
     ''' <remarks>Never serialize the numeric SpreadsheetAnalysisKind enum as the feature identity.</remarks>
     Public NotInheritable Class AnalysisIds
+        Public Const AalenJohansen As String = "survival.aalen-johansen"
+        Public Const FineGray As String = "survival.fine-gray"
 
         Private Sub New()
         End Sub

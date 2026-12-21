@@ -92,6 +92,30 @@ internal static partial class GeeWorkerEntry
         return PortableOutputCodec.WriteDocument(document);
     }
 
+    private static readonly FineGrayProjectionCache CompetingRiskCache = new();
+
+    [JSExport]
+    internal static string RunCompetingRisk(string wire)
+    {
+        CompetingRiskWorkerRequest request;
+        try { request = CompetingRiskWorkerContract.Decode(wire); }
+        catch (JsonException) { return string.Empty; }
+        var entered = false;
+        var projection = false;
+        try
+        {
+            return PortableOutputCodec.WriteDocument(CompetingRiskWorkerContract.Compute(request, cache: CompetingRiskCache,
+                started: reused =>
+                {
+                    entered = true;
+                    projection = reused;
+                    if (reused) ProjectionEntered();
+                    else FitEntered();
+                }));
+        }
+        finally { if (entered && !projection) FitFinished(); }
+    }
+
     [JSExport]
     internal static string RunCox(string wire)
     {
@@ -148,6 +172,9 @@ internal static partial class GeeWorkerEntry
 
     [JSImport("fitEntered", "beshstat.gee.worker")]
     private static partial void FitEntered();
+
+    [JSImport("projectionEntered", "beshstat.gee.worker")]
+    private static partial void ProjectionEntered();
 
     [JSImport("fitFinished", "beshstat.gee.worker")]
     private static partial void FitFinished();

@@ -1,6 +1,15 @@
 # Aalen–Johansen cumulative incidence
 
-The portable point estimator is integrated. Windows and Office tabular access is scheduled for 07.10. Curve rendering is scheduled separately for 10.04.
+The portable point estimator is accepted. Its Windows and Office tabular workflows are under software-owner review in 07.10. Curve rendering is scheduled separately for 10.04.
+
+## Run the analysis
+
+- In Windows, open **Survival Analysis → Aalen–Johansen**. On **Input**, select follow-up time, **Event status**, and an optional group in `RefEdit1_SurvivalTime`, `RefEdit2_Censor` and `RefEdit3_GroupID`. Choose an output range, a new worksheet, or a new workbook. On **Aalen–Johansen**, set headers, missing-row policy, time units and an optional subject ID range. Select **Discover codes** to fill the map from the status column. Confirm the censor and select the cause columns to show. Use **Compute** to run.
+- In Office, select **Analyse → Survival Analysis → Aalen–Johansen**, choose one rectangular training range and validate it to load the columns. Assign time, event status and any ID or descriptive group. Discover or enter status codes, identify the censor and select the cause columns to show. Run, then inspect and confirm the output destination. Changing the destination keeps the computed tables.
+
+Use one kind of status code throughout. Integer and text codes are distinct. Text is case-sensitive and embedded or leading spaces are significant. The status map includes every event cause and the censor. Add a row for a known cause that happens to be absent in this sample. Choosing a display subset keeps the other events in all risk sets. If a group is selected, each group gets its own descriptive estimate. Rejected results write no tables.
+
+Rediscover codes and confirm the roles after changing the status range, header choice or code type. The same number can mean a different event in another selection. Rediscovering the same compatible selection keeps confirmed roles and manually declared absent causes.
 
 ## What the estimate means
 

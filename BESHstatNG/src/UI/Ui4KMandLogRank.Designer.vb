@@ -1,4 +1,4 @@
-﻿<Global.Microsoft.VisualBasic.CompilerServices.DesignerGenerated()> _
+<Global.Microsoft.VisualBasic.CompilerServices.DesignerGenerated()> _
 Partial Class Ui4KMandLogRank
     Inherits System.Windows.Forms.Form
 
@@ -24,6 +24,24 @@ Partial Class Ui4KMandLogRank
     Private Sub InitializeComponent()
         Dim resources As System.ComponentModel.ComponentResourceManager = New System.ComponentModel.ComponentResourceManager(GetType(Ui4KMandLogRank))
         Me.TabMultipage = New System.Windows.Forms.TabControl()
+        Me.TabPageAalenJohansen = New System.Windows.Forms.TabPage()
+        Me.AjInputGroup = New System.Windows.Forms.GroupBox()
+        Me.AjIdLabel = New System.Windows.Forms.Label()
+        Me.AjIdRange = New Global.BESHStatNG.Excel2007RefEdit()
+        Me.AjHeaders = New System.Windows.Forms.CheckBox()
+        Me.AjSkipMissing = New System.Windows.Forms.CheckBox()
+        Me.AjUnitLabel = New System.Windows.Forms.Label()
+        Me.AjTimeUnit = New System.Windows.Forms.TextBox()
+        Me.AjMapGroup = New System.Windows.Forms.GroupBox()
+        Me.AjStatusTypeLabel = New System.Windows.Forms.Label()
+        Me.AjStatusType = New System.Windows.Forms.ComboBox()
+        Me.AjDiscover = New System.Windows.Forms.Button()
+        Me.AjStatusMap = New System.Windows.Forms.DataGridView()
+        Me.AjStatusMapCode = New System.Windows.Forms.DataGridViewTextBoxColumn()
+        Me.AjStatusMapCaption = New System.Windows.Forms.DataGridViewTextBoxColumn()
+        Me.AjStatusMapCensor = New System.Windows.Forms.DataGridViewCheckBoxColumn()
+        Me.AjStatusMapDisplay = New System.Windows.Forms.DataGridViewCheckBoxColumn()
+        Me.AjMessage = New System.Windows.Forms.Label()
         Me.TabPage1 = New System.Windows.Forms.TabPage()
         Me.grpInput = New System.Windows.Forms.GroupBox()
         Me.RefEdit1_SurvivalTime = New Global.BESHStatNG.Excel2007RefEdit()
@@ -78,7 +96,163 @@ Partial Class Ui4KMandLogRank
         '
         Me.TabMultipage.Controls.Add(Me.TabPage1)
         Me.TabMultipage.Controls.Add(Me.TabPage_OptionsLogRank)
+        'TabPageAalenJohansen
+        Me.TabPageAalenJohansen.Location = New System.Drawing.Point(4, 25)
+        Me.TabPageAalenJohansen.Size = New System.Drawing.Size(457, 335)
+        Me.TabPageAalenJohansen.Name = "TabPageAalenJohansen"
+        Me.TabPageAalenJohansen.TabIndex = 5
+        Me.TabPageAalenJohansen.AccessibleName = "Aalen–Johansen"
+        Me.TabPageAalenJohansen.Text = "Aalen–Johansen"
+        Me.TabPageAalenJohansen.UseVisualStyleBackColor = True
+        'AjInputGroup
+        Me.AjInputGroup.Location = New System.Drawing.Point(8, 6)
+        Me.AjInputGroup.Size = New System.Drawing.Size(430, 78)
+        Me.AjInputGroup.Name = "AjInputGroup"
+        Me.AjInputGroup.TabIndex = 0
+        Me.AjInputGroup.AccessibleName = "First-event records"
+        Me.AjInputGroup.Text = "First-event records"
+        Me.AjInputGroup.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
+        'AjIdLabel
+        Me.AjIdLabel.Location = New System.Drawing.Point(8, 20)
+        Me.AjIdLabel.Size = New System.Drawing.Size(90, 20)
+        Me.AjIdLabel.Name = "AjIdLabel"
+        Me.AjIdLabel.TabIndex = 0
+        Me.AjIdLabel.AccessibleName = "Subject ID"
+        Me.AjIdLabel.Text = "Subject ID"
+        Me.AjIdLabel.TabStop = False
+        Me.AjIdLabel.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
+        'AjIdRange
+        Me.AjIdRange.Location = New System.Drawing.Point(100, 18)
+        Me.AjIdRange.Size = New System.Drawing.Size(316, 24)
+        Me.AjIdRange.Name = "AjIdRange"
+        Me.AjIdRange.TabIndex = 1
+        Me.AjIdRange.AccessibleName = "Optional subject ID range"
+        Me.AjIdRange.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
+        'AjHeaders
+        Me.AjHeaders.Location = New System.Drawing.Point(8, 48)
+        Me.AjHeaders.Size = New System.Drawing.Size(100, 21)
+        Me.AjHeaders.Name = "AjHeaders"
+        Me.AjHeaders.TabIndex = 2
+        Me.AjHeaders.AccessibleName = "Headers"
+        Me.AjHeaders.Text = "Headers"
+        Me.AjHeaders.Checked = True
+        'AjSkipMissing
+        Me.AjSkipMissing.Location = New System.Drawing.Point(113, 48)
+        Me.AjSkipMissing.Size = New System.Drawing.Size(138, 21)
+        Me.AjSkipMissing.Name = "AjSkipMissing"
+        Me.AjSkipMissing.TabIndex = 3
+        Me.AjSkipMissing.AccessibleName = "Skip missing rows"
+        Me.AjSkipMissing.Text = "Skip missing"
+        Me.AjSkipMissing.Checked = True
+        'AjUnitLabel
+        Me.AjUnitLabel.Location = New System.Drawing.Point(255, 49)
+        Me.AjUnitLabel.Size = New System.Drawing.Size(65, 21)
+        Me.AjUnitLabel.Name = "AjUnitLabel"
+        Me.AjUnitLabel.TabIndex = 4
+        Me.AjUnitLabel.AccessibleName = "Time unit"
+        Me.AjUnitLabel.Text = "Units"
+        Me.AjUnitLabel.TabStop = False
+        Me.AjUnitLabel.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
+        'AjTimeUnit
+        Me.AjTimeUnit.Location = New System.Drawing.Point(324, 47)
+        Me.AjTimeUnit.Size = New System.Drawing.Size(93, 24)
+        Me.AjTimeUnit.Name = "AjTimeUnit"
+        Me.AjTimeUnit.TabIndex = 5
+        Me.AjTimeUnit.AccessibleName = "Time unit"
+        Me.AjTimeUnit.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
+        Me.AjTimeUnit.Text = "input units"
+        Me.AjTimeUnit.MaxLength = 64
+        'AjMapGroup
+        Me.AjMapGroup.Location = New System.Drawing.Point(8, 90)
+        Me.AjMapGroup.Size = New System.Drawing.Size(430, 199)
+        Me.AjMapGroup.Name = "AjMapGroup"
+        Me.AjMapGroup.TabIndex = 1
+        Me.AjMapGroup.AccessibleName = "Status map"
+        Me.AjMapGroup.Text = "Status map"
+        Me.AjMapGroup.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
+        'AjStatusTypeLabel
+        Me.AjStatusTypeLabel.Location = New System.Drawing.Point(8, 23)
+        Me.AjStatusTypeLabel.Size = New System.Drawing.Size(75, 20)
+        Me.AjStatusTypeLabel.Name = "AjStatusTypeLabel"
+        Me.AjStatusTypeLabel.TabIndex = 0
+        Me.AjStatusTypeLabel.AccessibleName = "Code type"
+        Me.AjStatusTypeLabel.Text = "Code type"
+        Me.AjStatusTypeLabel.TabStop = False
+        Me.AjStatusTypeLabel.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
+        'AjStatusType
+        Me.AjStatusType.Location = New System.Drawing.Point(86, 20)
+        Me.AjStatusType.Size = New System.Drawing.Size(118, 25)
+        Me.AjStatusType.Name = "AjStatusType"
+        Me.AjStatusType.TabIndex = 1
+        Me.AjStatusType.AccessibleName = "Status code type"
+        Me.AjStatusType.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
+        Me.AjStatusType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        'AjDiscover
+        Me.AjDiscover.Location = New System.Drawing.Point(217, 19)
+        Me.AjDiscover.Size = New System.Drawing.Size(151, 27)
+        Me.AjDiscover.Name = "AjDiscover"
+        Me.AjDiscover.TabIndex = 2
+        Me.AjDiscover.AccessibleName = "Discover status codes"
+        Me.AjDiscover.Text = "Discover codes"
+        'AjStatusMap
+        Me.AjStatusMap.Location = New System.Drawing.Point(8, 53)
+        Me.AjStatusMap.Size = New System.Drawing.Size(412, 135)
+        Me.AjStatusMap.Name = "AjStatusMap"
+        Me.AjStatusMap.TabIndex = 3
+        Me.AjStatusMap.AccessibleName = "Censor and event codes"
+        Me.AjStatusMap.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
+        Me.AjStatusMap.AutoGenerateColumns = False
+        Me.AjStatusMap.AllowUserToResizeRows = False
+        Me.AjStatusMap.RowHeadersVisible = False
+        Me.AjStatusMap.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.None
+        'AjStatusMapCode
+        Me.AjStatusMapCode.HeaderText = "Code"
+        Me.AjStatusMapCode.Name = "AjStatusMapCode"
+        Me.AjStatusMapCode.Width = 57
+        Me.AjStatusMapCode.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable
+        'AjStatusMapCaption
+        Me.AjStatusMapCaption.HeaderText = "Label"
+        Me.AjStatusMapCaption.Name = "AjStatusMapCaption"
+        Me.AjStatusMapCaption.Width = 112
+        Me.AjStatusMapCaption.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable
+        'AjStatusMapCensor
+        Me.AjStatusMapCensor.HeaderText = "Censor"
+        Me.AjStatusMapCensor.Name = "AjStatusMapCensor"
+        Me.AjStatusMapCensor.Width = 53
+        Me.AjStatusMapCensor.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable
+        'AjStatusMapDisplay
+        Me.AjStatusMapDisplay.HeaderText = "Show CIF"
+        Me.AjStatusMapDisplay.Name = "AjStatusMapDisplay"
+        Me.AjStatusMapDisplay.Width = 66
+        Me.AjStatusMapDisplay.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable
+        'AjMessage
+        Me.AjMessage.Location = New System.Drawing.Point(8, 295)
+        Me.AjMessage.Size = New System.Drawing.Size(430, 32)
+        Me.AjMessage.Name = "AjMessage"
+        Me.AjMessage.TabIndex = 2
+        Me.AjMessage.AccessibleName = "Point estimates only. Confirm one censor and at least one display cause."
+        Me.AjMessage.Text = "Point estimates only. Confirm one censor and at least one display cause."
+        Me.AjMessage.TabStop = False
+        Me.AjMessage.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
+        Me.TabPageAalenJohansen.Controls.Add(Me.AjInputGroup)
+        Me.AjInputGroup.Controls.Add(Me.AjIdLabel)
+        Me.AjInputGroup.Controls.Add(Me.AjIdRange)
+        Me.AjInputGroup.Controls.Add(Me.AjHeaders)
+        Me.AjInputGroup.Controls.Add(Me.AjSkipMissing)
+        Me.AjInputGroup.Controls.Add(Me.AjUnitLabel)
+        Me.AjInputGroup.Controls.Add(Me.AjTimeUnit)
+        Me.TabPageAalenJohansen.Controls.Add(Me.AjMapGroup)
+        Me.AjMapGroup.Controls.Add(Me.AjStatusTypeLabel)
+        Me.AjMapGroup.Controls.Add(Me.AjStatusType)
+        Me.AjMapGroup.Controls.Add(Me.AjDiscover)
+        Me.AjMapGroup.Controls.Add(Me.AjStatusMap)
+        Me.AjStatusMap.Columns.Add(Me.AjStatusMapCode)
+        Me.AjStatusMap.Columns.Add(Me.AjStatusMapCaption)
+        Me.AjStatusMap.Columns.Add(Me.AjStatusMapCensor)
+        Me.AjStatusMap.Columns.Add(Me.AjStatusMapDisplay)
+        Me.TabPageAalenJohansen.Controls.Add(Me.AjMessage)
         Me.TabMultipage.Controls.Add(Me.TabPage_OptionsKM)
+        Me.TabMultipage.Controls.Add(Me.TabPageAalenJohansen)
         Me.TabMultipage.Location = New System.Drawing.Point(12, 12)
         Me.TabMultipage.Name = "TabMultipage"
         Me.TabMultipage.SelectedIndex = 0
@@ -608,4 +782,22 @@ Partial Class Ui4KMandLogRank
     Friend WithEvents spinBtnAlpha As Windows.Forms.NumericUpDown
     Friend WithEvents lblAlpha As Windows.Forms.Label
     'Friend WithEvents RefEdit1_StrataID As Excel2007RefEdit
+    Friend WithEvents TabPageAalenJohansen As System.Windows.Forms.TabPage
+    Friend WithEvents AjInputGroup As System.Windows.Forms.GroupBox
+    Friend WithEvents AjIdLabel As System.Windows.Forms.Label
+    Friend WithEvents AjIdRange As Global.BESHStatNG.Excel2007RefEdit
+    Friend WithEvents AjHeaders As System.Windows.Forms.CheckBox
+    Friend WithEvents AjSkipMissing As System.Windows.Forms.CheckBox
+    Friend WithEvents AjUnitLabel As System.Windows.Forms.Label
+    Friend WithEvents AjTimeUnit As System.Windows.Forms.TextBox
+    Friend WithEvents AjMapGroup As System.Windows.Forms.GroupBox
+    Friend WithEvents AjStatusTypeLabel As System.Windows.Forms.Label
+    Friend WithEvents AjStatusType As System.Windows.Forms.ComboBox
+    Friend WithEvents AjDiscover As System.Windows.Forms.Button
+    Friend WithEvents AjStatusMap As System.Windows.Forms.DataGridView
+    Friend WithEvents AjStatusMapCode As System.Windows.Forms.DataGridViewTextBoxColumn
+    Friend WithEvents AjStatusMapCaption As System.Windows.Forms.DataGridViewTextBoxColumn
+    Friend WithEvents AjStatusMapCensor As System.Windows.Forms.DataGridViewCheckBoxColumn
+    Friend WithEvents AjStatusMapDisplay As System.Windows.Forms.DataGridViewCheckBoxColumn
+    Friend WithEvents AjMessage As System.Windows.Forms.Label
 End Class

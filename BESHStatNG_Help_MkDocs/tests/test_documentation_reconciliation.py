@@ -18,7 +18,7 @@ class DocumentationReconciliationTests(unittest.TestCase):
     def test_inventory_covers_current_method_route_and_export_contracts(self):
         self.assertEqual([], audit.validate(self.inventory))
         coverage = self.inventory['coverage']
-        self.assertEqual((76, 79, 84, 274, 1006), tuple(coverage[k] for k in (
+        self.assertEqual((78, 81, 86, 274, 1006), tuple(coverage[k] for k in (
             'methods', 'help_routes', 'ribbon_button_occurrences', 'exports', 'declared_arguments')))
         backlog = json.loads(audit.BACKLOG.read_text(encoding='utf-8'))
         self.assertEqual({x['id'] for x in self.inventory['items'] if x['status'] in {
