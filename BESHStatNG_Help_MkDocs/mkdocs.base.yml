@@ -84,6 +84,7 @@ nav:
     - Kaplan-Meier Plot: methods/kaplan-meier-plot.md
     - Logrank Test: methods/logrank-test.md
     - Cox Regression: methods/cox-regression.md
+    - Aalen–Johansen cumulative incidence: methods/aalen-johansen.md
   - Regression:
     - Multiple Linear Regression (LM): methods/multiple-linear-regression-lm.md
     - Regression predictions and diagnostics in Office: methods/regression-diagnostics-office.md
