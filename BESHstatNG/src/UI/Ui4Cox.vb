@@ -45,6 +45,7 @@ Public Class Ui4Cox
         Me.Tag = tagn
         Me.btInterrupt.Enabled = False
         Me.tbEps.Text = FormatUiDouble(0.000001)
+        FgProfileRange.ExcelConnector = AppGlobals.app
 
         ' Add any initialization after the InitializeComponent() call.
         Me.TabControl1.Anchor = Windows.Forms.AnchorStyles.Left Or
@@ -121,22 +122,24 @@ Public Class Ui4Cox
             lbStrata.Enabled = False
             btAddStrata.Enabled = False
             btRemoveStrata.Enabled = False
-            TabPage3.Enabled = False
             tbInitValues.Enabled = False
             lblInitValues.Enabled = False
             btnPoly.Enabled = False
             spinBtnPoly.Enabled = False
             btn2Interactions.Enabled = False
             btnCustomInteraction.Enabled = False
-            FgProfileRange.ExcelConnector = AppGlobals.app
             WindowsCompetingRiskWorkflow.SetCodeTypes(FgStatusType)
+            Me.TabPage3_Options.Parent = Nothing
+        Else
+            Me.TabPageFineGray.Parent = Nothing
         End If
+
         Me.WireHelp(Me.btnHelp)
     End Sub
 
     Private Sub btCalculate_Click(sender As Object, e As System.EventArgs) Handles btCalculate.Click
         If isFineGray Then
-            If fgCancellation Is Nothing Then RunFineGray()
+            If fgCancellation Is Nothing Then WindowsCompetingRiskWorkflow.StartOnFormThread(Me, AddressOf RunFineGray)
             Return
         End If
         Dim inputOperation As WindowsImportOperation = Nothing

@@ -47,7 +47,8 @@ Public Class ExcelDnaDataImporter
     ''' workbook; this operation never activates or opens a workbook.</summary>
     Friend Shared Function PrepareImports(references As String(), physicalRows As Boolean(), book As Workbook,
                                          Optional alignWholeColumns As Boolean = False,
-                                         Optional checkpoint As System.Action = Nothing) As WindowsImportOperation
+                                         Optional checkpoint As System.Action = Nothing,
+                                         Optional cancellation As System.Threading.CancellationToken = Nothing) As WindowsImportOperation
         Try
         Dim timer = System.Diagnostics.Stopwatch.StartNew()
         Dim elapsed As Func(Of Double) = Function() timer.Elapsed.TotalMilliseconds
@@ -58,14 +59,15 @@ Public Class ExcelDnaDataImporter
         checkpoint?.Invoke()
         Dim bookName = book.Name, sheets(references.Length - 1) As Worksheet, sheetNames(references.Length - 1) As String
         Dim columns(references.Length - 1)() As String
-        Dim minimum As New InputAcquisitionBudget(elapsedMilliseconds:=elapsed)
+        Dim limits = InputSizeLimits.NativeWorksheet
+        Dim minimum As New InputAcquisitionBudget(limits, elapsedMilliseconds:=elapsed)
         For index = 0 To references.Length - 1
             Dim parsedAreas=WindowsInputRanges.Areas(references(index)), expressions=WindowsInputRanges.AreaExpressions(references(index))
             Dim syntax As New List(Of Boolean)
             For areaIndex=0 To parsedAreas.Length-1
                 Dim area=parsedAreas(areaIndex)
                 For column = area.StartColumn To area.EndColumn
-                    minimum.AddRange(1, 1) 'Reject wide requests before expanding columns or calling Find.
+                    minimum.AddRange(1, 1)
                     syntax.Add(WindowsInputRanges.IsWholeColumnSyntax(expressions(areaIndex)))
                 Next
             Next
@@ -98,7 +100,7 @@ Public Class ExcelDnaDataImporter
                 verify()
                 ExcelDnaSharedApplicationAdapter.VerifyReference(expected, ExcelDnaSharedApplicationAdapter.ToRangeReference(area))
                 Return occupied
-            End Function, alignWholeColumns, elapsed)
+            End Function, alignWholeColumns, elapsed, limits)
         Dim ranges(planned.Length - 1)() As Range, identities(planned.Length - 1)() As SpreadsheetRangeReference
         For index = 0 To planned.Length - 1
             Dim selectedSheet = sheets(index)
@@ -115,17 +117,19 @@ Public Class ExcelDnaDataImporter
             Next
             Dim table As CoreDataTable
             If physicalRows(index) Then
-                table = ImportPhysicalSelection(references(index), planned(index), Function(selected) AcquireRangeSetData(ranges(index)))
+                table = ImportPhysicalSelection(references(index), planned(index), Function(selected)
+                    Return ExcelDnaSharedApplicationAdapter.ToRangeSetData(ranges(index), limits, cancellation)
+                End Function)
             Else
                 table = ImportLegacySelection(references(index), planned(index), sheets(index).Name,
-                    Function(column, row) ranges(index)(column).Cells.Item(row, 1).Value, verify, elapsed)
+                    Function(column, row) ranges(index)(column).Cells.Item(row, 1).Value, verify, elapsed, limits)
             End If
             verify()
             For col = 0 To ranges(index).Length - 1
                 ExcelDnaSharedApplicationAdapter.VerifyReference(identities(index)(col), ExcelDnaSharedApplicationAdapter.ToRangeReference(ranges(index)(col)))
             Next
             Return table
-        End Function, verify, planned, elapsed)
+        End Function, verify, planned, elapsed, limits)
         Catch ex As Runtime.InteropServices.COMException
             Throw New ArgumentException("The selected input workbook or worksheet could not be verified; select the ranges again.", ex)
         End Try
@@ -136,12 +140,12 @@ Public Class ExcelDnaDataImporter
     Friend Shared Function PlanImportSelections(selections As String()(), physicalRows As Boolean(),
                                                lastOccupied As Func(Of Integer, String, Integer),
                                                Optional alignWholeColumns As Boolean = False,
-                                               Optional elapsedMilliseconds As Func(Of Double) = Nothing) As String()()
+                                               Optional elapsedMilliseconds As Func(Of Double) = Nothing, Optional limits As InputSizeLimits = Nothing) As String()()
         If selections Is Nothing OrElse physicalRows Is Nothing OrElse selections.Length = 0 OrElse selections.Length <> physicalRows.Length Then Throw New ArgumentException("Input roles and row policies are required.")
         If lastOccupied Is Nothing Then Throw New ArgumentNullException(NameOf(lastOccupied))
         Dim timer = System.Diagnostics.Stopwatch.StartNew()
         Dim elapsed = If(elapsedMilliseconds, Function() timer.Elapsed.TotalMilliseconds)
-        Dim minimum As New InputAcquisitionBudget(elapsedMilliseconds:=elapsed)
+        Dim minimum As New InputAcquisitionBudget(limits, elapsedMilliseconds:=elapsed)
         Dim result(selections.Length - 1)() As String
         For Each selection In selections
             If selection Is Nothing OrElse selection.Length = 0 Then Throw New ArgumentException("Select at least one input column.")
@@ -165,7 +169,7 @@ Public Class ExcelDnaDataImporter
             Next
             common = Math.Max(common, occupied(index))
         Next
-        Dim budget As New InputAcquisitionBudget(elapsedMilliseconds:=elapsed)
+        Dim budget As New InputAcquisitionBudget(limits, elapsedMilliseconds:=elapsed)
         For index = 0 To selections.Length - 1
             Dim occupiedRow = If(alignWholeColumns, common, occupied(index))
             Dim bounded = WindowsInputRanges.BoundColumns(selections(index), Function(a) occupiedRow)
@@ -192,11 +196,11 @@ Public Class ExcelDnaDataImporter
 
     Friend Shared Function ImportLegacySelection(original As String, addresses As IReadOnlyList(Of String), worksheetName As String,
                                                 readValue As Func(Of Integer, Integer, Object), Optional checkpoint As System.Action = Nothing,
-                                                Optional elapsedMilliseconds As Func(Of Double) = Nothing) As CoreDataTable
+                                                Optional elapsedMilliseconds As Func(Of Double) = Nothing, Optional limits As InputSizeLimits = Nothing) As CoreDataTable
         If addresses Is Nothing OrElse addresses.Count = 0 Then Throw New ArgumentException("Select at least one input column.")
         If readValue Is Nothing Then Throw New ArgumentNullException(NameOf(readValue))
         Dim parsed = addresses.Select(Function(a) WindowsInputRanges.Areas(a, worksheetName)(0)).ToArray()
-        Dim budget As New InputAcquisitionBudget(elapsedMilliseconds:=elapsedMilliseconds), nRows = parsed(0).RowCount
+        Dim budget As New InputAcquisitionBudget(limits, elapsedMilliseconds:=elapsedMilliseconds), nRows = parsed(0).RowCount
         For Each area In parsed
             If area.ColumnCount <> 1 OrElse area.RowCount <> nRows Then Throw New ArgumentException("Legacy import requires equal positional row counts.")
             budget.AddRange(area.RowCount, area.ColumnCount)
@@ -247,7 +251,7 @@ Public Class ExcelDnaDataImporter
         If selected.Length = 0 OrElse selected.Any(Function(a) String.IsNullOrWhiteSpace(a)) Then Throw New ArgumentException("Selected area addresses are required.")
         Dim snapshots = acquire(Array.AsReadOnly(selected))
         Dim joined = Global.BESHStatNG.Excel.Common.SpreadsheetSelectionTransport.JoinColumns(snapshots,
-            Global.BESHStatNG.Excel.Common.SpreadsheetAreaAlignment.PhysicalIntersection)
+            Global.BESHStatNG.Excel.Common.SpreadsheetAreaAlignment.PhysicalIntersection, InputSizeLimits.NativeWorksheet)
         If Not joined.Success Then Throw New Global.BESHStatNG.Excel.Common.SpreadsheetInputValidationException(joined.Validation)
         Dim frame = joined.Data
         Dim names = PhysicalColumnNames(frame)
@@ -355,12 +359,12 @@ Friend NotInheritable Class WindowsImportOperation
     End Class
 
     Friend Sub New(count As Integer, acquireTable As Func(Of Integer, CoreDataTable), checkpoint As System.Action,
-                   Optional plannedSelections As String()() = Nothing, Optional elapsedMilliseconds As Func(Of Double) = Nothing)
+                   Optional plannedSelections As String()() = Nothing, Optional elapsedMilliseconds As Func(Of Double) = Nothing, Optional limits As InputSizeLimits = Nothing)
         If count < 1 Then Throw New ArgumentOutOfRangeException(NameOf(count))
         If acquireTable Is Nothing Then Throw New ArgumentNullException(NameOf(acquireTable))
         Me.acquireTable = acquireTable
         Me.checkpoint = checkpoint
-        budget = New InputAcquisitionBudget(elapsedMilliseconds:=elapsedMilliseconds)
+        budget = New InputAcquisitionBudget(limits, elapsedMilliseconds:=elapsedMilliseconds)
         consumed = New Boolean(count - 1) {}
         importedRoles = New ImportedRole(count - 1) {}
         If plannedSelections IsNot Nothing Then

@@ -92,12 +92,12 @@ Friend NotInheritable Class WindowsPlotInputPlan
                     value = ExcelDnaDataImporter.ImportFromBook(reference.QualifiedAddress, True, books(index)).ObjectMatrix
                 Else
                     'Keep Value: these plot consumers accept DateTime axis values.
-                    value = bounded.Value(InteropExcel.XlRangeValueDataType.xlRangeValueDefault)
+                    value = ReadWorksheetValues(bounded, reference, ensureCurrent)
                 End If
                 ensureCurrent()
                 ExcelDnaSharedApplicationAdapter.VerifyReference(reference, ExcelDnaSharedApplicationAdapter.ToRangeReference(bounded))
                 Return value
-            End Function, ensureCurrent, adjacentHeaders:=adjacentHeaders, allowCrossOwnerGroups:=allowCrossOwnerGroups,
+            End Function, ensureCurrent, limits:=InputSizeLimits.NativeWorksheet, adjacentHeaders:=adjacentHeaders, allowCrossOwnerGroups:=allowCrossOwnerGroups,
             validateEffective:=Sub(index, reference)
                                    ensureCurrent()
                                    Dim bounded As InteropExcel.Range = sheets(index).Range(reference.Address)
@@ -172,7 +172,7 @@ Friend NotInheritable Class WindowsPlotInputPlan
                 reference.Address = ExcelDnaSharedApplicationAdapter.BoundedCoordinateAddress(firstRow, reference.StartColumn, reference.RowCount, reference.ColumnCount)
                 acquisitionBudget.AddRange(reference.RowCount, reference.ColumnCount)
                 Dim maximum As Long = Math.Min(10000L, If(limits Is Nothing, 10000L, CLng(limits.MaxChunkCells)))
-                If CLng(reference.RowCount) * reference.ColumnCount > maximum Then Throw New ArgumentException("Windows plot input exceeds the permitted unchunked read size. Select smaller ranges.")
+                If limits IsNot InputSizeLimits.NativeWorksheet AndAlso CLng(reference.RowCount) * reference.ColumnCount > maximum Then Throw New ArgumentException("Windows plot input exceeds the permitted unchunked read size. Select smaller ranges.")
                 planned(index) = reference
             Next
         Next
@@ -201,6 +201,35 @@ Friend NotInheritable Class WindowsPlotInputPlan
             acquisitionBudget.Checkpoint()
         Next
         Return New WindowsPlotInputPlan(allReferences.ToArray(), reader, current, acquisitionBudget, readerIndices.ToArray(), headerIndices)
+    End Function
+
+    Private Shared Function ReadWorksheetValues(source As InteropExcel.Range, reference As SpreadsheetRangeReference,
+                                                ensureCurrent As Action) As Object
+        If CLng(reference.RowCount) * reference.ColumnCount <= InputSizeLimits.NativeWorksheet.MaxChunkCells Then
+            Return source.Value(InteropExcel.XlRangeValueDataType.xlRangeValueDefault)
+        End If
+        Dim values(reference.RowCount - 1, reference.ColumnCount - 1) As Object
+        For Each part In ExcelDnaSharedApplicationAdapter.WorksheetBlocks(reference)
+            ensureCurrent()
+            Dim block As InteropExcel.Range = source.Worksheet.Range(part.Address)
+            ExcelDnaSharedApplicationAdapter.VerifyReference(part, ExcelDnaSharedApplicationAdapter.ToRangeReference(block))
+            Dim raw = block.Value(InteropExcel.XlRangeValueDataType.xlRangeValueDefault)
+            Dim offset = part.StartRow - reference.StartRow
+            If part.RowCount = 1 AndAlso part.ColumnCount = 1 Then
+                values(offset, 0) = raw
+            Else
+                Dim matrix = DirectCast(raw, Array)
+                If matrix.Rank <> 2 OrElse matrix.GetLength(0) <> part.RowCount OrElse matrix.GetLength(1) <> part.ColumnCount Then
+                    Throw New ArgumentException("The selected plot input changed during acquisition.")
+                End If
+                For row = 0 To part.RowCount - 1
+                    For column = 0 To part.ColumnCount - 1
+                        values(offset + row, column) = matrix.GetValue(row + matrix.GetLowerBound(0), column + matrix.GetLowerBound(1))
+                    Next
+                Next
+            End If
+        Next
+        Return values
     End Function
 
     Private Shared Function CopyReference(reference As SpreadsheetRangeReference) As SpreadsheetRangeReference

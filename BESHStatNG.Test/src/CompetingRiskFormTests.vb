@@ -117,7 +117,7 @@ Public Class CompetingRiskFormTests
                     form.FgProfileRange.Address = "Profiles"
                     form.FgHorizons.Text = "2 4 5"
                     workbook.BeginScenario("worksheet")
-                    form.btCalculate.PerformClick()
+                    ClickWithoutContext(AddressOf form.btCalculate.PerformClick)
                     PumpUntil(Function() form.btCalculate.Enabled)
                     Dim firstFit = form.CompletedFineGrayFit
                     Assert.IsNotNull(firstFit, form.FgMessage.Text)
@@ -158,6 +158,137 @@ Public Class CompetingRiskFormTests
             End Sub)
     End Sub
 
+    Private Shared Sub ClickWithoutContext(click As Action)
+        Dim previous = SynchronizationContext.Current
+        Try
+            SynchronizationContext.SetSynchronizationContext(Nothing)
+            click.Invoke()
+            Assert.IsNull(SynchronizationContext.Current, "The host context must be restored immediately.")
+        Finally
+            SynchronizationContext.SetSynchronizationContext(previous)
+        End Try
+    End Sub
+
+    <TestMethod>
+    Public Sub GroupedNumericAalenJohansenResumesOnOwnerWithoutHostContext()
+        Sta(Sub()
+                Dim cells(238, 2) As Object
+                cells(0, 0) = "survt"
+                cells(0, 1) = "status"
+                cells(0, 2) = "clinic"
+                For row = 1 To 238
+                    Dim clinic = If(row <= 119, 1, 2)
+                    Dim visit = 1 + (row - 1) Mod 119
+                    cells(row, 0) = CDbl(visit)
+                    cells(row, 1) = If(visit <= clinic, 1.0, 0.0)
+                    cells(row, 2) = CDbl(clinic)
+                Next
+                Dim workbook As New SyntheticCompetingRiskWorkbook(cells)
+                Using form As New Ui4KMandLogRank("Aalen–Johansen", HelpTopic.AalenJohansen)
+                    SetOffscreen(form)
+                    form.CompetingRiskWorksheets = workbook.Bridge
+                    form.Show()
+                    form.RefEdit1_SurvivalTime.Address = "survt"
+                    form.RefEdit2_Censor.Address = "status"
+                    form.RefEdit3_GroupID.Address = "clinic"
+                    form.optWorksheet.Checked = True
+                    form.AjHeaders.Checked = True
+                    form.AjSkipMissing.Checked = True
+                    form.TabMultipage.SelectedTab = form.TabPageAalenJohansen
+                    form.AjDiscover.PerformClick()
+                    For Each item As DataGridViewRow In form.AjStatusMap.Rows
+                        If item.IsNewRow Then Continue For
+                        item.Cells(2).Value = CStr(item.Cells(0).Value) = "0"
+                        item.Cells(3).Value = CStr(item.Cells(0).Value) = "1"
+                    Next
+                    workbook.BeginScenario("worksheet")
+                    ClickWithoutContext(AddressOf form.btCompute.PerformClick)
+                    PumpUntil(Function() form.btCompute.Text <> "Cancel")
+                    Assert.IsTrue(form.TabMultipage.Enabled)
+                    Assert.AreEqual(1, workbook.Creations, form.AjMessage.Text)
+                    Assert.AreEqual(4, workbook.Blocks.Count, form.AjMessage.Text)
+                    Dim audit = workbook.Values("competing-risk-incidence")
+                    Assert.AreEqual(239, audit.GetLength(0))
+                    Dim final = {CDbl(audit(119, 9)), CDbl(audit(238, 9))}
+                    Assert.AreEqual(1.0 / 119, final.Min(), 1.0E-12)
+                    Assert.AreEqual(2.0 / 119, final.Max(), 1.0E-12)
+                    workbook.BeginScenario("publish-error")
+                    ClickWithoutContext(AddressOf form.btCompute.PerformClick)
+                    PumpUntil(Function() form.btCompute.Text <> "Cancel")
+                    Assert.IsTrue(form.TabMultipage.Enabled)
+                    Assert.AreEqual(0, workbook.Creations)
+                    Assert.AreEqual(0, workbook.Blocks.Count)
+                    StringAssert.Contains(form.AjMessage.Text, "Synthetic destination error")
+                End Using
+            End Sub)
+    End Sub
+
+    <TestMethod>
+    Public Sub NativeWholeColumnsKeepPhysicalRowsAndCoverEveryTransfer()
+        Dim references = (New String() {"D", "C", "B"}).Select(Function(letter)
+            Return SpreadsheetRangeReference.FromAddress(letter & "1:" & letter & "1048576", "cox2", "Book")
+        End Function).ToArray()
+        Dim selections = New String() {"'cox2'!$D:$D", "'cox2'!$C:$C", "'cox2'!$B:$B"}
+        Dim aj = Ui4KMandLogRank.OrderedSurvivalReference(selections, "Book")
+        Dim characterColumns As Integer
+        Dim km = Ui4KMandLogRank.BuildSurvivalInputReference(selections(0), selections(1), selections(2), "", "Book", characterColumns)
+        For Each reference In {aj, km}
+            Dim columns = WindowsInputRanges.Columns(reference).Select(Function(col)
+                Return WindowsInputRanges.LocalColumnSelection(col, 1048576, 16384, True)
+            End Function).ToArray()
+            Dim aligned = ExcelDnaDataImporter.PlanImportSelections({columns}, {True},
+                Function(index, address) If(address = "D:D", 239, 238), limits:=InputSizeLimits.NativeWorksheet)
+            Assert.IsTrue(aligned(0).All(Function(address) address.EndsWith("239", StringComparison.Ordinal)))
+        Next
+        Dim budget As New InputAcquisitionBudget(InputSizeLimits.NativeWorksheet)
+        For i = 1 To 65
+            budget.AddRange(1048576, 1)
+        Next
+        Assert.AreEqual(65L * 1048576, budget.TotalCells)
+        Dim planned = ExcelDnaDataImporter.PlanImportSelections({New String() {"D:D", "C:C", "B:B"}},
+            {True}, Function(index, address) 1048576, limits:=InputSizeLimits.NativeWorksheet)
+        CollectionAssert.AreEqual({"D1:D1048576", "C1:C1048576", "B1:B1048576"}, planned(0))
+        For Each area In references
+            Dim nextRow = 1
+            For Each part In ExcelDnaSharedApplicationAdapter.WorksheetBlocks(area)
+                Assert.AreEqual(area.StartColumn, part.StartColumn)
+                Assert.AreEqual(nextRow, part.StartRow)
+                Assert.IsTrue(part.RowCount > 0 AndAlso part.RowCount <= InputSizeLimits.NativeWorksheet.MaxChunkCells)
+                nextRow += part.RowCount
+            Next
+            Assert.AreEqual(1048577, nextRow)
+        Next
+        Dim bounded As New InputAcquisitionBudget()
+        Assert.ThrowsException(Of SpreadsheetInputValidationException)(Sub() bounded.AddRange(1048576, 1))
+    End Sub
+
+    <TestMethod>
+    Public Sub NativePreparationOverOneHundredThousandCellsKeepsAllObservations()
+        Dim cells(33334, 2) As Object
+        cells(0, 0) = "Time"
+        cells(0, 1) = "Status"
+        cells(0, 2) = "Clinic"
+        For row = 1 To 33334
+            cells(row, 0) = 1.0
+            cells(row, 1) = If(row = 33334, 1.0, 0.0)
+            cells(row, 2) = 1.0
+        Next
+        Dim captured = RangeSet(cells)
+        Dim addresses = captured.Ranges.Select(Function(area) area.Address).ToArray()
+        Dim operation As New WindowsImportOperation(1, Function(role)
+            Return ExcelDnaDataImporter.ImportPhysicalSelection(String.Join(",", addresses), addresses, Function(selection) captured)
+        End Function, Nothing, {addresses}, limits:=InputSizeLimits.NativeWorksheet)
+        Dim source = Ui4KMandLogRank.SurvivalSourceAreas(operation)
+        Assert.IsTrue(WindowsCompetingRiskWorkflow.SameTraining(captured, source))
+        Dim options = WindowsCompetingRiskWorkflow.FirstEvent(StatusMap(), 0, 1, -1, 2, True, True, "days")
+        Assert.IsFalse(CompetingRiskPreparation.Prepare(source, options).Success)
+        Dim output = WindowsCompetingRiskWorkflow.AalenJohansen(source, options,
+            {SpreadsheetCellValue.NumberCell(1)}, CancellationToken.None)
+        Dim audit = Table(output, "competing-risk-incidence")
+        Assert.AreEqual(33334, CInt(audit(1, 2)))
+        Assert.AreEqual(1.0 / 33334, CDbl(audit(1, 9)), 1.0E-12)
+    End Sub
+
     Private Shared Sub ConfirmCodes(grid As DataGridView, onlyTarget As Boolean)
         Assert.AreEqual(4, grid.Rows.Count, "Three observed typed values and the new-row placeholder.")
         For Each row As DataGridViewRow In grid.Rows
@@ -184,6 +315,7 @@ Public Class CompetingRiskFormTests
     End Sub
 
     Private NotInheritable Class SyntheticCompetingRiskWorkbook
+        Private ReadOnly ownerThread As Integer = Thread.CurrentThread.ManagedThreadId
         Private ReadOnly training As SpreadsheetRangeSetData
         Private ReadOnly profiles As SpreadsheetRangeData
         Private scenario As String
@@ -258,6 +390,8 @@ Public Class CompetingRiskFormTests
                     Return writer
                 End Function)
             Return New CompetingRiskOutputLease(session, Function()
+                Assert.AreEqual(ownerThread, Thread.CurrentThread.ManagedThreadId, "Output must run on the Excel form thread.")
+                If scenario = "publish-error" Then Throw New ArgumentException("Synthetic destination error")
                 If kind = 0 AndAlso String.IsNullOrEmpty(address) Then Throw New ArgumentException("Choose the output range.")
                 Dim target As New SpreadsheetOutputTarget With {.Destination = destination, .WorksheetName = "Output",
                     .StartRow = If(scenario = "outside-grid", 1048576, 15), .StartColumn = 11}

@@ -495,7 +495,7 @@ Public Class UibyID
             'contexts and row bounds, as in the original two-import route.
             Dim firstBounds = TryCast(firstReader, IColumnBounds), secondBounds = TryCast(reader, IColumnBounds)
             If firstBounds Is Nothing OrElse secondBounds Is Nothing Then Throw New ArgumentException("Independent sample acquisition requires a bounded selected-column reader.")
-            Dim budget As New InputAcquisitionBudget()
+            Dim budget As New InputAcquisitionBudget(InputSizeLimits.NativeWorksheet)
             Dim firstBound = firstBounds.BoundColumn(first), secondBound = secondBounds.BoundColumn(second)
             Dim firstArea = WindowsInputRanges.Columns(firstBound)(0), secondArea = WindowsInputRanges.Columns(secondBound)(0)
             budget.AddRange(CLng(firstArea.EndRow) - firstArea.StartRow + 1, 1)
@@ -567,14 +567,14 @@ Public Class UibyID
         Dim generations = selected.Select(Function(control) control.InputGeneration).ToArray()
         Dim workbookGenerations = selected.Select(Function(control) control.WorkbookGeneration).ToArray()
         Return Function()
-            For index = 0 To selected.Count - 1
-                Dim control = selected(index)
-                If control.IsDisposed OrElse control.InputGeneration <> generations(index) OrElse
+                   For index = 0 To selected.Count - 1
+                       Dim control = selected(index)
+                       If control.IsDisposed OrElse control.InputGeneration <> generations(index) OrElse
                     control.WorkbookGeneration <> workbookGenerations(index) OrElse
                     Not Object.ReferenceEquals(books(index), control.ExcelWorkBook) Then Return False
-            Next
-            Return True
-        End Function
+                   Next
+                   Return True
+               End Function
     End Function
 
     Private Function CreateNativeOptionalChartOperations() As OptionalChartCaptureOperations
@@ -582,78 +582,78 @@ Public Class UibyID
         Return New OptionalChartCaptureOperations With {
             .CreateLifecycle = Function(outputOnly) WindowsDocumentLifecycle.Create(AppGlobals.app, outputOnly),
             .CaptureSources = Sub(document, sources, firstRequired)
-                Dim selectedBook = Me.RefEdit2.ExcelWorkBook
-                If selectedBook Is Nothing Then Throw New ArgumentException("The selected data workbook is unavailable; select the data again.")
-                Dim sourceSheet = WorksheetFromRefAdress(Me.RefEdit2.InputAddress(), selectedBook)
-                sourceBook = DirectCast(sourceSheet.Parent, Workbook)
-                If Not Object.ReferenceEquals(sourceBook, selectedBook) Then Throw New ArgumentException("The selected data workbook changed.")
-                Dim capturedBook = sourceBook
-                sources.Add(document.Watch(Function() WindowsDocumentLifecycle.Observe(AppGlobals.app, capturedBook, sourceSheet)))
-                If firstRequired Then
-                    Dim firstOwner = Me.RefEdit1.ExcelWorkBook
-                    If firstOwner Is Nothing Then Throw New ArgumentException("The selected first input workbook is unavailable; select the input again.")
-                    Dim firstSheet = WorksheetFromRefAdress(Me.RefEdit1.InputAddress(), firstOwner)
-                    Dim firstBook = DirectCast(firstSheet.Parent, Workbook)
-                    If Not Object.ReferenceEquals(firstBook, firstOwner) Then Throw New ArgumentException("The selected first input workbook changed.")
-                    sources.Add(document.Watch(Function() WindowsDocumentLifecycle.Observe(AppGlobals.app, firstBook, firstSheet)))
-                End If
-            End Sub,
+                                  Dim selectedBook = Me.RefEdit2.ExcelWorkBook
+                                  If selectedBook Is Nothing Then Throw New ArgumentException("The selected data workbook is unavailable; select the data again.")
+                                  Dim sourceSheet = WorksheetFromRefAdress(Me.RefEdit2.InputAddress(), selectedBook)
+                                  sourceBook = DirectCast(sourceSheet.Parent, Workbook)
+                                  If Not Object.ReferenceEquals(sourceBook, selectedBook) Then Throw New ArgumentException("The selected data workbook changed.")
+                                  Dim capturedBook = sourceBook
+                                  sources.Add(document.Watch(Function() WindowsDocumentLifecycle.Observe(AppGlobals.app, capturedBook, sourceSheet)))
+                                  If firstRequired Then
+                                      Dim firstOwner = Me.RefEdit1.ExcelWorkBook
+                                      If firstOwner Is Nothing Then Throw New ArgumentException("The selected first input workbook is unavailable; select the input again.")
+                                      Dim firstSheet = WorksheetFromRefAdress(Me.RefEdit1.InputAddress(), firstOwner)
+                                      Dim firstBook = DirectCast(firstSheet.Parent, Workbook)
+                                      If Not Object.ReferenceEquals(firstBook, firstOwner) Then Throw New ArgumentException("The selected first input workbook changed.")
+                                      sources.Add(document.Watch(Function() WindowsDocumentLifecycle.Observe(AppGlobals.app, firstBook, firstSheet)))
+                                  End If
+                              End Sub,
             .SourceWorkbook = Function() DirectCast(sourceBook, Object),
             .ReadOutputAddress = Function() Me.RefEditOutput.OutputAddress(),
             .ResolveOutput = Function(address)
-                Dim selectedBook = Me.RefEditOutput.ExcelWorkBook
-                If selectedBook Is Nothing Then Throw New ArgumentException("The selected output workbook is unavailable; select an output cell again.")
-                Dim sheet = WorksheetFromRefAdress(address, selectedBook), book = DirectCast(sheet.Parent, Workbook)
-                If Not Object.ReferenceEquals(book, selectedBook) Then Throw New ArgumentException("The selected output workbook changed.")
-                Return Tuple.Create(DirectCast(book, Object), DirectCast(sheet, Object))
-            End Function,
+                                 Dim selectedBook = Me.RefEditOutput.ExcelWorkBook
+                                 If selectedBook Is Nothing Then Throw New ArgumentException("The selected output workbook is unavailable; select an output cell again.")
+                                 Dim sheet = WorksheetFromRefAdress(address, selectedBook), book = DirectCast(sheet.Parent, Workbook)
+                                 If Not Object.ReferenceEquals(book, selectedBook) Then Throw New ArgumentException("The selected output workbook changed.")
+                                 Return Tuple.Create(DirectCast(book, Object), DirectCast(sheet, Object))
+                             End Function,
             .ObserveDestination = Function(book, sheet) WindowsDocumentLifecycle.Observe(AppGlobals.app, DirectCast(book, Workbook), DirectCast(sheet, Worksheet)),
             .AttachInputEvents = AddressOf AttachOptionalInputEvents,
             .NewWorkbookWriter = Function()
-                Dim writer As New ExcelDnaResultWriter
-                writer.wb = AppGlobals.app.Workbooks.Add()
-                writer.ws = DirectCast(writer.wb.Worksheets(1), Worksheet)
-                Return writer
-            End Function,
+                                     Dim writer As New ExcelDnaResultWriter
+                                     writer.wb = AppGlobals.app.Workbooks.Add()
+                                     writer.ws = DirectCast(writer.wb.Worksheets(1), Worksheet)
+                                     Return writer
+                                 End Function,
             .NewWorksheetWriter = Function(book)
-                Dim selectedBook = DirectCast(book, Workbook)
-                If selectedBook Is Nothing OrElse Not Object.ReferenceEquals(selectedBook.Application.Workbooks.Item(selectedBook.Name), selectedBook) Then Throw New ArgumentException("The selected destination workbook is no longer available.")
-                Dim writer As New ExcelDnaResultWriter With {.wb = selectedBook}
-                writer.ws = DirectCast(selectedBook.Worksheets.Add(), Worksheet)
-                Return writer
-            End Function,
+                                      Dim selectedBook = DirectCast(book, Workbook)
+                                      If selectedBook Is Nothing OrElse Not Object.ReferenceEquals(selectedBook.Application.Workbooks.Item(selectedBook.Name), selectedBook) Then Throw New ArgumentException("The selected destination workbook is no longer available.")
+                                      Dim writer As New ExcelDnaResultWriter With {.wb = selectedBook}
+                                      writer.ws = DirectCast(selectedBook.Worksheets.Add(), Worksheet)
+                                      Return writer
+                                  End Function,
             .RangeWriter = Function(book, sheet, address)
-                Dim writer As New ExcelDnaResultWriter With {.wb = DirectCast(book, Workbook), .ws = DirectCast(sheet, Worksheet)}
-                Dim range = writer.ws.Range(address)
-                writer.setRowPointer(range.Row) : writer.setColumnPointer(range.Column)
-                Return writer
-            End Function,
+                               Dim writer As New ExcelDnaResultWriter With {.wb = DirectCast(book, Workbook), .ws = DirectCast(sheet, Worksheet)}
+                               Dim range = writer.ws.Range(address)
+                               writer.setRowPointer(range.Row) : writer.setColumnPointer(range.Column)
+                               Return writer
+                           End Function,
             .WriterTarget = Function(writer)
-                Dim sheet = writer.ws, book = DirectCast(sheet.Parent, Workbook)
-                If ExcelDnaOutputTargetAdapter.TargetIdentity(book) <> ExcelDnaOutputTargetAdapter.TargetIdentity(writer.wb) Then Throw New ArgumentException("The output writer workbook changed.")
-                Return Tuple.Create(DirectCast(writer.wb, Object), DirectCast(sheet, Object))
-            End Function}
+                                Dim sheet = writer.ws, book = DirectCast(sheet.Parent, Workbook)
+                                If ExcelDnaOutputTargetAdapter.TargetIdentity(book) <> ExcelDnaOutputTargetAdapter.TargetIdentity(writer.wb) Then Throw New ArgumentException("The output writer workbook changed.")
+                                Return Tuple.Create(DirectCast(writer.wb, Object), DirectCast(sheet, Object))
+                            End Function}
     End Function
 
     Private Sub AttachOptionalInputEvents(guard As OptionalChartInputGuard)
         Dim events = DirectCast(AppGlobals.app, AppEvents_Event), ownerThread = System.Threading.Thread.CurrentThread.ManagedThreadId
         Dim notify As System.Action(Of Object) = Sub(changed)
-            If System.Threading.Thread.CurrentThread.ManagedThreadId <> ownerThread Then
-                guard.NoticeDataChange(Nothing, Nothing) : Return
-            End If
-            Try
-                Dim sheet = TryCast(changed, Worksheet)
-                If sheet IsNot Nothing Then guard.NoticeDataChange(ExcelDnaOutputTargetAdapter.TargetIdentity(sheet.Parent), ExcelDnaOutputTargetAdapter.TargetIdentity(sheet))
-            Catch
-                guard.NoticeDataChange(Nothing, Nothing)
-            End Try
-        End Sub
+                                                     If System.Threading.Thread.CurrentThread.ManagedThreadId <> ownerThread Then
+                                                         guard.NoticeDataChange(Nothing, Nothing) : Return
+                                                     End If
+                                                     Try
+                                                         Dim sheet = TryCast(changed, Worksheet)
+                                                         If sheet IsNot Nothing Then guard.NoticeDataChange(ExcelDnaOutputTargetAdapter.TargetIdentity(sheet.Parent), ExcelDnaOutputTargetAdapter.TargetIdentity(sheet))
+                                                     Catch
+                                                         guard.NoticeDataChange(Nothing, Nothing)
+                                                     End Try
+                                                 End Sub
         Dim changedHandler As AppEvents_SheetChangeEventHandler = Sub(sheet, target) notify(sheet)
         Dim calculatedHandler As AppEvents_SheetCalculateEventHandler = Sub(sheet) notify(sheet)
         Dim detach As System.Action = Sub()
-            Try : RemoveHandler events.SheetChange, changedHandler : Catch : End Try
-            Try : RemoveHandler events.SheetCalculate, calculatedHandler : Catch : End Try
-        End Sub
+                                          Try : RemoveHandler events.SheetChange, changedHandler : Catch : End Try
+                                          Try : RemoveHandler events.SheetCalculate, calculatedHandler : Catch : End Try
+                                      End Sub
         guard.AttachDetach(detach)
         Try
             AddHandler events.SheetChange, changedHandler
@@ -676,9 +676,9 @@ Public Class UibyID
         End Try
     End Sub
     Private Function OptionalChartUiStamp() As String
-        Dim stamp=String.Join("|", {If(Me.Tag = HelpTopic.MannWhitneyTest OrElse Me.optByID.Checked, Me.RefEdit1.Address, ""), Me.RefEdit2.Address, If(SelectedOptionalDestination() = 0, Me.RefEditOutput.Address, ""), CStr(Me.Tag), CStr(Me.optByID.Checked), CStr(Me.optByColumn.Checked), CStr(Me.optWorksheet.Checked), CStr(Me.optWorkbook.Checked), CStr(Me.ckCochranC.Checked), CStr(GetHomogeneityMethods()), If(Me.Tag = HelpTopic.HomogeneityOfVariance, AppGlobals.DefaultAlpha.ToString(Globalization.CultureInfo.InvariantCulture), ""), CStr(Me.ckEstimateOfShift.Checked), CStr(Me.ckDescriptiveStatistics.Checked), CStr(Me.ckBoxPlot.Checked), Me.spinBtnAlpha.Value.ToString(Globalization.CultureInfo.InvariantCulture)})
-        If Me.Tag=HelpTopic.NormalityTests AndAlso Me.ckKolmogorovSmirnov.Checked Then stamp &= "|KS|" & String.Join("|",{Me.cmbKsNullMode.SelectedIndex.ToString(),Me.txtKsMean.Text,Me.txtKsStandardDeviation.Text,Me.cmbKsReplicates.SelectedIndex.ToString(),AppGlobals.DefaultAlpha.ToString(Globalization.CultureInfo.InvariantCulture)})
-        If Me.Tag=HelpTopic.UnivariateOutliers AndAlso Me.optGrubbs.Checked Then stamp &= "|Grubbs|" & String.Join("|",{CStr(Me.optGrubbs.Checked),CStr(Me.optRosner.Checked),CStr(Me.ckDescriptive_Outliers.Checked),CStr(Me.ckBoxPlot_Outliers.Checked),Me.spinBtnAlphaOutliers.Value.ToString(Globalization.CultureInfo.InvariantCulture)})
+        Dim stamp = String.Join("|", {If(Me.Tag = HelpTopic.MannWhitneyTest OrElse Me.optByID.Checked, Me.RefEdit1.Address, ""), Me.RefEdit2.Address, If(SelectedOptionalDestination() = 0, Me.RefEditOutput.Address, ""), CStr(Me.Tag), CStr(Me.optByID.Checked), CStr(Me.optByColumn.Checked), CStr(Me.optWorksheet.Checked), CStr(Me.optWorkbook.Checked), CStr(Me.ckCochranC.Checked), CStr(GetHomogeneityMethods()), If(Me.Tag = HelpTopic.HomogeneityOfVariance, AppGlobals.DefaultAlpha.ToString(Globalization.CultureInfo.InvariantCulture), ""), CStr(Me.ckEstimateOfShift.Checked), CStr(Me.ckDescriptiveStatistics.Checked), CStr(Me.ckBoxPlot.Checked), Me.spinBtnAlpha.Value.ToString(Globalization.CultureInfo.InvariantCulture)})
+        If Me.Tag = HelpTopic.NormalityTests AndAlso Me.ckKolmogorovSmirnov.Checked Then stamp &= "|KS|" & String.Join("|", {Me.cmbKsNullMode.SelectedIndex.ToString(), Me.txtKsMean.Text, Me.txtKsStandardDeviation.Text, Me.cmbKsReplicates.SelectedIndex.ToString(), AppGlobals.DefaultAlpha.ToString(Globalization.CultureInfo.InvariantCulture)})
+        If Me.Tag = HelpTopic.UnivariateOutliers AndAlso Me.optGrubbs.Checked Then stamp &= "|Grubbs|" & String.Join("|", {CStr(Me.optGrubbs.Checked), CStr(Me.optRosner.Checked), CStr(Me.ckDescriptive_Outliers.Checked), CStr(Me.ckBoxPlot_Outliers.Checked), Me.spinBtnAlphaOutliers.Value.ToString(Globalization.CultureInfo.InvariantCulture)})
         Return stamp
     End Function
     Private Shared Function OptionalChartConsent(guard As OptionalChartInputGuard, confirm As Func(Of Boolean)) As Boolean
@@ -743,8 +743,8 @@ Public Class UibyID
                 executionRun?.Checkpoint(ExecutionStage.Acquisition)
                 EnsurePilotAcquisition()
             End Sub)
-        If Me.Tag=HelpTopic.UnivariateOutliers AndAlso Me.optGrubbs.Checked Then Return WindowsGrubbsInput.Acquire(Me.optByID.Checked,groupAddress,dataAddress,reader.WorkbookName,AddressOf reader.Read,strErr,TryCast(reader,IColumnBounds))
-        Return WindowsInputRanges.AcquireGrouped(Me.optByID.Checked, groupAddress, dataAddress, reader.WorkbookName, AddressOf reader.Read, strErr,TryCast(reader,IColumnBounds))
+        If Me.Tag = HelpTopic.UnivariateOutliers AndAlso Me.optGrubbs.Checked Then Return WindowsGrubbsInput.Acquire(Me.optByID.Checked, groupAddress, dataAddress, reader.WorkbookName, AddressOf reader.Read, strErr, TryCast(reader, IColumnBounds))
+        Return WindowsInputRanges.AcquireGrouped(Me.optByID.Checked, groupAddress, dataAddress, reader.WorkbookName, AddressOf reader.Read, strErr, TryCast(reader, IColumnBounds))
     End Function
 
     Friend NotInheritable Class GroupedContinuousInputData
@@ -802,7 +802,7 @@ Public Class UibyID
             Return PrepareGroupedContinuousById(imported)
         End If
         Dim values As New List(Of Double), groups As New List(Of Object), usedNames As New Dictionary(Of String, Integer)(StringComparer.CurrentCultureIgnoreCase)
-        Dim bounds = TryCast(reader, IColumnBounds), boundedColumns As New List(Of String), budget As New InputAcquisitionBudget()
+        Dim bounds = TryCast(reader, IColumnBounds), boundedColumns As New List(Of String), budget As New InputAcquisitionBudget(InputSizeLimits.NativeWorksheet)
         For Each column In columns
             Dim address = WindowsInputRanges.Qualified(column)
             If column.StartRow = 1 AndAlso column.EndRow = Global.BESHStatNG.Excel.Common.SpreadsheetRangeAddress.ExcelMaxRows AndAlso bounds Is Nothing Then Throw New ArgumentException("Whole-column categorical acquisition requires a bounded selected-column reader.")

@@ -62,6 +62,7 @@ Friend NotInheritable Class CompetingRiskCapture
     Friend Property Data As SpreadsheetRangeSetData
     Friend Property SheetIdentity As String
     Friend Property Sheet As InteropExcel.Worksheet
+    Friend Property WholeStatusColumn As Boolean
     Friend Property NativeRanges As InteropExcel.Range()
     Friend Property Verify As Action
 End Class
@@ -98,9 +99,31 @@ Friend NotInheritable Class CompetingRiskOutputLease
 End Class
 
 Friend NotInheritable Class WindowsCompetingRiskWorkflow
-    Friend Shared ReadOnly Limits As New InputSizeLimits(maxTotalCells:=100000, maxRangeCells:=100000)
+    Friend Shared ReadOnly Limits As InputSizeLimits = InputSizeLimits.NativeWorksheet
 
     Private Sub New()
+    End Sub
+
+    ' Excel can invoke a modeless form with no WinForms context. Install one
+    ' only while starting the async handler. Await and Progress capture it on
+    ' the UI thread, and the Excel caller immediately gets its context back.
+    Friend Shared Sub StartOnFormThread(owner As Control, start As System.Action)
+        If owner.IsDisposed OrElse owner.Disposing OrElse Not owner.IsHandleCreated Then Return
+        If owner.InvokeRequired Then
+            owner.BeginInvoke(New System.Action(Sub() StartOnFormThread(owner, start)))
+            Return
+        End If
+        Dim previous = SynchronizationContext.Current
+        If TypeOf previous Is WindowsFormsSynchronizationContext Then
+            start.Invoke()
+            Return
+        End If
+        Try
+            SynchronizationContext.SetSynchronizationContext(New WindowsFormsSynchronizationContext())
+            start.Invoke()
+        Finally
+            SynchronizationContext.SetSynchronizationContext(previous)
+        End Try
     End Sub
 
     Friend Shared Function Capture(ranges As InteropExcel.Range(), statusArea As Integer, token As CancellationToken,
@@ -108,14 +131,30 @@ Friend NotInheritable Class WindowsCompetingRiskWorkflow
         If ranges.Any(Function(area) area Is Nothing OrElse area.Areas.Count <> 1) Then
             Throw New ArgumentException("Select one contiguous range for each input.")
         End If
-        Dim data = ExcelDnaSharedApplicationAdapter.ToRangeSetData(ranges, Limits, token)
+        token.ThrowIfCancellationRequested()
+        ' Fine-Gray training columns already have a shared extent. A profile
+        ' RefEdit may instead select one full-height multi-column rectangle.
+        Dim effective = ranges
+        If ranges.Length = 1 AndAlso verifyExtent Is Nothing AndAlso ranges(0).Row = 1 AndAlso
+           ranges(0).Rows.Count = ranges(0).Worksheet.Rows.Count Then
+            Dim area = ranges(0)
+            Dim original = ExcelDnaSharedApplicationAdapter.ToRangeReference(area)
+            Dim last = ExcelDnaDataImporter.LastOccupiedRow(area)
+            effective = {area.Worksheet.Range(ExcelDnaSharedApplicationAdapter.BoundedCoordinateAddress(
+                1, area.Column, last, area.Columns.Count))}
+            verifyExtent = Sub()
+                               ExcelDnaSharedApplicationAdapter.VerifyReference(original, ExcelDnaSharedApplicationAdapter.ToRangeReference(area))
+                               If ExcelDnaDataImporter.LastOccupiedRow(area) <> last Then Throw New ArgumentException("Profile rows changed. Run again.")
+                           End Sub
+        End If
+        Dim data = ExcelDnaSharedApplicationAdapter.ToRangeSetData(effective, Limits, token)
         Return New CompetingRiskCapture With {
             .Data = data, .Sheet = DirectCast(ranges(0).Worksheet, InteropExcel.Worksheet), .NativeRanges = ranges,
             .SheetIdentity = ExcelDnaOutputTargetAdapter.TargetIdentity(ranges(statusArea).Worksheet),
             .Verify = Sub()
                           token.ThrowIfCancellationRequested()
                           verifyExtent?.Invoke()
-                          Dim current = ExcelDnaSharedApplicationAdapter.ToRangeSetData(ranges, Limits, token)
+                          Dim current = ExcelDnaSharedApplicationAdapter.ToRangeSetData(effective, Limits, token)
                           If Not SameTraining(data, current) Then Throw New ArgumentException("The selected source cells changed. Run again.")
                       End Sub
         }
@@ -251,14 +290,14 @@ Friend NotInheritable Class WindowsCompetingRiskWorkflow
 
     Friend Shared Function AalenJohansen(source As SpreadsheetRangeSetData, options As CompetingRiskAnalysisOptions,
                                          display As SpreadsheetCellValue(), token As CancellationToken) As OutputDocument
-        Dim prepared = CompetingRiskPreparation.Prepare(source, options, cancellation:=token)
+        Dim prepared = CompetingRiskPreparation.Prepare(source, options, cancellation:=token, limits:=Limits)
         If Not prepared.Success Then Throw New SpreadsheetInputValidationException(prepared.Validation)
         Return CompetingRiskApplicationService.Run(prepared.Data, display, token).Output
     End Function
 
     Friend Shared Function FitFineGray(source As SpreadsheetRangeSetData, options As FineGrayInputOptions,
                                       token As CancellationToken, Optional progress As IProgressReporter = Nothing) As FineGrayFittedModel
-        Dim prepared = FineGrayPreparation.Prepare(source, options, cancellation:=token)
+        Dim prepared = FineGrayPreparation.Prepare(source, options, cancellation:=token, limits:=Limits)
         If Not prepared.Success Then Throw New SpreadsheetInputValidationException(prepared.Validation)
         Return FineGrayApplicationService.Fit(prepared.Data, cancellation:=token, progress:=progress)
     End Function

@@ -39,19 +39,25 @@ Public Class Ui4KMandLogRank
         Me.TabPageAalenJohansen.Enabled = isAalenJohansen
         If isAalenJohansen Then
             Me.AjIdRange.ExcelConnector = AppGlobals.app
+            Me.RefEditOutput.ExcelConnector = AppGlobals.app
             WindowsCompetingRiskWorkflow.SetCodeTypes(AjStatusType)
             Me.lblCensor.Text = "Event status"
             Me.lblGroup.Text = "Group ID (Optional)"
             Me.lblStrata.Visible = False
             Me.RefEdit4_StrataID.Visible = False
-            Me.TabPage_OptionsLogRank.Enabled = False
-            Me.TabPage_OptionsKM.Enabled = False
+            Me.TabPage_OptionsLogRank.Parent = Nothing
+            Me.TabPage_OptionsKM.Parent = Nothing
+
         ElseIf Me.Tag = HelpTopic.KaplanMeierPlot Then
             Me.lblGroup.Text = "Group ID (Optional)"
             Me.lblStrata.Visible = False
             Me.RefEdit4_StrataID.Visible = False
+            Me.TabPageAalenJohansen.Parent = Nothing
+
         ElseIf Me.Tag = HelpTopic.LogrankTest Then
             Me.lblGroup.Text = "Group ID"
+            Me.TabPageAalenJohansen.Parent = Nothing
+
         End If
         Me.RefEdit1_SurvivalTime.txtAddress.Select()
         Me.WireHelp(Me.btnHelp)
@@ -60,7 +66,7 @@ Public Class Ui4KMandLogRank
     Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click
         If isAalenJohansen Then
             If ajCancellation Is Nothing Then
-                RunAalenJohansen()
+                WindowsCompetingRiskWorkflow.StartOnFormThread(Me, AddressOf RunAalenJohansen)
             Else
                 ajCancellation.Cancel()
             End If
@@ -116,7 +122,7 @@ Public Class Ui4KMandLogRank
             Dim source = captured.Data.Ranges(0)
             If source.ColumnCount <> 1 Then Throw New ArgumentException("Select one event status column.")
             WindowsCompetingRiskWorkflow.Discover(AjStatusMap, AjStatusType, source, 0, AjHeaders.Checked, AalenJohansenStatusBinding,
-                captured.SheetIdentity)
+                captured.SheetIdentity, wholeColumn:=captured.WholeStatusColumn)
             AjMessage.Text = "Confirm one censor code and the cause columns to show."
         Catch ex As Exception
             AalenJohansenStatusBinding.Clear(AjStatusMap)
@@ -127,11 +133,46 @@ Public Class Ui4KMandLogRank
     Private Function ReadAalenJohansenRanges(pickers As IReadOnlyList(Of Excel2007RefEdit), statusArea As Integer,
                                             token As CancellationToken) As CompetingRiskCapture
         If CompetingRiskWorksheets IsNot Nothing Then Return CompetingRiskWorksheets.ReadRanges(pickers, statusArea, token)
-        Return WindowsCompetingRiskWorkflow.Capture(pickers.Select(Function(picker) picker.ResolveInputRange()).ToArray(), statusArea, token)
+        Dim operation = PrepareSurvivalImport(pickers, token)
+        ' Keep the original COM selections for identity and overlap checks. The values
+        ' come from exactly the same physical import used by KM and log-rank.
+        Dim ranges = pickers.Select(Function(picker) picker.ResolveInputRange()).ToArray()
+        Dim original = ranges.Select(Function(area) ExcelDnaSharedApplicationAdapter.ToRangeReference(area)).ToArray()
+        Dim status = ranges(statusArea)
+        Dim data = SurvivalSourceAreas(operation)
+        Return New CompetingRiskCapture With {
+            .Data = data, .Sheet = ranges(0).Worksheet, .NativeRanges = ranges,
+            .SheetIdentity = ExcelDnaOutputTargetAdapter.TargetIdentity(status.Worksheet),
+            .WholeStatusColumn = status.Row = 1 AndAlso status.Rows.Count = status.Worksheet.Rows.Count,
+            .Verify = Sub()
+                          operation.Verify()
+                          For index As Integer = 0 To ranges.Length - 1
+                              ExcelDnaSharedApplicationAdapter.VerifyReference(original(index),
+                                  ExcelDnaSharedApplicationAdapter.ToRangeReference(ranges(index)))
+                          Next
+                          ' Re-plan as well as re-read so rows appended during the fit invalidate the result.
+                          Dim current = SurvivalSourceAreas(PrepareSurvivalImport(pickers, token))
+                          operation.Verify()
+                          If Not WindowsCompetingRiskWorkflow.SameTraining(data, current) Then
+                              Throw New ArgumentException("The selected source cells changed. Run again.")
+                          End If
+                      End Sub
+        }
+    End Function
+
+    Friend Shared Function SurvivalSourceAreas(operation As WindowsImportOperation) As SpreadsheetRangeSetData
+        ' ImportInto also calls Acquire. Use the original typed areas from that
+        ' import before legacy numeric coercion or complete-case filtering.
+        Dim table = operation.Acquire(0)
+        Dim evidence = ExcelDnaDataImporter.GetPhysicalImportEvidence(table)
+        If evidence Is Nothing Then Throw New ArgumentException("The survival input could not be verified.")
+        Dim areas = evidence.Data.Areas.ToList()
+        operation.Verify()
+        Return New SpreadsheetRangeSetData With {.Ranges = areas}
     End Function
 
     Private Sub AalenJohansenStatusSettingsChanged(sender As Object, e As Global.System.EventArgs) _
-        Handles AjHeaders.CheckedChanged, AjStatusType.SelectedIndexChanged
+        Handles AjStatusType.SelectedIndexChanged
         If Not isAalenJohansen OrElse AalenJohansenStatusBinding.SettingEncoding Then Return
         AalenJohansenStatusBinding.Clear(AjStatusMap)
         AjMessage.Text = "Rediscover event status and confirm the roles."
@@ -174,7 +215,7 @@ Public Class Ui4KMandLogRank
                 CompetingRiskWorksheets.OpenOutput(captured, Nothing, kind, address, current))
                 Dim selected As SpreadsheetCellValue() = Nothing
                 AalenJohansenStatusBinding.RequireSource(AjStatusMap, source.Ranges(1), AjHeaders.Checked, captured.SheetIdentity,
-                    False, AjStatusType.SelectedIndex = 0)
+                    captured.WholeStatusColumn, AjStatusType.SelectedIndex = 0)
                 Dim map = WindowsCompetingRiskWorkflow.ReadMap(AjStatusMap, AjStatusType.SelectedIndex = 0, False, selected)
                 Dim options = WindowsCompetingRiskWorkflow.FirstEvent(map, 0, 1, id, group, AjHeaders.Checked, AjSkipMissing.Checked, AjTimeUnit.Text)
                 TabMultipage.Enabled = False
@@ -311,24 +352,24 @@ Public Class Ui4KMandLogRank
             Dim outputRow = WriteRes.RowID, outputColumn = WriteRes.ColID
             Dim originalWidth As Double, originalHeight As Double
             Dim create As Func(Of Shape) = Function()
-                Dim owned = graphics.KaplanMeierPlotExcel.CreateKaplanMeierPlot(plot.ToCoreData(), WriteRes.ws,
+                                               Dim owned = graphics.KaplanMeierPlotExcel.CreateKaplanMeierPlot(plot.ToCoreData(), WriteRes.ws,
                     plot.Options.PlotConfidenceIntervals, plot.Options.ShowLegend, strTitle, plot.Options.XUnits)
-                Try
-                    originalWidth = owned.Width : originalHeight = owned.Height
-                    Return owned
-                Catch failure As Exception
-                    Try : owned.Delete() : Catch cleanup As Exception : failure.Data("OwnedChartCleanupFailure") = cleanup : End Try
-                    Throw
-                End Try
-            End Function
+                                               Try
+                                                   originalWidth = owned.Width : originalHeight = owned.Height
+                                                   Return owned
+                                               Catch failure As Exception
+                                                   Try : owned.Delete() : Catch cleanup As Exception : failure.Data("OwnedChartCleanupFailure") = cleanup : End Try
+                                                   Throw
+                                               End Try
+                                           End Function
             Dim approved As Func(Of Boolean) = Function() Not AreaCheck(outputRow, outputColumn, totrows, totcols, WriteRes.ws) OrElse
                 MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbYes
             Dim move As Action(Of Shape, Double) = Sub(owned, top)
-                If owned.Width <> originalWidth Then owned.Width = originalWidth
-                If owned.Height <> originalHeight Then owned.Height = originalHeight
-                owned.Left = CSng(WriteRes.ws.Cells(outputRow, outputColumn).Left)
-                owned.Top = CSng(top)
-            End Sub
+                                                       If owned.Width <> originalWidth Then owned.Width = originalWidth
+                                                       If owned.Height <> originalHeight Then owned.Height = originalHeight
+                                                       owned.Left = CSng(WriteRes.ws.Cells(outputRow, outputColumn).Left)
+                                                       owned.Top = CSng(top)
+                                                   End Sub
             'Reuse the existing chart-first ownership policy. No collection lookup or redraw.
             MannWhitneyChartOutput.Execute(approved, create, Sub() rr.writeToSheet(WriteRes, True), Nothing,
                 Function() CDbl(WriteRes.ws.Cells(WriteRes.RowID + 1, outputColumn).Top), move, Sub(owned) owned.Delete(),
@@ -342,20 +383,34 @@ Public Class Ui4KMandLogRank
                              ByRef hasGroup As Boolean, ByRef hasStrata As Boolean) As DataObj
         hasGroup = Not String.IsNullOrWhiteSpace(Me.RefEdit3_GroupID.Address)
         hasStrata = Me.Tag = HelpTopic.LogrankTest AndAlso Not String.IsNullOrWhiteSpace(Me.RefEdit4_StrataID.Address)
-        Dim selected As New List(Of Excel2007RefEdit) From {Me.RefEdit1_SurvivalTime, Me.RefEdit2_Censor}
+        Dim selected As New List(Of Excel2007RefEdit)
         If hasGroup Then selected.Add(Me.RefEdit3_GroupID)
         If hasStrata Then selected.Add(Me.RefEdit4_StrataID)
-        Dim book = Me.RefEdit1_SurvivalTime.ExcelWorkBook
+        Dim characterColumns = selected.Count
+        selected.Add(Me.RefEdit1_SurvivalTime)
+        selected.Add(Me.RefEdit2_Censor)
+        Dim operation = PrepareSurvivalImport(selected, CancellationToken.None)
+        Dim result As New DataObj()
+        operation.ImportInto(0, result, characterColumns)
+        checkpoint = AddressOf operation.Verify
+        Return result
+    End Function
+
+    ' One acquisition path for KM, log-rank, AJ status discovery and AJ compute.
+    ' The caller supplies the order required by its downstream analysis.
+    Private Function PrepareSurvivalImport(selected As IReadOnlyList(Of Excel2007RefEdit),
+                                           token As CancellationToken) As WindowsImportOperation
+        token.ThrowIfCancellationRequested()
+        Dim book = If(isAalenJohansen, selected(0), Me.RefEdit1_SurvivalTime).ExcelWorkBook
         If book Is Nothing Then Throw New ArgumentException("Select an available input workbook.")
         Dim addresses = selected.Select(Function(control) control.InputAddress()).ToArray()
         Dim capturedContext = WindowsInputRanges.CaptureInputContext(selected)
         Dim selectedGroupText = Me.RefEdit3_GroupID.Address
         Dim selectedStratumText = If(Me.Tag = HelpTopic.LogrankTest, Me.RefEdit4_StrataID.Address, String.Empty)
-        Dim characterColumns As Integer
-        Dim reference = BuildSurvivalInputReference(addresses(0), addresses(1),
-            If(hasGroup, Me.RefEdit3_GroupID.InputAddress(), String.Empty),
-            If(hasStrata, Me.RefEdit4_StrataID.InputAddress(), String.Empty), book.Name, characterColumns)
+        Dim reference = OrderedSurvivalReference(addresses, book.Name)
+        Dim checkpoint As System.Action
         checkpoint = Sub()
+                         token.ThrowIfCancellationRequested()
                          If Me.IsDisposed Then Throw New OperationCanceledException("Input acquisition cancelled.")
                          capturedContext()
                          If Me.RefEdit3_GroupID.Address <> selectedGroupText OrElse
@@ -370,11 +425,7 @@ Public Class Ui4KMandLogRank
                          Next
                      End Sub
         checkpoint()
-        Dim operation = ExcelDnaDataImporter.PrepareImports({reference}, {True}, book, checkpoint:=checkpoint)
-        Dim result As New DataObj()
-        operation.ImportInto(0, result, characterColumns)
-        checkpoint = AddressOf operation.Verify
-        Return result
+        Return ExcelDnaDataImporter.PrepareImports({reference}, {True}, book, checkpoint:=checkpoint, cancellation:=token)
     End Function
 
     'Shared by this form's validation and real acquisition; it does not read Excel values.
@@ -382,18 +433,17 @@ Public Class Ui4KMandLogRank
                                                        group As String, stratum As String,
                                                        workbookName As String,
                                                        ByRef characterColumns As Integer) As String
+        Dim labels = (New String() {group, stratum}).Where(Function(label) Not String.IsNullOrWhiteSpace(label)).ToArray()
+        characterColumns = labels.Length
+        Return OrderedSurvivalReference(labels.Concat({time, status}), workbookName)
+    End Function
+
+    Friend Shared Function OrderedSurvivalReference(addresses As IEnumerable(Of String), workbookName As String) As String
         Dim selected As New List(Of SpreadsheetRangeAddress)()
         Dim sheetName As String = Nothing
-        characterColumns = 0
-        Dim labels = New String() {group, stratum}
-        For Each label In labels
-            If Not String.IsNullOrWhiteSpace(label) Then
-                AddSurvivalColumn(selected, label, workbookName, sheetName)
-                characterColumns += 1
-            End If
+        For Each address In addresses
+            AddSurvivalColumn(selected, address, workbookName, sheetName)
         Next
-        AddSurvivalColumn(selected, time, workbookName, sheetName)
-        AddSurvivalColumn(selected, status, workbookName, sheetName)
         Return String.Join(",", selected.Select(Function(column) WindowsInputRanges.Qualified(column)))
     End Function
 

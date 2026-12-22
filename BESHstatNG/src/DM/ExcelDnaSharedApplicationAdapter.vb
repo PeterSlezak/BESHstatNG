@@ -43,7 +43,7 @@ Public NotInheritable Class ExcelDnaSharedApplicationAdapter
 
     ''' <summary>Lossless raw acquisition, separate from legacy error-to-missing import.</summary>
     Public Shared Function ToRangeData(source As Range) As SpreadsheetRangeData
-        Return ToRangeData(source, Nothing, CancellationToken.None)
+        Return ToRangeData(source, InputSizeLimits.NativeWorksheet, CancellationToken.None)
     End Function
 
     Public Shared Function ToRangeData(source As Range, limits As InputSizeLimits, cancellation As CancellationToken) As SpreadsheetRangeData
@@ -54,18 +54,49 @@ Public NotInheritable Class ExcelDnaSharedApplicationAdapter
     End Function
 
     Private Shared Function ReadRange(source As Range, reference As SpreadsheetRangeReference, budget As InputAcquisitionBudget) As SpreadsheetRangeData
-        Dim sheet As Worksheet = DirectCast(source.Worksheet, Worksheet)
-        Dim book As Workbook = DirectCast(sheet.Parent, Workbook)
-        ' Value2 avoids Currency/Date coercion. Number formats remain hints, never types.
-        Return SnapshotValueReader(reference, Function() source.Value2,
-            Function(row, column) CStr(DirectCast(source.Cells.Item(row, column), Range).NumberFormat),
-            Function(row, column) CStr(DirectCast(source.Cells.Item(row, column), Range).Text),
-            If(book.Date1904, SpreadsheetDateSystem.Excel1904, SpreadsheetDateSystem.Excel1900), budget)
+        Dim sheet = DirectCast(source.Worksheet, Worksheet)
+        Dim book = DirectCast(sheet.Parent, Workbook)
+        Dim dates = If(book.Date1904, SpreadsheetDateSystem.Excel1904, SpreadsheetDateSystem.Excel1900)
+        Dim result As SpreadsheetRangeData = Nothing
+        For Each part In WorksheetBlocks(reference)
+            budget.Checkpoint()
+            Dim block As Range = sheet.Range(part.Address)
+            VerifyReference(part, ToRangeReference(block))
+            ' A mixed-format rectangle has no shared format. Only that case
+            ' requires a per-cell lookup. Preserve Value2 and Excel error text.
+            Dim uniform = TryCast(block.NumberFormat, String)
+            Dim piece = SnapshotValueReader(part, Function() block.Value2,
+                Function(row, column) If(uniform, CStr(DirectCast(block.Cells.Item(row, column), Range).NumberFormat)),
+                Function(row, column) CStr(DirectCast(block.Cells.Item(row, column), Range).Text), dates, budget)
+            If result Is Nothing Then
+                result = piece
+            Else
+                result.Rows.AddRange(piece.Rows)
+            End If
+        Next
+        VerifyReference(reference, ToRangeReference(source))
+        result.Address = reference.Address
+        result.RowCount = reference.RowCount
+        result.SelectionId = reference.SelectionId
+        Return result
+    End Function
+
+    ' Transfer complete rows. The block size is independent of total selection size.
+    Friend Shared Iterator Function WorksheetBlocks(reference As SpreadsheetRangeReference) As IEnumerable(Of SpreadsheetRangeReference)
+        Dim height = Math.Max(1, InputSizeLimits.NativeWorksheet.MaxChunkCells \ reference.ColumnCount)
+        For offset As Integer = 0 To reference.RowCount - 1 Step height
+            Dim count = Math.Min(height, reference.RowCount - offset)
+            Dim address = BoundedCoordinateAddress(reference.StartRow + offset, reference.StartColumn, count, reference.ColumnCount)
+            Dim part = SpreadsheetRangeReference.FromAddress(address, reference.WorksheetName, reference.WorkbookName)
+            part.WorksheetId = reference.WorksheetId
+            part.SelectionId = reference.SelectionId
+            Yield part
+        Next
     End Function
 
     ''' <summary>Each area remains a separate rectangle in host enumeration order.</summary>
     Public Shared Function ToRangeSetData(sources As IEnumerable(Of Range)) As SpreadsheetRangeSetData
-        Return ToRangeSetData(sources, Nothing, CancellationToken.None)
+        Return ToRangeSetData(sources, InputSizeLimits.NativeWorksheet, CancellationToken.None)
     End Function
 
     Public Shared Function ToRangeSetData(sources As IEnumerable(Of Range), limits As InputSizeLimits, cancellation As CancellationToken) As SpreadsheetRangeSetData
@@ -96,7 +127,7 @@ Public NotInheritable Class ExcelDnaSharedApplicationAdapter
 
     ''' <summary>Read explicit ordered rectangles, including different sheets in the supplied workbook.</summary>
     Public Shared Function ToRangeSetData(selection As SpreadsheetRangeSelection, book As Workbook) As SpreadsheetRangeSetData
-        Return ToRangeSetData(selection, book, Nothing, CancellationToken.None)
+        Return ToRangeSetData(selection, book, InputSizeLimits.NativeWorksheet, CancellationToken.None)
     End Function
 
     Public Shared Function ToRangeSetData(selection As SpreadsheetRangeSelection, book As Workbook,
@@ -174,7 +205,8 @@ Public NotInheritable Class ExcelDnaSharedApplicationAdapter
 
     Private Shared Sub PreflightWindowsRange(reference As SpreadsheetRangeReference, budget As InputAcquisitionBudget, limits As InputSizeLimits)
         budget.AddRange(reference.RowCount, reference.ColumnCount)
-        ' This optional Windows implementation deliberately does not chunk COM reads.
+        ' The native worksheet reader splits transfers after preflighting all areas.
+        If limits Is InputSizeLimits.NativeWorksheet Then Return
         Dim maximum As Long = Math.Min(10000, If(limits Is Nothing, 10000, limits.MaxChunkCells))
         Dim cells As Long = CLng(reference.RowCount) * reference.ColumnCount
         If cells > maximum Then

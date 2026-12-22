@@ -22,39 +22,8 @@ Partial Class Ui4Cox
     'Do not modify it using the code editor.
     <System.Diagnostics.DebuggerStepThrough()> _
     Private Sub InitializeComponent()
+        Dim resources As System.ComponentModel.ComponentResourceManager = New System.ComponentModel.ComponentResourceManager(GetType(Ui4Cox))
         Me.TabControl1 = New System.Windows.Forms.TabControl()
-        Me.TabPageFineGray = New System.Windows.Forms.TabPage()
-        Me.FgMapGroup = New System.Windows.Forms.GroupBox()
-        Me.FgStatusTypeLabel = New System.Windows.Forms.Label()
-        Me.FgStatusType = New System.Windows.Forms.ComboBox()
-        Me.FgDiscover = New System.Windows.Forms.Button()
-        Me.FgStatusMap = New System.Windows.Forms.DataGridView()
-        Me.FgStatusMapCode = New System.Windows.Forms.DataGridViewTextBoxColumn()
-        Me.FgStatusMapCaption = New System.Windows.Forms.DataGridViewTextBoxColumn()
-        Me.FgStatusMapCensor = New System.Windows.Forms.DataGridViewCheckBoxColumn()
-        Me.FgStatusMapTarget = New System.Windows.Forms.DataGridViewCheckBoxColumn()
-        Me.FgInputGroup = New System.Windows.Forms.GroupBox()
-        Me.FgSubjectLabel = New System.Windows.Forms.Label()
-        Me.FgSubject = New System.Windows.Forms.ComboBox()
-        Me.FgCensorGroupLabel = New System.Windows.Forms.Label()
-        Me.FgCensorGroup = New System.Windows.Forms.ComboBox()
-        Me.FgTimeUnitLabel = New System.Windows.Forms.Label()
-        Me.FgTimeUnit = New System.Windows.Forms.TextBox()
-        Me.FgHeaders = New System.Windows.Forms.CheckBox()
-        Me.FgSkipMissing = New System.Windows.Forms.CheckBox()
-        Me.FgGroupHint = New System.Windows.Forms.Label()
-        Me.FgReferenceGroup = New System.Windows.Forms.GroupBox()
-        Me.FgReferenceHint = New System.Windows.Forms.Label()
-        Me.FgReferences = New System.Windows.Forms.DataGridView()
-        Me.FgReferencesColumn = New System.Windows.Forms.DataGridViewTextBoxColumn()
-        Me.FgReferencesLevel = New System.Windows.Forms.DataGridViewTextBoxColumn()
-        Me.FgReferencesNumeric = New System.Windows.Forms.DataGridViewCheckBoxColumn()
-        Me.FgProfileGroup = New System.Windows.Forms.GroupBox()
-        Me.FgProfileHint = New System.Windows.Forms.Label()
-        Me.FgProfileRange = New Global.BESHStatNG.Excel2007RefEdit()
-        Me.FgHorizonLabel = New System.Windows.Forms.Label()
-        Me.FgHorizons = New System.Windows.Forms.TextBox()
-        Me.FgMessage = New System.Windows.Forms.Label()
         Me.TabPage1 = New System.Windows.Forms.TabPage()
         Me.lbXs = New System.Windows.Forms.ListBox()
         Me.lbStrata = New System.Windows.Forms.ListBox()
@@ -93,7 +62,7 @@ Partial Class Ui4Cox
         Me.lbSelectedVariables = New System.Windows.Forms.ListBox()
         Me.lblSelectedEffectsList = New System.Windows.Forms.Label()
         Me.lblSelectedVariables = New System.Windows.Forms.Label()
-        Me.TabPage3 = New System.Windows.Forms.TabPage()
+        Me.TabPage3_Options = New System.Windows.Forms.TabPage()
         Me.spinBtnAlpha = New System.Windows.Forms.NumericUpDown()
         Me.lblAlpha = New System.Windows.Forms.Label()
         Me.grpResiduals = New System.Windows.Forms.GroupBox()
@@ -113,306 +82,67 @@ Partial Class Ui4Cox
         Me.lblMaxIter = New System.Windows.Forms.Label()
         Me.lblEps = New System.Windows.Forms.Label()
         Me.tbEps = New System.Windows.Forms.TextBox()
+        Me.TabPageFineGray = New System.Windows.Forms.TabPage()
+        Me.FgMapGroup = New System.Windows.Forms.GroupBox()
+        Me.FgStatusTypeLabel = New System.Windows.Forms.Label()
+        Me.FgStatusType = New System.Windows.Forms.ComboBox()
+        Me.FgDiscover = New System.Windows.Forms.Button()
+        Me.FgStatusMap = New System.Windows.Forms.DataGridView()
+        Me.FgStatusMapCode = New System.Windows.Forms.DataGridViewTextBoxColumn()
+        Me.FgStatusMapCaption = New System.Windows.Forms.DataGridViewTextBoxColumn()
+        Me.FgStatusMapCensor = New System.Windows.Forms.DataGridViewCheckBoxColumn()
+        Me.FgStatusMapTarget = New System.Windows.Forms.DataGridViewCheckBoxColumn()
+        Me.FgInputGroup = New System.Windows.Forms.GroupBox()
+        Me.FgSubjectLabel = New System.Windows.Forms.Label()
+        Me.FgSubject = New System.Windows.Forms.ComboBox()
+        Me.FgCensorGroupLabel = New System.Windows.Forms.Label()
+        Me.FgCensorGroup = New System.Windows.Forms.ComboBox()
+        Me.FgTimeUnitLabel = New System.Windows.Forms.Label()
+        Me.FgTimeUnit = New System.Windows.Forms.TextBox()
+        Me.FgHeaders = New System.Windows.Forms.CheckBox()
+        Me.FgSkipMissing = New System.Windows.Forms.CheckBox()
+        Me.FgGroupHint = New System.Windows.Forms.Label()
+        Me.FgReferenceGroup = New System.Windows.Forms.GroupBox()
+        Me.FgReferenceHint = New System.Windows.Forms.Label()
+        Me.FgReferences = New System.Windows.Forms.DataGridView()
+        Me.FgReferencesColumn = New System.Windows.Forms.DataGridViewTextBoxColumn()
+        Me.FgReferencesLevel = New System.Windows.Forms.DataGridViewTextBoxColumn()
+        Me.FgReferencesNumeric = New System.Windows.Forms.DataGridViewCheckBoxColumn()
+        Me.FgProfileGroup = New System.Windows.Forms.GroupBox()
+        Me.FgProfileHint = New System.Windows.Forms.Label()
+        Me.FgHorizonLabel = New System.Windows.Forms.Label()
+        Me.FgHorizons = New System.Windows.Forms.TextBox()
+        Me.FgMessage = New System.Windows.Forms.Label()
         Me.lblProgress = New System.Windows.Forms.Label()
         Me.btnHelp = New System.Windows.Forms.Button()
         Me.btCalculate = New System.Windows.Forms.Button()
         Me.ProgressBar1 = New System.Windows.Forms.ProgressBar()
         Me.btInterrupt = New System.Windows.Forms.Button()
+        Me.FgProfileRange = New BESHStatNG.Excel2007RefEdit()
         Me.TabControl1.SuspendLayout()
         Me.TabPage1.SuspendLayout()
         Me.TabPage2.SuspendLayout()
         CType(Me.spinBtnPoly, System.ComponentModel.ISupportInitialize).BeginInit()
-        Me.TabPage3.SuspendLayout()
+        Me.TabPage3_Options.SuspendLayout()
         CType(Me.spinBtnAlpha, System.ComponentModel.ISupportInitialize).BeginInit()
         Me.grpResiduals.SuspendLayout()
         Me.grpTiesHandling.SuspendLayout()
         Me.grpIterOptions.SuspendLayout()
         CType(Me.spinBtnMaxIter, System.ComponentModel.ISupportInitialize).BeginInit()
+        Me.TabPageFineGray.SuspendLayout()
+        Me.FgMapGroup.SuspendLayout()
+        CType(Me.FgStatusMap, System.ComponentModel.ISupportInitialize).BeginInit()
+        Me.FgInputGroup.SuspendLayout()
+        Me.FgReferenceGroup.SuspendLayout()
+        CType(Me.FgReferences, System.ComponentModel.ISupportInitialize).BeginInit()
+        Me.FgProfileGroup.SuspendLayout()
         Me.SuspendLayout()
         '
         'TabControl1
         '
         Me.TabControl1.Controls.Add(Me.TabPage1)
         Me.TabControl1.Controls.Add(Me.TabPage2)
-        'TabPageFineGray
-        Me.TabPageFineGray.Location = New System.Drawing.Point(4, 25)
-        Me.TabPageFineGray.Size = New System.Drawing.Size(836, 447)
-        Me.TabPageFineGray.Name = "TabPageFineGray"
-        Me.TabPageFineGray.TabIndex = 3
-        Me.TabPageFineGray.AccessibleName = "Fine–Gray"
-        Me.TabPageFineGray.Text = "Fine–Gray"
-        Me.TabPageFineGray.UseVisualStyleBackColor = True
-        'FgMapGroup
-        Me.FgMapGroup.Location = New System.Drawing.Point(8, 6)
-        Me.FgMapGroup.Size = New System.Drawing.Size(405, 207)
-        Me.FgMapGroup.Name = "FgMapGroup"
-        Me.FgMapGroup.TabIndex = 0
-        Me.FgMapGroup.AccessibleName = "Status map and target"
-        Me.FgMapGroup.Text = "Status map and target"
-        'FgStatusTypeLabel
-        Me.FgStatusTypeLabel.Location = New System.Drawing.Point(8, 23)
-        Me.FgStatusTypeLabel.Size = New System.Drawing.Size(78, 20)
-        Me.FgStatusTypeLabel.Name = "FgStatusTypeLabel"
-        Me.FgStatusTypeLabel.TabIndex = 0
-        Me.FgStatusTypeLabel.AccessibleName = "Code type"
-        Me.FgStatusTypeLabel.Text = "Code type"
-        Me.FgStatusTypeLabel.TabStop = False
-        Me.FgStatusTypeLabel.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        'FgStatusType
-        Me.FgStatusType.Location = New System.Drawing.Point(86, 20)
-        Me.FgStatusType.Size = New System.Drawing.Size(118, 25)
-        Me.FgStatusType.Name = "FgStatusType"
-        Me.FgStatusType.TabIndex = 1
-        Me.FgStatusType.AccessibleName = "Status code type"
-        Me.FgStatusType.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        Me.FgStatusType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
-        'FgDiscover
-        Me.FgDiscover.Location = New System.Drawing.Point(215, 19)
-        Me.FgDiscover.Size = New System.Drawing.Size(177, 27)
-        Me.FgDiscover.Name = "FgDiscover"
-        Me.FgDiscover.TabIndex = 2
-        Me.FgDiscover.AccessibleName = "Discover status codes"
-        Me.FgDiscover.Text = "Discover status codes"
-        'FgStatusMap
-        Me.FgStatusMap.Location = New System.Drawing.Point(8, 53)
-        Me.FgStatusMap.Size = New System.Drawing.Size(388, 143)
-        Me.FgStatusMap.Name = "FgStatusMap"
-        Me.FgStatusMap.TabIndex = 3
-        Me.FgStatusMap.AccessibleName = "Censor and target event codes"
-        Me.FgStatusMap.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        Me.FgStatusMap.AutoGenerateColumns = False
-        Me.FgStatusMap.AllowUserToResizeRows = False
-        Me.FgStatusMap.RowHeadersVisible = False
-        Me.FgStatusMap.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.None
-        'FgStatusMapCode
-        Me.FgStatusMapCode.HeaderText = "Code"
-        Me.FgStatusMapCode.Name = "FgStatusMapCode"
-        Me.FgStatusMapCode.Width = 67
-        Me.FgStatusMapCode.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable
-        'FgStatusMapCaption
-        Me.FgStatusMapCaption.HeaderText = "Label"
-        Me.FgStatusMapCaption.Name = "FgStatusMapCaption"
-        Me.FgStatusMapCaption.Width = 91
-        Me.FgStatusMapCaption.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable
-        'FgStatusMapCensor
-        Me.FgStatusMapCensor.HeaderText = "Censor"
-        Me.FgStatusMapCensor.Name = "FgStatusMapCensor"
-        Me.FgStatusMapCensor.Width = 54
-        Me.FgStatusMapCensor.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable
-        'FgStatusMapTarget
-        Me.FgStatusMapTarget.HeaderText = "Target"
-        Me.FgStatusMapTarget.Name = "FgStatusMapTarget"
-        Me.FgStatusMapTarget.Width = 53
-        Me.FgStatusMapTarget.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable
-        'FgInputGroup
-        Me.FgInputGroup.Location = New System.Drawing.Point(421, 6)
-        Me.FgInputGroup.Size = New System.Drawing.Size(389, 207)
-        Me.FgInputGroup.Name = "FgInputGroup"
-        Me.FgInputGroup.TabIndex = 1
-        Me.FgInputGroup.AccessibleName = "Training records"
-        Me.FgInputGroup.Text = "Training records"
-        Me.FgInputGroup.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        'FgSubjectLabel
-        Me.FgSubjectLabel.Location = New System.Drawing.Point(8, 27)
-        Me.FgSubjectLabel.Size = New System.Drawing.Size(141, 24)
-        Me.FgSubjectLabel.Name = "FgSubjectLabel"
-        Me.FgSubjectLabel.TabIndex = 0
-        Me.FgSubjectLabel.AccessibleName = "Subject ID"
-        Me.FgSubjectLabel.Text = "Subject ID"
-        Me.FgSubjectLabel.TabStop = False
-        Me.FgSubjectLabel.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        'FgSubject
-        Me.FgSubject.Location = New System.Drawing.Point(152, 24)
-        Me.FgSubject.Size = New System.Drawing.Size(222, 25)
-        Me.FgSubject.Name = "FgSubject"
-        Me.FgSubject.TabIndex = 1
-        Me.FgSubject.AccessibleName = "Subject ID"
-        Me.FgSubject.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        Me.FgSubject.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
-        'FgCensorGroupLabel
-        Me.FgCensorGroupLabel.Location = New System.Drawing.Point(8, 62)
-        Me.FgCensorGroupLabel.Size = New System.Drawing.Size(141, 24)
-        Me.FgCensorGroupLabel.Name = "FgCensorGroupLabel"
-        Me.FgCensorGroupLabel.TabIndex = 2
-        Me.FgCensorGroupLabel.AccessibleName = "Censoring group"
-        Me.FgCensorGroupLabel.Text = "Censoring group"
-        Me.FgCensorGroupLabel.TabStop = False
-        Me.FgCensorGroupLabel.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        'FgCensorGroup
-        Me.FgCensorGroup.Location = New System.Drawing.Point(152, 59)
-        Me.FgCensorGroup.Size = New System.Drawing.Size(222, 25)
-        Me.FgCensorGroup.Name = "FgCensorGroup"
-        Me.FgCensorGroup.TabIndex = 3
-        Me.FgCensorGroup.AccessibleName = "Censoring group"
-        Me.FgCensorGroup.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        Me.FgCensorGroup.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
-        'FgTimeUnitLabel
-        Me.FgTimeUnitLabel.Location = New System.Drawing.Point(8, 97)
-        Me.FgTimeUnitLabel.Size = New System.Drawing.Size(141, 24)
-        Me.FgTimeUnitLabel.Name = "FgTimeUnitLabel"
-        Me.FgTimeUnitLabel.TabIndex = 4
-        Me.FgTimeUnitLabel.AccessibleName = "Time unit"
-        Me.FgTimeUnitLabel.Text = "Time unit"
-        Me.FgTimeUnitLabel.TabStop = False
-        Me.FgTimeUnitLabel.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        'FgTimeUnit
-        Me.FgTimeUnit.Location = New System.Drawing.Point(152, 94)
-        Me.FgTimeUnit.Size = New System.Drawing.Size(222, 25)
-        Me.FgTimeUnit.Name = "FgTimeUnit"
-        Me.FgTimeUnit.TabIndex = 5
-        Me.FgTimeUnit.AccessibleName = "Time unit"
-        Me.FgTimeUnit.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        Me.FgTimeUnit.Text = "input units"
-        Me.FgTimeUnit.MaxLength = 64
-        'FgHeaders
-        Me.FgHeaders.Location = New System.Drawing.Point(8, 132)
-        Me.FgHeaders.Size = New System.Drawing.Size(142, 24)
-        Me.FgHeaders.Name = "FgHeaders"
-        Me.FgHeaders.TabIndex = 6
-        Me.FgHeaders.AccessibleName = "Headers"
-        Me.FgHeaders.Text = "Headers"
-        Me.FgHeaders.Checked = True
-        'FgSkipMissing
-        Me.FgSkipMissing.Location = New System.Drawing.Point(152, 132)
-        Me.FgSkipMissing.Size = New System.Drawing.Size(163, 24)
-        Me.FgSkipMissing.Name = "FgSkipMissing"
-        Me.FgSkipMissing.TabIndex = 7
-        Me.FgSkipMissing.AccessibleName = "Skip missing rows"
-        Me.FgSkipMissing.Text = "Skip missing rows"
-        Me.FgSkipMissing.Checked = True
-        'FgGroupHint
-        Me.FgGroupHint.Location = New System.Drawing.Point(8, 165)
-        Me.FgGroupHint.Size = New System.Drawing.Size(366, 27)
-        Me.FgGroupHint.Name = "FgGroupHint"
-        Me.FgGroupHint.TabIndex = 8
-        Me.FgGroupHint.AccessibleName = "Pooled by default. Groups change censoring only."
-        Me.FgGroupHint.Text = "Pooled by default. Groups change censoring only."
-        Me.FgGroupHint.TabStop = False
-        Me.FgGroupHint.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        'FgReferenceGroup
-        Me.FgReferenceGroup.Location = New System.Drawing.Point(8, 220)
-        Me.FgReferenceGroup.Size = New System.Drawing.Size(405, 177)
-        Me.FgReferenceGroup.Name = "FgReferenceGroup"
-        Me.FgReferenceGroup.TabIndex = 2
-        Me.FgReferenceGroup.AccessibleName = "Factor references"
-        Me.FgReferenceGroup.Text = "Factor references"
-        'FgReferenceHint
-        Me.FgReferenceHint.Location = New System.Drawing.Point(8, 20)
-        Me.FgReferenceHint.Size = New System.Drawing.Size(388, 33)
-        Me.FgReferenceHint.Name = "FgReferenceHint"
-        Me.FgReferenceHint.TabIndex = 0
-        Me.FgReferenceHint.AccessibleName = "Optional. Use the predictor column letter. Blank uses the retained default."
-        Me.FgReferenceHint.Text = "Optional. Use the predictor column letter. Blank uses the retained default."
-        Me.FgReferenceHint.TabStop = False
-        Me.FgReferenceHint.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        'FgReferences
-        Me.FgReferences.Location = New System.Drawing.Point(8, 58)
-        Me.FgReferences.Size = New System.Drawing.Size(388, 108)
-        Me.FgReferences.Name = "FgReferences"
-        Me.FgReferences.TabIndex = 1
-        Me.FgReferences.AccessibleName = "Factor reference levels"
-        Me.FgReferences.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        Me.FgReferences.AutoGenerateColumns = False
-        Me.FgReferences.AllowUserToResizeRows = False
-        Me.FgReferences.RowHeadersVisible = False
-        Me.FgReferences.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.None
-        'FgReferencesColumn
-        Me.FgReferencesColumn.HeaderText = "Column"
-        Me.FgReferencesColumn.Name = "FgReferencesColumn"
-        Me.FgReferencesColumn.Width = 64
-        Me.FgReferencesColumn.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable
-        'FgReferencesLevel
-        Me.FgReferencesLevel.HeaderText = "Reference value"
-        Me.FgReferencesLevel.Name = "FgReferencesLevel"
-        Me.FgReferencesLevel.Width = 135
-        Me.FgReferencesLevel.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable
-        'FgReferencesNumeric
-        Me.FgReferencesNumeric.HeaderText = "Numeric"
-        Me.FgReferencesNumeric.Name = "FgReferencesNumeric"
-        Me.FgReferencesNumeric.Width = 65
-        Me.FgReferencesNumeric.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable
-        'FgProfileGroup
-        Me.FgProfileGroup.Location = New System.Drawing.Point(421, 220)
-        Me.FgProfileGroup.Size = New System.Drawing.Size(389, 177)
-        Me.FgProfileGroup.Name = "FgProfileGroup"
-        Me.FgProfileGroup.TabIndex = 3
-        Me.FgProfileGroup.AccessibleName = "Prediction profiles"
-        Me.FgProfileGroup.Text = "Prediction profiles"
-        Me.FgProfileGroup.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        'FgProfileHint
-        Me.FgProfileHint.Location = New System.Drawing.Point(8, 20)
-        Me.FgProfileHint.Size = New System.Drawing.Size(365, 38)
-        Me.FgProfileHint.Name = "FgProfileHint"
-        Me.FgProfileHint.TabIndex = 0
-        Me.FgProfileHint.AccessibleName = "Optional range with headers. First column holds profile IDs."
-        Me.FgProfileHint.Text = "Optional range with headers. First column holds profile IDs."
-        Me.FgProfileHint.TabStop = False
-        Me.FgProfileHint.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        'FgProfileRange
-        Me.FgProfileRange.Location = New System.Drawing.Point(8, 60)
-        Me.FgProfileRange.Size = New System.Drawing.Size(365, 24)
-        Me.FgProfileRange.Name = "FgProfileRange"
-        Me.FgProfileRange.TabIndex = 1
-        Me.FgProfileRange.AccessibleName = "Prediction profile range"
-        Me.FgProfileRange.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        'FgHorizonLabel
-        Me.FgHorizonLabel.Location = New System.Drawing.Point(8, 96)
-        Me.FgHorizonLabel.Size = New System.Drawing.Size(365, 21)
-        Me.FgHorizonLabel.Name = "FgHorizonLabel"
-        Me.FgHorizonLabel.TabIndex = 2
-        Me.FgHorizonLabel.AccessibleName = "Horizons (space separated, blank = target times)"
-        Me.FgHorizonLabel.Text = "Horizons (space separated, blank = target times)"
-        Me.FgHorizonLabel.TabStop = False
-        Me.FgHorizonLabel.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        'FgHorizons
-        Me.FgHorizons.Location = New System.Drawing.Point(8, 121)
-        Me.FgHorizons.Size = New System.Drawing.Size(365, 24)
-        Me.FgHorizons.Name = "FgHorizons"
-        Me.FgHorizons.TabIndex = 3
-        Me.FgHorizons.AccessibleName = "Prediction horizons"
-        Me.FgHorizons.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        Me.FgHorizons.MaxLength = 4096
-        'FgMessage
-        Me.FgMessage.Location = New System.Drawing.Point(8, 404)
-        Me.FgMessage.Size = New System.Drawing.Size(802, 34)
-        Me.FgMessage.Name = "FgMessage"
-        Me.FgMessage.TabIndex = 4
-        Me.FgMessage.AccessibleName = "Point estimates only. Confirm one censor and one target cause."
-        Me.FgMessage.Text = "Point estimates only. Confirm one censor and one target cause."
-        Me.FgMessage.TabStop = False
-        Me.FgMessage.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        Me.TabPageFineGray.Controls.Add(Me.FgMapGroup)
-        Me.FgMapGroup.Controls.Add(Me.FgStatusTypeLabel)
-        Me.FgMapGroup.Controls.Add(Me.FgStatusType)
-        Me.FgMapGroup.Controls.Add(Me.FgDiscover)
-        Me.FgMapGroup.Controls.Add(Me.FgStatusMap)
-        Me.FgStatusMap.Columns.Add(Me.FgStatusMapCode)
-        Me.FgStatusMap.Columns.Add(Me.FgStatusMapCaption)
-        Me.FgStatusMap.Columns.Add(Me.FgStatusMapCensor)
-        Me.FgStatusMap.Columns.Add(Me.FgStatusMapTarget)
-        Me.TabPageFineGray.Controls.Add(Me.FgInputGroup)
-        Me.FgInputGroup.Controls.Add(Me.FgSubjectLabel)
-        Me.FgInputGroup.Controls.Add(Me.FgSubject)
-        Me.FgInputGroup.Controls.Add(Me.FgCensorGroupLabel)
-        Me.FgInputGroup.Controls.Add(Me.FgCensorGroup)
-        Me.FgInputGroup.Controls.Add(Me.FgTimeUnitLabel)
-        Me.FgInputGroup.Controls.Add(Me.FgTimeUnit)
-        Me.FgInputGroup.Controls.Add(Me.FgHeaders)
-        Me.FgInputGroup.Controls.Add(Me.FgSkipMissing)
-        Me.FgInputGroup.Controls.Add(Me.FgGroupHint)
-        Me.TabPageFineGray.Controls.Add(Me.FgReferenceGroup)
-        Me.FgReferenceGroup.Controls.Add(Me.FgReferenceHint)
-        Me.FgReferenceGroup.Controls.Add(Me.FgReferences)
-        Me.FgReferences.Columns.Add(Me.FgReferencesColumn)
-        Me.FgReferences.Columns.Add(Me.FgReferencesLevel)
-        Me.FgReferences.Columns.Add(Me.FgReferencesNumeric)
-        Me.TabPageFineGray.Controls.Add(Me.FgProfileGroup)
-        Me.FgProfileGroup.Controls.Add(Me.FgProfileHint)
-        Me.FgProfileGroup.Controls.Add(Me.FgProfileRange)
-        Me.FgProfileGroup.Controls.Add(Me.FgHorizonLabel)
-        Me.FgProfileGroup.Controls.Add(Me.FgHorizons)
-        Me.TabPageFineGray.Controls.Add(Me.FgMessage)
-        Me.TabControl1.Controls.Add(Me.TabPage3)
+        Me.TabControl1.Controls.Add(Me.TabPage3_Options)
         Me.TabControl1.Controls.Add(Me.TabPageFineGray)
         Me.TabControl1.Location = New System.Drawing.Point(3, 4)
         Me.TabControl1.Name = "TabControl1"
@@ -817,21 +547,21 @@ Partial Class Ui4Cox
         Me.lblSelectedVariables.TabIndex = 3
         Me.lblSelectedVariables.Text = "Selected Variables"
         '
-        'TabPage3
+        'TabPage3_Options
         '
-        Me.TabPage3.Controls.Add(Me.spinBtnAlpha)
-        Me.TabPage3.Controls.Add(Me.lblAlpha)
-        Me.TabPage3.Controls.Add(Me.grpResiduals)
-        Me.TabPage3.Controls.Add(Me.ckRobustVariance)
-        Me.TabPage3.Controls.Add(Me.ckCovarMatrix)
-        Me.TabPage3.Controls.Add(Me.grpTiesHandling)
-        Me.TabPage3.Controls.Add(Me.grpIterOptions)
-        Me.TabPage3.Location = New System.Drawing.Point(4, 25)
-        Me.TabPage3.Name = "TabPage3"
-        Me.TabPage3.Size = New System.Drawing.Size(836, 447)
-        Me.TabPage3.TabIndex = 2
-        Me.TabPage3.Text = "Options"
-        Me.TabPage3.UseVisualStyleBackColor = True
+        Me.TabPage3_Options.Controls.Add(Me.spinBtnAlpha)
+        Me.TabPage3_Options.Controls.Add(Me.lblAlpha)
+        Me.TabPage3_Options.Controls.Add(Me.grpResiduals)
+        Me.TabPage3_Options.Controls.Add(Me.ckRobustVariance)
+        Me.TabPage3_Options.Controls.Add(Me.ckCovarMatrix)
+        Me.TabPage3_Options.Controls.Add(Me.grpTiesHandling)
+        Me.TabPage3_Options.Controls.Add(Me.grpIterOptions)
+        Me.TabPage3_Options.Location = New System.Drawing.Point(4, 25)
+        Me.TabPage3_Options.Name = "TabPage3_Options"
+        Me.TabPage3_Options.Size = New System.Drawing.Size(836, 447)
+        Me.TabPage3_Options.TabIndex = 2
+        Me.TabPage3_Options.Text = "Options"
+        Me.TabPage3_Options.UseVisualStyleBackColor = True
         '
         'spinBtnAlpha
         '
@@ -1050,6 +780,317 @@ Partial Class Ui4Cox
         Me.tbEps.TabIndex = 1
         Me.tbEps.Text = "0.000001"
         '
+        'TabPageFineGray
+        '
+        Me.TabPageFineGray.AccessibleName = "Fine–Gray"
+        Me.TabPageFineGray.Controls.Add(Me.FgMapGroup)
+        Me.TabPageFineGray.Controls.Add(Me.FgInputGroup)
+        Me.TabPageFineGray.Controls.Add(Me.FgReferenceGroup)
+        Me.TabPageFineGray.Controls.Add(Me.FgProfileGroup)
+        Me.TabPageFineGray.Controls.Add(Me.FgMessage)
+        Me.TabPageFineGray.Location = New System.Drawing.Point(4, 25)
+        Me.TabPageFineGray.Name = "TabPageFineGray"
+        Me.TabPageFineGray.Size = New System.Drawing.Size(836, 447)
+        Me.TabPageFineGray.TabIndex = 3
+        Me.TabPageFineGray.Text = "Fine–Gray"
+        Me.TabPageFineGray.UseVisualStyleBackColor = True
+        '
+        'FgMapGroup
+        '
+        Me.FgMapGroup.AccessibleName = "Status map and target"
+        Me.FgMapGroup.Controls.Add(Me.FgStatusTypeLabel)
+        Me.FgMapGroup.Controls.Add(Me.FgStatusType)
+        Me.FgMapGroup.Controls.Add(Me.FgDiscover)
+        Me.FgMapGroup.Controls.Add(Me.FgStatusMap)
+        Me.FgMapGroup.Location = New System.Drawing.Point(8, 6)
+        Me.FgMapGroup.Name = "FgMapGroup"
+        Me.FgMapGroup.Size = New System.Drawing.Size(405, 207)
+        Me.FgMapGroup.TabIndex = 0
+        Me.FgMapGroup.TabStop = False
+        Me.FgMapGroup.Text = "Status map and target"
+        '
+        'FgStatusTypeLabel
+        '
+        Me.FgStatusTypeLabel.AccessibleName = "Code type"
+        Me.FgStatusTypeLabel.Location = New System.Drawing.Point(8, 23)
+        Me.FgStatusTypeLabel.Name = "FgStatusTypeLabel"
+        Me.FgStatusTypeLabel.Size = New System.Drawing.Size(78, 20)
+        Me.FgStatusTypeLabel.TabIndex = 0
+        Me.FgStatusTypeLabel.Text = "Code type"
+        '
+        'FgStatusType
+        '
+        Me.FgStatusType.AccessibleName = "Status code type"
+        Me.FgStatusType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.FgStatusType.Location = New System.Drawing.Point(86, 20)
+        Me.FgStatusType.Name = "FgStatusType"
+        Me.FgStatusType.Size = New System.Drawing.Size(118, 24)
+        Me.FgStatusType.TabIndex = 1
+        '
+        'FgDiscover
+        '
+        Me.FgDiscover.AccessibleName = "Discover status codes"
+        Me.FgDiscover.Location = New System.Drawing.Point(215, 19)
+        Me.FgDiscover.Name = "FgDiscover"
+        Me.FgDiscover.Size = New System.Drawing.Size(177, 27)
+        Me.FgDiscover.TabIndex = 2
+        Me.FgDiscover.Text = "Discover status codes"
+        '
+        'FgStatusMap
+        '
+        Me.FgStatusMap.AccessibleName = "Censor and target event codes"
+        Me.FgStatusMap.AllowUserToResizeRows = False
+        Me.FgStatusMap.ColumnHeadersHeight = 29
+        Me.FgStatusMap.Columns.AddRange(New System.Windows.Forms.DataGridViewColumn() {Me.FgStatusMapCode, Me.FgStatusMapCaption, Me.FgStatusMapCensor, Me.FgStatusMapTarget})
+        Me.FgStatusMap.Location = New System.Drawing.Point(8, 53)
+        Me.FgStatusMap.Name = "FgStatusMap"
+        Me.FgStatusMap.RowHeadersVisible = False
+        Me.FgStatusMap.RowHeadersWidth = 51
+        Me.FgStatusMap.Size = New System.Drawing.Size(388, 143)
+        Me.FgStatusMap.TabIndex = 3
+        '
+        'FgStatusMapCode
+        '
+        Me.FgStatusMapCode.HeaderText = "Code"
+        Me.FgStatusMapCode.MinimumWidth = 6
+        Me.FgStatusMapCode.Name = "FgStatusMapCode"
+        Me.FgStatusMapCode.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable
+        Me.FgStatusMapCode.Width = 67
+        '
+        'FgStatusMapCaption
+        '
+        Me.FgStatusMapCaption.HeaderText = "Label"
+        Me.FgStatusMapCaption.MinimumWidth = 6
+        Me.FgStatusMapCaption.Name = "FgStatusMapCaption"
+        Me.FgStatusMapCaption.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable
+        Me.FgStatusMapCaption.Width = 91
+        '
+        'FgStatusMapCensor
+        '
+        Me.FgStatusMapCensor.HeaderText = "Censor"
+        Me.FgStatusMapCensor.MinimumWidth = 6
+        Me.FgStatusMapCensor.Name = "FgStatusMapCensor"
+        Me.FgStatusMapCensor.Width = 54
+        '
+        'FgStatusMapTarget
+        '
+        Me.FgStatusMapTarget.HeaderText = "Target"
+        Me.FgStatusMapTarget.MinimumWidth = 6
+        Me.FgStatusMapTarget.Name = "FgStatusMapTarget"
+        Me.FgStatusMapTarget.Width = 53
+        '
+        'FgInputGroup
+        '
+        Me.FgInputGroup.AccessibleName = "Training records"
+        Me.FgInputGroup.Controls.Add(Me.FgSubjectLabel)
+        Me.FgInputGroup.Controls.Add(Me.FgSubject)
+        Me.FgInputGroup.Controls.Add(Me.FgCensorGroupLabel)
+        Me.FgInputGroup.Controls.Add(Me.FgCensorGroup)
+        Me.FgInputGroup.Controls.Add(Me.FgTimeUnitLabel)
+        Me.FgInputGroup.Controls.Add(Me.FgTimeUnit)
+        Me.FgInputGroup.Controls.Add(Me.FgHeaders)
+        Me.FgInputGroup.Controls.Add(Me.FgSkipMissing)
+        Me.FgInputGroup.Controls.Add(Me.FgGroupHint)
+        Me.FgInputGroup.Location = New System.Drawing.Point(421, 6)
+        Me.FgInputGroup.Name = "FgInputGroup"
+        Me.FgInputGroup.Size = New System.Drawing.Size(389, 207)
+        Me.FgInputGroup.TabIndex = 1
+        Me.FgInputGroup.TabStop = False
+        Me.FgInputGroup.Text = "Training records"
+        '
+        'FgSubjectLabel
+        '
+        Me.FgSubjectLabel.AccessibleName = "Subject ID"
+        Me.FgSubjectLabel.Location = New System.Drawing.Point(8, 27)
+        Me.FgSubjectLabel.Name = "FgSubjectLabel"
+        Me.FgSubjectLabel.Size = New System.Drawing.Size(141, 24)
+        Me.FgSubjectLabel.TabIndex = 0
+        Me.FgSubjectLabel.Text = "Subject ID"
+        '
+        'FgSubject
+        '
+        Me.FgSubject.AccessibleName = "Subject ID"
+        Me.FgSubject.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.FgSubject.Location = New System.Drawing.Point(152, 24)
+        Me.FgSubject.Name = "FgSubject"
+        Me.FgSubject.Size = New System.Drawing.Size(222, 24)
+        Me.FgSubject.TabIndex = 1
+        '
+        'FgCensorGroupLabel
+        '
+        Me.FgCensorGroupLabel.AccessibleName = "Censoring group"
+        Me.FgCensorGroupLabel.Location = New System.Drawing.Point(8, 62)
+        Me.FgCensorGroupLabel.Name = "FgCensorGroupLabel"
+        Me.FgCensorGroupLabel.Size = New System.Drawing.Size(141, 24)
+        Me.FgCensorGroupLabel.TabIndex = 2
+        Me.FgCensorGroupLabel.Text = "Censoring group"
+        '
+        'FgCensorGroup
+        '
+        Me.FgCensorGroup.AccessibleName = "Censoring group"
+        Me.FgCensorGroup.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.FgCensorGroup.Location = New System.Drawing.Point(152, 59)
+        Me.FgCensorGroup.Name = "FgCensorGroup"
+        Me.FgCensorGroup.Size = New System.Drawing.Size(222, 24)
+        Me.FgCensorGroup.TabIndex = 3
+        '
+        'FgTimeUnitLabel
+        '
+        Me.FgTimeUnitLabel.AccessibleName = "Time unit"
+        Me.FgTimeUnitLabel.Location = New System.Drawing.Point(8, 97)
+        Me.FgTimeUnitLabel.Name = "FgTimeUnitLabel"
+        Me.FgTimeUnitLabel.Size = New System.Drawing.Size(141, 24)
+        Me.FgTimeUnitLabel.TabIndex = 4
+        Me.FgTimeUnitLabel.Text = "Time unit"
+        '
+        'FgTimeUnit
+        '
+        Me.FgTimeUnit.AccessibleName = "Time unit"
+        Me.FgTimeUnit.Location = New System.Drawing.Point(152, 94)
+        Me.FgTimeUnit.MaxLength = 64
+        Me.FgTimeUnit.Name = "FgTimeUnit"
+        Me.FgTimeUnit.Size = New System.Drawing.Size(222, 22)
+        Me.FgTimeUnit.TabIndex = 5
+        Me.FgTimeUnit.Text = "input units"
+        '
+        'FgHeaders
+        '
+        Me.FgHeaders.AccessibleName = "Headers"
+        Me.FgHeaders.Checked = True
+        Me.FgHeaders.CheckState = System.Windows.Forms.CheckState.Checked
+        Me.FgHeaders.Location = New System.Drawing.Point(8, 132)
+        Me.FgHeaders.Name = "FgHeaders"
+        Me.FgHeaders.Size = New System.Drawing.Size(142, 24)
+        Me.FgHeaders.TabIndex = 6
+        Me.FgHeaders.Text = "Headers"
+        '
+        'FgSkipMissing
+        '
+        Me.FgSkipMissing.AccessibleName = "Skip missing rows"
+        Me.FgSkipMissing.Checked = True
+        Me.FgSkipMissing.CheckState = System.Windows.Forms.CheckState.Checked
+        Me.FgSkipMissing.Location = New System.Drawing.Point(152, 132)
+        Me.FgSkipMissing.Name = "FgSkipMissing"
+        Me.FgSkipMissing.Size = New System.Drawing.Size(163, 24)
+        Me.FgSkipMissing.TabIndex = 7
+        Me.FgSkipMissing.Text = "Skip missing rows"
+        '
+        'FgGroupHint
+        '
+        Me.FgGroupHint.AccessibleName = "Pooled by default. Groups change censoring only."
+        Me.FgGroupHint.Location = New System.Drawing.Point(8, 165)
+        Me.FgGroupHint.Name = "FgGroupHint"
+        Me.FgGroupHint.Size = New System.Drawing.Size(366, 27)
+        Me.FgGroupHint.TabIndex = 8
+        Me.FgGroupHint.Text = "Pooled by default. Groups change censoring only."
+        '
+        'FgReferenceGroup
+        '
+        Me.FgReferenceGroup.AccessibleName = "Factor references"
+        Me.FgReferenceGroup.Controls.Add(Me.FgReferenceHint)
+        Me.FgReferenceGroup.Controls.Add(Me.FgReferences)
+        Me.FgReferenceGroup.Location = New System.Drawing.Point(8, 220)
+        Me.FgReferenceGroup.Name = "FgReferenceGroup"
+        Me.FgReferenceGroup.Size = New System.Drawing.Size(405, 177)
+        Me.FgReferenceGroup.TabIndex = 2
+        Me.FgReferenceGroup.TabStop = False
+        Me.FgReferenceGroup.Text = "Factor references"
+        '
+        'FgReferenceHint
+        '
+        Me.FgReferenceHint.AccessibleName = "Optional. Use the predictor column letter. Blank uses the retained default."
+        Me.FgReferenceHint.Location = New System.Drawing.Point(8, 20)
+        Me.FgReferenceHint.Name = "FgReferenceHint"
+        Me.FgReferenceHint.Size = New System.Drawing.Size(388, 33)
+        Me.FgReferenceHint.TabIndex = 0
+        Me.FgReferenceHint.Text = "Optional. Use the predictor column letter. Blank uses the retained default."
+        '
+        'FgReferences
+        '
+        Me.FgReferences.AccessibleName = "Factor reference levels"
+        Me.FgReferences.AllowUserToResizeRows = False
+        Me.FgReferences.ColumnHeadersHeight = 29
+        Me.FgReferences.Columns.AddRange(New System.Windows.Forms.DataGridViewColumn() {Me.FgReferencesColumn, Me.FgReferencesLevel, Me.FgReferencesNumeric})
+        Me.FgReferences.Location = New System.Drawing.Point(8, 58)
+        Me.FgReferences.Name = "FgReferences"
+        Me.FgReferences.RowHeadersVisible = False
+        Me.FgReferences.RowHeadersWidth = 51
+        Me.FgReferences.Size = New System.Drawing.Size(388, 108)
+        Me.FgReferences.TabIndex = 1
+        '
+        'FgReferencesColumn
+        '
+        Me.FgReferencesColumn.HeaderText = "Column"
+        Me.FgReferencesColumn.MinimumWidth = 6
+        Me.FgReferencesColumn.Name = "FgReferencesColumn"
+        Me.FgReferencesColumn.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable
+        Me.FgReferencesColumn.Width = 64
+        '
+        'FgReferencesLevel
+        '
+        Me.FgReferencesLevel.HeaderText = "Reference value"
+        Me.FgReferencesLevel.MinimumWidth = 6
+        Me.FgReferencesLevel.Name = "FgReferencesLevel"
+        Me.FgReferencesLevel.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable
+        Me.FgReferencesLevel.Width = 135
+        '
+        'FgReferencesNumeric
+        '
+        Me.FgReferencesNumeric.HeaderText = "Numeric"
+        Me.FgReferencesNumeric.MinimumWidth = 6
+        Me.FgReferencesNumeric.Name = "FgReferencesNumeric"
+        Me.FgReferencesNumeric.Width = 65
+        '
+        'FgProfileGroup
+        '
+        Me.FgProfileGroup.AccessibleName = "Prediction profiles"
+        Me.FgProfileGroup.Controls.Add(Me.FgProfileRange)
+        Me.FgProfileGroup.Controls.Add(Me.FgProfileHint)
+        Me.FgProfileGroup.Controls.Add(Me.FgHorizonLabel)
+        Me.FgProfileGroup.Controls.Add(Me.FgHorizons)
+        Me.FgProfileGroup.Location = New System.Drawing.Point(421, 220)
+        Me.FgProfileGroup.Name = "FgProfileGroup"
+        Me.FgProfileGroup.Size = New System.Drawing.Size(389, 177)
+        Me.FgProfileGroup.TabIndex = 3
+        Me.FgProfileGroup.TabStop = False
+        Me.FgProfileGroup.Text = "Prediction profiles"
+        '
+        'FgProfileHint
+        '
+        Me.FgProfileHint.AccessibleName = "Optional range with headers. First column holds profile IDs."
+        Me.FgProfileHint.Location = New System.Drawing.Point(8, 20)
+        Me.FgProfileHint.Name = "FgProfileHint"
+        Me.FgProfileHint.Size = New System.Drawing.Size(365, 38)
+        Me.FgProfileHint.TabIndex = 0
+        Me.FgProfileHint.Text = "Optional range with headers. First column holds profile IDs."
+        '
+        'FgHorizonLabel
+        '
+        Me.FgHorizonLabel.AccessibleName = "Horizons (space separated, blank = target times)"
+        Me.FgHorizonLabel.Location = New System.Drawing.Point(8, 96)
+        Me.FgHorizonLabel.Name = "FgHorizonLabel"
+        Me.FgHorizonLabel.Size = New System.Drawing.Size(365, 21)
+        Me.FgHorizonLabel.TabIndex = 2
+        Me.FgHorizonLabel.Text = "Horizons (space separated, blank = target times)"
+        '
+        'FgHorizons
+        '
+        Me.FgHorizons.AccessibleName = "Prediction horizons"
+        Me.FgHorizons.Location = New System.Drawing.Point(8, 121)
+        Me.FgHorizons.MaxLength = 4096
+        Me.FgHorizons.Name = "FgHorizons"
+        Me.FgHorizons.Size = New System.Drawing.Size(365, 22)
+        Me.FgHorizons.TabIndex = 3
+        '
+        'FgMessage
+        '
+        Me.FgMessage.AccessibleName = "Point estimates only. Confirm one censor and one target cause."
+        Me.FgMessage.Location = New System.Drawing.Point(8, 404)
+        Me.FgMessage.Name = "FgMessage"
+        Me.FgMessage.Size = New System.Drawing.Size(802, 34)
+        Me.FgMessage.TabIndex = 4
+        Me.FgMessage.Text = "Point estimates only. Confirm one censor and one target cause."
+        '
         'lblProgress
         '
         Me.lblProgress.Location = New System.Drawing.Point(4, 512)
@@ -1092,6 +1133,20 @@ Partial Class Ui4Cox
         Me.btInterrupt.Text = "Interrupt"
         Me.btInterrupt.UseVisualStyleBackColor = True
         '
+        'FgProfileRange
+        '
+        Me.FgProfileRange.Address = ""
+        Me.FgProfileRange.BackColor = System.Drawing.Color.Transparent
+        Me.FgProfileRange.ExcelConnector = Nothing
+        Me.FgProfileRange.ImageMaximized = Global.BESHStatNG.My.Resources.Resources.imgMaximized
+        Me.FgProfileRange.ImageMinimized = CType(resources.GetObject("FgProfileRange.ImageMinimized"), System.Drawing.Image)
+        Me.FgProfileRange.Location = New System.Drawing.Point(11, 58)
+        Me.FgProfileRange.Margin = New System.Windows.Forms.Padding(4)
+        Me.FgProfileRange.Name = "FgProfileRange"
+        Me.FgProfileRange.RefEditFont = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.FgProfileRange.Size = New System.Drawing.Size(362, 32)
+        Me.FgProfileRange.TabIndex = 6
+        '
         'Ui4Cox
         '
         Me.AutoScaleDimensions = New System.Drawing.SizeF(8.0!, 16.0!)
@@ -1114,8 +1169,8 @@ Partial Class Ui4Cox
         Me.TabPage2.ResumeLayout(False)
         Me.TabPage2.PerformLayout()
         CType(Me.spinBtnPoly, System.ComponentModel.ISupportInitialize).EndInit()
-        Me.TabPage3.ResumeLayout(False)
-        Me.TabPage3.PerformLayout()
+        Me.TabPage3_Options.ResumeLayout(False)
+        Me.TabPage3_Options.PerformLayout()
         CType(Me.spinBtnAlpha, System.ComponentModel.ISupportInitialize).EndInit()
         Me.grpResiduals.ResumeLayout(False)
         Me.grpResiduals.PerformLayout()
@@ -1124,6 +1179,15 @@ Partial Class Ui4Cox
         Me.grpIterOptions.ResumeLayout(False)
         Me.grpIterOptions.PerformLayout()
         CType(Me.spinBtnMaxIter, System.ComponentModel.ISupportInitialize).EndInit()
+        Me.TabPageFineGray.ResumeLayout(False)
+        Me.FgMapGroup.ResumeLayout(False)
+        CType(Me.FgStatusMap, System.ComponentModel.ISupportInitialize).EndInit()
+        Me.FgInputGroup.ResumeLayout(False)
+        Me.FgInputGroup.PerformLayout()
+        Me.FgReferenceGroup.ResumeLayout(False)
+        CType(Me.FgReferences, System.ComponentModel.ISupportInitialize).EndInit()
+        Me.FgProfileGroup.ResumeLayout(False)
+        Me.FgProfileGroup.PerformLayout()
         Me.ResumeLayout(False)
 
     End Sub
@@ -1161,7 +1225,7 @@ Partial Class Ui4Cox
     Friend WithEvents lbSelectedVariables As Windows.Forms.ListBox
     Friend WithEvents lblSelectedEffectsList As Windows.Forms.Label
     Friend WithEvents lblSelectedVariables As Windows.Forms.Label
-    Friend WithEvents TabPage3 As Windows.Forms.TabPage
+    Friend WithEvents TabPage3_Options As Windows.Forms.TabPage
     Friend WithEvents grpTiesHandling As Windows.Forms.GroupBox
     Friend WithEvents optEfron As Windows.Forms.RadioButton
     Friend WithEvents optBreslow As Windows.Forms.RadioButton
@@ -1220,8 +1284,8 @@ Partial Class Ui4Cox
     Friend WithEvents FgReferencesNumeric As System.Windows.Forms.DataGridViewCheckBoxColumn
     Friend WithEvents FgProfileGroup As System.Windows.Forms.GroupBox
     Friend WithEvents FgProfileHint As System.Windows.Forms.Label
-    Friend WithEvents FgProfileRange As Global.BESHStatNG.Excel2007RefEdit
     Friend WithEvents FgHorizonLabel As System.Windows.Forms.Label
     Friend WithEvents FgHorizons As System.Windows.Forms.TextBox
     Friend WithEvents FgMessage As System.Windows.Forms.Label
+    Friend WithEvents FgProfileRange As Excel2007RefEdit
 End Class

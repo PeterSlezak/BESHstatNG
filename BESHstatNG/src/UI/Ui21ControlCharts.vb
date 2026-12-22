@@ -2160,7 +2160,7 @@ Friend NotInheritable Class ControlChartInputOperation
         Try
             checkpoint?.Invoke()
             Dim timer = System.Diagnostics.Stopwatch.StartNew()
-            Dim minimum As New InputAcquisitionBudget(elapsedMilliseconds:=Function() timer.Elapsed.TotalMilliseconds), selected As New HashSet(Of Integer)
+            Dim minimum As New InputAcquisitionBudget(InputSizeLimits.NativeWorksheet, elapsedMilliseconds:=Function() timer.Elapsed.TotalMilliseconds), selected As New HashSet(Of Integer)
             For Each column In frozenExtents.Concat(frozenReads)
                 If column < 1 OrElse column > SpreadsheetRangeAddress.ExcelMaxColumns Then Throw New ArgumentException("Invalid SPC worksheet column.")
                 If selected.Add(column) Then minimum.AddRange(1, 1)
@@ -2176,7 +2176,7 @@ Friend NotInheritable Class ControlChartInputOperation
                 lastRow = Math.Max(lastRow, occupied)
             Next
             If lastRow < firstRow Then Throw New ArgumentException("The selected columns contain no data rows.")
-            Dim budget As New InputAcquisitionBudget(elapsedMilliseconds:=Function() timer.Elapsed.TotalMilliseconds)
+            Dim budget As New InputAcquisitionBudget(InputSizeLimits.NativeWorksheet, elapsedMilliseconds:=Function() timer.Elapsed.TotalMilliseconds)
             If frozenReads.Count = 0 Then budget.AddRange(CLng(lastRow) - firstRow + 1, 1) 'Bound the point-map-only preview allocation as well.
             For Each column In frozenReads.Distinct()
                 budget.AddRange(CLng(lastRow) - firstRow + 1, 1)

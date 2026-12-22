@@ -61,6 +61,7 @@ BESHStatNG includes a substantial set of regression workflows:
 
 - Kaplan-Meier analysis and survival plots
 - Log-rank testing
+- Aalen–Johansen cumulative incidence and Fine–Gray regression (point estimates only)
 - Cox proportional hazards models
 - ROC analysis
 - Confusion matrices and threshold-performance tables
@@ -198,6 +199,12 @@ BESHStatNG provides Excel-native charting tools alongside the statistical proced
 | ![Bullet chart example](BESHStatNG_Help_MkDocs/docs/assets/images/120bulletchart/120bulletchart_output1.png) | ![CDF and ECDF plot example](BESHStatNG_Help_MkDocs/docs/assets/images/121cdfplot/121cdfplot_output1.png) |
 
 More examples are available in the [online documentation](https://beshstat.eu/beshstatng/help/latest/) and [tutorials](https://beshstat.eu/tutorials/).
+
+### Selecting worksheet inputs in Excel-DNA
+
+Where a dialog accepts whole columns, you can select the column headings directly. Windows RefEdit inputs have no fixed total cell quota. Excel dimensions, available memory, method-specific computation limits and output capacity still apply.
+
+Kaplan–Meier, log-rank and Aalen–Johansen use the same worksheet importer. For example, select `D:D` for time, `C:C` for status and optionally `B:B` for group. The importer finds the last occupied row across those columns and preserves blank rows inside the selection. Formatting alone does not extend the input. A formula returning empty text does. For Aalen–Johansen, set **Headers** to match the first row, choose **Discover codes**, then confirm the censor code and the causes to display. Rediscover the codes after changing the status range or encoding.
 
 ## Excel worksheet functions (UDFs)
 

@@ -269,7 +269,7 @@ Friend NotInheritable Class WindowsInputRanges
         Dim capturedColumns As New List(Of UnivariateImportedColumn)
         Dim addresses=values.Select(Function(column) Qualified(column)).ToArray()
         If bounds IsNot Nothing Then
-            Dim budget As New InputAcquisitionBudget()
+            Dim budget As New InputAcquisitionBudget(InputSizeLimits.NativeWorksheet)
             For index=0 To addresses.Length-1
                 addresses(index)=bounds.BoundColumn(addresses(index))
                 Dim bounded=Columns(addresses(index))

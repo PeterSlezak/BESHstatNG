@@ -12,6 +12,12 @@ Imports System.Threading
     ''' total cells/estimated bytes bound the retained snapshot, not just a response.
     ''' Byte estimates include transient buffers but cannot guarantee actual heap use.</summary>
     Public NotInheritable Class InputSizeLimits
+        ' Explicit opt-in for in-process desktop worksheet reads. Keep default,
+        ' Office and caller-supplied policies bounded. Chunking limits transfers only.
+        Public Shared ReadOnly NativeWorksheet As New InputSizeLimits(
+            maxRangeCells:=Long.MaxValue, maxTotalCells:=Long.MaxValue, maxRanges:=Integer.MaxValue,
+            maxChunkCells:=10000, maxEstimatedBytes:=9007199254740991R, timeBudgetMilliseconds:=Integer.MaxValue)
+
         Public Sub New(Optional maxRangeCells As Long = 10000, Optional maxTotalCells As Long = 10000,
                        Optional maxRanges As Integer = 64, Optional maxChunkCells As Integer = 2000,
                        Optional maxEstimatedBytes As Double = 67108864,
@@ -77,7 +83,7 @@ Imports System.Threading
                 Throw New ArgumentException("Elapsed time must be finite, nonnegative and monotonic.")
             End If
             _lastElapsed = elapsed
-            If elapsed > _limits.TimeBudgetMilliseconds Then
+            If _limits IsNot InputSizeLimits.NativeWorksheet AndAlso elapsed > _limits.TimeBudgetMilliseconds Then
                 Reject("input.time-budget", "timeBudgetMilliseconds", elapsed, _limits.TimeBudgetMilliseconds)
             End If
         End Sub
@@ -98,7 +104,7 @@ Imports System.Threading
             End If
             Dim total As Long = TotalCells + cells
             Dim estimate As Double = CDbl(total) * _limits.EstimatedBytesPerCell
-            If estimate > _limits.MaxEstimatedBytes Then Reject("input.estimated-bytes", "maxEstimatedBytes", estimate, _limits.MaxEstimatedBytes)
+            If _limits IsNot InputSizeLimits.NativeWorksheet AndAlso estimate > _limits.MaxEstimatedBytes Then Reject("input.estimated-bytes", "maxEstimatedBytes", estimate, _limits.MaxEstimatedBytes)
             _TotalCells = total
             _RangeCount += 1
         End Sub

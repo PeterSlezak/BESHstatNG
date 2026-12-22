@@ -8,7 +8,9 @@ Imports BESHStatNG.Core.survival
 
 Public NotInheritable Class CompetingRiskPreparation
     Private Const MaximumDiagnostics As Integer = 128
-    Private Const MaximumInputCells As Long = 100000
+    Private Shared Function MaximumInputCells(limits As InputSizeLimits) As Long
+        Return If(limits Is InputSizeLimits.NativeWorksheet, Long.MaxValue, 100000L)
+    End Function
     Private Shared ReadOnly RoleNames As String() = {"time", "status", "id", "group"}
 
     Private Sub New()
@@ -33,8 +35,9 @@ Public NotInheritable Class CompetingRiskPreparation
             Dim cells As Long = 0
             For Each area In input.Ranges
                 If area Is Nothing Then Continue For
-                cells += CLng(Math.Max(0, area.RowCount)) * Math.Max(0, area.ColumnCount)
-                If cells > MaximumInputCells Then Return Invalid("input-budget", "The selected areas exceed the competing-risk input budget.", "input")
+                Dim areaCells = CLng(Math.Max(0, area.RowCount)) * Math.Max(0, area.ColumnCount)
+                If areaCells > MaximumInputCells(limits) - cells Then Return Invalid("input-budget", "The selected areas exceed the competing-risk input budget.", "input")
+                cells += areaCells
             Next
         End If
         Return PrepareCaptured(SpreadsheetSelectionTransport.JoinColumns(input, SpreadsheetAreaAlignment.RequireIdenticalRows, limits),
@@ -187,7 +190,7 @@ Public NotInheritable Class CompetingRiskPreparation
                                      Optional singleRange As Boolean = False) As Boolean
         Dim policy = If(limits, New InputSizeLimits())
         Dim cells = CLng(rows) * columns
-        Return cells <= Math.Min(MaximumInputCells, policy.MaxTotalCells) AndAlso
+        Return cells <= Math.Min(MaximumInputCells(limits), policy.MaxTotalCells) AndAlso
             (Not singleRange OrElse cells <= policy.MaxRangeCells) AndAlso
             cells * policy.EstimatedBytesPerCell <= policy.MaxEstimatedBytes
     End Function

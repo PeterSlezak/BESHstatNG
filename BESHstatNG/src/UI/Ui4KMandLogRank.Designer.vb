@@ -24,36 +24,13 @@ Partial Class Ui4KMandLogRank
     Private Sub InitializeComponent()
         Dim resources As System.ComponentModel.ComponentResourceManager = New System.ComponentModel.ComponentResourceManager(GetType(Ui4KMandLogRank))
         Me.TabMultipage = New System.Windows.Forms.TabControl()
-        Me.TabPageAalenJohansen = New System.Windows.Forms.TabPage()
-        Me.AjInputGroup = New System.Windows.Forms.GroupBox()
-        Me.AjIdLabel = New System.Windows.Forms.Label()
-        Me.AjIdRange = New Global.BESHStatNG.Excel2007RefEdit()
-        Me.AjHeaders = New System.Windows.Forms.CheckBox()
-        Me.AjSkipMissing = New System.Windows.Forms.CheckBox()
-        Me.AjUnitLabel = New System.Windows.Forms.Label()
-        Me.AjTimeUnit = New System.Windows.Forms.TextBox()
-        Me.AjMapGroup = New System.Windows.Forms.GroupBox()
-        Me.AjStatusTypeLabel = New System.Windows.Forms.Label()
-        Me.AjStatusType = New System.Windows.Forms.ComboBox()
-        Me.AjDiscover = New System.Windows.Forms.Button()
-        Me.AjStatusMap = New System.Windows.Forms.DataGridView()
-        Me.AjStatusMapCode = New System.Windows.Forms.DataGridViewTextBoxColumn()
-        Me.AjStatusMapCaption = New System.Windows.Forms.DataGridViewTextBoxColumn()
-        Me.AjStatusMapCensor = New System.Windows.Forms.DataGridViewCheckBoxColumn()
-        Me.AjStatusMapDisplay = New System.Windows.Forms.DataGridViewCheckBoxColumn()
-        Me.AjMessage = New System.Windows.Forms.Label()
         Me.TabPage1 = New System.Windows.Forms.TabPage()
         Me.grpInput = New System.Windows.Forms.GroupBox()
-        Me.RefEdit1_SurvivalTime = New Global.BESHStatNG.Excel2007RefEdit()
         Me.lblStrata = New System.Windows.Forms.Label()
-        Me.RefEdit4_StrataID = New Global.BESHStatNG.Excel2007RefEdit()
         Me.lblGroup = New System.Windows.Forms.Label()
-        Me.RefEdit3_GroupID = New Global.BESHStatNG.Excel2007RefEdit()
         Me.lblCensor = New System.Windows.Forms.Label()
-        Me.RefEdit2_Censor = New Global.BESHStatNG.Excel2007RefEdit()
         Me.lblTime = New System.Windows.Forms.Label()
         Me.grpOutput = New System.Windows.Forms.GroupBox()
-        Me.RefEditOutput = New Global.BESHStatNG.Excel2007RefEdit()
         Me.optWorkbook = New System.Windows.Forms.RadioButton()
         Me.optWorksheet = New System.Windows.Forms.RadioButton()
         Me.optOutputRange = New System.Windows.Forms.RadioButton()
@@ -78,8 +55,30 @@ Partial Class Ui4KMandLogRank
         Me.ckBCtest = New System.Windows.Forms.CheckBox()
         Me.ckCSCatFTP = New System.Windows.Forms.CheckBox()
         Me.ckCIoutput = New System.Windows.Forms.CheckBox()
+        Me.TabPageAalenJohansen = New System.Windows.Forms.TabPage()
+        Me.AjMapGroup = New System.Windows.Forms.GroupBox()
+        Me.AjStatusTypeLabel = New System.Windows.Forms.Label()
+        Me.AjStatusType = New System.Windows.Forms.ComboBox()
+        Me.AjDiscover = New System.Windows.Forms.Button()
+        Me.AjStatusMap = New System.Windows.Forms.DataGridView()
+        Me.AjStatusMapCode = New System.Windows.Forms.DataGridViewTextBoxColumn()
+        Me.AjStatusMapCaption = New System.Windows.Forms.DataGridViewTextBoxColumn()
+        Me.AjStatusMapCensor = New System.Windows.Forms.DataGridViewCheckBoxColumn()
+        Me.AjStatusMapDisplay = New System.Windows.Forms.DataGridViewCheckBoxColumn()
+        Me.AjMessage = New System.Windows.Forms.Label()
         Me.btnHelp = New System.Windows.Forms.Button()
         Me.btCompute = New System.Windows.Forms.Button()
+        Me.RefEdit1_SurvivalTime = New BESHStatNG.Excel2007RefEdit()
+        Me.RefEdit4_StrataID = New BESHStatNG.Excel2007RefEdit()
+        Me.RefEdit3_GroupID = New BESHStatNG.Excel2007RefEdit()
+        Me.RefEdit2_Censor = New BESHStatNG.Excel2007RefEdit()
+        Me.RefEditOutput = New BESHStatNG.Excel2007RefEdit()
+        Me.AjIdLabel = New System.Windows.Forms.Label()
+        Me.AjHeaders = New System.Windows.Forms.CheckBox()
+        Me.AjSkipMissing = New System.Windows.Forms.CheckBox()
+        Me.AjUnitLabel = New System.Windows.Forms.Label()
+        Me.AjTimeUnit = New System.Windows.Forms.TextBox()
+        Me.AjIdRange = New BESHStatNG.Excel2007RefEdit()
         Me.TabMultipage.SuspendLayout()
         Me.TabPage1.SuspendLayout()
         Me.grpInput.SuspendLayout()
@@ -90,167 +89,15 @@ Partial Class Ui4KMandLogRank
         CType(Me.spinBtnAlpha, System.ComponentModel.ISupportInitialize).BeginInit()
         Me.grpChartOptions.SuspendLayout()
         Me.grpKMOptions.SuspendLayout()
+        Me.TabPageAalenJohansen.SuspendLayout()
+        Me.AjMapGroup.SuspendLayout()
+        CType(Me.AjStatusMap, System.ComponentModel.ISupportInitialize).BeginInit()
         Me.SuspendLayout()
         '
         'TabMultipage
         '
         Me.TabMultipage.Controls.Add(Me.TabPage1)
         Me.TabMultipage.Controls.Add(Me.TabPage_OptionsLogRank)
-        'TabPageAalenJohansen
-        Me.TabPageAalenJohansen.Location = New System.Drawing.Point(4, 25)
-        Me.TabPageAalenJohansen.Size = New System.Drawing.Size(457, 335)
-        Me.TabPageAalenJohansen.Name = "TabPageAalenJohansen"
-        Me.TabPageAalenJohansen.TabIndex = 5
-        Me.TabPageAalenJohansen.AccessibleName = "Aalen–Johansen"
-        Me.TabPageAalenJohansen.Text = "Aalen–Johansen"
-        Me.TabPageAalenJohansen.UseVisualStyleBackColor = True
-        'AjInputGroup
-        Me.AjInputGroup.Location = New System.Drawing.Point(8, 6)
-        Me.AjInputGroup.Size = New System.Drawing.Size(430, 78)
-        Me.AjInputGroup.Name = "AjInputGroup"
-        Me.AjInputGroup.TabIndex = 0
-        Me.AjInputGroup.AccessibleName = "First-event records"
-        Me.AjInputGroup.Text = "First-event records"
-        Me.AjInputGroup.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        'AjIdLabel
-        Me.AjIdLabel.Location = New System.Drawing.Point(8, 20)
-        Me.AjIdLabel.Size = New System.Drawing.Size(90, 20)
-        Me.AjIdLabel.Name = "AjIdLabel"
-        Me.AjIdLabel.TabIndex = 0
-        Me.AjIdLabel.AccessibleName = "Subject ID"
-        Me.AjIdLabel.Text = "Subject ID"
-        Me.AjIdLabel.TabStop = False
-        Me.AjIdLabel.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        'AjIdRange
-        Me.AjIdRange.Location = New System.Drawing.Point(100, 18)
-        Me.AjIdRange.Size = New System.Drawing.Size(316, 24)
-        Me.AjIdRange.Name = "AjIdRange"
-        Me.AjIdRange.TabIndex = 1
-        Me.AjIdRange.AccessibleName = "Optional subject ID range"
-        Me.AjIdRange.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        'AjHeaders
-        Me.AjHeaders.Location = New System.Drawing.Point(8, 48)
-        Me.AjHeaders.Size = New System.Drawing.Size(100, 21)
-        Me.AjHeaders.Name = "AjHeaders"
-        Me.AjHeaders.TabIndex = 2
-        Me.AjHeaders.AccessibleName = "Headers"
-        Me.AjHeaders.Text = "Headers"
-        Me.AjHeaders.Checked = True
-        'AjSkipMissing
-        Me.AjSkipMissing.Location = New System.Drawing.Point(113, 48)
-        Me.AjSkipMissing.Size = New System.Drawing.Size(138, 21)
-        Me.AjSkipMissing.Name = "AjSkipMissing"
-        Me.AjSkipMissing.TabIndex = 3
-        Me.AjSkipMissing.AccessibleName = "Skip missing rows"
-        Me.AjSkipMissing.Text = "Skip missing"
-        Me.AjSkipMissing.Checked = True
-        'AjUnitLabel
-        Me.AjUnitLabel.Location = New System.Drawing.Point(255, 49)
-        Me.AjUnitLabel.Size = New System.Drawing.Size(65, 21)
-        Me.AjUnitLabel.Name = "AjUnitLabel"
-        Me.AjUnitLabel.TabIndex = 4
-        Me.AjUnitLabel.AccessibleName = "Time unit"
-        Me.AjUnitLabel.Text = "Units"
-        Me.AjUnitLabel.TabStop = False
-        Me.AjUnitLabel.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        'AjTimeUnit
-        Me.AjTimeUnit.Location = New System.Drawing.Point(324, 47)
-        Me.AjTimeUnit.Size = New System.Drawing.Size(93, 24)
-        Me.AjTimeUnit.Name = "AjTimeUnit"
-        Me.AjTimeUnit.TabIndex = 5
-        Me.AjTimeUnit.AccessibleName = "Time unit"
-        Me.AjTimeUnit.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        Me.AjTimeUnit.Text = "input units"
-        Me.AjTimeUnit.MaxLength = 64
-        'AjMapGroup
-        Me.AjMapGroup.Location = New System.Drawing.Point(8, 90)
-        Me.AjMapGroup.Size = New System.Drawing.Size(430, 199)
-        Me.AjMapGroup.Name = "AjMapGroup"
-        Me.AjMapGroup.TabIndex = 1
-        Me.AjMapGroup.AccessibleName = "Status map"
-        Me.AjMapGroup.Text = "Status map"
-        Me.AjMapGroup.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        'AjStatusTypeLabel
-        Me.AjStatusTypeLabel.Location = New System.Drawing.Point(8, 23)
-        Me.AjStatusTypeLabel.Size = New System.Drawing.Size(75, 20)
-        Me.AjStatusTypeLabel.Name = "AjStatusTypeLabel"
-        Me.AjStatusTypeLabel.TabIndex = 0
-        Me.AjStatusTypeLabel.AccessibleName = "Code type"
-        Me.AjStatusTypeLabel.Text = "Code type"
-        Me.AjStatusTypeLabel.TabStop = False
-        Me.AjStatusTypeLabel.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        'AjStatusType
-        Me.AjStatusType.Location = New System.Drawing.Point(86, 20)
-        Me.AjStatusType.Size = New System.Drawing.Size(118, 25)
-        Me.AjStatusType.Name = "AjStatusType"
-        Me.AjStatusType.TabIndex = 1
-        Me.AjStatusType.AccessibleName = "Status code type"
-        Me.AjStatusType.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        Me.AjStatusType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
-        'AjDiscover
-        Me.AjDiscover.Location = New System.Drawing.Point(217, 19)
-        Me.AjDiscover.Size = New System.Drawing.Size(151, 27)
-        Me.AjDiscover.Name = "AjDiscover"
-        Me.AjDiscover.TabIndex = 2
-        Me.AjDiscover.AccessibleName = "Discover status codes"
-        Me.AjDiscover.Text = "Discover codes"
-        'AjStatusMap
-        Me.AjStatusMap.Location = New System.Drawing.Point(8, 53)
-        Me.AjStatusMap.Size = New System.Drawing.Size(412, 135)
-        Me.AjStatusMap.Name = "AjStatusMap"
-        Me.AjStatusMap.TabIndex = 3
-        Me.AjStatusMap.AccessibleName = "Censor and event codes"
-        Me.AjStatusMap.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        Me.AjStatusMap.AutoGenerateColumns = False
-        Me.AjStatusMap.AllowUserToResizeRows = False
-        Me.AjStatusMap.RowHeadersVisible = False
-        Me.AjStatusMap.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.None
-        'AjStatusMapCode
-        Me.AjStatusMapCode.HeaderText = "Code"
-        Me.AjStatusMapCode.Name = "AjStatusMapCode"
-        Me.AjStatusMapCode.Width = 57
-        Me.AjStatusMapCode.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable
-        'AjStatusMapCaption
-        Me.AjStatusMapCaption.HeaderText = "Label"
-        Me.AjStatusMapCaption.Name = "AjStatusMapCaption"
-        Me.AjStatusMapCaption.Width = 112
-        Me.AjStatusMapCaption.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable
-        'AjStatusMapCensor
-        Me.AjStatusMapCensor.HeaderText = "Censor"
-        Me.AjStatusMapCensor.Name = "AjStatusMapCensor"
-        Me.AjStatusMapCensor.Width = 53
-        Me.AjStatusMapCensor.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable
-        'AjStatusMapDisplay
-        Me.AjStatusMapDisplay.HeaderText = "Show CIF"
-        Me.AjStatusMapDisplay.Name = "AjStatusMapDisplay"
-        Me.AjStatusMapDisplay.Width = 66
-        Me.AjStatusMapDisplay.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable
-        'AjMessage
-        Me.AjMessage.Location = New System.Drawing.Point(8, 295)
-        Me.AjMessage.Size = New System.Drawing.Size(430, 32)
-        Me.AjMessage.Name = "AjMessage"
-        Me.AjMessage.TabIndex = 2
-        Me.AjMessage.AccessibleName = "Point estimates only. Confirm one censor and at least one display cause."
-        Me.AjMessage.Text = "Point estimates only. Confirm one censor and at least one display cause."
-        Me.AjMessage.TabStop = False
-        Me.AjMessage.Anchor = System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left
-        Me.TabPageAalenJohansen.Controls.Add(Me.AjInputGroup)
-        Me.AjInputGroup.Controls.Add(Me.AjIdLabel)
-        Me.AjInputGroup.Controls.Add(Me.AjIdRange)
-        Me.AjInputGroup.Controls.Add(Me.AjHeaders)
-        Me.AjInputGroup.Controls.Add(Me.AjSkipMissing)
-        Me.AjInputGroup.Controls.Add(Me.AjUnitLabel)
-        Me.AjInputGroup.Controls.Add(Me.AjTimeUnit)
-        Me.TabPageAalenJohansen.Controls.Add(Me.AjMapGroup)
-        Me.AjMapGroup.Controls.Add(Me.AjStatusTypeLabel)
-        Me.AjMapGroup.Controls.Add(Me.AjStatusType)
-        Me.AjMapGroup.Controls.Add(Me.AjDiscover)
-        Me.AjMapGroup.Controls.Add(Me.AjStatusMap)
-        Me.AjStatusMap.Columns.Add(Me.AjStatusMapCode)
-        Me.AjStatusMap.Columns.Add(Me.AjStatusMapCaption)
-        Me.AjStatusMap.Columns.Add(Me.AjStatusMapCensor)
-        Me.AjStatusMap.Columns.Add(Me.AjStatusMapDisplay)
-        Me.TabPageAalenJohansen.Controls.Add(Me.AjMessage)
         Me.TabMultipage.Controls.Add(Me.TabPage_OptionsKM)
         Me.TabMultipage.Controls.Add(Me.TabPageAalenJohansen)
         Me.TabMultipage.Location = New System.Drawing.Point(12, 12)
@@ -288,20 +135,6 @@ Partial Class Ui4KMandLogRank
         Me.grpInput.TabStop = False
         Me.grpInput.Text = "Input"
         '
-        'RefEdit1_SurvivalTime
-        '
-        Me.RefEdit1_SurvivalTime.Address = ""
-        Me.RefEdit1_SurvivalTime.BackColor = System.Drawing.Color.Transparent
-        Me.RefEdit1_SurvivalTime.ExcelConnector = Nothing
-        Me.RefEdit1_SurvivalTime.ImageMaximized = Global.BESHStatNG.My.Resources.Resources.imgMaximized
-        Me.RefEdit1_SurvivalTime.ImageMinimized = CType(resources.GetObject("RefEdit1_SurvivalTime.ImageMinimized"), System.Drawing.Image)
-        Me.RefEdit1_SurvivalTime.Location = New System.Drawing.Point(161, 22)
-        Me.RefEdit1_SurvivalTime.Margin = New System.Windows.Forms.Padding(4)
-        Me.RefEdit1_SurvivalTime.Name = "RefEdit1_SurvivalTime"
-        Me.RefEdit1_SurvivalTime.RefEditFont = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.RefEdit1_SurvivalTime.Size = New System.Drawing.Size(280, 32)
-        Me.RefEdit1_SurvivalTime.TabIndex = 8
-        '
         'lblStrata
         '
         Me.lblStrata.AutoSize = True
@@ -310,20 +143,6 @@ Partial Class Ui4KMandLogRank
         Me.lblStrata.Size = New System.Drawing.Size(117, 16)
         Me.lblStrata.TabIndex = 12
         Me.lblStrata.Text = "Strata ID (optional)"
-        '
-        'RefEdit4_StrataID
-        '
-        Me.RefEdit4_StrataID.Address = ""
-        Me.RefEdit4_StrataID.BackColor = System.Drawing.Color.Transparent
-        Me.RefEdit4_StrataID.ExcelConnector = Nothing
-        Me.RefEdit4_StrataID.ImageMaximized = Global.BESHStatNG.My.Resources.Resources.imgMaximized
-        Me.RefEdit4_StrataID.ImageMinimized = CType(resources.GetObject("RefEdit4_StrataID.ImageMinimized"), System.Drawing.Image)
-        Me.RefEdit4_StrataID.Location = New System.Drawing.Point(161, 142)
-        Me.RefEdit4_StrataID.Margin = New System.Windows.Forms.Padding(4)
-        Me.RefEdit4_StrataID.Name = "RefEdit4_StrataID"
-        Me.RefEdit4_StrataID.RefEditFont = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.RefEdit4_StrataID.Size = New System.Drawing.Size(280, 32)
-        Me.RefEdit4_StrataID.TabIndex = 5
         '
         'lblGroup
         '
@@ -334,20 +153,6 @@ Partial Class Ui4KMandLogRank
         Me.lblGroup.TabIndex = 11
         Me.lblGroup.Text = "Group ID (Optional)"
         '
-        'RefEdit3_GroupID
-        '
-        Me.RefEdit3_GroupID.Address = ""
-        Me.RefEdit3_GroupID.BackColor = System.Drawing.Color.Transparent
-        Me.RefEdit3_GroupID.ExcelConnector = Nothing
-        Me.RefEdit3_GroupID.ImageMaximized = Global.BESHStatNG.My.Resources.Resources.imgMaximized
-        Me.RefEdit3_GroupID.ImageMinimized = CType(resources.GetObject("RefEdit3_GroupID.ImageMinimized"), System.Drawing.Image)
-        Me.RefEdit3_GroupID.Location = New System.Drawing.Point(161, 102)
-        Me.RefEdit3_GroupID.Margin = New System.Windows.Forms.Padding(4)
-        Me.RefEdit3_GroupID.Name = "RefEdit3_GroupID"
-        Me.RefEdit3_GroupID.RefEditFont = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.RefEdit3_GroupID.Size = New System.Drawing.Size(280, 32)
-        Me.RefEdit3_GroupID.TabIndex = 6
-        '
         'lblCensor
         '
         Me.lblCensor.Location = New System.Drawing.Point(6, 62)
@@ -355,20 +160,6 @@ Partial Class Ui4KMandLogRank
         Me.lblCensor.Size = New System.Drawing.Size(153, 32)
         Me.lblCensor.TabIndex = 10
         Me.lblCensor.Text = "Censorship identificator (1 - event; 0 - censored)"
-        '
-        'RefEdit2_Censor
-        '
-        Me.RefEdit2_Censor.Address = ""
-        Me.RefEdit2_Censor.BackColor = System.Drawing.Color.Transparent
-        Me.RefEdit2_Censor.ExcelConnector = Nothing
-        Me.RefEdit2_Censor.ImageMaximized = Global.BESHStatNG.My.Resources.Resources.imgMaximized
-        Me.RefEdit2_Censor.ImageMinimized = CType(resources.GetObject("RefEdit2_Censor.ImageMinimized"), System.Drawing.Image)
-        Me.RefEdit2_Censor.Location = New System.Drawing.Point(161, 62)
-        Me.RefEdit2_Censor.Margin = New System.Windows.Forms.Padding(4)
-        Me.RefEdit2_Censor.Name = "RefEdit2_Censor"
-        Me.RefEdit2_Censor.RefEditFont = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.RefEdit2_Censor.Size = New System.Drawing.Size(280, 32)
-        Me.RefEdit2_Censor.TabIndex = 7
         '
         'lblTime
         '
@@ -391,21 +182,6 @@ Partial Class Ui4KMandLogRank
         Me.grpOutput.TabIndex = 4
         Me.grpOutput.TabStop = False
         Me.grpOutput.Text = "Output"
-        '
-        'RefEditOutput
-        '
-        Me.RefEditOutput.Address = ""
-        Me.RefEditOutput.BackColor = System.Drawing.Color.Transparent
-        Me.RefEditOutput.Enabled = False
-        Me.RefEditOutput.ExcelConnector = Nothing
-        Me.RefEditOutput.ImageMaximized = Global.BESHStatNG.My.Resources.Resources.imgMaximized
-        Me.RefEditOutput.ImageMinimized = CType(resources.GetObject("RefEditOutput.ImageMinimized"), System.Drawing.Image)
-        Me.RefEditOutput.Location = New System.Drawing.Point(155, 16)
-        Me.RefEditOutput.Margin = New System.Windows.Forms.Padding(4)
-        Me.RefEditOutput.Name = "RefEditOutput"
-        Me.RefEditOutput.RefEditFont = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.RefEditOutput.Size = New System.Drawing.Size(280, 32)
-        Me.RefEditOutput.TabIndex = 3
         '
         'optWorkbook
         '
@@ -689,6 +465,117 @@ Partial Class Ui4KMandLogRank
         Me.ckCIoutput.Text = "Detailed Survival Curve Output"
         Me.ckCIoutput.UseVisualStyleBackColor = True
         '
+        'TabPageAalenJohansen
+        '
+        Me.TabPageAalenJohansen.AccessibleName = "Aalen–Johansen"
+        Me.TabPageAalenJohansen.Controls.Add(Me.AjIdRange)
+        Me.TabPageAalenJohansen.Controls.Add(Me.AjIdLabel)
+        Me.TabPageAalenJohansen.Controls.Add(Me.AjHeaders)
+        Me.TabPageAalenJohansen.Controls.Add(Me.AjSkipMissing)
+        Me.TabPageAalenJohansen.Controls.Add(Me.AjUnitLabel)
+        Me.TabPageAalenJohansen.Controls.Add(Me.AjTimeUnit)
+        Me.TabPageAalenJohansen.Controls.Add(Me.AjMapGroup)
+        Me.TabPageAalenJohansen.Controls.Add(Me.AjMessage)
+        Me.TabPageAalenJohansen.Location = New System.Drawing.Point(4, 25)
+        Me.TabPageAalenJohansen.Name = "TabPageAalenJohansen"
+        Me.TabPageAalenJohansen.Size = New System.Drawing.Size(457, 335)
+        Me.TabPageAalenJohansen.TabIndex = 5
+        Me.TabPageAalenJohansen.Text = "Aalen–Johansen"
+        Me.TabPageAalenJohansen.UseVisualStyleBackColor = True
+        '
+        'AjMapGroup
+        '
+        Me.AjMapGroup.AccessibleName = "Status map"
+        Me.AjMapGroup.Controls.Add(Me.AjStatusTypeLabel)
+        Me.AjMapGroup.Controls.Add(Me.AjStatusType)
+        Me.AjMapGroup.Controls.Add(Me.AjDiscover)
+        Me.AjMapGroup.Controls.Add(Me.AjStatusMap)
+        Me.AjMapGroup.Location = New System.Drawing.Point(8, 90)
+        Me.AjMapGroup.Name = "AjMapGroup"
+        Me.AjMapGroup.Size = New System.Drawing.Size(430, 199)
+        Me.AjMapGroup.TabIndex = 1
+        Me.AjMapGroup.TabStop = False
+        Me.AjMapGroup.Text = "Status map"
+        '
+        'AjStatusTypeLabel
+        '
+        Me.AjStatusTypeLabel.AccessibleName = "Code type"
+        Me.AjStatusTypeLabel.Location = New System.Drawing.Point(8, 23)
+        Me.AjStatusTypeLabel.Name = "AjStatusTypeLabel"
+        Me.AjStatusTypeLabel.Size = New System.Drawing.Size(75, 20)
+        Me.AjStatusTypeLabel.TabIndex = 0
+        Me.AjStatusTypeLabel.Text = "Code type"
+        '
+        'AjStatusType
+        '
+        Me.AjStatusType.AccessibleName = "Status code type"
+        Me.AjStatusType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.AjStatusType.Location = New System.Drawing.Point(86, 20)
+        Me.AjStatusType.Name = "AjStatusType"
+        Me.AjStatusType.Size = New System.Drawing.Size(118, 24)
+        Me.AjStatusType.TabIndex = 1
+        '
+        'AjDiscover
+        '
+        Me.AjDiscover.AccessibleName = "Discover status codes"
+        Me.AjDiscover.Location = New System.Drawing.Point(217, 19)
+        Me.AjDiscover.Name = "AjDiscover"
+        Me.AjDiscover.Size = New System.Drawing.Size(151, 27)
+        Me.AjDiscover.TabIndex = 2
+        Me.AjDiscover.Text = "Discover codes"
+        '
+        'AjStatusMap
+        '
+        Me.AjStatusMap.AccessibleName = "Censor and event codes"
+        Me.AjStatusMap.AllowUserToResizeRows = False
+        Me.AjStatusMap.ColumnHeadersHeight = 29
+        Me.AjStatusMap.Columns.AddRange(New System.Windows.Forms.DataGridViewColumn() {Me.AjStatusMapCode, Me.AjStatusMapCaption, Me.AjStatusMapCensor, Me.AjStatusMapDisplay})
+        Me.AjStatusMap.Location = New System.Drawing.Point(8, 53)
+        Me.AjStatusMap.Name = "AjStatusMap"
+        Me.AjStatusMap.RowHeadersVisible = False
+        Me.AjStatusMap.RowHeadersWidth = 51
+        Me.AjStatusMap.Size = New System.Drawing.Size(412, 135)
+        Me.AjStatusMap.TabIndex = 3
+        '
+        'AjStatusMapCode
+        '
+        Me.AjStatusMapCode.HeaderText = "Code"
+        Me.AjStatusMapCode.MinimumWidth = 6
+        Me.AjStatusMapCode.Name = "AjStatusMapCode"
+        Me.AjStatusMapCode.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable
+        Me.AjStatusMapCode.Width = 57
+        '
+        'AjStatusMapCaption
+        '
+        Me.AjStatusMapCaption.HeaderText = "Label"
+        Me.AjStatusMapCaption.MinimumWidth = 6
+        Me.AjStatusMapCaption.Name = "AjStatusMapCaption"
+        Me.AjStatusMapCaption.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable
+        Me.AjStatusMapCaption.Width = 112
+        '
+        'AjStatusMapCensor
+        '
+        Me.AjStatusMapCensor.HeaderText = "Censor"
+        Me.AjStatusMapCensor.MinimumWidth = 6
+        Me.AjStatusMapCensor.Name = "AjStatusMapCensor"
+        Me.AjStatusMapCensor.Width = 53
+        '
+        'AjStatusMapDisplay
+        '
+        Me.AjStatusMapDisplay.HeaderText = "Show CIF"
+        Me.AjStatusMapDisplay.MinimumWidth = 6
+        Me.AjStatusMapDisplay.Name = "AjStatusMapDisplay"
+        Me.AjStatusMapDisplay.Width = 66
+        '
+        'AjMessage
+        '
+        Me.AjMessage.AccessibleName = "Point estimates only. Confirm one censor and at least one display cause."
+        Me.AjMessage.Location = New System.Drawing.Point(8, 295)
+        Me.AjMessage.Name = "AjMessage"
+        Me.AjMessage.Size = New System.Drawing.Size(430, 32)
+        Me.AjMessage.TabIndex = 2
+        Me.AjMessage.Text = "Point estimates only. Confirm one censor and at least one display cause."
+        '
         'btnHelp
         '
         Me.btnHelp.Location = New System.Drawing.Point(317, 378)
@@ -706,6 +593,141 @@ Partial Class Ui4KMandLogRank
         Me.btCompute.TabIndex = 5
         Me.btCompute.Text = "Compute"
         Me.btCompute.UseVisualStyleBackColor = True
+        '
+        'RefEdit1_SurvivalTime
+        '
+        Me.RefEdit1_SurvivalTime.Address = ""
+        Me.RefEdit1_SurvivalTime.BackColor = System.Drawing.Color.Transparent
+        Me.RefEdit1_SurvivalTime.ExcelConnector = Nothing
+        Me.RefEdit1_SurvivalTime.ImageMaximized = Global.BESHStatNG.My.Resources.Resources.imgMaximized
+        Me.RefEdit1_SurvivalTime.ImageMinimized = CType(resources.GetObject("RefEdit1_SurvivalTime.ImageMinimized"), System.Drawing.Image)
+        Me.RefEdit1_SurvivalTime.Location = New System.Drawing.Point(161, 22)
+        Me.RefEdit1_SurvivalTime.Margin = New System.Windows.Forms.Padding(4)
+        Me.RefEdit1_SurvivalTime.Name = "RefEdit1_SurvivalTime"
+        Me.RefEdit1_SurvivalTime.RefEditFont = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.RefEdit1_SurvivalTime.Size = New System.Drawing.Size(280, 32)
+        Me.RefEdit1_SurvivalTime.TabIndex = 8
+        '
+        'RefEdit4_StrataID
+        '
+        Me.RefEdit4_StrataID.Address = ""
+        Me.RefEdit4_StrataID.BackColor = System.Drawing.Color.Transparent
+        Me.RefEdit4_StrataID.ExcelConnector = Nothing
+        Me.RefEdit4_StrataID.ImageMaximized = Global.BESHStatNG.My.Resources.Resources.imgMaximized
+        Me.RefEdit4_StrataID.ImageMinimized = CType(resources.GetObject("RefEdit4_StrataID.ImageMinimized"), System.Drawing.Image)
+        Me.RefEdit4_StrataID.Location = New System.Drawing.Point(161, 142)
+        Me.RefEdit4_StrataID.Margin = New System.Windows.Forms.Padding(4)
+        Me.RefEdit4_StrataID.Name = "RefEdit4_StrataID"
+        Me.RefEdit4_StrataID.RefEditFont = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.RefEdit4_StrataID.Size = New System.Drawing.Size(280, 32)
+        Me.RefEdit4_StrataID.TabIndex = 5
+        '
+        'RefEdit3_GroupID
+        '
+        Me.RefEdit3_GroupID.Address = ""
+        Me.RefEdit3_GroupID.BackColor = System.Drawing.Color.Transparent
+        Me.RefEdit3_GroupID.ExcelConnector = Nothing
+        Me.RefEdit3_GroupID.ImageMaximized = Global.BESHStatNG.My.Resources.Resources.imgMaximized
+        Me.RefEdit3_GroupID.ImageMinimized = CType(resources.GetObject("RefEdit3_GroupID.ImageMinimized"), System.Drawing.Image)
+        Me.RefEdit3_GroupID.Location = New System.Drawing.Point(161, 102)
+        Me.RefEdit3_GroupID.Margin = New System.Windows.Forms.Padding(4)
+        Me.RefEdit3_GroupID.Name = "RefEdit3_GroupID"
+        Me.RefEdit3_GroupID.RefEditFont = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.RefEdit3_GroupID.Size = New System.Drawing.Size(280, 32)
+        Me.RefEdit3_GroupID.TabIndex = 6
+        '
+        'RefEdit2_Censor
+        '
+        Me.RefEdit2_Censor.Address = ""
+        Me.RefEdit2_Censor.BackColor = System.Drawing.Color.Transparent
+        Me.RefEdit2_Censor.ExcelConnector = Nothing
+        Me.RefEdit2_Censor.ImageMaximized = Global.BESHStatNG.My.Resources.Resources.imgMaximized
+        Me.RefEdit2_Censor.ImageMinimized = CType(resources.GetObject("RefEdit2_Censor.ImageMinimized"), System.Drawing.Image)
+        Me.RefEdit2_Censor.Location = New System.Drawing.Point(161, 62)
+        Me.RefEdit2_Censor.Margin = New System.Windows.Forms.Padding(4)
+        Me.RefEdit2_Censor.Name = "RefEdit2_Censor"
+        Me.RefEdit2_Censor.RefEditFont = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.RefEdit2_Censor.Size = New System.Drawing.Size(280, 32)
+        Me.RefEdit2_Censor.TabIndex = 7
+        '
+        'RefEditOutput
+        '
+        Me.RefEditOutput.Address = ""
+        Me.RefEditOutput.BackColor = System.Drawing.Color.Transparent
+        Me.RefEditOutput.Enabled = False
+        Me.RefEditOutput.ExcelConnector = Nothing
+        Me.RefEditOutput.ImageMaximized = Global.BESHStatNG.My.Resources.Resources.imgMaximized
+        Me.RefEditOutput.ImageMinimized = CType(resources.GetObject("RefEditOutput.ImageMinimized"), System.Drawing.Image)
+        Me.RefEditOutput.Location = New System.Drawing.Point(155, 16)
+        Me.RefEditOutput.Margin = New System.Windows.Forms.Padding(4)
+        Me.RefEditOutput.Name = "RefEditOutput"
+        Me.RefEditOutput.RefEditFont = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.RefEditOutput.Size = New System.Drawing.Size(280, 32)
+        Me.RefEditOutput.TabIndex = 3
+        '
+        'AjIdLabel
+        '
+        Me.AjIdLabel.AccessibleName = "Subject ID"
+        Me.AjIdLabel.Location = New System.Drawing.Point(11, 22)
+        Me.AjIdLabel.Name = "AjIdLabel"
+        Me.AjIdLabel.Size = New System.Drawing.Size(90, 20)
+        Me.AjIdLabel.TabIndex = 6
+        Me.AjIdLabel.Text = "Subject ID"
+        '
+        'AjHeaders
+        '
+        Me.AjHeaders.AccessibleName = "Headers"
+        Me.AjHeaders.Checked = True
+        Me.AjHeaders.CheckState = System.Windows.Forms.CheckState.Checked
+        Me.AjHeaders.Location = New System.Drawing.Point(11, 50)
+        Me.AjHeaders.Name = "AjHeaders"
+        Me.AjHeaders.Size = New System.Drawing.Size(100, 21)
+        Me.AjHeaders.TabIndex = 8
+        Me.AjHeaders.Text = "Headers"
+        '
+        'AjSkipMissing
+        '
+        Me.AjSkipMissing.AccessibleName = "Skip missing rows"
+        Me.AjSkipMissing.Checked = True
+        Me.AjSkipMissing.CheckState = System.Windows.Forms.CheckState.Checked
+        Me.AjSkipMissing.Location = New System.Drawing.Point(116, 50)
+        Me.AjSkipMissing.Name = "AjSkipMissing"
+        Me.AjSkipMissing.Size = New System.Drawing.Size(138, 21)
+        Me.AjSkipMissing.TabIndex = 9
+        Me.AjSkipMissing.Text = "Skip missing"
+        '
+        'AjUnitLabel
+        '
+        Me.AjUnitLabel.AccessibleName = "Time unit"
+        Me.AjUnitLabel.Location = New System.Drawing.Point(258, 51)
+        Me.AjUnitLabel.Name = "AjUnitLabel"
+        Me.AjUnitLabel.Size = New System.Drawing.Size(65, 21)
+        Me.AjUnitLabel.TabIndex = 10
+        Me.AjUnitLabel.Text = "Units"
+        '
+        'AjTimeUnit
+        '
+        Me.AjTimeUnit.AccessibleName = "Time unit"
+        Me.AjTimeUnit.Location = New System.Drawing.Point(327, 49)
+        Me.AjTimeUnit.MaxLength = 64
+        Me.AjTimeUnit.Name = "AjTimeUnit"
+        Me.AjTimeUnit.Size = New System.Drawing.Size(93, 22)
+        Me.AjTimeUnit.TabIndex = 11
+        Me.AjTimeUnit.Text = "input units"
+        '
+        'AjIdRange
+        '
+        Me.AjIdRange.Address = ""
+        Me.AjIdRange.BackColor = System.Drawing.Color.Transparent
+        Me.AjIdRange.ExcelConnector = Nothing
+        Me.AjIdRange.ImageMaximized = Global.BESHStatNG.My.Resources.Resources.imgMaximized
+        Me.AjIdRange.ImageMinimized = CType(resources.GetObject("AjIdRange.ImageMinimized"), System.Drawing.Image)
+        Me.AjIdRange.Location = New System.Drawing.Point(140, 11)
+        Me.AjIdRange.Margin = New System.Windows.Forms.Padding(4)
+        Me.AjIdRange.Name = "AjIdRange"
+        Me.AjIdRange.RefEditFont = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.AjIdRange.Size = New System.Drawing.Size(280, 32)
+        Me.AjIdRange.TabIndex = 12
         '
         'Ui4KMandLogRank
         '
@@ -738,6 +760,10 @@ Partial Class Ui4KMandLogRank
         Me.grpChartOptions.PerformLayout()
         Me.grpKMOptions.ResumeLayout(False)
         Me.grpKMOptions.PerformLayout()
+        Me.TabPageAalenJohansen.ResumeLayout(False)
+        Me.TabPageAalenJohansen.PerformLayout()
+        Me.AjMapGroup.ResumeLayout(False)
+        CType(Me.AjStatusMap, System.ComponentModel.ISupportInitialize).EndInit()
         Me.ResumeLayout(False)
 
     End Sub
@@ -783,13 +809,6 @@ Partial Class Ui4KMandLogRank
     Friend WithEvents lblAlpha As Windows.Forms.Label
     'Friend WithEvents RefEdit1_StrataID As Excel2007RefEdit
     Friend WithEvents TabPageAalenJohansen As System.Windows.Forms.TabPage
-    Friend WithEvents AjInputGroup As System.Windows.Forms.GroupBox
-    Friend WithEvents AjIdLabel As System.Windows.Forms.Label
-    Friend WithEvents AjIdRange As Global.BESHStatNG.Excel2007RefEdit
-    Friend WithEvents AjHeaders As System.Windows.Forms.CheckBox
-    Friend WithEvents AjSkipMissing As System.Windows.Forms.CheckBox
-    Friend WithEvents AjUnitLabel As System.Windows.Forms.Label
-    Friend WithEvents AjTimeUnit As System.Windows.Forms.TextBox
     Friend WithEvents AjMapGroup As System.Windows.Forms.GroupBox
     Friend WithEvents AjStatusTypeLabel As System.Windows.Forms.Label
     Friend WithEvents AjStatusType As System.Windows.Forms.ComboBox
@@ -800,4 +819,10 @@ Partial Class Ui4KMandLogRank
     Friend WithEvents AjStatusMapCensor As System.Windows.Forms.DataGridViewCheckBoxColumn
     Friend WithEvents AjStatusMapDisplay As System.Windows.Forms.DataGridViewCheckBoxColumn
     Friend WithEvents AjMessage As System.Windows.Forms.Label
+    Friend WithEvents AjIdLabel As Windows.Forms.Label
+    Friend WithEvents AjHeaders As Windows.Forms.CheckBox
+    Friend WithEvents AjSkipMissing As Windows.Forms.CheckBox
+    Friend WithEvents AjUnitLabel As Windows.Forms.Label
+    Friend WithEvents AjTimeUnit As Windows.Forms.TextBox
+    Friend WithEvents AjIdRange As Excel2007RefEdit
 End Class

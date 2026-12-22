@@ -100,7 +100,9 @@ Public NotInheritable Class PreparedFineGrayInput
 End Class
 
 Public NotInheritable Class FineGrayPreparation
-    Private Const MaximumInputCells As Long = 100000
+    Private Shared Function MaximumInputCells(limits As InputSizeLimits) As Long
+        Return If(limits Is InputSizeLimits.NativeWorksheet, Long.MaxValue, 100000L)
+    End Function
 
     Private Sub New()
     End Sub
@@ -112,7 +114,7 @@ Public NotInheritable Class FineGrayPreparation
         Dim policy = If(limits, New InputSizeLimits())
         If input IsNot Nothing AndAlso input.RowCount > 0 AndAlso input.ColumnCount > 0 Then
             Dim cells = CLng(input.RowCount) * input.ColumnCount
-            If cells > Math.Min(MaximumInputCells, Math.Min(policy.MaxTotalCells, policy.MaxRangeCells)) OrElse
+            If cells > Math.Min(MaximumInputCells(limits), Math.Min(policy.MaxTotalCells, policy.MaxRangeCells)) OrElse
                cells * policy.EstimatedBytesPerCell > policy.MaxEstimatedBytes Then Return Invalid("input-budget", "The captured range is too large.")
         End If
         Return Prepare(SpreadsheetSelectionTransport.Capture(input), options, cancellation, limits, progress)
@@ -126,8 +128,9 @@ Public NotInheritable Class FineGrayPreparation
             Dim cells As Long = 0
             For Each area In input.Ranges
                 If area Is Nothing OrElse area.RowCount <= 0 OrElse area.ColumnCount <= 0 Then Continue For
-                cells += CLng(area.RowCount) * area.ColumnCount
-                If cells > MaximumInputCells Then Return Invalid("input-budget", "The selected areas are too large.")
+                Dim areaCells = CLng(area.RowCount) * area.ColumnCount
+                If areaCells > MaximumInputCells(limits) - cells Then Return Invalid("input-budget", "The selected areas are too large.")
+                cells += areaCells
             Next
         End If
         Dim captured = SpreadsheetSelectionTransport.JoinColumns(input, SpreadsheetAreaAlignment.RequireIdenticalRows, limits)

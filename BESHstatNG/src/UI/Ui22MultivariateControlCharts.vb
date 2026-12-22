@@ -1067,7 +1067,7 @@ Public Class Ui22MultivariateControlCharts
             If selected Is Nothing OrElse lastOccupied Is Nothing OrElse readValues Is Nothing Then Throw New ArgumentNullException("selected")
             Dim reference = ExcelDnaSharedApplicationAdapter.ValidateAcquisitionReference(selected)
             checkpoint?.Invoke()
-            Dim minimum As New InputAcquisitionBudget()
+            Dim minimum As New InputAcquisitionBudget(InputSizeLimits.NativeWorksheet)
             minimum.AddRange(1, reference.ColumnCount)
             If reference.StartRow = 1 AndAlso reference.RowCount = SpreadsheetRangeAddress.ExcelMaxRows Then
                 Dim last = lastOccupied()
@@ -1079,7 +1079,7 @@ Public Class Ui22MultivariateControlCharts
                     reference.WorksheetName, reference.WorkbookName)
                 reference.WorksheetId = worksheetId : reference.SelectionId = selectionId
             End If
-            Dim budget As New InputAcquisitionBudget()
+            Dim budget As New InputAcquisitionBudget(InputSizeLimits.NativeWorksheet)
             budget.AddRange(reference.RowCount, reference.ColumnCount)
             checkpoint?.Invoke()
             Dim request = ExcelDnaSharedApplicationAdapter.ValidateAcquisitionReference(reference)
