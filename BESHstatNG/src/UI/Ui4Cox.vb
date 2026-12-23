@@ -357,7 +357,7 @@ Public Class Ui4Cox
     End Sub
 
     Private Sub LimitCoxPages(sender As Object, e As Windows.Forms.TabControlCancelEventArgs) Handles TabControl1.Selecting
-        If (e.TabPage Is TabPageFineGray AndAlso Not isFineGray) OrElse (isFineGray AndAlso e.TabPage Is TabPage3) Then
+        If (e.TabPage Is TabPageFineGray AndAlso Not isFineGray) OrElse (isFineGray AndAlso e.TabPage Is TabPage3_Options) Then
             e.Cancel = True
         End If
     End Sub
@@ -973,7 +973,7 @@ Public Class Ui4Cox
 
     Private Sub TabControl1_SelectedIndexChanged(sender As Object, e As System.EventArgs) Handles TabControl1.SelectedIndexChanged
         If (TabControl1.SelectedTab Is TabPageFineGray AndAlso Not isFineGray) OrElse
-            (isFineGray AndAlso TabControl1.SelectedTab Is TabPage3) Then
+            (isFineGray AndAlso TabControl1.SelectedTab Is TabPage3_Options) Then
             TabControl1.SelectedTab = TabPage1
             Return
         End If
