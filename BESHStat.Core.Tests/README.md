@@ -1,28 +1,20 @@
-# BESHStat.Core.Tests — statistical correctness and portability
+# Numerical tests
 
-This **.NET 10 MSTest** project validates [`BESHStat.Core`](../BESHStat.Core/README.md) independently of Excel. Its tests cover statistical accuracy, edge cases, numerical conditioning, regression models and portable calculations. Reference fixtures include NIST ANOVA/linear-regression cases and model data for GLM, GEE, survival, mixed models, multivariate procedures and other supported algorithms.
-
-## Run
-
-From the repository root, using the .NET 10 SDK with dependencies already restored:
+Run the standalone .NET 10 MSTest project to check [Core](../BESHStat.Core/README.md) independently of Excel. Use a restored checkout and run from the repository root.
 
 ```powershell
 dotnet test BESHStat.Core.Tests/BESHStat.Core.Tests.vbproj -c Debug --no-restore
 ```
 
-`MSTestSettings.vb` enables method-level parallel execution in the standalone Core assembly. It explicitly isolates `GlmFitLifecycleTests`, which temporarily replaces shared regression callbacks; other shared-state/timing-sensitive tests retain their source-level serial exclusions. Do not apply the Common or Windows selective-parallel profiles to Core. For reference capture or repeatable timing comparisons, use an explicitly serial test configuration and record it with the results.
+[MSTestSettings.vb](MSTestSettings.vb) enables method-level parallel execution. Keep tests that replace shared services isolated, including `GlmFitLifecycleTests` and `HsuMcbTests`. Use an isolated serial run for reference capture.
 
-Prefer deterministic input/expected-output fixtures, independent numerical references and explicit tolerances. Exercise singular matrices, invalid/missing observations, convergence warnings, tie handling and boundary cases where relevant. Avoid dependencies on workbook state, native Excel and UI controls. Retain historical goldens and nonpassing evidence; do not replace them without a reviewed scientific reason. Numeric p-values must remain numeric and retain full precision; presentation is tested separately.
+## Checking a scientific change
 
-## Graphics portability regression coverage
+1. Reproduce the input with its original row order, exclusions, ties, weights and model options. Store the source, version and precision of the independent reference.
+2. Compare estimates, diagnostics and availability separately. A refused fit must not publish plausible-looking estimates. A qualified fit can retain estimates when inference is unavailable.
+3. Keep the original tolerances. Report the case and field with the largest discrepancy, including the direction and scale of the error.
+4. Run the unfiltered suite after the focused checks. Preserve the earlier result if a rerun differs.
 
-The `src/Graphics/` suites now exercise ROC/Q–Q point and reference contracts, box/histogram/violin summaries, XYZ/scatter-matrix/3D projections, specialty-chart measured geometry and multiple-comparison CI coordinates. Prefer pre-edit compatibility fixtures, independent mathematical invariants and copy/identity assertions; a projection compared with its own output is not an independent statistical oracle. The associated Windows adapter tests reside in `BESHStatNG.Test`, not here. Survival/SPC geometry is also covered by existing portable tests. Reference, compatibility, transport and native chart validation remain distinct evidence classes. Historical failures and source-identity restrictions remain in the owner-review evidence.
+For Cox PH diagnostics, match the R time transform, strata, tie method, term mapping and degrees of freedom before comparing global and individual tests. For competing risks, include hidden causes and shifted prediction profiles. For MMRM, retain the original absolute denominator-df tolerance of `0.0005`.
 
-## Current regression anchors
-
-- The retained 4,999-point Shapiro–Wilk fixture and its positive p-value are documented in [TestData/ShapiroWilk](TestData/ShapiroWilk/README.md).
-- The unequal-group Games–Howell independent reference and work/timing coverage are documented in [TestData/GamesHowellReferences](TestData/GamesHowellReferences/README.md).
-
-## Role in development
-
-This is the portable calculation gate. It works alongside [`BESHStat.Excel.Common.Tests`](../BESHStat.Excel.Common.Tests/README.md), the Windows legacy suite and the browser/Office adapter suites. A passing Core test run does **not** demonstrate that a Ribbon form, chart renderer, Excel writer or Mac/Online host works.
+See [test sources](src/), [reference data](TestData/), [Common tests](../BESHStat.Excel.Common.Tests/README.md) and [repository verification](../scripts/README.md).

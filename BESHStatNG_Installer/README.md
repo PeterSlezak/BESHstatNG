@@ -1,20 +1,21 @@
-# BESHStatNG_Installer — Windows distribution and signing
+# Windows installer
 
-This directory contains the **WiX-based Windows installer** for the supported Excel-DNA BESHStatNG add-in. It packages Windows XLL output and Windows-only setup components. Accepted Core/Common refactoring and graphics portability work remain source-development milestones, **not an automatic MSI/XLL release or signing authorization**. It does **not** build or distribute the Office.js/WebAssembly application, the development Office Ribbon/manifest, a Mac add-in or a LibreOffice extension.
+**Installing BESHStatNG?** [Download the signed Windows installer](https://beshstat.eu/download/) for your Excel bitness. Close Excel before setup. See [Getting started](https://beshstat.eu/beshstatng/help/latest/getting-started/) for activation.
 
-## Project areas
+## Packaging the Windows add-in
 
-- `ExcelAddInDeploy/` — WiX MSI authoring, localization, packaged Excel add-in files and installer resources.
-- `ExcelAddInBundle/` — WiX bundle/Bootstrapper resources and project definitions, maintained separately from the application code.
-- `InstallerCA/` — Windows-only custom action code, including close-Excel prompting behavior.
-- `Installer.sln` — installer projects/solution; separate from routine portable-library builds.
+Open [Installer.sln](Installer.sln) with Visual Studio 2026 and compatible WiX HeatWave tools.
 
-## Windows release workflow
+| Project | Purpose |
+|---|---|
+| [ExcelAddInDeploy](ExcelAddInDeploy/) | MSI authoring, localization and Windows add-in payload |
+| [ExcelAddInBundle](ExcelAddInBundle/) | Bootstrapper and bundle resources |
+| [InstallerCA](InstallerCA/) | Windows custom actions, including prompts to close Excel |
 
-Build/test the Windows add-in, Core/Common and the applicable x86/x64 packed XLL files first. Use `../Directory.Build.props` as the version source (`BeshVersion` four-part application version and `BeshVersion3` three-part MSI representation). Build the WiX projects with the compatible **Visual Studio 2026/WiX HeatWave** tooling, then validate file inclusion, installation, registration/activation, upgrade, removal and Excel bitness. Follow the established XLL/MSI signing procedure separately and verify signatures on the final artifacts.
+1. Read [Directory.Build.props](../Directory.Build.props). Match the four-part `BeshVersion` application version and three-part `BeshVersion3` MSI version. Check the versioned Help route.
+2. Verify the [Windows host](../BESHstatNG/README.md) and shared libraries. Build the intended x86 and x64 packed XLLs and check which architecture each package contains.
+3. Review the WiX file list. Include only intended application and installer files. Exclude Office development manifests, WebAssembly assets, diagnostics, private workbooks and test output.
+4. Follow the release signing procedure for the XLLs and installers. Verify the final signatures and archive the artifact hashes with the release record.
+5. On clean test systems exercise install, launch, upgrade, repair and removal. Check Excel registration, ribbon loading, a worksheet function, Help and a survival analysis report for each supported Excel bitness.
 
-Avoid broad file harvesting: the release package should include only intended XLL payloads and explicitly required installer files. Do not add development WASM assets, browser manifests, diagnostic captures or local test logs to the production MSI. Keep generated WiX harvest output deterministic: broad file globs can accidentally include artifacts from nearby build folders.
-
-## For users
-
-Published installers and installation instructions are available at [beshstat.eu/download](https://beshstat.eu/download/) and in [Getting started](https://beshstat.eu/beshstatng/help/latest/getting-started/). Close Excel before installation. The released Windows build, not these installer sources, determines supported features.
+Keep release evidence separate from [Debug development checks](../scripts/README.md). The [Office task pane](../BESHStat.OfficeAddin/README.md) has a separate deployment plan.

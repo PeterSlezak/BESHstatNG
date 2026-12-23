@@ -1,16 +1,16 @@
-# Independent Office contract verification
+# Independent Office contract checks
 
-These fixtures and readers are shared by the Common, Legacy and Office tests. The production Office writer has no dependency on this directory. The portable readers decode snapshots without using the production writer. Keep their encoded fixture bytes stable.
+This suite checks the data exchanged between the Office host, the portable analysis layer and the worksheet writer. Run both parts from the repository root using Node.js 20+ and a restored .NET 10 SDK environment.
 
 ```powershell
-npm.cmd test --prefix tests/office-contracts
+npm test --prefix tests/office-contracts
 dotnet test tests/office-contracts/Execution/Execution.Tests.csproj -c Debug --no-restore
 ```
 
-The former standalone prototype app and development manifest are retired. The migration preserves all 1,360 Node and 48 managed Execution test identities. Baseline fixture directories and filenames are preserved under `fixtures/`. The `js/` modules include passive transport readers and the former independent Office bridge, preferences and diagnostics scripts used by the Node tests. The `execution-reference/` sources compile only in `Execution.Tests`. Their original namespaces preserve managed test identities.
+- [JavaScript readers and checks](js/) exercise typed cell values, range identity, acquisition, output plans and workbook safety. Preserve the distinctions between empty cells, text, Excel errors and numeric values.
+- [Execution tests](Execution/) and [reference material](execution-reference/) cover lifecycle, transport, cancellation and response handling. A malformed, incomplete or stale reply must never reach the worksheet.
+- [Fixtures](fixtures/) capture specific contracts. Preserve [integer token encodings](fixtures/integer-tokens/README.md) and [typed output examples](fixtures/typed-output/README.md). Keep expected results independent of the production reader.
 
-The two Node source guards named **Home active statistical writer uses Common document/semantic/layout and planned interop only** and **task-pane consent awaits actual buttons with no second analysis invocation** now inspect the Office production pane. `RazorHelpBindingHasNoExecutionOrConsentEventAndKeepsTaskPane` checks the current method Help anchor. `ManifestAndLaunchProfileAreDistinctLocalWorkbookTaskPane` pins the retired manifest's identity and checks the current manifest and launch profile directly.
+For a new analysis, check exact identifiers, dimensions, numeric roles and unavailable results. Exercise a shortened report, a complete report and an output-only retry. Include controls that change one field and verify the reader refuses the invalid payload.
 
-The Office add-in's existing opt-in [browser readiness workflow](../../BESHStat.OfficeAddin/tests/browser/readiness-browser.mjs) exercises the actual Debug WASM Core CDF probe and Common registry. The production [analysis pane workflows](../../BESHStat.OfficeAddin/tests/README.md) exercise calculation and guarded writing. The retired weather, counter, synthetic yielding-operation and composite demo screens were development UI. The execution, cancellation, composite transport and mutation checks live in the independent suites and the current Office pane. Run documented genuine Excel checks in an authorized disposable workbook.
-
-Archived batch scripts, historical architecture records, roadmap snapshots and fixture provenance retain original paths. Use their corresponding Git snapshots for historical replay. Current verification uses the paths above.
+Use the [Office test guide](../../BESHStat.OfficeAddin/tests/README.md) for production editor, WebAssembly and live Excel workflows. [All verification commands](../../scripts/README.md)

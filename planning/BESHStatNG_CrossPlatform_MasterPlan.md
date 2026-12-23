@@ -1,1652 +1,410 @@
-# BESHStatNG — Cross-platform development master plan
+# BESHStatNG cross-platform master plan
 
-**21 December 2026 · Accepted portable Fine–Gray and 07.10 tabular review.**
+**Through Phase 07 · 179 of 240 batches accepted (74.6%) · 59 planned · 2 closed without a verified pass**
 
-Peter accepted and integrated corrected **07.09** in `427e07c1e318c195ade5a35188eee4b16dbddd75`. Accepted progress is **177/240 (73.8%)**, **9/11 (81.8%)** in Phase 07, with **63 remaining**. Both competing-risk methods have tabular host workflows under review in 07.10.
+[Progress](#progress) · [Phase 07](#phase-07) · [Next work](#next-work) · [Planned batches](#planned-batches) · [Delivery checks](#delivery-checks) · [Earlier batches](#earlier-batches)
 
-Peter opened Phase 07 with an unnumbered Office usability campaign on `office-usability-charts`. It covers chart placement and editable worksheet charts, the compact Office ribbon, WasmSmoke dependency review, cancellable KS, reusable results across destinations, automatic Run validation and Write inspection, RM ANOVA and Friedman responsiveness, the 2×2 count editor, and removal of the production specification preview entry.
+The goal is to bring BESHStatNG analyses to Excel on Windows, the web and Mac while keeping one statistical implementation. Windows Excel-DNA is the supported product. The Office.js task pane is a development host with 53 registered analyses. Deployment and live cross-platform qualification remain ahead.
 
-Peter integrated **07.07** in commit `30162d826433b77be5f599f6a71113993ec3f438`. Office LMM supports random slopes and comparison of completed fits on the same captured rows. Simple correlated REML requires Projected BFGS. Expanded Kenward–Roger requests retain ordinary estimates and covariance under REML with inference and worksheet output held. Three default precision differences remain documented for exact unstructured ML slope BLUPs, an exact diagonal REML conditional residual and an unbalanced diagonal ML conditional residual. The independent checks passed with tighter settings. These findings remain in the scientific follow-up scope. Phase 07 is **8/11 (72.7%)** and overall accepted implementation is **176/240 (73.3%)**, with **64 batches remaining**. Main contains 51 public Office analysis IDs and 102 typed Run registrations. [LMM Office architecture](../docs/architecture/lmm-office-workflow.md)
+## Progress
 
-Peter integrated **07.06** in commit `a742ec93049593717592d52fce3c094121a38cd3`. Office MMRM supports explicit post-estimation families, fitted contrast inference, a common reference distribution and consented worksheet output. Advanced results retain estimates and ordinary model variance for incomplete panels with Unstructured Kenward–Roger or Satterthwaite inference, or homogeneous AR(1) Satterthwaite inference. Matched-covariance denominator differences exceeded the original 0.0005 tolerance in those scopes. The existing simple Kenward–Roger qualification remains in effect. [MMRM Office architecture](../docs/architecture/mmrm-office-workflow.md)
+Each numbered batch counts once, regardless of effort. **61** entries fall outside the accepted total. Of these, **59** are scheduled work and **2** are historical closures. Maintenance corrections and extensions stay with their original batches.
 
-Peter integrated **07.05** in commit `945cda89ae742e326938ea4f218af258100d530b`. Office uses completed Cox, MMRM and LMM fits for survival profiles, directed comparisons and keyed diagnostics. The observed-design MMRM Kenward–Roger denominator df is 74.91656 in the shared engine and 74.91959 in R at the same fitted covariance. This difference exceeds the review's df tolerance of 0.0005. The existing inference algorithm and its availability holds are retained. [Fitted artifact architecture](../docs/architecture/fitted-model-artifacts-office.md)
-
-Peter accepted and integrated **07.04** in commit `fa3418b322c4ea873c27e550c85e7764e6372648`. Office LMM fits a subject random intercept with Identity residuals, ML or REML, and supported fixed-effect inference. Dedicated LMM Satterthwaite and between-within inference remain open. [LMM Office architecture](../docs/architecture/lmm-office-workflow.md)
-
-Peter accepted and integrated **07.03** in commit `6408ba75616c6c829f84229b97f73c7ea24b6381`. The Office MMRM workflow uses the shared fitter with nine covariance structures, standard estimated means and inspected worksheet tables. [MMRM Office architecture](../docs/architecture/mmrm-office-workflow.md)
-
-Peter accepted and integrated **07.02** in commit `dc9dec4338edb5c91154b7c8ac0bd0e7085e3897`. Office Cox proportional hazards supports right censoring, optional strata and Breslow, Efron and Exact ties. [Cox Office architecture](../docs/architecture/cox-office-workflow.md)
-
-Peter accepted and integrated **07.01** in commit `366c31fd18cbe84e585c51417a6c4898d9e3bc70` with reviewed tree `af66d9f5138ff2d96e42c42b00dd7715332bc994`. The Office Kaplan–Meier and log-rank workflows use the shared Windows survival implementation and the inspected Office writer. [Office survival architecture](../docs/architecture/survival-office-workflow.md)
-
-## Status at Phase 06 closure — 19 December 2026
-
-The owner accepted and integrated 05.31 in `42626097db4433cbb1d711fe6f131b51d4b29d55`. The two Office workflows cover Cochran’s Q and Skillings–Mack, use direct chi-square upper tails, and require a connected comparison graph across every selected Skillings–Mack treatment. Batch 05.31 depends on 05.16.
-
-Accepted implementation is **31/31 Phase 05 (100%)**. All 31 Phase 05 batches and the closure documentation are integrated. Formal Phase 05 closure awaits separate owner sign-off. The owner integrated 06.01. The owner integrated the 06.02 Poisson/log workflow at `752f33bc846facd6f421349b8aa3495808b7e39b`, tree `6444d8c92b0be3253063da3fedf64a50db9c5bfb`. The owner integrated 06.03 at `6b0cad162e3af760be319416a4ed6092a52eca3b`, tree `e5c6ca3ecd5a4329c3fe965fa1a8a4b79db155be`. The owner integrated the corrected 06.04 Office GEE workflow at `c961142a3a688145d55611c1504da91c4cf4dae8`, tree `a1ef365a731d6464d9557caa90e35da1ccaca3fd`. The owner integrated 06.05 at `94389add6b0f406dd373ad2c0ff787df168652d4`, tree `abbfc1eef385067477f180a7374d8ceb4a2e50fc`. The owner integrated 06.06 at `91e25a68843b3a9ff82c406edf851bcc0f16b407`, tree `96b7aec79c572bb82c59c94bccc1051b1ccd3103`. The owner integrated 06.07 at `f1045e0ea4cb76a289263346c1a30e9f96f28387`, tree `e85f7b7e1fb6bb594b3c0d05c17b3a38c105b894`. The owner integrated 06.08 at `461fb1f0ca1cb4e946e0f54c856e2ceab6e207c7` (tree `38a72a43a05079f9645d3a09ac5da45c7ac96aa4`), bringing Phase 06 to 8/11 and accepted progress to 165/240 (68.75%). The 06.08 Office inventory is 43 public analysis IDs and 86 typed Run registrations. The owner integrated 06.10 at `67224ea060b5ab0692f52ed278b99de5e0ad3208` with reviewed tree `185f7e4e87a6b4e8dd3db030c5556fa042483d84`. Peter accepted the Gamma G1–G7 decisions. Integrated 06.11 is `b380e503fd619859d07d3a0eb6ad9280b6932e56`, tree `7f63675ee509843b5a17d9c064882066c8e0b1a6`.
-
-Peter formally closed Phase 06 with **11/11 workflows accepted (100%)**. Overall accepted implementation is **168/240 (70.0%)**, with **72 remaining**. Main contains 46 public Office analysis IDs and 92 typed Run registrations. The native inventory remains 274 worksheet exports, 1,006 argument identities and 79 native Help topics.
-
-The original 06.09 campaign ended CLOSED_BY_OWNER_INCOMPLETE. Peter accepted the subsequently restored Office ZIP workflow with its documented convergence limitation, integrated in `e6660865ddaf5164d90b910a4256dac039e4c8ce`. It uses the existing estimator. On ill-conditioned data, ZIP may fail to converge or may report convergence with unstable estimates. Detected failures still block unsafe writes.
-
-Phase 06 closure evidence includes 627 focused Debug passes and 128 Node passes. Chromium ran the production Debug WASM worker against a simulated workbook. The earlier full regression run belongs to 06.11 and retains the 13 inherited Common failures. The historical Stage 3.04 inventory discrepancy remains recorded. Live Excel-DNA, genuine Office and Excel Online in Edge were NOT_RUN. Mac was UNOBSERVED. Phase 04A retains its administrative closure and historical qualifications, the retained Fisher–Freeman–Halton ordering limitation applies, and 07.11 remains planned.
-
-**Follow-up for the accepted weighted Gaussian GLM reporting limitation.** Native deviance and likelihood summaries retain unweighted row-sum conventions when coefficients use prior weights. Office withholds the affected tests, likelihood criteria and Cook distance for nonunit weights. Any future revision needs an owner-defined weight/likelihood interpretation and separate validation of native and worksheet inference. [Gaussian reporting architecture](../docs/architecture/gaussian-identity-office.md)
-
-## Historical status — 17 December 2026 after 05.29–05.30 integration
-
-The owner accepted and integrated 05.29–05.30 as commit 2dcbf9a5c4c531cdab85141240f8ccab2353ba45 with reviewed tree ebf08271b919ac041f3058847c96b3a5839f1a3a. Accepted progress at that integration was **30/31 Phase 05 and 156/240 overall**.
-
-## Historical status — 16 December 2026 after 05.25–05.26 integration
-
-Local main and its recorded remote-tracking ref identify the accepted Kappa and Lin corrections at `8a49b798d4f3ee0e619b1529f8cc5411952a1cb1`, tree `4fadd56e1be51e0466e0e5d5cdeeecc6d5b97dd5`. Accepted progress is **26/31 Phase 05 and 152/240 overall**. Phase 04A remains closed. The retained FFH decision and planned 07.11 retain their scope.
-
-The Office candidate adds log-rank and both Cox modes in 05.27, plus ICC hypothesis testing and Bland–Altman precision in 05.28. Both depend on 05.22. The owner approved twelve numerical corrections for these two batches. The corrective candidate retains the existing planning models and remains pending software owner acceptance. After acceptance and integration, projected progress is **28/31 and 154/240**. See the [scalar execution architecture](../docs/architecture/sample-size-scalar-execution.md).
-
-## Current status — 16 December 2026
-
-Local main and the recorded `origin/main` identify the accepted 05.23–05.24 corrective integration in `11e058bcf19e2c7b5b911a7f6009d34f614d0aaa`, tree `b4335eddc6783977ab91dfc274680896655d6065`. Acceptance covers the approved Deming numerical corrections and the Bland–Altman within-subject target, uncertainty, omission, transformation and trend corrections. Accepted progress is **24/31 (77.4%) in Phase 05** and **150/240 (62.5%) overall**.
-
-Weighted Cohen’s kappa (05.25) and Lin’s concordance correlation (05.26) both depend on 05.20. The owner approved bounded corrections to Kappa intervals, variance and tails, and to Lin endpoints, omissions, tails and centered moments. Lin retains its binary64 tie convention. The corrected workflows remain pending software owner acceptance. Acceptance and integration of both would produce **26/31** and **152/240**. The four public sizing calculators and five internal adapters retain their scope, Phase 04A is closed, the retained FFH decision applies, and 07.11 remains planned.
-
-## Historical status — 16 December 2026 before agreement integration
-
-The owner integrated the accepted 05.21–05.22 corrective candidate directly at `0d15214234465f1a9f44a4146c14ff82f2d40c73`. Local main and the recorded remote-tracking ref identify the exact reviewed tree `1aa77dceaf8e1b507add3eb063dc4d3d8c657637` with 4,197 entries and 78 changed paths from the 05.19–05.20 base. Accepted progress is **22/31 (71.0%) in Phase 05** and **148/240 (61.7%) overall**.
-
-The owner authorized combined development of 05.23 Deming regression and 05.24 Bland–Altman agreement, both depending on 05.19. Each retains a separate scientific verdict and remains pending owner acceptance. Projected progress after acceptance and integration of both is **24/31** and **150/240**. Public activation of advanced sizing remains in later planned scope. Phase 04A remains closed, the retained R-compatible FFH decision still applies, and 07.11 remains planned.
-
-The owner approved the bounded 05.23 and 05.24 scientific corrections after reviewing the held candidate. The same corrected calculations serve Core, Windows, worksheet and Office use. The repeated Bland–Altman limits remain within-subject estimates, and unsupported analytical limit intervals remain unavailable. The exact Bland–Altman BCa tie convention is retained.
-
-## Current status — 15 December 2026, following 05.17–05.18 integration
-
-Integrated main `29a9e46bfc4131fff7b762b5c6661e628599c8e4` matches the owner-reviewed Passing–Bablok and ICC tree `ce7047265be1fb60ef37fa4020bc500a52fb3421`. Owner-accepted progress is **20/31 (64.5%) in Phase 05** and **146/240 (60.8%) overall**. D2g remains declined with the retained R-compatible limitation.
-
-The owner authorized combined development of **05.21** (four Office sample-size families) and **05.22** (shared scalar schema and advanced execution adapters), both depending on 05.08. Their evidence and dispositions remain separate. The five advanced variants retain their existing native and worksheet availability, with public Office activation reserved for 05.27 and 05.28. If the owner accepts both batches, progress reaches **22/31** in Phase 05 and **148/240** overall. Phase 04A remains closed and 07.11 remains planned.
-
-Independent verification of the held 05.21 candidate reproduced skipped refinement at small starting counts and an unstable t critical value at very large degrees of freedom. The owner approved bounded corrections to the shared t sizing calculation and its integer search. The corrective candidate carries the same calculation through Windows, worksheet and Office use. The proportion sizing methods and five advanced adapters retain their scope. Combined integration remains subject to verification and final software owner review.
-
-## Earlier status
-
-## Current status — 15 December 2026, following 05.15–05.16 acceptance
-
-The owner accepted the repeated-measures ANOVA and Friedman workflows and their bounded corrections. Integrated main is `f7bf2cf977bc473ceff3362a81935ff74b8d08de`, tree `1580e4c9bcd17df6f6f57e6f40f749a44aa66927`. The accepted Debug census contains 30,561 passes and 13 retained Common failures. Node contains 1,945 passes. Accepted progress is **16/31 (51.6%) in Phase 05** and **142/240 (59.2%) overall**.
-
-The owner authorized combined implementation and review of **05.17 — Exact Fisher and 2x2/proportions outputs** and **05.18 — RxC and Mantel–Haenszel strata**, both depending on integrated 05.06. The two roadmap items have separate evidence and verdicts. Owner-approved corrections cover Fisher ordering, categorical tails, proportion decisions, ordinal results, trend departure and strata eligibility, subject to independent validation and final review. Acceptance of both would bring progress to **18/31** in Phase 05 and **144/240** overall. Phase 04A remains closed by the owner. 07.11 remains planned.
-
-### Documentation closure — 05.17 and 05.18
-
-Both batches are **ready for software owner review**. The owner accepted D1a–D1e and D2a–D2f. D2g is **DECLINED_BY_OWNER — RETAINED_R_COMPATIBLE_LIMITATION** after the supplied cross-version R review reproduced the retained network result for the worked FFH fixture. The observed-mass correction remains in place. The strict-enumeration discrepancy remains recorded. Accepted progress remains **16/31** in Phase 05 and **142/240** overall pending owner integration. After integration, projected progress is **18/31** and **144/240**, respectively.
-
-## Earlier status — 15 December 2026, following 05.14 acceptance
-
-The owner accepted the Wilcoxon signed-rank workflow and the independently validated D1a–D1e corrections. Local main and the recorded origin/main ref both point to `9c57ccc6b96329153a0ed32cf32f1a73589d8906`, tree `ca1b3644258bdd7884562df01c8c7060f6610e41`. This includes the accepted 05.14 tree and the owner-approved BuildDate update. The accepted Debug census is 30,519 executions, with 30,506 passes and 13 retained Common failures. Accepted progress is **14/31 (45.2%) in Phase 05** and **140/240 (58.3%) overall**.
-
-The owner authorized the corrective continuation of **05.15 — One-way repeated-measures ANOVA** and **05.16 — Friedman blocked rank workflow** for combined implementation and review. D1a–D1d cover RM ANOVA corrections and eligibility. D2a–D2b cover Friedman tails and block eligibility. The earlier approved Friedman F-approximation correction stays in scope. Both retain dependency 05.05 and separate scientific and workflow verification. The held candidate recorded 30,531 passing managed executions and 13 retained Common failures. Acceptance of both methods would bring progress to **16/31** in Phase 05 and **142/240** overall. Phase 04A remains closed by the owner. 07.11 remains planned.
-
-## Earlier status — 14 December 2026, following 05.13 acceptance
-
-The owner accepted 05.13, including D1a–D1d and D2–D5. Main `0bc126376d2c64c3effe04e7004c6149aadd9384`, tree `e8d9af33c3d1f1d1cb3a85a4a9f7446c03e26c87`, combines the accepted 05.13 source with the two approved What's New commits. The accepted Debug census is 30,445 executions, with 30,432 passes and 13 retained Common failures. Accepted progress is **13/31 (41.9%) in Phase 05** and **139/240 (57.9%) overall**.
-
-The owner authorized **05.14 — Wilcoxon signed-rank workflow**, including independently validated D1a–D1e corrections. Dependency 05.04 and the signed-rank parity verification remain in force. Phase 04A remains closed by the owner. 07.11 remains planned. Acceptance and subsequent implementation authorization are separate owner decisions.
-
-## Earlier status — 14 December 2026, following 05.12 acceptance
-
-The owner accepted 05.12 D1–D5. Main `032228625c41a209b82cdc72767e20a32042938c` contains the exact accepted tree `16201530ee463aea23ec35933bbeef4b45db8ab3`. The accepted Debug census is 30,391 executions, with 30,378 passes and 13 retained Common failures. Accepted progress is **12/31 (38.7%) in Phase 05** and **138/240 (57.5%) overall**.
-
-The owner authorized **05.13 — Spearman correlation workflow** with dependency 05.04 and elected the bounded shared Spearman correction after reviewing the diagnostic checkpoint. The correction and Office workflow are candidates for independent software-owner review. Phase 04A remains closed by the owner, and 07.11 remains planned.
-
-## Earlier status — 14 December 2026, following 05.11 acceptance
-
-The owner accepted 05.11, including D1–D5 and the documentation packaging correction. Main `aeb97309d5936128f939a8704e8d2e8880a5f34b` contains the exact accepted tree `085095c8fec93d392c367a08cdd486c75967343b`. The accepted Debug census is 30,328 executions, with 30,315 passes and 13 retained Common failures. Accepted progress is **11/31 (35.5%) in Phase 05** and **137/240 (57.1%) overall**.
-
-The owner authorized **05.12 — Paired tests as a distinct workflow** with dependency 05.03 and verification of pairwise missing observations and paired t-test fixtures. Phase 04A remains closed by the owner, and 07.11 remains planned.
-
-## Earlier status — 14 December 2026, following 05.10 acceptance
-
-The owner accepted 05.10, including the conventional Rosner and annotation consistency correction. Main `f90e22b4629b59b446cd1bece88b325ab303326c` contains the exact accepted tree `e77070994c56eba04b81d642d45d0d43858480e7`. The accepted Debug census is 30,264 executions, with 30,251 passes and 13 retained Common failures. Accepted progress is **10/31 (32.3%) in Phase 05** and **136/240 (56.7%) overall**.
-
-The owner authorized **05.11 — Variance, homogeneity and symmetry workflows** as the next candidate. Dependency 05.02 and the existing all-tables/p-values verification focus apply. Phase 04A remains closed by the owner, and 07.11 remains planned.
-
-## Earlier status update — 14 December 2026
-
-The owner accepted 05.09, including D1–D5. Local main `5c3d23dcaf4eaf8cf6954dbea3be59d75a55287d` contains the exact accepted feature tree `eaebbc20987ddb671e6f48ea014f7bd336f04b93`. Accepted and integrated software progress is **9/31 (29.0%) in Phase 05** and **135/240 (56.3%) overall**. The accepted Debug composite remains 30,144 executions with 30,131 passes and 13 retained Common failures.
-
-The owner authorized **05.10 — Outlier tests and flagged-row annotations** for implementation. Its dependency remains 05.02 and its verification focus is agreement between outlier flags and original row identities. 05.10 remains pending review. Closed Phase 04A and planned 07.11 retain their existing dispositions. The dated Revision 2.34 narrative below records its original status. This update supplies the current acceptance, integration and sequencing figures.
-
-## Current authoritative status — 13 December 2026
-
-This revision records the owner's acceptance of 05.08, the conditional authorization of 05.09 and the addition of exactly one future numbered batch, 07.11, at the end of Phase 07. This dated layer and the synchronized Phase 05/07 indexes supersede earlier *status, counts and sequencing statements* where they conflict. The older dated records remain historical evidence; they do not supply current authority or imply scientific, native-host or release acceptance.
-
-### Roadmap progress and next authorized work
-
-| Measure | Current value |
-|---|---:|
-| Original historical numbered roadmap | 226 |
-| Later Phase 04A additions (04A.76–88) | 13 |
-| Newly planned Phase 07 addition (07.11) | 1 |
-| **Current numbered roadmap** | **240** |
-| Phases 00–04 | **40/40 owner-accepted** |
-| Phase 04A — permanently closed by owner | **86/88 verified/accepted (97.7%)**; 2 administrative closures |
-| Phase 05 — owner-accepted software | **8/31 (25.8%)** |
-| Phase 05 — acceptance and integration independently evidenced | **7/31 (22.6%)** |
-| Phase 07 | **0/11**; 07.11 newly planned |
-| **Overall owner-accepted software progress** | **134/240 (55.8%)** |
-| **Overall acceptance and integration evidenced** | **133/240 (55.4%)** |
-| Numbered identities not owner-accepted as verified software | **106** (104 future/unaccepted + 2 closed without verified pass) |
-| Current authorized implementation | **05.09 — Normality tests and distribution checks**, after verified 05.08 integration |
-| New future batch | **07.11 — PLANNED_NOT_STARTED**; separate implementation authorization required |
-
-The previously published 134/239 (56.1%) is the accepted software numerator against the former roadmap. Adding 07.11 increases only the denominator, not the accepted numerator. The checkmark in the Phase 05 index denotes owner acceptance of the bounded software scope; 05.08's checkmark does not assert that its intended commit/push has already occurred. The most recent conversation establishes acceptance and intent to integrate 05.08, not an observed successor main commit. Reverify live main, the integrated candidate and owner-side changes at entry to 05.09. No 05.09 delivery or verified completion has yet been supplied.
-
-| Phase | Total | Accepted software | Remaining or administratively closed |
-|---|---:|---:|---:|
-| 00 — Architecture | 8 | 8 | 0 |
-| 01 — Spreadsheet input | 11 | 11 | 0 |
-| 02 — Output contracts | 8 | 8 | 0 |
-| 03 — Common infrastructure | 6 | 6 | 0 |
-| 04 — Production Office foundation | 7 | 7 | 0 |
-| 04A — Windows migration/enhancements | 88 | 86 | 2 administratively closed |
-| 05 — Statistical workflows | 31 | 8 | 23 |
-| 06 — Regression/advanced categorical | 11 | 0 | 11 |
-| 07 — Survival/clustered/mixed | 11 | 0 | 11 |
-| 08 — Multivariate | 7 | 0 | 7 |
-| 09 — SPC/PSM | 6 | 0 | 6 |
-| 10 — Charts/renderers/export | 15 | 0 | 15 |
-| 11 — Custom Functions | 19 | 0 | 19 |
-| 12 — Deployment/version lifecycle | 6 | 0 | 6 |
-| 13 — Verification/release hardening | 6 | 0 | 6 |
-| **Total** | **240** | **134** | **106** |
-
-Phase 04A remains `PHASE_04A_CLOSED_BY_OWNER`: 04A.48 is stopped incomplete and 04A.74 administratively closed; neither is a verified pass. Unnumbered corrections are not extra roadmap milestones. No reopening, historic failure waiver or native/golden promotion follows.
-
-### Accepted Phase 05 milestones and evidence
-
-All counts below identify the reviewed generation of each milestone, not a fresh execution of the current owner checkout. Recoveries from separate owner test/reference work remain separately attributed.
-
-| Batch | Accepted scope / current status | Reviewed PASS | Retained FAIL | Total |
+| Phase | Scope | Accepted | Planned | Closed without a pass |
 |---|---|---:|---:|---:|
-| 05.01 | Shared ANOVA/Kruskal–Wallis supplementary outputs; corrected source binding; integrated | 28,553 | 184 | 28,737 |
-| 05.02 | Shared descriptive outputs; corrected signed-zero box-only path; integrated | 28,776 | 184 | 28,960 |
-| 05.03 | Independent t-test workflow; integrated | 29,070 | 184 | 29,254 |
-| 05.04 | Mann–Whitney workflow; integrated; 51 reference-only recoveries separately evidenced | 29,261 | 133 | 29,394 |
-| 05.05 | Corrected blocked/subject provenance foundation; integrated | 29,485 | 133 | 29,618 |
-| 05.06 | Categorical/contingency/proportions foundation; integrated | 29,683 | 133 | 29,816 |
-| Office usability (unnumbered) | Native-style defaults; Ignore/Warn/Error; restored categorical links and resolver isolation; integrated | 29,708 | 133 | 29,841 |
-| 05.07 | Corrected six-family agreement foundation and completed-fit binding; integrated | 29,824 | 61 | 29,885 |
-| 05.08 | Thirteen scalar sample-size variants; owner accepted, integration verification pending | **30,061** | **13** | **30,074** |
-| 05.09 | Authorized only after integrated-main verification; implementation/review result not supplied | — | — | — |
-
-The accepted 05.08 delivery is the latest reviewed software baseline: **30,074 = 30,061 PASS / 13 retained FAIL**, 188 new passing executions, no missing or unexplained outcome changes. Suite counts are Core 2,758/0; Common 11,541/13; Legacy 15,006/0; Office 708/0; Execution 48/0. Entry comparison 29,886 = 29,873 PASS / 13 FAIL includes 48 separately reproduced owner GEE recoveries (24 per Common/Legacy) and one Windows parallel-policy guard; the earlier 72 owner GEE recoveries and 51 reference-only recoveries remain separately pinned. The 13 retained Common comparisons comprise eight Cox, two binomial, two MMRM Toeplitz and one GLM execution. The Cox subset is not presumed to be entirely PH-test failures or automatically recoverable by 07.11; require assertion-level classification.
-
-The observed integrated 05.07 merge used by 05.08 is `6387e305c560b2088275acbd4334be5a89fd33aa`, tree `a81ef74e1f0faf5de72d68d5c2d32c2fce8c7782`. Accepted 05.08 final review tree is `649e91b0342d1c21c08253ed33953400989d3cae`, freeze SHA-256 `d408705b90c6bf5a52b30a4f7fce1ae7077211684aff1a1f0e1e22065a9ceba4`; ZIP SHA-256 `e2c025aa34ac0dc512a3d8186cd63d690b9d1c2f7bc2be6f30173d96cc1c80b5`; receipt SHA-256 `1ebe766ca2fe1a4b61d7abcf729e48b229cf047010760107aa4de0fa0ce112ec`. Preserve the later owner main commits `9ae33bae2f06eef0e9cf3f5ac64c6b2cae7b57ae` and `e8bf28ed3cc5ffd9c85d5e40c133cc4701878270` and any further legitimate owner changes; the isolated 05.08 census is not a census of those later commits. Retain actual nonzero wrapper/Stage 3.04 exits, the accepted nine-runtime-CSV directory-equality failure and unavailable outer coordinator transcript. Future checks distinguish known runtime outputs from immutable dependency inventories without a blanket CSV exemption. Maintain the accepted 437-file profile (5,985,987 bytes), original scientific and reference qualifications, the Common/Legacy parallel policies, serial eligibility, categorical/resolver/agreement/scalar links, and actual documentation updates.
-
-### Current implementation authority
-
-Only 05.09 is authorized as the next numbered implementation, conditional on authenticating the actual 05.08 main integration and reconciling intervening owner changes. Its approved prompt is `BESHStatNG_0509_Normality_Tests_and_Distribution_Checks_Codex_Prompt.md` (SHA-256 `403917a7842144f486badaf83785d45dd1530dc524d8eb98c124c31c5baddef4`). The baseline retains five public Office IDs and ten handlers; the 05.09 prompt permits one new Normality Tests workflow (six IDs/twelve handlers if implemented and accepted), not an additional graphics workflow or early Phase 10 renderer. Preserve the prior AD/KS scientific corrections, actual input provenance, preference and native/transport boundaries. 05.10 and subsequent batches are not automatically authorized.
-
-Use Debug-only current-profile verification under the actual verified owner parallel/serial policies, exact identity accounting, independent affected numerical references and actual Help/MkDocs updates. Native Excel-DNA, live Office/Excel Online in Edge and browser WASM remain NOT_RUN for the reviewed 05.08 generation; Mac remains UNOBSERVED. No deployment, release, installer or scientific-golden conclusion is made.
-
-### New Phase 07 scope and sequence
-
-Add **07.11 — R-compatible Cox proportional hazards assumption tests**, risk High, dependencies **07.02,07.05**, as a distinct final Phase 07 batch after 07.10. Those dependencies ensure the existing Cox fit workflow and shared diagnostic boundary are available. No existing batch ID, dependency, technical objective or order is changed. The detailed 07.11 charter and supplied reference proposal appear directly below the Phase 07 table. 07.02 and 07.05 retain their original parity objectives; the specifically new R-compatible PH test semantics belong to 07.11, not a silent change to prior parity baselines. This revision is planning authorization only for 07.11, not authorization to start it during 05.09 or to reopen Phase 04A.
-
-### Source and change control
-
-The actual base of this Revision 2.34 is the canonical `planning/BESHStatNG_CrossPlatform_MasterPlan.md` from `BESHStatNG_0508_private_review.zip`, 310,987 bytes, SHA-256 `1ca79487346e60c25624984c48e450201c8ac7ebd59d8409d53c3a10da49fe78`, Git blob `e4fa04dcfb871e347fee538997201aad1d34a714`. The archive, manifest, freeze and canonical/physical plan body were authenticated. The separate supplied `BESHStatNG_Cox_PH_R_Compatibility_Report.md` (9 December 2026), 6,731 bytes, SHA-256 `79fb9a47fd333d2719fbc208e7eb86d984cc2fbc738374f8268fe7a3dd89a409`, supplies the new charter. Historical status prose, prior evidence identities and original batch objectives/dependencies are retained; only the named status/index updates and additive 07.11 charter change the living plan. Earlier statements of exact historic snapshot identity refer to their retained originals, not to the newly synchronized copy of the index. This file does not perform any Git action, implementation or test execution. Merge it with the live planning file non-destructively if main contains newer owner edits.
-
----
-
-**Office task-pane usability correction, separate software-owner review.** The correction covers the five existing Office editors, Excel-DNA-style form defaults and a browser-local numeric observation preference. It uses the owner's integrated main as entry source and leaves the numbered implementation sequence intact. Review evidence and native/Office retest status travel with the private correction delivery.
-
-**11 December 2026 — 05.05 blocked/subject boundary: IMPLEMENTED / REVIEW_PENDING.** Entry authenticates integrated main `1880eca3f7af09c5da5225e6770f88bdd0535ff4`, tree `1117a526b9850b3a58b3f5547045e10dc41da96a`: reviewed05.04 implementation plus four individually reconciled acceptance documents. The owner accepted05.04 recommendations and CURRENT_OWNER_AUTHORIZED_437_SUCCESSOR (437files/5985987bytes;394original+43authorized maintained versions). Accepted05.04 census remains29394=29261PASS/133retainedFAIL, including140additions and51 separately evidenced reference-only recoveries; historical-original ledgers remain immutable. No fresh entry census is claimed.
-
-05.05 introduces immutable wide/long blocked preparation, sparse presence/source mapping and a mapping-aware bridge to existing repeated-ANOVA/Friedman report owners. Existing native preparation consumes it; Office subject/visit preview exposes a guarded read-only bridge. The five public IDs/ten handlers remain exact; no new statistical Run/Write activation, engine, UDF, chart renderer or wire schema. Accepted progress remains **4/31 Phase05,130/239 overall(54.4%)**. Projected after separate acceptance/integration:5/31,131/239(~54.8%), not accepted now. Phase04A stays PHASE_04A_CLOSED_BY_OWNER,86/88verified,48/74 administrative closure. Original239identities/305ordered historical occurrences and dependencies remain unchanged. No05.06 or later batch is authorized. Native Excel-DNA/production Office/Excel Online in Edge/browser-WASM NOT_RUN;Mac UNOBSERVED;no release certification. Earlier dated layers remain historical where superseded.
-
-**11 December 2026 — owner-approved 05.04 acceptance and local main integration.** The owner explicitly requested “commit and merge the reviewed05.04 changes.” The implementation commit `baf2aa534e8538cd240c4f4332f6863450ee182c` exactly reproduces sealed reviewed tree `c538e280e0fce77a2bbb4c562053829e55de6c79`; companion changes are acceptance prose/status marks only. The existing main update `4f929a29e0d195ba22eca96871e8150c008f5a85` marking05.03 complete is preserved. Accepted software progress is now **4/31 Phase05 and130/239 overall (54.4%)**. Phase04A remains **86/88 verified/accepted**, with48/74 administrative closure under `PHASE_04A_CLOSED_BY_OWNER`; these are not verified passes. All239 identities,305 ordered historical occurrences, original05.04 dependencies01.04,04.04 and later roadmap rows remain. No05.05 or other later batch is authorized.
-
-Verification is reused from the authenticated sealed Debug generation, not a fresh managed execution: **29,394 =29,261 PASS /133 retained FAIL**, all140 additions pass, every29254 historical identity accounted with no missing/retired/skipped or old-pass regression. Exactly51 owner-reference-only recoveries (19Common/32Legacy) and3 still-failing reference-induced message changes reproduce the unchanged-main bounded entry replay; all20 changed output/message fields are individually reconciled. The historical-original29254/29070/184 ledger remains immutable. ZIP SHA256 `a5ac36d8bd2a1da8a4b679340c62fd8de4466bb1f4ad633ccf1ca9c7a8503d2e`; external receipt SHA256 `6e690c7544700a977d6a1d161bb02c16fdddaf7a412449f4f30256dec3a6e152`. Source/index replay, compiler/reference pins, protected contracts, production passive reader/writer,1851Node identities, strict documentation and generated-output idempotence pass. Only affected documentary gates are repeated for this integration.
-
-Owner05.03 D1 accepts the exact43 intentionally maintained reference versions (39 in04A.09/.10/.11/.13/.14 plus4Cox), separately pinned from historical437 originals with no new omissions or regenerated baselines. This software acceptance does not scientifically endorse reference text or rewrite historical preflight/cause receipts. D2 retains inherited TOST admission. Retain04A D1–D14,05.01 D1–D7,05.02 D1–D5 and05.03 D1–D2 as separate namespaces. The authentic historical raw-index failure remains qualified without retroactive byte-level PASS;05.04's16 observed cached-entry changes had exact logical stage/flags and preserved raw bodies, cause UNOBSERVED_NOT_ATTRIBUTED. Owner/unrelated indexes were byte-exact. CV remains NOT SCIENTIFICALLY ENDORSED; inherited all-equal normal/HL, ANOVA/KW and historical Python NOT_PASS/OPEN_EVIDENCE limitations remain. Native Windows Excel-DNA, production Office/Excel Online in Edge and browser/WASM execution remain NOT_RUN; Mac UNOBSERVED; no release certification. Earlier pending/sequence layers below remain historical where superseded.
-
-
-**11 December 2026 — Mann–Whitney shared workflow: 05.04 IN_PROGRESS / REVIEW_PENDING.** Main `2112aee1a03519d0b6efc2bfba8487ca9f75718d`, tree `68754ff647103aac5bfff31b21c0a215b48a05f5`, authenticates the reviewed 05.03 implementation plus four acceptance documents. The owner explicitly confirmed this integration as entry authority. Only 05.04 is authorized. One new ID `nonparametric.mann-whitney` adds two typed handlers (five IDs/ten signatures); the existing rank/exact/normal/shift engines feed one Common preparation, the native chart-first adapter and the production Office editor. See [05.04 status](BATCH_0504_STATUS.md).
-
-05.03 D1 accepts exactly 43 owner-maintained reference versions (39 in 04A.09/.10/.11/.13/.14 plus four Cox files), separately authenticated against the original 437-input plan. The owner now confirms intentional reference maintenance; historical cause UNOBSERVED_NOT_ATTRIBUTED and old root-preflight nonpasses remain authentic. A bounded unchanged-code replay of 162 affected identities per runtime reproduces historical outcomes and demonstrates 19 Common plus 32 Legacy fail-to-pass transitions solely from those references. Current-reference runs use a separate exact manifest; the historical 29,254 =29,070 PASS/184 FAIL ledger remains unchanged. This is not a Mann–Whitney numerical improvement or independent scientific endorsement of the reference text. D2 retains the inherited TOST admission limitation without redesign.
-
-Accepted progress stays **3/31 Phase05,129/239 overall,86/88 Phase04A verified**;48/74 remain administrative closures under `PHASE_04A_CLOSED_BY_OWNER`. Projected 4/31 and130/239 require future acceptance/integration. Preserve all239 identities,305 ordered roadmap occurrences, original dependencies and later rows. Retain04A D1–D14,05.01 D1–D7,05.02 D1–D5 (including the authentic raw-index byte failure),05.03 D1–D2 as distinct namespaces. CV is NOT SCIENTIFICALLY ENDORSED; inherited ANOVA/KW, TOST and historical Python NOT_PASS/OPEN_EVIDENCE remain. Native Windows Excel-DNA, production Office/Excel Online in Edge and browser/WASM execution NOT_RUN; Mac UNOBSERVED; no release certification. Earlier dated layers remain historical where superseded.
-
-
-**11 December 2026 — owner-approved 05.03 acceptance and local main integration.** The software owner requested “merge changes to the main branch” after the sealed delivery. The exact reviewed implementation is commit `c01ea0d31180fdfdd6d221a782255f6ae4eb5be1`, tree `9d63d7726edcb73839684ea99487161968b2e696`; this companion update changes acceptance/status prose only. Accepted software progress is now **3/31 Phase05 and129/239 overall (54.0%)**. Phase04A remains **86/88 verified/accepted**, with48/74 administrative closure under `PHASE_04A_CLOSED_BY_OWNER`; neither closure is a verified pass. All239 identities,305 ordered roadmap occurrences, original05.03 dependencies01.04,04.04,02.05 and later rows remain unchanged. No05.04 or other roadmap work is authorized.
-
-Verification is reused from the authenticated sealed generation, not a fresh managed run: **29,254 =29,070 PASS /184 retained FAIL**, all294 additions pass, every28,960 entry identity/outcome retained. ZIP SHA256 `81c67d26abf1ae1a58cc3d3cbfb59c26457a969f9c9d95ac410ce08b77644a98`; external receipt SHA256 `a729f314284df546b80b6479566c081c31737f6992151723ac0a527901efee34`. Exact source/patch replay, compiler/reference pins, protected contracts, production passive reader/writer and post-seal preservation pass. Native Excel/production Office/Excel Online/Edge/browser-WASM NOT_RUN; Mac UNOBSERVED; no release certification. Retain04A D1–D14,05.01 D1–D7 and05.02 D1–D5, including the authentic historical raw-index failure and owner acceptance without retroactive byte-level PASS. Root input preflight remains nonpass: four known Cox differences plus39 additional raw ignored baseline differences first observed in05.03, all mtimes predating entry; cause UNOBSERVED_NOT_ATTRIBUTED, owner bodies untouched, isolated437 originals exact. CV remains NOT SCIENTIFICALLY ENDORSED; inherited numerical limits and historical Python NOT_PASS/OPEN_EVIDENCE remain. Earlier review/pending layers below are historical where superseded.
-
-
-**11 December 2026 — independent two-sample t workflow: IN_PROGRESS / REVIEW_PENDING.** Only05.03 is authorized, on isolated `05.03` from authenticated main `c2a44365683c2a9bde31ffa5ecb7356641fe89c3` (tree `9bbd6a06b40747fe863cc507ce493eb5e8e056eb`). Shared pooled/Welch ordinary inference and the existing NI/TOST capabilities use Common preparation, existing Core numerics, native table parity, and a production Office editor/guarded table writer. Four IDs/eight typed signatures add exactly `parametric.unpaired-t-test`; prior three IDs/six signatures remain. See [independent t help](../BESHStatNG_Help_MkDocs/docs/methods/unpaired-two-sample-t-tests.md) and the batch status. No05.04 or other roadmap work starts.
-
-Owner acceptance of corrected05.02 **including D5** and completed main integration are entry authority. The historical candidate raw-index check remains a failure/qualification: original SHA `0de63ece11c8c103f3f83329d77572667db555c70996179b28bef693eae7cfbd`, first observed changed SHA `331b320e3bf6d754fbfa76b923468750356107ea7c8441753f1b55f640aae433`, final SHA `86ef7dcc1014066cbfe43ebeb36d33af05212a620b95de85dbd9e783aa3a35a3`; original body unavailable, cause UNOBSERVED_NOT_ATTRIBUTED, all3809 logical path/mode/blob/stage entries/flags exact and staging empty. Acceptance is not retroactive byte-level PASS or restoration of missing bytes. Current05.03 separately snapshots raw storage and logical state; owner main/unrelated worktrees retain strict protection.
-
-Accepted progress remains **2/31 Phase05,128/239 overall,86/88 Phase04A verified**, with48/74 administrative closure under `PHASE_04A_CLOSED_BY_OWNER`. After separate owner acceptance/integration, projected progress is **3/31 Phase05,129/239 overall**. Preserve all239 identities,305 ordered roadmap occurrences and original05.03 dependencies01.04,04.04,02.05; no administrative closure is counted as a verified pass. Retain04A D1–D14,05.01 D1–D7 and05.02 D1–D5 in distinct namespaces,184 retained managed failures, original437-input policy/four untouched owner Cox differences/root-preflight nonpass, historical Python NOT_PASS/OPEN_EVIDENCE (666 tests;84 failure blocks/348 errors;114 missing paths), CV deferral without scientific endorsement, inherited numerical limits and old Core refusal. Native Excel/production Office/Excel Online/Edge/browser-WASM NOT_RUN; Mac UNOBSERVED; no release certification. Older dated layers below remain historical.
-
-
-**10 December 2026 — owner-directed 05.02 acceptance and local main integration.** The software owner requested “merge the changes to main branch” after the sealed bounded D1–D4 correction. The exact reviewed source is committed as `a60edd78dbb0aeb7e1ecd54def88c7bed410bceb` and integrated into local `main` by fast-forward; all69 authored canonical paths match the reviewed cumulative patch. The companion integration update changes acceptance/status prose only. Accepted software progress is now **2/31 Phase05 and128/239 overall (53.6%)**; Phase04A remains **86/88 verified/accepted** plus two administrative closures under `PHASE_04A_CLOSED_BY_OWNER`. All239 roadmap identities,305 ordered occurrences, dependencies and later rows remain unchanged. No05.03 starts automatically.
-
-The authenticated fresh correction census remains **28,960 =28,776 PASS /184 retained FAIL**, with all34 correction additions and all189 previous05.02 additions passing, every reviewed28,926 outcome retained and no missing/skipped/retired identities. Its sealed correction ZIP SHA256 is `88fa8eafc9b549b80522d6dccd0e08117226dd196152ee94efb07258d1e3f491`; the external receipt SHA256 is `a4aafcb3cf7940ea11ac7ba5e0bb2f16158305c147a2c20aa5e7406a6ce9383b`. This integration reuses that authenticated verification; it is not a fresh managed test run. D1 fixes standalone box-only signed-zero preparation through the shared owner; D2 defers zero-mean CV without scientific endorsement; D3 retains accepted strict bindings/registration; D4 retains host/transport/native limits.
-
-The historical `0502_REVIEW_REQUIRED` raw candidate-index preservation qualification remains recorded: its before-bytes/cause were unavailable, although all3809 logical entries and flags were exact. The owner-directed merge authorizes current commit/index/ref changes; it does not retroactively turn that byte-preservation check into PASS or rewrite the immutable review package. Retain all184 failures, historical Python NOT_PASS/OPEN_EVIDENCE, four untouched owner Cox inputs/root-preflight nonpass, the old public Core mixed-zero constructor refusal, inherited ANOVA/KW limits and Office's absent general chart renderer. Actual native Windows Excel/production Office/Excel Online/browser-WASM remain NOT_RUN; Mac UNOBSERVED. No push, tag, signing, installer, deployment or release is implied. Earlier dated pending-review/counter layers below are historical where superseded for this local software acceptance/integration.
-
-**10 December 2026 — bounded 05.02 correction D1–D4 authorized; IN_PROGRESS / REVIEW_PENDING.** D1 corrects standalone typed/Office box-only preparation using the existing shared summary/box machinery with SW off: zero statistical tables, one serializable box artifact and no table-write action. The forty alternating signed-zero constant fixture preserves existing geometry availability/status, flat boxes and the finite legacy axis fallback without invented spread; managed/passive evidence does not establish real-Excel bit preservation. The old public Core constructor/refusal and Windows legacy empty-table/box-summary behavior remain unchanged. D2 explicitly defers the nonconstant zero-mean CV initialized-zero policy without scientific endorsement. D3 accepts the existing strict source-binding successors and exact three-ID/six-handler registration without broad rebaselining or fixture/guard retirement. D4 retains the native/transport/evidence qualifications, historical Python NOT_PASS/OPEN_EVIDENCE, 184 retained managed failures, owner Cox root-preflight nonpass and inherited ANOVA/KW numerical limits.
-
-This is authority for the bounded correction only, not software-owner acceptance of 05.02. Accepted progress remains **1/31 Phase 05, 127/239 overall, 86/88 Phase 04A verified/accepted**, with two owner administrative closures under `PHASE_04A_CLOSED_BY_OWNER`. The post-acceptance 2/31 and 128/239 counts remain projections. All 239 identities, 305 ordered roadmap occurrences, dependencies and later rows remain unchanged; no 05.03 or other roadmap work starts. Native Windows Excel-DNA, production Office/Excel Online in Edge and browser/WASM execution remain NOT_RUN; Mac remains UNOBSERVED. Earlier dated records below retain their historical status and qualifications.
-
-**10 December 2026 — descriptive workflow authorized and in review preparation.** The owner confirms corrected 05.01 is accepted and integrated into local `main` (`95cf6def0dce90e311ca882221ceffb386a33fe3`, reviewed-content integration `519cc8b7dd91852bceedd44d7cbfd90c55cbc675`). The sole current batch is **05.02 IN_PROGRESS / REVIEW_PENDING** on isolated `05.02`; later roadmap work is not started. The descriptive workflow adds one registered shared method and the production Office editor using the existing Core/assumption-report owner, explicit summary selection and optional box data. This is implementation under review, not owner acceptance or native certification.
-
-Accepted progress remains **1/31 Phase 05, 127/239 overall, 86/88 Phase 04A verified/accepted**. The two remaining Phase 04A items retain owner administrative closure and historical qualifications under `PHASE_04A_CLOSED_BY_OWNER`. After separate owner acceptance of this batch, projected progress would be **2/31 and 128/239**; those are not current accepted counts. The original 239 identities, 305 ordered roadmap occurrences, dependencies and later rows remain unchanged. The retained 184 managed failures, historical Python NOT_PASS/OPEN_EVIDENCE and documented numerical/native limitations remain qualified. No 05.03, commit, merge, push, tag, native launch or release action is implied. Earlier dated pending/sequence layers below are historical where superseded.
-
-**10 December 2026 — owner-accepted 05.01 and local main integration.** The software owner requested “merge changes to the main branch” after the sealed corrected delivery. The exact reviewed candidate is committed as `519cc8b7dd91852bceedd44d7cbfd90c55cbc675` with executable, test, fixture, generator and reviewed document blobs unchanged. The integration adds this acceptance/status prose only. Accepted software progress is **127/239 overall (53.1%)**; Phase04A remains **86/88 verified/accepted**, with48/74 separately closed administratively by owner. Phase05 remains in progress;05.01 is accepted, and05.02 requires separate authorization. All239 numbered identities/305 ordered occurrences, original05.01 objective/dependencies02.07,04.04 and D1–D14 remain unchanged.
-
-The reviewed definitive census remains **28,737 =28,553 PASS /184 retained FAIL**, including all33 recovered source bindings,596 previous additions and91 correction additions. Full raw evidence is the unchanged correction ZIP SHA256 `f2d3ad91e1bc3318a935613c5347cb8f6ba6ea247732fe007199b734d0cd57c4`; external receipt SHA256 `428431ce673edf717b8e9ac7531677dea65a5c200ef63efb399407e0bccdc39d` includes the strict sealed verification and pinned predecessor-format verifier successor. Retain the approved Node-helper historical absence qualification, table-first native ordering, four untouched owner Cox differences/root-preflight nonpass and isolated437-original authentication. The optional strict rational large-ANOVA reference retains its unchanged6.48e-12 rounding nonpass; no Core/expected/tolerance changes. Actual Excel/browser/WASM execution remains NOT_RUN and Mac unobserved. Software acceptance does not waive184 failures, historical Python NOT_PASS/OPEN_EVIDENCE or native/release limitations. No push, tag,05.02, native or release action is authorized by this merge. Earlier dated pending-review/sequence/counter layers below are historical and superseded only for this acceptance/integration.
-
-**10 December 2026 — bounded correction completed; 05.01 software-owner review pending.** The fresh definitive census is **28,737 = 28,553 PASS / 184 retained FAIL**. All33 original source-binding regressions recover through their actual assertions; all596 original additions and all91 correction additions pass. No missing/retired/skipped identities, unexplained outcome/message changes, fixture mutation or tolerance weakening. Fixed three-source predecessor → original candidate → corrected successor lineage preserves historical pins and GH/namespace guards. Managed and passive boundaries bind comparison geometry to stored values/roles and supplied box provenance to actual group membership. Existing transport limits isolate optional plot projection while retaining complete owning in-memory data and independent valid tables/native preparation. Full raw results and final documentation/integrity gate outcomes are in the separate private correction package; software acceptance remains pending.
-
-All seven owner-approved dispositions stand: table-first native ordering, the precisely disclosed historical Node-helper physical-before gap and untouched four owner Cox inputs with strict root preflight nonpass are preserved; the isolated original437 population authenticates exactly. Phase04A stays `PHASE_04A_CLOSED_BY_OWNER`; Phase05 IN_PROGRESS,05.01 only. Verified/accepted counts remain86/88 Phase04A and126/239 overall, with48/74 closed administratively and their original limitations retained. Actual Excel/browser/WASM execution remains NOT_RUN and Mac unobserved. No native/release certification, commit/merge or05.02 is implied.
-
-**10 December 2026 — current owner authority: `PHASE_04A_CLOSED_BY_OWNER`; Phase 05 IN_PROGRESS, batch 05.01 only.** The software owner administratively closed Phase 04A on 9 December and explicitly authorized 05.01. This supersedes every earlier sequencing hold and demand for another formal74 election before Phase 05. It does not assert scientific/native/formal-exit success. Verified/accepted counts remain **86/88 Phase 04A and 126/239 overall**. The two remaining 04A identities are administratively closed: 04A.48 remains stopped/incomplete; 04A.74's completed sealed dossier retains its original unmet formal requirements. Neither is counted as independently passed. All 239 numbered identities, both ordered indexes, historical records and D1–D14 remain binding; historical findings are residual limitations, not a standing blocker to authorized 05.01.
-
-Authenticated local main is `f0b4cc9fdb5cccd93e67ad6584e3dbc7627b5669`, tree `2697f7dd9b0644ab84ca95690b50b486e24aead1`; accepted87 is an ancestor. No merge of documentation-only dossier `c04bef487b96489147bfab63d58f1f63ddeb6fae` is required or performed. Its sealed 74 archive and accepted87 provide entry evidence: **28,050 managed identities = 27,866 PASS / 184 retained FAIL** (120 GEE, 12 extended NB2, 52 regression/survival/mixed). D12–D14 retain supplemental historical Python NOT_PASS/OPEN_EVIDENCE: 666 tests, 84 failure blocks, 348 error blocks, 114 missing paths; no new historical provisioning, election or source-guard refresh.
-
-05.01 retains its original objective and dependencies **02.07,04.04**: shared ANOVA/Kruskal–Wallis supplementary preparation and production Office options using existing portable engines. 05.01 is implemented on isolated `05.01`; the original review census was28646=28429PASS/217FAIL, including184retained failures and33 new source-binding regressions, with all596 additions passing. The bounded correction result is recorded in the current layer above; the original review counts remain historical. Review/acceptance remain pending; see [05.01 status](BATCH_0501_STATUS.md). **Software-owner review and acceptance remain pending.** No 05.02, merge/push/tag, live Excel/browser, installer, signing, deployment or release authority follows. All dated status/sequence statements below are historical and superseded by this current owner decision where they conflict.
-
-**9 December 2026 — owner-directed 04A.87 acceptance and main integration:** The owner requests merging reviewed `8702895c1edd5acfe927830f354b7bf1cd1e4364` into local main. The exact reviewed tree is integrated by fast-forward, with executable, test, fixture and runner blobs unchanged. Accepted software progress is **86/88 Phase 04A (97.7%) and 126/239 overall (52.7%)**. The reviewed fresh full census remains **28,050 executions: 27,866 PASS / 184 retained FAIL**, with86passing additions and no missing, retired, skipped or changed outcomes. The supplemental historical Python population remains **NOT PASS / QUALIFIED OPEN EVIDENCE**; neither its failures nor the184managed failures are waived. All retirement proposals remain empty/unapplied, the historical null/empty ordinal qualification remains, and all88D1–D11, stopped48,71/81/82, scientific/native/evidence and release limits remain. Earlier dated pending-review statements and counters below are historical. **Formal74 remains PLANNED_NOT_STARTED**; no push, tag, native execution or release is authorized by this merge.
-
-**9 December 2026 — current 04A.87 review layer:** `READY_FOR_04A87_SOFTWARE_OWNER_REVIEW`; owner acceptance/integration remains pending. Fresh five-project28050=27866PASS/184FAIL, all27964prior cases accounted,86passing additions,0missing/retired/skipped/outcome changes. FiftyLegacy display successors retain old typed-ordinal ambiguity. Full source/coverage, measured focused efficiency and explicit same-build fast omissions are recorded in [87status](BATCH_04A87_STATUS.md). Supplemental historical Python source/campaign failures remain separately visible and qualified; no native/scientific or retirement waiver. Accepted progress stays **85/88 (96.6%) /125/239 (52.3%)**. Preserve all239IDs/305index occurrences/dependencies/88charter, stopped48/71/81/82 and original limitations. No merge/push/tag,74start,native run or release follows. Earlier dated status layers remain historical.
-
-**9 December 2026 — current 04A.87 authority:** The owner accepts reviewed86 and its main integration, accepts retaining the existing large-MCP chart-height guard, and authorizes only unit-test consolidation, coverage rationalization and execution efficiency87 on an isolated branch. 04A.87 is IN_PROGRESS, not accepted. Accepted software progress stays **85/88 Phase 04A (96.6%) / 125/239 overall (52.3%)**. No specific test, DataRow, runtime execution or unique assertion/route retirement is elected. Full verification remains authoritative; optional fast omissions are NOT_RUN, never PASS. Preserve all184 active failures, 86 successors and 88 D1–D11, stopped48 and earlier scientific/native/evidence qualifications. Earlier dated pending/start statements below are historical. No74 start, merge/push/tag, native run or release follows.
-
-**9 December 2026 — owner-accepted 04A.86 integration:** The owner accepts reviewed `4074b1697acf27ba444b4327400ff2f2ef619978` and requests its local merge into main. Accepted software progress is **85/88 Phase 04A (96.6%) and 125/239 overall (52.3%)**. The reviewed fresh census remains **27,964 identities: 27,780 PASS / 184 retained FAIL**, including 100 passing additions and 30 verified historical assertion successors. Integration changes acceptance/status documentation only; reviewed executable, test and fixture blobs are preserved. All 184 retained failures, 88 D1–D11, stopped48, 71/81/82, scientific/native/evidence and release qualifications remain. Earlier dated pending statuses and counters below are historical. Neither 87 nor formal74 is started or authorized; no push, tag, native execution or release follows.
-
-**Historical pre-acceptance 04A.86 authority (superseded for acceptance/integration only):** The owner confirms the final qualified88 merge and authorizes only report, chart geometry and numerical precision reconciliation86 on its isolated branch. 04A.86 is IMPLEMENTED_SOFTWARE_REVIEW_PENDING, not accepted. The preceding accepted counters below remain unchanged. Preserve all D1–D11 and prior qualifications. No87/74 start, native run, merge/push/tag or release action follows.
-
-**9 December 2026 - owner-approved 04A.88 integration:** The owner marked85 and88 accepted in main commit `99361a0676df4509aaee7c31087d8383ea517640` and explicitly requested merging reviewed `567e8aa420e2d73924963d8995f021b1d1e42c68`. This merge integrates the qualified weighted GEE, optional-intercept and diagnostic implementation while retaining all D7-D11 dispositions. Accepted software progress is **84/88 Phase04A (95.5%) and124/239 overall (51.9%)**. The reviewed final census remains27,864 identities:27,650 PASS/214 retained FAIL; executable/test/fixture content is unchanged by the integration, with the owner's BuildDate metadata preserved. Earlier dated review layers below remain historical, including their then-pending acceptance/forecast statements. No new native/scientific-golden/release authority follows. No86/87/74 start: the remaining86->87->74 sequence requires separate owner authorization. All04A48_STOPPED_BY_OWNER_INCOMPLETE restrictions,71/81/82 qualifications and residual ballots remain; no formal74 waiver.
-
-
-**Historical pre-merge review state (9 December): READY_FOR_04A88_SOFTWARE_OWNER_REVIEW with D7-D11 qualifications; not accepted.** Full current disposition is in the dated final bounded closure layer below. Earlier dated statuses retain their historical meaning.
-
-**Historical 8 December 2026 entry authority (superseded for current review status only):** Corrected 04A.85 is accepted and merged into live main at `fc9395bb602dfff8846ad53124572fd368dad691` (tree `038b0d4ef5b51b432339ee0bbfc15881d3c8e753`; tested generation `536a8aebf24ac59551aeeea92bb08f2fedcc2509`). Accepted progress is **83/88 Phase 04A (94.3%) / 123/239 overall (51.5%)**. The owner authorizes 04A.88 only, on its isolated feature branch, under the complete Revision 2.33 charter below. The original isolated **04A88_REVIEW_REQUIRED** delivery and its definitive census remain preserved. The owner has authorized recommended D1–D6 with D2 full support and explicit identity shrink, then directed retention of the existing separate time/pair logic for each structure. The same-batch correction is in progress; final integrated verification and a fresh successor census/replay remain pending, and 88 is not accepted. Acceptance of 88 would yield 84/88 and 124/239; these are forecasts only. Sequence **88→86→87→74** is unchanged; 86, 87 and 74 are not started. No native, scientific-golden, release or stopped48 authority changes. Historical dated status layers remain history.
-
-**Historical 7 December planning authority (superseded for current acceptance/start only):** **7 December 2026 — current owner authority and planning update:** The owner has accepted and merged corrected 04A.83 at `c92e04d33c85dd8fe94c85a152f02ad825dad5e5` (tree `96fcff42a8381aef2a29bbe17cdcb83e7793296a`) and previously accepted the Games–Howell performance supplement. The owner has accepted 04A.84 including its inherited NB2 request/terminal dispatch correction at reviewed `3c6e890ec94a2e42b7bae2fa35f2e2c7e040d2ae` (tested executable/test generation `059c1424274324c9b407bbe833a1ffd9c01dc1c3`) and explicitly requested its merge into current main. The owner now approves adding a future numbered batch, 04A.88, to implement actual weighted GEE, optional inclusion/exclusion of the intercept, and truthful diagnostics, guided by established R/Python reference implementations. With this additional planned batch, accepted progress is **82/88 Phase 04A (93.2%) / 122/239 overall (51.0%)**. The 84 merge adds one bounded software milestone; no later implementation is authorized here; the feature scope of 88 is approved for the roadmap, with its implementation prompt and start separately gated. No new native observation or release authority is inferred. The owner-updated Revision2.33 roadmap and its separately gated later starts are preserved.
-
-**Revision 2.33 · 7 December 2026 · Add 04A.88 — GEE observation weights, optional intercept and diagnostic publication; synchronize the current status, both roadmap indexes and formal exit dependencies. 239 total / 88 in 04A.**
-
-Historical Revision 2.32 (4 December 2026) added the five post-04A.76 scientific-quality and test-rationalization batches 04A.83–87 (238 total / 87 in 04A). Its dated counts and evidence remain historical, not current denominators.
-
-## A. Current status and authority
-
-**Historical 6 December 2026 layer.** Actual main is the owner-requested integrated
-correction `d543e801e6fe61c50799d4ff930c09abea32dfdd`, containing reviewed76.
-The owner confirms representative native success of base76 and its six-group GH
-correction. Base76 is counted once: **80/87 (92.0%) / 120/238 (50.4%)**.
-The GH performance supplement is review-pending and adds no numbered acceptance.
-Only that supplement is authorized here;83-87 and74 remain separately gated.
-
-**Historical status overlay — 4 December 2026 (accepted corrected 04A.73; 04A.76 then software review pending).** The owner accepted and merged 04A.72 and its supplemental SW/constant/Cornfield corrections through `0944fb77539a71d5345b2a70225bdbc3b0a409a4` (tree `43d26148da3b31ce200035bca403cbf71b72ec2f`). Representative native retests were satisfactory, not a complete native checklist. The owner confirms acceptance and merge of corrected 04A.73, including exact structural integer-token validation at `f7a431b9a164a3fbd5d0b97b3b375d8e6dbe94a5` (parent `3751022f2158b8dbdeef6e8172085d926ee809b5`, tree `4974edd4abf69781868019fa9f9a5e44b368bcf7`). That reviewed tip is an ancestor of the actual 04A.76 entry main `3279cb66fc2120bea3038811b815c29c2afbef0e`. 04A.76 is the only authorized implementation batch and remains software owner review-pending until separately accepted and merged. The five additional numbered batches 83–87 retain their approved planning scope and order after 76 and before 74; none is authorized here. Accepted progress is **79/87 Phase 04A (90.8%) / 119/238 overall (50.0%)**. No Office activation, actual WASM/browser/native execution, new scientific-method policy or formal exit is implied. Original71 report-level conditional review and81/82 missing historical evidence qualifications remain.
-
-
-Revision 2.30 updated canonical Revision 2.29 and added 04A.77–82; Revision 2.31 synchronized the detailed index (233 total / 82 in 04A). Revision 2.32 preserved all 233 identities and added 04A.83–87. Revision 2.33 preserves all 238 existing identities, adds exactly 04A.88, and inserts it after 85 and before 86 so its scientific and user-facing changes are included in final report reconciliation and test rationalization. This is the newly owner-elected GEE feature scope, not a reopening of 04A.48 or a change to any other statistical model. The original 2.12 technical requirements remain controlling except where explicit later owner decisions change a named scope. Section D governs prospective sequence; historical checkmarks are not native, scientific-golden or release approval. No implementation or Git action is performed by this planning document.
-
-**Current position:** software integration includes 04A.49–73 and 75–85, with stopped48 excluded. 88 has a qualified REVIEW_REQUIRED delivery and remains unaccepted. Supplemental SW tail, constant-data, conditional mid-p, integer-token, GH and GEE covariance-publication corrections add no numbered milestone. [83 status](BATCH_04A83_STATUS.md), [GEE scientific architecture](../docs/architecture/gee-fit-state-and-reference.md) and [84 status](BATCH_04A84_STATUS.md) retain scientific and native qualifications. Accepted84 restored independent NB2 references, corrected39 of51 assigned failing executions and repaired the inherited NB2 dispatch defect. All12 extended NB2 frozen failures and208 other failures retain their dispositions; no snapshot reblessing or new statistical policy follows. Current separately gated sequence is 88 → 86 → 87 → 74. Each later start requires separate authorization. No additional policy, activation or native certification is inferred.
-
-| Measure | Count / classification |
-|---|---:|
-| Original historical numbered roadmap | 226 |
-| Previously added 04A.76 | 1 |
-| Maintenance/scientific batches 04A.77–82 | 6 |
-| New scientific-quality/test-rationalization batches 04A.83–87 | 5 |
-| New GEE feature batch 04A.88 | 1 |
-| **Current numbered roadmap** | **239** |
-| **Phase 04A numbered batches** | **88** |
-| Historically owner-accepted in Phases 00–04 | 40 |
-| Historically owner-accepted in 04A.01–47 | 47 |
-| Historical conservative acceptance subtotal (not final present-day acceptance count) | 87 |
-| 04A.49–73,75–82 later owner-accepted software implementation/integration milestones (including 76 once) | 33 |
-| 04A.48 stopped incomplete | 1 |
-| 04A.83–85 owner-accepted software milestones | 3 |
-| 04A remaining unaccepted implementation/exit batches (88,86,87,74; excluding 48) | 4 |
-| Phases 05–13 future roadmap | 111 |
-| **Overall implementation progress** | **123/239 (51.5%)** |
-| **Phase 04A implementation progress** | **83/88 (94.3%)** |
-| Phase 04A remaining dispositions, including stopped 48 | 5 |
-
-Historical 8 December numerators (superseded by the current owner integration paragraph):83 Phase04A /123 overall:47 earlier Phase04A milestones plus36 later milestones (49–73,75–85), and40 accepted Phase00–04 milestones. Corrected85 acceptance advances the numerator once. 88 remains REVIEW_REQUIRED and unaccepted. The former82/122 figures belong to the historical accepted84 planning layer. Corrective commits and overlapping test runs are not additional numbered batches. The earlier 29 November, 3/4/6 December and 7 December Revision 2.32 counts remain dated planning history. Stopped48 still requires explicit owner disposition before formal exit; no new campaign is authorized. These are bounded software milestone counts, not scientific, native, Office or release readiness.
-
-### Current planning evidence basis (7 December 2026)
-
-- Exact source for this Revision 2.33: canonical `planning/BESHStatNG_CrossPlatform_MasterPlan.md` recovered from the delivered `BESHStatNG_04A84_private_review.zip` at review head `2435851e113645ac5718298fb8143570a3d579aa`, 220,956 bytes, SHA-256 `de09916281bd523238d0a772e88e217c11344baf848a3aad183980a93988edba`, Git blob `48f9b5e5fb5b17d40eab94d6abc0da249d3a8069`. The actual archive canonical postimage was checked against both manifest hashes. This is the latest delivered plan, not the earlier standalone 2.32 file. The owner has started the 84 supplement since that delivery; reconcile with live files instead of overwriting concurrent edits.
-- Accepted corrected83: full 83 census 25,799 PASS /259 retained FAIL /26,058 identities; correction selected 292 PASS /127 retained FAIL (419 executions including18 new PASS) and25,657 historical NOT_RERUN. Accepted reconciled baseline **25,817 PASS /259 retained FAIL /26,076 identities**, not a second full census. The 120 GEE historical observations retain their dispositions. Correction archive SHA-256 `da924fafd81e4c5e4b6bebb20cebf914275db1a5186508acf693977e658f902e`.
-- Historical initial84 review candidate: actual fresh complete census **25,930 PASS /220 retained FAIL /26,150 identities**, 74 new PASS,39 assigned FAIL→PASS,12 assigned FAIL retained,208 other failures unchanged. Final review head is documentation-only relative to the tested generation. Archive SHA-256 `9d724c3d39d5e2928d2b2b787bec3d685964cb7ce4794ed7de3e1db30e6d4d0e`. Accepted corrected84 follows with a fresh26212-identity census:25992 PASS/220 retained FAIL,62 new PASS and zero changes to original outcomes. All220 failure messages/stacks are byte-exact. Supplement archive SHA256 `a7e70b47437b3a1afb290fdd8878a0afd88df5b8cea42c4a5a8f520b44c0a213`; independent numerical/ABI/protected/source/archive replay gates pass. Exact original raw failures and all12 extended assertions remain active. Use this corrected84 and subsequent85 baseline when88 begins.
-- GEE feature evidence: 83 established the weight/intercept limitation with actual managed fits and a separate independent Gaussian anchor; supplied weights were echoed but not applied to mean, association or scale/QL/QIC, and the Core always included an intercept. Typed warnings were not explicitly published by the legacy report/direct UDF routes. The optional-intercept and weight implementation is now a planned owner-elected behavior change in 88, not a retroactive correction of 83 evidence. Four Unstructured effective-covariance reference limits, Toeplitz convention and joint association refits remain explicitly open.
-- Reference-package feasibility check: see the linked public statsmodels and R geepack sources in the new 88 charter. The references were inspected for documented options and relevant calculation conventions; no package fitting campaign or implementation was executed for this planning revision.
-
-### Historical planning evidence basis (4 December 2026)
-
-- Actual source input: `BESHstatNG(20261204-070626).zip`; canonical `planning/BESHStatNG_CrossPlatform_MasterPlan.md`, 190,706 bytes, SHA-256 `c61786705827e95a64a9e8471b50d4a399c776bcf5e0523161e238449a9b1e54`. This revision is derived from that exact file, not an earlier plan template. The live repository and owner's pending edits must be checked before replacing it.
-- Independent audit: `BESHStatNG_Managed_Test_Failure_and_Duplication_Review.md`, SHA-256 `21f623e13a6f0ee6fe24800edd7fa7b1a592692b77888b555fc33d7cd3900d72`; Sections 3–9 and Appendices A–D supply the failure classifications, specific hypotheses, proposed tests, and duplication candidates. Keep the report private/local unless the owner explicitly approves a tracked derivative. It is not a new reference oracle or proof of a runtime correction.
-- Original complete managed census, 04A.73 original tip `3751022f2158b8dbdeef6e8172085d926ee809b5`: 24,849 PASS /259 retained FAIL /25,108 identities; five raw TRX streams reconcile. Its1,429 Node PASS and Help70 methods/100 events PASS remain historical inventories. The accepted integer correction adds762 managed PASS, with1,137 PASS /1 retained FAIL in1,138 selected executions;376 existing cases have unchanged outcomes and24,732 prior cases are historical NOT_RERUN. Accepted reconciled73 baseline: **25,611 PASS /259 retained FAIL /25,870 identities**, not a fresh full census. Corrected full Node1,807 PASS and Help70 methods/100 events PASS are separate inventories. Authenticate actual76 fresh receipts before83; preserve historical and fresh populations separately.
-- Audit found 72 project-specific failing method groups, 714 shared physical test methods, 76 exact-body copy pairs, 40 lexical near-match pairs (7 within-project), and two source-confirmed GEE state concerns requiring actual managed reproduction. The scan mapped 5,104/5,173 executed method groups; lexical similarity and duration estimates are not semantic equivalence or measured wall-clock speedup. Some original frozen historical snapshots were unavailable to the independent reviewer; recover them on the owner machine, or explicitly qualify missing evidence. No fresh .NET/R/native execution, production edits or test removals occurred in that audit.
-
-### Historical planning evidence basis and review limits (29 November)
-
-- Actual latest input: `BESHstatNG(20261129-174406).zip`, 32,679,098 bytes, SHA-256 `f1f85e641504be8ada2ddfcefa2b24755c921dedfaed25cd20421e20bac07b61`; ZIP CRC passed, 1,986 file entries and 162 directories. Canonical Revision 2.29: 153,075 bytes, SHA-256 `49938f50124a225ded645e5564ac68c6ec732fb3edaa5c413b6a023786c7c93e`. Original detailed 2.12 charter SHA-256 `3b998b5f004a071d4ce797ee51903773616c42053e594ee419ddb12ea739eed7`. The snapshot contains the owner’s 59–64 and 68–69 checkmarks and inserted 76 index row; preserve these historical bytes. Prior reviews and owner merge confirmations provide the additional status authority.
-- Source inspection covered the actual plan, status records, portable project RootNamespace settings, representative Windows `Matrix.vb` forwards, batch-numbered implementation paths, existing input acquisition seams and AD statistic-only source. This is planning, not an exhaustive semantic call graph, fresh compile, test run or live Git verification. `.git`, authored MkDocs `docs/`, installer and private evidence are not present in the ZIP; their live versions remain authoritative. Do not read private configuration or workbook data to fill a planning gap.
-- The AD reference is the owner-provided D’Agostino & Stephens (eds.), *Goodness-of-Fit Techniques*, 1986, Stephens Chapter 4, equation (4.2), §4.8.1 Case 3, Tables 4.7 and 4.9, §4.8.2 (printed pp. 101, 122–128; PDF pp. 129, 150–156). Historical implementation inspected directly at [codex/04A-01 Assumptions.vb](https://github.com/PeterSlezak/BESHstatNG/blob/codex/04A-01/BESHStat.Core/src/StatTests/Assumptions.vb), `AndersonDarlingTEST`, not inferred from memory. Do not commit the supplied book PDF or reproduced page images.
-- Retain earlier 2.28/2.29 evidence, independently reviewed 49–64/68–69 deliveries and sealed historical receipts; see their status records and the retained appendix (see the limited index refresh in Section G). No new numerical or native run is claimed by this revision.
-
-## B. Architecture and present implementation
-
-Two Excel hosts, one statistical engine remains the design. Existing released/supported product: Windows Excel-DNA. Office.js development is not a released Mac/Online product. `Directory.Build.props` records version **1.2.6.0**, not a publication assertion.
-
-| Component | Current source observation | Target and boundary |
+| 00 | Architecture and compatibility | 8/8 | 0 | 0 |
+| 01 | Spreadsheet input | 11/11 | 0 | 0 |
+| 02 | Result documents and output | 8/8 | 0 | 0 |
+| 03 | Shared services and lifecycle | 6/6 | 0 | 0 |
+| 04 | Office task pane and ribbon | 7/7 | 0 | 0 |
+| 04A | Windows migration and enhancements | 86/88 | 0 | 2 |
+| 05 | Statistical workflows | 31/31 | 0 | 0 |
+| 06 | Regression and categorical models | 11/11 | 0 | 0 |
+| 07 | Survival and mixed models | 11/11 | 0 | 0 |
+| 08 | Multivariate analysis | 0/7 | 7 | 0 |
+| 09 | Process control and propensity scores | 0/6 | 6 | 0 |
+| 10 | Charts, rendering and export | 0/15 | 15 | 0 |
+| 11 | Excel Custom Functions | 0/19 | 19 | 0 |
+| 12 | Deployment and versioning | 0/6 | 6 | 0 |
+| 13 | Cross-platform release verification | 0/6 | 6 | 0 |
+| **Total** | **15 phases including 04A** | **179/240** | **59** | **2** |
+
+Phase 04A remains closed by owner decision. **04A.48** stopped incomplete. **04A.74** was closed administratively. Neither counts as a verified pass or pending implementation. Existing limitations, historical failed checks and scoped exceptions retain their original status.
+
+## Phase 07
+
+**11/11 complete.** The Windows and Office workflows use shared model results. Feature availability still depends on the selected model, fit quality and host.
+
+| Batch | Delivered capability | Boundary to preserve |
 |---|---|---|
-| `BESHStat.Core` | `netstandard2.0`; root `BESHStatNG.Core` | Portable numerical and prepared-geometry authority; no new COM/native dependency |
-| `BESHStat.Excel.Common` | `netstandard2.0`; root `BESHStatNG.Excel.Common` | Shared input/report/output/metadata contracts; two executable analysis IDs, distinct from all documented methods |
-| `BESHstatNG` | .NET Framework4.8; root `BESHStatNG` | Shipping Windows Excel-DNA, WinForms/RefEdit, native chart/shape/output and model lifetime; accepted seven SPC forwards retained |
-| Core/Common modern tests | `net10.0` | Actual portable assemblies, source contracts and managed consumers |
-| `BESHStatNG.Test` | `net48` | Actual legacy project, including once-only linked/current chart tests; managed proxies are not native execution |
-| OfficeAddin / WasmSmoke and their tests | `net10.0` | Separate development clients/consumers; broader methods, native Office chart/export and New Workbook remain unavailable |
-| Help/MkDocs | Live authored catalog,76 methods, two utility pages plus Home;274 UDFs/13 categories/14 generated pages | Deterministic latest/versioned surfaces; no publication or native certification |
-| Packaging | Existing identity/configuration preserved | No installer, Release, signing, packaging or deployment execution in this batch |
+| 07.01 | Kaplan–Meier and log-rank analysis | Preserve censoring, tie handling and group identities. |
+| 07.02 | Cox proportional hazards regression | Preserve fit defaults, coefficient ordering, strata and tie choices. |
+| 07.03 | Mixed models for repeated measures (MMRM) | Preserve subject and visit alignment and covariance structure. |
+| 07.04 | Linear mixed models (LMM) | Keep fit and inference availability explicit. |
+| 07.05 | Survival and mixed-model post-estimation | Bind predictions, comparisons and diagnostics to the fitted data. |
+| 07.06 | MMRM contrasts, covariance and inference | Retain qualified REML inference and the safeguards on unsupported ML or unstable fits. |
+| 07.07 | LMM random effects and fit summaries | Preserve optimizer restrictions and comparison eligibility. |
+| 07.08 | Aalen–Johansen estimates | Include undisplayed competing causes in risk accounting. Uncertainty for these curves is unavailable. |
+| 07.09 | Fine–Gray regression | Preserve the point fit, baseline, profile predictions and explicit refusal of unsupported fits. |
+| 07.10 | Competing-risk interfaces, Gray’s test, eligible Fine–Gray coefficient inference and shared worksheet limits | Windows has editable cumulative incidence charts. Office curve parity remains in 10.04. |
+| 07.11 | Cox proportional hazards assumption tests compatible with the R score-information approach | Identity, log, rank and pooled Kaplan–Meier time transforms. Joint global inference, with coefficient and supported term tests. Preserve Cox fits and residual definitions. |
 
+### Scientific checks to retain
 
-The compiled worksheet contract contains274 exports; names, ordered arguments/defaults, attributes, types/return shapes and DNA remain protected. The documentation reconciles actual source/compiled contracts rather than counting lexical attributes alone. Production Functions/Subs must remain unchanged in72; descriptive generated literals are isolated from execution/availability fields.
+- **MMRM** — preserve all 136 denominator-df comparisons at absolute tolerance 0.0005. On incomplete panels, retain qualified REML inference for unstructured Kenward–Roger or Satterthwaite and homogeneous AR(1) Satterthwaite. ML Satterthwaite in those cases keeps estimates and ordinary variances only. A Kenward–Roger request converted to REML follows REML eligibility.
+- **Office LMM** — compare fits only on the same captured rows. Simple correlated REML requires Projected BFGS. Preserve the expanded Kenward–Roger restrictions and the documented random-effect and residual precision differences.
+- **Competing risks** — retain Fine–Gray point results when group-specific censoring adjustments prevent qualified coefficient inference. Baseline and prediction uncertainty remain unavailable.
+- **Cox** — compare transformed times, test statistics, degrees of freedom and p-values with a pinned `survival::cox.zph` reference. Recheck ties, censoring, strata, robust fits, exact ties and singular designs. Preserve explicit limits on unsupported cases.
+- **Earlier methods** — retain the Fisher–Freeman–Halton ordering limitation. Ill-conditioned zero-inflated Poisson fits may be unstable even after reported convergence. With nonunit Gaussian prior weights, preserve the native summary convention and Office restrictions on tests, likelihood criteria and Cook’s distance.
 
-## C. Retained Phase 04A scope/evidence history (current status above)
+**Workbook behaviour.** Read and write limits are independent. Windows defaults to Unlimited and the Office pane to 100,000 positions each. Input truncation requires review before fitting. Output truncation preserves the fitted result. Plan worksheet values and drawings before creating destinations. Keep native placement checks, chart dependencies, result reuse and paged Office transfers intact.
 
-### C1. Historical acceptance and stopped exit work
+## Next work
 
-04A.01–47 retain their exact prior owner-accepted software scopes. 04A.38 W2/W3 closes its own 704/726/303 source-ownership universes and recorded 29,424 frozen comparisons; it does not discharge 04A.48's distinct source census/controls. 04A.39–47 preserve original source/privacy, scientific and native restrictions. The accepted 04A.47 recovered SPC23 evidence remains retained. Details and original authority in the retained historical appendix (see Section G).
+**Recommended starting point is 10.01, the portable chart document.** Its prerequisites are complete. Both 08.01 (PCA and Hotelling) and 09.01 (Shewhart charts) depend on it. Phase numbers group work by topic. The dependency column determines which batches can start. This is a sequencing recommendation, with no change to IDs or implementation authorization.
 
-**04A.48 = `04A48_STOPPED_BY_OWNER_INCOMPLETE`.** On 26 November the owner declined further 04A.48 work and explicitly authorized 04A.49 despite the unfinished dependency (see `BATCH_04A49_STATUS.md`). Preserve all bounded C14-era decisions, failed comparisons, original obligations, historical records and sealed evidence. No Campaign 15, fresh broad 04A.48 rerun, pending ballot campaign, evidence cleanup, retrospective waivers or whole-phase acceptance is requested. The 04A.49 and later task-specific sequencing decisions do not blanket-authorize other batches with a 04A.48 dependency.
-
-Last documented C14 baseline (inherited, not rerun here): Debug **21,160 PASS / 364 FAIL / 21,524**; original recorder **27,564 EXACT / 1,860 STRICT_NONPASS / 29,424**; **274** exports; technical A17/B0, six unelected scientific cases, zero whole original rows closed, sixteen charter votes NULL. Protected 58,262-file byte projection passed, full metadata preservation failed on five ignored `.vs` paths. C5/C11/C12/C14 failures remain history, not rewritten. Refer to the sealed C14 pointers and hashes in `BATCH_04A49_STATUS.md`; they are not included in this archive. The older 04A.48 v1/v2 census numbers in the appendix are distinct dated populations, not a fresh C14 census.
-
-Binding restrictions remain: P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED / NOT_GOLDEN; S0/S1 UNPROVEN; S2 DENY; MayRunNative=False; formal N1/N2 NOT_RELEASED_NOT_EXECUTED. Native Excel/COM/UIA/RefEdit, browser/WASM, Mac/Online and release/installation/publication must not be inferred from focused software results. Owner preference for new tests is Debug only; historical Release results remain unchanged. No claim of global all-green compatibility.
-
-### C2. Enhancement delivery register (current status)
-
-| Batch | Actual delivered scope / source evidence | Current software disposition and dated focused evidence |
-|---|---|---|
-| 04A.49 | Independent violin mean/min/max lines and options; portable `ViolinConnectionSpec.vb`; associated Core/Windows and Help tests | Source present; later 50 status reports 49 reviewed on main (`9ebcd48...`) plus owner Designer/What's New commits. Corrected checkpoint: Core 117 PASS, Common 25 PASS, Windows 98 PASS / 2 inherited FAIL; 38 batch-specific PASS included. Original clipping correction retained. |
-| 04A.50 | Tie-aware Friedman Sum Rank column with unchanged legacy statistics; rank/report tests | Source present; 51 status reports reviewed 50 on main (`e7997bed...`), subsequent owner warning and What's New commits. Distinct final selection 150 PASS / 1 inherited FAIL, Help 22 PASS / 4 inherited FAIL. |
-| 04A.51 | Immutable Friedman–Nemenyi result from existing rank snapshot; separate critical difference, pair inference and typed report | Source present; 52 status reports reviewed 51 on main `ec131a4...`. Distinct final selection 257 PASS / 1 inherited FAIL, Help 25 PASS / 4 inherited FAIL. Independent numerical verification documented; no native/golden promotion. |
-| 04A.52 | CD diagram and mean-rank plot; stored Reject graph/maximal groups; portable scene and Windows chart; accepted-style refresh | Source present; style status explicitly calls this post-acceptance and reports clean merged main/52 `9e139e1...`. The subsequent 53 status records style-refresh ancestry. Latest style distinct managed 430 PASS / 2 inherited FAIL; 22 independent geometry cases PASS; Help 27 PASS / 4 inherited FAIL. CD guides are not confidence intervals. |
-| 04A.53 | `Dunnett53.vb`, isolated finite-df simultaneous multiple-vs-control inference, typed family result | Source present and reported consolidated software checks PASS (25 Core + 25 runtime-qualified net48 identities); part of 53–55 delivery, not a release. |
-| 04A.54 | `DunnettPreparation54`, explicit control identity, one-way ANOVA integration/typed reports/Designer, corrected whole-column acquisition | Source present; final 53–55 shared correction below, no separate addition of repeated totals. |
-| 04A.55 | Simultaneous CI chart and standard automatic Windows MCP renderer, stored signed differences and endpoints | Source present; 53–55 correction record reports 160 unique Debug PASS (Core 4, Common 23, net48 133); Help 32 PASS / 4 inherited FAIL; strict builds/checks reported PASS. Prior 104, 400/8 and 91 results historical, not summed. Later 59–61 ancestry receipt confirms corrected Dunnett ancestor on main. Native retest not established. |
-| 04A.56 | `HsuMcb56.vb`, `HsuMcbIntegrator56.vb`, constrained candidate-specific MCB, both directions, gap-box projection, tied references, conservative critical brackets | Source present; consolidated final delivery independently reviewed: numerical comparisons and projection checks PASS within documented engineering domain. Retain all original accuracy budgets and limits. |
-| 04A.57 | `HsuMcbPreparation57.vb`, typed options/results, existing pooled ANOVA MSE/df, Designer `ckHsuMcb`/`cmbHsuMcbBest`, independent coexistence with Dunnett | Source/tests and status present; consolidated software review recommends acceptance. New Hsu MCB controls default off; direction highest by default. No separate plot checkbox. |
-| 04A.58 | `HsuMcbBoundSpec58.vb`, `HsuMcbMcp58.vb`, shared standard MCP chart path, Common/Windows tests, XML/SVG fixtures and Help test `test_hsu_mcb_56_58.py` | Current snapshot contains `BATCH_04A58_STATUS.md`. Separate final delivery at `992314c3…` has 399 distinct Debug PASS (Core 50/Common 119/net48 230), Help 36 PASS / 4 inherited FAIL and both strict builds PASS; independent software review recommends acceptance/merge. Later 59–61 ancestry receipt confirms reviewed Hsu tip on main. Native acceptance remains distinct. |
-| 04A.59 | Automatic ordinary raw-data Freedman–Diaconis comparative vertical histogram (supersedes pooled-rank work); unchanged MW inference; chart-first create then report/box then move same object | Owner manual rendering retest PASS; owner confirms 59–61 merge. Final chart-first `f5d687e7`, 84 focused PASS (62 previous +22); strict Help PASS, four inherited Help failures. Failed rank/redraw/readback experiments retired; keep their history. |
-| 04A.60 | Equal-replication upper-tail Cochran C, F/union calibration, exact disjoint/conservative distinction; exact maximum identities | Merged; final C1–C5 correction `2e60a587`, exact binary64-input variance ordering and single preparation. 265 focused PASS across 59–61 corrected scope; no duplicate counting. |
-| 04A.61 | Standalone/independent ANOVA Cochran reports and automatic variance point chart; separate overall variance and raw critical threshold | Merged; reviewed 60–61 preserved in later MW-only corrections. Managed software verified, native Cochran acceptance not asserted. |
-| 04A.62 | One-sample fixed continuous-null KS with separate D+/D−/D and exact/asymptotic calibration | Merged; tied samples now use qualified limiting approximate p-value (owner ties correction); unchanged untied cases and D geometry. |
-| 04A.63 | Fitted normal KS with per-replicate refit, reproducible Monte Carlo, shared budget and uncertainty | Merged; nonconstant tied samples use qualified continuous-reference approximate p, no invented rounding model. Fitted constant sample unavailable; original constant-plus-descriptive fault remains separate. |
-| 04A.64 | Automatic ECDF/reference CDF and maximum-separation plot with chart-first output | Merged; owner reports chart OK before ties correction; corrected p/warnings manual retest not confirmed. KS branch `b2992cb6` 214 focused PASS; integrated main `7d1df5c2` 317 PASS / 1 inherited ROC FAIL; ties `a5b6ef74` 339 focused PASS. Strict Help builds/checks passed. |
-| 04A.68 | Portable detrended Q–Q residual using exact stored normal score minus reference Y, same X; copy-safe source identity | Vibe portable implementation `51745e3e`, reviewed 45 PASS. Merged jointly with 69. |
-| 04A.69 | Independent normal/detrended chart selection, descriptive-only path, single plan, enclosing axes, chart-first ownership/placement | Final Vibe `4ef6e217`, 105 PASS / 1 inherited ROC FAIL. Integrated merge `81dfa095` 358 PASS / 2 inherited FAIL; later KS integration preserves exact new 68/69 sources. Owner native retest remains unconfirmed. |
-
-Primary sources: checked-in `planning/BATCH_04A49_STATUS.md` through relevant 64/68/69 and earlier status notes, owner merge confirmations and previously reviewed correction/integration archives. These are dated independent reviews/receipts, not fresh execution here. The original 49–58 historical source paths above are allowed in status/evidence; 79 renames actual program code. Existing 04A.48 failures and obligations remain historically recorded.
-
-### C3. Historical failure/maintenance register (not an automatic deletion list)
-
-The observations below are retained as dated history. Subsequent owner-accepted 72 supplemental work resolved the SW tiny-tail and constant-data failures within its reviewed domain, and corrected the conditional mid-p Cornfield endpoints. The latest full census and the new 83–87 assignments in Section D govern present triage. No historical failure record is deleted or converted to a new PASS.
-
-- Last scoped KS ties correction `a5b6ef74`: 339 focused Debug PASS (Core 76, Common 57, Windows 206). Four inherited Help failures reproduced; strict latest/versioned builds PASS. Earlier ROC, ANOVA and normality failures NOT_RERUN in that selection.
-- Last integrated combined KS/QQ tree `7d1df5c2`: 317 PASS / 1 inherited ROC mismatch, all 214 previously reviewed KS identities passed. Prior 68–69 integration `81dfa095`: 358 PASS / 2 inherited FAIL (ROC adapter binary64 expected 4605493568939753472 vs 4604930618986332160; ANOVA all-posthoc expected 5 vs 6). Same baseline mismatch alone is not proof of an obsolete oracle. Prior separate KS normality checks: 2 PASS / 8 inherited FAIL; older 26 normality failures and repeated-ANOVA flags 8–15 also historical. Do not sum overlapping runs or assume every historical failure still exists. C14 and all sealed strict nonpasses remain historical evidence.
-- Help failures repeatedly reported: export prose count 272 vs 274, export count 268 vs 274, pages 13 vs 14, missing explicit violin Checked=False. Reconcile actual contracts/metadata/guards rather than delete valid tests simply because inherited. 80 owns classification and retirement of obsolete active expectations; not a new 04A.48 ballot campaign.
-- Constant-plus-descriptive fault `ASSUMPTION_CORE_FAILURE` / NullReferenceException was reproduced in authentic parent during KS tie work. Separate real defect, not an obsolete expectation. Record and investigate in 82 only if necessary to deliver valid AD/normality behavior, or in a separately authorized bounded correction; do not remove its regression test to hide it. All old diagnoses remain as dated evidence.
-- User’s full-column failures previously exposed real `B:B` parsing and acquisition issues. Corrected Dunnett/Hsu and MW paths have targeted proof; the whole product has not been certified. 81 owns exhaustive route coverage, with actual native verification separately authorized or owner-performed.
-
-## D. Historical Phase 04A implementation and exit plan (sequence superseded by owner closure)
-
-The detailed Phase 04A index is synchronized with this Section D in Revision 2.33. All original IDs and prerequisites are retained; current scope changes and added dependencies below take precedence only for named items. **Dependency order (completed prefix retained):** 65–67 → 70 → 75 → 77 → 78 → 79 → 81 → 82 → 80 → 71 → 72 (including supplemental corrections) → 73 → 76 (including GH supplements) → 83 (including covariance publication) → 84 (including NB2 dispatch supplement) → 85 → 88 → 86 → 87 → 74. Corrected83 and corrected84 including the NB2 dispatch supplement are accepted/integrated. No later implementation is authorized here. 88 has approved planning scope and follows accepted85, before report/precision reconciliation86 and test consolidation87; no later implementation is authorized merely by this plan. Dependency order rather than numerical sorting governs execution; 68–69 already integrated. Each batch needs separate start authorization, evidence review and merge before the next dependent batch. Read-only research and disjoint worktrees may overlap only under explicitly bounded coordination. No automatic activation, no reopening48. Formal74 preserves every original prerequisite and additionally requires review/disposition of83–88.
-
-| Batch | Current objective | Prerequisites / additive sequencing | Status / acceptance focus |
-|---|---|---|---|
-| 04A.65 | Grubbs flagged-source plot **and owner-authorized first-observation numerical fix** | 04A.06,04A.34 | Next requested 65–67 v2; include index zero, correct source mapping/high-low permutation, Core/GUI/UDF regression; not silent scientific change |
-| 04A.66 | OR/RR log-axis forest CIs, null=1 and method-specific intervals | 04A.05,04A.34 | Reuse exact reported Woolf/Cornfield/RR; careful zero/nonfinite endpoints, no invented intervals |
-| 04A.67 | Kendall tau-b/c, Gamma and columns-dependent Somers D CI plots | 04A.05,04A.34 | Reuse exact typed estimates/endpoints; preserve actual intervals even outside parameter bounds; no silent clipping/recalculation |
-| 04A.70 | Paired t-test difference box plot, row alignment and sign | 04A.04,04A.30 | After 65–67; same tested paired difference vector |
-| 04A.75 | PrettyBreaks on/off, ordinary/categorical histograms, all four rules and UDF compatibility | 04A.30,04A.34,04A.48 | Specific sequencing election required; preserve default On, correct raw unsnapped bin behavior |
-| **04A.77 (new)** | **Audit and remove redundant Excel-DNA forwarding facades; direct Core/Common calls** | After remaining feature work 65–70 and 75 | High; semantic inventory, actual reduction of redundant callable members, equivalent live bindings |
-| **04A.78 (new)** | **Distinct portable RootNamespace migration** | 77 | High; `BESHStatNG.Core` and `BESHStatNG.Excel.Common`, all consumers/tests updated |
-| **04A.79 (new)** | **Remove batch/roadmap numbering from active project identifiers and filenames** | 78 | Medium/high; semantic renames, complete old→new map, no numbered compatibility shims solely for history |
-| **04A.81 (new)** | **All Windows RefEdit input routes: whole-column correctness** | 79 | High; complete route census, bounded acquisition and row alignment; fix actual defects, native/manual checklist |
-| **04A.82 (new)** | **Restore Anderson–Darling normality p-values from Stephens Chapter 4** | 79; after 81 in planned sequence | High; old formula reference, nonmutating inputs, stable endpoint/log tails, independent calibration checks |
-| **04A.80 (new)** | **Review active unit tests and remove scientifically superseded failing tests** | 77–79,81–82, completed features | High; actual full active Debug failure classification, retire obsolete methods/rows with evidence and corrected coverage; retain real defects |
-| 04A.71 | Cross-feature chart semantics and accessibility | Original 04A.49–70,04A.75,02.07; +77–82 | Final chart semantics after feature/refactor/correction work; not automatic native certification |
-| 04A.72 | Final docs/metadata/Ribbon/Help/screenshots backlog reconciliation | Original 04A.49–71,04A.75,00.02B; +77–82 | Owner accepted/merged including supplemental statistical corrections, with no additional milestone/counter advance. Source→Help inventory and native/history limits retained; ordinary docs remain same-batch |
-| 04A.73 | Typed result/chart serialization and .NET 10 WASM contracts | Original 04A.71–72,04.07; +78–79,82 | Owner accepted/merged, including corrected exact structural integer-token validation;18 additive typed transport profiles and managed .NET10/WASM build contracts. No automatic Office activation or runtime/native execution. See BATCH_04A73_STATUS.md. |
-| 04A.76 | Dunnett/Hsu MCB numerical performance optimization | Original 04A.53–58,04A.73,04A.75; +77–82 | Accepted/merged including GH correction and performance supplement; base and six-group correction representative native checks confirmed; latest performance native checklist not certified; counted once |
-| **04A.83** | GEE fit-state/covariance cache correctness and named-field scientific reconciliation | 04A.76; existing 04A.09,04A.12 and model-lifecycle contracts | Accepted/merged including covariance publication; all120 assigned observations remain active with documented dispositions; new weight/intercept feature belongs to88 |
-| **04A.84** **✓** | NB2 independent-reference test restoration and high-confidence obsolete-test correction | 04A.83; existing 04A.05–12,04A.80 and 72 supplemental corrections | Accepted/merged including inherited-dispatch correction;39 original failing outcomes corrected,12 extended NB2 assertions retained; no blanket test deletion |
-| **04A.85 (new)** | Regression, survival and mixed-model scientific reconciliation | 04A.84; existing 04A.09–15 and accepted regression/model contracts | P1/high; Gaussian/binomial GLM, mixed GLM/NB2, Cox/KM, MMRM TOEP; matching independent named-field references |
-| **04A.88** **✓** | Implement actual GEE observation weights, optional intercept and user-visible fit/availability diagnostics | 04A.83–85; 04A.09,04A.12,04A.73; accepted model and lifecycle contracts | P1/high; independent weighted equations/covariance/association and no-intercept design validation; actual Core/Common/Windows/UDF wiring and Help; preserve default unweighted+intercept behavior; no silent ignored weights or intercept coercion; accepted/integrated for qualified software scope under D7-D11; native and scientific availability limits retained |
-| **04A.86** **✓** | Report, chart geometry and numerical precision reconciliation | 04A.85; +04A.88; 04A.71–73,04A.76 and affected scientific authorities | P2/P3; ANOVA/Office layout, Cornfield report, KM geometry, distribution/Tukey precision; exact same-object transport stays protected |
-| **04A.87 (ACCEPTED)** | Unit-test deduplication, coverage rationalization and execution efficiency | 04A.83–86 and 04A.76; +04A.88 | Medium/high; semantic coverage ledger, shared tests/helpers, separately elected retirements, measured fast/full profiles |
-| 04A.74 | Original 04A migration/feature/graphics/documentation exit and handoff | Original 04A.48,04A.73,04A.75; +04A.76–88 | Administratively closed by owner; completed74 dossier retains original unmet formal requirements. No false verified completion or automatic release handoff |
-
-### 04A.77 — Eliminate redundant Windows forwarding facades
-
-**Status: IMPLEMENTED_AND_MERGED (software scope; owner confirmation and integrated ancestry). Risk: High.** Owner wants a thorough review of the Excel-DNA version, actual removal of redundant callable members, and direct consumption of Core/Common. A facade is a routine which merely delegates the same contract to Core/Common; it is not every host adapter. Start with `BESHstatNG/src/RegModels/LinearAlgebra/Matrix.vb`: e.g. `M_OUTERPRODUCT(Of T)` directly returns `MatrixArithmeticCore.OuterProduct(mat1, mat2)`. Inventory the entire Windows production project, not just Matrix or recent batches. Include module/class functions, Subs, overloads, trivial properties, extension/forwarding aliases and duplicate helper layers; follow transitive forwards. Use compiler/Roslyn VB symbol binding, call sites and assembly/IL evidence as needed, not a regex-only sweep. Classify each candidate as exact pure forward, necessary conversion/contract/host adapter, public API/export boundary, or unresolved. Count declarations using one fixed counting convention (separate methods, properties/accessors, generated code and tests; do not confuse CLR member totals with statistical feature count).
-
-The original29November scope/acceptance charter below is retained; its entry-state wording is historical. See current Section B and the72 reconciliation/backlog for live names, tests, limitations and unavailable evidence.
-
-**Implementation.** Replace real production and test callers with the actual owning Core/Common symbol, preserving types, generic arguments, overload selection, ByRef/Optional/defaults, array ownership/mutation, error behavior, calculation and evaluation order. Delete the redundant forward once all relevant consumers have been migrated. Treat test-used facades as a protected category during the review: do not remove a facade while an existing unit test still requires it. For a demonstrably redundant pure forward, prefer migrating the test to the owning implementation with equivalent substantive assertions, then remove the now-unneeded forward; otherwise retain it with a recorded reason. This interprets the owner’s parenthetical as protecting test dependencies/coverage rather than requiring permanent duplicate methods solely for test callers. If a distinct supported contract is only exercised by tests, retain that contract or migrate it with evidence, not blindly delete it. Retain required Excel-DNA exported UDF entry points, Ribbon callbacks, RefEdit/COM/lifecycle/formatting/interop adapters and any necessary boundary that actually performs work; document exact reasons for any retained pure-looking forwarding boundary. Do not eliminate public Excel functions, consolidate dissimilar methods, move COM into portable projects or create replacement layers of equivalent wrappers. No algorithm or result change. For non-Excel .NET API removals, inventory consumers and record intentional migration rather than silently breaking external contracts; unresolved external dependency is a blocker to that member's removal. No generic 04A.48 extraction or original census discharge.
-
-**Acceptance.** Before/after semantic inventory: candidate count, dispositions for all candidates, exact removed symbol list and mapped callers, surviving justified boundaries and remaining unresolved items; actual net decrease in redundant production member count, with whole-file removals only where no meaningful remaining members. Build all affected actual targets, run direct migrated tests plus affected UDF/report/adapter regressions and selected numerical reference comparisons. Verify exports, signatures/IDs, output shapes, exceptions and unaffected numeric fields exact where required. No deletion of a scientific test solely to compile. Use focused Debug checks at subgroups and one broader active-suite checkpoint in 80; preserve all historical frozen comparisons. Same-batch documentation of architecture, migration map, Help/API examples and any exposed .NET contract impact. Deliver one or bounded family milestone commits, compact proof of actual member reduction and reviewable exceptions.
-
-### 04A.78 — Portable project RootNamespace separation
-
-**Status: IMPLEMENTED_AND_MERGED (software scope; owner confirmation and integrated ancestry). Risk: High.** Both portable `.vbproj` files currently declare `<RootNamespace>BESHStatNG</RootNamespace>`. The owner requests `BESHStatNG.Core` for `BESHStat.Core/BESHStat.Core.vbproj` and `BESHStatNG.Excel.Common` for `BESHStat.Excel.Common/BESHStat.Excel.Common.vbproj`. Windows host remains `BESHStatNG`; retain existing project names, assembly names, references and frameworks unless explicitly required and authorized otherwise. Namespace change does not itself reduce the member count; combined with 77 it separates ownership and removes ambiguity that encouraged forwards. Do not add compatibility facade copies to recreate every old namespace.
-
-The original29November scope/acceptance charter below is retained; its entry-state wording is historical. See current Section B and the72 reconciliation/backlog for live names, tests, limitations and unavailable evidence.
-
-**Implementation.** Generate a complete old→new fully qualified type/member map from actual compiled/source symbols before edits. In VB, root namespace is prepended to ordinary namespace declarations; `Global.` declarations need separate treatment. Correct Imports/aliases, explicit qualification, collision resolution and cross-project references deliberately; prevent double nesting such as `BESHStatNG.Core.BESHStatNG.Core`, ambiguous modules and accidental rebinding to Windows types. Update all in-repository consumers (Core, Common, Windows, linked net48 tests, portable tests, Office add-in/WASM C# and VB, scripts, reflection/late-binding/assembly-qualified strings, generators and project registrations). Audit serialized CLR type names, contract/JSON discriminators, model handles, resource lookup and reflection entry points; stable external IDs/wire fields must not change accidentally. Preserve actual Excel UDF names and semantics; update developer-facing .NET names and migration instructions. No blanket search/replace of strings that are public Excel or product IDs. If a genuinely shipped external CLR identity cannot be migrated safely, identify and obtain disposition rather than adding broad old-name duplicate shims. This is an explicitly requested CLR namespace/source compatibility change, not scientific change.
-
-**Acceptance.** Inspect evaluated root settings and emitted fully qualified type names, check complete symbol map and all actual target builds (Core/Common netstandard2.0, net10 test and existing WASM/Office compile targets, actual net48 host/tests). No host references in portable assembly. Compile/test all affected consumers; compare public Excel exports and serialized contract payloads, selected result/reference and output fingerprints before/after; verify no stale old portable references or unintended ambiguity. Native/browser/WASM execution still requires existing separate authority; build evidence is not runtime acceptance. Document namespace migration and actual compatibility consequences in same batch; return explicit exceptions and a net callable-count reconciliation with 77.
-
-### 04A.79 — Remove roadmap-numbered names from implementation
-
-**Status: IMPLEMENTED_AND_MERGED (software scope; owner confirmation and integrated ancestry). Risk: Medium/high.** Owner’s standing rule (already binding for 65–67): new filenames, VB types/functions/Subs/methods/properties/helpers/controls/test identifiers must describe functionality, not master-plan IDs. Extend to existing active Phase 04A implementation, including earlier migration code. Examples actually present in source snapshot: `Dunnett53.vb` → `Dunnett.vb`; `HsuMcb56.vb` → `HsuMcb.vb`; `CochranC60.vb` → `CochranC.vb`; `KolmogorovSmirnov62.vb` → `KolmogorovSmirnov.vb`; `FittedNormalKs63.vb` → `FittedNormalKs.vb`; `DetrendedNormalPlot68.vb` → `DetrendedNormalPlot.vb`; `OptionalChartOutput61.vb` → `OptionalChartOutput.vb` (or an existing meaningful collision-free name). Include batch-numbered members in otherwise unnumbered files, tests such as Graphics31/MannWhitney59, new control IDs, project file link paths, current generated sources and live scripts/fixtures/metadata that bind to code. Audit comments/diagnostics in shipping code for unnecessary roadmap references; use technical terms. Do not remove meaningful numbers such as 2x2, NB2, 64-bit, protocol/calibration versions, numeric constants, test data or method names with scientific meaning; do not arbitrarily strip digits by regex.
-
-The original29November scope/acceptance charter below is retained; its entry-state wording is historical. See current Section B and the72 reconciliation/backlog for live names, tests, limitations and unavailable evidence.
-
-**Implementation and acceptance.** Use symbol-aware rename/refactor with explicit map; consolidate only truly equivalent aliases when justified, otherwise name them distinctly by purpose. Update all callers, Imports, project Compile/Link entries, partial classes, Designer/WithEvents/resource bindings, reflection and generated references, tests and active tooling. Preserve numerical math, data/option/default behavior, serialized protocol/worksheet IDs and public UDF names; map any genuine external API naming impact explicitly. No dead numbered aliases merely for compatibility with the roadmap. Compare pre/post compiled callable inventory (renames not counted as removal), exact behavior/outputs and relevant tests; no stale numbered code references except separately justified immutable/technical contract identities with rationale. A new audit must distinguish 04A batch labels from legitimate numbers. Historical planning/status filenames, old Git commits, frozen artifacts, historical IDs/oracle receipts and archived evidence keep their exact names and contents; roadmap IDs in planning/evidence remain appropriate. Update actual documentation/examples and generator inputs; no rewrite of historical evidence to match renamed code. Deliver map of all audited/remapped identities and remaining legitimate exceptions.
-
-### 04A.81 — Full-column RefEdit correctness across all Windows forms
-
-**Status: IMPLEMENTED_AND_MERGED (software scope; owner confirmation and integrated ancestry). Risk: High.** Audit every actual shipping RefEdit input and output-control route, not merely the new 49–69 forms. Inventory Ribbon → actual form/Tag/mode → active RefEdit field → parsed reference → resolution/metadata bounds → value acquisition/admission → actual method and output. Include multi-column/one- and two-refedit forms, `UibyID`, paired and independent, long ID/value/wide column layouts, regression predictors/outcomes/weights/offset, survival/censor/status, mixed model, multivariate, contingency/count/labels, agreement, PSM, SPC, plots and any special range acquisition paths. Source seams include `Excel2007RefEdit`, `RefEditEventLease`, `Ui0OneRefeditMulticol`, `UiTwoInputRefedits`, `ExcelDnaDataImporter`, `MannWhitneyRangeReader59` (or renamed equivalent), and the shared bounded acquisition/importer; review actual current call graph after 79, including paths bypassing it.
-
-The original29November scope/acceptance charter below is retained; its entry-state wording is historical. See current Section B and the72 reconciliation/backlog for live names, tests, limitations and unavailable evidence.
-
-**Required behavior.** Full-column syntax A:A, $A:$A, A:B, sheet-quoted/external-selected-workbook contexts and bounded equivalents must not throw an unintended invalid-A1/COM/overflow/memory exception. Resolve against selected workbook and sheet, not focus-dependent active sheet; use metadata-only occupied-row bounds within selected columns and explicit Find options, then bound before any value read; do not allocate/read the million-row selection or silently truncate, or use unrelated columns/UsedRange as the logical data end. Existing 10,000-cell range/combined transport budget remains unless explicitly changed; oversize/unsupported/discontiguous/empty or dimension-incompatible selections get clear normal validation before read. Whole-column and bounded equivalent selections must agree on admitted observations, headers, blanks/formulas/errors, row identity, paired ID/weight/outcome alignment and existing method-specific validation. Independent sample columns may have unequal occupied extents; paired data use common aligned coordinates without silently zipping after filtering. Preserve existing explicit bounded selections, separate sheets/workbooks, stale/close/disposal protection, destination consent/ownership. Audit output RefEdits separately: a whole-column output is not necessarily a meaningful output anchor; use existing supported anchor semantics or clear validation, never a generic parser crash. No global limit relaxation, new Excel access policy or change to statistical missing-data semantics merely to accept full columns.
-
-**Acceptance.** Complete route/field matrix (every shipping field/mode with proof or explicit justified N/A); test real shipping managed routes and shared acquisition commands with full versus bounded selections, single/multiple columns, headers, missing middle rows, mixed lengths, quoted sheets, distinct workbooks, occupied cells far down, budget boundary and rejection before payload read; verify row provenance and exact unaffected outputs. Fix each actually reproduced valid-selection defect in the shared path or necessary narrow adapter. Add full-column tests for each distinct path plus method mapping proof; source grep or testing one shared parser alone is insufficient. Report native status honestly: owner executes a practical actual Excel RefEdit manual matrix (or separately authorizes bounded synthetic native checks). Until then managed/source complete is not a claim that every native RefEdit has been confirmed. Documentation/data-selection instructions, limits, and regression receipts are required. No new broad native campaign authorized here; MayRunNative=False remains the default.
-
-### 04A.82 — Anderson–Darling normality p-value restoration (Stephens Case 3)
-
-**Status: IMPLEMENTED_AND_MERGED (software scope; owner confirmation and integrated ancestry). Risk: High.** The owner explicitly requests a prospective reimplementation of the normality p-value, using the original function and D’Agostino & Stephens Chapter 4. This supersedes the earlier statistic-only p-unavailable policy for this method in the future 82 task, not the historical 04A.48 decisions or other methods. Current source `BESHStat.Core/src/StatTests/Assumptions.vb`, `AndersonDarlingTEST`, returns an adjusted statistic from `AdBoundedArithmeticV3` within N=8–8192 and `Pvalue=Double.NaN` always. Original branch `codex/04A-01`, same path, lines around 315–347, uses fitted sample mean and sample SD, sorts the array, evaluates normal CDF, computes the adjusted statistic, then the four piecewise formulas below. The historical branch is a reference, not a branch to merge/reset. Authenticate its actual local or provided public source; cite the book and verified source identity. Preserve current public `TestResult`/worksheet/UDF contracts and current adjusted-statistic meaning unless a separately documented necessary correction is approved; no broad normality or shared distribution solver redesign.
-
-The original29November scope/acceptance charter below is retained; its entry-state wording is historical. See current Section B and the72 reconciliation/backlog for live names, tests, limitations and unavailable evidence.
-
-**Reference convention.** Stephens (1986), equation (4.2) p.101, §4.8.1 Case 3 pp.122–124 (both mean and variance estimated with divisor n−1), Table 4.7 p.123, §4.8.2 and Table 4.9 pp.126–127. Let sorted observations x_(i) and u_i=Φ((x_(i)−mean)/s), where s is unbiased sample-variance-based SD. Compute
-
-```
-A² = −n − (1/n) Σ[i=1..n] (2i−1) [ln(u_i) + ln(1−u_(n+1−i))]
-z = A² (1 + 0.75/n + 2.25/n²)
-```
-
-Table 4.9 approximate Case 3 tail formulas (natural log; q=1−p, z is the modified statistic):
-
-| z interval (original implementation's endpoint convention) | log probability |
+| Workstream | Practical order |
 |---|---|
-| z < 0.200 | log q = −13.436 + 101.14 z − 223.73 z² |
-| 0.200 ≤ z < 0.340 | log q = −8.318 + 42.796 z − 59.938 z² |
-| 0.340 ≤ z < 0.600 | log p = 0.9177 − 4.279 z − 1.38 z² |
-| z ≥ 0.600, only within a supported practical domain | log p = 1.2937 − 5.709 z + 0.0186 z² |
+| Multivariate and control charts | Define 10.01, then start 08.01 or 09.01. Complete 10.02 before 08.05 and 09.04. |
+| Matching | 09.03 can start independently. It unlocks matching options and, with 10.02, balance and inference reports. |
+| Worksheet formulas | 11.01 can start independently. Reconcile all 274 current Windows exports before defining the Office conversion layer. |
+| Distribution | 12.01 can start independently. Keep development sideloading separate from production distribution. |
 
-These match the historical coefficients, adjustment and branch thresholds. Do not apply Case 0 (fully specified distribution) calibration to estimated parameters. Return the upper-tail p, using accurate complement in log-q branches. Label as approximate; not an exact p-value. Report existing modified statistic z with its correct label; if independent software reports raw A², compare raw/modified separately rather than deeming the difference a defect. Table 4.8 and example E4.8.2 provide independent checks (n=20, A²≈0.435, modified ≈0.454, p≈0.270). Use actual supplied book, not OCR guesses or a new unreferenced polynomial.
+## Planned batches
 
-**Required safeguards.** Sort a copy, never mutate caller array or source identity. Validate sufficient finite observations, positive finite spread, valid fit/standardization and supported n; retain at least existing valid domain N=8–8192 and investigate safe extension only with reference evidence and bounded work; explicit unavailable for invalid/constant or unresolved results. For probability endpoints use stable log-CDF and direct log-survival (`log Φ(z)` and `log Φ(−z)`), not subtract a rounded CDF from 1. A direct normal log-tail or validated local implementation is preferable to clipping. Guard F=0/1 before log; in .NET `Math.Log(0)` gives −Infinity, which can contaminate the sum rather than necessarily throw. If a clamp is needed as fallback for an actual finite input, use an explicitly justified representable bound with documented accuracy/availability effect; do not silently cap all extreme log contributions or represent an artificial p floor as genuine inference. If true probability/statistic is unresolved, report diagnostic or documented bound, not a fabricated finite p. Compare old ordinary path and current bounded statistic; keep or replace the latter only on independently verified accuracy, nonmutation, speed and compatibility evidence. Retire only now-redundant AD-only helper code after all callers/tests checked (77–79 precede 82). Do not alter unrelated D’Agostino, Shapiro–Wilk, KS, Grubbs or distribution helpers by implication.
+The following 59 entries retain the original identifiers, dependencies and risk ratings. A range includes both endpoints. Existing work in a host can supply a starting implementation for a future batch. Acceptance still requires the listed result.
 
-**Additional caveat beyond input mutation/endpoints.** The published formulas are approximations, not a globally exact monotone distribution. At z=0.600 the left limiting p is about 0.11689257 and the right-branch p about 0.11943249, a small upward jump. The last log-p quadratic has its minimum at z≈153.47 and eventually produces increasing p and even p>1 if extrapolated far enough. Do not blindly restore unrestricted extrapolation or claim monotonicity from these formulas. Predeclare a validated practical domain, characterize all three joins and tiny tails with independent comparisons; preserve the literal ordinary-region formulas/endpoint convention and document the known join mismatch, or propose a clearly justified bounded monotone transition policy if warranted by reference evidence. Any material change from the book fit requires explicit rationale/owner disposition. Outside validated domain use a separately validated tail approximation or explicit numerical unavailability/bound; no arbitrary constant p floor, and no changing a true result merely to fit [0,1]. Preserve statistic on calibration-only failure. Repeated but nonconstant observations are common: consistent with the accepted KS ties policy, continuous-reference AD approximations may be returned with explicit rounding/discreteness warning; no inferred precision, jitter or duplicate deletion. MC is not required for this published approximation. Constant data have no fitted-normal AD p. Keep actual legacy normality output routing, and restore qualified numeric p through Core/Common, Windows Normality and existing AD UDF(s) in their current positions/types; no new worksheet exports without authorization. Handle descriptive-only/constant inherited fault separately and honestly if encountered.
+### 08 · Multivariate analysis
 
-**Independent verification.** Freeze old and current inputs/outputs before edits, use actual base R equations/log-tail `pnorm(...,log.p=TRUE)` and installed R `nortest::ad.test`/Python statsmodels normal-AD if available (compare their estimator, sample-size, raw/adjusted and tail policies; no copying package source or installing unapproved dependencies). Independent high-precision reference for extreme finite inputs, n limits, offset/scale/reflection/permutation, input-copy safety, ties/constant, NaN/Inf, severe outliers, cancellation/overflow, very small p and z just below/equal/above .2/.34/.6; validate fit and sample SD. Include actual book worked cases, synthetic ordinary data and old documented AD-specific failures, compare probability and decisions at .01/.05/.10; distinguish approximation error from numerical error. Predeclare appropriate absolute/relative budgets, never widen after testing. Test actual Core, Common/report and net48/Excel-DNA managed UDF routes, leave unrelated normality cases unchanged. The previous historical statistic-only and failed p-oracle evidence is retained; new active expectations will be reconciled in 80. No blanket scientific golden or 04A.48 rerun. Document exact formulas/reference, practical limits, warning and raw/adjusted statistic semantics in Help, metadata, examples and release notes; deliver reproducible checks and concise scope/diagnostics.
-
-### 04A.80 — Active unit-test review and retirement of obsolete failures
-
-**Status: IMPLEMENTED_AND_MERGED (software scope; owner confirmation and integrated ancestry). Risk: High.** Owner explicitly requests removal of active unit tests which are currently failing *and expected to fail because a verified intentional scientific correction changed the contract*. Execute after 77–79, 81–82 and the earlier feature work, not as a means of turning an unresolved defect into a PASS. Run a fresh complete active managed Debug test census on the current integrated tree (Core/Common/net10, actual net48 and active Help tests; identify separate historical/frozen verification artifacts). Record unique runtime/project-qualified test ID, parameter row, expected/actual, source/test/oracle versions, failure cause and owner-approved corrected scientific behavior. Use existing accepted exact correction decisions, independent references and actual current output, not mere historical failure status. Compare pre/post inventory including skipped/undiscovered tests and expected-error cases. Categorize: obsolete scientifically superseded assertion; obsolete test-only facade/naming contract; real regression/bug; infrastructure/environment; legitimate current expected-error test (should pass); unresolved. Baseline inherited ≠ obsolete.
-
-The original29November scope/acceptance charter below is retained; its entry-state wording is historical. See current Section B and the72 reconciliation/backlog for live names, tests, limitations and unavailable evidence.
-
-**Implementation.** Completely remove the obsolete active failing test method or obsolete parameter row (not Ignore, skip, xfail, blanket filters, tolerance loosening or reclassifying output). If the same test contains still-valid coverage, split and keep it. Retain or add independent corrected-behavior tests that validate the present scientific method, decisions and relevant boundary cases, migrating test-only facade assertions to actual Core/Common owner. Correct genuine stale documentation/catalog expectations against actual verified contract rather than remove important guard coverage. Real failures (e.g. unknown ROC mismatch, actual constant descriptive exception) must be fixed only within authorized scope or remain clearly failing/open; no automatic deletion because inherited. Do not delete expected-error regression tests that correctly verify exception/unavailability. No change to sealed historical tests/captures, original strict comparators, dated TRX, frozen reference datasets, C14 ballots or evidence records; preserve their original identity even when retired from active discovery. This is prospective active-suite cleanup, not disk retention or retroactive claim of 04A.48 acceptance.
-
-**Acceptance.** Provide per-test/row retirement ledger with exact old ID, file/path, reason, verified superseding source/decision/reference, retained historical identity, replacement test or explanation why no unique coverage remains, and before/after discovery/results. Tests removed solely because redundant facade was deleted must have actual replacement coverage. No arbitrary deletion of all red tests. Run full active Debug suite after cleanup with actual raw TRX/logs/unique counts, confirm no newly skipped/undiscovered tests or suppressed failures, and report genuine unresolved failures honestly. Target no obsolete expected-to-fail assertions remaining in active suite; not a promise of zero legitimate failures. For ambiguous failure, stop that deletion and document a bounded issue. Avoid repeated heavy historical campaigns: one deliberate active-suite baseline/final, targeted intermediate reruns. Update active test architecture/Help guard docs and final coverage ledger; 71–74/76 must still run their relevant regressions on this cleaned suite. No forced blanket rebaseline or historical evidence removal.
-
-### 04A.76 — Dunnett and Hsu MCB performance optimization (retained technical charter)
-
-**Status: ACCEPTED_MERGED (base and GH supplements); risk High.** The original 76 scope is unchanged. The owner accepted the numerical optimization and representative native success of base76 and the six-group GH correction; full native verification of the performance supplement is not inferred. The approved83–88 sequence follows, with separate starts. 76 is numerical performance only, never retention, deletion or compression.
-
-**Purpose.** Reduce latency and unnecessary numerical work for the accepted finite-df Dunnett (53–55) and constrained Hsu MCB (56–58) engines, especially unequal sample sizes and large comparison families. Retain all existing assumptions, domains, signed contrasts, one-/two-sided calibration, candidate/partition and zero-bound semantics, critical brackets, adjusted probabilities, confidence endpoints, decision rules, diagnostics and cancellation. The current methods remain reference engines. No implicit approval to reopen 48, change its gates, expand the methods, change alpha/variance policy, loosen tolerances, or replace them with approximations.
-
-**Implementation boundaries and candidate techniques.** Core/Common only for numerical optimization; Windows may reuse the existing cancellable execution/progress seam without altering Designer, reports, controls, chart results or output semantics. Keep portable `netstandard2.0`, actual Windows `net48` and .NET 10/WASM compatibility. Profile first and optimize only evidenced bottlenecks. Consider (1) canonical, bounded, immutable critical-value/calibration caches keyed by complete design signature (counts with identity-safe mapping, df, alpha, tail/method, numerical policy/version), (2) reuse of repeated quadrature/conditional-probability work and symmetric count signatures, (3) safe pruning of negligible integration regions with explicit error accounting, (4) specialized balanced-design and single-contrast paths when mathematically identical, (5) bounded host-aware parallelism for independent calculations with deterministic result assembly, cancellation and aggregate work/memory budgets. Cache only successful validated results; no leaking data/means/workbook identity across analyses, no caching partial/cancelled/invalid results, no unbounded global cache, no dependence on native threads for correctness in a single-threaded host. Preserve cache-off and sequential execution for fallback/reference. Do not modify a shared solver merely for speed unless exact impact is isolated and independently verified; no new dependency or network install without owner approval.
-
-**Verification and acceptance.** Freeze the actual accepted 53–58 implementation, source identities, numerical fixtures and original accuracy budgets before edits. Execute reproducible same-machine Debug benchmark cases covering cold/warm runs, repeated designs with changed means, equal/unequal counts and multiple signatures, one/two to maximum supported families, ordinary and extreme alpha/df/tails, cancellation, work exhaustion, near decisions and ties. Include actual portable and net48 builds and runtime tests. Record CPU/runtime, measured wall/CPU time, median and spread, work units, allocations/peak cache size, cold/warm cache behavior and precise command/results. Compare optimized output to original engines and independently executed R/Python or deterministic integral references; preserve identities, types, legacy captures, reports/chart payloads, availability and decision/endpoint semantics within the *original* predeclared budgets (no relaxed comparisons; require bit identity for unchanged paths and exact discrete decisions outside unresolved boundaries). Verify concurrent/repeated calls, key separation, permutation/reflection/scale, cancellation, failure, eviction and cache-disabled paths. Recheck affected 71–73 chart/contract/serialization/metadata obligations; do not falsely report native or browser/WASM execution (separate authority required). Measure the benefit before selecting a default. Proposed engineering goals: >=2x median improvement in at least one expensive cold unequal-family case, or >=5x repeated-design calibration speedup, without material ordinary-case regression (investigate sustained >10% median slowdown beyond measurement noise). Targets are goals, not license to compromise correctness: if not achieved, report the measured bounded outcome and retain the reference implementation for cases without a demonstrated safe improvement. No artificial all-green rebaseline, no general solver campaign.
-
-**Same-batch documentation and delivery.** Update actual affected Help, method/option metadata if affected, release/availability notes, supported limits, progress/cancellation and benchmark caveats; do not claim a universal speed factor. Strict MkDocs and canonical LF generation checks. Separate local branch `04A.76`, direct work in the normal repo, one compact review delivery with source/diff, focused verification and benchmark evidence. Owner review/merge before 83. Preserve previous accepted branches and all historical failures/obligations, including the 80 active-test retirement ledger. Use renamed/migrated owning APIs and do not reintroduce numbered identifiers or redundant facades. No 04A.48 revival or retention action.
-
-**Owner-authorized Games-Howell correction supplement (5 December2026).** The
-post76 owner reproduction identified cumulative GH family-work exhaustion and
-requires a bounded GH-specific resource/status correction before later work.
-See [supplement status](BATCH_04A76_STATUS.md) and
-[bounded GH architecture](../docs/architecture/games-howell-numerics.md). This
-supplement does not change the retained Dunnett/Hsu technical charter, the five
-83-87 scopes/order, accepted counters or any stopped48/formal74 obligation.
-Preserve the owner's76 index checkmark and existing pending-summary ambiguity;
-no new numbered acceptance or83 authorization is inferred.
-
-### 04A.83–88 — Additional scientific-quality, GEE feature and test-maintenance charter
-
-**Current status: corrected 04A.83–85 and qualified final04A.88 accepted/merged; 04A.86 accepted for its qualified software scope after explicit 9 December owner acceptance/integration; 04A.87 is accepted and integrated after the separate 9 December owner-directed merge; formal74 remains PLANNED_NOT_STARTED.** 83–87 were added in Revision 2.32. 88 is a new official numbered Phase 04A feature batch approved for the roadmap in Revision 2.33. Start each only after the preceding separately accepted scope; use a separate bounded prompt/branch and review/merge per batch. Do not start implementation on the strength of the plan alone. Keep76's performance evidence and actual benchmark results in87.
-
-#### Failure routing and accounting (planning baseline, not targets for test removal)
-
-The audit's complete 259-failure ledger (Appendix A, group IDs below) is assigned once for primary disposition. These are counts from original 73, not forecasts of later fail counts. At each entry reconcile against the most recent accepted raw census; retain all changes, fixed/retired/renamed cases and unexecuted identities explicitly. Cross-family dependency or a newly discovered symptom does not count the same original failure twice.
-
-| Batch | Primary original failure groups (audit Appendix A) | Executions |
-|---|---|---:|
-| 04A.83 | GEE frozen fit/report: 08,10,43,45 | 120 |
-| 04A.84 | NB2: 05,06,07,23,31,32,36,39,40,41,56; GEE old starts: 09,33,42,44,46; ROC: 53,58; paired proportions: 20,21,38; factorability: 27,68; D'Agostino: 01; UDF admission: 28,29,62,66,67,69,71; scatter: 52,59 | 51 |
-| 04A.85 | Mixed GLM/NB2: 22,55; Gaussian/binomial GLM: 11,12,13,47,48,49; survival fit/report: 24,25,63,64; MMRM: 14,15,50,51 | 58 |
-| 04A.86 | KM geometry/exception: 26,34,35,60,61,65; ANOVA/report/layout: 16,17,18,19,30,57,72; Cornfield report: 02,03,04; distribution/RM Tukey: 37,54,70 | 30 |
-| 04A.88 | New owner-elected feature; no separate original failure quota. Link related 83 GEE dispositions to new evidence without double counting; preserve historical unweighted/intercept-forced snapshots | 0 |
-| 04A.87 | No separate original failure quota; follow-up coverage/duplication across the full reconciled suite | 0 |
-| **Total** | **72 groups; new prospective defects/tests are separately accounted for** | **259** |
-
-Common gates: authenticate current main, exact earlier reviewed ancestry, current test registration, input datasets, historical raw snapshots and failure identities. Capture pre-edit behavior before any source/expectation changes; compare named fields, not just first mismatched flattened indices. Independent references must match statistical method, weights/offsets, inference conventions, supported domains, culture, missingness and termination status. Set justified numerical budgets before comparing, not after. Keep historical captures immutable; only replace a specifically justified active expectation after review, and do not retire unique meaningful coverage. If missing originals prevent adjudication, record `OPEN_EVIDENCE` and the precise missing material; do not reconstruct an original capture. If a method/policy change goes beyond the batch, obtain explicit owner election. A remaining unresolved failure is not a reason to force an all-green report. Each delivery shall map every affected baseline identity to exact outcome and disposition, including why any out-of-scope issue remains open.
-
-### 04A.83 — GEE fit-state correctness and scientific evidence restoration
-
-**Priority P1; risk High.** Purpose: prevent stale convergence and inference from a previous fit and independently reconcile the largest historical failing family. The 120 snapshot failures (30 designs × two assertion routes × two managed runtimes) are not 120 separate defects. The two repeated-fit concerns in audit §4 are prospective source findings, not established failures in the original census.
-
-1. Reproduce in actual Core and relevant Common/net48 routes before editing: a previously converged Gaussian fit followed by a valid early-limit/interrupted/nonconverged fit (stale `pConverged`), and a previously accessed bias-reduced covariance followed by a different admitted fit (`pCovBiasCorr` reuse). Compare fresh versus reused models, distinct data/designs and correlation structures, first/second calls, successful/failed/cancelled fits, invalid requests and rank/availability boundaries. Use a valid small full-rank design and independent matrix calculation for covariance; include actual getters/report preparation, not just source strings.
-2. If reproduced, correct state initialization and cache invalidation when a new fit is admitted, after validation. Audit other per-fit cached/derived values (means, naive/robust covariance, scale, QIC/QICu, residuals, iteration/rank, correlation and report state). Do not publish old inference as new results. Preserve invalid-request state policy, existing interruption/latest-accepted-parameter policy, convergence criteria and numerical model. Do not replace unavailable results by fabricated zeros or introduce general solver redesign. If a policy change is necessary, stop that subcase for owner decision.
-3. Reconcile all 30 original GEE designs by exact source IDs, actual captured old/current named fields and independent references (R/geepack or statsmodels where locally available and demonstrably matching; independent score/matrix calculations otherwise). Separate coefficients, SE, naive/robust/bias-reduced covariance, scale, QIC, working correlation, fitted values, residuals and termination status from report topology. Existing snapshots and both runtime observations remain evidence. The eight old supplied-start exception failures are routed to 84 after 83 establishes the current behavior. No blanket reblessing.
-4. For the accepted83 scope, `GeeWorkflowPolicy` documented that weights were retained/echoed but did not enter the main estimating equations, and Core included an intercept. Its original limits and diagnostic-visibility evidence remain immutable. The owner has now elected actual weighted and intercept-off implementation as separate future batch88; no retroactive reclassification of83 or silent activation in84/85. All88 weight, covariance, scale, QIC, design and host-publication conventions require the new charter below.
-
-Acceptance: actual regressions reproduce proven defects and pass after a narrowly justified correction; no stale results across admitted fits, honest cancellation/partial status and independently verified numerical anchors. Complete named-field ledger for 120 original observations, with unresolved/missing-reference cases explicitly retained and specific owner decisions. Actual affected Help/metadata/backlog update, full active managed census when shared fit state changes, focused Core/Common/net48/consumer regressions, protected contracts, private review ZIP and native-owner checklist. No requirement to make all 120 red cases green without evidence.
-
-### 04A.84 — NB2 reference-test restoration and high-confidence obsolete expectations
-
-**Priority P1/P2; risk High.** Purpose: restore valuable independent numerical tests and remove demonstrably obsolete active expectations without weakening scientific coverage. Audit §§5.1–5.2 and 7 supply the candidates; 51 historical observations are primarily routed here.
-
-- NB2: the two independent 80-observation tests in `GLM_NBTests.vb` pass significance alpha=1.0, now rejected before fit. Use a valid predeclared alpha (e.g. .05), preserving the reference coefficients, dispersion, log likelihood, residual and inference assertions. Independent anchors from the audit: full-model dispersion ~1.0483394164532063 and log likelihood −166.67746014798863; intercept-only dispersion ~1.0853697730297631 and log likelihood −167.45829222848027. These verify the reference data, not current product execution. Run the actual engine and validate expected/observed information and confidence-level-specific expectations. Review interrupted/invalid controls, minimum iteration domain, no fabricated terminal fit or stale handle. Investigate extended NB2 offset/weight/profile-likelihood cases against matching independent references; do not transfer the unweighted verdict to weighted designs. Cross-family mixed GLM/NB2 snapshots are routed to 85. NB2 NONSHIPPING comment versus Windows caller requires a separate explicit availability-policy disposition if changed.
-- Correct specific obsolete ROC repeat-AUC expectations only after preserving all route/chart/mutation/alpha-specific assertions; independent pair counting gives 0.75, not stale 0.8125. Paired proportions `[[25,20],[15,40]]`, 35 discordants, exact two-sided p=0.4995598332025112; preserve disjoint counts, overflow and no-discordance/domain checks. Reconcile D'Agostino large-N overflow expectation, factorability row/header/matrix versus obsolete exception/return-type checks, GEE supplied-start exceptions (using 83 evidence), scalar/Boolean/missing and alpha-admission guards, survival admission and scatter-margin expectation with actual current policies. Verify each claim independently, preserve unique assertions within mixed tests, do not delete the whole test for one obsolete clause. KM geometry/report cases belong to 86, after survival science in 85.
-- Use targeted test corrections, not unrelated numerical changes. Where a retained candidate instead exposes a genuine defect, reproduce and narrowly repair only if within authorized scope, otherwise leave open with a specific follow-up decision. Keep all original historical raw failures and candidate evidence. No broad tolerance widening, skips, expected-failure wrappers or snapshot rewrites to reach a numerical target.
-
-Acceptance: restored NB2 tests reach and verify fit/inference; independent references support each accepted expected-value replacement; invalid/partial-fit cases remain fail-closed; old→new assertion ledger (including unchanged assertions), targeted raw tests in actual projects and complete census if production changes are broad. Update affected Help, UDF documentation, metadata and backlog. Deliver separately from 83/85.
-
-### 04A.85 — Regression, survival and mixed-model scientific reconciliation
-
-**Priority P1; risk High.** Purpose: reconcile 58 remaining assigned model/fit observations through independent named-field reference checks, not whole-snapshot rewriting. Audit §§5.2–6.2 and 83/84 ledgers are the starting point. Use separately reviewable model-family checkpoints under one numbered batch.
-
-- Gaussian and binomial GLM (14) and mixed GLM/NB2 workflows (8): reconstruct actual fixture inputs (including offset/weight defaults, physical IDs and admitted rows). For Gaussian, independently solve weighted least squares and verify actual weighted versus historical reporting scale, coefficient inference, likelihood, covariance and fitted/residual fields; audit anchors for the specific 250-observation fixture are beta ~(2.02258939,1.47050979,0.53559606), weighted RSS ~562.6168974341682, weighted scale ~2.277801204186916 (n−p=247). Do not infer the meaning of a flattened mismatch from these alone. For binomial separation/constant outcomes and interrupted NB2, preserve explicit unavailable/partial inference, no fabricated MLE. Match offset/prior-weight semantics, degrees of freedom, likelihood/AIC conventions and profile dispersion/information. Use 84's NB2 reference results, independently adjudicate remaining mixed snapshots; do not repeat or count 84's original identities as new fixes.
-- Survival/Cox/KM (32): reconstruct the eight historical designs (Efron plain/robust/strata/starts/limit, Breslow noevents/emptystratum, KM/logrank events) in both runtimes and compare with independent R `survival` or mathematically matching references. Verify coefficients, variance, ties, weights, strata, baseline/survival curves, residuals, risk sets, events/censoring and pointwise Greenwood limits as applicable. Preserve honest nonavailability/partial inference for no-events/empty-stratum or incomplete fits. Keep the newer passing Efron reference checks; they do not discharge every old comparison. Hand off pure report/geometry differences to 86, preserving their provenance.
-- MMRM (4): verify the TOEP/large-sample-normal/REML/toy design with independent Toeplitz REML calculation or available matching R implementation. Match covariance parameter constraints, likelihood, fixed effects, SEs, joint inference, residuals and ordering; distinguish row count from numerical error. Do not treat different estimands, covariance parameterizations or df conventions as identical.
-
-Acceptance: exact pre/post named-field ledgers per design and runtime, independently justified corrections within supported method domains, explicit owner decisions on any changed scientific policy or unavailable reference. Preserve fitted-state/cancellation, source identities and existing supported defaults. Full fresh managed census for broad source changes, regression/consumer/typed transport checks, actual same-batch Help/metadata/known-limits updates. Leave unrelated factor GLS, Cornfield over-support/score and other unresolved issues explicitly open unless separately authorized; do not turn this into a general solver or 04A.48 campaign.
-
-### 04A.88 — GEE observation weights, optional intercept and user-visible diagnostics
-
-**Status: 04A88_REVIEW_REQUIRED (8 December 2026); isolated implementation has a definitive census and unresolved scientific/support blockers. Not accepted. Priority P1; risk High.** Prerequisites: accepted corrected83 fit-state/covariance publication, accepted corrected84 inherited-model contract and accepted85 shared regression/survival/mixed reconciliation; original04A.09,04A.12 and04A.73 contracts. Insert after85 and before86/87 so report, reference and coverage finalization include the real new behavior. No new numbered sub-batches. No new original259-failure allocation: cross-reference 83's 120 and later genuine defects without counting them again. This scope explicitly supersedes the prior *prospective* prohibition on implementing GEE weights or intercept-off; it does not change the recorded historical meaning of accepted83, or authorize changing NB2/ordinary GLM/other statistical models.
-
-**Purpose and compatibility boundary.** Currently the GEE engine echoes supplied weights but fits unweighted mean and association equations; it always includes an intercept. The Windows form already offers a weight selector and an intercept checkbox, and GEE_FIT has an existing `weights` and formula argument. Make these choices real end-to-end, not merely labels. Preserve default intercept-on and omitted/unit-weight fits, existing family/link domains, cluster/time/offset alignment, current stable coefficient order for old defaults, source IDs, scaling and lifecycle of accepted ordinary fits. The deliberate correction for nonunit weights and explicit no-intercept changes scientific output and must be versioned/documented as an intentional prospective change. No new dependency on Python/R at runtime; these packages are independent test/research references, not shipping engines. Do not copy package code or assume permission to install packages, run a new native campaign, or activate GEE in Office.js.
-
-**Reference convention selection (required before implementation).** Use established GEE implementations R `geepack::geeglm`/`geese` and Python `statsmodels.genmod.generalized_estimating_equations.GEE`. Public references checked for this revision:
-
-- [statsmodels GEE API, 0.14.6 documentation snapshot](https://www.statsmodels.org/stable/generated/statsmodels.genmod.generalized_estimating_equations.GEE.html): observation case-weight vector and explicit design matrix (array API does not automatically add an intercept).
-- [statsmodels GEE implementation](https://www.statsmodels.org/stable/_modules/statsmodels/genmod/generalized_estimating_equations.html): mean updates, covariance, scale, starting fit and QIC; [working-correlation implementation](https://www.statsmodels.org/stable/_modules/statsmodels/genmod/cov_struct.html): association-specific weighting limitations (notably AR(1) warns that its association update is unweighted).
-- [CRAN geepack 1.3.13](https://cran.r-project.org/web/packages/geepack/) and [reference manual](https://cran.r-project.org/web/packages/geepack/refman/geepack.html): formula/design, observation weights, correlation/scale and covariance options; [package paper](https://doi.org/10.18637/jss.v015.i02). R formula `y ~ x1 + x2 - 1` is the natural no-intercept reference; use an explicit predictor-only design in Python.
-
-Use a documented case-weight estimating-equation convention as the primary target (not unspecified frequency replication, analytic variance weights, or a full complex-survey/IPW inference claim). Prefer established package logic when the complete matched convention is sound. Pin the actual versions/source hashes, family/link, offsets, clusters, order/time, scale/df, weights, association estimator, covariance type, convergence, repair and design coding before computing independent oracles. The public docs are planning evidence only, not a verified numerical fit; at84 the required Python/R GEE packages were not installed locally. Use an owner-approved isolated reference environment or independently authored R/Python score/matrix calculations, recording missing package coverage. No automatic package installation. Do not force agreement between different weight interpretations or compare against a package mode which silently omits weighting. Document discrepancies and choose a coherent independently verified convention, with owner election for genuinely different scientific alternatives before production use.
-
-**Implementation workstreams.**
-
-1. **Data/design and admission.** Trace `GeeData`, `GEE.vb`, actual Common request/policy, formula/design expansion, Windows adapter/`Ui13GEE` and the existing GEE UDF fit/query/handle routes. Add one authoritative request/design representation for actual weights and intercept intent; copy caller arrays, retain admitted row→cluster/time/predictor/offset/weight identities. Default omitted weights = one; explicit all-one weights reproduce the accepted unweighted path. Admit finite positive fractional and unequal case weights, including variation *within* clusters and between clusters. Elect and document zero-weight semantics (prefer explicit zero-contribution exclusion before constructing effective cluster blocks, with source-row reason, time/index and effective cluster accounting); reject invalid negative/nonfinite weights, mismatched lengths and empty effective fit. Missing-weight row handling must be explicit, not substitution with one. Establish extreme-weight conditioning and work/resource guards. Never treat numeric frequency weights as replicated independent observations or alter the number of independent clusters merely by summing weights. Verify classification/threshold/calibration use of observation weights separately; avoid double application or confusing fit weights with evaluation weights.
-2. **Weighted numerical estimation.** Implement the elected weighting in the mean score and information/update, initial independence fit (including supplied starts), association updates, scale/dispersion and df adjustments where defined, naive/model-based covariance, robust cluster sandwich and Mancl–DeRouen bias-reduced covariance. A reference candidate is the statsmodels-style score `U = sum D_i^T V_i^(-1) W_i (y_i - mu_i)` with `W_i = diag(w_i)`, `D_i = d mu_i / d beta` and `V_i` the working cluster covariance. If elected, derive the corresponding bread, weighted cluster score meat, correct inverse/transpose sandwich and leverage-adjusted residual correction; weights and correlated covariance matrices need not commute, and bread need not be symmetric. Do not assume a symmetric inverse, duplicate weights, or import a package's finite-sample/weighted bias formula without an independent derivation and matrix-shape/PSD validation. If using another reference convention (e.g. a matched symmetric weighting formulation), prove its complete score/covariance relationship and distinguish it in metadata. Freeze model-based covariance assumptions and exact scale/df denominators; preserve existing default scale for unweighted cases. Independently validate mean/association joint refits as well as conditional covariance with the actual effective repaired `R`. Do not conflate conditional checks with a complete joint fit. No silent unweighted association step, unsupported covariance reported as calibrated, fake positive-definite matrix, or stale inference.
-3. **Support matrix and GEE criteria.** Target every currently admitted GEE family/link (Gaussian, binomial, Poisson, fixed-dispersion NB2, Gamma and existing supported Power/link cases) and Independence, Exchangeable, AR(1), Toeplitz and Unstructured working correlation. At minimum deliver and independently verify genuine unequal-observation weights for Independence and Exchangeable with all supported covariance types where scientifically defined, and no-intercept across the existing supported structures; complete weighted AR(1)/Toeplitz/Unstructured with a defined and verified association/repair convention. If a combination lacks a defensible weighted update or covariance, report the exact unsupported combination and reason before fitting (or an explicitly qualified unavailable inferential field where only inference is unsupported), and seek a specific owner disposition; no blanket completion claim or silently using the old unweighted algorithm. Resolve the 83 effective Unstructured repair and Toeplitz/joint-refit questions where necessary for the new weighted/no-intercept paths; keep any unrelated unresolved historical cases explicit. Define weighted QL and QIC/QICu using a matched scale and independence reference, parameter count and compatible weights/data. Verify reference additive constants and relative model comparisons; require common scale where applicable. If valid weighted calibration or QIC comparability is not established, expose a clearly labelled unavailable criterion rather than mixing weighted fits with unweighted QIC. No ordinary likelihood/AIC or calibrated survey inference invented. Distinguish response/Pearson/deviance/working residual definitions and optional weighted/scaled projections; do not silently square weights or change source-row order.
-4. **Optional intercept.** The effective design must add exactly one intercept only when requested, not set a forced coefficient to zero after fitting. Retain the default On; valid predictor-only fits contain no implicit intercept, row or name. Match formula expansion and categorical coding (full versus reference-level coding according to actual rank and elected formula semantics), supplied coefficient starts and dimensions, offset, coefficient labels, rank/df/score diagnostics, covariance axes, contrasts, predictions/new design, least-square means/estimable functions, classification and residual outputs. Support intercept-only when On; reject no-intercept/no-predictors empty design with specific diagnostic, plus duplicate constant/rank-deficient designs under the existing qualified inference policy. Never alter a user's explicit constant predictor or introduce an intercept indirectly through a GLM starting fit or independent QIC reference. Independence/no-intercept Gaussian weighted fits must match independent weighted least squares.
-5. **Actual host wiring and warnings.** Core owns all numerical math; Common owns validated requests/results, option/support matrix and typed diagnostics; Windows `Ui13GEE` and actual Excel-DNA GEE UDFs consume that authority. Honor the existing intercept checkbox and weight RefEdit/list selection, names, bounded/whole-column acquisition, defaults and alignment. `GEE_FIT` already accepts weights; make them effective. Provide an unambiguous no-intercept worksheet route via the supported formula/design contract (e.g. `0 +`/`-1` if verified); do not silently ignore unsupported formula tokens. If an explicit trailing optional intercept argument or a versioned contract is necessary for full access, propose the smallest backward-compatible change with exact old/new argument/default/export/metadata map and obtain specific owner approval before modifying the frozen worksheet descriptor; keep existing positional calls valid. All query routes (`GEE_SUMMARY`, `GEE_TESTS`, `GEE_VCOV`, `GEE_WCORR`, `GEE_RESID`, `GEE_PRED`, `GEE_LSMESTIMATE` and classification/evaluation routes, DROP/handle lifecycle as applicable) must use the actual fitted design and correct terminal/current-result availability. Make typed diagnostic messages/option summary visible in ordinary legacy report and supported worksheet result/status paths, not just Help or logs. For intentionally unsupported requests, return truthful actionable method-specific status/error; no successful handle/result for invalid requests, no coerced intercept, no ignored weight warning in a claimed weighted success. Include effective row/cluster counts, weight interpretation, actual intercept flag, scale/covariance/association convention, repairs/rank/convergence/unsupported-field explanations without private data leakage. Preserve legacy default layout/exports unless a scoped additive contract change is specifically elected and verified; old frozen payloads remain historical and unchanged. Office/WASM remains managed/portable preparation and passive contract verification only, not activation.
-6. **Lifecycle, ownership and performance.** Preserve corrected83 admitted-fit invalidation, completed-current covariance guard, local atomic matrix publication and lazy bias-cache protection. Verify same-instance refits switching intercept on/off, weights omitted/unit/nonunit/changed, association/time/offset and data, invalid request preservation versus admitted failure invalidation, interruption/nonconvergence/partial current covariance, cancellation and reentrant callbacks, terminal queries and handle ownership; no stale state or cross-request aliasing. Require valid retries, immutable copied results and bounded numerical work. Profile representative large clustered fits and avoid unnecessary duplication or new unbounded caches. No new numbered production identifiers or redundant forwarding facades, no new framework/dependency/runtime restriction. Preserve all unrelated ordinary GLM/NB2/MCP/survival/transport contracts.
-
-**Independent scientific and regression acceptance.** Freeze exact accepted entry source, actual raw identity ledger and references before edits. In both net10 Core/Common and actual net48 legacy/Windows managed routes, exercise omitted/all-one versus nonunit weights, constant and variable within-/between-cluster weights, zero/invalid/missing/extreme weights, unequal cluster sizes and actual observed time gaps, all supported intercept configurations, offsets, categorical rank/contrasts, supplied starts and prediction cases. Use deterministic independent Gaussian WLS anchors (including the 83 eight-row anchor: old unweighted intercept3.5, expected weighted independence intercept14/3 for its supplied weights) and closed-form no-intercept fits; independent Poisson/binomial/Gamma/fixed-NB2 score roots; fixed association and full association refits with independent bread/meat/model-based/bias-reduced calculations and covariance checks on noncommuting cases. Include small/singular clusters, non-positive-definite raw/effective correlation, rank deficiency, convergence/termination, both cultures, coefficient/covariance/residual axes and model-based/robust/bias-reduced choices, scale/df and QL/QIC/QICu statuses. Compare actual R/Python package results for matching conventions where available, with independent hand/matrix checks for each implementation-specific extension. Freeze per-field budgets and verify estimates, residuals, intervals, p-values, rank, support/status, predictions and exact typed axes; test weight-rescaling properties only as appropriate to the elected convention (not universal naive/df claims). Match actual fixed/estimated association and scale rather than tuning a reference to candidate outputs. Retain every original raw capture and original failure; 83 nonunit/intercept-off legacy captures are evidence of old behavior, not expectations to rebless wholesale. Map intentional changed assertions/fields, unchanged defaults and open dispositions; do not count historical 83/84/85 failures twice. All unique prior coverage remains active or explicitly elected replacement. No tolerance relaxation or misleading all-green requirement.
-
-**Delivery and verification gates.** Use separately authorized branch `04A.88`, existing portable `netstandard2.0`, Windows `net48` and managed .NET10 consumers, Debug/NoRestore, approved build exclusions and at most eight Python workers. Before full tests authenticate the exact 437-file ignored-input provisioning plan and any approved successor inputs, actual live main, integrated source, physical DNA/Ribbon pins and prior accepted raw ledgers. One fresh complete final five-project managed census after focused before/after tests; actual protected export/argument/HelpTopic/typed-output captures, legacy43 payloads,17 chart fixtures/508 scalar leaves,18 transport profiles/505 fields/261 fixtures and377 raw integer mutations unchanged for unaffected contracts; any narrowly approved prospective GEE output change must retain same-object exact bits/types/nulls/Unicode/axis order and separate versioned schema/descriptor evidence. Both Debug solutions and relevant managed consumers, Node/Help/static/latest/versioned strict MkDocs, byte-idempotent generation and actual documentation checks. Update actual GEE method/UDF/GUI guidance, case-weight interpretation, optional-intercept examples (R and Python), association/covariance/scale/criteria limitations, warnings, methods.yml/metadata where applicable, release notes, architecture and reconciliation/backlog in the same batch. Deliver support-matrix, frozen pre/post evidence, reference scripts/versions/actual runs, exact changed-field and identity ledgers, compact private manifest ZIP, independent replay, native-owner checklist and final explicit unresolved owner decisions. Native/manual owner verification must check the actual matching loaded XLL, weights+intercept controls, output/diagnostic visibility and retries; all nonexecuted native/browser/WASM/Mac/AOT/signing/deployment checks stay NOT_RUN. Expected software-review marker `READY_FOR_04A88_SOFTWARE_OWNER_REVIEW` only when the scoped implementation and evidence qualify; otherwise report precise blockers and requested policy decisions. Stop for owner review, no automatic merge/push/tag or86 start.
-
-### 04A.86 — Report, chart geometry and numerical precision reconciliation
-
-**Priority P2/P3; risk Medium–High.** Purpose: adjudicate the 30 assigned structural, presentation, geometry and precision observations after scientific model reconciliation and accepted88. Audit §§6.1,6.3–6.4,7.4 supply exact candidate groups. Preserve 71 chart semantics and 73 additive transport; verify the new88 effective design/weight/diagnostic projections without assigning another original failure quota or changing its statistical definitions. Do not infer new scientific defaults from display changes.
-
-- ANOVA/semantic/Office/layout (12): independently check F-tail and studentized-range quantities, including Welch/Tukey numeric/CI text deltas and C30 selection; distinguish bit differences (e.g. 0.006591796875 versus 0.006591796874999993) from meaningful inference changes. Verify added all-posthoc artifact (5→6 tables; envelope R6C3:R33C11→R6C3:R34C11) by stable method/table identity, options, exact reported values, p-value roles, order and no overlap. Do not rebaseline whole historical wire payloads. Same-source projection/round-trip bit fidelity remains exact; independent scientific comparisons use method-specific predeclared tolerances.
-- Cornfield report (6): inspect all named rows and actual typed/display values for three ordinary label and three zero-cell fixtures. Preserve corrected conditional mid-p endpoints, sample OR, method-specific boundaries and log-axis/null semantics. Adjudicate qualified labels, undefined versus infinity display and table/forest consistency; do not reopen the accepted solver, extend support cap or substitute score/Fisher equal-tail inference.
-- KM geometry and former exception expectations (8): use 85's independently checked survival facts; verify step sequence, time-zero handling, censor placement, trailing slots, missing/empty arrays, terminal values, source IDs, Greenwood limits, available-view flags and actual render commands. Replace obsolete padding/exception expectation only after proving current geometry; preserve chart-first ownership and cancellation.
-- Distribution/RM Tukey precision (4): investigate actual tail/method and independent reference at the required precision. One distribution mismatch is one ULP (0.13650235157040402 versus 0.136502351570404); RM Tukey reference display has limited precision. Establish appropriate method/precision budget or preserve exact bits when contract requires them. No global tolerance relaxation or distribution solver rewrite.
-
-Acceptance: each affected artifact/field and precision expectation has an exact disposition and scientific/structural rationale; actual report/adapter, Office plan, chart command and serialization tests preserve unique layer coverage, public contracts and result semantics. Original historical snapshots stay immutable; prospective corrections are explicit. Focused Debug verification (full census if shared changes justify it), strict Help, affected method/metadata and backlog reconciliation. No native/browser/trim/AOT claim.
-
-### 04A.87 — Unit-test deduplication, coverage rationalization and execution efficiency
-
-**Priority maintenance/quality; risk Medium–High.** Purpose: reduce low-value duplicate implementation and repeated expensive work after the scientific reference suite is trustworthy. Audit §8 and Appendices B–D are candidate inventories only. Refresh them from the accepted 86 state (including 88) and actual Compile registrations; the original quick lexical scan did not cover all methods and cannot establish semantic equivalence.
-
-1. Inventory all five managed test projects, runtime-qualified test identities and duplicate parameter/display-name occurrences, including linked sources, helpers, fixtures, attributes, setup, conditional compilation and call routes. Classify exact copies, near matches, deliberate cross-runtime coverage, independent oracle checks, same-fit repeated snapshot assertions, actual host integration and separate parameter/boundary coverage. Inspect the 69 unmapped groups from the earlier scan; validate unique case identities, especially 25 null/empty-string display-name collisions, without deleting their distinct cases.
-2. Prioritize duplicated GEE/survival/NB2 full-fit and projection tests: one authoritative independent numerical fixture owner, shared immutable inputs, distinct preparation/report/adapter mapping checks. Never share mutable fitted objects between tests. Consolidate duplicate bodies by common helpers or canonical linked sources when safe, retaining needed net48 and net10 executions. Preserve direct engine versus wrapper/UDF/GUI preparation, serialization versus numerical oracle, and actual distinct consumer contracts. Examples: MMRM engine/wrapper wiring, all 15 disjoint UDF preparation DataRows, signed/absolute sorting, ZIP zero/nonzero rejection, WLS weight boundaries, MMRM estimands and R/G derivative providers. These are not interchangeable merely because their bodies look similar.
-3. Distinguish shared helper extraction, link/source consolidation, replacement of redundant full-fit assertions by unique layer checks, and actual test/DataRow retirement. Require explicit old→new semantic coverage mapping for every proposed retirement: exact identity, parameters, independent oracle, production route, assertion, boundary, runtime/host/culture, state isolation and replacement proof. Obtain owner approval for the specific retirement set before deleting cases; no blanket removal of legacy tests, snapshots, exceptions or exact-bit assertions. Retain all original raw test evidence and previous scientific reference regressions.
-4. Measure after 76: baseline and post-change Debug wall time, per-suite duration, actual execution counts, repeated-run median/spread and expensive-case breakdown on the same host/settings; original 1,872.398 summed test seconds and 1,648.657 shared-method seconds (~88.1%) are not wall time or guaranteed savings. Protect maximum-family Dunnett/Hsu calibration/domain coverage, retained SW tiny p and constant-data checks, AD reference checks, broad SPC and real timeout integration. Consider an explicitly selected fast local profile (representative net48 plus broad net10 and actual host wiring) distinct from the full five-project cross-runtime verification profile; no silently reduced default full census. All omitted cases are NOT_RUN, never PASS. Preserve at least one actual real-deadline integration test; any clock/scheduler redesign needs separate authority.
-
-Acceptance: independently reviewed semantic coverage matrix, no lost unapproved unique assertions/cases, exact old→new identity ledger, all affected tests and a fresh complete full-profile census after changes. Compare accepted baseline outcomes and justify every change in count; measured efficiency, not a count-reduction quota. Both Debug solutions and relevant managed consumers, Node/Help/regeneration/contract gates and same-batch test-architecture/Help/metadata/backlog updates. Do not reduce native or phase-exit obligations or hide remaining failures. Retain named coverage exceptions and owner dispositions in the handoff to 74.
-
-### Final exit reconciliation (71–74, 76, 83–88)
-
-71 rechecks chart semantics, labels, accessible distinctions, axes/enclosure and chart ownership; 72 reconciles Help/Ribbon/metadata/availability; 73 verifies stable portable serialization and managed .NET 10/WASM contracts (actual host execution remains separate); 76 optimizes the accepted MCP numerical engines under original accuracy budgets. 83–85 reconcile scientific state and reference failures; 88 delivers actual weighted/optional-intercept GEE and warning publication, with the elected scientific support matrix, explicit unresolved policy dispositions and preserved old default contracts; 86 reconciles report/precision failures including the new feature projections, and 87 validates semantic coverage and full-profile test accounting after consolidation. 74 is the original exit gate plus these prerequisites, not a new 04A.48 campaign. It must reconcile each original 259-failure observation and all new/retained/retired identities, all unresolved scientific/evidence/policy decisions, full-profile coverage and measured performance, documentation, protected legacy and new typed transport contracts, and owner native/host verification status. Require explicit owner disposition of stopped48 and applicable gates; no automatic all-green requirement, acceptance, handoff or release. Preserve missing historical evidence qualifications and any unresolved issues; do not force closure by deleting evidence or tests.
-
-## E. Phases 05–13 — historical phase index (Revision 2.34)
-
-| Phase | Batches | Status and purpose |
-|---|---:|---|
-| 05 | 31 | 14 owner-accepted and integrated. 05.15 and 05.16 authorized for combined implementation and review. |
-| 06 | 11 | Regression and advanced categorical models |
-| 07 | 11 | Survival, clustered and mixed models; add planned 07.11 R-compatible Cox PH assumption tests |
-| 08 | 7 | Multivariate analysis |
-| 09 | 6 | SPC and PSM |
-| 10 | 15 | Chart specifications, renderers and export |
-| 11 | 19 | Cross-platform Excel custom functions |
-| 12 | 6 | Office product deployment and version lifecycle |
-| 13 | 6 | Cross-platform verification and release hardening |
-| **Total** | **112** | 12 owner-accepted; 100 future/unaccepted; 07.11 planned only |
-
-Use the synchronized detailed roadmap to reconcile reusable work already done in 04A rather than duplicate it. Do not jump into Office workflows or declare Mac/Online release based on Windows source migration. LibreOffice remains a future feasibility consideration only.
-
-## F. Practical execution and verification discipline
-
-1. The owner requested merge of reviewed corrected04A.84, including inherited NB2 request/terminal dispatch; corrected83 and76 (including GH supplements) remain owner-accepted and merged. This merge authorizes no later implementation. The ordered remaining sequence is85 → 88 → 86 → 87 → 74; no later batch is authorized to execute here. Use separately authorized bounded prompts and local task branches; no automatic activation. Keep original IDs and separate commit/review boundaries. For substantial shared-code changes freeze the actual build, identities and numerical/contract evidence first. Built-in Codex sub-agents may perform disjoint work or read-only independent review; lead agent owns integration and verification. Do not allow independent agents to edit shared files concurrently. Vibe68–69 already integrated; no new delegation needed. Parallel development in separate clean linked worktrees only when expressly arranged; serialize promotion of shared main. Check `git worktree list` and exact refs, never touch another agent's checkout or overwrite owner dirt; integration worktrees may merge/test then promote exact tested commit by fast-forward after rechecking main and worktree occupancy. No automatic rebase, reset, stash, clean, force checkout, push or history rewrite. Owner controls merges and remote publication.
-2. Direct normal repository for Codex development: `C:\Users\peter\source\repos\BESHstatNG`. Scratch/logs/results/Help builds and delivery under ignored `.beshstat-review/<batch>/<run-id>/` in the relevant authorized worktree, TEMP/TMP/TMPDIR and output paths redirected before tools. Use installed Visual Studio 2026/.NET and cached packages, Python `C:\Users\peter\Desktop\WPy64-31470\python\python.exe`, installed R where available. Fresh Debug only; actual `net48` host/legacy tests and netstandard2.0 plus net10 consumers. No restore/install/new dependency, private config/keys or signing/packaging unless separately authorized. Follow actual AGENTS.md and authenticated prior safe build exclusions. Record exact commands, exits, runtime-qualified IDs, failure classification and actual results. Full active suite required at broad scientific/shared-contract changes, after 87 consolidation and applicable formal exit gates; focused runs may suffice for narrow test-only corrections with explicit historical NOT_RUN accounting. No routine full old recorder/04A.48 replay. Use at most eight parallel Python worker processes.
-3. Standing source design: reuse owning Core/Common directly where contract is identical; host code owns actual Excel/UI/interop policy. Avoid new trivial wrappers or duplicate algorithms. New production/test filenames/classes/functions/methods/controls use meaningful names without roadmap numbers; only planning/evidence/branch/commit/status retain batch labels. Preserve established statistical decisions, source identity, public worksheet API and real charts. Use proven chart-first lifecycle where reports and charts coexist, with consent before creation and safe movement/cleanup after writes; no speculative renderer redesign.
-4. Standing owner requirement: actual affected authored Help/MkDocs, tutorials/examples, method/option metadata and generated outputs, release/availability notes, code-to-doc crosswalk and actual same-batch checks. 72 completed the then-current reconciliation, not deferral; each new 83–88 batch must update affected Help/metadata, test architecture where relevant and the existing reconciliation/backlog. Preserve canonical LF/no BOM/original final-newline bytes; verify five generated checksum/SourceRevision occurrences across four outputs from actual committed canonical bytes, strict latest/versioned builds and generator checks as appropriate. No fabricated native screenshots or Office availability. Correct stale active Help tests only with verified current contracts and within the elected scope.
-5. One compact review delivery per elected batch/consolidated group: actual changes, complete patch/new files, pre/post images and blob/hash map, test/reference/diagnostic/docs receipts, feature report, exact member manifest/outer integrity and manual checklist. No binaries/full-repo or historical archives, secrets/workbook data, unrelated files, private book PDF or source copies from other worktrees. Preserve existing historical records; active code/test cleanup in 77–80 and 83–87 is not evidence-retention cleanup. Acknowledge actual blockers, incomplete verification and retained real failures; do not force all-green. No revival of Codex–Vibe lab, Hyper-V or broad verification campaign.
-6. Scope of native authority unchanged: MayRunNative=False; owner manual tests or separately explicit bounded native authorization only, and no Mac/Online/browser/WASM/release/publication inference. 81's product-wide native RefEdit confirmation requires actual owner/manual evidence or that separate authority. No new gates discharged by this plan.
-
-## G. Precedence and preservation
-
-Revision 2.34 authority at publication: the 13 December 2026 opening layer and synchronized Phase 05/07 indexes supersede earlier dated status/denominator statements; all prior technical and evidence restrictions retain their scope. The 07.11 addition does not authorize implementation or change any other batch dependency.
-
-Current authority: this Revision 2.33 status layer, synchronized Phase 04A index and later explicit owner decisions; actual verified live Git tree for source and status; checked-in notes and authenticated receipts; original 2.12 technical charter and retained historical text. The previously accepted bounded feature/maintenance corrections and new 83–88 planning scopes do not waive original scientific/native obligations. No automatic 04A.48 restart. Retain all original numbered rows/dependencies and frozen history, adding only named scope/dependency changes above. If live repository differs from the delivered snapshot, reconcile non-destructively; do not overwrite owner edits.
-
-Revision 2.30 retained the supplied historical appendix byte-for-byte (118,200 bytes; SHA-256 `4c35c96414a0c7d64f1477d6f0d6a863723615426d81f29f989cf0329ca88e04`; inner historical content after marker: 118,076 bytes, SHA-256 `d7fca6b723fe8c7872cf009e30c0518297d906f3475c67410d673499019b5ce6`). Its earlier 2.27 identity statement is historical: the supplied snapshot already contained owner checkmark changes and the inserted 76 row. At the owner's explicit request, Revision 2.31 updates the actual detailed Phase 04A section, its enclosing numbered-roadmap heading and reading legend; the remainder of the appendix is byte-identical to Revision 2.30. The original full appendix remains available in the prior Revision 2.30 file (whole-file SHA-256 `31318ed38783d2258aed6219a984f0bb46c1f5fb90809050fdf99fc16feba3cb`) and supplied Revision 2.29 snapshot; original 2.12 charter and all historical evidence remain unchanged. The updated index contains exactly 233 unique IDs (226 originals plus 76–82), of which 82 are Phase 04A. The historical summaries within the index remain explicitly labeled as superseded. No historical checkmark constitutes native, scientific-golden or release acceptance. Only the named MW/KS supersessions, Grubbs first-observation fix, 77–82 maintenance scopes and added prerequisites apply prospectively; the original 74 obligations remain. No new implementation, test execution, Git action or acceptance is claimed by this index synchronization.
-
-Revision 2.32 preserves the supplied Revision 2.31 source (SHA-256 `c61786705827e95a64a9e8471b50d4a399c776bcf5e0523161e238449a9b1e54`) as the prior authority. Within its historical appendix, only the numbered-roadmap heading/reading legend and the Phase 04A index status, new rows and named sequencing/exit dependencies are refreshed. All other historical phase rows and original obligations remain intact. The new index has exactly 238 unique numbered IDs, of which 87 are Phase 04A; completed numerator remains unchanged. Prior revision counts and dated historical statements retain their original meaning. The 4 December test-audit source and complete private evidence remain separately retained. No fresh test execution, Git action, implementation or acceptance is claimed by this planning revision. Revision 2.33 derives from the exact latest delivered84 postimage identified in Section A, refreshes the current Section A/D/F/G and detailed index, adds88 and its named dependencies, and preserves the other phase rows and original historical evidence. See the final change log for the new identity census.
-
----
-
-# Historical Revision 2.27 — appendix as supplied in Revision 2.28 (historical status; see identity qualification above)
-
-# BESHStatNG — Cross-platform development master plan
-
-**Revision 2.27 · 16 November 2026 · Phase 04A.48 restricted source-owner review v2 (NOT_READY)**
-
-**Current-status authority.** This new revision updates the execution and review handoff **without changing the 226-batch roadmap, its original Revision 2.12 detailed charter, or the historical Revision 2.26 text retained below**. Superseded statuses inside that retained history (including older accepted-batch totals, former Phase 04A handoffs and references to 04A.43/04A.47 as pending) are **historical statements, not current instructions**. The latest position is that **04A.01–04A.47 are owner-accepted** and their 04A.47 acceptance addendum is integrated locally; **04A.48 is in progress and NOT_READY, not accepted or merged; 04A.49 is NOT AUTHORIZED**. Publication and review of a 04A.48 evidence checkpoint do not constitute approval of its remaining proposals.
-
-**Architecture and restrictions remain unchanged:** two Excel hosts, one statistical engine: `BESHStat.Core` and `BESHStat.Excel.Common` (`netstandard2.0`), Windows `BESHStatNG` Excel-DNA (`net48`) retaining COM/WinForms/RefEdit/chart rendering, and the future `BESHStat.OfficeAddin` Office.js/WASM host. A source inventory, Common/Core delegation, fake-host test or frozen same-Core comparison is **not** a native Excel tour, independent R/statistical golden, Office/Mac implementation or scientific correction authorization.
-
-## A. Current roadmap status — authoritative for this revision
-
-| Measure | Current status |
-|---|---:|
-| Original numbered roadmap batches | **226** (unchanged) |
-| Numbered batches outside Phase 04A | **151**: 40 accepted, 111 not accepted |
-| Phase 04A numbered batches | **75** |
-| Phase 04A owner-accepted | **47/75** (`04A.01–04A.47`; acceptance scope only) |
-| Phase 04A remaining | **28** (`04A.48` plus `04A.49–04A.75`) |
-| All owner-accepted batches | **87/226** (40 from Phases 00–04 and 47 from 04A) |
-| All batches not yet accepted | **139/226** (including 04A.48 in progress) |
-| Current batch | **04A.48 — `NOT_READY_04A48_RESTRICTED_EXIT_REVIEW`** |
-| Immediate continuation | 04A.48 same-branch, source-owner/equivalence evidence; proposed v3 continuation **not yet executed** |
-| Downstream authority | `04A49_NOT_AUTHORIZED`; no release/retention cleanup authorization |
-
-**Acceptance versus merge.** The most recent reported local `main`/`codex/04A-48`/merge-base is `3d3b0406fbd27fb7485a7268c0f225c25bad5ca3`, the bounded four-path 04A.47 acceptance/plan integration commit (fast-forward only). 04A.47 safe software was accepted with restrictions and the later authenticated recovered-SPC23 successor; 04A.48 itself has **no commit, merge or push**. The owner-machine receipt reports empty stage, `git diff --check` exit 0, and unchanged index SHA-256 `e97572529a96506b558858488f7eeb300338b142e3ccaa8802032869ea081618`. The living-plan working-tree edit and untracked versioned 04A.48 audit files are not a release. These Git findings are reported from the owner-local evidence; reverify live Git on entry to any further Codex run.
-
-### Accepted Phase 04A software progression and non-discharges
-
-| Batch(s) | Owner-accepted software scope | Boundaries that remain |
-|---|---|---|
-| **04A.01–04A.37** | Earlier Windows method census, portable statistical/report input, graphics/geometry, SPC, PSM, survival, multivariate and Windows adapter migrations | Original scientific/native control and defect obligations continue |
-| **04A.38** | W2/W3/overall accepted and merged; 704/704 historical, 726/726 current and 303/303 supporting *04A.38-specific* software identities closed; 268 UDF exports and 29,424 frozen comparisons/configuration preserved | This does **not** close the distinct original 04A.48 source census, C2 or 1,514 original obligations |
-| **04A.39–04A.41** | UDF/source provenance and original issue-register review; regression/mixed/survival; statistics/contingency/agreement/assumptions | Investigations and restricted dispositions do not authorize dormant native/scientific fixes |
-| **04A.42–04A.44** | Multivariate/PSM/plot sources; model-handle/cache seams; portable settings, Help, faults and progress policies | Workbook/session/cache and Windows updater/native boundaries remain host-owned |
-| **04A.45** | Safe Windows/COM risk harness and software evidence | `MayRunNative=False`; no validated Excel HWND/PID/loaded-XLL identity or independent native approval |
-| **04A.46** | Test-only safe GUI-wiring projections and fake-host evidence | Native controls, form activation and actual event/RefEdit operations untested |
-| **04A.47** | Test-only long-running GUI-state/wiring; 101 source-derived methods and 141 new managed tests; post-recovery SPC23 evidence accepted by owner | No live Excel/native test; inherited failures preserved, no scientific approval |
-| **04A.48** | **NOT ACCEPTED.** v1 restricted exit register and v2 complete per-ID proposal inventories delivered; independent review recommends accepting v2 **as an evidence-completeness checkpoint only**, not migration exit | Unreviewed portable routines, missing full-file authority, original controls, native tour and C2 remain open |
-
-## B. Phase 04A.48 — current source-exit register
-
-**Original Revision 2.12 charter:** full Windows extraction/retained-defect/obligation exit must compare the per-method source ledger, actual Core/Common API ownership, reference outputs, UDF/GUI parity and retained COM/WinForms-only files. It requires no unreviewed portable Windows routines; any exception needs exact owner disposition. This charter remains controlling even though portions of earlier 04A software were accepted.
-
-### B1. Distinct source-review universes
-
-The accepted 04A.48 v1 source census enumerates **3,866 original historical source identities** and **14,302 current Core/Common/Windows declarations** (4,029 Windows; 10,273 Core/Common, including accessors/lambdas/initializers). These are source declaration identities, **not** 14,302 independently executed GUI methods or 14,302 original defects.
-
-The **original-member** reconciliation is:
-
-| Crosswalk class | Original IDs | Status |
-|---|---:|---|
-| Exact signature | 3,627 | Recorded crosswalk match; not an independent native/scientific approval |
-| Unique original body match | 78 | Recorded source match, qualifying ownership as the underlying evidence supports |
-| Unmapped | **53** | Per-ID semantic and owner decision OPEN |
-| Ambiguous | **61** | Per-ID semantic and owner decision OPEN |
-| Changed signature | **35** | Per-ID equivalence/owner decision OPEN |
-| Header-only candidate | **12** | No automatic equivalence; per-ID semantic and owner decision OPEN |
-| **Total** | **3,866** | **161 explicitly unresolved originals** (53+61+35+12) |
-
-The **current portable Windows** candidate inventory is distinct: **1,111/1,111** source records match the 4,029-declaration Windows census, with source path, body/signature/hash and candidates for typed/compiled call binding. It is **not** 1,111 verified migrations. Composition: Graphics **553**, UI **251**, ExcelUDFs **152**, DM **125**, RegModels **27**, Update **2**, Help **1**. The v2 proposals are **791** `PORTABLE_EXTRACTION_REQUIRED_OWNER_DECISION`, **163** `UNRESOLVED_NEEDS_EVIDENCE`, and **157** `RETAINED_PORTABLE_EXCEPTION_AWAITING_OWNER_APPROVAL`. **All 1,111 proposals remain individually open; zero were approved as a blanket extraction or exception.** The 161 historical and 1,111 current counts describe *different populations*, not 1,272 distinct routines that can be summed into a new implementation census.
-
-**What v2 actually resolved:** v1 explicitly listed only 149 original decisions; the v2 addendum restored the **12 header-only** entries and added completeness tests preventing omissions, invented/duplicated IDs and silent reclassification. The v2 records contain original/candidate source excerpts, hashes, caller/overload candidates and bounded header observations; they do **not** prove equivalence for unresolved members. The original v1 ZIP and receipt remain immutable.
-
-### B2. Missing original whole-file authority — bounded provenance limitation
-
-The exact frozen original **`BESHstatNG/src/UI/UiTwoInputRefedits.vb`** whole-file bytes are **NOT VERIFIED/NOT AVAILABLE**. Required full-file SHA-256:
-
-`a0723dd14664d79a2fd630533bb44f734eb5f726d4d0d4b6db978aea1296afcc`
-
-Two available later full-file copies in older review packages have SHA-256 `292827fbd8595dcbe1b1504b59d21866be7ad16c7c1b694c65bc8fab8ac15970`; **neither is the frozen original**. Of **31** relevant whole-source-file authorities, 12 match direct historical Git bytes, 18 match only a declared *in-memory CRLF analysis rendering* of historical Git text (not physical-byte recovery), and this one remains unverified. Frozen method excerpts do not establish missing class/closure context.
-
-This affects **one of the 161 historical IDs and 11 of the 1,111 current candidate IDs** (5 extraction proposals, 4 context gaps, 2 proposed exceptions). The other **160 historical IDs and 1,100 current candidates** can proceed on independent source evidence. **Do not demand repeated broad searches, fabricate/reconstruct an original, substitute a newer copy, waive the hash, claim equivalent native behavior, or classify all affected methods as host-only.** Keep the exact source exception open until a separate specific owner disposition is supported and approved; source-level progress on unrelated entries is permitted.
-
-### B3. Explicit non-equivalence and missing semantic proof
-
-The v2 bounded header tests support four GEE/MMRM default-property scenarios and narrow `Row`/`YesNo` helper behavior only. They **do not** establish full request/instance/UI behavior, actual host wiring or scientific equivalence. Retain at least these candidate differences:
-
-- `Clamp` may canonicalize a noncanonical NaN bit pattern; finite-case equivalence does not establish all-bit equivalence.
-- `MaxFiniteAbs` original null-array path returns NaN, whereas the current lookalike throws `NullReferenceException`; no original non-null loop or predicate equivalence is thereby proved.
-- `ChartTypeText` changes visible labels/descriptions; outputs must not be treated as equal by name alone.
-- Different `getDataMultipleGroups` candidates use different RefEdit controls, workbook/selection sources and owner contexts (`Ui82x2` versus `Ui3XYZplot`); this is not a valid cross-owner match.
-- SPC phase/text and other apparently matching helpers may still differ in closure, caller, field, workbook or UI lifecycle context.
-
-The separate Roslyn source selection covers **1,529 declarations**, with **four retained setup/My diagnostics**; it is *not* a fully successful shipping build. Source-level typed calls and similar headers do not alone prove whole-body delegation, exact overload, error timing or original native controls.
-
-### B4. Original issue and control register (no discharge)
-
-All **1,169** original canonical issues carry source/owner/evidence-backed *proposed* `RETAINED_RESTRICTED` dispositions; none is a blanket waiver or an actual original scientific/native completion. All **1,514** original obligations, **802** restricted controls and **2,967** mappings are preserved; **zero original controls/obligations are discharged**. These populations overlap and are not additive. Prior original-source/scientific/privacy failures, historical drifts, the orphan PSM interrupt, dormant LM/C09/C11/C12 fixes, survival/SPC/PSM/graphics/locale/row-identity issues and native constraints retain their original evidence and re-review triggers.
-
-## C. Verification evidence — distinguish fresh, inherited and not run
-
-| Evidence family | Most recent recorded status | Qualification |
-|---|---|---|
-| Phase 04A.48 v2 source/register audits | **47 PASS** (21 earlier + 26 new) | Executed on owner machine, independently reviewed by reported individual outcomes; NOT an extra 47 managed Windows identities |
-| Bounded source helper observations | **186** across Invariant/en-US/sk-SK; **93 asserted** and 93 observational | No live forms, Excel/COM, renderer or independent scientific golden |
-| Managed full Debug | **21,881 PASS / 14 inherited FAIL** | Last full campaign v1; v2 **inherited/receipt-verified, NOT_RERUN** |
-| Managed targeted Release | **15,885 PASS / 10 inherited FAIL** | Previously executed selected tests; v2 **inherited/receipt-verified, NOT_RERUN**; full Release **NOT_RUN** |
-| Excel-DNA UDF exports | **268 per configuration** | Accepted compiled/ABI metadata inherited and verified; no new registration/Excel launch |
-| Frozen compatibility | **29,424 exact cases/configuration** = 28,966 original + 458 separately approved late supplement | Preserved as inherited/receipt-verified, not newly recaptured and not statistical goldens |
-| Focused original Python | **SPC23 PASS / SPC24 inherited FAIL / 04A.05 PASS** | Fresh focused owner-local tests in v2; 04A.05's earlier accepted47 v2 FAIL and original missing-file ERRORs remain historical |
-| Full Python 956-parent campaign | **NOT_RERUN in 04A.48 v1/v2** | Latest actually executed full run from 04A.47 recovery v2: **833 PASS / 112 FAIL / 11 ERROR**, including source-scope 04A.05 FAIL at that time; no invented new composite total |
-| Node / Office tests | **916 PASS, inherited NOT_RERUN** | No new JS/Office host product edit |
-| Strict/profile/MkDocs | Earlier **1 / 1 / 0** | Inherited, first two nonpassing; no current green gate claim |
-| Native Excel/COM/UIA/RefEdit | **NOT_RUN** | Actual HWND/PID/XLL identity, loader, registration and manual tour NOT_VERIFIED; independent approval NOT_GRANTED |
-| Independent R/statistical golden | **NOT_GOLDEN** | Same-Core compatibility and fake-host fixtures are not independent inferential reference validation |
-
-**SPC23 historical chronology:** original `evidence/04A23/multivariate-spc-same-core-comparisons-v1.json` was temporarily unavailable for the 04A.47 v1 review; owner accepted 04A.47 safe software with an explicit evidence-loss exception; authentic original (57,758,738 bytes; SHA-256 `7f20addb9177a48e95b81330aa55acccde4bb6ed8b808cdbad42e09f2b790643`) was later recovered and owner-accepted in v2. After a bounded additional 04A.47 owner-authorized local integration, the file is **tracked in the local Git history at current main**; it remains excluded from the *public review ZIP*. Previous v1 missing-file errors, v2 Python 04A.05 `.gitignore` FAIL and the owner acceptance-with-loss remain authentic chronological evidence, not deleted or retrospectively relabeled. A remote push or owner-independent remote checkout is not asserted.
-
-## D. Evidence preservation, publication and Git control
-
-| Publication artifact | Exact byte count | SHA-256 |
-|---|---:|---|
-| 04A.48 original v1 restricted exit ZIP | 8,832,443 | `5bdb7f9cef980b0ac0a07930c2dde9d932998d90b06b835760ca1aaa88096da4` |
-| v1 separate external receipt | 86,725 | `16da633d84dc528908dc39a0d58c8d6c71869a2c18e454c816dc27799c89d243` |
-| **04A.48 v2 source-owner successor ZIP** | **10,374,512** | `711c1588284498b87987d95b61a40ffa490aff4b0204210b0307561adb553d07` |
-| **v2 separate external receipt** | **122,979** | `dc2cb669d7d8be56645fc4c88ba9aca155234bd2ce0f6b95b5e83a64545e80f8` |
-
-The v2 publication was **independently authenticated**: **141 physical members / 140 indexed members**, all per-member SHA-256/size/CRC exact; all **95 v1 indexed payloads retained byte-identically**, original v1 index and receipt preserved as history, v2 standalone reader `PASS_EXTERNAL_AND_SEMANTIC` while preserving `NOT_READY`, and **all 51/51 adverse physical archive mutations independently replayed and rejected** (37 retained original controls plus 14 new). Both unchanged 04A.13/04A.14 privacy scanners were independently *neutrally* replayed on all 141 physical members with zero findings and synthetic positives/negative; owner-machine **136/135** Git candidate scans, supplementary tracked-SPC23 scans and owner private controls remain receipt-supported, not independently reexecuted against their private local set. Full historical repository privacy findings and older nonpass records remain unwaived; a clean derivative scan is not a waiver of original repository-scope deficiencies.
-
-Archive integrity and test-receipt authentication do not establish source-semantic approval, complete physical W3 preservation readback, native session identity or readiness. Preserve v1/v2 source files, original failed campaigns, hashes, immutable reference data, source pins and controlled retention boundaries. **No deletion, cache prune, evidence rewrite, old fixture rebaseline, or parent status relabeling** is authorized by this plan revision.
-
-## E. Exact next work and stopping conditions
-
-1. **Remain on Phase 04A.48.** Authenticate actual branch/index, the unchanged 04A.48 v1 and v2 archives/receipts, source snapshots, canonical register, and version precedence before new work. The prepared *v3 same-branch source-owner continuation* is a proposal for further safe audit evidence; it has **not** been executed, committed or accepted. Do not auto-commit/merge/release 04A.48.
-2. **Progress source decisions on available originals.** Review the **160** original lineages outside the frozen-file limitation and the **1,100** current candidates outside it. For each, decide with source/typed-call/compiled semantic proof whether the method is fully delegated, genuinely Windows-only, still portable or requires an explicitly proposed exception. Keep a per-ID explanation, owner, source/input/output/row/locale/edge behavior, evidence tier and re-review trigger. A high-level proposed split alone is not a decision.
-3. **Retain the bounded `UiTwoInputRefedits` exception.** Continue the **one original + 11 current** affected records as `ORIGINAL_FULL_FILE_NOT_VERIFIED`; do not reconstruct the source, silently accept cross-owner/header similarities, or block unrelated audit work. A specific limited exception can be proposed, **not automatically approved**.
-4. **Treat actual extraction/correction as a separate permission boundary.** The v1/v2 deliverables are audits, not authority for the **791** proposed production extractions or **157** proposed retained exceptions. Any shipping change, numerical/locale/source-identity adjustment, disabled control activation, UI lifecycle correction or native experiment needs exact scope and separate owner approval, with authentic original-behavior evidence and compatibility checks appropriate to that change.
-5. **Revalidate proportionately after real changes.** Continue focused source/audit/Debug checks during substantial safe audit work; at the next genuine source freeze rerun the required full Debug campaign, selected Release/ABI/CIL, both-config 268-export and 29,424-case continuity, and privacy/report-reader controls. Full Python should be reported as fresh only when all 956 parents are actually rerun (at most six Python processes on owner hardware); no new baseline regeneration or unconditional full Release run. Test results and `NOT_RUN` labels must remain explicit.
-6. **Separate native and scientific authorization.** Original `AutoOpen→AutoUpdate` network/update conflict must be resolved before any proposed Excel start; then an independently approved, time-bounded native packet would need exact machine/Excel/version/bitness/workbook, process PID/start time, HWND/thread owner, loaded XLL/assembly identity (SHA/MVID), registration, operator/stop/recovery and expiry. **No such permission exists now**. Native launch, COM, UIA, RefEdit and manual chart/Excel tour stay prohibited. Scientific-golden and original-control discharges require their own independent evidence.
-7. **Exit only by owner decision on concrete evidence.** If all genuine portable Windows routines have either actually migrated or individually documented/approved exceptions and the original charter's remaining evidence is complete, issue an independent restricted-readiness dossier for owner review. Otherwise retain `NOT_READY_04A48_RESTRICTED_EXIT_REVIEW`. **Do not begin 04A.49** or claim Gate C2 complete by creating this status update.
-
-## F. Status hierarchy, preservation authority and unchanged roadmap
-
-**Precedence (newest current status first):** this Revision 2.27 current-status layer → independently reviewed 04A.48 v2 owner dossier/ZIP/receipt and v1 source census → 04A.47 acceptance-v3 and post-recovery evidence → historical Revision 2.26/2.25/merged 2.24 and earlier plan snapshots → original **Revision 2.12 detailed per-batch charter** and immutable method/source/control evidence for each individual technical requirement. Current live Git, verified at the time of action, remains authoritative for actual HEAD/index/tree. Where a later current-status note conflicts with an older dated *status*, use the later note; **never use status precedence to rewrite historical source bytes, original issue controls, per-batch methods, numeric fixtures or acceptance evidence**.
-
-**Historical source identity:** the entire preceding uploaded living-plan Revision 2.26 is retained **byte-for-byte** after the separator below, SHA-256 `06adc198d277ca2b681ea7a3cd3497b4733e504442d691a3d653344f5cccbd21`, **95,569 bytes**. The separate uploaded original detailed Revision 2.12 remains SHA-256 `3b998b5f004a071d4ce797ee51903773616c42053e594ee419ddb12ea739eed7`, **209,612 bytes**. The complete 226-ID roadmap in the retained living plan must remain intact; no batch has been inserted, deleted, renumbered or silently designated as new production functionality. The 04A.38–04A.47 checkmarks or absent checkmarks in the *historical table* are no longer authoritative for current acceptance; use Section A above for current accepted scope.
-
-**Binding gates:** `P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN; MayRunNative=False; 04A49_NOT_AUTHORIZED`.
-
----
-
-# Historical living-plan Revision 2.26 — exact retained source (superseded as to current status)
-
-# Additive restricted source-exit review successor
-
-**Revision2.26 - 16 November2026 -04A48 restricted exit review in progress;no original native/scientific discharge**
-
-Accepted47 software/payload-tracking authority and finite local47 integration are preserved in the exact2.25 snapshot and acceptance-v3 records. Current48 source census and proposed1169-issue register retain all1514 obligations/802 controls/2967 mappings. Source ownership ambiguities and unreviewed portable candidates are explicit blockers, not omitted methods or native waivers. Consolidated verification is pending at this freeze. The original2.12 charter and all226 roadmap IDs remain verbatim below. No04A48 commit/merge, native tour, dormant correction, C2 approval or04A49 work is authorized.
-
-P=NO;N1=NO GO;N2=NO;C2=UNMET;C3=UNAPPROVED;NOT_GOLDEN;04A49_NOT_AUTHORIZED.
-
-## Historical exactRevision2.25
-
-# Additive owner-authority successor
-
-**Revision 2.25 - 16 November 2026 - 04A47 post-recovery SAFE SOFTWARE accepted and integrated; restricted04A48 exit review authorized**
-
-Actual owner-integrated main is `01706b1c52c5af52f5a939c9c9b714e877da1223`, directly after accepted46. The owner accepts the v2 software deliverable with all historical failures and now approves existing Git tracking of the original SPC23 payload. Its prior loss, untracked recovery and source-scope FAIL remain dated history. See the append-only47 acceptance-v3 record. Exact merged2.24 bytes are frozen separately. All226 original roadmap IDs and detailed2.12 charter remain unchanged below. No native/scientific correction, original-control discharge, C2 approval, release or04A49 authority follows.04A48 itself remains uncommitted/unmerged until owner review.
-
-P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN;04A49_NOT_AUTHORIZED.
-
-## Historical merged Revision2.24 (exact bytes retained below)
-
-# BESHStatNG — Cross-platform development master plan
-
-**Revision 2.24 · 16 November 2026 · 04A.46 safe software milestone accepted/merged; 04A.47 safe long-running GUI wiring in progress**
-**Current owner authority:** Authenticated accepted46 merged main `8a8d4ee21f41f1a53072308d4a01faa0b20fdd5a`, direct child of `ebc4a3e9df41ef8588aa7f6b25363f6d044c41a7`. Owner authorizes04A.47 SAFE SOFTWARE ONLY. All shipping handlers/designers/Core/Common remain unchanged; no deferred scientific/native activation. Live Excel/COM/UIA/RefEdit NOT_RUN; actual HWND/PID/loaded XLL NOT_VERIFIED; Windows/COM risk NOT_APPROVED; MayRunNative=False. AutoOpen/AutoUpdate conflict remains unresolved before any future launch. No original-control discharge or04A.48 authorization. All226 IDs and immutable2.12/2.23 chronology retained.
-
-**Historical Revision2.23 entry (retained verbatim below):**
-
-**Revision 2.23 · 16 November 2026 · 04A.45 safe software milestone accepted/merged; 04A.46 safe GUI wiring in progress**
-**Current owner authority:** Authenticated accepted45 merged main `ebc4a3e9df41ef8588aa7f6b25363f6d044c41a7`, direct child of `350ffbc0924b09199249316a3ee2f31bc3dd98e8`. Owner authorizes04A.46 SAFE GUI-WIRING SOFTWARE WORK ONLY. Production behavior is unchanged. The45 Windows/COM packet remains NOT_APPROVED; actual HWND/PID/loaded XLL NOT_VERIFIED; live Excel/COM/UIA/RefEdit NOT_RUN. No native-control discharge or04A.47 authorization. All226 original IDs and immutable2.12/2.22 charters retained. Acceptance45 covers the safe software milestone only,not its native gate.
-
-**Historical Revision2.22 entry (retained verbatim below):**
-
-**Revision 2.22 · 16 November 2026 · 04A.44 owner-accepted/merged; 04A.45 safe harness in progress**
-**Current owner authority:** Accepted44 merged main independently authenticated at `350ffbc0924b09199249316a3ee2f31bc3dd98e8`, direct child of `243b6dcd654767ffedb8fe3643b310c0c56cd6ac`. Owner authorizes04A.45 SAFE HARNESS DEVELOPMENT only. No live Excel/COM/UIA/RefEdit observation or XLL packaging is authorized. Independent exact Windows/COM risk decision remains NOT_APPROVED; N1=NO GO; N2=NO.04A.46 is not authorized. Exact Revision2.21 and all226 original roadmap IDs are preserved.
-
-**Historical Revision2.21 entry (retained verbatim below):**
-
-**Revision 2.21 · 15 November 2026 · 04A.43 owner-accepted/merged; 04A.44 in progress**
-**Current owner authority (04A.44 entry):** Owner accepted04A.43 with documented restrictions and authorized04A.44 only. Verified merged main `243b6dcd654767ffedb8fe3643b310c0c56cd6ac` is the direct child of `3955a6e9142256df6bc1fd53a924010c58367b51`. **04A.44 IN_PROGRESS**, not accepted/merged; **04A45_NOT_AUTHORIZED**. Portable settings/number/fault/progress decisions preserve Windows store,UI,Help/updater actions and every scientific/native/cache restriction. Exact2.20 snapshot and all226 original IDs retained.
-
-**Historical Revision2.20 entry (retained):** Owner explicitly accepted04A.42 with documented restrictions and authorized04A.43 only. Actual merged main `3955a6e9142256df6bc1fd53a924010c58367b51` is the direct child of `1df856c47f2342e26de1115f1621722b7c0ac23e`; accepted42 source/compiled metadata/delivery and protected raw evidence are authenticated. **04A.43 IN_PROGRESS**, not accepted or merged; **04A44_NOT_AUTHORIZED**. Portable handle metadata/pure decisions and behavior-preserving Windows predicate delegation do not activate workbook/native/session hooks,cache eviction,scientific corrections,Office handles or original-control discharge. Exact Revision2.19 and all226 original batch identities remain preserved.
-
-**Historical Revision2.19 entry (retained for chronology):** Owner formally accepted04A.41 with documented restrictions and authorized04A.42 only. Clean merged main `1df856c47f2342e26de1115f1621722b7c0ac23e` is authenticated as the direct child of `c6c22dbc59d6dfc61ed64f6413d8c81e7102e1dc`; accepted41 source/compiled exports/external receipt and protected40/41 raw evidence are pinned. **04A.42 IN_PROGRESS**, not accepted or merged; **04A43_NOT_AUTHORIZED**. Model-cache lifecycle/scientific/native corrections and original gate discharges remain separately restricted. Exact Revision2.18 and all226 batch identities are retained.
-
-**Historical Revision2.18 entry (retained for chronology):** The owner explicitly accepted04A.40 with its documented restrictions and authorized04A.41 only. Actual clean merged main `c6c22dbc59d6dfc61ed64f6413d8c81e7102e1dc` is the direct child of `bba848305c2c46ff3fc835a1132522ebfec59514`; the accepted40 final witness, exact raw preservation boundary and sanitized successors are authenticated. **04A.41 IN_PROGRESS**, not accepted or merged; **04A.42_NOT_AUTHORIZED**. No scientific/native correction, historical waiver, staging, commit, merge or release authority follows. The original226 batch identities and deferred-defect charter remain binding. Exact Revision2.17 is retained separately.
-
-**Historical Revision2.17 entry (retained for chronology):**  Owner accepted04A.39 and its limited physical-derivative publication gate, then committed/merged39 at `f2eb060c9c422c1fec4e82989d07907dbd4b9337`. Updated main `bba848305c2c46ff3fc835a1132522ebfec59514` is its direct child, containing only the previously observed BuildDate metadata update. Actual39 source, canonical register and final witness are authenticated;1352 historical source pins remain exact and the one owner BuildDate transition is explicitly recorded. **04A.40 IN_PROGRESS**, not accepted;04A.41 is unauthorized. Repository privacy FAILs, W3 ERRORs and scientific/native gates remain unwaived. Exact Revision2.15 is retained separately.
-
-**Historical Revision2.15 state (retained for chronology):** Official batches **00.01–04.07 and04A.01–04A.38 accepted**. Owner accepted04A.38 W2 on13 November2026, qualified W3 software and overall04A.38 on14 November2026. **04A.38 merged main independently verified at `22da2214da6bb1cad4f2934d0b36276324a1432f`**, direct child of W3 baseline `ba1636f5356ac761509c2cfa16fc66b92430935d`. All1350 source paths exist in that commit;1113 exact Git byte hashes and237 owner-authorized newline-only differences (live1311 exact/39 newline-only). **04A.39 IN_PROGRESS**, on `codex/04A-39`, not accepted. No04A.40 authority follows. The exact previous living plan is retained as `BESHStatNG_CrossPlatform_MasterPlan2.14.md`.
-
-| Roadmap measure | Count |
-|---|---:|
-| All numbered batches | **226** |
-| Accepted (Phases 00–04: 40; Phase 04A: 43) | **83** |
-| Not yet accepted (including in-progress 04A.44) | **143** |
-| Phase 04A accepted / total | **43 / 75** |
-| Phase 04A not yet accepted | **32** |
-
-**Historical Revision2.14 verification boundary (superseded by current entry above; preserved for chronology).** Acceptance and merges through 04A.37 are **owner-reported**, not a fresh independent live-Git checkout. The latest independently inspected **uploaded derivative packages** are `BESHStatNG_04A38_ACTIVE_20261112-133023.zip` (recovered from binary volumes) and `BESHStatNG_04A38_REFERENCE_20261112-133023.zip`, with the v12 sealed owner review and final post-seal addendum v2. Their contents and archived frozen compatibility comparisons were independently reviewed; Windows builds/tests, live Git and excluded private files are supported by Codex receipts rather than independently rerun or rehashed here. The v12 Codex receipts identify `codex/04A-38` and pinned HEAD/`main`/merge-base `ba1636f5356ac761509c2cfa16fc66b92430935d`, with an empty staged index, no commit and `git diff --check` exit 0. Every subsequent Codex continuation must authenticate the actual live branch, source, preservation and sealed reference before editing.
-
-**Binding restrictions (unchanged):** `P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN; 04A39_IN_PROGRESS`. Gate B was accepted with E1–E7 exceptions; Gate C with recorded exceptions. No new native-control releases, original-obligation discharges, scientific-golden promotions, Office/Mac parity follow from software-extraction progress. The04A.39 prerequisite is satisfied by the separate owner acceptances and verified merge above; native/scientific gates remain unchanged.
-
-## 1. Direction, authority and scope
-
-**Architecture:** *two Excel hosts, one statistical engine*. `BESHStat.Core` (`netstandard2.0`) owns statistical methods and portable numerical/plot geometry. `BESHStat.Excel.Common` (`netstandard2.0`) owns typed input, orchestration/request/result/presentation contracts, capabilities, and host-neutral policies. `BESHStatNG` (Excel-DNA, .NET Framework 4.8) owns Windows Ribbon/WinForms, RefEdit, Excel COM, native charting and MSI. `BESHStat.OfficeAddin` (Office.js/Blazor WASM) is the future Excel Online/Mac/Windows Office add-in; `BESHStat.WasmSmoke` remains an independent prototype/testbed.
-
-**Authoritative boundaries:**
-- `BESHStatNG_Help_MkDocs/docs/_meta/methods.yml` — authored analysis names, categories, Help routes and navigation. Generated metadata must reconcile with it.
-- `BESHstatNG/Resources/RibbonXML.xml` — deployed Windows Ribbon declarations, **not** evidence of available Office execution.
-- Common typed handlers plus host capability checks — actual executable Office availability. In the accepted Office host, ANOVA/KW are the implemented runnable workflow; disabled catalog entries are not supported features.
-- Excel-DNA `<ExcelFunction>` declarations — canonical UDF export inventory (268 at the accepted inventory), not a promise that all can be exposed as Office Custom Functions.
-- Immutable `docs/architecture/` dossiers, `evidence/04A*/` manifests and original-control ledgers — detailed historical provenance. This living plan is not their substitute.
-
-**Never:** reimplement Core statistics in JavaScript/GUI/UDF wrappers, fabricate worksheet row identities, silently change accepted numerical defaults, release native/COM operations without evidence, or treat host-free compatibility tests as independent R/scientific validation. Source and statistical semantics should converge across GUI/UDF/Office only via separately authorized, tested corrections.
-
-**Help and documentation change control:** Update affected `methods.yml` entries, Help/MkDocs pages, versioned routes, examples, generated metadata and capability text **in the same batch when user-visible behavior changes**. 04A.72 closes earlier backlog; it does not excuse documentation omissions in later batches. Version-first Help resolution with latest fallback remains mandatory.
-
-**Future LibreOffice/Calc** is an out-of-scope feasibility track. Keep portable Core/Common boundaries reusable; no current Python-UNO/.NET bridge, new batch or support claim.
-
-## 2. Accepted implementation and current handoff
-
-| Area | Accepted delivery | Continuing boundary |
-|---|---|---|
-| 00–01 | Catalog/registry and typed Excel range/cell, provenance, grouped/model/multivariate parsers; bounded acquisition | Stable IDs; locale, dates, errors, blanks, physical source coordinates and quotas |
-| 02 | Semantic `OutputDocument`, p-value/formatting policy, ordered placement, safe write outcomes and capability/fallback | No silent overwrite, invented numerical display, or false write success |
-| 03 | Shared settings, logging/diagnostics, Help/version/availability, progress/cancellation, lifecycle leases | Gate B E1–E7, privacy, source freshness and truthful cancellation |
-| 04.01–04.07 | Production Office task pane, workbook bridge, catalog/navigation, live ANOVA/KW, reusable editors, output controls, settings, Help and Ribbon | Unsupported methods remain disabled; real export and Mac parity not yet delivered |
-| 04A.01–04A.28 | Windows migration inventory, analyses, model/UDF input groundwork, SPC/PSM/multivariate/report/output integration | Original numerical/native issues and control restrictions remain in force |
-| 04A.29–04A.33 | Graphics audit; portable ROC/Q–Q, Box/Histogram/Violin, XYZ/ScatterMatrix/3D geometry and Windows consumers | Old numerical engines, legacy quirks and COM rendering ownership preserved |
-| **04A.34** | 17 specialty graphics families; 768 historical IDs and 764 pre-existing current identities reconciled; **zero OPEN member blockers** | Host-only and reserved members remain explicitly classified; native chart evidence not run |
-| **04A.35** | Multiple-comparison CI, agreement references and Love series; 34 dispositions and three earlier reservations reconciled, **zero OPEN** | Original Love/native/scientific candidates stay restricted; no R/native run |
-| **04A.36** | Accepted/merged: portable KM/Cox survival and univariate/multivariate SPC plotting payloads, with Windows consumption and documentation | Original statistical algorithms and native Excel/COM rendering/gates unchanged |
-| **04A.37** | Accepted/merged after bounded late archived-entry coverage correction: portable PCA, factor, clustering and correspondence-analysis plot geometry/metadata | Original evidence/provenance protected; no native chart or scientific-golden promotion |
-| Separate maintenance | Test rationalization branch accepted: five canonical SPC test source pairs still run 47 cases per runtime; isolated test runner | Not a numbered batch and not a waiver for failed historical tests |
-
-**Earlier accepted validation reference (04A.35, historical):** Debug **20,374 PASS / 14 FAIL**, Release **20,374 PASS / 14 FAIL**, each with 48 new raw passing cases; Node **916 PASS**; Python **813 PASS / 132 FAIL / 11 ERROR**; new 04A.35 packet audits **32 PASS**. Strict/profile both exited **1** (gates still unmet); strict MkDocs exited **0**. Corrected, pre-edit **4,480-row V2 compatibility fixtures matched in both managed configurations**. The earlier invalid fixture and concurrent Framework deadline failures remain recorded rather than silently replaced; the complete final serial Framework rerun passed except for the nine inherited Framework failures. These are Codex Windows execution receipts, except the new audits and published source/manifest checks independently reviewed by ChatGPT. Live Excel/COM/UIA/RefEdit, independent R oracle, manual Office/Mac, signing and deployment were **NOT_RUN**. All comparisons remain `NOT_GOLDEN`.
-
-### 04A.38 — retained historical v12 status (superseded; exact Revision2.14 preserved)
-
-| Reconciliation universe | v11 supported | v12 supported | v12 OPEN |
-|---|---:|---:|---:|
-| Historical behavioral bodies | 402 / 704 | **435 / 704** | **269** |
-| Current Windows behavioral bodies | 432 / 726 | **465 / 726** | **261** |
-| Distinct support declarations | 250 / 303 | **252 / 303** | **51** |
-
-**What changed in v12:** 33 new historical/current closures (**26 native parent methods and seven separately indexed callbacks**) and two support closures (`MultipleCorrespondenceHandle`, `DiscriminantHandle`). The focused work covered multivariate/CA/MCA/DA report preparation and typed categorical/vector import, moving five reusable method bodies to `BESHStat.Excel.Common` while retaining compiled Windows consumers and native host/session/callback boundaries. Whole-body, callback, branch/inline and original/current identity ledgers retain the complete 704/726/303 universes and their exact OPEN complements; one portable helper call alone does not discharge a parent. Recorded fragment coverage is **10,457/20,683 original** and **6,086/14,732 current**. Additional fragment/container obligations remain OPEN.
-
-**v12 validation receipts (Codex Windows execution; uploaded results independently reconciled, not rerun):** one full Debug managed run **20,834 PASS / 14 inherited FAIL** (**31 new PASS**); Python **830 PASS / 113 FAIL / 13 ERROR** across **956 parent tests**, with separate nonpass subtest/event totals **181 FAIL / 13 ERROR**; Node **916 PASS**; strict/profile/MkDocs exit codes **1 / 1 / 0** (not an all-green gate). Debug and Release compiled, **268 Excel-DNA exports** retained, and archived current-only compatibility matched **29,424 results per configuration**: **28,966 PRE_EDIT_FROZEN** plus **458 separately authorized `LATE_ARCHIVED_ENTRY_SUPPLEMENT`** cases (A–G). The full and selected Release **unit-test** suites were **`NOT_RUN_OWNER_PREFERENCE`**; mandatory Release compilation/ABI/CIL/compatibility checks still applied. These are behavioral compatibility checks, **not independent statistical validation** or native Excel/Office/Mac verification.
-
-**Unresolved evidence and preservation:** 14 inherited managed failures, two historical privacy JSON **ERROR** parents (their earlier FAIL histories remain), source-pin failures, the unordered-SPC error and one newly observed failing Python subtest event are neither repaired nor waived. V12 reports **8,801 private pins** (5,661 inherited + 3,140 added), **45 retained physical archives**, 278 lineage pins, 100 protected mixed-model captures, 16 owner documents and 41 original UDF snapshots. The 4,213,129,746-byte interrupted v9 JSON and historical ignored `TestResults` (~138 GB reported) remain protected; the latter must not be bulk-traversed or deleted. The private files and current live Git were verified by Windows preservation receipts, not rehashed in the uploaded derivative review. Preserve all prior failures, post-seal corrections, authentic original source/reference captures and the distinction between pre-edit and late captures.
-
-**Historical Revision2.14 immediate work:04A.38 continuation-v13 (W2 only; superseded).** Authenticate the final v12 `owner-review.md`, `continuation-v12-postseal-handover-addendum-v2.md`, final post-publication, source/closure/fragment, private-reader and Git receipts first. The grounded next 24 canonical OPEN historical identities comprise **14 Discriminant Analysis** method/helper identities followed by **10 PlotData UDF** method/helper/callback identities (including two separately identified lambdas); see `continuation-v12/remaining-work-queue-v1.json` and the prepared `BESHStatNG_04A38_W2_Continuation_v13_Codex_Prompt.md` for full source IDs. Finish genuine executable dependencies and preserve native Excel/COM and original/scientific semantics. Follow the owner-authorized efficient cadence: focused Debug tests after coherent packets, one full Debug campaign at source freeze, no routine Release unit suites, but Debug/Release compilation, CIL/ABI and frozen compatibility in both configurations, deterministic six-process Python validation, and one expensive privacy scan per checkpoint. No new original-reference capture, native/manual/R/scientific run, staging/commit/merge/push, W3, or 04A.39 without required authority. **Do not start W3 until all W2 identities and fragments actually close**; W3 then needs its comprehensive verification/readiness dossier and independent owner acceptance before 04A.39.
-
-## 3. Contract and host design (implementation rules)
-
-**Typed flow:** `Excel host adapter → source-identified range snapshot → Common parser/validation → typed analysis request/handler → Core fit/calculation → Common result + chart specs + output plan → host-specific writer/renderer`.
-
-1. **Input.** Preserve `SpreadsheetRangeData`/range leases, physical row/column identities and `CoreDataTable` (do not invent a parallel table engine). Support scalar, vector, paired, grouped, categorical/contingency, formula/model, survival, longitudinal/mixed, matrix/classification, SPC, PSM and chart-source inputs through the accepted parsers. Document blanks/errors, date systems, locale, nonfinite values, orientation, missing and selection quotas. Pair values by the *defined* source/row contract, not accidental array offset.
-2. **Analyses.** Use stable string `AnalysisId`s, validated typed handlers and immutable option/execution context (alpha, seed, culture, source provenance). Return structured results with tables, diagnostics, warnings/faults, optional predictions/residuals, chart payloads and versioned metadata; don't signal errors only through exception text.
-3. **Output.** Reuse `OutputDocument`/`OutputPlan`, typed cells and ordered blocks (`Table`, `Text`, `Diagnostic`, `Chart`, etc.). Plan/inspect destinations before writes, require overwrite consent, reject stale sources, preserve numeric values separately from p-value display, and record partial/failed writes honestly. Unsupported new-workbook/chart/export capabilities remain disabled or have tested fallbacks.
-4. **Charts.** Core computes statistics/geometry; Common describes series, axes, labels, CI/reference lines, units, annotations and accessibility; Windows Excel chart/shape operations and resource lifetimes stay native. Phase 10 later renders the **same payloads** in Office (native charts or SVG/Canvas fallback). Plot extraction does not equal Mac chart availability.
-5. **UI, settings, Help.** Add future analyses via catalog-backed Blazor editor components and Common policies; maintain English/Slovak fallback, `Force English` default ON, stable versioned Help, scoped diagnostics and run correlation. Do not show demo readiness controls or synthetic functionality as production capability.
-6. **UDFs.** Preserve the 268 source-declared exports. Phase 11 validates an Office Custom Functions JS↔WASM bridge before migrating stateless, spill and model-handle categories. Respect result shape/error semantics, workbook-scoped handles, cache/recalc invalidation, memory limits and no unrelated workbook write from a Custom Function.
-7. **Lifecycle/security.** Preserve bounded tiled reads, source/output lease checks, cancellation truthfulness, permission checks, privacy-safe logging, HTTPS/CSP and workbook/worksheet disposal safety. Windows MSI/XLL packaging/signing remains a separate release track.
-
-## 4. Complete numbered roadmap (240 batches; Phase 05/07 indexes updated in Revision 2.34)
-
-**How to read:** Every original ID and dependency is retained. The rows below are a **concise execution index**, not new authority to broaden scope or activate a batch. Original detailed tests/manual smoke/source hints remain in Revision 2.12 and immutable batch dossiers. `Accepted` means owner acceptance of the explicitly reviewed scope, not scientific/native release. Risk labels are retained where present. **Revision 2.34 clarification:** the Phase 04A table retains its 88 original/added rows; the Phase 05 checkmarks record 05.07/05.08 owner acceptance, with 05.08 integration not yet independently confirmed. Phase 07 adds 07.11 only. The 13 December 2026 current status layer takes precedence over superseded historical status statements.
-### Phase 00 — Architecture locks and compatibility seam
-
-*All 8 numbered batches in this phase were owner-accepted.*
-
-| Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
+| ID | Deliverable | Depends on | Risk | Acceptance check |
 |---|---|---|---|---|
-| **00.01** **✓** | Stage 3.04 golden contract snapshots | 3.04 | Existing snapshot tests (developer reports passing) → Preserve numerical/output fixtures unchanged during 00.02A–B | Low |
-| **00.02** **✓** | Introduced stable `AnalysisIds`, `AnalysisDescriptor`, `AnalysisCatalog` and `AnalysisCatalogTests.vb`; two descriptors | 00.01 | Existing catalog uniqueness/type/legacy mapping tests (developer reports passing) → Do not redesign or reimplement; reconcile only public metadata | Medium |
-| **00.02A** **✓** | Validate methods.yml as the single authored catalog and reconcile method/Ribbon metadata. | 00.02 | YAML schema, 76 keys/slugs, 79 method Ribbon mappings, 84 XML button checks (5 commands excluded), action matching, nav refs, Bullet/Agreement regression tests → YAML is trusted canonical method metadata with **zero unexplained mismatches**; 00.02 APIs unchanged | Medium |
-| **00.02B** **✓** | Generate deterministic Common analysis metadata and documentation for all declared UDFs, with parser/coverage tests. | 00.02A | Existing 2 `analysisId` links, generated help URLs/labels, deterministic regeneration, 268 UDF exports→268 docs, four PSM examples, old/new flag compatibility → No hard-coded competing user labels/help URLs, no change to numerics/dispatch, all UDF declarations represented | Medium |
-| **00.03** **✓** | Build strongly typed handler registry and adapter | 00.02B | Wrong types, unknown IDs, registry dispatch, parity → Same result tables/metrics; no late binding | Medium |
-| **00.04** **✓** | Define typed result artifact envelope, faults and warnings | 00.03 | Result schema/serialization; null/error cases → All report artifacts preserved; typed access | Medium |
-| **00.05** **✓** | Audit/disposition transitional OfficeJs VB helpers | 00.04 | Golden old-new imports/writes; usage guard → Single authoritative Common input/output path; no regressions | Medium |
-| **00.06** **✓** | Create capabilities contract and preflight metadata | 00.03 | Capability fallbacks; unsupported destination → Unsupported actions rejected before execution | Low |
+| 08.01 | PCA and Hotelling tests | 01.08, 10.01 | Medium | Match eigenvalues, scores and loadings. Link plot points to source rows. |
+| 08.02 | Correspondence analysis (CA) and multiple CA | 08.01 | Medium | Preserve category levels, map coordinates and axis meanings. |
+| 08.03 | Hierarchical and k-means clustering | 08.01, 03.03 | High | Reproduce distance, linkage and seeded assignments, labels and dendrograms. |
+| 08.04 | Factor and discriminant analysis inputs | 08.01 | High | Validate rotation choices and class labels through shared model contracts. |
+| 08.05 | Diagnostics and plot labels | 08.02–08.04, 10.02 | High | Check scaling, label collisions and exported coordinates against reference cases. |
+| 08.06 | Factor extraction and rotation | 08.04 | High | Match rotation choices, factors and loading tables. |
+| 08.07 | Discriminant classification | 08.04 | High | Verify prior probabilities, scores, predicted classes and misclassification. |
 
-### Phase 01 — Universal spreadsheet input and parsing
+### 09 · Process control and propensity scores
 
-*All 11 numbered batches in this phase were owner-accepted.*
-
-| Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
+| ID | Deliverable | Depends on | Risk | Acceptance check |
 |---|---|---|---|---|
-| **01.01** **✓** | Add workbook/range identity, structured range selection | 00.04 | Address parsing; source metadata; multi-worksheet → Stable source identity and source provenance | Medium |
-| **01.02** **✓** | Implement canonical cell, missing, Excel error and date policies | 01.01 | Blank/error/Boolean/date/locales/1900-1904 tests → Deterministic no-coercion interpretation | Medium |
-| **01.03** **✓** | Common validation/reporting and configurable header/orientation | 01.02 | No-header; long/wide; bad coordinates; errors → Legacy grouped preset preserved exactly | Medium |
-| **01.04** **✓** | Scalar, vector, paired and grouped typed input parsers | 01.03 | Pairwise complete cases; unequal groups; bounds → Typed and row-aligned payloads usable | Medium |
-| **01.05** **✓** | Rectangular data frame, category and contingency contracts | 01.03 | Categorical levels; row IDs; RxC shape → No dropped row IDs; exact category coding | High |
-| **01.05A** **✓** | Harden host-neutral spreadsheet capabilities, source references and range semantics without implementing LibreOffice. | 00.06,01.05 | Simulated non-Excel capability snapshot can pass supported operations while unavailable operations fail; existing Excel profiles unchanged; date/coordinate/error seam contract tests → No Excel requirement hidden in generic `Supports`/preflight | Medium |
-| **01.06** **✓** | Survival/time/subject/repeated/mixed data parsers | 01.05A | Censor/strata/ID/visit/cluster checks → All family-specific input constraints enforced | High |
-| **01.07** **✓** | Formula/design matrix and model-input compilation | 01.05A | Contrasts; missingness; interactions; rank → Canonical model input matches Windows model matrix | High |
-| **01.08** **✓** | Matrix, classification, PSM, SPC and chart-source parsers | 01.05A | Dimensions; treatment; class labels; time order → Validated inputs and source rows supported | High |
-| **01.09** **✓** | Improve Office and Windows acquisition adapters | 01.01,01.05 | Adapter equivalence; multiple ranges; empty cells → Identical canonical source snapshots | Medium |
-| **01.10** **✓** | Implement safe large-range acquisition and quotas | 01.09 | Chunking, memory and cancellation preflight → Bounded batching with informative limit messages | High |
+| 09.01 | Shewhart charts | 01.08, 10.01 | High | Match X-bar and range limits, sample order and rule flags. |
+| 09.02 | Multivariate and time-weighted charts | 09.01 | High | Verify T², CUSUM, covariance and rule diagnostics. |
+| 09.03 | Nearest-neighbour propensity matching | 01.08, 06.02, 03.03 | High | Retain source rows, fitted scores and reproducible seeded matches. |
+| 09.04 | Matching inference and balance | 09.03, 10.02 | High | Check weights, strata, bootstrap inference, sensitivity and Love plot data. |
+| 09.05 | Process capability and univariate variants | 09.01 | High | Preserve process limits, phase boundaries and each rule flag. |
+| 09.06 | Matching options and overlap | 09.03 | High | Reproduce calipers, trimming, common support and match identities. |
 
-### Phase 02 — Result document and output adapters
+### 10 · Charts, rendering and export
 
-*All 8 numbered batches in this phase were owner-accepted.*
-
-| Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
+| ID | Deliverable | Depends on | Risk | Acceptance check |
 |---|---|---|---|---|
-| **02.01** **✓** | Create output-document/artifact model from ResultTable | 00.04 | Table/footer/title/diag/plot artifact fixtures → No table metadata loss or host API coupling | Medium |
-| **02.02** **✓** | Define canonical cell and semantic style/p-value instructions | 02.01 | Error mapping; alpha; styles and locale formatting → Same semantic formatting document | Medium |
-| **02.03** **✓** | Centralize ordered placement/overlap calculations | 02.01 | Rows/cols, separators, target, collision bounds → Identical planned blocks and coordinates | Medium |
-| **02.04** **✓** | Refactor Windows WriteSharedRequest to consume output plan | 02.02,02.03 | Interop plan adapter tests; Windows parity fixtures → Legacy styling/placement unchanged | High |
-| **02.05** **✓** | Refactor Office.js writer to consume same output plan | 02.02,02.03 | JS mocked workbook adapter; normalized style tests → No policy/layout duplication in JS | High |
-| **02.06** **✓** | Output capability, start-cell/new-sheet/new-workbook fallbacks | 02.04,02.05,00.06 | Sheet collision, protected and unsupported cases → No unsupported option falsely advertised | Medium |
-| **02.07** **✓** | Combine diagnostics, charts, footnotes, links in one plan | 02.05 | Block placement and cross-type bounding → Complete multi-artifact result with no overlap | High |
-| **02.08** **✓** | Implement safe overwrite and structured write outcomes | 02.06 | Cancel/partial failure/undo capability; diagnostics → No unexpected destructive write | High |
+| 10.01 | Portable chart document | 02.07, 00.06 | Medium | Serialize axes, legends and series. Choose a renderer without host-specific types in Common. |
+| 10.02 | Native Office charts and SVG fallback | 10.01, 04.02 | High | Test capability selection, native adapters and SVG snapshots. |
+| 10.03 | Histograms, box and violin plots | 10.02 | High | Check bins, groups, scaling, alignment and resizing. |
+| 10.04 | Distribution and survival curves | 10.02, 07.01, 07.08–07.10 | High | Compare CDF, ECDF, ROC, Q–Q, Kaplan–Meier and Cox plots. Bring Office observed and predicted cumulative incidence curves into line with Windows. |
+| 10.05 | Specialized vector graphics | 10.02 | High | Share paths, polygons and label placement. |
+| 10.06 | Multivariate, SPC, agreement and comparison plots | 08.05, 09.04, 10.02 | High | Verify intervals, panels and labels, including PCA, CA and Love plots. |
+| 10.07 | Preview and fallback choices | 10.02 | High | Explain the selected renderer and any fidelity limits before insertion. |
+| 10.08 | Insertion, resize and export | 10.03–10.07 | High | Verify dimensions and fidelity for SVG, PNG and the PDF provider. |
+| 10.09 | Sankey diagrams | 10.05 | High | Preserve flow totals and ribbon geometry. |
+| 10.10 | Polar charts | 10.05 | Medium | Verify angular axes and radial scaling. |
+| 10.11 | Scatter matrices and XYZ plots | 10.07 | High | Check performance and identify static 3D fallbacks. |
+| 10.12 | Dumbbell and ladder plots | 10.09 | Medium | Align pairs, connectors and labels. |
+| 10.13 | Bullet charts | 10.09 | Medium | Verify thresholds, bands, targets and captions. |
+| 10.14 | Convex hulls | 10.10 | Medium | Preserve polygon orientation, grouping and scaling. |
+| 10.15 | Kite charts | 10.10 | Medium | Verify category order, widths and axes. |
 
-### Phase 03 — Common infrastructure, lifecycle and execution
+### 11 · Excel Custom Functions
 
-*All 6 numbered batches in this phase were owner-accepted.*
-
-| Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
+| ID | Deliverable | Depends on | Risk | Acceptance check |
 |---|---|---|---|---|
-| **03.01** **✓** | Create versioned app settings DTOs and preference store contracts | 00.04 | Defaults, migration, bounds, alpha parity → Persisted and effective settings visible | Medium |
-| **03.02** **✓** | Host-specific logging, diagnostics and run correlation | 03.01 | Redaction; run ID; noncrashing logger → No raw worksheet data logged automatically | Medium |
-| **03.03** **✓** | Execution state, progress and cooperative cancel; owner-confirmed Windows WinForms/UI-thread hotfix and Excel Online acceptance | 00.04 | State transitions; cancel-before-run; progress → Truthful cancellation support; historical evidence in 03.03 report | High |
-| **03.04** **✓** | Stable safe presentation mapping | 03.02,03.03 | Stable codes, privacy, validation/warnings, cancellation/write precedence → Owner accepted and merged; actual writer state retained; historical automated evidence in 03.04 report | Medium |
-| **03.05** **✓** | Common help/version/availability linked to validated `methods.yml` | 00.02B,03.01 | Exact version per-page verification; same-page latest fallback; metadata parity; both MkDocs build paths and custom output MIME artifact → Owner accepted and merged; preserve published resolver, activation and MIME build hook | Low |
-| **03.06** **✓** | Operation-owned document/selection leases; source/destination identity, Windows/Office lifecycle, cancellation and RefEdit delete-sheet safety. | 01.01,03.03 | Close/switch/rename/delete/replacement, unsupported events, consent/disposal races, immutable source addresses, no Windows fixture; full Debug/Release gates → Phase 03 complete; owner acceptance reconciled with local main; no fresh Codex live-host claim | High |
+| 11.01 | Function inventory | 00.02B | Medium | Classify each Windows export, alias and migration status. Reconcile documentation with `methods.yml`. |
+| 11.02 | Typed worksheet input | 11.01, 01.02 | High | Match optional arguments, missing data, errors, ranges and spill shapes. |
+| 11.03 | JavaScript and WASM runtime | 04.01, 11.02 | High | Test recalculation, metadata, asynchronous results, faults and warm startup. |
+| 11.04 | Scalar functions | 11.03 | Medium | Verify distributions and tests, locale, errors and cold/warm latency. |
+| 11.05 | Vector, matrix and table output | 11.04 | High | Verify dimensions, dynamic spills and blocked destinations. |
+| 11.06 | Model handles and cache | 11.03, 06.01 | High | Invalidate stale references across workbooks, reopening and sessions. |
+| 11.07 | Linear model functions | 11.06, 07.05 | High | Demonstrate fit, coefficient queries and invalidation from Excel formulas. |
+| 11.08 | Advanced model results | 11.06, 08.05, 09.04 | High | Share handles and array conversion across model families. |
+| 11.09 | Performance and release audit | 11.04–11.08 | High | Exercise 100 and 1,000 calls, cancellation, memory use and task pane responsiveness. |
+| 11.10 | GLM and GEE functions | 11.07 | High | Reuse valid handles for fit queries and covariance output. |
+| 11.11 | Survival and mixed-model handles | 11.07 | High | Define reusable typed handles and results for these models. |
+| 11.12 | PCA functions | 11.08 | High | Preserve score and loading arrays across cached queries. |
+| 11.13 | Propensity matching functions | 11.08 | High | Verify match weights, effects and source rows. |
+| 11.14 | Cox functions | 11.11 | High | Verify fit and post-estimation tables. |
+| 11.15 | LMM and MMRM functions | 11.11 | High | Check contrasts, inference and session lifetimes. |
+| 11.16 | Correspondence analysis functions | 11.12 | High | Match CA and MCA axes, labels and matrices. |
+| 11.17 | Clustering functions | 11.12 | High | Preserve seeded results, cluster labels and arrays. |
+| 11.18 | Factor and discriminant functions | 11.12 | High | Check loadings, classifications and result dimensions. |
+| 11.19 | Chart data functions | 11.13 | Medium | Map and test the source tables for every advertised plot. |
 
-### Phase 04 — Production Office.js host and reusable task-pane UX
+### 12 · Deployment and versioning
 
-*All 7 numbered batches in this phase were owner-accepted.*
-
-| Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
+| ID | Deliverable | Depends on | Risk | Acceptance check |
 |---|---|---|---|---|
-| **04.01** **✓** | Production BESHStat.OfficeAddin foundation with scoped readiness, DI, JS initializer, test host and HTTPS sideload manifest. | 00.03,00.06 | WASM build/assets; DI and host-free startup tests; Node readiness tests → Core+Common load in real Excel owner-accepted; Gate C later owner-approved with exceptions | Medium |
-| **04.02** **✓** | Typed production `Services/IWorkbookAdapter`, bounded tiled JS transport, fail-closed write seam and explicit read-only diagnostic | 04.01,01.09 | Typed C# transport/lifecycle tests and mocked range/sheet/write JS tests → No direct Office.js use in Blazor; owner-accepted on main `6b1e978` | Medium |
-| **04.03** **✓** | Two-level group/method dropdowns from generated `methods.yml` metadata, verified descriptor/editor availability and reusable options UI | 04.01,00.03,00.02B | Real select render/change events, 12 groups / 76 documented methods, typed editor availability, state/lifecycle; existing dependencies → Accepted/merged on main `30d77ac`; historical pending wording superseded | Medium |
-| **04.04** **✓** | Reusable grouped input/constraints and output presentation, bounded whole columns, physical-row long intersection, sticky tabs, direct Run and one-click guarded Write | 04.02,01.03,02.06 | Golden ANOVA/Welch/post-hoc and KW/Dunn values/styles/preferences → Accepted on main `659d4fb`; Common v1/E1–E7 unchanged; New Workbook remains unsupported by the Office writer; carry its feasibility assessment into the Gate C exception/limitation log | Medium |
-| **04.05** **✓** | Reusable formula, subject/visit and categorical builders | 04.04,01.06,01.07 | Common/Core design equivalence, worksheet/active-sheet discovery, Excel-DNA captions, sparse physical provenance, typed roles/categories and accessible lifecycle controls; numeric post-hoc fixtures remain green → Read-only preview, no unsupported model fitting/write; passed full gates and owner acceptance | High |
-| **04.06** **✓** | Production Options/Global Settings, versioned Help, diagnostics, progress, English/Slovak resources and **Force English ON by default** | 04.03,03.01–03.05 | Preference persistence and failure/retirement ordering, migration/defaults, localization override, consent retirement and security → Shared settings effective without duplicate policy; failed retirement never persists rejected changes; Help/diagnostics and consent remain safe | Medium |
-| **04.07** **✓** | Production Office Ribbon and capabilities, shared pane routes, persistent Help/About, Options and disabled Export Chart placeholder. | 04.01–04.06 | Generator/manifest and runtime-command inventory; dispatch and accessibility; options, Help, lifecycle, E2E regression → Real ANOVA/KW editors and utilities reachable; unavailable methods and actual Chart Export disabled; no duplicate command panel or bypass of write safeguards | High |
+| 12.01 | Local HTTPS and sideloading | 04.07 | Medium | Reproduce setup and diagnose origin, certificate and host issues. |
+| 12.02 | Production manifest | 11.03, 12.01 | High | Validate commands, functions and versioned endpoints. Remove development URLs. |
+| 12.03 | Static deployment and rollback | 12.02 | High | Verify asset hashes, stale caches and recovery across upgrades. |
+| 12.04 | Office distribution | 12.03 | High | Document centralized or Marketplace deployment, permissions and host requirements. |
+| 12.05 | Windows release lifecycle | 12.03 | Medium | Test signed MSI and both Excel architectures with shared assemblies. |
+| 12.06 | Mac and Windows Office integration | 12.04 | High | Publish a host-by-feature capability matrix backed by live checks. |
 
-### Phase 04A — Windows code migration and selected Excel-DNA enhancements (closed by owner)
+### 13 · Cross-platform release verification
 
-**Historical summary (Revision 2.33, 8 December 2026; superseded by current owner integration):** 83 of 88 Phase04A numbered batches accepted/integrated (94.3%); 123/239 overall (51.5%). Corrected83–85 are accepted/merged. 88 alone has a REVIEW_REQUIRED delivery and is not accepted; 86/87/74 remain pending. Forecast after 88 acceptance only: 84/88 and 124/239. No native/release certification or automatic later-task authorization follows.
-
-**Historical 7 December index summary (superseded):** **Current summary (Revision 2.33, 7 December 2026):** 82 of88 Phase04A numbered batches accepted/integrated for their bounded software scope (93.2%);47 earlier software-scope acceptances (01–47) plus35 later milestones (49–73,75–84). Overall122 of239 (51.0%). 76 including its GH supplements and83 including covariance publication are integrated. Corrected84 including the inherited NB2 dispatch supplement is accepted/merged. 88 is newly planned for genuine GEE weights, optional intercept and diagnostics. 85→88→86→87→74 and stopped48 require separate disposition. No native/release certification or automatic later-task authorization follows.
-
-**Historical Revision 2.32, 6 December summary (superseded):** 80/87 Phase04A (92.0%),120/238 overall (50.4%); main d543, GH performance then pending. See the retained 6 December supplement for the dated evidence.
-
-**Historical 29 November Revision 2.31 summary (superseded):** 65/82 implemented and 105/233 overall; see the prior plan snapshot for its exact dated wording and then-current owner integration observations.
-
-**Legend:** ✓ = earlier owner-accepted bounded software scope (01–47) or later implemented/merged milestone (49–73,75–85); not blanket native/scientific/release acceptance. Unmarked = pending/not accepted;88 is REVIEW_REQUIRED and 86/87 remain planned. EXIT GATE = pending formal exit. Sections C–D govern current evidence, scope and prerequisites, including task-specific sequencing decisions where48 remains incomplete. Stable numbering and execution order:65–67 → 70 → 75 → 77–79 → 81–82 → 80 → 71–73 → 76 → 83 → 84 → 85 → 88 → 86 → 87 → 74 (68–69 already merged). No new batch is authorized merely by inclusion in this index.
-
-**Historical earlier index summary (retained; superseded):** 04A.01–04A.42 are owner-accepted;merged42 main is authenticated at `3955a6e9142256df6bc1fd53a924010c58367b51`;43 is in progress and44 is unauthorized. Original native/scientific restrictions persist.
-
-**Historical Revision2.18 summary (retained):** **04A.01–04A.40 owner-accepted;04A.40 merged main independently verified at `c6c22dbc59d6dfc61ed64f6413d8c81e7102e1dc`;04A.41 IN_PROGRESS and not accepted;04A.42–04A.75 remain planned.** The `04A.39–04A.48` defect/native authorization charter and 04A.75 histogram option remain binding. Later phases do not duplicate Core/Common already extracted here.
-
-| Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
+| ID | Deliverable | Depends on | Risk | Acceptance check |
 |---|---|---|---|---|
-| **04A.01** **✓** | Complete member-level Windows migration inventory, including UI/Designer, Graphics, UDFs, Ribbon and infrastructure; 3,866/3,866 members reviewed. | 04.07,00.02B | Method/callback and file-to-owner audit; no unclassified method → Every reusable function assigned Core/Common or explicitly host-only; candidate count frozen | Medium |
-| **04A.02** **✓** | Freeze typed ANOVA/KW compatibility fixtures and qualified R/native reference evidence under the owner-amended scope (not golden/native released). | 04A.01,00.01 | Typed fixtures and R/native deferral documented; NOT_GOLDEN; no P/native release. | High |
-| **04A.03** **✓** | Shared univariate selection, grouped roles and validation; retain COM/RefEdit acquisition on Windows. | 04A.02,01.03–01.05 | Grouping with blank/error/header/orientation; error diagnostics parity → UI calls typed Common role validators; Core never receives Range or Form | High |
-| **04A.04** **✓** | Paired/blocked alignment and option policies; preserve source row identity and qualification of UDF positional behavior. | 04A.02,01.04,01.06 | Paired row alignment, blocks, missing and margins → Common inputs preserve source-row mapping and existing results | High |
-| **04A.05** **✓** | 2×2/R×C and proportions request/table/report rules; paired McNemar and overflow corrections under native restrictions. | 04A.02,01.05 | OR/RR orientation, integer counts, categorical order, alpha and CI parity → No table statistics or numeric CI parsing remain in form code | High |
-| **04A.06** **✓** | Assumptions, normality, outlier, homogeneity and descriptive supplemental presentation. | 04A.03,04A.02 | Full existing Shapiro/D’Agostino/AD/Grubbs table and warnings parity → Form handles view state only; stat/report assembly reusable | High |
-| **04A.07** **✓** | ANOVA, nested/repeated, post-hoc/Welch/KW request and report alignment. | 04A.03,04A.04,04A.02 | Control comparison, unequal n, multiple-testing, output ordering goldens → Windows results flow via Common without calculating supplemental statistics in UI | High |
-| **04A.08** **✓** | Model effect authoring, formula/reference and typed regression specifications. | 01.07,04A.01 | Terms, factor contrasts, hierarchies, duplicate detection and canonical formula serialization → Reusable model builder has zero ListBox, COM or WinForms dependencies | High |
-| **04A.09** **✓** | Six-family regression request/report layer with current Windows wiring. | 04A.08,04A.02 | Design/offset/weights, fitted/residual outputs, convergence fixtures → Numerical fitting in Core, validated request/diagnostics in Common | High |
-| **04A.10** **✓** | LM, Gaussian and binomial regression reports and projections; preserve restricted Windows strict-guard decision. | 04A.09 | NIST/GLM coefs, offsets and diagnostics regression cases → LM/binomial projections use Common result-document contracts | High |
-| **04A.11** **✓** | NB2/ZIP/ordinal/multinomial integration; active Core constant-binomial/covariance corrections, gated Windows patches. | 04A.10 | Four-family reports, Core safeties, source/permission gating and nonpassing historical tests accounted for → Accepted software scope, six Help updates; original obligations OPEN and two Windows patches unapplied | High |
-| **04A.12** **✓** | GEE options, fit/result/contrast projection and Windows integration; retain GEE numerical and native candidates. | 04A.08,01.06 | Cluster/order/family and completed report snapshots, supplied-start QIC failure characterization → Accepted Common/Windows integration; 35 original GEE obligations OPEN and dormant guard unapplied | High |
-| **04A.13** **✓** | KM, weighted log-rank and Cox requests, reports, curves and residual payloads; known log-rank risk-set defect remains. | 04A.04,01.06 | Censor/tie/strata/curve/report parity, reproduced two R nonmatches and proven earliest-time censor risk-set cause → Actual Windows forms integrated, three Help pages updated | High |
-| **04A.14** **✓** | MMRM/LMM acquisition, effective options and report selection in shipping WinForms. | 04A.08,01.06–01.07 | KR/Satt covariance and reference-grid fixtures; invalid option validation → Common model workflows own options/report semantics, not Windows controls | High |
-| **04A.15** **✓** | MMRM/LMM covariance, optimizer, gradient and fitting-option projections. | 04A.14 | REML/ML and UN/CS/AR1 optimizer option validation → Windows forms only project validated covariance requests | High |
-| **04A.16** **✓** | MMRM/LMM postfit LS-means, contrasts and inference report projections. | 04A.15 | Model-based contrasts and warning/effect order goldens → Host-independent mixed-model diagnostics and outputs | High |
-| **04A.17** **✓** | PCA, MCA, clustering, factor and discriminant multivariate workflow (standalone CA remains separate). | 04A.02,01.08 | Scaling, missing policy, factors, priors, deterministic seeds/labels → Portable input/report/plot builders cover all six multivariate branches | High |
-| **04A.18** **✓** | PCA/MCA/labelled-CA coordinates, reduced axes and projection; unlabelled CA fix remains gated. | 04A.17 | PCA scaling/row ID and CA/MCA table consistency → Reusable multivariate table/plot projection | High |
-| **04A.19** **✓** | K-means/hierarchical initialization, membership and dendrogram intent. | 04A.18 | Seeded clustering, missing, empty cluster and dendrogram fixtures → Stable reproducible Common clustering requests/specs | High |
-| **04A.20** **✓** | Factor/discriminant request/results; retain physical vs Core-local identity distinctions. | 04A.19 | Rotation/retention/priors confusion matrices and row labels → Statistical choices and result shape outside UI | High |
-| **04A.21** **✓** | Univariate SPC Ui21 point, phase, exclusion, rule and control-limit policy. | 04A.02,01.08 | Phase windows, missing, constants, run rules, exclusions → WinForms only collects settings and invokes shared run | High |
-| **04A.22** **✓** | Univariate SPC chart channels, axes, markers, labels and stage-boundary Windows consumption. | 04A.21 | X-bar, EWMA, CUSUM and p/np chart reference masks → Common documents/markers reproduce Windows outputs | High |
-| **04A.23** **✓** | Multivariate SPC Ui22 request/phase/option and post-fit context; one Core Fit. | 04A.21,01.08 | T², PCA-Q, MEWMA, MCUSUM limit/signal fixtures → Shared model/plot payload preserves masks, alerts and labels | High |
-| **04A.24** **✓** | Multivariate SPC ten-channel chart/report/warning/table projections. | 04A.23 | Hotelling T2, PCA-Q, MEWMA/MCUSUM seeded reference charts → Portable payloads without Excel chart collection access | High |
-| **04A.25** **✓** | PSM matching options, source-row mapping, report and Love-plot projections; one Core Fit. | 04A.09,01.08 | Match ID/reproducibility, trimming, standardized mean difference goldens → Statistical policy in Core/Common; no duplicated matching in forms | High |
-| **04A.26** **✓** | Eight sample-size planning families and agreement requests/reports. | 04A.04,04A.05 | Rounding, CI effect size, ICC and Deming variance variants → Range-free workflows and paired reports call reusable Common services | Medium |
-| **04A.27** **✓** | Physical-row importer geometry correction and source-provenance sidecar for GUI/UDF transport. | 04A.03–04A.05,01.09–01.10 | Physical selected-row start/length across shifted ranges, identity/RowIds, coordinate/date/error/missing parity, large-range and RefEdit lease/teardown safety → One canonical typed transport with exact selection provenance | High |
-| **04A.28** **✓** | Portable output-cell roles, p-value semantics, section order and three-destination placement in Windows writer. | 02.01–02.08,04A.02 | P-value, alpha, titles/footnotes, placement, rollback tests → Common owns semantic document; Excel writer owns API and workbook actions | High |
-| **04A.29** **✓** | Read-only graphics audit: 38 Windows Graphics modules, 1,442 member records, canonical historical lineage and ownership map. | 04A.01 | Member crosswalk and source identity; no production changes. | Medium |
-| **04A.30** **✓** | Existing Core ROC/Q–Q numeric foundations and bounded graphics helpers; Windows delegates without duplicated algorithms. | 04A.29,04A.02 | Existing numerical engine reused; source/compatibility fixtures preserved. | High |
-| **04A.31** **✓** | Copy-safe ROC plot points/cutoffs/diagonal and Q–Q points/reference/permutations; Windows adapters consume Core projections. | 04A.30 | ROC cutoff XY cardinality and Q–Q 9-method cases; source-copy/permutation tests; native NOT_RUN. | High |
-| **04A.32** **✓** | Portable Box/Histogram/Violin aggregates, classification edges, whiskers, axis/domain geometry and source ordinals. | 04A.31 | Box/Histogram/Violin parity, bin/axis/ordinal fixtures; 81 new managed passes/config; native NOT_RUN. | High |
-| **04A.33** **✓** | Portable XYZ projection/cage/ticks, ScatterMatrix panel series and 3D wire-object geometry consumed by Windows. | 04A.32 | XYZ/Scatter/3D 9,472 pre-edit rows/config; 65 new cases/config; native NOT_RUN. | High |
-| **04A.34** **✓** | 17 specialty graphics families reconciled (768 historical IDs, 764 pre-existing current identities); geometry/label contracts used by 14 Windows adapters; zero OPEN family blockers. | 04A.29–04A.30 | 17-family member map zero OPEN; 19,236 compatibility rows/config; 181 new cases/config; native NOT_RUN. | High |
-| **04A.35** **✓** | Multiple-comparison CI/label/axes, agreement plot references and PSM Love series/source ordinals; close three 04A.34 reservations and 34 member/report dispositions. | 04A.34 | 34 dispositions zero OPEN; 4,480 V2 rows/config; 48 new cases/config; native NOT_RUN. | High |
-| **04A.36** **✓** | Accepted/merged: portable KM censor/step/CI, Cox baseline/deferred residual payloads and univariate/multivariate SPC chart/limit/annotation data with Windows consumers; native rendering and disabled Cox residual UI preserved. | 04A.35 | Frozen KM/Cox/SPC compatibility and source/row/phase geometry obligations retained; no scientific/native activation or Mac parity. | High |
-| **04A.37** **✓** | Accepted/merged: portable PCA/factor/cluster/CA plot geometry, axes, score/loadings/biplot/dendrogram labels; final late archived-entry supplement/correction evidence retained. | 04A.36 | Original/late coverage authority distinguished; source and native-only rendering boundaries preserved; no scientific-golden promotion. | High |
-| **04A.38** **✓** | Accepted controlled extraction across268 Excel-DNA UDF exports; Windows registration/cache/native session ownership retained. | 04A.01,01.09 | W2 accepted13Nov; W3 software/overall accepted14Nov; verified main `22da2214da6bb1cad4f2934d0b36276324a1432f`.704/726/303 closed,zeroOPEN; Debug/Release21080PASS/14 inheritedFAIL each;29424 exact/config. Native/scientific restrictions retained. | High |
-| **04A.39** **✓** | Reconcile UDF argument/data-import policies, row provenance, nested numeric-text precision and paired positional/source-row differences; establish single defect register. | 04A.38 | Exact source-row/positional equivalence; issue-register entry and triage; no blanket scientific fix. | High |
-| **04A.40** **✓** | Regression, mixed, GEE, Cox, log-rank and formula UDF request/result parity; investigate LM alpha, QIC, cluster/prediction identities and controlled scientific corrections. | 04A.39 | Independent numerical/GUI/UDF cases; candidate decisions and unchanged gate unless specifically authorized. | High |
-| **04A.41** **✓** | Basic statistics, contingency, agreement, assumptions and sample-size UDF reconciliation; Shapiro, D’Agostino, nested labels, Liddell and scientific candidates. | 04A.39 | Independent p-value/CI/assumption reference; explicit policy and native decision for any behavior change. | High |
-| **04A.42** **✓** | Multivariate/classification/PSM and plot-source UDF payloads, row mapping and arrays. | 04A.39 | PCA, clustering, PSM and plotted data output snapshots → Typed portable result contracts and row order preserved | High |
-| **04A.43** **✓** | Shared UDF model-handle semantics, cache ownership, invalidation and recalculation; Windows session cache stays host-owned. | 04A.40–04A.42 | Handle invalidation, workbook lifecycle, parallel access and no stale cache leakage → Shared model result semantics without Windows `ConcurrentDictionary` dependency | High |
-| **04A.44** **✓** | Portable settings, defaults, Help, errors and progress from Windows infrastructure; keep OS/UI/updater actions native. | 03.01–03.06,04A.01 | Alpha/help/locale/runtime fault behavior; no-host dependencies → Neutral policy shared; files, registry, UI controls, updater remain Windows | Medium |
-| **04A.45** **✓** | Windows UI/Ribbon/RefEdit wiring and safe harness; verify actual Excel session/HWND/PID/XLL attribution and obtain separate COM risk approval before native observation. | 04A.03–04A.44 | Host/session and loaded-build attribution, negative tests, independent COM risk approval before live execution. | High |
-| **04A.46** **✓** | GUI wiring and validation of grouped, paired, categorical, normality, nested ANOVA, sample-size and plot options. | 04A.45 | Executed or safely isolated UI wiring; original restricted native controls remain OPEN without approval. | High |
-| **04A.47** **✓** | Regression/mixed/multivariate/SPC/PSM/Cox GUI wiring, cancellation and faults; gated LM/GEE/other native activations only with exact authorization. | 04A.46 | Event/state/error/Cancel evidence; gated correction activation only after case-specific approval. | High |
-| **04A.48** **STOPPED_INCOMPLETE** | Windows migration and deferred-issue exit register: Core/Common ownership, UDF/GUI parity, original obligations and restricted exceptions. Owner stopped further work after Campaign 14 on 26 November 2026. | 04A.01–04A.47 | Original requirement: every original issue exactly one FIXED_AND_VERIFIED / RETAINED_RESTRICTED / DEFERRED_OWNER_APPROVED; Gate C2 not auto-promoted. No further 48 campaign authorized; original unmet obligations remain explicit for 74 disposition. | High |
-| **04A.49** **✓**| Violin connect-means/min/max lines with independently configurable options and portable data/spec. | 04A.30,04A.48 | Unequal/empty groups; mean/min/max, missing/ordering and chart data snapshots → Independent toggles and Excel chart matching neutral spec | Medium |
-| **04A.50** **✓**| Friedman tie-aware sum-rank column alongside existing mean ranks; no change to test statistics. | 04A.04,04A.48 | Rank totals = blocks * means; ties, identical groups and missing blocks → Adds Sum Rank column without changing legacy statistics | Low |
-| **04A.51** **✓**| Friedman–Nemenyi critical-difference inference and typed report, separately from Conover/Dunn. | 04A.50 | Compare independent reference implementations; small/large k; alpha, ties, critical quantiles → Validated CD, mean rank contrasts and correctly described method | High |
-| **04A.52** **✓**| Friedman–Nemenyi CD diagram and mean-rank plot; labels/groups/intervals match the table. | 04A.51,04A.34 | Connected non-significant ranks, overlap, sorted labels and SVG geometry fixtures → Graph agrees with CD table; legends and confidence-level wording correct | High |
-| **04A.53** **✓**| Dunnett multiple-vs-control inference with unequal sample sizes and simultaneous critical values/p-values. | 04A.07,04A.48 | Numerical references/MC calibration as needed; equal/unequal n and alpha → Validated familywise inference and control direction; no independent t-test substitution | High |
-| **04A.54** **✓**| Typed Dunnett control semantics, options and ANOVA report. | 04A.53,04A.07 | Control matching, blank labels, no-control, multiple-controls and invalid selection → Typed control semantics and result tables shared by future Office host | High |
-| **04A.55** **✓**| Dunnett simultaneous CI/difference charts and Windows options. | 04A.54,04A.34 | Simultaneous intervals, reference-zero, direction, alpha label → CI plot and results correspond exactly | Medium |
-| **04A.56** **✓**| Hsu multiple comparisons with the best (MCB), both best directions and simultaneous bounds. | 04A.07,04A.48 | Independent references and least-favorable configuration, ties, unequal n → MCB bounds validated; not relabeled Tukey intervals | High |
-| **04A.57** **✓**| Typed Hsu MCB options and best-highest/lowest report. | 04A.56 | Direction, near ties, duplicate labels and alpha validation → Tables show correct best reference and simultaneous comparisons | High |
-| **04A.58** **✓**| Hsu MCB bound plot and Windows UI using neutral multiple-comparison spec. | 04A.57,04A.34 | Bounds/endpoint/no-change markers, significance and label tests → Chart supports Excel today and Office renderer later | Medium |
-| **04A.59** **✓** | Automatic ordinary raw-data Freedman–Diaconis comparative vertical histogram for Mann–Whitney, reusing existing categorical engine and renderer; no separate plot checkbox. | 04A.03,04A.30 | Same admitted samples, unequal sizes, ties, actual shared bin edges/within-group percentages; chart-first creation after consent, report/box write, move same chart. Rank-histogram experiments retired. Owner manual retest PASS; final chart-first fix merged. | Medium |
-| **04A.60** **✓** | Classical equal-replication upper-tail Cochran C variance-outlier inference; distinct from Cochran Q and Cochran–Armitage. | 04A.06,04A.48 | Equal n, unbiased variances, exact maximum identities including ties, F/union calibration explicitly exact-disjoint or conservative; invalid/unequal/all-zero unavailable. Independently reviewed and merged under bounded sequencing authority. | High |
-| **04A.61** **✓** | Cochran C shared report and automatic variance-by-group point chart for standalone homogeneity and independent ANOVA. | 04A.60,04A.34 | One prepared result; separate overall sample variance and raw critical threshold lines; observed maximum vs flagged group, GEAR.DAT checks, table/chart agreement. Merged; native retest not asserted. | Medium |
-| **04A.62** **✓** | One-sample empirical-vs-fully-specified continuous CDF Kolmogorov–Smirnov test (D+, D−, D); exact/asymptotic calibration for untied samples. | 04A.06,04A.48 | R/SciPy references, source mapping and witness values. Owner-approved ties correction: limiting approximate p and nominal decision with explicit rounding/discreteness warning when resolved; untied behavior unchanged. Merged; no fitted-normal p substitution. | High |
-| **04A.63** **✓** | Separate fitted-normal KS test: estimate mean and sample SD, refit both in every reproducible Monte Carlo replicate. | 04A.62 | Seeded reproducibility, inclusive exceedance, plus-one p and simulation uncertainty, shared budget; report N rather than df. Nonconstant ties get qualified continuous-reference approximate p and nominal decision; zero SD remains unavailable. Merged. | High |
-| **04A.64** **✓** | Automatic KS ECDF/CDF and maximum-separation plot; numerical D agrees with geometry. | 04A.62–04A.63,04A.34 | D+/D− witnesses, boundary steps, axis enclosure, chart-first ownership/placement, neutral geometry. Merged; owner reports chart works before ties correction; corrected p/warning manual retest not confirmed. | Medium |
-| **04A.65** **✓** | Grubbs outlier plot and owner-authorized correction of the first-observation omission in the Core maximum-deviation search. | 04A.06,04A.34 | High/low outlier at every index, ties, alpha, N limits, exact admitted source row mapping, independent references and Core/GUI/UDF regression; highlight correct tested observation. Owner accepted and merged; native evidence remains limited to recorded owner observations. | High |
-| **04A.66** **✓** | Separate 2×2 OR/RR forest CI plots with log axis, null=1 and method-specific intervals. | 04A.05,04A.34 | Reuse existing estimates/Woolf/Cornfield/RR endpoints and orientation; zero/nonfinite endpoint handling, no invented intervals, chart-first lifecycle. Owner accepted and merged; native evidence remains limited to recorded owner observations. | Medium |
-| **04A.67** **✓** | R×C Kendall tau-b/c, Goodman–Kruskal Gamma and columns-dependent Somers D CI plots using existing estimates. | 04A.05,04A.34 | Capture numeric CI endpoints before formatting; no recalculation or silent clipping of intervals beyond −1 to +1. Null=0, source orientation and chart-first placement. Owner accepted and merged; native evidence remains limited to recorded owner observations. | Medium |
-| **04A.68** **✓** | Portable detrended Q–Q residuals (stored normal score minus the selected stored reference-line value at the same X); immutable source. | 04A.30 | All nine score/reference choices, signed residuals, source ordinals, finite span, sorted-copy input, degenerate unavailability; 45 portable focused PASS in original reviewed delivery. Merged with 69. | Medium |
-| **04A.69** **✓** | Independent ordinary/detrended Windows Q–Q options, zero reference line, descriptive-only route and single plan preparation. | 04A.68,04A.34 | Axis enclosure, chart-first creation/ownership/dimension/anchor cleanup, ordinary default preserved, native retest separate. Final Vibe correction and combined integration reviewed and merged. | Medium |
-| **04A.70** **✓** | Paired t-test difference box plot preserving paired row alignment and subtraction direction. | 04A.04,04A.30 | Before-minus-after vs after-minus-before, quartiles and missing pair/ID mapping → Difference box plot exactly matches tested paired differences | Medium |
-| **04A.75** **✓** | Histogram PrettyBreaks toggle (On by default) vs raw unsnapped rule-derived bins for ordinary and categorical plots, including compatible UDF defaults. | 04A.30,04A.34,04A.48 | Pretty On preserves current outputs; Off matches theoretical raw counts (all four rules); correct edges, frequencies, small-N/degenerate data, categorical pooled bins, UI/UDF parity. | High |
-| **04A.77** **✓** | Thorough Excel-DNA forwarding-facade audit and removal; direct calls to owning Core/Common routines (e.g. Matrix.vb). | 04A.65–70,04A.75 | Semantic inventory and real net callable-member reduction; migrate callers and tests with equivalent coverage or retain justified test-required contracts. Keep actual UDF exports and necessary Windows adapters. | High |
-| **04A.78** **✓** | Separate portable RootNamespace settings: BESHStatNG.Core and BESHStatNG.Excel.Common; keep Windows root BESHStatNG. | 04A.77 | Complete old→new type/member map, all imports/consumers/tests and actual target builds, no duplicate compatibility facade layers; protect worksheet exports and stable serialization/contract identities. | High |
-| **04A.79** **✓** | Remove roadmap/batch-number references from active implementation filenames and identifiers (e.g. Dunnett53.vb → Dunnett.vb). | 04A.78 | Symbol-aware rename of active production/tests/controls and registrations; preserve technical numbers, behavior and external contracts; no batch-number aliases, retain historical evidence names. | Medium–High |
-| **04A.81** **✓** | Audit and correct all shipping Windows RefEdit input routes for whole-column selection. | 04A.79 | Complete field/route matrix, full-vs-bounded equivalence, correct source contexts and paired row alignment; bounded reads, clear validation for unsupported/oversized input; actual owner/manual native checks remain separate. | High |
-| **04A.82** **✓** | Restore Anderson–Darling fitted-normal p-values using Stephens Chapter 4, Eq. 4.2 and Tables 4.7/4.9 (Case 3). | 04A.79,04A.81 | Nonmutating sort, stable log-CDF/log-survival and endpoint safeguards, published approximation within validated range, explicit transition/extreme-tail policy; independent references and Core/GUI/UDF checks. | High |
-| **04A.80** **✓** | Review the full active unit-test suite and completely remove obsolete failing methods/rows superseded by verified intentional scientific corrections. | 04A.77–79,04A.81–82; completed feature work | Fresh complete Debug census and per-test retirement ledger; preserve meaningful replacement coverage, frozen historical records and genuine unresolved failures. No skip/filter/tolerance workaround or indiscriminate removal of red tests. | High |
-| **04A.71** **✓** | Cross-feature chart semantics/accessibility: CI/reference/alpha metadata, labels, warnings and palettes. | 04A.49–04A.70,04A.75,02.07; +04A.77–82 | After maintenance/corrections: charts never encode inference only in color/style; accessible labels, correct reference/CI semantics, axes and chart-first ownership. | Medium |
-| **04A.72** **✓** | Reconcile all changed Windows workflows with methods.yml/Ribbon/Help/MkDocs/screenshots, including legacy documentation backlog. | 04A.49–04A.71,04A.75,00.02B; +04A.77–82 | Complete source→Help and behavior-delta crosswalk, including renamed APIs and corrected methods; no false Office availability. Same-batch documentation remains mandatory. | Medium |
-| **04A.73** **✓** | New-feature typed result/chart-spec serialization and .NET 10 WASM-compatible contract checks; no Office UI activation. | 04A.71–04A.72,04.07; +04A.78–79,04A.82 | Owner accepted/merged, including18 additive profiles and corrected exact structural integer-token validation. Stable wire contracts, no COM deps; actual WASM/browser/trim/AOT/native execution separately authorized. | High |
-| **04A.76** **✓** | Dunnett and Hsu MCB numerical performance optimization, preserving validated inference and outputs. | 04A.53–58,04A.73,04A.75; +04A.77–82 | Accepted/merged including GH correction and performance supplement; original numerical/availability/cancellation contract retained; no native performance certification inferred. Supplements add no numbered acceptance. | High |
-| **04A.83** **✓** | GEE repeated-fit convergence/covariance state correctness and named-field scientific reconciliation. | 04A.76;04A.09,04A.12 and existing lifecycle contracts | Accepted/merged including covariance publication; all120 original observations retain dispositions. Remaining GEE weighting/intercept/warning feature explicitly routed to88. | High |
-| **04A.84** **✓** | Restore independent NB2 reference tests and reconcile high-confidence obsolete expectations. | 04A.83;04A.05–12,04A.80,04A.72 supplemental | Accepted/merged including independent references and inherited NB2 dispatch correction;39 of51 original failing outcomes corrected,12 extended NB2 assertions retained. No numerical-policy or native certification. | High |
-| **04A.85** **✓** | Gaussian/binomial GLM, mixed GLM/NB2, Cox/KM and MMRM scientific reconciliation. | 04A.84;04A.09–15 and accepted model contracts | Independent named-field comparisons on actual weighted/offset/tie/covariance designs, preserve status/provenance; 58 original observations assigned. | High |
-| **04A.88** **✓** | GEE actual observation case weights, optional intercept and visible diagnostics in Core/Common/Windows/UDF routes. | 04A.83–85;04A.09,04A.12,04A.73 | Independently verified weighted estimating equations, association/scale/covariance/QL/QIC policy, real no-intercept designs and prediction axes, explicit support/status and unchanged legacy defaults; reference geepack/statsmodels. New feature, no separate original failure quota. Accepted/integrated for its qualified software scope under D7-D11; scientific/root/availability and native limits remain. | High |
-| **04A.86** **✓** | Report topology, chart geometry and numerical precision reconciliation. | 04A.85;04A.71–73,04A.76; +04A.88 | ANOVA/Office, Cornfield report, KM geometry, distribution/RM Tukey; 30 original observations assigned; protect exact same-object wire fidelity. | Medium–High |
-| **04A.87** **✓** | Unit-test consolidation and execution efficiency, preserving meaningful coverage. | 04A.83–86,04A.76; +04A.88 | Semantic duplicate/coverage audit, approved old→new mappings, canonical shared tests, measured fast/full profiles, fresh complete managed census; no unapproved retirement or native waiver. | Medium–High |
-| **04A.74** **EXIT GATE** | Phase 04A exit: migration parity, Windows/software test matrix, enhancements, graphics snapshots, docs and no-duplicate handoff to 05/10/11. | 04A.48,04A.73,04A.75; +04A.76–88 | Original owner exit/ledger, Windows and cross-host checks and enhancement obligations retained; reconcile scientific/reference/precision and coverage dispositions, performance and unresolved restrictions. Administratively closed by owner; original formal requirements remain unmet in the completed sealed dossier. Owner separately authorizes 05.01. | High |
+| 13.01 | Core and Common references | 05.08–11.09 | Medium | Cover every handler, serialized result, warning and repeated operation. |
+| 13.02 | Office integration tests | 04.07, 12.02 | High | Exercise selections, commands, options and invalid input in browser and adapter tests. |
+| 13.03 | Cross-host comparison | 13.01, 13.02 | High | Report numerical tolerances, table, chart and metadata differences by feature. |
+| 13.04 | Language, access and security | 13.02 | Medium | Test English and Slovak, keyboard use, culture handling and hostile input. |
+| 13.05 | Performance and recovery | 13.03 | High | Stress large ranges, repeated formulas, cancellation and memory limits. |
+| 13.06 | Release acceptance | 12.05, 12.06, 13.03–13.05 | High | Verify each promised host in Excel, all release artifacts, Help links, screenshots, signing and deployment instructions. |
 
-### Phase 05 — Low-to-medium complexity statistical workflows
+## Delivery checks
 
-*Accepted and integrated implementation is 31/31 (100%). Formal owner sign-off on Phase 05 closure is pending.* PHASE_04A_CLOSED_BY_OWNER supersedes the former 04A.74 sequencing prerequisite. Original scientific and native unmet requirements remain historical limitations.
+1. **Agree on scope.** Verify prerequisites against integrated source. Give each approved batch its own branch and record the entry commit. A planned row does not authorize implementation.
+2. **Preserve boundaries.** Core owns statistics. Common owns typed requests and results. Hosts own selection, UI, rendering and publication. Keep the .NET Standard 2.0 boundary while Windows requires .NET Framework 4.8.
+3. **Prove the calculation.** Match inputs, coding, estimator and conventions to an independent reference. Cover edge cases, refusals and unavailable output. Preserve historical comparisons and justify any new expectations.
+4. **Prove the workflow.** Check source identity, consent, cancellation, limits and result reuse. Report managed, simulated workbook and live Excel evidence separately. A release claim requires testing on the named host.
+5. **Deliver and record.** Run the [verification suites](../scripts/README.md), update Help and examples, and preserve the original outcomes. Record the owner’s decision and integration before advancing a count. Keep the Windows installer and Office deployment independent.
 
-| Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
-|---|---|---|---|---|
-| **05.01** **✓** | Bring ANOVA+KW supplementary outputs to shared handler | 02.07,04.04 | Optional variance/descriptive/box and Dunn/posthoc parity → No Windows-only statistical supplemental calculations | High |
-| **05.02** **✓** | Descriptive statistics table workflow and shared summary options | 05.01,01.04 | Reference means/SD/quantiles and p-value metadata → Complete descriptive table parity | Medium |
-| **05.03** **✓** | Independent two-sample t-tests with variance choices | 01.04,04.04,02.05 | Equal/unequal variance and CI reference → Independent t table parity | Medium |
-| **05.04** **✓** | Mann–Whitney core workflow and rank-table contract | 01.04,04.04 | Mann–Whitney ties/exact cases → Rank grouping/result contract proven | Medium |
-| **05.05** **✓** | Common blocked/subject input-to-report adapter | 01.06,04.04 | Blocked data validator and row mapping → Shared blocked-report boundary usable | High |
-| **05.06** **✓** | Contingency and proportions input-to-report foundation | 01.05,04.04 | Counts/levels/rates and p-value metadata → Common categorical reporting path established | Medium |
-| **05.07** **✓** | Agreement input/output protocol and neutral plot payload | 01.04,04.04 | Pairs, reliability options, result metadata → Agreement result schema ready | High |
-| **05.08** **✓** | Sample-size option/input/output framework | 03.01,04.04 | No-range scalar options and rounding contracts → Can dispatch range-free analytical requests | Medium |
-| **05.09** **✓** | Normality tests and distribution checks | 05.02 | Normality algorithms and missing values → All normality choices use shared results | Medium |
-| **05.10** **✓** | Outlier tests and flagged-row annotations | 05.02 | Outlier flags and source row mapping → Flags and row IDs agree | Medium |
-| **05.11** **✓** | Variance, homogeneity and symmetry workflows | 05.02 | Levene/Bartlett/Fligner/symmetry fixtures → All tables/p-values match Windows | Medium |
-| **05.12** **✓** | Paired tests as a distinct workflow | 05.03 | Pairwise missing and paired t fixtures → No groupwise misalignment | Medium |
-| **05.13** **✓** | Spearman correlation workflow | 05.04 | Spearman ties/reference → Spearman outputs and labels parity | Medium |
-| **05.14** **✓** | Wilcoxon signed-rank workflow | 05.04 | Signed ranks/ties/exact fixture → Signed rank parity | Medium |
-| **05.15** **✓** | One-way repeated-measures ANOVA | 05.05 | Sphericity and repeated subjects → Correct subject/visit mapping | High |
-| **05.16** **✓** | Friedman blocked rank workflow | 05.05 | Blocked rank inference → Friedman parity | High |
-| **05.17** **✓** | Exact Fisher and 2x2/proportions outputs | 05.06 | 2x2 odds, CI and exact tests → Result formatting/parity | Medium |
-| **05.18** **✓** | RxC and Mantel–Haenszel strata | 05.06 | Stratified estimators and invalid counts → Strata options and table parity | Medium |
-| **05.19** **✓** | Passing–Bablok agreement regression | 05.07 | Slope/CI and ties → Numerical and plot-spec parity | High |
-| **05.20** **✓** | ICC agreement methods | 05.07 | ICC type and CI fixtures → ICC options/result parity | High |
-| **05.21** **✓** | T-test and proportion sample-size utilities | 05.08 | Power/alpha/integer rounding → One-input family panels work | Medium |
-| **05.22** **✓** | Advanced sample-size input schema and execution adapters | 05.08 | Power option/default contract → Shared sizing schema ready | High |
-| **05.23** **✓** | Deming regression agreement workflow | 05.19 | Slope/intercept, weighting and CI fixtures → All Deming options parity | Medium |
-| **05.24** **✓** | Bland–Altman agreement and limits plots | 05.19 | Bias, limits and plot-source positions → Limits and diagnostic payload parity | Medium |
-| **05.25** **✓** | Weighted Cohen kappa agreement | 05.20 | Weights/coding/tables → All weight choices supported | Medium |
-| **05.26** **✓** | Lin concordance correlation agreement | 05.20 | CCC/CI/paired-data reference → Numeric parity | Medium |
-| **05.27** **✓** | Logrank and Cox sample size calculators | 05.22 | Event power and allocation cases → Survival calculators parity | Medium |
-| **05.28** **✓** | ICC and Bland–Altman sample size | 05.22 | Reliability/sample-size power → Reliability calculators parity | Medium |
-| **05.29** **✓** | Kendall correlation workflow | 05.13 | Kendall tie variants/reference → Tie-corrected parity | Medium |
-| **05.30** **✓** | Theil–Sen regression workflow | 05.14 | Slope/confidence and rank/reference → Model and chart payload parity | Medium |
-| **05.31** **✓** | Cochran Q and Skillings–Mack blocked tests | 05.16 | Block data and missing cases → Blocked test options parity | High |
+## Earlier batches
 
-### Phase 06 — Regression and advanced categorical models
+The index below preserves every earlier ID. Open a phase to look up a feature. For historical evidence and batch-specific decisions, use the [planning index](README.md) and the corresponding source revision. Original test and audit records retain their historical meaning.
 
-*Peter formally closed Phase 06 on integration of the restored 06.09 Office ZIP workflow. All 11 workflows from 06.01 through 06.11 are integrated and accepted.* Office formula/regression handlers and model diagnostics reuse Core and Common. The owner accepted the LM-specific F survival, coefficient inference, leverage and polynomial stabilization implementations. The closure tests retain the original Filip certified thresholds for the authored fit, use exact-input references for supplied columns, and verify cold and warm Hsu cache states separately. The 06.01 integration is 044bbba0532b22af8a9b7294608470ddb3c9b34d, tree 0296b7c17fb35db68a38964b75657e175f48748a. Live host verification remains pending. [GLM family contract](../docs/architecture/glm-family-contract.md), [Categorical logistic Office workflows](../docs/architecture/categorical-logit-office-workflows.md).
+<details>
+<summary>00 · Architecture and compatibility (8 entries)</summary>
 
-| Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
-|---|---|---|---|---|
-| **06.01** **✓** | Linear model formula/design and result workflow | 01.07,04.05,02.07 | NIST parity; Type I/II/III ANOVA; diagnostics → Coef/ANOVA/residual/fit tables retained | High |
-| **06.02** **✓** | Poisson/log GLM shared workflow and model-result contract | 06.01 | Poisson/log shared fit and typed report parity → Validated design, inspection and consented table writes in Office; managed and simulated boundary checks | High |
-| **06.03** **✓** | GLM extended-family registration and option contract | 06.02 | Family option mapping and fault codes → Typed family contract ready for distinct handlers | High |
-| **06.04** **✓** | GEE cluster/covariance workflows | 01.06,06.02 | Integrated. Indep/Exch/AR1/Toeplitz/UN reference, stable covariance options and diagnostics, and a cancellable browser worker. | High |
-| **06.05** **✓** | Multinomial and ordinal logistic models | 06.01,01.05 | Integrated. Nominal baseline contrasts, ordered cumulative cutpoints, typed fit tables, and fit warnings in two Office workflows. | High |
-| **06.06** **✓** | Regression diagnostic, predictions and chart artifacts | 06.01-06.05 | Integrated. Row-aligned fitted and diagnostic vectors, point predictions, and inspected chart images. [Office regression diagnostics](../docs/architecture/regression-diagnostics-office.md) | High |
-| **06.07** **✓** | Gaussian/identity GLM reporting | 06.02 | Integrated. Gaussian identity-link Office editor and reporting with matched reference checks. [Gaussian GLM Office architecture](../docs/architecture/gaussian-identity-office.md) | Medium |
-| **06.08** **✓** | NB2 regression fit, dispersion and warnings | 06.03 | Integrated at `461fb1f0ca1cb4e946e0f54c856e2ceab6e207c7`. Estimated NB2 dispersion and convergence reporting, point prediction and consented worksheet output. [NB2 Office architecture](../docs/architecture/negative-binomial-2-office.md) | High |
-| **06.09** **✓** | ZIP model distinct EM/results workflow | 06.03 | The original campaign ended CLOSED_BY_OWNER_INCOMPLETE. The subsequently restored Office workflow is integrated at `e6660865ddaf5164d90b910a4256dac039e4c8ce` and accepted with the documented convergence limitation. [Office ZIP workflow](../docs/architecture/zero-inflated-poisson-office.md). | High |
-| **06.10** **✓** | Binomial GLM and contrast specifics | 06.07 | Integrated at `67224ea060b5ab0692f52ed278b99de5e0ad3208`. Logit and Probit for event 1, factor contrasts, conditional odds and row-aligned diagnostics. [Binomial GLM Office architecture](../docs/architecture/binomial-glm-office.md) | Medium |
-| **06.11** **✓** | Gamma GLM and dispersion specifics | 06.08 | Integrated at `b380e503fd619859d07d3a0eb6ad9280b6932e56`. Inverse and Log links, Pearson dispersion, model statistics and row-aligned diagnostics. [Gamma GLM Office architecture](../docs/architecture/gamma-glm-office.md) | High |
-
-### Phase 07 — Survival, clustered and mixed models
-
-*Planned (11 batches).* Survival/mixed models, separately validated competing risks and the new 07.11 R-compatible Cox PH assumption tests. Table workflows before Phase 10 curves. 07.11 is PLANNED_NOT_STARTED; no implementation authority follows from this planning addition.
-
-| Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
-|---|---|---|---|---|
-| **07.01** **✓** | Kaplan–Meier and log-rank workflow | 01.06,04.04 | Accepted and integrated. Verified censoring, ties, stratified testing, survival tables and curve payloads. | Medium |
-| **07.02** **✓** | Cox PH model and censor/strata options | 07.01,06.01 | Accepted and integrated. Breslow, Efron and Exact use the shared fitter with right censoring and strata. Estimate, diagnostic and failed-fit checks govern report and write availability. [Architecture](../docs/architecture/cox-office-workflow.md) | High |
-| **07.03** **✓** | MMRM covariance and repeated-measure model workflow | 01.06,04.05,03.03 | Accepted and integrated. The shared fitter provides repeated covariance, supported inference, LS means and inspected Office worksheet reports. [Architecture](../docs/architecture/mmrm-office-workflow.md) | High |
-| **07.04** **✓** | LMM random-effects/fit and inference workflow | 07.03 | Accepted for random-intercept G and Identity R. Verified ML/REML, normal, residual df, and available KR. Dedicated LMM Satterthwaite and between-within remain open. [Architecture](../docs/architecture/lmm-office-workflow.md) | High |
-| **07.05** **✓** | Mixed/survival post-estimation and model diagnostics | 07.02-07.04,06.06 | Integrated. Fitted baseline and profile curves, directed comparisons and keyed diagnostics use shared managed code. The documented MMRM Kenward–Roger df qualification applies. [Architecture](../docs/architecture/fitted-model-artifacts-office.md) | High |
-| **07.06** **✓** | MMRM post-estimation and covariance structures | 07.03 | Integrated. Office supports advanced means, change and group-comparison families. Incomplete-panel inference holds apply as documented. | High |
-| **07.07** **✓** | LMM random-effect variants and fit summaries | 07.04 | Integrated. Office fits subject random slopes and compares eligible completed fits. The documented optimizer and inference qualifications apply. | High |
-| **07.08** **✓** | Aalen–Johansen cause-specific cumulative-incidence estimator for competing risks; portable event codes, risk sets and point estimates. | 07.01,01.06,02.07 | Accepted and integrated in `3887f9f4f6f43378a0e53a194d15b5777392cdfd`. Independent exact and R verification support point estimates. Uncertainty is unsupported. Windows and Office tabular exposure remains in 07.10. [Architecture](../docs/architecture/competing-risk-cumulative-incidence.md) | High |
-| **07.09** **✓** | Fine–Gray subdistribution-hazard regression: cause-specific failure request, covariates, baseline/CIF predictions and independent validation. | 07.08,07.02,06.01,03.03 | Accepted corrected point fit and CIF workflow. Independent exact-time checks and cmprsk convention comparisons. Coefficient uncertainty is withheld. [Architecture](../docs/architecture/fine-gray-regression.md) | High |
-| **07.10** | Wire Aalen–Johansen and Fine–Gray workflows into Windows and Office. The extension adds qualified coefficient inference, Gray comparisons and native Windows CIF charts. | 07.08–07.09,04.05,02.07,03.03 | Under owner review. Worksheet-limit qualification is proceeding in milestones. The first targets Windows sample-size publication and Office GEE and descriptive statistics. Universal acquisition and publication coverage remains open. Office chart parity remains in 10.04. | High |
-| **07.11** | R-compatible Cox proportional hazards assumption tests (score-information diagnostics, including KM transformation) | 07.02,07.05 | Pinned R survival::cox.zph reference, coefficient/term/global χ², df, p and transformed-time parity; ties/censor/strata/robust/Exact/degeneracy and portable host checks → Verified PH diagnostics without changing fitting or residual definitions | High |
-
-#### 07.11 — Detailed implementation and acceptance charter
-
-**Status:** PLANNED_NOT_STARTED. **Risk:** High. **Depends on:** 07.02,07.05. **Placement:** after 07.10; separately authorize implementation.  
-**Owner-elected objective:** a focused portable statistical correctness enhancement for Cox PH assumption testing, not a new Cox fitting algorithm, competing-risk method, chart-renderer activation or reopening of Phase 04A.
-
-The following is the supplied 9 December 2026 proposal, incorporated with heading levels nested. Its source paths/line numbers identify that earlier snapshot and must be rediscovered against actual 07.11 entry code. Its worked numerical targets are provisional Python reconstructions; they are not R-executed results or golden values. At implementation, authenticate the actual current fit design and source membership and pin the installed/reference R `survival` release and relevant source. No claim of R compatibility may be made solely from these provisional targets. Preserve the existing fitting defaults and non-PH output contracts unless explicitly changed and reviewed; adding the R-default KM transformation is not by itself authorization to change the existing BESHStatNG default. Any supported change in PH result schema, grouping or output availability must be explicit, tested and documented. Existing retained failures remain historical; only demonstrated, individually reconciled PH-specific changes may receive current expectation successors. Keep actual R execution and native-host observations distinct.
-
-##### BESHStatNG — R-compatible Cox proportional hazards assumption tests
-
-**Development recommendation — 9 December 2026**
-
-###### Objective and current limitation
-
-Replace the marginal scaled-Schoenfeld diagnostics in `BESHStat.Core/src/RegModels/CoxPH.vb`, `ComputePHScoreTest()` (lines 2441–2527 in the supplied snapshot), with the score-information test used by modern R `survival::cox.zph()`. This is a focused statistical correctness enhancement, not a reopening of Phase 04A.
-
-The existing implementation ranks events sequentially, assigning distinct ranks to simultaneous events; R instead ranks **all fitted observations**, including censored observations, using average ranks for ties. R centers the resulting transformation over events only. BESHStatNG also computes separate marginal residual statistics and sums them for its global test. R uses the joint information matrix of a Cox model augmented with time-varying coefficients. Fixing ranks alone does not achieve equivalence.
-
-###### Required implementation
-
-1. **Time transformations:** preserve identity, log and rank; add R's default Kaplan–Meier transformation `1 − S(t−)` from the pooled fitted survival observations. Rank all fitted times together (also across strata) with average ranks; center each transformation across events. Handle undefined log times and degenerate transformations explicitly.
-2. **Formal score test:** use the fitted design matrix, event indicators, strata and final coefficients. For each event time within a stratum, calculate the risk-set score contribution `u_t` and observed information contribution `I_t` using the relevant Breslow or Efron tie method, including censored subjects still at risk. For centered transformed event time `g_t`, accumulate `U = Σ g_t u_t`, `A = Σ I_t`, `B = Σ g_t I_t`, and `C = Σ g_t² I_t`. The nuisance-adjusted information is `J = C − Bᵀ A⁻¹ B`. For one coefficient use `U_j²/J_jj`; for a term with several coefficients use the corresponding subvector and submatrix, with degrees of freedom equal to the estimable coefficient count. The global statistic is `Uᵀ J⁻¹ U`, not a sum of marginal statistics. Use stable linear solves and chi-square upper-tail probabilities; report unavailable tests for non-estimable/degenerate cases rather than fabricating p-values.
-3. **Compatibility boundaries:** R's current source passes an Efron flag to its diagnostic kernel; for an Exact-fitted model it uses the Breslow diagnostic calculation, evaluated at the Exact-fitted coefficients. Reproduce and explicitly document this convention if retaining Exact support. Do not change the Exact fitting algorithm. Use model-based information, not sandwich covariance. Existing per-coefficient reports should match `cox.zph(..., terms=FALSE, global=TRUE)`; add term-level grouping to match R's default `terms=TRUE` for multi-column factors if the design metadata supports it (report actual df). Do not claim default factor-term equivalence without grouping. Do not silently change existing residual outputs to R's beta-added plotting values; treat plots as a separate output contract.
-4. **Integration:** implement once in the portable Core; update `CoxPH.vb` result construction (around lines 441–457 and 807–810), the Common `CoxWorkflowPolicy.vb` route as needed, Windows and other available host projections, and actual Help/MkDocs documentation. Keep unrelated estimates, baseline curves and residual definitions unchanged. Use descriptive identifiers without roadmap suffixes.
-
-###### Worked regression test
-
-Use the existing synthetic `Cox|Efron|starts` fixture: 24 rows, 18 events, two continuous covariates `x1` and `x2`, starts `(0.1, −0.1)`. Fit the original model and compare the tests with this independent Python reconstruction of the R score-information algorithm (unrounded fitted coefficients). These are provisional numerical targets, not results from an executed R session.
-
-| Transform | x1 χ² | x1 p | x2 χ² | x2 p | Global χ² | Global p |
-|---|---:|---:|---:|---:|---:|---:|
-| Identity | 2.966820392 | 0.084988748 | 1.213951196 | 0.270551007 | 8.600242942 | 0.013566911 |
-| Log | 2.730015088 | 0.098478355 | 1.436260513 | 0.230745430 | 6.528863052 | 0.038218655 |
-| Rank | 2.889588305 | 0.089153705 | 1.172150378 | 0.278959836 | 8.495809353 | 0.014294153 |
-| KM | 3.050796930 | 0.080697536 | 1.244218730 | 0.264659548 | 9.791547643 | 0.007478120 |
-
-Individual df = 1; global df = 2. The current rank statistic for x1 is 3.700206389, rather than the proposed 2.889588305. The new global rank statistic is not the sum of the individual tests.
-
-```r
-library(survival)
-d <- read.csv("Cox_Efron_starts_test_data.csv")
-fit <- coxph(Surv(time, status) ~ x1 + x2, data=d, ties="efron",
-             init=c(0.1, -0.1), x=TRUE,
-             control=coxph.control(iter.max=50, eps=1e-10))
-packageVersion("survival")
-for (tr in c("identity", "log", "rank", "km")) {
-  print(tr)
-  print(cox.zph(fit, transform=tr, terms=FALSE, global=TRUE)$table,
-        digits=15)
-}
-```
-
-###### Acceptance criteria
-
-- Generate independent expected values with a pinned, recorded R survival release (3.0 or later), using equivalent model settings. Compare χ², df, p-values and transformed times with justified numerical tolerances. The Python targets are supporting checks, not replacements for R execution.
-- Include Efron/Breslow, tied events and censoring, row permutations, no ties, stratified models, correlated covariates, categorical term mapping, robust variance on/off, Exact-fitted diagnostic convention, and degenerate/no-event cases. Confirm tie-order invariance and identical results across Core/Common/host routes. Preserve correct existing failure semantics.
-- Preserve historical captures; add clearly versioned current-expectation fixtures only for scientifically changed PH results and any deliberately changed report structure. Do not relax unrelated tolerances. Perform focused Debug verification, update Help and disclose unrun native Excel checks.
-
-###### Sources and verification limitations
-
-- Supplied source ZIP `BESHstatNG(20261209-215047).zip`: `CoxPH.vb`, `CoxWorkflowPolicy.vb`, `SurvivalWorkflowBaselines.vb`.
-- R upstream [cox.zph.R](https://github.com/therneau/survival/blob/master/R/cox.zph.R) (transforms, test construction, tie dispatch) and [zph1.c](https://github.com/therneau/survival/blob/master/src/zph1.c) (right-censored risk-set information).
-- R [cox.zph documentation](https://www.stat.math.ethz.ch/R-manual/R-patched/library/survival/html/cox.zph.html).
-
-The R source was inspected and numerical targets were reconstructed independently in Python. R and compiled VB.NET were not executed here; the proposal is not an implemented or certified correction.
-
-### Phase 08 — Multivariate analysis
-
-*Planned.* Office multivariate analysis and plot payloads.
-
-| Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
-|---|---|---|---|---|
-| **08.01** | PCA/Hotelling and basic scores/loadings plots | 01.08,10.01 | Eigen/score/loadings, source rows → Numerical table+plot specs retained | Medium |
-| **08.02** | CA and MCA workflows | 08.01 | Contingency levels, factor maps → Maps and axis semantics available | Medium |
-| **08.03** | Hierarchical and k-means clustering | 08.01,03.03 | Distance/linkage/seed; dendrogram geometry → Stable labels, assignments and dendrogram | High |
-| **08.04** | Factor/discriminant common input-to-result contract | 08.01 | Rotation/class label validated schemas → Advanced model schemas support both methods | High |
-| **08.05** | Multivariate diagnostics and complex plot labels | 08.02-08.04,10.02 | Label collision/scaling/reference fixtures → Readable chart and data export | High |
-| **08.06** | Factor analysis/rotation details | 08.04 | Factor/rotation/loading fixtures → Rotation options and tables match | High |
-| **08.07** | Discriminant analysis classification details | 08.04 | Prior/class scores/misclassification → Prediction labels/source row parity | High |
-
-### Phase 09 — SPC and propensity score matching
-
-*Planned.* Office SPC and PSM workflows.
-
-| Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
-|---|---|---|---|---|
-| **09.01** | Univariate Shewhart SPC workflow | 01.08,10.01 | Xbar and R control-rule fixtures → Ordering and limits parity | High |
-| **09.02** | Multivariate SPC and time-weighted variants | 09.01 | T2, CUSUM and covariance fixtures → Statistics/rule diagnostics preserved | High |
-| **09.03** | PSM nearest-neighbor matching base workflow | 01.08,06.02,03.03 | Nearest-neighbor, seed and row mapping → Base model/selection artifacts shared | High |
-| **09.04** | PSM inference, sensitivity, balance and Love plot payloads | 09.03,10.02 | Weights/strata/bootstrap/balance fixtures → Full inference and plots accessible | High |
-| **09.05** | Capability analysis and univariate SPC variants | 09.01 | Process limits, phases and rules → All rule flags available | High |
-| **09.06** | PSM matching options and overlap diagnostics | 09.03 | Caliper/trim/common support/strata → Deterministic match/reference parity | High |
-
-### Phase 10 — Chart specification, renderers and export
-
-*Planned.* Office chart specifications, renderer/fallbacks and actual export. Does not recalculate Core statistics.
-
-| Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
-|---|---|---|---|---|
-| **10.01** | Define portable chart document and renderer capability choice | 02.07,00.06 | Serialization, axes/legend/types → No Office or COM chart types in Common | Medium |
-| **10.02** | Implement basic Office native charts and SVG fallback | 10.01,04.02 | JS renderer mocks; SVG snapshots → Capability-based render choice works | High |
-| **10.03** | Histogram/box/violin/categorical histogram family | 10.02 | Bins, geometry, resize snapshots → Plot scales/box alignment stable | High |
-| **10.04** | CDF/ECDF, ROC, Q–Q, KM/Cox survival charts plus cross-host chart work for Aalen–Johansen and Fine–Gray curves. | 10.02,07.01,07.08–07.10 | Native Windows CIF rendering is in the pending 07.10 extension. Remaining work includes Office chart parity. | High |
-| **10.05** | Specialized vector-chart spec and placement infrastructure | 10.02 | Polygons/path/label placements → Reusable specialized shape primitives | High |
-| **10.06** | PCA/CA/multivariate, SPC, agreement, Love, comparisons | 08.05,09.04,10.02 | Intervals, labels, multi-panels, chart parity → No missing statistical annotations | High |
-| **10.07** | Advanced chart preview/fallback policy | 10.02 | Capability/fallback selection → Renderer fallback explicitly documented | High |
-| **10.08** | Chart insertion, resize, export SVG/PNG and PDF provider | 10.03-10.07 | Image fidelity, dimensions, download limits → Charts export per declared capabilities | High |
-| **10.09** | Sankey ribbon and flow geometry | 10.05 | Sankey paths/flow sums → Sankey geometry fidelity | High |
-| **10.10** | Polar chart specification and circular axes | 10.05 | Angles and radial axes → Polar geometry fidelity | Medium |
-| **10.11** | Scatter matrix and XYZ/3D fallback | 10.07 | Fallback performance/screenshots → Explicit static fallback where needed | High |
-| **10.12** | Dumbbell/ladder annotation-spec details | 10.09 | Pairs and connector vector geometry → Labels and connectors placed correctly | Medium |
-| **10.13** | Bullet chart thresholds/targets and captions | 10.09 | Band/target/axis rules → Band geometry/format parity | Medium |
-| **10.14** | Convex hull overlays and group labels | 10.10 | Hull orientation/group outlines → Polygon and scale parity | Medium |
-| **10.15** | Kite chart geometry/axis specifics | 10.10 | Kite widths and category ordering → Correct geometry and labels | Medium |
-
-### Phase 11 — Cross-platform Excel Custom Functions
-
-*Planned.* Office Custom Functions runtime bridge and UDF schema, from stateless to model handles.
-
-| Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
-|---|---|---|---|---|
-| **11.01** | Approve complete source-derived 268-UDF classification, UDF→`methods.yml` association and metadata catalog | 00.02B | Names, aliases, docs, duplicate detection → Every function has explicit migration status | Medium |
-| **11.02** | Shared UDF typed input/optional/missing/error converters | 11.01,01.02 | Scalars/ranges/errors/optional/spill shape → Identical coercion/error semantics | High |
-| **11.03** | Prototype shared JS custom-functions + WASM runtime | 04.01,11.02 | Metadata load, promise/fault, warm runtime → Core invoked from Excel recalc, not rewritten | High |
-| **11.04** | Migrate scalar/stateless test and distribution UDF slice | 11.03 | Scalar parity, formula errors/locale → Acceptable cold/warm invocation latency | Medium |
-| **11.05** | Migrate vector/matrix and table-spill UDF slice | 11.04 | Dynamic spill, blocked cells, 2D shape → Return dimensions/values match Windows | High |
-| **11.06** | Design session model handle/cache and invalidation | 11.03,06.01 | Unique handles, reopen, stale, workbook switching → No invalid cross-session model reference | High |
-| **11.07** | LM model-handle Custom Functions vertical slice | 11.06,07.05 | LM fit/coef/cache invalidation → First handle-based formula truly works | High |
-| **11.08** | Advanced model-handle schema and array-result adapter | 11.06,08.05,09.04 | Advanced handle types and dynamic result mapping → No per-family handle semantics duplicated | High |
-| **11.09** | Performance, worker feasibility, cache/memory safety and UDF release audit | 11.04-11.08 | 100/1000 calls, cancellations, cache eviction → Meets budgets without task-pane lock | High |
-| **11.10** | Office functions for GLM and GEE fit/query | 11.07 | Recalc/warm handles and covariance → Parity and cache lifecycle | High |
-| **11.11** | Shared regression model UDF handle pattern for survival/mixed | 11.07 | Typed handle schema and invalidation → Survival/mixed UDF reuse boundary ready | High |
-| **11.12** | PCA fit/query Custom Functions | 11.08 | PCA cache and score spill → PCA function parity | High |
-| **11.13** | PSM fit/query Custom Functions | 11.08 | PSM cache, weights and effect outputs → PSM function parity | High |
-| **11.14** | Office Cox fit and post-estimation UDFs | 11.11 | Cox handle and table shapes → Survival-UDF parity | High |
-| **11.15** | Office LMM and MMRM fit and contrast UDFs | 11.11 | LMM/MMRM inference and session handles → Correct mixed model UDF lifecycles | High |
-| **11.16** | Office CA/MCA model-handle functions | 11.12 | CA/MCA matrices and handle cache → Output shape/numerical parity | High |
-| **11.17** | Office clustering model-handle functions | 11.12 | Seed/labels/tree output → Deterministic results and cache | High |
-| **11.18** | Office factor/discriminant model-handle UDFs | 11.12 | Rotation/classification handles → Model result parity | High |
-| **11.19** | Office plot-source table Custom Functions | 11.13 | Plot-source output shape → All advertised plot functions mapped | Medium |
-
-### Phase 12 — Office product deployment and version lifecycle
-
-*Planned.* Production Office deployment with Windows MSI lifecycle kept separate.
-
-| Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
-|---|---|---|---|---|
-| **12.01** | Harden local HTTPS, dev sideload and host diagnostics | 04.07 | Sideload recipes and origin checks → Repeatable onboarding and host detection | Medium |
-| **12.02** | Production XML manifest, commands and functions registrations | 11.03,12.01 | Schema checks; function/command metadata → No localhost assets/preview-only promises | High |
-| **12.03** | Static deployment, cache busting and rollback | 12.02 | Asset hash, stale browser cache, offline error → Version-consistent managed/JS assets | High |
-| **12.04** | Office centralized deployment / Marketplace / permissions; `Deployment docs; release candidate` | 12.03 | Permission/requirements check by host → Supported distribution path documented | High |
-| **12.05** | Keep Windows installer/version/signature parity separate | 12.03 | Signed MSI / 32+64 packing / Core/Common load → Windows production unaffected | Medium |
-| **12.06** | Mac and Windows Office.js production integration | 12.04 | Host capability feature matrix → Supported UI/functions consistently available | High |
-
-### Phase 13 — Cross-platform verification and release hardening
-
-*Planned.* Cross-host verification and release acceptance.
-
-| Batch | Objective / delivered scope | Depends on | Evidence / completion criterion | Risk |
-|---|---|---|---|---|
-| **13.01** | Comprehensive Core/Common golden contract tests | 05.08-11.09 | All families, serialization, warnings, idempotency → No untested analysis handlers | Medium |
-| **13.02** | Office.js adapter mocks/browser UI/e2e wiring suite | 04.07,12.02 | Selection/actions/options, rejected inputs → No unwired screen controls or silent errors | High |
-| **13.03** | Cross-host numerical/output parity dashboard | 13.01,13.02 | Tolerances, tables, plots, metadata → Documented parity gate for every feature | High |
-| **13.04** | Localization/accessibility and browser security audit | 13.02 | Slovak/English, keyboard and error injection → Usable and safe with no culture corruption | Medium |
-| **13.05** | Performance, memory, cancellation and large data | 13.03 | Resource budget, repeated UDFs, long models → Documented constraints; no runaway memory | High |
-| **13.06** | Mac/Windows/Web release acceptance, full documentation and Help parity, signed Windows packaging and Office manifest checks. | 12.05,12.06,13.03-13.05 | Full automated suite, release artifacts, Docs/Help links, method/version availability matrix and Office-specific steps/screenshots → All promised supported cells in matrix PASS; no stale GUI instructions or unsupported Office/Mac claims in released Help | High |
-
-## 5. Deferred-defect charter and original restriction gates
-
-**Owner decision recorded 5 November 2026; mandatory for 04A.39–04A.48.** A candidate is **not** a fix; a successful portable test is **not** a native or scientific release. The 04A.34/35 zero-OPEN member counts concern their *in-scope extraction ledgers* and **do not** discharge the original cross-project obligations.
-
-**Workflow and mandatory exit:**
-1. **04A.39:** one authoritative versioned defect register; exact ID, reproducer, source member, scientific/native risk, GUI/UDF/Core/Common owner, original-control/obligation crosswalk, evidence hash and proposed action. Deduplicate overlapping obligations without losing historical entries.
-2. **04A.39–04A.41:** evidence-based investigation and decisions: input/provenance (39), regression/mixed/survival (40), basic stats/contingency/agreement/assumptions/sizing (41). Frozen before/after tests and independently validated references where appropriate; no blanket behavior-change authority.
-3. **04A.42–04A.44:** propagate **authorized** semantics to UDF/cache/settings. Keep unapproved or native-dependent corrections dormant.
-4. **04A.45–04A.47:** establish actual Excel HWND/PID/session, loaded XLL/assembly build attribution and independent COM-risk approval **before** native observations. Activate a gated correction only after its original evidence gate **or exact issue-specific, time-specific owner exception**. 04A.05/04A.27 exceptions do not transfer.
-5. **04A.48:** every issue receives one disposition: `FIXED_AND_VERIFIED`, `RETAINED_RESTRICTED`, or `DEFERRED_OWNER_APPROVED`, with test evidence, remaining gates, responsible owner and re-review trigger. Software-fixed/native-unverified issues retain open obligations; owner acceptance does not automatically promote Gate C2/P/N1/N2.
-
-**Restriction populations (overlapping; not additive):** 1,514 original obligations / 802 restricted live controls; 239 transferred obligations / 218 blocked controls; 160 ANOVA/normality obligations / 141 blocked controls; 44 importer obligations; 3 2×2 obligations; 7 UiGLM obligations / 34 source-associated controls; 35 GEE obligations / 34 restricted controls; 12 survival obligations / 10 originally restricted controls. **Zero releases/discharges** under current binding state. No unauthorized rewrite of source pins, old tests or `NOT_GOLDEN` comparisons.
-
-### Active issue assignments (condensed index)
-
-| Domain / immutable issue IDs | Not-yet-cleared condition | Planned investigation / native gate |
-|---|---|---|
-| Input/paired: `C14-INPUT-FINITE-01`, 04A.07 numeric-text nested coercion, 04A.04 paired offset, 04A.27 provenance | Finite-domain, row mapping, text precision and COM import behavior may diverge | 04A.39–41; native 45–48 |
-| Normality/assumptions: Shapiro bound/constant, D’Agostino overflow, empty homogeneity | GUI/Core/UDF domain and empty-output discrepancies | 04A.41; UI 46 |
-| Contingency: 04A.05 Liddell label and paired reference/interval | “Risk ratio” label vs matched-pair odds; inferential candidates | 04A.41; native 46–48 |
-| Formula/model: `C08-CORE-LABEL-01`, `C08-FORMULA-REF-01` | Interactions/polynomial labels, categorical-reference precision | 04A.40; native if visible |
-| Windows regression: `C09-NATIVE-STRICT-01`, `C10-LM-ALPHA-01`, `C10-COV-NAMES-01`, `C11-NATIVE-CORRECTIONS-01` | Strict-guard and LM alpha/covariance-header Windows patches unapplied; Core binomial (`C10-CORE-CONSTANT-01`) and cloned names fixed but native unverified | 04A.40, 45–47; exact owner/native approval |
-| GEE: `C12-NATIVE-CLASSIFICATION-01`, `C12-GEE-START-QIC-01`, `C12-GEE-CLUSTER-TEXT-01`, `C12-GEE-PREDICTION-AXIS-01` | Fitted-family guard, supplied-start QIC, text-cluster acquisition, prediction row identities; legacy weights/AR(1) methodological limits | 04A.39–41; native 45–48 |
-| Survival: `C13-LOGRANK-R-01`, 04A.13 KM/Cox, residual UI | Confirmed tied earliest-time censor/event risk-set defect; KM censored/all-event axis, Cox empty-stratum/failure handling; Cox residual GUI disabled | 04A.36 portable chart-data extraction accepted; scientific 40–41 and native 45–48 still restricted |
-| Mixed models: 04A.14–16 candidates | Effective options/finite checks, covariance/row semantics, KR/LS-means native inference unverified | 04A.39–41; native 45–48 |
-| CA/PCA: `C17-CA-NOLABEL-INDEX-01`, `C18-CA-NOLABEL-ACTIVATION-01`, `C18-PCA-THRESHOLD-CAPTION-01` | Unlabelled CA indexing correction dormant; PCA ≥ vs > descriptive threshold | 04A.40–41; native 45–48 |
-| Clustering/FA/DA: `C19-CLUSTER-ROWID-DISPLAY-01`, `C20-DA-ROWID-DISPLAY-01`, `C20-FA-ROWID-AMBIGUOUS-01` | Physical vs local row identity; duplicate IDs; DA priors/folds and cluster numeric candidates | 04A.39–41; native 47 |
-| SPC: `C21-STACKED-ROWCOUNT-VALIDATION-01`, `C24-HISTORICAL-ORACLE-SCOPE-01` | Logical-point vs raw row validation and native single/multivariate chart parity remain candidate/restricted | 04A.36 portable payload extraction accepted; scientific 40–41; native 45–48 still restricted |
-| PSM/Love: `C25-REENTRANT-REQUEST-SNAPSHOT-01`, `C25-LOVE-THRESHOLD-MISSING-01`, `C25-LOVE-AXIS-NOFINITE-01`, `C25-RAW-TEXT-COVARIATE-IMPORT-01`, `C25-GUI-UDF-DEFAULT-INTENT-01` | Request races, threshold/axis, raw text and defaults; 04A.35 extracted chart contracts but did not correct them | 04A.39–41; native 45–48 |
-| Agreement/sizing: `C26-ICC-NONFINITE-COUNT-01`, `C26-INDEPENDENT-PROP-DEFAULTS-01`, `C26-GUI-UDF-CONTRACT-01`, `C26-RESAMPLING-MINIMUM-01` | ICC infinity handling, defaults and resampling boundaries | 04A.39–41; UI/native 46–48 |
-| Graphics/audit: 04A.29 lineage 171/172, 04A.30–37 renderer candidates | Source crosswalk uncertainties; ROC cutoff/re-entrancy, Q–Q degenerate, Box repeated state, histogram one-bin/error, violin indexing, XYZ margin/sentinel, specialty labels/axis; native chart fidelity NOT_RUN | Portable geometry 04A.36–37 accepted; defects 39–41 and native 45–48 remain pending |
-| Output and source inspection | 04A.28 labels/header/row-axis candidates; historical Python source-pin and policy/census failures persist after authorized extractions | 04A.39–41/47; preserve original test outcomes and successor receipts |
-| Windows forms/RefEdit: `Ui0OneRefeditMulticol.progressBarExactCalc` and related controls | Native option-state, events, workbook lifetime and original controls have no approved execution evidence | 04A.45–47, verify loaded build |
-
-**Evidence retention:** Through all Phase 04A batches preserve the complete historical `TestResults` tree, source/evidence hashes, failed tests, original-control/native/scientific metadata and published manifests. No deletion, pruning, compression, rebaseline or archive migration without explicit owner approval. Free-space thresholds of **100 GiB / 50 GiB are advisory**, not deletion authorization.
-
-## 6. Roadmap sequencing and cross-platform acceptance
-
-**Critical chain:** Accepted 00–04 and **04A.01–37** → **04A.38 W2 full-body/fragment extraction → W3 comprehensive verification → independent review/owner acceptance and merge** → **04A.39–44 UDF/shared infrastructure + defect investigation** → **04A.45–48 native harness/defect exit** → **04A.49–70 + 04A.75 enhancements** → **04A.71–74 semantics/docs/WASM/exit** → Phase **05–09 Office analysis exposure** → **10 renderers/export**, **11 Custom Functions**, **12 deployment**, **13 cross-host hardening**. Phases 10/11 can conduct isolated early feasibility without treating unfulfilled upstream requirements as accepted capability. The future batching order is a dependency framework, not a hard prohibition on separately approved preparations.
-
-**Do not duplicate migrations:** Phase 05–09 consumes the Core/Common statistical services already accepted in 04A and supplies Office handlers/editors/parity. Phase 10 uses existing portable plot payloads with Office-native/SVG/Canvas rendering. Phase 11 wraps those engines as Office Custom Functions. Core remains the authoritative statistical implementation.
-
-**Feature complete requires:** documented method/options in `methods.yml`, validated Core/Common numerical contracts, typed input/output plans, truthful host capability and Help, tested real host wiring, CI/axis/chart fidelity where relevant, accessible localized UI, performance/size/resource limits, source/build attribution, end-to-end release matrix and separately approved scientific/native goldens as required. Host-specific unsupported features are explicitly disabled; Windows Excel-DNA availability does not imply Mac or Excel Online availability.
-
-**Verification matrix:**
-- **Core/Common/Windows tests:** Debug and Release compilation, compatibility/ABI/CIL as required, exact previous identity multiset/nonpasses, independent reference fixtures where appropriate, strict exit codes and source/preservation checks. **For current 04A.38 W2 checkpoints**, the explicit owner preference is one comprehensive Debug unit campaign near source freeze and **no routine full/selected Release unit suites** (`NOT_RUN_OWNER_PREFERENCE`); Release compilation/CIL/ABI/compatibility still apply. Other batch/release validation is governed by its own acceptance requirements. Do not misclassify inherited or newly qualified historical failures as green.
-- **Office/JS/WASM:** managed/Node tests, actual browser read/write/Help/capability, guarded output and cancellation/lifecycle tests, accessibility, localization and cross-platform runtime. WasmSmoke is not production deployment.
-- **Native Windows Excel:** only after individual authorization; verified HWND/PID/session and loaded XLL/assembly; COM/RefEdit/UIA smoke and chart/output comparisons. Source-level equivalence is not native validation.
-- **Scientific:** independent R/other reference values for affected algorithms and edge cases, with provenance, tolerances, and explicit promotion authority. Same-Core or before/after compatibility is `NOT_GOLDEN`.
-- **Release:** Windows MSI/signing and Office manifest/deployment independently; Excel Online, Windows desktop and **Mac desktop** target matrix. Mobile/iPad support is not presumed.
-
-**Host deployment policy:** Office requires trusted HTTPS, tested manifest/requirement-set feature checks, static WASM assets, versioned cache/rollback, least permissions and client-specific acceptance. Windows Excel-DNA MSI/.xll 32/64-bit packaging and signature remain separate. No automatic production release follows from passing managed tests.
-
-## 7. Separate post-Phase-04A evidence-retention review (not yet authorized)
-
-Only **after all official 04A batches and formal exit/merge**, seek a fresh owner decision to perform an **unnumbered, read-only file-retention review** (not `04A.76`). Inventory `TestResults`, source pins, published manifests, `docs/architecture`, `evidence`, generated caches/build outputs and back-references by path, hash, size, provenance and dependency. Classify files as `RETAIN_ACTIVE`, `RETAIN_FROZEN`, `ARCHIVE_VERIFIED`, `REGENERABLE_CACHE_CANDIDATE`, `DELETE_CANDIDATE` or `UNKNOWN_BLOCKED`, with risk and possible savings. Produce dry-run dependency/restore/backups and a per-family owner approval matrix. **Physical archiving/deletion needs a second, separate authorization**; no cleanup is approved by this plan.
-
-## 8. References, change history and precedence
-
-**Project internal:** `planning/BESHStatNG_CrossPlatform_MasterPlan.md` (replace with this revision); `evidence/04A38/completion/w2/continuation-v12/owner-review.md`; final `evidence/04A38/completion/w2/continuation-v12-postseal-handover-addendum-v2.md`; v12 `remaining-work-queue-v1.json`, source/closure/fragment/test/compatibility ledgers, final Git/preservation receipts and `continuation-v12-review-parts-index-v1.json`; the archived 04A.36/04A.37 acceptance and correction evidence; `docs/architecture/batch-04A-35-owner-review.md`, `docs/architecture/batch-04A-34-owner-review.md`, `docs/architecture/WindowsMigrationLedger/`, `evidence/04A35/`, `BESHStatNG_Help_MkDocs/docs/_meta/methods.yml` and `BESHstatNG/Resources/RibbonXML.xml`. Prior plan revisions and original batch descriptions remain historical authority and must not be rewritten or discarded.
-
-**External references (future feasibility, not implementation/golden authority):**
-- Office add-in manifests: https://learn.microsoft.com/en-us/office/dev/add-ins/develop/add-in-manifests
-- Excel Custom Functions: https://learn.microsoft.com/en-us/office/dev/add-ins/excel/custom-functions-overview
-- Office shared runtimes: https://learn.microsoft.com/en-us/office/dev/add-ins/testing/runtimes
-- Excel requirement sets: https://learn.microsoft.com/en-us/office/dev/add-ins/reference/requirement-sets/excel-api-requirement-sets
-- R `survival` competing-risks reference: https://stat.ethz.ch/CRAN/web/packages/survivalVignettes/vignettes/tutorial.html
-- R `cmprsk` source/reference: https://github.com/cran/cmprsk
-- LibreOffice UNO range capabilities (out of scope): https://api.libreoffice.org/docs/idl/ref/interfacecom_1_1sun_1_1star_1_1sheet_1_1XCellRangeData.html
-
-**Revision history (summary):** 2.8 (03 November: accepted through 04A.13 plus 04A.27); 2.9 (05 November: through 04A.22 and 04A.27); 2.10 (05 November: through 04A.25 plus 04A.27); 2.11 (05 November: through 04A.28, test-rationalization, and 04A.39–48 defect charter); 2.12 (06 November: through 04A.32); 2.13 (07 November: through owner-accepted 04A.35, 04A.36 prepared, full-plan condensation); **2.14 (12 November: 04A.36/37 owner-accepted, 04A.38 W2-v12 partial checkpoint, gates and v13 handover updated).** All original 226 batch IDs, dependencies and planned later scopes remain fixed; no unfinished batch is deemed accepted solely by this rewrite.
-
-**Status precedence:** most recent explicit owner acceptance + verified live Git `main` > this living plan > immutable per-batch reports > older plan editions. A plan edit does not authorize a production change, a native test, a scientific correction, evidence deletion or a release.
-
-**Revision2.15 change log (14November2026):** Records owner W2/W3/overall04A.38 acceptances, independently verified merged-main SHA and explicit newline reconciliation; starts04A.39 audit/fixtures/canonical issue register only. Preserves exact Revision2.14, original226 roadmap identities and04A.39–48 charter. New04A.39 evidence is an implementation/review candidate, never owner acceptance.
-
-**Revision2.18 change log (15 November2026):** Records explicit owner acceptance and actual merged main for04A.40, starts only04A.41 behavior-preserving basic/assumptions/contingency/agreement/sizing UDF reconciliation. Retains exact2.17, all226 IDs, original charter and all scientific/native/privacy failure history.04A.41 has not been owner-accepted or merged.
-
-**Revision2.19 change log (15 November2026):** Records owner acceptance/verified merged main for04A.41; starts only04A.42 multivariate/classification/PSM/plot-source payload reconciliation. Retains exact2.18,226 IDs,original deferred-defect charter and all restrictions/history.04A.42 has not been accepted or merged;04A.43 is not authorized.
-
-**Revision2.20 change log (15 November2026):** Authenticates owner acceptance/merge of42,starts only43 portable handle/cache lifecycle semantics with Windows storage retained. Rev2.12 detailed43 objective/dependencies/tests/manual acceptance remain binding;226 IDs,all historical scope/restrictions/evidence retained.43 has not been accepted/merged.44 and Phase11 Office handles are not authorized.
-
-**Revision2.21 change log (15 November2026):** Records accepted/merged43 and only44 portable infrastructure extraction. Current summary:04A.01–04A.43 accepted;44 in progress;45 unauthorized. All earlier summaries are historical. No native/scientific/cache behavior activation or original-control discharge;detailed2.12 and charter remain binding.
-
-
-## 16 November 2026 - append-only 04A.47 recovery authority
-
-Owner reports prior SAFE SOFTWARE acceptance with historical-evidence-loss exception, followed by recovery of the original SPC23 payload. Read-only authentication now matches its original SHA/size and both frozen authorities. The unchanged focused parents reproduce PASS / inherited FAIL. Full fresh Python and final publication remain pending at this note. The owner expressly approves the removed ignore rule: the payload is untracked/nonignored and must enter full original candidate privacy scope, but is excluded from the public ZIP. See evidence/04A47/recovery-v2/owner-authority-successor-v1.md. Exact Revision2.24 bytes are preserved separately; no original roadmap row/ID is changed. No merge, native authorization, scientific promotion, original-control discharge or04A.48 work follows. P=NO; N1=NO GO; N2=NO; C2=UNMET; C3=UNAPPROVED; NOT_GOLDEN; 04A48_NOT_AUTHORIZED.
-
-## Historical Revision 2.32 supplement layer — 6 December 2026 (superseded by current status in Section A)
-
-Owner-requested correction integration is authenticated in actual main d543,
-which contains reviewed76 eb9fde and correction d543. The owner confirms base76
-optimization and the six-group GH correction work in representative live Excel
-retests. Base76 is counted ONCE:80/87 Phase04A (92.0%),120/238 overall (50.4%).
-The older4December pending/79/119 overlay is retained above as dated history.
-Neither correction nor performance supplement adds a numbered acceptance.
-
-Current authorized implementation is ONLY the GH performance supplement on its
-dedicated branch, software-review pending. Preserve the existing finite-df law,
-accuracy, input domains, bounded work/cancellation and method-only unavailable
-contracts. See [current status](BATCH_04A76_STATUS.md) and
-[numerical architecture](../docs/architecture/games-howell-numerics.md).
-Next planned order stays83 ->84 ->85 ->86 ->87 ->74, with separate owner
-acceptance/authorization; no later batch begins here. Formal74 and stopped48,
-original71 conditional review,81 source-only and82 missing historical physical/
-EOL/XML evidence limits remain unchanged.
-
-Additional87 backlog requirement from this supplement: reproduce worktree ignored
-fixture preflight from the exact437-input/6,002,676-byte approved hash plan before
-full tests; rationalize source-provenance guards using narrowly authenticated
-transitions while retaining historical pins. No test deduplication/retirement,
-golden generation or broad guard bypass is performed in this supplement.
-
-## Revision 2.33 change log — 7 December 2026
-
-Historical planning-authoring record below: the corrected84 owner merge recorded above supersedes its then-pending84 status and accepted numerators. The88 charter and sequencing remain unchanged.
-
-Owner-approved roadmap addition04A.88: implement real observation-weighted GEE, optional intercept and visible fit/availability diagnostics, informed by R geepack and Python statsmodels and independently verified under a coherent convention. The actual canonical Revision2.32 delivered with84 (220,956bytes; SHA-256 `de09916281bd523238d0a772e88e217c11344baf848a3aad183980a93988edba`) is the prior authority. All238 existing numbered identities are preserved; exactly one is added, yielding239 total and88 Phase04A. The original259-failure routing is unchanged; 88 has no original-failure quota. After accepted85, 88 precedes86 and87; formal74 depends on its explicit review/disposition. Current accepted numerators remain81 and121. The older 2.32 status and counts are retained as dated history. Initial84 and its owner-authorized in-flight supplement do not count as accepted; authenticate the eventual correction and actual live plan before replacing the repository file. The only active implementation authorization remains the 84 supplement. All original later-phase roadmap rows, stopped48 restrictions, historical evidence and previously accepted bounded scientific/native limitations are preserved. No production edit, new test execution, Git action, package installation, native or release certification is performed by this planning revision.
-
-### Accepted04A.84 inherited-dispatch integration
-
-Reviewed3c6e890e and tested059c1424 route inherited GLM-typed NB2 data/controls/names and ten selected terminal getters through the same owning clone/lock/busy/worker/terminal hooks as subclass-typed calls. Existing public nonvirtual/Shadows signatures and numerical laws are preserved. The fresh26212 census,30164 independent/input/UDF fields,14920 typed/base parity checks,6560 intended-offset route checks and453 precompiled-consumer ABI checks retain their actual nonadditive definitions. Managed builds and replay do not certify a current loadable XLL/native run. All12 extended NB2 failures,120 historical GEE observations, stopped48, original71/81/82 and formal74 qualifications persist. No later batch is started.
-
-## 04A.85 authorized implementation and review layer — 7 December 2026
-
-The software owner authorized only85 after accepted84. Current work is isolated on04A.85 and remains software-owner review pending. Accepted82/88 and122/239 are unchanged;83/88 and123/239 are forecasts only after acceptance. The239 numbered identities,88 Phase04A identities, both indexes and full88 charter above remain unchanged. See [85 status](BATCH_04A85_STATUS.md) and its model-family scientific ledger for narrow production corrections, supported assertion successors and retained open reference/policy cases. Execution order remains85→88→86→87→74 with separate authorization. No automatic merge, later implementation, native/release certification or formal74 waiver.
-
-## Observation-row alignment supplement — 8 December 2026
-
-The owner elected a focused04A.85 supplement on the reviewed85 branch, correcting the association of existing LMM/MMRM marginal fitted/residual values with physical GUI Data-sheet rows. Actual managed sparse-ID captures and the old writer source establish the mismatch; no native workbook failure is claimed. The additive actual-produced Core row axis and one shared Common/Windows preparation preserve model arithmetic, legacy positional/block vector order, physical source IDs and UDF retained-position labels. Both GUI forms validate the detached acquisition-order matrix before creating a workbook. See [85 status](BATCH_04A85_STATUS.md) and [observation-output contract](../docs/architecture/regression-survival-mixed-science.md#observation-row-alignment).
-
-This supplement is review pending, with fresh final managed verification required for the additive result contract; it does not add a numbered batch, accept85, resolve its outstanding statistical decisions or start88/86/87/74. Revision2.33, all239 numbered identities,88 Phase04A identities, both synchronized indexes and the complete88 charter remain unchanged. Accepted82/88(93.2%) and122/239(51.0%) are preserved;83/88 and123/239 are forecasts only after owner acceptance. Sequence85→88→86→87→74 and all native/stopped48/formal74 gates remain unchanged.
-
-
-## 8 December 2026 — accepted85 and authorized88 status layer
-
-Corrected85 is accepted/merged at the authenticated source pin above. Its definitive fresh entry census is 26,435 identities: 26,221 PASS and 214 retained FAIL; 88 does not inherit a failure-reduction quota. All 239 numbered identities, both indexes, the complete88 charter and 88→86→87→74 dependencies are preserved. See [88 status](BATCH_04A88_STATUS.md). Historical 85 review-pending statements and earlier forecasts below their original dated headings are superseded only for current acceptance/start. Scientific/native qualifications and stopped48 restrictions retain their original authority.
-
-
-## 8 December 2026 — 04A.88 definitive review layer
-
-**04A88_REVIEW_REQUIRED; not accepted.** Tested checkpoint `81a7377a8b7618478f70e84b4eaa266166899ec5` produced one fresh five-project census: **26,994 = 26,737 PASS / 257 FAIL**. All 26,435 entry identities are retained; all 214 entry failures remain. New 559 identities contribute 529 PASS/30 FAIL; 13 formerly passing legacy identities now fail (12 explicit weighted-structure rejections and one old exact diagnostic clause). All original120 GEE failures and accepted83/84/85 addition cohorts remain represented. See [the complete status](BATCH_04A88_STATUS.md) and private raw ledgers for exact outcomes and messages.
-
-Actual right-weighted estimation, optional intercept, GUI/UDF wiring and user diagnostics are implemented with independent references and actual documentation. Independence verifies 100/100 cases; Exchangeable verifies 85/100 with 15 unresolved cases per runtime. Weighted AR(1)/Toeplitz/Unstructured are explicitly rejected, weighted QIC/QICu unavailable, and multiple admissible Gaussian–Inverse roots require an owner policy. These limits prevent a READY declaration. Source/archive integrity cannot certify unsupported science. No historical golden, unapproved expected result, stopped48 authority or native qualification was changed.
-
-Accepted progress remains **83/88 (94.3%) Phase04A / 123/239 (51.5%) overall**. Forecast only after owner acceptance of88: **84/88 and 124/239**. All239 identities, both indexes, the complete88 charter and order **88→86→87→74** remain. No next batch, merge/push/tag, native launch or release action follows.
-
-## 8 December 2026 — authorized same-batch correction checkpoint
-
-**04A88_REVIEW_REQUIRED — integrated correction; final scientific accounting, full census and independent integrity replay pending.** The owner authorized recommended D1–D6 with D2 full support, approved explicit identity shrink, then requested retention of the separate existing logic for each structure. The frozen implementation uses AR(1) within-cluster setter occurrence positions, Toeplitz global sorted effective-label slot lags and Unstructured label pairs. GUI/UDF import sorts upstream; direct Core/Common callers retain supplied occurrence order. The earlier common-time-axis proposal was not elected. All five structures now have actual weighted fitting paths under explicit data, numerical and resource guards; there is no ignored-weight fallback. The original delivery and census below remain distinct historical records.
-
-The right-weight score, effective-n UseP convention, model residual covariance assumption, independently derived weighted MD, unavailable weighted QIC/QICu and MD's 1,024-row cluster bound remain. The primary certified root is retained, with declared bounded fallbacks only after failure. The added Gaussian Identity profiled-mean fallback follows the four failed coupled routes, uses exact conditional weighted mean elimination and retains the original full score/moment/Jacobian correction certificate and remaining budgets. It resolves a genuine positive sparse Toeplitz omitted-cell case without changing its inputs, expected fields or tolerances. There is no QL-based root preference or uniqueness claim.
-
-Latest focused checks pass **615/615 Core** and **744/744 linked net48 GEE/host identities**, with no skips. These overlapping selections include the original 200 family/link cases, two valid alternative-root starts, the new 300 independently frozen nonzero-association family/link/intercept/UseP cases and availability/lifecycle/resource edges. Independent base-R calculations separately checked 83,420 fields in 60 representative packets. The additional coupled Gaussian matrix passes 10,608 checked fields across both runtimes and invariant/sk-SK cultures, including interleaved rows, unbalanced visits, nonsymmetric bread and actual working matrices. These are bounded development observations, not the definitive full census.
-
-The actual 129-identity host selection passes, including all twelve formerly rejected weighted AR/Toeplitz/Unstructured adapter identities and 28 new axis/query/domain/resource cases. The twelve target execution clauses remain preserved; their shared method also contains the separately authorized exact auxiliary-limit successor. Original admitted counts and Core setter-input counts are explicitly distinct, including the nine-admitted/eight-effective/one-zero-excluded fixture and source row23. SUMMARY/TESTS expose diagnostics, and weighted AR WCORR labels use observation positions. Large dense AR matrix queries and MD can be unavailable while completed raw model/robust covariance and other current queries remain accessible.
-
-An actual 16,384-row AR profile exposed a net48 out-of-memory failure and about 4.33 GB of managed heap in net10. The unchanged input now passes both runtimes and all 224 frozen numerical fields after a weighted-only large-default initialization route avoids inherited auxiliary n-by-n temporaries. The declared threshold is 32 MiB per temporary (n>2048); existing Family/link initialization and the owning weighted Independence equations certify the start. Ordinary GLM, the shared legacy allocation helper and omitted/unit GEE routes remain unchanged. Actual process/GC samples and the failed attempt are retained; they are not native speed or universal allocation claims.
-
-The original unbalanced/interleaved 44-row reference matrix remains unchanged. Every one of its 300 structure/family/link/intercept/UseP requests has an actual independent attempt; qualified roots, alternative branches, solver/resource OPEN observations and current-product outcomes are separately accounted. Supplemental positive fixtures do not replace those original cases or establish mathematical infeasibility for an unsuccessful search. The preserved original48 input and actual host stopping controls have separately frozen strict-root/current-point comparison procedures; actual executions remain pending. Final numerical/availability dispositions remain pending those actual comparisons.
-
-Correction evidence stays local under `.beshstat-review/04A88/correction-20261208/`. The original ZIP is unchanged at SHA256 `387da3205fa1c58cfa5123634b433c87dbcaef347396ac5738763fbd67fb125a`. One fresh complete successor five-project census, final protected/documentation gates and sealed independent replay remain required. Accepted progress remains **83/88 and 123/239**; forecast after acceptance only is **84/88 and 124/239**. All239 identities, both indexes, the88 charter and order **88→86→87→74** remain unchanged. No later batch, merge/push/tag, native host or release action follows. All stopped48 and original71/81/82 qualifications continue to apply.
-
-<!-- 04A88 final same-batch correction layer: actual pinned successor evidence -->
-
-## 8 December 2026 — final same-batch correction review layer
-
-**04A88_REVIEW_REQUIRED; not accepted.** The final executed source/test generation is `2f3b2542c6c9aba28c7f862b5117ac2479f19755` (tree `0c3a356a262a51ed796423af7fef84c07bb54c60`). One fresh complete five-project census contains **27,828 identities = 27,614 PASS / 214 FAIL**. The raw dual-baseline ledger retains every identity from accepted85 and the original unaccepted88 delivery, with no missing, skipped or retired identity. These histories remain separate; passing accounting or integrity tools do not turn retained nonzero test exits into success.
-
-| Historical population | PASS→PASS | PASS→FAIL | FAIL→PASS | FAIL→FAIL | New PASS | New FAIL | Missing |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Accepted85:26,435 | 26,221 | 0 | 0 | 214 | 1,393 | 0 | 0 |
-| Original unaccepted88:26,994 | 26,737 | 0 | 43 | 214 | 834 | 0 | 0 |
-
-Outcome changes remain individually scoped scientific/assertion successors with preserved original clauses and raw messages/stacks/output hashes; the table is accounting, not an automatic disposition.
-
-All four explicit Walsh304 runtime/culture observations pass their frozen fields: 4,702,480 numerical comparisons, no finite-budget or unexpected-unavailable-field failures, and no symmetry/PSD failures. They are supplemental scientific observations, not additional census identities or a universal convergence proof. The actual hard300 records remain separate:
-
-| Runtime/culture | Completed | Converged | Throws | Finite90 fields | Outside budget | Explicitly unavailable | Unexplained missing/nonfinite |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| net10/invariant | 288 | 164 | 12 | 151,596 | 0 | 180 | 0 |
-| net10/sk-SK | 288 | 164 | 12 | 151,596 | 0 | 180 | 0 |
-| net48/invariant | 287 | 165 | 13 | 151,087 | 0 | 162 | 0 |
-| net48/sk-SK | 287 | 165 | 13 | 151,087 | 0 | 162 | 0 |
-
-These explicit correction-case observations and preserved earlier mean/stopping records carry their actual source-generation qualifications. Covariance/residual refinements do not imply a retrospective full refit or universal root availability. The independent qualified-root failures, default Independence-reference/seed limits, reference-open cases and unavailable inference remain distinct from corrected finite-field precision.
-
-Remaining material limits and requested owner disposition:
-
-- The hard unbalanced fixture still has eleven known-independent-root requests that do not converge or complete in net10 and ten in net48 under the elected bounded default route. The original mandatory200 I/E cases and both supplied low-root cases now pass in both explicit cultures/runtimes; those successes do not close these additional exact case IDs. Owner disposition is needed on further bounded solver work versus explicit data-specific exceptions before full-scope readiness.
-- Twelve hard-fixture Binomial Identity requests (three extended structures, both intercept modes and UseP settings) still do not establish the required stationary default Independence reference. The invalid logarithmic seed was replaced by validated family/link candidates; the stationary-reference requirement was not bypassed. No infeasibility claim follows. Retaining precise default refusals/valid explicit starts where available versus a different initialization/root policy needs owner disposition; no worksheet descriptor or argument was changed.
-- Each hard300 population retains145 request IDs without a qualified independent full-refit result under the declared reference attempts. Twenty of those converge in the product per runtime. Conditional field checks and the separate qualified304 positive fixtures do not manufacture the missing independent full-refit evidence or close historical83 reference gaps.
-- Available current hard-case fields pass the unchanged90-digit budgets. Of the original64 true net10 error fields,60 remain finite and pass while four MD cells belong to a matrix now explicitly refused by the existing reconstructed general leverage backward-error guard. Net48 also has one new guarded bread refusal on an already nonconvergent reference-open NB2 Power2/no-intercept/Unstructured/UseP request. The exact conditions are near the retained numerical boundary; no guard is widened and unavailability is not relabeled as a finite numerical correction or mathematical singularity.
-
-All five built-in structures have real unequal-weight fitting paths. The elected right-weight score, physical effective-n UseP scaling, general nonsymmetric bread/transpose sandwich and stated model covariance assumption remain. AR uses effective setter occurrence positions, with upstream host sorting; Toeplitz uses global sorted effective-label slots and Unstructured uses label pairs. Raw moments and identity-shrunk effective matrices are distinct. Precise identification/domain/rank/conditioning/resource refusals, bounded nonconvergence and field unavailability remain possible. Weighted QIC/QICu and MD/dense AR output beyond their documented bounds remain unavailable. Implementation breadth and matched positive fixtures do not establish all-request scientific readiness.
-
-Accepted progress remains **83/88 (94.3%) Phase04A and 123/239 (51.5%) overall**. Forecast only after owner acceptance: **84/88 and 124/239**. All239 numbered identities, both indexes, the complete88 charter and order **88→86→87→74** are preserved. No new numbered sub-batch, original-failure quota, later-batch start, merge/push/tag or automatic acceptance follows.
-
-Native Excel/COM/UIA, Office/Mac, actual browser/WASM, trim/AOT, signing, installer, deployment and release remain NOT_RUN. Managed Debug exclusions do not certify a loadable XLL. Future owner retesting must bind the correct worktree/solutions, bitness and actually built/loaded unpacked XLL plus adjacent DLL hashes/MVIDs. Stopped04A48 remains incomplete: P=NO, N1=NO GO, N2=NO, C2 UNMET, C3 UNAPPROVED/NOT_GOLDEN, S0/S1 UNPROVEN, S2 DENY, MayRunNative=False and N1/N2 NOT_RELEASED_NOT_EXECUTED. No Campaign15, historical recorder/golden rerun, retrospective closure or formal74 waiver is authorized. Original71 report-conditional,81 source-only,82 missing historical physical/EOL/rawXML and other scientific/native dispositions remain unchanged.
-
-
-## 9 December 2026 - final bounded D7-D11 closure
-
-The owner approved D7-D11 as binding same-batch dispositions. D7 accepts the twelve exact hard Binomial Identity automatic-reference refusals, supported by independently reproduced positive-multiplier boundary KKT evidence, and requires a precise diagnostic distinct from correlated-model infeasibility. D8 permits exactly one bounded reduced-association investigation; it found no safe certified improvement, so the existing production solver and all numerical guards are retained. The eight net10/seven net48 known-root targets remain explicitly qualified. D9 retains145 reference-open cases and qualified root differences without an exhaustive search. D10 retains the four guarded MD cells, additional net48 guarded bread refusal, MD1,024-row bound and unavailable weighted QIC/QICu. D11 permits qualified software-owner review after required verification; these elected limits are not by themselves blockers and do not imply owner acceptance.
-
-The new source change clarifies the nonunit automatic-reference failure only; the omitted/unit path and numerical algorithms remain unchanged. Genuine exact-input Core and registered worksheet regressions cover refusal, absent handle/covariance, cleanup and positive retry. Prior archives, raw failures, original captures and reference-open evidence remain immutable. A fresh five-project managed census is required because active code/tests changed; final receipts are local under `.beshstat-review/04A88/final-bounded-20261209/`. The prior27,828-identity census is inherited evidence, not a new execution.
-
-Accepted progress remains83/88 (94.3%) and123/239 (51.5%);84/88 and124/239 remain forecasts after separate owner acceptance/integration. Sequence88->86->87->74 and all239 identities/both indexes are unchanged. No next batch, native run, release/host activation or stopped48 authority is inferred. All04A48_STOPPED_BY_OWNER_INCOMPLETE restrictions and earlier71/81/82 qualifications remain.
-
-
-## 9 December 2026 - qualified final bounded software-review closure
-
-**READY_FOR_04A88_SOFTWARE_OWNER_REVIEW, with explicit owner-elected D7-D11 qualifications. This is a review candidate, not owner acceptance or integration.** The final executable/test generation is `90ebd51cfbbecfc3782435bbfe334a71fa73e163` (tree `53ebb0ade82ebcfd621580e934d573515bbc71c2`). The one bounded reduced-association investigation found no safe certified improvement; the existing production solver, equations, per-type rules and numerical guards are retained. The final reporting change explains built-in weighted Binomial Identity reference failure while preserving the original other-family limit message. The first candidate exposed that exact-message regression; it was corrected in production, without weakening the retained assertion, and its complete failed census remains preserved separately.
-
-The final fresh five-project managed census contains **27,864 identities: 27,650 PASS / 214 retained FAIL**. All27,828 prior-correction identities remain present with unchanged outcomes;36 new exact-data refusal/cleanup/retry identities pass. Accepted85 and original88 remain distinct earlier populations. All214 historical failures, including120 GEE, remain active. No missing, retired or skipped identity, tolerance change, snapshot refresh or failure quota is introduced. Actual wrapper/retained-suite nonzero exits remain nonzero. The original mandatory202/304 positive packets and required host/availability/lifecycle/contract checks qualify; the original hard300 science is inherited through exact unchanged numerical-route evidence, not claimed freshly rerun.
-
-| Decision | Qualified disposition |
+| ID | Scope |
 |---|---|
-| D7 | Twelve exact hard Binomial Identity default-initialization refusals retained. Independent exact-input LP, full-rank and Decimal90 KKT evidence supports two boundary optima; high-precision numerical evidence is not an interval certificate. This does not establish correlated-model infeasibility. |
-| D8 | One bounded reduced-association attempt completed with no safe certified improvement. Eight net10/seven net48 known-root default requests remain documented numerical limits; Poisson Sqrt/Power(0.5) are aliases. No further fallback campaign. |
-| D9 |145 prior reference-open cases per hard300 population and qualified root/metric differences remain. No exhaustive search, uniqueness assertion or golden promotion. Existing explicit-start observations remain a distinct packet. |
-| D10 | Numerical covariance availability guards, four previously erroneous now-unavailable MD cells, additional net48 bread refusal, MD1,024-row bound and unavailable weighted QIC/QICu are retained. No manufactured inference. |
-| D11 | These elected limits permit qualified software-owner review after the required gates. Separate owner acceptance/merge and native verification remain outstanding. |
+| 00.01 | Stage 3.04 snapshots |
+| 00.02 | Stable analysis IDs and descriptors |
+| 00.02A | Method catalog validation |
+| 00.02B | Generated Common metadata |
+| 00.03 | Typed handler registry |
+| 00.04 | Results, faults and warnings |
+| 00.05 | Transitional Office helpers |
+| 00.06 | Host capability checks |
 
-All five weighted structures and real optional-intercept/row/diagnostic contracts remain. Accepted progress remains **83/88 (94.3%) and123/239 (51.5%)**;84/88 and124/239 remain forecasts only. All239 identities, both indexes, the88 charter and sequence88->86->87->74 are preserved. No86/87/74 work, merge/push/tag, release/host activation or native run is authorized by this status. Native Excel/COM/UIA, actual browser/WASM, Mac/Office, signing/installer/deployment/Release are NOT_RUN. Preserve04A48_STOPPED_BY_OWNER_INCOMPLETE and all prior71/81/82/scientific/native/residual qualifications. The private final seal/independent replay receipt supplies the exact final archive/source integrity outcome; source review status does not manufacture a native or historical observation.
+</details>
 
-### 11 December 2026 — bounded blocked/subject provenance correction, review pending
+<details>
+<summary>01 · Spreadsheet input (11 entries)</summary>
 
-The software owner approved 05.05 D1–D4. D1 corrects source coordinates on early rejected captures and optional-group time/calendar visit diagnostics. D2 enforces stable treatment-column identity across complete-wide attached evidence, including equal-valued cells and partially unknown coordinates. D3 accepts exactly twelve preliminary-generation image-locator discrepancies; original sealed indexes and receipts remain unchanged, with a separate authenticated resolution record. D4 retains all previous scientific, transport, host and method-activation qualifications. No new method or handler is activated: five IDs/ten handlers remain.
+| ID | Scope |
+|---|---|
+| 01.01 | Workbook and range identity |
+| 01.02 | Cells, dates, missing values and errors |
+| 01.03 | Header, orientation and validation policy |
+| 01.04 | Scalar, vector, paired and grouped input |
+| 01.05 | Data frames and contingency tables |
+| 01.05A | Range and source safeguards |
+| 01.06 | Survival and repeated observations |
+| 01.07 | Formula and design compilation |
+| 01.08 | Matrix, matching, SPC and chart sources |
+| 01.09 | Worksheet acquisition adapters |
+| 01.10 | Bounded reads and quotas |
 
-This is a correction to the uncommitted 05.05 review candidate, not owner acceptance or integration. Accepted progress remains 4/31 Phase 05 and 130/239 overall (54.4%); 5/31 and 131/239 are projected only after separate acceptance/integration. Phase04A remains closed by owner: 86/88 verified, 48/74 administrative closure separate. Original roadmap rows, dependencies and historical layers above remain intact. Native/production Office/browser execution NOT_RUN; Mac UNOBSERVED. No 05.06 work.
+</details>
 
+<details>
+<summary>02 · Result documents and output (8 entries)</summary>
 
-### 12 December 2026 — accepted corrected 05.05 integration and authorized 05.06
+| ID | Scope |
+|---|---|
+| 02.01 | Result documents |
+| 02.02 | Cell roles and probability formatting |
+| 02.03 | Placement and overlap |
+| 02.04 | Windows output plans |
+| 02.05 | Office output plans |
+| 02.06 | Destination capabilities |
+| 02.07 | Combined tables, charts and notes |
+| 02.08 | Overwrite and write outcomes |
 
-The owner accepted corrected05.05 including D1–D4 and stopped correction work. Actual local main is `ed8dd059ce1c21485238adc130fb6a471571d9c1`, parent `1880eca3f7af09c5da5225e6770f88bdd0535ff4`, complete tree `625f3aa3d1efa9f2f4d0b512878d9c2299fe927f` (3874entries), exactly the accepted corrected candidate; no additional owner paths/blobs/modes or acceptance-only changes were found. Both original/correction sealed archives and external correction receipt authenticate. Accepted current-profile census is29618=29485PASS/133retainedFAIL, including136original+88correction additions; all51 previously accepted reference-only recoveries remain separately retained. D1 early-parser/temporal coordinate projection, D2 complete-wide treatment ownership, D3 exactly12 historical locator discrepancies under the separately authenticated resolver, and D4 prior qualifications remain. Original literal incorrect locators and original archives remain immutable.
+</details>
 
-Accepted progress after05.05 is **5/31 Phase05,131/239 overall(~54.8%),86/88 verified Phase04A**. Phase04A remains permanently closed by owner;48stopped incomplete and74administratively closed are not verified passes. All239identities/305ordered historical roadmap occurrences and exact dependencies remain. The owner authorizes only05.06 on isolated branch `05.06`; earlier statements withholding05.06 above are historical. The categorical foundation remains a software-review candidate, not owner acceptance/integration. Projected after separate05.06 acceptance/integration: **6/31 Phase05,132/239 overall(~55.2%)**. No05.07 implementation. Later05.17 exact Fisher/2x2/proportions outputs and05.18 RxC/Mantel–Haenszel strata retain dependency05.06 and their exact original rows. No native launch, release, installer, signing or deployment authority changes.
+<details>
+<summary>03 · Shared services and lifecycle (6 entries)</summary>
 
-### 12 December 2026 — 05.06 implemented, software-owner review pending
+| ID | Scope |
+|---|---|
+| 03.01 | Preferences |
+| 03.02 | Diagnostics and privacy |
+| 03.03 | Execution and cancellation |
+| 03.04 | Error presentation |
+| 03.05 | Versioned Help |
+| 03.06 | Source and destination lifetime |
 
-05.06 is IMPLEMENTED/REVIEW_PENDING on isolated branch `05.06`, uncommitted and unstaged, from authenticated integrated main `ed8dd059ce1c21485238adc130fb6a471571d9c1` / tree `625f3aa3d1efa9f2f4d0b512878d9c2299fe927f`. The reusable Common foundation distinguishes immutable count cells from aligned categorical-pair contributors, preserves typed first-admitted axes and actual source identities, validates source maps and native retained capture before reporting, snapshots options, and consumes the existing 2x2/RxC/proportions owners and p metadata once. Existing Windows controls/layouts/plots remain; production Office has only its real read-only categorical capture/role engineering boundary, with stale/cancel/dispose retirement. No sixth public method, new statistical Run/Write action, numerical engine, chart/wire family or later exact/strata workflow is activated.
+</details>
 
-Final current-profile census is 29816 identities = 29683 PASS / 133 unchanged retained FAIL, including 198 new passing cases and all 29618 accepted prior identities,136+88 blocked additions and51 prior reference-only recoveries. Exact failure messages/stacks/output references and all16 changed output fields are individually reconciled. Nine Debug/no-restore builds plus the narrow Legacy form-source guard successor build, complete affected full suites, exact continuous Core/Common reuse, protected contracts,1851 Node identities, metadata/tools/Help/strict documentation and21-output two-pass byte idempotence/continuity, and actual passive producer/consumer captures passed with retained qualifications. Real wrapper exit1 at retained Common failures and all interrupted/failed attempts remain recorded. Owner-authorized archival is byte-bound without restoring/pruning worktrees; the separately approved exact main-index cache-only transition retains both raw bodies and does not waive other index/source/ref checks.
+<details>
+<summary>04 · Office task pane and ribbon (7 entries)</summary>
 
-This status is software implementation/review readiness only, not owner acceptance/integration or release certification. Accepted progress remains **5/31 Phase05,131/239 overall(~54.8%),86/88 verified Phase04A**. Only after separate05.06 acceptance/integration would progress become **6/31 Phase05,132/239 overall(~55.2%)**. Phase04A remains permanently closed with48stopped incomplete and74administratively closed, not verified passes. All239 identities/305 historical ordered roadmap occurrences, original body/rows/dependencies and subsequent05.17/05.18 objectives remain unchanged. D1–D4 and the exact12 separate D3 historical locator resolution remain; no further05.05 correction. Native Excel-DNA/production Office/Excel Online in Edge/browser WASM NOT_RUN; Mac UNOBSERVED. No05.07 implementation, merge/push/tag, installer/signing/deployment or Release action.
+| ID | Scope |
+|---|---|
+| 04.01 | Task pane foundation |
+| 04.02 | Workbook adapter |
+| 04.03 | Method navigation |
+| 04.04 | Grouped input and presentation |
+| 04.05 | Model and role editors |
+| 04.06 | Options, language and Help |
+| 04.07 | Ribbon and shared commands |
 
+</details>
 
-### 12 December 2026 — Office usability verification correction, owner review pending
+<details>
+<summary>04A · Windows migration and enhancements (88 entries)</summary>
 
-The owner approved restoring the two categorical test links in the standard Legacy project and isolating the repository-resolver test fixtures from real checkout ancestors. The Office usability correction remains separate from the numbered roadmap. Accepted progress is 6/31 Phase 05, 132/239 overall and 86/88 verified Phase 04A. The private correction report carries the standard managed census and retained qualifications. Owner integration will preserve the later main planning and GEE changes.
+| ID | Scope |
+|---|---|
+| 04A.01 | Windows member inventory |
+| 04A.02 | ANOVA and Kruskal–Wallis fixtures |
+| 04A.03 | Univariate and grouped roles |
+| 04A.04 | Paired and blocked alignment |
+| 04A.05 | Categorical and proportion reports |
+| 04A.06 | Assumptions and descriptive summaries |
+| 04A.07 | ANOVA and rank comparisons |
+| 04A.08 | Model terms and references |
+| 04A.09 | Regression requests |
+| 04A.10 | Linear, Gaussian and binomial models |
+| 04A.11 | Count, ordinal and multinomial models |
+| 04A.12 | GEE options and contrasts |
+| 04A.13 | Survival requests and curves |
+| 04A.14 | Mixed-model inputs |
+| 04A.15 | Covariance and optimizers |
+| 04A.16 | Mixed-model contrasts |
+| 04A.17 | Multivariate requests |
+| 04A.18 | PCA and correspondence coordinates |
+| 04A.19 | Clustering and dendrograms |
+| 04A.20 | Factor and discriminant results |
+| 04A.21 | Univariate SPC rules |
+| 04A.22 | Univariate control charts |
+| 04A.23 | Multivariate SPC inputs |
+| 04A.24 | Multivariate control charts |
+| 04A.25 | Matching and balance |
+| 04A.26 | Planning and agreement |
+| 04A.27 | Physical row provenance |
+| 04A.28 | Output cell roles |
+| 04A.29 | Graphics inventory |
+| 04A.30 | ROC and Q–Q foundations |
+| 04A.31 | ROC and Q–Q geometry |
+| 04A.32 | Box, histogram and violin data |
+| 04A.33 | XYZ and scatter matrices |
+| 04A.34 | Specialized chart geometry |
+| 04A.35 | Comparison and agreement plots |
+| 04A.36 | Survival and control chart geometry |
+| 04A.37 | Multivariate plots |
+| 04A.38 | Worksheet function extraction |
+| 04A.39 | Function argument policy |
+| 04A.40 | Model functions |
+| 04A.41 | Classical statistical functions |
+| 04A.42 | Multivariate and plot functions |
+| 04A.43 | Model handle lifetime |
+| 04A.44 | Settings and errors |
+| 04A.45 | Ribbon and RefEdit |
+| 04A.46 | Grouped analysis dialogs |
+| 04A.47 | Model dialogs |
+| 04A.48 | Migration exit review — stopped incomplete |
+| 04A.49 | Violin connections |
+| 04A.50 | Friedman rank sums |
+| 04A.51 | Nemenyi comparisons |
+| 04A.52 | Rank diagrams |
+| 04A.53 | Dunnett inference |
+| 04A.54 | Dunnett controls |
+| 04A.55 | Dunnett charts |
+| 04A.56 | Hsu comparisons with the best |
+| 04A.57 | Hsu options |
+| 04A.58 | Hsu charts |
+| 04A.59 | Mann–Whitney histogram |
+| 04A.60 | Cochran C inference |
+| 04A.61 | Cochran C reports |
+| 04A.62 | Fixed-distribution KS |
+| 04A.63 | Fitted-normal KS |
+| 04A.64 | KS charts |
+| 04A.65 | Grubbs correction and plot |
+| 04A.66 | 2×2 interval plots |
+| 04A.67 | R×C association plots |
+| 04A.68 | Detrended Q–Q data |
+| 04A.69 | Q–Q options |
+| 04A.70 | Paired difference plot |
+| 04A.71 | Chart accessibility |
+| 04A.72 | Help reconciliation |
+| 04A.73 | Result and chart serialization |
+| 04A.74 | Phase exit — administratively closed |
+| 04A.75 | Histogram break choices |
+| 04A.76 | Dunnett and Hsu performance |
+| 04A.77 | Forwarding code cleanup |
+| 04A.78 | Portable namespaces |
+| 04A.79 | Descriptive code names |
+| 04A.80 | Obsolete test review |
+| 04A.81 | Whole-column input |
+| 04A.82 | Anderson–Darling calibration |
+| 04A.83 | GEE fit state |
+| 04A.84 | NB2 references |
+| 04A.85 | Model reconciliation |
+| 04A.86 | Chart and numerical precision |
+| 04A.87 | Test consolidation |
+| 04A.88 | GEE weights, intercept and diagnostics |
 
+</details>
 
-### 05.07 agreement protocol review pending — 2026-12-12
+<details>
+<summary>05 · Statistical workflows (31 entries)</summary>
 
-05.07 is IMPLEMENTED/REVIEW_PENDING on the isolated branch from integrated main `ced13e92e1e7ac0dab335e84bae8cdd79c78662d`. The Common foundation prepares ordered agreement inputs and captures the existing owners’ reports and neutral plot series. Native charts use the prepared geometry with the existing table-first workflow. Office provides read-only engineering preparation over its checked capture and effective observation policy. Its five public analyses and ten handlers remain in place.
+| ID | Scope |
+|---|---|
+| 05.01 | ANOVA and Kruskal–Wallis supplements |
+| 05.02 | Descriptive statistics |
+| 05.03 | Independent t-tests |
+| 05.04 | Mann–Whitney |
+| 05.05 | Blocked inputs |
+| 05.06 | Contingency input |
+| 05.07 | Agreement protocol |
+| 05.08 | Sample-size framework |
+| 05.09 | Normality |
+| 05.10 | Outliers |
+| 05.11 | Variance and symmetry |
+| 05.12 | Paired t-tests |
+| 05.13 | Spearman |
+| 05.14 | Wilcoxon signed-rank |
+| 05.15 | Repeated-measures ANOVA |
+| 05.16 | Friedman |
+| 05.17 | Fisher and proportions |
+| 05.18 | R×C and Mantel–Haenszel |
+| 05.19 | Passing–Bablok |
+| 05.20 | Intraclass correlation |
+| 05.21 | Mean and proportion planning |
+| 05.22 | Advanced planning inputs |
+| 05.23 | Deming |
+| 05.24 | Bland–Altman |
+| 05.25 | Weighted kappa |
+| 05.26 | Lin concordance |
+| 05.27 | Log-rank and Cox planning |
+| 05.28 | ICC and agreement planning |
+| 05.29 | Kendall |
+| 05.30 | Theil–Sen |
+| 05.31 | Cochran Q and Skillings–Mack |
 
-The authenticated entry census reconciled 72 GEE outcome changes from separately integrated owner work. The definitive 05.07 population has 29,864 managed executions, 29,803 passes and 61 retained failures. The 23 added identities pass. The later GEE and parallel-test commits on main are recorded separately and fall outside this census. Native Excel-DNA, live Office and browser WASM are NOT_RUN. Mac is UNOBSERVED.
+</details>
 
-Accepted progress remains 6/31 in Phase 05, 132/239 overall (55.2%), and 86/88 verified for closed Phase 04A. Projected after owner acceptance and integration, 05.07 would bring progress to 7/31 (22.6%) and 133/239 (55.6%). No completion tick or subsequent batch starts here.
+<details>
+<summary>06 · Regression and categorical models (11 entries)</summary>
 
+| ID | Scope |
+|---|---|
+| 06.01 | Linear model design |
+| 06.02 | Poisson regression |
+| 06.03 | GLM options and registration |
+| 06.04 | GEE |
+| 06.05 | Multinomial and ordinal logit |
+| 06.06 | Diagnostics and predictions |
+| 06.07 | Gaussian identity |
+| 06.08 | Negative binomial NB2 |
+| 06.09 | Zero-inflated Poisson, restored workflow |
+| 06.10 | Binomial links and contrasts |
+| 06.11 | Gamma regression |
 
-### 05.07 agreement-binding correction review pending · 2026-12-12
-
-The bounded correction on 05.07 ties native agreement role values, pointwise Deming SDs and retained origins to the actual import. Passing–Bablok preparation binds the intervals, coefficient tables and geometry to one completed fit. The existing scientific conventions, Office controls and transport qualifications are retained. The owner’s later GEE and parallel-test changes are outside the isolated census.
-
-The corrected isolated managed census recorded 29,885 executions, 29,824 passes and 61 retained failures. The correction added 21 passing executions. Native Excel-DNA, live Office and browser WASM are NOT_RUN. Mac is UNOBSERVED.
-
-Accepted progress remains 6/31 in Phase 05, 132/239 overall (55.2%) and 86/88 verified for closed Phase 04A. 05.07 remains IMPLEMENTED/REVIEW_PENDING.
-
-
-### 05.08 scalar sample-size framework review pending · 2026-12-12
-
-05.08 is IMPLEMENTED/REVIEW_PENDING on the isolated branch from integrated 05.07 merge `6387e305c560b2088275acbd4334be5a89fd33aa`. The thirteen existing planning variants have typed scalar schemas, immutable validated requests and detached results through the existing numerical dispatcher. Office supplies read-only engineering preparation without worksheet acquisition. Native text and manual Save retain their existing owners.
-
-The authenticated entry comparison has 29,886 identities, including 48 owner GEE recoveries and one added Windows parallel-policy identity after corrected 05.07. The definitive 05.08 population has 30,074 executions, 30,061 passes and 13 retained failures. All 188 feature additions pass. Later owner Common parallel-test work is recorded separately from this isolated census. Native Excel-DNA, live Office and browser WASM are NOT_RUN. Mac is UNOBSERVED.
-
-Observed 05.07 integration establishes accepted progress of 7/31 in Phase 05 (22.6%) and 133/239 overall (55.6%). Closed Phase 04A remains 86/88 verified. After owner acceptance and integration, 05.08 would bring progress to 8/31 (25.8%) and 134/239 (56.1%). This review entry supplies no owner-acceptance tick.
+</details>

@@ -1,38 +1,30 @@
-# BESHStatNG — supported Windows Excel-DNA add-in
+# BESHStatNG for Windows
 
-This project is the existing, released **Windows desktop Excel** implementation. It targets **.NET Framework 4.8** and uses VB.NET, Excel-DNA, Microsoft Excel COM/Interop, WinForms and native Excel charting. Users should install an official signed package from [beshstat.eu/download](https://beshstat.eu/download/), not this source directory.
+The supported desktop add-in uses VB.NET, Excel-DNA, WinForms and Excel COM on **.NET Framework 4.8**. For installation, use the [Windows download](https://beshstat.eu/download/). For a worked example, see [the project overview](../README.md).
 
-## Responsibilities and source layout
+## Find a feature
 
-- `Resources/RibbonXML.xml`: actual Windows Ribbon commands/callbacks.
-- `src/UI/`: Windows dialogs, selection controls and host UI handling, including RefEdit lifecycle integration.
-- `src/DM/`: Excel data/import, workbook and result-writer adapters.
-- `src/ExcelUDFs/`: registered worksheet functions and Windows-specific registration/Excel value conversion.
-- `src/Graphics/`: native Excel chart construction, renderers and export.
-- `src/Help/`: Windows help launch and generated route integration.
-- `tools/`: metadata generation, validation and support scripts.
+| Area | Source and responsibility |
+|---|---|
+| Ribbon | [RibbonXML.xml](Resources/RibbonXML.xml) defines commands and callback names. |
+| Dialogs | [UI](src/UI/) owns the Windows forms, RefEdit selection and user interaction. |
+| Data and results | [Data management](src/DM/) owns Excel transfers, destination checks and report sessions. |
+| Formulas | [ExcelUDFs](src/ExcelUDFs/) contains the 274 registered worksheet functions and Excel value conversions. |
+| Charts | [Graphics](src/Graphics/) creates editable native charts, shapes, labels and exports. |
+| Help | [Help](src/Help/) and [tools](tools/) connect the ribbon and worksheet functions to the documentation. |
 
-Statistical algorithms and chart calculations are increasingly owned by [`BESHStat.Core`](../BESHStat.Core/README.md). Shared parsing, analysis options/orchestration, result/output semantics and lifecycle contracts belong to [`BESHStat.Excel.Common`](../BESHStat.Excel.Common/README.md). Windows-specific API calls and the WinForms presentation layer remain here.
+[Core](../BESHStat.Core/README.md) contains numerical algorithms. [Common](../BESHStat.Excel.Common/README.md) prepares and validates shared requests and results.
 
-## Current migration state and development direction
+## Reporting and survival workflows
 
-Phase 04A is owner-closed (86/88 verified, 04A.48 stopped incomplete and 04A.74 administratively closed). The Windows source audit and extensive shared report/plot preparation are complete for their accepted scopes: ROC/Q–Q, box/histogram/violin, XYZ/scatter-matrix/3D, specialty charts, comparisons, agreement, PSM Love series and Kaplan–Meier/Cox and SPC geometry. **Native chart/shape rendering, Excel error bars, labels applied through COM, events, RefEdit, resource lifetime and file export remain Windows responsibilities.**
+- [Ui4KMandLogRank](src/UI/Ui4KMandLogRank.vb) houses Kaplan–Meier, log-rank and Aalen–Johansen. Preserve the shared whole-column importer, internal row gaps and status confirmation after source changes.
+- [Ui4Cox](src/UI/Ui4Cox.vb) houses ordinary Cox and Fine–Gray regression. Keep their options, status semantics and predictions separate. The optional Cox PH diagnostic includes KM, rank, identity and log transforms.
+- Use fixed Designer controls. Keep form and Excel calls on the owning thread during progress, error handling, cancellation and cleanup.
+- Input and Output default to Unlimited. Apply saved finite settings through the same shared I/O path. Use [StatisticalOutputSession](src/DM/StatisticalOutputSession.vb) to describe values and drawings before creating destinations. An output-only retry should reuse the validated result.
+- Check each drawing’s own dependencies and footprint. Theil–Sen and Kolmogorov–Smirnov use planned positions. Their placement may differ from earlier automatic Excel locations. A generous finite limit must preserve the same chart contents as Unlimited.
 
-Phase 05 through 05.08 preserves the existing Windows workflows while strengthening reusable boundaries:
+## Build and smoke test
 
-- Common descriptive, independent-sample and grouped supplementary outputs (including numeric p-value presentation and the signed-zero box-only correction).
-- Blocked/subject and categorical source-role preparation without altering the established native parser/worksheet-function compatibility contracts.
-- Six agreement families, with native observation and Deming auxiliary-role provenance, completed-fit binding and the existing chart adapter/table-first output behavior. Valid prepared reports retain the fitted result's actual coefficients, intervals, source membership and geometry.
-- Thirteen scalar sample-size variants, with a stricter shared range-free request/result framework and unchanged numerical owners; the native dialogs retain their existing conversion/default/mode behavior, accumulated text output and manual Save to worksheet. Existing UDF entry points remain compatible.
+Open [BESHStatNG.sln](../BESHStatNG.sln) in Visual Studio 2026 on Windows. Provision the .NET Framework 4.8 targeting pack and restore dependencies. Build `BESHStatNG` in Debug for the Excel architecture being tested. Follow the [Windows test guide](../BESHStatNG.Test/README.md).
 
-The Office-only numeric observation preference must not silently change native conversion or admission behavior. Preserve the current Windows normality corrections (Shapiro–Wilk tiny positive tails, restored bounded Anderson–Darling approximation, fixed/refitted KS and tied-data qualifications). 05.09 is the next authorized Office workflow, not an already completed migration. The roadmap's new 07.11 is a future R-compatible Cox PH diagnostic enhancement, not a change to the current fitting algorithms.
-
-See the [current roadmap](../planning/BESHStatNG_CrossPlatform_MasterPlan.md) and [architecture acceptance dossiers](../docs/architecture/README.md). Software acceptance does not discharge inherited scientific/native gates or enable Office rendering.
-
-## Build and verify
-
-Use **Visual Studio 2026 on Windows**, the .NET Framework 4.8 targeting pack, restored Excel-DNA/Interop packages, and an appropriate Excel installation. Open `../BESHStatNG.sln`, restore packages and build the matching x86/x64 configuration. For ongoing review, use Debug with already restored packages and the applicable Core/Common/Legacy verification paths; use Release, signed packaging and actual Excel smoke tests only in their separately authorized workflows. The latest accepted 05.08 isolated Legacy census is **15,006 PASS / 0 FAIL**, not a fresh test of this snapshot. See the [Legacy test README](../BESHStatNG.Test/README.md) and [verification guide](../scripts/README.md). Actual Excel checks cover Ribbon actions, UDF spill/results, output targets, overwrite refusal, Help, native chart/COM behavior and MSI. Genuine Excel-DNA was NOT_RUN for the latest reviewed generation.
-
-The Windows XLL release is built/packed/signed through the existing Windows process and delivered using [`BESHStatNG_Installer`](../BESHStatNG_Installer/README.md). A passing `dotnet build` for a portable project does not validate Excel COM behavior or an MSI.
-
-See the [online method and UDF help](https://beshstat.eu/beshstatng/help/latest/) and the [root README](../README.md) for public capabilities and support scope.
+In a disposable workbook, compare a bounded range with the same whole columns. Decline a shortened report and check that no sheet or workbook appeared. Accept a retry and confirm the first omitted cell was untouched. Check chart placement and notes after saving and reopening. Run UI checks separately from the [MSI release workflow](../BESHStatNG_Installer/README.md).

@@ -1,21 +1,8 @@
 # Windows migration audit tooling (04A.01)
 
-> **Historical audit instructions — read before use (13 December 2026).**
-> This README preserves the original 04A.01 audit and controlled continuation
-> instructions as historical evidence. Their checkpoints, old export counts,
-> strict exit codes, Debug/Release campaign commands and stop conditions are
-> not the current development plan or authorization to rerun an audit.
-> Phase 04A is permanently closed by the owner (86/88 verified; 04A.48
-> stopped incomplete, 04A.74 administratively closed). The current plan
-> (Revision 2.34) accepts 05.08 and conditionally authorizes 05.09; planned
-> 07.11 is separate future work. The current reviewed managed baseline is
-> 30,061 PASS / 13 retained FAIL, not any historical 04A.01 census.
-> Do not regenerate, overwrite, re-stage, restore or prune historical evidence
-> to update these instructions. Audit-only tools remain available for
-> explicitly authorized investigations, using separate evidence directories.
-> Current development verification is described in [scripts/README.md](../README.md);
-> roadmap status is in [planning/README.md](../../planning/README.md).
-> Genuine native/browser/Office host certification remains separate.
+> **Historical procedure.** Phase 04A closed with 86 of 88 batches verified. The owner stopped 04A.48 incomplete and closed 04A.74 administratively. The instructions below retain the original audit commands, stop conditions, counts and evidence requirements.
+>
+> For everyday work use the [verification guide](../README.md) and [current plan](../../planning/README.md). Preserve the historical evidence. Use separate directories for any explicitly authorized investigation.
 
 This tooling writes/checks audit artifacts only. Existing projects, source, generated metadata, Help, manifests, installer and numerical fixtures are inputs. The resulting ledger is explicitly **NOT READY FOR ACCEPTANCE** while its semantic and wiring investigations remain open.
 
