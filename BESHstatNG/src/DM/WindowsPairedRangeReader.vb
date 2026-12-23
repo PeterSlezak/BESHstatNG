@@ -12,7 +12,8 @@ Friend NotInheritable Class WindowsPairedRangeReader
 
     Friend Shared Function Acquire(firstAddress As String, secondAddress As String,
                                    firstBook As InteropExcel.Workbook, secondBook As InteropExcel.Workbook,
-                                   checkpoint As Action, ByRef errorText As String) As TwoGroupsPairedData
+                                   checkpoint As Action, ByRef errorText As String,
+                                   Optional describe As Action(Of String) = Nothing) As TwoGroupsPairedData
         checkpoint?.Invoke()
         If firstBook Is Nothing OrElse secondBook Is Nothing Then Throw New ArgumentException("The selected paired input workbook is unavailable.")
         If Not String.Equals(firstBook.FullName, secondBook.FullName, StringComparison.OrdinalIgnoreCase) Then
@@ -20,9 +21,10 @@ Friend NotInheritable Class WindowsPairedRangeReader
         End If
         Dim verify As Action = If(checkpoint, Sub()
                                              End Sub)
-        Dim result = Acquire(firstAddress, secondAddress, firstBook.Name,
-                             New ExcelGroupedRangeReader(firstBook, verify), errorText)
+        Dim reader As New ExcelGroupedRangeReader(firstBook, verify)
+        Dim result = Acquire(firstAddress, secondAddress, firstBook.Name, reader, errorText)
         verify()
+        If Not String.IsNullOrEmpty(reader.InputWarning) Then describe?.Invoke(reader.InputWarning)
         Return result
     End Function
 

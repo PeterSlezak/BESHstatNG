@@ -98,14 +98,15 @@ both groups to three observations. Independent two-sample routes retain their
 supported separate sheet/workbook contexts. Joined inputs still require the
 same owner wherever that method requires it.
 
-Windows acquisition keeps the established 10,000-cell limits per unchunked
-read and combined operation, with up to 64 transported ranges where the shared
-importer applies. Enabled ancillary inputs count in that operation. A larger
-occupied selection produces a normal size-validation message before reading
-values; no observations are silently truncated. Select a smaller bounded range
-or reduce the requested input roles. List-based model dialogs derive their
-input ranges from the selected variables; they do not have a hidden address box.
-Their established row-one import/header conventions remain unchanged.
+Windows shared acquisition uses bounded transfers. For example, if the three
+selected Aalen–Johansen columns contain values through row 239, whole columns
+and the equivalent rows 1–239 both request 717 cells. With Input set to 716,
+the reader takes 238 complete worksheet rows and two cells from row 239.
+Row 239 is excluded because its selected roles are incomplete. See
+[Cell limits](global-settings.md#cell-limits) for supported routes, warnings and
+how to rerun from the original selection. Some legacy input routes retain their
+own acquisition constraints. List-based model dialogs derive input ranges from
+the selected variables and use the established row-one header conventions.
 
 Output range pickers are separate. Select a cell such as `'Results'!D4` or an
 already-supported bounded rectangle anchor. A whole column is not an output

@@ -1,0 +1,22 @@
+Censoring or comparison,Cause,Measure,Value,Availability
+Pooled,1,beta(x),0.115912780925357,Available
+Pooled,1,beta(z),-0.000179603799033402,Available
+Pooled,1,Vxx,0.0111268024174579,Available
+Pooled,1,Vzx,5.65699938173208e-05,Available
+Pooled,1,Vxz,5.65699938173207e-05,Available
+Pooled,1,Vzz,0.00431066144725896,Available
+Separate by group,1,beta(x),0.117930072110866,Available
+Separate by group,1,beta(z),-0.00176438651400382,Available
+Separate by group,1,Vxx,,Grouped censoring adjustment outside qualified scope
+Separate by group,1,Vzx,,Grouped censoring adjustment outside qualified scope
+Separate by group,1,Vxz,,Grouped censoring adjustment outside qualified scope
+Separate by group,1,Vzz,,Grouped censoring adjustment outside qualified scope
+Gray comparison,1,stat,6.98817564786881,Available
+Gray comparison,1,df,2,Available
+Gray comparison,1,pv,0.0303764444684751,Available
+Gray comparison,2,stat,5.76206288056743,Available
+Gray comparison,2,df,2,Available
+Gray comparison,2,pv,0.0560768930281847,Available
+Gray comparison,3,stat,1.37168036704254,Available
+Gray comparison,3,df,2,Available
+Gray comparison,3,pv,0.503666879141638,Available

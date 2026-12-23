@@ -36,7 +36,8 @@ Public Class KolmogorovSmirnovPlotOutputTests
         Assert.IsTrue(owned.All(Function(c) Not c.Deleted))
         Capture("success-box-" & box.ToString(),events)
         Dim run=GetType(UibyID).GetMethod("RunNormalityKolmogorovSmirnovNormality",BindingFlags.Instance Or BindingFlags.NonPublic)
-        Assert.IsTrue(Calls(run,"Execute"))
+        Assert.IsTrue(Calls(run,"PublishWorksheetTables"))
+        Assert.IsFalse(Calls(run,"AcquireWriter"))
     End Sub
     <DataTestMethod> <DataRow("decline")> <DataRow("create-second")> <DataRow("write")> <DataRow("box")> <DataRow("move-second")> <DataRow("retire-create")> <DataRow("retire-write")> <DataRow("retire-box")> <DataRow("retire-move")> <DataRow("cancel-create")> <DataRow("cancel-move")>
     Public Sub OwnedBatchFaultsPreserveReportsOtherChartsAndDistinctRetirement(mode As String)
@@ -171,7 +172,7 @@ Public Class KolmogorovSmirnovPlotOutputTests
             If bytes(i)<>&H28 AndAlso bytes(i)<>&H6F Then Continue For
             Try
                 Dim member=method.Module.ResolveMethod(BitConverter.ToInt32(bytes,i+1))
-                If member.Name=name AndAlso member.DeclaringType.Name="KolmogorovSmirnovChartOutput" Then Return True
+                If member.Name=name Then Return True
             Catch ex As ArgumentException
             End Try
         Next

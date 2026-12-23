@@ -40,7 +40,10 @@ Public Class ExcelDnaDataImporter
 
     Friend Shared Function ImportFromBook(ref As String, bStartRow As Boolean, book As Workbook) As CoreDataTable
         If book Is Nothing Then book = DirectCast(WorksheetFromRefAdress(ref).Parent, Workbook)
-        Return PrepareImports({ref}, {bStartRow}, book).Acquire(0)
+        Dim operation = PrepareImports({ref}, {bStartRow}, book)
+        Dim table = operation.Acquire(0)
+        operation.ConfirmInput()
+        Return table
     End Function
 
     ''' <summary>Plan every role before any payload is read. The caller retains its selected
@@ -48,8 +51,16 @@ Public Class ExcelDnaDataImporter
     Friend Shared Function PrepareImports(references As String(), physicalRows As Boolean(), book As Workbook,
                                          Optional alignWholeColumns As Boolean = False,
                                          Optional checkpoint As System.Action = Nothing,
-                                         Optional cancellation As System.Threading.CancellationToken = Nothing) As WindowsImportOperation
+                                         Optional cancellation As System.Threading.CancellationToken = Nothing,
+                                         Optional independentColumns As Boolean = False,
+                                         Optional collectiveAlignedRoles As Boolean = False,
+                                         Optional independentObservationRows As Boolean = False,
+                                         Optional referenceVectorFirst As Boolean = False,
+                                         Optional runInput As WorksheetCellAllowance = Nothing,
+                                         Optional collectivePositionalRoles As Boolean = False) As WindowsImportOperation
         Try
+        Dim allowance = If(runInput, WindowsWorksheetIo.Capture().Input)
+        Dim maximum = allowance.Maximum
         Dim timer = System.Diagnostics.Stopwatch.StartNew()
         Dim elapsed As Func(Of Double) = Function() timer.Elapsed.TotalMilliseconds
         If book Is Nothing Then Throw New ArgumentException("The selected input workbook is unavailable.")
@@ -83,6 +94,9 @@ Public Class ExcelDnaDataImporter
         Next
         Dim verify As System.Action = Sub()
             checkpoint?.Invoke()
+            If Not Nullable.Equals(maximum, AppGlobals.GetCurrentSettings().WorksheetInputCells) Then
+                Throw New ArgumentException("The worksheet Input limit changed. Select the original data and run again.")
+            End If
             If Not String.Equals(book.Name, bookName, StringComparison.OrdinalIgnoreCase) OrElse
                 Not Object.ReferenceEquals(book.Application.Workbooks.Item(bookName), book) Then Throw New ArgumentException("The selected input workbook is no longer available.")
             For index = 0 To sheets.Length - 1
@@ -110,19 +124,109 @@ Public Class ExcelDnaDataImporter
                 ValidatePhysicalMergeState(area.MergeCells)
             Next
         Next
-        Return New WindowsImportOperation(planned.Length, Function(index)
+        Dim operation As WindowsImportOperation = Nothing
+        Dim samples As SpreadsheetRangeData() = Nothing
+        Dim admitted As SpreadsheetRangeSetData = Nothing
+        Dim admittedObservations As SpreadsheetRangeSetData() = Nothing
+        Dim admittedPositional As CoreDataTable = Nothing
+        Dim firstRoleColumn = New Integer(ranges.Length - 1) {}
+        If maximum.HasValue AndAlso collectiveAlignedRoles Then
+            If independentColumns OrElse physicalRows.Any(Function(physical) Not physical) OrElse
+               sheets.Any(Function(sheet) Not Object.ReferenceEquals(sheet, sheets(0))) Then
+                Throw New ArgumentException("Select aligned physical roles on the same worksheet.")
+            End If
+            For index = 1 To ranges.Length - 1
+                firstRoleColumn(index) = firstRoleColumn(index - 1) + ranges(index - 1).Length
+            Next
+        End If
+        If maximum.HasValue AndAlso independentColumns AndAlso
+           (physicalRows.Any(Function(physical) Not physical) OrElse ranges.Any(Function(role) role.Length <> 1)) Then
+            Throw New ArgumentException("Select one physical worksheet column per independent sample.")
+        End If
+        operation = New WindowsImportOperation(planned.Length, Function(index)
             verify()
             For col = 0 To ranges(index).Length - 1
                 ExcelDnaSharedApplicationAdapter.VerifyReference(identities(index)(col), ExcelDnaSharedApplicationAdapter.ToRangeReference(ranges(index)(col)))
             Next
             Dim table As CoreDataTable
-            If physicalRows(index) Then
-                table = ImportPhysicalSelection(references(index), planned(index), Function(selected)
-                    Return ExcelDnaSharedApplicationAdapter.ToRangeSetData(ranges(index), limits, cancellation)
-                End Function)
+            If maximum.HasValue AndAlso collectivePositionalRoles Then
+                If admittedPositional Is Nothing Then
+                    If physicalRows.Any(Function(physical) physical) OrElse
+                        sheets.Any(Function(sheet) Not Object.ReferenceEquals(sheet, sheets(0))) Then
+                        Throw New ArgumentException("Select positional model roles on one worksheet.")
+                    End If
+                    Dim combined = ranges.SelectMany(Function(role) role).ToArray()
+                    Dim extract As WorksheetCellPrefix = Nothing
+                    admittedPositional = ImportLegacySelection(String.Join(", ", references),
+                        planned.SelectMany(Function(role) role).ToArray(), sheets(0).Name,
+                        Function(column, row) combined(column).Cells.Item(row, 1).Value, verify, elapsed, limits,
+                        allowance, extract, WindowsWorksheetIo.Identity(book), WindowsWorksheetIo.Identity(sheets(0)))
+                    If extract.WasTruncated Then operation.InputWarning = extract.Describe(String.Join(", ", references))
+                End If
+                Dim startColumn = planned.Take(index).Sum(Function(role) role.Length)
+                Dim names = admittedPositional.ColumnNames.Skip(startColumn).Take(planned(index).Length).ToArray()
+                Dim values(admittedPositional.RowCount - 1, names.Length - 1) As Object
+                For row = 0 To admittedPositional.RowCount - 1
+                    For column = 0 To names.Length - 1
+                        values(row, column) = admittedPositional.ObjectMatrix(row, startColumn + column)
+                    Next
+                Next
+                table = CoreDataTable.FromObjectMatrix(values, names, firstSourceRow:=1,
+                    sourceInfo:=New DataSourceInfo With {.SourceKind = "WorksheetRange", .Address = references(index),
+                        .SheetName = sheets(index).Name}, copyValues:=False)
+            ElseIf maximum.HasValue AndAlso independentObservationRows Then
+                If admittedObservations Is Nothing Then
+                    Dim warning As String = Nothing
+                    Dim retained As Long
+                    admittedObservations = ExcelDnaSharedApplicationAdapter.ReadCountedObservationRows(ranges, allowance.Remaining.Value,
+                        referenceVectorFirst, cancellation, warning, retained, allowance)
+                    operation.InputWarning = warning
+                End If
+                Dim selected = admittedObservations(index)
+                table = ImportPhysicalSelection(references(index), selected.Ranges.Select(Function(area) area.Address),
+                    Function(selection) selected)
+            ElseIf maximum.HasValue AndAlso collectiveAlignedRoles Then
+                If admitted Is Nothing Then
+                    Dim prefix As IWorksheetInputPrefix = Nothing
+                    admitted = ExcelDnaSharedApplicationAdapter.ReadAlignedAcquisition(
+                        ranges.SelectMany(Function(role) role).ToArray(), allowance, cancellation, prefix)
+                    If prefix.WasTruncated Then operation.InputWarning = prefix.Describe(String.Join(", ", references))
+                End If
+                Dim selected As New SpreadsheetRangeSetData With {.Ranges = admitted.Ranges.GetRange(firstRoleColumn(index), ranges(index).Length)}
+                table = ImportPhysicalSelection(references(index), selected.Ranges.Select(Function(area) area.Address),
+                    Function(selection) selected)
+            ElseIf maximum.HasValue AndAlso independentColumns Then
+                If samples Is Nothing Then
+                    Dim samplePlan As WorksheetColumnReadPlan = Nothing
+                    samples = ExcelDnaSharedApplicationAdapter.ReadIndependentColumns(
+                        ranges.Select(Function(role) role(0)).ToArray(), allowance.Remaining.Value, cancellation, samplePlan, allowance)
+                    If samplePlan.Retained < samplePlan.Requested Then
+                        operation.InputWarning = $"Input truncated. Read {samplePlan.Retained} of {samplePlan.Requested} cells at the configured limit {maximum.Value}. " &
+                            $"{samplePlan.Requested - samplePlan.Retained} cells were omitted from {String.Join(", ", references)}. " &
+                            "Retained sample lengths including any headers: " & String.Join(", ", samplePlan.RoleRows) & ". " &
+                            "Changing the retained observations can change estimates, tests and confidence intervals. Increase Input in Options to include more data."
+                    End If
+                End If
+                If samples(index) Is Nothing Then Throw New ArgumentException(operation.InputWarning & " A selected sample has no retained cells.")
+                Dim sample = samples(index)
+                table = ImportPhysicalSelection(references(index), {sample.Address},
+                    Function(selected) New SpreadsheetRangeSetData With {.Ranges = New List(Of SpreadsheetRangeData) From {sample}})
+            ElseIf physicalRows(index) Then
+                Dim prefix As IWorksheetInputPrefix = Nothing
+                Dim acquired = ExcelDnaSharedApplicationAdapter.ReadAlignedAcquisition(ranges(index), allowance, cancellation, prefix)
+                If prefix IsNot Nothing AndAlso prefix.WasTruncated Then
+                    operation.AddInputWarning(prefix.Describe(references(index)))
+                End If
+                table = ImportPhysicalSelection(references(index),
+                    If(prefix Is Nothing OrElse Not prefix.WasTruncated, planned(index), acquired.Ranges.Select(Function(area) area.Address).ToArray()),
+                    Function(selected) acquired)
             Else
+                Dim prefix As WorksheetCellPrefix = Nothing
                 table = ImportLegacySelection(references(index), planned(index), sheets(index).Name,
-                    Function(column, row) ranges(index)(column).Cells.Item(row, 1).Value, verify, elapsed, limits)
+                    Function(column, row) ranges(index)(column).Cells.Item(row, 1).Value, verify, elapsed, limits, allowance, prefix,
+                    If(maximum.HasValue, WindowsWorksheetIo.Identity(book), Nothing),
+                    If(maximum.HasValue, WindowsWorksheetIo.Identity(sheets(index)), Nothing))
+                If prefix.WasTruncated Then operation.AddInputWarning(prefix.Describe(references(index)))
             End If
             verify()
             For col = 0 To ranges(index).Length - 1
@@ -130,6 +234,7 @@ Public Class ExcelDnaDataImporter
             Next
             Return table
         End Function, verify, planned, elapsed, limits)
+        Return operation
         Catch ex As Runtime.InteropServices.COMException
             Throw New ArgumentException("The selected input workbook or worksheet could not be verified; select the ranges again.", ex)
         End Try
@@ -196,7 +301,10 @@ Public Class ExcelDnaDataImporter
 
     Friend Shared Function ImportLegacySelection(original As String, addresses As IReadOnlyList(Of String), worksheetName As String,
                                                 readValue As Func(Of Integer, Integer, Object), Optional checkpoint As System.Action = Nothing,
-                                                Optional elapsedMilliseconds As Func(Of Double) = Nothing, Optional limits As InputSizeLimits = Nothing) As CoreDataTable
+                                                Optional elapsedMilliseconds As Func(Of Double) = Nothing, Optional limits As InputSizeLimits = Nothing,
+                                                Optional allowance As WorksheetCellAllowance = Nothing,
+                                                Optional ByRef extract As WorksheetCellPrefix = Nothing,
+                                                Optional workbookId As String = Nothing, Optional sheetId As String = Nothing) As CoreDataTable
         If addresses Is Nothing OrElse addresses.Count = 0 Then Throw New ArgumentException("Select at least one input column.")
         If readValue Is Nothing Then Throw New ArgumentNullException(NameOf(readValue))
         Dim parsed = addresses.Select(Function(a) WindowsInputRanges.Areas(a, worksheetName)(0)).ToArray()
@@ -206,20 +314,42 @@ Public Class ExcelDnaDataImporter
             budget.AddRange(area.RowCount, area.ColumnCount)
         Next
         checkpoint?.Invoke()
-        Dim values(nRows - 1, addresses.Count - 1) As Object, names(addresses.Count - 1) As String
-        For col = 0 To addresses.Count - 1
-            checkpoint?.Invoke()
-            Dim header = NormalizeExcelValue(readValue(col, 1))
-            names(col) = If(header Is Nothing, "Var" & SpreadsheetRangeAddress.ColumnLetters(parsed(col).StartColumn), CStr(header))
-            For row = 1 To nRows
+        Dim active = If(allowance, WindowsWorksheetIo.Capture().Input)
+        Dim reservation = active.BeginAcquisition()
+        Dim columns = Enumerable.Range(0, parsed.Length).
+            GroupBy(Function(i) Tuple.Create(parsed(i).StartRow, parsed(i).StartColumn)).
+            OrderBy(Function(group) group.Key.Item1).ThenBy(Function(group) group.Key.Item2).
+            Select(Function(group) group.ToArray()).ToArray()
+        Dim worksheetColumns = columns.Select(Function(group) parsed(group(0)).StartColumn).ToArray()
+        Dim positionalRows = columns.Select(Function(group) parsed(group(0)).StartRow).ToArray()
+        Dim useLedger = Not String.IsNullOrEmpty(workbookId) AndAlso Not String.IsNullOrEmpty(sheetId)
+        If useLedger Then
+            extract = reservation.AdmitRectangle(workbookId, sheetId, nRows, worksheetColumns, positionalRows)
+        Else
+            extract = New WorksheetCellPrefix(nRows, columns.Length, reservation.Remaining)
+            reservation.Consume(extract.Retained)
+        End If
+        Dim complete = extract.CompleteRows
+        Dim values(complete - 1, addresses.Count - 1) As Object, names(addresses.Count - 1) As String
+        For Each group In columns
+            For row = 1 To complete
                 budget.Checkpoint()
                 checkpoint?.Invoke()
-                'The first cell is both the legacy name source and the first value.
-                'Use its same Value snapshot rather than reading that payload twice.
-                values(row - 1, col) = If(row = 1, header, NormalizeExcelValue(readValue(col, row)))
+                Dim value = NormalizeExcelValue(readValue(group(0), row))
+                For Each column In group
+                    values(row - 1, column) = value
+                    If row = 1 Then names(column) = If(value Is Nothing, "Var" & SpreadsheetRangeAddress.ColumnLetters(parsed(column).StartColumn), CStr(value))
+                Next
             Next
         Next
+        For Each group In columns.Take(extract.PartialColumns)
+            budget.Checkpoint()
+            checkpoint?.Invoke()
+            Dim discarded = readValue(group(0), complete + 1)
+        Next
+        If complete = 0 Then Throw New ArgumentException(extract.Describe(original) & " No complete worksheet row can be analyzed.")
         checkpoint?.Invoke()
+        active.CommitAcquisition(reservation)
         Dim source As New DataSourceInfo With {.SourceKind = "WorksheetRange", .Address = original, .SheetName = worksheetName, .FirstSourceRow = 1, .ColumnNames = names}
         Return CoreDataTable.FromObjectMatrix(values, names, firstSourceRow:=1, sourceInfo:=source, copyValues:=False)
     End Function
@@ -312,7 +442,9 @@ Public Class ExcelDnaDataImporter
     Friend Shared Sub ImportInto(target As DataObj, ref As String, bStartRow As Boolean,
                                  CharCols As Integer, SkipRow As Integer, book As Workbook)
         If target Is Nothing Then Throw New ArgumentNullException(NameOf(target))
-        PrepareImports({ref}, {bStartRow}, book).ImportInto(0, target, CharCols, SkipRow)
+        Dim operation = PrepareImports({ref}, {bStartRow}, book)
+        operation.ImportInto(0, target, CharCols, SkipRow)
+        operation.ConfirmInput()
     End Sub
 
     Friend Shared Function NormalizeExcelValue(value As Object) As Object
@@ -333,6 +465,84 @@ Public Class ExcelDnaDataImporter
 
 End Class
 
+Friend Module WindowsWorksheetIo
+    Private ReadOnly current As New System.Threading.AsyncLocal(Of WorksheetScope)
+    Private ReadOnly managedIdentities As New System.Runtime.CompilerServices.ConditionalWeakTable(Of Object, Tuple(Of String))
+
+    Friend Function Identity(target As Object) As String
+        If System.Runtime.InteropServices.Marshal.IsComObject(target) Then Return ExcelDnaOutputTargetAdapter.TargetIdentity(target)
+        Return managedIdentities.GetValue(target, Function(key) Tuple.Create(Guid.NewGuid().ToString("N"))).Item1
+    End Function
+
+    Friend Function Capture() As WorksheetCellPolicy
+        If current.Value IsNot Nothing Then Return current.Value.Policy
+        Dim applied = AppGlobals.GetCurrentSettings()
+        Return WorksheetCellPolicy.Windows(applied.WorksheetInputCells, applied.WorksheetOutputCells)
+    End Function
+
+    Friend Function Begin() As IDisposable
+        If current.Value IsNot Nothing Then Return Nothing
+        Return BeginCommand()
+    End Function
+
+    Friend Function BeginCommand() As IDisposable
+        Dim applied = AppGlobals.GetCurrentSettings()
+        Dim owner As New WorksheetScope(current.Value,
+            WorksheetCellPolicy.Windows(applied.WorksheetInputCells, applied.WorksheetOutputCells))
+        current.Value = owner
+        Return owner
+    End Function
+
+    Friend Function Publication() As WorksheetCellAllowance
+        Dim scope = current.Value
+        If scope Is Nothing Then Return Capture().Output
+        ' Resolve Output when publication starts. An output-only edit can retain
+        ' the fitted data and still authorize a different destination footprint.
+        If scope.Output Is Nothing Then scope.Output = New WorksheetCellAllowance(AppGlobals.GetCurrentSettings().WorksheetOutputCells)
+        Return scope.Output
+    End Function
+
+    Friend Function EnsureOperation() As IDisposable
+        Return If(current.Value Is Nothing, Begin(), Nothing)
+    End Function
+
+    Friend Function InputDisclosure() As String
+        Return If(current.Value Is Nothing, Nothing, String.Join(Environment.NewLine, current.Value.InputNotices))
+    End Function
+
+    Private NotInheritable Class WorksheetScope
+        Implements IDisposable
+
+        Private ReadOnly previous As WorksheetScope
+        Friend ReadOnly Property Policy As WorksheetCellPolicy
+        Friend Property Output As WorksheetCellAllowance
+        Friend ReadOnly InputNotices As New List(Of String)
+        Private disposed As Boolean
+
+        Friend Sub New(previous As WorksheetScope, policy As WorksheetCellPolicy)
+            Me.previous = previous
+            Me.Policy = policy
+        End Sub
+
+        Public Sub Dispose() Implements IDisposable.Dispose
+            If disposed Then Return
+            If current.Value IsNot Me Then Throw New InvalidOperationException("Worksheet operation scopes must close in order.")
+            current.Value = previous
+            disposed = True
+        End Sub
+    End Class
+    Friend Sub ConfirmInput(warning As String)
+        If String.IsNullOrEmpty(warning) Then Return
+        Dim scope = current.Value
+        If scope IsNot Nothing AndAlso scope.InputNotices.Contains(warning) Then Return
+        If System.Windows.Forms.MessageBox.Show(warning, "Input truncated", System.Windows.Forms.MessageBoxButtons.OKCancel,
+                                                System.Windows.Forms.MessageBoxIcon.Warning) <> System.Windows.Forms.DialogResult.OK Then
+            Throw New OperationCanceledException("Worksheet input truncation was declined.")
+        End If
+        If scope IsNot Nothing Then scope.InputNotices.Add(warning)
+    End Sub
+End Module
+
 ''' <summary>A single preflighted acquisition. Roles are read at most once; a failure
 ''' or cancellation closes the operation so no later role can expose partial data.</summary>
 Friend NotInheritable Class WindowsImportOperation
@@ -344,6 +554,15 @@ Friend NotInheritable Class WindowsImportOperation
     Private ReadOnly budget As InputAcquisitionBudget
     Private failed As Boolean
     Friend ReadOnly Property AgreementIdentity As Object = New Object()
+    Friend Property InputWarning As String
+
+    Friend Sub AddInputWarning(warning As String)
+        InputWarning = If(String.IsNullOrEmpty(InputWarning), warning, InputWarning & Environment.NewLine & warning)
+    End Sub
+
+    Friend Sub ConfirmInput()
+        WindowsWorksheetIo.ConfirmInput(InputWarning)
+    End Sub
 
     Private NotInheritable Class ImportedRole
         Friend Sub New(target As DataObj, table As CoreDataTable, characterColumns As Integer, skipRows As Integer)
@@ -397,6 +616,13 @@ Friend NotInheritable Class WindowsImportOperation
         If plannedSelections Is Nothing OrElse frame Is Nothing Then Return
         Dim areas = frame.Areas
         Dim planned = plannedSelections(index)
+        If Not String.IsNullOrEmpty(InputWarning) Then
+            Dim captured = ExcelDnaDataImporter.GetPhysicalImportEvidence(table)
+            If captured Is Nothing OrElse Not captured.Success OrElse Not Object.ReferenceEquals(captured.Data, frame) Then
+                Throw New ArgumentException("The acquired agreement ranges do not match the retained role.")
+            End If
+            Return
+        End If
         If areas.Count <> planned.Length Then Throw New ArgumentException("The acquired agreement ranges do not match the planned role.")
         For column = 0 To planned.Length - 1
             Dim source = areas(column)

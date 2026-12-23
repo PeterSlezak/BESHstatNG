@@ -8,7 +8,7 @@ public sealed class WorkbookTransportException(string code) : Exception(code)
     public string Code { get; } = code;
 }
 
-public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagnostics = null) : IWorkbookTransport, IPilotHost, IPilotPlotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPairedSourceHost, IAgreementSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost, IEnteredCategoricalSourceHost, IScalarPlacementHost, IRegressionSourceHost
+public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagnostics = null) : IWorkbookTransport, IPilotHost, IPilotPlotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPairedSourceHost, IAgreementSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost, IEnteredCategoricalSourceHost, IScalarPlacementHost, IRegressionSourceHost, IWorksheetPrefixSourceHost, IPilotDisclosureHost
 {
     private IJSObjectReference? module, adapter;
     private readonly object gate = new();
@@ -102,11 +102,22 @@ public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagno
     }
     public Task<ReadReply?> ReadNextAsync(string id, CancellationToken token) => InvokeAsync<ReadReply>("readNext", token, id);
     public Task<ReadReply?> FinishReadAsync(string id, CancellationToken token) => InvokeAsync<ReadReply>("finishRead", token, id);
-    public Task<WriteReply?> WriteAsync(OfficeOutputPlan plan, WriteIntent intent, WriteConsent? consent, CancellationToken token)
+    private (string Plan, bool? Saved)? disclosureReceipt;
+
+    public bool? DisclosureSavedFor(string planIdentity) =>
+        disclosureReceipt is { } receipt && receipt.Plan == planIdentity ? receipt.Saved : null;
+
+    public async Task<WriteReply?> WriteAsync(OfficeOutputPlan plan, WriteIntent intent, WriteConsent? consent, CancellationToken token)
     {
-        activeSourceToken = null; // The write consumes this source; queued old callbacks cannot affect a later owner.
+        disclosureReceipt = null;
+        activeSourceToken = null;
         sourceGeneration++;
-        return InvokeAsync<WriteReply>("write", token, plan, intent, consent);
+        var reply = UseOutputFragments(plan)
+            ? await TransferOutputAsync<WriteReply>("write", plan, intent, null, [], null, consent, token)
+            : await InvokeAsync<WriteReply>("write", token, plan, intent, consent);
+        if (reply is { Code: "output.completed", State: OutputWriteState.Completed })
+            disclosureReceipt = (intent.PlanIdentity, reply.DisclosureSaved);
+        return reply;
     }
     public Task<PilotReply?> PinSourceAsync(SpreadsheetRangeData snapshot, CancellationToken token)
         => PinAsync(snapshot, null, token);
@@ -131,6 +142,9 @@ public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagno
     }
     public Task<PilotReply?> PinSourcesAsync(IReadOnlyList<PhysicalSource> sources, CancellationToken token) =>
         PinSourcePartsAsync("pinSources", sources, token);
+
+    public Task<PilotReply?> PinWorksheetPrefixesAsync(IReadOnlyList<PhysicalSource> sources, CancellationToken token) =>
+        PinSourcePartsAsync("pinWorksheetPrefixes", sources, token);
 
     public Task<PilotReply?> PinRegressionSourcesAsync(IReadOnlyList<PhysicalSource> sources, CancellationToken token) =>
         PinSourcePartsAsync("pinRegressionSources", sources, token);
@@ -193,10 +207,73 @@ public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagno
         return reply;
     }
     public Task<PilotReply?> PrepareOutputAsync(OfficeOutputPlan plan, WriteIntent intent, string sourceToken, CancellationToken token)
-        => InvokeAsync<PilotReply>("prepareOutput", token, plan, intent, sourceToken);
+        => PrepareOutputCoreAsync(plan, intent, sourceToken, [], null, token);
+    public Task<PilotReply?> PrepareOutputWithDisclosureAsync(OfficeOutputPlan plan, WriteIntent intent, string sourceToken,
+        IReadOnlyList<WorksheetPlot> plots, string disclosure, CancellationToken token)
+        => PrepareOutputCoreAsync(plan, intent, sourceToken, plots, disclosure, token);
+
     public Task<PilotReply?> PreparePlotOutputAsync(OfficeOutputPlan plan, WriteIntent intent, string sourceToken,
         IReadOnlyList<WorksheetPlot> plots, CancellationToken token)
-        => InvokeAsync<PilotReply>("prepareOutput", token, plan, intent, sourceToken, plots);
+        => PrepareOutputCoreAsync(plan, intent, sourceToken, plots, null, token);
+
+    private static bool UseOutputFragments(OfficeOutputPlan plan) => plan.Tables.Sum(table => (long)table.Cells.Count) > 160000 ||
+        plan.Tables.SelectMany(table => table.Cells).Sum(cell => (long)(cell.Value.TextValue?.Length ?? 0)) > 2 * 1024 * 1024;
+
+    private Task<PilotReply?> PrepareOutputCoreAsync(OfficeOutputPlan plan, WriteIntent intent, string sourceToken,
+        IReadOnlyList<WorksheetPlot> plots, string? disclosure, CancellationToken token) =>
+        UseOutputFragments(plan)
+            ? TransferOutputAsync<PilotReply>("prepare", plan, intent, sourceToken, plots, disclosure, null, token)
+            : InvokeAsync<PilotReply>("prepareOutput", token, plan, intent, sourceToken, plots, disclosure);
+
+    private async Task<T?> TransferOutputAsync<T>(string method, OfficeOutputPlan plan, WriteIntent intent, string? sourceToken,
+        IReadOnlyList<WorksheetPlot> plots, string? disclosure, WriteConsent? consent, CancellationToken token) where T : class
+    {
+        var id = Guid.NewGuid().ToString("N");
+        var header = new
+        {
+            plan.SchemaVersion, plan.Target, plan.ArtifactCount, plan.SourceTableCount, plan.TableCount, plan.UsedBounds,
+            plan.PvalueNumberFormat,
+            Tables = plan.Tables.Select(table => new
+            {
+                table.ArtifactId, table.DocumentIndex, table.TableOrdinal, table.Bounds, table.RowCount, table.ColumnCount, table.AutoFit
+            }).ToArray()
+        };
+        T Reject(string code) => (T)(object)(method == "prepare"
+            ? new PilotReply { Code = code }
+            : new WriteReply { Code = code, State = OutputWriteState.RejectedBeforeWrite });
+        try
+        {
+            var began = await InvokeAsync<PilotReply>("beginOutputPlan", token, id, method, header, intent, sourceToken, plots, disclosure, consent);
+            if (began?.Code != "workbook.ok") return Reject(began?.Code ?? "host.invalid-response");
+            for (int ordinal = 0; ordinal < plan.Tables.Count; ordinal++)
+            {
+                var cells = plan.Tables[ordinal].Cells;
+                for (int offset = 0; offset < cells.Count;)
+                {
+                    var page = new List<OfficeOutputCell>();
+                    long bytes = 0;
+                    while (page.Count < 500 && offset + page.Count < cells.Count)
+                    {
+                        var cell = cells[offset + page.Count];
+                        bytes += 512 + 12L * ((cell.Value.TextValue?.Length ?? 0) + cell.NumberFormat.Length);
+                        if (page.Count > 0 && bytes > 1024 * 1024) break;
+                        page.Add(cell);
+                    }
+                    var next = await InvokeAsync<PilotReply>("appendOutputPlan", token, id, ordinal, offset, page);
+                    if (next?.Code != "workbook.ok") return Reject(next?.Code ?? "host.invalid-response");
+                    offset += page.Count;
+                }
+            }
+            return await InvokeAsync<T>("finishOutputPlan", token, id, method);
+        }
+        finally
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+            if (adapter is not null)
+                try { await adapter.InvokeVoidAsync("abortOutputPlan", timeout.Token, id); }
+                catch (Exception ex) when (ex is JSException or OperationCanceledException or ObjectDisposedException) { }
+        }
+    }
     public async Task<WorksheetNameReply?> ResolveNewWorksheetNameAsync(string requestedName, string sourceToken, CancellationToken token)
     {
         var reply = await InvokeAsync<WorksheetNameReply>("resolveNewWorksheetName", token, requestedName, sourceToken);

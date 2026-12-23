@@ -24,7 +24,10 @@ class Regression11SuccessorTests(unittest.TestCase):
             text=methods[name]
             for token in ['ExtendedRegressionFamilyPolicy.Project(request)','intent.Validation','intent.Options','WindowsRegressionRequestAdapter.Report(intent, res,','res = report.LegacyTables()']:
                 self.assertIn(token,text)
-            self.assertLess(text.index('res = report.LegacyTables()'),text.index('AppGlobals.app.Workbooks.Add'))
+            self.assertLess(text.index('res = report.LegacyTables()'),text.index('New DeferredWorksheetWorkbook'))
+            self.assertLess(text.index('New DeferredWorksheetWorkbook'),text.index('fittedWorkbook.CompleteWorkbook(publication, inputOperation)'))
+            self.assertLess(text.index('fittedWorkbook.CompleteWorkbook(publication'), text.index('fittedWorkbook.PublishWorkbook(Me)'))
+        self.assertNotIn('AppGlobals.app.Workbooks.Add',text)
         zip_body=methods['RunZIP']
         for token in ['intent.Primary.Data','intent.Logistic.Data','intent.Primary.Names','intent.Logistic.Names','request.Logistic.InitialValues','intent.LogisticIntercept']:
             self.assertIn(token,zip_body)

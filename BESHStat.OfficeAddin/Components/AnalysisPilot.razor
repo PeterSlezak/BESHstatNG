@@ -30,6 +30,17 @@
         {
             <p role="@(notice.Populated > 0 ? "alert" : "status")" class="@(notice.Populated > 0 ? "option-error" : "option-hint")">@(s.IsSurvivalInput && notice.Code == "input.columns-narrowed" ? Text.Format("SurvivalNarrowed", notice.Role, notice.Count) : notice.Message)</p>
         }
+        @if (s.InputTruncationNotice is { } inputTruncated)
+        {
+            <p id="input-truncated" class="option-error" role="alert">@inputTruncated</p>
+        }
+        @if (s.RequiresInputConsent && !s.Busy)
+        {
+            <div role="group" aria-describedby="input-truncated">
+                <button id="accept-reduced-input" type="button" @onclick="() => s.ConfirmReducedInputAsync(true)">@Text["AcceptReducedInput"]</button>
+                <button id="decline-reduced-input" type="button" @onclick="() => s.ConfirmReducedInputAsync(false)">@Text["DeclineReducedInput"]</button>
+            </div>
+        }
         @if (s.Busy)
         {
             <div role="status" aria-label="@Text["Progress"]">
@@ -37,7 +48,7 @@
                 @Text[s.NativeWriteSubmitted ? "Writing" : s.Stage switch { BESHStatNG.Excel.Common.ExecutionStage.Analysis => "Calculating", BESHStatNG.Excel.Common.ExecutionStage.Output => "Inspecting", BESHStatNG.Excel.Common.ExecutionStage.Confirmation => "Confirming", _ => s.IsScalarInput ? "SizingValidating" : "Acquiring" }]
             </div>
         }
-        else if (s.Code is not ("input.not-acquired" or "output.occupancy-occupied" or "output.confirmation-required"))
+        else if (s.Code is not ("input.not-acquired" or "input.truncation-confirmation-required" or "output.occupancy-occupied" or "output.confirmation-required"))
         {
             <p @ref="operationMessage" id="operation-message" tabindex="-1"
                aria-label="@(HasValidationIssues(s) ? Text["InputValidationIssues"] : null)"
@@ -495,6 +506,7 @@
             <button type="button" disabled="@(!HostAvailable || !s.CanInspect)" @onclick="s.InspectAsync">@Text["InspectBlockedOutput"]</button>
             <p id="write-guidance" class="option-hint">@Text["WriteResultsHint"]</p>
             @if (s.Geometry is not null) { <p>@s.Geometry</p> }
+            @if (s.OutputTruncationNotice is { } outputTruncated) { <p id="output-truncated" class="option-error" role="alert">@outputTruncated</p> }
             @if (s.Inspection is { } inspection)
             {
                 @if (s.ShowsEmptyConfirmation)

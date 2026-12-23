@@ -31,7 +31,8 @@ Namespace graphics
         End Sub
 
         Friend Shared Function CreateCoxPlot(ws As Worksheet, survTime() As Double, survProb() As Double,
-                                             Optional lTop As Long = 100, Optional lLeft As Long = 100) As Chart
+                                             Optional lTop As Long = 100, Optional lLeft As Long = 100,
+                                             Optional width As Double? = Nothing, Optional height As Double? = Nothing) As Chart
             If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))
             CoxCurveGeometry.Validate(survTime, survProb)
             If survTime.Length = 0 Then Return Nothing
@@ -48,7 +49,9 @@ Namespace graphics
             Dim yMax As Double = SurvivalChartPresentation.MaximumProbability
             Dim majorUnit As Double = SurvivalChartPresentation.ProbabilityMajorUnit
 
-            Dim chartShape = ws.Shapes.AddChart(Left:=lLeft, Top:=lTop)
+            Dim chartShape = If(width.HasValue AndAlso height.HasValue,
+                ws.Shapes.AddChart(Left:=lLeft, Top:=lTop, Width:=width.GetValueOrDefault(), Height:=height.GetValueOrDefault()),
+                ws.Shapes.AddChart(Left:=lLeft, Top:=lTop))
             Try
             With chartShape
                 With .Chart

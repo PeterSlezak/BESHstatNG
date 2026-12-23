@@ -12,17 +12,29 @@ Public NotInheritable Class CompetingRiskWorksheetOptions
     Inherits SpreadsheetAnalysisOptions
 
     Public Sub New(firstEvent As CompetingRiskAnalysisOptions, Optional display As IEnumerable(Of SpreadsheetCellValue) = Nothing)
+        Me.New(firstEvent, display, False)
+    End Sub
+
+    Public Sub New(firstEvent As CompetingRiskAnalysisOptions, display As IEnumerable(Of SpreadsheetCellValue), gray As Boolean)
         Me.FirstEvent = firstEvent
+        Me.Gray = gray
         If display IsNot Nothing Then
             Me.Display = Array.AsReadOnly(display.Select(AddressOf SpreadsheetSelectionTransport.CloneCell).ToArray())
         End If
     End Sub
 
     Public Sub New(model As FineGrayInputOptions, Optional prediction As FineGrayPredictionRequest = Nothing)
-        Me.New(model?.FirstEvent)
+        Me.New(model, prediction, 0.95, Nothing, False)
+    End Sub
+
+    Public Sub New(model As FineGrayInputOptions, prediction As FineGrayPredictionRequest, confidenceLevel As Double,
+                   comparison As FineGrayComparisonColumn, gray As Boolean)
+        Me.New(model?.FirstEvent, Nothing, gray)
         IsFineGray = True
         Me.Model = model
         Me.Prediction = prediction
+        Me.ConfidenceLevel = confidenceLevel
+        Me.Comparison = comparison
     End Sub
 
     Public ReadOnly Property FirstEvent As CompetingRiskAnalysisOptions
@@ -30,6 +42,9 @@ Public NotInheritable Class CompetingRiskWorksheetOptions
     Public ReadOnly Property Display As IReadOnlyList(Of SpreadsheetCellValue)
     Public ReadOnly Property Model As FineGrayInputOptions
     Public ReadOnly Property Prediction As FineGrayPredictionRequest
+    Public ReadOnly Property ConfidenceLevel As Double
+    Public ReadOnly Property Gray As Boolean
+    Public ReadOnly Property Comparison As FineGrayComparisonColumn
 
     Public Shared Function Defaults(fineGray As Boolean) As CompetingRiskWorksheetOptions
         If fineGray Then Return New CompetingRiskWorksheetOptions(DirectCast(Nothing, FineGrayInputOptions))
@@ -58,14 +73,16 @@ Public NotInheritable Class CompetingRiskWorksheetWorkflow
                                            cancellation As CancellationToken) As OutputDocument
         CheckOptions(options, False)
         If Not Object.ReferenceEquals(input.Options, options.FirstEvent) Then Throw New ArgumentException("Revalidate the selected AJ training options.")
-        Return CompetingRiskApplicationService.Run(input, options.Display, cancellation).Output
+        Return CompetingRiskApplicationService.Run(input, options.Display, options.Gray, False, cancellation).Output
     End Function
 
     Friend Shared Function RunFineGray(input As PreparedFineGrayInput, options As CompetingRiskWorksheetOptions,
                                       cancellation As CancellationToken) As OutputDocument
         CheckOptions(options, True)
         If Not Object.ReferenceEquals(input.Options, options.Model) Then Throw New ArgumentException("Revalidate the selected Fine–Gray training options.")
-        Return FineGrayApplicationService.Run(input, options.Prediction, cancellation:=cancellation).Output
+        Dim model = FineGrayApplicationService.Fit(input, cancellation:=cancellation)
+        Return FineGrayApplicationService.Project(model, options.Prediction, options.ConfidenceLevel, options.Comparison, options.Gray,
+            False, False, cancellation).Output
     End Function
 
     ' Shared by the UI and worker. Number parsing accepts exact integers only.

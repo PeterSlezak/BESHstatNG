@@ -210,9 +210,24 @@ Public Class OptionalChartDestinationTests
         End Try
     End Function
 
+    Private Shared Function AcquireCapturedDestination(form As UibyID, guard As OptionalChartInputGuard) As ExcelDnaResultWriter
+        Try
+            guard.EnsureCurrent()
+            Dim flags = BindingFlags.Instance Or BindingFlags.NonPublic
+            Dim host = DirectCast(GetType(UibyID).GetField("optionalChartOperations", flags).GetValue(form), OptionalChartCaptureOperations)
+            Dim target = form.CapturedOptionalDestination
+            Dim writer = target.AcquireWriter(host.NewWorkbookWriter, host.NewWorksheetWriter, host.RangeWriter)
+            guard.EnsureCurrent()
+            Return writer
+        Catch
+            form.EndOptionalChartRun()
+            Throw
+        End Try
+    End Function
+
     Private Shared Function AcquireAndBind(form As UibyID, guard As OptionalChartInputGuard) As RecordingWriter
         guard.FreezeInput()
-        Dim writer = DirectCast(InvokePrivate(form, "GetResultWriter"), RecordingWriter)
+        Dim writer = DirectCast(AcquireCapturedDestination(form, guard), RecordingWriter)
         InvokePrivate(form, "BindOptionalOutput", guard, writer)
         Return writer
     End Function
@@ -424,7 +439,7 @@ Public Class OptionalChartDestinationTests
                       Try
                           guard.FreezeInput()
                           host.DataBook.Available = False
-                          Assert.ThrowsException(Of DocumentLifecycleException)(Sub() InvokePrivate(form, "GetResultWriter"))
+                          Assert.ThrowsException(Of DocumentLifecycleException)(Sub() AcquireCapturedDestination(form, guard))
                           Assert.AreEqual(0, host.WriterAcquisitions) : Assert.AreEqual(0, host.CreatedDestinations)
                           Assert.AreEqual(0, host.Targets.Count)
                           Assert.IsNull(form.CapturedOptionalDestination, "A retired captured destination must not survive for a retry.")
@@ -516,7 +531,7 @@ Public Class OptionalChartDestinationTests
         Dim destination = form.SelectedOptionalDestination()
         KolmogorovSmirnovChartOutput.Execute(guard, Function() prepared,
             Function()
-                writer = DirectCast(InvokePrivate(form, "GetResultWriter"), RecordingWriter)
+                writer = DirectCast(AcquireCapturedDestination(form, guard), RecordingWriter)
                 events.Add($"acquire|{destination}|{writer.RowID}|{writer.ColID}")
                 Return writer
             End Function,

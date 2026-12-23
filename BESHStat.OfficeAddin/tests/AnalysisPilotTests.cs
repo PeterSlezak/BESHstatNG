@@ -110,6 +110,7 @@ public sealed class AnalysisPilotTests
         public SpreadsheetRangeData Range = range;
         public Func<SpreadsheetRangeReference, SpreadsheetRangeData>? ResolveRange;
         public string ReadCode = "workbook.ok";
+        public WorksheetCellPrefix? Admission;
         public int Reads, Writes;
         public OfficeOutputPlan? Plan;
         public WriteConsent? Consent;
@@ -118,7 +119,7 @@ public sealed class AnalysisPilotTests
         public Action? BeforeWriteReturn;
         public TaskCompletionSource<WriteResult>? PendingWrite;
         public Task<WorkbookResult<SpreadsheetRangeData>> ReadSelectionAsync(InputSizeLimits? limits = null, CancellationToken cancellationToken = default)
-        { Reads++; return Task.FromResult(new WorkbookResult<SpreadsheetRangeData>(ReadCode, ReadCode == "workbook.ok" ? Range : null)); }
+        { Reads++; return Task.FromResult(new WorkbookResult<SpreadsheetRangeData>(ReadCode, ReadCode == "workbook.ok" ? Range : null) { InputExtract = Admission }); }
         public Task<WriteResult> WriteAsync(OfficeOutputPlan plan, WriteIntent intent, WriteConsent? consent = null, CancellationToken cancellationToken = default)
         {
             Writes++; Plan = plan; Consent = consent; Intent = intent;
@@ -161,6 +162,37 @@ public sealed class AnalysisPilotTests
         if (d.Id == AnalysisIds.OneWayAnova) return new AnovaOptionDraft(new() { IncludeWelch = Flag("welch"), IncludeFisherLsd = Flag("fisherLsd"),
             IncludeBonferroni = Flag("bonferroni"), IncludeTukeyKramer = Flag("tukeyKramer"), IncludeGamesHowell = Flag("gamesHowell") });
         return new KruskalWallisOptionDraft(new() { IncludeDunnComparisons = Flag("dunn") });
+    }
+
+    [TestMethod]
+    public async Task ReducedDirectRunRequiresAffirmativeCohortConsent()
+    {
+        using var fixture = Fixture("anova-base");
+        using var draft = Draft(fixture.RootElement);
+        var source = Range(fixture.RootElement);
+        var workbook = new Workbook(source)
+        {
+            Admission = new WorksheetCellPrefix(source.RowCount + 1, source.ColumnCount, (long)source.RowCount * source.ColumnCount)
+        };
+        var host = new Host();
+        await using var state = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.OneWayAnova), draft, workbook, host);
+        state.InputReference.Edit($"'Input'!A1:C{source.RowCount + 1}");
+        await state.RunAsync();
+        Assert.IsTrue(state.RequiresInputConsent, state.Code);
+        Assert.IsFalse(state.CanRun);
+        Assert.AreEqual(0, state.Tables.Count);
+        await state.ConfirmReducedInputAsync(false);
+        Assert.AreEqual("input.truncation-declined", state.Code);
+        Assert.AreEqual(0, state.Tables.Count);
+        Assert.AreEqual(0, workbook.Writes);
+        await state.RunAsync();
+        Assert.IsTrue(state.RequiresInputConsent);
+        Assert.AreEqual(1, workbook.Reads);
+        await state.ConfirmReducedInputAsync(true);
+        Assert.AreEqual("analysis.completed", state.Code);
+        Assert.IsTrue(state.Tables.Count > 0);
+        Assert.AreEqual(1, workbook.Reads);
+        Assert.AreEqual(0, workbook.Writes);
     }
 
     [DataTestMethod]

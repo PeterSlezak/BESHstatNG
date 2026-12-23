@@ -11,37 +11,19 @@ Partial Public Class UibyID
         Return WindowsAssumptionReportAdapter.Prepare(data,New AssumptionReportOptions(AssumptionReportKind.Outliers,outlierMethod:=AssumptionOutlierMethod.Grubbs,alpha:=spinBtnAlphaOutliers.Value,descriptive:=ckDescriptive_Outliers.Checked,boxSummary:=ckBoxPlot_Outliers.Checked))
     End Function
     Private Sub RunGrubbs(data As MultiGroupsUnpairedData)
-        Dim guard=optionalChartRun
-        guard.EnsureCurrent()
-        Dim prepared=PrepareGrubbs(data),tables=prepared.Tables,box=prepared.Box
-        Dim plots=prepared.Computation.GrubbsResults.Select(Function(group) group.PreparePlot().Plot).ToArray()
-        guard.EnsureCurrent() : guard.FreezeInput()
-        Dim writer=GetResultWriter()
-        BindOptionalOutput(guard,writer)
-        Dim report As New ProcessListofResultTables(tables),outputRow=writer.RowID,outputColumn=writer.ColID
-        Dim approved As Func(Of Boolean)=Function() OptionalChartConsent(guard,Function() Not AreaCheck(writer.RowID,writer.ColID,report.TotRows+tables.Count-1,report.TotCols,writer.ws) OrElse MsgBox("Output range not empty! Overwrite?",MsgBoxStyle.YesNo Or MsgBoxStyle.Exclamation,"Overwrite?")=vbYes)
-        Dim reportBottom As Func(Of Double)=Function() CDbl(DirectCast(writer.ws.Cells(writer.RowID+1,writer.ColID),Range).Top)
-        Dim boxAction As Func(Of Double)=Nothing
-        If box IsNot Nothing Then boxAction=Function()
-            Dim bottom=reportBottom()
-            box.SetWs=writer.ws
-            box.CreatedStatisticalChart=Sub(shape) bottom=Math.Max(bottom,CDbl(shape.Top)+CDbl(shape.Height))
-            Try
-                box.AddBoxPlot()
-            Finally
-                box.CreatedStatisticalChart=Nothing
-            End Try
-            Return bottom
-        End Function
-        Dim provisionalTop As Double=0
-        OwnedStatisticalPlotOutput.Execute(Of OwnedStatisticalChart)(plots,approved,Function(spec,index)
-            Dim anchor=DirectCast(writer.ws.Cells(outputRow,outputColumn),Range)
-            If index=0 OrElse provisionalTop=0 Then provisionalTop=CDbl(anchor.Top)
-            Dim owned=StatisticalPlotExcel.AddPlot(writer.ws,spec,CDbl(anchor.Left),provisionalTop)
-            provisionalTop+=owned.Height+24
-            Return owned
-        End Function,Sub() report.writeToSheet(writer,True),boxAction,reportBottom,Function(owned,top) owned.Move(CDbl(DirectCast(writer.ws.Cells(outputRow,outputColumn),Range).Left),top),Sub(owned) owned.Delete(),Sub() guard.EnsureCurrent(),AddressOf StatisticalChartFailure)
+        optionalChartRun?.EnsureCurrent()
+        Dim prepared = PrepareGrubbs(data)
+        Dim drawings As New Collections.Generic.List(Of NativeWorksheetDrawing)
+        If prepared.Box IsNot Nothing Then drawings.Add(New NativeWorksheetDrawing("Box plot", AddressOf prepared.Box.AddBoxPlotAt, rows:=28, columns:=16))
+        For Each group In prepared.Computation.GrubbsResults
+            Dim plot = group.PreparePlot().Plot
+            drawings.Add(NativeWorksheetDrawing.AtAnchor(plot.Title, 560, 340,
+                Sub(sheet, anchor, notice) StatisticalPlotExcel.AddPlot(sheet, plot, CDbl(anchor.Left), CDbl(anchor.Top)),
+                unavailable:=If(plot.Available, Nothing, plot.Diagnostic)))
+        Next
+        PublishWorksheetTables(prepared.Tables, drawings)
     End Sub
+
     Private Sub StatisticalChartFailure(failure As Exception)
         Try
             Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Warn("Statistical tables written; requested chart unavailable/incomplete. Code " & UserFaultMapper.FromException(failure).Code)

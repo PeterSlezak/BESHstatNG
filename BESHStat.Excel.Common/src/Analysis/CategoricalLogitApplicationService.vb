@@ -181,8 +181,8 @@ Public NotInheritable Class CategoricalLogitApplicationService
         If optionsIssue IsNot Nothing Then Return Invalid(optionsIssue)
         If input Is Nothing OrElse model Is Nothing Then Return Invalid(Issue("categorical-logit.input-required", "input", "Select a data range and its model roles."))
         If model.IncludeIntercept <> options.IncludeIntercept Then Return Invalid(Issue("categorical-logit.intercept", "options.intercept", "Use the intercept setting for the selected model. Ordinal models have cutpoints instead."))
-        If input.RowCount > 10000 OrElse CLng(input.RowCount) * input.ColumnCount > 250000 Then
-            Return Invalid(Issue("categorical-logit.input-budget", "input", "Select at most 10,000 rows and 250,000 cells."))
+        If Not InputSizeLimits.FitsOfficeSnapshot(input, cancellation) Then
+            Return Invalid(Issue("categorical-logit.input-budget", "input", "The categorical regression input is not rectangular or exceeds the supported worksheet snapshot size."))
         End If
         If model.FormulaText IsNot Nothing AndAlso model.FormulaText.Length > 2048 Then
             Return Invalid(Issue("categorical-logit.formula-budget", "options.formula", "Use at most 2,048 characters in the model formula."))

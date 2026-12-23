@@ -16,7 +16,7 @@ export function createRangeCapture(scope, hooks) {
         if (!validText(m.worksheetId, 1024) || !validText(m.worksheetName, 256) ||
             !Object.values(m).slice(2).every(n => Number.isSafeInteger(n) && n > 0) ||
             m.startRow + m.rowCount - 1 > 1048576 || m.startColumn + m.columnCount - 1 > 16384 ||
-            (single ? m.rowCount !== 1 || m.columnCount !== 1 : !wholeColumns(m) && m.rowCount * m.columnCount > 10000)) reject("input.invalid-reference");
+            m.columnCount === 16384 || (single && (m.rowCount !== 1 || m.columnCount !== 1))) reject("input.invalid-reference");
         return m;
     }
     async function native(action) {
@@ -58,7 +58,6 @@ export function createRangeCapture(scope, hooks) {
             s.rowIndex + s.rowCount > 1048576)) reject("host.invalid-response");
         const first = Math.min(...spans.map(s => s.rowIndex)), last = Math.max(...spans.map(s => s.rowIndex + s.rowCount));
         const effective = { ...original, startRow: first + 1, rowCount: last - first };
-        if (effective.rowCount * effective.columnCount > 10000) reject("input.range-cells");
         return effective;
     }
     const reference = m => ({ ...m, address: local(m), addressDialect: 1, workbookId: "", workbookName: "" });
@@ -85,7 +84,7 @@ export function createRangeCapture(scope, hooks) {
                 startColumn: reference.startColumn, rowCount: reference.rowCount, columnCount: reference.columnCount };
             if (![shape.startRow, shape.startColumn, shape.rowCount, shape.columnCount].every(n => Number.isSafeInteger(n) && n > 0) ||
                 shape.startRow + shape.rowCount - 1 > 1048576 || shape.startColumn + shape.columnCount - 1 > 16384 ||
-                (!wholeColumns(shape) && shape.rowCount * shape.columnCount > 10000) || reference.address !== local(shape)) reject("input.invalid-reference");
+                reference.address !== local(shape)) reject("input.invalid-reference");
             const sheet = context.workbook.worksheets.getItem(expected?.meta.worksheetId || reference.worksheetName);
             const range = load(sheet.getRange(local(shape))); await context.sync(); check();
             const original = metadata(range, false);
@@ -97,11 +96,13 @@ export function createRangeCapture(scope, hooks) {
             return remember(m, null, original);
         });
     }
-    function verify(handle, snapshot) {
+    function verify(handle, snapshot, allowPrefix = false) {
         const record = references.get(handle);
         const m = { worksheetId: snapshot.worksheetId, worksheetName: snapshot.worksheetName, startRow: snapshot.startRow,
             startColumn: snapshot.startColumn, rowCount: snapshot.rowCount, columnCount: snapshot.columnCount };
-        if (!record || record.document !== document() || !same(record.meta, m)) reject("user.document-changed");
+        if (!record || record.document !== document() || (!same(record.meta, m) &&
+            !(allowPrefix && Number.isSafeInteger(m.rowCount) && m.rowCount > 0 && m.rowCount < record.meta.rowCount &&
+                same({ ...record.meta, rowCount: m.rowCount }, m)))) reject("user.document-changed");
         record.pinned = true;
         return record;
     }

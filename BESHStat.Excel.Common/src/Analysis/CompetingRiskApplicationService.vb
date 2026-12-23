@@ -22,17 +22,19 @@ End Class
 ''' <summary>Published to the caller only after all calculations and projection succeed.</summary>
 Public NotInheritable Class CompetingRiskAnalysisResult
     Friend Sub New(input As PreparedCompetingRiskInput, groups As List(Of CompetingRiskGroupResult),
-                   displayCauses As IReadOnlyList(Of Integer), output As OutputDocument)
+                   displayCauses As IReadOnlyList(Of Integer), output As OutputDocument, plot As CumulativeIncidencePlot)
         Me.Input = input
         Me.Groups = groups.AsReadOnly()
         Me.DisplayCauseIndices = displayCauses
         Me.Output = output
+        Me.Plot = plot
     End Sub
 
     Public ReadOnly Property Input As PreparedCompetingRiskInput
     Public ReadOnly Property Groups As IReadOnlyList(Of CompetingRiskGroupResult)
     Public ReadOnly Property DisplayCauseIndices As IReadOnlyList(Of Integer)
     Public ReadOnly Property Output As OutputDocument
+    Public ReadOnly Property Plot As CumulativeIncidencePlot
     Public ReadOnly Property Status As AnalysisDocumentStatus
         Get
             Return AnalysisDocumentStatus.Succeeded
@@ -52,6 +54,17 @@ Public NotInheritable Class CompetingRiskApplicationService
     ''' <summary>Run the completed preparation. An absent display list selects all declared causes.</summary>
     Public Shared Function Run(input As PreparedCompetingRiskInput, Optional displayCodes As IEnumerable(Of SpreadsheetCellValue) = Nothing,
                                Optional cancellation As CancellationToken = Nothing) As CompetingRiskAnalysisResult
+        Return RunCore(input, displayCodes, False, False, False, cancellation)
+    End Function
+
+    Public Shared Function Run(input As PreparedCompetingRiskInput, displayCodes As IEnumerable(Of SpreadsheetCellValue),
+                               gray As Boolean, observedPlot As Boolean, Optional cancellation As CancellationToken = Nothing) As CompetingRiskAnalysisResult
+        Return RunCore(input, displayCodes, gray, observedPlot, True, cancellation)
+    End Function
+
+    Private Shared Function RunCore(input As PreparedCompetingRiskInput, displayCodes As IEnumerable(Of SpreadsheetCellValue),
+                                    gray As Boolean, observedPlot As Boolean, worksheetReport As Boolean,
+                                    cancellation As CancellationToken) As CompetingRiskAnalysisResult
         cancellation.ThrowIfCancellationRequested()
         If input Is Nothing Then Throw New ArgumentNullException(NameOf(input))
         Dim displayCauses As IReadOnlyList(Of Integer)
@@ -85,7 +98,7 @@ Public NotInheritable Class CompetingRiskApplicationService
         Next
         Dim causeCount = input.Options.StatusMap.Causes.Count
         If blocks * (6L + 3L * causeCount) > AalenJohansen.MaximumAuditValues OrElse
-           Not CompetingRiskReport.Fits(input, displayCauses.Count, blocks, groupIdentities, labels) Then
+           Not CompetingRiskReport.Fits(input, displayCauses.Count, blocks, groupIdentities, labels, worksheetReport, gray) Then
             Throw ValidationFault("output-budget", "The complete competing-risk audit or projected tables exceed their capacity.")
         End If
 
@@ -97,8 +110,11 @@ Public NotInheritable Class CompetingRiskApplicationService
             results.Add(New CompetingRiskGroupResult(groupIdentities(results.Count), labels(results.Count), curve))
         Next
         Dim output = CompetingRiskReport.Compose(input, results, displayCauses, CInt(blocks), cancellation)
+        If gray Then output = CompetingRiskComparison.AppendTests(output, results, displayCauses, input.Options,
+            "Retained Aalen–Johansen cohort", cancellation)
+        Dim plot = If(observedPlot, CompetingRiskComparison.ObservedPlot(results, displayCauses, input.Options, cancellation), Nothing)
         cancellation.ThrowIfCancellationRequested()
-        Return New CompetingRiskAnalysisResult(input, results, displayCauses, output)
+        Return New CompetingRiskAnalysisResult(input, results, displayCauses, output, plot)
     End Function
 
     Private Shared Function ValidationFault(code As String, message As String) As SpreadsheetInputValidationException

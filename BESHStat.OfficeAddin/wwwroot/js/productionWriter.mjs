@@ -11,6 +11,10 @@ import { canWriteNativeChart, nativeBacking, createWorksheetNativeChart, configu
 // Explicit table wire v2 adds portable error descriptors displayed as quoted text.
 // Tokens prove continuity of this Office document object, never a durable workbook ID.
 const MAX = 10000, CHUNK = 2000;
+const SNAPSHOT_BYTES = 64 * 1024 * 1024, SNAPSHOT_CELL_BYTES = 128;
+const MAX_SNAPSHOT_CELLS = SNAPSHOT_BYTES / SNAPSHOT_CELL_BYTES;
+const MAX_OUTPUT_GRAPH_BYTES = 192 * 1024 * 1024, OUTPUT_CELL_ESTIMATE = 384;
+const OUTPUT_TILE_CELLS = 500;
 const ordinalPlotIds = ["plot-ordinal.tau-b", "plot-ordinal.tau-c", "plot-ordinal.gamma", "plot-ordinal.somers"];
 const fail = code => { throw Object.assign(new Error(code), { safeCode: code }); };
 const boundedText = (s, max = 256) => typeof s === "string" && s.length > 0 && s.length <= max && !/[\u0000-\u001f\u007f]/.test(s);
@@ -87,7 +91,7 @@ export function validateProductionPlan(plan, intent, plots = []) {
         (plots.length === 4 && !plots.every((plot, index) => plot?.artifactId === ordinalPlotIds[index])) ||
         plan.tables.length + plots.length !== intent.regions.length || (intent.guards?.length ?? 0) !== plots.length ||
         intent.reservations?.length) fail("output.rejected");
-    let count = 0, bytes = 0, portableErrors = 0;
+    let bytes = 0, portableErrors = 0;
     const ids = new Set();
     for (let i = 0; i < plan.tables.length; i++) {
         const t = plan.tables[i], r = intent.regions[i], b = t.bounds;
@@ -95,8 +99,7 @@ export function validateProductionPlan(plan, intent, plots = []) {
             t.rowCount !== b.endRow - b.startRow + 1 || t.columnCount !== b.endColumn - b.startColumn + 1 ||
             t.cells.length !== t.rowCount * t.columnCount || r.artifactId !== t.artifactId || r.mayMutate !== true || !equal(r.bounds, b) ||
             plan.tables.slice(0, i).some(p => intersects(p.bounds, b))) fail("output.rejected");
-        ids.add(t.artifactId); count += t.cells.length;
-        if (count > MAX) fail("output.rejected");
+        ids.add(t.artifactId);
         for (let j = 0; j < t.cells.length; j++) {
             const c = t.cells[j], v = c.value;
             if (c.row !== Math.floor(j / t.columnCount) || c.column !== j % t.columnCount || !v ||
@@ -111,8 +114,8 @@ export function validateProductionPlan(plan, intent, plots = []) {
                 (v.kind !== "number" && v.numberValue !== null) || (!["text", "portable-error"].includes(v.kind) && v.textValue !== null) ||
                 (v.kind !== "boolean" && v.booleanValue !== null)) fail("output.rejected");
             if (v.kind === "portable-error") { portableError(v); portableErrors++; }
-            bytes += 1024 + 2 * ((v.textValue?.length || 0) + c.numberFormat.length);
-            if (bytes > 67108864) fail("output.rejected");
+            bytes += OUTPUT_CELL_ESTIMATE + 2 * ((v.textValue?.length || 0) + c.numberFormat.length);
+            if (bytes > MAX_OUTPUT_GRAPH_BYTES) fail("output.resource-limit");
         }
     }
     if (plan.schemaVersion === 2 && portableErrors === 0) fail("output.rejected");
@@ -129,12 +132,28 @@ export function validateProductionPlan(plan, intent, plots = []) {
     }
 }
 
+function* outputTiles(table) {
+    const height = Math.max(1, Math.floor(OUTPUT_TILE_CELLS / table.columnCount));
+    for (let row = 0; row < table.rowCount; row += height)
+        for (let column = 0; column < table.columnCount; column += OUTPUT_TILE_CELLS) {
+            const rows = Math.min(height, table.rowCount - row), cols = Math.min(OUTPUT_TILE_CELLS, table.columnCount - column);
+            const startRow = table.bounds.startRow + row, startColumn = table.bounds.startColumn + column;
+            yield { row, column, rows, cols, bounds: { startRow, startColumn, endRow: startRow + rows - 1, endColumn: startColumn + cols - 1 } };
+        }
+}
+
 export function createProductionWriter(scope = globalThis, {
     timeoutMs = 30000, renderPlot = renderWorksheetPlot, getWorksheetViewport = null
 } = {}) {
     let disposed = false, busy = false, uncertain = false, epoch = 0, source = null, prepared = null, operation = null;
+    let outputUpload = null;
     let listeners = [], pickingOutput = false, outputRevision = 0;
     const workbookIdentities = new WeakMap();
+    const encoder = new TextEncoder();
+    async function fragmentDigest(fragment) {
+        const digest = await (scope.crypto?.subtle ?? globalThis.crypto.subtle).digest("SHA-256", encoder.encode(fragment));
+        return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+    }
     const ranges = createRangeCapture(scope, {
         begin: async output => { clearOutput(); if (output && source) { await observe({ cancelled: false }, source); pickingOutput = true; } },
         end: async (output, expected) => {
@@ -160,7 +179,7 @@ export function createProductionWriter(scope = globalThis, {
         return workbookIdentities.get(current);
     }
     const token = () => scope.crypto.randomUUID();
-    function clearOutput() { outputRevision++; prepared = null; }
+    function clearOutput() { outputRevision++; prepared = null; outputUpload = null; }
     function checkOutputRevision(revision) { if (revision !== outputRevision) fail("output.consent-stale"); }
     function invalidate() { pickingOutput = false; epoch++; source = null; clearOutput(); if (operation) { operation.cancelled = true; operation.invalidated = true; } }
     function checkpoint(op, pinned = source) {
@@ -218,8 +237,11 @@ export function createProductionWriter(scope = globalThis, {
             } };
             const cellsChanged = args => {
                 if (disposed || source !== pinned) return;
-                clearOutput();
                 const bounds = eventBounds(args?.address);
+                const ownTile = operation?.activeOutputTile;
+                if (ownTile && ownTile.sheetId === args?.worksheetId && bounds &&
+                    Object.keys(ownTile.bounds).every(key => ownTile.bounds[key] === bounds[key])) return;
+                clearOutput();
                 if (boundedText(args?.worksheetId, 1024) && bounds) {
                     if (!outputSources(pinned, args.worksheetId).some(sourceBounds => intersects(bounds, sourceBounds))) return;
                 }
@@ -295,7 +317,7 @@ export function createProductionWriter(scope = globalThis, {
         for (let i = 0; i < parts.length; i++) {
             const part = parts[i];
             const fingerprint = await observeRange(op, pinned, part, expected && (pinned.parts ? expected[i] : expected), size => {
-                bytes += size; if (bytes > 67108864) fail("input.estimated-bytes");
+                bytes += size; if (bytes > SNAPSHOT_BYTES) fail("input.estimated-bytes");
             });
             part.fingerprint = fingerprint;
         }
@@ -351,7 +373,7 @@ export function createProductionWriter(scope = globalThis, {
                                 numberFormat.length > 32767 || (typeof formula === "string" && formula.length > 32767) ||
                                 !(formula === null || typeof formula === "string" || typeof formula === "boolean" || Number.isFinite(formula))) fail("host.invalid-response");
                             bytes += 1024 + 2 * (textValue.length + numberFormat.length + (typeof formula === "string" ? formula.length : 0));
-                            if (bytes > 67108864) fail("input.estimated-bytes");
+                            if (bytes > SNAPSHOT_BYTES) fail("input.estimated-bytes");
                             const negativeZero = kind === 1 && Object.is(numberValue, -0);
                             fingerprints[index].push([kind, numberValue, negativeZero, textValue, booleanValue, numberFormat, formula, Object.is(formula, -0)]);
                             if (selectedRow) selectedRow.push({ kind, numberValue, negativeZero, textValue, booleanValue, numberFormat, nativeErrorCode: "" });
@@ -376,11 +398,13 @@ export function createProductionWriter(scope = globalThis, {
         checkpoint(op, pinned);
         await ranges.checkNormalization(part.reference);
         checkpoint(op, pinned);
-        const actual = [], formulas = [];
+        const fingerprints = [];
         const m = part.meta;
         for (let r = 0; r < m.rowCount;) {
             const height = Math.min(m.rowCount - r, Math.max(1, Math.floor(CHUNK / m.columnCount)));
             for (let c = 0; c < m.columnCount; c += CHUNK) {
+                const actual = [], formulas = [];
+                let formulaBytes = 0;
                 const width = Math.min(CHUNK, m.columnCount - c);
                 await scope.Excel.run(async context => {
                     checkpoint(op, pinned);
@@ -395,28 +419,40 @@ export function createProductionWriter(scope = globalThis, {
                         if (!Array.isArray(matrix) || matrix.length !== height || matrix.some(row => !Array.isArray(row) || row.length !== width)) fail("host.invalid-response");
                     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
                         const index = (r + y) * m.columnCount + c + x;
-                        actual[index] = scalar(tile.values[y][x], tile.valueTypes[y][x], tile.numberFormat[y][x]);
-                        formulas[index] = tile.formulas[y][x];
-                        addBytes(1024 + 2 * ((typeof tile.values[y][x] === "string" ? tile.values[y][x].length : 0) + tile.numberFormat[y][x].length +
-                            (typeof tile.formulas[y][x] === "string" ? tile.formulas[y][x].length : 0)));
+                        const value = scalar(tile.values[y][x], tile.valueTypes[y][x], tile.numberFormat[y][x]);
+                        if (expected && (!equal(value, expected[index]) || !Object.is(value[1], expected[index][1])))
+                            fail("user.document-changed");
+                        actual.push([...value, Object.is(value[1], -0)]);
+                        const formula = tile.formulas[y][x];
+                        formulas.push([formula, Object.is(formula, -0)]);
+                        const formulaSize = typeof formula === "string" ? 2 * formula.length : 16;
+                        formulaBytes += formulaSize;
+                        if (formulaBytes > SNAPSHOT_BYTES) fail("input.estimated-bytes");
+                        // Keep the compatibility composite's combined source verification budget.
+                        const legacyFormulaBytes = pinned.legacyComposite && typeof formula === "string" ? 4 * formula.length : 0;
+                        addBytes(SNAPSHOT_CELL_BYTES + 2 * (value[2].length + value[4].length) + legacyFormulaBytes);
                     }
                 });
+                const fingerprint = await fragmentDigest(JSON.stringify([actual, formulas]));
+                checkpoint(op, pinned);
+                if (part.fingerprint && fingerprint !== part.fingerprint[fingerprints.length]) fail("user.document-changed");
+                fingerprints.push(fingerprint);
             }
             r += height;
         }
-        if (expected && !equal(actual, expected)) fail("user.document-changed");
-        const fingerprint = JSON.stringify([actual, formulas]);
-        if (part.fingerprint && fingerprint !== part.fingerprint) fail("user.document-changed");
-        return fingerprint;
+        if (part.fingerprint && fingerprints.length !== part.fingerprint.length) fail("user.document-changed");
+        return fingerprints;
     }
     async function pinSource(snapshot, callback = null, referenceHandle = null) {
         return guarded(async op => {
             await ranges.stop(); invalidate(); op.cancelled = false; op.invalidated = false;
             ranges.retire();
-            const reference = referenceHandle ? ranges.verify(referenceHandle, snapshot) : null;
+            const reference = referenceHandle ? ranges.verify(referenceHandle, snapshot, true) : null;
             if (scope.Office?.context?.requirements?.isSetSupported("ExcelApi", "1.17") !== true || !scope.crypto?.randomUUID) fail("office.unsupported-api");
-            if (!snapshot || !integer(snapshot.rowCount, MAX) || !integer(snapshot.columnCount, MAX) ||
-                snapshot.rowCount * snapshot.columnCount > MAX || !boundedText(snapshot.worksheetId, 1024) || !boundedText(snapshot.worksheetName, 256)) fail("user.input-invalid");
+            if (!snapshot || !integer(snapshot.rowCount, MAX_SNAPSHOT_CELLS) || !integer(snapshot.columnCount, 16384) ||
+                snapshot.rowCount * snapshot.columnCount > MAX_SNAPSHOT_CELLS ||
+                !Array.isArray(snapshot.rows) || snapshot.rows.length !== snapshot.rowCount ||
+                snapshot.rows.some(row => !Array.isArray(row) || row.length !== snapshot.columnCount) || !boundedText(snapshot.worksheetId, 1024) || !boundedText(snapshot.worksheetName, 256)) fail("user.input-invalid");
             const pinned = { epoch, document: document(), token: token(), callback, reference, meta: {
                 worksheetId: snapshot.worksheetId, worksheetName: snapshot.worksheetName, startRow: snapshot.startRow,
                 startColumn: snapshot.startColumn, rowCount: snapshot.rowCount, columnCount: snapshot.columnCount } };
@@ -425,7 +461,7 @@ export function createProductionWriter(scope = globalThis, {
             await watch(op, pinned);
             const expected = snapshot.rows.flatMap(row => row.map(c => [c.kind, c.numberValue, c.textValue, c.booleanValue, c.numberFormat]));
             pinned.fingerprint = await observe(op, pinned, expected);
-            ranges.bind(pinned.token, pinned.meta, reference);
+            ranges.bind(pinned.token, reference?.meta ?? pinned.meta, reference);
             return { code: "workbook.ok", sourceToken: pinned.token, sessionIdentity: pinned.token };
         });
     }
@@ -463,19 +499,21 @@ export function createProductionWriter(scope = globalThis, {
             }
         });
     }
-    async function pinSources(sources, callback = null, independent = false, regression = false) {
+    async function pinSources(sources, callback = null, independent = false, regression = false, worksheetPrefix = false) {
         return guarded(async op => {
             await ranges.stop(); invalidate(); op.cancelled = false; op.invalidated = false;
             ranges.retire();
             if (scope.Office?.context?.requirements?.isSetSupported("ExcelApi", "1.17") !== true || !scope.crypto?.randomUUID) fail("office.unsupported-api");
-            if (!Array.isArray(sources) || sources.length !== 2) fail("input.invalid-reference");
+            if (!Array.isArray(sources) || (worksheetPrefix ? sources.length < 1 || sources.length > 4 : sources.length !== 2))
+                fail("input.invalid-reference");
             const parts = sources.map(({ snapshot: s, handle }) => {
-                if (!s || (regression ? !integer(s.columnCount, MAX) : s.columnCount !== 1) || !integer(s.rowCount, MAX) || !integer(s.startRow, 1048576) ||
+                if (!s || ((regression || worksheetPrefix) ? !integer(s.columnCount, 16384) : s.columnCount !== 1) ||
+                    !integer(s.rowCount, (regression || worksheetPrefix) ? MAX_SNAPSHOT_CELLS : MAX) || !integer(s.startRow, 1048576) ||
                     !integer(s.startColumn, 16384) || s.startRow + s.rowCount - 1 > 1048576 ||
                     s.startColumn + s.columnCount - 1 > 16384 ||
                     !boundedText(s.worksheetId, 1024) || !boundedText(s.worksheetName, 256) ||
                     !Array.isArray(s.rows) || s.rows.length !== s.rowCount || s.rows.some(r => !Array.isArray(r) || r.length !== s.columnCount)) fail("input.invalid-reference");
-                const reference = regression && !handle ? null : ranges.verify(handle, s);
+                const reference = regression && !handle ? null : ranges.verify(handle, s, regression || worksheetPrefix);
                 return { reference, meta: { worksheetId: s.worksheetId, worksheetName: s.worksheetName, startRow: s.startRow,
                     startColumn: s.startColumn, rowCount: s.rowCount, columnCount: s.columnCount } };
             });
@@ -483,16 +521,17 @@ export function createProductionWriter(scope = globalThis, {
             if (!independent && (a.worksheetId !== b.worksheetId || a.worksheetName !== b.worksheetName || a.startColumn === b.startColumn ||
                 Math.max(a.startRow, b.startRow) > Math.min(a.startRow + a.rowCount - 1, b.startRow + b.rowCount - 1))) fail("input.long-alignment");
             if (regression && (b.rowCount > 513 || b.rowCount * b.columnCount > 8192)) fail("input.range-cells");
-            if (a.rowCount * a.columnCount + b.rowCount * b.columnCount > MAX) fail("input.total-cells");
-            const pinned = { epoch, document: document(), token: token(), callback, parts, meta: a };
+            if (parts.reduce((count, part) => count + part.meta.rowCount * part.meta.columnCount, 0) > ((regression || worksheetPrefix) ? MAX_SNAPSHOT_CELLS : MAX)) fail("input.total-cells");
+            const pinned = { epoch, document: document(), token: token(), callback, parts, meta: a,
+                legacyComposite: !regression && !worksheetPrefix };
             if (!pinned.document) fail("user.document-changed");
             source = pinned; await watch(op, pinned);
             const expected = sources.map(({ snapshot: s }) => s.rows.flatMap(row =>
                 row.map(c => [c.kind, c.numberValue, c.textValue, c.booleanValue, c.numberFormat])));
             await observe(op, pinned, expected);
             checkpoint(op, pinned);
-            if (regression) ranges.bind(pinned.token, a, parts[0].reference);
-            return { code: "workbook.ok", sourceToken: pinned.token, sessionIdentity: pinned.token };
+            if (regression) ranges.bind(pinned.token, parts[0].reference?.meta ?? a, parts[0].reference);
+            return { code: "workbook.ok", sourceToken: pinned.token, sessionIdentity: pinned.token, workbookIdentity: workbookIdentity(pinned.document) };
         });
     }
     async function readPhysicalSources(sources, callback, shape) {
@@ -640,8 +679,10 @@ export function createProductionWriter(scope = globalThis, {
         const overlapsSource = bounds => sourceBoxes.some(sourceBounds => intersects(bounds, sourceBounds));
         const inspectedRegions = placement == null ? intent.regions : intent.regions.slice(0, plan.tables.length);
         if (inspectedRegions.some(region => overlapsSource(region.bounds))) fail("output.target-invalid");
-        const ranges = inspectedRegions.map((region, index) => inspectRange(sheet, region.bounds,
-            index >= plan.tables.length || placement != null));
+        const extended = plan.tables.reduce((total, table) => total + table.cells.length, 0) > MAX;
+        const tableCount = extended ? 0 : plan.tables.length;
+        const regions = extended ? inspectedRegions.slice(plan.tables.length) : inspectedRegions;
+        const ranges = regions.map((region, index) => inspectRange(sheet, region.bounds, index >= tableCount || placement != null));
         const viewport = placement === 0 && getWorksheetViewport ? await getWorksheetViewport(context, sheet) : null;
         const viewportVerified = viewport && Number.isFinite(viewport.left) && Number.isFinite(viewport.right) && viewport.right > viewport.left;
         const rightLane = placement === 1 || viewportVerified ? measurePlotLane(sheet, plan, plots, true, viewport) : null;
@@ -659,26 +700,61 @@ export function createProductionWriter(scope = globalThis, {
         const drawings = plots.length ? worksheetDrawings(sheet) : [];
         if (placement != null && ranges.some(({ range }) => overlapsAnyDrawing(plotBounds(range), drawings)))
             fail("output.target-invalid");
-        const occupiedRegionIds = []; let hasValues = false, hasFormulas = false;
-        for (let i = 0; i < ranges.length; i++) {
-            const values = containsValues(ranges[i].range);
-            const formulas = containsFormulas(ranges[i]);
-            if (i >= plan.tables.length && (values || formulas)) fail("output.target-invalid");
-            hasValues ||= values; hasFormulas ||= formulas;
-            if (values || formulas) occupiedRegionIds.push(plan.tables[i].artifactId);
+        const occupiedRegionIds = [];
+        let hasValues = false, hasFormulas = false, occupancy = [], fingerprint;
+        if (extended) {
+            const fingerprints = [];
+            for (const table of plan.tables) {
+                let occupied = false;
+                for (const tile of outputTiles(table)) {
+                    const item = inspectRange(sheet, tile.bounds, placement != null);
+                    await context.sync(); checkpoint(op, pinned);
+                    if (item.merged.isNullObject !== true) fail("output.target-merged");
+                    if (obstructed(item)) fail("output.target-invalid");
+                    if (placement != null && overlapsAnyDrawing(plotBounds(item.range), drawings)) fail("output.target-invalid");
+                    const values = containsValues(item.range), formulas = containsFormulas(item);
+                    if (formulas) {
+                        item.formulaAreas.areas.load("items/rowIndex,items/columnIndex,items/rowCount,items/columnCount");
+                        await context.sync(); checkpoint(op, pinned);
+                    }
+                    hasValues ||= values; hasFormulas ||= formulas; occupied ||= values || formulas;
+                    if (occupancy.length < 20) occupancy.push(...occupiedCells([item]).slice(0, 20 - occupancy.length));
+                    fingerprints.push(await fragmentDigest(JSON.stringify([tile.bounds, item.range.values, item.range.formulas,
+                        item.range.valueTypes, item.range.numberFormat])));
+                    checkpoint(op, pinned);
+                }
+                if (occupied) occupiedRegionIds.push(table.artifactId);
+            }
+            for (const item of ranges) {
+                if (containsValues(item.range) || containsFormulas(item)) fail("output.target-invalid");
+                fingerprints.push(await fragmentDigest(JSON.stringify([item.bounds, item.range.values, item.range.formulas,
+                    item.range.valueTypes, item.range.numberFormat])));
+                checkpoint(op, pinned);
+            }
+            fingerprint = fingerprints;
         }
-        const tableRanges = ranges.slice(0, plan.tables.length);
-        if (hasFormulas) {
-            const formulaRanges = tableRanges.filter(containsFormulas);
-            for (const { formulaAreas } of formulaRanges) formulaAreas.areas.load("items/rowIndex,items/columnIndex,items/rowCount,items/columnCount");
-            await context.sync(); checkpoint(op, pinned);
+        else {
+            for (let i = 0; i < ranges.length; i++) {
+                const values = containsValues(ranges[i].range);
+                const formulas = containsFormulas(ranges[i]);
+                if (i >= tableCount && (values || formulas)) fail("output.target-invalid");
+                hasValues ||= values; hasFormulas ||= formulas;
+                if (values || formulas) occupiedRegionIds.push(plan.tables[i].artifactId);
+            }
+            const tableRanges = ranges.slice(0, tableCount);
+            if (hasFormulas) {
+                for (const { formulaAreas } of tableRanges.filter(containsFormulas))
+                    formulaAreas.areas.load("items/rowIndex,items/columnIndex,items/rowCount,items/columnCount");
+                await context.sync(); checkpoint(op, pinned);
+            }
+            occupancy = occupiedCells(tableRanges);
+            fingerprint = JSON.stringify(ranges.map(r => [r.range.values, r.range.formulas, r.range.valueTypes, r.range.numberFormat]));
         }
         const facts = { state: occupiedRegionIds.length ? 1 : 0, occupiedRegionIds, hasValues, hasFormulas,
-            occupiedCells: occupiedCells(tableRanges),
-            fingerprint: JSON.stringify(ranges.map(r => [r.range.values, r.range.formulas, r.range.valueTypes, r.range.numberFormat])),
+            occupiedCells: occupancy, fingerprint
         };
         if (placement == null) {
-            const anchoredPlots = ranges.slice(plan.tables.length).map(item => plotBounds(item.range));
+            const anchoredPlots = ranges.slice(tableCount).map(item => plotBounds(item.range));
             if (anchoredPlots.some(anchor => overlapsAnyDrawing(anchor, drawings))) fail("output.target-invalid");
             return anchoredPlots.length ? { ...facts, anchoredPlots } : facts;
         }
@@ -727,10 +803,152 @@ export function createProductionWriter(scope = globalThis, {
             });
         });
     }
-    async function prepareOutput(plan, intent, id, plots = []) {
+    // Keep host-owned, ordered fragments small so consent can retain only their digests.
+    function* planParts(plan) {
+        const { tables, ...header } = plan;
+        yield JSON.stringify(header);
+        for (const table of tables) {
+            const { cells, ...shape } = table;
+            yield JSON.stringify(shape);
+            let start = 0, bytes = 0;
+            for (let offset = 0; offset < cells.length; offset++) {
+                const cell = cells[offset];
+                bytes += 512 + 12 * ((cell.value.textValue?.length ?? 0) + cell.numberFormat.length);
+                if (offset > start && (bytes > 1024 * 1024 || offset - start >= OUTPUT_TILE_CELLS)) {
+                    yield JSON.stringify(cells.slice(start, offset));
+                    start = offset;
+                    bytes = 512 + 12 * ((cell.value.textValue?.length ?? 0) + cell.numberFormat.length);
+                }
+            }
+            if (start < cells.length) yield JSON.stringify(cells.slice(start));
+        }
+    }
+    async function capturePlan(op, pinned, plan) {
+        const result = [];
+        for (const part of planParts(plan)) {
+            result.push(await fragmentDigest(part));
+            checkpoint(op, pinned);
+        }
+        return result;
+    }
+    async function samePreparedPlan(op, pinned, expected, plan) {
+        let index = 0;
+        for (const part of planParts(plan)) {
+            if (await fragmentDigest(part) !== expected[index++]) return false;
+            checkpoint(op, pinned);
+        }
+        return index === expected.length;
+    }
+    function beginOutputPlan(id, method, header, intent, lease, plots, disclosure, consent) {
+        if (disposed || busy || outputUpload || !boundedText(id, 64) || !["prepare", "write"].includes(method) ||
+            !source || (method === "prepare" && source.token !== lease) ||
+            (method === "write" && !prepared) || !Array.isArray(header?.tables) ||
+            header.tables.length < 1 || header.tables.length > 64 || header.tableCount !== header.tables.length)
+            return { code: "output.rejected" };
+        let positions = 0;
+        for (const table of header.tables) {
+            if (!box(table.bounds) || table.rowCount !== table.bounds.endRow - table.bounds.startRow + 1 ||
+                table.columnCount !== table.bounds.endColumn - table.bounds.startColumn + 1)
+                return { code: "output.rejected" };
+            positions += table.rowCount * table.columnCount;
+            table.cells = [];
+        }
+        if (positions * OUTPUT_CELL_ESTIMATE > MAX_OUTPUT_GRAPH_BYTES) return { code: "output.resource-limit" };
+        if (method === "prepare") clearOutput();
+        outputUpload = { id, method, header, intent, lease, plots, disclosure, consent, table: 0, offset: 0, bytes: 0,
+            pinned: source, revision: outputRevision, started: performance.now() };
+        return { code: "workbook.ok" };
+    }
+
+    function currentUpload(id) {
+        const upload = outputUpload;
+        if (upload?.id !== id) return null;
+        if (upload.pinned !== source || upload.revision !== outputRevision || performance.now() - upload.started > 120000) {
+            outputUpload = null;
+            return null;
+        }
+        return upload;
+    }
+
+    function appendOutputPlan(id, ordinal, offset, cells) {
+        const upload = currentUpload(id);
+        if (!upload) return { code: "output.consent-stale" };
+        const table = upload.header.tables[ordinal];
+        if (ordinal !== upload.table || offset !== upload.offset || !table ||
+            !Array.isArray(cells) || cells.length < 1 || cells.length > OUTPUT_TILE_CELLS ||
+            offset + cells.length > table.rowCount * table.columnCount) {
+            outputUpload = null;
+            return { code: "output.rejected" };
+        }
+        for (const [partOffset, cell] of cells.entries()) {
+            if (cell?.row !== Math.floor((offset + partOffset) / table.columnCount) ||
+                cell.column !== (offset + partOffset) % table.columnCount ||
+                typeof cell.numberFormat !== "string" || cell.numberFormat.length > 256 ||
+                (cell.value?.textValue != null && (typeof cell.value.textValue !== "string" || cell.value.textValue.length > 32767))) {
+                outputUpload = null;
+                return { code: "output.rejected" };
+            }
+            upload.bytes += OUTPUT_CELL_ESTIMATE + 2 * (cell.numberFormat.length + (cell.value?.textValue?.length ?? 0));
+            if (upload.bytes > MAX_OUTPUT_GRAPH_BYTES) {
+                outputUpload = null;
+                return { code: "output.resource-limit" };
+            }
+        }
+        table.cells.push(...cells);
+        upload.offset += cells.length;
+        if (upload.offset === table.rowCount * table.columnCount) {
+            upload.table++;
+            upload.offset = 0;
+        }
+        return { code: "workbook.ok" };
+    }
+
+    function finishOutputPlan(id, method) {
+        const upload = currentUpload(id);
+        const rejected = code => method === "write" ? outcome(2, code) : { code };
+        if (!upload || method !== upload.method) return rejected("output.consent-stale");
+        outputUpload = null;
+        if (upload.table !== upload.header.tables.length) return rejected("output.rejected");
+        return upload.method === "prepare"
+            ? prepareOutput(upload.header, upload.intent, upload.lease, upload.plots, upload.disclosure)
+            : execute(upload.header, upload.intent, upload.consent);
+    }
+
+    function abortOutputPlan(id) {
+        if (outputUpload?.id === id) outputUpload = null;
+    }
+    function disclosureAddress(plan) {
+        const { startRow, startColumn } = plan.tables[0].bounds;
+        return area({ startRow, startColumn, endRow: startRow, endColumn: startColumn });
+    }
+    function noteFeature() {
+        return scope.Office?.context?.requirements?.isSetSupported?.("ExcelApi", "1.18") === true;
+    }
+    async function canAddNote(context, sheet, address) {
+        if (!noteFeature() || typeof sheet.notes?.getItemOrNullObject !== "function" || typeof sheet.notes?.add !== "function")
+            return false;
+        const note = sheet.notes.getItemOrNullObject(address);
+        await context.sync();
+        return note.isNullObject === true;
+    }
+    async function publishDisclosure(context, op, bound, sheet, plan) {
+        if (!bound.disclosure) return undefined;
+        if (!bound.canSaveDisclosure || op.cancelled || op.timedOut || document() !== bound.pinned.document) return false;
+        try {
+            const address = disclosureAddress(plan);
+            if (!await canAddNote(context, sheet, address) || op.cancelled || op.timedOut ||
+                document() !== bound.pinned.document) return false;
+            sheet.notes.add(sheet.getRange(address), bound.disclosure);
+            await mutationSync(context, op, "truncation-note");
+            return true;
+        } catch { return false; }
+    }
+    async function prepareOutput(plan, intent, id, plots = [], disclosure = null) {
         const revision = outputRevision;
         return guarded(async op => {
             prepared = null; validateProductionPlan(plan, intent, plots);
+            if (disclosure !== null && (typeof disclosure !== "string" || disclosure.length < 1 || disclosure.length > 8192))
+                fail("output.rejected");
             plots = plots.map(plot => JSON.parse(JSON.stringify(plot)));
             const pinned = source;
             if (ranges.armed || pinned?.token !== id) fail("user.document-changed");
@@ -738,7 +956,17 @@ export function createProductionWriter(scope = globalThis, {
             if (plots.length && scope.Office?.context?.requirements?.isSetSupported?.("ExcelApi", "1.9") !== true)
                 fail("office.unsupported-api");
             await observe(op, pinned);
-            const facts = await scope.Excel.run(context => inspect(context, op, pinned, plan, intent, plots));
+            let canSaveDisclosure;
+            const facts = await scope.Excel.run(async context => {
+                const observed = await inspect(context, op, pinned, plan, intent, plots);
+                if (disclosure) {
+                    try {
+                        canSaveDisclosure = noteFeature() && (intent.destination === 1 ||
+                            await canAddNote(context, context.workbook.worksheets.getItem(intent.worksheetIdentity), disclosureAddress(plan)));
+                    } catch { canSaveDisclosure = false; }
+                }
+                return observed;
+            });
             for (let index = 0; index < plots.length; index++) {
                 const plot = plots[index];
                 if (facts.backing?.[index]) { renderedPlots.push({ spec: plot }); continue; }
@@ -754,8 +982,10 @@ export function createProductionWriter(scope = globalThis, {
             const observationIdentity = token();
             const inspection = { intent, state: facts.state, observationIdentity, occupiedRegionIds: facts.occupiedRegionIds,
                 hasValues: facts.hasValues, hasFormulas: facts.hasFormulas };
-            prepared = { revision, plan: JSON.stringify(plan), intent: JSON.stringify(intent), facts, inspection, pinned, renderedPlots };
-            return { code: "workbook.ok", ...inspection, occupiedCells: facts.occupiedCells ?? [], plotBounds: facts.plotBoxes,
+            const planDigests = await capturePlan(op, pinned, plan);
+            checkOutputRevision(revision);
+            prepared = { revision, plan: planDigests, intent: JSON.stringify(intent), facts, inspection, pinned, renderedPlots, disclosure, canSaveDisclosure };
+            return { code: "workbook.ok", ...inspection, canSaveDisclosure, occupiedCells: facts.occupiedCells ?? [], plotBounds: facts.plotBoxes,
                 chartDataBounds: facts.backing?.flatMap(item => item?.bounds ? [item.bounds] : []),
                 facts: { workbookAvailable: true, sheetExists: intent.destination === 0,
                 identityUnambiguous: true, writable: true, protectedSheet: false, mergedConflict: false,
@@ -773,9 +1003,11 @@ export function createProductionWriter(scope = globalThis, {
         return guarded(async op => {
             const bound = prepared; prepared = null; // Single-use, including refusals and failed attempts.
             const plots = bound?.renderedPlots.map(plot => plot.spec) ?? [];
-            if (!bound || bound.plan !== JSON.stringify(plan) || bound.intent !== JSON.stringify(intent)) fail("output.consent-stale");
+            if (!bound || bound.intent !== JSON.stringify(intent)) fail("output.consent-stale");
             checkOutputRevision(bound.revision);
-            validateProductionPlan(plan, intent, plots);
+            try { validateProductionPlan(plan, intent, plots); }
+            catch { fail("output.consent-stale"); }
+            if (!await samePreparedPlan(op, bound.pinned, bound.plan, plan)) fail("output.consent-stale");
             checkpoint(op, bound.pinned);
             op.required = bound.facts.state === 1;
             if (op.required) {
@@ -786,7 +1018,7 @@ export function createProductionWriter(scope = globalThis, {
                 if (!consent.approved) return outcome(1, "output.cancelled", false, [], true, false);
             } else if (consent) fail("output.consent-stale");
             await observe(op, bound.pinned);
-            const result = await scope.Excel.run(async context => {
+        const result = await scope.Excel.run(async context => {
                 const fresh = await inspect(context, op, bound.pinned, plan, intent, plots);
                 if (!equal(fresh, bound.facts)) fail("output.consent-stale");
                 checkpoint(op, bound.pinned);
@@ -817,6 +1049,62 @@ export function createProductionWriter(scope = globalThis, {
                     }
                 }
                 const written = [];
+                if (plan.tables.reduce((total, table) => total + table.cells.length, 0) > MAX && !plots.length) {
+                    op.confirmed = [];
+                    sheet.load("id,name");
+                    if (intent.destination === 1) await mutationSync(context, op, "worksheet-identity");
+                    else await context.sync();
+                    checkpoint(op, bound.pinned);
+                    if (!boundedText(sheet.id, 1024) || sheet.name !== intent.worksheetName ||
+                        (intent.destination === 0 && sheet.id !== intent.worksheetIdentity)) fail("output.target-invalid");
+                    const tileRevision = intent.destination === 1 ? outputRevision : bound.revision;
+                    for (const table of plan.tables) {
+                        const present = tablePresenter(table);
+                        for (const tile of outputTiles(table)) {
+                            checkpoint(op, bound.pinned);
+                            checkOutputRevision(tileRevision);
+                            const range = sheet.getRange(area(tile.bounds));
+                            const values = [], formats = [], presentations = [];
+                            for (let y = 0; y < tile.rows; y++) {
+                                const start = (tile.row + y) * table.columnCount + tile.column;
+                                const cells = table.cells.slice(start, start + tile.cols);
+                                values.push(cells.map(cell => nativeValue(cell.value)));
+                                formats.push(cells.map(cell => cell.numberFormat));
+                                cells.forEach((cell, x) => {
+                                    const style = present(cell);
+                                    const presentation = applyPresentation(range.getCell(y, x), style);
+                                    presentations.push({ cell, y, x, style, presentation });
+                                });
+                            }
+                            op.mutation = true;
+                            op.activeOutputTile = { sheetId: sheet.id, bounds: tile.bounds };
+                            range.values = values; range.numberFormat = formats;
+                            range.load("values,formulas,numberFormat");
+                            sheet.load("id,name");
+                            presentations.forEach(({ presentation }) => loadPresentation(presentation));
+                            const formulas = range.getSpecialCellsOrNullObject("Formulas");
+                            await mutationSync(context, op, "table-tile");
+                            op.activeOutputTile = null;
+                            if (document() !== bound.pinned.document || sheet.name !== intent.worksheetName ||
+                                (intent.destination === 0 && sheet.id !== intent.worksheetIdentity) ||
+                                formulas.isNullObject !== true || presentations.some(({ cell, y, x, style, presentation }) =>
+                                    !matchesNativeOutputValue(range.values[y][x], cell.value, scope.Office?.context?.platform === "OfficeOnline") ||
+                                    range.numberFormat[y][x] !== cell.numberFormat ||
+                                    presentation.format.font.bold !== style.bold ||
+                                    representation(presentation.format.font.color) !== "hex6" ||
+                                    presentation.format.font.color.toUpperCase() !== style.color ||
+                                    ["font-name", "font-size", "alignment", "fill", "borders"].some(category =>
+                                        !presentationMatches(presentation, style, category, scope.Office?.context?.platform === "OfficeOnline"))))
+                                fail("output.mutation-uncertain");
+                        }
+                        op.confirmed.push(table.artifactId);
+                    }
+                    if (op.timedOut) fail("output.mutation-uncertain");
+                    const disclosureSaved = await publishDisclosure(context, op, bound, sheet, plan);
+                    op.completed = { ...outcome(0, "output.completed", true, op.confirmed, op.required, op.approved),
+                        ...(disclosureSaved === undefined ? {} : { disclosureSaved }) };
+                    return op.completed;
+                }
                 for (const table of plan.tables) {
                     const range = sheet.getRange(area(table.bounds));
                     const values = [], formats = [];
@@ -908,7 +1196,9 @@ export function createProductionWriter(scope = globalThis, {
                 }
                 // A timed-out caller has already received uncertainty, even if later readback matches.
                 if (op.timedOut) fail("output.mutation-uncertain");
-                op.completed = outcome(0, "output.completed", true, op.confirmed, op.required, op.approved);
+                const disclosureSaved = await publishDisclosure(context, op, bound, sheet, plan);
+                op.completed = { ...outcome(0, "output.completed", true, op.confirmed, op.required, op.approved),
+                    ...(disclosureSaved === undefined ? {} : { disclosureSaved }) };
                 return op.completed;
             });
             // A verified write consumes the destination observation. Keep the physical source
@@ -923,10 +1213,12 @@ export function createProductionWriter(scope = globalThis, {
         scalarWorkbookContext,
         pinScalarPlacement: (expectedDocument, callback) => pinEnteredPlacement(callback, expectedDocument),
         pinSources, pinIndependentSources: (sources, callback) => pinSources(sources, callback, true),
+        pinWorksheetPrefixes: (sources, callback) => pinSources(sources, callback, true, false, true),
         pinRegressionSources: (sources, callback) => pinSources(sources, callback, true, true),
         readPairedSources: (sources, callback = null) => readPhysicalSources(sources, callback, "pair"),
         readAgreementSources: (sources, paired, callback = null) => readPhysicalSources(sources, callback, paired === true ? "agreement-pairs" : "icc"),
         checkSource, resolveNewWorksheetName, prepareOutput, execute,
+        beginOutputPlan, appendOutputPlan, finishOutputPlan, abortOutputPlan,
         resolveReference: (reference, handle) => guarded(() => ranges.resolve(reference, handle), false, true),
         captureSelection: single => guarded(() => ranges.selection(single), false, true),
         beginCapture: (owner, output, callback) => guarded(() => ranges.begin(owner, output, callback), false, true),

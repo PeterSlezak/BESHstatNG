@@ -1204,15 +1204,25 @@ Public Class SharedOutputPlanTests
     End Sub
 
     <TestMethod>
-    Public Sub NativeOccupancySeam_QuotaRejectsBeforeAnyReadOrPrompt()
-        Dim scope As New WriteIntent("plan", "target", Target(), {New WriteRegion("table", New OutputRectangle(6, 3, 100006, 3))})
-        Dim observed = ExcelDnaOutputTargetAdapter.InspectWriteCore(scope, Sub(r) Assert.Fail("unexpected validation/read"),
-            Function(b)
-                Assert.Fail("oversized read")
-                Return Nothing
+    Public Sub NativeOccupancySeamCoversMoreThanTheFormerQuotaInBoundedTiles()
+        Dim bounds As New OutputRectangle(6, 3, 100006, 3)
+        Dim scope As New WriteIntent("plan", "target", Target(), {New WriteRegion("table", bounds)})
+        Dim expectedRow = 6, inspected As Integer
+        Dim observed = ExcelDnaOutputTargetAdapter.InspectWriteCore(scope, Sub(region) Assert.AreSame(bounds, region.Bounds),
+            Function(tile)
+                Assert.AreEqual(expectedRow, tile.StartRow)
+                Assert.AreEqual(3, tile.StartColumn)
+                Assert.AreEqual(3, tile.EndColumn)
+                Assert.IsTrue(tile.EndRow - tile.StartRow + 1 <= 2000)
+                expectedRow = tile.EndRow + 1
+                inspected += tile.EndRow - tile.StartRow + 1
+                Return NativeSnapshot(tile, If(tile.EndRow = bounds.EndRow, "occupied terminal cell", Nothing), Nothing)
             End Function)
-        Assert.AreEqual(OutputOccupancy.Unknown, observed.State) : Assert.IsFalse(observed.ConfirmationRequired)
-        StringAssert.Contains(observed.Message, "100,000-cell")
+        Assert.AreEqual(100001, inspected)
+        Assert.AreEqual(100007, expectedRow)
+        Assert.AreEqual(OutputOccupancy.Occupied, observed.State)
+        Assert.IsTrue(observed.ConfirmationRequired)
+        CollectionAssert.AreEqual({"table"}, observed.OccupiedRegionIds.ToArray())
     End Sub
 
     Private Class RecordingWriter

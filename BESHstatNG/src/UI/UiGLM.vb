@@ -14,6 +14,12 @@ Imports BESHStatNG.Excel.Common
 
 Public Class UiGLM
 
+    Private ReadOnly fittedWorkbook As New WorksheetReportSession()
+
+    Private Sub RetireWorkbookReport(sender As Object, args As Global.System.EventArgs) Handles Me.Disposed
+        fittedWorkbook.Dispose()
+    End Sub
+
     Private pWorksheet As Object
     Private pWorkbook As Object
     Private VariableColumnsInfo As Dictionary(Of String, VarColumnInfo) 'information Of variable/column names inported into the input listbox
@@ -686,10 +692,22 @@ Public Class UiGLM
     End Sub
 
     Private Sub btCalculate_Click(sender As Object, e As System.EventArgs) Handles btCalculate.Click
+        Using WindowsWorksheetIo.BeginCommand()
+            ExecuteWorksheetAnalysis(sender, e)
+        End Using
+    End Sub
+
+    Private Sub ExecuteWorksheetAnalysis(sender As Object, e As System.EventArgs)
         Dim inputs As WindowsImportOperation = Nothing
         BeginRegressionComputation()
 
         Try
+            If fittedWorkbook.CanReplay() Then
+                fittedWorkbook.PublishWorkbook(Me)
+                Return
+            End If
+            fittedWorkbook.BeginWorkbook(Me, TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet),
+                selectedSheet:=Function() TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet))
             Dim bWait As Boolean, strWarning As String, LogisticData As glmData = Nothing, bLogisticInitialValues As Boolean = False
 
             strWarning = String.Empty
@@ -710,6 +728,7 @@ Public Class UiGLM
                 references.Select(Function(reference) False).ToArray(),
                 DirectCast(pWorkbook, Global.Microsoft.Office.Interop.Excel.Workbook),
                 alignWholeColumns:=Me.Tag = HelpTopic.ZeroInflatedPoissonRegression,
+                collectivePositionalRoles:=Me.Tag = HelpTopic.ZeroInflatedPoissonRegression,
                 checkpoint:=Sub()
                                 If Me.IsDisposed OrElse IsRegressionCancellationRequested() Then Throw New OperationCanceledException("Input acquisition cancelled.")
                             End Sub)
@@ -757,6 +776,7 @@ Public Class UiGLM
                 MyData.SubsetByRowIdValues(Global.BESHStatNG.Core.DataManagement.RowArrayUtilities.FindCommonItems(MyData.RowIds, commonRows))
             End If
 
+            inputs.ConfirmInput()
             If Me.Tag = HelpTopic.GeneralizedLinearModelsGLM Then
                 Me.RunGLM(MyData, bInitialValues, inputs)
             ElseIf Me.Tag = HelpTopic.NegativeBinomialRegressionNB2 Then
@@ -887,11 +907,8 @@ Public Class UiGLM
         res = report.LegacyTables()
 
         'Dump results
-        Dim WriteRes As ExcelDnaResultWriter = New ExcelDnaResultWriter
-        inputOperation.Verify()
-        WriteRes.wb = AppGlobals.app.Workbooks.Add()
-        AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Data"
-        WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
+        Dim publication As New DeferredWorksheetWorkbook
+        Dim WriteRes = publication.Add("Data")
         WriteRes.write({"Row ID"})
         WriteRes.setRowPointer(2)
         WriteRes.write(MyData.RowIds, bTall:=True)
@@ -921,14 +938,13 @@ Public Class UiGLM
 
         'Create new worksheet in workbook. It will automaticaly be an activesheet
         'We need to start new writer to start writing on this new sheet
-        WriteRes = New ExcelDnaResultWriter
-        AppGlobals.app.ActiveWorkbook.Worksheets.Add()
-        AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "LM"
-        WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
+        WriteRes = publication.Add("LM")
 
         Dim rr = New ProcessListofResultTables(res)
         rr.writeToSheet(WriteRes, True)
 
+        fittedWorkbook.CompleteWorkbook(publication, inputOperation)
+        fittedWorkbook.PublishWorkbook(Me)
     End Sub
 
     Private Sub RunOrdLogit(MyData As glmData, bInitialValues As Boolean, inputOperation As WindowsImportOperation)
@@ -976,11 +992,8 @@ Public Class UiGLM
         res = report.LegacyTables()
 
         'Dump results
-        Dim WriteRes As ExcelDnaResultWriter = New ExcelDnaResultWriter
-        inputOperation.Verify()
-        WriteRes.wb = AppGlobals.app.Workbooks.Add()
-        AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Data"
-        WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
+        Dim publication As New DeferredWorksheetWorkbook
+        Dim WriteRes = publication.Add("Data")
         WriteRes.write({"Row ID"})
         WriteRes.setRowPointer(2)
         WriteRes.write(MyData.RowIds, bTall:=True)
@@ -1016,13 +1029,12 @@ Public Class UiGLM
 
         'Create new worksheet in workbook. It will automaticaly be an activesheet
         'We need to start new writer to start writing on this new sheet
-        WriteRes = New ExcelDnaResultWriter
-        AppGlobals.app.ActiveWorkbook.Worksheets.Add()
-        AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Ordinal_LR"
-        WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
+        WriteRes = publication.Add("Ordinal_LR")
 
         Dim rr = New ProcessListofResultTables(res)
         rr.writeToSheet(WriteRes, True)
+        fittedWorkbook.CompleteWorkbook(publication, inputOperation)
+        fittedWorkbook.PublishWorkbook(Me)
     End Sub
 
     Private Sub RunMultiLogit(MyData As glmData, bInitialValues As Boolean, inputOperation As WindowsImportOperation)
@@ -1071,11 +1083,8 @@ Public Class UiGLM
         res = report.LegacyTables()
 
         'Dump results
-        Dim WriteRes As ExcelDnaResultWriter = New ExcelDnaResultWriter
-        inputOperation.Verify()
-        WriteRes.wb = AppGlobals.app.Workbooks.Add()
-        AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Data"
-        WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
+        Dim publication As New DeferredWorksheetWorkbook
+        Dim WriteRes = publication.Add("Data")
         WriteRes.write({"Row ID"})
         WriteRes.setRowPointer(2)
         WriteRes.write(MyData.RowIds, bTall:=True)
@@ -1111,13 +1120,12 @@ Public Class UiGLM
 
         'Create new worksheet in workbook. It will automaticaly be an activesheet
         'We need to start new writer to start writing on this new sheet
-        WriteRes = New ExcelDnaResultWriter
-        AppGlobals.app.ActiveWorkbook.Worksheets.Add()
-        AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Multinomial_LR"
-        WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
+        WriteRes = publication.Add("Multinomial_LR")
 
         Dim rr = New ProcessListofResultTables(res)
         rr.writeToSheet(WriteRes, True)
+        fittedWorkbook.CompleteWorkbook(publication, inputOperation)
+        fittedWorkbook.PublishWorkbook(Me)
     End Sub
 
     Private Sub RunZIP(PoissonData As glmData, bPoissonInitialValues As Boolean,
@@ -1197,11 +1205,8 @@ Public Class UiGLM
         res = report.LegacyTables()
 
         'Dump results
-        Dim WriteRes As ExcelDnaResultWriter = New ExcelDnaResultWriter
-        inputOperation.Verify()
-        WriteRes.wb = AppGlobals.app.Workbooks.Add()
-        AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Data"
-        WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
+        Dim publication As New DeferredWorksheetWorkbook
+        Dim WriteRes = publication.Add("Data")
 
         WriteRes.write({"Poisson"})
         WriteRes.write({"Row ID"})
@@ -1242,13 +1247,12 @@ Public Class UiGLM
         'Create new worksheet in workbook. It will automaticaly be an activesheet
         'We need to start new writer to start writing on this new sheet
 
-        WriteRes = New ExcelDnaResultWriter
-        AppGlobals.app.ActiveWorkbook.Worksheets.Add()
-        AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Zero-Inflated Poisson"
-        WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
+        WriteRes = publication.Add("Zero-Inflated Poisson")
 
         Dim rr = New ProcessListofResultTables(res)
         rr.writeToSheet(WriteRes, True)
+        fittedWorkbook.CompleteWorkbook(publication, inputOperation)
+        fittedWorkbook.PublishWorkbook(Me)
     End Sub
 
     Private Sub RunGLMNB2(MyData As glmData, bInitialValues As Boolean, inputOperation As WindowsImportOperation)
@@ -1298,11 +1302,8 @@ Public Class UiGLM
         Dim dataHeaders = WindowsRegressionRequestAdapter.DeferredCovarianceDataHeaders(request, fitVarNames)
 
         'Dump results
-        Dim WriteRes As ExcelDnaResultWriter = New ExcelDnaResultWriter
-        inputOperation.Verify()
-        WriteRes.wb = AppGlobals.app.Workbooks.Add()
-        AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Data"
-        WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
+        Dim publication As New DeferredWorksheetWorkbook
+        Dim WriteRes = publication.Add("Data")
         WriteRes.write({"Row ID"})
         WriteRes.setRowPointer(2)
         WriteRes.write(MyData.RowIds, bTall:=True)
@@ -1345,13 +1346,12 @@ Public Class UiGLM
 
         'Create new worksheet in workbook. It will automaticaly be an activesheet
         'We need to start new writer to start writing on this new sheet
-        WriteRes = New ExcelDnaResultWriter
-        AppGlobals.app.ActiveWorkbook.Worksheets.Add()
-        AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "GLM NB2"
-        WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
+        WriteRes = publication.Add("GLM NB2")
 
         Dim rr = New ProcessListofResultTables(res)
         rr.writeToSheet(WriteRes, True)
+        fittedWorkbook.CompleteWorkbook(publication, inputOperation)
+        fittedWorkbook.PublishWorkbook(Me)
     End Sub
 
     Private Sub RunGLM(MyData As glmData, bInitialValues As Boolean, inputOperation As WindowsImportOperation)
@@ -1423,11 +1423,8 @@ Public Class UiGLM
         Dim dataHeaders = WindowsRegressionRequestAdapter.DeferredCovarianceDataHeaders(request, fitVarNames)
 
         'Dump results
-        Dim WriteRes As ExcelDnaResultWriter = New ExcelDnaResultWriter
-        inputOperation.Verify()
-        WriteRes.wb = AppGlobals.app.Workbooks.Add()
-        AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Data"
-        WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
+        Dim publication As New DeferredWorksheetWorkbook
+        Dim WriteRes = publication.Add("Data")
         WriteRes.write({"Row ID"})
         WriteRes.setRowPointer(2)
         WriteRes.write(MyData.RowIds, bTall:=True)
@@ -1473,10 +1470,7 @@ Public Class UiGLM
 
         'Create new worksheet in workbook. It will automaticaly be an activesheet
         'We need to start new writer to start writing on this new sheet
-        WriteRes = New ExcelDnaResultWriter
-        AppGlobals.app.ActiveWorkbook.Worksheets.Add()
-        AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "GLM"
-        WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
+        WriteRes = publication.Add("GLM")
 
         Dim rr = New ProcessListofResultTables(res)
         rr.writeToSheet(WriteRes, True)
@@ -1504,23 +1498,14 @@ Public Class UiGLM
             Dim clsRes = classificationPlan.LegacyTables()
 
             If clsRes IsNot Nothing AndAlso clsRes.Count > 0 Then
-                WriteRes = New ExcelDnaResultWriter
-                AppGlobals.app.ActiveWorkbook.Worksheets.Add(After:=AppGlobals.app.ActiveWorkbook.Worksheets(AppGlobals.app.ActiveWorkbook.Worksheets.Count))
-                AppGlobals.app.ActiveWorkbook.ActiveSheet.Name = "GLM Classification"
-                WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
-
-                Dim rrClass = New ProcessListofResultTables(clsRes)
-                rrClass.writeToSheet(WriteRes, True)
-
-                AddRocResultsAndPlotToClassificationSheet(WriteRes, y, p, CDbl(Me.spinBtnAlpha.Value))
-
-                If calibrationRows IsNot Nothing Then
-                    Dim cp As New graphics.CalibrationPlot(calibrationRows)
-                    Dim cht = cp.addCalibrationPlot(WriteRes.ws)
-                End If
+                WriteRes = publication.Add("GLM Classification")
+                regression.BinaryClassificationReporting.PlanClassificationPublication(WriteRes, clsRes, y, p,
+                    CDbl(Me.spinBtnAlpha.Value), calibrationRows)
             End If
         End If
 
+        fittedWorkbook.CompleteWorkbook(publication, inputOperation)
+        fittedWorkbook.PublishWorkbook(Me)
     End Sub
 
     Private Sub tbInitValues_Leave(sender As Object, e As System.EventArgs) Handles tbInitValues.Leave

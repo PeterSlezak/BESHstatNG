@@ -9,10 +9,26 @@
     <ColumnRoleEditor Id="cr-status" Label="@Text["CompetingRiskStatus"]" Columns="Draft.Columns" @bind-Value="Draft.Status" Text="Text" />
     <ColumnRoleEditor Id="cr-subject" Label="@Text["CompetingRiskSubject"]" Columns="Draft.Columns" Optional="true" @bind-Value="Draft.Subject" Text="Text" />
     <ColumnRoleEditor Id="cr-group" Label="@Text[Draft.IsFineGray ? "CompetingRiskCensorGroup" : "CompetingRiskGroup"]"
-        Columns="Draft.Columns" Optional="true" @bind-Value="Draft.Group" Text="Text" />
+        Columns="Draft.Columns" Optional="true" @bind-Value="Draft.Group" Text="Text"
+        EmptyLabel="@(Draft.IsFineGray ? Text["CompetingRiskPooled"] : null)"
+        RequiresReview="@(Draft.IsFineGray && Draft.Group == CompetingRiskOptionDraft.UnconfirmedGroup)"
+        Hint="@(Draft.IsFineGray ? Text["CompetingRiskCensorHint"] : "")" />
     <label for="cr-unit">@Text["CompetingRiskTimeUnit"]</label>
     <input id="cr-unit" maxlength="64" @bind="Draft.Unit" />
     <label><input id="cr-skip" type="checkbox" @bind="Draft.Skip" /> @Text["CompetingRiskSkip"]</label>
+</fieldset>
+<fieldset>
+    <legend>@Text["CompetingRiskInference"]</legend>
+    <label><input id="cr-gray" type="checkbox" @bind="Draft.Gray" /> @Text["CompetingRiskGray"]</label>
+    @if (Draft.IsFineGray)
+    {
+        <ColumnRoleEditor Id="cr-comparison" Label="@Text["CompetingRiskComparison"]"
+            Columns="Draft.Columns.Where(c => c.Index != Draft.Time && c.Index != Draft.Status && c.Index != Draft.Subject).ToArray()"
+            RequiresReview="@(Draft.ComparisonGroup == CompetingRiskOptionDraft.UnconfirmedGroup)" @bind-Value="Draft.ComparisonGroup" Text="Text" />
+        <label for="cr-alpha">@Text["CompetingRiskCoefficientAlpha"]</label>
+        <input id="cr-alpha" inputmode="decimal" value="@Draft.AlphaText" @onchange="e => Draft.SetAlpha(Value(e))" />
+        @if (Draft.AlphaError is not null) { <p role="status">@Text["CompetingRiskCoefficientAlphaError"]</p> }
+    }
 </fieldset>
 <fieldset>
     <legend>@Text["CompetingRiskMap"]</legend>
@@ -70,7 +86,7 @@
         }
     </fieldset>
 }
-<p class="option-hint">@Text["CompetingRiskPointOnly"]</p>
+<p class="option-hint">@Text[Draft.IsFineGray ? "CompetingRiskFineGrayAvailability" : "CompetingRiskAjAvailability"]</p>
 
 @code {
     [Parameter, EditorRequired] public CompetingRiskOptionDraft Draft { get; set; } = default!;

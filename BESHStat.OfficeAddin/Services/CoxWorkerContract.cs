@@ -38,6 +38,10 @@ internal static class CoxWorkerContract
     private static readonly CoxWorkerJson Json = new(GeeWorkerContract.WorkerJsonOptions());
 
     internal static string Capture(SpreadsheetRangeData source, CoxAnalysisOptions options,
+        GeeWorkerShape shape = GeeWorkerShape.Prepared, string? fitId = null, CoxPredictionRequest? prediction = null) =>
+        PrepareRequest(source, options, shape, fitId, prediction).EncodeStandalone();
+
+    internal static WorksheetWorkerRequest PrepareRequest(SpreadsheetRangeData source, CoxAnalysisOptions options,
         GeeWorkerShape shape = GeeWorkerShape.Prepared, string? fitId = null, CoxPredictionRequest? prediction = null)
     {
         var request = new CoxWorkerRequest(GeeWorkerContract.Version, shape, source, options.Model,
@@ -46,16 +50,22 @@ internal static class CoxWorkerContract
             FitId = fitId, Profiles = prediction?.Profiles.CopySource(), Times = prediction?.Times.ToArray()
         };
         Validate(request);
-        var wire = JsonSerializer.Serialize(request, Json.CoxWorkerRequest);
-        GeeWorkerContract.CheckLength(wire);
-        return wire;
+        return WorksheetWorkerRequest.Create("cox", request, Json.CoxWorkerRequest);
     }
 
     internal static CoxWorkerRequest Decode(string wire)
     {
         GeeWorkerContract.CheckLength(wire);
+        return DecodeRequest(() => JsonSerializer.Deserialize(wire, Json.CoxWorkerRequest));
+    }
+
+    internal static CoxWorkerRequest DecodeFragments(System.Buffers.ReadOnlySequence<byte> utf8) =>
+        DecodeRequest(() => WorksheetWorkerRequest.Deserialize(utf8, Json.CoxWorkerRequest));
+
+    private static CoxWorkerRequest DecodeRequest(Func<CoxWorkerRequest?> read)
+    {
         CoxWorkerRequest request;
-        try { request = JsonSerializer.Deserialize(wire, Json.CoxWorkerRequest) ?? throw new JsonException(); }
+        try { request = read() ?? throw new JsonException(); }
         catch (Exception ex) when (ex is InvalidOperationException or FormatException)
         {
             throw new JsonException("Invalid Cox worker value encoding.", ex);

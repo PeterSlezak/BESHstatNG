@@ -17,21 +17,31 @@ internal static class LmmWorkerContract
     private static readonly LmmWorkerJson Json = new(GeeWorkerContract.WorkerJsonOptions());
 
     internal static string Capture(SpreadsheetRangeData source, LmmAnalysisOptions options,
+        GeeWorkerShape shape = GeeWorkerShape.Prepared, string? fitId = null) =>
+        PrepareRequest(source, options, shape, fitId).EncodeStandalone();
+
+    internal static WorksheetWorkerRequest PrepareRequest(SpreadsheetRangeData source, LmmAnalysisOptions options,
         GeeWorkerShape shape = GeeWorkerShape.Prepared, string? fitId = null)
     {
         var request = new LmmWorkerRequest(GeeWorkerContract.Version, shape, source, options.Model,
             options.SubjectColumn, options.VisitColumn, options.Options, options.Report, options.RandomTerms) { FitId = fitId };
         Validate(request);
-        var wire = JsonSerializer.Serialize(request, Json.LmmWorkerRequest);
-        GeeWorkerContract.CheckLength(wire);
-        return wire;
+        return WorksheetWorkerRequest.Create("lmm", request, Json.LmmWorkerRequest);
     }
 
     internal static LmmWorkerRequest Decode(string wire)
     {
         GeeWorkerContract.CheckLength(wire);
+        return DecodeRequest(() => JsonSerializer.Deserialize(wire, Json.LmmWorkerRequest));
+    }
+
+    internal static LmmWorkerRequest DecodeFragments(System.Buffers.ReadOnlySequence<byte> utf8) =>
+        DecodeRequest(() => WorksheetWorkerRequest.Deserialize(utf8, Json.LmmWorkerRequest));
+
+    private static LmmWorkerRequest DecodeRequest(Func<LmmWorkerRequest?> read)
+    {
         LmmWorkerRequest request;
-        try { request = JsonSerializer.Deserialize(wire, Json.LmmWorkerRequest) ?? throw new JsonException(); }
+        try { request = read() ?? throw new JsonException(); }
         catch (Exception ex) when (ex is InvalidOperationException or FormatException)
         {
             throw new JsonException("Invalid LMM worker value encoding.", ex);

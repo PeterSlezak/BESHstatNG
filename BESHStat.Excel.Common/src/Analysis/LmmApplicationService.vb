@@ -224,8 +224,8 @@ Public NotInheritable Class LmmApplicationService
         If input Is Nothing OrElse input.StartRow <= 0 OrElse input.StartColumn <= 0 OrElse
             CLng(input.StartRow) + input.RowCount - 1 > SpreadsheetRangeAddress.ExcelMaxRows OrElse
             CLng(input.StartColumn) + input.ColumnCount - 1 > SpreadsheetRangeAddress.ExcelMaxColumns OrElse
-            CLng(input.RowCount) * input.ColumnCount > New InputSizeLimits().MaxRangeCells Then
-            Return Invalid("lmm.selection", "Select a worksheet range with physical coordinates within the input limit.", "ranges")
+            Not InputSizeLimits.FitsOfficeSnapshot(input, cancellation) Then
+            Return Invalid("lmm.selection", "Select a worksheet range with physical coordinates within the worksheet snapshot resource limit.", "ranges")
         End If
         options = If(options, LmmAnalysisOptions.Defaults())
         Dim selectionIssues As New List(Of SpreadsheetValidationIssue)

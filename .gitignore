@@ -87,6 +87,7 @@ evidence/
 !/tools/
 /tools/*
 !/tools/verify_stage304_inventory.py
+!/tools/verify_current_catalog.py
 !/BESHStat.OfficeAddin/tools/
 /BESHStat.OfficeAddin/tools/*
 !/BESHStat.OfficeAddin/tools/generate_ribbon.py
@@ -119,6 +120,11 @@ evidence/
 /BESHStatNG_Help_MkDocs/docs/assets/javascripts/*
 !/BESHStatNG_Help_MkDocs/docs/assets/javascripts/help-resolver.mjs
 !/BESHStatNG_Help_MkDocs/docs/assets/javascripts/help-routes.mjs
+!/BESHStatNG_Help_MkDocs/docs/assets/data/
+/BESHStatNG_Help_MkDocs/docs/assets/data/*
+!/BESHStatNG_Help_MkDocs/docs/assets/data/fine-gray-extension-*.csv
+!/BESHStatNG_Help_MkDocs/docs/assets/data/fine-gray-extension-reference.R
+!/BESHStatNG_Help_MkDocs/docs/assets/data/fine-gray-extension-reference.py
 
 # Python caches and local interpreter environments are never source artifacts.
 __pycache__/

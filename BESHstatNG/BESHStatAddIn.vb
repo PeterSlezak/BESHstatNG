@@ -545,41 +545,45 @@ Public Class Ribbon
     '--------------------------------------------------------------------------
     ' Sample Size
     '--------------------------------------------------------------------------
+    Friend Property SampleSizeHost As SampleSizeWorksheetHost
+    Friend Property PresentSampleSizeForm As Action(Of Ui12SampleSizeTtestSingleProp)
+
+    Private Sub ShowSampleSizeForm(title As String, topic As HelpTopic)
+        Dim form As New Ui12SampleSizeTtestSingleProp(title, topic, If(SampleSizeHost, New ExcelSampleSizeWorksheetHost()))
+        If PresentSampleSizeForm Is Nothing Then
+            form.Show()
+        Else
+            PresentSampleSizeForm.Invoke(form)
+        End If
+    End Sub
+
     Public Sub OnbtmSampleSizePairedTPressed(control As IRibbonControl)
-        Dim mwForm As New Ui12SampleSizeTtestSingleProp("Sample Size - Paired T-test", HelpTopic.PairedTTest)
-        mwForm.Show()
+        ShowSampleSizeForm("Sample Size - Paired T-test", HelpTopic.PairedTTest)
     End Sub
     Public Sub OnbtmSampleSizeUnPairedTPressed(control As IRibbonControl)
-        Dim mwForm As New Ui12SampleSizeTtestSingleProp("Sample Size - Unpaired T-test", HelpTopic.UnpairedTTest)
-        mwForm.Show()
+        ShowSampleSizeForm("Sample Size - Unpaired T-test", HelpTopic.UnpairedTTest)
     End Sub
     Public Sub OnbtmSinglePropPressed(control As IRibbonControl)
-        Dim mwForm As New Ui12SampleSizeTtestSingleProp("Sample Size - Single Proportion", HelpTopic.SingleProportion)
-        mwForm.Show()
+        ShowSampleSizeForm("Sample Size - Single Proportion", HelpTopic.SingleProportion)
     End Sub
     Public Sub OnbtmIndPropPressed(control As IRibbonControl)
-        Dim mwForm As New Ui12SampleSizeTtestSingleProp("Sample Size - Independent Proportions", HelpTopic.IndependentProportions)
-        mwForm.Show()
+        ShowSampleSizeForm("Sample Size - Independent Proportions", HelpTopic.IndependentProportions)
     End Sub
 
     Public Sub OnbtmSSlogrankPressed(control As IRibbonControl)
-        Dim mwForm As New Ui12SampleSizeTtestSingleProp("Sample Size - Log-rank Test", HelpTopic.SSlogrank)
-        mwForm.Show()
+        ShowSampleSizeForm("Sample Size - Log-rank Test", HelpTopic.SSlogrank)
     End Sub
 
     Public Sub OnbtmSScoxPressed(control As IRibbonControl)
-        Dim mwForm As New Ui12SampleSizeTtestSingleProp("Sample Size - Cox Regression", HelpTopic.SScox)
-        mwForm.Show()
+        ShowSampleSizeForm("Sample Size - Cox Regression", HelpTopic.SScox)
     End Sub
 
     Public Sub OnbtmSSiccPressed(control As IRibbonControl)
-        Dim mwForm As New Ui12SampleSizeTtestSingleProp("Sample Size - Intraclass Correlation (ICC)", HelpTopic.SSicc)
-        mwForm.Show()
+        ShowSampleSizeForm("Sample Size - Intraclass Correlation (ICC)", HelpTopic.SSicc)
     End Sub
 
     Public Sub OnbtmSSblandaltmanPressed(control As IRibbonControl)
-        Dim mwForm As New Ui12SampleSizeTtestSingleProp("Sample Size - Agreement (Bland-Altman)", HelpTopic.SSblandaltman)
-        mwForm.Show()
+        ShowSampleSizeForm("Sample Size - Agreement (Bland-Altman)", HelpTopic.SSblandaltman)
     End Sub
 
     '--------------------------------------------------------------------------

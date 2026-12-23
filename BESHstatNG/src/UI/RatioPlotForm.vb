@@ -6,6 +6,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
+Imports BESHStatNG.AppInfrastructure
 Imports BESHStatNG.Excel.Common
 Imports InteropExcel = Microsoft.Office.Interop.Excel
 
@@ -71,10 +72,15 @@ Partial Public Class Ui82x2
             Using session = StatisticalOutputSession.Capture(sourceSheet, outputKind, If(outputKind=0,Me.RefEditOutput.OutputAddress(),""), outputContext, current)
                 session.EnsureCurrent()
                 Dim imported As DataObj = Nothing
+                Dim inputs As Excel2007RefEdit() = Array.Empty(Of Excel2007RefEdit)()
+                Dim inputNotice As String = Nothing
                 If Me.optWorksheetData.Checked Then
+                    inputs = {Me.RefEdit1_WorksheetData}
                     imported = New DataObj
                     Dim operation = PrepareWorksheetInput()
                     operation.ImportInto(0, imported)
+                    operation.ConfirmInput()
+                    inputNotice = operation.InputWarning
                 End If
                 session.EnsureCurrent()
                 Dim report = PrepareRatioReport(imported, CDbl(Me.spinBtnA.Value), CDbl(Me.spinBtnB.Value),
@@ -89,7 +95,11 @@ Partial Public Class Ui82x2
                 End If
                 Dim plots = PrepareRatioPlots(report, options)
                 session.EnsureCurrent()
-                WindowsContingencyPlotOutput.Execute(session, report, plots)
+                Dim targetBook = If(inputs.Length > 0, sourceContext,
+                    If(outputKind = 1, TryCast(AppGlobals.app.ActiveWorkbook, InteropExcel.Workbook), Nothing))
+                WindowsContingencyPlotOutput.Execute(Me, report, plots, inputs, Me.RefEditOutput,
+                    Function() If(Me.optWorkbook.Checked, 2, If(Me.optWorksheet.Checked, 1, 0)),
+                    AddressOf session.EnsureCurrent, targetBook, inputNotice, fittedReport)
             End Using
         Finally
             ratioPlotRunning = False

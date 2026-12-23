@@ -82,6 +82,16 @@ Partial Class Ui4Cox
         Me.lblMaxIter = New System.Windows.Forms.Label()
         Me.lblEps = New System.Windows.Forms.Label()
         Me.tbEps = New System.Windows.Forms.TextBox()
+        Me.TabPageFineGrayResults = New System.Windows.Forms.TabPage()
+        Me.FgConfidenceLabel = New System.Windows.Forms.Label()
+        Me.FgConfidence = New System.Windows.Forms.NumericUpDown()
+        Me.FgComparisonLabel = New System.Windows.Forms.Label()
+        Me.FgComparisonGroup = New System.Windows.Forms.ComboBox()
+        Me.FgGrayTest = New System.Windows.Forms.CheckBox()
+        Me.FgObservedPlot = New System.Windows.Forms.CheckBox()
+        Me.FgPredictedPlot = New System.Windows.Forms.CheckBox()
+        Me.FgComparisonHint = New System.Windows.Forms.Label()
+        Me.FgUsePooled = New System.Windows.Forms.Button()
         Me.TabPageFineGray = New System.Windows.Forms.TabPage()
         Me.FgMapGroup = New System.Windows.Forms.GroupBox()
         Me.FgStatusTypeLabel = New System.Windows.Forms.Label()
@@ -129,6 +139,8 @@ Partial Class Ui4Cox
         Me.grpTiesHandling.SuspendLayout()
         Me.grpIterOptions.SuspendLayout()
         CType(Me.spinBtnMaxIter, System.ComponentModel.ISupportInitialize).BeginInit()
+        Me.TabPageFineGrayResults.SuspendLayout()
+        CType(Me.FgConfidence, System.ComponentModel.ISupportInitialize).BeginInit()
         Me.TabPageFineGray.SuspendLayout()
         Me.FgMapGroup.SuspendLayout()
         CType(Me.FgStatusMap, System.ComponentModel.ISupportInitialize).BeginInit()
@@ -144,6 +156,7 @@ Partial Class Ui4Cox
         Me.TabControl1.Controls.Add(Me.TabPage2)
         Me.TabControl1.Controls.Add(Me.TabPage3_Options)
         Me.TabControl1.Controls.Add(Me.TabPageFineGray)
+        Me.TabControl1.Controls.Add(Me.TabPageFineGrayResults)
         Me.TabControl1.Location = New System.Drawing.Point(3, 4)
         Me.TabControl1.Name = "TabControl1"
         Me.TabControl1.SelectedIndex = 0
@@ -780,6 +793,110 @@ Partial Class Ui4Cox
         Me.tbEps.TabIndex = 1
         Me.tbEps.Text = "0.000001"
         '
+        '
+        'TabPageFineGrayResults
+        '
+        Me.TabPageFineGrayResults.AccessibleName = "CIF and inference"
+        Me.TabPageFineGrayResults.Location = New System.Drawing.Point(4, 25)
+        Me.TabPageFineGrayResults.Name = "TabPageFineGrayResults"
+        Me.TabPageFineGrayResults.Size = New System.Drawing.Size(836, 447)
+        Me.TabPageFineGrayResults.TabIndex = 4
+        Me.TabPageFineGrayResults.Text = "CIF and inference"
+        Me.TabPageFineGrayResults.UseVisualStyleBackColor = True
+        Me.TabPageFineGrayResults.Controls.Add(Me.FgConfidenceLabel)
+        Me.TabPageFineGrayResults.Controls.Add(Me.FgConfidence)
+        Me.TabPageFineGrayResults.Controls.Add(Me.FgComparisonLabel)
+        Me.TabPageFineGrayResults.Controls.Add(Me.FgComparisonGroup)
+        Me.TabPageFineGrayResults.Controls.Add(Me.FgGrayTest)
+        Me.TabPageFineGrayResults.Controls.Add(Me.FgObservedPlot)
+        Me.TabPageFineGrayResults.Controls.Add(Me.FgPredictedPlot)
+        Me.TabPageFineGrayResults.Controls.Add(Me.FgComparisonHint)
+        '
+        'FgConfidenceLabel
+        '
+        Me.FgConfidenceLabel.AccessibleName = "Coefficient confidence level (%)"
+        Me.FgConfidenceLabel.Location = New System.Drawing.Point(16, 23)
+        Me.FgConfidenceLabel.Name = "FgConfidenceLabel"
+        Me.FgConfidenceLabel.Size = New System.Drawing.Size(228, 24)
+        Me.FgConfidenceLabel.TabIndex = 0
+        Me.FgConfidenceLabel.Text = "Coefficient confidence level (%)"
+        '
+        'FgConfidence
+        '
+        Me.FgConfidence.AccessibleName = "Coefficient confidence level (%)"
+        Me.FgConfidence.Location = New System.Drawing.Point(256, 20)
+        Me.FgConfidence.Name = "FgConfidence"
+        Me.FgConfidence.Size = New System.Drawing.Size(94, 24)
+        Me.FgConfidence.TabIndex = 1
+        Me.FgConfidence.DecimalPlaces = 3
+        Me.FgConfidence.Minimum = 0.001D
+        Me.FgConfidence.Maximum = 99.999D
+        Me.FgConfidence.Increment = 0.1D
+        Me.FgConfidence.Value = 95D
+        '
+        'FgComparisonLabel
+        '
+        Me.FgComparisonLabel.AccessibleName = "Comparison group for Gray’s test and observed CIF"
+        Me.FgComparisonLabel.Location = New System.Drawing.Point(16, 62)
+        Me.FgComparisonLabel.Name = "FgComparisonLabel"
+        Me.FgComparisonLabel.Size = New System.Drawing.Size(410, 24)
+        Me.FgComparisonLabel.TabIndex = 2
+        Me.FgComparisonLabel.Text = "Comparison group for Gray’s test and observed CIF"
+        '
+        'FgComparisonGroup
+        '
+        Me.FgComparisonGroup.AccessibleName = "Comparison group for Gray’s test and observed CIF"
+        Me.FgComparisonGroup.Location = New System.Drawing.Point(16, 87)
+        Me.FgComparisonGroup.Name = "FgComparisonGroup"
+        Me.FgComparisonGroup.Size = New System.Drawing.Size(390, 24)
+        Me.FgComparisonGroup.TabIndex = 3
+        Me.FgComparisonGroup.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        '
+        'FgGrayTest
+        '
+        Me.FgGrayTest.AccessibleName = "Gray’s test"
+        Me.FgGrayTest.Location = New System.Drawing.Point(16, 134)
+        Me.FgGrayTest.Name = "FgGrayTest"
+        Me.FgGrayTest.Size = New System.Drawing.Size(390, 24)
+        Me.FgGrayTest.TabIndex = 4
+        Me.FgGrayTest.Text = "Gray’s test"
+        '
+        'FgObservedPlot
+        '
+        Me.FgObservedPlot.AccessibleName = "Observed CIF by group"
+        Me.FgObservedPlot.Location = New System.Drawing.Point(16, 173)
+        Me.FgObservedPlot.Name = "FgObservedPlot"
+        Me.FgObservedPlot.Size = New System.Drawing.Size(390, 24)
+        Me.FgObservedPlot.TabIndex = 5
+        Me.FgObservedPlot.Text = "Observed CIF by group"
+        '
+        'FgPredictedPlot
+        '
+        Me.FgPredictedPlot.AccessibleName = "Fine–Gray predicted CIF by profile"
+        Me.FgPredictedPlot.Location = New System.Drawing.Point(16, 212)
+        Me.FgPredictedPlot.Name = "FgPredictedPlot"
+        Me.FgPredictedPlot.Size = New System.Drawing.Size(390, 24)
+        Me.FgPredictedPlot.TabIndex = 6
+        Me.FgPredictedPlot.Text = "Fine–Gray predicted CIF by profile"
+        '
+        'FgComparisonHint
+        '
+        Me.FgComparisonHint.AccessibleName = "Choose a comparison group for Gray’s test"
+        Me.FgComparisonHint.Location = New System.Drawing.Point(16, 253)
+        Me.FgComparisonHint.Name = "FgComparisonHint"
+        Me.FgComparisonHint.Size = New System.Drawing.Size(735, 56)
+        Me.FgComparisonHint.TabIndex = 7
+        Me.FgComparisonHint.Text = "Choose a comparison group for Gray’s test. Observed CIF can also show the whole fitted cohort as a pooled curve. For the predicted CIF chart, specify profiles on the Fine–Gray page."
+        '
+        'FgUsePooled
+        '
+        Me.FgUsePooled.AccessibleName = "Reset censoring to pooled"
+        Me.FgUsePooled.Location = New System.Drawing.Point(256, 167)
+        Me.FgUsePooled.Name = "FgUsePooled"
+        Me.FgUsePooled.Size = New System.Drawing.Size(118, 27)
+        Me.FgUsePooled.TabIndex = 9
+        Me.FgUsePooled.Text = "Use pooled"
+        '
         'TabPageFineGray
         '
         Me.TabPageFineGray.AccessibleName = "Fine–Gray"
@@ -840,6 +957,7 @@ Partial Class Ui4Cox
         '
         Me.FgStatusMap.AccessibleName = "Censor and target event codes"
         Me.FgStatusMap.AllowUserToResizeRows = False
+        Me.FgStatusMap.AutoGenerateColumns = False
         Me.FgStatusMap.ColumnHeadersHeight = 29
         Me.FgStatusMap.Columns.AddRange(New System.Windows.Forms.DataGridViewColumn() {Me.FgStatusMapCode, Me.FgStatusMapCaption, Me.FgStatusMapCensor, Me.FgStatusMapTarget})
         Me.FgStatusMap.Location = New System.Drawing.Point(8, 53)
@@ -890,6 +1008,7 @@ Partial Class Ui4Cox
         Me.FgInputGroup.Controls.Add(Me.FgTimeUnit)
         Me.FgInputGroup.Controls.Add(Me.FgHeaders)
         Me.FgInputGroup.Controls.Add(Me.FgSkipMissing)
+        Me.FgInputGroup.Controls.Add(Me.FgUsePooled)
         Me.FgInputGroup.Controls.Add(Me.FgGroupHint)
         Me.FgInputGroup.Location = New System.Drawing.Point(421, 6)
         Me.FgInputGroup.Name = "FgInputGroup"
@@ -977,12 +1096,12 @@ Partial Class Ui4Cox
         '
         'FgGroupHint
         '
-        Me.FgGroupHint.AccessibleName = "Pooled by default. Groups change censoring only."
+        Me.FgGroupHint.AccessibleName = "A column estimates censoring separately within its levels. Choose comparison groups on the CIF and inference page."
         Me.FgGroupHint.Location = New System.Drawing.Point(8, 165)
         Me.FgGroupHint.Name = "FgGroupHint"
-        Me.FgGroupHint.Size = New System.Drawing.Size(366, 27)
+        Me.FgGroupHint.Size = New System.Drawing.Size(246, 40)
         Me.FgGroupHint.TabIndex = 8
-        Me.FgGroupHint.Text = "Pooled by default. Groups change censoring only."
+        Me.FgGroupHint.Text = "A column estimates censoring separately within its levels. Choose comparison groups on the CIF and inference page."
         '
         'FgReferenceGroup
         '
@@ -1009,6 +1128,7 @@ Partial Class Ui4Cox
         '
         Me.FgReferences.AccessibleName = "Factor reference levels"
         Me.FgReferences.AllowUserToResizeRows = False
+        Me.FgReferences.AutoGenerateColumns = False
         Me.FgReferences.ColumnHeadersHeight = 29
         Me.FgReferences.Columns.AddRange(New System.Windows.Forms.DataGridViewColumn() {Me.FgReferencesColumn, Me.FgReferencesLevel, Me.FgReferencesNumeric})
         Me.FgReferences.Location = New System.Drawing.Point(8, 58)
@@ -1084,12 +1204,12 @@ Partial Class Ui4Cox
         '
         'FgMessage
         '
-        Me.FgMessage.AccessibleName = "Point estimates only. Confirm one censor and one target cause."
+        Me.FgMessage.AccessibleName = "Confirm one censor and one target cause."
         Me.FgMessage.Location = New System.Drawing.Point(8, 404)
         Me.FgMessage.Name = "FgMessage"
         Me.FgMessage.Size = New System.Drawing.Size(802, 34)
         Me.FgMessage.TabIndex = 4
-        Me.FgMessage.Text = "Point estimates only. Confirm one censor and one target cause."
+        Me.FgMessage.Text = "Confirm one censor and one target cause."
         '
         'lblProgress
         '
@@ -1179,6 +1299,8 @@ Partial Class Ui4Cox
         Me.grpIterOptions.ResumeLayout(False)
         Me.grpIterOptions.PerformLayout()
         CType(Me.spinBtnMaxIter, System.ComponentModel.ISupportInitialize).EndInit()
+        Me.TabPageFineGrayResults.ResumeLayout(False)
+        CType(Me.FgConfidence, System.ComponentModel.ISupportInitialize).EndInit()
         Me.TabPageFineGray.ResumeLayout(False)
         Me.FgMapGroup.ResumeLayout(False)
         CType(Me.FgStatusMap, System.ComponentModel.ISupportInitialize).EndInit()
@@ -1288,4 +1410,14 @@ Partial Class Ui4Cox
     Friend WithEvents FgHorizons As System.Windows.Forms.TextBox
     Friend WithEvents FgMessage As System.Windows.Forms.Label
     Friend WithEvents FgProfileRange As Excel2007RefEdit
+    Friend WithEvents TabPageFineGrayResults As System.Windows.Forms.TabPage
+    Friend WithEvents FgConfidenceLabel As System.Windows.Forms.Label
+    Friend WithEvents FgConfidence As System.Windows.Forms.NumericUpDown
+    Friend WithEvents FgComparisonLabel As System.Windows.Forms.Label
+    Friend WithEvents FgComparisonGroup As System.Windows.Forms.ComboBox
+    Friend WithEvents FgGrayTest As System.Windows.Forms.CheckBox
+    Friend WithEvents FgObservedPlot As System.Windows.Forms.CheckBox
+    Friend WithEvents FgPredictedPlot As System.Windows.Forms.CheckBox
+    Friend WithEvents FgComparisonHint As System.Windows.Forms.Label
+    Friend WithEvents FgUsePooled As System.Windows.Forms.Button
 End Class

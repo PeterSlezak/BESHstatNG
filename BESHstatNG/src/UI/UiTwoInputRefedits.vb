@@ -18,7 +18,7 @@ Public Class UiTwoInputRefedits
     Friend Property PairedChartNotice As Action(Of Exception)
     Friend Property PairedChartOperationsFactory As Func(Of Object, String, Object, OptionalChartCaptureOperations)
     Friend Property InputOperationFactory As Func(Of String(), Boolean(), Boolean, WindowsImportOperation)
-    Private pairedPlotRunning As Boolean
+    Private ReadOnly pairedReport As New WorksheetReportSession()
     Private ReadOnly agreementSourceRows As New System.Runtime.CompilerServices.ConditionalWeakTable(Of TwoGroupsPairedData, Integer())
     Private ReadOnly agreementCaptures As New System.Runtime.CompilerServices.ConditionalWeakTable(Of TwoGroupsPairedData, LegacyAgreementCapture)
 
@@ -26,6 +26,7 @@ Public Class UiTwoInputRefedits
     Sub New(analysis As String, tagn As Integer)
         ' This call is required by the designer.
         InitializeComponent()
+        AddHandler Me.Disposed, Sub(sender, args) pairedReport.Dispose()
 
         Me.RefEdit1.ExcelConnector = AppGlobals.app
         Me.RefEdit2.ExcelConnector = AppGlobals.app
@@ -102,13 +103,16 @@ Public Class UiTwoInputRefedits
         Me.WireHelp(Me.btnHelp)
     End Sub
 
+    Private worksheetInputNotice As String
+
     Friend Function getData(ByRef strErr As String, Optional checkpoint As System.Action = Nothing,
                             Optional ByRef acquisition As WindowsImportOperation = Nothing) As TwoGroupsPairedData
         If Me.Tag = HelpTopic.PairedSingleSampleTTests OrElse Me.Tag = HelpTopic.WilcoxonSignedRankTest Then
             If PairedRangeReader IsNot Nothing Then Return WindowsPairedRangeReader.Acquire(Me.RefEdit1.InputAddress(), Me.RefEdit2.InputAddress(),
                 PairedRangeReader.WorkbookName, PairedRangeReader, strErr)
             Return WindowsPairedRangeReader.Acquire(Me.RefEdit1.InputAddress(), Me.RefEdit2.InputAddress(),
-                Me.RefEdit1.ExcelWorkBook, Me.RefEdit2.ExcelWorkBook, checkpoint, strErr)
+                Me.RefEdit1.ExcelWorkBook, Me.RefEdit2.ExcelWorkBook, checkpoint, strErr,
+                AddressOf ConfirmWorksheetInput)
         End If
         Dim out = New TwoGroupsPairedData
         Dim columData = New DataObj
@@ -122,6 +126,7 @@ Public Class UiTwoInputRefedits
         End If
         acquisition = CreateInputOperation(references.ToArray(), references.Select(Function(a) True).ToArray(), True, checkpoint)
         acquisition.ImportInto(0, columData)
+        ConfirmWorksheetInput(acquisition.InputWarning)
 
         'get unique group IDs
         out.X = columData.DataDbl
@@ -163,7 +168,10 @@ Public Class UiTwoInputRefedits
             outerInputCheck?.Invoke()
             selectedInputCheck()
         End Sub
-        Return ExcelDnaDataImporter.PrepareImports(references, physical, Me.RefEdit1.ExcelWorkBook, aligned, verify)
+        Dim hotelling = Me.Tag = HelpTopic.HotellingSTSquaredTest
+        Return ExcelDnaDataImporter.PrepareImports(references, physical, Me.RefEdit1.ExcelWorkBook, aligned, verify,
+            collectiveAlignedRoles:=references.Length > 1 AndAlso aligned AndAlso physical.All(Function(value) value),
+            independentObservationRows:=hotelling AndAlso Not aligned, referenceVectorFirst:=hotelling AndAlso Me.optSingle.Checked)
     End Function
 
     Friend Function getPairedCategoricalData(ByRef strErr As String, ByRef acquisition As WindowsImportOperation,
@@ -175,6 +183,7 @@ Public Class UiTwoInputRefedits
         Dim iStart As Integer = If(Me.ckFirstRow.Checked, 1, 0)
         acquisition = CreateInputOperation({refFinal}, {True}, True)
         acquisition.ImportInto(0, columData, 1, iStart)
+        ConfirmWorksheetInput(acquisition.InputWarning)
 
         If columData.bZeroValid Then
             strErr = "No valid paired categorical observations in the input ranges."
@@ -209,6 +218,7 @@ Public Class UiTwoInputRefedits
         WindowsInputRanges.JoinAlignedInputs({refGr1, refGr2}, SelectedInputWorkbookName())
         acquisition = CreateInputOperation({refGr1, refGr2}, {True, True}, Me.optPaired.Checked)
         acquisition.ImportInto(0, Gr1Data)
+        ConfirmWorksheetInput(acquisition.InputWarning)
         If Gr1Data.bZeroValid Then
             strErr = "No valid data in the 1st input."
             Return (Nothing, Nothing)
@@ -253,27 +263,35 @@ Public Class UiTwoInputRefedits
     End Function
 
     Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click
+        Using WindowsWorksheetIo.BeginCommand()
+            ExecuteWorksheetAnalysis(sender, e)
+        End Using
+    End Sub
+
+    Private Sub ExecuteWorksheetAnalysis(sender As Object, e As System.EventArgs)
         If inputContextCheck IsNot Nothing Then Return
+        worksheetInputNotice = Nothing
         Try
             Dim acquisition As WindowsImportOperation = Nothing
             Dim data As TwoGroupsPairedData = Nothing, errText As String = String.Empty
             Dim D1 As (DataObj, DataObj) = Nothing 'for Hoteling's T
             'Validate Inputs
             If Me.checkInputs() Then Exit Sub
-            Dim activeInputs As New List(Of Excel2007RefEdit) From {Me.RefEdit1, Me.RefEdit2}
-            If Me.Tag = HelpTopic.DemingRegression AndAlso Me.cmbDemingVarianceModel.SelectedIndex = 2 Then activeInputs.AddRange({Me.RefEditDemingSDx, Me.RefEditDemingSDy})
-            inputContextCheck = WindowsInputRanges.CaptureInputContext(activeInputs)
+            inputContextCheck = AddressOf pairedReport.EnsureCurrent
+            If pairedReport.CanReplay() Then
+                PublishPairedResult()
+                Return
+            End If
+            Dim excluded As System.Windows.Forms.Control() = {Me.optWorkbook, Me.optWorksheet, Me.optOutputRange, Me.RefEditOutput}
+            Dim capturedOptions = WorksheetReportSession.ControlOptions(Me, excluded).ToArray()
+            pairedReport.Begin(ReportInputs(), Function() Not Me.IsDisposed AndAlso
+                capturedOptions.SequenceEqual(WorksheetReportSession.ControlOptions(Me, excluded)), WorksheetSourceObserver)
             If Me.Tag = HelpTopic.WilcoxonSignedRankTest OrElse Me.Tag = HelpTopic.HotellingSTSquaredTest Then
                 If Not WindowsPairedInputAdapter.Accept(Global.BESHStatNG.Excel.Common.PairedOptionPolicy.Validate(CDbl(Me.spinBtnAlphaGlobal.Value),
                     Global.BESHStatNG.Excel.Common.PairedAlternative.TwoSided, Global.BESHStatNG.Excel.Common.PairedDifferenceDirection.FirstMinusSecond), errText) Then
                     MsgBox(errText, vbExclamation)
                     Exit Sub
                 End If
-            End If
-
-            If Me.Tag = HelpTopic.PairedSingleSampleTTests AndAlso Me.ckPairedDifferenceBoxPlot.Checked Then
-                Me.RunPairedDifferencePlot()
-                Return
             End If
 
             'Get Data
@@ -329,7 +347,6 @@ Public Class UiTwoInputRefedits
             Exit Sub
         End If
 
-        Dim WriteRes As New ExcelDnaResultWriter
         Dim tt = New Global.BESHStatNG.Core.Agreement.WeightedKappaAgreement(catData.axis.FirstCategories(), catData.axis.SecondCategories(), catData.name1, catData.name2)
 
         Dim opts As New Global.BESHStatNG.Core.Agreement.KappaOptions With {
@@ -358,18 +375,7 @@ Public Class UiTwoInputRefedits
             Dim presentation As New AgreementReportPlan(AgreementMethod.Kappa, captured.TablesForWriter(), catData.axis)
             Dim res = presentation.TablesForWriter()
             acquisition.Verify()
-            WriteRes = GetResultWriter()
-            Dim rr = New ProcessListofResultTables(res)
-            Dim totrows As Integer = presentation.NativeRowSpan(rr.TotRows)
-            Dim totcols As Integer = rr.TotCols
-
-            If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-                If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                    Exit Sub
-                End If
-            End If
-
-            rr.writeToSheet(WriteRes, True)
+            PublishPairedTables(res, opts.Alpha, verify:=AddressOf acquisition.Verify)
         Finally
             Me.progressBarExactCalc.Value = 0
             Me.progressBarExactCalc.Visible = False
@@ -377,7 +383,6 @@ Public Class UiTwoInputRefedits
     End Sub
 
     Private Sub RunLinsCCC(data As TwoGroupsPairedData)
-        Dim WriteRes As New ExcelDnaResultWriter
 
         Dim first = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 0)
         Dim second = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 1)
@@ -418,19 +423,8 @@ Public Class UiTwoInputRefedits
             Dim presentation As New AgreementReportPlan(AgreementMethod.LinConcordance, If(captured Is Nothing, tt.wrapResults(), captured.TablesForWriter()), axis)
             Dim res = presentation.TablesForWriter()
 
-            WriteRes = GetResultWriter()
-            Dim rr = New ProcessListofResultTables(res)
-            Dim totrows As Integer = presentation.NativeRowSpan(rr.TotRows)
-            Dim totcols As Integer = rr.TotCols
-
-            If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-                If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                    Exit Sub
-                End If
-            End If
-
-            rr.writeToSheet(WriteRes, True)
-            If presentation.PlotRequested Then AddPreparedPlot(If(captured Is Nothing, AgreementPlotPayload.FromFitted(tt), captured.Plot), WriteRes.ws)
+            Dim plot = If(captured Is Nothing, AgreementPlotPayload.FromFitted(tt), captured.Plot)
+            PublishPairedTables(res, opts.Alpha, drawings:={AgreementDrawing(plot)})
         Finally
             Me.progressBarExactCalc.Value = 0
             Me.progressBarExactCalc.Visible = False
@@ -438,7 +432,6 @@ Public Class UiTwoInputRefedits
     End Sub
 
     Private Sub RunDeming(data As TwoGroupsPairedData, acquisition As WindowsImportOperation)
-        Dim WriteRes = New ExcelDnaResultWriter
         Dim first = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 0)
         Dim second = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 1)
         Dim preparedInput = BindNumericAgreement(data, first, second)
@@ -511,19 +504,8 @@ Public Class UiTwoInputRefedits
             Dim presentation As New AgreementReportPlan(AgreementMethod.Deming, If(captured Is Nothing, tt.wrapResults(), captured.TablesForWriter()), axis)
             Dim res = presentation.TablesForWriter()
 
-            'Dump outputs
-            WriteRes = GetResultWriter() 'pass just table from the main test output
-            Dim rr = New ProcessListofResultTables(res)
-            Dim totrows As Integer = presentation.NativeRowSpan(rr.TotRows) 'one blank row as a separator
-            Dim totcols As Integer = rr.TotCols
-            If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-                If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                    Exit Sub
-                End If
-            End If
-
-            rr.writeToSheet(WriteRes, True)
-            If presentation.PlotRequested Then AddPreparedPlot(If(captured Is Nothing, AgreementPlotPayload.FromFitted(tt), captured.Plot), WriteRes.ws)
+            Dim plot = If(captured Is Nothing, AgreementPlotPayload.FromFitted(tt), captured.Plot)
+            PublishPairedTables(res, opts.Alpha, drawings:={AgreementDrawing(plot)}, verify:=AddressOf acquisition.Verify)
         Finally
             Me.progressBarExactCalc.Value = 0
             Me.progressBarExactCalc.Visible = False
@@ -574,74 +556,24 @@ Public Class UiTwoInputRefedits
             res.Add(t)
         End If
 
-        'Dump outputs
-        Dim WriteRes = GetResultWriter() 'pass just table from the main test output
-        Dim rr = New ProcessListofResultTables(res)
-        Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                Exit Sub
-            End If
-        End If
-
-        rr.writeToSheet(WriteRes, True)
+        PublishPairedTables(res, CDbl(Me.spinBtnAlphaHottelings.Value))
     End Sub
 
-
-    Private Function PairedPlotStamp() As String
-        Return String.Join("|", {CStr(Me.Tag), Me.RefEdit1.InputAddress(), Me.RefEdit2.InputAddress(), If(Me.optWorkbook.Checked OrElse Me.optWorksheet.Checked,"",Me.RefEditOutput.Address),
-            Me.optWorkbook.Checked.ToString(), Me.optWorksheet.Checked.ToString(), Me.optOutputRange.Checked.ToString(),
-            Me.ckDescriptiveStatistics.Checked.ToString(), Me.ckPairedDifferenceBoxPlot.Checked.ToString()})
-    End Function
-
-    Private Sub RunPairedDifferencePlot()
-        If pairedPlotRunning Then Throw New InvalidOperationException("A paired difference plot request is already running.")
-        pairedPlotRunning = True
-        Try
-            Dim outputKind = If(Me.optWorkbook.Checked, 2, If(Me.optWorksheet.Checked, 1, 0))
-            Dim stamp = PairedPlotStamp(), firstContext = Me.RefEdit1.ExcelWorkBook, secondContext = Me.RefEdit2.ExcelWorkBook
-            Dim outputContext = If(outputKind=0,Me.RefEditOutput.ExcelWorkBook,Nothing)
-            Dim sourceSheet = WorksheetFromRefAdress(Me.RefEdit1.InputAddress(), firstContext)
-            Dim current As Func(Of Boolean) = Function() Not Me.IsDisposed AndAlso pairedPlotRunning AndAlso stamp = PairedPlotStamp() AndAlso
-                Object.ReferenceEquals(firstContext, Me.RefEdit1.ExcelWorkBook) AndAlso Object.ReferenceEquals(secondContext, Me.RefEdit2.ExcelWorkBook) AndAlso
-                (outputKind<>0 OrElse Object.ReferenceEquals(outputContext, Me.RefEditOutput.ExcelWorkBook))
-            Dim outputAddress = If(outputKind = 0, Me.RefEditOutput.OutputAddress(), "")
-            Using session = If(PairedChartOperationsFactory Is Nothing,
-                StatisticalOutputSession.Capture(sourceSheet, outputKind, outputAddress, outputContext, current),
-                StatisticalOutputSession.Capture(outputKind, PairedChartOperationsFactory(sourceSheet, outputAddress, outputContext), current))
-                Dim errorText As String = "", data = Me.getData(errorText, AddressOf session.EnsureCurrent)
-                session.EnsureCurrent()
-                If errorText <> "" Then
-                    MsgBox(errorText, vbExclamation) : Return
-                End If
-                Dim prepared = WindowsPairedTtest.Prepare(data, True, PairedDescription())
-                session.EnsureCurrent()
-                WindowsPairedPlotOutput.Execute(session, prepared, PairedOverwriteConfirmation, PairedChartNotice)
-            End Using
-        Finally
-            pairedPlotRunning = False
-        End Try
-    End Sub
 
     Private Sub RunPairedTtest(data As TwoGroupsPairedData)
-        Dim WriteRes = New ExcelDnaResultWriter
-        Dim res = WindowsPairedTtest.Prepare(data, False, PairedDescription()).Tables
-
-        'Dump outputs
-        WriteRes = GetResultWriter() 'pass just table from the main test output
-        Dim rr = New ProcessListofResultTables(res)
-        Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If Not If(PairedOverwriteConfirmation Is Nothing,
-                      MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") <> vbNo,
-                      PairedOverwriteConfirmation.Invoke()) Then
-                Exit Sub
+        Dim prepared = WindowsPairedTtest.Prepare(data, Me.ckPairedDifferenceBoxPlot.Checked, PairedDescription())
+        Dim drawings As NativeWorksheetDrawing() = Nothing
+        If prepared.Plot IsNot Nothing Then
+            Dim plot = prepared.Plot
+            If plot.Available Then
+                Dim box = WindowsPairedPlotOutput.CreateBox(plot, Nothing)
+                drawings = {New NativeWorksheetDrawing("Paired-difference box",
+                    Sub(sheet, bounds, notice) box.AddBoxPlotAt(sheet, bounds, notice), rows:=32, columns:=18)}
+            Else
+                drawings = {New NativeWorksheetDrawing("Paired-difference box", Nothing, unavailableReason:=plot.Diagnostic)}
             End If
         End If
-
-        rr.writeToSheet(WriteRes, True)
+        PublishPairedTables(prepared.Tables, drawings:=drawings)
     End Sub
 
     Private Function PairedDescription() As Func(Of TwoGroupsPairedData, Double(), ResultTable)
@@ -650,7 +582,6 @@ Public Class UiTwoInputRefedits
     End Function
 
     Private Sub RunTheilSen(data As TwoGroupsPairedData)
-        Dim WriteRes = New ExcelDnaResultWriter
         Dim alphaValue As Double = CDbl(Me.spinBtnAlphaGlobal.Value)
         Dim ts = New Global.BESHStatNG.Core.nonparametric.TheilSen(data.X, {data.name1, data.name2})
         ts.compute(alphaValue)
@@ -659,23 +590,17 @@ Public Class UiTwoInputRefedits
         'Compute descriptive statistics
         If Me.ckDescriptiveStatistics.Checked Then res.Add(Me.ComputeDescriptiveStatistics(data))
 
-        'Dump outputs
-        WriteRes = GetResultWriter() 'pass just table from the main test output
-        Dim rr = New ProcessListofResultTables(res)
-        Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                Exit Sub
-            End If
+        Dim plot = ts.GetPlotData()
+        Dim drawings As NativeWorksheetDrawing() = Nothing
+        If plot IsNot Nothing Then
+            drawings = {New NativeWorksheetDrawing("Theil-Sen nonparametric regression plot",
+                Sub(sheet, bounds, notice) nonparametric.TheilSenPlotExcelCompatibility.Publish(plot, sheet, bounds, notice),
+                rows:=21, columns:=11)}
         End If
-
-        rr.writeToSheet(WriteRes, True)
-        If ts.GetPlotData() IsNot Nothing Then ts.AddPlot(WriteRes.ws)
+        PublishPairedTables(res, alphaValue, drawings:=drawings)
     End Sub
 
     Private Sub RunKendall(data As TwoGroupsPairedData)
-        Dim WriteRes = New ExcelDnaResultWriter
         Dim alphaValue As Double = CDbl(Me.spinBtnAlphaGlobal.Value)
         Dim kendall = New Global.BESHStatNG.Core.nonparametric.KendallsTau(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 0), Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(data.X, 1), data.name1, data.name2)
         kendall.compute(New AppInfrastructure.WinFormsProgressReporter(Me.progressBarExactCalc), alphaValue)
@@ -684,39 +609,14 @@ Public Class UiTwoInputRefedits
         'Compute descriptive statistics
         If Me.ckDescriptiveStatistics.Checked Then res.Add(Me.ComputeDescriptiveStatistics(data))
 
-        'Dump outputs
-        WriteRes = GetResultWriter() 'pass just table from the main test output
-        Dim rr = New ProcessListofResultTables(res)
-        Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                Exit Sub
-            End If
-        End If
-
-        rr.writeToSheet(WriteRes, True)
+        PublishPairedTables(res, alphaValue)
     End Sub
 
     Private Sub RunSpearman(data As TwoGroupsPairedData)
         Dim alphaValue As Double = CDbl(Me.spinBtnAlphaGlobal.Value)
         Dim res = SpearmanCorrelationApplicationService.PrepareLegacy(data.X, data.name1, data.name2,
             alphaValue, Me.ckDescriptiveStatistics.Checked, New AppInfrastructure.WinFormsProgressReporter(Me.progressBarExactCalc))
-        Dim WriteRes = GetResultWriter()
-        WriteRes.PvalueHighlightAlphaOverride = alphaValue
-        Dim rr = New ProcessListofResultTables(res)
-        Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If Not If(PairedOverwriteConfirmation Is Nothing,
-                      MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") <> vbNo,
-                      PairedOverwriteConfirmation.Invoke()) Then
-                Exit Sub
-            End If
-            If Me.optOutputRange.Checked Then inputContextCheck?.Invoke()
-        End If
-
-        rr.writeToSheet(WriteRes, True)
+        PublishPairedTables(res, alphaValue)
     End Sub
 
     Private Sub RunWilcoxon(data As TwoGroupsPairedData)
@@ -739,53 +639,7 @@ Public Class UiTwoInputRefedits
                                       End Sub
         Dim progress As New WilcoxonFormProgress(New AppInfrastructure.WinFormsProgressReporter(Me.progressBarExactCalc), verify)
         Dim tables = WilcoxonSignedRankApplicationService.PrepareLegacy(WindowsPairedInputAdapter.GetPairEvidence(data), options, progress)
-        Dim report As New ProcessListofResultTables(tables)
-        Dim rows As Integer = report.TotRows + tables.Count - 1
-        Dim columns As Integer = report.TotCols
-        verify()
-        Dim source = Me.RefEdit1.ExcelWorkBook
-        If Me.optWorksheet.Checked AndAlso (source.ReadOnly OrElse source.ProtectStructure) Then
-            Throw New InvalidOperationException("The selected workbook cannot accept a new worksheet.")
-        End If
-        Dim writer = GetResultWriter()
-        writer.PvalueHighlightAlphaOverride = options.Alpha
-        VerifyWilcoxonOutput(writer, rows, columns, selectRange)
-        If AreaCheck(writer.RowID, writer.ColID, rows, columns, writer.ws) Then
-            If Not If(PairedOverwriteConfirmation Is Nothing,
-                      MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") <> vbNo,
-                      PairedOverwriteConfirmation.Invoke()) Then Return
-            verify()
-            VerifyWilcoxonOutput(writer, rows, columns, selectRange)
-        End If
-        report.writeToSheet(writer, True)
-    End Sub
-
-    Private Sub VerifyWilcoxonOutput(writer As ExcelDnaResultWriter, rows As Integer, columns As Integer, explicitRange As Boolean)
-        Dim book = writer.wb, sheet = writer.ws
-        If book.ReadOnly OrElse sheet.ProtectContents Then Throw New InvalidOperationException("The selected Wilcoxon destination is protected or read-only.")
-        Dim lastRow As Integer = writer.RowID + rows - 1, lastColumn As Integer = writer.ColID + columns - 1
-        If lastRow > sheet.Rows.Count OrElse lastColumn > sheet.Columns.Count Then
-            Throw New ArgumentException("The Wilcoxon report does not fit in the output worksheet.")
-        End If
-        If Not explicitRange Then Return
-        Dim resolved = Me.RefEditOutput.ResolveOutputRange()
-        If Not Object.ReferenceEquals(resolved.Worksheet, sheet) OrElse resolved.Row <> writer.RowID OrElse resolved.Column <> writer.ColID Then
-            Throw New ArgumentException("The selected Wilcoxon output range changed.")
-        End If
-        If Object.ReferenceEquals(book, Me.RefEdit1.ExcelWorkBook) Then
-            Dim output As New OutputRectangle(writer.RowID, writer.ColID, lastRow, lastColumn)
-            For Each reference In {Me.RefEdit1, Me.RefEdit2}
-                Dim selected = WindowsInputRanges.Columns(reference.InputAddress()).Single()
-                If String.Equals(selected.WorksheetName, sheet.Name, StringComparison.OrdinalIgnoreCase) AndAlso
-                   output.Intersects(New OutputRectangle(selected.StartRow, selected.StartColumn, selected.EndRow, selected.EndColumn)) Then
-                    Throw New ArgumentException("The Wilcoxon report overlaps a selected input range.")
-                End If
-            Next
-        End If
-        Dim merged As Object = sheet.Range(sheet.Cells(writer.RowID, writer.ColID), sheet.Cells(lastRow, lastColumn)).MergeCells
-        If Not TypeOf merged Is Boolean OrElse CBool(merged) Then
-            Throw New ArgumentException("The Wilcoxon report intersects merged output cells.")
-        End If
+        PublishPairedTables(tables, options.Alpha, verify:=verify)
     End Sub
 
     Private NotInheritable Class WilcoxonFormProgress
@@ -861,9 +715,47 @@ Public Class UiTwoInputRefedits
         Return descTable
     End Function
 
-    Private Function GetResultWriter() As ExcelDnaResultWriter
+    Private Sub ConfirmWorksheetInput(warning As String)
+        worksheetInputNotice = warning
+        If Not String.IsNullOrEmpty(warning) AndAlso
+           System.Windows.Forms.MessageBox.Show(Me, warning, "Input truncated", System.Windows.Forms.MessageBoxButtons.OKCancel,
+                                                System.Windows.Forms.MessageBoxIcon.Warning) <> System.Windows.Forms.DialogResult.OK Then
+            Throw New OperationCanceledException("Worksheet input truncation was declined.")
+        End If
+    End Sub
+
+    Friend Property PublicationPreviewConfirmation As Func(Of String, Boolean)
+    Friend Property PublicationNotice As System.Action(Of String)
+    Friend Property WorksheetSourceObserver As Func(Of IReadOnlyList(Of Excel2007RefEdit), Func(Of Boolean), OptionalChartInputGuard)
+
+    Private Function ReportInputs() As Excel2007RefEdit()
+        Dim inputs As New List(Of Excel2007RefEdit) From {Me.RefEdit1, Me.RefEdit2}
+        If Me.Tag = HelpTopic.DemingRegression AndAlso Me.cmbDemingVarianceModel.SelectedIndex = 2 Then
+            inputs.AddRange({Me.RefEditDemingSDx, Me.RefEditDemingSDy})
+        End If
+        Return inputs.ToArray()
+    End Function
+
+    Private Sub PublishPairedTables(tables As IEnumerable(Of ResultTable), Optional alpha As Double? = Nothing,
+                                    Optional drawings As IReadOnlyList(Of NativeWorksheetDrawing) = Nothing,
+                                    Optional verify As System.Action = Nothing)
         inputContextCheck?.Invoke()
-        Return CreateRefEditResultWriter(Me.optWorkbook.Checked, Me.optWorksheet.Checked, Me.RefEditOutput, Me.RefEdit1.ExcelWorkBook)
+        verify?.Invoke()
+        pairedReport.Complete(StatisticalOutputSession.DescribeTables(tables), worksheetInputNotice, alpha, drawings)
+        PublishPairedResult(verify)
+    End Sub
+
+    Private Sub PublishPairedResult(Optional verify As System.Action = Nothing)
+        pairedReport.Publish(Me, Me.RefEditOutput, Function() If(Me.optWorkbook.Checked, 2, If(Me.optWorksheet.Checked, 1, 0)),
+            verify, overwriteConsent:=PairedOverwriteConfirmation,
+            newWorksheetBook:=If(Me.optWorksheet.Checked, Me.RefEdit1.ExcelWorkBook, Nothing),
+            previewConsent:=PublicationPreviewConfirmation, reportNotice:=PublicationNotice)
+    End Sub
+
+    Private Shared Function AgreementDrawing(plot As AgreementPlotPayload) As NativeWorksheetDrawing
+        Return New NativeWorksheetDrawing(plot.Title,
+            Sub(sheet, bounds, notice) AddPreparedPlot(plot, sheet, bounds, notice),
+            unavailableReason:=If(plot.Availability = AgreementPlotAvailability.Available, Nothing, plot.Reason))
     End Function
 
     Private Shared Function GetDemingStandardDeviations(acquisition As WindowsImportOperation, pairs As PreparedAgreementPairs,

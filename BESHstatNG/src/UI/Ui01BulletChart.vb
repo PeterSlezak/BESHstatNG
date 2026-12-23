@@ -14,6 +14,16 @@ Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui01BulletChart
+    Private ReadOnly fittedDrawing As New WorksheetReportSession()
+
+    Private Sub RetireWorksheetDrawing(sender As Object, args As Global.System.EventArgs) Handles Me.Disposed
+        fittedDrawing.Dispose()
+    End Sub
+
+    Private Function DrawingDestination() As Integer
+        Return If(Me.optWorkbook.Checked, 2, If(Me.optWorksheet.Checked, 1, 0))
+    End Function
+
 
     Private NotInheritable Class ComboItem(Of T)
         Public Sub New(displayText As String, value As T)
@@ -625,10 +635,24 @@ Public Class Ui01BulletChart
     End Sub
 
     Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click
+        Using WindowsWorksheetIo.BeginCommand()
+            ExecuteWorksheetAnalysis(sender, e)
+        End Using
+    End Sub
+
+    Private Sub ExecuteWorksheetAnalysis(sender As Object, e As System.EventArgs)
         Dim previousCursor As Cursor = Me.Cursor
 
         Try
             If Me.CheckInputs() Then Exit Sub
+            Dim candidates As Excel2007RefEdit() = {Me.RefEdit_MeasureLabels, Me.RefEdit_ActualValues, Me.RefEdit_TargetValues, Me.RefEdit_QualitativeRanges, Me.RefEdit_Subtitles, Me.RefEdit_Directions, Me.RefEdit_ScaleMaximums, Me.RefEdit_MajorIntervals}
+            Dim sources = candidates.Where(Function(control) Not String.IsNullOrWhiteSpace(control.Address)).ToArray()
+            If fittedDrawing.CanReplay() Then
+                fittedDrawing.Publish(Me, Me.RefEditOutput, AddressOf DrawingDestination, newWorksheetBook:=sources(0).ExcelWorkBook)
+                Return
+            End If
+            fittedDrawing.Begin(Me, sources, {Me.optWorkbook, Me.optWorksheet, Me.optOutputRange}, candidates)
+
 
             Me.Cursor = Cursors.WaitCursor
             Me.btCompute.Enabled = False
@@ -708,21 +732,20 @@ Public Class Ui01BulletChart
                                                                   options)
 
             Dim appearance As BulletChartAppearance = Me.GetPlotAppearance()
-            Dim outputWorksheet As Worksheet = Nothing
-            Dim chartAnchor As Range = Nothing
-            acquisition.EnsureCurrent()
-            Me.ResolveOutputTarget(inputWorkbook, outputWorksheet, chartAnchor)
-
-            DirectCast(outputWorksheet.Parent, Workbook).Activate()
-            outputWorksheet.Activate()
-
-            BulletChartExcel.AddChart(outputWorksheet,
-                                      result,
-                                      appearance,
-                                      CDbl(chartAnchor.Left),
-                                      CDbl(chartAnchor.Top),
-                                      CDbl(Me.nudChartWidth.Value),
-                                      CDbl(Me.nudChartHeight.Value))
+            fittedDrawing.PublishDrawing(Me, Me.RefEditOutput,
+                AddressOf DrawingDestination, AddressOf acquisition.EnsureCurrent, inputWorkbook, "Bullet chart",
+                CDbl(Me.nudChartWidth.Value), CDbl(Me.nudChartHeight.Value),
+                Sub(sheet, anchor, notice)
+                    DirectCast(sheet.Parent, Workbook).Activate()
+                    sheet.Activate()
+                    BulletChartExcel.AddChart(sheet,
+                                              result,
+                                              appearance,
+                                              CDbl(anchor.Left),
+                                              CDbl(anchor.Top),
+                                              CDbl(Me.nudChartWidth.Value),
+                                              CDbl(Me.nudChartHeight.Value))
+                End Sub, WindowsWorksheetIo.InputDisclosure())
         Catch ex As Exception
             CoreServices.Errors.LogAndThrow(ex,
                                             False,
@@ -738,46 +761,6 @@ Public Class Ui01BulletChart
         If refEdit Is Nothing OrElse String.IsNullOrWhiteSpace(refEdit.Address) Then Return Nothing
         Return Me.ResolveRefEditRange(refEdit)
     End Function
-
-    Private Sub ResolveOutputTarget(inputWorkbook As Workbook,
-                                    ByRef outputWorksheet As Worksheet,
-                                    ByRef chartAnchor As Range)
-        outputWorksheet = Nothing
-        chartAnchor = Nothing
-
-        If Me.optWorkbook.Checked Then
-            Dim wb As Workbook = AppGlobals.app.Workbooks.Add()
-            outputWorksheet = DirectCast(wb.Worksheets(1), Worksheet)
-            chartAnchor = DirectCast(outputWorksheet.Cells(1, 1), Range)
-            Return
-        End If
-
-        If Me.optWorksheet.Checked Then
-            If inputWorkbook Is Nothing Then Throw New ArgumentNullException(NameOf(inputWorkbook))
-
-            outputWorksheet = DirectCast(inputWorkbook.Worksheets.Add(), Worksheet)
-            chartAnchor = DirectCast(outputWorksheet.Cells(1, 1), Range)
-            Return
-        End If
-
-        If Me.optOutputRange.Checked Then
-            Dim selectedRange As Range = Nothing
-            If Not Me.TryResolveRange(Me.RefEditOutput,
-                                      "Output range",
-                                      requireSingleColumn:=False,
-                                      requireSingleArea:=True,
-                                      resolvedRange:=selectedRange) Then
-                Throw New ArgumentException("A valid output range is required.")
-            End If
-
-            outputWorksheet = TryCast(selectedRange.Parent, Worksheet)
-            If outputWorksheet Is Nothing Then Throw New InvalidOperationException("Unable to resolve the output worksheet.")
-            chartAnchor = DirectCast(selectedRange.Cells(1, 1), Range)
-            Return
-        End If
-
-        Throw New InvalidOperationException("Select an output destination.")
-    End Sub
 
     Private Sub btnActualBarColor_Click(sender As Object, e As System.EventArgs) Handles btnActualBarColor.Click
         SelectColor(Me.pnlActualBarColor)

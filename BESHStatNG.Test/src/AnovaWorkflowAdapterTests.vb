@@ -137,6 +137,23 @@ Public Class AnovaWorkflowAdapterTests
         Next
         Return New MultiGroupsPairedDataObj With {.X = matrix, .varNames = {"Parent", "Child", "Response"}}
     End Function
+
+    <TestMethod>
+    Public Sub NestedCommandReportPlansOnlyItsFirstBannerValueAtOutputOne()
+        Dim result = WindowsAnovaWorkflowAdapter.Nested(NestedData())
+        Dim report = Ui9ANOVA2nested.NestedReport(result)
+        For Each destination In {SpreadsheetOutputDestination.NewWorksheet, SpreadsheetOutputDestination.NewWorkbook,
+                                 SpreadsheetOutputDestination.CurrentWorksheet}
+            Dim target As New SpreadsheetOutputTarget With {.Destination = destination, .WorksheetName = "Proposed",
+                .StartRow = 3, .StartColumn = 4}
+            Dim extract = WorksheetOutputPrefix.Create(report, target, 1, New OutputLayoutOptions(blankRowsBetweenTables:=0))
+            Dim block = extract.Layout.Placements.Single()
+            Assert.AreEqual("nested-anova-banner", extract.FirstOmittedTable)
+            Assert.AreEqual(2, extract.FirstOmittedRow)
+            Assert.AreEqual("R3C4:R3C4", block.Bounds.ToString())
+            Assert.AreEqual("Two-Way Nested ANOVA", DirectCast(block.Artifact, OutputTableArtifact).Model.Values(0, 0))
+        Next
+    End Sub
     <DataTestMethod> <DataRow(False, "")> <DataRow(True, "")> <DataRow(False, "sk-SK")> <DataRow(True, "sk-SK")>
     Public Sub NestedTablesBannerSeparatorsAndSortingMatchSource(unbalanced As Boolean, culture As String)
         Dim saved = Thread.CurrentThread.CurrentCulture

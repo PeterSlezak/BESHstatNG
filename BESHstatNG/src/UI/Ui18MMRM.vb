@@ -7,6 +7,12 @@ Imports BESHStatNG.Excel.Common
 Imports System.Threading.Tasks
 
 Public Class Ui18MMRM
+
+    Private ReadOnly fittedWorkbook As New WorksheetReportSession()
+
+    Private Sub RetireWorkbookReport(sender As Object, args As Global.System.EventArgs) Handles Me.Disposed
+        fittedWorkbook.Dispose()
+    End Sub
     Private pWorksheet As Object
     Private pWorkbook As Object
     Private VariableColumnsInfo As Dictionary(Of String, VarColumnInfo) 'information of variable/column names inported into the input listbox
@@ -132,7 +138,12 @@ Public Class Ui18MMRM
         Dim FinalCol = LastColumnInSheet(ws)
         Dim MaxRows = MaxRowsInSheet(ws)
         VarRng = ws.Range(ws.Cells(1, 1), ws.Cells(1, FinalCol)) 'Create range object to contain variable names
-        Me.VariableColumnsInfo = VarNamesToLBox(VarRng, MaxRows, Me.lbAllColumns, bNumeric_only:=False) 'Cycle through the range and add all non-empty variable names to the listbox
+        Dim inputLimit = AppGlobals.GetCurrentSettings().WorksheetInputCells
+        Me.VariableColumnsInfo = DiscoverWorksheetVariables(DirectCast(VarRng, Global.Microsoft.Office.Interop.Excel.Range),
+            CInt(MaxRows), Me.lbAllColumns, False, Nothing, inputLimit)
+        If inputLimit.HasValue AndAlso inputLimit.Value < CLng(FinalCol) Then
+            Me.lblProgress.Text = $"Variable discovery read {inputLimit.Value} of {FinalCol} headers. Increase Input in Options and reload to see the rest."
+        End If
 
         'We may call this method multiple times so populate sheet combo box only once
         Me.cbSheetsList.Items.Clear()
@@ -230,32 +241,19 @@ Public Class Ui18MMRM
     End Sub
 
     Private Function TryRequireNumericColumn(variableKey As String, roleDescription As String, ByRef warning As String) As Boolean
-        If IsAvailableColumnNumeric(variableKey) Then Return True
+        If Me.VariableColumnsInfo IsNot Nothing AndAlso variableKey IsNot Nothing AndAlso
+           Me.VariableColumnsInfo.ContainsKey(variableKey) Then Return True
 
         warning = roleDescription & " must be numeric. The selected column '" &
                   If(variableKey, String.Empty) &
-                  "' contains no numeric observations in the current worksheet scan. Character columns are allowed only for the Subject ID."
+                  "' is unavailable. Character columns are allowed only for the Subject ID."
         Return False
     End Function
 
-    Private Function IsAvailableColumnNumeric(variableKey As String) As Boolean
-        If String.IsNullOrWhiteSpace(variableKey) Then Return False
-        If Me.VariableColumnsInfo Is Nothing Then Return False
 
-        Dim info As VarColumnInfo = Nothing
-        If Not Me.VariableColumnsInfo.TryGetValue(variableKey, info) OrElse info Is Nothing Then Return False
-        If Me.pWorksheet Is Nothing Then Return False
 
-        Try
-            Dim maxRows As Integer = MaxRowsInSheet(Me.pWorksheet)
-            Dim r As Object = Me.pWorksheet.Range(Me.pWorksheet.Cells(1, info.ColumnNumber), Me.pWorksheet.Cells(maxRows, info.ColumnNumber))
-            Return CountNonmissing(r, True) > 0
-        Catch ex As System.Runtime.InteropServices.COMException
-            Throw New ArgumentException("The selected numeric input worksheet is unavailable; reload its variables.", ex)
-        End Try
-    End Function
-
-    Private Function GetData(Optional ByRef inputOperation As WindowsImportOperation = Nothing) As MmrmData
+    Private Function GetData(limits As MixedModelWorksheetLimits, ByRef inputOperation As WindowsImportOperation) As MmrmData
+        If limits Is Nothing Then Throw New ArgumentNullException(NameOf(limits))
         If Not pMmrmCalculationRunning Then pMmrmCancelRequested = False
         Dim keys As New List(Of String)
 
@@ -348,7 +346,9 @@ Public Class Ui18MMRM
     End Sub
 
     Private Async Sub btCalculate_Click(sender As Object, e As System.EventArgs) Handles btCalculate.Click
+        Using WindowsWorksheetIo.BeginCommand()
         Dim inputOperation As WindowsImportOperation = Nothing
+        Dim limits = MixedModelWorksheetLimits.Capture()
         Try
             Dim bWait As Boolean, strWarning As String
 
@@ -359,14 +359,21 @@ Public Class Ui18MMRM
                 Exit Sub
             End If
 
-            Dim MyData = GetData(inputOperation)
+            If fittedWorkbook.CanReplay() Then
+                fittedWorkbook.PublishWorkbook(Me)
+                Return
+            End If
+            fittedWorkbook.BeginWorkbook(Me, TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet),
+                selectedSheet:=Function() TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet))
+            Dim MyData = GetData(limits, inputOperation)
+            If Not limits.ConfirmInput(Me, inputOperation, MyData.Raw.nRows) Then Return
             If MyData.Raw.bZeroValid Then 'check for zero valid data
                 MsgBox("No valid observations")
                 Exit Sub
             End If
 
             If Me.Tag = HelpTopic.MixedModelsForRepeatedMeasuresMMRM Then
-                Await Me.RunMMRMAsync(MyData, inputOperation)
+                Await Me.RunMMRMAsync(MyData, inputOperation, limits)
             End If
 
         Catch ex As Exception
@@ -374,9 +381,10 @@ Public Class Ui18MMRM
         Finally
             inputOperation = Nothing
         End Try
+        End Using
     End Sub
 
-    Private Async Function RunMMRMAsync(mmrmGuiData As MmrmData, inputOperation As WindowsImportOperation) As Task
+    Private Async Function RunMMRMAsync(mmrmGuiData As MmrmData, inputOperation As WindowsImportOperation, limits As MixedModelWorksheetLimits) As Task
 
         Dim y() As Double = Nothing
         Dim x(,) As Double = Nothing
@@ -463,7 +471,7 @@ Public Class Ui18MMRM
 
             InvokeMMRMUi(Sub()
                              AppendMMRMEstimatedMeanTables(result, x, fixedNames, visit, mmrmGuiData, workflow.Decision)
-                             WriteMMRMResults(mmrmGuiData, result, workflow, inputOperation, workflow.Decision)
+                             WriteMMRMResults(mmrmGuiData, result, workflow, inputOperation, limits, workflow.Decision)
                          End Sub)
         Finally
             ReleaseMMRMLargeRunReferences(result, model, req)
@@ -680,58 +688,32 @@ Public Class Ui18MMRM
     Private Sub WriteMMRMResults(mmrmGuiData As MmrmData,
                                  result As Global.BESHStatNG.Core.regression.MixedModelResult,
                                  workflow As MixedModelWorkflowRequest,
-                                 inputOperation As WindowsImportOperation, Optional decision As MixedModelFitDecision = Nothing)
+                                 inputOperation As WindowsImportOperation, limits As MixedModelWorksheetLimits, Optional decision As MixedModelFitDecision = Nothing)
 
         If result Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(result)))
         If mmrmGuiData Is Nothing OrElse mmrmGuiData.Raw Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(mmrmGuiData)))
 
         Dim dataSheet = WindowsMixedModelWorkflowAdapter.PrepareDataSheet(workflow, result, Me.ckResiduals.Checked)
-        inputOperation.Verify()
-        Dim wb As Object = AppGlobals.app.Workbooks.Add()
 
-        WriteMMRMDataSheet(wb, dataSheet)
-        WriteMMRMModelSheet(wb, result, decision)
-
+        Dim tables = BuildMMRMModelTables(result, decision)
+        Dim trace As Object(,) = Nothing
         If MixedModelReportPolicy.ShouldWriteTrace(Me.ckTrace.Checked, Me.ckIterationsDetails.Checked, result.strTrace) Then
-            WriteMMRMTraceSheet(wb, result.strTrace)
+            trace = regression.MixedModelFrontEndHelpers.TraceTextToMatrix(result.strTrace)
         End If
-
+        limits.VerifySettings(verifyOutput:=False)
+        Dim output = MixedModelWorkbookOutput.Prepare("MMRM", dataSheet.Headers, dataSheet.Values,
+            tables, trace, blankRowsBetweenTables:=1, alpha:=CDbl(Me.spinBtnAlpha.Value))
+        fittedWorkbook.CompleteWorkbook(output, inputOperation)
+        fittedWorkbook.PublishWorkbook(Me)
     End Sub
 
-    Private Sub WriteMMRMDataSheet(wb As Object, dataSheet As MixedModelObservationSheet)
-        Dim writeRes As New ExcelDnaResultWriter
-        writeRes.wb = wb
-        writeRes.ws = wb.ActiveSheet
-        writeRes.ws.Name = "Data"
-        writeRes.write(dataSheet.Headers)
-        writeRes.setRowPointer(2)
-        writeRes.write(dataSheet.Values)
-    End Sub
-
-    Private Sub WriteMMRMModelSheet(wb As Object, result As Global.BESHStatNG.Core.regression.MixedModelResult, Optional decision As MixedModelFitDecision = Nothing)
+    Private Function BuildMMRMModelTables(result As Global.BESHStatNG.Core.regression.MixedModelResult,
+                                                decision As MixedModelFitDecision) As List(Of ResultTable)
         Dim alphaValue As Double = CDbl(Me.spinBtnAlpha.Value)
         Dim report = MixedModelReportPolicy.Project(MixedModelWorkflowKind.MMRM, result,
             New MixedModelReportOptions With {.Alpha = alphaValue, .IterationDetails = Me.ckIterationsDetails.Checked, .Diagnostics = Me.cbDiagnostic.Checked}, decision)
-        Dim tables As List(Of ResultTable) = report.LegacyTables()
-        Dim writeRes As New ExcelDnaResultWriter
-        wb.Worksheets.Add(After:=wb.Worksheets(wb.Worksheets.Count))
-        wb.ActiveSheet.Name = "MMRM"
-        writeRes.wb = wb
-        writeRes.ws = wb.ActiveSheet
-
-        Dim rr As New ProcessListofResultTables(tables)
-        rr.writeToSheet(writeRes, True)
-    End Sub
-
-    Private Sub WriteMMRMTraceSheet(wb As Object, traceText As String)
-        Dim writeRes As New ExcelDnaResultWriter
-        wb.Worksheets.Add(After:=wb.Worksheets(wb.Worksheets.Count))
-        wb.ActiveSheet.Name = "MMRM Trace"
-        writeRes.wb = wb
-        writeRes.ws = wb.ActiveSheet
-
-        writeRes.write(regression.MixedModelFrontEndHelpers.TraceTextToMatrix(traceText))
-    End Sub
+        Return report.LegacyTables()
+    End Function
 
     Private Function BuildSelectedEffectsText() As String
         Return regression.MixedModelFrontEndHelpers.BuildEffectsText(If(Me.lbSelectedEffectsList Is Nothing, Nothing, Me.lbSelectedEffectsList.Items),
@@ -1647,7 +1629,8 @@ Public Class Ui18MMRM
                 Exit Sub
             End If
 
-            Dim mmrmData As MmrmData = GetData()
+            Dim discovery As WindowsImportOperation = Nothing
+            Dim mmrmData As MmrmData = GetData(MixedModelWorksheetLimits.Capture(), discovery)
             If mmrmData Is Nothing OrElse mmrmData.Raw Is Nothing Then Exit Sub
             If mmrmData.Raw.bZeroValid Then Exit Sub
 

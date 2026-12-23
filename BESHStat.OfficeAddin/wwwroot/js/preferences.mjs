@@ -5,19 +5,27 @@ const own = (v, k) => Object.prototype.hasOwnProperty.call(v, k);
 const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const only = (v, keys) => Object.keys(v).every(k => keys.includes(k));
 const numericCellPolicies = [0, 1, 2]; // Error, Ignore, Warn in the managed enum.
-export function inspectPreferenceJson(raw) {
+export function inspectPreferenceJson(raw, validateLimits = false) {
     if (typeof raw !== 'string' || new TextEncoder().encode(raw).length > maximumPreferenceBytes) return { status: 'invalid' };
     let data;
     try { data = JSON.parse(raw); } catch { return { status: 'invalid' }; }
     if (!object(data) || !own(data, 'schemaVersion')) return { status: 'invalid' };
     if (data.schemaVersion !== 1) return { status: 'unsupported' };
-    if (!only(data, ['schemaVersion', 'defaultAlpha', 'defaultRandomSeed', 'traceEnabled', 'pValues', 'forceEnglish', 'unexpectedNumericCellPolicy'])) return { status: 'invalid' };
+    if (!only(data, ['schemaVersion', 'defaultAlpha', 'defaultRandomSeed', 'traceEnabled', 'pValues', 'forceEnglish', 'unexpectedNumericCellPolicy', 'worksheetInputCells', 'worksheetOutputCells'])) return { status: 'invalid' };
     if (own(data, 'forceEnglish') && typeof data.forceEnglish !== 'boolean') return { status: 'invalid' };
     if (own(data, 'unexpectedNumericCellPolicy') && !numericCellPolicies.includes(data.unexpectedNumericCellPolicy)) return { status: 'invalid' };
     const optional = (v, key, check) => !own(v, key) || v[key] === null || check(v[key]);
+    const cellLimit = v => typeof v === 'string' && /^[1-9][0-9]{0,10}$/.test(v) && Number(v) <= 17179869184;
     if (!optional(data, 'defaultAlpha', v => typeof v === 'number' && Number.isFinite(v)) ||
         !optional(data, 'defaultRandomSeed', v => Number.isInteger(v) && v >= -2147483648 && v <= 2147483647) ||
         !optional(data, 'traceEnabled', v => typeof v === 'boolean')) return { status: 'invalid' };
+    for (const field of ['worksheetInputCells', 'worksheetOutputCells']) {
+        if (optional(data, field, cellLimit)) continue;
+        if (validateLimits) return { status: 'invalid' };
+        // Isolate a malformed optional override. Common reports the individual
+        // normalization and preserves all other compatible preference values.
+        data[field] = "";
+    }
     const p = data.pValues;
     if (p != null && (!object(p) || !only(p, ['decimalPlaces', 'smallValueDisplay', 'useUpperBound']) ||
         !optional(p, 'decimalPlaces', Number.isInteger) || !optional(p, 'smallValueDisplay', Number.isInteger) ||
@@ -42,7 +50,7 @@ export function savePreferences(data, forceEnglish = undefined, unexpectedNumeri
         const mode = unexpectedNumericCellPolicy ?? previous.unexpectedNumericCellPolicy;
         const raw = JSON.stringify({ ...data, forceEnglish: flag,
             ...(mode === undefined ? {} : { unexpectedNumericCellPolicy: mode }) });
-        const check = inspectPreferenceJson(raw);
+        const check = inspectPreferenceJson(raw, true);
         if (check.status !== 'loaded') return check;
         storage.setItem(preferenceKey, raw);
         try {

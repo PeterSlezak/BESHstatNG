@@ -13,9 +13,95 @@ Imports BESHStatNG.Core
 Imports BESHStatNG.Core.AppInfrastructure
 Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
+Imports InteropExcel = Microsoft.Office.Interop.Excel
 
 <TestClass, DoNotParallelize>
 Public Class CompetingRiskFormTests
+    <TestMethod>
+    Public Sub CifRendererCommandsUseEditableStepsAndCleanOnlyOwnedCharts()
+        Dim curve = CumulativeIncidenceSeries.Create("Ženy | Príčina 1", 4,
+            {New KeyValuePair(Of Double, Double)(3, 0.3), New KeyValuePair(Of Double, Double)(4, 0.6)})
+        Dim plot = New CumulativeIncidencePlot("Observed CIF by group", "days", {curve})
+        Dim areas = Global.BESHStatNG.graphics.CumulativeIncidencePlotExcel.Placement(
+            New OutputRectangle(1, 1, 10, 4), 2, New OutputTargetFacts())
+        Dim owned As New List(Of RecordedCifChart)
+        Dim deleted As New List(Of Integer)
+        Dim failure = Assert.ThrowsException(Of InvalidOperationException)(
+            Sub() Global.BESHStatNG.graphics.CumulativeIncidencePlotExcel.Render(areas, {plot, plot}, Sub() Return,
+                Function(bounds)
+                    Dim item As New RecordedCifChart(owned.Count, bounds, deleted)
+                    owned.Add(item)
+                    Return item
+                End Function))
+        Assert.AreEqual("Second chart description failed.", failure.Message)
+        Assert.IsTrue(failure.Data.Contains("OwnedChartCleanupFailure"))
+        CollectionAssert.AreEqual({1, 0}, deleted.ToArray())
+        Assert.AreEqual(2, owned.Count)
+        Assert.AreEqual(6, owned(0).Bounds.StartColumn)
+        Assert.AreEqual(23, owned(1).Bounds.StartRow)
+        Assert.AreEqual(InteropExcel.XlChartType.xlXYScatterLinesNoMarkers, owned(0).Kind)
+        CollectionAssert.AreEqual({0.0, 3.0, 3.0, 4.0, 4.0}, owned(0).Times)
+        CollectionAssert.AreEqual({0.0, 0.0, 0.3, 0.3, 0.6}, owned(0).Probabilities)
+        CollectionAssert.AreEqual({0.0, 0.0, 1.0, 0.2}, owned(0).AxisScales)
+        StringAssert.Contains(owned(0).Description, "Ženy | Príčina 1 through 4 days")
+    End Sub
+
+    Private NotInheritable Class RecordedCifChart
+        Implements Global.BESHStatNG.graphics.ICumulativeIncidenceChart
+
+        Private ReadOnly index As Integer
+        Private ReadOnly deleted As List(Of Integer)
+        Friend ReadOnly Bounds As OutputRectangle
+        Friend Kind As InteropExcel.XlChartType
+        Friend Times As Double()
+        Friend Probabilities As Double()
+        Friend AxisScales As Double()
+        Friend Description As String
+
+        Friend Sub New(index As Integer, bounds As OutputRectangle, deleted As List(Of Integer))
+            Me.index = index
+            Me.Bounds = bounds
+            Me.deleted = deleted
+        End Sub
+
+        Public Sub SetType(chartType As InteropExcel.XlChartType) Implements Global.BESHStatNG.graphics.ICumulativeIncidenceChart.SetType
+            Kind = chartType
+        End Sub
+
+        Public Sub AddSeries(name As String, x As Double(), y As Double(), marker As InteropExcel.XlMarkerStyle, smooth As Boolean,
+                             color As Integer, weight As Single, dash As Integer) Implements Global.BESHStatNG.graphics.ICumulativeIncidenceChart.AddSeries
+            Assert.AreEqual("Ženy | Príčina 1", name)
+            Assert.AreEqual(InteropExcel.XlMarkerStyle.xlMarkerStyleNone, marker)
+            Assert.IsFalse(smooth)
+            Assert.AreEqual(2.25F, weight)
+            Assert.AreEqual(1, dash)
+            Times = x
+            Probabilities = y
+        End Sub
+
+        Public Sub SetTitles(title As String, legend As Boolean, timeTitle As String, probabilityTitle As String) Implements Global.BESHStatNG.graphics.ICumulativeIncidenceChart.SetTitles
+            Assert.AreEqual("Observed CIF by group", title)
+            Assert.IsTrue(legend)
+            Assert.AreEqual("Time (days)", timeTitle)
+            Assert.AreEqual("Cumulative incidence probability", probabilityTitle)
+        End Sub
+
+        Public Sub SetAxes(timeMinimum As Double, probabilityMinimum As Double, probabilityMaximum As Double,
+                           probabilityTick As Double) Implements Global.BESHStatNG.graphics.ICumulativeIncidenceChart.SetAxes
+            AxisScales = {timeMinimum, probabilityMinimum, probabilityMaximum, probabilityTick}
+        End Sub
+
+        Public Sub SetDescription(description As String) Implements Global.BESHStatNG.graphics.ICumulativeIncidenceChart.SetDescription
+            If index = 1 Then Throw New InvalidOperationException("Second chart description failed.")
+            Me.Description = description
+        End Sub
+
+        Public Sub Delete() Implements Global.BESHStatNG.graphics.ICumulativeIncidenceChart.Delete
+            deleted.Add(index)
+            If index = 1 Then Throw New InvalidOperationException("Second chart cleanup failed.")
+        End Sub
+    End Class
+
     <TestMethod>
     Public Sub RibbonAalenJohansenWritesTypedTextControlThroughTheWorksheetBoundary()
         Sta(Sub()
@@ -139,6 +225,37 @@ Public Class CompetingRiskFormTests
                     Assert.AreEqual(3, workbook.Values("fine-gray-predictions").GetLength(0))
                     workbook.Trace("FG", 1, form.FgMessage.Text)
 
+                    form.FgComparisonGroup.SelectedItem = "x | VarG"
+                    form.FgGrayTest.Checked = True
+                    form.FgObservedPlot.Checked = True
+                    form.FgPredictedPlot.Checked = True
+                    form.FgConfidence.Value = 90D
+                    workbook.BeginScenario("worksheet")
+                    form.btCalculate.PerformClick()
+                    PumpUntil(Function() form.btCalculate.Enabled)
+                    Assert.AreSame(firstFit, form.CompletedFineGrayFit)
+                    Assert.AreEqual(0.489570810389151, CDbl(workbook.Values("competing-risk-gray-tests")(1, 4)), 1.0E-12)
+                    Assert.AreEqual(2, workbook.Plots.Count)
+                    Assert.AreEqual("Observed CIF by group", workbook.Plots(0).Title)
+                    Assert.AreEqual("Fine–Gray predicted CIF by profile", workbook.Plots(1).Title)
+                    CollectionAssert.AreEqual({0.0, 3.0, 3.0, 4.0, 4.0}, workbook.Plots(1).Series(0).Times.ToArray())
+                    Assert.AreEqual(0.7697586026125159, workbook.Plots(1).Series(0).Probabilities.Last(), 1.0E-12)
+
+                    workbook.BeginScenario("chart-blocked")
+                    form.btCalculate.PerformClick()
+                    PumpUntil(Function() form.btCalculate.Enabled)
+                    Assert.AreEqual(0, workbook.Creations)
+                    Assert.AreEqual(0, workbook.Blocks.Count)
+                    Assert.AreEqual(0, workbook.Plots.Count)
+
+                    workbook.BeginScenario("chart-fault")
+                    form.btCalculate.PerformClick()
+                    PumpUntil(Function() form.btCalculate.Enabled)
+                    Assert.IsTrue(workbook.Blocks.Count > 0)
+                    Assert.AreSame(firstFit, form.CompletedFineGrayFit)
+                    StringAssert.Contains(form.FgMessage.Text, "Tables written")
+                    Assert.AreEqual(0, workbook.Plots.Count)
+
                     workbook.BeginScenario("protected")
                     form.btCalculate.PerformClick()
                     PumpUntil(Function() form.btCalculate.Enabled)
@@ -239,6 +356,24 @@ Public Class CompetingRiskFormTests
             Dim aligned = ExcelDnaDataImporter.PlanImportSelections({columns}, {True},
                 Function(index, address) If(address = "D:D", 239, 238), limits:=InputSizeLimits.NativeWorksheet)
             Assert.IsTrue(aligned(0).All(Function(address) address.EndsWith("239", StringComparison.Ordinal)))
+            Dim boundedSelections = columns.Select(
+                Function(address)
+                    Dim selection = WindowsInputRanges.Areas(address, "cox2")(0)
+                    Dim letter = SpreadsheetRangeAddress.ColumnLetters(selection.StartColumn)
+                    Return "'cox2'!" & letter & "1:" & letter & "239"
+                End Function).ToArray()
+            Dim boundedPlan = ExcelDnaDataImporter.PlanImportSelections({boundedSelections}, {True},
+                Function(index, address)
+                    Throw New AssertFailedException("A bounded selection must not query whole-column occupancy.")
+                End Function,
+                limits:=InputSizeLimits.NativeWorksheet)
+            For index = 0 To aligned(0).Length - 1
+                Dim fromWhole = WindowsInputRanges.Areas(aligned(0)(index), "cox2")(0)
+                Dim fromBounded = WindowsInputRanges.Areas(boundedPlan(0)(index), "cox2")(0)
+                Assert.AreEqual(fromWhole.StartColumn, fromBounded.StartColumn)
+                Assert.AreEqual(fromWhole.StartRow, fromBounded.StartRow)
+                Assert.AreEqual(fromWhole.EndRow, fromBounded.EndRow)
+            Next
         Next
         Dim budget As New InputAcquisitionBudget(InputSizeLimits.NativeWorksheet)
         For i = 1 To 65
@@ -375,6 +510,7 @@ Public Class CompetingRiskFormTests
             readCount = 0
             consentCount = 0
             BeforeOpenOutput = Nothing
+            Plots.Clear()
         End Sub
 
         Private Function OpenOutput(source As CompetingRiskCapture, prediction As CompetingRiskCapture, kind As Integer,
@@ -421,7 +557,21 @@ Public Class CompetingRiskFormTests
                     .Target = target, .WriterHost = sink,
                     .Inspect = Function(bounds) New OutputTargetFacts(protectedSheet:=scenario = "protected",
                        mergedConflict:=bounds IsNot Nothing AndAlso scenario = "merged", resolvedWorksheetName:="Output"),
-                    .SourceBounds = If(scenario = "overlap", {New OutputRectangle(15, 11, 20, 12)}, Array.Empty(Of OutputRectangle)())
+                    .SourceBounds = If(scenario = "overlap", {New OutputRectangle(15, 11, 20, 12)}, Array.Empty(Of OutputRectangle)()),
+                    .InspectChartAreas = Sub(areas)
+                                             If scenario = "chart-blocked" Then Throw New ArgumentException("Occupied chart area.")
+                                         End Sub,
+                    .InspectWriterChartAreas = Sub(actual, areas)
+                                                   Assert.AreSame(writer, actual)
+                                               End Sub,
+                    .RenderCharts = Sub(actual, areas, completed, checkpoint)
+                                        checkpoint()
+                                        Assert.AreSame(writer, actual)
+                                        Assert.AreEqual(ownerThread, Thread.CurrentThread.ManagedThreadId)
+                                        Assert.IsTrue(writer.Blocks.All(Function(block) block.StartColumn < areas(0).StartColumn))
+                                        If scenario = "chart-fault" Then Throw New ArgumentException("Simulated rendering failure.")
+                                        Plots.AddRange(completed)
+                                    End Sub
                 }
             End Function)
         End Function
@@ -431,6 +581,8 @@ Public Class CompetingRiskFormTests
                 Return writer.Blocks
             End Get
         End Property
+
+        Friend ReadOnly Property Plots As New List(Of CumulativeIncidencePlot)
 
         Friend Function Values(id As String) As Object(,)
             Dim index = Array.IndexOf(artifacts, id)
@@ -465,6 +617,9 @@ Public Class CompetingRiskFormTests
                     CollectionAssert.AreEqual({"Time | VarB"}, cox.lbAllColumns.Items.Cast(Of String)().ToArray())
                     Assert.IsTrue(fg.FgSubject.Items.Contains("ID | VarA"))
                     Assert.IsTrue(fg.FgCensorGroup.Items.Contains("Group | VarE"))
+                    Assert.AreEqual("Pooled (default)", fg.FgCensorGroup.Items(0).ToString())
+                    Assert.AreEqual("(None)", fg.FgSubject.Items(0).ToString())
+                    Assert.AreEqual(0, fg.FgCensorGroup.SelectedIndex)
                     fg.FgSubject.SelectedItem = "ID | VarA"
                     fg.FgCensorGroup.SelectedItem = "Group | VarE"
                     fg.PopulateVariableChoices(read)
@@ -535,6 +690,8 @@ Public Class CompetingRiskFormTests
                     Snapshot(fg, "windows-fg-options-" & percent.ToString())
                     CheckPageBounds(aj.TabPageAalenJohansen)
                     CheckPageBounds(fg.TabPageFineGray)
+                    fg.TabControl1.SelectedTab = fg.TabPageFineGrayResults
+                    CheckPageBounds(fg.TabPageFineGrayResults)
                     aj.TabMultipage.SelectedTab = aj.TabPage1
                     fg.TabControl1.SelectedTab = fg.TabPage1
                     Snapshot(aj, "windows-aj-input-" & percent.ToString())
@@ -562,18 +719,22 @@ Public Class CompetingRiskFormTests
                       logrank As New Ui4KMandLogRank("Logrank Test", HelpTopic.LogrankTest)
                     For Each form In {aj, km, logrank}
                         Dim handle = form.TabMultipage.Handle
-                        Assert.AreEqual(4, form.TabMultipage.TabCount)
-                        Assert.AreSame(form.TabPageAalenJohansen, form.TabMultipage.TabPages(3))
                         Assert.AreSame(form.TabPage1, form.TabMultipage.SelectedTab, "Initial page")
                         Assert.AreSame(form.AjMapGroup, form.AjStatusMap.Parent)
                         Assert.IsFalse(form.AjStatusMap.AutoGenerateColumns)
                         Assert.AreEqual(4, form.AjStatusMap.Columns.Count)
                     Next
+                    CollectionAssert.AreEqual({aj.TabPage1, aj.TabPageAalenJohansen}, aj.TabMultipage.TabPages.Cast(Of TabPage)().ToArray())
+                    Assert.IsNull(aj.TabPage_OptionsLogRank.Parent)
+                    Assert.IsNull(aj.TabPage_OptionsKM.Parent)
+                    For Each form In {km, logrank}
+                        CollectionAssert.AreEqual({form.TabPage1, form.TabPage_OptionsLogRank, form.TabPage_OptionsKM},
+                            form.TabMultipage.TabPages.Cast(Of TabPage)().ToArray())
+                        Assert.IsNull(form.TabPageAalenJohansen.Parent)
+                    Next
                     Assert.AreEqual("Event status", aj.lblCensor.Text)
                     Assert.AreEqual("input units", aj.AjTimeUnit.Text)
                     Assert.IsFalse(aj.RefEdit4_StrataID.Visible)
-                    Assert.IsFalse(aj.TabPage_OptionsLogRank.Enabled)
-                    Assert.IsFalse(aj.TabPage_OptionsKM.Enabled)
                     Realize(aj)
                     aj.TabMultipage.SelectedTab = aj.TabPage_OptionsLogRank
                     Assert.AreSame(aj.TabPage1, aj.TabMultipage.SelectedTab, "AJ rejects legacy options")
@@ -604,8 +765,13 @@ Public Class CompetingRiskFormTests
         Sta(Sub()
                 Using fg As New Ui4Cox(HelpTopic.FineGray), cox As New Ui4Cox(HelpTopic.CoxRegression)
                     Dim fgHandle = fg.TabControl1.Handle, coxHandle = cox.TabControl1.Handle
-                    Assert.AreEqual(4, fg.TabControl1.TabCount)
-                    Assert.AreSame(fg.TabPageFineGray, fg.TabControl1.TabPages(3))
+                    CollectionAssert.AreEqual({fg.TabPage1, fg.TabPage2, fg.TabPageFineGray, fg.TabPageFineGrayResults},
+                        fg.TabControl1.TabPages.Cast(Of TabPage)().ToArray())
+                    CollectionAssert.AreEqual({cox.TabPage1, cox.TabPage2, cox.TabPage3_Options},
+                        cox.TabControl1.TabPages.Cast(Of TabPage)().ToArray())
+                    Assert.IsNull(fg.TabPage3_Options.Parent)
+                    Assert.IsNull(cox.TabPageFineGray.Parent)
+                    Assert.IsNull(cox.TabPageFineGrayResults.Parent)
                     Assert.AreSame(fg.TabPage1, fg.TabControl1.SelectedTab, "Initial page")
                     Assert.AreEqual("Fine–Gray Regression", fg.Text)
                     Assert.AreEqual("Event status *", fg.lblCensor.Text)
@@ -614,7 +780,7 @@ Public Class CompetingRiskFormTests
                     Assert.IsFalse(fg.btn2Interactions.Enabled)
                     Assert.IsTrue(cox.btn2Interactions.Enabled)
                     Realize(fg)
-                    fg.TabControl1.SelectedTab = fg.TabPage3
+                    fg.TabControl1.SelectedTab = fg.TabPage3_Options
                     Assert.AreSame(fg.TabPage1, fg.TabControl1.SelectedTab, "FG rejects Cox options")
                     cox.TabControl1.SelectedTab = cox.TabPageFineGray
                     Assert.AreSame(cox.TabPage1, cox.TabControl1.SelectedTab, "Cox rejects FG options")
@@ -669,7 +835,7 @@ Public Class CompetingRiskFormTests
             SpreadsheetRangeReference.FromAddress("L2:M4", "Profiles", "Synthetic")).Data
         Dim projected = FineGrayApplicationService.Project(fit, CompetingRiskWorksheetWorkflow.Prediction(profileSource, {4.0, 5.0}))
         Assert.AreSame(fit, projected.Model)
-        Assert.IsFalse(projected.CoefficientInferenceAvailable)
+        Assert.IsTrue(projected.CoefficientInferenceAvailable)
         Assert.AreEqual(Math.Log(5 / Math.Sqrt(63)), CDbl(Table(projected.Output, "fine-gray-coefficients")(1, 1)), 1.0E-12)
         Assert.AreEqual(1.0, CDbl(Table(projected.Output, "fine-gray-baseline")(2, 5)) / expectedBaseline, 1.0E-9)
         Dim predictions = Table(projected.Output, "fine-gray-predictions")

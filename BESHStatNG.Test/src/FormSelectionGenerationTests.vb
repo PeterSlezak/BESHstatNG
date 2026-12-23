@@ -132,7 +132,7 @@ Public Class FormSelectionGenerationTests
               End Sub)
     End Sub
 
-    <DataTestMethod><DataRow("Ui4KMandLogRank", "getData")><DataRow("Ui3XYZplot", "PreparePlotInputs")>
+    <DataTestMethod><DataRow("Ui4KMandLogRank", "PrepareSurvivalImport")><DataRow("Ui3XYZplot", "PreparePlotInputs")>
     <DataRow("Ui11PCA", "PrepareMultivariateInputs")>
     Public Sub CompiledFormPlanningCapturesSharedSelectionGenerations(typeName As String, methodName As String)
         Dim owner = GetType(UiGLM).Assembly.GetType("BESHStatNG." & typeName, True)

@@ -3416,62 +3416,45 @@ Public Class GEE
         pTimeLi.Clear()
 
         Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("proc started: Extracted Information:")
-        Dim uniqueTimesColl = New Dictionary(Of Double, String)
-        'data should be already sorted by repeats (clusetr/subject id) and within cluster order variable (time)
-        Dim tmpGrp As Dictionary(Of Object, Integer) = Me.pRepeats.GroupBy(Function(x) x).
-                                                                   ToDictionary(Function(g) g.Key,
-                                                                                Function(g) g.Count())
-        pNoGroup = tmpGrp.Count
+        Dim visitLabels As New HashSet(Of Double)
+        ' Group the row positions once. GroupBy preserves first appearance of each
+        ' typed ID and the original order of rows within its cluster.
+        Dim groups = Enumerable.Range(0, n).GroupBy(Function(row) pRepeats(row)).ToArray()
+        pNoGroup = groups.Length
 
         ReDim pGroupLabels(pNoGroup - 1), pClusterSize(pNoGroup - 1)
 
         Dim timeDim As Integer = 0
         Dim i As Integer = 0
-        For Each grp In tmpGrp.Keys
-            pGroupLabels(i) = grp.ToString()
-            pClusterSize(i) = tmpGrp(grp)
-            Dim indices(pClusterSize(i) - 1) As Integer, tmpEndog(pClusterSize(i) - 1) As Double, tmpExog(pClusterSize(i) - 1, Me.p - 1) As Double
+        For Each group In groups
+            CoreServices.Regression.ThrowIfCancellationRequested("GEE data preparation cancelled.")
+            pGroupLabels(i) = group.Key.ToString()
+            If pGroupIndices.ContainsKey(pGroupLabels(i)) Then
+                Throw New ArgumentException("Distinct GEE cluster identifiers have the same display label.")
+            End If
+            Dim indices = group.ToArray()
+            pClusterSize(i) = indices.Length
+            Dim tmpEndog(pClusterSize(i) - 1) As Double, tmpExog(pClusterSize(i) - 1, Me.p - 1) As Double
             Dim tmpOffset(pClusterSize(i) - 1) As Double, tmpTime(pClusterSize(i) - 1) As Double, tmpWeight(pClusterSize(i) - 1) As Double
 
-            Dim k As Integer = 0
-            For j = 0 To n - 1
-                If pGroupLabels(i) = pRepeats(j).ToString() Then
-                    indices(k) = j
-                    tmpEndog(k) = pData(j, 0) 'Response/Endog variable should always be in the first column
-                    tmpOffset(k) = pOffset(j)
-                    tmpWeight(k) = pWeights(j)
-                    If Not pbMissingTime Then
-                        tmpTime(k) = pTimeRaw(j)
-                        If Not uniqueTimesColl.ContainsKey(Convert.ToDouble(pTimeRaw(j), System.Globalization.CultureInfo.CurrentCulture)) Then
-                            uniqueTimesColl.Add(Convert.ToDouble(pTimeRaw(j), System.Globalization.CultureInfo.CurrentCulture), Convert.ToString(pTimeRaw(j), System.Globalization.CultureInfo.CurrentCulture))
-                        End If
-                    End If
-
-                    For ii = 0 To p - 1
-                        If pIncludeIntercept AndAlso ii = 0 Then
-                            tmpExog(k, ii) = 1
-                        Else
-                            tmpExog(k, ii) = pData(j, ii + If(pIncludeIntercept, 0, 1))
-                        End If
-                    Next
-                    k += 1
-                End If
-            Next j
+            For k = 0 To indices.Length - 1
+                Dim j = indices(k)
+                tmpEndog(k) = pData(j, 0)
+                tmpOffset(k) = pOffset(j)
+                tmpWeight(k) = pWeights(j)
+                tmpTime(k) = If(pbMissingTime, CDbl(k), pTimeRaw(j))
+                visitLabels.Add(tmpTime(k))
+                For ii = 0 To p - 1
+                    tmpExog(k, ii) = If(pIncludeIntercept AndAlso ii = 0, 1.0,
+                                        pData(j, ii + If(pIncludeIntercept, 0, 1)))
+                Next
+            Next
 
             pGroupIndices.Add(pGroupLabels(i), indices)
             pEndogLi.Add(tmpEndog)
             pExogLi.Add(tmpExog)
             pOffsetLi.Add(tmpOffset)
             pWeightLi.Add(tmpWeight)
-            If pbMissingTime Then
-                For k = 0 To pClusterSize(i) - 1
-                    tmpTime(k) = Convert.ToDouble(k)
-                    Try
-                        uniqueTimesColl.Add(Convert.ToDouble(k), Convert.ToString(k, System.Globalization.CultureInfo.CurrentCulture))
-                    Catch
-                    End Try
-                Next
-            End If
             pTimeLi.Add(tmpTime)
 
             If timeDim < pClusterSize(i) Then timeDim = pClusterSize(i)
@@ -3480,15 +3463,15 @@ Public Class GEE
 
         ' set the covariance matrix dimensions (needed for the unstructureded or AR1 covariance structure types)
         ' the call will be ignored iternaly for other covariance structures
-        Dim UniqueTimes() As Double = uniqueTimesColl.Keys.ToArray()
+        Dim UniqueTimes() As Double = visitLabels.ToArray()
 
         Array.Sort(UniqueTimes)
-        For i = 0 To uniqueTimesColl.Count - 1
+        For i = 0 To UniqueTimes.Length - 1
             pUniqueTimesDict.Add(UniqueTimes(i), i)
         Next
 
         Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"pGroupLabels={Global.BESHStatNG.Core.regression.GEECoreFormatting.ArrayToString(pGroupLabels)}")
-        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"# of unique times: {uniqueTimesColl.Count}; UniqueTimes={Global.BESHStatNG.Core.regression.GEECoreFormatting.ArrayToString(UniqueTimes)}")
+        Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log($"# of unique times: {UniqueTimes.Length}; UniqueTimes={Global.BESHStatNG.Core.regression.GEECoreFormatting.ArrayToString(UniqueTimes)}")
     End Sub
 
 

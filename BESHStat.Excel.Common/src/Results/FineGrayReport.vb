@@ -11,16 +11,19 @@ Imports BESHStatNG.Core.survival
 Friend NotInheritable Class FineGrayReport
     Private Const BaselineWidth As Integer = 7
     Private Const PredictionWidth As Integer = 5
+    Private Const MaximumWorksheetReportText As Long = 32L * 1024L * 1024L
 
     Private Sub New()
     End Sub
 
-    Friend Shared Sub CheckSize(input As PreparedFineGrayInput, steps As Integer, prediction As FineGrayPredictionRequest)
+    Friend Shared Sub CheckSize(input As PreparedFineGrayInput, steps As Integer, prediction As FineGrayPredictionRequest,
+                                          Optional worksheetReport As Boolean = False)
         Dim statuses = input.Options.FirstEvent.StatusMap.Causes.Count + 1
         Dim factors = input.Design.CategoricalColumns.Sum(Function(c) c.Levels.Count)
         Dim groups = input.Rows.Select(Function(r) r.Group?.Key).Distinct().Count()
-        Dim cells = 44L + (statuses + 1L) * 5 + (factors + 1L) * 5 + (groups + 1L) * 3 +
-                    (input.Design.DesignColumnCount + 1L) * 3 + (steps + 1L) * BaselineWidth
+        Dim columns = input.Design.DesignColumnCount + 1L
+        Dim cells = 50L + (statuses + 1L) * 5 + (factors + 1L) * 5 + (groups + 1L) * 3 +
+                    columns * 11 + columns * columns + (steps + 1L) * BaselineWidth
         Dim text = 4000L + input.Design.PredictorNames.Sum(Function(s) CLng(s.Length)) +
                    input.Design.CategoricalColumns.Sum(Function(c) c.Levels.Sum(Function(level) CLng(c.ColumnName.Length) + level.Value.Key.Length))
         For Each choice In input.Options.FirstEvent.StatusMap.Causes.Prepend(input.Options.FirstEvent.StatusMap.Censor)
@@ -37,16 +40,26 @@ Friend NotInheritable Class FineGrayReport
         End If
         If prediction IsNot Nothing Then
             Dim horizons = If(prediction.Horizons?.Count, steps)
-            cells += (CLng(horizons) * prediction.Identities.Count + 1L) * PredictionWidth
+            Dim predictionCells = (CLng(horizons) * prediction.Identities.Count + 1L) * PredictionWidth
+            If Not worksheetReport AndAlso predictionCells > PortableOutputCodec.MaximumValues Then Throw OutputCapacityFault()
+            cells += predictionCells
             text += CLng(horizons) * prediction.Identities.Sum(Function(s) CLng(s.Length) + 32)
         End If
-        If cells > PortableOutputCodec.MaximumValues OrElse 50L * cells + 6L * text > PortableOutputCodec.MaximumCharacters Then
-            Throw New SpreadsheetInputValidationException(RegressionPredictionDesign.Report("fine-gray.output-budget",
-                "The combined baseline, profiles and diagnostic tables exceed the portable output budget.", "output"))
+        If cells > OfficeOutputPlanAdapter.MaximumPreparedCells OrElse
+           If(worksheetReport, text > MaximumWorksheetReportText,
+              (steps + 1L) * BaselineWidth > PortableOutputCodec.MaximumValues OrElse
+              50L * cells + 6L * text > 2L * PortableOutputCodec.MaximumCharacters) Then
+            Throw OutputCapacityFault()
         End If
     End Sub
 
-    Friend Shared Function Compose(model As FineGrayFittedModel, predictions As List(Of FineGrayPrediction), cancellation As CancellationToken) As OutputDocument
+    Private Shared Function OutputCapacityFault() As SpreadsheetInputValidationException
+        Return New SpreadsheetInputValidationException(RegressionPredictionDesign.Report("fine-gray.output-budget",
+            "The baseline, profiles or diagnostics exceed the report staging or per-table transport capacity. Select fewer profiles or horizons.", "output"))
+    End Function
+
+    Friend Shared Function Compose(model As FineGrayFittedModel, predictions As List(Of FineGrayPrediction), confidence As Double,
+                                   cancellation As CancellationToken) As OutputDocument
         cancellation.ThrowIfCancellationRequested()
         Dim input = model.Input, fit = model.Fit, options = input.Options.FirstEvent
         Dim map = options.StatusMap
@@ -56,7 +69,7 @@ Friend NotInheritable Class FineGrayReport
                 "fine-gray." & fit.Status.ToString(), fit.Reason, "fit"))
             Return New OutputDocument(artifacts)
         End If
-        Dim summary(21, 1) As Object
+        Dim summary(24, 1) As Object
         Row(summary, 0, "Measure", "Value")
         Row(summary, 1, "Selected records", input.Rows.Count + input.Exclusions.Count)
         Row(summary, 2, "Fitted subjects", input.Rows.Count)
@@ -73,12 +86,17 @@ Friend NotInheritable Class FineGrayReport
         Row(summary, 13, "Effective information rank", fit.Rank.Value)
         Row(summary, 14, "Log pseudo-likelihood", fit.LogLikelihood.Value)
         Row(summary, 15, "Null log pseudo-likelihood", fit.NullLogLikelihood.Value)
-        Row(summary, 16, "Coefficient inference", "Unsupported")
+        Row(summary, 16, "Coefficient inference", fit.CovarianceReason)
         Row(summary, 17, "Prediction uncertainty", "Unsupported")
         Row(summary, 18, "Covariate design", input.Design.NormalizedFormula)
         Row(summary, 19, "Baseline", "Cumulative subdistribution hazard at the zero covariate design.")
-        Row(summary, 20, "Cumulative incidence is right-continuous. Values beyond observed follow-up are unavailable.")
-        Row(summary, 21, "Censoring groups change the censoring distribution while sharing coefficients and the baseline.")
+        Row(summary, 20, "Coefficient confidence level (%)", confidence * 100)
+        Row(summary, 21, "Baseline uncertainty", "Unsupported")
+        If fit.CoefficientInferenceAvailable AndAlso (input.Rows.Count < 50 OrElse fit.Baseline.Sum(Function(block) block.Events) < 10 * fit.Coefficients.Count) Then
+            Row(summary, 22, "Small-sample caution", "Wald inference uses a large-sample approximation and may be unreliable with few subjects or target events.")
+        End If
+        Row(summary, 23, "Cumulative incidence is right-continuous. Values beyond observed follow-up are unavailable.")
+        Row(summary, 24, "Censoring groups change the censoring distribution while sharing coefficients and the baseline.")
         artifacts.Add(Table("fine-gray-summary", "Fine–Gray subdistribution-hazard regression", summary, footerRows:=2))
 
         Dim statusCounts(map.Causes.Count) As Integer
@@ -122,12 +140,50 @@ Friend NotInheritable Class FineGrayReport
             Next
             artifacts.Add(Table("fine-gray-factor-levels", "Fitted treatment contrasts", levels))
         End If
-        Dim estimates(fit.Coefficients.Count, 2) As Object
-        Row(estimates, 0, "Covariate", "Coefficient", "Subdistribution hazard ratio")
+        Dim covariance = fit.CopyCoefficientCovariance()
+        Dim estimates(fit.Coefficients.Count, If(covariance Is Nothing, 2, 10)) As Object
+        If covariance Is Nothing Then
+            Row(estimates, 0, "Covariate", "Coefficient", "Subdistribution hazard ratio")
+        Else
+            Row(estimates, 0, "Covariate", "Coefficient", "Subdistribution hazard ratio", "SE(beta)", "Wald z", "Two-sided p",
+                "Beta lower", "Beta upper", "sHR lower", "sHR upper", "Inference availability")
+        End If
+        Dim critical = -distributions.NormSInv((1 - confidence) / 2)
         For i = 0 To fit.Coefficients.Count - 1
-            Row(estimates, i + 1, input.Design.PredictorNames(i), fit.Coefficients(i), fit.HazardRatios(i))
+            Dim name = input.Design.PredictorNames(i), beta = fit.Coefficients(i), ratio = fit.HazardRatios(i)
+            If covariance Is Nothing Then
+                Row(estimates, i + 1, name, beta, ratio)
+                Continue For
+            End If
+            Dim se = Math.Sqrt(covariance(i, i)), z = beta / se
+            Dim tail = CoefficientTwoSidedTail(z)
+            Dim lower = beta - critical * se, upper = beta + critical * se
+            Dim ratioLower = Math.Exp(lower), ratioUpper = Math.Exp(upper)
+            Dim available = tail > 0 AndAlso IsFinite(lower) AndAlso IsFinite(upper) AndAlso ratioLower > 0 AndAlso IsFinite(ratioUpper)
+            Row(estimates, i + 1, name, beta, ratio, se, FiniteCell(z), If(tail > 0, CObj(tail), Nothing),
+                FiniteCell(lower), FiniteCell(upper), If(ratioLower > 0, FiniteCell(ratioLower), Nothing), FiniteCell(ratioUpper),
+                If(available, "Available", "Blank results are outside numeric range"))
         Next
-        artifacts.Add(Table("fine-gray-coefficients", "Fixed effects and subdistribution hazard ratios", estimates))
+        Dim probabilities As New List(Of ResultTableCellAddress)
+        If covariance IsNot Nothing Then
+            For estimateRow As Integer = 1 To estimates.GetUpperBound(0)
+                If estimates(estimateRow, 5) IsNot Nothing Then probabilities.Add(New ResultTableCellAddress(estimateRow, 5))
+            Next
+        End If
+        artifacts.Add(Table("fine-gray-coefficients", "Fixed effects and subdistribution hazard ratios", estimates,
+                            pvalueCells:=probabilities))
+        If covariance IsNot Nothing Then
+            Dim matrix(fit.Coefficients.Count, fit.Coefficients.Count) As Object
+            matrix(0, 0) = "Covariate"
+            For i = 0 To fit.Coefficients.Count - 1
+                matrix(0, i + 1) = input.Design.PredictorNames(i)
+                matrix(i + 1, 0) = input.Design.PredictorNames(i)
+                For j = 0 To fit.Coefficients.Count - 1
+                    matrix(i + 1, j + 1) = covariance(i, j)
+                Next
+            Next
+            artifacts.Add(Table("fine-gray-coefficient-covariance", "Coefficient covariance in original design units", matrix))
+        End If
         Dim baseline(fit.Baseline.Count, BaselineWidth - 1) As Object
         Row(baseline, 0, "Target time", "Ordinarily at risk", "Target failures", "Weighted relative-hazard denominator",
             "Baseline jump", "Cumulative baseline hazard", "Log pseudo-likelihood contribution")
@@ -168,8 +224,31 @@ Friend NotInheritable Class FineGrayReport
         Return If(value.HasValue, CObj(value.Value), Nothing)
     End Function
 
-    Private Shared Function Table(id As String, caption As String, values As Object(,), Optional footerRows As Integer = 0) As OutputTableArtifact
-        Return New OutputTableArtifact(id, New ResultTableOutputModel(values, headerTopRows:=1, headerLeftColumns:=1, footerRows:=footerRows), caption)
+    Private Shared Function IsFinite(value As Double) As Boolean
+        Return Not Double.IsNaN(value) AndAlso Not Double.IsInfinity(value)
+    End Function
+
+    Private Shared Function FiniteCell(value As Double) As Object
+        Return If(IsFinite(value), CObj(value), Nothing)
+    End Function
+
+    Private Shared Function CoefficientTwoSidedTail(z As Double) As Double
+        Dim probability = distributions.Erfc(Math.Abs(z) / Math.Sqrt(2))
+        If probability > 0 OrElse Math.Abs(z) < 35 OrElse Not IsFinite(z) Then Return probability
+        ' Recover subnormal tails if Erfc's implementation has a normal-range cutoff.
+        Dim x = (z / 2) * z
+        Dim term = 1.0, sum = 1.0
+        For i = 1 To 8
+            term *= -(i - 0.5) / x
+            sum += term
+        Next
+        Return Math.Exp(700 - x - 0.5 * (Math.Log(Math.PI) + Math.Log(x)) + Math.Log(sum)) * Math.Exp(-700)
+    End Function
+
+    Private Shared Function Table(id As String, caption As String, values As Object(,), Optional footerRows As Integer = 0,
+                                  Optional pvalueCells As IEnumerable(Of ResultTableCellAddress) = Nothing) As OutputTableArtifact
+        Return New OutputTableArtifact(id, New ResultTableOutputModel(values, headerTopRows:=1, headerLeftColumns:=1,
+                                                                    footerRows:=footerRows, pvalueCells:=pvalueCells), caption)
     End Function
 
     Private Shared Sub Row(matrix As Object(,), index As Integer, ParamArray values As Object())

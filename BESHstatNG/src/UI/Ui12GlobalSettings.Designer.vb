@@ -34,6 +34,13 @@ Partial Class Ui12GlobalSettings
         Me.cbPvalueSmallValueDisplay = New System.Windows.Forms.ComboBox()
         Me.lblPvalueSmallValueDisplay = New System.Windows.Forms.Label()
         Me.ckPvalueUpperBound = New System.Windows.Forms.CheckBox()
+        Me.CellLimits = New System.Windows.Forms.GroupBox()
+        Me.InputLimitLabel = New System.Windows.Forms.Label()
+        Me.OutputLimitLabel = New System.Windows.Forms.Label()
+        Me.InputLimit = New System.Windows.Forms.TextBox()
+        Me.OutputLimit = New System.Windows.Forms.TextBox()
+        Me.ResetLimits = New System.Windows.Forms.Button()
+        Me.CancelOptions = New System.Windows.Forms.Button()
         CType(Me.spinBtnPvalueDP, System.ComponentModel.ISupportInitialize).BeginInit()
         CType(Me.spinBtnAlpha, System.ComponentModel.ISupportInitialize).BeginInit()
         Me.SuspendLayout()
@@ -50,10 +57,10 @@ Partial Class Ui12GlobalSettings
         '
         'btnOK
         '
-        Me.btnOK.Location = New System.Drawing.Point(403, 188)
+        Me.btnOK.Location = New System.Drawing.Point(403, 302)
         Me.btnOK.Name = "btnOK"
         Me.btnOK.Size = New System.Drawing.Size(75, 23)
-        Me.btnOK.TabIndex = 1
+        Me.btnOK.TabIndex = 22
         Me.btnOK.Text = "Save"
         Me.btnOK.UseVisualStyleBackColor = True
         '
@@ -102,10 +109,10 @@ Partial Class Ui12GlobalSettings
         '
         'btnHelp
         '
-        Me.btnHelp.Location = New System.Drawing.Point(322, 188)
+        Me.btnHelp.Location = New System.Drawing.Point(241, 302)
         Me.btnHelp.Name = "btnHelp"
         Me.btnHelp.Size = New System.Drawing.Size(75, 23)
-        Me.btnHelp.TabIndex = 11
+        Me.btnHelp.TabIndex = 20
         Me.btnHelp.Text = "Help"
         Me.btnHelp.UseVisualStyleBackColor = True
         '
@@ -152,11 +159,67 @@ Partial Class Ui12GlobalSettings
         Me.ckPvalueUpperBound.Text = "Use > threshold for p-values close to 1"
         Me.ckPvalueUpperBound.UseVisualStyleBackColor = True
         '
+        'Cell limits
+        '
+        Me.CellLimits.Controls.Add(Me.InputLimitLabel)
+        Me.CellLimits.Controls.Add(Me.InputLimit)
+        Me.CellLimits.Controls.Add(Me.OutputLimitLabel)
+        Me.CellLimits.Controls.Add(Me.OutputLimit)
+        Me.CellLimits.Controls.Add(Me.ResetLimits)
+        Me.CellLimits.Location = New System.Drawing.Point(16, 188)
+        Me.CellLimits.Name = "CellLimits"
+        Me.CellLimits.Size = New System.Drawing.Size(462, 108)
+        Me.CellLimits.TabIndex = 19
+        Me.CellLimits.TabStop = False
+        Me.CellLimits.Text = "Cell limits"
+
+        Me.InputLimitLabel.Location = New System.Drawing.Point(12, 24)
+        Me.InputLimitLabel.Name = "InputLimitLabel"
+        Me.InputLimitLabel.Size = New System.Drawing.Size(228, 22)
+        Me.InputLimitLabel.TabIndex = 0
+        Me.InputLimitLabel.Text = "Input — maximum cells to read"
+        Me.InputLimit.Location = New System.Drawing.Point(247, 21)
+        Me.InputLimit.Name = "InputLimit"
+        Me.InputLimit.Size = New System.Drawing.Size(199, 22)
+        Me.InputLimit.TabIndex = 1
+        Me.InputLimit.AccessibleName = "Input — maximum cells to read"
+        Me.InputLimit.AccessibleDescription = "Enter Unlimited or a positive whole number. Default is Unlimited."
+
+        Me.OutputLimitLabel.Location = New System.Drawing.Point(12, 51)
+        Me.OutputLimitLabel.Name = "OutputLimitLabel"
+        Me.OutputLimitLabel.Size = New System.Drawing.Size(228, 22)
+        Me.OutputLimitLabel.TabIndex = 2
+        Me.OutputLimitLabel.Text = "Output — maximum cells to write"
+        Me.OutputLimit.Location = New System.Drawing.Point(247, 48)
+        Me.OutputLimit.Name = "OutputLimit"
+        Me.OutputLimit.Size = New System.Drawing.Size(199, 22)
+        Me.OutputLimit.TabIndex = 3
+        Me.OutputLimit.AccessibleName = "Output — maximum cells to write"
+        Me.OutputLimit.AccessibleDescription = "Enter Unlimited or a positive whole number. The default is Unlimited."
+
+        Me.ResetLimits.Location = New System.Drawing.Point(247, 76)
+        Me.ResetLimits.Name = "ResetLimits"
+        Me.ResetLimits.Size = New System.Drawing.Size(199, 24)
+        Me.ResetLimits.TabIndex = 4
+        Me.ResetLimits.Text = "Restore default cell limits"
+        Me.ResetLimits.UseVisualStyleBackColor = True
+
+        Me.CancelOptions.DialogResult = System.Windows.Forms.DialogResult.Cancel
+        Me.CancelOptions.Location = New System.Drawing.Point(322, 302)
+        Me.CancelOptions.Name = "CancelOptions"
+        Me.CancelOptions.Size = New System.Drawing.Size(75, 23)
+        Me.CancelOptions.TabIndex = 21
+        Me.CancelOptions.Text = "Cancel"
+        Me.CancelOptions.UseVisualStyleBackColor = True
+        '
         'Ui12GlobalSettings
         '
         Me.AutoScaleDimensions = New System.Drawing.SizeF(8.0!, 16.0!)
         Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font
-        Me.ClientSize = New System.Drawing.Size(494, 218)
+        Me.CancelButton = Me.CancelOptions
+        Me.ClientSize = New System.Drawing.Size(494, 334)
+        Me.Controls.Add(Me.CellLimits)
+        Me.Controls.Add(Me.CancelOptions)
         Me.Controls.Add(Me.ckPvalueUpperBound)
         Me.Controls.Add(Me.cbPvalueSmallValueDisplay)
         Me.Controls.Add(Me.lblPvalueSmallValueDisplay)
@@ -170,8 +233,8 @@ Partial Class Ui12GlobalSettings
         Me.Controls.Add(Me.btnOK)
         Me.Controls.Add(Me.ckLogging)
         Me.MaximizeBox = False
-        Me.MaximumSize = New System.Drawing.Size(512, 265)
-        Me.MinimumSize = New System.Drawing.Size(512, 265)
+        Me.MaximumSize = New System.Drawing.Size(512, 381)
+        Me.MinimumSize = New System.Drawing.Size(512, 381)
         Me.Name = "Ui12GlobalSettings"
         Me.ShowIcon = False
         Me.Text = "Global Settings"
@@ -194,4 +257,11 @@ Partial Class Ui12GlobalSettings
     Friend WithEvents cbPvalueSmallValueDisplay As Windows.Forms.ComboBox
     Friend WithEvents lblPvalueSmallValueDisplay As Windows.Forms.Label
     Friend WithEvents ckPvalueUpperBound As Windows.Forms.CheckBox
+    Friend WithEvents CellLimits As Windows.Forms.GroupBox
+    Friend WithEvents InputLimitLabel As Windows.Forms.Label
+    Friend WithEvents OutputLimitLabel As Windows.Forms.Label
+    Friend WithEvents InputLimit As Windows.Forms.TextBox
+    Friend WithEvents OutputLimit As Windows.Forms.TextBox
+    Friend WithEvents ResetLimits As Windows.Forms.Button
+    Friend WithEvents CancelOptions As Windows.Forms.Button
 End Class

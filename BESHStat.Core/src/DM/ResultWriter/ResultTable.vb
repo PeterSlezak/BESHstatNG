@@ -685,16 +685,7 @@ Public Class ProcessListofResultTables
     ''' </para>
     ''' </remarks>
     Public Sub writeToSheet(w As ResultTableWriterBase, Optional bDefaultBlankRowSep As Boolean = False)
-        Dim i As Integer = -1
-        For Each tb In Me.inList
-            If Me.pSep IsNot Nothing Then
-                If i >= 0 Then w.write(Me.pSep(i))
-            ElseIf bDefaultBlankRowSep And i > -1 Then
-                w.shiftRowPointer()
-            End If
-            w.write(tb)
-            i += 1
-        Next
+        w.WriteReport(Me.inList, Me.pSep, bDefaultBlankRowSep)
     End Sub
 
 End Class

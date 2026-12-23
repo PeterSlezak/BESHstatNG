@@ -35,7 +35,15 @@ Public Class MultivariateControlChartProjectionAdapterTests
         Dim writer = Calls(owner.GetMethod("WriteResultsToNewWorkbook", BindingFlags.Instance Or BindingFlags.NonPublic))
         Assert.AreEqual(1, writer.Where(Function(m) m.DeclaringType = GetType(SpcMultivariateReportProjection) AndAlso m.IsConstructor).Count())
         Assert.IsTrue(writer.Any(Function(m) m.DeclaringType = GetType(SpcMultivariateChartPayload) AndAlso m.Name = "ProjectSeries"))
-        Assert.IsTrue(writer.Any(Function(m) m.DeclaringType = GetType(BESHStatNG.graphics.SpcControlChartExcel) AndAlso m.Name = "AddCharts" AndAlso m.GetParameters().Length = 4))
+        Assert.IsTrue(writer.Any(Function(m) m.DeclaringType = GetType(WorksheetReportSession) AndAlso m.Name = "PublishWorkbook"))
+        Assert.IsFalse(writer.Any(Function(m) m.Name = "AddCharts" OrElse m.Name = "CreateResultWorkbook"))
+        Dim callbacks = owner.GetNestedTypes(BindingFlags.NonPublic).
+            SelectMany(Function(item) item.GetMethods(BindingFlags.NonPublic Or BindingFlags.Public Or BindingFlags.Instance Or BindingFlags.DeclaredOnly)).
+            Where(Function(item) item.GetMethodBody() IsNot Nothing).
+            SelectMany(Function(item) Calls(item)).
+            Where(Function(item) item.DeclaringType = GetType(BESHStatNG.graphics.SpcControlChartExcel) AndAlso
+                item.Name = "AddCharts" AndAlso item.GetParameters().Length = 5).ToArray()
+        Assert.AreEqual(1, callbacks.Length)
         Dim chart = Calls(owner.GetMethod("BuildChartRenderingResult", BindingFlags.Instance Or BindingFlags.NonPublic))
         Assert.IsTrue(chart.Any(Function(m) m.DeclaringType = GetType(SpcMultivariateChartProjectionPolicy) AndAlso m.Name = "Prepare"))
     End Sub

@@ -551,17 +551,37 @@ Public Class RefEditFormAcquisitionTests
         Else
             Assert.AreEqual(originalRows, planning.RowCount)
             Assert.AreEqual(selected.StartRow, planning.StartRow)
-            Assert.ThrowsException(Of SpreadsheetInputValidationException)(
-                Function() Ui22MultivariateControlCharts.AcquireHistoricalValues(planning,
-                    Function()
-                        finds += 1
-                        Return 7
-                    End Function,
-                    Function(reference)
-                        reads += 1
-                        Return Nothing
-                    End Function, Nothing))
-            Assert.AreEqual(0, finds) : Assert.AreEqual(0, reads)
+            Dim coveredRows = 0
+            Dim maximumRowsPerRead = InputSizeLimits.NativeWorksheet.MaxChunkCells \ 2
+            Dim acquired = Ui22MultivariateControlCharts.AcquireHistoricalValues(planning,
+                Function()
+                    finds += 1
+                    Return 7
+                End Function,
+                Function(reference)
+                    reads += 1
+                    Dim expectedStart = selected.StartRow + coveredRows
+                    Dim expectedRows = Math.Min(maximumRowsPerRead, originalRows - coveredRows)
+                    Assert.AreEqual($"B{expectedStart}:C{expectedStart + expectedRows - 1}", reference.Address)
+                    Assert.AreEqual(expectedRows, reference.RowCount)
+                    Assert.AreEqual(2, reference.ColumnCount)
+                    Assert.AreEqual("owner-selected-sheet", reference.WorksheetId)
+                    Assert.AreEqual("owner-selected-range", reference.SelectionId)
+                    Dim raw = DirectCast(Array.CreateInstance(GetType(Object), {expectedRows, 2}, {1, 1}), Object(,))
+                    For row = 1 To expectedRows
+                        raw(row, 1) = reference.StartRow + row - 1
+                        raw(row, 2) = (coveredRows + row) * 2
+                    Next
+                    coveredRows += expectedRows
+                    Return raw
+                End Function, Nothing)
+            Assert.AreEqual(originalRows, acquired.GetLength(0))
+            Assert.AreEqual(CDbl(selected.StartRow), acquired(0, 0))
+            Assert.AreEqual(CDbl(selected.StartRow + originalRows - 1), acquired(originalRows - 1, 0))
+            Assert.AreEqual(CDbl(originalRows * 2), acquired(originalRows - 1, 1))
+            Assert.AreEqual(0, finds)
+            Assert.AreEqual(originalRows, coveredRows)
+            Assert.AreEqual((originalRows + maximumRowsPerRead - 1) \ maximumRowsPerRead, reads)
         End If
         Assert.AreEqual(originalRows, selected.RowCount)
         Assert.AreEqual(originalAddress, selected.Address)

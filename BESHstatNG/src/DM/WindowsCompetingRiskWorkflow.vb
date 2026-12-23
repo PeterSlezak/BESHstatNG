@@ -8,6 +8,7 @@ Imports System.Windows.Forms
 Imports BESHStatNG.Core
 Imports BESHStatNG.Core.AppInfrastructure
 Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.AppInfrastructure
 Imports InteropExcel = Microsoft.Office.Interop.Excel
 
 Friend NotInheritable Class CompetingRiskStatusBinding
@@ -55,6 +56,15 @@ Friend NotInheritable Class CompetingRiskDestination
     Friend Property Inspect As Func(Of OutputRectangle, OutputTargetFacts)
     Friend Property SourceBounds As IEnumerable(Of OutputRectangle) = Array.Empty(Of OutputRectangle)()
     Friend Property WriterHost As ExcelDnaSharedOutputHost
+    Friend Property DescribeIdentities As Func(Of Tuple(Of String, String))
+    Friend Property InspectRetained As Func(Of WriteIntent, WriteInspection)
+    Friend Property InspectChartAreas As Action(Of IReadOnlyList(Of OutputRectangle))
+    Friend Property InspectWriterChartAreas As Action(Of ExcelDnaResultWriter, IReadOnlyList(Of OutputRectangle))
+    Friend Property MeasureChartArea As Func(Of OutputRectangle, Tuple(Of Double, Double))
+    Friend Property ResolveChartPosition As Func(Of System.Drawing.Rectangle, OutputRectangle)
+    Friend Property ResolveWriterChartPosition As Func(Of ExcelDnaResultWriter, System.Drawing.Rectangle, OutputRectangle)
+    Friend Property RenderCharts As Action(Of ExcelDnaResultWriter, IReadOnlyList(Of OutputRectangle), IReadOnlyList(Of CumulativeIncidencePlot), Action)
+    Friend Property MarkExtract As Func(Of ExcelDnaResultWriter, OutputRectangle, String, Boolean)
 End Class
 
 ''' <summary>The selected typed cells and the lease checks owned by a single form run.</summary>
@@ -65,6 +75,8 @@ Friend NotInheritable Class CompetingRiskCapture
     Friend Property WholeStatusColumn As Boolean
     Friend Property NativeRanges As InteropExcel.Range()
     Friend Property Verify As Action
+    Friend Property InputWarning As String
+    Friend Property ReadCells As Long
 End Class
 
 ''' <summary>Worksheet operations supplied by Excel or a simulated workbook before opening a form.</summary>
@@ -79,18 +91,24 @@ Friend NotInheritable Class CompetingRiskOutputLease
 
     Private ReadOnly _session As StatisticalOutputSession
     Private ReadOnly _destination As Func(Of CompetingRiskDestination)
+    Private ReadOnly _outputCells As Long?
+    Private ReadOnly _defaultAlpha As Double
 
     Friend Sub New(session As StatisticalOutputSession, destination As Func(Of CompetingRiskDestination))
         _session = session
         _destination = destination
+        Dim preferences = AppGlobals.GetCurrentSettings()
+        _outputCells = preferences.WorksheetOutputCells
+        _defaultAlpha = preferences.DefaultAlpha
     End Sub
 
     Friend Sub EnsureCurrent()
         _session.EnsureCurrent()
     End Sub
 
-    Friend Function Publish(document As OutputDocument) As String
-        Return WindowsCompetingRiskWorkflow.Write(document, _session, _destination)
+    Friend Function Publish(document As OutputDocument, Optional plots As IReadOnlyList(Of CumulativeIncidencePlot) = Nothing,
+                            Optional alpha As Double? = Nothing, Optional inputWarning As String = Nothing) As String
+        Return WindowsCompetingRiskWorkflow.Write(document, _session, _destination, plots, If(alpha, _defaultAlpha), _outputCells, inputWarning)
     End Function
 
     Public Sub Dispose() Implements IDisposable.Dispose
@@ -127,7 +145,9 @@ Friend NotInheritable Class WindowsCompetingRiskWorkflow
     End Sub
 
     Friend Shared Function Capture(ranges As InteropExcel.Range(), statusArea As Integer, token As CancellationToken,
-                                   Optional verifyExtent As Action = Nothing) As CompetingRiskCapture
+                                   Optional verifyExtent As Action = Nothing, Optional maximum As Long? = Nothing,
+                                   Optional allowEmpty As Boolean = False, Optional requiredAreas As Integer = Integer.MaxValue,
+                                   Optional runInput As WorksheetCellAllowance = Nothing) As CompetingRiskCapture
         If ranges.Any(Function(area) area Is Nothing OrElse area.Areas.Count <> 1) Then
             Throw New ArgumentException("Select one contiguous range for each input.")
         End If
@@ -147,29 +167,73 @@ Friend NotInheritable Class WindowsCompetingRiskWorkflow
                                If ExcelDnaDataImporter.LastOccupiedRow(area) <> last Then Throw New ArgumentException("Profile rows changed. Run again.")
                            End Sub
         End If
-        Dim data = ExcelDnaSharedApplicationAdapter.ToRangeSetData(effective, Limits, token)
+        Dim read As Long = 0
+        Dim warnings As New List(Of String)
+        Dim input = If(runInput, New WorksheetCellAllowance(If(maximum = 0L, 1L, maximum)))
+        If runInput Is Nothing AndAlso maximum = 0L Then input.Consume(1)
+        Dim replay = input.BeginAcquisition(), acquisition = input.BeginAcquisition()
+        Dim before = acquisition.Remaining
+        Dim data = CapturePrefix(effective, acquisition, token, allowEmpty, requiredAreas, warnings)
+        If before.HasValue Then read = before.Value - acquisition.Remaining.Value
+        If runInput IsNot Nothing Then
+            If Not Nullable.Equals(runInput.Maximum, AppGlobals.GetCurrentSettings().WorksheetInputCells) Then
+                Throw New ArgumentException("The worksheet Input limit changed. Select the original data and run again.")
+            End If
+            input.CommitAcquisition(acquisition)
+        End If
         Return New CompetingRiskCapture With {
             .Data = data, .Sheet = DirectCast(ranges(0).Worksheet, InteropExcel.Worksheet), .NativeRanges = ranges,
             .SheetIdentity = ExcelDnaOutputTargetAdapter.TargetIdentity(ranges(statusArea).Worksheet),
+            .InputWarning = String.Join(" ", warnings),
+            .ReadCells = read,
             .Verify = Sub()
                           token.ThrowIfCancellationRequested()
                           verifyExtent?.Invoke()
-                          Dim current = ExcelDnaSharedApplicationAdapter.ToRangeSetData(effective, Limits, token)
+                          If runInput IsNot Nothing AndAlso Not Nullable.Equals(runInput.Maximum, AppGlobals.GetCurrentSettings().WorksheetInputCells) Then
+                              Throw New ArgumentException("The worksheet Input limit changed. Select the original data and run again.")
+                          End If
+                          Dim current = CapturePrefix(effective, replay.BeginAcquisition(), token, allowEmpty, requiredAreas, New List(Of String))
                           If Not SameTraining(data, current) Then Throw New ArgumentException("The selected source cells changed. Run again.")
                       End Sub
         }
     End Function
 
+    Private Shared Function CapturePrefix(areas As InteropExcel.Range(), allowance As WorksheetCellAllowance, token As CancellationToken,
+                                          allowEmpty As Boolean, requiredAreas As Integer,
+                                          warnings As List(Of String)) As SpreadsheetRangeSetData
+        If Not allowance.Maximum.HasValue Then Return ExcelDnaSharedApplicationAdapter.ToRangeSetData(areas, Limits, token)
+        Dim prefix As IWorksheetInputPrefix = Nothing
+        Dim required = areas.Take(requiredAreas).ToArray()
+        Dim result = ExcelDnaSharedApplicationAdapter.ReadAlignedAcquisition(required, allowance, token, prefix, allowEmpty)
+        If prefix.WasTruncated Then warnings.Add(prefix.Describe("the selected ranges"))
+        Dim optionalAreas = areas.Skip(requiredAreas).ToArray()
+        If optionalAreas.Length = 0 Then Return result
+        Dim optionalResult = ExcelDnaSharedApplicationAdapter.ReadAlignedAcquisition(optionalAreas, allowance, token, prefix, allowEmpty:=True)
+        If prefix.WasTruncated Then warnings.Add(prefix.Describe("the comparison column"))
+        If optionalResult.Ranges.Count = 0 Then
+            For Each area In optionalAreas
+                Dim reference = ExcelDnaSharedApplicationAdapter.ToRangeReference(area)
+                result.Ranges.Add(New SpreadsheetRangeData With {.WorkbookId = reference.WorkbookId, .WorkbookName = reference.WorkbookName,
+                    .WorksheetId = reference.WorksheetId, .WorksheetName = reference.WorksheetName, .StartRow = reference.StartRow,
+                    .StartColumn = reference.StartColumn, .ColumnCount = reference.ColumnCount})
+            Next
+        Else
+            result.Ranges.AddRange(optionalResult.Ranges)
+        End If
+        Return result
+    End Function
+
     Friend Shared Function OpenOutput(training As CompetingRiskCapture, profiles As CompetingRiskCapture, kind As Integer,
-                                      address As String, book As InteropExcel.Workbook, current As Func(Of Boolean)) As CompetingRiskOutputLease
+                                      address As String, book As InteropExcel.Workbook, current As Func(Of Boolean),
+                                      Optional verifySource As Action = Nothing) As CompetingRiskOutputLease
         Dim ranges = If(profiles Is Nothing, training.NativeRanges, training.NativeRanges.Concat(profiles.NativeRanges).ToArray())
         Dim session = StatisticalOutputSession.Capture(training.Sheet, kind, address, book, current)
         Return New CompetingRiskOutputLease(session, Function()
             Return ResolveDestination(ranges, training.Sheet, kind, address, book,
-                Sub()
-                    training.Verify.Invoke()
-                    If profiles IsNot Nothing Then profiles.Verify.Invoke()
-                End Sub)
+                If(verifySource, Sub()
+                                     training.Verify.Invoke()
+                                     If profiles IsNot Nothing Then profiles.Verify.Invoke()
+                                 End Sub))
         End Function)
     End Function
 
@@ -295,6 +359,14 @@ Friend NotInheritable Class WindowsCompetingRiskWorkflow
         Return CompetingRiskApplicationService.Run(prepared.Data, display, token).Output
     End Function
 
+    Friend Shared Function ProjectAalenJohansen(source As SpreadsheetRangeSetData, options As CompetingRiskAnalysisOptions,
+                                                display As IEnumerable(Of SpreadsheetCellValue), gray As Boolean, plot As Boolean,
+                                                token As CancellationToken) As CompetingRiskAnalysisResult
+        Dim prepared = CompetingRiskPreparation.Prepare(source, options, cancellation:=token, limits:=Limits)
+        If Not prepared.Success Then Throw New SpreadsheetInputValidationException(prepared.Validation)
+        Return CompetingRiskApplicationService.Run(prepared.Data, display, gray, plot, token)
+    End Function
+
     Friend Shared Function FitFineGray(source As SpreadsheetRangeSetData, options As FineGrayInputOptions,
                                       token As CancellationToken, Optional progress As IProgressReporter = Nothing) As FineGrayFittedModel
         Dim prepared = FineGrayPreparation.Prepare(source, options, cancellation:=token, limits:=Limits)
@@ -309,34 +381,382 @@ Friend NotInheritable Class WindowsCompetingRiskWorkflow
     End Function
 
     Friend Shared Function Write(document As OutputDocument, session As StatisticalOutputSession,
-                                 resolve As Func(Of CompetingRiskDestination)) As String
+                                 resolve As Func(Of CompetingRiskDestination), Optional plots As IReadOnlyList(Of CumulativeIncidencePlot) = Nothing,
+                                 Optional alpha As Double? = Nothing, Optional outputCells As Long? = Nothing,
+                                 Optional inputWarning As String = Nothing,
+                                 Optional confirmProjection As Func(Of String, Boolean) = Nothing,
+                                 Optional box As graphics.BoxPlot = Nothing,
+                                 Optional friedman As FriedmanPreparation = Nothing,
+                                 Optional blankRowsBetweenTables As Integer = 1,
+                                 Optional agreement As AgreementPlotPayload = Nothing,
+                                 Optional drawings As IReadOnlyList(Of NativeWorksheetDrawing) = Nothing,
+                                 Optional observeWrite As Action(Of WriteResult) = Nothing) As String
+        document = WorksheetOutputPrefix.ExcelProbabilities(document)
         Dim fault = document.Artifacts.OfType(Of OutputDiagnosticArtifact)().
             FirstOrDefault(Function(item) item.Severity = OutputDiagnosticSeverity.Fault)
         If fault IsNot Nothing Then Return fault.Message
-        If Not document.Artifacts.OfType(Of OutputTableArtifact)().Any() Then Throw New ArgumentException("No completed competing-risk tables.")
+        Dim writesValues = document.Artifacts.OfType(Of OutputTableArtifact)().Any()
+        If Not writesValues AndAlso (drawings Is Nothing OrElse drawings.Count = 0) Then
+            Throw New ArgumentException("No completed worksheet results.")
+        End If
+        Dim remaining = WindowsWorksheetIo.Publication().Remaining
+        If remaining.HasValue Then outputCells = If(outputCells.HasValue, Math.Min(outputCells.Value, remaining.Value), remaining.Value)
         session.EnsureCurrent()
         Dim destination = resolve()
-        Dim bounds = ExcelDnaOutputTargetAdapter.Preflight(destination.Target, destination.Inspect(Nothing), document,
-            Array.Empty(Of ResultTableOutputModel)())
-        If destination.SourceBounds.Any(Function(area) area.Intersects(bounds)) Then
-            Throw New ArgumentException("The output overlaps an input range.")
+        Dim facts = destination.Inspect(Nothing)
+        Dim capabilities = HostCapabilityProfiles.WindowsExcelDna()
+        TargetPlanner.Create(destination.Target, capabilities, facts).EnsureSupported()
+        Dim prefix = WorksheetOutputPrefix.Create(document, destination.Target, If(writesValues, outputCells, Nothing),
+            New OutputLayoutOptions(blankRowsBetweenTables, facts.MaxRows, facts.MaxColumns))
+        Dim bounds = prefix.Layout.UsedBounds
+        For Each placement In prefix.Layout.Placements.Where(Function(block) block.IsPlaced)
+            If destination.SourceBounds.Any(Function(area) area.Intersects(placement.Bounds)) Then
+                Throw New ArgumentException("The output overlaps an input range.")
+            End If
+            TargetPlanner.Create(destination.Target, capabilities, destination.Inspect(placement.Bounds)).EnsureSupported()
+        Next
+        If prefix.Retained > 0 AndAlso (box IsNot Nothing OrElse friedman IsNot Nothing OrElse agreement IsNot Nothing) Then
+            Return WriteWithStatisticalCharts(document, session, destination, bounds, facts, prefix, outputCells, inputWarning,
+                                             alpha, box, friedman, agreement, confirmProjection, observeWrite)
         End If
-        TargetPlanner.Create(destination.Target, HostCapabilityProfiles.WindowsExcelDna(),
-            destination.Inspect(bounds)).EnsureSupported()
-        Return WritePrepared(document, session, destination.WriterHost).Message
+        Dim plannedDrawings As New List(Of Tuple(Of NativeWorksheetDrawing, OutputRectangle))
+        Dim drawingWarnings As New List(Of String)
+        Dim drawingRow = If(bounds Is Nothing, destination.Target.StartRow, bounds.EndRow + 2)
+        If drawings Is Nothing AndAlso prefix.Retained = 0 AndAlso (box IsNot Nothing OrElse agreement IsNot Nothing) Then
+            If agreement IsNot Nothing AndAlso agreement.Availability = AgreementPlotAvailability.Available Then
+                drawings = {New NativeWorksheetDrawing(agreement.Title, Sub(sheet, area, notice) AddPreparedPlot(agreement, sheet, area, notice))}
+            ElseIf box IsNot Nothing Then
+                drawings = {New NativeWorksheetDrawing("Box plot", AddressOf box.AddBoxPlotAt)}
+            End If
+        End If
+        If drawings IsNot Nothing Then
+            For Each request As NativeWorksheetDrawing In drawings
+                Try
+                    If request.Render Is Nothing OrElse Not String.IsNullOrEmpty(request.UnavailableReason) Then
+                        Throw New ArgumentException(If(request.UnavailableReason, "A fitted chart payload is unavailable."))
+                    End If
+                    Dim area As OutputRectangle
+                    If request.FixedPosition.HasValue Then
+                        area = destination.ResolveChartPosition.Invoke(request.FixedPosition.Value)
+                    Else
+                        Dim firstRow = If(request.RowOffset.HasValue, destination.Target.StartRow + request.RowOffset.Value, drawingRow)
+                        Dim firstColumn = If(request.BesideReport AndAlso bounds IsNot Nothing, bounds.EndColumn + 2, destination.Target.StartColumn)
+                        Dim endRow = firstRow + request.Rows - 1
+                        Dim endColumn = firstColumn + request.Columns - 1
+                        If endRow > facts.MaxRows OrElse endColumn > facts.MaxColumns Then Throw New ArgumentException("Insufficient worksheet space.")
+                        area = New OutputRectangle(firstRow, firstColumn, endRow, endColumn)
+                    End If
+                    If request.PointSize.HasValue Then CheckDrawingSize(request, destination.MeasureChartArea?.Invoke(area))
+                    If destination.SourceBounds.Any(Function(source) source.Intersects(area)) Then Throw New ArgumentException("The drawing area overlaps an input range.")
+                    destination.InspectChartAreas.Invoke({area})
+                    plannedDrawings.Add(Tuple.Create(request, area))
+                    If Not request.FixedPosition.HasValue Then drawingRow = area.EndRow + 2
+                Catch ex As Exception When TypeOf ex Is ArgumentException OrElse TypeOf ex Is InvalidOperationException
+                    drawingWarnings.Add(request.Name & " omitted. " & ex.Message.Replace("CIF chart", "chart"))
+                End Try
+            Next
+        End If
+        Dim chartAreas As OutputRectangle() = Nothing
+        Dim chartWarning As String = Nothing
+        If plots IsNot Nothing AndAlso plots.Count > 0 AndAlso bounds IsNot Nothing Then
+            Try
+                Dim proposed = graphics.CumulativeIncidencePlotExcel.Placement(bounds, plots.Count, facts)
+                If proposed.Any(Function(area) destination.SourceBounds.Any(Function(source) source.Intersects(area))) Then
+                    Throw New ArgumentException("The CIF chart placement overlaps an input range.")
+                End If
+                If destination.InspectChartAreas Is Nothing OrElse destination.InspectWriterChartAreas Is Nothing OrElse destination.RenderCharts Is Nothing Then
+                    Throw New ArgumentException("The destination does not support native CIF charts.")
+                End If
+                destination.InspectChartAreas.Invoke(proposed)
+                chartAreas = proposed
+            Catch ex As Exception When TypeOf ex Is ArgumentException OrElse TypeOf ex Is InvalidOperationException
+                If prefix.FirstOmittedTable Is Nothing Then Throw
+                chartWarning = "CIF charts omitted. " & ex.Message
+            End Try
+        End If
+        Dim outputNotice As String = Nothing
+        Dim extractPreview As String = Nothing
+        If prefix.FirstOmittedTable IsNot Nothing Then
+            extractPreview = $"Output will be truncated. The worksheet will receive {prefix.Retained} of {prefix.Requested} cells. " &
+                $"The first omission will be {prefix.FirstOmittedTable}, row {prefix.FirstOmittedRow}, column {prefix.FirstOmittedColumn}. " &
+                "Older results beyond the cutoff may remain."
+            outputNotice = $"Output truncated. Wrote {prefix.Retained} of {prefix.Requested} cells at the configured limit of {outputCells.Value}. " &
+                $"{prefix.Requested - prefix.Retained} cells were omitted. The first omitted position is {prefix.FirstOmittedTable}, " &
+                $"row {prefix.FirstOmittedRow}, column {prefix.FirstOmittedColumn}. Previous output beyond the cutoff may remain. " &
+                "Increase Output in Options to write the full report."
+        End If
+        If writesValues AndAlso extractPreview Is Nothing AndAlso destination.Target.Destination <> SpreadsheetOutputDestination.CurrentWorksheet Then
+            extractPreview = $"Write {prefix.Retained} cells to the proposed destination?"
+        End If
+        Dim drawingPreview = If(plannedDrawings.Count = 0, Nothing,
+            "Planned drawings: " & String.Join(", ", plannedDrawings.Select(Function(item) item.Item1.Name)) & ".")
+        Dim observed As WriteInspection = Nothing
+        If prefix.Retained > 0 AndAlso destination.InspectRetained IsNot Nothing Then
+            observed = destination.InspectRetained.Invoke(DescribeIntent(prefix.Layout, destination))
+        End If
+        If (extractPreview IsNot Nothing OrElse drawingPreview IsNot Nothing) AndAlso observed IsNot Nothing AndAlso observed.ConfirmationRequired Then
+            extractPreview = JoinNotices(extractPreview, "The retained output contains cells with data.")
+        End If
+        If confirmProjection IsNot Nothing AndAlso (extractPreview IsNot Nothing OrElse drawingPreview IsNot Nothing OrElse
+            drawingWarnings.Count > 0) AndAlso
+            Not confirmProjection.Invoke(JoinNotices(inputWarning, extractPreview, chartWarning, drawingPreview, JoinNotices(drawingWarnings.ToArray()))) Then
+            If observeWrite IsNot Nothing Then
+                observeWrite(New WriteResult(OutputWriteState.CancelledByUser, WriteCodes.Cancelled,
+                    "Output cancelled. No worksheet changes were made.", DescribeIntent(prefix.Layout, destination), False,
+                    confirmationRequired:=True, overwriteApproved:=False))
+            End If
+            Return JoinNotices(inputWarning, "Output cancelled. No worksheet changes were made.")
+        End If
+        Dim inspectFootprint As Action(Of ExcelDnaResultWriter) = Nothing, recheckFootprint As Action = Nothing
+        If chartAreas IsNot Nothing OrElse plannedDrawings.Count > 0 Then
+            Dim inspected = If(chartAreas, Array.Empty(Of OutputRectangle)()).Concat(plannedDrawings.Select(Function(item) item.Item2)).ToArray()
+            inspectFootprint = Sub(writer) destination.InspectWriterChartAreas.Invoke(writer, inspected)
+            recheckFootprint = Sub() destination.InspectChartAreas.Invoke(inspected)
+        End If
+        If prefix.Retained = 0 Then
+            If observeWrite IsNot Nothing Then
+                observeWrite(New WriteResult(OutputWriteState.Completed, WriteCodes.Completed,
+                    "No worksheet values were retained.", DescribeIntent(prefix.Layout, destination), False))
+            End If
+            If plannedDrawings.Count = 0 Then Return JoinNotices(inputWarning, outputNotice, JoinNotices(drawingWarnings.ToArray()))
+            session.EnsureCurrent()
+            destination.WriterHost.Revalidate.Invoke()
+            recheckFootprint?.Invoke()
+            session.FreezeInput()
+            Dim drawingWriter = session.AcquireWriter()
+            inspectFootprint?.Invoke(drawingWriter)
+            Dim drawingNotice = JoinNotices(inputWarning, outputNotice, JoinNotices(drawingWarnings.ToArray()))
+            Return RenderDrawings(session, destination, plannedDrawings, drawingNotice)
+        End If
+        Dim checked = WritePrepared(document, session, destination.WriterHost, inspectFootprint, alpha, outputCells,
+            destination, prefix.Layout, recheckFootprint, observed)
+        observeWrite?.Invoke(checked)
+        If checked.State <> OutputWriteState.Completed Then Return JoinNotices(inputWarning, checked.Message)
+        Dim notices = JoinNotices(inputWarning, outputNotice, chartWarning, JoinNotices(drawingWarnings.ToArray()))
+        notices = RenderDrawings(session, destination, plannedDrawings, notices)
+        Dim inputDisclosure = PersistDisclosure(session, destination, bounds, notices)
+        If chartAreas Is Nothing Then Return JoinNotices(WithOutputWarnings(checked, document), inputDisclosure)
+        Try
+            session.EnsureCurrent()
+            Dim writer = session.AcquireWriter()
+            destination.InspectWriterChartAreas.Invoke(writer, chartAreas)
+            destination.RenderCharts.Invoke(writer, chartAreas, plots, AddressOf session.EnsureCurrent)
+            Return (WithOutputWarnings(checked, document) & " " & inputDisclosure).Trim()
+        Catch ex As Exception
+            Return If(ex.Data.Contains("OwnedChartCleanupFailure"),
+                "Tables written. CIF chart rendering failed and chart cleanup could not be confirmed.",
+                "Tables written. CIF chart rendering did not complete.") & " " & inputDisclosure
+        End Try
     End Function
 
-    Private Shared Function ResolveDestination(sources As IEnumerable(Of InteropExcel.Range), sourceSheet As InteropExcel.Worksheet,
+    Private Shared Function RenderDrawings(session As StatisticalOutputSession, destination As CompetingRiskDestination,
+                                           drawings As IEnumerable(Of Tuple(Of NativeWorksheetDrawing, OutputRectangle)),
+                                           notices As String) As String
+        Dim plannedDrawings = drawings.ToArray()
+        If plannedDrawings.Length = 0 Then Return notices
+        session.EnsureCurrent()
+        Dim writer = session.AcquireWriter()
+        Dim ready As New List(Of Tuple(Of NativeWorksheetDrawing, OutputRectangle))
+        'Validate after the tables are formatted, before any owned shape can intersect another drawing's guard.
+        For Each planned In plannedDrawings
+            Try
+                session.EnsureCurrent()
+                Dim footprint = If(planned.Item1.FixedPosition.HasValue,
+                    destination.ResolveWriterChartPosition.Invoke(writer, planned.Item1.FixedPosition.Value), planned.Item2)
+                If destination.SourceBounds.Any(Function(area) area.Intersects(footprint)) Then
+                    Throw New ArgumentException("The drawing area overlaps an input range.")
+                End If
+                If planned.Item1.PointSize.HasValue Then
+                    Dim actual = DirectCast(writer.ws.Range(writer.ws.Cells(footprint.StartRow, footprint.StartColumn),
+                        writer.ws.Cells(footprint.EndRow, footprint.EndColumn)), InteropExcel.Range)
+                    CheckDrawingSize(planned.Item1, Tuple.Create(CDbl(actual.Width), CDbl(actual.Height)))
+                End If
+                destination.InspectWriterChartAreas.Invoke(writer, {footprint})
+                ready.Add(Tuple.Create(planned.Item1, footprint))
+            Catch ex As Exception When TypeOf ex Is ArgumentException OrElse TypeOf ex Is InvalidOperationException
+                notices = JoinNotices(notices, planned.Item1.Name & " omitted. " & ex.Message.Replace("CIF chart", "chart"))
+            End Try
+        Next
+        For Each planned In ready
+            Try
+                session.EnsureCurrent()
+                planned.Item1.Render(writer.ws, planned.Item2, notices)
+            Catch ex As Exception
+                Dim failure = planned.Item1.Name & " could not be created at its planned location."
+                Dim aggregate = TryCast(ex, AggregateException)
+                If ex.Data.Contains("OwnedChartCleanupFailure") OrElse
+                    (aggregate IsNot Nothing AndAlso aggregate.Flatten().InnerExceptions.Any(Function(item) item.Data.Contains("OwnedChartCleanupFailure"))) Then
+                    failure &= " Chart cleanup could not be confirmed."
+                End If
+                notices = JoinNotices(notices, failure)
+            End Try
+        Next
+        Return notices
+    End Function
+
+    Private Shared Sub CheckDrawingSize(drawing As NativeWorksheetDrawing, measured As Tuple(Of Double, Double))
+        If measured IsNot Nothing AndAlso
+            (measured.Item1 < drawing.PointSize.Value.Width OrElse measured.Item2 < drawing.PointSize.Value.Height) Then
+            Throw New ArgumentException("Unhide or widen destination rows and columns to fit the chart.")
+        End If
+    End Sub
+
+    Private Shared Function JoinNotices(ParamArray values As String()) As String
+        Return String.Join(Environment.NewLine, values.Where(Function(message) Not String.IsNullOrWhiteSpace(message)))
+    End Function
+
+    Private Shared Function WriteWithStatisticalCharts(document As OutputDocument, session As StatisticalOutputSession,
+                                          destination As CompetingRiskDestination, bounds As OutputRectangle, facts As OutputTargetFacts,
+                                          prefix As WorksheetOutputPrefix, maximum As Long?, input As String, alpha As Double?,
+                                          box As graphics.BoxPlot, friedman As FriedmanPreparation, agreement As AgreementPlotPayload,
+                                          confirm As Func(Of String, Boolean), observeWrite As Action(Of WriteResult)) As String
+        Dim areas As OutputRectangle() = Nothing
+        Dim omission As String = Nothing
+        Dim scenes As New List(Of FriedmanPlotScene)
+        Dim chartNames As New List(Of String)
+        If agreement IsNot Nothing Then
+            If agreement.Availability = AgreementPlotAvailability.Available Then
+                chartNames.Add(agreement.Title)
+            Else
+                omission = agreement.Reason
+            End If
+        End If
+        If friedman IsNot Nothing Then
+            If friedman.Options.CriticalDifference Then chartNames.Add("critical-difference diagram")
+            If friedman.Options.MeanRank Then chartNames.Add("mean-rank plot")
+            If friedman.Plots IsNot Nothing AndAlso friedman.Plots.NativeAvailable Then
+                If friedman.Options.CriticalDifference Then scenes.Add(FriedmanPlotScene.Build(friedman.Plots, False))
+                If friedman.Options.MeanRank Then scenes.Add(FriedmanPlotScene.Build(friedman.Plots, True))
+            Else
+                omission = String.Join(" and ", chartNames) & " unavailable. " & friedman.Plots?.NativeDiagnostic
+                chartNames.Clear()
+            End If
+        End If
+        If box IsNot Nothing Then chartNames.Add("box plot")
+        Dim requiredWidth As Double = 0, requiredHeight As Double = 0
+        If scenes.Count > 0 Then
+            requiredWidth = Math.Ceiling(Math.Max(If(box Is Nothing, 0, 720), scenes.Max(Function(scene) scene.Width)))
+            requiredHeight = scenes.Sum(Function(scene) Math.Ceiling(scene.Height) + 24) + If(box Is Nothing, 0, 440)
+        End If
+        Try
+            If chartNames.Count > 0 Then
+                Dim proposed = graphics.CumulativeIncidencePlotExcel.Placement(bounds, 1, facts)
+                If scenes.Count > 0 Then
+                    Dim anchor = proposed(0)
+                    Dim lastColumn = anchor.StartColumn + CInt(Math.Ceiling(requiredWidth / 42)) - 1
+                    Dim lastRow = anchor.StartRow + CInt(Math.Ceiling(requiredHeight / 14)) - 1
+                    If lastColumn > facts.MaxColumns OrElse lastRow > facts.MaxRows Then Throw New ArgumentException("The chart group exceeds the worksheet grid.")
+                    proposed(0) = New OutputRectangle(anchor.StartRow, anchor.StartColumn, lastRow, lastColumn)
+                End If
+                If proposed.Any(Function(area) destination.SourceBounds.Any(Function(source) source.Intersects(area))) Then
+                    Throw New ArgumentException("The inspected chart area overlaps a selected source.")
+                End If
+                destination.InspectChartAreas.Invoke(proposed)
+                Dim dimensions = destination.MeasureChartArea?.Invoke(proposed(0))
+                If dimensions IsNot Nothing AndAlso (dimensions.Item1 < requiredWidth OrElse dimensions.Item2 < requiredHeight) Then
+                    Throw New ArgumentException("Unhide or widen destination rows and columns to fit the chart group.")
+                End If
+                areas = proposed
+            End If
+        Catch ex As Exception When TypeOf ex Is ArgumentException OrElse TypeOf ex Is InvalidOperationException
+            omission = (omission & " The following drawings will be omitted: " & String.Join(", ", chartNames) &
+                ". " & ex.Message.Replace("CIF chart", "chart")).Trim()
+        End Try
+        Dim preview = If(prefix.FirstOmittedTable Is Nothing,
+            If(destination.Target.Destination = SpreadsheetOutputDestination.CurrentWorksheet, Nothing,
+               $"Write {prefix.Retained} cells to the proposed destination?"),
+            $"Output will be truncated. The worksheet will receive {prefix.Retained} of {prefix.Requested} cells. " &
+            $"The first omission will be {prefix.FirstOmittedTable}, row {prefix.FirstOmittedRow}, column {prefix.FirstOmittedColumn}. Older values beyond the cutoff may remain.")
+        Dim observed As WriteInspection = Nothing
+        If destination.InspectRetained IsNot Nothing Then observed = destination.InspectRetained.Invoke(DescribeIntent(prefix.Layout, destination))
+        If preview IsNot Nothing AndAlso observed IsNot Nothing AndAlso observed.ConfirmationRequired Then
+            preview = JoinNotices(preview, "The retained output contains cells with data.")
+        End If
+        If chartNames.Count > 0 AndAlso areas IsNot Nothing Then preview = JoinNotices(preview, "Planned drawings: " & String.Join(", ", chartNames) & ".")
+        If (preview IsNot Nothing OrElse omission IsNot Nothing) AndAlso
+            Not confirm(String.Join(Environment.NewLine, {input, preview, omission}.Where(Function(message) Not String.IsNullOrEmpty(message)))) Then
+            If observeWrite IsNot Nothing Then
+                observeWrite(New WriteResult(OutputWriteState.CancelledByUser, WriteCodes.Cancelled,
+                    "Output cancelled. No worksheet changes were made.", DescribeIntent(prefix.Layout, destination), False,
+                    confirmationRequired:=True, overwriteApproved:=False))
+            End If
+            Return JoinNotices(input, "Output cancelled. No worksheet changes were made.")
+        End If
+        Dim written = WritePrepared(document, session, destination.WriterHost, alpha:=alpha, outputCells:=maximum,
+                                    destination:=destination, plannedLayout:=prefix.Layout,
+                                    revalidateChartAreas:=Sub()
+                                                              If areas IsNot Nothing Then destination.InspectChartAreas.Invoke(areas)
+                                                          End Sub, expectedInspection:=observed)
+        observeWrite?.Invoke(written)
+        If written.State <> OutputWriteState.Completed Then Return JoinNotices(input, written.Message)
+        Dim output = If(prefix.FirstOmittedTable Is Nothing, Nothing,
+            $"Output truncated. Wrote {prefix.Retained} of {prefix.Requested} cells. The first omission is {prefix.FirstOmittedTable}, " &
+            $"row {prefix.FirstOmittedRow}, column {prefix.FirstOmittedColumn}. Older values beyond the cutoff may remain.")
+        Dim disclosure = String.Join(Environment.NewLine, {input, output, omission}.Where(Function(message) Not String.IsNullOrEmpty(message)))
+        If areas IsNot Nothing Then
+            Try
+                session.EnsureCurrent()
+                Dim writer = session.AcquireWriter()
+                destination.InspectWriterChartAreas.Invoke(writer, areas)
+                If agreement IsNot Nothing Then
+                    AddPreparedPlot(agreement, writer.ws, areas(0), disclosure)
+                ElseIf scenes.Count = 0 Then
+                    box.AddBoxPlotAt(writer.ws, areas(0), disclosure)
+                Else
+                    Dim area = writer.ws.Range(writer.ws.Cells(areas(0).StartRow, areas(0).StartColumn),
+                                               writer.ws.Cells(areas(0).EndRow, areas(0).EndColumn))
+                    If CDbl(area.Width) < requiredWidth OrElse CDbl(area.Height) < requiredHeight Then
+                        Throw New ArgumentException("The worksheet chart area is smaller than the planned drawings.")
+                    End If
+                    Dim surface As New FriedmanExcelSurface(writer.ws, box, disclosure)
+                    FriedmanPlotRenderer.Render(friedman, CDbl(area.Left), CDbl(area.Top), surface, box IsNot Nothing,
+                                                Function() Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Regression.IsCancellationRequested())
+                End If
+            Catch ex As Exception
+                disclosure &= Environment.NewLine & If(ex.Data.Contains("OwnedChartCleanupFailure"),
+                    "Tables written. Drawing failed and cleanup could not be confirmed.",
+                    "Tables written. These drawings could not be created at the inspected location: " & String.Join(", ", chartNames) &
+                    ". Choose another destination to retry.")
+            End Try
+        End If
+        Return WithOutputWarnings(written, document) & " " & PersistDisclosure(session, destination, bounds, disclosure.Trim())
+    End Function
+
+    Private Shared Function PersistDisclosure(session As StatisticalOutputSession, destination As CompetingRiskDestination,
+                                              bounds As OutputRectangle, warning As String) As String
+        If String.IsNullOrWhiteSpace(warning) Then Return String.Empty
+        If destination.MarkExtract IsNot Nothing Then
+            Try
+                session.EnsureCurrent()
+                If destination.MarkExtract.Invoke(session.AcquireWriter(), bounds, warning) Then Return warning
+            Catch ex As Exception
+                ' The verified values are already published. A note failure does not invalidate them.
+            End Try
+        End If
+        Return warning & " A worksheet note could not be added. Keep this warning with the result."
+    End Function
+
+    Private Shared Function WithOutputWarnings(result As WriteResult, document As OutputDocument) As String
+        If result.State <> OutputWriteState.Completed Then Return result.Message
+        Dim warnings = document.Artifacts.OfType(Of OutputDiagnosticArtifact)().
+            Where(Function(item) item.Id = "fine-gray-observed-plot-unavailable" OrElse
+                  item.Id = WorksheetOutputPrefix.UnrepresentableTailDiagnostic).Select(Function(item) item.Message)
+        Return String.Join(" ", {result.Message}.Concat(warnings))
+    End Function
+
+    Friend Shared Function ResolveDestination(sources As IEnumerable(Of InteropExcel.Range), sourceSheet As InteropExcel.Worksheet,
                                                kind As Integer, outputAddress As String, outputBook As InteropExcel.Workbook,
-                                               revalidate As Action) As CompetingRiskDestination
+                                               revalidate As Action,
+                                               Optional newWorksheetBook As InteropExcel.Workbook = Nothing) As CompetingRiskDestination
         Dim destination = If(kind = 0, SpreadsheetOutputDestination.CurrentWorksheet,
             If(kind = 1, SpreadsheetOutputDestination.NewWorksheet, SpreadsheetOutputDestination.NewWorkbook))
-        Dim target As New SpreadsheetOutputTarget With {.Destination = destination, .StartRow = 1, .StartColumn = 1}
+        Dim target As New SpreadsheetOutputTarget With {.Destination = destination, .WorksheetName = "Output", .StartRow = 1, .StartColumn = 1}
         Dim sheet As InteropExcel.Worksheet = Nothing
-        Dim book = If(kind = 0, outputBook, DirectCast(sourceSheet.Parent, InteropExcel.Workbook))
+        Dim book = If(kind = 0, outputBook,
+            If(newWorksheetBook, If(kind = 1 AndAlso sourceSheet IsNot Nothing, DirectCast(sourceSheet.Parent, InteropExcel.Workbook), Nothing)))
         If kind = 0 Then
             sheet = WorksheetFromRefAdress(outputAddress, book)
-            Dim anchor = sheet.Range(outputAddress)
+            Dim anchor = sheet.Range(SpreadsheetRangeAddress.Parse(outputAddress).Address)
             target.WorksheetName = sheet.Name
             target.StartRow = anchor.Row
             target.StartColumn = anchor.Column
@@ -365,37 +785,138 @@ Friend NotInheritable Class WindowsCompetingRiskWorkflow
         }
         Return New CompetingRiskDestination With {
             .Target = target, .SourceBounds = occupiedByInput, .WriterHost = host,
-            .Inspect = Function(bounds) ExcelDnaOutputTargetAdapter.Inspect(book, sheet, destination, bounds)
+            .Inspect = Function(bounds) ExcelDnaOutputTargetAdapter.Inspect(book, sheet, destination, bounds),
+            .DescribeIdentities = Function() Tuple.Create(If(destination = SpreadsheetOutputDestination.NewWorkbook, Nothing,
+                ExcelDnaOutputTargetAdapter.TargetIdentity(book)), If(sheet Is Nothing, Nothing, ExcelDnaOutputTargetAdapter.TargetIdentity(sheet))),
+            .InspectRetained = Function(intent)
+                                   If sheet IsNot Nothing Then Return ExcelDnaOutputTargetAdapter.InspectWrite(intent, book, sheet)
+                                   TargetPlanner.Create(target, HostCapabilityProfiles.WindowsExcelDna(),
+                                       ExcelDnaOutputTargetAdapter.Inspect(book, Nothing, destination)).EnsureSupported()
+                                   Return New WriteInspection(intent, OutputOccupancy.Empty, "proposed-destination", Nothing)
+                               End Function,
+            .InspectChartAreas = Sub(areas)
+                                     If sheet IsNot Nothing Then graphics.CumulativeIncidencePlotExcel.Inspect(sheet, areas)
+                                 End Sub,
+            .InspectWriterChartAreas = Sub(writer, areas) graphics.CumulativeIncidencePlotExcel.Inspect(writer.ws, areas),
+            .ResolveChartPosition = Function(points) DrawingRange(sheet, points),
+            .ResolveWriterChartPosition = Function(writer, points) DrawingRange(writer.ws, points),
+            .MeasureChartArea = Function(bounds)
+                                    If sheet Is Nothing Then Return Nothing
+                                    Dim range = sheet.Range(sheet.Cells(bounds.StartRow, bounds.StartColumn),
+                                                            sheet.Cells(bounds.EndRow, bounds.EndColumn))
+                                    Return Tuple.Create(CDbl(range.Width), CDbl(range.Height))
+                                End Function,
+            .RenderCharts = Sub(writer, areas, plots, checkpoint) graphics.CumulativeIncidencePlotExcel.Render(writer.ws, areas, plots, checkpoint),
+            .MarkExtract = Function(writer, bounds, warning)
+                               Dim cell = DirectCast(writer.ws.Cells(bounds.StartRow, bounds.StartColumn), InteropExcel.Range)
+                               If cell.Comment IsNot Nothing Then Return False
+                               Return cell.AddComment(warning) IsNot Nothing
+                           End Function
         }
     End Function
 
+    Friend Shared Function DrawingRange(sheet As InteropExcel.Worksheet, points As System.Drawing.Rectangle) As OutputRectangle
+        If sheet Is Nothing Then
+            'Use a conservative grid footprint for proposed worksheet coordinates.
+            'The newly owned target supplies its actual row and column sizes before rendering.
+            If points.Left < 0 OrElse points.Top < 0 OrElse points.Width < 1 OrElse points.Height < 1 Then
+                Throw New ArgumentException("The proposed drawing bounds are invalid.")
+            End If
+            Dim firstRow = 1 + CInt(Math.Floor(points.Top / 12.0R))
+            Dim firstColumn = 1 + CInt(Math.Floor(points.Left / 42.0R))
+            Dim lastRow = CInt(Math.Ceiling((CDbl(points.Top) + points.Height) / 12.0R))
+            Dim lastColumn = CInt(Math.Ceiling((CDbl(points.Left) + points.Width) / 42.0R))
+            If lastRow > SpreadsheetRangeAddress.ExcelMaxRows OrElse lastColumn > SpreadsheetRangeAddress.ExcelMaxColumns Then
+                Throw New ArgumentException("The proposed drawing exceeds the worksheet grid.")
+            End If
+            Return New OutputRectangle(firstRow, firstColumn, lastRow, lastColumn)
+        End If
+        Dim rows As Func(Of Integer, Double) = Function(index) CDbl(DirectCast(sheet.Cells(index, 1), InteropExcel.Range).Top)
+        Dim columns As Func(Of Integer, Double) = Function(index) CDbl(DirectCast(sheet.Cells(1, index), InteropExcel.Range).Left)
+        Return New OutputRectangle(LocateDrawingCoordinate(rows, sheet.Rows.Count, points.Top),
+            LocateDrawingCoordinate(columns, sheet.Columns.Count, points.Left),
+            LocateDrawingCoordinate(rows, sheet.Rows.Count, points.Bottom - 0.001R),
+            LocateDrawingCoordinate(columns, sheet.Columns.Count, points.Right - 0.001R))
+    End Function
+
+    Private Shared Function LocateDrawingCoordinate(coordinate As Func(Of Integer, Double), maximum As Integer, points As Double) As Integer
+        Dim low As Integer = 1, high As Integer = maximum
+        While low < high
+            Dim middle = low + (high - low + 1) \ 2
+            If coordinate(middle) <= points Then
+                low = middle
+            Else
+                high = middle - 1
+            End If
+        End While
+        Return low
+    End Function
+
     ''' <summary>Executes the preflighted document. Host operations supply worksheet facts and cell writes.</summary>
+    Private Shared Function DescribeIntent(layout As OutputLayoutPlan, destination As CompetingRiskDestination) As WriteIntent
+        Dim identity = destination.DescribeIdentities.Invoke()
+        Return ExcelDnaSharedOutputPlanAdapter.CreateWriteIntent(layout, Array.Empty(Of ResultTableOutputModel)(),
+            Array.Empty(Of String)(), Nothing, identity.Item1, identity.Item2)
+    End Function
+
     Friend Shared Function WritePrepared(document As OutputDocument, session As StatisticalOutputSession,
-                                         host As ExcelDnaSharedOutputHost) As WriteResult
+                                         host As ExcelDnaSharedOutputHost, Optional inspectCharts As Action(Of ExcelDnaResultWriter) = Nothing,
+                                         Optional alpha As Double? = Nothing, Optional outputCells As Long? = Nothing,
+                                         Optional destination As CompetingRiskDestination = Nothing,
+                                         Optional plannedLayout As OutputLayoutPlan = Nothing,
+                                         Optional revalidateChartAreas As Action = Nothing,
+                                         Optional expectedInspection As WriteInspection = Nothing) As WriteResult
         session.EnsureCurrent()
         host.Revalidate.Invoke()
-        session.FreezeInput()
-        Dim writer = session.AcquireWriter()
-        Dim target = host.Target(writer)
-        Dim identity = host.Identities(writer)
-        Dim layout = OutputLayoutPlanner.Create(document, target)
+        Dim deferred = destination?.InspectRetained IsNot Nothing
+        Dim writer As ExcelDnaResultWriter = Nothing
+        Dim target As SpreadsheetOutputTarget
+        Dim identity As Tuple(Of String, String)
+        If deferred Then
+            target = destination.Target
+            identity = destination.DescribeIdentities.Invoke()
+        Else
+            session.FreezeInput()
+            writer = session.AcquireWriter()
+            target = host.Target(writer)
+            identity = host.Identities(writer)
+        End If
+        Dim layout = If(deferred, plannedLayout, Nothing)
+        If layout Is Nothing Then layout = WorksheetOutputPrefix.Create(document, target, outputCells).Layout
         Dim intent = ExcelDnaSharedOutputPlanAdapter.CreateWriteIntent(layout, Array.Empty(Of ResultTableOutputModel)(),
             Array.Empty(Of String)(), Nothing, identity.Item1, identity.Item2)
-        writer.WriteLiteralText = True
         Dim writes As New List(Of Action)
         For Each position In layout.Placements.Where(Function(block) block.Bounds IsNot Nothing)
             Dim captured = position
             Dim model = DirectCast(captured.Artifact, OutputTableArtifact).Model
             writes.Add(Sub()
                            session.EnsureCurrent()
-                           writer.WriteOutputBlockCore(New ResultTableOutputBlock(captured.Bounds.StartRow, captured.Bounds.StartColumn, model),
-                                                       Nothing, Nothing, False, captured.Bounds)
+                           If writer Is Nothing Then
+                               session.FreezeInput()
+                               writer = session.AcquireWriter()
+                               inspectCharts?.Invoke(writer)
+                           End If
+                           writer.WriteLiteralText = True
+                           writer.WriteAuthorizedOutputBlock(New ResultTableOutputBlock(captured.Bounds.StartRow, captured.Bounds.StartColumn, model),
+                                                       Nothing, alpha, False, captured.Bounds)
                        End Sub)
         Next
         Return SafeWrite.Execute(intent, Function()
             session.EnsureCurrent()
             host.Revalidate.Invoke()
+            If deferred Then
+                revalidateChartAreas?.Invoke()
+                Dim current = destination.InspectRetained.Invoke(intent)
+                If expectedInspection IsNot Nothing AndAlso
+                    (current.State <> expectedInspection.State OrElse
+                     Not String.Equals(current.ObservationIdentity, expectedInspection.ObservationIdentity, StringComparison.Ordinal)) Then
+                    Return New WriteInspection(intent, OutputOccupancy.Rejected, "output.destination-changed", Nothing,
+                        explanation:="The retained destination contents changed. Review the report and confirm again.")
+                End If
+                Return current
+            End If
+            inspectCharts?.Invoke(writer)
             Return host.Inspect(writer, intent)
-        End Function, host.Confirm, writes, destinationCreated:=target.Destination <> SpreadsheetOutputDestination.CurrentWorksheet)
+        End Function, host.Confirm, writes, destinationCreated:=Not deferred AndAlso target.Destination <> SpreadsheetOutputDestination.CurrentWorksheet)
     End Function
 End Class

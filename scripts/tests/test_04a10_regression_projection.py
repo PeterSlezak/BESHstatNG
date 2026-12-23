@@ -61,8 +61,15 @@ class Regression10ProjectionTests(unittest.TestCase):
         body=c.prior.members((ROOT/c.FORM).read_text(encoding='utf-8-sig'))['RunGLM']
         self.assertLess(body.index('fitGlm.Fit('),body.index('Dim threshold As Double = GetClassificationThresholdUiValue()'))
         self.assertLess(body.index('Dim classificationOptions = options.Copy()'),body.index('New LinearBinomialClassificationPlan'))
-        self.assertLess(body.index('Dim rrClass'),body.index('AddRocResultsAndPlotToClassificationSheet'))
-        self.assertLess(body.index('AddRocResultsAndPlotToClassificationSheet'),body.index('New graphics.CalibrationPlot'))
+        self.assertLess(body.index('Dim clsRes = classificationPlan.LegacyTables()'),body.index('PlanClassificationPublication'))
+        self.assertLess(body.index('PlanClassificationPublication'),body.index('fittedWorkbook.CompleteWorkbook(publication, inputOperation)'))
+        self.assertLess(body.index('fittedWorkbook.CompleteWorkbook(publication'), body.index('fittedWorkbook.PublishWorkbook(Me)'))
+        self.assertNotIn('AppGlobals.app.Workbooks.Add',body)
+        native=(ROOT/'BESHstatNG/src/RegModels/BinaryClassificationReporting.vb').read_text(encoding='utf-8-sig')
+        planner=native.split('Friend Sub PlanClassificationPublication(',1)[1].split('End Sub\n\n        Private Function',1)[0]
+        self.assertLess(planner.index('sheet.WriteReport(tables'),planner.index('BuildRocFromBinaryProbabilities'))
+        self.assertLess(planner.index('New NativeWorksheetDrawing("ROC curve"'),
+                        planner.index('New NativeWorksheetDrawing("Calibration plot"'))
 
     def test_core_udfs_frameworks_and_accepted_evidence_are_byte_protected(self):
         d=json.loads((OUT/'source-delta.json').read_bytes())

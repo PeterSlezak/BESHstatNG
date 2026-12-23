@@ -8,6 +8,8 @@ The Windows **Descriptive Statistics** dialog starts in **Group by ID** mode. Ch
 
 The production Office task pane adds a registered **Descriptive Statistics** editor. Use the existing grouped selectors for columns, rows, or long/by-ID data, with explicit **Required**, **None**, or **Auto** header policy. The direct shared range overload defaults to groups in columns with a required header. One nonempty group with one numeric observation is allowed; this method does not impose ANOVA's two-group minimum. Typed/Office empty groups fail validation. Windows' existing column selector omits wholly empty imported columns and rejects an all-empty selection. Neither route turns an empty group into zero or another variable's values.
 
+A worksheet limit can reduce the data independently for each group. Check the admitted counts when an input warning appears. Switching from columns to rows changes which worksheet positions belong to each group. A shorter Output extract can omit box-summary cells while preserving the admitted observations. See [Cell limits](../global-settings.md#cell-limits) for reacquisition and publication examples.
+
 All fifteen ordinary statistic checkboxes, **Shapiro–Wilk**, and **Box and Whiskers Plot** start selected in the standalone Windows, typed and Office descriptive routes. Ordinary rows appear in this order:
 
 | Selection | Output row label | Stored value and interpretation |
@@ -106,6 +108,12 @@ Choose groups in columns and the required-header mode in Office, or **Group by C
 These ordinary references follow exact rational formulas and the stated quartile convention. Independent R 4.5.1 Shapiro references are W≈0.9867621554477194, p≈0.9671739359680398 for A, and W≈0.8543819714865815, p≈0.2406699130282542 for B. Product arithmetic may differ in the last few binary64 digits within the field-specific verification budgets. The table stores numeric probabilities; presentation may show fewer digits. Both box summaries have zero lower and upper outliers. This example does not change the existing ANOVA/Kruskal–Wallis supplementary examples or their results.
 
 For guarded output, select an empty existing-sheet anchor or a new worksheet. A fresh occupied-cell inspection requests overwrite consent. Changing input, options or destination retires old results/consent. Declining writes nothing; a partial/uncertain write requires manual inspection and must not be automatically retried.
+
+### Large numeric worksheet selections in Office
+
+For a reproducible check, fill B1:B250025 with each worksheet row number modulo 29. Select the rectangle using a required header. Set **Input** to 250,025 in [Global Settings](../global-settings.md#cell-limits) and run Descriptive Statistics. The report uses 250,024 observations and gives a mean of about 13.99970003. The default 100,000-cell limit reads through B100000, uses 99,999 observations and gives a mean of about 13.99936999. Each number describes the observations admitted at that limit.
+
+Changing only **Output** changes how much of the report the worksheet receives. The same fitted summary can be written again at a new destination or after fresh overwrite consent. When Windows produces a box plot alongside a limited report, the plot uses the admitted observations. The plot is omitted with a warning if the destination cannot hold it safely.
 
 ## See also
 

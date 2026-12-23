@@ -629,6 +629,12 @@ Use headers X,Y,SDx,SDy in A1:D1. For complete X/Y pairs on rows 2 and 5, the ob
 
 See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.
 
+The Windows output preview includes the report extract and the requested
+drawing. At Output 1, accept the preview to write the first report position.
+Decline the preview to leave the workbook unchanged. For unchanged input and
+fit options, change the destination or Output and choose Compute again to
+publish from the retained fit.
+
 ## Chart meaning and access
 
 The chart keeps its prepared paired data and fitted/identity references. Named visible roles and the embedded object description identify these lines; a fitted line is not a confidence band. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

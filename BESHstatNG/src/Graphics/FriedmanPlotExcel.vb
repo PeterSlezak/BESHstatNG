@@ -27,6 +27,44 @@ Public NotInheritable Class FriedmanPlotRenderer
         Next
         Return result
     End Function
+    Friend Shared Function DescribeDrawings(prepared As FriedmanPreparation, box As graphics.BoxPlot) As NativeWorksheetDrawing()
+        Dim result As New List(Of NativeWorksheetDrawing)
+        For Each mean In {False, True}
+            If Not If(mean, prepared.Options.MeanRank, prepared.Options.CriticalDifference) Then Continue For
+            Dim role = If(mean, "mean-rank", "critical-difference")
+            If prepared.Plots Is Nothing OrElse Not prepared.Plots.NativeAvailable Then
+                result.Add(New NativeWorksheetDrawing("Friedman " & role, Nothing,
+                    unavailableReason:=If(prepared.Plots?.NativeDiagnostic, "The retained data do not support the drawing.")))
+                Continue For
+            End If
+            Dim scene = FriedmanPlotScene.Build(prepared.Plots, mean)
+            Dim caption = prepared.Inference.MethodIdentifier & "; " & prepared.Plots.NativeDiagnostic
+            result.Add(NativeWorksheetDrawing.AtAnchor("Friedman " & role, scene.Width, scene.Height,
+                Sub(sheet, anchor, notice)
+                    Dim surface As New FriedmanExcelSurface(sheet, Nothing, notice)
+                    Dim id = surface.Create(role, CDbl(anchor.Left), CDbl(anchor.Top), scene.Width, scene.Height, caption)
+                    Try
+                        surface.Draw(id, scene)
+                    Catch failure As Exception
+                        Try
+                            surface.Delete(id)
+                        Catch cleanup As Exception
+                            failure.Data("OwnedChartCleanupFailure") = cleanup
+                        End Try
+                        Throw
+                    End Try
+                End Sub))
+        Next
+        If box IsNot Nothing Then
+            result.Add(NativeWorksheetDrawing.AtAnchor("Box plot", 720, 440,
+                Sub(sheet, anchor, notice)
+                    Dim surface As New FriedmanExcelSurface(sheet, box, notice)
+                    surface.CreateBox(CDbl(anchor.Left), CDbl(anchor.Top), 720, 440)
+                End Sub))
+        End If
+        Return result.ToArray()
+    End Function
+
     Public Shared Function Render(prepared As FriedmanPreparation, left As Double, top As Double,
                                   surface As IFriedmanPlotSurface, box As Boolean,
                                   Optional cancellation As Func(Of Boolean) = Nothing,
@@ -76,13 +114,17 @@ Public NotInheritable Class FriedmanExcelSurface
     Implements IFriedmanPlotSurface
     Private ReadOnly worksheet As Worksheet
     Private ReadOnly box As graphics.BoxPlot
+    Private ReadOnly disclosure As String
     Private ReadOnly shapes As New Dictionary(Of String, Shape)
     Private ReadOnly order As New List(Of String)
     Private baseTop As Double
     Private reflowing As Boolean
     Private Shared ReadOnly overlays As New List(Of FriedmanPlotOverlay)
     Public Sub New(ws As Worksheet, optionalBox As graphics.BoxPlot)
-        worksheet = ws : box = optionalBox
+        Me.New(ws, optionalBox, Nothing)
+    End Sub
+    Friend Sub New(ws As Worksheet, optionalBox As graphics.BoxPlot, disclosure As String)
+        worksheet = ws : box = optionalBox : Me.disclosure = disclosure
     End Sub
     ''' <summary>Actual late-bound styling boundary, also executable with managed recording shapes.</summary>
     Friend Shared Sub ApplyPrimitiveAppearance(shape As Object, p As FriedmanPrimitive)
@@ -112,6 +154,7 @@ Public NotInheritable Class FriedmanExcelSurface
             If order.Count = 0 Then baseTop = top
             order.Add(id)
             shape.Name = id : shape.AlternativeText = role & "; " & caption
+            If Not String.IsNullOrEmpty(disclosure) Then shape.AlternativeText &= " " & disclosure
             Dim chart As Chart = shape.Chart
             Dim series As SeriesCollection = CType(chart.SeriesCollection(), SeriesCollection)
             Do While series.Count > 0
@@ -162,6 +205,7 @@ Public NotInheritable Class FriedmanExcelSurface
                                  order.Add(id)
                                  shape.Name = id
                                  shape.AlternativeText = "Friedman optional box plot"
+                                 If Not String.IsNullOrEmpty(disclosure) Then shape.AlternativeText &= " " & disclosure
                                  shape.Left = left : shape.Top = top : shape.Width = width : shape.Height = height
                              End Sub
         Try

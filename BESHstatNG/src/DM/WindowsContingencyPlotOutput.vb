@@ -29,56 +29,25 @@ Friend NotInheritable Class WindowsContingencyPlotOutput
         End Try
     End Function
 
-    Friend Shared Sub Execute(session As StatisticalOutputSession, report As ContingencyReportResult,
-                              plots As IReadOnlyList(Of StatisticalPlotSpec))
-        If session Is Nothing Then Throw New ArgumentNullException(NameOf(session))
-        If report Is Nothing OrElse Not report.Success Then Throw New InvalidOperationException("A successful prepared contingency report is required before output acquisition.")
-        If plots Is Nothing Then Throw New ArgumentNullException(NameOf(plots))
-        session.EnsureCurrent()
-        Dim tables = report.ToLegacyTables(), prepared As New ProcessListofResultTables(tables)
-        session.EnsureCurrent() : session.FreezeInput()
-        Dim writer = session.AcquireWriter(), outputRow = writer.RowID, outputColumn = writer.ColID
-        Dim approved As Func(Of Boolean) = Function()
-            session.EnsureCurrent()
-            Dim result = Not AreaCheck(writer.RowID, writer.ColID, prepared.TotRows + tables.Count - 1, prepared.TotCols, writer.ws) OrElse
-                MsgBox("Output range not empty! Overwrite?", MsgBoxStyle.YesNo Or MsgBoxStyle.Exclamation, "Overwrite?") = vbYes
-            session.EnsureCurrent()
-            Return result
-        End Function
-        Dim initialLeft As Double? = Nothing, provisionalTop As Double? = Nothing
-        Dim create As Func(Of StatisticalPlotSpec, Integer, OwnedStatisticalChart) = Function(spec, index)
-            If Not provisionalTop.HasValue Then
-                Dim anchor = DirectCast(writer.ws.Cells(outputRow, outputColumn), InteropExcel.Range)
-                initialLeft = CDbl(anchor.Left) : provisionalTop = CDbl(anchor.Top)
-            End If
-            Dim owned = StatisticalPlotExcel.AddPlot(writer.ws, spec, initialLeft.Value, provisionalTop.Value)
-            provisionalTop += owned.Height + 24.0R
-            Return owned
-        End Function
-        Dim reportBottom As Func(Of Double) = Function() CDbl(DirectCast(writer.ws.Cells(writer.RowID + 1, writer.ColID), InteropExcel.Range).Top)
-        OwnedStatisticalPlotOutput.Execute(plots, approved, create,
-            Sub() prepared.writeToSheet(writer, True), Nothing, reportBottom,
-            Function(owned, top) owned.Move(CDbl(DirectCast(writer.ws.Cells(outputRow, outputColumn), InteropExcel.Range).Left), top),
-            Sub(owned) owned.Delete(), AddressOf session.EnsureCurrent,
-            AddressOf ChartFailure, AddressOf CleanupFailure)
-    End Sub
-
-    Private Shared Sub CleanupFailure(failure As Exception)
-        Try
-            CoreServices.Logger.Warn("Owned contingency chart cleanup is incomplete. Code " & UserFaultMapper.FromException(failure).Code)
-        Catch
-        End Try
-    End Sub
-
-    Private Shared Sub ChartFailure(failure As Exception)
-        Try
-            CoreServices.Logger.Warn("Statistical tables written; requested contingency chart unavailable/incomplete. Code " & UserFaultMapper.FromException(failure).Code)
-        Catch
-        End Try
-        Dim aggregate = TryCast(failure, AggregateException)
-        Dim details = If(aggregate Is Nothing, failure.Message,
-                         String.Join(Environment.NewLine, aggregate.InnerExceptions.Select(Function(item) item.Message)))
-        MsgBox("The statistical tables were written. One or more requested charts are unavailable or incomplete." &
-               Environment.NewLine & details, MsgBoxStyle.Exclamation, "Chart-only diagnostic")
+    Friend Shared Sub Execute(owner As System.Windows.Forms.Form, report As ContingencyReportResult,
+                              plots As IReadOnlyList(Of StatisticalPlotSpec), inputs As Excel2007RefEdit(),
+                              output As Excel2007RefEdit, destination As Func(Of Integer),
+                              sourceCurrent As System.Action, Optional destinationBook As InteropExcel.Workbook = Nothing,
+                              Optional inputNotice As String = Nothing, Optional fittedReport As WorksheetReportSession = Nothing)
+        If report Is Nothing OrElse Not report.Success Then Throw New InvalidOperationException("A successful contingency report is required for publication.")
+        Dim drawings As New List(Of NativeWorksheetDrawing)
+        For Each spec In plots
+            Dim plot = spec
+            drawings.Add(NativeWorksheetDrawing.AtAnchor(plot.Title, 560, 340,
+                Sub(sheet, anchor, notice) StatisticalPlotExcel.AddPlot(sheet, plot, CDbl(anchor.Left), CDbl(anchor.Top)),
+                unavailable:=If(plot.Available, Nothing, plot.Diagnostic)))
+        Next
+        If fittedReport Is Nothing Then
+            StatisticalOutputSession.PublishTables(owner, report.ToLegacyTables(), inputs, output, destination, sourceCurrent,
+                inputNotice, drawings:=drawings, newWorksheetBook:=destinationBook)
+        Else
+            fittedReport.Complete(StatisticalOutputSession.DescribeTables(report.ToLegacyTables()), inputNotice, chartRequirements:=drawings)
+            fittedReport.Publish(owner, output, destination, sourceCurrent, newWorksheetBook:=destinationBook)
+        End If
     End Sub
 End Class

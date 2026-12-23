@@ -59,6 +59,7 @@ Namespace survival
     ''' <summary>A completed point fit or a refusal with diagnostics and no fitted tables.</summary>
     Public NotInheritable Class FineGrayFit
         Private ReadOnly _information As Double(,)
+        Private ReadOnly _coefficientCovariance As Double(,)
         Private ReadOnly _center As Double()
         Private ReadOnly _scale As Double()
         Private ReadOnly _internalCoefficients As Double()
@@ -71,7 +72,8 @@ Namespace survival
                        Optional logLikelihood As Double? = Nothing, Optional nullLogLikelihood As Double? = Nothing,
                        Optional endOfFollowUp As Double? = Nothing, Optional center As Double() = Nothing,
                        Optional scale As Double() = Nothing, Optional internalCoefficients As Double() = Nothing,
-                       Optional logCenteredCumulative As Double() = Nothing)
+                       Optional logCenteredCumulative As Double() = Nothing,
+                       Optional coefficientCovariance As Double(,) = Nothing, Optional covarianceReason As String = Nothing)
             Me.Status = status
             Me.Reason = reason
             Me.Iterations = iterations
@@ -86,6 +88,8 @@ Namespace survival
             Me.Score = Array.AsReadOnly(If(score, Array.Empty(Of Double)()))
             Me.Baseline = Array.AsReadOnly(If(steps, Array.Empty(Of FineGrayBaselineStep)()))
             _information = information
+            _coefficientCovariance = coefficientCovariance
+            Me.CovarianceReason = If(covarianceReason, reason)
             _center = center
             _scale = scale
             _internalCoefficients = internalCoefficients
@@ -105,6 +109,16 @@ Namespace survival
         Public ReadOnly Property Baseline As IReadOnlyList(Of FineGrayBaselineStep)
         Public ReadOnly Property LogLikelihood As Double?
         Public ReadOnly Property NullLogLikelihood As Double?
+        Public ReadOnly Property CovarianceReason As String
+        Public ReadOnly Property CoefficientInferenceAvailable As Boolean
+            Get
+                Return _coefficientCovariance IsNot Nothing
+            End Get
+        End Property
+
+        Public Function CopyCoefficientCovariance() As Double(,)
+            Return If(_coefficientCovariance Is Nothing, Nothing, DirectCast(_coefficientCovariance.Clone(), Double(,)))
+        End Function
 
         Public Function CopyInformation() As Double(,)
             Return If(_information Is Nothing, Nothing, DirectCast(_information.Clone(), Double(,)))
@@ -174,7 +188,7 @@ Namespace survival
         End Function
     End Class
 
-    Public NotInheritable Class FineGrayModel
+    Public NotInheritable Partial Class FineGrayModel
         Public Const MaximumColumns As Integer = 32
         Public Const MaximumSubjects As Integer = 10000
         Public Const MaximumBlockWork As Long = 12000000
@@ -373,11 +387,15 @@ Namespace survival
                 If scoreNorm.Value > 32 * Roundoff * data.Observations.Length Then
                     Throw New Refusal(FineGrayFitStatus.NumericalFailure, "The restored coefficients fail the stationary score check.")
                 End If
+                progress?.Report(82, "Calculating the coefficient sandwich")
+                Dim covarianceReason As String = Nothing
+                Dim covariance = CoefficientCovariance(data, scaled, reportedInternal, answer.Information, scale, cancellation, covarianceReason)
                 RestoreDerivatives(answer, scale)
                 cancellation.ThrowIfCancellationRequested()
                 Return New FineGrayFit(FineGrayFitStatus.Completed, "Finite stationary solution.", iterations, scoreNorm,
                                        condition, rank, restored, ratios, answer.Score, answer.Information, answer.Steps,
-                                       answer.Value, nullLikelihood, data.Last, center, scale, reportedInternal, answer.LogCenteredCumulative)
+                                       answer.Value, nullLikelihood, data.Last, center, scale, reportedInternal, answer.LogCenteredCumulative,
+                                       covariance, covarianceReason)
             Catch ex As Refusal
                 Return New FineGrayFit(ex.Status, ex.Message, iterations, scoreNorm, condition, rank)
             End Try
@@ -663,7 +681,7 @@ Namespace survival
             Return strict
         End Function
 
-        Private Shared Function Norm(matrix As Double(,)) As Double
+        Friend Shared Function Norm(matrix As Double(,)) As Double
             Dim normValue = 0.0
             For j = 0 To matrix.GetLength(0) - 1
                 Dim rowNorm = 0.0

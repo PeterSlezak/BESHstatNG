@@ -210,15 +210,14 @@ Public Class ChartDestinationSemanticTests
                 paired.RefEdit2.InputWorksheetName=Function() "Input"
                 paired.RefEdit1.txtAddress.Text="A1:A4" : paired.RefEdit2.txtAddress.Text="B1:B4"
                 paired.optWorkbook.Checked=(kind=2) : paired.optWorksheet.Checked=(kind=1)
-                Dim stamp=GetType(UiTwoInputRefedits).GetMethod("PairedPlotStamp",BindingFlags.Instance Or BindingFlags.NonPublic)
+                Dim ignored As System.Windows.Forms.Control() = {paired.RefEditOutput, paired.optOutputRange, paired.optWorksheet, paired.optWorkbook}
                 paired.RefEditOutput.txtAddress.Text="stale one"
-                Dim first=CStr(stamp.Invoke(paired,Nothing))
+                Dim first = WorksheetReportSession.ControlOptions(paired, ignored).ToArray()
                 paired.RefEditOutput.txtAddress.Text="stale two"
-                Assert.AreEqual(first,CStr(stamp.Invoke(paired,Nothing)))
+                CollectionAssert.AreEqual(first, WorksheetReportSession.ControlOptions(paired, ignored).ToArray())
                 paired.optOutputRange.Checked=True
-                first=CStr(stamp.Invoke(paired,Nothing))
                 paired.RefEditOutput.txtAddress.Text="Output!A:A"
-                Assert.AreNotEqual(first,CStr(stamp.Invoke(paired,Nothing)))
+                CollectionAssert.AreEqual(first, WorksheetReportSession.ControlOptions(paired, ignored).ToArray())
                 Assert.ThrowsException(Of SpreadsheetInputValidationException)(Sub() paired.RefEditOutput.OutputAddress())
             End Using
         End Sub)

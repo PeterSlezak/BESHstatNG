@@ -7,6 +7,12 @@ Imports Microsoft.Office.Interop
 Imports System.Threading.Tasks
 
 Public Class Ui20PropensityScoreMatching
+
+    Private ReadOnly fittedWorkbook As New WorksheetReportSession()
+
+    Private Sub RetireWorkbookReport(sender As Object, args As Global.System.EventArgs) Handles Me.Disposed
+        fittedWorkbook.Dispose()
+    End Sub
     Private pWorksheet As Global.Microsoft.Office.Interop.Excel.Worksheet
     Private pWorkbook As Global.Microsoft.Office.Interop.Excel.Workbook
     Private pColumnInfo As New Dictionary(Of String, VarColumnInfo)(StringComparer.Ordinal) 'information of variable/column names inported into the input listbox
@@ -255,8 +261,20 @@ Public Class Ui20PropensityScoreMatching
     End Function
 
     Private Sub btCalculate_Click(sender As Object, e As System.EventArgs) Handles btCalculate.Click
+        Using WindowsWorksheetIo.BeginCommand()
+            ExecuteWorksheetAnalysis(sender, e)
+        End Using
+    End Sub
+
+    Private Sub ExecuteWorksheetAnalysis(sender As Object, e As System.EventArgs)
         Dim myData As PsmGuiData = Nothing
         Try
+            If fittedWorkbook.CanReplay() Then
+                fittedWorkbook.PublishWorkbook(Me)
+                Return
+            End If
+            fittedWorkbook.BeginWorkbook(Me, TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet),
+                selectedSheet:=Function() TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet))
             Dim bWait As Boolean, strWarning As String
 
             strWarning = String.Empty
@@ -689,96 +707,45 @@ Public Class Ui20PropensityScoreMatching
     End Sub
 
     Private Sub WritePsmResults(myData As PsmGuiData, fitResult As PsmComprehensiveResult)
-        'Preserve the original second UI snapshot and each later checkbox-read boundary.
         Dim fitOptions As PsmComprehensiveFitOptions = BuildFitOptions()
-        Dim wb As Global.Microsoft.Office.Interop.Excel.Workbook = CreatePsmResultWorkbook()
+        Dim report As New DeferredWorksheetWorkbook
         Dim presentation As New PsmResultPresentation(myData.Input.RowCount, fitResult)
         Dim sourceRows As Integer() = myData.AlignedAxis.SourceRowIds()
         Dim initial = PsmReportSelectionPolicy.Plan(False, False, False, False, False)
-        Dim inputWs As Global.Microsoft.Office.Interop.Excel.Worksheet = CreateOrAddResultSheet(wb, initial(0).SheetName, reuseFirstSheet:=True)
-        WriteResultTablesToWorksheet(wb, inputWs, initial(0).BuildTables(myData.Input, sourceRows, fitResult, fitOptions, Nothing))
-
-        Dim resultWs As Global.Microsoft.Office.Interop.Excel.Worksheet = CreateOrAddResultSheet(wb, initial(1).SheetName, reuseFirstSheet:=False)
-        WriteResultTablesToWorksheet(wb, resultWs, initial(1).BuildTables(myData.Input, sourceRows, fitResult, fitOptions, DataImportSummaryTable(myData)))
-
+        report.ActivateSheetName = initial(1).SheetName
+        report.AddTables(initial(0).SheetName, initial(0).BuildTables(myData.Input, sourceRows, fitResult, fitOptions, Nothing), autoFit:=True)
+        report.AddTables(initial(1).SheetName, initial(1).BuildTables(myData.Input, sourceRows, fitResult, fitOptions, DataImportSummaryTable(myData)), autoFit:=True)
         For Each sheet In PsmReportSelectionPolicy.DiagnosticSheets(Me.chkWriteDiagnostics.Checked)
-            WriteResultTablesToNewSheet(wb, sheet.SheetName, sheet.BuildTables(myData.Input, sourceRows, fitResult, fitOptions, Nothing))
+            report.AddTables(sheet.SheetName, sheet.BuildTables(myData.Input, sourceRows, fitResult, fitOptions, Nothing), autoFit:=True)
         Next
         For Each sheet In PsmReportSelectionPolicy.LoveSheets(Me.chkLovePlot.Checked, presentation.HasLoveRows)
-            WriteLovePlotSheetIfAvailable(wb, fitResult)
+            PlanLovePlot(report, sheet.SheetName, fitResult)
         Next
         For Each sheet In PsmReportSelectionPolicy.MatchSheets(Me.chkWriteMatches.Checked)
-            WriteResultTablesToNewSheet(wb, sheet.SheetName, sheet.BuildTables(myData.Input, sourceRows, fitResult, fitOptions, Nothing))
+            report.AddTables(sheet.SheetName, sheet.BuildTables(myData.Input, sourceRows, fitResult, fitOptions, Nothing), autoFit:=True)
         Next
         For Each sheet In PsmReportSelectionPolicy.CemSheets(presentation.HasCem)
-            WriteResultTablesToNewSheet(wb, sheet.SheetName, sheet.BuildTables(myData.Input, sourceRows, fitResult, fitOptions, Nothing))
+            report.AddTables(sheet.SheetName, sheet.BuildTables(myData.Input, sourceRows, fitResult, fitOptions, Nothing), autoFit:=True)
         Next
-        Try
-            resultWs.Activate()
-        Catch
-        End Try
+        fittedWorkbook.CompleteWorkbook(report, myData.RawModelData.WorksheetInputOperation)
+        fittedWorkbook.PublishWorkbook(Me)
     End Sub
 
-    Private Function CreatePsmResultWorkbook() As Global.Microsoft.Office.Interop.Excel.Workbook
-        Dim wb As Global.Microsoft.Office.Interop.Excel.Workbook = CType(AppGlobals.app.Workbooks.Add(), Global.Microsoft.Office.Interop.Excel.Workbook)
-
-        'Excel may be configured to create multiple default sheets.  Remove the
-        'extra sheets so the output workbook contains only the intentional PSM
-        'sheets created below.
-        Dim oldAlerts As Boolean = AppGlobals.app.DisplayAlerts
-        Try
-            AppGlobals.app.DisplayAlerts = False
-            For i As Integer = wb.Worksheets.Count To 2 Step -1
-                CType(wb.Worksheets(i), Global.Microsoft.Office.Interop.Excel.Worksheet).Delete()
-            Next
-        Finally
-            AppGlobals.app.DisplayAlerts = oldAlerts
-        End Try
-        Return wb
-    End Function
-
-    Private Function CreateOrAddResultSheet(wb As Global.Microsoft.Office.Interop.Excel.Workbook, baseName As String,
-                                            Optional reuseFirstSheet As Boolean = False) As Global.Microsoft.Office.Interop.Excel.Worksheet
-        Dim ws As Global.Microsoft.Office.Interop.Excel.Worksheet
-        If reuseFirstSheet Then
-            ws = CType(wb.Worksheets(1), Global.Microsoft.Office.Interop.Excel.Worksheet)
-            ws.Name = CleanWorksheetName(baseName)
-        Else
-            ws = CType(wb.Worksheets.Add(After:=wb.Worksheets(wb.Worksheets.Count)), Global.Microsoft.Office.Interop.Excel.Worksheet)
-            ws.Name = MakeUniqueWorksheetName(wb, baseName)
-        End If
-        Return ws
-    End Function
-
-    Private Sub WriteResultTablesToNewSheet(wb As Global.Microsoft.Office.Interop.Excel.Workbook, sheetName As String, tables As List(Of ResultTable))
-        If tables Is Nothing OrElse tables.Count = 0 Then Return
-        Dim ws As Global.Microsoft.Office.Interop.Excel.Worksheet = CreateOrAddResultSheet(wb, sheetName, reuseFirstSheet:=False)
-        WriteResultTablesToWorksheet(wb, ws, tables)
-    End Sub
-
-    Private Sub WriteLovePlotSheetIfAvailable(wb As Global.Microsoft.Office.Interop.Excel.Workbook, fitResult As PsmComprehensiveResult)
-        If fitResult Is Nothing OrElse fitResult.LovePlotRows Is Nothing OrElse fitResult.LovePlotRows.Count = 0 Then Return
-
+    Private Sub PlanLovePlot(report As DeferredWorksheetWorkbook, sheetName As String, fitResult As PsmComprehensiveResult)
         Dim projection As New PsmLovePlotProjection(fitResult.LovePlotRows)
-        Dim ws As Global.Microsoft.Office.Interop.Excel.Worksheet = CreateOrAddResultSheet(wb, "Love Plot", reuseFirstSheet:=False)
-        Dim sourceTable As ResultTable = PsmFormattedResultTables.MatrixToResultTable(
-            "Love plot source data",
+        Dim sourceTable = PsmFormattedResultTables.MatrixToResultTable("Love plot source data",
             graphics.PsmLovePlotExcel.BuildProjectedDataTable(projection),
             "The chart uses absolute standardized mean differences. Points to the right of the vertical threshold line may indicate residual imbalance.")
-
-        WriteResultTablesToWorksheet(wb, ws, New List(Of ResultTable) From {sourceTable})
-
+        Dim sheet = report.Add(sheetName)
+        sheet.AutoFitRetained = True
+        Dim processor As New ProcessListofResultTables(New List(Of ResultTable) From {sourceTable})
+        processor.writeToSheet(sheet, True)
         Try
-            CreateLovePlotAfterSource(sourceTable,
-                Function(column) CDbl(DirectCast(ws.Cells(1,column),Global.Microsoft.Office.Interop.Excel.Range).Left),
-                Sub(left) graphics.PsmLovePlotExcel.AddProjectedChart(ws,projection,left:=left))
-            ws.Columns.AutoFit()
-        Catch ex As Exception
-            Dim warningTable As ResultTable = PsmFormattedResultTables.MatrixToResultTable(
-                "Love plot chart warning",
-                PsmResult.EmptyTable("The Love plot data were written, but the Excel chart could not be created: " & ex.Message))
-            WriteLovePlotWarningAfterSource(sourceTable,warningTable,
-                Sub(tables,startRow) WriteResultTablesToWorksheet(wb,ws,tables,startRow))
+            Dim height = graphics.PsmLovePlotExcel.EnclosingHeight(New PsmLoveChartSpec(projection).Labels, 420)
+            sheet.Drawings.Add(NativeWorksheetDrawing.AtAnchor("Love plot", 720, height,
+                Sub(ws, anchor, notice) graphics.PsmLovePlotExcel.AddProjectedChart(ws, projection, left:=CDbl(anchor.Left))))
+        Catch ex As InvalidOperationException
+            sheet.Drawings.Add(New NativeWorksheetDrawing("Love plot", Nothing, unavailableReason:=ex.Message))
         End Try
     End Sub
 
@@ -794,25 +761,6 @@ Public Class Ui20PropensityScoreMatching
     Friend Shared Sub WriteLovePlotWarningAfterSource(sourceTable As ResultTable,warningTable As ResultTable,write As Action(Of List(Of ResultTable),Integer))
         If sourceTable Is Nothing OrElse warningTable Is Nothing OrElse write Is Nothing Then Throw New ArgumentNullException(NameOf(sourceTable))
         write(New List(Of ResultTable) From {warningTable},sourceTable.TotalRows+3)
-    End Sub
-
-    Private Sub WriteResultTablesToWorksheet(wb As Global.Microsoft.Office.Interop.Excel.Workbook, ws As Global.Microsoft.Office.Interop.Excel.Worksheet, tables As List(Of ResultTable),Optional startRow As Integer=1)
-        If tables Is Nothing OrElse tables.Count = 0 Then Return
-
-        Dim writeRes As New ExcelDnaResultWriter()
-        writeRes.wb = wb
-        writeRes.ws = ws
-        writeRes.setRowPointer(startRow)
-        writeRes.setColumnPointer(1)
-
-        Dim rr As New ProcessListofResultTables(tables)
-        rr.writeToSheet(writeRes, True)
-
-        Try
-            ws.Columns.AutoFit()
-            ws.Rows.AutoFit()
-        Catch
-        End Try
     End Sub
 
     Private Function DataImportSummaryTable(myData As PsmGuiData) As Object(,)
@@ -846,32 +794,6 @@ Public Class Ui20PropensityScoreMatching
         Return out
     End Function
 
-
-    Private Function MakeUniqueWorksheetName(wb As Global.Microsoft.Office.Interop.Excel.Workbook, baseName As String) As String
-        Dim cleaned As String = CleanWorksheetName(baseName)
-        If cleaned.Length = 0 Then cleaned = "PSM"
-        Dim candidate As String = cleaned
-        Dim suffix As Integer = 1
-        Do While WorksheetNameExists(wb, candidate)
-            suffix += 1
-            Dim tail As String = "_" & suffix.ToString()
-            Dim head As String = cleaned
-            If head.Length + tail.Length > 31 Then head = head.Substring(0, 31 - tail.Length)
-            candidate = head & tail
-        Loop
-        Return candidate
-    End Function
-
-    Private Shared Function CleanWorksheetName(name As String) As String
-        If String.IsNullOrWhiteSpace(name) Then Return "PSM"
-        Dim invalid As Char() = New Char() {":"c, "\"c, "/"c, "?"c, "*"c, "["c, "]"c}
-        Dim cleaned As String = name.Trim()
-        For Each ch As Char In invalid
-            cleaned = cleaned.Replace(ch, "_"c)
-        Next
-        If cleaned.Length > 31 Then cleaned = cleaned.Substring(0, 31)
-        Return cleaned
-    End Function
 
     Private Shared Function WorksheetNameExists(wb As Global.Microsoft.Office.Interop.Excel.Workbook, sheetName As String) As Boolean
         Try

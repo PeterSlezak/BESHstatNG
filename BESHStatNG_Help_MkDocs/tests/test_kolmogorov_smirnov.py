@@ -30,12 +30,13 @@ class KsDocumentationTests(unittest.TestCase):
             self.assertIn('Friend WithEvents '+name,designer)
     def test_precomputed_chart_route_roles_and_portable_examples(self):
         page=(DOCS/'methods/normality-tests.md').read_text(encoding='utf-8')
-        for phrase in ['20 statistic-available groups','50,000 points','before report writes/AutoFit/box creation','right-continuous','not native Excel screenshots','D− magnitude']:
+        for phrase in ['20 statistic-available groups','50,000 points','prepares each requested KS drawing from the analyzed cohort','right-continuous','not native Excel screenshots','D− magnitude']:
             self.assertIn(phrase,page)
         host=(ROOT/'BESHstatNG/src/UI/UibyID.KolmogorovSmirnovNormality.vb').read_text(encoding='utf-8')
-        self.assertIn('CumulativeDistributionPlotExcel.AddKsChart(writer.ws,spec,initialLeft,nextProvisionalTop)',
+        self.assertIn('CumulativeDistributionPlotExcel.AddKsChart(sheet,plot,CDbl(anchor.Left),CDbl(anchor.Top))',
                       re.sub(r'\s*,\s*', ',', host))
-        self.assertIn('KolmogorovSmirnovChartOutput.Execute',host)
+        self.assertLess(host.index('NativeWorksheetDrawing.AtAnchor'), host.index('PublishWorksheetTables'))
+        self.assertNotIn('AcquireWriter', host)
         renderer=(ROOT/'BESHstatNG/src/Graphics/CumulativeDistributionPlotExcel.vb').read_text(encoding='utf-8')
         self.assertIn('prepared.Kind = Global.BESHStatNG.Excel.Common.KolmogorovSmirnovPlotSeriesKind.DPlus',renderer)
         self.assertNotIn('KolmogorovSmirnov.Compute(',renderer)

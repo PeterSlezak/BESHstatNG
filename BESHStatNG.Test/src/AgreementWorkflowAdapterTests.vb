@@ -35,7 +35,9 @@ Public Class AgreementWorkflowAdapterTests
         Dim selection = If(name = "RunDeming", GetType(DemingRequestSelection), If(name = "RunLinsCCC", GetType(LinRequestSelection), GetType(KappaRequestSelection)))
         Assert.IsTrue(body.Any(Function(m) m.DeclaringType = selection AndAlso m.Name = "CreateOptions"))
         Assert.IsTrue(body.Any(Function(m) m.DeclaringType = GetType(AgreementReportPlan) AndAlso m.Name = "TablesForWriter"))
-        Assert.IsTrue(body.Any(Function(m) m.DeclaringType = GetType(AgreementReportPlan) AndAlso m.Name = "NativeRowSpan"))
+        Assert.IsTrue(body.Any(Function(m) m.DeclaringType = GetType(UiTwoInputRefedits) AndAlso m.Name = "PublishPairedTables"))
+        Assert.IsFalse(body.Any(Function(m) m.Name = "GetResultWriter" OrElse m.Name = "AreaCheck"))
+        If name <> "RunCohensKappa" Then Assert.IsTrue(body.Any(Function(m) m.Name = "AgreementDrawing"))
         Assert.IsTrue(body.Any(Function(m) m.DeclaringType = GetType(AgreementInputAxis)))
     End Sub
     <TestMethod>
@@ -50,7 +52,8 @@ Public Class AgreementWorkflowAdapterTests
         For Each name In {"ICC11", "ICC1k", "ICC21", "ICC2k", "ICC31", "ICC3k"}
             Assert.AreEqual(1, icc.Where(Function(m) m.Name = name).Count())
         Next
-        Assert.IsTrue(icc.Any(Function(m) m.DeclaringType = GetType(AgreementReportPlan) AndAlso m.Name = "NativeRowSpan"))
+        Assert.IsTrue(icc.Any(Function(m) m.DeclaringType = GetType(AgreementReportPlan) AndAlso m.Name = "TablesForWriter"))
+        Assert.IsTrue(icc.Any(Function(m) m.DeclaringType = GetType(Ui0OneRefeditMulticol) AndAlso m.Name = "PublishReport"))
     End Sub
     <DataTestMethod><DataRow("")><DataRow("sk-SK")>
     Public Sub NativeNumericParsingRemainsCultureOwned(culture As String)

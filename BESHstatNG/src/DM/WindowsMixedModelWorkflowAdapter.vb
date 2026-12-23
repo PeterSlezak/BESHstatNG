@@ -80,3 +80,78 @@ Public NotInheritable Class WindowsMixedModelWorkflowAdapter
             fixedNames, randomNames, fixedEffects, randomEffects, fixedText, randomText, options, response, subject, visit)
     End Function
 End Class
+
+' Capture both native preferences once for this command. A missing capture is a caller error.
+Friend NotInheritable Class MixedModelWorksheetLimits
+    Friend ReadOnly Property InputCells As Long?
+    Friend ReadOnly Property OutputCells As Long?
+    Friend ReadOnly Property NumberFormat As String
+    Private ReadOnly ownerThread As Integer
+
+    Friend Sub New(inputCells As Long?, outputCells As Long?, numberFormat As String)
+        Me.InputCells = inputCells
+        Me.OutputCells = outputCells
+        Me.NumberFormat = numberFormat
+        ownerThread = Environment.CurrentManagedThreadId
+    End Sub
+
+    Friend Shared Function Capture() As MixedModelWorksheetLimits
+        Dim settings = Global.BESHStatNG.AppInfrastructure.AppGlobals.GetCurrentSettings()
+        Return New MixedModelWorksheetLimits(settings.WorksheetInputCells, settings.WorksheetOutputCells,
+            PValuePresentation.BuildExcelNumberFormat(settings.PValuePresentation))
+    End Function
+
+    Friend Sub VerifySettings(Optional verifyOutput As Boolean = True)
+        If ownerThread <> Environment.CurrentManagedThreadId Then
+            Throw New InvalidOperationException("Worksheet publication requires the Excel owner thread.")
+        End If
+        Dim current = Global.BESHStatNG.AppInfrastructure.AppGlobals.GetCurrentSettings()
+        If Not Nullable.Equals(InputCells, current.WorksheetInputCells) OrElse
+           (verifyOutput AndAlso Not Nullable.Equals(OutputCells, current.WorksheetOutputCells)) Then
+            Throw New InvalidOperationException("Worksheet limits changed during calculation. Run again from the original selection.")
+        End If
+    End Sub
+
+    Friend Function ConfirmInput(owner As System.Windows.Forms.IWin32Window, source As WindowsImportOperation,
+                                 observations As Integer) As Boolean
+        If String.IsNullOrEmpty(source.InputWarning) Then Return True
+        source.InputWarning &= $" {observations} observations remain after worksheet import. " &
+            "Subject histories may be incomplete. Preparation may exclude additional observations. " &
+            "Truncating ordered data can change estimates, tests and confidence intervals."
+        Return System.Windows.Forms.MessageBox.Show(owner, source.InputWarning, "Input truncated",
+            System.Windows.Forms.MessageBoxButtons.OKCancel, System.Windows.Forms.MessageBoxIcon.Warning) =
+            System.Windows.Forms.DialogResult.OK
+    End Function
+End Class
+
+' The observation, model and trace reports form a single ordered publication.
+' Each sheet retains its original layout. A sheet with no retained positions is omitted.
+Friend NotInheritable Class MixedModelWorkbookOutput
+    Private Sub New()
+    End Sub
+
+    Friend Shared Function Prepare(modelName As String, headers As String(), values As Object(,),
+                                   tables As IEnumerable(Of ResultTable), trace As Object(,),
+                                   blankRowsBetweenTables As Integer, alpha As Double) As DeferredWorksheetWorkbook
+        Dim report As New DeferredWorksheetWorkbook
+        Dim data = report.Add("Data")
+        data.AutoFitCompleteReport = True
+        data.write(headers)
+        If values.Length > 0 Then data.write(values)
+
+        Dim model = report.Add(modelName)
+        model.AutoFitCompleteReport = True
+        model.HighlightAlpha = alpha
+        For Each table In tables
+            If table Is Nothing OrElse table.ToOutputModel().RowCount = 0 OrElse table.ToOutputModel().ColumnCount = 0 Then Continue For
+            If model.RowID > 1 Then model.shiftRowPointer(blankRowsBetweenTables)
+            model.write(table)
+        Next
+        If trace IsNot Nothing AndAlso trace.Length > 0 Then
+            Dim traceSheet = report.Add(modelName & " Trace")
+            traceSheet.AutoFitCompleteReport = True
+            traceSheet.write(trace)
+        End If
+        Return report
+    End Function
+End Class

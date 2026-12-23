@@ -35,15 +35,27 @@ test('whole multicolumn scope retains all selected columns, including empty ones
     assert.deepEqual([pick.reference.startRow,pick.reference.rowCount,pick.reference.startColumn,pick.reference.columnCount],[4,5,5,3]);
     const data=await read(x,pick.reference);assert.equal(data.rows[2][1].kind,0);assert.equal(data.rows.length,5);await x.transport.dispose();
 });
-for(const defect of ['empty','distant','multi-over-budget','whole-sheet','row-only','multi-area'])test(`whole-column ${defect} fails before payload or mutation`,async()=>{
+for(const defect of ['empty','whole-sheet','row-only','multi-area'])test(`whole-column ${defect} fails before payload or mutation`,async()=>{
     const x=setup();let reference=ref();
-    if(defect==='distant'){x.state.setCell(1,5,'H');x.state.setCell(10001,5,1);}
-    if(defect==='multi-over-budget'){reference=ref(5,3);x.state.setCell(1,5,'H');x.state.setCell(4000,7,1);}
     if(defect==='whole-sheet')x.state.selected={row:1,col:1,rows:1048576,cols:16384};
     if(defect==='row-only')x.state.selected={row:4,col:1,rows:1,cols:16384};
     if(defect==='multi-area')x.state.multiple=true;
     const reply=['whole-sheet','row-only','multi-area'].includes(defect)?await x.transport.captureSelection(false):await x.transport.resolveReference(reference);
     assert.notEqual(reply.code,'workbook.ok');assert.equal(x.state.loads.some(s=>/values|formulas/.test(s)),false);assert.equal(x.state.mutations,0);await x.transport.dispose();
+});
+for (const [width, last] of [[1, 10001], [3, 4000]]) test(`wide effective selection ${width} × ${last} stays metadata-only until bounded reads`, async () => {
+    const x = setup();
+    x.state.setCell(1, 5, "Header");
+    x.state.setCell(last, 5 + width - 1, 1);
+    const pick = await x.transport.resolveReference(ref(5, width));
+    assert.equal(pick.code, "workbook.ok");
+    assert.equal(pick.reference.rowCount, last);
+    assert.equal(pick.reference.columnCount, width);
+    const full = await x.transport.beginRead("too-large", undefined, pick.reference, false);
+    assert.equal(full.code, "input.range-cells");
+    assert.equal(x.state.loads.some(s => /values|formulas/.test(s)), false);
+    assert.equal(x.state.mutations, 0);
+    await x.transport.dispose();
 });
 for(const when of ['before-pin','after-pin'])for(const change of ['extend','leading','within','document','rename','delete'])test(`${when}: full-column ${change} cannot escape source verification`,async()=>{
     const x=setup();x.state.setCell(7,5,'H');x.state.setCell(9,5,3);

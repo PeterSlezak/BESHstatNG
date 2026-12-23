@@ -61,7 +61,7 @@ BESHStatNG includes a substantial set of regression workflows:
 
 - Kaplan-Meier analysis and survival plots
 - Log-rank testing
-- Aalen–Johansen cumulative incidence and Fine–Gray regression (point estimates only)
+- Aalen–Johansen cumulative incidence and Fine–Gray regression, with a pending extension for Gray comparisons, qualified coefficient inference and editable Windows CIF charts
 - Cox proportional hazards models
 - ROC analysis
 - Confusion matrices and threshold-performance tables
@@ -206,6 +206,10 @@ Where a dialog accepts whole columns, you can select the column headings directl
 
 Kaplan–Meier, log-rank and Aalen–Johansen use the same worksheet importer. For example, select `D:D` for time, `C:C` for status and optionally `B:B` for group. The importer finds the last occupied row across those columns and preserves blank rows inside the selection. Formatting alone does not extend the input. A formula returning empty text does. For Aalen–Johansen, set **Headers** to match the first row, choose **Discover codes**, then confirm the censor code and the causes to display. Rediscover the codes after changing the status range or encoding.
 
+In Office, the GEE and descriptive statistics workflows disclose when a finite Input setting reduces the cohort or a finite Output setting shortens the worksheet extract. Use the original selection when reacquiring with a higher Input limit.
+
+Global Settings includes **Cell limits**. Windows defaults are Unlimited. Office defaults are 100,000 cells each for input and output. Input limits can change the fitted sample and estimates. Output limits preserve the leading positions of an already computed result. Windows sample-size reports preview the title and report lines that will fit before creating the result sheet. Windows MMRM and LMM preview an extract and share one output allowance across Data, Model and Trace. Global coverage across legacy routes remains under review. [Cell limits, examples and supported scope](BESHStatNG_Help_MkDocs/docs/global-settings.md#cell-limits)
+
 ## Excel worksheet functions (UDFs)
 
 In addition to ribbon-driven analyses, BESHStatNG exposes a large and growing collection of worksheet functions for reusable, formula-driven workflows.
@@ -320,7 +324,7 @@ The development catalog contains **51 analysis IDs and 102 typed Run registratio
 
 ### Accepted development progress
 
-Phase 06 is complete. Phase 07 includes fitted Cox curves, advanced MMRM comparison families, LMM random slopes, completed-fit comparisons, reusable LMM diagnostic views and portable Aalen–Johansen point estimation. Overall accepted progress is **176/240 (73.3%)**, with **64 batches remaining**, and Phase 07 is **8/11 (72.7%)**. The Office LMM, MMRM and survival workflows ran in Chromium with the Debug WASM worker and a simulated workbook. Live Excel-DNA, genuine Office and Excel Online host checks remain pending. Mac remains unobserved.
+Phase 06 retains its historical 06.09 hold and subsequent ZIP acceptance. Phase 07 includes fitted Cox curves, advanced MMRM comparison families, LMM random slopes, completed-fit comparisons, reusable LMM diagnostic views, portable Aalen–Johansen and corrected portable Fine–Gray point estimation. Accepted progress is **177/240 (73.8%)**, with **63 remaining**, and Phase 07 is **9/11 (81.8%)**. The 07.10 candidate remains under review. It separates pooled or group-specific censoring, Gray comparison and model covariates. It adds native Windows observed and predicted CIF charts while Office chart parity remains in 10.04. Live host checks are tracked separately.
 
 See the [Office host README](BESHStat.OfficeAddin/README.md), [Common README](BESHStat.Excel.Common/README.md), [planning README](planning/README.md) and [verification guide](scripts/README.md).
 

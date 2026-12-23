@@ -14,6 +14,12 @@ Imports ExcelDna.Integration
 Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui0OneRefeditMulticol
+    Private ReadOnly fittedReport As New WorksheetReportSession()
+
+    Private Sub RetireWorksheetReport(sender As Object, args As Global.System.EventArgs) Handles Me.Disposed
+        fittedReport.Dispose()
+    End Sub
+
     Private inputContextCheck As System.Action
     Friend Property InputOperationFactory As Func(Of String(), Boolean(), System.Action, WindowsImportOperation)
     Private ReadOnly iccSourceAxes As New System.Runtime.CompilerServices.ConditionalWeakTable(Of MultiGroupsUnpairedData, AgreementInputAxis)
@@ -162,6 +168,8 @@ Public Class Ui0OneRefeditMulticol
         End Try
     End Function
 
+    Private worksheetInputNotice As String
+
     Friend Function PrepareTableInput() As WindowsImportOperation
         inputContextCheck?.Invoke()
         Dim selected = Me.RefEdit1.InputAddress()
@@ -210,6 +218,7 @@ Public Class Ui0OneRefeditMulticol
             Dim columData = New DataObj
             Dim operation = PrepareTableInput()
             operation.ImportInto(0, columData)
+            ConfirmWorksheetInput(operation)
             If columData.bZeroValid OrElse columData.FinalData Is Nothing OrElse columData.nRows = 0 Then
                 strErr = "The selected input range contains no valid numeric observations."
                 Return Nothing
@@ -232,6 +241,7 @@ Public Class Ui0OneRefeditMulticol
         Dim columData = New DataObj
         Dim operation = PrepareTableInput()
         operation.ImportInto(0, columData, If(Me.ckLabels.Checked, 0, -1))
+        RequireCompleteCountTable(operation)
         If columData.bZeroValid OrElse columData.FinalData Is Nothing OrElse columData.nRows = 0 Then
             strErr = "The selected table contains no valid observations."
             Return Nothing
@@ -248,6 +258,7 @@ Public Class Ui0OneRefeditMulticol
         columData.bAllowMissing = True 'allow missing values
         Dim operation = PrepareTableInput()
         operation.ImportInto(0, columData)
+        ConfirmWorksheetInput(operation)
         If columData.bZeroValid OrElse columData.FinalData Is Nothing OrElse columData.nRows = 0 Then
             strErr = "The selected ICC range contains no valid numeric observations."
             Return Nothing
@@ -279,6 +290,12 @@ Public Class Ui0OneRefeditMulticol
     End Function
 
     Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click
+        Using WindowsWorksheetIo.BeginCommand()
+            ExecuteWorksheetAnalysis(sender, e)
+        End Using
+    End Sub
+
+    Private Sub ExecuteWorksheetAnalysis(sender As Object, e As System.EventArgs)
         If inputContextCheck IsNot Nothing Then Return
         Try
             If ordinalPlotRunning Then Throw New InvalidOperationException("An ordinal-association plot analysis is already running on this form.")
@@ -287,7 +304,14 @@ Public Class Ui0OneRefeditMulticol
 
             'Validate Inputs
             If Me.checkInputs() Then Exit Sub
-            inputContextCheck = WindowsInputRanges.CaptureInputContext({Me.RefEdit1})
+            If fittedReport.CanReplay() Then
+                ReplayReport()
+                Return
+            End If
+            worksheetInputNotice = Nothing
+            Dim selected = {Me.RefEdit1}
+            inputContextCheck = WindowsInputRanges.CaptureInputContext(selected)
+            fittedReport.Begin(Me, selected, {Me.optWorkbook, Me.optWorksheet, Me.optOutputRange})
 
             If Me.Tag = HelpTopic.KiteChart Then
                 Me.RunKiteChart()
@@ -349,6 +373,7 @@ Public Class Ui0OneRefeditMulticol
         Dim columnData As New DataObj With {.bAllowMissing = True}
         Dim operation = PrepareTableInput()
         operation.ImportInto(0, columnData, If(labelsSelected, 0, -1), If(labelsSelected, 1, 0))
+            ConfirmWorksheetInput(operation)
 
         If columnData.bZeroValid OrElse columnData.FinalData Is Nothing Then
             errorText = "No usable kite-chart observations were found in the selected range."
@@ -443,12 +468,6 @@ Public Class Ui0OneRefeditMulticol
                                                           input.CategoryLabels,
                                                           options)
 
-        Dim chartWorksheet As Worksheet = Nothing
-        Dim chartAnchor As Range = Nothing
-        inputContextCheck?.Invoke()
-        Dim sourceWorksheet = DirectCast(Me.RefEdit1.ResolveInputRange().Worksheet, Worksheet)
-        Me.ResolveKiteChartOutput(sourceWorksheet, chartWorksheet, chartAnchor)
-
         Dim appearance As New KiteChartAppearance With {
             .ChartTitle = "Kite chart",
             .XAxisTitle = input.CategoryAxisTitle,
@@ -458,41 +477,10 @@ Public Class Ui0OneRefeditMulticol
             .ShowOutline = True
         }
 
-        KiteChartExcel.AddChart(chartWorksheet,
-                                result,
-                                appearance,
-                                CDbl(chartAnchor.Left),
-                                CDbl(chartAnchor.Top),
-                                KiteChartWidthPoints,
-                                KiteChartHeightPoints)
-    End Sub
-
-    ''' <summary>
-    ''' Resolves the chart destination using the form's existing output controls.
-    ''' </summary>
-    Private Sub ResolveKiteChartOutput(sourceWorksheet As Worksheet,
-                                       ByRef chartWorksheet As Worksheet,
-                                       ByRef chartAnchor As Range)
-        If Me.optWorkbook.Checked Then
-            Dim outputWorkbook As Workbook = AppGlobals.app.Workbooks.Add()
-            chartWorksheet = DirectCast(outputWorkbook.ActiveSheet, Worksheet)
-            chartAnchor = DirectCast(chartWorksheet.Cells(1, 1), Range)
-
-        ElseIf Me.optWorksheet.Checked Then
-            Dim sourceWorkbook As Workbook = DirectCast(sourceWorksheet.Parent, Workbook)
-            sourceWorkbook.Activate()
-            sourceWorkbook.Worksheets.Add()
-            chartWorksheet = DirectCast(sourceWorkbook.ActiveSheet, Worksheet)
-            chartAnchor = DirectCast(chartWorksheet.Cells(1, 1), Range)
-
-        Else
-            chartWorksheet = WorksheetFromRefAdress(Me.RefEditOutput.OutputAddress(),
-                                                    Me.RefEditOutput.ExcelWorkBook)
-            DirectCast(chartWorksheet.Parent, Workbook).Activate()
-            chartWorksheet.Activate()
-            Dim selectedOutput As Range = chartWorksheet.Range(Me.RefEditOutput.OutputAddress())
-            chartAnchor = DirectCast(selectedOutput.Cells(1, 1), Range)
-        End If
+        Dim drawing = NativeWorksheetDrawing.AtAnchor("Kite chart", KiteChartWidthPoints, KiteChartHeightPoints,
+            Sub(sheet, anchor, notice) KiteChartExcel.AddChart(sheet, result, appearance,
+                CDbl(anchor.Left), CDbl(anchor.Top), KiteChartWidthPoints, KiteChartHeightPoints))
+        PublishReport(Array.Empty(Of ResultTable)(), drawings:={drawing})
     End Sub
 
     ''' <summary>
@@ -579,18 +567,7 @@ Public Class Ui0OneRefeditMulticol
         Dim presentation As New AgreementReportPlan(AgreementMethod.Icc, If(captured Is Nothing, icc.wrapResults(iccNum, strIccType), captured.TablesForWriter()), axis)
         Dim res = presentation.TablesForWriter()
 
-        'Dump outputs
-        Dim WriteRes = GetResultWriter() 'pass just table from the main test output
-        Dim rr = New ProcessListofResultTables(res)
-        Dim totrows As Integer = presentation.NativeRowSpan(rr.TotRows) 'one blank row as a separator
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                Exit Sub
-            End If
-        End If
-
-        rr.writeToSheet(WriteRes, True)
+        PublishReport(res)
     End Sub
 
     Private Sub RunCA(data As DataObj)
@@ -601,31 +578,16 @@ Public Class Ui0OneRefeditMulticol
         Dim res = MultivariateComponentProjectionPolicy.CaReport(projection, TableData, ca.wrapResults()).LegacyTables()
         WindowsMultivariateWorkflowAdapter.AppendCorrespondenceChartWarnings(projection, ca, res)
 
-        'Dump outputs
-        Dim WriteRes = GetResultWriter() 'pass just table from the main test output
-        Dim rr = New ProcessListofResultTables(res)
-        Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                Exit Sub
-            End If
-        End If
-
-        rr.writeToSheet(WriteRes, True)
-
-        'Add Plots
-        If Me.optWorkbook.Checked Then
-            WindowsMultivariateWorkflowAdapter.RenderCaAvailable(projection, ca, workbook:=DirectCast(WriteRes.ws.Parent, Workbook))
-        Else
-            WindowsMultivariateWorkflowAdapter.RenderCaAvailable(projection, ca, WriteRes.ws)
-        End If
+        Dim chartSheet = Me.optWorkbook.Checked
+        Dim drawings = WindowsMultivariateWorkflowAdapter.PlanCorrespondenceDrawings(projection, ca, chartSheet)
+        PublishReport(res, drawings:=drawings)
     End Sub
 
     Friend Function GetSkillingsMackInput() As DataObj
         Dim data As New DataObj With {.bAllowMissing = True, .PreserveMissingGrid = True}
         Dim operation = PrepareTableInput()
         Dim table = operation.Acquire(0)
+        ConfirmWorksheetInput(operation)
         Dim evidence = ExcelDnaDataImporter.GetPhysicalImportEvidence(table)
         If evidence IsNot Nothing Then
             table.FirstSourceColumn = evidence.Data.SourceAt(0, 0).WorksheetColumn
@@ -647,6 +609,7 @@ Public Class Ui0OneRefeditMulticol
         Dim imported As New DataObj
         Dim operation = PrepareTableInput()
         operation.ImportInto(0, imported)
+        RequireCompleteCountTable(operation)
         Return WindowsContingencyInputAdapter.AnalyzeRxC(imported, New RxCReportOptions With {
             .Alpha = CDbl(Me.spinBtnAlphaICC.Value), .Nominal = Me.ckNominalAssociation.Checked,
             .Exact = Me.ckFFH.Checked, .Ordinal = Me.ckOrdinal.Checked, .Trend = Me.ckCochranArmitage.Checked})
@@ -677,19 +640,7 @@ Public Class Ui0OneRefeditMulticol
         res.Add(t)
         res.Add(tdata)
 
-        'Dump outputs
-        Dim WriteRes = GetResultWriter() 'pass just table from the main test output
-        Dim rr = New ProcessListofResultTables(res)
-        Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                Exit Sub
-            End If
-        End If
-
-        rr.writeToSheet(WriteRes, True)
-
+        PublishReport(res)
     End Sub
 
     Private Sub RunRxC()
@@ -709,24 +660,14 @@ Public Class Ui0OneRefeditMulticol
         Next
         Dim res = report.ToLegacyTables()
 
-        'Dump outputs
-        Dim WriteRes = GetResultWriter() 'pass just table from the main test output
-        Dim rr = New ProcessListofResultTables(res)
-        Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                Exit Sub
-            End If
-        End If
-
-        rr.writeToSheet(WriteRes, True)
+        PublishReport(res)
     End Sub
 
     Friend Function AcquireMantelHaenszelInput() As SpreadsheetTypedParseResult(Of MantelHaenszelInput)
         Dim imported As New DataObj
         Dim operation = PrepareTableInput()
         operation.ImportInto(0, imported)
+        RequireCompleteCountTable(operation)
         Return WindowsContingencyInputAdapter.PrepareMantelHaenszel(imported)
     End Function
 
@@ -738,24 +679,12 @@ Public Class Ui0OneRefeditMulticol
         End If
         Dim res = MantelHaenszelApplicationService.NativeTables(parsed.Data, CDbl(Me.spinBtnAlphaICC.Value))
 
-        'Dump outputs
-        Dim WriteRes = GetResultWriter() 'pass just table from the main test output
-        Dim rr = New ProcessListofResultTables(res)
-        Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                Exit Sub
-            End If
-        End If
-
-        rr.writeToSheet(WriteRes, True)
+        PublishReport(res)
     End Sub
 
     Private Sub RunCochran(data As MultiGroupsPairedData)
         Dim strErr As String = Nothing
         Dim prcRes = New ResultTable
-        Dim WriteRes = New ExcelDnaResultWriter
         Dim res = New List(Of ResultTable)
 
         'check if data1 are 1/0
@@ -802,18 +731,7 @@ Public Class Ui0OneRefeditMulticol
         prcRes.AddHeaderLeftRow(data.varNames)
         res.Add(prcRes)
 
-        'Dump outputs
-        WriteRes = GetResultWriter() 'pass just table from the main test output
-        Dim rr = New ProcessListofResultTables(res)
-        Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                Exit Sub
-            End If
-        End If
-
-        rr.writeToSheet(WriteRes, True)
+        PublishReport(res)
     End Sub
 
     Private Sub Run1WayRmANOVA(data As MultiGroupsPairedData)
@@ -822,26 +740,7 @@ Public Class Ui0OneRefeditMulticol
                 greenhouseGeisser:=Me.ckGreenhouse.Checked, huynhFeldt:=Me.ckHuyhn.Checked,
                 tukey:=Me.ckTukey.Checked, mauchly:=Me.ckMauchly.Checked,
                 descriptive:=Me.ckDescriptiveStatistics.Checked, boxSummary:=Me.ckBoxPlot.Checked))
-        Dim res = prepared.Tables
-        Dim box = prepared.Box
-
-        'Dump outputs
-        Dim WriteRes = GetResultWriter() 'pass just table from the main test output
-        Dim rr = New ProcessListofResultTables(res)
-        Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                Exit Sub
-            End If
-        End If
-
-        rr.writeToSheet(WriteRes, True)
-
-        If Me.ckBoxPlot.Checked Then
-            box.SetWs = WriteRes.ws
-            box.AddBoxPlot()
-        End If
+        PublishReport(prepared.Tables, box:=prepared.Box)
     End Sub
 
     ''' <summary>Managed report seam used by the actual GUI dispatch and recording tests.</summary>
@@ -886,31 +785,7 @@ Public Class Ui0OneRefeditMulticol
             res.Add(box.wrapResults())
         End If
 
-        'Dump outputs
-        Dim WriteRes = GetResultWriter() 'pass just table from the main test output
-        Dim rr = New ProcessListofResultTables(res)
-        Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                Exit Sub
-            End If
-        End If
-
-        rr.writeToSheet(WriteRes, True)
-
-        If prepared.Plots IsNot Nothing AndAlso prepared.Plots.NativeAvailable Then
-            Dim origin As Range = CType(WriteRes.ws.Cells(WriteRes.RowID + 1, WriteRes.ColID), Range)
-            Dim surface As New FriedmanExcelSurface(WriteRes.ws, box)
-            FriedmanPlotRenderer.Render(prepared, CDbl(origin.Left), CDbl(origin.Top), surface, Me.ckBoxPlot.Checked,
-                Function() CoreServices.Regression.IsCancellationRequested())
-            Exit Sub
-        End If
-
-        If Me.ckBoxPlot.Checked Then
-            box.SetWs = WriteRes.ws
-            box.AddBoxPlot()
-        End If
+        PublishReport(res, box:=box, friedman:=If(Me.ckFriedmanCD.Checked OrElse Me.ckFriedmanMeanRank.Checked, prepared, Nothing))
     End Sub
 
     Private Function ComputeDescriptiveStatistics(data As MultiGroupsPairedData) As ResultTable
@@ -939,10 +814,48 @@ Public Class Ui0OneRefeditMulticol
         Return descTable
     End Function
 
-    Private Function GetResultWriter() As ExcelDnaResultWriter
-        inputContextCheck?.Invoke()
-        Return CreateRefEditResultWriter(Me.optWorkbook.Checked, Me.optWorksheet.Checked, Me.RefEditOutput, Me.RefEdit1.ExcelWorkBook)
+    Private Sub ConfirmWorksheetInput(operation As WindowsImportOperation)
+        worksheetInputNotice = operation.InputWarning
+        WindowsWorksheetIo.ConfirmInput(worksheetInputNotice)
+    End Sub
+
+    Private Shared Sub RequireCompleteCountTable(operation As WindowsImportOperation)
+        If Not String.IsNullOrEmpty(operation.InputWarning) Then
+            Throw New ArgumentException(operation.InputWarning & Environment.NewLine &
+                "This analysis requires the complete selected count table.")
+        End If
+    End Sub
+
+    Private Sub PublishReport(tables As IEnumerable(Of ResultTable), Optional box As graphics.BoxPlot = Nothing,
+                              Optional friedman As FriedmanPreparation = Nothing,
+                              Optional drawings As IReadOnlyList(Of NativeWorksheetDrawing) = Nothing)
+        If friedman IsNot Nothing Then
+            drawings = FriedmanPlotRenderer.DescribeDrawings(friedman, box)
+            box = Nothing
+        End If
+        CaptureReport(tables, worksheetInputNotice, drawings, box, inputContextCheck)
+    End Sub
+
+    Private Sub CaptureReport(tables As IEnumerable(Of ResultTable), disclosure As String,
+                              drawings As IReadOnlyList(Of NativeWorksheetDrawing), box As graphics.BoxPlot,
+                              verify As System.Action)
+        If fittedReport.HasSource Then
+            fittedReport.Complete(StatisticalOutputSession.DescribeTables(tables), disclosure, chartRequirements:=drawings, box:=box)
+            ReplayReport(verify)
+        Else
+            StatisticalOutputSession.PublishTables(Me, tables, {Me.RefEdit1}, Me.RefEditOutput,
+                AddressOf ReportDestination, verify, disclosure, box:=box, drawings:=drawings)
+        End If
+    End Sub
+
+    Private Function ReportDestination() As Integer
+        Return If(Me.optWorkbook.Checked, 2, If(Me.optWorksheet.Checked, 1, 0))
     End Function
+
+    Private Sub ReplayReport(Optional verify As System.Action = Nothing)
+        fittedReport.Publish(Me, Me.RefEditOutput, AddressOf ReportDestination, verify,
+            newWorksheetBook:=Me.RefEdit1.ExcelWorkBook)
+    End Sub
 
     Private Sub optOutputRange_Click(sender As Object, e As System.EventArgs) Handles optOutputRange.Click
         Me.RefEditOutput.Enabled = True

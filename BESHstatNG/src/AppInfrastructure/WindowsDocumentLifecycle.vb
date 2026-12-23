@@ -87,19 +87,13 @@ Namespace AppInfrastructure
                                        Optional bounds As OutputRectangle = Nothing) As DocumentLifecycleSnapshot
             Try
                 Dim bookId = ExcelDnaOutputTargetAdapter.TargetIdentity(book)
-                Dim foundBook As Boolean = False
-                If app.Workbooks.Count > 256 Then Throw New InvalidOperationException()
-                For Each candidate As InteropExcel.Workbook In app.Workbooks
-                    If ExcelDnaOutputTargetAdapter.TargetIdentity(candidate) = bookId Then foundBook = True : Exit For
-                Next
+                Dim currentBook = app.Workbooks.Item(book.Name)
+                Dim foundBook = currentBook IsNot Nothing AndAlso ExcelDnaOutputTargetAdapter.TargetIdentity(currentBook) = bookId
                 If Not foundBook Then Return New DocumentLifecycleSnapshot(bookId, Nothing, Nothing, available:=False)
                 If sheet Is Nothing Then Return New DocumentLifecycleSnapshot(bookId, Nothing, Nothing)
                 Dim sheetId = ExcelDnaOutputTargetAdapter.TargetIdentity(sheet)
-                Dim foundSheet As Boolean = False
-                If book.Worksheets.Count > 4096 Then Throw New InvalidOperationException()
-                For Each candidate As InteropExcel.Worksheet In book.Worksheets
-                    If ExcelDnaOutputTargetAdapter.TargetIdentity(candidate) = sheetId Then foundSheet = True : Exit For
-                Next
+                Dim currentSheet = TryCast(book.Worksheets.Item(sheet.Name), InteropExcel.Worksheet)
+                Dim foundSheet = currentSheet IsNot Nothing AndAlso ExcelDnaOutputTargetAdapter.TargetIdentity(currentSheet) = sheetId
                 Return New DocumentLifecycleSnapshot(bookId, sheetId, sheet.Name, bounds, available:=foundSheet)
             Catch
                 Return New DocumentLifecycleSnapshot(Nothing, Nothing, Nothing, available:=False)
@@ -107,6 +101,8 @@ Namespace AppInfrastructure
         End Function
 
         Friend Shared Function Create(app As InteropExcel.Application, Optional outputOnly As Boolean=False) As WindowsDocumentLifecycle
+            If app Is Nothing Then Throw New ArgumentNullException(NameOf(app))
+            If Not System.Runtime.InteropServices.Marshal.IsComObject(app) Then Return New WindowsDocumentLifecycle()
             Dim ownerThread = Thread.CurrentThread.ManagedThreadId
             Return New WindowsDocumentLifecycle(Function(notify)
                 Dim events = DirectCast(app, InteropExcel.AppEvents_Event)

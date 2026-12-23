@@ -34,6 +34,14 @@ Public Class WindowsRuntimeHarnessTests
             destination = Regex.Match(source, "New (UiGLM)\(")
             Assert.IsTrue(FakeTrace.Events.Contains("Populate"))
         End If
+        If controlId.StartsWith("btn9_", StringComparison.Ordinal) Then
+            Assert.IsTrue(Regex.IsMatch(body, "ShowSampleSizeForm\(""Sample Size - [^""]+"", HelpTopic\.\w+\)"),
+                          "The sample-size callback must pass the title and mode to the initialized form.")
+            Dim sampleSizeHost = Regex.Match(source, "(?ms)^    Private Sub ShowSampleSizeForm\(.*?^    End Sub").Value
+            destination = Regex.Match(sampleSizeHost, "New (Ui12SampleSizeTtestSingleProp)\(title, topic")
+            Assert.IsTrue(destination.Success)
+            Assert.IsTrue(sampleSizeHost.Contains("form.Show()"))
+        End If
         If destination.Success Then
             Dim name = destination.Groups(1).Value
             Assert.AreEqual(1, FakeTrace.Events.Where(Function(v) v = "Construct:" & name).Count())

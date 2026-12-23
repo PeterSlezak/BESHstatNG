@@ -11,6 +11,12 @@ Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui3XYZplot
 
+    Private ReadOnly fittedFigure As New WorksheetReportSession()
+
+    Private Sub RetireFigureReport(sender As Object, args As Global.System.EventArgs) Handles Me.Disposed
+        fittedFigure.Dispose()
+    End Sub
+
     Private pFigure As Chart = Nothing
     Private pbPreventEvents As Boolean = False
     'Animated GIF workflow 
@@ -289,6 +295,12 @@ Public Class Ui3XYZplot
         Friend Objects As WindowsImportOperation
         Friend Animation As WindowsImportOperation
         Friend CharacterColumns As Integer
+        Friend Sub ConfirmInput()
+            Dim consent = String.Join(Environment.NewLine, {Main.InputWarning, Objects?.InputWarning, Animation?.InputWarning}.
+                Where(Function(message) Not String.IsNullOrWhiteSpace(message)).Distinct())
+            WindowsWorksheetIo.ConfirmInput(consent)
+            Verify()
+        End Sub
         Friend Sub Verify()
             Main.Verify()
             If Objects IsNot Nothing Then Objects.Verify()
@@ -377,7 +389,15 @@ Public Class Ui3XYZplot
     End Function
 
     Private Sub Recalculate()
+        Using WindowsWorksheetIo.EnsureOperation()
         Try
+        If fittedFigure.CanReplay() Then
+            If Me.pFigure Is Nothing Then Me.pFigure = fittedFigure.PublishChartSheet()
+            Return
+        End If
+        Dim roles = {Me.RefEdit1_X, Me.RefEdit2_Y, Me.RefEdit3_Z, Me.RefEdit4_Group, Me.RefEdit5_Labels, Me.RefEdit1_3Dobjects}
+        fittedFigure.Begin(Me, roles.Where(Function(control) Not String.IsNullOrWhiteSpace(control.Address)).ToArray(),
+            Array.Empty(Of Control)(), roles)
         Dim inputs = PreparePlotInputs(False)
         Dim errText As String = String.Empty
         Dim data As DataObj
@@ -423,7 +443,7 @@ Public Class Ui3XYZplot
             End If
         End If
 
-        inputs.Verify()
+        inputs.ConfirmInput()
         Dim XYZplot As New graphics.XYZscatter
         With XYZplot
             .dataInputs(Xdata, Ydata, Zdata)
@@ -452,7 +472,16 @@ Public Class Ui3XYZplot
             If Me.ckDataPointLabels.Checked Then .SetDataLabels(labelData)
             If grpData IsNot Nothing Then .SetGroups(grpData)
 
-            Me.pFigure = .DrawCaptured(Me.pFigure, Function() DirectCast(inputs.ChartWorkbook.Charts.Add(), Chart))
+            Dim plot = XYZplot
+            fittedFigure.CompleteChartSheet(Me, inputs.ChartWorkbook, "3D scatter",
+                Function() plot.DrawCaptured(Nothing, Function() DirectCast(inputs.ChartWorkbook.Charts.Add(), Chart)),
+                WindowsWorksheetIo.InputDisclosure())
+            If Me.pFigure Is Nothing Then
+                Me.pFigure = fittedFigure.PublishChartSheet()
+            Else
+                inputs.Verify()
+                Me.pFigure = plot.DrawCaptured(Me.pFigure, Nothing)
+            End If
         End With
 
         Catch ex As OperationCanceledException
@@ -462,6 +491,7 @@ Public Class Ui3XYZplot
         Catch ex As Exception
             CoreServices.Errors.LogAndThrow(ex, False, True)
         End Try
+        End Using
     End Sub
 
     Private Function GetLabelPositionFromCombobox(txt_pos As String) As Long
@@ -479,6 +509,12 @@ Public Class Ui3XYZplot
     End Function
 
     Private Sub btOK_Click(sender As Object, e As System.EventArgs) Handles btOK.Click
+        Using WindowsWorksheetIo.BeginCommand()
+            ExecuteWorksheetPlot()
+        End Using
+    End Sub
+
+    Private Sub ExecuteWorksheetPlot()
         Try
             'Validate Inputs
             If Me.checkInputs() Then Exit Sub
@@ -574,6 +610,7 @@ Public Class Ui3XYZplot
     End Sub
 
     Private Sub btnAnimatedGif_Click(sender As Object, e As System.EventArgs) Handles btnAnimatedGif.Click
+        Using WindowsWorksheetIo.BeginCommand()
         Try
 
         '----------------------------------------------------------------------
@@ -671,7 +708,7 @@ Public Class Ui3XYZplot
             End If
         End If
 
-        inputs.Verify()
+        inputs.ConfirmInput()
         If Not ChooseAnimatedGifOutput() Then Exit Sub
         inputs.Verify()
 
@@ -716,7 +753,16 @@ Public Class Ui3XYZplot
 
             With XYZplot
                 .rotationAndZoomInputs(zoom, shiftY, shiftX, rotX, rotZ)
-                Me.pFigure = .DrawCaptured(Me.pFigure, Function() DirectCast(inputs.ChartWorkbook.Charts.Add(), Chart))
+                Dim plot = XYZplot
+                If Me.pFigure Is Nothing Then
+                            Me.pFigure = StatisticalOutputSession.PublishChartSheet(Me, inputs.ChartWorkbook, AddressOf inputs.Verify, "3D scatter animation",
+                        Function() plot.DrawCaptured(Nothing, Function() DirectCast(inputs.ChartWorkbook.Charts.Add(), Chart)),
+                        WindowsWorksheetIo.InputDisclosure())
+                    If Me.pFigure Is Nothing Then Return
+                Else
+                    inputs.Verify()
+                    Me.pFigure = plot.DrawCaptured(Me.pFigure, Nothing)
+                End If
             End With
 
             Dim framePath As String = Path.Combine(pAnimatedGifWorkDir, CStr(i) & ".gif")
@@ -739,6 +785,7 @@ Public Class Ui3XYZplot
         Catch ex As Exception
             CoreServices.Errors.LogAndThrow(ex, False, True)
         End Try
+        End Using
     End Sub
 
 

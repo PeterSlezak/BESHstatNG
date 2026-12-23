@@ -251,6 +251,33 @@ Namespace regression
             Return True
         End Function
 
+        Friend Sub PlanClassificationPublication(sheet As WorksheetReportSheet, tables As IReadOnlyList(Of ResultTable),
+                                                 y As Double(), p As Double(), alpha As Double,
+                                                 calibrationRows As IList(Of Global.BESHStatNG.Core.regression.CalibrationBinSummary))
+            sheet.WriteReport(tables, Nothing, True)
+            Dim roc = BuildRocFromBinaryProbabilities(y, p, alpha)
+            If roc IsNot Nothing Then
+                Dim results = roc.wrapResults()
+                If results IsNot Nothing AndAlso results.Count > 0 Then
+                    sheet.shiftRowPointer()
+                    sheet.WriteReport(results, Nothing, True)
+                End If
+                sheet.Drawings.Add(New NativeWorksheetDrawing("ROC curve",
+                    Sub(target, bounds, notice)
+                        Dim anchor = DirectCast(target.Cells(bounds.StartRow, bounds.StartColumn), Microsoft.Office.Interop.Excel.Range)
+                        roc.RenderOwnedChart(Function() target.Shapes.AddChart(Left:=anchor.Left, Top:=anchor.Top, Width:=300, Height:=270))
+                    End Sub))
+            End If
+            If calibrationRows IsNot Nothing AndAlso calibrationRows.Count > 0 Then
+                Dim calibration As New graphics.CalibrationPlot(calibrationRows)
+                sheet.Drawings.Add(New NativeWorksheetDrawing("Calibration plot",
+                    Sub(target, bounds, notice)
+                        Dim anchor = DirectCast(target.Cells(bounds.StartRow, bounds.StartColumn), Microsoft.Office.Interop.Excel.Range)
+                        calibration.addCalibrationPlot(target, CDbl(anchor.Left), CDbl(anchor.Top))
+                    End Sub))
+            End If
+        End Sub
+
         Private Function PercentOrMissingValue(value As Double) As Object
             If Double.IsNaN(value) OrElse Double.IsInfinity(value) Then Return MissingOutputValue
             Return 100.0R * value

@@ -12,6 +12,33 @@ Imports System.Threading
     ''' total cells/estimated bytes bound the retained snapshot, not just a response.
     ''' Byte estimates include transient buffers but cannot guarantee actual heap use.</summary>
     Public NotInheritable Class InputSizeLimits
+        Public Const OfficeSnapshotBytes As Integer = 64 * 1024 * 1024
+        Public Const OfficeSnapshotCellBytes As Integer = 128
+
+        Public Shared Function OfficeSnapshotCellCost(cell As SpreadsheetCellValue) As Long
+            If cell Is Nothing Then Throw New ArgumentNullException(NameOf(cell))
+            Return OfficeSnapshotCellBytes + 2L * (
+                CLng(If(cell.TextValue?.Length, 0)) + If(cell.NumberFormat?.Length, 0) + If(cell.NativeErrorCode?.Length, 0))
+        End Function
+
+        Public Shared Function FitsOfficeSnapshot(source As SpreadsheetRangeData,
+                                                Optional cancellation As CancellationToken = Nothing) As Boolean
+            If source Is Nothing OrElse source.Rows Is Nothing OrElse source.RowCount < 1 OrElse source.ColumnCount < 1 OrElse
+               CLng(source.RowCount) * source.ColumnCount > OfficeSnapshotBytes \ OfficeSnapshotCellBytes OrElse
+               source.Rows.Count <> source.RowCount Then Return False
+            Dim available As Long = OfficeSnapshotBytes
+            For Each row In source.Rows
+                cancellation.ThrowIfCancellationRequested()
+                If row Is Nothing OrElse row.Count <> source.ColumnCount Then Return False
+                For Each cell In row
+                    If cell Is Nothing Then Return False
+                    available -= OfficeSnapshotCellCost(cell)
+                    If available < 0L Then Return False
+                Next
+            Next
+            Return True
+        End Function
+
         ' Explicit opt-in for in-process desktop worksheet reads. Keep default,
         ' Office and caller-supplied policies bounded. Chunking limits transfers only.
         Public Shared ReadOnly NativeWorksheet As New InputSizeLimits(

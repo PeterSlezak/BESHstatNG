@@ -1,4 +1,5 @@
 ﻿Imports BESHStatNG.Excel.Common
+Imports BESHStatNG.Core
 Imports System.IO
 Imports System.Windows.Forms
 Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
@@ -7,16 +8,25 @@ Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui12SampleSizeTtestSingleProp
 
+    Private ReadOnly worksheetHost As SampleSizeWorksheetHost
+    Private savingToSheet As Boolean
+
     Sub New(analysis As String, tagn As Integer)
+        Me.New(analysis, tagn, New ExcelSampleSizeWorksheetHost())
+    End Sub
+
+    Friend Sub New(analysis As String, tagn As Integer, host As SampleSizeWorksheetHost)
+        worksheetHost = host
 
         ' This call is required by the designer.
         InitializeComponent()
 
         Me.Text = analysis
         Me.Tag = tagn
-        Me.lblSettings.Text = "Use " & Chr(34) & AppGlobals.app.DecimalSeparator & Chr(34) & " as a decimal separator and " &
-                                      Chr(34) & AppGlobals.app.ThousandsSeparator & Chr(34) & " as a thousands separator."
-        Me.spinBtnAlpha.Value = AppGlobals.GetDefaultAlphaDecimal(Me.spinBtnAlpha.Minimum, Me.spinBtnAlpha.Maximum)
+        Me.lblSettings.Text = "Use " & Chr(34) & host.DecimalSeparator & Chr(34) & " as a decimal separator and " &
+                                      Chr(34) & host.ThousandsSeparator & Chr(34) & " as a thousands separator."
+        Me.spinBtnAlpha.Value = Math.Min(Me.spinBtnAlpha.Maximum,
+            Math.Max(Me.spinBtnAlpha.Minimum, CDec(host.Settings().DefaultAlpha)))
         Me.lblCustom4.Visible = False
         Me.tbCustom4.Visible = False
         Me.cbHypothesisType.Visible = False
@@ -100,7 +110,7 @@ Public Class Ui12SampleSizeTtestSingleProp
 
             Me.CheckData(strErr, wait)
             If strErr <> String.Empty Then
-                MsgBox(strErr, vbExclamation, AppGlobals.gsAPP_TITLE)
+                worksheetHost.Notify(Me, strErr, AppGlobals.gsAPP_TITLE, MessageBoxIcon.Warning)
                 Exit Sub
             End If
 
@@ -497,26 +507,126 @@ Public Class Ui12SampleSizeTtestSingleProp
     End Sub
 
     Private Sub btnSaveToSheet_Click(sender As Object, e As System.EventArgs) Handles btnSaveToSheet.Click
-        If Me.tbOutput.Text <> String.Empty Then
-            Dim sh As Worksheet = Nothing
-            SavePlanningLines(Me.Text, Me.tbOutput.Lines,
-                Sub()
-                    AppGlobals.app.ActiveWorkbook.Worksheets.Add()
-                    sh = AppGlobals.app.ActiveWorkbook.ActiveSheet
-                End Sub,
-                Sub(row, column, value) sh.Cells(row, column) = value)
-        End If
+        If Me.tbOutput.Text = String.Empty OrElse savingToSheet Then Return
+        savingToSheet = True
+        Try
+            PublishPlanningResult()
+        Catch ex As Exception
+            NotifyPlanningResult("The workbook could not be verified before publication. " & ex.Message, MessageBoxIcon.Error)
+        Finally
+            savingToSheet = False
+        End Try
+    End Sub
+
+    Private Sub PublishPlanningResult()
+            Dim workbook As Object = worksheetHost.ActiveWorkbook()
+            Dim settings = worksheetHost.Settings()
+            Dim allowance = WorksheetCellPolicy.Windows(settings.WorksheetInputCells, settings.WorksheetOutputCells).Output
+            Dim maximum = allowance.Maximum
+            Dim lines = Me.tbOutput.Lines
+            If workbook Is Nothing OrElse Not worksheetHost.CanCreateSheet(workbook) Then
+                NotifyPlanningResult("A writable workbook is required to save this result.", MessageBoxIcon.Warning)
+                Return
+            End If
+            Dim requested As Long = 1L + lines.LongLength
+            If Math.Min(requested, allowance.Remaining.GetValueOrDefault(requested)) > SpreadsheetRangeAddress.ExcelMaxRows Then
+                NotifyPlanningResult("The retained result exceeds the worksheet row limit.", MessageBoxIcon.Warning)
+                Return
+            End If
+            Dim sheet As Object = Nothing
+            Dim written As Long = 0
+            Dim title = Me.Text
+            Dim extract = PlanPlanningLines(title, lines, allowance.Remaining)
+            Dim retained = extract.Retained
+            Dim preview As Func(Of Boolean) =
+                Function()
+                    Dim message = $"A new worksheet will receive {retained} of {requested} result positions."
+                    If retained < requested Then
+                        message = "Output will be truncated. " & message &
+                            $" The first omission will be row {retained + 1}, column 1. Increase Output in Options to write the full report." &
+                            " If Excel cannot add a note, the disclosure will be available in this dialog."
+                    End If
+                    If Not worksheetHost.Confirm(Me, message) Then Return False
+                    If Me.IsDisposed OrElse Not Object.ReferenceEquals(worksheetHost.ActiveWorkbook(), workbook) OrElse
+                       Not Nullable.Equals(worksheetHost.Settings().WorksheetOutputCells, maximum) OrElse
+                       Not lines.SequenceEqual(Me.tbOutput.Lines) OrElse Me.Text <> title OrElse Not worksheetHost.CanCreateSheet(workbook) Then
+                        Throw New InvalidOperationException("The workbook, report or Worksheet Output setting changed. Save the current result again.")
+                    End If
+                    Return True
+                End Function
+            Try
+                If Not preview() OrElse retained = 0 Then Return
+                sheet = worksheetHost.CreateSheet(workbook)
+                WritePlanningLines(extract,
+                    Sub(row, column, value)
+                        allowance.Consume(1)
+                        worksheetHost.WriteLiteral(sheet, row, column, value)
+                        written += 1
+                    End Sub)
+            Catch ex As Exception
+                Dim failure = $"Output did not complete. {written} cells were confirmed written. " & ex.Message
+                If written > 0 AndAlso Not MarkPlanningOutput(sheet, failure) Then failure &= " A worksheet note could not be added."
+                NotifyPlanningResult(failure, MessageBoxIcon.Error)
+                Return
+            End Try
+            If written = 0 Then Return
+            If retained < requested Then
+                Dim warning = $"Output truncated. Wrote {written} of {requested} cells at the configured limit {maximum.Value}. " &
+                    $"{requested - written} cells were omitted. The first omission is row {retained + 1}, column 1. " &
+                    "Increase Output in Options to write the full report."
+                If Not MarkPlanningOutput(sheet, warning) Then warning &= " A worksheet note could not be added. Existing notes were preserved."
+                NotifyPlanningResult(warning, MessageBoxIcon.Warning)
+            Else
+                NotifyPlanningResult($"Wrote all {written} result positions.", MessageBoxIcon.Information)
+            End If
     End Sub
 
     Friend Shared Sub SavePlanningLines(title As String, lines As String(), createWorksheet As System.Action,
-                                        writeCell As System.Action(Of Integer, Integer, String))
+                                        writeCell As System.Action(Of Integer, Integer, String), Optional maximum As Long? = Nothing,
+                                        Optional authorize As Func(Of Boolean) = Nothing)
+        If maximum.HasValue AndAlso maximum.Value < 1 Then Throw New ArgumentOutOfRangeException(NameOf(maximum))
+        Dim extract = PlanPlanningLines(title, lines, maximum)
+        If authorize IsNot Nothing AndAlso Not authorize() Then Return
+        If extract.Retained = 0 Then Return
         createWorksheet()
-        writeCell(1, 1, title)
-        Dim row As Integer = 2
-        For Each line In lines
-            writeCell(row, 1, line)
-            row += 1
+        WritePlanningLines(extract, writeCell)
+    End Sub
+
+    Private Shared Function PlanPlanningLines(title As String, lines As String(), available As Long?) As WorksheetOutputPrefix
+        Dim values(lines.Length, 0) As Object
+        values(0, 0) = title
+        For index As Integer = 0 To lines.Length - 1
+            values(index + 1, 0) = lines(index)
         Next
+        Dim artifact As New OutputTableArtifact("planning-result", New ResultTableOutputModel(values, isResultTable:=False))
+        Dim target As New SpreadsheetOutputTarget With {.Destination = SpreadsheetOutputDestination.NewWorksheet,
+            .WorksheetName = "Sample size", .StartRow = 1, .StartColumn = 1}
+        Return WorksheetOutputPrefix.Create(New OutputDocument({artifact}), target, available)
+    End Function
+
+    Private Shared Sub WritePlanningLines(extract As WorksheetOutputPrefix, writeCell As System.Action(Of Integer, Integer, String))
+        For Each placed In extract.Layout.Placements.Where(Function(item) item.IsPlaced)
+            Dim table = DirectCast(placed.Artifact, OutputTableArtifact).Model
+            For row As Integer = 0 To table.RowCount - 1
+                writeCell(placed.Bounds.StartRow + row, placed.Bounds.StartColumn, CStr(table.Values(row, 0)))
+            Next
+        Next
+    End Sub
+
+    Private Function MarkPlanningOutput(sheet As Object, warning As String) As Boolean
+        Try
+            Return worksheetHost.MarkOutput(sheet, warning)
+        Catch ex As Exception
+            Return False
+        End Try
+    End Function
+
+    Private Sub NotifyPlanningResult(message As String, icon As MessageBoxIcon)
+        Try
+            worksheetHost.Notify(Me, message, "Save sample-size result", icon)
+        Catch ex As Exception
+            CoreServices.Log(message)
+        End Try
     End Sub
 
     Private Sub cbHypothesisType_SelectedIndexChanged(sender As Object, e As System.EventArgs) Handles cbHypothesisType.SelectedIndexChanged
@@ -729,4 +839,70 @@ Public Class Ui12SampleSizeTtestSingleProp
         End If
     End Sub
 
+End Class
+
+Friend MustInherit Class SampleSizeWorksheetHost
+    Friend MustOverride ReadOnly Property DecimalSeparator As String
+    Friend MustOverride ReadOnly Property ThousandsSeparator As String
+    Friend MustOverride Function Settings() As BeshStatNgSettings
+    Friend MustOverride Function ActiveWorkbook() As Object
+    Friend MustOverride Function CanCreateSheet(book As Object) As Boolean
+    Friend MustOverride Function CreateSheet(book As Object) As Object
+    Friend MustOverride Sub WriteLiteral(sheet As Object, row As Integer, column As Integer, value As String)
+    Friend MustOverride Function MarkOutput(sheet As Object, message As String) As Boolean
+    Friend MustOverride Function Confirm(owner As Form, message As String) As Boolean
+    Friend MustOverride Sub Notify(owner As Form, message As String, title As String, icon As MessageBoxIcon)
+End Class
+
+Friend NotInheritable Class ExcelSampleSizeWorksheetHost
+    Inherits SampleSizeWorksheetHost
+
+    Friend Overrides ReadOnly Property DecimalSeparator As String
+        Get
+            Return AppGlobals.app.DecimalSeparator
+        End Get
+    End Property
+
+    Friend Overrides ReadOnly Property ThousandsSeparator As String
+        Get
+            Return AppGlobals.app.ThousandsSeparator
+        End Get
+    End Property
+
+    Friend Overrides Function Settings() As BeshStatNgSettings
+        Return AppGlobals.GetCurrentSettings()
+    End Function
+
+    Friend Overrides Function ActiveWorkbook() As Object
+        Return AppGlobals.app.ActiveWorkbook
+    End Function
+
+    Friend Overrides Function CanCreateSheet(book As Object) As Boolean
+        Dim selected = DirectCast(book, Workbook)
+        Return Not selected.ReadOnly AndAlso Not selected.ProtectStructure
+    End Function
+
+    Friend Overrides Function CreateSheet(book As Object) As Object
+        Return DirectCast(book, Workbook).Worksheets.Add()
+    End Function
+
+    Friend Overrides Sub WriteLiteral(sheet As Object, row As Integer, column As Integer, value As String)
+        Dim target = DirectCast(DirectCast(sheet, Worksheet).Cells(row, column), Range)
+        target.Value2 = "'" & value
+    End Sub
+
+    Friend Overrides Function MarkOutput(sheet As Object, message As String) As Boolean
+        Dim anchor = DirectCast(DirectCast(sheet, Worksheet).Cells(1, 1), Range)
+        If anchor.Comment IsNot Nothing Then Return False
+        Return anchor.AddComment(message) IsNot Nothing
+    End Function
+
+    Friend Overrides Function Confirm(owner As Form, message As String) As Boolean
+        Return MessageBox.Show(owner, message, "Save sample-size result", MessageBoxButtons.OKCancel,
+                               MessageBoxIcon.Question) = DialogResult.OK
+    End Function
+
+    Friend Overrides Sub Notify(owner As Form, message As String, title As String, icon As MessageBoxIcon)
+        MessageBox.Show(owner, message, title, MessageBoxButtons.OK, icon)
+    End Sub
 End Class

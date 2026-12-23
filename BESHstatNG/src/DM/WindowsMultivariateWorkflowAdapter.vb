@@ -16,6 +16,42 @@ Public NotInheritable Class WindowsMultivariateWorkflowAdapter
                                    Optional selectedKeys() As String = Nothing) As MultivariateInputIntent
         Return New MultivariateInputIntent(kind, data.nRows, data.nCols, data.varNames, data.RowIds, rowLabels, groups, selectedKeys)
     End Function
+    Friend Shared Sub PlanPcaDrawings(report As DeferredWorksheetWorkbook, projection As MultivariateComponentProjection,
+                                      model As PCA)
+        For Each binding In projection.PlotData
+            Dim plot = binding.Request
+            report.AddChart(plot.Kind.ToString(), Sub(book) RenderPcaRequest(plot, projection.Input, model, ChartSheetFactory(book)))
+        Next
+    End Sub
+
+    Friend Shared Sub PlanMcaDrawings(report As DeferredWorksheetWorkbook, projection As MultivariateComponentProjection,
+                                      model As CA)
+        For Each binding In projection.PlotData
+            Dim plot = binding.Request
+            If MultivariateChartPresentation.CorrespondencePlotDiagnostic(plot, model, binding) <> String.Empty Then Continue For
+            Dim data = binding
+            report.AddChart(plot.Kind.ToString(), Sub(book) RenderMcaRequest(plot, model, ChartSheetFactory(book), data))
+        Next
+    End Sub
+
+    Friend Shared Sub PlanFactorDrawings(report As DeferredWorksheetWorkbook, projection As MultivariateFactorProjection,
+                                         model As FactorAnalysis)
+        For Each binding In projection.Plots
+            Select Case binding.Request.Kind
+                Case MultivariatePlotKind.Scree
+                    report.AddChart("Scree", Sub(book) graphics.FactorAnalysisPlotExcel.ScreePlotCaptured(model, ChartSheetFactory(book)))
+                Case MultivariatePlotKind.Loadings2D
+                    report.AddChart("Loadings 2D", Sub(book) graphics.FactorAnalysisPlotExcel.LoadingPlot2DCaptured(model, ChartSheetFactory(book)))
+                Case MultivariatePlotKind.Loadings3D
+                    report.AddChart("Loadings 3D", Sub(book) graphics.FactorAnalysisPlotExcel.LoadingPlot3DCaptured(model, ChartSheetFactory(book)))
+            End Select
+        Next
+    End Sub
+
+    Private Shared Function ChartSheetFactory(book As Microsoft.Office.Interop.Excel.Workbook) As Func(Of Object)
+        Return Function() DirectCast(book.Charts.Add(), Microsoft.Office.Interop.Excel.Chart)
+    End Function
+
     Public Shared Sub RenderPca(report As MultivariateReport, model As Global.BESHStatNG.Core.Multivariate.PCA)
         For Each plot In report.Plots
             RenderPcaRequest(plot, report.Input, model)
@@ -147,6 +183,35 @@ Public NotInheritable Class WindowsMultivariateWorkflowAdapter
         Next
         Return counts
     End Function
+    Friend Shared Function PlanCorrespondenceDrawings(projection As MultivariateComponentProjection, model As CA,
+                                                       chartSheet As Boolean) As Collections.Generic.List(Of NativeWorksheetDrawing)
+        Dim drawings As New Collections.Generic.List(Of NativeWorksheetDrawing)
+        For Each binding In projection.PlotData
+            Dim data = binding
+            Dim warning = MultivariateChartPresentation.CorrespondencePlotDiagnostic(data.Request, model, data)
+            drawings.Add(NativeWorksheetDrawing.AtAnchor(data.Request.Kind.ToString(), 520, 325,
+                Sub(sheet, anchor, notice)
+                    Dim book = DirectCast(sheet.Parent, Microsoft.Office.Interop.Excel.Workbook)
+                    If chartSheet Then
+                        RenderMcaRequest(data.Request, model, ChartSheetFactory(book), data)
+                    Else
+                        Dim create As Func(Of Object) =
+                            Function()
+                                Dim owned = sheet.Shapes.AddChart(Left:=anchor.Left, Top:=anchor.Top, Width:=520, Height:=325)
+                                Try
+                                    Return DirectCast(owned.Chart, Microsoft.Office.Interop.Excel.Chart)
+                                Catch failure As Exception
+                                    Try : owned.Delete() : Catch cleanup As Exception : failure.Data("OwnedChartCleanupFailure") = cleanup : End Try
+                                    Throw
+                                End Try
+                            End Function
+                        RenderMcaRequest(data.Request, model, create, data)
+                    End If
+                End Sub, unavailable:=If(warning = "", Nothing, warning)))
+        Next
+        Return drawings
+    End Function
+
     Public Shared Sub RenderCa(projection As MultivariateComponentProjection, model As Global.BESHStatNG.Core.Multivariate.CA,
                                Optional ws As Microsoft.Office.Interop.Excel.Worksheet = Nothing)
         ThrowCorrespondenceWarnings(RenderCaAvailable(projection, model, ws))

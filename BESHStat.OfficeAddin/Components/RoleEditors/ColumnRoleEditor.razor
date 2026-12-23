@@ -1,7 +1,8 @@
 <div class="column-role">
     <label for="@Id">@Label</label>
-    <select id="@Id" data-column-role="true" value="@(Columns.FirstOrDefault(c=>c.Index==Value)?.Identity ?? "-1")" @onchange="Change" aria-describedby="@(Id + "-hint")" aria-invalid="@Invalid.ToString().ToLowerInvariant()">
-        <option value="-1">@(Optional ? Text?["CoxNoColumn"] ?? "None" : Text?["CoxSelectColumn"] ?? "Select a column")</option>
+    <select id="@Id" data-column-role="true" value="@(Columns.FirstOrDefault(c=>c.Index==Value)?.Identity ?? (RequiresReview ? "-2" : "-1"))" @onchange="Change" aria-describedby="@(Id + "-hint")" aria-invalid="@Invalid.ToString().ToLowerInvariant()">
+        <option value="-1">@(EmptyLabel ?? (Optional ? Text?["CoxNoColumn"] ?? "None" : Text?["CoxSelectColumn"] ?? "Select a column"))</option>
+        @if (RequiresReview) { <option value="-2" disabled>@(Text?["CoxSelectColumn"])</option> }
         @foreach (var column in Columns)
         { <option value="@column.Identity" data-parser-index="@column.Index">@column.DisplayText</option> }
     </select>
@@ -13,6 +14,8 @@
     [Parameter] public string Hint { get; set; } = "";
     [Parameter] public bool Optional { get; set; }
     [Parameter] public bool Invalid { get; set; }
+    [Parameter] public bool RequiresReview { get; set; }
+    [Parameter] public string? EmptyLabel { get; set; }
     [Parameter] public OfficeStrings? Text { get; set; }
     [Parameter] public int Value { get; set; }
     [Parameter] public EventCallback<int> ValueChanged { get; set; }

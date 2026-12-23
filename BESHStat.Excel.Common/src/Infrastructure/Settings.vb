@@ -2,6 +2,7 @@ Option Explicit On
 Option Strict On
 
 Imports System.Collections.Generic
+Imports System.Globalization
 Imports System.Threading.Tasks
 Imports BESHStatNG.Core.AppInfrastructure
 
@@ -13,6 +14,8 @@ Imports BESHStatNG.Core.AppInfrastructure
         Public Property DefaultRandomSeed As Integer?
         Public Property TraceEnabled As Boolean?
         Public Property PValues As PValuePreferenceData
+        Public Property WorksheetInputCells As String
+        Public Property WorksheetOutputCells As String
     End Class
 
     Public NotInheritable Class PValuePreferenceData
@@ -79,13 +82,20 @@ Imports BESHStatNG.Core.AppInfrastructure
     ''' </summary>
     Public NotInheritable Class PreferenceSnapshot
         Public Const CurrentSchemaVersion As Integer = 1
-        Private Sub New(alpha As Double, seed As Integer, trace As Boolean, display As PValuePresentationSettings)
+        Public Const OfficeInputDefault As Long = 100000
+        Public Const PortableOutputDefault As Long = 100000
+        Public Const WorksheetCellMaximum As Long = 17179869184L
+
+        Private Sub New(alpha As Double, seed As Integer, trace As Boolean, display As PValuePresentationSettings,
+                        Optional inputCells As Long? = Nothing, Optional outputCells As Long? = Nothing)
             DefaultAlpha = alpha
             DefaultRandomSeed = seed
             TraceEnabled = trace
             DecimalPlaces = display.DecimalPlaces
             SmallValueDisplay = display.SmallValueDisplay
             UseUpperBound = display.UseUpperBound
+            WorksheetInputCells = inputCells
+            WorksheetOutputCells = outputCells
         End Sub
         Public ReadOnly Property SchemaVersion As Integer = CurrentSchemaVersion
         Public ReadOnly Property DefaultAlpha As Double
@@ -94,6 +104,21 @@ Imports BESHStatNG.Core.AppInfrastructure
         Public ReadOnly Property DecimalPlaces As Integer
         Public ReadOnly Property SmallValueDisplay As PValueSmallValueDisplay
         Public ReadOnly Property UseUpperBound As Boolean
+        Public ReadOnly Property WorksheetInputCells As Long?
+        Public ReadOnly Property WorksheetOutputCells As Long?
+
+        Public Shared Function TryParseCellLimit(text As String, ByRef count As Long) As Boolean
+            Return Long.TryParse(text?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, count) AndAlso
+                count > 0 AndAlso count <= WorksheetCellMaximum
+        End Function
+
+        Private Shared Function ParseStoredLimit(text As String, codes As List(Of String), field As String) As Long?
+            If text Is Nothing Then Return Nothing
+            Dim count As Long
+            If TryParseCellLimit(text, count) Then Return count
+            codes.Add("preferences." & field & ".invalid")
+            Return Nothing
+        End Function
 
         ''' <summary>Display an already effective value using the legacy sequential bounds.
         ''' Reversed bounds deliberately finish at maximum; this is not normalization.</summary>
@@ -156,14 +181,18 @@ Imports BESHStatNG.Core.AppInfrastructure
                 If data.PValues.DecimalPlaces.HasValue AndAlso data.PValues.DecimalPlaces.Value <> display.DecimalPlaces Then codes.Add("preferences.digits.defaulted")
                 If data.PValues.SmallValueDisplay.HasValue AndAlso data.PValues.SmallValueDisplay.Value <> display.SmallValueDisplay Then codes.Add("preferences.mode.defaulted")
             End If
+            Dim inputCells = ParseStoredLimit(data.WorksheetInputCells, codes, "input-cells")
+            Dim outputCells = ParseStoredLimit(data.WorksheetOutputCells, codes, "output-cells")
             Return New PreferenceResult(New PreferenceSnapshot(runtime.DefaultAlpha, runtime.DefaultRandomSeed,
-                data.TraceEnabled.GetValueOrDefault(True), display), If(codes.Count = 0, PreferenceStatus.Loaded,
+                data.TraceEnabled.GetValueOrDefault(True), display, inputCells, outputCells), If(codes.Count = 0, PreferenceStatus.Loaded,
                 PreferenceStatus.Normalized), PreferencePersistence.SessionOnly, codes)
         End Function
 
         Public Function ToData() As PreferenceData
             Return New PreferenceData With {.SchemaVersion = SchemaVersion, .DefaultAlpha = DefaultAlpha,
                 .DefaultRandomSeed = DefaultRandomSeed, .TraceEnabled = TraceEnabled,
+                .WorksheetInputCells = WorksheetInputCells?.ToString(CultureInfo.InvariantCulture),
+                .WorksheetOutputCells = WorksheetOutputCells?.ToString(CultureInfo.InvariantCulture),
                 .PValues = New PValuePreferenceData With {.DecimalPlaces = DecimalPlaces,
                     .SmallValueDisplay = SmallValueDisplay, .UseUpperBound = UseUpperBound}}
         End Function

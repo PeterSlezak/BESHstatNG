@@ -39,8 +39,10 @@ class FactorDiscriminant20Contracts(unittest.TestCase):
             self.assertIn('request.ResultsSheetName',b)
             self.assertLess(b.index(fit),b.index(writer))
         factor_body=re.search(r'    Private Sub RunFA\(.*?    End Sub',t,re.S)[0]
-        self.assertIn('RenderFactorProjectionCaptured(projection, fitFA, wb)',factor_body)
-        self.assertIn('Dim wb As Workbook =',factor_body)
+        self.assertIn('PlanFactorDrawings(workbookReport, projection, fitFA)',factor_body)
+        self.assertLess(factor_body.index('PlanFactorDrawings('), factor_body.index('fittedWorkbook.CompleteWorkbook('))
+        self.assertLess(factor_body.index('fittedWorkbook.CompleteWorkbook('), factor_body.index('fittedWorkbook.PublishWorkbook(Me)'))
+        self.assertNotIn('Workbooks.Add',factor_body)
         self.assertNotIn('RenderFactorProjection(projection, fitFA)',factor_body)
 
     def test_da_prior_and_validation_phase_parse_order_is_exact(self):

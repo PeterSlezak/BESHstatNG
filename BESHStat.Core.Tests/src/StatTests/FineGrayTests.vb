@@ -22,6 +22,43 @@ Public Class FineGrayTests
     End Function
 
     <TestMethod>
+    Public Sub EstimatedCensoringVarianceMatchesHandReferenceAndTransformsUnits()
+        Dim data = Hand()
+        Dim fit = FineGrayModel.Fit(data, Design(), 0)
+        Assert.IsTrue(fit.CoefficientInferenceAvailable, fit.CovarianceReason)
+        Assert.AreEqual(0.3485352968396674, fit.CopyCoefficientCovariance()(0, 0), 1.0E-12)
+        Dim scaled = FineGrayModel.Fit(data, {{17.0}, {7.0}, {7.0}, {17.0}, {7.0}, {17.0}}, 0)
+        Assert.IsTrue(scaled.CoefficientInferenceAvailable, scaled.CovarianceReason)
+        Assert.AreEqual(fit.CopyCoefficientCovariance()(0, 0) / 100, scaled.CopyCoefficientCovariance()(0, 0), 1.0E-14)
+        Dim grouped = FineGrayModel.Fit(data, Design(), 0, {0, 0, 1, 0, 1, 0})
+        Assert.AreEqual(FineGrayFitStatus.Completed, grouped.Status)
+        Assert.IsFalse(grouped.CoefficientInferenceAvailable)
+        StringAssert.Contains(grouped.CovarianceReason, "Grouped censoring")
+        Assert.IsNull(grouped.CopyCoefficientCovariance())
+        data(1) = New CompetingRiskObservation(2, 1, 1)
+        Dim uncensored = FineGrayModel.Fit(data, Design(), 0, {0, 0, 1, 0, 1, 0})
+        Assert.IsTrue(uncensored.CoefficientInferenceAvailable, uncensored.CovarianceReason)
+    End Sub
+
+    <TestMethod>
+    Public Sub GraysTestUsesObservedGroupsAndRefusesNonestimableCases()
+        Dim data = Hand(), group = {1, 0, 0, 1, 0, 1}
+        Dim gray = GrayTest.Compare(data, group, 0)
+        Assert.AreEqual(0.477469412115786, gray.Statistic.Value, 1.0E-12)
+        Assert.AreEqual(1, gray.DegreesOfFreedom.Value)
+        Assert.AreEqual(0.489570810389151, gray.PValue.Value, 1.0E-12)
+        Assert.AreEqual(0.0, gray.Scores.Sum(), 1.0E-12)
+        Dim matrix = gray.CopyCovariance()
+        Assert.AreEqual(matrix(0, 0), -matrix(0, 1), 1.0E-12)
+        Dim reversed = GrayTest.Compare(data.Reverse().ToArray(), group.Reverse().Select(Function(level) If(level = 0, 900, 2)).ToArray(), 0)
+        Assert.AreEqual(gray.Statistic.Value, reversed.Statistic.Value, 1.0E-12)
+        Assert.IsFalse(GrayTest.Compare(data, group, 3).PValue.HasValue)
+        Assert.IsFalse(GrayTest.Compare(data, {1, 1, 1, 1, 1, 1}, 0).PValue.HasValue)
+        Dim simultaneous = data.Select(Function(row) New CompetingRiskObservation(0, 0, row.SourceIndex)).ToArray()
+        Assert.IsFalse(GrayTest.Compare(simultaneous, group, 0).PValue.HasValue)
+    End Sub
+
+    <TestMethod>
     Public Sub HandControlUsesThePriorCompetitorAndOneDenominatorPerTie()
         Dim data = Hand(), x = Design(), ratio = 5 / Math.Sqrt(63)
         Dim fit = FineGrayModel.Fit(data, x, 0)

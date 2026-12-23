@@ -6,6 +6,7 @@ namespace BESHStat.OfficeAddin.Services;
 public sealed record WorkbookResult<T>(string Code, T? Value = default) where T : class
 {
     public bool Succeeded => Code == "workbook.ok" && Value is not null;
+    internal WorksheetCellPrefix? InputExtract { get; init; }
 }
 
 public sealed record SelectedRangeMetadata(int RowCount, int ColumnCount, SpreadsheetRangeReference Reference)
@@ -76,6 +77,7 @@ public sealed class WriteReply
     public bool? ConfirmationRequired { get; set; }
     [JsonRequired]
     public bool? OverwriteApproved { get; set; }
+    public bool? DisclosureSaved { get; set; }
 }
 
 public interface IWorkbookTransport : IAsyncDisposable

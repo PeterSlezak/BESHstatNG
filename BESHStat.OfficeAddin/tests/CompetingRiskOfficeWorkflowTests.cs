@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using BESHStat.OfficeAddin.Services;
+using BESHStatNG.Core;
 using BESHStatNG.Excel.Common;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -9,6 +10,47 @@ namespace BESHStat.OfficeAddin.Tests;
 [TestClass]
 public sealed class CompetingRiskOfficeWorkflowTests
 {
+    [TestMethod]
+    public async Task WorksheetPagesValidateTypedCoverageBeforeExposingAnOlderWorkerResult()
+    {
+        const string run = "11111111111111111111111111111111";
+        const string workflow = "cox";
+        var cells = new object?[1600, 3];
+        for (var row = 0; row < cells.GetLength(0); row++)
+        {
+            cells[row, 0] = row + 1;
+            cells[row, 1] = row / 7.0;
+            cells[row, 2] = row % 2 == 0 ? "=literal" : null;
+        }
+        var table = new OutputTableArtifact("typed-table", new ResultTableOutputModel(cells));
+        var complete = new OutputDocument([table,
+            new OutputDiagnosticArtifact(CompetingRiskResultPages.WorksheetReceiptId,
+                OutputDiagnosticSeverity.Warning, workflow, run, "transport")]);
+        var pages = CompetingRiskResultPages.Encode(complete, CompetingRiskResultPages.WorksheetReceiptId)
+            .Select(page => page.Document).ToArray();
+        Assert.IsTrue(pages.Length >= 3);
+        var result = await CompetingRiskResultPages.ReadAsync(pages.Length,
+            index => ValueTask.FromResult(pages[index]), CompetingRiskResultPages.WorksheetReceiptId, run, workflow: workflow);
+        var output = ((OutputTableArtifact)result.Artifacts.Single()).Model.Values;
+        Assert.AreEqual(1600, output.GetLength(0));
+        Assert.AreEqual(1599 / 7.0, output[1599, 1]);
+        Assert.AreEqual("=literal", output[1598, 2]);
+        Assert.IsNull(output[1599, 2]);
+
+        await Assert.ThrowsExceptionAsync<FormatException>(() =>
+            CompetingRiskResultPages.ReadAsync(pages.Length,
+                index => ValueTask.FromResult(index == 1 ? pages[0] : pages[index]),
+                CompetingRiskResultPages.WorksheetReceiptId, run, workflow: workflow));
+        var digestName = "\"Digest\":\"";
+        var digestStart = pages[0].IndexOf(digestName, StringComparison.Ordinal) + digestName.Length;
+        Assert.IsTrue(digestStart >= digestName.Length);
+        var corrupted = pages[0][..digestStart] + (pages[0][digestStart] == '0' ? '1' : '0') + pages[0][(digestStart + 1)..];
+        await Assert.ThrowsExceptionAsync<FormatException>(() =>
+            CompetingRiskResultPages.ReadAsync(pages.Length,
+                index => ValueTask.FromResult(index == 0 ? corrupted : pages[index]),
+                CompetingRiskResultPages.WorksheetReceiptId, run, workflow: workflow));
+    }
+
     [TestMethod]
     public void StatusAssignmentsStayWithTheirPhysicalSourceAndEncoding()
     {
@@ -131,6 +173,8 @@ public sealed class CompetingRiskOfficeWorkflowTests
         CollectionAssert.AreEqual(new[] { false, true }, notes);
         Assert.AreEqual(3, Table(second, "fine-gray-predictions").RowCount);
         Assert.IsFalse(second.Artifacts.OfType<OutputTableArtifact>().Any(table => table.Model.PvalueColumns.Count != 0));
+        var wald = Table(second, "fine-gray-coefficients").Model.PvalueCells.Single();
+        Assert.AreEqual((1, 5), (wald.BodyRow, wald.BodyColumn));
     }
 
     [DataTestMethod]
@@ -162,6 +206,145 @@ public sealed class CompetingRiskOfficeWorkflowTests
         Assert.ThrowsException<OperationCanceledException>(() => CompetingRiskWorkerContract.Compute(request, cancelled.Token));
     }
 
+    [TestMethod]
+    public void WorkerRejectsIndefiniteFineGrayCovarianceWithMatchingStandardErrors()
+    {
+        var request = Request(0);
+        var source = SpecificationBuilderTests.Source(new[] { new object[] { "ID", "Time", "Status", "x", "z" } }.Concat(
+            Enumerable.Range(0, 62).Select(i => new object[] { $"S{i:D2}", i / 2 + 1,
+                i % 7 == 0 ? 0 : i % 5 == 0 ? 2 : 1, (i * 13 % 19) / 19d, (i * 11 % 17) / 17d })).ToArray());
+        request = request with { Source = source, Profiles = null,
+            Configuration = request.Configuration with { Predictors = [3, 4], Horizons = null } };
+        var original = CompetingRiskWorkerContract.Compute(request);
+        void Validate(OutputDocument output) =>
+            CompetingRiskWorkerContract.ReadCompleted(output, request.Method, request.RunId, confidence: 0.95);
+        Validate(original);
+        var covariance = Table(original, "fine-gray-coefficient-covariance");
+        var coefficients = Table(original, "fine-gray-coefficients");
+        OutputDocument Mutant(double cross)
+        {
+            var matrix = covariance.Model;
+            var terms = coefficients.Model;
+            matrix.Values[1, 1] = matrix.Values[2, 2] = 1d;
+            matrix.Values[1, 2] = matrix.Values[2, 1] = cross;
+            terms.Values[1, 3] = terms.Values[2, 3] = 1d;
+            return new(original.Artifacts.Select(item => ReferenceEquals(item, covariance)
+                ? new OutputTableArtifact(covariance.Id, matrix, covariance.Caption)
+                : ReferenceEquals(item, coefficients) ? new OutputTableArtifact(coefficients.Id, terms, coefficients.Caption) : item));
+        }
+        Assert.ThrowsException<FormatException>(() => Validate(Mutant(2d)));
+        Assert.ThrowsException<FormatException>(() => Validate(Mutant(1d)));
+        Assert.ThrowsException<FormatException>(() => Validate(Mutant(1d - 1e-14)));
+    }
+
+    [TestMethod]
+    public void WorkerRoundTripsAalenJohansenTableAboveOneLegacyEnvelope()
+    {
+        var request = AalenJohansenLargeRequest(7692);
+        var result = CompetingRiskWorkerContract.Compute(request);
+        Assert.AreEqual(100009L, (long)Table(result, "competing-risk-incidence").RowCount * 13);
+        Assert.AreEqual(100116L, result.Artifacts.OfType<OutputTableArtifact>()
+            .Sum(table => (long)table.RowCount * table.ColumnCount));
+        var pages = CapturePages(result);
+        var decoded = CompetingRiskWorkerContract.ReadCompleted(CompetingRiskWorkerContract.ReadResultPages(pages),
+            request.Method, request.RunId, gray: true);
+        foreach (var before in result.Artifacts.OfType<OutputTableArtifact>())
+        {
+            var after = Table(decoded, before.Id);
+            Assert.AreEqual(before.RowCount, after.RowCount);
+            Assert.AreEqual(before.ColumnCount, after.ColumnCount);
+            CollectionAssert.AreEqual(before.Model.Values.Cast<object?>().ToArray(), after.Model.Values.Cast<object?>().ToArray());
+            CollectionAssert.AreEqual(before.Model.PvalueCells.ToArray(), after.Model.PvalueCells.ToArray());
+        }
+    }
+
+    [TestMethod]
+    public void FineGrayPredictionsCrossFragmentBoundaryWithoutAnotherFit()
+    {
+        var request = Request(0);
+        var rows = new[] { new object[] { "Profile", "x" } }.Concat(Enumerable.Range(0, 200)
+            .Select(i => new object[] { $"P{i:D3}", i % 2 })).ToArray();
+        var profiles = SpecificationBuilderTests.Source(rows);
+        var horizons = Enumerable.Range(1, 100).Select(i => i / 25d).ToArray();
+        request = request with { Profiles = profiles, Configuration = request.Configuration with { Horizons = horizons } };
+        List<bool> reused = [];
+        var output = CompetingRiskWorkerContract.Compute(request, cache: new(), started: reused.Add);
+        var pages = CapturePages(output);
+        var result = CompetingRiskWorkerContract.ReadCompleted(CompetingRiskWorkerContract.ReadResultPages(pages),
+            request.Method, request.RunId, profiles: true);
+        var predictions = Table(result, "fine-gray-predictions");
+        Assert.AreEqual(100005L, (long)predictions.RowCount * predictions.ColumnCount);
+        Assert.AreEqual(0.7697586026125159, Cell(result, predictions.Id, 100, 3), 1e-12);
+        Assert.AreEqual(0.6035272747809773, Cell(result, predictions.Id, 20000, 3), 1e-12);
+        CollectionAssert.AreEqual(new[] { false }, reused);
+    }
+
+    [TestMethod]
+    public void FragmentReaderRejectsLostReorderedForgedAndStalePages()
+    {
+        var request = AalenJohansenLargeRequest(7692);
+        var pages = CapturePages(CompetingRiskWorkerContract.Compute(request));
+        Assert.IsTrue(pages.Length > 24);
+        void Reject(string[] forged) => Assert.ThrowsException<FormatException>(() =>
+            CompetingRiskWorkerContract.ReadResultPages(forged));
+        Reject(pages.Where((_, index) => index != 5).ToArray());
+        var changed = pages.ToArray(); (changed[5], changed[6]) = (changed[6], changed[5]); Reject(changed);
+        changed = pages.ToArray(); changed[6] = changed[5]; Reject(changed);
+        changed = pages.ToArray(); changed[5] = changed[5].Replace(request.RunId, Guid.NewGuid().ToString("N")); Reject(changed);
+        changed = pages.ToArray(); changed[5] = changed[5].Replace("\"Column\":0,", "\"Column\":1,"); Reject(changed);
+    }
+
+    [DataTestMethod]
+    [DataRow("cause")]
+    [DataRow("typed-group")]
+    [DataRow("cohort-total")]
+    [DataRow("tail")]
+    public void GrayReceiptRejectsContradictoryAudits(string mutation)
+    {
+        var request = Request(0);
+        request = request with { Configuration = request.Configuration with { Gray = true, ComparisonGroup = 3 } };
+        var output = CompetingRiskWorkerContract.Compute(request);
+        void Validate(OutputDocument document) => CompetingRiskWorkerContract.ReadCompleted(document, request.Method,
+            request.RunId, profiles: true, gray: true);
+        Validate(output);
+        var artifact = Table(output, mutation is "cause" or "tail" ? "competing-risk-gray-tests" : "competing-risk-gray-groups");
+        var model = artifact.Model;
+        switch (mutation)
+        {
+            case "cause": model.Values[1, 0] = "Other"; break;
+            case "typed-group": model.Values[1, 2] = "01234"; break;
+            case "cohort-total": model.Values[1, 3] = 4; model.Values[1, 5] = 1; break;
+            case "tail": model.Values[1, 4] = 0.7d; break;
+        }
+        var forged = new OutputDocument(output.Artifacts.Select(item => ReferenceEquals(item, artifact)
+            ? new OutputTableArtifact(artifact.Id, model, artifact.Caption) : item));
+        Assert.ThrowsException<FormatException>(() => Validate(forged));
+    }
+
+    private static string[] CapturePages(OutputDocument result)
+    {
+        var pages = new List<string>();
+        CompetingRiskWorkerContract.SendResultPages(result, (sequence, total, page) =>
+        {
+            Assert.AreEqual(pages.Count, sequence);
+            Assert.IsTrue(sequence < total);
+            pages.Add(page);
+        });
+        return pages.ToArray();
+    }
+
+    private static CompetingRiskWorkerRequest AalenJohansenLargeRequest(int blocks)
+    {
+        var source = SpecificationBuilderTests.Source(new[] { new object[] { "Time", "Status", "Group" } }.Concat(
+            Enumerable.Range(1, blocks).Select(i => new object[] { i, i % 3, i % 2 == 0 ? "A" : "B" })).ToArray());
+        CompetingRiskMapEntry[] map = [new(SpreadsheetCellValue.NumberCell(0), "C", true, false),
+            new(SpreadsheetCellValue.NumberCell(1), "A", false, true), new(SpreadsheetCellValue.NumberCell(2), "B", false, true)];
+        return new(GeeWorkerContract.Version, AnalysisIds.AalenJohansen, Guid.NewGuid().ToString("N"), source,
+            new(0, 1, -1, 2, SpreadsheetHeaderMode.Required, SpreadsheetIncompleteObservationPolicy.Skip, "days",
+                map, [], [], [], null, true), null);
+    }
+
+
     private static CompetingRiskWorkerRequest Request(double shift)
     {
         var training = SpecificationBuilderTests.Source(["ID", "Time", "Status", "x"],
@@ -178,12 +361,108 @@ public sealed class CompetingRiskOfficeWorkflowTests
                 map, [3], [], [], [2, 4, 5]), profiles, Guid.NewGuid().ToString("N"));
     }
 
+    [TestMethod]
+    public void WaldConfidenceAndGrayProjectionReuseTrainingWithIndependentGroupRole()
+    {
+        var request = Request(0);
+        var cache = new FineGrayProjectionCache();
+        List<bool> reused = [];
+        var original = Run(request, cache, reused);
+        var settings = request.Configuration with { Gray = true, ComparisonGroup = 3, ConfidenceLevel = 0.99 };
+        var modified = Run(request with { RunId = Guid.NewGuid().ToString("N"), Configuration = settings }, cache, reused);
+        CollectionAssert.AreEqual(new[] { false, true }, reused);
+        Assert.AreEqual(Cell(original, "fine-gray-coefficients", 1, 1), Cell(modified, "fine-gray-coefficients", 1, 1));
+        Assert.AreEqual(0.5903687803734775, Cell(modified, "fine-gray-coefficients", 1, 3), 1e-12);
+        Assert.AreEqual(-1.98281865514809, Cell(modified, "fine-gray-coefficients", 1, 6), 2e-10);
+        Assert.AreEqual(0.489570810389151, Cell(modified, "competing-risk-gray-tests", 1, 4), 1e-12);
+        var gray = Table(modified, "competing-risk-gray-tests").Model.PvalueCells.Single();
+        Assert.AreEqual((1, 5), (gray.BodyRow, gray.BodyColumn));
+    }
+
+    [TestMethod]
+    public void WorkerRejectsMissingShiftedDuplicateAndForgedProbabilityRoles()
+    {
+        var request = Request(0);
+        OutputDocument Compute() => CompetingRiskWorkerContract.Compute(request, cache: new());
+        void Check(OutputDocument output) => CompetingRiskWorkerContract.ReadCompleted(output, request.Method,
+            request.RunId, profiles: true, confidence: request.Configuration.ConfidenceLevel);
+        Check(Compute());
+        foreach (var kind in new[] { "missing", "shifted", "duplicate", "forged" })
+        {
+            var output = Compute();
+            var table = Table(output, kind == "forged" ? "fine-gray-predictions" : "fine-gray-coefficients");
+            var model = table.Model;
+            var roles = model.PvalueCells;
+            switch (kind)
+            {
+                case "missing": roles.Clear(); break;
+                case "shifted": roles[0] = new(1, 6); break;
+                case "duplicate": roles.Add(roles[0]); break;
+                case "forged": roles.Add(new(1, 3)); break;
+            }
+            var forged = new OutputDocument(output.Artifacts.Select(item => ReferenceEquals(item, table)
+                ? new OutputTableArtifact(table.Id, model, table.Caption) : item));
+            Assert.ThrowsException<FormatException>(() => Check(forged), kind);
+        }
+    }
+
+    [TestMethod]
+    public void WaldAndGrayFormattingUsesTheNumericTailAndTheSuppliedRunAlpha()
+    {
+        var request = Request(0);
+        request = request with { Configuration = request.Configuration with { Gray = true, ComparisonGroup = 3 } };
+        var document = Run(request, new(), []);
+        var stored = PreferenceSnapshot.Defaults().ToData();
+        stored.DefaultAlpha = 0.05;
+        stored.PValues.DecimalPlaces = 3;
+        var preferences = PreferenceSnapshot.Normalize(stored).Snapshot;
+        var target = new SpreadsheetOutputTarget { StartRow = 10, StartColumn = 7 };
+        foreach (var (table, column) in new[] { ("fine-gray-coefficients", 5), ("competing-risk-gray-tests", 4) })
+        {
+            double p = Cell(document, table, 1, column);
+            foreach (var (alpha, significant) in new[] { (Math.BitDecrement(p), false), (p, true), (Math.BitIncrement(p), true) })
+            {
+                var plan = OutputPlanPresentation.Prepare(document, target, alpha, preferences);
+                var probability = plan.Tables.Single(item => item.ArtifactId == table).Cells.Single(cell => cell.IsPValue);
+                Assert.AreEqual((1, column), (probability.Row, probability.Column));
+                Assert.AreEqual(p, probability.Value.NumberValue);
+                Assert.AreEqual(significant, probability.IsSignificant);
+                Assert.AreEqual(plan.PvalueNumberFormat, probability.NumberFormat);
+                Assert.IsTrue(probability.NumberFormat.Contains("0.000", StringComparison.Ordinal));
+            }
+        }
+    }
+
+    [TestMethod]
+    public void SubnormalPortableTailBecomesAnExplicitlyUnavailableWorksheetCell()
+    {
+        var source = new BESHStatNG.Core.ResultTableOutputModel(new object?[,] {
+            { "Cause", "Cohort", "Chi-square", "df", "Unadjusted p", "Availability" },
+            { "A", "Synthetic", 1474.0, 1, double.Epsilon, "Gray's K-sample test (rho = 0)" },
+            { "B", "Synthetic", 1374.0, 1, 1e-300, "Gray's K-sample test (rho = 0)" },
+            { "C", "Synthetic", null, null, null, "Zero target events." }
+        }, headerTopRows: 1, pvalueCells: [new(1, 5), new(2, 5)]);
+        var document = new OutputDocument([new OutputTableArtifact("competing-risk-gray-tests", source)]);
+        var plan = OutputPlanPresentation.Prepare(document, new SpreadsheetOutputTarget(), 0.05, PreferenceSnapshot.Defaults(), false,
+            out var prefix);
+        Assert.AreEqual(double.Epsilon, Cell(document, "competing-risk-gray-tests", 1, 4));
+        Assert.AreEqual(2, Table(document, "competing-risk-gray-tests").Model.PvalueCells.Count);
+        Assert.IsTrue(prefix.SourceDocument.Artifacts.Any(item => item.Id == WorksheetOutputPrefix.UnrepresentableTailDiagnostic));
+        var cells = plan.Tables.Single().Cells;
+        var outside = cells.Single(cell => cell.Row == 1 && cell.Column == 4);
+        Assert.AreEqual("blank", outside.Value.Kind);
+        Assert.IsFalse(outside.IsPValue);
+        var inside = cells.Single(cell => cell.IsPValue);
+        Assert.AreEqual((2, 4), (inside.Row, inside.Column));
+        Assert.AreEqual(1e-300, inside.Value.NumberValue);
+    }
+
     private static OutputDocument Run(CompetingRiskWorkerRequest original, FineGrayProjectionCache cache, List<bool> notes)
     {
         var request = CompetingRiskWorkerContract.Decode(CompetingRiskWorkerContract.Capture(original));
         var response = CompetingRiskWorkerContract.Compute(request, cache: cache, started: notes.Add);
         return CompetingRiskWorkerContract.ReadCompleted(PortableOutputCodec.ReadDocument(PortableOutputCodec.WriteDocument(response)),
-            request.Method, request.RunId, request.Profiles is not null);
+            request.Method, request.RunId, request.Profiles is not null, request.Configuration.Gray);
     }
     private static OutputTableArtifact Table(OutputDocument document, string id) =>
         document.Artifacts.OfType<OutputTableArtifact>().Single(item => item.Id == id);

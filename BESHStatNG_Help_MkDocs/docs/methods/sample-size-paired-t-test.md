@@ -210,6 +210,10 @@ pwr.t.test(d = dz2, sig.level = 0.01, power = 0.90, type = "paired")
 - [Home](../index.md)
 
 
+## Saving results in Windows
+
+The sample-size ribbon form reads the planning values you enter in the dialog. **Save to Sheet** previews the title and report lines that fit within the current **Output** limit. Accept to create a result worksheet or cancel to keep the workbook unchanged. An Output limit of 1 writes only the title. [Cell limits](../global-settings.md#cell-limits)
+
 ## Office calculator
 
 Enter planning values directly. A worksheet selection is unnecessary. Enter a finite nonzero expected mean difference and the positive SD of the **paired differences** in the same measurement units. The calculator starts with the current alpha preference and target power 0.80. Enter power as a fraction. The corresponding beta is one minus power.

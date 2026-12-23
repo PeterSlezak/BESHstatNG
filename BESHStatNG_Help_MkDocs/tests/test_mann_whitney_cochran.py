@@ -44,19 +44,22 @@ class MannWhitneyCochranHelpTests(unittest.TestCase):
             self.assertIn(word,text)
         self.assertNotIn('mann-whitney-rank59.svg',text)
         self.assertNotIn('BESHSTAT_CATEGORICAL_TRACE',text)
-    def test_chart_first_route_and_placement_only(self):
+    def test_worksheet_route_plans_tables_and_drawings_before_publication(self):
         ui=(ROOT/'BESHstatNG/src/UI/UibyID.vb').read_text(encoding='utf-8')
         run=re.search(r'(?ms)^    Private Sub RunMannWhitney\(data As MultiGroupsUnpairedData\).*?^    End Sub',ui).group(0)
-        self.assertEqual(1,run.count('CategoricalHistogramExcel.AddChart('))
-        self.assertIn('ExecuteMannWhitneyChartFirst(inputGuard,approved,create',run)
-        self.assertIn('CDbl(anchor.Left),CDbl(anchor.Top)',run)
-        self.assertIn('outputRow=WriteRes.RowID,outputColumn=WriteRes.ColID',run)
-        move=run.split('Dim move As Action(Of ChartObject,Double)=Sub(owned,top)')[1]
-        for word in ['owned.Left=','owned.Top=top','If owned.Width<>originalWidth','If owned.Height<>originalHeight']:
-            self.assertIn(word,move)
-        for retired in ['AddChart(','.Refresh(','.Values','.XValues','QueueAsMacro','DoEvents']:
-            self.assertNotIn(retired,move)
+        render=re.search(r'(?ms)^    Private Shared Sub RenderMannWhitneyHistogram\(.+?^    End Sub',ui).group(0)
+        publish=run.index('PublishPreparedReport')
+        dispatch=re.search(r'(?ms)^    Private Sub PublishPreparedReport\(.+?^    End Sub',ui).group(0)
+        self.assertIn('fittedWorksheetReport.Complete(document',dispatch)
+        self.assertIn('StatisticalOutputSession.PublishWorksheetReport',dispatch)
+        self.assertLess(run.index('New NativeWorksheetDrawing("Box plot"'),publish)
+        self.assertLess(run.index('New NativeWorksheetDrawing("Comparative histogram"'),publish)
+        self.assertLess(run.index('Dim document As New OutputDocument'),publish)
+        self.assertEqual(1,render.count('CategoricalHistogramExcel.AddChart('))
+        self.assertIn('CDbl(area.Left), CDbl(area.Top)',render)
+        for eager in ['GetResultWriter', 'ExecuteMannWhitneyChartFirst', '.ChartObjects']:
+            self.assertNotIn(eager,run)
         doc=(DOCS/'methods/mann-whitney-test.md').read_text(encoding='utf-8')
-        for word in ['195 observations in each group','before report writing','same returned chart','owner-selected v8','MayRunNative=False']:
+        for word in ['195 observations in each group','before creating a destination','owner-selected v8','MayRunNative=False']:
             self.assertIn(word,doc)
 if __name__=='__main__':unittest.main()

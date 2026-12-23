@@ -1,5 +1,7 @@
 # One-Way Repeated-Measures ANOVA
 
+The Windows output preview uses the retained report after applying the Output limit. A requested box plot can use the fitted data when a safe drawing area is available. If the preview omits the plot, review its placement message and choose a different output location. See [Global Settings](../global-settings.md#cell-limits) for recovery after a cutoff.
+
 One-way repeated-measures ANOVA compares condition means across complete subjects. The Windows dialog and Office task pane use the same statistical conventions. The screenshots show Windows output. See the [blocked-subject input contract](../implementation-notes.md#blockedsubject-preparation-boundary).
 
 **Includes:** RM ANOVA, Sphericity: Mauchly test (optional), Corrections: Greenhouse–Geisser, Huynh–Feldt (optional), Post-hoc: Tukey–Kramer (optional), Descriptive stats / box plot (optional).  

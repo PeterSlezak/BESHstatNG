@@ -9,16 +9,18 @@ public sealed record CompetingRiskPredictor(int Column, bool IsFactor, string Re
 public sealed class CompetingRiskOptionDraft(CompetingRiskWorksheetOptions options) : AnalysisOptionDraft(0.05)
 {
     private const string DefaultTimeUnit = "input units";
+    internal const int UnconfirmedGroup = -2;
     private SpreadsheetRangeData? discovered;
     private SpreadsheetHeaderMode capturedHeader;
     private int time = -1, status = -1, subject = -1, group = -1;
-    private bool numeric = true, skip = true;
+    private int comparisonGroup = -1;
+    private bool numeric = true, skip = true, gray;
     private string unit = DefaultTimeUnit, horizons = "";
     private readonly List<StatusMappingRow> map = [];
     private readonly List<CompetingRiskPredictor> predictors = [];
 
     public bool IsFineGray { get; } = options.IsFineGray;
-    protected override bool AlphaRequired => false;
+    protected override bool AlphaRequired => IsFineGray;
     public IReadOnlyList<SpecificationColumn> Columns { get; private set; } = [];
     public IReadOnlyList<StatusMappingRow> Map => map.AsReadOnly();
     public IReadOnlyList<CompetingRiskPredictor> Predictors => predictors.AsReadOnly();
@@ -35,6 +37,8 @@ public sealed class CompetingRiskOptionDraft(CompetingRiskWorksheetOptions optio
     }
     public int Subject { get => subject; set => SetTraining(ref subject, value); }
     public int Group { get => group; set => SetTraining(ref group, value); }
+    public bool Gray { get => gray; set => SetFlag(ref gray, value); }
+    public int ComparisonGroup { get => comparisonGroup; set => SetChoice(ref comparisonGroup, value); }
     public bool Numeric
     {
         get => numeric;
@@ -89,7 +93,9 @@ public sealed class CompetingRiskOptionDraft(CompetingRiskWorksheetOptions optio
             !Columns.Select(c => (c.Identity, c.Name)).SequenceEqual(columns.Select(c => (c.Identity, c.Name)))))
         {
             ReviewColumnRoles |= time >= 0 || status >= 0 || subject >= 0 || group >= 0 || predictors.Count != 0;
-            time = status = subject = group = -1;
+            time = status = subject = -1;
+            group = IsFineGray && group != -1 ? UnconfirmedGroup : -1;
+            comparisonGroup = comparisonGroup != -1 ? UnconfirmedGroup : -1;
             InvalidateStatusMap();
             predictors.Clear();
             TrainingOwner = Guid.NewGuid().ToString("N");
@@ -179,6 +185,9 @@ public sealed class CompetingRiskOptionDraft(CompetingRiskWorksheetOptions optio
 
     internal CompetingRiskConfiguration Capture(SpreadsheetHeaderMode header)
     {
+        if (group == UnconfirmedGroup) throw new ArgumentException("Review the censoring group after reloading the columns.");
+        if (IsFineGray && Gray && ComparisonGroup < 0) throw new ArgumentException("Select the comparison group for Gray's test.");
+        if (IsFineGray && !IsValid) throw new ArgumentException(AlphaError);
         var times = string.IsNullOrWhiteSpace(Horizons) ? null : Horizons.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
             .Select(t => double.Parse(t, NumberStyles.Float, CultureInfo.InvariantCulture)).ToArray();
         return new(Time, Status, Subject, Group, header, Skip ? SpreadsheetIncompleteObservationPolicy.Skip : SpreadsheetIncompleteObservationPolicy.Reject,
@@ -187,12 +196,15 @@ public sealed class CompetingRiskOptionDraft(CompetingRiskWorksheetOptions optio
             predictors.Where(p => p.IsFactor).Select(p => p.Column).ToArray(),
             predictors.Where(p => p.IsFactor && p.Reference.Length != 0).Select(p => new CompetingRiskReference(p.Column, p.NumericReference
                 ? SpreadsheetCellValue.NumberCell(double.Parse(p.Reference, NumberStyles.Float, CultureInfo.InvariantCulture))
-                : SpreadsheetCellValue.TextCell(p.Reference))).ToArray(), times);
+                : SpreadsheetCellValue.TextCell(p.Reference))).ToArray(), times, Gray,
+            IsFineGray && Gray ? ComparisonGroup : -1, IsFineGray ? 1 - ValidatedAlpha : 0.95);
     }
 
     public override void Reset()
     {
         time = status = subject = group = -1;
+        comparisonGroup = -1;
+        gray = false;
         numeric = skip = true;
         unit = DefaultTimeUnit;
         horizons = "";
@@ -203,6 +215,7 @@ public sealed class CompetingRiskOptionDraft(CompetingRiskWorksheetOptions optio
         DiscoveryMessage = null;
         ReviewStatusMap = ReviewColumnRoles = false;
         TrainingOwner = Guid.NewGuid().ToString("N");
+        RestoreInheritedAlpha();
         NotifyChanged();
     }
 }

@@ -8,6 +8,38 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
 Public Class InputSizeLimitsTests
+    <TestMethod>
+    Public Sub WorksheetAcquisitionCountsOverlapAndCommitsOnlyValidatedReservations()
+        Dim input As New WorksheetCellAllowance(8)
+        Dim first = input.BeginAcquisition()
+        Assert.AreEqual(6L, first.AdmitRectangle("book", "sheet", 3, {1, 2}, {1, 1}).Retained)
+        Assert.AreEqual(8L, input.Remaining.Value)
+        input.CommitAcquisition(first)
+        Dim abandoned = input.BeginAcquisition()
+        Assert.AreEqual(2L, abandoned.AdmitRectangle("book", "other", 3, {2, 3}, {2, 2}).Retained)
+
+        Dim comparison = input.BeginAcquisition()
+        Assert.AreEqual(4L, comparison.AdmitRectangle("book", "sheet", 3, {2, 3}, {2, 2}).Retained)
+        Assert.AreEqual(0L, comparison.Remaining.Value)
+        input.CommitAcquisition(comparison)
+        Assert.ThrowsException(Of InvalidOperationException)(Sub() input.CommitAcquisition(abandoned))
+        Assert.AreEqual(4L, input.AdmitRectangle("book", "sheet", 2, {2, 3}, {2, 2}).Retained)
+        Assert.AreEqual(0L, input.AdmitRectangle("book", "other", 2, {2, 3}, {2, 2}).Retained)
+        Assert.AreEqual(0L, input.AdmitRectangle("other", "sheet", 2, {2, 3}, {2, 2}).Retained)
+        Assert.IsFalse(input.IsAdmitted("book", "sheet", 4, 2))
+        Assert.IsFalse(input.IsAdmitted("book", "sheet", 4, 3))
+    End Sub
+
+    <TestMethod>
+    Public Sub PositionalRolesWithRepeatedColumnsUseTheirOwnStartingRows()
+        Dim input As New WorksheetCellAllowance(4)
+        Dim prefix = input.AdmitRectangle("book", "sheet", 3, {1, 1}, {1, 2})
+        Assert.AreEqual(3, prefix.CompleteRows)
+        Assert.AreEqual(0L, input.Remaining.Value)
+        Assert.IsTrue(input.IsAdmitted("book", "sheet", 4, 1))
+        Assert.IsFalse(input.IsAdmitted("book", "sheet", 5, 1))
+    End Sub
+
     Private Shared Function Rejection(action As Action, code As String) As SpreadsheetValidationIssue
         Dim ex = Assert.ThrowsException(Of SpreadsheetInputValidationException)(action)
         Assert.AreEqual(code, ex.Report.Issues(0).Code)

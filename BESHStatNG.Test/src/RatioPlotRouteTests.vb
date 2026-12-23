@@ -103,7 +103,11 @@ Public Class RatioPlotRouteTests
     Public Sub ShippingSelectedRouteCallsActualProducerProjectionAndOwnedOutput()
         Dim route = GetType(Ui82x2).GetMethod("RunRatioPlots", BindingFlags.NonPublic Or BindingFlags.Instance)
         Assert.IsNotNull(route)
-        AssertCalls(GetType(Ui82x2).GetMethod("btCompute_Click", BindingFlags.NonPublic Or BindingFlags.Instance), GetType(Ui82x2), "RunRatioPlots")
+        Dim entry = GetType(Ui82x2).GetMethod("btCompute_Click", BindingFlags.NonPublic Or BindingFlags.Instance)
+        AssertCalls(entry, GetType(Ui82x2).Assembly.GetType("BESHStatNG.WindowsWorksheetIo", throwOnError:=True), "BeginCommand")
+        AssertCalls(entry, GetType(Ui82x2), "ExecuteWorksheetAnalysis")
+        AssertCalls(GetType(Ui82x2).GetMethod("ExecuteWorksheetAnalysis", BindingFlags.NonPublic Or BindingFlags.Instance),
+                    GetType(Ui82x2), "RunRatioPlots")
         AssertCalls(route, GetType(Ui82x2), "PrepareRatioReport")
         AssertCalls(route, GetType(Ui82x2), "PrepareRatioPlots")
         AssertCalls(route, GetType(WindowsContingencyPlotOutput), "Execute")

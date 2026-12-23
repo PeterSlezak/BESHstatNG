@@ -71,7 +71,8 @@ class DunnettHelpTests(unittest.TestCase):
         self.assertIn('New DunnettOptions(control, simultaneousCiPlot:=True)',ui)
         self.assertIn('checkInputs(includeOutput:=False, referenceCheck:=DunnettInputReferenceCheck)',ui)
         self.assertIn('ValidateDunnettGuiRequest(options.Dunnett, captured, alpha)',ui)
-        self.assertIn('AddDunnettData(writer.ws, dunnettChart',ui)
+        self.assertIn('AddDunnettData(sheet, dunnettChart',ui)
+        self.assertIn('RunSharedOutput(analysisResult, res, alpha, drawings',ui)
         self.assertNotIn('New DunnettExcelSurface',ui)
     def test_whole_column_tutorial_and_standard_windows_mcp_policy(self):
         text=(HELP/'docs/methods/one-way-anova.md').read_text(encoding='utf-8-sig')

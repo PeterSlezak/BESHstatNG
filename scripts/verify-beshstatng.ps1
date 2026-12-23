@@ -35,7 +35,7 @@ Invoke-Checked 'dotnet' (@('test', '.\BESHStat.Excel.Common.Tests\BESHStat.Excel
 
 if ($Python) {
     $resolvedPython = & (Join-Path $PSScriptRoot 'resolve-beshstatng-python.ps1') -PythonExe $PythonExe
-    Invoke-Checked $resolvedPython @('-B', '.\tools\verify_stage304_inventory.py')
+    Invoke-Checked $resolvedPython @('-B', '.\tools\verify_current_catalog.py')
     Invoke-Checked $resolvedPython @('-B', '.\BESHstatNG\tools\validate_methods_catalog.py')
     Invoke-Checked $resolvedPython @('-B', '.\BESHstatNG\tools\generate_analysis_metadata.py', '--check')
     Invoke-Checked $resolvedPython @('-B', '.\BESHStatNG_Help_MkDocs\generate_help_resolver_routes.py', '--check')

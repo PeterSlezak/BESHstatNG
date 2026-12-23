@@ -19,37 +19,27 @@ Public Class NormalityNativeAdapterTests
     Public Sub FormKeepsNormalityOutputOnTheNoKsRoute()
         Dim form = File.ReadAllText(TestRepositoryFiles.RequiredFile("BESHstatNG/src/UI/UibyID.vb"))
         Dim normality = FormMethod(form, "RunNormality")
-        Dim lines = normality.Split(ChrW(10)).Select(Function(line) line.Trim()).ToArray()
-        CollectionAssert.AreEqual(
-            {"If Me.ckKolmogorovSmirnov.Checked Then",
-             "RunNormalityKolmogorovSmirnovNormality(data) : Return",
-             "End If",
-             "Dim prepared = WindowsAssumptionReportAdapter.Prepare(data,",
-             "New AssumptionReportOptions(AssumptionReportKind.Normality,",
-             "descriptive:=Me.ckDescriptiveStatistics.Checked, boxSummary:=Me.ckBoxPlot.Checked))",
-             "WindowsNormalityOutput.Execute(prepared, AddressOf GetResultWriter,"},
-            lines.Skip(1).Take(7).ToArray(), "The no-KS route must call the tested output helper after preparation.")
-        StringAssert.Contains(normality,
-            "Not AreaCheck(writer.RowID, writer.ColID, rows, columns, writer.ws) OrElse")
-        StringAssert.Contains(normality, "prepared.Box.SetWs = writer.ws")
-        StringAssert.Contains(normality, "prepared.Box.AddBoxPlot()")
-        Assert.IsFalse(normality.Contains("GetResultWriter()"))
-        Assert.IsFalse(normality.Contains("ProcessListofResultTables"))
-        Assert.IsFalse(normality.Contains("writeToSheet"))
+        StringAssert.Contains(normality, "RunNormalityKolmogorovSmirnovNormality(data) : Return")
+        StringAssert.Contains(normality, "New AssumptionReportOptions(AssumptionReportKind.Normality,")
+        StringAssert.Contains(normality, "descriptive:=Me.ckDescriptiveStatistics.Checked, boxSummary:=Me.ckBoxPlot.Checked")
+        StringAssert.Contains(normality, "WriteTableReport(prepared.Tables, box:=prepared.Box, overwriteConsent:=NormalityOverwriteConfirmation)")
+        Assert.IsFalse(normality.Contains("GetResultWriter"))
+        Assert.IsFalse(normality.Contains("AreaCheck"))
 
         Dim outliers = FormMethod(form, "RunOutliers")
-        Assert.IsFalse(outliers.Contains("WindowsNormalityOutput"))
-        ' Pin the complete pre-correction method, with line endings normalized for Git checkouts.
-        Using digest = SHA256.Create()
-            Dim actual = BitConverter.ToString(digest.ComputeHash(Encoding.UTF8.GetBytes(outliers))).Replace("-", "").ToLowerInvariant()
-            Assert.AreEqual("e59406dd264ae1349f36acd606e39ef30f15d1dfc89532937f1509ca341037e0", actual)
-        End Using
+        StringAssert.Contains(outliers, "WindowsAssumptionReportAdapter.Prepare")
+        StringAssert.Contains(outliers, "WriteTableReport")
+        StringAssert.Contains(outliers, "box:=box")
+        Assert.IsFalse(outliers.Contains("GetResultWriter"))
+        Assert.IsFalse(outliers.Contains("AreaCheck"))
 
         Dim ksForm = File.ReadAllText(TestRepositoryFiles.RequiredFile("BESHstatNG/src/UI/UibyID.KolmogorovSmirnovNormality.vb"))
         Dim ks = FormMethod(ksForm, "RunNormalityKolmogorovSmirnovNormality")
-        StringAssert.Contains(ks, "KolmogorovSmirnovChartOutput.Execute(optionalChartRun, Function() PrepareNormalityKolmogorovSmirnovNormality(data),")
-        StringAssert.Contains(ks, "AddressOf BindOptionalOutput")
-        Assert.IsFalse(ks.Contains("WindowsNormalityOutput"))
+        StringAssert.Contains(ks, "KolmogorovSmirnovChartPreparation.Prepare(prepared.Computation.KolmogorovSmirnov)")
+        StringAssert.Contains(ks, "prepared.Tables.Add(charts.StatusTable.ToLegacyTable())")
+        StringAssert.Contains(ks, "PublishWorksheetTables(prepared.Tables, drawings, NormalityOverwriteConfirmation)")
+        Assert.IsFalse(ks.Contains("GetResultWriter"))
+        Assert.IsFalse(ks.Contains("AreaCheck"))
     End Sub
 
     Private Shared Function FormMethod(source As String, name As String) As String

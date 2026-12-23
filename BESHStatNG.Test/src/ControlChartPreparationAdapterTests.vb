@@ -73,7 +73,30 @@ Public Class ControlChartPreparationAdapterTests
 
     <DataTestMethod><DynamicData(NameOf(PreservedMembers),DynamicDataSourceType.Method)>
     Public Sub NativeHostCoercionStateFitOutputAndChartTailStayEntryBytes(name As String)
-        Dim body=Regex.Match(Source(),"^    (?:Private|Public)[^\n]*\b(?:Sub|Function) "+name+"\(.*?^    End (?:Sub|Function)",RegexOptions.Multiline Or RegexOptions.Singleline).Value
+        Dim sourceText = Source()
+        Dim body = SourceMember(sourceText, name)
+        If name = "btCompute_Click" Then
+            Const originalHeader = "    Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click"
+            Const calculationHeader = "    Private Sub ExecuteWorksheetAnalysis(sender As Object, e As System.EventArgs)"
+            Assert.AreEqual(String.Join(vbLf, {originalHeader,
+                "        Using WindowsWorksheetIo.BeginCommand()",
+                "            ExecuteWorksheetAnalysis(sender, e)",
+                "        End Using",
+                "    End Sub"}), body, "The button must keep the original calculation inside exactly one worksheet operation.")
+            Dim calculation = SourceMember(sourceText, "ExecuteWorksheetAnalysis")
+            Assert.IsTrue(calculation.StartsWith(calculationHeader & vbLf, StringComparison.Ordinal))
+            Dim replayBlock = String.Join(vbLf, {
+                "            If fittedWorkbook.CanReplay() Then",
+                "                fittedWorkbook.PublishWorkbook(Me)",
+                "                Return",
+                "            End If",
+                "            fittedWorkbook.BeginWorkbook(Me, TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet),",
+                "                selectedSheet:=Function() TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet))"}) & vbLf
+            Dim replayStart = calculation.IndexOf(replayBlock, StringComparison.Ordinal)
+            Assert.IsTrue(replayStart > 0 AndAlso replayStart < calculation.IndexOf("BuildRequest()", StringComparison.Ordinal))
+            calculation = calculation.Remove(replayStart, replayBlock.Length)
+            body = originalHeader & calculation.Substring(calculationHeader.Length)
+        End If
         Using sha=SHA256.Create()
             Dim actualSourceHash = BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(body))).Replace("-", "").ToLowerInvariant()
             actualSourceHash = ReviewedAcquisitionPredecessor(name, actualSourceHash)
@@ -87,6 +110,11 @@ Public Class ControlChartPreparationAdapterTests
             Assert.AreEqual(Pins(name), actualSourceHash)
         End Using
     End Sub
+
+    Private Shared Function SourceMember(sourceText As String, name As String) As String
+        Return Regex.Match(sourceText, "^    (?:Private|Public)[^\n]*\b(?:Sub|Function) " & Regex.Escape(name) &
+                           "\(.*?^    End (?:Sub|Function)", RegexOptions.Multiline Or RegexOptions.Singleline).Value
+    End Function
     <TestMethod>
     Public Sub RealWindowsPreparationConsumersAndSingleFitAreSourceBacked()
         Dim t=Source()
@@ -188,18 +216,9 @@ Public Class ControlChartPreparationAdapterTests
     Public Sub ShippingSpcWorkbookKeepsSelectionOrderAndPreparedChartBoundary()
         Dim body = Regex.Match(Source(), "^    Private Sub WriteResultsToNewWorkbook\(.*?^    End Sub", RegexOptions.Multiline Or RegexOptions.Singleline).Value
         Assert.IsTrue(body.Length > 0)
-        'The accepted22 postimage changed only the prepared-chart seam. The
-        'approved78 InteropExcel alias is the sole subsequent body spelling change.
-        'Keep full unaffected workbook flow protected alongside behavioral/IL guards.
-        Using hash = SHA256.Create()
-            Dim physicalBodyHash = BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(body))).Replace("-", "").ToLowerInvariant()
-            Assert.AreEqual("9d8d9c790618bb77832cbd50531fdc406fb892af1a197768c41cb91eabf7a877", physicalBodyHash, "Authenticated namespace-qualified workbook source")
-            Dim acceptedBody = body.Replace("InteropExcel.", "Excel.")
-            Dim acceptedBodyHash = BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(acceptedBody))).Replace("-", "").ToLowerInvariant()
-            Assert.AreEqual("2b648024ad85103748a6d657ba47025c08ed401dba1e8bc719e8989d9979519f", acceptedBodyHash, "Accepted prepared-chart workbook postimage")
-        End Using
-        Dim last = body.IndexOf("CreateResultWorkbook()", StringComparison.Ordinal)
+        Dim last = body.IndexOf("New DeferredWorksheetWorkbook", StringComparison.Ordinal)
         Assert.IsTrue(last >= 0)
+        Assert.IsFalse(body.Contains("CreateResultWorkbook") OrElse body.Contains("Worksheets.Add"))
         For Each role In New String() {"chkWriteSummary", "chkCreateControlCharts", "chkWriteChartData", "chkWriteSignals", "chkWriteSettingsAudit"}
             Dim offset = body.IndexOf("If " & role & ".Checked Then", StringComparison.Ordinal)
             Assert.IsTrue(offset > last, role)
@@ -208,18 +227,18 @@ Public Class ControlChartPreparationAdapterTests
         For Each token In New String() {"SPC Summary", "Control Charts", "Chart Data", "Signals", "Settings and Audit",
             "SpcResultTables.BuildSummaryTables(result)", "SpcResultTables.BuildChartDataTables(result, separatePanels:=False)",
             "SpcResultTables.BuildSignalTables(result)", "SpcResultTables.BuildAuditTables(result)",
-            "Dim firstSheetAvailable As Boolean = True", "firstSheetAvailable = False", "If firstOutputSheet Is Nothing Then firstOutputSheet = sheet",
-            "If firstOutputSheet IsNot Nothing Then firstOutputSheet.Activate()", "Catch ex As Exception", "SPC control-chart warning",
-            "The statistical results were calculated, but the Excel chart could not be created: "}
+            "fittedWorkbook.CompleteWorkbook(report, AddressOf pInputOperation.Verify", "fittedWorkbook.PublishWorkbook(Me)"}
             Assert.IsTrue(body.Contains(token), token)
         Next
-        Assert.IsTrue(body.Contains("SpcUnivariateChartProjectionPolicy.Project(result, appearance.UseSequenceValuesForHorizontalAxis)"))
-        Assert.IsTrue(body.Contains("graphics.SpcControlChartExcel.AddCharts(sheet, result, appearance, projection)"))
+        Assert.IsTrue(body.Contains("SpcUnivariateChartProjectionPolicy.Project(chartResult, appearance.UseSequenceValuesForHorizontalAxis)"))
+        Assert.IsTrue(body.Contains("graphics.SpcControlChartExcel.AddCharts(sheet, chartResult, appearance, channels, panel)"))
         Assert.IsTrue(body.IndexOf("SpcUnivariateChartProjectionPolicy.Project(", StringComparison.Ordinal) < body.IndexOf("graphics.SpcControlChartExcel.AddCharts(", StringComparison.Ordinal))
+        Assert.IsTrue(body.IndexOf("fittedWorkbook.CompleteWorkbook(", StringComparison.Ordinal) < body.IndexOf("fittedWorkbook.PublishWorkbook(", StringComparison.Ordinal))
         Dim writer = GetType(Ui21ControlCharts).GetMethod("WriteResultsToNewWorkbook", BindingFlags.NonPublic Or BindingFlags.Instance)
         Dim targets = DeclaredCalls(writer).ToArray()
         Assert.AreEqual(1, targets.Count(Function(m) m.DeclaringType = GetType(SpcUnivariateChartProjectionPolicy) AndAlso m.Name = "Project"))
-        Assert.AreEqual(1, targets.Count(Function(m) m.DeclaringType = GetType(graphics.SpcControlChartExcel) AndAlso m.Name = "AddCharts" AndAlso m.GetParameters().Length = 4))
+        Assert.IsTrue(targets.Any(Function(m) m.DeclaringType = GetType(WorksheetReportSession) AndAlso m.Name = "PublishWorkbook"))
+        Assert.IsFalse(targets.Any(Function(m) m.Name = "AddCharts" OrElse m.Name = "CreateResultWorkbook"))
         Assert.IsFalse(targets.Any(Function(m) m.DeclaringType = GetType(SpcEngine) AndAlso (m.Name = "Fit" OrElse m.Name = "Validate")))
     End Sub
 

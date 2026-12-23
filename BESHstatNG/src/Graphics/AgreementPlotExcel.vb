@@ -11,7 +11,8 @@ Imports Microsoft.Office.Interop.Excel
 
 ''' <summary>Windows projection of stored agreement results; owns only the allocated plot shape.</summary>
 Public Module AgreementPlotExcelCompatibility
-    Friend Sub AddPreparedPlot(payload As AgreementPlotPayload, ws As Worksheet)
+    Friend Sub AddPreparedPlot(payload As AgreementPlotPayload, ws As Worksheet,
+                               Optional bounds As OutputRectangle = Nothing, Optional disclosure As String = Nothing)
         If payload Is Nothing Then Throw New ArgumentNullException(NameOf(payload))
         If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))
         If payload.Availability <> AgreementPlotAvailability.Available Then Throw New InvalidOperationException(payload.Reason)
@@ -21,7 +22,15 @@ Public Module AgreementPlotExcelCompatibility
             chart = graphics.GeneralScatterPlotOwned(observed.XValues.ToArray(), observed.YValues.ToArray(),
                 payload.YLabel, payload.XLabel, ws, shape, payload.Title)
             Return shape
-        End Function, Sub(owned) DrawPreparedPlot(chart, payload, Sub(value) owned.AlternativeText = value), Sub(owned) owned.Delete())
+        End Function, Sub(owned)
+                          If bounds IsNot Nothing Then
+                              Dim area = ws.Range(ws.Cells(bounds.StartRow, bounds.StartColumn), ws.Cells(bounds.EndRow, bounds.EndColumn))
+                              owned.Left = area.Left : owned.Top = area.Top
+                              owned.Width = area.Width : owned.Height = area.Height
+                          End If
+                          DrawPreparedPlot(chart, payload,
+                              Sub(value) owned.AlternativeText = If(String.IsNullOrEmpty(disclosure), value, value & " " & disclosure))
+                      End Sub, Sub(owned) owned.Delete())
     End Sub
 
     Friend Sub DrawPreparedPlot(chart As Object, payload As AgreementPlotPayload, assignDescription As Action(Of String))
