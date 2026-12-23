@@ -191,8 +191,8 @@ Public NotInheritable Class CoxApplicationService
         If input Is Nothing OrElse input.StartRow <= 0 OrElse input.StartColumn <= 0 Then
             Return Invalid("cox.selection", "Select a worksheet range with physical row and column coordinates.", "ranges")
         End If
-        If CLng(input.RowCount) * input.ColumnCount > New InputSizeLimits().MaxRangeCells Then
-            Return Invalid("cox.selection", "Select a range within the worksheet input limit.", "ranges")
+        If Not InputSizeLimits.FitsOfficeSnapshot(input, cancellation) Then
+            Return Invalid("cox.selection", "The selected rectangle exceeds the worksheet snapshot resource limit.", "ranges")
         End If
         options = If(options, CoxAnalysisOptions.Defaults())
         Dim config = options.Model

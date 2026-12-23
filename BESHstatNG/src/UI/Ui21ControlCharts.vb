@@ -18,6 +18,12 @@ Imports InteropExcel = Microsoft.Office.Interop.Excel
 
 Public Class Ui21ControlCharts
 
+    Private ReadOnly fittedWorkbook As New WorksheetReportSession()
+
+    Private Sub RetireWorkbookReport(sender As Object, args As Global.System.EventArgs) Handles Me.Disposed
+        fittedWorkbook.Dispose()
+    End Sub
+
     Private Const MinimumFormWidth As Integer = 900
     Private Const MinimumFormHeight As Integer = 740
     Private Const NoneColumnText As String = "(none)"
@@ -1525,6 +1531,8 @@ Public Class Ui21ControlCharts
         pInputGeneration += 1
         Dim verify = InputIdentityCheckpoint()
         Dim selectedSheet = pWorksheet
+        If includeDataColumns Then RevalidateDiscoveredHeaders(selectedSheet, payload)
+        verify()
         pInputOperation = ControlChartInputOperation.Plan(firstRow, required.Select(Function(info) info.ColumnNumber).ToArray(),
             payload.Select(Function(info) info.ColumnNumber).ToArray(), AddressOf LastUsedRow,
             Function(column, first, last)
@@ -1535,8 +1543,11 @@ Public Class Ui21ControlCharts
                 verify()
                 ExcelDnaSharedApplicationAdapter.VerifyReference(expected, ExcelDnaSharedApplicationAdapter.ToRangeReference(source))
                 Return raw
-            End Function, verify)
+            End Function, verify, WindowsWorksheetIo.Identity(selectedSheet.Parent), WindowsWorksheetIo.Identity(selectedSheet))
         Dim lastRow As Integer = pInputOperation.LastRow
+        If pInputOperation.WasTruncated AndAlso layout = SpcDataLayout.StackedObservations Then
+            Throw New ArgumentException("The retained prefix cannot establish the last stacked subgroup's end. Increase Input in Options or select complete subgroups.")
+        End If
 
         Dim subgroupIds As String() = Nothing
         If layout = SpcDataLayout.StackedObservations Then
@@ -1751,8 +1762,20 @@ Public Class Ui21ControlCharts
 #Region "Calculation and new-workbook output"
 
     Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click
+        Using WindowsWorksheetIo.BeginCommand()
+            ExecuteWorksheetAnalysis(sender, e)
+        End Using
+    End Sub
+
+    Private Sub ExecuteWorksheetAnalysis(sender As Object, e As System.EventArgs)
         If pBusy Then Return
         Try
+            If fittedWorkbook.CanReplay() Then
+                fittedWorkbook.PublishWorkbook(Me)
+                Return
+            End If
+            fittedWorkbook.BeginWorkbook(Me, TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet),
+                selectedSheet:=Function() TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet))
             pCancelRequested = False
             Dim request As SpcFitRequest = BuildRequest()
             BeginComputation()
@@ -1818,99 +1841,29 @@ Public Class Ui21ControlCharts
     End Sub
 
     Private Sub WriteResultsToNewWorkbook(result As SpcFitResult)
-        Dim workbook As InteropExcel.Workbook = CreateResultWorkbook()
-        Dim firstSheetAvailable As Boolean = True
-        Dim firstOutputSheet As InteropExcel.Worksheet = Nothing
-
-        If chkWriteSummary.Checked Then
-            Dim sheet As InteropExcel.Worksheet = CreateResultSheet(workbook, "SPC Summary", firstSheetAvailable)
-            firstSheetAvailable = False
-            firstOutputSheet = sheet
-            WriteResultTables(sheet, workbook, SpcResultTables.BuildSummaryTables(result))
-        End If
-
+        Dim report As New DeferredWorksheetWorkbook
+        If chkWriteSummary.Checked Then report.AddTables("SPC Summary", SpcResultTables.BuildSummaryTables(result), autoFit:=True)
         If chkCreateControlCharts.Checked Then
-            Dim sheet As InteropExcel.Worksheet = CreateResultSheet(workbook, "Control Charts", firstSheetAvailable)
-            firstSheetAvailable = False
-            If firstOutputSheet Is Nothing Then firstOutputSheet = sheet
-            Try
-                Dim appearance = BuildAppearanceOptions()
-                Dim projection = SpcUnivariateChartProjectionPolicy.Project(result, appearance.UseSequenceValuesForHorizontalAxis)
-                graphics.SpcControlChartExcel.AddCharts(sheet, result, appearance, projection)
-            Catch ex As Exception
-                Dim warning As New ResultTable()
-                warning.AddTitle("SPC control-chart warning")
-                warning.AddFootnote("The statistical results were calculated, but the Excel chart could not be created: " & ex.Message)
-                WriteResultTables(sheet, workbook, New List(Of ResultTable) From {warning})
-            End Try
-        End If
-
-        If chkWriteChartData.Checked Then
-            Dim sheet As InteropExcel.Worksheet = CreateResultSheet(workbook, "Chart Data", firstSheetAvailable)
-            firstSheetAvailable = False
-            If firstOutputSheet Is Nothing Then firstOutputSheet = sheet
-            WriteResultTables(sheet, workbook, SpcResultTables.BuildChartDataTables(result, separatePanels:=False))
-        End If
-
-        If chkWriteSignals.Checked Then
-            Dim sheet As InteropExcel.Worksheet = CreateResultSheet(workbook, "Signals", firstSheetAvailable)
-            firstSheetAvailable = False
-            If firstOutputSheet Is Nothing Then firstOutputSheet = sheet
-            WriteResultTables(sheet, workbook, SpcResultTables.BuildSignalTables(result))
-        End If
-
-        If chkWriteSettingsAudit.Checked Then
-            Dim sheet As InteropExcel.Worksheet = CreateResultSheet(workbook, "Settings and Audit", firstSheetAvailable)
-            firstSheetAvailable = False
-            If firstOutputSheet Is Nothing Then firstOutputSheet = sheet
-            WriteResultTables(sheet, workbook, SpcResultTables.BuildAuditTables(result))
-        End If
-
-        If firstOutputSheet IsNot Nothing Then firstOutputSheet.Activate()
-    End Sub
-
-    Private Function CreateResultWorkbook() As InteropExcel.Workbook
-        Dim workbook As InteropExcel.Workbook = DirectCast(AppGlobals.app.Workbooks.Add(), InteropExcel.Workbook)
-        Dim oldAlerts As Boolean = AppGlobals.app.DisplayAlerts
-        Try
-            AppGlobals.app.DisplayAlerts = False
-            For i As Integer = workbook.Worksheets.Count To 2 Step -1
-                DirectCast(workbook.Worksheets(i), InteropExcel.Worksheet).Delete()
+            Dim appearance = BuildAppearanceOptions()
+            Dim chartResult = result
+            Dim channels = SpcUnivariateChartProjectionPolicy.Project(chartResult, appearance.UseSequenceValuesForHorizontalAxis)
+            Dim chartSheet = report.Add("Control Charts")
+            For index = 0 To chartResult.Panels.Length - 1
+                Dim panel = index
+                Dim left = CInt(Math.Floor(appearance.Left))
+                Dim top = CInt(Math.Floor(appearance.Top + panel * (appearance.PanelHeight + appearance.PanelSpacing)))
+                Dim points As New Drawing.Rectangle(left, top, CInt(Math.Ceiling(appearance.ChartWidth)) + 1,
+                                                     CInt(Math.Ceiling(appearance.PanelHeight)) + 1)
+                chartSheet.Drawings.Add(New NativeWorksheetDrawing($"Control chart {panel + 1}",
+                    Sub(sheet, area, notice) graphics.SpcControlChartExcel.AddCharts(sheet, chartResult, appearance, channels, panel),
+                    fixedPosition:=points))
             Next
-        Finally
-            AppGlobals.app.DisplayAlerts = oldAlerts
-        End Try
-        Return workbook
-    End Function
-
-    Private Function CreateResultSheet(workbook As InteropExcel.Workbook,
-                                       baseName As String,
-                                       reuseFirstSheet As Boolean) As InteropExcel.Worksheet
-        Dim sheet As InteropExcel.Worksheet
-        If reuseFirstSheet Then
-            sheet = DirectCast(workbook.Worksheets(1), InteropExcel.Worksheet)
-            sheet.Name = MakeUniqueWorksheetName(workbook, baseName, sheet)
-        Else
-            sheet = DirectCast(workbook.Worksheets.Add(After:=workbook.Worksheets(workbook.Worksheets.Count)), InteropExcel.Worksheet)
-            sheet.Name = MakeUniqueWorksheetName(workbook, baseName, Nothing)
         End If
-        Return sheet
-    End Function
-
-    Private Shared Sub WriteResultTables(sheet As InteropExcel.Worksheet,
-                                         workbook As InteropExcel.Workbook,
-                                         tables As List(Of ResultTable))
-        If tables Is Nothing OrElse tables.Count = 0 Then Return
-        Dim writer As New ExcelDnaResultWriter With {.wb = workbook, .ws = sheet}
-        writer.setRowPointer(1)
-        writer.setColumnPointer(1)
-        Dim processor As New ProcessListofResultTables(tables)
-        processor.writeToSheet(writer, True)
-        Try
-            sheet.Columns.AutoFit()
-            sheet.Rows.AutoFit()
-        Catch
-        End Try
+        If chkWriteChartData.Checked Then report.AddTables("Chart Data", SpcResultTables.BuildChartDataTables(result, separatePanels:=False), autoFit:=True)
+        If chkWriteSignals.Checked Then report.AddTables("Signals", SpcResultTables.BuildSignalTables(result), autoFit:=True)
+        If chkWriteSettingsAudit.Checked Then report.AddTables("Settings and Audit", SpcResultTables.BuildAuditTables(result), autoFit:=True)
+        fittedWorkbook.CompleteWorkbook(report, AddressOf pInputOperation.Verify, WindowsWorksheetIo.InputDisclosure())
+        fittedWorkbook.PublishWorkbook(Me)
     End Sub
 
     Private Function BuildAppearanceOptions() As graphics.SpcControlChartAppearanceOptions
@@ -2084,20 +2037,6 @@ Public Class Ui21ControlCharts
         Return Global.BESHStatNG.Excel.Common.SpcDialogOptionTextPolicy.ParseRuleScope(text)
     End Function
 
-    Private Shared Function MakeUniqueWorksheetName(workbook As InteropExcel.Workbook,
-                                                    baseName As String,
-                                                    reusableSheet As InteropExcel.Worksheet) As String
-        Dim cleaned As String = CleanWorksheetName(baseName)
-        Dim candidate As String = cleaned
-        Dim suffix As Integer = 1
-        While WorksheetNameExists(workbook, candidate, reusableSheet)
-            suffix += 1
-            Dim suffixText As String = " (" & suffix.ToString(CultureInfo.InvariantCulture) & ")"
-            candidate = cleaned.Substring(0, Math.Min(cleaned.Length, 31 - suffixText.Length)) & suffixText
-        End While
-        Return candidate
-    End Function
-
     Private Shared Function CleanWorksheetName(value As String) As String
         Dim cleaned As String = If(value, String.Empty).Trim()
         For Each invalid As Char In New Char() {":"c, "\"c, "/"c, "?"c, "*"c, "["c, "]"c}
@@ -2141,18 +2080,21 @@ Friend NotInheritable Class ControlChartInputOperation
     Private reading As Boolean
     Friend ReadOnly Property FirstRow As Integer
     Friend ReadOnly Property LastRow As Integer
+    Friend ReadOnly Property WasTruncated As Boolean
 
     Private Sub New(firstRow As Integer, lastRow As Integer, columns As IEnumerable(Of Integer),
-                    reader As Func(Of Integer, Integer, Integer, Object), checkpoint As System.Action, budget As InputAcquisitionBudget)
+                    reader As Func(Of Integer, Integer, Integer, Object), checkpoint As System.Action, budget As InputAcquisitionBudget,
+                    Optional truncated As Boolean = False)
         Me.FirstRow = firstRow : Me.LastRow = lastRow
         admittedColumns = New HashSet(Of Integer)(columns)
         Me.reader = reader : Me.checkpoint = checkpoint
         Me.budget = budget
+        WasTruncated = truncated
     End Sub
 
     Friend Shared Function Plan(firstRow As Integer, extentColumns As IReadOnlyList(Of Integer), readColumns As IReadOnlyList(Of Integer),
                                 lastOccupied As Func(Of Integer, Integer), reader As Func(Of Integer, Integer, Integer, Object),
-                                checkpoint As System.Action) As ControlChartInputOperation
+                                checkpoint As System.Action, Optional bookId As String = Nothing, Optional sheetId As String = Nothing) As ControlChartInputOperation
         If extentColumns Is Nothing OrElse extentColumns.Count = 0 OrElse readColumns Is Nothing Then Throw New ArgumentException("Select the required SPC columns.")
         If firstRow < 1 OrElse firstRow > SpreadsheetRangeAddress.ExcelMaxRows Then Throw New ArgumentException("Invalid first SPC data row.")
         If lastOccupied Is Nothing OrElse reader Is Nothing Then Throw New ArgumentNullException("reader")
@@ -2182,7 +2124,38 @@ Friend NotInheritable Class ControlChartInputOperation
                 budget.AddRange(CLng(lastRow) - firstRow + 1, 1)
             Next
             checkpoint?.Invoke()
-            Return New ControlChartInputOperation(firstRow, lastRow, frozenReads, reader, checkpoint, budget)
+            Dim allowance = WindowsWorksheetIo.Capture().Input
+            If Not allowance.Maximum.HasValue OrElse frozenReads.Length = 0 Then
+                Return New ControlChartInputOperation(firstRow, lastRow, frozenReads, reader, checkpoint, budget)
+            End If
+            Dim columns = frozenReads.Distinct().OrderBy(Function(column) column).ToArray()
+            Dim reservation = allowance.BeginAcquisition()
+            Dim prefix As WorksheetCellPrefix
+            If Not String.IsNullOrEmpty(bookId) AndAlso Not String.IsNullOrEmpty(sheetId) Then
+                prefix = reservation.AdmitRectangle(bookId, sheetId, lastRow - firstRow + 1, columns,
+                    Enumerable.Repeat(firstRow, columns.Length).ToArray())
+            Else
+                prefix = New WorksheetCellPrefix(lastRow - firstRow + 1, columns.Length, reservation.Remaining)
+                reservation.Consume(prefix.Retained)
+            End If
+            Dim operation As New ControlChartInputOperation(firstRow, firstRow + prefix.CompleteRows - 1, columns,
+                reader, checkpoint, budget, prefix.WasTruncated)
+            If prefix.CompleteRows > 0 Then
+                For Each column In columns
+                    operation.Read(column)
+                Next
+            End If
+            For Each column In columns.Take(prefix.PartialColumns)
+                budget.Checkpoint()
+                checkpoint?.Invoke()
+                reader(column, firstRow + prefix.CompleteRows, firstRow + prefix.CompleteRows)
+            Next
+            Dim warning = prefix.Describe("the selected SPC columns")
+            If prefix.CompleteRows = 0 Then Throw New ArgumentException(warning & " No complete worksheet row can be analyzed.")
+            WindowsWorksheetIo.ConfirmInput(warning)
+            checkpoint?.Invoke()
+            allowance.CommitAcquisition(reservation)
+            Return operation
         Catch ex As COMException
             Throw New ArgumentException("The selected SPC input is unavailable; reload the source columns and retry.", ex)
         End Try
@@ -2216,19 +2189,25 @@ Friend NotInheritable Class ControlChartInputOperation
             budget.Checkpoint()
             Dim values As Object() = Nothing
             If Not snapshots.TryGetValue(column, values) Then
-                Dim raw = reader(column, FirstRow, LastRow)
-                Verify()
                 Dim count = LastRow - FirstRow + 1
                 values = New Object(count - 1) {}
-                If count = 1 AndAlso Not TypeOf raw Is Array Then
-                    values(0) = raw
-                Else
-                    Dim matrix = TryCast(raw, Object(,))
-                    If matrix Is Nothing OrElse matrix.GetLength(0) <> count OrElse matrix.GetLength(1) <> 1 Then Throw New ArgumentException("Excel returned an unexpected SPC column shape.")
-                    For row = 0 To count - 1
-                        values(row) = matrix(row + matrix.GetLowerBound(0), matrix.GetLowerBound(1))
-                    Next
-                End If
+                Dim chunkSize = InputSizeLimits.NativeWorksheet.MaxChunkCells
+                For offset = 0 To count - 1 Step chunkSize
+                    budget.Checkpoint()
+                    Dim size = Math.Min(chunkSize, count - offset)
+                    Dim start = FirstRow + offset
+                    Dim raw = reader(column, start, start + size - 1)
+                    Verify()
+                    If size = 1 AndAlso Not TypeOf raw Is Array Then
+                        values(offset) = raw
+                    Else
+                        Dim matrix = TryCast(raw, Object(,))
+                        If matrix Is Nothing OrElse matrix.GetLength(0) <> size OrElse matrix.GetLength(1) <> 1 Then Throw New ArgumentException("Excel returned an unexpected SPC column shape.")
+                        For row = 0 To size - 1
+                            values(offset + row) = matrix(row + matrix.GetLowerBound(0), matrix.GetLowerBound(1))
+                        Next
+                    End If
+                Next
                 snapshots.Add(column, values)
             End If
             Verify()

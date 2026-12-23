@@ -220,6 +220,7 @@
     <Compile Include="src\Graphics\GifAnimator.vb" />
     <Compile Include="src\Graphics\Histogram.vb" />
     <Compile Include="src\Graphics\KaplanMeierPlotExcel.vb" />
+    <Compile Include="src\Graphics\CumulativeIncidencePlotExcel.vb" />
     <Compile Include="src\Graphics\KiteChart.vb" />
     <Compile Include="src\Graphics\LadderPlot.vb" />
     <Compile Include="src\Graphics\LadderPlotExcel.vb" />

@@ -11,6 +11,7 @@ Imports System.Windows.Forms
 
 Public Class UibyID
     Private inputContextCheck As System.Action
+    Private worksheetInputNotice As String
     Friend Property GroupedColumnOperationFactory As Func(Of String(), WindowsImportOperation)
     Private dunnettInitialized As Boolean
     Private dunnettIsAnova As Boolean
@@ -738,13 +739,33 @@ Public Class UibyID
         Dim dataAddress = If(executionRun Is Nothing, Me.RefEdit2.InputAddress(), executionRun.SourceAddress)
         Dim groupAddress = If(executionRun Is Nothing, If(Me.optByID.Checked, Me.RefEdit1.InputAddress(), Me.RefEdit1.Address), executionRun.GroupAddress)
         Dim reader = GroupedRangeReader
+        worksheetInputNotice = Nothing
         If reader Is Nothing Then reader = New ExcelGroupedRangeReader(DirectCast(WorksheetFromRefAdress(dataAddress, Me.RefEdit2.ExcelWorkBook).Parent, Workbook),
             Sub()
                 executionRun?.Checkpoint(ExecutionStage.Acquisition)
                 EnsurePilotAcquisition()
             End Sub)
-        If Me.Tag = HelpTopic.UnivariateOutliers AndAlso Me.optGrubbs.Checked Then Return WindowsGrubbsInput.Acquire(Me.optByID.Checked, groupAddress, dataAddress, reader.WorkbookName, AddressOf reader.Read, strErr, TryCast(reader, IColumnBounds))
-        Return WindowsInputRanges.AcquireGrouped(Me.optByID.Checked, groupAddress, dataAddress, reader.WorkbookName, AddressOf reader.Read, strErr, TryCast(reader, IColumnBounds))
+        Dim nativeReader = TryCast(reader, ExcelGroupedRangeReader)
+        Dim readSamples As Func(Of String(), DataObj()) = Nothing
+        If nativeReader IsNot Nothing AndAlso nativeReader.RequiresSamplePlanning Then readSamples = AddressOf nativeReader.ReadSamples
+        Dim admitted As MultiGroupsUnpairedData
+        If Me.Tag = HelpTopic.UnivariateOutliers AndAlso Me.optGrubbs.Checked Then
+            admitted = WindowsGrubbsInput.Acquire(Me.optByID.Checked, groupAddress, dataAddress, reader.WorkbookName,
+                AddressOf reader.Read, strErr, TryCast(reader, IColumnBounds), readSamples)
+        Else
+            admitted = WindowsInputRanges.AcquireGrouped(Me.optByID.Checked, groupAddress, dataAddress, reader.WorkbookName,
+                AddressOf reader.Read, strErr, TryCast(reader, IColumnBounds), readSamples)
+        End If
+        If nativeReader IsNot Nothing AndAlso Not String.IsNullOrEmpty(nativeReader.InputWarning) Then
+            worksheetInputNotice = nativeReader.InputWarning
+            If Not String.IsNullOrEmpty(strErr) Then
+                strErr = nativeReader.InputWarning & Environment.NewLine & strErr
+            ElseIf MessageBox.Show(Me, nativeReader.InputWarning, "Input truncated", MessageBoxButtons.OKCancel,
+                                   MessageBoxIcon.Warning) <> DialogResult.OK Then
+                Throw New OperationCanceledException("Worksheet input truncation was declined.")
+            End If
+        End If
+        Return admitted
     End Function
 
     Friend NotInheritable Class GroupedContinuousInputData
@@ -983,6 +1004,10 @@ Public Class UibyID
         Return out
     End Function
 
+    Private ReadOnly fittedWorksheetReport As New WorksheetReportSession()
+    Friend Property WorksheetPublicationPreview As Func(Of String, Boolean)
+    Friend Property WorksheetPublicationNotice As System.Action(Of String)
+
     Private Sub ExecutionFormClosing(sender As Object, e As FormClosingEventArgs) Handles Me.FormClosing
         EndOptionalChartRun()
         If executionRun Is Nothing Then Return
@@ -991,6 +1016,7 @@ Public Class UibyID
     End Sub
 
     Private Sub ExecutionFormDisposed(sender As Object, e As System.EventArgs) Handles Me.Disposed
+        fittedWorksheetReport.Dispose()
         EndOptionalChartRun()
         executionRun?.Execution.RequestCancellation()
         executionRun?.Lifecycle?.Dispose()
@@ -1003,7 +1029,12 @@ Public Class UibyID
         Dim priorSynchronizationContext As System.Threading.SynchronizationContext = Nothing
         Dim installedUiContext As Boolean = False
         If optionalChartRun IsNot Nothing OrElse inputContextCheck IsNot Nothing Then Return
+        Using worksheetOperation = WindowsWorksheetIo.BeginCommand()
         Try
+            If fittedWorksheetReport.CanReplay() Then
+                ReplayPreparedReport()
+                Return
+            End If
             If Me.Tag = HelpTopic.OneWayANOVA OrElse Me.Tag = HelpTopic.KruskalWallisTest Then
                 ' Excel-DNA shows this form modelessly from a Ribbon callback. It may
                 ' not have installed a WinForms synchronization context, in which case
@@ -1063,7 +1094,12 @@ Public Class UibyID
                     Exit Sub
                 End If
             End If
-            If inputContextCheck Is Nothing Then inputContextCheck = CaptureFormInputContext()
+            worksheetInputNotice = Nothing
+            Dim excluded As Control() = {Me.optWorkbook, Me.optWorksheet, Me.optOutputRange, Me.RefEditOutput}
+            Dim optionValues = WorksheetReportSession.ControlOptions(Me, excluded).ToArray()
+            fittedWorksheetReport.Begin(SelectedReportInputs(),
+                Function() Not Me.IsDisposed AndAlso optionValues.SequenceEqual(WorksheetReportSession.ControlOptions(Me, excluded)))
+            inputContextCheck = AddressOf fittedWorksheetReport.EnsureCurrent
             BeginOptionalChartRun()
             optionalChartRun?.EnsureCurrent()
             If diagnostic IsNot Nothing Then diagnostic.EnterStage("acquisition")
@@ -1171,6 +1207,7 @@ Public Class UibyID
                 CoreServices.Errors.LogAndThrow(ex, False, True)
             End If
         Finally
+            If Not fittedWorksheetReport.HasReport Then fittedWorksheetReport.Dispose()
             inputContextCheck = Nothing
             EndOptionalChartRun()
             If run IsNot Nothing Then
@@ -1192,13 +1229,12 @@ Public Class UibyID
             End If
             If diagnostic IsNot Nothing Then
                 diagnostic.Dispose()
-                If activeSharedOutputRun IsNot Nothing Then activeSharedOutputRun.Diagnostics = Nothing
-                activeSharedOutputRun = Nothing
             End If
             If installedUiContext Then
                 System.Threading.SynchronizationContext.SetSynchronizationContext(priorSynchronizationContext)
             End If
         End Try
+        End Using
     End Sub
 
     Private Sub RunOutliers(data As MultiGroupsUnpairedData)
@@ -1214,23 +1250,7 @@ Public Class UibyID
         Dim res = prepared.Tables
         Dim box = prepared.Box
 
-        'Dump outputs
-        Dim WriteRes = GetResultWriter() 'pass just table from the main test output
-        Dim rr = New ProcessListofResultTables(res)
-        Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                Exit Sub
-            End If
-        End If
-
-        rr.writeToSheet(WriteRes, True)
-
-        If Me.ckBoxPlot_Outliers.Checked Then
-            box.SetWs = WriteRes.ws
-            box.AddBoxPlot()
-        End If
+        WriteTableReport(res, box:=box)
     End Sub
 
     Friend Property VarianceSymmetryOverwriteConfirmation As Func(Of Boolean)
@@ -1241,34 +1261,18 @@ Public Class UibyID
                 symmetry:=If(Me.optMGG.Checked, AssumptionSymmetryMethod.MiaoGelGastwirth, AssumptionSymmetryMethod.CabilioMasaro),
                 descriptive:=Me.ckDescriptive_Symmetry.Checked))
         Dim res = prepared.Tables
-        Dim k = data.X.Length
-        Dim plots = New List(Of graphics.SymetryPlot)
+        Dim drawings As New List(Of NativeWorksheetDrawing)
         If Me.ckSymmetryPlot.Checked Then
-            For i = 0 To k - 1
-                plots.Add(New graphics.SymetryPlot(data.X(i)))
+            For index = 0 To data.X.Length - 1
+                Dim plot = New graphics.SymetryPlot(data.X(index))
+                Dim label = data.varNames(index)
+                Dim top = (index + 1) * 280 - 200
+                drawings.Add(New NativeWorksheetDrawing("Symmetry plot - " & label,
+                    Sub(sheet, bounds, notice) plot.AsymmetryPlotOnWorksheet(sheet, label, top, 100),
+                    fixedPosition:=New System.Drawing.Rectangle(100, top, 300, 270)))
             Next
         End If
-
-        'Dump outputs
-        Dim WriteRes = GetResultWriter() 'pass just table from the main test output
-        Dim rr = New ProcessListofResultTables(res)
-        Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            Dim declined = If(VarianceSymmetryOverwriteConfirmation IsNot Nothing,
-                              Not VarianceSymmetryOverwriteConfirmation.Invoke(),
-                              MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo)
-            If declined Then Exit Sub
-        End If
-
-        rr.writeToSheet(WriteRes, True)
-
-        'dysplay symmetry plot
-        If Me.ckSymmetryPlot.Checked Then
-            For i = 0 To k - 1
-                plots(i).AsymmetryPlotOnWorksheet(WriteRes.ws, data.varNames(i), (i + 1) * 280 - 200, 100)
-            Next
-        End If
+        PublishWorksheetTables(res, drawings, VarianceSymmetryOverwriteConfirmation)
     End Sub
 
     Private Sub RunHomogeneityVar(data As MultiGroupsUnpairedData)
@@ -1277,46 +1281,25 @@ Public Class UibyID
         Dim prepared = WindowsAssumptionReportAdapter.Prepare(data,
             New AssumptionReportOptions(AssumptionReportKind.Homogeneity, cochranC:=CreateCochranGuiOptions(), alpha:=CDec(AppGlobals.DefaultAlpha), homogeneity:=GetHomogeneityMethods(),
                 descriptive:=Me.ckDescriptiveStatistics.Checked, boxSummary:=Me.ckBoxPlot.Checked))
-        Dim res = prepared.Tables
-        Dim box = prepared.Box
-
-        inputGuard?.FreezeInput()
-        'Dump outputs
-        inputGuard?.EnsureCurrent()
-        Dim WriteRes = GetResultWriter() 'pass just table from the main test output
-        BindOptionalOutput(inputGuard, WriteRes)
-        Dim rr = New ProcessListofResultTables(res)
-        Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-        Dim totcols As Integer = rr.TotCols
-        Dim approved As Func(Of Boolean) = Function() OptionalChartConsent(inputGuard,
-            Function() Not AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) OrElse
-                If(VarianceSymmetryOverwriteConfirmation IsNot Nothing, VarianceSymmetryOverwriteConfirmation.Invoke(),
-                   MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbYes))
-        Dim reportBottom As Func(Of Double) = Function() CDbl(WriteRes.ws.Cells(WriteRes.RowID + 1, WriteRes.ColID).Top)
+        Dim drawings As New List(Of NativeWorksheetDrawing)
+        If prepared.Box IsNot Nothing Then
+            drawings.Add(New NativeWorksheetDrawing("Box plot", AddressOf prepared.Box.AddBoxPlotAt, rows:=28, columns:=16))
+        End If
         Dim rankPlot = prepared.Computation.CochranC?.Plot
-        Dim boxAction As Func(Of Double) = Nothing
-        If box IsNot Nothing Then boxAction = Function()
-                                                  Dim bottom = If(rankPlot IsNot Nothing AndAlso rankPlot.Available, reportBottom(), 0.0)
-                                                  box.SetWs = WriteRes.ws
-                                                  If rankPlot IsNot Nothing AndAlso rankPlot.Available Then box.CreatedStatisticalChart = Sub(shape) bottom = Math.Max(bottom, CDbl(shape.Top) + CDbl(shape.Height))
-                                                  Try
-                                                      box.AddBoxPlot()
-                                                  Finally
-                                                      box.CreatedStatisticalChart = Nothing
-                                                  End Try
-                                                  Return bottom
-                                              End Function
-        Dim draw As System.Action(Of Double) = Nothing
-        If rankPlot IsNot Nothing AndAlso rankPlot.Available Then draw = Sub(top)
-                                                                             inputGuard?.EnsureCurrent()
-                                                                             graphics.CochranVarianceExcel.AddPlot(WriteRes.ws, rankPlot, CDbl(WriteRes.ws.Cells(WriteRes.RowID, WriteRes.ColID).Left), top, Function() If(inputGuard Is Nothing, False, inputGuard.Checkpoint()))
-                                                                         End Sub
-        ExecuteOptionalChart(inputGuard, approved, Sub() rr.writeToSheet(WriteRes, True), boxAction, draw, reportBottom, AddressOf OptionalChartFailure)
+        If rankPlot IsNot Nothing Then
+            drawings.Add(NativeWorksheetDrawing.AtAnchor("Cochran rank plot", 560, 340,
+                Sub(sheet, anchor, notice)
+                    graphics.CochranVarianceExcel.AddPlot(sheet, rankPlot, CDbl(anchor.Left), CDbl(anchor.Top),
+                                                         Function()
+                                                             fittedWorksheetReport.EnsureCurrent()
+                                                             Return Me.IsDisposed OrElse CoreServices.Regression.IsCancellationRequested()
+                                                         End Function)
+                End Sub, unavailable:=If(rankPlot.Available, Nothing, "The retained observations do not support the Cochran rank plot.")))
+        End If
+        PublishWorksheetTables(prepared.Tables, drawings, VarianceSymmetryOverwriteConfirmation)
     End Sub
-
     Private Sub RunNormalPlot(data As MultiGroupsUnpairedData)
         Dim res = New List(Of ResultTable)
-        Dim normList = New List(Of graphics.NormalPlot)
         Dim rankMethod As String = String.Empty, lineMethod As String = String.Empty
 
         If Me.optBlom.Checked Then
@@ -1343,147 +1326,36 @@ Public Class UibyID
             Exit Sub
         End If
 
-        If selection.Route = graphics.NormalPlotRoute.DescriptiveOnly Then
-            ' ===== descriptive-only really is descriptive-only =====
-            ' No normal-score/reference computation and no chart is created or run.
-            Dim WriteResD = GetResultWriter() 'pass just table from the main test output
-            res.Add(Me.ComputeDescriptiveStats(data))
-            Dim rrD = New ProcessListofResultTables(res)
-            Dim totrowsD As Integer = rrD.TotRows + res.Count - 1 'one blank row as a separator
-            Dim totcolsD As Integer = rrD.TotCols
-            Dim cbD = New graphics.NormalPlotChartRun.Callbacks(
-                Function(i As Integer, l As Double, t As Double)
-                    Throw New InvalidOperationException("No chart is created on the descriptive-only route.")
-                End Function,
-                Function(i As Integer, l As Double, t As Double)
-                    Throw New InvalidOperationException("No chart is created on the descriptive-only route.")
-                End Function,
-                Sub() rrD.writeToSheet(WriteResD, True),
-                Function() As Boolean
-                    Return Not AreaCheck(WriteResD.RowID, WriteResD.ColID, totrowsD, totcolsD, WriteResD.ws) OrElse
-                           MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbYes
-                End Function,
-                Function(afterWrite As Boolean) New Double() {0, 0},
-                Function(co) New Double() {0, 0},
-                Sub(co, l, t, w, h)
-                End Sub,
-                Sub(co)
-                End Sub)
-            Dim runD = graphics.NormalPlotChartRun.Execute(selection, data.varNames, Nothing, cbD)
-            If runD.Declined Then Exit Sub
-            If runD.Notices.Count > 0 Then MsgBox("Normal Plot output notice:" & vbCrLf & String.Join(vbCrLf, runD.Notices), vbExclamation, "Normal Plot")
-            Exit Sub
-        End If
-
-        For i = 0 To data.X.Length - 1
-            Dim np = New graphics.NormalPlot(data.X(i), data.varNames(i))
-            np.compute(rankMethod)
-            np.computeRefLIne(lineMethod)
-            normList.Add(np)
-        Next
-
-        If selection.Route = graphics.NormalPlotRoute.OrdinaryOnly Then
-            ' ===== existing ordinary-only/default path, unchanged =====
-            Dim WriteRes = GetResultWriter() 'pass just table from the main test output
-
-            'descriptive statistics
-            If Me.ckDescriptive_NormalPlot.Checked Then
-                res.Add(Me.ComputeDescriptiveStats(data))
-
-                'Dump outputs
-                Dim rr = New ProcessListofResultTables(res)
-                Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-                Dim totcols As Integer = rr.TotCols
-                If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-                    If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                        Exit Sub
-                    End If
-                End If
-                If Me.ckDescriptive_NormalPlot.Checked Then rr.writeToSheet(WriteRes, True)
-            End If
-
-            Dim unavailable As New List(Of String)
+        If Me.ckDescriptive_NormalPlot.Checked Then res.Add(Me.ComputeDescriptiveStats(data))
+        Dim drawings As New List(Of NativeWorksheetDrawing)
+        If selection.Route <> graphics.NormalPlotRoute.DescriptiveOnly Then
+            Dim normList As New List(Of graphics.NormalPlot)
+            For i = 0 To data.X.Length - 1
+                Dim plot = New graphics.NormalPlot(data.X(i), data.varNames(i))
+                plot.compute(rankMethod)
+                plot.computeRefLIne(lineMethod)
+                normList.Add(plot)
+            Next
+            Dim plans = If(Me.ckDetrendedNormalPlot.Checked,
+                graphics.DetrendedNormalPlotChart.BuildPlansOnce(normList, data.varNames, True), Nothing)
             For i = 0 To normList.Count - 1
-                If normList(i).IsConstant Then
-                    unavailable.Add(data.varNames(i) & ": " & graphics.NormalPlot.ConstantGeometryDiagnostic)
-                Else
-                    normList(i).addChart(WriteRes.ws)
+                Dim plot = normList(i)
+                If Me.ckNormalPlot.Checked Then
+                    drawings.Add(NativeWorksheetDrawing.AtAnchor("Normal plot: " & data.varNames(i), 520, 325,
+                        Sub(sheet, anchor, notice) plot.addChartAt(sheet, CDbl(anchor.Left), CDbl(anchor.Top)),
+                        besideReport:=True, rowOffset:=If(drawings.Count = 0, CType(0, Integer?), Nothing),
+                        unavailable:=If(plot.IsConstant, graphics.NormalPlot.ConstantGeometryDiagnostic, Nothing)))
+                End If
+                If plans IsNot Nothing Then
+                    Dim plan = plans(i)
+                    drawings.Add(NativeWorksheetDrawing.AtAnchor("Detrended normal plot: " & data.varNames(i), 520, 325,
+                        Sub(sheet, anchor, notice) plot.addDetrendedChart(sheet, CDbl(anchor.Left), CDbl(anchor.Top), plan),
+                        besideReport:=True, rowOffset:=If(drawings.Count = 0, CType(0, Integer?), Nothing),
+                        unavailable:=If(plan.Available, Nothing, plan.Diagnostic)))
                 End If
             Next
-            If unavailable.Count > 0 Then MsgBox(String.Join(vbCrLf, unavailable), vbExclamation, "Normal Plot")
-            Exit Sub
         End If
-
-        ' ===== combined (detrended-enabled) path =====
-        ' C2: build each reviewed 68 spec/plan exactly once per variable from the completed
-        ' legacy snapshot (no second score/line/residual computation). Legacy computation
-        ' exceptions are not swallowed.
-        Dim plans = graphics.DetrendedNormalPlotChart.BuildPlansOnce(normList, data.varNames, True)
-
-        Dim WriteRes2 = GetResultWriter() 'pass just table from the main test output
-        ' Capture the original destination row/column before anything is written; never
-        ' treat a mutable post-write writer pointer as the original origin.
-        Dim ws = WriteRes2.ws
-        Dim outRow As Integer = WriteRes2.RowID, outCol As Integer = WriteRes2.ColID
-        Dim rr2 As ProcessListofResultTables = Nothing
-        Dim totrows2 As Integer = 0, totcols2 As Integer = 0
-        If Me.ckDescriptive_NormalPlot.Checked Then
-            res.Add(Me.ComputeDescriptiveStats(data))
-            rr2 = New ProcessListofResultTables(res)
-            totrows2 = rr2.TotRows + res.Count - 1 'one blank row as a separator
-            totcols2 = rr2.TotCols
-        End If
-        ' Final placement column: beside the report extent when a table is written, else the
-        ' selected origin column. Resolved again after AutoFit for the actual coordinates.
-        Dim chartCol2 As Integer = outCol
-        If Me.ckDescriptive_NormalPlot.Checked Then chartCol2 += totcols2 + 1
-
-        Dim cb = New graphics.NormalPlotChartRun.Callbacks(
-            Function(i As Integer, l As Double, t As Double)
-                Return normList(i).addChartAt(ws, l, t)
-            End Function,
-            Function(i As Integer, l As Double, t As Double)
-                Return normList(i).addDetrendedChart(ws, l, t, plans(i))
-            End Function,
-            Sub() rr2.writeToSheet(WriteRes2, True),
-            Function() As Boolean
-                Return Not AreaCheck(outRow, outCol, totrows2, totcols2, ws) OrElse
-                       MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbYes
-            End Function,
-            Function(afterWrite As Boolean)
-                Dim c As Integer = If(afterWrite, chartCol2, outCol)
-                Dim a As Range = DirectCast(ws.Cells(outRow, c), Range)
-                Return New Double() {CDbl(a.Left), CDbl(a.Top)}
-            End Function,
-            Function(co)
-                Dim chart = DirectCast(co, ChartObject)
-                Return New Double() {CDbl(chart.Width), CDbl(chart.Height)}
-            End Function,
-            Sub(co, l, t, w, h)
-                Dim chart = DirectCast(co, ChartObject)
-                ' Restore the creation dimensions if cell formatting/AutoFit changed them.
-                If chart.Width <> w Then chart.Width = w
-                If chart.Height <> h Then chart.Height = h
-                chart.Left = l
-                chart.Top = t
-            End Sub,
-            Sub(co)
-                Try
-                    DirectCast(co, ChartObject).Delete()
-                Catch
-                End Try
-            End Sub)
-
-        ' The run performs: consent preflight (decline creates/writes nothing) -> create the
-        ' requested owned charts at the destination BEFORE any report write (chart-first
-        ' lesson) -> write the unchanged descriptive table -> move the same chart objects to
-        ' the actual post-write anchor with 24 pt stacking, ordinary then detrended per
-        ' variable. Faults delete only this invocation's provisional charts.
-        Dim run = graphics.NormalPlotChartRun.Execute(selection, data.varNames, plans, cb)
-        If run.Declined Then Exit Sub
-        If run.Notices.Count > 0 Then
-            MsgBox("Normal Plot output notice:" & vbCrLf & String.Join(vbCrLf, run.Notices), vbExclamation, "Normal Plot")
-        End If
+        PublishWorksheetTables(res, drawings)
     End Sub
 
     Friend Function HistogramBinRule() As String
@@ -1537,38 +1409,22 @@ Public Class UibyID
         'descriptive statistics
         If Me.ckDescriptive_Histogram.Checked Then res.Add(Me.ComputeDescriptiveStats(data))
 
-        'Dump outputs
-        Dim WriteRes = GetResultWriter() 'pass just table from the main test output
-        Dim rr = New ProcessListofResultTables(res)
-        If Me.ckDescriptive_Histogram.Checked Then
-            Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-            Dim totcols As Integer = rr.TotCols
-            If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-                If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                    Exit Sub
-                End If
-            End If
-        End If
-
+        Dim drawings As New List(Of NativeWorksheetDrawing)
+        Dim drawBox = Me.ckBoxPlot_Histogram.Checked
         For i = 0 To histList.Count - 1
-            If histList(i) Is Nothing Then Continue For
-            Dim row As Integer = WriteRes.RowID
-            Dim col As Integer = WriteRes.ColID
-
-            histList(i).SetWs = WriteRes.ws
-            Dim strHistogramTitle As String = $"Histogram {strBiningTyp} - {data.varNames(i)}"
-            If Not Me.ckHistogramPrettyBreaks.Checked Then strHistogramTitle &= " [raw bins" & If(histList(i).PlotData().Diagnostic = "", "", If(histList(i).PlotData().RequestedRule <> histList(i).PlotData().EffectiveRule, "; fallback", "; see diagnostic")) & "]"
-
-            'Place the chart to the right of the descriptive table (when requested).
-            'For multiple variables, stack charts vertically instead of overlapping them.
-            Dim chartCol As Integer = col
-            If Me.ckDescriptive_Histogram.Checked Then chartCol += rr.TotCols + 1
-            Dim chartRow As Integer = row + 1 + i * If(Me.ckBoxPlot_Histogram.Checked, 24, 21)
-
-            histList(i).addChart(WriteRes.ws, chartRow, chartCol, strHistogramTitle, Me.ckBoxPlot_Histogram.Checked)
-        Next i
-
-        If Me.ckDescriptive_Histogram.Checked Then rr.writeToSheet(WriteRes, True)
+            Dim histogram = histList(i)
+            If histogram Is Nothing Then Continue For
+            Dim title As String = $"Histogram {strBiningTyp} - {data.varNames(i)}"
+            If Not Me.ckHistogramPrettyBreaks.Checked Then
+                Dim payload = histogram.PlotData()
+                title &= " [raw bins" & If(payload.Diagnostic = "", "", If(payload.RequestedRule <> payload.EffectiveRule, "; fallback", "; see diagnostic")) & "]"
+            End If
+            drawings.Add(New NativeWorksheetDrawing(title,
+                Sub(sheet, bounds, notice) histogram.addChart(sheet, bounds.StartRow, bounds.StartColumn, title, drawBox),
+                rows:=If(drawBox, 24, 21), columns:=12, besideReport:=True,
+                rowOffset:=If(res.Count = 0, 0, (New ProcessListofResultTables(res)).TotRows + res.Count) + 1 + i * If(drawBox, 24, 21)))
+        Next
+        PublishWorksheetTables(res, drawings)
         If notices.Count > 0 Then MsgBox(String.Join(Environment.NewLine, notices), vbExclamation, "Histogram availability")
     End Sub
 
@@ -1636,14 +1492,10 @@ Public Class UibyID
 
         If Not options.PrettyBreaks Then appearance.ChartTitle &= " [raw bins" & If(result.Diagnostic = "", "", If(result.RequestedRule <> result.EffectiveRule, "; fallback", "; see diagnostic")) & "]"
 
-        Dim WriteRes = GetResultWriter()
-        Dim chartAnchor As Range = DirectCast(WriteRes.ws.Cells(WriteRes.RowID, WriteRes.ColID), Range)
-
-        CategoricalHistogramExcel.AddChart(WriteRes.ws,
-                                           result,
-                                           appearance,
-                                           CDbl(chartAnchor.Left),
-                                           CDbl(chartAnchor.Top))
+        Dim width = 720R, height = 440R
+        Dim drawing = NativeWorksheetDrawing.AtAnchor("Categorical histogram", width, height,
+            Sub(sheet, anchor, notice) CategoricalHistogramExcel.AddChart(sheet, result, appearance, CDbl(anchor.Left), CDbl(anchor.Top), width, height))
+        PublishWorksheetTables(Array.Empty(Of ResultTable)(), {drawing})
         If result.Diagnostic <> "" Then MsgBox(result.Diagnostic, vbExclamation, "Histogram availability")
     End Sub
 
@@ -1695,16 +1547,10 @@ Public Class UibyID
             .ShowIndividualObservations = Me.cmdViolinIndividualObs.Checked
         }
 
-        Dim WriteRes = GetResultWriter()
-        Dim chartAnchor As Range = DirectCast(WriteRes.ws.Cells(WriteRes.RowID, WriteRes.ColID), Range)
-
-        ViolinPlotExcel.AddChart(WriteRes.ws,
-                                 result,
-                                 appearance,
-                                 CDbl(chartAnchor.Left),
-                                 CDbl(chartAnchor.Top),
-                                 CDbl(Me.nudViolinChartWidth.Value),
-                                 CDbl(Me.nudViolinChartHeight.Value))
+        Dim width = CDbl(Me.nudViolinChartWidth.Value), height = CDbl(Me.nudViolinChartHeight.Value)
+        Dim drawing = NativeWorksheetDrawing.AtAnchor("Violin plot", width, height,
+            Sub(sheet, anchor, notice) ViolinPlotExcel.AddChart(sheet, result, appearance, CDbl(anchor.Left), CDbl(anchor.Top), width, height))
+        PublishWorksheetTables(Array.Empty(Of ResultTable)(), {drawing})
     End Sub
 
     Private Sub RunCDFPlot(data As MultiGroupsUnpairedData)
@@ -1774,30 +1620,19 @@ Public Class UibyID
             .ShowPercentileLabels = Me.ckCDFPercentileLines.Checked AndAlso Me.ckCDFPercentileLabels.Checked
         }
 
-        Dim WriteRes = GetResultWriter()
-        Dim chartAnchor As Range = DirectCast(WriteRes.ws.Cells(WriteRes.RowID, WriteRes.ColID), Range)
-        Dim chartLeft As Double = CDbl(chartAnchor.Left)
-        Dim chartTop As Double = CDbl(chartAnchor.Top)
-        Dim chartWidth As Double = CDbl(Me.nudCDFChartWidth.Value)
-        Dim chartHeight As Double = CDbl(Me.nudCDFChartHeight.Value)
-
+        Dim width = CDbl(Me.nudCDFChartWidth.Value), height = CDbl(Me.nudCDFChartHeight.Value)
+        Dim drawings As New List(Of NativeWorksheetDrawing)
         If Me.optCDFSeparate.Checked Then
-            CumulativeDistributionPlotExcel.AddSeparateCharts(WriteRes.ws,
-                                                              resultSet,
-                                                              appearance,
-                                                              chartLeft,
-                                                              chartTop,
-                                                              chartWidth,
-                                                              chartHeight)
+            For Each series In resultSet.Series
+                Dim item = series
+                drawings.Add(NativeWorksheetDrawing.AtAnchor("Cumulative distribution", width, height,
+                    Sub(sheet, anchor, notice) CumulativeDistributionPlotExcel.AddChart(sheet, item, appearance, CDbl(anchor.Left), CDbl(anchor.Top), width, height)))
+            Next
         Else
-            CumulativeDistributionPlotExcel.AddOverlayChart(WriteRes.ws,
-                                                             resultSet,
-                                                             appearance,
-                                                             chartLeft,
-                                                             chartTop,
-                                                             chartWidth,
-                                                             chartHeight)
+            drawings.Add(NativeWorksheetDrawing.AtAnchor("Cumulative distributions", width, height,
+                Sub(sheet, anchor, notice) CumulativeDistributionPlotExcel.AddOverlayChart(sheet, resultSet, appearance, CDbl(anchor.Left), CDbl(anchor.Top), width, height)))
         End If
+        PublishWorksheetTables(Array.Empty(Of ResultTable)(), drawings)
     End Sub
 
     Private Function ParseCDFPercentiles() As Double()
@@ -1873,14 +1708,7 @@ Public Class UibyID
         Dim prepared = WindowsAssumptionReportAdapter.Prepare(data,
             New AssumptionReportOptions(AssumptionReportKind.Normality,
                 descriptive:=Me.ckDescriptiveStatistics.Checked, boxSummary:=Me.ckBoxPlot.Checked))
-        WindowsNormalityOutput.Execute(prepared, AddressOf GetResultWriter,
-            Function(writer, rows, columns) Not AreaCheck(writer.RowID, writer.ColID, rows, columns, writer.ws) OrElse
-                If(NormalityOverwriteConfirmation IsNot Nothing, NormalityOverwriteConfirmation.Invoke(),
-                    MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") <> vbNo),
-            Sub(writer)
-                prepared.Box.SetWs = writer.ws
-                prepared.Box.AddBoxPlot()
-            End Sub)
+        WriteTableReport(prepared.Tables, box:=prepared.Box, overwriteConsent:=NormalityOverwriteConfirmation)
     End Sub
 
     Private Sub RunDescStat(data As MultiGroupsUnpairedData)
@@ -1914,23 +1742,7 @@ Public Class UibyID
         Dim res = prepared.Tables
         Dim box = prepared.Box
 
-        'Dump outputs
-        Dim WriteRes = GetResultWriter() 'pass just table from the main test output
-        Dim rr = New ProcessListofResultTables(res)
-        Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                Exit Sub
-            End If
-        End If
-
-        rr.writeToSheet(WriteRes, True)
-
-        If Me.ckBoxPlot_Descriptive.Checked Then
-            box.SetWs = WriteRes.ws
-            box.AddBoxPlot()
-        End If
+        WriteTableReport(res, box:=box)
     End Sub
 
     Private Sub RunROC(data As MultiGroupsUnpairedData)
@@ -1941,19 +1753,12 @@ Public Class UibyID
         'Compute descriptive statistics
         If Me.ckDescriptiveStatistics.Checked Then res.Add(Me.ComputeDescriptiveStats(data))
 
-        'Dump outputs
-        Dim WriteRes = GetResultWriter() 'pass just table from the main test output
-        Dim rr = New ProcessListofResultTables(res)
-        Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                Exit Sub
-            End If
-        End If
-
-        rr.writeToSheet(WriteRes, True)
-        rroc.addROCplot(WriteRes.ws)
+        Dim drawing As New NativeWorksheetDrawing("ROC curve",
+            Sub(sheet, bounds, notice)
+                Dim point = DirectCast(sheet.Cells(bounds.StartRow, bounds.StartColumn), Range)
+                rroc.RenderOwnedChart(Function() sheet.Shapes.AddChart(Left:=point.Left, Top:=point.Top, Width:=300, Height:=270))
+            End Sub)
+        PublishWorksheetTables(res, drawings:={drawing})
     End Sub
 
     Friend Function CaptureUnpairedTTestOptions() As UnpairedTTestAnalysisOptions
@@ -1970,23 +1775,7 @@ Public Class UibyID
         Dim prepared = WindowsUnpairedTTestAdapter.Prepare(data, CaptureUnpairedTTestOptions())
         Dim res = prepared.Tables, box = prepared.Box
 
-        'Dump outputs
-        Dim WriteRes = GetResultWriter()
-        Dim rr = New ProcessListofResultTables(res)
-        Dim totrows As Integer = rr.TotRows + res.Count - 1
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                Exit Sub
-            End If
-        End If
-
-        rr.writeToSheet(WriteRes, True)
-
-        If Me.ckBoxPlot_UTT.Checked Then
-            box.SetWs = WriteRes.ws
-            box.AddBoxPlot()
-        End If
+        WriteTableReport(res, box:=box, alpha:=CDbl(Me.spinBtnAlpha_UTT.Value))
     End Sub
 
     Friend Function CreateCochranGuiOptions() As CochranCOptions
@@ -2078,55 +1867,44 @@ Public Class UibyID
         If workflow.CochranC IsNot Nothing Then res.InsertRange(If(workflow.Dunnett Is Nothing, 0, workflow.Dunnett.Tables.Count) + If(workflow.HsuMcb Is Nothing, 0, workflow.HsuMcb.Tables.Count), workflow.CochranC.Tables.Select(Function(t) t.ToLegacyTable()).ToList())
         Dim mcbChartDiagnostic As String = ""
         Dim mcbChart = HsuMcbMcp.Prepare(workflow.HsuMcb, mcbChartDiagnostic)
-        If Not RunSharedOutput(Global.BESHStatNG.Excel.Common.AnalysisIds.OneWayAnova, analysisResult, res, alpha,
-            Function(writer, totalColumns)
-                Dim charts As New List(Of System.Action)()
-                Dim dunnettPlot = dunnettChart IsNot Nothing
-                Dim mcbPlot = mcbChart IsNot Nothing
-                Dim cochranPlot = workflow.CochranC?.Plot
-                Dim trackBox = dunnettPlot OrElse mcbPlot OrElse (cochranPlot IsNot Nothing AndAlso cochranPlot.Available)
-                Dim boxBottom As Double? = Nothing
-                If options.BoxSummary Then charts.Add(Sub()
-                                                            box.SetWs = writer.ws
-                                                            If trackBox Then box.CreatedStatisticalChart = Sub(shape) boxBottom = CDbl(shape.Top) + CDbl(shape.Height)
-                                                            Try
-                                                                box.AddBoxPlot()
-                                                            Finally
-                                                                If trackBox Then box.CreatedStatisticalChart = Nothing
-                                                            End Try
-                                                        End Sub)
-                Dim chartTop As Double? = Nothing
-                For Each pd As Global.BESHStatNG.Core.parametric.MultipleComparisonPlotData In plotData
-                    Dim captured = pd
-                    charts.Add(Sub()
-                                   Dim chartLeft As Double = CDbl(writer.ws.Cells(writer.RowID, writer.ColID + totalColumns + 2).Left)
-                                   If Not chartTop.HasValue Then chartTop = CDbl(writer.ws.Cells(writer.RowID, writer.ColID).Top)
-                                   graphics.MultipleComparisonPlotExcel.AddPlot(writer.ws, captured, chartLeft, chartTop.Value)
-                                   chartTop += graphics.MultipleComparisonPlotExcel.SuggestedHeight(captured) + 15.0
-                               End Sub)
-                Next
-                If dunnettPlot Then charts.Add(Sub()
-                                                   Dim left = CDbl(writer.ws.Cells(writer.RowID, writer.ColID + totalColumns + 2).Left)
-                                                   Dim bottom = CDbl(writer.ws.Cells(writer.RowID + 1, writer.ColID).Top)
-                                                   Dim top = DunnettPlotRenderer.NextTop(bottom, If(chartTop.HasValue, chartTop.Value, bottom), If(boxBottom.HasValue, boxBottom.Value, bottom))
-                                                   graphics.MultipleComparisonPlotExcel.AddDunnettData(writer.ws, dunnettChart, left, top, Function() executionRun.Execution.Snapshot.IsCancellationRequested, ComparisonChartPolicy.DescribeDunnett(workflow.Dunnett.Result), DunnettMcp.MarkerStyles(workflow.Dunnett.Result))
-                                                   chartTop = top + graphics.MultipleComparisonPlotExcel.SuggestedHeight(dunnettChart)
-                                               End Sub)
-                If mcbPlot Then charts.Add(Sub()
-                                               Dim left = CDbl(writer.ws.Cells(writer.RowID, writer.ColID + totalColumns + 2).Left)
-                                               Dim bottom = CDbl(writer.ws.Cells(writer.RowID + 1, writer.ColID).Top)
-                                               Dim top = DunnettPlotRenderer.NextTop(bottom, If(chartTop.HasValue, chartTop.Value, bottom), If(boxBottom.HasValue, boxBottom.Value, bottom))
-                                               graphics.MultipleComparisonPlotExcel.AddHsuMcbData(writer.ws, mcbChart, left, top, Function() executionRun.Execution.Snapshot.IsCancellationRequested, ComparisonChartPolicy.DescribeHsuMcb(workflow.HsuMcb.Result))
-                                               chartTop = top + graphics.MultipleComparisonPlotExcel.SuggestedHeight(mcbChart)
-                                           End Sub)
-                If cochranPlot IsNot Nothing AndAlso cochranPlot.Available Then charts.Add(Sub()
-                                                                                               Dim left = CDbl(writer.ws.Cells(writer.RowID, writer.ColID + totalColumns + 2).Left)
-                                                                                               Dim bottom = CDbl(writer.ws.Cells(writer.RowID + 1, writer.ColID).Top)
-                                                                                               Dim top = DunnettPlotRenderer.NextTop(bottom, If(chartTop.HasValue, chartTop.Value, bottom), If(boxBottom.HasValue, boxBottom.Value, bottom))
-                                                                                               graphics.CochranVarianceExcel.AddPlot(writer.ws, cochranPlot, left, top, Function() executionRun.Execution.Snapshot.IsCancellationRequested)
-                                                                                           End Sub)
-                Return charts
-            End Function, diagnostic) Then Return
+        Dim drawings As New List(Of NativeWorksheetDrawing)
+        Dim runOptions = executionRun.Execution
+        If box IsNot Nothing Then
+            drawings.Add(New NativeWorksheetDrawing("Box plot", AddressOf box.AddBoxPlotAt, rows:=28, columns:=16))
+        End If
+        For Each chart In plotData
+            Dim comparison = chart
+            drawings.Add(NativeWorksheetDrawing.AtAnchor(comparison.ProcedureName, 560,
+                graphics.MultipleComparisonPlotExcel.SuggestedHeight(comparison),
+                Sub(sheet, anchor, notice)
+                    graphics.MultipleComparisonPlotExcel.AddPlot(sheet, comparison, CDbl(anchor.Left), CDbl(anchor.Top))
+                End Sub, besideReport:=True))
+        Next
+        If dunnettChart IsNot Nothing Then
+            drawings.Add(NativeWorksheetDrawing.AtAnchor("Dunnett multiple comparisons", 560,
+                graphics.MultipleComparisonPlotExcel.SuggestedHeight(dunnettChart),
+                Sub(sheet, anchor, notice)
+                    graphics.MultipleComparisonPlotExcel.AddDunnettData(sheet, dunnettChart, CDbl(anchor.Left), CDbl(anchor.Top),
+                        Function() runOptions.Snapshot.IsCancellationRequested, ComparisonChartPolicy.DescribeDunnett(workflow.Dunnett.Result),
+                        DunnettMcp.MarkerStyles(workflow.Dunnett.Result))
+                End Sub, besideReport:=True))
+        End If
+        If mcbChart IsNot Nothing Then
+            drawings.Add(NativeWorksheetDrawing.AtAnchor("Hsu multiple comparisons with the best", 560,
+                graphics.MultipleComparisonPlotExcel.SuggestedHeight(mcbChart),
+                Sub(sheet, anchor, notice)
+                    graphics.MultipleComparisonPlotExcel.AddHsuMcbData(sheet, mcbChart, CDbl(anchor.Left), CDbl(anchor.Top),
+                        Function() runOptions.Snapshot.IsCancellationRequested, ComparisonChartPolicy.DescribeHsuMcb(workflow.HsuMcb.Result))
+                End Sub, besideReport:=True))
+        End If
+        Dim cochranPlot = workflow.CochranC?.Plot
+        If cochranPlot IsNot Nothing Then
+            drawings.Add(NativeWorksheetDrawing.AtAnchor("Cochran ranks", 560, 340,
+                Sub(sheet, anchor, notice) graphics.CochranVarianceExcel.AddPlot(sheet, cochranPlot, CDbl(anchor.Left), CDbl(anchor.Top),
+                    Function() runOptions.Snapshot.IsCancellationRequested), besideReport:=True,
+                    unavailable:=If(cochranPlot.Available, Nothing, "The retained observations do not support the Cochran rank plot.")))
+        End If
+        RunSharedOutput(analysisResult, res, alpha, drawings, diagnostic)
     End Function
 
     Private Sub RunBoxAndWhiskers(data As MultiGroupsUnpairedData)
@@ -2141,30 +1919,14 @@ Public Class UibyID
         'add a box plot to another statistical procedure.
         If Me.ckDescriptiveStatistics_Box.Checked Then res.Add(Me.ComputeDescriptiveStats(data))
 
-        'Dump outputs
-        Dim WriteRes = GetResultWriter() 'pass just table from the main test output
-        Dim rr = New ProcessListofResultTables(res)
-        Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                Exit Sub
-            End If
-        End If
-
-        rr.writeToSheet(WriteRes, True)
-
-        box.SetWs = WriteRes.ws
-        Dim appearance As graphics.BoxPlotAppearance = Me.GetStandaloneBoxPlotAppearance()
+        Dim appearance = Me.GetStandaloneBoxPlotAppearance()
         If appearance Is Nothing Then
-            'The special legacy preset intentionally uses the original AddBoxPlot()
-            'path without custom dimensions or display settings, so its output is
-            'identical to the historical BESHStat box plot.
-            box.AddBoxPlot()
+            WriteTableReport(res, box:=box)
         Else
-            box.AddBoxPlot(appearance,
-                           CDbl(Me.nudBoxChartWidth.Value),
-                           CDbl(Me.nudBoxChartHeight.Value))
+            Dim width = CDbl(Me.nudBoxChartWidth.Value), height = CDbl(Me.nudBoxChartHeight.Value)
+            Dim drawing = NativeWorksheetDrawing.AtAnchor("Box plot", width, height,
+                Sub(sheet, anchor, notice) box.AddStyledBoxPlotAt(sheet, anchor, notice, appearance, width, height))
+            PublishWorksheetTables(res, {drawing})
         End If
     End Sub
 
@@ -2199,15 +1961,9 @@ Public Class UibyID
         Dim res = prepared.Tables
         box = prepared.Box
 
-        If Not RunSharedOutput(Global.BESHStatNG.Excel.Common.AnalysisIds.KruskalWallis, analysisResult, res, alpha,
-            Function(writer, totalColumns)
-                Dim charts As New List(Of System.Action)()
-                If options.BoxSummary Then charts.Add(Sub()
-                                                            box.SetWs = writer.ws
-                                                            box.AddBoxPlot()
-                                                        End Sub)
-                Return charts
-            End Function, diagnostic) Then Exit Sub
+        Dim drawings As New List(Of NativeWorksheetDrawing)
+        If box IsNot Nothing Then drawings.Add(New NativeWorksheetDrawing("Box plot", AddressOf box.AddBoxPlotAt, rows:=28, columns:=16))
+        RunSharedOutput(analysisResult, res, alpha, drawings, diagnostic)
     End Sub
 
     Friend Function AcquireGuardedMannWhitney(ByRef errorText As String) As TwoGroupsData
@@ -2230,62 +1986,36 @@ Public Class UibyID
         Dim inputGuard = optionalChartRun
         inputGuard.EnsureCurrent()
         Dim prepared = PrepareMannWhitneyGui(data, New GuardedChartProgress(inputGuard, New AppInfrastructure.WinFormsProgressReporter(Me.progressBarExactCalc)))
-        Dim res = prepared.Tables, box = prepared.Box, histogram = prepared.Histogram
+        Dim drawings As New List(Of NativeWorksheetDrawing)
+        If prepared.Box IsNot Nothing Then
+            drawings.Add(New NativeWorksheetDrawing("Box plot", Sub(sheet, bounds, notice) prepared.Box.AddBoxPlotAt(sheet, bounds, notice),
+                rows:=32, columns:=18))
+        End If
+        If prepared.Histogram IsNot Nothing Then
+            drawings.Add(New NativeWorksheetDrawing("Comparative histogram",
+                Sub(sheet, bounds, notice) RenderMannWhitneyHistogram(sheet, bounds, prepared.Histogram),
+                rows:=32, columns:=18))
+        End If
+        Dim document As New OutputDocument(prepared.Tables.Select(Function(table, index)
+            Return New OutputTableArtifact($"mann-whitney-table-{index + 1}", table.ToOutputModel())
+        End Function))
+        inputGuard.EnsureCurrent()
+        PublishPreparedReport(document, drawings, CDbl(Me.spinBtnAlpha.Value))
+        If prepared.Histogram Is Nothing AndAlso Not String.IsNullOrEmpty(prepared.HistogramDiagnostic) Then
+            OptionalChartFailure(New InvalidOperationException(prepared.HistogramDiagnostic))
+        End If
+    End Sub
 
-        inputGuard?.FreezeInput()
-        'Dump outputs
-        inputGuard?.EnsureCurrent()
-        Dim WriteRes = GetResultWriter() 'pass just table from the main test output
-        BindOptionalOutput(inputGuard, WriteRes)
-        Dim rr = New ProcessListofResultTables(res)
-        Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-        Dim totcols As Integer = rr.TotCols
-        Dim approved As Func(Of Boolean) = Function() OptionalChartConsent(inputGuard, Function() Not AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) OrElse MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbYes)
-        Dim reportBottom As Func(Of Double) = Function() CDbl(WriteRes.ws.Cells(WriteRes.RowID + 1, WriteRes.ColID).Top)
-        Dim boxAction As Func(Of Double) = Nothing
-        If box IsNot Nothing Then boxAction=Function()
-            Dim bottom=reportBottom()
-            box.SetWs=WriteRes.ws
-            box.CreatedStatisticalChart=Sub(shape) bottom=Math.Max(bottom,CDbl(shape.Top)+CDbl(shape.Height))
-            Try
-                box.AddBoxPlot()
-            Finally
-                box.CreatedStatisticalChart=Nothing
-            End Try
-            Return bottom
-        End Function
-        Dim outputRow=WriteRes.RowID,outputColumn=WriteRes.ColID
-        Dim originalWidth As Double,originalHeight As Double
-        Dim create As Func(Of ChartObject)=Function()
-            If histogram Is Nothing Then Throw New InvalidOperationException(prepared.HistogramDiagnostic)
-            Dim appearance As New CategoricalHistogramAppearance With {
-                .ChartTitle="Mann–Whitney U / comparative histogram",
-                .XAxisTitle="Original measurements",
-                .SeriesOverlap=100}
-            Dim anchor=DirectCast(WriteRes.ws.Cells(outputRow,outputColumn),Range)
-            Dim created=CategoricalHistogramExcel.AddChart(WriteRes.ws,histogram,appearance,CDbl(anchor.Left),CDbl(anchor.Top))
-            Try
-                Dim owned=DirectCast(created.Parent,ChartObject)
-                originalWidth=owned.Width : originalHeight=owned.Height
-                Return owned
-            Catch
-                'AddChart cleans incomplete creation; retain ownership after it returns too.
-                Try : DirectCast(created.Parent,ChartObject).Delete() : Catch : End Try
-                Throw
-            End Try
-        End Function
-        Dim move As Action(Of ChartObject,Double)=Sub(owned,top)
-            'AutoFit can change an anchored object's size; restore only observed changes.
-            If owned.Width<>originalWidth Then owned.Width=originalWidth
-            If owned.Height<>originalHeight Then owned.Height=originalHeight
-            owned.Left=CDbl(WriteRes.ws.Cells(outputRow,outputColumn).Left)
-            owned.Top=top
-        End Sub
-        ExecuteMannWhitneyChartFirst(inputGuard,approved,create,Sub() rr.writeToSheet(WriteRes,True),boxAction,reportBottom,move,Sub(owned) owned.Delete(),AddressOf OptionalChartFailure)
+    Private Shared Sub RenderMannWhitneyHistogram(sheet As Worksheet, bounds As OutputRectangle,
+                                                histogram As CategoricalHistogramResult)
+        Dim appearance As New CategoricalHistogramAppearance With {
+            .ChartTitle = "Mann–Whitney U / comparative histogram", .XAxisTitle = "Original measurements", .SeriesOverlap = 100}
+        Dim area = sheet.Range(sheet.Cells(bounds.StartRow, bounds.StartColumn), sheet.Cells(bounds.EndRow, bounds.EndColumn))
+        CategoricalHistogramExcel.AddChart(sheet, histogram, appearance, CDbl(area.Left), CDbl(area.Top),
+            Math.Min(720, CDbl(area.Width)), Math.Min(440, CDbl(area.Height)))
     End Sub
 
     Friend Property LastSharedWriteOutcome As Global.BESHStatNG.Excel.Common.WriteResult
-    Private activeSharedOutputRun As ExcelDnaSharedOutputRun
 
     Private Sub ShowPilotFault(fault As UserFault, diagnostic As WindowsDiagnosticRun)
         If fault Is Nothing Then Return
@@ -2295,112 +2025,74 @@ Public Class UibyID
                If(fault.Severity = UserFaultSeverity.Information, vbInformation, vbExclamation), fault.Title)
     End Sub
 
-    Private Function RunSharedOutput(analysisId As String, result As Global.BESHStatNG.Excel.Common.SpreadsheetAnalysisResult,
+    Private Function RunSharedOutput(result As Global.BESHStatNG.Excel.Common.SpreadsheetAnalysisResult,
                                      supplementary As List(Of ResultTable), alpha As Double,
-                                     charts As Func(Of ExcelDnaResultWriter, Integer, IReadOnlyList(Of System.Action)),
+                                     drawings As IReadOnlyList(Of NativeWorksheetDrawing),
                                      diagnostic As WindowsDiagnosticRun) As Boolean
         executionRun.Checkpoint(ExecutionStage.Output, 90)
-        executionCancel.Enabled = False ' No interruption/rollback of the synchronous write.
+        executionCancel.Enabled = False
         diagnostic.OutputAttempted()
-        activeSharedOutputRun = New ExcelDnaSharedOutputRun() With {.Diagnostics = diagnostic}
-        Dim host As New ExcelDnaSharedOutputHost With {
-            .Revalidate = Sub()
-                              executionRun.Execution.ThrowIfCancellationRequested()
-                              executionRun.Lifecycle.EnsureCurrent()
-                          End Sub,
-            .Acquire = Function(run) GetSharedResultWriter(analysisId, result, supplementary),
-            .Target = Function(writer) New Global.BESHStatNG.Excel.Common.SpreadsheetOutputTarget With {
-                .Destination = activeSharedOutputRun.RequestedTarget.Destination, .WorksheetName = CStr(writer.ws.Name),
-                .StartRow = writer.RowID, .StartColumn = writer.ColID},
-            .Identities = Function(writer) Tuple.Create(ExcelDnaOutputTargetAdapter.TargetIdentity(writer.wb), ExcelDnaOutputTargetAdapter.TargetIdentity(writer.ws)),
-            .InspectCharts = Function(writer, intent) ExcelDnaOutputTargetAdapter.InspectChartSafety(intent, writer.wb, writer.ws),
-            .ConfirmCharts = Function(observed) MsgBox("This sheet contains " & observed.ExistingShapeCount.ToString() &
-                " existing chart(s) or shape(s). New charts will be added. Excel chooses some chart positions, so visual overlap cannot be checked in advance." &
-                vbCrLf & "Continue adding charts and writing output?", vbYesNo + vbExclamation, "Add charts?") = vbYes,
-            .Charts = charts,
-            .Inspect = Function(writer, intent) ExcelDnaOutputTargetAdapter.InspectWrite(intent, writer.wb, writer.ws),
-            .Confirm = Function(observed) MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbYes}
+        Dim document = New OutputDocument(OutputDocument.FromResult(result).Artifacts.Concat(
+            supplementary.Select(Function(table, index) New OutputTableArtifact($"supplementary-{index + 1}", table.ToOutputModel()))))
         executionRun.Write(Function()
-                               LastSharedWriteOutcome = activeSharedOutputRun.Execute(result, supplementary, AppGlobals.PValuePresentation, alpha, host)
-                               diagnostic.OutputFinished(LastSharedWriteOutcome.State)
-                               Return LastSharedWriteOutcome.State
-                           End Function)
-        If LastSharedWriteOutcome.State = Global.BESHStatNG.Excel.Common.OutputWriteState.Completed Then Return True
-        If LastSharedWriteOutcome.State <> Global.BESHStatNG.Excel.Common.OutputWriteState.CancelledByUser Then
+            PublishPreparedReport(document, drawings, alpha,
+                observeWrite:=Sub(outcome) LastSharedWriteOutcome = outcome,
+                verify:=Sub()
+                    executionRun.Execution.ThrowIfCancellationRequested()
+                    executionRun.Lifecycle.EnsureCurrent()
+                End Sub)
+            Dim state = If(LastSharedWriteOutcome?.State, OutputWriteState.FailedBeforeWrite)
+            diagnostic.OutputFinished(state)
+            Return state
+        End Function)
+        If LastSharedWriteOutcome Is Nothing Then Return False
+        If LastSharedWriteOutcome.State = OutputWriteState.Completed Then Return True
+        If LastSharedWriteOutcome.State <> OutputWriteState.CancelledByUser Then
             ShowPilotFault(UserFaultMapper.FromWriteResult(LastSharedWriteOutcome), diagnostic)
         End If
         Return False
     End Function
-    ' Only ANOVA/KW: preserve validated target objects through native destination creation.
-    Private Function GetSharedResultWriter(analysisId As String,
-                                          result As Global.BESHStatNG.Excel.Common.SpreadsheetAnalysisResult,
-                                          supplementary As List(Of ResultTable)) As ExcelDnaResultWriter
-        inputContextCheck?.Invoke()
-        executionRun.Lifecycle.EnsureCurrent()
-        Dim target As New SpreadsheetOutputTarget With {.Destination = pilotTarget.Destination,
-            .WorksheetName = pilotTarget.WorksheetName, .StartRow = pilotTarget.StartRow, .StartColumn = pilotTarget.StartColumn}
-        Dim workbook As Workbook = pilotWorkbook
-        Dim worksheet As Worksheet = pilotWorksheet
-        activeSharedOutputRun.RequestedTarget = target
-        Dim extras As New List(Of ResultTableOutputModel)
-        For Each table As ResultTable In supplementary
-            extras.Add(table.ToOutputModel())
-        Next
-        activeSharedOutputRun.Stage = "precreation-plan"
-        Dim document = Global.BESHStatNG.Excel.Common.OutputDocument.FromResult(result)
-        activeSharedOutputRun.Stage = "capability-check"
-        ExcelDnaHostCapabilities.EnsureCanWrite(analysisId, target)
-        activeSharedOutputRun.Stage = "target-facts"
-        Dim facts = ExcelDnaOutputTargetAdapter.Inspect(workbook, worksheet, target.Destination)
-        activeSharedOutputRun.Stage = "preflight"
-        Dim bounds = ExcelDnaOutputTargetAdapter.Preflight(target, facts,
-            document, extras)
-        If worksheet IsNot Nothing Then
-            Global.BESHStatNG.Excel.Common.TargetPlanner.Create(target, Global.BESHStatNG.Excel.Common.HostCapabilityProfiles.WindowsExcelDna(),
-                ExcelDnaOutputTargetAdapter.Inspect(workbook, worksheet, target.Destination, bounds)).EnsureSupported()
-        End If
-        activeSharedOutputRun.RequestedTarget = target
-        activeSharedOutputRun.Stage = "destination-creation"
-        executionRun.Lifecycle.EnsureCurrent()
-        ' Keep the exact objects validated above; do not re-read ActiveWorkbook after
-        ' adding a sheet/book or re-resolve a potentially changed RefEdit destination.
-        Dim writer As New ExcelDnaResultWriter(target.StartRow, target.StartColumn)
-        If target.Destination = Global.BESHStatNG.Excel.Common.SpreadsheetOutputDestination.NewWorkbook Then
-            activeSharedOutputRun.CreationAttempted = True
-            writer.wb = AppGlobals.app.Workbooks.Add()
-            activeSharedOutputRun.DestinationCreated = True
-            writer.ws = DirectCast(writer.wb.Worksheets(1), Worksheet)
-        ElseIf target.Destination = Global.BESHStatNG.Excel.Common.SpreadsheetOutputDestination.NewWorksheet Then
-            writer.wb = workbook
-            activeSharedOutputRun.CreationAttempted = True
-            writer.ws = DirectCast(workbook.Worksheets.Add(), Worksheet)
-            activeSharedOutputRun.DestinationCreated = True
-        Else
-            writer.wb = workbook
-            writer.ws = worksheet
-        End If
-        Dim createdBook = writer.wb, createdSheet = writer.ws
-        executionRun.Lifecycle.Watch(Function() WindowsDocumentLifecycle.Observe(AppGlobals.app, createdBook, createdSheet))
-        Return writer
+
+    Private Function SelectedReportInputs() As Excel2007RefEdit()
+        Dim separate = Me.Tag = HelpTopic.MannWhitneyTest OrElse Me.Tag = HelpTopic.UnpairedTTest OrElse Me.Tag = HelpTopic.ROCCurve
+        Dim roles = UnivariateSelectionPolicy.InputRoles(separate, Me.optByID.Checked)
+        Return If(roles.FirstInputRequired, New Excel2007RefEdit() {Me.RefEdit1, Me.RefEdit2}, New Excel2007RefEdit() {Me.RefEdit2})
     End Function
 
-    Private Function GetResultWriter() As ExcelDnaResultWriter
-        inputContextCheck?.Invoke()
-        If IsDisposed OrElse Disposing Then Throw New DocumentLifecycleException(DocumentInvalidationReason.ContextDisposed)
-        If optionalChartRun IsNot Nothing Then
-            Try
-                optionalChartRun.EnsureCurrent()
-                If optionalDestination Is Nothing OrElse optionalChartOperations Is Nothing Then Throw New InvalidOperationException("Capture the selected output destination before acquiring a writer.")
-                Dim host = optionalChartOperations
-                Return optionalDestination.AcquireWriter(host.NewWorkbookWriter, host.NewWorksheetWriter, host.RangeWriter)
-            Catch
-                EndOptionalChartRun()
-                Throw
-            End Try
+    Private Sub WriteTableReport(tables As IEnumerable(Of ResultTable), Optional box As graphics.BoxPlot = Nothing,
+                                 Optional alpha As Double? = Nothing, Optional overwriteConsent As Func(Of Boolean) = Nothing)
+        PublishPreparedReport(StatisticalOutputSession.DescribeTables(tables), Nothing, alpha, box, overwriteConsent)
+    End Sub
+
+    Private Sub PublishWorksheetTables(tables As IEnumerable(Of ResultTable), drawings As IReadOnlyList(Of NativeWorksheetDrawing),
+                                       Optional overwriteConsent As Func(Of Boolean) = Nothing)
+        PublishPreparedReport(StatisticalOutputSession.DescribeTables(tables), drawings, overwriteConsent:=overwriteConsent)
+    End Sub
+
+    Private Sub PublishPreparedReport(document As OutputDocument, drawings As IReadOnlyList(Of NativeWorksheetDrawing),
+                                       Optional alpha As Double? = Nothing, Optional box As graphics.BoxPlot = Nothing,
+                                       Optional overwriteConsent As Func(Of Boolean) = Nothing,
+                                       Optional observeWrite As System.Action(Of WriteResult) = Nothing,
+                                       Optional verify As System.Action = Nothing)
+        optionalChartRun?.EnsureCurrent()
+        If fittedWorksheetReport.HasSource Then
+            fittedWorksheetReport.Complete(document, worksheetInputNotice, alpha, drawings, box:=box)
+            ReplayPreparedReport(overwriteConsent, observeWrite, verify)
+        Else
+            StatisticalOutputSession.PublishWorksheetReport(Me, document, SelectedReportInputs(), Me.RefEditOutput,
+                AddressOf SelectedOptionalDestination, inputContextCheck, worksheetInputNotice, alpha, box,
+                drawings:=drawings, overwriteConsent:=overwriteConsent, previewConsent:=WorksheetPublicationPreview,
+                observeWrite:=observeWrite, reportNotice:=WorksheetPublicationNotice)
         End If
-        If UsesOptionalChartRun() Then Throw New InvalidOperationException("Capture a current optional-chart run before acquiring its output writer.")
-        Return CreateRefEditResultWriter(Me.optWorkbook.Checked, Me.optWorksheet.Checked, Me.RefEditOutput, Me.RefEdit2.ExcelWorkBook)
-    End Function
+    End Sub
+
+    Private Sub ReplayPreparedReport(Optional overwriteConsent As Func(Of Boolean) = Nothing,
+                                       Optional observeWrite As System.Action(Of WriteResult) = Nothing,
+                                       Optional verify As System.Action = Nothing)
+        fittedWorksheetReport.Publish(Me, Me.RefEditOutput, AddressOf SelectedOptionalDestination, verify,
+            overwriteConsent:=overwriteConsent, observeWrite:=observeWrite, previewConsent:=WorksheetPublicationPreview,
+            reportNotice:=WorksheetPublicationNotice)
+    End Sub
 
     Private Function CaptureFormInputContext() As System.Action
         Dim selected As New List(Of Excel2007RefEdit) From {Me.RefEdit2}

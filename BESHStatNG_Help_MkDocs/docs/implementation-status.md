@@ -4,9 +4,9 @@
 
 **Office survival workflows integrated.** Kaplan–Meier and weighted log-rank use the shared survival engine and support consented worksheet output. Debug verification ran the Office WASM worker against a simulated workbook in Chromium and exercised the compiled Windows adapter and worksheet functions. [Kaplan–Meier](methods/kaplan-meier-plot.md) · [Log-rank](methods/logrank-test.md)
 
-**Portable Aalen–Johansen accepted and integrated.** The point estimator covers right-censored first events with explicit cause codes and tied risk sets. Windows and Office tabular access is under review in 07.10. Standard errors and confidence limits are unsupported. [Competing risks and worked example](methods/aalen-johansen.md)
+**Portable Aalen–Johansen accepted and integrated.** The point estimator covers right-censored first events with explicit cause codes and tied risk sets. In 07.10, Windows and Office grouped Gray comparisons and an editable Windows observed CIF chart are under review. Curve confidence limits are unavailable. [Competing risks and worked example](methods/aalen-johansen.md)
 
-**Corrected portable Fine–Gray accepted and integrated.** Fixed covariates, a zero-design baseline and profile cumulative incidence are available in the portable fit. Coefficient inference is unsupported. Windows and Office tabular access is under review in 07.10. [Fine–Gray method and worked example](methods/fine-gray.md)
+**Corrected portable Fine–Gray accepted and integrated.** Fixed covariates, a zero-design baseline and profile cumulative incidence are available in the portable fit. The 07.10 candidate adds qualified coefficient inference, a distinct observed Gray comparison, and native Windows observed and predicted CIF charts. [Fine–Gray method and worked example](methods/fine-gray.md)
 
 **Office Cox proportional hazards integrated.** Office uses the shared fitter with right censoring, optional strata and Breslow, Efron or Exact ties. Chromium exercised fitting and consented table writes against a simulated workbook. The Windows acquisition precision difference and diagnostic availability limits remain documented. [Cox regression](methods/cox-regression.md)
 

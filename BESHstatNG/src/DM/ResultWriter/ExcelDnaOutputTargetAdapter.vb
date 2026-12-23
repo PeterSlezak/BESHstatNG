@@ -41,7 +41,8 @@ Friend NotInheritable Class ExcelDnaOutputTargetAdapter
     ' project. Names are not physical identity. Hash the apartment-local COM identity
     ' with a process nonce; never expose native pointer bytes or initialize VBA to probe it.
     Friend Shared Function TargetIdentity(target As Object) As String
-        If target Is Nothing OrElse Not Marshal.IsComObject(target) Then Throw New ArgumentException("A resolved native target is required.")
+        If target Is Nothing Then Throw New ArgumentException("A resolved native target is required.")
+        If Not Marshal.IsComObject(target) Then Return WindowsWorksheetIo.Identity(target)
         Dim pointer As IntPtr = Marshal.GetIUnknownForObject(target)
         Try
             Using hash As New HMACSHA256(IdentitySalt)
@@ -102,33 +103,45 @@ Friend NotInheritable Class ExcelDnaOutputTargetAdapter
         If intent.Guards.Count > 0 Then Throw New InvalidOperationException("Windows cell guards are unsupported. Inspect chart objects separately.")
         Dim occupied As New List(Of String)()
         Dim hasValues As Boolean = False, hasFormulas As Boolean = False
-        Dim cells As Long = 0
-        Dim plannedCells = intent.Regions.Where(Function(r) r.Bounds IsNot Nothing).Select(Function(r) r.Bounds).
-            Sum(Function(b) CLng(b.EndRow - b.StartRow + 1) * (b.EndColumn - b.StartColumn + 1))
-        If plannedCells > 100000 Then Return New WriteInspection(intent, OutputOccupancy.Unknown, "quota", Nothing,
-            explanation:="Occupancy inspection exceeds the Windows 100,000-cell safety quota. Choose a smaller or new-sheet destination.")
-        Using stream As New MemoryStream(), writer As New BinaryWriter(stream, Encoding.UTF8, True)
+        Using sha = SHA256.Create(), stream As New CryptoStream(System.IO.Stream.Null, sha, CryptoStreamMode.Write),
+            writer As New BinaryWriter(stream, Encoding.UTF8, True)
             writer.Write(If(intent.WorkbookIdentity, String.Empty)) : writer.Write(If(intent.WorksheetIdentity, String.Empty)) : writer.Write(intent.WorksheetName)
             For Each region In intent.Regions.Where(Function(r) r.Bounds IsNot Nothing)
                 validate(region)
-                Dim regionOccupied = SnapshotRegion(read(region.Bounds), region.Bounds, writer, cells, hasValues, hasFormulas)
+                Dim regionOccupied = False
+                For Each tile In InspectionTiles(region.Bounds)
+                    regionOccupied = SnapshotRegion(read(tile), tile, writer, hasValues, hasFormulas) Or regionOccupied
+                Next
                 If regionOccupied Then occupied.Add(region.ArtifactId)
                 CoreServices.Logger.Debug("Shared Windows output stage=cell-occupancy; role=cell-write; artifact=" & region.ArtifactId &
                     "; bounds=" & region.Bounds.ToString() & "; occupied=" & regionOccupied.ToString())
             Next
             writer.Flush()
-            Using sha = SHA256.Create()
-                Dim token = BitConverter.ToString(sha.ComputeHash(stream.ToArray())).Replace("-", String.Empty)
-                Return New WriteInspection(intent, If(occupied.Count > 0, OutputOccupancy.Occupied, OutputOccupancy.Empty), token, occupied, hasValues, hasFormulas)
-            End Using
+            stream.FlushFinalBlock()
+            Dim token = BitConverter.ToString(sha.Hash).Replace("-", String.Empty)
+            Return New WriteInspection(intent, If(occupied.Count > 0, OutputOccupancy.Occupied, OutputOccupancy.Empty), token, occupied, hasValues, hasFormulas)
         End Using
     End Function
 
+    Private Shared Iterator Function InspectionTiles(bounds As OutputRectangle) As IEnumerable(Of OutputRectangle)
+        Const maximumTileCells As Integer = 2000
+        If CLng(bounds.EndRow - bounds.StartRow + 1) * (bounds.EndColumn - bounds.StartColumn + 1) <= maximumTileCells Then
+            Yield bounds
+            Return
+        End If
+        Dim width = Math.Min(maximumTileCells, bounds.EndColumn - bounds.StartColumn + 1)
+        Dim height = Math.Max(1, maximumTileCells \ width)
+        For row = bounds.StartRow To bounds.EndRow Step height
+            For column = bounds.StartColumn To bounds.EndColumn Step width
+                Yield New OutputRectangle(row, column, Math.Min(bounds.EndRow, row + height - 1),
+                                           Math.Min(bounds.EndColumn, column + width - 1))
+            Next
+        Next
+    End Function
+
     Private Shared Function SnapshotRegion(snapshot As ExcelDnaOccupancySnapshot, bounds As OutputRectangle, writer As BinaryWriter,
-                                           ByRef totalCells As Long, ByRef hasValues As Boolean, ByRef hasFormulas As Boolean) As Boolean
+                                           ByRef hasValues As Boolean, ByRef hasFormulas As Boolean) As Boolean
         Dim rows As Integer = bounds.EndRow - bounds.StartRow + 1, columns As Integer = bounds.EndColumn - bounds.StartColumn + 1
-        totalCells += CLng(rows) * columns
-        If totalCells > 100000 Then Throw New InvalidOperationException("Windows occupancy read exceeds safety quota.")
         If snapshot Is Nothing Then Throw New InvalidOperationException("Missing occupancy read.")
         Dim values As Object = snapshot.Values, formulas As Object = snapshot.Formulas
         For Each nativeMatrix As Object In {values, formulas}
@@ -151,10 +164,21 @@ Friend NotInheritable Class ExcelDnaOutputTargetAdapter
                 hasFormulas = hasFormulas OrElse isFormula : hasValues = hasValues OrElse (isValue AndAlso Not isFormula)
                 For Each scalar In {value, formula}
                     writer.Write(If(scalar Is Nothing, "null", scalar.GetType().FullName))
-                    Dim nativeError = TryCast(scalar, System.Runtime.InteropServices.ErrorWrapper)
-                    writer.Write(If(nativeError IsNot Nothing, nativeError.ErrorCode.ToString(CultureInfo.InvariantCulture),
-                        If(scalar Is Nothing, String.Empty, Convert.ToString(scalar, CultureInfo.InvariantCulture))))
-                    If writer.BaseStream.Length > 67108864 Then Throw New InvalidOperationException("Windows occupancy byte quota exceeded.")
+                    If TypeOf scalar Is Double Then
+                        writer.Write(DirectCast(scalar, Double))
+                    ElseIf TypeOf scalar Is Single Then
+                        writer.Write(DirectCast(scalar, Single))
+                    ElseIf TypeOf scalar Is String Then
+                        Dim text = DirectCast(scalar, String)
+                        writer.Write(text.Length)
+                        For Each codeUnit In text
+                            writer.Write(Convert.ToUInt16(codeUnit))
+                        Next
+                    Else
+                        Dim nativeError = TryCast(scalar, System.Runtime.InteropServices.ErrorWrapper)
+                        writer.Write(If(nativeError IsNot Nothing, nativeError.ErrorCode.ToString(CultureInfo.InvariantCulture),
+                            If(scalar Is Nothing, String.Empty, Convert.ToString(scalar, CultureInfo.InvariantCulture))))
+                    End If
                 Next
             Next
         Next

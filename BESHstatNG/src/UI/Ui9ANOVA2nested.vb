@@ -10,6 +10,9 @@ Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui9ANOVA2nested
     Private inputContextCheck As System.Action
+    Private publicationInput As WindowsImportOperation
+    Private publicationSources As Excel2007RefEdit()
+    Private ReadOnly fittedReport As New WorksheetReportSession()
     Friend Property InputOperationFactory As Func(Of String(), Boolean(), System.Action, WindowsImportOperation)
     Private ReadOnly blandSourceRows As New System.Runtime.CompilerServices.ConditionalWeakTable(Of MultiGroupsPairedDataObj, Integer())
     Private ReadOnly agreementCaptures As New System.Runtime.CompilerServices.ConditionalWeakTable(Of MultiGroupsPairedDataObj, LegacyAgreementCapture)
@@ -55,6 +58,7 @@ Public Class Ui9ANOVA2nested
 
         Me.RefEdit1_Group.txtAddress.Select()
         Me.WireHelp(Me.btnHelp)
+        AddHandler Me.Disposed, Sub(sender, args) fittedReport.Dispose()
     End Sub
 
     Private Function checkInputs() As Boolean
@@ -113,8 +117,10 @@ Public Class Ui9ANOVA2nested
                                               guard()
                                           End Sub
         checkpoint()
-        If InputOperationFactory IsNot Nothing Then Return InputOperationFactory({joined}, {True}, checkpoint)
-        Return ExcelDnaDataImporter.PrepareImports({joined}, {True}, firstBook, checkpoint:=checkpoint)
+        publicationSources = controls
+        publicationInput = If(InputOperationFactory IsNot Nothing, InputOperationFactory({joined}, {True}, checkpoint),
+            ExcelDnaDataImporter.PrepareImports({joined}, {True}, firstBook, checkpoint:=checkpoint))
+        Return publicationInput
     End Function
 
     Friend Function getData(ByRef strErr As String) As MultiGroupsPairedDataObj
@@ -122,6 +128,7 @@ Public Class Ui9ANOVA2nested
         Dim byIdData = New DataObj
         Dim operation = PrepareAlignedInput({Me.RefEdit1_Group, Me.RefEdit2_nested, Me.RefEdit3_Data})
         operation.ImportInto(0, byIdData, 1)
+        operation.ConfirmInput()
 
         If byIdData.bZeroValid OrElse byIdData.FinalData Is Nothing OrElse byIdData.nRows = 0 OrElse byIdData.varNames.Length = 0 Then
             strErr = "Zero valid data!"
@@ -146,6 +153,7 @@ Public Class Ui9ANOVA2nested
                          New Excel2007RefEdit() {Me.RefEdit2_nested, Me.RefEdit3_Data})
         Dim operation = PrepareAlignedInput(controls)
         operation.ImportInto(0, byIdData, If(hasGroup, 1, -1))
+        operation.ConfirmInput()
 
         If byIdData.bZeroValid OrElse byIdData.FinalData Is Nothing OrElse byIdData.nRows = 0 OrElse byIdData.varNames.Length = 0 Then
             strErr = If(Me.Tag = HelpTopic.BlandAltman AndAlso hasGroup,
@@ -164,7 +172,6 @@ Public Class Ui9ANOVA2nested
     End Function
 
     Private Sub RunBlandAltman(d As MultiGroupsPairedDataObj)
-        Dim WriteRes As New ExcelDnaResultWriter
         Dim x() As Double = Nothing, y() As Double = Nothing
         Dim subIds() As Object = Nothing
 
@@ -251,18 +258,8 @@ Public Class Ui9ANOVA2nested
         End If
 
         Dim presentation As New AgreementReportPlan(AgreementMethod.BlandAltman, res, axis)
-        res = presentation.TablesForWriter()
-        Dim rr = New ProcessListofResultTables(res)
-
-        WriteRes = GetResultWriter()
-        Dim totrows As Integer = presentation.NativeRowSpan(rr.TotRows)
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then Exit Sub
-        End If
-
-        rr.writeToSheet(WriteRes, True)
-        If presentation.PlotRequested Then AddPreparedPlot(If(captured Is Nothing, AgreementPlotPayload.FromFitted(ba), captured.Plot), WriteRes.ws)
+        Dim plot = If(presentation.PlotRequested, If(captured Is Nothing, AgreementPlotPayload.FromFitted(ba), captured.Plot), Nothing)
+        PublishWorksheetReport(TableDocument(presentation.TablesForWriter()), 1, plot)
     End Sub
 
     Private Sub RunPassingBablok(d As MultiGroupsPairedDataObj)
@@ -294,16 +291,7 @@ Public Class Ui9ANOVA2nested
 
         Dim captured = If(preparedInput Is Nothing, Nothing, AgreementExecution.PassingBablokReport(preparedInput, pb))
         Dim res = If(captured Is Nothing, pb.wrapResults(), captured.TablesForWriter())
-        Dim writer = GetResultWriter()
-        WritePassingBablokOutput(res, writer,
-            Function(rows, cols)
-                If Not AreaCheck(writer.RowID, writer.ColID, rows, cols, writer.ws) Then Return True
-                Return MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") <> vbNo
-            End Function,
-            Sub()
-                Dim plot = If(captured Is Nothing, AgreementPlotPayload.FromFitted(pb), captured.Plot)
-                If plot.Availability = AgreementPlotAvailability.Available Then AddPreparedPlot(plot, writer.ws)
-            End Sub)
+        PublishWorksheetReport(TableDocument(res), 1, If(captured Is Nothing, AgreementPlotPayload.FromFitted(pb), captured.Plot))
     End Sub
 
     Friend Shared Sub WritePassingBablokOutput(tables As List(Of ResultTable), writer As ExcelDnaResultWriter,
@@ -323,31 +311,54 @@ Public Class Ui9ANOVA2nested
     End Function
 
     Private Sub Run2WayNested(d As MultiGroupsPairedDataObj)
-        Dim WriteRes = New ExcelDnaResultWriter
         Dim prepared = WindowsAnovaWorkflowAdapter.Nested(d)
-        Dim res = prepared.ToLegacyTables()
-        Dim rr = New ProcessListofResultTables(res)
-
-        'Dump outputs
-        WriteRes = GetResultWriter() 'pass just table from the main test output
-        Dim totrows As Integer = rr.TotRows + res.Count + res.Count - 1
-        Dim totcols As Integer = rr.TotCols
-        If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-            If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                Exit Sub
-            End If
-        End If
-
-        WriteRes.write(prepared.Banner)
-        rr.SetSeparators(prepared.Separators)
-        rr.writeToSheet(WriteRes)
-
+        fittedReport.Complete(NestedReport(prepared), publicationInput.InputWarning, blankRowsBetweenTables:=0)
+        ReplayPreparedReport()
     End Sub
 
-    Private Function GetResultWriter() As ExcelDnaResultWriter
-        inputContextCheck?.Invoke()
-        Return CreateRefEditResultWriter(Me.optWorkbook.Checked, Me.optWorksheet.Checked, Me.RefEditOutput, Me.RefEdit3_Data.ExcelWorkBook)
+    Private Sub ReplayPreparedReport()
+        fittedReport.Publish(Me, Me.RefEditOutput, Function() If(Me.optWorkbook.Checked, 2, If(Me.optWorksheet.Checked, 1, 0)))
+    End Sub
+
+    Private Function ReusePreparedReport(inputs As IReadOnlyList(Of Excel2007RefEdit)) As Boolean
+        If fittedReport.CanReplay() Then
+            ReplayPreparedReport()
+            Return True
+        End If
+        Dim excluded As System.Windows.Forms.Control() = {Me.optWorkbook, Me.optWorksheet, Me.optOutputRange, Me.RefEditOutput}
+        Dim optionValues = WorksheetReportSession.ControlOptions(Me, excluded).ToArray()
+        fittedReport.Begin(inputs.ToArray(), Function() Not Me.IsDisposed AndAlso
+            optionValues.SequenceEqual(WorksheetReportSession.ControlOptions(Me, excluded)))
+        inputContextCheck = AddressOf fittedReport.EnsureCurrent
+        Return False
     End Function
+
+    Friend Shared Function NestedReport(prepared As AnovaModelReportResult) As OutputDocument
+        Dim artifacts As New List(Of OutputArtifact) From {
+            New OutputTableArtifact("nested-anova-banner", New ResultTableOutputModel(prepared.Banner, isResultTable:=False))}
+        Dim tables = prepared.ToLegacyTables()
+        Dim separators = prepared.Separators
+        For index = 0 To tables.Count - 1
+            If index > 0 AndAlso separators IsNot Nothing Then
+                artifacts.Add(New OutputTableArtifact($"nested-anova-separator-{index}",
+                    New ResultTableOutputModel(separators(index - 1), isResultTable:=False)))
+            End If
+            artifacts.Add(New OutputTableArtifact($"nested-anova-table-{index + 1}", tables(index).ToOutputModel()))
+        Next
+        Return New OutputDocument(artifacts)
+    End Function
+
+    Private Shared Function TableDocument(tables As IEnumerable(Of ResultTable)) As OutputDocument
+        Return New OutputDocument(tables.Select(Function(table, index)
+            Return New OutputTableArtifact($"agreement-table-{index + 1}", table.ToOutputModel())
+        End Function))
+    End Function
+
+    Private Sub PublishWorksheetReport(document As OutputDocument, gaps As Integer, Optional plot As AgreementPlotPayload = Nothing)
+        publicationInput.Verify()
+        fittedReport.Complete(document, publicationInput.InputWarning, blankRowsBetweenTables:=gaps, agreement:=plot)
+        ReplayPreparedReport()
+    End Sub
 
     Private Sub UpdateBlandAltmanOptionState() Handles cmbBlandMode.SelectedIndexChanged,
                                                    cmbBlandScale.SelectedIndexChanged,
@@ -376,6 +387,12 @@ Public Class Ui9ANOVA2nested
     End Sub
 
     Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click
+        Using WindowsWorksheetIo.BeginCommand()
+            ExecuteWorksheetAnalysis(sender, e)
+        End Using
+    End Sub
+
+    Private Sub ExecuteWorksheetAnalysis(sender As Object, e As System.EventArgs)
         If inputContextCheck IsNot Nothing Then Return
         Try
             Dim errText As String = String.Empty
@@ -386,6 +403,7 @@ Public Class Ui9ANOVA2nested
             Dim activeInputs As New List(Of Excel2007RefEdit) From {Me.RefEdit2_nested, Me.RefEdit3_Data}
             If Me.Tag = HelpTopic.TwoWayNestedANOVA OrElse Not String.IsNullOrWhiteSpace(Me.RefEdit1_Group.Address) Then activeInputs.Add(Me.RefEdit1_Group)
             inputContextCheck = WindowsInputRanges.CaptureInputContext(activeInputs)
+            If ReusePreparedReport(activeInputs) Then Return
 
             'Get Data
             If Me.Tag = HelpTopic.TwoWayNestedANOVA Then
@@ -411,6 +429,9 @@ Public Class Ui9ANOVA2nested
             CoreServices.Errors.LogAndThrow(ex, False, True)
         Finally
             inputContextCheck = Nothing
+            publicationInput = Nothing
+            publicationSources = Nothing
+            If Not fittedReport.HasReport Then fittedReport.Dispose()
         End Try
     End Sub
 

@@ -48,9 +48,6 @@ Friend NotInheritable Class GeeOfficeReport
         ElseIf withheld Then
             reason = "Coefficient inference is unavailable for this fit. Check the model and covariance selection."
             warnings.Add(New AnalysisWarning("gee.output.inference-unavailable", reason, "output.coefficients"))
-        ElseIf tables.Sum(Function(table) CLng(table.RowCount) * table.ColumnCount) > New InputSizeLimits().MaxTotalCells Then
-            reason = "The complete report exceeds the Office table-write budget. Reduce the selected diagnostics or design size."
-            warnings.Add(New AnalysisWarning("gee.output.write-budget", reason, "output"))
         End If
         Dim plots As IReadOnlyList(Of OutputPlotArtifact) = Nothing
         If input.Options.Diagnostics.Requested AndAlso fit.Converged Then

@@ -5,6 +5,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Linq
 Imports System.Threading
+Imports BESHStatNG.Core
 Imports BESHStatNG.Core.AppInfrastructure
 Imports BESHStatNG.Core.survival
 
@@ -63,14 +64,19 @@ Public NotInheritable Class FineGrayFittedModel
 End Class
 
 Public NotInheritable Class FineGrayAnalysisResult
-    Friend Sub New(model As FineGrayFittedModel, predictions As IReadOnlyList(Of FineGrayPrediction), output As OutputDocument)
+    Friend Sub New(model As FineGrayFittedModel, predictions As IReadOnlyList(Of FineGrayPrediction), output As OutputDocument,
+                   confidenceLevel As Double, plots As IReadOnlyList(Of CumulativeIncidencePlot))
         Me.Model = model
         Me.Predictions = predictions
         Me.Output = output
+        Me.ConfidenceLevel = confidenceLevel
+        Me.Plots = plots
     End Sub
     Public ReadOnly Property Model As FineGrayFittedModel
     Public ReadOnly Property Predictions As IReadOnlyList(Of FineGrayPrediction)
     Public ReadOnly Property Output As OutputDocument
+    Public ReadOnly Property ConfidenceLevel As Double
+    Public ReadOnly Property Plots As IReadOnlyList(Of CumulativeIncidencePlot)
     Public ReadOnly Property Status As AnalysisDocumentStatus
         Get
             Return If(Model.Fit.Status = FineGrayFitStatus.Completed, AnalysisDocumentStatus.Succeeded, AnalysisDocumentStatus.Failed)
@@ -78,7 +84,7 @@ Public NotInheritable Class FineGrayAnalysisResult
     End Property
     Public ReadOnly Property CoefficientInferenceAvailable As Boolean
         Get
-            Return False
+            Return Model.Fit.CoefficientInferenceAvailable
         End Get
     End Property
 End Class
@@ -109,7 +115,7 @@ Public NotInheritable Class FineGrayApplicationService
             End If
             groups(i) = index
         Next
-        FineGrayReport.CheckSize(input, targetTimes.Count, Nothing)
+        FineGrayReport.CheckSize(input, targetTimes.Count, Nothing, worksheetReport:=True)
         Dim computed = FineGrayModel.Fit(observations, input.Design.DesignMatrix, input.TargetIndex, groups, maximumIterations, cancellation, progress)
         cancellation.ThrowIfCancellationRequested()
         Return New FineGrayFittedModel(input, computed)
@@ -127,12 +133,27 @@ Public NotInheritable Class FineGrayApplicationService
 
     Public Shared Function Project(model As FineGrayFittedModel, Optional prediction As FineGrayPredictionRequest = Nothing,
                                    Optional cancellation As CancellationToken = Nothing, Optional progress As IProgressReporter = Nothing) As FineGrayAnalysisResult
+        Return Project(model, prediction, 0.95, Nothing, False, False, False, cancellation, progress, worksheetReport:=False)
+    End Function
+
+    Public Shared Function Project(model As FineGrayFittedModel, prediction As FineGrayPredictionRequest, confidenceLevel As Double,
+                                   comparison As FineGrayComparisonColumn, gray As Boolean, observedPlot As Boolean, predictedPlot As Boolean,
+                                   Optional cancellation As CancellationToken = Nothing, Optional progress As IProgressReporter = Nothing,
+                                   Optional worksheetReport As Boolean = True) As FineGrayAnalysisResult
         cancellation.ThrowIfCancellationRequested()
         If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
+        If Not (confidenceLevel > 0 AndAlso confidenceLevel < 1) Then Throw New ArgumentException("Enter a confidence level between 0 and 100 percent.")
+        If predictedPlot AndAlso prediction Is Nothing Then Throw New ArgumentException("Select the profile ID and predictor range for the Fine–Gray predicted CIF chart.")
         Dim points As New List(Of FineGrayPrediction)
+        Dim profiles As New List(Of CumulativeIncidenceSeries)
+        Dim plots As New List(Of CumulativeIncidencePlot)
         Dim fit = model.Fit
         If fit.Status = FineGrayFitStatus.Completed AndAlso prediction IsNot Nothing Then
-            FineGrayReport.CheckSize(model.Input, fit.Baseline.Count, prediction)
+            FineGrayReport.CheckSize(model.Input, fit.Baseline.Count, prediction, worksheetReport)
+            If predictedPlot AndAlso (prediction.Identities.Count > CumulativeIncidencePlot.MaximumSeries OrElse
+                CLng(prediction.Identities.Count) * (2L * fit.Baseline.Count + 2) > 200000L) Then
+                Throw New ArgumentException("The selected profiles and target times exceed the CIF chart budget. Select fewer profiles or run tables only.")
+            End If
             progress?.Report(85, "Predicting cumulative incidence from the completed fit")
             Dim design = RegressionPredictionDesign.Prepare(model.Input.Design, prediction.Profiles, cancellation)
             Dim horizons = If(prediction.Horizons, fit.Baseline.Select(Function(row) row.Time).ToArray())
@@ -141,6 +162,11 @@ Public NotInheritable Class FineGrayApplicationService
                 For j = 0 To values.Length - 1
                     values(j) = design.Expanded(i, j)
                 Next
+                If predictedPlot Then
+                    Dim label = prediction.Identities(i) & " | " & model.Input.Options.FirstEvent.StatusMap.Causes(model.Input.TargetIndex).Label
+                    profiles.Add(CumulativeIncidenceSeries.Create(label, fit.EndOfFollowUp.Value,
+                        FitSteps(fit, values), cancellation))
+                End If
                 For Each horizon In horizons
                     cancellation.ThrowIfCancellationRequested()
                     Dim probability As Double?
@@ -156,9 +182,47 @@ Public NotInheritable Class FineGrayApplicationService
             Next
         End If
         progress?.Report(95, "Projecting portable Fine–Gray tables")
-        Dim output = FineGrayReport.Compose(model, points, cancellation)
+        Dim output = FineGrayReport.Compose(model, points, confidenceLevel, cancellation)
+        If fit.Status = FineGrayFitStatus.Completed Then
+            Dim first = model.Input.Options.FirstEvent, target = {model.Input.TargetIndex}
+            If gray OrElse observedPlot Then
+                Dim reason As String = If(gray AndAlso comparison Is Nothing, "Select a comparison group for Gray's test.", Nothing)
+                Dim identities As SpreadsheetCategoryValue() = Nothing
+                If comparison IsNot Nothing Then
+                    Try
+                        identities = model.Input.Rows.Select(Function(row) comparison.Read(row)).ToArray()
+                    Catch ex As ArgumentException
+                        reason = "The fitted cohort has invalid comparison groups. Supply a typed group for every fitted row."
+                    End Try
+                End If
+                Dim groups As New List(Of CompetingRiskGroupResult)
+                If reason Is Nothing Then
+                    groups = CompetingRiskComparison.GroupCurves(model.Input.Rows, identities, first.StatusMap.Causes.Count, cancellation, reason)
+                End If
+                If gray Then output = CompetingRiskComparison.AppendTests(output, groups, target, first,
+                    "Retained Fine–Gray regression cohort", cancellation, reason)
+                If observedPlot Then
+                    If reason Is Nothing Then
+                        plots.Add(CompetingRiskComparison.ObservedPlot(groups, target, first, cancellation))
+                    Else
+                        output = New OutputDocument(output.Artifacts.Append(New OutputDiagnosticArtifact(
+                            "fine-gray-observed-plot-unavailable", OutputDiagnosticSeverity.Warning,
+                            "fine-gray.comparison-incomplete", "Observed CIF chart omitted. " & reason, "comparison")))
+                    End If
+                End If
+            End If
+            If predictedPlot Then plots.Add(New CumulativeIncidencePlot("Fine–Gray predicted CIF by profile", first.TimeUnit, profiles))
+        End If
         progress?.Report(100, If(fit.Status = FineGrayFitStatus.Completed, "Fine–Gray calculation completed", "Fine–Gray fit refused"))
         cancellation.ThrowIfCancellationRequested()
-        Return New FineGrayAnalysisResult(model, points.AsReadOnly(), output)
+        Return New FineGrayAnalysisResult(model, points.AsReadOnly(), output, confidenceLevel, plots.AsReadOnly())
+    End Function
+
+    Private Shared Iterator Function FitSteps(fit As FineGrayFit, profile As Double()) As IEnumerable(Of KeyValuePair(Of Double, Double))
+        For Each stepRow In fit.Baseline
+            Dim value = fit.Predict(profile, stepRow.Time)
+            If Not value.HasValue Then Throw New ArgumentException("A profile CIF is below the numeric range at a fitted target time.")
+            Yield New KeyValuePair(Of Double, Double)(stepRow.Time, value.Value)
+        Next
     End Function
 End Class

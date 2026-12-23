@@ -10,6 +10,24 @@ Imports System.Threading.Tasks
 Imports InteropExcel = Microsoft.Office.Interop.Excel
 
 Public Class Ui4Cox
+
+    Private ReadOnly fittedWorkbook As New WorksheetReportSession()
+
+    Private Sub RetireWorkbookReport(sender As Object, args As Global.System.EventArgs) Handles Me.Disposed
+        fittedWorkbook.Dispose()
+    End Sub
+    Private NotInheritable Class OptionalRoleChoice
+        Private ReadOnly caption As String
+        Friend Sub New(caption As String)
+            Me.caption = caption
+        End Sub
+        Public Overrides Function ToString() As String
+            Return caption
+        End Function
+    End Class
+
+    Private Shared ReadOnly PooledCensoring As New OptionalRoleChoice("Pooled (default)")
+    Private Shared ReadOnly PooledObserved As New OptionalRoleChoice("Pooled observed cohort")
     Private ReadOnly isFineGray As Boolean
     Private fgCancellation As CancellationTokenSource
     Private fgFit As FineGrayFittedModel
@@ -129,15 +147,24 @@ Public Class Ui4Cox
             btn2Interactions.Enabled = False
             btnCustomInteraction.Enabled = False
             WindowsCompetingRiskWorkflow.SetCodeTypes(FgStatusType)
+            FgSubject.Items.Add("(None)")
+            FgSubject.SelectedIndex = 0
+            FgCensorGroup.Items.Add(PooledCensoring)
+            FgCensorGroup.SelectedItem = PooledCensoring
+            FgComparisonGroup.Items.Add(PooledObserved)
+            FgComparisonGroup.SelectedItem = PooledObserved
+            FgConfidence.Value = Math.Min(FgConfidence.Maximum, Math.Max(FgConfidence.Minimum, (1D - spinBtnAlpha.Value) * 100D))
             Me.TabPage3_Options.Parent = Nothing
         Else
             Me.TabPageFineGray.Parent = Nothing
+            Me.TabPageFineGrayResults.Parent = Nothing
         End If
 
         Me.WireHelp(Me.btnHelp)
     End Sub
 
     Private Sub btCalculate_Click(sender As Object, e As System.EventArgs) Handles btCalculate.Click
+        Using WindowsWorksheetIo.BeginCommand()
         If isFineGray Then
             If fgCancellation Is Nothing Then WindowsCompetingRiskWorkflow.StartOnFormThread(Me, AddressOf RunFineGray)
             Return
@@ -146,6 +173,12 @@ Public Class Ui4Cox
         BeginRegressionComputation()
 
         Try
+            If fittedWorkbook.CanReplay() Then
+                fittedWorkbook.PublishWorkbook(Me)
+                Return
+            End If
+            fittedWorkbook.BeginWorkbook(Me, TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet),
+                selectedSheet:=Function() TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet))
             Dim bWait As Boolean = False
             Dim strWarning As String = String.Empty
             Dim bInitialValues As Boolean = (Me.tbInitValues.Text <> String.Empty)
@@ -200,36 +233,21 @@ Public Class Ui4Cox
             Dim report = CoxReportPolicy.Compose(intent, cox.wrapResults(If(MyData.bStrata, MyData.StrataVarName, Nothing), alphaValue), resu)
             Dim res = report.Report.LegacyTables()
 
-            'Dump results
-            Dim WriteRes = New ExcelDnaResultWriter
-            inputOperation.Verify()
-            WriteRes.wb = AppGlobals.app.Workbooks.Add()
-            AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Cox Regression"
-            WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
-
+            Dim publication As New DeferredWorksheetWorkbook
+            Dim WriteRes = publication.Add("Cox Regression")
             Dim rr = New ProcessListofResultTables(res)
             rr.writeToSheet(WriteRes, True)
 
             ' baseline hazard from fitted model (matches R's survfit(coxph, newdata=...))
             Dim bh = cox.ComputeBaseline(bZeroBetas:=False)
-            Dim strExpString As String = String.Empty
-            With AppGlobals.app.ActiveSheet
-                For i = 1 To fitVarNames.Length
-                    Dim strCellAddress1 = .Cells(i + 1, 4 + 3 * bh.Keys.Count).Address(RowAbsolute:=True, ColumnAbsolute:=True) 'b
-                    Dim strCellAddress2 = .Cells(i + 1, 5 + 3 * bh.Keys.Count).Address(RowAbsolute:=True, ColumnAbsolute:=True) 'predictor value
-                    If i = 1 Then
-                        strExpString = $"{strCellAddress1}*{strCellAddress2}"
-                    Else
-                        strExpString += $"+{strCellAddress1}*{strCellAddress2}" 'i.e. bi*xi
-                    End If
-                Next i
-            End With
+            Dim coefficientColumn = 4 + 3 * bh.Keys.Count, covariateColumn = coefficientColumn + 1
+            Dim coefficientLetter = SpreadsheetRangeAddress.ColumnLetters(coefficientColumn)
+            Dim covariateLetter = SpreadsheetRangeAddress.ColumnLetters(covariateColumn)
+            Dim strExpString = String.Join("+", Enumerable.Range(2, fitVarNames.Length).
+                Select(Function(row) $"${coefficientLetter}${row}*${covariateLetter}${row}"))
 
-            AppGlobals.app.Worksheets.Add()
-            AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Adjusted Curves"
-            WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
-            WriteRes.setRowPointer(1)
-            WriteRes.setColumnPointer(1)
+            Dim curves = publication.Add("Adjusted Curves")
+            WriteRes = curves
 
             Dim j As Integer = 0
             Dim strCellAddress(,) As Object = Nothing, Strata1Times() As Double = Nothing, Strata1SurvProb() As Double = Nothing
@@ -245,8 +263,7 @@ Public Class Ui4Cox
                 If j = 0 Then
                     ReDim strCellAddress(UBound(x, 1), 0), Strata1Times(UBound(x, 1)), Strata1SurvProb(UBound(x, 1))
                     For i = 0 To UBound(x, 1)
-                        Dim strAddr = AppGlobals.app.ActiveSheet.Cells(i + 2, 2).Address(RowAbsolute:=False, ColumnAbsolute:=False)
-                        strCellAddress(i, 0) = $"={strAddr}^exp({strExpString})"
+                        strCellAddress(i, 0) = $"=B{i + 2}^exp({strExpString})"
 
                         Strata1Times(i) = x(i, 0)
                         Strata1SurvProb(i) = x(i, 1)
@@ -258,19 +275,14 @@ Public Class Ui4Cox
 
             'Adjusted curve
             WriteRes.shiftColumnPointer()
-            WriteRes.write(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.HorizontalStackArrays({{"Adjusted Survival"}}, strCellAddress))
+            Dim adjustedColumn = WriteRes.ColID
+            Dim baselineBounds As New OutputRectangle(2, 1, 1 + Strata1Times.Length, 2)
+            Dim coefficientBounds As New OutputRectangle(2, coefficientColumn, fitVarNames.Length + 1, covariateColumn)
+            Dim adjustedBounds As New OutputRectangle(2, adjustedColumn, 1 + Strata1Times.Length, adjustedColumn)
+            WriteRes.write({{"Adjusted Survival"}})
+            WriteRes.WriteFormulas(strCellAddress, baselineBounds, coefficientBounds)
             WriteRes.setRowPointer(1)
             WriteRes.shiftColumnPointer(1)
-
-            AppGlobals.app.ActiveSheet.Cells(2, 5 + 3 * bh.Keys.Count).AddComment
-            With AppGlobals.app.ActiveSheet.Cells(2, 5 + 3 * bh.Keys.Count).Comment
-                .Visible = False
-                .text("Enter values for adjusted survival curve here. If stratified analysis was performed then you need to adjust" + vbNewLine +
-                     "formula in the Adjusted-Survival-column, to compute the adjusted survival curve for appropriate stratum." + vbNewLine +
-                     "Note: The 1st stratum is selected as the default for baseline survival curve in the formula." + vbNewLine +
-                     "Similarly, you need to change the time values (x-axis) in the chart for the respective stratum.")
-                .Shape.TextFrame.AutoSize = True
-            End With
 
             'model output
             Dim t = New ResultTable
@@ -284,40 +296,39 @@ Public Class Ui4Cox
             t.SetBody(tt)
             WriteRes.write(t)
 
-            With AppGlobals.app.ActiveSheet
-                .Range(.Cells(2, 5 + 3 * bh.Keys.Count), .Cells(1 + fitVarNames.Length, 5 + 3 * bh.Keys.Count)).Interior.Color = RGB(255, 255, 0)
-            End With
-
-            Dim survivalChart As Microsoft.Office.Interop.Excel.Chart = graphics.CoxSurvivalPlotExcel.CreateCoxPlot(WriteRes.ws, Strata1Times, Strata1SurvProb, 100, 200)
-            If survivalChart IsNot Nothing Then graphics.CoxSurvivalPlotExcel.CompleteOwnedCoxPlot(
-                Sub()
-
-            'add new series to adjusted survival curve chart
-            Dim strXChartDataAddr As String, strYChartDataAddr As String
-            With WriteRes.ws
-                strXChartDataAddr = .Cells(2, 1).Address(RowAbsolute:=True, ColumnAbsolute:=True)
-                strYChartDataAddr = .Cells(2, 2 + 3 * bh.Keys.Count).Address(RowAbsolute:=True, ColumnAbsolute:=True)
-                strXChartDataAddr += ":" + .Cells(1 + Strata1Times.Length, 1).Address(RowAbsolute:=True, ColumnAbsolute:=True)
-                strYChartDataAddr += ":" + .Cells(1 + Strata1SurvProb.Length, 2 + 3 * bh.Keys.Count).Address(RowAbsolute:=True, ColumnAbsolute:=True)
-            End With
-
-            With survivalChart
-                .SeriesCollection.NewSeries
-                With .SeriesCollection(.SeriesCollection.count)
-                    .Name = "=""Adjusted"""
-                    .XValues = "='Adjusted Curves'!" & strXChartDataAddr
-                    .Values = "='Adjusted Curves'!" & strYChartDataAddr
-                End With
-            End With
-
-                End Sub,
-                Sub(value) DirectCast(survivalChart.Parent, Microsoft.Office.Interop.Excel.ChartObject).ShapeRange.AlternativeText = value,
-                Sub() DirectCast(survivalChart.Parent, Microsoft.Office.Interop.Excel.ChartObject).Delete())
+            curves.AfterValues = Sub(sheet)
+                If Not curves.Covers(adjustedBounds) OrElse Not curves.Covers(coefficientBounds) Then Return
+                Dim covariates = sheet.Range(sheet.Cells(2, covariateColumn), sheet.Cells(1 + fitVarNames.Length, covariateColumn))
+                covariates.Interior.Color = RGB(255, 255, 0)
+                Dim anchor = DirectCast(sheet.Cells(2, covariateColumn), InteropExcel.Range)
+                If anchor.Comment IsNot Nothing Then Return
+                Dim note = anchor.AddComment("Enter covariate values here to update the adjusted survival curve. " &
+                    "The first stratum supplies the baseline. For another stratum, update the adjusted-survival formula and chart time axis.")
+                note.Visible = False
+                note.Shape.TextFrame.AutoSize = True
+            End Sub
+            curves.Drawings.Add(New NativeWorksheetDrawing("Cox survival curve",
+                Sub(sheet, bounds, notice)
+                    Dim area = sheet.Range(sheet.Cells(bounds.StartRow, bounds.StartColumn), sheet.Cells(bounds.EndRow, bounds.EndColumn))
+                    Dim chart = graphics.CoxSurvivalPlotExcel.CreateCoxPlot(sheet, Strata1Times, Strata1SurvProb,
+                        CLng(Math.Ceiling(area.Top)), CLng(Math.Ceiling(area.Left)), CDbl(area.Width) - 1, CDbl(area.Height) - 1)
+                    If chart Is Nothing OrElse Not curves.Covers(adjustedBounds) Then Return
+                    Dim owned = DirectCast(chart.Parent, InteropExcel.ChartObject)
+                    Dim x = sheet.Range(sheet.Cells(2, 1), sheet.Cells(1 + Strata1Times.Length, 1)).Address
+                    Dim y = sheet.Range(sheet.Cells(2, adjustedColumn), sheet.Cells(1 + Strata1Times.Length, adjustedColumn)).Address
+                    graphics.CoxSurvivalPlotExcel.CompleteOwnedCoxPlot(
+                        Sub()
+                            Dim series = chart.SeriesCollection().NewSeries()
+                            series.Name = "=""Adjusted"""
+                            series.XValues = "='Adjusted Curves'!" & x
+                            series.Values = "='Adjusted Curves'!" & y
+                        End Sub,
+                        Sub(value) owned.ShapeRange.AlternativeText = (value & " " & notice).Trim(),
+                        Sub() owned.Delete())
+                End Sub))
 
             'Residuals outputs
-            AppGlobals.app.Worksheets.Add()
-            AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Residuals"
-            WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
+            WriteRes = publication.Add("Residuals")
             WriteRes.setRowPointer(1)
             WriteRes.setColumnPointer(1)
 
@@ -345,6 +356,8 @@ Public Class Ui4Cox
                 WriteRes.setRowPointer(1)
                 WriteRes.shiftColumnPointer(UBound(residualsList(i), 2) + 1)
             Next
+            fittedWorkbook.CompleteWorkbook(publication, inputOperation)
+            fittedWorkbook.PublishWorkbook(Me)
 
         Catch ex As System.OperationCanceledException
             FinishRegressionComputation("Calculation cancelled.")
@@ -354,10 +367,12 @@ Public Class Ui4Cox
             inputOperation = Nothing
             EndRegressionComputation()
         End Try
+        End Using
     End Sub
 
     Private Sub LimitCoxPages(sender As Object, e As Windows.Forms.TabControlCancelEventArgs) Handles TabControl1.Selecting
-        If (e.TabPage Is TabPageFineGray AndAlso Not isFineGray) OrElse (isFineGray AndAlso e.TabPage Is TabPage3_Options) Then
+        If ((e.TabPage Is TabPageFineGray OrElse e.TabPage Is TabPageFineGrayResults) AndAlso Not isFineGray) OrElse
+           (isFineGray AndAlso e.TabPage Is TabPage3_Options) Then
             e.Cancel = True
         End If
     End Sub
@@ -369,30 +384,27 @@ Public Class Ui4Cox
     End Function
 
     Private Shared Function FineGrayLastRow(sheet As InteropExcel.Worksheet, columns As IEnumerable(Of Integer)) As Integer
-        Dim bottom = sheet.Rows.Count
-        Return columns.Select(Function(column)
-            Dim last = DirectCast(sheet.Cells(bottom, column), InteropExcel.Range)
-            Return If(last.Value2 IsNot Nothing OrElse Object.Equals(last.HasFormula, True), bottom,
-                      last.End(InteropExcel.XlDirection.xlUp).Row)
-        End Function).Max()
+        Return columns.Select(Function(column) ExcelDnaDataImporter.LastOccupiedRow(FineGrayColumn(sheet, column, sheet.Rows.Count))).Max()
     End Function
 
     Private Shared Function FineGrayColumn(sheet As InteropExcel.Worksheet, column As Integer, lastRow As Integer) As InteropExcel.Range
         Return sheet.Range(sheet.Cells(1, column), sheet.Cells(lastRow, column))
     End Function
 
-    Private Function ReadFineGrayColumns(columns As Integer(), statusArea As Integer, token As CancellationToken) As CompetingRiskCapture
+    Private Function ReadFineGrayColumns(columns As Integer(), statusArea As Integer, token As CancellationToken,
+                                         Optional trainingCount As Integer = Integer.MaxValue, Optional input As WorksheetCellAllowance = Nothing) As CompetingRiskCapture
         If CompetingRiskWorksheets IsNot Nothing Then Return CompetingRiskWorksheets.ReadColumns(columns, statusArea, token)
         Dim sheet = DirectCast(pWorksheet, InteropExcel.Worksheet)
         If Not String.Equals(TryCast(cbSheetsList.SelectedItem, String), sheet.Name, StringComparison.Ordinal) OrElse
             Not Object.ReferenceEquals(pWorkbook.Worksheets.Item(sheet.Name), sheet) Then
             Throw New ArgumentException("Reload the selected worksheet and confirm its roles.")
         End If
-        Dim lastRow = FineGrayLastRow(sheet, columns)
+        Dim training = columns.Take(trainingCount).ToArray()
+        Dim lastRow = FineGrayLastRow(sheet, training)
         Return WindowsCompetingRiskWorkflow.Capture(columns.Select(Function(column) FineGrayColumn(sheet, column, lastRow)).ToArray(),
             statusArea, token, Sub()
-                                   If FineGrayLastRow(sheet, columns) <> lastRow Then Throw New ArgumentException("Training rows changed. Fit again.")
-                               End Sub)
+                                   If FineGrayLastRow(sheet, training) <> lastRow Then Throw New ArgumentException("Training rows changed. Fit again.")
+                               End Sub, requiredAreas:=trainingCount, runInput:=If(input, WindowsWorksheetIo.Capture().Input))
     End Function
 
     Private Sub DiscoverFineGray(sender As Object, e As Global.System.EventArgs) Handles FgDiscover.Click
@@ -401,10 +413,23 @@ Public Class Ui4Cox
                 Throw New ArgumentException("Select the Event status column first.")
             End If
             Dim column = FineGrayColumnNumber(CStr(lbCensoring.Items(0)))
-            Dim captured = ReadFineGrayColumns({column}, 0, CancellationToken.None)
+            Dim input = WindowsWorksheetIo.Capture().Input
+            Dim training As New List(Of Integer) From {column}
+            If input.Maximum.HasValue Then
+                If lbTime.Items.Count = 1 Then training.Add(FineGrayColumnNumber(CStr(lbTime.Items(0))))
+                If FgSubject.SelectedIndex > 0 Then training.Add(FineGrayColumnNumber(CStr(FgSubject.SelectedItem)))
+                If TypeOf FgCensorGroup.SelectedItem Is String Then training.Add(FineGrayColumnNumber(CStr(FgCensorGroup.SelectedItem)))
+                For Each key As String In lbSelectedEffectsList.Items.Cast(Of String)()
+                    Dim effect As TermSpec = Nothing
+                    If TermSpecs.TryGetValue(key, effect) AndAlso effect.Kind = "MainEffect" AndAlso effect.BaseVarKeys.Count = 1 Then
+                        training.Add(FineGrayColumnNumber(effect.BaseVarKeys(0)))
+                    End If
+                Next
+            End If
+            Dim captured = ReadFineGrayColumns(training.Distinct().ToArray(), 0, CancellationToken.None, input:=input)
             WindowsCompetingRiskWorkflow.Discover(FgStatusMap, FgStatusType, captured.Data.Ranges(0), 0, FgHeaders.Checked,
                 FineGrayStatusBinding, captured.SheetIdentity, wholeColumn:=True)
-            FgMessage.Text = "Confirm one censor code and one target cause."
+            FgMessage.Text = (captured.InputWarning & " Confirm one censor code and one target cause.").Trim()
         Catch ex As Exception
             ForgetFineGrayStatus()
             FgMessage.Text = ex.Message
@@ -418,6 +443,7 @@ Public Class Ui4Cox
     End Sub
 
     Private Async Sub RunFineGray()
+        Using worksheetOperation = WindowsWorksheetIo.EnsureOperation()
         fgCancellation = New CancellationTokenSource()
         fgCloseAfterCancel = False
         Dim token = fgCancellation.Token
@@ -430,15 +456,37 @@ Public Class Ui4Cox
             If FgSubject.SelectedIndex < 0 OrElse FgCensorGroup.SelectedIndex < 0 Then
                 Throw New ArgumentException("Review the Subject ID and Censoring group choices after reloading.")
             End If
+            Dim profileSelectionCheck As System.Action = Nothing
+            If CompetingRiskWorksheets Is Nothing Then
+                FgStatusMap.EndEdit()
+                FgReferences.EndEdit()
+                If fittedWorkbook.CanReplay() Then
+                    FgMessage.Text = fittedWorkbook.PublishCompetingRisk()
+                    Return
+                End If
+                Dim profileSheet As InteropExcel.Worksheet = Nothing
+                If Not String.IsNullOrWhiteSpace(FgProfileRange.Address) Then
+                    profileSelectionCheck = WindowsInputRanges.CaptureInputContext({FgProfileRange})
+                    profileSheet = TryCast(FgProfileRange.ResolveInputRange().Worksheet, InteropExcel.Worksheet)
+                End If
+                fittedWorkbook.BeginWorkbook(Me, TryCast(pWorksheet, InteropExcel.Worksheet),
+                    relatedSources:=If(profileSheet Is Nothing, Nothing, {profileSheet}),
+                    selectedSheet:=Function() TryCast(pWorksheet, InteropExcel.Worksheet))
+                fittedWorkbook.BindSourceCheck(profileSelectionCheck)
+            End If
             Dim keys As New List(Of String) From {CStr(lbTime.Items(0)), CStr(lbCensoring.Items(0))}
             Dim id = -1, group = -1
             If FgSubject.SelectedIndex > 0 Then
                 id = keys.Count
                 keys.Add(CStr(FgSubject.SelectedItem))
             End If
-            If FgCensorGroup.SelectedIndex > 0 Then
+            If Not Object.ReferenceEquals(FgCensorGroup.SelectedItem, PooledCensoring) Then
+                Dim censoringKey = TryCast(FgCensorGroup.SelectedItem, String)
+                If censoringKey Is Nothing OrElse Not VariableColumnsInfo.ContainsKey(censoringKey) Then
+                    Throw New ArgumentException("Review the Censoring group choice.")
+                End If
                 group = keys.Count
-                keys.Add(CStr(FgCensorGroup.SelectedItem))
+                keys.Add(censoringKey)
             End If
             Dim predictors As New List(Of Integer), factors As New List(Of Integer)
             For Each key As String In lbSelectedEffectsList.Items.Cast(Of String)()
@@ -450,11 +498,36 @@ Public Class Ui4Cox
                 keys.Add(effect.BaseVarKeys(0))
             Next
             If keys.Distinct(StringComparer.Ordinal).Count() <> keys.Count Then Throw New ArgumentException("Use distinct role and predictor columns.")
+            Dim trainingCount = keys.Count
+            Dim gray = FgGrayTest.Checked, observed = FgObservedPlot.Checked, predicted = FgPredictedPlot.Checked
+            Dim comparisonIndex = -1
+            Dim confidenceLevel = CDbl(FgConfidence.Value / 100D)
+            If gray OrElse observed Then
+                If FgComparisonGroup.SelectedIndex < 0 Then Throw New ArgumentException("Review the comparison group after reloading.")
+                If Not Object.ReferenceEquals(FgComparisonGroup.SelectedItem, PooledObserved) Then
+                    Dim key = TryCast(FgComparisonGroup.SelectedItem, String)
+                    If key Is Nothing OrElse Not VariableColumnsInfo.ContainsKey(key) OrElse key = keys(0) OrElse
+                       key = keys(1) OrElse (id >= 0 AndAlso key = keys(id)) Then
+                        Throw New ArgumentException("Choose a comparison group column distinct from follow-up time, status and subject ID.")
+                    End If
+                    comparisonIndex = keys.IndexOf(key)
+                    If comparisonIndex < 0 Then
+                        comparisonIndex = keys.Count
+                        keys.Add(key)
+                    End If
+                ElseIf gray Then
+                    Throw New ArgumentException("Select a comparison group column for Gray's test.")
+                End If
+            End If
             Dim columns = keys.Select(AddressOf FineGrayColumnNumber).ToArray()
-            Dim captured = ReadFineGrayColumns(columns, 1, token)
+            Dim input = WindowsWorksheetIo.Capture().Input
+            Dim captured = ReadFineGrayColumns(columns, 1, token, trainingCount, input)
             Dim source = captured.Data
+            Dim training As New SpreadsheetRangeSetData With {.Ranges = source.Ranges.Take(trainingCount).ToList()}
+            Dim comparison = If(comparisonIndex >= 0, New FineGrayComparisonColumn(source.Ranges(comparisonIndex), 0), Nothing)
             If FgHeaders.Checked Then
                 For index = 0 To keys.Count - 1
+                    If index >= trainingCount AndAlso source.Ranges(index).RowCount = 0 Then Continue For
                     Dim heading = source.Ranges(index).Rows(0)(0)
                     Dim expected = VariableColumnsInfo(keys(index))
                     If heading.Kind <> SpreadsheetCellKind.Text OrElse Not String.Equals(heading.TextValue, expected.HeaderText, StringComparison.Ordinal) Then
@@ -485,7 +558,7 @@ Public Class Ui4Cox
             Next
             Dim first = WindowsCompetingRiskWorkflow.FirstEvent(map, 0, 1, id, group, FgHeaders.Checked, FgSkipMissing.Checked, FgTimeUnit.Text)
             Dim options As New FineGrayInputOptions(first, selected(0), predictors, factors, references)
-            Dim identity = keys.Concat({captured.SheetIdentity}).Concat(factors.Select(Function(i) CStr(i))).
+            Dim identity = keys.Take(trainingCount).Concat({captured.SheetIdentity}).Concat(factors.Select(Function(i) CStr(i))).
                 Concat({CStr(id), CStr(group), CStr(first.Header), CStr(first.Missing), first.TimeUnit}).
                 Concat(references.OrderBy(Function(pair) pair.Key).SelectMany(Function(pair) {CStr(pair.Key), CellIdentity(pair.Value)})).
                 Concat({map.Censor.Code.Key, map.Censor.Label}).
@@ -501,41 +574,63 @@ Public Class Ui4Cox
                         Select(Function(text) Double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture)).ToArray()
                 End If
                 profiles = If(CompetingRiskWorksheets Is Nothing,
-                    WindowsCompetingRiskWorkflow.Capture({FgProfileRange.ResolveInputRange()}, 0, token),
+                    WindowsCompetingRiskWorkflow.Capture({FgProfileRange.ResolveInputRange()}, 0, token,
+                        allowEmpty:=True, runInput:=input),
                     CompetingRiskWorksheets.ReadRanges({FgProfileRange}, 0, token))
-                prediction = CompetingRiskWorksheetWorkflow.Prediction(profiles.Data.Ranges(0), times)
+                If profiles.Data.Ranges.Count > 0 AndAlso profiles.Data.Ranges(0).RowCount >= 2 Then
+                    prediction = CompetingRiskWorksheetWorkflow.Prediction(profiles.Data.Ranges(0), times)
+                End If
             ElseIf Not String.IsNullOrWhiteSpace(horizonText) Then
                 Throw New ArgumentException("Select a profile range before entering prediction times.")
             End If
+            If predicted AndAlso prediction Is Nothing AndAlso profiles Is Nothing Then
+                Throw New ArgumentException("Select a profile range on the Fine–Gray page for the predicted CIF chart.")
+            End If
+            Dim inputWarning = (captured.InputWarning & " " & profiles?.InputWarning).Trim()
+            WindowsWorksheetIo.ConfirmInput(inputWarning)
+            If profiles IsNot Nothing AndAlso prediction Is Nothing Then
+                inputWarning &= " No complete prediction profile was retained. Profile predictions and the predicted CIF chart were omitted."
+                predicted = False
+            End If
+            Dim comparisonChoice = FgComparisonGroup.SelectedItem
+            Dim predictedRequested = FgPredictedPlot.Checked
             Dim current As Func(Of Boolean) = Function() Not IsDisposed AndAlso Not token.IsCancellationRequested AndAlso
-                profileAddress = FgProfileRange.Address AndAlso horizonText = FgHorizons.Text
+                profileAddress = FgProfileRange.Address AndAlso horizonText = FgHorizons.Text AndAlso
+                FgGrayTest.Checked = gray AndAlso FgObservedPlot.Checked = observed AndAlso FgPredictedPlot.Checked = predictedRequested AndAlso
+                Object.Equals(comparisonChoice, FgComparisonGroup.SelectedItem) AndAlso CDbl(FgConfidence.Value / 100D) = confidenceLevel
             Using session = If(CompetingRiskWorksheets Is Nothing,
                 WindowsCompetingRiskWorkflow.OpenOutput(captured, profiles, 1, Nothing, Nothing, current),
                 CompetingRiskWorksheets.OpenOutput(captured, profiles, 1, Nothing, current))
                 TabControl1.Enabled = False
-                lblProgress.Text = "Computing point estimates…"
+                FgMessage.Text = inputWarning
+                lblProgress.Text = "Computing Fine–Gray results…"
                 Dim cached = If(fgFit IsNot Nothing AndAlso identity.SequenceEqual(fgTrainingKey, StringComparer.Ordinal) AndAlso
-                    WindowsCompetingRiskWorkflow.SameTraining(source, fgSource), fgFit, Nothing)
+                    WindowsCompetingRiskWorkflow.SameTraining(training, fgSource), fgFit, Nothing)
                 Dim progress As New FineGrayProgress(New Progress(Of Integer)(
                     Sub(percent)
                         If fgCancellation IsNot Nothing AndAlso fgCancellation.Token = token AndAlso Not IsDisposed Then
                             ProgressBar1.Value = percent
                         End If
                     End Sub))
-                Dim completed = Await Task.Run(Function()
-                    If cached Is Nothing Then
-                        cached = WindowsCompetingRiskWorkflow.FitFineGray(source, options, token, progress)
-                    End If
-                    Return FineGrayApplicationService.Project(cached, prediction, token, progress)
-                End Function, token)
+                If cached Is Nothing Then
+                    cached = Await Task.Run(Function() WindowsCompetingRiskWorkflow.FitFineGray(training, options, token, progress), token)
+                End If
                 token.ThrowIfCancellationRequested()
                 session.EnsureCurrent()
-                If completed.Status = AnalysisDocumentStatus.Succeeded Then
-                    fgFit = completed.Model
+                If cached.Fit.Status = FineGrayFitStatus.Completed Then
+                    fgFit = cached
                     fgTrainingKey = identity
-                    fgSource = source
+                    fgSource = training
                 End If
-                FgMessage.Text = session.Publish(completed.Output)
+                Dim completed = Await Task.Run(Function() FineGrayApplicationService.Project(cached, prediction, confidenceLevel,
+                    comparison, gray, observed, predicted, token, progress), token)
+                token.ThrowIfCancellationRequested()
+                session.EnsureCurrent()
+                If CompetingRiskWorksheets Is Nothing Then
+                    fittedWorkbook.CompleteCompetingRisk(captured, profiles, completed.Output, completed.Plots, inputWarning,
+                        Function() 1, Nothing, 1 - confidenceLevel)
+                End If
+                FgMessage.Text = session.Publish(completed.Output, completed.Plots, 1 - confidenceLevel, inputWarning)
             End Using
         Catch ex As OperationCanceledException
             FgMessage.Text = "Cancelled. No pending result was written."
@@ -554,6 +649,7 @@ Public Class Ui4Cox
                 If fgCloseAfterCancel Then Me.Close()
             End If
         End Try
+        End Using
     End Sub
 
     Private NotInheritable Class FineGrayProgress
@@ -634,11 +730,12 @@ Public Class Ui4Cox
             lbSelectedVariables.Items.Clear()
             Remove_Item(lbSelectedEffectsList, "all", TermSpecs)
             FgReferences.Rows.Clear()
-            Dim selectors = {FgSubject, FgCensorGroup}
+            Dim selectors = {FgSubject, FgCensorGroup, FgComparisonGroup}
+            Dim defaults As Object() = {"(None)", PooledCensoring, PooledObserved}
             Dim requireChoice = selectors.Select(Function(selector) selector.Items.Count > 0 AndAlso selector.SelectedIndex <> 0).ToArray()
-            For Each selector In selectors
-                selector.Items.Clear()
-                selector.Items.Add("(None)")
+            For index = 0 To selectors.Length - 1
+                selectors(index).Items.Clear()
+                selectors(index).Items.Add(defaults(index))
             Next
             Try
                 Me.VariableColumnsInfo = read(Me.lbAllColumns, False)
@@ -660,6 +757,18 @@ Public Class Ui4Cox
 
     Private Sub ForgetFineGrayStatus()
         FineGrayStatusBinding.Clear(FgStatusMap)
+        InvalidateFineGrayFit()
+    End Sub
+
+    Private Sub FineGrayTrainingRoleChanged(sender As Object, e As Global.System.EventArgs) Handles FgSubject.SelectedIndexChanged, FgCensorGroup.SelectedIndexChanged
+        If isFineGray Then InvalidateFineGrayFit()
+    End Sub
+
+    Private Sub UsePooledCensoring(sender As Object, e As Global.System.EventArgs) Handles FgUsePooled.Click
+        FgCensorGroup.SelectedItem = PooledCensoring
+    End Sub
+
+    Private Sub InvalidateFineGrayFit()
         fgFit = Nothing
         fgSource = Nothing
         fgTrainingKey = Nothing
@@ -693,6 +802,13 @@ Public Class Ui4Cox
                         End Sub)
         inputOperation = inputs
         inputs.ImportInto(0, MyData)
+        If Not String.IsNullOrEmpty(inputs.InputWarning) Then
+            lblProgress.Text = inputs.InputWarning
+            If Windows.Forms.MessageBox.Show(inputs.InputWarning, "Input truncated", Windows.Forms.MessageBoxButtons.OKCancel,
+                                             Windows.Forms.MessageBoxIcon.Warning) = Windows.Forms.DialogResult.Cancel Then
+                Throw New OperationCanceledException()
+            End If
+        End If
         Return MyData
     End Function
 
@@ -972,7 +1088,9 @@ Public Class Ui4Cox
     End Sub
 
     Private Sub TabControl1_SelectedIndexChanged(sender As Object, e As System.EventArgs) Handles TabControl1.SelectedIndexChanged
-        If (TabControl1.SelectedTab Is TabPageFineGray AndAlso Not isFineGray) OrElse
+        If (TabControl1.SelectedTab Is Nothing AndAlso TabControl1.TabPages.Contains(TabPage1)) OrElse
+            (TabControl1.SelectedTab Is TabPageFineGray AndAlso Not isFineGray) OrElse
+            (Not isFineGray AndAlso TabControl1.SelectedTab Is TabPageFineGrayResults) OrElse
             (isFineGray AndAlso TabControl1.SelectedTab Is TabPage3_Options) Then
             TabControl1.SelectedTab = TabPage1
             Return

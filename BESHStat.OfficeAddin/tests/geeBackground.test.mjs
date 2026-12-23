@@ -27,6 +27,55 @@ function assertClosed(worker) {
     assert.equal(worker.listeners.size, 0);
 }
 
+test('ordinary worksheet results are pulled in order and a stalled or cancelled pull retires the run', async () => {
+    const f = fixture(35);
+    async function prepare(id, workflow) {
+        const opening = f.beginGeeInput(id, build, workflow);
+        const worker = f.workers.at(-1);
+        worker.send('ready', { build });
+        assert.equal((await opening).code, 'gee.worker.ready');
+        const sent = f.appendGeeInput(id, 0, 'e30=');
+        worker.send('input-accepted', { sequence: 0 });
+        assert.equal((await sent).code, 'gee.worker.ready');
+        const reply = f.finishGeeInput(id, 1);
+        worker.send('fit');
+        worker.send('fit-finished');
+        worker.send('phase', { phase: 'encode-start' });
+        worker.send('worksheet-result-ready', { total: 2 });
+        assert.deepEqual(await reply, { code: 'gee.worker.ok', pageCount: 2, fitted: true });
+        return worker;
+    }
+
+    const stalled = await prepare(first, 'cox');
+    assert.equal(stalled.request.kind, 'gee-input-complete');
+    assert.equal((await f.takeWorksheetResultPage(first, 0)).code, 'gee.worker.timeout');
+    assert.equal((await f.takeWorksheetResultPage(first, 0)).code, 'gee.worker.timeout');
+    assertClosed(stalled);
+
+    const cancelled = await prepare(first, 'mmrm');
+    const unfinished = f.takeWorksheetResultPage(first, 0);
+    f.cancel(first);
+    assert.equal((await unfinished).code, 'gee.worker.cancelled');
+    assertClosed(cancelled);
+
+    const misordered = await prepare(first, 'lmm');
+    const rejected = f.takeWorksheetResultPage(first, 0);
+    misordered.send('result-page', { sequence: 1, total: 2, final: true, document: '{}' });
+    assert.equal((await rejected).code, 'gee.worker.protocol');
+    assertClosed(misordered);
+
+    const recovered = await prepare(second, 'cox');
+    for (let sequence = 0; sequence < 2; sequence++) {
+        const expected = f.takeWorksheetResultPage(second, sequence);
+        assert.equal(recovered.request.kind, 'worksheet-result-next');
+        assert.equal(recovered.request.sequence, sequence);
+        const document = JSON.stringify({ sequence });
+        recovered.send('result-page', { sequence, total: 2, final: sequence === 1, document });
+        assert.deepEqual(await expected, { code: 'gee.worker.ok', document });
+    }
+    assertClosed(recovered);
+});
+
 test('GEE background cancel revokes bootstrap and disposes its listeners', async () => {
     const f = fixture();
     const response = f.start(first, build, '{}');
@@ -87,4 +136,101 @@ test('GEE background rejects malformed messages and refuses overlapping work', a
     f.workers[0].send('fit');
     assert.equal((await result).code, 'gee.worker.protocol');
     assertClosed(f.workers[0]);
+});
+
+test('fragmented GEE input rejects a skipped fragment, cancels and then can fit once and consume ordered reply pages', async () => {
+    const f = fixture();
+    const begin = async id => {
+        const opening = f.beginGeeInput(id, build);
+        const worker = f.workers.at(-1);
+        assert.equal(worker.request.kind, 'gee-input-start');
+        worker.send('ready', { build });
+        assert.equal((await opening).code, 'gee.worker.ready');
+        return worker;
+    };
+    const bad = await begin(first);
+    assert.equal((await f.appendGeeInput(first, 1, 'YQ==')).code, 'gee.worker.protocol');
+    assertClosed(bad);
+    const cancelled = await begin(first);
+    const unfinished = f.appendGeeInput(first, 0, 'YQ==');
+    f.cancel(first);
+    assert.equal((await unfinished).code, 'gee.worker.cancelled');
+    assertClosed(cancelled);
+    const worker = await begin(second);
+    for (let sequence = 0; sequence < 2; sequence++) {
+        const part = f.appendGeeInput(second, sequence, 'YQ==');
+        assert.equal(worker.request.sequence, sequence);
+        worker.send('input-accepted', { sequence });
+        assert.equal((await part).code, 'gee.worker.ready');
+    }
+    const result = f.finishGeeInput(second, 2);
+    assert.equal(worker.request.kind, 'gee-input-complete');
+    worker.send('fit');
+    worker.send('fit-finished');
+    worker.send('result-page', { sequence: 0, total: 2, final: false, document: 'cells' });
+    worker.send('result-page', { sequence: 1, total: 2, final: true, document: 'receipt' });
+    assert.equal((await result).fitted, true);
+    assert.equal((await result).pageCount, 2);
+    assert.equal(f.takeResultPage(first, 0), null);
+    assert.equal(f.takeResultPage(second, 0), 'cells');
+    assert.equal(f.takeResultPage(second, 1), 'receipt');
+    assert.equal(f.takeResultPage(second, 1), null);
+    assertClosed(worker);
+});
+
+test('competing-risk pages preserve order and complete only on the final page', async () => {
+    const f = fixture();
+    const pending = f.start(first, build, '{}', 'competing-risk');
+    const worker = f.workers[0];
+    worker.send('ready', { build });
+    worker.send('fit');
+    worker.send('fit-finished');
+    worker.send('result-page', { sequence: 0, total: 2, final: false, document: 'table' });
+    assert.equal((await f.start(second, build, '{}')).code, 'gee.worker.busy');
+    worker.send('result-page', { sequence: 1, total: 2, final: true, document: 'receipt' });
+    assert.deepEqual((await pending).pages, ['table', 'receipt']);
+    f.releaseCompetingRisk();
+    assertClosed(worker);
+});
+
+test('competing-risk progress advances only on authenticated phase and ordered pages and retires a stalled transfer', async () => {
+    const f = fixture(25);
+    const opening = f.beginGeeInput(first, build, 'competing-risk');
+    const worker = f.workers[0];
+    assert.equal(worker.request.workflow, 'competing-risk');
+    worker.send('ready', { build });
+    await opening;
+    assert.equal(f.progress(first), 1);
+    assert.equal(f.progress(second), 0);
+    const page = f.appendGeeInput(first, 0, 'e30=');
+    worker.send('input-accepted', { sequence: 0 });
+    assert.equal((await page).code, 'gee.worker.ready');
+    const result = f.finishGeeInput(first, 1);
+    worker.send('phase', { phase: 'decode-start' });
+    worker.send('phase', { phase: 'decode-end' });
+    worker.send('fit');
+    worker.send('fit-finished');
+    worker.send('result-page', { sequence: 0, total: 2, final: false, document: 'cells' });
+    assert.equal(f.progress(first), 7);
+    assert.equal(f.takeResultPage(first, 0), null);
+    assert.equal((await result).code, 'gee.worker.timeout');
+    assert.equal(f.progress(first), 0);
+    assertClosed(worker);
+});
+
+for (const [label, change] of [
+    ['missing', { sequence: 2, final: true }],
+    ['repeated', { sequence: 0 }],
+    ['wrong total', { total: 2, final: true }],
+    ['early final', { final: true }],
+    ['wrong run', { id: second }]
+]) test(`competing-risk worker rejects ${label} pages`, async () => {
+    const f = fixture();
+    const pending = f.start(first, build, '{}', 'competing-risk');
+    const worker = f.workers[0];
+    worker.send('ready', { build });
+    worker.send('result-page', { sequence: 0, total: 3, final: false, document: 'first' });
+    worker.send('result-page', { sequence: 1, total: 3, final: false, document: 'second', ...change });
+    assert.equal((await pending).code, 'gee.worker.protocol');
+    assertClosed(worker);
 });

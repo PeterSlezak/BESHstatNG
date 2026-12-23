@@ -1,0 +1,30 @@
+Table,Measure,Profile,x,Day,Expected_value,Availability
+Cohort,Included,,,,6,Available
+Cohort,Excluded,,,,0,Available
+Cohort,Target,,,,4,Available
+Cohort,Competing,,,,1,Available
+Cohort,Censored,,,,1,Available
+Coefficient,beta,,,,-0.462129450761666,Available
+Coefficient,sHR,,,,0.629940788348712,Available
+Likelihood,Fitted,,,,-5.091031663998728,Available
+Likelihood,Null,,,,-5.196470670190007,Available
+Baseline,Denominator,,,3,3.763834207376394,Available
+Baseline,Denominator,,,4,2.133893419027682,Available
+Baseline,Jump,,,3,0.5313730334031141,Available
+Baseline,Jump,,,4,0.9372539331937718,Available
+Baseline,Cumulative,,,4,1.4686269665968859,Available
+Historical variance,Complete product derivative,,,,0.3482687309540539,Historical reference
+Wald 95%,variance,,,,0.348535296839667,Available
+Wald 95%,se,,,,0.590368780373478,Available
+Wald 95%,z,,,,-0.782780977119615,Available
+Wald 95%,p,,,,0.433755740249734,Available
+Wald 95%,betaLower,,,,-1.61923099789052,Available
+Wald 95%,betaUpper,,,,0.694972096367187,Available
+Wald 95%,shrLower,,,,0.198050942130783,Available
+Wald 95%,shrUpper,,,,2.00365316395896,Available
+Gray cause 1,stat,,,,0.477469412115786,Available
+Gray cause 1,df,,,,1.0,Available
+Gray cause 1,pv,,,,0.489570810389151,Available
+Predicted CIF,Probability,P0,0,4,0.7697586026125159,Available
+Predicted CIF,Probability,P1,1,4,0.6035272747809773,Available
+Predicted CIF,Probability,Both,,5,,Beyond observed follow-up

@@ -49,6 +49,59 @@ Public Class CompetingRiskApplicationTests
         Return output.Artifacts.OfType(Of OutputTableArtifact).Single(Function(item) item.Id = id)
     End Function
 
+    <DataTestMethod>
+    <DataRow(99997, "competing-risk-incidence", 7688, 13)>
+    <DataRow(99998, "competing-risk-gray-tests", 1, 1)>
+    <DataRow(99999, "competing-risk-gray-tests", 1, 2)>
+    <DataRow(100000, "competing-risk-gray-tests", 1, 3)>
+    <DataRow(100016, "competing-risk-gray-groups", 1, 1)>
+    <DataRow(100051, Nothing, 0, 0)>
+    <DataRow(100052, Nothing, 0, 0)>
+    Public Sub GrayOutputPrefixRetainsExactlyTheRequestedWorksheetPositions(limit As Integer, omitted As String,
+                                                                           omittedRow As Integer, omittedColumn As Integer)
+        Dim rows = Enumerable.Range(1, 7687).Select(Function(i) {SpreadsheetCellValue.NumberCell(i),
+            SpreadsheetCellValue.NumberCell(i Mod 3), SpreadsheetCellValue.TextCell(If(i Mod 2 = 0, "A", "B"))}).
+            Prepend({SpreadsheetCellValue.TextCell("Time"), SpreadsheetCellValue.TextCell("Status"), SpreadsheetCellValue.TextCell("Group")})
+        Dim input = Parsed(Capture(rows, 3, 1, 1), New CompetingRiskAnalysisOptions(Codes(), 0, 1, groupColumn:=2), InputSizeLimits.NativeWorksheet)
+        Dim result = CompetingRiskApplicationService.Run(input, Nothing, True, False)
+        Dim counts = result.Output.Artifacts.OfType(Of OutputTableArtifact)().Select(Function(t) t.RowCount * t.ColumnCount).ToArray()
+        CollectionAssert.AreEqual({16, 20, 18, 99944, 18, 35}, counts)
+        Dim target As New SpreadsheetOutputTarget With {.StartRow = 7, .StartColumn = 4}
+        Dim full = OutputLayoutPlanner.Create(result.Output, target)
+        Dim prefix = WorksheetOutputPrefix.Create(result.Output, target, limit)
+        Assert.AreEqual(100051L, prefix.Requested)
+        Assert.AreEqual(CLng(Math.Min(limit, 100051)), prefix.Retained)
+        Assert.AreEqual(omitted, prefix.FirstOmittedTable)
+        Assert.AreEqual(omittedRow, prefix.FirstOmittedRow)
+        Assert.AreEqual(omittedColumn, prefix.FirstOmittedColumn)
+        Dim expected = Flatten(full).Take(CInt(prefix.Retained)).ToArray()
+        CollectionAssert.AreEqual(expected, Flatten(prefix.Layout).ToArray())
+    End Sub
+
+    <DataTestMethod>
+    <DataRow(1, 0, 1)>
+    <DataRow(23, 5, 3)>
+    <DataRow(24, 6, 0)>
+    <DataRow(28, 7, 0)>
+    Public Sub InputRectangleReportsTheIncompleteRowOutsideTheCohort(limit As Integer, complete As Integer, partialColumns As Integer)
+        Dim prefix As New WorksheetCellPrefix(7, 4, limit)
+        Assert.AreEqual(28L, prefix.Requested)
+        Assert.AreEqual(CLng(limit), prefix.Retained)
+        Assert.AreEqual(complete, prefix.CompleteRows)
+        Assert.AreEqual(partialColumns, prefix.PartialColumns)
+    End Sub
+
+    Private Shared Iterator Function Flatten(layout As OutputLayoutPlan) As IEnumerable(Of Tuple(Of Integer, Integer, Object))
+        For Each block In layout.Placements.Where(Function(item) item.IsPlaced)
+            Dim values = DirectCast(block.Artifact, OutputTableArtifact).Model.Values
+            For row = 0 To block.RowCount - 1
+                For column = 0 To block.ColumnCount - 1
+                    Yield Tuple.Create(block.Bounds.StartRow + row, block.Bounds.StartColumn + column, values(row, column))
+                Next
+            Next
+        Next
+    End Function
+
     <TestMethod>
     Public Sub DisplaySubsetAndReorderingRetainTheCompleteProcessThroughWireProjection()
         Dim input = Parsed(HandControl(), New CompetingRiskAnalysisOptions(Codes(), 1, 2, idColumn:=0, timeUnit:="days"))

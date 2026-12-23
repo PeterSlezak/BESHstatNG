@@ -62,6 +62,11 @@ fit cannot be written. For a successful fit, **Write** inspects the chosen
 destination before asking for consent. Changing the destination keeps the fit
 and requires a new inspection. Changing the source or model requires a new run.
 
+If Input omits positions, review the retained cohort and affirm the analysis
+before the worker fits the model. Increase Output to publish a larger extract
+from the same fitted result. Large worksheet requests and results can use
+multiple transfers. Method-specific risk-set and report safeguards still apply.
+
 ### Worked controls
 
 For control A, enter the following data with headers. Select X as a continuous

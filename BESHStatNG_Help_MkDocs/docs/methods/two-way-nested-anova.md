@@ -25,6 +25,8 @@ BESHStatNG reports:
 - **Variance component estimates** (method-of-moments) and their percentage contributions
 - A **Satterthwaite approximation table** for the *Between Groups* test when the design is unbalanced and the approximation is applicable
 
+The [worksheet Output limit](../global-settings.md#cell-limits) counts the banner, separators and report values in order. With Output set to 1, the extract contains only **Two-Way Nested ANOVA**. Inspect and confirm the proposed destination before the add-in creates a worksheet or workbook. If you change Output or the destination while the source stays valid, **Compute** reuses the fitted report.
+
 ---
 
 ## Example dataset

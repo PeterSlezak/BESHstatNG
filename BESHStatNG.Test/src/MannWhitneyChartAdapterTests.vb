@@ -122,7 +122,7 @@ Public Class MannWhitneyChartAdapterTests
             For i=0 To bytes.Length-5
                 If bytes(i)<>&H28 Then Continue For
                 Try
-                    If method.Module.ResolveMethod(BitConverter.ToInt32(bytes,i+1)).Name=If(methodName="RunMannWhitney","ExecuteMannWhitneyChartFirst","ExecuteOptionalChart") Then found=True
+                    If method.Module.ResolveMethod(BitConverter.ToInt32(bytes,i+1)).Name=If(methodName="RunMannWhitney","PublishPreparedReport","PublishWorksheetTables") Then found=True
                 Catch ex As ArgumentException
                 End Try
             Next
@@ -130,7 +130,7 @@ Public Class MannWhitneyChartAdapterTests
         Next
     End Sub
     <TestMethod>
-    Public Sub SeparateWideSheetContextAndCombinedBudgetArePreservedBeforeReads()
+    Public Sub SeparateNativeColumnsKeepTheirSheetContextAndSparseValuesPastThePortableQuota()
         Using form As New UibyID(HelpTopic.MannWhitneyTest)
             Dim reader As New BoundedReader
             reader.Put(1,1,"A") : reader.Put(1,2,"B")
@@ -145,8 +145,13 @@ Public Class MannWhitneyChartAdapterTests
             Assert.AreEqual(4000,reader.MaxReadRows)
             reader.Reads.Clear()
             form.RefEdit1.txtAddress.Text="'Sheet7'!A1:A6000" : form.RefEdit2.txtAddress.Text="'Other sheet'!B1:B6000"
-            Assert.ThrowsException(Of SpreadsheetInputValidationException)(Sub() form.AcquireMannWhitneyInput(message))
-            Assert.AreEqual(0,reader.Reads.Count)
+            Dim bounded = form.AcquireMannWhitneyInput(message)
+            Assert.AreEqual("", message)
+            CollectionAssert.AreEqual(data.X1, bounded.X1)
+            CollectionAssert.AreEqual(data.X2, bounded.X2)
+            Assert.AreEqual(2, reader.Reads.Count)
+            Assert.IsTrue(reader.Reads.Any(Function(selection) selection.Contains("Other sheet")))
+            Assert.AreEqual(6000, reader.MaxReadRows)
         End Using
     End Sub
     <TestMethod>
@@ -406,7 +411,7 @@ Public Class MannWhitneyChartAdapterTests
         Assert.IsTrue(CallsMethod(GetType(MannWhitneyApplicationService).GetMethod("PrepareCompatibilityInput",flags),"BESHStatNG.Excel.Common.MannWhitneyApplicationService","Prepare"))
         Assert.IsTrue(CallsMethod(GetType(MannWhitneyApplicationService).GetMethod("Prepare",flags),"BESHStatNG.Core.CategoricalHistogramCore","Compute"))
         Assert.IsFalse(CallsMethod(GetType(WindowsMannWhitneyChart).GetMethod("Prepare",flags),"BESHStatNG.Core.nonparametric.MannWhitney","Compute"))
-        For Each route In {"RunMannWhitney","RunCategoricalHistogram"}
+        For Each route In {"RenderMannWhitneyHistogram","RunCategoricalHistogram"}
             Assert.IsTrue(CallsMethod(GetType(UibyID).GetMethod(route,flags),"BESHStatNG.CategoricalHistogramExcel","AddChart"),route)
         Next
     End Sub
@@ -434,7 +439,9 @@ Public Class MannWhitneyChartAdapterTests
         End Using
         CaptureChartFirst("MW-chart-first",events)
         CollectionAssert.AreEqual(New String(){"create","write","box","move"},events.ToArray())
-        Assert.IsTrue(CallsMethod(GetType(UibyID).GetMethod("RunMannWhitney",Reflection.BindingFlags.NonPublic Or Reflection.BindingFlags.Instance),"BESHStatNG.UibyID","ExecuteMannWhitneyChartFirst"))
+        Dim command = GetType(UibyID).GetMethod("RunMannWhitney", Reflection.BindingFlags.NonPublic Or Reflection.BindingFlags.Instance)
+        Assert.IsTrue(CallsMethod(command, "BESHStatNG.StatisticalOutputSession", "PublishWorksheetReport"))
+        Assert.IsFalse(CallsMethod(command, "BESHStatNG.UibyID", "ExecuteMannWhitneyChartFirst"))
     End Sub
     <DataTestMethod>
     <DataRow("decline")> <DataRow("unavailable")> <DataRow("create-fault")> <DataRow("create-null")>

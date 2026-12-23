@@ -288,8 +288,11 @@ test("Home active statistical writer uses Common document/semantic/layout and pl
     const method = source.slice(source.indexOf("public Task InspectAsync()"));
     for (const call of ["OutputDocument.FromPreparedAnalysis(computed)", "OutputPlanPresentation.Prepare(document",
         "workbook.WriteAsync(boundPlan, boundIntent, consent"]) assert.ok(source.includes(call), call);
-    for (const call of ["OutputSemanticPlanner.Create(document", "OutputLayoutPlanner.Create(document",
-        "OfficeOutputPlanAdapter.Prepare(document"]) assert.ok(presentation.includes(call), call);
+    for (const call of ["OutputSemanticPlanner.Create(document", "WorksheetOutputPrefix.Create(document",
+        "OfficeOutputPlanAdapter.PrepareWorksheetPrefix(prefix"]) assert.ok(presentation.includes(call), call);
+    const projection = fs.readFileSync(path.join(office, "../BESHStat.Excel.Common/src/Output/WorksheetOutputPrefix.vb"), "utf8");
+    assert.ok(projection.includes("OutputLayoutPlanner.Create(document"), "the complete report uses the Common layout planner");
+    assert.ok(projection.includes("OutputLayoutPlanner.Create(projection"), "the worksheet extract uses the Common layout planner");
     assert.ok(!method.includes("SharedAnalysisApplicationService.Run"), "the inspected writer never runs the analysis");
     assert.ok(!method.includes("ResultTableWriteRequestFactory"));
     assert.ok(!method.includes("beshOffice.writeResultTables"));

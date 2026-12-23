@@ -167,6 +167,12 @@ Imports BESHStatNG.Core.AppInfrastructure
     End Class
 
     Public NotInheritable Class OfficeOutputPlanAdapter
+        ' Bound the staged object graph, including cells, styles, coordinates and string data.
+        Public Const MaximumPreparedBytes As Long = 192L * 1024 * 1024
+        ' Worksheet consent retains only per-fragment digests. Account for the
+        ' staged cell graph here and its actual variable-width UTF-16 fields.
+        Public Const PreparedCellEstimate As Integer = 384
+        Public Const MaximumPreparedCells As Integer = CInt(MaximumPreparedBytes \ PreparedCellEstimate)
         Private Sub New()
         End Sub
 
@@ -180,8 +186,15 @@ Imports BESHStatNG.Core.AppInfrastructure
                                                         layout As OutputLayoutPlan, Optional autoFit As Boolean = True) As OfficeOutputPlan
             Return PrepareCore(document, semantics, layout, autoFit, True)
         End Function
+        Public Shared Function PrepareWorksheetPrefix(prefix As WorksheetOutputPrefix, semantics As OutputSemanticPlan,
+                                                      allowPortableErrors As Boolean) As OfficeOutputPlan
+            If prefix Is Nothing Then Throw New ArgumentNullException(NameOf(prefix))
+            Return PrepareCore(prefix.Document, semantics, prefix.Layout, False, allowPortableErrors, useWorksheetStaging:=True)
+        End Function
+
         Private Shared Function PrepareCore(document As OutputDocument, semantics As OutputSemanticPlan,
-                                            layout As OutputLayoutPlan, autoFit As Boolean, allowPortableErrors As Boolean) As OfficeOutputPlan
+                                            layout As OutputLayoutPlan, autoFit As Boolean, allowPortableErrors As Boolean,
+                                            Optional useWorksheetStaging As Boolean = False) As OfficeOutputPlan
             If document Is Nothing OrElse semantics Is Nothing OrElse layout Is Nothing Then Throw New ArgumentNullException("plan")
             If document.Artifacts.OfType(Of OutputDiagnosticArtifact)().Any(
                 Function(item) item.Severity = OutputDiagnosticSeverity.Fault AndAlso
@@ -240,7 +253,9 @@ Imports BESHStatNG.Core.AppInfrastructure
                     Continue For
                 End If
                 totalCells += CLng(rows) * columns
-                If totalCells > limits.MaxTotalCells Then Throw New ArgumentException("Office output adapter cell limit exceeded.")
+                If totalCells > If(useWorksheetStaging, MaximumPreparedCells, limits.MaxTotalCells) Then
+                    Throw New ArgumentException("Office output staging capacity exceeded.")
+                End If
                 Dim bounds = block.Bounds
                 If bounds Is Nothing OrElse bounds.EndRow > 1048576 OrElse bounds.EndColumn > 16384 OrElse
                    bounds.EndRow - bounds.StartRow + 1 <> rows OrElse bounds.EndColumn - bounds.StartColumn + 1 <> columns OrElse
@@ -266,8 +281,11 @@ Imports BESHStatNG.Core.AppInfrastructure
                     Dim projected As New OfficeOutputCell(style, resolvedFormat, allowPortableErrors)
                     Dim text As String = projected.Value.TextValue
                     If text IsNot Nothing AndAlso text.Length > 32767 Then Throw New ArgumentException("Office text exceeds the worksheet cell limit.")
-                    estimatedBytes += 1024L + If(text Is Nothing, 0L, (CLng(text.Length) + 1L) * 2L) + CLng(resolvedFormat.Length) * 2L
-                    If estimatedBytes > limits.MaxEstimatedBytes Then Throw New ArgumentException("Office output adapter byte limit exceeded.")
+                    estimatedBytes += If(useWorksheetStaging, CLng(PreparedCellEstimate), CLng(limits.EstimatedBytesPerCell)) +
+                        If(text Is Nothing, 0L, (CLng(text.Length) + 1L) * 2L) + CLng(resolvedFormat.Length) * 2L
+                    If estimatedBytes > If(useWorksheetStaging, MaximumPreparedBytes, limits.MaxEstimatedBytes) Then
+                        Throw New ArgumentException("Office output staging byte capacity exceeded.")
+                    End If
                     cells.Add(projected)
                 Next
                 tables.Add(New OfficeOutputTable(block, tableOrdinal, cells, autoFit))

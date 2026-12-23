@@ -160,7 +160,7 @@ methods:
   analysisId: survival.aalen-johansen
   title: Aalen–Johansen
   slug: aalen-johansen
-  short: Tabulate cumulative incidence for explicitly coded competing events.
+  short: Tabulate observed cumulative incidence for competing events and optionally compare groups with Gray’s test.
   ribbonIds:
   - btm6_4AalenJohansen
   onActions:
@@ -176,7 +176,7 @@ methods:
   analysisId: survival.fine-gray
   title: Fine–Gray Regression
   slug: fine-gray
-  short: Fit a subdistribution hazard for one event cause and report point predictions.
+  short: Fit a subdistribution hazard for one cause with qualified coefficient inference, profile CIFs and an optional observed Gray comparison.
   ribbonIds:
   - btm6_5FineGray
   onActions:

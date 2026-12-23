@@ -20,6 +20,7 @@ Friend NotInheritable Class WindowsPlotInputPlan
     Private ReadOnly adjacentHeaderIndices As Dictionary(Of Integer, Integer)
     Private failed As Boolean
     Private reading As Boolean
+    Friend Property SourceRanges As IReadOnlyList(Of InteropExcel.Range)
 
     Private Sub New(planned As SpreadsheetRangeReference(), reader As Func(Of Integer, SpreadsheetRangeReference, Object),
                     ensureCurrent As Action, acquisitionBudget As InputAcquisitionBudget,
@@ -75,7 +76,10 @@ Friend NotInheritable Class WindowsPlotInputPlan
                                           Next
                                       End Sub
         ensureCurrent()
-        Return Prepare(planning, groups,
+        Dim input = WindowsWorksheetIo.Capture().Input
+        Dim ownerKeys = sheets.Select(Function(sheet, index) Tuple.Create(WindowsWorksheetIo.Identity(books(index)),
+                                                                           WindowsWorksheetIo.Identity(sheet))).ToArray()
+        Dim plan = Prepare(planning, groups,
             Function(index)
                 ensureCurrent()
                 Dim last = ExcelDnaDataImporter.LastOccupiedRow(selected(index))
@@ -88,8 +92,10 @@ Friend NotInheritable Class WindowsPlotInputPlan
                 ExcelDnaSharedApplicationAdapter.VerifyReference(reference, ExcelDnaSharedApplicationAdapter.ToRangeReference(bounded))
                 ExcelDnaDataImporter.ValidatePhysicalMergeState(bounded.MergeCells)
                 Dim value As Object
-                If useCoreImporter Then
+                If useCoreImporter AndAlso Not input.Maximum.HasValue Then
                     value = ExcelDnaDataImporter.ImportFromBook(reference.QualifiedAddress, True, books(index)).ObjectMatrix
+                ElseIf useCoreImporter Then
+                    value = ReadWorksheetValues(bounded, reference, ensureCurrent, useValue2:=True)
                 Else
                     'Keep Value: these plot consumers accept DateTime axis values.
                     value = ReadWorksheetValues(bounded, reference, ensureCurrent)
@@ -104,7 +110,9 @@ Friend NotInheritable Class WindowsPlotInputPlan
                                    ExcelDnaSharedApplicationAdapter.VerifyReference(reference, ExcelDnaSharedApplicationAdapter.ToRangeReference(bounded))
                                    ExcelDnaDataImporter.ValidatePhysicalMergeState(bounded.MergeCells)
                                    ensureCurrent()
-                               End Sub)
+                               End Sub, worksheetInput:=input, ownerKeys:=ownerKeys)
+        plan.SourceRanges = Array.AsReadOnly(selected)
+        Return plan
     End Function
 
     ''' <summary>The shipping metadata/value boundary used by managed host-free tests.
@@ -116,7 +124,9 @@ Friend NotInheritable Class WindowsPlotInputPlan
                                    Optional limits As InputSizeLimits = Nothing,
                                    Optional adjacentHeaders As Integer() = Nothing,
                                    Optional allowCrossOwnerGroups As Integer() = Nothing,
-                                   Optional validateEffective As Action(Of Integer, SpreadsheetRangeReference) = Nothing) As WindowsPlotInputPlan
+                                   Optional validateEffective As Action(Of Integer, SpreadsheetRangeReference) = Nothing,
+                                   Optional worksheetInput As WorksheetCellAllowance = Nothing,
+                                   Optional ownerKeys As IReadOnlyList(Of Tuple(Of String, String)) = Nothing) As WindowsPlotInputPlan
         If selected Is Nothing OrElse selected.Count = 0 Then Throw New ArgumentException("Select plot input ranges.")
         If groups Is Nothing OrElse groups.Length <> selected.Count Then Throw New ArgumentException("Each plot input requires an alignment group.")
         Dim alignmentGroups = CType(groups.Clone(), Integer())
@@ -178,10 +188,66 @@ Friend NotInheritable Class WindowsPlotInputPlan
         Next
         Dim allReferences As New List(Of SpreadsheetRangeReference)(planned)
         Dim readerIndices As New List(Of Integer)(Enumerable.Range(0, planned.Length))
+        Dim partialReads As New List(Of KeyValuePair(Of Integer, SpreadsheetRangeReference))
+        Dim warnings As New List(Of String)
+        Dim reservation As WorksheetCellAllowance = Nothing
+        Dim coordinate As Func(Of Integer, Integer, Tuple(Of String, String, Integer)) =
+            Function(index, column)
+                Dim reference = planned(index)
+                Dim owner = If(ownerKeys Is Nothing,
+                    Tuple.Create(If(String.IsNullOrEmpty(reference.WorkbookId), "book:" & reference.WorkbookName, reference.WorkbookId),
+                                 If(String.IsNullOrEmpty(reference.WorksheetId), "sheet:" & reference.WorksheetName, reference.WorksheetId)),
+                    ownerKeys(index))
+                Return Tuple.Create(owner.Item1, owner.Item2, column)
+            End Function
+        If worksheetInput IsNot Nothing AndAlso worksheetInput.Maximum.HasValue Then
+            reservation = worksheetInput.BeginAcquisition()
+            For Each group In alignmentGroups.Distinct()
+                Dim indices = Enumerable.Range(0, alignmentGroups.Length).Where(Function(i) alignmentGroups(i) = group).ToArray()
+                Dim first = planned(indices(0))
+                Dim columnRoles As New Dictionary(Of Tuple(Of String, String, Integer), Integer)
+                Dim crossOwner = indices.Any(Function(i) Not SameOwner(first, planned(i)))
+                For Each index In indices
+                    Dim reference = planned(index)
+                    For column = reference.StartColumn To reference.StartColumn + reference.ColumnCount - 1
+                        Dim key = coordinate(index, column)
+                        If Not columnRoles.ContainsKey(key) Then columnRoles.Add(key, index)
+                    Next
+                Next
+                Dim axes = If(crossOwner, columnRoles.ToArray(), columnRoles.OrderBy(Function(role) role.Key.Item3).ToArray())
+                Dim extract = reservation.AdmitColumnRoles(first.RowCount, axes.Select(Function(role) role.Key).ToArray(),
+                    Enumerable.Repeat(first.StartRow, axes.Length).ToArray())
+                If Not extract.WasTruncated Then Continue For
+                warnings.Add(extract.Describe(String.Join(", ", indices.Select(Function(i) planned(i).QualifiedAddress))))
+                For Each physical In axes.Take(extract.PartialColumns)
+                    Dim lastTile = CopyReference(planned(physical.Value))
+                    lastTile.StartRow = first.StartRow + extract.CompleteRows
+                    lastTile.RowCount = 1
+                    lastTile.StartColumn = physical.Key.Item3
+                    lastTile.ColumnCount = 1
+                    lastTile.Address = ExcelDnaSharedApplicationAdapter.BoundedCoordinateAddress(lastTile.StartRow, lastTile.StartColumn, 1, 1)
+                    partialReads.Add(New KeyValuePair(Of Integer, SpreadsheetRangeReference)(physical.Value, lastTile))
+                Next
+                For Each index In indices
+                    Dim reference = CopyReference(planned(index))
+                    reference.RowCount = extract.CompleteRows
+                    If reference.RowCount > 0 Then reference.Address = ExcelDnaSharedApplicationAdapter.BoundedCoordinateAddress(
+                        reference.StartRow, reference.StartColumn, reference.RowCount, reference.ColumnCount)
+                    allReferences(index) = reference
+                Next
+            Next
+        End If
         Dim headerIndices As New Dictionary(Of Integer, Integer)
         For Each index In headers
             Dim reference = CopyReference(planned(index))
             If reference.StartRow > 1 Then
+                If reservation IsNot Nothing Then
+                    Dim header = reservation.AdmitColumnRoles(1, {coordinate(index, reference.StartColumn)}, {reference.StartRow - 1})
+                    If header.WasTruncated Then
+                        warnings.Add("An optional plot label cell was omitted by the Input limit.")
+                        Continue For
+                    End If
+                End If
                 reference.StartRow -= 1
                 reference.RowCount = 1
                 reference.ColumnCount = 1
@@ -195,25 +261,56 @@ Friend NotInheritable Class WindowsPlotInputPlan
         current()
         acquisitionBudget.Checkpoint()
         For index = 0 To allReferences.Count - 1
+            If allReferences(index).RowCount = 0 Then Continue For
             current()
             validateEffective?.Invoke(readerIndices(index), CopyReference(allReferences(index)))
             current()
             acquisitionBudget.Checkpoint()
         Next
+        If reservation IsNot Nothing Then
+            'Acquire the exact retained input before showing a notice or rejecting
+            'a group without any complete observation.
+            Dim captured As New Dictionary(Of String, Object)(StringComparer.Ordinal)
+            For index = 0 To allReferences.Count - 1
+                If allReferences(index).RowCount = 0 Then Continue For
+                current()
+                Dim reference = allReferences(index)
+                If Not captured.ContainsKey(reference.QualifiedAddress & "|" & reference.WorkbookId) Then
+                    captured.Add(reference.QualifiedAddress & "|" & reference.WorkbookId,
+                                 reader(readerIndices(index), CopyReference(reference)))
+                End If
+            Next
+            For Each lastTile In partialReads
+                current()
+                validateEffective?.Invoke(lastTile.Key, CopyReference(lastTile.Value))
+                Dim ignored = reader(lastTile.Key, CopyReference(lastTile.Value))
+            Next
+            Dim message = String.Join(Environment.NewLine, warnings)
+            If allReferences.Any(Function(reference) reference.RowCount = 0) Then
+                Throw New ArgumentException(message & Environment.NewLine & "The plot requires at least one complete observation per required input.")
+            End If
+            WindowsWorksheetIo.ConfirmInput(message)
+            current()
+            acquisitionBudget.Checkpoint()
+            worksheetInput.CommitAcquisition(reservation)
+            Return New WindowsPlotInputPlan(allReferences.ToArray(),
+                Function(index, reference) captured(reference.QualifiedAddress & "|" & reference.WorkbookId),
+                current, acquisitionBudget, readerIndices.ToArray(), headerIndices)
+        End If
         Return New WindowsPlotInputPlan(allReferences.ToArray(), reader, current, acquisitionBudget, readerIndices.ToArray(), headerIndices)
     End Function
 
     Private Shared Function ReadWorksheetValues(source As InteropExcel.Range, reference As SpreadsheetRangeReference,
-                                                ensureCurrent As Action) As Object
+                                                ensureCurrent As Action, Optional useValue2 As Boolean = False) As Object
         If CLng(reference.RowCount) * reference.ColumnCount <= InputSizeLimits.NativeWorksheet.MaxChunkCells Then
-            Return source.Value(InteropExcel.XlRangeValueDataType.xlRangeValueDefault)
+            Return If(useValue2, source.Value2, source.Value(InteropExcel.XlRangeValueDataType.xlRangeValueDefault))
         End If
         Dim values(reference.RowCount - 1, reference.ColumnCount - 1) As Object
         For Each part In ExcelDnaSharedApplicationAdapter.WorksheetBlocks(reference)
             ensureCurrent()
             Dim block As InteropExcel.Range = source.Worksheet.Range(part.Address)
             ExcelDnaSharedApplicationAdapter.VerifyReference(part, ExcelDnaSharedApplicationAdapter.ToRangeReference(block))
-            Dim raw = block.Value(InteropExcel.XlRangeValueDataType.xlRangeValueDefault)
+            Dim raw = If(useValue2, block.Value2, block.Value(InteropExcel.XlRangeValueDataType.xlRangeValueDefault))
             Dim offset = part.StartRow - reference.StartRow
             If part.RowCount = 1 AndAlso part.ColumnCount = 1 Then
                 values(offset, 0) = raw

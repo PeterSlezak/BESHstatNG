@@ -156,6 +156,21 @@ Public MustInherit Class ResultTableWriterBase
         End If
     End Sub
 
+    ''' <summary>Publish all tables as one report, preserving the caller's layout.</summary>
+    Public Overridable Sub WriteReport(tables As IReadOnlyList(Of ResultTable), separators As IReadOnlyList(Of Object(,)),
+                                       blankRows As Boolean)
+        For index = 0 To tables.Count - 1
+            If index > 0 Then
+                If separators IsNot Nothing Then
+                    write(separators(index - 1))
+                ElseIf blankRows Then
+                    shiftRowPointer()
+                End If
+            End If
+            write(tables(index))
+        Next
+    End Sub
+
     ''' <summary>
     ''' Converts the input into a positioned, normalized output block without writing it.
     ''' </summary>

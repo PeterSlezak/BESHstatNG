@@ -7,6 +7,12 @@ Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui11PCA
 
+    Private ReadOnly fittedWorkbook As New WorksheetReportSession()
+
+    Private Sub RetireWorkbookReport(sender As Object, args As Global.System.EventArgs) Handles Me.Disposed
+        fittedWorkbook.Dispose()
+    End Sub
+
     Private pWorksheet As Worksheet
     Private pWorkbook As Workbook
     Private VariableColumnsInfo As Dictionary(Of String, VarColumnInfo) 'information of variable/column names inported into the input listbox
@@ -144,8 +150,26 @@ Public Class Ui11PCA
     End Sub
 
     Private Sub btCalculate_Click(sender As Object, e As System.EventArgs) Handles btCalculate.Click
+        Using WindowsWorksheetIo.BeginCommand()
+            ExecuteWorksheetAnalysis(sender, e)
+        End Using
+    End Sub
+
+    Private Sub ExecuteWorksheetAnalysis(sender As Object, e As System.EventArgs)
         Dim inputs As MultivariateInputRun = Nothing
         Try
+            If fittedWorkbook.CanReplay() Then
+                fittedWorkbook.PublishWorkbook(Me)
+                Return
+            End If
+            Dim centerSheet As Global.Microsoft.Office.Interop.Excel.Worksheet = Nothing
+            If Me.Tag = HelpTopic.KMeansClustering AndAlso GetSelectedKMeansInitialization() = KMeansInitializationMethod.UserSpecifiedCenters AndAlso
+                Me.refKmeansCenters.ExcelWorkBook IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(Me.refKmeansCenters.InputAddress()) Then
+                centerSheet = WorksheetFromRefAdress(Me.refKmeansCenters.InputAddress(), Me.refKmeansCenters.ExcelWorkBook)
+            End If
+            fittedWorkbook.BeginWorkbook(Me, TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet),
+                relatedSources:=If(centerSheet Is Nothing, Nothing, {centerSheet}),
+                selectedSheet:=Function() TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet))
             Dim MyData As DataObj
 
             If Me.Tag = HelpTopic.DiscriminantAnalysis Then
@@ -217,19 +241,16 @@ Public Class Ui11PCA
         fitDA.Fit()
         Dim projection = MultivariateDiscriminantProjectionPolicy.Project(request, validation, userPriors, fitDA)
 
-        inputs.Verify()
-        Dim wb As Workbook = AppGlobals.app.Workbooks.Add()
-        Dim wsData As Worksheet = CType(wb.Worksheets(1), Worksheet)
-        wsData.Name = request.DataSection.SheetName
-        Dim wrData As New ExcelDnaResultWriter With {.wb = wb, .ws = wsData}
+        Dim workbookReport As New DeferredWorksheetWorkbook
+        Dim wrData = workbookReport.Add(request.DataSection.SheetName)
         WindowsMultivariateWorkflowAdapter.WriteDiscriminantData(wrData, MyData.FinalData, groupLabels, projection)
 
-        Dim wsResults As Worksheet = CType(wb.Worksheets.Add(After:=wsData), Worksheet)
-        wsResults.Name = request.ResultsSheetName
-        Dim wrSummary As New ExcelDnaResultWriter With {.wb = wb, .ws = wsResults}
+        Dim wrSummary = workbookReport.Add(request.ResultsSheetName)
         Dim report = projection.ProjectReport(fitDA.wrapResults())
         Dim rr = New ProcessListofResultTables(report.LegacyTables())
         rr.writeToSheet(wrSummary, True)
+        fittedWorkbook.CompleteWorkbook(workbookReport, AddressOf inputs.Verify, inputs.Main.InputWarning)
+        fittedWorkbook.PublishWorkbook(Me)
     End Sub
 
     Private Sub RunFA(MyData As DataObj, inputs As MultivariateInputRun)
@@ -248,21 +269,18 @@ Public Class Ui11PCA
         fitFA.Calculate()
         Dim projection = MultivariateFactorProjectionPolicy.Project(request, fitFA)
 
-        inputs.Verify()
-        Dim wb As Workbook = AppGlobals.app.Workbooks.Add()
-        Dim wsData As Worksheet = CType(wb.Worksheets(1), Worksheet)
-        wsData.Name = request.DataSection.SheetName
-        Dim wrData As New ExcelDnaResultWriter With {.wb = wb, .ws = wsData}
+        Dim workbookReport As New DeferredWorksheetWorkbook
+        Dim wrData = workbookReport.Add(request.DataSection.SheetName)
         WindowsMultivariateWorkflowAdapter.WriteFactorData(wrData, MyData.FinalData, projection)
 
-        Dim wsResults As Worksheet = CType(wb.Worksheets.Add(After:=wsData), Worksheet)
-        wsResults.Name = request.ResultsSheetName
-        Dim wrSummary As New ExcelDnaResultWriter With {.wb = wb, .ws = wsResults}
+        Dim wrSummary = workbookReport.Add(request.ResultsSheetName)
         Dim report = projection.ProjectReport(fitFA.wrapResults())
         Dim rr = New ProcessListofResultTables(report.LegacyTables())
         rr.writeToSheet(wrSummary, True)
 
-        WindowsMultivariateWorkflowAdapter.RenderFactorProjectionCaptured(projection, fitFA, wb)
+        WindowsMultivariateWorkflowAdapter.PlanFactorDrawings(workbookReport, projection, fitFA)
+        fittedWorkbook.CompleteWorkbook(workbookReport, AddressOf inputs.Verify, inputs.Main.InputWarning)
+        fittedWorkbook.PublishWorkbook(Me)
     End Sub
 
     Private Sub RunHierarchicalClustering(MyData As DataObj, inputs As MultivariateInputRun)
@@ -284,37 +302,31 @@ Public Class Ui11PCA
         cut.Configure(fitHierarchical)
         fitHierarchical.Fit()
 
-        inputs.Verify()
-        Dim wb As Workbook = AppGlobals.app.Workbooks.Add()
-        Dim wsData As Worksheet = CType(wb.Worksheets(1), Worksheet)
-        wsData.Name = "Data"
-        Dim wrData As New ExcelDnaResultWriter()
-        wrData.wb = wb
-        wrData.ws = wsData
+        Dim workbookReport As New DeferredWorksheetWorkbook
+        Dim wrData = workbookReport.Add("Data")
         WindowsMultivariateWorkflowAdapter.WriteClusterData(wrData, MyData.FinalData, request)
 
         Dim projection = MultivariateClusteringProjectionPolicy.Hierarchical(request, cut, fitHierarchical.Result, fitHierarchical.wrapResults())
         Dim res = projection.LegacyTables()
-        Dim wrSummary As New ExcelDnaResultWriter()
-        Dim wsSummary As Worksheet = CType(wb.Worksheets.Add(After:=wsData), Worksheet)
-        wsSummary.Name = projection.ResultsSheetName
-        wrSummary.wb = wb
-        wrSummary.ws = wsSummary
+        Dim wrSummary = workbookReport.Add(projection.ResultsSheetName)
         Dim rr = New ProcessListofResultTables(res)
         rr.writeToSheet(wrSummary, True)
 
         Dim plotPlan = MultivariateReportPolicy.PlotPlan(intent.Kind,
             Me.grpHierarchicalDendrogram IsNot Nothing AndAlso Me.ckHierarchicalCreateDendrogram.Checked)
         If plotPlan.Count > 0 Then
-            Dim wsDendrogram As Worksheet = CType(wb.Worksheets.Add(After:=wsSummary), Worksheet)
-            wsDendrogram.Name = "Dendrogram"
             Dim dendrogram As New MultivariateDendrogramRequest(
                 Me.GetSelectedHierarchicalDendrogramHeightMode(), Me.GetSelectedHierarchicalDendrogramOrientation(),
                 Me.GetSelectedHierarchicalDendrogramLabelMode(), New MultivariateClusterCutRequest(
                     Me.GetSelectedHierarchicalMembershipMode(), CInt(Me.nudHierarchicalClusters.Value),
                     ParseUiDouble(Me.tbHierarchicalCutHeight.Text, "Cut height")))
-            WindowsMultivariateWorkflowAdapter.RenderDendrogram(fitHierarchical.Result, wsDendrogram, dendrogram)
+            workbookReport.Add("Dendrogram").Drawings.Add(New NativeWorksheetDrawing("Dendrogram",
+                Sub(sheet, area, notice) WindowsMultivariateWorkflowAdapter.RenderDendrogram(fitHierarchical.Result, sheet, dendrogram),
+                rows:=CInt(Math.Ceiling(dendrogram.Height / 12)), columns:=CInt(Math.Ceiling(dendrogram.Width / 42)),
+                fixedPosition:=New System.Drawing.Rectangle(0, 0, CInt(dendrogram.Width), CInt(dendrogram.Height))))
         End If
+        fittedWorkbook.CompleteWorkbook(workbookReport, AddressOf inputs.Verify, inputs.Main.InputWarning)
+        fittedWorkbook.PublishWorkbook(Me)
     End Sub
 
     Private Sub RunKmeans(MyData As DataObj, inputs As MultivariateInputRun)
@@ -349,24 +361,17 @@ Public Class Ui11PCA
         request.Configure(fitKmeans)
         fitKmeans.Fit()
 
-        inputs.Verify()
-        Dim wb As Workbook = AppGlobals.app.Workbooks.Add()
-        Dim wsData As Worksheet = CType(wb.Worksheets(1), Worksheet)
-        wsData.Name = "Data"
-        Dim wrData As New ExcelDnaResultWriter()
-        wrData.wb = wb
-        wrData.ws = wsData
+        Dim workbookReport As New DeferredWorksheetWorkbook
+        Dim wrData = workbookReport.Add("Data")
         WindowsMultivariateWorkflowAdapter.WriteClusterData(wrData, MyData.FinalData, request)
 
         Dim projection = MultivariateClusteringProjectionPolicy.KMeans(request, fitKmeans.Result, fitKmeans.wrapResults())
         Dim res = projection.LegacyTables()
-        Dim wrSummary As New ExcelDnaResultWriter()
-        Dim wsSummary As Worksheet = CType(wb.Worksheets.Add(After:=wsData), Worksheet)
-        wsSummary.Name = projection.ResultsSheetName
-        wrSummary.wb = wb
-        wrSummary.ws = wsSummary
+        Dim wrSummary = workbookReport.Add(projection.ResultsSheetName)
         Dim rr = New ProcessListofResultTables(res)
         rr.writeToSheet(wrSummary, True)
+        fittedWorkbook.CompleteWorkbook(workbookReport, AddressOf inputs.Verify, inputs.Main.InputWarning)
+        fittedWorkbook.PublishWorkbook(Me)
     End Sub
 
     Private Sub RunMCA(MyData As DataObj, inputs As MultivariateInputRun)
@@ -384,29 +389,23 @@ Public Class Ui11PCA
         mca.DataMultiple(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2strArray(MyData.FinalData), intent.VariableNames)
         mca.Calculate()
 
-        'Dump results
-        Dim WriteRes As ExcelDnaResultWriter = New ExcelDnaResultWriter
-        inputs.Verify()
-        Dim reportWorkbook As Workbook = AppGlobals.app.Workbooks.Add()
-        Dim dataWorksheet As Worksheet = DirectCast(reportWorkbook.Worksheets(1), Worksheet)
-        dataWorksheet.Name = "Data"
-        WriteRes.wb = reportWorkbook
-        WriteRes.ws = dataWorksheet
+        Dim workbookReport As New DeferredWorksheetWorkbook
+        Dim dataSheet = workbookReport.Add("Data")
         Dim projection = MultivariateComponentProjectionPolicy.Mca(New MultivariateMcaTransformIntent(intent, Me.ckFirstRow.Checked), mca, MyData.FinalData)
-        WindowsMultivariateWorkflowAdapter.WriteMcaData(WriteRes, MyData.FinalData, mca, projection)
+        WindowsMultivariateWorkflowAdapter.WriteMcaData(dataSheet, MyData.FinalData, mca, projection)
 
         'MCA numerical results
         Dim report = projection.ToReport(mca.wrapResults())
         Dim res = report.LegacyTables()
         WindowsMultivariateWorkflowAdapter.AppendCorrespondenceChartWarnings(projection, mca, res)
-        Dim resultsWorksheet As Worksheet = DirectCast(reportWorkbook.Worksheets.Add(Before:=dataWorksheet), Worksheet)
-        resultsWorksheet.Name = "MCA results"
-        WriteRes = New ExcelDnaResultWriter With {.wb = reportWorkbook, .ws = resultsWorksheet}
+        Dim results = workbookReport.Add("MCA results", beforeSheet:="Data")
         Dim rr = New ProcessListofResultTables(res)
-        rr.writeToSheet(WriteRes, True)
+        rr.writeToSheet(results, True)
 
         'Add figures
-        WindowsMultivariateWorkflowAdapter.RenderMcaCaptured(projection, mca, reportWorkbook)
+        WindowsMultivariateWorkflowAdapter.PlanMcaDrawings(workbookReport, projection, mca)
+        fittedWorkbook.CompleteWorkbook(workbookReport, AddressOf inputs.Verify, inputs.Main.InputWarning)
+        fittedWorkbook.PublishWorkbook(Me)
     End Sub
 
     Private Sub RunPCA(MyData As DataObj, inputs As MultivariateInputRun)
@@ -425,36 +424,37 @@ Public Class Ui11PCA
             .Calculate(options.CoreRetention, options.Value)
         End With
 
-        'Dump results
-        Dim WriteRes As ExcelDnaResultWriter = New ExcelDnaResultWriter
-        inputs.Verify()
-        Dim reportWorkbook As Workbook = AppGlobals.app.Workbooks.Add()
-        Dim dataWorksheet As Worksheet = DirectCast(reportWorkbook.Worksheets(1), Worksheet)
-        dataWorksheet.Name = "Data"
-        WriteRes.wb = reportWorkbook
-        WriteRes.ws = dataWorksheet
+        Dim workbookReport As New DeferredWorksheetWorkbook
+        Dim dataSheet = workbookReport.Add("Data")
         Dim projection = MultivariateComponentProjectionPolicy.Pca(intent, objPCA, options, MyData.FinalData)
-        WindowsMultivariateWorkflowAdapter.WritePcaData(WriteRes, MyData.FinalData, objPCA, projection)
+        WindowsMultivariateWorkflowAdapter.WritePcaData(dataSheet, MyData.FinalData, objPCA, projection)
 
         'PCA numerical results
         Dim report = projection.ToReport(objPCA.wrapResults())
         Dim res = report.LegacyTables()
-        Dim resultsWorksheet As Worksheet = DirectCast(reportWorkbook.Worksheets.Add(Before:=dataWorksheet), Worksheet)
-        resultsWorksheet.Name = "PCA results"
-        WriteRes = New ExcelDnaResultWriter With {.wb = reportWorkbook, .ws = resultsWorksheet}
+        Dim results = workbookReport.Add("PCA results", beforeSheet:="Data")
         Dim rr = New ProcessListofResultTables(res)
-        rr.writeToSheet(WriteRes, True)
+        rr.writeToSheet(results, True)
 
         'Figures
-        WindowsMultivariateWorkflowAdapter.RenderPcaCaptured(projection, objPCA, reportWorkbook)
-
+        WindowsMultivariateWorkflowAdapter.PlanPcaDrawings(workbookReport, projection, objPCA)
+        fittedWorkbook.CompleteWorkbook(workbookReport, AddressOf inputs.Verify, inputs.Main.InputWarning)
+        fittedWorkbook.PublishWorkbook(Me)
     End Sub
 
     Private Sub RunSPM(MyData As DataObj, inputs As MultivariateInputRun)
         inputs.Verify()
         Dim spm = New graphics.ScatterPlotMatrix(MyData.DataDbl, MyData.varNames, pWorkbook)
         spm.settingInputs(Me.ckDisplayCorrelCoef.Checked, Me.ckShowRegressionLines.Checked)
-        spm.compute()
+        StatisticalOutputSession.PublishChartSheet(Me, pWorkbook, AddressOf inputs.Verify, "scatter plot matrix",
+            Function()
+                Dim created As Chart = Nothing
+                spm.ComputeCaptured(Nothing, Function()
+                    created = DirectCast(pWorkbook.Charts.Add(), Chart)
+                    Return created
+                End Function)
+                Return created
+            End Function, inputs.Main.InputWarning)
     End Sub
 
     Private Sub btAddX_Click(sender As Object, e As System.EventArgs) Handles btAddX.Click
@@ -636,6 +636,7 @@ Public Class Ui11PCA
         inputs = PrepareMultivariateInputs(ref)
         inputs.Verify()
         inputs.Main.ImportInto(0, MyData, If(Me.Tag = HelpTopic.MultipleCorrespondenceAnalysis, 20000, -1))
+        inputs.Main.ConfirmInput()
 
         Return MyData
     End Function
@@ -678,6 +679,7 @@ Public Class Ui11PCA
         inputs = PrepareMultivariateInputs(ref)
         inputs.Verify()
         inputs.Main.ImportInto(0, MyData, 0, skipRows)
+        inputs.Main.ConfirmInput()
 
         If MyData.varNames Is Nothing OrElse MyData.varNames.Length <> importKeys.Count Then
             Throw New ArgumentException("One or more selected variables contain no usable data after import. Please review the grouping variable and predictors.")
@@ -800,20 +802,34 @@ Public Class Ui11PCA
         If Not inputs.AuxiliaryColumns.ContainsKey(key) Then Throw New ArgumentException("The selected auxiliary variable changed; refresh the selection.")
         Dim column = inputs.AuxiliaryColumns(key)
         Return ReadAuxiliaryLabels(MyData.RowIds, column, True, useRowIdForBlank, AddressOf inputs.Verify,
-            Function(row, selectedColumn) Me.pWorksheet.Cells(row, selectedColumn).Value)
+            Function(row, selectedColumn) Me.pWorksheet.Cells(row, selectedColumn).Value,
+            WindowsWorksheetIo.Identity(Me.pWorkbook), WindowsWorksheetIo.Identity(Me.pWorksheet))
     End Function
 
     'Preserve the existing .Value and CStr label policy without changing numeric admission.
     Friend Shared Function ReadAuxiliaryLabels(rowIds As Integer(), column As Integer, pcaPolicy As Boolean,
                                                useRowIdForBlank As Boolean, verify As System.Action,
-                                               readValue As Func(Of Integer, Integer, Object)) As String()
+                                               readValue As Func(Of Integer, Integer, Object),
+                                               Optional bookId As String = Nothing, Optional sheetId As String = Nothing) As String()
         If rowIds Is Nothing Then Throw New ArgumentNullException(NameOf(rowIds))
         If readValue Is Nothing Then Throw New ArgumentNullException(NameOf(readValue))
         rowIds = CType(rowIds.Clone(), Integer())
         If column<1 OrElse column>SpreadsheetRangeAddress.ExcelMaxColumns OrElse rowIds.Any(Function(row) row<1 OrElse row>SpreadsheetRangeAddress.ExcelMaxRows) Then Throw New ArgumentException("The selected auxiliary source coordinates are invalid.")
         verify?.Invoke()
-        Dim labels(rowIds.Length - 1) As String
-        For index = 0 To rowIds.Length - 1
+        If rowIds.Length = 0 Then Return Array.Empty(Of String)()
+        Dim input = WindowsWorksheetIo.Capture().Input
+        Dim reservation = input.BeginAcquisition()
+        Dim extract As WorksheetCellPrefix
+        If input.Maximum.HasValue AndAlso Not String.IsNullOrEmpty(bookId) AndAlso Not String.IsNullOrEmpty(sheetId) Then
+            Dim key = Tuple.Create(bookId, sheetId, column)
+            Dim positions = reservation.AdmitColumnRoles(1, Enumerable.Repeat(key, rowIds.Length).ToArray(), rowIds)
+            extract = New WorksheetCellPrefix(rowIds.Length, 1, positions.Retained)
+        Else
+            extract = New WorksheetCellPrefix(rowIds.Length, 1, reservation.Remaining)
+            reservation.Consume(extract.Retained)
+        End If
+        Dim labels(extract.CompleteRows - 1) As String
+        For index = 0 To extract.CompleteRows - 1
             verify?.Invoke()
             Dim raw As Object
             Try
@@ -833,7 +849,12 @@ Public Class Ui11PCA
             End If
         Next
         verify?.Invoke()
-        Return labels
+        If extract.WasTruncated Then
+            WindowsWorksheetIo.ConfirmInput($"Input truncated for the auxiliary labels in column {SpreadsheetRangeAddress.ColumnLetters(column)}. Read {extract.Retained:N0} of {extract.Requested:N0} label positions. The optional labels are omitted because the retained set cannot label every admitted observation. Increase Input under Options to include the labels.")
+            verify?.Invoke()
+        End If
+        input.CommitAcquisition(reservation)
+        Return If(extract.WasTruncated, Nothing, labels)
     End Function
 
     Private Sub RemovePcaAuxiliaryVariableFromAnalysisList(key As String, roleName As String)
@@ -894,7 +915,8 @@ Public Class Ui11PCA
         If key = String.Empty Then Return Nothing
         If Not inputs.AuxiliaryColumns.ContainsKey(key) Then Throw New ArgumentException("The selected row-label variable changed; refresh the selection.")
         Return ReadAuxiliaryLabels(MyData.RowIds, inputs.AuxiliaryColumns(key), False, True, AddressOf inputs.Verify,
-            Function(row, selectedColumn) Me.pWorksheet.Cells(row, selectedColumn).Value)
+            Function(row, selectedColumn) Me.pWorksheet.Cells(row, selectedColumn).Value,
+            WindowsWorksheetIo.Identity(Me.pWorkbook), WindowsWorksheetIo.Identity(Me.pWorksheet))
     End Function
 
     Private Sub KMeansInitializationChanged(sender As Object, e As System.EventArgs)
@@ -933,6 +955,7 @@ Public Class Ui11PCA
         operation.Verify()
         Dim centersData As New DataObj
         operation.ImportInto(0, centersData)
+        operation.ConfirmInput()
 
         If centersData.bZeroValid Then
             Throw New ArgumentException("The user-specified starting-centers range does not contain any valid numeric observations.")
@@ -1139,7 +1162,8 @@ Public Class Ui11PCA
         If key = String.Empty Then Return Nothing
         If Not inputs.AuxiliaryColumns.ContainsKey(key) Then Throw New ArgumentException("The selected row-label variable changed; refresh the selection.")
         Return ReadAuxiliaryLabels(MyData.RowIds, inputs.AuxiliaryColumns(key), False, True, AddressOf inputs.Verify,
-            Function(row, selectedColumn) Me.pWorksheet.Cells(row, selectedColumn).Value)
+            Function(row, selectedColumn) Me.pWorksheet.Cells(row, selectedColumn).Value,
+            WindowsWorksheetIo.Identity(Me.pWorkbook), WindowsWorksheetIo.Identity(Me.pWorksheet))
     End Function
 
     Private Sub GetDiscriminantUserPriors(ByRef categoryLabels() As Object, ByRef priorProbabilities() As Double)

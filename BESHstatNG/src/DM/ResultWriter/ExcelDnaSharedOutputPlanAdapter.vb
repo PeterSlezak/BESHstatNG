@@ -15,6 +15,7 @@ Friend NotInheritable Class ExcelDnaSharedOutputHost
     Friend Property Revalidate As Action = Sub()
                                           End Sub
     Friend Property Acquire As Func(Of ExcelDnaSharedOutputRun, ExcelDnaResultWriter)
+    Friend Property Describe As Func(Of ExcelDnaSharedOutputRun, ExcelDnaResultWriter)
     Friend Property Target As Func(Of ExcelDnaResultWriter, SpreadsheetOutputTarget)
     Friend Property Identities As Func(Of ExcelDnaResultWriter, Tuple(Of String, String))
     Friend Property InspectCharts As Func(Of ExcelDnaResultWriter, WriteIntent, ExcelDnaChartSafetySnapshot)
@@ -22,6 +23,7 @@ Friend NotInheritable Class ExcelDnaSharedOutputHost
     Friend Property Charts As Func(Of ExcelDnaResultWriter, Integer, IReadOnlyList(Of Action))
     Friend Property Inspect As Func(Of ExcelDnaResultWriter, WriteIntent, WriteInspection)
     Friend Property Confirm As Func(Of WriteInspection, Boolean)
+    Friend Property ConfirmExtract As Func(Of String, Boolean)
 End Class
 
 Friend NotInheritable Class ExcelDnaSharedOutputRun
@@ -33,6 +35,7 @@ Friend NotInheritable Class ExcelDnaSharedOutputRun
     Friend Property Intent As WriteIntent
     Friend Property Writer As ExcelDnaResultWriter
     Friend Property Failure As Exception
+    Friend Property CompletionDisclosure As String
 
     Friend Sub LogFailure(failure As Exception)
         Me.Failure = failure
@@ -45,36 +48,78 @@ Friend NotInheritable Class ExcelDnaSharedOutputRun
             If result Is Nothing OrElse supplementary Is Nothing OrElse host Is Nothing Then Throw New ArgumentNullException("shared output")
             Stage = "target-resolution"
             host.Revalidate.Invoke()
-            Writer = host.Acquire(Me)
+            Dim deferred = host.Describe IsNot Nothing
+            Writer = If(deferred, host.Describe(Me), host.Acquire(Me))
+            Dim maximum = Writer.AvailableCells
             Stage = "shared-request-projection"
             Dim target = host.Target(Writer)
             RequestedTarget = target
             Dim document = OutputDocument.FromResult(result)
-            Dim requests = ResultTableWriteRequestFactory.CreateMany(result.Tables, settings, alpha, target)
-            For Each request In requests
-                request.AutoFit = False
-            Next
-            Dim layout = OutputLayoutPlanner.Create(document, target, New OutputLayoutOptions(blankRowsBetweenTables:=1))
-            Dim prepared = ExcelDnaSharedOutputPlanAdapter.Prepare(layout, requests, target, target.WorksheetName)
+            Dim layoutOptions As New OutputLayoutOptions(blankRowsBetweenTables:=1)
             Dim extras = supplementary.Select(Function(t) t.ToOutputModel()).ToList()
-            Dim bounds = ExcelDnaSharedOutputPlanAdapter.PreflightBounds(prepared, extras)
-            Stage = "chart-intents"
-            Dim charts = host.Charts(Writer, bounds.EndColumn - bounds.StartColumn + 1)
-            Stage = "intent-construction"
             Dim identities = host.Identities(Writer)
-            Intent = ExcelDnaSharedOutputPlanAdapter.CreateWriteIntent(prepared, extras,
-                charts.Select(Function(c, i) "native-chart-" & i.ToString(CultureInfo.InvariantCulture)), Nothing, identities.Item1, identities.Item2)
-            Stage = "action-validation"
-            Dim writes = ExcelDnaSharedOutputPlanAdapter.CreateWriteActions(prepared, Writer, supplementary, charts)
+            If maximum.HasValue AndAlso maximum.Value = 0 Then
+                Intent = New WriteIntent("empty-report", "exhausted-output", target, Array.Empty(Of WriteRegion)(),
+                                          workbookIdentity:=identities.Item1, worksheetIdentity:=identities.Item2)
+                CompletionDisclosure = "Output truncated. The worksheet allowance was exhausted. No more values or charts were published."
+                Dim exhausted As New WriteResult(OutputWriteState.Completed, "output.completed", CompletionDisclosure, Intent, False)
+                Writer.LastSharedWriteResult = exhausted
+                Return exhausted
+            End If
+            Dim extract As WorksheetOutputPrefix = Nothing
+            If maximum.HasValue Then
+                Dim artifacts = document.Artifacts.Concat(extras.Select(
+                    Function(model, index) New OutputTableArtifact("supplementary-" & (index + 1).ToString(CultureInfo.InvariantCulture), model)))
+                extract = WorksheetOutputPrefix.Create(New OutputDocument(artifacts), target, maximum, layoutOptions)
+            End If
+            Dim charts As IReadOnlyList(Of Action)
+            Dim writes As IReadOnlyList(Of Action)
+            If extract IsNot Nothing AndAlso extract.FirstOmittedTable IsNot Nothing Then
+                Stage = "intent-construction"
+                Intent = ExcelDnaSharedOutputPlanAdapter.CreateWriteIntent(extract.Layout, Array.Empty(Of ResultTableOutputModel)(),
+                    Array.Empty(Of String)(), Nothing, identities.Item1, identities.Item2)
+                charts = Array.Empty(Of Action)()
+                Dim formatting = PValuePresentation.BuildExcelNumberFormat(settings)
+                Writer.WriteLiteralText = True
+                Dim retainedWrites As New List(Of Action)
+                For Each placed In extract.Layout.Placements.Where(Function(block) block.IsPlaced)
+                    Dim artifact = DirectCast(placed.Artifact, OutputTableArtifact)
+                    Dim block As New ResultTableOutputBlock(placed.Bounds.StartRow, placed.Bounds.StartColumn, artifact.Model)
+                    Dim position = placed.Bounds
+                    retainedWrites.Add(Sub() Writer.WriteAuthorizedOutputBlock(block, formatting, alpha, False, position))
+                Next
+                writes = retainedWrites
+            Else
+                Dim requests = ResultTableWriteRequestFactory.CreateMany(result.Tables, settings, alpha, target)
+                For Each request In requests
+                    request.AutoFit = False
+                Next
+                Dim layout = OutputLayoutPlanner.Create(document, target, layoutOptions)
+                Dim prepared = ExcelDnaSharedOutputPlanAdapter.Prepare(layout, requests, target, target.WorksheetName)
+                Dim bounds = ExcelDnaSharedOutputPlanAdapter.PreflightBounds(prepared, extras)
+                Stage = "chart-intents"
+                charts = host.Charts(Writer, bounds.EndColumn - bounds.StartColumn + 1)
+                Stage = "intent-construction"
+                Intent = ExcelDnaSharedOutputPlanAdapter.CreateWriteIntent(prepared, extras,
+                    charts.Select(Function(c, i) "native-chart-" & i.ToString(CultureInfo.InvariantCulture)), Nothing, identities.Item1, identities.Item2)
+                Stage = "action-validation"
+                writes = ExcelDnaSharedOutputPlanAdapter.CreateWriteActions(prepared, Writer, supplementary, charts)
+            End If
             ' SafeWrite's public preconditions precede its Try. Keep that contract intact;
             ' validate and call inside THIS host Try so failures are logged and classified.
             If writes.Count <> Intent.Regions.Count OrElse writes.Any(Function(a) a Is Nothing) Then Throw New ArgumentException("Shared write action/region mismatch.")
+            Dim acquired = Not deferred
             Dim actions As New List(Of Action)()
             For Each write As Action In writes
                 Dim captured = write
                 actions.Add(Sub()
                                 Stage = "execution"
                                 Try
+                                    If Not acquired Then
+                                        host.Revalidate.Invoke()
+                                        If host.Acquire(Me) IsNot Writer Then Throw New InvalidOperationException("The prepared destination changed.")
+                                        acquired = True
+                                    End If
                                     captured()
                                 Catch ex As Exception
                                     LogFailure(ex)
@@ -110,6 +155,27 @@ Friend NotInheritable Class ExcelDnaSharedOutputRun
             ' Read every planned cell before either kind of prompt. Cache only this first
             ' observation; SafeWrite always obtains a fresh inspection before any action.
             Dim firstObservation = inspect()
+            If (extract?.FirstOmittedTable IsNot Nothing OrElse target.Destination <> SpreadsheetOutputDestination.CurrentWorksheet) AndAlso
+                host.ConfirmExtract IsNot Nothing AndAlso
+                (firstObservation.State = OutputOccupancy.Empty OrElse firstObservation.State = OutputOccupancy.Occupied) Then
+                Dim preview As String
+                If extract?.FirstOmittedTable IsNot Nothing Then
+                    preview = $"Output will be truncated. Write {extract.Retained} of {extract.Requested} cells? " &
+                        $"The first omission is {extract.FirstOmittedTable}, row {extract.FirstOmittedRow}, column {extract.FirstOmittedColumn}. " &
+                        "Older values beyond the cutoff may remain."
+                Else
+                    preview = "Write the report to the proposed destination?"
+                    If charts.Count > 0 Then preview &= $" Planned drawings: {charts.Count}."
+                End If
+                If firstObservation.ConfirmationRequired Then preview &= " The retained ranges contain values or formulas."
+                If Not host.ConfirmExtract.Invoke(preview) Then
+                    Dim cancelled As New WriteResult(OutputWriteState.CancelledByUser, WriteCodes.Cancelled,
+                        "Output cancelled. No worksheet changes were made.", Intent, False,
+                        confirmationRequired:=True, overwriteApproved:=False)
+                    Writer.LastSharedWriteResult = cancelled
+                    Return cancelled
+                End If
+            End If
             If charts.Count > 0 AndAlso firstObservation IsNot Nothing AndAlso
                 (firstObservation.State = OutputOccupancy.Empty OrElse firstObservation.State = OutputOccupancy.Occupied) Then
                 Stage = "chart-inspection"
@@ -157,6 +223,25 @@ Friend NotInheritable Class ExcelDnaSharedOutputRun
                     "Output completed. Possible chart overlap with existing shapes was approved; exact placement was not predicted.",
                     Intent, outcome.MutationMayHaveOccurred, outcome.ConfirmedWritten.Select(Function(r) r.ArtifactId),
                     outcome.ConfirmationRequired, outcome.OverwriteApproved)
+            End If
+            If outcome.State = OutputWriteState.Completed AndAlso extract?.FirstOmittedTable IsNot Nothing Then
+                Dim warning = $"Output truncated. Wrote {extract.Retained} of {extract.Requested} cells at the configured limit {maximum.Value}. " &
+                    $"The first omission is {extract.FirstOmittedTable}, row {extract.FirstOmittedRow}, column {extract.FirstOmittedColumn}. " &
+                    "Previous output beyond the cutoff may remain. Associated charts were omitted. Increase Output in Options to write the full report."
+                Try
+                    Dim bounds = extract.Layout.UsedBounds
+                    Dim anchor = DirectCast(Writer.ws.Cells(bounds.StartRow, bounds.StartColumn), Microsoft.Office.Interop.Excel.Range)
+                    If anchor.Comment Is Nothing Then
+                        anchor.AddComment(warning)
+                    Else
+                        warning &= " The existing worksheet note was preserved."
+                    End If
+                Catch ex As Exception
+                    warning &= " A worksheet note could not be added."
+                End Try
+                outcome = New WriteResult(outcome.State, outcome.Code, warning, Intent, outcome.MutationMayHaveOccurred,
+                    outcome.ConfirmedWritten.Select(Function(region) region.ArtifactId), outcome.ConfirmationRequired, outcome.OverwriteApproved)
+                CompletionDisclosure = warning
             End If
             Writer.LastSharedWriteResult = outcome
             Return outcome

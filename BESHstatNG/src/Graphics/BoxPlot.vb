@@ -296,6 +296,35 @@ Namespace graphics
             End Try
         End Sub
 
+        Friend Sub AddBoxPlotAt(sheet As Worksheet, destination As OutputRectangle, disclosure As String)
+            Dim area As Range = sheet.Range(sheet.Cells(destination.StartRow, destination.StartColumn),
+                                            sheet.Cells(destination.EndRow, destination.EndColumn))
+            SetWs = sheet
+            Dim axis = If(AxisOverride, BoxPlotDataCore.Axis(pMins, pMaxs))
+            RenderOwnedBox(sheet.Shapes.AddChart(), Sub(owned)
+                owned.Left = area.Left
+                owned.Top = area.Top
+                RenderAllocatedBox(owned, Nothing, axis, CDbl(area.Width), CDbl(area.Height))
+                If Not String.IsNullOrEmpty(disclosure) Then
+                    ChartAccessibility.Apply(ChartDescription(Nothing) & " " & disclosure, Sub(value) owned.AlternativeText = value)
+                End If
+            End Sub, False)
+        End Sub
+
+        Friend Sub AddStyledBoxPlotAt(sheet As Worksheet, anchor As Range, notice As String,
+                                      appearance As BoxPlotAppearance, width As Double, height As Double)
+            ValidateAppearance(appearance)
+            Dim axis = If(AxisOverride, BoxPlotDataCore.Axis(pMins, pMaxs))
+            RenderOwnedBox(sheet.Shapes.AddChart(), Sub(owned)
+                owned.Left = anchor.Left
+                owned.Top = anchor.Top
+                RenderAllocatedBox(owned, appearance, axis, width, height)
+                If Not String.IsNullOrEmpty(notice) Then
+                    ChartAccessibility.Apply(ChartDescription(appearance) & " " & notice, Sub(value) owned.AlternativeText = value)
+                End If
+            End Sub, False)
+        End Sub
+
         Friend Sub RenderAllocatedBox(chartShape As Object, appearance As BoxPlotAppearance, axis As ChartAxisScaleResult,
                                       Optional chartWidth As Nullable(Of Double) = Nothing,
                                       Optional chartHeight As Nullable(Of Double) = Nothing)

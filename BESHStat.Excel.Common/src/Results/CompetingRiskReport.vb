@@ -19,12 +19,15 @@ Friend NotInheritable Class CompetingRiskReport
     End Sub
 
     Friend Shared Function Fits(input As PreparedCompetingRiskInput, displayCount As Integer, blocks As Long,
-                               identities As List(Of SpreadsheetCategoryValue), labels As String()) As Boolean
+                               identities As List(Of SpreadsheetCategoryValue), labels As String(), worksheetReport As Boolean, gray As Boolean) As Boolean
         Dim width = AuditColumns + 3L * displayCount
         Dim statuses = input.Options.StatusMap.Causes.Count + 1L
         Dim cells = (blocks + 1) * width + (statuses + 1) * LegendColumns + (labels.Length + 1L) * GroupColumns + SummaryCells
         If input.ExcludedRows.Count > 0 Then cells += (input.ExcludedRows.Count + 1L) * ExclusionColumns
-        If cells > PortableOutputCodec.MaximumValues OrElse width > New OutputLayoutOptions().MaxColumns Then Return False
+        If gray Then cells += (displayCount + 1L) * 6L + (CLng(displayCount) * labels.Length + 1L) * 7L
+        Dim stagedCells = If(worksheetReport, OfficeOutputPlanAdapter.MaximumPreparedCells, PortableOutputCodec.MaximumValues)
+        If (Not worksheetReport AndAlso (blocks + 1) * width > PortableOutputCodec.MaximumValues) OrElse
+           cells > stagedCells OrElse width > New OutputLayoutOptions().MaxColumns Then Return False
 
         ' Wire cells have a fixed envelope and encode semantic text as UTF-16LE base64.
         ' Bound the variable fields too, even when a large number of long labels is supplied.
@@ -36,7 +39,7 @@ Friend NotInheritable Class CompetingRiskReport
         For i = 0 To labels.Length - 1
             textLength += labels(i).Length + If(identities(i)?.Key.Length, 0)
         Next
-        Return 50L * cells + 6L * textLength <= PortableOutputCodec.MaximumCharacters
+        Return 50L * cells + 6L * textLength <= If(worksheetReport, 2L, 1L) * PortableOutputCodec.MaximumCharacters
     End Function
 
     Friend Shared Function Compose(input As PreparedCompetingRiskInput, groups As List(Of CompetingRiskGroupResult),

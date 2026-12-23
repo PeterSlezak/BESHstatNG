@@ -204,18 +204,22 @@ Public Class HistogramBoundaryAdapterTests
     End Sub
 
     <TestMethod>
-    Public Sub CategoricalWideCombinedBudgetRejectsBeforeAnyPayloadRead()
+    Public Sub CategoricalNativeColumnsRetainBothSparseEndsPastThePortableQuota()
         For Each whole In {False, True}
             Dim reader As New HistogramRangeReader
+            reader.Put(1, 2, "B") : reader.Put(1, 3, "C")
             reader.Put(6000, 2, 1.0R) : reader.Put(6000, 3, 2.0R)
             Using form As New UibyID(HelpTopic.CategoricalHistogram)
                 form.GroupedRangeReader = reader : form.optByColumn.Checked = True
                 form.RefEdit2.InputWorksheetName = Function() "Sheet7"
                 form.RefEdit2.Address = If(whole, "B:C", "B1:C6000")
                 Dim errorText As String = ""
-                Assert.ThrowsException(Of Global.BESHStatNG.Excel.Common.SpreadsheetInputValidationException)(Sub() form.getGroupedContinuousData(errorText))
-                Assert.AreEqual(0, reader.Reads.Count)
-                Assert.AreEqual(0, reader.MaxReadRows)
+                Dim result = form.getGroupedContinuousData(errorText)
+                Assert.AreEqual("", errorText)
+                CollectionAssert.AreEqual({1.0R, 2.0R}, result.Values)
+                Assert.AreEqual(2, reader.Reads.Count)
+                Assert.AreEqual(6000, reader.MaxReadRows)
+                Assert.AreEqual(If(whole, 2, 0), reader.Finds.Count)
             End Using
         Next
     End Sub

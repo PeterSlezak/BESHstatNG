@@ -157,19 +157,72 @@ Public Class MixedModelObservationAdapterTests
         Dim file = Path.Combine(RegressionWorkflowFixture.Root(), "BESHstatNG", "src", "UI", If(lmm, "Ui19LMM.vb", "Ui18MMRM.vb"))
         Dim source = IO.File.ReadAllText(file), kind = If(lmm, "LMM", "MMRM")
         Dim start = source.IndexOf("Private Sub Write" & kind & "Results(", StringComparison.Ordinal)
-        Dim finish = source.IndexOf("Private Sub Write" & kind & "ModelSheet(", start, StringComparison.Ordinal)
+        Dim finish = source.IndexOf("Private Function Build" & kind & "ModelTables(", start, StringComparison.Ordinal)
         Dim body = source.Substring(start, finish - start)
         Dim prepare = body.IndexOf("WindowsMixedModelWorkflowAdapter.PrepareDataSheet(workflow, result, Me.ckResiduals.Checked)", StringComparison.Ordinal)
-        Dim verify = body.IndexOf("inputOperation.Verify()", StringComparison.Ordinal), create = body.IndexOf("AppGlobals.app.Workbooks.Add()", StringComparison.Ordinal)
-        Assert.IsTrue(prepare >= 0 AndAlso prepare < verify AndAlso verify < create)
-        StringAssert.Contains(body, "writeRes.write(dataSheet.Headers)")
-        StringAssert.Contains(body, "writeRes.write(dataSheet.Values)")
+        Dim project = body.IndexOf("MixedModelWorkbookOutput.Prepare(", StringComparison.Ordinal)
+        Dim publish = body.IndexOf("fittedWorkbook.PublishWorkbook(Me)", StringComparison.Ordinal)
+        Assert.IsTrue(prepare >= 0 AndAlso prepare < project AndAlso project < publish)
+        StringAssert.Contains(body, "dataSheet.Headers, dataSheet.Values")
+        StringAssert.Contains(body, "tables, trace, blankRowsBetweenTables:=")
+        StringAssert.Contains(body, "fittedWorkbook.CompleteWorkbook(output, inputOperation)")
+        Assert.IsTrue(source.IndexOf("If fittedWorkbook.CanReplay() Then", StringComparison.Ordinal) <
+            source.IndexOf("= GetData(limits, inputOperation)", StringComparison.Ordinal))
+        StringAssert.Contains(source, "ExcelDnaDataImporter.PrepareImports({ref}, {True}")
+        Dim importer = IO.File.ReadAllText(Path.Combine(RegressionWorkflowFixture.Root(), "BESHstatNG", "src", "DM", "ExcelDnaDataImporter.vb"))
+        StringAssert.Contains(importer, "Dim allowance = If(runInput, WindowsWorksheetIo.Capture().Input)")
         Assert.IsFalse(body.Contains("writeRes.write(result.FittedMarginal"))
         Assert.IsFalse(body.Contains("writeRes.write(result.ResidualRaw"))
-        StringAssert.Contains(source, If(lmm, "WriteLMMResults(lmmGuiData, result, workflow, inputOperation, workflow.Decision)",
-            "WriteMMRMResults(mmrmGuiData, result, workflow, inputOperation, workflow.Decision)"))
+        StringAssert.Contains(source, If(lmm, "WriteLMMResults(lmmGuiData, result, workflow, inputOperation, limits, workflow.Decision)",
+            "WriteMMRMResults(mmrmGuiData, result, workflow, inputOperation, limits, workflow.Decision)"))
+        Dim publisher = IO.File.ReadAllText(Path.Combine(RegressionWorkflowFixture.Root(), "BESHstatNG", "src", "DM", "ResultWriter", "ExcelDnaResultWriter.vb"))
+        Dim compound = publisher.Substring(publisher.IndexOf("Class DeferredWorksheetWorkbook", StringComparison.Ordinal))
+        Dim preview = compound.IndexOf("MessageBox.Show(owner, preview", StringComparison.Ordinal)
+        Dim verify = compound.IndexOf("verify()", preview, StringComparison.Ordinal)
+        Dim create = compound.IndexOf("app.Workbooks.Add(", StringComparison.Ordinal)
+        Assert.IsTrue(preview >= 0 AndAlso preview < verify AndAlso verify < create)
         ' This source/callsite guard supplements actual managed preparation above;
         ' it is not an observed private COM writer or native workbook execution.
+    End Sub
+
+    <DataTestMethod>
+    <DataRow(1, 1, "Data, row 1, column 2")>
+    <DataRow(5, 1, "Data, row 3, column 2")>
+    <DataRow(6, 1, "MMRM, row 1, column 1")>
+    <DataRow(9, 2, "MMRM, row 2, column 2")>
+    <DataRow(10, 2, "MMRM Trace, row 1, column 1")>
+    <DataRow(11, 3, "MMRM Trace, row 2, column 1")>
+    <DataRow(12, 3, Nothing)>
+    Public Sub MixedModelWorkbookKeepsOneExactPrefixAcrossAllSheets(maximum As Integer, sheetCount As Integer, omission As String)
+        Dim report As New ResultTable()
+        report.AddHeaderTopRow({"Estimate", "p"})
+        report.SetBody(New Object(,) {{3.25, 0.0123}})
+        Dim projection = MixedModelWorkbookOutput.Prepare("MMRM", {"Subject", "Visit"},
+            New Object(,) {{"A", 1.0}, {"B", 2.0}}, {report}, New Object(,) {{"one"}, {"two"}},
+            blankRowsBetweenTables:=1, alpha:=0.05)
+        Dim remaining As Long? = maximum
+        Dim requested As Long, retained As Long
+        Dim firstOmission As String = Nothing
+        Dim populatedSheets As Integer
+        Dim coordinates As New Generic.List(Of String)
+        For Each sheet In projection.ReportSheets
+            Dim placements = DeferredWorksheetWorkbook.PlanSheetValues(sheet, remaining, requested, retained, firstOmission)
+            If placements.Count > 0 Then populatedSheets += 1
+            For Each item In placements
+                For row = item.Bounds.StartRow To item.Bounds.EndRow
+                    For column = item.Bounds.StartColumn To item.Bounds.EndColumn
+                        coordinates.Add($"{sheet.Name}!{row}/{column}")
+                    Next
+                Next
+            Next
+        Next
+        Assert.AreEqual(12L, requested)
+        Assert.AreEqual(CLng(maximum), retained)
+        Assert.AreEqual(sheetCount, populatedSheets)
+        Assert.AreEqual(omission, firstOmission)
+        CollectionAssert.AreEqual({"Data!1/1", "Data!1/2", "Data!2/1", "Data!2/2", "Data!3/1", "Data!3/2",
+            "MMRM!1/1", "MMRM!1/2", "MMRM!2/1", "MMRM!2/2", "MMRM Trace!1/1", "MMRM Trace!2/1"}.
+            Take(maximum).ToArray(), coordinates.ToArray())
     End Sub
 
     <TestMethod>

@@ -20,8 +20,11 @@ Friend NotInheritable Class ExcelGroupedRangeReader
     Implements IGroupedRangeReader, IColumnBounds, IWholeColumnBounds
     Private ReadOnly book As Microsoft.Office.Interop.Excel.Workbook
     Private ReadOnly checkpoint As Action
+    Private ReadOnly allowance As WorksheetCellAllowance
+    Friend ReadOnly Property InputWarning As String
     Friend Sub New(book As Microsoft.Office.Interop.Excel.Workbook, checkpoint As Action)
         Me.book=book : Me.checkpoint=checkpoint
+        Me.allowance = WindowsWorksheetIo.Capture().Input
     End Sub
     Public ReadOnly Property WorkbookName As String Implements IGroupedRangeReader.WorkbookName
         Get
@@ -31,9 +34,29 @@ Friend NotInheritable Class ExcelGroupedRangeReader
     Public Function Read(address As String, characterColumn As Integer) As DataObj Implements IGroupedRangeReader.Read
         checkpoint()
         Dim result As New DataObj
-        result.LoadCoreDataTable(ExcelDnaDataImporter.ImportFromBook(address,True,book),CharCols:=characterColumn,cloneTable:=False)
+        Dim operation = ExcelDnaDataImporter.PrepareImports({address}, {True}, book, checkpoint:=checkpoint,
+                                                            runInput:=allowance)
+        operation.ImportInto(0, result, characterColumn)
+        _InputWarning = operation.InputWarning
         Return result
     End Function
+    Friend Function ReadSamples(addresses As String()) As DataObj()
+        Dim operation = ExcelDnaDataImporter.PrepareImports(addresses, addresses.Select(Function(address) True).ToArray(),
+                                                            book, checkpoint:=checkpoint, independentColumns:=True,
+                                                            runInput:=allowance)
+        Dim samples(addresses.Length - 1) As DataObj
+        For index = 0 To samples.Length - 1
+            samples(index) = New DataObj()
+            operation.ImportInto(index, samples(index))
+        Next
+        _InputWarning = operation.InputWarning
+        Return samples
+    End Function
+    Friend ReadOnly Property RequiresSamplePlanning As Boolean
+        Get
+            Return allowance.Maximum.HasValue
+        End Get
+    End Property
     Public Function IsWholeColumnSelection(address As String) As Boolean Implements IWholeColumnBounds.IsWholeColumnSelection
         Try
         checkpoint()
@@ -248,7 +271,8 @@ Friend NotInheritable Class WindowsInputRanges
     End Function
     Friend Shared Function AcquireGrouped(byId As Boolean, groupAddress As String, dataAddress As String, workbookName As String,
                                           read As Func(Of String,Integer,DataObj), ByRef errorText As String,
-                                          Optional bounds As IColumnBounds=Nothing) As MultiGroupsUnpairedData
+                                          Optional bounds As IColumnBounds=Nothing,
+                                          Optional readSamples As Func(Of String(), DataObj()) = Nothing) As MultiGroupsUnpairedData
         Dim values As SpreadsheetRangeAddress(),groups As SpreadsheetRangeAddress()
         Try
         values=Columns(dataAddress)
@@ -268,6 +292,10 @@ Friend NotInheritable Class WindowsInputRanges
         End If
         Dim capturedColumns As New List(Of UnivariateImportedColumn)
         Dim addresses=values.Select(Function(column) Qualified(column)).ToArray()
+        If readSamples IsNot Nothing Then
+            Dim captured = readSamples(addresses).Select(Function(sample) UnivariateSelectionPolicy.CaptureImportedColumn(sample)).ToArray()
+            Return WindowsUnivariateInputAdapter.SelectCapturedColumns(captured, errorText)
+        End If
         If bounds IsNot Nothing Then
             Dim budget As New InputAcquisitionBudget(InputSizeLimits.NativeWorksheet)
             For index=0 To addresses.Length-1

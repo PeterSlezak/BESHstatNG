@@ -6,6 +6,12 @@ Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui8Proportions
+    Private ReadOnly fittedReport As New WorksheetReportSession()
+
+    Private Sub RetireWorksheetReport(sender As Object, args As Global.System.EventArgs) Handles Me.Disposed
+        fittedReport.Dispose()
+    End Sub
+
     Sub New(tagn As Integer)
 
         ' This call is required by the designer.
@@ -37,7 +43,18 @@ Public Class Ui8Proportions
     End Sub
 
     Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click
+        Using WindowsWorksheetIo.BeginCommand()
+            ExecuteWorksheetAnalysis(sender, e)
+        End Using
+    End Sub
+
+    Private Sub ExecuteWorksheetAnalysis(sender As Object, e As System.EventArgs)
         Try
+            If fittedReport.CanReplay() Then
+                ReplayReport()
+                Return
+            End If
+            fittedReport.Begin(Me, Array.Empty(Of Excel2007RefEdit)(), {Me.optWorkbook, Me.optWorksheet, Me.optOutputRange})
             Dim mode = Global.BESHStatNG.Excel.Common.ProportionsInputPolicy.ModeFromChoices(Me.optSingle.Checked, Me.optIndependent.Checked, Me.optPaired.Checked)
             Dim hypothesis As Global.BESHStatNG.Excel.Common.IndependentProportionsHypothesis = Global.BESHStatNG.Excel.Common.IndependentProportionsHypothesis.Superiority
             Select Case Me.cbHypothesisType.SelectedItem
@@ -61,28 +78,18 @@ Public Class Ui8Proportions
                 End If
                 Exit Sub
             End If
-            Dim res = report.ToLegacyTables()
-
-            'Dump outputs
-            Dim WriteRes = GetResultWriter() 'pass just table from the main test output
-            Dim rr = New ProcessListofResultTables(res)
-            Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-            Dim totcols As Integer = rr.TotCols
-            If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-                If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                    Exit Sub
-                End If
-            End If
-
-            rr.writeToSheet(WriteRes, True)
+            fittedReport.Complete(StatisticalOutputSession.DescribeTables(report.ToLegacyTables()), Nothing)
+            ReplayReport()
         Catch ex As Exception
             CoreServices.Errors.LogAndThrow(ex, False, True)
         End Try
     End Sub
 
-    Private Function GetResultWriter() As ExcelDnaResultWriter
-        Return CreateRefEditResultWriter(Me.optWorkbook.Checked, Me.optWorksheet.Checked, Me.RefEditOutput, Me.RefEditOutput.ExcelWorkBook)
-    End Function
+    Private Sub ReplayReport()
+        fittedReport.Publish(Me, Me.RefEditOutput, Function() If(Me.optWorkbook.Checked, 2, If(Me.optWorksheet.Checked, 1, 0)),
+            newWorksheetBook:=If(Me.optWorksheet.Checked, Me.RefEditOutput.ExcelWorkBook, Nothing))
+    End Sub
+
 
     Private Sub optOutputRange_Click(sender As Object, e As System.EventArgs) Handles optOutputRange.Click
         Me.RefEditOutput.Enabled = True

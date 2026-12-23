@@ -1,11 +1,11 @@
 // In-memory Office boundary only. Production writer/reader algorithms are imported unchanged by tests.
 export function pilotWorkbook() {
     const events = new Map(), sheets = new Map(), cells = new Map(), fonts = new Map();
-    const fills = new Map(), borders = new Map(), formats = new Map(), images = [], charts = [];
+    const fills = new Map(), borders = new Map(), formats = new Map(), images = [], charts = [], notes = new Map();
     const state = { document: { mode: "readWrite" }, selected: { row: 1, col: 1, rows: 4, cols: 3 }, sheetId: "sheet-1", sheetName: "Input",
         runs: 0, syncs: 0, mutations: 0, loads: [], merged: false, tables: false, pivots: false, protected: false, bookProtected: false,
         hook: async () => {}, rejectCommit: false, added: 0, columnWidth: 60, rowHeight: 15,
-        columnWidths: new Map(), rowHeights: new Map(), nativeCharts: false };
+        columnWidths: new Map(), rowHeights: new Map(), nativeCharts: false, worksheetNotes: false };
     sheets.set(state.sheetId, { id: state.sheetId, name: state.sheetName });
     const key = (id, r, c) => `${id}:${r}:${c}`;
     function cell(id, r, c) { return cells.get(key(id, r, c)) || { value: "", type: "Empty", formula: "", format: "General" }; }
@@ -28,7 +28,7 @@ export function pilotWorkbook() {
         DocumentMode: { ReadWrite: "readWrite", ReadOnly: "readOnly" },
         onReady: async () => ({ host: "Excel", platform: "OfficeOnline" }),
         context: { get document() { return state.document; }, requirements: {
-            isSetSupported: (_name, version) => ["1.1", "1.9", "1.17"].includes(version) || (version === "1.15" && state.nativeCharts)
+            isSetSupported: (_name, version) => ["1.1", "1.9", "1.17"].includes(version) || (version === "1.15" && state.nativeCharts) || (version === "1.18" && state.worksheetNotes)
         } }
     }, Excel: { async run(first, second) {
         const callback = second || first; state.runs++;
@@ -86,6 +86,20 @@ export function pilotWorkbook() {
                     } },
                 charts: { items: [], load() { queue.push(() => { this.items = charts.filter(chart => chart.sheetId === data.id); }); },
                     add: state.nativeCharts ? (type => nativeChart(data, type)) : undefined },
+                notes: {
+                    getItemOrNullObject(address) {
+                        const reply = {}, anchor = obj.getRange(address);
+                        queue.push(() => { reply.isNullObject = !notes.has(key(data.id, anchor.rowIndex + 1, anchor.columnIndex + 1)); });
+                        return reply;
+                    },
+                    add(anchor, content) {
+                        const identity = key(data.id, anchor.rowIndex + 1, anchor.columnIndex + 1);
+                        queue.push(() => {
+                            if (notes.has(identity) || state.rejectNote) throw new Error("Cannot add note");
+                            notes.set(identity, content);
+                        });
+                    }
+                },
                 protection: { protected: false, load() { queue.push(() => { this.protected = state.protected; }); } },
                 getRange(text) {
                     if(text===undefined)return range(data,1,1,1048576,16384);
@@ -200,5 +214,5 @@ export function pilotWorkbook() {
             async sync() { check(); state.syncs++; await state.hook(state.syncs); for (const fn of queue.splice(0)) fn(); } };
         try { return await callback(context); } finally { alive = false; }
     } } };
-    return { scope, state, sheets, cells, fonts, fills, borders, formats, images, charts };
+    return { scope, state, sheets, cells, fonts, fills, borders, formats, images, charts, notes };
 }

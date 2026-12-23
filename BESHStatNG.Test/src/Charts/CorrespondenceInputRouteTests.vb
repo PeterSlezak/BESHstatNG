@@ -16,7 +16,7 @@ Imports InteropExcel = Microsoft.Office.Interop.Excel
 <TestClass><DoNotParallelize>
 Public Class CorrespondenceInputRouteTests
     <TestMethod>
-    Public Sub CompiledShippingRunCaUsesTestedPreparationAndBothCapturedOutputBranches()
+    Public Sub CompiledShippingRunCaUsesTestedPreparationAndSharedDrawingPlan()
         Dim reader = GetType(MultivariateChartAdapterTests).GetMethod("Calls", BindingFlags.NonPublic Or BindingFlags.Static)
         Dim shipping = GetType(Ui0OneRefeditMulticol).GetMethod("RunCA", BindingFlags.NonPublic Or BindingFlags.Instance)
         Dim calls = DirectCast(reader.Invoke(Nothing, New Object() {shipping}), List(Of MethodBase))
@@ -24,8 +24,13 @@ Public Class CorrespondenceInputRouteTests
         Assert.AreEqual(1, calls.Where(Function(m) m.Name = "SimpleCa").Count())
         Assert.AreEqual(1, calls.Where(Function(m) m.Name = "CaReport").Count())
         Assert.AreEqual(1, calls.Where(Function(m) m.Name = "AppendCorrespondenceChartWarnings").Count())
-        Assert.AreEqual(2, calls.Where(Function(m) m.Name = "RenderCaAvailable").Count())
-        Assert.IsFalse(calls.Any(Function(m) m.DeclaringType Is GetType(graphics.CorrespondenceAnalysisPlotExcel)), "Both selection modes use the availability/ownership adapter, including New Workbook.")
+        Assert.AreEqual(1, calls.Where(Function(m) m.Name = "PlanCorrespondenceDrawings").Count())
+        Assert.AreEqual(1, calls.Where(Function(m) m.DeclaringType Is GetType(Ui0OneRefeditMulticol) AndAlso m.Name = "PublishReport").Count())
+        Dim capture = GetType(Ui0OneRefeditMulticol).GetMethod("CaptureReport", BindingFlags.NonPublic Or BindingFlags.Instance)
+        Dim publisher = DirectCast(reader.Invoke(Nothing, New Object() {capture}), List(Of MethodBase))
+        Assert.IsTrue(publisher.Any(Function(m) m.DeclaringType Is GetType(WorksheetReportSession) AndAlso m.Name = "Complete"))
+        Assert.IsFalse(calls.Any(Function(m) m.DeclaringType Is GetType(graphics.CorrespondenceAnalysisPlotExcel) OrElse
+            {"GetResultWriter", "CreateRefEditResultWriter", "AreaCheck"}.Contains(m.Name)), "The command describes drawings and delegates destination acquisition.")
     End Sub
 
     Friend Shared Function Counts(shape As Integer) As Integer(,)

@@ -1,6 +1,6 @@
 # Aalen–Johansen cumulative incidence
 
-The portable point estimator is accepted. Its Windows and Office tabular workflows are under software-owner review in 07.10. Curve rendering is scheduled separately for 10.04.
+The portable point estimator is accepted. The Windows and Office extension remains under software-owner review in 07.10. This candidate includes Windows editable CIF charts. The remaining cross-host chart work is tracked in 10.04.
 
 ## Run the analysis
 
@@ -10,6 +10,16 @@ The portable point estimator is accepted. Its Windows and Office tabular workflo
 Use one kind of status code throughout. Integer and text codes are distinct. Text is case-sensitive and embedded or leading spaces are significant. The status map includes every event cause and the censor. Add a row for a known cause that happens to be absent in this sample. Choosing a display subset keeps the other events in all risk sets. If a group is selected, each group gets its own descriptive estimate. Rejected results write no tables.
 
 Rediscover codes and confirm the roles after changing the status range, header choice or code type. The same number can mean a different event in another selection. Rediscovering the same compatible selection keeps confirmed roles and manually declared absent causes.
+
+Review [Cell limits](../global-settings.md#cell-limits) before computing or publishing. A retained input prefix can change the risk sets and Gray’s comparison. An output extract contains the original retained-cohort estimates at its written positions.
+
+Office presents an explicit reduced-input confirmation before calculation. The worker transfers the fitted report in bounded parts. If the analysis reports a worker timeout during calculation or result transfer, check the selection and run it again. A worksheet publication limit is shown separately.
+
+Choose **Gray’s test** with a group column to compare observed CIFs across independent groups. The test is unstratified with rho = 0 and reports one asymptotic chi-square test per displayed cause. The p-values are unadjusted across causes. Groups are used as supplied, and all competing causes remain in the risk process. A comparison can be unavailable if there is only one observed group, no target event or insufficient information for the score covariance.
+
+The numeric Gray p-values follow the global p-value display settings and highlighting threshold. If the **Input** cell limit cuts the worksheet selection, the curves and tests use the admitted complete records from the retained worksheet rows. An **Output truncated** extract can omit part or all of the tests or group counts. Increase Output to write the full report. See [Global Settings](../global-settings.md#cell-limits).
+
+In Windows, select **Observed CIF by group** to add an editable chart beside the output tables. Each curve starts at zero, includes vertical jumps at its observed cause times, and ends at the last follow-up in its group. The same option gives one pooled curve per displayed cause when no Group ID is selected. Office supports the tables and Gray comparisons.
 
 ## What the estimate means
 
@@ -57,6 +67,6 @@ After time 4 the risk set is empty and estimated event-free survival is 7/45. Th
 
 ## Output
 
-At each observed time the audit gives the group, risk set size, total failures, censors, survival before and after the block, and each requested cause's failures, incidence increment and right-continuous CIF. The initial state precedes the observation at time zero. Counts are integers and probabilities retain full precision. The summary and legends report units, sample sizes, status identities, labels and display order. Excluded rows report their worksheet rows and missing roles. Standard errors, covariance, confidence limits and tests are unsupported.
+At each observed time the audit gives the group, risk set size, total failures, censors, survival before and after the block, and each requested cause's failures, incidence increment and right-continuous CIF. The initial state precedes the observation at time zero. Counts are integers and probabilities retain full precision. The summary and legends report units, sample sizes, status identities, labels and display order. Excluded rows report their worksheet rows and missing roles. Curve standard errors, intervals and confidence bands are unavailable. [Gray’s K-sample test](https://doi.org/10.1214/aos/1176350951)
 
 The R example uses the multistate product integral, with the censor level first and `timefix = FALSE` to keep distinct binary64 times distinct. [R survival::Surv documentation](https://stat.ethz.ch/R-manual/R-devel/library/survival/html/Surv.html) · [R survival::survfit documentation](https://stat.ethz.ch/R-manual/R-devel/library/survival/html/survfit.formula.html)

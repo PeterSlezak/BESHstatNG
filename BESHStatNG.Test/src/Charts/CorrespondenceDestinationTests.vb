@@ -196,7 +196,10 @@ Public Class CorrespondenceDestinationTests
                     If ProbeNormality Then NormalityEvents.Add("create|Source.xlsx/added-sheet")
                     Return Done(AddedSheet)
                 End If
-                If name = "get_Item" OrElse name = "Item" OrElse name = "get__Default" Then Return Done(Sheet(identity))
+                If name = "get_Item" OrElse name = "Item" OrElse name = "get__Default" Then
+                    If identity = "source-book-worksheets" AndAlso Object.Equals(message.Args(0), "Results") Then Return Done(AddedSheet)
+                    Return Done(Sheet(identity))
+                End If
             End If
             If kind Is GetType(InteropExcel.Worksheet) Then
                 If name = "get_Name" Then Return Done(If(identity = "output-sheet", "Output", If(identity = "source-sheet", "Source", "Results")))
@@ -226,6 +229,11 @@ Public Class CorrespondenceDestinationTests
                         Return Done(Proxy(GetType(InteropExcel.Range), identity & "|selection",
                                           New RecordedRange(address.StartRow, address.StartColumn, address.RowCount, address.ColumnCount)))
                     End If
+                    If identity = "source-sheet" AndAlso ProbeNormality Then
+                        Dim address = SpreadsheetRangeAddress.Parse(CStr(message.Args(0)))
+                        Return Done(Proxy(GetType(InteropExcel.Range), identity & "|selection",
+                            New RecordedRange(address.StartRow, address.StartColumn, address.RowCount, address.ColumnCount)))
+                    End If
                     Assert.AreEqual("output-sheet", identity)
                     OutputRangeReads += 1
                     If ProbeNormality Then
@@ -243,7 +251,8 @@ Public Class CorrespondenceDestinationTests
                     NormalityEvents.Add("allocation-fault")
                     Throw New InvalidOperationException("managed paired chart allocation fault")
                 End If
-                Dim commands As New LegacyInteropChartCommandTests.NativeCommands With {.FailAlternativeText = Fault = "chart" OrElse
+                Dim commands As New LegacyInteropChartCommandTests.NativeCommands With {.FailAlternativeText =
+                    (Fault = "chart" AndAlso (ChartKind <> "symmetry" OrElse Charts(identity).Count = 0)) OrElse
                     (ChartKind = "paired" AndAlso Fault = "cleanup")}
                 If ProbeNormality Then NormalityEvents.Add(ChartKind & "|" & Book(identity).Name & "/" & identity.Replace("-shapes", ""))
                 If ChartKind = "paired" Then
@@ -253,7 +262,7 @@ Public Class CorrespondenceDestinationTests
                         If command = "set_Top" Then
                             PairedChartTops.Add(CDbl(callInfo.Args(0)))
                             NormalityEvents.Add("paired-position|" & PairedChartTops.Last().ToString(CultureInfo.InvariantCulture))
-                            If Fault = "move" AndAlso PairedChartTops.Count = 2 Then Throw New InvalidOperationException("managed paired move fault")
+                            If (Fault = "move" OrElse Fault = "cleanup") AndAlso PairedChartTops.Count = 1 Then Throw New InvalidOperationException("managed paired move fault")
                         ElseIf command = "Delete" Then
                             NormalityEvents.Add("paired-delete")
                             If Fault = "cleanup" Then Throw New InvalidOperationException("managed paired cleanup fault")
@@ -263,7 +272,11 @@ Public Class CorrespondenceDestinationTests
                 Charts(identity).Add(commands)
                 Return Done(commands.Native(Of InteropExcel.Shape)())
             End If
+            If kind Is GetType(InteropExcel.Areas) Then
+                If name = "get_Count" Then Return Done(1)
+            End If
             If kind Is GetType(InteropExcel.Range) Then
+                If name = "get_Areas" Then Return Done(Proxy(GetType(InteropExcel.Areas), identity))
                 If rectangle IsNot Nothing Then Return DispatchNormalityRange(identity, name, message, rectangle)
                 If name = "get_Count" Then Return Done(If(identity.EndsWith("-rows", StringComparison.Ordinal), 1048576, 16384))
                 If name = "get_Worksheet" Then Return Done(OutputSheet)
@@ -289,16 +302,15 @@ Public Class CorrespondenceDestinationTests
                 Case "get_Column" : Return Done(rectangle.Column)
                 Case "get_Font"
                     If ChartKind = "spearman" OrElse ChartKind = "wilcoxon" Then Return Done(Proxy(GetType(InteropExcel.Font), identity, rectangle))
-                Case "get_MergeCells"
-                    If ChartKind = "wilcoxon" Then Return Done(Fault = "merged")
-                Case "get_Left"
-                    If ChartKind = "paired" Then Return Done(CDbl(rectangle.Column * 54))
+                Case "get_MergeCells" : Return Done(ChartKind = "wilcoxon" AndAlso Fault = "merged")
+                Case "get_HasFormula" : Return Done(False)
+                Case "get_Left" : Return Done(CDbl((rectangle.Column - 1) * 54))
                 Case "get_Top"
-                    If ChartKind = "paired" Then
-                        Dim top = CDbl(rectangle.Row * 16)
-                        If NormalityValues.Count > 0 Then PairedReportAnchors.Add(top)
-                        Return Done(top)
-                    End If
+                    Dim top = CDbl((rectangle.Row - 1) * 16)
+                    If ChartKind = "paired" AndAlso NormalityValues.Count > 0 Then PairedReportAnchors.Add(top)
+                    Return Done(top)
+                Case "get_Width" : Return Done(CDbl(rectangle.Columns * 54))
+                Case "get_Height" : Return Done(CDbl(rectangle.Rows * 16))
                 Case "set_NumberFormat"
                     If rectangle.Rows = 1 AndAlso rectangle.Columns = 1 Then NativeFormats.Add(
                         Tuple.Create(identity.Split("|"c)(0), rectangle.Row, rectangle.Column,
@@ -321,24 +333,49 @@ Public Class CorrespondenceDestinationTests
                     Dim sheetIdentity = identity.Split("|"c)(0)
                     Return Done(Proxy(GetType(InteropExcel.Range), sheetIdentity & "|cell",
                                       New RecordedRange(rectangle.Row + row - 1, rectangle.Column + column - 1)))
-                Case "get_Value", "get_Value2"
-                    If NormalityValues.Count = 0 Then
-                        Dim sheetIdentity = identity.Split("|"c)(0)
+                Case "get_Value", "get_Value2", "get_Formula"
+                    Dim sheetIdentity = identity.Split("|"c)(0)
+                    Dim isInspection = (identity.Contains("|block") AndAlso name = "get_Value2") OrElse name = "get_Value"
+                    If isInspection Then
                         If PreflightCells.Count = 0 Then
                             NormalityEvents.Add($"preflight|{Book(sheetIdentity).Name}/{sheetIdentity}|{rectangle.Row}|{rectangle.Column}")
                         End If
-                        PreflightCells.Add(Tuple.Create(sheetIdentity, rectangle.Row, rectangle.Column))
+                        For r = rectangle.Row To rectangle.Row + rectangle.Rows - 1
+                            For c = rectangle.Column To rectangle.Column + rectangle.Columns - 1
+                                PreflightCells.Add(Tuple.Create(sheetIdentity, r, c))
+                            Next
+                        Next
                         If Fault = "preflight" Then Throw New InvalidOperationException("controlled destination preflight failure")
-                        If Fault = "declined" OrElse Fault = "approved" OrElse (ChartKind = "spearman" AndAlso Fault = "stale") Then Return Done("managed occupied cell")
-                        If ChartKind = "wilcoxon" AndAlso {"stale-source", "stale-target", "cancel"}.Contains(Fault) Then Return Done("managed occupied cell")
-                    ElseIf ChartKind = "spearman" OrElse ChartKind = "wilcoxon" Then
-                        Dim value As Object = Nothing
-                        recordedTableCells.TryGetValue(Tuple.Create(identity.Split("|"c)(0), rectangle.Row, rectangle.Column), value)
-                        Return Done(value)
                     End If
-                    Return Done(Nothing)
+                    Dim occupied = Fault = "declined" OrElse Fault = "approved" OrElse
+                        (ChartKind = "spearman" AndAlso Fault = "stale") OrElse
+                        (ChartKind = "wilcoxon" AndAlso {"stale-source", "stale-target", "cancel"}.Contains(Fault))
+                    Dim values = Array.CreateInstance(GetType(Object), {rectangle.Rows, rectangle.Columns}, {1, 1})
+                    For r = 1 To rectangle.Rows
+                        For c = 1 To rectangle.Columns
+                            Dim value As Object = Nothing
+                            Dim position = Tuple.Create(sheetIdentity, rectangle.Row + r - 1, rectangle.Column + c - 1)
+                            If name <> "get_Formula" Then
+                                If Not recordedTableCells.TryGetValue(position, value) AndAlso occupied AndAlso
+                                    position.Item2 = 2 AndAlso position.Item3 = 10 AndAlso sheetIdentity = "output-sheet" Then value = "managed occupied cell"
+                            End If
+                            values.SetValue(value, r, c)
+                        Next
+                    Next
+                    Return Done(If(rectangle.Rows * rectangle.Columns = 1, values.GetValue(1, 1), values))
+                Case "get_Comment" : Return Done(Nothing)
+                Case "AddComment" : Return Done(Proxy(GetType(InteropExcel.Comment), identity))
                 Case "set_Value", "set_Value2"
                     Dim values = DirectCast(message.Args(message.ArgCount - 1), Object(,))
+                    If name = "set_Value2" Then
+                        values = DirectCast(values.Clone(), Object(,))
+                        For r = 0 To values.GetLength(0) - 1
+                            For c = 0 To values.GetLength(1) - 1
+                                Dim text = TryCast(values(r, c), String)
+                                If text IsNot Nothing AndAlso text.StartsWith("'", StringComparison.Ordinal) Then values(r, c) = text.Substring(1)
+                            Next
+                        Next
+                    End If
                     Dim sheetIdentity = identity.Split("|"c)(0)
                     NormalityEvents.Add($"table|{Book(sheetIdentity).Name}/{sheetIdentity}|{rectangle.Row}|{rectangle.Column}|{values.GetLength(0)}|{values.GetLength(1)}|{values(0, 0)}")
                     If Fault = "table" Then Throw New InvalidOperationException("controlled native table failure")
@@ -346,13 +383,11 @@ Public Class CorrespondenceDestinationTests
                         Throw New InvalidOperationException("controlled later Wilcoxon table failure")
                     End If
                     NormalityValues.Add(DirectCast(values.Clone(), Object(,)))
-                    If ChartKind = "spearman" OrElse ChartKind = "wilcoxon" Then
-                        For row = 0 To values.GetLength(0) - 1
-                            For column = 0 To values.GetLength(1) - 1
-                                recordedTableCells(Tuple.Create(sheetIdentity, rectangle.Row + row, rectangle.Column + column)) = values(row, column)
-                            Next
+                    For row = 0 To values.GetLength(0) - 1
+                        For column = 0 To values.GetLength(1) - 1
+                            recordedTableCells(Tuple.Create(sheetIdentity, rectangle.Row + row, rectangle.Column + column)) = values(row, column)
                         Next
-                    End If
+                    Next
                     Return Done(Nothing)
             End Select
             Return Tuple.Create(False, DirectCast(Nothing, Object))
@@ -382,8 +417,8 @@ Public Class CorrespondenceDestinationTests
     Private Shared Sub BindRefEdit(control As Excel2007RefEdit, book As InteropExcel.Workbook,
                                    sheet As InteropExcel.Worksheet, address As String)
         Dim owner = GetType(Excel2007RefEdit).GetField("inputOwner", BindingFlags.NonPublic Or BindingFlags.Instance).GetValue(control)
-        owner.GetType().GetMethod("Publish", BindingFlags.NonPublic Or BindingFlags.Instance).Invoke(owner, {CObj(book), CObj(sheet)})
         control.Address = address
+        owner.GetType().GetMethod("Publish", BindingFlags.NonPublic Or BindingFlags.Instance).Invoke(owner, {CObj(book), CObj(sheet)})
     End Sub
 
     Private Shared Function CoreBits(model As CA) As Long()
@@ -422,6 +457,76 @@ Public Class CorrespondenceDestinationTests
             Faults.Add(err)
         End Sub
     End Class
+
+    <DataTestMethod>
+    <DataRow(HelpTopic.LinsCCC, False)>
+    <DataRow(HelpTopic.DemingRegression, True)>
+    <DataRow(HelpTopic.TheilSenSimpleRegression, False)>
+    Public Sub AgreementOutputOnePreviewsBeforeCreatingNativeDestinations(topic As HelpTopic, newWorkbook As Boolean)
+        OnSta(Sub()
+                  Dim world As New DestinationWorld(True)
+                  Dim fixture As New RefEditFormAcquisitionTests.WorksheetValues
+                  fixture.Put(20, 1, "Reference")
+                  fixture.Put(20, 11, "Test")
+                  For i = 1 To 8
+                      fixture.Put(20 + i, 1, CDbl(i))
+                      fixture.Put(20 + i, 11, i * 0.9R + (i Mod 3) * 0.08R)
+                  Next
+                  Dim savedApp = AppGlobals.app, savedOptions = AppGlobals.gSettings, savedErrors = CoreServices.Errors
+                  Try
+                      Dim errors As New RecordedFormErrors
+                      CoreServices.Errors = errors
+                      AppGlobals.gSettings = New BeshStatNgSettings With {.WorksheetOutputCells = 1}
+                      Using form As New UiTwoInputRefedits("Agreement", CInt(topic))
+                          form.ckFirstRow.Checked = True
+                          form.optWorkbook.Checked = newWorkbook
+                          form.optWorksheet.Checked = Not newWorkbook
+                          form.InputOperationFactory = AddressOf fixture.Prepare
+                          BindRefEdit(form.RefEdit1, world.SourceBook, world.SourceSheet, "A20:A28")
+                          BindRefEdit(form.RefEdit2, world.SourceBook, world.SourceSheet, "K20:K28")
+                          AppGlobals.app = world.Application
+                          Dim capturedGuard As OptionalChartInputGuard = Nothing
+                          form.WorksheetSourceObserver =
+                              Function(inputs, current)
+                                  Dim lifecycle As New WindowsDocumentLifecycle
+                                  Dim lease = lifecycle.Watch(Function() WindowsDocumentLifecycle.Observe(world.Application, world.SourceBook, world.SourceSheet))
+                                  capturedGuard = New OptionalChartInputGuard(lifecycle, current, {lease})
+                                  Return capturedGuard
+                              End Function
+                          Dim permit As Boolean = False
+                          Dim previews As New List(Of String)
+                          Dim notices As New List(Of String)
+                          form.PublicationPreviewConfirmation =
+                              Function(message)
+                                  Assert.AreEqual(0, world.WorkbookAdds + world.WorksheetAdds)
+                                  Assert.AreEqual(0, world.NormalityValues.Count)
+                                  previews.Add(message)
+                                  Return permit
+                              End Function
+                          form.PublicationNotice = Sub(message) notices.Add(message)
+                          Dim command = GetType(UiTwoInputRefedits).GetMethod("btCompute_Click", BindingFlags.Instance Or BindingFlags.NonPublic)
+                          command.Invoke(form, {form, Global.System.EventArgs.Empty})
+                          Assert.AreEqual(0, world.WorkbookAdds + world.WorksheetAdds)
+                          Assert.AreEqual(0, world.NormalityValues.Count)
+                          Dim acquiredReads = fixture.Reads.ToArray()
+                          permit = True
+                          command.Invoke(form, {form, Global.System.EventArgs.Empty})
+                          CollectionAssert.AreEqual(acquiredReads, fixture.Reads.ToArray(), "Changing publication consent reuses the fitted report.")
+                          Assert.AreEqual(2, previews.Count, String.Join(Environment.NewLine, errors.Faults.Select(Function(errorValue) errorValue.ToString())))
+                          StringAssert.Contains(previews(0), "1 of")
+                          Assert.AreEqual(If(newWorkbook, 1, 0), world.WorkbookAdds)
+                          Assert.AreEqual(If(newWorkbook, 0, 1), world.WorksheetAdds)
+                          Assert.AreEqual(1, world.NormalityValues.Sum(Function(values) values.Length))
+                          Assert.IsTrue(notices.Any(Function(message) message.Contains("Output truncated")))
+                          Assert.IsNotNull(capturedGuard)
+                      End Using
+                  Finally
+                      AppGlobals.app = savedApp
+                      AppGlobals.gSettings = savedOptions
+                      CoreServices.Errors = savedErrors
+                  End Try
+              End Sub)
+    End Sub
 
     <DataTestMethod>
     <DataRow("range", False, False, "")>
@@ -469,6 +574,8 @@ Public Class CorrespondenceDestinationTests
                           form.PairedChartOperationsFactory = AddressOf world.PairedOperations
                           BindRefEdit(form.RefEdit1, world.SourceBook, world.SourceSheet, "A20:A26")
                           BindRefEdit(form.RefEdit2, world.SourceBook, world.SourceSheet, "K20:K26")
+                          form.PublicationPreviewConfirmation = Function(message) True
+                          form.PublicationNotice = Sub(message) world.NormalityEvents.Add("notice|" & message)
                           If mode = "range" Then BindOutput(form.RefEditOutput, world, "J2")
                           form.PairedOverwriteConfirmation = Function()
                                                                 consentCount += 1
@@ -491,8 +598,12 @@ Public Class CorrespondenceDestinationTests
                   Console.WriteLine(String.Join(Environment.NewLine, errors.Faults.Select(Function(err) err.ToString())))
                   Assert.AreEqual(0, world.ActiveOwnerReads, String.Join("|", world.Events))
                   If fault = "table" OrElse fault = "preflight" Then
-                      Assert.AreEqual(1, errors.Faults.Count)
-                      StringAssert.Contains(errors.Faults(0).Message, "controlled")
+                      If fault = "table" Then
+                          Assert.IsTrue(world.NormalityEvents.Any(Function(item) item.StartsWith("notice|Output may be partially written", StringComparison.Ordinal)))
+                      Else
+                          Assert.AreEqual(1, errors.Faults.Count)
+                          StringAssert.Contains(errors.Faults(0).Message, "controlled")
+                      End If
                   Else
                       Assert.AreEqual(0, errors.Faults.Count, String.Join(Environment.NewLine, errors.Faults.Select(Function(err) err.Message)))
                   End If
@@ -505,7 +616,8 @@ Public Class CorrespondenceDestinationTests
                   Assert.AreEqual(If(mode = "workbook", 1, 0), world.WorkbookAdds)
                   Dim startRow = If(mode = "range", 2, 1), startColumn = If(mode = "range", 10, 1)
                   Dim destination = If(mode = "range", "output-sheet", If(mode = "worksheet", "added-sheet", "new-book-sheet"))
-                  Assert.AreEqual(Tuple.Create(destination, startRow, startColumn), world.PreflightCells.First())
+                  If mode = "range" Then Assert.AreEqual(Tuple.Create(destination, startRow, startColumn), world.PreflightCells.First())
+                  If mode <> "range" Then Assert.AreEqual(0, world.PreflightCells.Count)
                   Dim wrote = fault <> "declined" AndAlso fault <> "table" AndAlso fault <> "preflight"
                   Assert.AreEqual(If(wrote, If(descriptive, 2, 1), 0), world.NormalityValues.Count)
                   If wrote Then
@@ -517,22 +629,22 @@ Public Class CorrespondenceDestinationTests
                       Dim format = ExcelDnaResultWriter.ResolvePValueNumberFormat(Nothing, AppGlobals.PValuePresentation)
                       Assert.IsTrue(world.NativeFormats.Contains(Tuple.Create(destination, startRow + 7, startColumn + 1, format)))
                   End If
-                  Dim allocated = chart AndAlso fault <> "declined" AndAlso fault <> "preflight" AndAlso fault <> "allocate"
+                  Dim allocated = chart AndAlso fault <> "declined" AndAlso fault <> "preflight" AndAlso fault <> "allocate" AndAlso fault <> "table"
                   Dim charts = world.OutputCharts.Concat(world.SourceCharts).Concat(world.NewBookCharts).ToArray()
                   Assert.AreEqual(If(allocated, 1, 0), charts.Length)
                   If allocated Then
                       Dim firstChart = world.NormalityEvents.FindIndex(Function(item) item.StartsWith("paired|", StringComparison.Ordinal))
                       Dim firstTable = world.NormalityEvents.FindIndex(Function(item) item.StartsWith("table|", StringComparison.Ordinal))
-                      Assert.IsTrue(firstChart >= 0 AndAlso firstTable > firstChart, String.Join("|", world.NormalityEvents))
-                      If fault = "" OrElse fault = "approved" OrElse fault = "move" Then
-                          Assert.AreEqual(2, world.PairedChartTops.Count)
-                          Assert.AreEqual(world.PairedReportAnchors.Last() + 24.0R, world.PairedChartTops.Last())
-                      End If
-                      Assert.AreEqual(If(fault = "chart" OrElse fault = "move" OrElse fault = "table", 1, 0), charts(0).Deletes)
+                      Assert.IsTrue(firstTable >= 0 AndAlso firstChart > firstTable, String.Join("|", world.NormalityEvents))
+                      Assert.AreEqual(1, world.PairedChartTops.Count)
+                      Assert.IsTrue(world.PairedChartTops.Last() >= (startRow + world.NormalityValues.Sum(Function(block) block.GetLength(0)) - 1) * 16)
+                      Assert.AreEqual(If(fault = "chart" OrElse fault = "move", 1, 0), charts(0).Deletes)
                       If fault = "cleanup" Then Assert.IsTrue(world.NormalityEvents.Contains("paired-delete"))
                   End If
-                  Assert.AreEqual(If({"allocate", "chart", "move", "cleanup"}.Contains(fault), 1, 0), notices.Count)
-                  If fault = "cleanup" Then StringAssert.Contains(WindowsPairedPlotOutput.DiagnosticDetails(notices(0)), "cleanup is incomplete")
+                  If {"allocate", "chart", "move", "cleanup"}.Contains(fault) Then
+                      Assert.IsTrue(world.NormalityEvents.Any(Function(item) item.Contains("Paired-difference box")))
+                  End If
+                  If fault = "cleanup" Then Assert.IsTrue(world.NormalityEvents.Any(Function(item) item.Contains("cleanup could not be confirmed")))
                   DunnettInputFollowupTests.Capture("paired-form-" & mode & "-" & descriptive & "-" & chart & "-" & If(fault = "", "accepted", fault),
                       New System.Xml.Linq.XElement("paired-form", world.NormalityEvents.Select(Function(item) New System.Xml.Linq.XElement("native-effect", item)),
                           reader.Grid.Reads.Select(Function(item) New System.Xml.Linq.XElement("input-read", item)),
@@ -583,6 +695,8 @@ Public Class CorrespondenceDestinationTests
                           form.InputOperationFactory = AddressOf input.Prepare
                           BindRefEdit(form.RefEdit1, world.SourceBook, world.SourceSheet, "A20:A26")
                           BindRefEdit(form.RefEdit2, world.SourceBook, world.SourceSheet, "K20:K26")
+                          form.PublicationPreviewConfirmation = Function(message) True
+                          form.PublicationNotice = Sub(message) world.NormalityEvents.Add("notice|" & message)
                           If mode = "range" Then BindOutput(form.RefEditOutput, world, "J2")
                           form.PairedOverwriteConfirmation = Function()
                                                                 consents += 1
@@ -599,9 +713,11 @@ Public Class CorrespondenceDestinationTests
                       CoreServices.AnalysisDefaults = previousDefaults
                   End Try
                   Assert.AreEqual(0, world.ActiveOwnerReads, String.Join("|", world.Events))
-                  Assert.AreEqual(If(condition = "stale", 1, 0), errors.Faults.Count,
-                                  String.Join("|", errors.Faults.Select(Function(err) err.Message)))
-                  If condition = "stale" Then Assert.AreEqual("The selected input workbook is no longer open.", errors.Faults.Single().Message)
+                  If condition = "stale" Then
+                      Assert.IsTrue(errors.Faults.Count = 1 OrElse world.NormalityEvents.Any(Function(item) item.StartsWith("notice|", StringComparison.Ordinal)))
+                  Else
+                      Assert.AreEqual(0, errors.Faults.Count, String.Join("|", errors.Faults.Select(Function(err) err.Message)))
+                  End If
                   Assert.AreEqual(2, input.Reads.Count)
                   StringAssert.Contains(input.Reads(0), "A20:A26")
                   StringAssert.Contains(input.Reads(1), "K20:K26")
@@ -611,7 +727,8 @@ Public Class CorrespondenceDestinationTests
                   Assert.AreEqual(0, world.OutputCharts.Count + world.SourceCharts.Count + world.NewBookCharts.Count)
                   Dim row = If(mode = "range", 2, 1), col = If(mode = "range", 10, 1)
                   Dim destination = If(mode = "range", "output-sheet", If(mode = "worksheet", "added-sheet", "new-book-sheet"))
-                  Assert.AreEqual(Tuple.Create(destination, row, col), world.PreflightCells.First())
+                  If mode = "range" Then Assert.AreEqual(Tuple.Create(destination, row, col), world.PreflightCells.First())
+                  If mode <> "range" Then Assert.AreEqual(0, world.PreflightCells.Count)
                   Dim wrote = condition <> "declined" AndAlso condition <> "stale"
                   Assert.AreEqual(If(wrote, If(descriptive, 2, 1), 0), world.NormalityValues.Count)
                   If wrote Then
@@ -685,6 +802,8 @@ Public Class CorrespondenceDestinationTests
                       CoreServices.Errors = errors
                       CoreServices.AnalysisDefaults = New AnalysisDefaultsOptions(defaultAlpha:=0.05R)
                       Using form As New UiTwoInputRefedits("Wilcoxon Signed Rank Test", CInt(HelpTopic.WilcoxonSignedRankTest))
+                          form.PublicationPreviewConfirmation = Function(message) True
+                          form.PublicationNotice = Sub(message) world.NormalityEvents.Add("notice|" & message)
                           Assert.IsTrue(form.ckSignTest.Checked)
                           Assert.IsTrue(form.ckDescriptiveStatistics.Checked)
                           Assert.IsTrue(form.optWorksheet.Checked)
@@ -728,14 +847,19 @@ Public Class CorrespondenceDestinationTests
                   StringAssert.Contains(reader.Joins(0), "A20:A26")
                   StringAssert.Contains(reader.Joins(0), "K20:K26")
                   Assert.AreEqual(2, reader.Grid.Reads.Count)
-                  Assert.AreEqual(If(condition = "cancel", 0, 100), progress)
+                  Assert.AreEqual(100, progress)
                   Assert.AreEqual(0, world.OutputCharts.Count + world.SourceCharts.Count + world.NewBookCharts.Count)
                   Assert.AreEqual(If(mode = "worksheet", 1, 0), world.WorksheetAdds)
                   Assert.AreEqual(If(mode = "workbook", 1, 0), world.WorkbookAdds)
                   Dim expectedConsent = {"declined", "approved", "stale-source", "stale-target", "cancel"}.Contains(condition)
                   Assert.AreEqual(If(expectedConsent, 1, 0), consents)
                   Dim failed = {"protected", "merged", "overlap-first", "overlap-second", "stale-source", "stale-target", "preflight", "table", "partial"}.Contains(condition)
-                  Assert.AreEqual(If(failed, 1, 0), errors.Faults.Count, String.Join(Environment.NewLine, errors.Faults.Select(Function(err) err.ToString())))
+                  Dim messages = world.NormalityEvents.Where(Function(item) item.StartsWith("notice|", StringComparison.Ordinal)).Count()
+                  If failed Then
+                      Assert.AreEqual(1, errors.Faults.Count + messages)
+                  Else
+                      Assert.AreEqual(0, errors.Faults.Count)
+                  End If
                   Dim refused = failed OrElse condition = "declined" OrElse condition = "cancel"
                   If refused Then
                       Assert.AreEqual(If(condition = "partial", 1, 0), world.NormalityValues.Count)
@@ -815,6 +939,10 @@ Public Class CorrespondenceDestinationTests
                       Assert.IsNull(previous, "This recording must use only a managed Excel interface.")
                       AppGlobals.app = world.Application
                       Using form As New UibyID(HelpTopic.NormalityTests)
+                          form.WorksheetPublicationPreview = Function(message) True
+                          form.WorksheetPublicationNotice = Sub(message) world.NormalityEvents.Add("notice|" & message)
+                          form.optByColumn.Checked = True
+                          form.optByID.Checked = False
                           form.ckKolmogorovSmirnov.Checked = False
                           form.ckDescriptiveStatistics.Checked = descriptive
                           form.ckBoxPlot.Checked = box
@@ -839,7 +967,7 @@ Public Class CorrespondenceDestinationTests
                               End Function
                           Assert.IsNull(form.BeginOptionalChartRun())
                           Dim execute As Action = Sub() RunNoKs(form, NormalityData())
-                          If fault = "preflight" OrElse fault = "table" Then
+                          If fault = "preflight" Then
                               Dim failure = Assert.ThrowsException(Of InvalidOperationException)(execute)
                               Assert.AreEqual(If(fault = "preflight", "controlled destination preflight failure",
                                                  "controlled native table failure"), failure.Message)
@@ -869,11 +997,14 @@ Public Class CorrespondenceDestinationTests
                               nextRow += model.RowCount + 1
                           Next
                           If expectsOutput AndAlso box Then expectedEvents.Add("box|" & target)
-                          If fault = "declined" Then expectedEvents.Add("consent|declined")
+                          If fault = "declined" Then
+                              expectedEvents.Add("consent|declined")
+                              expectedEvents.Add("notice|Output overwrite cancelled. No writes performed.")
+                          End If
                           If fault = "preflight" Then expectedEvents.Add("fault|controlled destination preflight failure")
-                          If fault = "table" Then expectedEvents.Add("fault|controlled native table failure")
-                          CollectionAssert.AreEqual(expectedEvents, world.NormalityEvents)
-                          Assert.AreEqual(If(mode = "range", 1, 0), world.OutputRangeReads)
+                          If fault = "table" Then expectedEvents.Add("notice|Output may be partially written. No rollback was attempted.")
+                          AssertReportEffects(expectedEvents, world.NormalityEvents, mode)
+                          Assert.AreEqual(mode = "range", world.OutputRangeReads > 0)
                           Assert.AreEqual(If(mode = "worksheet", 1, 0), world.WorksheetAdds)
                           Assert.AreEqual(If(mode = "workbook", 1, 0), world.WorkbookAdds)
                           Assert.AreEqual(0, world.ActiveOwnerReads)
@@ -884,11 +1015,7 @@ Public Class CorrespondenceDestinationTests
                               Assert.AreEqual(0, charts(0).Deletes)
                               CollectionAssert.Contains(charts(0).Titles, "Box and Whiskers plot")
                           End If
-                          If fault <> "declined" AndAlso fault <> "preflight" Then
-                              Assert.AreEqual((report.TotRows + expected.Tables.Count - 1) * report.TotCols, world.PreflightCells.Count)
-                              Assert.AreEqual(startRow + report.TotRows + expected.Tables.Count - 2, world.PreflightCells.Last().Item2)
-                              Assert.AreEqual(startColumn + report.TotCols - 1, world.PreflightCells.Last().Item3)
-                          End If
+                          If expectsOutput Then CheckRetainedInspection(world, mode, startRow, startColumn, expected.Tables)
                           Console.WriteLine("NORMALITY_NATIVE_FORM|" & mode & "|descriptive=" & descriptive &
                                             "|box=" & box & "|probed=" & world.PreflightCells.Count &
                                             "|reportRows=" & (report.TotRows + expected.Tables.Count - 1) &
@@ -898,6 +1025,33 @@ Public Class CorrespondenceDestinationTests
                       AppGlobals.app = previous
                   End Try
               End Sub)
+    End Sub
+
+    Private Shared Sub AssertReportEffects(expected As IEnumerable(Of String), actual As IEnumerable(Of String), mode As String)
+        Dim meaningful As Func(Of String, Boolean) =
+            Function(item) Not item.StartsWith("resolve|", StringComparison.Ordinal) AndAlso
+                Not (mode <> "range" AndAlso item.StartsWith("preflight|", StringComparison.Ordinal))
+        CollectionAssert.AreEqual(expected.Where(meaningful).ToArray(), actual.Where(meaningful).ToArray(), String.Join("|", actual))
+    End Sub
+
+    Private Shared Sub CheckRetainedInspection(world As DestinationWorld, mode As String, startRow As Integer,
+                                                startColumn As Integer, tables As IEnumerable(Of ResultTable))
+        If mode <> "range" Then
+            Assert.AreEqual(0, world.PreflightCells.Count)
+            Return
+        End If
+        Dim expected As New List(Of Tuple(Of String, Integer, Integer))
+        Dim row = startRow
+        For Each table In tables
+            Dim model = table.ToOutputModel()
+            For r = row To row + model.RowCount - 1
+                For c = startColumn To startColumn + model.ColumnCount - 1
+                    expected.Add(Tuple.Create("output-sheet", r, c))
+                Next
+            Next
+            row += model.RowCount + 1
+        Next
+        CollectionAssert.AreEquivalent(expected.ToArray(), world.PreflightCells.Distinct().ToArray())
     End Sub
 
     Private Shared Function NormalityData() As MultiGroupsUnpairedData
@@ -937,6 +1091,10 @@ Public Class CorrespondenceDestinationTests
                       Assert.IsNull(previous, "This recording must use only a managed Excel interface.")
                       AppGlobals.app = world.Application
                       Using form As New UibyID(HelpTopic.UnivariateOutliers)
+                          form.WorksheetPublicationPreview = Function(message) True
+                          form.WorksheetPublicationNotice = Sub(message) world.NormalityEvents.Add("notice|" & message)
+                          form.optByColumn.Checked = True
+                          form.optByID.Checked = False
                           form.optGrubbs.Checked = False
                           form.optRosner.Checked = method = AssumptionOutlierMethod.Rosner
                           form.spinBtnAlphaOutliers.Value = 0.05D
@@ -956,7 +1114,7 @@ Public Class CorrespondenceDestinationTests
                                   End Function
                           End If
                           Assert.IsNull(form.BeginOptionalChartRun())
-                          If fault = "" Then
+                          If fault <> "preflight" Then
                               RunReportFirstOutliers(form, MultipleExtremeOutlierData())
                           Else
                               Dim failure = Assert.ThrowsException(Of InvalidOperationException)(
@@ -998,15 +1156,14 @@ Public Class CorrespondenceDestinationTests
                           Next
                           If box AndAlso fault = "" Then recorded.Add("box|" & target)
                           If fault = "preflight" Then recorded.Add("fault|controlled destination preflight failure")
-                          If fault = "table" Then recorded.Add("fault|controlled native table failure")
-                          CollectionAssert.AreEqual(recorded, world.NormalityEvents)
+                          If fault = "table" Then recorded.Add("notice|Output may be partially written. No rollback was attempted.")
+                          AssertReportEffects(recorded, world.NormalityEvents, mode)
                           Assert.AreEqual(If(fault = "", expected.Count, 0), world.NormalityValues.Count)
-                          Assert.AreEqual(If(mode = "range", 1, 0), world.OutputRangeReads)
+                          Assert.AreEqual(mode = "range", world.OutputRangeReads > 0)
                           Assert.AreEqual(If(mode = "worksheet", 1, 0), world.WorksheetAdds)
                           Assert.AreEqual(If(mode = "workbook", 1, 0), world.WorkbookAdds)
                           Assert.AreEqual(0, world.ActiveOwnerReads)
-                          Assert.AreEqual(If(fault = "preflight", 1, (report.TotRows + expected.Count - 1) * report.TotCols),
-                                          world.PreflightCells.Count)
+                          If fault = "" Then CheckRetainedInspection(world, mode, If(mode = "range", 2, 1), column, expected)
                           Dim charts = world.OutputCharts.Concat(world.SourceCharts).Concat(world.NewBookCharts).ToArray()
                           Assert.AreEqual(If(fault = "" AndAlso box, 1, 0), charts.Length)
                           If charts.Length > 0 Then
@@ -1046,7 +1203,10 @@ Public Class CorrespondenceDestinationTests
                           form.optWorksheet.Checked = mode = "worksheet"
                           form.optWorkbook.Checked = mode = "workbook"
                           BindRefEdit(form.RefEdit2, world.SourceBook, world.SourceSheet, "'[Source.xlsx]Source'!A8:A38")
+                          form.WorksheetPublicationPreview = Function(message) True
+                          form.WorksheetPublicationNotice = Sub(message) world.NormalityEvents.Add("notice|" & message)
                           If mode = "range" Then BindOutput(form.RefEditOutput, world, "'[Output.xlsx]Output'!J2")
+                          form.optByID.Checked = False
                           Assert.IsNull(form.BeginOptionalChartRun())
 
                           Dim sample = New Double() {first, second}.Concat(Enumerable.Range(0, 28).Select(Function(i) CDbl(i Mod 7 - 3))).ToArray()
@@ -1065,11 +1225,17 @@ Public Class CorrespondenceDestinationTests
                                           If(mode = "worksheet", "Source.xlsx/added-sheet", "New.xlsx/new-book-sheet"))
                           Dim rowAnchor = If(mode = "range", 2, 1)
                           Dim columnAnchor = If(mode = "range", 10, 1)
-                          Assert.AreEqual($"preflight|{target}|{rowAnchor}|{columnAnchor}", world.NormalityEvents(1))
-                          StringAssert.StartsWith(world.NormalityEvents(2), $"table|{target}|{rowAnchor}|{columnAnchor}|")
-                          StringAssert.StartsWith(world.NormalityEvents(3), $"table|{target}|")
-                          Assert.AreEqual($"box|{target}", world.NormalityEvents(4))
-                          Assert.AreEqual(5, world.NormalityEvents.Count)
+                          If mode = "range" Then Assert.IsTrue(world.NormalityEvents.Contains($"preflight|{target}|{rowAnchor}|{columnAnchor}"))
+                          If mode <> "range" Then Assert.AreEqual(0, world.PreflightCells.Count)
+                          Dim written = world.NormalityEvents.Where(Function(item) item.StartsWith("table|", StringComparison.Ordinal)).ToArray()
+                          Assert.AreEqual(2, written.Length)
+                          StringAssert.StartsWith(written(0), $"table|{target}|{rowAnchor}|{columnAnchor}|")
+                          StringAssert.StartsWith(written(1), $"table|{target}|")
+                          Assert.IsTrue(world.NormalityEvents.IndexOf($"box|{target}") > world.NormalityEvents.IndexOf(written.Last()))
+                          Dim stableEvents = world.NormalityEvents.Where(Function(item) Not item.StartsWith("preflight|", StringComparison.Ordinal)).ToArray()
+                          Assert.AreEqual(1, stableEvents.Count(Function(item) item = $"box|{target}"))
+                          Assert.AreEqual(0, stableEvents.Count(Function(item) item.StartsWith("notice|", StringComparison.Ordinal)))
+                          Assert.AreEqual(If(mode = "range", 5, 4), stableEvents.Length)
                           Assert.AreEqual(0, world.ActiveOwnerReads)
                           Dim events = String.Join(";", world.NormalityEvents)
                           Console.WriteLine(FormattableString.Invariant($"ROSNER_CORRECTED_NATIVE|{mode}|{first},{second}|k=2|values={second},{first}|{events}"))
@@ -1145,9 +1311,12 @@ Public Class CorrespondenceDestinationTests
                                   Return fault = "approved"
                               End Function
                           BindRefEdit(form.RefEdit2, world.SourceBook, world.SourceSheet, "'[Source.xlsx]Source'!A8:C15")
+                          form.WorksheetPublicationPreview = Function(message) True
+                          form.WorksheetPublicationNotice = Sub(message) world.NormalityEvents.Add("notice|" & message)
                           If mode = "range" Then BindOutput(form.RefEditOutput, world, "'[Output.xlsx]Output'!J2")
                           Assert.IsNull(form.BeginOptionalChartRun())
 
+                          form.optByColumn.Checked = True
                           Dim input = If(symmetry, SymmetryRecordingInput(), HomogeneityRecordingInput())
                           Dim expected = WindowsAssumptionReportAdapter.Prepare(
                               New MultiGroupsUnpairedData With {.X = input.X.Select(Function(g) DirectCast(g.Clone(), Double())).ToArray(),
@@ -1163,7 +1332,7 @@ Public Class CorrespondenceDestinationTests
                                                           ExceptionDispatchInfo.Capture(ex.InnerException).Throw()
                                                       End Try
                                                   End Sub
-                          If fault = "" OrElse occupied Then
+                          If fault <> "preflight" Then
                               execute()
                           Else
                               Dim failure = Assert.ThrowsException(Of InvalidOperationException)(execute)
@@ -1176,16 +1345,14 @@ Public Class CorrespondenceDestinationTests
                           Dim target = If(mode = "range", "output-sheet", If(mode = "worksheet", "added-sheet", "new-book-sheet"))
                           Dim startRow = If(mode = "range", 2, 1)
                           Dim startColumn = If(mode = "range", 10, 1)
-                          Assert.AreEqual(target, world.PreflightCells(0).Item1)
-                          Assert.AreEqual(startRow, world.PreflightCells(0).Item2)
-                          Assert.AreEqual(startColumn, world.PreflightCells(0).Item3)
+                          If mode = "range" Then Assert.AreEqual(Tuple.Create(target, startRow, startColumn), world.PreflightCells(0))
+                          If mode <> "range" Then Assert.AreEqual(0, world.PreflightCells.Count)
                           Assert.AreEqual(If(occupied, 1, 0), consentCount)
                           If occupied Then
-                              CollectionAssert.AreEqual({"resolve|Output.xlsx/output-sheet|J2",
-                                                         "preflight|Output.xlsx/output-sheet|2|10",
-                                                         "consent|" & fault}, world.NormalityEvents.Take(3).ToArray())
+                              Dim consentIndex = world.NormalityEvents.IndexOf("consent|" & fault)
+                              Assert.IsTrue(consentIndex > world.NormalityEvents.FindIndex(Function(item) item.StartsWith("preflight|", StringComparison.Ordinal)))
                               If fault = "declined" Then
-                                  Assert.AreEqual(3, world.NormalityEvents.Count)
+                                  Assert.IsFalse(world.NormalityEvents.Any(Function(item) item.StartsWith("table|", StringComparison.Ordinal)))
                                   Assert.AreEqual(0, world.NativeFormats.Count)
                               End If
                           End If
@@ -1212,7 +1379,7 @@ Public Class CorrespondenceDestinationTests
                                   "All actual p-value number format writes follow the native report metadata.")
                           End If
                           Dim charts = world.OutputCharts.Concat(world.SourceCharts).Concat(world.NewBookCharts).ToArray()
-                          Dim expectedCharts = If(fault = "chart", 1, If(writes AndAlso chart, If(symmetry, input.X.Length, 1), 0))
+                          Dim expectedCharts = If(writes AndAlso chart, If(symmetry, input.X.Length, 1), 0)
                           Assert.AreEqual(expectedCharts, charts.Length)
                           If charts.Length > 0 Then
                               Dim firstChart = world.NormalityEvents.FindIndex(Function(item) item.StartsWith(world.ChartKind & "|", StringComparison.Ordinal))

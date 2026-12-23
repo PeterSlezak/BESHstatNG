@@ -2,6 +2,7 @@ using global::BESHStatNG.Core;
 using BESHStat.OfficeAddin.Infrastructure;
 using BESHStat.OfficeAddin.Services;
 using BESHStatNG.Excel.Common;
+using BESHStatNG.Core.AppInfrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -12,6 +13,123 @@ namespace BESHStat.OfficeAddin.Tests;
 [TestClass]
 public sealed class WorkbookAdapterTests
 {
+    [DataTestMethod]
+    [DataRow(false, false, false)] [DataRow(false, true, false)]
+    [DataRow(false, false, true)] [DataRow(false, true, true)]
+    [DataRow(true, false, false)] [DataRow(true, true, false)]
+    [DataRow(true, false, true)] [DataRow(true, true, true)]
+    public async Task BudgetedRectangleFeedsBothCompiledTypedRegistrations(bool gee, bool inputBinding, bool outputBinding)
+    {
+        int width = gee ? 4 : 2;
+        const int rows = 33;
+        string last = gee ? "D" : "B";
+        long requested = rows * width;
+        long input = inputBinding ? 24 * width + 1 : requested;
+        long? output = outputBinding ? 13 : null;
+        var storage = new OfficePreferenceTests.Storage();
+        using (var saving = new OfficePreferenceSession(new OfficePreferenceStore(storage)))
+        {
+            var settings = PreferenceSnapshot.Normalize(new PreferenceData {
+                WorksheetInputCells = input.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                WorksheetOutputCells = output?.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            }).Snapshot;
+            Assert.IsTrue(await saving.SaveAsync(settings));
+        }
+        using var preferences = new OfficePreferenceSession(new OfficePreferenceStore(storage));
+        await preferences.InitializeAsync();
+        Assert.AreEqual(input, preferences.Effective.WorksheetInputCells);
+        Assert.AreEqual(output, preferences.Effective.WorksheetOutputCells);
+
+        static double X(int i) => (i / 4 % 17) / 8d + (i % 4) / 4d;
+        static double Y(int i) => 2 + .6 * X(i) + Math.Sin((i + 1) * .73);
+        var names = gee ? new[] { "Y", "X", "Subject", "Visit" } : ["A", "B"];
+        var transport = new Transport
+        {
+            ReadReference = reference => (new RangeMetadata {
+                WorksheetId = reference.WorksheetId, WorksheetName = reference.WorksheetName, Address = reference.Address,
+                StartRow = reference.StartRow, StartColumn = reference.StartColumn,
+                RowCount = reference.RowCount, ColumnCount = reference.ColumnCount
+            }, Enumerable.Range(reference.StartRow, reference.RowCount).Select(row =>
+                Enumerable.Range(reference.StartColumn, reference.ColumnCount).Select(column => row == 1
+                    ? new CellReply { Kind = SpreadsheetCellKind.Text, TextValue = names[column - 1], NumberFormat = "General", NativeErrorCode = "" }
+                    : new CellReply { Kind = SpreadsheetCellKind.Number, NumberFormat = "General", TextValue = "", NativeErrorCode = "",
+                        NumberValue = gee ? column switch { 1 => Y(row - 2), 2 => X(row - 2), 3 => (row - 2) / 4, _ => (row - 2) % 4 }
+                            : (row - 1) * column }).ToList()).ToList())
+        };
+        await using var adapter = new WorkbookAdapter(new Ready(), transport);
+        var selection = SpreadsheetRangeReference.FromAddress($"A1:{last}{rows}", "Synthetic");
+        selection.WorksheetId = "synthetic";
+        var read = await adapter.ReadWorksheetPrefixAsync(selection, new WorksheetCellPrefix(rows, width,
+            preferences.Effective.WorksheetInputCells), default);
+        Assert.AreEqual("workbook.ok", read.Code);
+        Assert.AreEqual(input, (long)transport.PayloadCells);
+        CollectionAssert.AreEqual(inputBinding ? new[] { $"A1:{last}24", "A25:A25" } : [$"A1:{last}{rows}"],
+            transport.Addresses.ToArray());
+        var snapshot = read.Value!;
+        int admitted = inputBinding ? 23 : 32;
+        Assert.AreEqual(admitted + 1, snapshot.RowCount);
+        string id = gee ? AnalysisIds.Gee : AnalysisIds.DescriptiveStatistics;
+        SpreadsheetAnalysisInput prepared;
+        SpreadsheetAnalysisOptions options;
+        if (gee)
+        {
+            var settings = new GeeAnalysisOptions(family: RegressionFamily.Gaussian, link: RegressionLink.Identity,
+                clusterColumn: 2, visitColumn: 3);
+            options = settings;
+            var result = GeeApplicationService.Prepare(snapshot, new SpreadsheetModelParseOptions {
+                PredictorColumnIndices = [1]
+            }, settings);
+            Assert.IsTrue(result.Success);
+            prepared = result.Data;
+        }
+        else
+        {
+            options = new DescriptiveStatisticsAnalysisOptions();
+            prepared = GroupedNumericRangeParser.Parse(snapshot);
+        }
+
+        foreach (var registration in new SpreadsheetAnalysisInput[] { snapshot, prepared })
+        {
+            var result = SharedAnalysisApplicationService.RunDocument(id, registration, options);
+            Assert.AreEqual(0, result.Faults.Count);
+            var document = OutputDocument.FromPreparedAnalysis(result);
+            if (gee)
+            {
+                var cohort = Enumerable.Range(0, admitted).ToArray();
+                double meanX = cohort.Average(X), meanY = cohort.Average(Y);
+                double beta = cohort.Sum(i => (X(i) - meanX) * (Y(i) - meanY)) /
+                    cohort.Sum(i => Math.Pow(X(i) - meanX, 2));
+                var table = document.Artifacts.OfType<OutputTableArtifact>().Single(t => t.Id == "table-gee-coefficients").Model;
+                var intercept = table.TitleRows + table.HeaderTopRows;
+                Assert.AreEqual(meanY - beta * meanX, Convert.ToDouble(table.Values[intercept, 1]), 2e-10);
+                Assert.AreEqual(beta, Convert.ToDouble(table.Values[intercept + 1, 1]), 2e-10);
+            }
+            else
+            {
+                var table = document.Artifacts.OfType<OutputTableArtifact>().First().Model;
+                var mean = Enumerable.Range(0, table.RowCount).Single(r => Equals(table.Values[r, 0], "Mean"));
+                Assert.AreEqual((admitted + 1) / 2d, Convert.ToDouble(table.Values[mean, 1]), 1e-12);
+            }
+            var target = new SpreadsheetOutputTarget { Destination = SpreadsheetOutputDestination.CurrentWorksheet };
+            var prefix = WorksheetOutputPrefix.Create(document, target, preferences.Effective.WorksheetOutputCells);
+            var styles = OutputSemanticPlanner.Create(prefix.Document, null, .05);
+            var plan = OfficeOutputPlanAdapter.PrepareWorksheetPrefix(prefix, styles, allowPortableErrors: !gee);
+            var complete = document.Artifacts.OfType<OutputTableArtifact>().Sum(table => table.RowCount * table.ColumnCount);
+            Assert.AreEqual(outputBinding ? 13 : complete, plan.Tables.Sum(table => table.Cells.Count));
+            transport.WriteReply = new() { State = OutputWriteState.Completed, Code = WriteCodes.Completed,
+                MutationMayHaveOccurred = true, ConfirmedWrittenIds = plan.Tables.Select(t => t.ArtifactId).ToList() };
+            var intent = new WriteIntent("typed-prefix", "typed-target", target,
+                plan.Tables.Select(table => new WriteRegion(table.ArtifactId, table.Bounds)),
+                workbookIdentity: "synthetic-workbook", worksheetIdentity: "output");
+            Assert.AreEqual(OutputWriteState.Completed, (await adapter.WriteAsync(plan, intent)).State);
+            Console.WriteLine(JsonSerializer.Serialize(new { method = id, registration = registration.GetType().Name,
+                input, inputBinding, outputBinding, admitted, addresses = transport.Addresses,
+                complete, projected = plan.Tables.Sum(table => table.Cells.Count) }, Wire));
+        }
+        Assert.AreEqual(2, transport.Writes);
+        Assert.AreEqual(input, (long)transport.PayloadCells);
+    }
+
     [TestMethod]
     public async Task WorksheetDiscoveryUsesTypedTransportAndOwnerFilteredRedactedCallbacks()
     {
@@ -137,6 +255,215 @@ public sealed class WorkbookAdapterTests
         Assert.AreEqual(8L, result.Value!.CellCount);
         Assert.AreEqual(0, transport.Tiles);
     }
+
+    [DataTestMethod]
+    [DataRow(7, 23, 5, "A1:D5,A6:C6")]
+    [DataRow(7, 24, 6, "A1:D6")]
+    [DataRow(7, 28, 7, "A1:D7")]
+    [DataRow(2600, 10005, 2501, "A1:D2500,A2501:D2501,A2502:A2502")]
+    public async Task CellPrefixReadsOnlyPlannedAddressesAndDropsThePartialRecord(int rows, int limit, int complete, string addresses)
+    {
+        var fake = new Transport
+        {
+            ReadReference = reference => (new RangeMetadata
+            {
+                WorksheetId = reference.WorksheetId, WorksheetName = reference.WorksheetName, Address = reference.Address,
+                StartRow = reference.StartRow, StartColumn = reference.StartColumn,
+                RowCount = reference.RowCount, ColumnCount = reference.ColumnCount
+            },
+            Enumerable.Range(reference.StartRow, reference.RowCount).Select(row =>
+                Enumerable.Range(reference.StartColumn, reference.ColumnCount).Select(column => new CellReply
+                {
+                    Kind = SpreadsheetCellKind.Number, NumberValue = 4 * (row - 1) + column,
+                    TextValue = "", NumberFormat = "General", NativeErrorCode = ""
+                }).ToList()).ToList())
+        };
+        var reference = SpreadsheetRangeReference.FromAddress($"A1:D{rows}", "Synthetic");
+        reference.WorksheetId = "synthetic";
+        await using var adapter = new WorkbookAdapter(new Ready(), fake);
+        var result = await adapter.ReadWorksheetPrefixAsync(reference, new WorksheetCellPrefix(rows, 4, limit), default);
+        Assert.AreEqual("workbook.ok", result.Code);
+        Assert.AreEqual(addresses, string.Join(",", fake.Addresses));
+        Assert.AreEqual(limit, fake.PayloadCells);
+        Assert.AreEqual(complete, result.Value!.RowCount);
+        Assert.AreEqual(complete * 4, result.Value.Rows[^1][3].NumberValue);
+    }
+
+    [TestMethod]
+    public async Task OrdinaryRangeReadUsesSavedInputWithoutCallerMaximum()
+    {
+        var storage = new OfficePreferenceTests.Storage();
+        using (var saving = new OfficePreferenceSession(new OfficePreferenceStore(storage)))
+        {
+            var settings = PreferenceSnapshot.Normalize(new PreferenceData { WorksheetInputCells = "3" }).Snapshot;
+            Assert.IsTrue(await saving.SaveAsync(settings));
+        }
+        using var preferences = new OfficePreferenceSession(new OfficePreferenceStore(storage));
+        await preferences.InitializeAsync();
+        var transport = NumericTransport();
+        await using var adapter = new WorkbookAdapter(new Ready(), transport, preferences: preferences);
+        var reply = await adapter.ReadRangeAsync(Column("B", 1, 6));
+        Assert.AreEqual("workbook.ok", reply.Code);
+        CollectionAssert.AreEqual(new[] { "B1:B3" }, transport.Addresses);
+        Assert.AreEqual(3, transport.PayloadCells);
+        Assert.AreEqual(3, reply.Value!.RowCount);
+        Assert.AreEqual(6L, reply.InputExtract!.Requested);
+        Assert.AreEqual(3L, reply.InputExtract.Retained);
+    }
+
+    [DataTestMethod]
+    [DataRow(9999, 100000, 9999)]
+    [DataRow(10000, 100000, 10000)]
+    [DataRow(10001, 100000, 10001)]
+    [DataRow(59999, 100000, 59999)]
+    [DataRow(60000, 100000, 60000)]
+    [DataRow(60001, 100000, 60001)]
+    [DataRow(70000, 100000, 70000)]
+    [DataRow(99999, 100000, 99999)]
+    [DataRow(100000, 100000, 100000)]
+    [DataRow(100001, 100000, 100000)]
+    [DataRow(100001, 100001, 100001)]
+    public async Task LargeNumericPrefixesRemainBoundedPerTransfer(int requested, int limit, int retained)
+    {
+        var fake = NumericTransport();
+        await using var adapter = new WorkbookAdapter(new Ready(), fake);
+        var reference = Column("B", 1, requested);
+        var reply = await adapter.ReadWorksheetPrefixAsync(reference, new(requested, 1, limit), default);
+        Assert.AreEqual("workbook.ok", reply.Code);
+        Assert.AreEqual(retained, fake.PayloadCells);
+        Assert.AreEqual(retained, reply.Value!.RowCount);
+        Assert.AreEqual(retained * 10d + 2, reply.Value.Rows[^1][0].NumberValue);
+        var expected = Enumerable.Range(0, (retained + 9999) / 10000).Select(tile =>
+            $"B{tile * 10000 + 1}:B{Math.Min((tile + 1) * 10000, retained)}");
+        CollectionAssert.AreEqual(expected.ToArray(), fake.Addresses.ToArray());
+    }
+
+    [TestMethod]
+    public async Task ProfileReadsOnlyNewPhysicalCellsAndReusesTrainingAtZeroAllowance()
+    {
+        var fake = NumericTransport();
+        await using var adapter = new WorkbookAdapter(new Ready(), fake);
+        var trainingShape = SpreadsheetRangeReference.FromAddress("B1:C4", "Synthetic");
+        trainingShape.WorksheetId = "synthetic";
+        var training = (await adapter.ReadWorksheetPrefixAsync(trainingShape, new(4, 2, null), default)).Value!;
+        var profile = SpreadsheetRangeReference.FromAddress("A2:D4", "Synthetic");
+        profile.WorksheetId = trainingShape.WorksheetId;
+        var (captured, prefix, reused) = await adapter.ReadWorksheetProfileAsync(profile, training, 5, default);
+        Assert.AreEqual("workbook.ok", captured.Code);
+        Assert.AreEqual(2, prefix.CompleteRows);
+        Assert.AreEqual(3, prefix.PartialColumns);
+        Assert.AreEqual(6L, reused);
+        Assert.AreEqual(13, fake.PayloadCells);
+        CollectionAssert.AreEquivalent(new[] { "B1:C4", "A2:A4", "D2:D3" }, fake.Addresses.ToArray());
+        CollectionAssert.AreEqual(new[] { 21d, 22d, 23d, 24d },
+            captured.Value!.Rows[0].Select(cell => cell.NumberValue).ToArray());
+        CollectionAssert.AreEqual(new[] { 31d, 32d, 33d, 34d },
+            captured.Value.Rows[1].Select(cell => cell.NumberValue).ToArray());
+
+        var overlapping = SpreadsheetRangeReference.FromAddress("B2:C4", "Synthetic");
+        overlapping.WorksheetId = trainingShape.WorksheetId;
+        var (allShared, admitted, reusedAll) = await adapter.ReadWorksheetProfileAsync(overlapping, training, 0, default);
+        Assert.AreEqual("workbook.ok", allShared.Code);
+        Assert.AreEqual(3, admitted.CompleteRows);
+        Assert.AreEqual(6L, reusedAll);
+        Assert.AreEqual(13, fake.PayloadCells);
+
+        overlapping.WorksheetId = "other-physical-sheet";
+        var (none, empty, notReused) = await adapter.ReadWorksheetProfileAsync(overlapping, training, 0, default);
+        Assert.AreEqual("input.validation-failed", none.Code);
+        Assert.AreEqual(0L, empty.Retained);
+        Assert.AreEqual(0L, notReused);
+        Assert.AreEqual(13, fake.PayloadCells);
+    }
+
+    [TestMethod]
+    public async Task ProfileCanUseAPositionAlreadyReadFromAnIncompleteTrainingRow()
+    {
+        var fake = NumericTransport();
+        await using var adapter = new WorkbookAdapter(new Ready(), fake);
+        var trainingShape = SpreadsheetRangeReference.FromAddress("B1:C4", "Synthetic");
+        trainingShape.WorksheetId = "synthetic";
+        var fragments = new List<SpreadsheetRangeData>();
+        var admitted = await adapter.ReadWorksheetPrefixAsync(trainingShape, new(4, 2, 7), default, fragments.Add);
+        Assert.AreEqual(3, admitted.Value!.RowCount);
+        Assert.AreEqual(1, fragments.Count);
+        Assert.AreEqual(4, fragments[0].StartRow);
+        var profile = SpreadsheetRangeReference.FromAddress("B4:B5", "Synthetic");
+        profile.WorksheetId = trainingShape.WorksheetId;
+        var (result, prefix, reused) = await adapter.ReadWorksheetProfileAsync(profile, admitted.Value, 0, default, fragments);
+        Assert.AreEqual("workbook.ok", result.Code);
+        Assert.AreEqual(1L, reused);
+        Assert.AreEqual(1, prefix.CompleteRows);
+        Assert.AreEqual(42d, result.Value!.Rows.Single().Single().NumberValue);
+        Assert.AreEqual(7, fake.PayloadCells);
+        CollectionAssert.AreEqual(new[] { "B1:C3", "B4:B4" }, fake.Addresses.ToArray());
+    }
+
+    [TestMethod]
+    public async Task UnequalAlignedRolesReadOnePhysicalPrefixAndExcludePartialRows()
+    {
+        var fake = NumericTransport();
+        await using var adapter = new WorkbookAdapter(new Ready(), fake);
+        var roles = new[] { Column("D", 2, 6), Column("B", 1, 5), Column("D", 3, 5) };
+        var plan = new WorksheetColumnReadPlan(roles, 8, false);
+        var reply = await adapter.ReadWorksheetColumnsAsync(roles, plan, default);
+        Assert.AreEqual("workbook.ok", reply.Code);
+        Assert.AreEqual(10L, plan.Requested);
+        Assert.AreEqual(5, plan.FirstIncompleteRow);
+        Assert.AreEqual(8, fake.PayloadCells);
+        CollectionAssert.AreEqual(new[] { "D2:D4", "B1:B4", "B5:B5" }, fake.Addresses.ToArray());
+        CollectionAssert.AreEqual(new[] { 3, 4, 2 }, reply.Value!.Select(role => role.RowCount).ToArray());
+        Assert.AreEqual(34d, reply.Value![2].Rows[0][0].NumberValue);
+    }
+
+    [TestMethod]
+    public async Task IndependentRolesInterleaveAndDeduplicateOverlappingPositions()
+    {
+        var fake = NumericTransport();
+        await using var adapter = new WorkbookAdapter(new Ready(), fake);
+        var roles = new[] { Column("B", 1, 5), Column("B", 3, 8) };
+        var plan = new WorksheetColumnReadPlan(roles, 5, true);
+        var reply = await adapter.ReadWorksheetColumnsAsync(roles, plan, default);
+        Assert.AreEqual("workbook.ok", reply.Code);
+        Assert.AreEqual(8L, plan.Requested);
+        Assert.AreEqual(5, fake.PayloadCells);
+        CollectionAssert.AreEqual(new[] { "B1:B5" }, fake.Addresses.ToArray());
+        CollectionAssert.AreEqual(new[] { 4, 3 }, reply.Value!.Select(role => role.RowCount).ToArray());
+        Assert.AreEqual(0, plan.FirstIncompleteRow);
+        Assert.AreEqual(32d, reply.Value![1].Rows[0][0].NumberValue);
+    }
+
+    [TestMethod]
+    public void SnapshotPreservesSignedNumericZeroAndRejectsAForgedMarker()
+    {
+        var reply = new CellReply { Kind = SpreadsheetCellKind.Number, NumberValue = 0,
+            TextValue = "", NumberFormat = "General", NativeErrorCode = "", NegativeZero = true };
+        Assert.AreEqual(long.MinValue, BitConverter.DoubleToInt64Bits(WorkbookAdapter.CopyCell(reply).NumberValue));
+        reply.NumberValue = 1;
+        Assert.ThrowsException<InvalidDataException>(() => WorkbookAdapter.CopyCell(reply));
+    }
+
+    private static SpreadsheetRangeReference Column(string name, int first, int last)
+    {
+        var reference = SpreadsheetRangeReference.FromAddress($"{name}{first}:{name}{last}", "Synthetic");
+        reference.WorksheetId = "synthetic";
+        return reference;
+    }
+
+    private static Transport NumericTransport() => new()
+    {
+        ReadReference = reference => (new RangeMetadata
+        {
+            WorksheetId = reference.WorksheetId, WorksheetName = reference.WorksheetName, Address = reference.Address,
+            StartRow = reference.StartRow, StartColumn = reference.StartColumn,
+            RowCount = reference.RowCount, ColumnCount = reference.ColumnCount
+        }, Enumerable.Range(reference.StartRow, reference.RowCount).Select(row =>
+            Enumerable.Range(reference.StartColumn, reference.ColumnCount).Select(column => new CellReply
+            {
+                Kind = SpreadsheetCellKind.Number, NumberValue = 10d * row + column,
+                TextValue = "", NumberFormat = "General", NativeErrorCode = ""
+            }).ToList()).ToList())
+    };
 
     [TestMethod]
     public async Task CancellationBeforeStartupDoesNotTouchEitherBoundary()
@@ -523,29 +850,36 @@ public sealed class WorkbookAdapterTests
         public Action? AfterTile, BeforeWriteReturn;
         public Action<ReadReply>? ChangeReply;
         public WriteReply? WriteReply;
+        public Func<SpreadsheetRangeReference, (RangeMetadata Metadata, List<List<CellReply>> Rows)>? ReadReference;
+        public List<string> Addresses { get; } = [];
+        public int PayloadCells;
         private InputSizeLimits limits = new();
         private int row, col;
+        private (RangeMetadata Metadata, List<List<CellReply>> Rows)? active;
         public Task<ReadReply?> BeginReadAsync(string id, InputSizeLimits policy, SpreadsheetRangeReference? reference, bool metadataOnly, CancellationToken token)
         {
             Begins++; limits = policy; row = col = 0;
+            active = reference is not null && ReadReference is not null ? ReadReference(reference) : null;
+            if (active is { } source) Addresses.Add(source.Metadata.Address!);
             if (PendingStage == "begin") return Pending!.Task;
-            return Hang ? new TaskCompletionSource<ReadReply?>().Task : Task.FromResult<ReadReply?>(new() { Code = BeginCode, Metadata = Fixture(fixture).Metadata });
+            return Hang ? new TaskCompletionSource<ReadReply?>().Task : Task.FromResult<ReadReply?>(new() { Code = BeginCode, Metadata = (active ?? Fixture(fixture)).Metadata });
         }
         public Task<ReadReply?> ReadNextAsync(string id, CancellationToken token)
         {
             Tiles++;
             if (PendingStage == "tile") return Pending!.Task;
-            var source = Fixture(fixture);
+            var source = active ?? Fixture(fixture);
             int width = Math.Min(source.Metadata.ColumnCount, limits.MaxChunkCells), height = Math.Max(1, limits.MaxChunkCells / width);
             var rows = source.Rows.Skip(row).Take(height).Select(r => r.Skip(col).Take(width).ToList()).ToList();
             var reply = new ReadReply { Code = "workbook.ok", Metadata = source.Metadata, RowOffset = row, ColumnOffset = col, Rows = rows };
+            PayloadCells += rows.Sum(r => r.Count);
             col += width;
             if (col >= source.Metadata.ColumnCount) { col = 0; row += height; }
             reply.Done = row >= source.Metadata.RowCount;
             ChangeReply?.Invoke(reply); AfterTile?.Invoke();
             return Task.FromResult<ReadReply?>(reply);
         }
-        public Task<ReadReply?> FinishReadAsync(string id, CancellationToken token) => PendingStage == "finish" ? Pending!.Task : Task.FromResult<ReadReply?>(new() { Code = "workbook.ok", Metadata = Fixture(fixture).Metadata });
+        public Task<ReadReply?> FinishReadAsync(string id, CancellationToken token) => PendingStage == "finish" ? Pending!.Task : Task.FromResult<ReadReply?>(new() { Code = "workbook.ok", Metadata = (active ?? Fixture(fixture)).Metadata });
         public Task CancelAsync(string id) { Cancelled++; return Task.CompletedTask; }
         public Task<WriteReply?> WriteAsync(OfficeOutputPlan plan, WriteIntent intent, WriteConsent? consent, CancellationToken token)
         { Writes++; BeforeWriteReturn?.Invoke(); return Task.FromResult(WriteReply); }

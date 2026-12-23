@@ -22,6 +22,8 @@ Namespace AppInfrastructure
             If settings.Version < 1 OrElse settings.Version > 3 Then Return Unsupported()
             Dim data As New PreferenceData With {.DefaultAlpha = settings.DefaultAlpha,
                 .DefaultRandomSeed = settings.DefaultRandomSeed,
+                .WorksheetInputCells = settings.StoredWorksheetInputCells,
+                .WorksheetOutputCells = settings.StoredWorksheetOutputCells,
                 .TraceEnabled = If(settings.Diagnostics Is Nothing, CType(Nothing, Boolean?), settings.Diagnostics.TraceExecutionLoggingEnabled)}
             If settings.PValuePresentation IsNot Nothing Then
                 data.PValues = New PValuePreferenceData With {.DecimalPlaces = settings.PValuePresentation.DecimalPlaces,
@@ -37,6 +39,8 @@ Namespace AppInfrastructure
             If snapshot Is Nothing Then Throw New ArgumentNullException(NameOf(snapshot))
             Return New BeshStatNgSettings With {.DefaultAlpha = snapshot.DefaultAlpha,
                 .DefaultRandomSeed = snapshot.DefaultRandomSeed,
+                .WorksheetInputCells = snapshot.WorksheetInputCells,
+                .WorksheetOutputCells = snapshot.WorksheetOutputCells,
                 .Diagnostics = New DiagnosticsSettings With {.TraceExecutionLoggingEnabled = snapshot.TraceEnabled},
                 .PValuePresentation = snapshot.CreateDisplaySettings()}
         End Function
@@ -116,7 +120,9 @@ Namespace AppInfrastructure
         Private Shared Function SameSnapshot(left As PreferenceSnapshot, right As PreferenceSnapshot) As Boolean
             Return left.DefaultAlpha = right.DefaultAlpha AndAlso left.DefaultRandomSeed = right.DefaultRandomSeed AndAlso
                 left.TraceEnabled = right.TraceEnabled AndAlso left.DecimalPlaces = right.DecimalPlaces AndAlso
-                left.SmallValueDisplay = right.SmallValueDisplay AndAlso left.UseUpperBound = right.UseUpperBound
+                left.SmallValueDisplay = right.SmallValueDisplay AndAlso left.UseUpperBound = right.UseUpperBound AndAlso
+                Nullable.Equals(left.WorksheetInputCells, right.WorksheetInputCells) AndAlso
+                Nullable.Equals(left.WorksheetOutputCells, right.WorksheetOutputCells)
         End Function
 
         Public Function Save(snapshot As PreferenceSnapshot) As PreferenceResult

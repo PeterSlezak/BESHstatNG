@@ -185,12 +185,26 @@ Public Class ModelInputAcquisitionTests
 
     <DataTestMethod><DataRow("UiGLM", "btCalculate_Click")><DataRow("Ui13GEE", "GetData")>
     <DataRow("Ui4Cox", "GetData")><DataRow("Ui18MMRM", "GetData")><DataRow("Ui19LMM", "GetData")>
-    <DataRow("psmData", "DataImportFromWorksheet")><DataRow("Ui4KMandLogRank", "getData")>
+    <DataRow("psmData", "DataImportFromWorksheet")><DataRow("Ui4KMandLogRank", "PrepareSurvivalImport")>
     Public Sub CompiledModelAndSurvivalRoutesUseCollectiveInputPlanning(typeName As String, methodName As String)
         Dim owner = GetType(UiGLM).Assembly.GetType("BESHStatNG." & typeName, throwOnError:=True)
         Dim method = owner.GetMethod(methodName, BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.Instance)
         Assert.IsNotNull(method)
+        If typeName = "UiGLM" Then method = ScopedWorksheetCalculation(owner, method)
         Assert.AreEqual(1, Calls(method).Where(Function(callSite) callSite.DeclaringType Is GetType(ExcelDnaDataImporter) AndAlso callSite.Name = "PrepareImports").Count())
+    End Sub
+
+    <TestMethod>
+    Public Sub CompiledSurvivalEntriesUseTheSharedAcquisitionAndOriginalTypedAreas()
+        Dim form = GetType(Ui4KMandLogRank)
+        Dim instance = BindingFlags.Instance Or BindingFlags.NonPublic
+        For Each entry In {"getData", "ReadAalenJohansenRanges"}
+            Assert.AreEqual(1, Calls(form.GetMethod(entry, instance)).Where(Function(site) site.Name = "PrepareSurvivalImport").Count())
+        Next
+        Dim areas = form.GetMethod("SurvivalSourceAreas", BindingFlags.Static Or BindingFlags.NonPublic)
+        Assert.AreEqual(1, Calls(areas).Where(Function(site) site.DeclaringType Is GetType(WindowsImportOperation) AndAlso site.Name = "Acquire").Count())
+        Assert.AreEqual(1, Calls(areas).Where(Function(site) site.DeclaringType Is GetType(ExcelDnaDataImporter) AndAlso
+            site.Name = "GetPhysicalImportEvidence").Count())
     End Sub
 
     <DataTestMethod><DataRow(False, False)><DataRow(False, True)><DataRow(True, False)><DataRow(True, True)>
@@ -211,7 +225,13 @@ Public Class ModelInputAcquisitionTests
                         Assert.IsNull(owner.GetField("pWorksheet", flags).GetValue(form))
                         'Empty role lists stop before any worksheet/COM access, after the
                         'actual shipping acquisition-entry state policy has executed.
-                        Assert.ThrowsException(Of TargetInvocationException)(Function() owner.GetMethod("GetData", flags).Invoke(form, New Object() {Nothing}))
+                        Dim acquire = owner.GetMethod("GetData", flags)
+                        Dim missing = Assert.ThrowsException(Of TargetInvocationException)(
+                            Function() acquire.Invoke(form, New Object() {Nothing, Nothing}))
+                        Assert.IsInstanceOfType(missing.InnerException, GetType(ArgumentNullException))
+                        Dim snapshot As New MixedModelWorksheetLimits(23L, 151L, Nothing)
+                        Assert.ThrowsException(Of TargetInvocationException)(
+                            Function() acquire.Invoke(form, New Object() {snapshot, Nothing}))
                         Assert.AreEqual(active, CBool(cancelled.GetValue(form)))
                         Assert.AreEqual(active, CBool(running.GetValue(form)))
                     End Using
@@ -229,7 +249,8 @@ Public Class ModelInputAcquisitionTests
     <TestMethod>
     Public Sub GeeTriggerFinallyOwnsCleanupForValidationAndAcquisitionFailures()
         Dim flags = BindingFlags.Instance Or BindingFlags.NonPublic, owner = GetType(Ui13GEE)
-        Dim trigger = owner.GetMethod("btCalculate_Click", flags), fit = owner.GetMethod("RunGEE", flags)
+        Dim trigger = ScopedWorksheetCalculation(owner, owner.GetMethod("btCalculate_Click", flags))
+        Dim fit = owner.GetMethod("RunGEE", flags)
         Assert.IsTrue(trigger.GetMethodBody().ExceptionHandlingClauses.Cast(Of ExceptionHandlingClause)().
             Where(Function(clause) clause.Flags = ExceptionHandlingClauseOptions.Finally).
             Any(Function(clause) Calls(trigger, clause.HandlerOffset, clause.HandlerLength).
@@ -237,13 +258,22 @@ Public Class ModelInputAcquisitionTests
         Assert.IsFalse(Calls(fit).Any(Function(method) method.DeclaringType Is owner AndAlso method.Name = "EndRegressionComputation"))
     End Sub
 
+    Private Shared Function ScopedWorksheetCalculation(owner As Type, entry As MethodInfo) As MethodInfo
+        Dim sites = Calls(entry)
+        Assert.AreEqual(1, sites.Where(Function(site) site.DeclaringType.FullName = "BESHStatNG.WindowsWorksheetIo" AndAlso
+            site.Name = "BeginCommand").Count())
+        Dim calculation = sites.Single(Function(site) site.DeclaringType Is owner AndAlso site.Name = "ExecuteWorksheetAnalysis")
+        Return DirectCast(calculation, MethodInfo)
+    End Function
+
     <DataTestMethod><DataRow(False)><DataRow(True)>
-    Public Sub MixedModelNumericProbeNormalizesOnlyNativeComFaults(lmm As Boolean)
+    Public Sub MixedModelEditorValidatesRolesWithoutScanningWorksheetValues(lmm As Boolean)
         Dim owner = If(lmm, GetType(Ui19LMM), GetType(Ui18MMRM))
-        Dim method = owner.GetMethod("IsAvailableColumnNumeric", BindingFlags.Instance Or BindingFlags.NonPublic)
-        Dim catches = method.GetMethodBody().ExceptionHandlingClauses.Cast(Of ExceptionHandlingClause)().
-            Where(Function(clause) clause.Flags = ExceptionHandlingClauseOptions.Clause).Select(Function(clause) clause.CatchType).ToArray()
-        CollectionAssert.AreEqual({GetType(System.Runtime.InteropServices.COMException)}, catches)
-        Assert.AreEqual(1, Calls(method).Where(Function(called) called.Name = "CountNonmissing").Count())
+        Dim method = owner.GetMethod("TryRequireNumericColumn", BindingFlags.Instance Or BindingFlags.NonPublic)
+        Dim callsInEditor = Calls(method)
+        Assert.IsTrue(callsInEditor.Any(Function(called) called.Name = "ContainsKey"))
+        Assert.IsFalse(callsInEditor.Any(Function(called) called.Name = "CountNonmissing" OrElse called.Name = "get_Range"))
+        Dim acquisition = owner.GetMethod("GetData", BindingFlags.Instance Or BindingFlags.NonPublic)
+        Assert.IsTrue(Calls(acquisition).Any(Function(called) called.Name = "PrepareImports"))
     End Sub
 End Class

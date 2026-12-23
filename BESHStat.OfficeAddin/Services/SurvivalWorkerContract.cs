@@ -41,22 +41,31 @@ internal static class SurvivalWorkerContract
     internal static string Capture(string id, SpreadsheetRangeData source, SurvivalAnalysisOptions options, int shape = 1) =>
         Capture(id, new SpreadsheetRangeSetData { Ranges = [source] }, options, shape);
 
-    internal static string Capture(string id, SpreadsheetRangeSetData source, SurvivalAnalysisOptions options, int shape = 1)
+    internal static string Capture(string id, SpreadsheetRangeSetData source, SurvivalAnalysisOptions options, int shape = 1) =>
+        PrepareRequest(id, source, options, shape).EncodeStandalone();
+
+    internal static WorksheetWorkerRequest PrepareRequest(string id, SpreadsheetRangeSetData source, SurvivalAnalysisOptions options, int shape = 1)
     {
         var request = new SurvivalWorkerRequest(GeeWorkerContract.Version, (GeeWorkerShape)shape, id, source,
             SurvivalWorkerRoles.Capture(options.Roles), options.Header, options.Missing,
             SurvivalWorkerOptions.Capture(options.Options));
         if (options.Mode != Mode(id)) throw new JsonException();
         Validate(request);
-        var wire = JsonSerializer.Serialize(request, Json.SurvivalWorkerRequest);
-        GeeWorkerContract.CheckLength(wire);
-        return wire;
+        return WorksheetWorkerRequest.Create("survival", request, Json.SurvivalWorkerRequest);
     }
 
     internal static SurvivalWorkerRequest Decode(string wire)
     {
         GeeWorkerContract.CheckLength(wire);
-        var request = JsonSerializer.Deserialize(wire, Json.SurvivalWorkerRequest) ?? throw new JsonException();
+        return DecodeRequest(JsonSerializer.Deserialize(wire, Json.SurvivalWorkerRequest));
+    }
+
+    internal static SurvivalWorkerRequest DecodeFragments(System.Buffers.ReadOnlySequence<byte> utf8) =>
+        DecodeRequest(WorksheetWorkerRequest.Deserialize(utf8, Json.SurvivalWorkerRequest));
+
+    private static SurvivalWorkerRequest DecodeRequest(SurvivalWorkerRequest? request)
+    {
+        if (request is null) throw new JsonException();
         Validate(request);
         return request;
     }

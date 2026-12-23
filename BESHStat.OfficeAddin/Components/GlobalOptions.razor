@@ -44,6 +44,20 @@
         </select>
         <p id="global-mode-error" class="option-error" aria-live="polite">@Error("mode")</p>
         <label for="global-upper"><input id="global-upper" type="checkbox" checked="@draft.UpperBound" @onchange="e => Edit(() => draft.UpperBound = e.Value is true)" /> @Text["UpperBound"]</label>
+        <fieldset>
+            <legend>@Text["CellLimits"]</legend>
+            <label for="global-input-cells">@Text["InputCellLimit"]</label>
+            <input id="global-input-cells" type="text" inputmode="numeric" value="@draft.InputCells" placeholder="10000"
+                   @oninput="e => Edit(() => draft.InputCells = e.Value?.ToString() ?? string.Empty)" aria-invalid="@Invalid("input-cells")"
+                   aria-describedby="global-cell-limits-hint global-input-cells-error" />
+            <p id="global-input-cells-error" class="option-error" aria-live="polite">@Error("input-cells")</p>
+            <label for="global-output-cells">@Text["OutputCellLimit"]</label>
+            <input id="global-output-cells" type="text" inputmode="numeric" value="@draft.OutputCells" placeholder="100000"
+                   @oninput="e => Edit(() => draft.OutputCells = e.Value?.ToString() ?? string.Empty)" aria-invalid="@Invalid("output-cells")"
+                   aria-describedby="global-cell-limits-hint global-output-cells-error" />
+            <p id="global-output-cells-error" class="option-error" aria-live="polite">@Error("output-cells")</p>
+            <p id="global-cell-limits-hint" class="option-hint">@Text["CellLimitHint"]</p>
+        </fieldset>
         <div class="option-actions">
             <button id="global-save" type="button" disabled="@(!Preferences.Initialized || !Preferences.CanApply || draft.Errors.Count > 0)" @onclick="() => Save(false)">@Text["Save"]</button>
             <button id="global-discard" type="button" @onclick="Revert">@Text["Discard"]</button>
@@ -60,6 +74,8 @@
         <dt>@Text["Digits"]</dt><dd>@Preferences.Effective.DecimalPlaces</dd>
         <dt>@Text["SmallValues"]</dt><dd>@Text[Preferences.Effective.SmallValueDisplay switch { BESHStatNG.Core.AppInfrastructure.PValueSmallValueDisplay.ScientificNotation => "Scientific", BESHStatNG.Core.AppInfrastructure.PValueSmallValueDisplay.FixedDecimal => "Fixed", _ => "LessThan" }]</dd>
         <dt>@Text["UpperBound"]</dt><dd>@Text[Preferences.Effective.UseUpperBound ? "On" : "Off"]</dd>
+        <dt>@Text["InputCellLimit"]</dt><dd>@(Preferences.Effective.WorksheetInputCells ?? PreferenceSnapshot.OfficeInputDefault)</dd>
+        <dt>@Text["OutputCellLimit"]</dt><dd>@(Preferences.Effective.WorksheetOutputCells ?? PreferenceSnapshot.PortableOutputDefault)</dd>
         <dt>@Text["ForceEnglish"]</dt><dd id="effective-force-english">@Text[Preferences.ForceEnglish ? "On" : "Off"]</dd>
         <dt>@Text["UnexpectedCells"]</dt><dd id="effective-unexpected-cells">@Text.UnexpectedCellPolicyLabel(Preferences.UnexpectedCells)</dd>
         <dt>@Text["InterfaceLanguage"]</dt><dd id="effective-interface-language" role="status">@Text.LanguageName</dd>

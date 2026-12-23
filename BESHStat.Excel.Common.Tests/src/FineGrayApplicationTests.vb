@@ -67,7 +67,7 @@ Public Class FineGrayApplicationTests
         Assert.AreEqual(0.6035272747809773, result.Predictions(5).Cif.Value, 1.0E-12)
         Assert.AreEqual(102, result.Predictions(0).WorksheetRow)
         Assert.IsFalse(result.Predictions(3).Cif.HasValue)
-        Assert.IsFalse(result.CoefficientInferenceAvailable)
+        Assert.IsTrue(result.CoefficientInferenceAvailable)
         Dim document = PortableOutputCodec.WriteDocument(result.Output)
         Assert.AreEqual(document, PortableOutputCodec.WriteDocument(PortableOutputCodec.ReadDocument(document)))
         Dim alternate = FineGrayApplicationService.Run(Prepare(Hand(True), Options(True, "Yes")), profiles)
@@ -178,7 +178,7 @@ Public Class FineGrayApplicationTests
         Dim coefficients = tables("fine-gray-coefficients").Model
         Assert.IsInstanceOfType(coefficients.Values(1, 1), GetType(Double))
         Assert.AreEqual(-0.462129450761666, CDbl(coefficients.Values(1, 1)), 1.0E-12)
-        Assert.AreEqual(3, coefficients.ColumnCount)
+        Assert.AreEqual(11, coefficients.ColumnCount)
         Assert.AreEqual(0, coefficients.PvalueColumns.Count)
         Dim baseline = tables("fine-gray-baseline").Model
         Dim expected = 1.4686269665968859 * Math.Exp(0.462129450761666 * offset)
@@ -190,7 +190,7 @@ Public Class FineGrayApplicationTests
         Assert.AreEqual(profiles.Values(2, 3), profiles.Values(3, 3))
         Assert.IsNull(profiles.Values(5, 3))
         Assert.AreEqual(20, model.Input.PredictorSource(0, 0).WorksheetRow)
-        Assert.IsFalse(result.CoefficientInferenceAvailable)
+        Assert.IsTrue(result.CoefficientInferenceAvailable)
         Assert.AreSame(model, FineGrayApplicationService.Project(model).Model)
         Assert.AreEqual(encoded, PortableOutputCodec.WriteDocument(FineGrayApplicationService.Project(model, request).Output))
     End Sub
@@ -206,6 +206,75 @@ Public Class FineGrayApplicationTests
         Assert.AreEqual(0, result.Predictions.Count)
         Assert.AreEqual(1, result.Output.Artifacts.Count)
         Assert.IsInstanceOfType(result.Output.Artifacts(0), GetType(OutputDiagnosticArtifact))
+    End Sub
+
+    <TestMethod>
+    <DataRow(0.90, -1.4331996803979, 0.508940778874565)>
+    <DataRow(0.95, -1.61923099789052, 0.694972096367187)>
+    <DataRow(0.99, -1.98281865514809, 1.05855975362476)>
+    Public Sub ProjectsWaldAndBothCifsOnTheSameFit(level As Double, lower As Double, upper As Double)
+        Dim data = Hand(), model = FineGrayApplicationService.Fit(Prepare(data, Options()))
+        Dim profiles As New FineGrayPredictionRequest(Profile(Num(0), Num(1)), {"P0", "P1"}, {4.0, 5.0})
+        Dim result = FineGrayApplicationService.Project(model, profiles, level, New FineGrayComparisonColumn(data, 3),
+            gray:=True, observedPlot:=True, predictedPlot:=True)
+        Assert.AreSame(model, result.Model)
+        Assert.AreEqual(level, result.ConfidenceLevel)
+        Dim tables = result.Output.Artifacts.OfType(Of OutputTableArtifact)().ToDictionary(Function(table) table.Id)
+        Dim coefficients = tables("fine-gray-coefficients").Model.Values
+        Assert.AreEqual(0.5903687803734775, CDbl(coefficients(1, 3)), 1.0E-12)
+        Assert.AreEqual(0.433755740249734, CDbl(coefficients(1, 5)), 1.0E-12)
+        Assert.AreEqual(lower, CDbl(coefficients(1, 6)), 2.0E-10)
+        Assert.AreEqual(upper, CDbl(coefficients(1, 7)), 2.0E-10)
+        Assert.AreEqual(Math.Exp(lower), CDbl(coefficients(1, 8)), 2.0E-10)
+        Assert.AreEqual(Math.Exp(upper), CDbl(coefficients(1, 9)), 2.0E-10)
+        Assert.AreEqual(0.489570810389151, CDbl(tables("competing-risk-gray-tests").Model.Values(1, 4)), 1.0E-12)
+        Assert.AreEqual("Observed CIF by group", result.Plots(0).Title)
+        Assert.AreEqual("Fine–Gray predicted CIF by profile", result.Plots(1).Title)
+        For Each chart In result.Plots
+            Assert.AreEqual(2, chart.Series.Count)
+            CollectionAssert.AreEqual({0.0, 3.0, 3.0, 4.0, 4.0}, chart.Series(0).Times.ToArray())
+        Next
+        Assert.AreEqual(1.0, result.Plots(0).Series(0).Probabilities.Last())
+        Assert.AreEqual(0.7697586026125159, result.Plots(1).Series(0).Probabilities.Last(), 1.0E-12)
+        Assert.IsFalse(result.Predictions(1).Cif.HasValue)
+    End Sub
+
+    <TestMethod>
+    Public Sub MissingComparisonValuesRefuseOnlyTheTest()
+        Dim data = Hand(), model = FineGrayApplicationService.Fit(Prepare(data, Options()))
+        data.Rows(2)(3) = SpreadsheetCellValue.BlankCell()
+        Dim result = FineGrayApplicationService.Project(model, Nothing, 0.95, New FineGrayComparisonColumn(data, 3),
+            gray:=True, observedPlot:=False, predictedPlot:=False)
+        Assert.AreSame(model, result.Model)
+        Dim test = result.Output.Artifacts.OfType(Of OutputTableArtifact)().
+            Single(Function(table) table.Id = "competing-risk-gray-tests").Model.Values
+        Assert.IsNull(test(1, 4))
+        StringAssert.Contains(CStr(test(1, 5)), "missing comparison groups")
+    End Sub
+
+    <DataTestMethod>
+    <DataRow(False, True, False)>
+    <DataRow(False, True, True)>
+    <DataRow(True, True, False)>
+    <DataRow(True, True, True)>
+    <DataRow(True, False, True)>
+    Public Sub MissingComparisonKeepsSupportedProjection(gray As Boolean, observed As Boolean, predicted As Boolean)
+        Dim data = Hand(), model = FineGrayApplicationService.Fit(Prepare(data, Options()))
+        data.Rows(2)(3) = SpreadsheetCellValue.BlankCell()
+        Dim profiles As New FineGrayPredictionRequest(Profile(Num(0), Num(1)), {"P0", "P1"}, {4.0})
+        Dim result = FineGrayApplicationService.Project(model, profiles, 0.95, New FineGrayComparisonColumn(data, 3),
+            gray, observed, predicted)
+        Assert.AreSame(model, result.Model)
+        Assert.AreEqual(0.7697586026125159, result.Predictions(0).Cif.Value, 1.0E-12)
+        Assert.AreEqual(If(predicted, 1, 0), result.Plots.Count)
+        Assert.AreEqual(observed, result.Output.Artifacts.Any(Function(item) item.Id = "fine-gray-observed-plot-unavailable"))
+        Dim test = result.Output.Artifacts.OfType(Of OutputTableArtifact)().
+            SingleOrDefault(Function(table) table.Id = "competing-risk-gray-tests")
+        Assert.AreEqual(gray, test IsNot Nothing)
+        If gray Then
+            Assert.IsNull(test.Model.Values(1, 4))
+            Assert.AreEqual(0, test.Model.PvalueCells.Count)
+        End If
     End Sub
 
     Private Shared Function TranslatedHand(offset As Double) As SpreadsheetRangeData

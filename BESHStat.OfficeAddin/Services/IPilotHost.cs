@@ -2,6 +2,13 @@ using BESHStatNG.Excel.Common;
 
 namespace BESHStat.OfficeAddin.Services;
 
+public interface IPilotDisclosureHost
+{
+    Task<PilotReply?> PrepareOutputWithDisclosureAsync(OfficeOutputPlan plan, WriteIntent intent, string sourceToken,
+        IReadOnlyList<WorksheetPlot> plots, string disclosure, CancellationToken token);
+    bool? DisclosureSavedFor(string planIdentity);
+}
+
 public interface IPilotPlotHost
 {
     Task<PilotReply?> PreparePlotOutputAsync(OfficeOutputPlan plan, WriteIntent intent, string sourceToken,
@@ -14,11 +21,13 @@ public sealed class PilotReply
     public string Code { get; set; } = "host.invalid-response";
     public string? SourceToken { get; set; }
     public string? SessionIdentity { get; set; }
+    public string? WorkbookIdentity { get; set; }
     public OutputOccupancy State { get; set; } = OutputOccupancy.Unknown;
     public string? ObservationIdentity { get; set; }
     public List<string> OccupiedRegionIds { get; set; } = [];
     public bool HasValues { get; set; }
     public bool HasFormulas { get; set; }
+    public bool? CanSaveDisclosure { get; set; }
     public IReadOnlyList<OutputRectangle>? PlotBounds { get; set; }
     public IReadOnlyList<OutputRectangle>? ChartDataBounds { get; set; }
     public IReadOnlyList<PilotOccupiedCell>? OccupiedCells { get; set; }
@@ -75,6 +84,10 @@ public interface IScalarPlacementHost
 
 /// <summary>Host-scoped composite lease; each member is a real physical range and resolved handle.</summary>
 public sealed record PhysicalSource(SpreadsheetRangeData Snapshot, string Handle);
+public interface IWorksheetPrefixSourceHost
+{
+    Task<PilotReply?> PinWorksheetPrefixesAsync(IReadOnlyList<PhysicalSource> sources, CancellationToken token);
+}
 public interface IRegressionSourceHost
 {
     Task<PilotReply?> PinRegressionSourcesAsync(IReadOnlyList<PhysicalSource> sources, CancellationToken token);

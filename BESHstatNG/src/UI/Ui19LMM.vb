@@ -7,6 +7,12 @@ Imports BESHStatNG.Excel.Common
 Imports System.Threading.Tasks
 
 Public Class Ui19LMM
+
+    Private ReadOnly fittedWorkbook As New WorksheetReportSession()
+
+    Private Sub RetireWorkbookReport(sender As Object, args As Global.System.EventArgs) Handles Me.Disposed
+        fittedWorkbook.Dispose()
+    End Sub
     Private pWorksheet As Object
     Private pWorkbook As Object
     Private VariableColumnsInfo As Dictionary(Of String, VarColumnInfo) 'information of variable/column names inported into the input listbox
@@ -129,7 +135,12 @@ Public Class Ui19LMM
         Dim FinalCol = LastColumnInSheet(ws)
         Dim MaxRows = MaxRowsInSheet(ws)
         VarRng = ws.Range(ws.Cells(1, 1), ws.Cells(1, FinalCol)) 'Create range object to contain variable names
-        Me.VariableColumnsInfo = VarNamesToLBox(VarRng, MaxRows, Me.lbAllColumns, bNumeric_only:=False) 'Cycle through the range and add all non-empty variable names to the listbox
+        Dim inputLimit = AppGlobals.GetCurrentSettings().WorksheetInputCells
+        Me.VariableColumnsInfo = DiscoverWorksheetVariables(DirectCast(VarRng, Global.Microsoft.Office.Interop.Excel.Range),
+            CInt(MaxRows), Me.lbAllColumns, False, Nothing, inputLimit)
+        If inputLimit.HasValue AndAlso inputLimit.Value < CLng(FinalCol) Then
+            Me.lblProgress.Text = $"Variable discovery read {inputLimit.Value} of {FinalCol} headers. Increase Input in Options and reload to see the rest."
+        End If
 
         'We may call this method multiple times so populate sheet combo box only once
         Me.cbSheetsList.Items.Clear()
@@ -315,32 +326,19 @@ Public Class Ui19LMM
     End Sub
 
     Private Function TryRequireNumericColumn(variableKey As String, roleDescription As String, ByRef warning As String) As Boolean
-        If IsAvailableColumnNumeric(variableKey) Then Return True
+        If Me.VariableColumnsInfo IsNot Nothing AndAlso variableKey IsNot Nothing AndAlso
+           Me.VariableColumnsInfo.ContainsKey(variableKey) Then Return True
 
         warning = roleDescription & " must be numeric. The selected column '" &
                   If(variableKey, String.Empty) &
-                  "' contains no numeric observations in the current worksheet scan. Character columns are allowed only for the Subject ID."
+                  "' is unavailable. Character columns are allowed only for the Subject ID."
         Return False
     End Function
 
-    Private Function IsAvailableColumnNumeric(variableKey As String) As Boolean
-        If String.IsNullOrWhiteSpace(variableKey) Then Return False
-        If Me.VariableColumnsInfo Is Nothing Then Return False
 
-        Dim info As VarColumnInfo = Nothing
-        If Not Me.VariableColumnsInfo.TryGetValue(variableKey, info) OrElse info Is Nothing Then Return False
-        If Me.pWorksheet Is Nothing Then Return False
 
-        Try
-            Dim maxRows As Integer = MaxRowsInSheet(Me.pWorksheet)
-            Dim r As Object = Me.pWorksheet.Range(Me.pWorksheet.Cells(1, info.ColumnNumber), Me.pWorksheet.Cells(maxRows, info.ColumnNumber))
-            Return CountNonmissing(r, True) > 0
-        Catch ex As System.Runtime.InteropServices.COMException
-            Throw New ArgumentException("The selected numeric input worksheet is unavailable; reload its variables.", ex)
-        End Try
-    End Function
-
-    Private Function GetData(Optional ByRef inputOperation As WindowsImportOperation = Nothing) As LmmGuiData
+    Private Function GetData(limits As MixedModelWorksheetLimits, ByRef inputOperation As WindowsImportOperation) As LmmGuiData
+        If limits Is Nothing Then Throw New ArgumentNullException(NameOf(limits))
         If Not pLmmCalculationRunning Then pLmmCancelRequested = False
         Dim keys As New List(Of String)
 
@@ -447,7 +445,9 @@ Public Class Ui19LMM
     End Sub
 
     Private Async Sub btCalculate_Click(sender As Object, e As System.EventArgs) Handles btCalculate.Click
+        Using WindowsWorksheetIo.BeginCommand()
         Dim inputOperation As WindowsImportOperation = Nothing
+        Dim limits = MixedModelWorksheetLimits.Capture()
         Try
             Dim bWait As Boolean, strWarning As String
 
@@ -458,22 +458,30 @@ Public Class Ui19LMM
                 Exit Sub
             End If
 
-            Dim myData As LmmGuiData = GetData(inputOperation)
+            If fittedWorkbook.CanReplay() Then
+                fittedWorkbook.PublishWorkbook(Me)
+                Return
+            End If
+            fittedWorkbook.BeginWorkbook(Me, TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet),
+                selectedSheet:=Function() TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet))
+            Dim myData As LmmGuiData = GetData(limits, inputOperation)
+            If Not limits.ConfirmInput(Me, inputOperation, myData.Raw.nRows) Then Return
             If myData.Raw.bZeroValid Then
                 MsgBox("No valid observations")
                 Exit Sub
             End If
 
-            Await Me.RunLMMAsync(myData, inputOperation)
+            Await Me.RunLMMAsync(myData, inputOperation, limits)
 
         Catch ex As Exception
             CoreServices.Errors.LogAndThrow(ex, False, True)
         Finally
             inputOperation = Nothing
         End Try
+        End Using
     End Sub
 
-    Private Async Function RunLMMAsync(lmmGuiData As LmmGuiData, inputOperation As WindowsImportOperation) As Task
+    Private Async Function RunLMMAsync(lmmGuiData As LmmGuiData, inputOperation As WindowsImportOperation, limits As MixedModelWorksheetLimits) As Task
 
         Dim y() As Double = Nothing
         Dim x(,) As Double = Nothing
@@ -568,7 +576,7 @@ Public Class Ui19LMM
 
             InvokeLMMUi(Sub()
                             AppendLMMClassInfoTable(result, lmmGuiData)
-                            WriteLMMResults(lmmGuiData, result, workflow, inputOperation, workflow.Decision)
+                            WriteLMMResults(lmmGuiData, result, workflow, inputOperation, limits, workflow.Decision)
                         End Sub)
         Finally
             ReleaseLMMLargeRunReferences(result, model, req)
@@ -901,35 +909,27 @@ Public Class Ui19LMM
     Private Sub WriteLMMResults(lmmGuiData As LmmGuiData,
                                  result As Global.BESHStatNG.Core.regression.MixedModelResult,
                                  workflow As MixedModelWorkflowRequest,
-                                 inputOperation As WindowsImportOperation, Optional decision As MixedModelFitDecision = Nothing)
+                                 inputOperation As WindowsImportOperation, limits As MixedModelWorksheetLimits, Optional decision As MixedModelFitDecision = Nothing)
 
         If result Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(result)))
         If lmmGuiData Is Nothing OrElse lmmGuiData.Raw Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(lmmGuiData)))
 
         Dim dataSheet = WindowsMixedModelWorkflowAdapter.PrepareDataSheet(workflow, result, Me.ckResiduals.Checked)
-        inputOperation.Verify()
-        Dim wb As Object = AppGlobals.app.Workbooks.Add()
 
-        WriteLMMDataSheet(wb, dataSheet)
-        WriteLMMModelSheet(wb, result, decision)
-
+        Dim tables = BuildLMMModelTables(result, decision)
+        Dim trace As Object(,) = Nothing
         If MixedModelReportPolicy.ShouldWriteTrace(Me.ckTrace.Checked, Me.ckIterationsDetails.Checked, result.strTrace) Then
-            WriteLMMTraceSheet(wb, result.strTrace)
+            trace = regression.MixedModelFrontEndHelpers.TraceTextToMatrix(result.strTrace)
         End If
-
+        limits.VerifySettings(verifyOutput:=False)
+        Dim output = MixedModelWorkbookOutput.Prepare("LMM", dataSheet.Headers, dataSheet.Values,
+            tables, trace, blankRowsBetweenTables:=0, alpha:=CDbl(Me.spinBtnAlpha.Value))
+        fittedWorkbook.CompleteWorkbook(output, inputOperation)
+        fittedWorkbook.PublishWorkbook(Me)
     End Sub
 
-    Private Sub WriteLMMDataSheet(wb As Object, dataSheet As MixedModelObservationSheet)
-        Dim writeRes As New ExcelDnaResultWriter
-        writeRes.wb = wb
-        writeRes.ws = wb.ActiveSheet
-        writeRes.ws.Name = "Data"
-        writeRes.write(dataSheet.Headers)
-        writeRes.setRowPointer(2)
-        writeRes.write(dataSheet.Values)
-    End Sub
-
-    Private Sub WriteLMMModelSheet(wb As Object, result As Global.BESHStatNG.Core.regression.MixedModelResult, Optional decision As MixedModelFitDecision = Nothing)
+    Private Function BuildLMMModelTables(result As Global.BESHStatNG.Core.regression.MixedModelResult,
+                                                decision As MixedModelFitDecision) As List(Of ResultTable)
         Dim alphaValue As Double = CDbl(Me.spinBtnAlpha.Value)
 
         Dim reportOptions As New MixedModelReportOptions With {.Alpha = alphaValue,
@@ -952,26 +952,8 @@ Public Class Ui19LMM
 
         Dim report = MixedModelReportPolicy.Project(MixedModelWorkflowKind.LMM, result,
             reportOptions, decision)
-        Dim tables As List(Of ResultTable) = report.LegacyTables()
-        Dim writeRes As New ExcelDnaResultWriter
-        wb.Worksheets.Add(After:=wb.Worksheets(wb.Worksheets.Count))
-        wb.ActiveSheet.Name = "LMM"
-        writeRes.wb = wb
-        writeRes.ws = wb.ActiveSheet
-
-        Dim rr As New ProcessListofResultTables(tables)
-        rr.writeToSheet(writeRes)
-    End Sub
-
-    Private Sub WriteLMMTraceSheet(wb As Object, traceText As String)
-        Dim writeRes As New ExcelDnaResultWriter
-        wb.Worksheets.Add(After:=wb.Worksheets(wb.Worksheets.Count))
-        wb.ActiveSheet.Name = "LMM Trace"
-        writeRes.wb = wb
-        writeRes.ws = wb.ActiveSheet
-
-        writeRes.write(regression.MixedModelFrontEndHelpers.TraceTextToMatrix(traceText))
-    End Sub
+        Return report.LegacyTables()
+    End Function
 
     Private Function IsLMMCancellationRequested() As Boolean
         Return pLmmCancelRequested

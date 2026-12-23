@@ -64,6 +64,7 @@ Partial Public Class Ui0OneRefeditMulticol
                 Dim operation = PrepareTableInput()
                 Dim imported As New DataObj
                 operation.ImportInto(0, imported)
+                operation.ConfirmInput()
                 session.EnsureCurrent()
                 Dim report = PrepareOrdinalReport(imported, New RxCReportOptions With {
                     .Alpha = CDbl(Me.spinBtnAlphaICC.Value), .Nominal = Me.ckNominalAssociation.Checked,
@@ -78,7 +79,9 @@ Partial Public Class Ui0OneRefeditMulticol
                 session.EnsureCurrent()
                 Dim plots = PrepareOrdinalPlots(report)
                 session.EnsureCurrent()
-                WindowsContingencyPlotOutput.Execute(session, report, plots)
+                WindowsContingencyPlotOutput.Execute(Me, report, plots, {Me.RefEdit1}, Me.RefEditOutput,
+                    Function() If(Me.optWorkbook.Checked, 2, If(Me.optWorksheet.Checked, 1, 0)),
+                    AddressOf session.EnsureCurrent, sourceBook, operation.InputWarning, fittedReport)
             End Using
         Finally
             ordinalPlotRunning = False

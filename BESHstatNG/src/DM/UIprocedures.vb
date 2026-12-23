@@ -130,6 +130,12 @@ Public Module UIprocedures
                                    lbox As System.Windows.Forms.ListBox,
                                    Optional bNumeric_only As Boolean = True,
                                    Optional explicitHeaders As Boolean? = Nothing) As Dictionary(Of String, VarColumnInfo)
+        Return DiscoverWorksheetVariables(VarRng, MaxRows, lbox, bNumeric_only, explicitHeaders, Nothing)
+    End Function
+
+    Friend Function DiscoverWorksheetVariables(VarRng As Range, MaxRows As Integer, lbox As System.Windows.Forms.ListBox,
+                                               bNumeric_only As Boolean, explicitHeaders As Boolean?,
+                                               headerLimit As Long?) As Dictionary(Of String, VarColumnInfo)
         If VarRng Is Nothing Then Throw New ArgumentNullException(NameOf(VarRng))
         Try
             If VarRng.Areas.Count <> 1 OrElse VarRng.Rows.Count <> 1 Then Throw New ArgumentException("Select one contiguous header row for variable discovery.")
@@ -147,16 +153,53 @@ Public Module UIprocedures
                                               End If
                                               ExcelDnaSharedApplicationAdapter.VerifyReference(expected, ExcelDnaSharedApplicationAdapter.ToRangeReference(VarRng))
                                           End Sub
-            Dim firstDataRow = If(explicitHeaders.GetValueOrDefault(), expected.StartRow + 1, 1)
-            Return DiscoverVariableHeaders(expected.StartColumn, expected.ColumnCount, worksheetColumns, MaxRows, worksheetRows,
-                lbox, bNumeric_only,
-                Function(column) Not explicitHeaders.GetValueOrDefault(True) OrElse CBool(ownerApplication.WorksheetFunction.IsNA(ws.Cells(expected.StartRow, column))),
-                Function(column) If(explicitHeaders.GetValueOrDefault(True), ws.Cells(expected.StartRow, column).Value, Nothing),
-                Function(column, rows, numericOnly) If(rows < firstDataRow, 0,
-                    CountNonmissing(ws.Range(ws.Cells(firstDataRow, column), ws.Cells(rows, column)), numericOnly)), verify)
+            Using WindowsWorksheetIo.EnsureOperation()
+                Dim available = WindowsWorksheetIo.Capture().Input.Remaining
+                If available.HasValue AndAlso available.Value < 1 Then Throw New ArgumentException("The Input cell limit leaves no available worksheet headers.")
+                Dim retained = CInt(Math.Min(CLng(expected.ColumnCount), If(available, CLng(expected.ColumnCount))))
+                If Not explicitHeaders.GetValueOrDefault(True) Then
+                    Return DiscoverVariableHeaders(expected.StartColumn, retained, worksheetColumns, MaxRows, worksheetRows,
+                        lbox, False, Function(column) True, Function(column) Nothing, Function(column, rows, numericOnly) 1, verify)
+                End If
+                ' The editor retains coordinates and labels. Actual values and role types
+                ' are validated from the fresh admitted operation before analysis.
+                Dim headers As Range = ws.Range(ws.Cells(expected.StartRow, expected.StartColumn),
+                                               ws.Cells(expected.StartRow, expected.StartColumn + retained - 1))
+                Dim acquired = ExcelDnaSharedApplicationAdapter.ToRangeData(headers, InputSizeLimits.NativeWorksheet,
+                    System.Threading.CancellationToken.None)
+                verify()
+                Return DiscoverVariableHeaders(expected.StartColumn, retained, worksheetColumns, MaxRows, worksheetRows,
+                    lbox, False, Function(column) acquired.Rows(0)(column - expected.StartColumn).Kind = SpreadsheetCellKind.CellError,
+                    Function(column) SpreadsheetCellToDiscoveryValue(acquired.Rows(0)(column - expected.StartColumn)),
+                    Function(column, rows, numericOnly) 1, verify)
+            End Using
         Catch ex As Runtime.InteropServices.COMException
             Throw New ArgumentException("The selected header worksheet is unavailable; reload its variables.", ex)
         End Try
+    End Function
+
+    Friend Sub RevalidateDiscoveredHeaders(sheet As Worksheet, columns As IEnumerable(Of VarColumnInfo))
+        Dim selected = columns.GroupBy(Function(info) info.ColumnNumber).Select(Function(group) group.First()).ToArray()
+        If selected.Length = 0 Then Return
+        Dim sources = selected.Select(Function(info) DirectCast(sheet.Cells(1, info.ColumnNumber), Range)).ToArray()
+        Dim admitted = ExcelDnaSharedApplicationAdapter.ToRangeSetData(sources)
+        For index = 0 To selected.Length - 1
+            Dim actual = SpreadsheetCellToDiscoveryValue(admitted.Ranges(index).Rows(0)(0))
+            Dim expected = selected(index)
+            If expected.HasHeader <> (actual IsNot Nothing) OrElse
+                (actual IsNot Nothing AndAlso Not String.Equals(expected.HeaderText, CStr(actual), StringComparison.Ordinal)) Then
+                Throw New ArgumentException("A selected worksheet header changed. Reload the variable list and confirm the roles.")
+            End If
+        Next
+    End Sub
+
+    Private Function SpreadsheetCellToDiscoveryValue(cell As SpreadsheetCellValue) As Object
+        Select Case cell.Kind
+            Case SpreadsheetCellKind.Text : Return cell.TextValue
+            Case SpreadsheetCellKind.Number : Return cell.NumberValue
+            Case SpreadsheetCellKind.Bool : Return cell.BooleanValue
+            Case Else : Return Nothing
+        End Select
     End Function
 
     'Operation-local discovery used above: one scalar .Value snapshot, IsNA query

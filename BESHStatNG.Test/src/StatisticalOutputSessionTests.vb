@@ -178,14 +178,16 @@ Public Class StatisticalOutputSessionTests
         Dim owner=GetType(StatisticalOutputSession),native As MethodInfo=Nothing,managed As MethodInfo=Nothing
         For Each candidate In owner.GetMethods(BindingFlags.Static Or BindingFlags.NonPublic Or BindingFlags.DeclaredOnly)
             If candidate.Name<>"Capture" Then Continue For
-            If HasParameters(candidate,GetType(Microsoft.Office.Interop.Excel.Worksheet),GetType(Integer),GetType(String),GetType(Object),GetType(Func(Of Boolean))) Then
-                Assert.IsNull(native,"There must be one exact native source-sheet/mode/address/context/current signature.") : native=candidate
+            If HasParameters(candidate,GetType(Microsoft.Office.Interop.Excel.Worksheet),GetType(Integer),GetType(String),GetType(Object),GetType(Func(Of Boolean)),
+                             GetType(Microsoft.Office.Interop.Excel.Workbook)) Then
+                Assert.IsNull(native,"There must be one exact native capture signature with an optional workbook for scalar commands.") : native=candidate
             End If
             If HasParameters(candidate,GetType(Integer),GetType(OptionalChartCaptureOperations),GetType(Func(Of Boolean))) Then
                 Assert.IsNull(managed,"There must be one exact managed mode/host/current signature.") : managed=candidate
             End If
         Next
         Assert.IsNotNull(native) : Assert.IsNotNull(managed)
+        Assert.IsTrue(native.GetParameters()(5).IsOptional)
         Assert.AreEqual(owner,native.ReturnType) : Assert.AreEqual(owner,managed.ReturnType)
         Assert.IsTrue(ReadCalledMethods(native).Exists(Function(called) called.Equals(managed)),"The exact shipping native signature must call this managed capture overload.")
         Dim calls=ReadCalledMethods(managed)

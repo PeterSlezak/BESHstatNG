@@ -41,6 +41,39 @@ Namespace AppInfrastructure
         ''' </summary>
         Public Property DefaultRandomSeed As Integer
 
+        ' Persist optional limits as decimal text so a malformed new field does
+        ' not make XmlSerializer discard the rest of a compatible settings file.
+        <XmlElement("WorksheetInputCells")>
+        Public Property StoredWorksheetInputCells As String
+        <XmlElement("WorksheetOutputCells")>
+        Public Property StoredWorksheetOutputCells As String
+
+        <XmlIgnore>
+        Public Property WorksheetInputCells As Long?
+            Get
+                Return ReadLimit(StoredWorksheetInputCells)
+            End Get
+            Set(value As Long?)
+                StoredWorksheetInputCells = value?.ToString(Globalization.CultureInfo.InvariantCulture)
+            End Set
+        End Property
+
+        <XmlIgnore>
+        Public Property WorksheetOutputCells As Long?
+            Get
+                Return ReadLimit(StoredWorksheetOutputCells)
+            End Get
+            Set(value As Long?)
+                StoredWorksheetOutputCells = value?.ToString(Globalization.CultureInfo.InvariantCulture)
+            End Set
+        End Property
+
+        Private Shared Function ReadLimit(text As String) As Long?
+            Dim count As Long
+            If Long.TryParse(text, Globalization.NumberStyles.None, Globalization.CultureInfo.InvariantCulture, count) AndAlso count > 0 Then Return count
+            Return Nothing
+        End Function
+
         Public Sub EnsureDefaults()
             If Diagnostics Is Nothing Then Diagnostics = New DiagnosticsSettings()
 

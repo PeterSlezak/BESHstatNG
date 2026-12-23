@@ -20,21 +20,31 @@ internal static class MmrmWorkerContract
     private static readonly MmrmWorkerJson Json = new(GeeWorkerContract.WorkerJsonOptions());
 
     internal static string Capture(SpreadsheetRangeData source, MmrmAnalysisOptions options,
+        GeeWorkerShape shape = GeeWorkerShape.Prepared, string? fitId = null) =>
+        PrepareRequest(source, options, shape, fitId).EncodeStandalone();
+
+    internal static WorksheetWorkerRequest PrepareRequest(SpreadsheetRangeData source, MmrmAnalysisOptions options,
         GeeWorkerShape shape = GeeWorkerShape.Prepared, string? fitId = null)
     {
         var request = new MmrmWorkerRequest(GeeWorkerContract.Version, shape, source, options.Model,
             options.SubjectColumn, options.VisitColumn, options.Options, options.Report) { FitId = fitId, PostHoc = options.PostHoc };
         Validate(request);
-        var wire = JsonSerializer.Serialize(request, Json.MmrmWorkerRequest);
-        GeeWorkerContract.CheckLength(wire);
-        return wire;
+        return WorksheetWorkerRequest.Create("mmrm", request, Json.MmrmWorkerRequest);
     }
 
     internal static MmrmWorkerRequest Decode(string wire)
     {
         GeeWorkerContract.CheckLength(wire);
+        return DecodeRequest(() => JsonSerializer.Deserialize(wire, Json.MmrmWorkerRequest));
+    }
+
+    internal static MmrmWorkerRequest DecodeFragments(System.Buffers.ReadOnlySequence<byte> utf8) =>
+        DecodeRequest(() => WorksheetWorkerRequest.Deserialize(utf8, Json.MmrmWorkerRequest));
+
+    private static MmrmWorkerRequest DecodeRequest(Func<MmrmWorkerRequest?> read)
+    {
         MmrmWorkerRequest request;
-        try { request = JsonSerializer.Deserialize(wire, Json.MmrmWorkerRequest) ?? throw new JsonException(); }
+        try { request = read() ?? throw new JsonException(); }
         catch (Exception ex) when (ex is InvalidOperationException or FormatException)
         {
             throw new JsonException("Invalid MMRM worker value encoding.", ex);

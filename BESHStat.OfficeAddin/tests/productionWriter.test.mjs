@@ -25,6 +25,96 @@ test("production empty current output commits and verifies exact values/formats/
     await x.writer.dispose(); assert.equal(x.state.listenerCount(), 0);
 });
 
+for (const cells of [100005, 150001, 200000]) test("extended worksheet extract writes and verifies " + cells + " cells and preserves the first omitted cell", async () => {
+    const x = await setup();
+    const table = x.plan.tables[0], columns = cells === 150001 ? 1 : 5;
+    const bounds = { startRow: x.intent.startRow, endRow: x.intent.startRow + cells / columns - 1,
+        startColumn: x.intent.startColumn, endColumn: x.intent.startColumn + columns - 1 };
+    const value = (row, column) => ({ kind: "number", numberValue: row * columns + column + 1, textValue: null, booleanValue: null });
+    const body = Array.from({ length: cells }, (_, index) => {
+        const row = Math.floor(index / columns), column = index % columns;
+        return { row, column, value: value(row, column), role: "Body", numberFormat: "General",
+            isPValue: false, isSignificant: false, strongEmphasis: false };
+    });
+    Object.assign(table, { bounds, rowCount: cells / columns, columnCount: columns, cells: body });
+    Object.assign(x.plan, { tables: [table], tableCount: 1, usedBounds: bounds });
+    x.intent.regions = [{ artifactId: table.artifactId, bounds, mayMutate: true }];
+    x.state.setCell(bounds.endRow + 1, bounds.startColumn, "keep");
+    const upload = async method => {
+        const { cells: ignored, ...shape } = table;
+        const header = { ...x.plan, tables: [{ ...shape }] };
+        assert.equal(x.writer.beginOutputPlan(method, method, header, x.intent, x.pin.sourceToken, [], null, null).code, "workbook.ok");
+        for (let offset = 0; offset < cells; offset += 500)
+            assert.equal(x.writer.appendOutputPlan(method, 0, offset, body.slice(offset, offset + 500)).code, "workbook.ok");
+        return x.writer.finishOutputPlan(method, method);
+    };
+    const boundedUpload = cells === 200000;
+    const inspection = await (boundedUpload ? upload("prepare") : x.inspect());
+    assert.equal(inspection.code, "workbook.ok");
+    assert.equal(x.state.mutations, 0);
+    const result = await (boundedUpload ? upload("write") : x.writer.execute(x.plan, x.intent, null));
+    assert.equal(result.code, "output.completed");
+    assert.deepEqual(result.confirmedWrittenIds, [table.artifactId]);
+    assert.equal(x.cells.get(`sheet-1:${bounds.endRow + 1}:${bounds.startColumn}`).value, "keep");
+    assert.equal(x.cells.get(`sheet-1:${bounds.endRow}:${bounds.endColumn}`).value, cells);
+    await x.writer.dispose();
+});
+
+test("incomplete and stale output uploads cannot create a destination", async () => {
+    const x = await setup(1);
+    const header = () => ({ ...x.plan, tables: x.plan.tables.map(({ cells, ...shape }) => shape) });
+    const begin = id => x.writer.beginOutputPlan(id, "prepare", header(), x.intent, x.pin.sourceToken, [], null, null);
+    assert.equal(begin("missing").code, "workbook.ok");
+    assert.equal(x.writer.finishOutputPlan("missing", "prepare").code, "output.rejected");
+    assert.equal(begin("skipped").code, "workbook.ok");
+    assert.equal(x.writer.appendOutputPlan("skipped", 0, 1, x.plan.tables[0].cells).code, "output.rejected");
+    assert.equal(begin("cancelled").code, "workbook.ok");
+    x.writer.clearOutput();
+    assert.equal(x.writer.finishOutputPlan("cancelled", "prepare").code, "output.consent-stale");
+    assert.equal(x.state.added, 0);
+    assert.equal(x.state.mutations, 0);
+    assert.equal((await x.inspect()).code, "workbook.ok");
+    assert.equal((await x.writer.execute(x.plan, x.intent, null)).code, "output.completed");
+    await x.writer.dispose();
+});
+
+for (const destination of [0, 1]) for (const kind of ["input", "output", "both"])
+    test("worksheet truncation note preserves " + kind + " disclosure at destination " + destination, async () => {
+        const x = await setup(destination);
+        x.state.worksheetNotes = true;
+        const text = kind === "input" ? "Input truncated. Read 23 of 28." :
+            kind === "output" ? "Output truncated. Wrote 23 of 28." :
+                "Input truncated. Read 23 of 28.\nOutput truncated. Wrote 23 of 28.";
+        const bounds = x.plan.tables[0].bounds;
+        const anchor = [destination ? "new-1" : "sheet-1", bounds.startRow, bounds.startColumn].join(":");
+        const inspection = await x.writer.prepareOutput(x.plan, x.intent, x.pin.sourceToken, [], text);
+        assert.equal(inspection.canSaveDisclosure, true);
+        assert.equal(x.notes.size, 0);
+        const result = await x.writer.execute(x.plan, x.intent, null);
+        assert.equal(result.code, "output.completed");
+        assert.equal(result.disclosureSaved, true);
+        assert.equal(x.notes.get(anchor), text);
+        assert.equal(x.notes.size, 1);
+        assert.equal(x.cells.has(anchor), true);
+        await x.writer.dispose();
+        assert.equal(x.notes.get(anchor), text);
+    });
+
+test("worksheet disclosure preserves an existing note and reports the limitation before writing", async () => {
+    const x = await setup();
+    x.state.worksheetNotes = true;
+    const bounds = x.plan.tables[0].bounds;
+    const anchor = ["sheet-1", bounds.startRow, bounds.startColumn].join(":");
+    x.notes.set(anchor, "A user note");
+    const inspection = await x.writer.prepareOutput(x.plan, x.intent, x.pin.sourceToken, [], "Input truncated.");
+    assert.equal(inspection.canSaveDisclosure, false);
+    const result = await x.writer.execute(x.plan, x.intent, null);
+    assert.equal(result.code, "output.completed");
+    assert.equal(result.disclosureSaved, false);
+    assert.equal(x.notes.get(anchor), "A user note");
+    await x.writer.dispose();
+});
+
 test("verified output permits a second destination from the same source lease", async () => {
     const x = await setup();
     assert.equal((await x.inspect()).code, "workbook.ok");

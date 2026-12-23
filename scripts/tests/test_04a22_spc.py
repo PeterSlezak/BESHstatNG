@@ -34,11 +34,13 @@ class Spc22Contracts(unittest.TestCase):
         self.assertEqual(1,t.count('SpcEngine.Fit('))
         self.assertIn('SpcEngine.Fit(request, AddressOf CancellationRequested)',t)
         body=methods(t,4)['WriteResultsToNewWorkbook']
-        self.assertLess(body.index('Try'),body.index('SpcUnivariateChartProjectionPolicy.Project'))
-        self.assertLess(body.index('SpcUnivariateChartProjectionPolicy.Project'),body.index('graphics.SpcControlChartExcel.AddCharts(sheet, result, appearance, projection)'))
-        self.assertIn('Catch ex As Exception',body)
-        self.assertIn('SPC control-chart warning',body)
-        self.assertIn(' & ex.Message',body)
+        self.assertLess(body.index('SpcUnivariateChartProjectionPolicy.Project'),body.index('graphics.SpcControlChartExcel.AddCharts(sheet, chartResult, appearance, channels, panel)'))
+        self.assertLess(body.index('NativeWorksheetDrawing'),body.index('fittedWorkbook.CompleteWorkbook('))
+        self.assertLess(body.index('fittedWorkbook.CompleteWorkbook('),body.index('fittedWorkbook.PublishWorkbook(Me)'))
+        publisher=read('BESHstatNG/src/DM/ResultWriter/ExcelDnaResultWriter.vb').split('Class DeferredWorksheetWorkbook',1)[1]
+        self.assertLess(publisher.index('MessageBox.Show(owner, preview'),publisher.index('app.Workbooks.Add('))
+        self.assertIn('could not be created at its planned location',publisher)
+        self.assertIn('DrawingRange(sheet, drawing.FixedPosition.Value)',publisher)
 
     def test_workbook_output_order_toggles_and_failure_timing_exact(self):
         before=methods(entry(FORM),4)['WriteResultsToNewWorkbook']

@@ -261,7 +261,8 @@ Namespace graphics
             worksheet As Worksheet,
             result As SpcFitResult,
             appearance As SpcControlChartAppearanceOptions,
-            projection As SpcUnivariateChartProjection) As Chart()
+            projection As SpcUnivariateChartProjection,
+            Optional panelToDraw As Integer? = Nothing) As Chart()
 
             If worksheet Is Nothing Then Throw New ArgumentNullException(NameOf(worksheet))
             If result Is Nothing Then Throw New ArgumentNullException(NameOf(result))
@@ -287,7 +288,7 @@ Namespace graphics
             Dim createdCharts As New List(Of Chart)(panels.Length)
 
             Try
-                For panelIndex As Integer = 0 To panels.Length - 1
+                For panelIndex As Integer = If(panelToDraw, 0) To If(panelToDraw, panels.Length - 1)
                     Dim chartTop As Double = SpcAxisBoundsCore.SpcPanelTop(options.Top, panelIndex, options.PanelHeight, options.PanelSpacing)
 
                     Dim chartShape = worksheet.Shapes.AddChart(

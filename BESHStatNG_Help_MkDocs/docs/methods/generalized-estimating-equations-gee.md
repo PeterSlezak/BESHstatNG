@@ -1,11 +1,15 @@
 # Generalized Estimating Equations (GEE)
 
+In Office, the background worker computes a single GEE fit on the admitted cohort. Changing Output reprojects the completed tables. Changing Input requires acquisition from the original selection and a new fit. Review both worksheet disclosures when both limits bind. See [Global Settings](../global-settings.md#cell-limits).
+
 **Includes:** Families: Gaussian, Binomial, Poisson, Negative Binomial, Gamma, Covariance structures: Independence, Exchangeable, Autoregressive, Toeplitz, Unstructured, SE types: Robust, Naive, Bias-reduced, categorical factors, polynomial terms, continuous and categorical-factor interactions, optional starting values, and—for Binomial models—optional classifier reporting (confusion matrix, threshold table, calibration table/plot, Brier score, ROC tables and ROC plot).  
 **Purpose:** Fit marginal models for correlated/clustered data using GEE with selectable working correlation, including marginal-probability reporting for fitted binary Binomial models.
 
 ---
 
 ## Overview
+
+When an Office input limit cuts through a worksheet row, a partial model observation is excluded. A reduced selection can also shorten cluster histories. Compare fits using the same retained observations, including weights, offsets and visit order. The Output setting changes the published report positions. See [Cell limits](../global-settings.md#cell-limits) for a worked count.
 
 Independent comparisons must match retained rows, offsets, response coding, family/link, association/time, scale/df, covariance and termination. For a case-weighted comparison, match the actual score operator as well as weights. geepack and statsmodels do not implement every weighted convention identically. Package defaults, elapsed-time AR in place of visit-position AR, or a converged reference for an interrupted fit are different methods. A calculation conditional on captured coefficients/correlation verifies fields at that state; it does not independently refit the association model. The original workflow captures remain NOT_GOLDEN observations. See the [implementation notes](../implementation-notes.md#gee-fit-state-and-reference-scope) for evidence limits.
 
@@ -669,3 +673,5 @@ The hard300 evidence retains145 reference-open cases per population and qualifie
 ### Fitted values, predictions and charts in Office
 
 The optional fitted output retains source worksheet rows. Diagnostic charts use the same completed fit and report omitted points. An optional range with training predictor and offset headers supplies new observations for point predictions. [Regression predictions and diagnostic charts in Office](regression-diagnostics-office.md)
+
+For a four-column rectangle at A1:D10001, an **Input** limit of 40,003 reads A1:D10000 and A10001:C10001. The incomplete last record cannot enter the model. The first row counts as a header if selected. Truncating ordered observations can change cluster membership and visit histories. Review the admitted observations and effective cluster count before using the results. **Output** limits trim published worksheet positions after fitting. Transfer, convergence and model constraints still apply. [Cell limits](../global-settings.md#cell-limits)

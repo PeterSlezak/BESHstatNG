@@ -84,7 +84,7 @@ Public Class ControlChartAcquisitionTests
     End Sub
 
     <TestMethod>
-    Public Sub AllActiveSpcRolesPreflightTogetherAtExactCellCap()
+    Public Sub AllActiveSpcRolesPreflightTogetherBeforeFirstPayload()
         Dim metadata = 0, reads = 0
         Dim operation = ControlChartInputOperation.Plan(2, {1, 2}, {1, 2}, Function(column)
             metadata += 1
@@ -101,20 +101,26 @@ Public Class ControlChartAcquisitionTests
     End Sub
 
     <DataTestMethod> <DataRow(5002)> <DataRow(1048576)>
-    Public Sub OversizeSpcExtentRejectsBeforeAnySubgroupOrOtherPayload(last As Integer)
+    Public Sub NativeSpcExtentsBeyondThePortableQuotaPlanBeforePayload(last As Integer)
         Dim reads = 0
-        Assert.ThrowsException(Of SpreadsheetInputValidationException)(Sub() ControlChartInputOperation.Plan(2, {1, 2}, {1, 2}, Function(column) last,
+        Dim planned = ControlChartInputOperation.Plan(2, {1, 2}, {1, 2}, Function(column) last,
             Function(column, first, final)
                 reads += 1
                 Return Nothing
-            End Function, Nothing))
+            End Function, Nothing)
+        Assert.AreEqual(2, planned.FirstRow)
+        Assert.AreEqual(last, planned.LastRow)
         Assert.AreEqual(0, reads)
     End Sub
 
     <TestMethod>
-    Public Sub MetadataOnlyPreviewStillBoundsPointMapAllocation()
-        Assert.ThrowsException(Of SpreadsheetInputValidationException)(Sub() ControlChartInputOperation.Plan(2, {1}, Array.Empty(Of Integer)(), Function(column) 1048576,
-            Function(column, first, last) Nothing, Nothing))
+    Public Sub MetadataOnlyPreviewRetainsThePhysicalExtentWithoutReadingPayload()
+        Dim wide = ControlChartInputOperation.Plan(2, {1}, Array.Empty(Of Integer)(), Function(column) 1048576,
+            Function(column, first, last)
+                Throw New AssertFailedException("Metadata-only preview must not read worksheet values.")
+            End Function, Nothing)
+        Assert.AreEqual(2, wide.FirstRow)
+        Assert.AreEqual(1048576, wide.LastRow)
         Dim preview = ControlChartInputOperation.Plan(2, {1}, Array.Empty(Of Integer)(), Function(column) 5,
             Function(column, first, last) Nothing, Nothing)
         Assert.AreEqual(5, preview.LastRow)
@@ -122,13 +128,21 @@ Public Class ControlChartAcquisitionTests
     End Sub
 
     <TestMethod>
-    Public Sub WideSpcMetadataGuardRejectsBeforeFindCallbacks()
-        Dim metadata = 0
-        Assert.ThrowsException(Of SpreadsheetInputValidationException)(Sub() ControlChartInputOperation.Plan(1, Enumerable.Range(1, 65).ToArray(), {1}, Function(column)
-            metadata += 1
+    Public Sub WideSpcMetadataVisitsEverySelectedColumnBeforePayload()
+        Dim metadata As New List(Of Integer)
+        Dim reads = 0
+        Dim selected = Enumerable.Range(1, 65).ToArray()
+        Dim planned = ControlChartInputOperation.Plan(1, selected, {1}, Function(column)
+            metadata.Add(column)
             Return 1
-        End Function, Function(column, first, last) 1.0, Nothing))
-        Assert.AreEqual(0, metadata)
+        End Function, Function(column, first, last)
+            reads += 1
+            Return 1.0
+        End Function, Nothing)
+        CollectionAssert.AreEqual(selected, metadata.ToArray())
+        Assert.AreEqual(0, reads)
+        CollectionAssert.AreEqual(New Object() {1.0}, planned.Read(1))
+        Assert.AreEqual(1, reads)
     End Sub
 
     <DataTestMethod> <DataRow(-1)> <DataRow(0)> <DataRow(1048577)>
@@ -238,15 +252,21 @@ Public Class ControlChartAcquisitionTests
     End Sub
 
     <DataTestMethod> <DataRow(5001)> <DataRow(1048576)>
-    Public Sub HistoricalOversizeSelectionRejectsBeforeValueOrAllocation(last As Integer)
+    Public Sub HistoricalNativeSelectionUsesItsOccupiedBoundsPastThePortableQuota(last As Integer)
         Dim reads = 0
-        Assert.ThrowsException(Of SpreadsheetInputValidationException)(Sub() Ui22MultivariateControlCharts.AcquireHistoricalValues(
+        Dim stopped As New OperationCanceledException("Synthetic stop before allocation.")
+        Dim observed = Assert.ThrowsException(Of OperationCanceledException)(Sub() Ui22MultivariateControlCharts.AcquireHistoricalValues(
             SpreadsheetRangeReference.FromAddress("A1:B1048576", "Selected", "Book.xlsx"), Function() last,
             Function(reference)
                 reads += 1
-                Return Nothing
+                Assert.AreEqual(1, reference.StartRow)
+                Assert.AreEqual(Math.Min(last, InputSizeLimits.NativeWorksheet.MaxChunkCells \ 2), reference.RowCount)
+                Assert.AreEqual(2, reference.ColumnCount)
+                Assert.AreEqual("Selected", reference.WorksheetName)
+                Throw stopped
             End Function, Nothing))
-        Assert.AreEqual(0, reads)
+        Assert.AreSame(stopped, observed)
+        Assert.AreEqual(1, reads)
     End Sub
 
     <TestMethod>

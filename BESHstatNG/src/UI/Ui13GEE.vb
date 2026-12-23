@@ -7,6 +7,12 @@ Imports BESHStatNG.Excel.Common
 
 Public Class Ui13GEE
 
+    Private ReadOnly fittedWorkbook As New WorksheetReportSession()
+
+    Private Sub RetireWorkbookReport(sender As Object, args As Global.System.EventArgs) Handles Me.Disposed
+        fittedWorkbook.Dispose()
+    End Sub
+
     Private pWorksheet As Object
     Private pWorkbook As Object
     Private VariableColumnsInfo As Dictionary(Of String, VarColumnInfo) 'information of variable/column names inported into the input listbox
@@ -447,6 +453,7 @@ Public Class Ui13GEE
                         End Sub)
         inputOperation = inputs
         inputs.ImportInto(0, MyData)
+        inputs.ConfirmInput()
         Return MyData
     End Function
 
@@ -575,10 +582,22 @@ Public Class Ui13GEE
     End Sub
 
     Private Sub btCalculate_Click(sender As Object, e As System.EventArgs) Handles btCalculate.Click
+        Using WindowsWorksheetIo.BeginCommand()
+            ExecuteWorksheetAnalysis(sender, e)
+        End Using
+    End Sub
+
+    Private Sub ExecuteWorksheetAnalysis(sender As Object, e As System.EventArgs)
         Dim inputOperation As WindowsImportOperation = Nothing
         BeginRegressionComputation()
 
         Try
+            If fittedWorkbook.CanReplay() Then
+                fittedWorkbook.PublishWorkbook(Me)
+                Return
+            End If
+            fittedWorkbook.BeginWorkbook(Me, TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet),
+                selectedSheet:=Function() TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet))
             Dim bWait As Boolean, strWarning As String
 
             strWarning = String.Empty
@@ -669,11 +688,8 @@ Public Class Ui13GEE
             fitGEE.Fit(bInitialValues, progress:=New AppInfrastructure.WinFormsProgressReporter(Me.ProgressBar1, Me.lblProgress))
 
             ''Dump results
-            Dim WriteRes As ExcelDnaResultWriter = New ExcelDnaResultWriter
-            inputOperation.Verify()
-            WriteRes.wb = AppGlobals.app.Workbooks.Add()
-            AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "Data"
-            WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
+            Dim publication As New DeferredWorksheetWorkbook
+            Dim WriteRes = publication.Add("Data")
             WriteRes.write({"Row ID"})
             WriteRes.setRowPointer(2)
             WriteRes.write(MyData.RowIds, bTall:=True)
@@ -738,10 +754,7 @@ Public Class Ui13GEE
             Dim res = fitGEE.wrapResults()
             Dim report = Global.BESHStatNG.Excel.Common.GeeReportPolicy.ComposeFromCore(intent, fitGEE)
             res = report.LegacyTables()
-            WriteRes = New ExcelDnaResultWriter
-            AppGlobals.app.ActiveWorkbook.Worksheets.Add()
-            AppGlobals.app.ActiveWorkbook.ActiveSheet.name = "GEE"
-            WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
+            WriteRes = publication.Add("GEE")
 
             Dim rr = New ProcessListofResultTables(res)
             rr.writeToSheet(WriteRes, True)
@@ -779,22 +792,14 @@ Public Class Ui13GEE
                 End If
 
                 If clsRes IsNot Nothing AndAlso clsRes.Count > 0 Then
-                    WriteRes = New ExcelDnaResultWriter
-                    AppGlobals.app.ActiveWorkbook.Worksheets.Add(After:=AppGlobals.app.ActiveWorkbook.Worksheets(AppGlobals.app.ActiveWorkbook.Worksheets.Count))
-                    AppGlobals.app.ActiveWorkbook.ActiveSheet.Name = "GEE Classification"
-                    WriteRes.ws = AppGlobals.app.ActiveWorkbook.ActiveSheet
-
-                    Dim rrClass As New ProcessListofResultTables(clsRes)
-                    rrClass.writeToSheet(WriteRes, True)
-
-                    regression.BinaryClassificationReporting.AddRocResultsAndPlotToClassificationSheet(WriteRes, y, p, CDbl(Me.spinBtnAlpha.Value))
-
-                    If calibrationRows IsNot Nothing Then
-                        Dim cp As New graphics.CalibrationPlot(calibrationRows)
-                        Dim cht = cp.addCalibrationPlot(WriteRes.ws)
-                    End If
+                    WriteRes = publication.Add("GEE Classification")
+                    regression.BinaryClassificationReporting.PlanClassificationPublication(WriteRes, clsRes, y, p,
+                        CDbl(Me.spinBtnAlpha.Value), calibrationRows)
                 End If
             End If
+
+            fittedWorkbook.CompleteWorkbook(publication, inputOperation)
+            fittedWorkbook.PublishWorkbook(Me)
 
         Catch ex As System.OperationCanceledException
             FinishRegressionComputation("Calculation cancelled.")

@@ -23,6 +23,54 @@ In Excel:
 | **Very small p-values** | `< threshold` | `< threshold`, Scientific notation, or Fixed decimal | Controls how p-values below the display threshold are shown |
 | **Use > threshold for p-values close to 1** | Selected | On or off | Optionally shortens p-values very close to 1 |
 | **Default Random Seed** | Blank | A supported non-zero 32-bit integer, or blank | Controls reproducibility when no method-level seed is supplied |
+| **Input — maximum cells to read** | Windows: Unlimited. Office: 100,000. | Positive whole number. Windows also accepts Unlimited. | Limits the complete worksheet rows available for analysis. |
+| **Output — maximum cells to write** | Windows: Unlimited. Office: 100,000. | Positive whole number. Windows also accepts Unlimited. | Limits the worksheet extract from the calculated report. |
+
+## Cell limits
+
+The limits apply independently. **Restore defaults** clears the saved choices for both fields. A number saved explicitly stays in force after an update, including an older choice of 10,000. Blank Office fields use the Office defaults. Windows displays Unlimited for unset fields. The preference accepts whole numbers from 1 through 17,179,869,184. Worksheet dimensions, memory, transport envelopes, chart placement and a method’s computational limits can impose a smaller supported scope.
+
+On a supported input route, cells count in effective worksheet order. Headers and interior blanks count. Whole columns are narrowed using the occupied extent before payload values are read. Aligned column roles count unique physical cells by row and then column. Independent sample roles take their next observation in turn in the order shown in the editor. A cap can cut through a physical row. The app reads only the cells within the allowance and excludes an incomplete record where the analysis requires a full row. An incomplete frequency table cannot be tested. Changing the retained cohort can change estimates, tests and confidence intervals, especially when rows are sorted by follow-up time or group.
+
+For example, Input 8 allows a role to read all six positions of A1:B3. On the same worksheet, a second role using B2:C4 can use B2:C3. B2 and B3 were already admitted, so only C2 and C3 take the two remaining positions. The same addresses on another worksheet have their own cost.
+
+Output keeps the leading positions in report order and then row order within each table. Explicit blank values count. Layout gaps, charts made from in-memory values, and disclosure notes use no value positions. A limit can stop partway through a table or row. For an output rectangle D3:E5 with Output 3, the extract writes D3, E3 and D4. E4 and any note there stay untouched. Older output can remain beyond the cutoff.
+
+Increase **Output** and write again to recover omitted cells from a retained result. Increase **Input** and reacquire the original selection to include omitted observations in a new calculation.
+
+The pane shows the input and output warnings separately. On supported worksheet hosts it attempts to attach the disclosure to the first result cell as a workbook note, without using a worksheet value or replacing an existing note. If the note cannot be added, keep the visible warning with the results.
+
+In Office, **Run analysis** pauses before calculation when Input omits positions. Review the counts and select **Analyze retained data** to continue, or **Decline** to leave the data and workbook unchanged. Exact fits proceed without an Input prompt. Changing only Output or the destination keeps the fitted result and requires a fresh worksheet preview.
+
+### Mixed models and sample-size reports in Windows
+
+The eight Windows sample-size ribbon commands take values from the dialog. Saving a calculated result counts the title and every report line, including blank lines. Review the planned worksheet positions before confirming. Cancelling leaves the workbook unchanged. Input has no worksheet values to limit for this workflow.
+
+MMRM and LMM fit the complete records inside the retained selection. When the input is truncated, the dialog reports the source cells read and warns that subject histories may be incomplete. The fit still applies the model's existing eligibility rules. For longitudinal data, check which visits remain before drawing conclusions.
+
+The MMRM and LMM workbook uses the output allowance in this order: **Data**, the model report, and the optional trace. For example, if the Data sheet contains 600 value positions and Output is 601, the workbook receives all 600 Data positions and the first Model cell. With Output set to 600, the Model and Trace sheets are omitted. The fitted statistics are the same in both runs. The preview describes the planned extract before the workbook is created. The result notes identify the cutoff when the worksheet supports notes. Sample-size reports preview a limited worksheet export before creating the sheet and count the title as a value position.
+
+Two-Way Nested ANOVA presents its banner, separators and tables as one report. At Output 1, the worksheet receives just the first banner cell. Declining a new destination leaves the workbook unchanged. With the same valid input, change Output or the destination and choose **Compute** again to publish from the retained report.
+
+### GEE and descriptive statistics in Office
+
+For a GEE selection with four model columns and a header, an Input limit of 40,003 leaves room for 9,999 complete observations. Three positions on the following row are acquired and that incomplete observation is excluded. A lower Output limit keeps the leading positions of that fitted report. If the cutoff falls before the coefficients, raise Output and publish the result again where the pane retains the analysis.
+
+For a single descriptive column with 250,025 occupied positions and a header, the default Office Input limit leaves 99,999 observations before ordinary exclusions. Save an Input limit of 250,025 and reacquire the original selection to use all 250,024 observations. Changing only Output can give a shorter worksheet extract of the same descriptive statistics.
+
+Office transfers large worker requests and results in bounded fragments. The worker fits one model to the validated cohort. The worksheet writer checks the complete retained extract before the first change. If a method or host reaches a resource limit, reduce optional diagnostics, select a smaller cohort where scientifically appropriate, or lower Output if the failure occurred during publication.
+
+### Paired and independent inputs
+
+For Hotelling’s T², paired observations follow their physical worksheet row. Under an input cap, independent samples alternate observation rows while either sample still has rows. In the one-sample mode the specified reference vector is read before observations. An incomplete required reference vector cannot support the test.
+
+For two aligned columns with headers, a limit of 7 admits the two headers, two complete pairs and one value from the third pair. The third pair cannot contribute to a paired test. An interior blank or worksheet error still consumes its position. With independent groups of three and five observations and one header per group, a limit of 9 admits both headers, all three first-group observations and four second-group observations. The shorter sample does not limit the longer sample.
+
+For the [Fine–Gray worksheet example](methods/fine-gray.md), set Input to 23, 24 or 28 with only the four training columns selected. The limits admit 4, 5 or 6 subjects respectively. With 23 cells the partial fifth record is excluded. Its sHR is 0.6, compared with approximately 0.601020 and 0.629941 at 24 and 28 cells. Send the original selection again after raising Input. A different Output limit only changes the extract.
+
+The ordinary Windows importer and result writer read the applied settings automatically. Office also applies Input when an analysis requests a worksheet range through its standard workbook adapter. Separate blocks of a Windows report share the remaining Output allowance when the command uses the shared publication operation. A dialog that uses only scalar entries has no worksheet Input positions. Excel-managed worksheet functions keep their existing input and result placement behavior.
+
+For Lin concordance, Deming, Theil–Sen and Nested ANOVA, the Windows dialog prepares the report before creating a new worksheet or workbook. Review the retained values and any drawing notices. For a fit retained by the dialog, changing the destination or Output lets you publish the result again. Select the original data again when the source, Input or analysis settings change. Review of native placement and replay across legacy dialogs is ongoing.
 
 !!! important
     **Default alpha** affects statistical defaults and p-value highlighting. The three p-value presentation controls affect only how p-values are displayed; they do not change the calculated p-values or the significance threshold.

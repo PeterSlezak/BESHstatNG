@@ -1,0 +1,5 @@
+Day,Predicted P0,Predicted P1,Observed x=0,Observed x=1,Availability
+2,0,0,0,0,Available
+3,0.412202650034952,0.2844712846798426,0.5,0.3333333333333333,Available
+4,0.7697586026125159,0.6035272747809773,1,0.6666666666666666,Available
+5,,,,,Beyond observed follow-up

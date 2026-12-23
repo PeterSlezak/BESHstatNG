@@ -1,5 +1,7 @@
 # Friedman Test
 
+In Windows, the Output preview includes the retained report and checks space for requested drawings before creating a destination. The critical-difference diagram, mean-rank plot and box plot use the results from the admitted cohort. When a drawing cannot fit safely, the preview identifies the affected drawing group. See [Global Settings](../global-settings.md#cell-limits).
+
 The Friedman test compares treatment ranks within complete subjects or blocks. The review candidate includes the Windows calculation and an Office workflow with separate steps to validate the input, run the analysis, inspect the result and consent to writing. See the [blocked-subject input contract](../implementation-notes.md#blockedsubject-preparation-boundary). Live Excel-DNA, Office or Excel Online in Edge, and browser WASM are NOT_RUN for this review. Mac is UNOBSERVED. The screenshots show earlier Windows output.
 
 **Includes:** Friedman test (T1 chi-square, T2 Iman–Davenport F), Mean Rank and Sum Rank table, Conover and Dunn comparisons, separate classical Nemenyi critical difference and all-pairs table, optional CD diagram and mean-rank plot, Descriptive stats (optional), Box and Whiskers plot (optional).

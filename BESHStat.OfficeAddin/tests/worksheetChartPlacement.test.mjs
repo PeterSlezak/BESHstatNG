@@ -72,6 +72,28 @@ test("Auto uses measured right lane or falls below occupied or narrow viewports"
     }
 });
 
+test("large chart-bearing output checks a changed value in the final retained tile before any mutation", async () => {
+    const x = await setup({ placement: 2 });
+    const table = x.plan.tables[0], rowCount = 5001;
+    table.rowCount = rowCount;
+    table.bounds.endRow = table.bounds.startRow + rowCount - 1;
+    table.cells = Array.from({ length: rowCount * 2 }, (_, index) =>
+        ({ ...cell, row: Math.floor(index / 2), column: index % 2, value: { ...cell.value, numberValue: index + 1 } }));
+    for (const plot of x.plots) {
+        plot.bounds.startRow += rowCount - 1;
+        plot.bounds.endRow += rowCount - 1;
+    }
+    const inspected = await x.inspect();
+    assert.equal(inspected.code, "workbook.ok");
+    assert.equal(inspected.plotBounds.length, 2);
+    x.state.sheetId = "existing";
+    x.state.setCell(table.bounds.endRow, table.bounds.endColumn, 999999, "Double", "=999999");
+    x.state.sheetId = "sheet-1";
+    assert.equal((await x.writer.execute(x.plan, x.intent, null)).code, "output.consent-stale");
+    assert.equal(x.state.mutations, 0);
+    await x.writer.dispose();
+});
+
 test("Right measures variable and hidden cells and rejects changed geometry before output", async () => {
     const x = await setup({ placement: 1 });
     x.state.columnWidths.set(2, 144);

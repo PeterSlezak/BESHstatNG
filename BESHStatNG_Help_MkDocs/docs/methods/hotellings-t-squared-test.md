@@ -419,6 +419,10 @@ ci
 - https://www.ncss.com/wp-content/themes/ncss/pdf/Procedures/NCSS/Hotellings_One-Sample_T2.pdf
 - https://www.ncss.com/wp-content/themes/ncss/pdf/Procedures/NCSS/Hotellings_Two-Sample_T2.pdf
 
+## Worksheet limits
+
+Under a finite [Input limit](../global-settings.md#cell-limits), paired observations are matched by physical worksheet row. Independent samples take turns supplying their next observation row until both selections are exhausted or the allowance is used. A partial observation row is excluded. In one-sample mode the specified reference vector is read first and must be complete. An **Output** limit applies to the combined worksheet report, including Box's test where applicable.
+
 ## See also
 
 - [Principal Component Analysis](principal-component-analysis.md)

@@ -5,6 +5,16 @@ Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui01PolarPlot
+    Private ReadOnly fittedDrawing As New WorksheetReportSession()
+
+    Private Sub RetireWorksheetDrawing(sender As Object, args As Global.System.EventArgs) Handles Me.Disposed
+        fittedDrawing.Dispose()
+    End Sub
+
+    Private Function DrawingDestination() As Integer
+        Return If(Me.optWorkbook.Checked, 2, If(Me.optWorksheet.Checked, 1, 0))
+    End Function
+
     Friend Property InputOperationFactory As Func(Of String, System.Action, WindowsImportOperation)
     Private Const DefaultChartSizePoints As Double = 420.0R
 
@@ -326,8 +336,22 @@ Public Class Ui01PolarPlot
     ''' Computes the polar geometry and creates a square embedded chart at the selected output destination.
     ''' </summary>
     Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click
+        Using WindowsWorksheetIo.BeginCommand()
+            ExecuteWorksheetAnalysis(sender, e)
+        End Using
+    End Sub
+
+    Private Sub ExecuteWorksheetAnalysis(sender As Object, e As System.EventArgs)
         Try
             If Me.CheckInputs() Then Exit Sub
+            Dim candidates As Excel2007RefEdit() = {Me.RefEdit_Radius, Me.RefEdit_Angle, Me.RefEdit_GroupID}
+            Dim sources = candidates.Where(Function(control) Not String.IsNullOrWhiteSpace(control.Address)).ToArray()
+            If fittedDrawing.CanReplay() Then
+                fittedDrawing.Publish(Me, Me.RefEditOutput, AddressOf DrawingDestination, newWorksheetBook:=sources(0).ExcelWorkBook)
+                Return
+            End If
+            fittedDrawing.Begin(Me, sources, {Me.optWorkbook, Me.optWorksheet, Me.optOutputRange}, candidates)
+
 
             Dim errorText As String = String.Empty
             Dim inputWorkbook As Workbook = Nothing
@@ -379,91 +403,41 @@ Public Class Ui01PolarPlot
             End If
             Dim result As PolarPlotResult = plot.Compute()
 
-            Dim outputWorksheet As Worksheet = Nothing
-            Dim chartAnchor As Range = Nothing
-            acquisition.Verify()
-            Me.ResolveOutputTarget(inputWorkbook, outputWorksheet, chartAnchor)
-            acquisition.Verify()
+            fittedDrawing.PublishDrawing(Me, Me.RefEditOutput,
+                AddressOf DrawingDestination, AddressOf acquisition.Verify, inputWorkbook, "Polar plot",
+                DefaultChartSizePoints, DefaultChartSizePoints,
+                Sub(sheet, anchor, notice)
+                    DirectCast(sheet.Parent, Workbook).Activate()
+                    sheet.Activate()
+                    Dim seriesName As String = "Data"
+                    If data.varNames IsNot Nothing AndAlso
+                       data.varNames.Length > radiusColumn AndAlso
+                       Not String.IsNullOrWhiteSpace(data.varNames(radiusColumn)) Then
+                        seriesName = data.varNames(radiusColumn).Trim()
+                    End If
 
-            DirectCast(outputWorksheet.Parent, Workbook).Activate()
-            outputWorksheet.Activate()
+                    Dim appearance As New PolarPlotAppearance With {
+                        .ChartTitle = "Polar plot",
+                        .SeriesName = seriesName,
+                        .ShowGroupLegend = True,
+                        .GroupStyleMode = PolarGroupStyleMode.ColorAndMarker
+                    }
 
-            Dim seriesName As String = "Data"
-            If data.varNames IsNot Nothing AndAlso
-               data.varNames.Length > radiusColumn AndAlso
-               Not String.IsNullOrWhiteSpace(data.varNames(radiusColumn)) Then
-                seriesName = data.varNames(radiusColumn).Trim()
-            End If
-
-            Dim appearance As New PolarPlotAppearance With {
-                .ChartTitle = "Polar plot",
-                .SeriesName = seriesName,
-                .ShowGroupLegend = True,
-                .GroupStyleMode = PolarGroupStyleMode.ColorAndMarker
-            }
-
-            Dim createdChart As Chart = PolarPlotExcel.AddChart(outputWorksheet,
-                                                                result,
-                                                                appearance,
-                                                                CDbl(chartAnchor.Left),
-                                                                CDbl(chartAnchor.Top),
-                                                                DefaultChartSizePoints,
-                                                                DefaultChartSizePoints)
-            'createdChart.Activate()
+                    Dim createdChart As Chart = PolarPlotExcel.AddChart(sheet,
+                                                                        result,
+                                                                        appearance,
+                                                                        CDbl(anchor.Left),
+                                                                        CDbl(anchor.Top),
+                                                                        DefaultChartSizePoints,
+                                                                        DefaultChartSizePoints)
+                    'createdChart.Activate()
+                End Sub, acquisition.InputWarning)
         Catch ex As Exception
             CoreServices.Errors.LogAndThrow(ex,
                                             False,
                                             True,
                                             "Unable to create the polar plot")
         End Try
-    End Sub
-
-    ''' <summary>
-    ''' Resolves the selected standard graphical-output option to a worksheet and chart anchor.
-    ''' </summary>
-    ''' <param name="inputWorkbook">Workbook containing the polar-plot input data.</param>
-    ''' <param name="outputWorksheet">Receives the worksheet on which the chart will be created.</param>
-    ''' <param name="chartAnchor">Receives the cell whose upper-left corner anchors the chart.</param>
-    Private Sub ResolveOutputTarget(inputWorkbook As Workbook,
-                                    ByRef outputWorksheet As Worksheet,
-                                    ByRef chartAnchor As Range)
-        outputWorksheet = Nothing
-        chartAnchor = Nothing
-
-        If Me.optWorkbook.Checked Then
-            Dim outputWorkbook As Workbook = AppGlobals.app.Workbooks.Add()
-            outputWorksheet = DirectCast(outputWorkbook.Worksheets(1), Worksheet)
-            chartAnchor = DirectCast(outputWorksheet.Cells(1, 1), Range)
-            Return
-        End If
-
-        If Me.optWorksheet.Checked Then
-            If inputWorkbook Is Nothing Then Throw New ArgumentNullException(NameOf(inputWorkbook))
-            inputWorkbook.Activate()
-            outputWorksheet = DirectCast(inputWorkbook.Worksheets.Add(), Worksheet)
-            chartAnchor = DirectCast(outputWorksheet.Cells(1, 1), Range)
-            Return
-        End If
-
-        If Me.optOutputRange.Checked Then
-            Dim selectedRange As Range = Nothing
-            If Not Me.TryResolveRange(Me.RefEditOutput,
-                                      "Output range",
-                                      requireSingleColumn:=False,
-                                      requireSingleArea:=True,
-                                      resolvedRange:=selectedRange) Then
-                Throw New ArgumentException("A valid output range is required.")
-            End If
-
-            outputWorksheet = TryCast(selectedRange.Parent, Worksheet)
-            If outputWorksheet Is Nothing Then
-                Throw New InvalidOperationException("Unable to resolve the output worksheet.")
-            End If
-            chartAnchor = DirectCast(selectedRange.Cells(1, 1), Range)
-            Return
-        End If
-
-        Throw New InvalidOperationException("Select an output destination for the polar plot.")
     End Sub
 
     ''' <summary>

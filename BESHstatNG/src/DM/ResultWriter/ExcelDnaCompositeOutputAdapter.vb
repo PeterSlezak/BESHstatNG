@@ -42,7 +42,7 @@ Friend NotInheritable Class ExcelDnaPreparedCompositeOutput
             Dim placement = command.Placement
             If placement.Bounds Is Nothing Then Continue For
             If placement.Item.Kind = CompositeOutputKind.Table Then
-                writer.WriteOutputBlockCore(New ResultTableOutputBlock(placement.Bounds.StartRow,
+                writer.WriteAuthorizedOutputBlock(New ResultTableOutputBlock(placement.Bounds.StartRow,
                     placement.Bounds.StartColumn, command.Model), command.NumberFormat, command.Alpha, False, placement.Bounds)
             Else
                 writeLiteralBlock(command)

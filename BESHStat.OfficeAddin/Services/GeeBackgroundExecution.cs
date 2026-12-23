@@ -60,7 +60,20 @@ internal sealed class GeeBackgroundExecution(IServiceProvider services) : IGeeBa
     public Task<GeeBackgroundResult> RunLmmAsync(string snapshot, CancellationToken cancellation) =>
         RunWorkerAsync(snapshot, "lmm", cancellation);
 
-    private async Task<GeeBackgroundResult> RunWorkerAsync(string snapshot, string workflow, CancellationToken cancellation)
+    internal Task<GeeBackgroundResult> RunGeeRequestAsync(GeeWorkerRequest request, CancellationToken cancellation, Action verifiedProgress)
+        => RunWorkerAsync(null, "gee", cancellation, request, verifiedProgress);
+
+    internal Task<GeeBackgroundResult> RunCompetingRiskWithProgressAsync(CompetingRiskWorkerRequest request,
+        CancellationToken cancellation, Action verifiedProgress)
+        => RunWorkerAsync(null, "competing-risk", cancellation, verifiedProgress: verifiedProgress, competingRisk: request);
+
+    internal Task<GeeBackgroundResult> RunWorksheetAsync(WorksheetWorkerRequest request,
+        CancellationToken cancellation, Action verifiedProgress) =>
+        RunWorkerAsync(null, request.Workflow, cancellation, verifiedProgress: verifiedProgress, worksheet: request);
+
+    private async Task<GeeBackgroundResult> RunWorkerAsync(string? snapshot, string workflow, CancellationToken cancellation,
+        GeeWorkerRequest? geeRequest = null, Action? verifiedProgress = null, CompetingRiskWorkerRequest? competingRisk = null,
+        WorksheetWorkerRequest? worksheet = null)
     {
         if (disposed || !OperatingSystem.IsBrowser()) return new("gee.worker.startup");
         var id = Guid.NewGuid().ToString("N");
@@ -83,14 +96,57 @@ internal sealed class GeeBackgroundExecution(IServiceProvider services) : IGeeBa
         {
             // Start is dispatched before attaching cancellation. A concurrent cancellation is
             // observed by WaitAsync and finally revokes this exact worker even during bootstrap.
-            var active = module.InvokeAsync<Reply>("start", id, GeeWorkerEntry.BuildIdentity(), snapshot, workflow).AsTask();
-            var reply = await active.WaitAsync(cancellation);
+            Reply? reply;
+            if (geeRequest is null && competingRisk is null && worksheet is null)
+            {
+                var active = module.InvokeAsync<Reply>("start", id, GeeWorkerEntry.BuildIdentity(), snapshot, workflow,
+                    workflow == "competing-risk").AsTask();
+                if (verifiedProgress is not null)
+                    await ObserveProgressAsync(module, active, id, verifiedProgress, cancellation);
+                reply = await active.WaitAsync(cancellation);
+            }
+            else
+            {
+                var ready = await module.InvokeAsync<Reply>("beginGeeInput", cancellation, id, GeeWorkerEntry.BuildIdentity(), workflow);
+                if (ready?.Code != "gee.worker.ready") return new(WorkerFailure(ready));
+                var sequence = 0;
+                verifiedProgress?.Invoke();
+                async Task Send(string page, CancellationToken token)
+                {
+                    var accepted = await module.InvokeAsync<Reply>("appendGeeInput", token, id, sequence, page);
+                    if (accepted?.Code != "gee.worker.ready") throw new WorkerFragmentException(WorkerFailure(accepted));
+                    sequence++;
+                    verifiedProgress?.Invoke();
+                }
+                if (competingRisk is not null) await CompetingRiskWorkerContract.SendFragmentsAsync(competingRisk, Send, cancellation);
+                else if (worksheet is not null) await worksheet.SendAsync(Send, cancellation);
+                else await GeeWorkerContract.SendFragmentsAsync(geeRequest!, Send, cancellation);
+                var active = module.InvokeAsync<Reply>("finishGeeInput", cancellation, id, sequence).AsTask();
+                if (verifiedProgress is not null)
+                    await ObserveProgressAsync(module, active, id, verifiedProgress, cancellation);
+                reply = await active;
+            }
             cancellation.ThrowIfCancellationRequested();
-            if (reply is { Code: "gee.worker.ok", Document: { } wire })
+            if (reply is { Code: "gee.worker.ok" })
             {
                 try
                 {
-                    var document = PortableOutputCodec.ReadDocument(wire);
+                    async ValueTask<string> TakePage(int index)
+                    {
+                        if (worksheet is null)
+                            return await module.InvokeAsync<string>("takeResultPage", cancellation, id, index) ?? throw new FormatException();
+                        var page = await module.InvokeAsync<Reply>("takeWorksheetResultPage", cancellation, id, index);
+                        if (page?.Code != "gee.worker.ok") throw new WorkerFragmentException(WorkerFailure(page));
+                        return page.Document ?? throw new FormatException();
+                    }
+                    var document = workflow == "competing-risk"
+                        ? await CompetingRiskWorkerContract.ReadResultPagesAsync(reply.PageCount, TakePage, competingRisk?.RunId, verifiedProgress)
+                        : geeRequest is not null
+                            ? await CompetingRiskResultPages.ReadAsync(reply.PageCount, TakePage, CompetingRiskResultPages.GeeReceiptId, id, verifiedProgress)
+                            : worksheet is not null
+                                ? await CompetingRiskResultPages.ReadAsync(reply.PageCount, TakePage,
+                                    CompetingRiskResultPages.WorksheetReceiptId, id, verifiedProgress, workflow)
+                            : PortableOutputCodec.ReadDocument(reply.Document ?? throw new FormatException());
                     if (!reply.Fitted && !(workflow == "competing-risk" && reply.Projected) && document.Artifacts.Any(a => a is OutputTableArtifact) &&
                         (workflow != "cox" || !CoxWorkerContract.IsPreflightDocument(document)))
                         return new("gee.worker.protocol");
@@ -98,14 +154,12 @@ internal sealed class GeeBackgroundExecution(IServiceProvider services) : IGeeBa
                 }
                 catch (FormatException) { return new("gee.worker.protocol"); }
             }
-            return new(reply?.Code switch
-            {
-                "gee.worker.startup" or "gee.worker.version" or "gee.worker.execution" or "gee.worker.timeout"
-                    or "gee.worker.protocol" or "gee.worker.busy" => reply.Code,
-                _ => "gee.worker.protocol"
-            });
+            return new(WorkerFailure(reply));
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { throw; }
+        catch (WorkerFragmentException ex) { return new(ex.Message); }
+        catch (System.Text.Json.JsonException) when (geeRequest is not null || competingRisk is not null || worksheet is not null)
+        { return new("gee.worker.input-budget"); }
         catch (Exception) { return new("gee.worker.execution"); }
         finally
         {
@@ -113,6 +167,32 @@ internal sealed class GeeBackgroundExecution(IServiceProvider services) : IGeeBa
             if (currentId == id) currentId = null;
         }
     }
+
+    private static async Task ObserveProgressAsync(IJSObjectReference module, Task active, string id, Action verifiedProgress,
+        CancellationToken cancellation)
+    {
+        var observed = 0;
+        using var sample = new PeriodicTimer(TimeSpan.FromMilliseconds(250));
+        while (!active.IsCompleted)
+        {
+            var tick = sample.WaitForNextTickAsync(cancellation).AsTask();
+            if (await Task.WhenAny(active, tick) == active) return;
+            await tick;
+            var progress = await module.InvokeAsync<int>("progress", cancellation, id);
+            if (progress <= observed) continue;
+            observed = progress;
+            verifiedProgress();
+        }
+    }
+
+    private static string WorkerFailure(Reply? reply) => reply?.Code switch
+    {
+        "gee.worker.startup" or "gee.worker.version" or "gee.worker.execution" or "gee.worker.timeout"
+            or "gee.worker.protocol" or "gee.worker.busy" => reply.Code,
+        _ => "gee.worker.protocol"
+    };
+
+    private sealed class WorkerFragmentException(string code) : Exception(code);
 
     private static async Task CancelWorkerAsync(IJSObjectReference module, string id)
     {
@@ -138,5 +218,6 @@ internal sealed class GeeBackgroundExecution(IServiceProvider services) : IGeeBa
     private sealed record Reply([property: JsonPropertyName("code")] string Code,
         [property: JsonPropertyName("document")] string? Document,
         [property: JsonPropertyName("fitted")] bool Fitted,
-        [property: JsonPropertyName("projected")] bool Projected);
+        [property: JsonPropertyName("projected")] bool Projected,
+        [property: JsonPropertyName("pageCount")] int PageCount);
 }

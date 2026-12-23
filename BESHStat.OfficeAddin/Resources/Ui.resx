@@ -1227,9 +1227,33 @@
   <data name="CompetingRiskFactor" xml:space="preserve"><value>Categorical predictor</value></data>
   <data name="CompetingRiskReference" xml:space="preserve"><value>Reference (blank = retained default)</value></data>
   <data name="CompetingRiskNumericReference" xml:space="preserve"><value>Numeric reference</value></data>
-  <data name="CompetingRiskPointOnly" xml:space="preserve"><value>Point estimates only. Standard errors, tests and intervals are unavailable.</value></data>
+  <data name="CompetingRiskPooled" xml:space="preserve"><value>Pooled (default)</value></data>
+  <data name="CompetingRiskCensorHint" xml:space="preserve"><value>A column estimates censoring separately within its levels. Choose the Gray comparison group separately.</value></data>
+  <data name="CompetingRiskInference" xml:space="preserve"><value>Comparison and inference</value></data>
+  <data name="CompetingRiskGray" xml:space="preserve"><value>Gray’s test for observed cumulative incidence</value></data>
+  <data name="CompetingRiskComparison" xml:space="preserve"><value>Comparison group for Gray’s test and observed CIF</value></data>
+  <data name="CompetingRiskCoefficientAlpha" xml:space="preserve"><value>Coefficient interval alpha (confidence level = 1 − alpha)</value></data>
+  <data name="CompetingRiskCoefficientAlphaError" xml:space="preserve"><value>Enter an alpha strictly between 0 and 1 using a decimal point.</value></data>
+  <data name="CompetingRiskFineGrayAvailability" xml:space="preserve"><value>Coefficient intervals use the estimated-censoring sandwich when available. Baseline and prediction uncertainty are unavailable. Native CIF charts require the Windows Excel-DNA add-in.</value></data>
+  <data name="CompetingRiskAjAvailability" xml:space="preserve"><value>CIF estimates are point estimates. Gray’s test uses Group ID. Native CIF charts require the Windows Excel-DNA add-in.</value></data>
   <data name="CompetingRiskProfileOptions" xml:space="preserve"><value>Prediction profiles</value></data>
   <data name="CompetingRiskProfiles" xml:space="preserve"><value>Profile range with text IDs in the first column</value></data>
   <data name="CompetingRiskHorizons" xml:space="preserve"><value>Horizons separated by spaces (blank = target times)</value></data>
   <data name="CompetingRiskTrainingHint" xml:space="preserve"><value>Choose one rectangular range with all roles. Validate to load its columns.</value></data>
+  <data name="CellLimits" xml:space="preserve"><value>Cell limits</value></data>
+  <data name="InputCellLimit" xml:space="preserve"><value>Input — maximum cells to read</value></data>
+  <data name="OutputCellLimit" xml:space="preserve"><value>Output — maximum cells to write</value></data>
+  <data name="CellLimitInvalid" xml:space="preserve"><value>Enter a whole number from 1 to 17,179,869,184, or leave this field blank to use the default.</value></data>
+  <data name="CellLimitHint" xml:space="preserve"><value>Leave these fields blank for the defaults of 100,000 input cells and 100,000 output cells. Increase Input and run again to use a larger cohort. Change Output to preview another extract from the same result. Worksheet, transport, memory and method limits still apply.</value></data>
+  <data name="InputTruncated" xml:space="preserve"><value>Input truncated in {0}. Read {1} of {2} cells and omitted {3}. Complete worksheet rows, including any header: {4}. Incomplete rows excluded: {5}. Changing the retained observations can change estimates, tests and confidence intervals. Increase Input in Options to include more data.</value></data>
+  <data name="OutputTruncated" xml:space="preserve"><value>Output truncated. This worksheet extract contains {0} of {1} cells and omits {2}. The first omission is in {3}, row {4}, column {5}. Older results beyond the cutoff may remain. Increase Output in Options to write the full report.</value></data>
+  <data name="ProfilesOmittedByLimit" xml:space="preserve"><value>The input budget left no complete prediction profile. Profile predictions were omitted.</value></data>
+  <data name="InputReusedCells" xml:space="preserve"><value>Reused {0} admitted training cells and read {1} additional cells.</value></data>
+  <data name="ProbabilityBelowExcelRange" xml:space="preserve"><value>One or more positive p-values were omitted from the worksheet because they are below the Excel numeric range.</value></data>
+  <data name="TruncatedCountTable" xml:space="preserve"><value>The retained cells do not contain the full count table. Increase Input in Options.</value></data>
+  <data name="DisclosureUnavailable" xml:space="preserve"><value>A workbook note cannot be added at this destination. Keep the warning with the result.</value></data>
+  <data name="OutputResourceLimit" xml:space="preserve"><value>The retained report exceeds the worksheet publication memory budget. Choose a smaller Output or reduce optional diagnostics.</value></data>
+  <data name="AcceptReducedInput" xml:space="preserve"><value>Analyze retained data</value></data>
+  <data name="DeclineReducedInput" xml:space="preserve"><value>Decline</value></data>
+  <data name="ReducedInputDeclined" xml:space="preserve"><value>Analysis cancelled. No model was fitted and no results were written.</value></data>
 </root>

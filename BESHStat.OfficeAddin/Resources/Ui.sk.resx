@@ -1364,9 +1364,33 @@
   <data name="CompetingRiskFactor" xml:space="preserve"><value>Kategorický prediktor</value></data>
   <data name="CompetingRiskReference" xml:space="preserve"><value>Referencia (prázdne = predvolená úroveň)</value></data>
   <data name="CompetingRiskNumericReference" xml:space="preserve"><value>Číselná referencia</value></data>
-  <data name="CompetingRiskPointOnly" xml:space="preserve"><value>Iba bodové odhady. Štandardné chyby, testy a intervaly nie sú dostupné.</value></data>
+  <data name="CompetingRiskPooled" xml:space="preserve"><value>Spoločne (predvolené)</value></data>
+  <data name="CompetingRiskCensorHint" xml:space="preserve"><value>Výber stĺpca odhadne cenzorovanie samostatne pre každú jeho úroveň. Skupinu pre Grayov test vyberte zvlášť.</value></data>
+  <data name="CompetingRiskInference" xml:space="preserve"><value>Porovnanie a inferencia</value></data>
+  <data name="CompetingRiskGray" xml:space="preserve"><value>Grayov test pozorovanej kumulatívnej incidencie</value></data>
+  <data name="CompetingRiskComparison" xml:space="preserve"><value>Porovnávacia skupina pre Grayov test a pozorovanú CIF</value></data>
+  <data name="CompetingRiskCoefficientAlpha" xml:space="preserve"><value>Alfa pre interval koeficientu (úroveň spoľahlivosti = 1 − alfa)</value></data>
+  <data name="CompetingRiskCoefficientAlphaError" xml:space="preserve"><value>Zadajte hodnotu alfa medzi 0 a 1 s desatinnou bodkou.</value></data>
+  <data name="CompetingRiskFineGrayAvailability" xml:space="preserve"><value>Intervaly koeficientov používajú sendvičový odhad kovariancie so zohľadnením odhadu cenzorovania, ak je dostupný. Neistota základnej funkcie a predikcií nie je dostupná. Natívne grafy CIF vyžadujú doplnok Excel-DNA pre Windows.</value></data>
+  <data name="CompetingRiskAjAvailability" xml:space="preserve"><value>Odhady CIF sú bodové. Grayov test používa identifikátor skupiny. Natívne grafy CIF vyžadujú doplnok Excel-DNA pre Windows.</value></data>
   <data name="CompetingRiskProfileOptions" xml:space="preserve"><value>Predikčné profily</value></data>
   <data name="CompetingRiskProfiles" xml:space="preserve"><value>Rozsah profilov s textovým ID v prvom stĺpci</value></data>
   <data name="CompetingRiskHorizons" xml:space="preserve"><value>Časy oddelené medzerami (prázdne = časy cieľových udalostí)</value></data>
   <data name="CompetingRiskTrainingHint" xml:space="preserve"><value>Vyberte jeden súvislý rozsah so všetkými úlohami. Overením načítate jeho stĺpce.</value></data>
+  <data name="CellLimits" xml:space="preserve"><value>Limity buniek</value></data>
+  <data name="InputCellLimit" xml:space="preserve"><value>Vstup — maximálny počet načítaných buniek</value></data>
+  <data name="OutputCellLimit" xml:space="preserve"><value>Výstup — maximálny počet zapísaných buniek</value></data>
+  <data name="CellLimitInvalid" xml:space="preserve"><value>Zadajte celé číslo od 1 do 17 179 869 184 alebo nastavenie ponechajte prázdne pre predvolenú hodnotu.</value></data>
+  <data name="CellLimitHint" xml:space="preserve"><value>Pri prázdnych poliach je predvolený limit 100 000 vstupných a 100 000 výstupných buniek. Ak chcete použiť viac pozorovaní, zvýšte limit vstupu a spustite analýzu znova. Zmenou limitu výstupu zobrazíte náhľad iného výrezu toho istého výsledku. Naďalej platia limity hárka, prenosu, pamäte a metódy.</value></data>
+  <data name="InputTruncated" xml:space="preserve"><value>Vstup bol skrátený v rozsahu {0}. Načítalo sa {1} z {2} buniek, vynechalo sa {3}. Úplné riadky vrátane prípadnej hlavičky: {4}. Vylúčené neúplné riadky: {5}. Výber pozorovaní môže zmeniť odhady, testy aj intervaly spoľahlivosti. Ak chcete zahrnúť viac údajov, zvýšte limit vstupu v nastaveniach.</value></data>
+  <data name="OutputTruncated" xml:space="preserve"><value>Výstup bol skrátený. Výpis obsahuje {0} z {1} buniek, vynecháva {2}. Prvá vynechaná bunka je v tabuľke {3}, riadok {4}, stĺpec {5}. Staršie výsledky za touto hranicou môžu zostať. Ak chcete zapísať úplný výstup, zvýšte limit výstupu v nastaveniach.</value></data>
+  <data name="ProfilesOmittedByLimit" xml:space="preserve"><value>Limit vstupu neumožnil načítať žiadny úplný profil. Predikcie pre profily boli vynechané.</value></data>
+  <data name="InputReusedCells" xml:space="preserve"><value>Použilo sa {0} už načítaných buniek modelu a načítalo sa {1} ďalších buniek.</value></data>
+  <data name="ProbabilityBelowExcelRange" xml:space="preserve"><value>Niektoré kladné p-hodnoty boli vo výstupe na hárku vynechané, pretože sú pod hranicou číselného rozsahu Excelu.</value></data>
+  <data name="TruncatedCountTable" xml:space="preserve"><value>Načítané bunky neobsahujú celú tabuľku početností. Zvýšte limit vstupu v nastaveniach.</value></data>
+  <data name="DisclosureUnavailable" xml:space="preserve"><value>Na tomto mieste nemožno pridať poznámku do zošita. Uchovajte upozornenie spolu s výsledkom.</value></data>
+  <data name="OutputResourceLimit" xml:space="preserve"><value>Skrátený výstup presahuje dostupnú pamäť na zápis do hárka. Znížte limit výstupu alebo obmedzte voliteľnú diagnostiku.</value></data>
+  <data name="AcceptReducedInput" xml:space="preserve"><value>Analyzovať načítané údaje</value></data>
+  <data name="DeclineReducedInput" xml:space="preserve"><value>Odmietnuť</value></data>
+  <data name="ReducedInputDeclined" xml:space="preserve"><value>Analýza bola zrušená. Nebol odhadnutý žiadny model ani zapísaný žiadny výsledok.</value></data>
 </root>

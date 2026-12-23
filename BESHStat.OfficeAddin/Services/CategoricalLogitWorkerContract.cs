@@ -49,21 +49,29 @@ internal static class CategoricalLogitWorkerContract
     private const int Version = 1;
     private static readonly CategoricalLogitJson Json = new(GeeWorkerContract.WorkerJsonOptions());
 
-    internal static string Capture(SpreadsheetRangeData source, SpreadsheetModelParseOptions? model, CategoricalLogitOptions options)
+    internal static string Capture(SpreadsheetRangeData source, SpreadsheetModelParseOptions? model, CategoricalLogitOptions options) =>
+        PrepareRequest(source, model, options).EncodeStandalone();
+
+    internal static WorksheetWorkerRequest PrepareRequest(SpreadsheetRangeData source, SpreadsheetModelParseOptions? model, CategoricalLogitOptions options)
     {
         GeeWorkerContract.ValidateRange(source);
         var shape = model is null ? GeeWorkerShape.Range : GeeWorkerShape.Prepared;
         var request = new CategoricalLogitWorkerRequest(Version, shape, source, model, CategoricalLogitWorkerOptions.Capture(options))
             { Prediction = options.Prediction?.CopySource() };
-        var wire = JsonSerializer.Serialize(request, Json.CategoricalLogitWorkerRequest);
-        GeeWorkerContract.CheckLength(wire);
-        return wire;
+        return WorksheetWorkerRequest.Create("categorical-logit", request, Json.CategoricalLogitWorkerRequest);
     }
 
     internal static (CategoricalLogitWorkerRequest Request, CategoricalLogitOptions Options) Decode(string wire)
     {
         GeeWorkerContract.CheckLength(wire);
-        var request = JsonSerializer.Deserialize(wire, Json.CategoricalLogitWorkerRequest);
+        return DecodeRequest(JsonSerializer.Deserialize(wire, Json.CategoricalLogitWorkerRequest));
+    }
+
+    internal static (CategoricalLogitWorkerRequest Request, CategoricalLogitOptions Options) DecodeFragments(System.Buffers.ReadOnlySequence<byte> utf8) =>
+        DecodeRequest(WorksheetWorkerRequest.Deserialize(utf8, Json.CategoricalLogitWorkerRequest));
+
+    private static (CategoricalLogitWorkerRequest Request, CategoricalLogitOptions Options) DecodeRequest(CategoricalLogitWorkerRequest? request)
+    {
         if (request is not { Version: Version, Source: not null, Options: not null } ||
             request.Shape != (request.Model is null ? GeeWorkerShape.Range : GeeWorkerShape.Prepared) ||
             request.Options.InitialValues is { Length: > 128 } || request.Options.LevelOrder is { Length: > 32 }) throw new JsonException();

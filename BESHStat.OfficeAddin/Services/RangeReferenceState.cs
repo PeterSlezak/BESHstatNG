@@ -79,7 +79,6 @@ public sealed class RangeReferenceState : IAsyncDisposable
             reference.WorksheetName.Length > 256 || !allowRelativeOutput && reference.WorksheetName.Length == 0 ||
             reference.Address.Length > 40 || reference.AddressDialect != SpreadsheetAddressDialect.ExcelA1 ||
             (singleCell && (reference.RowCount != 1 || reference.ColumnCount != 1)) ||
-            (!singleCell && !WholeColumns(reference) && (long)reference.RowCount * reference.ColumnCount > 10000) ||
             reference.ColumnCount == 16384 && reference.RowCount == 1048576) throw new ArgumentException();
     }
     public static bool WholeColumns(SpreadsheetRangeReference reference) => reference.StartRow == 1 && reference.RowCount == 1048576 && reference.ColumnCount < 16384;
@@ -104,6 +103,11 @@ public sealed class RangeReferenceState : IAsyncDisposable
         Stop(); Text = committed = ""; resolved = committedReference = null;
         Code = "range.not-captured"; Changed?.Invoke();
     }
+    internal void RememberSelection(RangeCaptureReply reply)
+    {
+        if (Text.Length == 0) Apply(reply, true);
+    }
+
     public void FromSnapshot(SpreadsheetRangeData snapshot, string? handle = null, SpreadsheetRangeReference? original = null)
     {
         var reference = SpreadsheetRangeReference.FromAddress(snapshot.Address, snapshot.WorksheetName);

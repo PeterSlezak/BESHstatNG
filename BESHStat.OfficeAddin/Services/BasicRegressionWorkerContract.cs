@@ -51,6 +51,10 @@ internal static class BasicRegressionWorkerContract
     private static readonly BasicRegressionJson Json = new(GeeWorkerContract.WorkerJsonOptions());
 
     internal static string Capture(SpreadsheetRangeData source, SpreadsheetModelParseOptions? model,
+        RegressionSpreadsheetAnalysisOptions options, int weight = -1, int offset = -1) =>
+        PrepareRequest(source, model, options, weight, offset).EncodeStandalone();
+
+    internal static WorksheetWorkerRequest PrepareRequest(SpreadsheetRangeData source, SpreadsheetModelParseOptions? model,
         RegressionSpreadsheetAnalysisOptions options, int weight = -1, int offset = -1)
     {
         GeeWorkerContract.ValidateRange(source);
@@ -96,15 +100,20 @@ internal static class BasicRegressionWorkerContract
                             presentation.Fitted, presentation.Plots), gamma.Link)),
             _ => throw new JsonException()
         };
-        var wire = JsonSerializer.Serialize(request, Json.BasicRegressionWorkerRequest);
-        GeeWorkerContract.CheckLength(wire);
-        return wire;
+        return WorksheetWorkerRequest.Create("basic-regression", request, Json.BasicRegressionWorkerRequest);
     }
 
     internal static BasicRegressionWorkerRequest Decode(string wire)
     {
         GeeWorkerContract.CheckLength(wire);
-        var request = JsonSerializer.Deserialize(wire, Json.BasicRegressionWorkerRequest);
+        return DecodeRequest(JsonSerializer.Deserialize(wire, Json.BasicRegressionWorkerRequest));
+    }
+
+    internal static BasicRegressionWorkerRequest DecodeFragments(System.Buffers.ReadOnlySequence<byte> utf8) =>
+        DecodeRequest(WorksheetWorkerRequest.Deserialize(utf8, Json.BasicRegressionWorkerRequest));
+
+    private static BasicRegressionWorkerRequest DecodeRequest(BasicRegressionWorkerRequest? request)
+    {
         if (request is not { Version: 1, Source: not null }) throw new JsonException();
         if (request.Kind == BasicRegressionKind.ZeroInflatedPoisson)
         {
@@ -154,6 +163,11 @@ internal static class BasicRegressionWorkerContract
 
     internal static string CaptureZip(SpreadsheetRangeData source, SpreadsheetModelParseOptions countModel,
         SpreadsheetModelParseOptions? zeroModel, ZeroInflatedPoissonAnalysisOptions options, int offset = -1,
+        GeeWorkerShape shape = GeeWorkerShape.Prepared) =>
+        PrepareRequestZip(source, countModel, zeroModel, options, offset, shape).EncodeStandalone();
+
+    internal static WorksheetWorkerRequest PrepareRequestZip(SpreadsheetRangeData source, SpreadsheetModelParseOptions countModel,
+        SpreadsheetModelParseOptions? zeroModel, ZeroInflatedPoissonAnalysisOptions options, int offset = -1,
         GeeWorkerShape shape = GeeWorkerShape.Prepared)
     {
         GeeWorkerContract.ValidateRange(source);
@@ -164,9 +178,7 @@ internal static class BasicRegressionWorkerContract
         if (!Enum.IsDefined(shape)) throw new JsonException();
         var request = new BasicRegressionWorkerRequest(1, shape, BasicRegressionKind.ZeroInflatedPoisson, source, null,
             prediction, null, null, -1, -1, Zip: zip);
-        var wire = JsonSerializer.Serialize(request, Json.BasicRegressionWorkerRequest);
-        GeeWorkerContract.CheckLength(wire);
-        return wire;
+        return WorksheetWorkerRequest.Create("basic-regression", request, Json.BasicRegressionWorkerRequest);
     }
 
     internal static OutputDocument Compute(BasicRegressionWorkerRequest request)

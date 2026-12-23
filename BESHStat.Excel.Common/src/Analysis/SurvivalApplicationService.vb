@@ -79,8 +79,8 @@ Public NotInheritable Class SurvivalApplicationService
     Public Shared Function Prepare(input As SpreadsheetRangeData, options As SurvivalAnalysisOptions,
                                    Optional cancellation As CancellationToken = Nothing) As SpreadsheetTypedParseResult(Of PreparedSurvivalInput)
         cancellation.ThrowIfCancellationRequested()
-        If input IsNot Nothing AndAlso CLng(input.RowCount) * input.ColumnCount > New InputSizeLimits().MaxRangeCells Then
-            Return Invalid("selection", "Select a range within the worksheet input limit.")
+        If input IsNot Nothing AndAlso Not InputSizeLimits.FitsOfficeSnapshot(input, cancellation) Then
+            Return Invalid("selection", "The selected rectangle exceeds the worksheet snapshot resource limit.")
         End If
         Dim captured = SpreadsheetSelectionTransport.Capture(input)
         If Not captured.Success Then Return New SpreadsheetTypedParseResult(Of PreparedSurvivalInput)(Nothing, captured.Validation)

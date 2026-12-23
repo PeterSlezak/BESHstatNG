@@ -65,6 +65,8 @@ Partial Class Ui4KMandLogRank
         Me.AjStatusMapCaption = New System.Windows.Forms.DataGridViewTextBoxColumn()
         Me.AjStatusMapCensor = New System.Windows.Forms.DataGridViewCheckBoxColumn()
         Me.AjStatusMapDisplay = New System.Windows.Forms.DataGridViewCheckBoxColumn()
+        Me.AjGrayTest = New System.Windows.Forms.CheckBox()
+        Me.AjObservedPlot = New System.Windows.Forms.CheckBox()
         Me.AjMessage = New System.Windows.Forms.Label()
         Me.btnHelp = New System.Windows.Forms.Button()
         Me.btCompute = New System.Windows.Forms.Button()
@@ -475,6 +477,8 @@ Partial Class Ui4KMandLogRank
         Me.TabPageAalenJohansen.Controls.Add(Me.AjUnitLabel)
         Me.TabPageAalenJohansen.Controls.Add(Me.AjTimeUnit)
         Me.TabPageAalenJohansen.Controls.Add(Me.AjMapGroup)
+        Me.TabPageAalenJohansen.Controls.Add(Me.AjGrayTest)
+        Me.TabPageAalenJohansen.Controls.Add(Me.AjObservedPlot)
         Me.TabPageAalenJohansen.Controls.Add(Me.AjMessage)
         Me.TabPageAalenJohansen.Location = New System.Drawing.Point(4, 25)
         Me.TabPageAalenJohansen.Name = "TabPageAalenJohansen"
@@ -492,7 +496,7 @@ Partial Class Ui4KMandLogRank
         Me.AjMapGroup.Controls.Add(Me.AjStatusMap)
         Me.AjMapGroup.Location = New System.Drawing.Point(8, 90)
         Me.AjMapGroup.Name = "AjMapGroup"
-        Me.AjMapGroup.Size = New System.Drawing.Size(430, 199)
+        Me.AjMapGroup.Size = New System.Drawing.Size(430, 172)
         Me.AjMapGroup.TabIndex = 1
         Me.AjMapGroup.TabStop = False
         Me.AjMapGroup.Text = "Status map"
@@ -528,13 +532,14 @@ Partial Class Ui4KMandLogRank
         '
         Me.AjStatusMap.AccessibleName = "Censor and event codes"
         Me.AjStatusMap.AllowUserToResizeRows = False
+        Me.AjStatusMap.AutoGenerateColumns = False
         Me.AjStatusMap.ColumnHeadersHeight = 29
         Me.AjStatusMap.Columns.AddRange(New System.Windows.Forms.DataGridViewColumn() {Me.AjStatusMapCode, Me.AjStatusMapCaption, Me.AjStatusMapCensor, Me.AjStatusMapDisplay})
         Me.AjStatusMap.Location = New System.Drawing.Point(8, 53)
         Me.AjStatusMap.Name = "AjStatusMap"
         Me.AjStatusMap.RowHeadersVisible = False
         Me.AjStatusMap.RowHeadersWidth = 51
-        Me.AjStatusMap.Size = New System.Drawing.Size(412, 135)
+        Me.AjStatusMap.Size = New System.Drawing.Size(412, 108)
         Me.AjStatusMap.TabIndex = 3
         '
         'AjStatusMapCode
@@ -567,14 +572,33 @@ Partial Class Ui4KMandLogRank
         Me.AjStatusMapDisplay.Name = "AjStatusMapDisplay"
         Me.AjStatusMapDisplay.Width = 66
         '
+        '
+        'AjGrayTest
+        '
+        Me.AjGrayTest.AccessibleName = "Gray’s test by Group ID"
+        Me.AjGrayTest.Location = New System.Drawing.Point(8, 267)
+        Me.AjGrayTest.Name = "AjGrayTest"
+        Me.AjGrayTest.Size = New System.Drawing.Size(193, 24)
+        Me.AjGrayTest.TabIndex = 9
+        Me.AjGrayTest.Text = "Gray’s test by Group ID"
+        '
+        'AjObservedPlot
+        '
+        Me.AjObservedPlot.AccessibleName = "Observed CIF by group"
+        Me.AjObservedPlot.Location = New System.Drawing.Point(208, 267)
+        Me.AjObservedPlot.Name = "AjObservedPlot"
+        Me.AjObservedPlot.Size = New System.Drawing.Size(224, 24)
+        Me.AjObservedPlot.TabIndex = 10
+        Me.AjObservedPlot.Text = "Observed CIF by group"
+        '
         'AjMessage
         '
-        Me.AjMessage.AccessibleName = "Point estimates only. Confirm one censor and at least one display cause."
+        Me.AjMessage.AccessibleName = "Confirm one censor and at least one display cause."
         Me.AjMessage.Location = New System.Drawing.Point(8, 295)
         Me.AjMessage.Name = "AjMessage"
         Me.AjMessage.Size = New System.Drawing.Size(430, 32)
-        Me.AjMessage.TabIndex = 2
-        Me.AjMessage.Text = "Point estimates only. Confirm one censor and at least one display cause."
+        Me.AjMessage.TabIndex = 11
+        Me.AjMessage.Text = "Confirm one censor and at least one display cause."
         '
         'btnHelp
         '
@@ -825,4 +849,6 @@ Partial Class Ui4KMandLogRank
     Friend WithEvents AjUnitLabel As Windows.Forms.Label
     Friend WithEvents AjTimeUnit As Windows.Forms.TextBox
     Friend WithEvents AjIdRange As Excel2007RefEdit
+    Friend WithEvents AjGrayTest As System.Windows.Forms.CheckBox
+    Friend WithEvents AjObservedPlot As System.Windows.Forms.CheckBox
 End Class

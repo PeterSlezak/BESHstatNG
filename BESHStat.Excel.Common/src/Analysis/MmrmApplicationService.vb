@@ -164,8 +164,8 @@ Public NotInheritable Class MmrmApplicationService
                                    Optional cancellation As CancellationToken = Nothing) As SpreadsheetTypedParseResult(Of PreparedMmrmInput)
         cancellation.ThrowIfCancellationRequested()
         If input Is Nothing OrElse input.StartRow <= 0 OrElse input.StartColumn <= 0 OrElse
-            CLng(input.RowCount) * input.ColumnCount > New InputSizeLimits().MaxRangeCells Then
-            Return Invalid("mmrm.selection", "Select a worksheet range with physical coordinates within the input limit.", "ranges")
+            Not InputSizeLimits.FitsOfficeSnapshot(input, cancellation) Then
+            Return Invalid("mmrm.selection", "Select a worksheet range with physical coordinates within the worksheet snapshot resource limit.", "ranges")
         End If
         options = If(options, MmrmAnalysisOptions.Defaults())
         Dim config = options.Model

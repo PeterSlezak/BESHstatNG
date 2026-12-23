@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
 using System.Text.Json;
@@ -17,11 +18,84 @@ internal static partial class GeeWorkerEntry
     internal static string Run(string wire)
     {
         GeeWorkerRequest request;
+        Phase("decode-start");
         try { request = GeeWorkerContract.Decode(wire); }
         catch (JsonException) { return string.Empty; }
+        return RunPrepared(request);
+    }
+
+    private sealed class InputFragment : ReadOnlySequenceSegment<byte>
+    {
+        internal InputFragment(byte[] bytes, InputFragment? previous)
+        {
+            Memory = bytes;
+            if (previous is null) return;
+            RunningIndex = previous.RunningIndex + previous.Memory.Length;
+            previous.Next = this;
+        }
+    }
+
+    private static InputFragment? firstFragment, lastFragment;
+    private static int receivedFragments;
+    private static IEnumerator<(int Sequence, int Total, string Document)>? worksheetPages;
+
+    [JSExport]
+    internal static bool AppendGeeInput(int sequence, string base64)
+    {
+        if (sequence != receivedFragments || base64.Length is < 4 or > 699052 ||
+            lastFragment is { } preceding && preceding.Memory.Length != GeeWorkerContract.FragmentBytes)
+            return false;
+        byte[] bytes;
+        try { bytes = Convert.FromBase64String(base64); }
+        catch (FormatException) { return false; }
+        var consumed = lastFragment is null ? 0 : lastFragment.RunningIndex + lastFragment.Memory.Length;
+        if (bytes.Length is 0 or > GeeWorkerContract.FragmentBytes || consumed + bytes.Length > GeeWorkerContract.MaximumEncodedBytes)
+            return false;
+        lastFragment = new InputFragment(bytes, lastFragment);
+        firstFragment ??= lastFragment;
+        receivedFragments++;
+        return true;
+    }
+
+    [JSExport]
+    internal static bool FinishGeeInput(int count, string operation)
+    {
+        Phase("decode-start");
+        GeeWorkerRequest request;
+        try
+        {
+            if (count != receivedFragments || firstFragment is null || lastFragment is null ||
+                !Guid.TryParseExact(operation, "N", out _)) return false;
+            request = GeeWorkerContract.DecodeFragments(new(firstFragment, 0, lastFragment, lastFragment.Memory.Length));
+        }
+        catch (JsonException) { return false; }
+        finally { firstFragment = lastFragment = null; receivedFragments = 0; }
+        RunPrepared(request, operation);
+        return true;
+    }
+
+    private static string RunPrepared(GeeWorkerRequest request, string? operation = null)
+    {
+        Phase("decode-end");
         var preceding = CoreServices.Logger;
         CoreServices.Logger = new FitSignal();
-        try { return GeeWorkerContract.EncodeResult(GeeWorkerContract.Compute(request)); }
+        try
+        {
+            Phase("prepare-start");
+            var report = GeeWorkerContract.Compute(request, () => Phase("prepare-end"));
+            Phase("encode-start");
+            var result = "";
+            if (operation is null) result = GeeWorkerContract.EncodeResult(report);
+            else
+            {
+                var receipt = new OutputDiagnosticArtifact(CompetingRiskResultPages.GeeReceiptId,
+                    OutputDiagnosticSeverity.Warning, AnalysisIds.Gee, operation, "execution");
+                CompetingRiskResultPages.Send(new OutputDocument(report.Artifacts.Append(receipt)),
+                    CompetingRiskResultPages.GeeReceiptId, ResultPage);
+            }
+            Phase("encode-end");
+            return result;
+        }
         finally { CoreServices.Logger = preceding; }
     }
 
@@ -31,10 +105,15 @@ internal static partial class GeeWorkerEntry
         (CategoricalLogitWorkerRequest Request, CategoricalLogitOptions Options) input;
         try { input = CategoricalLogitWorkerContract.Decode(wire); }
         catch (JsonException) { return string.Empty; }
+        return CategoricalLogitWorkerContract.EncodeResult(ComputeCategoricalLogit(input));
+    }
+
+    private static OutputDocument ComputeCategoricalLogit((CategoricalLogitWorkerRequest Request, CategoricalLogitOptions Options) input)
+    {
         var preceding = CoreServices.Logger;
         var fitName = input.Options.Kind == CategoricalLogitKind.Ordinal ? "OrdinalLogitModel" : "MultinomialLogtModel";
         CoreServices.Logger = new FitSignal(fitName);
-        try { return CategoricalLogitWorkerContract.EncodeResult(CategoricalLogitWorkerContract.Compute(input.Request, input.Options)); }
+        try { return CategoricalLogitWorkerContract.Compute(input.Request, input.Options); }
         finally { CoreServices.Logger = preceding; }
     }
 
@@ -44,6 +123,11 @@ internal static partial class GeeWorkerEntry
         BasicRegressionWorkerRequest request;
         try { request = BasicRegressionWorkerContract.Decode(wire); }
         catch (JsonException) { return string.Empty; }
+        return PortableOutputCodec.WriteDocument(ComputeBasicRegression(request));
+    }
+
+    private static OutputDocument ComputeBasicRegression(BasicRegressionWorkerRequest request)
+    {
         var preceding = CoreServices.Logger;
         CoreServices.Logger = request.Kind switch
         {
@@ -52,7 +136,7 @@ internal static partial class GeeWorkerEntry
             BasicRegressionKind.ZeroInflatedPoisson => new FitSignal("ZIP Office fit started.", "ZIP Office fit finished."),
             _ => new FitSignal("GLM")
         };
-        try { return PortableOutputCodec.WriteDocument(BasicRegressionWorkerContract.Compute(request)); }
+        try { return BasicRegressionWorkerContract.Compute(request); }
         finally { CoreServices.Logger = preceding; }
     }
 
@@ -62,10 +146,15 @@ internal static partial class GeeWorkerEntry
         NormalityWorkerRequest request;
         try { request = NormalityWorkerContract.Decode(wire); }
         catch (JsonException) { return string.Empty; }
+        return PortableOutputCodec.WriteDocument(ComputeNormality(request));
+    }
+
+    private static OutputDocument ComputeNormality(NormalityWorkerRequest request)
+    {
         FitEntered();
         var document = NormalityWorkerContract.Compute(request);
         FitFinished();
-        return PortableOutputCodec.WriteDocument(document);
+        return document;
     }
 
     [JSExport]
@@ -74,10 +163,15 @@ internal static partial class GeeWorkerEntry
         BlockedWorkerRequest request;
         try { request = BlockedWorkerContract.Decode(wire); }
         catch (JsonException) { return string.Empty; }
+        return PortableOutputCodec.WriteDocument(ComputeBlocked(request));
+    }
+
+    private static OutputDocument ComputeBlocked(BlockedWorkerRequest request)
+    {
         var started = false;
         var document = BlockedWorkerContract.Compute(request, () => { started = true; FitEntered(); });
         if (started) FitFinished();
-        return PortableOutputCodec.WriteDocument(document);
+        return document;
     }
 
     [JSExport]
@@ -86,32 +180,65 @@ internal static partial class GeeWorkerEntry
         SurvivalWorkerRequest request;
         try { request = SurvivalWorkerContract.Decode(wire); }
         catch (JsonException) { return string.Empty; }
+        return PortableOutputCodec.WriteDocument(ComputeSurvival(request));
+    }
+
+    private static OutputDocument ComputeSurvival(SurvivalWorkerRequest request)
+    {
         var started = false;
         var document = SurvivalWorkerContract.Compute(request, () => { started = true; FitEntered(); });
         if (started) FitFinished();
-        return PortableOutputCodec.WriteDocument(document);
+        return document;
     }
 
     private static readonly FineGrayProjectionCache CompetingRiskCache = new();
 
     [JSExport]
-    internal static string RunCompetingRisk(string wire)
+    internal static bool RunCompetingRisk(string wire)
     {
         CompetingRiskWorkerRequest request;
         try { request = CompetingRiskWorkerContract.Decode(wire); }
-        catch (JsonException) { return string.Empty; }
+        catch (JsonException) { return false; }
+        return RunCompetingRiskPrepared(request);
+    }
+
+    [JSExport]
+    internal static bool FinishCompetingRiskInput(int count)
+    {
+        CompetingRiskWorkerRequest request;
+        Phase("decode-start");
+        try
+        {
+            if (count != receivedFragments || firstFragment is null || lastFragment is null) return false;
+            request = CompetingRiskWorkerContract.DecodeFragments(new(firstFragment, 0, lastFragment, lastFragment.Memory.Length));
+        }
+        catch (JsonException) { return false; }
+        finally { firstFragment = lastFragment = null; receivedFragments = 0; }
+        Phase("decode-end");
+        return RunCompetingRiskPrepared(request);
+    }
+
+    private static bool RunCompetingRiskPrepared(CompetingRiskWorkerRequest request)
+    {
         var entered = false;
         var projection = false;
         try
         {
-            return PortableOutputCodec.WriteDocument(CompetingRiskWorkerContract.Compute(request, cache: CompetingRiskCache,
+            Phase("prepare-start");
+            var document = CompetingRiskWorkerContract.Compute(request, cache: CompetingRiskCache,
                 started: reused =>
                 {
                     entered = true;
                     projection = reused;
+                    Phase("prepare-end");
                     if (reused) ProjectionEntered();
                     else FitEntered();
-                }));
+                });
+            if (entered && !projection) { entered = false; FitFinished(); }
+            Phase("encode-start");
+            CompetingRiskWorkerContract.SendResultPages(document, ResultPage);
+            Phase("encode-end");
+            return true;
         }
         finally { if (entered && !projection) FitFinished(); }
     }
@@ -122,11 +249,16 @@ internal static partial class GeeWorkerEntry
         CoxWorkerRequest request;
         try { request = CoxWorkerContract.Decode(wire); }
         catch (JsonException) { return string.Empty; }
+        return PortableOutputCodec.WriteDocument(ComputeCox(request));
+    }
+
+    private static OutputDocument ComputeCox(CoxWorkerRequest request)
+    {
 
         var preceding = CoreServices.Logger;
         var signal = new FitSignal("COX.Fit start.", "GLM.Fit completed.");
         CoreServices.Logger = signal;
-        try { return PortableOutputCodec.WriteDocument(CoxWorkerContract.Compute(request)); }
+        try { return CoxWorkerContract.Compute(request); }
         finally
         {
             signal.Complete();
@@ -140,11 +272,16 @@ internal static partial class GeeWorkerEntry
         MmrmWorkerRequest request;
         try { request = MmrmWorkerContract.Decode(wire); }
         catch (JsonException) { return string.Empty; }
+        return PortableOutputCodec.WriteDocument(ComputeMmrm(request));
+    }
+
+    private static OutputDocument ComputeMmrm(MmrmWorkerRequest request)
+    {
 
         var preceding = CoreServices.Logger;
         var signal = new FitSignal("MixedModelEngine.Fit start.", "MixedModelEngine.Fit completed.", useInfo: true);
         CoreServices.Logger = signal;
-        try { return PortableOutputCodec.WriteDocument(MmrmWorkerContract.Compute(request)); }
+        try { return MmrmWorkerContract.Compute(request); }
         finally
         {
             signal.Complete();
@@ -158,11 +295,16 @@ internal static partial class GeeWorkerEntry
         LmmWorkerRequest request;
         try { request = LmmWorkerContract.Decode(wire); }
         catch (JsonException) { return string.Empty; }
+        return PortableOutputCodec.WriteDocument(ComputeLmm(request));
+    }
+
+    private static OutputDocument ComputeLmm(LmmWorkerRequest request)
+    {
 
         var preceding = CoreServices.Logger;
         var signal = new FitSignal("MixedModelEngine.Fit start.", "MixedModelEngine.Fit completed.", useInfo: true);
         CoreServices.Logger = signal;
-        try { return PortableOutputCodec.WriteDocument(LmmWorkerContract.Compute(request)); }
+        try { return LmmWorkerContract.Compute(request); }
         finally
         {
             signal.Complete();
@@ -170,8 +312,69 @@ internal static partial class GeeWorkerEntry
         }
     }
 
+    [JSExport]
+    internal static int FinishWorksheetInput(int count, string operation, string workflow)
+    {
+        Phase("decode-start");
+        Func<OutputDocument> compute;
+        try
+        {
+            if (count != receivedFragments || firstFragment is null || lastFragment is null ||
+                !Guid.TryParseExact(operation, "N", out _) || !WorksheetWorkerRequest.Supports(workflow))
+                return 0;
+            var bytes = new ReadOnlySequence<byte>(firstFragment, 0, lastFragment, lastFragment.Memory.Length);
+            compute = workflow switch
+            {
+                "categorical-logit" => Prepare(CategoricalLogitWorkerContract.DecodeFragments(bytes), ComputeCategoricalLogit),
+                "basic-regression" => Prepare(BasicRegressionWorkerContract.DecodeFragments(bytes), ComputeBasicRegression),
+                "normality" => Prepare(NormalityWorkerContract.DecodeFragments(bytes), ComputeNormality),
+                "blocked" => Prepare(BlockedWorkerContract.DecodeFragments(bytes), ComputeBlocked),
+                "survival" => Prepare(SurvivalWorkerContract.DecodeFragments(bytes), ComputeSurvival),
+                "cox" => Prepare(CoxWorkerContract.DecodeFragments(bytes), ComputeCox),
+                "mmrm" => Prepare(MmrmWorkerContract.DecodeFragments(bytes), ComputeMmrm),
+                "lmm" => Prepare(LmmWorkerContract.DecodeFragments(bytes), ComputeLmm),
+                _ => throw new JsonException()
+            };
+        }
+        catch (JsonException) { return 0; }
+        finally { firstFragment = lastFragment = null; receivedFragments = 0; }
+        Phase("decode-end");
+        Phase("prepare-start");
+        var report = compute();
+        Phase("prepare-end");
+        Phase("encode-start");
+        var receipt = new OutputDiagnosticArtifact(CompetingRiskResultPages.WorksheetReceiptId,
+            OutputDiagnosticSeverity.Warning, workflow, operation, "execution");
+        worksheetPages = CompetingRiskResultPages.Encode(new OutputDocument(report.Artifacts.Append(receipt)), receipt.Id).GetEnumerator();
+        return worksheetPages.MoveNext() ? worksheetPages.Current.Total : 0;
+    }
+
+    [JSExport]
+    internal static string TakeWorksheetResultPage(int sequence)
+    {
+        if (worksheetPages is null) return string.Empty;
+        if (sequence != worksheetPages.Current.Sequence) return string.Empty;
+        var (index, total, page) = worksheetPages.Current;
+        if (index + 1 == total)
+        {
+            worksheetPages.Dispose();
+            worksheetPages = null;
+        }
+        else if (!worksheetPages.MoveNext()) return string.Empty;
+        return page;
+    }
+
+    private static Func<OutputDocument> Prepare<T>(T request, Func<T, OutputDocument> compute) =>
+        () => compute(request);
+
+    [JSImport("resultPage", "beshstat.gee.worker")]
+    private static partial void ResultPage(int sequence, int total, string document);
+
     [JSImport("fitEntered", "beshstat.gee.worker")]
     private static partial void FitEntered();
+
+    [JSImport("phase", "beshstat.gee.worker")]
+    private static partial void Phase(string phase);
 
     [JSImport("projectionEntered", "beshstat.gee.worker")]
     private static partial void ProjectionEntered();

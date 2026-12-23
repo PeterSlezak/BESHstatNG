@@ -68,7 +68,9 @@ function cell(value, type, format) {
         case "empty": if (value !== "" && value !== null) reject("host.invalid-response"); break;
         case "integer": case "double":
             if (typeof value !== "number" || !Number.isFinite(value)) reject("host.invalid-response");
-            result.kind = 1; result.numberValue = value; break;
+            result.kind = 1; result.numberValue = value;
+            if (Object.is(value, -0)) result.negativeZero = true;
+            break;
         case "string": case "error":
             if (typeof value !== "string" || value.length > 32767) reject("host.invalid-response");
             result.kind = type.toLowerCase() === "error" ? 4 : 2; result.textValue = value; break;
@@ -318,6 +320,7 @@ export function createWorkbookTransport(scope = globalThis, { now = () => perfor
         scalarWorkbookContext: () => pilot("scalarWorkbookContext"),
         pinScalarPlacement: (expectedDocument, callback) => pilot("pinScalarPlacement", expectedDocument, callback),
         pinSources: (sources, callback) => pilot("pinSources", sources, callback),
+        pinWorksheetPrefixes: (sources, callback) => pilot("pinWorksheetPrefixes", sources, callback),
         pinRegressionSources: (sources, callback) => pilot("pinRegressionSources", sources, callback),
         pinIndependentSources: (sources, callback) => pilot("pinIndependentSources", sources, callback),
         readPairedSources: (sources, callback) => pilot("readPairedSources", sources, callback),
@@ -326,7 +329,11 @@ export function createWorkbookTransport(scope = globalThis, { now = () => perfor
         captureSelection: single => pilot("captureSelection", single),
         beginCapture: (owner, output, callback) => pilot("beginCapture", owner, output, callback),
         endCapture: (owner, cancel) => pilot("endCapture", owner, cancel), checkSource: id => pilot("checkSource", id),
-        prepareOutput: (plan, intent, id, plots) => pilot("prepareOutput", plan, intent, id, plots),
+        prepareOutput: (plan, intent, id, plots, disclosure = null) => pilot("prepareOutput", plan, intent, id, plots, disclosure),
+        beginOutputPlan: (...args) => pilot("beginOutputPlan", ...args),
+        appendOutputPlan: (...args) => pilot("appendOutputPlan", ...args),
+        finishOutputPlan: (...args) => pilot("finishOutputPlan", ...args),
+        abortOutputPlan: id => writer?.abortOutputPlan?.(id),
         resolveNewWorksheetName: (name, id) => pilot("resolveNewWorksheetName", name, id),
         invalidate: () => writer?.invalidate?.(), clearOutput: () => writer?.clearOutput?.() });
 }

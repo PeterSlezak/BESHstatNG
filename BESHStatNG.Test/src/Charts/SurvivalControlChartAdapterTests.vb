@@ -47,8 +47,15 @@ Assert.IsTrue(Calls(GetType(survival.KaplanMeierPlotExcelCompatibility).GetMetho
 Dim factory=GetType(graphics.CoxSurvivalPlotExcel).GetMethod("CreateCoxPlot",BindingFlags.Static Or BindingFlags.NonPublic)
 Assert.IsTrue(Calls(GetType(graphics.CoxSurvivalPlotExcel).GetMethod("PlotCox")).Any(Function(m) m.Equals(factory)))
 Dim ui=Calls(GetType(Ui4Cox).GetMethod("btCalculate_Click",BindingFlags.Instance Or BindingFlags.NonPublic))
-Assert.IsTrue(ui.Any(Function(m) m.Equals(factory)),"Shipping UI captures the created chart, not a collection-first lookup")
-Assert.IsTrue(ui.Any(Function(m) m.DeclaringType Is GetType(graphics.CoxSurvivalPlotExcel) AndAlso m.Name="CompleteOwnedCoxPlot"))
+Assert.IsTrue(ui.Any(Function(m) m.DeclaringType Is GetType(WorksheetReportSession) AndAlso m.Name="PublishWorkbook"))
+Assert.IsFalse(ui.Any(Function(m) m.Equals(factory)), "The command describes the drawing without creating it before publication.")
+Dim drawingCallbacks=GetType(Ui4Cox).GetNestedTypes(BindingFlags.NonPublic).
+    SelectMany(Function(t) t.GetMethods(BindingFlags.Instance Or BindingFlags.Static Or BindingFlags.Public Or BindingFlags.NonPublic Or BindingFlags.DeclaredOnly)).
+    Where(Function(m) m.GetMethodBody() IsNot Nothing).
+    Select(Function(m) Calls(m)).
+    Where(Function(site) site.Any(Function(m) m.Equals(factory))).ToArray()
+Assert.AreEqual(1, drawingCallbacks.Length)
+Assert.IsTrue(drawingCallbacks(0).Any(Function(m) m.DeclaringType Is GetType(graphics.CoxSurvivalPlotExcel) AndAlso m.Name="CompleteOwnedCoxPlot"))
 Dim cox=Calls(factory)
 For Each name In New String(){"Validate","Axis","Snapshot"}
 Assert.IsTrue(cox.Any(Function(m) m.DeclaringType Is GetType(CoxCurveGeometry) AndAlso m.Name=name))
@@ -57,15 +64,10 @@ Assert.AreEqual(2,cox.Where(Function(m) m.DeclaringType Is GetType(CoxCurveGeome
 End Sub
 <TestMethod> Public Sub ShippingKaplanMeierUsesPinnedDestinationAndChartFirstOwnership()
 Dim run=GetType(Ui4KMandLogRank).GetMethod("RunKM",BindingFlags.Instance Or BindingFlags.NonPublic),callsRun=Calls(run)
-Assert.IsTrue(callsRun.Any(Function(m) m.DeclaringType Is GetType(StatisticalOutputSession) AndAlso m.Name="Capture"))
-Assert.IsTrue(callsRun.Any(Function(m) m.DeclaringType Is GetType(StatisticalOutputSession) AndAlso m.Name="FreezeInput"))
-Assert.IsTrue(callsRun.Any(Function(m) m.DeclaringType Is GetType(StatisticalOutputSession) AndAlso m.Name="AcquireWriter"))
-Assert.IsTrue(callsRun.Any(Function(m) m.DeclaringType Is GetType(MannWhitneyChartOutput) AndAlso m.Name="Execute"))
+Assert.IsTrue(callsRun.Any(Function(m) m.DeclaringType Is GetType(StatisticalOutputSession) AndAlso m.Name="PublishTables"))
+Assert.IsTrue(callsRun.Any(Function(m) m.DeclaringType Is GetType(NativeWorksheetDrawing) AndAlso m.Name="AtAnchor"))
 Assert.IsTrue(callsRun.Any(Function(m) m.DeclaringType Is GetType(WindowsSurvivalWorkflowAdapter) AndAlso m.Name="BindSourceRows"))
-Dim flags=BindingFlags.Instance Or BindingFlags.Public Or BindingFlags.NonPublic
-Dim destinationClosures=GetType(Ui4KMandLogRank).GetNestedTypes(BindingFlags.NonPublic).Where(Function(t) t.GetFields(flags).Any(Function(f) f.Name.Contains("outputContext"))).ToArray()
-Assert.AreEqual(1,destinationClosures.Length,"Identify the actual output-owner callback by its captured context.")
-Assert.IsTrue(destinationClosures(0).GetMethods(flags).Where(Function(m) m.GetMethodBody() IsNot Nothing).Any(Function(m) Calls(m).Any(Function(c) c.DeclaringType Is GetType(Object) AndAlso c.Name="ReferenceEquals")))
+Assert.IsFalse(callsRun.Any(Function(m) m.Name="AreaCheck" OrElse m.Name="AcquireWriter" OrElse m.Name="get_ActiveSheet"))
 End Sub
 <TestMethod> Public Sub ActualSharedSpcPreparationAndBlankMarshalling()
 Dim host=GetType(graphics.SpcControlChartExcel),flags=BindingFlags.Static Or BindingFlags.Public Or BindingFlags.NonPublic

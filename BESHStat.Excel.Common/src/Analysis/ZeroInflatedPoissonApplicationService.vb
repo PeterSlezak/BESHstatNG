@@ -77,7 +77,6 @@ Public NotInheritable Class ZeroInflatedPoissonApplicationService
     ' Bounds for the portable host. The dominant native finalization allocations are
     ' three n-by-n Double matrices and a (2n)-by-(2n) Double matrix, even without covariance output.
     Private Const MaximumWorkspaceBytes As Long = 64L * 1024L * 1024L
-    Private Shared ReadOnly MaximumSelectionCells As Long = New InputSizeLimits().MaxRangeCells
 
     Private Sub New()
     End Sub
@@ -88,9 +87,9 @@ Public NotInheritable Class ZeroInflatedPoissonApplicationService
         Try
             cancellation.ThrowIfCancellationRequested()
             If input Is Nothing OrElse input.RowCount < 1 OrElse input.ColumnCount < 1 OrElse
-               CLng(input.RowCount) * input.ColumnCount > MaximumSelectionCells Then
+               Not InputSizeLimits.FitsOfficeSnapshot(input, cancellation) Then
                 Throw Refusal("zero-inflated-poisson.selection", "selection",
-                    $"Select a nonempty rectangle of at most {MaximumSelectionCells} cells.")
+                    "The selected rectangle is empty or exceeds the worksheet snapshot resource limit.")
             End If
             If Not [Enum].IsDefined(GetType(SpreadsheetDateSystem), input.DateSystem) OrElse
                Not [Enum].IsDefined(GetType(SpreadsheetAddressDialect), input.AddressDialect) Then

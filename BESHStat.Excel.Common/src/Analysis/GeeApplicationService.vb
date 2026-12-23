@@ -155,8 +155,8 @@ Public NotInheritable Class GeeApplicationService
         If fault IsNot Nothing Then Return Invalid(fault)
         If input Is Nothing OrElse model Is Nothing Then Return Invalid(Issue("gee.input.required", "input", "Select a data range and its model roles."))
         If model.IncludeIntercept <> o.IncludeIntercept Then Return Invalid(StaleIssue())
-        If input.RowCount > 10000 OrElse CLng(input.RowCount) * input.ColumnCount > 250000 Then
-            Return Invalid(Issue("gee.input.budget", "input", "Select at most 10,000 rows and 250,000 cells for Office GEE."))
+        If Not InputSizeLimits.FitsOfficeSnapshot(input, cancellation) Then
+            Return Invalid(Issue("gee.input.budget", "input", "The GEE input is not rectangular or exceeds the supported worksheet snapshot size."))
         End If
         Dim cluster = If(o.ClusterColumn = -1, input.ColumnCount - 1, o.ClusterColumn)
         Dim predictors = If(model.PredictorColumnIndices, Enumerable.Range(0, Math.Max(0, input.ColumnCount)).

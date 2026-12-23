@@ -18,6 +18,12 @@ Imports InteropExcel = Microsoft.Office.Interop.Excel
 
 Public Class Ui22MultivariateControlCharts
 
+    Private ReadOnly fittedWorkbook As New WorksheetReportSession()
+
+    Private Sub RetireWorkbookReport(sender As Object, args As Global.System.EventArgs) Handles Me.Disposed
+        fittedWorkbook.Dispose()
+    End Sub
+
     Private Const MinimumFormWidth As Integer = 900
     Private Const MinimumFormHeight As Integer = 740
     Private Const NoneColumnText As String = "(none)"
@@ -908,6 +914,11 @@ Public Class Ui22MultivariateControlCharts
 
 #Region "Historical model, stages, and exclusions"
 
+    Private verifyImportedMean As System.Action
+    Private verifyImportedCovariance As System.Action
+    Private historicalMeanSheet As InteropExcel.Worksheet
+    Private historicalCovarianceSheet As InteropExcel.Worksheet
+
     Private Sub btRefreshHistoricalVariables_Click(sender As Object, e As System.EventArgs) Handles btRefreshHistoricalVariables.Click
         RefreshHistoricalVariables(preserveValues:=True)
     End Sub
@@ -974,7 +985,9 @@ Public Class Ui22MultivariateControlCharts
     Private Sub btImportHistoricalMean_Click(sender As Object, e As System.EventArgs) Handles btImportHistoricalMean.Click
         Try
             EnsureHistoricalGridReady()
-            Dim values As Double(,) = ReadSelectedNumericRange()
+            Dim replay As Func(Of Double(,)) = Nothing
+            Dim sourceSheet As InteropExcel.Worksheet = Nothing
+            Dim values As Double(,) = ReadSelectedNumericRange(replay, sourceSheet)
             Dim p As Integer = lbVariables.Items.Count
             If Not ((values.GetLength(0) = p AndAlso values.GetLength(1) = 1) OrElse
                     (values.GetLength(0) = 1 AndAlso values.GetLength(1) = p)) Then
@@ -984,6 +997,9 @@ Public Class Ui22MultivariateControlCharts
                 dgvHistoricalMean.Rows(i).Cells(colHistoricalMeanValue.Index).Value =
                     If(values.GetLength(0) = 1, values(0, i), values(i, 0))
             Next
+            verifyImportedMean = HistoricalImportVerification(values, replay)
+            historicalMeanSheet = sourceSheet
+            fittedWorkbook.Dispose()
         Catch ex As Exception
             ShowInputError(ex.Message)
         End Try
@@ -992,7 +1008,9 @@ Public Class Ui22MultivariateControlCharts
     Private Sub btImportHistoricalCovariance_Click(sender As Object, e As System.EventArgs) Handles btImportHistoricalCovariance.Click
         Try
             EnsureHistoricalGridReady()
-            Dim values As Double(,) = ReadSelectedNumericRange()
+            Dim replay As Func(Of Double(,)) = Nothing
+            Dim sourceSheet As InteropExcel.Worksheet = Nothing
+            Dim values As Double(,) = ReadSelectedNumericRange(replay, sourceSheet)
             Dim p As Integer = lbVariables.Items.Count
             If values.GetLength(0) <> p OrElse values.GetLength(1) <> p Then
                 Throw New ArgumentException("Select a " & p.ToString() & " by " & p.ToString() & " numeric covariance matrix, without headers.")
@@ -1002,12 +1020,19 @@ Public Class Ui22MultivariateControlCharts
                     dgvHistoricalCovariance.Rows(row).Cells(column + 1).Value = values(row, column)
                 Next
             Next
+            verifyImportedCovariance = HistoricalImportVerification(values, replay)
+            historicalCovarianceSheet = sourceSheet
+            fittedWorkbook.Dispose()
         Catch ex As Exception
             ShowInputError(ex.Message)
         End Try
     End Sub
 
     Private Sub btClearHistoricalModel_Click(sender As Object, e As System.EventArgs) Handles btClearHistoricalModel.Click
+        verifyImportedMean = Nothing
+        verifyImportedCovariance = Nothing
+        historicalMeanSheet = Nothing
+        historicalCovarianceSheet = Nothing
         For Each row As DataGridViewRow In dgvHistoricalMean.Rows
             row.Cells(colHistoricalMeanValue.Index).Value = Nothing
         Next
@@ -1026,13 +1051,24 @@ Public Class Ui22MultivariateControlCharts
         End If
     End Sub
 
-    Private Function ReadSelectedNumericRange() As Double(,)
+    Private Shared Function HistoricalImportVerification(values As Double(,), replay As Func(Of Double(,))) As System.Action
+        Return Sub()
+                   Dim current = replay()
+                   If current.GetLength(0) <> values.GetLength(0) OrElse current.GetLength(1) <> values.GetLength(1) OrElse
+                       Not current.Cast(Of Double)().SequenceEqual(values.Cast(Of Double)()) Then
+                       Throw New ArgumentException("Historical SPC worksheet values changed. Import the original selection again before fitting.")
+                   End If
+               End Sub
+    End Function
+
+    Private Function ReadSelectedNumericRange(ByRef replay As Func(Of Double(,)), ByRef sourceSheet As InteropExcel.Worksheet) As Double(,)
         Try
             If AppGlobals.app Is Nothing Then Throw New InvalidOperationException("Excel is not available.")
             Dim selectedRange As InteropExcel.Range = TryCast(AppGlobals.app.Selection, InteropExcel.Range)
             If selectedRange Is Nothing Then Throw New ArgumentException("Select an Excel range containing numeric values first.")
             If selectedRange.Areas.Count <> 1 Then Throw New ArgumentException("Select one contiguous Excel range.")
             Dim selectedSheet = DirectCast(selectedRange.Worksheet, InteropExcel.Worksheet)
+            sourceSheet = selectedSheet
             Dim selectedBook = DirectCast(selectedSheet.Parent, InteropExcel.Workbook)
             Dim expected = ExcelDnaSharedApplicationAdapter.ToRangeReference(selectedRange)
             Dim verify As System.Action = Sub()
@@ -1043,7 +1079,7 @@ Public Class Ui22MultivariateControlCharts
             End Sub
             pCancelRequested = False
             Dim planning = WindowsInputRanges.PlanningReference(expected, CInt(selectedSheet.Rows.Count))
-            Return AcquireHistoricalValues(planning, Function() ExcelDnaDataImporter.LastOccupiedRow(selectedRange),
+            replay = Function() AcquireHistoricalValues(planning, Function() ExcelDnaDataImporter.LastOccupiedRow(selectedRange),
                 Function(reference)
                     verify()
                     Dim source = selectedSheet.Range(reference.Address)
@@ -1053,7 +1089,10 @@ Public Class Ui22MultivariateControlCharts
                     verify()
                     ExcelDnaSharedApplicationAdapter.VerifyReference(identity, ExcelDnaSharedApplicationAdapter.ToRangeReference(source))
                     Return raw
-                End Function, verify)
+                End Function, verify, WindowsWorksheetIo.Identity(selectedBook), WindowsWorksheetIo.Identity(selectedSheet))
+            Using WindowsWorksheetIo.EnsureOperation()
+                Return replay()
+            End Using
         Catch ex As COMException
             Throw New ArgumentException("The selected historical SPC input is unavailable; select the range again and retry.", ex)
         End Try
@@ -1062,7 +1101,8 @@ Public Class Ui22MultivariateControlCharts
     ''' <summary>Actual historical mean/covariance acquisition: preserve bounded
     ''' rectangles, bound whole-height selections, then reject oversize before values.</summary>
     Friend Shared Function AcquireHistoricalValues(selected As SpreadsheetRangeReference, lastOccupied As Func(Of Integer),
-                                                   readValues As Func(Of SpreadsheetRangeReference, Object), checkpoint As System.Action) As Double(,)
+                                                   readValues As Func(Of SpreadsheetRangeReference, Object), checkpoint As System.Action,
+                                                   Optional bookId As String = Nothing, Optional sheetId As String = Nothing) As Double(,)
         Try
             If selected Is Nothing OrElse lastOccupied Is Nothing OrElse readValues Is Nothing Then Throw New ArgumentNullException("selected")
             Dim reference = ExcelDnaSharedApplicationAdapter.ValidateAcquisitionReference(selected)
@@ -1080,32 +1120,79 @@ Public Class Ui22MultivariateControlCharts
                 reference.WorksheetId = worksheetId : reference.SelectionId = selectionId
             End If
             Dim budget As New InputAcquisitionBudget(InputSizeLimits.NativeWorksheet)
-            budget.AddRange(reference.RowCount, reference.ColumnCount)
-            checkpoint?.Invoke()
-            Dim request = ExcelDnaSharedApplicationAdapter.ValidateAcquisitionReference(reference)
-            Dim raw = readValues(request)
-            checkpoint?.Invoke()
-            ExcelDnaSharedApplicationAdapter.VerifyReference(reference, ExcelDnaSharedApplicationAdapter.ValidateAcquisitionReference(request))
-            Dim rows = reference.RowCount, columns = reference.ColumnCount
-            Dim result(rows - 1, columns - 1) As Double
-            If rows = 1 AndAlso columns = 1 AndAlso Not TypeOf raw Is Array Then
-                result(0, 0) = RequiredNumericValue(raw, "Selected cell")
-                Return result
+            Dim allowance = WindowsWorksheetIo.Capture().Input
+            Dim reservation = allowance.BeginAcquisition()
+            Dim prefix As WorksheetCellPrefix
+            If allowance.Maximum.HasValue AndAlso Not String.IsNullOrEmpty(bookId) AndAlso Not String.IsNullOrEmpty(sheetId) Then
+                prefix = reservation.AdmitRectangle(bookId, sheetId, reference.RowCount,
+                    Enumerable.Range(reference.StartColumn, reference.ColumnCount).ToArray(),
+                    Enumerable.Repeat(reference.StartRow, reference.ColumnCount).ToArray())
+            Else
+                prefix = New WorksheetCellPrefix(reference.RowCount, reference.ColumnCount, reservation.Remaining)
+                reservation.Consume(prefix.Retained)
             End If
-            Dim matrix As Object(,) = TryCast(raw, Object(,))
-            If matrix Is Nothing OrElse matrix.GetLength(0) <> rows OrElse matrix.GetLength(1) <> columns Then Throw New ArgumentException("Excel did not return the selected range as the expected matrix.")
-            For r As Integer = 0 To rows - 1
-                For c As Integer = 0 To columns - 1
-                    budget.Checkpoint()
-                    result(r, c) = RequiredNumericValue(matrix(r + matrix.GetLowerBound(0), c + matrix.GetLowerBound(1)),
-                        "Selected cell " & (r + 1).ToString() & ", " & (c + 1).ToString())
-                Next
-            Next
+            If prefix.CompleteRows > 0 Then budget.AddRange(prefix.CompleteRows, reference.ColumnCount)
+            If prefix.PartialColumns > 0 Then budget.AddRange(1, prefix.PartialColumns)
+            checkpoint?.Invoke()
+            Dim rows = reference.RowCount, columns = reference.ColumnCount
+            If prefix.WasTruncated Then
+                If prefix.CompleteRows > 0 Then
+                    ReadHistoricalTiles(reference, prefix.CompleteRows, columns, readValues, budget, checkpoint, Nothing)
+                End If
+                If prefix.PartialColumns > 0 Then
+                    Dim lastTile = HistoricalTile(reference, reference.StartRow + prefix.CompleteRows, 1, prefix.PartialColumns)
+                    ReadHistoricalTiles(lastTile, 1, prefix.PartialColumns, readValues, budget, checkpoint, Nothing)
+                End If
+                Throw New ArgumentException($"Input limit for {reference.Address}: read {prefix.Retained:N0} of {prefix.Requested:N0} worksheet cells. The historical mean or covariance requires the complete selection. Increase Input under Options and retry.")
+            End If
+            Dim result(rows - 1, columns - 1) As Double
+            ReadHistoricalTiles(reference, rows, columns, readValues, budget, checkpoint, result)
+            allowance.CommitAcquisition(reservation)
             Return result
         Catch ex As COMException
             Throw New ArgumentException("The selected historical SPC input is unavailable; select the range again and retry.", ex)
         End Try
     End Function
+
+    Private Shared Function HistoricalTile(source As SpreadsheetRangeReference, row As Integer, rows As Integer,
+                                           columns As Integer) As SpreadsheetRangeReference
+        Dim address = ExcelDnaSharedApplicationAdapter.BoundedCoordinateAddress(row, source.StartColumn, rows, columns)
+        Dim tile = SpreadsheetRangeReference.FromAddress(address, source.WorksheetName, source.WorkbookName)
+        tile.WorkbookId = source.WorkbookId
+        tile.WorksheetId = source.WorksheetId
+        tile.SelectionId = source.SelectionId
+        Return tile
+    End Function
+
+    Private Shared Sub ReadHistoricalTiles(reference As SpreadsheetRangeReference, rows As Integer, columns As Integer,
+                                          readValues As Func(Of SpreadsheetRangeReference, Object), budget As InputAcquisitionBudget,
+                                          checkpoint As System.Action, result As Double(,))
+        Dim chunkRows = Math.Max(1, InputSizeLimits.NativeWorksheet.MaxChunkCells \ columns)
+        For offset = 0 To rows - 1 Step chunkRows
+            checkpoint?.Invoke()
+            Dim count = Math.Min(rows - offset, chunkRows)
+            Dim tile = HistoricalTile(reference, reference.StartRow + offset, count, columns)
+            Dim request = ExcelDnaSharedApplicationAdapter.ValidateAcquisitionReference(tile)
+            Dim raw = readValues(request)
+            checkpoint?.Invoke()
+            budget.Checkpoint()
+            ExcelDnaSharedApplicationAdapter.VerifyReference(tile, ExcelDnaSharedApplicationAdapter.ValidateAcquisitionReference(request))
+            If result Is Nothing Then Continue For
+            If count = 1 AndAlso columns = 1 AndAlso Not TypeOf raw Is Array Then
+                result(offset, 0) = RequiredNumericValue(raw, "Selected cell")
+                Continue For
+            End If
+            Dim matrix = TryCast(raw, Object(,))
+            If matrix Is Nothing OrElse matrix.GetLength(0) <> count OrElse matrix.GetLength(1) <> columns Then Throw New ArgumentException("Excel did not return the selected range as the expected matrix.")
+            For r = 0 To count - 1
+                For c = 0 To columns - 1
+                    budget.Checkpoint()
+                    result(offset + r, c) = RequiredNumericValue(matrix(r + matrix.GetLowerBound(0), c + matrix.GetLowerBound(1)),
+                        $"Selected cell {offset + r + 1}, {c + 1}")
+                Next
+            Next
+        Next
+    End Sub
 
     Private Shared Function RequiredNumericValue(value As Object, label As String) As Double
         If value Is Nothing OrElse value Is DBNull.Value Then Throw New ArgumentException(label & " is blank.")
@@ -1274,6 +1361,11 @@ Public Class Ui22MultivariateControlCharts
 
     Private Function BuildRequest() As SpcMultivariateRequest
         ValidateSelections()
+        Dim modelSource As SpcMultivariateModelSource = SelectedComboValue(Of SpcMultivariateModelSource)(cbModelSource)
+        If modelSource = SpcMultivariateModelSource.UseHistoricalParameters Then
+            verifyImportedCovariance?.Invoke()
+            If SelectedChartType() <> SpcChartType.GeneralizedVariance Then verifyImportedMean?.Invoke()
+        End If
         Dim context As InputRowContext = GetInputRowContext(includeDataColumns:=True)
         Dim variableInfos As List(Of VarColumnInfo) = RoleColumnInfos(lbVariables)
         Dim measurements(context.RowCount - 1, variableInfos.Count - 1) As Double
@@ -1307,7 +1399,6 @@ Public Class Ui22MultivariateControlCharts
         Dim reasons As String() = rowMetadata.ExclusionReasons.ToArray()
         Dim sourceRows As Integer() = rowMetadata.SourceRowIndices.ToArray()
 
-        Dim modelSource As SpcMultivariateModelSource = SelectedComboValue(Of SpcMultivariateModelSource)(cbModelSource)
         Dim historicalMean As Double() = Nothing
         Dim historicalCovariance As Double(,) = Nothing
         If modelSource = SpcMultivariateModelSource.UseHistoricalParameters Then
@@ -1405,6 +1496,8 @@ Public Class Ui22MultivariateControlCharts
         pInputGeneration += 1
         Dim verify = InputIdentityCheckpoint()
         Dim selectedSheet = pWorksheet
+        If includeDataColumns Then RevalidateDiscoveredHeaders(selectedSheet, payload)
+        verify()
         pInputOperation = ControlChartInputOperation.Plan(firstRow, required.Select(Function(info) info.ColumnNumber).ToArray(),
             payload.Select(Function(info) info.ColumnNumber).ToArray(), AddressOf LastUsedRow,
             Function(column, first, last)
@@ -1415,8 +1508,11 @@ Public Class Ui22MultivariateControlCharts
                 verify()
                 ExcelDnaSharedApplicationAdapter.VerifyReference(expected, ExcelDnaSharedApplicationAdapter.ToRangeReference(source))
                 Return raw
-            End Function, verify)
+            End Function, verify, WindowsWorksheetIo.Identity(selectedSheet.Parent), WindowsWorksheetIo.Identity(selectedSheet))
         Dim lastRow As Integer = pInputOperation.LastRow
+        If pInputOperation.WasTruncated AndAlso grouped Then
+            Throw New ArgumentException("The retained prefix cannot establish the last multivariate subgroup's end. Increase Input in Options or select complete subgroups.")
+        End If
         Dim subgroupIds As String() = Nothing
         If grouped Then subgroupIds = ReadTextColumn(ColumnInfo(CStr(lbSubgroupID.Items(0))), firstRow, lastRow)
         Dim pointMap = SpcMultivariatePointMapPolicy.FromWorksheetRows(firstRow, lastRow, grouped, subgroupIds)
@@ -1581,8 +1677,21 @@ Public Class Ui22MultivariateControlCharts
 #Region "Calculation and output"
 
     Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click
+        Using WindowsWorksheetIo.BeginCommand()
+            ExecuteWorksheetAnalysis(sender, e)
+        End Using
+    End Sub
+
+    Private Sub ExecuteWorksheetAnalysis(sender As Object, e As System.EventArgs)
         If pBusy Then Return
         Try
+            If fittedWorkbook.CanReplay() Then
+                fittedWorkbook.PublishWorkbook(Me)
+                Return
+            End If
+            fittedWorkbook.BeginWorkbook(Me, TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet),
+                relatedSources:={historicalMeanSheet, historicalCovarianceSheet}.Where(Function(sheet) sheet IsNot Nothing),
+                selectedSheet:=Function() TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet))
             pCancelRequested = False
             Dim request As SpcMultivariateRequest = BuildRequest()
             BeginComputation()
@@ -1650,64 +1759,33 @@ Public Class Ui22MultivariateControlCharts
     End Sub
 
     Private Sub WriteResultsToNewWorkbook(result As SpcMultivariateFitResult)
-        Dim workbook As InteropExcel.Workbook = CreateResultWorkbook()
+        Dim report As New DeferredWorksheetWorkbook
         Dim presentation As New SpcMultivariateReportProjection(result)
-        Dim firstAvailable As Boolean = True
-        Dim firstOutput As InteropExcel.Worksheet = Nothing
-
-        If chkWriteSummary.Checked Then
-            Dim sheet As InteropExcel.Worksheet = CreateResultSheet(workbook, SpcMultivariateSections.Definition(SpcMultivariateReportSection.Summary).SheetName, firstAvailable)
-            firstAvailable = False
-            firstOutput = sheet
-            WriteResultTables(sheet, workbook, BuildSummaryTables(presentation))
-        End If
-        If chkWriteModelDetails.Checked Then
-            Dim sheet As InteropExcel.Worksheet = CreateResultSheet(workbook, SpcMultivariateSections.Definition(SpcMultivariateReportSection.ModelDetails).SheetName, firstAvailable)
-            firstAvailable = False
-            If firstOutput Is Nothing Then firstOutput = sheet
-            WriteResultTables(sheet, workbook, BuildModelTables(presentation))
-        End If
+        If chkWriteSummary.Checked Then report.AddTables(SpcMultivariateSections.Definition(SpcMultivariateReportSection.Summary).SheetName, BuildSummaryTables(presentation), autoFit:=True)
+        If chkWriteModelDetails.Checked Then report.AddTables(SpcMultivariateSections.Definition(SpcMultivariateReportSection.ModelDetails).SheetName, BuildModelTables(presentation), autoFit:=True)
         If chkCreateControlChart.Checked Then
-            Dim sheet As InteropExcel.Worksheet = CreateResultSheet(workbook, SpcMultivariateSections.Definition(SpcMultivariateReportSection.Chart).SheetName, firstAvailable)
-            firstAvailable = False
-            If firstOutput Is Nothing Then firstOutput = sheet
-            Try
-                Dim payload = BuildChartRenderingResult(presentation)
-                Dim appearance = BuildAppearanceOptions()
-                Dim channels = payload.ProjectSeries(appearance.UseSequenceValuesForHorizontalAxis)
-                graphics.SpcControlChartExcel.AddCharts(sheet, payload.RenderingResult, appearance, channels)
-            Catch ex As Exception
-                Dim warning As New ResultTable()
-                warning.AddTitle("Multivariate control-chart warning")
-                warning.AddFootnote("The statistical results were calculated, but the Excel chart could not be created: " & ex.Message)
-                WriteResultTables(sheet, workbook, New List(Of ResultTable) From {warning})
-            End Try
+            Dim payload = BuildChartRenderingResult(presentation)
+            Dim appearance = BuildAppearanceOptions()
+            Dim chartResult = payload.RenderingResult
+            Dim channels = payload.ProjectSeries(appearance.UseSequenceValuesForHorizontalAxis)
+            Dim chartSheet = report.Add(SpcMultivariateSections.Definition(SpcMultivariateReportSection.Chart).SheetName)
+            For index = 0 To chartResult.Panels.Length - 1
+                Dim panel = index
+                Dim left = CInt(Math.Floor(appearance.Left))
+                Dim top = CInt(Math.Floor(appearance.Top + panel * (appearance.PanelHeight + appearance.PanelSpacing)))
+                Dim points As New Drawing.Rectangle(left, top, CInt(Math.Ceiling(appearance.ChartWidth)) + 1,
+                                                     CInt(Math.Ceiling(appearance.PanelHeight)) + 1)
+                chartSheet.Drawings.Add(New NativeWorksheetDrawing($"Control chart {panel + 1}",
+                    Sub(sheet, area, notice) graphics.SpcControlChartExcel.AddCharts(sheet, chartResult, appearance, channels, panel),
+                    fixedPosition:=points))
+            Next
         End If
-        If chkWriteChartData.Checked Then
-            Dim sheet As InteropExcel.Worksheet = CreateResultSheet(workbook, SpcMultivariateSections.Definition(SpcMultivariateReportSection.ChartData).SheetName, firstAvailable)
-            firstAvailable = False
-            If firstOutput Is Nothing Then firstOutput = sheet
-            WriteResultTables(sheet, workbook, New List(Of ResultTable) From {BuildChartDataTable(presentation)})
-        End If
-        If chkWriteSignals.Checked Then
-            Dim sheet As InteropExcel.Worksheet = CreateResultSheet(workbook, SpcMultivariateSections.Definition(SpcMultivariateReportSection.Signals).SheetName, firstAvailable)
-            firstAvailable = False
-            If firstOutput Is Nothing Then firstOutput = sheet
-            WriteResultTables(sheet, workbook, New List(Of ResultTable) From {BuildSignalsTable(presentation)})
-        End If
-        If chkWriteDiagnostics.Checked Then
-            Dim sheet As InteropExcel.Worksheet = CreateResultSheet(workbook, SpcMultivariateSections.Definition(SpcMultivariateReportSection.Diagnostics).SheetName, firstAvailable)
-            firstAvailable = False
-            If firstOutput Is Nothing Then firstOutput = sheet
-            WriteResultTables(sheet, workbook, BuildDiagnosticTables(presentation))
-        End If
-        If chkWriteSettingsAudit.Checked Then
-            Dim sheet As InteropExcel.Worksheet = CreateResultSheet(workbook, SpcMultivariateSections.Definition(SpcMultivariateReportSection.SettingsAudit).SheetName, firstAvailable)
-            firstAvailable = False
-            If firstOutput Is Nothing Then firstOutput = sheet
-            WriteResultTables(sheet, workbook, BuildAuditTables(presentation))
-        End If
-        If firstOutput IsNot Nothing Then firstOutput.Activate()
+        If chkWriteChartData.Checked Then report.AddTables(SpcMultivariateSections.Definition(SpcMultivariateReportSection.ChartData).SheetName, New List(Of ResultTable) From {BuildChartDataTable(presentation)}, autoFit:=True)
+        If chkWriteSignals.Checked Then report.AddTables(SpcMultivariateSections.Definition(SpcMultivariateReportSection.Signals).SheetName, New List(Of ResultTable) From {BuildSignalsTable(presentation)}, autoFit:=True)
+        If chkWriteDiagnostics.Checked Then report.AddTables(SpcMultivariateSections.Definition(SpcMultivariateReportSection.Diagnostics).SheetName, BuildDiagnosticTables(presentation), autoFit:=True)
+        If chkWriteSettingsAudit.Checked Then report.AddTables(SpcMultivariateSections.Definition(SpcMultivariateReportSection.SettingsAudit).SheetName, BuildAuditTables(presentation), autoFit:=True)
+        fittedWorkbook.CompleteWorkbook(report, AddressOf pInputOperation.Verify, WindowsWorksheetIo.InputDisclosure())
+        fittedWorkbook.PublishWorkbook(Me)
     End Sub
 
     Private Function BuildChartRenderingResult(presentation As SpcMultivariateReportProjection) As SpcMultivariateChartPayload
@@ -1766,46 +1844,6 @@ Public Class Ui22MultivariateControlCharts
     Private Shared Function ClampDecimal(value As Decimal, minimum As Decimal, maximum As Decimal) As Decimal
         Return Math.Min(maximum, Math.Max(minimum, value))
     End Function
-
-    Private Function CreateResultWorkbook() As InteropExcel.Workbook
-        Dim workbook As InteropExcel.Workbook = DirectCast(AppGlobals.app.Workbooks.Add(), InteropExcel.Workbook)
-        Dim oldAlerts As Boolean = AppGlobals.app.DisplayAlerts
-        Try
-            AppGlobals.app.DisplayAlerts = False
-            For i As Integer = workbook.Worksheets.Count To 2 Step -1
-                DirectCast(workbook.Worksheets(i), InteropExcel.Worksheet).Delete()
-            Next
-        Finally
-            AppGlobals.app.DisplayAlerts = oldAlerts
-        End Try
-        Return workbook
-    End Function
-
-    Private Function CreateResultSheet(workbook As InteropExcel.Workbook, baseName As String, reuseFirst As Boolean) As InteropExcel.Worksheet
-        Dim sheet As InteropExcel.Worksheet
-        If reuseFirst Then
-            sheet = DirectCast(workbook.Worksheets(1), InteropExcel.Worksheet)
-            sheet.Name = MakeUniqueWorksheetName(workbook, baseName, sheet)
-        Else
-            sheet = DirectCast(workbook.Worksheets.Add(After:=workbook.Worksheets(workbook.Worksheets.Count)), InteropExcel.Worksheet)
-            sheet.Name = MakeUniqueWorksheetName(workbook, baseName, Nothing)
-        End If
-        Return sheet
-    End Function
-
-    Private Shared Sub WriteResultTables(sheet As InteropExcel.Worksheet, workbook As InteropExcel.Workbook, tables As List(Of ResultTable))
-        If tables Is Nothing OrElse tables.Count = 0 Then Return
-        Dim writer As New ExcelDnaResultWriter With {.wb = workbook, .ws = sheet}
-        writer.setRowPointer(1)
-        writer.setColumnPointer(1)
-        Dim processor As New ProcessListofResultTables(tables)
-        processor.writeToSheet(writer, True)
-        Try
-            sheet.Columns.AutoFit()
-            sheet.Rows.AutoFit()
-        Catch
-        End Try
-    End Sub
 
 #End Region
 
@@ -1915,20 +1953,6 @@ Public Class Ui22MultivariateControlCharts
 
 
 
-
-    Private Shared Function MakeUniqueWorksheetName(workbook As InteropExcel.Workbook,
-                                                    baseName As String,
-                                                    reusableSheet As InteropExcel.Worksheet) As String
-        Dim cleaned As String = CleanWorksheetName(baseName)
-        Dim candidate As String = cleaned
-        Dim suffix As Integer = 1
-        While WorksheetNameExists(workbook, candidate, reusableSheet)
-            suffix += 1
-            Dim suffixText As String = " (" & suffix.ToString(CultureInfo.InvariantCulture) & ")"
-            candidate = cleaned.Substring(0, Math.Min(cleaned.Length, 31 - suffixText.Length)) & suffixText
-        End While
-        Return candidate
-    End Function
 
     Private Shared Function CleanWorksheetName(value As String) As String
         Dim cleaned As String = If(value, String.Empty).Trim()

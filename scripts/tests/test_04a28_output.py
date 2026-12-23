@@ -51,12 +51,28 @@ class Output28SourceContracts(unittest.TestCase):
     def test_all_three_shipping_routes_reach_common_presentation(self):
         writer=read(WRITER);adapter=read(ADAPTER)
         self.assertIn('ResultTablePresentationIntent.Capture(block)',method(writer,'WriteOutputBlockCore'))
-        self.assertIn('WriteOutputBlockCore',method(writer,'WriteSharedRequest'))
+        self.assertIn('WriteReportBlocks',method(writer,'WriteSharedRequest'))
+        self.assertIn('WorksheetOutputPrefix.Create',method(writer,'WriteReportBlocks'))
+        self.assertIn('WriteAuthorizedOutputBlock',method(writer,'WriteReportBlocks'))
+        authorized=method(writer,'WriteAuthorizedOutputBlock')
+        self.assertLess(authorized.index('allowance.Consume'),authorized.index('WriteOutputBlockCore'))
         self.assertIn('command.Presentation',method(writer,'WriteSharedCommand'))
+        self.assertIn('WriteAuthorizedOutputBlock',method(writer,'WritePresentedOutputBlock'))
         self.assertIn('ResultTablePresentationIntent.Capture',adapter)
         self.assertIn('ResultTableSequencePolicy.PreflightBounds',adapter)
         self.assertIn('ResultTableSequencePolicy.OrderedRegions',adapter)
-        self.assertIn('ExcelDnaSharedOutputRun',read('BESHstatNG/src/UI/UibyID.vb'))
+        ui=read('BESHstatNG/src/UI/UibyID.vb')
+        shared=method(ui,'RunSharedOutput')
+        self.assertIn('PublishPreparedReport',shared)
+        self.assertIn('fittedWorksheetReport.Complete',method(ui,'PublishPreparedReport'))
+
+    def test_native_analyses_do_not_branch_into_eager_worksheet_writers(self):
+        for path in (ROOT / 'BESHstatNG/src/UI').glob('*.vb'):
+            if path.name.endswith('.Designer.vb'):
+                continue
+            body=path.read_text(encoding='utf-8-sig')
+            for eager in ('TryWriteLimitedTables(', 'GetResultWriter(', 'CreateRefEditResultWriter(', 'AreaCheck('):
+                self.assertNotIn(eager,body,path.name)
 
     def test_deferred_windows_ui_and_covariance_quarantine_unchanged(self):
         for path in ['BESHstatNG/src/UI/'+x+'.vb' for x in ['Ui82x2','UibyID','UiGLM','Ui13GEE']]+['BESHstatNG/src/DM/WindowsRegressionRequestAdapter.vb']:

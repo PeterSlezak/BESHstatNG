@@ -7,6 +7,11 @@ Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 Public Class Ui82x2
+    Private ReadOnly fittedReport As New WorksheetReportSession()
+
+    Private Sub RetireWorksheetReport(sender As Object, args As Global.System.EventArgs) Handles Me.Disposed
+        fittedReport.Dispose()
+    End Sub
     Private inputContextCheck As System.Action
     Friend Property InputOperationFactory As Func(Of String, System.Action, WindowsImportOperation)
 
@@ -23,9 +28,21 @@ Public Class Ui82x2
     End Sub
 
     Private Sub btCompute_Click(sender As Object, e As System.EventArgs) Handles btCompute.Click
+        Using WindowsWorksheetIo.BeginCommand()
+            ExecuteWorksheetAnalysis(sender, e)
+        End Using
+    End Sub
+
+    Private Sub ExecuteWorksheetAnalysis(sender As Object, e As System.EventArgs)
         If inputContextCheck IsNot Nothing Then Return
         Try
             If ratioPlotRunning Then Throw New InvalidOperationException("A ratio-plot analysis is already running on this form.")
+            Dim inputs = If(Me.optWorksheetData.Checked, {Me.RefEdit1_WorksheetData}, Array.Empty(Of Excel2007RefEdit)())
+            If fittedReport.CanReplay() Then
+                ReplayReport(inputs)
+                Return
+            End If
+            fittedReport.Begin(Me, inputs, {Me.optWorkbook, Me.optWorksheet, Me.optOutputRange})
             Dim options As New Global.BESHStatNG.Excel.Common.TwoByTwoReportOptions With {
                 .Alpha = CDbl(Me.spinBtnAlpha.Value), .Fisher = Me.ckFisher.Checked,
                 .ChiSquare = Me.ckChi2.Checked, .Association = Me.ckAssociation.Checked,
@@ -60,20 +77,8 @@ Public Class Ui82x2
                 MsgBox(report.Validation.Issues.First(Function(i) i.Severity = Global.BESHStatNG.Excel.Common.SpreadsheetValidationSeverity.Error).Message, vbOKOnly, "2x2 table analysis")
                 Exit Sub
             End If
-            Dim res = report.ToLegacyTables()
-
-            'Dump outputs
-            Dim WriteRes = GetResultWriter() 'pass just table from the main test output
-            Dim rr = New ProcessListofResultTables(res)
-            Dim totrows As Integer = rr.TotRows + res.Count - 1 'one blank row as a separator
-            Dim totcols As Integer = rr.TotCols
-            If AreaCheck(WriteRes.RowID, WriteRes.ColID, totrows, totcols, WriteRes.ws) Then
-                If MsgBox("Output range not empty! Overwrite?", vbYesNo + vbExclamation, "Overwrite?") = vbNo Then
-                    Exit Sub
-                End If
-            End If
-
-            rr.writeToSheet(WriteRes, True)
+            fittedReport.Complete(StatisticalOutputSession.DescribeTables(report.ToLegacyTables()), Nothing)
+            ReplayReport(inputs, inputContextCheck)
         Catch ex As Exception
             CoreServices.Errors.LogAndThrow(ex, False, True)
         Finally
@@ -81,10 +86,23 @@ Public Class Ui82x2
         End Try
     End Sub
 
+    Private Function ReportDestination() As Integer
+        Return If(Me.optWorkbook.Checked, 2, If(Me.optWorksheet.Checked, 1, 0))
+    End Function
+
+    Private Sub ReplayReport(inputs As Excel2007RefEdit(), Optional verify As System.Action = Nothing)
+        Dim book = If(inputs.Length > 0, inputs(0).ExcelWorkBook,
+            If(ReportDestination() = 1, TryCast(AppGlobals.app.ActiveWorkbook, Workbook), Nothing))
+        fittedReport.Publish(Me, Me.RefEditOutput, AddressOf ReportDestination, verify, newWorksheetBook:=book)
+    End Sub
+
     Friend Function getDataMultipleGroups() As DataObj
         Dim imported As New DataObj
         Dim operation = PrepareWorksheetInput()
         operation.ImportInto(0, imported)
+        If Not String.IsNullOrEmpty(operation.InputWarning) Then
+            Throw New ArgumentException(operation.InputWarning & " Select a complete frequency table for the 2 by 2 analysis.")
+        End If
         Return imported
     End Function
 
@@ -93,11 +111,6 @@ Public Class Ui82x2
         Dim verify = WindowsInputRanges.CaptureInputContext({Me.RefEdit1_WorksheetData})
         If InputOperationFactory IsNot Nothing Then Return InputOperationFactory(reference, verify)
         Return ExcelDnaDataImporter.PrepareImports({reference}, {True}, Me.RefEdit1_WorksheetData.ExcelWorkBook, checkpoint:=verify)
-    End Function
-
-    Private Function GetResultWriter() As ExcelDnaResultWriter
-        inputContextCheck?.Invoke()
-        Return CreateRefEditResultWriter(Me.optWorkbook.Checked, Me.optWorksheet.Checked, Me.RefEditOutput, If(Me.optWorksheetData.Checked, Me.RefEdit1_WorksheetData.ExcelWorkBook, Me.RefEditOutput.ExcelWorkBook))
     End Function
 
     Private Sub optWorksheetData_Click(sender As Object, e As System.EventArgs) Handles optWorksheetData.Click

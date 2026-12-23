@@ -3,6 +3,7 @@ Option Strict On
 
 Imports System
 Imports System.Collections.Generic
+Imports System.Linq
 Imports System.Threading
 Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports BESHStatNG.Excel.Common
@@ -37,6 +38,129 @@ Friend NotInheritable Class StatisticalOutputSession
         End Get
     End Property
 
+    Friend Shared Sub PublishTables(owner As System.Windows.Forms.Form,
+                                                 tables As IEnumerable(Of Global.BESHStatNG.Core.ResultTable),
+                                                 inputs As Excel2007RefEdit(), output As Excel2007RefEdit,
+                                                 destinationKind As Func(Of Integer), sourceCurrent As Action,
+                                                 Optional inputWarning As String = Nothing, Optional alpha As Double? = Nothing,
+                                                 Optional box As graphics.BoxPlot = Nothing,
+                                                 Optional friedman As FriedmanPreparation = Nothing,
+                                                 Optional newWorksheetBook As InteropExcel.Workbook = Nothing,
+                                                 Optional drawings As IReadOnlyList(Of NativeWorksheetDrawing) = Nothing,
+                                                 Optional overwriteConsent As Func(Of Boolean) = Nothing,
+                                                 Optional previewConsent As Func(Of String, Boolean) = Nothing)
+        Dim document = DescribeTables(tables)
+        PublishWorksheetReport(owner, document, inputs, output, destinationKind, sourceCurrent, inputWarning, alpha, box, friedman,
+                               drawings:=drawings, overwriteConsent:=overwriteConsent, newWorksheetBook:=newWorksheetBook,
+                               previewConsent:=previewConsent)
+    End Sub
+
+    Friend Shared Function DescribeTables(tables As IEnumerable(Of Global.BESHStatNG.Core.ResultTable)) As OutputDocument
+        Return New OutputDocument(tables.Select(
+            Function(table, index) New OutputTableArtifact($"report-table-{index + 1}", table.ToOutputModel())))
+    End Function
+
+    Friend Shared Function PublishChartSheet(owner As System.Windows.Forms.Form, book As InteropExcel.Workbook,
+                                            checkpoint As Action, caption As String, render As Func(Of InteropExcel.Chart),
+                                            Optional inputWarning As String = Nothing) As InteropExcel.Chart
+        checkpoint()
+        Dim app = TryCast(AppGlobals.app, InteropExcel.Application)
+        Using lifecycle = WindowsDocumentLifecycle.Create(app)
+            lifecycle.Watch(Function() WindowsDocumentLifecycle.Observe(app, book, Nothing), requiresWorksheet:=False)
+            lifecycle.EnsureCurrent()
+            Dim preview = If(String.IsNullOrEmpty(inputWarning), String.Empty, inputWarning & Environment.NewLine) &
+                "Create the " & caption & " chart sheet in " & book.Name & "?"
+            If System.Windows.Forms.MessageBox.Show(owner, preview, "Worksheet output",
+                System.Windows.Forms.MessageBoxButtons.OKCancel, System.Windows.Forms.MessageBoxIcon.Warning) <>
+                System.Windows.Forms.DialogResult.OK Then Return Nothing
+            checkpoint()
+            lifecycle.EnsureCurrent()
+            Return render()
+        End Using
+    End Function
+
+    Friend Shared Sub PublishDrawing(owner As System.Windows.Forms.Form, output As Excel2007RefEdit,
+                                     destination As Func(Of Integer), sourceRanges As IEnumerable(Of InteropExcel.Range),
+                                     checkpoint As Action, sourceWorkbook As InteropExcel.Workbook, title As String,
+                                     width As Double, height As Double,
+                                     draw As Action(Of InteropExcel.Worksheet, InteropExcel.Range, String),
+                                     Optional inputWarning As String = Nothing)
+        Dim drawing As New NativeWorksheetDrawing(title,
+            Sub(sheet, bounds, notice)
+                Dim anchor = DirectCast(sheet.Cells(bounds.StartRow, bounds.StartColumn), InteropExcel.Range)
+                draw(sheet, anchor, notice)
+            End Sub, rows:=CInt(Math.Ceiling(height / 12)), columns:=CInt(Math.Ceiling(width / 42)),
+            pointSize:=New System.Drawing.SizeF(CSng(width), CSng(height)))
+        PublishWorksheetReport(owner, New OutputDocument(Array.Empty(Of OutputArtifact)()),
+            Array.Empty(Of Excel2007RefEdit)(), output, destination, checkpoint, inputWarning,
+            drawings:={drawing}, newWorksheetBook:=sourceWorkbook, sourceRanges:=sourceRanges)
+    End Sub
+
+    Friend Shared Sub PublishWorksheetReport(owner As System.Windows.Forms.Form, document As OutputDocument,
+                                             inputs As Excel2007RefEdit(), output As Excel2007RefEdit,
+                                             destinationKind As Func(Of Integer), sourceCurrent As Action,
+                                             Optional inputWarning As String = Nothing, Optional alpha As Double? = Nothing,
+                                             Optional box As graphics.BoxPlot = Nothing,
+                                             Optional friedman As FriedmanPreparation = Nothing,
+                                             Optional blankRowsBetweenTables As Integer = 1,
+                                             Optional agreement As AgreementPlotPayload = Nothing,
+                                             Optional drawings As IReadOnlyList(Of NativeWorksheetDrawing) = Nothing,
+                                             Optional overwriteConsent As Func(Of Boolean) = Nothing,
+                                             Optional newWorksheetBook As InteropExcel.Workbook = Nothing,
+                                             Optional previewConsent As Func(Of String, Boolean) = Nothing,
+                                             Optional sourceRanges As IEnumerable(Of InteropExcel.Range) = Nothing,
+                                             Optional observeWrite As Action(Of WriteResult) = Nothing,
+                                             Optional reportNotice As Action(Of String) = Nothing)
+        Using WindowsWorksheetIo.EnsureOperation()
+        Dim allowance = WindowsWorksheetIo.Publication()
+        Dim maximum = allowance.Maximum
+        sourceCurrent?.Invoke()
+        Dim kind = destinationKind(), address = If(kind = 0, output.OutputAddress(), Nothing)
+        Dim outputBook = If(kind = 0, output.ExcelWorkBook, Nothing)
+        Dim ranges = If(sourceRanges?.ToArray(), inputs.Select(Function(input) input.ResolveInputRange()).ToArray())
+        Dim sheet = If(ranges.Length = 0, Nothing, DirectCast(ranges.Last().Worksheet, InteropExcel.Worksheet))
+        Dim targetBook = If(kind = 1, newWorksheetBook, Nothing)
+        If kind = 1 AndAlso sheet Is Nothing AndAlso targetBook Is Nothing Then
+            Throw New ArgumentException("The selected destination workbook is no longer available.")
+        End If
+        Dim current As Func(Of Boolean) =
+            Function()
+                If owner.IsDisposed OrElse destinationKind() <> kind OrElse
+                   Not Nullable.Equals(AppGlobals.GetCurrentSettings().WorksheetOutputCells, maximum) Then Return False
+                sourceCurrent?.Invoke()
+                Return kind <> 0 OrElse (Object.ReferenceEquals(output.ExcelWorkBook, outputBook) AndAlso
+                    String.Equals(output.OutputAddress(), address, StringComparison.Ordinal))
+            End Function
+        Dim verify = Sub()
+                         If Not current() Then Throw New DocumentLifecycleException(DocumentInvalidationReason.SelectionChanged)
+                     End Sub
+        Dim warning As String
+        Using session = Capture(sheet, kind, address, outputBook, current, targetBook)
+            warning = WindowsCompetingRiskWorkflow.Write(document, session,
+                Function()
+                    Dim destination = WindowsCompetingRiskWorkflow.ResolveDestination(ranges, sheet, kind, address, outputBook, verify, targetBook)
+                    If overwriteConsent IsNot Nothing Then destination.WriterHost.Confirm = Function(observed) overwriteConsent()
+                    Return destination
+                End Function,
+                alpha:=alpha, outputCells:=allowance.Remaining, inputWarning:=inputWarning,
+                confirmProjection:=If(previewConsent, New Func(Of String, Boolean)(Function(preview) System.Windows.Forms.MessageBox.Show(owner, preview, "Worksheet limits",
+                    System.Windows.Forms.MessageBoxButtons.OKCancel, System.Windows.Forms.MessageBoxIcon.Warning) =
+                    System.Windows.Forms.DialogResult.OK)), box:=box, friedman:=friedman, blankRowsBetweenTables:=blankRowsBetweenTables,
+                    agreement:=agreement, drawings:=drawings, observeWrite:=observeWrite)
+        End Using
+        warning = warning?.Trim()
+        If Not String.IsNullOrWhiteSpace(warning) AndAlso
+            Not String.Equals(warning, "Output completed.", StringComparison.Ordinal) AndAlso
+            Not String.Equals(warning, "Output cancelled. No worksheet changes were made.", StringComparison.Ordinal) Then
+            If reportNotice Is Nothing Then
+                System.Windows.Forms.MessageBox.Show(owner, warning, "Worksheet output")
+            Else
+                reportNotice.Invoke(warning)
+            End If
+        End If
+        End Using
+    End Sub
+
     Friend Sub EnsureCurrent()
         If _disposed Then Throw New DocumentLifecycleException(DocumentInvalidationReason.ContextDisposed)
         _guard.EnsureCurrent()
@@ -67,7 +191,8 @@ Friend NotInheritable Class StatisticalOutputSession
 
     Friend Shared Function Capture(sourceSheet As InteropExcel.Worksheet, outputKind As Integer,
                                    outputAddress As String, outputContext As Object,
-                                   isCurrent As Func(Of Boolean)) As StatisticalOutputSession
+                                   isCurrent As Func(Of Boolean),
+                                   Optional newWorksheetBook As InteropExcel.Workbook = Nothing) As StatisticalOutputSession
         If outputKind < 0 OrElse outputKind > 2 Then Throw New ArgumentOutOfRangeException(NameOf(outputKind))
         If isCurrent Is Nothing Then Throw New ArgumentNullException(NameOf(isCurrent))
         Dim app As InteropExcel.Application = AppGlobals.app
@@ -77,8 +202,8 @@ Friend NotInheritable Class StatisticalOutputSession
         Dim initiatingBook As InteropExcel.Workbook = Nothing
         Dim initiatingSheet As InteropExcel.Worksheet = Nothing
         If sourceSheet Is Nothing Then
-            initiatingBook=TryCast(app.ActiveWorkbook,InteropExcel.Workbook)
-            initiatingSheet=TryCast(app.ActiveSheet,InteropExcel.Worksheet)
+            initiatingBook=If(newWorksheetBook,TryCast(app.ActiveWorkbook,InteropExcel.Workbook))
+            If newWorksheetBook Is Nothing Then initiatingSheet=TryCast(app.ActiveSheet,InteropExcel.Worksheet)
         End If
         Dim dataBook As InteropExcel.Workbook=Nothing
         Dim startRow=1,startColumn=1
@@ -95,7 +220,7 @@ Friend NotInheritable Class StatisticalOutputSession
                     leases.Add(document.Watch(Function() WindowsDocumentLifecycle.Observe(app,book,sheet),requiresWorksheet:=sheet IsNot Nothing))
                 End If
             End Sub,
-            .SourceWorkbook=Function() dataBook,
+            .SourceWorkbook=Function() If(newWorksheetBook, dataBook),
             .ReadOutputAddress=Function() outputAddress,
             .ResolveOutput=Function(address)
                 If String.IsNullOrWhiteSpace(address) Then Throw New ArgumentException("An explicit output origin is required.",NameOf(outputAddress))
@@ -104,14 +229,14 @@ Friend NotInheritable Class StatisticalOutputSession
                 If contextBook Is Nothing Then Throw New ArgumentException("The selected output workbook is unavailable.",NameOf(outputContext))
                 Dim sheet=WorksheetFromRefAdress(address,contextBook)
                 Dim book=DirectCast(sheet.Parent,InteropExcel.Workbook)
-                Dim anchor=DirectCast(sheet.Range(address),InteropExcel.Range)
+                Dim anchor=DirectCast(sheet.Range(SpreadsheetRangeAddress.Parse(address).Address),InteropExcel.Range)
                 startRow=anchor.Row : startColumn=anchor.Column
                 Return Tuple.Create(DirectCast(book,Object),DirectCast(sheet,Object))
             End Function,
             .ObserveDestination=Function(book,sheet) WindowsDocumentLifecycle.Observe(app,DirectCast(book,InteropExcel.Workbook),TryCast(sheet,InteropExcel.Worksheet)),
             .AttachInputEvents=Sub(guard) AttachSourceNotices(app,guard),
             .NewWorkbookWriter=Function()
-                Dim book=app.Workbooks.Add()
+                Dim book=app.Workbooks.Add(InteropExcel.XlWBATemplate.xlWBATWorksheet)
                 Return New ExcelDnaResultWriter(1,1) With {.wb=book,.ws=DirectCast(book.Worksheets.Item(1),InteropExcel.Worksheet)}
             End Function,
             .NewWorksheetWriter=Function(book)
@@ -175,7 +300,36 @@ Friend NotInheritable Class StatisticalOutputSession
         End Try
     End Function
 
-    Private Shared Sub AttachSourceNotices(app As InteropExcel.Application, guard As OptionalChartInputGuard)
+    Friend Shared Function WatchReportSource(inputs As IReadOnlyList(Of Excel2007RefEdit), current As Func(Of Boolean)) As OptionalChartInputGuard
+        Dim app = TryCast(AppGlobals.app, InteropExcel.Application)
+        If app Is Nothing Then Throw New DocumentLifecycleException(DocumentInvalidationReason.Unverifiable)
+        Dim ranges = inputs.Select(Function(input) input.ResolveInputRange()).ToArray()
+        Dim document = WindowsDocumentLifecycle.Create(app, outputOnly:=True)
+        Dim guard As OptionalChartInputGuard = Nothing
+        Try
+            Dim leases As New List(Of DocumentLifecycleLease)
+            For Each sourceSheet In ranges.Select(Function(area) DirectCast(area.Worksheet, InteropExcel.Worksheet)).Distinct()
+                Dim sheet = sourceSheet
+                Dim book = DirectCast(sheet.Parent, InteropExcel.Workbook)
+                leases.Add(document.Watch(Function() WindowsDocumentLifecycle.Observe(app, book, sheet)))
+            Next
+            guard = New OptionalChartInputGuard(document, Function() app.EnableEvents AndAlso current(), leases)
+            AttachSourceNotices(app, guard, ranges)
+            guard.EnsureCurrent()
+            Return guard
+        Catch
+            If guard Is Nothing Then
+                document.Dispose()
+            Else
+                guard.Dispose()
+            End If
+            Throw
+        End Try
+    End Function
+
+    Friend Shared Sub AttachSourceNotices(app As InteropExcel.Application, guard As OptionalChartInputGuard,
+                                           Optional ranges As IReadOnlyList(Of InteropExcel.Range) = Nothing)
+        If Not System.Runtime.InteropServices.Marshal.IsComObject(app) Then Return
         Dim events = DirectCast(app, InteropExcel.AppEvents_Event), ownerThread = Thread.CurrentThread.ManagedThreadId
         Dim listening = True
         Dim notify As Action(Of Object) = Sub(changed)
@@ -190,7 +344,20 @@ Friend NotInheritable Class StatisticalOutputSession
                 guard.NoticeDataChange(Nothing, Nothing)
             End Try
         End Sub
-        Dim changedHandler As InteropExcel.AppEvents_SheetChangeEventHandler = Sub(sheet, target) notify(sheet)
+        Dim changedHandler As InteropExcel.AppEvents_SheetChangeEventHandler =
+            Sub(sheet, target)
+                If Not Volatile.Read(listening) Then Return
+                If ranges Is Nothing OrElse Thread.CurrentThread.ManagedThreadId <> ownerThread Then
+                    notify(sheet)
+                    Return
+                End If
+                Try
+                    If ranges.Any(Function(area) Object.ReferenceEquals(area.Worksheet, sheet) AndAlso
+                        app.Intersect(area, target) IsNot Nothing) Then notify(sheet)
+                Catch
+                    guard.NoticeDataChange(Nothing, Nothing)
+                End Try
+            End Sub
         Dim calculatedHandler As InteropExcel.AppEvents_SheetCalculateEventHandler = Sub(sheet) notify(sheet)
         Dim detach As System.Action = Sub()
             Volatile.Write(listening, False)
@@ -210,5 +377,298 @@ Friend NotInheritable Class StatisticalOutputSession
         If _disposed Then Return
         _disposed = True
         _guard.Dispose()
+    End Sub
+End Class
+
+''' <summary>A fitted worksheet report and its source observation belong to one form.</summary>
+Friend NotInheritable Class WorksheetReportSession
+    Implements IDisposable
+
+    Private source As OptionalChartInputGuard
+    Private sourceCheck As Action
+    Private document As OutputDocument
+    Private workbookReport As DeferredWorksheetWorkbook
+    Private competingRiskPublication As Func(Of String)
+    Private chartSheetPublication As Func(Of InteropExcel.Chart)
+    Private inputNotice As String
+    Private alpha As Double?
+    Private drawings As IReadOnlyList(Of NativeWorksheetDrawing)
+    Private box As graphics.BoxPlot
+    Private agreement As AgreementPlotPayload
+    Private inputs As Excel2007RefEdit()
+    Private gaps As Integer
+    Friend ReadOnly Property HasReport As Boolean
+        Get
+            Return document IsNot Nothing OrElse workbookReport IsNot Nothing OrElse competingRiskPublication IsNot Nothing OrElse
+                chartSheetPublication IsNot Nothing
+        End Get
+    End Property
+
+    Friend ReadOnly Property HasSource As Boolean
+        Get
+            Return sourceCheck IsNot Nothing
+        End Get
+    End Property
+
+    Friend Shared Iterator Function ControlOptions(parent As System.Windows.Forms.Control,
+                                                   ignored As IReadOnlyCollection(Of System.Windows.Forms.Control)) As IEnumerable(Of Object)
+        For Each optionControl As System.Windows.Forms.Control In parent.Controls
+            If ignored.Contains(optionControl) OrElse TypeOf optionControl Is Excel2007RefEdit Then Continue For
+            If TypeOf optionControl Is System.Windows.Forms.CheckBox Then
+                Yield DirectCast(optionControl, System.Windows.Forms.CheckBox).CheckState
+            ElseIf TypeOf optionControl Is System.Windows.Forms.RadioButton Then
+                Yield DirectCast(optionControl, System.Windows.Forms.RadioButton).Checked
+            ElseIf TypeOf optionControl Is System.Windows.Forms.NumericUpDown Then
+                Yield DirectCast(optionControl, System.Windows.Forms.NumericUpDown).Value
+            ElseIf TypeOf optionControl Is System.Windows.Forms.ComboBox Then
+                Yield DirectCast(optionControl, System.Windows.Forms.ComboBox).Text
+            ElseIf TypeOf optionControl Is System.Windows.Forms.TextBoxBase Then
+                Yield optionControl.Text
+            ElseIf TypeOf optionControl Is System.Windows.Forms.Button Then
+                Yield optionControl.BackColor
+            ElseIf TypeOf optionControl Is System.Windows.Forms.DataGridView Then
+                Dim grid = DirectCast(optionControl, System.Windows.Forms.DataGridView)
+                For Each row As System.Windows.Forms.DataGridViewRow In grid.Rows
+                    For Each cell As System.Windows.Forms.DataGridViewCell In row.Cells
+                        Yield cell.Value
+                    Next
+                Next
+            ElseIf TypeOf optionControl Is System.Windows.Forms.Button Then
+                Yield optionControl.BackColor
+            ElseIf TypeOf optionControl Is System.Windows.Forms.DataGridView Then
+                Dim grid = DirectCast(optionControl, System.Windows.Forms.DataGridView)
+                For Each row As System.Windows.Forms.DataGridViewRow In grid.Rows
+                    For Each cell As System.Windows.Forms.DataGridViewCell In row.Cells
+                        Yield cell.Value
+                    Next
+                Next
+            ElseIf TypeOf optionControl Is System.Windows.Forms.ListBox Then
+                For Each value In DirectCast(optionControl, System.Windows.Forms.ListBox).Items
+                    Yield value
+                Next
+            End If
+            For Each value In ControlOptions(optionControl, ignored)
+                Yield value
+            Next
+        Next
+    End Function
+
+    Friend Sub Begin(owner As System.Windows.Forms.Form, selection As Excel2007RefEdit(),
+                     excluded As System.Windows.Forms.Control(), Optional roleControls As Excel2007RefEdit() = Nothing)
+        Dim options = ControlOptions(owner, excluded).ToArray()
+        Dim roles = If(roleControls, selection)
+        Dim addresses = roles.Select(Function(control) control.Address).ToArray()
+        Begin(selection, Function() Not owner.IsDisposed AndAlso options.SequenceEqual(ControlOptions(owner, excluded)) AndAlso
+            addresses.SequenceEqual(roles.Select(Function(control) control.Address), StringComparer.Ordinal))
+    End Sub
+
+    Friend Sub Begin(selection As Excel2007RefEdit(), current As Func(Of Boolean),
+                     Optional watch As Func(Of IReadOnlyList(Of Excel2007RefEdit), Func(Of Boolean), OptionalChartInputGuard) = Nothing)
+        Dispose()
+        inputs = selection.ToArray()
+        Dim selected = WindowsInputRanges.CaptureInputContext(inputs)
+        Dim maximum = WindowsWorksheetIo.Capture().Input.Maximum
+        Dim alphaDefault = AppGlobals.DefaultAlpha
+        Dim seedDefault = AppGlobals.DefaultRandomSeed
+        sourceCheck = Sub()
+                          selected()
+                          If Not current() OrElse Not Nullable.Equals(maximum, AppGlobals.GetCurrentSettings().WorksheetInputCells) OrElse
+                              alphaDefault <> AppGlobals.DefaultAlpha OrElse seedDefault <> AppGlobals.DefaultRandomSeed Then
+                              Throw New DocumentLifecycleException(DocumentInvalidationReason.SelectionChanged)
+                          End If
+                      End Sub
+        'An event-disabled document cannot establish that its values stayed intact between publications.
+        Dim application = TryCast(AppGlobals.app, InteropExcel.Application)
+        If watch Is Nothing AndAlso application IsNot Nothing AndAlso application.EnableEvents Then watch = AddressOf StatisticalOutputSession.WatchReportSource
+        If watch IsNot Nothing Then
+            source = watch(inputs, Function()
+                                       sourceCheck.Invoke()
+                                       Return True
+                                   End Function)
+        End If
+    End Sub
+
+    Friend Sub BeginWorkbook(owner As System.Windows.Forms.Form, sheet As InteropExcel.Worksheet,
+                             Optional relatedSources As IEnumerable(Of InteropExcel.Worksheet) = Nothing,
+                             Optional selectedSheet As Func(Of InteropExcel.Worksheet) = Nothing)
+        Dispose()
+        Dim app = TryCast(AppGlobals.app, InteropExcel.Application)
+        If app Is Nothing OrElse sheet Is Nothing Then Return
+        Dim ownerBook = DirectCast(sheet.Parent, InteropExcel.Workbook)
+        Dim maximum = WindowsWorksheetIo.Capture().Input.Maximum
+        Dim alphaDefault = AppGlobals.DefaultAlpha
+        Dim seedDefault = AppGlobals.DefaultRandomSeed
+        Dim options = ControlOptions(owner, Array.Empty(Of System.Windows.Forms.Control)()).ToArray()
+        sourceCheck = Sub()
+                          If owner.IsDisposed OrElse Not Nullable.Equals(maximum, AppGlobals.GetCurrentSettings().WorksheetInputCells) OrElse
+                              alphaDefault <> AppGlobals.DefaultAlpha OrElse seedDefault <> AppGlobals.DefaultRandomSeed OrElse
+                              (selectedSheet IsNot Nothing AndAlso Not Object.ReferenceEquals(selectedSheet.Invoke(), sheet)) OrElse
+                              Not options.SequenceEqual(ControlOptions(owner, Array.Empty(Of System.Windows.Forms.Control)())) OrElse
+                              Not Object.ReferenceEquals(ownerBook.Worksheets.Item(sheet.Name), sheet) OrElse
+                              Not Object.ReferenceEquals(app.Workbooks.Item(ownerBook.Name), ownerBook) Then
+                              Throw New DocumentLifecycleException(DocumentInvalidationReason.SelectionChanged)
+                          End If
+                      End Sub
+        If Not System.Runtime.InteropServices.Marshal.IsComObject(app) OrElse Not app.EnableEvents Then Return
+        Dim lifecycle = WindowsDocumentLifecycle.Create(app, outputOnly:=True)
+        Try
+            Dim inputs = {sheet}.Concat(If(relatedSources, Array.Empty(Of InteropExcel.Worksheet)())).Distinct()
+            Dim leases As New List(Of DocumentLifecycleLease)
+            For Each sourceSheet In inputs
+                Dim watchedSheet = sourceSheet
+                Dim book = DirectCast(watchedSheet.Parent, InteropExcel.Workbook)
+                leases.Add(lifecycle.Watch(Function() WindowsDocumentLifecycle.Observe(app, book, watchedSheet)))
+            Next
+            source = New OptionalChartInputGuard(lifecycle, Function() app.EnableEvents, leases)
+            StatisticalOutputSession.AttachSourceNotices(app, source)
+        Catch
+            Dispose()
+            lifecycle.Dispose()
+            Throw
+        End Try
+    End Sub
+
+    Friend Sub BindSourceCheck(verify As Action)
+        If verify Is Nothing Then Return
+        Dim original = sourceCheck
+        sourceCheck = Sub()
+                          original?.Invoke()
+                          verify()
+                      End Sub
+    End Sub
+
+    Friend Sub CompleteWorkbook(report As DeferredWorksheetWorkbook, acquisition As WindowsImportOperation)
+        CompleteWorkbook(report, AddressOf acquisition.Verify, acquisition.InputWarning)
+    End Sub
+
+    Friend Sub CompleteWorkbook(report As DeferredWorksheetWorkbook, verify As Action, disclosure As String)
+        verify()
+        workbookReport = report
+        inputNotice = disclosure
+        Dim sourceOnly = sourceCheck
+        sourceCheck = Sub()
+                          sourceOnly?.Invoke()
+                          verify()
+                      End Sub
+    End Sub
+
+    Friend Sub PublishWorkbook(owner As System.Windows.Forms.Form)
+        EnsureCurrent()
+        If workbookReport Is Nothing Then Throw New InvalidOperationException("The worksheet calculation has no completed workbook report.")
+        workbookReport.Publish(owner, AddressOf EnsureCurrent, inputNotice)
+    End Sub
+
+    Friend Sub CompleteChartSheet(owner As System.Windows.Forms.Form, book As InteropExcel.Workbook,
+                                  caption As String, render As Func(Of InteropExcel.Chart), disclosure As String)
+        EnsureCurrent()
+        chartSheetPublication = Function() StatisticalOutputSession.PublishChartSheet(owner, book, AddressOf EnsureCurrent,
+                                                                                       caption, render, disclosure)
+    End Sub
+
+    Friend Function PublishChartSheet() As InteropExcel.Chart
+        EnsureCurrent()
+        If chartSheetPublication Is Nothing Then Throw New InvalidOperationException("The worksheet calculation has no completed chart.")
+        Return chartSheetPublication()
+    End Function
+
+    Friend Sub CompleteCompetingRisk(training As CompetingRiskCapture, profiles As CompetingRiskCapture,
+                                     report As OutputDocument, plots As IReadOnlyList(Of CumulativeIncidencePlot),
+                                     disclosure As String, destination As Func(Of Integer),
+                                     output As Excel2007RefEdit, Optional alpha As Double? = Nothing)
+        EnsureCurrent()
+        If source Is Nothing Then Return
+        competingRiskPublication =
+            Function()
+                Dim kind = destination()
+                Dim address = If(kind = 0, output.OutputAddress(), Nothing)
+                Dim book = If(kind = 0, output.ExcelWorkBook, Nothing)
+                Dim current As Func(Of Boolean) =
+                    Function()
+                        EnsureCurrent()
+                        Return kind = destination() AndAlso (kind <> 0 OrElse
+                            (Object.ReferenceEquals(book, output.ExcelWorkBook) AndAlso address = output.OutputAddress()))
+                    End Function
+                Using lease = WindowsCompetingRiskWorkflow.OpenOutput(training, profiles, kind, address, book, current,
+                                                                      AddressOf EnsureCurrent)
+                    Return lease.Publish(report, plots, alpha, disclosure)
+                End Using
+            End Function
+    End Sub
+
+    Friend Function PublishCompetingRisk() As String
+        EnsureCurrent()
+        If competingRiskPublication Is Nothing Then Throw New InvalidOperationException("The worksheet calculation has no completed competing-risk report.")
+        Return competingRiskPublication()
+    End Function
+
+    Friend Sub EnsureCurrent()
+        sourceCheck?.Invoke()
+        source?.EnsureCurrent()
+    End Sub
+
+    Friend Function CanReplay() As Boolean
+        If Not HasReport OrElse (source Is Nothing AndAlso (inputs Is Nothing OrElse inputs.Length > 0)) Then Return False
+        Try
+            EnsureCurrent()
+            Return True
+        Catch ex As Exception When TypeOf ex Is DocumentLifecycleException OrElse TypeOf ex Is ArgumentException OrElse
+            TypeOf ex Is System.Runtime.InteropServices.COMException OrElse TypeOf ex Is InvalidOperationException
+            Dispose()
+            Return False
+        End Try
+    End Function
+
+    Friend Sub Complete(report As OutputDocument, disclosure As String, Optional highlightAlpha As Double? = Nothing,
+                        Optional chartRequirements As IReadOnlyList(Of NativeWorksheetDrawing) = Nothing,
+                        Optional blankRowsBetweenTables As Integer = 1, Optional box As graphics.BoxPlot = Nothing,
+                        Optional agreement As AgreementPlotPayload = Nothing)
+        EnsureCurrent()
+        document = report
+        inputNotice = disclosure
+        alpha = highlightAlpha
+        drawings = chartRequirements?.ToArray()
+        gaps = blankRowsBetweenTables
+        Me.box = box
+        Me.agreement = agreement
+    End Sub
+
+    Friend Sub PublishDrawing(owner As System.Windows.Forms.Form, output As Excel2007RefEdit,
+                              destination As Func(Of Integer), checkpoint As Action,
+                              sourceWorkbook As InteropExcel.Workbook, title As String, width As Double, height As Double,
+                              draw As Action(Of InteropExcel.Worksheet, InteropExcel.Range, String), disclosure As String)
+        checkpoint()
+        Complete(New OutputDocument(Array.Empty(Of OutputArtifact)()), disclosure,
+            chartRequirements:={NativeWorksheetDrawing.AtAnchor(title, width, height, draw)})
+        Publish(owner, output, destination, checkpoint, newWorksheetBook:=sourceWorkbook)
+    End Sub
+
+    Friend Sub Publish(owner As System.Windows.Forms.Form, output As Excel2007RefEdit, destination As Func(Of Integer),
+                       Optional verify As Action = Nothing, Optional overwriteConsent As Func(Of Boolean) = Nothing,
+                       Optional previewConsent As Func(Of String, Boolean) = Nothing,
+                       Optional newWorksheetBook As InteropExcel.Workbook = Nothing,
+                       Optional observeWrite As Action(Of WriteResult) = Nothing, Optional reportNotice As Action(Of String) = Nothing)
+        If document Is Nothing Then Throw New InvalidOperationException("The worksheet calculation has no completed report.")
+        Dim guard = Sub()
+                        EnsureCurrent()
+                        verify?.Invoke()
+                    End Sub
+        StatisticalOutputSession.PublishWorksheetReport(owner, document, inputs, output, destination, guard, inputNotice, alpha,
+            box:=box, blankRowsBetweenTables:=gaps, drawings:=drawings, overwriteConsent:=overwriteConsent, agreement:=agreement,
+            newWorksheetBook:=newWorksheetBook, previewConsent:=previewConsent, observeWrite:=observeWrite, reportNotice:=reportNotice)
+    End Sub
+
+    Public Sub Dispose() Implements IDisposable.Dispose
+        source?.Dispose()
+        source = Nothing
+        sourceCheck = Nothing
+        document = Nothing
+        workbookReport = Nothing
+        competingRiskPublication = Nothing
+        chartSheetPublication = Nothing
+        inputs = Nothing
+        drawings = Nothing
+        box = Nothing
+        agreement = Nothing
+        inputNotice = Nothing
     End Sub
 End Class

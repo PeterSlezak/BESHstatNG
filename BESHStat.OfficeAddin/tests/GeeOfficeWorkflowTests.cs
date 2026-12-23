@@ -320,6 +320,48 @@ public sealed class GeeOfficeWorkflowTests
         Assert.ThrowsException<JsonException>(() => GeeWorkerContract.Decode(range.Replace("\"Family\":3,", "")));
     }
 
+    [TestMethod]
+    [DataRow(9999)]
+    [DataRow(10000)]
+    [DataRow(10001)]
+    public void WorkerFitsCompleteWorksheetRangeAcrossLegacyRowBoundary(int worksheetRows)
+    {
+        var rows = new List<object?[]> { new object?[] { "Y", "X", "Subject", "Visit" } };
+        for (var index = 0; index < worksheetRows - 1; index++)
+        {
+            var subject = index / 4;
+            var visit = index % 4;
+            var predictor = (subject % 17) / 8d + visit / 4d;
+            rows.Add([2 + 0.6 * predictor + Math.Sin((index + 1) * 0.73), predictor, subject, visit]);
+        }
+        var source = SpecificationBuilderTests.Source(rows.ToArray());
+        var options = new GeeAnalysisOptions(RegressionFamily.Gaussian, RegressionLink.Identity,
+            correlation: GeeWorkingCorrelation.Independence, clusterColumn: 2, visitColumn: 3);
+        var model = new SpreadsheetModelParseOptions { PredictorColumnIndices = [1] };
+        var packet = GeeWorkerContract.Decode(GeeWorkerContract.Capture(source, model, options));
+        Assert.AreEqual(worksheetRows, packet.Source.RowCount);
+        Assert.AreEqual(4, packet.Source.ColumnCount);
+        var directFit = GeeApplicationService.Prepare(source, model, options);
+        Assert.IsTrue(directFit.Success, string.Join(" | ", directFit.Validation.Issues.Select(i => i.Message)));
+        var direct = OutputDocument.FromPreparedAnalysis(SharedAnalysisApplicationService.RunDocument(AnalysisIds.Gee, directFit.Data, options));
+        var actual = GeeWorkerContract.Compute(packet);
+        Assert.IsTrue(actual.Artifacts.OfType<OutputTableArtifact>().Any(table => table.Id == "table-gee-coefficients"));
+        AssertSameDeterministicDocument(direct, actual);
+    }
+
+    [TestMethod]
+    public void WorkerSnapshotAllowsMoreThan250000PositionsAndRejectsOffGridAndRaggedRows()
+    {
+        var observations = Enumerable.Range(0, 10001).Select(_ => new object?[25]).ToArray();
+        var source = SpecificationBuilderTests.Source(observations);
+        GeeWorkerContract.ValidateRange(source);
+        source.StartColumn = SpreadsheetRangeAddress.ExcelMaxColumns - 23;
+        Assert.ThrowsException<JsonException>(() => GeeWorkerContract.ValidateRange(source));
+        source.StartColumn = 1;
+        source.Rows[^1].RemoveAt(0);
+        Assert.ThrowsException<JsonException>(() => GeeWorkerContract.ValidateRange(source));
+    }
+
     private static void AssertSameDeterministicDocument(OutputDocument expected, OutputDocument actual)
     {
         static JsonNode Normalize(OutputDocument document)

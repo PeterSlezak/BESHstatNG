@@ -16,6 +16,10 @@ internal static class BlockedWorkerContract
     private static readonly BlockedWorkerJson Json = new(GeeWorkerContract.WorkerJsonOptions());
 
     internal static string Capture(SpreadsheetRangeData source, SpreadsheetHeaderMode header,
+        UnexpectedNumericCellPolicy unexpectedCells, SpreadsheetAnalysisOptions options) =>
+        PrepareRequest(source, header, unexpectedCells, options).EncodeStandalone();
+
+    internal static WorksheetWorkerRequest PrepareRequest(SpreadsheetRangeData source, SpreadsheetHeaderMode header,
         UnexpectedNumericCellPolicy unexpectedCells, SpreadsheetAnalysisOptions options)
     {
         GeeWorkerContract.ValidateRange(source);
@@ -29,15 +33,20 @@ internal static class BlockedWorkerContract
                 new(f.CriticalDifference, f.MeanRank, f.IncludeNemenyi)),
             _ => throw new ArgumentException("Expected RM ANOVA or Friedman options.", nameof(options))
         };
-        var wire = JsonSerializer.Serialize(request, Json.BlockedWorkerRequest);
-        GeeWorkerContract.CheckLength(wire);
-        return wire;
+        return WorksheetWorkerRequest.Create("blocked", request, Json.BlockedWorkerRequest);
     }
 
     internal static BlockedWorkerRequest Decode(string wire)
     {
         GeeWorkerContract.CheckLength(wire);
-        var request = JsonSerializer.Deserialize(wire, Json.BlockedWorkerRequest);
+        return DecodeRequest(JsonSerializer.Deserialize(wire, Json.BlockedWorkerRequest));
+    }
+
+    internal static BlockedWorkerRequest DecodeFragments(System.Buffers.ReadOnlySequence<byte> utf8) =>
+        DecodeRequest(WorksheetWorkerRequest.Deserialize(utf8, Json.BlockedWorkerRequest));
+
+    private static BlockedWorkerRequest DecodeRequest(BlockedWorkerRequest? request)
+    {
         if (request is not { Version: GeeWorkerContract.Version, Source: not null } ||
             (request.RepeatedMeasures is null) == (request.Friedman is null) ||
             request.Header is not (SpreadsheetHeaderMode.None or SpreadsheetHeaderMode.Required) ||

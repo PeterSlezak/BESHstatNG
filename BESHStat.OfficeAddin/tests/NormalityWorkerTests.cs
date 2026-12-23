@@ -40,6 +40,22 @@ public sealed class NormalityWorkerTests
     }
 
     [TestMethod]
+    public void FixedNormalWorkerKeeps10001Observations()
+    {
+        var observations = Enumerable.Range(1, 10001).Select(index => Math.Sin(index * 0.73) + Math.Cos(index * 0.31)).ToArray();
+        var input = new GroupedNumericData(["A"], [observations]);
+        var options = new NormalityAnalysisOptions(.05, false, false,
+            new KolmogorovSmirnovNormalityOptions(KolmogorovSmirnovNormalityMode.FixedNormal, 0, 1, 1999, 319));
+        var packet = NormalityWorkerContract.Decode(NormalityWorkerContract.Capture(input, options));
+        CollectionAssert.AreEqual(observations, packet.Groups[0]);
+        var actual = NormalityWorkerContract.Compute(packet);
+        Assert.IsTrue(actual.Artifacts.OfType<OutputTableArtifact>().Any());
+        var expected = OutputDocument.FromPreparedAnalysis(
+            SharedAnalysisApplicationService.RunDocument(AnalysisIds.NormalityTests, input, options));
+        Assert.AreEqual(PortableOutputCodec.WriteDocument(expected), PortableOutputCodec.WriteDocument(actual));
+    }
+
+    [TestMethod]
     public void WorkerRejectsInvalidSnapshotBeforeComputing()
     {
         Assert.ThrowsException<JsonException>(() => NormalityWorkerContract.Decode(""));

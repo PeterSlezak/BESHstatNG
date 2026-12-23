@@ -61,7 +61,8 @@ class HsuMcbHelpTests(unittest.TestCase):
         self.assertIn('hsuMcb:=CreateHsuMcbGuiOptions()',ui)
         self.assertIn('options.Dunnett IsNot Nothing OrElse options.HsuMcb IsNot Nothing',ui)
         self.assertIn('simultaneousBoundPlot:=True',ui)
-        self.assertIn('AddHsuMcbData(writer.ws, mcbChart',ui)
+        self.assertIn('AddHsuMcbData(sheet, mcbChart',ui)
+        self.assertIn('RunSharedOutput(analysisResult, res, alpha, drawings',ui)
         self.assertNotIn('New HsuMcbExcelSurface',ui)
         self.assertNotIn('ckHsuMcbPlot',ui+designer)
 
