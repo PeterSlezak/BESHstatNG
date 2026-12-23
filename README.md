@@ -30,7 +30,7 @@ Choose **Analyse → Survival Analysis**. Start with the question you want to an
 | What is the probability of a particular event when another event can prevent it? | Aalen–Johansen | Cumulative incidence by cause and group, observed curves and optional Gray’s test |
 | How do predictors relate to a selected cause’s cumulative incidence? | Fine–Gray Regression | Subdistribution hazard ratios, eligible coefficient inference and predicted incidence curves for selected profiles |
 
-**Cox diagnostics.** The optional proportional hazards tests use the score and information approach of R’s `survival::cox.zph`. Compare identity, log, rank and Kaplan–Meier time transformations. The global test evaluates the coefficients jointly. A small p-value suggests that at least one effect may vary over time. Inspect the individual results to identify which effects warrant a closer look. The diagnostic change preserves the fitted Cox model and existing residual definitions.
+**Cox diagnostics.** The optional [proportional hazards test](BESHStatNG_Help_MkDocs/docs/methods/cox-regression.md#ph-assumption-tests) checks whether predictor effects vary over time. It uses the score and information approach of R’s `survival::cox.zph` with identity, log, rank and Kaplan–Meier time transformations. A small global p-value suggests that at least one effect may vary over time. Inspect the coefficient and term results for effects that warrant a closer look. The Cox fit and residual definitions are preserved.
 
 **Repeated observations.** Use mixed models for repeated measures (MMRM) and linear mixed models (LMM) for longitudinal data, or generalized estimating equations (GEE) for correlated responses. Check the reported covariance structure, convergence and availability of inference. Unsupported tests and intervals can be withheld even when estimates are available.
 
@@ -103,7 +103,7 @@ Check warnings and the proposed destination before writing. A shortened report c
 
 ## Development and support
 
-The [cross-platform plan](planning/BESHStatNG_CrossPlatform_MasterPlan.md) tracks **179 of 240 batches accepted (74.6%)** through Phase 07. The Office development pane registers **53 analyses**. These counts describe software coverage. Check the [release notes](https://github.com/PeterSlezak/BESHstatNG/releases) for availability in your installed build.
+The [cross-platform plan](planning/BESHStatNG_CrossPlatform_MasterPlan.md) tracks **179 of 240 batches accepted (74.6%)**, including **11/11 complete (100%)** in Phase 07. The other 61 entries comprise 59 planned batches and two historical closures. The Office development pane registers **53 analyses**. These counts describe software coverage. Check the [release notes](https://github.com/PeterSlezak/BESHstatNG/releases) for availability in your installed build.
 
 | I want to… | Start here |
 |---|---|

@@ -2,6 +2,8 @@ Option Strict On
 
 Imports System
 Imports System.Collections.Generic
+Imports System.Globalization
+Imports System.IO
 Imports System.Linq
 Imports System.Threading
 Imports BESHStatNG.Core
@@ -362,6 +364,98 @@ Public Class CoxApplicationServiceTests
             .ResponseColumnIndex = 0, .PredictorColumnIndices = {2, 3}, .IncludeIntercept = False, .MinimumCompleteRows = 1}
         Dim options = New CoxAnalysisOptions(config, 1, 4, New CoxOptions With {.Ties = ties, .RobustVariance = True})
         AssertFailure(Run(data, options), CoxFitStatus.MonotoneLikelihood)
+    End Sub
+
+    <DataTestMethod>
+    <DataRow(TieMethod.Breslow, False)>
+    <DataRow(TieMethod.Efron, False)>
+    <DataRow(TieMethod.Efron, True)>
+    <DataRow(TieMethod.Exact, False)>
+    Public Sub ProportionalHazardsReusesTheFitAndKeepsNumericProbabilityRoles(ties As TieMethod, robust As Boolean)
+        Dim rows = SurvivalWorkflowFixture.Records("Cox|Efron|starts")
+        Dim data = Range(rows.Select(Function(r) Row(r.Time, r.Censorship, r.Covariates(0), r.Covariates(1))).ToArray())
+        data.Rows(0)(2) = SpreadsheetCellValue.TextCell("x1")
+        data.Rows(0)(3) = SpreadsheetCellValue.TextCell("x2")
+        Dim design As New SpreadsheetModelParseOptions With {
+            .Header = SpreadsheetHeaderMode.Required, .ResponseColumnIndex = 0,
+            .PredictorColumnIndices = {2, 3}, .IncludeIntercept = False}
+        Dim core As New CoxOptions With {.Ties = ties, .RobustVariance = robust, .ReturnCovariance = True,
+            .AllResiduals = ties <> TieMethod.Exact}
+        Dim starts = {0.1R, -0.1R}
+        Dim withoutPh = Run(data, New CoxAnalysisOptions(design, 1, -1, core, starts))
+        core.PHScoreTest = True
+        Dim options As New CoxAnalysisOptions(design, 1, -1, core, starts)
+        Dim raw = Run(data, options)
+        Dim prepared = CoxApplicationService.Prepare(data, options)
+        Assert.IsTrue(prepared.Success)
+        Dim fit = CoxApplicationService.Run(prepared.Data, options)
+        Assert.AreEqual(CoxFitStatus.Converged, fit.FitStatus)
+        Assert.IsNull(fit.WriteBlockReason)
+        Assert.IsFalse(withoutPh.Tables.Any(Function(table) table.Id = "table-cox-ph"))
+        For Each table In withoutPh.Tables
+            CollectionAssert.AreEqual(table.Model.Values.Cast(Of Object)().ToArray(),
+                fit.Tables.Single(Function(value) value.Id = table.Id).Model.Values.Cast(Of Object)().ToArray(), table.Id)
+        Next
+        Dim ph = fit.Tables.Single(Function(table) table.Id = "table-cox-ph").Model
+        Dim rawPh = raw.Tables.Single(Function(table) table.Id = "table-cox-ph").Model
+        CollectionAssert.AreEqual(rawPh.Values.Cast(Of Object)().ToArray(), ph.Values.Cast(Of Object)().ToArray())
+        CollectionAssert.AreEqual({2, 4, 6, 8}, ph.PvalueColumns.ToArray())
+        Assert.AreEqual("GLOBAL", ph.Values(3, 0))
+        Assert.AreEqual(2, ph.Values(3, 9))
+        Assert.AreEqual("Global", ph.Values(3, 10))
+        Assert.AreEqual("KM p-value", ph.Values(0, 8))
+        Dim referencePath = Path.Combine(RegressionWorkflowFixture.Root(), "BESHStat.Excel.Common.Tests", "TestData", "CoxPh",
+                                "historical-ph-score-information-v1.csv")
+        Dim key = "Cox|" & ties.ToString() & "|starts"
+        Dim fixture = File.ReadAllLines(referencePath).Skip(1).Select(Function(line) line.Split(","c)).
+            Where(Function(fields) fields(0) = key).ToArray()
+        Dim transforms = {"identity", "log", "rank", "km"}
+        For rowIndex = 1 To 3
+            Dim label = CStr(ph.Values(rowIndex, 0))
+            For j = 0 To 3
+                Dim transform = transforms(j)
+                Dim fields = fixture.Single(Function(entry) entry(1) = transform AndAlso entry(2) = label)
+                Assert.AreEqual(Double.Parse(fields(3), CultureInfo.InvariantCulture), CDbl(ph.Values(rowIndex, 1 + j * 2)), 2.0E-9R)
+                Assert.AreEqual(Double.Parse(fields(5), CultureInfo.InvariantCulture), CDbl(ph.Values(rowIndex, 2 + j * 2)), 2.0E-9R)
+            Next
+        Next
+        If ties = TieMethod.Exact Then StringAssert.Contains(CStr(ph.Values(4, 0)), "Exact-fitted coefficients")
+    End Sub
+
+    <DataTestMethod>
+    <DataRow(1, 0.77243169077322815R, 0.67962381618225054R)>
+    <DataRow(3, 1.722565389474449R, 0.42261964250848438R)>
+    Public Sub ProportionalHazardsUsesAuthoredFactorAndInteractionColumns(reference As Integer,
+                                                                          interactionChi As Double, interactionP As Double)
+        Dim rows = Enumerable.Range(0, 24).Select(Function(i) Row(1 + (7 * i) Mod 11, If(i Mod 4 = 0, 0, 1),
+            ((5 * i) Mod 13 - 6) / 5.0R, {"A", "B", "C"}(i Mod 3), If(i Mod 5 = 0, "small", "large"))).ToArray()
+        Dim data As New SpreadsheetRangeData With {.StartRow = 35, .StartColumn = 8, .RowCount = rows.Length + 1,
+            .ColumnCount = 5, .WorkbookId = "workbook", .WorksheetId = "worksheet"}
+        data.Rows.Add({"Time", "Status", "x1", "Treatment", "Stratum"}.Select(Function(name) SpreadsheetCellValue.TextCell(name)).ToList())
+        AddRows(data, rows)
+        Dim config As New SpreadsheetModelParseOptions With {
+            .Header = SpreadsheetHeaderMode.Required, .ResponseColumnIndex = 0,
+            .PredictorColumnIndices = {2, 3}, .CategoricalColumnIndices = {3}, .IncludeIntercept = False,
+            .FormulaText = $"'x1' + factor('Treatment', ref={reference}) + 'x1':factor('Treatment', ref={reference})"}
+        Dim options As New CoxAnalysisOptions(config, 1, 4,
+            New CoxOptions With {.Ties = TieMethod.Efron, .PHScoreTest = True, .Epsilon = 1.0E-12R})
+        Dim fit = Run(data, options)
+        Assert.AreEqual(CoxFitStatus.Converged, fit.FitStatus)
+        Dim model = fit.Tables.Single(Function(t) t.Id = "table-cox-ph").Model
+        Dim terms = Enumerable.Range(1, model.Values.GetLength(0) - 2).
+            Where(Function(row) Equals("Term", model.Values(row, 10))).ToArray()
+        Assert.AreEqual(2, terms.Length)
+        Assert.AreEqual(2, model.Values(terms(0), 9))
+        Assert.AreEqual(2, model.Values(terms(1), 9))
+        Assert.AreEqual("GLOBAL", model.Values(8, 0))
+        Assert.AreEqual(5, model.Values(8, 9))
+        ' survival 3.8-3 cox.zph(..., transform="km", terms=TRUE, singledf=FALSE).
+        Assert.AreEqual(1.8853875761549088R, CDbl(model.Values(terms(0), 7)), 2.0E-9R)
+        Assert.AreEqual(0.38957698277544894R, CDbl(model.Values(terms(0), 8)), 2.0E-9R)
+        Assert.AreEqual(interactionChi, CDbl(model.Values(terms(1), 7)), 2.0E-9R)
+        Assert.AreEqual(interactionP, CDbl(model.Values(terms(1), 8)), 2.0E-9R)
+        Assert.AreEqual(13.464183869046648R, CDbl(model.Values(8, 7)), 2.0E-9R)
+        Assert.AreEqual(0.0193962422239593R, CDbl(model.Values(8, 8)), 2.0E-9R)
     End Sub
 
     Private Shared Sub AssertFailure(fit As CoxAnalysisResult, expected As CoxFitStatus)

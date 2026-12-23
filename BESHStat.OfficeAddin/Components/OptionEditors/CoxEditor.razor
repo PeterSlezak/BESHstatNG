@@ -41,7 +41,7 @@
 @if (Draft.AlphaError is not null) { <p role="alert">@Text["CoxAlphaInvalid"]</p> }
 <label><input id="cox-covariance" type="checkbox" @bind="Draft.Covariance" /> @Text["LinearModelCovariance"]</label>
 <label><input id="cox-residuals" type="checkbox" @bind="Draft.Residuals" aria-describedby="cox-availability" disabled="@Exact" /> @Text["CoxResiduals"]</label>
-<label><input id="cox-ph-score" type="checkbox" @bind="Draft.PHScoreTest" aria-describedby="cox-availability" disabled="@(Exact || Draft.RobustVariance)" /> @Text["CoxPHScore"]</label>
+<label><input id="cox-ph-score" type="checkbox" @bind="Draft.PHScoreTest" aria-describedby="cox-availability" /> @Text["CoxPHScore"]</label>
 <p id="cox-availability" class="option-hint">
     @Text[Exact ? "CoxExactAvailability" : Draft.RobustVariance ? "CoxRobustAvailability" : "CoxPHAvailability"]
 </p>

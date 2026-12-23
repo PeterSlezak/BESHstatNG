@@ -553,14 +553,16 @@ Imports System.Linq
                     LinearModelDesign.CheckExpansion(spec, config, factors,
                         omitExtraCategoricalReference:=omitReferenceWithoutIntercept)
                     Dim matrix(,) As Double = Nothing, labels() As String = Nothing
+                    Dim columnEffects As List(Of String) = If(cox Is Nothing, Nothing, New List(Of String)())
                     If predictors.Count = 0 Then
                         ReDim matrix(complete.Count - 1, -1)
                         labels = Array.Empty(Of String)()
                     Else
                         RegressionDesignCore.BuildExpandedPredictorMatrix(raw, keys, spec.EffectItems, spec.TermSpecs,
                             If(omitReferenceWithoutIntercept, True,
-                                If(categoryModel, thresholds OrElse config.IncludeIntercept, GeeWorkflowPolicy.OmitCategoricalReference)), matrix, labels, Nothing, Nothing)
+                                If(categoryModel, thresholds OrElse config.IncludeIntercept, GeeWorkflowPolicy.OmitCategoricalReference)), matrix, labels, Nothing, columnEffects)
                     End If
+                    If cox IsNot Nothing Then cox.ColumnEffects = columnEffects.ToArray()
                     built = New RegressionFormulaMatrixBuildResult With {
                         .ExpandedPredictorMatrix = matrix, .ExpandedPredictorNames = labels,
                         .RequiredRawPredictorNames = spec.RequiredRawVarKeys.Select(Function(key) names(keys.IndexOf(key))).ToArray()

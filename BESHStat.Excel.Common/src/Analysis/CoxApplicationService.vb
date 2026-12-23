@@ -103,6 +103,7 @@ Friend NotInheritable Class CoxRangeRoles
     Friend ReadOnly Property Stratum As Integer
     Friend Property Input As SurvivalInput
     Friend Property Effects As RegressionEffectModel
+    Friend Property ColumnEffects As String()
     Friend Property Keys As String()
     Friend Property Omissions As IReadOnlyList(Of LinearModelOmission)
     Friend Property ReferenceCodes As IReadOnlyDictionary(Of Integer, Double)
@@ -229,8 +230,8 @@ Public NotInheritable Class CoxApplicationService
         If fit.Alpha > 0 AndAlso fit.Alpha < 1 AndAlso 1 - fit.Alpha / 2 >= 1 Then
             issues.Add(Issue("cox.alpha-precision", "Choose an alpha large enough for a representable two-sided confidence limit.", "options.alpha"))
         End If
-        If fit.Ties = TieMethod.Exact AndAlso (fit.RobustVariance OrElse fit.AllResiduals OrElse fit.PHScoreTest) Then
-            issues.Add(Issue("cox.exact-diagnostics", "Exact ties support model-based inference and covariance. The native robust, residual and PH routines use a different tie approximation.", "options.ties"))
+        If fit.Ties = TieMethod.Exact AndAlso (fit.RobustVariance OrElse fit.AllResiduals) Then
+            issues.Add(Issue("cox.exact-diagnostics", "Exact ties support model-based inference and covariance. Robust inference and residual tables are unavailable for Exact.", "options.ties"))
         End If
         If CLng(input.Model.DesignColumnCount + 2) * fit.MaximumIterations > MaximumWorkspaceDoubles Then
             issues.Add(Issue("cox.iteration-workspace", "Reduce maximum iterations or expanded predictors. The Cox iteration workspace exceeds 64 MiB.", "options.iterations"))
@@ -315,7 +316,9 @@ Public NotInheritable Class CoxApplicationService
         Dim roles = input.Roles
         Dim component As New RegressionComponent(input.Model.DesignMatrix, input.Model.PredictorNames.ToArray(),
             roles.Input.Time.RowIds, roles.Effects, roles.Keys, options.Starts)
-        Return New CoxWorkflowIntent(roles.Input, component, options.Options)
+        Dim intent As New CoxWorkflowIntent(roles.Input, component, options.Options)
+        intent.CapturePhTermAssignment(roles.Effects, roles.ColumnEffects)
+        Return intent
     End Function
 
     Friend Shared Function Issue(code As String, message As String, field As String) As SpreadsheetValidationIssue

@@ -918,10 +918,10 @@
   <data name="CoxRobustVariance" xml:space="preserve"><value>Robust sandwich</value></data>
   <data name="CoxAlphaInvalid" xml:space="preserve"><value>Enter a finite number between 0 and 1, using a decimal point.</value></data>
   <data name="CoxResiduals" xml:space="preserve"><value>Residual tables</value></data>
-  <data name="CoxPHScore" xml:space="preserve"><value>Native PH time-trend diagnostic</value></data>
-  <data name="CoxExactAvailability" xml:space="preserve"><value>Exact ties support model-based inference. Robust variance, residual tables and the native PH time-trend diagnostic are unavailable for Exact.</value></data>
-  <data name="CoxRobustAvailability" xml:space="preserve"><value>The native PH time-trend diagnostic requires model-based variance.</value></data>
-  <data name="CoxPHAvailability" xml:space="preserve"><value>The native PH time-trend diagnostic requires positive, distinct event times and model-based variance.</value></data>
+  <data name="CoxPHScore" xml:space="preserve"><value>Proportional hazards score test</value></data>
+  <data name="CoxExactAvailability" xml:space="preserve"><value>The PH score test uses Breslow risk sets at the Exact-fitted coefficients. Exact supports model-based inference and covariance. Robust variance and residual tables are unavailable with Exact.</value></data>
+  <data name="CoxRobustAvailability" xml:space="preserve"><value>The PH score test uses model-based information at the fitted coefficients. Coefficient inference still uses the selected robust variance.</value></data>
+  <data name="CoxPHAvailability" xml:space="preserve"><value>The PH score test reports identity, log, rank and Kaplan–Meier transformations. Kaplan–Meier is the R default. Log requires positive event times.</value></data>
   <data name="CoxFitOptions" xml:space="preserve"><value>Iteration settings and coefficient starts</value></data>
   <data name="CoxIterations" xml:space="preserve"><value>Maximum iterations</value></data>
   <data name="CoxIterationsInvalid" xml:space="preserve"><value>Enter an integer from 1 to 1,000,000.</value></data>
@@ -965,7 +965,7 @@
   <data name="cox.time" xml:space="preserve"><value>Follow-up time must be finite and at least zero.</value></data>
   <data name="cox.status" xml:space="preserve"><value>Use exactly 1 for an event and 0 for censoring.</value></data>
   <data name="cox.roles" xml:space="preserve"><value>Select distinct columns for time, status, predictors and any stratum.</value></data>
-  <data name="cox.exact-diagnostics" xml:space="preserve"><value>Exact ties do not support robust variance, residual tables or the native PH diagnostic.</value></data>
+  <data name="cox.exact-diagnostics" xml:space="preserve"><value>Exact ties support model-based inference and covariance. Robust inference and residual tables are unavailable for Exact.</value></data>
   <data name="cox.starts.count" xml:space="preserve"><value>Enter one starting value for each expanded coefficient, in the displayed order.</value></data>
   <data name="cox.fit.NoEvents" xml:space="preserve"><value>The retained sample contains no events. Cox coefficients are unavailable.</value></data>
   <data name="cox.fit.NoInformation" xml:space="preserve"><value>The event risk sets contain no within-stratum predictor information for these ties.</value></data>
@@ -976,7 +976,7 @@
   <data name="cox.fit.IterationLimit" xml:space="preserve"><value>The Cox optimizer reached the iteration limit before convergence. Inference is unavailable.</value></data>
   <data name="cox.fit.InvalidStart" xml:space="preserve"><value>The starting coefficients do not give a finite initial partial log likelihood.</value></data>
   <data name="cox.fit.inference-unavailable" xml:space="preserve"><value>Some hazard ratios, confidence limits or Wald statistics exceed the representable range. Affected cells are blank.</value></data>
-  <data name="cox.ph-unavailable" xml:space="preserve"><value>The native PH time-trend diagnostic is unavailable. It requires model-based variance and at least two positive, distinct event times with no tied events.</value></data>
+  <data name="cox.ph-unavailable" xml:space="preserve"><value>Some PH score results are unavailable. See the PH score table for the affected transforms and reasons.</value></data>
   <data name="cox.exact-workspace" xml:space="preserve"><value>Exact ties require more than 64 MiB for this design and tied event set. Reduce the expanded design or choose a tie method.</value></data>
   <data name="cox.iteration-workspace" xml:space="preserve"><value>Reduce maximum iterations or expanded predictors. The Cox iteration workspace exceeds 64 MiB.</value></data>
   <data name="cox.alpha-precision" xml:space="preserve"><value>Choose an alpha large enough for a representable two-sided confidence limit.</value></data>

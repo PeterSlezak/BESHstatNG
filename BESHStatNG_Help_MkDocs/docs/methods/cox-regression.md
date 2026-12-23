@@ -38,8 +38,8 @@ selected tie method in either case. Exact supports model-based inference.
 The results identify the variance basis, confidence level and available
 diagnostic tables. Observation residuals carry worksheet rows. Schoenfeld
 residuals use event rows and one column per expanded coefficient when those
-values can be identified. The native PH score diagnostic has its own method
-and availability.
+values can be identified. The optional PH score test uses the same fitted
+observations and coefficients for the selected tie method.
 
 The fitted baseline evaluates the profile with all expanded covariates zero.
 Its risk denominators use the fitted coefficients. Exact coefficient fits use
@@ -245,7 +245,7 @@ Current limitations:
 - **Covariance Matrix of Parameters**: prints the selected model-based or robust covariance matrix.
 - **Robust Variance**: additionally computes the Lin--Wei--Ying sandwich estimator and uses it for the coefficient table.
 - **Residuals**: outputs residual diagnostics to a separate worksheet.
-- **Tests for Proportional Hazard Assumption**: runs PH score tests based on scaled Schoenfeld residuals.
+- **Tests for Proportional Hazard Assumption**: adds the optional proportional hazards score table. The Office checkbox is **Proportional hazards score test**.
 
 !!! note
     **Residual Plots** is currently disabled in the UI. Residuals are exported so you can plot them in Excel.
@@ -394,7 +394,7 @@ The **main coefficient table** uses:
 - robust SEs when **Robust Variance** is **checked**.
 
 !!! important
-    Residual scaling and proportional-hazards (PH) tests in this add-in are based on the **model-based (information) covariance**, even when the coefficient table reports **robust (sandwich) standard errors**. This is a valid and widely used convention: robust SEs primarily target inference for \(\hat\beta\), while many residual-based diagnostics (e.g., scaled Schoenfeld residuals and score-process PH tests) are traditionally derived and implemented using the model-based information matrix. As a result, when comparing to software that propagates the robust covariance into residual scaling, some residual-based quantities may differ slightly under R with `robust=TRUE`, even though the fitted coefficients and overall conclusions are typically consistent.
+    Centered scaled Schoenfeld residuals use model-based covariance. The PH score test uses model-based risk-set information at the fitted coefficients. The coefficient table continues to use sandwich standard errors and confidence intervals when robust inference is selected.
 
 ### Model-based covariance
 
@@ -622,31 +622,98 @@ Large values can indicate influential observations (analogous to `ldcase` in R).
 
 ## PH assumption tests
 
-If **Tests for Proportional Hazard Assumption** is checked, BESHStatNG performs score tests based on **scaled Schoenfeld residuals**, similar in spirit to `survival::cox.zph`.
+Enable **Tests for Proportional Hazard Assumption** in Windows or **Proportional
+hazards score test** in Office. This option is off initially. For each
+transformation the report tests whether the fitted log hazard ratios have a
+time trend. The test uses the full fitted design and conditions on the fitted
+main effects.
 
-### Time transforms
+- **Time** uses the original follow-up time.
+- **Log time** uses the natural logarithm. A zero-time failure makes this
+  transformation unavailable. A zero-time censor can remain in the fitted sample.
+- **Rank time** uses one-based average ranks for tied times.
+- **KM**, the default in R's `cox.zph`, uses the pooled Kaplan–Meier failure
+  probability just before each failure time. At a shared time the pre-jump
+  value is used and same-time censors are still at risk.
 
-Let \(g(t)\) be one of:
+Ranks and Kaplan–Meier use every fitted row, including censored rows, and pool
+the strata for the time transformation. Each transformation is centered over
+failures. The regression risk sets and their score contributions are calculated
+within strata. For comparison with `survival::cox.zph`, match the fitted
+observations, coefficient order and coding, fitted coefficients, ties, strata,
+time preprocessing, transformation and hypothesis scope. BESHStatNG uses exact
+equality of follow-up times. R may first coalesce nearly equal times with its
+default `timefix` setting.
 
-- **identity**: \(g(t)=t\)
-- **log**: \(g(t)=\log(t)\)
-- **rank** (default): ranks of event times within the dataset
+Each expanded coefficient has a one-degree-of-freedom test. A term with multiple
+columns, such as a factor or an interaction, has a joint row with one degree of
+freedom per column when the authored assignment is available. Single-column
+terms are represented by their coefficient rows. **GLOBAL** tests all expanded
+coefficients jointly. The information incorporates correlations among effects,
+so the global statistic can differ substantially from the sum of the marginal
+statistics. The table shows chi-square, its upper-tail p-value, scope, degrees
+of freedom for available statistics, and any unavailable transforms.
 
-BESHStatNG centers the transformed times: \(g_c(t_i)=g(t_i)-\overline{g(t)}\).
+The score test uses Efron or Breslow diagnostic risk sets as indicated.
+Exact coefficient fits use the Breslow diagnostic convention at the
+Exact-fitted coefficients. A robust fit uses model-based information for
+this diagnostic and the selected sandwich variance for coefficient inference.
+A constant transformed failure time or insufficient time-effect information
+can make a test unavailable. The table identifies affected transforms.
 
-### Test statistic
+A small p-value is evidence of time dependence for the tested effect or set of
+effects along the chosen time transformation. A large p-value provides limited
+evidence against proportional hazards and cannot establish proportionality.
+Prespecify a primary transformation for formal interpretation. Treat comparisons
+among the four columns as exploratory because inspecting several p-values
+increases the opportunity to find a small one. The score test and the
+Schoenfeld residual plots serve different purposes. The plots retain their
+existing residual definitions.
 
-For covariate \(k\), with scaled residuals \(r^*_{ik}\) over the \(m\) events:
+### Worked checks
 
-\[
-\chi^2_k = \frac{\left(\sum_{i=1}^m g_c(t_i)\,r^*_{ik}\right)^2}{\left(\sum_{i=1}^m g_c(t_i)^2\right)\,\widehat{\mathrm{Var}}_{\text{model}}(\hat\beta)_{kk}\,m}
-\quad\sim\chi^2_1.
-\]
+Use [the 24-row data](../assets/data/cox-ph-efron-data.csv) with `time`, `status`
+and 18 events. Choose Efron ties and enter predictors `x1` then `x2`.
 
-A **global test** is formed by summing \(\chi^2_k\) across covariates (df = \(p\)).
+| Host | Initial parameter values | Format |
+| --- | --- | --- |
+| Windows Excel-DNA | `0.1 -0.1` | Space-separated numbers |
+| Office task pane | `0.1, -0.1` | Comma-separated numbers with decimal points |
 
-!!! note "Expected differences vs R"
-    R's `cox.zph` uses additional options (notably `transform="km"` by default) and a slightly different covariance treatment. Small numerical differences in PH tests are expected even when coefficients match closely.
+Using rank, the coefficient chi-square values are
+approximately 2.889588 and 1.172150, with p-values 0.089154 and 0.278960. The
+joint rank test gives χ² = 8.495809, df = 2 and p = 0.014294. The marginal
+statistics sum to 4.061739.
+
+For [the eight-row arithmetic control](../assets/data/cox-ph-breslow-data.csv),
+use Breslow ties. At β = 0 the two failure risk sets have sizes 8 and 4 and
+contain two failures each. Both risk-set means are 1/2. Their score
+contributions are +1 and −1 and their information contributions are both 1/2.
+The event midranks are 2 and 6. The pre-jump KM values are 0 and 1/4. All four
+transforms give χ² = 4, df = 1 and p ≈ 0.0455002638963584 for both rows of the
+test report.
+
+Download the inputs and run the [R check](../assets/data/cox-ph-reference.R)
+using `survival` 3.8-3 or the [Python risk-set check](../assets/data/cox-ph-reference.py)
+using NumPy and SciPy. Each script reads the two CSV files from its working directory.
+
+### Test proporcionality rizík
+
+Vo Windowse zapnite **Tests for Proportional Hazard Assumption**. V Office
+zapnite **Skórový test proporcionality rizík**. Test je predvolene vypnutý.
+Tabuľka uvádza výsledky pre čas, logaritmus času, poradie a Kaplanovu–Meierovu
+transformáciu, ktorá je predvolená v R. Ak má udalosť nulový čas, nie je
+dostupný logaritmus. Celkový riadok **GLOBAL** je spoločný test všetkých
+koeficientov. Pri exaktnom odhade používa test Breslowove rizikové množiny.
+Pri robustnej inferencii používa test informáciu podľa modelu.
+
+V príklade je 24 pozorovaní a 18 udalostí. Zvoľte Efronovu metódu a poradie
+prediktorov `x1`, potom `x2`. Vo Windowse zadajte `0.1 -0.1` (oddelené medzerou).
+V Office zadajte `0.1, -0.1` (oddelené čiarkou, s desatinnou bodkou).
+
+Malá p-hodnota svedčí o zmene účinku v čase pre zvolenú transformáciu.
+Veľká p-hodnota proporcionalitu nepotvrdzuje. Primárnu transformáciu určte
+vopred. Porovnanie viacerých transformácií berte ako prieskumné.
 
 ---
 
@@ -752,12 +819,14 @@ ldcase_addin <- rowSums((score_mat %*% vcov_model) * score_mat)
 ### PH tests (cox.zph)
 
 ```r
-# Closest analog to the add-in's PH tests
-zph_rank <- cox.zph(fit, transform = "rank")
-zph_id   <- cox.zph(fit, transform = "identity")
-zph_log  <- cox.zph(fit, transform = "log")
-
-print(zph_rank)
+# survival 3.8-3. Use coefficient rows and a joint GLOBAL row.
+for (transform in c("identity", "log", "rank", "km")) {
+  z <- cox.zph(fit, transform = transform, terms = FALSE, global = TRUE)
+  print(z$table)
+  joint_terms <- cox.zph(fit, transform = transform, terms = TRUE,
+                       singledf = FALSE, global = TRUE)
+  print(joint_terms$table)
+}
 ```
 
 ### Baseline + adjusted survival curve (matching the add-in)
@@ -810,8 +879,7 @@ coxsnell_addin <- H0_fit * exp(eta)
 ### Expected differences vs R
 
 - The **Adjusted Curves** output is now based on the **fitted-model baseline** and should closely match `survfit(fit, newdata=...)` when the same tie method and covariate coding are used. Small differences can still occur due to rounding and minor implementation details (e.g., baseline centering conventions).
-- With `robust=TRUE`, R may propagate robust covariance into some derived quantities; BESHStatNG uses robust SEs for the coefficient table but uses the **model-based** covariance for residual scaling and PH tests.
-- PH tests can differ slightly due to different default transforms/covariance handling (e.g., R's `cox.zph` defaults).
+- With robust inference, the coefficient table uses sandwich standard errors. Residual scaling continues to use model-based covariance. For PH comparisons, match the settings and hypothesis in [PH assumption tests](#ph-assumption-tests).
 - The **Exact** ties option can be slow in both environments for large tie blocks.
 
 ---
@@ -843,6 +911,6 @@ The returned owned chart receives both its baseline curve and the worksheet-link
 
 Efron tied-event Schoenfeld residuals subtract the average risk-set covariate mean over all fractional tie steps from each failing subject's covariates. All failures at one time use the same mean; permuting tied subjects must not change their residuals. Breslow and untied definitions remain unchanged. Centered scaled residuals are event count times model-based covariance times raw Schoenfeld residual; unlike R's displayed scaled residuals they do not add beta. Robust inference uses its existing score aggregation; strata define separate risk sets and baselines, not a new cluster policy.
 
-The baseline is uncentered at the zero covariate profile. Match tie convention, strata and covariate reference before comparing external baseline hazards or survival. Current martingale residuals use the baseline-plugin definition `event - H0(time)*exp(eta)`; deviance residuals transform those values. For Efron ties that exposure can differ from another package's fractional-risk residual convention. Existing PH diagnostics use their legacy slope/rank/global-sum calculation; they are not certified equivalents of `cox.zph`. Their inferential calibration remains an owner decision.
+The baseline is uncentered at the zero covariate profile. Match tie convention, strata and covariate reference before comparing external baseline hazards or survival. Current martingale residuals use the baseline-plugin definition `event - H0(time)*exp(eta)`; deviance residuals transform those values. For Efron ties that exposure can differ from another package's fractional-risk residual convention. See [PH assumption tests](#ph-assumption-tests) for the separate score diagnostic and the settings to match in R.
 
 An admitted fit clears optional robust-covariance, residual and PH caches. Refit with options disabled cannot expose a previous generation's optional diagnostics. Iteration count and trace contain completed accepted Newton steps, including limit/interruption. Cancellation exceptions do not return a newly completed fit; retry must recompute current diagnostics. This is not a new blanket transactional promise for every legacy raw getter. A no-events model has no identified coefficient inference and retains the current explicit admission error. Empty event-free strata alongside valid strata are a separate case. Partial estimates are compared conditionally at their actual beta, not assigned a converged reference result.

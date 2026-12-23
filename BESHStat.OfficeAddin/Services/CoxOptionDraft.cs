@@ -42,7 +42,6 @@ public sealed class CoxOptionDraft : RegressionModelOptionDraft
             {
                 settings.RobustVariance = false;
                 settings.AllResiduals = false;
-                settings.PHScoreTest = false;
             }
             NotifyChanged();
         }
@@ -55,7 +54,6 @@ public sealed class CoxOptionDraft : RegressionModelOptionDraft
         {
             if (settings.RobustVariance == value || Ties == TieMethod.Exact && value) return;
             settings.RobustVariance = value;
-            if (value) settings.PHScoreTest = false;
             NotifyChanged();
         }
     }
@@ -69,7 +67,7 @@ public sealed class CoxOptionDraft : RegressionModelOptionDraft
     public bool PHScoreTest
     {
         get => settings.PHScoreTest;
-        set => Update(settings.PHScoreTest, value && Ties != TieMethod.Exact && !RobustVariance, updated => settings.PHScoreTest = updated);
+        set => Update(settings.PHScoreTest, value, updated => settings.PHScoreTest = updated);
     }
 
     public bool Covariance { get => settings.ReturnCovariance; set => Update(settings.ReturnCovariance, value, updated => settings.ReturnCovariance = updated); }

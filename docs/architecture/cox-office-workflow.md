@@ -25,7 +25,7 @@ failed fit and rechecks the inspected source and destination before writing.
 | Breslow, Efron, Exact | Breslow initially. Core groups exactly equal times within strata. Exact uses a dynamic-programming workspace that grows with tied failures and expanded design width. The Office request checks this workspace before fitting. | Controls A/B, adjacent-time and asymmetric-tie references |
 | Model-based or sandwich variance, optional covariance and coefficient tests | Covariance, standard errors, Wald statistics and hazard ratio intervals use the selected basis. Likelihood-ratio and score statistics follow the ordinary model. Exact uses model-based inference. | Covariance and tail comparisons, control B |
 | Observation and event residuals | Native keyed values are projected with physical row IDs and expanded coefficient names. Schoenfeld output contains only event rows. The report marks unsupported combinations or unverified quantities unavailable. | Native and Common keyed residual checks |
-| PH score output | Native scaled Schoenfeld time trend with its existing transforms and availability checks. | Native reporting cases and tied/zero-time guards |
+| PH score output | Shared optional score-information test for identity, log, pooled rank and pooled left-continuous Kaplan–Meier. | Pinned R, independent risk-set arithmetic and keyed host results |
 | Trace, native baseline and adjusted charts | The Office workflow has iteration tables, fitted baseline and captured-profile predictions, and bounded step geometry for inspected tables and charts. | Office worksheet plan and consent replay |
 
 The Windows form writes separate model, adjusted-curve and residual sheets.
@@ -38,3 +38,30 @@ it alongside the fitted covariance and likelihood, and reports when estimates
 or inference are unavailable. It checks structurally uninformative designs and
 specific demonstrably monotone likelihoods before computing a fit. The report
 can withhold an unreliable tail while retaining other valid estimates. [Cox regression Help](../../BESHStatNG_Help_MkDocs/docs/methods/cox-regression.md)
+
+## Proportional hazards score artifact
+
+The portable `table-cox-ph` artifact retains its identity and the positions of
+the coefficient label and the original six statistic/probability columns.
+Columns 7 and 8 (zero-based) add KM chi-square and p-value. Column 9 holds
+the degrees of freedom of the available tests, column 10 gives the hypothesis
+scope, and column 11 lists unavailable transformations. The p-value roles are
+2, 4, 6, and 8. The note records the tie convention and availability reasons.
+The legacy table uses the same body order with its existing stacked headers
+and left labels. Optional multi-column term rows precede the single GLOBAL row.
+
+The shared design expander supplies the authored effect key for each column.
+Prepared Office input retains that assignment and Windows captures it during
+its existing expansion. Direct expanded callers without assignment retain their
+coefficient and GLOBAL results with a disclosure. Raw and centered scaled
+Schoenfeld residuals retain their existing calculation and report definitions.
+
+Core pools the transforms across the admitted cohort and centers them over
+failures. A descending time sweep within each stratum adds each observation
+once to weighted central moments. Efron substeps mix previously admitted risk
+with a fractional contribution from the tied failure block. Breslow reuses one
+substep for the block. The test uses Breslow at Exact-fitted coefficients and
+model-based score information for robust fits. The nuisance score is zero in
+the augmented solve. Diagonal-equilibrated Cholesky solves produce the Schur
+complement and test its requested principal blocks without forming an inverse.
+The direct chi-square survival routine preserves representable small p-values.

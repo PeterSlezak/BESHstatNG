@@ -191,7 +191,7 @@ methods:
   analysisId: survival.cox-ph
   title: Cox Regression
   slug: cox-regression
-  short: "**Includes:** Cox proportional hazards model, Tie handling: Breslow, Efron, Exact, categorical factors, polynomial terms, continuous and categorical-factor interactions, optional starting values, robust variance (optional), residuals + PH score test (optional), baseline + adjusted survival curves.  \nFit a proportional hazards model to time-to-event data and report hazard ratios with diagnostics. Office fitted artifacts include baseline and captured-profile survival tables and bounded step curves."
+  short: "**Includes:** Cox proportional hazards model, Tie handling: Breslow, Efron, Exact, categorical factors, polynomial terms, continuous and categorical-factor interactions, optional starting values, robust variance (optional), optional residuals and proportional hazards score tests with identity, log, rank and Kaplan–Meier time transformations, baseline + adjusted survival curves.  \nFit a proportional hazards model to time-to-event data and report hazard ratios with diagnostics. Office fitted artifacts include baseline and captured-profile survival tables and bounded step curves."
   ribbonIds:
   - btm6_3Cox
   - btm7_5Cox

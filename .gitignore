@@ -125,6 +125,10 @@ evidence/
 !/BESHStatNG_Help_MkDocs/docs/assets/data/fine-gray-extension-*.csv
 !/BESHStatNG_Help_MkDocs/docs/assets/data/fine-gray-extension-reference.R
 !/BESHStatNG_Help_MkDocs/docs/assets/data/fine-gray-extension-reference.py
+!/BESHStatNG_Help_MkDocs/docs/assets/data/cox-ph-breslow-data.csv
+!/BESHStatNG_Help_MkDocs/docs/assets/data/cox-ph-efron-data.csv
+!/BESHStatNG_Help_MkDocs/docs/assets/data/cox-ph-reference.R
+!/BESHStatNG_Help_MkDocs/docs/assets/data/cox-ph-reference.py
 
 # Python caches and local interpreter environments are never source artifacts.
 __pycache__/

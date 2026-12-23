@@ -153,10 +153,10 @@ Public Class CoxPH
     Private pCoxSnell As Dictionary(Of Integer, Double()) = Nothing
     Private pLikelihoodDisplacement As Dictionary(Of Integer, Double()) = Nothing
 
-    'PH assumtpion test results
-    Private pPHtestIdentity As List(Of TestResult) = Nothing
-    Private pPHtestLog As List(Of TestResult) = Nothing
-    Private pPHtestRank As List(Of TestResult) = Nothing
+    Private pPhAssumption As CoxPhAssumption
+    Private pPhReport As CoxPhAssumptionReport
+    Private pFitCompleted As Boolean
+    Friend Property PhTerms As IReadOnlyList(Of CoxPhTerm)
 
     Public bRobustVariance As Boolean = False
     Public bComputeAllResiduals As Boolean = False
@@ -195,9 +195,6 @@ Public Class CoxPH
         Me.pScaledDfbeta = Nothing
         Me.pCoxSnell = Nothing
         Me.pLikelihoodDisplacement = Nothing
-        Me.pPHtestIdentity = Nothing
-        Me.pPHtestLog = Nothing
-        Me.pPHtestRank = Nothing
     End Sub
 
     Friend Function CaptureScoreStatistic() As Double?
@@ -445,26 +442,28 @@ Public Class CoxPH
             out.Add(t)
         End If
 
-        'PH assumption tests
         If Me.bComputePHScoreTest Then
-            t = New ResultTable
-            Dim body(Me.pVarNames.Length, 5) As Double
-            For i = 0 To Me.pVarNames.Length 'the last one is Global test
-                body(i, 0) = Me.pPHtestIdentity(i).TestStatistics1
-                body(i, 1) = Me.pPHtestIdentity(i).Pvalue
-                body(i, 2) = Me.pPHtestLog(i).TestStatistics1
-                body(i, 3) = Me.pPHtestLog(i).Pvalue
-                body(i, 4) = Me.pPHtestRank(i).TestStatistics1
-                body(i, 5) = Me.pPHtestRank(i).Pvalue
+            Dim diagnostic = CapturePhAssumptionReport()
+            Dim cells = diagnostic.Body
+            Dim body(cells.GetLength(0) - 1, cells.GetLength(1) - 2) As Object
+            Dim labels(cells.GetLength(0) - 1) As String
+            For i = 0 To labels.Length - 1
+                labels(i) = DirectCast(cells(i, 0), String)
+                For column = 1 To cells.GetLength(1) - 1
+                    body(i, column - 1) = cells(i, column)
+                Next
             Next
+            t = New ResultTable
             t.SetBody(body)
-            t.AddPvalueToFormat(2)
-            t.AddPvalueToFormat(4)
-            t.AddPvalueToFormat(6)
-            t.AddHeaderTopRow({"Score Test of Proportionality Assumption", "", "", "", "", ""})
-            t.AddHeaderTopRow({"Time", "", "Log(Time)", "", "Rank(Time)", ""})
-            t.AddHeaderTopRow({"chi2", "p -value", "chi2", "p -value", "chi2", "p -value"})
-            t.AddHeaderLeftRow(ConcatArrays(Me.pVarNames, {"Global Test"}))
+            For Each probabilityColumn In CoxPhAssumptionReport.ProbabilityColumns
+                t.AddPvalueToFormat(probabilityColumn)
+            Next
+            t.AddHeaderTopRow({CoxPhAssumptionReport.Title, "", "", "", "", "", "", "", "", "", ""})
+            t.AddHeaderTopRow({"Time", "", "Log(Time)", "", "Rank(Time)", "", "KM", "", "", "", ""})
+            t.AddHeaderTopRow({"chi2", "p-value", "chi2", "p-value", "chi2", "p-value", "chi2", "p-value",
+                               "df", "Scope", "Unavailable"})
+            t.AddHeaderLeftRow(labels)
+            t.AddFootnote(diagnostic.Note)
             out.Add(t)
         End If
 
@@ -597,6 +596,9 @@ Public Class CoxPH
     ''' </returns>
     Public Function Fit(Optional method As TieMethod = TieMethod.Breslow,
                         Optional progress As IProgressReporter = Nothing) As CoxResult
+        Me.pFitCompleted = False
+        Me.pPhAssumption = Nothing
+        Me.pPhReport = Nothing
         If Me.pRecords Is Nothing OrElse Me.pRecords.Count = 0 Then Throw New ArgumentException("Empty data")
         If Not Me.pRecords.Any(Function(r) r.Censorship = 1) Then Throw New ArgumentException("Cox fitting requires at least one event; no coefficient fit is available.")
         CoreServices.Logger.Debug($"COX.Fit start. method={method.ToString}; startParams={startParams}; maxIter={pmaxIter}; eps={pEps}; dataShape={Me.pRecords.Count}x{Me.pRecords(0).Covariates.Length}")
@@ -812,13 +814,14 @@ Public Class CoxPH
             Me.pLikelihoodDisplacement = Me.ComputeLikelihoodDisplacement()
         End If
 
-        If Me.bComputePHScoreTest Then
-            Me.pPHtestIdentity = Me.ComputePHScoreTest("identity")
-            Me.pPHtestLog = Me.ComputePHScoreTest("log")
-            Me.pPHtestRank = Me.ComputePHScoreTest()
+        Dim assumption As CoxPhAssumption = Nothing
+        If Me.bComputePHScoreTest AndAlso Me.pConverged Then
+            assumption = CoxPhAssumption.Compute(Me.pRecords, Me.pCoefficients, method, Threading.CancellationToken.None)
         End If
 
         If progress IsNot Nothing Then progress.Report(100)
+        Me.pPhAssumption = assumption
+        Me.pFitCompleted = True
 
         stopwatch.Stop()
         Me.CompTime = stopwatch.Elapsed.TotalSeconds
@@ -2446,96 +2449,43 @@ Public Class CoxPH
         Return result
     End Function
 
-    ''' <summary>
-    ''' Computes the existing marginal scaled-Schoenfeld time diagnostics.
-    ''' For centered transformed event times g and scaled residuals z, each
-    ''' statistic is (sum(g*z))^2 / (sum(g^2)*naiveCov(j,j)*eventCount).
-    ''' The global statistic sums the marginal statistics. Default ranks are
-    ''' first-occurrence event-only ranks. This is not the cox.zph joint
-    ''' score-information test; its inferential calibration remains distinct.
-    ''' </summary>
-    ''' <param name="timeTransform">
-    '''   Time transform to use: "rank", "log", or "identity".
-    '''   Default = "rank".
-    ''' </param>
-    ''' <returns>PhScoreTestResult with per-variable and global tests.</returns>
+    ''' <summary>Coefficient and joint score tests at the fitted coefficients. Default: pooled rank.</summary>
     Friend Function ComputePHScoreTest(Optional timeTransform As String = "rank") As List(Of TestResult)
-
-        If Me.pScaledSchoenfeldResiduals Is Nothing Then Me.pScaledSchoenfeldResiduals = Me.ComputeScaledSchoenfeld()
-        Dim events = pRecords.Where(Function(rr) rr.Censorship = 1).ToList()
-        Dim p As Integer = pCoefficients.Length
-        Dim m As Integer = events.Count
-
-        ' Extract event times and marked scaled residuals
-        Dim times(m - 1) As Double
-        Dim r(m - 1, p - 1) As Double
-
-        For i = 0 To m - 1
-            times(i) = events(i).Time
-            Dim v = Me.pScaledSchoenfeldResiduals(events(i).Index)   ' scaled Schoenfeld residual
-            For k = 0 To p - 1
-                r(i, k) = v(k)
-            Next
+        Dim transform = CoxPhAssumption.TransformNames.ToList().FindIndex(
+            Function(name) String.Equals(name, timeTransform, StringComparison.OrdinalIgnoreCase))
+        If transform < 0 Then Throw New ArgumentException("Unknown PH time transformation.", NameOf(timeTransform))
+        Dim assumption = GetPhAssumption(Threading.CancellationToken.None)
+        Dim entries As New List(Of TestResult)
+        For i = 0 To Me.pVarNames.Length
+            Dim globalTest = i = Me.pVarNames.Length
+            Dim columns = If(globalTest, Enumerable.Range(0, Me.pVarNames.Length).ToArray(), {i})
+            Dim test = assumption.Test(transform, columns)
+            entries.Add(New TestResult With {
+                .TestStatistics1 = test.Statistic.GetValueOrDefault(Double.NaN),
+                .DF1 = If(test.Statistic.HasValue, CDbl(columns.Length), Double.NaN),
+                .Pvalue = test.Probability.GetValueOrDefault(Double.NaN),
+                .strSpecialInformation = If(globalTest, "GLOBAL", Me.pVarNames(i))})
         Next
-
-        ' === Apply R's time transform ===
-        Dim xt(m - 1) As Double
-        Select Case timeTransform.ToLower()
-            Case "identity"
-                For i = 0 To m - 1
-                    xt(i) = times(i)
-                Next
-            Case "rank"
-                Dim ord = times.Select(Function(t, i) New With {.t = t, .i = i}).OrderBy(Function(x) x.t).ToList()
-                For rank = 0 To m - 1
-                    xt(ord(rank).i) = rank + 1
-                Next
-            Case "log"
-                For i = 0 To m - 1
-                    xt(i) = Math.Log(times(i))
-                Next
-            Case Else
-                CoreServices.Errors.LogAndThrow(New ArgumentException("Unknown transform"))
-        End Select
-
-        ' === Center x (R centers the transformed times) ===
-        Dim xbar As Double = xt.Average()
-
-        ' === Compute test statistic for each covariate ===
-        Dim entries = New List(Of TestResult)
-        Dim globalChiSq As Double = 0
-        For k = 0 To p - 1
-            Dim num As Double = 0
-            Dim den As Double = 0
-
-            For i = 0 To m - 1
-                Dim xc = xt(i) - xbar
-                num += xc * r(i, k)
-                den += xc * xc
-            Next
-
-            Dim chi = (num * num) / (den * Me.pVarCov(k, k) * m)
-            Dim t = New TestResult
-            t.TestStatistics1 = chi
-            t.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(chi, 1.0)
-            t.DF1 = 1.0
-            t.strSpecialInformation = pVarNames(k)
-            entries.Add(t)
-
-            globalChiSq += chi
-        Next
-
-        Dim gt = New TestResult
-        gt.TestStatistics1 = globalChiSq
-        gt.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(globalChiSq, p)
-        gt.DF1 = p
-        gt.strSpecialInformation = "Global test"
-        entries.Add(gt)
         Return entries
     End Function
 
+    Friend Function CapturePhAssumptionReport(Optional cancellation As Threading.CancellationToken = Nothing) As CoxPhAssumptionReport
+        cancellation.ThrowIfCancellationRequested()
+        If Me.pPhReport IsNot Nothing Then Return Me.pPhReport
+        Dim report = CoxPhAssumptionReport.Create(GetPhAssumption(cancellation), Me.pVarNames, Me.PhTerms, Me.pMethod, cancellation)
+        If Me.pFitCompleted Then Me.pPhReport = report
+        Return report
+    End Function
 
-
+    Private Function GetPhAssumption(cancellation As Threading.CancellationToken) As CoxPhAssumption
+        If Not Me.pFitCompleted OrElse Not Me.pConverged Then
+            Return CoxPhAssumption.Unavailable(Me.pMethod, "A converged coefficient fit is required.")
+        End If
+        If Me.pPhAssumption Is Nothing Then
+            Me.pPhAssumption = CoxPhAssumption.Compute(Me.pRecords, Me.pCoefficients, Me.pMethod, cancellation)
+        End If
+        Return Me.pPhAssumption
+    End Function
 
     ''' <summary>
     ''' Holds baseline cumulative hazard and survival at a given time point.

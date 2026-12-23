@@ -201,7 +201,10 @@ Public Class Ui4Cox
             Dim fitVarNames() As String = Nothing
             Dim fitRecords As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord) = Nothing
 
-            BuildExpandedCoxInputs(MyData, fitX, fitVarNames, fitRecords)
+            Dim columnEffects As New List(Of String)
+            BuildExpandedCoxInputs(MyData, fitX, fitVarNames, fitRecords, columnEffects)
+            Dim authoredEffects = RegressionEffectModel.FromProjection(
+                Me.lbSelectedEffectsList.Items.Cast(Of String)().ToArray(), Me.TermSpecs, includeIntercept:=False)
 
             If bInitialValues Then
                 If Not ValidateExpandedInitialValuesCount(fitVarNames.Length) Then
@@ -222,12 +225,13 @@ Public Class Ui4Cox
 
             Dim alphaValue As Double = Me.spinBtnAlpha.Value
             Dim intent = WindowsCoxWorkflowAdapter.Capture(MyData, fitX, fitVarNames,
-                RegressionEffectModel.FromProjection(Me.lbSelectedEffectsList.Items.Cast(Of String)().ToArray(), Me.TermSpecs, includeIntercept:=False),
+                authoredEffects,
                 RegressionDesignCore.GetRequiredRawVarKeys(Me.lbSelectedEffectsList.Items, Me.TermSpecs).ToArray(),
                 New CoxOptions With {.Ties = m, .Alpha = alphaValue, .MaximumIterations = CInt(Int(Me.spinBtnMaxIter.Value)),
                     .Epsilon = ParseUiDouble(Me.tbEps.Text, "Convergence epsilon"), .RobustVariance = Me.ckRobustVariance.Checked,
                     .ReturnCovariance = Me.ckCovarMatrix.Checked, .AllResiduals = Me.ckAllResiduals.Checked,
                     .PHScoreTest = Me.ckPHtest.Checked, .IterationDetails = Me.ckIterationsDetails.Checked, .Trace = Me.ckTrace.Checked}, startVals)
+            intent.CapturePhTermAssignment(authoredEffects, columnEffects.ToArray())
             Dim cox = intent.CreateAcquiredModel(fitRecords)
             Dim resu = cox.Fit(m, New AppInfrastructure.WinFormsProgressReporter(Me.ProgressBar1, Me.lblProgress))
             Dim report = CoxReportPolicy.Compose(intent, cox.wrapResults(If(MyData.bStrata, MyData.StrataVarName, Nothing), alphaValue), resu)
@@ -890,7 +894,8 @@ Public Class Ui4Cox
     Private Sub BuildExpandedCoxInputs(MyData As CoxPHData,
                                        ByRef fitX(,) As Double,
                                        ByRef fitVarNames() As String,
-                                       ByRef fitRecords As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord))
+                                       ByRef fitRecords As List(Of Global.BESHStatNG.Core.survival.SurvivalRecord),
+                                       Optional columnEffects As List(Of String) = Nothing)
 
         'Rebuild the raw predictor key list from the selected effects.
         'Do not use MyData.varNames here: after CoxPHData.DataImport() those names are
@@ -906,7 +911,9 @@ Public Class Ui4Cox
                                                   termSpecs:=Me.TermSpecs,
                                                   omitCategoricalReference:=CoxWorkflowPolicy.OmitCategoricalReference,
                                                   outX:=fitX,
-                                                  outPredictorNames:=fitVarNames)
+                                                  outPredictorNames:=fitVarNames,
+                                                  polynomialColumns:=Nothing,
+                                                  columnEffects:=columnEffects)
 
         fitRecords = BuildExpandedSurvivalRecords(MyData, fitX)
     End Sub

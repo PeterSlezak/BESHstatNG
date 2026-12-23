@@ -1,16 +1,16 @@
 # BESHStatNG cross-platform master plan
 
-**Through Phase 07 · 179 of 240 batches accepted (74.6%) · 59 planned · 2 closed without a verified pass**
+**Phase 07 complete · 179 of 240 batches accepted (74.6%) · 59 planned · 2 historical closures**
 
 [Progress](#progress) · [Phase 07](#phase-07) · [Next work](#next-work) · [Planned batches](#planned-batches) · [Delivery checks](#delivery-checks) · [Earlier batches](#earlier-batches)
 
-The goal is to bring BESHStatNG analyses to Excel on Windows, the web and Mac while keeping one statistical implementation. Windows Excel-DNA is the supported product. The Office.js task pane is a development host with 53 registered analyses. Deployment and live cross-platform qualification remain ahead.
+The goal is to bring BESHStatNG analyses to Excel on Windows, the web and Mac while keeping one statistical implementation. Windows Excel-DNA is the supported product. The Office.js task pane is a development host with 53 analysis IDs and 106 typed Run registrations. The native inventory has 274 worksheet exports, 1,006 argument identities and 81 Help topics. Deployment and live cross-platform qualification remain ahead.
 
 ## Progress
 
-Each numbered batch counts once, regardless of effort. **61** entries fall outside the accepted total. Of these, **59** are scheduled work and **2** are historical closures. Maintenance corrections and extensions stay with their original batches.
+Each numbered batch counts once, regardless of effort. **61** entries fall outside the accepted total. Of these, **59** are planned batches and **2** are historical closures. Maintenance corrections and extensions stay with their original batches.
 
-| Phase | Scope | Accepted | Planned | Closed without a pass |
+| Phase | Scope | Accepted | Pending or planned | Closed without a pass |
 |---|---|---:|---:|---:|
 | 00 | Architecture and compatibility | 8/8 | 0 | 0 |
 | 01 | Spreadsheet input | 11/11 | 0 | 0 |
@@ -33,7 +33,7 @@ Phase 04A remains closed by owner decision. **04A.48** stopped incomplete. **04A
 
 ## Phase 07
 
-**11/11 complete.** The Windows and Office workflows use shared model results. Feature availability still depends on the selected model, fit quality and host.
+**11/11 complete (100%).** The Windows and Office workflows use shared model results. Feature availability still depends on the selected model, fit quality and host.
 
 | Batch | Delivered capability | Boundary to preserve |
 |---|---|---|
@@ -47,7 +47,9 @@ Phase 04A remains closed by owner decision. **04A.48** stopped incomplete. **04A
 | 07.08 | Aalen–Johansen estimates | Include undisplayed competing causes in risk accounting. Uncertainty for these curves is unavailable. |
 | 07.09 | Fine–Gray regression | Preserve the point fit, baseline, profile predictions and explicit refusal of unsupported fits. |
 | 07.10 | Competing-risk interfaces, Gray’s test, eligible Fine–Gray coefficient inference and shared worksheet limits | Windows has editable cumulative incidence charts. Office curve parity remains in 10.04. |
-| 07.11 | Cox proportional hazards assumption tests compatible with the R score-information approach | Identity, log, rank and pooled Kaplan–Meier time transforms. Joint global inference, with coefficient and supported term tests. Preserve Cox fits and residual definitions. |
+| 07.11 | Optional Cox proportional hazards score tests | Depends on 07.02 and 07.05. Identity, log, rank and pooled Kaplan–Meier time transforms. Joint GLOBAL inference with coefficient and authored term tests. Preserve Cox fits and residual definitions. |
+
+The accepted 07.10 changes are integrated through commit `9f2215dd3e661068bc8f6e699f6d18c92c44582a`, including the shared I/O and worker paging changes and the owner's Cox options-tab guards. The archived 1,551-row ASCII-stratum paging check passed with PH enabled. A heavier Unicode-stratum case with residual output timed out both before and after the PH correction.
 
 ### Scientific checks to retain
 
@@ -61,7 +63,7 @@ Phase 04A remains closed by owner decision. **04A.48** stopped incomplete. **04A
 
 ## Next work
 
-**Recommended starting point is 10.01, the portable chart document.** Its prerequisites are complete. Both 08.01 (PCA and Hotelling) and 09.01 (Shewhart charts) depend on it. Phase numbers group work by topic. The dependency column determines which batches can start. This is a sequencing recommendation, with no change to IDs or implementation authorization.
+**Recommended starting point is 10.01, the portable chart document.** Its technical prerequisites are complete. Both 08.01 (PCA and Hotelling) and 09.01 (Shewhart charts) depend on it. Phase numbers group work by topic. The dependency column determines which batches can start. This is a sequencing recommendation, with no change to IDs or implementation authorization.
 
 | Workstream | Practical order |
 |---|---|

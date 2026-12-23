@@ -26,6 +26,7 @@ Imports BESHStatNG.Core.survival
 
     Public NotInheritable Class CoxWorkflowIntent
         Private ReadOnly _options As CoxOptions
+        Private _phTerms As IReadOnlyList(Of CoxPhTerm)
         Public Sub New(input As SurvivalInput, expanded As RegressionComponent, Optional options As CoxOptions = Nothing)
             Me.Input = input : Me.Expanded = expanded : _options = If(options, New CoxOptions()).Copy()
             Validation = CoxWorkflowPolicy.Validate(input, expanded, _options)
@@ -38,6 +39,17 @@ Imports BESHStatNG.Core.survival
                 Return _options.Copy()
             End Get
         End Property
+        Friend Sub CapturePhTermAssignment(effects As RegressionEffectModel, columnEffects As String())
+            _phTerms = Nothing
+            If Not _options.PHScoreTest OrElse effects Is Nothing OrElse columnEffects Is Nothing OrElse
+                columnEffects.Length <> Expanded.Names.Length Then Return
+            Dim labels = effects.Effects.ToDictionary(Function(effect) effect.Key, Function(effect) effect.Spec?.DisplayNameForCoef,
+                                                       StringComparer.Ordinal)
+            If columnEffects.Any(Function(key) key Is Nothing OrElse Not labels.ContainsKey(key)) Then Return
+            _phTerms = Enumerable.Range(0, columnEffects.Length).GroupBy(Function(index) columnEffects(index), StringComparer.Ordinal).
+                Select(Function(group) New CoxPhTerm(If(labels(group.Key), group.Key), group.ToArray())).ToArray()
+        End Sub
+
         Public Function CreateCoreModel() As CoxPH
             If Not Validation.IsValid Then Throw New ArgumentException("survival.cox.request.invalid")
             Return CreateAcquiredModel(CoxWorkflowPolicy.BuildExpandedRecords(Input, Expanded.Data))
@@ -50,6 +62,7 @@ Imports BESHStatNG.Core.survival
             fit.bRobustVariance = _options.RobustVariance : fit.bReturnCov = _options.ReturnCovariance
             fit.bComputeAllResiduals = _options.AllResiduals : fit.bComputePHScoreTest = _options.PHScoreTest
             fit.bIterationDetails = _options.IterationDetails : fit.bTrace = _options.Trace
+            fit.PhTerms = _phTerms
             Return fit
         End Function
     End Class

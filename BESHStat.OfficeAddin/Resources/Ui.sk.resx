@@ -918,10 +918,10 @@
   <data name="CoxRobustVariance" xml:space="preserve"><value>Robustný sendvičový odhad</value></data>
   <data name="CoxAlphaInvalid" xml:space="preserve"><value>Zadajte konečné číslo medzi 0 a 1 s desatinnou bodkou.</value></data>
   <data name="CoxResiduals" xml:space="preserve"><value>Tabuľky rezíduí</value></data>
-  <data name="CoxPHScore" xml:space="preserve"><value>Časový test proporcionality rizík z natívneho modelu</value></data>
-  <data name="CoxExactAvailability" xml:space="preserve"><value>Exaktná metóda podporuje inferenciu podľa modelu. Robustný rozptyl, tabuľky rezíduí a natívny časový test proporcionality rizík pri nej nie sú dostupné.</value></data>
-  <data name="CoxRobustAvailability" xml:space="preserve"><value>Natívny časový test proporcionality rizík vyžaduje rozptyl podľa modelu.</value></data>
-  <data name="CoxPHAvailability" xml:space="preserve"><value>Natívny časový test proporcionality rizík vyžaduje kladné, navzájom odlišné časy udalostí a rozptyl podľa modelu.</value></data>
+  <data name="CoxPHScore" xml:space="preserve"><value>Skórový test proporcionality rizík</value></data>
+  <data name="CoxExactAvailability" xml:space="preserve"><value>Skórový test používa Breslowove rizikové množiny pri koeficientoch odhadnutých exaktnou metódou. Exaktná metóda podporuje inferenciu a kovarianciu podľa modelu. Robustný rozptyl a tabuľky rezíduí pri nej nie sú dostupné.</value></data>
+  <data name="CoxRobustAvailability" xml:space="preserve"><value>Skórový test používa informáciu podľa modelu pri odhadnutých koeficientoch. Inferencia o koeficientoch naďalej používa zvolený robustný rozptyl.</value></data>
+  <data name="CoxPHAvailability" xml:space="preserve"><value>Skórový test používa čas, logaritmus času, poradie a Kaplanovu–Meierovu transformáciu. Kaplanova–Meierova transformácia je predvolená v R. Logaritmus vyžaduje kladné časy udalostí.</value></data>
   <data name="CoxFitOptions" xml:space="preserve"><value>Nastavenia iterácií a začiatočné hodnoty koeficientov</value></data>
   <data name="CoxIterations" xml:space="preserve"><value>Maximálny počet iterácií</value></data>
   <data name="CoxIterationsInvalid" xml:space="preserve"><value>Zadajte celé číslo od 1 do 1 000 000.</value></data>
@@ -965,7 +965,7 @@
   <data name="cox.time" xml:space="preserve"><value>Čas sledovania musí byť konečný a nezáporný.</value></data>
   <data name="cox.status" xml:space="preserve"><value>Pre udalosť použite presne 1 a pre cenzorovanie 0.</value></data>
   <data name="cox.roles" xml:space="preserve"><value>Pre čas, stav, prediktory a prípadnú stratu vyberte odlišné stĺpce.</value></data>
-  <data name="cox.exact-diagnostics" xml:space="preserve"><value>Exaktná metóda nepodporuje robustný rozptyl, tabuľky rezíduí ani natívny test proporcionality rizík.</value></data>
+  <data name="cox.exact-diagnostics" xml:space="preserve"><value>Exaktná metóda podporuje inferenciu a kovarianciu podľa modelu. Robustná inferencia a tabuľky rezíduí pri nej nie sú dostupné.</value></data>
   <data name="cox.starts.count" xml:space="preserve"><value>Zadajte jednu začiatočnú hodnotu pre každý rozvinutý koeficient v uvedenom poradí.</value></data>
   <data name="cox.fit.NoEvents" xml:space="preserve"><value>Zahrnutá vzorka neobsahuje udalosti. Coxove koeficienty nie sú dostupné.</value></data>
   <data name="cox.fit.NoInformation" xml:space="preserve"><value>Rizikové množiny udalostí pri zvolenej metóde neobsahujú informáciu o prediktoroch v rámci strát.</value></data>
@@ -976,7 +976,7 @@
   <data name="cox.fit.IterationLimit" xml:space="preserve"><value>Odhad Coxovho modelu dosiahol limit iterácií pred konvergenciou. Inferencia nie je dostupná.</value></data>
   <data name="cox.fit.InvalidStart" xml:space="preserve"><value>Začiatočné koeficienty neposkytujú konečnú hodnotu čiastočnej logaritmickej vierohodnosti.</value></data>
   <data name="cox.fit.inference-unavailable" xml:space="preserve"><value>Niektoré pomery rizík, hranice intervalov spoľahlivosti alebo Waldove štatistiky prekračujú reprezentovateľný rozsah. Dotknuté bunky sú prázdne.</value></data>
-  <data name="cox.ph-unavailable" xml:space="preserve"><value>Natívny časový test proporcionality rizík nie je dostupný. Vyžaduje rozptyl podľa modelu a aspoň dva kladné, odlišné časy udalostí bez zhôd.</value></data>
+  <data name="cox.ph-unavailable" xml:space="preserve"><value>Niektoré výsledky skórového testu nie sú dostupné. Dotknuté transformácie a dôvody sú uvedené v tabuľke testu.</value></data>
   <data name="cox.exact-workspace" xml:space="preserve"><value>Exaktná metóda pri tomto návrhu a skupine zhodných udalostí vyžaduje viac ako 64 MiB. Zmenšite rozvinutý návrh alebo vyberte inú metódu.</value></data>
   <data name="cox.iteration-workspace" xml:space="preserve"><value>Znížte maximálny počet iterácií alebo počet rozvinutých prediktorov. Pamäť na iterácie prekračuje 64 MiB.</value></data>
   <data name="cox.alpha-precision" xml:space="preserve"><value>Zvoľte hodnotu alfa dostatočne veľkú na výpočet obojstranného intervalu spoľahlivosti.</value></data>

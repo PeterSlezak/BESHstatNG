@@ -134,6 +134,9 @@ Public NotInheritable Class SurvivalWorkflowFixture
             AssertPostEventCensorSuccessor(expected, actual, key)
             Return
         End If
+        If key.StartsWith("Cox|", StringComparison.Ordinal) Then
+            CheckPhSuccessor(expected, actual, key)
+        End If
         If key <> "Cox|Breslow|limit" AndAlso key <> "Cox|Exact|limit" AndAlso key <> "Cox|Breslow|noevents" Then
             LinearBinomialRegressionFixture.AssertCapture(expected, actual, key)
             Return
@@ -179,6 +182,84 @@ Public NotInheritable Class SurvivalWorkflowFixture
         End If
         LinearBinomialRegressionFixture.AssertCapture(successor, actual, key)
     End Sub
+
+    ' The captured residuals, fit and report cells still use the original comparator.
+    ' Only the authenticated PH table bounds are replaced by the independent successor.
+    Private Shared Sub CheckPhSuccessor(ByRef original() As String, ByRef current() As String, key As String)
+        Dim title = EncodedHistoricalText("Score Test of Proportionality Assumption")
+        Dim prior = ReadHistoricalTables(original).Where(Function(t) t.ColumnCount >= 2 AndAlso t.Cell(0, 1) = title).ToArray()
+        Dim successor = ReadHistoricalTables(current).Where(Function(t) t.ColumnCount >= 2 AndAlso t.Cell(0, 1) = title).ToArray()
+        If prior.Length = 0 Then
+            Assert.AreEqual(0, successor.Length, key & " PH table topology for an original fit failure")
+            Return
+        End If
+        Assert.AreEqual(1, prior.Length)
+        Assert.AreEqual(1, successor.Length)
+        Dim oldPh = prior(0), newPh = successor(0)
+        Assert.AreEqual("TABLE 6 7 0 3 1 0 2,4,6 ", oldPh.Metadata)
+        Assert.AreEqual("TABLE 7 12 0 3 1 1 2,4,6,8 ", newPh.Metadata)
+        Assert.AreEqual(EncodedHistoricalText("Global Test"), oldPh.Cell(5, 0))
+        Assert.AreEqual(EncodedHistoricalText("GLOBAL"), newPh.Cell(5, 0))
+        Assert.AreEqual(EncodedHistoricalText("KM"), newPh.Cell(1, 7))
+        Assert.AreEqual(EncodedHistoricalText("df"), newPh.Cell(2, 9))
+        Assert.AreEqual(EncodedHistoricalText("Scope"), newPh.Cell(2, 10))
+        Assert.AreEqual(EncodedHistoricalText("Unavailable"), newPh.Cell(2, 11))
+
+        Dim file = Path.Combine(RegressionWorkflowFixture.Root(), "BESHStat.Excel.Common.Tests", "TestData", "CoxPh",
+                                "historical-ph-score-information-v1.csv")
+        Dim expected = IO.File.ReadAllLines(file).Skip(1).Select(Function(line) line.Split(","c)).
+            Where(Function(fields) fields(0) = key).ToArray()
+        If key.EndsWith("|limit", StringComparison.Ordinal) Then
+            Assert.AreEqual(0, expected.Length)
+            For row = 3 To 5
+                For column = 1 To 9
+                    Assert.AreEqual("NULL", newPh.Cell(row, column))
+                Next
+                Assert.AreEqual(EncodedHistoricalText("identity, log, rank, km"), newPh.Cell(row, 11))
+            Next
+            StringAssert.Contains(DecodePhText(newPh.Cell(6, 0)), "A converged coefficient fit is required.")
+        Else
+            Assert.AreEqual(12, expected.Length, key)
+            Dim transforms = {"identity", "log", "rank", "km"}
+            Dim labels = {"x1", "x2", "GLOBAL"}
+            For i = 0 To labels.Length - 1
+                Dim row = 3 + i
+                Assert.AreEqual(EncodedHistoricalText(labels(i)), newPh.Cell(row, 0))
+                Assert.AreEqual(EncodedHistoricalText(If(i = 2, "Global", "Coefficient")), newPh.Cell(row, 10))
+                Assert.AreEqual("NULL", newPh.Cell(row, 11))
+                For j = 0 To transforms.Length - 1
+                    Dim transform = transforms(j), label = labels(i)
+                    Dim fields = expected.Single(Function(ref) ref(1) = transform AndAlso ref(2) = label)
+                    Dim expectedChi = Double.Parse(fields(3), CultureInfo.InvariantCulture)
+                    Dim expectedP = Double.Parse(fields(5), CultureInfo.InvariantCulture)
+                    Dim degrees = Integer.Parse(fields(4), CultureInfo.InvariantCulture)
+                    Assert.AreEqual("Int32:" & Convert.ToBase64String(Encoding.UTF8.GetBytes(fields(4))), newPh.Cell(row, 9))
+                    Assert.IsTrue(degrees = If(i = 2, 2, 1))
+                    Assert.AreEqual(expectedChi, PhNumber(newPh.Cell(row, 1 + 2 * j)),
+                                    2.0E-10R * (1 + Math.Abs(expectedChi)), key & " " & label & " " & transform)
+                    Assert.AreEqual(Math.Log(expectedP), Math.Log(PhNumber(newPh.Cell(row, 2 + 2 * j))),
+                                    2.0E-10R * (1 + Math.Abs(Math.Log(expectedP))), key & " " & label & " " & transform)
+                Next
+            Next
+        End If
+        original = RemovePhTable(original, oldPh)
+        current = RemovePhTable(current, newPh)
+    End Sub
+
+    Private Shared Function RemovePhTable(lines As String(), table As HistoricalCaptureTable) As String()
+        Return lines.Take(table.FirstCell - 2).
+            Concat(lines.Skip(table.FirstCell + table.RowCount * table.ColumnCount)).ToArray()
+    End Function
+
+    Private Shared Function DecodePhText(cell As String) As String
+        Assert.IsTrue(cell.StartsWith("String:", StringComparison.Ordinal))
+        Return Encoding.UTF8.GetString(Convert.FromBase64String(cell.Substring("String:".Length)))
+    End Function
+
+    Private Shared Function PhNumber(cell As String) As Double
+        Assert.IsTrue(cell.StartsWith("D:", StringComparison.Ordinal))
+        Return Double.Parse(cell.Substring(2), CultureInfo.InvariantCulture)
+    End Function
 
     Private Shared Sub AssertPostEventCensorSuccessor(expected() As String, actual() As String, key As String)
         Assert.AreEqual(expected.Length, actual.Length, "Retain complete original report/plot topology.")

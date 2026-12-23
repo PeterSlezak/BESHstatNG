@@ -96,7 +96,7 @@ Public NotInheritable Class CoxAnalysisResult
             End If
             AddCoding(artifacts, input)
             If options.AllResiduals Then AddResiduals(artifacts, model, names, records, options, input.Roles.Input.Strata IsNot Nothing, cancellation)
-            If options.PHScoreTest Then AddPhTest(artifacts, model, names, records, options, cancellation)
+            If options.PHScoreTest Then AddPhTest(artifacts, model, cancellation)
         End If
         If options.IterationDetails AndAlso fit IsNot Nothing Then
             Dim details = model.CaptureIterationDetails()
@@ -241,38 +241,13 @@ Public NotInheritable Class CoxAnalysisResult
             records.OrderBy(Function(record) record.Index)).ToArray()
     End Function
 
-    Private Shared Sub AddPhTest(artifacts As List(Of OutputArtifact), model As CoxPH, names As String(),
-                                 records As List(Of SurvivalRecord), options As CoxOptions, cancellation As CancellationToken)
-        Dim warningId = "ph-unavailable"
-        Dim events = records.Where(Function(record) record.Censorship = 1).Select(Function(record) record.Time).ToArray()
-        If options.RobustVariance OrElse events.Length < 2 OrElse events.Any(Function(time) time <= 0) OrElse events.Distinct().Count() <> events.Length Then
-            Warning(artifacts, warningId, "The native scaled Schoenfeld time-trend test requires model-based variance and at least two distinct positive event times, with no tied events.")
-            Return
+    Private Shared Sub AddPhTest(artifacts As List(Of OutputArtifact), model As CoxPH, cancellation As CancellationToken)
+        Dim report = model.CapturePhAssumptionReport(cancellation)
+        If Enumerable.Range(0, report.Body.GetLength(0)).Any(Function(row) report.Body(row, 11) IsNot Nothing) Then
+            Warning(artifacts, "ph-unavailable", "Some PH score results are unavailable. See the PH score table for the affected transforms and reasons.")
         End If
-        Dim results As New List(Of List(Of TestResult))
-        Try
-            For Each transform In {"identity", "log", "rank"}
-                cancellation.ThrowIfCancellationRequested()
-                results.Add(model.ComputePHScoreTest(transform))
-            Next
-        Catch ex As Exception When TypeOf ex Is ArgumentException OrElse TypeOf ex Is ArithmeticException OrElse TypeOf ex Is InvalidOperationException
-            Warning(artifacts, warningId, "The native scaled Schoenfeld time-trend test is unavailable.")
-            Return
-        End Try
-        Dim body(names.Length, 6) As Object
-        Dim warnings As New List(Of String)
-        For i = 0 To names.Length
-            body(i, 0) = If(i = names.Length, "Global test", names(i))
-            For j = 0 To results.Count - 1
-                Dim statistic = results(j)(i).TestStatistics1
-                body(i, 1 + j * 2) = SafeStatistic(statistic)
-                body(i, 2 + j * 2) = CheckedTail(statistic, If(i = names.Length, names.Length, 1), "time trend", warnings)
-            Next
-        Next
-        If warnings.Count > 0 Then Warning(artifacts, "ph-tail-unavailable", String.Join(" ", warnings.Distinct(StringComparer.Ordinal)))
-        artifacts.Add(Table("ph", "Native scaled Schoenfeld time trend",
-            {"Coefficient", "Time chi-square", "Time p-value", "Log time chi-square", "Log time p-value", "Rank time chi-square", "Rank time p-value"},
-            body, {2, 4, 6}, "Native scaled-residual trend statistics with identity, log and rank transforms."))
+        artifacts.Add(Table("ph", CoxPhAssumptionReport.Title, CoxPhAssumptionReport.Headers,
+            report.Body, CoxPhAssumptionReport.ProbabilityColumns, report.Note))
     End Sub
 
     Private Shared Function CheckedTail(statistic As Double?, degrees As Integer, label As String, warnings As List(Of String)) As Object
