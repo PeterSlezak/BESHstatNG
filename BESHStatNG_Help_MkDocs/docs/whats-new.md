@@ -1,5 +1,9 @@
 # What's New
 
+## version 1.3.0.0 (2026-12-24)
+
+- Addition of Fine–Gray subdistribution-hazard regression
+- Addition of Aalen–Johansen cumulative incidence estimator
 - [Anderson-Darling fitted-normal normality test](methods/normality-tests.md#3-anderson-darling-fitted-normal-test-adjusted-statistic): restored Stephens Case 3 approximate upper-tail p-values for n=8-8192 and adjusted statistic 0 through 1.159. In-domain tied nonconstant data retain numeric p with a continuous-reference warning. A valid statistic above 1.159 now displays **“Beyond the approximate 0.005 critical value”** with unavailable p and the ties qualification when applicable.
 - Ordinary and Categorical Histogram add independent default-On Pretty bin boundaries checkboxes. Off uses stored unsnapped edges for all four rules, pooled grouped bins, exact raw widths and overlay/box alignment.
 - Paired T-test adds an independent, initially unchecked Box and Whiskers Plot of Differences. It plots the exact tested first-minus-second differences with standard quartiles/outliers and a zero reference.
@@ -11,7 +15,6 @@
 - Cochran C - Classical equal-replication upper-tail variance-outlier inference adds typed maximum identities, strict decisions and explicit exact-disjoint/conservative p-bound and critical calibration. The independently checked ten-batch NIST GEAR.DAT example distinguishes raw variance sum, within SSE, pooled MSE and full-sample variance. No Q/G/trend, unequal-n, deletion or UDF changes.
 - Mann–Whitney comparative histogram (owner v6) - Every successful Windows MW GUI run automatically requests the existing Comparative histogram vertical with Freedman–Diaconis binning of original admitted measurements. Common bins, separate within-group percentages, group 1 up/group 2 down, ordinary appearance and no checkbox. The failed rank chart is retired; numerical/Cochran work is preserved. Native v6 owner retest pending.
 - Constrained single-step Hsu MCB adds both best directions, one row per group versus the best of its other groups, candidate-specific one-sided finite-df calibration and explicit unequal-size partition-projected bounds.
-- [Two-sided single-step Dunnett comparisons](methods/one-way-anova.md#dunnett-multiple-comparisons-versus-a-prespecified-control-04a53) add unequal-n, finite pooled-df adjusted p-values and simultaneous intervals versus one prespecified control in one-way ANOVA. 
 - The Windows Designer supplies Dunnett, **Load control choices** and an explicit control chooser. Dunnett is off by default; enable it, load admitted groups, explicitly select the control and Run. A successful available run produces the report and CI chart automatically, with no separate plot option. Failed loads clear stale choices and allow retry. Windows now uses the existing standard Excel MCP chart (status-labeled square, circle and diamond markers, capped horizontal error bars, labels and zero line), while portable SVG retains the 04A.52 publication-style conventions. Native Excel, browser/WASM, Mac/Online and Release remain **NOT_RUN**.
 - Whole-column selections now work in ordinary one-way ANOVA and Dunnett control loading/Compute. Selected-column occupancy bounds reads, paired inputs retain worksheet rows, and existing admission and size limits remain in force. A synthetic screenshot-equivalent tutorial compares whole columns with bounded input.
 - [Friedman–Nemenyi plots](methods/friedman-test.md#critical-difference-diagram-and-mean-rank-plot-04a52) are independent, initially unchecked display options. Both use one stored Nemenyi result with the report: exact rank coordinates, ordinal labels, calibrated CD ruler and overlapping maximal pairwise non-rejection groups.
@@ -21,7 +24,7 @@
 - Mann–Whitney exact tails now use oriented group-1 U1 and inclusive lower/upper tails; indexed pooled labels and midranks define the tie-conditioned reference.
 - Mantel–Haenszel clips the continuity-adjusted absolute score at zero before squaring; this intentionally differs from R below a nonzero half score. Stratum +0.5 and pooled OR/CI policies remain separate.
 - Odds-ratio counts are promoted before products; known Cornfield endpoint accuracy limitations remain.
-- Rosenbaum matched-pair sign sensitivity uses the approved directional/conservative envelope and unit-dependent abs(d)<=1e-12 tie rule. Sixteen tiny-tail relative discrepancies remain known limitations; no broader tail/grid repair is included.
+- Rosenbaum matched-pair sign sensitivity uses the approved directional/conservative envelope and unit-dependent abs(d)<=1e-12 tie rule.
 
 ## version 1.2.5.0 (2026-10-06)
 - p-value formatting global settings implementation
