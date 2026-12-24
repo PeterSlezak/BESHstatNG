@@ -1,8 +1,8 @@
 # Mann-Whitney Test
 
-## Shared workflow under software-owner review
+## Independent-sample workflow
 
-The production Office route is **Nonparametric → Mann-Whitney Test**, stable ID `nonparametric.mann-whitney`. Windows retains its existing `btm4_1MannWhiteny` callback and dialog. This adds shared preparation; historical screenshots below are not new native evidence.
+In the Office development pane select **Nonparametric → Mann-Whitney Test**. In Excel for Windows use the command on the **BESH Stat NG** ribbon.
 
 Exactly two nonempty finite independent groups are required; singletons remain eligible for the rank test. Separate ranges may be nonadjacent and unequal in length. Blanks are excluded independently, never as paired deletion. Long/ID input aligns category and measurement by physical worksheet row before exclusions and retains the parser's group order. Required/Auto/None headers, source coordinates, duplicate and Unicode wide labels follow the existing typed input contract. Numeric text and cell errors are rejected by typed/Office admission; native importer compatibility is a distinct policy. Direct arrays acquire no workbook provenance.
 
@@ -14,7 +14,7 @@ HL uses group1−group2 pair differences; the worked point is−1.5. At alpha=.0
 
 Exact probabilities are available for **total** n≤50, conditional on indexed pooled midranks, with inclusive tails and min(1,2×min(tails)); n≥51 displays `NE`, without substituting a normal probability. The normal branch retains min(U1,U2) and fixed+0.5 continuity. For all-equal input its legacy raw normal value can be0 despite zero variance; this is **not valid evidence of a difference**. Shared preparation reports an unavailable-normal diagnostic and suppresses automatic significance annotation for that cell; exact p=1 remains separately available when eligible. Numerical legacy behavior is preserved.
 
-The selected full descriptive table retains its existing Shapiro–Wilk behavior. Box-only preparation adds the historical box summary without hidden descriptive/SW calculation. Raw bits, original ordinals and physical gaps use the accepted shared prepared-box owner; optional transport quota refusal retains valid inference and full native prepared data. The old public Core mixed-zero constructor/refusal is unchanged. Quartiles use the empirical-CDF convention **SAS Method5 / R type2**, averaging adjacent order statistics at integer np.
+Full descriptives include the Shapiro–Wilk row. With the box option only, read the box summary to check the admitted measurements. Optional chart limits can leave the inference table available.
 
 The automatic comparative histogram uses **original measurements**, Comparative/Vertical/Freedman–Diaconis with existing PrettyBreaks behavior. In the 4-versus-3 worked example, the common bins contain counts (3, 1) and (2, 1), with percentages (75, 25) and (66.6667, 33.3333). Distinct sample suffixes distinguish duplicate names. If constant data or a zero interquartile range prevents binning, the valid tables and selected boxes can still be published. Windows previews the retained report and checks the requested chart areas before creating a destination.
 
@@ -139,7 +139,7 @@ BESHStatNG writes a “Mann-Whitney test” table containing:
 - **Two sided p-value**: normal approximation (ties + continuity corrected)
 - **Exact p-values** (when available): two-sided, low-side (“Group 1 smaller”), upper-side (“Group 1 larger”)
 
-**Historical screenshot example (numeric values are checked separately against the current development source):**
+**Screenshot example**
 
 - U₁ = 9, U₂ = 27 (n₁ = n₂ = 6)
 - Normal-approx two-sided p = 0.171979
@@ -195,7 +195,7 @@ U_{\text{obs}} = \min(U_1, U_2)
 
 ### Exact p-values (oriented group 1; inclusive, tie-conditioned)
 
-In the development source approved on 22 November 2026, nonempty finite samples with
+For nonempty finite samples with
 total \(n=n_1+n_2\le50\) use the conditional distribution over **all indexed pooled-label
 allocations**. Tied observations retain their midranks; equal values at different
 indices remain distinct allocations. Dynamic programming counts this same distribution.
@@ -398,14 +398,13 @@ p_two <- min(1,2*min(p_lower,p_upper))
 - [Descriptive Statistics](descriptive-statistics.md)
 
 
+## Automatic comparative histogram
 
-## Automatic comparative histogram (04A.59, owner v6)
-
-Every successful Windows Mann–Whitney GUI calculation automatically requests the existing **Comparative histogram vertical**, with **Freedman–Diaconis** binning. There is no histogram checkbox or new chart mode. The chart uses the **original admitted measurements**, not pooled ranks, U statistics or one bar per observation. Its computation and native creation use the same `CategoricalHistogramCore.Compute` and `CategoricalHistogramExcel.AddChart` entry points as **Histogram – Categorical** with Comparative histogram vertical and Freedman–Diaconis selected.
+Every successful Windows Mann–Whitney GUI calculation automatically requests the existing **Comparative histogram vertical**, with **Freedman–Diaconis** binning. There is no histogram checkbox or new chart mode. The chart uses the **original admitted measurements**, not pooled ranks, U statistics or one bar per observation. The corresponding settings in **Histogram – Categorical** are **Comparative histogram vertical** and **Freedman–Diaconis**.
 
 Both groups share bins calculated from their pooled measurements using the ordinary engine's existing PrettyBreaks behavior. Each group's frequencies become **within-group percentages**. Group 1 extends up, group 2 down; axis tick labels show absolute percentages. The horizontal axis is **Original measurements**, with common bin midpoints. The standard palette, gap, legend, chart size, overlap 100 and symmetric percentage scale are unchanged. Original sample names remain in the legend, with distinct `[sample 1]` / `[sample 2]` suffixes so duplicate, empty, numeric-looking or suffix-colliding names cannot merge groups. Box/report names are unchanged.
 
-The admitted observations are copied once, in group-1 then group-2 order, before statistical work can sort input. There is no worksheet reread, rank snapshot, rank-specific category/label limit, rebinning algorithm or second MW computation. Shift, descriptive statistics, box plot, U, ties, exact/asymptotic p-values and admission retain their existing behavior.
+The histogram uses the same admitted observations as the numerical report.
 
 ### Worked raw-observation example
 
@@ -421,15 +420,14 @@ Select by-ID or by-column input. Bounded and whole columns retain the existing p
 
 The current Windows command describes the report, optional box and histogram before creating a destination. The Output limit applies to the retained value positions. The box and histogram use the admitted observations in memory and each needs its own safe drawing area. A truncated table can still be accompanied by a chart. Declining a required preview leaves the destination and drawings untouched. A chart whose binning fails or which lacks a safe drawing area is withheld with a notice. The valid retained tables can still be written.
 
-The historical owner-selected v8 test variant created the histogram at the initial output-cell anchor before report writing or the optional box, then moved the same returned chart below the report and box with a 24-point gap. The constant and zero-IQR verification fixtures refused bin preparation under the ordinary rule. The historical investigation below records that variant.
+The histogram uses the same ordinary rule for all layouts. Constant data or a zero interquartile range can make bin preparation unavailable.
 
-### Availability and owner retest
+### Chart availability
 
-The previous pooled-rank chart and redraw/data-first/readback/COM-identity experiments are retired. A later historical F5 test of that abandoned implementation failed in the real MW form with 46 expected categories and empty retained arrays; earlier green managed receipts were not native acceptance. That investigation is stopped.
+The histogram can appear blank in Excel, even for large samples. If this happens, check the numerical results and the source data before interpreting the plot.
 
-The owner reports that the v6 ordinary histogram also remained blank/deferred with **195 observations in each group (390 total)**. That case does not need the small-sample exact-calculation progress path. V8 tests only chart creation before report/box writes, then movement of the same chart; causation and native success remain unproven. No further native investigation or alternative is selected.
 
-For v8, native Excel/COM/UIA/RefEdit is **NOT_RUN by Codex**, **MayRunNative=False**. Owner retest is pending. Rebuild/load the exact new Debug add-in normally; repeat the failing 195+195 case with all three optional outputs off and New Worksheet. Bars **and category labels** must be visible immediately when Compute completes, without Select Data or chart interaction. Then repeat a smaller failing input with box enabled and check placement/tables. Optionally use the dedicated Histogram – Categorical form (Comparative histogram vertical, Freedman–Diaconis) with identical observations as a control. No private workbook values are needed. Report success or continued failure; if it fails, stop and await the owner’s next decision.
+Check any displayed chart warning. The Windows comparison requests the plot automatically.
 
 ## Chart meaning and access
 

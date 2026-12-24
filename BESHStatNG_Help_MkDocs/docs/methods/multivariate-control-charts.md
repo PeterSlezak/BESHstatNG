@@ -930,7 +930,7 @@ Warnings retain their original wording and first occurrence, considering result 
 
 Required measurement/subgroup columns determine physical source rows; optional labels/sequence do not extend them. Historical mean/covariance imports are separate rectangular selections: a whole-column rectangle is bounded within its selected columns and its required dimensions are checked normally. Oversize acquisition is rejected before payload reads.
 
-See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs).
 
 ## Chart meaning and access
 

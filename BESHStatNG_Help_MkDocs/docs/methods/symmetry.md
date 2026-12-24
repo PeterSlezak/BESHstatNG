@@ -269,4 +269,4 @@ BESHStatNG reports the **asymptotic normal-approximation** p-value (two-sided), 
 
 ## Chart meaning and access
 
-The chart uses the existing stored upper/lower distances and a descriptive equality line; it adds no confidence interval or decision threshold. Its labels and object description identify horizontal upper-tail and vertical lower-tail distances. The dialog keeps the chart on the captured report worksheet and retires only its newly owned shape if required rendering fails. Native label/theme/alternative-text observations remain owner checks. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).
+Compare the upper-tail and lower-tail distances with the equality line. The line gives a descriptive reference for symmetry. Use the test table for statistical inference. If the chart is missing, check the selected chart option, the number of usable values and the output destination. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

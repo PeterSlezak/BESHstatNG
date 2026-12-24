@@ -901,16 +901,18 @@ coxsnell_addin <- H0_fit * exp(eta)
 
 Time/event, predictors and enabled auxiliary model roles retain the same source rows. Selecting columns with headers in row 1 and required data through row 7 gives the corresponding row-1-to-7 acquisition. A longer selected event or predictor column is considered when establishing the extent; an unrelated sheet column is not.
 
-See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs).
 
 ## Chart meaning and access
 
 The returned owned chart receives both its baseline curve and the worksheet-linked Adjusted curve. The adjusted curve uses the displayed covariate inputs; the existing first-stratum default/time-selection limitation remains. No confidence limits are drawn. Deferred residual chart controls remain unavailable. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).
 
-## Scientific reconciliation and fit lifecycle
+<a id="scientific-reconciliation-and-fit-lifecycle"></a>
+
+## Comparing Cox residuals and checking a refit
 
 Efron tied-event Schoenfeld residuals subtract the average risk-set covariate mean over all fractional tie steps from each failing subject's covariates. All failures at one time use the same mean; permuting tied subjects must not change their residuals. Breslow and untied definitions remain unchanged. Centered scaled residuals are event count times model-based covariance times raw Schoenfeld residual; unlike R's displayed scaled residuals they do not add beta. Robust inference uses its existing score aggregation; strata define separate risk sets and baselines, not a new cluster policy.
 
 The baseline is uncentered at the zero covariate profile. Match tie convention, strata and covariate reference before comparing external baseline hazards or survival. Current martingale residuals use the baseline-plugin definition `event - H0(time)*exp(eta)`; deviance residuals transform those values. For Efron ties that exposure can differ from another package's fractional-risk residual convention. See [PH assumption tests](#ph-assumption-tests) for the separate score diagnostic and the settings to match in R.
 
-An admitted fit clears optional robust-covariance, residual and PH caches. Refit with options disabled cannot expose a previous generation's optional diagnostics. Iteration count and trace contain completed accepted Newton steps, including limit/interruption. Cancellation exceptions do not return a newly completed fit; retry must recompute current diagnostics. This is not a new blanket transactional promise for every legacy raw getter. A no-events model has no identified coefficient inference and retains the current explicit admission error. Empty event-free strata alongside valid strata are a separate case. Partial estimates are compared conditionally at their actual beta, not assigned a converged reference result.
+After refitting, use the results for the current model and enable the required residual, robust covariance or proportional hazards options. The reported iteration count and trace count completed Newton steps. If a run is cancelled, rerun it to obtain current diagnostics. A sample with no events cannot identify Cox coefficients. An event-free stratum can still be present when other strata contain events. Treat estimates from an interrupted or nonconverged run as provisional.

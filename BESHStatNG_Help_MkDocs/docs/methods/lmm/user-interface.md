@@ -1,7 +1,7 @@
 # LMM Excel ribbon workflow
 
 !!! note "Availability"
-    This workflow describes the Windows Excel-DNA add-in. LMM fitting is not yet available in the Office add-in; its mixed-model role preview does not fit a model. Existing screenshots illustrate the Windows interface.
+    This workflow describes the Windows Excel-DNA add-in. For the separate task-pane workflow, see [LMM in Office](../linear-mixed-models-lmm.md#office-task-pane-workflow). Existing screenshots illustrate the Windows interface.
 
 [← Back to LMM overview](../linear-mixed-models-lmm.md)
 

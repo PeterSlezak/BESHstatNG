@@ -627,7 +627,7 @@ A practical workflow is often to report both:
 
 Use headers X,Y,SDx,SDy in A1:D1. For complete X/Y pairs on rows 2 and 5, the observation-specific SD mode takes SDx/SDy from rows 2 and 5 too. Equal counts on different physical rows do not establish alignment; a missing SD on an admitted pair row is diagnosed. Whole-column and equivalent bounded roles use the same admitted data.
 
-See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs).
 
 The Windows output preview includes the report extract and the requested
 drawing. At Output 1, accept the preview to write the first report position.

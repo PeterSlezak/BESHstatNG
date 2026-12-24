@@ -1,6 +1,6 @@
 # UDF Cookbook
 
-For estimated NB2, a supported example is `=BESH.REGR.GLMNB_FIT(A2:A81,B2:C81,"x1,x2",,,,,,,,200,1E-8,0.03)`: the final argument is significance alpha for97% intervals, distinct from fitted dispersion. Use exact finite integer counts and the bounded log-link/control domain documented in the function reference. An error result is not a handle. Source candidate/Windows exposure and weight calibration still require owner policy; this example is prospective and has not been run in Excel.
+For estimated NB2, try `=BESH.REGR.GLMNB_FIT(A2:A81,B2:C81,"x1,x2",,,,,,,,200,1E-8,0.03)`. The last argument gives alpha 0.03 (97% confidence intervals). Use finite integer counts and check the fitting domain in the [function reference](regression-models.md#beshregrglmnb_fit). An unsuccessful fit returns an error in place of a handle.
 
 This page is a practical guide to the BESHStatNG worksheet functions.
 
@@ -704,4 +704,3 @@ This first cookbook page focuses on the main usage patterns. It can be extended 
 - downloadable workbook links
 - troubleshooting pages by family
 - “build this chart from these UDFs” walkthroughs
-

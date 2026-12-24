@@ -39,7 +39,7 @@ class FriedmanNemenyiDocumentationTests(unittest.TestCase):
     def test_help_records_scaling_decisions_ties_limits_and_actual_worked_values(self):
         text = (HELP / 'docs/methods/friedman-test.md').read_text(encoding='utf-8-sig')
         for phrase in ['12b', 'single-step', 'untied-null variance', 'Equality', 'not evidence of equivalence',
-                       '3–200', 'NOT_RUN', '1.3539986304310878', '1.6408270029323284', '0.022956481312534898']:
+                       '3–200', 'not native Excel screenshots', '1.3539986304310878', '1.6408270029323284', '0.022956481312534898']:
             self.assertIn(phrase, text)
         rows = list(csv.DictReader((DATA / 'friedman-nemenyi-reference.csv').open()))
         selected = [r for r in rows if r['case']=='mixed' and r['i']=='1' and r['j']=='3']

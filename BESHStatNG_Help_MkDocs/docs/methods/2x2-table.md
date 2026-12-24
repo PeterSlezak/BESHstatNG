@@ -9,11 +9,11 @@ A 2x2 contingency table summarizes the joint counts of two binary variables (e.g
 If your data are **matched pairs** (paired binary outcomes on the same subjects), enable **Paired Data** to run **Liddell's exact test** (an exact McNemar-type test based on discordant pairs).
 Depending on the options you select, BESHStatNG reports tests of association (Fisher’s exact and/or Pearson chi-square), effect sizes (OR, RR, Phi/Cramér’s V), and confidence intervals.
 
-## Office review candidate
+## Office development task pane
 
 Enter the four counts in order, with **a, b** in the first row and **c, d** in the second row, or select the equivalent worksheet range. For a worksheet source, explicitly indicate whether it includes column headers or a leading row-label column. Counts must be nonnegative whole numbers. Keep totals outside the selected data. Optional input validation shows the admitted row and column order.
 
-The candidate starts with entered counts of 10 in all four cells and inherits the default alpha. Set alpha to change the confidence level. Pearson uses the uncorrected independence statistic, and selecting either Pearson or nominal association produces both tables. Use **Paired Data** to interpret (b) and (c) as discordant pairs. For risk ratio, the first row is the event and the first column is the numerator group. Row or column exchanges can change the effect and its interpretation.
+The form starts with entered counts of 10 in all four cells and inherits the default alpha. Set alpha to change the confidence level. Pearson uses the uncorrected independence statistic, and selecting either Pearson or nominal association produces both tables. Use **Paired Data** to interpret (b) and (c) as discordant pairs. For risk ratio, the first row is the event and the first column is the numerator group. Row or column exchanges can change the effect and its interpretation.
 
 Fisher exact and mid-p results are available through a total count of 1,000. The two-sided test includes mathematical probability ties using exact integer weights. The one-sided row uses the smaller probability-filtered tail. Pearson evaluates the upper tail directly. A zero shown for a computed tail may reflect floating-point underflow. Unavailable results carry no numeric p-value formatting.
 
@@ -479,7 +479,7 @@ list(ratio = b/c, CI = ci_ratio)
 - **Mid-p:** Base R does not report mid-p by default; the code above computes it by enumeration.
 - **Conditional mid-p (Cornfield) CI:** the checked-out development interval differs from the Fisher exact equal-tail interval. Existing solver availability, limits, and historical nonpasses remain; accuracy or coverage is not established by a close example.
 
-## Automatic OR/RR forest plots (development source)
+## Automatic OR/RR forest plots
 
 Selecting **Odds Ratio** automatically requests one single-table forest chart, with
 **Woolf** followed by **Conditional mid-p (Cornfield)** rows. Selecting **Risk Ratio**
@@ -519,10 +519,7 @@ created before report writes and AutoFit, then the **same owned charts** are mov
 below actual completed output with 24-point spacing and original dimensions. Decline
 creates nothing; a report/write or lifecycle fault removes only owned provisional
 charts, preserving pre-existing charts. Chart-only creation or placement failures
-preserve valid tables. No chart activation, Select Data interaction, extra refresh,
-or redraw workaround is used. Managed command recordings establish software order,
-not Excel pixels: native Excel rendering remains **NOT_RUN by Codex**, pending owner
-manual retest. No Mac, Online, or other Office availability is promoted.
+preserve valid tables. Select the Windows analysis for editable ratio charts.
 
 ### Synthetic positive-count example
 

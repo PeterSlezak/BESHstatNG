@@ -28,7 +28,7 @@ class FriedmanSumRanksDocumentationTests(unittest.TestCase):
         self.assertEqual(18, missing['total'])
         text = (HELP / 'docs/methods/friedman-test.md').read_text(encoding='utf-8-sig')
         for row in ('| A | 2.125 | 8.5 |', '| B | 2 | 8 |', '| C | 1.875 | 7.5 |',
-                    'ascending', 'NOT_RUN', 'unreleased', 'complete blocks', 'NaN'):
+                    'ascending', 'not native Excel screenshots', 'Use the Windows analysis report or the Office Nemenyi option', 'complete blocks', '#NUM!'):
             self.assertIn(row, text)
 
     def test_actual_gui_and_udf_consumers_use_shared_report_without_new_exports(self):

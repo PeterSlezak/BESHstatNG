@@ -1,8 +1,8 @@
 # Negative Binomial Regression (NB2)
 
-Managed reference restoration distinguishes reporting significance from dispersion: `settingInputs(0.05, 200, epsilon)` requests 95% coefficient intervals; it does not set NB dispersion. A separate valid alpha of0.03 requests97% intervals without changing the mean, dispersion or p-values. The original80-row reference CSVs remain immutable; their historical finite AICc is superseded only by the explicit current unavailable status. Independent likelihood roots and covariance/residual checks do not certify native execution or global optimality.
+The significance level controls coefficient confidence intervals. For example, alpha 0.05 gives 95% intervals and alpha 0.03 gives 97% intervals. Dispersion is estimated from the data.
 
-A rejected pre-admission request preserves an earlier completed terminal packet where the API promises that behavior. An admitted failed, interrupted or cancelled refit discards the terminal packet; selected result queries fail until a successful retry. The worksheet fit registers a handle only after completion, and dropped/unknown handles return `#N/A`. A completed current handle supplies detached output copies. No partial NB2 candidate is published as converged.
+A worksheet fit returns a model handle if it completes. Dropped or unknown handles return `#N/A`. Review a fit error before calling the result functions.
 
 **Includes:** Negative Binomial (NB2) regression, Overdispersion parameter (estimated), categorical factors, polynomial terms, continuous and categorical-factor interactions, optional starting values, optional offset/weights, covariance matrix, residuals.  
 **Purpose:** Model overdispersed count outcomes using an NB2 variance function.
@@ -160,11 +160,7 @@ cases are reported unavailable; zero dispersion or an arbitrary finite replaceme
 is not invented. Supplied finite starts must match the expanded coefficient count.
 Cancellation and interruption retain the current terminal-result policy.
 
-The source labels this estimator a nonshipping candidate although the current
-Windows caller invokes it. This source/availability discrepancy requires owner
-disposition; this documentation does not activate or scientifically accept the
-candidate. Historical screenshots and example output below do not verify its
-current numerical results.
+The Windows NB2 command uses the bounded estimator described here. Examples and screenshots from the earlier alternating fit illustrate the layout, and their numerical values can differ from current results.
 
 ## Options
 
@@ -407,16 +403,6 @@ out <- data.frame(
 - [Zero-Inflated Poisson Regression](zero-inflated-poisson-regression.md)
 - [Home](../index.md)
 
-## Managed route qualification
+## Offsets, weights and uncertainty
 
-Both GLM-typed and GLM_NB-typed requests now enter the same NB2 mutation and worker-snapshot boundary. Data, row identities, offsets, weights and names are copied; controls and these request methods reject updates during an active fit. Explicit all-zero offset presence is retained separately from its numerical effect. The ten selected response/weight/mean/design/predictor/covariance/likelihood/df/convergence getters use the same current terminal packet through either static type, including busy/unavailable errors and detached returned arrays.
-
-The original reviewed historical fixture lost a requested offset through base dispatch. Those original zero-effective-offset captures remain diagnostic history; they are not current expectations for nonzero-offset requests. The correction changes inherited dispatch, without a fixture-local workaround, solver change, new admission domain, weight interpretation or activation. Legacy public fields and nonselected report/diagnostic helpers retain their existing compatibility limits; this is not a new whole-object transaction guarantee. Native input delivery and the separate NONSHIPPING/exposure policy remain unapproved by managed testing.
-
-The coefficient table uses conditional expected information and plug-in dispersion; joint observed information remains a separate supplemental report. Arbitrary likelihood powers are not automatically calibrated sampling or frequency weights. Original frozen report snapshots, ambiguous historical iteration rows, unavailable AICc/null-refitted LR inference and source candidate/Windows exposure remain qualified even where current named numerical fields have independent support.
-
-## Scientific reconciliation and fit lifecycle
-
-The accepted inherited request contract also applies to the mixed workflow's GLM-typed NB2 object: offsets, including explicit zero offsets, weights, row IDs and copied inputs enter the same guarded worker snapshot and selected terminal getters as subclass-typed calls. For the authenticated 80-row weighted-offset example, likelihood-power weights give fitted variance-law alpha 1.2191078861768969, weighted log likelihood −248.30135690014362 and coefficients (.86025174210098521, .14098910618305707, .036571890533228325). The former effective-zero-offset fit is diagnostic history, not the intended model. Conditional expected covariance and joint observed information are different quantities.
-
-The report row labelled Dispersion contains Pearson phi, not fitted NB2 alpha. Significance alpha selects the confidence level and is separate from variance-law dispersion. Selected unscaled likelihood retains its unweighted convention. Nonunit likelihood powers do not establish sampling-calibrated IC/LR/GOF, or an available AICc. The existing exposure/NONSHIPPING policy question remains open. Twelve extended frozen assertions and their original reference bytes remain active; this reconciliation does not replace them or reopen stopped historical campaigns.
+Check adjusted predictions when using an offset and include the corresponding offset in comparisons. The coefficient table uses conditional expected information with estimated dispersion. Joint observed information is reported separately when available. Nonunit weights are likelihood powers. Ordinary AIC and BIC require unit weights.

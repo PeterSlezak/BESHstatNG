@@ -328,7 +328,7 @@ The worksheet report includes the fit, intervals and diagnostics. Use `BESH.AGRE
 
 ### Other agreement worksheet options
 
-ICC worksheet functions default to ICC21. The native analysis dialog and Office candidate open at ICC(1,1). The Office Passing–Bablok analysis keeps fixed 95% coefficient intervals independently of global settings. Worksheet Passing–Bablok functions retain their documented alpha argument. See the worked [Passing–Bablok](../methods/passing-bablok-regression.md) and [ICC](../methods/intraclass-correlation-coefficients.md) examples for reproducible values and boundary notes.
+ICC worksheet functions default to ICC21. The Windows dialog and Office task pane open at ICC(1,1). The Office Passing–Bablok analysis keeps fixed 95% coefficient intervals independently of global settings. Worksheet Passing–Bablok functions retain their documented alpha argument. See the worked [Passing–Bablok](../methods/passing-bablok-regression.md) and [ICC](../methods/intraclass-correlation-coefficients.md) examples for reproducible values and boundary notes.
 
 Passing–Bablok coefficient spills retain the finite fit when an interval is unavailable. An unbounded limit is labeled separately from a missing interval. ICC coefficient and repeatability spills retain their existing dimensions and identify unavailable values. The scalar ICC function uses the worksheet numerical error for an undefined coefficient.
 

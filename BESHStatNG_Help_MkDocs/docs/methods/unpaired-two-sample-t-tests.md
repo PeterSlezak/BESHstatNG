@@ -1,8 +1,8 @@
 # Unpaired (two sample) T tests
 
-## Shared independent-means workflow under software-owner review
+## Independent-means workflow
 
-The shared method ID is `parametric.unpaired-t-test`. The existing Windows controls and production Office task-pane editor use the same Common preparation and existing Core engines. Native Windows Excel-DNA, production Office/Excel Online in Edge and browser/WASM execution remain **NOT_RUN**; Mac is **UNOBSERVED**. This implementation is not release certification. The screenshots farther below are historical native documentation, not new host-test evidence.
+Select **Unpaired (two sample) T tests** on the Windows ribbon. Use the corresponding method in the Office development pane to validate, inspect and write results.
 
 ### Inputs and actual defaults
 
@@ -42,11 +42,11 @@ At one-sided alpha .05 the equivalent B−A interval is [-1.64995314156154, 4.64
 
 ### Supplementary output, unavailable cases and host boundaries
 
-One immutable admitted input and option snapshot owns inference, reports and box data. Native ordering remains inference table, optional descriptives, optional box summary, then rendering by the existing native chart routine. Selected descriptives retain all existing rows including Shapiro–Wilk; box-only avoids hidden descriptives and SW. Boxes describe quartiles/whiskers/outliers, not mean confidence intervals. Signed zeros, original observation ordinals and physical gaps retain their accepted mappings. The old public Core mixed-zero box constructor/refusal remains unchanged.
+The report gives inference followed by optional descriptives and box summaries. Boxes describe quartiles, whiskers and outliers. Use the inference table for confidence intervals about means.
 
-Ordinary degenerate samples preserve the existing engine's nonfinite/unavailable/refusal behavior; a finite input is not a guarantee of estimable inference. Native error metadata and optional geometry status remain explicit. Optional plot transport caps do not refit, truncate or raise limits: full prepared native box data and valid inference stay available with diagnostics. Office exposes prepared box data/geometry and writes tables through the existing guarded current-sheet/new-sheet writer; it does not render a chart or support NewWorkbook here. Edits to options, roles, headers, source/workbook or destination retire the affected prepared result, plan and consent. Preview and actual write consume one preparation.
+Degenerate samples can return unavailable inference. Office offers box data and writes tables to an existing or new worksheet. Use Excel for Windows for the editable box chart. Re-run after changing the source or analysis options.
 
-Retain inherited qualifications: nonconstant zero-mean CV initialized-zero policy is **NOT SCIENTIFICALLY ENDORSED**; large-ANOVA roundoff and large-KW overflow limitations are unchanged. Historical Python NOT_PASS/OPEN_EVIDENCE and the 184 retained managed failures remain separate. Paired t, Mann–Whitney, standalone normality/variance/symmetry tests, sample size and a general Office chart renderer are outside this batch.
+For nonconstant data with a zero mean, the coefficient of variation is undefined. Review the admitted observations when interpreting summary statistics.
 
 ---
 

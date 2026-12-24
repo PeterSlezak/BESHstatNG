@@ -162,8 +162,6 @@ rendered** when box geometry and its portable payload are available. It retains
 the lossless payload and accessibility description within existing transport
 limits; it does not render a native/SVG/Canvas
 box chart here. Windows retains its standard native box chart.
-New native/browser execution is **NOT_RUN** until separately observed; Excel
-Online/browser and Mac desktop chart parity are not certified.
 
 The full prepared box observations and geometry remain in shared memory when
 an optional portable payload exceeds the existing cell, metadata or byte

@@ -947,10 +947,9 @@ The current bounded estimator admits only the built-in log link, 2..1024 rows, 1
 Counts must be integers 0..4096 with total count work at most 65536; offsets/design must be finite,
 and weights finite nonnegative with positive total. The objective is sum w log full NB2 mass.
 Significance alpha is strictly between zero and one and is distinct from estimated dispersion alpha.
-Only a completed terminal candidate registers a handle; interrupted, cancelled or exhausted fits return an error.
+A completed fit returns a handle. Interrupted, cancelled or nonconvergent fits return an error.
 Coefficient intervals use conditional expected Fisher information with plug-in dispersion and normal quantiles.
 Joint observed inference is separate; AICc and null-refitted LR inference remain unavailable.
-Source NONSHIPPING labels versus existing Windows exposure require a separate owner policy decision.
 
 Internally the model reports overdispersion in the NB2 parameterization `α`, while some software instead reports
 `θ = 1/α`. Both quantities are made available through the test/diagnostic output returned by `BESH.REGR.GLMNB_TESTS`.

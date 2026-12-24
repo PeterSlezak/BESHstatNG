@@ -1,7 +1,7 @@
 # MMRM Excel ribbon workflow
 
 !!! note "Availability"
-    This workflow describes the Windows Excel-DNA add-in. MMRM fitting is not yet available in the Office add-in; its mixed-model role preview does not fit a model. Existing screenshots illustrate the Windows interface.
+    This workflow describes the Windows Excel-DNA add-in. For the separate task-pane workflow, see [MMRM in Office](../mixed-models-for-repeated-measures-mmrm.md). Existing screenshots illustrate the Windows interface.
 
 [← Back to MMRM overview](../mixed-models-for-repeated-measures-mmrm.md)
 

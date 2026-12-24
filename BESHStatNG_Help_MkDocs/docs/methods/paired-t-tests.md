@@ -203,13 +203,13 @@ The standard box uses the established SAS CDF quartile convention: integer n*p r
 
 Representability is checked locally. Nonfinite differences or unsafe box/axis geometry give a plot-only diagnostic; existing inference/error policies remain. A valid constant-difference box can have coincident quartiles/whiskers. Small samples retain the existing test policy; a chart never fabricates a valid inference after an analysis failure. A failure in the original optional descriptive report is reported as an analysis/output failure, not as successful table output.
 
-In Windows, after output/overwrite consent, the chart is created first, then the original report and optional descriptive table are written. The same owned chart moves24 points below the actual report extent after AutoFit, at the selected output left coordinate. Allocation/init/placement failures clean only the owned provisional shape; cleanup failure is reported separately. Valid tables survive a plot-only fault. No helper cells or new UDF are added. Existing screenshots above predate this option. Live Excel-DNA, genuine Office or Excel Online in Edge, and browser WASM are `NOT_RUN`. Mac is `UNOBSERVED`.
+In Excel for Windows, select the difference plot and confirm the output destination. The plot is placed below the report. If it is unavailable, inspect the inference and optional descriptive tables.
 
 ## Windows column selection — Paired columns
 
 With headers in A1:B1 and values `(10,8)`, `(blank,6)`, `(20,blank)`, `(30,21)` in rows 2–5, select A:A and B:B, or the equivalent A1:A5 and B1:B5. Only rows 2 and 5 form complete pairs; differences are 2 and 9 in first-minus-second order.
 
-See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs).
 
 ## Chart meaning and access
 

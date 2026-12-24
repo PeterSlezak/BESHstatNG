@@ -7,7 +7,7 @@
 | Where you work | What to use |
 |---|---|
 | Excel desktop on Windows | The signed Excel-DNA installer. Choose the build matching your **Excel** bitness. |
-| Developing for Excel on the web or Mac | The [Office.js and WebAssembly project](BESHStat.OfficeAddin/README.md) is in development. Production support for these hosts is pending. |
+| Office development task pane | The [Office development project](BESHStat.OfficeAddin/README.md) is separate from the distributed Windows installer. |
 
 ## Get started
 
@@ -30,7 +30,7 @@ Choose **Analyse → Survival Analysis**. Start with the question you want to an
 | What is the probability of a particular event when another event can prevent it? | Aalen–Johansen | Cumulative incidence by cause and group, observed curves and optional Gray’s test |
 | How do predictors relate to a selected cause’s cumulative incidence? | Fine–Gray Regression | Subdistribution hazard ratios, eligible coefficient inference and predicted incidence curves for selected profiles |
 
-**Cox diagnostics.** The optional [proportional hazards test](BESHStatNG_Help_MkDocs/docs/methods/cox-regression.md#ph-assumption-tests) checks whether predictor effects vary over time. It uses the score and information approach of R’s `survival::cox.zph` with identity, log, rank and Kaplan–Meier time transformations. A small global p-value suggests that at least one effect may vary over time. Inspect the coefficient and term results for effects that warrant a closer look. The Cox fit and residual definitions are preserved.
+**Cox diagnostics.** The optional [proportional hazards test](BESHStatNG_Help_MkDocs/docs/methods/cox-regression.md#ph-assumption-tests) checks whether predictor effects vary over time. It uses the score and information approach of R’s `survival::cox.zph` with identity, log, rank and Kaplan–Meier time transformations. A small global p-value suggests that at least one effect may vary over time. Inspect the coefficient and term results for effects that warrant a closer look.
 
 **Repeated observations.** Use mixed models for repeated measures (MMRM) and linear mixed models (LMM) for longitudinal data, or generalized estimating equations (GEE) for correlated responses. Check the reported covariance structure, convergence and availability of inference. Unsupported tests and intervals can be withheld even when estimates are available.
 
@@ -101,16 +101,6 @@ Check warnings and the proposed destination before writing. A shortened report c
 
 </details>
 
-## Development and support
-
-The [cross-platform plan](planning/BESHStatNG_CrossPlatform_MasterPlan.md) tracks **179 of 240 batches accepted (74.6%)**, including **11/11 complete (100%)** in Phase 07. The other 61 entries comprise 59 planned batches and two historical closures. The Office development pane registers **53 analyses**. These counts describe software coverage. Check the [release notes](https://github.com/PeterSlezak/BESHstatNG/releases) for availability in your installed build.
-
-| I want to… | Start here |
-|---|---|
-| Build the Windows add-in or installer | [Excel-DNA host](BESHstatNG/README.md) · [WiX packaging](BESHStatNG_Installer/README.md) |
-| Work on numerical methods or spreadsheet handling | [Core](BESHStat.Core/README.md) · [Excel.Common](BESHStat.Excel.Common/README.md) |
-| Develop the Office task pane | [Office add-in](BESHStat.OfficeAddin/README.md) · [Contract tests](tests/office-contracts/README.md) |
-| Verify a change | [Test commands](scripts/README.md) · [Core](BESHStat.Core.Tests/README.md) · [Common](BESHStat.Excel.Common.Tests/README.md) · [Windows](BESHStatNG.Test/README.md) · [Office](BESHStat.OfficeAddin/tests/README.md) |
-| Improve the guides or follow the roadmap | [Help project](BESHStatNG_Help_MkDocs/README.md) · [Planning index](planning/README.md) |
+## Support
 
 To [report a problem](https://github.com/PeterSlezak/BESHstatNG/issues/new/choose), include the BESHStatNG version, Excel version and bitness, operating system, selected method, settings and steps to reproduce it. Give the expected and actual results. Use a small synthetic example and remove confidential data from screenshots and logs.

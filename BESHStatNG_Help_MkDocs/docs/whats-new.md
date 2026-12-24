@@ -9,24 +9,24 @@
 - Added the detrended Normal chart plots 
 - Normality adds a One-sample Kolmogorov–Smirnov test
 - Cochran C - Classical equal-replication upper-tail variance-outlier inference adds typed maximum identities, strict decisions and explicit exact-disjoint/conservative p-bound and critical calibration. The independently checked ten-batch NIST GEAR.DAT example distinguishes raw variance sum, within SSE, pooled MSE and full-sample variance. No Q/G/trend, unequal-n, deletion or UDF changes.
-- Mann–Whitney comparative histogram (owner v6) - Every successful Windows MW GUI run automatically requests the existing Comparative histogram vertical with Freedman–Diaconis binning of original admitted measurements. Common bins, separate within-group percentages, group 1 up/group 2 down, ordinary appearance and no checkbox. The failed rank chart is retired; numerical/Cochran work is preserved. Native v6 owner retest pending.
+- Mann–Whitney comparative histogram - Every successful Windows MW GUI run automatically requests the existing Comparative histogram vertical with Freedman–Diaconis binning of original admitted measurements. Common bins, separate within-group percentages, group 1 up/group 2 down, ordinary appearance and no checkbox.
 - Constrained single-step Hsu MCB adds both best directions, one row per group versus the best of its other groups, candidate-specific one-sided finite-df calibration and explicit unequal-size partition-projected bounds.
-- [Two-sided single-step Dunnett comparisons](methods/one-way-anova.md#dunnett-multiple-comparisons-versus-a-prespecified-control-04a53) add unequal-n, finite pooled-df adjusted p-values and simultaneous intervals versus one prespecified control in one-way ANOVA. 
-- The Windows Designer supplies Dunnett, **Load control choices** and an explicit control chooser. Dunnett is off by default; enable it, load admitted groups, explicitly select the control and Run. A successful available run produces the report and CI chart automatically, with no separate plot option. Failed loads clear stale choices and allow retry. Windows now uses the existing standard Excel MCP chart (status-labeled square, circle and diamond markers, capped horizontal error bars, labels and zero line), while portable SVG retains the 04A.52 publication-style conventions. Native Excel, browser/WASM, Mac/Online and Release remain **NOT_RUN**.
+- [Two-sided single-step Dunnett comparisons](methods/one-way-anova.md#dunnett-multiple-comparisons-versus-a-prespecified-control) add unequal-n, finite pooled-df adjusted p-values and simultaneous intervals versus one prespecified control in one-way ANOVA.
+- In Excel for Windows, use Dunnett, **Load control choices** and an explicit control chooser. Dunnett is off by default; enable it, load admitted groups, explicitly select the control and Run. A successful available run produces the report and CI chart automatically, with no separate plot option. Failed loads clear stale choices and allow retry. Windows now uses the existing standard Excel MCP chart (status-labeled square, circle and diamond markers, capped horizontal error bars, labels and zero line).
 - Whole-column selections now work in ordinary one-way ANOVA and Dunnett control loading/Compute. Selected-column occupancy bounds reads, paired inputs retain worksheet rows, and existing admission and size limits remain in force. A synthetic screenshot-equivalent tutorial compares whole columns with bounded input.
-- [Friedman–Nemenyi plots](methods/friedman-test.md#critical-difference-diagram-and-mean-rank-plot-04a52) are independent, initially unchecked display options. Both use one stored Nemenyi result with the report: exact rank coordinates, ordinal labels, calibrated CD ruler and overlapping maximal pairwise non-rejection groups.
+- [Friedman–Nemenyi plots](methods/friedman-test.md#critical-difference-diagram-and-mean-rank-plot) are independent, initially unchecked display options. Both use one stored Nemenyi result with the report: exact rank coordinates, ordinal labels, calibrated CD ruler and overlapping maximal pairwise non-rejection groups.
 - [Friedman–Nemenyi](methods/friedman-test.md#four-treatment-worked-example) adds a separate classical asymptotic CD and all-pairs report after the existing Friedman/Mean Rank/Sum Rank/Conover/Dunn tables.
 - [Friedman](methods/friedman-test.md#worked-example-ties-and-an-excluded-block) adds numeric **Sum Rank** after **Mean Rank** by default.
 - The Windows [Violin Plot](methods/violin-plot.md#three-group-connecting-lines) adds independent **Connect means**, **Connect minima**, and **Connect maxima** controls.
 - Mann–Whitney exact tails now use oriented group-1 U1 and inclusive lower/upper tails; indexed pooled labels and midranks define the tie-conditioned reference.
 - Mantel–Haenszel clips the continuity-adjusted absolute score at zero before squaring; this intentionally differs from R below a nonzero half score. Stratum +0.5 and pooled OR/CI policies remain separate.
 - Odds-ratio counts are promoted before products; known Cornfield endpoint accuracy limitations remain.
-- Rosenbaum matched-pair sign sensitivity uses the approved directional/conservative envelope and unit-dependent abs(d)<=1e-12 tie rule. Sixteen tiny-tail relative discrepancies remain known limitations; no broader tail/grid repair is included.
+- Rosenbaum matched-pair sign sensitivity uses directional and conservative bounds and the unit-dependent tie rule `abs(d) <= 1e-12`. Extremely small tail probabilities can have limited relative accuracy.
 
 ## version 1.2.5.0 (2026-10-06)
 - p-value formatting global settings implementation
 - *Polar plot* and *Convex Hull plot* output options added to allow new sheet, new workbook, and specific location in current sheet.
-- Bug fix: error when running Spearman's, Kendall's Tau, and Wilcoxon signed-rank test from GUI. "An error occurred: Unable to cast object of type 'System.Windows.Forms.ProgressBar' to type 'BESHStatNG.AppInfrastructure.IProgressReporter'. Check log for more information."
+- Fixed an error when running Spearman’s correlation, Kendall’s tau and Wilcoxon signed-rank from a Windows dialog.
 
 ## version 1.2.0.0 (2026-09-17)
 - Enhanced ANOVA multiple comparisons: One-way ANOVA post-hoc results now report the standard error of pairwise differences for Fisher’s LSD, Bonferroni, Tukey-Kramer, and Games–Howell tests, consistently respect the global alpha/confidence-level setting, and include new confidence-interval plots showing pairwise mean differences, interval estimates, and the zero-difference reference line. Global alpha handling was also corrected for post-hoc comparisons following repeated-measures ANOVA, Kruskal–Wallis, and Friedman tests.
@@ -114,7 +114,7 @@
 - Excel user defined functions exposed (2nd batch including COX proportional hazard model functions, ANOVA tables ...)
 - Multiple linear regression (linear model) now allows the categorical predictor to be specified as factor. The user does not need to create dummy variables in advance, and additionally the underlying class correctly handles the degrees of freedom in the ANOVA table.
 - XYZ scatter plot now allows the manual axis scaling. User interface was slightly modified based on addition of new user controls.
-- Internal dependency from NLOG package removed and in-house simple logger implemented. It resulted in about 20% size reduction of final addin .XLL file.
+- The Windows add-in file is about 20% smaller.
 
 ## version 0.4.6.0 (2026-03-13)
 
@@ -128,7 +128,6 @@
 - Chart exporting dialog added. It supports excel chart exporting in various image formats and image quality suitable for publications.
 - 3D scatterplot chart now supports creation of animated GIF.
 - Multiple linear regression (linear model) now allows specification of polynomial and interaction terms.
-- Internal regression data input handling was refactored to enable future enhancements.
 
 ## version 0.3.2.0 (2026-02-01)
 
@@ -137,52 +136,11 @@
 ## version 0.3.0.0 (2026-01-25)
 
 - (Bug fix) Fixed input table dimensions check in 2x2 table by-worksheet-input where (3 x 3 had been actually checked instead of 2 x 2 dimensions)
-- In all inputs containing built-in RefEdit control, the 1st control is selected on Windows form start
+- Windows dialogs with range fields open with the first range field selected.
 
 
+## Additional method notes
 
-### 04A.59–61 bounded corrections and owner v6 replacement (development source)
-
-The failed pooled-rank chart and its experimental corrections are retired. MW now uses the existing ordinary FD comparative vertical histogram on raw observations; there is no histogram checkbox. Valid numerical tables and optional box output retain their original behavior and guarded output boundary. Cochran prepares once per eligible request and preserves all exactly tied maximum identities under row permutations, with no rounding tolerance. Source acquisition and live destination guards, reentry/retirement checks and chart-only failure notices are covered by managed tests. All 04A.48 gates remain unchanged.
-
-
-
-Owner v6 supersedes the earlier redraw/data-first/readback claims. The stopped F5 rank-chart run failed in the real form; earlier managed counts were not native acceptance. The original typed ordinary renderer and Core/statistical bodies are restored exactly. Native v6 Excel/COM/UIA/RefEdit NOT_RUN by Codex, MayRunNative=False; owner must compare with the dedicated categorical form before any native success claim.
-
-## Games--Howell unequal-family performance supplement — review pending
-
-The default Games--Howell computation uses an equivalent positive defining-law
-integral with bounded request-local density reuse. All group identities,
-fractional Welch df, adjusted probabilities and pair-specific intervals retain
-their meaning. Accuracy/domain/work limits and the original reference route stay
-available; no family cap increase or global Tukey/Dunnett/Hsu change is included.
-See [One-Way ANOVA](methods/one-way-anova.md#unequal-family-execution-and-large-comparison-plots).
-The previous six-group correction is owner-confirmed in live Excel; new
-performance behavior still requires software review and owner-native retest.
-Large complete statistical families may exceed the existing6000-point chart
-height guard and show a chart-only warning. No numbered acceptance or83 start.
-
-
-### Weighted GEE initialization clarification
-
-Automatic nonunit initialization requires an interior stationary Independence reference. Such a reference may not exist at a Binomial Identity boundary optimum; this does not establish correlated-model infeasibility. Failed initialization registers no fitted handle. Strict guards, all five per-type working structures and the deterministic solver remain unchanged after the final bounded investigation found no safe certified improvement. Root dependence, reference-open cases, data-dependent noncompletion, guarded MD/bread availability and unavailable weighted QIC/QICu remain explicit. See the [GEE guide](methods/generalized-estimating-equations-gee.md#automatic-initialization-and-numerical-availability).
-
-## Report, geometry and precision reconciliation (accepted software scope)
-
-The owner-authorized 04A.86 work reconciles named ANOVA, Cornfield, Kaplan–Meier and distribution/repeated-measures report clauses while protecting exact prepared-result transport. The report-reconciliation architecture record distinguishes numerical reference budgets, typed projection and rounded text, and records the unchanged large-MCP chart guard and optional pagination proposal. Immutable historical captures and accepted scientific/availability decisions remain. Software verification and owner disposition are recorded in the batch status; native Excel/browser execution and release are not certified.
-
-
-The managed report reconciliation now places tied KM censor marks after events,
-preserves native admitted source IDs, and creates/moves only the chart owned by
-the consented output operation. Stored ANOVA/conditional-mid-p results and full
-MCP comparison data retain their mathematical meaning. Nonlogit exponentiated
-Binomial coefficients carry an explicit link-scale label; normal-Z report/query
-tails retain tiny positive values through the existing direct law. GLM and NB2
-trace labels describe their actual stored quantities and dimensions.
-
-The fresh review census is27,964:27,780 PASS/184 retained FAIL, with100 passing
-additions and30 verified historical assertion successors. A preserved failed
-full attempt and its precise weighted-censor test-only closure remain in the
-private evidence. This review does not accept/integrate the batch, advance
-milestone counters, activate another Office handler, or certify native loading.
-Existing scientific, stopped48, historical-evidence and release limits remain.
+- Games–Howell reports pair-specific Welch degrees of freedom and intervals. Large complete families can exceed the 6,000-point chart height limit while retaining the statistical tables. See [One-Way ANOVA](methods/one-way-anova.md#unequal-family-execution-and-large-comparison-plots).
+- Nonunit-weight GEE automatic initialization requires an interior Independence reference. A boundary failure provides no fitted handle. See [GEE numerical availability](methods/generalized-estimating-equations-gee.md#automatic-initialization-and-numerical-availability).
+- Kaplan–Meier charts place tied censor marks after events. Binomial models with links other than logit label exponentiated coefficients by their link scale. See the [Kaplan–Meier](methods/kaplan-meier-plot.md) and [GLM](methods/generalized-linear-models-glm.md) guides.

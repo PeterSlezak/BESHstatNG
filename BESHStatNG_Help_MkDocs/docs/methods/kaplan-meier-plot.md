@@ -42,9 +42,7 @@ Enter binary status explicitly: the existing GUI integer conversion can round
 fractional values, while worksheet helpers can truncate them. These permissive legacy
 conversions are not supported event coding. Portable diagnostics identify such values
 without introducing a new Windows refusal. Undefined medians/limits remain undefined.
-Plot data retain one censor-count entry per group, including zero, so an all-events
-group can be prepared without inventing censor observations. With no censors, its
-marker series has no assigned values. Native chart rendering remains an owner check.
+A group with no censored observations has no censor marks. Check the event and censor counts in the output if you expected marks on the curve.
 
 Survival curves start at the synthetic origin `(0,1)` and retain each pre/post-event
 step at its actual time, including time zero and repeated times. Confidence-limit
@@ -497,22 +495,15 @@ BESHStatNG additionally computes a per-time chi-square test on a log(−log) sca
 
 With time/status headers in A1:B1 and data through row 7, select A:A and B:B, or A1:A7 and B1:B7. Optional group/stratum IDs must refer to the same workbook and worksheet. Missing required roles exclude their original row; other observations do not move into that row.
 
-See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs).
 
 ## Chart meaning and access
 
 When confidence limits are enabled, the visible semantic caption identifies pointwise log-log limits based on Greenwood uncertainty at the captured alpha. When disabled, it states that confidence limits are off. The caption also identifies + censor marks. These are not simultaneous confidence bands. Primary group line patterns repeat after seven groups; the description names the group/pattern association. The semantic caption remains visible even when the optional legend or user title text is empty. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).
 
-## Scientific reconciliation and fit lifecycle
+<a id="scientific-reconciliation-and-fit-lifecycle"></a>
 
-Risk sets are counted before each distinct event time and include censors at that
-time. Product-limit steps and nonterminal Greenwood/log-log intervals use the actual
-event/censor convention and source order. Median intervals retain the existing
-Brookmeyer–Crowley inversion and unavailable quantile behavior. The all-events
-terminal step has survival zero; the existing terminal SE/interval zero convention
-is retained, with undefined raw Greenwood/log-log limits recorded as an unresolved
-policy distinction. A missing confidence limit is unavailable; it must not be read
-as a fabricated zero/one bound or extrapolated beyond the available curve. The
-censor-position and aligned-vertex corrections do not redefine these inferential
-limits or the log-rank calculation. Historical malformed-array exception captures
-and old padding expectations remain retained evidence.
+## Risk sets, confidence limits and the final step
+
+The risk set immediately before each distinct event time includes anyone censored at that time. The curve steps down for events, and censor marks at a tied time appear at the probability after the step. The nonterminal confidence limits use transformed Greenwood uncertainty. Median intervals use Brookmeyer–Crowley inversion and can be unavailable if the curve or confidence limits do not reach the required level.
+At an all-events terminal step, the reported survival, standard error and interval limits are zero under the report convention. The raw Greenwood and log–log expressions are undefined there. A missing limit elsewhere is unavailable. Use the available follow-up when interpreting the curve.

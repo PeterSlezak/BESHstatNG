@@ -23,9 +23,9 @@ class HistogramBreakDocumentationTests(unittest.TestCase):
     def test_modes_rules_limits_and_udf_usage_are_explicit(self):
         ordinary = (DOCS / 'methods/histogram.md').read_text(encoding='utf-8')
         categorical = (DOCS / 'methods/categorical-histogram.md').read_text(encoding='utf-8')
-        for phrase in ['starts **On**', 'roundEven', 'Scott', 'Freedman', '10,000 bins', 'last interval closed on the right', 'raw Sturges', 'FALSE', 'NOT_RUN']:
+        for phrase in ['starts **On**', 'roundEven', 'Scott', 'Freedman', '10,000 bins', 'last interval closed on the right', 'raw Sturges', 'FALSE', 'compare the reported edges and bin counts']:
             self.assertIn(phrase, ordinary)
-        for phrase in ['once from pooled admitted values', 'nominal width', 'Comparative horizontal', 'Comparative vertical', 'Mann–Whitney', 'NOT_RUN']:
+        for phrase in ['once from pooled admitted values', 'nominal width', 'Comparative horizontal', 'Comparative vertical', 'Mann–Whitney', 'collapsed boundaries and nonfinite geometry can produce a diagnostic']:
             self.assertIn(phrase, categorical)
 
 

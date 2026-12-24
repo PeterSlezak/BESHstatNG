@@ -1,6 +1,6 @@
 # Principal Component Analysis
 
-**Windows workflow and availability.** The Windows dialog keeps row labels and grouping columns out of the numeric PCA variables. Blank selected row labels use the original worksheet RowId as text; blank group labels use `(missing)`. Duplicate labels remain separate observations. The plot sequence requests scree, 2D scores, 2D loadings, biplots with scaling 0, 0.5 and 1, then 3D scores and loadings; plots requiring more retained components are skipped by the existing renderer. Eigenvalue and explained-variance boundaries retain the existing Core interpretation; the displayed variance setting is a percentage. These dialog/chart workflows are not yet available in the Office/Excel Online add-in; portable contract tests do not provide a task-pane command.
+In Excel for Windows, select row labels and grouping separately from the numeric PCA variables. Blank observation labels use the worksheet row number and blank group labels display `(missing)`. Duplicate labels retain separate points. Available charts depend on how many components you retain. A cumulative variance target is entered as a percentage. The Office development pane does not offer this dialog.
 
 **Includes:** PCA on a correlation or covariance matrix; component extraction by eigenvalue, fixed number of components, or variance threshold; scores, loadings, standardized data and reduced dataset; optional observation labels and grouping for score plots/biplots; scree, score/loading, biplot, and 3D plots.  
 **Purpose:** Reduce the dimensionality of multivariate numeric data and visualize the dominant patterns among variables and observations.
@@ -667,7 +667,7 @@ R's `prcomp()` uses an SVD-based implementation, whereas BESHStatNG eigen-decomp
 
 Choose the intended worksheet and variables in the column lists. With headers in row 1 and data through row 7, internally selected full columns acquire the equivalent row-1-to-7 dataset. Optional row/group labels follow the retained source rows. A label in an unrelated far-down row does not create an observation. User-specified K-means centers, where offered, are a separate input with their own shape and shared operation budget.
 
-See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs).
 
 ## Chart meaning and access
 

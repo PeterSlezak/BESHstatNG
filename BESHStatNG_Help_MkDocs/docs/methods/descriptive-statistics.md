@@ -37,13 +37,13 @@ The shared selection is an immutable list of statistic identities. Omitted optio
 
 Windows retains its existing importer policy. The direct typed range skips blank observations independently and refuses unexpected text, Excel errors and nonfinite numbers. The Office [numeric input preference](../global-settings.md#non-numeric-input-cells-in-office) controls unexpected observation cells. A finite date-formatted serial is numeric, while date-looking text follows the selected mode. Long rows without a category retain the existing grouped parser diagnostics. Compare hosts using the same admitted values and options.
 
-Original labels, observation order and available worksheet coordinates are captured before sorting. When summaries and box data are both selected, Core box preparation reuses those summaries and the scratch captured before the optional SW sort; it does not refit or sort a second descriptive sample. Exact signed-zero bits remain associated with their original observations. Existing supplementary reports retain a narrow compatibility fallback when an earlier homogeneity stage has reordered mixed signed-zero ties; their accepted box values/coordinates remain unchanged. Duplicate/Unicode labels do not imply that different variables are the same group. Direct grouped arrays without source metadata do not acquire fabricated worksheet identities. Whole-column selections use existing used-range bounds; the ordinary host acquisition budget remains **10,000 selected cells**, including selected role ranges. No transport or input cap is increased.
+Use the worksheet labels and available row positions to identify observations shown outside the whiskers.
 
 ![Descriptive Statistics input tab](../assets/images/005descriptive_statistics/005descriptive_statistics_input.png)
 
 ## Definitions and unavailable results
 
-For admitted values x₁…xₙ, the mean is Σx/n and sample variance is Σ(x−mean)²/(n−1). SD = √variance and SEM = SD/√n. CV = SD/mean retains the sign of a negative mean and is not multiplied by 100. Near-zero means make CV unstable. For nonconstant zero-mean data, the inherited engine leaves CV at its initialized numeric zero; this is a known convention limitation, not evidence of zero relative variability. **The owner explicitly deferred a numerical CV change; retaining this zero is not scientific endorsement.** No CV formula, estimator or numerical policy is changed by the bounded correction.
+For admitted values x₁…xₙ, the mean is Σx/n and sample variance is Σ(x−mean)²/(n−1). SD = √variance and SEM = SD/√n. CV = SD/mean retains the sign of a negative mean and is not multiplied by 100. Near-zero means make CV unstable. When the mean is zero, the coefficient of variation is undefined. For nonconstant data with a zero mean, the report may display 0. Do not interpret that value as zero variability.
 
 Quartiles use the empirical CDF rule (**SAS PCTLDEF=5**, **R `quantile(..., type=2)`**). After sorting, put r = pn for p=¼ or ¾. At an integer r, use the midpoint of order statistics r and r+1; otherwise use order statistic ceil(r). Median uses the usual middle-value/midpoint rule. This is different from R's default type 7 and from Excel's interpolated default quartiles.
 
@@ -67,11 +67,11 @@ The descriptive table has a title, one variable heading per group, labels down t
 
 With ordinary statistics and the box option, the accepted Windows route also emits its existing box summary (Groups, Q1, Median, Q3, Outliers s, Outliers big), writes tables first and then draws its native boxplot. Office retains that summary and the same portable box data. With an explicitly empty typed statistic selection, box-only returns box data without a fabricated summary table. Windows' compatibility wrapper retains its prior behavior.
 
-The owner-authorized box-only correction uses the same prepared Core summary/box path as the selected-statistic route, with Shapiro–Wilk disabled. Forty alternating negative/positive zero observations now retain their admitted bits in one serializable box artifact with **zero statistical tables and no table-write action**. Transport and the existing geometry availability/status are preserved, including the finite legacy zero-range axis fallback and flat constant boxes. An axis viewing range does not imply nonzero data spread. This is a managed/passive transport case, not evidence that real Excel preserves signed-zero bits or renders a chart. The old direct public Core constructor's mixed-zero wire refusal and the Windows legacy empty-table/box-summary behavior remain unchanged.
+When only a box plot is selected, Windows can produce the plot and its summary without the full descriptive table. The Office pane reports the available plot data.
 
 Box quartiles use the same CDF rule. Whiskers end at the most extreme admitted observations inside the fences Q1−1.5×IQR and Q3+1.5×IQR. **Outliers s** counts observations below the lower fence; **Outliers big** counts those above the upper fence. Original observation indices and available source coordinates identify outliers; rows are not relabeled after sorting. These are descriptive spread summaries, **not confidence intervals**.
 
-Office currently has **no general chart renderer**: it writes supported tables and reports whether plot data/geometry are available, without claiming a rendered chart. Complete owning box data remain in memory. If the existing lossless serialization cap prevents an optional plot projection, that artifact reports an explicit transport-unavailable reason while independent tables remain available. No truncation, refit or larger cap is used. New Workbook and Chart Export remain unavailable in Office. Native Windows, Excel Online/Edge and Mac execution of this change is **NOT_RUN / UNOBSERVED** until separately retested by the owner; managed tests do not certify those hosts.
+The Office pane writes supported tables. Where it provides box plot data without a chart, use Excel for Windows to create the editable box plot.
 
 ## Worked example
 
@@ -120,4 +120,4 @@ Changing only **Output** changes how much of the report the worksheet receives. 
 - [Box and Whiskers](box-and-whiskers.md)
 - [Normality Tests](normality-tests.md)
 - [Symmetry](symmetry.md)
-- [Implementation status](../implementation-status.md)
+- [Feature availability and limits](../implementation-status.md)

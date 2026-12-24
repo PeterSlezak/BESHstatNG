@@ -2,7 +2,7 @@
 
 In Windows, the Output preview includes the retained report and checks space for requested drawings before creating a destination. The critical-difference diagram, mean-rank plot and box plot use the results from the admitted cohort. When a drawing cannot fit safely, the preview identifies the affected drawing group. See [Global Settings](../global-settings.md#cell-limits).
 
-The Friedman test compares treatment ranks within complete subjects or blocks. The review candidate includes the Windows calculation and an Office workflow with separate steps to validate the input, run the analysis, inspect the result and consent to writing. See the [blocked-subject input contract](../implementation-notes.md#blockedsubject-preparation-boundary). Live Excel-DNA, Office or Excel Online in Edge, and browser WASM are NOT_RUN for this review. Mac is UNOBSERVED. The screenshots show earlier Windows output.
+The Friedman test compares treatment ranks within complete subjects or blocks. In the Office development task pane, validate the input, run the analysis and inspect it before writing.
 
 **Includes:** Friedman test (T1 chi-square, T2 Iman–Davenport F), Mean Rank and Sum Rank table, Conover and Dunn comparisons, separate classical Nemenyi critical difference and all-pairs table, optional CD diagram and mean-rank plot, Descriptive stats (optional), Box and Whiskers plot (optional).
 **Purpose:** Nonparametric repeated-measures alternative to one-way repeated-measures ANOVA.
@@ -28,9 +28,7 @@ The dataset contains some missing values; the Friedman test uses **complete bloc
 
 ## Screenshots
 
-These native screenshots predate Sum Rank, Nemenyi and the two 04A.52 plot
-options. The portable schematics below show the new geometry; they are not
-native Excel screenshots.
+The screenshots show the main Windows dialog. The later illustrations show how to read the critical-difference and mean-rank plots.
 
 ### Input
 ![](../assets/images/021friedman/021friedman_input.png)
@@ -90,7 +88,7 @@ On the **visits** example, select **Baseline**, **Week 4** and **Week 8** in tha
 | Baseline − Week 8 Nemenyi adjusted p | .14553487 |
 | Nemenyi critical difference at alpha .05 | 1.353136 |
 
-The **friedman-f** example has three tie-containing blocks with rank sums 4.5, 6 and 7.5. Its T1 is 3 with p=.22313016. The Iman–Davenport calculation gives T2=2 and p=.25 with df (2, 4), matching the reviewed Debug calculation and worksheet functions. Earlier code gave a huge finite placeholder because T1 equaled the block count. The **concordant** example reaches the informative maximum. The reviewed Windows report displays **Limit: +Infinity** with a limiting F p-value of zero. In **all-tied**, the ranks remain defined and neither omnibus probability is defined. The scripts print these cases separately.
+The **friedman-f** example has three tie-containing blocks with rank sums 4.5, 6 and 7.5. Its T1 is 3 with p=.22313016. The Iman–Davenport calculation gives T2=2 and p=.25 with df (2, 4), in the worked calculation. The **concordant** example reaches the informative maximum. The Windows report displays **Limit: +Infinity** with a limiting F p-value of zero. In **all-tied**, the ranks remain defined and neither omnibus probability is defined. The worksheet p-value function returns `#NUM!` for an unavailable approximation. The scripts print these cases separately.
 
 | Additional scenario | T1 | Chi-square p | Baseline − Week 8 Dunn adjusted p |
 |---|---:|---:|---:|
@@ -244,10 +242,7 @@ apply a correction (Bonferroni/Holm/FDR) to the p-values.
 
 ### Classical Friedman–Nemenyi all-pairs inference
 
-The **04A.51 development source (unreleased)** adds a separate summary and
-pairwise table after Conover/Dunn, using the global alpha setting without a new
-dialog option. It compares every unordered pair, retaining original treatment
-order. Ordinals distinguish treatments with identical labels.
+The report includes a separate Nemenyi summary and all-pairs table after Conover and Dunn, using the global alpha setting. Original treatment order is retained. Ordinals distinguish identical labels.
 
 This asymptotic procedure assumes independent matched blocks, complete
 unreplicated observations for all treatments, and ordinal/numeric responses.
@@ -372,14 +367,9 @@ bounded software evidence, not a claim of exact inference or release validation.
 ### Descriptive statistics and plot (optional)
 If enabled, the add-in outputs descriptive statistics per group and a box-and-whiskers plot.
 
-### Critical-difference diagram and mean-rank plot (04A.52)
+### Critical-difference diagram and mean-rank plot
 
-The post-acceptance **04A.52 visual follow-up** replaces the original appearance
-with a publication-style figure: white background, left-aligned treatment labels,
-filled dark points, lighter gridlines, clearer type sizes and a prominent
-**Critical Difference** reference. It adds no theme selector or scientific method.
-The SVG illustrations below are regenerated portable schematics, not native
-Excel screenshots. Native rendering/navigation remain **NOT_RUN**.
+The publication-style plots place treatment labels beside filled points, with a prominent **Critical Difference** reference. The illustrations are schematics of the plotted quantities, not native Excel screenshots.
 
 The Friedman **Options** tab has two independent, initially unchecked controls, **Critical-difference diagram** and **Mean-rank plot**. Either or both can be selected independently of descriptive statistics and box plot. The Windows report includes the Nemenyi tables regardless of these display choices. Office has a separate Nemenyi report choice. Office writes optional plots as worksheet images and stacks them in one lane. Choose **Auto**, **Right** or **Below** under **Chart placement**.
 
@@ -444,10 +434,7 @@ The mixed-tie example gives **AB, BC, CD** at .05 and **ABC, CD** at .01;
 the A–C decision changes with alpha while its adjusted p remains
 0.022956481312534898.
 
-Those CD numbers are the independent reference values from 04A.51. The
-current managed result stores 1.3539986302866507 and 1.6408270029318968
-respectively; this small existing numerical difference is retained. Geometry
-uses those exact stored table values, not the rounded/reference numbers here.
+The add-in reports 1.3539986302866507 and 1.6408270029318968 in these two cases. The plots use the same unrounded values as the tables.
 
 The [five-treatment, eight-block example](../assets/data/021friedman/friedman-cd-five.csv)
 has ascending ranks [1,2,3,4,5] in each block. At .05 its CD is between 2 and
@@ -505,31 +492,9 @@ if (requireNamespace("PMCMRplus", quietly = TRUE)) {
 - If you do not drop incomplete blocks, R’s `friedman.test()` will error or behave differently; the add-in uses **complete cases**.
 
 ## Notes and limitations
-- **04A.51 development source:** Core's immutable `Friedman.Nemenyi(alpha)`
-  consumes the last successfully computed rank snapshot. Common's explicit
-  `CreateWithNemenyi` route supplies the managed Windows GUI's appended report.
-  The legacy `Create` route, Conover/Dunn tables and all existing UDF exports/spills
-  retain their contracts. 04A.51 added no worksheet function or dialog control;
-  04A.52 adds only the two Friedman display controls described above.
-- **04A.50 development source (unreleased):** portable Core (`netstandard2.0`)
-  exposes copy-safe `Friedman.SumRanks`; shared Common reporting supplies the
-  managed Windows (`net48`) output by default, without a new option.
-  The existing Core `MeanRanks` storage is private; the Mean Rank report remains
-  its public reporting surface. Direct Core callers must supply already-admitted
-  complete finite blocks. SumRanks is unavailable before computation, after a
-  failed computation, or for empty/nonfinite matrices.
-- `BESH.NP.FRIEDMAN_STAT`, `BESH.NP.FRIEDMAN_P` and the Conover/Dunn-only
-  `BESH.NP.FRIEDMAN_MCP` spills keep their existing contracts. No new export or
-  worksheet export is added by the plot enhancement.
-- Managed implementation and tests do not establish released Mac/Excel Online
-  availability. Native Excel/COM/UIA/RefEdit, screenshots, manual Help navigation,
-  browser/WASM and Release checks are **NOT_RUN** for this batch. The screenshots
-  above predate Sum Rank, Nemenyi and plot controls; the worked tables and
-  portable schematics document the additions. Portable Core/Common geometry
-  and managed Windows rendering are implemented; native chart behavior and
-  manual navigation remain untested, not Mac/Online availability claims.
-- Friedman assumes a complete block design. If you have missing values within blocks, consider **Skillings–Mack**.
-- Like all rank-based methods, the test is most interpretable when the group distributions have similar shapes.
+- Friedman assumes a complete block design. For incomplete blocks, consider [Skillings–Mack](skillings-mack-test.md).
+- Similar response-distribution shapes across conditions help when interpreting the differences as location changes.
+- `BESH.NP.FRIEDMAN_MCP` returns Conover and Dunn comparisons. Use the Windows analysis report or the Office Nemenyi option for the separate Nemenyi results. See the [nonparametric worksheet reference](../udf/nonparametric.md).
 
 ## References
 
