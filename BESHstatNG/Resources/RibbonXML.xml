@@ -60,7 +60,7 @@
 							<button id="btm6_1KM" label="Kaplan-Meier Plot" onAction='OnbtmKMPressed' imageMso='ConnectorRightAngle' />
 							<button id="btm6_2Logrank" label="Logrank Test" onAction='OnbtmLogrankPressed' imageMso='ChartTypeLineInsertGallery' />
 							<button id="btm6_3Cox" label="Cox Regression" onAction='OnbtmCoxPressed' imageMso='ChartTypeXYScatterInsertGallery' />
-							<button id="btm6_4AalenJohansen" label="Aalen–Johansen" onAction="OnbtmAalenJohansenPressed" imageMso="TableInsert" />
+							<button id="btm6_4AalenJohansen" label="Aalen–Johansen" onAction="OnbtmAalenJohansenPressed" imageMso="ChartTypeLineInsertDialog" />
 							<button id="btm6_5FineGray" label="Fine–Gray Regression" onAction="OnbtmFineGrayPressed" imageMso="TableInsert" />
 						</menu>
 						<menu id='subMenu_Regression' label='Regression' >
