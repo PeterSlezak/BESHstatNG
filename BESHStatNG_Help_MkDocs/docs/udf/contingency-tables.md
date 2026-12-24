@@ -335,13 +335,8 @@ The Woolf interval retains its separate log-normal definition.
 
 Conditional mid-p endpoints invert fixed-margin noncentral hypergeometric
 mid-p tails. This method does not guarantee uniform nominal conditional
-coverage. The supplemental solver resolves representable endpoint brackets
-rather than stopping at a coarse log-odds width. Original score-method
-characterization and over-limit nonpasses remain historical evidence;
-they are not same-method mid-p reference values or newly executed failures.
-All original endpoint-budget and characterization nonpasses remain.
-They remain historical records, not blanket current failures or same-method
-reference values for the corrected implementation.
+coverage. When comparing endpoints with other software, match the conditional mid-p
+definition and check the reported support and work limits.
 
 Each cell must be a finite nonnegative integer at most `Int32.MaxValue`.
 Margins use checked wider integer arithmetic. Conditional support is limited

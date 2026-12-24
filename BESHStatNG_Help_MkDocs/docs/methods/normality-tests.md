@@ -269,7 +269,7 @@ Whole-column dialog inputs use the selected workbook/sheet and existing bounded 
    - **Box and Whiskers Plot**
 6. Click **Compute**.
 
-With **Include KS** selected, all three destinations use the same selected input and existing statistical options. **New Worksheet** creates the result sheet in the workbook captured by the data field, even if another workbook is active later. **New Workbook** creates its destination only during the guarded output stage. In both modes the disabled Output Range field is ignored, including blank text, a previous `J:J` entry or a stale former output owner. The captured input workbook must still be valid. **Output Range** instead validates its selected workbook, worksheet and bounded address: `J2` or an existing supported bounded rectangle is valid, while `J:J`, invalid text or a closed/stale owner is rejected before output. Changing destination mode starts a fresh target capture; it does not reuse a previous destination. These same destination rules apply to the shared automatic Mann–Whitney, selected homogeneity Cochran C and Grubbs chart paths. Their statistical and chart behavior is unchanged.
+With **Include KS** selected, all three destinations use the chosen data and statistical options. **New Worksheet** adds a sheet to the workbook containing the selected data, even if you activate another workbook before running. **New Workbook** opens a separate report workbook. Both ignore the disabled **Output Range** field. Keep the input workbook open. If you choose **Output Range**, select an open workbook and worksheet and a starting cell such as `J2` or a supported bounded rectangle. A full column such as `J:J`, an invalid address or a closed workbook prevents output. After changing destination mode, check the selected location before writing. These rules also apply to the automatic Mann–Whitney, Cochran C and Grubbs charts.
 
 ---
 
@@ -336,20 +336,20 @@ Download the example dataset used here: [001Normality.csv](../assets/data/001nor
 - [Home](../index.md)
 
 
-## Fully specified one-sample Kolmogorov–Smirnov (04A.62)
+## Fully specified one-sample Kolmogorov–Smirnov
 
-The portable Core/Common fixed-null API compares an empirical CDF with a fully specified **continuous** CDF, independently of sample fitting. Fixed normal parameters and fixed continuous-uniform bounds are supported; a general evaluator must attest immutable continuous-null identity/provenance. Finite monotone evaluations at observation points do not certify an arbitrary function as a distribution. No Windows executable formulas, new UDF or two-sample/discrete KS are added. Normality GUI integration is the separate 04A.63 milestone.
+A fixed-null KS test compares the empirical CDF with a fully specified continuous CDF. In the Normality Tests dialog, enter a known normal mean and SD for a fixed normal comparison. The supplemental uniform example illustrates the same statistic for a fixed uniform reference.
 
-For sorted observations, D+ is max(i/N − F0(xi)), D− is max(F0(xi) − (i−1)/N), and D=max(D+,D−). D− is a nonnegative magnitude; **N is sample size, not degrees of freedom**. Exact ties retain the genuine statistic/witness geometry and now request an explicitly qualified approximate continuous-reference p and nominal decision under the owner-elected tie policy below. First/last ranks of tied blocks supply left/right ECDF limits. Ordinals refer to admitted observations, never invented worksheet rows. Parameters supplied from a sample fit must not be passed to this calibration.
+For sorted observations, D+ is max(i/N − F0(xi)), D− is max(F0(xi) − (i−1)/N), and D=max(D+,D−). D− is a nonnegative magnitude; **N is sample size, not degrees of freedom**. Exact ties retain the genuine statistic/witness geometry and now request an explicitly qualified approximate continuous-reference p and nominal decision under the continuous-reference tie approximation below. First/last ranks of tied blocks supply left/right ECDF limits. Ordinals refer to admitted observations, never invented worksheet rows. Parameters supplied from a sample fit must not be passed to this calibration.
 
 Untied N=1..99 uses the published Durbin/Marsaglia–Tsang–Wang finite-sample two-sided law, with compensated matrix arithmetic and direct disjoint-event tails where D>=0.5. N>=100 uses the limiting law at sqrt(N)D, labelled asymptotic. Underflow/unresolved numerical domains are unavailable, not invented zero probabilities. Stored unrounded p<=alpha rejects; non-rejection does not prove a null. Statistical “exact” does not certify floating-point arithmetic.
 
 Synthetic fixed-uniform examples: [0.1,0.3,0.8] gives D+=11/30, D−=2/15, exact p≈0.6871111111111111; [0.2,0.6] gives D=.4,p=.82; [.25,.75] gives D=.25,p=1. For [.1,.1,.8], D+=17/30, D−=2/15 and the limiting-law approximate p≈.29036608835762256. Fixed normal constants are not failed fits: [7,7,7] against independently specified normal(7,2) has D=.5 and limiting approximate p≈.44130555778619707. These small-N approximations are not exact tied-sample inference.
 
-References: [base R ks.test](https://stat.ethz.ch/R-manual/R-patched/library/stats/html/ks.test.html), [Marsaglia, Tsang & Wang (2003)](https://doi.org/10.18637/jss.v008.i18). Numerical evidence is managed/reference execution only. Native Excel/Mac/Online/WASM execution NOT_RUN; MayRunNative=False. Existing legacy normality scientific diagnostics remain unchanged.
+References: [base R ks.test](https://stat.ethz.ch/R-manual/R-patched/library/stats/html/ks.test.html), [Marsaglia, Tsang & Wang (2003)](https://doi.org/10.18637/jss.v008.i18).
 
 
-## Optional KS normality / fixed normal goodness-of-fit (04A.63)
+## Optional KS normality / fixed normal goodness-of-fit
 
 The Designer-defined **Include KS test** option is **off by default**, only on Normality Tests. With KS off, the original options, tables, types, styles and failure policy are unchanged. Existing screenshots above predate this additional options group.
 
@@ -364,7 +364,7 @@ Both modes use the displayed **effective global/default alpha**. The report give
 
 Fitted calibration requires **5<=N<=10000**, finite observations and a resolvable positive spread. Constants/insufficient samples have explicit diagnostics. Exact repeated observations with nonzero spread retain genuine fitted D/geometry and use the unchanged refitted Monte Carlo distribution, explicitly labelled approximate continuous-reference inference for ties. No rounding model is fitted. KS option/calibration failure in one group does not remove valid legacy reports or other groups. Only opted-in KS requests isolate a legacy group computation exception into an unavailable diagnostic; this does not repair Shapiro/D’Agostino/AD or alter KS-off behavior.
 
-**Constant data:** unavailable Shapiro–Wilk inference is reported explicitly with `NORMALITY_SW_UNAVAILABLE`; no W, p-value or decision is invented. D’Agostino and fitted-normal AD also retain unavailable inference. This applies with KS off, fixed KS and fitted-normal KS, including **Full Descriptive Statistics**. Defined constant summaries and valid other-group results remain. Fixed-null KS against an independently specified valid distribution can remain valid; fitted-normal KS remains unavailable because the fitted SD is zero. Constant normal-plot or Grubbs geometry is not fabricated. Native forms/output retesting remains owner pending.
+**Constant data:** unavailable Shapiro–Wilk inference is marked in the report; no W, p-value or decision is invented. D’Agostino and fitted-normal AD also retain unavailable inference. This applies with KS off, fixed KS and fitted-normal KS, including **Full Descriptive Statistics**. Defined constant summaries and valid other-group results remain. Fixed-null KS against an independently specified valid distribution can remain valid; fitted-normal KS remains unavailable because the fitted SD is zero. Constant normal-plot or Grubbs geometry is not fabricated.
 
 The default is **B=9999**, with an explicit **B=1999 faster preset**. The versioned generator is `KS63-Xorshift32-13-17-5-BoxMuller-1`, default seed **2731263**. No global random state or data-dependent seed selection is used. Count b=#{D_sim>=D_obs}; report **p=(b+1)/(B+1)**, B, b, seed/version and resolution 1/(B+1). No-exceedance p is positive. This is finite Monte Carlo calibration, **not** classical exact KS, a certified Lilliefors approximation, or a claim of SPSS/nortest p equality/capped formatting.
 
@@ -372,14 +372,16 @@ The named **Wilson 95% binomial interval** describes uncertainty in the simulate
 
 One request may consume at most **20,000,000 replicate entries (sum N×B across distinct N/B/seed/version calibrations)**. Identical keys reuse a completed local simulation distribution across groups; there is no global/persistent cache or B×N matrix. The generator may hold one unused Box–Muller spare; the work unit is consumed replicate entries. Memory is bounded by one N-vector and B statistics per completed key (a conservative 32 MB cache bound under the work cap). Unfinished/cancelled calibration is never cached. If a key exceeds the remaining budget, D/fit remain but calibration is unavailable; no faster preset is silently selected. Newly eligible tied groups consume this same budget in admitted order. A tied group may therefore make a later different-size group unavailable where it was previously skipped; same-key tied and untied groups reuse one completed distribution but compare their own D. Priorities and the cap are unchanged.
 
-Managed CLR4.8 timing on the review machine, one serial request: N20/B9999≈0.17s, N195/B9999≈1.33s, N1000/B9999≈7.10s, N4000/B1999≈6.10s. These are measured Core timings, not native/UI latency promises. The GUI remains synchronous, has **no Cancel button**, and adds no DoEvents/background COM. Portable callers can cancel between replicates with the existing token/progress seam.
+Windows runs the calculation to completion and has **no Cancel button**. For larger simulations, allow time for all requested replicates.
 
 Download [synthetic long data](../assets/data/kolmogorov-smirnov/normality-long.csv) or [fixed-uniform data](../assets/data/kolmogorov-smirnov/fixed-uniform.csv). In the contaminated five-value example [-.3,-.2,-.1,0,4], the explicit B1999/seed2731263 run gives D≈.442716292712018, b=1, p=.001; independent R refitting matches the count. Parameters and chart consume the same stored fit, not a second estimate.
 
-References: [R nortest lillie.test](https://search.r-project.org/CRAN/refmans/nortest/html/lillie.test.html) explains why estimated parameters require a distinct calibration; [SciPy goodness_of_fit](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.goodness_of_fit.html) describes refitting/plus-one Monte Carlo. Packages were not installed; actual base R/Python independent evidence is in the private review. Selected KS results now automatically request the 04A.64 ECDF/reference-CDF charts described below (no additional chart checkbox). Native Excel/Mac/Online/WASM NOT_RUN; MayRunNative=False, owner manual retest pending.
+References: [R nortest lillie.test](https://search.r-project.org/CRAN/refmans/nortest/html/lillie.test.html) explains why estimated parameters require a distinct calibration. [SciPy goodness_of_fit](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.goodness_of_fit.html) describes refitting and plus-one Monte Carlo. The Windows chart is requested automatically when the KS result can be plotted.
 
 
-### Exact repeats: qualified continuous-reference approximation (owner correction, 29 November 2026)
+<a id="exact-repeats-qualified-continuous-reference-approximation-owner-correction-29-november-2026"></a>
+
+### Exact repeats and the continuous-reference approximation
 
 An ideal continuous null assigns probability zero to exact repeats. Measured values are often rounded, but BESHStatNG does not infer their measurement grid or fit a rounding/discrete model. The elected approximation keeps **every observation**, exact tie-block endpoints and source identities. It neither deduplicates, jitters nor adjusts N, parameters or D.
 
@@ -388,13 +390,13 @@ An ideal continuous null assigns probability zero to exact repeats. Measured val
 
 The p-value and **nominal** p<=alpha decision refer to an **unrounded continuous reference**, not a validated discrete or rounding correction. The table diagnostic/footnote and chart probability label expose this limitation. MC resolution/Wilson bounds quantify simulation precision, not model validity; near-alpha and tie warnings appear together. Invalid parameters/CDFs, normal-CDF saturation, unresolved tails, work limits and cancellation retain their existing safeguards. Untied numerical results and calibration choices are unchanged.
 
-Download the explicitly [synthetic rounded N=36 example](../assets/data/kolmogorov-smirnov/synthetic-rounded36.csv), unrelated to any owner workbook. Its mean≈.1938888888888889, unbiased SD≈.10382066344774608, D+≈.14319760551916916, D−≈.0828830853902899 and D≈.14319760551916916. Default B=9999/seed2731263 gives **b=557, p=.0558**, resolution .0001 and Wilson95% [.05137837522248087,.06037401667761873]. At alpha=.05 the nominal decision is non-reject; at alpha=.0558 the equality convention rejects and the MC interval straddles alpha. Independent Python regenerated/refit all9999 replicates; base R separately checked observed fits/D and limiting laws. Numerical agreement checks the selected reference computation, not type-I control under rounding. Tied [1,1,2,3,4], B1999 gives b=1194,p=.5975.
+Download the [synthetic rounded N=36 example](../assets/data/kolmogorov-smirnov/synthetic-rounded36.csv). Its mean≈.1938888888888889, unbiased SD≈.10382066344774608, D+≈.14319760551916916, D−≈.0828830853902899 and D≈.14319760551916916. Default B=9999/seed2731263 gives **b=557, p=.0558**, resolution .0001 and Wilson95% [.05137837522248087,.06037401667761873]. At alpha=.05 the nominal decision is non-reject; at alpha=.0558 the equality convention rejects and the MC interval straddles alpha. Independent Python regenerated/refit all9999 replicates; base R separately checked observed fits/D and limiting laws. Numerical agreement checks the selected reference computation, not type-I control under rounding. Tied [1,1,2,3,4], B1999 gives b=1194,p=.5975.
 
 ![Synthetic rounded36 KS spec with qualified probability; portable SVG, not native screenshot](../assets/images/kolmogorov-smirnov/synthetic-rounded36.svg)
 
-The owner reports that the integrated KS chart looks correct. Codex has not executed native Excel; the corrected probability/warning workflow still awaits owner manual retest. No new native, Mac/Online or Office availability is implied.
 
-## Automatic ECDF/reference-CDF and D plot (04A.64)
+
+## Automatic ECDF/reference-CDF and D plot
 
 With KS selected, one chart is automatically requested per group with valid statistic/geometry, in admitted display order. X is the **original measurement**, Y is **probability 0..1**. The right-continuous empirical step retains both endpoints at each distinct observation, with 0 below the first and 1 above the last. The reference line uses the exact stored fixed parameters or observed fitted snapshot, never a second fit. Straight sampled segments (including normal-scale knots and every observation/witness x) avoid spline overshoot; they are a curve illustration, not an additional numerical KS calculation.
 
@@ -411,10 +413,6 @@ These SVGs are generated from actual immutable specs, **not native Excel screens
 ![Fixed-uniform KS ECDF/reference and exact D segments, portable illustration](../assets/images/kolmogorov-smirnov/fixed-uniform.svg)
 
 ![Fitted-normal KS with refitted Monte Carlo p, portable illustration](../assets/images/kolmogorov-smirnov/fitted-normal.svg)
-
-### Owner manual test (not run by Codex)
-
-Load the exact Debug build; compare KS off/on, fixed normal specified vs fitted normal on the same samples, N/D+/D−/D/p/status/parameters, normal/non-normal/ties/constant/insufficient groups, both layouts, whole/bounded input, all three destinations and box/descriptive off/on. For New Worksheet and New Workbook, test a disabled blank output field and a retained invalid/stale entry; neither may trigger output-range validation. New Worksheet must use the captured data workbook rather than a later active sentinel workbook. Active Output Range must still reject `J:J` and accept `J2` or the supported bounded rectangle. Confirm actual ECDF/CDF lines and D labels (bars are not applicable) appear immediately after Compute without clicking the chart. Confirm final placement and legacy tables, and ordinary CDF/ECDF/Normal Plot. The separate owner correction checklist includes the fitted-9999/descriptive/box reproduction and shared-path retries. Native Excel/COM/UIA/RefEdit/browser/WASM/Mac/Online NOT_RUN by Codex, MayRunNative=False; software evidence is not native acceptance.
 
 ## Chart meaning and access
 

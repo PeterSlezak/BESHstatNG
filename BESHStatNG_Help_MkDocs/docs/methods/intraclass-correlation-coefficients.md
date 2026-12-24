@@ -38,7 +38,7 @@ This dataset is from Shrout & Fleiss (1979). Use the **judges** columns as the i
 
 ## Office worksheet workflow
 
-Select a rectangle with subjects in rows and measurement columns in rater order. Use the header setting to identify the rater names. The two-way models use only complete subject rows over the same selected raters. One-way models can retain unequal numbers of replicates across subjects if the within-subject component can be estimated. Validation reports included and excluded subjects. An entirely unobserved selected rater must be removed from the selection.
+Select a rectangle with subjects in rows and measurement columns in rater order. Use the header setting to identify the rater names. The two-way models use only complete subject rows over the same selected raters. One-way models can retain unequal numbers of replicates across subjects if the within-subject component can be estimated. Validation reports included and excluded subjects. Remove any selected rater with no measurements.
 
 The initial model is ICC(1,1), with repeatability and SEM selected. Choose the form that matches how individual or average measurements will be used. The confidence level follows the active alpha unless you override it for ICC. Validate, run and inspect the prepared tables before confirming the worksheet write.
 

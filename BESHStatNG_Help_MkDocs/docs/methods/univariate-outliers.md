@@ -236,9 +236,9 @@ Download the example dataset used here: [002univariate_outliers.csv](../assets/d
 - [Home](../index.md)
 
 
-## Corrected first observation and automatic Grubbs plot (04A.65, development source)
+## Grubbs calculation and automatic plot
 
-The owner-authorized correction includes **every admitted observation**, including zero-based index0, in G=max(abs(x-mean)/sampleSD). Previously the initializer and scan began at index1, so the first observation never competed even though mean/SD used the full sample. G and a directly consequent conclusion can therefore change, including `BESH.ASM.GRUBBS`; formula signatures, table shape, sample SD, t-derived Gcrit, alpha and strict G>Gcrit remain unchanged. If index0 does not increase G, the previous G/Gcrit/conclusion are preserved exactly. No new p-value, iterative removal or Rosner change.
+Grubbs’ statistic `G = max(abs(x − mean) / sample SD)` uses every included observation. The report flags a unique outlier only when the maximum is uniquely attained and meets the strict `G>Gcrit` rule. Check the observation and its source row before treating it as an outlier. The worksheet function `BESH.ASM.GRUBBS` uses the same full sample.
 
 At alpha=.05, [10,12,11,13,50] and [50,10,12,11,13] now both give G≈1.785094858736063 and Gcrit≈1.715037312343364, rejecting the unique50 at its actual admitted position. Previously high-first gave G≈.533210152609473. [-50,10,12,11,13] changes from G≈.501337790625073 to≈1.787378210054608 and flags the unique minimum. [4,0,1,1,2] increases G to≈1.58251313614989 while still not rejecting. Download the [synthetic wide examples](../assets/data/outlier-plots/grubbs-wide.csv) or [long examples](../assets/data/outlier-plots/grubbs-long.csv). Existing screenshots predate this chart.
 
@@ -246,7 +246,7 @@ Selecting existing **Grubbs** automatically requests one eligible chart per admi
 
 The corrected statistic, original report, UDF and plot use the same stored result; no chart recomputation. Acquisition preserves original admitted order and missing-row identities before descriptive/box mutations. Where the same validated acquisition supplies a physical range, original row/column and captured workbook/sheet context are retained; otherwise the label explicitly uses admitted ordinal only. No extra worksheet read, deduplication or value-based row matching. Constant/nonfinite/unrepresentable geometry is chart-only unavailable while legacy numerical/error policy is retained. Constant descriptive supplements now retain defined summaries with unavailable standardized moments/SW inference, preserving other groups; this does not create constant Grubbs inference or geometry.
 
-After destination preflight/overwrite consent/current-lease checks, owned charts are created **before** report/AutoFit/optional box, then those same identities are moved below actual extents with24-point spacing and original dimensions restored if changed. Decline creates/writes nothing. Chart-only partial faults preserve valid tables/other charts; report/box/retirement faults clean only provisional owned objects, with cleanup failure reported truthfully. Windows Rosner and None use their report-first output route. Native Excel/COM/UIA/RefEdit/F5 and browser/WASM/Mac/Online NOT_RUN by Codex, MayRunNative=False; managed records are not pixels. Owner manual retest pending.
+The plot accompanies the Windows Grubbs report. If only a chart fails, read the reported decision and the admitted observation labels in the tables.
 
 ## Chart meaning and access
 

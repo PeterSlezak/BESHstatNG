@@ -15,11 +15,11 @@ This tool analyzes a contingency table where each cell contains a **count** (fre
 - when categories are **ordered**, report **ordinal association** measures (tau-b, tau-c, gamma, Somers’ D),
 - for **2×K** tables with ordered columns, optionally run the **Cochran–Armitage** test for linear trend and a test for **departure from linear trend**.
 
-## Office review candidate
+## Office development task pane
 
 Choose **Worksheet counts** for a rectangular frequency table. State whether the first row contains column labels or the first column contains row labels. Keep precomputed totals outside the range. Choose **Categorical pairs** when each worksheet row contributes one observation. Select distinct column positions for table rows and columns. The first admitted appearance of each typed level determines its order. Validation previews that order and the actual contributing rows. Select the incomplete-pair skip policy explicitly when both fields cannot be observed. A skipped row contributes neither half of the pair.
 
-The candidate starts in count mode with no header row, no row labels and inherited alpha. Pearson uses effective nonempty margins. The optional Fisher–Freeman–Halton test includes probability ties and reports the observed mass separately from the ordering tolerance. If the exact network cannot evaluate the table, its output is marked unavailable. An estimable ordinal coefficient remains visible when its standard error is zero or undefined. Its test and interval require a positive, finite standard error.
+The form starts in count mode with no header row, no row labels and inherited alpha. Pearson uses effective nonempty margins. The optional Fisher–Freeman–Halton test includes probability ties and reports the observed mass separately from the ordering tolerance. If the exact network cannot evaluate the table, its output is marked unavailable. An estimable ordinal coefficient remains visible when its standard error is zero or undefined. Its test and interval require a positive, finite standard error.
 
 Inspect the planned output before confirming Write. Selecting ordinal association requests up to four images for tau-b, tau-c, gamma and Somers' D, in report order. They share a linear scale that spans at least −1 to 1 and includes the untruncated eligible endpoints. Each image marks zero as the null. If an interval is unavailable, its table row remains available for inspection. Changing the selected source, options or destination invalidates earlier consent.
 
@@ -569,7 +569,7 @@ Expected differences vs. R:
 
 ---
 
-## Automatic ordinal-association CI plots (development source)
+## Automatic ordinal-association CI plots
 
 When **Ordinal Association** is selected, four separate horizontal confidence-interval
 plots are automatically requested in the existing report order: **Kendall's tau-b**,
@@ -624,10 +624,7 @@ clean only provisional owned charts, preserving user charts. Chart-only creation
 placement failure preserves valid tables and other plots. No chart activation, Select
 Data interaction, redraw retry, or extra refresh is introduced.
 
-These software contracts and managed command recordings do not prove native pixels.
-Native Excel rendering is **NOT_RUN by Codex**, pending owner manual retest; no Mac,
-Online, or other Office capability is promoted. The screenshots above predate these
-automatic interval plots.
+Use Excel for Windows for editable ordinal-association charts. Follow the table for exact estimates and intervals.
 
 ![Portable illustration from the tested stored Gamma spec; not an Excel screenshot](../assets/plots/ordinal-gamma-untruncated.svg)
 
@@ -668,4 +665,4 @@ orientation is retained rather than inferred from a plot label.
 
 ## Chart meaning and access
 
-Ordinal-association intervals use the stored Kendall tau-b/tau-c, Gamma and columns-dependent Somers D direction on a linear axis with no-effect reference 0. Wald endpoints outside [−1,1] remain visible. Missing intervals remain unavailable rather than becoming zero. New Worksheet/New Workbook ignore the disabled output range and retain the captured owner. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).
+Ordinal-association intervals use the stored Kendall tau-b/tau-c, Gamma and columns-dependent Somers D direction on a linear axis with no-effect reference 0. Wald endpoints outside [−1,1] remain visible. Missing intervals remain unavailable rather than becoming zero. **New Worksheet** adds a sheet to the workbook containing the selected data. **New Workbook** opens a separate report workbook. Both ignore the disabled **Output Range** field. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

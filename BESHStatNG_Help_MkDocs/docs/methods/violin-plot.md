@@ -5,12 +5,10 @@
 
 ---
 
-!!! note "Connecting-line controls and screenshots"
-    **Connect means**, **Connect minima** and **Connect maxima** are implemented
-    Windows controls. Each starts cleared and can be selected independently in either
-    input layout. Existing screenshots predate these controls. Native Excel appearance,
-    current screenshots and manual Help navigation remain owner checks. Managed
-    contract checks do not provide a released Mac, Excel Online or Office.js user interface.
+<a id="connecting-line-controls-and-screenshots"></a>
+
+!!! note "Connecting lines in Excel for Windows"
+    **Connect means**, **Connect minima** and **Connect maxima** start cleared and can be selected independently in either input layout. Use the Windows dialog for these controls and editable charts. The Office development pane does not offer the connecting-line controls.
 
 ## Overview
 
@@ -354,13 +352,13 @@ Select the corresponding continuous numeric column. The selected rows must align
 
 Select this option for wide-format data where each worksheet column represents one group.
 
-The **Group ID** selector is disabled and the second RefEdit becomes **Data columns**. Select the set of columns to compare. The first selected text row, when present, supplies the group labels.
+The **Group ID** selector is disabled and the second range field becomes **Data columns**. Select the set of columns to compare. The first selected text row, when present, supplies the group labels.
 
 ### Output Range
 
 Creates the chart on the worksheet containing the selected output cell. The chart's upper-left corner is anchored at the first cell of the selected output range.
 
-The output RefEdit is available only when **Output Range** is selected.
+The output range field is available only when **Output Range** is selected.
 
 ### New Worksheet
 
@@ -651,9 +649,7 @@ nonsorted display order is **Z, A, M** and sample sizes are unequal.
 
 Blank cells in the wide CSV are missing observations, not zeroes. Removing all
 values from the A column omits A; Z and M then connect at the displayed centres
-1 and 2. Keeping only Z leaves one violin and no connecting line. No native
-screenshot of this example is claimed; native rendering/navigation checks are
-**NOT_RUN**.
+1 and 2. Keeping only Z leaves one violin and no connecting line. The illustration shows the connection lines for those group summaries.
 
 ---
 
@@ -1034,7 +1030,7 @@ When **Group by Column** is selected and the first selected cell is numeric, BES
 
 For A1=Group A, A2:A4=1,2,3 and B1=Group B, B2:B6=10,20,30,40,50, Group by Column with A:B retains group sizes 3 and 5. Text in the first selected row remains the group label, including numeric-looking text. Group by ID keeps ID/value rows aligned; it does not independently compact them.
 
-See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs).
 
 ## Chart meaning and access
 

@@ -35,12 +35,12 @@ class MannWhitneyCochranHelpTests(unittest.TestCase):
             self.assertEqual(str(alpha==.05).lower(),points[5].attrib['data-flagged'])
     def test_live_option_and_statistical_wording(self):
         mw=(DOCS/'methods/mann-whitney-test.md').read_text(encoding='utf-8');c=(DOCS/'methods/homogeneity-of-variance.md').read_text(encoding='utf-8')
-        for word in ['Comparative histogram vertical','automatically','no histogram checkbox','within-group percentages','original admitted measurements','Freedman–Diaconis','NOT_RUN','MayRunNative=False','no user Cancel button']:self.assertIn(word,mw)
-        for word in ['equal-replication','conservative upper bound','Overall sample variance','Ccrit × sum','off by default','NOT_RUN','0.00003942464646464646']:self.assertIn(word,c)
+        for word in ['Comparative histogram vertical','automatically','no histogram checkbox','within-group percentages','original admitted measurements','Freedman–Diaconis','Chart availability','no user Cancel button']:self.assertIn(word,mw)
+        for word in ['equal-replication','conservative upper bound','Overall sample variance','Ccrit × sum','off by default','A plotting warning','0.00003942464646464646']:self.assertIn(word,c)
         self.assertNotIn('Cochran bar chart',c)
     def test_scope_does_not_claim_native_success_or_reopen_renderer(self):
         text=(DOCS/'methods/mann-whitney-test.md').read_text(encoding='utf-8')
-        for word in ['owner retest','constant and zero-IQR','24-point','not pooled ranks','rank-specific category/label limit']:
+        for word in ['Chart availability','zero interquartile range','not pooled ranks']:
             self.assertIn(word,text)
         self.assertNotIn('mann-whitney-rank59.svg',text)
         self.assertNotIn('BESHSTAT_CATEGORICAL_TRACE',text)
@@ -60,6 +60,6 @@ class MannWhitneyCochranHelpTests(unittest.TestCase):
         for eager in ['GetResultWriter', 'ExecuteMannWhitneyChartFirst', '.ChartObjects']:
             self.assertNotIn(eager,run)
         doc=(DOCS/'methods/mann-whitney-test.md').read_text(encoding='utf-8')
-        for word in ['195 observations in each group','before creating a destination','owner-selected v8','MayRunNative=False']:
+        for word in ['The histogram can appear blank in Excel, even for large samples.','before creating a destination','bin preparation unavailable']:
             self.assertIn(word,doc)
 if __name__=='__main__':unittest.main()

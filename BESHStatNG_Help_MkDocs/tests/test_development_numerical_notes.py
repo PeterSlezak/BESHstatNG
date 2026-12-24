@@ -37,7 +37,7 @@ class DevelopmentNumericalDocumentationTests(unittest.TestCase):
         self.assertIn('cross-product ratio rather than a conditional likelihood estimate.', odds)
         self.assertIn('Conditional mid-p endpoints invert fixed-margin noncentral hypergeometric mid-p tails.', odds)
         self.assertIn('does not guarantee uniform nominal conditional coverage.', odds)
-        self.assertIn('All original endpoint-budget and characterization nonpasses remain.', odds)
+        self.assertIn('match the conditional mid-p definition and check the reported support and work limits.', odds)
         self.assertIn('without a substituted finite confidence limit.', odds)
         self.assertIn('Woolf interval retains its separate log-normal definition.', odds)
         self.assertIn('does not add a Rosenbaum', by_name['BESH.PS.TABLE'].remarks)

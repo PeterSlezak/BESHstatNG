@@ -22,9 +22,9 @@ BESHStatNG reports:
 - the **Mantel–Haenszel chi-square** statistic (df = 1) and two-sided p-value
 - the **pooled odds ratio** and its confidence interval at the selected level
 
-## Office review candidate
+## Office development task pane
 
-Select two numeric columns with two consecutive rows for each stratum. Keep headers, labels and totals outside this range. Every stratum must use the same displayed order, first row `[a,b]` and second row `[c,d]`. The candidate preserves each stratum number and original worksheet row in its preview and analyzed-count table. A blank cell, incomplete row pair or invalid count prevents validation. A zero is an observed count.
+Select two numeric columns with two consecutive rows for each stratum. Keep headers, labels and totals outside this range. Every stratum must use the same displayed order, first row `[a,b]` and second row `[c,d]`. The preview preserves each stratum number and original worksheet row in its preview and analyzed-count table. A blank cell, incomplete row pair or invalid count prevents validation. A zero is an observed count.
 
 A stratum with an empty original row or column margin is excluded from all pooled contributions. The dialog and task pane retain its counts, worksheet position and exclusion reason. If none are informative, pooled inference is unavailable. An eligible stratum with a zero cell keeps the established +0.5 adjustment to all four cells. The separate combined-score correction clips the absolute score at the half-unit boundary.
 
@@ -162,7 +162,7 @@ c_k \leftarrow c_k + 0.5,\;
 d_k \leftarrow d_k + 0.5.
 \]
 
-The adjustment avoids some undefined ratios in sparse strata and changes the contributions used for the test as well as the pooled estimate. An original zero margin provides no association information for the Office review candidate.
+The adjustment avoids some undefined ratios in sparse strata and changes the contributions used for the test as well as the pooled estimate. An original zero margin provides no association information for the Office development task pane.
 
 ### 2) Mantel–Haenszel chi-square test
 
@@ -195,7 +195,7 @@ and reports the (continuity-corrected) MH statistic:
 \frac{\left[\max\{0,|S| - 0.5\}\right]^2}{V},\qquad V>0.
 \]
 
-The development source approved on 22 November 2026 deliberately clips before squaring.
+The calculation clips the adjusted absolute score to zero before squaring.
 Thus S=0 and 0<|S|<0.5 give a zero statistic and p=1 when V>0. This is independent
 of the separate zero-cell +0.5 adjustment. Undefined denominators remain unavailable.
 The existing 1-CDF p-value calculation can still lose very small representable tails;

@@ -80,8 +80,9 @@ class ViolinConnectionsDocumentationTests(unittest.TestCase):
             self.assertIn(f'| Connect {role.lower()} | Cleared |', help_text)
             self.assertIn(f'Connect {role.lower()}', metadata)
         self.assertIn('no connecting line', help_text)
-        self.assertIn('NOT_RUN', help_text)
-        self.assertIn('released Mac, Excel Online or Office.js', help_text)
+        self.assertIn('one violin and no connecting line', ' '.join(help_text.split()))
+        self.assertIn('Use the Windows dialog for these controls and editable charts.', help_text)
+        self.assertIn('The Office development pane does not offer the connecting-line controls.', help_text)
         self.assertEqual(8, sum(line.startswith(('| Cleared | Cleared |', '| Cleared | Selected |',
                                                '| Selected | Cleared |', '| Selected | Selected |'))
                                 for line in help_text.splitlines()))

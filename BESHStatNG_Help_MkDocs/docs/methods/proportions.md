@@ -30,9 +30,9 @@ For **Two Independent**, BESHStatNG now supports three hypothesis types:
 - **Noninferiority** — test whether the experimental/test proportion is not worse than the control/reference proportion by more than a user-specified margin
 - **Equivalence** — TOST-style equivalence test using a symmetric margin around zero on the difference scale
 
-## Office review candidate
+## Office development task pane
 
-The candidate starts in **Single** mode with 10 observations and 10 responders and inherits the default alpha. Enter a positive integer denominator and a responder count from zero through that denominator. For independent groups, provide a separate denominator and responder count for each group. For matched pairs, enter total pairs, first-only responders, second-only responders and responders in both conditions. Validation rejects contradictory counts and previews the admitted values.
+The form starts in **Single** mode with 10 observations and 10 responders and inherits the default alpha. Enter a positive integer denominator and a responder count from zero through that denominator. For independent groups, provide a separate denominator and responder count for each group. For matched pairs, enter total pairs, first-only responders, second-only responders and responders in both conditions. Validation rejects contradictory counts and previews the admitted values.
 
 Single mode reports the Wilson interval and the two-sided exact binomial p-value against the fixed null .5. The calculation sums the symmetric binomial tail directly and supports the native dialog's count range through 10,000,000.
 

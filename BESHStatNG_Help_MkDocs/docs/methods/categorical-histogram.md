@@ -378,13 +378,13 @@ Negative, zero, and positive finite values are valid. The numeric range does not
 
 Select this option for wide-format data where each worksheet column represents one group.
 
-The **Group ID** selector is disabled and the second RefEdit becomes **Data columns**. Select the worksheet columns to compare. Missing values are handled independently within the columns, and a text value in the first selected row is used as the group label when present.
+The **Group ID** selector is disabled and the second range field becomes **Data columns**. Select the worksheet columns to compare. Missing values are handled independently within the columns, and a text value in the first selected row is used as the group label when present.
 
 ### Output Range
 
 Creates the chart on the worksheet containing the selected output cell. The upper-left corner of the chart is anchored at the selected output position.
 
-The output RefEdit is enabled only when **Output Range** is selected.
+The output range field is enabled only when **Output Range** is selected.
 
 ### New Worksheet
 
@@ -943,9 +943,9 @@ Use the Group and Value columns of the [eight-value example](../assets/data/raw-
 | Comparative horizontal |100*count/n_group; example25%; the existing renderer mirrors group1 left |
 | Comparative vertical | same positive within-group percentages; existing renderer mirrors group2 below |
 
-All five selections continue through the existing CategoricalHistogramExcel.AddChart path and retain palette/gap/overlap/legend options. Sign changes are rendering only; portable counts/densities/percentages stay positive. Density uses the actual raw nominal width even for one bin. Summing raw group counts equals the pooled ordinary raw histogram. There is no new categorical spill UDF. The legacy categorical series-binding commands are preserved as requested; managed numerical/command receipts are not native pixel acceptance.
+For a comparative plot, bars on opposite sides represent the groups. Their counts, percentages and densities are positive quantities. With raw boundaries, use the actual nominal width of the bins for density, including a one-bin plot. Summed group counts agree with the pooled ordinary histogram when the same bin edges are used. If a plot appears incomplete, check the selected groups, bin rule and chart warning against the numerical results.
 
-Raw excessive/collapsed/nonfinite geometry is unavailable with a clear diagnostic. Pretty On retains its prior invalid-data limitations. Native Excel/COM/browser/WASM NOT_RUN by Codex. Owner should retest all five selections, unequal/missing groups, group swaps, both layouts/whole vs bounded input, nondefault output, all four rules and both pretty settings, while preserving the prior automatic MW chart.
+Excessive bin counts, collapsed boundaries and nonfinite geometry can produce a diagnostic. Check the data range and choose a different bin rule or boundary setting.
 
 ## Chart meaning and access
 

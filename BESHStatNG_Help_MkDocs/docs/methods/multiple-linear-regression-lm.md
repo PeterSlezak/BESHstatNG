@@ -513,7 +513,7 @@ car::Anova(fit, type = 3)
 
 Choose the source worksheet and response/predictors in the list boxes. For headers in row 1 and selected numeric data through row 7, internally derived whole columns use the corresponding row-1-to-7 data. Weights/offsets where supported remain attached to their physical observation rows. No typed range control is implied by this example.
 
-See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs).
 
 ### Fitted values, predictions and charts in Office
 

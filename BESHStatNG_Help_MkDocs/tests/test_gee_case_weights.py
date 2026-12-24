@@ -49,11 +49,11 @@ class GeeCaseWeightDocumentationTests(unittest.TestCase):
         self.assertNotIn('intercept', expected)
 
     def test_open_reference_branches_and_host_limits_are_visible(self):
-        for text in ['software-owner review', 'multiple valid roots',
+        for text in ['weighted QIC', 'multiple valid roots',
                      'initial values', 'Rejected before fitting',
-                     'native', 'statsmodels 0.15.0', 'geepack 1.3.13']:
+                     'Office Regression menu', 'statsmodels 0.15.0', 'geepack 1.3.13']:
             self.assertIn(text.lower(), self.guide.lower())
-        self.assertIn('not executable in the current Office task pane', self.guide)
+        self.assertIn('The Office GEE editor accepts an optional case-weight column', self.guide)
         architecture = (ROOT / 'docs/architecture/gee-case-weights.md').read_text('utf-8')
         self.assertIn('0.97275475141243', architecture)
         # D3/D6 prospective solver-contract successor; exact old clause/source retained privately.

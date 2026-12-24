@@ -58,7 +58,7 @@ For a GEE selection with four model columns and a header, an Input limit of 40,0
 
 For a single descriptive column with 250,025 occupied positions and a header, the default Office Input limit leaves 99,999 observations before ordinary exclusions. Save an Input limit of 250,025 and reacquire the original selection to use all 250,024 observations. Changing only Output can give a shorter worksheet extract of the same descriptive statistics.
 
-Office transfers large worker requests and results in bounded fragments. The worker fits one model to the validated cohort. The worksheet writer checks the complete retained extract before the first change. If a method or host reaches a resource limit, reduce optional diagnostics, select a smaller cohort where scientifically appropriate, or lower Output if the failure occurred during publication.
+For large results, try deselecting optional diagnostics or lowering Output if a worksheet write fails. A smaller Input selection changes the analyzed cohort, so use that option only if the resulting sample answers the study question.
 
 ### Paired and independent inputs
 
@@ -70,7 +70,7 @@ For the [Fine–Gray worksheet example](methods/fine-gray.md), set Input to 23, 
 
 The ordinary Windows importer and result writer read the applied settings automatically. Office also applies Input when an analysis requests a worksheet range through its standard workbook adapter. Separate blocks of a Windows report share the remaining Output allowance when the command uses the shared publication operation. A dialog that uses only scalar entries has no worksheet Input positions. Excel-managed worksheet functions keep their existing input and result placement behavior.
 
-For Lin concordance, Deming, Theil–Sen and Nested ANOVA, the Windows dialog prepares the report before creating a new worksheet or workbook. Review the retained values and any drawing notices. For a fit retained by the dialog, changing the destination or Output lets you publish the result again. Select the original data again when the source, Input or analysis settings change. Review of native placement and replay across legacy dialogs is ongoing.
+For Lin concordance, Deming, Theil–Sen and Nested ANOVA, the Windows dialog prepares the report before creating a new worksheet or workbook. Review the retained values and any drawing notices. For a fit retained by the dialog, changing the destination or Output lets you publish the result again. Select the original data again when the source, Input or analysis settings change. Check the destination and available space before writing the report again.
 
 !!! important
     **Default alpha** affects statistical defaults and p-value highlighting. The three p-value presentation controls affect only how p-values are displayed; they do not change the calculated p-values or the significance threshold.

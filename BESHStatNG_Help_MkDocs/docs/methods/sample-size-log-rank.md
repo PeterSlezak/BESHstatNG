@@ -348,9 +348,9 @@ c(D = D, qBar = qBar, nC = nC, nE = nE, N = nC + nE)
 
 ## Range-free scalar preparation
 
-The range-free foundation retains the native two-sided design. Required events and estimated subjects have separate units. HR 0.75, control and experimental event fractions 0.4 and 0.3, and kappa 1 give 380 events and 543 subjects in each arm. The existing owner rounds events, total enrollment and allocation in its original sequence. UDF one-sided options retain their own supported route.
+The two-sided log-rank calculation first rounds the required event count up. It divides that count by the allocation-weighted event proportion and rounds up for the initial total enrollment. It then rounds the experimental arm up using the allocation ratio and rounds the corresponding control count up. If the rounded allocation misses the expected event or information target, it checks larger allocations. For HR 0.75, control and experimental event fractions 0.4 and 0.3, and kappa 1, the result is 380 events and 543 subjects in each arm. The worksheet function also offers a one-sided calculation.
 
-The managed foundation uses the existing numerical owner. Public Office sample-size editors and writing await their method-specific batches. [Shared scalar contracts](../implementation-notes.md#range-free-sample-size-planning).
+In the Office development task pane select the corresponding sample-size analysis, enter the design assumptions and inspect the result before writing.
 
 
 ## Office calculator

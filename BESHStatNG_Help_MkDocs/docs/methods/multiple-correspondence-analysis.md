@@ -1,6 +1,6 @@
 # Multiple Correspondence Analysis
 
-**Windows workflow and availability.** The Windows MCA path accepts categorical/text columns. Selecting the first-row option removes that acquired row before construction of the design/Burt data and retains the remaining original worksheet RowIds. Category text and case are retained. Output remains Data/design matrix, MCA results, correspondence plot, then column contributions for axes 1 and 2. These dialog/chart workflows are not yet available in the Office/Excel Online add-in; portable contract tests do not provide a task-pane command.
+Use categorical or text columns in Excel for Windows. Select the first-row option when the range has headers, and retain the category spelling and case. The new workbook shows the design data, results, correspondence plot and column contributions for axes 1 and 2. The Office development pane does not offer this dialog.
 
 **Includes:** Multiple correspondence analysis (MCA) via indicator/Burt matrix, Contribution plots, Biplot.  
 **Purpose:** Extend correspondence analysis to **multiple categorical variables** (survey-style data) by mapping category levels into a low-dimensional space using the **chi-square** metric.
@@ -310,7 +310,7 @@ fviz_contrib(res, choice = "var", axes = 2)
 
 ## Chart meaning and access
 
-Contribution and coordinate plots retain the prepared category identities and axes. Row/column roles are named and use distinct markers where both are plotted; existing MCA row-point suppression remains. These are descriptive coordinates, not confidence regions. The Windows dialog keeps Data, MCA results and chart sheets in the actual newly created report workbook, with results before Data, even if another workbook becomes active. Renderers consume the exact returned chart identity, and required rendering faults retire only newly owned objects while preserving report tables and unrelated charts. Chart-sheet accessibility remains limited to supported names, titles and labels: the installed interop has no `Chart.AlternativeText` member. Native observations remain owner checks. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).
+Read the axis labels for the displayed dimensions. Use the contribution and coordinate tables in **MCA results** for the exact percentages and positions. The chart legend distinguishes row and column points where both are plotted. If a chart is missing or labels overlap, use the tables in the new report workbook. The coordinates and contribution percentages describe the data. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).
 
 Axis captions show each plotted axis's **individual percent inertia** from the owning Axis Inertia Contribution table, rather than cumulative percent or another axis's percentage. Only views supported by the stored dimensional and point-shape availability, finite coordinates/contributions and finite caption values are drawn. An unavailable view adds an explicit report warning while valid statistical tables and other available charts remain. Missing axes or undefined values are not replaced with zero.
 

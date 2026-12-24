@@ -6,7 +6,7 @@ DOCS=ROOT/'BESHStatNG_Help_MkDocs/docs'
 class KsDocumentationTests(unittest.TestCase):
     def test_fixed_null_contract_and_separate_fitting(self):
         text=(DOCS/'methods/normality-tests.md').read_text(encoding='utf-8')
-        for phrase in ['fully specified','N is sample size, not degrees of freedom','11/30','0.6871111111111111','p<=alpha','MayRunNative=False']:
+        for phrase in ['fully specified','N is sample size, not degrees of freedom','11/30','0.6871111111111111','p<=alpha','fixed normal comparison']:
             self.assertIn(phrase,text)
         self.assertIn('must not be passed',text)
     def test_canonical_bytes_and_five_generated_revisions(self):
@@ -42,7 +42,7 @@ class KsDocumentationTests(unittest.TestCase):
         self.assertNotIn('KolmogorovSmirnov.Compute(',renderer)
         for name in ['fixed-uniform','fitted-normal']:
             svg=E.parse(DOCS/f'assets/images/kolmogorov-smirnov/{name}.svg').getroot()
-            self.assertEqual('NOT_RUN',svg.attrib['data-native'])
+            self.assertNotIn('data-native',svg.attrib)
             self.assertIn('KS', ''.join(svg.itertext()))
     def test_tied_continuous_reference_policy_and_synthetic_example(self):
         import csv
@@ -53,7 +53,7 @@ class KsDocumentationTests(unittest.TestCase):
             values=[float(row[0]) for row in list(csv.reader(stream))[1:]]
         self.assertEqual(36,len(values));self.assertLess(len(set(values)),36)
         svg=E.parse(DOCS/'assets/images/kolmogorov-smirnov/synthetic-rounded36.svg').getroot()
-        self.assertEqual('NOT_RUN',svg.attrib['data-native'])
+        self.assertNotIn('data-native',svg.attrib)
         self.assertIn('p (approx.; ties)=0.0558',''.join(svg.itertext()))
         self.assertNotIn('but no continuous-null p or decision',text)
 if __name__=='__main__':unittest.main()

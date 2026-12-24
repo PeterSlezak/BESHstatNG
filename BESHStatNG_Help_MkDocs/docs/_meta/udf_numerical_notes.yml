@@ -14,7 +14,7 @@ BESH.AGREE.DEMING_FIT:
 
     ### Other agreement worksheet options
 
-    ICC worksheet functions default to ICC21. The native analysis dialog and Office candidate open at ICC(1,1). The Office Passing–Bablok analysis keeps fixed 95% coefficient intervals independently of global settings. Worksheet Passing–Bablok functions retain their documented alpha argument. See the worked [Passing–Bablok](../methods/passing-bablok-regression.md) and [ICC](../methods/intraclass-correlation-coefficients.md) examples for reproducible values and boundary notes.
+    ICC worksheet functions default to ICC21. The Windows dialog and Office task pane open at ICC(1,1). The Office Passing–Bablok analysis keeps fixed 95% coefficient intervals independently of global settings. Worksheet Passing–Bablok functions retain their documented alpha argument. See the worked [Passing–Bablok](../methods/passing-bablok-regression.md) and [ICC](../methods/intraclass-correlation-coefficients.md) examples for reproducible values and boundary notes.
 
     Passing–Bablok coefficient spills retain the finite fit when an interval is unavailable. An unbounded limit is labeled separately from a missing interval. ICC coefficient and repeatability spills retain their existing dimensions and identify unavailable values. The scalar ICC function uses the worksheet numerical error for an undefined coefficient.
 BESH.DIST.PRTRNG:
@@ -93,13 +93,8 @@ BESH.CT.ODDS_RATIO:
 
     Conditional mid-p endpoints invert fixed-margin noncentral hypergeometric
     mid-p tails. This method does not guarantee uniform nominal conditional
-    coverage. The supplemental solver resolves representable endpoint brackets
-    rather than stopping at a coarse log-odds width. Original score-method
-    characterization and over-limit nonpasses remain historical evidence;
-    they are not same-method mid-p reference values or newly executed failures.
-    All original endpoint-budget and characterization nonpasses remain.
-    They remain historical records, not blanket current failures or same-method
-    reference values for the corrected implementation.
+    coverage. When comparing endpoints with other software, match the conditional mid-p
+    definition and check the reported support and work limits.
 
     Each cell must be a finite nonnegative integer at most `Int32.MaxValue`.
     Margins use checked wider integer arithmetic. Conditional support is limited
@@ -342,3 +337,31 @@ BESH.SSIZE.BLANDALTMAN:
     The result is the number of complete pairs of measurements required.
 
     This precision design uses independent complete pairs. Difference SD, target half-width and achieved half-width share the original difference units. The LoA multiplier defines the limits and the Student critical value defines interval confidence. No beta or power applies. The precision comparison takes place before rounding on the measurement scale. A width below the numeric range is marked unavailable while the pair count is retained. The inclusive cap is one million pairs. See the [worked example and Office calculator](../methods/sample-size-bland-altman.md#office-calculator).
+
+BESH.REGR.GLMNB_FIT:
+  remarks: |
+    This function fits the NB2 Negative Binomial regression model
+    `Y_i | x_i ~ NB(μ_i, α)`
+    with
+    `E[Y_i | x_i] = μ_i`
+    and
+    `Var(Y_i | x_i) = μ_i + α μ_i^2`.
+    Under the default log link,
+    `log(μ_i) = β_0 + x_i'β + o_i`,
+    so exponentiated coefficients represent multiplicative effects on the conditional mean count.
+
+    The current bounded estimator admits only the built-in log link, 2..1024 rows, 1..16 parameters and n greater than p.
+    Counts must be integers 0..4096 with total count work at most 65536; offsets/design must be finite,
+    and weights finite nonnegative with positive total. The objective is sum w log full NB2 mass.
+    Significance alpha is strictly between zero and one and is distinct from estimated dispersion alpha.
+    A completed fit returns a handle. Interrupted, cancelled or nonconvergent fits return an error.
+    Coefficient intervals use conditional expected Fisher information with plug-in dispersion and normal quantiles.
+    Joint observed inference is separate; AICc and null-refitted LR inference remain unavailable.
+
+    Internally the model reports overdispersion in the NB2 parameterization `α`, while some software instead reports
+    `θ = 1/α`. Both quantities are made available through the test/diagnostic output returned by `BESH.REGR.GLMNB_TESTS`.
+
+    Rows with invalid values in the response, predictors, offset, or weights are excluded before fitting.
+    If too few valid rows remain, or if the resulting design has no estimable parameters, the function returns an Excel error.
+
+    If `formulaAddressing="absolute"` is used, the `x` argument should be supplied as a direct worksheet range so that absolute worksheet column letters can be resolved.

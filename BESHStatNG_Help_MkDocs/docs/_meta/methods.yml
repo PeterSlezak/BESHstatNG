@@ -512,7 +512,7 @@ methods:
   analysisId: nonparametric.mann-whitney
   title: Mann-Whitney Test
   slug: mann-whitney-test
-  short: "**Includes:** Exact p-values (when available), Normal approximation (ties + continuity correction), Hodges–Lehmann shift estimate (optional).  \nNonparametric alternative to the two-sample t-test for comparing two independent groups. Automatic ordinary comparative histogram (vertical), using Freedman–Diaconis common bins of original admitted measurements after successful Windows GUI output, with no separate checkbox: within-group percentages, first group up and second down. Chart-only unavailability preserves tables; native v6 owner retest pending."
+  short: "**Includes:** Exact p-values (when available), Normal approximation (ties + continuity correction), Hodges–Lehmann shift estimate (optional).  \nNonparametric alternative to the two-sample t-test for comparing two independent groups. Automatic ordinary comparative histogram (vertical), using Freedman–Diaconis common bins of original admitted measurements after successful Windows GUI output, with no separate checkbox: within-group percentages, first group up and second down. Chart-only unavailability preserves tables."
   ribbonIds:
   - btm4_1MannWhiteny
   onActions:
@@ -599,7 +599,7 @@ methods:
 - key: NegativeBinomialRegressionNB2
   title: Negative Binomial Regression (NB2)
   slug: negative-binomial-regression-nb2
-  short: "**Includes:** The checked-in bounded Log-link NB2 fitted-dispersion route, categorical factors and interactions, optional starts/offsets/weights, covariance and residual output.  \nA qualified finite-interior local candidate has explicit input/work limits and unavailable inference fields; see the method page for limitations and the unresolved source/availability disposition. This does not claim a global maximum or finite-sample coverage."
+  short: "**Includes:** Log-link NB2 regression with fitted dispersion, categorical factors and interactions, optional starts/offsets/weights, covariance and residual output.  \nSee the method guide for data limits, numerical convergence and availability of inference."
   ribbonIds:
   - btm7_3GLM_NB2
   onActions:
@@ -613,7 +613,7 @@ methods:
 - key: NormalPlot
   title: Normal Plot
   slug: normal-plot
-  short: "**Includes:** Blom, Rankit or Van der Waerden normal scores with SPSS, OLS or R-style quartile references; optional descriptive statistics. Ordinary Normal Q-Q is on by default and Detrended Q-Q is independently off by default. Detrended Y is the stored signed normal-score deviation from the selected reference, with zero as a descriptive reference, not a confidence band or new inference. Windows source; native layout/accessibility retest remains owner pending."
+  short: "**Includes:** Blom, Rankit or Van der Waerden normal scores with SPSS, OLS or R-style quartile references; optional descriptive statistics. Ordinary Normal Q-Q is on by default and Detrended Q-Q is independently off by default. Detrended Y is the stored signed normal-score deviation from the selected reference, with zero as a descriptive reference, not a confidence band or new inference."
   ribbonIds:
   - btm2_5Normal
   onActions:
@@ -628,7 +628,7 @@ methods:
   analysisId: assumptions.normality-tests
   title: Normality Tests
   slug: normality-tests
-  short: "**Includes:** Shapiro–Wilk/D’Agostino–Pearson and fitted-normal AD Case 3 (n=8–8192), adjusted statistic and approximate upper-tail p for 0 <= z <= 1.159. Larger valid statistics display Beyond the approximate 0.005 critical value with unavailable p, no numeric decision or rigorous p bound; continuous-reference ties qualification is retained even when calibration is unavailable. Default-off KS supports fixed normal or separately refitted normal Monte Carlo (1999/9999), N not df, qualified approximate continuous-reference p with ties, limits/uncertainty. Automatic stored-snapshot ECDF/reference and D-segment charts use chart-first owned placement; no extra chart checkbox. New worksheet uses the captured data workbook; new worksheet/workbook ignore the disabled output range, while explicit output remains strictly validated. Windows software; native owner retest pending."
+  short: "**Includes:** Shapiro–Wilk/D’Agostino–Pearson and fitted-normal AD Case 3 (n=8–8192), adjusted statistic and approximate upper-tail p for 0 <= z <= 1.159. Larger valid statistics display Beyond the approximate 0.005 critical value with unavailable p, no numeric decision or rigorous p bound; continuous-reference ties qualification is retained even when calibration is unavailable. Default-off KS supports fixed normal or separately refitted normal Monte Carlo (1999/9999), N not df, qualified approximate continuous-reference p with ties, limits/uncertainty. Automatic stored-snapshot ECDF/reference and D-segment charts use chart-first owned placement; no extra chart checkbox. New worksheet uses the captured data workbook; new worksheet/workbook ignore the disabled output range, while explicit output remains strictly validated."
   ribbonIds:
   - btm1_1Normaility
   onActions:
@@ -970,7 +970,7 @@ methods:
   analysisId: assumptions.univariate-outliers
   title: Univariate Outliers
   slug: univariate-outliers
-  short: "**Includes:** Grubbs' single-outlier test and Rosner's two-sided generalized ESD for up to ten outliers. The Office development editor writes a row annotation table with original admitted ordinals, available source coordinates and candidate or confirmed status. Grubbs geometry is passive in Office and chart-first in Windows."
+  short: "**Includes:** Grubbs' single-outlier test and Rosner's two-sided generalized ESD for up to ten outliers. The Office development editor writes a row annotation table with original admitted ordinals, available source coordinates and candidate or confirmed status. Excel for Windows can draw the Grubbs plot. The Office task pane supplies the annotation table."
   ribbonIds:
   - btm1_2Outliers
   onActions:
@@ -1059,7 +1059,7 @@ methods:
 - key: ViolinPlot
   title: Violin Plot
   slug: violin-plot
-  short: "**Includes:** Multi-group categorical violin plots, Gaussian kernel-density estimation, Silverman/Scott/manual bandwidths, bandwidth adjustment, configurable density resolution, equal-width/equal-area/sample-size scaling; independent Connect means, Connect minima and Connect maxima lines (all cleared by default, Windows development source)."
+  short: "**Includes:** Multi-group categorical violin plots, Gaussian kernel-density estimation, Silverman/Scott/manual bandwidths, bandwidth adjustment, configurable density resolution, equal-width/equal-area/sample-size scaling; independent Connect means, Connect minima and Connect maxima lines (all cleared by default, Excel for Windows)."
   ribbonIds:
   - btm2_12Violin
   onActions:

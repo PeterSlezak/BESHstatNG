@@ -1,7 +1,7 @@
 # LMM options and output reference
 
 !!! note "Post-estimation availability"
-    The current Windows LMM dialog reports its existing fixed-effect/inference, class, covariance, random-effect and diagnostic outputs. It does not expose the MMRM reference-grid/LS-means editor or a new LMM LS-means report switch. Portable Core post-estimation services do not imply that such controls exist. LMM fitting is not yet available in the Office add-in.
+    The current Windows LMM dialog reports its existing fixed-effect/inference, class, covariance, random-effect and diagnostic outputs. It does not expose the MMRM reference-grid/LS-means editor or a new LMM LS-means report switch. See the [LMM task-pane workflow](../linear-mixed-models-lmm.md#office-task-pane-workflow) for the Office options.
 
 [← Back to LMM overview](../linear-mixed-models-lmm.md)
 

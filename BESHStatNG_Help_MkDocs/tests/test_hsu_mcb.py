@@ -45,7 +45,7 @@ class HsuMcbHelpTests(unittest.TestCase):
                 self.assertEqual(r.attrib['retained'],g.attrib['data-retained'])
     def test_live_help_states_constrained_semantics_automatic_chart_and_limits(self):
         text=(DOCS/'methods/one-way-anova.md').read_text(encoding='utf-8-sig');compact=' '.join(text.replace('**','').split())
-        for term in ('constrained','one-sided','Highest mean is best','Lowest mean is best','best of other means','Every constrained interval contains zero','designated true best','no separate plot checkbox','240 UTF-16','6000','24-point','NOT_RUN','SimultaneousBoundPlot','count ratios through 1:10,000'):
+        for term in ('constrained','one-sided','Highest mean is best','Lowest mean is best','best of other means','Every constrained interval contains zero','designated true best','no separate plot checkbox','240 UTF-16','6000','24-point','standard editable chart is a Windows option','SimultaneousBoundPlot','count ratios through 1:10,000'):
             self.assertIn(term,compact)
         for page in ('data-selection.md','implementation-notes.md','whats-new.md'):
             self.assertIn('Hsu MCB',(DOCS/page).read_text(encoding='utf-8-sig'))

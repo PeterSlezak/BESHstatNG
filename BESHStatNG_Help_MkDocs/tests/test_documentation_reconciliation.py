@@ -42,9 +42,14 @@ class DocumentationReconciliationTests(unittest.TestCase):
 
     def test_native_and_historical_boundaries_remain_explicit(self):
         text = (HELP / 'docs/implementation-status.md').read_text(encoding='utf-8')
+        for phrase in ['desktop Excel for Windows', 'development host',
+                       'Curve standard errors, intervals and bands are unavailable.',
+                       'Baseline and prediction uncertainty are unavailable.']:
+            self.assertIn(phrase, text)
+        history = (audit.ROOT / 'docs/architecture/help-history/implementation-status.md').read_text(encoding='utf-8')
         for phrase in ['report-based conditional review', '205 existing export HelpTopic',
                        'That confirmation is limited to the reported CA scenario.']:
-            self.assertIn(phrase, text)
+            self.assertIn(phrase, history)
         backlog = json.loads(audit.BACKLOG.read_text(encoding='utf-8'))
         self.assertEqual('OWNER_PENDING / NOT_RUN', backlog['native']['remaining'])
         self.assertIn('MayRunNative=False', (audit.ROOT / 'docs/architecture/documentation-reconciliation.md').read_text(encoding='utf-8'))

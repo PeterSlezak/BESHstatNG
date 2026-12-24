@@ -1,7 +1,7 @@
 # MMRM LS-means, contrasts, and estimands
 
 !!! note "Current dialog scope"
-    These controls belong to the Windows Excel-DNA MMRM dialog. MMRM fitting is not yet available in the Office add-in. Observed-design mode can report visit/group means, baseline changes and differences in change. Reference-grid mode reports reference means and optional group contrasts; it does not add the observed-design baseline-change tables.
+    These controls belong to the Windows Excel-DNA MMRM dialog. See the [MMRM overview](../mixed-models-for-repeated-measures-mmrm.md) for the Office task-pane workflow. Observed-design mode can report visit/group means, baseline changes and differences in change. Reference-grid mode reports reference means and optional group contrasts; it does not add the observed-design baseline-change tables.
 
 The current reference-grid dialog uses numeric-coded categorical main-effect levels and continuous covariates at their observed means or at zero. It is not an arbitrary text-factor or custom-profile editor. Automatic grouping chooses the first authored categorical candidate with the smallest number of distinct finite levels, requiring at least two levels; an explicit grouping choice avoids ambiguity when candidates tie.
 
@@ -514,4 +514,3 @@ Between-within, Satterthwaite, and Kenward-Roger methods can give different deno
 | Run the analysis from the Excel ribbon | [Excel ribbon workflow](user-interface.md) |
 | Build reproducible worksheet formulas | [Worksheet functions](worksheet-functions.md) |
 | Use exact generated UDF syntax | [Regression Models UDF reference](../../udf/regression-models.md#beshregrmmrm_lsmestimate) |
-

@@ -110,13 +110,7 @@ with an explicit new Run. The editor bounds the comparison request to 96
 directed rows. Reduce the requested scope when prompted. Observation tables
 retain the original worksheet row numbers.
 
-The shared Kenward–Roger method supplies its own contrast denominator df.
-The original incomplete treatment-by-visit comparison reported about
-74.91656 df in the observed design. At the same fitted covariance, R mmrm
-gave 74.91959. The original owner qualification recorded this difference
-against a 0.0005 tolerance. With refined observed information, the shared
-engine gives about 74.91962 df for that control and about 74.92651 on the
-reference grid. The model estimates and the original tolerance are preserved.
+Kenward–Roger computes denominator degrees of freedom for each contrast using the refined observed information. In the incomplete treatment-by-visit example, the observed-design contrast gives about 74.91962 denominator df. The corresponding fit in R’s mmrm gives about 74.91959 at the same fitted covariance. The reference-grid contrast gives about 74.92651 df. Report which design and inference method you used.
 
 Choose **Write** to inspect the exact worksheet destination and give consent.
 Changing only the destination keeps the fit and requires a fresh inspection.
@@ -228,7 +222,7 @@ Worksheet acquisition and missing-row filtering remain in Windows. Retained sour
 
 The **Data** sheet keeps retained observations in acquisition order, with their physical source **Row ID** values, including gaps left by screened-out worksheet rows. Each fitted value and selected residual is joined to that identity beside the original response, expanded fixed design, subject and visit. If row or column identities cannot be verified, output is rejected with a diagnostic before a result workbook is created. An unavailable fitted or selected residual vector leaves that column absent and records a diagnostic.
 
-This row-association correction preserves the fitted model, solver, covariance and inference definitions. Its verification is managed; native Excel retesting of this correction and a matching loaded XLL remain **NOT_RUN**. Existing covariance/root-precision and reference limitations remain subject to their separate scientific review.
+Check the report’s observation labels before joining fitted values or residuals to worksheet data.
 
 ## Overview
 
@@ -478,12 +472,14 @@ Before using MMRM output in a report, check that:
 
 Subject/visit, response and design columns are acquired on common original worksheet coordinates. With headers in row 1 and selected values through row 7, whole-column acquisition uses the corresponding bounded coordinates. Missing visits remain missing; observations are not compacted separately before joining.
 
-See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs).
 
-## Scientific reconciliation and fit lifecycle
+<a id="scientific-reconciliation-and-fit-lifecycle"></a>
 
-TOEP is homogeneous Toeplitz residual covariance: a common variance and covariance by ordinal visit lag. Internal parameter tables use log variance and transformed partial correlations; natural covariance/correlation matrices use user-scale visit axes. A numeric visit trend differs from categorical visit effects. REML criterion is `log|V| + log|X'V^-1 X| + Q + (n-p)log(2*pi)` and log likelihood is minus half that quantity. Reported Q/df is diagnostic and does not rescale fitted covariance again. Existing REML IC diagnostics count covariance parameters; ML additionally counts fixed effects. Compare changed fixed-effect specifications using ML.
+## Covariance, inference and row alignment
 
-Large-sample normal inference uses fitted GLS covariance and normal z/p/CI, without silently adding residual, Satterthwaite or Kenward–Roger df corrections. Confidence level changes interval endpoints, not fitted estimates/covariance/p-values. Match effective controls before comparing routes: the historical toy/Common request uses all tolerances 1e-6, while the worksheet engine's existing defaults are epsilon 1e-8, step 1e-7 and function 1e-9. A converged objective-change status is not a certificate of a stationary covariance root. For the authenticated toy design, lag2 covariance .03306224046225617 versus independently optimized .033060456110541 exceeds the retained 1e-6 natural-variance budget; the original assertions remain open. No optimizer or tolerance is changed.
+Homogeneous Toeplitz (**TOEP**) uses a common residual variance and a covariance for each ordinal visit lag. Parameter tables use log variance and transformed partial correlations. Read the covariance and correlation matrices on their labelled visit scales. A numeric visit trend differs from categorical visit effects. The REML criterion is `log|V| + log|X'V^-1 X| + Q + (n-p)log(2*pi)`. The log likelihood is minus half that quantity. Reported Q/df is diagnostic and supplies no additional covariance rescaling. REML information criteria count covariance parameters. ML also counts fixed effects. Use ML to compare different fixed-effect specifications.
 
-Fitted/residual output now recognizes both zero-based and one-based contiguous positional row identities, including reversed permutations. Default worksheet arrays therefore follow retained input order even when computation uses subject/visit blocks. Arbitrary sparse physical source IDs retain the legacy block-order fallback; Common carries explicit mapping sidecars. This correction does not certify every GUI writer using gapped IDs. The source-established GUI alignment risk requires separate reproduction/owner disposition. Keep physical source IDs distinct from worksheet extractors' retained-row labels. Returned row arrays and copied outputs retain their existing ownership contract.
+Large-sample normal inference uses fitted GLS covariance for its z tests and intervals. Select an available degrees-of-freedom method if you need that adjustment. Changing the confidence level changes interval endpoints. When reproducing a fit, match the convergence settings as well as the model and data. For example, the worksheet defaults are epsilon `1e-8`, step tolerance `1e-7` and function tolerance `1e-9`. An objective-change stop can leave a difference from a more tightly optimized solution. In a Toeplitz example using tolerances of `1e-6`, the lag-2 covariance was 0.03306224046225617 versus 0.033060456110541 with tighter optimization. Compare the covariance entries as well as the convergence status when reproducing a fit.
+
+If rows were excluded or identifiers have gaps, check the subject and visit identifiers before matching fitted values or residuals to the original rows. Contiguous retained positions starting at zero or one follow the retained input order, including reversed selections. With sparse physical row IDs, some outputs can follow subject-block order. Match results using the observation identifiers and worksheet row numbers where available.

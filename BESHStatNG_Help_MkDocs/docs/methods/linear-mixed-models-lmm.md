@@ -20,7 +20,7 @@ Worksheet acquisition and missing-row filtering remain in Windows. Retained sour
 
 The **Data** sheet keeps retained observations in acquisition order, with their physical source **Row ID** values, including gaps left by screened-out worksheet rows. Each fitted value and selected residual is joined to that identity beside the original response, expanded designs, subject and optional visit. If row or column identities cannot be verified, output is rejected with a diagnostic before a result workbook is created. An unavailable fitted or selected residual vector leaves that column absent and records a diagnostic.
 
-This row-association correction preserves the fitted model, solver, covariance and inference definitions. Its verification is managed; native Excel retesting of this correction and a matching loaded XLL remain **NOT_RUN**.
+Check the report’s observation labels before joining fitted values or residuals to worksheet data.
 
 ## Overview
 
@@ -419,8 +419,10 @@ For selected English-language books and articles on random-effects modeling, lon
 
 Selected subject, response, fixed/random-effect roles retain physical worksheet rows. Whole columns with headers in row 1 and required data through row 7 are acquired through row 7 before the existing model admission policy applies. A later active-sheet switch does not substitute another source.
 
-See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs).
 
-## Scientific reconciliation and fit lifecycle
+<a id="scientific-reconciliation-and-fit-lifecycle"></a>
 
-The shared engine recognizes zero-based and one-based contiguous positional row identities when returning fitted values and residuals. Default worksheet input therefore remains associated with its retained input rows despite subject/block computation order. Sparse physical IDs retain legacy block-order fallback; Common mapping sidecars and GUI writers must be checked separately. No LMM objective, covariance, inference, optimizer, row-admission or model domain is changed. See the MMRM implementation notes for the exact positional/fallback boundary; native GUI alignment with gapped worksheet IDs remains unverified.
+## Matching fitted values and residuals to worksheet rows
+
+With contiguous positional identifiers (whether they start at zero or one), fitted values and residuals follow the retained input rows even when the fit groups observations by subject. With gaps in physical row IDs, some outputs can follow subject-block order. Check the subject and visit identifiers before matching results to the original rows. See [MMRM covariance and row alignment](mmrm/implementation-details.md#covariance-inference-and-row-alignment).

@@ -52,6 +52,7 @@ evidence/
 /docs/*
 !/docs/architecture/
 /docs/architecture/*
+!/docs/architecture/help-history/
 !/docs/architecture/*.md
 !/docs/architecture/04A02/
 /docs/architecture/04A02/*
@@ -122,6 +123,7 @@ evidence/
 !/BESHStatNG_Help_MkDocs/docs/assets/javascripts/help-routes.mjs
 !/BESHStatNG_Help_MkDocs/docs/assets/data/
 /BESHStatNG_Help_MkDocs/docs/assets/data/*
+!/BESHStatNG_Help_MkDocs/docs/assets/data/aalen-johansen-worked-data.csv
 !/BESHStatNG_Help_MkDocs/docs/assets/data/fine-gray-extension-*.csv
 !/BESHStatNG_Help_MkDocs/docs/assets/data/fine-gray-extension-reference.R
 !/BESHStatNG_Help_MkDocs/docs/assets/data/fine-gray-extension-reference.py

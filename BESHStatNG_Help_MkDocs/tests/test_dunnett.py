@@ -44,14 +44,14 @@ class DunnettHelpTests(unittest.TestCase):
             self.assertAlmostEqual(x(float(row.attrib['upper'])),float(primitives['interval:'+id]['x2']),places=9)
     def test_actual_help_describes_selection_inference_plot_and_unrun_native_scope(self):
         text=(HELP/'docs/methods/one-way-anova.md').read_text(encoding='utf-8-sig')
-        for term in ('two-sided single-step','treatment minus control','common positive variance','Load control','starts unchecked','zero difference','Non-rejection','NOT_RUN','6000','240','dunnett-wide.csv','dunnett-reference.py'):
+        for term in ('two-sided single-step','treatment minus control','common positive variance','Load control','starts unchecked','zero difference','Non-rejection','Select the data','6000','240','dunnett-wide.csv','dunnett-reference.py'):
             self.assertIn(term,text)
         for page in ('data-selection.md','implementation-notes.md','whats-new.md'):
             self.assertIn('Dunnett',(HELP/'docs'/page).read_text(encoding='utf-8-sig'))
         for file in ('dunnett-reference.py','dunnett-reference.R','dunnett-prespecified.json'):
             self.assertTrue((DATA/file).is_file())
         compact=' '.join(text.replace('**','').split())
-        for term in ('no separate plot option','does not require an output destination','automatically','retry','programmatic Common'):
+        for term in ('no separate plot option','does not require an output destination','automatically','retry','For software integrations'):
             self.assertIn(term,compact)
         for term in ('plot (both initially off)','plot** is optional and starts unchecked','dependent request'):
             self.assertNotIn(term,text)

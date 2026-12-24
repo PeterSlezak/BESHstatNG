@@ -258,7 +258,7 @@ This ensures that the reported sample size is the minimum integer number of subj
 
 The new scalar request carries one exact integer count of measurements per subject, at least two. The existing one-way random-effects F-test search returns subjects and achieved power. Null ICC 0.6, alternative ICC 0.8, two measurements, alpha 0.05 and beta 0.2 give 39 subjects. Measurements per subject remain a separate design value.
 
-The managed foundation uses the existing numerical owner. Public Office sample-size editors and writing await their method-specific batches. [Shared scalar contracts](../implementation-notes.md#range-free-sample-size-planning).
+In the Office development task pane select the corresponding sample-size analysis, enter the design assumptions and inspect the result before writing.
 
 
 ## Office calculator

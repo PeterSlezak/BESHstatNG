@@ -9,18 +9,9 @@
 
 ### Unavailable fit diagnostics and variable labels
 
-If a binomial fit exits before producing the required inference and diagnostic
-payloads, its report now states **GLM results unavailable** instead of attempting
-to print missing Hosmer–Lemeshow results. No test statistic or p-value is invented.
-Unavailable predictions and residuals remain absent, and a nonconverged fit is
-not presented as converged. Completed fits keep their existing output sections.
+When a binomial fit cannot produce the required inference and diagnostic results, the report can display **GLM results unavailable**. The report can omit the Hosmer–Lemeshow test, predictions or residuals. Check convergence before using any partial results.
 
-Covariance report construction now preserves supplied variable identifiers.
-The Windows **Data** sheet's existing response-header **Intercept** label when
-intercept and covariance are enabled is temporarily retained pending separate
-native activation of its correction. This does not change coefficient or
-covariance numbers. Existing screenshots have not been revalidated against a
-live Excel instance for these changes.
+The covariance table uses the supplied variable names. On the Windows **Data** sheet, the response header may read **Intercept** when the intercept and covariance options are both selected. Use the actual response column and the coefficient or covariance labels when matching these results.
 
 A generalized linear model (GLM) relates the mean of a response \(Y\) to predictors \(x\) through:
 
@@ -663,21 +654,23 @@ summary(m_nb)
 
 All enabled model roles are planned before any values are read. ZIP plans its primary and logistic role lists together. Headers in row 1 with required values through row 7 give the corresponding row-1-to-7 acquisition; required rows are matched by original source identity, including separate offset/weight roles.
 
-See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs). Native Excel selection/placement remains an owner check.
+See [whole-column selection, headers, size limits and output anchors](../data-selection.md#whole-columns-in-windows-dialogs).
 
-## Scientific reconciliation and fit lifecycle
+<a id="scientific-reconciliation-and-fit-lifecycle"></a>
+
+## Interpreting GLM estimates and fit diagnostics
 
 An offset enters `eta = X beta + offset`; it is not an estimated predictor. Prior weights enter the estimating equations. Gaussian identity solves weighted least squares on `y-offset`; Gaussian log fits the original response through `mu=exp(eta)`, rather than regressing log responses. Binomial logit/probit and Poisson log use their selected inverse links and weighted scores.
 
 Two current scale conventions must be distinguished. Raw covariance is inverse expected information, `inverse(X' diag(w*(dmu/deta)^2/V(mu)) X)`. Gaussian coefficient SEs use prior-weight Pearson dispersion `sum(w*(y-mu)^2)/(n-p)`. The reported Scale and legacy deviance/Pearson/likelihood summaries instead use unweighted row sums. For the matched 250-row identity example, coefficient dispersion is 2.277801204186916 and reporting scale is 1.4429801099983981. The raw covariance display is not the final scaled coefficient variance. Coefficient tests and confidence intervals use normal z inference, including Gaussian GLM; alpha .05/.03 selects 95%/97% intervals without changing estimates, SEs or p-values. Legacy IC formulas and parameter counts do not establish calibration for arbitrary sampling weights.
 
-Each admitted fit clears earlier derived responses, predictors, covariance, residuals, iteration state and warnings at the existing output-generation boundary. Request data, row IDs, weights, offsets, names, controls and starts remain owned by their existing request contract. A failed insufficient-data refit has the same unavailable raw-query behavior as a fresh failed model; legacy raw getters may still throw when no payload exists. Inspect `HasReportData` and structured status first. A successful retry must not carry a previous warning. Worksheet GLM handles require the current report payload; a legitimate current nonconverged partial payload remains queryable. The existing diagnostic-text/value failure branch is preserved. Stop-warning text is not currently published by every available-report route; expanding that visibility requires a separate owner decision.
+Check the model report for convergence or a fit warning. In the Office development pane, check the fit status and available diagnostic tables before writing results. Some reports omit the reason a fit stopped. If a diagnostic is missing, verify that it applies to the selected family and that its output option is enabled. Check the fitted sample and convergence before using any coefficients or predictions. A worksheet function requires a current fit handle to retrieve results.
 
-All-one and separated binomial fits do not establish a finite MLE merely because an IRLS iterate is finite. An unavailable report withholds missing inference/calibration and predictions rather than inventing statistics. Existing workflow controls (100 iterations, epsilon 1e-6) can satisfy objective-change convergence while differing from a refined stationary root: Gaussian-log and probit precision remain explicitly open under the frozen reference budgets. Separate tighter-control reference tests do not alter those workflows or defaults.
+In an all-one response or a separated binomial design, a finite IRLS iterate can occur without a finite maximum likelihood estimate. Check outcome counts and whether predictor values or levels perfectly separate outcomes. With the default iteration and tolerance settings (100 and \(10^{-6}\)), objective-change convergence can still leave differences in the estimated Gaussian-log and probit coefficients compared with a tighter fit.
 
-Residual columns retain their existing unweighted family definitions, prior-weight information leverage, standardized residual and Cook-distance conventions. Classification uses the selected probability threshold and weighted confusion totals; legacy Hosmer–Lemeshow remains its separately defined unweighted calculation. Non-logit exponentiation tables now use the neutral exp(coefficient) label and explicitly exclude an odds-ratio interpretation. The pseudo-R² retains its existing value and is labeled as a deviance ratio. Coefficient normal-tail cancellation is corrected through direct evaluation of the same reference law.
+Residual columns use the family-specific unweighted residuals and use prior-weight information for leverage, standardized residuals and Cook’s distance. Classification uses the selected probability threshold and weighted confusion totals. The Hosmer–Lemeshow test uses its own unweighted calculation. In models without a logit link, read **exp(coefficient)** on the scale of that link. The reported pseudo-\(R^2\) is a deviance ratio. Coefficient p-values use normal upper tails.
 
-Ordinary GLM iteration rows show unweighted deviance and the absolute change in the weighted objective deviance; these are not log-likelihood or relative-change rows. The inherited NB2 report instead shows the selected profile, with dispersion alpha, the **unweighted log likelihood at the selected profile**, and maximum normalized joint score. The separately qualified NB2 model summary reports the **weighted** likelihood; with nonunit weights those two quantities differ. The profile's single numeric column is retained without extra iteration columns inferred from the profile-evaluation count. Coefficient labels follow the actual fitted intercept/predictor axis. No new weight, inference, admission or availability policy is elected here.
+The GLM iteration table shows unweighted deviance and the absolute change in weighted objective deviance. The NB2 iteration table shows the selected dispersion profile, including its **unweighted log likelihood** and maximum normalized joint score. The NB2 model summary reports the **weighted** likelihood, which can differ with nonunit weights.
 
 ### Fitted values, predictions and charts in Office
 

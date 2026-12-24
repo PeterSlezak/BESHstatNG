@@ -39,7 +39,7 @@ Recommended choices:
 - **EMF** - Enhanced Metafile format is a 32-bit Microsoft Windows vector graphics format designed for high-quality, scalable images
 
 !!! note "Vector formats"
-    BESHStatNG internally captures charts as a vector metafile before rendering. **EMF** is the supplied vector option and does not use raster DPI/pixel sizing. Image files do not retain interactive chart alternative text; include an explanatory caption or accessible accompanying report. Native export quality and theme/font behavior require owner verification.
+    BESHStatNG internally captures charts as a vector metafile before rendering. **EMF** is the supplied vector option and does not use raster DPI/pixel sizing. Image files do not retain interactive chart alternative text; include an explanatory caption or accessible accompanying report. Check that fonts, labels and legends are readable at the intended export size.
 
 ### DPI
 

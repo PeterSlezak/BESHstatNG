@@ -1,6 +1,9 @@
 site_name: BESHStatNG Help
 repo_url: null
 
+exclude_docs: |
+  /_meta/
+
 hooks:
   - mkdocs_hooks.py
 
@@ -27,8 +30,8 @@ extra_javascript:
 nav:
 - Home: index.md
 - Getting started: getting-started.md
-- Implementation notes: implementation-notes.md
-- Implementation status and limits: implementation-status.md
+- Reading reports and charts: implementation-notes.md
+- Feature availability and limits: implementation-status.md
 - How to select data: data-selection.md
 - Global Settings: global-settings.md
 - Chart Exporting: export-chart.md

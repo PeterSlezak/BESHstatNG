@@ -1,6 +1,6 @@
 # Correspondence Analysis
 
-**Windows workflow and availability.** Simple CA uses the separate contingency-table dialog, rather than the PCA/MCA dialog. Its first-column-label option and output destination remain distinct. Both numerical-only and labelled selections use the same count preparation, CA calculation and chart-availability checks. Portable CA report/plot contracts do not establish native execution parity. These dialog/chart workflows are not yet available in an Office.js/Excel Online add-in; portable contract tests do not provide a task-pane command.
+Simple correspondence analysis uses a contingency table in Excel for Windows. Choose whether the first column holds labels and confirm the output destination. Enter numerical-only counts or a table with labels. The Office development pane does not offer this dialog.
 
 **Includes:** Correspondence analysis (CA), Row/column contribution plots, Biplot.  
 **Purpose:** Explore association patterns in a contingency table by mapping **rows** and **columns** into a low-dimensional space using the **chi-square** metric.
@@ -64,7 +64,7 @@ Choose **New Worksheet**. All 20 cells are counts, including the first row and f
 
 For the equivalent labelled selection, put the five job-group names in **A2:A6**, put the four coffee-consumption headings in **B1:E1**, and select **A1:E6** with **Rows and Columns Labels Selected** checked. The corner cell A1 is not a count. Explicit row and column labels are retained; the numerical CA solution and chart coordinates are unchanged. Axis signs may be mirrored by independent software.
 
-The owner confirmed the original numerical-only worked example in native Windows Excel after the input correction. That observation does not establish every destination, labelled input, visual theme or accessibility behavior; those remain separate checks.
+Use the numerical-only selection to check the automatically generated row and column labels. With the labelled range, the coordinates are the same and the supplied labels appear.
 
 The same selection interpretation applies to **Output Range** and **New Workbook**. Whole-column selections use the existing bounded acquisition rules; use a clean table with no unrelated data farther down the selected columns. A numerical zero is a valid frequency cell; empty or nonnumeric observations follow the existing input-validation rules. Each row and column must have positive total mass for CA.
 

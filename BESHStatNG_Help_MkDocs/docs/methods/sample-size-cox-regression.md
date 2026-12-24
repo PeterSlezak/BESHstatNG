@@ -290,7 +290,7 @@ If \(q\) is omitted, the add-in reports the event count only.
 
 An omitted R-squared has effective value zero and retains its omitted state. An omitted overall event proportion requests events only. It has no numeric enrollment estimate. Supplying zero is invalid for that proportion. At alpha 0.05 and beta 0.2, binary HR 0.75, allocation 1, R-squared zero and event fraction 0.4 give 380 events and 950 subjects. Continuous HR per unit 1.25 and covariate SD 1 give 158 events and 395 subjects. Beta is type-II error, with derived target power 1 minus beta.
 
-The managed foundation uses the existing numerical owner. Public Office sample-size editors and writing await their method-specific batches. [Shared scalar contracts](../implementation-notes.md#range-free-sample-size-planning).
+In the Office development task pane select the corresponding sample-size analysis, enter the design assumptions and inspect the result before writing.
 
 
 ## Office calculator

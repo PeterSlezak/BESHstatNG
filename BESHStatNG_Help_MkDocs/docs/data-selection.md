@@ -23,7 +23,7 @@ Wide groups and separate independent samples retain their own lengths. In long f
 
 ## Dunnett control selection in one-way ANOVA
 
-[Dunnett comparisons](methods/one-way-anova.md#windows-selection-and-report-04a54)
+[Dunnett comparisons](methods/one-way-anova.md#windows-selection-and-report)
 are off by default. In wide/by-column layout select all groups, including the
 control column exactly once. In long/by-ID layout select the existing grouping
 and value columns. Enable Dunnett, **Load control choices**, then choose one
@@ -57,7 +57,7 @@ with text-labeled status markers (square, circle or diamond) and capped custom h
 
 BESHStatNG methods read data from the workbook and worksheet selected in the dialog. A later change of the active workbook must not redirect an existing selection. From a user perspective there are two main input patterns:
 
-1. **Select a cell range** using the custom **RefEdit** control (most tests and plots)
+1. **Select a cell range** using the Excel range field (most tests and plots)
 2. **Choose variables by column** from listboxes (regression-style workflows)
 
 This page explains both, plus the most common pitfalls (headers, missing values, text in numeric columns).
@@ -96,7 +96,7 @@ and B1=`Group B`, B2:B6=`10,20,30,40,50`, select A:B in Group by Column.
 This gives sample sizes 3 and 5, as with A1:A4 and B1:B6, rather than truncating
 both groups to three observations. Independent two-sample routes retain their
 supported separate sheet/workbook contexts. Joined inputs still require the
-same owner wherever that method requires it.
+same worksheet when the analysis pairs rows.
 
 Windows shared acquisition uses bounded transfers. For example, if the three
 selected Aalen–Johansen columns contain values through row 239, whole columns
@@ -112,17 +112,16 @@ Output range pickers are separate. Select a cell such as `'Results'!D4` or an
 already-supported bounded rectangle anchor. A whole column is not an output
 destination. New worksheet/workbook choices do not require the unused output
 picker. Existing overwrite confirmation, cancellation and chart placement
-options still apply. Owner verification of native selection capture and visible
-Excel output is separate from managed software checks.
+options still apply. Review the destination before confirming the write.
 
-## Pattern 1 — RefEdit range selection (most methods)
+## Pattern 1 — range selection (most methods)
 
-Many dialogs contain one or more *RefEdit* controls. They behave similarly to Excel’s built-in range pickers:
+Many dialogs contain one or more range fields. They behave similarly to Excel’s built-in range pickers:
 
 - You can **type** an address (e.g. `Sheet1!A1:B100`)
 - Or click the small **collapse/select** button, pick a range in Excel, then return to the dialog
 
-### Tips for RefEdit selection
+### Tips for selecting ranges
 
 - **Select a rectangular block** that contains the data you want to analyse.
 - If your data includes a **header row**, many tools expect it in the *first row* of the selected range (names are used in outputs). If you don’t have headers, that’s ok.
@@ -133,7 +132,7 @@ Many dialogs contain one or more *RefEdit* controls. They behave similarly to Ex
   - *Multi-column repeated measures*: select the whole block of repeated-measure columns
 
 !!! tip "You can include the sheet name"
-    The RefEdit control can include the sheet name in the reference (e.g. `'MySheet'!A:B`). This makes the input stable even if you switch sheets.
+    The range field can include the sheet name in the reference (e.g. `'MySheet'!A:B`). This makes the input stable even if you switch sheets.
 
 ---
 
@@ -221,12 +220,7 @@ bars mean all members are pairwise not rejected, not equivalent. Missing blocks
 are excluded before either table or plot is prepared. An unavailable chart adds
 a diagnostic while retaining existing results and optional box output.
 
-The post-acceptance 04A.52 visual follow-up uses publication-style plots with
-left labels and filled points. Mean-rank rows include `mean rank ± CD/2`
-**visual CD spans**, not confidence intervals. Their overlap does not override
-the table; overlapping maximal non-rejection groups remain separate, not
-equivalent or transitive. Both options stay initially unchecked, independently
-selectable, and use the same complete blocks and stored Nemenyi result.
+The mean-rank plot places a visual span of `mean rank ± CD/2` around each point. Use the all-pairs table to decide which differences clear the critical difference.
 
 ### Hsu MCB best direction
 
@@ -243,21 +237,19 @@ Hsu MCB automatically requests the **standard Excel MCP bound chart** on a
 successful available Windows Run, with the same circles, capped horizontal
 errors, point labels and zero reference as Tukey/Dunnett. Its constrained bounds
 all include zero; candidate status is not ordinary interval-excludes-zero
-significance. Chart-only unavailability retains tables. Common's programmatic
-plot flag stays optional/default false. Native Excel, browser/WASM, Mac/Online
-and Release remain NOT_RUN. The Help SVG is a portable illustration.
+significance. Chart-only unavailability retains tables.
 
 
 ### Mann–Whitney automatic comparative histogram
 
-By-column and by-ID input, whole/bounded columns, independent sample counts and the existing physical-row/10,000-cell budget are unchanged. After successful MW GUI output, the existing **Comparative histogram vertical** is requested automatically with **Freedman–Diaconis** binning of the original admitted measurements. There is no histogram checkbox. Both groups use common bins and separate within-group percentages, group 1 up/group 2 down. Duplicate/empty names remain separate via sample suffixes; box and numerical report labels are unchanged. There is no worksheet reread or pooled-rank chart. The existing guard/consent/write/box/chart boundary and 24-point placement remain. Chart-only unavailability or failure retains valid numerical output. See the [worked raw-data comparison and owner retest](methods/mann-whitney-test.md#automatic-comparative-histogram-04a59-owner-v6). Native v6 retest is pending; MayRunNative=False.
+By-column and by-ID input, whole/bounded columns, independent sample counts and the existing physical-row/10,000-cell budget are unchanged. After successful MW GUI output, the existing **Comparative histogram vertical** is requested automatically with **Freedman–Diaconis** binning of the original admitted measurements. There is no histogram checkbox. Both groups use common bins and separate within-group percentages, group 1 up/group 2 down. Duplicate/empty names remain separate via sample suffixes; box and numerical report labels are unchanged. Chart unavailability retains valid numerical output. See the [worked raw-data comparison](methods/mann-whitney-test.md#automatic-comparative-histogram).
 
 ### Cochran C equal replication
 
 Enable **Cochran C / variance outlier** (default off) in standalone Homogeneity of Variance or independent one-way ANOVA; the variance point chart is automatic when inference/geometry and successful output permit it. No control or separate plot selector is needed. Wide/by-column and long/by-ID, bounded or full columns use the existing shared admission/physical-row importer and selected-column occupancy/10,000-cell transport limit. Every admitted group must have the same n≥2 after existing header/missing/nonfinite handling; unequal n is diagnosed rather than averaged or silently filtered. Blank/duplicate display labels retain distinct admitted identities. See [GEAR.DAT long/wide downloads](methods/homogeneity-of-variance.md#nist-geardat-worked-reference). Standalone uses the existing global/default alpha; ANOVA uses its captured alpha. It does not activate for repeated measures/Kruskal–Wallis.
 
 
-For two-sample MW wide input, each RefEdit retains its selected worksheet/workbook; the two samples are read independently with their own bounds. Long MW group/value columns remain paired on the same worksheet. Selected-column occupancy is found before payload acquisition; both wide rectangles must fit the unchanged combined transport budget. This does not alter the ordinary grouped ANOVA/Dunnett/Hsu acquisition path.
+For Mann–Whitney with separate ranges, the two samples can come from different sheets or workbooks. Long-format group and value columns must share worksheet rows. The selected columns are read up to the last used row in those columns, subject to the combined cell limit.
 
 
 ### Paired t-test difference plot input
@@ -272,7 +264,7 @@ Ordinary and categorical Histogram tabs each have an independent default-On **Pr
 
 ### Categorical counts and aligned pairs
 
-Count-table axis labels and count cells have separate roles. Missing counts refuse unless missing-as-zero is explicitly selected; an observed zero is already a valid count. Aligned raw pairs instead admit or skip whole records under the explicit missing policy, preserve typed levels and first admitted appearance order, and retain aggregate contributors. Physical gaps remain gaps; unknown physical coordinates remain zero. These Common preparation APIs do not add a public Office method or infer a second role from the single categorical builder. See the [implementation notes](implementation-notes.md) for worked counts, denominators, contrast direction and the actual read-only boundary.
+Keep count cells separate from row and column labels. An empty count requires an explicit missing-as-zero option where offered. A numeric zero is a valid count. When using aligned raw pairs, apply the missing policy to whole rows. See [2×2 Table](methods/2x2-table.md) and [RxC Table](methods/rxc-table.md) for worked examples.
 
 ### Selecting agreement measurements
 
@@ -280,6 +272,6 @@ Select reference measurements as X and test measurements as Y. A missing or igno
 
 Windows uses the selected header option, including when a header contains a number. The agreement capture keeps the original worksheet positions and the importer’s evaluated values wherever both are available. An origin or excluded cell that the importer did not retain remains unknown.
 
-One-way ICC retains within-subject gaps and allows different measurement counts across subjects. A two-way ICC requires complete subject rows at the same raters. Kappa takes two aligned categorical ratings over a shared set of levels. The original cell types remain available even where the existing kappa owner normalizes two values to the same key.
+One-way ICC retains within-subject gaps and allows different measurement counts across subjects. A two-way ICC requires complete subject rows at the same raters. Kappa takes two aligned categorical ratings over a shared set of levels. Use consistent cell types and category labels for both ratings.
 
-In the Office capture, **Ignore** omits unexpected numeric observations, **Warn** also reports omissions and **Error** refuses preparation. Date-formatted numeric serials remain numeric. The preference does not reinterpret rater or subject labels or SD parameters. Deming, Bland–Altman, weighted kappa and Lin CCC retain the original worksheet rows and require explicit consent after destination inspection. Weighted kappa keeps typed ratings through category normalization. Lin CCC uses finite numeric observations. See [the implementation notes](implementation-notes.md#agreement-input-and-result-foundation).
+In the Office capture, **Ignore** omits unexpected numeric observations, **Warn** also reports omissions and **Error** refuses preparation. Date-formatted numeric serials remain numeric. The preference does not reinterpret rater or subject labels or SD parameters. Deming, Bland–Altman, weighted kappa and Lin CCC retain the original worksheet rows and require explicit consent after destination inspection. Weighted kappa keeps typed ratings through category normalization. Lin CCC uses finite numeric observations. See [ICC](methods/intraclass-correlation-coefficients.md) and [weighted kappa](methods/cohens-kappa.md).

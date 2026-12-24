@@ -143,7 +143,7 @@ Adds a descriptive statistics table for each dataset (mean, SD, quartiles, etc.)
 
 ---
 
-## Chart outputs: Normal Q-Q and Detrended Q-Q (04A.69, development source)
+## Chart outputs: Normal Q-Q and Detrended Q-Q
 
 The Normal Plot **Options** tab has a **Charts** group with two independent checkboxes:
 
@@ -171,7 +171,7 @@ do not certify native layout or successful cleanup under every host fault.
 **Constant descriptive data:** the shared calculation retains defined summaries
 and explicitly unavailable standardized moments/SW inference, including descriptive-only mode.
 Constant chart geometry remains unavailable; see
-[Descriptive Statistics](descriptive-statistics.md#shapirowilk-normality-test-optional).
+[Descriptive Statistics](descriptive-statistics.md).
 
 The **detrended** chart keeps observed value on X and replaces the ordinary normal-score Y coordinate with the **signed deviation from the selected reference line**:
 
@@ -189,7 +189,7 @@ score/line methods; the Y axis reads “Deviation from normal (signed delta,
 normal-score units)”. Points above zero lie above the reference line, points below it
 lie below — the sign is the vertical residual, not a p-value or standardized residual.
 
-**Worked example** (same numbers as the portable 04A.68 contract): sorted
+**Worked example.** With sorted
 \(x = 1, 2, 3\), reference endpoints \((1, 3)\) and \((3, 7)\), normal scores
 \(z = 4, 4, 8\) → \(z_{ref} = 3, 5, 7\) → detrended points \((1,+1), (2,-1), (3,+1)\).
 
@@ -202,9 +202,7 @@ already encloses them, otherwise the bounds are widened locally to the exact ext
 The ordinary Normal Plot result, score methods, reference lines and descriptive output
 are unchanged whether or not the detrended chart is selected.
 
-**Availability:** this option exists in the Windows development source only
-(unreleased). It is not available in the Office add-in, Excel Online or Excel for Mac,
-adds no worksheet function, and native-Excel rendering is pending owner manual retest.
+**Availability.** Select this chart in Excel for Windows.
 
 ---
 
@@ -215,7 +213,7 @@ The output worksheet contains:
 - (optional) a **Full Descriptive Statistics** table for each dataset
 - when selected, one **Normal Plot** chart per dataset (scatter plot; selected by default)
 - a named descriptive **Reference Line** overlaid on each ordinary plot
-- (optional, 04A.69) one **Detrended Normal Q-Q Plot** chart per dataset: marker-only
+- (optional) one **Detrended Normal Q-Q Plot** chart per dataset: marker-only
   deviation points and a red horizontal **zero reference** line
 
 ![Normal Plot output](../assets/images/010normalplot/010normalplot_results.png)
@@ -316,14 +314,9 @@ abline(a = -mean(x)/sd(x), b = 1/sd(x))
 
 ---
 
-## Portable detrended residual data (04A.68, unreleased)
+## How detrended values are computed
 
-A portable, renderer-neutral data contract for a **detrended** normal Q–Q series is
-available in the development source: Core (`netstandard2.0`) class
-`BESHStatNG.Core.DetrendedNormalPlot` and Common spec
-`BESHStatNG.Excel.Common.DetrendedNormalPlotSpec`. It is derived
-from the existing ordinary snapshot (`NormalPlotSeriesData`) and its already stored
-reference line — no new scoring, ranking, quantile or fitting is introduced.
+The detrended normal Q–Q plot uses the same scores and reference line as the ordinary plot. At each sorted value, it subtracts the reference-line ordinate from the observed normal score.
 
 **Fixed convention.** The ordinary axes are kept: X = sorted observed value \(x\),
 Y = normal score \(z\). For the two stored line endpoints \((x_0, z_0)\) and
@@ -351,12 +344,7 @@ inventing values. One slot per observation is kept and the source-order permutat
 \(\delta = +1, -1, +1\). For the detrended chart, the neutral spec exposes an
 explicit zero-reference line from min to max X at \(Y = 0\).
 
-**Availability (historical 04A.68 note, superseded by 04A.69 below).** At the 04A.68
-batch the existing Windows Normal Plot was unchanged and added no dialog option,
-ribbon control, worksheet function, Office/Excel Online add-in command or Mac
-availability. The Windows detrended chart option itself was delivered separately as
-04A.69 (see “Chart outputs: Normal Q-Q and Detrended Q-Q” above); the portable
-Core/Common contract documented here is unchanged.
+
 
 ---
 

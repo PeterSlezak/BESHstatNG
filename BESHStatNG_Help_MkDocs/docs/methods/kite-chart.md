@@ -195,7 +195,7 @@ Rows retain their worksheet order. BESHStatNG does not sort the positions before
 
 ### Data
 
-Select the complete rectangular table using the RefEdit control. The range must be one continuous area.
+Select the complete rectangular table using the range field. The range must be one continuous area.
 
 The selection may be on any worksheet in the active workbook. All values, row labels, and column labels must come from the same selected rectangle.
 
@@ -210,7 +210,7 @@ The checkbox is selected by default for Kite Chart.
 
 Creates the chart on the worksheet containing the selected output cell. The chart's upper-left corner is anchored at the first cell of the selected output range.
 
-The output RefEdit becomes available only when **Output Range** is selected.
+The output range field becomes available only when **Output Range** is selected.
 
 ### New Worksheet
 
