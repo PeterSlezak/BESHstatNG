@@ -1,5 +1,8 @@
 # What's New
 
+## version 1.3.0.0 (2027-xx-xx)
+
+
 ## version 1.3.0.0 (2026-12-25)
 - LMM/MMRM - convergence and SE precision improvements
 - Addition of Fine–Gray subdistribution-hazard regression
