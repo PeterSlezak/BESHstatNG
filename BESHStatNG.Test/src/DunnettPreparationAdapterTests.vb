@@ -63,6 +63,46 @@ Public Class DunnettPreparationAdapterTests
             Assert.AreEqual(0,surface.Created.Count)
         End Using
     End Sub
+    <TestMethod>
+    Public Sub BalancedDunnettWithAnExtremeContrastPublishesNumericProbabilityAndAllChartLabels()
+        ' Synthetic groups with 25 observations each, unit contrast SE, and repeated values.
+        Dim means = {0.0, -1.3863789193517557, -4.945612583940112, 5.226906857431773, -3.978304725096341,
+                     16.088310233885277, -3.9840454245553536, -4.848020693136883, -4.084507665088091}
+        Dim data As New MultiGroupsUnpairedData With {
+            .X = means.Select(Function(mean) Enumerable.Repeat(mean + Math.Sqrt(12.5), 12).
+                Concat(Enumerable.Repeat(mean - Math.Sqrt(12.5), 12)).Concat({mean}).ToArray()).ToArray(),
+            .varNames = means.Select(Function(mean, index) "Group " & index.ToString()).ToArray()}
+        Using form As New UibyID(HelpTopic.OneWayANOVA)
+            form.DunnettChoiceAcquisition = Function(ByRef message As String) WindowsAnovaWorkflowAdapter.CaptureDunnettInput(data)
+            form.ckDunnett.Checked = True
+            ClickLoad(form)
+            form.cmbDunnettControl.SelectedIndex = 0
+            Dim options As New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova, dunnett:=form.CreateDunnettGuiOptions())
+            Dim workflow = WindowsAnovaWorkflowAdapter.AnalyzeGrouped(data, options)
+            Dim result = workflow.Dunnett.Result
+            Assert.IsTrue(result.Available, result.Diagnostic)
+            Assert.AreEqual(216.0, result.DegreesOfFreedom)
+            Assert.AreEqual(12.5, result.MeanSquareError, 0.000000000001)
+            Assert.AreEqual("Group 0", result.Control.Label)
+            Assert.AreEqual(8, result.Comparisons.Length)
+            Const expected As Double = 6.63637108588E-38
+            Dim writer As New DunnettPreparationWriter()
+            Dim report As New ProcessListofResultTables(workflow.Dunnett.Tables.Select(Function(table) table.ToLegacyTable()).ToList())
+            report.writeToSheet(writer, True)
+            Dim cells = writer.Blocks.SelectMany(Function(block) block.Model.Values.Cast(Of Object)()).OfType(Of Double)().ToArray()
+            Assert.IsTrue(cells.Any(Function(value) value > 0 AndAlso Math.Abs(value - expected) < expected * 0.000001))
+            Dim diagnostic As String = ""
+            Dim chart = DunnettMcp.Prepare(result, diagnostic)
+            Assert.IsNotNull(chart, diagnostic)
+            Assert.AreEqual(8, chart.Labels.Length)
+            Assert.IsTrue(chart.Labels.All(Function(label) label.Contains("vs Group 0")))
+            CollectionAssert.AreEqual(result.Comparisons.Select(Function(row) row.Lower).ToArray(), chart.LowerLimits)
+            CollectionAssert.AreEqual(result.Comparisons.Select(Function(row) row.Upper).ToArray(), chart.UpperLimits)
+            Assert.AreEqual(7, DunnettMcp.MarkerStyles(result).Where(
+                Function(marker) marker = CInt(Microsoft.Office.Interop.Excel.XlMarkerStyle.xlMarkerStyleSquare)).Count())
+        End Using
+    End Sub
+
     Private Class DunnettPreparationWriter
         Inherits ExcelDnaResultWriter
         Public ReadOnly Blocks As New List(Of ResultTableOutputBlock)

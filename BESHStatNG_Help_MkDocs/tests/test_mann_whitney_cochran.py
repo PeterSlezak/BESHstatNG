@@ -47,19 +47,24 @@ class MannWhitneyCochranHelpTests(unittest.TestCase):
     def test_worksheet_route_plans_tables_and_drawings_before_publication(self):
         ui=(ROOT/'BESHstatNG/src/UI/UibyID.vb').read_text(encoding='utf-8')
         run=re.search(r'(?ms)^    Private Sub RunMannWhitney\(data As MultiGroupsUnpairedData\).*?^    End Sub',ui).group(0)
-        render=re.search(r'(?ms)^    Private Shared Sub RenderMannWhitneyHistogram\(.+?^    End Sub',ui).group(0)
+        render=re.search(r'(?ms)^    Private Shared Function PrepareMannWhitneyHistogram\(.+?^    End Function',ui).group(0)
+        workflow=(ROOT/'BESHstatNG/src/DM/WindowsCompetingRiskWorkflow.vb').read_text(encoding='utf-8')
         publish=run.index('PublishPreparedReport')
         dispatch=re.search(r'(?ms)^    Private Sub PublishPreparedReport\(.+?^    End Sub',ui).group(0)
         self.assertIn('fittedWorksheetReport.Complete(document',dispatch)
         self.assertIn('StatisticalOutputSession.PublishWorksheetReport',dispatch)
         self.assertLess(run.index('New NativeWorksheetDrawing("Box plot"'),publish)
-        self.assertLess(run.index('New NativeWorksheetDrawing("Comparative histogram"'),publish)
+        self.assertLess(run.index('MannWhitneyHistogramDrawing(prepared.Histogram)'),publish)
         self.assertLess(run.index('Dim document As New OutputDocument'),publish)
-        self.assertEqual(1,render.count('CategoricalHistogramExcel.AddChart('))
+        descriptor=re.search(r'(?ms)^    Friend Shared Function MannWhitneyHistogramDrawing\(.+?^    End Function',ui).group(0)
+        self.assertIn('prepareBeforeTables:=bind',descriptor)
+        self.assertIn('beforeTables:=prepareDrawing',workflow)
+        self.assertEqual(1,render.count('CategoricalHistogramExcel.AddOwnedChart('))
+        self.assertIn('shape.Chart.Refresh()',render)
         self.assertIn('CDbl(area.Left), CDbl(area.Top)',render)
         for eager in ['GetResultWriter', 'ExecuteMannWhitneyChartFirst', '.ChartObjects']:
             self.assertNotIn(eager,run)
         doc=(DOCS/'methods/mann-whitney-test.md').read_text(encoding='utf-8')
-        for word in ['The histogram can appear blank in Excel, even for large samples.','before creating a destination','bin preparation unavailable']:
+        for word in ['The chart opens with the two groups plotted on opposite sides of zero.','before creating a destination','bin preparation unavailable']:
             self.assertIn(word,doc)
 if __name__=='__main__':unittest.main()

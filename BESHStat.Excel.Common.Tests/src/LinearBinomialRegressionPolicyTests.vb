@@ -122,9 +122,14 @@ Public Class LinearBinomialRegressionPolicyTests
             For Each name In {"LM-ordinary", "LM-alternate", "Gaussian-ordinary", "Gaussian-alternate", "Binomial-ordinary", "Binomial-alternate"}
                 Dim f = LinearBinomialRegressionFixture.Fit(name), actual = RegressionWorkflowFixture.Canonical(f)
                 Dim expected = File.ReadAllLines(Path.Combine(RegressionWorkflowFixture.Root(), "evidence", "04A10", "baselines", name & If(Environment.Version.Major < 5, "-net48", "") & ".txt"))
+                If name = "Gaussian-ordinary" Then expected = LinearBinomialRegressionFixture.GaussianIdentitySuccessorV1(expected)
                 ' Core embeds culture-sensitive strings. Only numeric values are compared across
                 ' cultures; exact strings/metadata are compared within each culture below.
-                LinearBinomialRegressionFixture.AssertCapture(expected.Where(Function(s) s.StartsWith("D:")).ToArray(), actual.Where(Function(s) s.StartsWith("D:")).ToArray(), name)
+                If LinearBinomialRegressionFixture.UsesQualifiedGlmSuccessor(name) Then
+                    LinearBinomialRegressionFixture.AssertQualifiedGlmCapture(expected, actual, name)
+                Else
+                    LinearBinomialRegressionFixture.AssertCapture(expected.Where(Function(s) s.StartsWith("D:")).ToArray(), actual.Where(Function(s) s.StartsWith("D:")).ToArray(), name)
+                End If
                 Dim request = LinearBinomialRegressionPolicyTests.Request(f, name.StartsWith("LM"), name.StartsWith("Binomial"), name.EndsWith("alternate"))
                 Dim report = LinearBinomialRegressionPolicy.Compose(LinearBinomialRegressionPolicy.Project(request), f.Tables,
                     Enumerable.Range(0, f.Fitted.GetLength(0)).Select(Function(i) f.Fitted(i, 0)).ToArray(), f.Residual, f.Converged)

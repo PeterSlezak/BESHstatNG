@@ -38,6 +38,41 @@ Namespace regression
         Private Const DefaultMaxRidgeAttempts As Integer = 8
         Private Const DefaultMaxStepHalving As Integer = 12
         Private Const DefaultMinStepSize As Double = 0.000000000001
+        Private Const ToeplitzScoreTolerance As Double = 0.000001
+
+        Friend Function RequiresToeplitzStationarity(request As MixedModelFitRequest) As Boolean
+            Return request.IsMMRM() AndAlso request.FitMethod = MixedModelFitMethod.REML AndAlso TypeOf request.ResidualStruct Is ToeplitzR
+        End Function
+
+        Private Function HasInteriorToeplitzCorrelations(theta As Double()) As Boolean
+            For index As Integer = 1 To theta.Length - 1
+                Dim correlation As Double = Math.Tanh(theta(index))
+                If Not Global.BESHStatNG.Core.AppInfrastructure.NumericGuards.IsFinite(correlation) OrElse
+                    Math.Abs(correlation) >= MixedModelRStruct.DefaultCorrelationLimit Then Return False
+            Next
+            Return True
+        End Function
+
+        Friend Function IsStationaryToeplitzFallback(request As MixedModelFitRequest, theta As Double(),
+                                                    profileEvaluator As Func(Of Double(), MixedModelProfileEvaluation),
+                                                    cancellationRequested As Func(Of Boolean), ByRef trace As String) As Boolean
+            Dim scoreLengthSquared = ToeplitzScoreSquared(request, theta, profileEvaluator, cancellationRequested, trace)
+            Return scoreLengthSquared <= ToeplitzScoreTolerance * ToeplitzScoreTolerance
+        End Function
+
+        Private Function ToeplitzScoreSquared(request As MixedModelFitRequest, theta As Double(),
+                                              profileEvaluator As Func(Of Double(), MixedModelProfileEvaluation),
+                                              cancellationRequested As Func(Of Boolean), ByRef trace As String) As Double
+            If Not HasInteriorToeplitzCorrelations(theta) Then Return Double.PositiveInfinity
+            Dim evaluation As MixedModelAverageInformationEvaluation = Nothing
+            If Not TryEvaluateAverageInformation(request, theta, Nothing, profileEvaluator, cancellationRequested, evaluation, trace) Then Return Double.PositiveInfinity
+            Dim direction As Double() = Nothing
+            Dim diagnostics As New MixedModelAverageInformationDiagnostics
+            If Not TrySolveInformationStep(evaluation.InformationMatrix, evaluation.Gradient, direction, diagnostics, trace) OrElse
+                diagnostics.RidgeAdjustmentCount <> 0 Then Return Double.PositiveInfinity
+            Dim squared = -MatrixArithmeticCore.DotProduct(evaluation.Gradient, direction)
+            Return If(squared >= 0.0R, squared, Double.PositiveInfinity)
+        End Function
 
         Friend Function TryOptimize(request As MixedModelFitRequest,
                                     activeG As MixedModelGStruct,
@@ -95,6 +130,9 @@ Namespace regression
                 Dim gradTol As Double = If(request.Control.Epsilon > 0.0, request.Control.Epsilon, 0.00000001)
                 Dim stepTol As Double = If(request.Control.StepTolerance > 0.0, request.Control.StepTolerance, 0.0000001)
                 Dim funcTol As Double = If(request.Control.FunctionTolerance > 0.0, request.Control.FunctionTolerance, 0.000000001)
+                Dim requireStationarity As Boolean = RequiresToeplitzStationarity(request)
+                ' Support a small final step after the objective change reaches its rounding floor.
+                Dim searchStepFloor As Double = If(requireStationarity, Math.Min(stepTol, 0.0000000001), stepTol)
                 Dim traceRows As New List(Of Double())()
                 Dim infoTimeTotal As Double = 0.0
 
@@ -129,7 +167,7 @@ Namespace regression
                     state.Objective = aiResult.Criterion
                     current.Criterion = aiResult.Criterion
 
-                    If gradNorm <= gradTol Then
+                    If Not requireStationarity AndAlso gradNorm <= gradTol Then
                         state.Converged = True
                         state.Status = MixedModelOptimizationStatus.ConvergedGradient
                         state.Message = "Converged: Average Information gradient norm " & gradNorm.ToString("G17", System.Globalization.CultureInfo.InvariantCulture) & " <= tolerance " & gradTol.ToString("G17", System.Globalization.CultureInfo.InvariantCulture) & "."
@@ -137,12 +175,29 @@ Namespace regression
                     End If
 
                     Dim stepDirection() As Double = Nothing
+                    Dim ridgeAttemptsBefore As Integer = diagnostics.RidgeAdjustmentCount
                     If Not TrySolveInformationStep(aiResult.InformationMatrix,
                                                    grad,
                                                    stepDirection,
                                                    diagnostics,
                                                    strTrace) Then
                         Return FailState(state, MixedModelOptimizationStatus.LineSearchFailed, "Average Information matrix could not be stabilized with diagonal ridge.", strTrace)
+                    End If
+
+                    Dim scoreLengthSquared As Double = Double.PositiveInfinity
+                    If requireStationarity AndAlso diagnostics.RidgeAdjustmentCount = ridgeAttemptsBefore AndAlso
+                        HasInteriorToeplitzCorrelations(theta) Then
+                        ' This score length is invariant to the scale of the covariance coordinates.
+                        scoreLengthSquared = -MatrixArithmeticCore.DotProduct(grad, stepDirection)
+                        If scoreLengthSquared >= 0.0 AndAlso scoreLengthSquared <= toeplitzScoreTolerance * toeplitzScoreTolerance AndAlso
+                           (state.Iterations = 0 OrElse state.FunctionChange <= funcTol) Then
+                            state.Converged = True
+                            state.Status = MixedModelOptimizationStatus.ConvergedGradient
+                            state.Message = "Converged: Toeplitz REML information-scaled score " &
+                                Math.Sqrt(scoreLengthSquared).ToString("G17", System.Globalization.CultureInfo.InvariantCulture) & " <= " &
+                                toeplitzScoreTolerance.ToString("G17", System.Globalization.CultureInfo.InvariantCulture) & "."
+                            Exit For
+                        End If
                     End If
 
                     Dim accepted As Boolean = False
@@ -160,17 +215,33 @@ Namespace regression
 
                         Dim trial() As Double = AddScaled(theta, stepDirection, stepScale)
                         stepNorm = Distance(theta, trial)
-                        If stepNorm <= stepTol Then Exit For
+                        If stepNorm <= searchStepFloor Then Exit For
 
                         Dim trialEval As MixedModelProfileEvaluation = profileEvaluator(trial)
                         state.ObjectiveEvaluationCount += 1
                         state.LineSearchEvaluationCount += 1
 
-                        If trialEval.Success AndAlso IsFiniteUsableObjective(trialEval.Criterion) AndAlso trialEval.Criterion < current.Criterion Then
-                            accepted = True
-                            bestTheta = trial
-                            bestEval = trialEval
-                            Exit For
+                        If trialEval.Success AndAlso IsFiniteUsableObjective(trialEval.Criterion) Then
+                            Dim improves As Boolean = trialEval.Criterion < current.Criterion
+                            ' Profile factors and quadratic forms are accumulated across subjects.
+                            ' Close to stationarity their roundoff can obscure the last likelihood
+                            ' decrease. Admit a roundoff-sized change only with a fresh score check.
+                            Const profileRoundoff As Double = 512.0R * 2.2204460492503131E-16R
+                            If Not improves AndAlso requireStationarity AndAlso scoreLengthSquared > 0.0R AndAlso
+                               scoreLengthSquared <= 0.00000001R AndAlso
+                               trialEval.Criterion - current.Criterion <= profileRoundoff * (1.0R + Math.Abs(current.Criterion)) Then
+                                Dim trialScore = ToeplitzScoreSquared(request, trial, profileEvaluator, cancellationRequested, strTrace)
+                                state.ObjectiveEvaluationCount += 2
+                                state.GradientEvaluationCount += 1
+                                diagnostics.InformationMatrixEvaluationCount += 1
+                                improves = trialScore <= 0.25R * scoreLengthSquared
+                            End If
+                            If improves Then
+                                accepted = True
+                                bestTheta = trial
+                                bestEval = trialEval
+                                Exit For
+                            End If
                         End If
 
                         stepScale *= 0.5
@@ -201,14 +272,14 @@ Namespace regression
                     diagnostics.IterationCount = iter
                     traceRows.Add(New Double() {Convert.ToDouble(iter), fOld, gradNorm, stepNorm, stepScale, current.Criterion})
 
-                    If stepNorm <= stepTol Then
+                    If Not requireStationarity AndAlso stepNorm <= stepTol Then
                         state.Converged = True
                         state.Status = MixedModelOptimizationStatus.ConvergedStep
                         state.Message = "Converged: Average Information accepted step norm " & stepNorm.ToString("G17", System.Globalization.CultureInfo.InvariantCulture) & " <= tolerance " & stepTol.ToString("G17", System.Globalization.CultureInfo.InvariantCulture) & "."
                         Exit For
                     End If
 
-                    If fChange <= funcTol Then
+                    If Not requireStationarity AndAlso fChange <= funcTol Then
                         state.Converged = True
                         state.Status = MixedModelOptimizationStatus.ConvergedFunction
                         state.Message = "Converged: Average Information objective change " & fChange.ToString("G17", System.Globalization.CultureInfo.InvariantCulture) & " <= tolerance " & funcTol.ToString("G17", System.Globalization.CultureInfo.InvariantCulture) & "."

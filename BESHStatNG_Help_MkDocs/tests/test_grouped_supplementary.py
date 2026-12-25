@@ -82,9 +82,12 @@ class GroupedSupplementaryHelpTests(unittest.TestCase):
         for text in pages:
             compact = " ".join(text.split())
             for term in ("Plot data available; chart not rendered", "New Workbook is unavailable in Office",
-                         "Chart Export", "NOT_RUN", "Mac desktop", "new worksheet", "Office table wire v2",
+                         "Chart Export", "new worksheet", "Office table wire v2",
                          "Undefined (NaN)", "Undefined (+Infinity)", "Undefined (-Infinity)", "native Excel error cells"):
                 self.assertIn(term, compact)
+        for text in pages:
+            self.assertIn('Windows', text)
+            self.assertIn('box', text)
         architecture = read("docs/architecture/grouped-supplementary-preparation.md")
         for term in ("OutputPlotData", "version 1", "StatisticalPlotSpec", "table-first",
                      "6,000-point chart height", "NewWorkbook", "Partial mutation"):

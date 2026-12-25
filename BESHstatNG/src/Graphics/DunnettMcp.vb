@@ -19,12 +19,14 @@ Friend NotInheritable Class DunnettMcp
     Friend Shared Function Prepare(result As DunnettResult, ByRef diagnostic As String) As MultipleComparisonPlotData
         diagnostic=""
         If result Is Nothing OrElse Not result.Available Then
-            diagnostic=If(result Is Nothing,"No Dunnett inference.",result.Diagnostic) : Return Nothing
+            diagnostic = "The full set of Dunnett comparisons is unavailable."
+            Return Nothing
         End If
         Dim rows=result.Comparisons
         Dim display As Func(Of DunnettGroup,String)=Function(g) If(g.Label,"") & " [" & g.Id & "]"
         If rows.Length>20 OrElse rows.Any(Function(r) display(r.Group).Length>240 OrElse display(r.Group).Any(Function(c) Char.IsControl(c))) OrElse display(result.Control).Length>240 OrElse display(result.Control).Any(Function(c) Char.IsControl(c)) Then
-            diagnostic="Windows Dunnett MCP chart: limit is 20 comparisons and 240 UTF-16 units per group identity/label." : Return Nothing
+            diagnostic = "The chart supports up to 20 comparisons and group labels up to 240 characters."
+            Return Nothing
         End If
         For Each row In rows
             If Not {row.Difference,row.Lower,row.Upper,row.Upper-row.Difference,row.Difference-row.Lower}.All(Function(v) Dunnett.Finite(v)) OrElse row.Lower>row.Difference OrElse row.Upper<row.Difference Then

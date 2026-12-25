@@ -1273,7 +1273,9 @@ Namespace regression
                                                                        MixedModelAverageInformationOptimizer.OptimizerName,
                                                                        "Projected BFGS")
 
+            Dim qualifyToeplitzFallback As Boolean = False
             If pRequest.Control.CovarianceOptimizerMode = MixedModelCovarianceOptimizerMode.AverageInformationReml Then
+                qualifyToeplitzFallback = MixedModelAverageInformationOptimizer.RequiresToeplitzStationarity(pRequest)
                 Dim aiDiagnostics As MixedModelAverageInformationDiagnostics = Nothing
                 Dim aiTrace As String = pStrTrace
                 Dim aiState As MixedModelOptimizationState = MixedModelAverageInformationOptimizer.TryOptimize(pRequest,
@@ -1288,6 +1290,7 @@ Namespace regression
                 RecordAverageInformationDiagnostics(aiDiagnostics)
                 If aiState.Status = MixedModelOptimizationStatus.Cancelled OrElse aiState.Status = MixedModelOptimizationStatus.Interrupted Then Return aiState
                 If IsUsableOptimizationState(aiState) Then Return aiState
+                If qualifyToeplitzFallback AndAlso aiState.Status = MixedModelOptimizationStatus.IterationLimit Then Return aiState
 
                 Dim aiFallbackMessage As String = "Average Information optimizer did not produce a usable solution; falling back to projected BFGS. " & If(aiState.Message, String.Empty)
                 AppendWarn(aiFallbackMessage)
@@ -1357,6 +1360,15 @@ Namespace regression
                 If pRequest.Control.CovarianceGradientMode = MixedModelCovarianceGradientMode.AnalyticScoreWithFiniteDifferenceValidation AndAlso
                    gradientDelegate IsNot Nothing AndAlso state.Theta IsNot Nothing Then
                     ValidateAnalyticGradientAtTheta(state.Theta, attempt.Name & " final")
+                End If
+
+                If qualifyToeplitzFallback AndAlso IsUsableOptimizationState(state) AndAlso
+                   Not MixedModelAverageInformationOptimizer.IsStationaryToeplitzFallback(pRequest, state.Theta,
+                       Function(theta) EvaluateProfileCriterion(theta, throwOnFailure:=False, collectTrace:=False),
+                       AddressOf IsCancellationRequested, pStrTrace) Then
+                    state.Converged = False
+                    state.Status = MixedModelOptimizationStatus.LineSearchFailed
+                    state.Message = "Projected BFGS fallback did not establish an interior stationary Toeplitz REML fit."
                 End If
 
                 If IsFinite(state.Objective) AndAlso state.Objective < bestObjective Then

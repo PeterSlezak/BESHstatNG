@@ -30,6 +30,8 @@ In Excel:
 
 The limits apply independently. **Restore defaults** clears the saved choices for both fields. A number saved explicitly stays in force after an update, including an older choice of 10,000. Blank Office fields use the Office defaults. Windows displays Unlimited for unset fields. The preference accepts whole numbers from 1 through 17,179,869,184. Worksheet dimensions, memory, transport envelopes, chart placement and a method’s computational limits can impose a smaller supported scope.
 
+Excel for Windows can read a large selection in blocks of up to 10,000 cells. This is the size of one transfer. The saved Input setting controls how many worksheet cells can be admitted to the analysis.
+
 On a supported input route, cells count in effective worksheet order. Headers and interior blanks count. Whole columns are narrowed using the occupied extent before payload values are read. Aligned column roles count unique physical cells by row and then column. Independent sample roles take their next observation in turn in the order shown in the editor. A cap can cut through a physical row. The app reads only the cells within the allowance and excludes an incomplete record where the analysis requires a full row. An incomplete frequency table cannot be tested. Changing the retained cohort can change estimates, tests and confidence intervals, especially when rows are sorted by follow-up time or group.
 
 For example, Input 8 allows a role to read all six positions of A1:B3. On the same worksheet, a second role using B2:C4 can use B2:C3. B2 and B3 were already admitted, so only C2 and C3 take the two remaining positions. The same addresses on another worksheet have their own cost.
@@ -41,6 +43,8 @@ Increase **Output** and write again to recover omitted cells from a retained res
 The pane shows the input and output warnings separately. On supported worksheet hosts it attempts to attach the disclosure to the first result cell as a workbook note, without using a worksheet value or replacing an existing note. If the note cannot be added, keep the visible warning with the results.
 
 In Office, **Run analysis** pauses before calculation when Input omits positions. Review the counts and select **Analyze retained data** to continue, or **Decline** to leave the data and workbook unchanged. Exact fits proceed without an Input prompt. Changing only Output or the destination keeps the fitted result and requires a fresh worksheet preview.
+
+In Excel for Windows, a complete report can be written without a cell-limit prompt. A finite limit that fits the full report works the same way. Excel still asks before replacing occupied cells and can ask whether to proceed if a drawing must be omitted.
 
 ### Mixed models and sample-size reports in Windows
 

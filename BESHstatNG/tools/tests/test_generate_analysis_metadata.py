@@ -1,6 +1,6 @@
 """reproducible, metadata-only VB source projection."""
 from __future__ import annotations
-import importlib.util
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[3]
 TOOLS = ROOT / 'BESHstatNG/tools'
 sys.path.insert(0, str(TOOLS))
 import generate_analysis_metadata as generator  # noqa: E402
+from validate_methods_catalog import _load_yaml  # noqa: E402
 
 
 class GenerateAnalysisMetadataTests(unittest.TestCase):
@@ -22,8 +23,28 @@ class GenerateAnalysisMetadataTests(unittest.TestCase):
         self.assertIn('New AnalysisMethodMetadata("KruskalWallisTest", "nonparametric.kruskal-wallis"', expected)
         self.assertNotIn('GetType(OneWayAnovaAnalysisOptions)', expected)
         methods, pages = expected.split('Public Shared ReadOnly Property Pages')
-        self.assertEqual(76, methods.count('New AnalysisMethodMetadata("'))
-        self.assertEqual(2, pages.count('New AnalysisMethodMetadata("'))
+        metadata = _load_yaml(ROOT / generator.YAML_REL)
+        self.assert_records(methods, metadata['methods'] + metadata['officeMethods'], 'methods/')
+        self.assert_records(pages, metadata['pages'], '')
+
+    def assert_records(self, source, authored, prefix):
+        actual = re.findall(r'New AnalysisMethodMetadata\("([^"]+)", (Nothing|"[^"]+"), .*?, "([^"\n]+)"\)', source)
+        expected = [(record['key'], f'"{record["analysisId"]}"' if record.get('analysisId') else 'Nothing',
+                     f'https://www.beshstat.eu/beshstatng/help/latest/{prefix}{record["slug"]}/')
+                    for record in authored]
+        self.assertEqual(expected, actual)
+
+    def test_metadata_check_detects_missing_reordered_remapped_and_duplicate_records(self):
+        metadata = _load_yaml(ROOT / generator.YAML_REL)
+        ordered = metadata['methods'] + metadata['officeMethods']
+        method_source = (ROOT / generator.OUTPUT_REL).read_text(encoding='utf-8').split(
+            'Public Shared ReadOnly Property Pages', 1)[0]
+        records = [line for line in method_source.splitlines() if 'New AnalysisMethodMetadata("' in line]
+        for changed in (records[1:], [records[1], records[0], *records[2:]],
+                        [records[0].replace('contingency.two-by-two', 'contingency.rxc'), *records[1:]],
+                        [*records, records[0]]):
+            with self.subTest(first=changed[0], count=len(changed)), self.assertRaises(AssertionError):
+                self.assert_records('\n'.join(changed), ordered, 'methods/')
 
     def test_generator_check_mode_succeeds_then_detects_stale_output(self):
         proc = subprocess.run([sys.executable, str(TOOLS / 'generate_analysis_metadata.py'), '--check'],

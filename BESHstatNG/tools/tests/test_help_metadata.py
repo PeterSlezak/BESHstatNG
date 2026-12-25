@@ -22,7 +22,15 @@ class HelpMetadataTests(unittest.TestCase):
         source = common.render_catalog(ROOT)
         enum_source = (ROOT / 'BESHstatNG/src/Help/HelpLinks.vb').read_text(encoding='utf-8')
         enum = enum_source.split('Public Enum HelpTopic\n')[1].split('End Enum')[0]
-        self.assertEqual(['Home'] + [m['key'] for m in meta['methods'] + meta['pages']], enum.split())
+        appended = [m['key'] for m in meta['methods'] if m.get('appendHelpTopic', False)]
+        self.assertEqual(['AalenJohansen', 'FineGray'], appended)
+        expected = ['Home'] + [m['key'] for m in meta['methods'] if m['key'] not in appended]
+        expected += [p['key'] for p in meta['pages']] + appended
+        self.assertEqual(expected, enum.split())
+        self.assertEqual({'Home': 0, 'CoxRegression': 9, 'ExportChart': 77, 'GlobalSettings': 78,
+                          'AalenJohansen': 79, 'FineGray': 80},
+                         {key: enum.split().index(key) for key in ('Home', 'CoxRegression', 'ExportChart',
+                                                                  'GlobalSettings', 'AalenJohansen', 'FineGray')})
         for section, prefix in [('methods', 'methods/'), ('pages', '')]:
             for record in meta[section]:
                 self.assertIn(f'"{meta["site"]["baseUrl"]}/latest/{prefix}{record["slug"]}/"', source)

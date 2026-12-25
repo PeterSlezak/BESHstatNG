@@ -210,9 +210,8 @@ One-way repeated-measures ANOVA partitions variation into treatment (between con
 It tests whether the mean response differs across repeated conditions while accounting for subject-level dependence.
 
 The usual F test assumes sphericity, meaning that the variances of all pairwise differences between conditions are equal.
-Greenhouse–Geisser and Huynh–Feldt corrections adjust the effective degrees of freedom and evaluate the upper F tail directly with fractional degrees of freedom. The Huynh–Feldt output distinguishes the raw epsilon estimate from the factor applied to the degrees of freedom, capped at one for a valid estimate.
-
-With two conditions, sphericity is automatic. Each requested correction uses a factor of one when the ordinary F test is defined. Zero or undefined residual variance leaves affected F and p cells unavailable while retaining meaningful sums of squares, degrees of freedom and mean squares.
+Greenhouse–Geisser and Huynh–Feldt corrections relax this assumption by shrinking the effective degrees of freedom,
+which typically increases the p-value when sphericity is violated.
 
 ### Example
 
@@ -250,8 +249,6 @@ The default is `0.05`, corresponding to 95% confidence intervals.
 A labeled multiple-comparison table as a dynamic array.
 Returns `#VALUE!` for invalid input or unknown method.
 Returns `#NUM!` for invalid alpha or too few complete rows/conditions.
-
-The paired-difference method uses subject count minus one degree of freedom. The pooled method uses the product of subject count minus one and condition count minus one. A zero or undefined standard error leaves that comparison's statistic, adjusted p-value and confidence limits unavailable. The signed difference remains when estimable.
 
 ## BESH.PAR.TTEST_PAIRED
 

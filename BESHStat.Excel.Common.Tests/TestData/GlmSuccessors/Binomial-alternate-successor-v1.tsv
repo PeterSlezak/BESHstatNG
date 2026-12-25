@@ -1,0 +1,2161 @@
+section	row	column	expected	absolute_tolerance
+Coefficient	Intercept	Coefficient	-0.32077010588634447	1e-09
+Coefficient	Intercept	Std. Error	0.07284497717653252	1e-09
+Coefficient	Intercept	Z	-4.403462233353306	1e-08
+Coefficient	Intercept	P-value	1.0653683731967099e-05	1e-09
+Coefficient	Intercept	95% CI Lower	-0.46354363760699047	1e-09
+Coefficient	Intercept	95% CI Upper	-0.1779965741656985	1e-09
+Covariance	Intercept	Intercept	0.005306390699849544	1e-09
+Covariance	Intercept	x1	-0.0009702496541178734	1e-09
+Covariance	Intercept	x2	0.0005863561846394202	1e-09
+Coefficient	x1	Coefficient	0.7296544855451818	1e-09
+Coefficient	x1	Std. Error	0.085858522819885	1e-09
+Coefficient	x1	Z	8.498334953605704	1e-08
+Coefficient	x1	P-value	1.9232946243923068e-17	1e-09
+Coefficient	x1	95% CI Lower	0.5613748730523968	1e-09
+Coefficient	x1	95% CI Upper	0.8979340980379668	1e-09
+Covariance	x1	Intercept	-0.0009702496541178732	1e-09
+Covariance	x1	x1	0.0073716859408127135	1e-09
+Covariance	x1	x2	-0.0013696309986299	1e-09
+Coefficient	x2	Coefficient	-0.34485755495191145	1e-09
+Coefficient	x2	Std. Error	0.07156079798262871	1e-09
+Coefficient	x2	Z	-4.819084815622447	1e-08
+Coefficient	x2	P-value	1.4421823861110297e-06	1e-09
+Coefficient	x2	95% CI Lower	-0.4851141417028103	1e-09
+Coefficient	x2	95% CI Upper	-0.20460096820101262	1e-09
+Covariance	x2	Intercept	0.00058635618463942	1e-09
+Covariance	x2	x1	-0.0013696309986299	1e-09
+Covariance	x2	x2	0.005120947807910597	1e-09
+Model	Null deviance	Value	341.33652718413555	3.4133652718413555e-07
+Model	Residual deviance	Value	276.98044857691673	2.7698044857691675e-07
+Model	Log Likelihood	Value	-138.49022428845836	1.3849022428845838e-07
+Model	Deviance G² (likelihood ratio) chisq	Value	64.35607860721882	6.435607860721882e-08
+Model	Deviance goodness of fit chisq	Value	276.98044857691673	2.7698044857691675e-07
+Model	Pearson goodness of fit chisq	Value	271.0888666493378	2.710888666493378e-07
+Model	Pseudo R² (deviance ratio)	Value	0.18854143486525143	1e-09
+Model	AIC	Value	282.98044857691673	2.8298044857691673e-07
+Model	AICc	Value	283.0780095525265	2.830780095525265e-07
+Model	BIC	Value	293.5448313305035	2.935448313305035e-07
+Model	Scale	Value	1.0	1e-09
+Model	Number of Iterations	Value	7.0	7.000000000000001e-09
+Model	Absolute objective deviance change	Value	5.684341886080802e-14	1e-09
+Model	Deviance G² (likelihood ratio) chisq	p-value	1.0598760828379575e-14	1e-09
+Model	Deviance goodness of fit chisq	p-value	0.0921579833913196	1e-09
+Model	Pearson goodness of fit chisq	p-value	0.1400225187336335	1e-09
+Iteration	Intercept	1	-0.2545301294041765	2e-08
+Iteration	x1	1	0.6883843514765328	2e-08
+Iteration	x2	1	-0.32115281766957815	2e-08
+Iteration	Unweighted deviance	1	276.60252164843905	2e-07
+Iteration	Absolute objective deviance change	1	0.0	2e-08
+Iteration	Intercept	2	-0.3179041186666566	2e-08
+Iteration	x1	2	0.7267210968792374	2e-08
+Iteration	x2	2	-0.3422839937068939	2e-08
+Iteration	Unweighted deviance	2	276.9297579680024	2e-07
+Iteration	Absolute objective deviance change	2	0.9766267375274538	2e-08
+Iteration	Intercept	3	-0.3207141406609532	2e-08
+Iteration	x1	3	0.7296699137131178	2e-08
+Iteration	x2	3	-0.34477450351823224	2e-08
+Iteration	Unweighted deviance	3	276.9796750618909	2e-07
+Iteration	Absolute objective deviance change	3	0.0030104868614557745	2e-08
+Iteration	Intercept	4	-0.32076908130584464	2e-08
+Iteration	x1	4	0.7296532817381165	2e-08
+Iteration	x2	4	-0.3448545888150359	2e-08
+Iteration	Unweighted deviance	4	276.9804249659776	2e-07
+Iteration	Absolute objective deviance change	4	1.997417598431639e-06	2e-08
+Iteration	Intercept	5	-0.3207700667132903	2e-08
+Iteration	x1	5	0.7296544949810895	2e-08
+Iteration	x2	5	-0.3448574735382842	2e-08
+Iteration	Unweighted deviance	5	276.98044798208605	2e-07
+Iteration	Absolute objective deviance change	5	1.7698766896501184e-09	2e-08
+Iteration	Intercept	6	-0.3207701049202771	2e-08
+Iteration	x1	6	0.7296544846911537	2e-08
+Iteration	x2	6	-0.34485755225187703	2e-08
+Iteration	Unweighted deviance	6	276.9804485560828	2e-07
+Iteration	Absolute objective deviance change	6	1.5916157281026244e-12	2e-08
+Iteration	Intercept	7	-0.32077010585141424	2e-08
+Iteration	x1	7	0.7296544855477998	2e-08
+Iteration	x2	7	-0.3448575548754509	2e-08
+Iteration	Unweighted deviance	7	276.98044857635307	2e-07
+Iteration	Absolute objective deviance change	7	5.684341886080802e-14	2e-08
+Fitted	754	Value	0.0431852477575278	4e-09
+Residual	754	Raw Resid.	-0.0431852477575278	4e-09
+Residual	754	Deviance Resid.	-0.29713793965433	4e-09
+Residual	754	Pearson Resid.	-0.21244855250737582	4e-09
+Residual	754	Laverage	0.014271079150730824	4e-09
+Residual	754	Std Deviance Resid.	-0.2992811460605218	4e-09
+Residual	754	Std Pearson Resid.	-0.21398090848739532	4e-09
+Residual	754	Cook Distance	0.00022096735413790634	4e-09
+Fitted	751	Value	0.83814454608111	4e-09
+Residual	751	Raw Resid.	-0.83814454608111	4e-09
+Residual	751	Deviance Resid.	-1.9084295123532196	4e-09
+Residual	751	Pearson Resid.	-2.2755993059466157	4e-09
+Residual	751	Laverage	0.009458798384203796	4e-09
+Residual	751	Std Deviance Resid.	-1.9175197756457367	4e-09
+Residual	751	Std Pearson Resid.	-2.286438478525653	4e-09
+Residual	751	Cook Distance	0.01664030221637767	4e-09
+Fitted	748	Value	0.12728652981719935	4e-09
+Residual	748	Raw Resid.	-0.12728652981719935	4e-09
+Residual	748	Deviance Resid.	-0.5218198728779614	4e-09
+Residual	748	Pearson Resid.	-0.3819050345966251	4e-09
+Residual	748	Laverage	0.012457498670593346	4e-09
+Residual	748	Std Deviance Resid.	-0.5251008446130678	4e-09
+Residual	748	Std Pearson Resid.	-0.3843062839340558	4e-09
+Residual	748	Cook Distance	0.0006210245528595502	4e-09
+Fitted	745	Value	0.29234264216092243	4e-09
+Residual	745	Raw Resid.	-0.29234264216092243	4e-09
+Residual	745	Deviance Resid.	-0.8316192160937926	4e-09
+Residual	745	Pearson Resid.	-0.6427388783909266	4e-09
+Residual	745	Laverage	0.0039146311507194725	4e-09
+Residual	745	Std Deviance Resid.	-0.833251751986781	4e-09
+Residual	745	Std Pearson Resid.	-0.6440006268792804	4e-09
+Residual	745	Cook Distance	0.0005433073899262956	4e-09
+Fitted	742	Value	0.5278621625039424	4e-09
+Residual	742	Raw Resid.	-0.5278621625039424	4e-09
+Residual	742	Deviance Resid.	-1.2251402429397944	4e-09
+Residual	742	Pearson Resid.	-1.0573672700516115	4e-09
+Residual	742	Laverage	0.013162354136303692	4e-09
+Residual	742	Std Deviance Resid.	-1.233283585744299	4e-09
+Residual	742	Std Pearson Resid.	-1.0643954484172427	4e-09
+Residual	742	Cook Distance	0.00503700782577197	4e-09
+Fitted	739	Value	0.1496644222983503	4e-09
+Residual	739	Raw Resid.	-0.1496644222983503	4e-09
+Residual	739	Deviance Resid.	-0.5694281519448495	4e-09
+Residual	739	Pearson Resid.	-0.41953105263648527	4e-09
+Residual	739	Laverage	0.005864973796284666	4e-09
+Residual	739	Std Deviance Resid.	-0.5711053738029691	4e-09
+Residual	739	Std Pearson Resid.	-0.4207667601603205	4e-09
+Residual	739	Cook Distance	0.00034816274186967496	4e-09
+Fitted	736	Value	0.30651107996128757	4e-09
+Residual	736	Raw Resid.	-0.30651107996128757	4e-09
+Residual	736	Deviance Resid.	-0.8555933803246534	4e-09
+Residual	736	Pearson Resid.	-0.6648188516038211	4e-09
+Residual	736	Laverage	0.04288190695845248	4e-09
+Residual	736	Std Deviance Resid.	-0.8745500174137572	4e-09
+Residual	736	Std Pearson Resid.	-0.6795486636730383	4e-09
+Residual	736	Cook Distance	0.006896495147239525	4e-09
+Fitted	733	Value	0.5485281180073179	4e-09
+Residual	733	Raw Resid.	0.45147188199268207	4e-09
+Residual	733	Deviance Resid.	1.0959167277869932	4e-09
+Residual	733	Pearson Resid.	0.9072268735687117	4e-09
+Residual	733	Laverage	0.004651806768401043	4e-09
+Residual	733	Std Deviance Resid.	1.0984746519070574	4e-09
+Residual	733	Std Pearson Resid.	0.909344386189363	4e-09
+Residual	733	Cook Distance	0.0012881966314257974	4e-09
+Fitted	730	Value	0.18152372299892322	4e-09
+Residual	730	Raw Resid.	-0.18152372299892322	4e-09
+Residual	730	Deviance Resid.	-0.6329468636403469	4e-09
+Residual	730	Pearson Resid.	-0.4709379044951109	4e-09
+Residual	730	Laverage	0.03493608433085283	4e-09
+Residual	730	Std Deviance Resid.	-0.6443016054501937	4e-09
+Residual	730	Std Pearson Resid.	-0.479386288745342	4e-09
+Residual	730	Cook Distance	0.002773116480138123	4e-09
+Fitted	727	Value	0.08628845944871033	4e-09
+Residual	727	Raw Resid.	-0.08628845944871033	4e-09
+Residual	727	Deviance Resid.	-0.4248302213541205	4e-09
+Residual	727	Pearson Resid.	-0.30730653977827677	4e-09
+Residual	727	Laverage	0.011271731970420975	4e-09
+Residual	727	Std Deviance Resid.	-0.42724494038088434	4e-09
+Residual	727	Std Pearson Resid.	-0.3090532586117117	4e-09
+Residual	727	Cook Distance	0.0003629602803358332	4e-09
+Fitted	724	Value	0.9258497994661897	4e-09
+Residual	724	Raw Resid.	0.07415020053381027	4e-09
+Residual	724	Deviance Resid.	0.39253856139903354	4e-09
+Residual	724	Pearson Resid.	0.2829996487693355	4e-09
+Residual	724	Laverage	0.023678889886220713	4e-09
+Residual	724	Std Deviance Resid.	0.3972701978118979	4e-09
+Residual	724	Std Pearson Resid.	0.28641090966093385	4e-09
+Residual	724	Cook Distance	0.0006631725119651769	4e-09
+Fitted	721	Value	0.8506323551828363	4e-09
+Residual	721	Raw Resid.	0.1493676448171637	4e-09
+Residual	721	Deviance Resid.	0.5688150117840629	4e-09
+Residual	721	Pearson Resid.	0.4190417721311384	4e-09
+Residual	721	Laverage	0.01341075350162493	4e-09
+Residual	721	Std Deviance Resid.	0.5726679272155579	4e-09
+Residual	721	Std Pearson Resid.	0.4218801861617758	4e-09
+Residual	721	Cook Distance	0.0008064432398661243	4e-09
+Fitted	718	Value	0.2794445575568335	4e-09
+Residual	718	Raw Resid.	-0.2794445575568335	4e-09
+Residual	718	Deviance Resid.	-0.8096084443077886	4e-09
+Residual	718	Pearson Resid.	-0.6227505596090932	4e-09
+Residual	718	Laverage	0.012912065072963273	4e-09
+Residual	718	Std Deviance Resid.	-0.8148864707875355	4e-09
+Residual	718	Std Pearson Resid.	-0.6268104159100045	4e-09
+Residual	718	Cook Distance	0.0017131327481338997	4e-09
+Fitted	715	Value	0.5543827962675575	4e-09
+Residual	715	Raw Resid.	0.4456172037324425	4e-09
+Residual	715	Deviance Resid.	1.0861858614908846	4e-09
+Residual	715	Pearson Resid.	0.8965532768252736	4e-09
+Residual	715	Laverage	0.0072729502074999385	4e-09
+Residual	715	Std Deviance Resid.	1.090157426256742	4e-09
+Residual	715	Std Pearson Resid.	0.8998314629361348	4e-09
+Residual	715	Cook Distance	0.0019773422798272772	4e-09
+Fitted	712	Value	0.38133225016254446	4e-09
+Residual	712	Raw Resid.	0.6186677498374555	4e-09
+Residual	712	Deviance Resid.	1.388585061274516	4e-09
+Residual	712	Pearson Resid.	1.2737288059934155	4e-09
+Residual	712	Laverage	0.013337458346908486	4e-09
+Residual	712	Std Deviance Resid.	1.3979388303055234	4e-09
+Residual	712	Std Pearson Resid.	1.2823088817782347	4e-09
+Residual	712	Cook Distance	0.007409151607597197	4e-09
+Fitted	709	Value	0.3732573863178453	4e-09
+Residual	709	Raw Resid.	0.6267426136821548	4e-09
+Residual	709	Deviance Resid.	1.4039138531701059	4e-09
+Residual	709	Pearson Resid.	1.2958072541488195	4e-09
+Residual	709	Laverage	0.0033163454319139743	4e-09
+Residual	709	Std Deviance Resid.	1.406247591034506	4e-09
+Residual	709	Std Pearson Resid.	1.2979612854999192	4e-09
+Residual	709	Cook Distance	0.0018685496734737004	4e-09
+Fitted	706	Value	0.6690517172190825	4e-09
+Residual	706	Raw Resid.	0.3309482827809175	4e-09
+Residual	706	Deviance Resid.	0.8965421535896605	4e-09
+Residual	706	Pearson Resid.	0.7033155525017022	4e-09
+Residual	706	Laverage	0.011113408937963065	4e-09
+Residual	706	Std Deviance Resid.	0.9015658854676001	4e-09
+Residual	706	Std Pearson Resid.	0.7072565481896425	4e-09
+Residual	706	Cook Distance	0.0018738443203357583	4e-09
+Fitted	703	Value	0.13410378472201462	4e-09
+Residual	703	Raw Resid.	-0.13410378472201462	4e-09
+Residual	703	Deviance Resid.	-0.5366380929292998	4e-09
+Residual	703	Pearson Resid.	-0.3935388359748642	4e-09
+Residual	703	Laverage	0.0073909986703396945	4e-09
+Residual	703	Std Deviance Resid.	-0.5386322998644082	4e-09
+Residual	703	Std Pearson Resid.	-0.3950012701297928	4e-09
+Residual	703	Cook Distance	0.00038725821955194853	4e-09
+Fitted	700	Value	0.5253796305336075	4e-09
+Residual	700	Raw Resid.	0.4746203694663925	4e-09
+Residual	700	Deviance Resid.	1.1345784873046305	4e-09
+Residual	700	Pearson Resid.	0.950465967653902	4e-09
+Residual	700	Laverage	0.008572120945028358	4e-09
+Residual	700	Std Deviance Resid.	1.1394728481766365	4e-09
+Residual	700	Std Pearson Resid.	0.9545661013108604	4e-09
+Residual	700	Cook Distance	0.002626140293396102	4e-09
+Fitted	697	Value	0.7233938543280319	4e-09
+Residual	697	Raw Resid.	0.27660614567196806	4e-09
+Residual	697	Deviance Resid.	0.8047377896407265	4e-09
+Residual	697	Pearson Resid.	0.618363013700338	4e-09
+Residual	697	Laverage	0.009475632897559568	4e-09
+Residual	697	Std Deviance Resid.	0.8085778011336605	4e-09
+Residual	697	Std Pearson Resid.	0.6213136904424786	4e-09
+Residual	697	Cook Distance	0.0012309591902950412	4e-09
+Fitted	694	Value	0.58698010536925	4e-09
+Residual	694	Raw Resid.	-0.58698010536925	4e-09
+Residual	694	Deviance Resid.	-1.329856771357371	4e-09
+Residual	694	Pearson Resid.	-1.1921371040372009	4e-09
+Residual	694	Laverage	0.02548039723486798	4e-09
+Residual	694	Std Deviance Resid.	-1.3471302215359637	4e-09
+Residual	694	Std Pearson Resid.	-1.2076217196109666	4e-09
+Residual	694	Cook Distance	0.012710311401469804	4e-09
+Fitted	691	Value	0.2128118623225908	4e-09
+Residual	691	Raw Resid.	-0.2128118623225908	4e-09
+Residual	691	Deviance Resid.	-0.691791879635759	4e-09
+Residual	691	Pearson Resid.	-0.5199464838618764	4e-09
+Residual	691	Laverage	0.0059242521759798805	4e-09
+Residual	691	Std Deviance Resid.	-0.693850204464856	4e-09
+Residual	691	Std Pearson Resid.	-0.5214935080306163	4e-09
+Residual	691	Cook Distance	0.0005402448258350409	4e-09
+Fitted	688	Value	0.723367083915376	4e-09
+Residual	688	Raw Resid.	0.27663291608462404	4e-09
+Residual	688	Deviance Resid.	0.8047837752010578	4e-09
+Residual	688	Pearson Resid.	0.6184043787434833	4e-09
+Residual	688	Laverage	0.01335655742053422	4e-09
+Residual	688	Std Deviance Resid.	0.8102127912168494	4e-09
+Residual	688	Std Pearson Resid.	0.622576092165011	4e-09
+Residual	688	Cook Distance	0.0017490326842586118	4e-09
+Fitted	685	Value	0.023194646568427853	4e-09
+Residual	685	Raw Resid.	-0.023194646568427853	4e-09
+Residual	685	Deviance Resid.	-0.21664660449500653	4e-09
+Residual	685	Pearson Resid.	-0.1540954672639998	4e-09
+Residual	685	Laverage	0.006118368147783847	4e-09
+Residual	685	Std Deviance Resid.	-0.21731242319264205	4e-09
+Residual	685	Std Pearson Resid.	-0.1545690479303777	4e-09
+Residual	685	Cook Distance	4.9025806866136004e-05	4e-09
+Fitted	682	Value	0.20138825110509334	4e-09
+Residual	682	Raw Resid.	-0.20138825110509334	4e-09
+Residual	682	Deviance Resid.	-0.6706420395365005	4e-09
+Residual	682	Pearson Resid.	-0.5021682118950441	4e-09
+Residual	682	Laverage	0.015510636600249832	4e-09
+Residual	682	Std Deviance Resid.	-0.6759043784337307	4e-09
+Residual	682	Std Pearson Resid.	-0.5061085841929607	4e-09
+Residual	682	Cook Distance	0.0013451934588767304	4e-09
+Fitted	679	Value	0.7273483363778648	4e-09
+Residual	679	Raw Resid.	0.2726516636221352	4e-09
+Residual	679	Deviance Resid.	0.7979345512041683	4e-09
+Residual	679	Pearson Resid.	0.6122557197734759	4e-09
+Residual	679	Laverage	0.010276477382818935	4e-09
+Residual	679	Std Deviance Resid.	0.8020664024581483	4e-09
+Residual	679	Std Pearson Resid.	0.615426092029803	4e-09
+Residual	679	Cook Distance	0.0013108739517631886	4e-09
+Fitted	676	Value	0.06294092453949991	4e-09
+Residual	676	Raw Resid.	-0.06294092453949991	4e-09
+Residual	676	Deviance Resid.	-0.36057995307915214	4e-09
+Residual	676	Pearson Resid.	-0.2591690121668594	4e-09
+Residual	676	Laverage	0.013853511111421088	4e-09
+Residual	676	Std Deviance Resid.	-0.3631038564506924	4e-09
+Residual	676	Std Pearson Resid.	-0.26098308291045147	4e-09
+Residual	676	Cook Distance	0.00031894946931644726	4e-09
+Fitted	673	Value	0.2626859826256645	4e-09
+Residual	673	Raw Resid.	-0.2626859826256645	4e-09
+Residual	673	Deviance Resid.	-0.7806937970834047	4e-09
+Residual	673	Pearson Resid.	-0.596887115287382	4e-09
+Residual	673	Laverage	0.005576365637858835	4e-09
+Residual	673	Std Deviance Resid.	-0.7828796602545762	4e-09
+Residual	673	Std Pearson Resid.	-0.5985583384577566	4e-09
+Residual	673	Cook Distance	0.0006696864636567122	4e-09
+Fitted	670	Value	0.7467993967072805	4e-09
+Residual	670	Raw Resid.	-0.7467993967072805	4e-09
+Residual	670	Deviance Resid.	-1.6574517827329316	4e-09
+Residual	670	Pearson Resid.	-1.7173926945203821	4e-09
+Residual	670	Laverage	0.02732093863933951	4e-09
+Residual	670	Std Deviance Resid.	-1.68056811530139	4e-09
+Residual	670	Std Pearson Resid.	-1.7413450176532543	4e-09
+Residual	670	Cook Distance	0.028390592061594038	4e-09
+Fitted	667	Value	0.9193756370189905	4e-09
+Residual	667	Raw Resid.	-0.9193756370189905	4e-09
+Residual	667	Deviance Resid.	-2.2440830666034395	4e-09
+Residual	667	Pearson Resid.	-3.3768622674015667	4e-09
+Residual	667	Laverage	0.014785360783429435	4e-09
+Residual	667	Std Deviance Resid.	-2.2608591163688305	4e-09
+Residual	667	Std Pearson Resid.	-3.402106613429517	4e-09
+Residual	667	Cook Distance	0.05789961203326751	4e-09
+Fitted	664	Value	0.7653991452263048	4e-09
+Residual	664	Raw Resid.	0.2346008547736952	4e-09
+Residual	664	Deviance Resid.	0.7312425353580898	4e-09
+Residual	664	Pearson Resid.	0.5536315209113657	4e-09
+Residual	664	Laverage	0.019013208744842778	4e-09
+Residual	664	Std Deviance Resid.	0.7382948957149555	4e-09
+Residual	664	Std Pearson Resid.	0.558970938138339	4e-09
+Residual	664	Cook Distance	0.002018596237169781	4e-09
+Fitted	661	Value	0.6686329815048754	4e-09
+Residual	661	Raw Resid.	0.3313670184951246	4e-09
+Residual	661	Deviance Resid.	0.8972401874750802	4e-09
+Residual	661	Pearson Resid.	0.7039806832003357	4e-09
+Residual	661	Laverage	0.005594818320029511	4e-09
+Residual	661	Std Deviance Resid.	0.8997607167667914	4e-09
+Residual	661	Std Pearson Resid.	0.7059583074280228	4e-09
+Residual	661	Cook Distance	0.0009346724919235219	4e-09
+Fitted	658	Value	0.37958387681799605	4e-09
+Residual	658	Raw Resid.	-0.37958387681799605	4e-09
+Residual	658	Deviance Resid.	-0.9771027168643716	4e-09
+Residual	658	Pearson Resid.	-0.7821901465670132	4e-09
+Residual	658	Laverage	0.034485040606315014	4e-09
+Residual	658	Std Deviance Resid.	-0.99439908807419	4e-09
+Residual	658	Std Pearson Resid.	-0.7960362355177242	4e-09
+Residual	658	Cook Distance	0.007544251440849949	4e-09
+Fitted	655	Value	0.13162228283964233	4e-09
+Residual	655	Raw Resid.	-0.13162228283964233	4e-09
+Residual	655	Deviance Resid.	-0.5312786480872984	4e-09
+Residual	655	Pearson Resid.	-0.3893232803987858	4e-09
+Residual	655	Laverage	0.007111541876927686	4e-09
+Residual	655	Std Deviance Resid.	-0.5331778891885718	4e-09
+Residual	655	Std Pearson Resid.	-0.3907150524537667	4e-09
+Residual	655	Cook Distance	0.00036447046479935437	4e-09
+Fitted	652	Value	0.02324310973899443	4e-09
+Residual	652	Raw Resid.	-0.02324310973899443	4e-09
+Residual	652	Deviance Resid.	-0.21687549791983896	4e-09
+Residual	652	Pearson Resid.	-0.1542601944887245	4e-09
+Residual	652	Laverage	0.014392936021271731	4e-09
+Residual	652	Std Deviance Resid.	-0.21845328785151266	4e-09
+Residual	652	Std Pearson Resid.	-0.1553824521160582	4e-09
+Residual	652	Cook Distance	0.00011752446270600025	4e-09
+Fitted	649	Value	0.4361755168847319	4e-09
+Residual	649	Raw Resid.	0.5638244831152681	4e-09
+Residual	649	Deviance Resid.	1.2881852001766518	4e-09
+Residual	649	Pearson Resid.	1.1369498874730095	4e-09
+Residual	649	Laverage	0.005414021049892032	4e-09
+Residual	649	Std Deviance Resid.	1.291686554809195	4e-09
+Residual	649	Std Pearson Resid.	1.1400401766293566	4e-09
+Residual	649	Cook Distance	0.0023582870504681437	4e-09
+Fitted	646	Value	0.4878400180143552	4e-09
+Residual	646	Raw Resid.	0.5121599819856448	4e-09
+Residual	646	Deviance Resid.	1.1981383549619165	4e-09
+Residual	646	Pearson Resid.	1.0246230208871994	4e-09
+Residual	646	Laverage	0.013815458139007532	4e-09
+Residual	646	Std Deviance Resid.	1.2065015263498817	4e-09
+Residual	646	Std Pearson Resid.	1.031775031250816	4e-09
+Residual	646	Cook Distance	0.004971138617679833	4e-09
+Fitted	643	Value	0.2862554977382308	4e-09
+Residual	643	Raw Resid.	-0.2862554977382308	4e-09
+Residual	643	Deviance Resid.	-0.8212554056468222	4e-09
+Residual	643	Pearson Resid.	-0.6332942285562677	4e-09
+Residual	643	Laverage	0.005441382053658551	4e-09
+Residual	643	Std Deviance Resid.	-0.8234989480011269	4e-09
+Residual	643	Std Pearson Resid.	-0.6350242901360557	4e-09
+Residual	643	Cook Distance	0.0007354247738740973	4e-09
+Fitted	640	Value	0.1929726819423837	4e-09
+Residual	640	Raw Resid.	-0.1929726819423837	4e-09
+Residual	640	Deviance Resid.	-0.6548248008629822	4e-09
+Residual	640	Pearson Resid.	-0.4889943018363897	4e-09
+Residual	640	Laverage	0.01878846646747475	4e-09
+Residual	640	Std Deviance Resid.	-0.6610644417048115	4e-09
+Residual	640	Std Pearson Resid.	-0.4936537906235265	4e-09
+Residual	640	Cook Distance	0.0015554368628459573	4e-09
+Fitted	637	Value	0.6049763071685574	4e-09
+Residual	637	Raw Resid.	-0.6049763071685574	4e-09
+Residual	637	Deviance Resid.	-1.3629449981771833	4e-09
+Residual	637	Pearson Resid.	-1.2375353433089777	4e-09
+Residual	637	Laverage	0.006614415634700499	4e-09
+Residual	637	Std Deviance Resid.	-1.367475025570857	4e-09
+Residual	637	Std Pearson Resid.	-1.241648545979171	4e-09
+Residual	637	Cook Distance	0.003421761550873713	4e-09
+Fitted	634	Value	0.4700312515607455	4e-09
+Residual	634	Raw Resid.	-0.4700312515607455	4e-09
+Residual	634	Deviance Resid.	-1.126887074540692	4e-09
+Residual	634	Pearson Resid.	-0.9417556554127986	4e-09
+Residual	634	Laverage	0.00703759845631141	4e-09
+Residual	634	Std Deviance Resid.	-1.1308734170002432	4e-09
+Residual	634	Std Pearson Resid.	-0.9450870988559888	4e-09
+Residual	634	Cook Distance	0.002110153721922622	4e-09
+Fitted	631	Value	0.4446099630098429	4e-09
+Residual	631	Raw Resid.	0.5553900369901571	4e-09
+Residual	631	Deviance Resid.	1.2732304337975084	4e-09
+Residual	631	Pearson Resid.	1.1176593283324592	4e-09
+Residual	631	Laverage	0.004904867480609761	4e-09
+Residual	631	Std Deviance Resid.	1.2763644808606485	4e-09
+Residual	631	Std Pearson Resid.	1.1204104382985507	4e-09
+Residual	631	Cook Distance	0.0020625083433641216	4e-09
+Fitted	628	Value	0.803938124239031	4e-09
+Residual	628	Raw Resid.	-0.803938124239031	4e-09
+Residual	628	Deviance Resid.	-1.8051731091028675	4e-09
+Residual	628	Pearson Resid.	-2.024952011238377	4e-09
+Residual	628	Laverage	0.017752170137255874	4e-09
+Residual	628	Std Deviance Resid.	-1.8214125154368923	4e-09
+Residual	628	Std Pearson Resid.	-2.04316855698215	4e-09
+Residual	628	Cook Distance	0.025148814168594935	4e-09
+Fitted	625	Value	0.2347513134789248	4e-09
+Residual	625	Raw Resid.	-0.2347513134789248	4e-09
+Residual	625	Deviance Resid.	-0.7315113362936849	4e-09
+Residual	625	Pearson Resid.	-0.5538634658956089	4e-09
+Residual	625	Laverage	0.007294085482910775	4e-09
+Residual	625	Std Deviance Resid.	-0.7341938733466729	4e-09
+Residual	625	Std Pearson Resid.	-0.5558945475697346	4e-09
+Residual	625	Cook Distance	0.0007568569673728895	4e-09
+Fitted	622	Value	0.578023635103548	4e-09
+Residual	622	Raw Resid.	-0.578023635103548	4e-09
+Residual	622	Deviance Resid.	-1.3136254975212494	4e-09
+Residual	622	Pearson Resid.	-1.1703849677471023	4e-09
+Residual	622	Laverage	0.021384612777739988	4e-09
+Residual	622	Std Deviance Resid.	-1.3279005460314295	4e-09
+Residual	622	Std Pearson Resid.	-1.1831034344803542	4e-09
+Residual	622	Cook Distance	0.010195617311851967	4e-09
+Fitted	619	Value	0.2590620661430027	4e-09
+Residual	619	Raw Resid.	0.7409379338569972	4e-09
+Residual	619	Deviance Resid.	1.6435860843736394	4e-09
+Residual	619	Pearson Resid.	1.6911767621706544	4e-09
+Residual	619	Laverage	0.010824723114669754	4e-09
+Residual	619	Std Deviance Resid.	1.6525546441837753	4e-09
+Residual	619	Std Pearson Resid.	1.700405010137246	4e-09
+Residual	619	Cook Distance	0.010546953718314114	4e-09
+Fitted	616	Value	0.5057566724188008	4e-09
+Residual	616	Raw Resid.	0.49424332758119915	4e-09
+Residual	616	Deviance Resid.	1.167646872906832	4e-09
+Residual	616	Pearson Resid.	0.9885521771433431	4e-09
+Residual	616	Laverage	0.00777151652449501	4e-09
+Residual	616	Std Deviance Resid.	1.172210684488106	4e-09
+Residual	616	Std Pearson Resid.	0.9924159873238209	4e-09
+Residual	616	Cook Distance	0.0025713449030947745	4e-09
+Fitted	613	Value	0.7569637213582272	4e-09
+Residual	613	Raw Resid.	0.2430362786417728	4e-09
+Residual	613	Deviance Resid.	0.7462438621826586	4e-09
+Residual	613	Pearson Resid.	0.5666279856688973	4e-09
+Residual	613	Laverage	0.008718516028681969	4e-09
+Residual	613	Std Deviance Resid.	0.7495183589082807	4e-09
+Residual	613	Std Pearson Resid.	0.569114333065165	4e-09
+Residual	613	Cook Distance	0.0009495620913185498	4e-09
+Fitted	610	Value	0.42015588239696444	4e-09
+Residual	610	Raw Resid.	0.5798441176030356	4e-09
+Residual	610	Deviance Resid.	1.3169126683262737	4e-09
+Residual	610	Pearson Resid.	1.1747633896884335	4e-09
+Residual	610	Laverage	0.006487405536519039	4e-09
+Residual	610	Std Deviance Resid.	1.3212052386554287	4e-09
+Residual	610	Std Pearson Resid.	1.1785926143527867	4e-09
+Residual	610	Cook Distance	0.003023457345481961	4e-09
+Fitted	607	Value	0.6074339978764189	4e-09
+Residual	607	Raw Resid.	0.39256600212358106	4e-09
+Residual	607	Deviance Resid.	0.998510646053106	4e-09
+Residual	607	Pearson Resid.	0.8039088223754381	4e-09
+Residual	607	Laverage	0.008568814609700695	4e-09
+Residual	607	Std Deviance Resid.	1.002816363373342	4e-09
+Residual	607	Std Pearson Resid.	0.8073753894612019	4e-09
+Residual	607	Cook Distance	0.001877966888296869	4e-09
+Fitted	604	Value	0.47162376880594825	4e-09
+Residual	604	Raw Resid.	0.5283762311940517	4e-09
+Residual	604	Deviance Resid.	1.2260291279060973	4e-09
+Residual	604	Pearson Resid.	1.0584584007648432	4e-09
+Residual	604	Laverage	0.0076769620419258255	4e-09
+Residual	604	Std Deviance Resid.	1.2307624883183803	4e-09
+Residual	604	Std Pearson Resid.	1.0625448168035756	4e-09
+Residual	604	Cook Distance	0.002911451625776195	4e-09
+Fitted	601	Value	0.4825656578076828	4e-09
+Residual	601	Raw Resid.	-0.4825656578076828	4e-09
+Residual	601	Deviance Resid.	-1.1479308662829977	4e-09
+Residual	601	Pearson Resid.	-0.9657185666292026	4e-09
+Residual	601	Laverage	0.003414868949469435	4e-09
+Residual	601	Std Deviance Resid.	-1.149895917246987	4e-09
+Residual	601	Std Pearson Resid.	-0.9673717029425781	4e-09
+Residual	601	Cook Distance	0.0010688706270025028	4e-09
+Fitted	598	Value	0.5015503387492498	4e-09
+Residual	598	Raw Resid.	-0.5015503387492498	4e-09
+Residual	598	Deviance Resid.	-1.180044639086955	4e-09
+Residual	598	Pearson Resid.	-1.0031054995390127	4e-09
+Residual	598	Laverage	0.008778189130029564	4e-09
+Residual	598	Std Deviance Resid.	-1.1852583168057396	4e-09
+Residual	598	Std Pearson Resid.	-1.0075374240775483	4e-09
+Residual	598	Cook Distance	0.002996644347978287	4e-09
+Fitted	595	Value	0.6715826553588928	4e-09
+Residual	595	Raw Resid.	-0.6715826553588928	4e-09
+Residual	595	Deviance Resid.	-1.4922935952448793	4e-09
+Residual	595	Pearson Resid.	-1.4300021583708415	4e-09
+Residual	595	Laverage	0.00753185239998478	4e-09
+Residual	595	Std Deviance Resid.	-1.4979454093802995	4e-09
+Residual	595	Std Pearson Resid.	-1.4354180540351498	4e-09
+Residual	595	Cook Distance	0.005212196462700369	4e-09
+Fitted	592	Value	0.530267621748099	4e-09
+Residual	592	Raw Resid.	-0.530267621748099	4e-09
+Residual	592	Deviance Resid.	-1.2293023667324467	4e-09
+Residual	592	Pearson Resid.	-1.0624837744792055	4e-09
+Residual	592	Laverage	0.009027029937965395	4e-09
+Residual	592	Std Deviance Resid.	-1.2348886908826462	4e-09
+Residual	592	Std Pearson Resid.	-1.0673120241671523	4e-09
+Residual	592	Cook Distance	0.0034589527030056706	4e-09
+Fitted	589	Value	0.1795687322666149	4e-09
+Residual	589	Raw Resid.	-0.1795687322666149	4e-09
+Residual	589	Deviance Resid.	-0.6291663384505144	4e-09
+Residual	589	Pearson Resid.	-0.46783666657223116	4e-09
+Residual	589	Laverage	0.005823520504645177	4e-09
+Residual	589	Std Deviance Resid.	-0.6310063604527926	4e-09
+Residual	589	Std Pearson Resid.	-0.46920487352698564	4e-09
+Residual	589	Cook Distance	0.00042985887599767666	4e-09
+Fitted	586	Value	0.5500960227162641	4e-09
+Residual	586	Raw Resid.	-0.5500960227162641	4e-09
+Residual	586	Deviance Resid.	-1.2638996026593703	4e-09
+Residual	586	Pearson Resid.	-1.1057560805533222	4e-09
+Residual	586	Laverage	0.009354752180117575	4e-09
+Residual	586	Std Deviance Resid.	-1.2698531395536112	4e-09
+Residual	586	Std Pearson Resid.	-1.1109646901673722	4e-09
+Residual	586	Cook Distance	0.0038850211157658	4e-09
+Fitted	583	Value	0.08305299018714751	4e-09
+Residual	583	Raw Resid.	-0.08305299018714751	4e-09
+Residual	583	Deviance Resid.	-0.4164266918894679	4e-09
+Residual	583	Pearson Resid.	-0.30095774022150257	4e-09
+Residual	583	Laverage	0.008101048485810107	4e-09
+Residual	583	Std Deviance Resid.	-0.4181237562902697	4e-09
+Residual	583	Std Pearson Resid.	-0.30218423380854487	4e-09
+Residual	583	Cook Distance	0.0002485971519896705	4e-09
+Fitted	580	Value	0.5499920720417915	4e-09
+Residual	580	Raw Resid.	0.45000792795820854	4e-09
+Residual	580	Deviance Resid.	1.0934819754609402	4e-09
+Residual	580	Pearson Resid.	0.9045485209130073	4e-09
+Residual	580	Laverage	0.008419574022902202	4e-09
+Residual	580	Std Deviance Resid.	1.0981145756807977	4e-09
+Residual	580	Std Pearson Resid.	0.9083806935238884	4e-09
+Residual	580	Cook Distance	0.002335482998999699	4e-09
+Fitted	577	Value	0.04371826988000141	4e-09
+Residual	577	Raw Resid.	-0.04371826988000141	4e-09
+Residual	577	Deviance Resid.	-0.2990073997982689	4e-09
+Residual	577	Pearson Resid.	-0.21381518933592505	4e-09
+Residual	577	Laverage	0.007217881358288494	4e-09
+Residual	577	Std Deviance Resid.	-0.3000923767385046	4e-09
+Residual	577	Std Pearson Resid.	-0.21459103819470957	4e-09
+Residual	577	Cook Distance	0.00011159833108885385	4e-09
+Fitted	574	Value	0.7682352503592991	4e-09
+Residual	574	Raw Resid.	0.23176474964070093	4e-09
+Residual	574	Deviance Resid.	0.7261670292260555	4e-09
+Residual	574	Pearson Resid.	0.5492582335007373	4e-09
+Residual	574	Laverage	0.05332680098142588	4e-09
+Residual	574	Std Deviance Resid.	0.7463395998061418	4e-09
+Residual	574	Std Pearson Resid.	0.5645163628787623	4e-09
+Residual	574	Cook Distance	0.00598380268471875	4e-09
+Fitted	571	Value	0.7205119185322246	4e-09
+Residual	571	Raw Resid.	0.2794880814677754	4e-09
+Residual	571	Deviance Resid.	0.8096830511378139	4e-09
+Residual	571	Pearson Resid.	0.6228178652944025	4e-09
+Residual	571	Laverage	0.009525208614212332	4e-09
+Residual	571	Std Deviance Resid.	0.8135670199645035	4e-09
+Residual	571	Std Pearson Resid.	0.6258054604652653	4e-09
+Residual	571	Cook Distance	0.001255418462172399	4e-09
+Fitted	568	Value	0.48595334017242536	4e-09
+Residual	568	Raw Resid.	0.5140466598275746	4e-09
+Residual	568	Deviance Resid.	1.2013681097535114	4e-09
+Residual	568	Pearson Resid.	1.028499263374287	4e-09
+Residual	568	Laverage	0.023342868986848286	4e-09
+Residual	568	Std Deviance Resid.	1.2156401535859171	4e-09
+Residual	568	Std Pearson Resid.	1.0407176554302295	4e-09
+Residual	568	Cook Distance	0.008628925054628494	4e-09
+Fitted	565	Value	0.46451182377351746	4e-09
+Residual	565	Raw Resid.	-0.46451182377351746	4e-09
+Residual	565	Deviance Resid.	-1.1176551071005287	4e-09
+Residual	565	Pearson Resid.	-0.9313725706134441	4e-09
+Residual	565	Laverage	0.003540276181351685	4e-09
+Residual	565	Std Deviance Resid.	-1.119638779595872	4e-09
+Residual	565	Std Pearson Resid.	-0.9330256191608051	4e-09
+Residual	565	Cook Distance	0.001030963468514293	4e-09
+Fitted	562	Value	0.11052807082871141	4e-09
+Residual	562	Raw Resid.	-0.11052807082871141	4e-09
+Residual	562	Deviance Resid.	-0.4839986164451212	4e-09
+Residual	562	Pearson Resid.	-0.3525089691564171	4e-09
+Residual	562	Laverage	0.019438540829606117	4e-09
+Residual	562	Std Deviance Resid.	-0.4887724408625128	4e-09
+Residual	562	Std Pearson Resid.	-0.35598587150103206	4e-09
+Residual	562	Cook Distance	0.0008374002974151935	4e-09
+Fitted	559	Value	0.2105681099448221	4e-09
+Residual	559	Raw Resid.	-0.2105681099448221	4e-09
+Residual	559	Deviance Resid.	-0.6876652073923821	4e-09
+Residual	559	Pearson Resid.	-0.5164627059305735	4e-09
+Residual	559	Laverage	0.005917560490900335	4e-09
+Residual	559	Std Deviance Resid.	-0.6897089325099258	4e-09
+Residual	559	Std Pearson Resid.	-0.517997621166997	4e-09
+Residual	559	Cook Distance	0.0005324202683236064	4e-09
+Fitted	556	Value	0.4854342030397896	4e-09
+Residual	556	Raw Resid.	-0.4854342030397896	4e-09
+Residual	556	Deviance Resid.	-1.1527635027501797	4e-09
+Residual	556	Pearson Resid.	-0.9712806320967913	4e-09
+Residual	556	Laverage	0.012214614156274785	4e-09
+Residual	556	Std Deviance Resid.	-1.1598689427707134	4e-09
+Residual	556	Std Pearson Resid.	-0.9772674422777218	4e-09
+Residual	556	Cook Distance	0.003936613363213381	4e-09
+Fitted	553	Value	0.2945326181494128	4e-09
+Residual	553	Raw Resid.	0.7054673818505872	4e-09
+Residual	553	Deviance Resid.	1.5635635735720603	4e-09
+Residual	553	Pearson Resid.	1.5476465012545126	4e-09
+Residual	553	Laverage	0.013698202321578036	4e-09
+Residual	553	Std Deviance Resid.	1.5743838703922162	4e-09
+Residual	553	Std Pearson Resid.	1.5583566474866817	4e-09
+Residual	553	Cook Distance	0.011242585855869784	4e-09
+Fitted	550	Value	0.6720132687289975	4e-09
+Residual	550	Raw Resid.	-0.6720132687289975	4e-09
+Residual	550	Deviance Resid.	-1.4931725451924982	4e-09
+Residual	550	Pearson Resid.	-1.4313992547361427	4e-09
+Residual	550	Laverage	0.013429699649488118	4e-09
+Residual	550	Std Deviance Resid.	-1.5033011072004887	4e-09
+Residual	550	Std Pearson Resid.	-1.441108793098916	4e-09
+Residual	550	Cook Distance	0.009423463311203828	4e-09
+Fitted	547	Value	0.10993846597643481	4e-09
+Residual	547	Raw Resid.	-0.10993846597643481	4e-09
+Residual	547	Deviance Resid.	-0.48262755680471864	4e-09
+Residual	547	Pearson Resid.	-0.3514510297653786	4e-09
+Residual	547	Laverage	0.007709951899572764	4e-09
+Residual	547	Std Deviance Resid.	-0.48449890239665394	4e-09
+Residual	547	Std Pearson Resid.	-0.3528137499956258	4e-09
+Residual	547	Cook Distance	0.0003223909059883345	4e-09
+Fitted	544	Value	0.3056384134853232	4e-09
+Residual	544	Raw Resid.	-0.3056384134853232	4e-09
+Residual	544	Deviance Resid.	-0.8541222817904068	4e-09
+Residual	544	Pearson Resid.	-0.6634544707104596	4e-09
+Residual	544	Laverage	0.01869705915785889	4e-09
+Residual	544	Std Deviance Resid.	-0.8622208118438837	4e-09
+Residual	544	Std Pearson Resid.	-0.6697451460443232	4e-09
+Residual	544	Cook Distance	0.002848840249419965	4e-09
+Fitted	541	Value	0.10608051949056707	4e-09
+Residual	541	Raw Resid.	-0.10608051949056707	4e-09
+Residual	541	Deviance Resid.	-0.47358119559187767	4e-09
+Residual	541	Pearson Resid.	-0.3444836531855303	4e-09
+Residual	541	Laverage	0.006554863347693882	4e-09
+Residual	541	Std Deviance Resid.	-0.4751409980237533	4e-09
+Residual	541	Std Pearson Resid.	-0.3456182557520631	4e-09
+Residual	541	Cook Distance	0.0002627192209420141	4e-09
+Fitted	538	Value	0.34481460784855533	4e-09
+Residual	538	Raw Resid.	0.6551853921514447	4e-09
+Residual	538	Deviance Resid.	1.459279531097395	4e-09
+Residual	538	Pearson Resid.	1.378444468269155	4e-09
+Residual	538	Laverage	0.007485147247136794	4e-09
+Residual	538	Std Deviance Resid.	1.4647718445660038	4e-09
+Residual	538	Std Pearson Resid.	1.3836325415323432	4e-09
+Residual	538	Cook Distance	0.0048126426339017234	4e-09
+Fitted	535	Value	0.645846525615094	4e-09
+Residual	535	Raw Resid.	0.35415347438490596	4e-09
+Residual	535	Deviance Resid.	0.935086498536379	4e-09
+Residual	535	Pearson Resid.	0.7405102760194543	4e-09
+Residual	535	Laverage	0.005544762542361525	4e-09
+Residual	535	Std Deviance Resid.	0.9376897456382387	4e-09
+Residual	535	Std Pearson Resid.	0.7425718299323407	4e-09
+Residual	535	Cook Distance	0.0010248336990589715	4e-09
+Fitted	532	Value	0.3128946725809699	4e-09
+Residual	532	Raw Resid.	-0.3128946725809699	4e-09
+Residual	532	Deviance Resid.	-0.866334442915566	4e-09
+Residual	532	Pearson Resid.	-0.6748191935120628	4e-09
+Residual	532	Laverage	0.028671384761592658	4e-09
+Residual	532	Std Deviance Resid.	-0.8790275554908678	4e-09
+Residual	532	Std Pearson Resid.	-0.6847063174296995	4e-09
+Residual	532	Cook Distance	0.004612856035534465	4e-09
+Fitted	529	Value	0.1647199080318495	4e-09
+Residual	529	Raw Resid.	-0.1647199080318495	4e-09
+Residual	529	Deviance Resid.	-0.5999802845022691	4e-09
+Residual	529	Pearson Resid.	-0.44407567057487835	4e-09
+Residual	529	Laverage	0.009696150329291222	4e-09
+Residual	529	Std Deviance Resid.	-0.6029103591530337	4e-09
+Residual	529	Std Pearson Resid.	-0.4462443666120359	4e-09
+Residual	529	Cook Distance	0.0006499128313299255	4e-09
+Fitted	526	Value	0.7764422109665161	4e-09
+Residual	526	Raw Resid.	0.2235577890334839	4e-09
+Residual	526	Deviance Resid.	0.7113832463788377	4e-09
+Residual	526	Pearson Resid.	0.536587231527741	4e-09
+Residual	526	Laverage	0.021757766139352114	4e-09
+Residual	526	Std Deviance Resid.	0.7192509242071263	4e-09
+Residual	526	Std Pearson Resid.	0.5425217197040136	4e-09
+Residual	526	Cook Distance	0.002182131408877975	4e-09
+Fitted	523	Value	0.24243535248914078	4e-09
+Residual	523	Raw Resid.	0.7575646475108593	4e-09
+Residual	523	Deviance Resid.	1.6834608351957916	4e-09
+Residual	523	Pearson Resid.	1.767713484692952	4e-09
+Residual	523	Laverage	0.0044953466290380125	4e-09
+Residual	523	Std Deviance Resid.	1.687257510525877	4e-09
+Residual	523	Std Pearson Resid.	1.7717001733272693	4e-09
+Residual	523	Cook Distance	0.004724752802442159	4e-09
+Fitted	520	Value	0.18116014060899976	4e-09
+Residual	520	Raw Resid.	-0.18116014060899976	4e-09
+Residual	520	Deviance Resid.	-0.6322448040546294	4e-09
+Residual	520	Pearson Resid.	-0.47036157618973745	4e-09
+Residual	520	Laverage	0.011294218841258509	4e-09
+Residual	520	Std Deviance Resid.	-0.6358456904138701	4e-09
+Residual	520	Std Pearson Resid.	-0.4730404729916576	4e-09
+Residual	520	Cook Distance	0.000852048803138398	4e-09
+Fitted	517	Value	0.5095069577492365	4e-09
+Residual	517	Raw Resid.	0.4904930422507635	4e-09
+Residual	517	Deviance Resid.	1.1613025190524389	4e-09
+Residual	517	Pearson Resid.	0.981163460048306	4e-09
+Residual	517	Laverage	0.0036008211989478614	4e-09
+Residual	517	Std Deviance Resid.	1.1633990039192939	4e-09
+Residual	517	Std Pearson Resid.	0.9829347421321344	4e-09
+Residual	517	Cook Distance	0.0011638481278115154	4e-09
+Fitted	514	Value	0.22048626799539822	4e-09
+Residual	514	Raw Resid.	-0.22048626799539822	4e-09
+Residual	514	Deviance Resid.	-0.7058115530547615	4e-09
+Residual	514	Pearson Resid.	-0.5318374165997594	4e-09
+Residual	514	Laverage	0.01138329544180457	4e-09
+Residual	514	Std Deviance Resid.	-0.7098634093832819	4e-09
+Residual	514	Std Pearson Resid.	-0.5348905386305154	4e-09
+Residual	514	Cook Distance	0.00109811706462191	4e-09
+Fitted	511	Value	0.21261510754203217	4e-09
+Residual	511	Raw Resid.	-0.21261510754203217	4e-09
+Residual	511	Deviance Resid.	-0.6914305276357409	4e-09
+Residual	511	Pearson Resid.	-0.5196411334032575	4e-09
+Residual	511	Laverage	0.005160072796282395	4e-09
+Residual	511	Std Deviance Resid.	-0.6932213772375122	4e-09
+Residual	511	Std Pearson Resid.	-0.5209870374089735	4e-09
+Residual	511	Cook Distance	0.0004692834110822874	4e-09
+Fitted	508	Value	0.08795636172440452	4e-09
+Residual	508	Raw Resid.	-0.08795636172440452	4e-09
+Residual	508	Deviance Resid.	-0.429109405783964	4e-09
+Residual	508	Pearson Resid.	-0.310545913814112	4e-09
+Residual	508	Laverage	0.019541493086636857	4e-09
+Residual	508	Std Deviance Resid.	-0.43336459211044137	4e-09
+Residual	508	Std Pearson Resid.	-0.3136253865741906	4e-09
+Residual	508	Cook Distance	0.0006534760705035643	4e-09
+Fitted	505	Value	0.5126235947065256	4e-09
+Residual	505	Raw Resid.	0.48737640529347437	4e-09
+Residual	505	Deviance Resid.	1.1560393043846673	4e-09
+Residual	505	Pearson Resid.	0.9750636229311358	4e-09
+Residual	505	Laverage	0.006665778678199737	4e-09
+Residual	505	Std Deviance Resid.	1.1599116252729125	4e-09
+Residual	505	Std Pearson Resid.	0.9783297395935394	4e-09
+Residual	505	Cook Distance	0.002140941243683615	4e-09
+Fitted	502	Value	0.23330276685972656	4e-09
+Residual	502	Raw Resid.	0.7666972331402735	4e-09
+Residual	502	Deviance Resid.	1.7061173701481287	4e-09
+Residual	502	Pearson Resid.	1.8128088107397224	4e-09
+Residual	502	Laverage	0.009426805704708966	4e-09
+Residual	502	Std Deviance Resid.	1.714216294058663	4e-09
+Residual	502	Std Pearson Resid.	1.8214141979653693	4e-09
+Residual	502	Cook Distance	0.010523838263330377	4e-09
+Fitted	499	Value	0.5024722907275097	4e-09
+Residual	499	Raw Resid.	0.49752770927249035	4e-09
+Residual	499	Deviance Resid.	1.1732133509299616	4e-09
+Residual	499	Pearson Resid.	0.9950675827661615	4e-09
+Residual	499	Laverage	0.0047468298727449424	4e-09
+Residual	499	Std Deviance Resid.	1.1760078256373812	4e-09
+Residual	499	Std Pearson Resid.	0.9974377323983737	4e-09
+Residual	499	Cook Distance	0.0015816865770660498	4e-09
+Fitted	496	Value	0.21642079025438193	4e-09
+Residual	496	Raw Resid.	-0.21642079025438193	4e-09
+Residual	496	Deviance Resid.	-0.6984026417216993	4e-09
+Residual	496	Pearson Resid.	-0.5255427351221811	4e-09
+Residual	496	Laverage	0.01644949715305433	4e-09
+Residual	496	Std Deviance Resid.	-0.7042186802125256	4e-09
+Residual	496	Std Pearson Resid.	-0.5299192603433768	4e-09
+Residual	496	Cook Distance	0.0015655037641001922	4e-09
+Fitted	493	Value	0.6014520606280589	4e-09
+Residual	493	Raw Resid.	-0.6014520606280589	4e-09
+Residual	493	Deviance Resid.	-1.3564125393360982	4e-09
+Residual	493	Pearson Resid.	-1.228457750171939	4e-09
+Residual	493	Laverage	0.012080666690631929	4e-09
+Residual	493	Std Deviance Resid.	-1.3646807128904817	4e-09
+Residual	493	Std Pearson Resid.	-1.2359459601287863	4e-09
+Residual	493	Cook Distance	0.006226544947871262	4e-09
+Fitted	490	Value	0.5268274776077179	4e-09
+Residual	490	Raw Resid.	-0.5268274776077179	4e-09
+Residual	490	Deviance Resid.	-1.223352129360054	4e-09
+Residual	490	Pearson Resid.	-1.0551748972792856	4e-09
+Residual	490	Laverage	0.012031087375369391	4e-09
+Residual	490	Std Deviance Resid.	-1.2307783341181633	4e-09
+Residual	490	Std Pearson Resid.	-1.0615802033679846	4e-09
+Residual	490	Cook Distance	0.004574524616853085	4e-09
+Fitted	487	Value	0.3873080557303325	4e-09
+Residual	487	Raw Resid.	0.6126919442696674	4e-09
+Residual	487	Deviance Resid.	1.3773415647259766	4e-09
+Residual	487	Pearson Resid.	1.2577456387127528	4e-09
+Residual	487	Laverage	0.01698558960970261	4e-09
+Residual	487	Std Deviance Resid.	1.3891902015607551	4e-09
+Residual	487	Std Pearson Resid.	1.2685654467293639	4e-09
+Residual	487	Cook Distance	0.009268836972548348	4e-09
+Fitted	484	Value	0.42476561640449834	4e-09
+Residual	484	Raw Resid.	0.5752343835955016	4e-09
+Residual	484	Deviance Resid.	1.308600590705703	4e-09
+Residual	484	Pearson Resid.	1.16371797181972	4e-09
+Residual	484	Laverage	0.007859276709019697	4e-09
+Residual	484	Std Deviance Resid.	1.3137734289014158	4e-09
+Residual	484	Std Pearson Resid.	1.1683180956592025	4e-09
+Residual	484	Cook Distance	0.0036042113975388317	4e-09
+Fitted	481	Value	0.6319657997729886	4e-09
+Residual	481	Raw Resid.	0.3680342002270114	4e-09
+Residual	481	Deviance Resid.	0.9580396657579019	4e-09
+Residual	481	Pearson Resid.	0.7631278461124836	4e-09
+Residual	481	Laverage	0.005451130378687781	4e-09
+Residual	481	Std Deviance Resid.	0.9606615895398783	4e-09
+Residual	481	Std Pearson Resid.	0.7652163431966079	4e-09
+Residual	481	Cook Distance	0.001069812481621514	4e-09
+Fitted	478	Value	0.5752595023845642	4e-09
+Residual	478	Raw Resid.	0.42474049761543575	4e-09
+Residual	478	Deviance Resid.	1.051602616484897	4e-09
+Residual	478	Pearson Resid.	0.8592705653685799	4e-09
+Residual	478	Laverage	0.012251176980545451	4e-09
+Residual	478	Std Deviance Resid.	1.0581041008605758	4e-09
+Residual	478	Std Pearson Resid.	0.8645829657636057	4e-09
+Residual	478	Cook Distance	0.0030904618550556874	4e-09
+Fitted	475	Value	0.4920114722789527	4e-09
+Residual	475	Raw Resid.	-0.4920114722789527	4e-09
+Residual	475	Deviance Resid.	-1.1638697649522003	4e-09
+Residual	475	Pearson Resid.	-0.9841485625563297	4e-09
+Residual	475	Laverage	0.01179622415775405	4e-09
+Residual	475	Std Deviance Resid.	-1.1707957350858595	4e-09
+Residual	475	Std Pearson Resid.	-0.9900050456067583	4e-09
+Residual	475	Cook Distance	0.00389986944925929	4e-09
+Fitted	472	Value	0.4056951883128478	4e-09
+Residual	472	Raw Resid.	0.5943048116871522	4e-09
+Residual	472	Deviance Resid.	1.3432447052193863	4e-09
+Residual	472	Pearson Resid.	1.2103324989744915	4e-09
+Residual	472	Laverage	0.009269105967689298	4e-09
+Residual	472	Std Deviance Resid.	1.3495136584898837	4e-09
+Residual	472	Std Pearson Resid.	1.2159811479871045	4e-09
+Residual	472	Cook Distance	0.004611206490330936	4e-09
+Fitted	469	Value	0.30316637311870864	4e-09
+Residual	469	Raw Resid.	-0.30316637311870864	4e-09
+Residual	469	Deviance Resid.	-0.8499512875380452	4e-09
+Residual	469	Pearson Resid.	-0.6595928876447943	4e-09
+Residual	469	Laverage	0.004041977909460455	4e-09
+Residual	469	Std Deviance Resid.	-0.8516742546112394	4e-09
+Residual	469	Std Pearson Resid.	-0.660929972303395	4e-09
+Residual	469	Cook Distance	0.0005909388475571123	4e-09
+Fitted	466	Value	0.11433187261676842	4e-09
+Residual	466	Raw Resid.	-0.11433187261676842	4e-09
+Residual	466	Deviance Resid.	-0.49277372618068915	4e-09
+Residual	466	Pearson Resid.	-0.3592924989398233	4e-09
+Residual	466	Laverage	0.021595061328655143	4e-09
+Residual	466	Std Deviance Resid.	-0.49818222257325934	4e-09
+Residual	466	Std Pearson Resid.	-0.3632359563141741	4e-09
+Residual	466	Cook Distance	0.0009707160612247409	4e-09
+Fitted	463	Value	0.29093421951555876	4e-09
+Residual	463	Raw Resid.	-0.29093421951555876	4e-09
+Residual	463	Deviance Resid.	-0.829224912203088	4e-09
+Residual	463	Pearson Resid.	-0.6405516281937079	4e-09
+Residual	463	Laverage	0.0064515938200005	4e-09
+Residual	463	Std Deviance Resid.	-0.831912836424163	4e-09
+Residual	463	Std Pearson Resid.	-0.6426279698604055	4e-09
+Residual	463	Cook Distance	0.0008938733294132436	4e-09
+Fitted	460	Value	0.2759646933999804	4e-09
+Residual	460	Raw Resid.	-0.2759646933999804	4e-09
+Residual	460	Deviance Resid.	-0.8036356410256056	4e-09
+Residual	460	Pearson Resid.	-0.6173719434130853	4e-09
+Residual	460	Laverage	0.019304631717055064	4e-09
+Residual	460	Std Deviance Resid.	-0.8115067325838766	4e-09
+Residual	460	Std Pearson Resid.	-0.6234187024715941	4e-09
+Residual	460	Cook Distance	0.002550150407002346	4e-09
+Fitted	457	Value	0.59045596717143	4e-09
+Residual	457	Raw Resid.	-0.59045596717143	4e-09
+Residual	457	Deviance Resid.	-1.3361967319185206	4e-09
+Residual	457	Pearson Resid.	-1.2007247336191436	4e-09
+Residual	457	Laverage	0.005161691799497228	4e-09
+Residual	457	Std Deviance Resid.	-1.3396586576000957	4e-09
+Residual	457	Std Pearson Resid.	-1.2038356675800808	4e-09
+Residual	457	Cook Distance	0.00250641353861357	4e-09
+Fitted	454	Value	0.37072324186446215	4e-09
+Residual	454	Raw Resid.	0.6292767581355379	4e-09
+Residual	454	Deviance Resid.	1.4087579448275207	4e-09
+Residual	454	Pearson Resid.	1.3028545641662104	4e-09
+Residual	454	Laverage	0.00752844904105715	4e-09
+Residual	454	Std Deviance Resid.	1.414090956972381	4e-09
+Residual	454	Std Pearson Resid.	1.3077866671149079	4e-09
+Residual	454	Cook Distance	0.004324540857066011	4e-09
+Fitted	451	Value	0.02833750477145633	4e-09
+Residual	451	Raw Resid.	-0.02833750477145633	4e-09
+Residual	451	Deviance Resid.	-0.23977807218394467	4e-09
+Residual	451	Pearson Resid.	-0.1707745238722488	4e-09
+Residual	451	Laverage	0.006383498496360337	4e-09
+Residual	451	Std Deviance Resid.	-0.24054706728965858	4e-09
+Residual	451	Std Pearson Resid.	-0.17132221687787794	4e-09
+Residual	451	Cook Distance	6.285590462511818e-05	4e-09
+Fitted	448	Value	0.2246813366845526	4e-09
+Residual	448	Raw Resid.	-0.2246813366845526	4e-09
+Residual	448	Deviance Resid.	-0.7134159455296013	4e-09
+Residual	448	Pearson Resid.	-0.5383235512597473	4e-09
+Residual	448	Laverage	0.013162954118936816	4e-09
+Residual	448	Std Deviance Resid.	-0.7181581439075798	4e-09
+Residual	448	Std Pearson Resid.	-0.5419018804064508	4e-09
+Residual	448	Cook Distance	0.001305653641356926	4e-09
+Fitted	445	Value	0.646385897504879	4e-09
+Residual	445	Raw Resid.	0.35361410249512104	4e-09
+Residual	445	Deviance Resid.	0.9341933300897448	4e-09
+Residual	445	Pearson Resid.	0.7396373808975321	4e-09
+Residual	445	Laverage	0.007087630884057872	4e-09
+Residual	445	Std Deviance Resid.	0.9375216417088785	4e-09
+Residual	445	Std Pearson Resid.	0.7422725353238117	4e-09
+Residual	445	Cook Distance	0.0013109788928487706	4e-09
+Fitted	442	Value	0.1475782640176751	4e-09
+Residual	442	Raw Resid.	-0.1475782640176751	4e-09
+Residual	442	Deviance Resid.	-0.5651086255546897	4e-09
+Residual	442	Pearson Resid.	-0.4160868025391905	4e-09
+Residual	442	Laverage	0.01794224118348655	4e-09
+Residual	442	Std Deviance Resid.	-0.570247540251528	4e-09
+Residual	442	Std Pearson Resid.	-0.41987056107345516	4e-09
+Residual	442	Cook Distance	0.0010736166925872613	4e-09
+Fitted	439	Value	0.08728063077255693	4e-09
+Residual	439	Raw Resid.	-0.08728063077255693	4e-09
+Residual	439	Deviance Resid.	-0.4273799662717928	4e-09
+Residual	439	Pearson Resid.	-0.3092361834393659	4e-09
+Residual	439	Laverage	0.01029635205790112	4e-09
+Residual	439	Std Deviance Resid.	-0.4295973314167692	4e-09
+Residual	439	Std Pearson Resid.	-0.310840586052585	4e-09
+Residual	439	Cook Distance	0.00033506757012161825	4e-09
+Fitted	436	Value	0.15657815440861578	4e-09
+Residual	436	Raw Resid.	-0.15657815440861578	4e-09
+Residual	436	Deviance Resid.	-0.583588958410621	4e-09
+Residual	436	Pearson Resid.	-0.43086692979045393	4e-09
+Residual	436	Laverage	0.023651169168306445	4e-09
+Residual	436	Std Deviance Resid.	-0.5906151202992235	4e-09
+Residual	436	Std Pearson Resid.	-0.4360543836610647	4e-09
+Residual	436	Cook Distance	0.0015353509527765107	4e-09
+Fitted	433	Value	0.7026445830633319	4e-09
+Residual	433	Raw Resid.	0.2973554169366681	4e-09
+Residual	433	Deviance Resid.	0.8401239036723847	4e-09
+Residual	433	Pearson Resid.	0.6505341141553775	4e-09
+Residual	433	Laverage	0.007172164205895654	4e-09
+Residual	433	Std Deviance Resid.	0.843152960410324	4e-09
+Residual	433	Std Pearson Resid.	0.6528796071631686	4e-09
+Residual	433	Cook Distance	0.0010264108436505738	4e-09
+Fitted	430	Value	0.2921487784218584	4e-09
+Residual	430	Raw Resid.	-0.2921487784218584	4e-09
+Residual	430	Deviance Resid.	-0.8312897766538907	4e-09
+Residual	430	Pearson Resid.	-0.6424377381751898	4e-09
+Residual	430	Laverage	0.014787075895230742	4e-09
+Residual	430	Std Deviance Resid.	-0.8375049630590696	4e-09
+Residual	430	Std Pearson Resid.	-0.6472409613214584	4e-09
+Residual	430	Cook Distance	0.0020958632153215634	4e-09
+Fitted	427	Value	0.4014118791001337	4e-09
+Residual	427	Raw Resid.	0.5985881208998662	4e-09
+Residual	427	Deviance Resid.	1.351123420629708	4e-09
+Residual	427	Pearson Resid.	1.2211497831908973	4e-09
+Residual	427	Laverage	0.006094221623428785	4e-09
+Residual	427	Std Deviance Resid.	1.3552593570272276	4e-09
+Residual	427	Std Pearson Resid.	1.2248878560849106	4e-09
+Residual	427	Cook Distance	0.003066510325907698	4e-09
+Fitted	424	Value	0.8184473625152718	4e-09
+Residual	424	Raw Resid.	0.18155263748472816	4e-09
+Residual	424	Deviance Resid.	0.6330026760340521	4e-09
+Residual	424	Pearson Resid.	0.47098372964054025	4e-09
+Residual	424	Laverage	0.024516439752616526	4e-09
+Residual	424	Std Deviance Resid.	0.6409078171169394	4e-09
+Residual	424	Std Pearson Resid.	0.47686552599230264	4e-09
+Residual	424	Cook Distance	0.0019050573209688033	4e-09
+Fitted	421	Value	0.8594800746817548	4e-09
+Residual	421	Raw Resid.	-0.8594800746817548	4e-09
+Residual	421	Deviance Resid.	-1.981113819573089	4e-09
+Residual	421	Pearson Resid.	-2.473141421426218	4e-09
+Residual	421	Laverage	0.011559004591868384	4e-09
+Residual	421	Std Deviance Resid.	-1.9926638990201462	4e-09
+Residual	421	Std Pearson Resid.	-2.4875600679568026	4e-09
+Residual	421	Cook Distance	0.02412101536710815	4e-09
+Fitted	418	Value	0.30465076608442376	4e-09
+Residual	418	Raw Resid.	0.6953492339155762	4e-09
+Residual	418	Deviance Resid.	1.541810097030718	4e-09
+Residual	418	Pearson Resid.	1.5107769598393088	4e-09
+Residual	418	Laverage	0.008895458260598467	4e-09
+Residual	418	Std Deviance Resid.	1.5487137433310008	4e-09
+Residual	418	Std Pearson Resid.	1.5175416514115285	4e-09
+Residual	418	Cook Distance	0.0068898353721501765	4e-09
+Fitted	415	Value	0.5054372159226785	4e-09
+Residual	415	Raw Resid.	0.49456278407732146	4e-09
+Residual	415	Deviance Resid.	1.168187870309126	4e-09
+Residual	415	Pearson Resid.	0.9891840570074958	4e-09
+Residual	415	Laverage	0.006813940316826827	4e-09
+Residual	415	Std Deviance Resid.	1.172188307224912	4e-09
+Residual	415	Std Pearson Resid.	0.9925714988040902	4e-09
+Residual	415	Cook Distance	0.0022530459876876634	4e-09
+Fitted	412	Value	0.527560324138477	4e-09
+Residual	412	Raw Resid.	-0.527560324138477	4e-09
+Residual	412	Deviance Resid.	-1.2246184796361745	4e-09
+Residual	412	Pearson Resid.	-1.0567271891295726	4e-09
+Residual	412	Laverage	0.0074893422891326635	4e-09
+Residual	412	Std Deviance Resid.	-1.2292301933748526	4e-09
+Residual	412	Std Pearson Resid.	-1.0607066516129342	4e-09
+Residual	412	Cook Distance	0.0028299439288203567	4e-09
+Fitted	409	Value	0.6302282233478013	4e-09
+Residual	409	Raw Resid.	0.36977177665219874	4e-09
+Residual	409	Deviance Resid.	0.9609092214297726	4e-09
+Residual	409	Pearson Resid.	0.765980927175664	4e-09
+Residual	409	Laverage	0.005123696713055436	4e-09
+Residual	409	Std Deviance Resid.	0.9633804254796057	4e-09
+Residual	409	Std Pearson Resid.	0.7679508272735264	4e-09
+Residual	409	Cook Distance	0.0010124180943300396	4e-09
+Fitted	406	Value	0.744459851310353	4e-09
+Residual	406	Raw Resid.	0.25554014868964703	4e-09
+Residual	406	Deviance Resid.	0.7682400085434598	4e-09
+Residual	406	Pearson Resid.	0.5858803481513346	4e-09
+Residual	406	Laverage	0.019204231203259568	4e-09
+Residual	406	Std Deviance Resid.	0.7757247156500269	4e-09
+Residual	406	Std Pearson Resid.	0.5915883856873129	4e-09
+Residual	406	Cook Distance	0.0022842117744306246	4e-09
+Fitted	403	Value	0.7756919573833809	4e-09
+Residual	403	Raw Resid.	0.22430804261661907	4e-09
+Residual	403	Deviance Resid.	0.7127409062823069	4e-09
+Residual	403	Pearson Resid.	0.5377467304442877	4e-09
+Residual	403	Laverage	0.009683139134985964	4e-09
+Residual	403	Std Deviance Resid.	0.7162169557361135	4e-09
+Residual	403	Std Pearson Resid.	0.5403693303430324	4e-09
+Residual	403	Cook Distance	0.0009517045111487732	4e-09
+Fitted	400	Value	0.5220888684105139	4e-09
+Residual	400	Raw Resid.	-0.5220888684105139	4e-09
+Residual	400	Deviance Resid.	-1.2151793949472887	4e-09
+Residual	400	Pearson Resid.	-1.04519817718901	4e-09
+Residual	400	Laverage	0.009219752097178634	4e-09
+Residual	400	Std Deviance Resid.	-1.220820256954165	4e-09
+Residual	400	Std Pearson Resid.	-1.05004998648719	4e-09
+Residual	400	Cook Distance	0.003420114111760689	4e-09
+Fitted	397	Value	0.40616763582116466	4e-09
+Residual	397	Raw Resid.	0.5938323641788353	4e-09
+Residual	397	Deviance Resid.	1.3423779709808292	4e-09
+Residual	397	Pearson Resid.	1.2091474771228259	4e-09
+Residual	397	Laverage	0.011490020158449542	4e-09
+Residual	397	Std Deviance Resid.	1.3501570468166695	4e-09
+Residual	397	Std Pearson Resid.	1.216154482693977	4e-09
+Residual	397	Cook Distance	0.005730545531731906	4e-09
+Fitted	394	Value	0.18808433291006688	4e-09
+Residual	394	Raw Resid.	-0.18808433291006688	4e-09
+Residual	394	Deviance Resid.	-0.6455366797909026	4e-09
+Residual	394	Pearson Resid.	-0.4813055278582483	4e-09
+Residual	394	Laverage	0.011200106805702869	4e-09
+Residual	394	Std Deviance Resid.	-0.6491823725262138	4e-09
+Residual	394	Std Pearson Resid.	-0.48402371897164304	4e-09
+Residual	394	Cook Distance	0.0008845569254517892	4e-09
+Fitted	391	Value	0.14784244652939743	4e-09
+Residual	391	Raw Resid.	-0.14784244652939743	4e-09
+Residual	391	Deviance Resid.	-0.5656568700810025	4e-09
+Residual	391	Pearson Resid.	-0.4165236077545063	4e-09
+Residual	391	Laverage	0.014139812886136693	4e-09
+Residual	391	Std Deviance Resid.	-0.5696989275530059	4e-09
+Residual	391	Std Pearson Resid.	-0.4194999922908575	4e-09
+Residual	391	Cook Distance	0.0008413389470178734	4e-09
+Fitted	388	Value	0.6059036989987304	4e-09
+Residual	388	Raw Resid.	0.3940963010012696	4e-09
+Residual	388	Deviance Resid.	1.0010336838329745	4e-09
+Residual	388	Pearson Resid.	0.8064907253651047	4e-09
+Residual	388	Laverage	0.017708945323263045	4e-09
+Residual	388	Std Deviance Resid.	1.010016797977082	4e-09
+Residual	388	Std Pearson Resid.	0.8137280425094973	4e-09
+Residual	388	Cook Distance	0.003979145492087823	4e-09
+Fitted	385	Value	0.5897711257856116	4e-09
+Residual	385	Raw Resid.	-0.5897711257856116	4e-09
+Residual	385	Deviance Resid.	-1.3349457256719326	4e-09
+Residual	385	Pearson Resid.	-1.199026110555471	4e-09
+Residual	385	Laverage	0.0055744202318106575	4e-09
+Residual	385	Std Deviance Resid.	-1.3386821283887793	4e-09
+Residual	385	Std Pearson Resid.	-1.2023820855070328	4e-09
+Residual	385	Cook Distance	0.002701414068726284	4e-09
+Fitted	382	Value	0.5087733610652135	4e-09
+Residual	382	Raw Resid.	-0.5087733610652135	4e-09
+Residual	382	Deviance Resid.	-1.192350343867634	4e-09
+Residual	382	Pearson Resid.	-1.0177034032480623	4e-09
+Residual	382	Laverage	0.008989767594549909	4e-09
+Residual	382	Std Deviance Resid.	-1.1977462282969846	4e-09
+Residual	382	Std Pearson Resid.	-1.0223089371630951	4e-09
+Residual	382	Cook Distance	0.0031601913931281794	4e-09
+Fitted	379	Value	0.3193215392165938	4e-09
+Residual	379	Raw Resid.	-0.3193215392165938	4e-09
+Residual	379	Deviance Resid.	-0.87711486337193	4e-09
+Residual	379	Pearson Resid.	-0.6849251333492757	4e-09
+Residual	379	Laverage	0.006242597385492115	4e-09
+Residual	379	Std Deviance Resid.	-0.8798654858403149	4e-09
+Residual	379	Std Pearson Resid.	-0.6870730509591876	4e-09
+Residual	379	Cook Distance	0.0009884837262059004	4e-09
+Fitted	376	Value	0.459740894814896	4e-09
+Residual	376	Raw Resid.	-0.459740894814896	4e-09
+Residual	376	Deviance Resid.	-1.1096904343877916	4e-09
+Residual	376	Pearson Resid.	-0.9224769451140913	4e-09
+Residual	376	Laverage	0.007470430406462527	4e-09
+Residual	376	Std Deviance Resid.	-1.1138587358169234	4e-09
+Residual	376	Std Pearson Resid.	-0.9259420213637406	4e-09
+Residual	376	Cook Distance	0.0021510400819482914	4e-09
+Fitted	373	Value	0.7559144937244748	4e-09
+Residual	373	Raw Resid.	0.24408550627552517	4e-09
+Residual	373	Deviance Resid.	0.748100277687886	4e-09
+Residual	373	Pearson Resid.	0.5682437395434348	4e-09
+Residual	373	Laverage	0.010789749044555139	4e-09
+Residual	373	Std Deviance Resid.	0.7521691410939162	4e-09
+Residual	373	Std Pearson Resid.	0.5713343762220896	4e-09
+Residual	373	Cook Distance	0.0011868127189932456	4e-09
+Fitted	370	Value	0.2155285834648904	4e-09
+Residual	370	Raw Resid.	-0.2155285834648904	4e-09
+Residual	370	Deviance Resid.	-0.6967713294003853	4e-09
+Residual	370	Pearson Resid.	-0.5241599994512898	4e-09
+Residual	370	Laverage	0.018021166840651488	4e-09
+Residual	370	Std Deviance Resid.	-0.7031357973033502	4e-09
+Residual	370	Std Pearson Resid.	-0.5289477961813829	4e-09
+Residual	370	Cook Distance	0.0017115324995155212	4e-09
+Fitted	367	Value	0.08558561030184608	4e-09
+Residual	367	Raw Resid.	-0.08558561030184608	4e-09
+Residual	367	Deviance Resid.	-0.42301638233074984	4e-09
+Residual	367	Pearson Resid.	-0.3059347784622907	4e-09
+Residual	367	Laverage	0.011457450800647357	4e-09
+Residual	367	Std Deviance Resid.	-0.4254607518785646	4e-09
+Residual	367	Std Pearson Resid.	-0.3077026004363957	4e-09
+Residual	367	Cook Distance	0.00036579158662345215	4e-09
+Fitted	364	Value	0.4134240799262734	4e-09
+Residual	364	Raw Resid.	-0.4134240799262734	4e-09
+Residual	364	Deviance Resid.	-1.032911586995719	4e-09
+Residual	364	Pearson Resid.	-0.8395291283280863	4e-09
+Residual	364	Laverage	0.01303689964419621	4e-09
+Residual	364	Std Deviance Resid.	-1.0397111257273768	4e-09
+Residual	364	Std Pearson Resid.	-0.8450556524723501	4e-09
+Residual	364	Cook Distance	0.0031442912981571778	4e-09
+Fitted	361	Value	0.0819152226695325	4e-09
+Residual	361	Raw Resid.	-0.0819152226695325	4e-09
+Residual	361	Deviance Resid.	-0.41343812739625113	4e-09
+Residual	361	Pearson Resid.	-0.29870391504158067	4e-09
+Residual	361	Laverage	0.006861884271704419	4e-09
+Residual	361	Std Deviance Resid.	-0.41486395177997	4e-09
+Residual	361	Std Pearson Resid.	-0.29973405546007764	4e-09
+Residual	361	Cook Distance	0.00020691151667425516	4e-09
+Fitted	358	Value	0.8060247762283754	4e-09
+Residual	358	Raw Resid.	0.19397522377162457	4e-09
+Residual	358	Deviance Resid.	0.6567203319686795	4e-09
+Residual	358	Pearson Resid.	0.49056768301852466	4e-09
+Residual	358	Laverage	0.02048098296449521	4e-09
+Residual	358	Std Deviance Resid.	0.6635505693411953	4e-09
+Residual	358	Std Pearson Resid.	0.4956698453229215	4e-09
+Residual	358	Cook Distance	0.0017123859951572121	4e-09
+Fitted	355	Value	0.5544708110277723	4e-09
+Residual	355	Raw Resid.	0.4455291889722277	4e-09
+Residual	355	Deviance Resid.	1.0860396988541288	4e-09
+Residual	355	Pearson Resid.	0.8963935787580696	4e-09
+Residual	355	Laverage	0.009329692803601734	4e-09
+Residual	355	Std Deviance Resid.	1.0911416347422227	4e-09
+Residual	355	Std Pearson Resid.	0.9006046058265534	4e-09
+Residual	355	Cook Distance	0.002546157533383406	4e-09
+Fitted	352	Value	0.37481502720015825	4e-09
+Residual	352	Raw Resid.	-0.37481502720015825	4e-09
+Residual	352	Deviance Resid.	-0.9692344572418674	4e-09
+Residual	352	Pearson Resid.	-0.7742910368429441	4e-09
+Residual	352	Laverage	0.008285824724163822	4e-09
+Residual	352	Std Deviance Resid.	-0.9732750377228214	4e-09
+Residual	352	Std Pearson Resid.	-0.7775189299772309	4e-09
+Residual	352	Cook Distance	0.001683642613465582	4e-09
+Fitted	349	Value	0.15373799382111852	4e-09
+Residual	349	Raw Resid.	-0.15373799382111852	4e-09
+Residual	349	Deviance Resid.	-0.5777997358047416	4e-09
+Residual	349	Pearson Resid.	-0.42622427739936664	4e-09
+Residual	349	Laverage	0.011327319830363584	4e-09
+Residual	349	Std Deviance Resid.	-0.5811002632234469	4e-09
+Residual	349	Std Pearson Resid.	-0.42865897029882793	4e-09
+Residual	349	Cook Distance	0.0007017415756116163	4e-09
+Fitted	346	Value	0.6412448372554503	4e-09
+Residual	346	Raw Resid.	-0.6412448372554503	4e-09
+Residual	346	Deviance Resid.	-1.431862508124492	4e-09
+Residual	346	Pearson Resid.	-1.3369429054720499	4e-09
+Residual	346	Laverage	0.014979808999336599	4e-09
+Residual	346	Std Deviance Resid.	-1.4427090340005004	4e-09
+Residual	346	Std Pearson Resid.	-1.347070404262379	4e-09
+Residual	346	Cook Distance	0.009198573388277035	4e-09
+Fitted	343	Value	0.3988969421711529	4e-09
+Residual	343	Raw Resid.	-0.3988969421711529	4e-09
+Residual	343	Deviance Resid.	-1.0089488410170415	4e-09
+Residual	343	Pearson Resid.	-0.8146215316604644	4e-09
+Residual	343	Laverage	0.01036036777322083	4e-09
+Residual	343	Std Deviance Resid.	-1.0142163470421577	4e-09
+Residual	343	Std Pearson Resid.	-0.8188744963815352	4e-09
+Residual	343	Cook Distance	0.002339976678729742	4e-09
+Fitted	340	Value	0.47020701593210246	4e-09
+Residual	340	Raw Resid.	0.5297929840678975	4e-09
+Residual	340	Deviance Resid.	1.2284805426394088	4e-09
+Residual	340	Pearson Resid.	1.061472015334597	4e-09
+Residual	340	Laverage	0.03140895673458383	4e-09
+Residual	340	Std Deviance Resid.	1.2482398919898707	4e-09
+Residual	340	Std Pearson Resid.	1.07854513586744	4e-09
+Residual	340	Cook Distance	0.012573855264256582	4e-09
+Fitted	337	Value	0.6768884822223559	4e-09
+Residual	337	Raw Resid.	0.32311151777764413	4e-09
+Residual	337	Deviance Resid.	0.8834576878280087	4e-09
+Residual	337	Pearson Resid.	0.690903921212973	4e-09
+Residual	337	Laverage	0.005730662958103053	4e-09
+Residual	337	Std Deviance Resid.	0.8860000191173826	4e-09
+Residual	337	Std Pearson Resid.	0.6928921394163475	4e-09
+Residual	337	Cook Distance	0.0009223820330504272	4e-09
+Fitted	334	Value	0.13882276686317124	4e-09
+Residual	334	Raw Resid.	-0.13882276686317124	4e-09
+Residual	334	Deviance Resid.	-0.5467265313670978	4e-09
+Residual	334	Pearson Resid.	-0.4014986395742438	4e-09
+Residual	334	Laverage	0.012167292014698431	4e-09
+Residual	334	Std Deviance Resid.	-0.5500832852496892	4e-09
+Residual	334	Std Pearson Resid.	-0.4039637332543986	4e-09
+Residual	334	Cook Distance	0.0006699988060771667	4e-09
+Fitted	331	Value	0.38564733328673095	4e-09
+Residual	331	Raw Resid.	0.614352666713269	4e-09
+Residual	331	Deviance Resid.	1.3804578743877556	4e-09
+Residual	331	Pearson Resid.	1.2621579512473668	4e-09
+Residual	331	Laverage	0.0059628739973371135	4e-09
+Residual	331	Std Deviance Resid.	1.3845921207770668	4e-09
+Residual	331	Std Pearson Resid.	1.2659379086437483	4e-09
+Residual	331	Cook Distance	0.0032044727486805896	4e-09
+Fitted	328	Value	0.017228860650942333	4e-09
+Residual	328	Raw Resid.	-0.017228860650942333	4e-09
+Residual	328	Deviance Resid.	-0.18643499943945288	4e-09
+Residual	328	Pearson Resid.	-0.13240429770419454	4e-09
+Residual	328	Laverage	0.013460641696743022	4e-09
+Residual	328	Std Deviance Resid.	-0.18770257807126245	4e-09
+Residual	328	Std Pearson Resid.	-0.13330451954577047	4e-09
+Residual	328	Cook Distance	8.082018515007794e-05	4e-09
+Fitted	325	Value	0.15949853031746986	4e-09
+Residual	325	Raw Resid.	-0.15949853031746986	4e-09
+Residual	325	Deviance Resid.	-0.5895024640385449	4e-09
+Residual	325	Pearson Resid.	-0.4356212975034304	4e-09
+Residual	325	Laverage	0.005732247758071476	4e-09
+Residual	325	Std Deviance Resid.	-0.5911993498497529	4e-09
+Residual	325	Std Pearson Resid.	-0.4368752356018898	4e-09
+Residual	325	Cook Distance	0.00036678806795839694	4e-09
+Fitted	322	Value	0.6671676503420017	4e-09
+Residual	322	Raw Resid.	-0.6671676503420017	4e-09
+Residual	322	Deviance Resid.	-1.48331815215613	4e-09
+Residual	322	Pearson Resid.	-1.4158091820099137	4e-09
+Residual	322	Laverage	0.01739027040316719	4e-09
+Residual	322	Std Deviance Resid.	-1.496386499791159	4e-09
+Residual	322	Std Pearson Resid.	-1.4282827612946252	4e-09
+Residual	322	Cook Distance	0.012034620758462027	4e-09
+Fitted	319	Value	0.5944832320690834	4e-09
+Residual	319	Raw Resid.	0.4055167679309166	4e-09
+Residual	319	Deviance Resid.	1.0198654502897269	4e-09
+Residual	319	Pearson Resid.	0.8259135736311506	4e-09
+Residual	319	Laverage	0.00524302575473392	4e-09
+Residual	319	Std Deviance Resid.	1.0225496001245982	4e-09
+Residual	319	Std Pearson Resid.	0.828087267996079	4e-09
+Residual	319	Cook Distance	0.0012047472907507164	4e-09
+Fitted	316	Value	0.17334951230010315	4e-09
+Residual	316	Raw Resid.	-0.17334951230010315	4e-09
+Residual	316	Deviance Resid.	-0.6170466757280357	4e-09
+Residual	316	Pearson Resid.	-0.4579313210680157	4e-09
+Residual	316	Laverage	0.02822071043867392	4e-09
+Residual	316	Std Deviance Resid.	-0.6259421501014728	4e-09
+Residual	316	Std Pearson Resid.	-0.46453295509602255	4e-09
+Residual	316	Cook Distance	0.002088873341426535	4e-09
+Fitted	313	Value	0.340881042544254	4e-09
+Residual	313	Raw Resid.	-0.340881042544254	4e-09
+Residual	313	Deviance Resid.	-0.9130731062708193	4e-09
+Residual	313	Pearson Resid.	-0.7191500637014597	4e-09
+Residual	313	Laverage	0.003675056377472785	4e-09
+Residual	313	Std Deviance Resid.	-0.914755542550911	4e-09
+Residual	313	Std Pearson Resid.	-0.7204751757321307	4e-09
+Residual	313	Cook Distance	0.0006382337866248638	4e-09
+Fitted	310	Value	0.11166360601265274	4e-09
+Residual	310	Raw Resid.	-0.11166360601265274	4e-09
+Residual	310	Deviance Resid.	-0.4866308368098004	4e-09
+Residual	310	Pearson Resid.	-0.35454151555845753	4e-09
+Residual	310	Laverage	0.016043440595959708	4e-09
+Residual	310	Std Deviance Resid.	-0.4905820607696156	4e-09
+Residual	310	Std Pearson Resid.	-0.3574202335209431	4e-09
+Residual	310	Cook Distance	0.0006943182792943818	4e-09
+Fitted	307	Value	0.062280186281949944	4e-09
+Residual	307	Raw Resid.	-0.062280186281949944	4e-09
+Residual	307	Deviance Resid.	-0.35861980049899295	4e-09
+Residual	307	Pearson Resid.	-0.2577142334631806	4e-09
+Residual	307	Laverage	0.006923993017859403	4e-09
+Residual	307	Std Deviance Resid.	-0.3598678257374104	4e-09
+Residual	307	Std Pearson Resid.	-0.25861109935629056	4e-09
+Residual	307	Cook Distance	0.0001554344204265788	4e-09
+Fitted	304	Value	0.22937672873472054	4e-09
+Residual	304	Raw Resid.	-0.22937672873472054	4e-09
+Residual	304	Deviance Resid.	-0.7218803894762893	4e-09
+Residual	304	Pearson Resid.	-0.5455739399776632	4e-09
+Residual	304	Laverage	0.02332430473492154	4e-09
+Residual	304	Std Deviance Resid.	-0.7304492605925144	4e-09
+Residual	304	Std Pearson Resid.	-0.5520500166853728	4e-09
+Residual	304	Cook Distance	0.0024260174842855495	4e-09
+Fitted	301	Value	0.752325361565676	4e-09
+Residual	301	Raw Resid.	0.24767463843432402	4e-09
+Residual	301	Deviance Resid.	0.7544354007426731	4e-09
+Residual	301	Pearson Resid.	0.5737701063304368	4e-09
+Residual	301	Laverage	0.014057749979050222	4e-09
+Residual	301	Std Deviance Resid.	0.7597948054051187	4e-09
+Residual	301	Std Pearson Resid.	0.577846089747986	4e-09
+Residual	301	Cook Distance	0.0015869653347671618	4e-09
+Fitted	298	Value	0.04094493806508515	4e-09
+Residual	298	Raw Resid.	-0.04094493806508515	4e-09
+Residual	298	Deviance Resid.	-0.28916012780605593	4e-09
+Residual	298	Pearson Resid.	-0.2066228455881816	4e-09
+Residual	298	Laverage	0.016509107126514384	4e-09
+Residual	298	Std Deviance Resid.	-0.2915769821630882	4e-09
+Residual	298	Std Pearson Resid.	-0.20834983792426584	4e-09
+Residual	298	Cook Distance	0.0002428948586113998	4e-09
+Fitted	295	Value	0.6786619980811743	4e-09
+Residual	295	Raw Resid.	0.32133800191882567	4e-09
+Residual	295	Deviance Resid.	0.8804908506722127	4e-09
+Residual	295	Pearson Resid.	0.6881043110473682	4e-09
+Residual	295	Laverage	0.006618166475090266	4e-09
+Residual	295	Std Deviance Resid.	0.8834190105164664	4e-09
+Residual	295	Std Pearson Resid.	0.6903926703309753	4e-09
+Residual	295	Cook Distance	0.0010585041448993163	4e-09
+Fitted	292	Value	0.6910773337473606	4e-09
+Residual	292	Raw Resid.	0.3089226662526394	4e-09
+Residual	292	Deviance Resid.	0.8596552166752669	4e-09
+Residual	292	Pearson Resid.	0.6685925957427269	4e-09
+Residual	292	Laverage	0.01358058351327289	4e-09
+Residual	292	Std Deviance Resid.	0.865552662923083	4e-09
+Residual	292	Std Pearson Resid.	0.6731793054125992	4e-09
+Residual	292	Cook Distance	0.0020796826890369133	4e-09
+Fitted	289	Value	0.726151810065091	4e-09
+Residual	289	Raw Resid.	0.273848189934909	4e-09
+Residual	289	Deviance Resid.	0.799995226540564	4e-09
+Residual	289	Pearson Resid.	0.6141030088111202	4e-09
+Residual	289	Laverage	0.007424752542948059	4e-09
+Residual	289	Std Deviance Resid.	0.8029817508179093	4e-09
+Residual	289	Std Pearson Resid.	0.6163955644211533	4e-09
+Residual	289	Cook Distance	0.0009473627362857623	4e-09
+Fitted	286	Value	0.1449576164758713	4e-09
+Residual	286	Raw Resid.	0.8550423835241288	4e-09
+Residual	286	Deviance Resid.	1.9653569036976402	4e-09
+Residual	286	Pearson Resid.	2.4286968062654415	4e-09
+Residual	286	Laverage	0.012318892534086896	4e-09
+Residual	286	Std Deviance Resid.	1.9775754194869755	4e-09
+Residual	286	Std Pearson Resid.	2.4437958807485702	4e-09
+Residual	286	Cook Distance	0.024829245473262738	4e-09
+Fitted	283	Value	0.17399171870867308	4e-09
+Residual	283	Raw Resid.	-0.17399171870867308	4e-09
+Residual	283	Deviance Resid.	-0.6183049081723222	4e-09
+Residual	283	Pearson Resid.	-0.4589570953852525	4e-09
+Residual	283	Laverage	0.006553567362655944	4e-09
+Residual	283	Std Deviance Resid.	-0.6203409727034986	4e-09
+Residual	283	Std Pearson Resid.	-0.4604684310562047	4e-09
+Residual	283	Cook Distance	0.0004662424160458782	4e-09
+Fitted	280	Value	0.6898312832121338	4e-09
+Residual	280	Raw Resid.	0.31016871678786617	4e-09
+Residual	280	Deviance Resid.	0.8617519693901166	4e-09
+Residual	280	Pearson Resid.	0.6705444217764357	4e-09
+Residual	280	Laverage	0.034036035912151714	4e-09
+Residual	280	Std Deviance Resid.	0.8768025860376334	4e-09
+Residual	280	Std Pearson Resid.	0.6822555723113517	4e-09
+Residual	280	Cook Distance	0.005467023948233143	4e-09
+Fitted	277	Value	0.15054703695592292	4e-09
+Residual	277	Raw Resid.	-0.15054703695592292	4e-09
+Residual	277	Deviance Resid.	-0.5712489992446793	4e-09
+Residual	277	Pearson Resid.	-0.4209848220571484	4e-09
+Residual	277	Laverage	0.0064123063073700266	4e-09
+Residual	277	Std Deviance Resid.	-0.5730893665188578	4e-09
+Residual	277	Std Pearson Resid.	-0.42234108997265324	4e-09
+Residual	277	Cook Distance	0.00038371915032786146	4e-09
+Fitted	274	Value	0.21868192484213467	4e-09
+Residual	274	Raw Resid.	0.7813180751578653	4e-09
+Residual	274	Deviance Resid.	1.7436381521973396	4e-09
+Residual	274	Pearson Resid.	1.8901988377313503	4e-09
+Residual	274	Laverage	0.0204524833548032	4e-09
+Residual	274	Std Deviance Resid.	1.7617472781367076	4e-09
+Residual	274	Std Pearson Resid.	1.9098301177419348	4e-09
+Residual	274	Cook Distance	0.025385677640466845	4e-09
+Fitted	271	Value	0.11491057244298614	4e-09
+Residual	271	Raw Resid.	-0.11491057244298614	4e-09
+Residual	271	Deviance Resid.	-0.4940983525416782	4e-09
+Residual	271	Pearson Resid.	-0.3603183810629462	4e-09
+Residual	271	Laverage	0.006517776843886889	4e-09
+Residual	271	Std Deviance Resid.	-0.4957164781888077	4e-09
+Residual	271	Std Pearson Resid.	-0.36149838988210325	4e-09
+Residual	271	Cook Distance	0.0002857793646354765	4e-09
+Fitted	268	Value	0.2553087618934683	4e-09
+Residual	268	Raw Resid.	-0.2553087618934683	4e-09
+Residual	268	Deviance Resid.	-0.7678353886132577	4e-09
+Residual	268	Pearson Resid.	-0.5855240494844441	4e-09
+Residual	268	Laverage	0.01196156010776815	4e-09
+Residual	268	Std Deviance Resid.	-0.7724692560911661	4e-09
+Residual	268	Std Pearson Resid.	-0.5890576725639162	4e-09
+Residual	268	Cook Distance	0.0014002589758244392	4e-09
+Fitted	265	Value	0.6104838004197972	4e-09
+Residual	265	Raw Resid.	0.3895161995802028	4e-09
+Residual	265	Deviance Resid.	0.9934822803878713	4e-09
+Residual	265	Pearson Resid.	0.798777255202215	4e-09
+Residual	265	Laverage	0.005319674558365344	4e-09
+Residual	265	Std Deviance Resid.	0.9961353714843612	4e-09
+Residual	265	Std Pearson Resid.	0.8009103871822119	4e-09
+Residual	265	Cook Distance	0.0011435315047780244	4e-09
+Fitted	262	Value	0.4271134013307229	4e-09
+Residual	262	Raw Resid.	-0.4271134013307229	4e-09
+Residual	262	Deviance Resid.	-1.0555259257217011	4e-09
+Residual	262	Pearson Resid.	-0.8634501466623357	4e-09
+Residual	262	Laverage	0.007339438255361139	4e-09
+Residual	262	Std Deviance Resid.	-1.0594208625488126	4e-09
+Residual	262	Std Pearson Resid.	-0.8666363154646894	4e-09
+Residual	262	Cook Distance	0.0018510347254102617	4e-09
+Fitted	259	Value	0.5373565922132175	4e-09
+Residual	259	Raw Resid.	0.4626434077867825	4e-09
+Residual	259	Deviance Resid.	1.1145343061241912	4e-09
+Residual	259	Pearson Resid.	0.927880181106717	4e-09
+Residual	259	Laverage	0.0056626273187813546	4e-09
+Residual	259	Std Deviance Resid.	1.117703367608695	4e-09
+Residual	259	Std Pearson Resid.	0.9305185111500561	4e-09
+Residual	259	Cook Distance	0.0016436638230953064	4e-09
+Fitted	256	Value	0.18548527844622092	4e-09
+Residual	256	Raw Resid.	0.8145147215537791	4e-09
+Residual	256	Deviance Resid.	1.8356359996251075	4e-09
+Residual	256	Pearson Resid.	2.095534165347402	4e-09
+Residual	256	Laverage	0.01140858461289001	4e-09
+Residual	256	Std Deviance Resid.	1.8461974588191459	4e-09
+Residual	256	Std Pearson Resid.	2.107590966685766	4e-09
+Residual	256	Cook Distance	0.01708702028915436	4e-09
+Fitted	253	Value	0.385324894617588	4e-09
+Residual	253	Raw Resid.	0.614675105382412	4e-09
+Residual	253	Deviance Resid.	1.381063661413965	4e-09
+Residual	253	Pearson Resid.	1.263017238176035	4e-09
+Residual	253	Laverage	0.01156785063614563	4e-09
+Residual	253	Std Deviance Resid.	1.3891216081188762	4e-09
+Residual	253	Std Pearson Resid.	1.2703864318467937	4e-09
+Residual	253	Cook Distance	0.006295877197244157	4e-09
+Fitted	250	Value	0.8199200609578717	4e-09
+Residual	250	Raw Resid.	0.18007993904212827	4e-09
+Residual	250	Deviance Resid.	0.6301562189056156	4e-09
+Residual	250	Pearson Resid.	0.4686481546483026	4e-09
+Residual	250	Laverage	0.019608019889730176	4e-09
+Residual	250	Std Deviance Resid.	0.6364266418475785	4e-09
+Residual	250	Std Pearson Resid.	0.47331147788856004	4e-09
+Residual	250	Cook Distance	0.0014935054328301832	4e-09
+Fitted	247	Value	0.4742192499729604	4e-09
+Residual	247	Raw Resid.	0.5257807500270396	4e-09
+Residual	247	Deviance Resid.	1.2215445235815243	4e-09
+Residual	247	Pearson Resid.	1.0529621279873895	4e-09
+Residual	247	Laverage	0.004404745540648859	4e-09
+Residual	247	Std Deviance Resid.	1.2242437402803668	4e-09
+Residual	247	Std Pearson Resid.	1.055288832339335	4e-09
+Residual	247	Cook Distance	0.0016423262573870276	4e-09
+Fitted	244	Value	0.21073372485323216	4e-09
+Residual	244	Raw Resid.	-0.21073372485323216	4e-09
+Residual	244	Deviance Resid.	-0.6879702475080094	4e-09
+Residual	244	Pearson Resid.	-0.5167199729409482	4e-09
+Residual	244	Laverage	0.01497812096767079	4e-09
+Residual	244	Std Deviance Resid.	-0.6931811085999944	4e-09
+Residual	244	Std Pearson Resid.	-0.520633741032232	4e-09
+Residual	244	Cook Distance	0.0013738990478436572	4e-09
+Fitted	241	Value	0.3312971166380574	4e-09
+Residual	241	Raw Resid.	0.6687028833619426	4e-09
+Residual	241	Deviance Resid.	1.4864317494519257	4e-09
+Residual	241	Pearson Resid.	1.4207176303270372	4e-09
+Residual	241	Laverage	0.021476031696483294	4e-09
+Residual	241	Std Deviance Resid.	1.502654855836403	4e-09
+Residual	241	Std Pearson Resid.	1.436223524403638	4e-09
+Residual	241	Cook Distance	0.01509056100933264	4e-09
+Fitted	238	Value	0.7376284911488445	4e-09
+Residual	238	Raw Resid.	0.26237150885115545	4e-09
+Residual	238	Deviance Resid.	0.7801473971719138	4e-09
+Residual	238	Pearson Resid.	0.5964025543745888	4e-09
+Residual	238	Laverage	0.015549902566903483	4e-09
+Residual	238	Std Deviance Resid.	0.7862846742013154	4e-09
+Residual	238	Std Pearson Resid.	0.6010943442985293	4e-09
+Residual	238	Cook Distance	0.001902383167277601	4e-09
+Fitted	235	Value	0.8491155561855189	4e-09
+Residual	235	Raw Resid.	-0.8491155561855189	4e-09
+Residual	235	Deviance Resid.	-1.94486041035837	4e-09
+Residual	235	Pearson Resid.	-2.372253879574624	4e-09
+Residual	235	Laverage	0.010860586305651006	4e-09
+Residual	235	Std Deviance Resid.	-1.9555083838807672	4e-09
+Residual	235	Std Pearson Resid.	-2.3852418021852038	4e-09
+Residual	235	Cook Distance	0.0208228098349597	4e-09
+Fitted	232	Value	0.4919447885815582	4e-09
+Residual	232	Raw Resid.	-0.4919447885815582	4e-09
+Residual	232	Deviance Resid.	-1.1637569792828322	4e-09
+Residual	232	Pearson Resid.	-0.9840172841893258	4e-09
+Residual	232	Laverage	0.007340323178926843	4e-09
+Residual	232	Std Deviance Resid.	-1.1680518140704466	4e-09
+Residual	232	Std Pearson Resid.	-0.9876487912298718	4e-09
+Residual	232	Cook Distance	0.002404355155374235	4e-09
+Fitted	229	Value	0.5008809389523571	4e-09
+Residual	229	Raw Resid.	-0.5008809389523571	4e-09
+Residual	229	Deviance Resid.	-1.1789067922418883	4e-09
+Residual	229	Pearson Resid.	-1.0017634327498324	4e-09
+Residual	229	Laverage	0.005189301909116526	4e-09
+Residual	229	Std Deviance Resid.	-1.1819776005711462	4e-09
+Residual	229	Std Pearson Resid.	-1.0043728192708687	4e-09
+Residual	229	Cook Distance	0.0017540304922437485	4e-09
+Fitted	226	Value	0.39425709437759693	4e-09
+Residual	226	Raw Resid.	0.6057429056224031	4e-09
+Residual	226	Deviance Resid.	1.3643694944437041	4e-09
+Residual	226	Pearson Resid.	1.239522486356898	4e-09
+Residual	226	Laverage	0.00821039102357449	4e-09
+Residual	226	Std Deviance Resid.	1.370005225477533	4e-09
+Residual	226	Std Pearson Resid.	1.244642518263166	4e-09
+Residual	226	Cook Distance	0.004274765524519928	4e-09
+Fitted	223	Value	0.5886721192189482	4e-09
+Residual	223	Raw Resid.	0.41132788078105176	4e-09
+Residual	223	Deviance Resid.	1.0294522077133001	4e-09
+Residual	223	Pearson Resid.	0.835905803450018	4e-09
+Residual	223	Laverage	0.006743533221918954	4e-09
+Residual	223	Std Deviance Resid.	1.0329409350053882	4e-09
+Residual	223	Std Pearson Resid.	0.8387386181919365	4e-09
+Residual	223	Cook Distance	0.0015920552122478877	4e-09
+Fitted	220	Value	0.812279692960413	4e-09
+Residual	220	Raw Resid.	0.18772030703958698	4e-09
+Residual	220	Deviance Resid.	0.6448419165515191	4e-09
+Residual	220	Pearson Resid.	0.48073177637859826	4e-09
+Residual	220	Laverage	0.017767943446646742	4e-09
+Residual	220	Std Deviance Resid.	0.6506481632956881	4e-09
+Residual	220	Std Pearson Resid.	0.48506035248348894	4e-09
+Residual	220	Cook Distance	0.0014187091205151974	4e-09
+Fitted	217	Value	0.4590559094079794	4e-09
+Residual	217	Raw Resid.	-0.4590559094079794	4e-09
+Residual	217	Deviance Resid.	-1.1085480143304187	4e-09
+Residual	217	Pearson Resid.	-0.9212056666681192	4e-09
+Residual	217	Laverage	0.00340184529001117	4e-09
+Residual	217	Std Deviance Resid.	-1.1104383932030297	4e-09
+Residual	217	Std Pearson Resid.	-0.9227765753767065	4e-09
+Residual	217	Cook Distance	0.0009688718730541998	4e-09
+Fitted	214	Value	0.49830007663997883	4e-09
+Residual	214	Raw Resid.	-0.49830007663997883	4e-09
+Residual	214	Deviance Resid.	-1.1745238186197104	4e-09
+Residual	214	Pearson Resid.	-0.9966059131594089	4e-09
+Residual	214	Laverage	0.010385587212642891	4e-09
+Residual	214	Std Deviance Resid.	-1.180670800059478	4e-09
+Residual	214	Std Pearson Resid.	-1.0018217444212671	4e-09
+Residual	214	Cook Distance	0.0035109504322370314	4e-09
+Fitted	211	Value	0.3995149006454251	4e-09
+Residual	211	Raw Resid.	-0.3995149006454251	4e-09
+Residual	211	Deviance Resid.	-1.0099677732491243	4e-09
+Residual	211	Pearson Resid.	-0.8156716600632002	4e-09
+Residual	211	Laverage	0.0032956977492721758	4e-09
+Residual	211	Std Deviance Resid.	-1.0116361725470153	4e-09
+Residual	211	Std Pearson Resid.	-0.8170190951606401	4e-09
+Residual	211	Cook Distance	0.0007357397180174501	4e-09
+Fitted	208	Value	0.5960254930590448	4e-09
+Residual	208	Raw Resid.	0.40397450694095516	4e-09
+Residual	208	Deviance Resid.	1.0173218165777729	4e-09
+Residual	208	Pearson Resid.	0.8232743068359059	4e-09
+Residual	208	Laverage	0.026716875318901906	4e-09
+Residual	208	Std Deviance Resid.	1.03119016290347	4e-09
+Residual	208	Std Pearson Resid.	0.8344973564375123	4e-09
+Residual	208	Cook Distance	0.006371990887766743	4e-09
+Fitted	205	Value	0.033516477876860476	4e-09
+Residual	205	Raw Resid.	0.9664835221231395	4e-09
+Residual	205	Deviance Resid.	2.6060384049977876	4e-09
+Residual	205	Pearson Resid.	5.369922773570579	4e-09
+Residual	205	Laverage	0.007085368028027899	4e-09
+Residual	205	Std Deviance Resid.	2.6153201281398304	4e-09
+Residual	205	Std Pearson Resid.	5.389048407476375	4e-09
+Residual	205	Cook Distance	0.06908017312057098	4e-09
+Fitted	202	Value	0.7396860533555818	4e-09
+Residual	202	Raw Resid.	-0.7396860533555818	4e-09
+Residual	202	Deviance Resid.	-1.6406504132806088	4e-09
+Residual	202	Pearson Resid.	-1.685679467173107	4e-09
+Residual	202	Laverage	0.024341804162704296	4e-09
+Residual	202	Std Deviance Resid.	-1.6609907110349307	4e-09
+Residual	202	Std Pearson Resid.	-1.7065780217969941	4e-09
+Residual	202	Cook Distance	0.024220667556869965	4e-09
+Fitted	199	Value	0.46483316577421613	4e-09
+Residual	199	Raw Resid.	0.5351668342257838	4e-09
+Residual	199	Deviance Resid.	1.237801858985643	4e-09
+Residual	199	Pearson Resid.	1.0729909078299804	4e-09
+Residual	199	Laverage	0.007358342576773373	4e-09
+Residual	199	Std Deviance Resid.	1.2423812320469867	4e-09
+Residual	199	Std Pearson Resid.	1.0769605461228249	4e-09
+Residual	199	Cook Distance	0.0028659317138076813	4e-09
+Fitted	196	Value	0.15006869077886215	4e-09
+Residual	196	Raw Resid.	0.8499313092211378	4e-09
+Residual	196	Deviance Resid.	1.947645835968121	4e-09
+Residual	196	Pearson Resid.	2.3798351078537023	4e-09
+Residual	196	Laverage	0.01418317578490241	4e-09
+Residual	196	Std Deviance Resid.	1.9616064184209505	4e-09
+Residual	196	Std Pearson Resid.	2.3968935912975446	4e-09
+Residual	196	Cook Distance	0.027552024347956085	4e-09
+Fitted	193	Value	0.9381205386011063	4e-09
+Residual	193	Raw Resid.	0.061879461398893665	4e-09
+Residual	193	Deviance Resid.	0.3574264463096392	4e-09
+Residual	193	Pearson Resid.	0.2568289287776449	4e-09
+Residual	193	Laverage	0.01043442971311381	4e-09
+Residual	193	Std Deviance Resid.	0.35930593830256785	4e-09
+Residual	193	Std Pearson Resid.	0.2581794385683274	4e-09
+Residual	193	Cook Distance	0.0002342859207677371	4e-09
+Fitted	190	Value	0.17096673837745346	4e-09
+Residual	190	Raw Resid.	-0.17096673837745346	4e-09
+Residual	190	Deviance Resid.	-0.612364274051379	4e-09
+Residual	190	Pearson Resid.	-0.4541191702387842	4e-09
+Residual	190	Laverage	0.018015688050019525	4e-09
+Residual	190	Std Deviance Resid.	-0.6179560248103501	4e-09
+Residual	190	Std Pearson Resid.	-0.45826591968588365	4e-09
+Residual	190	Cook Distance	0.0012842813342825328	4e-09
+Fitted	187	Value	0.4738036608131783	4e-09
+Residual	187	Raw Resid.	-0.4738036608131783	4e-09
+Residual	187	Deviance Resid.	-1.1332086016932104	4e-09
+Residual	187	Pearson Resid.	-0.9489105929562316	4e-09
+Residual	187	Laverage	0.005887387931311749	4e-09
+Residual	187	Std Deviance Resid.	-1.1365592231018862	4e-09
+Residual	187	Std Pearson Resid.	-0.9517162901093664	4e-09
+Residual	187	Cook Distance	0.0017880547838176827	4e-09
+Fitted	184	Value	0.14153461607056206	4e-09
+Residual	184	Raw Resid.	-0.14153461607056206	4e-09
+Residual	184	Deviance Resid.	-0.5524652405911311	4e-09
+Residual	184	Pearson Resid.	-0.4060410495916351	4e-09
+Residual	184	Laverage	0.013504749057064478	4e-09
+Residual	184	Std Deviance Resid.	-0.5562339072327683	4e-09
+Residual	184	Std Pearson Resid.	-0.40881087698764296	4e-09
+Residual	184	Cook Distance	0.0007626322200644871	4e-09
+Fitted	181	Value	0.7142067402558044	4e-09
+Residual	181	Raw Resid.	0.28579325974419556	4e-09
+Residual	181	Deviance Resid.	0.8204667042308258	4e-09
+Residual	181	Pearson Resid.	0.6325779052532282	4e-09
+Residual	181	Laverage	0.007228250191050027	4e-09
+Residual	181	Std Deviance Resid.	0.8234481462645121	4e-09
+Residual	181	Std Pearson Resid.	0.6348765900707569	4e-09
+Residual	181	Cook Distance	0.000978230362239346	4e-09
+Fitted	178	Value	0.2764628379317573	4e-09
+Residual	178	Raw Resid.	-0.2764628379317573	4e-09
+Residual	178	Deviance Resid.	-0.8044916033540425	4e-09
+Residual	178	Pearson Resid.	-0.6181415827848069	4e-09
+Residual	178	Laverage	0.01719169567950062	4e-09
+Residual	178	Std Deviance Resid.	-0.8114973518223202	4e-09
+Residual	178	Std Pearson Resid.	-0.623524540703471	4e-09
+Residual	178	Cook Distance	0.00226691765572374	4e-09
+Fitted	175	Value	0.28539282464667803	4e-09
+Residual	175	Raw Resid.	0.714607175353322	4e-09
+Residual	175	Deviance Resid.	1.5835963599652592	4e-09
+Residual	175	Pearson Resid.	1.5823850143539466	4e-09
+Residual	175	Laverage	0.004921145824141395	4e-09
+Residual	175	Std Deviance Resid.	1.5875073551397334	4e-09
+Residual	175	Std Pearson Resid.	1.586293017877922	4e-09
+Residual	175	Cook Distance	0.004148148616343056	4e-09
+Fitted	172	Value	0.4063442279032934	4e-09
+Residual	172	Raw Resid.	-0.4063442279032934	4e-09
+Residual	172	Deviance Resid.	-1.021230273595533	4e-09
+Residual	172	Pearson Resid.	-0.8273317667791851	4e-09
+Residual	172	Laverage	0.0070601915463230904	4e-09
+Residual	172	Std Deviance Resid.	-1.024854516485517	4e-09
+Residual	172	Std Pearson Resid.	-0.830267883491482	4e-09
+Residual	172	Cook Distance	0.0016338372155161303	4e-09
+Fitted	169	Value	0.7549173438759618	4e-09
+Residual	169	Raw Resid.	-0.7549173438759618	4e-09
+Residual	169	Deviance Resid.	-1.6769971695859685	4e-09
+Residual	169	Pearson Resid.	-1.7550658361354248	4e-09
+Residual	169	Laverage	0.009808644018512993	4e-09
+Residual	169	Std Deviance Resid.	-1.6852827061910831	4e-09
+Residual	169	Std Pearson Resid.	-1.7637370864472404	4e-09
+Residual	169	Cook Distance	0.010271557026274296	4e-09
+Fitted	166	Value	0.5521062556782873	4e-09
+Residual	166	Raw Resid.	-0.5521062556782873	4e-09
+Residual	166	Deviance Resid.	-1.2674377716886829	4e-09
+Residual	166	Pearson Resid.	-1.110257806813032	4e-09
+Residual	166	Laverage	0.026925718276398364	4e-09
+Residual	166	Std Deviance Resid.	-1.2848536082625377	4e-09
+Residual	166	Std Pearson Resid.	-1.1255138366949091	4e-09
+Residual	166	Cook Distance	0.011684273798705047	4e-09
+Fitted	163	Value	0.5814916020122181	4e-09
+Residual	163	Raw Resid.	0.41850839798778194	4e-09
+Residual	163	Deviance Resid.	1.0413056698848226	4e-09
+Residual	163	Pearson Resid.	0.8483603548858591	4e-09
+Residual	163	Laverage	0.0065621551452134394	4e-09
+Residual	163	Std Deviance Resid.	1.0447391822665046	4e-09
+Residual	163	Std Pearson Resid.	0.8511576658646335	4e-09
+Residual	163	Cook Distance	0.0015951611677544762	4e-09
+Fitted	160	Value	0.09531177465097634	4e-09
+Residual	160	Raw Resid.	-0.09531177465097634	4e-09
+Residual	160	Deviance Resid.	-0.44758216455430044	4e-09
+Residual	160	Pearson Resid.	-0.3245815344188555	4e-09
+Residual	160	Laverage	0.014487783016602663	4e-09
+Residual	160	Std Deviance Resid.	-0.4508600616067248	4e-09
+Residual	160	Std Pearson Resid.	-0.3269586283676334	4e-09
+Residual	160	Cook Distance	0.0005238467711360123	4e-09
+Fitted	157	Value	0.1466358915263789	4e-09
+Residual	157	Raw Resid.	-0.1466358915263789	4e-09
+Residual	157	Deviance Resid.	-0.5631500088065817	4e-09
+Residual	157	Pearson Resid.	-0.4145271261334899	4e-09
+Residual	157	Laverage	0.007597187021010453	4e-09
+Residual	157	Std Deviance Resid.	-0.5653014532604742	4e-09
+Residual	157	Std Pearson Resid.	-0.4161107753789154	4e-09
+Residual	157	Cook Distance	0.00044183640915030454	4e-09
+Fitted	154	Value	0.007701290359760011	4e-09
+Residual	154	Raw Resid.	-0.007701290359760011	4e-09
+Residual	154	Deviance Resid.	-0.12434708227711633	4e-09
+Residual	154	Pearson Resid.	-0.08809688155934885	4e-09
+Residual	154	Laverage	0.007725020397926028	4e-09
+Residual	154	Std Deviance Resid.	-0.12483017488461438	4e-09
+Residual	154	Std Pearson Resid.	-0.08843914091474014	4e-09
+Residual	154	Cook Distance	2.029716442766524e-05	4e-09
+Fitted	151	Value	0.07345293490376986	4e-09
+Residual	151	Raw Resid.	0.9265470650962302	4e-09
+Residual	151	Deviance Resid.	2.2852178974070725	4e-09
+Residual	151	Pearson Resid.	3.5516418580270575	4e-09
+Residual	151	Laverage	0.009496094546827259	4e-09
+Residual	151	Std Deviance Resid.	2.2961461134289234	4e-09
+Residual	151	Std Pearson Resid.	3.5686262819197667	4e-09
+Residual	151	Cook Distance	0.0406976865185539	4e-09
+Fitted	148	Value	0.7518540464380625	4e-09
+Residual	148	Raw Resid.	0.24814595356193747	4e-09
+Residual	148	Deviance Resid.	0.7552655970624897	4e-09
+Residual	148	Pearson Resid.	0.5744957604751805	4e-09
+Residual	148	Laverage	0.017058313761679173	4e-09
+Residual	148	Std Deviance Resid.	0.7617909795406617	4e-09
+Residual	148	Std Pearson Resid.	0.5794593184391196	4e-09
+Residual	148	Cook Distance	0.001942374609523001	4e-09
+Fitted	145	Value	0.45240618730702864	4e-09
+Residual	145	Raw Resid.	0.5475938126929714	4e-09
+Residual	145	Deviance Resid.	1.2595037579972068	4e-09
+Residual	145	Pearson Resid.	1.1001831729551688	4e-09
+Residual	145	Laverage	0.004298723697295365	4e-09
+Residual	145	Std Deviance Resid.	1.2622196466073663	4e-09
+Residual	145	Std Pearson Resid.	1.102555515974827	4e-09
+Residual	145	Cook Distance	0.0017494041225624799	4e-09
+Fitted	142	Value	0.3383164472169735	4e-09
+Residual	142	Raw Resid.	-0.3383164472169735	4e-09
+Residual	142	Deviance Resid.	-0.9088100508640065	4e-09
+Residual	142	Pearson Resid.	-0.7150499586982442	4e-09
+Residual	142	Laverage	0.007051830938875885	4e-09
+Residual	142	Std Deviance Resid.	-0.9120314860913251	4e-09
+Residual	142	Std Pearson Resid.	-0.7175845775925371	4e-09
+Residual	142	Cook Distance	0.001218990301622928	4e-09
+Fitted	139	Value	0.25632670841953575	4e-09
+Residual	139	Raw Resid.	0.7436732915804642	4e-09
+Residual	139	Deviance Resid.	1.6500317835701677	4e-09
+Residual	139	Pearson Resid.	1.7033118267470186	4e-09
+Residual	139	Laverage	0.004686135632020596	4e-09
+Residual	139	Std Deviance Resid.	1.653911561148085	4e-09
+Residual	139	Std Pearson Resid.	1.7073168835582977	4e-09
+Residual	139	Cook Distance	0.00457469154068503	4e-09
+Fitted	136	Value	0.676030880338141	4e-09
+Residual	136	Raw Resid.	0.32396911966185904	4e-09
+Residual	136	Deviance Resid.	0.8848915447770258	4e-09
+Residual	136	Pearson Resid.	0.692258888357864	4e-09
+Residual	136	Laverage	0.02765357451390258	4e-09
+Residual	136	Std Deviance Resid.	0.8973865052521718	4e-09
+Residual	136	Std Pearson Resid.	0.7020338121885347	4e-09
+Residual	136	Cook Distance	0.004672239093759808	4e-09
+Fitted	133	Value	0.4512333976545416	4e-09
+Residual	133	Raw Resid.	-0.4512333976545416	4e-09
+Residual	133	Deviance Resid.	-1.0955200228263877	4e-09
+Residual	133	Pearson Resid.	-0.9067901245443452	4e-09
+Residual	133	Laverage	0.0034512430777646104	4e-09
+Residual	133	Std Deviance Resid.	-1.0974153831995062	4e-09
+Residual	133	Std Pearson Resid.	-0.908358963116882	4e-09
+Residual	133	Cook Distance	0.0009525126539126685	4e-09
+Fitted	130	Value	0.7532034765481557	4e-09
+Residual	130	Raw Resid.	0.24679652345184433	4e-09
+Residual	130	Deviance Resid.	0.7528875965320733	4e-09
+Residual	130	Pearson Resid.	0.5724181040263243	4e-09
+Residual	130	Laverage	0.015147362530759833	4e-09
+Residual	130	Std Deviance Resid.	0.7586553350796579	4e-09
+Residual	130	Std Pearson Resid.	0.5768032977513046	4e-09
+Residual	130	Cook Distance	0.0017056895241499674	4e-09
+Fitted	127	Value	0.5004125282839053	4e-09
+Residual	127	Raw Resid.	0.49958747171609474	4e-09
+Residual	127	Deviance Resid.	1.1767093644262463	4e-09
+Residual	127	Pearson Resid.	0.9991752835107176	4e-09
+Residual	127	Laverage	0.003647811540155759	4e-09
+Residual	127	Std Deviance Resid.	1.1788614610509858	4e-09
+Residual	127	Std Pearson Resid.	1.0010026861134114	4e-09
+Residual	127	Cook Distance	0.0012228374898879488	4e-09
+Fitted	124	Value	0.09509774885809658	4e-09
+Residual	124	Raw Resid.	-0.09509774885809658	4e-09
+Residual	124	Deviance Resid.	-0.4470533545420281	4e-09
+Residual	124	Pearson Resid.	-0.3241785563770766	4e-09
+Residual	124	Laverage	0.017733048977070672	4e-09
+Residual	124	Std Deviance Resid.	-0.45107067320273475	4e-09
+Residual	124	Std Pearson Resid.	-0.3270916953809629	4e-09
+Residual	124	Cook Distance	0.0006438306716558072	4e-09
+Fitted	121	Value	0.899849518446691	4e-09
+Residual	121	Raw Resid.	0.10015048155330897	4e-09
+Residual	121	Deviance Resid.	0.45940773037355837	4e-09
+Residual	121	Pearson Resid.	0.3336119330516141	4e-09
+Residual	121	Laverage	0.010576892477255526	4e-09
+Residual	121	Std Deviance Resid.	0.4618567277581008	4e-09
+Residual	121	Std Pearson Resid.	0.33539034185381517	4e-09
+Residual	121	Cook Distance	0.00040082600501862886	4e-09
+Fitted	118	Value	0.1053462494688786	4e-09
+Residual	118	Raw Resid.	-0.1053462494688786	4e-09
+Residual	118	Deviance Resid.	-0.4718442676902809	4e-09
+Residual	118	Pearson Resid.	-0.34314845337330224	4e-09
+Residual	118	Laverage	0.013681003221407263	4e-09
+Residual	118	Std Deviance Resid.	-0.4751054194467253	4e-09
+Residual	118	Std Pearson Resid.	-0.3455201239817371	4e-09
+Residual	118	Cook Distance	0.0005519833607585678	4e-09
+Fitted	115	Value	0.20464194388666357	4e-09
+Residual	115	Raw Resid.	-0.20464194388666357	4e-09
+Residual	115	Deviance Resid.	-0.6767021215756402	4e-09
+Residual	115	Pearson Resid.	-0.5072429084621062	4e-09
+Residual	115	Laverage	0.009275480509256346	4e-09
+Residual	115	Std Deviance Resid.	-0.6798624927895516	4e-09
+Residual	115	Std Pearson Resid.	-0.509611862002006	4e-09
+Residual	115	Cook Distance	0.0008104781435755693	4e-09
+Fitted	112	Value	0.16946743555895444	4e-09
+Residual	112	Raw Resid.	-0.16946743555895444	4e-09
+Residual	112	Deviance Resid.	-0.6094064982457204	4e-09
+Residual	112	Pearson Resid.	-0.45171529515519016	4e-09
+Residual	112	Laverage	0.014859560488563656	4e-09
+Residual	112	Std Deviance Resid.	-0.6139853480426597	4e-09
+Residual	112	Std Pearson Resid.	-0.4551093129305992	4e-09
+Residual	112	Cook Distance	0.0010414010414419971	4e-09
+Fitted	109	Value	0.38794091863842833	4e-09
+Residual	109	Raw Resid.	-0.38794091863842833	4e-09
+Residual	109	Deviance Resid.	-0.9908849206207729	4e-09
+Residual	109	Pearson Resid.	-0.7961339091002895	4e-09
+Residual	109	Laverage	0.011950831065573366	4e-09
+Residual	109	Std Deviance Resid.	-0.9968594740782684	4e-09
+Residual	109	Std Pearson Resid.	-0.8009342088124545	4e-09
+Residual	109	Cook Distance	0.002586377907687978	4e-09
+Fitted	106	Value	0.2809898331478261	4e-09
+Residual	106	Raw Resid.	-0.2809898331478261	4e-09
+Residual	106	Deviance Resid.	-0.8122558477398406	4e-09
+Residual	106	Pearson Resid.	-0.6251407184370048	4e-09
+Residual	106	Laverage	0.009403081205377006	4e-09
+Residual	106	Std Deviance Resid.	-0.8161018461180276	4e-09
+Residual	106	Std Pearson Resid.	-0.6281007342940005	4e-09
+Residual	106	Cook Distance	0.0012482758299046388	4e-09
+Fitted	103	Value	0.2560089132237765	4e-09
+Residual	103	Raw Resid.	-0.2560089132237765	4e-09
+Residual	103	Deviance Resid.	-0.7690594572076884	4e-09
+Residual	103	Pearson Resid.	-0.5866021855024951	4e-09
+Residual	103	Laverage	0.004812579195431945	4e-09
+Residual	103	Std Deviance Resid.	-0.7709167434273753	4e-09
+Residual	103	Std Pearson Resid.	-0.5880188356006913	4e-09
+Residual	103	Cook Distance	0.0005573579911021101	4e-09
+Fitted	100	Value	0.640185067435515	4e-09
+Residual	100	Raw Resid.	0.35981493256448505	4e-09
+Residual	100	Deviance Resid.	0.9444553738122275	4e-09
+Residual	100	Pearson Resid.	0.7496988100708876	4e-09
+Residual	100	Laverage	0.012708434236888074	4e-09
+Residual	100	Std Deviance Resid.	0.9505144610017058	4e-09
+Residual	100	Std Pearson Resid.	0.7545084501894378	4e-09
+Residual	100	Cook Distance	0.0024426069043986245	4e-09
+Fitted	97	Value	0.14332241464922107	4e-09
+Residual	97	Raw Resid.	-0.14332241464922107	4e-09
+Residual	97	Deviance Resid.	-0.5562259330461835	4e-09
+Residual	97	Pearson Resid.	-0.40902359005079825	4e-09
+Residual	97	Laverage	0.015074626095233998	4e-09
+Residual	97	Std Deviance Resid.	-0.5604663851354864	4e-09
+Residual	97	Std Pearson Resid.	-0.412141828223381	4e-09
+Residual	97	Cook Distance	0.0008665933552291829	4e-09
+Fitted	94	Value	0.29449129894783943	4e-09
+Residual	94	Raw Resid.	-0.29449129894783943	4e-09
+Residual	94	Deviance Resid.	-0.8352678308115222	4e-09
+Residual	94	Pearson Resid.	-0.6460781395552436	4e-09
+Residual	94	Laverage	0.02087682098803703	4e-09
+Residual	94	Std Deviance Resid.	-0.8441256352395424	4e-09
+Residual	94	Std Pearson Resid.	-0.652929635080744	4e-09
+Residual	94	Cook Distance	0.003029971490917618	4e-09
+Fitted	91	Value	0.13044620034594645	4e-09
+Residual	91	Raw Resid.	-0.13044620034594645	4e-09
+Residual	91	Deviance Resid.	-0.5287250190017521	4e-09
+Residual	91	Pearson Resid.	-0.38731782834745065	4e-09
+Residual	91	Laverage	0.010592091510347674	4e-09
+Residual	91	Std Deviance Resid.	-0.5315476136777428	4e-09
+Residual	91	Std Pearson Resid.	-0.38938552176259095	4e-09
+Residual	91	Cook Distance	0.0005410590814835595	4e-09
+Fitted	88	Value	0.04912078605825139	4e-09
+Residual	88	Raw Resid.	-0.04912078605825139	4e-09
+Residual	88	Deviance Resid.	-0.3173900881505743	4e-09
+Residual	88	Pearson Resid.	-0.22728458251598946	4e-09
+Residual	88	Laverage	0.01933011185004826	4e-09
+Residual	88	Std Deviance Resid.	-0.3205028825051788	4e-09
+Residual	88	Std Pearson Resid.	-0.22951366966066664	4e-09
+Residual	88	Cook Distance	0.00034610461139609935	4e-09
+Fitted	85	Value	0.826864155571296	4e-09
+Residual	85	Raw Resid.	-0.826864155571296	4e-09
+Residual	85	Deviance Resid.	-1.872794043509814	4e-09
+Residual	85	Pearson Resid.	-2.185363011587173	4e-09
+Residual	85	Laverage	0.009752831150461706	4e-09
+Residual	85	Std Deviance Resid.	-1.8819939141014037	4e-09
+Residual	85	Std Pearson Resid.	-2.196098338822927	4e-09
+Residual	85	Cook Distance	0.01583322590126914	4e-09
+Fitted	82	Value	0.2898041737932905	4e-09
+Residual	82	Raw Resid.	-0.2898041737932905	4e-09
+Residual	82	Deviance Resid.	-0.827302285041019	4e-09
+Residual	82	Pearson Resid.	-0.6387975769798632	4e-09
+Residual	82	Laverage	0.031731465639230065	4e-09
+Residual	82	Std Deviance Resid.	-0.840748912862218	4e-09
+Residual	82	Std Pearson Resid.	-0.6491803275488478	4e-09
+Residual	82	Cook Distance	0.0046036654937925145	4e-09
+Fitted	79	Value	0.8612412805560459	4e-09
+Residual	79	Raw Resid.	0.13875871944395413	4e-09
+Residual	79	Deviance Resid.	0.5465904881691038	4e-09
+Residual	79	Pearson Resid.	0.4013910851309289	4e-09
+Residual	79	Laverage	0.011400909747440508	4e-09
+Residual	79	Std Deviance Resid.	0.5497332005941953	4e-09
+Residual	79	Std Pearson Resid.	0.40369894957033287	4e-09
+Residual	79	Cook Distance	0.0006264887623727791	4e-09
+Fitted	76	Value	0.13941275582436924	4e-09
+Residual	76	Raw Resid.	-0.13941275582436924	4e-09
+Residual	76	Deviance Resid.	-0.5479786139996037	4e-09
+Residual	76	Pearson Resid.	-0.4024888036727098	4e-09
+Residual	76	Laverage	0.013271103848624958	4e-09
+Residual	76	Std Deviance Resid.	-0.5516513512025004	4e-09
+Residual	76	Std Pearson Resid.	-0.4051864191730826	4e-09
+Residual	76	Cook Distance	0.0007360337133174858	4e-09
+Fitted	73	Value	0.3870964266440935	4e-09
+Residual	73	Raw Resid.	0.6129035733559065	4e-09
+Residual	73	Deviance Resid.	1.377738329679218	4e-09
+Residual	73	Pearson Resid.	1.2583066608523217	4e-09
+Residual	73	Laverage	0.004349201207917032	4e-09
+Residual	73	Std Deviance Resid.	1.3807441685930288	4e-09
+Residual	73	Std Pearson Resid.	1.2610519333363772	4e-09
+Residual	73	Cook Distance	0.0023155125721073056	4e-09
+Fitted	70	Value	0.44206994163247465	4e-09
+Residual	70	Raw Resid.	0.5579300583675253	4e-09
+Residual	70	Deviance Resid.	1.2777223254177001	4e-09
+Residual	70	Pearson Resid.	1.123425782504854	4e-09
+Residual	70	Laverage	0.037328446885021106	4e-09
+Residual	70	Std Deviance Resid.	1.302259138960693	4e-09
+Residual	70	Std Pearson Resid.	1.1449995535866897	4e-09
+Residual	70	Cook Distance	0.016945374137462287	4e-09
+Fitted	67	Value	0.3944827475946958	4e-09
+Residual	67	Raw Resid.	0.6055172524053042	4e-09
+Residual	67	Deviance Resid.	1.3639500518606475	4e-09
+Residual	67	Pearson Resid.	1.2389370871108023	4e-09
+Residual	67	Laverage	0.004006473717819421	4e-09
+Residual	67	Std Deviance Resid.	1.3666906045975835	4e-09
+Residual	67	Std Pearson Resid.	1.2414264542400026	4e-09
+Residual	67	Cook Distance	0.002066457697890797	4e-09
+Fitted	64	Value	0.18805137075573297	4e-09
+Residual	64	Raw Resid.	-0.18805137075573297	4e-09
+Residual	64	Deviance Resid.	-0.645473787692799	4e-09
+Residual	64	Pearson Resid.	-0.48125358226566556	4e-09
+Residual	64	Laverage	0.011821458894911681	4e-09
+Residual	64	Std Deviance Resid.	-0.6493231714374764	4e-09
+Residual	64	Std Pearson Resid.	-0.4841236131669404	4e-09
+Residual	64	Cook Distance	0.0009346024923725378	4e-09
+Fitted	61	Value	0.23526801332730285	4e-09
+Residual	61	Raw Resid.	0.7647319866726972	4e-09
+Residual	61	Deviance Resid.	1.70119365884661	4e-09
+Residual	61	Pearson Resid.	1.8029064206420198	4e-09
+Residual	61	Laverage	0.005344679051655003	4e-09
+Residual	61	Std Deviance Resid.	1.7057581308014909	4e-09
+Residual	61	Std Pearson Resid.	1.8077437980631623	4e-09
+Residual	61	Cook Distance	0.005853310011269263	4e-09
+Fitted	58	Value	0.862637602326833	4e-09
+Residual	58	Raw Resid.	0.13736239767316705	4e-09
+Residual	58	Deviance Resid.	0.5436186234336393	4e-09
+Residual	58	Pearson Resid.	0.39904303864199425	4e-09
+Residual	58	Laverage	0.02016662309194029	4e-09
+Residual	58	Std Deviance Resid.	0.5491844248584937	4e-09
+Residual	58	Std Pearson Resid.	0.40312861300849306	4e-09
+Residual	58	Cook Distance	0.001114928318342278	4e-09
+Fitted	55	Value	0.18273606703218653	4e-09
+Residual	55	Raw Resid.	-0.18273606703218653	4e-09
+Residual	55	Deviance Resid.	-0.6352844794638057	4e-09
+Residual	55	Pearson Resid.	-0.47285824944057264	4e-09
+Residual	55	Laverage	0.006202877936053051	4e-09
+Residual	55	Std Deviance Resid.	-0.637263989272494	4e-09
+Residual	55	Std Pearson Resid.	-0.4743316484817027	4e-09
+Residual	55	Cook Distance	0.0004680997950125989	4e-09
+Fitted	52	Value	0.8415304259934453	4e-09
+Residual	52	Raw Resid.	0.1584695740065547	4e-09
+Residual	52	Deviance Resid.	0.5874233722792512	4e-09
+Residual	52	Pearson Resid.	0.4339483424743127	4e-09
+Residual	52	Laverage	0.027249013675546767	4e-09
+Residual	52	Std Deviance Resid.	0.595594093535776	4e-09
+Residual	52	Std Pearson Resid.	0.4399843143361932	4e-09
+Residual	52	Cook Distance	0.0018075996151966506	4e-09
+Fitted	49	Value	0.4242098034563227	4e-09
+Residual	49	Raw Resid.	0.5757901965436774	4e-09
+Residual	49	Deviance Resid.	1.3096007992212781	4e-09
+Residual	49	Pearson Resid.	1.165042538348777	4e-09
+Residual	49	Laverage	0.007501687222324422	4e-09
+Residual	49	Std Deviance Resid.	1.3145407177451554	4e-09
+Residual	49	Std Pearson Resid.	1.1694371715986316	4e-09
+Residual	49	Cook Distance	0.0034455750108477647	4e-09
+Fitted	46	Value	0.046751784102638784	4e-09
+Residual	46	Raw Resid.	-0.046751784102638784	4e-09
+Residual	46	Deviance Resid.	-0.3094509713869102	4e-09
+Residual	46	Pearson Resid.	-0.22146040703479355	4e-09
+Residual	46	Laverage	0.014933036959464317	4e-09
+Residual	46	Std Deviance Resid.	-0.3117876963969663	4e-09
+Residual	46	Std Pearson Resid.	-0.22313269802659783	4e-09
+Residual	46	Cook Distance	0.0002515866340421422	4e-09
+Fitted	43	Value	0.37856004725791814	4e-09
+Residual	43	Raw Resid.	-0.37856004725791814	4e-09
+Residual	43	Deviance Resid.	-0.9754137474580319	4e-09
+Residual	43	Pearson Resid.	-0.7804908268616965	4e-09
+Residual	43	Laverage	0.0034668504790763013	4e-09
+Residual	43	Std Deviance Resid.	-0.9771089633374987	4e-09
+Residual	43	Std Pearson Resid.	-0.7818472773391705	4e-09
+Residual	43	Cook Distance	0.000708868965184587	4e-09
+Fitted	40	Value	0.20869589972279035	4e-09
+Residual	40	Raw Resid.	0.7913041002772097	4e-09
+Residual	40	Deviance Resid.	1.7702412896801973	4e-09
+Residual	40	Pearson Resid.	1.9472187814762867	4e-09
+Residual	40	Laverage	0.011719735382769233	4e-09
+Residual	40	Std Deviance Resid.	1.7807067491020714	4e-09
+Residual	40	Std Pearson Resid.	1.9587305111268432	4e-09
+Residual	40	Cook Distance	0.015165816788029049	4e-09
+Fitted	37	Value	0.7004724281477133	4e-09
+Residual	37	Raw Resid.	0.29952757185228673	4e-09
+Residual	37	Deviance Resid.	0.84380124937767	4e-09
+Residual	37	Pearson Resid.	0.653917379911651	4e-09
+Residual	37	Laverage	0.016227541843485713	4e-09
+Residual	37	Std Deviance Resid.	0.8507321277635144	4e-09
+Residual	37	Std Pearson Resid.	0.6592885758394839	4e-09
+Residual	37	Cook Distance	0.0023899450946728846	4e-09
+Fitted	34	Value	0.7497041518305504	4e-09
+Residual	34	Raw Resid.	0.2502958481694496	4e-09
+Residual	34	Deviance Resid.	0.7590475801940118	4e-09
+Residual	34	Pearson Resid.	0.5778057573145287	4e-09
+Residual	34	Laverage	0.016294962230371697	4e-09
+Residual	34	Std Deviance Resid.	0.7653085271983404	4e-09
+Residual	34	Std Pearson Resid.	0.582571744743693	4e-09
+Residual	34	Cook Distance	0.0018739847059689218	4e-09
+Fitted	31	Value	0.7357750483120017	4e-09
+Residual	31	Raw Resid.	0.2642249516879983	4e-09
+Residual	31	Deviance Resid.	0.7833656207051554	4e-09
+Residual	31	Pearson Resid.	0.5992587521867945	4e-09
+Residual	31	Laverage	0.007434506746241536	4e-09
+Residual	31	Std Deviance Resid.	0.7862939272407223	4e-09
+Residual	31	Std Pearson Resid.	0.60149884707243	4e-09
+Residual	31	Cook Distance	0.0009033193864017307	4e-09
+Fitted	28	Value	0.6640346122651926	4e-09
+Residual	28	Raw Resid.	-0.6640346122651926	4e-09
+Residual	28	Deviance Resid.	-1.4769882443805233	4e-09
+Residual	28	Pearson Resid.	-1.4058794732034476	4e-09
+Residual	28	Laverage	0.013043736940982898	4e-09
+Residual	28	Std Deviance Resid.	-1.4867162386158594	4e-09
+Residual	28	Std Pearson Resid.	-1.4151391186088427	4e-09
+Residual	28	Cook Distance	0.008822286194407407	4e-09
+Fitted	25	Value	0.9669089544771222	4e-09
+Residual	25	Raw Resid.	0.03309104552287778	4e-09
+Residual	25	Deviance Resid.	0.2594260608294417	4e-09
+Residual	25	Pearson Resid.	0.18499604910062292	4e-09
+Residual	25	Laverage	0.009417352105861658	4e-09
+Residual	25	Std Deviance Resid.	0.26065631022987	4e-09
+Residual	25	Std Pearson Resid.	0.1858733367476696	4e-09
+Residual	25	Cook Distance	0.00010948409388628146	4e-09
+Fitted	22	Value	0.5898158234396267	4e-09
+Residual	22	Raw Resid.	0.4101841765603733	4e-09
+Residual	22	Deviance Resid.	1.027565038795345	4e-09
+Residual	22	Pearson Resid.	0.83393315703585	4e-09
+Residual	22	Laverage	0.010635682012142971	4e-09
+Residual	22	Std Deviance Resid.	1.0330734446872836	4e-09
+Residual	22	Std Pearson Resid.	0.8384035721845442	4e-09
+Residual	22	Cook Distance	0.002518802329974548	4e-09
+Fitted	19	Value	0.479963326777884	4e-09
+Residual	19	Raw Resid.	-0.479963326777884	4e-09
+Residual	19	Deviance Resid.	-1.143552311410649	4e-09
+Residual	19	Pearson Resid.	-0.9606983433002696	4e-09
+Residual	19	Laverage	0.004357961282876446	4e-09
+Residual	19	Std Deviance Resid.	-1.1460522637552297	4e-09
+Residual	19	Std Pearson Resid.	-0.9627985533665723	4e-09
+Residual	19	Cook Distance	0.0013524765554250836	4e-09
+Fitted	16	Value	0.08769459090640819	4e-09
+Residual	16	Raw Resid.	-0.08769459090640819	4e-09
+Residual	16	Deviance Resid.	-0.4284401161771925	4e-09
+Residual	16	Pearson Resid.	-0.31003896492862376	4e-09
+Residual	16	Laverage	0.016268771735133344	4e-09
+Residual	16	Std Deviance Resid.	-0.4319683219272313	4e-09
+Residual	16	Std Pearson Resid.	-0.31259213681308107	4e-09
+Residual	16	Cook Distance	0.0005386580459107515	4e-09
+Fitted	13	Value	0.080448383732168	4e-09
+Residual	13	Raw Resid.	-0.080448383732168	4e-09
+Residual	13	Deviance Resid.	-0.4095585461593976	4e-09
+Residual	13	Pearson Resid.	-0.29578122656786765	4e-09
+Residual	13	Laverage	0.008458366555793656	4e-09
+Residual	13	Std Deviance Resid.	-0.41130171038330915	4e-09
+Residual	13	Std Pearson Resid.	-0.2970401314475063	4e-09
+Residual	13	Cook Distance	0.0002508906922268162	4e-09
+Fitted	10	Value	0.42897828971113416	4e-09
+Residual	10	Raw Resid.	-0.42897828971113416	4e-09
+Residual	10	Deviance Resid.	-1.0586104557647917	4e-09
+Residual	10	Pearson Resid.	-0.8667450028941036	4e-09
+Residual	10	Laverage	0.006528009377767858	4e-09
+Residual	10	Std Deviance Resid.	-1.06208277503427	4e-09
+Residual	10	Std Pearson Resid.	-0.8695879895270846	4e-09
+Residual	10	Cook Distance	0.0016562693041688675	4e-09
+Fitted	7	Value	0.7660506127834739	4e-09
+Residual	7	Raw Resid.	0.23394938721652614	4e-09
+Residual	7	Deviance Resid.	0.7300781290991856	4e-09
+Residual	7	Pearson Resid.	0.552627158004874	4e-09
+Residual	7	Laverage	0.008180913127450607	4e-09
+Residual	7	Std Deviance Resid.	0.7330829311132131	4e-09
+Residual	7	Std Pearson Resid.	0.5549016203277328	4e-09
+Residual	7	Cook Distance	0.0008466034821405726	4e-09
+Exponentiated	x1	Effect	2.074363761176803	2.074363761176803e-09
+Exponentiated	x1	Wald Chi2	72.22169698367647	7.222169698367647e-08
+Exponentiated	x1	P-value	1.9232946243923068e-17	1e-09
+Exponentiated	x1	95% CI Lower	1.7530811081259186	1.7530811081259186e-09
+Exponentiated	x1	95% CI Upper	2.4545270573838742	2.4545270573838746e-09
+Exponentiated	x2	Effect	0.7083212431355532	1e-09
+Exponentiated	x2	Wald Chi2	23.223578460162834	2.3223578460162836e-08
+Exponentiated	x2	P-value	1.4421823861110297e-06	1e-09
+Exponentiated	x2	95% CI Lower	0.6156269240484309	1e-09
+Exponentiated	x2	95% CI Upper	0.8149724514609201	1e-09
+Hosmer-Lemeshow	1	Group	1.0	1e-09
+Hosmer-Lemeshow	1	Cut Point	0.10600709248839822	1e-09
+Hosmer-Lemeshow	1	Resp.>0 Obs	2.0	1e-09
+Hosmer-Lemeshow	1	Resp.>0 Exp	1.5315949842758914	1e-08
+Hosmer-Lemeshow	1	Resp.= 0 Obs	23.0	1e-09
+Hosmer-Lemeshow	1	Resp.= 0 Exp	23.46840501572411	1e-08
+Hosmer-Lemeshow	1	Total	25.0	1e-09
+Hosmer-Lemeshow	2	Group	2.0	1e-09
+Hosmer-Lemeshow	2	Cut Point	0.16851793005353347	1e-09
+Hosmer-Lemeshow	2	Resp.>0 Obs	2.0	1e-09
+Hosmer-Lemeshow	2	Resp.>0 Exp	3.425833413661759	1e-08
+Hosmer-Lemeshow	2	Resp.= 0 Obs	23.0	1e-09
+Hosmer-Lemeshow	2	Resp.= 0 Exp	21.57416658633824	1e-08
+Hosmer-Lemeshow	2	Total	25.0	1e-09
+Hosmer-Lemeshow	3	Group	3.0	1e-09
+Hosmer-Lemeshow	3	Cut Point	0.23212495542222478	1e-09
+Hosmer-Lemeshow	3	Resp.>0 Obs	3.0	1e-09
+Hosmer-Lemeshow	3	Resp.>0 Exp	4.953988263259616	1e-08
+Hosmer-Lemeshow	3	Resp.= 0 Obs	22.0	1e-09
+Hosmer-Lemeshow	3	Resp.= 0 Exp	20.046011736740383	1e-08
+Hosmer-Lemeshow	3	Total	25.0	1e-09
+Hosmer-Lemeshow	4	Group	4.0	1e-09
+Hosmer-Lemeshow	4	Cut Point	0.31034123553309706	1e-09
+Hosmer-Lemeshow	4	Resp.>0 Obs	8.0	1e-09
+Hosmer-Lemeshow	4	Resp.>0 Exp	6.893880486520475	1e-08
+Hosmer-Lemeshow	4	Resp.= 0 Obs	17.0	1e-09
+Hosmer-Lemeshow	4	Resp.= 0 Exp	18.106119513479527	1e-08
+Hosmer-Lemeshow	4	Total	25.0	1e-09
+Hosmer-Lemeshow	5	Group	5.0	1e-09
+Hosmer-Lemeshow	5	Cut Point	0.4098841539147834	1e-09
+Hosmer-Lemeshow	5	Resp.>0 Obs	14.0	1e-09
+Hosmer-Lemeshow	5	Resp.>0 Exp	9.385885500509811	1e-08
+Hosmer-Lemeshow	5	Resp.= 0 Obs	11.0	1e-09
+Hosmer-Lemeshow	5	Resp.= 0 Exp	15.614114499490189	1e-08
+Hosmer-Lemeshow	5	Total	25.0	1e-09
+Hosmer-Lemeshow	6	Group	6.0	1e-09
+Hosmer-Lemeshow	6	Cut Point	0.48948192624123643	1e-09
+Hosmer-Lemeshow	6	Resp.>0 Obs	13.0	1e-09
+Hosmer-Lemeshow	6	Resp.>0 Exp	11.394925366382216	1e-08
+Hosmer-Lemeshow	6	Resp.= 0 Obs	12.0	1e-09
+Hosmer-Lemeshow	6	Resp.= 0 Exp	13.605074633617784	1e-08
+Hosmer-Lemeshow	6	Total	25.0	1e-09
+Hosmer-Lemeshow	7	Group	7.0	1e-09
+Hosmer-Lemeshow	7	Cut Point	0.5607074184348095	1e-09
+Hosmer-Lemeshow	7	Resp.>0 Obs	12.0	1e-09
+Hosmer-Lemeshow	7	Resp.>0 Exp	13.036588988970532	1e-08
+Hosmer-Lemeshow	7	Resp.= 0 Obs	13.0	1e-09
+Hosmer-Lemeshow	7	Resp.= 0 Exp	11.963411011029468	1e-08
+Hosmer-Lemeshow	7	Total	25.0	1e-09
+Hosmer-Lemeshow	8	Group	8.0	1e-09
+Hosmer-Lemeshow	8	Cut Point	0.6695579048470446	1e-09
+Hosmer-Lemeshow	8	Resp.>0 Obs	16.0	1e-09
+Hosmer-Lemeshow	8	Resp.>0 Exp	15.40597178296777	1e-08
+Hosmer-Lemeshow	8	Resp.= 0 Obs	9.0	1e-09
+Hosmer-Lemeshow	8	Resp.= 0 Exp	9.59402821703223	1e-08
+Hosmer-Lemeshow	8	Total	25.0	1e-09
+Hosmer-Lemeshow	9	Group	9.0	1e-09
+Hosmer-Lemeshow	9	Cut Point	0.755017058860813	1e-09
+Hosmer-Lemeshow	9	Resp.>0 Obs	20.0	1e-09
+Hosmer-Lemeshow	9	Resp.>0 Exp	17.960535877466963	1e-08
+Hosmer-Lemeshow	9	Resp.= 0 Obs	5.0	1e-09
+Hosmer-Lemeshow	9	Resp.= 0 Exp	7.039464122533037	1e-08
+Hosmer-Lemeshow	9	Total	25.0	1e-09
+Hosmer-Lemeshow	10	Group	10.0	1e-09
+Hosmer-Lemeshow	10	Cut Point	0.9669089544771222	1e-09
+Hosmer-Lemeshow	10	Resp.>0 Obs	19.0	1e-09
+Hosmer-Lemeshow	10	Resp.>0 Exp	20.86505785329158	1e-08
+Hosmer-Lemeshow	10	Resp.= 0 Obs	6.0	1e-09
+Hosmer-Lemeshow	10	Resp.= 0 Exp	4.134942146708418	1e-08
+Hosmer-Lemeshow	10	Total	25.0	1e-09
+Hosmer-Lemeshow	Summary	Chi2	8.156079732871012	3e-08
+Hosmer-Lemeshow	Summary	P-value	0.41837431761429045	1e-08

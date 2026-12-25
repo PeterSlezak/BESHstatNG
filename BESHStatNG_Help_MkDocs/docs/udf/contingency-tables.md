@@ -8,14 +8,6 @@ _Generated from the current ExcelUDFs VB declarations and authored numerical doc
 - [Proportions](../methods/proportions.md)
 - [Rxc Table](../methods/rxc-table.md)
 
-## Worked references and Office review
-
-The [worked counts](../assets/data/categorical-workflows/worked-counts.csv),
-[Python script](../assets/data/categorical-workflows/reproduce.py) and
-[base R script](../assets/data/categorical-workflows/reproduce.R) provide independent examples for the four categorical methods. Save all three files together.
-
-The dialog, worksheet functions and Office task panes share the categorical calculations. Each surface retains its input validation and output layout. Worksheet functions continue to return worksheet errors where their established result shapes cannot represent unavailable inference.
-
 ## BESH.CT.CHI2
 
 Pearson chi-square test of independence for an `r×c` contingency table.
@@ -55,7 +47,6 @@ The test statistic is
 
 The reported p-value is based on the asymptotic chi-square reference distribution with
 `(r-1)(c-1)` degrees of freedom after excluding structurally empty all-zero rows or columns.
-The direct upper-tail evaluation retains representable small probabilities.
 The approximation is most reliable when expected counts are not too small.
 For sparse tables or very small samples, consider the exact Fisher-Freeman-Halton procedure instead.
 
@@ -95,8 +86,7 @@ Conditional on the observed row and column margins,
 the null distribution assigns probability proportional to
 `1 / Π_ij O_ij!`
 up to a margin-dependent normalizing constant.
-Strict probability ordering sums the probabilities of all feasible tables whose conditional probability is no greater than that of the observed table.
-The fixed-margin network uses a finite-precision ordering tolerance, which can include very close unequal probabilities in the reported tail. The reported observed-table probability excludes the tolerance. The [RxC worked example](../methods/rxc-table.md#worked-download) illustrates this limitation.
+The exact p-value sums the probabilities of all feasible tables whose conditional probability is no greater than that of the observed table.
 
 Because the number of feasible tables can be very large,
 the calculation uses a network-style enumeration algorithm rather than naive brute-force generation.
@@ -131,15 +121,16 @@ An optional single top header row containing non-numeric labels is allowed and w
 A labeled result table containing one-sided and two-sided exact p-values,
 together with the corresponding mid-p versions.
 Returns `#VALUE!` when the supplied range is not a valid `2×2` count table.
-Returns `#NUM!` when the total exceeds 1000 or the exact probabilities cannot be evaluated numerically.
+Returns `#NUM!` when the exact probabilities cannot be evaluated numerically.
 
 ### Notes
 
 Conditional on the fixed row and column totals,
 the upper-left cell of a `2×2` table follows a hypergeometric distribution under the null hypothesis of independence.
-The legacy one-sided result uses the smaller probability-filtered tail. Each tail includes only tables with probability at most that of the observed table. The two-sided result uses probability ordering and counts the observed table once. Exact integer comparisons include mathematical ties. For example, the two-sided p for `[[0,5],[2,9]]` is 1.
+Fisher's exact procedure sums the probabilities of all tables at least as extreme as the observed table,
+thereby avoiding the large-sample chi-square approximation.
 
-The one-sided mid-p subtracts half of the observed-table probability from the smaller filtered tail. The historical two-sided mid-p is twice that result.
+The mid-p values subtract one half of the observed-table probability before doubling or tail summation.
 Mid-p procedures are often less conservative than fully exact p-values,
 but they are no longer guaranteed to control the type-I error rate in the strict conditional-exact sense.
 

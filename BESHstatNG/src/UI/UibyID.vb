@@ -1857,7 +1857,9 @@ Public Class UibyID
         Dim dunnettChart = If(workflow.Dunnett Is Nothing, Nothing, DunnettMcp.Prepare(workflow.Dunnett.Result, chartDiagnostic))
         If workflow.Dunnett IsNot Nothing Then
             Dim tables = workflow.Dunnett.Tables.Select(Function(t) t.ToLegacyTable()).ToList()
-            tables(0).AddFootnote("Windows standard Dunnett MCP chart: " & If(dunnettChart Is Nothing, chartDiagnostic, "available after successful report write; native validation NOT_RUN") & ". Portable scene availability is separate.")
+            If dunnettChart Is Nothing AndAlso workflow.Dunnett.Result.Available Then
+                tables(0).AddFootnote("Excel chart omitted. " & chartDiagnostic)
+            End If
             res.InsertRange(0, tables)
         End If
         If workflow.HsuMcb IsNot Nothing Then
@@ -1992,9 +1994,7 @@ Public Class UibyID
                 rows:=32, columns:=18))
         End If
         If prepared.Histogram IsNot Nothing Then
-            drawings.Add(New NativeWorksheetDrawing("Comparative histogram",
-                Sub(sheet, bounds, notice) RenderMannWhitneyHistogram(sheet, bounds, prepared.Histogram),
-                rows:=32, columns:=18))
+            drawings.Add(MannWhitneyHistogramDrawing(prepared.Histogram))
         End If
         Dim document As New OutputDocument(prepared.Tables.Select(Function(table, index)
             Return New OutputTableArtifact($"mann-whitney-table-{index + 1}", table.ToOutputModel())
@@ -2006,14 +2006,31 @@ Public Class UibyID
         End If
     End Sub
 
-    Private Shared Sub RenderMannWhitneyHistogram(sheet As Worksheet, bounds As OutputRectangle,
-                                                histogram As CategoricalHistogramResult)
+    Friend Shared Function MannWhitneyHistogramDrawing(histogram As CategoricalHistogramResult,
+                                                        Optional prepare As PrepareWorksheetDrawing = Nothing) As NativeWorksheetDrawing
+        Dim bind As PrepareWorksheetDrawing = If(prepare,
+            New PrepareWorksheetDrawing(Function(sheet, bounds) PrepareMannWhitneyHistogram(sheet, bounds, histogram)))
+        Return New NativeWorksheetDrawing("Comparative histogram", Nothing, rows:=32, columns:=18, prepareBeforeTables:=bind)
+    End Function
+
+    Private Shared Function PrepareMannWhitneyHistogram(sheet As Worksheet, bounds As OutputRectangle,
+                                                          histogram As CategoricalHistogramResult) As OwnedWorksheetDrawing
         Dim appearance As New CategoricalHistogramAppearance With {
             .ChartTitle = "Mann–Whitney U / comparative histogram", .XAxisTitle = "Original measurements", .SeriesOverlap = 100}
         Dim area = sheet.Range(sheet.Cells(bounds.StartRow, bounds.StartColumn), sheet.Cells(bounds.EndRow, bounds.EndColumn))
-        CategoricalHistogramExcel.AddChart(sheet, histogram, appearance, CDbl(area.Left), CDbl(area.Top),
+        Dim shape = CategoricalHistogramExcel.AddOwnedChart(sheet, histogram, appearance, CDbl(area.Left), CDbl(area.Top),
             Math.Min(720, CDbl(area.Width)), Math.Min(440, CDbl(area.Height)))
-    End Sub
+        Return New OwnedWorksheetDrawing(shape,
+            Sub(finalBounds)
+                Dim finalArea = sheet.Range(sheet.Cells(finalBounds.StartRow, finalBounds.StartColumn),
+                                            sheet.Cells(finalBounds.EndRow, finalBounds.EndColumn))
+                shape.Left = CSng(finalArea.Left)
+                shape.Top = CSng(finalArea.Top)
+                shape.Width = CSng(Math.Min(720, CDbl(finalArea.Width)))
+                shape.Height = CSng(Math.Min(440, CDbl(finalArea.Height)))
+                shape.Chart.Refresh()
+            End Sub, Sub() shape.Delete())
+    End Function
 
     Friend Property LastSharedWriteOutcome As Global.BESHStatNG.Excel.Common.WriteResult
 

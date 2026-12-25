@@ -59,6 +59,135 @@ Public NotInheritable Class ExtendedRegressionFixture
         Next
         Return lines.ToArray()
     End Function
+    ' IF2 version 1. This successor covers only the original eighty-row weighted-offset
+    ' NB2 requests. Its joint score, mean information and published diagnostics are
+    ' evaluated independently. All preserved fields still use the frozen comparator.
+    Friend Shared Sub AssertIntendedOffsetNb2V1(historical As String(), actual As String(), alternate As Boolean)
+        Dim referencePath = Path.Combine(RegressionWorkflowFixture.Root(), "BESHStat.Excel.Common.Tests", "TestData", "GlmSuccessors", "Nb2-intended-offset-v1.tsv")
+        Dim entries = File.ReadAllLines(referencePath).Skip(1).Select(Function(line) line.Split(ChrW(9))).ToArray()
+        Dim checks = entries.ToDictionary(Function(row) String.Join("|", row.Take(3)), Function(row) row, StringComparer.Ordinal)
+        Dim previous = LinearBinomialRegressionFixture.ReadGlmCaptureTables(historical), selected = LinearBinomialRegressionFixture.ReadGlmCaptureTables(actual)
+        Dim terms = {"Intercept", "x1", "x2"}
+        Assert.AreEqual(If(alternate, 4, 3), previous.Count)
+        Assert.AreEqual(previous.Count, selected.Count)
+        CollectionAssert.AreEqual(historical.Take(3).ToArray(), actual.Take(3).ToArray())
+        Dim ids = historical(1).Split(","c)
+        Assert.AreEqual(80, ids.Length)
+        Dim coefficient = selected(0), oldCoefficients = previous(0)
+        Assert.AreEqual(oldCoefficients.Metadata, coefficient.Metadata)
+        Dim coefficientCells = DirectCast(coefficient.Cells.Clone(), String())
+        For row As Integer = 1 To terms.Length
+            For col As Integer = 1 To coefficient.Columns - 1
+                Dim label = LinearBinomialRegressionFixture.DecodeHistoricalText(oldCoefficients.Cell(0, col))
+                VerifyNb2Field(checks, "Coefficient", terms(row - 1), label, coefficient.Cell(row, col))
+                coefficientCells(row * coefficient.Columns + col) = oldCoefficients.Cell(row, col)
+            Next
+        Next
+        LinearBinomialRegressionFixture.AssertCapture(oldCoefficients.Cells, coefficientCells, "NB2 coefficients v1")
+
+        Dim oldModel = previous(1), model = selected(1)
+        Assert.AreEqual("TABLE 20 4 0 1 1 0 3 ", oldModel.Metadata)
+        Assert.AreEqual("TABLE 22 4 0 1 1 0 3 ", model.Metadata)
+        CollectionAssert.AreEqual(oldModel.Cells.Take(12).ToArray(), model.Cells.Take(12).ToArray())
+        Dim labels = {"Null deviance", "Residual deviance", "Weighted log likelihood (sum w log full NB2 mass)", "# observations",
+                      "Legacy fixed-alpha unweighted deviance difference (LR inference unavailable)", "Legacy unweighted deviance goodness of fit",
+                      "Legacy Pearson diagnostic", "Legacy unweighted pseudo R²", "AIC (unit positive weights only)",
+                      "AICc unavailable (NB2 correction unestablished)", "BIC (unit positive weights only)", "Scale", "Dispersion", "Variance function V(u)=",
+                      "NB9 profile evaluations", "NB9 maximum normalized joint score", "NB9 qualified local candidate?", "Coefficient uncertainty convention",
+                      "Joint inference and dispersion uncertainty"}
+        Dim scoreToken As String = Nothing
+        For i As Integer = 0 To labels.Length - 1
+            Dim label = labels(i), row = i + 3, value = model.Cell(row, 1)
+            Assert.AreEqual(LinearBinomialRegressionFixture.HistoricalText(label), model.Cell(row, 0), "NB2 model row " & row)
+            Dim oldCount = If(row < oldModel.Rows, oldModel.Cell(row, 2), LinearBinomialRegressionFixture.HistoricalText(""))
+            Assert.AreEqual(oldCount, model.Cell(row, 2), label & " parameter or degree count")
+            If row >= 7 AndAlso row <= 9 Then
+                Assert.AreEqual("D:NaN", model.Cell(row, 3), label & " has no calibrated probability")
+            Else
+                Dim original = If(row < oldModel.Rows, oldModel.Cell(row, 3), LinearBinomialRegressionFixture.HistoricalText(""))
+                Assert.AreEqual(original, model.Cell(row, 3), label & " probability role")
+            End If
+            If checks.ContainsKey("Model|" & label & "|Value") Then
+                VerifyNb2Field(checks, "Model", label, "Value", value)
+                Continue For
+            End If
+            Select Case label
+                Case "# observations" : Assert.AreEqual(oldModel.Cell(row, 1), value)
+                Case "AIC (unit positive weights only)", "AICc unavailable (NB2 correction unestablished)", "BIC (unit positive weights only)"
+                    Assert.AreEqual("D:NaN", value)
+                Case "Variance function V(u)="
+                    ' The report displays a Single in the current culture. .NET Framework
+                    ' and modern .NET use different default digit counts for that value.
+                    Dim displayedAlpha = CSng(1.219107886176984R).ToString(CultureInfo.CurrentCulture)
+                    Assert.AreEqual(LinearBinomialRegressionFixture.HistoricalText($"u+({displayedAlpha})u^2"), value)
+                Case "NB9 profile evaluations"
+                    Assert.IsTrue(Integer.Parse(LinearBinomialRegressionFixture.DecodeToken(value, "Int32:"), CultureInfo.InvariantCulture) > 0)
+                Case "NB9 maximum normalized joint score"
+                    scoreToken = value
+                    Dim score = LinearBinomialRegressionFixture.HistoricalDouble(value)
+                    Assert.IsTrue(score >= 0.0R AndAlso score <= 1.0E-10R, label)
+                Case "NB9 qualified local candidate?" : Assert.AreEqual(LinearBinomialRegressionFixture.HistoricalText("True"), value)
+                Case "Coefficient uncertainty convention"
+                    Assert.AreEqual(LinearBinomialRegressionFixture.HistoricalText("Conditional expected Fisher; alpha plug-in; weight-model calibration unqualified"), value)
+                Case "Joint inference and dispersion uncertainty"
+                    Assert.AreEqual(LinearBinomialRegressionFixture.HistoricalText("See INFERENCE_V1 joint observed-information report; no boundary inference"), value)
+                Case Else : Assert.Fail(label)
+            End Select
+        Next
+
+        If alternate Then
+            Assert.AreEqual("TABLE 7 2 0 1 1 0  ", selected(2).Metadata)
+            Assert.AreEqual("TABLE 7 4 0 1 1 0  ", previous(2).Metadata)
+            Dim profile = selected(2)
+            Assert.AreEqual("NULL", profile.Cell(0, 0))
+            Assert.AreEqual(LinearBinomialRegressionFixture.HistoricalText("Selected profile"), profile.Cell(0, 1))
+            Dim profileRows = terms.Concat({"Dispersion alpha", "Unweighted log likelihood at selected profile", "Maximum normalized joint score"}).ToArray()
+            For row As Integer = 0 To profileRows.Length - 2
+                Assert.AreEqual(LinearBinomialRegressionFixture.HistoricalText(profileRows(row)), profile.Cell(row + 1, 0))
+                VerifyNb2Field(checks, "Profile", profileRows(row), "Selected profile", profile.Cell(row + 1, 1))
+            Next
+            Assert.AreEqual(LinearBinomialRegressionFixture.HistoricalText(profileRows.Last()), profile.Cell(6, 0))
+            Assert.AreEqual(scoreToken, profile.Cell(6, 1))
+        End If
+        Dim covariance = selected.Last(), formerCovariance = previous.Last()
+        Assert.AreEqual(formerCovariance.Metadata, covariance.Metadata)
+        Dim covarianceCells = DirectCast(covariance.Cells.Clone(), String())
+        For row As Integer = 0 To terms.Length - 1
+            For col As Integer = 0 To terms.Length - 1
+                VerifyNb2Field(checks, "Covariance", terms(row), terms(col), covariance.Cell(row + 2, col + 1))
+                covarianceCells((row + 2) * covariance.Columns + col + 1) = formerCovariance.Cell(row + 2, col + 1)
+            Next
+        Next
+        LinearBinomialRegressionFixture.AssertCapture(formerCovariance.Cells, covarianceCells, "NB2 conditional covariance v1")
+        Dim fitted = Array.IndexOf(actual, "FITTED"), residual = Array.IndexOf(actual, "RESIDUAL")
+        Dim oldResidual = Array.IndexOf(historical, "RESIDUAL")
+        Assert.AreEqual("80 1", actual(fitted + 1))
+        Assert.AreEqual(fitted + 82, residual)
+        For row As Integer = 0 To ids.Length - 1
+            VerifyNb2Field(checks, "Fitted", ids(row), "Value", actual(fitted + 2 + row))
+        Next
+        If alternate Then
+            Assert.AreEqual("NULL", actual(residual + 1))
+            Assert.AreEqual(residual + 2, actual.Length)
+        Else
+            Assert.AreEqual("81 7", actual(residual + 1))
+            Assert.AreEqual(historical(oldResidual + 1), actual(residual + 1))
+            Dim headlines = historical.Skip(oldResidual + 2).Take(7).ToArray()
+            CollectionAssert.AreEqual(headlines, actual.Skip(residual + 2).Take(7).ToArray())
+            For row As Integer = 0 To ids.Length - 1
+                For col As Integer = 0 To headlines.Length - 1
+                    VerifyNb2Field(checks, "Residual", ids(row), LinearBinomialRegressionFixture.DecodeHistoricalText(headlines(col)), actual(residual + 9 + row * 7 + col))
+                Next
+            Next
+            Assert.AreEqual(residual + 9 + ids.Length * 7, actual.Length)
+        End If
+        Assert.IsTrue(checks.Values.All(Function(row) row(0) = If(alternate, "Residual", "Profile")), "Every field in the requested report is checked.")
+    End Sub
+
+    Private Shared Sub VerifyNb2Field(checks As Dictionary(Of String, String()), section As String, row As String, col As String, token As String)
+        LinearBinomialRegressionFixture.VerifyGlmField(checks, section, row, col, token)
+    End Sub
+
     Public Shared Sub Capture(name As String, lines() As String)
         Directory.CreateDirectory(Root())
         Using stream As New FileStream(Path.Combine(Root(), name), FileMode.CreateNew)
@@ -79,7 +208,12 @@ Public Class ExtendedRegressionBaselines
             Dim actual = RegressionWorkflowFixture.Canonical(RegressionWorkflowFixture.Fit(kind, alternate))
             Dim name = kind & If(alternate, "-alternate", "-ordinary") & If(Environment.Version.Major < 5, "-net48", "") & ".txt"
             If Environment.GetEnvironmentVariable("BESHSTAT_04A11_CAPTURE") = "PRECHANGE-463aaa1" Then ExtendedRegressionFixture.Capture(name, actual)
-            LinearBinomialRegressionFixture.AssertCapture(File.ReadAllLines(Path.Combine(ExtendedRegressionFixture.Root(), name)), actual, name)
+            Dim expected = File.ReadAllLines(Path.Combine(ExtendedRegressionFixture.Root(), name))
+            If kind = "NB2" Then
+                ExtendedRegressionFixture.AssertIntendedOffsetNb2V1(expected, actual, alternate)
+            Else
+                LinearBinomialRegressionFixture.AssertCapture(expected, actual, name)
+            End If
         Finally
             CultureInfo.CurrentCulture = saved
         End Try

@@ -155,18 +155,12 @@ Friend NotInheritable Class ExcelDnaSharedOutputRun
             ' Read every planned cell before either kind of prompt. Cache only this first
             ' observation; SafeWrite always obtains a fresh inspection before any action.
             Dim firstObservation = inspect()
-            If (extract?.FirstOmittedTable IsNot Nothing OrElse target.Destination <> SpreadsheetOutputDestination.CurrentWorksheet) AndAlso
+            If extract?.FirstOmittedTable IsNot Nothing AndAlso
                 host.ConfirmExtract IsNot Nothing AndAlso
                 (firstObservation.State = OutputOccupancy.Empty OrElse firstObservation.State = OutputOccupancy.Occupied) Then
-                Dim preview As String
-                If extract?.FirstOmittedTable IsNot Nothing Then
-                    preview = $"Output will be truncated. Write {extract.Retained} of {extract.Requested} cells? " &
-                        $"The first omission is {extract.FirstOmittedTable}, row {extract.FirstOmittedRow}, column {extract.FirstOmittedColumn}. " &
-                        "Older values beyond the cutoff may remain."
-                Else
-                    preview = "Write the report to the proposed destination?"
-                    If charts.Count > 0 Then preview &= $" Planned drawings: {charts.Count}."
-                End If
+                Dim preview = $"Output will be truncated. Write {extract.Retained} of {extract.Requested} cells? " &
+                    $"The first omission is {extract.FirstOmittedTable}, row {extract.FirstOmittedRow}, column {extract.FirstOmittedColumn}. " &
+                    "Older values beyond the cutoff may remain."
                 If firstObservation.ConfirmationRequired Then preview &= " The retained ranges contain values or formulas."
                 If Not host.ConfirmExtract.Invoke(preview) Then
                     Dim cancelled As New WriteResult(OutputWriteState.CancelledByUser, WriteCodes.Cancelled,

@@ -304,6 +304,85 @@ Namespace parametric
             Next
             Return result
         End Function
+        Private Function ResolveSmallTail(q As Double, marginal As Double) As DunnettProbability
+            ' Inclusion-exclusion bounds the same finite-df family tail. For two
+            ' exceedances with matching signs, their standardized sum exceeds
+            ' q*sqrt(2/(1+rho)) in absolute value. Opposite signs use the difference.
+            ' Summing those two direct t tails bounds the pairwise intersection.
+            Dim unionUpper = Math.Min(1.0, a.Length * marginal)
+            Dim pairUpper As Double = 0
+            Dim correlatedPairs As New Dictionary(Of Double, Double)
+            For i = 0 To lambda.Length - 2
+                For j = i + 1 To lambda.Length - 1
+                    Check()
+                    Dim rho = lambda(i) * lambda(j)
+                    Dim same = Global.BESHStatNG.Core.distributions.T_2T(q * Math.Sqrt(2 / (1 + rho)), df)
+                    Check()
+                    Dim opposite = Global.BESHStatNG.Core.distributions.T_2T(q * Math.Sqrt(2 / (1 - rho)), df)
+                    If Not Dunnett.Finite(same) OrElse Not Dunnett.Finite(opposite) OrElse same < 0 OrElse opposite < 0 Then Return Nothing
+                    Dim bound = Math.Max(Double.Epsilon, same) + Math.Max(Double.Epsilon, opposite)
+                    If bound > 1.0E-8 * marginal Then
+                        Dim angularBound As Double
+                        If Not correlatedPairs.TryGetValue(rho, angularBound) Then
+                            angularBound = PairTailInterval(q, rho, 64).Upper + PairTailInterval(q, -rho, 64).Upper
+                            correlatedPairs.Add(rho, angularBound)
+                        End If
+                        bound = Math.Min(bound, angularBound)
+                    End If
+                    pairUpper += bound
+                Next
+            Next
+            ' Allow for the floating-point evaluation of the direct marginal tails,
+            ' accumulation and rounding of the representable endpoints.
+            Dim rounding = Math.Max(4 * Double.Epsilon, 1.0E-10 * unionUpper)
+            Dim lower = Math.Max(marginal, unionUpper - pairUpper) - rounding
+            Dim upper = unionUpper + rounding
+            Dim bounded = AcceptTailInterval(lower, upper)
+            If bounded IsNot Nothing OrElse a.Length <> 2 Then Return bounded
+
+            ' With two contrasts, subtracting their intersection is exact.
+            ' Refine its upper and lower bounds even when the overlap is material.
+            Dim correlation = lambda(0) * lambda(1)
+            For Each panels In {256, 1024, 4096, 16384, 65536, 262144}
+                Dim same = PairTailInterval(q, correlation, panels)
+                Dim opposite = PairTailInterval(q, -correlation, panels)
+                bounded = AcceptTailInterval(Math.Max(marginal, unionUpper - same.Upper - opposite.Upper) - rounding,
+                    unionUpper - same.Lower - opposite.Lower + rounding)
+                If bounded IsNot Nothing Then Return bounded
+            Next
+            Return Nothing
+        End Function
+
+        Private Function AcceptTailInterval(lower As Double, upper As Double) As DunnettProbability
+            If Not Dunnett.Finite(lower) OrElse Not Dunnett.Finite(upper) OrElse lower <= 0 OrElse upper < lower Then Return Nothing
+            Dim midpoint = lower + (upper - lower) / 2
+            Dim uncertainty = Math.Max(midpoint - lower, upper - midpoint)
+            If uncertainty > 5.0E-8 * midpoint Then Return Nothing
+            Return New DunnettProbability(midpoint, uncertainty, True, "", evaluations)
+        End Function
+
+        Private Function PairTailInterval(q As Double, signedCorrelation As Double, panels As Integer) As (Lower As Double, Upper As Double)
+            ' In the whitened two-dimensional t distribution the angle is uniform.
+            ' For matching signs, symmetry gives 2/pi times the radial survival
+            ' integrated from half the angle between the two axes to pi/2.
+            ' Right and left sums enclose the integral of the decreasing
+            ' radial survival. At pi/2 the required radius is infinite.
+            Dim start = Math.Acos(signedCorrelation) / 2
+            Dim stepSize = (Math.PI / 2 - start) / panels
+            Dim scaled = q / Math.Sqrt(df)
+            Dim firstRadius = scaled / Math.Cos(start)
+            Dim first = Math.Exp(-(df / 2) * Global.BESHStatNG.Core.distributions.LogOnePlus(firstRadius * firstRadius))
+            Dim weight = (2 / Math.PI) * stepSize
+            Dim sum As Double = 0
+            Check()
+            For panel = 1 To panels - 1
+                Check()
+                Dim radius = scaled / Math.Cos(start + panel * stepSize)
+                sum += Math.Exp(-(df / 2) * Global.BESHStatNG.Core.distributions.LogOnePlus(radius * radius))
+            Next
+            Return (weight * sum, Math.Max(Double.Epsilon, weight * (first + sum)))
+        End Function
+
         Friend Function Tail(q As Double) As DunnettProbability
             token.ThrowIfCancellationRequested()
             If Not valid OrElse Not Dunnett.Finite(q) OrElse q < 0 Then Return New DunnettProbability(Double.NaN, Double.NaN, False, "DUNNETT_DOMAIN: m=1..20, df=1..1000000, positive counts with ratio<=10000 and finite q>=0 required.", evaluations)
@@ -311,6 +390,12 @@ Namespace parametric
             Dim marginal = Global.BESHStatNG.Core.distributions.T_2T(q, df)
             If marginal <= 0 OrElse Not Dunnett.Finite(marginal) Then Return New DunnettProbability(Double.NaN, Double.NaN, False, "DUNNETT_TAIL_UNDERFLOW: positive finite-df marginal tail is not representable.", evaluations)
             If a.Length = 1 Then Return New DunnettProbability(marginal, Math.Max(Double.Epsilon, 8.0E-15 * marginal), True, "", evaluations)
+            Const normalOmittedMass As Double = 4.0E-33
+            Dim truncationAllowance = normalOmittedMass + 2 * Math.Exp(-85)
+            If truncationAllowance > 5.0E-8 * Math.Min(1.0, a.Length * marginal) Then
+                Dim bounded = ResolveSmallTail(q, marginal)
+                If bounded IsNot Nothing Then Return bounded
+            End If
             Dim scale = Math.Sqrt(2 * df), low As Double = -1, high As Double = 1
             While df / 2 * (Math.Exp(2 * low) - 1 - 2 * low) < 85
                 low *= 2
@@ -349,7 +434,7 @@ Namespace parametric
             For i = 0 To count - 1
                 value += Integral(integrand, low + (high - low) * i / count, low + (high - low) * (i + 1) / count, 2.0E-9, errorEstimate, absoluteTolerance:=1.0E-10 * marginal / count)
             Next
-            errorEstimate += 5.0E-9 * value + 4.0E-33 + 2 * Math.Exp(-85) + 1.0E-12 * marginal
+            errorEstimate += 5.0E-9 * value + truncationAllowance + 1.0E-12 * marginal
             Dim maxTail = Math.Min(1.0, a.Length * marginal)
             Dim ok = Dunnett.Finite(value) AndAlso value > errorEstimate AndAlso value <= 1 AndAlso value + errorEstimate >= marginal AndAlso value - errorEstimate <= maxTail
             Return New DunnettProbability(value, errorEstimate, ok, If(ok, "", "DUNNETT_PROBABILITY: integration or marginal/union bounds unresolved."), evaluations)

@@ -1,6 +1,7 @@
 Option Explicit On
 
 Imports BESHStatNG.Core.AppInfrastructure
+Imports BESHStatNG.Core.distributions
 
 
 Namespace parametric
@@ -20,18 +21,22 @@ Namespace parametric
     End Class
 
     Public Module Parametric
-        Private Function StudentizedCriticalForMcp(alpha As Double, degreesOfFreedom As Double, groups As Double) As Double
+        Private Function StudentizedCriticalForMcp(alpha As Double, degreesOfFreedom As Double, groups As Double,
+                                                   Optional repeatedMeasures As Boolean = False) As Double
             Dim fault As Integer = 0
-            Dim value As Double = Global.BESHStatNG.Core.distributions.StudentizedRangeCriticalValue(alpha, degreesOfFreedom, groups, fault)
+            Dim value As Double = If(repeatedMeasures,
+                RepeatedMeasuresCriticalCache.Solve(alpha, degreesOfFreedom, CInt(groups), fault),
+                Global.BESHStatNG.Core.distributions.StudentizedRangeCriticalValue(alpha, degreesOfFreedom, groups, fault))
             If fault <> 0 OrElse Double.IsNaN(value) OrElse Double.IsInfinity(value) OrElse value <= 0.0 Then
                 Throw New ArithmeticException("Studentized-range critical value is unavailable within the required numerical precision.")
             End If
             Return value
         End Function
 
-        Private Function StudentizedTailForMcp(q As Double, degreesOfFreedom As Double, groups As Double) As Double
+        Private Function StudentizedTailForMcp(q As Double, degreesOfFreedom As Double, groups As Double,
+                                                Optional workspace As StudentizedRangeIntegration.RepeatedMeasuresWorkspace = Nothing) As Double
             Dim fault As Integer = 0
-            Dim value As Double = Global.BESHStatNG.Core.distributions.StudentizedRangeUpperTail(q, degreesOfFreedom, groups, fault)
+            Dim value As Double = Global.BESHStatNG.Core.distributions.StudentizedRangeUpperTail(q, degreesOfFreedom, groups, fault, workspace)
             If fault <> 0 OrElse Double.IsNaN(value) OrElse Double.IsInfinity(value) OrElse value < 0.0 OrElse value > 1.0 Then
                 Throw New ArithmeticException("Studentized-range probability is unavailable within the required numerical precision.")
             End If
@@ -1344,8 +1349,9 @@ Namespace parametric
                 Dim comparisonCount As Integer = NoGroups * (NoGroups - 1) \ 2
                 ReDim TuekyRM2(comparisonCount - 1, 3), pairedTukeyProbabilities(comparisonCount - 1)
                 Dim df As Integer = NoBlocks - 1
-                Dim critical = If(df > 0, StudentizedCriticalForMcp(alpha, df, NoGroups), Double.NaN)
+                Dim critical = If(df > 0, StudentizedCriticalForMcp(alpha, df, NoGroups, repeatedMeasures:=True), Double.NaN)
                 Dim differences(NoBlocks - 1) As Double
+                Dim workspace As New StudentizedRangeIntegration.RepeatedMeasuresWorkspace()
                 Dim index As Integer = 0
                 For first = 0 To NoGroups - 1
                     For second = first + 1 To NoGroups - 1
@@ -1356,7 +1362,7 @@ Namespace parametric
                         Dim standardError = If(df > 0, stDev(differences) / Math.Sqrt(NoBlocks), Double.NaN)
                         Dim denominator = (1.0R / Math.Sqrt(2.0R)) * standardError
                         Dim margin = (critical / Math.Sqrt(2.0R)) * standardError
-                        pairedTukeyProbabilities(index) = StoreTukeyComparison(TuekyRM2, index, first, second, difference, denominator, margin, df)
+                        pairedTukeyProbabilities(index) = StoreTukeyComparison(TuekyRM2, index, first, second, difference, denominator, margin, df, workspace)
                         index += 1
                     Next
                 Next
@@ -1393,13 +1399,14 @@ Namespace parametric
                 Dim sampleFactor = 1.0R / NoBlocks + 1.0R / NoBlocks
                 Dim denominator = Math.Sqrt(0.5R * residualMS * sampleFactor)
                 Dim critical = If(df > 0 AndAlso IsFinite(denominator) AndAlso denominator > 0.0R,
-                    StudentizedCriticalForMcp(alpha, df, NoGroups), Double.NaN)
+                    StudentizedCriticalForMcp(alpha, df, NoGroups, repeatedMeasures:=True), Double.NaN)
                 Dim margin = (critical / Math.Sqrt(2.0R)) * Math.Sqrt(residualMS) * Math.Sqrt(sampleFactor)
+                Dim workspace As New StudentizedRangeIntegration.RepeatedMeasuresWorkspace()
                 Dim index As Integer = 0
                 For first = 0 To NoGroups - 1
                     For second = first + 1 To NoGroups - 1
                         pooledTukeyProbabilities(index) = StoreTukeyComparison(TukeyOut, index, first, second,
-                            means(first) - means(second), denominator, margin, df)
+                            means(first) - means(second), denominator, margin, df, workspace)
                         index += 1
                     Next
                 Next
@@ -1409,14 +1416,14 @@ Namespace parametric
 
             Private Function StoreTukeyComparison(table As Object(,), row As Integer, first As Integer, second As Integer,
                                                   difference As Double, denominator As Double, margin As Double,
-                                                  df As Integer) As Double
+                                                  df As Integer, workspace As StudentizedRangeIntegration.RepeatedMeasuresWorkspace) As Double
                 table(row, 0) = varNames(first) & " vs. " & varNames(second)
                 If Not IsFinite(difference) Then Return Double.NaN
                 table(row, 1) = TukeyDisplay(difference)
                 If df <= 0 OrElse Not IsFinite(denominator) OrElse denominator <= 0.0R Then Return Double.NaN
                 Dim q = Math.Abs(difference) / denominator
                 If Not IsFinite(q) Then Return Double.NaN
-                Dim probability = StudentizedTailForMcp(q, df, NoGroups)
+                Dim probability = StudentizedTailForMcp(q, df, NoGroups, workspace)
                 table(row, 2) = TukeyDisplay(q)
                 table(row, 3) = TukeyDisplay(probability)
                 Dim lower = difference - margin, upper = difference + margin

@@ -84,6 +84,57 @@ Namespace parametric
         End Function
     End Class
 
+    ''' <summary>Bounded cache for completed strict repeated-measures Tukey roots.
+    ''' Separate storage keeps Dunnett and Hsu eviction and diagnostics unchanged.</summary>
+    Friend NotInheritable Class RepeatedMeasuresCriticalCache
+        Friend Const Capacity As Integer = 64
+        Private Shared ReadOnly production As New RepeatedMeasuresCriticalCache()
+        Private ReadOnly gate As New Object()
+        Private ReadOnly values As New Dictionary(Of String, Double)(StringComparer.Ordinal)
+        Private ReadOnly order As New Queue(Of String)()
+
+        Friend Shared Function Solve(alpha As Double, df As Double, groups As Integer, ByRef fault As Integer) As Double
+            distributions.StudentizedRangeIntegration.CheckCancellation()
+            Dim disableStorage As Boolean
+            AppContext.TryGetSwitch("BESHStatNG.DisableMcpOptimizations", disableStorage)
+            Dim enabled = McpCalibrationCache.Enabled
+            Dim key = If(enabled, MakeKey(alpha, df, groups), Nothing)
+            Dim value As Double
+            fault = 0
+            If enabled AndAlso production.TryGet(key, value) Then Return value
+
+            ' Compute outside the lock. Cancellation, incomplete brackets and
+            ' nonfinite results cannot enter the cache.
+            value = distributions.StudentizedRangeCriticalValue(alpha, df, groups, fault, reuseStorage:=Not disableStorage)
+            If enabled AndAlso fault = 0 AndAlso value > 0 AndAlso Not Double.IsInfinity(value) Then
+                distributions.StudentizedRangeIntegration.CheckCancellation()
+                production.Publish(key, value)
+            End If
+            Return value
+        End Function
+
+        Friend Shared Function MakeKey(alpha As Double, df As Double, groups As Integer) As String
+            ' The version binds the existing tail policy (including alpha > .5),
+            ' numerical budgets, and bracket acceptance rules.
+            Return McpCalibrationCache.Key("TukeyRM:strict-inverse-v1", {groups}, 0, df, alpha)
+        End Function
+
+        Friend Function TryGet(key As String, ByRef value As Double) As Boolean
+            SyncLock gate
+                Return values.TryGetValue(key, value)
+            End SyncLock
+        End Function
+
+        Friend Sub Publish(key As String, value As Double)
+            SyncLock gate
+                If values.ContainsKey(key) Then Return
+                If values.Count = Capacity Then values.Remove(order.Dequeue())
+                values.Add(key, value)
+                order.Enqueue(key)
+            End SyncLock
+        End Sub
+    End Class
+
     ''' <summary>Request-owned coefficient storage for exactly the existing PNorm
     ''' arithmetic. The public distribution path and all quadrature budgets stay intact.</summary>
     Friend NotInheritable Class McpNormalProbability

@@ -49,8 +49,8 @@ unrelated UsedRange formatting. Formula-empty cells extend the read span but
 remain missing under existing admission. Paired columns share a row span and
 retain worksheet-row pairing; wide columns keep independent sample sizes.
 Headers and interior missing/error cells follow the existing importer rules.
-The lossless Windows reader retains its 10,000-cell per-range/combined-read
-limits; larger occupied spans are diagnosed before reading, without truncation.
+Windows **Input** defaults to **Unlimited**. A finite saved [Input limit](global-settings.md#cell-limits)
+still applies. If it shortens the selection, review the retained cells before continuing.
 Whole-column input syntax is separate from output-anchor syntax. Dunnett's
 automatic Windows plot uses the same standard Excel MCP chart as Tukey–Kramer,
 with text-labeled status markers (square, circle or diamond) and capped custom horizontal error bars.
@@ -242,11 +242,11 @@ significance. Chart-only unavailability retains tables.
 
 ### Mann–Whitney automatic comparative histogram
 
-By-column and by-ID input, whole/bounded columns, independent sample counts and the existing physical-row/10,000-cell budget are unchanged. After successful MW GUI output, the existing **Comparative histogram vertical** is requested automatically with **Freedman–Diaconis** binning of the original admitted measurements. There is no histogram checkbox. Both groups use common bins and separate within-group percentages, group 1 up/group 2 down. Duplicate/empty names remain separate via sample suffixes; box and numerical report labels are unchanged. Chart unavailability retains valid numerical output. See the [worked raw-data comparison](methods/mann-whitney-test.md#automatic-comparative-histogram).
+Choose by-column or by-ID input. Bounded and whole-column selections preserve worksheet row positions and independent sample counts. The Mann–Whitney command requests **Comparative histogram vertical** automatically with **Freedman–Diaconis** binning of the original admitted measurements. There is no histogram checkbox. Both groups use common bins and separate within-group percentages, group 1 up/group 2 down. Duplicate/empty names remain separate via sample suffixes; box and numerical report labels are unchanged. Chart unavailability retains valid numerical output. See the [worked raw-data comparison](methods/mann-whitney-test.md#automatic-comparative-histogram).
 
 ### Cochran C equal replication
 
-Enable **Cochran C / variance outlier** (default off) in standalone Homogeneity of Variance or independent one-way ANOVA; the variance point chart is automatic when inference/geometry and successful output permit it. No control or separate plot selector is needed. Wide/by-column and long/by-ID, bounded or full columns use the existing shared admission/physical-row importer and selected-column occupancy/10,000-cell transport limit. Every admitted group must have the same n≥2 after existing header/missing/nonfinite handling; unequal n is diagnosed rather than averaged or silently filtered. Blank/duplicate display labels retain distinct admitted identities. See [GEAR.DAT long/wide downloads](methods/homogeneity-of-variance.md#nist-geardat-worked-reference). Standalone uses the existing global/default alpha; ANOVA uses its captured alpha. It does not activate for repeated measures/Kruskal–Wallis.
+Enable **Cochran C / variance outlier** (default off) in standalone Homogeneity of Variance or independent one-way ANOVA; the variance point chart is automatic when inference/geometry and successful output permit it. No control or separate plot selector is needed. Wide/by-column and long/by-ID, bounded or full columns use the existing shared admission/physical-row importer and the saved [Input limit](global-settings.md#cell-limits). Every admitted group must have the same n≥2 after existing header/missing/nonfinite handling; unequal n is diagnosed rather than averaged or silently filtered. Blank/duplicate display labels retain distinct admitted identities. See [GEAR.DAT long/wide downloads](methods/homogeneity-of-variance.md#nist-geardat-worked-reference). Standalone uses the existing global/default alpha; ANOVA uses its captured alpha. It does not activate for repeated measures/Kruskal–Wallis.
 
 
 For Mann–Whitney with separate ranges, the two samples can come from different sheets or workbooks. Long-format group and value columns must share worksheet rows. The selected columns are read up to the last used row in those columns, subject to the combined cell limit.
@@ -254,12 +254,12 @@ For Mann–Whitney with separate ranges, the two samples can come from different
 
 ### Paired t-test difference plot input
 
-Select the two paired inputs in their intended subtraction order, on the same workbook/worksheet and aligned physical rows. Both bounded selections and whole-column selections use the existing selected-column occupancy resolver before reading values; the unchanged10,000-cell combined transport budget applies. Headers, numeric coercion and incomplete-pair exclusion retain the existing paired policy. Missing values exclude both members together; selections from different owners or sheets are rejected rather than joined by ordinal. The optional default-off difference box uses the exact admitted first-minus-second vector, including true source rows when acquisition supplies them. See the [worked missing-pair example](methods/paired-t-tests.md#box-and-whiskers-plot-of-differences).
+Select the two paired inputs in their intended subtraction order, on the same workbook/worksheet and aligned physical rows. Both bounded selections and whole-column selections use the existing selected-column occupancy resolver before reading values. The saved [Input limit](global-settings.md#cell-limits) applies to both inputs together. Headers, numeric coercion and incomplete-pair exclusion retain the existing paired policy. Missing values exclude both members together; selections from different owners or sheets are rejected rather than joined by ordinal. The optional default-off difference box uses the exact admitted first-minus-second vector, including true source rows when acquisition supplies them. See the [worked missing-pair example](methods/paired-t-tests.md#box-and-whiskers-plot-of-differences).
 
 
 ### Histogram raw bin selection
 
-Ordinary and categorical Histogram tabs each have an independent default-On **Pretty bin boundaries** option. Off changes the bin partition after the existing admission step, not selected source ownership or missing-value rules. Categorical raw bins pool the admitted measurements across groups before classification. Long group/value rows remain aligned; wide groups may have unequal admitted sizes. Whole-column input must be bounded by selected-column occupancy before payload reads and stays within the existing transport budget. Raw bins have a separate10,000-bin resource ceiling; this is not permission to increase input-cell budgets. See [raw histogram conventions and worked tables](methods/histogram.md#pretty-bin-boundaries-and-raw-rules).
+Ordinary and categorical Histogram tabs each have an independent default-On **Pretty bin boundaries** option. Off changes the bin partition after the existing admission step, not selected source ownership or missing-value rules. Categorical raw bins pool the admitted measurements across groups before classification. Long group/value rows remain aligned; wide groups may have unequal admitted sizes. Whole-column input is bounded by the last occupied row in the selected columns and respects the saved Input setting. Raw binning has a separate limit of 10,000 bins. See [raw histogram conventions and worked tables](methods/histogram.md#pretty-bin-boundaries-and-raw-rules).
 
 
 ### Categorical counts and aligned pairs

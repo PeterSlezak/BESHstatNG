@@ -153,6 +153,105 @@ Public NotInheritable Class MixedModelWorkflowFixture
         Return String.Join("-", key.Split("|"c)).Replace(" ", "").Replace("/", "_") & "-" & If(culture = "", "iv", culture) & If(Environment.Version.Major < 5, "-net48", "") & ".txt"
     End Function
 
+    Friend Shared Sub AssertReviewedFitCapture(historical As String(), actual As String(), key As String)
+        If key <> "MMRM|TOEP|Large-sample normal|REML|toy" Then
+            LinearBinomialRegressionFixture.AssertCapture(ReviewedRemlInferenceExpectations(key, historical), actual, key)
+            Return
+        End If
+        ' IF4 v1. Independent marginal REML, score and Average Information trajectory.
+        ' Keep all nonqualified cells under the immutable 04A14 comparison and budget.
+        Dim referencePath = Path.Combine(RegressionWorkflowFixture.Root(), "BESHStat.Excel.Common.Tests", "TestData", "MixedModels", "toeplitz-reml-successor-v1.tsv")
+        Dim reference = File.ReadAllLines(referencePath).Skip(1).Select(Function(line) line.Split(ChrW(9))).ToArray()
+        Dim normalized = DirectCast(actual.Clone(), String())
+        Dim histTrace = ToeplitzTable(historical, "Optimizer trace")
+        Dim currentTrace = ToeplitzTable(actual, "Optimizer trace")
+        Assert.AreEqual(histTrace, currentTrace, "All report sections precede the optimizer trace in their original order.")
+        Dim steps As Integer = reference.Count(Function(row) row(0) = "Optimizer trace" AndAlso row(2) = "Iteration")
+        Assert.AreEqual("TABLE " & (steps + 2).ToString(CultureInfo.InvariantCulture) & " 6 1 1 0 0  ", actual(currentTrace))
+        Assert.AreEqual(currentTrace + 1 + (steps + 2) * 6, actual.Length)
+        CollectionAssert.AreEqual(historical.Skip(histTrace + 1).Take(12).ToArray(), actual.Skip(currentTrace + 1).Take(12).ToArray())
+        Dim sourceIds As New List(Of String)
+        For line As Integer = 0 To Array.IndexOf(historical, "STATUS|True|False|False") - 1
+            If historical(line).StartsWith("SUBJECT|", StringComparison.Ordinal) Then
+                Assert.AreEqual("ARRAY|3", historical(line + 1))
+                For row As Integer = 0 To 2
+                    sourceIds.Add(ReadToeplitzToken(historical(line + 2 + row), "Int32:"))
+                Next
+            End If
+        Next
+        Assert.AreEqual(36, sourceIds.Count)
+        Assert.AreEqual(36, sourceIds.Distinct().Count())
+        Dim status = Array.IndexOf(historical, "INFERENCE|WaldNormal")
+        Assert.AreEqual("INFERENCE|WaldNormal", actual(status))
+        For Each row In reference
+            Dim section = row(0), rowKey = row(1), colKey = row(2)
+            Dim expected = Double.Parse(row(3), CultureInfo.InvariantCulture), budget = Double.Parse(row(4), CultureInfo.InvariantCulture)
+            Dim position As Integer
+            Dim term As Integer = If(rowKey = "Intercept", 0, 1)
+            Select Case section
+                Case "Beta", "VarBeta", "BetaP", "LogBetaP", "Theta", "Fitted", "Residual"
+                    Dim arrayOffset As Integer
+                    Dim arrayIndex As Integer
+                    Select Case section
+                        Case "Beta" : arrayOffset = 1 : arrayIndex = term
+                        Case "VarBeta" : arrayOffset = 4 : arrayIndex = term * 2 + If(colKey = "Intercept", 0, 1)
+                        Case "BetaP", "LogBetaP" : arrayOffset = 12 : arrayIndex = term
+                        Case "Theta"
+                            arrayOffset = 15
+                            arrayIndex = Array.IndexOf({"log_sigma2", "atanhPartialCorr_lag1", "atanhPartialCorr_lag2"}, rowKey)
+                        Case "Fitted", "Residual"
+                            arrayOffset = If(section = "Fitted", 19, 56)
+                            arrayIndex = sourceIds.IndexOf(rowKey)
+                    End Select
+                    Assert.IsTrue(arrayIndex >= 0 AndAlso historical(status + arrayOffset).StartsWith("ARRAY|", StringComparison.Ordinal), section)
+                    position = status + arrayOffset + 1 + arrayIndex
+                Case "Optimizer trace"
+                    Dim column = Array.IndexOf({"Iteration", "Objective", "Gradient norm", "Step norm", "Step size", "New objective"}, colKey)
+                    Assert.IsTrue(column >= 0)
+                    position = currentTrace + 13 + (Integer.Parse(rowKey, CultureInfo.InvariantCulture) - 1) * 6 + column
+                Case Else
+                    Dim table = ToeplitzTable(actual, section)
+                    Dim dimensions = actual(table).Split(" "c)
+                    Dim columns = Integer.Parse(dimensions(2), CultureInfo.InvariantCulture)
+                    Assert.AreEqual(historical(table), actual(table), section)
+                    Dim firstCol = If(section = "Covariance parameters", 1, 0)
+                    Dim heading = Enumerable.Range(0, columns).Single(Function(col) actual(table + 1 + columns + col) = LinearBinomialRegressionFixture.HistoricalText(colKey))
+                    Dim matchingRow = Enumerable.Range(2, Integer.Parse(dimensions(1), CultureInfo.InvariantCulture) - 2).
+                        Single(Function(r) actual(table + 1 + r * columns + firstCol) = LinearBinomialRegressionFixture.HistoricalText(rowKey))
+                    position = table + 1 + matchingRow * columns + heading
+            End Select
+            Dim numeric As Double
+            If section = "Convergence" AndAlso rowKey = "Iterations" Then
+                numeric = Integer.Parse(ReadToeplitzToken(actual(position), "Int32:"), CultureInfo.InvariantCulture)
+            Else
+                numeric = LinearBinomialRegressionFixture.HistoricalDouble(actual(position))
+            End If
+            If section = "LogBetaP" Then numeric = Math.Log(numeric)
+            Assert.AreEqual(expected, numeric, budget, section & " / " & rowKey & " / " & colKey)
+            If section <> "Optimizer trace" Then normalized(position) = historical(position)
+        Next
+        Dim convergence = ToeplitzTable(actual, "Convergence")
+        Dim messagePosition = Enumerable.Range(convergence + 1, currentTrace - convergence - 1).
+            Single(Function(i) actual(i) = LinearBinomialRegressionFixture.HistoricalText("Message")) + 1
+        Dim message = ReadToeplitzToken(actual(messagePosition), "String:")
+        Const prefix As String = "Converged: Toeplitz REML information-scaled score "
+        StringAssert.StartsWith(message, prefix)
+        Dim scaledScore = Double.Parse(message.Substring(prefix.Length).Split(" "c)(0), CultureInfo.InvariantCulture)
+        Assert.AreEqual(9.048327698208187E-7R, scaledScore, 1.0E-9R)
+        normalized(messagePosition) = historical(messagePosition)
+        LinearBinomialRegressionFixture.AssertCapture(historical.Take(histTrace).ToArray(), normalized.Take(currentTrace).ToArray(), key)
+    End Sub
+
+    Private Shared Function ToeplitzTable(capture As String(), title As String) As Integer
+        Dim field = LinearBinomialRegressionFixture.HistoricalText(title)
+        Return Enumerable.Range(0, capture.Length - 1).Single(Function(i) capture(i).StartsWith("TABLE ", StringComparison.Ordinal) AndAlso capture(i + 1) = field)
+    End Function
+
+    Private Shared Function ReadToeplitzToken(token As String, prefix As String) As String
+        StringAssert.StartsWith(token, prefix)
+        Return Encoding.UTF8.GetString(Convert.FromBase64String(token.Substring(prefix.Length)))
+    End Function
+
     Friend Shared Function ReviewedRemlInferenceExpectations(key As String, historical As String()) As String()
         Const revisedKey As String = "MMRM|AR1|Satterthwaite|REML|missing"
         If key <> revisedKey Then Return historical
@@ -194,6 +293,48 @@ End Class
 
 <TestClass>
 Public Class MixedModelWorkflowBaselines
+    <TestMethod>
+    Public Sub ToeplitzRemlPreservesEstimationAcrossStartsUnitsOrderingAndInference()
+        Const key As String = "MMRM|TOEP|Large-sample normal|REML|toy"
+        Dim sample = MixedModelWorkflowFixture.Load(key)
+        Dim baseline = MixedModelWorkflowFixture.Fit(key, MixedModelWorkflowFixture.LegacyRequest(key, sample))
+        Assert.IsTrue(baseline.Converged)
+        Dim reordered = MixedModelWorkflowFixture.Load(key)
+        Dim order = Enumerable.Range(0, sample.Y.Length).Reverse().ToArray()
+        reordered.Y = order.Select(Function(i) 5.0R * sample.Y(i)).ToArray()
+        reordered.Visit = order.Select(Function(i) sample.Visit(i)).ToArray()
+        reordered.Rows = order.Select(Function(i) sample.Rows(i)).ToArray()
+        reordered.Subjects = order.Select(Function(i) sample.Subjects(i)).ToArray()
+        For i As Integer = 0 To order.Length - 1
+            reordered.X(i, 0) = sample.X(order(i), 0)
+            reordered.X(i, 1) = sample.X(order(i), 1)
+        Next
+        Dim request = MixedModelWorkflowFixture.LegacyRequest(key, reordered)
+        request.FixedInferenceMethod = MixedModelFixedInferenceMethod.ResidualDF
+        request.StartThetaR = {Math.Log(25.0R * 0.08R), 0.95R, -0.20R}
+        Dim changed = MixedModelWorkflowFixture.Fit(key, request)
+        Assert.IsTrue(changed.Converged, changed.Message)
+        For lag As Integer = 0 To 2
+            Assert.AreEqual(baseline.ResidualCovarianceUserScale(0, lag), changed.ResidualCovarianceUserScale(0, lag) / 25.0R, 3.0E-8R)
+        Next
+        For col As Integer = 0 To 1
+            Assert.AreEqual(baseline.Beta(col), changed.Beta(col) / 5.0R, 3.0E-9R)
+        Next
+        Dim incompleteKey = key.Replace("|toy", "|missing")
+        Dim incomplete = MixedModelWorkflowFixture.Fit(incompleteKey,
+            MixedModelWorkflowFixture.LegacyRequest(incompleteKey, MixedModelWorkflowFixture.Load(incompleteKey)))
+        Assert.IsTrue(incomplete.Converged, incomplete.Message)
+        Dim reference = {0.07630510194800821R, 0.055374955124819596R, 0.03317898270855958R}
+        For lag As Integer = 0 To 2
+            Assert.AreEqual(reference(lag), incomplete.ResidualCovarianceUserScale(0, lag), 3.0E-8R)
+        Next
+        Dim control = request.Control
+        control.MaxIter = 1
+        request.Control = control
+        Dim exhausted = MixedModelWorkflowFixture.Fit(key, request)
+        Assert.IsFalse(exhausted.Converged, "An exhausted Average Information route cannot borrow convergence from a fallback.")
+    End Sub
+
     <DataTestMethod><DynamicData(NameOf(MixedModelWorkflowFixture.Cases), GetType(MixedModelWorkflowFixture), DynamicDataSourceType.Method)>
     Public Sub FrozenOriginalCoreRequestsFitsAndReports(key As String)
         Dim saved = CultureInfo.CurrentCulture
@@ -210,7 +351,7 @@ Public Class MixedModelWorkflowBaselines
                         End Using
                     End Using
                 End If
-                LinearBinomialRegressionFixture.AssertCapture(MixedModelWorkflowFixture.ReviewedRemlInferenceExpectations(key, File.ReadAllLines(path)), actual, key)
+                MixedModelWorkflowFixture.AssertReviewedFitCapture(File.ReadAllLines(path), actual, key)
             Next
         Finally
             CultureInfo.CurrentCulture = saved

@@ -85,6 +85,10 @@ Imports System.Linq
                 Return Array.AsReadOnly(origins.Select(Function(a) SpreadsheetSelectionTransport.Copy(a)).ToArray())
             End Get
         End Property
+        Friend Function DetachedCellAt(rowIndex As Integer, columnIndex As Integer) As SpreadsheetCellValue
+            Return SpreadsheetSelectionTransport.CloneCell(snapshot.Rows(rowIndex)(columnIndex))
+        End Function
+
         Public Function AreaSourceRows(areaIndex As Integer) As IReadOnlyList(Of Integer)
             Return Array.AsReadOnly(areaRows(areaIndex))
         End Function

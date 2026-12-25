@@ -172,7 +172,15 @@ Public Class RegressionWorkflowBaselines
                 End Using
             End If
             Dim expected = File.ReadAllLines(Path.Combine(root, name))
-            If kind = "GLM" AndAlso Not alternate Then expected = PoissonReportingSuccessor(expected)
+            If kind = "GLM" AndAlso Not alternate Then expected = PoissonUnitDispersionSuccessorV1(PoissonReportingSuccessor(expected))
+            If kind = "NB2" Then
+                ExtendedRegressionFixture.AssertIntendedOffsetNb2V1(expected, actual, alternate)
+                Return
+            End If
+            If kind = "GLM" AndAlso alternate Then
+                LinearBinomialRegressionFixture.AssertQualifiedGlmCapture(expected, actual, "GLM-workflow-alternate")
+                Return
+            End If
             Assert.AreEqual(expected.Length, actual.Length, kind)
             For i = 0 To expected.Length - 1
                 If expected(i).StartsWith("D:", StringComparison.Ordinal) AndAlso actual(i).StartsWith("D:", StringComparison.Ordinal) Then
@@ -215,6 +223,34 @@ Public Class RegressionWorkflowBaselines
         result(marker + 1) = "19 4"
         result.InsertRange(marker + 2 + 18 * 4, {Encoded("Nonunit prior weights affect fitting. Deviance, Pearson and log mass summaries are descriptive unweighted row sums. LR inference, goodness-of-fit probabilities and information criteria are unavailable."), "NULL", "NULL", "NULL"})
         Return result.ToArray()
+    End Function
+
+    ' Independent weighted Poisson score root and conditional Fisher information.
+    ' R glm and the direct weighted log-mass derivative agree. See the IF2 reference replay.
+    Private Shared Function PoissonUnitDispersionSuccessorV1(predecessor As String()) As String()
+        Dim successor = DirectCast(predecessor.Clone(), String())
+        Dim coefficientHeader = Array.IndexOf(successor, Encoded("Std. Error"))
+        Assert.AreEqual(Encoded("Coefficient"), successor(coefficientHeader - 1))
+        Assert.AreEqual(Encoded("Z"), successor(coefficientHeader + 1))
+        Assert.AreEqual(Encoded("P-value"), successor(coefficientHeader + 2))
+        Dim rowLabels = {"Intercept", "x1", "x2"}
+        Dim coefficientInference As Double(,) = {
+            {0.04878240131032428R, 5.010147063822378R, 5.438845699087315e-07R, 0.14879525504351104R, 0.3400187543387413R},
+            {0.04375936002410642R, 15.002859464654254R, 7.032322803162202e-51R, 0.5707487590711077R, 0.7422822983386484R},
+            {0.041571971502115855R, -5.188119910960415R, 2.124278083202954e-07R, -0.2971599399984788R, -0.13420080617753366R}}
+        For row As Integer = 0 To 2
+            Dim label = coefficientHeader + 5 + row * 7
+            Assert.AreEqual(Encoded(rowLabels(row)), successor(label))
+            For col As Integer = 0 To 4
+                successor(label + col + 2) = "D:" & coefficientInference(row, col).ToString("R", CultureInfo.InvariantCulture)
+            Next
+        Next
+        Dim trace = Array.IndexOf(successor, Encoded("Relative Log - Likelihood Change"))
+        Assert.IsTrue(trace > 0)
+        successor(trace) = Encoded("Absolute objective deviance change")
+        ' In the last update the objective changes below the original absolute comparison budget.
+        successor(trace + 1) = "D:0"
+        Return successor
     End Function
 
     Private Shared Function Encoded(value As String) As String

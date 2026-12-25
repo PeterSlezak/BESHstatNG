@@ -44,12 +44,16 @@ class FriedmanSumRanksDocumentationTests(unittest.TestCase):
         legacy = policy.split('Public Shared Function Create(')[1].split('End Function')[0]
         self.assertIn('test.wrapResults()', legacy)
         self.assertNotIn('Nemenyi', legacy)
-        self.assertIn('rr.writeToSheet(WriteRes, True)', method)
-        self.assertIn('rr.TotCols', method)
+        self.assertIn('PublishReport(res, box:=box, friedman:=', method)
+        publisher = ui.split('Private Sub PublishReport(')[1].split('End Sub')[0]
+        self.assertIn('CaptureReport(tables, worksheetInputNotice, drawings, box, inputContextCheck)', publisher)
+        capture = ui.split('Private Sub CaptureReport(')[1].split('End Sub')[0]
+        self.assertIn('StatisticalOutputSession.DescribeTables(tables)', capture)
+        self.assertIn('StatisticalOutputSession.PublishTables(Me, tables,', capture)
         udf = (ROOT / 'BESHstatNG/src/ExcelUDFs/NonparametricUDFs.vb').read_text(encoding='utf-8-sig')
         method = udf.split('Public Function FRIEDMAN_MCP(')[1].split('End Function')[0]
-        self.assertIn('PrepareResultTableForUdf(tables(2))', method)
-        self.assertIn('PrepareResultTableForUdf(tables(3))', method)
+        self.assertIn('PrepareFriedmanComparisonForUdf(tables(2))', method)
+        self.assertIn('PrepareFriedmanComparisonForUdf(tables(3))', method)
         self.assertNotIn('tables(1)', method)
         meta = (HELP / 'docs/_meta/methods.yml').read_text(encoding='utf-8-sig')
         self.assertIn('Mean Rank and Sum Rank (within-block average ranks over admitted complete blocks)', meta)

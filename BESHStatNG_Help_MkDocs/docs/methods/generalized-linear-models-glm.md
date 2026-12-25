@@ -170,7 +170,7 @@ Current limitations:
 
 **Convergence options**
 
-- **Convergence Criterion** \(\varepsilon\): stops when the absolute change in deviance between iterations is below \(\varepsilon\).
+- **Convergence Criterion** \(\varepsilon\): sets the maximum absolute change in the fitted deviance objective for convergence. Gaussian with a log link and Binomial with a probit link also check the score at the accepted fit.
 - **Max. Iterations**: maximum IRLS iterations.
 - **Iterations Details Table**: outputs per-iteration parameter values and deviance.
 - **Trace Execution**: writes tracing to the application log (developer/diagnostic).
@@ -297,13 +297,13 @@ For Binomial models, fitted probabilities are also clipped away from 0 and 1 (to
 
 ### Convergence criterion
 
-Let \(D^{(t)}\) be the model deviance at iteration \(t\). The algorithm stops when:
+Let \(D^{(t)}\) be the fitted deviance objective at iteration \(t\). The objective includes prior weights when specified. The convergence check uses:
 
 \[
 \left|D^{(t)} - D^{(t-1)}\right| < \varepsilon,
 \]
 
-or when the maximum number of iterations is reached.
+For unpenalized Gaussian/log and Binomial/probit fits, convergence also requires a sufficiently small score measured in expected information units. The check uses the accepted coefficients, including the offset, and the same prior weights as the fit. Check **Converged?** and **Number of Iterations** before interpreting the report. An iteration limit can return the latest estimates with a nonconvergence warning.
 
 ---
 
@@ -666,7 +666,7 @@ Two current scale conventions must be distinguished. Raw covariance is inverse e
 
 Check the model report for convergence or a fit warning. In the Office development pane, check the fit status and available diagnostic tables before writing results. Some reports omit the reason a fit stopped. If a diagnostic is missing, verify that it applies to the selected family and that its output option is enabled. Check the fitted sample and convergence before using any coefficients or predictions. A worksheet function requires a current fit handle to retrieve results.
 
-In an all-one response or a separated binomial design, a finite IRLS iterate can occur without a finite maximum likelihood estimate. Check outcome counts and whether predictor values or levels perfectly separate outcomes. With the default iteration and tolerance settings (100 and \(10^{-6}\)), objective-change convergence can still leave differences in the estimated Gaussian-log and probit coefficients compared with a tighter fit.
+In an all-one response or a separated binomial design, a finite IRLS iterate can occur without a finite maximum likelihood estimate. Check outcome counts and whether predictor values or levels perfectly separate outcomes. The probit convergence check requires an interior fit. If separation or the iteration limit prevents convergence, inspect the fit warning and the admitted outcome counts before using estimates.
 
 Residual columns use the family-specific unweighted residuals and use prior-weight information for leverage, standardized residuals and Cook’s distance. Classification uses the selected probability threshold and weighted confusion totals. The Hosmer–Lemeshow test uses its own unweighted calculation. In models without a logit link, read **exp(coefficient)** on the scale of that link. The reported pseudo-\(R^2\) is a deviance ratio. Coefficient p-values use normal upper tails.
 

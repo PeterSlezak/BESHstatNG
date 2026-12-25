@@ -176,7 +176,7 @@ methods:
   analysisId: survival.fine-gray
   title: Fine–Gray Regression
   slug: fine-gray
-  short: Fit a subdistribution hazard for one cause with qualified coefficient inference, profile CIFs and an optional observed Gray comparison.
+  short: Fit a subdistribution hazard for one cause with qualified coefficient inference, profile CIFs and an optional observed Gray comparison. In Excel for Windows, results open with the analysed cohort in a new workbook.
   ribbonIds:
   - btm6_5FineGray
   onActions:

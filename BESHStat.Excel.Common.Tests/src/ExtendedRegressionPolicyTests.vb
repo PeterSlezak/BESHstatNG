@@ -141,9 +141,18 @@ Public Class ExtendedRegressionPolicyTests
             Assert.IsTrue(intent.Validation.IsValid, String.Join(";", intent.Validation.Diagnostics.Select(Function(d) d.Message)))
             Dim f = Fit(intent, dispersion), report = Compose(intent, f, dispersion)
             Dim name = kind & If(alternate, "-alternate", "-ordinary") & If(Environment.Version.Major < 5, "-net48", "") & ".txt"
-            LinearBinomialRegressionFixture.AssertCapture(File.ReadAllLines(Path.Combine(ExtendedRegressionFixture.Root(), name)), RegressionWorkflowFixture.Canonical(f), name)
+            Dim expected = File.ReadAllLines(Path.Combine(ExtendedRegressionFixture.Root(), name))
+            Dim canonical = RegressionWorkflowFixture.Canonical(f)
             f.Tables = report.LegacyTables()
-            LinearBinomialRegressionFixture.AssertCapture(File.ReadAllLines(Path.Combine(ExtendedRegressionFixture.Root(), name)), RegressionWorkflowFixture.Canonical(f), name & " document roundtrip")
+            Dim roundtrip = RegressionWorkflowFixture.Canonical(f)
+            If kind = "NB2" Then
+                ExtendedRegressionFixture.AssertIntendedOffsetNb2V1(expected, canonical, alternate)
+                ExtendedRegressionFixture.AssertIntendedOffsetNb2V1(expected, roundtrip, alternate)
+                LinearBinomialRegressionFixture.AssertCapture(canonical, roundtrip, name & " document roundtrip")
+            Else
+                LinearBinomialRegressionFixture.AssertCapture(expected, canonical, name)
+                LinearBinomialRegressionFixture.AssertCapture(expected, roundtrip, name & " document roundtrip")
+            End If
             CollectionAssert.AreEqual(intent.Primary.RowIds, report.Rows.RowIds)
             If kind = "NB2" Then
                 Assert.AreEqual(RegressionDispersionMode.EstimatedNegativeBinomial2, intent.DispersionMode)
@@ -171,7 +180,11 @@ Public Class ExtendedRegressionPolicyTests
                 Dim intent = ExtendedRegressionFamilyPolicy.Project(Request(kind, False)), f = Fit(intent), report = Compose(intent, f)
                 RegressionWorkflowPolicyTests.AssertTables(f.Tables, report.Document)
                 Dim baseline = File.ReadAllLines(Path.Combine(ExtendedRegressionFixture.Root(), kind & "-ordinary" & If(Environment.Version.Major < 5, "-net48", "") & ".txt"))
-                LinearBinomialRegressionFixture.AssertCapture(baseline.Where(Function(s) s.StartsWith("D:")).ToArray(), RegressionWorkflowFixture.Canonical(f).Where(Function(s) s.StartsWith("D:")).ToArray(), kind)
+                If kind = "NB2" Then
+                    ExtendedRegressionFixture.AssertIntendedOffsetNb2V1(baseline, RegressionWorkflowFixture.Canonical(f), False)
+                Else
+                    LinearBinomialRegressionFixture.AssertCapture(baseline.Where(Function(s) s.StartsWith("D:")).ToArray(), RegressionWorkflowFixture.Canonical(f).Where(Function(s) s.StartsWith("D:")).ToArray(), kind)
+                End If
                 Assert.AreEqual(intent.Request.ResponseKey, report.Report.ToContractSnapshot().ResponseKey)
             Next
         Finally

@@ -62,7 +62,7 @@ For the supplied **Staged Data** file, `A:D` and `E:E` correspond to `A1:D22` an
 
 All active roles are bounded and checked before any values are read. Whole-column bounds consider every selected stage column and any active weight/stage-number fields. Formulas returning empty strings count as occupied; formatting and unrelated far-down columns do not. Missing stages stay on their original rows until the existing Sankey missing-stage rules apply. When whole and bounded fields are mixed, only their common physical rows are used and an explicit field is never extended.
 
-The complete operation must fit the 10,000-cell acquisition budget, including the stage matrix and optional fields. Oversized input receives an acquisition-limit message before values are read. Select smaller explicit ranges when appropriate; there is no silent truncation or automatic chunking. Explicit trailing blanks remain selected, and an offset range reaching the worksheet bottom is not silently shortened.
+Windows **Input** defaults to **Unlimited**. A finite [Input limit](../global-settings.md#cell-limits) covers the selected stage matrix and optional fields together. If the limit shortens the selection, Excel asks before proceeding with the retained complete rows. Select smaller explicit ranges if you want to control which rows enter the chart. Explicit trailing blanks remain selected, and an offset range reaching the worksheet bottom is not automatically treated as a whole column.
 
 Use a cell such as `J1` or a supported bounded rectangle for **Output range**. A whole column is not an output destination. **New Worksheet** and **New Workbook** ignore the disabled output field. See [Selecting data](../data-selection.md).
 

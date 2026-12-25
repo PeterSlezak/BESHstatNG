@@ -1,0 +1,189 @@
+section	row	column	expected	absolute_tolerance
+Beta	Intercept	Estimate	7.996277245969676	3e-09
+VarBeta	Intercept	Intercept	0.00614365670599938	8e-10
+VarBeta	Intercept	visit	-0.0017006257033338773	8e-10
+BetaP	Intercept	Probability	0.0	1e-09
+Fixed effects	Intercept	Estimate	7.996277245969676	3e-09
+Fixed effects	Intercept	Std. Error	0.07838148190739558	8e-09
+Fixed effects	Intercept	z	102.01742875207361	3e-06
+Fixed effects	Intercept	Pr(>|z|)	0.0	1e-09
+Fixed effects	Intercept	Lower 95% CI	7.842652364376303	3e-08
+Fixed effects	Intercept	Upper 95% CI	8.149902127563049	3e-08
+Beta	visit	Estimate	0.7939075756662123	3e-09
+VarBeta	visit	Intercept	-0.0017006257033338771	8e-10
+VarBeta	visit	visit	0.0017006257033338767	8e-10
+BetaP	visit	Probability	1.3701670015105324e-82	1e-09
+LogBetaP	visit	Probability	-188.49704499418797	8e-05
+Fixed effects	visit	Estimate	0.7939075756662123	3e-09
+Fixed effects	visit	Std. Error	0.04123864332557361	8e-09
+Fixed effects	visit	z	19.251544465185663	3e-06
+Fixed effects	visit	Pr(>|z|)	1.3701670015105324e-82	1e-09
+Fixed effects	visit	Lower 95% CI	0.7130813199767949	3e-08
+Fixed effects	visit	Upper 95% CI	0.8747338313556297	3e-08
+Theta	log_sigma2	Internal estimate	-2.605374385069636	3e-07
+Covariance parameters	log_sigma2	Internal estimate	-2.605374385069636	3e-07
+Theta	atanhPartialCorr_lag1	Internal estimate	0.9629794888506966	3e-07
+Covariance parameters	atanhPartialCorr_lag1	Internal estimate	0.9629794888506966	3e-07
+Theta	atanhPartialCorr_lag2	Internal estimate	-0.2491501215805012	3e-07
+Covariance parameters	atanhPartialCorr_lag2	Internal estimate	-0.2491501215805012	3e-07
+Estimated R covariance matrix	Visit 0	Visit 0	0.07387547414502996	2e-08
+Estimated R correlation matrix	Visit 0	Visit 0	1.0	0.0
+Estimated R covariance matrix	Visit 0	Visit 1	0.0550817699485101	2e-08
+Estimated R correlation matrix	Visit 0	Visit 1	0.7456029296052346	2e-07
+Estimated R covariance matrix	Visit 0	Visit 2	0.033060457265016906	2e-08
+Estimated R correlation matrix	Visit 0	Visit 2	0.4475160078176105	2e-07
+Estimated R covariance matrix	Visit 1	Visit 0	0.0550817699485101	2e-08
+Estimated R correlation matrix	Visit 1	Visit 0	0.7456029296052346	2e-07
+Estimated R covariance matrix	Visit 1	Visit 1	0.07387547414502996	2e-08
+Estimated R correlation matrix	Visit 1	Visit 1	1.0	0.0
+Estimated R covariance matrix	Visit 1	Visit 2	0.0550817699485101	2e-08
+Estimated R correlation matrix	Visit 1	Visit 2	0.7456029296052346	2e-07
+Estimated R covariance matrix	Visit 2	Visit 0	0.033060457265016906	2e-08
+Estimated R correlation matrix	Visit 2	Visit 0	0.4475160078176105	2e-07
+Estimated R covariance matrix	Visit 2	Visit 1	0.0550817699485101	2e-08
+Estimated R correlation matrix	Visit 2	Visit 1	0.7456029296052346	2e-07
+Estimated R covariance matrix	Visit 2	Visit 2	0.07387547414502996	2e-08
+Estimated R correlation matrix	Visit 2	Visit 2	1.0	0.0
+Fitted	206	Value	7.996277245969676	3e-09
+Residual	206	Value	-0.4730262114493131	3e-09
+Fitted	170	Value	8.790184821635888	3e-09
+Residual	170	Value	-0.19974535204489818	3e-09
+Fitted	134	Value	9.5840923973021	3e-09
+Residual	134	Value	0.013901262417634896	3e-09
+Fitted	203	Value	7.996277245969676	3e-09
+Residual	203	Value	-0.102953173066469	3e-09
+Fitted	167	Value	8.790184821635888	3e-09
+Residual	167	Value	-0.0013834103923873187	3e-09
+Fitted	131	Value	9.5840923973021	3e-09
+Residual	131	Value	-0.23682813141819814	3e-09
+Fitted	200	Value	7.996277245969676	3e-09
+Residual	200	Value	0.2895429399266849	3e-09
+Fitted	164	Value	8.790184821635888	3e-09
+Residual	164	Value	-0.041310309332253325	3e-09
+Fitted	128	Value	9.5840923973021	3e-09
+Residual	128	Value	-0.22568439220414582	3e-09
+Fitted	197	Value	7.996277245969676	3e-09
+Residual	197	Value	0.20220662591726857	3e-09
+Fitted	161	Value	8.790184821635888	3e-09
+Residual	161	Value	0.21388000288989595	3e-09
+Fitted	125	Value	9.5840923973021	3e-09
+Residual	125	Value	0.5248217953264813	3e-09
+Fitted	194	Value	7.996277245969676	3e-09
+Residual	194	Value	0.06397100290192448	3e-09
+Fitted	158	Value	8.790184821635888	3e-09
+Residual	158	Value	0.3010322901030218	3e-09
+Fitted	122	Value	9.5840923973021	3e-09
+Residual	122	Value	0.31449623561892537	3e-09
+Fitted	191	Value	7.996277245969676	3e-09
+Residual	191	Value	0.05348585999712796	3e-09
+Fitted	155	Value	8.790184821635888	3e-09
+Residual	155	Value	-0.050674580748049536	3e-09
+Fitted	119	Value	9.5840923973021	3e-09
+Residual	119	Value	-0.3964848641266734	3e-09
+Fitted	188	Value	7.996277245969676	3e-09
+Residual	188	Value	-0.18153089120857935	3e-09
+Fitted	152	Value	8.790184821635888	3e-09
+Residual	152	Value	-0.36376527930974234	3e-09
+Fitted	116	Value	9.5840923973021	3e-09
+Residual	116	Value	-0.2601318221843094	3e-09
+Fitted	185	Value	7.996277245969676	3e-09
+Residual	185	Value	-0.3832991934561214	3e-09
+Fitted	149	Value	8.790184821635888	3e-09
+Residual	149	Value	-0.3229628189069693	3e-09
+Fitted	113	Value	9.5840923973021	3e-09
+Residual	113	Value	-0.09464159763150981	3e-09
+Fitted	182	Value	7.996277245969676	3e-09
+Residual	182	Value	-0.015139487375159355	3e-09
+Fitted	146	Value	8.790184821635888	3e-09
+Residual	146	Value	0.12014790095357597	3e-09
+Fitted	110	Value	9.5840923973021	3e-09
+Residual	110	Value	-0.07372040119580348	3e-09
+Fitted	179	Value	7.996277245969676	3e-09
+Residual	179	Value	0.4522632945265084	3e-09
+Fitted	143	Value	8.790184821635888	3e-09
+Residual	143	Value	0.38505075018290924	3e-09
+Fitted	107	Value	9.5840923973021	3e-09
+Residual	107	Value	0.23467315608130157	3e-09
+Fitted	176	Value	7.996277245969676	3e-09
+Residual	176	Value	0.27207311534773737	3e-09
+Fitted	140	Value	8.790184821635888	3e-09
+Residual	140	Value	0.0633217982392118	3e-09
+Fitted	104	Value	9.5840923973021	3e-09
+Residual	104	Value	0.20515688916707475	3e-09
+Fitted	173	Value	7.996277245969676	3e-09
+Residual	173	Value	-0.1761281495129241	3e-09
+Fitted	137	Value	8.790184821635888	3e-09
+Residual	137	Value	-0.08652166983618592	3e-09
+Fitted	101	Value	9.5840923973021	3e-09
+Residual	101	Value	-0.004092397302100537	3e-09
+Fit statistics	Objective	Value	-5.732022676935088	1e-09
+Fit statistics	Log-likelihood	Value	2.866011338467544	1e-09
+Fit statistics	AIC	Value	0.26797732306491184	1e-09
+Fit statistics	BIC	Value	5.0185341384332425	1e-09
+Fit statistics	REML criterion	Value	-5.732022676935088	1e-09
+Fit statistics	Q form	Value	34.00000000000002	9e-07
+Fit statistics	log|V|	Value	-114.0130204468911	9e-07
+Fit statistics	log|X'V^-1X|	Value	11.793177512038255	9e-07
+Fit statistics	Profile scale Q/df	Value	1.0000000000000007	3e-08
+Convergence	Iterations	Value	10.0	0.0
+Convergence	Gradient norm	Value	4.796082267160604e-06	1e-08
+Optimizer trace	1	Iteration	1.0	0.0
+Optimizer trace	1	Objective	11.151711144296918	1e-09
+Optimizer trace	1	Gradient norm	32.31036172785029	1e-08
+Optimizer trace	1	Step norm	0.8163259505334092	1e-09
+Optimizer trace	1	Step size	0.5	0.0
+Optimizer trace	1	New objective	0.13765058115492934	1e-09
+Optimizer trace	2	Iteration	2.0	0.0
+Optimizer trace	2	Objective	0.13765058115492934	1e-09
+Optimizer trace	2	Gradient norm	18.183032028699404	1e-08
+Optimizer trace	2	Step norm	0.5790702461664148	1e-09
+Optimizer trace	2	Step size	1.0	0.0
+Optimizer trace	2	New objective	-5.304017921926324	1e-09
+Optimizer trace	3	Iteration	3.0	0.0
+Optimizer trace	3	Objective	-5.304017921926324	1e-09
+Optimizer trace	3	Gradient norm	5.4100294582888075	1e-08
+Optimizer trace	3	Step norm	0.20631348493138638	1e-09
+Optimizer trace	3	Step size	1.0	0.0
+Optimizer trace	3	New objective	-5.73065243656179	1e-09
+Optimizer trace	4	Iteration	4.0	0.0
+Optimizer trace	4	Objective	-5.73065243656179	1e-09
+Optimizer trace	4	Gradient norm	0.25153812990611396	1e-08
+Optimizer trace	4	Step norm	0.013398886362875612	1e-09
+Optimizer trace	4	Step size	1.0	0.0
+Optimizer trace	4	New objective	-5.732013187460247	1e-09
+Optimizer trace	5	Iteration	5.0	0.0
+Optimizer trace	5	Objective	-5.732013187460247	1e-09
+Optimizer trace	5	Gradient norm	0.030109517213807033	1e-08
+Optimizer trace	5	Step norm	0.0008123317952392001	1e-09
+Optimizer trace	5	Step size	1.0	0.0
+Optimizer trace	5	New objective	-5.732022389926506	1e-09
+Optimizer trace	6	Iteration	6.0	0.0
+Optimizer trace	6	Objective	-5.732022389926506	1e-09
+Optimizer trace	6	Gradient norm	0.004562462774210415	1e-08
+Optimizer trace	6	Step norm	0.0001724161505552787	1e-09
+Optimizer trace	6	Step size	1.0	0.0
+Optimizer trace	6	New objective	-5.732022659492628	1e-09
+Optimizer trace	7	Iteration	7.0	0.0
+Optimizer trace	7	Objective	-5.732022659492628	1e-09
+Optimizer trace	7	Gradient norm	0.001076384901364994	1e-08
+Optimizer trace	7	Step norm	4.169235379854444e-05	1e-09
+Optimizer trace	7	Step size	1.0	0.0
+Optimizer trace	7	New objective	-5.732022675793019	1e-09
+Optimizer trace	8	Iteration	8.0	0.0
+Optimizer trace	8	Objective	-5.732022675793019	1e-09
+Optimizer trace	8	Gradient norm	0.0002843573951233237	1e-08
+Optimizer trace	8	Step norm	1.0605044866409852e-05	1e-09
+Optimizer trace	8	Step size	1.0	0.0
+Optimizer trace	8	New objective	-5.732022676859984	1e-09
+Optimizer trace	9	Iteration	9.0	0.0
+Optimizer trace	9	Objective	-5.732022676859984	1e-09
+Optimizer trace	9	Gradient norm	7.268793562287834e-05	1e-08
+Optimizer trace	9	Step norm	2.7188497734820305e-06	1e-09
+Optimizer trace	9	Step size	1.0	0.0
+Optimizer trace	9	New objective	-5.732022676930093	1e-09
+Optimizer trace	10	Iteration	10.0	0.0
+Optimizer trace	10	Objective	-5.732022676930093	1e-09
+Optimizer trace	10	Gradient norm	1.8695316361717025e-05	1e-08
+Optimizer trace	10	Step norm	6.972044525912797e-07	1e-09
+Optimizer trace	10	Step size	1.0	0.0
+Optimizer trace	10	New objective	-5.732022676934683	1e-09

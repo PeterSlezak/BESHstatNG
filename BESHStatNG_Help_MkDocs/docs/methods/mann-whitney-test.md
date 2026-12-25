@@ -16,7 +16,7 @@ Exact probabilities are available for **total** n≤50, conditional on indexed p
 
 Full descriptives include the Shapiro–Wilk row. With the box option only, read the box summary to check the admitted measurements. Optional chart limits can leave the inference table available.
 
-The automatic comparative histogram uses **original measurements**, Comparative/Vertical/Freedman–Diaconis with existing PrettyBreaks behavior. In the 4-versus-3 worked example, the common bins contain counts (3, 1) and (2, 1), with percentages (75, 25) and (66.6667, 33.3333). Distinct sample suffixes distinguish duplicate names. If constant data or a zero interquartile range prevents binning, the valid tables and selected boxes can still be published. Windows previews the retained report and checks the requested chart areas before creating a destination.
+The automatic comparative histogram uses **original measurements**, Comparative/Vertical/Freedman–Diaconis with existing PrettyBreaks behavior. In the 4-versus-3 worked example, the common bins contain counts (3, 1) and (2, 1), with percentages (75, 25) and (66.6667, 33.3333). Distinct sample suffixes distinguish duplicate names. If constant data or a zero interquartile range prevents binning, the valid tables and selected boxes can still be published. Windows checks the proposed chart areas before creating the destination. It asks for confirmation if output must be cut short, cells would be overwritten, or a requested drawing would be omitted.
 
 Office supports current and new worksheets. It can preview the prepared box and comparative histogram and write them as worksheet images. The histogram uses the stored numeric bins and percentages, with the first group above zero and the second below. Use **Chart placement** to place the images beside or below the result tables. Changing the destination keeps the computed results. A fresh **Write results** click checks the new destination and asks for confirmation if any cells would be replaced. Changes to options, inputs or their interpretation require a new run.
 
@@ -416,15 +416,15 @@ Use G1=[1,2,2,5] and G2=[2,4,6]. Download the same observations as [long CSV](..
 | 7.5 | 1 | 1 | 25 | 33.3333333333 |
 
 
-Select by-ID or by-column input. Bounded and whole columns retain the existing physical-row importer, independent sample counts, workbook/worksheet context, missing-value policy and combined 10,000-cell transport budget. The existing source/destination guard starts before acquisition and remains live through consent, output and drawing. There is no user Cancel button for this synchronous route; reentry, close/disposal and stale context are handled by existing checkpoints.
+Select by-ID or by-column input. Whole-column references are read through the last occupied row in the selected columns. Wide input can have different numbers of observations in each group. Windows **Input** defaults to **Unlimited**. An explicitly saved finite limit still applies, and the dialog asks before analyzing a shortened selection. See [Global settings](../global-settings.md#cell-limits). There is no user Cancel button for this calculation.
 
-The current Windows command describes the report, optional box and histogram before creating a destination. The Output limit applies to the retained value positions. The box and histogram use the admitted observations in memory and each needs its own safe drawing area. A truncated table can still be accompanied by a chart. Declining a required preview leaves the destination and drawings untouched. A chart whose binning fails or which lacks a safe drawing area is withheld with a notice. The valid retained tables can still be written.
+The current Windows command describes the report, optional box and histogram before creating a destination. The Output limit applies to the retained value positions. The box and histogram use the admitted observations in memory and each needs its own safe drawing area. A truncated table can still be accompanied by a chart. Declining a required preview leaves the destination and drawings untouched. In Excel for Windows, the histogram is created and populated before the report tables are written. It is placed below the report and the optional box plot. A chart whose binning fails or which lacks a safe drawing area is withheld with a notice. The valid retained tables can still be written.
 
 The histogram uses the same ordinary rule for all layouts. Constant data or a zero interquartile range can make bin preparation unavailable.
 
 ### Chart availability
 
-The histogram can appear blank in Excel, even for large samples. If this happens, check the numerical results and the source data before interpreting the plot.
+The chart opens with the two groups plotted on opposite sides of zero. If it is missing or blank, check the chart warning, the source values and the space at the output destination. Use the numerical report until both groups are visible.
 
 
 Check any displayed chart warning. The Windows comparison requests the plot automatically.

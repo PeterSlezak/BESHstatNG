@@ -45,7 +45,7 @@ Use the [180-subject training CSV](../assets/data/fine-gray-extension-worked-dat
 3. On **Fine–Gray**, set **Time unit** to `days` and optionally choose A under **Subject ID**. In the **Censoring group** list, select **Pooled (default)**. If a column was selected previously, **Use pooled** on **CIF and inference** restores this choice. With **Code type** set to **Integer**, choose **Discover status codes**. Check **Censor** for 0 and **Target** for 1. Keep 2 in the map as a competing cause. Enter informative labels.
 4. Under **Prediction profiles**, select `G1:H3`. Enter `2 3 4 5` under **Horizons (space separated, blank = target times)**. Leave the field blank for a table at target-event days 3 and 4.
 5. On **CIF and inference**, set **Coefficient confidence level (%)** to `95` for the worked check. For the unadjusted comparison, choose D under **Comparison group for Gray’s test and observed CIF** and select **Gray’s test**. For charts, select **Observed CIF by group** or **Fine–Gray predicted CIF by profile**, or both. The predicted chart needs the profile range. You can draw the observed chart without the test or leave the comparison group unassigned to show one pooled observed curve.
-6. Choose **Fit** and review the tables in the new worksheet. The shared **Interrupt** button cancels pending calculation.
+6. Choose **Fit**. A successful fit opens a new, unsaved workbook with **Data** first and **Fine-Gray Regression** open for review. In this example, **Data** contains all six subjects, with source row numbers 2 through 7. The report lists one censor, four target events and one competing event. Use **File → Save As** to keep the new workbook. **Interrupt** cancels a pending calculation.
 
 ### Office development task pane
 
@@ -240,6 +240,16 @@ Gray’s test compares the groups’ observed cumulative incidence curves withou
 With both numeric predictors and pooled censoring, the coefficients for `x` and `z` are approximately **0.115913** and **−0.000180**. With `group` as the comparison column, the relapse Gray test is **χ² = 6.988176, df = 2, p = 0.030376**. It compares observed relapse curves across North, East and West. If you also use `group` for censoring, the coefficients are about **0.117930** and **−0.001764**, and this fit withholds coefficient inference. The difference illustrates the censoring choice and does not establish that either specification is more appropriate for other data.
 
 ## Output tables and charts
+
+### The Excel for Windows workbook
+
+**Data** contains one row per fitted subject in the order used for analysis. **Row ID** is the original worksheet row number. **Subject ID**, if selected, is a separate column. Follow-up time uses the specified time unit, and event status retains the original code. The optional censoring and Gray comparison groups have separate headings. Missing records excluded from the fit, unrelated source columns and prediction profiles stay outside **Data**.
+
+The predictor columns show the values used in the fit. When the model includes factors, columns beginning **Design:** show the fitted coding. For a numeric-only model, the predictor columns are also the design columns. Find factor reference levels and event code definitions in **Fine-Gray Regression**. Predictions and exclusions appear in the report.
+
+Windows **Output** defaults to **Unlimited**. A saved finite limit applies to the whole workbook. Excel writes **Data** first, then the report in table order. If the limit shortens the output, review the first omitted sheet position and the cell counts before confirming. Fitted subject counts still describe the full analysis, even when **Data** ends mid-row. The charts are omitted from an extract. Increase **Output** in [Global settings](../global-settings.md#cell-limits) and choose **Fit** again to write more of the retained results. Save the workbook you want to keep. The source workbook stays unchanged.
+
+In the Office development task pane, review the tables and choose a worksheet destination with **Write results**.
 
 | Report section, in order | What to read |
 |---|---|

@@ -2644,11 +2644,11 @@
       "source": [
         {
           "path": "BESHStatNG_Help_MkDocs/docs/methods/cochrans-q-test.md",
-          "symbol": "Screenshots",
-          "line": 42
+          "symbol": "Worked data",
+          "line": 13
         }
       ],
-      "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
+      "actual_behavior": "The current article includes the native input screenshot with alternative text, worked data, and R and Python reproductions.",
       "docs": [
         "BESHStatNG_Help_MkDocs/docs/methods/cochrans-q-test.md"
       ],
@@ -3590,8 +3590,8 @@
       "source": [
         {
           "path": "BESHStatNG_Help_MkDocs/docs/methods/lins-ccc.md",
-          "symbol": "Screenshots",
-          "line": 231
+          "symbol": "Historical Windows example",
+          "line": 90
         }
       ],
       "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
@@ -3633,8 +3633,8 @@
       "source": [
         {
           "path": "BESHStatNG_Help_MkDocs/docs/methods/cohens-kappa.md",
-          "symbol": "Screenshots",
-          "line": 241
+          "symbol": "Historical Windows example",
+          "line": 82
         }
       ],
       "actual_behavior": "Existing screenshot assets are retained; missing image alternative text is corrected on owned pages where found. No new native screenshot, screen-reader/theme observation or host session was produced.",
@@ -11883,7 +11883,7 @@
         "categories": [
           "Contingency Table Analysis"
         ],
-        "analysis_id": null,
+        "analysis_id": "contingency.two-by-two",
         "ribbon_ids": [
           "btm5_12x2"
         ],
@@ -12027,7 +12027,7 @@
         "categories": [
           "Nonparametric"
         ],
-        "analysis_id": null,
+        "analysis_id": "nonparametric.cochrans-q",
         "ribbon_ids": [
           "btm4_5CochranQ"
         ],
@@ -12176,10 +12176,10 @@
         "title": "Cox Regression",
         "slug": "cox-regression",
         "categories": [
-          "Regression",
-          "Survival Analysis"
+          "Survival Analysis",
+          "Regression"
         ],
-        "analysis_id": null,
+        "analysis_id": "survival.cox-ph",
         "ribbon_ids": [
           "btm6_3Cox",
           "btm7_5Cox"
@@ -12401,7 +12401,7 @@
         "categories": [
           "Nonparametric"
         ],
-        "analysis_id": null,
+        "analysis_id": "nonparametric.friedman",
         "ribbon_ids": [
           "btm4_4Friedman"
         ],
@@ -12437,7 +12437,7 @@
         "categories": [
           "Regression"
         ],
-        "analysis_id": null,
+        "analysis_id": "regression.gee",
         "ribbon_ids": [
           "btm7_4_GEE"
         ],
@@ -12653,7 +12653,7 @@
         "categories": [
           "Sample Size"
         ],
-        "analysis_id": null,
+        "analysis_id": "sample-size.independent-proportions",
         "ribbon_ids": [
           "btn9_4IndProp"
         ],
@@ -12687,10 +12687,10 @@
         "title": "Kaplan-Meier Plot",
         "slug": "kaplan-meier-plot",
         "categories": [
-          "Graphics",
-          "Survival Analysis"
+          "Survival Analysis",
+          "Graphics"
         ],
-        "analysis_id": null,
+        "analysis_id": "survival.kaplan-meier",
         "ribbon_ids": [
           "btm2_4KM",
           "btm6_1KM"
@@ -12916,7 +12916,7 @@
         "categories": [
           "Survival Analysis"
         ],
-        "analysis_id": null,
+        "analysis_id": "survival.logrank",
         "ribbon_ids": [
           "btm6_2Logrank"
         ],
@@ -12988,7 +12988,7 @@
         "categories": [
           "Contingency Table Analysis"
         ],
-        "analysis_id": null,
+        "analysis_id": "contingency.mantel-haenszel",
         "ribbon_ids": [
           "btm5_3Mantel"
         ],
@@ -13024,7 +13024,7 @@
         "categories": [
           "Regression"
         ],
-        "analysis_id": null,
+        "analysis_id": "regression.multinomial-logit",
         "ribbon_ids": [
           "btm7_7MultiLogit"
         ],
@@ -13096,7 +13096,7 @@
         "categories": [
           "Regression"
         ],
-        "analysis_id": null,
+        "analysis_id": "regression.linear-model",
         "ribbon_ids": [
           "btm7_1LM"
         ],
@@ -13316,7 +13316,7 @@
         "categories": [
           "Parametric"
         ],
-        "analysis_id": null,
+        "analysis_id": "anova.oneway-repeated-measures",
         "ribbon_ids": [
           "btm3_4OneWayRMANOVA"
         ],
@@ -13352,7 +13352,7 @@
         "categories": [
           "Regression"
         ],
-        "analysis_id": null,
+        "analysis_id": "regression.ordinal-logit",
         "ribbon_ids": [
           "btm7_8OrdLogit"
         ],
@@ -13388,7 +13388,7 @@
         "categories": [
           "Regression"
         ],
-        "analysis_id": null,
+        "analysis_id": "regression.mmrm",
         "ribbon_ids": [
           "btm7_9MMRM"
         ],
@@ -13424,7 +13424,7 @@
         "categories": [
           "Regression"
         ],
-        "analysis_id": null,
+        "analysis_id": "regression.lmm",
         "ribbon_ids": [
           "btm7_10LMM"
         ],
@@ -13532,7 +13532,7 @@
         "categories": [
           "Sample Size"
         ],
-        "analysis_id": null,
+        "analysis_id": "sample-size.paired-t-test",
         "ribbon_ids": [
           "btn9_1PairedT"
         ],
@@ -13640,7 +13640,7 @@
         "categories": [
           "Contingency Table Analysis"
         ],
-        "analysis_id": null,
+        "analysis_id": "contingency.proportions",
         "ribbon_ids": [
           "btm5_4Proportions"
         ],
@@ -13712,7 +13712,7 @@
         "categories": [
           "Contingency Table Analysis"
         ],
-        "analysis_id": null,
+        "analysis_id": "contingency.rxc",
         "ribbon_ids": [
           "btm5_2RxC"
         ],
@@ -13820,7 +13820,7 @@
         "categories": [
           "Sample Size"
         ],
-        "analysis_id": null,
+        "analysis_id": "sample-size.log-rank",
         "ribbon_ids": [
           "btn9_5logrank"
         ],
@@ -13856,7 +13856,7 @@
         "categories": [
           "Sample Size"
         ],
-        "analysis_id": null,
+        "analysis_id": "sample-size.single-proportion",
         "ribbon_ids": [
           "btn9_3SingleProp"
         ],
@@ -13892,7 +13892,7 @@
         "categories": [
           "Nonparametric"
         ],
-        "analysis_id": null,
+        "analysis_id": "nonparametric.skillings-mack",
         "ribbon_ids": [
           "btm4_6Skilling"
         ],
@@ -14144,7 +14144,7 @@
         "categories": [
           "Sample Size"
         ],
-        "analysis_id": null,
+        "analysis_id": "sample-size.unpaired-t-test",
         "ribbon_ids": [
           "btn9_2UnPairedT"
         ],
@@ -14180,7 +14180,7 @@
         "categories": [
           "Sample Size"
         ],
-        "analysis_id": null,
+        "analysis_id": "sample-size.cox-regression",
         "ribbon_ids": [
           "btn9_6cox"
         ],
@@ -14216,7 +14216,7 @@
         "categories": [
           "Sample Size"
         ],
-        "analysis_id": null,
+        "analysis_id": "sample-size.icc",
         "ribbon_ids": [
           "btn9_7icc"
         ],
@@ -14252,7 +14252,7 @@
         "categories": [
           "Sample Size"
         ],
-        "analysis_id": null,
+        "analysis_id": "sample-size.bland-altman",
         "ribbon_ids": [
           "btn9_8ba"
         ],
@@ -14396,7 +14396,7 @@
         "categories": [
           "Regression"
         ],
-        "analysis_id": null,
+        "analysis_id": "regression.zero-inflated-poisson",
         "ribbon_ids": [
           "btm7_6ZIP"
         ],
@@ -14432,7 +14432,7 @@
         "categories": [
           "Agreement"
         ],
-        "analysis_id": null,
+        "analysis_id": "agreement.passing-bablok",
         "ribbon_ids": [
           "btn10_1PassingBablok"
         ],
@@ -14612,7 +14612,7 @@
         "categories": [
           "Agreement"
         ],
-        "analysis_id": null,
+        "analysis_id": "agreement.icc",
         "ribbon_ids": [
           "btn10_6icc"
         ],
@@ -62064,8 +62064,8 @@
           "symbol": "BESHStat.OfficeAddin"
         },
         {
-          "path": "BESHStat.WasmSmoke/BESHStat.WasmSmoke.csproj",
-          "symbol": "BESHStat.WasmSmoke"
+          "path": "BESHStat.OfficeAddin/BESHStat.OfficeAddin.csproj",
+          "symbol": "Microsoft.NET.Sdk.BlazorWebAssembly"
         }
       ],
       "actual_behavior": "Core/Common netstandard2.0 roots BESHStatNG.Core/BESHStatNG.Excel.Common; Windows root BESHStatNG/net48; modern tests/consumers net10. No project registration change.",

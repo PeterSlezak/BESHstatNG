@@ -40,8 +40,6 @@ A labeled multiple-comparison table as a dynamic array.
 Returns `#VALUE!` for invalid input or unknown method.
 Returns `#NUM!` for invalid alpha or too few complete rows/conditions.
 
-The comparison difference is the signed rank-sum difference in input treatment order. For Dunn, an upper-tail evaluation recovers representable positive probabilities lost when subtracting the normal CDF. The existing Bonferroni factor and unit cap apply. The report's p-value formatting can display very small positive probabilities as threshold text.
-
 ## BESH.NP.FRIEDMAN_P
 
 Returns the p-value for the Friedman test for repeated-measures / blocked designs (k related samples).
@@ -60,8 +58,8 @@ The p-value is computed on complete blocks only: rows with any non-numeric or mi
 are ignored so that the remaining rows contain paired observations across all treatments.
 - **pType** — Selects which p-value approximation to return:
 
-- `"T1"` (or `"CHI"`): upper-tail p-value from the chi-square approximation with k − 1 degrees of freedom.
-- `"T2"` (or `"F"`): upper-tail p-value from the Iman–Davenport F approximation with k − 1 and (b − 1)(k − 1) degrees of freedom, where b is the number of complete blocks.
+- `"T1"` (or `"CHI"`): p-value from the chi-square approximation (df = k − 1).
+- `"T2"` (or `"F"`): p-value from the Iman–Davenport F-approximation.
 
 If omitted or empty, `"T1"` is used.
 
@@ -71,16 +69,10 @@ The requested p-value in the range [0, 1].
 Returns `#VALUE!` if `data` is not a 2+ column range.
 Returns `#NUM!` if there are fewer than 2 complete blocks after filtering.
 
-For `"F"`, the informative maximum rank statistic has an F limit of positive infinity and a limiting p-value of 0. If every block is tied or the F approximation is otherwise unavailable, the p-value selector returns `#NUM!`.
-
-For `"T1"`, the chi-square upper tail is recovered directly if subtraction loses a representable positive probability. If T1 is unavailable, including for all-tied blocks, the selector returns `#NUM!`.
-
 ### Notes
 
 The null hypothesis is that all `k` conditions have the same distribution (no systematic rank differences).
 A small p-value indicates evidence that at least one condition tends to be higher/lower than another.
-
-The [Friedman worked example](../methods/friedman-test.md#worked-complete-block-example) shows the finite three-block result F=2 and p=.25, the concordant limit and the all-tied case.
 
 ### Example
 
@@ -109,17 +101,15 @@ are ignored so that the remaining rows contain paired observations across all tr
 - **statType** — Selects which Friedman statistic to return:
 
 - `"T1"` (or `"CHI"`): chi-square approximation statistic (classic Friedman χ²).
-- `"T2"` (or `"F"`): Iman–Davenport F approximation statistic.
+- `"T2"` (or `"F"`): Iman–Davenport F-approximation statistic (often better for small samples).
 
 If omitted or empty, `"T1"` is used.
 
 ### Returns
 
-The requested Friedman statistic (T1 or T2). For `"F"`, the value is finite when the approximation is defined and its denominator is positive.
+The requested Friedman statistic (T1 or T2).
 Returns `#VALUE!` if `data` is not a 2+ column range.
 Returns `#NUM!` if there are fewer than 2 complete blocks after filtering.
-
-For `"F"`, the statistic selector also returns `#NUM!` when the F approximation is unavailable or when the mathematical statistic is positive infinity. In the latter case the corresponding p-value selector returns the limiting p-value of 0.
 
 ### Notes
 

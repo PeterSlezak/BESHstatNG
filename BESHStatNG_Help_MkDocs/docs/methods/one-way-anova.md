@@ -208,8 +208,7 @@ statistics or treating box spread as confidence intervals.
 For selected supplementary outputs, undefined results keep their complete typed
 error metadata in the prepared document and the explicit Office table wire v2.
 Worksheet cells display quoted diagnostic **text**, such as `Undefined (NaN)`,
-`Undefined (+Infinity)` or `Undefined (-Infinity)`; they are not native Excel
-error cells or substitute finite estimates. The descriptor retains the error
+`Undefined (+Infinity)` or `Undefined (-Infinity)`; these are text diagnostics. Windows can use native Excel error cells. The descriptor retains the error
 kind, code, original value/error, native code and safe detail. Existing default
 wire v1 requests retain their original error refusal. Selected plot data use
 the new versioned document contract; old default document bytes stay compatible.
@@ -232,8 +231,9 @@ envelope is **C6:K34**; Games--Howell occupies **C29:H34**, including its numeri
 footnote. Then independently select descriptives and box data to append their
 tables; the original omnibus and pairwise results stay unchanged. Group means
 are 2, 3 and 6; each sample SD is 1. Q1/median/Q3 are (1,2,3), (2,3,4),
-(5,6,7), with no outliers. Office shows the prepared box data's availability
-without claiming a rendered chart.
+(5,6,7), with no outliers. When the box data are available, Office displays
+**Plot data available; chart not rendered**. The Windows analysis can draw
+an editable box chart.
 
 ## Statistical details
 
@@ -685,10 +685,10 @@ Only selected columns are searched for their last occupied row; formulas returni
 empty strings count as occupied for reading, formatting alone does not. Paired
 ID/value selections use one common row span and pair by worksheet row, preserving
 interior missing cells before the existing admission/header rules run. Wide
-groups retain independent counts. Existing lossless acquisition limits remain:
-10,000 cells per range and per combined read (at most 5,000 rows for two paired
-columns). Larger genuinely occupied spans receive a validation diagnostic before
-values are marshaled; no fixed row cutoff or silent truncation is used.
+groups retain independent counts. Windows **Input** defaults to **Unlimited**.
+An explicitly saved cell limit still applies, and the dialog asks before analyzing
+a shortened selection. The Excel worksheet grid and the selected calculation’s
+requirements still apply. See [Global settings](../global-settings.md#cell-limits).
 
 For a synthetic regression tutorial, download the [long screenshot-equivalent
 data](../assets/data/015onewayanova/whole-column-long.csv) or its [wide
@@ -733,12 +733,14 @@ The bounded numerical domain is 1--20 treatment contrasts, residual df
 1--1,000,000, positive integer counts with treatment/control ratios between
 1/10,000 and 10,000, and alpha 0.000001--0.5. These are software limits rather
 than certification of every point in that domain. Deterministic nested
-quadrature, estimated integration error, a critical bracket, marginal/union
-bounds, cancellation and a finite work budget govern availability. Invalid
-identities, missing controls, invalid summaries, zero pooled variance,
-nonrepresentable contrasts/endpoints or unresolved integration make the entire
-Dunnett family unavailable. There is no independent-t, normal, range-distribution
-or partial-family substitute.
+quadrature supplies an estimated numerical error for each adjusted p-value.
+For a very small probability, the calculation can instead narrow the range
+of possible values using the joint probabilities of contrasts that share the
+control. The report then gives a value inside that range and its numerical
+uncertainty. If a valid result cannot be obtained for the whole family, the
+critical value and its bracket are blank and the chart is omitted. The ordinary
+ANOVA results remain available. Check the control choice, group sizes and pooled
+error variance if the comparisons are unavailable.
 
 ### Reproducible unequal-n example
 
@@ -864,8 +866,9 @@ simultaneous retention of every tied best.
 ### Windows selection and report workflow
 
 Select the normal long/by-ID or wide/by-column data ranges. Bounded and
-whole-column references use the same admitted input and original row identities;
-existing header/missing-row handling and 10,000-cell acquisition limits remain.
+whole-column references preserve worksheet row identities and use the same header
+and missing-value rules. Windows uses the [Input limit](../global-settings.md#cell-limits)
+saved in Options. The default is **Unlimited**.
 MCB has **no control loader**. On Options enable **Hsu MCB** (initially off),
 then explicitly use the visible **Highest mean is best** default or change to
 **Lowest mean is best**. Direction is disabled when MCB is off. No computation

@@ -6,6 +6,9 @@ Run from the repository root:
 from __future__ import annotations
 
 import copy
+from collections import Counter
+import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 import subprocess
 import sys
@@ -38,17 +41,23 @@ class MethodsCatalogValidationTests(unittest.TestCase):
     def test_current_manifest_reconciles_to_all_deployed_buttons(self):
         errors, counts = validate_catalog(ROOT)
         self.assertEqual([], errors, "\n".join(errors))
-        # Counts freeze the 14 Oct checkpoint here, not in the reusable validator.
-        self.assertEqual(76, counts["methods"])
-        self.assertEqual(2, counts["pages"])
-        self.assertEqual(12, counts["categories"])
-        self.assertEqual(79, counts["method_button_mappings"])
-        self.assertEqual(84, counts["ribbon_buttons"])
-        self.assertEqual(5, counts["utility_commands"])
-        self.assertEqual(79, counts["curated_navigation_entries"])
+        ribbon = ET.parse(ROOT / 'BESHstatNG/Resources/RibbonXML.xml')
+        deployed = [(element.attrib['id'], element.attrib['onAction']) for element in ribbon.iter()
+                    if element.tag.rsplit('}', 1)[-1] == 'button']
+        methods = self.original['methods']
+        method_buttons = [(ribbon_id, action) for method in methods
+                          for ribbon_id, action in zip(method['ribbonIds'], method['onActions'], strict=True)]
+        commands = [(command['ribbonId'], command['onAction']) for command in self.original['commands']]
+        self.assertEqual(Counter(deployed), Counter(method_buttons + commands))
+        self.assertEqual(len(deployed), len({key for key, _ in deployed}))
+        self.assertEqual((78, 4, 2, 12, 81, 86, 5, 81), tuple(counts[key] for key in (
+            'methods', 'office_methods', 'pages', 'categories', 'method_button_mappings',
+            'ribbon_buttons', 'utility_commands', 'curated_navigation_entries')))
 
     def test_registered_ids_are_stable_and_only_two_are_executable(self):
-        ids = {m["key"]: m["analysisId"] for m in self.original["methods"] if "analysisId" in m}
+        # Preserve the historical test identity. All current typed routes are checked below.
+        records = self.original['methods'] + self.original['officeMethods']
+        ids = {m['key']: m['analysisId'] for m in records if 'analysisId' in m}
         self.assertEqual({"OneWayANOVA": "anova.oneway",
                           "KruskalWallisTest": "nonparametric.kruskal-wallis",
                           "DescriptiveStatistics": "descriptive.statistics",
@@ -82,7 +91,34 @@ class MethodsCatalogValidationTests(unittest.TestCase):
                           "SSlogrank": "sample-size.log-rank",
                           "SScox": "sample-size.cox-regression",
                           "SSicc": "sample-size.icc",
-                          "SSblandaltman": "sample-size.bland-altman"}, ids)
+                          "SSblandaltman": "sample-size.bland-altman",
+                          "AalenJohansen": "survival.aalen-johansen",
+                          "FineGray": "survival.fine-gray",
+                          "CoxRegression": "survival.cox-ph",
+                          "GeneralizedEstimatingEquationsGEE": "regression.gee",
+                          "GeneralizedLinearModelsGLM": "regression.poisson-log",
+                          "KaplanMeierPlot": "survival.kaplan-meier",
+                          "LogrankTest": "survival.logrank",
+                          "MultinomialLogisticRegression": "regression.multinomial-logit",
+                          "MultipleLinearRegressionLM": "regression.linear-model",
+                          "OrdinalLogisticRegression": "regression.ordinal-logit",
+                          "MixedModelsForRepeatedMeasuresMMRM": "regression.mmrm",
+                          "LinearMixedModelsLMM": "regression.lmm",
+                          "ZeroInflatedPoissonRegression": "regression.zero-inflated-poisson",
+                          "GaussianIdentityGLM": "regression.gaussian-identity",
+                          "NegativeBinomial2GLM": "regression.negative-binomial-2",
+                          "BinomialGLM": "regression.binomial-glm",
+                          "GammaGLM": "regression.gamma-glm"}, ids)
+        source = ROOT / 'BESHStat.Excel.Common/src/Analysis'
+        constants = dict(re.findall(r'Public Const (\w+) As String = "([^"]+)"',
+                                    (source / 'AnalysisIds.vb').read_text(encoding='utf-8')))
+        registry = (source / 'AnalysisHandlerRegistry.vb').read_text(encoding='utf-8')
+        typed = registry.split('Dim handlers As IAnalysisHandler() = {', 1)[1].split('}', 1)[0]
+        routes = Counter(constants[symbol] for symbol in re.findall(r'AnalysisIds\.(\w+)', typed))
+        self.assertEqual(Counter({analysis_id: 2 for analysis_id in ids.values()}), routes)
+        self.assertNotIn('ROCCurve', ids)
+        self.assertNotIn('BulletChart', ids)
+        self.assertNotIn('ViolinPlot', ids)
 
     def test_regression_bullet_agreement_and_multiple_category_links(self):
         methods = {m["key"]: m for m in self.original["methods"]}

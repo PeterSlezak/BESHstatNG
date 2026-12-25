@@ -200,12 +200,7 @@ Public Class ExcelDnaDataImporter
                     Dim samplePlan As WorksheetColumnReadPlan = Nothing
                     samples = ExcelDnaSharedApplicationAdapter.ReadIndependentColumns(
                         ranges.Select(Function(role) role(0)).ToArray(), allowance.Remaining.Value, cancellation, samplePlan, allowance)
-                    If samplePlan.Retained < samplePlan.Requested Then
-                        operation.InputWarning = $"Input truncated. Read {samplePlan.Retained} of {samplePlan.Requested} cells at the configured limit {maximum.Value}. " &
-                            $"{samplePlan.Requested - samplePlan.Retained} cells were omitted from {String.Join(", ", references)}. " &
-                            "Retained sample lengths including any headers: " & String.Join(", ", samplePlan.RoleRows) & ". " &
-                            "Changing the retained observations can change estimates, tests and confidence intervals. Increase Input in Options to include more data."
-                    End If
+                    operation.InputWarning = DescribeIndependentInput(samplePlan, maximum.Value, references)
                 End If
                 If samples(index) Is Nothing Then Throw New ArgumentException(operation.InputWarning & " A selected sample has no retained cells.")
                 Dim sample = samples(index)
@@ -364,6 +359,14 @@ Public Class ExcelDnaDataImporter
         Catch ex As Runtime.InteropServices.COMException
             Throw New ArgumentException("The selected input occupancy could not be verified; select the ranges again.", ex)
         End Try
+    End Function
+
+    Friend Shared Function DescribeIndependentInput(plan As WorksheetColumnReadPlan, maximum As Long, references As String()) As String
+        If plan.Retained = plan.Requested Then Return Nothing
+        Return $"Input truncated. Read {plan.Retained} of {plan.Requested} cells at the configured limit {maximum}. " &
+            $"{plan.Requested - plan.Retained} cells were omitted from {String.Join(", ", references)}. " &
+            "Retained sample lengths including any headers: " & String.Join(", ", plan.RoleRows) & ". " &
+            "Changing the retained observations can change estimates, tests and confidence intervals. Increase Input in Options to include more data."
     End Function
 
     Friend Shared Function ImportPhysicalColumns(original As String, addresses As String(), lastOccupied As Func(Of String,Integer),

@@ -31,7 +31,7 @@ SOURCE_SUFFIXES = {'.vb', '.vbproj', '.cs', '.csproj', '.razor', '.js', '.mjs', 
                    '.fs', '.fsproj', '.props', '.targets', '.xml'}
 IGNORED_COMPONENTS = {'bin', 'obj', '.git', 'node_modules', 'TestResults', '.vs'}
 # Ensure the supported host paths remain present. Their behavioral regressions are
-# verified by the existing Stage304ContractSnapshotTests and SharedExcelLayerTests.
+# verified by PortableResultContractSnapshotTests and the native shared-output tests.
 REQUIRED_PATHS = {
     Path('BESHstatNG/BESHStatNG.vbproj'): ('ExcelDnaDataImporter.vb', 'ExcelDnaResultWriter.vb'),
     Path('BESHstatNG/src/DM/ExcelDnaSharedApplicationAdapter.vb'): ('ToGroupedNumericData',),
@@ -44,7 +44,14 @@ REQUIRED_PATHS = {
         'OutputPlanPresentation.Prepare', 'PrepareOutputAsync', 'WriteAsync'),
     Path('BESHStat.Excel.Common/src/Output/OfficeOutputPlanAdapter.vb'): ('OfficeOutputPlanAdapter',),
     Path('BESHStat.OfficeAddin/wwwroot/js/workbookAdapter.mjs'): ('capture', 'Excel.run', 'createProductionWriter'),
-    Path('BESHStat.Excel.Common.Tests/src/Stage304ContractSnapshotTests.vb'): ('Stage304GoldenCases',),
+    Path('BESHStat.Excel.Common.Tests/src/PortableResultContractSnapshotTests.vb'): (
+        'FrozenResultCases_MatchMetricsTableOrderAndPvalueMetadata',
+        'FrozenResultCases_WriteRequestsPreserveFormattingAndOrder', 'TestData/Stage304'),
+    Path('BESHStat.Excel.Common.Tests/TestData/Stage304/anova-base.json'): (),
+    Path('BESHStat.Excel.Common.Tests/TestData/Stage304/anova-welch-tukey.json'): (),
+    Path('BESHStat.Excel.Common.Tests/TestData/Stage304/anova-all-posthoc.json'): (),
+    Path('BESHStat.Excel.Common.Tests/TestData/Stage304/kw-base.json'): (),
+    Path('BESHStat.Excel.Common.Tests/TestData/Stage304/kw-dunn.json'): (),
 }
 TOKEN_PATTERN = re.compile(r'\b(?:' + '|'.join(map(re.escape, RETIRED_SYMBOLS)) + r')\b', re.IGNORECASE)
 

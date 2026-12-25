@@ -1,4 +1,4 @@
-﻿Imports BESHStatNG.Core
+Imports BESHStatNG.Core
 Imports BESHStatNG.Core.DataManagement
 Imports BESHStatNG.Core.survival
 Imports System.Drawing
@@ -396,7 +396,8 @@ Public Class Ui4Cox
     End Function
 
     Private Function ReadFineGrayColumns(columns As Integer(), statusArea As Integer, token As CancellationToken,
-                                         Optional trainingCount As Integer = Integer.MaxValue, Optional input As WorksheetCellAllowance = Nothing) As CompetingRiskCapture
+                                         Optional trainingCount As Integer = Integer.MaxValue, Optional input As WorksheetCellAllowance = Nothing,
+                                         Optional metadataVerification As Boolean = False) As CompetingRiskCapture
         If CompetingRiskWorksheets IsNot Nothing Then Return CompetingRiskWorksheets.ReadColumns(columns, statusArea, token)
         Dim sheet = DirectCast(pWorksheet, InteropExcel.Worksheet)
         If Not String.Equals(TryCast(cbSheetsList.SelectedItem, String), sheet.Name, StringComparison.Ordinal) OrElse
@@ -408,7 +409,8 @@ Public Class Ui4Cox
         Return WindowsCompetingRiskWorkflow.Capture(columns.Select(Function(column) FineGrayColumn(sheet, column, lastRow)).ToArray(),
             statusArea, token, Sub()
                                    If FineGrayLastRow(sheet, training) <> lastRow Then Throw New ArgumentException("Training rows changed. Fit again.")
-                               End Sub, requiredAreas:=trainingCount, runInput:=If(input, WindowsWorksheetIo.Capture().Input))
+                               End Sub, requiredAreas:=trainingCount, runInput:=If(input, WindowsWorksheetIo.Capture().Input),
+            metadataVerification:=metadataVerification)
     End Function
 
     Private Sub DiscoverFineGray(sender As Object, e As Global.System.EventArgs) Handles FgDiscover.Click
@@ -461,13 +463,13 @@ Public Class Ui4Cox
                 Throw New ArgumentException("Review the Subject ID and Censoring group choices after reloading.")
             End If
             Dim profileSelectionCheck As System.Action = Nothing
+            FgStatusMap.EndEdit()
+            FgReferences.EndEdit()
+            If fittedWorkbook.CanReplay() Then
+                FgMessage.Text = fittedWorkbook.PublishFineGrayWorkbook(AddressOf token.ThrowIfCancellationRequested)
+                Return
+            End If
             If CompetingRiskWorksheets Is Nothing Then
-                FgStatusMap.EndEdit()
-                FgReferences.EndEdit()
-                If fittedWorkbook.CanReplay() Then
-                    FgMessage.Text = fittedWorkbook.PublishCompetingRisk()
-                    Return
-                End If
                 Dim profileSheet As InteropExcel.Worksheet = Nothing
                 If Not String.IsNullOrWhiteSpace(FgProfileRange.Address) Then
                     profileSelectionCheck = WindowsInputRanges.CaptureInputContext({FgProfileRange})
@@ -477,6 +479,17 @@ Public Class Ui4Cox
                     relatedSources:=If(profileSheet Is Nothing, Nothing, {profileSheet}),
                     selectedSheet:=Function() TryCast(pWorksheet, InteropExcel.Worksheet))
                 fittedWorkbook.BindSourceCheck(profileSelectionCheck)
+            Else
+                Dim optionsAtEntry = WorksheetReportSession.ControlOptions(Me, Array.Empty(Of Windows.Forms.Control)()).ToArray()
+                Dim profileAtEntry = FgProfileRange.Address
+                Dim maximumInput = WindowsWorksheetIo.Capture().Input.Maximum
+                fittedWorkbook.BeginDetachedWorkbook(Sub()
+                    If IsDisposed OrElse Not Nullable.Equals(maximumInput, AppGlobals.GetCurrentSettings().WorksheetInputCells) OrElse
+                       profileAtEntry <> FgProfileRange.Address OrElse
+                       Not optionsAtEntry.SequenceEqual(WorksheetReportSession.ControlOptions(Me, Array.Empty(Of Windows.Forms.Control)())) Then
+                        Throw New DocumentLifecycleException(DocumentInvalidationReason.SelectionChanged)
+                    End If
+                End Sub)
             End If
             Dim keys As New List(Of String) From {CStr(lbTime.Items(0)), CStr(lbCensoring.Items(0))}
             Dim id = -1, group = -1
@@ -525,7 +538,8 @@ Public Class Ui4Cox
             End If
             Dim columns = keys.Select(AddressOf FineGrayColumnNumber).ToArray()
             Dim input = WindowsWorksheetIo.Capture().Input
-            Dim captured = ReadFineGrayColumns(columns, 1, token, trainingCount, input)
+            Dim watchedSource = fittedWorkbook.HasSourceEvents
+            Dim captured = ReadFineGrayColumns(columns, 1, token, trainingCount, input, metadataVerification:=watchedSource)
             Dim source = captured.Data
             Dim training As New SpreadsheetRangeSetData With {.Ranges = source.Ranges.Take(trainingCount).ToList()}
             Dim comparison = If(comparisonIndex >= 0, New FineGrayComparisonColumn(source.Ranges(comparisonIndex), 0), Nothing)
@@ -579,7 +593,7 @@ Public Class Ui4Cox
                 End If
                 profiles = If(CompetingRiskWorksheets Is Nothing,
                     WindowsCompetingRiskWorkflow.Capture({FgProfileRange.ResolveInputRange()}, 0, token,
-                        allowEmpty:=True, runInput:=input),
+                        allowEmpty:=True, runInput:=input, metadataVerification:=watchedSource),
                     CompetingRiskWorksheets.ReadRanges({FgProfileRange}, 0, token))
                 If profiles.Data.Ranges.Count > 0 AndAlso profiles.Data.Ranges(0).RowCount >= 2 Then
                     prediction = CompetingRiskWorksheetWorkflow.Prediction(profiles.Data.Ranges(0), times)
@@ -602,41 +616,57 @@ Public Class Ui4Cox
                 profileAddress = FgProfileRange.Address AndAlso horizonText = FgHorizons.Text AndAlso
                 FgGrayTest.Checked = gray AndAlso FgObservedPlot.Checked = observed AndAlso FgPredictedPlot.Checked = predictedRequested AndAlso
                 Object.Equals(comparisonChoice, FgComparisonGroup.SelectedItem) AndAlso CDbl(FgConfidence.Value / 100D) = confidenceLevel
-            Using session = If(CompetingRiskWorksheets Is Nothing,
-                WindowsCompetingRiskWorkflow.OpenOutput(captured, profiles, 1, Nothing, Nothing, current),
-                CompetingRiskWorksheets.OpenOutput(captured, profiles, 1, Nothing, current))
-                TabControl1.Enabled = False
-                FgMessage.Text = inputWarning
-                lblProgress.Text = "Computing Fine–Gray results…"
-                Dim cached = If(fgFit IsNot Nothing AndAlso identity.SequenceEqual(fgTrainingKey, StringComparer.Ordinal) AndAlso
-                    WindowsCompetingRiskWorkflow.SameTraining(training, fgSource), fgFit, Nothing)
-                Dim progress As New FineGrayProgress(New Progress(Of Integer)(
-                    Sub(percent)
-                        If fgCancellation IsNot Nothing AndAlso fgCancellation.Token = token AndAlso Not IsDisposed Then
-                            ProgressBar1.Value = percent
-                        End If
-                    End Sub))
-                If cached Is Nothing Then
-                    cached = Await Task.Run(Function() WindowsCompetingRiskWorkflow.FitFineGray(training, options, token, progress), token)
-                End If
+            fittedWorkbook.BindSourceCheck(Sub()
+                captured.CheckCurrent(watchedSource)
+                profiles?.CheckCurrent(watchedSource)
+            End Sub)
+            Dim verifyFit As Action = Sub()
                 token.ThrowIfCancellationRequested()
-                session.EnsureCurrent()
-                If cached.Fit.Status = FineGrayFitStatus.Completed Then
-                    fgFit = cached
-                    fgTrainingKey = identity
-                    fgSource = training
-                End If
-                Dim completed = Await Task.Run(Function() FineGrayApplicationService.Project(cached, prediction, confidenceLevel,
-                    comparison, gray, observed, predicted, token, progress), token)
-                token.ThrowIfCancellationRequested()
-                session.EnsureCurrent()
-                If CompetingRiskWorksheets Is Nothing Then
-                    fittedWorkbook.CompleteCompetingRisk(captured, profiles, completed.Output, completed.Plots, inputWarning,
-                        Function() 1, Nothing, 1 - confidenceLevel)
-                End If
-                FgMessage.Text = session.Publish(completed.Output, completed.Plots, 1 - confidenceLevel, inputWarning)
-            End Using
+                If Not current() Then Throw New DocumentLifecycleException(DocumentInvalidationReason.SelectionChanged)
+                fittedWorkbook.EnsureCurrent()
+            End Sub
+            verifyFit()
+            TabControl1.Enabled = False
+            FgMessage.Text = inputWarning
+            lblProgress.Text = "Computing Fine–Gray results…"
+            Dim cached = If(fgFit IsNot Nothing AndAlso identity.SequenceEqual(fgTrainingKey, StringComparer.Ordinal) AndAlso
+                WindowsCompetingRiskWorkflow.SameTraining(training, fgSource), fgFit, Nothing)
+            Dim progress As New FineGrayProgress(New Progress(Of Integer)(
+                Sub(percent)
+                    If fgCancellation IsNot Nothing AndAlso fgCancellation.Token = token AndAlso Not IsDisposed Then
+                        ProgressBar1.Value = percent
+                    End If
+                End Sub))
+            If cached Is Nothing Then
+                cached = Await Task.Run(Function() WindowsCompetingRiskWorkflow.FitFineGray(training, options, token, progress), token)
+            End If
+            token.ThrowIfCancellationRequested()
+            verifyFit()
+            If cached.Fit.Status = FineGrayFitStatus.Completed Then
+                fgFit = cached
+                fgTrainingKey = identity
+                fgSource = training
+            End If
+            Dim completed = Await Task.Run(Function() FineGrayApplicationService.Project(cached, prediction, confidenceLevel,
+                comparison, gray, observed, predicted, token, progress), token)
+            token.ThrowIfCancellationRequested()
+            verifyFit()
+            If completed.Status <> AnalysisDocumentStatus.Succeeded Then
+                FgMessage.Text = completed.Output.Artifacts.OfType(Of OutputDiagnosticArtifact)().Single().Message
+                Return
+            End If
+            Dim comparisonName = If(comparisonIndex < 0, Nothing, VariableColumnsInfo(keys(comparisonIndex)).HeaderText)
+            Dim cohort = WindowsFineGrayWorkbook.Prepare(completed, comparison, comparisonName, verifyFit)
+            fittedWorkbook.CompleteFineGrayWorkbook(
+                Function(checkpoint)
+                    Dim host = If(CompetingRiskWorksheets Is Nothing,
+                        DeferredWorksheetWorkbook.NativeDetachedHost(Me), CompetingRiskWorksheets.OpenFineGrayWorkbook.Invoke())
+                    Return DeferredWorksheetWorkbook.PublishDetached(cohort, completed.Output, WindowsFineGrayWorkbook.ReportName,
+                        completed.Plots, 1 - confidenceLevel, inputWarning, checkpoint, host)
+                End Function)
+            FgMessage.Text = fittedWorkbook.PublishFineGrayWorkbook(AddressOf token.ThrowIfCancellationRequested)
         Catch ex As OperationCanceledException
+            fittedWorkbook.Dispose()
             FgMessage.Text = "Cancelled. No pending result was written."
         Catch ex As SpreadsheetInputValidationException
             FgMessage.Text = WindowsCompetingRiskWorkflow.ValidationMessage(ex.Report)

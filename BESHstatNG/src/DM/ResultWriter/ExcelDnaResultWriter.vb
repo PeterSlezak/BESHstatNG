@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 Imports BESHStatNG.Core
 
 Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
@@ -635,9 +635,24 @@ Friend NotInheritable Class WorksheetReportSheet
     End Function
 End Class
 
+Friend NotInheritable Class OwnedWorksheetDrawing
+    Friend ReadOnly NativeShape As Shape
+    Friend ReadOnly Place As Action(Of OutputRectangle)
+    Friend ReadOnly Discard As System.Action
+
+    Friend Sub New(nativeShape As Shape, place As Action(Of OutputRectangle), discard As System.Action)
+        Me.NativeShape = nativeShape
+        Me.Place = place
+        Me.Discard = discard
+    End Sub
+End Class
+
+Friend Delegate Sub RenderWorksheetDrawing(sheet As Worksheet, bounds As OutputRectangle, notice As String)
+Friend Delegate Function PrepareWorksheetDrawing(sheet As Worksheet, bounds As OutputRectangle) As OwnedWorksheetDrawing
+
 Friend NotInheritable Class NativeWorksheetDrawing
     Friend ReadOnly Name As String
-    Friend ReadOnly Render As Action(Of Worksheet, OutputRectangle, String)
+    Friend ReadOnly Render As RenderWorksheetDrawing
     Friend ReadOnly Rows As Integer
     Friend ReadOnly Columns As Integer
     Friend ReadOnly FixedPosition As System.Drawing.Rectangle?
@@ -645,13 +660,15 @@ Friend NotInheritable Class NativeWorksheetDrawing
     Friend ReadOnly PointSize As System.Drawing.SizeF?
     Friend ReadOnly BesideReport As Boolean
     Friend ReadOnly RowOffset As Integer?
+    Friend ReadOnly PrepareBeforeTables As PrepareWorksheetDrawing
 
-    Friend Sub New(name As String, render As Action(Of Worksheet, OutputRectangle, String),
+    Friend Sub New(name As String, render As RenderWorksheetDrawing,
                    Optional rows As Integer = 21, Optional columns As Integer = 11,
                    Optional fixedPosition As System.Drawing.Rectangle? = Nothing,
                    Optional unavailableReason As String = Nothing,
                    Optional pointSize As System.Drawing.SizeF? = Nothing,
-                   Optional besideReport As Boolean = False, Optional rowOffset As Integer? = Nothing)
+                   Optional besideReport As Boolean = False, Optional rowOffset As Integer? = Nothing,
+                   Optional prepareBeforeTables As PrepareWorksheetDrawing = Nothing)
         Me.Name = name
         Me.Render = render
         Me.Rows = rows
@@ -661,6 +678,7 @@ Friend NotInheritable Class NativeWorksheetDrawing
         Me.PointSize = pointSize
         Me.BesideReport = besideReport
         Me.RowOffset = rowOffset
+        Me.PrepareBeforeTables = prepareBeforeTables
     End Sub
 
     Friend Shared Function AtAnchor(name As String, width As Double, height As Double,
@@ -677,7 +695,7 @@ Friend NotInheritable Class NativeWorksheetDrawing
 End Class
 
 ''' <summary>Authorizes the value footprint of a complete, ordered new-workbook report.</summary>
-Friend NotInheritable Class DeferredWorksheetWorkbook
+Partial Friend NotInheritable Class DeferredWorksheetWorkbook
     Private ReadOnly sheets As New List(Of WorksheetReportSheet)
     Private ReadOnly charts As New List(Of Tuple(Of String, Action(Of Workbook)))
     Friend Property ActivateSheetName As String
@@ -745,7 +763,7 @@ Friend NotInheritable Class DeferredWorksheetWorkbook
         Dim requested As Long, retained As Long
         Dim firstOmission As String = Nothing
         Dim plans As New List(Of Tuple(Of WorksheetReportSheet, List(Of OutputBlockPlacement), OutputRectangle(), NativeWorksheetDrawing()))
-        Dim drawn As New List(Of String), omittedDrawings As New List(Of String)
+        Dim omittedDrawings As New List(Of String)
         Dim dependentNotice As String = Nothing
         For Each sheet In sheets
             Dim placements = PlanSheetValues(sheet, remaining, requested, retained, firstOmission)
@@ -784,14 +802,12 @@ Friend NotInheritable Class DeferredWorksheetWorkbook
                     omittedDrawings.Add(drawing.Name & " (outside the worksheet grid)")
                     Continue For
                 End If
-                drawn.Add(drawing.Name)
                 ready.Add(drawing)
                 areas.Add(area)
             Next
             If placements.Count > 0 OrElse areas.Count > 0 Then plans.Add(Tuple.Create(sheet, placements, areas.ToArray(), ready.ToArray()))
         Next
         If requested = 0 AndAlso plans.Count = 0 AndAlso charts.Count = 0 Then Return
-        drawn.AddRange(charts.Select(Function(chart) chart.Item1))
         Dim input = If(warningFromSource, WindowsWorksheetIo.InputDisclosure())
         Dim warning = If(firstOmission Is Nothing, Nothing,
             $"Output truncated. This report contains {retained} of {requested} cells and omits {requested - retained}. " &
@@ -799,10 +815,8 @@ Friend NotInheritable Class DeferredWorksheetWorkbook
         Dim omittedNotice = If(omittedDrawings.Count = 0, Nothing,
             "Drawings will be omitted because their worksheet or safe placement is unavailable: " & String.Join(", ", omittedDrawings) & ".")
         Dim disclosure = String.Join(Environment.NewLine, {input, warning, omittedNotice, dependentNotice}.Where(Function(line) Not String.IsNullOrWhiteSpace(line)))
-        Dim preview = $"Write {retained} cells to a new workbook?"
-        If drawn.Count > 0 Then preview &= Environment.NewLine & "Planned drawings: " & String.Join(", ", drawn) & "."
-        If disclosure.Length > 0 Then preview &= Environment.NewLine & disclosure
-        If System.Windows.Forms.MessageBox.Show(owner, preview, "Worksheet output", System.Windows.Forms.MessageBoxButtons.OKCancel,
+        Dim needsProjectionConsent = firstOmission IsNot Nothing OrElse omittedDrawings.Count > 0 OrElse dependentNotice IsNot Nothing
+        If needsProjectionConsent AndAlso System.Windows.Forms.MessageBox.Show(owner, disclosure, "Confirm worksheet output", System.Windows.Forms.MessageBoxButtons.OKCancel,
                 System.Windows.Forms.MessageBoxIcon.Warning) <> System.Windows.Forms.DialogResult.OK Then Return
         verify()
         If Not Nullable.Equals(maximum, AppGlobals.GetCurrentSettings().WorksheetOutputCells) OrElse

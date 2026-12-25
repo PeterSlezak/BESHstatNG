@@ -129,6 +129,54 @@ Public Class MannWhitneyChartAdapterTests
             Assert.IsTrue(found,methodName)
         Next
     End Sub
+    <DataTestMethod>
+    <DataRow(False)> <DataRow(True)>
+    Public Sub NativeSampleTransportRetainsMoreThanFiveThousandObservationsPerGroup(wholeColumns As Boolean)
+        Dim original = If(wholeColumns, {"'Data'!B:B", "'Data'!C:C"}, {"'Data'!B1:B5002", "'Data'!C1:C5002"})
+        Dim selected = WindowsInputRanges.BoundColumns(original, Function(address) 5002)
+        Dim refs = selected.Select(Function(address) SpreadsheetRangeReference.FromAddress(address, "Data", "Book")).ToArray()
+        Dim unrestricted = New WorksheetColumnReadPlan(refs, Long.MaxValue, independent:=True)
+        Dim limited = New WorksheetColumnReadPlan(refs, 10001, independent:=True)
+        CollectionAssert.AreEqual({5002, 5002}, unrestricted.RoleRows.ToArray())
+        CollectionAssert.AreEqual({5001, 5000}, limited.RoleRows.ToArray())
+        Assert.IsNull(ExcelDnaDataImporter.DescribeIndependentInput(unrestricted, Long.MaxValue, original))
+        Dim warning = ExcelDnaDataImporter.DescribeIndependentInput(limited, 10001, original)
+        StringAssert.Contains(warning, "10001 of 10004")
+        StringAssert.Contains(warning, "5001, 5000")
+        For Each plan In {unrestricted, limited}
+            Dim imported As New List(Of DataObj)
+            For index = 0 To refs.Length - 1
+                Dim role = index
+                Dim span = plan.Transfers.Single(Function(part) part.Column = refs(role).StartColumn)
+                Dim address = SpreadsheetRangeAddress.ColumnLetters(span.Column) & "1:" &
+                    SpreadsheetRangeAddress.ColumnLetters(span.Column) & span.Rows
+                Dim payload(span.Rows - 1, 0) As Object
+                payload(0, 0) = If(role = 0, "Control", "Treatment")
+                For row = 1 To span.Rows - 1
+                    payload(row, 0) = CDbl(row + role * 10000)
+                Next
+                Dim selection As New SpreadsheetRangeSelection
+                selection.Ranges.Add(SpreadsheetRangeReference.FromAddress(address, "Data", "Book"))
+                Dim table = ExcelDnaDataImporter.ImportPhysicalSelection(original(role), {address},
+                    Function(addresses) ExcelDnaSharedApplicationAdapter.SnapshotSelection(selection,
+                        Function(reference) ExcelDnaSharedApplicationAdapter.SnapshotValues(reference, payload, Nothing,
+                            Nothing, SpreadsheetDateSystem.Excel1900), InputSizeLimits.NativeWorksheet))
+                Dim sample As New DataObj
+                sample.LoadCoreDataTable(table, cloneTable:=False)
+                imported.Add(sample)
+            Next
+            Dim message As String = ""
+            Dim groups = WindowsUnivariateInputAdapter.SelectColumns(imported, message)
+            Assert.IsNotNull(groups, message)
+            CollectionAssert.AreEqual({"Control", "Treatment"}, groups.varNames)
+            For index = 0 To 1
+                Dim offset = index * 10000
+                CollectionAssert.AreEqual(Enumerable.Range(1, plan.RoleRows(index) - 1).
+                    Select(Function(row) CDbl(row + offset)).ToArray(), groups.X(index))
+            Next
+        Next
+    End Sub
+
     <TestMethod>
     Public Sub SeparateNativeColumnsKeepTheirSheetContextAndSparseValuesPastThePortableQuota()
         Using form As New UibyID(HelpTopic.MannWhitneyTest)
@@ -411,9 +459,10 @@ Public Class MannWhitneyChartAdapterTests
         Assert.IsTrue(CallsMethod(GetType(MannWhitneyApplicationService).GetMethod("PrepareCompatibilityInput",flags),"BESHStatNG.Excel.Common.MannWhitneyApplicationService","Prepare"))
         Assert.IsTrue(CallsMethod(GetType(MannWhitneyApplicationService).GetMethod("Prepare",flags),"BESHStatNG.Core.CategoricalHistogramCore","Compute"))
         Assert.IsFalse(CallsMethod(GetType(WindowsMannWhitneyChart).GetMethod("Prepare",flags),"BESHStatNG.Core.nonparametric.MannWhitney","Compute"))
-        For Each route In {"RenderMannWhitneyHistogram","RunCategoricalHistogram"}
-            Assert.IsTrue(CallsMethod(GetType(UibyID).GetMethod(route,flags),"BESHStatNG.CategoricalHistogramExcel","AddChart"),route)
-        Next
+        Assert.IsTrue(CallsMethod(GetType(UibyID).GetMethod("PrepareMannWhitneyHistogram", flags),
+            "BESHStatNG.CategoricalHistogramExcel", "AddOwnedChart"))
+        Assert.IsTrue(CallsMethod(GetType(UibyID).GetMethod("RunCategoricalHistogram", flags),
+            "BESHStatNG.CategoricalHistogramExcel", "AddChart"))
     End Sub
     <TestMethod>
     Public Sub OwnerChartFirstSequenceRejectsReportFirstOrder()

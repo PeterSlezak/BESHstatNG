@@ -177,10 +177,12 @@ Public Class MixedModelObservationAdapterTests
             "WriteMMRMResults(mmrmGuiData, result, workflow, inputOperation, limits, workflow.Decision)"))
         Dim publisher = IO.File.ReadAllText(Path.Combine(RegressionWorkflowFixture.Root(), "BESHstatNG", "src", "DM", "ResultWriter", "ExcelDnaResultWriter.vb"))
         Dim compound = publisher.Substring(publisher.IndexOf("Class DeferredWorksheetWorkbook", StringComparison.Ordinal))
-        Dim preview = compound.IndexOf("MessageBox.Show(owner, preview", StringComparison.Ordinal)
+        Dim decision = compound.IndexOf("Dim needsProjectionConsent = firstOmission IsNot Nothing OrElse omittedDrawings.Count > 0 OrElse dependentNotice IsNot Nothing", StringComparison.Ordinal)
+        Dim preview = compound.IndexOf("If needsProjectionConsent AndAlso System.Windows.Forms.MessageBox.Show(owner, disclosure", StringComparison.Ordinal)
+        Assert.IsTrue(decision >= 0 AndAlso preview > decision, "Complete reports need no routine preview.")
         Dim verify = compound.IndexOf("verify()", preview, StringComparison.Ordinal)
         Dim create = compound.IndexOf("app.Workbooks.Add(", StringComparison.Ordinal)
-        Assert.IsTrue(preview >= 0 AndAlso preview < verify AndAlso verify < create)
+        Assert.IsTrue(preview < verify AndAlso verify < create, "Obtain any required consent before revalidation and workbook creation.")
         ' This source/callsite guard supplements actual managed preparation above;
         ' it is not an observed private COM writer or native workbook execution.
     End Sub

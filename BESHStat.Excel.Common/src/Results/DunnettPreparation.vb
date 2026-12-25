@@ -89,12 +89,29 @@ Imports BESHStatNG.Core.parametric
             Me.Result = result
             If plot Then Scene = DunnettPlotScene.Build(result)
             Dim output = BuildTables(result)
-            If plot Then output(0).AddFootnote("Dunnett simultaneous CI plot: " & If(Scene.Available,"available (portable scene; native Excel validation NOT_RUN)",Scene.Diagnostic))
+            If plot Then
+                Dim availability = If(Scene.Available, "chart data prepared. Display depends on the supported output options and available space.",
+                    If(result.Available, Scene.Diagnostic, "unavailable because the full set of comparisons could not be calculated."))
+                output(0).AddFootnote("Dunnett simultaneous CI plot: " & availability)
+            End If
             Tables = Array.AsReadOnly(output.Select(Function(t, i) New AnovaReportTable(i, t)).ToArray())
         End Sub
         Public ReadOnly Property Result As DunnettResult
         Public ReadOnly Property Scene As DunnettPlotScene
         Public ReadOnly Property Tables As IReadOnlyList(Of AnovaReportTable)
+        Private Shared Function ReportDiagnostic(result As DunnettResult) As String
+            If result.Available Then Return ""
+            If result.Diagnostic.StartsWith("DUNNETT_PROBABILITY:", StringComparison.Ordinal) OrElse
+                result.Diagnostic.StartsWith("DUNNETT_TAIL_UNDERFLOW:", StringComparison.Ordinal) Then
+                Return "An adjusted p-value could not be calculated accurately for the full set of comparisons."
+            End If
+            If result.Diagnostic.StartsWith("DUNNETT_WORK_LIMIT:", StringComparison.Ordinal) OrElse
+                result.Diagnostic.StartsWith("DUNNETT_CRITICAL:", StringComparison.Ordinal) Then
+                Return "The simultaneous comparisons could not be completed to the required accuracy."
+            End If
+            Return result.Diagnostic
+        End Function
+
         Friend Shared Function Display(group As DunnettGroup) As String
             Return If(group.Label, "") & " [" & group.Id & "]"
         End Function
@@ -105,8 +122,10 @@ Imports BESHStatNG.Core.parametric
                 {"Method", result.Method}, {"Control", Display(result.Control)}, {"Control n", result.Control.Count}, {"Control mean", result.Control.Mean},
                 {"Family size", result.Groups.Count - 1}, {"Alpha", result.Alpha}, {"Simultaneous confidence", 1 - result.Alpha},
                 {"Pooled error df", result.DegreesOfFreedom}, {"Pooled MSE", result.MeanSquareError},
-                {"Common critical d", result.Critical}, {"Critical bracket lower", result.CriticalLower}, {"Critical bracket upper", result.CriticalUpper},
-                {"Availability", If(result.Available, "Available", "Unavailable")}, {"Diagnostic", result.Diagnostic},
+                {"Common critical d", If(result.Available, CObj(result.Critical), Nothing)},
+                {"Critical bracket lower", If(result.Available, CObj(result.CriticalLower), Nothing)},
+                {"Critical bracket upper", If(result.Available, CObj(result.CriticalUpper), Nothing)},
+                {"Availability", If(result.Available, "Available", "Unavailable")}, {"Diagnostic", ReportDiagnostic(result)},
                 {"Decision", "Strict |t| > unrounded d; equality does not reject"}})
             summary.AddFootnote("Independent normal errors; common positive variance; prespecified control; all admitted non-control groups; no omnibus F rejection prerequisite.")
             output.Add(summary)

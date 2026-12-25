@@ -54,7 +54,15 @@ Public Class DunnettPlotTests
                     If TypeOf value Is Double Then
                         Assert.AreEqual(CStr(cell.Attribute("ieee_hex")),BitConverter.DoubleToInt64Bits(CDbl(value)).ToString("X16",CultureInfo.InvariantCulture))
                     Else
-                        Assert.AreEqual(CStr(cell.Attribute("value")),Convert.ToString(value,CultureInfo.InvariantCulture))
+                        Dim original = CStr(cell.Attribute("value"))
+                        If original.StartsWith("Dunnett simultaneous CI plot:", StringComparison.Ordinal) Then
+                            Dim note = CStr(value)
+                            StringAssert.Contains(note, "chart data prepared")
+                            StringAssert.Contains(note, "Display depends on the supported output options and available space.")
+                            Assert.IsFalse(note.Contains("NOT_RUN") OrElse note.Contains("portable scene"))
+                        Else
+                            Assert.AreEqual(original, Convert.ToString(value,CultureInfo.InvariantCulture))
+                        End If
                     End If
                 End If
             Next

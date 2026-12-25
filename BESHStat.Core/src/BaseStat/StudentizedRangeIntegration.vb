@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 Option Strict On
 
 Imports System
@@ -109,14 +109,15 @@ Namespace distributions
             Friend DensityPrecisionFactor As Double
             Friend NormalRangeDensities As Dictionary(Of Double, Probability)
             Friend ErrorCoefficients As Global.BESHStatNG.Core.distributions.ErrorFunctionCoefficientWorkspace
+            Friend ReuseQuadratureStorage As Boolean
             Friend ReadOnly RuleValuesPool As New Stack(Of Double())()
             Friend ReadOnly QuadraturePool As New Stack(Of QuadratureWorkspace)()
             Friend Function RentRuleValues() As Double()
-                If StrictWorkLimit AndAlso RuleValuesPool.Count > 0 Then Return RuleValuesPool.Pop()
+                If (StrictWorkLimit OrElse ReuseQuadratureStorage) AndAlso RuleValuesPool.Count > 0 Then Return RuleValuesPool.Pop()
                 Return New Double(13) {}
             End Function
             Friend Sub ReturnRuleValues(values As Double())
-                If StrictWorkLimit Then RuleValuesPool.Push(values)
+                If StrictWorkLimit OrElse ReuseQuadratureStorage Then RuleValuesPool.Push(values)
             End Sub
 
             Friend Sub UseCoarsePrecision()
@@ -154,6 +155,13 @@ Namespace distributions
             Friend ReadOnly Mesh As New List(Of Double)()
             Friend ReadOnly Intervals As New List(Of Interval)()
         End Class
+        Friend NotInheritable Class RepeatedMeasuresWorkspace
+            Friend ReadOnly Scratch As New Context With {
+                .ReuseQuadratureStorage = True,
+                .ErrorCoefficients = New Global.BESHStatNG.Core.distributions.ErrorFunctionCoefficientWorkspace()
+            }
+        End Class
+
         Friend NotInheritable Class GamesHowellWorkspace
             Friend ReadOnly Scratch As New Context()
 
@@ -202,7 +210,7 @@ Namespace distributions
             If Double.IsPositiveInfinity(value) Then Return Double.NegativeInfinity
             If value < 0.0 Then Return LogOneMinusExponential(LogNormalUpperTail(-value, context))
             If value <= 8.0 Then
-                If context.StrictWorkLimit Then
+                If context.StrictWorkLimit OrElse context.ErrorCoefficients IsNot Nothing Then
                     If context.ErrorCoefficients Is Nothing Then context.ErrorCoefficients = New Global.BESHStatNG.Core.distributions.ErrorFunctionCoefficientWorkspace()
                     Return Math.Log(Distributions.ErfcWithCoefficientWorkspace(value / Math.Sqrt(2.0), context.ErrorCoefficients)) - LogTwo
                 End If
@@ -234,9 +242,13 @@ Namespace distributions
 
         Private Shared Function LogNormalInterval(left As Double, logWidth As Double,
                                                    groups As Double, context As Context) As Double
-            Dim width As Double = Math.Exp(logWidth)
+            Return LogNormalInterval(left, logWidth, Math.Exp(logWidth), 0.5 * Math.Log(groups), context)
+        End Function
+
+        Private Shared Function LogNormalInterval(left As Double, logWidth As Double, width As Double,
+                                                   halfLogGroups As Double, context As Context) As Double
             Dim midpoint As Double = left + width / 2.0
-            Dim criterion As Double = logWidth + Math.Log(1.0 + Math.Abs(midpoint)) + 0.5 * Math.Log(groups)
+            Dim criterion As Double = logWidth + Math.Log(1.0 + Math.Abs(midpoint)) + halfLogGroups
             If criterion <= Math.Log(0.01) Then
                 Dim square As Double = width * width, midpointSquare As Double = midpoint * midpoint
                 Dim correction As Double = (midpointSquare - 1.0) * square / 24.0 +
@@ -297,7 +309,7 @@ Namespace distributions
                                            splits As List(Of Double), relativeBudget As Double,
                                            context As Context, Optional initialPanelSpan As Double = 0.0R) As Quadrature
             Dim workspace As QuadratureWorkspace = Nothing
-            If context.StrictWorkLimit Then
+            If context.StrictWorkLimit OrElse context.ReuseQuadratureStorage Then
                 workspace = If(context.QuadraturePool.Count > 0, context.QuadraturePool.Pop(), New QuadratureWorkspace())
             End If
             Try
@@ -470,25 +482,27 @@ Namespace distributions
                 Return New Probability(Double.NaN, 0.0, False)
             End If
             endpoint = Math.Ceiling(endpoint)
+            Dim logGroups As Double = Math.Log(groups), logPower As Double = Math.Log(power)
+            Dim halfLogGroups As Double = 0.5 * logGroups
             Dim integrand As Func(Of Double, Sample) =
                 Function(value As Double) As Sample
                     context.Tick()
                     If Not context.Success Then Return New Sample(Double.NaN)
                     Dim node As NormalNode = GetNormalNode(value, context)
-                    Dim logIntegrand As Double = node.LogDensity + Math.Log(groups)
+                    Dim logIntegrand As Double = node.LogDensity + logGroups
                     If upperTail Then
                         Dim ratio As Double = LogNormalUpperTail(value + width, context) - node.LogUpperTail
                         If ratio > 0.0 Then ratio = 0.0
                         Dim logConditional As Double
-                        If Math.Log(power) + ratio < -30.0 Then
+                        If logPower + ratio < -30.0 Then
                             ' Relative omitted correction <= power*exp(ratio)/2 <5e-14.
-                            logConditional = Math.Log(power) + ratio
+                            logConditional = logPower + ratio
                         Else
                             logConditional = Math.Log(-ExponentialMinusOne(power * LogOneMinusExponential(ratio)))
                         End If
                         logIntegrand += power * node.LogUpperTail + logConditional
                     Else
-                        logIntegrand += power * LogNormalInterval(value, logWidth, groups, context)
+                        logIntegrand += power * LogNormalInterval(value, logWidth, width, halfLogGroups, context)
                     End If
                     Dim sampleValue As Double = Math.Exp(logIntegrand - logScale)
                     Return New Sample(sampleValue, 0.0000000000002 * sampleValue)
@@ -502,6 +516,7 @@ Namespace distributions
                 8.0 * MachineEpsilon * (1.0 + Math.Abs(logProbability))
             Return New Probability(logProbability, errorEstimate)
         End Function
+
 
         Private Shared Function LogScaleDensity(value As Double, degreesOfFreedom As Double) As Double
             Dim h As Double = value / Math.Sqrt(degreesOfFreedom), shape As Double = degreesOfFreedom / 2.0
@@ -714,6 +729,9 @@ Namespace distributions
             Dim lowerBound As Double = MixtureLowerBound(logQ, degreesOfFreedom, groups, upperTail)
             Dim logTailBudget As Double = lowerBound + Math.Log(TruncationRelativeBudget * context.PrecisionFactor)
             Dim rootDf As Double = Math.Sqrt(degreesOfFreedom), left As Double = -1.0, right As Double = 1.0
+            Dim gammaShape As Double = degreesOfFreedom / 2.0
+            Dim gammaPrefactor As Double = Global.BESHStatNG.Core.StatisticalSpecialFunctions.GammaLogPrefactor(gammaShape, gammaShape)
+            Dim scaleDensityConstant As Double = LogTwo - 0.5 * Math.Log(degreesOfFreedom) + gammaPrefactor
             Dim chernoff As Func(Of Double, Double) =
                 Function(value As Double) UpperLogBound(-(degreesOfFreedom / 2.0) * ExponentialMinusOneMinusLinear(2.0 * value / rootDf))
             Dim leftTailBound As Func(Of Double, Double) =
@@ -721,7 +739,7 @@ Namespace distributions
                     Dim bound As Double = chernoff(value)
                     If Not upperTail Then
                         Dim shape As Double = degreesOfFreedom / 2.0, power As Double = groups - 1.0
-                        Dim alternative As Double = LogTwo + Global.BESHStatNG.Core.StatisticalSpecialFunctions.GammaLogPrefactor(shape, shape) +
+                        Dim alternative As Double = LogTwo + gammaPrefactor +
                             shape + Math.Log(groups) + power * (logQ - 0.5 * LogTwoPi) +
                             (degreesOfFreedom + power) * value / rootDf - Math.Log(degreesOfFreedom + power)
                         If Not Double.IsNaN(alternative) Then bound = Math.Min(bound, UpperLogBound(alternative))
@@ -746,7 +764,8 @@ Namespace distributions
                 Function(value As Double) As Sample
                     context.Tick()
                     If Not context.Success Then Return New Sample(Double.NaN)
-                    Dim logDensity As Double = LogScaleDensity(value, degreesOfFreedom)
+                    Dim logDensity As Double = scaleDensityConstant -
+                        gammaShape * ExponentialMinusOneMinusLinear(2.0 * (value / rootDf))
                     Dim logWidth As Double = logQ + value / rootDf
                     Dim upperBound As Double = If(upperTail, NormalSurvivalUpperBound(logWidth, groups), NormalCdfUpperBound(logWidth, groups))
                     If logDensity + upperBound - logScale < logPointBudget Then
@@ -787,6 +806,19 @@ Namespace distributions
         Friend Shared Function EvaluateProbability(q As Double, degreesOfFreedom As Double,
                                                     groups As Double, upperTail As Boolean) As Result
             Return EvaluateProbabilityCore(q, degreesOfFreedom, groups, upperTail, New Context(), FinalRelativeBudget)
+        End Function
+
+        Friend Shared Function EvaluateRepeatedMeasuresTail(q As Double, degreesOfFreedom As Double,
+                                                             groups As Double, workspace As RepeatedMeasuresWorkspace) As Result
+            Dim context = workspace.Scratch
+            context.Evaluations = 0
+            context.Success = True
+            context.NormalCdfValues.Clear()
+            context.NormalSurvivalValues.Clear()
+            ' The retained standard normal nodes do not depend on q, df, or group count.
+            Dim result = EvaluateProbabilityCore(q, degreesOfFreedom, groups, True, context, FinalRelativeBudget)
+            If result.Converged Then Return result
+            Return EvaluateProbability(q, degreesOfFreedom, groups, True)
         End Function
 
         ' GH precision/work policy; explicit/reference and legacy callers retain their old route.
@@ -860,9 +892,12 @@ Namespace distributions
         End Function
 
         Friend Shared Function EvaluateCriticalValue(alpha As Double, degreesOfFreedom As Double,
-                                                      groups As Double) As Result
+                                                      groups As Double,
+                                                      Optional reuseStorage As Boolean = False) As Result
             CheckCancellation()
-            Dim context As New Context()
+            ' Each solve owns its precision phase, cached nodes and work budget.
+            ' Tail workspaces never receive the root solver's probability caches.
+            Dim context = If(reuseStorage, New RepeatedMeasuresWorkspace().Scratch, New Context())
             context.UseCoarsePrecision()
             Dim upperTail As Boolean = alpha <= 0.5
             Dim target As Double = If(upperTail, alpha, 1.0 - alpha), logTarget As Double = Math.Log(target)

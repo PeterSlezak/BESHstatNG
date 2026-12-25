@@ -250,6 +250,8 @@ Namespace regression
             Return Math.Exp(theta)
         End Function
 
+        Friend Const DefaultCorrelationLimit As Double = 0.995R
+
         ''' <summary>
         ''' Maps an unconstrained optimizer parameter to a correlation parameter using
         ''' the hyperbolic tangent transform.
@@ -259,7 +261,7 @@ Namespace regression
         ''' cause repeated Cholesky failures during likelihood optimization.
         ''' </remarks>
         Protected Function CorrelationFromTheta(theta As Double,
-                                                Optional absLimit As Double = 0.995) As Double
+                                                Optional absLimit As Double = DefaultCorrelationLimit) As Double
             Dim rho As Double = Math.Tanh(theta)
             If rho > absLimit Then rho = absLimit
             If rho < -absLimit Then rho = -absLimit

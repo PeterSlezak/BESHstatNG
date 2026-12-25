@@ -130,14 +130,32 @@ Public NotInheritable Class SurvivalWorkflowFixture
     ' Preserve immutable observational bytes while asserting only independently proved
     ' termination/guard successors. Every other original typed clause and budget remains.
     Public Shared Sub AssertHistoricalCapture(expected() As String, actual() As String, key As String)
+        If key = "Cox|Breslow|emptystratum" Then
+            ' IF2 v1. The original observation ended before report construction. The
+            ' successor evaluates all fitted tables, pooled-time PH scores and keyed
+            ' residual projections from the informative stratum and the full cohort.
+            CollectionAssert.AreEqual(New String() {"04A13-Core-NOT_GOLDEN", key,
+                "CORE_FAILURE|System.ArgumentOutOfRangeException"}, expected)
+            Dim path = IO.Path.Combine(RegressionWorkflowFixture.Root(), "BESHStat.Excel.Common.Tests", "TestData", "CoxPh", "cox-breslow-empty-stratum-v1.txt")
+            Dim reference = File.ReadAllLines(path)
+            LinearBinomialRegressionFixture.AssertCapture(reference, actual, key & " estimable stratum v1")
+            Return
+        End If
+        If key = "KM|Logrank|events" Then
+            AssertAllEventKmSuccessorV1(expected, actual, key)
+            Return
+        End If
         If key = "KM|Logrank|single" OrElse key = "KM|Logrank|mixed" Then
             AssertPostEventCensorSuccessor(expected, actual, key)
             Return
         End If
         If key.StartsWith("Cox|", StringComparison.Ordinal) Then
             CheckPhSuccessor(expected, actual, key)
+            If key.StartsWith("Cox|Efron|", StringComparison.Ordinal) Then
+                expected = EfronResidualSuccessorV1(expected, actual, key)
+            End If
         End If
-        If key <> "Cox|Breslow|limit" AndAlso key <> "Cox|Exact|limit" AndAlso key <> "Cox|Breslow|noevents" Then
+        If key <> "Cox|Breslow|limit" AndAlso key <> "Cox|Efron|limit" AndAlso key <> "Cox|Exact|limit" AndAlso key <> "Cox|Breslow|noevents" Then
             LinearBinomialRegressionFixture.AssertCapture(expected, actual, key)
             Return
         End If
@@ -179,9 +197,122 @@ Public NotInheritable Class SurvivalWorkflowFixture
             Assert.AreEqual(EncodedHistoricalText("Iteration 1"), currentIteration.Cell(0, 1), "The only actual coefficient column is the first accepted step.")
             successor(oldIteration.FirstCell) = "NULL"
             successor(oldIteration.FirstCell + 1) = EncodedHistoricalText("Iteration 1")
+            If key = "Cox|Efron|limit" Then
+                Assert.AreEqual(EncodedHistoricalText("Converged?"), currentInfo.Cell(countRow + 1, 0))
+                Assert.AreEqual("Boolean:RmFsc2U=", currentInfo.Cell(countRow + 1, 1))
+                Assert.AreEqual(0.3128913116754425R, PhNumber(currentIteration.Cell(1, 1)), 1.0E-12R)
+                Assert.AreEqual(0.0052967129146058R, PhNumber(currentIteration.Cell(2, 1)), 1.0E-12R)
+            End If
         End If
         LinearBinomialRegressionFixture.AssertCapture(successor, actual, key)
     End Sub
+
+    ' The reviewed all-event fit retains the old report and completes its formerly missing plot.
+    ' With no censoring the KM Kaplan–Meier product telescopes at each ordered death.
+    Private Shared Sub AssertAllEventKmSuccessorV1(expected() As String, actual() As String, key As String)
+        Assert.AreEqual("CORE_FAILURE|System.InvalidOperationException", expected.Last())
+        Dim eventTimes = Enumerable.Range(0, 24).Select(Function(i) CDbl(1 + i * 7 Mod 11)).OrderBy(Function(t) t).ToArray()
+        Dim records = SurvivalWorkflowFixture.Records(key)
+        Assert.IsTrue(records.All(Function(record) record.Censorship = 1 AndAlso record.strGroup = "0"))
+        Dim times(47), survival(47, 0), lower(47, 0), upper(47, 0) As Double
+        Const z As Double = 1.959963984540054R
+        For slot As Integer = 0 To 47
+            times(slot) = eventTimes(slot \ 2)
+            Dim deaths As Integer = (slot + 1) \ 2
+            Dim remaining As Integer = eventTimes.Length - deaths
+            Dim probability As Double = remaining / CDbl(eventTimes.Length)
+            survival(slot, 0) = probability
+            If deaths = 0 OrElse remaining = 0 Then
+                lower(slot, 0) = probability
+                upper(slot, 0) = probability
+            Else
+                Dim greenwood As Double = Math.Sqrt(deaths / (CDbl(eventTimes.Length) * remaining))
+                Dim width As Double = z * greenwood / -Math.Log(probability)
+                lower(slot, 0) = probability ^ Math.Exp(width)
+                upper(slot, 0) = probability ^ Math.Exp(-width)
+            End If
+        Next
+        Dim successor As New List(Of String)(expected.Take(expected.Length - 1))
+        AddArray(successor, New String() {"0"})
+        AddArray(successor, New Double() {11.0R})
+        AddArray(successor, New Integer() {0})
+        AddArray(successor, times)
+        AddArray(successor, survival)
+        AddArray(successor, lower)
+        AddArray(successor, upper)
+        ' A rectangular transport placeholder is present. The zero censor count means no plotted markers.
+        AddArray(successor, New Double(,) {{0.0R}})
+        AddArray(successor, New Double(,) {{0.0R}})
+        Dim tables = ReadHistoricalTables(actual)
+        Assert.AreEqual(2, tables.Count, "A single cohort has no between-group log-rank report.")
+        Dim median = tables(0)
+        Assert.AreEqual(EncodedHistoricalText("Median Survival Time"), median.Cell(0, 0))
+        Assert.AreEqual(6.0R, PhNumber(median.Cell(2, 1)))
+        Dim curve = tables(1), atRisk As Integer = eventTimes.Length
+        For Each stepGroup In eventTimes.GroupBy(Function(t) t)
+            Dim reportRow As Integer = CInt(stepGroup.Key) + 1
+            Assert.AreEqual(stepGroup.Key, PhNumber(curve.Cell(reportRow, 0)))
+            Assert.AreEqual("Int32:" & Convert.ToBase64String(Encoding.UTF8.GetBytes(atRisk.ToString(CultureInfo.InvariantCulture))), curve.Cell(reportRow, 2))
+            atRisk -= stepGroup.Count()
+            Assert.AreEqual(atRisk / CDbl(eventTimes.Length), PhNumber(curve.Cell(reportRow, 3)), 1.0E-12R)
+        Next
+        LinearBinomialRegressionFixture.AssertCapture(successor.ToArray(), actual, key & " all-event plot v1")
+    End Sub
+
+    ' The reference is calculated from independent fractional risk sets. Preserve each unmodified
+    ' report, baseline and residual clause under the original comparator and original tolerance.
+    Private Shared Function EfronResidualSuccessorV1(expected() As String, actual() As String, key As String) As String()
+        Assert.AreEqual(expected.Length, actual.Length, key)
+        Dim scenario = key.Split("|"c)(2)
+        Dim file = Path.Combine(RegressionWorkflowFixture.Root(), "BESHStat.Excel.Common.Tests", "TestData", "CoxPh", "cox-efron-successor-v1.csv")
+        Dim reference = IO.File.ReadAllLines(file).Skip(1).Select(Function(line) line.Split(","c)).
+            Where(Function(fields) fields(0) = scenario).
+            ToDictionary(Function(fields) fields(1) & "|" & fields(2) & "|" & fields(3), Function(fields) fields(4), StringComparer.Ordinal)
+        Dim successor = DirectCast(expected.Clone(), String())
+        Dim roles = {"Score Residuals", "Martingale Residuals", "Deviance Residuals", "Likelihood Displacement",
+                     "Schoenfeld Residuals", "Scaled Schoenfeld Residuals", "Scaled Score Residuals (delta-betas)",
+                     "Standardized (delta-betas) Residuals"}
+        Dim rowIds = Records(key).Select(Function(record) record.Index).ToArray()
+        For Each role In roles
+            Dim title = Enumerable.Range(0, expected.Length).Single(Function(i) expected(i) = EncodedHistoricalText(role))
+            Dim keyed As Boolean = role = "Score Residuals"
+            Dim width As Integer = If(keyed, 3, If(role = "Martingale Residuals" OrElse role = "Deviance Residuals" OrElse role = "Likelihood Displacement", 1, 2))
+            Dim first = title - If(width = 1, 1, 0)
+            Assert.AreEqual("RESIDUAL", expected(first - 2))
+            Assert.AreEqual((rowIds.Length + 2).ToString(CultureInfo.InvariantCulture) & " " & width.ToString(CultureInfo.InvariantCulture), expected(first - 1))
+            Assert.AreEqual(expected(first - 1), actual(first - 1))
+            For row As Integer = 0 To rowIds.Length - 1
+                Dim cell = first + (row + 2) * width
+                Dim rowKey = rowIds(row).ToString(CultureInfo.InvariantCulture)
+                If keyed Then
+                    Assert.AreEqual("Int32:" & Convert.ToBase64String(Encoding.UTF8.GetBytes(rowKey)), actual(cell))
+                End If
+                For column As Integer = 0 To width - 1 - If(keyed, 1, 0)
+                    Dim value = reference(role & "|" & rowKey & "|" & column.ToString(CultureInfo.InvariantCulture))
+                    Dim position = cell + column + If(keyed, 1, 0)
+                    Dim token = If(value.Length = 0, EncodedHistoricalText(""), "D:" & value)
+                    LinearBinomialRegressionFixture.AssertCapture({token}, {actual(position)}, key & " " & role & " source row " & rowKey)
+                    If role <> "Martingale Residuals" AndAlso role <> "Deviance Residuals" Then successor(position) = token
+                Next
+            Next
+        Next
+        If scenario = "robust" Then
+            Dim tables = ReadHistoricalTables(expected)
+            Dim coefficients = RequireSingleHistoricalTable(tables, Function(t) t.ColumnCount = 8 AndAlso t.Cell(0, 0) = EncodedHistoricalText("Variable"), "Cox coefficient table")
+            Dim covariance = RequireSingleHistoricalTable(tables, Function(t) t.ColumnCount = 3 AndAlso t.Cell(0, 1) = EncodedHistoricalText("Covariance matrix of parameters"), "Cox covariance table")
+            For row As Integer = 0 To 1
+                For Each column As Integer In {2, 3, 4, 6, 7}
+                    successor(coefficients.FirstCell + (row + 1) * coefficients.ColumnCount + column) = "D:" &
+                        reference("Robust coefficients|" & row.ToString(CultureInfo.InvariantCulture) & "|" & column.ToString(CultureInfo.InvariantCulture))
+                Next
+                For column As Integer = 0 To 1
+                    successor(covariance.FirstCell + (row + 2) * covariance.ColumnCount + column + 1) = "D:" &
+                        reference("Robust covariance|" & row.ToString(CultureInfo.InvariantCulture) & "|" & column.ToString(CultureInfo.InvariantCulture))
+                Next
+            Next
+        End If
+        Return successor
+    End Function
 
     ' The captured residuals, fit and report cells still use the original comparator.
     ' Only the authenticated PH table bounds are replaced by the independent successor.
@@ -340,6 +471,30 @@ End Class
 
 <TestClass>
 Public Class SurvivalWorkflowBaselines
+    <TestMethod>
+    Public Sub BreslowEventEmptyStratumHonoursPhOffAndDetectsProtectedChanges()
+        Const key As String = "Cox|Breslow|emptystratum"
+        Dim fromArchive = IO.Path.Combine(RegressionWorkflowFixture.Root(), "evidence", "04A13", "baselines", SurvivalWorkflowFixture.FileName(key, ""))
+        Dim old = File.ReadAllLines(fromArchive)
+        Dim fit = SurvivalWorkflowFixture.Cox(key, SurvivalWorkflowFixture.Records(key))
+        fit.Fit(TieMethod.Breslow)
+        Dim capture = SurvivalWorkflowFixture.Snapshot(key, coxModel:=fit)
+        SurvivalWorkflowFixture.AssertHistoricalCapture(old, capture, key)
+        Dim strata = Array.IndexOf(capture, "STRATUM|S z")
+        Assert.IsTrue(strata > 0)
+        Dim wrong = DirectCast(capture.Clone(), String())
+        wrong(strata + 4) = "D:0.01"
+        Assert.ThrowsException(Of AssertFailedException)(Sub() SurvivalWorkflowFixture.AssertHistoricalCapture(old, wrong, key))
+        wrong = DirectCast(capture.Clone(), String())
+        wrong(3) = wrong(3).Replace("101,104", "104,101")
+        Assert.ThrowsException(Of AssertFailedException)(Sub() SurvivalWorkflowFixture.AssertHistoricalCapture(old, wrong, key))
+        fit.bComputePHScoreTest = False
+        Dim off = fit.wrapResults("stratum", 0.05)
+        Assert.AreEqual(4, off.Count, "The informative fit still publishes coefficients, model information, covariance and trace.")
+        Dim absent = SurvivalWorkflowFixture.Snapshot(key, coxModel:=fit, projectedTables:=off)
+        Assert.ThrowsException(Of AssertFailedException)(Sub() SurvivalWorkflowFixture.AssertHistoricalCapture(old, absent, key))
+    End Sub
+
     <DataTestMethod><DynamicData(NameOf(WeightedLogrankWorkflowReference.UnchangedCases), GetType(WeightedLogrankWorkflowReference), DynamicDataSourceType.Method)>
     Public Sub FrozenCoreTablesCurvesResidualsAndFaults(key As String)
         Dim saved = CultureInfo.CurrentCulture

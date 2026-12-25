@@ -94,6 +94,10 @@ Public NotInheritable Class PreparedFineGrayInput
         End Get
     End Property
 
+    Friend Function RetainedPredictorCell(retainedIndex As Integer, predictorIndex As Integer) As SpreadsheetCellValue
+        Return _frame.DetachedCellAt(_rowOffsets(Rows(retainedIndex).TimeSource.WorksheetRow), Options.Predictors(predictorIndex))
+    End Function
+
     Public Function PredictorSource(retainedIndex As Integer, predictorIndex As Integer) As SpreadsheetTransportCoordinate
         Return _frame.SourceAt(_rowOffsets(Rows(retainedIndex).TimeSource.WorksheetRow), Options.Predictors(predictorIndex))
     End Function

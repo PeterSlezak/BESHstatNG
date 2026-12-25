@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 Option Strict On
 
 Imports BESHStatNG.Core.AppInfrastructure
@@ -1971,7 +1971,8 @@ Namespace distributions
             Dim larger As Double = Math.Max(first, second)
             Return larger + LogOnePlus(Math.Exp(Math.Min(first, second) - larger))
         End Function
-        Friend Function StudentizedRangeUpperTail(q As Double, V As Double, r As Double, ByRef iFault As Integer) As Double
+        Friend Function StudentizedRangeUpperTail(q As Double, V As Double, r As Double, ByRef iFault As Integer,
+                                                  Optional workspace As StudentizedRangeIntegration.RepeatedMeasuresWorkspace = Nothing) As Double
             iFault = 0
             If V < 1.0 OrElse r < 2.0 Then
                 iFault = 1
@@ -1991,7 +1992,8 @@ Namespace distributions
                 End If
                 Return candidate
             End If
-            Dim result As StudentizedRangeIntegration.Result = StudentizedRangeIntegration.EvaluateProbability(q, V, r, True)
+            Dim result = If(workspace Is Nothing, StudentizedRangeIntegration.EvaluateProbability(q, V, r, True),
+                StudentizedRangeIntegration.EvaluateRepeatedMeasuresTail(q, V, r, workspace))
             If Not result.Converged Then
                 iFault = 9
                 Return 0.0
@@ -1999,7 +2001,8 @@ Namespace distributions
             Return result.Value
         End Function
 
-        Friend Function StudentizedRangeCriticalValue(alpha As Double, V As Double, r As Double, ByRef iFault As Integer) As Double
+        Friend Function StudentizedRangeCriticalValue(alpha As Double, V As Double, r As Double, ByRef iFault As Integer,
+                                                       Optional reuseStorage As Boolean = False) As Double
             iFault = 0
             If V < 1.0 OrElse r < 2.0 Then iFault = 1
             If Double.IsNaN(alpha) OrElse Double.IsInfinity(alpha) OrElse alpha <= 0.0 OrElse alpha >= 1.0 Then iFault = 2
@@ -2016,7 +2019,7 @@ Namespace distributions
                 End If
                 Return candidate
             End If
-            Dim result As StudentizedRangeIntegration.Result = StudentizedRangeIntegration.EvaluateCriticalValue(alpha, V, r)
+            Dim result As StudentizedRangeIntegration.Result = StudentizedRangeIntegration.EvaluateCriticalValue(alpha, V, r, reuseStorage)
             If Not result.Converged Then
                 iFault = 9
                 Return 0.0

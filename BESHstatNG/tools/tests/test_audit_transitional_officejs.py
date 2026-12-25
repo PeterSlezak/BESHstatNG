@@ -62,7 +62,10 @@ class TransitionalOfficeJsAuditTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             issues = audit_solution(root)
-            self.assertTrue(any('Current host contract file missing' in item for item in issues), issues)
+            self.assertIn('Current host contract file missing: '
+                          'BESHStat.Excel.Common.Tests/src/PortableResultContractSnapshotTests.vb', issues)
+            self.assertIn('Current host contract file missing: '
+                          'BESHStat.Excel.Common.Tests/TestData/Stage304/kw-dunn.json', issues)
 
     def test_historical_markdown_is_not_treated_as_live_reference(self):
         with tempfile.TemporaryDirectory() as directory:

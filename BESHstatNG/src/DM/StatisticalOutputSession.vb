@@ -143,9 +143,8 @@ Friend NotInheritable Class StatisticalOutputSession
                     Return destination
                 End Function,
                 alpha:=alpha, outputCells:=allowance.Remaining, inputWarning:=inputWarning,
-                confirmProjection:=If(previewConsent, New Func(Of String, Boolean)(Function(preview) System.Windows.Forms.MessageBox.Show(owner, preview, "Worksheet limits",
-                    System.Windows.Forms.MessageBoxButtons.OKCancel, System.Windows.Forms.MessageBoxIcon.Warning) =
-                    System.Windows.Forms.DialogResult.OK)), box:=box, friedman:=friedman, blankRowsBetweenTables:=blankRowsBetweenTables,
+                confirmProjection:=If(previewConsent, New Func(Of String, Boolean)(Function(preview) ConfirmWorksheetOutput(owner, preview))),
+                box:=box, friedman:=friedman, blankRowsBetweenTables:=blankRowsBetweenTables,
                     agreement:=agreement, drawings:=drawings, observeWrite:=observeWrite)
         End Using
         warning = warning?.Trim()
@@ -160,6 +159,11 @@ Friend NotInheritable Class StatisticalOutputSession
         End If
         End Using
     End Sub
+
+    Friend Shared Function ConfirmWorksheetOutput(owner As System.Windows.Forms.IWin32Window, preview As String) As Boolean
+        Return System.Windows.Forms.MessageBox.Show(owner, preview, "Confirm worksheet output",
+            System.Windows.Forms.MessageBoxButtons.OKCancel, System.Windows.Forms.MessageBoxIcon.Warning) = System.Windows.Forms.DialogResult.OK
+    End Function
 
     Friend Sub EnsureCurrent()
         If _disposed Then Throw New DocumentLifecycleException(DocumentInvalidationReason.ContextDisposed)
@@ -389,6 +393,7 @@ Friend NotInheritable Class WorksheetReportSession
     Private document As OutputDocument
     Private workbookReport As DeferredWorksheetWorkbook
     Private competingRiskPublication As Func(Of String)
+    Private fineGrayPublication As Func(Of Action, String)
     Private chartSheetPublication As Func(Of InteropExcel.Chart)
     Private inputNotice As String
     Private alpha As Double?
@@ -400,7 +405,7 @@ Friend NotInheritable Class WorksheetReportSession
     Friend ReadOnly Property HasReport As Boolean
         Get
             Return document IsNot Nothing OrElse workbookReport IsNot Nothing OrElse competingRiskPublication IsNot Nothing OrElse
-                chartSheetPublication IsNot Nothing
+                chartSheetPublication IsNot Nothing OrElse fineGrayPublication IsNot Nothing
         End Get
     End Property
 
@@ -571,6 +576,31 @@ Friend NotInheritable Class WorksheetReportSession
         Return chartSheetPublication()
     End Function
 
+    Friend ReadOnly Property HasSourceEvents As Boolean
+        Get
+            Return source IsNot Nothing
+        End Get
+    End Property
+
+    Friend Sub BeginDetachedWorkbook(verify As Action)
+        Dispose()
+        sourceCheck = verify
+        inputs = Array.Empty(Of Excel2007RefEdit)()
+    End Sub
+
+    Friend Sub CompleteFineGrayWorkbook(publish As Func(Of Action, String))
+        EnsureCurrent()
+        fineGrayPublication = publish
+    End Sub
+
+    Friend Function PublishFineGrayWorkbook(interruption As Action) As String
+        Return fineGrayPublication(
+            Sub()
+                interruption()
+                EnsureCurrent()
+            End Sub)
+    End Function
+
     Friend Sub CompleteCompetingRisk(training As CompetingRiskCapture, profiles As CompetingRiskCapture,
                                      report As OutputDocument, plots As IReadOnlyList(Of CumulativeIncidencePlot),
                                      disclosure As String, destination As Func(Of Integer),
@@ -664,6 +694,7 @@ Friend NotInheritable Class WorksheetReportSession
         document = Nothing
         workbookReport = Nothing
         competingRiskPublication = Nothing
+        fineGrayPublication = Nothing
         chartSheetPublication = Nothing
         inputs = Nothing
         drawings = Nothing

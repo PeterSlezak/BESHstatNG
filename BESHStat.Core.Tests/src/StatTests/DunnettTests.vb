@@ -17,6 +17,50 @@ Public Class DunnettTests
             Dunnett.Summarize("d", "D", {13.0, 14, 15, 16, 17, 18, 19})}
     End Function
     <TestMethod>
+    Public Sub BalancedFamilyRetainsAllContrastsWhenOneAdjustedProbabilityIsTiny()
+        ' Summary-level family with unit contrast SE and 216 pooled residual df.
+        Dim statistics = {-1.3863789193517557, -4.945612583940112, 5.226906857431773, -3.978304725096341,
+                          16.088310233885277, -3.9840454245553536, -4.848020693136883, -4.084507665088091}
+        Dim counts = Enumerable.Repeat(25, statistics.Length).ToArray()
+        Dim groups = {New DunnettGroup("control", "Control", 25, 0, 300)}.Concat(
+            statistics.Select(Function(t, i) New DunnettGroup("t" & i, "Treatment " & i, 25, t, 300))).ToArray()
+        Dim result = Dunnett.Analyze(groups, "control")
+        Assert.IsTrue(result.Available, result.Diagnostic)
+        Assert.AreEqual(2.67412812381462, result.Critical, 0.00000006)
+        Assert.AreEqual(8, result.Comparisons.Length)
+        Assert.AreEqual(7, result.Comparisons.Count(Function(row) row.Reject))
+        Dim tiny = result.Comparisons(4)
+        Const expected As Double = 6.63637108588E-38
+        Assert.IsTrue(Dunnett.Finite(tiny.AdjustedProbability.Value) AndAlso tiny.AdjustedProbability.Value > 0)
+        Assert.AreEqual(expected, tiny.AdjustedProbability.Value, 0.000001 * expected)
+        Assert.IsTrue(Math.Abs(tiny.AdjustedProbability.Value - expected) <= tiny.AdjustedProbability.ErrorBound)
+        Assert.AreEqual(statistics(4) - result.Critical, tiny.Lower, 0.000000000001)
+        Assert.AreEqual(statistics(4) + result.Critical, tiny.Upper, 0.000000000001)
+        Assert.IsFalse(Dunnett.Tail(statistics(4), counts, 25, 216, maximumEvaluations:=1).Available)
+        Dim acrossOldFloor = {14.4, 14.8, 15.2, 15.6, statistics(4)}.
+            Select(Function(q) Dunnett.Tail(q, counts, 25, 216)).ToArray()
+        For index = 0 To acrossOldFloor.Length - 1
+            Dim p = acrossOldFloor(index)
+            Assert.IsTrue(p.Available, p.Diagnostic)
+            If index > 0 Then Assert.IsTrue(p.Value + p.ErrorBound < acrossOldFloor(index - 1).Value - acrossOldFloor(index - 1).ErrorBound)
+        Next
+    End Sub
+
+    <DataTestMethod>
+    <DataRow(14.8, 2.1980123374002574E-34)>
+    <DataRow(16.088310233885277, 1.6588087860560557E-38)>
+    <DataRow(22.0, 9.223291173279673E-57)>
+    Public Sub ExtremeCorrelatedPairMatchesIndependentRadialIntegration(q As Double, expected As Double)
+        ' Two contrasts have scale correlation 0.8. The direct bivariate
+        ' reference integrates the analytic radial survival in both sign sectors.
+        Dim p = Dunnett.Tail(q, {100, 100}, 25, 216)
+        Assert.IsTrue(p.Available, p.Diagnostic)
+        Assert.IsTrue(p.Value > 0 AndAlso Dunnett.Finite(p.Value))
+        Assert.AreEqual(expected, p.Value, 0.000001 * expected)
+        Assert.IsTrue(Math.Abs(expected - p.Value) <= p.ErrorBound)
+    End Sub
+
+    <TestMethod>
     Public Sub WorkedUnequalFamilyHasSignedContrastsAndPooledError()
         Dim result = Dunnett.Analyze(WorkedGroups(), "c")
         Assert.IsTrue(result.Available, result.Diagnostic)

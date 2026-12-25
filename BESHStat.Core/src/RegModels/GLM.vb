@@ -1121,6 +1121,7 @@ Public Class GLM
         ' For Binomial+Log and Binomial+Identity we MUST NOT clamp; we must step-half back in-bounds instead.
         Dim boundedBinomialLink As Boolean = (TypeOf pFamily Is Global.BESHStatNG.Core.regression.Binomial) AndAlso (TypeOf pLink Is Global.BESHStatNG.Core.regression.Logit OrElse TypeOf pLink Is Global.BESHStatNG.Core.regression.Probit)
         Dim power2Mode As Boolean = IsBuiltInPower2Fit()
+        Dim requireStationarity As Boolean = UsesQualifiedIrlsConvergence()
 
         Dim stopwatch As Stopwatch = Stopwatch.StartNew()
         Me.ResetFitOutputs()
@@ -1209,7 +1210,7 @@ Public Class GLM
         End If
 
         ' Use the same loglike routine as the fitted model (unscaled, like your AIC uses)
-        pNullLogLikelihood = pFamily.loglike(Me.y, mu0, 1.0)
+        pNullLogLikelihood = If(requireStationarity AndAlso Double.IsNaN(pNullDeviance), Double.NaN, pFamily.loglike(Me.y, mu0, 1.0))
 
 
         'initial values
@@ -1449,7 +1450,8 @@ Public Class GLM
                                     $"Elapsed Time: {Math.Round(stopwatch.Elapsed.TotalSeconds, 2)}[s]   Iterations: {Me.pIRLSiterations + 1}   Absolute objective deviance change = {pLastIterLLchange}")
                 End If
 
-                If pLastIterLLchange < pEps AndAlso (Not power2Mode OrElse Power2ScaledScore(x, mu) <= pEps) Then
+                If pLastIterLLchange < pEps AndAlso (Not power2Mode OrElse Power2ScaledScore(x, mu) <= pEps) AndAlso
+                   (Not requireStationarity OrElse HasQualifiedIrlsScore(x, mu, pLin_pred)) Then
                     pbConverged = True
                     Exit For
                 End If
@@ -1464,7 +1466,12 @@ Public Class GLM
         Me.pFinalDeviance = pFamily.Deviance(y, mu)
         ReDim Me.pFinalWeights(weights.Length - 1)
         For i = 0 To weights.Length - 1
-            Me.pFinalWeights(i) = pWeights(i) / (pLink.deriv(mu(i)) ^ 2 * pFamily.Variance(mu(i)))
+            If requireStationarity AndAlso pbConverged Then
+                Dim meanDerivative = pLink.inverseDeriv(pLin_pred(i, 0))
+                Me.pFinalWeights(i) = pWeights(i) * meanDerivative * meanDerivative / pFamily.Variance(mu(i))
+            Else
+                Me.pFinalWeights(i) = pWeights(i) / (pLink.deriv(mu(i)) ^ 2 * pFamily.Variance(mu(i)))
+            End If
         Next
 
         'Test for convergence or divergence and warn user
@@ -1475,6 +1482,7 @@ Public Class GLM
             Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("Algorithm Is diverging. Failure Of IRLS algorithm In .Fit.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
             Me.strError += " Algorithm Is diverging. Failure Of IRLS algorithm In .Fit."
         End If
+        If requireStationarity AndAlso pIRLSiterations > pMaxiter Then pIRLSiterations = pMaxiter
         If Me.bIterationDetails Then
             If pIRLSiterations > 0 Then ReDim Preserve pItInfo(pItInfo.GetLength(0) - 1, pIRLSiterations) Else ReDim Preserve pItInfo(pItInfo.GetLength(0) - 1, 0)
         End If
@@ -1531,7 +1539,9 @@ Public Class GLM
     Private Function ComputeNullDevianceByIRLS(ByRef mu0() As Double) As Double
 
         Dim n As Integer = Me.n
-        Dim power2Mode As Boolean = IsBuiltInPower2Fit(), power2NullConverged As Boolean = False
+        Dim power2Mode As Boolean = IsBuiltInPower2Fit()
+        Dim requireStationarity As Boolean = UsesQualifiedIrlsConvergence()
+        Dim nullConverged As Boolean = False
         ReDim mu0(n - 1)
 
         ' --- constants/flags matching the main IRLS routine ---
@@ -1747,9 +1757,10 @@ Public Class GLM
             End If
 
             ' Convergence: deviance change (same criterion as main fit)
-            If Math.Abs(devOld - devNew) < Me.pEps AndAlso (Not power2Mode OrElse Power2ScaledScore(x0, mu0) <= Me.pEps) Then
+            If Math.Abs(devOld - devNew) < Me.pEps AndAlso (Not power2Mode OrElse Power2ScaledScore(x0, mu0) <= Me.pEps) AndAlso
+               (Not requireStationarity OrElse HasQualifiedIrlsScore(x0, mu0, eta0)) Then
                 devOld = devNew
-                power2NullConverged = True
+                nullConverged = True
                 Exit For
             End If
 
@@ -1757,11 +1768,80 @@ Public Class GLM
             betaOld = betaNew
         Next
 
-        If power2Mode AndAlso Not power2NullConverged Then Throw New InvalidOperationException("Power(2) null model did not establish an interior stationary fit within the existing iteration limit; boundary inference is not validated.")
+        If power2Mode AndAlso Not nullConverged Then Throw New InvalidOperationException("Power(2) null model did not establish an interior stationary fit within the existing iteration limit; boundary inference is not validated.")
+        If requireStationarity AndAlso Not nullConverged Then
+            Me.strError &= " The intercept-only model did not establish a stationary fit within the iteration limit."
+            Return Double.NaN
+        End If
         Return pFamily.Deviance(Me.y, mu0)
     End Function
 
 
+
+    Private Function UsesQualifiedIrlsConvergence() As Boolean
+        If Me.WlsRidgePenalty > 0.0 Then Return False
+        Return (Me.pFamily.GetType() Is GetType(Global.BESHStatNG.Core.regression.Gaussian) AndAlso
+                Me.pLink.GetType() Is GetType(Global.BESHStatNG.Core.regression.Log)) OrElse
+               (Me.pFamily.GetType() Is GetType(Global.BESHStatNG.Core.regression.Binomial) AndAlso
+                Me.pLink.GetType() Is GetType(Global.BESHStatNG.Core.regression.Probit))
+    End Function
+
+    ' The Fisher-scoring displacement has length sqrt(U' I^-1 U) in information units.
+    ' Equilibrate I before testing rank and solving so predictor units cannot determine convergence.
+    Private Function HasQualifiedIrlsScore(design As Double(,), means As Double(), eta As Double(,)) As Boolean
+        Const scoreTolerance As Double = 0.00000001
+        Const minimumPivot As Double = 0.000001
+        Dim informationWeights(Me.n - 1) As Double
+        Dim workingResiduals(Me.n - 1) As Double
+        For row As Integer = 0 To Me.n - 1
+            Dim mean As Double = means(row)
+            If Not Global.BESHStatNG.Core.AppInfrastructure.NumericGuards.IsFinite(eta(row, 0)) OrElse
+               Not Global.BESHStatNG.Core.AppInfrastructure.NumericGuards.IsFinite(mean) OrElse mean <= 0.0 Then Return False
+            If Me.pWeights(row) = 0.0 Then Continue For
+            ' A clipped probability cannot certify stationarity of the interior probit likelihood.
+            If TypeOf Me.pLink Is Global.BESHStatNG.Core.regression.Probit AndAlso
+               (mean <= 0.00000001 OrElse mean >= 0.99999999) Then Return False
+            If TypeOf Me.pLink Is Global.BESHStatNG.Core.regression.Log AndAlso
+               (eta(row, 0) >= 700.0 OrElse mean <= 0.000000000000001) Then Return False
+            Dim meanDerivative As Double = Me.pLink.inverseDeriv(eta(row, 0))
+            Dim variance As Double = Me.pFamily.Variance(mean)
+            Dim weight As Double = Me.pWeights(row) * meanDerivative * meanDerivative / variance
+            Dim workingResidual As Double = (Me.y(row) - mean) / meanDerivative
+            If weight <= 0.0 OrElse Not Global.BESHStatNG.Core.AppInfrastructure.NumericGuards.IsFinite(weight) OrElse
+               Not Global.BESHStatNG.Core.AppInfrastructure.NumericGuards.IsFinite(workingResidual) Then Return False
+            informationWeights(row) = weight
+            workingResiduals(row) = workingResidual
+        Next
+
+        Dim information As Double(,) = BuildWeightedCrossProduct(design, informationWeights)
+        Dim score As Double() = BuildWeightedCrossProductResponse(design, workingResiduals, informationWeights)
+        Dim scale(score.Length - 1) As Double
+        For column As Integer = 0 To score.Length - 1
+            scale(column) = Math.Sqrt(information(column, column))
+            If scale(column) <= 0.0 OrElse Not Global.BESHStatNG.Core.AppInfrastructure.NumericGuards.IsFinite(scale(column)) Then Return False
+        Next
+        For column As Integer = 0 To score.Length - 1
+            score(column) /= scale(column)
+            If Not Global.BESHStatNG.Core.AppInfrastructure.NumericGuards.IsFinite(score(column)) Then Return False
+            For other As Integer = 0 To score.Length - 1
+                information(column, other) = information(column, other) / scale(column) / scale(other)
+                If Not Global.BESHStatNG.Core.AppInfrastructure.NumericGuards.IsFinite(information(column, other)) Then Return False
+            Next
+        Next
+
+        Dim fault As Integer
+        Dim factor = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.Cholesky(information, fault, False)
+        If fault <> 0 OrElse factor Is Nothing Then Return False
+        For column As Integer = 0 To score.Length - 1
+            If factor(column, column) <= minimumPivot Then Return False
+        Next
+        Dim stepEstimate = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.CholeskySolve(factor, score)
+        Dim scoreLengthSquared As Double = 0.0
+        For column As Integer = 0 To score.Length - 1
+            scoreLengthSquared += score(column) * stepEstimate(column)
+        Next
+        Return scoreLengthSquared >= 0.0 AndAlso scoreLengthSquared <= scoreTolerance * scoreTolerance
+    End Function
 
     ' Prior-weight deviance is the objective whose score is solved by weighted IRLS.
     ' Keep public deviance/likelihood/dispersion reports on their existing row-sum convention.

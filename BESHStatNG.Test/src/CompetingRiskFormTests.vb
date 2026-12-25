@@ -207,8 +207,19 @@ Public Class CompetingRiskFormTests
                     PumpUntil(Function() form.btCalculate.Enabled)
                     Dim firstFit = form.CompletedFineGrayFit
                     Assert.IsNotNull(firstFit, form.FgMessage.Text)
-                    Assert.AreEqual(1, workbook.Creations)
+                    Assert.AreEqual(1, workbook.Creations, form.FgMessage.Text)
                     Assert.AreEqual(Math.Log(5 / Math.Sqrt(63)), CDbl(workbook.Values("fine-gray-coefficients")(1, 1)), 1.0E-12)
+                    Dim analysed = workbook.Values("fine-gray-data")
+                    Assert.AreEqual(7, analysed.GetLength(0))
+                    Assert.AreEqual(12, CInt(analysed(1, 0)))
+                    Assert.AreEqual("A", analysed(1, 1))
+                    Assert.AreEqual("other", analysed(1, 3))
+                    Assert.AreEqual("G", analysed(1, 4))
+                    Assert.AreEqual("Treated", analysed(1, 5))
+                    Assert.AreEqual(1.0, CDbl(analysed(1, 6)))
+                    CollectionAssert.AreEqual({"create", "sheet:Data", "write:fine-gray-data", "sheet:" & WindowsFineGrayWorkbook.ReportName},
+                        workbook.WorkbookEvents.Take(4).ToArray())
+                    Assert.AreEqual(WindowsFineGrayWorkbook.ReportName, workbook.ActiveSheet)
                     Dim predictions = workbook.Values("fine-gray-predictions")
                     Assert.AreEqual("=P0", CStr(predictions(1, 0)))
                     Assert.AreEqual(0.0, CDbl(predictions(1, 3)))
@@ -251,9 +262,10 @@ Public Class CompetingRiskFormTests
                     workbook.BeginScenario("chart-fault")
                     form.btCalculate.PerformClick()
                     PumpUntil(Function() form.btCalculate.Enabled)
-                    Assert.IsTrue(workbook.Blocks.Count > 0)
+                    Assert.AreEqual(0, workbook.Blocks.Count)
+                    Assert.AreEqual(1, workbook.Closed)
                     Assert.AreSame(firstFit, form.CompletedFineGrayFit)
-                    StringAssert.Contains(form.FgMessage.Text, "Tables written")
+                    StringAssert.Contains(form.FgMessage.Text, "incomplete workbook was closed")
                     Assert.AreEqual(0, workbook.Plots.Count)
 
                     workbook.BeginScenario("protected")
@@ -273,6 +285,147 @@ Public Class CompetingRiskFormTests
                     workbook.Trace("FG", 1, form.FgMessage.Text)
                 End Using
             End Sub)
+    End Sub
+
+    <TestMethod>
+    Public Sub FineGrayNewWorkbookKeepsNumericFitAcrossOutputOnlyChanges()
+        Sta(Sub()
+                Dim saved = AppGlobals.gSettings
+                Try
+                    AppGlobals.gSettings = New BeshStatNgSettings()
+                    Dim workbook As New SyntheticCompetingRiskWorkbook(New Object(,) {
+                        {"ID", "Time", "Status", "x", "Gray group"}, {"001", 1.0, 2.0, 1.0, 1.0},
+                        {"=B", 2.0, 0.0, 0.0, 0.0}, {"C", 3.0, 1.0, 0.0, 0.0},
+                        {"D", 3.0, 1.0, 1.0, 1.0}, {"E", 4.0, 1.0, 0.0, 0.0},
+                        {"F", 4.0, 1.0, 1.0, 1.0}, {"missing", 5.0, 0.0, Nothing, 2.0}})
+                    workbook.NumericProfiles()
+                    Dim form As Ui4Cox = Nothing
+                    Dim ribbon As New Global.BESHStatNG.Ribbon With {
+                        .ConfigureCompetingRiskForm = Sub(window)
+                            form = DirectCast(window, Ui4Cox)
+                            SetOffscreen(form)
+                            form.CompetingRiskWorksheets = workbook.Bridge
+                            form.PopulateVariableChoices(AddressOf workbook.DiscoverColumns)
+                        End Sub}
+                    ribbon.OnbtmFineGrayPressed(Nothing)
+                    Using form
+                        form.lbAllColumns.SelectedItem = "Time | VarE"
+                        form.btAddTime.PerformClick()
+                        form.lbAllColumns.ClearSelected()
+                        form.lbAllColumns.SelectedItem = "Status | VarF"
+                        form.btAddCensorting.PerformClick()
+                        form.lbAllColumns.ClearSelected()
+                        form.lbAllColumns.SelectedItem = "x | VarG"
+                        form.btAddX.PerformClick()
+                        form.TabControl1.SelectedTab = form.TabPage2
+                        form.lbSelectedVariables.SelectedIndex = 0
+                        form.btAddEffect.PerformClick()
+                        form.TabControl1.SelectedTab = form.TabPageFineGray
+                        form.FgSubject.SelectedItem = "ID | VarD"
+                        form.FgComparisonGroup.SelectedItem = "Gray group | VarH"
+                        form.FgSkipMissing.Checked = True
+                        form.FgDiscover.PerformClick()
+                        ConfirmCodes(form.FgStatusMap, True)
+                        form.FgGrayTest.Checked = True
+                        form.FgObservedPlot.Checked = True
+                        form.FgPredictedPlot.Checked = True
+                        form.FgProfileRange.Address = "Profiles"
+                        form.FgHorizons.Text = "2 3 4 5"
+                        workbook.BeginScenario("full")
+                        form.btCalculate.PerformClick()
+                        PumpUntil(Function() form.btCalculate.Enabled)
+                        Dim fit = form.CompletedFineGrayFit
+                        Assert.IsNotNull(fit, form.FgMessage.Text)
+                        Assert.AreEqual(1, workbook.TrainingReads)
+                        Assert.AreEqual(1, workbook.Creations, form.FgMessage.Text)
+                        Dim data = workbook.Values("fine-gray-data")
+                        Assert.AreEqual(7, data.GetLength(0))
+                        CollectionAssert.AreEqual({12, 13, 14, 15, 16, 17},
+                            Enumerable.Range(1, 6).Select(Function(i) CInt(data(i, 0))).ToArray())
+                        Assert.AreEqual("001", data(1, 1))
+                        Assert.AreEqual("=B", data(2, 1))
+                        Assert.IsInstanceOfType(data(1, 3), GetType(Double))
+                        Assert.AreEqual(2.0, CDbl(data(1, 3)))
+                        Dim statuses = workbook.Values("fine-gray-statuses")
+                        Dim statusCounts = Enumerable.Range(1, 3).ToDictionary(Function(i) CInt(statuses(i, 1)),
+                            Function(i) CInt(statuses(i, 4)))
+                        CollectionAssert.AreEqual({1, 4, 1}, Enumerable.Range(0, 3).Select(Function(code) statusCounts(code)).ToArray())
+                        Dim beta = workbook.Values("fine-gray-coefficients")
+                        Assert.AreEqual(-0.4621294507616660, CDbl(beta(1, 1)), 1.0E-12)
+                        Assert.AreEqual(0.6299407883487120, CDbl(beta(1, 2)), 1.0E-12)
+                        Dim baseline = workbook.Values("fine-gray-baseline")
+                        Assert.AreEqual(0.5313730334031141, CDbl(baseline(1, 4)), 1.0E-12)
+                        Assert.AreEqual(0.9372539331937718, CDbl(baseline(2, 4)), 1.0E-12)
+                        Assert.AreEqual(0.7697586026125159, CDbl(workbook.Values("fine-gray-predictions")(3, 3)), 1.0E-12)
+                        Assert.AreEqual(0.6035272747809773, CDbl(workbook.Values("fine-gray-predictions")(7, 3)), 1.0E-12)
+                        Assert.AreEqual(0.489570810389151, CDbl(workbook.Values("competing-risk-gray-tests")(1, 4)), 1.0E-12)
+                        Assert.AreEqual(2, workbook.Plots.Count)
+                        Dim fullCells = workbook.Blocks.Sum(Function(block) CLng(block.Model.Values.Length))
+                        Dim cohortCells = CLng(data.Length)
+                        Dim lastReportBlock = workbook.Blocks.Last()
+                        For Each cut In {cohortCells - 1, cohortCells, cohortCells + 4, fullCells - 1, fullCells}
+                            AppGlobals.gSettings = New BeshStatNgSettings With {.WorksheetOutputCells = cut}
+                            workbook.BeginScenario("accepted")
+                            form.btCalculate.PerformClick()
+                            PumpUntil(Function() form.btCalculate.Enabled)
+                            Assert.AreSame(fit, form.CompletedFineGrayFit)
+                            Assert.AreEqual(0, workbook.TrainingReads, "Output edits must not reacquire training data.")
+                            Assert.AreEqual(cut, workbook.Blocks.Sum(Function(block) CLng(block.Model.Values.Length)), form.FgMessage.Text)
+                            Assert.AreEqual(If(cut = fullCells, 2, 0), workbook.Plots.Count)
+                            Assert.AreEqual(If(cut = fullCells, "create", "confirm"), workbook.WorkbookEvents(0))
+                            If cut = fullCells - 1 Then
+                                StringAssert.Contains(form.FgMessage.Text,
+                                    $"First omission: {WindowsFineGrayWorkbook.ReportName}, row {lastReportBlock.EndRow}, column {lastReportBlock.EndColumn}")
+                            End If
+                            workbook.Trace("FG numeric output " & cut.ToString(), 1, form.FgMessage.Text)
+                        Next
+                        workbook.Trace("FG numeric exact fit", 1, form.FgMessage.Text)
+                        AppGlobals.gSettings = New BeshStatNgSettings With {.WorksheetOutputCells = cohortCells}
+                        workbook.BeginScenario("source-changed")
+                        form.btCalculate.PerformClick()
+                        PumpUntil(Function() form.btCalculate.Enabled)
+                        Assert.AreEqual(0, workbook.Creations)
+                        Assert.AreEqual(0, workbook.Blocks.Count)
+                        workbook.BeginScenario("declined")
+                        form.btCalculate.PerformClick()
+                        PumpUntil(Function() form.btCalculate.Enabled)
+                        Assert.AreEqual(0, workbook.Creations)
+                        Assert.AreEqual(0, workbook.Blocks.Count)
+                        Assert.AreSame(fit, form.CompletedFineGrayFit)
+                        workbook.BeginScenario("stale")
+                        workbook.BeforeFineGrayConfirm = Sub()
+                            AppGlobals.gSettings = New BeshStatNgSettings With {.WorksheetOutputCells = 3}
+                        End Sub
+                        form.btCalculate.PerformClick()
+                        PumpUntil(Function() form.btCalculate.Enabled)
+                        Assert.AreEqual(0, workbook.Creations)
+                        AppGlobals.gSettings = New BeshStatNgSettings()
+                        workbook.BeginScenario("partial")
+                        form.btCalculate.PerformClick()
+                        PumpUntil(Function() form.btCalculate.Enabled)
+                        Assert.AreEqual(1, workbook.Closed)
+                        Assert.AreEqual(0, workbook.Blocks.Count)
+                        Assert.AreEqual(0, workbook.TrainingReads)
+                    End Using
+                Finally
+                    AppGlobals.gSettings = saved
+                End Try
+            End Sub)
+    End Sub
+
+    <TestMethod>
+    Public Sub FineGrayWatchedSourceUsesMetadataWithoutRereadingPayload()
+        Dim checks As New List(Of String)
+        Dim capture As New CompetingRiskCapture With {
+            .Verify = Sub() checks.Add("payload"),
+            .VerifySelection = Sub() checks.Add("selection")}
+        capture.CheckCurrent(True)
+        capture.CheckCurrent(True)
+        capture.CheckCurrent(False)
+        CollectionAssert.AreEqual({"selection", "selection", "payload"}, checks)
+        capture.VerifySelection = Sub() Throw New ArgumentException("Stale selection.")
+        Assert.ThrowsException(Of ArgumentException)(Sub() capture.CheckCurrent(True))
+        CollectionAssert.AreEqual({"selection", "selection", "payload"}, checks)
     End Sub
 
     Private Shared Sub ClickWithoutContext(click As Action)
@@ -429,8 +582,8 @@ Public Class CompetingRiskFormTests
         For Each row As DataGridViewRow In grid.Rows
             If row.IsNewRow Then Continue For
             Dim code = CStr(row.Cells(0).Value)
-            row.Cells(2).Value = code = "censored"
-            row.Cells(3).Value = code = "target" OrElse (Not onlyTarget AndAlso code = "other")
+            row.Cells(2).Value = code = "censored" OrElse code = "0"
+            row.Cells(3).Value = code = "target" OrElse code = "1" OrElse (Not onlyTarget AndAlso (code = "other" OrElse code = "2"))
         Next
     End Sub
 
@@ -452,7 +605,7 @@ Public Class CompetingRiskFormTests
     Private NotInheritable Class SyntheticCompetingRiskWorkbook
         Private ReadOnly ownerThread As Integer = Thread.CurrentThread.ManagedThreadId
         Private ReadOnly training As SpreadsheetRangeSetData
-        Private ReadOnly profiles As SpreadsheetRangeData
+        Private profiles As SpreadsheetRangeData
         Private scenario As String
         Private writer As RecordingCompetingRiskWriter
         Private artifacts As String()
@@ -461,6 +614,13 @@ Public Class CompetingRiskFormTests
         Private consentCount As Integer
         Friend Property Creations As Integer
         Friend Property BeforeOpenOutput As Action
+        Friend Property TrainingReads As Integer
+        Friend Property Closed As Integer
+        Friend Property ActiveSheet As String
+        Friend Property BeforeFineGrayConfirm As Action
+        Friend ReadOnly WorkbookEvents As New List(Of String)
+        Private ReadOnly fineWriters As New Dictionary(Of String, RecordingCompetingRiskWriter)(StringComparer.Ordinal)
+        Private ReadOnly fineArtifacts As New List(Of String)
 
         Friend Sub New(cells As Object(,))
             training = RangeSet(cells)
@@ -468,8 +628,14 @@ Public Class CompetingRiskFormTests
                 SpreadsheetRangeReference.FromAddress("L2:M4", "Profiles", "Synthetic")).Data
         End Sub
 
+        Friend Sub NumericProfiles()
+            profiles = WindowsSpreadsheetTransport.Capture(New Object(,) {{"Profile", "x"}, {"P0", 0.0}, {"P1", 1.0}},
+                SpreadsheetRangeReference.FromAddress("L2:M4", "Profiles", "Synthetic")).Data
+        End Sub
+
         Friend ReadOnly Property Bridge As New CompetingRiskWorksheetBridge With {
-            .ReadRanges = AddressOf ReadRanges, .ReadColumns = AddressOf ReadColumns, .OpenOutput = AddressOf OpenOutput}
+            .ReadRanges = AddressOf ReadRanges, .ReadColumns = AddressOf ReadColumns, .OpenOutput = AddressOf OpenOutput,
+            .OpenFineGrayWorkbook = AddressOf OpenFineGray}
 
         Friend Function DiscoverColumns(list As ListBox, numericOnly As Boolean) As Dictionary(Of String, VarColumnInfo)
             Return UIprocedures.DiscoverVariableHeaders(4, training.Ranges.Count, 16, 7, 100, list, numericOnly,
@@ -487,6 +653,7 @@ Public Class CompetingRiskFormTests
         End Function
 
         Private Function ReadColumns(columns As Integer(), statusArea As Integer, token As CancellationToken) As CompetingRiskCapture
+            TrainingReads += 1
             Return CaptureAreas(columns.Select(Function(column) training.Ranges(column - 4)).ToList(), token)
         End Function
 
@@ -511,7 +678,67 @@ Public Class CompetingRiskFormTests
             consentCount = 0
             BeforeOpenOutput = Nothing
             Plots.Clear()
+            fineWriters.Clear()
+            fineArtifacts.Clear()
+            WorkbookEvents.Clear()
+            Closed = 0
+            ActiveSheet = Nothing
+            TrainingReads = 0
+            BeforeFineGrayConfirm = Nothing
         End Sub
+
+        Private Function OpenFineGray() As DetachedWorkbookHost
+            Assert.AreEqual(ownerThread, Thread.CurrentThread.ManagedThreadId)
+            BeforeOpenOutput?.Invoke()
+            If scenario = "protected" OrElse scenario = "chart-blocked" Then Throw New ArgumentException("Synthetic destination unavailable.")
+            Return New DetachedWorkbookHost With {
+                .Confirm = Function(notice)
+                               consentCount += 1
+                               WorkbookEvents.Add("confirm")
+                               BeforeFineGrayConfirm?.Invoke()
+                               If scenario = "source-changed" Then changed = True
+                               Return scenario <> "declined"
+                           End Function,
+                .Create = Function()
+                              Creations += 1
+                              WorkbookEvents.Add("create")
+                              Return New OwnedReportWorkbook With {
+                                  .AddSheet = Function(name)
+                                                  WorkbookEvents.Add("sheet:" & name)
+                                                  Dim sink As New RecordingCompetingRiskWriter With {
+                                                      .FailAt = If(name <> "Data" AndAlso scenario = "partial", 1, 0)}
+                                                  fineWriters.Add(name, sink)
+                                                  Return sink
+                                              End Function,
+                                  .ObserveBlock = Sub(sink, placement)
+                                                      fineArtifacts.Add(placement.Artifact.Id)
+                                                      WorkbookEvents.Add("write:" & placement.Artifact.Id)
+                                                  End Sub,
+                                  .Draw = Sub(sink, areas, completed, checkpoint)
+                                              checkpoint()
+                                              Assert.AreSame(fineWriters(WindowsFineGrayWorkbook.ReportName), sink)
+                                              Assert.IsTrue(DirectCast(sink, RecordingCompetingRiskWriter).Blocks.All(Function(block) block.EndColumn < areas(0).StartColumn))
+                                              If scenario = "chart-fault" Then Throw New ArgumentException("Simulated rendering failure.")
+                                              Plots.AddRange(completed)
+                                              WorkbookEvents.Add("charts")
+                                          End Sub,
+                                  .Disclosure = Function(sink, area, notice)
+                                                    WorkbookEvents.Add("note")
+                                                    Return True
+                                                End Function,
+                                  .Activate = Sub(sink)
+                                                  ActiveSheet = fineWriters.Single(Function(item) item.Value Is sink).Key
+                                                  WorkbookEvents.Add("active:" & ActiveSheet)
+                                              End Sub,
+                                  .CloseUnsaved = Sub()
+                                                      Closed += 1
+                                                      fineWriters.Clear()
+                                                      fineArtifacts.Clear()
+                                                      Plots.Clear()
+                                                      WorkbookEvents.Add("close")
+                                                  End Sub}
+                          End Function}
+        End Function
 
         Private Function OpenOutput(source As CompetingRiskCapture, prediction As CompetingRiskCapture, kind As Integer,
                                     address As String, current As Func(Of Boolean)) As CompetingRiskOutputLease
@@ -578,14 +805,14 @@ Public Class CompetingRiskFormTests
 
         Friend ReadOnly Property Blocks As List(Of ResultTableOutputBlock)
             Get
-                Return writer.Blocks
+                Return If(fineWriters.Count = 0, writer.Blocks, fineWriters.Values.SelectMany(Function(sink) sink.Blocks).ToList())
             End Get
         End Property
 
         Friend ReadOnly Property Plots As New List(Of CumulativeIncidencePlot)
 
         Friend Function Values(id As String) As Object(,)
-            Dim index = Array.IndexOf(artifacts, id)
+            Dim index = If(fineWriters.Count = 0, Array.IndexOf(artifacts, id), fineArtifacts.IndexOf(id))
             Assert.IsTrue(index >= 0 AndAlso index < Blocks.Count, id)
             Return Blocks(index).Model.Values
         End Function
@@ -596,7 +823,9 @@ Public Class CompetingRiskFormTests
             IO.Directory.CreateDirectory(directory)
             File.AppendAllText(Path.Combine(directory, "windows-workflow.tsv"),
                 String.Join(vbTab, {method, scenario, "synthetic-training", distinctFits.ToString(), consentCount.ToString(),
-                    readCount.ToString(), Creations.ToString(), Blocks.Count.ToString(), String.Join(",", artifacts), message}) & vbLf)
+                    readCount.ToString(), Creations.ToString(), Blocks.Count.ToString(), String.Join(",", If(fineArtifacts.Count = 0, artifacts, fineArtifacts.ToArray())),
+                    TrainingReads.ToString(), Closed.ToString(), ActiveSheet, String.Join(",", WorkbookEvents),
+                    message.Replace(vbCr, " ").Replace(vbLf, " ")}) & vbLf)
         End Sub
     End Class
     <TestMethod>
@@ -924,11 +1153,185 @@ Public Class CompetingRiskFormTests
         Next
     End Sub
 
+    <DataTestMethod>
+    <DataRow("violin", 0, -1)> <DataRow("violin", 1, -1)> <DataRow("violin", 2, -1)>
+    <DataRow("ratios", 0, 52)> <DataRow("ratios", 1, -1)> <DataRow("ratios", 2, -1)>
+    <DataRow("short", 0, 51)> <DataRow("decline-extract", 2, 51)>
+    <DataRow("table", 1, 52)> <DataRow("overwrite", 0, -1)> <DataRow("changed", 0, -1)>
+    <DataRow("input-only", 1, 52)> <DataRow("both", 0, 51)> <DataRow("blocked", 0, -1)>
+    <DataRow("histogram", 0, -1)> <DataRow("histogram", 1, 52)> <DataRow("histogram", 2, 51)>
+    <DataRow("histogram-write-fault", 1, -1)> <DataRow("histogram-place-fault", 2, -1)>
+    <DataRow("histogram-box-fault", 0, -1)>
+    Public Sub PlannedPublicationPromptsOnlyForRealDecisionsAndOwnsTheEarlyHistogram(
+            scenario As String, destinationKind As Integer, maximum As Integer)
+        Dim events As New List(Of String)
+        Dim previews As New List(Of String)
+        Dim opts As New TwoByTwoReportOptions With {.Fisher = True, .ChiSquare = True, .Association = True,
+            .Liddell = True, .OddsRatio = True, .RiskRatio = True}
+        Dim report = Ui82x2.PrepareRatioReport(Nothing, 12, 8, 6, 14, opts, False)
+        Dim document = If(scenario = "violin", New OutputDocument(Array.Empty(Of OutputArtifact)()),
+                          StatisticalOutputSession.DescribeTables(report.ToLegacyTables()))
+        Dim drawings As New List(Of NativeWorksheetDrawing)
+        Dim writer As New RecordingCompetingRiskWriter With {
+            .FailAt = If(scenario = "histogram-write-fault", 1, 0),
+            .BeforeTransfer = Sub() events.Add("write")}
+        Dim histogram = scenario.StartsWith("histogram", StringComparison.Ordinal)
+        Dim owned As OwnedWorksheetDrawing = Nothing
+        Dim fullCells = If(scenario = "violin", 0, 52)
+        If histogram Then
+            Dim sample As New MultiGroupsUnpairedData With {
+                .X = {New Double() {1, 2, 2, 5}, New Double() {2, 4, 6}}, .varNames = {"G1", "G2"}}
+            Dim prepared = WindowsMannWhitneyChart.Prepare(sample, True, True, True, True, 0.05)
+            document = StatisticalOutputSession.DescribeTables(prepared.Tables)
+            fullCells = document.Artifacts.OfType(Of OutputTableArtifact)().
+                Sum(Function(table) table.Model.RowCount * table.Model.ColumnCount)
+            maximum = If(maximum = 52, fullCells, If(maximum = 51, fullCells - 1, maximum))
+            drawings.Add(New NativeWorksheetDrawing("Box plot",
+                Sub(sheet, area, notice)
+                    events.Add("box")
+                    If scenario = "histogram-box-fault" Then Throw New InvalidOperationException()
+                End Sub))
+            drawings.Add(UibyID.MannWhitneyHistogramDrawing(prepared.Histogram,
+                Function(sheet, area)
+                    events.Add("create")
+                    CategoricalHistogramExcel.BindPreparedSeries(prepared.Histogram, New CategoricalHistogramAppearance(),
+                        Sub(name, categories, values, chartKind, fill, transparency, outline, weight)
+                            CollectionAssert.AreEqual(prepared.Histogram.BinMidpoints, categories)
+                            Assert.IsTrue(values.All(Function(value) If(name = "G1 [sample 1]", value >= 0, value <= 0)))
+                            events.Add("bind " & name)
+                        End Sub)
+                    owned = New OwnedWorksheetDrawing(Nothing,
+                        Sub(finalArea)
+                            Assert.AreSame(area, finalArea)
+                            events.Add("move")
+                            If scenario = "histogram-place-fault" Then Throw New InvalidOperationException()
+                        End Sub, Sub() events.Add("discard"))
+                    Return owned
+                End Function))
+        ElseIf scenario = "violin" Then
+            drawings.Add(New NativeWorksheetDrawing("Violin plot", Sub(sheet, area, notice) events.Add("violin")))
+        ElseIf scenario <> "table" Then
+            For Each spec In Ui82x2.PrepareRatioPlots(report, opts)
+                Dim plot = spec
+                drawings.Add(New NativeWorksheetDrawing(plot.Title, Sub(sheet, area, notice) events.Add(plot.Key)))
+            Next
+        End If
+        Dim target As New SpreadsheetOutputTarget With {.Destination = CType(destinationKind, SpreadsheetOutputDestination),
+            .StartRow = 10, .StartColumn = 4, .WorksheetName = "Output"}
+        Dim omittedPosition As Tuple(Of Integer, Integer) = Nothing
+        Dim sheetValues As New Dictionary(Of Tuple(Of Integer, Integer), Object)
+        If scenario = "short" Then
+            Dim full = WorksheetOutputPrefix.Create(document, target, Nothing)
+            Dim omitted = full.Layout.Placements.Last().Bounds
+            omittedPosition = Tuple.Create(omitted.EndRow, omitted.EndColumn)
+            sheetValues.Add(omittedPosition, "Keep this cell")
+            writer.RecordTransfer =
+                Sub(block)
+                    For row = 0 To block.Model.RowCount - 1
+                        For column = 0 To block.Model.ColumnCount - 1
+                            sheetValues(Tuple.Create(block.StartRow + row, block.StartColumn + column)) = block.Model.Values(row, column)
+                        Next
+                    Next
+                End Sub
+        End If
+        Dim inspectionCount As Integer
+        Dim inspect As Func(Of WriteIntent, WriteInspection) =
+            Function(intent)
+                inspectionCount += 1
+                Dim occupied = scenario = "overwrite"
+                Return New WriteInspection(intent, If(occupied, OutputOccupancy.Occupied, OutputOccupancy.Empty),
+                    If(scenario = "changed", inspectionCount.ToString(), "same"),
+                    If(occupied, {intent.Regions(0).ArtifactId}, Nothing), hasValues:=occupied)
+            End Function
+        Dim destination As New CompetingRiskDestination With {
+            .Target = target, .Inspect = Function(area) New OutputTargetFacts(resolvedWorksheetName:="Output"),
+            .DescribeIdentities = Function() Tuple.Create("test-book", "test-sheet"), .InspectRetained = inspect,
+            .WriterHost = New ExcelDnaSharedOutputHost With {
+                .Revalidate = Sub() events.Add("verify"),
+                .Confirm = Function(observed)
+                    events.Add("overwrite")
+                    Return False
+                End Function},
+            .InspectChartAreas = Sub(areas)
+                If scenario = "blocked" Then Throw New ArgumentException("Existing drawing.")
+            End Sub,
+            .InspectWriterChartAreas = Sub(actual, areas)
+                Assert.AreSame(writer, actual)
+            End Sub,
+            .InspectOwnedChartArea = Sub(actual, bounds, provisional)
+                Assert.AreSame(owned, provisional)
+                Assert.AreSame(writer, actual)
+                events.Add("owned-check")
+            End Sub,
+            .MarkExtract = Function(actual, bounds, notice)
+                events.Add("disclosure")
+                Return True
+            End Function}
+        Dim input = If(scenario = "input-only" OrElse scenario = "both", "Input truncated. Read 4 of 6 cells.", Nothing)
+        Dim outcome As WriteResult = Nothing
+        Using session As New StatisticalOutputSession(New OptionalChartInputGuard(New WindowsDocumentLifecycle(), Function() True),
+            Function()
+                events.Add("acquire")
+                Return writer
+            End Function)
+            WindowsCompetingRiskWorkflow.Write(document, session, Function() destination,
+                outputCells:=If(maximum < 0, CType(Nothing, Long?), maximum), inputWarning:=input, drawings:=drawings,
+                confirmProjection:=Function(preview)
+                    Assert.IsFalse(events.Contains("acquire"))
+                    previews.Add(preview)
+                    Return scenario <> "decline-extract"
+                End Function, observeWrite:=Sub(result) outcome = result)
+        End Using
+        Dim declined = scenario = "decline-extract" OrElse scenario = "overwrite"
+        Dim stale = scenario = "changed"
+        Dim truncated = maximum >= 0 AndAlso maximum < fullCells
+        Assert.AreEqual(If(truncated OrElse scenario = "blocked", 1, 0), previews.Count)
+        If truncated Then StringAssert.Contains(previews(0), $"{maximum} of {fullCells}")
+        If scenario = "both" Then StringAssert.Contains(previews(0), input)
+        Assert.AreEqual(If(scenario = "overwrite", 1, 0), events.Where(Function(value) value = "overwrite").Count())
+        Assert.AreEqual(If(declined OrElse stale, 0, 1), events.Where(Function(value) value = "acquire").Count())
+        Dim cells = writer.Blocks.Sum(Function(block) block.Model.RowCount * block.Model.ColumnCount)
+        Dim written = Not declined AndAlso Not stale AndAlso scenario <> "violin" AndAlso scenario <> "histogram-write-fault"
+        Assert.AreEqual(If(written, If(truncated, maximum, fullCells), 0), cells)
+        If omittedPosition IsNot Nothing Then
+            Assert.AreEqual("Keep this cell", CStr(sheetValues(omittedPosition)))
+            Assert.AreEqual(52, sheetValues.Count, "There are 51 newly written values and one unchanged sentinel.")
+        End If
+        If declined Then Assert.AreEqual(OutputWriteState.CancelledByUser, outcome.State)
+        If stale Then Assert.AreEqual(OutputWriteState.RejectedBeforeWrite, outcome.State)
+        If written AndAlso input IsNot Nothing Then Assert.IsTrue(events.Contains("disclosure"))
+        If histogram Then
+            CollectionAssert.AreEqual({"create", "bind G1 [sample 1]", "bind G2 [sample 2]", "write"},
+                events.Where(Function(value) value = "create" OrElse value.StartsWith("bind ", StringComparison.Ordinal) OrElse value = "write").Take(4).ToArray())
+            If written Then
+                Assert.IsTrue(events.LastIndexOf("write") < events.IndexOf("box"))
+                Assert.IsTrue(events.LastIndexOf("write") < events.IndexOf("owned-check"))
+                If scenario = "histogram-box-fault" Then
+                    Assert.IsFalse(events.Contains("move"))
+                Else
+                    Assert.IsTrue(events.IndexOf("box") < events.LastIndexOf("owned-check"))
+                    Assert.IsTrue(events.LastIndexOf("owned-check") < events.IndexOf("move"))
+                End If
+            Else
+                Assert.IsFalse(events.Contains("box"))
+                Assert.IsFalse(events.Contains("move"))
+            End If
+            Assert.AreEqual(scenario <> "histogram", events.Contains("discard"))
+        ElseIf scenario = "violin" Then
+            Assert.AreEqual(1, events.Where(Function(value) value = "violin").Count())
+        ElseIf written AndAlso scenario <> "blocked" AndAlso scenario <> "table" Then
+            CollectionAssert.AreEqual({"odds-ratio", "risk-ratio"},
+                events.Where(Function(value) value.EndsWith("-ratio", StringComparison.Ordinal)).ToArray())
+        End If
+    End Sub
+
     Private NotInheritable Class RecordingCompetingRiskWriter
         Inherits ExcelDnaResultWriter
 
         Friend ReadOnly Blocks As New List(Of ResultTableOutputBlock)
         Friend Property FailAt As Integer
+        Friend Property BeforeTransfer As System.Action
+        Friend Property RecordTransfer As Action(Of ResultTableOutputBlock)
 
         Friend Overrides Sub EnsureOutputWorksheet()
             Assert.IsTrue(WriteLiteralText)
@@ -937,12 +1340,14 @@ Public Class CompetingRiskFormTests
         Friend Overrides Sub WriteNativeOutputBlock(block As ResultTableOutputBlock, presentation As ResultTablePresentationIntent,
                                                       format As String, alpha As Double?, autoFit As Boolean,
                                                       Optional plannedBounds As OutputRectangle = Nothing)
+            BeforeTransfer?.Invoke()
             If Blocks.Count + 1 = FailAt Then Throw New InvalidOperationException("Synthetic write fault.")
             Assert.IsFalse(autoFit)
             Assert.AreEqual(block.StartRow, plannedBounds.StartRow)
             Assert.AreEqual(block.StartColumn, plannedBounds.StartColumn)
             Assert.AreEqual(block.EndRow, plannedBounds.EndRow)
             Assert.AreEqual(block.EndColumn, plannedBounds.EndColumn)
+            RecordTransfer?.Invoke(block)
             Blocks.Add(block)
         End Sub
     End Class

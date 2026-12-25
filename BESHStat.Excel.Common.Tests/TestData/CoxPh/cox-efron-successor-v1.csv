@@ -1,0 +1,1575 @@
+scenario,role,row,column,expected
+plain,Score Residuals,101,0,0.07799746781629396
+plain,Score Residuals,101,1,0.05753336024325753
+plain,Score Residuals,104,0,0.028542888103160607
+plain,Score Residuals,104,1,-0.08642218250671636
+plain,Score Residuals,107,0,0.29263906927145
+plain,Score Residuals,107,1,0.7528141378187251
+plain,Score Residuals,110,0,1.0274853553160297
+plain,Score Residuals,110,1,1.2271466908806576
+plain,Score Residuals,113,0,0.07108397001033133
+plain,Score Residuals,113,1,-0.04621476401348932
+plain,Score Residuals,116,0,0.608567022362984
+plain,Score Residuals,116,1,0.739744258428995
+plain,Score Residuals,119,0,0.49358670928100545
+plain,Score Residuals,119,1,0.24143279173618892
+plain,Score Residuals,122,0,0.08989146062068468
+plain,Score Residuals,122,1,0.06532626627051782
+plain,Score Residuals,125,0,0.11404211364960473
+plain,Score Residuals,125,1,-0.08945072657850175
+plain,Score Residuals,128,0,0.25269767262858867
+plain,Score Residuals,128,1,-0.07790131085575425
+plain,Score Residuals,131,0,0.28104818181616603
+plain,Score Residuals,131,1,0.1251209018805184
+plain,Score Residuals,134,0,-0.7618873827046326
+plain,Score Residuals,134,1,0.9161397741040578
+plain,Score Residuals,137,0,-0.14106163450404136
+plain,Score Residuals,137,1,0.952559195690518
+plain,Score Residuals,140,0,-1.2728502328052667
+plain,Score Residuals,140,1,0.09006003334021248
+plain,Score Residuals,143,0,0.3182285068462451
+plain,Score Residuals,143,1,-1.6384320334896116
+plain,Score Residuals,146,0,0.15910560821122394
+plain,Score Residuals,146,1,-0.1915673840210581
+plain,Score Residuals,149,0,0.144069720643619
+plain,Score Residuals,149,1,0.003936078403749697
+plain,Score Residuals,152,0,0.2625089500555118
+plain,Score Residuals,152,1,-0.6809343615285111
+plain,Score Residuals,155,0,0.19741512598563626
+plain,Score Residuals,155,1,-0.1839230738806939
+plain,Score Residuals,158,0,-0.6040217195015785
+plain,Score Residuals,158,1,-0.03651456501347987
+plain,Score Residuals,161,0,-0.4977611639359181
+plain,Score Residuals,161,1,-1.2912846951381236
+plain,Score Residuals,164,0,-0.9970686968980839
+plain,Score Residuals,164,1,-0.5877798665088676
+plain,Score Residuals,167,0,-0.1903530792113463
+plain,Score Residuals,167,1,-0.0325781363440136
+plain,Score Residuals,170,0,0.046094086942332524
+plain,Score Residuals,170,1,-0.2288103889185763
+plain,Schoenfeld Residuals,101,0,
+plain,Schoenfeld Residuals,101,1,
+plain,Schoenfeld Residuals,104,0,-0.3290927474027887
+plain,Schoenfeld Residuals,104,1,-0.05618896567296838
+plain,Schoenfeld Residuals,107,0,0.46608165985549477
+plain,Schoenfeld Residuals,107,1,1.0913996123068959
+plain,Schoenfeld Residuals,110,0,-0.3307161167294276
+plain,Schoenfeld Residuals,110,1,-1.1023870557647586
+plain,Schoenfeld Residuals,113,0,
+plain,Schoenfeld Residuals,113,1,
+plain,Schoenfeld Residuals,116,0,0.852056805215742
+plain,Schoenfeld Residuals,116,1,0.9915503567029367
+plain,Schoenfeld Residuals,119,0,-0.10958560924316219
+plain,Schoenfeld Residuals,119,1,-1.1023870557647586
+plain,Schoenfeld Residuals,122,0,0.2694136631853772
+plain,Schoenfeld Residuals,122,1,0.10995527930677429
+plain,Schoenfeld Residuals,125,0,
+plain,Schoenfeld Residuals,125,1,
+plain,Schoenfeld Residuals,128,0,0.03522483568311338
+plain,Schoenfeld Residuals,128,1,-1.1023870557647586
+plain,Schoenfeld Residuals,131,0,0.6448748730095881
+plain,Schoenfeld Residuals,131,1,0.15203672371508536
+plain,Schoenfeld Residuals,134,0,-0.8025912142089102
+plain,Schoenfeld Residuals,134,1,0.9651330787255428
+plain,Schoenfeld Residuals,137,0,
+plain,Schoenfeld Residuals,137,1,
+plain,Schoenfeld Residuals,140,0,-1.5339183401445053
+plain,Schoenfeld Residuals,140,1,0.09139961230689586
+plain,Schoenfeld Residuals,143,0,0.26928388327057245
+plain,Schoenfeld Residuals,143,1,0.8976129442352414
+plain,Schoenfeld Residuals,146,0,0.5701726049133717
+plain,Schoenfeld Residuals,146,1,-0.9636575734531838
+plain,Schoenfeld Residuals,149,0,
+plain,Schoenfeld Residuals,149,1,
+plain,Schoenfeld Residuals,152,0,0.49041439075683785
+plain,Schoenfeld Residuals,152,1,0.8976129442352414
+plain,Schoenfeld Residuals,155,0,0.8694136631853772
+plain,Schoenfeld Residuals,155,1,-0.8900447206932257
+plain,Schoenfeld Residuals,158,0,-0.6742232627445696
+plain,Schoenfeld Residuals,158,1,-0.040628961188618584
+plain,Schoenfeld Residuals,161,0,
+plain,Schoenfeld Residuals,161,1,
+plain,Schoenfeld Residuals,164,0,-1.3551251269904119
+plain,Schoenfeld Residuals,164,1,-0.8479632762849146
+plain,Schoenfeld Residuals,167,0,-0.2025912142089103
+plain,Schoenfeld Residuals,167,1,-0.03486692127445723
+plain,Schoenfeld Residuals,170,0,0.8709072525972112
+plain,Schoenfeld Residuals,170,1,0.9438110343270316
+plain,Scaled Schoenfeld Residuals,101,0,
+plain,Scaled Schoenfeld Residuals,101,1,
+plain,Scaled Schoenfeld Residuals,104,0,-1.1345838613656642
+plain,Scaled Schoenfeld Residuals,104,1,0.1740339318462809
+plain,Scaled Schoenfeld Residuals,107,0,0.8327576880785087
+plain,Scaled Schoenfeld Residuals,107,1,1.1534942374979409
+plain,Scaled Schoenfeld Residuals,110,0,-0.3399814363363038
+plain,Scaled Schoenfeld Residuals,110,1,-1.2722602951930857
+plain,Scaled Schoenfeld Residuals,113,0,
+plain,Scaled Schoenfeld Residuals,113,1,
+plain,Scaled Schoenfeld Residuals,116,0,2.2902599384508213
+plain,Scaled Schoenfeld Residuals,116,1,0.7200445330873048
+plain,Scaled Schoenfeld Residuals,119,0,0.4512761408530651
+plain,Scaled Schoenfeld Residuals,119,1,-1.4414398630522762
+plain,Scaled Schoenfeld Residuals,122,0,0.8799030851448784
+plain,Scaled Schoenfeld Residuals,122,1,-0.05398353583606636
+plain,Scaled Schoenfeld Residuals,125,0,
+plain,Scaled Schoenfeld Residuals,125,1,
+plain,Scaled Schoenfeld Residuals,128,0,0.9694423726706995
+plain,Scaled Schoenfeld Residuals,128,1,-1.5522294993291526
+plain,Scaled Schoenfeld Residuals,131,0,2.191197532620498
+plain,Scaled Schoenfeld Residuals,131,1,-0.2830118194575347
+plain,Scaled Schoenfeld Residuals,134,0,-3.6102534466593164
+plain,Scaled Schoenfeld Residuals,134,1,1.9494091216806795
+plain,Scaled Schoenfeld Residuals,137,0,
+plain,Scaled Schoenfeld Residuals,137,1,
+plain,Scaled Schoenfeld Residuals,140,0,-5.558651632082034
+plain,Scaled Schoenfeld Residuals,140,1,1.300011653573751
+plain,Scaled Schoenfeld Residuals,143,0,0.2768281217194168
+plain,Scaled Schoenfeld Residuals,143,1,1.0359313486401793
+plain,Scaled Schoenfeld Residuals,146,0,2.777475495201398
+plain,Scaled Schoenfeld Residuals,146,1,-1.7695518716150116
+plain,Scaled Schoenfeld Residuals,149,0,
+plain,Scaled Schoenfeld Residuals,149,1,
+plain,Scaled Schoenfeld Residuals,152,0,1.0680856989087855
+plain,Scaled Schoenfeld Residuals,152,1,0.866751780780989
+plain,Scaled Schoenfeld Residuals,155,0,3.791912474951968
+plain,Scaled Schoenfeld Residuals,155,1,-1.8966393072781098
+plain,Scaled Schoenfeld Residuals,158,0,-2.3814474142615953
+plain,Scaled Schoenfeld Residuals,158,1,0.45961083355969906
+plain,Scaled Schoenfeld Residuals,161,0,
+plain,Scaled Schoenfeld Residuals,161,1,
+plain,Scaled Schoenfeld Residuals,164,0,-4.200211787540045
+plain,Scaled Schoenfeld Residuals,164,1,-0.13649440338172458
+plain,Scaled Schoenfeld Residuals,167,0,-0.698244056852227
+plain,Scaled Schoenfeld Residuals,167,1,0.10675335023863604
+plain,Scaled Schoenfeld Residuals,170,0,2.3942350864971456
+plain,Scaled Schoenfeld Residuals,170,1,0.6395698042375029
+plain,Scaled Score Residuals (delta-betas),101,0,0.01305981375701953
+plain,Scaled Score Residuals (delta-betas),101,1,0.0011072671231266292
+plain,Scaled Score Residuals (delta-betas),104,0,0.009347331783431443
+plain,Scaled Score Residuals (delta-betas),104,1,-0.00785623934912087
+plain,Scaled Score Residuals (delta-betas),107,0,0.02617662594431932
+plain,Scaled Score Residuals (delta-betas),107,1,0.04542873102947881
+plain,Scaled Score Residuals (delta-betas),110,0,0.1520965637652527
+plain,Scaled Score Residuals (delta-betas),110,1,0.05065582324735701
+plain,Scaled Score Residuals (delta-betas),113,0,0.016095151837948556
+plain,Scaled Score Residuals (delta-betas),113,1,-0.006573747217794117
+plain,Scaled Score Residuals (delta-betas),116,0,0.08953577729986839
+plain,Scaled Score Residuals (delta-betas),116,1,0.03099597436532947
+plain,Scaled Score Residuals (delta-betas),119,0,0.08785880748305666
+plain,Scaled Score Residuals (delta-betas),119,1,-0.0024209157880669286
+plain,Scaled Score Residuals (delta-betas),122,0,0.015093005113222873
+plain,Scaled Score Residuals (delta-betas),122,1,0.0012007499667793552
+plain,Scaled Score Residuals (delta-betas),125,0,0.02647253249499859
+plain,Scaled Score Residuals (delta-betas),125,1,-0.01172306957914844
+plain,Scaled Score Residuals (delta-betas),128,0,0.05354511654540272
+plain,Scaled Score Residuals (delta-betas),128,1,-0.016728668713208616
+plain,Scaled Score Residuals (delta-betas),131,0,0.0505517472199172
+plain,Scaled Score Residuals (delta-betas),131,1,-0.0023278512490893946
+plain,Scaled Score Residuals (delta-betas),134,0,-0.19039568388480776
+plain,Scaled Score Residuals (delta-betas),134,1,0.10280444825866476
+plain,Scaled Score Residuals (delta-betas),137,0,-0.0685290739592877
+plain,Scaled Score Residuals (delta-betas),137,1,0.07921652805757337
+plain,Scaled Score Residuals (delta-betas),140,0,-0.2568590528729592
+plain,Scaled Score Residuals (delta-betas),140,1,0.06102353882942905
+plain,Scaled Score Residuals (delta-betas),143,0,0.13290038707748522
+plain,Scaled Score Residuals (delta-betas),143,1,-0.13946813679049286
+plain,Scaled Score Residuals (delta-betas),146,0,0.039771085388690286
+plain,Scaled Score Residuals (delta-betas),146,1,-0.021487891592814112
+plain,Scaled Score Residuals (delta-betas),149,0,0.028472465661345044
+plain,Scaled Score Residuals (delta-betas),149,1,-0.005820939587281032
+plain,Scaled Score Residuals (delta-betas),152,0,0.08112664640795961
+plain,Scaled Score Residuals (delta-betas),152,1,-0.06349935430598892
+plain,Scaled Score Residuals (delta-betas),155,0,0.04706176119347708
+plain,Scaled Score Residuals (delta-betas),155,1,-0.022528588514343993
+plain,Scaled Score Residuals (delta-betas),158,0,-0.11852207634100673
+plain,Scaled Score Residuals (delta-betas),158,1,0.02286637335496464
+plain,Scaled Score Residuals (delta-betas),161,0,-0.04406606052640526
+plain,Scaled Score Residuals (delta-betas),161,1,-0.07810119258297334
+plain,Scaled Score Residuals (delta-betas),164,0,-0.17322546194919697
+plain,Scaled Score Residuals (delta-betas),164,1,-0.0028020858200770325
+plain,Scaled Score Residuals (delta-betas),167,0,-0.03645578725042686
+plain,Scaled Score Residuals (delta-betas),167,1,0.005586508932244476
+plain,Scaled Score Residuals (delta-betas),170,0,0.018888377810695196
+plain,Scaled Score Residuals (delta-betas),170,1,-0.019547262074547874
+plain,Standardized (delta-betas) Residuals,101,0,0.029291298626936288
+plain,Standardized (delta-betas) Residuals,101,1,0.003993750229515621
+plain,Standardized (delta-betas) Residuals,104,0,0.020964731329830857
+plain,Standardized (delta-betas) Residuals,104,1,-0.028336303903871013
+plain,Standardized (delta-betas) Residuals,107,0,0.05871043659933861
+plain,Standardized (delta-betas) Residuals,107,1,0.16385477468460483
+plain,Standardized (delta-betas) Residuals,110,0,0.3411308884082896
+plain,Standardized (delta-betas) Residuals,110,1,0.18270813021990054
+plain,Standardized (delta-betas) Residuals,113,0,0.036099128800962776
+plain,Standardized (delta-betas) Residuals,113,1,-0.023710542751155528
+plain,Standardized (delta-betas) Residuals,116,0,0.20081597176496294
+plain,Standardized (delta-betas) Residuals,116,1,0.11179793669484576
+plain,Standardized (delta-betas) Residuals,119,0,0.19705476776875822
+plain,Standardized (delta-betas) Residuals,119,1,-0.008731888432602343
+plain,Standardized (delta-betas) Residuals,122,0,0.033851456703329036
+plain,Standardized (delta-betas) Residuals,122,1,0.004330929145511623
+plain,Standardized (delta-betas) Residuals,125,0,0.05937411276676899
+plain,Standardized (delta-betas) Residuals,125,1,-0.04228339381209765
+plain,Standardized (delta-betas) Residuals,128,0,0.12009405554520212
+plain,Standardized (delta-betas) Residuals,128,1,-0.0603378562565947
+plain,Standardized (delta-betas) Residuals,131,0,0.11338035530071125
+plain,Standardized (delta-betas) Residuals,131,1,-0.00839621828026207
+plain,Standardized (delta-betas) Residuals,134,0,-0.4270303495677427
+plain,Standardized (delta-betas) Residuals,134,1,0.3708005776139305
+plain,Standardized (delta-betas) Residuals,137,0,-0.15370093381997815
+plain,Standardized (delta-betas) Residuals,137,1,0.2857224065481293
+plain,Standardized (delta-betas) Residuals,140,0,-0.576098201912713
+plain,Standardized (delta-betas) Residuals,140,1,0.2201029608083254
+plain,Standardized (delta-betas) Residuals,143,0,0.2980766033841552
+plain,Standardized (delta-betas) Residuals,143,1,-0.5030411286341853
+plain,Standardized (delta-betas) Residuals,146,0,0.0892008692092842
+plain,Standardized (delta-betas) Residuals,146,1,-0.0775036756607411
+plain,Standardized (delta-betas) Residuals,149,0,0.06385967746924276
+plain,Standardized (delta-betas) Residuals,149,1,-0.020995275961102993
+plain,Standardized (delta-betas) Residuals,152,0,0.18195549115393556
+plain,Standardized (delta-betas) Residuals,152,1,-0.22903286437109788
+plain,Standardized (delta-betas) Residuals,155,0,0.10555281466297846
+plain,Standardized (delta-betas) Residuals,155,1,-0.08125731692977825
+plain,Standardized (delta-betas) Residuals,158,0,-0.2658281041812698
+plain,Standardized (delta-betas) Residuals,158,1,0.0824756573433781
+plain,Standardized (delta-betas) Residuals,161,0,-0.09883388555199099
+plain,Standardized (delta-betas) Residuals,161,1,-0.28169955495736515
+plain,Standardized (delta-betas) Residuals,164,0,-0.38851999194978487
+plain,Standardized (delta-betas) Residuals,164,1,-0.010106712872911075
+plain,Standardized (delta-betas) Residuals,167,0,-0.08176512857684184
+plain,Standardized (delta-betas) Residuals,167,1,0.02014971894707913
+plain,Standardized (delta-betas) Residuals,170,0,0.04236393606563456
+plain,Standardized (delta-betas) Residuals,170,1,-0.07050410941145561
+plain,Likelihood Displacement,101,0,0.0010823372014802837
+plain,Likelihood Displacement,104,0,0.0009457531960037709
+plain,Likelihood Displacement,107,0,0.04185969443516835
+plain,Likelihood Displacement,110,0,0.2184391177345175
+plain,Likelihood Displacement,113,0,0.0014479114669151514
+plain,Likelihood Displacement,116,0,0.07741761545750095
+plain,Likelihood Displacement,119,0,0.0427814512096441
+plain,Likelihood Displacement,122,0,0.00143517278683721
+plain,Likelihood Displacement,125,0,0.004067620650972642
+plain,Likelihood Displacement,128,0,0.014833911553280397
+plain,Likelihood Displacement,131,0,0.013916213796058398
+plain,Likelihood Displacement,134,0,0.2392433132778402
+plain,Likelihood Displacement,137,0,0.08512525543566289
+plain,Likelihood Displacement,140,0,0.3324388871890025
+plain,Likelihood Displacement,143,0,0.27080175470761064
+plain,Likelihood Displacement,146,0,0.010444181910551575
+plain,Likelihood Displacement,149,0,0.004079108499265987
+plain,Likelihood Displacement,152,0,0.06453536305189951
+plain,Likelihood Displacement,155,0,0.013434230764867647
+plain,Likelihood Displacement,158,0,0.07075495267389988
+plain,Likelihood Displacement,161,0,0.1227852482321227
+plain,Likelihood Displacement,164,0,0.17436469524452572
+plain,Likelihood Displacement,167,0,0.006757473308510784
+plain,Likelihood Displacement,170,0,0.005343259166576445
+plain,Martingale Residuals,101,0,-0.05560289472354776
+plain,Martingale Residuals,104,0,0.17958137904613192
+plain,Martingale Residuals,107,0,0.626677319479188
+plain,Martingale Residuals,110,0,-1.6460540822489653
+plain,Martingale Residuals,113,0,-0.6876385153451066
+plain,Martingale Residuals,116,0,0.7406764235418773
+plain,Martingale Residuals,119,0,-0.47720751167609665
+plain,Martingale Residuals,122,0,0.3221865627908321
+plain,Martingale Residuals,125,0,-0.09286881356528627
+plain,Martingale Residuals,128,0,-0.037953806281075975
+plain,Martingale Residuals,131,0,0.4314322417544619
+plain,Martingale Residuals,134,0,0.9317123134197745
+plain,Martingale Residuals,137,0,-0.9875486636578059
+plain,Martingale Residuals,140,0,0.8045318783205747
+plain,Martingale Residuals,143,0,-2.2497033246440044
+plain,Martingale Residuals,146,0,0.172280492464734
+plain,Martingale Residuals,149,0,-0.1357793004345319
+plain,Martingale Residuals,152,0,-0.8142056105681794
+plain,Martingale Residuals,155,0,0.1841070679905296
+plain,Martingale Residuals,158,0,0.8882125900247682
+plain,Martingale Residuals,161,0,-1.274744139859627
+plain,Martingale Residuals,164,0,0.7023034560967658
+plain,Martingale Residuals,167,0,0.9178012152525524
+plain,Martingale Residuals,170,0,-0.21283997823993084
+plain,Deviance Residuals,101,0,-0.3334753205967355
+plain,Deviance Residuals,104,0,0.19162033601338596
+plain,Deviance Residuals,107,0,0.8469177275370774
+plain,Deviance Residuals,110,0,-1.1601591076378701
+plain,Deviance Residuals,113,0,-1.1727220602897401
+plain,Deviance Residuals,116,0,1.1036324057854234
+plain,Deviance Residuals,119,0,-0.41726256150178664
+plain,Deviance Residuals,122,0,0.3652304271943327
+plain,Deviance Residuals,125,0,-0.4309728844493265
+plain,Deviance Residuals,128,0,-0.03748400050787751
+plain,Deviance Residuals,131,0,0.5161444436829371
+plain,Deviance Residuals,134,0,1.8720649024909957
+plain,Deviance Residuals,137,0,-1.4053815593338386
+plain,Deviance Residuals,140,0,1.2867214888974556
+plain,Deviance Residuals,143,0,-1.4636527027911943
+plain,Deviance Residuals,146,0,0.1833054747645007
+plain,Deviance Residuals,149,0,-0.52111284849739
+plain,Deviance Residuals,152,0,-0.6611473644944739
+plain,Deviance Residuals,155,0,0.1967997734200664
+plain,Deviance Residuals,158,0,1.614276151472181
+plain,Deviance Residuals,161,0,-1.596711708392988
+plain,Deviance Residuals,164,0,1.009333606156483
+plain,Deviance Residuals,167,0,1.7780964798745023
+plain,Deviance Residuals,170,0,-0.1993754211978715
+robust,Score Residuals,101,0,0.07799746781629396
+robust,Score Residuals,101,1,0.05753336024325753
+robust,Score Residuals,104,0,0.028542888103160607
+robust,Score Residuals,104,1,-0.08642218250671636
+robust,Score Residuals,107,0,0.29263906927145
+robust,Score Residuals,107,1,0.7528141378187251
+robust,Score Residuals,110,0,1.0274853553160297
+robust,Score Residuals,110,1,1.2271466908806576
+robust,Score Residuals,113,0,0.07108397001033133
+robust,Score Residuals,113,1,-0.04621476401348932
+robust,Score Residuals,116,0,0.608567022362984
+robust,Score Residuals,116,1,0.739744258428995
+robust,Score Residuals,119,0,0.49358670928100545
+robust,Score Residuals,119,1,0.24143279173618892
+robust,Score Residuals,122,0,0.08989146062068468
+robust,Score Residuals,122,1,0.06532626627051782
+robust,Score Residuals,125,0,0.11404211364960473
+robust,Score Residuals,125,1,-0.08945072657850175
+robust,Score Residuals,128,0,0.25269767262858867
+robust,Score Residuals,128,1,-0.07790131085575425
+robust,Score Residuals,131,0,0.28104818181616603
+robust,Score Residuals,131,1,0.1251209018805184
+robust,Score Residuals,134,0,-0.7618873827046326
+robust,Score Residuals,134,1,0.9161397741040578
+robust,Score Residuals,137,0,-0.14106163450404136
+robust,Score Residuals,137,1,0.952559195690518
+robust,Score Residuals,140,0,-1.2728502328052667
+robust,Score Residuals,140,1,0.09006003334021248
+robust,Score Residuals,143,0,0.3182285068462451
+robust,Score Residuals,143,1,-1.6384320334896116
+robust,Score Residuals,146,0,0.15910560821122394
+robust,Score Residuals,146,1,-0.1915673840210581
+robust,Score Residuals,149,0,0.144069720643619
+robust,Score Residuals,149,1,0.003936078403749697
+robust,Score Residuals,152,0,0.2625089500555118
+robust,Score Residuals,152,1,-0.6809343615285111
+robust,Score Residuals,155,0,0.19741512598563626
+robust,Score Residuals,155,1,-0.1839230738806939
+robust,Score Residuals,158,0,-0.6040217195015785
+robust,Score Residuals,158,1,-0.03651456501347987
+robust,Score Residuals,161,0,-0.4977611639359181
+robust,Score Residuals,161,1,-1.2912846951381236
+robust,Score Residuals,164,0,-0.9970686968980839
+robust,Score Residuals,164,1,-0.5877798665088676
+robust,Score Residuals,167,0,-0.1903530792113463
+robust,Score Residuals,167,1,-0.0325781363440136
+robust,Score Residuals,170,0,0.046094086942332524
+robust,Score Residuals,170,1,-0.2288103889185763
+robust,Schoenfeld Residuals,101,0,
+robust,Schoenfeld Residuals,101,1,
+robust,Schoenfeld Residuals,104,0,-0.3290927474027887
+robust,Schoenfeld Residuals,104,1,-0.05618896567296838
+robust,Schoenfeld Residuals,107,0,0.46608165985549477
+robust,Schoenfeld Residuals,107,1,1.0913996123068959
+robust,Schoenfeld Residuals,110,0,-0.3307161167294276
+robust,Schoenfeld Residuals,110,1,-1.1023870557647586
+robust,Schoenfeld Residuals,113,0,
+robust,Schoenfeld Residuals,113,1,
+robust,Schoenfeld Residuals,116,0,0.852056805215742
+robust,Schoenfeld Residuals,116,1,0.9915503567029367
+robust,Schoenfeld Residuals,119,0,-0.10958560924316219
+robust,Schoenfeld Residuals,119,1,-1.1023870557647586
+robust,Schoenfeld Residuals,122,0,0.2694136631853772
+robust,Schoenfeld Residuals,122,1,0.10995527930677429
+robust,Schoenfeld Residuals,125,0,
+robust,Schoenfeld Residuals,125,1,
+robust,Schoenfeld Residuals,128,0,0.03522483568311338
+robust,Schoenfeld Residuals,128,1,-1.1023870557647586
+robust,Schoenfeld Residuals,131,0,0.6448748730095881
+robust,Schoenfeld Residuals,131,1,0.15203672371508536
+robust,Schoenfeld Residuals,134,0,-0.8025912142089102
+robust,Schoenfeld Residuals,134,1,0.9651330787255428
+robust,Schoenfeld Residuals,137,0,
+robust,Schoenfeld Residuals,137,1,
+robust,Schoenfeld Residuals,140,0,-1.5339183401445053
+robust,Schoenfeld Residuals,140,1,0.09139961230689586
+robust,Schoenfeld Residuals,143,0,0.26928388327057245
+robust,Schoenfeld Residuals,143,1,0.8976129442352414
+robust,Schoenfeld Residuals,146,0,0.5701726049133717
+robust,Schoenfeld Residuals,146,1,-0.9636575734531838
+robust,Schoenfeld Residuals,149,0,
+robust,Schoenfeld Residuals,149,1,
+robust,Schoenfeld Residuals,152,0,0.49041439075683785
+robust,Schoenfeld Residuals,152,1,0.8976129442352414
+robust,Schoenfeld Residuals,155,0,0.8694136631853772
+robust,Schoenfeld Residuals,155,1,-0.8900447206932257
+robust,Schoenfeld Residuals,158,0,-0.6742232627445696
+robust,Schoenfeld Residuals,158,1,-0.040628961188618584
+robust,Schoenfeld Residuals,161,0,
+robust,Schoenfeld Residuals,161,1,
+robust,Schoenfeld Residuals,164,0,-1.3551251269904119
+robust,Schoenfeld Residuals,164,1,-0.8479632762849146
+robust,Schoenfeld Residuals,167,0,-0.2025912142089103
+robust,Schoenfeld Residuals,167,1,-0.03486692127445723
+robust,Schoenfeld Residuals,170,0,0.8709072525972112
+robust,Schoenfeld Residuals,170,1,0.9438110343270316
+robust,Scaled Schoenfeld Residuals,101,0,
+robust,Scaled Schoenfeld Residuals,101,1,
+robust,Scaled Schoenfeld Residuals,104,0,-1.1345838613656642
+robust,Scaled Schoenfeld Residuals,104,1,0.1740339318462809
+robust,Scaled Schoenfeld Residuals,107,0,0.8327576880785087
+robust,Scaled Schoenfeld Residuals,107,1,1.1534942374979409
+robust,Scaled Schoenfeld Residuals,110,0,-0.3399814363363038
+robust,Scaled Schoenfeld Residuals,110,1,-1.2722602951930857
+robust,Scaled Schoenfeld Residuals,113,0,
+robust,Scaled Schoenfeld Residuals,113,1,
+robust,Scaled Schoenfeld Residuals,116,0,2.2902599384508213
+robust,Scaled Schoenfeld Residuals,116,1,0.7200445330873048
+robust,Scaled Schoenfeld Residuals,119,0,0.4512761408530651
+robust,Scaled Schoenfeld Residuals,119,1,-1.4414398630522762
+robust,Scaled Schoenfeld Residuals,122,0,0.8799030851448784
+robust,Scaled Schoenfeld Residuals,122,1,-0.05398353583606636
+robust,Scaled Schoenfeld Residuals,125,0,
+robust,Scaled Schoenfeld Residuals,125,1,
+robust,Scaled Schoenfeld Residuals,128,0,0.9694423726706995
+robust,Scaled Schoenfeld Residuals,128,1,-1.5522294993291526
+robust,Scaled Schoenfeld Residuals,131,0,2.191197532620498
+robust,Scaled Schoenfeld Residuals,131,1,-0.2830118194575347
+robust,Scaled Schoenfeld Residuals,134,0,-3.6102534466593164
+robust,Scaled Schoenfeld Residuals,134,1,1.9494091216806795
+robust,Scaled Schoenfeld Residuals,137,0,
+robust,Scaled Schoenfeld Residuals,137,1,
+robust,Scaled Schoenfeld Residuals,140,0,-5.558651632082034
+robust,Scaled Schoenfeld Residuals,140,1,1.300011653573751
+robust,Scaled Schoenfeld Residuals,143,0,0.2768281217194168
+robust,Scaled Schoenfeld Residuals,143,1,1.0359313486401793
+robust,Scaled Schoenfeld Residuals,146,0,2.777475495201398
+robust,Scaled Schoenfeld Residuals,146,1,-1.7695518716150116
+robust,Scaled Schoenfeld Residuals,149,0,
+robust,Scaled Schoenfeld Residuals,149,1,
+robust,Scaled Schoenfeld Residuals,152,0,1.0680856989087855
+robust,Scaled Schoenfeld Residuals,152,1,0.866751780780989
+robust,Scaled Schoenfeld Residuals,155,0,3.791912474951968
+robust,Scaled Schoenfeld Residuals,155,1,-1.8966393072781098
+robust,Scaled Schoenfeld Residuals,158,0,-2.3814474142615953
+robust,Scaled Schoenfeld Residuals,158,1,0.45961083355969906
+robust,Scaled Schoenfeld Residuals,161,0,
+robust,Scaled Schoenfeld Residuals,161,1,
+robust,Scaled Schoenfeld Residuals,164,0,-4.200211787540045
+robust,Scaled Schoenfeld Residuals,164,1,-0.13649440338172458
+robust,Scaled Schoenfeld Residuals,167,0,-0.698244056852227
+robust,Scaled Schoenfeld Residuals,167,1,0.10675335023863604
+robust,Scaled Schoenfeld Residuals,170,0,2.3942350864971456
+robust,Scaled Schoenfeld Residuals,170,1,0.6395698042375029
+robust,Scaled Score Residuals (delta-betas),101,0,0.01305981375701953
+robust,Scaled Score Residuals (delta-betas),101,1,0.0011072671231266292
+robust,Scaled Score Residuals (delta-betas),104,0,0.009347331783431443
+robust,Scaled Score Residuals (delta-betas),104,1,-0.00785623934912087
+robust,Scaled Score Residuals (delta-betas),107,0,0.02617662594431932
+robust,Scaled Score Residuals (delta-betas),107,1,0.04542873102947881
+robust,Scaled Score Residuals (delta-betas),110,0,0.1520965637652527
+robust,Scaled Score Residuals (delta-betas),110,1,0.05065582324735701
+robust,Scaled Score Residuals (delta-betas),113,0,0.016095151837948556
+robust,Scaled Score Residuals (delta-betas),113,1,-0.006573747217794117
+robust,Scaled Score Residuals (delta-betas),116,0,0.08953577729986839
+robust,Scaled Score Residuals (delta-betas),116,1,0.03099597436532947
+robust,Scaled Score Residuals (delta-betas),119,0,0.08785880748305666
+robust,Scaled Score Residuals (delta-betas),119,1,-0.0024209157880669286
+robust,Scaled Score Residuals (delta-betas),122,0,0.015093005113222873
+robust,Scaled Score Residuals (delta-betas),122,1,0.0012007499667793552
+robust,Scaled Score Residuals (delta-betas),125,0,0.02647253249499859
+robust,Scaled Score Residuals (delta-betas),125,1,-0.01172306957914844
+robust,Scaled Score Residuals (delta-betas),128,0,0.05354511654540272
+robust,Scaled Score Residuals (delta-betas),128,1,-0.016728668713208616
+robust,Scaled Score Residuals (delta-betas),131,0,0.0505517472199172
+robust,Scaled Score Residuals (delta-betas),131,1,-0.0023278512490893946
+robust,Scaled Score Residuals (delta-betas),134,0,-0.19039568388480776
+robust,Scaled Score Residuals (delta-betas),134,1,0.10280444825866476
+robust,Scaled Score Residuals (delta-betas),137,0,-0.0685290739592877
+robust,Scaled Score Residuals (delta-betas),137,1,0.07921652805757337
+robust,Scaled Score Residuals (delta-betas),140,0,-0.2568590528729592
+robust,Scaled Score Residuals (delta-betas),140,1,0.06102353882942905
+robust,Scaled Score Residuals (delta-betas),143,0,0.13290038707748522
+robust,Scaled Score Residuals (delta-betas),143,1,-0.13946813679049286
+robust,Scaled Score Residuals (delta-betas),146,0,0.039771085388690286
+robust,Scaled Score Residuals (delta-betas),146,1,-0.021487891592814112
+robust,Scaled Score Residuals (delta-betas),149,0,0.028472465661345044
+robust,Scaled Score Residuals (delta-betas),149,1,-0.005820939587281032
+robust,Scaled Score Residuals (delta-betas),152,0,0.08112664640795961
+robust,Scaled Score Residuals (delta-betas),152,1,-0.06349935430598892
+robust,Scaled Score Residuals (delta-betas),155,0,0.04706176119347708
+robust,Scaled Score Residuals (delta-betas),155,1,-0.022528588514343993
+robust,Scaled Score Residuals (delta-betas),158,0,-0.11852207634100673
+robust,Scaled Score Residuals (delta-betas),158,1,0.02286637335496464
+robust,Scaled Score Residuals (delta-betas),161,0,-0.04406606052640526
+robust,Scaled Score Residuals (delta-betas),161,1,-0.07810119258297334
+robust,Scaled Score Residuals (delta-betas),164,0,-0.17322546194919697
+robust,Scaled Score Residuals (delta-betas),164,1,-0.0028020858200770325
+robust,Scaled Score Residuals (delta-betas),167,0,-0.03645578725042686
+robust,Scaled Score Residuals (delta-betas),167,1,0.005586508932244476
+robust,Scaled Score Residuals (delta-betas),170,0,0.018888377810695196
+robust,Scaled Score Residuals (delta-betas),170,1,-0.019547262074547874
+robust,Standardized (delta-betas) Residuals,101,0,0.029291298626936288
+robust,Standardized (delta-betas) Residuals,101,1,0.003993750229515621
+robust,Standardized (delta-betas) Residuals,104,0,0.020964731329830857
+robust,Standardized (delta-betas) Residuals,104,1,-0.028336303903871013
+robust,Standardized (delta-betas) Residuals,107,0,0.05871043659933861
+robust,Standardized (delta-betas) Residuals,107,1,0.16385477468460483
+robust,Standardized (delta-betas) Residuals,110,0,0.3411308884082896
+robust,Standardized (delta-betas) Residuals,110,1,0.18270813021990054
+robust,Standardized (delta-betas) Residuals,113,0,0.036099128800962776
+robust,Standardized (delta-betas) Residuals,113,1,-0.023710542751155528
+robust,Standardized (delta-betas) Residuals,116,0,0.20081597176496294
+robust,Standardized (delta-betas) Residuals,116,1,0.11179793669484576
+robust,Standardized (delta-betas) Residuals,119,0,0.19705476776875822
+robust,Standardized (delta-betas) Residuals,119,1,-0.008731888432602343
+robust,Standardized (delta-betas) Residuals,122,0,0.033851456703329036
+robust,Standardized (delta-betas) Residuals,122,1,0.004330929145511623
+robust,Standardized (delta-betas) Residuals,125,0,0.05937411276676899
+robust,Standardized (delta-betas) Residuals,125,1,-0.04228339381209765
+robust,Standardized (delta-betas) Residuals,128,0,0.12009405554520212
+robust,Standardized (delta-betas) Residuals,128,1,-0.0603378562565947
+robust,Standardized (delta-betas) Residuals,131,0,0.11338035530071125
+robust,Standardized (delta-betas) Residuals,131,1,-0.00839621828026207
+robust,Standardized (delta-betas) Residuals,134,0,-0.4270303495677427
+robust,Standardized (delta-betas) Residuals,134,1,0.3708005776139305
+robust,Standardized (delta-betas) Residuals,137,0,-0.15370093381997815
+robust,Standardized (delta-betas) Residuals,137,1,0.2857224065481293
+robust,Standardized (delta-betas) Residuals,140,0,-0.576098201912713
+robust,Standardized (delta-betas) Residuals,140,1,0.2201029608083254
+robust,Standardized (delta-betas) Residuals,143,0,0.2980766033841552
+robust,Standardized (delta-betas) Residuals,143,1,-0.5030411286341853
+robust,Standardized (delta-betas) Residuals,146,0,0.0892008692092842
+robust,Standardized (delta-betas) Residuals,146,1,-0.0775036756607411
+robust,Standardized (delta-betas) Residuals,149,0,0.06385967746924276
+robust,Standardized (delta-betas) Residuals,149,1,-0.020995275961102993
+robust,Standardized (delta-betas) Residuals,152,0,0.18195549115393556
+robust,Standardized (delta-betas) Residuals,152,1,-0.22903286437109788
+robust,Standardized (delta-betas) Residuals,155,0,0.10555281466297846
+robust,Standardized (delta-betas) Residuals,155,1,-0.08125731692977825
+robust,Standardized (delta-betas) Residuals,158,0,-0.2658281041812698
+robust,Standardized (delta-betas) Residuals,158,1,0.0824756573433781
+robust,Standardized (delta-betas) Residuals,161,0,-0.09883388555199099
+robust,Standardized (delta-betas) Residuals,161,1,-0.28169955495736515
+robust,Standardized (delta-betas) Residuals,164,0,-0.38851999194978487
+robust,Standardized (delta-betas) Residuals,164,1,-0.010106712872911075
+robust,Standardized (delta-betas) Residuals,167,0,-0.08176512857684184
+robust,Standardized (delta-betas) Residuals,167,1,0.02014971894707913
+robust,Standardized (delta-betas) Residuals,170,0,0.04236393606563456
+robust,Standardized (delta-betas) Residuals,170,1,-0.07050410941145561
+robust,Likelihood Displacement,101,0,0.0010823372014802837
+robust,Likelihood Displacement,104,0,0.0009457531960037709
+robust,Likelihood Displacement,107,0,0.04185969443516835
+robust,Likelihood Displacement,110,0,0.2184391177345175
+robust,Likelihood Displacement,113,0,0.0014479114669151514
+robust,Likelihood Displacement,116,0,0.07741761545750095
+robust,Likelihood Displacement,119,0,0.0427814512096441
+robust,Likelihood Displacement,122,0,0.00143517278683721
+robust,Likelihood Displacement,125,0,0.004067620650972642
+robust,Likelihood Displacement,128,0,0.014833911553280397
+robust,Likelihood Displacement,131,0,0.013916213796058398
+robust,Likelihood Displacement,134,0,0.2392433132778402
+robust,Likelihood Displacement,137,0,0.08512525543566289
+robust,Likelihood Displacement,140,0,0.3324388871890025
+robust,Likelihood Displacement,143,0,0.27080175470761064
+robust,Likelihood Displacement,146,0,0.010444181910551575
+robust,Likelihood Displacement,149,0,0.004079108499265987
+robust,Likelihood Displacement,152,0,0.06453536305189951
+robust,Likelihood Displacement,155,0,0.013434230764867647
+robust,Likelihood Displacement,158,0,0.07075495267389988
+robust,Likelihood Displacement,161,0,0.1227852482321227
+robust,Likelihood Displacement,164,0,0.17436469524452572
+robust,Likelihood Displacement,167,0,0.006757473308510784
+robust,Likelihood Displacement,170,0,0.005343259166576445
+robust,Martingale Residuals,101,0,-0.05560289472354776
+robust,Martingale Residuals,104,0,0.17958137904613192
+robust,Martingale Residuals,107,0,0.626677319479188
+robust,Martingale Residuals,110,0,-1.6460540822489653
+robust,Martingale Residuals,113,0,-0.6876385153451066
+robust,Martingale Residuals,116,0,0.7406764235418773
+robust,Martingale Residuals,119,0,-0.47720751167609665
+robust,Martingale Residuals,122,0,0.3221865627908321
+robust,Martingale Residuals,125,0,-0.09286881356528627
+robust,Martingale Residuals,128,0,-0.037953806281075975
+robust,Martingale Residuals,131,0,0.4314322417544619
+robust,Martingale Residuals,134,0,0.9317123134197745
+robust,Martingale Residuals,137,0,-0.9875486636578059
+robust,Martingale Residuals,140,0,0.8045318783205747
+robust,Martingale Residuals,143,0,-2.2497033246440044
+robust,Martingale Residuals,146,0,0.172280492464734
+robust,Martingale Residuals,149,0,-0.1357793004345319
+robust,Martingale Residuals,152,0,-0.8142056105681794
+robust,Martingale Residuals,155,0,0.1841070679905296
+robust,Martingale Residuals,158,0,0.8882125900247682
+robust,Martingale Residuals,161,0,-1.274744139859627
+robust,Martingale Residuals,164,0,0.7023034560967658
+robust,Martingale Residuals,167,0,0.9178012152525524
+robust,Martingale Residuals,170,0,-0.21283997823993084
+robust,Deviance Residuals,101,0,-0.3334753205967355
+robust,Deviance Residuals,104,0,0.19162033601338596
+robust,Deviance Residuals,107,0,0.8469177275370774
+robust,Deviance Residuals,110,0,-1.1601591076378701
+robust,Deviance Residuals,113,0,-1.1727220602897401
+robust,Deviance Residuals,116,0,1.1036324057854234
+robust,Deviance Residuals,119,0,-0.41726256150178664
+robust,Deviance Residuals,122,0,0.3652304271943327
+robust,Deviance Residuals,125,0,-0.4309728844493265
+robust,Deviance Residuals,128,0,-0.03748400050787751
+robust,Deviance Residuals,131,0,0.5161444436829371
+robust,Deviance Residuals,134,0,1.8720649024909957
+robust,Deviance Residuals,137,0,-1.4053815593338386
+robust,Deviance Residuals,140,0,1.2867214888974556
+robust,Deviance Residuals,143,0,-1.4636527027911943
+robust,Deviance Residuals,146,0,0.1833054747645007
+robust,Deviance Residuals,149,0,-0.52111284849739
+robust,Deviance Residuals,152,0,-0.6611473644944739
+robust,Deviance Residuals,155,0,0.1967997734200664
+robust,Deviance Residuals,158,0,1.614276151472181
+robust,Deviance Residuals,161,0,-1.596711708392988
+robust,Deviance Residuals,164,0,1.009333606156483
+robust,Deviance Residuals,167,0,1.7780964798745023
+robust,Deviance Residuals,170,0,-0.1993754211978715
+robust,Robust coefficients,0,2,0.4794572961177531
+robust,Robust coefficients,0,3,0.667787785059976
+robust,Robust coefficients,0,4,0.5042690647852466
+robust,Robust coefficients,0,6,0.5381901693172275
+robust,Robust coefficients,0,7,3.525050485611887
+robust,Robust covariance,0,0,0.22987929880054678
+robust,Robust covariance,0,1,-0.055814190572915826
+robust,Robust coefficients,1,2,0.24129873894520049
+robust,Robust coefficients,1,3,0.027743135529716897
+robust,Robust coefficients,1,4,0.9778670197534857
+robust,Robust coefficients,1,6,0.6273551606943016
+robust,Robust coefficients,1,7,1.6154785385203956
+robust,Robust covariance,1,0,-0.05581419057291581
+robust,Robust covariance,1,1,0.05822508141654401
+starts,Score Residuals,101,0,0.07799746781629396
+starts,Score Residuals,101,1,0.05753336024325753
+starts,Score Residuals,104,0,0.028542888103160607
+starts,Score Residuals,104,1,-0.08642218250671636
+starts,Score Residuals,107,0,0.29263906927145
+starts,Score Residuals,107,1,0.7528141378187251
+starts,Score Residuals,110,0,1.0274853553160297
+starts,Score Residuals,110,1,1.2271466908806576
+starts,Score Residuals,113,0,0.07108397001033133
+starts,Score Residuals,113,1,-0.04621476401348932
+starts,Score Residuals,116,0,0.608567022362984
+starts,Score Residuals,116,1,0.739744258428995
+starts,Score Residuals,119,0,0.49358670928100545
+starts,Score Residuals,119,1,0.24143279173618892
+starts,Score Residuals,122,0,0.08989146062068468
+starts,Score Residuals,122,1,0.06532626627051782
+starts,Score Residuals,125,0,0.11404211364960473
+starts,Score Residuals,125,1,-0.08945072657850175
+starts,Score Residuals,128,0,0.25269767262858867
+starts,Score Residuals,128,1,-0.07790131085575425
+starts,Score Residuals,131,0,0.28104818181616603
+starts,Score Residuals,131,1,0.1251209018805184
+starts,Score Residuals,134,0,-0.7618873827046326
+starts,Score Residuals,134,1,0.9161397741040578
+starts,Score Residuals,137,0,-0.14106163450404136
+starts,Score Residuals,137,1,0.952559195690518
+starts,Score Residuals,140,0,-1.2728502328052667
+starts,Score Residuals,140,1,0.09006003334021248
+starts,Score Residuals,143,0,0.3182285068462451
+starts,Score Residuals,143,1,-1.6384320334896116
+starts,Score Residuals,146,0,0.15910560821122394
+starts,Score Residuals,146,1,-0.1915673840210581
+starts,Score Residuals,149,0,0.144069720643619
+starts,Score Residuals,149,1,0.003936078403749697
+starts,Score Residuals,152,0,0.2625089500555118
+starts,Score Residuals,152,1,-0.6809343615285111
+starts,Score Residuals,155,0,0.19741512598563626
+starts,Score Residuals,155,1,-0.1839230738806939
+starts,Score Residuals,158,0,-0.6040217195015785
+starts,Score Residuals,158,1,-0.03651456501347987
+starts,Score Residuals,161,0,-0.4977611639359181
+starts,Score Residuals,161,1,-1.2912846951381236
+starts,Score Residuals,164,0,-0.9970686968980839
+starts,Score Residuals,164,1,-0.5877798665088676
+starts,Score Residuals,167,0,-0.1903530792113463
+starts,Score Residuals,167,1,-0.0325781363440136
+starts,Score Residuals,170,0,0.046094086942332524
+starts,Score Residuals,170,1,-0.2288103889185763
+starts,Schoenfeld Residuals,101,0,
+starts,Schoenfeld Residuals,101,1,
+starts,Schoenfeld Residuals,104,0,-0.3290927474027887
+starts,Schoenfeld Residuals,104,1,-0.05618896567296838
+starts,Schoenfeld Residuals,107,0,0.46608165985549477
+starts,Schoenfeld Residuals,107,1,1.0913996123068959
+starts,Schoenfeld Residuals,110,0,-0.3307161167294276
+starts,Schoenfeld Residuals,110,1,-1.1023870557647586
+starts,Schoenfeld Residuals,113,0,
+starts,Schoenfeld Residuals,113,1,
+starts,Schoenfeld Residuals,116,0,0.852056805215742
+starts,Schoenfeld Residuals,116,1,0.9915503567029367
+starts,Schoenfeld Residuals,119,0,-0.10958560924316219
+starts,Schoenfeld Residuals,119,1,-1.1023870557647586
+starts,Schoenfeld Residuals,122,0,0.2694136631853772
+starts,Schoenfeld Residuals,122,1,0.10995527930677429
+starts,Schoenfeld Residuals,125,0,
+starts,Schoenfeld Residuals,125,1,
+starts,Schoenfeld Residuals,128,0,0.03522483568311338
+starts,Schoenfeld Residuals,128,1,-1.1023870557647586
+starts,Schoenfeld Residuals,131,0,0.6448748730095881
+starts,Schoenfeld Residuals,131,1,0.15203672371508536
+starts,Schoenfeld Residuals,134,0,-0.8025912142089102
+starts,Schoenfeld Residuals,134,1,0.9651330787255428
+starts,Schoenfeld Residuals,137,0,
+starts,Schoenfeld Residuals,137,1,
+starts,Schoenfeld Residuals,140,0,-1.5339183401445053
+starts,Schoenfeld Residuals,140,1,0.09139961230689586
+starts,Schoenfeld Residuals,143,0,0.26928388327057245
+starts,Schoenfeld Residuals,143,1,0.8976129442352414
+starts,Schoenfeld Residuals,146,0,0.5701726049133717
+starts,Schoenfeld Residuals,146,1,-0.9636575734531838
+starts,Schoenfeld Residuals,149,0,
+starts,Schoenfeld Residuals,149,1,
+starts,Schoenfeld Residuals,152,0,0.49041439075683785
+starts,Schoenfeld Residuals,152,1,0.8976129442352414
+starts,Schoenfeld Residuals,155,0,0.8694136631853772
+starts,Schoenfeld Residuals,155,1,-0.8900447206932257
+starts,Schoenfeld Residuals,158,0,-0.6742232627445696
+starts,Schoenfeld Residuals,158,1,-0.040628961188618584
+starts,Schoenfeld Residuals,161,0,
+starts,Schoenfeld Residuals,161,1,
+starts,Schoenfeld Residuals,164,0,-1.3551251269904119
+starts,Schoenfeld Residuals,164,1,-0.8479632762849146
+starts,Schoenfeld Residuals,167,0,-0.2025912142089103
+starts,Schoenfeld Residuals,167,1,-0.03486692127445723
+starts,Schoenfeld Residuals,170,0,0.8709072525972112
+starts,Schoenfeld Residuals,170,1,0.9438110343270316
+starts,Scaled Schoenfeld Residuals,101,0,
+starts,Scaled Schoenfeld Residuals,101,1,
+starts,Scaled Schoenfeld Residuals,104,0,-1.1345838613656642
+starts,Scaled Schoenfeld Residuals,104,1,0.1740339318462809
+starts,Scaled Schoenfeld Residuals,107,0,0.8327576880785087
+starts,Scaled Schoenfeld Residuals,107,1,1.1534942374979409
+starts,Scaled Schoenfeld Residuals,110,0,-0.3399814363363038
+starts,Scaled Schoenfeld Residuals,110,1,-1.2722602951930857
+starts,Scaled Schoenfeld Residuals,113,0,
+starts,Scaled Schoenfeld Residuals,113,1,
+starts,Scaled Schoenfeld Residuals,116,0,2.2902599384508213
+starts,Scaled Schoenfeld Residuals,116,1,0.7200445330873048
+starts,Scaled Schoenfeld Residuals,119,0,0.4512761408530651
+starts,Scaled Schoenfeld Residuals,119,1,-1.4414398630522762
+starts,Scaled Schoenfeld Residuals,122,0,0.8799030851448784
+starts,Scaled Schoenfeld Residuals,122,1,-0.05398353583606636
+starts,Scaled Schoenfeld Residuals,125,0,
+starts,Scaled Schoenfeld Residuals,125,1,
+starts,Scaled Schoenfeld Residuals,128,0,0.9694423726706995
+starts,Scaled Schoenfeld Residuals,128,1,-1.5522294993291526
+starts,Scaled Schoenfeld Residuals,131,0,2.191197532620498
+starts,Scaled Schoenfeld Residuals,131,1,-0.2830118194575347
+starts,Scaled Schoenfeld Residuals,134,0,-3.6102534466593164
+starts,Scaled Schoenfeld Residuals,134,1,1.9494091216806795
+starts,Scaled Schoenfeld Residuals,137,0,
+starts,Scaled Schoenfeld Residuals,137,1,
+starts,Scaled Schoenfeld Residuals,140,0,-5.558651632082034
+starts,Scaled Schoenfeld Residuals,140,1,1.300011653573751
+starts,Scaled Schoenfeld Residuals,143,0,0.2768281217194168
+starts,Scaled Schoenfeld Residuals,143,1,1.0359313486401793
+starts,Scaled Schoenfeld Residuals,146,0,2.777475495201398
+starts,Scaled Schoenfeld Residuals,146,1,-1.7695518716150116
+starts,Scaled Schoenfeld Residuals,149,0,
+starts,Scaled Schoenfeld Residuals,149,1,
+starts,Scaled Schoenfeld Residuals,152,0,1.0680856989087855
+starts,Scaled Schoenfeld Residuals,152,1,0.866751780780989
+starts,Scaled Schoenfeld Residuals,155,0,3.791912474951968
+starts,Scaled Schoenfeld Residuals,155,1,-1.8966393072781098
+starts,Scaled Schoenfeld Residuals,158,0,-2.3814474142615953
+starts,Scaled Schoenfeld Residuals,158,1,0.45961083355969906
+starts,Scaled Schoenfeld Residuals,161,0,
+starts,Scaled Schoenfeld Residuals,161,1,
+starts,Scaled Schoenfeld Residuals,164,0,-4.200211787540045
+starts,Scaled Schoenfeld Residuals,164,1,-0.13649440338172458
+starts,Scaled Schoenfeld Residuals,167,0,-0.698244056852227
+starts,Scaled Schoenfeld Residuals,167,1,0.10675335023863604
+starts,Scaled Schoenfeld Residuals,170,0,2.3942350864971456
+starts,Scaled Schoenfeld Residuals,170,1,0.6395698042375029
+starts,Scaled Score Residuals (delta-betas),101,0,0.01305981375701953
+starts,Scaled Score Residuals (delta-betas),101,1,0.0011072671231266292
+starts,Scaled Score Residuals (delta-betas),104,0,0.009347331783431443
+starts,Scaled Score Residuals (delta-betas),104,1,-0.00785623934912087
+starts,Scaled Score Residuals (delta-betas),107,0,0.02617662594431932
+starts,Scaled Score Residuals (delta-betas),107,1,0.04542873102947881
+starts,Scaled Score Residuals (delta-betas),110,0,0.1520965637652527
+starts,Scaled Score Residuals (delta-betas),110,1,0.05065582324735701
+starts,Scaled Score Residuals (delta-betas),113,0,0.016095151837948556
+starts,Scaled Score Residuals (delta-betas),113,1,-0.006573747217794117
+starts,Scaled Score Residuals (delta-betas),116,0,0.08953577729986839
+starts,Scaled Score Residuals (delta-betas),116,1,0.03099597436532947
+starts,Scaled Score Residuals (delta-betas),119,0,0.08785880748305666
+starts,Scaled Score Residuals (delta-betas),119,1,-0.0024209157880669286
+starts,Scaled Score Residuals (delta-betas),122,0,0.015093005113222873
+starts,Scaled Score Residuals (delta-betas),122,1,0.0012007499667793552
+starts,Scaled Score Residuals (delta-betas),125,0,0.02647253249499859
+starts,Scaled Score Residuals (delta-betas),125,1,-0.01172306957914844
+starts,Scaled Score Residuals (delta-betas),128,0,0.05354511654540272
+starts,Scaled Score Residuals (delta-betas),128,1,-0.016728668713208616
+starts,Scaled Score Residuals (delta-betas),131,0,0.0505517472199172
+starts,Scaled Score Residuals (delta-betas),131,1,-0.0023278512490893946
+starts,Scaled Score Residuals (delta-betas),134,0,-0.19039568388480776
+starts,Scaled Score Residuals (delta-betas),134,1,0.10280444825866476
+starts,Scaled Score Residuals (delta-betas),137,0,-0.0685290739592877
+starts,Scaled Score Residuals (delta-betas),137,1,0.07921652805757337
+starts,Scaled Score Residuals (delta-betas),140,0,-0.2568590528729592
+starts,Scaled Score Residuals (delta-betas),140,1,0.06102353882942905
+starts,Scaled Score Residuals (delta-betas),143,0,0.13290038707748522
+starts,Scaled Score Residuals (delta-betas),143,1,-0.13946813679049286
+starts,Scaled Score Residuals (delta-betas),146,0,0.039771085388690286
+starts,Scaled Score Residuals (delta-betas),146,1,-0.021487891592814112
+starts,Scaled Score Residuals (delta-betas),149,0,0.028472465661345044
+starts,Scaled Score Residuals (delta-betas),149,1,-0.005820939587281032
+starts,Scaled Score Residuals (delta-betas),152,0,0.08112664640795961
+starts,Scaled Score Residuals (delta-betas),152,1,-0.06349935430598892
+starts,Scaled Score Residuals (delta-betas),155,0,0.04706176119347708
+starts,Scaled Score Residuals (delta-betas),155,1,-0.022528588514343993
+starts,Scaled Score Residuals (delta-betas),158,0,-0.11852207634100673
+starts,Scaled Score Residuals (delta-betas),158,1,0.02286637335496464
+starts,Scaled Score Residuals (delta-betas),161,0,-0.04406606052640526
+starts,Scaled Score Residuals (delta-betas),161,1,-0.07810119258297334
+starts,Scaled Score Residuals (delta-betas),164,0,-0.17322546194919697
+starts,Scaled Score Residuals (delta-betas),164,1,-0.0028020858200770325
+starts,Scaled Score Residuals (delta-betas),167,0,-0.03645578725042686
+starts,Scaled Score Residuals (delta-betas),167,1,0.005586508932244476
+starts,Scaled Score Residuals (delta-betas),170,0,0.018888377810695196
+starts,Scaled Score Residuals (delta-betas),170,1,-0.019547262074547874
+starts,Standardized (delta-betas) Residuals,101,0,0.029291298626936288
+starts,Standardized (delta-betas) Residuals,101,1,0.003993750229515621
+starts,Standardized (delta-betas) Residuals,104,0,0.020964731329830857
+starts,Standardized (delta-betas) Residuals,104,1,-0.028336303903871013
+starts,Standardized (delta-betas) Residuals,107,0,0.05871043659933861
+starts,Standardized (delta-betas) Residuals,107,1,0.16385477468460483
+starts,Standardized (delta-betas) Residuals,110,0,0.3411308884082896
+starts,Standardized (delta-betas) Residuals,110,1,0.18270813021990054
+starts,Standardized (delta-betas) Residuals,113,0,0.036099128800962776
+starts,Standardized (delta-betas) Residuals,113,1,-0.023710542751155528
+starts,Standardized (delta-betas) Residuals,116,0,0.20081597176496294
+starts,Standardized (delta-betas) Residuals,116,1,0.11179793669484576
+starts,Standardized (delta-betas) Residuals,119,0,0.19705476776875822
+starts,Standardized (delta-betas) Residuals,119,1,-0.008731888432602343
+starts,Standardized (delta-betas) Residuals,122,0,0.033851456703329036
+starts,Standardized (delta-betas) Residuals,122,1,0.004330929145511623
+starts,Standardized (delta-betas) Residuals,125,0,0.05937411276676899
+starts,Standardized (delta-betas) Residuals,125,1,-0.04228339381209765
+starts,Standardized (delta-betas) Residuals,128,0,0.12009405554520212
+starts,Standardized (delta-betas) Residuals,128,1,-0.0603378562565947
+starts,Standardized (delta-betas) Residuals,131,0,0.11338035530071125
+starts,Standardized (delta-betas) Residuals,131,1,-0.00839621828026207
+starts,Standardized (delta-betas) Residuals,134,0,-0.4270303495677427
+starts,Standardized (delta-betas) Residuals,134,1,0.3708005776139305
+starts,Standardized (delta-betas) Residuals,137,0,-0.15370093381997815
+starts,Standardized (delta-betas) Residuals,137,1,0.2857224065481293
+starts,Standardized (delta-betas) Residuals,140,0,-0.576098201912713
+starts,Standardized (delta-betas) Residuals,140,1,0.2201029608083254
+starts,Standardized (delta-betas) Residuals,143,0,0.2980766033841552
+starts,Standardized (delta-betas) Residuals,143,1,-0.5030411286341853
+starts,Standardized (delta-betas) Residuals,146,0,0.0892008692092842
+starts,Standardized (delta-betas) Residuals,146,1,-0.0775036756607411
+starts,Standardized (delta-betas) Residuals,149,0,0.06385967746924276
+starts,Standardized (delta-betas) Residuals,149,1,-0.020995275961102993
+starts,Standardized (delta-betas) Residuals,152,0,0.18195549115393556
+starts,Standardized (delta-betas) Residuals,152,1,-0.22903286437109788
+starts,Standardized (delta-betas) Residuals,155,0,0.10555281466297846
+starts,Standardized (delta-betas) Residuals,155,1,-0.08125731692977825
+starts,Standardized (delta-betas) Residuals,158,0,-0.2658281041812698
+starts,Standardized (delta-betas) Residuals,158,1,0.0824756573433781
+starts,Standardized (delta-betas) Residuals,161,0,-0.09883388555199099
+starts,Standardized (delta-betas) Residuals,161,1,-0.28169955495736515
+starts,Standardized (delta-betas) Residuals,164,0,-0.38851999194978487
+starts,Standardized (delta-betas) Residuals,164,1,-0.010106712872911075
+starts,Standardized (delta-betas) Residuals,167,0,-0.08176512857684184
+starts,Standardized (delta-betas) Residuals,167,1,0.02014971894707913
+starts,Standardized (delta-betas) Residuals,170,0,0.04236393606563456
+starts,Standardized (delta-betas) Residuals,170,1,-0.07050410941145561
+starts,Likelihood Displacement,101,0,0.0010823372014802837
+starts,Likelihood Displacement,104,0,0.0009457531960037709
+starts,Likelihood Displacement,107,0,0.04185969443516835
+starts,Likelihood Displacement,110,0,0.2184391177345175
+starts,Likelihood Displacement,113,0,0.0014479114669151514
+starts,Likelihood Displacement,116,0,0.07741761545750095
+starts,Likelihood Displacement,119,0,0.0427814512096441
+starts,Likelihood Displacement,122,0,0.00143517278683721
+starts,Likelihood Displacement,125,0,0.004067620650972642
+starts,Likelihood Displacement,128,0,0.014833911553280397
+starts,Likelihood Displacement,131,0,0.013916213796058398
+starts,Likelihood Displacement,134,0,0.2392433132778402
+starts,Likelihood Displacement,137,0,0.08512525543566289
+starts,Likelihood Displacement,140,0,0.3324388871890025
+starts,Likelihood Displacement,143,0,0.27080175470761064
+starts,Likelihood Displacement,146,0,0.010444181910551575
+starts,Likelihood Displacement,149,0,0.004079108499265987
+starts,Likelihood Displacement,152,0,0.06453536305189951
+starts,Likelihood Displacement,155,0,0.013434230764867647
+starts,Likelihood Displacement,158,0,0.07075495267389988
+starts,Likelihood Displacement,161,0,0.1227852482321227
+starts,Likelihood Displacement,164,0,0.17436469524452572
+starts,Likelihood Displacement,167,0,0.006757473308510784
+starts,Likelihood Displacement,170,0,0.005343259166576445
+starts,Martingale Residuals,101,0,-0.05560289472354776
+starts,Martingale Residuals,104,0,0.17958137904613192
+starts,Martingale Residuals,107,0,0.626677319479188
+starts,Martingale Residuals,110,0,-1.6460540822489653
+starts,Martingale Residuals,113,0,-0.6876385153451066
+starts,Martingale Residuals,116,0,0.7406764235418773
+starts,Martingale Residuals,119,0,-0.47720751167609665
+starts,Martingale Residuals,122,0,0.3221865627908321
+starts,Martingale Residuals,125,0,-0.09286881356528627
+starts,Martingale Residuals,128,0,-0.037953806281075975
+starts,Martingale Residuals,131,0,0.4314322417544619
+starts,Martingale Residuals,134,0,0.9317123134197745
+starts,Martingale Residuals,137,0,-0.9875486636578059
+starts,Martingale Residuals,140,0,0.8045318783205747
+starts,Martingale Residuals,143,0,-2.2497033246440044
+starts,Martingale Residuals,146,0,0.172280492464734
+starts,Martingale Residuals,149,0,-0.1357793004345319
+starts,Martingale Residuals,152,0,-0.8142056105681794
+starts,Martingale Residuals,155,0,0.1841070679905296
+starts,Martingale Residuals,158,0,0.8882125900247682
+starts,Martingale Residuals,161,0,-1.274744139859627
+starts,Martingale Residuals,164,0,0.7023034560967658
+starts,Martingale Residuals,167,0,0.9178012152525524
+starts,Martingale Residuals,170,0,-0.21283997823993084
+starts,Deviance Residuals,101,0,-0.3334753205967355
+starts,Deviance Residuals,104,0,0.19162033601338596
+starts,Deviance Residuals,107,0,0.8469177275370774
+starts,Deviance Residuals,110,0,-1.1601591076378701
+starts,Deviance Residuals,113,0,-1.1727220602897401
+starts,Deviance Residuals,116,0,1.1036324057854234
+starts,Deviance Residuals,119,0,-0.41726256150178664
+starts,Deviance Residuals,122,0,0.3652304271943327
+starts,Deviance Residuals,125,0,-0.4309728844493265
+starts,Deviance Residuals,128,0,-0.03748400050787751
+starts,Deviance Residuals,131,0,0.5161444436829371
+starts,Deviance Residuals,134,0,1.8720649024909957
+starts,Deviance Residuals,137,0,-1.4053815593338386
+starts,Deviance Residuals,140,0,1.2867214888974556
+starts,Deviance Residuals,143,0,-1.4636527027911943
+starts,Deviance Residuals,146,0,0.1833054747645007
+starts,Deviance Residuals,149,0,-0.52111284849739
+starts,Deviance Residuals,152,0,-0.6611473644944739
+starts,Deviance Residuals,155,0,0.1967997734200664
+starts,Deviance Residuals,158,0,1.614276151472181
+starts,Deviance Residuals,161,0,-1.596711708392988
+starts,Deviance Residuals,164,0,1.009333606156483
+starts,Deviance Residuals,167,0,1.7780964798745023
+starts,Deviance Residuals,170,0,-0.1993754211978715
+strata,Score Residuals,101,0,0.07247934801898175
+strata,Score Residuals,101,1,0.05227155013742965
+strata,Score Residuals,104,0,0.10411142436742454
+strata,Score Residuals,104,1,-0.09373734417728656
+strata,Score Residuals,107,0,0.1617670972785806
+strata,Score Residuals,107,1,0.7205436475059623
+strata,Score Residuals,110,0,1.3035489435667602
+strata,Score Residuals,110,1,1.5910033543386455
+strata,Score Residuals,113,0,0.11026989711817393
+strata,Score Residuals,113,1,-0.03616432458802507
+strata,Score Residuals,116,0,0.5143300002892095
+strata,Score Residuals,116,1,0.5631149049105166
+strata,Score Residuals,119,0,0.25580495066172376
+strata,Score Residuals,119,1,-0.23516909185024126
+strata,Score Residuals,122,0,-0.01980897760837319
+strata,Score Residuals,122,1,0.025590901769071472
+strata,Score Residuals,125,0,0.07395937955728725
+strata,Score Residuals,125,1,-0.057861762885127226
+strata,Score Residuals,128,0,0.3193239228680587
+strata,Score Residuals,128,1,0.6507582208729524
+strata,Score Residuals,131,0,0.26563735700585744
+strata,Score Residuals,131,1,0.11739483531587233
+strata,Score Residuals,134,0,-0.7225821155750524
+strata,Score Residuals,134,1,0.8220163027596818
+strata,Score Residuals,137,0,0.012301232700864884
+strata,Score Residuals,137,1,0.46130289442190353
+strata,Score Residuals,140,0,-0.9771646987408416
+strata,Score Residuals,140,1,0.11539971891118914
+strata,Score Residuals,143,0,0.2329951423439063
+strata,Score Residuals,143,1,-0.9821601937429065
+strata,Score Residuals,146,0,-0.026902399156748635
+strata,Score Residuals,146,1,-0.011007637344202292
+strata,Score Residuals,149,0,0.06289213427557669
+strata,Score Residuals,149,1,0.0020905928207834265
+strata,Score Residuals,152,0,0.026582827039200202
+strata,Score Residuals,152,1,-1.519417284789235
+strata,Score Residuals,155,0,0.30805472704732895
+strata,Score Residuals,155,1,-0.2390517059120691
+strata,Score Residuals,158,0,-0.5459201700985986
+strata,Score Residuals,158,1,-0.037609215352573035
+strata,Score Residuals,161,0,-0.10351672650370904
+strata,Score Residuals,161,1,-0.6340328465109973
+strata,Score Residuals,164,0,-0.8288346685895298
+strata,Score Residuals,164,1,-0.5495897087745452
+strata,Score Residuals,167,0,-0.21567056270534576
+strata,Score Residuals,167,1,-0.031651222420991845
+strata,Score Residuals,170,0,-0.3836580651607352
+strata,Score Residuals,170,1,-0.6940345854158085
+strata,Schoenfeld Residuals,101,0,
+strata,Schoenfeld Residuals,101,1,
+strata,Schoenfeld Residuals,104,0,-0.32436239136406797
+strata,Schoenfeld Residuals,104,1,-0.11110289365637271
+strata,Schoenfeld Residuals,107,0,0.2615814701863778
+strata,Schoenfeld Residuals,107,1,0.9666489400593612
+strata,Schoenfeld Residuals,110,0,0.0
+strata,Schoenfeld Residuals,110,1,0.0
+strata,Schoenfeld Residuals,113,0,
+strata,Schoenfeld Residuals,113,1,
+strata,Schoenfeld Residuals,116,0,0.9120847739727902
+strata,Schoenfeld Residuals,116,1,0.9462504244105778
+strata,Schoenfeld Residuals,119,0,-0.10849901643951121
+strata,Schoenfeld Residuals,119,1,-1.084990164395112
+strata,Schoenfeld Residuals,122,0,0.2544644351034059
+strata,Schoenfeld Residuals,122,1,0.04184118948175708
+strata,Schoenfeld Residuals,125,0,
+strata,Schoenfeld Residuals,125,1,
+strata,Schoenfeld Residuals,128,0,0.1272983110866544
+strata,Schoenfeld Residuals,128,1,-0.8033852572602715
+strata,Schoenfeld Residuals,131,0,0.506159024081441
+strata,Schoenfeld Residuals,131,1,0.13138096481784123
+strata,Schoenfeld Residuals,134,0,-0.7769439601707646
+strata,Schoenfeld Residuals,134,1,0.8838588553811249
+strata,Schoenfeld Residuals,137,0,
+strata,Schoenfeld Residuals,137,1,
+strata,Schoenfeld Residuals,140,0,-1.3290857687928015
+strata,Schoenfeld Residuals,140,1,0.11102945110381812
+strata,Schoenfeld Residuals,143,0,0.0
+strata,Schoenfeld Residuals,143,1,0.0
+strata,Schoenfeld Residuals,146,0,0.5026639103263878
+strata,Schoenfeld Residuals,146,1,-0.9502334461155258
+strata,Schoenfeld Residuals,149,0,
+strata,Schoenfeld Residuals,149,1,
+strata,Schoenfeld Residuals,152,0,0.3925149208110174
+strata,Schoenfeld Residuals,152,1,0.7850298416220347
+strata,Schoenfeld Residuals,155,0,0.8119960520515126
+strata,Schoenfeld Residuals,155,1,-0.8411474893109872
+strata,Schoenfeld Residuals,158,0,-0.6353955962021486
+strata,Schoenfeld Residuals,158,1,-0.04964600627389304
+strata,Schoenfeld Residuals,161,0,
+strata,Schoenfeld Residuals,161,1,
+strata,Schoenfeld Residuals,164,0,-1.2358502202056312
+strata,Schoenfeld Residuals,164,1,-0.8800516373284706
+strata,Schoenfeld Residuals,167,0,-0.23426355308059357
+strata,Schoenfeld Residuals,167,1,-0.03437987887951066
+strata,Schoenfeld Residuals,170,0,0.8756376086359321
+strata,Schoenfeld Residuals,170,1,0.8888971063436273
+strata,Scaled Schoenfeld Residuals,101,0,
+strata,Scaled Schoenfeld Residuals,101,1,
+strata,Scaled Schoenfeld Residuals,104,0,-1.0704863207149995
+strata,Scaled Schoenfeld Residuals,104,1,0.112319428571806
+strata,Scaled Schoenfeld Residuals,107,0,0.058075868808809154
+strata,Scaled Schoenfeld Residuals,107,1,1.373576297613396
+strata,Scaled Schoenfeld Residuals,110,0,0.0
+strata,Scaled Schoenfeld Residuals,110,1,0.0
+strata,Scaled Schoenfeld Residuals,113,0,
+strata,Scaled Schoenfeld Residuals,113,1,
+strata,Scaled Schoenfeld Residuals,116,0,2.428211356517776
+strata,Scaled Schoenfeld Residuals,116,1,0.7422986194424421
+strata,Scaled Schoenfeld Residuals,119,0,0.6039276921541423
+strata,Scaled Schoenfeld Residuals,119,1,-1.7116806036116412
+strata,Scaled Schoenfeld Residuals,122,0,0.8814114518836305
+strata,Scaled Schoenfeld Residuals,122,1,-0.1637725833821765
+strata,Scaled Schoenfeld Residuals,125,0,
+strata,Scaled Schoenfeld Residuals,125,1,
+strata,Scaled Schoenfeld Residuals,128,0,1.1977361854765525
+strata,Scaled Schoenfeld Residuals,128,1,-1.458051130140718
+strata,Scaled Schoenfeld Residuals,131,0,1.7090187385408113
+strata,Scaled Schoenfeld Residuals,131,1,-0.24537370296882927
+strata,Scaled Schoenfeld Residuals,134,0,-3.619926131536632
+strata,Scaled Schoenfeld Residuals,134,1,2.1888313227841056
+strata,Scaled Schoenfeld Residuals,137,0,
+strata,Scaled Schoenfeld Residuals,137,1,
+strata,Scaled Schoenfeld Residuals,140,0,-4.906250234798785
+strata,Scaled Schoenfeld Residuals,140,1,1.4055813903511387
+strata,Scaled Schoenfeld Residuals,143,0,0.0
+strata,Scaled Schoenfeld Residuals,143,1,0.0
+strata,Scaled Schoenfeld Residuals,146,0,2.689410166264259
+strata,Scaled Schoenfeld Residuals,146,1,-2.047822408595181
+strata,Scaled Schoenfeld Residuals,149,0,
+strata,Scaled Schoenfeld Residuals,149,1,
+strata,Scaled Schoenfeld Residuals,152,0,0.6981114262962587
+strata,Scaled Schoenfeld Residuals,152,1,0.9501701984143883
+strata,Scaled Schoenfeld Residuals,155,0,3.7074176124621814
+strata,Scaled Schoenfeld Residuals,155,1,-2.149709725495063
+strata,Scaled Schoenfeld Residuals,158,0,-2.2512173161906475
+strata,Scaled Schoenfeld Residuals,158,1,0.5004743567739866
+strata,Scaled Schoenfeld Residuals,161,0,
+strata,Scaled Schoenfeld Residuals,161,1,
+strata,Scaled Schoenfeld Residuals,164,0,-3.6593197559584185
+strata,Scaled Schoenfeld Residuals,164,1,-0.33453810366846204
+strata,Scaled Schoenfeld Residuals,167,0,-0.8152404823342145
+strata,Scaled Schoenfeld Residuals,167,1,0.1576822272168075
+strata,Scaled Schoenfeld Residuals,170,0,2.349119743129279
+strata,Scaled Schoenfeld Residuals,170,1,0.6800144166939976
+strata,Scaled Score Residuals (delta-betas),101,0,0.011889141293615763
+strata,Scaled Score Residuals (delta-betas),101,1,0.0011510923934158885
+strata,Scaled Score Residuals (delta-betas),104,0,0.02568870848411176
+strata,Scaled Score Residuals (delta-betas),104,1,-0.014003903647990808
+strata,Scaled Score Residuals (delta-betas),107,0,-0.00426556074154509
+strata,Scaled Score Residuals (delta-betas),107,1,0.05857582645633964
+strata,Scaled Score Residuals (delta-betas),110,0,0.18062845494881116
+strata,Scaled Score Residuals (delta-betas),110,1,0.08106965974377892
+strata,Scaled Score Residuals (delta-betas),113,0,0.023988920357912433
+strata,Scaled Score Residuals (delta-betas),113,1,-0.008978409816864567
+strata,Scaled Score Residuals (delta-betas),116,0,0.07456565387493429
+strata,Scaled Score Residuals (delta-betas),116,1,0.02599252074233525
+strata,Scaled Score Residuals (delta-betas),119,0,0.06336549963201299
+strata,Scaled Score Residuals (delta-betas),119,1,-0.0348581636895496
+strata,Scaled Score Residuals (delta-betas),122,0,-0.005283301231287904
+strata,Scaled Score Residuals (delta-betas),122,1,0.003383790740194414
+strata,Scaled Score Residuals (delta-betas),125,0,0.01780374420362966
+strata,Scaled Score Residuals (delta-betas),125,1,-0.009138709154441224
+strata,Scaled Score Residuals (delta-betas),128,0,0.030934352596165948
+strata,Scaled Score Residuals (delta-betas),128,1,0.04406734374232562
+strata,Scaled Score Residuals (delta-betas),131,0,0.047357406625722256
+strata,Scaled Score Residuals (delta-betas),131,1,-0.002661133704141799
+strata,Scaled Score Residuals (delta-betas),134,0,-0.1870357892547968
+strata,Scaled Score Residuals (delta-betas),134,1,0.11309341106050778
+strata,Scaled Score Residuals (delta-betas),137,0,-0.021058569132644388
+strata,Scaled Score Residuals (delta-betas),137,1,0.04215610024285172
+strata,Scaled Score Residuals (delta-betas),140,0,-0.20211974401738123
+strata,Scaled Score Residuals (delta-betas),140,1,0.060543332424626506
+strata,Scaled Score Residuals (delta-betas),143,0,0.09688535701928298
+strata,Scaled Score Residuals (delta-betas),143,1,-0.10297441830733325
+strata,Scaled Score Residuals (delta-betas),146,0,-0.004841078936343382
+strata,Scaled Score Residuals (delta-betas),146,1,0.0003512620658483272
+strata,Scaled Score Residuals (delta-betas),149,0,0.012523336877741438
+strata,Scaled Score Residuals (delta-betas),149,1,-0.0030139407642100786
+strata,Scaled Score Residuals (delta-betas),152,0,0.08283669902115362
+strata,Scaled Score Residuals (delta-betas),152,1,-0.14227419332003463
+strata,Scaled Score Residuals (delta-betas),155,0,0.07405630857176271
+strata,Scaled Score Residuals (delta-betas),155,1,-0.03788327266063757
+strata,Scaled Score Residuals (delta-betas),158,0,-0.10771315680688609
+strata,Scaled Score Residuals (delta-betas),158,1,0.0243567611067671
+strata,Scaled Score Residuals (delta-betas),161,0,0.011550862078524264
+strata,Scaled Score Residuals (delta-betas),161,1,-0.05352346199036985
+strata,Scaled Score Residuals (delta-betas),164,0,-0.13841418718224252
+strata,Scaled Score Residuals (delta-betas),164,1,-0.008696718816195824
+strata,Scaled Score Residuals (delta-betas),167,0,-0.04169647847314115
+strata,Scaled Score Residuals (delta-betas),167,1,0.008064851703533504
+strata,Scaled Score Residuals (delta-betas),170,0,-0.04164657980911254
+strata,Scaled Score Residuals (delta-betas),170,1,-0.04479962655075556
+strata,Standardized (delta-betas) Residuals,101,0,0.026530627751206532
+strata,Standardized (delta-betas) Residuals,101,1,0.0037797665258243645
+strata,Standardized (delta-betas) Residuals,104,0,0.0573243723301701
+strata,Standardized (delta-betas) Residuals,104,1,-0.04598369908645663
+strata,Standardized (delta-betas) Residuals,107,0,-0.009518602007435331
+strata,Standardized (delta-betas) Residuals,107,1,0.19234159597315412
+strata,Standardized (delta-betas) Residuals,110,0,0.40307253326157366
+strata,Standardized (delta-betas) Residuals,110,1,0.26620311967329263
+strata,Standardized (delta-betas) Residuals,113,0,0.053531293846332824
+strata,Standardized (delta-betas) Residuals,113,1,-0.0294818149047193
+strata,Standardized (delta-betas) Residuals,116,0,0.16639331278226854
+strata,Standardized (delta-betas) Residuals,116,1,0.08534993401539939
+strata,Standardized (delta-betas) Residuals,119,0,0.14140016015360868
+strata,Standardized (delta-betas) Residuals,119,1,-0.11446146375312091
+strata,Standardized (delta-betas) Residuals,122,0,-0.011789690676824465
+strata,Standardized (delta-betas) Residuals,122,1,0.01111113151588719
+strata,Standardized (delta-betas) Residuals,125,0,0.039729068599583334
+strata,Standardized (delta-betas) Residuals,125,1,-0.03000817931625543
+strata,Standardized (delta-betas) Residuals,128,0,0.06903003111706245
+strata,Standardized (delta-betas) Residuals,128,1,0.14470104373199405
+strata,Standardized (delta-betas) Residuals,131,0,0.1056780885533115
+strata,Standardized (delta-betas) Residuals,131,1,-0.0087381900472902
+strata,Standardized (delta-betas) Residuals,134,0,-0.4173705045911702
+strata,Standardized (delta-betas) Residuals,134,1,0.3713574095901084
+strata,Standardized (delta-betas) Residuals,137,0,-0.0469922128801048
+strata,Standardized (delta-betas) Residuals,137,1,0.1384252189212911
+strata,Standardized (delta-betas) Residuals,140,0,-0.45103036100460675
+strata,Standardized (delta-betas) Residuals,140,1,0.19880216615920301
+strata,Standardized (delta-betas) Residuals,143,0,0.2161997471593354
+strata,Standardized (delta-betas) Residuals,143,1,-0.338130337373943
+strata,Standardized (delta-betas) Residuals,146,0,-0.010802871292588744
+strata,Standardized (delta-betas) Residuals,146,1,0.0011534161861199341
+strata,Standardized (delta-betas) Residuals,149,0,0.027945835674837848
+strata,Standardized (delta-betas) Residuals,149,1,-0.009896679429505052
+strata,Standardized (delta-betas) Residuals,152,0,0.18485015625553114
+strata,Standardized (delta-betas) Residuals,152,1,-0.46717642864784187
+strata,Standardized (delta-betas) Residuals,155,0,0.16525670835461936
+strata,Standardized (delta-betas) Residuals,155,1,-0.12439481549038507
+strata,Standardized (delta-betas) Residuals,158,0,-0.24036199054050783
+strata,Standardized (delta-betas) Residuals,158,1,0.07997869748375348
+strata,Standardized (delta-betas) Residuals,161,0,0.02577575742794928
+strata,Standardized (delta-betas) Residuals,161,1,-0.1757514784517733
+strata,Standardized (delta-betas) Residuals,164,0,-0.30887136294610334
+strata,Standardized (delta-betas) Residuals,164,1,-0.028556844658157172
+strata,Standardized (delta-betas) Residuals,167,0,-0.09304572311720531
+strata,Standardized (delta-betas) Residuals,167,1,0.026482024100857707
+strata,Standardized (delta-betas) Residuals,170,0,-0.09293437421084345
+strata,Standardized (delta-betas) Residuals,170,1,-0.14710559271743776
+strata,Likelihood Displacement,101,0,0.0009218865932220762
+strata,Likelihood Displacement,104,0,0.003987176766517692
+strata,Likelihood Displacement,107,0,0.041516412271102
+strata,Likelihood Displacement,110,0,0.36444013221406385
+strata,Likelihood Displacement,113,0,0.002969953906744473
+strata,Likelihood Displacement,116,0,0.052988128625264794
+strata,Likelihood Displacement,119,0,0.024406771205460996
+strata,Likelihood Displacement,122,0,0.00019125105222828152
+strata,Likelihood Displacement,125,0,0.0018455356972675186
+strata,Likelihood Displacement,128,0,0.03855526503474408
+strata,Likelihood Displacement,131,0,0.012267492977757298
+strata,Likelihood Displacement,134,0,0.22811334391442023
+strata,Likelihood Displacement,137,0,0.0191876847003195
+strata,Likelihood Displacement,140,0,0.20449096231606892
+strata,Likelihood Displacement,143,0,0.12371119218504155
+strata,Likelihood Displacement,146,0,0.00012637007246120408
+strata,Likelihood Displacement,149,0,0.0007813184615692718
+strata,Likelihood Displacement,152,0,0.21837590215248337
+strata,Likelihood Displacement,155,0,0.03186945687826459
+strata,Likelihood Displacement,158,0,0.0578867462121167
+strata,Likelihood Displacement,161,0,0.0327399255302127
+strata,Likelihood Displacement,164,0,0.11950210412277029
+strata,Likelihood Displacement,167,0,0.008737440560072834
+strata,Likelihood Displacement,170,0,0.04707053647006294
+strata,Martingale Residuals,101,0,-0.05053419077916778
+strata,Martingale Residuals,104,0,-0.1420297464595629
+strata,Martingale Residuals,107,0,0.7452875220307045
+strata,Martingale Residuals,110,0,-1.5399890006638193
+strata,Martingale Residuals,113,0,-0.49074023969652264
+strata,Martingale Residuals,116,0,0.5872949667934345
+strata,Martingale Residuals,119,0,0.16094458624133196
+strata,Martingale Residuals,122,0,0.23820904479998675
+strata,Martingale Residuals,125,0,-0.05992186950079852
+strata,Martingale Residuals,128,0,-0.49769124233381523
+strata,Martingale Residuals,131,0,0.5685807585572072
+strata,Martingale Residuals,134,0,0.930031189657792
+strata,Martingale Residuals,137,0,-0.4980023918057175
+strata,Martingale Residuals,140,0,0.7494212020342744
+strata,Martingale Residuals,143,0,-0.9949257766270974
+strata,Martingale Residuals,146,0,0.034717378115945496
+strata,Martingale Residuals,149,0,-0.06080861506552179
+strata,Martingale Residuals,152,0,-1.383400707635376
+strata,Martingale Residuals,155,0,0.35000377440822483
+strata,Martingale Residuals,158,0,0.8526496873502255
+strata,Martingale Residuals,161,0,-0.5905157255465441
+strata,Martingale Residuals,164,0,0.6641950635276216
+strata,Martingale Residuals,167,0,0.9206321677839008
+strata,Martingale Residuals,170,0,-0.7936455280127412
+strata,Deviance Residuals,101,0,-0.3179125375922371
+strata,Deviance Residuals,104,0,-0.13581301761683975
+strata,Deviance Residuals,107,0,1.1156454502366033
+strata,Deviance Residuals,110,0,-1.1025690455387052
+strata,Deviance Residuals,113,0,-0.9906969664801872
+strata,Deviance Residuals,116,0,0.7716568922840819
+strata,Deviance Residuals,119,0,0.17049305596691852
+strata,Deviance Residuals,122,0,0.26028466393793265
+strata,Deviance Residuals,125,0,-0.3461845447179828
+strata,Deviance Residuals,128,0,-0.43305078627073423
+strata,Deviance Residuals,131,0,0.737691243190564
+strata,Deviance Residuals,134,0,1.8599325327060323
+strata,Deviance Residuals,137,0,-0.9980003925908221
+strata,Deviance Residuals,140,0,1.1265528333371682
+strata,Deviance Residuals,143,0,-0.7801524616068058
+strata,Deviance Residuals,146,0,0.03512748175578147
+strata,Deviance Residuals,149,0,-0.348736620002895
+strata,Deviance Residuals,152,0,-1.0147633921848072
+strata,Deviance Residuals,155,0,0.4019575810529593
+strata,Deviance Residuals,158,0,1.4575958017455939
+strata,Deviance Residuals,161,0,-1.0867527092642042
+strata,Deviance Residuals,164,0,0.924153418309615
+strata,Deviance Residuals,167,0,1.7961235819688044
+strata,Deviance Residuals,170,0,-0.647140435154462
+limit,Score Residuals,101,0,0.07866967592170523
+limit,Score Residuals,101,1,0.05810374310722222
+limit,Score Residuals,104,0,0.029823069664335483
+limit,Score Residuals,104,1,-0.08499523570615572
+limit,Score Residuals,107,0,0.2955084759391797
+limit,Score Residuals,107,1,0.7557079794633736
+limit,Score Residuals,110,0,1.0344785022547782
+limit,Score Residuals,110,1,1.2374711980490396
+limit,Score Residuals,113,0,0.06908748802196045
+limit,Score Residuals,113,1,-0.047481052060302356
+limit,Score Residuals,116,0,0.6133335035772598
+limit,Score Residuals,116,1,0.7434836413428612
+limit,Score Residuals,119,0,0.49544303211550583
+limit,Score Residuals,119,1,0.24762447418027794
+limit,Score Residuals,122,0,0.09049870784049523
+limit,Score Residuals,122,1,0.06587103340138883
+limit,Score Residuals,125,0,0.1145173806504608
+limit,Score Residuals,125,1,-0.09030110743427866
+limit,Score Residuals,128,0,0.25255331880892823
+limit,Score Residuals,128,1,-0.07391470814061962
+limit,Score Residuals,131,0,0.28381987607032294
+limit,Score Residuals,131,1,0.12589445544632344
+limit,Score Residuals,134,0,-0.7576299662011836
+limit,Score Residuals,134,1,0.9176685205126542
+limit,Score Residuals,137,0,-0.14379987258101762
+limit,Score Residuals,137,1,0.9506973100861914
+limit,Score Residuals,140,0,-1.2674504855709656
+limit,Score Residuals,140,1,0.09148344626753878
+limit,Score Residuals,143,0,0.3165330348805584
+limit,Score Residuals,143,1,-1.6406449709931408
+limit,Score Residuals,146,0,0.1596910242862703
+limit,Score Residuals,146,1,-0.19261049548321296
+limit,Score Residuals,149,0,0.14463367900849022
+limit,Score Residuals,149,1,0.0037045203575579804
+limit,Score Residuals,152,0,0.26151362967547864
+limit,Score Residuals,152,1,-0.6781957859608222
+limit,Score Residuals,155,0,0.20068627221995727
+limit,Score Residuals,155,1,-0.18732494069488426
+limit,Score Residuals,158,0,-0.6001257910852426
+limit,Score Residuals,158,1,-0.034941450911456576
+limit,Score Residuals,161,0,-0.4988218657502591
+limit,Score Residuals,161,1,-1.2888666063490097
+limit,Score Residuals,164,0,-0.9914139674284498
+limit,Score Residuals,164,1,-0.583871757535795
+limit,Score Residuals,167,0,-0.186303274390067
+limit,Score Residuals,167,1,-0.03084541359456036
+limit,Score Residuals,170,0,0.050767564333945914
+limit,Score Residuals,170,1,-0.22008991791002913
+limit,Schoenfeld Residuals,101,0,
+limit,Schoenfeld Residuals,101,1,
+limit,Schoenfeld Residuals,104,0,-0.3268747659047913
+limit,Schoenfeld Residuals,104,1,-0.05305352852862866
+limit,Schoenfeld Residuals,107,0,0.4693293859494515
+limit,Schoenfeld Residuals,107,1,1.0931724376592824
+limit,Schoenfeld Residuals,110,0,-0.32965210074147544
+limit,Schoenfeld Residuals,110,1,-1.0988403358049181
+limit,Schoenfeld Residuals,113,0,
+limit,Schoenfeld Residuals,113,1,
+limit,Schoenfeld Residuals,116,0,0.8558794746632715
+limit,Schoenfeld Residuals,116,1,0.9937229661367988
+limit,Schoenfeld Residuals,119,0,-0.10824189105451087
+limit,Schoenfeld Residuals,119,1,-1.098840335804918
+limit,Schoenfeld Residuals,122,0,0.2716311662875322
+limit,Schoenfeld Residuals,122,1,0.1114908122175311
+limit,Schoenfeld Residuals,125,0,
+limit,Schoenfeld Residuals,125,1,
+limit,Schoenfeld Residuals,128,0,0.03705966339255028
+limit,Schoenfeld Residuals,128,1,-1.0988403358049181
+limit,Schoenfeld Residuals,131,0,0.6476053155946829
+limit,Schoenfeld Residuals,131,1,0.15361633532470909
+limit,Schoenfeld Residuals,134,0,-0.7982971468833406
+limit,Schoenfeld Residuals,134,1,0.9669739758481366
+limit,Schoenfeld Residuals,137,0,
+limit,Schoenfeld Residuals,137,1,
+limit,Schoenfeld Residuals,140,0,-1.5306706140505484
+limit,Schoenfeld Residuals,140,1,0.0931724376592824
+limit,Schoenfeld Residuals,143,0,0.2703478992585246
+limit,Schoenfeld Residuals,143,1,0.9011596641950819
+limit,Schoenfeld Residuals,146,0,0.5722542820098753
+limit,Schoenfeld Residuals,146,1,-0.9614231000833994
+limit,Schoenfeld Residuals,149,0,
+limit,Schoenfeld Residuals,149,1,
+limit,Schoenfeld Residuals,152,0,0.49175810894548916
+limit,Schoenfeld Residuals,152,1,0.9011596641950821
+limit,Schoenfeld Residuals,155,0,0.8716311662875322
+limit,Schoenfeld Residuals,155,1,-0.8885091877824689
+limit,Schoenfeld Residuals,158,0,-0.6701803342983468
+limit,Schoenfeld Residuals,158,1,-0.03887137263070839
+limit,Schoenfeld Residuals,161,0,
+limit,Schoenfeld Residuals,161,1,
+limit,Schoenfeld Residuals,164,0,-1.3523946844053172
+limit,Schoenfeld Residuals,164,1,-0.8463836646752909
+limit,Schoenfeld Residuals,167,0,-0.19829714688334066
+limit,Schoenfeld Residuals,167,1,-0.0330260241518634
+limit,Schoenfeld Residuals,170,0,0.8731252340952087
+limit,Schoenfeld Residuals,170,1,0.9469464714713713
+limit,Scaled Schoenfeld Residuals,101,0,
+limit,Scaled Schoenfeld Residuals,101,1,
+limit,Scaled Schoenfeld Residuals,104,0,-1.127092355592249
+limit,Scaled Schoenfeld Residuals,104,1,0.17683972000633966
+limit,Scaled Schoenfeld Residuals,107,0,0.8396154087334847
+limit,Scaled Schoenfeld Residuals,107,1,1.1537812259041555
+limit,Scaled Schoenfeld Residuals,110,0,-0.33629866335135217
+limit,Scaled Schoenfeld Residuals,110,1,-1.268571581282176
+limit,Scaled Schoenfeld Residuals,113,0,
+limit,Scaled Schoenfeld Residuals,113,1,
+limit,Scaled Schoenfeld Residuals,116,0,2.2966544817926327
+limit,Scaled Schoenfeld Residuals,116,1,0.7201618264656726
+limit,Scaled Schoenfeld Residuals,119,0,0.4546575614558879
+limit,Scaled Schoenfeld Residuals,119,1,-1.4380961404582195
+limit,Scaled Schoenfeld Residuals,122,0,0.8849995278467707
+limit,Scaled Schoenfeld Residuals,122,1,-0.05365536510490408
+limit,Scaled Schoenfeld Residuals,125,0,
+limit,Scaled Schoenfeld Residuals,125,1,
+limit,Scaled Schoenfeld Residuals,128,0,0.9737265290818984
+limit,Scaled Schoenfeld Residuals,128,1,-1.5493474779645504
+limit,Scaled Schoenfeld Residuals,131,0,2.1958595077756033
+limit,Scaled Schoenfeld Residuals,131,1,-0.2832145582060779
+limit,Scaled Schoenfeld Residuals,134,0,-3.592173710905551
+limit,Scaled Schoenfeld Residuals,134,1,1.949670923396991
+limit,Scaled Schoenfeld Residuals,137,0,
+limit,Scaled Schoenfeld Residuals,137,1,
+limit,Scaled Schoenfeld Residuals,140,0,-5.53943952480055
+limit,Scaled Schoenfeld Residuals,140,1,1.3009363187151959
+limit,Scaled Schoenfeld Residuals,143,0,0.2757987495180217
+limit,Scaled Schoenfeld Residuals,143,1,1.040356367477417
+limit,Scaled Schoenfeld Residuals,146,0,2.7804179157861864
+limit,Scaled Schoenfeld Residuals,146,1,-1.768916025157849
+limit,Scaled Schoenfeld Residuals,149,0,
+limit,Scaled Schoenfeld Residuals,149,1,
+limit,Scaled Schoenfeld Residuals,152,0,1.0667549743252616
+limit,Scaled Schoenfeld Residuals,152,1,0.8708318083013735
+limit,Scaled Schoenfeld Residuals,155,0,3.7940717651705627
+limit,Scaled Schoenfeld Residuals,155,1,-1.897211786821026
+limit,Scaled Schoenfeld Residuals,158,0,-2.3643609551113958
+limit,Scaled Schoenfeld Residuals,158,1,0.459324862806598
+limit,Scaled Schoenfeld Residuals,161,0,
+limit,Scaled Schoenfeld Residuals,161,1,
+limit,Scaled Schoenfeld Residuals,164,0,-4.183195425758432
+limit,Scaled Schoenfeld Residuals,164,1,-0.1360594653950376
+limit,Scaled Schoenfeld Residuals,167,0,-0.6831014735817597
+limit,Scaled Schoenfeld Residuals,167,1,0.10611450168086901
+limit,Scaled Schoenfeld Residuals,170,0,2.3940772946009163
+limit,Scaled Schoenfeld Residuals,170,1,0.6422112470498109
+limit,Scaled Score Residuals (delta-betas),101,0,0.013141584701074672
+limit,Scaled Score Residuals (delta-betas),101,1,0.0011217151866431759
+limit,Scaled Score Residuals (delta-betas),104,0,0.009534219189484928
+limit,Scaled Score Residuals (delta-betas),104,1,-0.0078045227415118506
+limit,Scaled Score Residuals (delta-betas),107,0,0.0265026437660617
+limit,Scaled Score Residuals (delta-betas),107,1,0.045542408217041704
+limit,Scaled Score Residuals (delta-betas),110,0,0.15266922482070447
+limit,Scaled Score Residuals (delta-betas),110,1,0.05115571727211031
+limit,Scaled Score Residuals (delta-betas),113,0,0.015731078028234896
+limit,Scaled Score Residuals (delta-betas),113,1,-0.006589936060099788
+limit,Scaled Score Residuals (delta-betas),116,0,0.09009953277114437
+limit,Scaled Score Residuals (delta-betas),116,1,0.03108319599387433
+limit,Scaled Score Residuals (delta-betas),119,0,0.08779463667040178
+limit,Scaled Score Residuals (delta-betas),119,1,-0.0020326557951816132
+limit,Scaled Score Residuals (delta-betas),122,0,0.015158830823822222
+limit,Scaled Score Residuals (delta-betas),122,1,0.0012158367242792179
+limit,Scaled Score Residuals (delta-betas),125,0,0.026568706177328767
+limit,Scaled Score Residuals (delta-betas),125,1,-0.01181513847359375
+limit,Scaled Score Residuals (delta-betas),128,0,0.05326688468179426
+limit,Scaled Score Residuals (delta-betas),128,1,-0.01642663491553177
+limit,Scaled Score Residuals (delta-betas),131,0,0.05097298206166976
+limit,Scaled Score Residuals (delta-betas),131,1,-0.002391710211905468
+limit,Scaled Score Residuals (delta-betas),134,0,-0.18939693941950764
+limit,Scaled Score Residuals (delta-betas),134,1,0.10279372495042112
+limit,Scaled Score Residuals (delta-betas),137,0,-0.06897853815607317
+limit,Scaled Score Residuals (delta-betas),137,1,0.07922334089378824
+limit,Scaled Score Residuals (delta-betas),140,0,-0.2554350094577361
+limit,Scaled Score Residuals (delta-betas),140,1,0.06094787847004158
+limit,Scaled Score Residuals (delta-betas),143,0,0.13260790420417373
+limit,Scaled Score Residuals (delta-betas),143,1,-0.13962631503291473
+limit,Scaled Score Residuals (delta-betas),146,0,0.03988595027334697
+limit,Scaled Score Residuals (delta-betas),146,1,-0.021604043232602354
+limit,Scaled Score Residuals (delta-betas),149,0,0.028547037873681548
+limit,Scaled Score Residuals (delta-betas),149,1,-0.00586735104751583
+limit,Scaled Score Residuals (delta-betas),152,0,0.08074923097338617
+limit,Scaled Score Residuals (delta-betas),152,1,-0.0632756967581681
+limit,Scaled Score Residuals (delta-betas),155,0,0.04779721226973888
+limit,Scaled Score Residuals (delta-betas),155,1,-0.02294139265441935
+limit,Scaled Score Residuals (delta-betas),158,0,-0.11761722900529203
+limit,Scaled Score Residuals (delta-betas),158,1,0.02284037045994492
+limit,Scaled Score Residuals (delta-betas),161,0,-0.04417434467402684
+limit,Scaled Score Residuals (delta-betas),161,1,-0.07789291057364098
+limit,Scaled Score Residuals (delta-betas),164,0,-0.17192433285697484
+limit,Scaled Score Residuals (delta-betas),164,1,-0.002727137476554703
+limit,Scaled Score Residuals (delta-betas),167,0,-0.035662482582673474
+limit,Scaled Score Residuals (delta-betas),167,1,0.0055527561691691915
+limit,Scaled Score Residuals (delta-betas),170,0,0.019437417254342493
+limit,Scaled Score Residuals (delta-betas),170,1,-0.01908392150730783
+limit,Standardized (delta-betas) Residuals,101,0,0.029498952092261294
+limit,Standardized (delta-betas) Residuals,101,1,0.004045064736674206
+limit,Standardized (delta-betas) Residuals,104,0,0.021401488595567522
+limit,Standardized (delta-betas) Residuals,104,1,-0.028144220657952117
+limit,Standardized (delta-betas) Residuals,107,0,0.059490558905684235
+limit,Standardized (delta-betas) Residuals,107,1,0.1642324109503022
+limit,Standardized (delta-betas) Residuals,110,0,0.34269703779182303
+limit,Standardized (delta-betas) Residuals,110,1,0.18447480294524538
+limit,Standardized (delta-betas) Residuals,113,0,0.03531159503743693
+limit,Standardized (delta-betas) Residuals,113,1,-0.023764248082813074
+limit,Standardized (delta-betas) Residuals,116,0,0.2022466742944453
+limit,Standardized (delta-betas) Residuals,116,1,0.1120904321481301
+limit,Standardized (delta-betas) Residuals,119,0,0.1970728675428223
+limit,Standardized (delta-betas) Residuals,119,1,-0.007330046322624273
+limit,Standardized (delta-betas) Residuals,122,0,0.03402707013029088
+limit,Standardized (delta-betas) Residuals,122,1,0.004384480407770241
+limit,Standardized (delta-betas) Residuals,125,0,0.059638849385819946
+limit,Standardized (delta-betas) Residuals,125,1,-0.04260707224752946
+limit,Standardized (delta-betas) Residuals,128,0,0.11956832566804208
+limit,Standardized (delta-betas) Residuals,128,1,-0.05923678526443625
+limit,Standardized (delta-betas) Residuals,131,0,0.11441919601324242
+limit,Standardized (delta-betas) Residuals,131,1,-0.008624847691930157
+limit,Standardized (delta-betas) Residuals,134,0,-0.4251398419172449
+limit,Standardized (delta-betas) Residuals,134,1,0.3706888137912023
+limit,Standardized (delta-betas) Residuals,137,0,-0.15483631835465186
+limit,Standardized (delta-betas) Residuals,137,1,0.28569065159044127
+limit,Standardized (delta-betas) Residuals,140,0,-0.573375683228209
+limit,Standardized (delta-betas) Residuals,140,1,0.21978673099011492
+limit,Standardized (delta-betas) Residuals,143,0,0.29766533505310083
+limit,Standardized (delta-betas) Residuals,143,1,-0.5035123799487903
+limit,Standardized (delta-betas) Residuals,146,0,0.0895321046153255
+limit,Standardized (delta-betas) Residuals,146,1,-0.07790725710980678
+limit,Standardized (delta-betas) Residuals,149,0,0.06407961610161339
+limit,Standardized (delta-betas) Residuals,149,1,-0.02115850360466289
+limit,Standardized (delta-betas) Residuals,152,0,0.18125802558469736
+limit,Standardized (delta-betas) Residuals,152,1,-0.22818117530433035
+limit,Standardized (delta-betas) Residuals,155,0,0.107290536640788
+limit,Standardized (delta-betas) Residuals,155,1,-0.08272992961279074
+limit,Standardized (delta-betas) Residuals,158,0,-0.26401572432645093
+limit,Standardized (delta-betas) Residuals,158,1,0.08236562919022729
+limit,Standardized (delta-betas) Residuals,161,0,-0.09915827557232067
+limit,Standardized (delta-betas) Residuals,161,1,-0.2808929303536138
+limit,Standardized (delta-betas) Residuals,164,0,-0.38591903288704205
+limit,Standardized (delta-betas) Residuals,164,1,-0.00983444618547656
+limit,Standardized (delta-betas) Residuals,167,0,-0.08005167482665605
+limit,Standardized (delta-betas) Residuals,167,1,0.020024029663424273
+limit,Standardized (delta-betas) Residuals,170,0,0.04363122510911892
+limit,Standardized (delta-betas) Residuals,170,1,-0.06881933921005721
+limit,Likelihood Displacement,101,0,0.001099020060575369
+limit,Likelihood Displacement,104,0,0.0009476869330719054
+limit,Likelihood Displacement,107,0,0.042248517161264626
+limit,Likelihood Displacement,110,0,0.22123675777269664
+limit,Likelihood Displacement,113,0,0.0013997177619918654
+limit,Likelihood Displacement,116,0,0.07837090984729964
+limit,Likelihood Displacement,119,0,0.042993905672991696
+limit,Likelihood Displacement,122,0,0.0014519430234042124
+limit,Likelihood Displacement,125,0,0.004109498727354276
+limit,Likelihood Displacement,128,0,0.014666898434513645
+limit,Likelihood Displacement,131,0,0.014166042396964656
+limit,Likelihood Displacement,134,0,0.23782336230424683
+limit,Likelihood Displacement,137,0,0.08523652208143404
+limit,Likelihood Displacement,140,0,0.32932694873416635
+limit,Likelihood Displacement,143,0,0.27105199394395296
+limit,Likelihood Displacement,146,0,0.010530593725254314
+limit,Likelihood Displacement,149,0,0.004107127391064809
+limit,Likelihood Displacement,152,0,0.06403033538047827
+limit,Likelihood Displacement,155,0,0.013889739371367057
+limit,Likelihood Displacement,158,0,0.06978705691882936
+limit,Likelihood Displacement,161,0,0.12242870033828863
+limit,Likelihood Displacement,164,0,0.17204048348670054
+limit,Likelihood Displacement,167,0,0.0064727602174030315
+limit,Likelihood Displacement,170,0,0.005186969048890403
+limit,Martingale Residuals,101,0,-0.0562543186628827
+limit,Martingale Residuals,104,0,0.1768949053250769
+limit,Martingale Residuals,107,0,0.6285975315911989
+limit,Martingale Residuals,110,0,-1.6610034048463005
+limit,Martingale Residuals,113,0,-0.688083576937328
+limit,Martingale Residuals,116,0,0.7427975170569637
+limit,Martingale Residuals,119,0,-0.48382260930249055
+limit,Martingale Residuals,122,0,0.32367056015273404
+limit,Martingale Residuals,125,0,-0.09357566063600586
+limit,Martingale Residuals,128,0,-0.04096297910817631
+limit,Martingale Residuals,131,0,0.434339255252135
+limit,Martingale Residuals,134,0,0.9314055911887581
+limit,Martingale Residuals,137,0,-0.9878412074916344
+limit,Martingale Residuals,140,0,0.8024074743662392
+limit,Martingale Residuals,143,0,-2.2447278669214286
+limit,Martingale Residuals,146,0,0.17420349370406935
+limit,Martingale Residuals,149,0,-0.13683616164890441
+limit,Martingale Residuals,152,0,-0.8093177036915327
+limit,Martingale Residuals,155,0,0.18831010178022828
+limit,Martingale Residuals,158,0,0.8876961226549
+limit,Martingale Residuals,161,0,-1.2693112607801948
+limit,Martingale Residuals,164,0,0.6990587173923151
+limit,Martingale Residuals,167,0,0.9176771179456333
+limit,Martingale Residuals,170,0,-0.20453656248762137
+limit,Deviance Residuals,101,0,-0.3354230721428766
+limit,Deviance Residuals,104,0,0.18855494731878833
+limit,Deviance Residuals,107,0,0.8507308061510029
+limit,Deviance Residuals,110,0,-1.1681610619389686
+limit,Deviance Residuals,113,0,-1.1731015104732652
+limit,Deviance Residuals,116,0,1.109138508811228
+limit,Deviance Residuals,119,0,-0.42237662627728684
+limit,Deviance Residuals,122,0,0.36716324555817215
+limit,Deviance Residuals,125,0,-0.4326098950232319
+limit,Deviance Residuals,128,0,-0.040416653104127405
+limit,Deviance Residuals,131,0,0.520425818226177
+limit,Deviance Residuals,134,0,1.869833500925946
+limit,Deviance Residuals,137,0,-1.4055897036415956
+limit,Deviance Residuals,140,0,1.2799537849138292
+limit,Deviance Residuals,143,0,-1.4612983148938756
+limit,Deviance Residuals,146,0,0.18549071418996105
+limit,Deviance Residuals,149,0,-0.5231370024169661
+limit,Deviance Residuals,152,0,-0.6578265558143063
+limit,Deviance Residuals,155,0,0.20162742237231113
+limit,Deviance Residuals,158,0,1.6117386689586786
+limit,Deviance Residuals,161,0,-1.593305533022587
+limit,Deviance Residuals,164,0,1.0017798064080787
+limit,Deviance Residuals,167,0,1.7773176754564473
+limit,Deviance Residuals,170,0,-0.1920503317714222

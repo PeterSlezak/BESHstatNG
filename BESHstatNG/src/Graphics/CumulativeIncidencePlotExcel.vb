@@ -40,11 +40,12 @@ Namespace graphics
             Return sheet.Range(sheet.Cells(bounds.StartRow, bounds.StartColumn), sheet.Cells(bounds.EndRow, bounds.EndColumn))
         End Function
 
-        Friend Shared Sub Inspect(sheet As Worksheet, areas As IReadOnlyList(Of OutputRectangle))
+        Friend Shared Sub Inspect(sheet As Worksheet, areas As IReadOnlyList(Of OutputRectangle), Optional owned As Shape = Nothing)
             If sheet Is Nothing Then Throw New InvalidOperationException("The chart worksheet is unavailable.")
             If DirectCast(sheet.Parent, Workbook).ReadOnly OrElse sheet.ProtectContents OrElse sheet.ProtectDrawingObjects Then
                 Throw New InvalidOperationException("The CIF chart destination is protected or read-only.")
             End If
+            Dim ownedIdentity = If(owned Is Nothing, Nothing, ExcelDnaOutputTargetAdapter.TargetIdentity(owned))
             Dim shapeCount = sheet.Shapes.Count
             If shapeCount > 1000 Then Throw New InvalidOperationException("The CIF chart destination exceeds the shape inspection quota.")
             For Each bounds In areas
@@ -56,6 +57,7 @@ Namespace graphics
                 If width < 200 OrElse height < 150 Then Throw New InvalidOperationException("The CIF chart placement is too small. Unhide output columns or rows.")
                 For i = 1 To shapeCount
                     Dim shape = sheet.Shapes.Item(i)
+                    If ownedIdentity IsNot Nothing AndAlso ExcelDnaOutputTargetAdapter.TargetIdentity(shape) = ownedIdentity Then Continue For
                     If shape.Left < left + width AndAlso left < shape.Left + shape.Width AndAlso
                        shape.Top < top + height AndAlso top < shape.Top + shape.Height Then
                         Throw New InvalidOperationException("The CIF chart placement overlaps an existing chart or shape. Choose a different output location.")

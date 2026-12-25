@@ -198,7 +198,8 @@ error is sqrt(59/12); each displayed adjusted p-value is
 min(1, 3 times the two-sided normal tail). The box/descriptive values are the
 same as in the ANOVA example. The report order is omnibus, selected Dunn,
 descriptives, selected homogeneity, then box summary; this example omits the
-homogeneity table. Office reports box-data availability without a rendered chart.
+homogeneity table. The Office status identifies available box data. The Windows
+analysis can draw an editable box chart.
 
 ## Output and how to read it
 

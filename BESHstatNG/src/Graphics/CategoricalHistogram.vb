@@ -76,6 +76,12 @@ Public NotInheritable Class CategoricalHistogramExcel
                                     Optional top As Double = 20.0R,
                                     Optional width As Double = 720.0R,
                                     Optional height As Double = 440.0R) As Chart
+        Return AddOwnedChart(ws, result, appearance, left, top, width, height).Chart
+    End Function
+
+    Friend Shared Function AddOwnedChart(ws As Worksheet, result As CategoricalHistogramResult,
+                                         appearance As CategoricalHistogramAppearance, left As Double, top As Double,
+                                         width As Double, height As Double) As Shape
         If ws Is Nothing Then Throw New ArgumentNullException(NameOf(ws))
         If result Is Nothing Then Throw New ArgumentNullException(NameOf(result))
         If result.Series.Length > 255 Then
@@ -113,12 +119,13 @@ Public NotInheritable Class CategoricalHistogramExcel
             ConfigureChart(chart, result, resolvedAppearance)
             ChartAccessibility.Apply(ChartDescription(result,resolvedAppearance),Sub(value) chartShape.AlternativeText=value)
             chart.Refresh()
-            Return chart
-        Catch
+            Return chartShape
+        Catch ex As Exception
             If chartShape IsNot Nothing Then
                 Try
                     chartShape.Delete()
-                Catch
+                Catch cleanup As Exception
+                    ex.Data("OwnedChartCleanupFailure") = cleanup
                 End Try
             End If
             Throw
