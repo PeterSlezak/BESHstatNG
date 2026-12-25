@@ -31,23 +31,28 @@ Public Class GlmUnavailableHandleTests
             Next
             Dim fitted = GlmUDFs.GLM_FIT(y, x, "x", "Binomial", "Logit", includeIntercept:=True,
                 maxIter:=1, tol:=0.00000000000001R, alpha:=0.1R)
+            Assert.AreEqual("Complete separation: a finite binomial maximum-likelihood estimate does not exist.", fitted)
+            Assert.AreEqual(initialCount, cache.Count, "A separated fit must not publish a worksheet handle.")
+            Assert.AreEqual(ExcelError.ExcelErrorNA, GlmUDFs.GLM_SUMMARY(fitted))
+            Assert.AreEqual(ExcelError.ExcelErrorNA, GlmUDFs.GLM_TESTS(fitted))
+            Assert.AreEqual(ExcelError.ExcelErrorNA, GlmUDFs.GLM_RESID(fitted))
+            If constant Then Return
+
+            ' The partial-payload contract still applies to an ordinary fit that
+            ' produces a report under the existing Gaussian/log iteration policy.
+            For i = 0 To 23
+                Dim xi = CDbl(x(i, 0))
+                y(i, 0) = Math.Exp(0.65R + 0.07R * xi) + 0.3R * Math.Sin(1.1R * i)
+            Next
+            fitted = GlmUDFs.GLM_FIT(y, x, "x", "Gaussian", "Log", includeIntercept:=True,
+                maxIter:=1, tol:=0.00000000000001R, alpha:=0.1R)
             ownedHandle = TryCast(fitted, String)
-            If constant Then
-                ' Preserve the existing failed-payload diagnostic-text branch, not a new NA policy.
-                Assert.AreEqual("IRLS - Step size truncated: non-finite mu. Cannot correct step size.", fitted)
-                Assert.IsFalse(ownedHandle.StartsWith("GLM:", StringComparison.Ordinal))
-                Assert.AreEqual(initialCount, cache.Count, "An allocated coefficient/SE array alone is not a completed current report payload.")
-                Assert.AreEqual(ExcelError.ExcelErrorNA, GlmUDFs.GLM_SUMMARY(fitted))
-                Assert.AreEqual(ExcelError.ExcelErrorNA, GlmUDFs.GLM_TESTS(fitted))
-                Assert.AreEqual(ExcelError.ExcelErrorNA, GlmUDFs.GLM_RESID(fitted))
-                Return
-            End If
             Assert.IsNotNull(ownedHandle)
             Assert.IsTrue(ownedHandle.StartsWith("GLM:", StringComparison.Ordinal), ownedHandle)
             Assert.AreEqual(initialCount + 1, cache.Count)
             Dim entry = cache(ownedHandle)
             Dim model = DirectCast(entry.GetType().GetProperty("Model").GetValue(entry, Nothing), GLM)
-            Assert.IsFalse(model.Converged, "The finite partial iterate is not a certified finite binomial MLE.")
+            Assert.IsFalse(model.Converged, "The deliberately limited ordinary fit has not qualified convergence.")
             Assert.IsTrue(model.HasReportData, "A legitimately completed current partial payload remains queryable.")
             Dim summary = DirectCast(GlmUDFs.GLM_SUMMARY(ownedHandle), Object(,))
             Assert.AreEqual(3, summary.GetLength(0))

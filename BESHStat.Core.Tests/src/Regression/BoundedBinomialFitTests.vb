@@ -9,7 +9,7 @@ Imports BESHStatNG.Core.AppInfrastructure
 Imports BESHStatNG.Core.regression
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
-<TestClass>
+<TestClass, DoNotParallelize>
 Public Class BoundedBinomialFitTests
     Private Const Slope As Double = 0.84162123366624212438R
     Private Const Tail As Double = 8.311724861321232E-12R
