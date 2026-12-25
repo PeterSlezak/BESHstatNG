@@ -1,7 +1,7 @@
 # What's New
 
 ## version 1.3.0.0 (2026-12-25)
-- LMM/MMRM - convergence and SE precision improvments
+- LMM/MMRM - convergence and SE precision improvements
 - Addition of Fine–Gray subdistribution-hazard regression
 - Addition of Aalen–Johansen cumulative incidence estimator
 - [Anderson-Darling fitted-normal normality test](methods/normality-tests.md#3-anderson-darling-fitted-normal-test-adjusted-statistic): restored Stephens Case 3 approximate upper-tail p-values for n=8-8192 and adjusted statistic 0 through 1.159. In-domain tied nonconstant data retain numeric p with a continuous-reference warning. A valid statistic above 1.159 now displays **“Beyond the approximate 0.005 critical value”** with unavailable p and the ties qualification when applicable.
