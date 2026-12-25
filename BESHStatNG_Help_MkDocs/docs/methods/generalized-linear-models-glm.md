@@ -293,7 +293,7 @@ To improve numerical stability, the implementation applies step-halving in these
 - **Binomial out-of-bounds**: if \(\mu\notin(0,1)\), parameters are step-halved until \(\mu\) returns to \((0,1)\).
 - **Increasing deviance**: if deviance increases beyond a small tolerance, parameters are step-halved until deviance decreases.
 
-For Binomial models, fitted probabilities are also clipped away from 0 and 1 (to avoid exploding weights).
+Binomial/probit uses both normal tails at the fitted linear predictor. An event probability can round to 1 or underflow to 0 at an extreme predictor. The fit still uses the log probabilities for the two outcomes.
 
 ### Convergence criterion
 
@@ -303,7 +303,7 @@ Let \(D^{(t)}\) be the fitted deviance objective at iteration \(t\). The objecti
 \left|D^{(t)} - D^{(t-1)}\right| < \varepsilon,
 \]
 
-For unpenalized Gaussian/log and Binomial/probit fits, convergence also requires a sufficiently small score measured in expected information units. The check uses the accepted coefficients, including the offset, and the same prior weights as the fit. Check **Converged?** and **Number of Iterations** before interpreting the report. An iteration limit can return the latest estimates with a nonconvergence warning.
+For unpenalized Gaussian/log and Binomial/probit fits, convergence also requires a sufficiently small score measured in expected information units. The check uses the accepted coefficients, including the offset, and the same prior weights as the fit. Check **Converged?** and **Number of Iterations** before interpreting the report. For unpenalized Binomial/logit and Binomial/probit, the iteration limit withholds the finite-fit report and displays a diagnostic.
 
 ---
 
@@ -625,8 +625,9 @@ summary(m_nb)
 - **Numerical tolerances:** Different convergence tolerances and starting values can lead to tiny differences (typically at the 1e-6 level or smaller) in coefficients and diagnostics.
 
 !!! note "Separation diagnostics"
-    In logistic-type fits, BESHStatNG applies internal heuristics to detect complete separation and quasi-separation during IRLS iterations.  
-    These are implementation safeguards and are not user-configurable confidence-level settings.
+    Complete separation occurs when a predictor combination strictly separates all positive-weight outcomes. Quasi-complete separation allows ties at the boundary, with at least one observation strictly separated. Both make ordinary finite maximum-likelihood estimates and their Wald tests unavailable. When both outcomes occur at the same predictor values, those values constrain the separating direction. Offsets are fixed and zero-weight rows do not contribute.
+
+    An iteration-limit warning means the fit stopped before convergence. A numerical-difficulty warning means the data or scale prevented a reliable classification, step, or information calculation. A probability near 0 or 1 can occur in an otherwise well-identified probit fit.
 
 ---
 
@@ -666,7 +667,7 @@ Two current scale conventions must be distinguished. Raw covariance is inverse e
 
 Check the model report for convergence or a fit warning. In the Office development pane, check the fit status and available diagnostic tables before writing results. Some reports omit the reason a fit stopped. If a diagnostic is missing, verify that it applies to the selected family and that its output option is enabled. Check the fitted sample and convergence before using any coefficients or predictions. A worksheet function requires a current fit handle to retrieve results.
 
-In an all-one response or a separated binomial design, a finite IRLS iterate can occur without a finite maximum likelihood estimate. Check outcome counts and whether predictor values or levels perfectly separate outcomes. The probit convergence check requires an interior fit. If separation or the iteration limit prevents convergence, inspect the fit warning and the admitted outcome counts before using estimates.
+In an all-one response or a separated binomial design, a finite IRLS iterate can occur without a finite maximum likelihood estimate. Check outcome counts and whether predictor values or levels perfectly separate outcomes. The probit convergence check uses the likelihood score at the accepted finite coefficients, including both normal tails. If separation or the iteration limit prevents convergence, inspect the fit warning and the admitted outcome counts before using estimates.
 
 Residual columns use the family-specific unweighted residuals and use prior-weight information for leverage, standardized residuals and Cook’s distance. Classification uses the selected probability threshold and weighted confusion totals. The Hosmer–Lemeshow test uses its own unweighted calculation. In models without a logit link, read **exp(coefficient)** on the scale of that link. The reported pseudo-\(R^2\) is a deviance ratio. Coefficient p-values use normal upper tails.
 

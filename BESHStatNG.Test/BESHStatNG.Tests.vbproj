@@ -1253,4 +1253,9 @@
   <ItemGroup>
     <Compile Include="src\BlockedSubjectWindowsTests.vb" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\BESHStat.Core.Tests\src\Regression\BoundedBinomialFitTests.vb">
+      <Link>Regression\BoundedBinomialFitTests.vb</Link>
+    </Compile>
+  </ItemGroup>
 </Project>

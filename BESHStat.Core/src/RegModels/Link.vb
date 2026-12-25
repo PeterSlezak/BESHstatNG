@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 Option Strict On
 
 Imports BESHStatNG.Core.AppInfrastructure
@@ -436,7 +436,8 @@ Namespace regression
 
         ''' <summary>Computes g⁻¹(η) = Φ(η).</summary>
         Public Overrides Function inverse(p As Double) As Double
-            Return Global.BESHStatNG.Core.distributions.Distributions.PNorm(p)
+            Return If(Math.Abs(p) < 12.0R OrElse Double.IsInfinity(p),
+                      Global.BESHStatNG.Core.distributions.Distributions.PNorm(p), New ProbitObservation(p).Lower)
         End Function
 
         ''' <summary>Computes g′(μ) = 1 / φ(Φ⁻¹(μ)).</summary>

@@ -115,7 +115,7 @@ Public Class GLM
     ''' Indicates that complete separation was detected for Binomial/logistic-like models.
     ''' </summary>
     ''' <remarks>
-    ''' Separation detection is based on the proportion of extreme fitted probabilities near 0 or 1 during IRLS.
+    ''' Separation is certified from the positive-weight outcome constraints on the admitted design.
     ''' If complete separation is detected, maximum likelihood estimates may not exist and results can be unstable.
     ''' </remarks>
     Public bSeparation As Boolean = False
@@ -412,6 +412,7 @@ Public Class GLM
     End Property
 
     Protected Overridable Function ReadCovarianceCore() As Double(,)
+            If UsesBinomialSeparation() AndAlso Not pbConverged Then Return Nothing
             If Me.pbVarCovarComputed Then Return PublicCovarianceV1(pVarCovar) Else Return PublicCovarianceV1(computeVarCovar())
     End Function
 
@@ -464,7 +465,8 @@ Public Class GLM
     Private Function PearsonRowSum() As Double
         Dim sum As Double = 0.0
         For i As Integer = 0 To Me.n - 1
-            sum += ((Me.y(i) - Me.mu(i)) ^ 2 / Me.pFamily.Variance(Me.mu(i)))
+            sum += If(probitRows Is Nothing, (y(i) - mu(i)) ^ 2 / pFamily.Variance(mu(i)),
+                      probitRows(i).PearsonResidual(y(i)) ^ 2)
         Next
         Return sum
     End Function
@@ -577,6 +579,8 @@ Public Class GLM
     End Property
 
     Protected Overridable Function ReadLogLikelihoodCore() As Double
+            If UsesBinomialSeparation() AndAlso Not pbConverged Then Return Double.NaN
+            If UsesStableProbit() Then Return ProbitLogLikelihood(probitRows)
             Return pFamily.loglike(Me.y, Me.mu, Me.ScaleSECoef)
     End Function
 
@@ -593,6 +597,8 @@ Public Class GLM
     End Property
 
     Protected Overridable Function ReadUnscaledLogLikelihoodCore() As Double
+            If UsesBinomialSeparation() AndAlso Not pbConverged Then Return Double.NaN
+            If UsesStableProbit() Then Return ProbitLogLikelihood(probitRows)
             Return pFamily.loglike(Me.y, Me.mu, 1.0)
     End Function
 
@@ -869,6 +875,7 @@ Public Class GLM
     ''' optimizer convergence. An early failed fit must not fabricate coefficient/HL output.</summary>
     Public ReadOnly Property HasReportData As Boolean
         Get
+            If UsesBinomialSeparation() AndAlso Not pbConverged Then Return False
             Return Me.results IsNot Nothing AndAlso Me.results.Coeffs_est IsNot Nothing AndAlso
                 Me.results.ModelTableLabels IsNot Nothing AndAlso Me.results.ModelTableVals IsNot Nothing
         End Get
@@ -1043,7 +1050,22 @@ Public Class GLM
     ' Request data, row IDs, weights, offsets, names, starts, controls and ridge/scale
     ' selections remain caller-owned inputs. HasReportData defines fit availability;
     ' raw unavailable getters retain their existing fresh-instance behavior.
+    Private probitRows() As Global.BESHStatNG.Core.regression.ProbitObservation
+
+    Private Function UsesStableProbit() As Boolean
+        Return WlsRidgePenalty <= 0.0R AndAlso pFamily.GetType() Is GetType(Global.BESHStatNG.Core.regression.Binomial) AndAlso
+               pLink.GetType() Is GetType(Global.BESHStatNG.Core.regression.Probit)
+    End Function
+
+    Private Function UsesBinomialSeparation() As Boolean
+        Return WlsRidgePenalty <= 0.0R AndAlso pFamily.GetType() Is GetType(Global.BESHStatNG.Core.regression.Binomial) AndAlso
+               (pLink.GetType() Is GetType(Global.BESHStatNG.Core.regression.Logit) OrElse UsesStableProbit())
+    End Function
+
     Private Sub ResetFitOutputs()
+        probitRows = Nothing
+        bSeparation = False
+        bQuasiSeparation = False
         Me.results = New LMresult
         Me.pBoundaryReportV1 = Nothing
         poissonProjectionInvalid = False
@@ -1114,8 +1136,7 @@ Public Class GLM
         'Intercept = 1 if Yes; 0 if No
         Dim j As Integer, pi1 As Integer, dev As Double, params(,) As Double, hold As Double, y_mean As Double
         Dim ii As Integer, weights() As Double, old_params() As Double, wlsendog() As Double
-        'For logistic regression only
-        Dim Sep As Double, StdErr() As Double
+        Dim StdErr() As Double
         Const LL As Double = 0.00000001, UL As Double = 0.99999999
         ' Only these Binomial links naturally produce mu in (0,1).
         ' For Binomial+Log and Binomial+Identity we MUST NOT clamp; we must step-half back in-bounds instead.
@@ -1195,9 +1216,60 @@ Public Class GLM
             Next
         Next
 
-        ' null deviance (match R: fit intercept-only model with the SAME offset in eta)
-        Dim mu0(Me.n - 1) As Double
+        CoreServices.Regression.ThrowIfCancellationRequested("GLM calculation cancelled by user.")
+        If UsesBinomialSeparation() Then
+            Select Case Global.BESHStatNG.Core.regression.BinomialSeparation.Classify(x, y, pWeights)
+                Case Global.BESHStatNG.Core.regression.BinomialSeparationKind.Complete
+                    bSeparation = True
+                    strError = "Complete separation: a finite binomial maximum-likelihood estimate does not exist."
+                    WithholdBoundedBinomialInference(0)
+                    Return
+                Case Global.BESHStatNG.Core.regression.BinomialSeparationKind.QuasiComplete
+                    bQuasiSeparation = True
+                    strError = "Quasi-complete separation: a finite binomial maximum-likelihood estimate does not exist."
+                    If Not Global.BESHStatNG.Core.regression.GLMHostInteraction.ShouldContinueAfterQuasiSeparation() Then
+                        WithholdBoundedBinomialInference(0)
+                        Return
+                    End If
+                Case Global.BESHStatNG.Core.regression.BinomialSeparationKind.Unresolved
+                    strError = "Binomial numerical difficulty: separation could not be resolved on the admitted design."
+                    WithholdBoundedBinomialInference(0)
+                    Return
+            End Select
+        End If
 
+        ' Null model uses the same fixed offset as the full fit.
+        Dim mu0(Me.n - 1) As Double
+        If UsesStableProbit() Then
+            Dim nullEta(,) As Double = Nothing
+            Dim nullRows() As Global.BESHStatNG.Core.regression.ProbitObservation = Nothing
+            Dim nullBeta() As Double = Nothing, nullWeights() As Double = Nothing
+            Dim nullOk As Boolean
+            If pbIntercept Then
+                Dim nullDesign(n - 1, 0) As Double
+                For row As Integer = 0 To n - 1
+                    nullDesign(row, 0) = 1.0R
+                Next
+                nullOk = FitProbit(nullDesign, Nothing, True, Nothing, stopwatch, nullBeta, nullEta, nullRows, nullWeights)
+            Else
+                Dim objective As Double
+                nullOk = EvaluateProbit(x, Array.Empty(Of Double)(), nullEta, nullRows, objective)
+            End If
+            pNullLogLikelihood = If(nullOk, ProbitLogLikelihood(nullRows), Double.NaN)
+            pNullDeviance = -2.0R * pNullLogLikelihood
+            Dim start = If(bStartParams, Me.startParams, Nothing)
+            If bStartParams AndAlso start Is Nothing Then Throw New ArgumentException("Supply starting coefficients when requested.", NameOf(startParams))
+            pbConverged = FitProbit(x, start, False, progress, stopwatch, results.Coeffs_est, pLin_pred, probitRows, pFinalWeights)
+            If bQuasiSeparation Then pbConverged = False
+            If Not pbConverged Then
+                WithholdBoundedBinomialInference(pIRLSiterations + 1)
+                Return
+            End If
+            For row As Integer = 0 To n - 1
+                mu(row) = probitRows(row).Lower
+            Next
+            pFinalDeviance = -2.0R * ProbitLogLikelihood(probitRows)
+        Else
         If Me.pbIntercept Then
             pNullDeviance = ComputeNullDevianceByIRLS(mu0)
         Else
@@ -1267,7 +1339,6 @@ Public Class GLM
             pLin_pred = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Add(pLin_pred, pOffset)
 
             If TypeOf pFamily Is Global.BESHStatNG.Core.regression.Binomial Then
-                Sep = 0
                 For i = 0 To Me.n - 1
                     Dim eta As Double = pLin_pred(i, 0)
 
@@ -1278,21 +1349,10 @@ Public Class GLM
                     Me.mu(i) = pLink.inverse(eta)
                 Next
 
-                ' Separation diagnostics only make sense for bounded links (logit/probit).
-                If (TypeOf pLink Is Global.BESHStatNG.Core.regression.Logit OrElse TypeOf pLink Is Global.BESHStatNG.Core.regression.Probit) Then
+                If boundedBinomialLink Then
                     For i = 0 To Me.n - 1
-                        If Me.mu(i) < LL Then
-                            Me.mu(i) = LL
-                            Sep += 1.0
-                        ElseIf Me.mu(i) > UL Then
-                            Me.mu(i) = UL
-                            Sep += 1.0
-                        End If
+                        Me.mu(i) = Math.Max(LL, Math.Min(UL, Me.mu(i)))
                     Next
-
-                    If pIRLSiterations > 4 Then
-                        If QSEP(Sep, n) Then Exit For
-                    End If
                 End If
             Else
                 For i = 0 To Me.n - 1
@@ -1337,6 +1397,7 @@ Public Class GLM
                 If HasNonFinite(Me.mu) Then
                     Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("IRLS - Step size truncated: non-finite mu. Cannot correct step size.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
                     Me.strError += " IRLS - Step size truncated: non-finite mu. Cannot correct step size."
+                    If UsesBinomialSeparation() Then WithholdBoundedBinomialInference(pIRLSiterations + 1)
                     Exit Sub
                 End If
             End If
@@ -1462,6 +1523,11 @@ Public Class GLM
             hold = dev
         Next pIRLSiterations
 
+        If bQuasiSeparation Then
+            WithholdBoundedBinomialInference(Math.Min(pIRLSiterations, pMaxiter) + 1)
+            Return
+        End If
+
         ' Preserve the public unweighted reporting definition; fitting uses prior weights.
         Me.pFinalDeviance = pFamily.Deviance(y, mu)
         ReDim Me.pFinalWeights(weights.Length - 1)
@@ -1476,13 +1542,32 @@ Public Class GLM
 
         'Test for convergence or divergence and warn user
         If pIRLSiterations >= pMaxiter + 1 Then 'Too many iterations
+            If UsesBinomialSeparation() Then Me.strError &= " The binomial fit exhausted the iteration limit."
             Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("Algorithm failed To converge. Results may be misleading. Excessive iterations Of IRLS algorithm In .Fit. ", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
             Me.strError += " Algorithm failed To converge. Results may be misleading. Excessive iterations Of IRLS algorithm In .Fit. "
         ElseIf Not pbConverged Then
-            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("Algorithm Is diverging. Failure Of IRLS algorithm In .Fit.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
-            Me.strError += " Algorithm Is diverging. Failure Of IRLS algorithm In .Fit."
+            If UsesBinomialSeparation() Then
+                If Not Me.strError.Contains("interrupted") Then Me.strError &= " Binomial numerical difficulty: IRLS could not complete the fit."
+            Else
+                Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("Algorithm Is diverging. Failure Of IRLS algorithm In .Fit.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
+                Me.strError += " Algorithm Is diverging. Failure Of IRLS algorithm In .Fit."
+            End If
+        End If
+        If UsesBinomialSeparation() Then
+            If pbConverged Then
+                Dim direction() As Double = Nothing, scaledScore As Double
+                If Not TryQualifiedInformationSolve(BuildWeightedCrossProduct(x, pFinalWeights), New Double(p - 1) {}, direction, scaledScore) Then
+                    strError &= " Binomial numerical difficulty: the active design information is rank deficient or unresolved."
+                    pbConverged = False
+                End If
+            End If
+            If Not pbConverged Then
+                WithholdBoundedBinomialInference(Math.Min(pIRLSiterations, pMaxiter) + 1)
+                Return
+            End If
         End If
         If requireStationarity AndAlso pIRLSiterations > pMaxiter Then pIRLSiterations = pMaxiter
+        End If
         If Me.bIterationDetails Then
             If pIRLSiterations > 0 Then ReDim Preserve pItInfo(pItInfo.GetLength(0) - 1, pIRLSiterations) Else ReDim Preserve pItInfo(pItInfo.GetLength(0) - 1, 0)
         End If
@@ -1778,19 +1863,181 @@ Public Class GLM
 
 
 
+    Private Sub WithholdBoundedBinomialInference(iterations As Integer)
+        pbConverged = False
+        For col As Integer = 0 To p - 1
+            results.Coeffs_SEs(col) = Double.NaN
+            results.Coeffs_SEsT(col) = Double.NaN
+        Next
+        results.ModelTableLabels = {"Number of Iterations", "Converged?"}
+        results.ModelTableVals = {{iterations, "", ""}, {False.ToString(), "", ""}}
+    End Sub
+
+    ' The same eta-domain scoring and acceptance are used for full and null fits.
+    ' Expected information qualifies convergence; observed curvature can recover
+    ' a step when a supplied extreme start makes Fisher scoring unusable.
+    Private Function FitProbit(design As Double(,), starting As Double(), isNull As Boolean,
+                               progress As IProgressReporter, clock As Stopwatch,
+                               ByRef coefficients As Double(), ByRef eta As Double(,), ByRef observations As Global.BESHStatNG.Core.regression.ProbitObservation(),
+                               ByRef informationWeights As Double()) As Boolean
+        Dim columns = design.GetLength(1)
+        Dim objective As Double
+        Dim delta() As Double = Nothing
+        Dim scaledScore As Double
+        Dim first As Integer = 0
+        If starting Is Nothing Then
+            ' Project the existing response-based initialization onto the design.
+            Dim seedResponse(n - 1) As Double, seedWeights(n - 1) As Double
+            Dim average = y.Average()
+            For row As Integer = 0 To n - 1
+                If pWeights(row) = 0.0R Then Continue For
+                Dim mean = pFamily.startingMu(y(row), average)
+                Dim seedEta = pLink.transform(mean)
+                Dim derivative = pLink.inverseDeriv(seedEta)
+                seedWeights(row) = pWeights(row) * derivative * derivative / pFamily.Variance(mean)
+                seedResponse(row) = seedWeights(row) * (seedEta + (y(row) - mean) / derivative)
+            Next
+            If Not SolveProbitSystem(design, seedWeights, seedResponse, coefficients, scaledScore) Then
+                strError &= " Probit numerical difficulty: the active starting information is rank deficient or unresolved."
+                Return False
+            End If
+            If Not EvaluateProbit(design, coefficients, eta, observations, objective) Then
+                strError &= " Probit numerical difficulty: the initial likelihood is outside the finite numeric range."
+                Return False
+            End If
+            If Not isNull Then RecordProbitIteration(0, coefficients, observations, 0.0R, progress, clock)
+            first = 1
+        Else
+            If starting.Length <> columns Then Throw New ArgumentException("Supply one starting coefficient per design column.", NameOf(startParams))
+            coefficients = DirectCast(starting.Clone(), Double())
+            If Not EvaluateProbit(design, coefficients, eta, observations, objective) Then
+                strError &= " Probit numerical difficulty: the supplied start is outside the finite likelihood range."
+                Return False
+            End If
+        End If
+
+        For iteration As Integer = first To pMaxiter
+            CoreServices.Regression.ThrowIfCancellationRequested("GLM calculation cancelled by user.")
+            If Not isNull AndAlso progress IsNot Nothing AndAlso iteration > 0 AndAlso CoreServices.Regression.IsInterruptionRequested() Then
+                strError &= " Calculation interrupted by user."
+                Return False
+            End If
+            Dim trial() As Double = Nothing, trialEta(,) As Double = Nothing
+            Dim trialRows() As Global.BESHStatNG.Core.regression.ProbitObservation = Nothing
+            Dim trialObjective As Double
+            Dim hasFisher = ProbitDirection(design, observations, False, informationWeights, delta, scaledScore)
+            If Not (hasFisher AndAlso AcceptProbitStep(design, coefficients, delta, objective, trial, trialEta, trialRows, trialObjective)) Then
+                Dim observedWeights() As Double = Nothing
+                If Not ProbitDirection(design, observations, True, observedWeights, delta, scaledScore) OrElse
+                   Not AcceptProbitStep(design, coefficients, delta, objective, trial, trialEta, trialRows, trialObjective) Then
+                    strError &= " Probit numerical difficulty: no finite improving step could be established."
+                    Return False
+                End If
+            End If
+            Dim change = Math.Abs(objective - trialObjective)
+            coefficients = trial : eta = trialEta : observations = trialRows : objective = trialObjective
+            If Not isNull Then RecordProbitIteration(iteration, coefficients, observations, change, progress, clock)
+            If iteration > 0 AndAlso change < pEps AndAlso
+               ProbitDirection(design, observations, False, informationWeights, delta, scaledScore) AndAlso scaledScore <= 0.00000001R Then Return True
+        Next
+        strError &= If(isNull, " The intercept-only probit fit exhausted the iteration limit.", " The probit fit exhausted the iteration limit.")
+        Return False
+    End Function
+
+    Private Function EvaluateProbit(design As Double(,), beta As Double(), ByRef eta As Double(,),
+                                    ByRef observations As Global.BESHStatNG.Core.regression.ProbitObservation(), ByRef objective As Double) As Boolean
+        ReDim eta(n - 1, 0), observations(n - 1)
+        objective = 0.0R
+        For row As Integer = 0 To n - 1
+            Dim value = pOffset(row)
+            For col As Integer = 0 To beta.Length - 1
+                value += design(row, col) * beta(col)
+            Next
+            If Not Global.BESHStatNG.Core.AppInfrastructure.NumericGuards.IsFinite(value) OrElse Math.Abs(value) > 1.0E150R Then Return False
+            eta(row, 0) = value
+            observations(row) = New Global.BESHStatNG.Core.regression.ProbitObservation(value)
+            If pWeights(row) <> 0.0R Then objective -= (2.0R * observations(row).LogLikelihood(y(row))) * pWeights(row)
+        Next
+        Return Global.BESHStatNG.Core.AppInfrastructure.NumericGuards.IsFinite(objective)
+    End Function
+
+    Private Function AcceptProbitStep(design As Double(,), beta As Double(), delta As Double(), objective As Double,
+                                      ByRef trial As Double(), ByRef eta As Double(,),
+                                      ByRef observations As Global.BESHStatNG.Core.regression.ProbitObservation(), ByRef trialObjective As Double) As Boolean
+        ReDim trial(beta.Length - 1)
+        Dim fraction = 1.0R
+        For attempt As Integer = 0 To pInnerLoopMaxIter
+            CoreServices.Regression.ThrowIfCancellationRequested("GLM calculation cancelled by user.")
+            For col As Integer = 0 To beta.Length - 1
+                trial(col) = beta(col) + fraction * delta(col)
+            Next
+            If EvaluateProbit(design, trial, eta, observations, trialObjective) AndAlso
+               trialObjective <= objective + 8.0E-15R * Math.Abs(objective) Then Return True
+            fraction *= 0.5R
+        Next
+        Return False
+    End Function
+
+    Private Function ProbitDirection(design As Double(,), observations As Global.BESHStatNG.Core.regression.ProbitObservation(),
+                                     observed As Boolean, ByRef weights As Double(), ByRef stepEstimate As Double(), ByRef scaledScore As Double) As Boolean
+        ReDim weights(n - 1)
+        Dim scores(n - 1) As Double
+        For row As Integer = 0 To n - 1
+            If pWeights(row) = 0.0R Then Continue For
+            scores(row) = pWeights(row) * observations(row).Score(y(row))
+            weights(row) = pWeights(row) * If(observed, observations(row).ObservedInformation(y(row)), observations(row).Information)
+        Next
+        Return SolveProbitSystem(design, weights, scores, stepEstimate, scaledScore)
+    End Function
+
+    Private Function SolveProbitSystem(design As Double(,), weights As Double(), scores As Double(),
+                                       ByRef stepEstimate As Double(), ByRef scaledScore As Double) As Boolean
+        Dim information = BuildWeightedCrossProduct(design, weights)
+        Dim unit(n - 1) As Double
+        For row As Integer = 0 To n - 1
+            If Not Global.BESHStatNG.Core.AppInfrastructure.NumericGuards.IsFinite(weights(row)) OrElse weights(row) < 0.0R Then Return False
+            unit(row) = 1.0R
+        Next
+        Dim score = BuildWeightedCrossProductResponse(design, scores, unit)
+        Return TryQualifiedInformationSolve(information, score, stepEstimate, scaledScore)
+    End Function
+
+    Private Sub RecordProbitIteration(iteration As Integer, beta As Double(),
+                                      observations As Global.BESHStatNG.Core.regression.ProbitObservation(), change As Double,
+                                      progress As IProgressReporter, clock As Stopwatch)
+        pIRLSiterations = iteration
+        pLastIterLLchange = change
+        pItInfo(p + 1, iteration) = change
+        If bIterationDetails Then
+            For col As Integer = 0 To beta.Length - 1
+                pItInfo(col, iteration) = beta(col)
+            Next
+            pItInfo(p, iteration) = -2.0R * ProbitLogLikelihood(observations)
+        End If
+        If progress IsNot Nothing AndAlso iteration > 0 Then
+            progress.Report(Convert.ToInt32(100.0R * (iteration + 1) / (pMaxiter + 1)),
+                            $"Elapsed Time: {Math.Round(clock.Elapsed.TotalSeconds, 2)}[s]   Iterations: {iteration + 1}   Absolute objective deviance change = {change}")
+        End If
+    End Sub
+
+    Private Function ProbitLogLikelihood(observations As Global.BESHStatNG.Core.regression.ProbitObservation()) As Double
+        Dim value = 0.0R
+        For row As Integer = 0 To n - 1
+            value += observations(row).LogLikelihood(y(row))
+        Next
+        Return value
+    End Function
+
     Private Function UsesQualifiedIrlsConvergence() As Boolean
         If Me.WlsRidgePenalty > 0.0 Then Return False
-        Return (Me.pFamily.GetType() Is GetType(Global.BESHStatNG.Core.regression.Gaussian) AndAlso
-                Me.pLink.GetType() Is GetType(Global.BESHStatNG.Core.regression.Log)) OrElse
-               (Me.pFamily.GetType() Is GetType(Global.BESHStatNG.Core.regression.Binomial) AndAlso
-                Me.pLink.GetType() Is GetType(Global.BESHStatNG.Core.regression.Probit))
+        Return Me.pFamily.GetType() Is GetType(Global.BESHStatNG.Core.regression.Gaussian) AndAlso
+               Me.pLink.GetType() Is GetType(Global.BESHStatNG.Core.regression.Log)
     End Function
 
     ' The Fisher-scoring displacement has length sqrt(U' I^-1 U) in information units.
     ' Equilibrate I before testing rank and solving so predictor units cannot determine convergence.
     Private Function HasQualifiedIrlsScore(design As Double(,), means As Double(), eta As Double(,)) As Boolean
         Const scoreTolerance As Double = 0.00000001
-        Const minimumPivot As Double = 0.000001
         Dim informationWeights(Me.n - 1) As Double
         Dim workingResiduals(Me.n - 1) As Double
         For row As Integer = 0 To Me.n - 1
@@ -1798,9 +2045,6 @@ Public Class GLM
             If Not Global.BESHStatNG.Core.AppInfrastructure.NumericGuards.IsFinite(eta(row, 0)) OrElse
                Not Global.BESHStatNG.Core.AppInfrastructure.NumericGuards.IsFinite(mean) OrElse mean <= 0.0 Then Return False
             If Me.pWeights(row) = 0.0 Then Continue For
-            ' A clipped probability cannot certify stationarity of the interior probit likelihood.
-            If TypeOf Me.pLink Is Global.BESHStatNG.Core.regression.Probit AndAlso
-               (mean <= 0.00000001 OrElse mean >= 0.99999999) Then Return False
             If TypeOf Me.pLink Is Global.BESHStatNG.Core.regression.Log AndAlso
                (eta(row, 0) >= 700.0 OrElse mean <= 0.000000000000001) Then Return False
             Dim meanDerivative As Double = Me.pLink.inverseDeriv(eta(row, 0))
@@ -1815,6 +2059,13 @@ Public Class GLM
 
         Dim information As Double(,) = BuildWeightedCrossProduct(design, informationWeights)
         Dim score As Double() = BuildWeightedCrossProductResponse(design, workingResiduals, informationWeights)
+        Dim stepEstimate() As Double = Nothing, scaledScore As Double
+        Return TryQualifiedInformationSolve(information, score, stepEstimate, scaledScore) AndAlso scaledScore <= scoreTolerance
+    End Function
+
+    Private Shared Function TryQualifiedInformationSolve(information As Double(,), score As Double(),
+                                                         ByRef stepEstimate As Double(), ByRef scaledScore As Double) As Boolean
+        Const minimumPivot As Double = 0.000001
         Dim scale(score.Length - 1) As Double
         For column As Integer = 0 To score.Length - 1
             scale(column) = Math.Sqrt(information(column, column))
@@ -1835,12 +2086,15 @@ Public Class GLM
         For column As Integer = 0 To score.Length - 1
             If factor(column, column) <= minimumPivot Then Return False
         Next
-        Dim stepEstimate = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.CholeskySolve(factor, score)
+        stepEstimate = Global.BESHStatNG.Core.Matrix.MatrixFactorizationCore.CholeskySolve(factor, score)
         Dim scoreLengthSquared As Double = 0.0
         For column As Integer = 0 To score.Length - 1
             scoreLengthSquared += score(column) * stepEstimate(column)
+            stepEstimate(column) /= scale(column)
+            If Not Global.BESHStatNG.Core.AppInfrastructure.NumericGuards.IsFinite(stepEstimate(column)) Then Return False
         Next
-        Return scoreLengthSquared >= 0.0 AndAlso scoreLengthSquared <= scoreTolerance * scoreTolerance
+        scaledScore = Math.Sqrt(scoreLengthSquared)
+        Return Global.BESHStatNG.Core.AppInfrastructure.NumericGuards.IsFinite(scaledScore)
     End Function
 
     ' Prior-weight deviance is the objective whose score is solved by weighted IRLS.
@@ -2099,31 +2353,6 @@ Public Class GLM
     End Function
 
 
-    Private Function QSEP(ByRef Sep As Double, ByRef n As Integer) As Boolean
-        'Function tests for complete and quasi-separation for an IRLS logistic regression
-        'Arguements:
-        ' Sep = proportion of times an extreme fitted value (near 0 or 1) is observed in the current iteration
-        ' n = # of observations in the data.
-        QSEP = False
-
-        If Sep / Convert.ToDouble(n) >= 0.0001 Then 'Complete separation
-            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("Complete separation of data points. Maximum likelihood estimates may Not exist. Ending Computation.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
-            Me.strError += " Complete separation of data points. Maximum likelihood estimates may Not exist. Ending Computation."
-            QSEP = True
-            Me.bSeparation = True
-            Me.bQuasiSeparation = True
-            Exit Function
-        ElseIf Sep / Convert.ToDouble(n) >= 0.05 Then 'Quasi-separation
-            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("Quasi-separation of the iterative algorithm.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
-            Me.bQuasiSeparation = True
-            If Not Global.BESHStatNG.Core.regression.GLMHostInteraction.ShouldContinueAfterQuasiSeparation() Then
-                QSEP = True
-                Me.strError += " Quasi-separation of the iterative algorithm."
-                Exit Function
-            End If
-        End If
-    End Function
-
     Protected Friend Function computeVarCovar(Optional bForceRecalculate As Boolean = False) As Double(,)
         'Call this once IRLS is done
         Dim xv(n - 1, p - 1) As Double
@@ -2318,10 +2547,16 @@ Public Class GLM
 
         Dim poisson = UsesPoissonLogReporting
         For i = 0 To n - 1
-            pRaw_res(i) = Me.y(i) - Me.mu(i)
-            pPearsChisq_res(i) = pRaw_res(i) / Math.Sqrt(pFamily.Variance(mu(i)))
-            pDeviance_res(i) = If(poisson, Global.BESHStatNG.Core.regression.PoissonLogDiagnostics.SignedDeviance(Me.y(i), mu(i)),
-                                 pFamily.residDev(Me.y(i), mu(i)))
+            If probitRows IsNot Nothing Then
+                pRaw_res(i) = probitRows(i).RawResidual(y(i))
+                pPearsChisq_res(i) = probitRows(i).PearsonResidual(y(i))
+                pDeviance_res(i) = Math.Sign(pRaw_res(i)) * Math.Sqrt(-2.0R * probitRows(i).LogLikelihood(y(i)))
+            Else
+                pRaw_res(i) = Me.y(i) - Me.mu(i)
+                pPearsChisq_res(i) = pRaw_res(i) / Math.Sqrt(pFamily.Variance(mu(i)))
+                pDeviance_res(i) = If(poisson, Global.BESHStatNG.Core.regression.PoissonLogDiagnostics.SignedDeviance(Me.y(i), mu(i)),
+                                     pFamily.residDev(Me.y(i), mu(i)))
+            End If
         Next
 
         'Compute Leverage - diagonals of the Hat matrix H

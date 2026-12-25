@@ -63,30 +63,30 @@ Friend NotInheritable Class BinomialGlmReport
     Friend Shared Function Prepare(input As PreparedBinomialGlmInput, options As BinomialGlmAnalysisOptions, fit As GLM,
                                    link As Link, ids As Integer(), prediction As RegressionPredictionRows,
                                    classificationOptions As RegressionOptions) As BinomialGlmResult
-        If fit.bSeparation OrElse fit.bQuasiSeparation Then
-            Return Unavailable(input, options, "The Binomial fitter detected separation or quasi-separation.")
-        End If
         If Not fit.HasReportData OrElse Not fit.Converged Then
-            Return Unavailable(input, options, "The Binomial IRLS fit did not establish convergence. Check the design and iteration settings.")
+            Dim reason = If(String.IsNullOrWhiteSpace(fit.strError),
+                            "The Binomial IRLS fit did not establish convergence. Check the design and iteration settings.", fit.strError.Trim())
+            Return Unavailable(input, options, reason)
         End If
 
+        Dim probit = TypeOf link Is Probit
         Dim beta = fit.results.Coeffs_est, means = fit.PredictedResponses, eta = fit.LinPred
         Dim p = input.Model.DesignColumnCount, n = input.Model.ObservationCount
         Dim weights = input.Weights, y = input.Model.Response
         Dim nonunit = weights IsNot Nothing AndAlso weights.Any(Function(w) w <> 1.0R)
         If beta.Length <> p OrElse means.Length <> n OrElse eta.Length <> n OrElse Not beta.All(AddressOf Finite) OrElse
-           Not eta.All(AddressOf Finite) OrElse means.Any(Function(mu) Not Finite(mu) OrElse mu <= 0.0R OrElse mu >= 1.0R) Then
-            Return Unavailable(input, options, "The Binomial fit did not yield finite link predictors and interior fitted probabilities.")
+           Not eta.All(AddressOf Finite) OrElse means.Any(Function(mu) Not Finite(mu) OrElse mu < 0.0R OrElse mu > 1.0R) Then
+            Return Unavailable(input, options, "The Binomial fit did not yield finite link predictors and valid fitted probabilities.")
         End If
         For i As Integer = 0 To n - 1
             Dim actual = link.inverse(eta(i))
             If Not Finite(actual) Then Return Unavailable(input, options, "The Binomial inverse link is unavailable at a fitted predictor.")
-            If (weights Is Nothing OrElse weights(i) > 0) AndAlso
+            If Not probit AndAlso (weights Is Nothing OrElse weights(i) > 0) AndAlso
                (actual < MinimumFittedProbability OrElse actual > 1.0R - MinimumFittedProbability) Then
                 Return Unavailable(input, options, "At least one positive-weight fitted probability reached the fitter's clipping boundary. Check for separation or extreme offsets.")
             End If
         Next
-        If Not Stationary(input.Model.DesignMatrix, y, means, weights, link, options.Epsilon) Then
+        If Not probit AndAlso Not Stationary(input.Model.DesignMatrix, y, means, weights, link, options.Epsilon) Then
             Return Unavailable(input, options, "The Binomial score remains unresolved. Check for separation or use a tighter convergence tolerance.")
         End If
 
@@ -100,6 +100,10 @@ Friend NotInheritable Class BinomialGlmReport
         End If
         Dim hold = If(inference, Nothing, "The Binomial fit did not yield a finite, positive coefficient covariance.")
         Dim warnings As New List(Of AnalysisWarning)
+        If probit AndAlso means.Any(Function(value) value = 0.0R OrElse value = 1.0R) Then
+            warnings.Add(New AnalysisWarning("binomial-glm.fitted-endpoint",
+                "Some fitted event probabilities round to 1 or underflow to 0. The probit fit uses both tails at the finite linear predictor."))
+        End If
         If hold IsNot Nothing Then warnings.Add(New AnalysisWarning("binomial-glm.inference-unavailable", hold, "output"))
         If nonunit Then warnings.Add(New AnalysisWarning("binomial-glm.prior-weight-summary",
             "Prior weights enter the fit and model-based covariance. Deviances are unweighted row sums. Likelihood tests, information criteria and Cook distance are withheld."))
@@ -107,7 +111,7 @@ Friend NotInheritable Class BinomialGlmReport
             warnings.Add(New AnalysisWarning("binomial-glm.fit-warning", fit.strError.Trim()))
         End If
 
-        Dim nullVerified = NullFitChecked(input, fit, y, nonunit)
+        Dim nullVerified = NullFitChecked(input, fit, y, nonunit, probit)
         If Not nonunit AndAlso Not nullVerified Then warnings.Add(New AnalysisWarning("binomial-glm.null-fit-unverified",
             "The native null deviance is descriptive. The likelihood-ratio test and deviance-ratio summary require a verified null fit."))
         Dim tables As New List(Of OutputTableArtifact) From {
@@ -236,10 +240,11 @@ Friend NotInheritable Class BinomialGlmReport
         Return Table("fit", rows, leftHeaders:=1, pvalueCells:={New ResultTableCellAddress(16, 3)})
     End Function
 
-    Private Shared Function NullFitChecked(input As PreparedBinomialGlmInput, fit As GLM, y As Double(), nonunit As Boolean) As Boolean
+    Private Shared Function NullFitChecked(input As PreparedBinomialGlmInput, fit As GLM, y As Double(), nonunit As Boolean, probit As Boolean) As Boolean
         If nonunit Then Return False
         Dim reported = CDbl(fit.results.ModelTableVals(2, 0))
         If Not Finite(reported) Then Return False
+        If probit Then Return True
         If Not input.Model.IncludesIntercept Then Return True
         Dim offset = input.Offsets
         If offset IsNot Nothing AndAlso offset.Any(Function(value) value <> offset(0)) Then Return False

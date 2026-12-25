@@ -101,6 +101,37 @@ Check warnings and the proposed destination before writing. A shortened report c
 
 </details>
 
+## Verify a fresh checkout
+
+Use Windows with the .NET SDK and runtime required by the test and Office projects, the matching `wasm-tools` workload, Visual Studio 2026 with MSBuild, the .NET Framework 4.8 targeting pack and Test Platform, Node.js, and Python 3.10+ with PyYAML. The strict Help builds need MkDocs Material. Scientific examples also use NumPy, SciPy, pandas and R with the packages listed by each example. Use a short clone path on Windows and enable repository-local Git long paths if required by historical test paths.
+
+Run from the root of a fresh checkout. Put verification logs outside the clone.
+
+```powershell
+powershell -NoProfile -File scripts/verify-beshstatng.ps1 -Configuration Debug -VisualStudio 2026 -Legacy -Js -Wasm -Python -PythonExe <python.exe> -ResultsDirectory <results>
+```
+
+The build checks and provisions the authenticated historical test inputs before Common and Windows test discovery. The tracked manifest maps every logical fixture path to hash-pinned bytes under `tests/verification-data`. It checks the SHA-256 and length before using an existing destination, and reports a mismatch without replacing that file. Move a conflicting generated fixture aside and retry. A missing or corrupt tracked payload requires a restored checkout of that path. The `.dna` file preserves its authenticated mixed line endings even when Git autocrlf changes. The preflight also checks its LF-normalized source hash.
+
+For direct unfiltered tests use separate result directories or filenames. Invoke the Visual Studio developer shell for MSBuild and `vstest.console.exe`.
+
+```powershell
+dotnet test BESHStat.Core.Tests/BESHStat.Core.Tests.vbproj -c Debug
+dotnet test BESHStat.Excel.Common.Tests/BESHStat.Excel.Common.Tests.vbproj -c Debug
+dotnet test BESHStat.OfficeAddin/tests/OfficeAddin.Tests.csproj -c Debug
+dotnet test tests/office-contracts/Execution/Execution.Tests.csproj -c Debug
+dotnet build BESHStat.OfficeAddin/BESHStat.OfficeAddin.csproj -c Debug
+msbuild BESHStatNG.Test/BESHStatNG.Tests.vbproj /t:Restore /p:RestorePackagesConfig=true "/p:SolutionDir=$($PWD.Path)/" /p:Configuration=Debug
+msbuild BESHStatNG.Test/BESHStatNG.Tests.vbproj /t:Build /m /p:Configuration=Debug /p:PythonExe=<python.exe>
+vstest.console.exe BESHStatNG.Test/bin/Debug/BESHStatNG.Test.dll
+```
+
+The Legacy restore uses the configured NuGet sources. It creates the repository-local `packages` directory and restores the SDK project references. Check `packages/ExcelDna.AddIn.1.9.0/build` for the imported props and targets. The Windows Debug build produces the 32-bit and 64-bit XLLs. The wrapper builds the Office WebAssembly project and runs the managed and Node suites. Browser integration uses [the Office development instructions](BESHStat.OfficeAddin/README.md).
+
+For offline verification, use a configured local NuGet source containing the declared `.nupkg` files, including the Excel-DNA packages, or use `-NoRestore` after completing restore in that clone. A warmed package directory alone does not recreate project assets in a new clone. Use `NUGET_PACKAGES` and `NUGET_HTTP_CACHE_PATH` to select cache directories for a clean restore. If `vswhere` cannot find MSBuild, check the selected Visual Studio version and workloads. If `python` resolves to the Windows Store alias, supply `-PythonExe` with the interpreter from your verification environment.
+
+From `BESHStatNG_Help_MkDocs`, build both editions with `python -m mkdocs build --strict -f mkdocs.latest.yml --site-dir <site>/latest` and `python -m mkdocs build --strict -f mkdocs.version.yml --site-dir <site>/v1.3.0.0`. Run `python tests/check_built_help.py --site-root <site>` on those outputs.
+
 ## Support
 
 To [report a problem](https://github.com/PeterSlezak/BESHstatNG/issues/new/choose), include the BESHStatNG version, Excel version and bitness, operating system, selected method, settings and steps to reproduce it. Give the expected and actual results. Use a small synthetic example and remove confidential data from screenshots and logs.

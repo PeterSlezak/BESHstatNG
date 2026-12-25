@@ -11,6 +11,29 @@ Public Class BinomialGlmApplicationServiceTests
     Private Const Prefix As String = "table-binomial-glm-"
 
     <TestMethod>
+    Public Sub FiniteProbitTailPublishesTypedInferenceAndRetainsRows()
+        Dim data(22, 1) As Object
+        data(0, 0) = "Y" : data(0, 1) = "X"
+        For row As Integer = 0 To 21
+            data(row + 1, 0) = If((row >= 9 AndAlso row <= 10) OrElse row >= 13, 1, 0)
+            data(row + 1, 1) = If(row = 0, -8, If(row < 11, -1, If(row < 21, 1, 8)))
+        Next
+        Dim input = BinomialGlmApplicationService.Prepare(BlockedSubjectPreparationTests.Range(data, 10, 4),
+                                                          New SpreadsheetModelParseOptions With {.ResponseColumnIndex = 0})
+        Assert.IsTrue(input.Success, String.Join(Environment.NewLine, input.Validation.Issues.Select(Function(issue) issue.Message)))
+        Dim fit = Run(input.Data, New BinomialGlmAnalysisOptions(link:=RegressionLink.Probit,
+                                                          covariance:=True, residuals:=True, classification:=True))
+        Assert.AreEqual(22, fit.Fitted.Count)
+        Assert.AreEqual(0.841621233666242R, fit.Coefficients(1), 1.0E-9R)
+        Assert.AreEqual(8.311724861321232E-12R, fit.Fitted(0), 8.311724861321232E-18R)
+        Dim coefficients = Table(fit, "coefficients")
+        Assert.AreEqual(0.319481730739569R, CDbl(coefficients(2, 2)), 1.0E-9R)
+        Assert.IsInstanceOfType(coefficients(2, 4), GetType(Double))
+        Assert.AreEqual(11, fit.Input.Model.SourceRows.First().WorksheetRow)
+        Assert.AreEqual(32, fit.Input.Model.SourceRows.Last().WorksheetRow)
+    End Sub
+
+    <TestMethod>
     Public Sub TreatmentCodingMatchesHandFitAndFullCovarianceRebasesContrast()
         Dim hand = Prepare(HandRange(), "factor('Group', ref=1)")
         Dim options As New BinomialGlmAnalysisOptions(covariance:=True, classification:=True, brier:=True,

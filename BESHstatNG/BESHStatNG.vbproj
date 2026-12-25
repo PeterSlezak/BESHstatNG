@@ -548,9 +548,6 @@
     <None Include="packages.config" />
     <None Include="Properties\ExcelDna.Build.props" />
   </ItemGroup>
-  <ItemGroup>
-    <Compile Include="Generated\VersionAttributes.vb" />
-  </ItemGroup>
   <PropertyGroup>
     <!-- ISO-8601 extended date: YYYY-MM-DD -->
     <BuildDate>$([System.DateTime]::UtcNow.ToString("yyyy-MM-dd"))</BuildDate>
@@ -594,7 +591,7 @@
   </Target>
   <Import Project="..\packages\ExcelDna.AddIn.1.9.0\build\ExcelDna.AddIn.targets" Condition="Exists('..\packages\ExcelDna.AddIn.1.9.0\build\ExcelDna.AddIn.targets')" />
   <Target Name="GenerateVersionAttributes" BeforeTargets="BeforeBuild">
-    <MakeDir Directories="$(ProjectDir)Generated" />
+    <MakeDir Directories="$(IntermediateOutputPath)" />
     <ItemGroup>
       <_VersionLines Include="Imports System.Reflection" />
       <_VersionLines Include="&lt;Assembly: AssemblyVersion(&quot;$(BeshVersion)&quot;)&gt;" />
@@ -602,7 +599,10 @@
       <_VersionLines Include="&lt;Assembly: AssemblyInformationalVersion(&quot;$(BeshVersion)&quot;)&gt;" />
       <_VersionLines Include="&lt;Assembly: AssemblyMetadata(&quot;BuildDate&quot;, &quot;$(BuildDate)&quot;)&gt;" />
     </ItemGroup>
-    <WriteLinesToFile File="$(ProjectDir)Generated\VersionAttributes.vb" Lines="@(_VersionLines)" Overwrite="true" Encoding="UTF-8" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)VersionAttributes.vb" Lines="@(_VersionLines)" Overwrite="true" WriteOnlyWhenDifferent="true" Encoding="UTF-8" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)VersionAttributes.vb" />
+    </ItemGroup>
   </Target>
   <PropertyGroup>
     <!-- Override with /p:PythonExe=... or the PythonExe environment variable.

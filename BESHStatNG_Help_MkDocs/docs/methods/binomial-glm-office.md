@@ -9,6 +9,10 @@ Use **Regression → Binomial GLM (binary event)** to estimate the probability o
 3. Check the expanded design, link, significance level and optional output settings. The initial fit uses 50 iterations and a tolerance of \(10^{-6}\). Confidence alpha follows your Office preference until edited. At alpha 0.05, two-sided coefficient and contrast intervals use 95% confidence.
 4. Run the model and inspect the completed tables. A design that cannot estimate its requested parameters, a separated response, or a failed fit can prevent writing. Check the listed reason before changing the design or iteration settings.
 
+Complete separation strictly divides the positive-weight outcomes. Quasi-complete separation also leaves some observations tied at the boundary. Both prevent a finite maximum-likelihood report. An iteration-limit warning means the fit stopped before convergence. A numerical-difficulty warning means the computation could not establish a reliable fit.
+
+Probit can fit a well-identified model with fitted probabilities near 0 or 1. Its likelihood uses both tails at the finite linear predictor. Very small event probabilities can underflow to 0 and large ones can round to 1.
+
 ## Worked example
 
 Paste these two columns with headers. Select **Y** as the response, add **Group** as a factor and select **A** as its reference. Keep the intercept, logit link and alpha 0.05. Leave prior weight and offset empty.

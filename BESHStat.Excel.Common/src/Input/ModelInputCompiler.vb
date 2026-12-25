@@ -1,6 +1,7 @@
 Option Explicit On
 Option Strict On
 Imports BESHStatNG.Core
+Imports BESHStatNG.Core.regression
 
 Imports System
 Imports System.Collections.Generic
@@ -648,11 +649,13 @@ Imports System.Linq
             End If
             If config.BinomialGlmDesign AndAlso n > width + If(config.IncludeIntercept, 0, 1) AndAlso
                (weightColumn < 0 OrElse Enumerable.Count(weights, Function(weight) weight > 0) > width) Then
-                Dim isolated = FindIsolatedDesignRow(rankDesign, rankBasis, config.Cancellation)
-                If isolated >= 0 Then
-                    Add(issues, frame.Cell(complete(isolated), responseColumn), "binomial-glm.separation",
-                        SpreadsheetValidationSeverity.[Error],
-                        "A positive-weight observation is the only one supporting a fitted direction. Its binary outcome separates that direction.", "design")
+                Dim separation = BinomialSeparation.Classify(design, responses.ToArray(), If(weightColumn >= 0, weights.ToArray(), Nothing), config.Cancellation)
+                If separation = BinomialSeparationKind.Complete OrElse separation = BinomialSeparationKind.QuasiComplete Then
+                    Dim isolated = FindIsolatedDesignRow(rankDesign, rankBasis, config.Cancellation)
+                    Dim cell = If(isolated >= 0, frame.Cell(complete(isolated), responseColumn), Nothing)
+                    Dim diagnosis = If(separation = BinomialSeparationKind.Complete, "Complete separation", "Quasi-complete separation")
+                    Add(issues, cell, "binomial-glm.separation", SpreadsheetValidationSeverity.[Error],
+                        diagnosis & ": a finite binomial maximum-likelihood estimate does not exist.", "design")
                     Return Finish(Nothing, issues)
                 End If
             End If

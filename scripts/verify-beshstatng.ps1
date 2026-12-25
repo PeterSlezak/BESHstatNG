@@ -74,8 +74,10 @@ if ($Legacy) {
     $vsroot = (& $vswhere -version $versionRange -products '*' -property installationPath | Select-Object -First 1)
     if (-not $msbuild -or -not (Test-Path $msbuild)) { throw "MSBuild not found for VS $VisualStudio" }
     if (-not $vsroot) { throw "Visual Studio $VisualStudio installation not found" }
-    # Legacy project uses packages.config; restore packages once in VS or via nuget restore beforehand.
     $legacyArguments = @('.\BESHStatNG.Test\BESHStatNG.Tests.vbproj', '/t:Build', "/p:Configuration=$Configuration", '/m')
+    if (-not $NoRestore) {
+        Invoke-Checked $msbuild @('.\BESHStatNG.Test\BESHStatNG.Tests.vbproj', '/t:Restore', '/p:RestorePackagesConfig=true', "/p:SolutionDir=$root/", "/p:Configuration=$Configuration")
+    }
     $legacyArguments += $LegacyBuildArguments
     if ($PythonExe) { $legacyArguments += "/p:PythonExe=$PythonExe" }
     Invoke-Checked $msbuild $legacyArguments

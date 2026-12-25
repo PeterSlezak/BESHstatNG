@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 Option Strict On
 
 Imports System
@@ -27,8 +27,8 @@ Namespace regression
         End Sub
 
         Friend Shared Function ShouldContinueAfterQuasiSeparation() As Boolean
-            Const prompt As String = "Quasi-separation of the iterative algorithm."
-            Const detail As String = "Results may be misleading."
+            Const prompt As String = "The data exhibit quasi-complete separation."
+            Const detail As String = "A finite maximum-likelihood fit is unavailable. Continue the diagnostic iteration?"
             Const title As String = "Continue?"
 
             Dim handler As Func(Of String, String, Boolean) = pQuasiSeparationDecision

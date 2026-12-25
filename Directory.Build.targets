@@ -1,0 +1,12 @@
+<Project>
+  <UsingTask TaskName="ProvisionBeshVerificationFixtures" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <Task>
+      <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)scripts/ProvisionBeshVerificationFixtures.cs" />
+    </Task>
+  </UsingTask>
+  <Target Name="ProvisionVerificationFixtures" BeforeTargets="PrepareForBuild;VSTest"
+          Condition="'$(MSBuildProjectName)' == 'BESHStat.Excel.Common.Tests' Or '$(MSBuildProjectName)' == 'BESHStatNG.Tests'">
+    <ProvisionBeshVerificationFixtures Repository="$(MSBuildThisFileDirectory)" />
+  </Target>
+</Project>

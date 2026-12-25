@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 Option Strict On
 
 Imports BESHStatNG.Core.regression
@@ -33,8 +33,8 @@ Public Class GLMHostInteractionTests
             End Function)
 
         Assert.IsFalse(GLMHostInteraction.ShouldContinueAfterQuasiSeparation())
-        StringAssert.Contains(seenPrompt, "Quasi-separation")
-        StringAssert.Contains(seenPrompt, "Results may be misleading")
+        StringAssert.Contains(seenPrompt, "quasi-complete separation")
+        StringAssert.Contains(seenPrompt, "finite maximum-likelihood fit is unavailable")
         Assert.AreEqual("Continue?", seenTitle)
     End Sub
 End Class

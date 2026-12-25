@@ -170,10 +170,6 @@ Public NotInheritable Class BinomialGlmApplicationService
         If Not Finite(weightTotal) OrElse weightTotal <= 0.0R Then
             Return Rejected("binomial-glm.weight-total", "weights", "Use finite prior weights with a positive total.")
         End If
-        If SeparatesInOneColumn(y, data.DesignMatrix, weights, data.IncludesIntercept, cancellation) Then
-            Return Rejected("binomial-glm.separation", "design",
-                "A design column separates the weighted outcomes. Ordinary maximum-likelihood coefficients are unavailable for this design.")
-        End If
         Return New SpreadsheetTypedParseResult(Of PreparedBinomialGlmInput)(New PreparedBinomialGlmInput(data), parsed.Validation)
     End Function
 
@@ -243,7 +239,9 @@ Public NotInheritable Class BinomialGlmApplicationService
         RegressionRequestPolicy.ConfigureUdfGlmFit(fit, request.Options)
         If starts IsNot Nothing Then fit.startParams = starts
         Try
-            fit.Fit(intercept, starts IsNot Nothing, New GlmCancellationProgress(cancellation))
+            Using BESHStatNG.Core.AppInfrastructure.CoreServices.Regression.UseRequestCancellation(cancellation)
+                fit.Fit(intercept, starts IsNot Nothing, New GlmCancellationProgress(cancellation))
+            End Using
             cancellation.ThrowIfCancellationRequested()
         Catch ex As Exception When TypeOf ex Is ArgumentException OrElse TypeOf ex Is ArithmeticException OrElse
                                    TypeOf ex Is InvalidOperationException OrElse ex.GetType() Is GetType(ApplicationException)
@@ -297,37 +295,6 @@ Public NotInheritable Class BinomialGlmApplicationService
         If binding.Fault IsNot Nothing Then Require(FaultReport(binding.Fault.Code, binding.Fault.FieldPath, GlmFamilyRegistry.FaultMessage(binding.Fault)))
 
         Return binding.Request
-    End Function
-
-    ' An exact one-column direction is enough to prove the likelihood has no finite optimum.
-    ' The bounded check deliberately makes no claim about arbitrary combinations of columns.
-    Private Shared Function SeparatesInOneColumn(y As Double(), x As Double(,), weights As Double(), intercept As Boolean,
-                                                 token As CancellationToken) As Boolean
-        For column As Integer = 0 To x.GetLength(1) - 1
-            token.ThrowIfCancellationRequested()
-            Dim eventMin = Double.PositiveInfinity, eventMax = Double.NegativeInfinity
-            Dim otherMin = Double.PositiveInfinity, otherMax = Double.NegativeInfinity
-            For row As Integer = 0 To y.Length - 1
-                If weights IsNot Nothing AndAlso weights(row) = 0.0R Then Continue For
-                Dim value = x(row, column)
-                If y(row) = 1.0R Then
-                    eventMin = Math.Min(eventMin, value)
-                    eventMax = Math.Max(eventMax, value)
-                Else
-                    otherMin = Math.Min(otherMin, value)
-                    otherMax = Math.Max(otherMax, value)
-                End If
-            Next
-            If intercept Then
-                If Double.IsInfinity(eventMin) OrElse Double.IsInfinity(otherMin) Then Return True
-                If eventMin >= otherMax AndAlso eventMax > otherMin Then Return True
-                If otherMin >= eventMax AndAlso otherMax > eventMin Then Return True
-            Else
-                If eventMin >= 0.0R AndAlso otherMax <= 0.0R AndAlso (eventMax > 0.0R OrElse otherMin < 0.0R) Then Return True
-                If otherMin >= 0.0R AndAlso eventMax <= 0.0R AndAlso (otherMax > 0.0R OrElse eventMin < 0.0R) Then Return True
-            End If
-        Next
-        Return False
     End Function
 
     Private Shared Sub Require(validation As SpreadsheetValidationReport)
