@@ -875,7 +875,7 @@ Public Class GLM
     ''' optimizer convergence. An early failed fit must not fabricate coefficient/HL output.</summary>
     Public ReadOnly Property HasReportData As Boolean
         Get
-            If UsesBinomialSeparation() AndAlso Not pbConverged Then Return False
+            If boundedBinomialInferenceUnavailable Then Return False
             Return Me.results IsNot Nothing AndAlso Me.results.Coeffs_est IsNot Nothing AndAlso
                 Me.results.ModelTableLabels IsNot Nothing AndAlso Me.results.ModelTableVals IsNot Nothing
         End Get
@@ -1050,6 +1050,7 @@ Public Class GLM
     ' Request data, row IDs, weights, offsets, names, starts, controls and ridge/scale
     ' selections remain caller-owned inputs. HasReportData defines fit availability;
     ' raw unavailable getters retain their existing fresh-instance behavior.
+    Private boundedBinomialInferenceUnavailable As Boolean
     Private probitRows() As Global.BESHStatNG.Core.regression.ProbitObservation
 
     Private Function UsesStableProbit() As Boolean
@@ -1064,6 +1065,7 @@ Public Class GLM
 
     Private Sub ResetFitOutputs()
         probitRows = Nothing
+        boundedBinomialInferenceUnavailable = False
         bSeparation = False
         bQuasiSeparation = False
         Me.results = New LMresult
@@ -1511,7 +1513,15 @@ Public Class GLM
                                     $"Elapsed Time: {Math.Round(stopwatch.Elapsed.TotalSeconds, 2)}[s]   Iterations: {Me.pIRLSiterations + 1}   Absolute objective deviance change = {pLastIterLLchange}")
                 End If
 
-                If pLastIterLLchange < pEps AndAlso (Not power2Mode OrElse Power2ScaledScore(x, mu) <= pEps) AndAlso
+                Dim objectiveSettled = pLastIterLLchange < pEps
+                ' An absolute tolerance smaller than the rounding of the objective can
+                ' otherwise exhaust IRLS even when the ordinary logit score is resolved.
+                If Not objectiveSettled AndAlso UsesBinomialSeparation() AndAlso
+                   pLastIterLLchange <= 8.0E-15R * Math.Abs(dev) AndAlso
+                   Not mu.Any(Function(value) value <= LL OrElse value >= UL) Then
+                    objectiveSettled = HasQualifiedIrlsScore(x, mu, pLin_pred)
+                End If
+                If objectiveSettled AndAlso (Not power2Mode OrElse Power2ScaledScore(x, mu) <= pEps) AndAlso
                    (Not requireStationarity OrElse HasQualifiedIrlsScore(x, mu, pLin_pred)) Then
                     pbConverged = True
                     Exit For
@@ -1864,6 +1874,7 @@ Public Class GLM
 
 
     Private Sub WithholdBoundedBinomialInference(iterations As Integer)
+        boundedBinomialInferenceUnavailable = True
         pbConverged = False
         For col As Integer = 0 To p - 1
             results.Coeffs_SEs(col) = Double.NaN
