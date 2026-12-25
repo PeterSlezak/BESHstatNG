@@ -34,6 +34,8 @@ The distributed BESHStatNG add-in runs in desktop Excel for Windows. The Office 
 
 See [reading reports and charts](implementation-notes.md#chart-descriptions-and-host-limits) for chart descriptions and export behavior.
 
+Internal chart descriptions can carry prepared Passing–Bablok and Kaplan–Meier coordinates for development and verification. For charts you can create or export in Excel today, use the method guide and the host options shown there.
+
 <a id="output-and-native-observations"></a>
 
 ## Where results are written

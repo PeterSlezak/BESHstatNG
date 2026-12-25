@@ -103,7 +103,7 @@ The following 59 entries retain the original identifiers, dependencies and risk 
 
 | ID | Deliverable | Depends on | Risk | Acceptance check |
 |---|---|---|---|---|
-| 10.01 | Portable chart document | 02.07, 00.06 | Medium | Serialize axes, legends and series. Choose a renderer without host-specific types in Common. |
+| 10.01 | Portable chart document | 02.07, 00.06 | Medium | Candidate pending review. Serialize axes, legends and series. Choose a renderer without host-specific types in Common. |
 | 10.02 | Native Office charts and SVG fallback | 10.01, 04.02 | High | Test capability selection, native adapters and SVG snapshots. |
 | 10.03 | Histograms, box and violin plots | 10.02 | High | Check bins, groups, scaling, alignment and resizing. |
 | 10.04 | Distribution and survival curves | 10.02, 07.01, 07.08–07.10 | High | Compare CDF, ECDF, ROC, Q–Q, Kaplan–Meier and Cox plots. Bring Office observed and predicted cumulative incidence curves into line with Windows. |

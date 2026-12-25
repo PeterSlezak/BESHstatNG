@@ -19,6 +19,7 @@
     <ProjectReference Include="..\BESHStat.Excel.Common\BESHStat.Excel.Common.vbproj" />
     <Compile Include="..\BESHStat.Core.Tests\TestSupport\GamesHowellCaseData.vb"><Link>TestSupport\GamesHowellCaseData.vb</Link></Compile>
     <None Include="..\tests\office-contracts\fixtures\typed-output\*.json" Link="TestData\TypedOutput\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\tests\office-contracts\fixtures\chart-document\*.jsonl" Link="TestData\ChartDocument\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\tests\office-contracts\fixtures\integer-tokens\cases.json" Link="TestData\IntegerTokens\cases.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\BESHStat.Core.Tests\TestData\ShapiroWilk\*.csv" Link="TestData\ShapiroWilk\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\BESHStat.Core.Tests\TestData\Cochran60\*" Link="TestData\Cochran60\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

@@ -8,6 +8,7 @@ Imports System.IO
 Imports System.Runtime.Serialization
 Imports System.Runtime.Serialization.Json
 Imports System.Text
+Imports System.Threading
 Imports System.Xml
 Imports System.Linq
 Imports BESHStatNG.Core
@@ -1095,14 +1096,17 @@ Partial Public NotInheritable Class PortableOutputCodec
     End Function
 
     Private Shared Function Deserialize(Of T As Class)(json As String, Optional rootKind As String = Nothing,
-                                                     Optional extraShape As Func(Of String, String, String) = Nothing) As T
+                                                     Optional extraShape As Func(Of String, String, String) = Nothing,
+                                                     Optional arrayLimit As Func(Of String, Integer) = Nothing,
+                                                     Optional cancellation As CancellationToken = Nothing) As T
         If json Is Nothing Then Throw New ArgumentNullException(NameOf(json))
         If json.Length = 0 OrElse json.Length > MaximumCharacters Then Throw Invalid("JSON character budget exceeded.")
         Try
             ValidateFrame(json)
             If Utf8.GetByteCount(json) > MaximumCharacters Then Throw Invalid("JSON UTF-8 byte budget exceeded.")
             Dim bytes = Utf8.GetBytes(json)
-            ValidateJson(bytes, If(rootKind, If(GetType(T) Is GetType(WireDocument), "document", "plot-envelope")), extraShape)
+            ValidateJson(bytes, If(rootKind, If(GetType(T) Is GetType(WireDocument), "document", "plot-envelope")), extraShape,
+                         arrayLimit, cancellation)
             Using reader = JsonReaderWriterFactory.CreateJsonReader(bytes, Quotas())
                 Dim result = TryCast(NewSerializer(GetType(T)).ReadObject(reader), T)
                 If result Is Nothing Then Throw Invalid("Null root envelope.")
@@ -1155,17 +1159,20 @@ Partial Public NotInheritable Class PortableOutputCodec
         Return ch = " "c OrElse ch = Convert.ToChar(9) OrElse ch = Convert.ToChar(10) OrElse ch = Convert.ToChar(13)
     End Function
 
-    Private Shared Sub ValidateJson(bytes As Byte(), rootKind As String, extraShape As Func(Of String, String, String))
+    Private Shared Sub ValidateJson(bytes As Byte(), rootKind As String, extraShape As Func(Of String, String, String),
+                                    arrayLimit As Func(Of String, Integer), cancellation As CancellationToken)
         'Use the platform JSON grammar, with bounded streaming validation. The XML projection
         'exposes decoded property names, including escaped duplicates and special __type hints.
         Dim objects As New Dictionary(Of Integer, HashSet(Of String))(), contexts As New Dictionary(Of Integer, String)()
         Dim numbers As New Dictionary(Of Integer, System.Text.StringBuilder)()
         Dim structuralIntegers As New HashSet(Of Integer)()
+        Dim arrayCounts As Dictionary(Of Integer, Integer) = If(arrayLimit Is Nothing, Nothing, New Dictionary(Of Integer, Integer)())
         Dim nodes As Integer = 0, roots As Integer = 0
         Using reader = JsonReaderWriterFactory.CreateJsonReader(bytes, Quotas())
             While reader.Read()
                 If reader.NodeType = XmlNodeType.Element Then
                     nodes += 1
+                    cancellation.ThrowIfCancellationRequested()
                     If nodes > MaximumGraphItems Then Throw Invalid("JSON node budget exceeded.")
                     Dim expected As String = Nothing
                     If reader.Depth = 0 Then
@@ -1182,6 +1189,13 @@ Partial Public NotInheritable Class PortableOutputCodec
                     Dim parentContext As String = Nothing
                     If contexts.TryGetValue(reader.Depth - 1, parentContext) Then
                         If parentContext.StartsWith("array:", StringComparison.Ordinal) Then
+                            If arrayCounts IsNot Nothing Then
+                                Dim elementCount = arrayCounts(reader.Depth - 1) + 1
+                                If elementCount > arrayLimit(parentContext) Then
+                                    Throw New ChartContractException("chart.resource-limit", parentContext)
+                                End If
+                                arrayCounts(reader.Depth - 1) = elementCount
+                            End If
                             Dim elementKind = parentContext.Substring(6)
                             If elementKind.StartsWith("nullable-object:", StringComparison.Ordinal) Then
                                 expected = "object:" & elementKind.Substring("nullable-object:".Length) & "?"
@@ -1207,6 +1221,8 @@ Partial Public NotInheritable Class PortableOutputCodec
                         If expected = "number" OrElse expected = "number?" Then structuralIntegers.Add(reader.Depth)
                     End If
                     If context IsNot Nothing AndAlso Not reader.IsEmptyElement Then contexts(reader.Depth) = context
+                    If arrayCounts IsNot Nothing AndAlso context IsNot Nothing AndAlso Not reader.IsEmptyElement AndAlso
+                        context.StartsWith("array:", StringComparison.Ordinal) Then arrayCounts(reader.Depth) = 0
                     If reader.GetAttribute("type") = "object" AndAlso Not reader.IsEmptyElement Then objects(reader.Depth) = New HashSet(Of String)(StringComparer.Ordinal)
                 ElseIf reader.NodeType = XmlNodeType.Text OrElse reader.NodeType = XmlNodeType.CDATA OrElse
                     reader.NodeType = XmlNodeType.Whitespace OrElse reader.NodeType = XmlNodeType.SignificantWhitespace Then
@@ -1221,6 +1237,7 @@ Partial Public NotInheritable Class PortableOutputCodec
                     End If
                     objects.Remove(reader.Depth)
                     contexts.Remove(reader.Depth)
+                    If arrayCounts IsNot Nothing Then arrayCounts.Remove(reader.Depth)
                 End If
             End While
         End Using

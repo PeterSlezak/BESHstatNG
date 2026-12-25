@@ -164,7 +164,9 @@ Public NotInheritable Class PassingBablokApplicationService
             Dim plot As New StatisticalPlotSpec(PlotKey, payload.Title, payload.XLabel, payload.YLabel,
                 Math.Min(xAxis.Min, xmin), Math.Max(xAxis.Max, xmax), xAxis.Scale,
                 Math.Min(yAxis.Min, ymin), Math.Max(yAxis.Max, ymax), yAxis.Scale, False, series)
-            Return New OutputPlotArtifact("plot-" & PlotKey, PlotKey, "Method comparison", OutputPlotData.FromAgreementPlot(plot),
+            Dim identity = Array.AsReadOnly({New PreparedAgreementChartIdentity(observed, fit.PairInput),
+                New PreparedAgreementChartIdentity(fitted, fit.PairInput), New PreparedAgreementChartIdentity(unity, fit.PairInput)})
+            Return New OutputPlotArtifact("plot-" & PlotKey, PlotKey, "Method comparison", OutputPlotData.FromAgreementPlot(plot, identity),
                 payload.Title, payload.AccessibleDescription)
         Catch ex As ArgumentException
             warnings.Add(New AnalysisWarning("agreement.passing-bablok.plot-unavailable",

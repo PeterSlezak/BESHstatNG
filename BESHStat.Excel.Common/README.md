@@ -18,6 +18,8 @@ A single acquisition counts a physical cell once across overlapping roles. Readi
 
 For publication, count ordered value positions across all output sections. A partially retained row must not authorize writing its remaining columns. Validate required chart data separately. When only Output or destination changes, invalidate the old plan and consent, then project the same result. Revalidate or retire stale sources and analytical options.
 
+[Portable chart documents](../docs/architecture/portable-chart-document.md) describe prepared geometry and assess host-declared routes. Use `ChartDocumentProjection.Prepare` with the existing composite plan and worksheet extract, or use `Capture` for detached plot artifacts. The chart codec and selector are opt-in Common APIs.
+
 ## Build and verify
 
 Run from the root with restored packages.

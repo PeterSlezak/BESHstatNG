@@ -24,10 +24,12 @@ Public NotInheritable Class OutputPlotData
     Private Sub New(kind As String, payload As String, geometry As String, available As Boolean, diagnostic As String,
                     transportAvailable As Boolean, transportDiagnostic As String, box As BoxPlotSeriesData,
                     comparison As MultipleComparisonPlotData, scatter As StatisticalPlotSpec, cochran As CochranVarianceSpec,
-                    Optional sources As IEnumerable(Of UnivariateObservationSource) = Nothing)
+                    Optional sources As IEnumerable(Of UnivariateObservationSource) = Nothing,
+                    Optional agreementIdentity As IReadOnlyList(Of PreparedAgreementChartIdentity) = Nothing)
         Me.New(kind, payload, geometry, available, diagnostic, sources)
         Me.TransportAvailable = transportAvailable : Me.TransportDiagnostic = transportDiagnostic
         _box = box : _comparison = CopyComparison(comparison) : _scatter = scatter : _cochran = cochran
+        Me.AgreementIdentity = agreementIdentity
     End Sub
     Public ReadOnly Property Version As Integer = 1
     Public ReadOnly Property Kind As String
@@ -40,9 +42,10 @@ Public NotInheritable Class OutputPlotData
     Public ReadOnly Property TransportAvailable As Boolean
     Public ReadOnly Property TransportDiagnostic As String
     Public ReadOnly Property Sources As IReadOnlyList(Of UnivariateObservationSource)
+    Friend ReadOnly Property AgreementIdentity As IReadOnlyList(Of PreparedAgreementChartIdentity)
     Friend Function WithSources(sources As IEnumerable(Of UnivariateObservationSource)) As OutputPlotData
         Return New OutputPlotData(Kind, Payload, GeometryPayload, Available, Diagnostic, TransportAvailable, TransportDiagnostic,
-                                  _box, _comparison, _scatter, _cochran, sources)
+                                  _box, _comparison, _scatter, _cochran, sources, AgreementIdentity)
     End Function
     Public ReadOnly Property BoxPlot As BoxPlotSeriesData
         Get
@@ -70,9 +73,14 @@ Public NotInheritable Class OutputPlotData
                                   spec.Available, spec.Diagnostic, True, "", Nothing, Nothing, spec, Nothing)
     End Function
     Public Shared Function FromAgreementPlot(spec As StatisticalPlotSpec) As OutputPlotData
+        Return FromAgreementPlot(spec, Nothing)
+    End Function
+    Friend Shared Function FromAgreementPlot(spec As StatisticalPlotSpec,
+                                             identity As IReadOnlyList(Of PreparedAgreementChartIdentity)) As OutputPlotData
         If spec Is Nothing Then Throw New ArgumentNullException(NameOf(spec))
         Return New OutputPlotData("agreement-scatter", PortableOutputCodec.WritePlot(spec), "",
-                                  spec.Available, spec.Diagnostic, True, "", Nothing, Nothing, spec, Nothing)
+                                  spec.Available, spec.Diagnostic, True, "", Nothing, Nothing, spec, Nothing,
+                                  agreementIdentity:=identity)
     End Function
     Friend Shared Function FromTheilSenPlot(spec As StatisticalPlotSpec) As OutputPlotData
         Return New OutputPlotData("theil-sen-scatter", PortableOutputCodec.WritePlot(spec), "",
