@@ -1257,5 +1257,8 @@
     <Compile Include="..\BESHStat.Core.Tests\src\Regression\BoundedBinomialFitTests.vb">
       <Link>Regression\BoundedBinomialFitTests.vb</Link>
     </Compile>
+    <Compile Include="..\BESHStat.Core.Tests\src\Regression\BinomialSeparationCertificateTests.vb">
+      <Link>Regression\BinomialSeparationCertificateTests.vb</Link>
+    </Compile>
   </ItemGroup>
 </Project>

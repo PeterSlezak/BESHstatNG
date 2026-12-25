@@ -625,7 +625,7 @@ summary(m_nb)
 - **Numerical tolerances:** Different convergence tolerances and starting values can lead to tiny differences (typically at the 1e-6 level or smaller) in coefficients and diagnostics.
 
 !!! note "Separation diagnostics"
-    Complete separation occurs when a predictor combination strictly separates all positive-weight outcomes. Quasi-complete separation allows ties at the boundary, with at least one observation strictly separated. Both make ordinary finite maximum-likelihood estimates and their Wald tests unavailable. When both outcomes occur at the same predictor values, those values constrain the separating direction. Offsets are fixed and zero-weight rows do not contribute.
+    Complete separation occurs when a predictor combination strictly separates all positive-weight outcomes. Quasi-complete separation allows ties at the boundary, with at least one observation strictly separated. Both make ordinary finite maximum-likelihood estimates and their Wald tests unavailable. When both outcomes occur at the same predictor values, those values constrain the separating direction. Offsets are fixed and zero-weight rows do not contribute. If separation cannot be resolved, the fit reports numerical difficulty and withholds Wald tests and confidence intervals.
 
     An iteration-limit warning means the fit stopped before convergence. A numerical-difficulty warning means the data or scale prevented a reliable classification, step, or information calculation. A probability near 0 or 1 can occur in an otherwise well-identified probit fit.
 

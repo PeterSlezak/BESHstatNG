@@ -15,6 +15,30 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 <TestClass, DoNotParallelize>
 Public Class GlmUnavailableHandleTests
     <DataTestMethod>
+    <DataRow("Logit", "en-US")><DataRow("Logit", "sk-SK")>
+    <DataRow("Probit", "en-US")><DataRow("Probit", "sk-SK")>
+    Public Sub NarrowGapAndTranslatedBoundaryNeverPublishWorksheetHandles(link As String, culture As String)
+        Dim original = CultureInfo.CurrentCulture
+        Try
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
+            Dim outcomes As Object(,) = {{0.0R}, {0.0R}, {1.0R}, {1.0R}}
+            Dim gap As Object(,) = {{-1.0R}, {0.0R}, {1.0E-12R}, {1.0R}}
+            Dim boundary As Object(,) = {{1.0R}, {3.0R}, {3.0R}, {5.0R}}
+            Dim separated = GlmUDFs.GLM_FIT(outcomes, gap, "x", "Binomial", link, includeIntercept:=True)
+            Dim quasi = GlmUDFs.GLM_FIT(outcomes, boundary, "x", "Binomial", link, includeIntercept:=True)
+            Assert.AreEqual("Complete separation: a finite binomial maximum-likelihood estimate does not exist.", separated)
+            StringAssert.StartsWith(CStr(quasi), "Quasi-complete separation")
+            For Each response In {separated, quasi}
+                Assert.AreEqual(ExcelError.ExcelErrorNA, GlmUDFs.GLM_SUMMARY(response))
+                Assert.AreEqual(ExcelError.ExcelErrorNA, GlmUDFs.GLM_TESTS(response))
+                Assert.AreEqual(ExcelError.ExcelErrorNA, GlmUDFs.GLM_RESID(response))
+            Next
+        Finally
+            CultureInfo.CurrentCulture = original
+        End Try
+    End Sub
+
+    <DataTestMethod>
     <DataRow("", True)><DataRow("sk-SK", True)><DataRow("", False)><DataRow("sk-SK", False)>
     Public Sub FailedPayloadDoesNotPublishHandleButCurrentPartialPayloadRemainsAvailable(culture As String, constant As Boolean)
         Dim saved = CultureInfo.CurrentCulture

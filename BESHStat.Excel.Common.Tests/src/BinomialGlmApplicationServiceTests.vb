@@ -143,6 +143,27 @@ Public Class BinomialGlmApplicationServiceTests
         Assert.AreEqual(0, nonconvergence.Fitted.Count)
     End Sub
 
+    <DataTestMethod>
+    <DataRow(False)><DataRow(True)>
+    Public Sub TranslatedTieAndRepresentedNarrowGapHaveDistinctDiagnostics(reverse As Boolean)
+        Dim rows As Object(,) = {{"Y", "X"}, {0, 1.0R}, {0, 3.0R}, {1, 3.0R}, {1, 5.0R}}
+        For Each kind In {"Quasi-complete", "Complete"}
+            Dim source(4, 1) As Object
+            source(0, 0) = "Y" : source(0, 1) = "X"
+            For i As Integer = 1 To 4
+                Dim row = If(reverse, 5 - i, i)
+                source(i, 0) = rows(row, 0) : source(i, 1) = rows(row, 1)
+            Next
+            Dim parsed = BinomialGlmApplicationService.Prepare(BlockedSubjectPreparationTests.Range(source, 10, 4),
+                                                             New SpreadsheetModelParseOptions())
+            Assert.IsFalse(parsed.Success)
+            Dim issue = parsed.Validation.Issues.Single()
+            Assert.AreEqual("binomial-glm.separation", issue.Code)
+            StringAssert.StartsWith(issue.Message, kind & " separation")
+            rows(1, 1) = -1.0R : rows(2, 1) = 0.0R : rows(3, 1) = 1.0E-12R : rows(4, 1) = 1.0R
+        Next
+    End Sub
+
     <TestMethod>
     Public Sub ExactClassificationThresholdTieAndUndefinedPrecisionStayDeterministic()
         Dim outcomes = {0.0R, 0.0R, 0.0R, 1.0R, 0.0R, 0.0R, 1.0R, 1.0R, 0.0R, 1.0R, 1.0R, 1.0R}
