@@ -108,7 +108,7 @@ Use Windows with the .NET SDK and runtime required by the test and Office projec
 Run from the root of a fresh checkout. Put verification logs outside the clone.
 
 ```powershell
-powershell -NoProfile -File scripts/verify-beshstatng.ps1 -Configuration Debug -VisualStudio 2026 -Legacy -Js -Wasm -Python -PythonExe <python.exe> -ResultsDirectory <results>
+powershell -NoProfile -File scripts/verify-beshstatng.ps1 -Configuration Debug -VisualStudio 2026 -Legacy -Js -Wasm -PythonExe <python.exe> -ResultsDirectory <results>
 ```
 
 The build checks and provisions the authenticated historical test inputs before Common and Windows test discovery. The tracked manifest maps every logical fixture path to hash-pinned bytes under `tests/verification-data`. It checks the SHA-256 and length before using an existing destination, and reports a mismatch without replacing that file. Move a conflicting generated fixture aside and retry. A missing or corrupt tracked payload requires a restored checkout of that path. The `.dna` file preserves its authenticated mixed line endings even when Git autocrlf changes. The preflight also checks its LF-normalized source hash.
@@ -130,7 +130,7 @@ The Legacy restore uses the configured NuGet sources. It creates the repository-
 
 For offline verification, use a configured local NuGet source containing the declared `.nupkg` files, including the Excel-DNA packages, or use `-NoRestore` after completing restore in that clone. A warmed package directory alone does not recreate project assets in a new clone. Use `NUGET_PACKAGES` and `NUGET_HTTP_CACHE_PATH` to select cache directories for a clean restore. If `vswhere` cannot find MSBuild, check the selected Visual Studio version and workloads. If `python` resolves to the Windows Store alias, supply `-PythonExe` with the interpreter from your verification environment.
 
-From `BESHStatNG_Help_MkDocs`, build both editions with `python -m mkdocs build --strict -f mkdocs.latest.yml --site-dir <site>/latest` and `python -m mkdocs build --strict -f mkdocs.version.yml --site-dir <site>/v1.3.0.0`. Run `python tests/check_built_help.py --site-root <site>` on those outputs.
+Run the Help and catalog tests with `python -m unittest discover -s BESHStatNG_Help_MkDocs/tests` and `python -m unittest discover -s BESHstatNG/tools/tests`. From `BESHStatNG_Help_MkDocs`, build both editions with `python -m mkdocs build --strict -f mkdocs.latest.yml --site-dir <site>/latest` and `python -m mkdocs build --strict -f mkdocs.version.yml --site-dir <site>/v1.3.0.0`. Run `python tests/check_built_help.py --site-root <site>` on those outputs.
 
 ## Support
 
