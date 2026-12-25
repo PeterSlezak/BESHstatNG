@@ -35,12 +35,12 @@ Public Class Parametric_Tests
         Dim n As Integer = x.Length
         If n <= 1 Then Return 0.0
         Dim mean As Double = 0.0
-        For i = 0 To n - 1
+        For i As Integer = 0 To n - 1
             mean += x(i)
         Next
         mean /= n
         Dim s As Double = 0.0
-        For i = 0 To n - 1
+        For i As Integer = 0 To n - 1
             Dim d As Double = x(i) - mean
             s += d * d
         Next
@@ -186,8 +186,8 @@ Public Class Parametric_Tests
         Dim alpha As Double = 0.05
 
         Dim comps As New List(Of CompLSD)()
-        For i = 0 To 2
-            For j = i + 1 To 2
+        For i As Integer = 0 To 2
+            For j As Integer = i + 1 To 2
                 Dim diff As Double = means(i) - means(j)
                 Dim se As Double = Math.Sqrt(MSerr * (1.0 / n(i) + 1.0 / n(j)))
                 Dim t As Double = diff / se
@@ -199,7 +199,7 @@ Public Class Parametric_Tests
             Next
         Next
 
-        For k = 0 To comps.Count - 1
+        For k As Integer = 0 To comps.Count - 1
             Dim i = comps(k).i, j = comps(k).j
             Dim expLabel As String = names(i) & " vs. " & names(j)
             Assert.AreEqual(expLabel, CStr(got(k, 0)), "Label mismatch (FisherLSD)")
@@ -246,8 +246,8 @@ Public Class Parametric_Tests
 
         Dim comps As New List(Of CompTK)()
         ' i, j, diff, Q, p, lcl, ucl, Q_for_sort
-        For i = 0 To 2
-            For j = i + 1 To 2
+        For i As Integer = 0 To 2
+            For j As Integer = i + 1 To 2
                 Dim diff As Double = means(i) - means(j)
                 Dim ad As Double = Math.Abs(diff)
                 Dim q As Double = ad / Math.Sqrt(0.5 * MSerr * (1.0 / n(i) + 1.0 / n(j)))
@@ -259,7 +259,7 @@ Public Class Parametric_Tests
             Next
         Next
 
-        For k = 0 To comps.Count - 1
+        For k As Integer = 0 To comps.Count - 1
             Dim i = comps(k).i, j = comps(k).j
             Dim expLabel As String = names(i) & " vs. " & names(j)
             Assert.AreEqual(expLabel, CStr(got(k, 0)), "Label mismatch (TukeyKramer)")
@@ -301,9 +301,9 @@ Public Class Parametric_Tests
         Dim alpha As Double = 0.05
 
         Dim comps As New List(Of CompGH)()
-        For i = 0 To 2
+        For i As Integer = 0 To 2
             Dim varNi As Double = vars(i) / n(i)
-            For j = i + 1 To 2
+            For j As Integer = i + 1 To 2
                 Dim varNj As Double = vars(j) / n(j)
                 Dim diff As Double = means(i) - means(j)
                 Dim se As Double = Math.Sqrt(0.5 * (varNi + varNj))
@@ -316,7 +316,7 @@ Public Class Parametric_Tests
             Next
         Next
 
-        For k = 0 To comps.Count - 1
+        For k As Integer = 0 To comps.Count - 1
             Dim i = comps(k).i, j = comps(k).j
             Assert.AreEqual(names(i) & " vs. " & names(j), CStr(got(k, 0)), "Label mismatch (GamesHowell)")
 
@@ -409,8 +409,8 @@ Public Class Parametric_Tests
 
         Dim comps As New List(Of CompRM)()
         ' i,j,diff,Q,p,lcl,ucl
-        For i = 0 To noGroups - 1
-            For j = i + 1 To noGroups - 1
+        For i As Integer = 0 To noGroups - 1
+            For j As Integer = i + 1 To noGroups - 1
                 Dim diff As Double = means(i) - means(j)
                 Dim ad As Double = Math.Abs(diff)
                 Dim q As Double = ad / Math.Sqrt(0.5 * MSerr * (1.0 / noBlocks + 1.0 / noBlocks))
@@ -422,7 +422,7 @@ Public Class Parametric_Tests
             Next
         Next
 
-        For k = 0 To comps.Count - 1
+        For k As Integer = 0 To comps.Count - 1
             Dim i = comps(k).i, j = comps(k).j
             Assert.AreEqual(names(i) & " vs. " & names(j), CStr(got(k, 0)), "Label mismatch (RM Tukey)")
 
@@ -462,10 +462,10 @@ Public Class Parametric_Tests
 
         Dim comps As New List(Of CompRM)()
         ' i,j, meanDiff, Q, p, lcl, ucl
-        For i = 0 To noGroups - 1
-            For j = i + 1 To noGroups - 1
+        For i As Integer = 0 To noGroups - 1
+            For j As Integer = i + 1 To noGroups - 1
                 Dim diffs(noBlocks - 1) As Double
-                For b = 0 To noBlocks - 1
+                For b As Integer = 0 To noBlocks - 1
                     diffs(b) = x(b, i) - x(b, j)
                 Next
                 Dim md As Double = diffs.Average()
@@ -480,7 +480,7 @@ Public Class Parametric_Tests
             Next
         Next
 
-        For k = 0 To comps.Count - 1
+        For k As Integer = 0 To comps.Count - 1
             Dim kk As Integer = k
             Dim i = comps(k).i, j = comps(k).j
             Assert.AreEqual(names(i) & " vs. " & names(j), CStr(got(k, 0)), "Label mismatch (RM2)")
@@ -633,7 +633,7 @@ Public Class Parametric_Tests
 
         Dim tcrit As Double = Math.Sqrt(Global.BESHStatNG.Core.distributions.F_Inv(1 - 0.05, p, df2) * p * (n1 + n2 - 2) / df2)
 
-        For j = 0 To p - 1
+        For j As Integer = 0 To p - 1
             Dim col1() As Double = {x1(0, j), x1(1, j), x1(2, j), x1(3, j)}
             Dim col2() As Double = {x2(0, j), x2(1, j), x2(2, j), x2(3, j)}
             Dim meanDiff As Double = col1.Average() - col2.Average()
@@ -684,7 +684,7 @@ Public Class Parametric_Tests
         Dim n As Integer = 4, p As Integer = 2
         Dim tcrit As Double = Math.Sqrt(p * (n - 1) / (n - p) * Global.BESHStatNG.Core.distributions.F_Inv_RT(0.05, p, n - p))
 
-        For j = 0 To p - 1
+        For j As Integer = 0 To p - 1
             Dim col() As Double = {x(0, j), x(1, j), x(2, j), x(3, j)}
             Dim meanDiff As Double = col.Average() - H0(j)
             Dim se As Double = Math.Sqrt(SampleVariance(col) / n)
@@ -743,7 +743,7 @@ Public Class Parametric_Tests
         Dim n As Integer = 4, p As Integer = 2
         Dim tcrit As Double = Math.Sqrt(p * (n - 1) / (n - p) * Global.BESHStatNG.Core.distributions.F_Inv_RT(0.05, p, n - p))
 
-        For j = 0 To p - 1
+        For j As Integer = 0 To p - 1
             Dim d() As Double = {x1(0, j) - x2(0, j), x1(1, j) - x2(1, j), x1(2, j) - x2(2, j), x1(3, j) - x2(3, j)}
             Dim meanDiff As Double = d.Average()
             Dim se As Double = Math.Sqrt(SampleVariance(d) / n)
