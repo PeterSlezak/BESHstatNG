@@ -1,5 +1,5 @@
 const svgNamespace = "http://www.w3.org/2000/svg";
-const tags = new Set(["svg", "title", "desc", "text", "tspan", "line", "rect", "circle", "polygon", "g", "path"]);
+const tags = new Set(["svg", "title", "desc", "text", "tspan", "line", "rect", "circle", "polygon", "g", "path", "defs", "clipPath"]);
 const numeric = new Set(["x", "y", "dy", "x1", "y1", "x2", "y2", "width", "height", "cx", "cy", "r", "font-size", "stroke-width", "textLength", "data-value", "data-variance"]);
 const plain = new Set(["id", "data-id", "data-source", "data-spec-version", "data-style", "data-role", "data-native", "aria-label", "role"]);
 const numberText = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
@@ -25,6 +25,7 @@ const isAllowedAttribute = (name, value) =>
     name === "font-weight" ? /^(?:normal|bold)$/.test(value) :
     name === "text-anchor" ? /^(?:start|middle|end)$/.test(value) :
     name === "lengthAdjust" ? value === "spacingAndGlyphs" :
+    name === "clip-path" ? /^url\(#chart-clip-[A-F0-9]{16}\)$/.test(value) :
     name === "d" ? linearPath(value) :
     name === "transform" ? /^(rotate|translate)\([^)]+\)$/.test(value) && numericList(value.slice(value.indexOf("(") + 1, -1)) :
     name === "style" && value === "background:#ffffff";
@@ -33,7 +34,8 @@ export function isWorksheetPlot(value) {
     const text = (s, max) => typeof s === "string" && s.length > 0 && s.length <= max;
     return value !== null && typeof value === "object" &&
         text(value.artifactId, 256) && text(value.caption, 256) && text(value.description, 2048) &&
-        text(value.svg, 2000000) && [value.width, value.height].every(n => Number.isFinite(n) && n > 0 && n <= 6000);
+        (value.renderer === "office.xy" ? value.svg === "" && value.scatter != null :
+            text(value.svg, 2000000)) && [value.width, value.height].every(n => Number.isFinite(n) && n > 0 && n <= 6000);
 }
 
 export function isPngImage(base64) {
@@ -56,6 +58,12 @@ export async function renderWorksheetPlot(scope, plot) {
         !tags.has(element.localName) || (element !== root && element.localName === "svg") ||
         [...element.attributes].some(attribute => !isAllowedAttribute(attribute.name, attribute.value))))
         throw new TypeError("Worksheet plot contains unsupported content.");
+    const clips = elements.filter(element => element.localName === "clipPath");
+    if (clips.length > 1 || clips.some(element => element.parentElement?.localName !== "defs" ||
+        !/^chart-clip-[A-F0-9]{16}$/.test(element.id)) || elements.some(element => {
+        const clip = element.getAttribute("clip-path");
+        return clip !== null && (clips.length !== 1 || clip !== "url(#" + clips[0].id + ")");
+    })) throw new TypeError("Worksheet plot clip is invalid.");
     const image = new scope.Image();
     const scale = Math.min(1.5, 2100 / Math.max(plot.width, plot.height));
     const canvas = scope.document.createElement("canvas");

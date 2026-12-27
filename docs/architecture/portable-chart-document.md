@@ -52,4 +52,54 @@ Within a route kind the ordinal renderer ID breaks ties. The selector checks geo
 
 `chart.renderer-selected` and `chart.renderer-unavailable` describe the route outcome. Individual assessments list missing features, unsupported operations or destinations, editability and fallback restrictions, and renderer size limits. `host.unavailable` and `chart.capabilities-stale` describe the supplied observations. `chart.scientific-unavailable`, `chart.transport-unavailable`, `chart.reference-only`, `chart.projection-unsupported` and `chart.invalid-prepared-data` describe the artifact. A reference with no known chart family uses `Unspecified`. Worksheet binding distinguishes `chart.dependency-unverified`, `chart.dependency-omitted` and `chart.extract-omitted`. Invalid documents raise `ChartContractException` with a stable code and location such as `chart.invalid-binding`, `chart.duplicate-id`, `chart.invalid-count`, `chart.log-domain`, `chart.invalid-interval`, `chart.invalid-pages`, `chart.unsupported-version` or `chart.resource-limit`.
 
-The existing Excel renderers and options remain the available product routes. These opt-in APIs have no production renderer registration. Native Office adapters, additional fallbacks and broader chart-family coverage are later work.
+## Office publication
+
+Passing–Bablok retains its typed observation, fit and unity roles before legacy
+table serialization. Kaplan–Meier comes from the existing typed survival payload
+on the worker result. The pane captures the retained output, binds the chart to
+the composite placement and worksheet prefix, and uses Common to select a route.
+The worksheet target probe checks ExcelApi 1.7 for range setters and formatting,
+1.9 for drawing inspection and PNG shapes, and 1.15 for XY readback and range link
+verification. Optional members are checked on the actual worksheet or chart
+object when it becomes available. The manifest minimum is unchanged.
+
+The native adapter uses actual worksheet ranges for the XY series, starting
+from the chosen worksheet. It writes the approved helper block before creating
+the new chart, then removes any inferred seed series and binds the prepared
+series. Kaplan–Meier gaps split into separate straight XY runs. The adapter
+retains pre/post-step vertices and repeated times, inserts corners for implicit
+steps, and uses one legend entry per group. The public Chart object has no
+documented alt-text property. The chart description is readable in the helper
+block. The existing Office writer checks occupancy, placement, source and
+consent and reads back the series links. A stale route requires a fresh plan.
+
+The Office planner associates each decision with its ordered composite artifact.
+Eligible legacy chart adapters still contribute previews to the same placement.
+The table prefix takes priority. Native backing ranges consume a shared
+remaining allowance in document order. The writer computes the full rectangle
+from the actual bound runs and verifies the planned dimensions. A series that
+can link to a verified retained table requires no extra positions. Before
+consent a local rejection carries the artifact ID to managed code. Affected
+routes may be downgraded or omitted, then the writer inspects a new intent
+covering the revised set of tables, drawings and helper ranges. Current and
+new worksheet transactions use the same ordering and limits.
+
+On chart-bearing mixed writes the writer verifies the tables first, then
+publishes and verifies drawings in order. Its recovery record ties each
+attempt to the pinned document and sheet, the expected name and geometry,
+any confirmed drawing ID, the exact helper range and the last mutation phase.
+A created drawing is identified by its recorded ID independent of its current
+name. Cleanup requires agreement with the name, original geometry, links and
+observed formatting. After deletion the writer reloads the drawing inventory,
+sheet and helper cells before clearing the exact block. It preserves any
+changes, including formulas that return the expected value. Unconfirmed
+allocation or cleanup retains affected data and reports an interrupted write.
+Previously verified siblings and tables are outside that artifact’s recovery.
+
+The passive SVG renderer also handles categorical keys, numeric scaling,
+intervals, labels and gaps for bounded portable documents. The pane uses
+SVG directly and the worksheet image adapter rasterizes locally to PNG only
+with explicit permission. ImageCoercion 1.2 SVG insertion lacks Excel for the
+web support. A rejected or unavailable chart can leave the retained tables as
+the only worksheet output. Export and additional chart families are out of
+scope for this implementation.

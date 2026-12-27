@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createProductionWriter } from "../wwwroot/js/productionWriter.mjs";
+import { createProductionWriter, enableWriterTrace, getWriterTrace } from "../wwwroot/js/productionWriter.mjs";
 import { pilotWorkbook } from "./helpers/pilotWorkbook.mjs";
 
 const pixel = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRr8AAAAASUVORK5CYII=";
@@ -211,5 +211,362 @@ test("geometry changed by table formatting prevents a drawing after the table mu
     assert.ok(x.state.mutations > 0);
     assert.equal(x.charts.length, 0);
     assert.equal(x.images.length, 0);
+    await x.writer.dispose();
+});
+
+async function portableScatter(options = {}) {
+    const x = await setup({ native: true, startRow: 9, startColumn: 7, ...options });
+    const [plot] = x.plots;
+    const name = "M\u00e1ria's \u017e";
+    x.sheets.get("existing").name = name;
+    if (!options.destination) x.plan.target.worksheetName = x.intent.worksheetName = name;
+    const report = await x.writer.probeCharts(x.pin.sourceToken, x.intent.destination, "existing");
+    assert.equal(report.native, true);
+    plot.renderer = "office.xy";
+    plot.chartProbe = report;
+    plot.svg = "";
+    plot.scatter = { ...scatter, displayTitle: false, showLegend: true, helperPositions: 20,
+        series: [
+            { ...pointSeries, legend: true, role: 5, seriesId: "group-0" },
+            { ...referenceSeries, legend: false, role: 8, seriesId: "group-0.lower", weight: 1 }
+        ] };
+    x.state.expectChartSeed = true;
+    return x;
+}
+
+for (const destination of [0, 1]) test("portable chart binds actual XY ranges before readback, destination " + destination, async () => {
+    const x = await portableScatter({ destination });
+    const observed = await x.inspect();
+    assert.equal(observed.code, "workbook.ok");
+    assert.equal(x.state.mutations, 0);
+    const result = await x.writer.execute(x.plan, x.intent, null);
+    assert.deepEqual(result.confirmedWrittenIds, ["table", "scatter", "box"]);
+    assert.equal(x.charts.length, 1);
+    const chart = x.charts[0];
+    assert.equal(chart.title.visible, false);
+    assert.equal(chart.legend.visible, true);
+    assert.deepEqual([...chart.legends.values()].map(entry => entry.visible), [true, false]);
+    assert.deepEqual(chart.series.items.map(series => series.xRange.columnIndex), [6, 8]);
+    assert.ok(chart.series.items[0].xRange.address.startsWith(destination ? "'Results'!" : "'M\u00e1ria''s \u017e'!"));
+    assert.deepEqual(x.state.chartOps.map(entry => entry[0]),
+        ["chart.add", "seed.delete", "setXAxisValues", "setValues", "setXAxisValues", "setValues"]);
+    assert.ok(x.state.chartOps[0][1] <= x.state.chartOps[2][1]);
+    assert.equal((await x.writer.execute(x.plan, x.intent, null)).code, "output.consent-stale");
+    assert.equal(x.charts.length, 1);
+    await x.writer.dispose();
+});
+
+test("portable chart cannot switch to PNG when capability changes after preflight", async () => {
+    const x = await portableScatter();
+    assert.equal((await x.inspect()).code, "workbook.ok");
+    x.state.nativeCharts = false;
+    assert.equal((await x.writer.execute(x.plan, x.intent, null)).code, "output.consent-stale");
+    assert.equal(x.state.mutations, 0);
+    assert.deepEqual(x.renderCalls, ["box"]);
+    await x.writer.dispose();
+});
+
+test("portable chart backing collision reports replan without rasterizing the chart", async () => {
+    const x = await portableScatter();
+    const [backing] = (await x.inspect()).chartDataBounds;
+    x.cells.set("existing:" + backing.startRow + ":" + backing.startColumn,
+        { value: "private", type: "String", formula: "private", format: "General" });
+    assert.equal((await x.inspect()).code, "output.chart-backing-unavailable");
+    assert.equal(x.state.mutations, 0);
+    assert.deepEqual(x.renderCalls, ["box"]);
+    await x.writer.dispose();
+});
+
+for (const conflict of [false, true]) test("portable chart cleans only owned geometry and intact helpers, edited=" + conflict, async () => {
+    const x = await portableScatter();
+    const [backing] = (await x.inspect()).chartDataBounds;
+    x.state.chartReadbackMismatch = true;
+    if (conflict) {
+        x.state.hook = async () => {
+            if (x.state.chartOps.some(entry => entry[0] === "setValues"))
+                x.cells.get("existing:" + backing.startRow + ":" + backing.startColumn).value = "user edit";
+        };
+    }
+    const result = await x.writer.execute(x.plan, x.intent, null);
+    assert.equal(result.code, "output.mutation-uncertain");
+    assert.deepEqual(result.confirmedWrittenIds, ["table"]);
+    assert.equal(x.charts.length, 0);
+    const address = "existing:" + backing.startRow + ":" + backing.startColumn;
+    assert.equal(x.cells.get(address)?.value, conflict ? "user edit" : undefined);
+    assert.equal(x.cells.get("existing:9:7").value, 12);
+    assert.deepEqual(x.renderCalls, ["box"]);
+    await x.writer.dispose();
+});
+
+for (const stage of ["chart-helper", "mutation", "native-charts", "chart-legend", "readback"]) {
+    for (const timing of ["before", "after"]) test("portable chart " + timing + " " + stage + " failure stays isolated", async () => {
+        const x = await portableScatter();
+        const [backing] = (await x.inspect()).chartDataBounds;
+        const sheet = "existing";
+        x.charts.push({ id: "existing-chart", name: "Keep chart", sheetId: sheet, left: 0, top: 0, width: 10, height: 10 });
+        // Refresh preflight after the unrelated object is added, so this test isolates a native sync failure.
+        assert.equal((await x.inspect()).code, "workbook.ok");
+        enableWriterTrace();
+        let injected = false;
+        x.state[timing === "before" ? "hook" : "hookAfter"] = async () => {
+            if (!injected && getWriterTrace().at(-1)?.stage === stage + ".sync.start") {
+                injected = true;
+                throw new Error("recording adapter failure");
+            }
+        };
+        try {
+            const result = await x.writer.execute(x.plan, x.intent, null);
+            assert.equal(injected, true);
+            assert.equal(result.code, "output.mutation-uncertain");
+            assert.ok(x.charts.some(chart => chart.id === "existing-chart"));
+            const chartMayExist = !["chart-helper", "readback"].includes(stage) && !(stage === "mutation" && timing === "before");
+            assert.equal(x.charts.filter(chart => chart.name.startsWith("BESHStat")).length, Number(chartMayExist));
+            assert.deepEqual(x.renderCalls, ["box", "box"]);
+            assert.equal(x.cells.get("existing:9:7").value, 12);
+            const first = x.cells.get("existing:" + backing.startRow + ":" + backing.startColumn);
+            // After allocation is queued, a missing ID or incomplete drawing observation
+            // leaves both the drawing and its backing for recovery.
+            if (!["chart-helper", "readback"].includes(stage)) assert.ok(first);
+            else assert.equal(first, undefined);
+            assert.equal((await x.writer.execute(x.plan, x.intent, null)).mutationMayHaveOccurred, false);
+        } finally { enableWriterTrace(false); await x.writer.dispose(); }
+    });
+}
+
+test("cancellation after the helper sync leaves the table and removes the chart data block", async () => {
+    const x = await portableScatter();
+    const [backing] = (await x.inspect()).chartDataBounds;
+    enableWriterTrace();
+    x.state.hookAfter = async () => {
+        if (getWriterTrace().at(-1)?.stage === "chart-helper.sync.start") x.writer.invalidate();
+    };
+    try {
+        const result = await x.writer.execute(x.plan, x.intent, null);
+        assert.equal(result.code, "output.mutation-uncertain");
+        assert.equal(x.charts.length, 0);
+        assert.equal(x.cells.get("existing:9:7").value, 12);
+        assert.equal(x.cells.get("existing:" + backing.startRow + ":" + backing.startColumn), undefined);
+        assert.deepEqual(x.renderCalls, ["box"]);
+    } finally { enableWriterTrace(false); await x.writer.dispose(); }
+});
+
+test("an edit between cleanup syncs preserves helper contents", async () => {
+    const x = await portableScatter();
+    const [backing] = (await x.inspect()).chartDataBounds;
+    const address = "existing:" + backing.startRow + ":" + backing.startColumn;
+    x.state.chartReadbackMismatch = true;
+    enableWriterTrace();
+    x.state.hook = async () => {
+        if (getWriterTrace().at(-1)?.stage === "owned-plot-cleanup.sync.start")
+            x.cells.get(address).value = "edit during cleanup";
+    };
+    try {
+        const result = await x.writer.execute(x.plan, x.intent, null);
+        assert.equal(result.code, "output.mutation-uncertain");
+        assert.equal(x.charts.length, 0);
+        assert.equal(x.cells.get(address).value, "edit during cleanup");
+    } finally { enableWriterTrace(false); await x.writer.dispose(); }
+});
+
+for (const move of [false, true]) test("NC1 preserves helper links after chart rename, moved=" + move, async () => {
+    const x = await portableScatter();
+    const [backing] = (await x.inspect()).chartDataBounds;
+    const coordinates = [];
+    for (let r = backing.startRow; r <= backing.endRow; r++)
+        for (let c = backing.startColumn; c <= backing.endColumn; c++) coordinates.push("existing:" + r + ":" + c);
+    let before;
+    enableWriterTrace();
+    x.state.hook = async () => {
+        if (getWriterTrace().at(-1)?.stage !== "readback.sync.start") return;
+        const chart = x.charts[0];
+        chart.name = "Renamed during write";
+        if (move) chart.left += 12;
+        before = { id: chart.id, left: chart.left, top: chart.top, width: chart.width, height: chart.height,
+            helpers: coordinates.map(key => ({ ...x.cells.get(key) })),
+            table: { ...x.cells.get("existing:9:7") } };
+    };
+    try {
+        const result = await x.writer.execute(x.plan, x.intent, null);
+        assert.equal(result.code, "output.mutation-uncertain");
+        assert.ok(before);
+        const chart = x.charts[0];
+        const after = { id: chart.id, left: chart.left, top: chart.top, width: chart.width, height: chart.height,
+            helpers: coordinates.map(key => ({ ...x.cells.get(key) })),
+            table: { ...x.cells.get("existing:9:7") } };
+        if (process.env.BESH_NC_WITNESS) console.log(JSON.stringify({ move, before, after, mutations: x.state.chartOps }));
+        assert.equal(chart.name, "Renamed during write");
+        assert.deepEqual(after, before);
+        assert.ok(x.state.chartOps.every(entry => !["chart.delete", "range.clear"].includes(entry[0])));
+    } finally { enableWriterTrace(false); await x.writer.dispose(); }
+});
+
+function chartData(x, rectangle, sheet = "existing") {
+    const saved = [];
+    for (let r = rectangle.startRow; r <= rectangle.endRow; r++)
+        for (let c = rectangle.startColumn; c <= rectangle.endColumn; c++)
+            saved.push([r, c, { ...x.cells.get(sheet + ":" + r + ":" + c) }]);
+    return saved;
+}
+
+for (const [change, modify] of [
+    ["move", chart => { chart.top += 1; }],
+    ["resize", chart => { chart.height += 1; }],
+    ["replacement", chart => { chart.id = "different-id"; }],
+    ["duplicate expected name", (chart, x) => { x.charts.push({ ...chart, id: "another-id" }); }],
+    ["visible title edit", chart => { chart.title.visible = true; chart.title.text = "User title"; }],
+    ["series style edit", chart => { chart.series.items[0].markerStyle = "Star"; }]
+]) test("NC1 preserves chart and backing on " + change, async () => {
+    const x = await portableScatter();
+    const [bounds] = (await x.inspect()).chartDataBounds;
+    const tableAddress = "existing:9:7";
+    let before, drawing;
+    enableWriterTrace();
+    x.state.hook = async () => {
+        if (getWriterTrace().at(-1)?.stage !== "readback.sync.start") return;
+        drawing = x.charts[0];
+        modify(drawing, x);
+        before = chartData(x, bounds);
+        x.state.chartReadbackMismatch = true;
+    };
+    try {
+        const result = await x.writer.execute(x.plan, x.intent, null);
+        assert.equal(result.code, "output.mutation-uncertain");
+        assert.deepEqual(result.confirmedWrittenIds, ["table"]);
+        assert.ok(x.charts.includes(drawing));
+        assert.deepEqual(chartData(x, bounds), before);
+        assert.equal(x.cells.get(tableAddress).value, 12);
+        assert.ok(x.state.chartOps.every(entry => !["chart.delete", "range.clear"].includes(entry[0])));
+        if (process.env.BESH_NC_WITNESS) console.log(JSON.stringify({ change, id: drawing.id, before, after: chartData(x, bounds),
+            trace: getWriterTrace(), operations: x.state.chartOps }));
+    } finally { enableWriterTrace(false); await x.writer.dispose(); }
+});
+
+test("NC1 never clears a formula returning the original helper value", async () => {
+    const x = await portableScatter();
+    const [b] = (await x.inspect()).chartDataBounds;
+    const address = "existing:" + (b.startRow + 1) + ":" + b.startColumn;
+    enableWriterTrace();
+    x.state.chartReadbackMismatch = true;
+    x.state.hook = async () => {
+        if (getWriterTrace().at(-1)?.stage === "owned-plot-cleanup.sync.start") {
+            const cell = x.cells.get(address);
+            cell.formula = "=SUM(1)";
+            cell.hasFormula = true;
+        }
+    };
+    try {
+        assert.equal((await x.writer.execute(x.plan, x.intent, null)).code, "output.mutation-uncertain");
+        assert.equal(x.charts.length, 0);
+        assert.equal(x.cells.get(address).value, 1);
+        assert.equal(x.cells.get(address).formula, "=SUM(1)");
+        assert.ok(!x.state.chartOps.some(entry => entry[0] === "range.clear"));
+    } finally { enableWriterTrace(false); await x.writer.dispose(); }
+});
+
+for (const after of [false, true]) test("NC1 retains backing when deletion sync fails, applied=" + after, async () => {
+    const x = await portableScatter();
+    const [b] = (await x.inspect()).chartDataBounds;
+    let before;
+    enableWriterTrace();
+    x.state.chartReadbackMismatch = true;
+    x.state[after ? "hookAfter" : "hook"] = async () => {
+        if (getWriterTrace().at(-1)?.stage === "owned-plot-cleanup.sync.start") {
+            before = chartData(x, b);
+            throw new Error("Missing deletion confirmation");
+        }
+    };
+    try {
+        assert.equal((await x.writer.execute(x.plan, x.intent, null)).code, "output.mutation-uncertain");
+        assert.equal(x.charts.length, Number(!after));
+        assert.deepEqual(chartData(x, b), before);
+        assert.ok(!x.state.chartOps.some(entry => entry[0] === "range.clear"));
+    } finally { enableWriterTrace(false); await x.writer.dispose(); }
+});
+
+async function twoScopedCharts(options = {}) {
+    const x = await portableScatter({ placement: 2, ...options });
+    const [first, second] = x.plots;
+    Object.assign(second, { renderer: first.renderer, chartProbe: first.chartProbe, svg: "", scatter: {
+        ...first.scatter, series: first.scatter.series.map((series, i) => ({ ...series, name: "Other group " + i }))
+    }});
+    for (const plot of x.plots) Object.assign(plot, { artifactScoped: true, allowStaticImage: false, helperAllowance: 40 });
+    return x;
+}
+
+test("NC1 a second write failure preserves first chart, backing, tables and disclosure", async () => {
+    const x = await twoScopedCharts();
+    x.state.worksheetNotes = true;
+    const inspect = await x.writer.prepareOutput(x.plan, x.intent, x.pin.sourceToken, x.plots, "Synthetic note");
+    const [first, second] = inspect.chartDataBounds;
+    assert.equal(inspect.canSaveDisclosure, true);
+    assert.deepEqual(x.charts, []);
+    assert.deepEqual(x.images, []);
+    enableWriterTrace();
+    let before;
+    x.state.hook = async () => {
+        if (x.charts.length !== 2 || getWriterTrace().at(-1)?.stage !== "readback.sync.start") return;
+        before = chartData(x, first);
+        x.state.chartReadbackMismatch = true;
+    };
+    try {
+        const result = await x.writer.execute(x.plan, x.intent, null);
+        assert.equal(result.code, "output.mutation-uncertain");
+        assert.deepEqual(result.confirmedWrittenIds, ["table", "scatter"]);
+        assert.equal(x.charts.length, 1);
+        assert.equal(x.charts[0].series.items[0].xRange.rowIndex, first.startRow);
+        assert.equal(x.charts[0].series.items[0].yRange.columnIndex, first.startColumn);
+        assert.deepEqual(chartData(x, first), before);
+        assert.ok(chartData(x, second).every(([, , cell]) => !Object.hasOwn(cell, "value")));
+        assert.equal(x.cells.get("existing:9:7").value, 12);
+        assert.equal([...x.notes.values()][0], "Synthetic note");
+        assert.deepEqual(x.renderCalls, []);
+        assert.equal((await x.writer.execute(x.plan, x.intent, null)).code, "output.rejected");
+        if (process.env.BESH_NC_WITNESS) console.log(JSON.stringify({ scenario: "second write", before, result,
+            after: chartData(x, first), second: chartData(x, second), note: [...x.notes.values()], trace: getWriterTrace(),
+            operations: x.state.chartOps }));
+    } finally { enableWriterTrace(false); await x.writer.dispose(); }
+});
+
+for (const destination of [0, 1]) test("NC2 writer uses one budget and returns only the later failing artifact at " + destination, async () => {
+    const x = await twoScopedCharts({ destination });
+    const [first, second] = x.plots;
+    if (destination) x.plan.target.worksheetName = x.intent.worksheetName = "V\u00fdsledky '10";
+    const exact = await x.inspect();
+    assert.equal(exact.code, "workbook.ok");
+    assert.deepEqual(exact.chartRoutes, { scatter: "office.xy", box: "office.xy" });
+    assert.equal(exact.chartDataBounds.length, 2);
+    const positions = b => (b.endColumn - b.startColumn + 1) * (b.endRow - b.startRow + 1);
+    assert.equal(exact.chartDataBounds.map(positions).reduce((a, b) => a + b), 40);
+    assert.ok(exact.chartDataBounds[0].endRow < exact.chartDataBounds[1].startRow);
+    assert.ok(exact.plotBounds[1].endRow < exact.chartDataBounds[0].startRow);
+    first.helperAllowance = second.helperAllowance = 39;
+    assert.deepEqual(await x.inspect(), { code: "output.chart-helper-budget", chartArtifactId: "box" });
+    first.helperAllowance = second.helperAllowance = 0;
+    assert.deepEqual(await x.inspect(), { code: "output.chart-helper-budget", chartArtifactId: "scatter" });
+    assert.equal(x.state.mutations, 0);
+    first.helperAllowance = second.helperAllowance = 40;
+    const again = await x.inspect();
+    assert.notEqual(again.observationIdentity, exact.observationIdentity);
+    assert.equal((await x.writer.execute(x.plan, x.intent, null)).code, "output.completed");
+    assert.equal(x.charts.length, 2);
+    await x.writer.dispose();
+});
+
+test("NC2 remeasures and reinspects when a later local chart collision excludes only that item", async () => {
+    const x = await twoScopedCharts();
+    const proposed = await x.inspect();
+    const [, later] = proposed.plotBounds;
+    x.cells.set("existing:" + later.startRow + ":" + later.startColumn, { value: "kept cell", formula: "kept cell",
+        type: "String", format: "General" });
+    assert.deepEqual(await x.inspect(), { code: "output.chart-placement-unavailable", chartArtifactId: "box" });
+    assert.equal(x.state.mutations, 0);
+    const [first] = x.plots;
+    const revised = { ...x.intent, targetIdentity: "revised-target", guards: [first.bounds], regions: x.intent.regions.slice(0, 2) };
+    const accepted = await x.writer.prepareOutput(x.plan, revised, x.pin.sourceToken, [first]);
+    assert.deepEqual(accepted.chartRoutes, { scatter: "office.xy" });
+    assert.notEqual(accepted.observationIdentity, proposed.observationIdentity);
+    assert.equal((await x.writer.execute(x.plan, revised, null)).code, "output.completed");
+    assert.equal(x.charts.length, 1);
+    assert.equal(x.cells.get("existing:" + later.startRow + ":" + later.startColumn).value, "kept cell");
     await x.writer.dispose();
 });

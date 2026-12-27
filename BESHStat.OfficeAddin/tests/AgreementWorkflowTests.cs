@@ -431,6 +431,65 @@ public sealed class AgreementWorkflowTests
     }
 
     [DataTestMethod]
+    [DataRow(true, false, "office.xy")]
+    [DataRow(false, true, "office.png")]
+    [DataRow(false, false, null)]
+    public async Task PassingBablokSelectsWorksheetRouteBeforeConsent(bool native, bool image, string? renderer)
+    {
+        var sources = PassingBablokRanges(false);
+        var descriptor = AnalysisCatalog.GetById(AnalysisIds.PassingBablok);
+        using var draft = new PassingBablokOptionDraft(new());
+        var host = new PortableChartTests.ChartHost(new("workbook.ok", "OfficeOnline", native, true, true))
+        {
+            AgreementRead = SourceHost(sources, paired: true).AgreementRead
+        };
+        var workbook = new AnalysisPilotTests.Workbook(sources[0]);
+        await using var state = new AnalysisPilotState(descriptor, draft, workbook, host);
+        SetReferences(state, sources, paired: true);
+        state.SetAllowChartImage(image);
+        await state.RunAsync();
+        Assert.AreEqual("analysis.completed", state.Code);
+        await state.WriteResultsAsync();
+        Assert.AreEqual(0, workbook.Writes);
+        Assert.AreEqual(renderer, host.Plots.SingleOrDefault()?.Renderer);
+        Assert.AreEqual(1, host.Probes);
+        await state.WriteAsync();
+        Assert.AreEqual("output.completed", state.Code);
+        Assert.AreEqual(1, host.AgreementReads);
+        Assert.AreEqual(1, workbook.Writes);
+        var figure = state.PreviewPlot(state.Plots.Single())!;
+        if (renderer == "office.png")
+            Assert.AreEqual(figure.Svg, host.Plots[0].Svg);
+        if (native)
+        {
+            PortableChartTests.Capture("office-passing-bablok",
+                ChartDocumentProjection.Capture("office-passing-bablok", state.Plots));
+            var scatter = host.Plots[0].Scatter!;
+            CollectionAssert.AreEqual(new[] { ChartSeriesRole.Observation, ChartSeriesRole.Fit, ChartSeriesRole.Reference },
+                scatter.Series.Select(series => series.Role!.Value).ToArray());
+            CollectionAssert.AreEqual(Enumerable.Range(1, 8).Select(n => (double)n).ToArray(), scatter.Series[0].X);
+            CollectionAssert.AreEqual(new[] { 5d, 19d }, scatter.Series[1].Y);
+            CollectionAssert.AreEqual(new[] { 1d, 8d }, scatter.Series[2].Y);
+            var document = state.PreparedDocument!;
+            var target = TargetPlanner.Create(new SpreadsheetOutputTarget
+            {
+                Destination = SpreadsheetOutputDestination.NewWorksheet, WorksheetName = "Chart", StartRow = 9, StartColumn = 7
+            }, HostCapabilityProfiles.WindowsExcelDna());
+            var preferences = OfficePreferenceTests.Snapshot();
+            var wire = OutputPlanPresentation.Prepare(document, target.ToTarget(), .05, preferences, false, out var prefix);
+            var count = scatter.HelperPositions!.Value;
+            Assert.AreEqual(70, count);
+            var exact = PortableWorksheetCharts.Prepare(prefix, target, wire, "exact", host.Probe, count,
+                false, null, ChartPlacement.Below, default);
+            Assert.AreEqual("office.xy", exact.Plots.Single().Renderer);
+            var shortByOne = PortableWorksheetCharts.Prepare(prefix, target, wire, "short", host.Probe, count - 1,
+                false, null, ChartPlacement.Below, default);
+            Assert.AreEqual("chart.helper-budget", shortByOne.Diagnostic);
+            Assert.AreEqual(0, shortByOne.Plots.Count);
+        }
+    }
+
+    [DataTestMethod]
     [DataRow(IccEstimatorChoice.OneOne, 14d / 117d)]
     [DataRow(IccEstimatorChoice.OneAverage, 42d / 145d)]
     [DataRow(IccEstimatorChoice.TwoOne, 118d / 633d)]

@@ -4,8 +4,9 @@ export function pilotWorkbook() {
     const fills = new Map(), borders = new Map(), formats = new Map(), images = [], charts = [], notes = new Map();
     const state = { document: { mode: "readWrite" }, selected: { row: 1, col: 1, rows: 4, cols: 3 }, sheetId: "sheet-1", sheetName: "Input",
         runs: 0, syncs: 0, mutations: 0, loads: [], merged: false, tables: false, pivots: false, protected: false, bookProtected: false,
-        hook: async () => {}, rejectCommit: false, added: 0, columnWidth: 60, rowHeight: 15,
-        columnWidths: new Map(), rowHeights: new Map(), nativeCharts: false, worksheetNotes: false };
+        hook: async () => {}, hookAfter: async () => {}, rejectCommit: false, added: 0, columnWidth: 60, rowHeight: 15,
+        columnWidths: new Map(), rowHeights: new Map(), nativeCharts: false, worksheetNotes: false, chartOps: [],
+        legendEntries: true };
     sheets.set(state.sheetId, { id: state.sheetId, name: state.sheetName });
     const key = (id, r, c) => `${id}:${r}:${c}`;
     function cell(id, r, c) { return cells.get(key(id, r, c)) || { value: "", type: "Empty", formula: "", format: "General" }; }
@@ -23,12 +24,12 @@ export function pilotWorkbook() {
             const kind = { Empty: 0, Double: 1, String: 2, Boolean: 3, Error: 4 }[x.type];
             return { kind, numberValue: kind === 1 ? x.value : 0, textValue: [2, 4].includes(kind) ? x.value : "", booleanValue: kind === 3 ? x.value : false, numberFormat: x.format, nativeErrorCode: "" };
         })) });
-    let nextToken = 0;
+    let nextToken = 0, nextChart = 0;
     const scope = { crypto: { randomUUID: () => `session-token-${++nextToken}` }, Office: {
         DocumentMode: { ReadWrite: "readWrite", ReadOnly: "readOnly" },
         onReady: async () => ({ host: "Excel", platform: "OfficeOnline" }),
-        context: { get document() { return state.document; }, requirements: {
-            isSetSupported: (_name, version) => ["1.1", "1.9", "1.17"].includes(version) || (version === "1.15" && state.nativeCharts) || (version === "1.18" && state.worksheetNotes)
+        context: { host: "Excel", platform: "OfficeOnline", get document() { return state.document; }, requirements: {
+            isSetSupported: (_name, version) => ["1.1", "1.9", "1.17"].includes(version) || (version === "1.7" && state.legendEntries) || (version === "1.15" && state.nativeCharts) || (version === "1.18" && state.worksheetNotes)
         } }
     }, Excel: { async run(first, second) {
         const callback = second || first; state.runs++;
@@ -40,16 +41,28 @@ export function pilotWorkbook() {
                 return { context, remove() { events.get(name).delete(handler); } };
             } };
         }
-        function nativeChart(data, type) {
-            const axis = () => ({ title: { load() {} }, load() {} });
-            const series = [{ delete() { series.shift(); } }];
-            const chart = { sheetId: data.id, id: `chart-${charts.length + 1}`, chartType: type,
-                axes: { categoryAxis: axis(), valueAxis: axis() }, title: { load() {} }, legend: {}, load() {},
+        function nativeChart(data, type, seed) {
+            const axis = () => ({ visible: true, title: { load() {} }, load() {} });
+            const series = [{ delete() { series.shift(); state.chartOps.push(["seed.delete", state.syncs]); } }];
+            const legends = new Map();
+            const chart = { sheetId: data.id, id: `chart-${++nextChart}`, chartType: type,
+                axes: { categoryAxis: axis(), valueAxis: axis() }, title: { load() {} }, legend: { load() {}, legendEntries: {
+                    getItemAt(index) {
+                        if (!legends.has(index)) legends.set(index, { visible: true, load() {} });
+                        return legends.get(index);
+                    }
+                } }, legends, load() {},
                 series: { items: series, get count() { return series.length; }, load() {},
                     add(name) {
                         const entry = { name, format: { line: {} }, load() {},
-                            setXAxisValues(range) { entry.xRange = range; },
-                            setValues(range) { entry.yRange = range; },
+                            setXAxisValues(range) {
+                                entry.xRange = range;
+                                state.chartOps.push(["setXAxisValues", state.syncs, name, range.address]);
+                            },
+                            setValues(range) {
+                                entry.yRange = range;
+                                state.chartOps.push(["setValues", state.syncs, name, range.address]);
+                            },
                             getDimensionDataSourceString(dimension) {
                                 const result = {};
                                 queue.push(() => { result.value = (dimension === "XValues" ? entry.xRange : entry.yRange).address; });
@@ -68,14 +81,21 @@ export function pilotWorkbook() {
                         series.push(entry);
                         return entry;
                     } } };
-            queue.push(() => { charts.push(chart); state.mutations++; });
+            queue.push(() => {
+                if (state.expectChartSeed && cell(data.id, seed.rowIndex + 1, seed.columnIndex + 1).type !== "Double")
+                    throw new Error("Unbound seed at first display");
+                charts.push(chart);
+                state.chartOps.push(["chart.add", state.syncs, seed?.address]);
+                state.mutations++;
+            });
             return chart;
         }
         function sheet(data) {
             if (!data) throw Object.assign(new Error(), { code: "ItemNotFound" });
             const obj = { load() { check(); queue.push(() => { if (!sheets.has(data.id)) throw Object.assign(new Error(), { code: "ItemNotFound" }); obj.id = data.id; obj.name = data.name; obj.visibility=data.visibility||'Visible'; }); return obj; },
                 getUsedRangeOrNullObject(valuesOnly) {return range(data,1,1,1048576,16384).getUsedRangeOrNullObject(valuesOnly);},
-                shapes: { items: [], load() { queue.push(() => { this.items = images.filter(image => image.sheetId === data.id); }); },
+                shapes: { items: [], load() { queue.push(() => { this.items = images.filter(image => image.sheetId === data.id)
+                        .map(image => ({ ...image, delete() { queue.push(() => { images.splice(images.indexOf(image), 1); }); } })); }); },
                     addImage(png) {
                         const stored = { sheetId: data.id, png, id: `image-${images.length + 1}`, type: "Image" };
                         const image = { load() { queue.push(() => { image.id = stored.id; image.type = state.plotReadbackMismatch ? "Line" : stored.type; }); } };
@@ -84,8 +104,20 @@ export function pilotWorkbook() {
                             Object.defineProperty(image, name, { get() { return stored[name]; }, set(value) { queue.push(() => { stored[name] = value; }); } });
                         return image;
                     } },
-                charts: { items: [], load() { queue.push(() => { this.items = charts.filter(chart => chart.sheetId === data.id); }); },
-                    add: state.nativeCharts ? (type => nativeChart(data, type)) : undefined },
+                charts: { items: [], load() { queue.push(() => { this.items = charts.filter(chart => chart.sheetId === data.id)
+                        .map(chart => ({ ...chart, series: chart.series ? {
+                            load() {}, items: chart.series.items.map(item => ({ ...item, getDimensionDataSourceString(dimension) {
+                                const result = {};
+                                queue.push(() => { result.value = (dimension === "XValues" ? item.xRange : item.yRange).address; });
+                                return result;
+                            } }))
+                        } : undefined, delete() {
+                            queue.push(() => {
+                                charts.splice(charts.indexOf(chart), 1);
+                                state.chartOps.push(["chart.delete", state.syncs]);
+                            });
+                        } })); }); },
+                    add: state.nativeCharts ? ((type, seed) => nativeChart(data, type, seed)) : undefined },
                 notes: {
                     getItemOrNullObject(address) {
                         const reply = {}, anchor = obj.getRange(address);
@@ -116,6 +148,12 @@ export function pilotWorkbook() {
             const matrix = fn => Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => fn(cell(data.id, row + r, col + c))));
             const obj = { worksheet: sheet(data), rowIndex: row - 1, columnIndex: col - 1, rowCount: rows, columnCount: cols,
                 address: `'${data.name.replace(/'/g, "''")}'!${letters(col)}${row}:${letters(col + cols - 1)}${row + rows - 1}`,
+                clear(mode) { queue.push(() => {
+                    if (mode !== "Contents") throw new Error("Unexpected clear mode");
+                    for (let r = row; r < row + rows; r++)
+                        for (let c = col; c < col + cols; c++) cells.delete(key(data.id, r, c));
+                    state.chartOps.push(["range.clear", state.syncs, obj.address]);
+                }); },
                 get values() { return loaded.values; }, set values(values) { check(); queue.push(() => {
                     if (state.rejectCommit) throw new Error("simulated write refusal");
                     state.mutations++;
@@ -211,7 +249,7 @@ export function pilotWorkbook() {
             if (state.multiple) throw Object.assign(new Error(), { code: "InvalidSelection" });
             return range(sheets.get(state.sheetId), state.selected.row, state.selected.col, state.selected.rows, state.selected.cols);
         }, protection: { protected: false, load() { queue.push(() => { this.protected = state.bookProtected; }); } }, onActivated: event("workbook-activated") },
-            async sync() { check(); state.syncs++; await state.hook(state.syncs); for (const fn of queue.splice(0)) fn(); } };
+            async sync() { check(); state.syncs++; await state.hook(state.syncs); for (const fn of queue.splice(0)) fn(); await state.hookAfter(state.syncs); } };
         try { return await callback(context); } finally { alive = false; }
     } } };
     return { scope, state, sheets, cells, fonts, fills, borders, formats, images, charts, notes };

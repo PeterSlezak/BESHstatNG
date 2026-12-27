@@ -15,12 +15,39 @@ Select **Run** to inspect the shared survival tables and curve. The curve displa
 steps at the recorded times and marks censors at the post-event probability when
 events and censors coincide. Select **Write results**, inspect the indicated cells
 and drawing placement, then confirm. You can change the worksheet or anchor after
-the calculation. The screenshots below show the Windows Excel-DNA dialog.
+the calculation. In supported destinations Excel creates an editable XY chart
+using the prepared step vertices. Censor marks and confidence limits share their
+group's color. Each group has one legend entry when the legend is enabled.
+The title can be hidden independently.
+
+Keep the chart data cells to preserve the series links. Headings and padding
+count against the Output limit. If a chart is unavailable, you can allow a
+static worksheet image or write the tables alone. The Office pane preview
+uses SVG and the optional worksheet image uses PNG. Increase the Output limit
+or change the destination, then write again to reuse the result. Inspect the
+status for each chart if the report contains more than one.
+
+For a short check, use time, status and group columns. Enter (0, 0), (0, 1),
+(0, 1), (4, 0), (5, 0) and (6, 1) for group Ž. Enter (0, 0), (1, 1),
+(4, 1), (5, 0) and (6, 1) for group A. Enable censor marks and the legend.
+The Ž curve drops to 2/3 at zero and the time-zero censor sits at that
+post-event value. Hiding the title keeps both group legend entries visible.
+
+See [worksheet chart availability and recovery](../implementation-status.md#interrupted-worksheet-writes)
+for interrupted writes. The screenshots below show the Windows Excel-DNA dialog.
 
 Office reports the native first-crossing median when the crossing is determinate.
 A blank estimate can indicate an unreached median or rounding ambiguity near 0.5.
 Available confidence limits are reported independently. The explanatory notes
 identify withheld comparisons and limits.
+
+### Zápis grafu v Office
+
+Po výpočte vyberte **Zapísať výsledky**. Upraviteľný graf zachováva skoky kriviek,
+značky cenzorovania a hranice spoľahlivosti. Pomocné bunky patria do limitu
+výstupu a obsahujú hodnoty prepojené s grafom. Keď upraviteľný graf nie je
+dostupný, môžete povoliť statický obrázok alebo zapísať tabuľky. Ak sa zápis
+preruší, skontrolujte hárok a zachovajte údaje prepojené so zostávajúcimi grafmi.
 
 ## Input and output compatibility notes
 

@@ -45,6 +45,43 @@ Select **Reference method (X)** and **Test method (Y)** in that order. Select **
 
 The workflow uses 95% coefficient intervals, including when a different global confidence level is set. Run the validated selection, inspect the coefficients and source-matched chart, then confirm the worksheet destination. The scatterplot shows the paired measurements, the completed fit and the identity line. Coefficient intervals are reported in the table. They are separate from prediction limits.
 
+### Publish the chart in Office
+
+Select **Write results** and confirm the destination. When the destination supports
+the chart, Excel creates an editable XY scatter with observed pairs, the prepared
+fit and the identity line. Use Excel's chart controls to edit the series or
+formatting, move or resize it. Keep the chart data cells in the workbook so the
+series remain linked when you save and reopen it.
+
+You can allow a static worksheet image if Excel cannot create the chart.
+The pane preview uses SVG, and Excel receives a PNG only when you allow the
+image. You can move and resize the image. Series editing is available on the
+editable chart. If no chart can be placed, you can still write the tables.
+The Output limit counts the chart data cells, including headings and padding.
+Change the destination or increase the Output limit in **Options** and write
+again to reuse the existing fit.
+
+For a quick check, enter Reference values 1 through 8 and matching Test values
+5, 7, 9, 11, 13, 15, 17 and 19. Select the two ranges and run the analysis.
+The editable chart shows eight points, a fitted line from (1, 5) to (8, 19)
+and a dashed identity line from (1, 1) to (8, 8). This chart needs 70 helper
+cells in addition to the result tables. For uneven spacing try Reference
+values 1, 2, 4, 4, 6, 8, 11 and 13 with Test values 5, 7, 11, 11, 15, 19,
+25 and 29. Both observations at (4, 11) remain in the series.
+
+See [worksheet chart availability and recovery](../implementation-status.md#interrupted-worksheet-writes)
+if the report contains different chart outcomes or the write is interrupted.
+
+### Zápis grafu v Office
+
+Po výpočte vyberte **Zapísať výsledky** a potvrďte cieľ. Excel môže vytvoriť
+upraviteľný bodový graf s meraniami, regresnou priamkou a priamkou zhody.
+Zachovajte pomocné bunky, aby sa zachovali prepojenia radov. Ak graf nie je
+dostupný, môžete povoliť statický obrázok alebo zapísať tabuľky. Po zmene cieľa
+alebo zvýšení limitu výstupu môžete zapísať už vypočítaný výsledok. Pri
+prerušení zápisu najskôr skontrolujte hárok a zachovajte bunky, na ktoré
+odkazujú zostávajúce grafy.
+
 ### Worked grouped and classical comparison
 
 Download [the paired measurements](../assets/data/agreement-worked/passing-bablok.csv), [the ICC data used by the same scripts](../assets/data/agreement-worked/icc.csv), and the [R](../assets/data/agreement-worked/reproduce.R) or [Python](../assets/data/agreement-worked/reproduce.py) reproduction. Keep the four files adjacent. Include the group column to compare the grouped fit to a classical fit on the same ten pairs.

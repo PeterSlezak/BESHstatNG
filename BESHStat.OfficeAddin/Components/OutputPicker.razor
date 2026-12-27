@@ -35,6 +35,11 @@
         <p id="new-worksheet-cell-error" class="option-error" role="status">@(!State.OutputDraftValid ? Text["OutputCellInvalid"] : null)</p>
         <p class="option-hint">@Text["NewWorksheetHint"]</p>
     }
+    @if (State.HasPortableChart)
+    {
+        <label><input id="allow-chart-image" type="checkbox" checked="@State.AllowChartImage" disabled="@State.Picking"
+            @onchange="e => State.SetAllowChartImage(e.Value is true)" /> @Text["PortableChartAllowImage"]</label>
+    }
     @if (State.Plots.Count > 0 || State.CoxCurvePreview is not null)
     {
         <label for="chart-placement">@Text["ChartPlacement"]</label>

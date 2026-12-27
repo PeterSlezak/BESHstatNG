@@ -1,6 +1,6 @@
 # BESHStatNG cross-platform master plan
 
-**Phase 07 complete · 179 of 240 batches accepted (74.6%) · 59 planned · 2 historical closures**
+**Phase 07 complete · 181 of 240 batches accepted (75.4%) · 57 planned · 2 historical closures**
 
 [Progress](#progress) · [Phase 07](#phase-07) · [Next work](#next-work) · [Planned batches](#planned-batches) · [Delivery checks](#delivery-checks) · [Earlier batches](#earlier-batches)
 
@@ -8,7 +8,7 @@ The goal is to bring BESHStatNG analyses to Excel on Windows, the web and Mac wh
 
 ## Progress
 
-Each numbered batch counts once, regardless of effort. **61** entries fall outside the accepted total. Of these, **59** are planned batches and **2** are historical closures. Maintenance corrections and extensions stay with their original batches.
+Each numbered batch counts once, regardless of effort. **59** entries fall outside the accepted total. Of these, **57** are planned batches and **2** are historical closures. Maintenance corrections and extensions stay with their original batches.
 
 | Phase | Scope | Accepted | Pending or planned | Closed without a pass |
 |---|---|---:|---:|---:|
@@ -23,11 +23,11 @@ Each numbered batch counts once, regardless of effort. **61** entries fall outsi
 | 07 | Survival and mixed models | 11/11 | 0 | 0 |
 | 08 | Multivariate analysis | 0/7 | 7 | 0 |
 | 09 | Process control and propensity scores | 0/6 | 6 | 0 |
-| 10 | Charts, rendering and export | 0/15 | 15 | 0 |
+| 10 | Charts, rendering and export | 2/15 | 13 | 0 |
 | 11 | Excel Custom Functions | 0/19 | 19 | 0 |
 | 12 | Deployment and versioning | 0/6 | 6 | 0 |
 | 13 | Cross-platform release verification | 0/6 | 6 | 0 |
-| **Total** | **15 phases including 04A** | **179/240** | **59** | **2** |
+| **Total** | **15 phases including 04A** | **181/240** | **57** | **2** |
 
 Phase 04A remains closed by owner decision. **04A.48** stopped incomplete. **04A.74** was closed administratively. Neither counts as a verified pass or pending implementation. Existing limitations, historical failed checks and scoped exceptions retain their original status.
 
@@ -63,11 +63,11 @@ The accepted 07.10 changes are integrated through commit `9f2215dd3e661068bc8f6e
 
 ## Next work
 
-**Recommended starting point is 10.01, the portable chart document.** Its technical prerequisites are complete. Both 08.01 (PCA and Hotelling) and 09.01 (Shewhart charts) depend on it. Phase numbers group work by topic. The dependency column determines which batches can start. This is a sequencing recommendation, with no change to IDs or implementation authorization.
+The portable chart document (10.01) and native Office charts and SVG fallback (10.02) are integrated. Phase numbers group work by topic. The dependency column determines which batches can start. This is a sequencing recommendation, with no change to IDs or implementation authorization.
 
 | Workstream | Practical order |
 |---|---|
-| Multivariate and control charts | Define 10.01, then start 08.01 or 09.01. Complete 10.02 before 08.05 and 09.04. |
+| Multivariate and control charts | 08.01 and 09.01 can start once approved. The chart prerequisite for 08.05 and 09.04 is complete. |
 | Matching | 09.03 can start independently. It unlocks matching options and, with 10.02, balance and inference reports. |
 | Worksheet formulas | 11.01 can start independently. Reconcile all 274 current Windows exports before defining the Office conversion layer. |
 | Distribution | 12.01 can start independently. Keep development sideloading separate from production distribution. |
@@ -103,8 +103,6 @@ The following 59 entries retain the original identifiers, dependencies and risk 
 
 | ID | Deliverable | Depends on | Risk | Acceptance check |
 |---|---|---|---|---|
-| 10.01 | Portable chart document | 02.07, 00.06 | Medium | Candidate pending review. Serialize axes, legends and series. Choose a renderer without host-specific types in Common. |
-| 10.02 | Native Office charts and SVG fallback | 10.01, 04.02 | High | Test capability selection, native adapters and SVG snapshots. |
 | 10.03 | Histograms, box and violin plots | 10.02 | High | Check bins, groups, scaling, alignment and resizing. |
 | 10.04 | Distribution and survival curves | 10.02, 07.01, 07.08–07.10 | High | Compare CDF, ECDF, ROC, Q–Q, Kaplan–Meier and Cox plots. Bring Office observed and predicted cumulative incidence curves into line with Windows. |
 | 10.05 | Specialized vector graphics | 10.02 | High | Share paths, polygons and label placement. |
@@ -410,3 +408,10 @@ The index below preserves every earlier ID. Open a phase to look up a feature. F
 | 06.11 | Gamma regression |
 
 </details>
+
+### Charts
+
+| Batch | Integrated scope |
+|---|---|
+| 10.01 | Portable chart document, geometry validation, transport and renderer capability selection |
+| 10.02 | Native Office charts, SVG preview, permitted PNG fallback and recovery for mixed worksheet reports. Verified in software with simulated Office interop. Live Excel qualification remains pending. |

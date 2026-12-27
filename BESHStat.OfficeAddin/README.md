@@ -44,3 +44,22 @@ The [HTTPS profile](Properties/launchSettings.json) serves `https://localhost:71
 - [Common](../BESHStat.Excel.Common/README.md) owns the typed workflow. [Core](../BESHStat.Core/README.md) supplies the statistics. Validate method IDs against actual registrations and editor bindings.
 - [Services](Services/) and [JavaScript adapters](wwwroot/js/) handle workbook identity, bounded transfers, worker progress, cancellation and staged publication. Large requests and responses travel in ordered fragments. Transport size and the user’s cell limits are separate checks.
 - [Tests](tests/README.md) cover managed, Node, browser and live-session procedures. A Chromium run with a simulated workbook establishes browser behaviour only.
+
+## Portable worksheet charts
+
+Passing–Bablok and Kaplan–Meier use Common's renderer decision and write
+editable XY charts when the Office APIs and destination can represent them.
+Excel links each series to helper cells written on the destination sheet.
+One shared Output allowance counts every helper rectangle after the table
+prefix. Charts in a report are selected and inspected individually in report
+order, including eligible legacy neighbors. The chart adapter has separate
+geometry and request limits. A local preflight failure can change one route
+and trigger a fresh whole-report inspection before consent. After a
+publication failure the workbook recovery action identifies which writes
+were verified and leaves linked data in place when drawing ownership or
+deletion is uncertain.
+
+The task pane uses SVG for preview. With permission, the writer can turn
+that SVG into a static PNG and place it on the worksheet. Current route
+eligibility, placement and worksheet facts must still match at publication.
+See the [portable chart documentation](../docs/architecture/portable-chart-document.md).

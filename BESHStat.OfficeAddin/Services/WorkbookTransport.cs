@@ -8,7 +8,7 @@ public sealed class WorkbookTransportException(string code) : Exception(code)
     public string Code { get; } = code;
 }
 
-public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagnostics = null) : IWorkbookTransport, IPilotHost, IPilotPlotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPairedSourceHost, IAgreementSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost, IEnteredCategoricalSourceHost, IScalarPlacementHost, IRegressionSourceHost, IWorksheetPrefixSourceHost, IPilotDisclosureHost
+public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagnostics = null) : IWorkbookTransport, IPilotHost, IPilotPlotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPairedSourceHost, IAgreementSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost, IEnteredCategoricalSourceHost, IScalarPlacementHost, IRegressionSourceHost, IWorksheetPrefixSourceHost, IPilotDisclosureHost, IOfficeChartHost
 {
     private IJSObjectReference? module, adapter;
     private readonly object gate = new();
@@ -215,6 +215,10 @@ public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagno
     public Task<PilotReply?> PreparePlotOutputAsync(OfficeOutputPlan plan, WriteIntent intent, string sourceToken,
         IReadOnlyList<WorksheetPlot> plots, CancellationToken token)
         => PrepareOutputCoreAsync(plan, intent, sourceToken, plots, null, token);
+
+    public Task<OfficeChartProbe?> ProbeChartsAsync(string sourceToken, SpreadsheetOutputDestination destination,
+        string worksheetId, CancellationToken token) =>
+        InvokeAsync<OfficeChartProbe>("probeCharts", token, sourceToken, (int)destination, worksheetId);
 
     private static bool UseOutputFragments(OfficeOutputPlan plan) => plan.Tables.Sum(table => (long)table.Cells.Count) > 160000 ||
         plan.Tables.SelectMany(table => table.Cells).Sum(cell => (long)(cell.Value.TextValue?.Length ?? 0)) > 2 * 1024 * 1024;

@@ -1393,4 +1393,17 @@
   <data name="AcceptReducedInput" xml:space="preserve"><value>Analyzovať načítané údaje</value></data>
   <data name="DeclineReducedInput" xml:space="preserve"><value>Odmietnuť</value></data>
   <data name="ReducedInputDeclined" xml:space="preserve"><value>Analýza bola zrušená. Nebol odhadnutý žiadny model ani zapísaný žiadny výsledok.</value></data>
+  <data name="PortableChartAllowImage" xml:space="preserve"><value>Povoliť statické obrázky na hárku, keď upraviteľný graf nie je dostupný</value></data>
+  <data name="PortableChartEditable" xml:space="preserve"><value>Graf na hárku možno upravovať. Zachovajte bunky s údajmi grafu, aby sa zachovali prepojenia radov.</value></data>
+  <data name="PortableChartImage" xml:space="preserve"><value>Hárok bude obsahovať statický obrázok. Môžete ho presunúť a zmeniť jeho veľkosť. Úprava radov nie je dostupná.</value></data>
+  <data name="PortableChartUnavailable" xml:space="preserve"><value>Graf na tomto mieste nie je dostupný. Tabuľky s výsledkami môžete zapísať.</value></data>
+  <data name="PortableChartBudget" xml:space="preserve"><value>Upraviteľný graf potrebuje viac výstupných buniek. Zvýšte limit výstupu a zopakujte zápis výsledku.</value></data>
+  <data name="PortableChartExtractOmitted" xml:space="preserve"><value>Vo výstupe chýbajú výsledky potrebné pre graf. Zvýšte limit výstupu, aby sa zapísal aj graf.</value></data>
+  <data name="PortableChartSourceRow" xml:space="preserve"><value>Zdrojový riadok</value></data>
+  <data name="PortableChartImageDisabled" xml:space="preserve"><value>Upraviteľný graf na hárku nie je dostupný. Môžete povoliť statický obrázok alebo zapísať tabuľky.</value></data>
+  <data name="PortableChartCapacity" xml:space="preserve"><value>V rozložení hárka nie je miesto pre tento graf. Tabuľky výsledkov sú dostupné.</value></data>
+  <data name="PortableChartPlacement" xml:space="preserve"><value>Graf sa na vybrané miesto nezmestí. Vyberte iné miesto a zopakujte zápis.</value></data>
+  <data name="PortableChartImageFailed" xml:space="preserve"><value>Statický obrázok grafu sa nepodarilo pripraviť. Tabuľky výsledkov sú dostupné.</value></data>
+  <data name="PortableChartBacking" xml:space="preserve"><value>Bunky potrebné na prepojenie grafu nie sú dostupné. Vyberte iné miesto alebo povoľte statický obrázok.</value></data>
+  <data name="PortableChartRequestLimit" xml:space="preserve"><value>Táto zostava je príliš veľká na kontrolu s vloženým grafom. Tabuľky výsledkov sú dostupné.</value></data>
 </root>

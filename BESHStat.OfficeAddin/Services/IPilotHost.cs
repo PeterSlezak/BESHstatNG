@@ -19,6 +19,8 @@ public interface IPilotPlotHost
 public sealed class PilotReply
 {
     public string Code { get; set; } = "host.invalid-response";
+    public string? ChartArtifactId { get; set; }
+    public IReadOnlyDictionary<string, string>? ChartRoutes { get; set; }
     public string? SourceToken { get; set; }
     public string? SessionIdentity { get; set; }
     public string? WorkbookIdentity { get; set; }

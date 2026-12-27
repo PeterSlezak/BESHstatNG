@@ -5,7 +5,8 @@ import { isPngImage, isWorksheetPlot, renderWorksheetPlot } from "./worksheetPlo
 import { worksheetArea, plotGeometryProperties as plotProperties, measurePlotLane,
     newWorksheetPlotBoxes, fitNewWorksheetPlot } from "./worksheetPlotLayout.mjs";
 import { canWriteNativeChart, nativeBacking, createWorksheetNativeChart, configureWorksheetNativeChart,
-    loadWorksheetNativeChart, verifyWorksheetNativeChart } from "./worksheetNativeCharts.mjs";
+    loadWorksheetNativeChart, verifyWorksheetNativeChart, configureWorksheetChartLegend,
+    writeWorksheetChartBacking, validNativeScatter, worksheetChartProbe, ownsWorksheetNativeState } from "./worksheetNativeCharts.mjs";
 
 // Production session protocol v1. Common table wire v1 remains unchanged.
 // Explicit table wire v2 adds portable error descriptors displayed as quoted text.
@@ -119,11 +120,22 @@ export function validateProductionPlan(plan, intent, plots = []) {
         }
     }
     if (plan.schemaVersion === 2 && portableErrors === 0) fail("output.rejected");
-    if (plots.some(plot => plot?.placement !== plots[0]?.placement) ||
+    if (plots.some(plot => plot?.placement !== plots[0]?.placement ||
+        Boolean(plot?.artifactScoped) !== Boolean(plots[0]?.artifactScoped)) ||
         (plots[0]?.placement != null && ![0, 1, 2].includes(plots[0].placement))) fail("output.rejected");
     for (let i = 0; i < plots.length; i++) {
         const plot = plots[i], region = intent.regions[plan.tables.length + i];
         if (!isWorksheetPlot(plot) || !box(plot.bounds) || ids.has(plot.artifactId) ||
+            (plot.artifactScoped === true && (plot.placement == null || typeof plot.allowStaticImage !== "boolean" ||
+                plot.renderer === "office.png" && !plot.allowStaticImage ||
+                plot.legacyImageOnly === true && (plot.renderer != null || !plot.allowStaticImage))) ||
+            ((plot.helperAllowance ?? null) !== (plots[0].helperAllowance ?? null)) ||
+            (plot.helperAllowance != null && (!Number.isSafeInteger(plot.helperAllowance) || plot.helperAllowance < 0)) ||
+            (plot.renderer != null && (!["office.xy", "office.png"].includes(plot.renderer) ||
+                plot.placement == null || plot.chartProbe?.code !== "workbook.ok" ||
+                (plot.renderer === "office.xy" && (!validNativeScatter(plot.scatter) ||
+                    typeof plot.scatter.displayTitle !== "boolean" || typeof plot.scatter.showLegend !== "boolean" ||
+                    !integer(plot.scatter.helperPositions, 10000))))) ||
             plot.bounds.endRow - plot.bounds.startRow + 1 > 84 || plot.bounds.endColumn - plot.bounds.startColumn + 1 > 16 ||
             region.artifactId !== plot.artifactId || region.mayMutate !== true || !equal(region.bounds, plot.bounds) ||
             !equal(intent.guards[i], plot.bounds) || plan.tables.some(table => intersects(table.bounds, plot.bounds)) ||
@@ -214,7 +226,7 @@ export function createProductionWriter(scope = globalThis, {
                 why.startsWith("output.") ? why : why === "user.document-changed" ? "output.consent-stale" : "output.rejected", op.mutation, op.confirmed ?? [], op.required, op.approved);
                 if (op.mutation) { source = null; clearOutput(); epoch++; ranges.retire(); }
                 traceResult(op, result); return result; }
-            return { code: code(e) };
+            return { code: code(e), ...(e?.chartArtifactId && { chartArtifactId: e.chartArtifactId }) };
         } finally { clearTimeout(timer); if (settled) release(); }
     }
     async function detach() {
@@ -585,6 +597,34 @@ export function createProductionWriter(scope = globalThis, {
             return { code: "workbook.ok" };
         });
     }
+    async function probeCharts(id, destination, sheetId) {
+        return guarded(async op => {
+            const pinned = source;
+            if (ranges.armed || pinned?.token !== id) fail("user.document-changed");
+            if (![0, 1].includes(destination)) fail("output.destination-unsupported");
+            checkpoint(op, pinned);
+            return scope.Excel.run(async context => {
+                const sheets = context.workbook.worksheets;
+                const sheet = destination === 1 ? sheets.getActiveWorksheet() : sheets.getItem(sheetId);
+                sheet.load("id");
+                await context.sync();
+                checkpoint(op, pinned);
+                if (destination === 0 && sheet.id !== sheetId) fail("user.document-changed");
+                return worksheetChartProbe(scope, sheet);
+            });
+        });
+    }
+    function checkChartRoutes(sheet, plots) {
+        for (const plot of plots) {
+            if (plot.renderer == null) continue;
+            const observation = worksheetChartProbe(scope, sheet);
+            if (observation.platform !== plot.chartProbe.platform) fail("output.consent-stale");
+            if (plot.renderer === "office.xy" && (!observation.native ||
+                plot.scatter.showLegend && plot.scatter.series.some(series => !series.legend) && !observation.legendEntries))
+                fail("output.consent-stale");
+            if (plot.renderer === "office.png" && !observation.image) fail("output.consent-stale");
+        }
+    }
     const plotBounds = range => {
         const { left, top, width, height } = range;
         if (![left, top, width, height].every(Number.isFinite) || left < 0 || top < 0 || width <= 0 || height <= 0)
@@ -633,18 +673,46 @@ export function createProductionWriter(scope = globalThis, {
     }
     function backingProposals(sheet, plan, plots, plotBoxes) {
         let row = Math.max(...plan.tables.map(table => table.bounds.endRow), ...plotBoxes.map(bounds => bounds.endRow)) + 2;
-        return plots.map(plot => {
+        let remaining = plots[0]?.helperAllowance ?? Infinity;
+        const budgetMisses = new Set(), nativeAttempts = new Set();
+        const proposals = plots.map(plot => {
             if (!canWriteNativeChart(scope, sheet, plot)) return null;
+            nativeAttempts.add(plot.artifactId);
             const proposal = nativeBacking(plot, row, plan.target.startColumn, plan);
-            if (proposal?.bounds) row = proposal.bounds.endRow + 2;
+            if (proposal?.bounds) {
+                const count = proposal.values.length * proposal.values[0].length;
+                if (count > remaining) {
+                    budgetMisses.add(plot.artifactId);
+                    return null;
+                }
+                remaining -= count;
+                row = proposal.bounds.endRow + 2;
+            }
             return proposal;
         });
+        return { proposals, budgetMisses, nativeAttempts };
     }
     function worksheetDrawings(sheet) {
         if (!Array.isArray(sheet.shapes.items) || !Array.isArray(sheet.charts.items)) fail("output.occupancy-unverified");
         return [...sheet.shapes.items, ...sheet.charts.items].map(plotBounds);
     }
     const overlapsAnyDrawing = (anchor, drawings) => drawings.some(drawing => overlapsDrawing(anchor, drawing));
+    function chartFailure(why, plot) {
+        if (plot?.artifactScoped !== true) fail(why === "output.chart-helper-budget" ? "output.chart-backing-unavailable" : why);
+        throw Object.assign(new Error(), { safeCode: why, chartArtifactId: plot.artifactId });
+    }
+    function checkChartBacking(sheet, plots, backing, budgetMisses, nativeAttempts) {
+        for (let i = 0; i < plots.length; i++) {
+            const plot = plots[i];
+            if (backing[i]) continue;
+            if (plot.renderer === "office.xy" || plot.artifactScoped && nativeAttempts.has(plot.artifactId))
+                chartFailure(budgetMisses.has(plot.artifactId) ? "output.chart-helper-budget" : "output.chart-backing-unavailable", plot);
+            if (plot.artifactScoped && !plot.allowStaticImage)
+                chartFailure("output.chart-image-disabled", plot);
+            if (plot.artifactScoped && !worksheetChartProbe(scope, sheet).image)
+                chartFailure("output.chart-image-unavailable", plot);
+        }
+    }
     async function inspect(context, op, pinned, plan, intent, plots) {
         checkpoint(op, pinned);
         if (intent.workbookIdentity !== pinned.token) fail("user.document-changed");
@@ -668,13 +736,18 @@ export function createProductionWriter(scope = globalThis, {
             const facts = { state: 0, occupiedRegionIds: [], hasValues: false, hasFormulas: false, fingerprint: "new-sheet" };
             if (placement == null) return facts;
             const plotBoxes = newWorksheetPlotBoxes(plan, plots);
-            if (plotBoxes.some(bounds => bounds === null)) fail("output.chart-placement-unavailable");
-            const backing = backingProposals(sheets.getActiveWorksheet(), plan, plots, plotBoxes);
+            const impossible = plotBoxes.findIndex(bounds => bounds === null);
+            if (impossible !== -1) chartFailure("output.chart-placement-unavailable", plots[impossible]);
+            const capabilitySheet = sheets.getActiveWorksheet();
+            checkChartRoutes(capabilitySheet, plots);
+            const { proposals: backing, budgetMisses, nativeAttempts } = backingProposals(capabilitySheet, plan, plots, plotBoxes);
+            checkChartBacking(capabilitySheet, plots, backing, budgetMisses, nativeAttempts);
             return { ...facts, plotBoxes, backing };
         }
         const match = matching.find(s => s.id === intent.worksheetIdentity);
         if (!match || match.name !== intent.worksheetName) fail("user.document-changed");
         const sheet = sheets.getItem(match.id); sheet.protection.load("protected");
+        checkChartRoutes(sheet, plots);
         const sourceBoxes = outputSources(pinned, match.id);
         const overlapsSource = bounds => sourceBoxes.some(sourceBounds => intersects(bounds, sourceBounds));
         const inspectedRegions = placement == null ? intent.regions : intent.regions.slice(0, plan.tables.length);
@@ -759,17 +832,22 @@ export function createProductionWriter(scope = globalThis, {
             return anchoredPlots.length ? { ...facts, anchoredPlots } : facts;
         }
         let layout = null;
+        let blockedIndex = -1;
+        const markBlocked = index => { blockedIndex = Math.max(blockedIndex, index); };
         for (const measured of [rightLane?.(), belowLane?.()]) {
-            if (!measured || measured.some(({ bounds, points }) => overlapsSource(bounds) || overlapsAnyDrawing(points, drawings))) continue;
+            if (!measured) continue;
+            const blocked = measured.findIndex(({ bounds, points }) => overlapsSource(bounds) || overlapsAnyDrawing(points, drawings));
+            if (blocked !== -1) { markBlocked(blocked); continue; }
             const plotRanges = measured.map(({ bounds }) => inspectRange(sheet, bounds, true));
             await context.sync(); checkpoint(op, pinned);
-            if (plotRanges.some(item => obstructed(item) || containsValues(item.range) || containsFormulas(item))) continue;
+            const occupied = plotRanges.findIndex(item => obstructed(item) || containsValues(item.range) || containsFormulas(item));
+            if (occupied !== -1) { markBlocked(occupied); continue; }
             layout = measured.map((item, index) => ({ ...item, guardPoints: plotBounds(plotRanges[index].range) }));
             break;
         }
-        if (!layout) fail("output.chart-placement-unavailable");
+        if (!layout) chartFailure("output.chart-placement-unavailable", plots[blockedIndex] ?? plots.at(-1));
         const plotBoxes = layout.map(item => item.bounds);
-        const proposed = backingProposals(sheet, plan, plots, plotBoxes);
+        const { proposals: proposed, budgetMisses, nativeAttempts } = backingProposals(sheet, plan, plots, plotBoxes);
         const backingRanges = proposed.map(proposal => proposal?.bounds && !overlapsSource(proposal.bounds) && inspectRange(sheet, proposal.bounds, true));
         if (backingRanges.some(Boolean)) { await context.sync(); checkpoint(op, pinned); }
         const backing = backingRanges.map((item, index) => {
@@ -778,6 +856,7 @@ export function createProductionWriter(scope = globalThis, {
             return item && !obstructed(item) && !containsValues(item.range) &&
                 !containsFormulas(item) && !overlapsAnyDrawing(plotBounds(item.range), drawings) ? proposal : null;
         });
+        checkChartBacking(sheet, plots, backing, budgetMisses, nativeAttempts);
         const guardPoints = layout.map(item => item.guardPoints).concat(backingRanges.flatMap((item, index) =>
             item && backing[index] ? [plotBounds(item.range)] : []));
         return { ...facts, plotBoxes, anchoredPlots: layout.map(item => item.points), backing, guardPoints };
@@ -953,6 +1032,12 @@ export function createProductionWriter(scope = globalThis, {
             const pinned = source;
             if (ranges.armed || pinned?.token !== id) fail("user.document-changed");
             const renderedPlots = [];
+            // The chart-bearing write reads styles and values back in one Office.js batch.
+            // Keep its transfer budget independent of cell limits and SVG frame size.
+            if (plots.some(plot => plot.artifactScoped === true || plot.renderer != null) && plan.tables.reduce((total, table) =>
+                total + table.cells.reduce((bytes, cell) =>
+                    bytes + 1200 + 8 * ((cell.value.textValue?.length ?? 0) + cell.numberFormat.length), 0), 0) > 2_500_000)
+                chartFailure(plots.at(-1)?.artifactScoped ? "output.chart-request-capacity" : "output.chart-placement-unavailable", plots.at(-1));
             if (plots.length && scope.Office?.context?.requirements?.isSetSupported?.("ExcelApi", "1.9") !== true)
                 fail("office.unsupported-api");
             await observe(op, pinned);
@@ -972,9 +1057,10 @@ export function createProductionWriter(scope = globalThis, {
                 if (facts.backing?.[index]) { renderedPlots.push({ spec: plot }); continue; }
                 let png;
                 try { png = await renderPlot(scope, plot); }
-                catch { fail("output.rejected"); }
+                catch { chartFailure(plot.artifactScoped || plot.renderer === "office.png" ? "output.chart-image-unavailable" : "output.rejected", plot); }
                 checkpoint(op, pinned);
-                if (!isPngImage(png)) fail("output.rejected");
+                if (!isPngImage(png) || (plot.artifactScoped || plot.renderer === "office.png") && png.length > 1_200_000)
+                    chartFailure(plot.artifactScoped || plot.renderer === "office.png" ? "output.chart-image-unavailable" : "output.rejected", plot);
                 renderedPlots.push({ spec: plot, png });
             }
             checkpoint(op, pinned);
@@ -987,6 +1073,9 @@ export function createProductionWriter(scope = globalThis, {
             prepared = { revision, plan: planDigests, intent: JSON.stringify(intent), facts, inspection, pinned, renderedPlots, disclosure, canSaveDisclosure };
             return { code: "workbook.ok", ...inspection, canSaveDisclosure, occupiedCells: facts.occupiedCells ?? [], plotBounds: facts.plotBoxes,
                 chartDataBounds: facts.backing?.flatMap(item => item?.bounds ? [item.bounds] : []),
+                ...(plots.some(plot => plot.artifactScoped) && {
+                    chartRoutes: Object.fromEntries(plots.map((plot, i) => [plot.artifactId, facts.backing?.[i] ? "office.xy" : "office.png"]))
+                }),
                 facts: { workbookAvailable: true, sheetExists: intent.destination === 0,
                 identityUnambiguous: true, writable: true, protectedSheet: false, mergedConflict: false,
                 canCreateWorksheet: true, worksheetNameValid: true, newWorksheetNameCollision: false } };
@@ -998,6 +1087,115 @@ export function createProductionWriter(scope = globalThis, {
         try { await context.sync(); }
         catch (e) { op.nativeException = true; throw e; }
         trace(op, `${stage}.sync.end`);
+    }
+    function loadDrawingInventory(sheet) {
+        const properties = "items/id,items/name,items/left,items/top,items/width,items/height";
+        sheet.charts.load(properties);
+        sheet.shapes.load(properties);
+    }
+    function drawingInventory(sheet) {
+        return [sheet.charts.items, sheet.shapes.items].map(items => items.map(item =>
+            [item.id, item.name, item.left, item.top, item.width, item.height]));
+    }
+    function matchingGeometry(drawing, expected) {
+        return Object.keys(expected).every(key => Number.isFinite(drawing[key]) && Math.abs(drawing[key] - expected[key]) <= 0.1);
+    }
+    function loadDrawingState(drawing, image) {
+        if (image) {
+            drawing.load("type,altTextTitle,altTextDescription,lockAspectRatio,rotation");
+            return () => [drawing.type, drawing.altTextTitle, drawing.altTextDescription, drawing.lockAspectRatio, drawing.rotation];
+        }
+        const axes = [drawing.axes.categoryAxis, drawing.axes.valueAxis];
+        function loadProperties() {
+            drawing.load("chartType,plotVisibleOnly,displayBlanksAs");
+            drawing.title.load("text,visible");
+            drawing.legend.load("visible,position,overlay");
+            drawing.series.load("items/name,items/chartType,items/markerStyle,items/markerForegroundColor,items/markerBackgroundColor,items/markerSize,items/smooth,items/format/line/color,items/format/line/lineStyle,items/format/line/weight");
+            for (const axis of axes) {
+                axis.load("minimum,maximum,majorUnit,visible");
+                axis.title.load("text,visible");
+            }
+        }
+        loadProperties();
+        return async (context, reloadTarget) => {
+            const series = drawing.series.items;
+            if (series.length > 24) return null;
+            const links = series.map(item => [
+                item.getDimensionDataSourceString("XValues"), item.getDimensionDataSourceString("YValues")
+            ]);
+            const legends = drawing.legend.visible && drawing.legend.legendEntries
+                ? series.map((_, i) => drawing.legend.legendEntries.getItemAt(i)) : [];
+            legends.forEach(entry => entry.load("visible"));
+            if (reloadTarget) { loadProperties(); reloadTarget(); }
+            await context.sync();
+            if (drawing.series.items.length !== series.length) return null;
+            return [drawing.chartType, drawing.plotVisibleOnly, drawing.displayBlanksAs, drawing.title.text, drawing.title.visible,
+                drawing.legend.visible, drawing.legend.position, drawing.legend.overlay, legends.map(entry => entry.visible),
+                axes.map(axis => [axis.minimum, axis.maximum, axis.majorUnit, axis.visible, axis.title.text, axis.title.visible]),
+                drawing.series.items.map((item, index) => [item.name, item.chartType, item.markerStyle, item.markerForegroundColor,
+                    item.markerBackgroundColor, item.markerSize, item.smooth, item.format.line.color, item.format.line.lineStyle,
+                    item.format.line.weight, ...links[index].map(link => link.value)])];
+        };
+    }
+    async function reconcileOwnedPlot(op, bound, owned) {
+        if (document() !== bound.pinned.document || !owned.sheetId) return;
+        try {
+            await scope.Excel.run(async context => {
+                const sheet = context.workbook.worksheets.getItem(owned.sheetId);
+                const range = owned.backing ? sheet.getRange(area(owned.backing.bounds)) : null;
+                function loadTarget() {
+                    sheet.load("id,name");
+                    sheet.protection.load("protected");
+                    context.workbook.protection.load("protected");
+                    loadDrawingInventory(sheet);
+                    range?.load("values,rowIndex,columnIndex,rowCount,columnCount");
+                    return range?.getSpecialCellsOrNullObject("Formulas");
+                }
+                const sameTarget = () => document() === bound.pinned.document &&
+                    document()?.mode === scope.Office?.DocumentMode?.ReadWrite &&
+                    sheet.id === owned.sheetId && sheet.name === owned.sheetName &&
+                    sheet.protection.protected === false && context.workbook.protection.protected === false;
+                let formulas = loadTarget();
+                await context.sync();
+                if (!sameTarget()) return;
+                if (owned.phase === "helper") {
+                    if (!equal(drawingInventory(sheet), owned.before)) return;
+                } else {
+                    if (!owned.id || !owned.observed || owned.before[Number(owned.image)].some(item => item[0] === owned.id)) return;
+                    const drawings = owned.image ? sheet.shapes.items : sheet.charts.items;
+                    const matches = drawings.filter(item => item.id === owned.id);
+                    const sameName = [...sheet.charts.items, ...sheet.shapes.items].filter(item => item.name === owned.name);
+                    if (matches.length !== 1 || sameName.length !== 1 || matches[0] !== sameName[0] ||
+                        !equal(plotBounds(matches[0]), owned.geometry) || typeof matches[0].delete !== "function") return;
+                    const drawing = matches[0];
+                    const readState = loadDrawingState(drawing, owned.image);
+                    // Recheck identity, state and geometry before queueing deletion.
+                    // A change in the other drawings can indicate a copied or replaced chart.
+                    await context.sync();
+                    if (owned.image) { loadTarget(); await context.sync(); }
+                    const state = await readState(context, loadTarget);
+                    const current = (owned.image ? sheet.shapes.items : sheet.charts.items).filter(item => item.id === owned.id);
+                    if (!sameTarget() || !state || !equal(state, owned.observed) ||
+                        current.length !== 1 || current[0].name !== owned.name ||
+                        !equal(plotBounds(current[0]), owned.geometry) ||
+                        !equal(drawingInventory(sheet).map((items, i) => items.filter(item =>
+                            i !== Number(owned.image) || item[0] !== owned.id)), owned.before)) return;
+                    current[0].delete();
+                    formulas = loadTarget();
+                    await mutationSync(context, op, "owned-plot-cleanup");
+                    if (!sameTarget() || !equal(drawingInventory(sheet), owned.before)) return;
+                    owned.phase = "deleted";
+                }
+                const bounds = owned.backing?.bounds;
+                if (range && bounds && range.rowIndex === bounds.startRow - 1 && range.columnIndex === bounds.startColumn - 1 &&
+                    range.rowCount === bounds.endRow - bounds.startRow + 1 && range.columnCount === bounds.endColumn - bounds.startColumn + 1 &&
+                    formulas.isNullObject === true && equal(range.values, owned.backing.values) &&
+                    sameTarget() && typeof range.clear === "function") {
+                    range.clear("Contents");
+                    await mutationSync(context, op, "owned-helper-cleanup");
+                }
+            });
+        } catch { trace(op, "owned-plot.cleanup", "uncertain"); }
     }
     async function execute(plan, intent, consent) {
         return guarded(async op => {
@@ -1018,8 +1216,19 @@ export function createProductionWriter(scope = globalThis, {
                 if (!consent.approved) return outcome(1, "output.cancelled", false, [], true, false);
             } else if (consent) fail("output.consent-stale");
             await observe(op, bound.pinned);
-        const result = await scope.Excel.run(async context => {
-                const fresh = await inspect(context, op, bound.pinned, plan, intent, plots);
+            const owned = [];
+            let result;
+            try {
+                result = await scope.Excel.run(async context => {
+                let fresh;
+                try { fresh = await inspect(context, op, bound.pinned, plan, intent, plots); }
+                catch (error) {
+                    if (plots.some(plot => plot.artifactScoped === true || plot.renderer != null) && [
+                        "output.chart-backing-unavailable", "output.chart-placement-unavailable",
+                        "output.chart-helper-budget", "output.chart-image-disabled", "output.chart-image-unavailable"
+                    ].includes(error?.safeCode)) fail("output.consent-stale");
+                    throw error;
+                }
                 if (!equal(fresh, bound.facts)) fail("output.consent-stale");
                 checkpoint(op, bound.pinned);
                 checkOutputRevision(bound.revision);
@@ -1128,44 +1337,42 @@ export function createProductionWriter(scope = globalThis, {
                     if (checks.some((range, index) => !equal(plotBounds(range), measuredGuards[index]))) fail("output.mutation-uncertain");
                     checkpoint(op, bound.pinned);
                 }
-                const artifacts = bound.renderedPlots.map(({ spec, png }, index) => {
-                    const { left, top, width, height } = anchors[index];
-                    const factor = Math.min(width / spec.width, height / spec.height);
-                    const expected = fresh.plotBoxes ? anchors[index] : { left, top, width: spec.width * factor, height: spec.height * factor };
-                    const name = `BESHStat_${intent.planIdentity}_${index + 1}`;
-                    trace(op, "plot.add.before");
-                    op.mutation = true;
-                    if (fresh.backing?.[index])
-                        return { native: createWorksheetNativeChart(sheet, spec, fresh.backing[index], name, expected), name, spec, expected };
-                    const image = sheet.shapes.addImage(png);
-                    image.name = name;
-                    image.altTextTitle = spec.caption;
-                    image.altTextDescription = spec.description;
-                    image.lockAspectRatio = false;
-                    Object.assign(image, expected);
-                    return { image, name, spec, expected };
-                });
-                await mutationSync(context, op, "mutation"); // Cancellation cannot abort native mutation.
-                const nativeCharts = artifacts.filter(artifact => artifact.native);
-                if (nativeCharts.length) {
-                    if (op.cancelled || op.timedOut || document() !== bound.pinned.document) fail("user.cancelled");
-                    nativeCharts.forEach(({ native }) => configureWorksheetNativeChart(sheet, native));
-                    await mutationSync(context, op, "native-charts");
+                const portable = plots.some(plot => plot.artifactScoped === true || plot.renderer != null);
+                if (portable) {
+                    sheet.load("id,name");
+                    await mutationSync(context, op, "chart-target");
+                    checkpoint(op, bound.pinned);
+                    if (sheet.name !== intent.worksheetName ||
+                        intent.destination === 0 && sheet.id !== intent.worksheetIdentity ||
+                        !boundedText(sheet.id, 1024)) fail("output.consent-stale");
+                    if (document()?.mode !== scope.Office?.DocumentMode?.ReadWrite) fail("output.target-unwritable");
+                    checkChartRoutes(sheet, plots);
+                    sheet.protection.load("protected");
+                    context.workbook.protection.load("protected");
+                    sheet.charts.load("items/left,items/top,items/width,items/height");
+                    sheet.shapes.load("items/left,items/top,items/width,items/height");
+                    const helperRanges = (fresh.backing ?? []).flatMap(item =>
+                        item?.bounds ? [inspectRange(sheet, item.bounds, true)] : []);
+                    await context.sync();
+                    checkpoint(op, bound.pinned);
+                    const drawings = worksheetDrawings(sheet);
+                    if (sheet.protection.protected !== false || context.workbook.protection.protected !== false ||
+                        anchors.some(anchor => overlapsAnyDrawing(anchor, drawings)) ||
+                        helperRanges.some(item => obstructed(item) || containsValues(item.range) || containsFormulas(item) ||
+                            overlapsAnyDrawing(plotBounds(item.range), drawings))) fail("output.consent-stale");
                 }
+                function loadTables() {
                 for (const w of written) { w.range.load("values,formulas,numberFormat"); w.presentation.forEach(loadPresentation);
                     w.formulaAreas = w.range.getSpecialCellsOrNullObject("Formulas"); }
                 sheet.load("id,name");
-                artifacts.forEach(({ image, native }) => {
-                    if (native) loadWorksheetNativeChart(native, plotProperties);
-                    else image.load(`${plotProperties},id,name,type,altTextTitle,altTextDescription`);
-                });
-                await mutationSync(context, op, "readback");
+                }
                 const verify = (category, test, detail = () => "") => {
                     trace(op, `verify.${category}.start`);
                     const matches = test(), reason = matches ? "" : detail();
                     trace(op, `verify.${category}`, matches ? "match" : `mismatch${reason ? ":" + reason : ""}`);
                     if (!matches) fail("output.mutation-uncertain");
                 };
+                function verifyTables() {
                 verify("worksheet", () => document() === bound.pinned.document && boundedText(sheet.id, 1024) && sheet.name === intent.worksheetName &&
                     (intent.destination === 1 || sheet.id === intent.worksheetIdentity));
                 const cells = written.flatMap(w => w.table.cells.map(c => ({ w, c, p: w.presentation[c.row * w.table.columnCount + c.column],
@@ -1182,9 +1389,10 @@ export function createProductionWriter(scope = globalThis, {
                 for (const category of ["font-name", "font-size", "alignment", "fill", "borders"])
                     verify(category, () => cells.every(({p, s}) => presentationMatches(p, s, category, scope.Office?.context?.platform === "OfficeOnline")));
                 op.confirmed = plan.tables.map(t => t.artifactId);
-                for (const { image, native, name, spec, expected } of artifacts) {
+                }
+                function verifyPlot({ image, native, name, spec, expected, ownership }) {
                     const drawing = native?.chart ?? image;
-                    verify("plot", () => boundedText(drawing.id, 1024) && drawing.name === name &&
+                    verify("plot", () => boundedText(drawing.id, 1024) && (!ownership || drawing.id === ownership.id) && drawing.name === name &&
                         Object.keys(expected).every(key => Number.isFinite(drawing[key]) && Math.abs(drawing[key] - expected[key]) <= 0.1));
                     if (native) {
                         const sameNumber = (actual, expected) => matchesNativeOutputValue(actual,
@@ -1194,13 +1402,124 @@ export function createProductionWriter(scope = globalThis, {
                         image.altTextTitle === spec.caption && image.altTextDescription === spec.description);
                     op.confirmed.push(spec.artifactId);
                 }
+                let disclosureSaved;
+                if (portable) {
+                    loadTables();
+                    await mutationSync(context, op, "table-readback");
+                    verifyTables();
+                    disclosureSaved = await publishDisclosure(context, op, bound, sheet, plan);
+                    checkpoint(op, bound.pinned);
+                }
+                const artifacts = [];
+                for (const [index, { spec, png }] of bound.renderedPlots.entries()) {
+                    const { left, top, width, height } = anchors[index];
+                    const factor = Math.min(width / spec.width, height / spec.height);
+                    const expected = fresh.plotBoxes ? anchors[index] : { left, top, width: spec.width * factor, height: spec.height * factor };
+                    const name = `BESHStat_${intent.planIdentity}_${index + 1}`;
+                    trace(op, "plot.add.before");
+                    op.mutation = true;
+                    const backing = fresh.backing?.[index];
+                    const ownership = portable ? {
+                        name, sheetId: sheet.id, sheetName: intent.worksheetName, backing, expected, image: Boolean(png), phase: "helper"
+                    } : null;
+                    let helper;
+                    if (ownership) {
+                        loadDrawingInventory(sheet);
+                        const data = backing?.bounds ? inspectRange(sheet, backing.bounds) : null;
+                        await context.sync();
+                        checkpoint(op, bound.pinned);
+                        if (data && (obstructed(data) || containsValues(data.range) || containsFormulas(data))) fail("output.consent-stale");
+                        ownership.before = drawingInventory(sheet);
+                        if (ownership.before.some(items => items.some(item => item[1] === name))) fail("output.consent-stale");
+                        owned.push(ownership);
+                        if (backing?.bounds) {
+                            helper = writeWorksheetChartBacking(sheet, backing, true);
+                            await mutationSync(context, op, "chart-helper");
+                            checkpoint(op, bound.pinned);
+                            checkChartRoutes(sheet, [spec]);
+                        }
+                        ownership.phase = "creation-queued";
+                    }
+                    let artifact;
+                    if (backing) {
+                        const native = createWorksheetNativeChart(sheet, spec, backing, name, expected, helper,
+                            chart => { if (ownership) chart.load("id,name," + plotProperties); });
+                        artifact = { native, name, spec, expected, ownership };
+                    } else {
+                        const image = sheet.shapes.addImage(png);
+                        if (ownership) image.load("id,name," + plotProperties);
+                        image.name = name;
+                        image.altTextTitle = spec.caption;
+                        image.altTextDescription = spec.description;
+                        image.lockAspectRatio = false;
+                        Object.assign(image, expected);
+                        artifact = { image, name, spec, expected, ownership };
+                    }
+                    if (!ownership) {
+                        artifacts.push(artifact);
+                        continue;
+                    }
+                    await mutationSync(context, op, "mutation");
+                    const drawing = artifact.native?.chart ?? artifact.image;
+                    ownership.id = drawing.id;
+                    ownership.phase = "created";
+                    if (drawing.name === name && matchingGeometry(drawing, expected)) ownership.geometry = plotBounds(drawing);
+                    checkpoint(op, bound.pinned);
+                    if (!boundedText(ownership.id, 1024) ||
+                        ownership.before[Number(ownership.image)].some(item => item[0] === ownership.id))
+                        fail("output.mutation-uncertain");
+                    if (artifact.native) {
+                        ownership.phase = "binding";
+                        configureWorksheetNativeChart(sheet, artifact.native);
+                        await mutationSync(context, op, "native-charts");
+                        checkpoint(op, bound.pinned);
+                        if (configureWorksheetChartLegend(artifact.native)) await mutationSync(context, op, "chart-legend");
+                    }
+                    checkpoint(op, bound.pinned);
+                    const readState = loadDrawingState(drawing, ownership.image);
+                    await context.sync();
+                    const snapshot = await readState(context);
+                    if (artifact.native ? ownsWorksheetNativeState(artifact.native, snapshot, intent.worksheetName)
+                        : snapshot[0] === "Image" && snapshot[1] === spec.caption && snapshot[2] === spec.description &&
+                            snapshot[3] === false && (snapshot[4] === 0 || snapshot[4] === undefined))
+                        ownership.observed = snapshot;
+                    checkpoint(op, bound.pinned);
+                    if (artifact.native) loadWorksheetNativeChart(artifact.native, plotProperties);
+                    else artifact.image.load(`${plotProperties},id,name,type,altTextTitle,altTextDescription`);
+                    await mutationSync(context, op, "readback");
+                    checkpoint(op, bound.pinned);
+                    verifyPlot(artifact);
+                    ownership.phase = "verified";
+                }
+                if (!portable) {
+                    await mutationSync(context, op, "mutation");
+                    const nativeCharts = artifacts.filter(artifact => artifact.native);
+                    if (nativeCharts.length) {
+                        if (op.cancelled || op.timedOut || document() !== bound.pinned.document) fail("user.cancelled");
+                        nativeCharts.forEach(({ native }) => configureWorksheetNativeChart(sheet, native));
+                        await mutationSync(context, op, "native-charts");
+                    }
+                    loadTables();
+                artifacts.forEach(({ image, native }) => {
+                    if (native) loadWorksheetNativeChart(native, plotProperties);
+                    else image.load(`${plotProperties},id,name,type,altTextTitle,altTextDescription`);
+                });
+                await mutationSync(context, op, "readback");
+                    verifyTables();
+                    artifacts.forEach(verifyPlot);
+                }
                 // A timed-out caller has already received uncertainty, even if later readback matches.
                 if (op.timedOut) fail("output.mutation-uncertain");
-                const disclosureSaved = await publishDisclosure(context, op, bound, sheet, plan);
+                if (!portable) disclosureSaved = await publishDisclosure(context, op, bound, sheet, plan);
                 op.completed = { ...outcome(0, "output.completed", true, op.confirmed, op.required, op.approved),
                     ...(disclosureSaved === undefined ? {} : { disclosureSaved }) };
                 return op.completed;
-            });
+                });
+            } catch (error) {
+                for (const plot of owned)
+                    if (plot.phase !== "verified") await reconcileOwnedPlot(op, bound, plot);
+                throw error;
+            }
             // A verified write consumes the destination observation. Keep the physical source
             // lease and its observers for a fresh inspection when no source event invalidated it.
             if (op.invalidated) await detach();
@@ -1217,7 +1536,7 @@ export function createProductionWriter(scope = globalThis, {
         pinRegressionSources: (sources, callback) => pinSources(sources, callback, true, true),
         readPairedSources: (sources, callback = null) => readPhysicalSources(sources, callback, "pair"),
         readAgreementSources: (sources, paired, callback = null) => readPhysicalSources(sources, callback, paired === true ? "agreement-pairs" : "icc"),
-        checkSource, resolveNewWorksheetName, prepareOutput, execute,
+        checkSource, probeCharts, resolveNewWorksheetName, prepareOutput, execute,
         beginOutputPlan, appendOutputPlan, finishOutputPlan, abortOutputPlan,
         resolveReference: (reference, handle) => guarded(() => ranges.resolve(reference, handle), false, true),
         captureSelection: single => guarded(() => ranges.selection(single), false, true),

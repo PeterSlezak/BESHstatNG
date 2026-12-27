@@ -471,7 +471,7 @@
                     <summary>@plot.Caption: @Text[availability]</summary>
                     <p>@description</p>
                     @if (chart is not null)
-                    { <img src="@chart.ImageSource" alt="@(s.IsRegressionModel || s.IsSurvivalInput ? chart.Description : chart.Caption)" style="max-width: 100%; height: auto;" /> }
+                    { <img src="@chart.ImageSource" alt="@(s.IsRegressionModel || s.IsSurvivalInput || s.HasPortableChart ? chart.Description : chart.Caption)" style="max-width: 100%; height: auto;" /> }
                     else if (s.IsSurvivalInput)
                     { <p>@Text["SurvivalPlotUnavailable"]</p> }
                     else if (s.UsesTypedInputPresentation && plot.Data is { Available: true })
@@ -506,6 +506,7 @@
             <button type="button" disabled="@(!HostAvailable || !s.CanInspect)" @onclick="s.InspectAsync">@Text["InspectBlockedOutput"]</button>
             <p id="write-guidance" class="option-hint">@Text["WriteResultsHint"]</p>
             @if (s.Geometry is not null) { <p>@s.Geometry</p> }
+            @if (s.ChartNotice is { } chartNotice) { <p id="chart-output-notice" role="status" style="white-space: pre-line">@chartNotice</p> }
             @if (s.OutputTruncationNotice is { } outputTruncated) { <p id="output-truncated" class="option-error" role="alert">@outputTruncated</p> }
             @if (s.Inspection is { } inspection)
             {

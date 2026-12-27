@@ -11,6 +11,43 @@ The distributed BESHStatNG add-in runs in desktop Excel for Windows. The Office 
 | Excel desktop for Windows | The **BESH Stat NG** ribbon, worksheet functions and editable charts where offered. Install the package that matches the bitness of Excel. |
 | Office development task pane | Select an analysis listed in **Analyse**, validate a worksheet range, edit the available options, and inspect results before writing them. Destination and chart choices vary by method. The signed Windows installer is for desktop Excel on Windows. |
 
+### Worksheet charts
+
+The Office development add-in can publish editable
+[Passing–Bablok](methods/passing-bablok-regression.md) and
+[Kaplan–Meier](methods/kaplan-meier-plot.md) charts when the workbook and
+Excel APIs support the chart. The pane preview uses SVG. **Allow a static
+worksheet image** lets Excel insert a PNG when an editable chart is
+unavailable. A PNG supports moving and resizing. To change series values or
+formatting, use the editable Excel chart.
+
+A report can contain editable, static and omitted charts alongside its result
+tables. Review each chart’s status and the proposed worksheet ranges before
+you confirm. Result tables use the Output allowance first. Every position in
+each additional chart data range counts toward the same allowance, including
+headings, source-row labels and padding. Keep linked cells with their charts.
+For a destination or limit change, write the retained result again.
+
+### Interrupted worksheet writes
+
+Wait for the write to finish, then inspect the destination for tables, charts
+and their linked data. A drawing that remains may still depend on the nearby
+chart data cells. Keep those cells with the drawing. To remove an unwanted
+result, check the chart’s series sources before removing its data. Close and
+reopen the task pane before starting another write.
+
+### Grafy a prerušený zápis v Office
+
+Pred potvrdením skontrolujte stav každého grafu aj rozsahy na hárku. Jeden
+výsledok môže obsahovať upraviteľné grafy, statické obrázky aj tabuľky bez
+grafu. Statický obrázok sa vloží len s vaším súhlasom. Tabuľky majú prednosť
+pri čerpaní limitu výstupu. Započítavajú sa všetky pomocné bunky grafov vrátane
+hlavičiek, označení zdrojových riadkov a prázdnych buniek.
+
+Pri prerušení počkajte na dokončenie operácie a skontrolujte cieľový hárok.
+Zachovajte údaje prepojené s grafmi, ktoré na hárku zostali. Pred ďalším
+zápisom zatvorte a znovu otvorte pracovnú tablu.
+
 ### Survival and competing risks
 
 | Analysis | What to expect |
@@ -33,8 +70,6 @@ The distributed BESHStatNG add-in runs in desktop Excel for Windows. The Office 
 - **Unavailable limits.** A blank statistic, p-value or interval endpoint indicates an unavailable calculation when the report gives an availability reason. For example, the fitted-normal Anderson–Darling approximation can display **Beyond the approximate 0.005 critical value** without a numeric p-value. Read the note and report any available quantity with its limitations.
 
 See [reading reports and charts](implementation-notes.md#chart-descriptions-and-host-limits) for chart descriptions and export behavior.
-
-Internal chart descriptions can carry prepared Passing–Bablok and Kaplan–Meier coordinates for development and verification. For charts you can create or export in Excel today, use the method guide and the host options shown there.
 
 <a id="output-and-native-observations"></a>
 

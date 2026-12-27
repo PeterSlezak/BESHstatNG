@@ -13,7 +13,14 @@ public enum ChartPlacement { Auto, Right, Below }
 public sealed record WorksheetPlot(string ArtifactId, string Caption, string Description, string Svg,
     double Width, double Height, OutputRectangle Bounds)
 {
+    public bool ArtifactScoped { get; init; }
+    public bool AllowStaticImage { get; init; }
+    public bool LegacyImageOnly { get; init; }
     public ChartPlacement? Placement { get; init; }
+    public string? Renderer { get; init; }
+    public OfficeChartProbe? ChartProbe { get; init; }
+    public long? HelperAllowance { get; init; }
+    public string? ProvenanceTitle { get; init; }
     public NativeWorksheetScatter? Scatter { get; init; }
 }
 
@@ -21,12 +28,23 @@ public sealed record NativeWorksheetScatter(string XTitle, string YTitle, double
     double YMinimum, double YMaximum, IReadOnlyList<NativeWorksheetSeries> Series)
 {
     public bool HideY { get; init; }
+    public bool? DisplayTitle { get; init; }
+    public bool? ShowLegend { get; init; }
+    public int? HelperPositions { get; init; }
     public double? XMajor { get; init; }
     public double? YMajor { get; init; }
 }
 
 public sealed record NativeWorksheetSeries(string Name, double[] X, double[] Y, string Color,
-    bool Connect, bool Markers, bool Dashed);
+    bool Connect, bool Markers, bool Dashed)
+{
+    public bool? Legend { get; init; }
+    public bool Plus { get; init; }
+    public double? Weight { get; init; }
+    public ChartSeriesRole? Role { get; init; }
+    public string? SeriesId { get; init; }
+    public string[]? Provenance { get; init; }
+}
 
 internal sealed record BlockedPlotPreview(string ArtifactId, string Caption, string Description, string Svg,
     double Width, double Height)

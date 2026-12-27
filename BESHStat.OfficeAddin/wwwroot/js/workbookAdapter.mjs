@@ -312,6 +312,7 @@ export function createWorkbookTransport(scope = globalThis, { now = () => perfor
     }
     async function dispose() { disposed = true; if (active) cancel(active.id); readiness.dispose(); await worksheets.dispose(); await writer?.dispose?.(); }
     return Object.freeze({ beginRead, readNext, finishRead, cancel, write, dispose,
+        probeCharts: (id, destination, sheetId) => pilot("probeCharts", id, destination, sheetId),
         getWorksheets: (owner, callback) => worksheetCall('catalog',owner,callback),
         getWorksheetBounds: (owner, identity, id) => worksheetCall('bounds',owner,identity,id),
         stopWorksheetDiscovery: owner => worksheets.stop(owner),

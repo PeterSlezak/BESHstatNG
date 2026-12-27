@@ -103,6 +103,45 @@ public sealed class SurvivalEditorTests
     }
 
     [TestMethod]
+    public async Task PortableWriterRetainsTypedCurveAndGroupLegend()
+    {
+        var sources = new[] {
+            Column(8, 2, "Time", 0, 0, 0, 4, 5, 6, 0, 1, 4, 5, 6),
+            Column(8, 4, "Status", 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1),
+            Column(8, 6, "Group", "\u017d", "\u017d", "\u017d", "\u017d", "\u017d", "\u017d", "A", "A", "A", "A", "A")
+        };
+        var descriptor = AnalysisCatalog.GetById(AnalysisIds.KaplanMeier);
+        using var draft = (SurvivalOptionDraft)new AnalysisEditorRegistry().Create(descriptor)!.Draft;
+        draft.PlotConfidenceIntervals = true;
+        draft.ShowLegend = true;
+        draft.DisplayTitle = false;
+        var workbook = new AnalysisPilotTests.Workbook(sources[0]);
+        var host = new PortableChartTests.ChartHost(new("workbook.ok", "OfficeOnline", true, true, true))
+        {
+            AgreementRead = SourceHost(sources).AgreementRead
+        };
+        await using var state = new AnalysisPilotState(descriptor, draft, workbook, host);
+        state.SurvivalTimeReference.Edit("Input!B8:B19");
+        state.SurvivalStatusReference.Edit("Input!D8:D19");
+        state.SurvivalGroupReference.Edit("Input!F8:F19");
+        await state.RunAsync();
+        Assert.AreEqual("analysis.completed", state.Code);
+        var document = ChartDocumentProjection.Capture("office-kaplan-meier", state.Plots);
+        Assert.AreEqual(143, document.Charts[0].Series.Sum(series => series.Points.Count));
+        PortableChartTests.Capture("office-kaplan-meier", document);
+        await state.WriteResultsAsync();
+        Assert.AreEqual(0, workbook.Writes);
+        var chart = host.Plots.Single();
+        Assert.AreEqual("office.xy", chart.Renderer);
+        Assert.AreEqual(false, chart.Scatter!.DisplayTitle);
+        Assert.AreEqual(true, chart.Scatter.ShowLegend);
+        Assert.AreEqual(5, chart.Scatter.Series.Where(series => series.Plus).Sum(series => series.X.Length));
+        await state.WriteAsync();
+        Assert.AreEqual(1, workbook.Writes);
+        Assert.AreEqual(1, host.AgreementReads);
+    }
+
+    [TestMethod]
     public async Task StatusIsRejectedAtTheOriginalColumnEvenWhenOmissionsAreEnabled()
     {
         var sources = new[] { Column(15, 2, "Time", 0, 4), Column(15, 5, "Status", .5, 0) };

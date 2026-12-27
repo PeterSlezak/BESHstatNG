@@ -167,6 +167,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public IReadOnlyList<OutputPlotArtifact> Plots => document?.Artifacts.OfType<OutputPlotArtifact>().ToArray() ?? [];
     internal BlockedPlotPreview? CoxCurvePreview { get; private set; }
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<OutputPlotArtifact, SurvivalPresentation> survivalPreviews = new();
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<OutputPlotArtifact, PortablePreview> portablePreviews = new();
+    private sealed record PortablePreview(BlockedPlotPreview? Preview);
     private sealed record SurvivalPresentation(KaplanMeierPlotArtifactData? Curve, BlockedPlotPreview? Preview);
     private SurvivalPresentation PresentSurvival(OutputPlotArtifact plot) => survivalPreviews.GetValue(plot, artifact =>
     {
@@ -174,7 +176,9 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         return new(curve, curve is null ? null : SurvivalWorksheetPlots.Preview(artifact, curve, strings));
     });
     internal KaplanMeierPlotArtifactData? SurvivalCurve(OutputPlotArtifact plot) => IsSurvivalInput ? PresentSurvival(plot).Curve : null;
-    internal BlockedPlotPreview? PreviewPlot(OutputPlotArtifact plot) => IsCategoricalInput ? CategoricalWorksheetPlots.Preview(plot)
+    internal BlockedPlotPreview? PreviewPlot(OutputPlotArtifact plot) => host is IOfficeChartHost && PortableWorksheetCharts.Supports(plot)
+        ? portablePreviews.GetValue(plot, artifact => new(PortableWorksheetCharts.Preview(artifact, strings))).Preview
+        : IsCategoricalInput ? CategoricalWorksheetPlots.Preview(plot)
         : (IsAgreementPair || IsTheilSen) ? AgreementWorksheetPlots.Preview(plot)
         : IsBlockedInput ? BlockedWorksheetPlots.Preview(plot)
         : IsRegressionModel ? AgreementWorksheetPlots.Preview(plot)
@@ -338,6 +342,10 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public string StartCell { get; private set; } = "J1";
     public string NewSheetName { get; private set; } = "BESHStat results";
     public ChartPlacement ChartPlacement { get; private set; }
+    public bool AllowChartImage { get; private set; }
+    public bool HasPortableChart => host is IOfficeChartHost && Plots.Any(PortableWorksheetCharts.Supports);
+    public string? ChartNotice { get; private set; }
+    internal string? ChartDiagnostic { get; private set; }
     private string newSheetCell = "A1";
     public string? Geometry { get; private set; }
     public string? OutputTruncationNotice { get; private set; }
@@ -555,14 +563,14 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         pendingInputConsent = acceptedInputConsent = null;
         QueueRetirement(outputOnly: lmmComparator is not null); Changed?.Invoke();
     }
-    private void ClearOutput() { plan = null; intent = null; Inspection = null; awaitingEmptyConfirmation = false; OccupiedCells = []; Geometry = null; OutputTruncationNotice = null; SheetNameNotice = null; ResolvedWorksheetName = null; }
+    private void ClearOutput() { plan = null; intent = null; Inspection = null; awaitingEmptyConfirmation = false; OccupiedCells = []; Geometry = null; OutputTruncationNotice = null; ChartNotice = null; ChartDiagnostic = null; SheetNameNotice = null; ResolvedWorksheetName = null; }
     public void Reset()
     {
         if (Busy || disposed) return;
         Invalidate(); foreach (var reference in References) reference.Reset();
         Orientation = SpreadsheetGroupedOrientation.GroupsInColumns; Header = draft.ResetInputHeader;
         Destination = SpreadsheetOutputDestination.CurrentWorksheet; StartCell = "J1"; NewSheetName = "BESHStat results";
-        newSheetCell = "A1"; ChartPlacement = default; outputCellEdited = false;
+        newSheetCell = "A1"; ChartPlacement = default; AllowChartImage = false; outputCellEdited = false;
         if (IsSurvivalInput || IsCox || IsMmrm || IsLmm || IsCompetingRisk) { Destination = SpreadsheetOutputDestination.NewWorksheet; StartCell = newSheetCell; }
         if (IsScalarInput) OutputReference.SetDefault(StartCell);
         draft.Reset(); Code = RequiresRecovery ? "output.mutation-uncertain" : "input.not-acquired";
@@ -593,6 +601,13 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         }
         SetDestination(destination, cell, NewSheetName);
     }
+    public void SetAllowChartImage(bool allow)
+    {
+        if (disposed || AllowChartImage == allow) return;
+        AllowChartImage = allow;
+        DestinationEdited();
+    }
+
     public void SetChartPlacement(ChartPlacement placement)
     {
         if (disposed || !Enum.IsDefined(placement) || ChartPlacement == placement) return;
@@ -2273,7 +2288,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             decision.EnsureSupported();
             var outputPreferences = preferenceSession?.Effective ?? preferences;
             var wire = OutputPlanPresentation.Prepare(document, decision.ToTarget(), runAlpha, outputPreferences, runPortableErrors, out var prefix);
-            IReadOnlyList<WorksheetPlot> plots = IsCategoricalInput ? CategoricalWorksheetPlots.Place(Plots, wire)
+            var portable = HasPortableChart;
+            IReadOnlyList<WorksheetPlot> plots = portable ? [] : IsCategoricalInput ? CategoricalWorksheetPlots.Place(Plots, wire)
                 : (IsAgreementPair || IsTheilSen) ? AgreementWorksheetPlots.Place(Plots, wire)
                 : IsBlockedInput ? BlockedWorksheetPlots.Place(Plots, wire)
                 : CoxCurvePreview is { } coxCurve && host is IPilotPlotHost ? BlockedWorksheetPlots.PlacePreviews([coxCurve], wire, 1)
@@ -2281,27 +2297,87 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                     Plots.Select(AgreementWorksheetPlots.Preview).OfType<BlockedPlotPreview>().ToArray(), wire, 3)
                 : IsSurvivalInput ? BlockedWorksheetPlots.PlacePreviews(Plots.Select(PreviewPlot).OfType<BlockedPlotPreview>().ToArray(), wire, 1)
                 : SupplementaryWorksheetPlots.Place(Plots, wire, PreparedHistogram);
-            plots = plots.Select(plot => plot with { Placement = ChartPlacement }).ToArray();
+            var chartAllowance = WorksheetCellPolicy.Office(outputPreferences).Output.Remaining - prefix.Retained;
+            plots = plots.Select(plot => plot with { Placement = ChartPlacement, HelperAllowance = chartAllowance }).ToArray();
             if (prefix.FirstOmittedTable is not null) plots = [];
-            var regions = wire.Tables.Select(t => new WriteRegion(t.ArtifactId, t.Bounds))
-                .Concat(plots.Select(plot => new WriteRegion(plot.ArtifactId, plot.Bounds)));
-            var writeIntent = new WriteIntent(Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N"), decision.ToTarget(),
-                regions, guards: plots.Select(plot => plot.Bounds), workbookIdentity: session,
+            var planId = Guid.NewGuid().ToString("N");
+            OfficeChartProbe? probe = null;
+            PortableWorksheetCharts.Plan? chartPlan = null;
+            if (portable && host is IOfficeChartHost chartHost)
+            {
+                if (prefix.FirstOmittedTable is null)
+                    probe = await chartHost.ProbeChartsAsync(sourceToken!, Destination, targetId, token);
+                if (!Accept(version, token)) return;
+            }
+            void ShowChartPlan(IReadOnlyDictionary<string, string>? actualRoutes)
+            {
+                if (chartPlan is not { } selected) return;
+                var notices = selected.Outcomes.Select(item =>
+                {
+                    var key = actualRoutes?.GetValueOrDefault(item.ArtifactId) switch
+                    {
+                        PortableWorksheetCharts.NativeId => "PortableChartEditable",
+                        PortableWorksheetCharts.ImageId => "PortableChartImage",
+                        _ => item.MessageKey
+                    };
+                    if (key is null) return null;
+                    var message = strings?[key] ?? key;
+                    return selected.Outcomes.Count == 1 ? message : $"{item.Caption} \u2014 {message}";
+                }).OfType<string>();
+                var notice = string.Join("\n", notices);
+                ChartNotice = notice.Length == 0 ? null : notice;
+                ChartDiagnostic = selected.Diagnostic;
+            }
+            WriteIntent MakeIntent(IReadOnlyList<WorksheetPlot> selectedPlots) => new(planId, Guid.NewGuid().ToString("N"), decision.ToTarget(),
+                wire.Tables.Select(t => new WriteRegion(t.ArtifactId, t.Bounds))
+                    .Concat(selectedPlots.Select(plot => new WriteRegion(plot.ArtifactId, plot.Bounds))),
+                guards: selectedPlots.Select(plot => plot.Bounds), workbookIdentity: session,
                 worksheetIdentity: Destination == SpreadsheetOutputDestination.CurrentWorksheet ? targetId : null);
-            if (plots.Count > 0 && host is not IPilotPlotHost) { Code = "office.unsupported-api"; return; }
             if (prefix.FirstOmittedTable is { } omitted)
                 OutputTruncationNotice = strings?.Format("OutputTruncated", prefix.Retained, prefix.Requested,
                     prefix.Requested - prefix.Retained, omitted, prefix.FirstOmittedRow, prefix.FirstOmittedColumn)
                     ?? $"Output truncated. This extract contains {prefix.Retained} of {prefix.Requested} cells. First omitted in {omitted}, row {prefix.FirstOmittedRow}, column {prefix.FirstOmittedColumn}.";
             var disclosure = string.Join("\n", new[] { InputTruncationNotice, OutputTruncationNotice }
                 .Where(notice => !string.IsNullOrWhiteSpace(notice)));
-            var observation = disclosure.Length > 0 && host is IPilotDisclosureHost durable
-                ? await durable.PrepareOutputWithDisclosureAsync(wire, writeIntent, sourceToken!, plots, disclosure, token)
-                : plots.Count == 0 ? await host.PrepareOutputAsync(wire, writeIntent, sourceToken!, token)
-                : await ((IPilotPlotHost)host).PreparePlotOutputAsync(wire, writeIntent, sourceToken!, plots, token);
-            if (!Accept(version, token)) return;
+            if ((portable || plots.Count > 0) && host is not IPilotPlotHost) { Code = "office.unsupported-api"; return; }
+            Task<PilotReply?> Inspect(IReadOnlyList<WorksheetPlot> selectedPlots, WriteIntent selectedIntent) =>
+                disclosure.Length > 0 && host is IPilotDisclosureHost durable
+                ? durable.PrepareOutputWithDisclosureAsync(wire, selectedIntent, sourceToken!, selectedPlots, disclosure, token)
+                : selectedPlots.Count == 0 ? host.PrepareOutputAsync(wire, selectedIntent, sourceToken!, token)
+                : ((IPilotPlotHost)host).PreparePlotOutputAsync(wire, selectedIntent, sourceToken!, selectedPlots, token);
+
+            PilotReply? observation;
+            WriteIntent writeIntent;
+            if (portable)
+            {
+                var inspected = await PortableWorksheetCharts.InspectAsync(exclusions =>
+                    PortableWorksheetCharts.Prepare(prefix, decision, wire, planId, probe,
+                        chartAllowance, AllowChartImage, strings, ChartPlacement, token, exclusions, PreviewPlot),
+                    MakeIntent, Inspect, token);
+                if (!Accept(version, token)) return;
+                chartPlan = inspected.Charts;
+                plots = chartPlan.Plots;
+                ShowChartPlan(null);
+                (writeIntent, observation) = (inspected.Intent, inspected.Observation);
+            }
+            else
+            {
+                writeIntent = MakeIntent(plots);
+                observation = await Inspect(plots, writeIntent);
+                if (!Accept(version, token)) return;
+            }
             Code = Safe(observation?.Code);
             if (observation?.Code != "workbook.ok" || observation.State is not (OutputOccupancy.Empty or OutputOccupancy.Occupied)) return;
+            if (portable && observation.ChartRoutes is { } chartRoutes)
+            {
+                if (chartRoutes.Count != plots.Count || plots.Any(plot =>
+                        !chartRoutes.TryGetValue(plot.ArtifactId, out var route) ||
+                        route is not (PortableWorksheetCharts.NativeId or PortableWorksheetCharts.ImageId) ||
+                        (plot.Renderer is not null && route != plot.Renderer) ||
+                        (route == PortableWorksheetCharts.ImageId && !AllowChartImage)))
+                { Code = "host.invalid-response"; return; }
+                ShowChartPlan(chartRoutes);
+            }
             if (observation.Facts?.Verified(Destination) != true) { Code = "output.occupancy-unverified"; return; }
             TargetPlanner.Create(target, capabilities, observation.Facts.ToCommon()).EnsureSupported();
             var inspection = new WriteInspection(writeIntent, observation.State, observation.ObservationIdentity!, observation.OccupiedRegionIds,
@@ -2416,6 +2492,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             ? boundIntent.WorksheetName : null;
         var notice = SheetNameNotice is { } n ? n with { Created = written.State == OutputWriteState.Completed } : null;
         var resolvedName = ResolvedWorksheetName;
+        var chartNotice = ChartNotice;
         var extractNotice = OutputTruncationNotice;
         var inputNotice = InputTruncationNotice;
         if (written.State == OutputWriteState.Completed && host is IPilotDisclosureHost disclosureHost &&
@@ -2440,6 +2517,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             Code = written.Code;
         }
         ClearOutput(); SheetNameNotice = notice; ResolvedWorksheetName = resolvedName;
+        ChartNotice = written.State == OutputWriteState.Completed ? chartNotice : null;
         OutputTruncationNotice = extractNotice; InputTruncationNotice = inputNotice;
     }
 
