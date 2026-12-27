@@ -1234,11 +1234,11 @@
   <data name="CompetingRiskComparison" xml:space="preserve"><value>Comparison group for Gray’s test and observed CIF</value></data>
   <data name="CompetingRiskCoefficientAlpha" xml:space="preserve"><value>Coefficient interval alpha (confidence level = 1 − alpha)</value></data>
   <data name="CompetingRiskCoefficientAlphaError" xml:space="preserve"><value>Enter an alpha strictly between 0 and 1 using a decimal point.</value></data>
-  <data name="CompetingRiskFineGrayAvailability" xml:space="preserve"><value>Coefficient intervals use the estimated-censoring sandwich when available. Baseline and prediction uncertainty are unavailable. Native CIF charts require the Windows Excel-DNA add-in.</value></data>
-  <data name="CompetingRiskAjAvailability" xml:space="preserve"><value>CIF estimates are point estimates. Gray’s test uses Group ID. Native CIF charts require the Windows Excel-DNA add-in.</value></data>
+  <data name="CompetingRiskFineGrayAvailability" xml:space="preserve"><value>Coefficient intervals use the estimated-censoring sandwich when available. Baseline and prediction uncertainty are unavailable.</value></data>
+  <data name="CompetingRiskAjAvailability" xml:space="preserve"><value>CIF estimates are point estimates. Gray’s test uses Group ID.</value></data>
   <data name="CompetingRiskProfileOptions" xml:space="preserve"><value>Prediction profiles</value></data>
   <data name="CompetingRiskProfiles" xml:space="preserve"><value>Profile range with text IDs in the first column</value></data>
-  <data name="CompetingRiskHorizons" xml:space="preserve"><value>Horizons separated by spaces (blank = target times)</value></data>
+  <data name="CompetingRiskHorizons" xml:space="preserve"><value>Reporting horizons separated by spaces (blank = target times)</value></data>
   <data name="CompetingRiskTrainingHint" xml:space="preserve"><value>Choose one rectangular range with all roles. Validate to load its columns.</value></data>
   <data name="CellLimits" xml:space="preserve"><value>Cell limits</value></data>
   <data name="InputCellLimit" xml:space="preserve"><value>Input — maximum cells to read</value></data>
@@ -1309,7 +1309,7 @@
   <data name="DistributionCategoricalTitle" xml:space="preserve"><value>Categorical histogram</value></data>
   <data name="DistributionImageNeededForFill" xml:space="preserve"><value>The prepared fill requires a static worksheet image. Allow images to insert the plot or continue with tables.</value></data>
   <data name="DistributionImageNeededForBins" xml:space="preserve"><value>The prepared intervals or overlays require a static worksheet image. Allow images to insert the plot or continue with tables.</value></data>
-  <data name="distribution.explicit-headers" xml:space="preserve"><value>Choose Required if the first cell is a header, or No headers if it is an observation.</value></data>
+  <data name="distribution.explicit-headers" xml:space="preserve"><value>Choose Required if the first cell is a header, or None if it is an observation.</value></data>
   <data name="distribution.no-labels" xml:space="preserve"><value>No category labels were admitted. Select at least one nonblank observation after any header.</value></data>
   <data name="distribution.frequency-column" xml:space="preserve"><value>Select a single column of category labels.</value></data>
   <data name="distribution.violin-capacity" xml:space="preserve"><value>The violin exceeds the drawing capacity. Use fewer groups or grid points, or turn off observations. Tables remain available.</value></data>
@@ -1330,4 +1330,50 @@
   <data name="DistributionComparativeDescription" xml:space="preserve"><value>Within-group percentages over common bins. Opposite signs place groups on either side of zero.</value></data>
   <data name="DistributionStackedDescription" xml:space="preserve"><value>Pooled density contributions in common bins.</value></data>
   <data name="DistributionCategoricalDescription" xml:space="preserve"><value>Group distributions in common bins.</value></data>
+  <data name="DistributionCdfMenu" xml:space="preserve"><value>Cumulative Distribution Function Plot</value></data>
+  <data name="DistributionRocMenu" xml:space="preserve"><value>ROC Curve</value></data>
+  <data name="DistributionNormalMenu" xml:space="preserve"><value>Normal Plot</value></data>
+  <data name="KaplanMeierCurveDescription" xml:space="preserve"><value>Kaplan–Meier step curves through observed follow-up. Plus signs indicate censoring. Dashed lines show pointwise limits when selected and available.</value></data>
+  <data name="CoxBaselineCurveDescription" xml:space="preserve"><value>Baseline survival for the fitted zero-covariate profile. Steps end at the last observed follow-up in each stratum.</value></data>
+  <data name="CoxProfileCurveDescription" xml:space="preserve"><value>Solid lines show fitted baseline survival. Dashed lines show adjusted survival for the selected profiles. Each curve ends at its stratum’s last observed follow-up.</value></data>
+  <data name="CompetingRiskCharts" xml:space="preserve"><value>Cumulative incidence charts</value></data>
+  <data name="CompetingRiskObservedCif" xml:space="preserve"><value>Observed CIF by group</value></data>
+  <data name="CompetingRiskPredictedCif" xml:space="preserve"><value>Fine–Gray predicted CIF by profile</value></data>
+  <data name="CompetingRiskCifAxis" xml:space="preserve"><value>Cumulative incidence probability</value></data>
+  <data name="CompetingRiskObservedCifDescription" xml:space="preserve"><value>Observed Aalen–Johansen step curves by group and cause, through each group’s observed follow-up.</value></data>
+  <data name="CompetingRiskPredictedCifDescription" xml:space="preserve"><value>Fine–Gray model predictions for the selected cause and profiles through observed follow-up.</value></data>
+  <data name="CompetingRiskPooledCif" xml:space="preserve"><value>Pooled</value></data>
+  <data name="SurvivalUnit_input units" xml:space="preserve"><value>input units</value></data>
+  <data name="PortableCurveTransportLimit" xml:space="preserve"><value>The complete curve exceeds chart transport capacity. The tables remain available.</value></data>
+  <data name="PortableCurveDrawingLimit" xml:space="preserve"><value>The complete curve exceeds the drawing capacity. The tables remain available.</value></data>
+  <data name="PortableCurveScientificUnavailable" xml:space="preserve"><value>The analysis could not prepare a complete curve. See the retained results.</value></data>
+  <data name="RocReportTitle" xml:space="preserve"><value>Receiver Operating Characteristic (ROC) Curve</value></data>
+  <data name="RocReportPositive" xml:space="preserve"><value>Positive class</value></data>
+  <data name="RocReportNegative" xml:space="preserve"><value>Negative class</value></data>
+  <data name="RocReportPositiveSource" xml:space="preserve"><value>Positive source</value></data>
+  <data name="RocReportNegativeSource" xml:space="preserve"><value>Negative source</value></data>
+  <data name="RocReportDirection" xml:space="preserve"><value>Score direction</value></data>
+  <data name="RocReportRule" xml:space="preserve"><value>Decision rule</value></data>
+  <data name="RocReportHigher" xml:space="preserve"><value>Higher scores</value></data>
+  <data name="RocReportLower" xml:space="preserve"><value>Lower scores</value></data>
+  <data name="RocReportHigherRule" xml:space="preserve"><value>score ≥ c → positive; score &lt; c → negative</value></data>
+  <data name="RocReportLowerRule" xml:space="preserve"><value>score ≤ c → positive; score &gt; c → negative</value></data>
+  <data name="RocReportCutoff" xml:space="preserve"><value>Cutoff (original score units)</value></data>
+  <data name="RocReportSensitivity" xml:space="preserve"><value>Sensitivity</value></data>
+  <data name="RocReportSpecificity" xml:space="preserve"><value>Specificity</value></data>
+  <data name="RocReportAuc" xml:space="preserve"><value>Wilcoxon AUC</value></data>
+  <data name="RocReportDeLongSe" xml:space="preserve"><value>DeLong Standard error</value></data>
+  <data name="RocReportHanleySe" xml:space="preserve"><value>Hanley–McNeil Standard error</value></data>
+  <data name="RocReportPValue" xml:space="preserve"><value>Two-sided p-value (AUC different from 0.5)</value></data>
+  <data name="RocReportConfidenceInterval" xml:space="preserve"><value>Confidence interval</value></data>
+  <data name="RocReportUnavailable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="RocReportSelectedColumn" xml:space="preserve"><value>Selected column </value></data>
+  <data name="RocReportSelectedRow" xml:space="preserve"><value>Selected row </value></data>
+  <data name="RocReportTextId" xml:space="preserve"><value>Text ID: </value></data>
+  <data name="RocReportNumericId" xml:space="preserve"><value>Numeric ID: </value></data>
+  <data name="RocReportBooleanId" xml:space="preserve"><value>Boolean ID: </value></data>
+  <data name="RocReportSelectedGroup" xml:space="preserve"><value>Admitted group </value></data>
+  <data name="RocReportReselect" xml:space="preserve"><value>Choose the positive class again for the current input before running ROC.</value></data>
+  <data name="RocReportChartDescription" xml:space="preserve"><value>Positive class: {0} ({1}). Negative class: {2} ({3}). At cutoff c, {4}. The straight diagonal represents chance.</value></data>
+  <data name="CdfPercentileLabelCapacity" xml:space="preserve"><value>The percentile labels do not fit at this chart size. The percentile table remains available. Enlarge the chart, choose separate charts, or request fewer percentiles.</value></data>
 </root>

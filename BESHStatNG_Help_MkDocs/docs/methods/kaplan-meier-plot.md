@@ -33,6 +33,30 @@ For a short check, use time, status and group columns. Enter (0, 0), (0, 1),
 The Ž curve drops to 2/3 at zero and the time-zero censor sits at that
 post-event value. Hiding the title keeps both group legend entries visible.
 
+### Worked single-group curve
+
+Paste these two columns, select headers and assign the **Time** and **Status**
+roles. Leave group empty. The detailed table is optional.
+
+```text
+Time	Status
+1	1
+1	0
+3	1
+3	1
+5	0
+```
+
+Just before time 1 all five participants are at risk. The event reduces survival
+to 4/5 and the censor mark appears at `(1, 4/5)`. Three participants are at risk
+immediately before time 3. Two fail at that time, taking survival to
+`(4/5) × (1 − 2/3) = 4/15`. The curve stays at 4/15 until time 5, where the
+last participant is censored at `(5, 4/15)`. The points of each drop have the
+same time coordinate. With **Plot confidence intervals** enabled, the available
+pointwise log-log limits follow Greenwood uncertainty and the selected alpha.
+Where the transformation is undefined, including survival 0 or 1, the affected
+limit is absent and the survival curve remains visible.
+
 See [worksheet chart availability and recovery](../implementation-status.md#interrupted-worksheet-writes)
 for interrupted writes. The screenshots below show the Windows Excel-DNA dialog.
 

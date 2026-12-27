@@ -25,6 +25,8 @@ export function validNativeScatter(scatter) {
     if (scatter == null) return true;
     return (scatter.columns == null || typeof scatter.columns === "object" && validColumns(scatter)) && chartText(scatter.xTitle, 256) && chartText(scatter.yTitle, 256) &&
         finiteAxis(scatter.xMinimum, scatter.xMaximum) && finiteAxis(scatter.yMinimum, scatter.yMaximum) &&
+        (scatter.horizontalGridlines == null && scatter.verticalGridlines == null ||
+            !scatter.columns && typeof scatter.horizontalGridlines === "boolean" && typeof scatter.verticalGridlines === "boolean") &&
         Array.isArray(scatter.series) && scatter.series.length > 0 && scatter.series.length <= 24 &&
         scatter.series.reduce((count, series) => count + (series?.x?.length ?? 0), 0) <= 5000 &&
         scatter.series.every(series => series && chartText(series.name, 255) && /^#[0-9A-F]{6}$/i.test(series.color) &&
@@ -215,10 +217,10 @@ export function configureWorksheetNativeChart(sheet, artifact) {
         return { native, spec: series, xRange: x, yRange: y };
     });
     artifact.axes = [
-        { native: chart.axes.categoryAxis, title: scatter.xTitle, minimum: scatter.xMinimum, maximum: scatter.xMaximum, major: scatter.xMajor },
-        { native: chart.axes.valueAxis, title: scatter.yTitle, minimum: scatter.yMinimum, maximum: scatter.yMaximum, major: scatter.yMajor }
+        { native: chart.axes.categoryAxis, title: scatter.xTitle, minimum: scatter.xMinimum, maximum: scatter.xMaximum, major: scatter.xMajor, grid: scatter.verticalGridlines },
+        { native: chart.axes.valueAxis, title: scatter.yTitle, minimum: scatter.yMinimum, maximum: scatter.yMaximum, major: scatter.yMajor, grid: scatter.horizontalGridlines }
     ];
-    for (const [index, { native, title, minimum, maximum, major }] of artifact.axes.entries()) {
+    for (const [index, { native, title, minimum, maximum, major, grid }] of artifact.axes.entries()) {
         native.title.text = title;
         native.title.visible = title.length > 0;
         if (scatter.columns && index === 0) {
@@ -238,6 +240,11 @@ export function configureWorksheetNativeChart(sheet, artifact) {
         native.minimum = minimum;
         native.maximum = maximum;
         if (Number.isFinite(major) && major > 0) native.majorUnit = major;
+        if (grid != null) {
+            if (typeof native.majorGridlines?.load !== "function" || !("visible" in native.majorGridlines))
+                throw new TypeError("Chart gridline settings unavailable.");
+            native.majorGridlines.visible = grid;
+        }
     }
     if (scatter.hideY) chart.axes.valueAxis.visible = false;
 }
@@ -277,10 +284,11 @@ export function loadWorksheetNativeChart(artifact, geometryProperties) {
         entry.xSource = entry.native.getDimensionDataSourceString(categoryDimension(plot));
         entry.ySource = entry.native.getDimensionDataSourceString(valueDimension(plot));
     }
-    for (const [index, { native }] of axes.entries()) {
+    for (const [index, { native, grid }] of axes.entries()) {
         native.load(plot.scatter.columns && index === 0 ? "categoryType,tickLabelPosition"
             : plot.scatter.columns?.mirror ? "minimum,maximum,majorUnit,positionAt,numberFormat" : "minimum,maximum,majorUnit");
         native.title.load("text");
+        if (grid != null) native.majorGridlines.load("visible");
     }
 }
 
@@ -313,10 +321,11 @@ export function ownsWorksheetNativeState(artifact, state, worksheetName) {
         showLegend === (plot.scatter.showLegend ?? series.length > 1) &&
         (!artifact.legendEntries || legends.length === series.length &&
             legends.every((visible, i) => visible === series[i].spec.legend)) &&
-        axesState.every(([min, max, unit, visible, name, showTitle], i) => {
+        axesState.every(([min, max, unit, visible, name, showTitle, grid], i) => {
             const axis = axes[i];
             return near(min, axis.minimum) && near(max, axis.maximum) && (axis.major == null || near(unit, axis.major)) &&
-                name === axis.title && showTitle === (axis.title.length > 0) && visible === !(i === 1 && plot.scatter.hideY === true);
+                name === axis.title && showTitle === (axis.title.length > 0) && visible === !(i === 1 && plot.scatter.hideY === true) &&
+                (axis.grid == null || grid === axis.grid);
         }) &&
         seriesState.length === series.length &&
         seriesState.every(([name, type, marker, fg, bg, size, smooth, color, line, weight, x, y], i) => {
@@ -346,10 +355,11 @@ export function verifyWorksheetNativeChart(artifact, sameNumber, worksheetName) 
             chart.series.items.every((native, i) => native.name === series[i].spec.name &&
                 native.chartType === plottedSeriesType(plot, series[i].spec)) &&
             (!artifact.legendEntries || artifact.legendEntries.every((entry, i) => entry.visible === series[i].spec.legend))) &&
-        axes.every(({ native, title, minimum, maximum, major }, index) => native.title.text === title &&
+        axes.every(({ native, title, minimum, maximum, major, grid }, index) => native.title.text === title &&
             (columns && index === 0 ? native.categoryType === "TextAxis" && native.tickLabelPosition === "Low"
                 : sameNumber(native.minimum, minimum) && sameNumber(native.maximum, maximum) &&
                   (major == null || sameNumber(native.majorUnit, major)) &&
+                  (grid == null || native.majorGridlines.visible === grid) &&
                   (!columns?.mirror || native.positionAt === 0 && native.numberFormat === valueAxisFormat))) &&
         series.every(({ native, spec, x, y, xRange, yRange, xSource, ySource }) => native.name === spec.name &&
             native.chartType === plottedSeriesType(plot, spec) &&

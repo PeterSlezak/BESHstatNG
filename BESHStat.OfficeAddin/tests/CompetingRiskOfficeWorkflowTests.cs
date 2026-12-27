@@ -259,6 +259,88 @@ public sealed class CompetingRiskOfficeWorkflowTests
     }
 
     [TestMethod]
+    public void AalenJohansenChartRetainsObservedTiesAndCompetingCauseIdentities()
+    {
+        // The ten subjects in aalen-johansen-worked-data.csv.
+        var source = SpecificationBuilderTests.Source(["ID", "Time", "Status"],
+            ["S01", 0, 0], ["S02", 1, 1], ["S03", 1, 2], ["S04", 1, 0], ["S05", 2, 0],
+            ["S06", 3, 1], ["S07", 3, 1], ["S08", 3, 2], ["S09", 4, 2], ["S10", 4, 0]);
+        CompetingRiskMapEntry[] map = [new(SpreadsheetCellValue.NumberCell(0), "Censor", true, false),
+            new(SpreadsheetCellValue.NumberCell(1), "=Relapse", false, true),
+            new(SpreadsheetCellValue.NumberCell(2), "Úmrtie", false, true)];
+        var request = new CompetingRiskWorkerRequest(GeeWorkerContract.Version, AnalysisIds.AalenJohansen,
+            Guid.NewGuid().ToString("N"), source, new(1, 2, 0, -1, SpreadsheetHeaderMode.Required,
+                SpreadsheetIncompleteObservationPolicy.Skip, "days", map, [], [], [], null, ObservedCif: true), null);
+        var output = ReadCurveReply(request);
+        var chart = ReadChart(output, "aalen-johansen-cif");
+        Assert.AreEqual("days", chart.XAxis.Units);
+        CollectionAssert.AreEqual(new[] { "group-1.cause-1", "group-1.cause-2" }, chart.Series.Select(s => s.Id).ToArray());
+        CollectionAssert.AreEqual(new[] { "Pooled | =Relapse", "Pooled | Úmrtie" }, chart.Legend.Select(x => x.Text).ToArray());
+        AssertCoordinates(chart.Series[0], [0, 1, 1, 3, 3, 4], [0, 0, 1d / 9, 1d / 9, 19d / 45, 19d / 45]);
+        AssertCoordinates(chart.Series[1], [0, 1, 1, 3, 3, 4, 4], [0, 0, 1d / 9, 1d / 9, 12d / 45, 12d / 45, 19d / 45]);
+        Assert.AreEqual(ChartSeriesRole.Observation, chart.Series[0].Role);
+        Assert.AreEqual(0, chart.Dependencies.Count);
+    }
+
+    [TestMethod]
+    public void FineGrayChartRetainsFullEventGridOnSparseReportAndProfilePermutation()
+    {
+        var request = Request(0);
+        var profiles = SpecificationBuilderTests.Source(["Profile", "x"], ["=Ž", 0], ["=Ž", 1]);
+        profiles.StartRow = 10;
+        profiles.StartColumn = 10;
+        profiles.Address = "J10:K12";
+        request = request with { Profiles = profiles,
+            Configuration = request.Configuration with { Horizons = [4], ObservedCif = true, PredictedCif = true } };
+        var cache = new FineGrayProjectionCache();
+        List<bool> reused = [];
+        var output = ReadCurveReply(request, cache, reused.Add);
+        var chart = ReadChart(output, "fine-gray-predicted-cif");
+        Assert.AreEqual(3, Table(output, "fine-gray-predictions").RowCount);
+        Assert.AreEqual(-0.462129450761666, Cell(output, "fine-gray-coefficients", 1, 1), 1e-12);
+        CollectionAssert.AreEqual(new[] { "profile-row-11.cause-1", "profile-row-12.cause-1" }, chart.Series.Select(s => s.Id).ToArray());
+        CollectionAssert.AreEqual(new[] { "=Ž | Target", "=Ž | Target" }, chart.Series.Select(s => s.Name).ToArray());
+        Assert.AreEqual(ChartSeriesRole.Observation, ReadChart(output, "fine-gray-observed-cif").Series.Single().Role);
+        Assert.AreEqual(ChartSeriesRole.Fit, chart.Series[0].Role);
+        AssertCoordinates(chart.Series[0], [0, 3, 3, 4, 4], [0, 0, .412202650034952, .412202650034952, .7697586026125159]);
+        AssertCoordinates(chart.Series[1], [0, 3, 3, 4, 4], [0, 0, .2844712846798426, .2844712846798426, .6035272747809773]);
+        var dense = request with { RunId = Guid.NewGuid().ToString("N"),
+            Configuration = request.Configuration with { Horizons = [2, 3, 4, 5] } };
+        var denseOutput = ReadCurveReply(dense, cache, reused.Add);
+        Assert.AreEqual(9, Table(denseOutput, "fine-gray-predictions").RowCount);
+        var denseChart = ReadChart(denseOutput, chart.ArtifactId);
+        for (var i = 0; i < chart.Series.Count; i++)
+            AssertCoordinates(denseChart.Series[i], chart.Series[i].Points.Select(p => p.X!.Value).ToArray(),
+                chart.Series[i].Points.Select(p => p.Y!.Value).ToArray());
+        (profiles.Rows[1], profiles.Rows[2]) = (profiles.Rows[2], profiles.Rows[1]);
+        var flipped = ReadChart(ReadCurveReply(dense with { RunId = Guid.NewGuid().ToString("N") }, cache, reused.Add), chart.ArtifactId);
+        for (var i = 0; i < chart.Series.Count; i++)
+            AssertCoordinates(flipped.Series[i], chart.Series[1 - i].Points.Select(p => p.X!.Value).ToArray(),
+                chart.Series[1 - i].Points.Select(p => p.Y!.Value).ToArray());
+        CollectionAssert.AreEqual(new[] { false, true, true }, reused.ToArray());
+    }
+
+    [TestMethod]
+    public void FineGrayRetainsFlatTargetVerticesAndDisclosesUnavailableCurves()
+    {
+        var request = Request(0);
+        var profiles = SpecificationBuilderTests.Source(["Profile", "x"], ["Extreme", -20]);
+        request = request with { Profiles = profiles,
+            Configuration = request.Configuration with { Horizons = [4], ObservedCif = true, PredictedCif = true } };
+        var saturated = ReadChart(ReadCurveReply(request), "fine-gray-predicted-cif");
+        AssertCoordinates(saturated.Series.Single(), [0, 3, 3, 4], [0, 0, 1, 1]);
+
+        var underflow = request with { RunId = Guid.NewGuid().ToString("N"),
+            Profiles = SpecificationBuilderTests.Source(["Profile", "x"], ["Extreme", 2000]) };
+        var output = ReadCurveReply(underflow);
+        var unavailable = ReadChart(output, "fine-gray-predicted-cif");
+        Assert.AreEqual(ChartAvailability.ScientificUnavailable, unavailable.Availability);
+        Assert.AreEqual(0, unavailable.Series.Count);
+        Assert.IsNull(Table(output, "fine-gray-predictions").Model.Values[1, 3]);
+        Assert.AreEqual(ChartAvailability.Available, ReadChart(output, "fine-gray-observed-cif").Availability);
+    }
+
+    [TestMethod]
     public void FineGrayPredictionsCrossFragmentBoundaryWithoutAnotherFit()
     {
         var request = Request(0);
@@ -266,16 +348,20 @@ public sealed class CompetingRiskOfficeWorkflowTests
             .Select(i => new object[] { $"P{i:D3}", i % 2 })).ToArray();
         var profiles = SpecificationBuilderTests.Source(rows);
         var horizons = Enumerable.Range(1, 100).Select(i => i / 25d).ToArray();
-        request = request with { Profiles = profiles, Configuration = request.Configuration with { Horizons = horizons } };
+        request = request with { Profiles = profiles,
+            Configuration = request.Configuration with { Horizons = horizons, PredictedCif = true } };
         List<bool> reused = [];
         var output = CompetingRiskWorkerContract.Compute(request, cache: new(), started: reused.Add);
         var pages = CapturePages(output);
         var result = CompetingRiskWorkerContract.ReadCompleted(CompetingRiskWorkerContract.ReadResultPages(pages),
-            request.Method, request.RunId, profiles: true);
+            request.Method, request.RunId, profiles: true, predictedCif: true);
         var predictions = Table(result, "fine-gray-predictions");
         Assert.AreEqual(100005L, (long)predictions.RowCount * predictions.ColumnCount);
         Assert.AreEqual(0.7697586026125159, Cell(result, predictions.Id, 100, 3), 1e-12);
         Assert.AreEqual(0.6035272747809773, Cell(result, predictions.Id, 20000, 3), 1e-12);
+        var chart = ReadChart(result, "fine-gray-predicted-cif");
+        Assert.AreEqual(200, chart.Series.Count);
+        Assert.IsTrue(chart.Series.All(s => s.Points.Count == 5));
         CollectionAssert.AreEqual(new[] { false }, reused);
     }
 
@@ -331,6 +417,27 @@ public sealed class CompetingRiskOfficeWorkflowTests
             pages.Add(page);
         });
         return pages.ToArray();
+    }
+
+    private static OutputDocument ReadCurveReply(CompetingRiskWorkerRequest request, FineGrayProjectionCache? cache = null,
+        Action<bool>? started = null)
+    {
+        var result = CompetingRiskWorkerContract.Compute(request, cache: cache, started: started);
+        var pages = CompetingRiskWorkerContract.ReadResultPages(CapturePages(result));
+        return CompetingRiskWorkerContract.ReadCompleted(pages, request.Method, request.RunId, profiles: request.Profiles is not null,
+            observedCif: request.Configuration.ObservedCif, predictedCif: request.Configuration.PredictedCif);
+    }
+
+    private static ChartDescription ReadChart(OutputDocument document, string id) =>
+        ChartDocumentProjection.Capture("competing-risk-test", document.Artifacts.OfType<OutputPlotArtifact>()
+            .Where(item => item.Id == id)).Charts.Single();
+
+    private static void AssertCoordinates(ChartSeries series, double[] x, double[] y)
+    {
+        Assert.AreEqual(ChartConnection.Straight, series.Connection);
+        CollectionAssert.AreEqual(x, series.Points.Select(p => p.X!.Value).ToArray());
+        Assert.AreEqual(y.Length, series.Points.Count);
+        for (var i = 0; i < y.Length; i++) Assert.AreEqual(y[i], series.Points[i].Y!.Value, 1e-12);
     }
 
     private static CompetingRiskWorkerRequest AalenJohansenLargeRequest(int blocks)

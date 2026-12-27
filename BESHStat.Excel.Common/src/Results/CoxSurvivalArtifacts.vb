@@ -2,6 +2,7 @@ Option Strict On
 
 Imports System
 Imports System.Collections.Generic
+Imports System.Globalization
 Imports System.Linq
 Imports System.Threading
 Imports BESHStatNG.Core
@@ -17,6 +18,11 @@ Friend NotInheritable Class CoxSurvivalArtifacts
     Private Const ObservationColumns As Integer = 5
     Private Const PredictionColumns As Integer = 10
     Private Const VertexColumns As Integer = 6
+    Friend Const PlotId As String = "plot-cox-survival"
+    Private Const PlotReference As String = "cox-survival"
+    Private Const PlotTitle As String = "Fitted Cox survival curve"
+    Private Const BaselineDescription As String = "Baseline survival for the fitted zero-covariate profile. Each curve ends at the last observed follow-up in its stratum."
+    Private Const ProfileDescription As String = "Solid lines show fitted baseline survival. Dashed lines show adjusted survival for the selected profiles. Each curve ends at the last observed follow-up in its stratum."
 
     Private Sub New()
     End Sub
@@ -39,7 +45,9 @@ Friend NotInheritable Class CoxSurvivalArtifacts
             If eventTimes.Length = 0 OrElse group.Max(Function(row) row.Time) > eventTimes.Max() Then baselineRows += 1
         Next
         If riskScans > MaximumRiskScans OrElse Not Fits(artifacts, baselineRows, BaselineColumns) Then
-            CoxAnalysisResult.Warning(artifacts, "baseline.budget", "The fitted baseline and dependent survival predictions exceed the calculation or report budget.")
+            Const message = "The fitted baseline and dependent survival predictions exceed the calculation or report budget."
+            CoxAnalysisResult.Warning(artifacts, "baseline.budget", message)
+            artifacts.Add(UnavailablePlot(ChartAvailability.TransportUnavailable, message, cancellation))
             Return
         End If
 
@@ -52,7 +60,9 @@ Friend NotInheritable Class CoxSurvivalArtifacts
                 curves.Add(group.Key, snapshot.GetBaseline(group.Key))
             Next
         Catch ex As Exception When TypeOf ex Is ArgumentException OrElse TypeOf ex Is ArithmeticException OrElse TypeOf ex Is InvalidOperationException
-            CoxAnalysisResult.Warning(artifacts, "baseline.unavailable", "The fitted baseline is unavailable, so survival predictions are also unavailable.")
+            Const message = "The fitted baseline is unavailable, so survival predictions are also unavailable."
+            CoxAnalysisResult.Warning(artifacts, "baseline.unavailable", message)
+            artifacts.Add(UnavailablePlot(ChartAvailability.ScientificUnavailable, message, cancellation))
             Return
         End Try
         Dim stratified = input.Roles.Input.Strata IsNot Nothing
@@ -188,20 +198,39 @@ Friend NotInheritable Class CoxSurvivalArtifacts
                                       curves As Dictionary(Of String, Double(,)), orderedStrata As IEnumerable(Of String),
                                       stratified As Boolean, profiles As RegressionPredictionRows, labels As String(),
                                       cancellation As CancellationToken)
+        Dim strata = orderedStrata.ToArray()
+        Dim ordinals = Enumerable.Range(0, strata.Length).ToDictionary(Function(i) strata(i), Function(i) i, StringComparer.Ordinal)
         Dim baselineCount = curves.Values.Sum(Function(curve) 1L + 2L * curve.GetLength(0))
-        If Not Fits(artifacts, baselineCount, VertexColumns) Then
+        Dim baselineTableFits = Fits(artifacts, baselineCount, VertexColumns)
+        If Not baselineTableFits Then
             CoxAnalysisResult.Warning(artifacts, "vertices.budget", "The fitted tables are available. The step-curve vertices exceed the report budget.")
+        End If
+
+        Const capacityMessage = "The complete Cox survival curves exceed the chart transport budget."
+        If strata.Length > ChartDocument.MaximumItems OrElse baselineCount > ChartDocument.MaximumPoints Then
+            artifacts.Add(UnavailablePlot(ChartAvailability.TransportUnavailable, capacityMessage, cancellation))
             Return
         End If
-        Dim points As New List(Of Object())
-        For Each stratum In orderedStrata
+        Dim series As New List(Of ChartSeries)
+        Dim points = If(baselineTableFits, New List(Of Object()), Nothing)
+        For Each stratum In strata
             cancellation.ThrowIfCancellationRequested()
-            AddVertices(points, curves(stratum), 0, DisplayLabel(stratum, stratified))
+            Dim groupKey = "stratum-" & ordinals(stratum).ToString(CultureInfo.InvariantCulture)
+            Dim vertices = CoxCurveGeometry.StepVertices(curves(stratum))
+            series.Add(MakeSeries("baseline-" & groupKey, SurvivalChartPresentation.BaselineName, groupKey,
+                              If(stratified, stratum, Nothing), vertices, False, cancellation))
+            If points IsNot Nothing Then AddVertices(points, vertices, 0, DisplayLabel(stratum, stratified))
         Next
+
         If profiles IsNot Nothing Then
             Dim profileCount = labels.Sum(Function(label) 1L + 2L * curves(label).GetLength(0))
-            If Fits(artifacts, baselineCount + profileCount, VertexColumns) Then
-                Dim adjusted As New List(Of Object())
+            Dim profileTableFits = baselineTableFits AndAlso Fits(artifacts, baselineCount + profileCount, VertexColumns)
+            If baselineTableFits AndAlso Not profileTableFits Then
+                CoxAnalysisResult.Warning(artifacts, "vertices.profile-budget", "The profile prediction table is available. The profile step-curve vertices exceed the report budget.")
+            End If
+            If strata.Length + labels.Length <= ChartDocument.MaximumItems AndAlso baselineCount + profileCount <= ChartDocument.MaximumPoints Then
+                Dim adjusted As New List(Of ChartSeries)
+                Dim adjustedPoints = If(profileTableFits, New List(Of Object()), Nothing)
                 Try
                     For i = 0 To labels.Length - 1
                         cancellation.ThrowIfCancellationRequested()
@@ -218,33 +247,87 @@ Friend NotInheritable Class CoxSurvivalArtifacts
                             profileCurve(row, 1) = predicted(row, 3)
                             profileCurve(row, 2) = predicted(row, 2)
                         Next
-                        AddVertices(adjusted, profileCurve, i + 1, DisplayLabel(labels(i), stratified))
+                        Dim vertices = CoxCurveGeometry.StepVertices(profileCurve)
+                        Dim sourceRow = profiles.Source.Cell(i, 0).WorksheetRow
+                        Dim key = "profile-" & sourceRow.ToString(CultureInfo.InvariantCulture)
+                        Dim name = "Profile " & (i + 1).ToString(CultureInfo.InvariantCulture)
+                        Dim groupKey = "stratum-" & ordinals(labels(i)).ToString(CultureInfo.InvariantCulture)
+                        adjusted.Add(MakeSeries(key, name, groupKey, If(stratified, labels(i), Nothing), vertices, True, cancellation))
+                        If adjustedPoints IsNot Nothing Then AddVertices(adjustedPoints, vertices, i + 1, DisplayLabel(labels(i), stratified))
                     Next
-                    points.AddRange(adjusted)
+                    series.AddRange(adjusted)
+                    If adjustedPoints IsNot Nothing Then points.AddRange(adjustedPoints)
                 Catch ex As Exception When TypeOf ex Is ArgumentException OrElse TypeOf ex Is ArithmeticException
                     CoxAnalysisResult.Warning(artifacts, "vertices.precision", "One or more complete profile curves exceed finite precision. Valid predictions at the requested time slots are retained.")
                 End Try
             Else
-                CoxAnalysisResult.Warning(artifacts, "vertices.profile-budget", "The profile prediction table is available. The profile step-curve vertices exceed the report budget.")
+                CoxAnalysisResult.Warning(artifacts, "plot.profile-budget", "The complete profile curves exceed the chart transport budget. The baseline curves remain available.")
             End If
         End If
-        Dim body(points.Count - 1, VertexColumns - 1) As Object
-        For row = 0 To points.Count - 1
-            For column = 0 To VertexColumns - 1
-                body(row, column) = points(row)(column)
+
+        If points IsNot Nothing Then
+            Dim body(points.Count - 1, VertexColumns - 1) As Object
+            For row = 0 To points.Count - 1
+                For column = 0 To VertexColumns - 1
+                    body(row, column) = points(row)(column)
+                Next
             Next
-        Next
-        artifacts.Add(CoxAnalysisResult.Table("survival-vertices", "Cox survival step vertices",
-            {"Profile", "Stratum", "Vertex", "Time", "Cumulative hazard", "Survival"}, body,
-            note:="Profile 0 is the fitted baseline. Connect the ordered vertices within each profile and stratum."))
+            artifacts.Add(CoxAnalysisResult.Table("survival-vertices", "Cox survival step vertices",
+                {"Profile", "Stratum", "Vertex", "Time", "Cumulative hazard", "Survival"}, body,
+                note:="Profile 0 is the fitted baseline. Connect the ordered vertices within each profile and stratum."))
+        End If
+
+        Try
+            Dim timeMaximum = curves.Values.Max(Function(curve) curve(curve.GetUpperBound(0), 0))
+            Dim scaled = CoxCurveGeometry.Axis({timeMaximum})
+            Dim maximum As Double? = Nothing
+            If CoxFitAvailability.Finite(scaled.Max) AndAlso scaled.Max >= timeMaximum AndAlso scaled.Max > 0 Then maximum = scaled.Max
+            Dim description = If(series.Any(Function(item) item.Dashed), ProfileDescription, BaselineDescription)
+            Dim chart As New ChartDescription(PlotId, PlotId, PlotReference, PlotTitle, PlotTitle, PlotTitle,
+                description, ChartKind.XY, ChartAvailability.Available,
+                New ChartAxis(ChartScale.Linear, SurvivalChartPresentation.CoxTimeTitle, minimum:=0, maximum:=maximum),
+                New ChartAxis(ChartScale.Linear, SurvivalChartPresentation.ProbabilityTitle, minimum:=0,
+                              maximum:=SurvivalChartPresentation.MaximumProbability, majorUnit:=SurvivalChartPresentation.ProbabilityMajorUnit),
+                series, showLegend:=series.Count > 1, legend:=series.Select(Function(item) New ChartLabel(item.Id, item.Name)))
+            artifacts.Add(Plot(chart, cancellation))
+        Catch ex As ChartContractException When ex.Code = "chart.empty-geometry"
+            artifacts.Add(UnavailablePlot(ChartAvailability.ScientificUnavailable, "The fitted Cox curves have no drawable segment.", cancellation))
+        Catch ex As ChartContractException When ex.Code = "chart.resource-limit"
+            artifacts.Add(UnavailablePlot(ChartAvailability.TransportUnavailable, capacityMessage, cancellation))
+        Catch ex As ArgumentException When GroupedPlotTransportPolicy.IsLimitFailure(ex) OrElse
+            GroupedPlotTransportPolicy.IsOversizedTextFailure(ex, strata)
+            artifacts.Add(UnavailablePlot(ChartAvailability.TransportUnavailable, capacityMessage, cancellation))
+        End Try
     End Sub
 
-    Private Shared Sub AddVertices(target As List(Of Object()), curve As Double(,), profile As Integer, stratum As String)
-        Dim vertices = CoxCurveGeometry.StepVertices(curve)
+    Private Shared Function MakeSeries(key As String, name As String, groupKey As String, groupLabel As String,
+                                   vertices As Double(,), adjusted As Boolean, cancellation As CancellationToken) As ChartSeries
+        Dim points(vertices.GetUpperBound(0)) As ChartPoint
+        For i = 0 To points.Length - 1
+            cancellation.ThrowIfCancellationRequested()
+            points(i) = New ChartPoint(vertices(i, 0), vertices(i, 1))
+        Next
+        Return New ChartSeries(key, If(groupLabel Is Nothing, name, name & " · " & groupLabel), ChartSeriesRole.Survival,
+            ChartConnection.RightContinuousStep, ChartMarker.NoMarker, points, groupKey, groupLabel,
+            dashed:=adjusted, emphasis:=Not adjusted, colorKey:=key, cancellation:=cancellation)
+    End Function
+
+    Private Shared Sub AddVertices(target As List(Of Object()), vertices As Double(,), profile As Integer, stratum As String)
         For i = 0 To vertices.GetLength(0) - 1
             target.Add({CObj(profile), stratum, i + 1, vertices(i, 0), vertices(i, 2), vertices(i, 1)})
         Next
     End Sub
+
+    Friend Shared Function UnavailablePlot(availability As ChartAvailability, reason As String,
+                                           cancellation As CancellationToken) As OutputPlotArtifact
+        Return Plot(New ChartDescription(PlotId, PlotId, PlotReference, PlotTitle, PlotTitle, PlotTitle,
+            BaselineDescription, ChartKind.XY, availability, Nothing, Nothing, Nothing, diagnostic:=reason), cancellation)
+    End Function
+
+    Private Shared Function Plot(chart As ChartDescription, cancellation As CancellationToken) As OutputPlotArtifact
+        Return New OutputPlotArtifact(PlotId, PlotReference, PlotTitle, OutputPlotData.FromPreparedXY(chart, cancellation),
+                                      PlotTitle, chart.Description)
+    End Function
 
     Friend Shared Function DisplayLabel(key As String, stratified As Boolean) As String
         Return If(stratified, key, "Overall")

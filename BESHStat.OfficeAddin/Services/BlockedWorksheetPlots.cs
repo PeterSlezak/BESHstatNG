@@ -14,6 +14,7 @@ public sealed record WorksheetPlot(string ArtifactId, string Caption, string Des
     double Width, double Height, OutputRectangle Bounds)
 {
     public bool ArtifactScoped { get; init; }
+    public bool SizeInPoints { get; init; }
     public bool AllowStaticImage { get; init; }
     public bool LegacyImageOnly { get; init; }
     public ChartPlacement? Placement { get; init; }
@@ -34,6 +35,8 @@ public sealed record NativeWorksheetScatter(string XTitle, string YTitle, double
     public int? HelperPositions { get; init; }
     public double? XMajor { get; init; }
     public double? YMajor { get; init; }
+    public bool? HorizontalGridlines { get; init; }
+    public bool? VerticalGridlines { get; init; }
 }
 
 public sealed record NativeWorksheetColumns(string Type, string[] Labels, int GapWidth, int Overlap, bool Mirror);

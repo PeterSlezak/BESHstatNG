@@ -21,6 +21,19 @@ Public NotInheritable Class CumulativeIncidenceSeries
 
     Public Shared Function Create(label As String, followUp As Double, steps As IEnumerable(Of KeyValuePair(Of Double, Double)),
                                   Optional cancellation As CancellationToken = Nothing) As CumulativeIncidenceSeries
+        Return CreateCore(label, followUp, steps, False, MaximumPoints, cancellation)
+    End Function
+
+    Friend Shared Function CreatePortable(label As String, followUp As Double, steps As IEnumerable(Of KeyValuePair(Of Double, Double)),
+                                          keepEventGrid As Boolean, maximum As Integer,
+                                          cancellation As CancellationToken) As CumulativeIncidenceSeries
+        Return CreateCore(label, followUp, steps, keepEventGrid, maximum, cancellation)
+    End Function
+
+    Private Shared Function CreateCore(label As String, followUp As Double, steps As IEnumerable(Of KeyValuePair(Of Double, Double)),
+                                       keepEventGrid As Boolean, maximum As Integer,
+                                       cancellation As CancellationToken) As CumulativeIncidenceSeries
+        Const Capacity As String = "One CIF curve exceeds the chart point budget. Run tables only."
         If String.IsNullOrWhiteSpace(label) OrElse Not FineGrayModel.Finite(followUp) OrElse followUp < 0 OrElse steps Is Nothing Then
             Throw New ArgumentException("Supply an identified CIF with finite nonnegative follow-up.")
         End If
@@ -34,7 +47,14 @@ Public NotInheritable Class CumulativeIncidenceSeries
                 Throw New ArgumentException("The CIF must have increasing times and nondecreasing probabilities on its observed support.")
             End If
             previousTime = entry.Key
-            If entry.Value = probability Then Continue For
+            If entry.Value = probability Then
+                If keepEventGrid AndAlso entry.Key > times(times.Count - 1) Then
+                    times.Add(entry.Key)
+                    probabilities.Add(probability)
+                    If times.Count > maximum Then Throw New ArgumentException(Capacity)
+                End If
+                Continue For
+            End If
             If entry.Key > times(times.Count - 1) Then
                 times.Add(entry.Key)
                 probabilities.Add(probability)
@@ -42,13 +62,13 @@ Public NotInheritable Class CumulativeIncidenceSeries
             times.Add(entry.Key)
             probabilities.Add(entry.Value)
             probability = entry.Value
-            If times.Count > MaximumPoints Then Throw New ArgumentException("One CIF curve exceeds the chart point budget. Run tables only.")
+            If times.Count > maximum Then Throw New ArgumentException(Capacity)
         Next
         If followUp > times(times.Count - 1) Then
             times.Add(followUp)
             probabilities.Add(probability)
         End If
-        If times.Count > MaximumPoints Then Throw New ArgumentException("One CIF curve exceeds the chart point budget. Run tables only.")
+        If times.Count > maximum Then Throw New ArgumentException(Capacity)
         Return New CumulativeIncidenceSeries(label, times, probabilities)
     End Function
 End Class

@@ -10,6 +10,7 @@ Imports BESHStatNG.Core.parametric
 ''' Replay getters return captured typed data, or decode stored bits when read from transport.
 ''' Available describes geometry, never a host renderer or native certification.</summary>
 Public NotInheritable Class OutputPlotData
+    Friend Const PreparedXYKind As String = "prepared-xy"
     Private ReadOnly _box As BoxPlotSeriesData
     Private ReadOnly _comparison As MultipleComparisonPlotData
     Private ReadOnly _scatter As StatisticalPlotSpec
@@ -60,6 +61,32 @@ Public NotInheritable Class OutputPlotData
         Dim frame = PortableOutputCodec.WriteChartDocument(document, cancellation).Single()
         Return New OutputPlotData(DistributionChartProjection.PlotKind, frame, relatedData, True, "")
     End Function
+
+    Friend Shared Function FromPreparedXY(chart As ChartDescription,
+                                          Optional cancellation As Threading.CancellationToken = Nothing) As OutputPlotData
+        ' Leave room for the UTF-16 base64 wrapping and worksheet page envelope.
+        Const maximumNestedFrameCharacters As Integer = 2800000
+        Dim frame As String
+        Try
+            frame = PortableOutputCodec.WriteChartDocument(New ChartDocument(chart.ArtifactId, {chart}, cancellation), cancellation).Single()
+        Catch ex As ChartContractException When ex.Code = "chart.resource-limit"
+            frame = ""
+        End Try
+        If frame.Length = 0 OrElse frame.Length > maximumNestedFrameCharacters Then
+            chart = New ChartDescription(chart.Id, chart.ArtifactId, chart.ReferenceKey, chart.Title, chart.Caption,
+                chart.Purpose, chart.Description, ChartKind.XY, ChartAvailability.TransportUnavailable, Nothing, Nothing, Nothing,
+                diagnostic:="The complete curve exceeds the chart transport capacity.")
+            frame = PortableOutputCodec.WriteChartDocument(New ChartDocument(chart.ArtifactId, {chart}, cancellation), cancellation).Single()
+        End If
+        Return New OutputPlotData(PreparedXYKind, frame, "", chart.Availability = ChartAvailability.Available, chart.Diagnostic)
+    End Function
+
+    Public ReadOnly Property PreparedXY As ChartDescription
+        Get
+            If Kind <> PreparedXYKind OrElse Not TransportAvailable Then Return Nothing
+            Return PortableOutputCodec.ReadChartDocument({Payload}).Charts.Single()
+        End Get
+    End Property
 
     Public ReadOnly Property BoxPlot As BoxPlotSeriesData
         Get

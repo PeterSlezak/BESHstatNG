@@ -9,10 +9,22 @@ Imports System.Linq
 Public NotInheritable Class SourcedGroupedNumericData
     Inherits GroupedNumericData
     Public Sub New(names As String(), groups As Double()(), sources As IEnumerable(Of UnivariateObservationSource))
+        Me.New(names, groups, sources, Nothing)
+    End Sub
+    Public Sub New(names As String(), groups As Double()(), sources As IEnumerable(Of UnivariateObservationSource),
+                   groupKeys As IEnumerable(Of String))
         MyBase.New(If(names Is Nothing, Nothing, DirectCast(names.Clone(), String())), AssumptionReportInput.CopyGroups(groups))
         Me.Sources = Array.AsReadOnly(If(sources, Array.Empty(Of UnivariateObservationSource)()).ToArray())
+        Dim keys = If(groupKeys, Array.Empty(Of String)()).ToArray()
+        If keys.Length <> 0 AndAlso (keys.Length <> GroupNames.Length OrElse keys.Any(Function(key) String.IsNullOrEmpty(key)) OrElse
+            keys.Distinct(StringComparer.Ordinal).Count() <> keys.Length) Then
+            Throw New ArgumentException("Expected a distinct key for each admitted group.", NameOf(groupKeys))
+        End If
+        Me.GroupKeys = Array.AsReadOnly(keys)
     End Sub
     Public ReadOnly Property Sources As IReadOnlyList(Of UnivariateObservationSource)
+    ''' <summary>Canonical keys from typed long-format admission in admitted order, when available.</summary>
+    Public ReadOnly Property GroupKeys As IReadOnlyList(Of String)
     Public Shared Function SourcesOf(input As GroupedNumericData) As IReadOnlyList(Of UnivariateObservationSource)
         Dim sourced = TryCast(input, SourcedGroupedNumericData)
         Return If(sourced Is Nothing, Array.Empty(Of UnivariateObservationSource)(), sourced.Sources)

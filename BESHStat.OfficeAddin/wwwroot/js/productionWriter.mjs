@@ -1102,7 +1102,7 @@ export function createProductionWriter(scope = globalThis, {
     function matchingGeometry(drawing, expected) {
         return Object.keys(expected).every(key => Number.isFinite(drawing[key]) && Math.abs(drawing[key] - expected[key]) <= 0.1);
     }
-    function loadDrawingState(drawing, image) {
+    function loadDrawingState(drawing, image, includeGridlines = false) {
         if (image) {
             drawing.load("type,altTextTitle,altTextDescription,lockAspectRatio,rotation");
             return () => [drawing.type, drawing.altTextTitle, drawing.altTextDescription, drawing.lockAspectRatio, drawing.rotation];
@@ -1116,6 +1116,7 @@ export function createProductionWriter(scope = globalThis, {
             for (const axis of axes) {
                 axis.load("minimum,maximum,majorUnit,visible");
                 axis.title.load("text,visible");
+                if (includeGridlines) axis.majorGridlines.load("visible");
             }
         }
         loadProperties();
@@ -1133,7 +1134,8 @@ export function createProductionWriter(scope = globalThis, {
             if (drawing.series.items.length !== series.length) return null;
             return [drawing.chartType, drawing.plotVisibleOnly, drawing.displayBlanksAs, drawing.title.text, drawing.title.visible,
                 drawing.legend.visible, drawing.legend.position, drawing.legend.overlay, legends.map(entry => entry.visible),
-                axes.map(axis => [axis.minimum, axis.maximum, axis.majorUnit, axis.visible, axis.title.text, axis.title.visible]),
+                axes.map(axis => [axis.minimum, axis.maximum, axis.majorUnit, axis.visible, axis.title.text, axis.title.visible,
+                    ...(includeGridlines ? [axis.majorGridlines.visible] : [])]),
                 drawing.series.items.map((item, index) => [item.name, item.chartType, item.markerStyle, item.markerForegroundColor,
                     item.markerBackgroundColor, item.markerSize, item.smooth, item.format.line.color, item.format.line.lineStyle,
                     item.format.line.weight, ...links[index].map(link => link.value)])];
@@ -1170,7 +1172,7 @@ export function createProductionWriter(scope = globalThis, {
                     if (matches.length !== 1 || sameName.length !== 1 || matches[0] !== sameName[0] ||
                         !equal(plotBounds(matches[0]), owned.geometry) || typeof matches[0].delete !== "function") return;
                     const drawing = matches[0];
-                    const readState = loadDrawingState(drawing, owned.image);
+                    const readState = loadDrawingState(drawing, owned.image, owned.includeGridlines);
                     // Recheck identity, state and geometry before queueing deletion.
                     // A change in the other drawings can indicate a copied or replaced chart.
                     await context.sync();
@@ -1422,7 +1424,8 @@ export function createProductionWriter(scope = globalThis, {
                     op.mutation = true;
                     const backing = fresh.backing?.[index];
                     const ownership = portable ? {
-                        name, sheetId: sheet.id, sheetName: intent.worksheetName, backing, expected, image: Boolean(png), phase: "helper"
+                        name, sheetId: sheet.id, sheetName: intent.worksheetName, backing, expected, image: Boolean(png), phase: "helper",
+                        includeGridlines: spec.scatter?.horizontalGridlines != null
                     } : null;
                     let helper;
                     if (ownership) {
@@ -1479,7 +1482,7 @@ export function createProductionWriter(scope = globalThis, {
                     }
                     checkpoint(op, bound.pinned);
                     if (spec.renderer !== "office.columns") {
-                        const readState = loadDrawingState(drawing, ownership.image);
+                        const readState = loadDrawingState(drawing, ownership.image, ownership.includeGridlines);
                         await context.sync();
                         const snapshot = await readState(context);
                         if (artifact.native ? ownsWorksheetNativeState(artifact.native, snapshot, intent.worksheetName)

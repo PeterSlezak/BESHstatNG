@@ -1,0 +1,187 @@
+@using BESHStatNG.Core
+@using BESHStatNG.Excel.Common
+@using System.Globalization
+@implements IAnalysisOptionEditor<DistributionCurveDraft>
+@implements IDisposable
+@inject OfficeStrings Text
+
+<fieldset disabled="@Busy">
+    <legend>@L("Curve options", "Možnosti kriviek")</legend>
+    @if (Draft.Kind == SpreadsheetAnalysisKind.CumulativeDistributionPlot)
+    {
+        <label for="cdf-mode">@L("Curves", "Krivky")</label>
+        <select id="cdf-mode" value="@Draft.Options.Mode" @onchange="e => Choose<CumulativeDistributionPlotMode>(e, (o, v) => o.Mode = v)">
+            <option value="@CumulativeDistributionPlotMode.EmpiricalOnly">@L("Empirical CDF", "Empirická distribučná funkcia")</option>
+            <option value="@CumulativeDistributionPlotMode.EmpiricalWithFittedDistribution">@L("Empirical CDF + fitted distribution", "Empirická distribučná funkcia + prispôsobené rozdelenie")</option>
+            <option value="@CumulativeDistributionPlotMode.FittedDistributionOnly">@L("Fitted distribution only", "Iba prispôsobené rozdelenie")</option>
+        </select>
+        <label for="cdf-distribution">@L("Fitted distribution", "Prispôsobené rozdelenie")</label>
+        <select id="cdf-distribution" value="@Draft.Options.Distribution" disabled="@(!HasFit)"
+                @onchange="e => Choose<CumulativeDistributionKind>(e, (o, v) => o.Distribution = v)">
+            @foreach (var value in Enum.GetValues<CumulativeDistributionKind>())
+            {
+                <option value="@value">@DistributionCurveText.DistributionName(value, Slovak)</option>
+            }
+        </select>
+        <label for="cdf-scale">@L("Vertical scale", "Zvislá stupnica")</label>
+        <select id="cdf-scale" value="@Draft.Options.YScale" @onchange="e => Choose<CumulativeDistributionYScale>(e, (o, v) => o.YScale = v)">
+            <option value="@CumulativeDistributionYScale.Probability">@L("Probability", "Pravdepodobnosť")</option>
+            <option value="@CumulativeDistributionYScale.Percent">@L("Percent", "Percentá")</option>
+        </select>
+        <label for="cdf-empirical-method">@L("Empirical method", "Empirická metóda")</label>
+        <select id="cdf-empirical-method" value="@Draft.Options.EmpiricalMethod" disabled="@(!HasEmpirical)"
+                @onchange="e => Choose<CumulativeDistributionEmpiricalMethod>(e, (o, v) => o.EmpiricalMethod = v)">
+            <option value="@CumulativeDistributionEmpiricalMethod.ExactEcdf">@L("Exact ECDF", "Presná empirická distribučná funkcia")</option>
+            <option value="@CumulativeDistributionEmpiricalMethod.MinitabMedianRank">@L("Minitab median rank", "Mediánové poradie (Minitab)")</option>
+        </select>
+        <label for="cdf-palette">@L("Palette", "Paleta")</label>
+        <select id="cdf-palette" value="@Draft.Options.Palette" @onchange="e => Choose<CdfPlotPalette>(e, (o, v) => o.Palette = v)">
+            <option value="@CdfPlotPalette.Tableau10">Tableau 10</option>
+            <option value="@CdfPlotPalette.OkabeIto">Okabe–Ito</option>
+            <option value="@CdfPlotPalette.ColorBrewerSet1">ColorBrewer Set1</option>
+            <option value="@CdfPlotPalette.Grayscale">@L("Grayscale", "Odtiene sivej")</option>
+        </select>
+        <label><input id="cdf-separate" type="checkbox" checked="@Draft.Options.SeparateCharts"
+                      @onchange="e => Draft.Update(o => o.SeparateCharts = e.Value is true)" /> @L("Separate charts", "Samostatné grafy")</label>
+        <label><input id="cdf-legend" type="checkbox" checked="@Draft.Options.ShowLegend"
+                      @onchange="e => Draft.Update(o => o.ShowLegend = e.Value is true)" /> @L("Show legend", "Zobraziť legendu")</label>
+        <label><input id="cdf-all-series" type="checkbox" checked="@Draft.Options.AllCurvesInLegend" disabled="@(!Draft.Options.ShowLegend)"
+                      @onchange="e => Draft.Update(o => o.AllCurvesInLegend = e.Value is true)" /> @L("Show all curves in legend", "Uviesť všetky krivky v legende")</label>
+        <label><input id="cdf-extend" type="checkbox" checked="@Draft.Options.ExtendEmpirical" disabled="@(!HasEmpirical)"
+                      @onchange="e => Draft.Update(o => o.ExtendEmpirical = e.Value is true)" /> @L("Extend ECDF to axis bounds", "Predĺžiť empirickú krivku po hranice osi")</label>
+        <label><input id="cdf-horizontal-gridlines" type="checkbox" checked="@Draft.Appearance.HorizontalGridlines"
+                      @onchange="e => Draft.SetGridlines(true, e.Value is true)" /> @L("Horizontal gridlines", "Vodorovné čiary mriežky")</label>
+        <label><input id="cdf-vertical-gridlines" type="checkbox" checked="@Draft.Appearance.VerticalGridlines"
+                      @onchange="e => Draft.SetGridlines(false, e.Value is true)" /> @L("Vertical gridlines", "Zvislé čiary mriežky")</label>
+        <label for="cdf-chart-width">@L("Chart width (points)", "Šírka grafu (body)")</label>
+        <input id="cdf-chart-width" type="number" inputmode="numeric" min="@CdfWorksheetAppearance.MinimumDimension"
+               max="@CdfWorksheetAppearance.MaximumDimension" step="@CdfWorksheetAppearance.DimensionStep" value="@Draft.Appearance.Width"
+               aria-invalid="@invalidWidth.ToString().ToLowerInvariant()" @onchange="e => SetChartDimension(true, e.Value?.ToString())" />
+        <label for="cdf-chart-height">@L("Chart height (points)", "Výška grafu (body)")</label>
+        <input id="cdf-chart-height" type="number" inputmode="numeric" min="@CdfWorksheetAppearance.MinimumDimension"
+               max="@CdfWorksheetAppearance.MaximumDimension" step="@CdfWorksheetAppearance.DimensionStep" value="@Draft.Appearance.Height"
+               aria-invalid="@invalidHeight.ToString().ToLowerInvariant()" @onchange="e => SetChartDimension(false, e.Value?.ToString())" />
+        @if (invalidWidth || invalidHeight)
+        {
+            <p role="alert">@L("Enter a whole number from 10 to 5,000 points. The last valid size still applies.",
+                               "Zadajte celé číslo od 10 do 5 000 bodov. Naďalej platí posledná platná veľkosť.")</p>
+        }
+        <label><input id="cdf-percentile-lines" type="checkbox" checked="@Draft.Options.ShowPercentileLines"
+                      @onchange="e => Draft.Update(o => o.ShowPercentileLines = e.Value is true)" /> @L("Show percentile reference lines", "Zobraziť pomocné čiary percentilov")</label>
+        @if (Draft.Options.ShowPercentileLines)
+        {
+            <label for="cdf-percentiles">@L("Percentiles", "Percentily")</label>
+            <input id="cdf-percentiles" value="@Draft.PercentilesText"
+                   @oninput="e => Draft.SetPercentiles(e.Value?.ToString() ?? string.Empty, Text.Culture)" />
+            <label><input id="cdf-percentile-labels" type="checkbox" checked="@Draft.Options.ShowPercentileLabels"
+                          @onchange="e => Draft.Update(o => o.ShowPercentileLabels = e.Value is true)" /> @L("Show percentile labels", "Zobraziť popisy percentilov")</label>
+        }
+        @if (!Draft.IsValid)
+        {
+            <p role="alert">@L("Enter percentiles greater than 0 and less than 100, separated by semicolons.", "Zadajte percentily väčšie ako 0 a menšie ako 100, oddelené bodkočiarkou.")</p>
+        }
+    }
+    else if (Draft.Kind == SpreadsheetAnalysisKind.RocCurve)
+    {
+        <label for="roc-positive">@L("Positive class", "Pozitívna trieda")</label>
+        <select id="roc-positive" value="@(Draft.SelectedPositiveIndex?.ToString(CultureInfo.InvariantCulture) ?? "")" disabled="@(Draft.Groups.Count != 2)"
+                @onchange="e => SelectPositive(e.Value?.ToString())">
+            @if (Draft.Groups.Count == 2)
+            {
+                @if (Draft.NeedsPositiveReselection)
+                {
+                    <option value="" selected disabled>@L("Select the positive class", "Vyberte pozitívnu triedu")</option>
+                }
+                @for (var index = 0; index < Draft.Groups.Count; index++)
+                {
+                    <option value="@index">@(index + 1). @Draft.Groups[index] (@RocReportPresentation.Source(Draft.RocClasses[index].Source, Text))</option>
+                }
+            }
+            else
+            {
+                <option value="0">@L("Load two groups", "Načítajte dve skupiny")</option>
+            }
+        </select>
+        @if (Draft.NeedsPositiveReselection)
+        {
+            <p role="status">@L("Confirm which admitted group is positive before running ROC.",
+                                "Pred výpočtom ROC potvrďte, ktorá načítaná skupina je pozitívna.")</p>
+        }
+        <label for="roc-direction">@L("Scores indicating the positive class", "Skóre označujúce pozitívnu triedu")</label>
+        <select id="roc-direction" value="@(Draft.Options.LowerScoresPositive ? "lower" : "higher")"
+                @onchange="SetRocDirection">
+            <option value="higher">@L("Higher scores", "Vyššie skóre")</option>
+            <option value="lower">@L("Lower scores", "Nižšie skóre")</option>
+        </select>
+        <label for="analysis-alpha">@Text["NormalityAlpha"]</label>
+        <input id="analysis-alpha" inputmode="decimal" value="@Draft.AlphaText.Replace(".", Text.Culture.NumberFormat.NumberDecimalSeparator)"
+               @oninput="e => Draft.SetLocalAlpha(e.Value?.ToString() ?? string.Empty, Text.Culture)" aria-invalid="@(Draft.AlphaError is not null)" />
+        @if (!Draft.IsValid) { <p role="alert">@L("Enter an alpha greater than 0 and less than 1.", "Zadajte hladinu alfa väčšiu ako 0 a menšiu ako 1.")</p> }
+    }
+    else
+    {
+        <label for="qq-score">@L("Normal scores", "Normálne skóre")</label>
+        <select id="qq-score" value="@Draft.Options.ScoreMethod" @onchange="e => Choose<NormalPlotScore>(e, (o, v) => o.ScoreMethod = v)">
+            <option value="@NormalPlotScore.Blom">Blom</option>
+            <option value="@NormalPlotScore.Rankit">Rankit</option>
+            <option value="@NormalPlotScore.VanDerWaerden">Van der Waerden</option>
+        </select>
+        <label for="qq-reference">@L("Reference line", "Referenčná priamka")</label>
+        <select id="qq-reference" value="@Draft.Options.ReferenceMethod"
+                @onchange="e => Choose<NormalPlotReference>(e, (o, v) => o.ReferenceMethod = v)">
+            <option value="@NormalPlotReference.SPSS">SPSS</option>
+            <option value="@NormalPlotReference.OLS">@L("Ordinary least squares (OLS)", "Metóda najmenších štvorcov (OLS)")</option>
+            <option value="@NormalPlotReference.RQuartiles">@L("R-style quartiles", "Kvartily v štýle R")</option>
+        </select>
+        <label><input id="qq-ordinary" type="checkbox" checked="@Draft.Options.Ordinary"
+                      @onchange="e => Draft.Update(o => o.Ordinary = e.Value is true)" /> @L("Normal Q-Q Plot", "Normálny Q-Q graf")</label>
+        <label><input id="qq-detrended" type="checkbox" checked="@Draft.Options.Detrended"
+                      @onchange="e => Draft.Update(o => o.Detrended = e.Value is true)" /> @L("Detrended Normal Q-Q Plot", "Normálny Q-Q graf bez trendu")</label>
+        @if (!Draft.IsValid) { <p role="alert">@L("Select at least one Normal Plot output.", "Vyberte aspoň jeden výstup normálneho grafu.")</p> }
+    }
+    @if (Draft.Kind != SpreadsheetAnalysisKind.CumulativeDistributionPlot)
+    {
+        <label><input id="distribution-curve-descriptive" type="checkbox" checked="@Draft.Options.DescriptiveStatistics"
+                      @onchange="e => Draft.Update(o => o.DescriptiveStatistics = e.Value is true)" /> @Text["IncludeDescriptive"]</label>
+    }
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public DistributionCurveDraft Draft { get; set; } = default!;
+    [Parameter] public bool Busy { get; set; }
+    private bool invalidWidth, invalidHeight;
+    private bool Slovak => Text.Culture.TwoLetterISOLanguageName == "sk";
+    private bool HasFit => Draft.Options.Mode != CumulativeDistributionPlotMode.EmpiricalOnly;
+    private bool HasEmpirical => Draft.Options.Mode != CumulativeDistributionPlotMode.FittedDistributionOnly;
+    private string L(string english, string slovak) => Slovak ? slovak : english;
+
+    private void SetChartDimension(bool width, string? value)
+    {
+        var invalid = !Draft.SetDimension(width, value);
+        if (width) invalidWidth = invalid;
+        else invalidHeight = invalid;
+    }
+
+    private void SetRocDirection(ChangeEventArgs args) =>
+        Draft.Update(o => o.LowerScoresPositive = Equals(args.Value, "lower"));
+
+    private void SelectPositive(string? text)
+    {
+        if (int.TryParse(text, out var value)) Draft.SelectPositiveIndex(value);
+    }
+
+    private void Choose<T>(ChangeEventArgs args, Action<DistributionCurveOptions, T> apply) where T : struct, Enum
+    {
+        if (Enum.TryParse<T>(args.Value?.ToString(), out var value) && Enum.IsDefined(value))
+            Draft.Update(o => apply(o, value));
+    }
+
+    protected override void OnInitialized() { Draft.Changed += DraftChanged; Draft.AppearanceChanged += Refresh; Text.Changed += Refresh; }
+    private void DraftChanged()
+    {
+        invalidWidth = invalidHeight = false;
+        Refresh();
+    }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() { Draft.Changed -= DraftChanged; Draft.AppearanceChanged -= Refresh; Text.Changed -= Refresh; }
+}

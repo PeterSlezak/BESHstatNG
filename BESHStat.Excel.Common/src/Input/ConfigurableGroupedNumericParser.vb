@@ -170,13 +170,14 @@ Imports System.Globalization
             Dim names As New List(Of String)()
             Dim groups As New List(Of List(Of Double))()
             Dim sources As New List(Of UnivariateObservationSource)()
+        Dim groupKeys As New List(Of String)()
             Select Case config.Orientation
                 Case SpreadsheetGroupedOrientation.GroupsInColumns
                     ParseWideColumns(input, config, names, groups, issues, sources, admission)
                 Case SpreadsheetGroupedOrientation.GroupsInRows
                     ParseWideRows(input, config, names, groups, issues, sources, admission)
                 Case SpreadsheetGroupedOrientation.LongFormat
-                    ParseLong(input, config, names, groups, issues, sources, admission)
+                    ParseLong(input, config, names, groups, issues, sources, admission, groupKeys)
             End Select
 
             If names.Count < config.MinimumGroups Then
@@ -202,7 +203,7 @@ Imports System.Globalization
             For i As Integer = 0 To groups.Count - 1
                 dataGroups(i) = groups(i).ToArray()
             Next
-            Return New SpreadsheetGroupedParseResult(New SourcedGroupedNumericData(names.ToArray(), dataGroups, sources),
+            Return New SpreadsheetGroupedParseResult(New SourcedGroupedNumericData(names.ToArray(), dataGroups, sources, groupKeys),
                 New SpreadsheetValidationReport(issues), sources, If(config.PreserveTypedCategoryIdentity, input, Nothing))
         End Function
 
@@ -344,7 +345,7 @@ Imports System.Globalization
         Private Shared Sub ParseLong(input As SpreadsheetRangeData, config As SpreadsheetGroupedParseOptions,
                                      names As List(Of String), groups As List(Of List(Of Double)),
                                      issues As List(Of SpreadsheetValidationIssue), sources As List(Of UnivariateObservationSource),
-                                     admission As UnexpectedNumericObservationAdmission)
+                                     admission As UnexpectedNumericObservationAdmission, groupKeys As List(Of String))
             Dim headers As Boolean = config.Header = SpreadsheetHeaderMode.Required
             If config.Header = SpreadsheetHeaderMode.Auto Then
                 Dim valueCell As SpreadsheetCellValue = input.Rows(0)(config.ValueColumnIndex)
@@ -421,6 +422,7 @@ Imports System.Globalization
                     lookup.Add(key, idx)
                     If Not config.PreserveTypedCategoryIdentity Then labelKinds.Add(label, kind)
                     names.Add(label)
+                    If config.PreserveTypedCategoryIdentity Then groupKeys.Add(key)
                     groups.Add(New List(Of Double)())
                 End If
                 AddNumeric(input, config, valueCell, r, config.ValueColumnIndex, label, groups(idx), issues, sources, idx, admission)

@@ -46,6 +46,16 @@ Example used in the screenshots:
 
 ---
 
+## Normal Plot in the Office task pane
+
+Choose **Graphics → Normal Plot**. Load sample columns or aligned group ID and numeric value ranges. Use **Required** for a header row and **No headers** when the selection starts with observations.
+
+Blom scores and the SPSS reference are the defaults. Choose Rankit or Van der Waerden scores and an OLS or R-style quartile reference as needed. **Normal Q-Q Plot** starts selected. **Detrended Normal Q-Q Plot** starts cleared and can be selected independently. With both charts cleared, **Full Descriptive Statistics** can still produce a report. At least one output must be selected.
+
+Run the analysis and inspect the result. Both charts put observed values on X. The ordinary plot shows expected normal scores on Y. The detrended plot shows the signed vertical difference from the chosen reference, with a horizontal zero line. Tied observations retain their positions and share their expected normal score. A constant sample cannot supply the required reference geometry.
+
+Use **Write results** for the current worksheet or a new worksheet. A compatible worksheet can receive editable numeric XY charts linked to prepared coordinates. If a drawing requires an image, the worksheet needs permission for a static picture. The SVG preview and available tables remain readable in the pane.
+
 ## When to use it
 
 Use a normal plot when you want a quick visual check of normality for:

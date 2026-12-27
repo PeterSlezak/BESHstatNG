@@ -22,10 +22,10 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub Registry_CoversEveryImplementedDescriptorAndBothInputShapes()
         AnalysisHandlerRegistry.ValidateRegistrations(AnalysisCatalog.All, AnalysisHandlerRegistry.All)
-        Assert.AreEqual(114, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(120, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Select(Function(h) h.InputType).ToArray())
-        Assert.AreEqual(57, AnalysisCatalog.All.Count)
+        Assert.AreEqual(60, AnalysisCatalog.All.Count)
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
             AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.PairedTTest).Select(Function(h) h.InputType).ToArray())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
@@ -207,8 +207,10 @@ Public Class AnalysisHandlerRegistryTests
                     SharedAnalysisApplicationService.Run(descriptor.Id, shapes.Item2, options), descriptor.Id)
                 Continue For
             End If
-            Dim admittedRange = If((descriptor.Id = AnalysisIds.UnpairedTTest OrElse descriptor.Id = AnalysisIds.MannWhitney), IndependentRange(range), range)
-            Dim admittedGroups = If((descriptor.Id = AnalysisIds.UnpairedTTest OrElse descriptor.Id = AnalysisIds.MannWhitney), GroupedNumericRangeParser.Parse(admittedRange), grouped)
+            Dim needsTwoGroups = descriptor.Id = AnalysisIds.UnpairedTTest OrElse
+                descriptor.Id = AnalysisIds.MannWhitney OrElse descriptor.Id = AnalysisIds.RocCurve
+            Dim admittedRange = If(needsTwoGroups, IndependentRange(range), range)
+            Dim admittedGroups = If(needsTwoGroups, GroupedNumericRangeParser.Parse(admittedRange), grouped)
             If descriptor.Id = AnalysisIds.UnivariateOutliers OrElse descriptor.Id = AnalysisIds.HomogeneityOfVariance OrElse descriptor.Id = AnalysisIds.Symmetry Then
                 Dim parsed = ConfigurableGroupedNumericParser.Parse(admittedRange,
                     New SpreadsheetGroupedParseOptions With {.PreserveTypedCategoryIdentity = True})
@@ -230,7 +232,10 @@ Public Class AnalysisHandlerRegistryTests
                     Function() SharedAnalysisApplicationService.Run(descriptor.Id, CoxRanges()))
                 Continue For
             End If
-            Dim admitted As SpreadsheetAnalysisInput = If((descriptor.Id = AnalysisIds.UnpairedTTest OrElse descriptor.Id = AnalysisIds.MannWhitney), GroupedNumericRangeParser.Parse(IndependentRange(BuildRange())), grouped)
+            Dim needsTwoGroups = descriptor.Id = AnalysisIds.UnpairedTTest OrElse
+                descriptor.Id = AnalysisIds.MannWhitney OrElse descriptor.Id = AnalysisIds.RocCurve
+            Dim admitted As SpreadsheetAnalysisInput = If(needsTwoGroups,
+                GroupedNumericRangeParser.Parse(IndependentRange(BuildRange())), grouped)
             If descriptor.InputTypes.Contains(GetType(SpreadsheetPairedRangeInput)) Then admitted = AdmitPairs(PairedRanges(BuildRange()), descriptor.CreateDefaultOptions())
             If descriptor.InputTypes.Contains(GetType(BlockedSubjectPreparation)) Then admitted = AdmitBlocks(If(descriptor.Id = AnalysisIds.CochranQ, BinaryRange(), BuildRange()))
             If descriptor.Id.StartsWith("contingency.", StringComparison.Ordinal) Then admitted = CategoricalShapes(descriptor.Id).Item2
@@ -615,7 +620,7 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub DocumentationOnlyMethodsCannotDispatch()
         Assert.AreEqual(82, GeneratedMethodMetadata.All.Count)
-        Assert.AreEqual(57, AnalysisCatalog.All.Count)
+        Assert.AreEqual(60, AnalysisCatalog.All.Count)
         Dim docsOnly As AnalysisMethodMetadata = GeneratedMethodMetadata.All.First(Function(m) m.AnalysisId Is Nothing)
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         Assert.ThrowsException(Of NotSupportedException)(

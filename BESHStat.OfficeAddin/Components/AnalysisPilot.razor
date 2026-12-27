@@ -456,7 +456,13 @@
             }
             else
             {
-                @foreach (var issueCode in s.WarningCodes.Take(20)) { <p>Warning: <code>@issueCode</code></p> }
+                @foreach (var warning in s.ResultWarnings.Take(20))
+                {
+                    if (DistributionCurveText.Warning(warning.Code, warning.Message, warning.FieldPath, Text) is { } curveWarning)
+                    { <p role="status">@curveWarning</p> }
+                    else
+                    { <p>Warning: <code>@warning.Code</code></p> }
+                }
             }
             @foreach (var issueCode in s.FaultCodes.Take(20)) { <p role="alert">Fault: <code>@issueCode</code></p> }
             @if (s.Plots.Count > 0 && s.Plots.All(plot => s.PreviewPlot(plot) is null)) { <p>@Text["PlotDataOnly"]</p> }
@@ -475,6 +481,8 @@
                     <p>@description</p>
                     @if (chart is not null)
                     { <img src="@chart.ImageSource" alt="@(s.IsRegressionModel || s.IsSurvivalInput || s.HasPortableChart ? chart.Description : chart.Caption)" style="max-width: 100%; height: auto;" /> }
+                    else if (s.CdfLabelLayoutUnavailable(plot))
+                    { <p role="status">@Text["CdfPercentileLabelCapacity"]</p> }
                     else if (s.IsSurvivalInput)
                     { <p>@Text["SurvivalPlotUnavailable"]</p> }
                     else if (s.UsesTypedInputPresentation && plot.Data is { Available: true })
@@ -482,7 +490,7 @@
                     @if (plot.Data is { } data)
                     {
                         <p role="status">@Text[data.Available ? "PlotGeometryAvailable" : "PlotGeometryUnavailable"]</p>
-                        <p role="status">@data.Diagnostic</p>
+                        <p role="status">@DistributionCurveText.Diagnostic(plot.ReferenceKey, data.Diagnostic, Text)</p>
                         @if (data.PairedDifferences is { Available: true } paired)
                         {
                             var group = paired.Series.Groups[0];

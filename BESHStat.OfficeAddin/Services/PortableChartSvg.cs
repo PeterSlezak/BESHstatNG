@@ -17,8 +17,9 @@ internal static class PortableChartSvg
         ? ChartDocument.MaximumPreparedViolinSeries : chart.XAxis?.Scale == ChartScale.GroupPositions ? 160 : 24;
     private const int Width = 780, Left = 108, Right = 744, Top = 45, Bottom = 335;
     private const string Ink = "#172b41", Grid = "#dce3eb";
+    private const int CdfLabelFont = 14, CdfLabelLine = 17, CdfLabelPadding = 4;
 
-    internal static BlockedPlotPreview? Render(ChartDescription chart)
+    internal static BlockedPlotPreview? Render(ChartDescription chart, CdfWorksheetAppearance? appearance = null)
     {
         if (chart.Availability != ChartAvailability.Available || chart.Series.Count > MaximumSeries(chart) ||
             chart.Series.Sum(series => series.Points.Count) > PointLimit(chart) || chart.XAxis.Categories.Count > CategoryLimit(chart) ||
@@ -54,7 +55,10 @@ internal static class PortableChartSvg
         var description = PortableWorksheetCharts.Description(chart);
         if (title.Length is 0 or > 256 || description.Length is 0 or > 2048) return null;
         var legendRows = chart.ShowLegend ? (chart.Legend.Count + 1) / 2 : 0;
-        var height = 416 + 23 * (legendRows + chart.Annotations.Count);
+        IReadOnlyList<ChartLabel> annotations = RocReportPresentation.HasOnlyClassAnnotations(chart) ? [] : chart.Annotations;
+        var height = 416 + 23 * (legendRows + annotations.Count);
+        var cdfLabels = CdfLabelLayout(chart, appearance, x, y, height);
+        if (cdfLabels is null) return null;
         var clip = "chart-clip-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(chart.Id)))[..16];
         var svg = new StringBuilder();
         void Add(FormattableString markup) => svg.Append(markup.ToString(CultureInfo.InvariantCulture));
@@ -84,8 +88,17 @@ internal static class PortableChartSvg
             }
         }
 
-        Add($"<svg xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" viewBox=\"0 0 {Width} {height}\"><title>{Escape(title)}</title><desc>{Escape(description)}</desc>");
-        Add($"<rect x=\"0\" y=\"0\" width=\"{Width}\" height=\"{height}\" fill=\"#ffffff\"/>");
+        var viewportWidth = appearance?.Width ?? Width;
+        var viewportHeight = appearance?.Height ?? height;
+        Add($"<svg xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" viewBox=\"0 0 {viewportWidth} {viewportHeight}\"><title>{Escape(title)}</title><desc>{Escape(description)}</desc>");
+        Add($"<rect x=\"0\" y=\"0\" width=\"{viewportWidth}\" height=\"{viewportHeight}\" fill=\"#ffffff\"/>");
+        if (appearance is not null)
+        {
+            var scale = Math.Min((double)viewportWidth / Width, (double)viewportHeight / height);
+            var dx = (viewportWidth - scale * Width) / 2;
+            var dy = (viewportHeight - scale * height) / 2;
+            Add($"<g transform=\"translate({dx:0.######} {dy:0.######})\"><g transform=\"scale({scale:0.######})\">");
+        }
         Add($"<defs><clipPath id=\"{clip}\"><rect x=\"{Left - 4}\" y=\"{Top - 4}\" width=\"{Right - Left + 8}\" height=\"{Bottom - Top + 8}\"/></clipPath></defs>");
         if (chart.DisplayTitle) Label(Width / 2, 26, title, size: 17, available: Width - 36);
         if (horizontal)
@@ -108,12 +121,14 @@ internal static class PortableChartSvg
             foreach (var tick in yTicks)
             {
                 var py = y.Map(tick);
-                Segment(Left - 4, py, Right, py, Grid, 1);
+                if (appearance?.HorizontalGridlines != false) Segment(Left - 4, py, Right, py, Grid, 1);
+                else Segment(Left - 4, py, Left, py, Ink, 1);
                 Label(Left - 8, py + 4, TickText(mirrored ? Math.Abs(tick) : tick, yTicks), "end", available: Left - 39);
             }
             foreach (var tick in xTicks)
             {
                 var px = x.Map(tick);
+                if (appearance?.VerticalGridlines == true) Segment(px, Top, px, Bottom, Grid, 1);
                 Segment(px, Bottom, px, Bottom + 5, Ink, 1);
                 Label(px, Bottom + 22, category || grouped ? chart.XAxis.Categories[(int)tick - (grouped ? 1 : 0)].Text : TickText(tick, xTicks),
                     available: (Right - Left) / Math.Max(1, xTicks.Length - (category ? 0 : 1)) - 6);
@@ -210,11 +225,11 @@ internal static class PortableChartSvg
         }
         svg.Append("</g>");
 
-        // Plot labels stay inside the plot area at the right and upper edges.
+        // Keep the unadjusted placement of labels on other types of chart.
         foreach (var series in chart.Series)
             foreach (var point in series.Points)
                 if (point.Y is { } value && point.Label is { Length: > 0 } label &&
-                    !PortableWorksheetCharts.IsRowProvenance(chart, series, point))
+                    !PortableWorksheetCharts.IsRowProvenance(chart, series, point) && !IsCdfPercentile(chart, series))
                 {
                     var px = x.Map(OriginalX(point));
                     var py = y.Map(value);
@@ -222,6 +237,31 @@ internal static class PortableChartSvg
                     Label(px + (atRight ? -6 : 6), py < Top + 15 ? py + 15 : py - 7,
                         label, atRight ? "end" : "start", 12, available: 280);
                 }
+
+        // Leaders end at the prepared elbow. Paint them before the text backgrounds.
+        if (cdfLabels.Count > 0)
+        {
+            svg.Append("<g data-role=\"percentile-leaders\">");
+            foreach (var label in cdfLabels)
+                Segment(label.AnchorX, label.AnchorY,
+                    Math.Clamp(label.AnchorX, label.Bounds.X, label.Bounds.Right),
+                    Math.Clamp(label.AnchorY, label.Bounds.Y, label.Bounds.Bottom),
+                    PortableWorksheetCharts.Color(label.Series, colors), 1.15);
+            svg.Append("</g>");
+            foreach (var label in cdfLabels)
+            {
+                var box = label.Bounds;
+                var textX = box.X + CdfLabelPadding;
+                var baseline = box.Y + CdfLabelPadding + CdfLabelFont;
+                Add($"<g data-role=\"percentile-label\"><rect x=\"{box.X:0.###}\" y=\"{box.Y:0.###}\" width=\"{box.Width:0.###}\" height=\"{box.Height:0.###}\" fill=\"#ffffff\" fill-opacity=\"0.84\"/>");
+                Add($"<text x=\"{textX:0.###}\" y=\"{baseline:0.###}\" font-family=\"Arial, sans-serif\" font-size=\"{CdfLabelFont}\" fill=\"{Ink}\">");
+                if (label.Lines.Count == 1) svg.Append(Escape(label.Lines[0].Text));
+                else
+                    for (int line = 0; line < label.Lines.Count; line++)
+                        Add($"<tspan x=\"{textX:0.###}\" y=\"{baseline + line * CdfLabelLine:0.###}\">{Escape(label.Lines[line].Text)}</tspan>");
+                svg.Append("</text></g>");
+            }
+        }
 
         if (chart.ShowLegend)
             for (int index = 0; index < chart.Legend.Count; index++)
@@ -238,8 +278,9 @@ internal static class PortableChartSvg
                 Marker(px + 11, py, series.Marker, color);
                 Label(px + 29, py + 4, item.Text, "start", available: 279);
             }
-        for (int index = 0; index < chart.Annotations.Count; index++)
-            Label(Width / 2, 412 + (legendRows + index) * 23, chart.Annotations[index].Text, available: Width - 36);
+        for (int index = 0; index < annotations.Count; index++)
+            Label(Width / 2, 412 + (legendRows + index) * 23, annotations[index].Text, available: Width - 36);
+        if (appearance is not null) svg.Append("</g></g>");
         svg.Append("</svg>");
 
         void Rectangle(double x1, double y1, double x2, double y2, string color)
@@ -247,7 +288,127 @@ internal static class PortableChartSvg
             Add($"<rect x=\"{Math.Min(x1, x2):0.###}\" y=\"{Math.Min(y1, y2):0.###}\" width=\"{Math.Abs(x1 - x2):0.###}\" height=\"{Math.Abs(y1 - y2):0.###}\" fill=\"{color}\"/>");
         }
         if (svg.Length > 1_000_000) return null;
-        return new(chart.ArtifactId, title, description, svg.ToString(), Width, height);
+        return new(chart.ArtifactId, title, description, svg.ToString(), viewportWidth, viewportHeight);
+    }
+
+    internal static bool CdfLabelsFit(ChartDescription chart, CdfWorksheetAppearance? appearance = null)
+    {
+        if (chart.Availability != ChartAvailability.Available ||
+            !chart.Series.Any(series => IsCdfPercentile(chart, series) && series.Points.Any(HasCdfLabel)))
+            return true;
+        var points = chart.Series.SelectMany(series => series.Points).ToArray();
+        var x = AxisProjection.Create(chart.XAxis, points.Select(p => p.X!.Value), Left, Right);
+        var y = AxisProjection.Create(chart.YAxis, points.Select(p => p.Y).OfType<double>(), Bottom, Top);
+        var height = 416 + 23 * ((chart.ShowLegend ? (chart.Legend.Count + 1) / 2 : 0) + chart.Annotations.Count);
+        return x is not null && y is not null && CdfLabelLayout(chart, appearance, x, y, height) is not null;
+    }
+
+    private static bool IsCdfPercentile(ChartDescription chart, ChartSeries series) =>
+        chart.ReferenceKey == "cdf-curve" && series.Role == ChartSeriesRole.Reference &&
+        series.Id.Contains("-percentile-", StringComparison.Ordinal);
+
+    private static bool HasCdfLabel(ChartPoint point) => point.X.HasValue && point.Y.HasValue && point.Label is { Length: > 0 };
+
+    private static List<CdfLabel>? CdfLabelLayout(ChartDescription chart, CdfWorksheetAppearance? appearance,
+        AxisProjection x, AxisProjection y, int height)
+    {
+        if (chart.ReferenceKey != "cdf-curve") return [];
+        var labels = chart.Series.Where(series => IsCdfPercentile(chart, series))
+            .SelectMany(series => series.Points.Where(HasCdfLabel)
+                .Select(point => (Series: series, X: x.Map(point.X!.Value), Y: y.Map(point.Y!.Value), Text: point.Label!)))
+            .ToArray();
+        if (labels.Length == 0) return [];
+        if (appearance is not null && CdfLabelFont *
+            Math.Min((double)appearance.Width / Width, (double)appearance.Height / height) < 9)
+            return null;
+        var layout = new List<CdfLabel>(labels.Length);
+        foreach (var label in labels)
+        {
+            var lines = CdfLabelLines(label.Text);
+            var width = lines.Max(line => line.Width) + 2 * CdfLabelPadding;
+            var boxHeight = lines.Count * CdfLabelLine + 2 * CdfLabelPadding;
+            if (width > Right - Left - 4 || boxHeight > Bottom - Top - 4) return null;
+            var left = Math.Clamp(label.X - width - 8, Left + 2, Right - width - 2);
+            var right = Math.Clamp(label.X + 8, Left + 2, Right - width - 2);
+            var sides = label.X <= (Left + Right) / 2d ? new[] { right, left } : new[] { left, right };
+            LabelBounds? placement = null;
+            // Try the closest rows on both sides. A bounded leader remains easy to associate with its anchor.
+            for (int offset = 0; offset <= 72 && placement is null; offset += CdfLabelLine)
+                foreach (var row in new[] { label.Y - 6 - boxHeight - offset, label.Y + 6 + offset })
+                {
+                    var top = Math.Clamp(row, Top + 2, Bottom - boxHeight - 2);
+                    foreach (var side in sides)
+                    {
+                        var box = new LabelBounds(side, top, width, boxHeight);
+                        if (layout.Any(item => item.Bounds.Intersects(box)) ||
+                            labels.Any(anchor => box.Contains(anchor.X, anchor.Y))) continue;
+                        placement = box;
+                        break;
+                    }
+                    if (placement is not null) break;
+                }
+            if (placement is not { } placed) return null;
+            layout.Add(new(label.Series, label.X, label.Y, placed, lines));
+        }
+        return layout;
+    }
+
+    private static List<(string Text, double Width)> CdfLabelLines(string label)
+    {
+        const int maximumWidth = 280;
+        var offsets = StringInfo.ParseCombiningCharacters(label);
+        var prefixWidth = new double[offsets.Length + 1];
+        var breaks = new bool[offsets.Length];
+        for (int i = 0; i < offsets.Length; i++)
+        {
+            var end = i + 1 < offsets.Length ? offsets[i + 1] : label.Length;
+            var element = label.AsSpan(offsets[i], end - offsets[i]);
+            breaks[i] = char.IsWhiteSpace(element[^1]);
+            double width = 0;
+            foreach (var rune in element.EnumerateRunes())
+            {
+                var category = Rune.GetUnicodeCategory(rune);
+                if (category is UnicodeCategory.NonSpacingMark or UnicodeCategory.EnclosingMark
+                    or UnicodeCategory.Format) continue;
+                width += rune.Value switch
+                {
+                    >= 0x2e80 => 1.5,
+                    'M' or 'W' or 'm' or 'w' or '@' or '%' => 1.0,
+                    _ when Rune.IsWhiteSpace(rune) => .45,
+                    _ when category == UnicodeCategory.UppercaseLetter => 1.0,
+                    _ => .85
+                };
+            }
+            prefixWidth[i + 1] = prefixWidth[i] + width * CdfLabelFont;
+        }
+        var lines = new List<(string Text, double Width)>();
+        for (int start = 0; start < offsets.Length;)
+        {
+            var end = start + 1;
+            var wordEnd = end;
+            while (end < offsets.Length && prefixWidth[end + 1] - prefixWidth[start] <= maximumWidth)
+            {
+                if (breaks[end - 1]) wordEnd = end;
+                end++;
+            }
+            if (end < offsets.Length && wordEnd > start + 1) end = wordEnd;
+            lines.Add((label[offsets[start]..(end == offsets.Length ? label.Length : offsets[end])],
+                prefixWidth[end] - prefixWidth[start]));
+            start = end;
+        }
+        return lines;
+    }
+
+    private sealed record CdfLabel(ChartSeries Series, double AnchorX, double AnchorY, LabelBounds Bounds,
+        IReadOnlyList<(string Text, double Width)> Lines);
+
+    private readonly record struct LabelBounds(double X, double Y, double Width, double Height)
+    {
+        internal double Right => X + Width;
+        internal double Bottom => Y + Height;
+        internal bool Intersects(LabelBounds other) =>
+            X < other.Right + 4 && other.X < Right + 4 && Y < other.Bottom + 3 && other.Y < Bottom + 3;
+        internal bool Contains(double x, double y) => x >= X - 2 && x <= Right + 2 && y >= Y - 2 && y <= Bottom + 2;
     }
 
     private static string TickText(double value, double[] ticks)

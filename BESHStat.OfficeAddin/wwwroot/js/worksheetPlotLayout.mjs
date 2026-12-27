@@ -10,8 +10,8 @@ const letters = number => {
 export const worksheetArea = bounds =>
     `${letters(bounds.startColumn)}${bounds.startRow}:${letters(bounds.endColumn)}${bounds.endRow}`;
 export const plotGeometryProperties = "left,top,width,height";
-const desiredWidth = plot => Math.max(384, Math.min(540, plot.width * 0.75));
-const minimumWidth = plot => Math.max(300, 120 * plot.width / plot.height);
+const desiredWidth = plot => plot.sizeInPoints ? plot.width : Math.max(384, Math.min(540, plot.width * 0.75));
+const minimumWidth = plot => plot.sizeInPoints ? plot.width - 0.1 : Math.max(300, 120 * plot.width / plot.height);
 const laneOrigin = (plan, right) => ({
     row: right ? plan.target.startRow : Math.max(...plan.tables.map(table => table.bounds.endRow)) + 1,
     column: right ? Math.max(...plan.tables.map(table => table.bounds.endColumn)) + 1 : plan.target.startColumn

@@ -11,6 +11,10 @@ stratum column on the same worksheet. Use **1 = event, 0 = censored**. Select th
 weighting method before running. The weighted test combines within-stratum scores
 and covariance. The group curves are descriptive Kaplan–Meier estimates pooled
 across strata. The screenshots below show the Windows Excel-DNA dialog.
+The time coordinates, censor marks and optional pointwise limits follow the
+[Kaplan–Meier chart options](kaplan-meier-plot.md#office-add-in-availability).
+Review the worksheet chart route when writing the results. A static image
+preserves the pooled-curve annotation when an editable chart cannot display it.
 
 The report leaves unavailable inference blank and explains the affected result.
 Inspect the completed result before choosing where to write worksheet output.

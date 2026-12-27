@@ -369,10 +369,19 @@ Imports System.Collections.Generic
                     Function() New DistributionPlotOptions(SpreadsheetAnalysisKind.BoxAndWhiskers), charts:=True),
                 PreparedDescriptor(AnalysisIds.ViolinPlot, SpreadsheetAnalysisKind.ViolinPlot, "grouped-numeric.wide.v1",
                     {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, GetType(DistributionPlotOptions),
-                    Function() New DistributionPlotOptions(SpreadsheetAnalysisKind.ViolinPlot), charts:=True)
+                    Function() New DistributionPlotOptions(SpreadsheetAnalysisKind.ViolinPlot), charts:=True),
+                DistributionCurveDescriptor(AnalysisIds.CumulativeDistributionPlot, SpreadsheetAnalysisKind.CumulativeDistributionPlot),
+                DistributionCurveDescriptor(AnalysisIds.RocCurve, SpreadsheetAnalysisKind.RocCurve),
+                DistributionCurveDescriptor(AnalysisIds.NormalPlot, SpreadsheetAnalysisKind.NormalPlot)
             }
             ValidateDescriptors(entries)
             Return Array.AsReadOnly(entries)
+        End Function
+
+        Private Shared Function DistributionCurveDescriptor(id As String, kind As SpreadsheetAnalysisKind) As IAnalysisDescriptor
+            Return PreparedDescriptor(id, kind, "grouped-numeric.wide.v1",
+                {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, GetType(DistributionCurveOptions),
+                Function() New DistributionCurveOptions(kind), charts:=True)
         End Function
 
         Private Shared Function SampleSizeDescriptor(id As String, kind As SpreadsheetAnalysisKind) As IAnalysisDescriptor

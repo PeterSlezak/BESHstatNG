@@ -22,7 +22,7 @@ Start the HTTPS project on port 7141 using the [development instructions](../REA
 node BESHStat.OfficeAddin/tests/browser/readiness-browser.mjs --fixture=excel
 ```
 
-Check the 53 registered analysis IDs against their editors and typed handlers. Exercise English and Slovak, status rediscovery, cancel, stale replies and occupied destinations. Verify that declining reduced input yields zero fits and writes. Increase only Output after a large Cox, Aalen–Johansen or Fine–Gray run and check that publication reuses the result.
+Check the 60 registered analysis IDs against their editors and typed handlers. Exercise English and Slovak, status rediscovery, cancel, stale replies and occupied destinations. Verify that declining reduced input yields zero fits and writes. Increase only Output after a large Cox, Aalen–Johansen or Fine–Gray run and check that publication reuses the result.
 
 ## Live Excel Online
 

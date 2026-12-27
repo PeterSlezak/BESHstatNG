@@ -13,7 +13,9 @@ internal sealed record CompetingRiskReference(int Column, SpreadsheetCellValue L
 internal sealed record CompetingRiskConfiguration(int Time, int Status, int Subject, int Group, SpreadsheetHeaderMode Header,
     SpreadsheetIncompleteObservationPolicy Missing, string Unit, CompetingRiskMapEntry[] Map, int[] Predictors,
     int[] Factors, CompetingRiskReference[] References, double[]? Horizons, bool Gray = false,
-    int ComparisonGroup = -1, double ConfidenceLevel = 0.95)
+    int ComparisonGroup = -1, double ConfidenceLevel = 0.95,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ObservedCif = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool PredictedCif = false)
 {
     internal CompetingRiskWorksheetOptions Bind(bool fineGray, SpreadsheetRangeData? profiles, SpreadsheetRangeData? source = null)
     {
@@ -27,17 +29,20 @@ internal sealed record CompetingRiskConfiguration(int Time, int Status, int Subj
             throw new ArgumentException(fineGray ? "Confirm one target cause." : "Select one or more cause columns to show.");
         if (!fineGray)
         {
-            if (Predictors.Length != 0 || Factors.Length != 0 || References.Length != 0 || profiles is not null || Horizons is not null || ComparisonGroup != -1)
+            if (Predictors.Length != 0 || Factors.Length != 0 || References.Length != 0 || profiles is not null || Horizons is not null ||
+                ComparisonGroup != -1 || PredictedCif)
                 throw new ArgumentException("Remove regression inputs from the Aalen–Johansen request.");
             return new(first, selected, Gray);
         }
         if (profiles is null && Horizons is not null) throw new ArgumentException("Select a profile range before entering prediction times.");
-        if (Gray && (source is null || ComparisonGroup < 0 || ComparisonGroup == Time || ComparisonGroup == Status || ComparisonGroup == Subject))
+        if (profiles is null && PredictedCif) throw new ArgumentException("Select a profile range for the predicted CIF chart.");
+        if ((Gray && ComparisonGroup < 0) || ((Gray || ObservedCif) && ComparisonGroup >= 0 &&
+            (source is null || ComparisonGroup == Time || ComparisonGroup == Status || ComparisonGroup == Subject)))
             throw new ArgumentException("Select a comparison group column distinct from follow-up time, status and subject ID.");
         return new CompetingRiskWorksheetOptions(new FineGrayInputOptions(first, selected[0], Predictors, Factors,
             References.ToDictionary(reference => reference.Column, reference => reference.Level)),
-            CompetingRiskWorksheetWorkflow.Prediction(profiles, Horizons), ConfidenceLevel,
-            Gray ? new FineGrayComparisonColumn(source, ComparisonGroup) : null, Gray);
+            CompetingRiskWorksheetWorkflow.Prediction(profiles, Horizons, allowRepeatedLabels: true), ConfidenceLevel,
+            (Gray || ObservedCif) && ComparisonGroup >= 0 ? new FineGrayComparisonColumn(source, ComparisonGroup) : null, Gray);
     }
 }
 
@@ -60,6 +65,9 @@ internal sealed class FineGrayProjectionCache
 internal static class CompetingRiskWorkerContract
 {
     private const string ReceiptId = "competing-risk-request-receipt-v2";
+    private const string AalenJohansenChart = "aalen-johansen-cif";
+    private const string FineGrayObservedChart = "fine-gray-observed-cif";
+    private const string FineGrayPredictedChart = "fine-gray-predicted-cif";
     private static readonly CompetingRiskWorkerJson Json = new(GeeWorkerContract.WorkerJsonOptions());
     internal static readonly InputSizeLimits InputLimits = new(maxRangeCells: WorkbookAdapter.MaximumInteractiveSnapshotCells,
         maxTotalCells: WorkbookAdapter.MaximumInteractiveSnapshotCells,
@@ -168,15 +176,18 @@ internal static class CompetingRiskWorkerContract
                         cache!.Remember(key, model);
                 }
                 else started?.Invoke(true);
-                output = FineGrayApplicationService.Project(model, options.Prediction, options.ConfidenceLevel, options.Comparison,
-                    options.Gray, false, false, cancellation).Output;
+                output = CompetingRiskWorksheetWorkflow.ProjectFineGray(model, options, request.Configuration.ObservedCif,
+                    request.Configuration.PredictedCif, cancellation);
             }
             else
             {
                 started?.Invoke(false);
                 var parsed = CompetingRiskPreparation.Prepare(request.Source, options.FirstEvent, cancellation: cancellation, limits: InputLimits);
                 if (!parsed.Success) throw new SpreadsheetInputValidationException(parsed.Validation);
-                output = CompetingRiskApplicationService.Run(parsed.Data, options.Display, options.Gray, false, cancellation).Output;
+                var result = CompetingRiskApplicationService.Run(parsed.Data, options.Display, options.Gray, false, cancellation);
+                output = request.Configuration.ObservedCif
+                    ? CompetingRiskWorksheetWorkflow.ProjectAalenJohansen(result, cancellation)
+                    : result.Output;
             }
         }
         catch (SpreadsheetInputValidationException ex)
@@ -209,12 +220,13 @@ internal static class CompetingRiskWorkerContract
         return JsonSerializer.Serialize(request with
         {
             Source = training, RunId = "", Profiles = null,
-            Configuration = config with { Horizons = null, Gray = false, ComparisonGroup = -1, ConfidenceLevel = 0.95 }
+            Configuration = config with { Horizons = null, Gray = false, ComparisonGroup = -1, ConfidenceLevel = 0.95,
+                ObservedCif = false, PredictedCif = false }
         }, Json.CompetingRiskWorkerRequest);
     }
 
     internal static OutputDocument ReadCompleted(OutputDocument document, string method, string runId, bool profiles = false,
-        bool gray = false, double? confidence = null)
+        bool gray = false, double? confidence = null, bool observedCif = false, bool predictedCif = false)
     {
         if (document.Artifacts.SingleOrDefault(a => a.Id == ReceiptId) is not OutputDiagnosticArtifact receipt ||
             receipt.Code != method || receipt.Message != runId)
@@ -238,8 +250,15 @@ internal static class CompetingRiskWorkerContract
             expected = expected.Append("competing-risk-gray-tests");
             if (tables.Contains("competing-risk-gray-groups")) expected = expected.Append("competing-risk-gray-groups");
         }
-        if (output.Any(a => a is not (OutputDiagnosticArtifact or OutputTableArtifact)) ||
-            (failed ? tables.Length != 0 : !tables.SequenceEqual(expected, StringComparer.Ordinal)))
+        var plots = output.OfType<OutputPlotArtifact>().ToArray();
+        var expectedPlots = new List<string>();
+        if (observedCif) expectedPlots.Add(fineGray ? FineGrayObservedChart : AalenJohansenChart);
+        if (fineGray && predictedCif && profiles) expectedPlots.Add(FineGrayPredictedChart);
+        if (output.Any(a => a is not (OutputDiagnosticArtifact or OutputTableArtifact or OutputPlotArtifact)) ||
+            (failed ? tables.Length != 0 || plots.Length != 0
+                : !tables.SequenceEqual(expected, StringComparer.Ordinal) ||
+                  !plots.Select(p => p.Id).SequenceEqual(expectedPlots, StringComparer.Ordinal) ||
+                  plots.Any(p => !IsCurvePlot(p, method))))
             throw new FormatException("Unexpected competing-risk result artifacts.");
         var models = output.OfType<OutputTableArtifact>().ToDictionary(table => table.Id, table => table.Model);
         foreach (var (id, model) in models)
@@ -323,6 +342,11 @@ internal static class CompetingRiskWorkerContract
             ValidateGrayAudit(models, grayTests, fineGray);
         return new(output);
     }
+
+    internal static bool IsCurvePlot(OutputArtifact artifact, string method) =>
+        artifact is OutputPlotArtifact { Data.Kind: "prepared-xy" } plot && plot.ReferenceKey == plot.Id &&
+        (method == AnalysisIds.AalenJohansen && plot.Id == AalenJohansenChart ||
+         method == AnalysisIds.FineGray && plot.Id is FineGrayObservedChart or FineGrayPredictedChart);
 
     private static void ValidateGrayAudit(Dictionary<string, ResultTableOutputModel> models,
         ResultTableOutputModel tests, bool fineGray)

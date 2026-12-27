@@ -1,6 +1,6 @@
 # ROC Curve
 
-AUC is the positive-versus-negative pair fraction with half credit for ties. Repeating the same calculation starts a fresh accumulator. For positive(5,1,3,3) and negative(0,2,3), the pair sum is9/12 and AUC is0.75 on both calls. Confidence alpha changes interval endpoints, not AUC.
+AUC measures how often a positive observation ranks ahead of a negative observation in the chosen score direction, with half credit for ties. The class definitions and score direction determine how to read the curve and cutoff table.
 
 **Includes:** ROC curve points, AUC (Wilcoxon), **DeLong** SE / CI, **Hanley–McNeil** SE / CI, p-value, Cutoff table.
 **Purpose:** Assess binary classifier performance and explore sensitivity/specificity tradeoffs across thresholds.
@@ -50,13 +50,39 @@ The screenshots use this example dataset (two columns: disease present vs diseas
 
 ---
 
+## ROC in the Office task pane
+
+Choose **Graphics → ROC Curve**. Load two sample columns, two sample rows, or aligned group ID and score ranges. Choose the header setting that matches the selection. Blank score cells are omitted. Check **Positive class** after loading the groups. The first admitted group is initially selected. The selector distinguishes matching display labels by source column or row, or by the typed group ID. Reload and select the positive class if the pane asks you to confirm a changed source.
+
+Choose the direction expected for the score. **Higher scores** is the initial direction. For a cutoff \(c\), scores at or above \(c\) predict positive. **Lower scores** predicts positive at or below \(c\). Both rules classify equality as positive. Choose the direction based on what the score measures.
+
+Try this data with headers. Leave the final cell in the Negative column blank.
+
+```text
+Positive	Negative
+0.9	0.7
+0.7	0.3
+0.4
+```
+
+| Selected positive class | Score direction | AUC | Sensitivity at 0.55 | Specificity at 0.55 |
+|---|---|---:|---:|---:|
+| Positive | Higher | 0.75 | 2/3 | 1/2 |
+| Positive | Lower | 0.25 | 1/3 | 1/2 |
+| Negative | Higher | 0.25 | 1/2 | 1/3 |
+| Negative | Lower | 0.75 | 1/2 | 2/3 |
+
+With **Positive** and **Higher scores**, two of the three positive observations score at least 0.55. One of the two negative observations scores below 0.55. The positive–negative pair tied at 0.7 earns half credit toward AUC. The first and last rows in the example have the same AUC and specify different classifiers.
+
+Run the analysis and read the class names, source identities and decision rule at the top of the summary before interpreting AUC and cutoffs. The same information is written with the worksheet tables. One admitted score per group is enough for the Office curve. The DeLong standard error and interval require at least two scores per group.
+
 ## When to use it
 
 Use ROC analysis when:
 
 - You have a **binary outcome** (disease present/absent, case/control, responder/non-responder),
 - You have one **continuous marker** or score you want to evaluate,
-- Higher marker values indicate “more likely positive” (see Notes if your direction is reversed).
+- You can specify which direction of the marker indicates a more likely positive.
 
 Typical use cases:
 
@@ -67,6 +93,8 @@ Typical use cases:
 ---
 
 ## Inputs in Excel
+
+These input controls apply to the Windows Excel-DNA ribbon workflow.
 
 ### Group by Column (two input ranges)
 Use this when you have **two separate columns**:
@@ -85,7 +113,7 @@ Use this when your data are in **one marker column** and one **group ID** column
 - **Group ID**: a column identifying the two groups  
 - **Data**: the marker column
 
-> BESHStatNG expects exactly **two** unique group IDs for ROC.
+Windows expects exactly two admitted IDs. The first ID in the imported order is used as the positive class and the second as the negative class. Check the input order when using Group by ID.
 
 ### Output destination
 - Output Range (current sheet)
@@ -99,6 +127,8 @@ Use this when your data are in **one marker column** and one **group ID** column
 ### Full Descriptive Statistics
 If checked, BESHStatNG appends a descriptive statistics table for each group (see also: **[Descriptive Statistics](descriptive-statistics.md)**).
 
+Alpha controls both AUC interval levels. Windows uses the inclusive higher-score rule. To analyze lower scores as positive in this dialog, supply a worksheet marker with reversed sign. Interpret the resulting Windows cutoffs in the units of the marker you supplied.
+
 ---
 
 ## Steps in the add-in
@@ -108,6 +138,7 @@ If checked, BESHStatNG appends a descriptive statistics table for each group (se
    - Choose **Group by Column** or **Group by ID**
    - Select the required ranges
 3. In **Options**:
+   - Set alpha for the AUC intervals
    - Optionally enable **Full Descriptive Statistics**
 4. Choose output destination
 5. Click **Compute**
@@ -118,31 +149,24 @@ If checked, BESHStatNG appends a descriptive statistics table for each group (se
 
 ### A) Classification rule at a cut-off
 
-For a cut-off \(c\), BESHStatNG uses the rule:
+At a cutoff \(c\), the observed group tells you the actual class. The rule applied to the score tells you the predicted class.
 
-- predict **positive** (patient) if marker \( \ge c \)
-- predict **negative** (control) if marker \( < c \)
+| Score direction | Predicted positive | Predicted negative |
+|---|---|---|
+| Higher scores | score ≥ \(c\) | score < \(c\) |
+| Lower scores | score ≤ \(c\) | score > \(c\) |
 
-Let:
-
-- \(n_1\) = number of patients (positives)
-- \(n_2\) = number of controls (negatives)
-
-At cut-off \(c\):
-
-- \(TP\) = # patients with marker \( \ge c \)
-- \(FN\) = # patients with marker \( < c \)
-- \(TN\) = # controls with marker \( < c \)
-- \(FP\) = # controls with marker \( \ge c \)
-
-Then:
+- \(TP\) counts actual positives predicted positive.
+- \(FN\) counts actual positives predicted negative.
+- \(FP\) counts actual negatives predicted positive.
+- \(TN\) counts actual negatives predicted negative.
 
 \[
-\text{Sensitivity}(c) = \frac{TP}{TP+FN} = P(\text{marker}\ge c \mid \text{patient})
+\text{Sensitivity}(c) = \frac{TP}{TP+FN}
 \]
 
 \[
-\text{Specificity}(c) = \frac{TN}{TN+FP} = P(\text{marker}< c \mid \text{control})
+\text{Specificity}(c) = \frac{TN}{TN+FP}
 \]
 
 The ROC curve is plotted with:
@@ -168,19 +192,13 @@ Cut-offs are defined as midpoints between adjacent unique values:
 c_i = \frac{v_i + v_{i+1}}{2},\quad i=1,\dots,m-1
 \]
 
-and the last cut-off is set above the maximum:
-
-\[
-c_m = v_m + 1
-\]
-
-This ensures all observations fall on one side of at least one cut-off.
+The Office cutoff table uses the original score units in both directions. The higher-score rule visits cutoffs in increasing order and ends above the maximum. The lower-score rule visits them in decreasing order and ends below the minimum. The curve includes the all-positive and all-negative endpoints. If a distinct midpoint cannot be represented, the Office cutoff retains the next tied block on the positive side by equality. If a finite terminal cutoff cannot be represented, its cell is empty and the all-negative endpoint remains on the curve.
 
 ---
 
 ### C) AUC (Wilcoxon / Mann–Whitney)
 
-BESHStatNG reports **Wilcoxon AUC**, which is equivalent to the Mann–Whitney \(U\) statistic:
+BESHStatNG reports **Wilcoxon AUC**, the Mann–Whitney \(U\) statistic divided by the number of positive–negative pairs. Let \(n_1\) and \(n_2\) be the two class sizes. In the following formulas \(x_i\) is a positive score and \(y_j\) is a negative score. Use the original scores for the higher-score rule and the scores with reversed signs for the lower-score rule.
 
 \[
 \widehat{\text{AUC}}
@@ -194,9 +212,9 @@ BESHStatNG reports **Wilcoxon AUC**, which is equivalent to the Mann–Whitney \
 
 Interpretation:
 
-- \(\text{AUC}=0.5\): no discrimination (random)
+- \(\text{AUC}=0.5\): the area equals the chance diagonal’s area
 - \(\text{AUC}=1\): perfect separation
-- \(\text{AUC}<0.5\): “wrong direction” (controls tend to have higher values than patients)
+- \(\text{AUC}<0.5\): a randomly chosen positive tends to rank behind a randomly chosen negative in the selected direction
 
 ---
 
@@ -321,7 +339,9 @@ In BESHStatNG both are reported so you can compare sensitivity of inference to t
 ## Outputs written to Excel
 
 ### 1) Summary table
-BESHStatNG writes a small summary block:
+In the Office task pane, the worksheet summary starts with the positive and negative group names, their source identities, the direction and the inclusive decision rule. Use those rows even when the report has been published without a chart. The source identifies the column or row within the original selection, or the actual ID and its type for grouped data.
+
+The summary reports:
 
 - **Wilcoxon AUC**
 - **DeLong confidence interval** at the selected \(1-\alpha\) level
@@ -337,14 +357,16 @@ A table with columns:
 - **Sensitivity**
 - **Specificity**
 
-This table is useful for picking a threshold (e.g., maximize Youden’s \(J = \text{Sensitivity} + \text{Specificity} - 1\)).
+In the Office table, use the displayed cutoff in the original measurement units, apply the rule from the summary, and read sensitivity and specificity from that row. A short worksheet excerpt may omit later rows. In Windows releases whose sensitivity column includes the initial all-positive value, the sensitivity for a cutoff is at the following curve point. Use the counts above to check a Windows threshold.
 
 ### 3) ROC plot
-A scatter-line ROC plot is created on the same output sheet:
+The scatter-line ROC plot uses these axes on a scale from 0 to 1:
 
 - \(y\): Sensitivity
 - \(x\): \(1-\)Specificity
 - plus a diagonal reference line.
+
+In a compatible Office worksheet the chart is editable and links to the prepared coordinates. When a linked chart is unavailable, the pane can show an SVG preview. Worksheet publication can use a static picture with permission, or keep the tables alone.
 
 ### 4) Optional descriptive statistics
 If **Full Descriptive Statistics** is checked, BESHStatNG appends descriptive stats by group.
@@ -367,12 +389,12 @@ If **Full Descriptive Statistics** is checked, BESHStatNG appends descriptive st
 
 ## Relationship to R (how to reproduce)
 
-The add-in uses specific formulas for SE, p-value, and CI. To reproduce **the same numbers** as BESHStatNG (including p-value), use the reference code below.
+The reference below follows the add-in’s formulas for the example data and scores with ordinary finite, distinct midpoints. Its cutoff rows pair each threshold with its own rates, as in the Office report.
 
 ### R code (matches `ROC.vb`, including DeLong SE/CI)
 
 ```r
-# Reference ROC implementation matching BESHStatNG (ROC.vb)
+# Reference for the BESHStatNG ROC example
 #
 # - Cut-offs: midpoints between sorted unique values, last = max + 1
 # - Sensitivity: P(marker >= cutoff | patient)
@@ -421,7 +443,11 @@ delong_se <- function(patients, controls) {
   list(auc = auc, var = var_auc, se = se)
 }
 
-roc_besh <- function(patients, controls, alpha = 0.05) {
+roc_besh <- function(patients, controls, alpha = 0.05, lower = FALSE) {
+  if (lower) {
+    patients <- -patients
+    controls <- -controls
+  }
   n1 <- length(patients)
   n2 <- length(controls)
   n  <- n1 + n2
@@ -527,7 +553,7 @@ roc_besh <- function(patients, controls, alpha = 0.05) {
   ci_delong <- c(lower = auc - z * se_delong, upper = auc + z * se_delong)
 
   # p-value uses ROC.vb's special SE_p
-  se_p <- sqrt((0.25 + (n1 + n2 - 2) * 0.083333) / (n1 * n2))
+  se_p <- sqrt((0.25 + (n1 + n2 - 2) / 12) / (n1 * n2))
   p_value <- 2 * pnorm(-abs(auc - 0.5) / se_p)
 
   list(
@@ -538,8 +564,8 @@ roc_besh <- function(patients, controls, alpha = 0.05) {
     ci_hm = ci_hm,
     p_value = p_value,
     cutoff_table = data.frame(
-      CutOff = cutoffs,
-      Sensitivity = sensitivity[1:m],   # matches wrapResults() indexing
+      CutOff = if (lower) -cutoffs else cutoffs,
+      Sensitivity = sensitivity[seq_len(m) + 1L],
       Specificity = specificity
     ),
     # Plotting arrays (include endpoints):
@@ -584,20 +610,20 @@ controls <- dat[[2]][!is.na(dat[[2]])]
 marker <- c(patients, controls)
 group  <- c(rep(1, length(patients)), rep(0, length(controls))) # 1=patient, 0=control
 
-roc_obj <- roc(response = group, predictor = marker, direction = ">")
+roc_obj <- roc(response = group, predictor = marker, levels = c(0, 1),
+               direction = "<") # Use ">" when lower scores indicate positives
 
 auc(roc_obj)
 ci.auc(roc_obj, method = "delong")
 ```
 
-> Note: pROC’s DeLong CI is typically based on DeLong variance; small numerical differences can occur due to implementation choices and tie handling.
+The explicit control level, case level and direction keep the same classifier in the two programs. See the [pROC direction documentation](https://search.r-project.org/CRAN/refmans/pROC/help/roc.html). DeLong interval limits can differ between implementations.
 
 ---
 
 ## Notes and limitations
 
-- **Direction matters:** the implementation assumes higher marker values indicate “more likely patient/positive”.
-  If your marker is reversed, you can swap the groups or use \(-\text{marker}\).
+- Changing the direction changes the prediction rule. Changing the positive class changes the outcome being predicted.
 - p-value and CIs use **normal approximations**; in small samples, exact/permutation methods may differ.
 - CIs are not forced into \([0,1]\) (they are straight normal CIs).
 - ROC is implemented for **two groups** and **one marker** at a time.
@@ -612,4 +638,4 @@ ci.auc(roc_obj, method = "delong")
 
 ## Chart meaning and access
 
-The named chance diagonal is a descriptive reference, not a significance threshold. The curve retains the prepared cutoff order, class direction and [0,1] probability axes. AUC confidence intervals belong to the report; no confidence band is drawn on the curve. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).
+The chance diagonal is a descriptive reference. AUC confidence intervals belong to the report. The editable chart retains the cutoff order and the prepared tied score blocks. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

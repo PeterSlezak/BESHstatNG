@@ -28,13 +28,15 @@ const isAllowedAttribute = (name, value) =>
     name === "lengthAdjust" ? value === "spacingAndGlyphs" :
     name === "clip-path" ? /^url\(#chart-clip-[A-F0-9]{16}\)$/.test(value) :
     name === "d" ? linearPath(value) :
-    name === "transform" ? /^(rotate|translate)\([^)]+\)$/.test(value) && numericList(value.slice(value.indexOf("(") + 1, -1)) :
+    name === "transform" ? /^(rotate|translate)\([^)]+\)$/.test(value) && numericList(value.slice(value.indexOf("(") + 1, -1)) ||
+        /^scale\(\d+(?:\.\d+)?\)$/.test(value) && Number(value.slice(6, -1)) > 0 && Number(value.slice(6, -1)) <= 1000 :
     name === "style" && value === "background:#ffffff";
 
 export function isWorksheetPlot(value) {
     const text = (s, max) => typeof s === "string" && s.length > 0 && s.length <= max;
     return value !== null && typeof value === "object" &&
         text(value.artifactId, 256) && text(value.caption, 256) && text(value.description, 2048) &&
+        (value.sizeInPoints == null || typeof value.sizeInPoints === "boolean") &&
         (["office.xy", "office.columns"].includes(value.renderer) ? value.svg === "" && value.scatter != null :
             text(value.svg, 2000000)) && [value.width, value.height].every(n => Number.isFinite(n) && n > 0 && n <= 6000);
 }

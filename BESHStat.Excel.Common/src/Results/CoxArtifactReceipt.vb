@@ -23,6 +23,8 @@ Friend NotInheritable Class CoxArtifactReceipt
         Dim tables = document.Artifacts.OfType(Of OutputTableArtifact)().
             Where(Function(table) table.Id.StartsWith("table-cox-", StringComparison.Ordinal)).
             ToDictionary(Function(table) table.Id, StringComparer.Ordinal)
+        Dim plot = document.Artifacts.OfType(Of OutputPlotArtifact)().SingleOrDefault(
+            Function(item) item.Id = CoxSurvivalArtifacts.PlotId)
         Dim records = CoxWorkflowPolicy.BuildExpandedRecords(input.Roles.Input, Nothing)
         Dim stratified = input.Roles.Input.Strata IsNot Nothing
         Dim strata = records.GroupBy(Function(row) row.Stratum, StringComparer.Ordinal).ToArray()
@@ -32,7 +34,7 @@ Friend NotInheritable Class CoxArtifactReceipt
         Dim coefficients As OutputTableArtifact = Nothing
         If Not tables.TryGetValue("table-cox-coefficients", coefficients) Then
             Return Not tables.ContainsKey(ObservationsId) AndAlso Not tables.ContainsKey(BaselineId) AndAlso
-                Not tables.ContainsKey(ProfilesId) AndAlso Not tables.ContainsKey(VerticesId) AndAlso
+                Not tables.ContainsKey(ProfilesId) AndAlso Not tables.ContainsKey(VerticesId) AndAlso plot Is Nothing AndAlso
                 document.Artifacts.OfType(Of OutputDiagnosticArtifact)().Any(Function(item) item.Code = CoxAnalysisResult.UnsafeWriteCode)
         End If
         Dim observations As OutputTableArtifact = Nothing
@@ -51,9 +53,11 @@ Friend NotInheritable Class CoxArtifactReceipt
         Next
         Dim baseline As OutputTableArtifact = Nothing
         If Not tables.TryGetValue(BaselineId, baseline) Then
-            Return Not tables.ContainsKey(ProfilesId) AndAlso Not tables.ContainsKey(VerticesId) AndAlso
-                document.Artifacts.OfType(Of OutputDiagnosticArtifact)().Any(Function(item) item.Code = "cox.baseline.budget" OrElse
-                    item.Code = "cox.baseline.unavailable")
+            Dim warning = document.Artifacts.OfType(Of OutputDiagnosticArtifact)().FirstOrDefault(
+                Function(item) item.Code = "cox.baseline.budget" OrElse item.Code = "cox.baseline.unavailable")
+            If warning Is Nothing OrElse tables.ContainsKey(ProfilesId) OrElse tables.ContainsKey(VerticesId) Then Return False
+            Dim availability = If(warning.Code = "cox.baseline.budget", ChartAvailability.TransportUnavailable, ChartAvailability.ScientificUnavailable)
+            Return SamePlot(plot, CoxSurvivalArtifacts.UnavailablePlot(availability, warning.Message, cancellation))
         End If
         Dim curves = ReadBaseline(baseline, strata, stratified, cancellation)
         If curves Is Nothing Then Return False
@@ -78,8 +82,18 @@ Friend NotInheritable Class CoxArtifactReceipt
             Dim rebuilt = expected.OfType(Of OutputTableArtifact)().SingleOrDefault(Function(item) item.Id = role)
             If Not SameTable(actual, rebuilt) Then Return False
         Next
+        If Not SamePlot(plot, expected.OfType(Of OutputPlotArtifact)().Single()) Then Return False
         Dim codes = document.Artifacts.OfType(Of OutputDiagnosticArtifact)().Select(Function(item) item.Code).ToArray()
         Return expected.OfType(Of OutputDiagnosticArtifact)().All(Function(item) codes.Contains(item.Code, StringComparer.Ordinal))
+    End Function
+
+    Private Shared Function SamePlot(left As OutputPlotArtifact, right As OutputPlotArtifact) As Boolean
+        Return left IsNot Nothing AndAlso left.ReferenceKey = right.ReferenceKey AndAlso left.Caption = right.Caption AndAlso
+            left.Description = right.Description AndAlso left.Purpose = right.Purpose AndAlso left.Data IsNot Nothing AndAlso
+            left.Data.Kind = right.Data.Kind AndAlso left.Data.Available = right.Data.Available AndAlso
+            left.Data.TransportAvailable = right.Data.TransportAvailable AndAlso left.Data.Diagnostic = right.Data.Diagnostic AndAlso
+            left.Data.TransportDiagnostic = right.Data.TransportDiagnostic AndAlso left.Data.Payload = right.Data.Payload AndAlso
+            left.Data.GeometryPayload = right.Data.GeometryPayload AndAlso left.Data.Sources.Count = 0
     End Function
 
     Private Shared Function ExclusionsMatch(tables As Dictionary(Of String, OutputTableArtifact), omissions As IReadOnlyList(Of LinearModelOmission)) As Boolean

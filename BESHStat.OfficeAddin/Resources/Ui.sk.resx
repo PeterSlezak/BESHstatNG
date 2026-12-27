@@ -1371,11 +1371,11 @@
   <data name="CompetingRiskComparison" xml:space="preserve"><value>Porovnávacia skupina pre Grayov test a pozorovanú CIF</value></data>
   <data name="CompetingRiskCoefficientAlpha" xml:space="preserve"><value>Alfa pre interval koeficientu (úroveň spoľahlivosti = 1 − alfa)</value></data>
   <data name="CompetingRiskCoefficientAlphaError" xml:space="preserve"><value>Zadajte hodnotu alfa medzi 0 a 1 s desatinnou bodkou.</value></data>
-  <data name="CompetingRiskFineGrayAvailability" xml:space="preserve"><value>Intervaly koeficientov používajú sendvičový odhad kovariancie so zohľadnením odhadu cenzorovania, ak je dostupný. Neistota základnej funkcie a predikcií nie je dostupná. Natívne grafy CIF vyžadujú doplnok Excel-DNA pre Windows.</value></data>
-  <data name="CompetingRiskAjAvailability" xml:space="preserve"><value>Odhady CIF sú bodové. Grayov test používa identifikátor skupiny. Natívne grafy CIF vyžadujú doplnok Excel-DNA pre Windows.</value></data>
+  <data name="CompetingRiskFineGrayAvailability" xml:space="preserve"><value>Intervaly koeficientov používajú sendvičový odhad kovariancie so zohľadnením odhadu cenzorovania, ak je dostupný. Neistota základnej funkcie a predikcií nie je dostupná.</value></data>
+  <data name="CompetingRiskAjAvailability" xml:space="preserve"><value>Odhady CIF sú bodové. Grayov test používa identifikátor skupiny.</value></data>
   <data name="CompetingRiskProfileOptions" xml:space="preserve"><value>Predikčné profily</value></data>
   <data name="CompetingRiskProfiles" xml:space="preserve"><value>Rozsah profilov s textovým ID v prvom stĺpci</value></data>
-  <data name="CompetingRiskHorizons" xml:space="preserve"><value>Časy oddelené medzerami (prázdne = časy cieľových udalostí)</value></data>
+  <data name="CompetingRiskHorizons" xml:space="preserve"><value>Časy pre tabuľku oddelené medzerami (prázdne = časy cieľových udalostí)</value></data>
   <data name="CompetingRiskTrainingHint" xml:space="preserve"><value>Vyberte jeden súvislý rozsah so všetkými úlohami. Overením načítate jeho stĺpce.</value></data>
   <data name="CellLimits" xml:space="preserve"><value>Limity buniek</value></data>
   <data name="InputCellLimit" xml:space="preserve"><value>Vstup — maximálny počet načítaných buniek</value></data>
@@ -1467,4 +1467,50 @@
   <data name="DistributionComparativeDescription" xml:space="preserve"><value>Percentá v jednotlivých skupinách v spoločných intervaloch. Opačné znamienka umiestňujú skupiny na opačné strany od nuly.</value></data>
   <data name="DistributionStackedDescription" xml:space="preserve"><value>Príspevky k spoločnej hustote v spoločných intervaloch.</value></data>
   <data name="DistributionCategoricalDescription" xml:space="preserve"><value>Rozdelenia skupín v spoločných intervaloch.</value></data>
+  <data name="DistributionCdfMenu" xml:space="preserve"><value>Graf distribučnej funkcie</value></data>
+  <data name="DistributionRocMenu" xml:space="preserve"><value>ROC krivka</value></data>
+  <data name="DistributionNormalMenu" xml:space="preserve"><value>Normálny Q–Q graf</value></data>
+  <data name="KaplanMeierCurveDescription" xml:space="preserve"><value>Kaplanove–Meierove stupňovité krivky do konca sledovania. Znamienka plus označujú cenzorovanie. Prerušované čiary označujú bodové hranice, ak sú vybrané a dostupné.</value></data>
+  <data name="CoxBaselineCurveDescription" xml:space="preserve"><value>Základná funkcia prežívania pre profil s nulovými hodnotami kovariátov. Kroky končia v čase posledného pozorovania v každej vrstve.</value></data>
+  <data name="CoxProfileCurveDescription" xml:space="preserve"><value>Plné čiary zobrazujú odhadnuté základné prežívanie. Prerušované čiary zobrazujú upravené prežívanie pre zvolené profily. Každá krivka končí v čase posledného pozorovania v príslušnej vrstve.</value></data>
+  <data name="CompetingRiskCharts" xml:space="preserve"><value>Grafy kumulatívnej incidencie</value></data>
+  <data name="CompetingRiskObservedCif" xml:space="preserve"><value>Pozorovaná CIF podľa skupín</value></data>
+  <data name="CompetingRiskPredictedCif" xml:space="preserve"><value>Predikovaná CIF podľa profilov (Fine–Gray)</value></data>
+  <data name="CompetingRiskCifAxis" xml:space="preserve"><value>Pravdepodobnosť kumulatívnej incidencie</value></data>
+  <data name="CompetingRiskObservedCifDescription" xml:space="preserve"><value>Pozorované stupňovité krivky podľa Aalenovho–Johansenovho odhadu pre skupiny a príčiny do konca sledovania každej skupiny.</value></data>
+  <data name="CompetingRiskPredictedCifDescription" xml:space="preserve"><value>Predikcie modelu Fine–Gray pre zvolenú príčinu a profily do konca sledovania.</value></data>
+  <data name="CompetingRiskPooledCif" xml:space="preserve"><value>Súhrnne</value></data>
+  <data name="SurvivalUnit_input units" xml:space="preserve"><value>vstupné jednotky</value></data>
+  <data name="PortableCurveTransportLimit" xml:space="preserve"><value>Úplná krivka prekračuje kapacitu prenosu grafu. Tabuľky zostávajú dostupné.</value></data>
+  <data name="PortableCurveDrawingLimit" xml:space="preserve"><value>Úplná krivka prekračuje kapacitu vykreslenia. Tabuľky zostávajú dostupné.</value></data>
+  <data name="PortableCurveScientificUnavailable" xml:space="preserve"><value>Analýza nedokázala pripraviť úplnú krivku. Pozrite si zachované výsledky.</value></data>
+  <data name="RocReportTitle" xml:space="preserve"><value>ROC krivka</value></data>
+  <data name="RocReportPositive" xml:space="preserve"><value>Pozitívna trieda</value></data>
+  <data name="RocReportNegative" xml:space="preserve"><value>Negatívna trieda</value></data>
+  <data name="RocReportPositiveSource" xml:space="preserve"><value>Zdroj pozitívnej triedy</value></data>
+  <data name="RocReportNegativeSource" xml:space="preserve"><value>Zdroj negatívnej triedy</value></data>
+  <data name="RocReportDirection" xml:space="preserve"><value>Smer skóre</value></data>
+  <data name="RocReportRule" xml:space="preserve"><value>Klasifikačné pravidlo</value></data>
+  <data name="RocReportHigher" xml:space="preserve"><value>Vyššie skóre</value></data>
+  <data name="RocReportLower" xml:space="preserve"><value>Nižšie skóre</value></data>
+  <data name="RocReportHigherRule" xml:space="preserve"><value>skóre ≥ c → pozitívne; skóre &lt; c → negatívne</value></data>
+  <data name="RocReportLowerRule" xml:space="preserve"><value>skóre ≤ c → pozitívne; skóre &gt; c → negatívne</value></data>
+  <data name="RocReportCutoff" xml:space="preserve"><value>Prah (v pôvodných jednotkách skóre)</value></data>
+  <data name="RocReportSensitivity" xml:space="preserve"><value>Citlivosť</value></data>
+  <data name="RocReportSpecificity" xml:space="preserve"><value>Špecificita</value></data>
+  <data name="RocReportAuc" xml:space="preserve"><value>Wilcoxonova AUC</value></data>
+  <data name="RocReportDeLongSe" xml:space="preserve"><value>DeLongova štandardná chyba</value></data>
+  <data name="RocReportHanleySe" xml:space="preserve"><value>Štandardná chyba podľa Hanleyho–McNeila</value></data>
+  <data name="RocReportPValue" xml:space="preserve"><value>Obojstranná p-hodnota (AUC sa líši od 0,5)</value></data>
+  <data name="RocReportConfidenceInterval" xml:space="preserve"><value>interval spoľahlivosti</value></data>
+  <data name="RocReportUnavailable" xml:space="preserve"><value>Nedostupné</value></data>
+  <data name="RocReportSelectedColumn" xml:space="preserve"><value>Vybraný stĺpec </value></data>
+  <data name="RocReportSelectedRow" xml:space="preserve"><value>Vybraný riadok </value></data>
+  <data name="RocReportTextId" xml:space="preserve"><value>Textové ID: </value></data>
+  <data name="RocReportNumericId" xml:space="preserve"><value>Číselné ID: </value></data>
+  <data name="RocReportBooleanId" xml:space="preserve"><value>Logické ID: </value></data>
+  <data name="RocReportSelectedGroup" xml:space="preserve"><value>Prijatá skupina </value></data>
+  <data name="RocReportReselect" xml:space="preserve"><value>Pred spustením ROC znova vyberte pozitívnu triedu pre aktuálny vstup.</value></data>
+  <data name="RocReportChartDescription" xml:space="preserve"><value>Pozitívna trieda: {0} ({1}). Negatívna trieda: {2} ({3}). Pri prahu c platí: {4}. Diagonála zodpovedá náhode.</value></data>
+  <data name="CdfPercentileLabelCapacity" xml:space="preserve"><value>Popisy percentilov sa pri tejto veľkosti grafu nezmestia. Tabuľka percentilov zostáva k dispozícii. Zväčšite graf, vyberte samostatné grafy alebo zadajte menej percentilov.</value></data>
 </root>

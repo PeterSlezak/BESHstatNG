@@ -26,7 +26,7 @@ failed fit and rechecks the inspected source and destination before writing.
 | Model-based or sandwich variance, optional covariance and coefficient tests | Covariance, standard errors, Wald statistics and hazard ratio intervals use the selected basis. Likelihood-ratio and score statistics follow the ordinary model. Exact uses model-based inference. | Covariance and tail comparisons, control B |
 | Observation and event residuals | Native keyed values are projected with physical row IDs and expanded coefficient names. Schoenfeld output contains only event rows. The report marks unsupported combinations or unverified quantities unavailable. | Native and Common keyed residual checks |
 | PH score output | Shared optional score-information test for identity, log, pooled rank and pooled left-continuous Kaplan–Meier. | Pinned R, independent risk-set arithmetic and keyed host results |
-| Trace, native baseline and adjusted charts | The Office workflow has iteration tables, fitted baseline and captured-profile predictions, and bounded step geometry for inspected tables and charts. | Office worksheet plan and consent replay |
+| Trace, native baseline and adjusted charts | The Office workflow projects baseline and captured-profile step geometry into a typed artifact from the fitted snapshot. Range-linked numeric XY uses the full stratum grids. | Worker transport, fitted artifact receipt and Office worksheet chart plan |
 
 The Windows form writes separate model, adjusted-curve and residual sheets.
 Office uses a single inspected destination for its result tables, including the
@@ -38,6 +38,14 @@ it alongside the fitted covariance and likelihood, and reports when estimates
 or inference are unavailable. It checks structurally uninformative designs and
 specific demonstrably monotone likelihoods before computing a fit. The report
 can withhold an unreliable tail while retaining other valid estimates. [Cox regression Help](../../BESHStatNG_Help_MkDocs/docs/methods/cox-regression.md)
+
+`CoxSurvivalArtifacts` obtains baseline and adjusted series from the captured
+fit and uses `CoxCurveGeometry.StepVertices` for the plot and optional coordinate
+table. Requested reporting times belong to the predictions table. The chart
+uses the corresponding stratum's baseline event times and terminal follow-up.
+`CoxArtifactReceipt` rebuilds and compares the chart payload using the captured
+coefficients, baseline and coding. The fit is not repeated. The chart uses the
+prepared coordinates for the native range links or a consented static image.
 
 ## Proportional hazards score artifact
 

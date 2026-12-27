@@ -173,6 +173,9 @@ Imports System.Globalization
     ''' No cell normalization, semantic styles, destination or layout is performed here.
     ''' </summary>
     Public NotInheritable Class OutputDocument
+        Public Const DistributionRocSummaryTableId As String = "table-roc-summary"
+        Public Const DistributionRocCutoffsTableId As String = "table-roc-cutoffs"
+
         Private ReadOnly _artifacts As IReadOnlyList(Of OutputArtifact)
 
         Public Sub New(artifacts As IEnumerable(Of OutputArtifact))
@@ -335,6 +338,10 @@ Imports System.Globalization
                                    sampleSize IsNot Nothing, source.AnalysisId & "-", "") &
                                table.Index.ToString(CultureInfo.InvariantCulture))))))
                 If table.Index = 0 AndAlso kendall IsNot Nothing Then id = PortableOutputCodec.KendallTableId
+                If source.AnalysisId = AnalysisIds.RocCurve Then
+                    If table.Index = 0 Then id = DistributionRocSummaryTableId
+                    If table.Index = 1 Then id = DistributionRocCutoffsTableId
+                End If
                 If table.Index = 0 AndAlso theilSen IsNot Nothing Then id = PortableOutputCodec.TheilSenTableId
                 If omnibus IsNot Nothing Then id = PortableOutputCodec.OmnibusTableId(omnibus.Method, table.Index)
                 If linearModel IsNot Nothing Then id = linearModel.TableKey(table.Index)

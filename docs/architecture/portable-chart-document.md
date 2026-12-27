@@ -27,6 +27,8 @@ Control limits pair by `LowerControl` and `UpperControl` roles within the same o
 |---|---|
 | Passing–Bablok | The existing scatter supplies axes, vertices, labels and styles. The typed producer attaches series roles and detached row provenance before flattening to the legacy scatter. Fit and unity lines have no observation row. A legacy v1 scatter alone cannot recover the optional typed roles or provenance. |
 | Kaplan–Meier | The existing prepared artifact supplies ordered groups, exact repeated times, probabilities, confidence gaps and censor points. Common captures the existing presentation options, units and role-specific styling. Curve vertices summarize risk sets and have no unique observation row. |
+| Prepared XY curves | A typed plot carries one chart-document frame with matching document, plot and chart identities. The frame holds the full numeric geometry, including observation provenance, steps, separate reference or fitted lines, and explicit unavailable states. Optional report tables can have a smaller or sparser grid. |
+| Normality KS | The stored normality result supplies empirical and theoretical values and the retained discrepancy segments. Projection requires no additional simulation. |
 | Reference-only, unavailable or other profiles | The document carries the artifact ID, reference, description, availability and reason. A reference-only item from the old document remains readable. A profile whose prepared meaning has no mapping remains explicit. |
 
 ## Frame schema
@@ -44,6 +46,8 @@ Coordinates are self-contained. A table dependency declares a table ID and one-b
 The existing 8 MiB codec frame and depth limits apply per frame. The document allows up to 1,024 charts, 1,024 series per chart and 100,000 points across a chart's series. Axis categories use the point limit. Large arrays are counted during managed frame validation before allocating decoded geometry. Cancellation interrupts capture, validation, codec traversal and assessment. These defensive budgets are independent of worksheet Input and Output limits, and there is no aggregate wire frame size across charts. Existing grouped transport and Office writer limits continue to apply on their original routes.
 
 ## Choose a route
+
+A self-contained prepared XY or KS artifact can be considered after an optional table is shortened, subject to the remaining helper allowance and image permission.
 
 | Candidate | Eligibility |
 |---|---|

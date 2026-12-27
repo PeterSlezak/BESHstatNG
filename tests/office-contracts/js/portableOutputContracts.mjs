@@ -236,6 +236,14 @@ export function readDocument(json) {
                     data.comparisonData = readMcp(data.payload);
                     data.scatterGeometry = readPlot(data.geometryPayload);
                     validateComparisonCorrespondence(data.comparisonData, data.scatterGeometry, data.available);
+                } else if (data.kind === 'prepared-xy') {
+                    const document = readChartDocument([data.payload]);
+                    const [chart] = document.charts;
+                    requireValue(document.id === id && document.charts.length === 1 && chart.id === id &&
+                        chart.artifactId === id && chart.referenceKey === reference.key && chart.kind === 'XY' &&
+                        data.available === (chart.availability === 'Available') && data.diagnostic === chart.diagnostic &&
+                        data.geometryPayload === '' && raw.sources.length === 0, 'Invalid prepared XY chart envelope');
+                    data.chart = chart;
                 } else if (data.kind === 'prepared-distribution') {
                     const chartDocument = readChartDocument([data.payload]);
                     const [chart] = chartDocument.charts;

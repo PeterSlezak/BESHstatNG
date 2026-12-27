@@ -157,9 +157,10 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public IReadOnlyList<AnalysisWarning> CoxWarnings => IsCox ? result?.Warnings ?? [] : [];
     public IReadOnlyList<AnalysisWarning> MmrmWarnings => IsMmrm ? result?.Warnings ?? [] : [];
     public IReadOnlyList<AnalysisWarning> LmmWarnings => IsLmm ? result?.Warnings ?? [] : [];
-    public IReadOnlyList<string> WarningCodes => result?.Warnings.Select(w => w.Code).Where(code =>
-        code != "mann-whitney.histogram-data-only" || !Plots.Any(plot =>
-            plot.ReferenceKey == "mann-whitney-comparative-histogram" && PreviewPlot(plot) is not null)).ToArray() ?? [];
+    internal IEnumerable<AnalysisWarning> ResultWarnings => result?.Warnings.Where(warning =>
+        warning.Code != "mann-whitney.histogram-data-only" || !Plots.Any(plot =>
+            plot.ReferenceKey == "mann-whitney-comparative-histogram" && PreviewPlot(plot) is not null)) ?? [];
+    public IReadOnlyList<string> WarningCodes => ResultWarnings.Select(warning => warning.Code).ToArray();
     public IReadOnlyList<string> FaultCodes => result?.Faults.Select(w => w.Code).ToArray() ?? [];
     public UserFault? Fault => RequiresRecovery ? UserFaultMapper.FromWriteState(OutputWriteState.PartiallyWritten, WriteCodes.MutationUncertain, true)
         : WriteOutcome is { } outcome && outcome.Code == Code ? UserFaultMapper.FromWriteResult(outcome)
@@ -177,7 +178,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     });
     internal KaplanMeierPlotArtifactData? SurvivalCurve(OutputPlotArtifact plot) => IsSurvivalInput ? PresentSurvival(plot).Curve : null;
     internal BlockedPlotPreview? PreviewPlot(OutputPlotArtifact plot) => host is IOfficeChartHost && PortableWorksheetCharts.Supports(plot)
-        ? portablePreviews.GetValue(plot, artifact => new(PortableWorksheetCharts.Preview(artifact, strings))).Preview
+        ? portablePreviews.GetValue(plot, artifact => new(PortableWorksheetCharts.Preview(artifact, strings, CdfAppearance))).Preview
         : IsCategoricalInput ? CategoricalWorksheetPlots.Preview(plot)
         : (IsAgreementPair || IsTheilSen) ? AgreementWorksheetPlots.Preview(plot)
         : IsBlockedInput ? BlockedWorksheetPlots.Preview(plot)
@@ -185,6 +186,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         : IsSurvivalInput ? PresentSurvival(plot).Preview
         : SupplementaryWorksheetPlots.Preview(plot, PreparedHistogram);
     internal OutputDocument? PreparedDocument => document;
+    internal bool CdfLabelLayoutUnavailable(OutputPlotArtifact plot) =>
+        PortableWorksheetCharts.CdfLabelLayoutUnavailable(plot, strings, CdfAppearance);
     internal BlockedSubjectPreparation? PreparedBlockedInput => blocked;
     internal SpreadsheetAnalysisInput? PreparedCategoricalInput => categorical;
     internal SpreadsheetAnalysisInput? PreparedAgreementInput => agreement;
@@ -234,7 +237,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public SampleSizeScalarRequest? ValidatedSampleSizeRequest => Current ? scalarInput : null;
     public IReadOnlyList<SpreadsheetValidationIssue> ScalarIssues { get; private set; } = [];
     public IReadOnlyList<OutputTableArtifact> ValueTables => draft.PreviewValues
-        ? document?.Artifacts.OfType<OutputTableArtifact>().ToArray() ?? [] : [];
+        ? document?.Artifacts.OfType<OutputTableArtifact>()
+            .Select(table => RocReportPresentation.LocalizeTable(table, strings)).ToArray() ?? [] : [];
     public int MinimumGroups => constraints.MinimumGroups;
     public int MinimumObservations => constraints.MinimumObservations;
     public int NonCellArtifacts => document?.Artifacts.Count(a => a is not OutputTableArtifact) ?? 0;
@@ -454,9 +458,17 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         CategoryReference.Changed += ReferenceChanged; ValueReference.Changed += ReferenceChanged;
         if (IsSurvivalInput || IsCox || IsMmrm || IsLmm || IsCompetingRisk) { Destination = SpreadsheetOutputDestination.NewWorksheet; StartCell = newSheetCell; }
         if (strings is not null) strings.Changed += PreviewLanguageChanged;
+        if (draft is DistributionCurveDraft curves) curves.AppearanceChanged += CurveAppearanceChanged;
         draft.Changed += OptionsChanged; host.Invalidated += Invalidate;
     }
     private void PreviewLanguageChanged() => portablePreviews.Clear();
+    private CdfWorksheetAppearance? CdfAppearance =>
+        draft is DistributionCurveDraft { Kind: SpreadsheetAnalysisKind.CumulativeDistributionPlot } curves ? curves.Appearance : null;
+    private void CurveAppearanceChanged()
+    {
+        portablePreviews.Clear();
+        DestinationEdited();
+    }
 
     private void PreferencesChanged()
     {
@@ -946,7 +958,10 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (!Accept(version, token)) return;
         Code = Safe(pin?.Code);
         if (pin?.Code != "workbook.ok" || string.IsNullOrWhiteSpace(pin.SourceToken) || string.IsNullOrWhiteSpace(pin.SessionIdentity)) return;
-        draft.CaptureInput(parsed?.Data);
+        if (draft is DistributionCurveDraft { Kind: SpreadsheetAnalysisKind.RocCurve } roc)
+            roc.CaptureRocInput(parsed?.Data, Orientation, Header);
+        else
+            draft.CaptureInput(parsed?.Data);
         source = primary; grouped = parsed?.Data; sourceToken = pin.SourceToken; session = pin.SessionIdentity; sourceRevision = draft.Revision;
         sourcePreferenceRevision = acquisitionPreferenceRevision;
         if (!multiple && trainingPrefix?.WasTruncated != true) InputReference.FromSnapshot(primary, pin.SourceToken, resolvedInputs[0]?.OriginalReference);
@@ -1973,11 +1988,15 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         OutputDocument? workerDocument = null;
         var offload = geeBackground?.UsesWorker == true && options is
             (NormalityAnalysisOptions { KolmogorovSmirnov: not null } or RepeatedMeasuresAnovaAnalysisOptions or FriedmanAnalysisOptions);
-        if (options is DistributionPlotOptions distributionOptions && geeBackground is GeeBackgroundExecution { UsesWorker: true } distributionWorker)
+        if (options is (DistributionPlotOptions or DistributionCurveOptions) &&
+            geeBackground is GeeBackgroundExecution { UsesWorker: true } distributionWorker)
         {
             void Progress() => StartWorkerDeadline(version, token);
             Progress();
-            var background = await distributionWorker.RunWorksheetAsync(DistributionWorkerContract.Prepare(preparedInput, distributionOptions), token, Progress);
+            var request = options is DistributionPlotOptions distributionOptions
+                ? DistributionWorkerContract.Prepare(preparedInput, distributionOptions)
+                : DistributionCurveWorkerContract.Prepare(preparedInput, (DistributionCurveOptions)options);
+            var background = await distributionWorker.RunWorksheetAsync(request, token, Progress);
             if (!Accept(version, token)) return;
             pending?.CancelAfter(TimeSpan.FromSeconds(30));
             workerDocument = background.Document;
@@ -2005,7 +2024,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             else response = await Task.Run(() => CompetingRiskWorkerContract.Compute(request, token, competingRiskCache), token);
             if (!Accept(version, token)) return;
             try { workerDocument = CompetingRiskWorkerContract.ReadCompleted(response, request.Method, request.RunId,
-                request.Profiles is not null, request.Configuration.Gray, request.Configuration.ConfidenceLevel); }
+                request.Profiles is not null, request.Configuration.Gray, request.Configuration.ConfidenceLevel,
+                observedCif: request.Configuration.ObservedCif, predictedCif: request.Configuration.PredictedCif); }
             catch (FormatException) { Code = WorkerStatus("gee.worker.protocol"); return; }
             computed = ResultFromWorker(workerDocument);
         }
@@ -2205,7 +2225,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     {
         var tables = document!.Artifacts.OfType<OutputTableArtifact>().ToArray();
         Tables = Array.AsReadOnly(tables.Select(table => new TablePreview(table.Id, table.RowCount, table.ColumnCount)).ToArray());
-        CoxCurvePreview = IsCox && tables.FirstOrDefault(table => table.Id == "table-cox-survival-vertices") is { } geometry
+        CoxCurvePreview = IsCox && !document.Artifacts.OfType<OutputPlotArtifact>().Any(PortableWorksheetCharts.Supports) &&
+            tables.FirstOrDefault(table => table.Id == "table-cox-survival-vertices") is { } geometry
             ? SurvivalWorksheetPlots.PreviewCox(geometry, strings) : null;
     }
 
@@ -2307,7 +2328,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             var decision = TargetPlanner.Create(target, capabilities);
             decision.EnsureSupported();
             var outputPreferences = preferenceSession?.Effective ?? preferences;
-            var wire = OutputPlanPresentation.Prepare(document, decision.ToTarget(), runAlpha, outputPreferences, runPortableErrors, out var prefix);
+            var wire = OutputPlanPresentation.Prepare(document, decision.ToTarget(), runAlpha, outputPreferences,
+                runPortableErrors, out var prefix, strings);
             var portable = HasPortableChart ||
                 host is IOfficeChartHost && Plots.Any(PortableWorksheetCharts.IsViolinCapacity);
             IReadOnlyList<WorksheetPlot> plots = portable ? [] : IsCategoricalInput ? CategoricalWorksheetPlots.Place(Plots, wire)
@@ -2326,7 +2348,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             PortableWorksheetCharts.Plan? chartPlan = null;
             if (portable && host is IOfficeChartHost chartHost)
             {
-                if (prefix.FirstOmittedTable is null)
+                if (prefix.FirstOmittedTable is null || Plots.Any(PortableWorksheetCharts.IsSelfContainedCurve))
                     probe = await chartHost.ProbeChartsAsync(sourceToken!, Destination, targetId, token);
                 if (!Accept(version, token)) return;
             }
@@ -2373,7 +2395,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             {
                 var inspected = await PortableWorksheetCharts.InspectAsync(exclusions =>
                     PortableWorksheetCharts.Prepare(prefix, decision, wire, planId, probe,
-                        chartAllowance, AllowChartImage, strings, ChartPlacement, token, exclusions, PreviewPlot),
+                        chartAllowance, AllowChartImage, strings, ChartPlacement, token, exclusions, PreviewPlot, CdfAppearance),
                     MakeIntent, Inspect, token);
                 if (!Accept(version, token)) return;
                 chartPlan = inspected.Charts;
@@ -2548,6 +2570,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         preferenceParticipation?.Dispose();
         if (preferenceSession is not null) preferenceSession.Changed -= PreferencesChanged;
         if (strings is not null) strings.Changed -= PreviewLanguageChanged;
+        if (draft is DistributionCurveDraft curves) curves.AppearanceChanged -= CurveAppearanceChanged;
         draft.Changed -= OptionsChanged; host.Invalidated -= Invalidate; generation++; disposed = true;
         pending?.Cancel(); lifetime.Cancel(); Changed = null;
         QueueRetirement(); // Retire immediately, before asynchronous picker disposal can yield to a new owner.

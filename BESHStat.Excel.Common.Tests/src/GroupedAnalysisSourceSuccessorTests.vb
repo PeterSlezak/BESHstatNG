@@ -46,8 +46,18 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim lmm = GroupedAnalysisSourceSuccessor.AppendLmmEnum(mmrm)
         Dim competingRisk = GroupedAnalysisSourceSuccessor.AppendCompetingRiskEnums(lmm)
         Dim distribution = GroupedAnalysisSourceSuccessor.AppendDistributionEnums(competingRisk)
+        Dim distributionCurves = GroupedAnalysisSourceSuccessor.AppendDistributionCurveEnums(distribution)
         CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(),
-            GroupedAnalysisSourceLineage.ContractsPath)), distribution)
+            GroupedAnalysisSourceLineage.ContractsPath)), distributionCurves)
+        Const curveMembers As String = "        CumulativeDistributionPlot = 58" & vbLf &
+            "        RocCurve = 59" & vbLf & "        NormalPlot = 60" & vbLf
+        Dim curveText = Encoding.UTF8.GetString(distributionCurves)
+        Dim curveInsertion = curveText.IndexOf(curveMembers, StringComparison.Ordinal)
+        Assert.IsTrue(curveInsertion >= 0)
+        Assert.AreEqual(curveInsertion, curveText.LastIndexOf(curveMembers, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(distribution, Encoding.UTF8.GetBytes(curveText.Remove(curveInsertion, curveMembers.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendDistributionCurveEnums(competingRisk))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendDistributionCurveEnums(distributionCurves))
         Const distributionMembers As String = "        Histogram = 54" & vbLf & "        CategoricalHistogram = 55" & vbLf &
             "        BoxAndWhiskers = 56" & vbLf & "        ViolinPlot = 57" & vbLf
         Dim distributionText = Encoding.UTF8.GetString(distribution)

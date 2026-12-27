@@ -37,11 +37,12 @@ S10&#9;4&#9;0
 
 1. Choose **Analyse → Survival Analysis → Aalen–Johansen**. Select the rectangle `A1:C11`, indicate that it includes headers and validate the selection. Assign **Time**, **Event status** and optionally **Subject ID**. Leave **Descriptive group** empty for the ten-subject example.
 2. Set **Time unit** to `days`. Use **Discover codes** or add the entries under **Status codes**. Confirm **Censor** for 0 and **Show incidence** for 1 and 2. For the six-subject example, include `x` in the rectangle, assign it to **Descriptive group**, and turn on **Gray’s test for observed cumulative incidence**.
-3. Run the analysis, inspect the result, select the worksheet destination and confirm **Write results**. The pane provides cumulative incidence tables and Gray’s test. The editable CIF chart is available in Excel for Windows.
+3. Under **Cumulative incidence charts**, select **Observed CIF by group**. Run the analysis and check the preview. At day 4 the two cause curves reach (19/45). The day 1 and day 3 jumps occur at the same numeric positions on both lines.
+4. Choose the worksheet destination and inspect **Write results**. When the destination supports the required chart features and has room for the linked data, the result is an editable Excel XY chart. If the pane offers a worksheet image, it inserts a static copy only with your permission. You can publish the tables independently.
 
 ### Slovenské názvy v paneli Office
 
-Vyberte **Aalenov–Johansenov odhad**. Priraďte čas, **Stav udalosti** a podľa potreby **Identifikátor subjektu** alebo **Opisnú skupinu**. V časti **Kódy stavov** použite **Vyhľadať kódy**, označte 0 ako **Cenzorovanie** a pri kódoch 1 a 2 vyberte **Zobraziť incidenciu**. Pri porovnaní skupín zvoľte **Grayov test pozorovanej kumulatívnej incidencie**.
+Vyberte **Aalenov–Johansenov odhad**. Priraďte čas, **Stav udalosti** a podľa potreby **Identifikátor subjektu** alebo **Opisnú skupinu**. V časti **Kódy stavov** použite **Vyhľadať kódy**, označte 0 ako **Cenzorovanie** a pri kódoch 1 a 2 vyberte **Zobraziť incidenciu**. Graf zapnete voľbou **Pozorovaná CIF podľa skupín**. Pri porovnaní skupín zvoľte **Grayov test pozorovanej kumulatívnej incidencie**.
 
 ## Brief interpretation
 
@@ -74,7 +75,7 @@ This workflow accepts right-censored first-event data. Use a method designed for
 | Code type | Start with **Integer** for exact integer codes. Use **Text** for nonblank text codes of up to 128 characters. Use one type across the map and status column. Text matching preserves case and spaces. Numeric and text versions of the same digits are distinct. Integer codes must be within \(\pm(2^{53}-1)\) and must be entered exactly in Excel. |
 | Status map | Confirm exactly one **Censor** code and at least one cause to show. Zero can be an event when another code represents censoring. Give causes distinct labels after trimming spaces and ignoring letter case. Unknown codes stop the calculation. Enter a known but absent cause in an extra map row. Its CIF is zero over the observed support, including in an all-censored sample. |
 | Show CIF | Select which cause results to display. All event causes, including undisplayed ones, enter event-free survival and the risk sets. |
-| Gray’s test and chart | Both start off. The test needs a group column and enough information to estimate its covariance. In Windows the optional observed chart works with or without groups and independently of the test. |
+| Gray’s test and chart | Both start off. The test needs a group column and enough information to estimate its covariance. The optional observed chart works with or without groups and independently of the test. |
 
 Rediscover codes and confirm the role assignments after changing the status range, headers or code type. Review the map even when rediscovery on the same selection retains confirmed roles and manually entered codes.
 
@@ -149,7 +150,7 @@ Using the six-subject Fine–Gray training data and `x` as group gives day-4 rel
 | Rows excluded for missing input | When present, use the worksheet row and missing roles to audit the exclusion. |
 | Gray’s test and comparison counts | When requested, read the statistic, degrees of freedom, p-value and availability for each cause. Check group subject, target, competing-event and censor counts. The p-value display follows the global settings. |
 
-In Windows the chart starts at zero before the first block, jumps vertically at times with the displayed event, and stays flat between jumps. Read the height just after a step. Each line ends at the last follow-up for its group. An ending flat segment can simply indicate limited follow-up. Curve standard errors, intervals and confidence bands are unavailable. Gray’s test uses its own group-score covariance and can report a p-value even though there are no curve intervals.
+The chart starts at zero before the first block, jumps vertically at times with the displayed event, and stays flat between jumps. Read the height just after a step. Each line ends at the last follow-up for its group. An ending flat segment can simply indicate limited follow-up. Curve standard errors, intervals and confidence bands are unavailable. Gray’s test uses its own group-score covariance and can report a p-value even though there are no curve intervals.
 
 If the test is unavailable, check the group counts and reason, and report the descriptive CIFs with their follow-up limits. A blank test result is unavailable. A curve value of zero is a probability estimate.
 

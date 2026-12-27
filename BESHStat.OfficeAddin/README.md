@@ -4,7 +4,7 @@ This is the **development task pane** for Excel, built with .NET 10, Blazor WebA
 
 ## What runs in the pane
 
-The catalog has **57 analysis IDs** and **114 typed Run registrations**. A registration describes an input route. Several routes can invoke the same analysis.
+The catalog has **60 analysis IDs** and **120 typed Run registrations**. A registration describes an input route. Several routes can invoke the same analysis.
 
 | Area | IDs | Methods |
 |---|---:|---|
@@ -12,13 +12,13 @@ The catalog has **57 analysis IDs** and **114 typed Run registrations**. A regis
 | Parametric tests and ANOVA | 4 | Independent and paired t-tests, one-way and repeated-measures ANOVA |
 | Nonparametric procedures | 9 | Cochran Q, Friedman, Kendall, Kruskal–Wallis, Mann–Whitney, Skillings–Mack, Spearman, Theil–Sen and Wilcoxon signed-rank |
 | Categorical data | 4 | Proportions, 2×2, R×C and Mantel–Haenszel tables |
-| Graphics | 4 | Histogram, categorical histogram, box and whiskers, and violin plot |
+| Graphics | 7 | Histogram, categorical histogram, box and whiskers, violin plot, cumulative distribution, ROC and normal Q–Q plots |
 | Agreement | 6 | Bland–Altman, Deming, ICC, kappa, Lin concordance and Passing–Bablok |
 | Regression and mixed models | 12 | Linear, Gaussian identity, Poisson, binomial, Gamma, NB2, zero-inflated Poisson, multinomial and ordinal logit, GEE, LMM and MMRM |
 | Sample size | 8 | Paired and unpaired t-tests, single and independent proportions, log-rank, Cox, ICC and Bland–Altman |
 | Survival | 5 | Kaplan–Meier, log-rank, Cox PH, Aalen–Johansen and Fine–Gray |
 
-Cox includes optional score-information diagnostics. Competing-risk methods provide tables and eligible inference. Editable cumulative incidence charts are available in Windows. Equivalent Office chart rendering is planned in [10.04](../planning/BESHStatNG_CrossPlatform_MasterPlan.md#planned-batches). Availability of other plots and model statistics depends on the method, fitted result and host.
+Cox includes optional score-information diagnostics. Competing-risk methods provide tables, eligible inference and separate observed and fitted chart choices. Worksheet inspection identifies the available chart route for the current host and destination.
 
 ## Run locally
 
@@ -55,7 +55,7 @@ The native writer checks the category and value range formulas and their returne
 The static route rasterizes the same SVG locally after the user permits image insertion.
 A chart limit, capability check or helper budget can leave its result tables available.
 
-Passing–Bablok and Kaplan–Meier use Common's renderer decision and write
+Passing–Bablok, distribution curves, Q–Q plots, survival and cumulative incidence use Common's renderer decision and write
 editable XY charts when the Office APIs and destination can represent them.
 Excel links each series to helper cells written on the destination sheet.
 One shared Output allowance counts every helper rectangle after the table

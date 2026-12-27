@@ -141,6 +141,65 @@ support.
     -   Games--Howell
     -   LSD
     -   Bonferroni
+    -   Dunnett, against a selected control (off by default)
+
+### Dunnett worked example
+
+Use this synthetic wide-format data to compare two treatments with **Control**.
+Open the [worked example CSV](../assets/data/015onewayanova/dunnett-control-example.csv)
+in Excel, or copy the CSV into a file and import as comma-delimited data. The
+headers belong in row 1 and empty cells are missing observations.
+
+~~~csv
+Control,Treatment A,Treatment B
+8,10,12
+9,11,13
+10,11,14
+11,12,14
+12,,15
+,,16
+~~~
+
+- **Windows Excel-DNA.** In **One-Way ANOVA**, choose **Group by Column** and
+  select A1:C7. The first text cell in each column supplies its header. Set
+  the global **Default alpha** to 0.05. On the options tab, enable **Dunnett
+  (multiple comparisons vs control)**, click **Load control choices**, and
+  select **Control [admitted group 1]**. Choose an output destination and run.
+  An eligible run automatically adds the editable simultaneous interval chart
+  after writing the tables.
+- **Office task pane.** Open **One-Way ANOVA**, select A1:C7 with groups in
+  columns, and set **Header mode** to **Required**. Enter 0.05 for
+  **Significance level (alpha)** or use that global value. Turn on **Include
+  Dunnett comparisons with an explicit control**, click **Validate input** to
+  load the admitted groups, and select **Control [admitted group 1]** under
+  **Dunnett control group**. Click **Run analysis** and inspect the Dunnett
+  summary and comparisons. Office can preview the prepared interval figure
+  and include it as a static worksheet image when eligible. Plot order, space
+  and worksheet support can limit image placement. See
+  [Office plot availability](#shared-supplementary-outputs-and-office-options).
+
+Find **Dunnett multiple comparisons versus control** in the output. The
+summary gives pooled df = **12**, pooled MSE ≈ **1.833333**, alpha = **0.05**,
+and a common critical value of about **2.503636**. The comparison table gives
+the following results, rounded here for reading.
+
+| Contrast | Difference | SE | Signed t | Simultaneous 95% interval | Adjusted p | Stored decision |
+|---|---:|---:|---:|---|---:|---|
+| Treatment A − Control | 1 | 0.908295 | 1.100964 | [−1.274041, 3.274041] | 0.461975888 | Do not reject |
+| Treatment B − Control | 4 | 0.819892 | 4.878694 | [1.947290, 6.052710] | 0.000720736 | Reject |
+
+The admitted sizes are 5, 4 and 6, the means are 10, 11 and 14, and the
+within-group sums of squares are 10, 2 and 10. Thus $N=15$, the pooled
+residual divisor is $15-3=12$ and $\mathrm{MSE}=22/12=11/6$. For Treatment A,
+$SE_A=\sqrt{(11/6)(1/4+1/5)}\approx0.908295$. The signed statistic
+is $1/0.908295\approx1.100964$, and the simultaneous margin is
+$2.503636\times0.908295\approx2.274041$. Its interval includes zero and
+the stored decision is **Do not reject**. That does not establish equivalence.
+
+Treatment B is detectably higher than control. Its estimate is positive and
+its full simultaneous interval lies above zero. The two intervals belong to
+one 95% simultaneous family. This control choice supplies no comparison
+between Treatment A and Treatment B. See the [Dunnett model and derivation](#dunnett-model-and-simultaneous-inference).
 
 ---
 
@@ -701,46 +760,136 @@ pooled residual df is 15, SSE is 306238/3 and MSE is 306238/45. The wide version
 uses A:C or A1:C7 and must agree numerically. The Windows chart should have the
 standard multiple-comparison appearance described above.
 
-The Dunnett procedure uses **two-sided single-step** inference
-for every admitted non-control group versus one explicit control identity.
-Differences are always **treatment minus control**, in the original units.
-There is no prerequisite that the omnibus F test reject.
+### Dunnett model and simultaneous inference
 
-The model assumes independent normally distributed errors, one-way fixed group
-means and a common positive variance. The entire admitted family's within-group
-SSE and residual df `N-g` provide the pooled MSE. This does not cover unequal
-variances, paired observations or repeated measures. A singleton contributes its
-mean and zero within-group SSE if the family's residual df and variance remain
-positive; existing host admission restrictions still apply.
+The **two-sided, single-step Dunnett procedure** compares the mean of every
+admitted treatment with one prespecified control. Write 0 for the selected
+control and $1,\ldots,k$ for the treatments. The family has $k$ null
+hypotheses $H_{0i}:\mu_i-\mu_0=0$ with two-sided alternatives
+$H_{1i}:\mu_i-\mu_0\ne0$. All comparisons use **treatment minus control**.
+Selecting a different control changes the hypotheses, the estimates and
+potentially the common critical value. Pick the control for scientific reasons
+before inspecting the group means. BESHStatNG evaluates this selected family
+directly without requiring a significant omnibus F test.
 
-For treatment j, `SE=sqrt(MSE*(1/n_j+1/n_control))`. The shared-control
-multivariate t scale has unit diagonal and off-diagonal
-`(1/n_control)/sqrt((1/n_i+1/n_control)*(1/n_j+1/n_control))`.
-Balanced counts give 0.5; unequal counts generally do not. The denominator is
-one shared chi-square variable with finite pooled df, including df 1 and 2 where
-Pearson covariance need not exist. One contrast reduces to the ordinary pooled
-two-sided Student t procedure.
+For group $j$, let $n_j$ be its admitted sample size and $\bar y_j$ its
+sample mean. The one-way model uses independent normal errors with common
+positive variance $\sigma^2$. Within each group, subtracting its own fitted
+mean leaves $n_j-1$ residual degrees of freedom. Pool the sum of squared
+residuals across groups and divide by their total degrees of freedom.
 
-One common critical value d solves `P(max |T_j| > d)=alpha`. Each adjusted
-p-value uses that same full family. Simultaneous confidence intervals are
-`difference +/- d*SE`; their family confidence is `1-alpha`. They are not
-individual t intervals. The authoritative stored decision is the strict,
-unrounded comparison `abs(t)>d`; equality does not reject. Boundary uncertainty
-and endpoint rounding disagreements are diagnosed explicitly. A displayed
-rounded zero or p-value must not replace the stored decision.
+$$
+N=\sum_{j=0}^{k}n_j,\qquad \nu=N-(k+1),\qquad
+s_p^2=\mathrm{MSE}=
+\frac{\sum_{j=0}^{k}\sum_{r=1}^{n_j}(y_{jr}-\bar y_j)^2}{\nu}.
+$$
+
+Independence gives mean difference variance $\sigma^2(1/n_i+1/n_0)$.
+Substituting the pooled variance estimate gives
+
+$$
+d_i=\bar y_i-\bar y_0,\qquad
+SE_i=s_p\sqrt{1/n_i+1/n_0},\qquad t_i=d_i/SE_i.
+$$
+
+For distinct treatments $i$ and $j$, the differences share the same control
+mean with coefficient $-1$ in each contrast. Their covariance is therefore
+$\sigma^2/n_0$. Dividing by the two numerator standard deviations gives the
+off-diagonal correlation in the unit-diagonal scale matrix $R$.
+
+$$
+\rho_{ij}=
+\frac{1/n_0}{\sqrt{(1/n_i+1/n_0)(1/n_j+1/n_0)}}.
+$$
+
+Balanced sample sizes give $\rho_{ij}=1/2$. Unequal sizes can change both
+the standard errors and correlations. The worked example gives
+$\rho_{AB}\approx0.492366$. The standardized normal numerators also share
+one independent residual scale $s_p/\sigma=\sqrt{U/\nu}$, where
+$U\sim\chi^2_\nu$. Under the joint null, $(T_1,\ldots,T_k)$ follows a
+central multivariate Student $t$ with scale $R$ and common finite $\nu$.
+The scale remains defined at $\nu=1,2$ when the covariance of the $t$
+variables is undefined. With one contrast, the procedure reduces to the
+ordinary pooled two-sided Student $t$ test. Treating the comparisons as
+independent would miscalibrate their joint probability.
+
+One common critical value $c_{1-\alpha}$, labeled **Common critical d** in
+the summary, governs the whole family.
+
+$$
+\Pr\!\left(\max_{1\le i\le k}|T_i|\le c_{1-\alpha}\right)=1-\alpha,
+\qquad d_i\ \pm\ c_{1-\alpha} SE_i.
+$$
+
+The procedure controls the probability of one or more false rejections in
+the prespecified family at $\alpha$ under the model. The intervals cover all
+the corresponding true differences together with probability $1-\alpha$.
+An interval wholly above zero indicates a higher treatment mean, and one
+wholly below zero indicates a lower treatment mean. The comparison table
+prints the adjusted tail probability
+$\Pr(\max_j |T_j|\ge |t_i|)$ as **Adjusted p (single-step)**.
+The correlation matrix and confidence margins are derived quantities used
+here to explain the calculation. The report prints the critical value and
+its bracket, signed statistics, interval endpoints, decisions, estimated
+p-value error and any boundary diagnostic.
+
+Welch ANOVA uses separate group variances in its omnibus test. Selecting
+Welch leaves Dunnett's pooled MSE and common-variance model in effect. Use
+Tukey–Kramer for all pairs with a common variance and Games–Howell for
+all-pairs comparisons with unequal variances. Hsu MCB addresses which groups
+could be best in a selected direction. Dunnett T3 is a distinct unequal-variance
+pairwise procedure. [Dunnett (1980), *Pairwise Multiple Comparisons in the Unequal Variance Case*](https://doi.org/10.1080/01621459.1980.10477552).
+
+#### Numerical calculation and diagnostics
+
+BESHStatNG uses the pooled MSE of the ordinary ANOVA for the same admitted
+groups, checking that it agrees with their within-group sums of squares to
+floating-point tolerance. With multiple contrasts, it conditions on the shared
+normal control contribution and the residual scale. The treatment terms are
+independent inside that conditional calculation. It accumulates the probability
+that at least one absolute statistic exceeds the threshold, then integrates
+over the control term and standardized log residual scale with deterministic
+adaptive Gauss–Kronrod quadrature. Its reported error estimate includes an
+allowance for omitted tail mass. See the underlying quadrature rule in
+[QUADPACK's QK15 documentation](https://www.netlib.org/quadpack/dqk15.f).
+
+For multiple contrasts the solver brackets the critical value between the
+ordinary two-sided $t$ cutoff at $\alpha$ and the Bonferroni cutoff at
+$\alpha/k$. It bisects the bracket and updates a side only when the estimated
+tail and its error indicate that the target lies on the other side. The
+calculation stops when the bracket is sufficiently narrow or the probability
+estimate cannot safely refine it. A sufficiently narrow bracket gives its
+midpoint as the stored critical value. An unresolved broad bracket or work
+limit makes the numerical family unavailable.
+
+An unrounded, strict $|t_i|>c_{1-\alpha}$ governs the stored decision.
+Equality does not reject. A row is flagged when the statistic lies within
+the critical bracket, when the p-value error covers alpha, or when the
+p-value or interval test disagrees with that stored decision. Read the
+boundary diagnostic whenever present. A rounded endpoint can appear to
+touch zero even when the unrounded interval excludes it.
 
 The bounded numerical domain is 1--20 treatment contrasts, residual df
 1--1,000,000, positive integer counts with treatment/control ratios between
-1/10,000 and 10,000, and alpha 0.000001--0.5. These are software limits rather
-than certification of every point in that domain. Deterministic nested
-quadrature supplies an estimated numerical error for each adjusted p-value.
-For a very small probability, the calculation can instead narrow the range
+1/10,000 and 10,000, and alpha 0.000001--0.5. These software limits describe
+the accepted inputs to the numerical routine. Zero pooled variance,
+insufficient residual df and nonfinite quantities preclude Dunnett inference.
+Core accepts a singleton with zero within-group SSE if the admitted family
+has positive residual df and MSE. The Office grouped ANOVA parser requires
+at least two admitted observations in each group. Blank observations are
+removed under the host's ordinary admission rules, and the final counts
+enter both the pooled error and the contrast standard errors. An absent
+or stale control stops validation before output.
+
+For a very small probability, the calculation can narrow the range
 of possible values using the joint probabilities of contrasts that share the
 control. The report then gives a value inside that range and its numerical
 uncertainty. If a valid result cannot be obtained for the whole family, the
 critical value and its bracket are blank and the chart is omitted. The ordinary
 ANOVA results remain available. Check the control choice, group sizes and pooled
 error variance if the comparisons are unavailable.
+
+The method follows [Dunnett (1955), *A Multiple Comparison Procedure for Comparing Several Treatments with a Control*](https://doi.org/10.1080/01621459.1955.10501294).
 
 ### Reproducible unequal-n example
 

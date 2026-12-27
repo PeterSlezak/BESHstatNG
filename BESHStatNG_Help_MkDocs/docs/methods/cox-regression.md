@@ -50,17 +50,25 @@ For new profiles, select **Profile range** under **Survival profiles**. Use
 the original predictor headers and the exact fitted stratum label under its
 original header. Enter nonnegative times separated by spaces. The prediction
 table preserves the supplied profile order, time order and repeat slots.
-The curve uses ordered step vertices. Prediction beyond a stratum's last
-observation carries the terminal survival value and is flagged. It provides
-no evidence of survival after follow-up. The prediction tables have no
-uncertainty bands. Changing the profile range or requested times requires a
-new run. After Run, choose a captured profile to inspect it using the same fit.
+The chart uses the full fitted time grid in each stratum, including event jumps
+between the requested times. Solid lines show fitted baselines and dashed lines
+show adjusted survival for the profiles in the selected row order. Both use the
+original time scale and end at the last observed follow-up in that stratum. A
+prediction table entry beyond that time carries the terminal fitted value and
+has a follow-up flag. The curves have no uncertainty bands. After Run, choose
+a captured profile to inspect its table. Changing the profile input or requested
+times requires a new run.
 
 The results distinguish invalid input from an unsuccessful fit and report
 the fit status alongside any available descriptive information. A failed
-fit cannot be written. For a successful fit, **Write** inspects the chosen
-destination before asking for consent. Changing the destination keeps the fit
-and requires a new inspection. Changing the source or model requires a new run.
+fit cannot be written. For a successful fit, **Write results** inspects the chosen
+destination before asking for consent. On compatible Excel clients the chart is
+an editable numeric XY chart linked to cells with the fitted coordinates. Keep
+those cells to preserve the chart links. The worksheet chart retains the fitted
+profiles from the run. To predict for different covariates, change the profile
+input and run the analysis again. If the editable chart is unavailable, you can
+allow a static worksheet image or write the tables alone. The Office pane preview
+uses SVG. Changing the destination keeps the fit and requires a new inspection.
 
 If Input omits positions, review the retained cohort and affirm the analysis
 before the worker fits the model. Increase Output to publish a larger extract
@@ -97,6 +105,10 @@ result**. At time 0 both profiles have survival 1. At time 1, Profile 1 has
 cumulative hazard 1/3 and survival `exp(-1/3)`. Profile 2 has cumulative
 hazard 2/3 and survival `exp(-2/3)`. The first and third slots repeat the
 same time. Inspect the target sheet and confirm to write the selected output.
+Open the **Fitted Cox survival curve** preview. The curves for A use times
+`0, 1, 1, 2, 2`. The two entries at time 1 show the vertical drop from 1 to
+`exp(-1/3)` for the baseline and Profile 1, and to `exp(-2/3)` for Profile 2.
+The last entries keep the curves flat through the censor at time 2.
 
 For control B, select X as the only predictor and request model-based
 covariance. The coefficient is zero and the hazard ratio is 1. The variance

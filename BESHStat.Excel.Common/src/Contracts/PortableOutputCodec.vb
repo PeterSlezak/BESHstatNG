@@ -606,6 +606,15 @@ Partial Public NotInheritable Class PortableOutputCodec
         Dim ksGroup As Integer = -1
         Dim ksCount As Integer = 0
         Select Case kind
+            Case OutputPlotData.PreparedXYKind
+                Dim document = ReadChartDocument({payload})
+                If document.Id <> id OrElse document.Charts.Count <> 1 OrElse geometry <> "" OrElse sources.Any() Then
+                    Throw Invalid("Invalid prepared XY plot envelope.")
+                End If
+                Dim chart = document.Charts(0)
+                If chart.Id <> id OrElse chart.ArtifactId <> id OrElse chart.ReferenceKey <> referenceKey OrElse
+                    chart.Kind <> ChartKind.XY OrElse available <> (chart.Availability = ChartAvailability.Available) OrElse
+                    diagnostic <> chart.Diagnostic Then Throw Invalid("Invalid prepared XY chart identity or availability.")
             Case DistributionChartProjection.PlotKind
                 Dim document = ReadChartDocument({payload})
                 If document.Charts.Count <> 1 OrElse document.Id <> id OrElse Not available OrElse diagnostic <> "" OrElse

@@ -153,7 +153,10 @@ Public NotInheritable Class ChartDocumentProjection
             End If
         Next
         If failure IsNot Nothing Then Return failure
-        If retained IsNot Nothing AndAlso Not retained.Contains(chart.ArtifactId) Then Return "chart.extract-omitted"
+        If retained IsNot Nothing AndAlso Not retained.Contains(chart.ArtifactId) Then
+            Dim plot = TryCast(artifacts(chart.ArtifactId), OutputPlotArtifact)
+            If plot?.Data?.Kind <> OutputPlotData.PreparedXYKind AndAlso plot?.Data?.Kind <> "ks" Then Return "chart.extract-omitted"
+        End If
         Return Nothing
     End Function
 
@@ -163,9 +166,26 @@ Public NotInheritable Class ChartDocumentProjection
         cancellation.ThrowIfCancellationRequested()
         Dim data = artifact.Data
         If data Is Nothing Then Return Unavailable(artifact, ChartAvailability.ReferenceOnly, "Only a logical plot reference is available.", warnings, dependencies)
+        If data.Kind = OutputPlotData.PreparedXYKind Then
+            Try
+                Dim chart = data.PreparedXY
+                If chart.ArtifactId <> artifact.Id OrElse chart.ReferenceKey <> artifact.ReferenceKey OrElse chart.Kind <> ChartKind.XY Then
+                    Return Unavailable(artifact, ChartAvailability.InvalidData, "The prepared XY chart identity is invalid.", warnings, dependencies)
+                End If
+                Return New ChartDescription(ChartId(artifact), artifact.Id, artifact.ReferenceKey, chart.Title, chart.Caption,
+                    chart.Purpose, chart.Description, chart.Kind, chart.Availability, chart.XAxis, chart.YAxis, chart.Series,
+                    chart.DisplayTitle, chart.ShowLegend, chart.Legend, chart.Diagnostic,
+                    chart.Warnings.Concat(If(warnings, Enumerable.Empty(Of ChartLabel)())),
+                    chart.Annotations, chart.Dependencies.Concat(If(dependencies, Enumerable.Empty(Of ChartTableDependency)())))
+            Catch ex As Exception When TypeOf ex Is ArgumentException OrElse TypeOf ex Is FormatException
+                Return Unavailable(artifact, ChartAvailability.InvalidData, "The prepared XY geometry is invalid.", warnings, dependencies)
+            End Try
+        End If
         If Not data.Available Then Return Unavailable(artifact, ChartAvailability.ScientificUnavailable, data.Diagnostic, warnings, dependencies)
         If Not data.TransportAvailable Then Return Unavailable(artifact, ChartAvailability.TransportUnavailable, data.TransportDiagnostic, warnings, dependencies)
         Select Case data.Kind
+            Case "ks"
+                Return DistributionCurveProjection.KolmogorovSmirnov(artifact, data, dependencies, warnings, cancellation)
             Case DistributionChartProjection.PlotKind, "box", "paired-differences"
                 Try
                     Dim chart = If(data.Kind = "box",
@@ -293,7 +313,8 @@ Public NotInheritable Class ChartDocumentProjection
     Private Shared Function Unavailable(artifact As OutputPlotArtifact, availability As ChartAvailability, reason As String,
                                         warnings As IEnumerable(Of ChartLabel),
                                         dependencies As IEnumerable(Of ChartTableDependency)) As ChartDescription
-        Dim kind = If(artifact.Data?.Kind = "kaplan-meier" OrElse artifact.Data?.Kind = "agreement-scatter",
+        Dim kind = If(artifact.Data?.Kind = "kaplan-meier" OrElse artifact.Data?.Kind = "agreement-scatter" OrElse
+                      artifact.Data?.Kind = OutputPlotData.PreparedXYKind,
                       ChartKind.XY, ChartKind.Unspecified)
         Return New ChartDescription(ChartId(artifact), artifact.Id, artifact.ReferenceKey, artifact.Caption, artifact.Caption,
             artifact.Purpose, artifact.Description, kind, availability, Nothing, Nothing, Nothing,

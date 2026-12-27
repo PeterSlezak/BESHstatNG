@@ -43,6 +43,7 @@ export function pilotWorkbook() {
         }
         function nativeChart(data, type, seed) {
             const axis = () => ({ visible: true, title: { load() {} }, load() {}, categoryType: "Automatic",
+                majorGridlines: { visible: false, load() {} },
                 tickLabelPosition: "NextToAxis", numberFormat: "General",
                 setPositionAt(value) { this.positionAt = value; },
                 setCategoryNames(range) { this.source = range.address; } });

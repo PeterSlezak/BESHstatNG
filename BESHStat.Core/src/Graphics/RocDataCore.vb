@@ -30,6 +30,20 @@ Public NotInheritable Class RocDataCore
         Return state.Snapshot()
     End Function
 
+    ''' <summary>Worksheet admission permits one observation per class and score ranges where arithmetic midpoints
+    ''' or a terminal cutoff may be unrepresentable. Curve geometry always consumes complete tied blocks.</summary>
+    Public Shared Function ComputeForWorksheet(groups As Double()(), Optional alpha As Double = 0.05) As RocDataResult
+        If groups Is Nothing OrElse groups.Length <> 2 OrElse groups.Any(Function(group) group Is Nothing OrElse
+            group.Length = 0 OrElse group.Any(Function(value) Double.IsNaN(value) OrElse Double.IsInfinity(value))) Then
+            Throw New ArgumentException("ROC requires two nonempty groups of finite scores.", NameOf(groups))
+        End If
+        If Not (alpha > 0.0R AndAlso alpha < 1.0R) Then Throw New ArgumentOutOfRangeException(NameOf(alpha))
+        Dim state As New Work(CopyGroups(groups), 0, worksheet:=True)
+        state.compute(alpha)
+        If groups.All(Function(group) group.Length >= 2) Then state.DeLongSE(alpha)
+        Return state.Snapshot()
+    End Function
+
     Public Shared Function ComputeCurve(groups As Double()(), Optional alpha As Double = 0.05, Optional legacyAucSeed As Double = 0) As RocDataResult
         Dim state As New Work(CopyGroups(groups), legacyAucSeed)
         state.compute(alpha)
@@ -49,6 +63,7 @@ Public NotInheritable Class RocDataCore
     Private NotInheritable Class Work
 
         Private data()() As Double
+        Private ReadOnly worksheet As Boolean
 
         Private pAUC As Double, pseAUC As Double, pPvalue As Double
 
@@ -58,8 +73,9 @@ Public NotInheritable Class RocDataCore
 
         Private pdelongSE As Double
 
-        Public Sub New(groups As Double()(), seed As Double)
+        Public Sub New(groups As Double()(), seed As Double, Optional worksheet As Boolean = False)
             data = groups : pAUC = seed
+            Me.worksheet = worksheet
         End Sub
 
         Public Function Snapshot() As RocDataResult
@@ -88,14 +104,15 @@ Public NotInheritable Class RocDataCore
             ReDim arPatientsGroupNo(NoUniqueVals - 1), arControlsGroupNo(NoUniqueVals - 1)
             ReDim arPatientsCum(NoUniqueVals - 1), arContCum(NoUniqueVals - 1)
             For i = 0 To NoUniqueVals - 2
-                parCutOff(i) =(arUnique(i) + arUnique(i + 1)) / 2.0
+                parCutOff(i) = If(worksheet, WorksheetMidpoint(arUnique(i), arUnique(i + 1)), (arUnique(i) + arUnique(i + 1)) / 2.0R)
             Next
 
-            parCutOff(NoUniqueVals - 1) = arUnique(NoUniqueVals - 1) + 1
+            Dim largest = arUnique(NoUniqueVals - 1)
+            parCutOff(NoUniqueVals - 1) = If(worksheet, WorksheetTerminalCutoff(largest), largest + 1)
             Dim j As Integer = 0
             arPatientsCum(0) = n1
             For i = 0 To NoUniqueVals - 1
-                Do While Data12(j) < parCutOff(i)
+                Do While If(worksheet, Data12(j) = arUnique(i), Data12(j) < parCutOff(i))
                     If arIDs(j) = 1 Then
                         c += 1
                         arPatientsGroupNo(i) += 1
@@ -129,7 +146,8 @@ Public NotInheritable Class RocDataCore
             par1minusSpec(0) = 1.0 'for ploting ROC
             parSensitivity(NoUniqueVals) = 0.0 'for ploting ROC
             par1minusSpec(NoUniqueVals) = 0.0 'for ploting ROC
-            pAUC = pAUC / (n1 * n2)
+            Dim pairs = If(worksheet, CDbl(n1) * n2, CDbl(n1 * n2))
+            pAUC = pAUC / pairs
             dQ2SE = dQ2SE / (n1 * n2 ^ 2)
             dQ1SE = dQ1SE / (n2 * n1 ^ 2)
             pseAUC = Math.Sqrt((pAUC * (1.0 - pAUC) + (CDbl(n1) - 1) * (dQ1SE - pAUC * pAUC) + (CDbl(n2) - 1) * (dQ2SE - pAUC * pAUC)) / (CDbl(n1) * CDbl(n2)))
@@ -142,6 +160,22 @@ Public NotInheritable Class RocDataCore
             Me.pCI.LowerLimit = pAUC - q * pseAUC
             Me.pCI.UpperLimit = pAUC + q * pseAUC
         End Sub
+
+        Private Shared Function WorksheetMidpoint(lower As Double, upper As Double) As Double
+            Dim midpoint = (lower + upper) / 2.0R
+            If Double.IsInfinity(midpoint) Then midpoint = lower / 2.0R + upper / 2.0R
+            'When there is no representable interior value, equality at the upper score
+            'still keeps the upper block on the positive side of this cutoff.
+            Return If(midpoint > lower AndAlso midpoint <= upper, midpoint, upper)
+        End Function
+
+        Private Shared Function WorksheetTerminalCutoff(largest As Double) As Double
+            Dim cutoff = largest + 1.0R
+            If cutoff > largest Then Return cutoff
+            If largest = Double.MaxValue Then Return Double.NaN
+            Dim bits = BitConverter.DoubleToInt64Bits(largest)
+            Return BitConverter.Int64BitsToDouble(If(largest > 0.0R, bits + 1L, bits - 1L))
+        End Function
 
         Public Function DeLongSE(Optional alpha As Double = 0.05) As Double
             Dim patients As Double() = data(0)
@@ -178,8 +212,9 @@ Public NotInheritable Class RocDataCore
             Dim sumRx As Double = 0
             For i = 0 To m - 1 : sumRx += rx(i) : Next
 
-            Dim U As Double = sumRx - (m * (m + 1)) / 2.0
-            Dim auc As Double = U / (m * n)
+            Dim rankOffset = If(worksheet, CDbl(m) * (m + 1), CDbl(m * (m + 1)))
+            Dim U As Double = sumRx - rankOffset / 2.0R
+            Dim auc As Double = U / If(worksheet, CDbl(m) * n, CDbl(m * n))
             Dim rxWithin As Double() = MidRanks(patients)
             Dim ryWithin As Double() = MidRanks(controls)
             Dim rxCombined(m - 1) As Double

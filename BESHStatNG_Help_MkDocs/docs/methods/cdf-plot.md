@@ -45,6 +45,20 @@ A CDF plot answers questions such as:
 
 ---
 
+## CDF plots in the Office task pane
+
+Choose **Graphics → Cumulative Distribution Function Plot**. Load one or more samples in columns, or select aligned group ID and numeric value ranges. Use **Required** when the selection includes headers or **No headers** when it starts with data.
+
+The initial options overlay samples, fit a Normal distribution alongside the exact ECDF, and show percent on the vertical axis. An empirical curve uses a solid staircase. A fit uses a dashed curve of prepared cumulative probabilities. The pane also offers separate charts, probability scaling, Minitab median ranks, other fitted distributions and percentile references. Fitted parameter estimates appear in a table when a fit is available.
+
+Set horizontal and vertical gridlines independently. Horizontal gridlines start on and vertical gridlines start off. The initial worksheet chart is 720 points wide and 440 points high. The width and height accept whole points from 10 to 5,000, with 5-point increments in the controls. Appearance changes reuse the prepared curve.
+
+Try a sample with header **Value** and observations 1, 1, 2 and 4. Choose **Empirical CDF** and **Probability**. The first jump reaches 0.50 at 1, the next reaches 0.75 at 2, and the final one reaches 1.00 at 4. A constant sample has a single jump. An unavailable fit leaves the empirical curve available when it was selected.
+
+Choose **Run analysis**, inspect the output, and choose the current worksheet or a new worksheet. A compatible worksheet can receive an editable numeric XY chart with linked cells. When you request percentile labels, the SVG preview keeps each group’s label in its own space. Leaders connect the labels to the original reference points, including groups that share a percentile value. Long labels can wrap. The labels use the selected display language and keep small values and distinct percentile requests visible.
+
+The labeled preview can be placed as a static worksheet picture when you allow images and confirm the inspected output. If the labels cannot fit at the selected size, the percentile table remains available. Enlarge the chart, select **Separate charts**, or request fewer percentiles to make space. The percentile table reports the numeric values for each group on either vertical scale.
+
 ## When to use it
 
 Use a CDF/ECDF plot when you want to examine the **entire cumulative distribution** rather than only a mean, median, histogram, or box plot.

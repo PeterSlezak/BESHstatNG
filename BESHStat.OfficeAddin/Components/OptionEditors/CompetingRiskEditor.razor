@@ -24,6 +24,7 @@
     {
         <ColumnRoleEditor Id="cr-comparison" Label="@Text["CompetingRiskComparison"]"
             Columns="Draft.Columns.Where(c => c.Index != Draft.Time && c.Index != Draft.Status && c.Index != Draft.Subject).ToArray()"
+            Optional="@(!Draft.Gray)" EmptyLabel="@(Draft.Gray ? null : Text["CompetingRiskPooledCif"])"
             RequiresReview="@(Draft.ComparisonGroup == CompetingRiskOptionDraft.UnconfirmedGroup)" @bind-Value="Draft.ComparisonGroup" Text="Text" />
         <label for="cr-alpha">@Text["CompetingRiskCoefficientAlpha"]</label>
         <input id="cr-alpha" inputmode="decimal" value="@Draft.AlphaText" @onchange="e => Draft.SetAlpha(Value(e))" />
@@ -86,6 +87,14 @@
         }
     </fieldset>
 }
+<fieldset>
+    <legend>@Text["CompetingRiskCharts"]</legend>
+    <label><input id="cr-observed-cif" type="checkbox" @bind="Draft.ObservedCif" /> @Text["CompetingRiskObservedCif"]</label>
+    @if (Draft.IsFineGray)
+    {
+        <label><input id="fg-predicted-cif" type="checkbox" @bind="Draft.PredictedCif" /> @Text["CompetingRiskPredictedCif"]</label>
+    }
+</fieldset>
 <p class="option-hint">@Text[Draft.IsFineGray ? "CompetingRiskFineGrayAvailability" : "CompetingRiskAjAvailability"]</p>
 
 @code {

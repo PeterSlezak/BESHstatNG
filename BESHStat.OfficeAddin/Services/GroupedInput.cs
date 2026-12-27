@@ -78,7 +78,8 @@ internal static class GroupedInput
                 if (verifyObservations)
                     NormalityApplicationService.VerifyEvaluatedObservations(input, parsed.Data, parsed.ObservationSources, parsed);
                 var mapped = view.MapSources(parsed.ObservationSources, verifyObservations ? parsed.Data : null);
-                data = new SourcedGroupedNumericData(parsed.Data.GroupNames, parsed.Data.Groups, mapped);
+                data = new SourcedGroupedNumericData(parsed.Data.GroupNames, parsed.Data.Groups, mapped,
+                    (parsed.Data as SourcedGroupedNumericData)?.GroupKeys);
             }
             catch (ArgumentException) when (verifyObservations)
             {

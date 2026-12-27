@@ -30,8 +30,9 @@ internal static class OutputPlanPresentation
         => Prepare(document, target, alpha, preferences, allowPortableErrors, out _);
 
     public static OfficeOutputPlan Prepare(OutputDocument document, SpreadsheetOutputTarget target, double alpha,
-        PreferenceSnapshot preferences, bool allowPortableErrors, out WorksheetOutputPrefix prefix)
+        PreferenceSnapshot preferences, bool allowPortableErrors, out WorksheetOutputPrefix prefix, OfficeStrings? strings = null)
     {
+        document = RocReportPresentation.LocalizeDocument(document, strings);
         document = WorksheetOutputPrefix.ExcelProbabilities(WithRegressionWarnings(document));
         prefix = WorksheetOutputPrefix.Create(document, target, WorksheetCellPolicy.Office(preferences).Output.Remaining);
         document = prefix.Document;

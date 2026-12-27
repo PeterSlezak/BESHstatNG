@@ -1,0 +1,7 @@
+Control,Treatment A,Treatment B
+8,10,12
+9,11,13
+10,11,14
+11,12,14
+12,,15
+,,16

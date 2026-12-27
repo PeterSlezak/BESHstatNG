@@ -51,12 +51,13 @@ Use the [180-subject training CSV](../assets/data/fine-gray-extension-worked-dat
 
 1. Choose **Analyse → Survival Analysis → Fine–Gray regression**. Select `A1:D7` as the training rectangle, indicate that it includes headers, and validate. Assign **Time**, **Event status** and optional **Subject ID**. In **Censoring group**, choose **Pooled (default)**.
 2. Under **Predictors**, check the training `x`. Leave **Categorical predictor** clear for this example. Set **Time unit** to `days`, then choose **Discover codes** under **Status codes**. Confirm **Censor** for 0 and **Target event** for 1. Leave 2 as a competing cause.
-3. Select `G1:H3` as the **Profile range with text IDs in the first column** and enter `2 3 4 5` under **Horizons separated by spaces (blank = target times)**. Under **Comparison and inference**, enter `0.05` for the coefficient interval alpha. For the unadjusted comparison, turn on **Gray’s test for observed cumulative incidence** and select training `x` as the comparison group.
-4. Run, inspect the report, select the worksheet destination and confirm **Write results**. The pane provides tables and the Gray comparison. Editable CIF charts are available in Excel for Windows.
+3. Select `G1:H3` as the **Profile range with text IDs in the first column** and enter `2 4 5` under **Reporting horizons separated by spaces (blank = target times)**. In **Comparison and inference**, enter `0.05` for the coefficient interval alpha. For the unadjusted comparison, turn on **Gray’s test for observed cumulative incidence** and select training `x` as the comparison group.
+4. Under **Cumulative incidence charts**, select **Fine–Gray predicted CIF by profile** and, if desired, **Observed CIF by group**. Run and check the preview. The predicted lines jump at days 3 and 4 even with day 3 absent from the table. Day 5 is outside the observed follow-up and has no plotted value.
+5. In **Write results**, choose and inspect the destination. When the required chart features and room for the linked data are available, the pane publishes an editable Excel XY chart. If a static worksheet image is offered, the pane inserts it only with your permission. You can publish the tables independently.
 
 ### Slovenské názvy v paneli Office
 
-Vyberte **Fineova–Grayova regresia**. Priraďte **Stav udalosti**, zvoľte **Vyhľadať kódy**, potvrďte 0 ako **Cenzorovanie** a 1 ako **Cieľová udalosť**. V poli **Skupina cenzorovania** vyberte **Spoločne (predvolené)**. Stĺpec `x` použite ako prediktor, prípadne aj ako **Porovnávaciu skupinu pre Grayov test a pozorovanú CIF**. Predikčné profily zadajte samostatne a časy oddeľte medzerami.
+Vyberte **Fineova–Grayova regresia**. Priraďte **Stav udalosti**, zvoľte **Vyhľadať kódy**, potvrďte 0 ako **Cenzorovanie** a 1 ako **Cieľová udalosť**. V poli **Skupina cenzorovania** vyberte **Spoločne (predvolené)**. Stĺpec `x` použite ako prediktor, prípadne aj ako **Porovnávaciu skupinu pre Grayov test a pozorovanú CIF**. Predikčné profily zadajte samostatne a časy pre tabuľku oddeľte medzerami. V časti **Grafy kumulatívnej incidencie** vyberte **Predikovaná CIF podľa profilov (Fine–Gray)**, prípadne aj **Pozorovaná CIF podľa skupín**.
 
 ## Brief interpretation
 
@@ -88,7 +89,7 @@ This workflow supports additive main effects, including treatment-coded factors.
 |---|---|
 | Predictor | Estimates a regression coefficient. Numeric predictors use their supplied units. Categorical predictors use indicator columns relative to a reference level. |
 | Censoring group | Estimates a separate censoring distribution for each level. The groups share one baseline and the same coefficients. The default **Pooled (default)** estimates a single distribution. |
-| Comparison group for Gray’s test and observed CIF | Splits the retained subjects into groups for an unadjusted test and, on Windows, observed curves. The comparison column can also be the predictor or censoring group. In the Office editor, a column assigned as **Censoring group** is unavailable in the predictor checklist. |
+| Comparison group for Gray’s test and observed CIF | Splits the retained subjects into groups for an unadjusted test and for observed curves. The comparison column can also be the predictor or censoring group. In the Office editor, a column assigned as **Censoring group** is unavailable in the predictor checklist. |
 | Prediction profile | Supplies predictor values at which to evaluate the already fitted model. It does not contribute observations or define a censoring group. |
 
 ### Choices that affect the calculation or report
@@ -102,8 +103,8 @@ This workflow supports additive main effects, including treatment-coded factors.
 | Factor references | Blank uses the smallest retained numeric level for numeric factors and the first retained level for text factors. To override on Windows, enter the predictor’s worksheet column letter and reference value under **Factor references**, choosing **Numeric** for a numeric reference. In Office enter the value under the categorical predictor and select **Numeric reference** when appropriate. The level must occur among retained training rows. |
 | Censoring group | Select a column if different censoring distributions are scientifically warranted. Each retained subject needs a group value. Check follow-up support in each level. Use **Pooled (default)** when a common censoring distribution is appropriate. |
 | Confidence | Windows starts at one minus the global default alpha (95% for alpha 0.05) and accepts a percentage under **Coefficient confidence level (%)**. Office starts at alpha 0.05 and takes an alpha strictly between 0 and 1. These settings control eligible coefficient intervals and the report highlighting threshold. Numeric p-values use global display settings. |
-| Comparison and charts | Gray’s test and both Windows charts are off initially. Gray requires a comparison column with at least two observed groups and a valid group for each fitted subject. On Windows the observed chart accepts a group or the pooled cohort. The predicted chart requires profiles. |
-| Profiles and horizons | Optional. The separate rectangle needs a header row, unique nonblank text IDs in column one and headings matching fitted predictors. Use finite numeric values for continuous predictors and retained levels for categorical predictors. List finite nonnegative time horizons separated by spaces in the training time units. A blank horizon field uses all target-event times. |
+| Comparison and charts | Gray’s test and both charts are off initially. Gray requires a comparison column with at least two observed groups and a valid group for each fitted subject. The observed chart accepts groups or the pooled cohort. The predicted chart requires profiles. |
+| Profiles and horizons | The optional rectangle needs a header row, nonblank text in column one and headings matching fitted predictors. In Windows the text IDs must be unique. The Office pane allows repeated labels and identifies profiles by worksheet row. Use finite numeric values for continuous predictors and retained levels for categorical predictors. List finite nonnegative reporting horizons separated by spaces in the training time units. A blank field reports at all target-event times. |
 
 For a text-coded version of the six-subject example, use `censored`, `relapse` and `death` in place of codes 0, 1 and 2. Replace the numeric `x` with `Control` and `Treated`, include `x` as a categorical effect and set `Control` as the reference. Use the same values in the profile range.
 
@@ -249,7 +250,7 @@ The predictor columns show the values used in the fit. When the model includes f
 
 Windows **Output** defaults to **Unlimited**. A saved finite limit applies to the whole workbook. Excel writes **Data** first, then the report in table order. If the limit shortens the output, review the first omitted sheet position and the cell counts before confirming. Fitted subject counts still describe the full analysis, even when **Data** ends mid-row. The charts are omitted from an extract. Increase **Output** in [Global settings](../global-settings.md#cell-limits) and choose **Fit** again to write more of the retained results. Save the workbook you want to keep. The source workbook stays unchanged.
 
-In the Office development task pane, review the tables and choose a worksheet destination with **Write results**.
+In the Office development task pane, review the tables and requested chart previews, then choose a worksheet destination with **Write results**. The complete curve uses its own data. A large report can leave too few Output positions for linked chart data. Increasing Output or reviewing a different destination uses the retained fit.
 
 | Report section, in order | What to read |
 |---|---|
@@ -262,7 +263,7 @@ In the Office development task pane, review the tables and choose a worksheet de
 | Predicted cumulative incidence | For each profile and horizon, read the linear predictor, cumulative incidence and availability. A blank outside support is unavailable. A numeric zero before target events is valid. |
 | Exclusions and optional comparison | Review excluded rows and missing roles. When Gray’s test was requested, check its statistic, df, p-value, availability and the group counts for the selected cause. |
 
-The Windows **Observed CIF by group** chart draws Aalen–Johansen steps for the retained regression cohort, with each group’s line ending at its last follow-up. **Fine–Gray predicted CIF by profile** draws fitted steps at the target-event times up to the cohort’s last follow-up. Both start at zero before the first jump. The chart uses the full fitted time grid even when the profile table requests only a few horizons. Neither chart includes uncertainty bands.
+**Observed CIF by group** draws Aalen–Johansen steps for the retained regression cohort, with each group’s line ending at its last follow-up. **Fine–Gray predicted CIF by profile** draws fitted steps at the target-event times up to the cohort’s last follow-up. Both start at zero before the first jump. The predicted chart uses the full fitted time grid even when the table requests only a few horizons. Curve uncertainty bands are unavailable.
 
 If the summary withholds the coefficient covariance, report eligible point estimates and the reason intervals are unavailable. A blank p-value is unavailable, rather than evidence for a p-value of zero.
 

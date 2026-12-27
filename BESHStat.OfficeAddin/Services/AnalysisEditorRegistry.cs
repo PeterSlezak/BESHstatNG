@@ -32,6 +32,8 @@ public sealed class AnalysisEditorRegistry
         Register<UnpairedTTestAnalysisOptions, UnpairedTTestOptionDraft, UnpairedTTestOptions>("parametric.unpaired-t-test.options.v1", o => new(o));
         foreach (var id in new[] { AnalysisIds.Histogram, AnalysisIds.CategoricalHistogram, AnalysisIds.BoxAndWhiskers, AnalysisIds.ViolinPlot })
             Register<DistributionPlotOptions, DistributionPlotDraft, DistributionPlotEditor>(id + ".options.v1", o => new(o.Kind));
+        foreach (var id in new[] { AnalysisIds.CumulativeDistributionPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot })
+            Register<DistributionCurveOptions, DistributionCurveDraft, DistributionCurveEditor>(id + ".options.v1", o => new(o));
         Register<MannWhitneyOptions, MannWhitneyOptionDraft, MannWhitneyEditor>("nonparametric.mann-whitney.options.v1", o => new(o));
         Register<NormalityAnalysisOptions, NormalityOptionDraft, NormalityOptions>("assumptions.normality-tests.options.v1", o => new(o));
         Register<UnivariateOutliersOptions, UnivariateOutliersOptionDraft, UnivariateOutliersEditor>("assumptions.univariate-outliers.options.v1", o => new(o));

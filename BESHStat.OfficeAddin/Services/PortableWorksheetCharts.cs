@@ -34,13 +34,16 @@ internal static class PortableWorksheetCharts
         ["#1e5d91", "#a33536", "#29734f", "#68469c", "#93591a", "#007178", "#af3476", "#525862"];
 
     internal static bool Supports(OutputPlotArtifact plot) => plot.ReferenceKey == "passing-bablok-fit" ||
-        plot.Data?.Kind is "kaplan-meier" or "prepared-distribution" or "box" or "paired-differences";
+        plot.Data?.Kind is "kaplan-meier" or "prepared-distribution" or "prepared-xy" or "box" or "paired-differences" or "ks";
+
+    internal static bool IsSelfContainedCurve(OutputPlotArtifact plot) => plot.Data?.Kind is "prepared-xy" or "ks";
 
     // This metadata was produced by the typed Passing–Bablok adapter. Windows displays coordinates
     // and the data series names. The row text explains where an observation came from.
     internal static bool IsRowProvenance(ChartDescription chart, ChartSeries series, ChartPoint point) =>
-        chart.ReferenceKey == "passing-bablok-fit" && series.Role == ChartSeriesRole.Observation &&
-        point.ObservationKey is not null || chart.XAxis?.Scale == ChartScale.GroupPositions && point.ObservationKey is not null;
+        point.ObservationKey is not null &&
+        ((chart.ReferenceKey == "passing-bablok-fit" || chart.ReferenceKey is "normal-qq" or "detrended-normal-qq") &&
+            series.Role == ChartSeriesRole.Observation || chart.XAxis?.Scale == ChartScale.GroupPositions);
 
     internal static string Color(ChartSeries series, IReadOnlyList<string> keys)
     {
@@ -75,11 +78,15 @@ internal static class PortableWorksheetCharts
         series.Role is ChartSeriesRole.MirroredHistogram or ChartSeriesRole.HorizontalHistogram;
 
     internal static string PreviewCaption(OutputPlotArtifact plot, BlockedPlotPreview? preview, OfficeStrings strings) =>
-        preview?.Caption ?? (DistributionTitleKey(plot, null) is { } key ? strings[key] : plot.Caption);
+        preview?.Caption ?? DistributionCurveText.FallbackCaption(plot.ReferenceKey, strings) ??
+        (DistributionTitleKey(plot, null) is { } key ? strings[key] : plot.Caption);
 
     private static ChartDescription Localize(OutputPlotArtifact plot, ChartDescription chart, OfficeStrings? strings)
     {
-        if (strings is null || chart.Availability != ChartAvailability.Available) return chart;
+        if (strings is null) return chart;
+        if (DistributionCurveText.Localize(chart, strings) is { } distributionCurve) return distributionCurve;
+        if (SurvivalCurveText.Localize(chart, strings) is { } survivalCurve) return survivalCurve;
+        if (chart.Availability != ChartAvailability.Available) return chart;
         var titleKey = DistributionTitleKey(plot, chart);
         var ordinary = plot.ReferenceKey == "histogram";
         if (ordinary || titleKey is not null)
@@ -129,7 +136,7 @@ internal static class PortableWorksheetCharts
                 ? new ChartLabel(label.Key, strings["SurvivalPooledCurve"]) : label), chart.Dependencies);
     }
 
-    internal static BlockedPlotPreview? Preview(OutputPlotArtifact plot, OfficeStrings? strings)
+    internal static BlockedPlotPreview? Preview(OutputPlotArtifact plot, OfficeStrings? strings, CdfWorksheetAppearance? appearance = null)
     {
         try
         {
@@ -139,10 +146,24 @@ internal static class PortableWorksheetCharts
                     maximumPoints: PortableChartSvg.PointLimit(chart), maximumSeries: PortableChartSvg.MaximumSeries(chart),
                     maximumCategories: PortableChartSvg.CategoryLimit(chart))]);
             return ChartRendererSelector.SelectRenderer(chart, report, new("preview", ChartUse.Preview)).Renderer is not null
-                ? PortableChartSvg.Render(chart) : null;
+                ? PortableChartSvg.Render(chart, ChartAppearance(chart, appearance)) : null;
         }
         catch (ChartContractException) { return null; }
     }
+
+    internal static bool CdfLabelLayoutUnavailable(OutputPlotArtifact plot, OfficeStrings? strings, CdfWorksheetAppearance? appearance)
+    {
+        if (plot.ReferenceKey != "cdf-curve" || plot.Data?.Available != true) return false;
+        try
+        {
+            var chart = Localize(plot, ChartDocumentProjection.Capture("preview", [plot]).Charts[0], strings);
+            return !PortableChartSvg.CdfLabelsFit(chart, ChartAppearance(chart, appearance));
+        }
+        catch (ChartContractException) { return false; }
+    }
+
+    private static CdfWorksheetAppearance? ChartAppearance(ChartDescription chart, CdfWorksheetAppearance? appearance) =>
+        chart.ReferenceKey == "cdf-curve" ? appearance ?? new() : null;
 
     internal sealed record ChartOutcome(string ArtifactId, string Caption, string? MessageKey, string Diagnostic);
     internal sealed record Plan(IReadOnlyList<WorksheetPlot> Plots, IReadOnlyList<ChartOutcome> Outcomes)
@@ -185,17 +206,18 @@ internal static class PortableWorksheetCharts
         }
     }
 
-    private sealed record Candidate(BlockedPlotPreview Preview, string? Renderer, bool LegacyImageOnly = false);
+    private sealed record Candidate(BlockedPlotPreview Preview, string? Renderer, bool LegacyImageOnly = false,
+        bool SizeInPoints = false);
 
     internal static Plan Prepare(WorksheetOutputPrefix prefix, OutputTargetDecision target, OfficeOutputPlan wire,
         string resultId, OfficeChartProbe? probe, long? remaining, bool allowImage, OfficeStrings? strings,
         ChartPlacement placement, CancellationToken token, IReadOnlyDictionary<string, string>? exclusions = null,
-        Func<OutputPlotArtifact, BlockedPlotPreview?>? legacyPreview = null)
+        Func<OutputPlotArtifact, BlockedPlotPreview?>? legacyPreview = null, CdfWorksheetAppearance? cdfAppearance = null)
     {
         var document = prefix.SourceDocument;
         var artifacts = document.Artifacts.OfType<OutputPlotArtifact>().ToArray();
         if (artifacts.Length == 0) return new([], []);
-        if (prefix.FirstOmittedTable is not null || wire.UsedBounds is null)
+        if (wire.UsedBounds is null)
             return new([], artifacts.Select(artifact => new ChartOutcome(artifact.Id, artifact.Caption,
                 "PortableChartExtractOmitted", "chart.extract-omitted")).ToArray());
 
@@ -240,6 +262,7 @@ internal static class PortableWorksheetCharts
                     {
                         ArtifactScoped = true, AllowStaticImage = allowImage, Placement = placement,
                         LegacyImageOnly = candidates[index].LegacyImageOnly,
+                        SizeInPoints = candidates[index].SizeInPoints,
                         Renderer = candidates[index].Renderer, ChartProbe = probe, HelperAllowance = remaining,
                         ProvenanceTitle = strings?["PortableChartSourceRow"] ?? "Source row"
                     }).ToArray();
@@ -258,6 +281,7 @@ internal static class PortableWorksheetCharts
         (Candidate?, ChartOutcome) PlanArtifact(OutputPlotArtifact artifact, PlannedChartSelection projection, string? excluded)
         {
             var chart = Localize(artifact, projection.Chart, strings);
+            var appearance = ChartAppearance(chart, cdfAppearance);
             var caption = Caption(chart) is { Length: > 0 } text ? text : artifact.Purpose;
             (Candidate?, ChartOutcome) Omit(string key, string reason) =>
                 (null, new(artifact.Id, caption, key, reason));
@@ -267,8 +291,18 @@ internal static class PortableWorksheetCharts
                 return Omit("PortableChartImageFailed", excluded);
             if (excluded == "output.chart-image-disabled")
                 return Omit("PortableChartImageDisabled", excluded);
+            if (prefix.FirstOmittedTable is not null && !IsSelfContainedCurve(artifact))
+                return Omit("PortableChartExtractOmitted", "chart.extract-omitted");
             if (projection.Decision.Code == "chart.dependency-omitted")
                 return Omit("PortableChartExtractOmitted", projection.Decision.Code);
+            if (artifact.Data?.Kind == "prepared-xy" && chart.Availability == ChartAvailability.TransportUnavailable)
+                return Omit("PortableCurveTransportLimit", "chart.transport-unavailable");
+            if (IsSelfContainedCurve(artifact) && chart.Availability == ChartAvailability.ScientificUnavailable)
+                return Omit("PortableCurveScientificUnavailable", "chart.scientific-unavailable");
+            if (IsSelfContainedCurve(artifact) && chart.Availability == ChartAvailability.Available &&
+                (chart.Series.Count > PortableChartSvg.MaximumSeries(chart) ||
+                 chart.Series.Sum(series => series.Points.Count) > PortableChartSvg.PointLimit(chart)))
+                return Omit("PortableCurveDrawingLimit", "chart.renderer-capacity");
 
             if (IsViolinCapacity(artifact))
                 return Omit("distribution.violin-capacity", DistributionPlotApplication.ViolinCapacityCode);
@@ -294,16 +328,20 @@ internal static class PortableWorksheetCharts
 
             var native = probe?.Native == true && excluded != "output.chart-backing-unavailable"
                 ? (probe.Columns ? ComposeColumns(chart) : null) ?? Compose(chart, probe.LegendEntries) : null;
+            if (native is not null && appearance is not null)
+                native = native with { HorizontalGridlines = appearance.HorizontalGridlines, VerticalGridlines = appearance.VerticalGridlines };
             var nativeId = native?.Columns is null ? NativeId : ColumnsId;
             var overBudget = excluded == "output.chart-helper-budget" ||
                 native is not null && available.HasValue && native.HelperPositions > available.Value;
             var svg = probe?.Image == true && (allowImage || native is null || overBudget) &&
-                chart.Availability == ChartAvailability.Available ? PortableChartSvg.Render(chart) : null;
+                chart.Availability == ChartAvailability.Available ? PortableChartSvg.Render(chart, appearance) : null;
             var routes = new List<ChartRendererCapability>();
             if (native is not null && !overBudget)
             {
                 // Confidence limits are separate XY runs. Row provenance is linked metadata.
                 var features = NativeFeatures.Concat([nameof(ChartFeature.Intervals), nameof(ChartFeature.PointLabels)]);
+                if (RocReportPresentation.HasOnlyClassAnnotations(chart))
+                    features = features.Append(nameof(ChartFeature.Annotations));
                 if (nativeId == ColumnsId)
                     features = features.Concat([nameof(ChartFeature.Categories), nameof(ChartFeature.HistogramBins),
                         nameof(ChartFeature.CategoryColumns)]);
@@ -315,6 +353,8 @@ internal static class PortableWorksheetCharts
                 routes.Add(new(ImageId, ChartRendererKind.Image, [ChartUse.Worksheet], SvgFeatures, Destinations,
                     maximumPoints: PortableChartSvg.PointLimit(chart), maximumSeries: PortableChartSvg.MaximumSeries(chart),
                     maximumCategories: PortableChartSvg.CategoryLimit(chart)));
+            else if (allowImage && probe?.Image == true && !PortableChartSvg.CdfLabelsFit(chart, appearance))
+                return Omit("CdfPercentileLabelCapacity", "chart.cdf-label-layout");
             else if (artifact.ReferenceKey == "violin-plot" && chart.Availability == ChartAvailability.Available && probe?.Image == true)
                 return Omit("distribution.violin-capacity", "chart.violin-svg-limit");
 
@@ -339,9 +379,9 @@ internal static class PortableWorksheetCharts
             }
 
             var previewForRoute = IsNative(route)
-                ? new BlockedPlotPreview(artifact.Id, caption, Description(chart), "", 780, 440) { Scatter = native }
+                ? new BlockedPlotPreview(artifact.Id, caption, Description(chart), "", appearance?.Width ?? 780, appearance?.Height ?? 440) { Scatter = native }
                 : svg!;
-            return (new(previewForRoute, route), new(artifact.Id, caption,
+            return (new(previewForRoute, route, SizeInPoints: appearance is not null), new(artifact.Id, caption,
                 IsNative(route) ? "PortableChartEditable" : "PortableChartImage", selected.Code));
         }
     }
@@ -457,7 +497,8 @@ internal static class PortableWorksheetCharts
     {
         if (chart.Availability != ChartAvailability.Available || chart.Kind != ChartKind.XY ||
             chart.Series.Any(s => s.Connection >= ChartConnection.FilledPolygon || s.Marker == ChartMarker.Diamond) ||
-            chart.Annotations.Count != 0 || chart.XAxis.Scale != ChartScale.Linear || chart.YAxis.Scale != ChartScale.Linear ||
+            chart.Annotations.Count != 0 && !RocReportPresentation.HasOnlyClassAnnotations(chart) ||
+            chart.XAxis.Scale != ChartScale.Linear || chart.YAxis.Scale != ChartScale.Linear ||
             chart.XAxis.Order != ChartAxisOrder.Forward || chart.YAxis.Order != ChartAxisOrder.Forward ||
             Caption(chart).Length is 0 or > 256 || chart.DisplayTitle && !SafeName(Caption(chart), 256) || !SafeName(AxisTitle(chart.XAxis), 256) || !SafeName(AxisTitle(chart.YAxis), 256) ||
             Description(chart).Length is 0 or > 2048 || chart.Series.Sum(series => series.Points.Count) > MaximumNativePoints)

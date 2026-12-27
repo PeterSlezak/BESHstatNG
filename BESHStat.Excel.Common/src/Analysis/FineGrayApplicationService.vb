@@ -14,12 +14,19 @@ Public NotInheritable Class FineGrayPredictionRequest
 
     Public Sub New(profiles As RegressionPredictionRequest, identities As IEnumerable(Of String),
                    Optional horizons As IEnumerable(Of Double) = Nothing)
+        Me.New(profiles, identities, horizons, False)
+    End Sub
+
+    Friend Sub New(profiles As RegressionPredictionRequest, identities As IEnumerable(Of String),
+                   horizons As IEnumerable(Of Double), allowRepeatedLabels As Boolean)
         If profiles Is Nothing OrElse identities Is Nothing Then Throw New ArgumentNullException(NameOf(profiles))
         Me.Profiles = profiles
         Dim ids = identities.Take(RegressionPredictionRequest.MaximumRows + 1).ToArray()
-        If ids.Length <> profiles.Input.RowCount - 1 OrElse ids.Distinct(StringComparer.Ordinal).Count() <> ids.Length OrElse
+        If ids.Length <> profiles.Input.RowCount - 1 OrElse
+           (Not allowRepeatedLabels AndAlso ids.Distinct(StringComparer.Ordinal).Count() <> ids.Length) OrElse
            ids.Any(Function(id) String.IsNullOrWhiteSpace(id) OrElse id.Length > 128) Then
-            Throw New ArgumentException("Supply a distinct nonblank identity for each profile.", NameOf(identities))
+            Throw New ArgumentException(If(allowRepeatedLabels, "Supply a nonblank label for each profile.",
+                "Supply a distinct nonblank identity for each profile."), NameOf(identities))
         End If
         Me.Identities = Array.AsReadOnly(ids)
         If horizons Is Nothing Then Return
@@ -140,13 +147,34 @@ Public NotInheritable Class FineGrayApplicationService
                                    comparison As FineGrayComparisonColumn, gray As Boolean, observedPlot As Boolean, predictedPlot As Boolean,
                                    Optional cancellation As CancellationToken = Nothing, Optional progress As IProgressReporter = Nothing,
                                    Optional worksheetReport As Boolean = True) As FineGrayAnalysisResult
+        Return ProjectCore(model, prediction, confidenceLevel, comparison, gray, observedPlot, predictedPlot,
+            False, False, cancellation, progress, worksheetReport)
+    End Function
+
+    Friend Shared Function ProjectWorksheet(model As FineGrayFittedModel, prediction As FineGrayPredictionRequest,
+                                            confidenceLevel As Double, comparison As FineGrayComparisonColumn,
+                                            gray As Boolean, observedCif As Boolean, predictedCif As Boolean,
+                                            cancellation As CancellationToken) As OutputDocument
+        Return ProjectCore(model, prediction, confidenceLevel, comparison, gray, False, False, observedCif, predictedCif,
+            cancellation, Nothing, True).Output
+    End Function
+
+    Private Shared Function ProjectCore(model As FineGrayFittedModel, prediction As FineGrayPredictionRequest, confidenceLevel As Double,
+                                        comparison As FineGrayComparisonColumn, gray As Boolean, observedPlot As Boolean, predictedPlot As Boolean,
+                                        observedCif As Boolean, predictedCif As Boolean, cancellation As CancellationToken,
+                                        progress As IProgressReporter, worksheetReport As Boolean) As FineGrayAnalysisResult
         cancellation.ThrowIfCancellationRequested()
         If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
         If Not (confidenceLevel > 0 AndAlso confidenceLevel < 1) Then Throw New ArgumentException("Enter a confidence level between 0 and 100 percent.")
-        If predictedPlot AndAlso prediction Is Nothing Then Throw New ArgumentException("Select the profile ID and predictor range for the Fine–Gray predicted CIF chart.")
+        If (predictedPlot OrElse predictedCif) AndAlso prediction Is Nothing Then Throw New ArgumentException("Select the profile ID and predictor range for the Fine–Gray predicted CIF chart.")
         Dim points As New List(Of FineGrayPrediction)
         Dim profiles As New List(Of CumulativeIncidenceSeries)
         Dim plots As New List(Of CumulativeIncidencePlot)
+        Dim portableProfiles As New List(Of ChartSeries)
+        Dim portablePlots As New List(Of OutputPlotArtifact)
+        Dim profileDiagnostic As String = ""
+        Dim profileAvailability = ChartAvailability.Available
+        Dim portablePointCount = 0
         Dim fit = model.Fit
         If fit.Status = FineGrayFitStatus.Completed AndAlso prediction IsNot Nothing Then
             FineGrayReport.CheckSize(model.Input, fit.Baseline.Count, prediction, worksheetReport)
@@ -167,6 +195,28 @@ Public NotInheritable Class FineGrayApplicationService
                     profiles.Add(CumulativeIncidenceSeries.Create(label, fit.EndOfFollowUp.Value,
                         FitSteps(fit, values), cancellation))
                 End If
+                If predictedCif AndAlso profileAvailability = ChartAvailability.Available Then
+                    Dim identity = prediction.Identities(i)
+                    Dim label = identity & " | " & model.Input.Options.FirstEvent.StatusMap.Causes(model.Input.TargetIndex).Label
+                    Try
+                        Dim curve = CumulativeIncidenceSeries.CreatePortable(label, fit.EndOfFollowUp.Value, FitSteps(fit, values),
+                            True, ChartDocument.MaximumPoints, cancellation)
+                        portablePointCount += curve.Times.Count
+                        If portablePointCount > ChartDocument.MaximumPoints Then
+                            profileDiagnostic = CompetingRiskChartProjection.Capacity
+                            profileAvailability = ChartAvailability.TransportUnavailable
+                            portableProfiles.Clear()
+                        Else
+                            portableProfiles.Add(CompetingRiskChartProjection.PredictedSeries(identity, design.Source.Cell(i, 0),
+                                model.Input.TargetIndex, curve, cancellation))
+                        End If
+                    Catch ex As ArgumentException
+                        Dim capacity = CompetingRiskChartProjection.IsCurveLimit(ex)
+                        profileDiagnostic = If(capacity, CompetingRiskChartProjection.Capacity, CompetingRiskChartProjection.UnavailableProfile)
+                        profileAvailability = If(capacity, ChartAvailability.TransportUnavailable, ChartAvailability.ScientificUnavailable)
+                        portableProfiles.Clear()
+                    End Try
+                End If
                 For Each horizon In horizons
                     cancellation.ThrowIfCancellationRequested()
                     Dim probability As Double?
@@ -185,7 +235,7 @@ Public NotInheritable Class FineGrayApplicationService
         Dim output = FineGrayReport.Compose(model, points, confidenceLevel, cancellation)
         If fit.Status = FineGrayFitStatus.Completed Then
             Dim first = model.Input.Options.FirstEvent, target = {model.Input.TargetIndex}
-            If gray OrElse observedPlot Then
+            If gray OrElse observedPlot OrElse observedCif Then
                 Dim reason As String = If(gray AndAlso comparison Is Nothing, "Select a comparison group for Gray's test.", Nothing)
                 Dim identities As SpreadsheetCategoryValue() = Nothing
                 If comparison IsNot Nothing Then
@@ -210,11 +260,20 @@ Public NotInheritable Class FineGrayApplicationService
                             "fine-gray.comparison-incomplete", "Observed CIF chart omitted. " & reason, "comparison")))
                     End If
                 End If
+                If observedCif Then
+                    Dim id = CompetingRiskChartProjection.FineGrayObservedId
+                    portablePlots.Add(If(reason Is Nothing,
+                        CompetingRiskChartProjection.Observed(id, groups, target, first, cancellation),
+                        CompetingRiskChartProjection.Artifact(id, first.TimeUnit, Nothing, cancellation, reason, ChartAvailability.ScientificUnavailable)))
+                End If
             End If
             If predictedPlot Then plots.Add(New CumulativeIncidencePlot("Fine–Gray predicted CIF by profile", first.TimeUnit, profiles))
+            If predictedCif Then portablePlots.Add(CompetingRiskChartProjection.Artifact(CompetingRiskChartProjection.FineGrayPredictedId,
+                first.TimeUnit, portableProfiles, cancellation, profileDiagnostic, profileAvailability))
         End If
         progress?.Report(100, If(fit.Status = FineGrayFitStatus.Completed, "Fine–Gray calculation completed", "Fine–Gray fit refused"))
         cancellation.ThrowIfCancellationRequested()
+        If portablePlots.Count > 0 Then output = New OutputDocument(output.Artifacts.Concat(portablePlots))
         Return New FineGrayAnalysisResult(model, points.AsReadOnly(), output, confidenceLevel, plots.AsReadOnly())
     End Function
 

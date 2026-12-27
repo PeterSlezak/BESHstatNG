@@ -69,6 +69,9 @@ Imports System.Collections.Generic
         CategoricalHistogram = 55
         BoxAndWhiskers = 56
         ViolinPlot = 57
+        CumulativeDistributionPlot = 58
+        RocCurve = 59
+        NormalPlot = 60
     End Enum
 
     ''' <summary>

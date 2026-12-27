@@ -191,7 +191,8 @@ internal static class CompetingRiskResultPages
                     !ids.Add(artifact.Id) || (artifact.Id == receiptId &&
                         (artifact is not OutputDiagnosticArtifact diagnostic || sequence != count - 1 ||
                             diagnostic.Message != first.Run || diagnostic.Code != first.Method)) ||
-                    (!worksheetReply && receiptId != GeeReceiptId && artifact is not OutputDiagnosticArtifact))
+                    (!worksheetReply && receiptId != GeeReceiptId && artifact is not OutputDiagnosticArtifact &&
+                        !CompetingRiskWorkerContract.IsCurvePlot(artifact, header.Method)))
                     throw Invalid();
                 artifacts.Add(artifact);
                 verifiedProgress?.Invoke();

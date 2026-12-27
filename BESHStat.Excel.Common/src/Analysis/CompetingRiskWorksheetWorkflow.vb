@@ -85,6 +85,23 @@ Public NotInheritable Class CompetingRiskWorksheetWorkflow
             False, False, cancellation).Output
     End Function
 
+    ''' <summary>Project complete observed worksheet geometry from the analysis already used for the audit tables.</summary>
+    Public Shared Function ProjectAalenJohansen(result As CompetingRiskAnalysisResult, cancellation As CancellationToken) As OutputDocument
+        If result Is Nothing Then Throw New ArgumentNullException(NameOf(result))
+        Dim plot = CompetingRiskChartProjection.Observed(CompetingRiskChartProjection.AalenJohansenId,
+            result.Groups, result.DisplayCauseIndices, result.Input.Options, cancellation)
+        Return New OutputDocument(result.Output.Artifacts.Append(plot))
+    End Function
+
+    ''' <summary>Prepare worksheet charts and reporting tables using the same fitted model and coding.</summary>
+    Public Shared Function ProjectFineGray(model As FineGrayFittedModel, options As CompetingRiskWorksheetOptions,
+                                           observedCif As Boolean, predictedCif As Boolean,
+                                           cancellation As CancellationToken) As OutputDocument
+        CheckOptions(options, True)
+        Return FineGrayApplicationService.ProjectWorksheet(model, options.Prediction, options.ConfidenceLevel,
+            options.Comparison, options.Gray, observedCif, predictedCif, cancellation)
+    End Function
+
     ' Shared by the UI and worker. Number parsing accepts exact integers only.
     Public Shared Function StatusCode(text As String, numeric As Boolean) As SpreadsheetCellValue
         If Not numeric Then Return SpreadsheetCellValue.TextCell(If(text, String.Empty))
@@ -98,6 +115,11 @@ Public NotInheritable Class CompetingRiskWorksheetWorkflow
 
     ''' <summary>Profile rectangle with a leading text identity column and training headers.</summary>
     Public Shared Function Prediction(source As SpreadsheetRangeData, Optional horizons As IEnumerable(Of Double) = Nothing) As FineGrayPredictionRequest
+        Return Prediction(source, horizons, False)
+    End Function
+
+    Public Shared Function Prediction(source As SpreadsheetRangeData, horizons As IEnumerable(Of Double),
+                                      allowRepeatedLabels As Boolean) As FineGrayPredictionRequest
         If source Is Nothing Then Return Nothing
         If source.RowCount < 2 OrElse source.RowCount > RegressionPredictionRequest.MaximumRows + 1 OrElse
             source.ColumnCount < 2 OrElse CLng(source.RowCount) * source.ColumnCount > 8705 OrElse
@@ -120,7 +142,7 @@ Public NotInheritable Class CompetingRiskWorksheetWorkflow
             row.RemoveAt(0)
         Next
         Return New FineGrayPredictionRequest(New RegressionPredictionRequest(detached),
-            source.Rows.Skip(1).Select(Function(row) row(0).TextValue), horizons)
+            source.Rows.Skip(1).Select(Function(row) row(0).TextValue), horizons, allowRepeatedLabels)
     End Function
 
     Private Shared Sub CheckOptions(options As CompetingRiskWorksheetOptions, fineGray As Boolean)

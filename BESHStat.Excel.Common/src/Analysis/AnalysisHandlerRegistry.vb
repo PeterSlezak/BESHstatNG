@@ -404,7 +404,19 @@ Imports System.Threading
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, DistributionPlotOptions, DistributionPlotResult)(
                     AnalysisIds.ViolinPlot, Function(input, options, token) DistributionPlotApplication.RunRange(input, options, SpreadsheetAnalysisKind.ViolinPlot, token), AddressOf WrapDistribution),
                 New TypedAnalysisHandler(Of GroupedNumericData, DistributionPlotOptions, DistributionPlotResult)(
-                    AnalysisIds.ViolinPlot, Function(input, options, token) DistributionPlotApplication.Run(input, options, SpreadsheetAnalysisKind.ViolinPlot, token), AddressOf WrapDistribution)
+                    AnalysisIds.ViolinPlot, Function(input, options, token) DistributionPlotApplication.Run(input, options, SpreadsheetAnalysisKind.ViolinPlot, token), AddressOf WrapDistribution),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, DistributionCurveOptions, DistributionPlotResult)(
+                    AnalysisIds.CumulativeDistributionPlot, Function(input, options, token) DistributionCurveApplication.RunRange(input, options, SpreadsheetAnalysisKind.CumulativeDistributionPlot, token), AddressOf WrapDistribution),
+                New TypedAnalysisHandler(Of GroupedNumericData, DistributionCurveOptions, DistributionPlotResult)(
+                    AnalysisIds.CumulativeDistributionPlot, Function(input, options, token) DistributionCurveApplication.Run(input, options, SpreadsheetAnalysisKind.CumulativeDistributionPlot, token), AddressOf WrapDistribution),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, DistributionCurveOptions, DistributionPlotResult)(
+                    AnalysisIds.RocCurve, Function(input, options, token) DistributionCurveApplication.RunRange(input, options, SpreadsheetAnalysisKind.RocCurve, token), AddressOf WrapDistribution),
+                New TypedAnalysisHandler(Of GroupedNumericData, DistributionCurveOptions, DistributionPlotResult)(
+                    AnalysisIds.RocCurve, Function(input, options, token) DistributionCurveApplication.Run(input, options, SpreadsheetAnalysisKind.RocCurve, token), AddressOf WrapDistribution),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, DistributionCurveOptions, DistributionPlotResult)(
+                    AnalysisIds.NormalPlot, Function(input, options, token) DistributionCurveApplication.RunRange(input, options, SpreadsheetAnalysisKind.NormalPlot, token), AddressOf WrapDistribution),
+                New TypedAnalysisHandler(Of GroupedNumericData, DistributionCurveOptions, DistributionPlotResult)(
+                    AnalysisIds.NormalPlot, Function(input, options, token) DistributionCurveApplication.Run(input, options, SpreadsheetAnalysisKind.NormalPlot, token), AddressOf WrapDistribution)
             }
             ValidateRegistrations(AnalysisCatalog.All, handlers)
             Return Array.AsReadOnly(handlers)

@@ -211,6 +211,7 @@ methods:
   - Survival Analysis
   - Regression
 - key: CDFplot
+  analysisId: graphics.cdf-plot
   title: Cumulative Distribution Function Plot
   slug: cdf-plot
   short: "**Includes:** Cumulative Distribution Function Plot. Display the cumulative distribution of one or more continuous samples, compare groups across the full distribution, read empirical percentiles, and visually compare observed cumulative behaviour with a fitted theoretical distribution."
@@ -614,6 +615,7 @@ methods:
   categories:
   - Regression
 - key: NormalPlot
+  analysisId: graphics.normal-plot
   title: Normal Plot
   slug: normal-plot
   short: "**Includes:** Blom, Rankit or Van der Waerden normal scores with SPSS, OLS or R-style quartile references; optional descriptive statistics. Ordinary Normal Q-Q is on by default and Detrended Q-Q is independently off by default. Detrended Y is the stored signed normal-score deviation from the selected reference, with zero as a descriptive reference, not a confidence band or new inference."
@@ -809,9 +811,10 @@ methods:
   categories:
   - Contingency Table Analysis
 - key: ROCCurve
+  analysisId: graphics.roc-curve
   title: ROC Curve
   slug: roc-curve
-  short: "**Includes:** ROC curve points, AUC (Wilcoxon), SE / CI / p-value, Cutoff table.  \nAssess binary classifier performance and explore sensitivity/specificity tradeoffs across thresholds."
+  short: "**Includes:** ROC curve, AUC (Wilcoxon), SE / CI / p-value, and cutoff table. In Office, the summary identifies both classes, their sources, and the inclusive score rule.  \nAssess binary classifier performance and explore sensitivity and specificity across thresholds in the original score units."
   ribbonIds:
   - btm2_3ROC
   onActions:

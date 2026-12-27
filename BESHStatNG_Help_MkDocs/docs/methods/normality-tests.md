@@ -52,9 +52,8 @@ Review the output and use **Write results** for the current worksheet or a new
 worksheet. Office can add up to three supplementary plots to the worksheet.
 The KS chart uses an editable XY scatter with straight lines on compatible hosts.
 The empirical steps and stored reference and separation lines use the original
-numeric X coordinates. Box plots and KS image fallback use the prepared geometry.
-Normal Q–Q and detrended Q–Q use observed values on X and normal scores or score deviations on Y.
-See [Normal Plot](normal-plot.md) for interpreting these checks. A saved KS
+numeric X coordinates. Box plots and KS image fallback use the prepared geometry. A worksheet picture requires permission. The KS plot uses the sample and fitted or fixed reference retained by the completed analysis. Preview and output changes reuse that result.
+For a separate Q–Q analysis, choose [Normal Plot](normal-plot.md) under **Graphics**. A saved KS
 plot map can contain only members of that plot's stored original sample.
 A plot with no stored sample has no worksheet locations in its portable map.
 The admitted input and available report tables remain available.
