@@ -22,7 +22,7 @@ Public Class UnpairedAnalysisRegistrationTests
         Assert.AreEqual(AnalysisIds.PairedTTest, GeneratedMethodMetadata.GetByKey("PairedSingleSampleTTests").AnalysisId)
         Assert.AreEqual(AnalysisIds.SampleSizeUnpairedTTest, GeneratedMethodMetadata.GetByKey("UnpairedTTest").AnalysisId)
         Assert.AreEqual(AnalysisIds.SampleSizePairedTTest, GeneratedMethodMetadata.GetByKey("PairedTTest").AnalysisId)
-        Assert.IsNull(GeneratedMethodMetadata.GetByKey("Histogram").AnalysisId)
+        Assert.AreEqual(AnalysisIds.Histogram, GeneratedMethodMetadata.GetByKey("Histogram").AnalysisId)
         Assert.ThrowsException(Of ArgumentException)(Function() SharedAnalysisApplicationService.Run(AnalysisIds.PairedTTest, New GroupedNumericData({"A", "B"}, {New Double() {1, 2}, New Double() {2, 3}})))
     End Sub
     <DataTestMethod> <DataRow("manifest")> <DataRow("predecessor")> <DataRow("snapshot")> <DataRow("unknown")>

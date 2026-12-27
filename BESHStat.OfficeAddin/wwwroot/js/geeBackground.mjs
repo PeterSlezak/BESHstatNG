@@ -4,7 +4,7 @@ const documentLimit = 8 * 1024 * 1024;
 const queuedResultCharacters = 64 * 1024 * 1024;
 const workerErrors = new Set(['gee.worker.protocol', 'gee.worker.version', 'gee.worker.startup', 'gee.worker.execution']);
 const geePhases = ['decode-start', 'decode-end', 'prepare-start', 'prepare-end', 'encode-start', 'encode-end'];
-const workflows = new Set(['gee', 'categorical-logit', 'basic-regression', 'normality', 'blocked', 'survival', 'competing-risk', 'cox', 'mmrm', 'lmm']);
+const workflows = new Set(['gee', 'categorical-logit', 'basic-regression', 'normality', 'distribution', 'blocked', 'survival', 'competing-risk', 'cox', 'mmrm', 'lmm']);
 
 export function createGeeBackground(createWorker = workflow => new Worker(workflow === 'competing-risk'
     ? new URL('./competingRiskWorker.mjs', import.meta.url) : new URL('./geeWorker.mjs', import.meta.url),

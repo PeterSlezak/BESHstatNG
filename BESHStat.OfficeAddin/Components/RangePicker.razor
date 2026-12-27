@@ -3,7 +3,7 @@
 @inject OfficeStrings Text
 <fieldset disabled="@State.Busy">
     <legend>@(State.IsSurvivalInput || State.IsCox || State.IsCompetingRisk ? Text["SurvivalInputs"] : State.IsMmrm ? Text["MmrmInputs"] : State.IsLmm ? Text["LmmInputs"] : "Input data")</legend>
-    @if (!State.IsPairedInput && !State.UsesTypedInputPresentation)
+    @if (!State.IsPairedInput && !State.UsesTypedInputPresentation && !State.UsesLabelFrequencies)
     {
         <label for="group-arrangement">Grouped data arrangement</label>
         <select id="group-arrangement" value="@((int)State.Orientation)" @onchange="e => Interpret(e, true)">
@@ -17,8 +17,12 @@
         <select id="group-headers" value="@((int)State.Header)" @onchange="e => Interpret(e, false)">
             <option value="0">@Text[State.IsCategoricalInput || State.IsAgreementInput ? "CategoricalHeadersIncluded" : "RequiredHeaders"]</option>
             <option value="1">@Text[State.IsCategoricalInput || State.IsAgreementInput ? "CategoricalNoHeaders" : "NoHeaders"]</option>
-            @if (!State.UsesTypedInputPresentation) { <option value="2">@Text["AutoHeaders"]</option> }
+            @if (State.UsesLabelFrequencies && State.Header == SpreadsheetHeaderMode.Auto)
+            { <option value="2" disabled>@Text["DistributionChooseHeaders"]</option> }
+            else if (!State.UsesTypedInputPresentation && !State.UsesLabelFrequencies)
+            { <option value="2">@Text["AutoHeaders"]</option> }
         </select>
+        @if (State.UsesLabelFrequencies) { <p>@Text["distribution.explicit-headers"]</p> }
     }
     @if (State.IsSurvivalInput)
     {
@@ -60,7 +64,7 @@
         <RangeReferencePicker State="State.CategoryReference" Id="@(State.IsMannWhitney ? "sample-one-reference" : "control-reference")" Label="@Text[State.IsMannWhitney ? "MannWhitneyFirst" : "IndependentTControl"]" HostAvailable="HostAvailable" />
         <RangeReferencePicker State="State.ValueReference" Id="@(State.IsMannWhitney ? "sample-two-reference" : "experimental-reference")" Label="@Text[State.IsMannWhitney ? "MannWhitneySecond" : "IndependentTExperimental"]" HostAvailable="HostAvailable" />
     }
-    else if (State.Orientation == SpreadsheetGroupedOrientation.LongFormat)
+    else if (!State.UsesLabelFrequencies && State.Orientation == SpreadsheetGroupedOrientation.LongFormat)
     {
         <RangeReferencePicker State="State.CategoryReference" Id="category-reference" Label="Group/category (ID) range — Group / category column" HostAvailable="HostAvailable" />
         <RangeReferencePicker State="State.ValueReference" Id="values-reference" Label="Numeric values range — Values column" HostAvailable="HostAvailable" />
@@ -80,7 +84,7 @@
         <button type="button" disabled="@(!HostAvailable || State.Picking || State.RequiresRecovery)" @onclick="State.AcquireSelectionAsync">@Text["LinearModelUseSelection"]</button>
         <p class="option-hint">@Text["CompetingRiskTrainingHint"]</p>
     }
-    else if (!State.IsCategoricalInput && !State.IsAgreementInput && !State.IsSurvivalInput)
+    else if (!State.IsCategoricalInput && !State.IsAgreementInput && !State.IsSurvivalInput && !State.UsesLabelFrequencies)
     {
         <p>
             @if (State.Orientation == SpreadsheetGroupedOrientation.LongFormat) { @Text["LongInputHint"] <text> </text> }

@@ -166,6 +166,18 @@ Public NotInheritable Class ChartDocumentProjection
         If Not data.Available Then Return Unavailable(artifact, ChartAvailability.ScientificUnavailable, data.Diagnostic, warnings, dependencies)
         If Not data.TransportAvailable Then Return Unavailable(artifact, ChartAvailability.TransportUnavailable, data.TransportDiagnostic, warnings, dependencies)
         Select Case data.Kind
+            Case DistributionChartProjection.PlotKind, "box", "paired-differences"
+                Try
+                    Dim chart = If(data.Kind = "box",
+                        DistributionChartProjection.Box(artifact, data.BoxPlot, data.Sources, cancellation),
+                        If(data.Kind = "paired-differences", DistributionChartProjection.Box(artifact, data.PairedDifferences.Series,
+                            data.Sources, cancellation, data.PairedDifferences), data.PreparedDistribution))
+                    Return New ChartDescription(ChartId(artifact), artifact.Id, artifact.ReferenceKey, chart.Title, chart.Caption,
+                        chart.Purpose, chart.Description, chart.Kind, chart.Availability, chart.XAxis, chart.YAxis, chart.Series,
+                        chart.DisplayTitle, chart.ShowLegend, chart.Legend, chart.Diagnostic, warnings, chart.Annotations, dependencies)
+                Catch ex As ArgumentException
+                    Return Unavailable(artifact, ChartAvailability.InvalidData, "The prepared distribution geometry is invalid.", warnings, dependencies)
+                End Try
             Case "kaplan-meier"
                 Dim survival As KaplanMeierPlotArtifactData
                 Try

@@ -45,8 +45,18 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim mmrm = GroupedAnalysisSourceSuccessor.AppendMmrmEnum(cox)
         Dim lmm = GroupedAnalysisSourceSuccessor.AppendLmmEnum(mmrm)
         Dim competingRisk = GroupedAnalysisSourceSuccessor.AppendCompetingRiskEnums(lmm)
+        Dim distribution = GroupedAnalysisSourceSuccessor.AppendDistributionEnums(competingRisk)
         CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(),
-            GroupedAnalysisSourceLineage.ContractsPath)), competingRisk)
+            GroupedAnalysisSourceLineage.ContractsPath)), distribution)
+        Const distributionMembers As String = "        Histogram = 54" & vbLf & "        CategoricalHistogram = 55" & vbLf &
+            "        BoxAndWhiskers = 56" & vbLf & "        ViolinPlot = 57" & vbLf
+        Dim distributionText = Encoding.UTF8.GetString(distribution)
+        Dim distributionInsertion = distributionText.IndexOf(distributionMembers, StringComparison.Ordinal)
+        Assert.IsTrue(distributionInsertion >= 0)
+        Assert.AreEqual(distributionInsertion, distributionText.LastIndexOf(distributionMembers, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(competingRisk, Encoding.UTF8.GetBytes(distributionText.Remove(distributionInsertion, distributionMembers.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendDistributionEnums(lmm))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendDistributionEnums(distribution))
         Const competingRiskMembers As String = "        AalenJohansen = 52" & vbLf & "        FineGray = 53" & vbLf
         Dim competingRiskText = Encoding.UTF8.GetString(competingRisk)
         Dim competingRiskInsertion = competingRiskText.IndexOf(competingRiskMembers, StringComparison.Ordinal)

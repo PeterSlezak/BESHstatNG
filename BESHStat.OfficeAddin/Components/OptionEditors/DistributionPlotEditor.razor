@@ -1,0 +1,89 @@
+@using BESHStatNG.Core
+@using BESHStatNG.Excel.Common
+@implements IAnalysisOptionEditor<DistributionPlotDraft>
+@implements IDisposable
+@inject OfficeStrings Text
+
+<fieldset disabled="@Busy">
+    <legend>@Text["DistributionOptions"]</legend>
+    @if (Draft.Kind == SpreadsheetAnalysisKind.CategoricalHistogram)
+    {
+        <label for="distribution-mode">@Text["DistributionMode"]</label>
+        <select id="distribution-mode" value="@Mode" @onchange="SetMode">
+            @foreach (var choice in modes.Select((key, index) => (key, index)))
+            {
+                <option value="@choice.index">@Text[choice.key]</option>
+            }
+        </select>
+        @if (Draft.Options.DiscreteFrequencies) { <p>@Text["DistributionLabelInput"]</p> }
+    }
+    @if (Draft.Kind is SpreadsheetAnalysisKind.Histogram or SpreadsheetAnalysisKind.CategoricalHistogram && !Draft.Options.DiscreteFrequencies)
+    {
+        <label for="distribution-bin-rule">@Text["DistributionBinRule"]</label>
+        <select id="distribution-bin-rule" value="@((int)Draft.Options.Rule)" @onchange="e => Choice(e, (o, n) => o.Rule = (CategoricalHistogramBinningRule)n, 4)">
+            <option value="0">Sturges</option><option value="1">Doane</option><option value="2">Scott</option><option value="3">Freedman–Diaconis</option>
+        </select>
+        <label><input id="distribution-pretty" type="checkbox" checked="@Draft.Options.PrettyBreaks" @onchange="e => Draft.Update(o => o.PrettyBreaks = e.Value is true)" />@Text["DistributionPretty"]</label>
+    }
+    @if (Draft.Kind == SpreadsheetAnalysisKind.Histogram)
+    {
+        <label><input id="histogram-normal" type="checkbox" checked="@Draft.Options.NormalOverlay" @onchange="e => Draft.Update(o => o.NormalOverlay = e.Value is true)" />@Text["DistributionNormal"]</label>
+        <label><input id="histogram-box" type="checkbox" checked="@Draft.Options.HistogramBox" @onchange="e => Draft.Update(o => o.HistogramBox = e.Value is true)" />@Text["DistributionInnerBox"]</label>
+        <label><input id="histogram-summary" type="checkbox" checked="@Draft.Options.DescriptiveStatistics" @onchange="e => Draft.Update(o => o.DescriptiveStatistics = e.Value is true)" />@Text["IncludeDescriptive"]</label>
+    }
+    @if (Draft.Kind == SpreadsheetAnalysisKind.BoxAndWhiskers)
+    {
+        <label><input id="box-mean" type="checkbox" checked="@Draft.Options.BoxMean" @onchange="e => Draft.Update(o => o.BoxMean = e.Value is true)" />@Text["DistributionMean"]</label>
+        <label><input id="box-connect-means" type="checkbox" checked="@Draft.Options.ConnectMeans" disabled="@(!Draft.Options.BoxMean)" @onchange="e => Draft.Update(o => o.ConnectMeans = e.Value is true)" />@Text["DistributionConnectMeans"]</label>
+        <label><input id="box-observations" type="checkbox" checked="@Draft.Options.Observations" @onchange="e => Draft.Update(o => o.Observations = e.Value is true)" />@Text["DistributionObservations"]</label>
+        <label><input id="box-summary" type="checkbox" checked="@Draft.Options.DescriptiveStatistics" @onchange="e => Draft.Update(o => o.DescriptiveStatistics = e.Value is true)" />@Text["IncludeDescriptive"]</label>
+    }
+    @if (Draft.Kind == SpreadsheetAnalysisKind.ViolinPlot)
+    {
+        <label for="violin-bandwidth-rule">@Text["DistributionBandwidth"]</label>
+        <select id="violin-bandwidth-rule" value="@((int)Draft.Options.Bandwidth)" @onchange="e => Choice(e, (o, n) => o.Bandwidth = (ViolinBandwidthRule)n, 3)">
+            <option value="0">Silverman</option><option value="1">Scott</option><option value="2">@Text["DistributionManual"]</option>
+        </select>
+        <label for="violin-bandwidth-value">@Text[Draft.Options.Bandwidth == ViolinBandwidthRule.Manual ? "DistributionBandwidth" : "DistributionBandwidthFactor"]</label>
+        <input id="violin-bandwidth-value" inputmode="decimal" value="@Draft.BandwidthText" @oninput="e => Draft.SetBandwidth(e.Value?.ToString() ?? string.Empty)" />
+        <label for="violin-grid">@Text["DistributionGrid"]</label>
+        <input id="violin-grid" inputmode="numeric" aria-describedby="violin-grid-capacity" value="@Draft.GridText" @oninput="e => Draft.SetGrid(e.Value?.ToString() ?? string.Empty)" />
+        <p id="violin-grid-capacity">@Text["DistributionGridCapacity"]</p>
+        <label for="violin-scale">@Text["DistributionWidth"]</label>
+        <select id="violin-scale" value="@((int)Draft.Options.Scale)" @onchange="e => Choice(e, (o, n) => o.Scale = (ViolinScaleMode)n, 3)">
+            <option value="0">@Text["DistributionEqualWidth"]</option><option value="1">@Text["DistributionEqualArea"]</option><option value="2">@Text["DistributionWidthN"]</option>
+        </select>
+        <label><input id="violin-trim" type="checkbox" checked="@Draft.Options.Trim" @onchange="e => Draft.Update(o => o.Trim = e.Value is true)" />@Text["DistributionTrim"]</label>
+        <label><input id="violin-inner-box" type="checkbox" checked="@Draft.Options.InnerBox" @onchange="e => Draft.Update(o => o.InnerBox = e.Value is true)" />@Text["DistributionInnerBox"]</label>
+        <label><input id="violin-median" type="checkbox" checked="@Draft.Options.Median" @onchange="e => Draft.Update(o => o.Median = e.Value is true)" />@Text["DistributionMedian"]</label>
+        <label><input id="violin-mean" type="checkbox" checked="@Draft.Options.Mean" @onchange="e => Draft.Update(o => o.Mean = e.Value is true)" />@Text["DistributionMean"]</label>
+        <label><input id="violin-observations" type="checkbox" checked="@Draft.Options.Observations" @onchange="e => Draft.Update(o => o.Observations = e.Value is true)" />@Text["DistributionObservations"]</label>
+        <label><input id="violin-connect-means" type="checkbox" checked="@Draft.Options.ConnectMeans" @onchange="e => Draft.Update(o => o.ConnectMeans = e.Value is true)" />@Text["DistributionConnectMeans"]</label>
+        <label><input id="violin-connect-minima" type="checkbox" checked="@Draft.Options.ConnectMinima" @onchange="e => Draft.Update(o => o.ConnectMinima = e.Value is true)" />@Text["DistributionConnectMinima"]</label>
+        <label><input id="violin-connect-maxima" type="checkbox" checked="@Draft.Options.ConnectMaxima" @onchange="e => Draft.Update(o => o.ConnectMaxima = e.Value is true)" />@Text["DistributionConnectMaxima"]</label>
+        @if (!Draft.IsValid) { <p role="alert">@Text["DistributionInvalidDensity"]</p> }
+    }
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public DistributionPlotDraft Draft { get; set; } = default!;
+    [Parameter] public bool Busy { get; set; }
+    private static readonly string[] modes = ["DistributionGroupedDensity", "DistributionStackedDensity", "DistributionGroupedCounts",
+        "DistributionCompareVertical", "DistributionCompareHorizontal", "DistributionLabelCounts"];
+    private int Mode => Draft.Options.DiscreteFrequencies ? 5 : Draft.Options.GroupedMode == CategoricalHistogramPlotType.Comparative &&
+        Draft.Options.ComparativeOrientation == CategoricalHistogramComparativeOrientation.Horizontal ? 4 : (int)Draft.Options.GroupedMode;
+    private void SetMode(ChangeEventArgs args) => Choice(args, (o, n) =>
+    {
+        o.DiscreteFrequencies = n == 5;
+        o.GroupedMode = (CategoricalHistogramPlotType)Math.Min(n, 3);
+        o.ComparativeOrientation = n == 4 ? CategoricalHistogramComparativeOrientation.Horizontal : CategoricalHistogramComparativeOrientation.Vertical;
+    }, modes.Length);
+    private void Choice(ChangeEventArgs e, Action<DistributionPlotOptions, int> update, int count)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var value) && value >= 0 && value < count)
+            Draft.Update(o => update(o, value));
+    }
+    protected override void OnInitialized() { Draft.Changed += Refresh; Text.Changed += Refresh; }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() { Draft.Changed -= Refresh; Text.Changed -= Refresh; }
+}

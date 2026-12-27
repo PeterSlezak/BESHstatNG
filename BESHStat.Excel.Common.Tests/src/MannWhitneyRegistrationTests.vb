@@ -9,7 +9,7 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Public Class MannWhitneyRegistrationTests
     <TestMethod>
     Public Sub FifthMethodAddsExactlyTwoSignaturesAndPreservesTheExistingEight()
-        Assert.AreEqual(53, AnalysisCatalog.All.Count) : Assert.AreEqual(106, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(57, AnalysisCatalog.All.Count) : Assert.AreEqual(114, AnalysisHandlerRegistry.All.Count)
         CollectionAssert.AreEqual(New String(){"anova.oneway","nonparametric.kruskal-wallis","descriptive.statistics","parametric.unpaired-t-test"},AnalysisCatalog.All.Take(4).Select(Function(d) d.Id).ToArray())
         Assert.AreEqual(AnalysisIds.MannWhitney,AnalysisCatalog.All(4).Id) : Assert.AreEqual(5,CInt(SpreadsheetAnalysisKind.MannWhitney))
         Dim handlers=AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId=AnalysisIds.MannWhitney).ToArray()
@@ -18,7 +18,7 @@ Public Class MannWhitneyRegistrationTests
         Assert.AreEqual(AnalysisIds.PairedTTest, GeneratedMethodMetadata.GetByKey("PairedSingleSampleTTests").AnalysisId)
         Assert.AreEqual(AnalysisIds.SampleSizeUnpairedTTest, GeneratedMethodMetadata.GetByKey("UnpairedTTest").AnalysisId)
         Assert.AreEqual(AnalysisIds.SampleSizePairedTTest, GeneratedMethodMetadata.GetByKey("PairedTTest").AnalysisId)
-        Assert.IsNull(GeneratedMethodMetadata.GetByKey("Histogram").AnalysisId)
+        Assert.AreEqual(AnalysisIds.Histogram, GeneratedMethodMetadata.GetByKey("Histogram").AnalysisId)
     End Sub
     <DataTestMethod><DataRow("manifest")><DataRow("snapshot")><DataRow("predecessor")><DataRow("unknown")>
     Public Sub FiniteMannWhitneySourceEdgeRejectsEveryUnknownOrCorruptBinding(kind As String)

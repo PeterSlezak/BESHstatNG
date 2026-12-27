@@ -309,12 +309,13 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                         : IsZeroInflatedPoisson ? typeof(PreparedZeroInflatedPoissonInput)
                         : IsGee ? typeof(PreparedGeeInput)
                         : IsCategoricalLogit ? typeof(PreparedCategoricalLogitInput)
-                        : IsPairedInput ? typeof(SpreadsheetPairedNumericInput) : typeof(GroupedNumericData)));
+                        : IsPairedInput ? typeof(SpreadsheetPairedNumericInput)
+                        : UsesLabelFrequencies ? typeof(SpreadsheetRangeData) : typeof(GroupedNumericData)));
         }
     }
     private bool CanStartOperation => !disposed && preferenceSession?.Applying != true && !RequiresRecovery && !Picking && !Busy;
     private bool CanUseSelectedRange => !IsScalarInput && !IsRegressionModel && !IsAgreementInput && !IsPairedInput && !IsSurvivalInput &&
-        !IndependentSamples && Orientation != SpreadsheetGroupedOrientation.LongFormat;
+        !IndependentSamples && (UsesLabelFrequencies || Orientation != SpreadsheetGroupedOrientation.LongFormat);
     private bool HasInputDraft => IsScalarInput || EnteredCategoricalInput || CanUseSelectedRange ||
         IsSurvivalInput && References.Take(4).Any(reference => reference.Text.Length > 0) ||
         (IndependentSamples || IsPairedInput || IsAgreementPair || Orientation == SpreadsheetGroupedOrientation.LongFormat
@@ -409,6 +410,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     private bool RequiresEmptyConfirmation => UsesTypedInputPresentation;
     public RangeReferenceState FirstPairedReference => CategoryReference;
     public RangeReferenceState SecondPairedReference => ValueReference;
+    public bool UsesLabelFrequencies => draft is DistributionPlotDraft { Options.DiscreteFrequencies: true };
     public bool IsMannWhitney => descriptor.Id == AnalysisIds.MannWhitney;
     public bool IsUnivariateOutliers => descriptor.Id == AnalysisIds.UnivariateOutliers;
     public bool IsVarianceOrSymmetry => descriptor.Id is AnalysisIds.HomogeneityOfVariance or AnalysisIds.Symmetry;
@@ -451,8 +453,11 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         InputReference.Changed += ReferenceChanged; OutputReference.Changed += OutputReferenceChanged;
         CategoryReference.Changed += ReferenceChanged; ValueReference.Changed += ReferenceChanged;
         if (IsSurvivalInput || IsCox || IsMmrm || IsLmm || IsCompetingRisk) { Destination = SpreadsheetOutputDestination.NewWorksheet; StartCell = newSheetCell; }
+        if (strings is not null) strings.Changed += PreviewLanguageChanged;
         draft.Changed += OptionsChanged; host.Invalidated += Invalidate;
     }
+    private void PreviewLanguageChanged() => portablePreviews.Clear();
+
     private void PreferencesChanged()
     {
         if (disposed || preferenceSession is null) return;
@@ -467,7 +472,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     }
     private async Task RetirePreferencesAsync()
     {
-        if (preferenceSession?.ApplyingOutputLimitOnly == true)
+        if (preferenceSession?.ApplyingPresentationOnly == true)
         {
             DestinationEdited();
             await WaitForRetirementsAsync(lifetime.Token);
@@ -783,7 +788,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             await AcquirePairedWithinOperationAsync(token, version);
             return;
         }
-        var longFormat = Orientation == SpreadsheetGroupedOrientation.LongFormat;
+        var longFormat = !UsesLabelFrequencies && Orientation == SpreadsheetGroupedOrientation.LongFormat;
         var cellPolicy = preferenceSession?.UnexpectedCells ?? UnexpectedNumericCellPolicy.Ignore;
         var acquisitionPreferenceRevision = preferenceSession?.InputRevision ?? 0;
         var multiple = longFormat || IndependentSamples;
@@ -900,21 +905,25 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             return;
         }
         var snapshots = physical.Select(p => p.Snapshot).ToArray();
-        var parsed = IndependentSamples ? IndependentInput.Parse(snapshots, Header, constraints.MinimumObservations, cellPolicy)
+        var parsed = UsesLabelFrequencies ? null
+            : IndependentSamples ? IndependentInput.Parse(snapshots, Header, constraints.MinimumObservations, cellPolicy)
             : GroupedInput.Parse(snapshots, new(Orientation, Header, constraints, cellPolicy), verifyObservations: draft.RequiresObservationBinding);
-        var snapshot = parsed.ParserInput;
-        InputNotices = InputNotices.Concat(parsed.Notices).ToArray();
         var primary = physical[0].Snapshot;
+        var snapshot = parsed?.ParserInput ?? primary;
+        InputNotices = InputNotices.Concat(parsed?.Notices ?? []).ToArray();
         InputRole = null;
         SetDefaultOutput(primary);
-        var valid = parsed.Valid;
-        skippedObservations = parsed.SkippedObservations;
-        var issues = HasSkippedWarning ? parsed.Issues.Concat(skippedObservations).ToArray() : parsed.Issues;
+        var labelValidation = UsesLabelFrequencies ? DistributionPlotApplication.ValidateFrequencyRange(primary, Header, token) : null;
+        var valid = parsed?.Valid ?? labelValidation?.IsValid == true;
+        skippedObservations = parsed?.SkippedObservations ?? [];
+        var inputIssues = parsed?.Issues ?? labelValidation?.Issues.Select(issue => new InputIssue(issue.Code, issue.FieldPath,
+            issue.SelectedRow, issue.SelectedColumn, issue.WorksheetRow, issue.WorksheetColumn) { Message = issue.Message }).ToArray() ?? [];
+        var issues = HasSkippedWarning ? inputIssues.Concat(skippedObservations).ToArray() : inputIssues;
         var cells = snapshot.Rows.Where(r => r is not null).SelectMany(r => r).ToArray();
         int Count(SpreadsheetCellKind kind) => cells.Count(c => c?.Kind == kind);
         Preview = new(snapshot.RowCount, snapshot.ColumnCount, Count(SpreadsheetCellKind.Number), Count(SpreadsheetCellKind.Blank),
             Count(SpreadsheetCellKind.Text), Count(SpreadsheetCellKind.Bool), Count(SpreadsheetCellKind.CellError),
-            Array.AsReadOnly(parsed.Data?.GroupCounts ?? []), issues, valid);
+            Array.AsReadOnly(parsed?.Data?.GroupCounts ?? []), issues, valid);
         if (!valid) { Code = "input.validation-failed"; return; }
         PilotReply? pin;
         SetStage(ExecutionStage.Acquisition);
@@ -937,8 +946,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (!Accept(version, token)) return;
         Code = Safe(pin?.Code);
         if (pin?.Code != "workbook.ok" || string.IsNullOrWhiteSpace(pin.SourceToken) || string.IsNullOrWhiteSpace(pin.SessionIdentity)) return;
-        draft.CaptureInput(parsed.Data);
-        source = primary; grouped = parsed.Data; sourceToken = pin.SourceToken; session = pin.SessionIdentity; sourceRevision = draft.Revision;
+        draft.CaptureInput(parsed?.Data);
+        source = primary; grouped = parsed?.Data; sourceToken = pin.SourceToken; session = pin.SessionIdentity; sourceRevision = draft.Revision;
         sourcePreferenceRevision = acquisitionPreferenceRevision;
         if (!multiple && trainingPrefix?.WasTruncated != true) InputReference.FromSnapshot(primary, pin.SourceToken, resolvedInputs[0]?.OriginalReference);
     }
@@ -1867,7 +1876,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     }
 
     private SpreadsheetAnalysisInput? PreparedInput => IsScalarInput ? scalarInput : IsAgreementInput ? agreement : IsSurvivalInput ? survival
-        : IsCategoricalInput ? categorical : IsBlockedInput ? blocked : IsPairedInput ? paired : IsRegressionModel || IsCompetingRisk ? regressionModel : grouped;
+        : IsCategoricalInput ? categorical : IsBlockedInput ? blocked : IsPairedInput ? paired : IsRegressionModel || IsCompetingRisk ? regressionModel : UsesLabelFrequencies ? source : grouped;
 
     private async Task<bool> CheckPreparedSourceAsync(CancellationToken token, long version)
     {
@@ -1964,7 +1973,18 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         OutputDocument? workerDocument = null;
         var offload = geeBackground?.UsesWorker == true && options is
             (NormalityAnalysisOptions { KolmogorovSmirnov: not null } or RepeatedMeasuresAnovaAnalysisOptions or FriedmanAnalysisOptions);
-        if (IsCompetingRisk)
+        if (options is DistributionPlotOptions distributionOptions && geeBackground is GeeBackgroundExecution { UsesWorker: true } distributionWorker)
+        {
+            void Progress() => StartWorkerDeadline(version, token);
+            Progress();
+            var background = await distributionWorker.RunWorksheetAsync(DistributionWorkerContract.Prepare(preparedInput, distributionOptions), token, Progress);
+            if (!Accept(version, token)) return;
+            pending?.CancelAfter(TimeSpan.FromSeconds(30));
+            workerDocument = background.Document;
+            if (workerDocument is null) { Code = WorkerStatus(background.Code); return; }
+            computed = ResultFromWorker(workerDocument);
+        }
+        else if (IsCompetingRisk)
         {
             var request = new CompetingRiskWorkerRequest(GeeWorkerContract.Version, descriptor.Id, Guid.NewGuid().ToString("N"),
                 source!, competingRiskOptions!, competingRiskProfiles, ((CompetingRiskOptionDraft)draft).TrainingOwner);
@@ -2288,7 +2308,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             decision.EnsureSupported();
             var outputPreferences = preferenceSession?.Effective ?? preferences;
             var wire = OutputPlanPresentation.Prepare(document, decision.ToTarget(), runAlpha, outputPreferences, runPortableErrors, out var prefix);
-            var portable = HasPortableChart;
+            var portable = HasPortableChart ||
+                host is IOfficeChartHost && Plots.Any(PortableWorksheetCharts.IsViolinCapacity);
             IReadOnlyList<WorksheetPlot> plots = portable ? [] : IsCategoricalInput ? CategoricalWorksheetPlots.Place(Plots, wire)
                 : (IsAgreementPair || IsTheilSen) ? AgreementWorksheetPlots.Place(Plots, wire)
                 : IsBlockedInput ? BlockedWorksheetPlots.Place(Plots, wire)
@@ -2316,7 +2337,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                 {
                     var key = actualRoutes?.GetValueOrDefault(item.ArtifactId) switch
                     {
-                        PortableWorksheetCharts.NativeId => "PortableChartEditable",
+                        PortableWorksheetCharts.NativeId or PortableWorksheetCharts.ColumnsId => "PortableChartEditable",
                         PortableWorksheetCharts.ImageId => "PortableChartImage",
                         _ => item.MessageKey
                     };
@@ -2372,7 +2393,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             {
                 if (chartRoutes.Count != plots.Count || plots.Any(plot =>
                         !chartRoutes.TryGetValue(plot.ArtifactId, out var route) ||
-                        route is not (PortableWorksheetCharts.NativeId or PortableWorksheetCharts.ImageId) ||
+                        route is not (PortableWorksheetCharts.NativeId or PortableWorksheetCharts.ColumnsId or PortableWorksheetCharts.ImageId) ||
                         (plot.Renderer is not null && route != plot.Renderer) ||
                         (route == PortableWorksheetCharts.ImageId && !AllowChartImage)))
                 { Code = "host.invalid-response"; return; }
@@ -2526,6 +2547,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (disposed) return;
         preferenceParticipation?.Dispose();
         if (preferenceSession is not null) preferenceSession.Changed -= PreferencesChanged;
+        if (strings is not null) strings.Changed -= PreviewLanguageChanged;
         draft.Changed -= OptionsChanged; host.Invalidated -= Invalidate; generation++; disposed = true;
         pending?.Cancel(); lifetime.Cancel(); Changed = null;
         QueueRetirement(); // Retire immediately, before asynchronous picker disposal can yield to a new owner.

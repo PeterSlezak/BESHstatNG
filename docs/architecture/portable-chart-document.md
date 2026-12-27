@@ -33,7 +33,11 @@ Control limits pair by `LowerControl` and `UpperControl` roles within the same o
 
 `beshstat.output.chart-document` version 1 uses one JSON frame per chart, in order. Each frame has the schema, version, `textEncoding`, document ID, zero-based index, declared count, `required` array and chart. An empty document has one frame with count zero and a null chart. As an example the header of the first frame uses `"documentId":"cAByAGUAcABhAHIAZQBkAC0AcgBlAHMAdQBsAHQAcwA="`, `"index":0` and `"count":4`. The golden frames in [the contract fixtures](../../tests/office-contracts/fixtures/chart-document/) are complete examples.
 
-Each chart contains its identity and text, availability, axes, ordered series and legend, warnings, annotations and any result-cell dependencies. Series coordinates use aligned vectors of exact binary64 bit strings. In a numeric vector the empty string is missing. In optional text vectors the empty string is missing, while a leading plus declares present text encoded from its UTF-16 code units. A zero in the row vector means absent row identity. Structural integers are canonical signed Int32 JSON tokens. Other semantic text uses canonical little-endian UTF-16 base64. No normalization or formula interpretation occurs. Required semantics are closed tokens. This version recognizes an empty `required` array. Future optional metadata can be ignored and drops on re-encoding. Duplicate keys, runtime type hints, malformed frames, incompatible versions and unknown required semantics fail validation.
+Each chart contains its identity and text, availability, axes, ordered series and legend, warnings, annotations and any result-cell dependencies. Series coordinates use aligned vectors of exact binary64 bit strings. In a numeric vector the empty string is missing. In optional text vectors the empty string is missing, while a leading plus declares present text encoded from its UTF-16 code units. A zero in the row vector means absent row identity. Structural integers are canonical signed Int32 JSON tokens. Other semantic text uses canonical little-endian UTF-16 base64. No normalization or formula interpretation occurs. Required semantics are closed tokens. The empty `required` array identifies the established semantics. The
+`distribution-geometry` feature is required for interval bars, category
+columns, closed polygons, group-position axes and diamond markers. Existing
+readers reject those frames before interpreting coordinates. Established frames
+keep their existing bytes. Future optional metadata can be ignored and drops on re-encoding. Duplicate keys, runtime type hints, malformed frames, incompatible versions and unknown required semantics fail validation.
 
 Coordinates are self-contained. A table dependency declares a table ID and one-based inclusive result-matrix rectangle. It carries no worksheet address. Worksheet planning verifies that the exact source result is associated with the existing extract and that the required cells survive the prefix. A detached worksheet choice with dependencies requires binding to the current plan. Preview and export may use the contained geometry directly. Where the source diagnostic includes a field path, the original output document continues to carry that path alongside the projected chart's warning code and message.
 
@@ -103,3 +107,23 @@ with explicit permission. ImageCoercion 1.2 SVG insertion lacks Excel for the
 web support. A rejected or unavailable chart can leave the retained tables as
 the only worksheet output. Export and additional chart families are out of
 scope for this implementation.
+
+
+## Prepared distributions
+
+A numeric histogram series carries two exact X edges per prepared bin and
+its display height on both vertices. Adjacent edges, shared group grids and
+mirrored signs are validated. Stacked densities also carry the previous
+group's cumulative height. A discrete frequency series binds each count to
+the keyed category catalog in order. Closed polygon runs carry the original
+filled boundaries. Box summaries use separate series for the observed whisker
+stems and caps, median, mean and outliers. A group-position axis places the
+ordered label catalog at integer centers.
+
+The Office renderer permits equally spaced bins in a linked column or bar
+chart. It verifies the category and value sources after binding. Unequal widths,
+overlays sharing a numeric axis and closed filled profiles require the SVG
+route. Worksheet PNG publication uses the existing permission and placement
+checks. If chart ownership is uncertain after mutation, keep the drawing and
+its linked helper cells. The writer accounts for one shared rectangle per
+column chart, including the category column, series columns and description.

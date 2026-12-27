@@ -209,3 +209,32 @@ test('pairs control bounds by role and ordinal group on the exact ordered grid',
         chart.series[0].categories.reverse();
     }), /chart.invalid-interval/);
 });
+
+test('distribution series require the declared geometry feature and share exact bin edges', () => {
+    const page = JSON.parse(wire('prepared-results')[0]);
+    page.count = 1;
+    page.required = ['distribution-geometry'];
+    const chart = page.chart;
+    const bits = n => { const buf = Buffer.alloc(8); buf.writeDoubleBE(n); return buf.toString('hex').toUpperCase(); };
+    chart.xAxis = { ...chart.xAxis, minimum: bits(0), maximum: bits(4), majorUnit: '' };
+    chart.yAxis = { ...chart.yAxis, minimum: bits(-50), maximum: bits(50), majorUnit: '' };
+    chart.series = [1, -1].map((sign, i) => ({
+        ...chart.series[0], id: encode('group-' + i), name: encode('Ž'), role: 'MirroredHistogram',
+        connection: 'HistogramBins', marker: 'NoMarker', groupKey: '+' + encode('group-' + i), groupLabel: '+' + encode('Ž'),
+        count: 4, x: [0,2,2,4].map(bits), y: [50,50,50,50].map(n => bits(sign*n)), categories: [],
+        labels: [], rows: [], observations: [], lower: [], upper: []
+    }));
+    chart.legend = [];
+    chart.showLegend = false;
+    const read = value => readChartDocument([JSON.stringify(value)]);
+    const parsed = read(page).charts[0];
+    assert.deepEqual(parsed.series.map(s => s.groupLabel), ['Ž','Ž']);
+    assert.deepEqual(parsed.series[1].points.map(p => [p.x,p.y]), [[0,-50],[2,-50],[2,-50],[4,-50]]);
+    assert.throws(() => read({ ...page, required: [] }), /chart.unsupported-semantics/);
+    const wrong = structuredClone(page);
+    wrong.chart.series[1].x[1] = wrong.chart.series[1].x[2] = bits(1);
+    assert.throws(() => read(wrong), /chart.invalid-bins/);
+    const broken = structuredClone(page);
+    broken.chart.series[0].y[1] = '';
+    assert.throws(() => read(broken), /chart.invalid-bins/);
+});

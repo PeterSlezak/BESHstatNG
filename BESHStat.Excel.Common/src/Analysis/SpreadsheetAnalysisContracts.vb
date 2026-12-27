@@ -65,6 +65,10 @@ Imports System.Collections.Generic
         Lmm = 51
         AalenJohansen = 52
         FineGray = 53
+        Histogram = 54
+        CategoricalHistogram = 55
+        BoxAndWhiskers = 56
+        ViolinPlot = 57
     End Enum
 
     ''' <summary>

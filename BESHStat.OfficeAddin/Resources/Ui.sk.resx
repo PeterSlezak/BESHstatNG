@@ -1406,4 +1406,65 @@
   <data name="PortableChartImageFailed" xml:space="preserve"><value>Statický obrázok grafu sa nepodarilo pripraviť. Tabuľky výsledkov sú dostupné.</value></data>
   <data name="PortableChartBacking" xml:space="preserve"><value>Bunky potrebné na prepojenie grafu nie sú dostupné. Vyberte iné miesto alebo povoľte statický obrázok.</value></data>
   <data name="PortableChartRequestLimit" xml:space="preserve"><value>Táto zostava je príliš veľká na kontrolu s vloženým grafom. Tabuľky výsledkov sú dostupné.</value></data>
+  <data name="DistributionOptions" xml:space="preserve"><value>Možnosti grafu</value></data>
+  <data name="DistributionMode" xml:space="preserve"><value>Zobrazenie</value></data>
+  <data name="DistributionBinRule" xml:space="preserve"><value>Pravidlo intervalov</value></data>
+  <data name="DistributionPretty" xml:space="preserve"><value>Zaokrúhlené hranice intervalov</value></data>
+  <data name="DistributionNormal" xml:space="preserve"><value>Pridať normálnu krivku</value></data>
+  <data name="DistributionInnerBox" xml:space="preserve"><value>Zobraziť vnútorný box</value></data>
+  <data name="DistributionGroupedDensity" xml:space="preserve"><value>Hustoty podľa skupín</value></data>
+  <data name="DistributionStackedDensity" xml:space="preserve"><value>Skladaná hustota</value></data>
+  <data name="DistributionGroupedCounts" xml:space="preserve"><value>Početnosti podľa skupín</value></data>
+  <data name="DistributionCompareVertical" xml:space="preserve"><value>Porovnávací, zvislý</value></data>
+  <data name="DistributionCompareHorizontal" xml:space="preserve"><value>Porovnávací, vodorovný</value></data>
+  <data name="DistributionLabelCounts" xml:space="preserve"><value>Početnosti kategórií</value></data>
+  <data name="DistributionLabelInput" xml:space="preserve"><value>Vyberte jeden stĺpec s názvami kategórií.</value></data>
+  <data name="DistributionBandwidth" xml:space="preserve"><value>Šírka pásma</value></data>
+  <data name="DistributionBandwidthFactor" xml:space="preserve"><value>Násobiteľ šírky pásma</value></data>
+  <data name="DistributionManual" xml:space="preserve"><value>Ručne</value></data>
+  <data name="DistributionGrid" xml:space="preserve"><value>Body mriežky hustoty</value></data>
+  <data name="DistributionWidth" xml:space="preserve"><value>Mierka šírky</value></data>
+  <data name="DistributionEqualWidth" xml:space="preserve"><value>Rovnaká maximálna šírka</value></data>
+  <data name="DistributionEqualArea" xml:space="preserve"><value>Rovnaká plocha</value></data>
+  <data name="DistributionWidthN" xml:space="preserve"><value>Šírka úmerná N</value></data>
+  <data name="DistributionTrim" xml:space="preserve"><value>Obmedziť na rozsah pozorovaní</value></data>
+  <data name="DistributionMedian" xml:space="preserve"><value>Zobraziť medián</value></data>
+  <data name="DistributionMean" xml:space="preserve"><value>Zobraziť priemer</value></data>
+  <data name="DistributionObservations" xml:space="preserve"><value>Zobraziť pozorovania</value></data>
+  <data name="DistributionConnectMeans" xml:space="preserve"><value>Spojiť priemery</value></data>
+  <data name="DistributionConnectMinima" xml:space="preserve"><value>Spojiť minimá</value></data>
+  <data name="DistributionConnectMaxima" xml:space="preserve"><value>Spojiť maximá</value></data>
+  <data name="DistributionInvalidDensity" xml:space="preserve"><value>Zadajte kladnú konečnú šírku pásma a 16 až 4096 bodov mriežky.</value></data>
+  <data name="DistributionGroup" xml:space="preserve"><value>Skupina</value></data>
+  <data name="DistributionCategory" xml:space="preserve"><value>Kategória</value></data>
+  <data name="DistributionMeasurement" xml:space="preserve"><value>Meranie</value></data>
+  <data name="DistributionFrequency" xml:space="preserve"><value>Početnosť</value></data>
+  <data name="DistributionDensity" xml:space="preserve"><value>Hustota</value></data>
+  <data name="DistributionPercent" xml:space="preserve"><value>Percentá</value></data>
+  <data name="DistributionViolinTitle" xml:space="preserve"><value>Husľový graf</value></data>
+  <data name="DistributionComparativeTitle" xml:space="preserve"><value>Porovnávací histogram</value></data>
+  <data name="DistributionCategoricalTitle" xml:space="preserve"><value>Kategorický histogram</value></data>
+  <data name="DistributionImageNeededForFill" xml:space="preserve"><value>Pripravená výplň vyžaduje statický obrázok hárka. Povoľte obrázky alebo pokračujte s tabuľkami.</value></data>
+  <data name="DistributionImageNeededForBins" xml:space="preserve"><value>Pripravené intervaly alebo prekrytia vyžadujú statický obrázok hárka. Povoľte obrázky alebo pokračujte s tabuľkami.</value></data>
+  <data name="distribution.explicit-headers" xml:space="preserve"><value>Vyberte Povinné, ak je prvá bunka hlavičkou, alebo Bez hlavičiek, ak obsahuje pozorovanie.</value></data>
+  <data name="distribution.no-labels" xml:space="preserve"><value>Nenašli sa žiadne kategórie. Vyberte aspoň jedno neprázdne pozorovanie za prípadnou hlavičkou.</value></data>
+  <data name="distribution.frequency-column" xml:space="preserve"><value>Vyberte jeden stĺpec s názvami kategórií.</value></data>
+  <data name="distribution.violin-capacity" xml:space="preserve"><value>Husľový graf prekračuje kapacitu vykreslenia. Znížte počet skupín alebo bodov mriežky, prípadne vypnite zobrazenie pozorovaní. Tabuľky zostávajú k dispozícii.</value></data>
+  <data name="DistributionChooseHeaders" xml:space="preserve"><value>Vyberte nastavenie hlavičky</value></data>
+  <data name="DistributionGridCapacity" xml:space="preserve"><value>Použite 16 až 4 096 bodov mriežky na skupinu. Do grafu sa zmestí najviac 10 000 bodov zo všetkých profilov, súhrnov, spojníc a pozorovaní.</value></data>
+  <data name="DistributionHistogramTitle" xml:space="preserve"><value>Histogram – {0}</value></data>
+  <data name="DistributionHistogramDescription" xml:space="preserve"><value>Početnosti pre {0} v pripravených intervaloch merania. Voliteľná normálna krivka a Tukeyho box používajú pôvodné pozorovania.</value></data>
+  <data name="DistributionCategoryTitle" xml:space="preserve"><value>Početnosti kategórií</value></data>
+  <data name="DistributionCategoryDescription" xml:space="preserve"><value>Početnosti zahrnutých kategórií v poradí prvého výskytu.</value></data>
+  <data name="DistributionBoxTitle" xml:space="preserve"><value>Krabicový graf</value></data>
+  <data name="DistributionBoxPlotTitle" xml:space="preserve"><value>Krabicový graf</value></data>
+  <data name="DistributionTreatmentBoxTitle" xml:space="preserve"><value>Krabicový graf podľa typu liečby</value></data>
+  <data name="DistributionPairedBoxTitle" xml:space="preserve"><value>Párové rozdiely</value></data>
+  <data name="DistributionDifference" xml:space="preserve"><value>Rozdiel</value></data>
+  <data name="DistributionBoxDescription" xml:space="preserve"><value>Kvartily skupín, medián, pozorované konce Tukeyho fúzov, priemery a odľahlé hodnoty.</value></data>
+  <data name="DistributionPairedBoxDescription" xml:space="preserve"><value>Kvartily a pozorované konce fúzov zahrnutých párových rozdielov. Referenčná čiara označuje nulový rozdiel.</value></data>
+  <data name="DistributionViolinDescription" xml:space="preserve"><value>Vyplnené profily pripravenej gaussovskej hustoty a opisné súhrny.</value></data>
+  <data name="DistributionComparativeDescription" xml:space="preserve"><value>Percentá v jednotlivých skupinách v spoločných intervaloch. Opačné znamienka umiestňujú skupiny na opačné strany od nuly.</value></data>
+  <data name="DistributionStackedDescription" xml:space="preserve"><value>Príspevky k spoločnej hustote v spoločných intervaloch.</value></data>
+  <data name="DistributionCategoricalDescription" xml:space="preserve"><value>Rozdelenia skupín v spoločných intervaloch.</value></data>
 </root>

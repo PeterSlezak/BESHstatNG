@@ -606,6 +606,29 @@ Partial Public NotInheritable Class PortableOutputCodec
         Dim ksGroup As Integer = -1
         Dim ksCount As Integer = 0
         Select Case kind
+            Case DistributionChartProjection.PlotKind
+                Dim document = ReadChartDocument({payload})
+                If document.Charts.Count <> 1 OrElse document.Id <> id OrElse Not available OrElse diagnostic <> "" OrElse
+                    sources.Any() OrElse Not DistributionChartProjection.IsDistribution(referenceKey) Then Throw Invalid("Invalid distribution plot identity.")
+                Dim chart = document.Charts(0)
+                If chart.ArtifactId <> id OrElse chart.Id <> id OrElse chart.ReferenceKey <> referenceKey OrElse
+                    chart.Availability <> ChartAvailability.Available Then Throw Invalid("Invalid distribution chart identity.")
+                If referenceKey = "mann-whitney-comparative-histogram" OrElse referenceKey = "categorical-histogram" Then
+                    Dim histogram = ReadCategoricalHistogram(geometry)
+                    Dim rebuilt = DistributionChartProjection.GroupedHistogram(id, referenceKey, histogram,
+                        chart.Series.Select(Function(s) s.Name).ToArray(), chart.XAxis.Title)
+                    If WriteChartDocument(New ChartDocument(id, {rebuilt})).Single() <> payload Then
+                        Throw Invalid("Prepared histogram disagrees with its stored bins.")
+                    End If
+                ElseIf referenceKey = "grouped-box" Then
+                    Dim box = ReadBox(geometry)
+                    If chart.XAxis.Scale <> ChartScale.GroupPositions OrElse
+                        Not box.Labels.SequenceEqual(chart.XAxis.Categories.Select(Function(c) c.Text), StringComparer.Ordinal) Then
+                        Throw Invalid("Prepared box groups disagree with the stored statistics.")
+                    End If
+                ElseIf geometry <> "" Then
+                    Throw Invalid("Unexpected distribution auxiliary data.")
+                End If
             Case "box"
                 Dim box = ReadBox(payload)
                 boxGroups = box.Groups

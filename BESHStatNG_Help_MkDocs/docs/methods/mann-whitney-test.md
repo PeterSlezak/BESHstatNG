@@ -18,13 +18,15 @@ Full descriptives include the Shapiro–Wilk row. With the box option only, read
 
 The automatic comparative histogram uses **original measurements**, Comparative/Vertical/Freedman–Diaconis with existing PrettyBreaks behavior. In the 4-versus-3 worked example, the common bins contain counts (3, 1) and (2, 1), with percentages (75, 25) and (66.6667, 33.3333). Distinct sample suffixes distinguish duplicate names. If constant data or a zero interquartile range prevents binning, the valid tables and selected boxes can still be published. Windows checks the proposed chart areas before creating the destination. It asks for confirmation if output must be cut short, cells would be overwritten, or a requested drawing would be omitted.
 
-Office supports current and new worksheets. It can preview the prepared box and comparative histogram and write them as worksheet images. The histogram uses the stored numeric bins and percentages, with the first group above zero and the second below. Use **Chart placement** to place the images beside or below the result tables. Changing the destination keeps the computed results. A fresh **Write results** click checks the new destination and asks for confirmation if any cells would be replaced. Changes to options, inputs or their interpretation require a new run.
+Office supports current and new worksheets. The editable comparative chart uses precomputed common Freedman–Diaconis bins of the admitted measurements. Its series link to saved worksheet cells. The first group appears above zero and the second below, with percentages calculated independently within each group. The box plot and histograms that require specific numeric interval geometry can be written as static images with permission. Use **Chart placement** to place plots beside or below the result tables. Changing the destination keeps the computed results. A fresh **Write results** click checks the new destination and asks for confirmation if any cells would be replaced. Changes to options, inputs or their interpretation require a new run.
 
 
 **Includes:** Exact p-values (n ≤ 50), Normal approximation (ties + continuity correction), Hodges–Lehmann estimate of shift + confidence interval at the selected level (optional).  
 **Purpose:** Nonparametric alternative to the two-sample t-test for comparing **two independent groups**.
 
 ---
+
+For an unequal sample example, enter sample A as 0, 0, 0, 1, 1, 4 and sample B as 1, 1, 2, 2, 2, 3, 4, 4 in separate columns with headers. The automatic comparative histogram uses bins [0, 2) and [2, 4]. Sample A has about 83.33% and 16.67%. Sample B has 25% and 75%, plotted below zero in the vertical comparison. The value 4 is included in the last bin. The box plot choice is independent of the histogram.
 
 ## Overview
 

@@ -5,6 +5,14 @@
 
 ---
 
+## Excel for the web
+
+Select **Analyse → Graphics → Histogram - Categorical**. For numeric distributions, select the groups in columns or choose the long layout and supply a group/category range and a measurement range. The pane prepares one common set of bins. Grouped density uses each group's own sample size and bin width. Stacked density uses the pooled sample size and the bin width. Grouped frequencies use raw counts. The two comparative presentations use within-group percentages, mirrored about the shared zero baseline.
+
+Choose **Discrete label frequencies** to count a single column of labels. Set **Header mode** to **Required** if the first cell is a header, or **No headers** if it is an observation. Select **No headers** for a column containing just A, B, A, C. The result is A = 2, B = 1 and C = 1. Labels appear in first-occurrence order. A numeric cell and a text cell can display the same label while identifying two categories. Blank cells are omitted.
+
+The pane can use editable, range-linked Excel columns or bars for discrete labels and equally spaced numeric bins. Use **Allow static worksheet images if an editable chart is unavailable** for a static chart when the prepared interval geometry requires it. The counts remain available in the results tables.
+
 ## Overview
 
 A **categorical histogram** displays the distribution of one continuous variable separately for categorical groups. BESHStatNG accepts two worksheet layouts:

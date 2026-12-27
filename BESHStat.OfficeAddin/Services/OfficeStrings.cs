@@ -124,6 +124,11 @@ public sealed class OfficeStrings : IDisposable
         if (code.StartsWith("survival.", StringComparison.Ordinal) &&
             fallback.StartsWith(excelErrorPrefix, StringComparison.Ordinal) && fallback.EndsWith(").", StringComparison.Ordinal))
             return Format("SurvivalWorksheetError", fallback[excelErrorPrefix.Length..^2]);
+        if (code.StartsWith("distribution.", StringComparison.Ordinal))
+        {
+            var message = this[code];
+            return message == code ? fallback : message;
+        }
         if (!code.StartsWith("blocks.", StringComparison.Ordinal) && !code.StartsWith("survival.", StringComparison.Ordinal) &&
             !code.StartsWith("cox.", StringComparison.Ordinal) && !code.StartsWith("mmrm.", StringComparison.Ordinal) &&
             !code.StartsWith("lmm.", StringComparison.Ordinal) &&

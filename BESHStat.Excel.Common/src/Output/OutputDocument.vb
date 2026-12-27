@@ -408,6 +408,7 @@ Imports System.Globalization
                 Dim anova As OneWayAnovaApplicationResult = Nothing, kw As KruskalWallisApplicationResult = Nothing
                 Dim descriptive As DescriptiveStatisticsApplicationResult = Nothing
                 Dim unpaired As UnpairedTTestApplicationResult = Nothing
+                Dim distribution As DistributionPlotResult = Nothing
                 Dim mannWhitney As MannWhitneyApplicationResult = Nothing
                 Dim normality As NormalityAnalysisResult = Nothing
                 Dim outliers As UnivariateOutliersResult = Nothing
@@ -420,6 +421,8 @@ Imports System.Globalization
                     items.AddRange(descriptive.PlotArtifacts)
                 ElseIf source.TypedDetail.TryGet(unpaired) Then
                     items.AddRange(unpaired.PlotArtifacts)
+                ElseIf source.TypedDetail.TryGet(distribution) Then
+                    items.AddRange(distribution.Plots)
                 ElseIf source.TypedDetail.TryGet(mannWhitney) Then
                     items.AddRange(mannWhitney.PlotArtifacts)
                 ElseIf source.TypedDetail.TryGet(normality) Then

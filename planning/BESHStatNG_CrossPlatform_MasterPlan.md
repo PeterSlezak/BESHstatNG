@@ -103,7 +103,7 @@ The following 59 entries retain the original identifiers, dependencies and risk 
 
 | ID | Deliverable | Depends on | Risk | Acceptance check |
 |---|---|---|---|---|
-| 10.03 | Histograms, box and violin plots | 10.02 | High | Check bins, groups, scaling, alignment and resizing. |
+| 10.03 | Histograms, box and violin plots | 10.02 | High | Check bins, groups, scaling, alignment and resizing. Pending owner review. |
 | 10.04 | Distribution and survival curves | 10.02, 07.01, 07.08–07.10 | High | Compare CDF, ECDF, ROC, Q–Q, Kaplan–Meier and Cox plots. Bring Office observed and predicted cumulative incidence curves into line with Windows. |
 | 10.05 | Specialized vector graphics | 10.02 | High | Share paths, polygons and label placement. |
 | 10.06 | Multivariate, SPC, agreement and comparison plots | 08.05, 09.04, 10.02 | High | Verify intervals, panels and labels, including PCA, CA and Love plots. |

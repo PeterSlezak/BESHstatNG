@@ -8,6 +8,12 @@ Imports System.Runtime.Serialization
 Imports System.Threading
 
 Partial Public NotInheritable Class PortableOutputCodec
+    Private Const DistributionFeature As String = "distribution-geometry"
+    Private Shared Function NeedsDistributionSemantics(chart As ChartDescription) As Boolean
+        Return chart IsNot Nothing AndAlso ((chart.XAxis IsNot Nothing AndAlso chart.XAxis.Scale = ChartScale.GroupPositions) OrElse
+            chart.Series.Any(Function(s) s.Connection >= ChartConnection.FilledPolygon OrElse s.Marker = ChartMarker.Diamond))
+    End Function
+
     Private Const ChartDocumentSchema As String = "beshstat.output.chart-document"
 
     ''' <summary>One bounded JSON frame per chart, in order. An empty document has a single empty frame.</summary>
@@ -17,10 +23,11 @@ Partial Public NotInheritable Class PortableOutputCodec
         cancellation.ThrowIfCancellationRequested()
         For index = 0 To Math.Max(0, document.Charts.Count - 1)
             cancellation.ThrowIfCancellationRequested()
+            Dim chart = If(document.Charts.Count = 0, Nothing, document.Charts(index))
             Dim frame As New ChartWirePage With {.Schema = ChartDocumentSchema, .Version = ChartDocument.CurrentVersion,
                 .TextEncoding = TextEncoding, .DocumentId = EncodeText(document.Id, New Budget()), .Index = index,
-                .Count = document.Charts.Count, .Required = Array.Empty(Of String)(),
-                .Chart = If(document.Charts.Count = 0, Nothing, CaptureChart(document.Charts(index), cancellation))}
+                .Count = document.Charts.Count, .Required = If(NeedsDistributionSemantics(chart), {DistributionFeature}, Array.Empty(Of String)()),
+                .Chart = If(chart Is Nothing, Nothing, CaptureChart(chart, cancellation))}
             Dim json As String
             Using stream As New ChartFrameStream(cancellation)
                 NewSerializer(GetType(ChartWirePage)).WriteObject(stream, frame)
@@ -49,7 +56,8 @@ Partial Public NotInheritable Class PortableOutputCodec
                                                            AddressOf ChartWireArrayLimit, cancellation)
                 ChartSnapshot.Require(frame.Schema = ChartDocumentSchema AndAlso frame.Version = ChartDocument.CurrentVersion AndAlso
                     frame.TextEncoding = TextEncoding, "chart.unsupported-version", "chart envelope")
-                ChartSnapshot.Require(frame.Required.Length = 0, "chart.unsupported-semantics", "chart.required")
+                Dim distribution = frame.Required.SequenceEqual({DistributionFeature}, StringComparer.Ordinal)
+                ChartSnapshot.Require(frame.Required.Length = 0 OrElse distribution, "chart.unsupported-semantics", "chart.required")
                 ChartSnapshot.Require(frame.Count >= 0 AndAlso frame.Count <= ChartDocument.MaximumItems,
                                       "chart.resource-limit", "chart.count")
                 Dim currentId = DecodeText(frame.DocumentId, New Budget())
@@ -60,7 +68,9 @@ Partial Public NotInheritable Class PortableOutputCodec
                 ChartSnapshot.Require(String.Equals(id, currentId, StringComparison.Ordinal) AndAlso
                     frame.Count = count AndAlso frame.Index = index AndAlso ((count = 0) = (frame.Chart Is Nothing)),
                     "chart.invalid-pages", "chart envelope")
-                If frame.Chart IsNot Nothing Then charts.Add(RestoreChart(frame.Chart, cancellation))
+                Dim chart = If(frame.Chart Is Nothing, Nothing, RestoreChart(frame.Chart, cancellation))
+                ChartSnapshot.Require(distribution = NeedsDistributionSemantics(chart), "chart.unsupported-semantics", "chart.required")
+                If chart IsNot Nothing Then charts.Add(chart)
             Catch ex As ArgumentException When Not TypeOf ex Is ChartContractException
                 Throw New ChartContractException("chart.wire-invalid", ex.Message)
             End Try

@@ -464,11 +464,14 @@
             {
                 var chart = s.PreviewPlot(plot);
                 var histogram = plot.ReferenceKey == "mann-whitney-comparative-histogram";
-                var description = histogram && chart is not null ? Text["MannWhitneyHistogramData"] : plot.Description;
+                var violinCapacity = chart is null && (PortableWorksheetCharts.IsViolinCapacity(plot) ||
+                    plot.ReferenceKey == "violin-plot" && plot.Data?.Kind == "prepared-distribution");
+                var description = violinCapacity ? Text["distribution.violin-capacity"] : chart?.Description ?? plot.Description;
+                var caption = PortableWorksheetCharts.PreviewCaption(plot, chart, Text);
                 var availability = chart is not null ? "ChartPreviewAvailable"
                     : plot.Data is not null || histogram && s.HistogramPayload is not null ? "PlotDataAvailable" : "PlotDataUnavailable";
                 <details class="plot-data" aria-label="@description">
-                    <summary>@plot.Caption: @Text[availability]</summary>
+                    <summary>@caption: @Text[availability]</summary>
                     <p>@description</p>
                     @if (chart is not null)
                     { <img src="@chart.ImageSource" alt="@(s.IsRegressionModel || s.IsSurvivalInput || s.HasPortableChart ? chart.Description : chart.Caption)" style="max-width: 100%; height: auto;" /> }

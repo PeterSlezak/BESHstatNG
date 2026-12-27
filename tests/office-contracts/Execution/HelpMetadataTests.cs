@@ -33,7 +33,12 @@ public sealed class HelpMetadataTests
         await shown.Task;
         var before = run.Execution.Snapshot;
         _ = HelpDestination.ForAnalysisId(AnalysisIds.KruskalWallis);
-        var unavailable = FeatureAvailabilityQuery.ByMethodKey("Histogram", HostCapabilityProfiles.OfficeJsExcel("Online"), SpreadsheetOutputDestination.NewWorksheet);
+        var host = HostCapabilityProfiles.OfficeJsExcel("Online");
+        var histogram = FeatureAvailabilityQuery.ByMethodKey("Histogram", host, SpreadsheetOutputDestination.NewWorksheet);
+        Assert.IsTrue(histogram.IsDocumented);
+        Assert.IsTrue(histogram.IsRegisteredInCommon);
+        Assert.IsTrue(histogram.IsSupportedOnHost);
+        var unavailable = FeatureAvailabilityQuery.ByMethodKey("SankeyPlot", host, SpreadsheetOutputDestination.NewWorksheet);
         Assert.IsTrue(unavailable.IsDocumented);
         Assert.IsFalse(unavailable.IsRegisteredInCommon);
         Assert.IsFalse(unavailable.IsSupportedOnHost);

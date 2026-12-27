@@ -28,7 +28,14 @@ each additional chart data range counts toward the same allowance, including
 headings, source-row labels and padding. Keep linked cells with their charts.
 For a destination or limit change, write the retained result again.
 
-### Interrupted worksheet writes
+#[Histograms](methods/histogram.md), [categorical histograms](methods/categorical-histogram.md),
+[box and whisker plots](methods/box-and-whiskers.md) and [violin plots](methods/violin-plot.md)
+are available from **Graphics**. A worksheet chart uses an editable Excel column or bar chart when its category spacing
+represents the prepared data. The pane offers a static image for plots requiring the prepared fills or interval geometry.
+The image option also applies to optional distribution plots in supported analyses. Tables remain writeable when a
+chart route is unavailable.
+
+## Interrupted worksheet writes
 
 Wait for the write to finish, then inspect the destination for tables, charts
 and their linked data. A drawing that remains may still depend on the nearby

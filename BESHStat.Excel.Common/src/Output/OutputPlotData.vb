@@ -47,6 +47,20 @@ Public NotInheritable Class OutputPlotData
         Return New OutputPlotData(Kind, Payload, GeometryPayload, Available, Diagnostic, TransportAvailable, TransportDiagnostic,
                                   _box, _comparison, _scatter, _cochran, sources, AgreementIdentity)
     End Function
+    Friend ReadOnly Property PreparedDistribution As ChartDescription
+        Get
+            If Kind <> DistributionChartProjection.PlotKind OrElse Not TransportAvailable Then Return Nothing
+            Return PortableOutputCodec.ReadChartDocument({Payload}).Charts.Single()
+        End Get
+    End Property
+
+    Friend Shared Function FromPreparedDistribution(chart As ChartDescription, Optional relatedData As String = "",
+                                                    Optional cancellation As Threading.CancellationToken = Nothing) As OutputPlotData
+        Dim document As New ChartDocument(chart.ArtifactId, {chart}, cancellation)
+        Dim frame = PortableOutputCodec.WriteChartDocument(document, cancellation).Single()
+        Return New OutputPlotData(DistributionChartProjection.PlotKind, frame, relatedData, True, "")
+    End Function
+
     Public ReadOnly Property BoxPlot As BoxPlotSeriesData
         Get
             If Kind <> "box" Then Return Nothing

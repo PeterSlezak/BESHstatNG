@@ -100,8 +100,8 @@ Public Class HelpLaunchTargetTests
         Assert.AreEqual(GeneratedMethodMetadata.HomeUrl, HelpLaunchTarget.SafeOpenUrl(target.Url, False))
         Assert.AreEqual(GeneratedMethodMetadata.HomeUrl, HelpLaunchTarget.SafeOpenUrl(target.VersionCandidateUrl, True))
         Assert.AreEqual(GeneratedMethodMetadata.HomeUrl, HelpLaunchTarget.SafeOpenUrl("https://evil.test/", True))
-        Assert.AreEqual(53, AnalysisCatalog.All.Count)
-        Assert.IsFalse(FeatureAvailabilityQuery.ByMethodKey("Histogram", HostCapabilityProfiles.WindowsExcelDna(), SpreadsheetOutputDestination.NewWorksheet).IsRegisteredInCommon)
+        Assert.AreEqual(57, AnalysisCatalog.All.Count)
+        Assert.IsTrue(FeatureAvailabilityQuery.ByMethodKey("Histogram", HostCapabilityProfiles.WindowsExcelDna(), SpreadsheetOutputDestination.NewWorksheet).IsRegisteredInCommon)
         Assert.IsFalse(GetType(HelpLaunchTarget).GetProperties().Any(Function(p) p.CanWrite))
         Assert.AreEqual(GeneratedMethodMetadata.HomeUrl, HelpLaunchTarget.Create(Nothing, version, True).Url)
     End Sub

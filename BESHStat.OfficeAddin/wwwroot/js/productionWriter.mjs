@@ -6,7 +6,7 @@ import { worksheetArea, plotGeometryProperties as plotProperties, measurePlotLan
     newWorksheetPlotBoxes, fitNewWorksheetPlot } from "./worksheetPlotLayout.mjs";
 import { canWriteNativeChart, nativeBacking, createWorksheetNativeChart, configureWorksheetNativeChart,
     loadWorksheetNativeChart, verifyWorksheetNativeChart, configureWorksheetChartLegend,
-    writeWorksheetChartBacking, validNativeScatter, worksheetChartProbe, ownsWorksheetNativeState } from "./worksheetNativeCharts.mjs";
+    writeWorksheetChartBacking, validNativeScatter, worksheetChartProbe, ownsWorksheetNativeState, isPortableNative } from "./worksheetNativeCharts.mjs";
 
 // Production session protocol v1. Common table wire v1 remains unchanged.
 // Explicit table wire v2 adds portable error descriptors displayed as quoted text.
@@ -131,9 +131,10 @@ export function validateProductionPlan(plan, intent, plots = []) {
                 plot.legacyImageOnly === true && (plot.renderer != null || !plot.allowStaticImage))) ||
             ((plot.helperAllowance ?? null) !== (plots[0].helperAllowance ?? null)) ||
             (plot.helperAllowance != null && (!Number.isSafeInteger(plot.helperAllowance) || plot.helperAllowance < 0)) ||
-            (plot.renderer != null && (!["office.xy", "office.png"].includes(plot.renderer) ||
+            (plot.renderer != null && (!(isPortableNative(plot) || plot.renderer === "office.png") ||
                 plot.placement == null || plot.chartProbe?.code !== "workbook.ok" ||
-                (plot.renderer === "office.xy" && (!validNativeScatter(plot.scatter) ||
+                (isPortableNative(plot) && (!validNativeScatter(plot.scatter) ||
+                    (plot.renderer === "office.columns") !== (plot.scatter.columns != null) ||
                     typeof plot.scatter.displayTitle !== "boolean" || typeof plot.scatter.showLegend !== "boolean" ||
                     !integer(plot.scatter.helperPositions, 10000))))) ||
             plot.bounds.endRow - plot.bounds.startRow + 1 > 84 || plot.bounds.endColumn - plot.bounds.startColumn + 1 > 16 ||
@@ -619,7 +620,8 @@ export function createProductionWriter(scope = globalThis, {
             if (plot.renderer == null) continue;
             const observation = worksheetChartProbe(scope, sheet);
             if (observation.platform !== plot.chartProbe.platform) fail("output.consent-stale");
-            if (plot.renderer === "office.xy" && (!observation.native ||
+            if (isPortableNative(plot) && (!observation.native ||
+                plot.renderer === "office.columns" && !observation.columns ||
                 plot.scatter.showLegend && plot.scatter.series.some(series => !series.legend) && !observation.legendEntries))
                 fail("output.consent-stale");
             if (plot.renderer === "office.png" && !observation.image) fail("output.consent-stale");
@@ -705,7 +707,7 @@ export function createProductionWriter(scope = globalThis, {
         for (let i = 0; i < plots.length; i++) {
             const plot = plots[i];
             if (backing[i]) continue;
-            if (plot.renderer === "office.xy" || plot.artifactScoped && nativeAttempts.has(plot.artifactId))
+            if (isPortableNative(plot) || plot.artifactScoped && nativeAttempts.has(plot.artifactId))
                 chartFailure(budgetMisses.has(plot.artifactId) ? "output.chart-helper-budget" : "output.chart-backing-unavailable", plot);
             if (plot.artifactScoped && !plot.allowStaticImage)
                 chartFailure("output.chart-image-disabled", plot);
@@ -1074,7 +1076,7 @@ export function createProductionWriter(scope = globalThis, {
             return { code: "workbook.ok", ...inspection, canSaveDisclosure, occupiedCells: facts.occupiedCells ?? [], plotBounds: facts.plotBoxes,
                 chartDataBounds: facts.backing?.flatMap(item => item?.bounds ? [item.bounds] : []),
                 ...(plots.some(plot => plot.artifactScoped) && {
-                    chartRoutes: Object.fromEntries(plots.map((plot, i) => [plot.artifactId, facts.backing?.[i] ? "office.xy" : "office.png"]))
+                    chartRoutes: Object.fromEntries(plots.map((plot, i) => [plot.artifactId, facts.backing?.[i] ? plot.renderer ?? "office.xy" : "office.png"]))
                 }),
                 facts: { workbookAvailable: true, sheetExists: intent.destination === 0,
                 identityUnambiguous: true, writable: true, protectedSheet: false, mergedConflict: false,
@@ -1476,13 +1478,15 @@ export function createProductionWriter(scope = globalThis, {
                         if (configureWorksheetChartLegend(artifact.native)) await mutationSync(context, op, "chart-legend");
                     }
                     checkpoint(op, bound.pinned);
-                    const readState = loadDrawingState(drawing, ownership.image);
-                    await context.sync();
-                    const snapshot = await readState(context);
-                    if (artifact.native ? ownsWorksheetNativeState(artifact.native, snapshot, intent.worksheetName)
-                        : snapshot[0] === "Image" && snapshot[1] === spec.caption && snapshot[2] === spec.description &&
-                            snapshot[3] === false && (snapshot[4] === 0 || snapshot[4] === undefined))
-                        ownership.observed = snapshot;
+                    if (spec.renderer !== "office.columns") {
+                        const readState = loadDrawingState(drawing, ownership.image);
+                        await context.sync();
+                        const snapshot = await readState(context);
+                        if (artifact.native ? ownsWorksheetNativeState(artifact.native, snapshot, intent.worksheetName)
+                            : snapshot[0] === "Image" && snapshot[1] === spec.caption && snapshot[2] === spec.description &&
+                                snapshot[3] === false && (snapshot[4] === 0 || snapshot[4] === undefined))
+                            ownership.observed = snapshot;
+                    }
                     checkpoint(op, bound.pinned);
                     if (artifact.native) loadWorksheetNativeChart(artifact.native, plotProperties);
                     else artifact.image.load(`${plotProperties},id,name,type,altTextTitle,altTextDescription`);

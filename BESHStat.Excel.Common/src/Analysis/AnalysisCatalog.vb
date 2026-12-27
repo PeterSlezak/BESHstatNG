@@ -357,7 +357,19 @@ Imports System.Collections.Generic
                 SampleSizeDescriptor(AnalysisIds.SampleSizeLogRank, SpreadsheetAnalysisKind.SampleSizeLogRank),
                 SampleSizeDescriptor(AnalysisIds.SampleSizeCox, SpreadsheetAnalysisKind.SampleSizeCox),
                 SampleSizeDescriptor(AnalysisIds.SampleSizeIcc, SpreadsheetAnalysisKind.SampleSizeIcc),
-                SampleSizeDescriptor(AnalysisIds.SampleSizeBlandAltman, SpreadsheetAnalysisKind.SampleSizeBlandAltman)
+                SampleSizeDescriptor(AnalysisIds.SampleSizeBlandAltman, SpreadsheetAnalysisKind.SampleSizeBlandAltman),
+                PreparedDescriptor(AnalysisIds.Histogram, SpreadsheetAnalysisKind.Histogram, "grouped-numeric.wide.v1",
+                    {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, GetType(DistributionPlotOptions),
+                    Function() New DistributionPlotOptions(SpreadsheetAnalysisKind.Histogram), charts:=True),
+                PreparedDescriptor(AnalysisIds.CategoricalHistogram, SpreadsheetAnalysisKind.CategoricalHistogram, "grouped-numeric.wide.v1",
+                    {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, GetType(DistributionPlotOptions),
+                    Function() New DistributionPlotOptions(SpreadsheetAnalysisKind.CategoricalHistogram), charts:=True),
+                PreparedDescriptor(AnalysisIds.BoxAndWhiskers, SpreadsheetAnalysisKind.BoxAndWhiskers, "grouped-numeric.wide.v1",
+                    {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, GetType(DistributionPlotOptions),
+                    Function() New DistributionPlotOptions(SpreadsheetAnalysisKind.BoxAndWhiskers), charts:=True),
+                PreparedDescriptor(AnalysisIds.ViolinPlot, SpreadsheetAnalysisKind.ViolinPlot, "grouped-numeric.wide.v1",
+                    {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, GetType(DistributionPlotOptions),
+                    Function() New DistributionPlotOptions(SpreadsheetAnalysisKind.ViolinPlot), charts:=True)
             }
             ValidateDescriptors(entries)
             Return Array.AsReadOnly(entries)

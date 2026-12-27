@@ -157,6 +157,14 @@ internal static partial class GeeWorkerEntry
         return document;
     }
 
+    private static OutputDocument ComputeDistribution(DistributionWorkerRequest request)
+    {
+        FitEntered();
+        var result = DistributionWorkerContract.Compute(request);
+        FitFinished();
+        return result;
+    }
+
     [JSExport]
     internal static string RunBlocked(string wire)
     {
@@ -328,6 +336,7 @@ internal static partial class GeeWorkerEntry
                 "categorical-logit" => Prepare(CategoricalLogitWorkerContract.DecodeFragments(bytes), ComputeCategoricalLogit),
                 "basic-regression" => Prepare(BasicRegressionWorkerContract.DecodeFragments(bytes), ComputeBasicRegression),
                 "normality" => Prepare(NormalityWorkerContract.DecodeFragments(bytes), ComputeNormality),
+                DistributionWorkerContract.Workflow => Prepare(DistributionWorkerContract.DecodeFragments(bytes), ComputeDistribution),
                 "blocked" => Prepare(BlockedWorkerContract.DecodeFragments(bytes), ComputeBlocked),
                 "survival" => Prepare(SurvivalWorkerContract.DecodeFragments(bytes), ComputeSurvival),
                 "cox" => Prepare(CoxWorkerContract.DecodeFragments(bytes), ComputeCox),

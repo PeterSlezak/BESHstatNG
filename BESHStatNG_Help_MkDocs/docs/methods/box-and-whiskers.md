@@ -5,6 +5,14 @@
 
 ---
 
+## Excel for the web
+
+Group labels retain their worksheet spelling. The pane language controls the plot title, axis labels and chart description.
+
+Select **Analyse → Graphics → Box and Whiskers** for a standalone plot, or use the box option in a supporting analysis. A standalone report gives the group sample size, median, quartiles, observed whisker ends and mean. The box quartiles use the averaged inverse empirical distribution rule. At an integer rank np the rule averages the two adjacent observations. Otherwise it uses the next higher rank. Observations outside the 1.5 × IQR fences are outliers. Whiskers stop at the most extreme admitted observations inside the fences.
+
+The pane draws the prepared boxes and markers. Group means, their connecting line and the descriptive statistics table start on for standalone boxes. Turn on **Show observations** to see all admitted values with deterministic horizontal jitter, including outliers. When static worksheet images are allowed, it inserts a picture with the same geometry. You can move and resize the picture. Leave the image option cleared to write the tables alone. Optional paired-difference plots use the completed pairs and show the zero reference on the difference scale.
+
 ## Overview
 
 A **box-and-whiskers plot** (box plot) summarizes a numeric distribution using a small set of robust descriptive statistics. For each dataset or group, BESHStatNG shows:

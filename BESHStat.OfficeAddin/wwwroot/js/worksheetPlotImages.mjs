@@ -15,6 +15,7 @@ function linearPath(value) {
 }
 const isAllowedAttribute = (name, value) =>
     numeric.has(name) ? number(value) :
+    name === "fill-opacity" ? number(value) && Number(value) >= 0 && Number(value) <= 1 :
     plain.has(name) ? value.length <= 2048 :
     name === "xmlns" ? value === svgNamespace :
     name === "viewBox" || name === "points" ? numericList(value) :
@@ -34,7 +35,7 @@ export function isWorksheetPlot(value) {
     const text = (s, max) => typeof s === "string" && s.length > 0 && s.length <= max;
     return value !== null && typeof value === "object" &&
         text(value.artifactId, 256) && text(value.caption, 256) && text(value.description, 2048) &&
-        (value.renderer === "office.xy" ? value.svg === "" && value.scatter != null :
+        (["office.xy", "office.columns"].includes(value.renderer) ? value.svg === "" && value.scatter != null :
             text(value.svg, 2000000)) && [value.width, value.height].every(n => Number.isFinite(n) && n > 0 && n <= 6000);
 }
 

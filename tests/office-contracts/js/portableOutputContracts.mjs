@@ -1,7 +1,7 @@
 // Opt-in data reader. This module does not register commands or load a host/runtime.
 // Passive ESM imports share the existing statistical decoders. Their reverse
 // imports use function bindings only; no decoder runs during module loading.
-import { readBox, readCochranPlot, readFriedmanPlot, readGrubbs, readKaplanMeier, readKolmogorovSmirnovPlot, readPairedDifferences, readSymmetryPlot } from './portableStatisticalContracts.mjs';
+import { readCategoricalHistogram, readBox, readCochranPlot, readFriedmanPlot, readGrubbs, readKaplanMeier, readKolmogorovSmirnovPlot, readPairedDifferences, readSymmetryPlot } from './portableStatisticalContracts.mjs';
 import { validateOutlierAnnotations } from './portableOutlierAnnotations.mjs';
 import { validatePairedTTestOutput } from './portablePairedTTest.mjs';
 import { validateSpearmanOutput } from './portableSpearman.mjs';
@@ -9,6 +9,7 @@ import { validateKendallOutput } from './portableKendall.mjs';
 import { validateTheilSenOutput } from './portableTheilSen.mjs';
 import { validateWilcoxonOutput } from './portableWilcoxon.mjs';
 import { validateBlockedSubjects, validateFriedmanGeometry } from './portableBlockedSubjects.mjs';
+import { readChartDocument } from './portableChartDocument.mjs';
 const limit = 8388608;
 // Raw numeric spelling belongs to its parsed container, not to the rounded Number.
 // Weak references keep ignored future metadata from becoming a retained side graph.
@@ -235,6 +236,43 @@ export function readDocument(json) {
                     data.comparisonData = readMcp(data.payload);
                     data.scatterGeometry = readPlot(data.geometryPayload);
                     validateComparisonCorrespondence(data.comparisonData, data.scatterGeometry, data.available);
+                } else if (data.kind === 'prepared-distribution') {
+                    const chartDocument = readChartDocument([data.payload]);
+                    const [chart] = chartDocument.charts;
+                    requireValue(chartDocument.id === id && chartDocument.charts.length === 1 && chart.id === id &&
+                        chart.artifactId === id && chart.referenceKey === reference.key && chart.availability === 'Available' &&
+                        data.available && data.diagnostic === '' && raw.sources.length === 0 &&
+                        ['histogram', 'categorical-histogram', 'category-frequencies', 'mann-whitney-comparative-histogram', 'violin-plot', 'grouped-box'].includes(reference.key),
+                        'Invalid distribution plot identity');
+                    data.chart = chart;
+                    if (['categorical-histogram', 'mann-whitney-comparative-histogram'].includes(reference.key)) {
+                        const histogram = readCategoricalHistogram(data.geometryPayload);
+                        const edges = histogram.partition?.edges ?? Array.from({ length: histogram.midpoints.length + 1 },
+                            (_, i) => i === histogram.midpoints.length ? histogram.maximum : histogram.minimum + i * histogram.width);
+                        const { plotType, orientation } = histogram.options;
+                        const baseline = edges.slice(1).map(() => 0);
+                        requireValue(chart.series.length === histogram.series.length, 'Distribution group count');
+                        chart.series.forEach((s, group) => {
+                            const expected = histogram.series[group];
+                            const sign = plotType === 'comparative' && group === (orientation === 'horizontal' ? 0 : 1) ? -1 : 1;
+                            requireValue(s.connection === 'HistogramBins' && s.points.length === 2 * expected.plotValues.length,
+                                'Distribution bin alignment');
+                            expected.plotValues.forEach((value, i) => {
+                                const lower = plotType === 'stacked-bar' ? baseline[i] : null;
+                                const height = lower === null ? sign * value : lower + value;
+                                const a = s.points[i * 2], b = s.points[i * 2 + 1];
+                                requireValue(a.x === edges[i] && b.x === edges[i + 1] && a.y === height &&
+                                    b.y === height && a.lower === lower && b.lower === lower, 'Distribution bin value mismatch');
+                                if (lower !== null) baseline[i] = height;
+                            });
+                        });
+                        data.histogram = histogram;
+                    } else if (reference.key === 'grouped-box') {
+                        const box = readBox(data.geometryPayload);
+                        requireValue(chart.xAxis.scale === 'GroupPositions' && box.labels.length === chart.xAxis.categories.length &&
+                            box.labels.every((label, index) => label === chart.xAxis.categories[index].text), 'Prepared box group mismatch');
+                        data.boxPlot = box;
+                    } else requireValue(data.geometryPayload === '', 'Unexpected distribution auxiliary data');
                 } else if (data.kind === 'kaplan-meier') {
                     requireValue(id === 'plot-kaplan-meier' && reference.key === 'kaplan-meier'
                         && data.available && data.diagnostic === '' && raw.sources.length === 0,

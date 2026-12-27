@@ -6,8 +6,9 @@ const maxItems = 1024;
 const maxPoints = 100000;
 const availability = ['Available', 'ScientificUnavailable', 'TransportUnavailable', 'ReferenceOnly', 'UnsupportedProjection', 'InvalidData'];
 const roles = ['Unspecified', 'Observation', 'Fit', 'Reference', 'Survival', 'Censor', 'LowerConfidence', 'UpperConfidence',
-    'Centre', 'LowerControl', 'UpperControl'];
-const connections = ['Disconnected', 'Straight', 'RightContinuousStep'];
+    'Centre', 'LowerControl', 'UpperControl', 'ClusteredHistogram', 'StackedHistogram', 'MirroredHistogram', 'HorizontalHistogram'];
+const connections = ['Disconnected', 'Straight', 'RightContinuousStep', 'FilledPolygon', 'HistogramBins', 'CategoryColumns'];
+const distributionFeature = 'distribution-geometry';
 
 function check(ok, code) {
     if (!ok) throw new TypeError(code);
@@ -64,13 +65,14 @@ function numberOnAxis(value, axis) {
 
 function axis(value, categorical) {
     fields(value, ['scale', 'order', 'title', 'units', 'minimum', 'maximum', 'majorUnit', 'categories']);
-    const scale = token(value.scale, ['Linear', 'Logarithmic', 'Categories']);
+    const scale = token(value.scale, ['Linear', 'Logarithmic', 'Categories', 'GroupPositions']);
     const order = token(value.order, ['Forward', 'Reverse']);
     const minimum = number(value.minimum), maximum = number(value.maximum), majorUnit = number(value.majorUnit);
     const categories = labels(value.categories, maxPoints);
     check((scale === 'Categories') === categorical, 'chart.invalid-axis');
     check(categorical ? categories.length > 0 && minimum === null && maximum === null && majorUnit === null :
-        categories.length === 0 && (minimum === null || maximum === null || minimum < maximum) &&
+        (scale === 'GroupPositions' ? categories.length > 0 && minimum === .5 &&
+            maximum === categories.length + .5 && majorUnit === null : categories.length === 0) && (minimum === null || maximum === null || minimum < maximum) &&
         (majorUnit === null || majorUnit > 0), 'chart.invalid-axis');
     const decoded = { scale, order, minimum, maximum, majorUnit, categories,
         title: decodeContractText(value.title), units: decodeContractText(value.units) };
@@ -115,7 +117,7 @@ function readSeries(value, xAxis, yAxis, categoryKeys) {
         'count', 'x', 'y', 'categories', 'labels', 'rows', 'observations', 'lower', 'upper']);
     const role = token(value.role, roles);
     const connection = token(value.connection, connections);
-    const marker = token(value.marker, ['NoMarker', 'Point', 'Plus']);
+    const marker = token(value.marker, ['NoMarker', 'Point', 'Plus', 'Diamond']);
     const categorical = xAxis.scale === 'Categories';
     const connected = connection !== 'Disconnected', stepped = connection === 'RightContinuousStep';
     check(typeof value.dashed === 'boolean' && typeof value.emphasis === 'boolean', 'chart.wire-invalid');
@@ -157,6 +159,25 @@ function readSeries(value, xAxis, yAxis, categoryKeys) {
             y !== null && (lower === null || upper === null || lower <= upper), 'chart.invalid-interval');
         return { x, y, categoryKey, label, sourceRow, observationKey, lower, upper };
     });
+    if (connection === 'FilledPolygon') {
+        check(!categorical && marker === 'NoMarker' && count >= 4 &&
+            points.every(p => p.y !== null && p.lower === null && p.upper === null) &&
+            samePosition(points[0], points.at(-1)) && points[0].y === points.at(-1).y, 'chart.invalid-polygon');
+    } else if (connection === 'HistogramBins') {
+        check(xAxis.scale === 'Linear' && yAxis.scale === 'Linear' && marker === 'NoMarker' && count % 2 === 0 &&
+            (yAxis.minimum ?? 0) <= 0 && (yAxis.maximum ?? 0) >= 0, 'chart.invalid-bins');
+        for (let i = 0; i < count; i += 2) {
+            const a = points[i], b = points[i + 1];
+            check(a.x < b.x && a.y !== null && a.y === b.y && a.upper === null && b.upper === null &&
+                (role === 'StackedHistogram' ? a.lower !== null && a.lower === b.lower && a.lower <= a.y
+                    : a.lower === null && b.lower === null) &&
+                (i === 0 || points[i - 1].x === a.x), 'chart.invalid-bins');
+        }
+    } else if (connection === 'CategoryColumns') {
+        check(categorical && yAxis.scale === 'Linear' && marker === 'NoMarker' && count === xAxis.categories.length &&
+            (yAxis.minimum ?? 0) === 0 && points.every((p, index) => p.categoryKey === xAxis.categories[index].key &&
+                p.y !== null && p.y >= 0 && p.lower === null && p.upper === null), 'chart.invalid-bins');
+    }
     return { id: id(decodeContractText(value.id)), name: decodeContractText(value.name), role, connection, marker, groupKey, groupLabel,
         colorKey, color: value.color, dashed: value.dashed, emphasis: value.emphasis, points };
 }
@@ -205,13 +226,32 @@ function samePosition(a, b) {
 }
 
 function hasDrawableElement(series) {
-    return series.points.some((point, index) => {
+    return series.connection === "CategoryColumns" || series.points.some((point, index) => {
         if (point.y === null) return false;
         if (series.marker !== 'NoMarker' || point.label !== null && hasText(point.label) ||
             (point.lower ?? point.y) !== (point.upper ?? point.y)) return true;
         const preceding = series.points[index - 1];
         return series.connection !== 'Disconnected' && preceding !== undefined && preceding.y !== null &&
             (!samePosition(preceding, point) || preceding.y !== point.y);
+    });
+}
+
+function checkHistogramGrid(series) {
+    const bins = series.filter(item => item.connection === 'HistogramBins');
+    const first = bins[0];
+    if (!first) return;
+    const mirrored = ['MirroredHistogram', 'HorizontalHistogram'].includes(first.role);
+    check(!mirrored || bins.length === 2, 'chart.invalid-bins');
+    bins.forEach((item, index) => {
+        check(item.role === first.role && item.points.length === first.points.length, 'chart.invalid-bins');
+        item.points.forEach((p, i) => {
+            check(p.x === first.points[i].x, 'chart.invalid-bins');
+            if (first.role === 'StackedHistogram')
+                check(p.lower === (index === 0 ? 0 : bins[index - 1].points[i].y), 'chart.invalid-bins');
+            else if (mirrored)
+                check((index === (first.role === 'HorizontalHistogram' ? 0 : 1) ? p.y <= 0 : p.y >= 0), 'chart.invalid-bins');
+            else check(p.y >= 0, 'chart.invalid-bins');
+        });
     });
 }
 
@@ -226,6 +266,7 @@ function readChart(value) {
     }
     check(result.kind !== 'Unspecified', 'chart.unsupported-semantics');
     const xAxis = axis(value.xAxis, result.kind === 'Categorical'), yAxis = axis(value.yAxis, false);
+    check(yAxis.scale !== "GroupPositions", "chart.invalid-axis");
     const categoryKeys = new Set(xAxis.categories.map(item => item.key));
     let total = 0;
     for (const item of series) {
@@ -239,6 +280,7 @@ function readChart(value) {
     check(decoded.some(hasDrawableElement), 'chart.empty-geometry');
     check(result.legend.every(entry => seriesIds.has(entry.key)), 'chart.invalid-binding');
     checkBounds(decoded);
+    checkHistogramGrid(decoded);
     return { ...result, xAxis, yAxis, series: decoded };
 }
 
@@ -249,7 +291,9 @@ export function readChartDocument(frames) {
         check(count === -1 || index < Math.max(1, count), 'chart.invalid-pages');
         const page = parseContract(json, schema);
         fields(page, ['documentId', 'index', 'count', 'required', 'chart']);
-        check(items(page.required, maxPoints).length === 0, 'chart.unsupported-semantics');
+        const required = items(page.required, maxPoints);
+        const distribution = required.length === 1 && required[0] === distributionFeature;
+        check(required.length === 0 || distribution, 'chart.unsupported-semantics');
         check(Number.isInteger(page.count) && page.count >= 0 && page.count <= maxItems, 'chart.resource-limit');
         const currentId = id(decodeContractText(page.documentId));
         if (count === -1) {
@@ -258,7 +302,11 @@ export function readChartDocument(frames) {
         }
         check(documentId === currentId && page.count === count && page.index === index &&
             (page.chart === null) === (count === 0), 'chart.invalid-pages');
-        if (page.chart !== null) charts.push(readChart(page.chart));
+        const chart = page.chart === null ? null : readChart(page.chart);
+        const needsDistribution = chart !== null && (chart.xAxis?.scale === 'GroupPositions' ||
+            chart.series.some(s => connections.indexOf(s.connection) >= 3 || s.marker === 'Diamond'));
+        check(distribution === needsDistribution, 'chart.unsupported-semantics');
+        if (chart !== null) charts.push(chart);
         index++;
     }
     check(count >= 0 && index === Math.max(1, count), 'chart.invalid-pages');

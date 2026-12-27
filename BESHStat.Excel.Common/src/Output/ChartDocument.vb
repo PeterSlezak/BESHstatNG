@@ -24,6 +24,7 @@ Public Enum ChartScale
     Linear = 1
     Logarithmic = 2
     Categories = 3
+    GroupPositions = 4
 End Enum
 
 Public Enum ChartAxisOrder
@@ -43,18 +44,26 @@ Public Enum ChartSeriesRole
     Centre = 9
     LowerControl = 10
     UpperControl = 11
+    ClusteredHistogram = 12
+    StackedHistogram = 13
+    MirroredHistogram = 14
+    HorizontalHistogram = 15
 End Enum
 
 Public Enum ChartConnection
     Disconnected = 1
     Straight = 2
     RightContinuousStep = 3
+    FilledPolygon = 4
+    HistogramBins = 5
+    CategoryColumns = 6
 End Enum
 
 Public Enum ChartMarker
     NoMarker = 1
     Point = 2
     Plus = 3
+    Diamond = 4
 End Enum
 
 Public NotInheritable Class ChartContractException
@@ -242,6 +251,11 @@ Public NotInheritable Class ChartDocument
     Public Const CurrentVersion As Integer = 1
     Public Const MaximumItems As Integer = PortableOutputCodec.MaximumArtifacts
     Public Const MaximumPoints As Integer = PortableOutputCodec.MaximumValues
+    ' A complete 4,096-point profile uses 8,193 vertices. Reserve the rest for summaries and observations.
+    ' The prepared violin cap also bounds the SVG renderer and its worksheet PNG route.
+    Public Const MaximumPreparedViolinPoints As Integer = 10000
+    Public Const MaximumPreparedViolinGroups As Integer = 24
+    Public Const MaximumPreparedViolinSeries As Integer = 160
 
     Public Sub New(id As String, charts As IEnumerable(Of ChartDescription), Optional cancellation As CancellationToken = Nothing)
         Me.Id = id

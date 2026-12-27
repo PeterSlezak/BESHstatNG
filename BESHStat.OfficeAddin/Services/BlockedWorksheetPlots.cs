@@ -27,6 +27,7 @@ public sealed record WorksheetPlot(string ArtifactId, string Caption, string Des
 public sealed record NativeWorksheetScatter(string XTitle, string YTitle, double XMinimum, double XMaximum,
     double YMinimum, double YMaximum, IReadOnlyList<NativeWorksheetSeries> Series)
 {
+    public NativeWorksheetColumns? Columns { get; init; }
     public bool HideY { get; init; }
     public bool? DisplayTitle { get; init; }
     public bool? ShowLegend { get; init; }
@@ -34,6 +35,8 @@ public sealed record NativeWorksheetScatter(string XTitle, string YTitle, double
     public double? XMajor { get; init; }
     public double? YMajor { get; init; }
 }
+
+public sealed record NativeWorksheetColumns(string Type, string[] Labels, int GapWidth, int Overlap, bool Mirror);
 
 public sealed record NativeWorksheetSeries(string Name, double[] X, double[] Y, string Color,
     bool Connect, bool Markers, bool Dashed)

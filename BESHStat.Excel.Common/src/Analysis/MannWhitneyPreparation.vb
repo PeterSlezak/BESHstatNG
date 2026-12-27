@@ -34,18 +34,27 @@ Public NotInheritable Class MannWhitneyApplicationResult
                 ChartSemanticDescription.Create("Box plot", "Admitted group order", "Original measurements", "Stored quartiles, whiskers and observation ordinals; not confidence intervals.", seriesNames:=input.Names)))
         End If
         Dim notes As New List(Of AnalysisWarning)(warnings)
+        Dim histogramData As OutputPlotData = Nothing
         If histogram IsNot Nothing Then
             Try
                 HistogramPayload = PortableOutputCodec.WriteCategoricalHistogram(histogram)
-            Catch ex As ArgumentException When GroupedPlotTransportPolicy.IsLimitFailure(ex) OrElse GroupedPlotTransportPolicy.IsOversizedTextFailure(ex, histogram.Series.Select(Function(series) series.Name))
+                Dim chart = DistributionChartProjection.GroupedHistogram("plot-histogram", "mann-whitney-comparative-histogram",
+                    histogram, input.Names, "Measurement")
+                histogramData = OutputPlotData.FromPreparedDistribution(chart, HistogramPayload)
+            Catch ex As ArgumentException When TypeOf ex Is ChartContractException OrElse GroupedPlotTransportPolicy.IsLimitFailure(ex) OrElse GroupedPlotTransportPolicy.IsOversizedTextFailure(ex, histogram.Series.Select(Function(series) series.Name))
                 HistogramTransportDiagnostic = "Prepared histogram exceeds or violates the existing categorical-histogram transport contract; full owning data and tables remain available."
             End Try
-            If HistogramPayload IsNot Nothing Then HistogramTransportDiagnostic = "Prepared data use the existing categorical-histogram codec; the output-document plot family has no categorical profile and Office has no histogram renderer."
         Else
             HistogramTransportDiagnostic = histogramDiagnostic
         End If
-        plots.Add(New OutputPlotArtifact("plot-histogram", "mann-whitney-comparative-histogram", "Automatic original-measurement comparative histogram", "Comparative histogram", HistogramTransportDiagnostic))
-        notes.Add(New AnalysisWarning("mann-whitney.histogram-data-only", HistogramTransportDiagnostic, "histogram"))
+        If histogramData Is Nothing Then
+            plots.Add(New OutputPlotArtifact("plot-histogram", "mann-whitney-comparative-histogram",
+                "Automatic original-measurement comparative histogram", "Comparative histogram", HistogramTransportDiagnostic))
+            notes.Add(New AnalysisWarning("mann-whitney.histogram-data-only", HistogramTransportDiagnostic, "histogram"))
+        Else
+            plots.Add(New OutputPlotArtifact("plot-histogram", "mann-whitney-comparative-histogram",
+                "Automatic original-measurement comparative histogram", histogramData, "Comparative histogram", "Within-group percentages over common bins of the original measurements."))
+        End If
         Me.Tables = tables.AsReadOnly() : Me.PlotArtifacts = plots.AsReadOnly() : Me.Warnings = notes.AsReadOnly()
     End Sub
     Public ReadOnly Property Input As AssumptionReportInput

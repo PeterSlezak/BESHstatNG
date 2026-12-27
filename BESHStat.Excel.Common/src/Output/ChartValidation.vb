@@ -40,6 +40,7 @@ Friend NotInheritable Class ChartValidation
 
         Dim categories = ValidateAxis(chart.XAxis, chart.Kind = ChartKind.Categorical, "chart.xAxis", cancellation)
         ValidateAxis(chart.YAxis, False, "chart.yAxis", cancellation)
+        ChartSnapshot.Require(chart.YAxis.Scale <> ChartScale.GroupPositions, "chart.invalid-axis", "chart.yAxis")
         Dim ids As New HashSet(Of String)(StringComparer.Ordinal)
         Dim lower As New Dictionary(Of String, ChartSeries)(StringComparer.Ordinal)
         Dim upper As New Dictionary(Of String, ChartSeries)(StringComparer.Ordinal)
@@ -74,6 +75,7 @@ Friend NotInheritable Class ChartValidation
         ChartSnapshot.Require(legend.IsSubsetOf(ids), "chart.invalid-binding", "chart.legend")
         CheckBounds(lower, upper, cancellation)
         CheckControlBounds(chart.Series, cancellation)
+        CheckHistogramGrid(chart.Series, cancellation)
     End Sub
 
     Private Shared Function CheckLabels(labels As IEnumerable(Of ChartLabel), location As String,
@@ -99,7 +101,13 @@ Friend NotInheritable Class ChartValidation
                 Not axis.Maximum.HasValue AndAlso Not axis.MajorUnit.HasValue, "chart.invalid-axis", location)
             Return CheckLabels(axis.Categories, location, cancellation)
         End If
-        ChartSnapshot.Require(axis.Categories.Count = 0 AndAlso
+        If axis.Scale = ChartScale.GroupPositions Then
+            ChartSnapshot.Require(axis.Categories.Count > 0 AndAlso axis.Minimum.GetValueOrDefault() = 0.5 AndAlso
+                axis.Maximum.GetValueOrDefault() = axis.Categories.Count + 0.5 AndAlso Not axis.MajorUnit.HasValue,
+                "chart.invalid-axis", location)
+            CheckLabels(axis.Categories, location, cancellation)
+        End If
+        ChartSnapshot.Require((axis.Scale = ChartScale.GroupPositions OrElse axis.Categories.Count = 0) AndAlso
             (Not axis.Minimum.HasValue OrElse Not axis.Maximum.HasValue OrElse axis.Minimum.Value < axis.Maximum.Value) AndAlso
             (Not axis.MajorUnit.HasValue OrElse (Finite(axis.MajorUnit.Value) AndAlso axis.MajorUnit.Value > 0)),
             "chart.invalid-axis", location)
@@ -163,6 +171,62 @@ Friend NotInheritable Class ChartValidation
                      (Not SamePosition(previousPoint, point) OrElse previousPoint.Y.Value <> point.Y.Value))
             End If
             previousPoint = point
+        Next
+        Select Case series.Connection
+            Case ChartConnection.FilledPolygon
+                ChartSnapshot.Require(categories Is Nothing AndAlso series.Marker = ChartMarker.NoMarker AndAlso
+                    series.Points.Count >= 4 AndAlso series.Points.All(Function(p) p.Y.HasValue AndAlso Not p.Lower.HasValue AndAlso Not p.Upper.HasValue) AndAlso
+                    SamePosition(series.Points(0), previousPoint) AndAlso series.Points(0).Y.Value = previousPoint.Y.Value,
+                    "chart.invalid-polygon", series.Id)
+            Case ChartConnection.HistogramBins
+                ChartSnapshot.Require(chart.XAxis.Scale = ChartScale.Linear AndAlso chart.YAxis.Scale = ChartScale.Linear AndAlso
+                    series.Marker = ChartMarker.NoMarker AndAlso series.Points.Count Mod 2 = 0 AndAlso
+                    chart.YAxis.Minimum.GetValueOrDefault() <= 0 AndAlso chart.YAxis.Maximum.GetValueOrDefault() >= 0,
+                    "chart.invalid-bins", series.Id)
+                For i = 0 To series.Points.Count - 1 Step 2
+                    Dim a = series.Points(i), b = series.Points(i + 1)
+                    ChartSnapshot.Require(a.X.Value < b.X.Value AndAlso a.Y.HasValue AndAlso b.Y.HasValue AndAlso a.Y.Value = b.Y.Value AndAlso
+                        Not a.Upper.HasValue AndAlso Not b.Upper.HasValue AndAlso
+                        (If(series.Role = ChartSeriesRole.StackedHistogram,
+                            a.Lower.HasValue AndAlso b.Lower.HasValue AndAlso a.Lower.Value = b.Lower.Value AndAlso a.Lower.Value <= a.Y.Value,
+                            Not a.Lower.HasValue AndAlso Not b.Lower.HasValue)) AndAlso
+                        (i = 0 OrElse series.Points(i - 1).X.Value = a.X.Value), "chart.invalid-bins", series.Id)
+                Next
+            Case ChartConnection.CategoryColumns
+                ChartSnapshot.Require(categories IsNot Nothing AndAlso chart.YAxis.Scale = ChartScale.Linear AndAlso
+                    series.Marker = ChartMarker.NoMarker AndAlso series.Points.Count = chart.XAxis.Categories.Count AndAlso
+                    series.Points.Select(Function(p) p.CategoryKey).SequenceEqual(chart.XAxis.Categories.Select(Function(c) c.Key)) AndAlso
+                    series.Points.All(Function(p) p.Y.HasValue AndAlso p.Y.Value >= 0 AndAlso Not p.Lower.HasValue AndAlso Not p.Upper.HasValue) AndAlso
+                    chart.YAxis.Minimum.GetValueOrDefault() = 0, "chart.invalid-bins", series.Id)
+                drawable = True
+        End Select
+    End Sub
+
+    Private Shared Sub CheckHistogramGrid(series As IReadOnlyList(Of ChartSeries), cancellation As CancellationToken)
+        Dim bins = series.Where(Function(item) item.Connection = ChartConnection.HistogramBins).ToArray()
+        If bins.Length = 0 Then Return
+        Dim first = bins(0)
+        Dim mirrored = first.Role = ChartSeriesRole.MirroredHistogram OrElse first.Role = ChartSeriesRole.HorizontalHistogram
+        ChartSnapshot.Require(Not mirrored OrElse bins.Length = 2, "chart.invalid-bins", first.Id)
+        For i = 0 To bins.Length - 1
+            Dim item = bins(i)
+            ChartSnapshot.Require(item.Role = first.Role AndAlso item.Points.Count = first.Points.Count,
+                "chart.invalid-bins", item.Id)
+            For j = 0 To item.Points.Count - 1
+                cancellation.ThrowIfCancellationRequested()
+                Dim point = item.Points(j)
+                ChartSnapshot.Require(point.X.Value = first.Points(j).X.Value, "chart.invalid-bins", item.Id)
+                If first.Role = ChartSeriesRole.StackedHistogram Then
+                    Dim baseline = If(i = 0, 0.0R, bins(i - 1).Points(j).Y.Value)
+                    ChartSnapshot.Require(point.Lower.Value = baseline, "chart.invalid-bins", item.Id)
+                ElseIf mirrored Then
+                    Dim negative = If(first.Role = ChartSeriesRole.HorizontalHistogram, i = 0, i = 1)
+                    ChartSnapshot.Require(If(negative, point.Y.Value <= 0, point.Y.Value >= 0),
+                        "chart.invalid-bins", item.Id)
+                Else
+                    ChartSnapshot.Require(point.Y.Value >= 0, "chart.invalid-bins", item.Id)
+                End If
+            Next
         Next
     End Sub
 

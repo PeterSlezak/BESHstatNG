@@ -36,7 +36,21 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim omnibus = AppendBlockedOmnibusEnums(AppendPairedRankEnums(AppendAdvancedSizingEnums(AppendKappaLinEnums(AppendDemingBlandAltmanEnums(AppendSampleSizeEnums(agreement))))))
         Dim nb2 = AppendNegativeBinomial2Enum(AppendGaussianIdentityEnum(AppendCategoricalLogitEnums(AppendGeeEnum(AppendPoissonLogEnum(AppendLinearModelEnum(omnibus))))))
         Dim mmrm = AppendMmrmEnum(AppendCoxEnum(AppendSurvivalEnums(AppendZipEnum(AppendGammaGlmEnum(AppendBinomialGlmEnum(nb2))))))
-        Return AppendCompetingRiskEnums(AppendLmmEnum(mmrm))
+        Return AppendDistributionEnums(AppendCompetingRiskEnums(AppendLmmEnum(mmrm)))
+    End Function
+    Friend Shared Function AppendDistributionEnums(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "3950b956f6fb661a8b5d0ca66448a36f5587fee983a0107d85ddf0c41aedacd2",
+                "Retain the exact integrated competing-risk predecessor")
+        Const former As String = "        FineGray = 53" & vbLf
+        Const boundary As String = former & "    End Enum" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim position = prior.IndexOf(boundary, StringComparison.Ordinal)
+        Require(position >= 0 AndAlso position = prior.LastIndexOf(boundary, StringComparison.Ordinal), "Exact spreadsheet analysis enum boundary")
+        Const additions As String = "        Histogram = 54" & vbLf & "        CategoricalHistogram = 55" & vbLf &
+            "        BoxAndWhiskers = 56" & vbLf & "        ViolinPlot = 57" & vbLf
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(position + former.Length, additions))
+        Require(Hash(successor) = "f7adb47cd71fc4fd331bddb7222081f9f4b916c58cd4e3fb57a56d4c214747dc", "Exact distribution enum-only successor")
+        Return successor
     End Function
     Friend Shared Function AppendCompetingRiskEnums(predecessor As Byte()) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "e99eb5b60ab4182c0136962980c8aa1a7234cc8b66f77db8cd089a8bbdf8d797",

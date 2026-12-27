@@ -5,6 +5,16 @@
 
 ---
 
+## Excel for the web
+
+The measurement axis keeps the exact source header, even when the pane changes language. The frequency axis follows the pane language.
+
+Select **Analyse → Graphics → Histogram**. Choose a numeric range, check the header and grouping options, then select **Run analysis**. The report includes bin midpoints and frequencies for each group. Pretty bin boundaries, the inner Tukey box and descriptive statistics start on. The normal curve starts off.
+
+A histogram with equal-width intervals and no overlays can use an editable Excel column chart. Its source cells contain the prepared labels and counts. Excel uses those counts directly. The preview uses exact interval coordinates. A histogram with unequal-width intervals or an overlay uses the same prepared geometry in the preview and in a static worksheet image when allowed. To write only the tables, leave **Allow static worksheet images if an editable chart is unavailable** cleared.
+
+With **Pretty bin boundaries** cleared, the method uses the stored raw intervals. Each interval includes its lower edge and excludes its upper edge, except that the final interval includes the final edge. The displayed midpoint is a label. Counts and optional overlays use the underlying geometry.
+
 ## Overview
 
 The **Histogram** dialog creates one histogram chart for each selected variable or group. The chart can optionally include:

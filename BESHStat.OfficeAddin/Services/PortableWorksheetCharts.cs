@@ -2,7 +2,10 @@ using BESHStatNG.Excel.Common;
 
 namespace BESHStat.OfficeAddin.Services;
 
-public sealed record OfficeChartProbe(string Code, string Platform, bool Native, bool Image, bool LegendEntries);
+public sealed record OfficeChartProbe(string Code, string Platform, bool Native, bool Image, bool LegendEntries)
+{
+    public bool Columns { get; init; }
+}
 
 public interface IOfficeChartHost
 {
@@ -13,6 +16,8 @@ public interface IOfficeChartHost
 internal static class PortableWorksheetCharts
 {
     internal const string NativeId = "office.xy";
+    internal const string ColumnsId = "office.columns";
+    internal static bool IsNative(string? renderer) => renderer is NativeId or ColumnsId;
     internal const string ImageId = "office.png";
     internal const string PreviewId = "office.svg";
     private const int MaximumNativePoints = 5000;
@@ -29,13 +34,13 @@ internal static class PortableWorksheetCharts
         ["#1e5d91", "#a33536", "#29734f", "#68469c", "#93591a", "#007178", "#af3476", "#525862"];
 
     internal static bool Supports(OutputPlotArtifact plot) => plot.ReferenceKey == "passing-bablok-fit" ||
-        plot.Data?.Kind == "kaplan-meier";
+        plot.Data?.Kind is "kaplan-meier" or "prepared-distribution" or "box" or "paired-differences";
 
     // This metadata was produced by the typed Passing–Bablok adapter. Windows displays coordinates
     // and the data series names. The row text explains where an observation came from.
     internal static bool IsRowProvenance(ChartDescription chart, ChartSeries series, ChartPoint point) =>
         chart.ReferenceKey == "passing-bablok-fit" && series.Role == ChartSeriesRole.Observation &&
-        point.ObservationKey is not null;
+        point.ObservationKey is not null || chart.XAxis?.Scale == ChartScale.GroupPositions && point.ObservationKey is not null;
 
     internal static string Color(ChartSeries series, IReadOnlyList<string> keys)
     {
@@ -50,9 +55,69 @@ internal static class PortableWorksheetCharts
     internal static string AxisTitle(ChartAxis axis) => axis.Units.Length == 0 ? axis.Title :
         axis.Title.Contains($"({axis.Units})", StringComparison.Ordinal) ? axis.Title : $"{axis.Title} ({axis.Units})";
 
-    private static ChartDescription Localize(ChartDescription chart, OfficeStrings? strings)
+    internal static bool IsViolinCapacity(OutputPlotArtifact plot) => plot.ReferenceKey == "violin-plot" &&
+        plot.Data is null && plot.Description == DistributionPlotApplication.ViolinCapacityCode;
+
+    private static string? DistributionTitleKey(OutputPlotArtifact plot, ChartDescription? chart) => plot.ReferenceKey switch
     {
-        if (strings is null || chart.XAxis is not { Units.Length: > 0 } x || chart.YAxis is not { } y) return chart;
+        "category-frequencies" => "DistributionCategoryTitle",
+        "mann-whitney-comparative-histogram" => "DistributionComparativeTitle",
+        "categorical-histogram" => chart?.Series.Any(IsComparative) == true
+            ? "DistributionComparativeTitle" : "DistributionCategoricalTitle",
+        "violin-plot" => "DistributionViolinTitle",
+        "grouped-box" => plot.Data?.Kind == "prepared-distribution" ? "DistributionBoxTitle" : "DistributionBoxPlotTitle",
+        "blocked-box" => "DistributionTreatmentBoxTitle",
+        "paired-differences" => "DistributionPairedBoxTitle",
+        _ => null
+    };
+
+    private static bool IsComparative(ChartSeries series) =>
+        series.Role is ChartSeriesRole.MirroredHistogram or ChartSeriesRole.HorizontalHistogram;
+
+    internal static string PreviewCaption(OutputPlotArtifact plot, BlockedPlotPreview? preview, OfficeStrings strings) =>
+        preview?.Caption ?? (DistributionTitleKey(plot, null) is { } key ? strings[key] : plot.Caption);
+
+    private static ChartDescription Localize(OutputPlotArtifact plot, ChartDescription chart, OfficeStrings? strings)
+    {
+        if (strings is null || chart.Availability != ChartAvailability.Available) return chart;
+        var titleKey = DistributionTitleKey(plot, chart);
+        var ordinary = plot.ReferenceKey == "histogram";
+        if (ordinary || titleKey is not null)
+        {
+            // Generated axes are selected by family and series role. The ordinary histogram's X title
+            // and series name are worksheet data, even when they spell a resource value.
+            var distribution = plot.ReferenceKey;
+            var grouped = chart.XAxis.Scale == ChartScale.GroupPositions;
+            var comparative = chart.Series.Any(IsComparative);
+            var xTitle = ordinary ? chart.XAxis.Title : strings[grouped ? "DistributionGroup"
+                : distribution == "category-frequencies" ? "DistributionCategory" : "DistributionMeasurement"];
+            var yKey = grouped ? (distribution == "paired-differences" ? "DistributionDifference" : "DistributionMeasurement")
+                : comparative ? "DistributionPercent"
+                : chart.Series.Any(s => s.Role == ChartSeriesRole.StackedHistogram) ||
+                    distribution == "categorical-histogram" && chart.YAxis.Title == "Density"
+                    ? "DistributionDensity" : "DistributionFrequency";
+            var title = ordinary ? strings.Format("DistributionHistogramTitle", chart.XAxis.Title) : strings[titleKey!];
+            var description = ordinary ? strings.Format("DistributionHistogramDescription", chart.XAxis.Title)
+                : strings[distribution switch
+                {
+                    "category-frequencies" => "DistributionCategoryDescription",
+                    "violin-plot" => "DistributionViolinDescription",
+                    "paired-differences" => "DistributionPairedBoxDescription",
+                    _ when grouped => "DistributionBoxDescription",
+                    _ when comparative => "DistributionComparativeDescription",
+                    _ when chart.Series.Any(s => s.Role == ChartSeriesRole.StackedHistogram) => "DistributionStackedDescription",
+                    _ => "DistributionCategoricalDescription"
+                }];
+            ChartAxis Axis(ChartAxis axis, string label) => new(axis.Scale, label, axis.Units, axis.Minimum, axis.Maximum,
+                axis.MajorUnit, axis.Order, axis.Categories);
+            var series = distribution == "category-frequencies" ? chart.Series.Select(s =>
+                new ChartSeries(s.Id, strings["DistributionFrequency"], s.Role, s.Connection, s.Marker, s.Points,
+                    s.GroupKey, s.GroupLabel, s.Color, s.Dashed, s.Emphasis, s.ColorKey)).ToArray() : chart.Series;
+            return new(chart.Id, chart.ArtifactId, chart.ReferenceKey, title, title, chart.Purpose, description,
+                chart.Kind, chart.Availability, Axis(chart.XAxis, xTitle), Axis(chart.YAxis, strings[yKey]), series,
+                chart.DisplayTitle, chart.ShowLegend, chart.Legend, chart.Diagnostic, chart.Warnings, chart.Annotations, chart.Dependencies);
+        }
+        if (chart.XAxis is not { Units.Length: > 0 } x || chart.YAxis is not { } y) return chart;
         var unitKey = "SurvivalUnit_" + x.Units;
         var units = strings[unitKey] == unitKey ? x.Units : strings[unitKey];
         return new(chart.Id, chart.ArtifactId, chart.ReferenceKey, chart.Title, chart.Caption, chart.Purpose, chart.Description,
@@ -68,10 +133,11 @@ internal static class PortableWorksheetCharts
     {
         try
         {
-            var chart = Localize(ChartDocumentProjection.Capture("preview", [plot]).Charts[0], strings);
+            var chart = Localize(plot, ChartDocumentProjection.Capture("preview", [plot]).Charts[0], strings);
             var report = new ChartCapabilityReport("preview", true,
                 [new(PreviewId, ChartRendererKind.Vector, [ChartUse.Preview], SvgFeatures,
-                    maximumPoints: PortableChartSvg.MaximumPoints, maximumSeries: MaximumNativeSeries, maximumCategories: 24)]);
+                    maximumPoints: PortableChartSvg.PointLimit(chart), maximumSeries: PortableChartSvg.MaximumSeries(chart),
+                    maximumCategories: PortableChartSvg.CategoryLimit(chart))]);
             return ChartRendererSelector.SelectRenderer(chart, report, new("preview", ChartUse.Preview)).Renderer is not null
                 ? PortableChartSvg.Render(chart) : null;
         }
@@ -156,7 +222,7 @@ internal static class PortableWorksheetCharts
                     outcome = outcome with { MessageKey = "PortableChartCapacity", Diagnostic = "chart.capacity" };
                 else
                 {
-                    if (candidate.Renderer == NativeId) available -= candidate.Preview.Scatter!.HelperPositions!.Value;
+                    if (IsNative(candidate.Renderer)) available -= candidate.Preview.Scatter!.HelperPositions!.Value;
                     candidates.Add(candidate);
                 }
             }
@@ -191,7 +257,7 @@ internal static class PortableWorksheetCharts
 
         (Candidate?, ChartOutcome) PlanArtifact(OutputPlotArtifact artifact, PlannedChartSelection projection, string? excluded)
         {
-            var chart = Localize(projection.Chart, strings);
+            var chart = Localize(artifact, projection.Chart, strings);
             var caption = Caption(chart) is { Length: > 0 } text ? text : artifact.Purpose;
             (Candidate?, ChartOutcome) Omit(string key, string reason) =>
                 (null, new(artifact.Id, caption, key, reason));
@@ -203,6 +269,9 @@ internal static class PortableWorksheetCharts
                 return Omit("PortableChartImageDisabled", excluded);
             if (projection.Decision.Code == "chart.dependency-omitted")
                 return Omit("PortableChartExtractOmitted", projection.Decision.Code);
+
+            if (IsViolinCapacity(artifact))
+                return Omit("distribution.violin-capacity", DistributionPlotApplication.ViolinCapacityCode);
 
             if (!Supports(artifact))
             {
@@ -224,7 +293,8 @@ internal static class PortableWorksheetCharts
             }
 
             var native = probe?.Native == true && excluded != "output.chart-backing-unavailable"
-                ? Compose(chart, probe.LegendEntries) : null;
+                ? (probe.Columns ? ComposeColumns(chart) : null) ?? Compose(chart, probe.LegendEntries) : null;
+            var nativeId = native?.Columns is null ? NativeId : ColumnsId;
             var overBudget = excluded == "output.chart-helper-budget" ||
                 native is not null && available.HasValue && native.HelperPositions > available.Value;
             var svg = probe?.Image == true && (allowImage || native is null || overBudget) &&
@@ -234,11 +304,19 @@ internal static class PortableWorksheetCharts
             {
                 // Confidence limits are separate XY runs. Row provenance is linked metadata.
                 var features = NativeFeatures.Concat([nameof(ChartFeature.Intervals), nameof(ChartFeature.PointLabels)]);
-                routes.Add(new(NativeId, ChartRendererKind.EditableNative, [ChartUse.Worksheet], features, Destinations,
-                    maximumPoints: MaximumNativePoints, maximumSeries: MaximumNativeSeries));
+                if (nativeId == ColumnsId)
+                    features = features.Concat([nameof(ChartFeature.Categories), nameof(ChartFeature.HistogramBins),
+                        nameof(ChartFeature.CategoryColumns)]);
+                routes.Add(new(nativeId, ChartRendererKind.EditableNative, [ChartUse.Worksheet], features, Destinations,
+                    maximumPoints: MaximumNativePoints, maximumSeries: MaximumNativeSeries,
+                    maximumCategories: MaximumNativePoints));
             }
             if (svg is not null)
-                routes.Add(new(ImageId, ChartRendererKind.Image, [ChartUse.Worksheet], SvgFeatures, Destinations));
+                routes.Add(new(ImageId, ChartRendererKind.Image, [ChartUse.Worksheet], SvgFeatures, Destinations,
+                    maximumPoints: PortableChartSvg.PointLimit(chart), maximumSeries: PortableChartSvg.MaximumSeries(chart),
+                    maximumCategories: PortableChartSvg.CategoryLimit(chart)));
+            else if (artifact.ReferenceKey == "violin-plot" && chart.Availability == ChartAvailability.Available && probe?.Image == true)
+                return Omit("distribution.violin-capacity", "chart.violin-svg-limit");
 
             // Prepare already validated artifact order, workbook target, complete chart data and
             // dependencies. Keep the same Common selector for each concrete Office adapter.
@@ -253,14 +331,18 @@ internal static class PortableWorksheetCharts
                 var reason = selected.Assessments.SelectMany(assessment => assessment.Reasons).FirstOrDefault() ?? selected.Code;
                 if (overBudget) return Omit("PortableChartBudget", "chart.helper-budget");
                 if (excluded == "output.chart-backing-unavailable") return Omit("PortableChartBacking", excluded);
+                if (reason == "chart.fallback-disabled" && chart.Series.Any(s => s.Connection == ChartConnection.FilledPolygon))
+                    return Omit("DistributionImageNeededForFill", reason);
+                if (reason == "chart.fallback-disabled" && chart.Series.Any(s => s.Connection == ChartConnection.HistogramBins) && probe?.Columns == true)
+                    return Omit("DistributionImageNeededForBins", reason);
                 return Omit(reason == "chart.fallback-disabled" ? "PortableChartImageDisabled" : "PortableChartUnavailable", reason);
             }
 
-            var previewForRoute = route == NativeId
+            var previewForRoute = IsNative(route)
                 ? new BlockedPlotPreview(artifact.Id, caption, Description(chart), "", 780, 440) { Scatter = native }
                 : svg!;
             return (new(previewForRoute, route), new(artifact.Id, caption,
-                route == NativeId ? "PortableChartEditable" : "PortableChartImage", selected.Code));
+                IsNative(route) ? "PortableChartEditable" : "PortableChartImage", selected.Code));
         }
     }
 
@@ -293,9 +375,88 @@ internal static class PortableWorksheetCharts
         if (run.Count > 0) yield return run;
     }
 
+    internal static NativeWorksheetScatter? ComposeColumns(ChartDescription chart)
+    {
+        if (chart.Availability != ChartAvailability.Available || chart.Series.Count is 0 or > MaximumNativeSeries ||
+            chart.Annotations.Count != 0 || chart.YAxis.Scale != ChartScale.Linear ||
+            chart.XAxis.Order != ChartAxisOrder.Forward || chart.YAxis.Order != ChartAxisOrder.Forward ||
+            Caption(chart).Length is 0 or > 256 || chart.DisplayTitle && !SafeName(Caption(chart), 256) ||
+            !SafeName(AxisTitle(chart.XAxis), 256) || !SafeName(AxisTitle(chart.YAxis), 256) ||
+            Description(chart).Length is 0 or > 2048 ||
+            chart.Series.Sum(series => series.Points.Count) > MaximumNativePoints)
+            return null;
+
+        var category = chart.XAxis.Scale == ChartScale.Categories;
+        var mode = chart.Series[0].Role;
+        var mirrored = mode is ChartSeriesRole.MirroredHistogram or ChartSeriesRole.HorizontalHistogram;
+        var stacked = mode == ChartSeriesRole.StackedHistogram;
+        var style = mode == ChartSeriesRole.HorizontalHistogram ? "BarClustered" : stacked ? "ColumnStacked" : "ColumnClustered";
+        var first = chart.Series[0].Points;
+        string[] labels;
+        if (category)
+        {
+            if (chart.Series.Any(series => series.Connection != ChartConnection.CategoryColumns)) return null;
+            labels = chart.XAxis.Categories.Select(c => c.Text).ToArray();
+        }
+        else
+        {
+            if (chart.Series.Any(series => series.Connection != ChartConnection.HistogramBins || series.Role != mode ||
+                series.Points.Count != first.Count || !series.Points.Select(p => p.X).SequenceEqual(first.Select(p => p.X)))) return null;
+            var lo = first[0].X!.Value;
+            var hi = first[^1].X!.Value;
+            if (chart.XAxis.Minimum != lo || chart.XAxis.Maximum != hi) return null;
+            var count = first.Count / 2;
+            var width = (hi - lo) / count;
+            if (!double.IsFinite(width) || width <= 0) return null;
+            for (int i = 0; i < count; i++)
+            {
+                var a = first[2 * i].X!.Value;
+                var b = first[2 * i + 1].X!.Value;
+                // Permit arithmetic drift only when it is small relative to a bin.
+                if (Math.Abs((b - a) / width - 1) > 1e-10 ||
+                    Math.Abs((a - lo) / width - i) > 1e-10) return null;
+            }
+            labels = Enumerable.Range(0, count).Select(i =>
+            {
+                var a = first[i * 2].X!.Value;
+                var b = first[i * 2 + 1].X!.Value;
+                return (a + (b - a) / 2).ToString("G15", System.Globalization.CultureInfo.InvariantCulture);
+            }).ToArray();
+            if (labels.Distinct(StringComparer.Ordinal).Count() != labels.Length) return null;
+        }
+        if (labels.Length is 0 or > MaximumNativePoints || labels.Any(l => l.Length is 0 or > 256 || l.Any(char.IsControl))) return null;
+
+        var colors = ColorKeys(chart);
+        var legends = chart.Legend.ToDictionary(l => l.Key, l => l.Text, StringComparer.Ordinal);
+        if (chart.ShowLegend && !chart.Legend.Select(l => l.Key).SequenceEqual(chart.Series.Select(s => s.Id))) return null;
+        var seriesList = new List<NativeWorksheetSeries>();
+        foreach (var series in chart.Series)
+        {
+            var name = legends.GetValueOrDefault(series.Id, series.Name);
+            if (!SafeName(name, 255)) return null;
+            var values = category ? series.Points.Select(p => p.Y!.Value).ToArray()
+                : Enumerable.Range(0, labels.Length).Select(i => series.Points[i * 2].Y!.Value -
+                    (series.Points[i * 2].Lower ?? 0)).ToArray();
+            if (values.Any(v => !ExcelNumber(v))) return null;
+            seriesList.Add(new(name, Enumerable.Range(1, labels.Length).Select(i => (double)i).ToArray(), values,
+                Color(series, colors), false, false, false) { Legend = chart.ShowLegend, SeriesId = series.Id, Role = series.Role });
+        }
+
+        var (min, max) = Bounds(chart.YAxis, seriesList.SelectMany(s => s.Y));
+        var positions = (labels.Length + 2) * (1 + seriesList.Count);
+        if (positions > 10000 || !ExcelNumber(min) || !ExcelNumber(max) || !double.IsFinite(max - min)) return null;
+        return new(AxisTitle(chart.XAxis), AxisTitle(chart.YAxis), .5, labels.Length + .5, min, max, seriesList)
+        {
+            Columns = new(style, labels, category ? 50 : mode == ChartSeriesRole.Unspecified ? 0 : 30,
+                mirrored || stacked ? 100 : 0, mirrored),
+            YMajor = chart.YAxis.MajorUnit, DisplayTitle = chart.DisplayTitle, ShowLegend = chart.ShowLegend, HelperPositions = positions
+        };
+    }
+
     internal static NativeWorksheetScatter? Compose(ChartDescription chart, bool legendEntries)
     {
         if (chart.Availability != ChartAvailability.Available || chart.Kind != ChartKind.XY ||
+            chart.Series.Any(s => s.Connection >= ChartConnection.FilledPolygon || s.Marker == ChartMarker.Diamond) ||
             chart.Annotations.Count != 0 || chart.XAxis.Scale != ChartScale.Linear || chart.YAxis.Scale != ChartScale.Linear ||
             chart.XAxis.Order != ChartAxisOrder.Forward || chart.YAxis.Order != ChartAxisOrder.Forward ||
             Caption(chart).Length is 0 or > 256 || chart.DisplayTitle && !SafeName(Caption(chart), 256) || !SafeName(AxisTitle(chart.XAxis), 256) || !SafeName(AxisTitle(chart.YAxis), 256) ||

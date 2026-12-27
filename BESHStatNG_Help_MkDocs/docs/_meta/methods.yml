@@ -53,6 +53,7 @@ methods:
 - key: BoxAndWhiskers
   title: Box and Whiskers
   slug: box-and-whiskers
+  analysisId: graphics.box-and-whiskers
   short: "**Includes:** Tukey boxplot (median, quartiles, whiskers), Outliers via 1.5×IQR rule.  \nVisualize distribution shape and outliers across one or more groups."
   ribbonIds:
   - btm2_2Box
@@ -81,6 +82,7 @@ methods:
 - key: CategoricalHistogram
   title: Histogram - Categorical
   slug: categorical-histogram
+  analysisId: graphics.categorical-histogram
   short: "**Includes:** Grouped density histograms, stacked density histograms, grouped frequency histograms for unequal sample sizes. Independent default-On Pretty bin boundaries; raw mode shares pooled exact edges and widths across groups and all five presentations."
   ribbonIds:
   - btm2_11CatHistogram
@@ -341,6 +343,7 @@ methods:
 - key: Histogram
   title: Histogram
   slug: histogram
+  analysisId: graphics.histogram
   short: "**Includes:** Automatic bin rules (Sturges, Doane, Scott, Freedman–Diaconis), Overlay multiple groups (optional).  \nCreate publication-friendly histograms with sensible bin-width heuristics and optional overlays. Pretty bin boundaries defaults On; Off uses raw unsnapped stored edges and authoritative widths for all four rules, overlays and box alignment."
   ribbonIds:
   - btm2_1Histogram
@@ -1059,7 +1062,8 @@ methods:
 - key: ViolinPlot
   title: Violin Plot
   slug: violin-plot
-  short: "**Includes:** Multi-group categorical violin plots, Gaussian kernel-density estimation, Silverman/Scott/manual bandwidths, bandwidth adjustment, configurable density resolution, equal-width/equal-area/sample-size scaling; independent Connect means, Connect minima and Connect maxima lines (all cleared by default, Excel for Windows)."
+  analysisId: graphics.violin-plot
+  short: "**Includes:** Multi-group categorical violin plots, Gaussian kernel-density estimation, Silverman/Scott/manual bandwidths, bandwidth adjustment, configurable density resolution (16–4,096 points per group in Excel for the web, subject to drawing capacity), equal-width/equal-area/sample-size scaling; independent Connect means, Connect minima and Connect maxima lines (all cleared by default)."
   ribbonIds:
   - btm2_12Violin
   onActions:

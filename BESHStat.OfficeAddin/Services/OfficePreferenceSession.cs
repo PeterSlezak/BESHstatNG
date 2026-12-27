@@ -16,7 +16,7 @@ public sealed class OfficePreferenceSession(IPreferenceStore store) : IDisposabl
     public PreferenceResult State { get; private set; } = PreferenceSnapshot.Normalize(null);
     public long Revision { get; private set; }
     internal long InputRevision { get; private set; }
-    internal bool ApplyingOutputLimitOnly { get; private set; }
+    internal bool ApplyingPresentationOnly { get; private set; }
     public bool Initialized { get; private set; }
     public bool Applying { get; private set; }
     public bool CanApply => !disposed && !Applying && participants.All(p => p.Ready());
@@ -64,12 +64,12 @@ public sealed class OfficePreferenceSession(IPreferenceStore store) : IDisposabl
         try {
             var candidateLanguage = forceEnglish ?? ForceEnglish;
             var candidatePolicy = unexpectedCells ?? UnexpectedCells;
-            ApplyingOutputLimitOnly = candidate.WorksheetOutputCells != Effective.WorksheetOutputCells &&
+            ApplyingPresentationOnly = (candidate.WorksheetOutputCells != Effective.WorksheetOutputCells || candidateLanguage != ForceEnglish) &&
                 candidate.WorksheetInputCells == Effective.WorksheetInputCells &&
                 candidate.DefaultAlpha == Effective.DefaultAlpha && candidate.DefaultRandomSeed == Effective.DefaultRandomSeed &&
                 candidate.TraceEnabled == Effective.TraceEnabled && candidate.DecimalPlaces == Effective.DecimalPlaces &&
                 candidate.SmallValueDisplay == Effective.SmallValueDisplay && candidate.UseUpperBound == Effective.UseUpperBound &&
-                candidateLanguage == ForceEnglish && candidatePolicy == UnexpectedCells;
+                candidatePolicy == UnexpectedCells;
             // Retire BEFORE touching storage. A failed retirement must not leak a failed Save on reload.
             try { foreach (var owner in participants.ToArray()) await owner.Retire(); }
             catch { State = new(Effective, PreferenceStatus.Failed, PreferencePersistence.Unavailable); return false; }
@@ -90,9 +90,9 @@ public sealed class OfficePreferenceSession(IPreferenceStore store) : IDisposabl
             UnexpectedCells = candidatePolicy;
             State = saved;
             Revision++;
-            if (!ApplyingOutputLimitOnly) InputRevision++;
+            if (!ApplyingPresentationOnly) InputRevision++;
             return true;
-        } finally { Applying = false; ApplyingOutputLimitOnly = false; gate.Release(); Notify(); }
+        } finally { Applying = false; ApplyingPresentationOnly = false; gate.Release(); Notify(); }
     }
     private void Notify()
     {

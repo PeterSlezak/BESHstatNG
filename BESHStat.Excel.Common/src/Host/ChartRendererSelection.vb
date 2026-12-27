@@ -38,6 +38,11 @@ Public Enum ChartFeature
     Legend
     Annotations
     AccessibleDescription
+    FilledPolygon = 100
+    HistogramBins = 101
+    CategoryColumns = 102
+    GroupPositions = 103
+    DiamondMarker = 104
 End Enum
 
 Public NotInheritable Class ChartRendererCapability
@@ -242,6 +247,11 @@ Public NotInheritable Class ChartRendererSelector
         For Each series In chart.Series
             If series.Marker <> ChartMarker.NoMarker Then result.Add(ChartFeature.Markers)
             If series.Marker = ChartMarker.Plus Then result.Add(ChartFeature.PlusMarker)
+            If chart.XAxis.Scale = ChartScale.GroupPositions Then result.Add(ChartFeature.GroupPositions)
+            If series.Connection = ChartConnection.FilledPolygon Then result.Add(ChartFeature.FilledPolygon)
+            If series.Connection = ChartConnection.HistogramBins Then result.Add(ChartFeature.HistogramBins)
+            If series.Connection = ChartConnection.CategoryColumns Then result.Add(ChartFeature.CategoryColumns)
+            If series.Marker = ChartMarker.Diamond Then result.Add(ChartFeature.DiamondMarker)
             If series.Connection = ChartConnection.Straight Then result.Add(ChartFeature.StraightLine)
             If series.Connection = ChartConnection.RightContinuousStep Then result.Add(ChartFeature.RightContinuousStep)
             If series.Dashed Then result.Add(ChartFeature.Dashes)

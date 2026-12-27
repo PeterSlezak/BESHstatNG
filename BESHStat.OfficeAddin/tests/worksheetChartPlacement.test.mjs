@@ -570,3 +570,82 @@ test("NC2 remeasures and reinspects when a later local chart collision excludes 
     assert.equal(x.cells.get("existing:" + later.startRow + ":" + later.startColumn).value, "kept cell");
     await x.writer.dispose();
 });
+
+async function portableColumns({ destination = 0, allowance = 15 } = {}) {
+    const x = await setup({ destination, native: true, startRow: 9, startColumn: 7 });
+    x.plots.splice(1);
+    x.intent.guards.splice(1);
+    x.intent.regions.splice(2);
+    x.state.columnCharts = true;
+    x.state.expectChartSeed = true;
+    const plot = x.plots[0];
+    const name = "Mária's ž";
+    x.sheets.get("existing").name = name;
+    if (!destination) x.plan.target.worksheetName = x.intent.worksheetName = name;
+    const chartProbe = await x.writer.probeCharts(x.pin.sourceToken, destination, "existing");
+    assert.equal(chartProbe.columns, true);
+    const series = [
+        { name: "Prvá", x: [1, 2, 3], y: [50, 0, 50], color: "#1E5D91" },
+        { name: "Druhá", x: [1, 2, 3], y: [-25, -25, -50], color: "#A33536" }
+    ].map(s => ({ ...s, markers: false, connect: false, dashed: false, legend: true }));
+    Object.assign(plot, { artifactScoped: true, renderer: "office.columns", chartProbe, svg: "",
+        allowStaticImage: false, helperAllowance: allowance, scatter: { xTitle: "Measurement", yTitle: "Percent",
+            xMinimum: .5, xMaximum: 3.5, yMinimum: -50, yMaximum: 50, yMajor: 10,
+            displayTitle: true, showLegend: true, helperPositions: 15, series,
+            columns: { type: "ColumnClustered", labels: ["=Ž", "1", "1"], gapWidth: 30, overlap: 100, mirror: true } } });
+    return x;
+}
+
+for (const destination of [0, 1]) test("prepared column links and literal categories survive first publication on destination " + destination, async () => {
+    const x = await portableColumns({ destination });
+    const inspected = await x.inspect();
+    assert.equal(inspected.code, "workbook.ok");
+    assert.equal(inspected.chartRoutes.scatter, "office.columns");
+    assert.equal(x.state.mutations, 0);
+    const result = await x.writer.execute(x.plan, x.intent, null);
+    assert.deepEqual(result.confirmedWrittenIds, ["table", "scatter"]);
+    const chart = x.charts[0];
+    assert.equal(chart.chartType, "ColumnClustered");
+    assert.deepEqual(chart.series.items.map(s => s.name), ["Prvá", "Druhá"]);
+    assert.equal(chart.series.items[0].xRange.address, chart.series.items[1].xRange.address);
+    assert.equal(chart.axes.categoryAxis.source, chart.series.items[0].xRange.address);
+    assert.match(chart.axes.categoryAxis.source, destination ? /^'Results'!/ : /^'Mária''s ž'!/);
+    assert.equal(chart.axes.valueAxis.positionAt, 0);
+    assert.equal(chart.axes.valueAxis.numberFormat, "0.##;0.##;0");
+    assert.deepEqual(chart.series.items.map(s => [s.gapWidth, s.overlap]), [[30, 100], [30, 100]]);
+    const { startRow, startColumn, endRow, endColumn } = inspected.chartDataBounds[0];
+    assert.equal((endRow - startRow + 1) * (endColumn - startColumn + 1), 15);
+    const label = x.cells.get(chart.sheetId + ":" + (startRow + 1) + ":" + startColumn);
+    assert.equal(label.value, "=Ž");
+    assert.equal(label.hasFormula, false);
+    assert.deepEqual(x.renderCalls, []);
+    const link = chart.series.items[0].xRange.address;
+    chart.left += 35;
+    chart.width += 150;
+    assert.equal(chart.series.items[0].xRange.address, link);
+    assert.equal((await x.writer.execute(x.plan, x.intent, null)).code, "output.consent-stale");
+    await x.writer.dispose();
+});
+
+for (const allowance of [0, 14]) test("prepared column budget rejects " + allowance + " before writing", async () => {
+    const x = await portableColumns({ allowance });
+    const inspected = await x.inspect();
+    assert.equal(inspected.code, "output.chart-helper-budget");
+    assert.equal(inspected.chartArtifactId, "scatter");
+    assert.equal(x.state.mutations, 0);
+    assert.deepEqual(x.renderCalls, []);
+    await x.writer.dispose();
+});
+
+test("prepared category link readback failure preserves an uncertain chart and its helpers", async () => {
+    const x = await portableColumns();
+    assert.equal((await x.inspect()).code, "workbook.ok");
+    x.state.chartReadbackMismatch = true;
+    const result = await x.writer.execute(x.plan, x.intent, null);
+    assert.equal(result.code, "output.mutation-uncertain");
+    assert.deepEqual(result.confirmedWrittenIds, ["table"]);
+    assert.equal(x.charts.length, 1);
+    assert.equal(x.cells.get("existing:" + x.charts[0].series.items[0].xRange.rowIndex + ":7")?.value, "Measurement");
+    assert.deepEqual(x.renderCalls, []);
+    await x.writer.dispose();
+});

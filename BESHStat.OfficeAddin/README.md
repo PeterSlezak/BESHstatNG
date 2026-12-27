@@ -4,7 +4,7 @@ This is the **development task pane** for Excel, built with .NET 10, Blazor WebA
 
 ## What runs in the pane
 
-The catalog has **53 analysis IDs** and **106 typed Run registrations**. A registration describes an input route. Several routes can invoke the same analysis.
+The catalog has **57 analysis IDs** and **114 typed Run registrations**. A registration describes an input route. Several routes can invoke the same analysis.
 
 | Area | IDs | Methods |
 |---|---:|---|
@@ -12,6 +12,7 @@ The catalog has **53 analysis IDs** and **106 typed Run registrations**. A regis
 | Parametric tests and ANOVA | 4 | Independent and paired t-tests, one-way and repeated-measures ANOVA |
 | Nonparametric procedures | 9 | Cochran Q, Friedman, Kendall, Kruskal–Wallis, Mann–Whitney, Skillings–Mack, Spearman, Theil–Sen and Wilcoxon signed-rank |
 | Categorical data | 4 | Proportions, 2×2, R×C and Mantel–Haenszel tables |
+| Graphics | 4 | Histogram, categorical histogram, box and whiskers, and violin plot |
 | Agreement | 6 | Bland–Altman, Deming, ICC, kappa, Lin concordance and Passing–Bablok |
 | Regression and mixed models | 12 | Linear, Gaussian identity, Poisson, binomial, Gamma, NB2, zero-inflated Poisson, multinomial and ordinal logit, GEE, LMM and MMRM |
 | Sample size | 8 | Paired and unpaired t-tests, single and independent proportions, log-rank, Cox, ICC and Bland–Altman |
@@ -47,6 +48,13 @@ The [HTTPS profile](Properties/launchSettings.json) serves `https://localhost:71
 
 ## Portable worksheet charts
 
+Distribution charts use the same Common selection and worksheet inspection.
+The pane previews prepared intervals, group boxes and closed violin profiles as SVG.
+Equal-width numeric bins and discrete labels can use range-linked native columns or bars.
+The native writer checks the category and value range formulas and their returned cells.
+The static route rasterizes the same SVG locally after the user permits image insertion.
+A chart limit, capability check or helper budget can leave its result tables available.
+
 Passing–Bablok and Kaplan–Meier use Common's renderer decision and write
 editable XY charts when the Office APIs and destination can represent them.
 Excel links each series to helper cells written on the destination sheet.
@@ -63,3 +71,5 @@ The task pane uses SVG for preview. With permission, the writer can turn
 that SVG into a static PNG and place it on the worksheet. Current route
 eligibility, placement and worksheet facts must still match at publication.
 See the [portable chart documentation](../docs/architecture/portable-chart-document.md).
+
+Discrete label histograms require an explicit header setting. Violin plots accept 16–4,096 grid points per group and render all the prepared points within the aggregate drawing limit. An image consent change preserves the retained result. The preview and worksheet chart keep literal headers and labels when the pane language changes.

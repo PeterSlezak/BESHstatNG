@@ -388,7 +388,23 @@ Imports System.Threading
                     Function(detail) WrapSampleSize(SpreadsheetAnalysisKind.SampleSizeBlandAltman, detail)),
                 New TypedAnalysisHandler(Of SampleSizeScalarRequest, SampleSizeAnalysisOptions, SampleSizePreparedResult)(
                     AnalysisIds.SampleSizeBlandAltman, Function(input, options, cancellation) SampleSizeApplicationService.Run(input, SampleSizeFamily.BlandAltman, cancellation),
-                    Function(detail) WrapSampleSize(SpreadsheetAnalysisKind.SampleSizeBlandAltman, detail))
+                    Function(detail) WrapSampleSize(SpreadsheetAnalysisKind.SampleSizeBlandAltman, detail)),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, DistributionPlotOptions, DistributionPlotResult)(
+                    AnalysisIds.Histogram, Function(input, options, token) DistributionPlotApplication.RunRange(input, options, SpreadsheetAnalysisKind.Histogram, token), AddressOf WrapDistribution),
+                New TypedAnalysisHandler(Of GroupedNumericData, DistributionPlotOptions, DistributionPlotResult)(
+                    AnalysisIds.Histogram, Function(input, options, token) DistributionPlotApplication.Run(input, options, SpreadsheetAnalysisKind.Histogram, token), AddressOf WrapDistribution),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, DistributionPlotOptions, DistributionPlotResult)(
+                    AnalysisIds.CategoricalHistogram, Function(input, options, token) DistributionPlotApplication.RunRange(input, options, SpreadsheetAnalysisKind.CategoricalHistogram, token), AddressOf WrapDistribution),
+                New TypedAnalysisHandler(Of GroupedNumericData, DistributionPlotOptions, DistributionPlotResult)(
+                    AnalysisIds.CategoricalHistogram, Function(input, options, token) DistributionPlotApplication.Run(input, options, SpreadsheetAnalysisKind.CategoricalHistogram, token), AddressOf WrapDistribution),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, DistributionPlotOptions, DistributionPlotResult)(
+                    AnalysisIds.BoxAndWhiskers, Function(input, options, token) DistributionPlotApplication.RunRange(input, options, SpreadsheetAnalysisKind.BoxAndWhiskers, token), AddressOf WrapDistribution),
+                New TypedAnalysisHandler(Of GroupedNumericData, DistributionPlotOptions, DistributionPlotResult)(
+                    AnalysisIds.BoxAndWhiskers, Function(input, options, token) DistributionPlotApplication.Run(input, options, SpreadsheetAnalysisKind.BoxAndWhiskers, token), AddressOf WrapDistribution),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, DistributionPlotOptions, DistributionPlotResult)(
+                    AnalysisIds.ViolinPlot, Function(input, options, token) DistributionPlotApplication.RunRange(input, options, SpreadsheetAnalysisKind.ViolinPlot, token), AddressOf WrapDistribution),
+                New TypedAnalysisHandler(Of GroupedNumericData, DistributionPlotOptions, DistributionPlotResult)(
+                    AnalysisIds.ViolinPlot, Function(input, options, token) DistributionPlotApplication.Run(input, options, SpreadsheetAnalysisKind.ViolinPlot, token), AddressOf WrapDistribution)
             }
             ValidateRegistrations(AnalysisCatalog.All, handlers)
             Return Array.AsReadOnly(handlers)
@@ -432,6 +448,11 @@ Imports System.Threading
                 {AnalysisMetricNames.TieCorrectedPValue, detail.TieCorrectedPValue}
             }
             Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.KruskalWallis, detail.Tables, metrics, detail, SupplementaryWarnings(detail.Supplements))
+        End Function
+
+        Private Shared Function WrapDistribution(detail As DistributionPlotResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(detail.Kind, detail.Tables.ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
         End Function
 
         Private Shared Function WrapMannWhitney(detail As MannWhitneyApplicationResult) As SpreadsheetAnalysisResult

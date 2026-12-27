@@ -1,5 +1,5 @@
 const schema = 1;
-const workflows = new Set(['gee', 'categorical-logit', 'basic-regression', 'normality', 'blocked', 'survival', 'cox', 'mmrm', 'lmm']);
+const workflows = new Set(['gee', 'categorical-logit', 'basic-regression', 'normality', 'distribution', 'blocked', 'survival', 'cox', 'mmrm', 'lmm']);
 let used = false;
 let input;
 
@@ -59,7 +59,7 @@ globalThis.addEventListener('message', async ({ data }) => {
     const send = (kind, fields) => globalThis.postMessage({ version: schema, id, kind, ...fields });
     if (version !== schema || typeof id !== 'string' || (!paged && (typeof request !== 'string' ||
         request.length < 1 || request.length > 24 * 1024 * 1024)) || typeof build !== 'string' ||
-        !workflows.has(workflow)) {
+        (!workflows.has(workflow) || workflow === "distribution" && !paged)) {
         send('error', { code: 'gee.worker.protocol' });
         return;
     }

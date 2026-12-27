@@ -1269,4 +1269,65 @@
   <data name="PortableChartImageFailed" xml:space="preserve"><value>The static chart image could not be prepared. Its result tables are available.</value></data>
   <data name="PortableChartBacking" xml:space="preserve"><value>The cells required to link this chart are unavailable. Choose a different location or allow a static image.</value></data>
   <data name="PortableChartRequestLimit" xml:space="preserve"><value>This report is too large to check with an embedded chart. Its result tables are available.</value></data>
+  <data name="DistributionOptions" xml:space="preserve"><value>Plot options</value></data>
+  <data name="DistributionMode" xml:space="preserve"><value>Presentation</value></data>
+  <data name="DistributionBinRule" xml:space="preserve"><value>Bin rule</value></data>
+  <data name="DistributionPretty" xml:space="preserve"><value>Pretty bin boundaries</value></data>
+  <data name="DistributionNormal" xml:space="preserve"><value>Normal curve overlay</value></data>
+  <data name="DistributionInnerBox" xml:space="preserve"><value>Show inner box</value></data>
+  <data name="DistributionGroupedDensity" xml:space="preserve"><value>Grouped densities</value></data>
+  <data name="DistributionStackedDensity" xml:space="preserve"><value>Stacked density</value></data>
+  <data name="DistributionGroupedCounts" xml:space="preserve"><value>Grouped frequencies</value></data>
+  <data name="DistributionCompareVertical" xml:space="preserve"><value>Comparative, vertical</value></data>
+  <data name="DistributionCompareHorizontal" xml:space="preserve"><value>Comparative, horizontal</value></data>
+  <data name="DistributionLabelCounts" xml:space="preserve"><value>Discrete label frequencies</value></data>
+  <data name="DistributionLabelInput" xml:space="preserve"><value>Select a single column of category labels.</value></data>
+  <data name="DistributionBandwidth" xml:space="preserve"><value>Bandwidth</value></data>
+  <data name="DistributionBandwidthFactor" xml:space="preserve"><value>Bandwidth multiplier</value></data>
+  <data name="DistributionManual" xml:space="preserve"><value>Manual</value></data>
+  <data name="DistributionGrid" xml:space="preserve"><value>Density grid points</value></data>
+  <data name="DistributionWidth" xml:space="preserve"><value>Width scaling</value></data>
+  <data name="DistributionEqualWidth" xml:space="preserve"><value>Equal maximum width</value></data>
+  <data name="DistributionEqualArea" xml:space="preserve"><value>Equal area</value></data>
+  <data name="DistributionWidthN" xml:space="preserve"><value>Width proportional to N</value></data>
+  <data name="DistributionTrim" xml:space="preserve"><value>Trim to observed range</value></data>
+  <data name="DistributionMedian" xml:space="preserve"><value>Show median</value></data>
+  <data name="DistributionMean" xml:space="preserve"><value>Show mean</value></data>
+  <data name="DistributionObservations" xml:space="preserve"><value>Show observations</value></data>
+  <data name="DistributionConnectMeans" xml:space="preserve"><value>Connect means</value></data>
+  <data name="DistributionConnectMinima" xml:space="preserve"><value>Connect minima</value></data>
+  <data name="DistributionConnectMaxima" xml:space="preserve"><value>Connect maxima</value></data>
+  <data name="DistributionInvalidDensity" xml:space="preserve"><value>Enter a positive finite bandwidth and 16–4096 grid points.</value></data>
+  <data name="DistributionGroup" xml:space="preserve"><value>Group</value></data>
+  <data name="DistributionCategory" xml:space="preserve"><value>Category</value></data>
+  <data name="DistributionMeasurement" xml:space="preserve"><value>Measurement</value></data>
+  <data name="DistributionFrequency" xml:space="preserve"><value>Frequency</value></data>
+  <data name="DistributionDensity" xml:space="preserve"><value>Density</value></data>
+  <data name="DistributionPercent" xml:space="preserve"><value>Percent</value></data>
+  <data name="DistributionViolinTitle" xml:space="preserve"><value>Violin plot</value></data>
+  <data name="DistributionComparativeTitle" xml:space="preserve"><value>Comparative histogram</value></data>
+  <data name="DistributionCategoricalTitle" xml:space="preserve"><value>Categorical histogram</value></data>
+  <data name="DistributionImageNeededForFill" xml:space="preserve"><value>The prepared fill requires a static worksheet image. Allow images to insert the plot or continue with tables.</value></data>
+  <data name="DistributionImageNeededForBins" xml:space="preserve"><value>The prepared intervals or overlays require a static worksheet image. Allow images to insert the plot or continue with tables.</value></data>
+  <data name="distribution.explicit-headers" xml:space="preserve"><value>Choose Required if the first cell is a header, or No headers if it is an observation.</value></data>
+  <data name="distribution.no-labels" xml:space="preserve"><value>No category labels were admitted. Select at least one nonblank observation after any header.</value></data>
+  <data name="distribution.frequency-column" xml:space="preserve"><value>Select a single column of category labels.</value></data>
+  <data name="distribution.violin-capacity" xml:space="preserve"><value>The violin exceeds the drawing capacity. Use fewer groups or grid points, or turn off observations. Tables remain available.</value></data>
+  <data name="DistributionChooseHeaders" xml:space="preserve"><value>Choose a header setting</value></data>
+  <data name="DistributionGridCapacity" xml:space="preserve"><value>Use 16–4,096 grid points per group. The drawing holds up to 10,000 points across all profiles, summaries, connections and observations.</value></data>
+  <data name="DistributionHistogramTitle" xml:space="preserve"><value>Histogram – {0}</value></data>
+  <data name="DistributionHistogramDescription" xml:space="preserve"><value>Counts for {0} in prepared measurement intervals. Optional normal and Tukey overlays use the original observations.</value></data>
+  <data name="DistributionCategoryTitle" xml:space="preserve"><value>Category frequencies</value></data>
+  <data name="DistributionCategoryDescription" xml:space="preserve"><value>Counts of admitted discrete labels in source order.</value></data>
+  <data name="DistributionBoxTitle" xml:space="preserve"><value>Box and Whiskers</value></data>
+  <data name="DistributionBoxPlotTitle" xml:space="preserve"><value>Box plot</value></data>
+  <data name="DistributionTreatmentBoxTitle" xml:space="preserve"><value>Box plot by treatment</value></data>
+  <data name="DistributionPairedBoxTitle" xml:space="preserve"><value>Paired differences</value></data>
+  <data name="DistributionDifference" xml:space="preserve"><value>Difference</value></data>
+  <data name="DistributionBoxDescription" xml:space="preserve"><value>Group quartiles, median, observed Tukey whisker ends, means and outliers.</value></data>
+  <data name="DistributionPairedBoxDescription" xml:space="preserve"><value>Quartiles and observed whisker ends of admitted paired differences. The reference line marks zero difference.</value></data>
+  <data name="DistributionViolinDescription" xml:space="preserve"><value>Filled prepared Gaussian density profiles with descriptive summaries.</value></data>
+  <data name="DistributionComparativeDescription" xml:space="preserve"><value>Within-group percentages over common bins. Opposite signs place groups on either side of zero.</value></data>
+  <data name="DistributionStackedDescription" xml:space="preserve"><value>Pooled density contributions in common bins.</value></data>
+  <data name="DistributionCategoricalDescription" xml:space="preserve"><value>Group distributions in common bins.</value></data>
 </root>

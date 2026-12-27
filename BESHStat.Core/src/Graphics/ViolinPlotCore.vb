@@ -423,6 +423,20 @@ Public NotInheritable Class ViolinPlotCore
     Public Shared Function Compute(values As Double(),
                                    groups As Array,
                                    Optional options As ViolinPlotOptions = Nothing) As ViolinPlotResult
+        Return ComputeGrid(values, groups, options, 32, 1024)
+    End Function
+
+    Public Const MinimumExtendedGridPoints As Integer = 16
+    Public Const MaximumExtendedGridPoints As Integer = 4096
+
+    ''' <summary>Uses the same KDE and summaries with the extended worksheet graphics grid.</summary>
+    Public Shared Function ComputeExtendedGrid(values As Double(), groups As Array,
+                                                options As ViolinPlotOptions) As ViolinPlotResult
+        Return ComputeGrid(values, groups, options, MinimumExtendedGridPoints, MaximumExtendedGridPoints)
+    End Function
+
+    Private Shared Function ComputeGrid(values As Double(), groups As Array, options As ViolinPlotOptions,
+                                        minimumGridPoints As Integer, maximumGridPoints As Integer) As ViolinPlotResult
         If values Is Nothing Then Throw New ArgumentNullException(NameOf(values))
         If groups Is Nothing Then Throw New ArgumentNullException(NameOf(groups))
         If groups.Rank <> 1 Then
@@ -437,7 +451,7 @@ Public NotInheritable Class ViolinPlotCore
         End If
 
         Dim resolvedOptions As ViolinPlotOptions = If(options, New ViolinPlotOptions()).Copy()
-        ValidateOptions(resolvedOptions)
+        ValidateOptions(resolvedOptions, minimumGridPoints, maximumGridPoints)
 
         Dim orderedGroups As New List(Of WorkingGroup)()
         Dim groupsByKey As New Dictionary(Of String, WorkingGroup)(StringComparer.Ordinal)
@@ -618,16 +632,16 @@ Public NotInheritable Class ViolinPlotCore
                                     excludedCount)
     End Function
 
-    Private Shared Sub ValidateOptions(options As ViolinPlotOptions)
+    Private Shared Sub ValidateOptions(options As ViolinPlotOptions, minimumGridPoints As Integer, maximumGridPoints As Integer)
         If Not [Enum].IsDefined(GetType(ViolinBandwidthRule), options.BandwidthRule) Then
             Throw New ArgumentOutOfRangeException(NameOf(options.BandwidthRule), "The violin bandwidth rule is not defined.")
         End If
         If Not [Enum].IsDefined(GetType(ViolinScaleMode), options.ScaleMode) Then
             Throw New ArgumentOutOfRangeException(NameOf(options.ScaleMode), "The violin scale mode is not defined.")
         End If
-        If options.GridPoints < 32 OrElse options.GridPoints > 1024 Then
+        If options.GridPoints < minimumGridPoints OrElse options.GridPoints > maximumGridPoints Then
             Throw New ArgumentOutOfRangeException(NameOf(options.GridPoints),
-                                                  "GridPoints must be between 32 and 1024.")
+                                                  $"GridPoints must be between {minimumGridPoints} and {maximumGridPoints}.")
         End If
         If Not IsFinitePositive(options.MaximumHalfWidth) OrElse options.MaximumHalfWidth >= 0.5R Then
             Throw New ArgumentOutOfRangeException(NameOf(options.MaximumHalfWidth),

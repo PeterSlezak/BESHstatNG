@@ -8,7 +8,17 @@
 <a id="connecting-line-controls-and-screenshots"></a>
 
 !!! note "Connecting lines in Excel for Windows"
-    **Connect means**, **Connect minima** and **Connect maxima** start cleared and can be selected independently in either input layout. Use the Windows dialog for these controls and editable charts. The Office development pane does not offer the connecting-line controls.
+    **Connect means**, **Connect minima** and **Connect maxima** start cleared and can be selected independently in either input layout. The Office pane and the Windows dialog offer the three independent controls.
+
+## Excel for the web
+
+Select **Analyse → Graphics → Violin Plot**. Choose a numeric input arranged by group. The defaults are Gaussian smoothing with Silverman bandwidth, 128 grid points, equal maximum width and trimming to the observed range. The inner box and median are shown by default. The mean, individual observations, and each of the three connection options start off.
+
+Choose **16–4,096 density grid points** per group. Each complete profile uses both sides of that grid and a closing point. Up to 10,000 points across all profiles, summaries, connectors and observations can fit in one drawing. The drawing also has group and image-size limits. If it exceeds capacity, reduce the number of groups or grid points, or turn off observations. The tables remain available.
+
+The preview uses the prepared density widths at their original evaluation points. The profiles are filled. A connecting line uses the prepared summary in each eligible group and breaks at an unavailable group. The results table gives sample sizes, bandwidths and summaries.
+
+Enable **Allow static worksheet images if an editable chart is unavailable** to insert the plot as a movable, resizable picture. Keep the option cleared to write the tables alone.
 
 ## Overview
 

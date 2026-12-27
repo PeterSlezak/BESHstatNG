@@ -6,7 +6,7 @@ export function pilotWorkbook() {
         runs: 0, syncs: 0, mutations: 0, loads: [], merged: false, tables: false, pivots: false, protected: false, bookProtected: false,
         hook: async () => {}, hookAfter: async () => {}, rejectCommit: false, added: 0, columnWidth: 60, rowHeight: 15,
         columnWidths: new Map(), rowHeights: new Map(), nativeCharts: false, worksheetNotes: false, chartOps: [],
-        legendEntries: true };
+        legendEntries: true, columnCharts: false };
     sheets.set(state.sheetId, { id: state.sheetId, name: state.sheetName });
     const key = (id, r, c) => `${id}:${r}:${c}`;
     function cell(id, r, c) { return cells.get(key(id, r, c)) || { value: "", type: "Empty", formula: "", format: "General" }; }
@@ -29,7 +29,7 @@ export function pilotWorkbook() {
         DocumentMode: { ReadWrite: "readWrite", ReadOnly: "readOnly" },
         onReady: async () => ({ host: "Excel", platform: "OfficeOnline" }),
         context: { host: "Excel", platform: "OfficeOnline", get document() { return state.document; }, requirements: {
-            isSetSupported: (_name, version) => ["1.1", "1.9", "1.17"].includes(version) || (version === "1.7" && state.legendEntries) || (version === "1.15" && state.nativeCharts) || (version === "1.18" && state.worksheetNotes)
+            isSetSupported: (_name, version) => ["1.1", "1.9", "1.17"].includes(version) || (version === "1.7" && state.legendEntries) || (version === "1.8" && state.columnCharts) || (version === "1.15" && state.nativeCharts) || (version === "1.18" && state.worksheetNotes)
         } }
     }, Excel: { async run(first, second) {
         const callback = second || first; state.runs++;
@@ -42,7 +42,10 @@ export function pilotWorkbook() {
             } };
         }
         function nativeChart(data, type, seed) {
-            const axis = () => ({ visible: true, title: { load() {} }, load() {} });
+            const axis = () => ({ visible: true, title: { load() {} }, load() {}, categoryType: "Automatic",
+                tickLabelPosition: "NextToAxis", numberFormat: "General",
+                setPositionAt(value) { this.positionAt = value; },
+                setCategoryNames(range) { this.source = range.address; } });
             const series = [{ delete() { series.shift(); state.chartOps.push(["seed.delete", state.syncs]); } }];
             const legends = new Map();
             const chart = { sheetId: data.id, id: `chart-${++nextChart}`, chartType: type,
@@ -54,7 +57,8 @@ export function pilotWorkbook() {
                 } }, legends, load() {},
                 series: { items: series, get count() { return series.length; }, load() {},
                     add(name) {
-                        const entry = { name, format: { line: {} }, load() {},
+                        const entry = { name, gapWidth: 150, overlap: 0,
+                            format: { line: {}, fill: { setSolidColor(color) { this.color = color; } } }, load() {},
                             setXAxisValues(range) {
                                 entry.xRange = range;
                                 state.chartOps.push(["setXAxisValues", state.syncs, name, range.address]);
@@ -65,16 +69,16 @@ export function pilotWorkbook() {
                             },
                             getDimensionDataSourceString(dimension) {
                                 const result = {};
-                                queue.push(() => { result.value = (dimension === "XValues" ? entry.xRange : entry.yRange).address; });
+                                queue.push(() => { result.value = (["XValues", "Categories"].includes(dimension) ? entry.xRange : entry.yRange).address; });
                                 return result;
                             },
                             getDimensionValues(dimension) {
                                 const result = {};
                                 queue.push(() => {
-                                    const range = dimension === "XValues" ? entry.xRange : entry.yRange;
+                                    const range = ["XValues", "Categories"].includes(dimension) ? entry.xRange : entry.yRange;
                                     result.value = Array.from({ length: range.rowCount }, (_, index) =>
                                         String(cell(data.id, range.rowIndex + index + 1, range.columnIndex + 1).value));
-                                    if (state.chartReadbackMismatch && dimension === "XValues") result.value[0] = "-999";
+                                    if (state.chartReadbackMismatch && ["XValues", "Categories"].includes(dimension)) result.value[0] = "-999";
                                 });
                                 return result;
                             } };
@@ -82,7 +86,9 @@ export function pilotWorkbook() {
                         return entry;
                     } } };
             queue.push(() => {
-                if (state.expectChartSeed && cell(data.id, seed.rowIndex + 1, seed.columnIndex + 1).type !== "Double")
+                if (state.expectChartSeed && (type === "XYScatter" ?
+                    cell(data.id, seed.rowIndex + 1, seed.columnIndex + 1).type !== "Double" :
+                    cell(data.id, seed.rowIndex + 2, seed.columnIndex + 2).type !== "Double"))
                     throw new Error("Unbound seed at first display");
                 charts.push(chart);
                 state.chartOps.push(["chart.add", state.syncs, seed?.address]);
