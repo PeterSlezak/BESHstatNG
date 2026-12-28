@@ -1,0 +1,32 @@
+@using BESHStatNG.Excel.Common
+@using BESHStatNG.Core.parametric
+@implements IAnalysisOptionEditor<HotellingOptionDraft>
+@inject OfficeStrings Text
+
+<fieldset disabled="@Busy">
+    <legend>@Text["HotellingOptions"]</legend>
+    <label for="hotelling-mode">@Text["HotellingMode"]</label>
+    <select id="hotelling-mode" value="@Draft.Mode" @onchange="ChooseMode">
+        <option value="Independent">@Text["HotellingIndependent"]</option>
+        <option value="Paired">@Text["HotellingPaired"]</option>
+        <option value="OneSample">@Text["HotellingOneSample"]</option>
+    </select>
+    <label for="hotelling-alpha">@Text["BlockedAlpha"]</label>
+    <input id="hotelling-alpha" inputmode="decimal" value="@Draft.LocalAlpha(Text.Culture)"
+           aria-invalid="@(!Draft.IsValid ? "true" : "false")"
+           @onchange="e => Draft.SetLocalAlpha(e.Value?.ToString() ?? string.Empty, Text.Culture)" />
+    @if (!Draft.IsValid)
+    {
+        <p role="alert">@Text["HotellingAlphaInvalid"]</p>
+    }
+    <p>@Text["HotellingIntervalHint"]</p>
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public HotellingOptionDraft Draft { get; set; } = default!;
+    [Parameter] public bool Busy { get; set; }
+    private void ChooseMode(ChangeEventArgs args)
+    {
+        if (Enum.TryParse<HotellingMeanTestMode>(args.Value?.ToString(), out var mode) && Enum.IsDefined(mode)) Draft.Mode = mode;
+    }
+}

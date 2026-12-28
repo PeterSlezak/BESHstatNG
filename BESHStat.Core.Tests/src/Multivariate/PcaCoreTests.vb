@@ -168,6 +168,206 @@ Public Class PcaCoreTests
 
     <TestMethod>
     <TestCategory("Multivariate-Core-PCA")>
+    <DataRow(0)>
+    <DataRow(1)>
+    <DataRow(2)>
+    Public Sub CovariancePca_KeepsConstantInItsInputPosition(constantColumn As Integer)
+        Dim data(4, 2) As Double
+        Dim varying = Enumerable.Range(0, 3).Where(Function(index) index <> constantColumn).ToArray()
+        Dim y = {9.0R, 8.0R, 10.0R, 12.0R, 11.0R}
+        For row = 0 To 4
+            data(row, varying(0)) = 1.0R + 2.0R * row
+            data(row, varying(1)) = y(row)
+            data(row, constantColumn) = If(constantColumn = 2, 4.0R, 0.1R)
+        Next
+        Dim ids = {8, 10, 11, 12, 14}
+        Dim names = {"same", "other", "same"}
+        Dim model As New PCA()
+        model.dataInputs(data, ids, names)
+        model.settingsInputs(1, 0.9R, "Covariance")
+        model.Calculate("Fixed", 3.0R)
+
+        CollectionAssert.AreEqual(ids, model.RowIds)
+        CollectionAssert.AreEqual(names, model.VariableNames)
+        Assert.AreEqual(3, model.NoExtractComponents)
+        Assert.AreEqual(2, model.PlotComponentCount)
+        AssertNear((25.0R + Math.Sqrt(481.0R)) / 4.0R, model.Eigenvalues(0), 0.0000000001R)
+        AssertNear((25.0R - Math.Sqrt(481.0R)) / 4.0R, model.Eigenvalues(1), 0.0000000001R)
+        AssertNear(93.8634243989226R, model.PercentExpl(0), 0.0000000001R)
+        AssertNear(6.13657560107738R, model.PercentExpl(1), 0.0000000001R)
+        AssertNear(100.0R, model.PercentExplCum(2), 0.0000000001R)
+        Assert.AreEqual(0.0R, model.Eigenvalues(2))
+        Assert.AreEqual(0.0R, model.PercentExpl(2))
+        Dim available = model.StandardizedColumnAvailable
+        For variable = 0 To 2
+            Assert.AreEqual(variable <> constantColumn, available(variable))
+            Assert.AreEqual(0.0R, model.VarCovarMat(variable, constantColumn))
+            Assert.AreEqual(0.0R, model.VarCovarMat(constantColumn, variable))
+        Next
+        available(constantColumn) = True
+        Assert.IsFalse(model.StandardizedColumnAvailable(constantColumn))
+        For row = 0 To 4
+            Assert.AreEqual(0.0R, model.StandardizedData(row, constantColumn))
+            If constantColumn = 2 Then
+                Assert.AreEqual(0.0R, model.ReducedDataset(row, 2))
+            Else
+                ' A permuted SVD basis can leave roundoff in the null-direction projection.
+                AssertNear(0.0R, model.ReducedDataset(row, 2), 0.0000000001R)
+            End If
+        Next
+        Assert.AreEqual(0.0R, model.StandardizedData(2, varying(0)))
+        Assert.AreEqual(0.0R, model.StandardizedData(2, varying(1)))
+        AssertNear(10.0R, model.VarCovarMat(varying(0), varying(0)), 0.0000000001R)
+        AssertNear(4.0R, model.VarCovarMat(varying(0), varying(1)), 0.0000000001R)
+        AssertNear(2.5R, model.VarCovarMat(varying(1), varying(1)), 0.0000000001R)
+        AssertFullCovarianceReconstruction(data, model)
+        Assert.AreEqual(4, model.wrapResults().Count)
+
+        model.Calculate("Fixed", 2.0R)
+        Assert.AreEqual(2, model.NoExtractComponents)
+        Assert.AreEqual(2, model.PlotComponentCount)
+        model.Calculate("Eigenvalue", 1.0R)
+        Assert.AreEqual(1, model.NoExtractComponents)
+        model.Calculate("Variance", 90.0R)
+        Assert.AreEqual(1, model.NoExtractComponents)
+        Assert.AreEqual(1, model.PlotComponentCount)
+        model.settingsInputs(250, 0.000001R, "Correlation")
+        Assert.ThrowsException(Of ArgumentException)(Sub() model.Calculate("Fixed", 3.0R))
+        Assert.IsNull(model.StandardizedColumnAvailable)
+    End Sub
+
+    <TestMethod>
+    <TestCategory("Multivariate-Core-PCA")>
+    Public Sub CovariancePca_ResolvesRankOneWithMultipleConstantsAndDependentColumns()
+        Dim oneVarying(,) As Double = {{0.1R, -1.0R, 7.0R}, {0.1R, 0.0R, 7.0R}, {0.1R, 1.0R, 7.0R}}
+        Dim model As New PCA()
+        model.dataInputs(oneVarying, {1, 2, 3}, {"C1", "X", "C2"})
+        model.settingsInputs(250, 0.000001R, "Covariance")
+        model.Calculate("Fixed", 3.0R)
+        Assert.AreEqual(3, model.NoExtractComponents)
+        Assert.AreEqual(1, model.PlotComponentCount)
+        AssertNear(1.0R, model.Eigenvalues(0), 0.0000000001R)
+        CollectionAssert.AreEqual(New Boolean() {False, True, False}, model.StandardizedColumnAvailable)
+        AssertFullCovarianceReconstruction(oneVarying, model)
+
+        Dim dependent(,) As Double = {{0.1R, -1.0R, 7.0R, -2.0R}, {0.1R, 0.0R, 7.0R, 0.0R}, {0.1R, 1.0R, 7.0R, 2.0R}}
+        model.dataInputs(dependent, {1, 2, 3}, {"C1", "X", "C2", "2X"})
+        model.Calculate("Fixed", 4.0R)
+        Assert.AreEqual(4, model.NoExtractComponents)
+        Assert.AreEqual(1, model.PlotComponentCount)
+        AssertNear(5.0R, model.Eigenvalues(0), 0.0000000001R)
+        CollectionAssert.AreEqual(New Boolean() {False, True, False, True}, model.StandardizedColumnAvailable)
+        AssertFullCovarianceReconstruction(dependent, model)
+    End Sub
+
+    <TestMethod>
+    <TestCategory("Multivariate-Core-PCA")>
+    Public Sub CovariancePca_ResolvesThreeTiedDirectionsAndKeepsNearConstantsVarying()
+        Dim tied(,) As Double = {{-1.0R, -1.0R, -1.0R, 4.0R}, {1.0R, -1.0R, 1.0R, 4.0R},
+                                  {-1.0R, 1.0R, 1.0R, 4.0R}, {1.0R, 1.0R, -1.0R, 4.0R}}
+        Dim model As New PCA()
+        model.dataInputs(tied, {5, 6, 8, 9}, {"X", "Y", "Z", "C"})
+        model.settingsInputs(250, 0.000001R, "Covariance")
+        model.Calculate("Fixed", 4.0R)
+        Assert.AreEqual(3, model.PlotComponentCount)
+        For variable = 0 To 3
+            For other = 0 To 3
+                Dim projector As Double = 0.0R
+                For component = 0 To 2
+                    projector += model.Eigenvectors(variable, component) * model.Eigenvectors(other, component)
+                Next
+                AssertNear(If(variable = other AndAlso variable < 3, 1.0R, 0.0R), projector, 0.0000000001R)
+            Next
+        Next
+        AssertFullCovarianceReconstruction(tied, model)
+
+        Dim near(,) As Double = {{1.0R, 0.1R, 4.0R}, {3.0R, 0.1000000001R, 4.0R}, {5.0R, 0.1R, 4.0R},
+                                  {7.0R, 0.0999999998R, 4.0R}, {9.0R, 0.1000000002R, 4.0R}}
+        model.dataInputs(near, {1, 2, 3, 4, 5}, {"X", "Near", "C"})
+        model.Calculate("Fixed", 3.0R)
+        CollectionAssert.AreEqual(New Boolean() {True, True, False}, model.StandardizedColumnAvailable)
+        Assert.AreEqual(2, model.PlotComponentCount)
+        Assert.IsTrue(model.VarCovarMat(1, 1) > 0.0R)
+        Assert.IsTrue(model.StandardizedData(1, 1) > 0.0R)
+        AssertFullCovarianceReconstruction(near, model)
+    End Sub
+
+    <TestMethod>
+    <TestCategory("Multivariate-Core-PCA")>
+    Public Sub Pca_RejectsInvalidInputsAndClearsResultsBeforeReuse()
+        Dim model As New PCA()
+        model.settingsInputs(2000, 0.000000000001R, "Covariance")
+        Dim mixed(,) As Double = {{1.0R, 4.0R}, {3.0R, 4.0R}, {5.0R, 4.0R}}
+        model.dataInputs(mixed, {1, 2, 3}, {"X", "C"})
+        model.Calculate("Fixed", 2.0R)
+        Assert.AreEqual(1, model.PlotComponentCount)
+        mixed(0, 0) = Double.NaN
+        Assert.ThrowsException(Of ArgumentException)(Sub() model.Calculate("Fixed", 2.0R))
+        Assert.IsNull(model.Eigenvectors)
+        Assert.IsNull(model.ReducedDataset)
+        Assert.IsNull(model.StandardizedColumnAvailable)
+        Assert.AreEqual(0, model.NoExtractComponents)
+        Assert.AreEqual(0, model.PlotComponentCount)
+        Assert.ThrowsException(Of InvalidOperationException)(Sub() model.wrapResults())
+
+        model.dataInputs(New Double(,) {{0.1R, 4.0R}, {0.1R, 4.0R}}, {1, 2}, {"A", "B"})
+        Assert.ThrowsException(Of ArgumentException)(Sub() model.Calculate("Fixed", 2.0R))
+        model.dataInputs(New Double(,) {{1.0R, 4.0R}}, {1}, {"A", "B"})
+        Assert.ThrowsException(Of ArgumentException)(Sub() model.Calculate("Fixed", 2.0R))
+        model.dataInputs(New Double(,) {{Double.MaxValue, 4.0R}, {-Double.MaxValue, 4.0R}}, {1, 2}, {"A", "B"})
+        Assert.ThrowsException(Of ArgumentException)(Sub() model.Calculate("Fixed", 2.0R))
+        For Each scale In {1.0E100R, 1.0E-100R}
+            model.dataInputs(New Double(,) {{scale}, {-scale}}, {1, 2}, {"X"})
+            Assert.ThrowsException(Of ArgumentException)(Sub() model.Calculate("Fixed", 1.0R))
+            Assert.IsNull(model.VarCovarMat)
+            Assert.AreEqual(0, model.PercentExpl.Length)
+        Next
+
+        mixed(0, 0) = 1.0R
+        model.dataInputs(mixed, {1, 2, 3}, {"X", "C"})
+        model.Calculate("Fixed", 2.0R)
+        Assert.AreEqual(1, model.PlotComponentCount)
+        model.dataInputs(ReferenceData(), Enumerable.Range(1, 10).ToArray(), {"A", "B", "C"})
+        Assert.IsNull(model.StandardizedData)
+        model.Calculate("Fixed", 3.0R)
+        Dim ordinary = FitReference("Covariance")
+        CollectionAssert.AreEqual(New Boolean() {True, True, True}, model.StandardizedColumnAvailable)
+        CollectionAssert.AreEqual(ordinary.Eigenvalues, model.Eigenvalues)
+        CollectionAssert.AreEqual(ordinary.PercentExpl, model.PercentExpl)
+        CollectionAssert.AreEqual(ordinary.PercentExplCum, model.PercentExplCum)
+        Assert.AreEqual(3, model.PlotComponentCount)
+    End Sub
+
+    Private Shared Sub AssertFullCovarianceReconstruction(data(,) As Double, model As PCA)
+        Dim variables = data.GetLength(1), rows = data.GetLength(0)
+        For firstComponent = 0 To variables - 1
+            For secondComponent = 0 To variables - 1
+                Dim basisDot As Double = 0.0R, scoreDot As Double = 0.0R
+                For variable = 0 To variables - 1
+                    basisDot += model.Eigenvectors(variable, firstComponent) * model.Eigenvectors(variable, secondComponent)
+                Next
+                For row = 0 To rows - 1
+                    scoreDot += model.ReducedDataset(row, firstComponent) * model.ReducedDataset(row, secondComponent)
+                Next
+                AssertNear(If(firstComponent = secondComponent, 1.0R, 0.0R), basisDot, 0.0000000001R)
+                AssertNear(If(firstComponent = secondComponent, model.Eigenvalues(firstComponent), 0.0R), scoreDot / (rows - 1), 0.0000000001R)
+            Next
+        Next
+        For variable = 0 To variables - 1
+            Dim column = variable
+            Dim mean = Enumerable.Range(0, rows).Average(Function(row) data(row, column))
+            For row = 0 To rows - 1
+                Dim restored = mean
+                For component = 0 To variables - 1
+                    restored += model.ReducedDataset(row, component) * model.GetLoadings(variable, component)
+                Next
+                AssertNear(data(row, variable), restored, 0.0000000001R)
+            Next
+        Next
+    End Sub
+
+    <TestMethod>
+    <TestCategory("Multivariate-Core-PCA")>
     Public Sub CollinearCorrelation_HasOneNonzeroEigenvalue()
         Dim model As New PCA()
         Dim data As Double(,) = {{1.0R, 2.0R}, {2.0R, 4.0R}, {3.0R, 6.0R}, {4.0R, 8.0R}, {5.0R, 10.0R}}

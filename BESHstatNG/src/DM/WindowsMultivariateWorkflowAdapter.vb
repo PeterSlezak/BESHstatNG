@@ -16,13 +16,34 @@ Public NotInheritable Class WindowsMultivariateWorkflowAdapter
                                    Optional selectedKeys() As String = Nothing) As MultivariateInputIntent
         Return New MultivariateInputIntent(kind, data.nRows, data.nCols, data.varNames, data.RowIds, rowLabels, groups, selectedKeys)
     End Function
-    Friend Shared Sub PlanPcaDrawings(report As DeferredWorksheetWorkbook, projection As MultivariateComponentProjection,
-                                      model As PCA)
+    Friend Shared Function PreparePca(data As DataObj, input As MultivariateInputIntent, options As MultivariatePcaOptions,
+                                      maximumIterations As Integer, epsilon As Double) As PCA
+        Dim model As New PCA
+        model.dataInputs(data.DataDbl, input.SourceRowIds, input.VariableNames, options.Label)
+        options.Configure(model, maximumIterations, epsilon)
+        model.Calculate(options.CoreRetention, options.Value)
+        Return model
+    End Function
+
+    Friend Shared Function PlanPcaDrawings(report As DeferredWorksheetWorkbook, projection As MultivariateComponentProjection,
+                                           model As PCA) As String
         For Each binding In projection.PlotData
             Dim plot = binding.Request
+            If model.PlotComponentCount < plot.MinimumDimensions Then Continue For
             report.AddChart(plot.Kind.ToString(), Sub(book) RenderPcaRequest(plot, projection.Input, model, ChartSheetFactory(book)))
         Next
-    End Sub
+
+        Dim available = model.StandardizedColumnAvailable
+        If available Is Nothing OrElse Not available.Contains(False) Then Return Nothing
+        Dim notice = "This covariance PCA used singular value decomposition. The Jacobi settings do not govern this fit."
+        If model.PlotComponentCount < 2 Then
+            notice &= " The 2D score and loading plots and the biplots require two resolved retained components."
+        End If
+        If model.PlotComponentCount < 3 Then
+            notice &= " The 3D plots require three resolved retained components."
+        End If
+        Return notice
+    End Function
 
     Friend Shared Sub PlanMcaDrawings(report As DeferredWorksheetWorkbook, projection As MultivariateComponentProjection,
                                       model As CA)
@@ -72,6 +93,8 @@ Public NotInheritable Class WindowsMultivariateWorkflowAdapter
     End Sub
     Private Shared Sub RenderPcaRequest(plot As MultivariatePlotIntent, input As MultivariateInputIntent, model As Global.BESHStatNG.Core.Multivariate.PCA,
                                         Optional create As Func(Of Object) = Nothing)
+        If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
+        If model.PlotComponentCount < plot.MinimumDimensions Then Return
         If create Is Nothing Then create = Function() DirectCast(AppGlobals.app.ActiveWorkbook.Charts.Add(), Microsoft.Office.Interop.Excel.Chart)
             Select Case plot.Kind
                 Case MultivariatePlotKind.Scree : graphics.PcaPlotExcel.ScreePlotCaptured(model, create)

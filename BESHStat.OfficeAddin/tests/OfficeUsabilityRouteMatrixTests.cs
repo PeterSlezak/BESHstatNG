@@ -7,7 +7,9 @@ namespace BESHStat.OfficeAddin.Tests;
 [TestClass]
 public sealed class OfficeUsabilityRouteMatrixTests
 {
-    public static IEnumerable<object[]> PublicIds => AnalysisCatalog.All.Select(method => new object[] { method.Id });
+    public static IEnumerable<object[]> PublicIds => AnalysisCatalog.All
+        .Where(method => method.Id is not (AnalysisIds.Pca or AnalysisIds.Hotelling))
+        .Select(method => new object[] { method.Id });
 
     [TestMethod]
     [DynamicData(nameof(PublicIds))]
@@ -18,6 +20,27 @@ public sealed class OfficeUsabilityRouteMatrixTests
         Assert.AreEqual(2, routes.Length, analysisId);
         CollectionAssert.AreEquivalent(method.InputTypes.ToArray(), routes.Select(handler => handler.InputType).ToArray());
         Assert.IsTrue(routes.All(handler => handler.OptionsType == method.OptionsType));
+        await RefusesUnverifiedInputAndOutput(method);
+    }
+
+    [TestMethod]
+    [DataRow(AnalysisIds.Pca, "multivariate.matrix.v1", typeof(SpreadsheetRangeData))]
+    [DataRow(AnalysisIds.Hotelling, "multivariate.matrix-pair.v1", typeof(SpreadsheetRangeSetData))]
+    public async Task MatrixRouteKeepsItsSingleTypedHandlerAndRefusesUnverifiedInputAndOutput(
+        string analysisId, string inputSchema, Type inputType)
+    {
+        var method = AnalysisCatalog.GetById(analysisId);
+        Assert.AreEqual(inputSchema, method.InputSchemaId);
+        CollectionAssert.AreEqual(new[] { inputType }, method.InputTypes.ToArray());
+        var route = AnalysisHandlerRegistry.All.Single(handler => handler.AnalysisId == analysisId);
+        Assert.AreEqual(inputType, route.InputType);
+        Assert.AreEqual(method.OptionsType, route.OptionsType);
+        await RefusesUnverifiedInputAndOutput(method);
+    }
+
+    private static async Task RefusesUnverifiedInputAndOutput(IAnalysisDescriptor method)
+    {
+        var analysisId = method.Id;
         var editor = new AnalysisEditorRegistry().Create(method);
         Assert.IsNotNull(editor, analysisId);
         using var draft = editor.Draft;
@@ -32,6 +55,11 @@ public sealed class OfficeUsabilityRouteMatrixTests
         state.InputReference.Edit("Input!A1");
         state.CategoryReference.Edit("Input!A1");
         state.ValueReference.Edit("Input!B1");
+        if (state.IsHotelling)
+        {
+            state.FirstPairedReference.Edit("Input!A1:B6");
+            state.SecondPairedReference.Edit("Input!C1:D6");
+        }
         Assert.IsTrue(state.Supported, analysisId);
         if (state.IsScalarInput || state.EnteredCategoricalInput) draft.SetAlpha("0");
         await state.RunAsync();
@@ -45,7 +73,7 @@ public sealed class OfficeUsabilityRouteMatrixTests
         Assert.IsFalse(state.CanRequestWrite, analysisId);
         Assert.AreEqual(0, host.Inspections, analysisId);
         Assert.AreEqual(0, workbook.Writes, analysisId);
-        Console.WriteLine($"ROUTE_MATRIX {analysisId} [{string.Join(", ", routes.Select(route => route.InputType.Name))}] " +
+        Console.WriteLine($"ROUTE_MATRIX {analysisId} [{string.Join(", ", method.InputTypes.Select(type => type.Name))}] " +
             $"Run={automatic}, Validate={explicitPreview}, Write={state.Code}, inspections=0, mutations=0");
     }
 }

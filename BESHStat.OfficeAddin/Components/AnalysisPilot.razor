@@ -389,7 +389,15 @@
         }
         @if (s.PreparedDocument is not null)
         {
-            <h4>@(s.IsSurvivalInput || s.IsCox || s.IsMmrm || s.IsLmm || s.IsCompetingRisk ? Text["SurvivalResultPreview"] : "Read-only result preview")</h4>
+            <h4>@(s.IsSurvivalInput || s.IsCox || s.IsMmrm || s.IsLmm || s.IsCompetingRisk || s.IsPca || s.IsHotelling ? Text["SurvivalResultPreview"] : "Read-only result preview")</h4>
+            @if (s.PcaComponentCount > 1)
+            {
+                <PcaAxes State="s" />
+            }
+            @if (s.MultivariateFaultMessage is { } multivariateFailure)
+            {
+                <p role="alert">@Text.InputIssueMessage(s.Code, multivariateFailure)</p>
+            }
             @if (s.FittedModelId is { } fitId && s.FittedArtifactChoices.Count > 0)
             {
                 <label for="fitted-artifact-choice">@Text["FittedArtifactChoice"]</label>
@@ -409,7 +417,7 @@
                         Caption="@(s.IsMmrm ? Text.MmrmTableCaption(selected) : Text.LmmTableCaption(selected))" />
                 }
             }
-            @if (!s.IsScalarInput && !s.IsSurvivalInput && !s.IsCox && !s.IsMmrm && !s.IsLmm)
+            @if (!s.IsScalarInput && !s.IsSurvivalInput && !s.IsCox && !s.IsMmrm && !s.IsLmm && !s.IsPca && !s.IsHotelling)
             {
                 <ul>@foreach (var t in s.Tables.Take(64)) { <li>@t.Id: @t.Rows rows × @t.Columns columns</li> }</ul>
                 <dl>@foreach (var metric in s.Metrics.Take(12)) { <dt>@metric.Name</dt><dd>@metric.Value.ToString("G10", System.Globalization.CultureInfo.InvariantCulture)</dd> }</dl>
@@ -419,6 +427,7 @@
             {
                 <PreparedTablePreview Table="table" ColumnLimit="@(FittedModelReceipt.IsMmrmFamily(table.Id) ? 32 : s.IsLmm || s.IsCox ? 16 : 9)"
                     Caption="@(s.IsScalarInput ? Text["SizingResultTable"] :
+                    s.IsPca || s.IsHotelling ? Text.MultivariateTableCaption(table) :
                     s.IsLmm || s.IsCox ? Text.LmmTableCaption(table) :
                     s.IsMmrm && table.Caption.Length > 0 ? Text.MmrmTableCaption(table) :
                     s.IsSurvivalInput && table.Caption.Length > 0 ? table.Caption : null)" />
@@ -460,6 +469,8 @@
                 {
                     if (DistributionCurveText.Warning(warning.Code, warning.Message, warning.FieldPath, Text) is { } curveWarning)
                     { <p role="status">@curveWarning</p> }
+                    else if (s.IsPca || s.IsHotelling)
+                    { <p role="status">@Text.InputIssueMessage(warning.Code, warning.Message)</p> }
                     else
                     { <p>Warning: <code>@warning.Code</code></p> }
                 }
@@ -473,7 +484,9 @@
                 var labelNotice = chart is null ? s.VectorLabelNotice(plot) : null;
                 var violinCapacity = chart is null && labelNotice is null && (PortableWorksheetCharts.IsViolinCapacity(plot) ||
                     plot.ReferenceKey == "violin-plot" && plot.Data?.Kind == "prepared-distribution");
-                var description = violinCapacity ? Text["distribution.violin-capacity"] : chart?.Description ?? plot.Description;
+                var description = violinCapacity ? Text["distribution.violin-capacity"] : chart?.Description ??
+                    (s.IsPca && s.PcaComponentCount < 2 && plot.ReferenceKey is ("pca-scores" or "pca-loadings")
+                        ? Text["PcaSecondComponentUnavailable"] : plot.Description);
                 var caption = PortableWorksheetCharts.PreviewCaption(plot, chart, Text);
                 var availability = chart is not null ? "ChartPreviewAvailable"
                     : plot.Data is not null || histogram && s.HistogramPayload is not null ? "PlotDataAvailable" : "PlotDataUnavailable";

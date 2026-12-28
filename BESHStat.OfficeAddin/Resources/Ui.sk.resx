@@ -1514,4 +1514,105 @@
   <data name="RocReportChartDescription" xml:space="preserve"><value>Pozitívna trieda: {0} ({1}). Negatívna trieda: {2} ({3}). Pri prahu c platí: {4}. Diagonála zodpovedá náhode.</value></data>
   <data name="CdfPercentileLabelCapacity" xml:space="preserve"><value>Popisy percentilov sa pri tejto veľkosti grafu nezmestia. Tabuľka percentilov zostáva k dispozícii. Zväčšite graf, vyberte samostatné grafy alebo zadajte menej percentilov.</value></data>
   <data name="PortableChartLabelCapacity" xml:space="preserve"><value>Popisy sa pri tejto veľkosti grafu nezmestia. Tabuľky výsledkov zostávajú k dispozícii. Ak možno nastaviť veľkosť grafu alebo samostatné grafy, zväčšite graf alebo použite samostatné grafy.</value></data>
+  <data name="MultivariateCategory" xml:space="preserve"><value>Viacrozmerná analýza</value></data>
+  <data name="MultivariateInput" xml:space="preserve"><value>Vstup z hárka</value></data>
+  <data name="PcaTitle" xml:space="preserve"><value>Analýza hlavných komponentov</value></data>
+  <data name="PcaOptions" xml:space="preserve"><value>Možnosti PCA</value></data>
+  <data name="PcaScaling" xml:space="preserve"><value>Analyzovať</value></data>
+  <data name="PcaCorrelation" xml:space="preserve"><value>Korelačnú maticu</value></data>
+  <data name="PcaCovariance" xml:space="preserve"><value>Kovariančnú maticu</value></data>
+  <data name="PcaRetention" xml:space="preserve"><value>Výber komponentov</value></data>
+  <data name="PcaEigenvalue" xml:space="preserve"><value>Prah vlastného čísla</value></data>
+  <data name="PcaFixed" xml:space="preserve"><value>Pevný počet komponentov</value></data>
+  <data name="PcaVariance" xml:space="preserve"><value>Prah kumulatívneho rozptylu</value></data>
+  <data name="PcaCount" xml:space="preserve"><value>Požadovaný počet komponentov (1–100)</value></data>
+  <data name="PcaPercent" xml:space="preserve"><value>Percento kumulatívneho rozptylu (1–99)</value></data>
+  <data name="PcaMinimumEigenvalue" xml:space="preserve"><value>Minimálne vlastné číslo (1–100)</value></data>
+  <data name="PcaColumnRoles" xml:space="preserve"><value>Stĺpce premenných, označení a skupín</value></data>
+  <data name="PcaColumnHint" xml:space="preserve"><value>Stĺpce číslujte od 1 vnútri vybraného rozsahu. Hodnota 0 znamená bez označenia alebo skupiny. Prázdny zoznam premenných použije všetky ostatné stĺpce.</value></data>
+  <data name="PcaVariables" xml:space="preserve"><value>Čísla stĺpcov premenných oddelené čiarkami</value></data>
+  <data name="PcaLabelColumn" xml:space="preserve"><value>Stĺpec označenia pozorovaní</value></data>
+  <data name="PcaGroupColumn" xml:space="preserve"><value>Stĺpec skupiny</value></data>
+  <data name="PcaOptionsInvalid" xml:space="preserve"><value>Skontrolujte hodnotu výberu a čísla stĺpcov. Označenia a skupiny musia mať odlišné stĺpce.</value></data>
+  <data name="PcaRange" xml:space="preserve"><value>Matica pozorovaní (adresa A1 s názvom hárka)</value></data>
+  <data name="PcaInputHint" xml:space="preserve"><value>Pozorovania patria do riadkov a premenné do stĺpcov. Chýbajúca alebo neplatná číselná hodnota vylúči príslušné pozorovanie.</value></data>
+  <data name="PcaPlotAxes" xml:space="preserve"><value>Komponenty zobrazené v grafoch XY</value></data>
+  <data name="PcaHorizontal" xml:space="preserve"><value>Vodorovný komponent</value></data>
+  <data name="PcaVertical" xml:space="preserve"><value>Zvislý komponent</value></data>
+  <data name="PcaScores" xml:space="preserve"><value>Graf skóre PCA</value></data>
+  <data name="PcaLoadings" xml:space="preserve"><value>Graf záťaží PCA</value></data>
+  <data name="PcaScree" xml:space="preserve"><value>Sutinový graf PCA</value></data>
+  <data name="PcaComponent" xml:space="preserve"><value>Komponent</value></data>
+  <data name="PcaExplainedVarianceAxis" xml:space="preserve"><value>Vysvetlený rozptyl (%)</value></data>
+  <data name="PcaScoresDescription" xml:space="preserve"><value>Každý bod predstavuje ponechané pozorovanie. Prepojené údaje grafu určujú jeho zdrojový riadok.</value></data>
+  <data name="PcaLoadingsDescription" xml:space="preserve"><value>Každý bod je dvojica koeficientov vlastných vektorov pre premennú. Prepojené údaje určujú jej zdrojový stĺpec.</value></data>
+  <data name="PcaScreeDescription" xml:space="preserve"><value>Zobrazené percentá ukazujú, koľko rozptylu vysvetľuje každý komponent.</value></data>
+  <data name="HotellingAlphaInvalid" xml:space="preserve"><value>Zadajte konečnú alfu väčšiu ako 0 a menšiu ako 1.</value></data>
+  <data name="PcaSecondComponentUnavailable" xml:space="preserve"><value>Bodový graf skóre alebo záťaží XY vyžaduje dva ponechané komponenty. Číselné výsledky a sutinový graf sú k dispozícii.</value></data>
+  <data name="HotellingTitle" xml:space="preserve"><value>Hotellingov T²-test</value></data>
+  <data name="HotellingOptions" xml:space="preserve"><value>Možnosti Hotellingovho testu</value></data>
+  <data name="HotellingMode" xml:space="preserve"><value>Usporiadanie výberov</value></data>
+  <data name="HotellingIndependent" xml:space="preserve"><value>Dva nezávislé výbery</value></data>
+  <data name="HotellingPaired" xml:space="preserve"><value>Párové výbery</value></data>
+  <data name="HotellingOneSample" xml:space="preserve"><value>Jeden výber</value></data>
+  <data name="HotellingFirst" xml:space="preserve"><value>Prvý výber</value></data>
+  <data name="HotellingSecond" xml:space="preserve"><value>Druhý výber</value></data>
+  <data name="HotellingNull" xml:space="preserve"><value>Vektor predpokladaných priemerov</value></data>
+  <data name="HotellingNullHint" xml:space="preserve"><value>Vyberte jeden číselný riadok bez hlavičky pre predpokladané priemery. Poradie premenných musí byť rovnaké ako vo výbere.</value></data>
+  <data name="HotellingPairedHint" xml:space="preserve"><value>Na jednom hárku vyberte zodpovedajúce premenné v rovnakom poradí. Použijú sa iba úplné páry na tom istom riadku hárka.</value></data>
+  <data name="HotellingIndependentHint" xml:space="preserve"><value>Vyberte zodpovedajúce premenné v rovnakom poradí. Veľkosti skupín sa môžu líšiť. Klasický test predpokladá spoločnú kovariančnú maticu.</value></data>
+  <data name="HotellingIntervalHint" xml:space="preserve"><value>Simultánne intervaly opisujú vektor priemerov alebo rozdiel prvého a druhého výberu.</value></data>
+  <data name="MultivariateInputTruncated" xml:space="preserve"><value>Vstup bol skrátený v rozsahoch {0}. Načítalo sa {1} z {2} rôznych buniek. Ponechané rozsahy obsahujú {3} a {4} úplných riadkov vrátane prípadných hlavičiek. Zvýšte limit vstupu, ak potrebujete viac údajov.</value></data>
+  <data name="multivariate.hotelling.shape" xml:space="preserve"><value>Vyberte rovnako široké rozsahy a pri jednom výbere jeden riadok hypotézy.</value></data>
+  <data name="multivariate.hotelling.alignment" xml:space="preserve"><value>Vyberte oba rozsahy na tom istom hárku. Párové rozsahy musia mať spoločné riadky.</value></data>
+  <data name="preview.table-hotelling-summary" xml:space="preserve"><value>Súhrn Hotellingovho testu</value></data>
+  <data name="preview.table-hotelling-coordinates" xml:space="preserve"><value>Odhady a simultánne intervaly</value></data>
+  <data name="preview.table-hotelling-covariance" xml:space="preserve"><value>Výberová alebo spoločná kovariancia</value></data>
+  <data name="preview.table-hotelling-estimate-covariance" xml:space="preserve"><value>Kovariancia odhadu</value></data>
+  <data name="preview.table-hotelling-diagnostics" xml:space="preserve"><value>Doplňujúca diagnostika</value></data>
+  <data name="preview.pca-component-table" xml:space="preserve"><value>Spektrum komponentov</value></data>
+  <data name="preview.pca-score-table" xml:space="preserve"><value>Skóre ponechaných pozorovaní</value></data>
+  <data name="preview.pca-loading-table" xml:space="preserve"><value>Koeficienty vybraných vlastných vektorov</value></data>
+  <data name="pca.header" xml:space="preserve"><value>Vyberte, či má výber hlavičku.</value></data>
+  <data name="pca.eigenvalue" xml:space="preserve"><value>Zadajte minimálne vlastné číslo od 1 do 100.</value></data>
+  <data name="pca.fixed-count" xml:space="preserve"><value>Zadajte požadovaný počet komponentov od 1 do 100.</value></data>
+  <data name="pca.variance-percent" xml:space="preserve"><value>Zadajte kumulatívny percentuálny prah od 1 do 99.</value></data>
+  <data name="pca.retention" xml:space="preserve"><value>Vyberte pravidlo výberu komponentov.</value></data>
+  <data name="pca.roles" xml:space="preserve"><value>Označenie pozorovaní a skupina musia používať rôzne platné stĺpce.</value></data>
+  <data name="pca.variables" xml:space="preserve"><value>Vyberte aspoň jednu a najviac 256 jedinečných číselných premenných.</value></data>
+  <data name="pca.rows" xml:space="preserve"><value>PCA vyžaduje najmenej dve úplné číselné pozorovania.</value></data>
+  <data name="pca.constant-variable" xml:space="preserve"><value>Korelačná PCA vyžaduje nekonštantné premenné.</value></data>
+  <data name="pca.zero-variance" xml:space="preserve"><value>Kovariančná PCA vyžaduje kladný celkový rozptyl.</value></data>
+  <data name="pca.row-excluded" xml:space="preserve"><value>Neúplné alebo neplatné riadky sa vylúčili. Dotknuté bunky nájdete v poznámkach k vstupu.</value></data>
+  <data name="pca.label-unavailable" xml:space="preserve"><value>Označenie obsahuje chybu hárka. Pozorovanie identifikuje zdrojový riadok.</value></data>
+  <data name="pca.group-unavailable" xml:space="preserve"><value>Skupina obsahuje chybu hárka. Pozorovanie zostáva bez skupiny.</value></data>
+  <data name="pca.auxiliary-unavailable" xml:space="preserve"><value>Niektoré označenia alebo skupiny nie sú dostupné. Pozrite si poznámky k vstupu.</value></data>
+  <data name="hotelling.mode" xml:space="preserve"><value>Vyberte podporovaný Hotellingov test.</value></data>
+  <data name="hotelling.alpha" xml:space="preserve"><value>Alfa musí byť väčšia ako 0 a menšia ako 1.</value></data>
+  <data name="hotelling.header" xml:space="preserve"><value>Výslovne zvoľte, či výbery majú hlavičku.</value></data>
+  <data name="hotelling.ranges" xml:space="preserve"><value>Vyberte presne dva obdĺžnikové rozsahy.</value></data>
+  <data name="hotelling.columns" xml:space="preserve"><value>Oba vstupy musia mať rovnaký počet premenných v rovnakom poradí.</value></data>
+  <data name="hotelling.null-shape" xml:space="preserve"><value>Vyberte presne jeden číselný riadok bez hlavičky pre predpokladané priemery.</value></data>
+  <data name="hotelling.alignment" xml:space="preserve"><value>Párové výbery vyžadujú overené súradnice riadkov a stĺpcov na tom istom hárku.</value></data>
+  <data name="hotelling.no-common-rows" xml:space="preserve"><value>Párové výbery nemajú spoločné dátové riadky hárka.</value></data>
+  <data name="hotelling.overlap" xml:space="preserve"><value>Oba výbery obsahujú rovnakú bunku merania. Vyberte odlišné bunky.</value></data>
+  <data name="hotelling.residual-df" xml:space="preserve"><value>Na daný počet premenných je príliš málo úplných pozorovaní.</value></data>
+  <data name="hotelling.shape" xml:space="preserve"><value>Vyberte úplný obdĺžnikový rozsah s platnými súradnicami.</value></data>
+  <data name="hotelling.incomplete-sample-row" xml:space="preserve"><value>Neúplné pozorovanie sa vylúčilo.</value></data>
+  <data name="hotelling.incomplete-pair" xml:space="preserve"><value>Neúplný pár sa vylúčil.</value></data>
+  <data name="hotelling.unmatched-row" xml:space="preserve"><value>Riadok bez zodpovedajúceho pozorovania sa vylúčil.</value></data>
+  <data name="hotelling.unequal-unavailable" xml:space="preserve"><value>Doplnkový test s nerovnakými kovarianciami nie je dostupný. Test so spoločnou kovarianciou sa uvádza samostatne.</value></data>
+  <data name="hotelling.box-m-unavailable" xml:space="preserve"><value>Boxov M-test vyžaduje použiteľnú kovariančnú maticu v každej skupine.</value></data>
+  <data name="preview.table-hotelling-first-source" xml:space="preserve"><value>Zdrojové riadky prvého výberu</value></data>
+  <data name="preview.table-hotelling-second-source" xml:space="preserve"><value>Zdrojové riadky druhého vstupu</value></data>
+  <data name="preview.pca-summary" xml:space="preserve"><value>Súhrn PCA</value></data>
+  <data name="preview.pca-variable-table" xml:space="preserve"><value>Premenné, priemery a mierky</value></data>
+  <data name="preview.pca-matrix-table" xml:space="preserve"><value>Analyzovaná matica</value></data>
+  <data name="preview.pca-eigenvector-table" xml:space="preserve"><value>Úplná báza vlastných vektorov</value></data>
+  <data name="preview.pca-correlation-table" xml:space="preserve"><value>Korelácie premenných a komponentov</value></data>
+  <data name="preview.pca-source-notes" xml:space="preserve"><value>Zdrojové riadky a poznámky ku vstupu</value></data>
+  <data name="MultivariateRangeSummary" xml:space="preserve"><value>Rozsah {0} obsahuje {1} ponechaných riadkov hárka a {2} stĺpcov.</value></data>
+  <data name="multivariate.report-capacity" xml:space="preserve"><value>Výsledok prekračuje kapacitu na uchovanie správy. Zmenšite vstup alebo vyberte menej komponentov.</value></data>
+  <data name="PcaSourceColumn" xml:space="preserve"><value>Zdrojový stĺpec</value></data>
+  <data name="PcaResolvedComponentsUnavailable" xml:space="preserve"><value>Vybrané osi vyžadujú dva numericky rozlíšené komponenty. Číselné výsledky sú zachované.</value></data>
 </root>

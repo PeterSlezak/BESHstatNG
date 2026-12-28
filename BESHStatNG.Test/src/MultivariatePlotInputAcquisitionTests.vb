@@ -3,12 +3,16 @@ Option Strict On
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
+Imports System.IO
 Imports System.Linq
+Imports System.Reflection
 Imports BESHStatNG
+Imports BESHStatNG.AppInfrastructure
 Imports BESHStatNG.Core
 Imports BESHStatNG.Core.DataManagement
 Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
+Imports InteropExcel = Microsoft.Office.Interop.Excel
 
 <TestClass>
 Public Class MultivariatePlotInputAcquisitionTests
@@ -96,6 +100,141 @@ Public Class MultivariatePlotInputAcquisitionTests
         CollectionAssert.AreEqual({2, 4, 6}, data.RowIds)
         Assert.AreEqual(If(whole, 2, 0), metadata.Count)
     End Sub
+
+    <DataTestMethod><DataRow(False)><DataRow(True)>
+    Public Sub ActualCovariancePcaAcquisitionAndDeferredWriterPreserveMixedCells(whole As Boolean)
+        Dim selected = If(whole, {"J:J", "G:G", "L:L"}, {"J1:J7", "G1:G7", "L1:L7"})
+        Dim planned = ExcelDnaDataImporter.PlanImportSelections({selected}, {False}, Function(role, address) 7)
+        CollectionAssert.AreEqual({"J1:J7", "G1:G7", "L1:L7"}, planned(0))
+        Dim raw As Object(,) = {{"Tlak", "Tlak", "Konštanta"}, {1.0R, 9.0R, 4.0R}, {3.0R, 8.0R, 4.0R},
+            {Nothing, 99.0R, 99.0R}, {5.0R, 10.0R, 4.0R}, {7.0R, 12.0R, 4.0R}, {9.0R, 11.0R, 4.0R}}
+        Dim positions = 0, checkpoints = 0
+        Dim inputAllowance As New WorksheetCellAllowance(21L)
+        Dim prefix As WorksheetCellPrefix = Nothing
+        Dim operation As New WindowsImportOperation(1,
+            Function(role) ExcelDnaDataImporter.ImportLegacySelection("Data!J:J,G:G,L:L", planned(role), "Data",
+                Function(column, row)
+                    positions += 1
+                    Return raw(row - 1, column)
+                End Function, allowance:=inputAllowance, extract:=prefix),
+            Sub() checkpoints += 1, planned)
+        Dim data As New DataObj()
+        operation.ImportInto(0, data)
+        Assert.AreEqual(21, positions)
+        Assert.AreEqual(0L, inputAllowance.Remaining.Value)
+        Assert.IsFalse(prefix.WasTruncated)
+        Assert.IsTrue(checkpoints >= 2)
+        CollectionAssert.AreEqual({2, 3, 5, 6, 7}, data.RowIds)
+
+        Dim selectedLabels = {"=literal", "dup", "excluded", "dup", "fourth", "Žofia"}
+        Dim selectedGroups = {"a", "A", "excluded", "b", "b", "a"}
+        Dim rowLabels = Ui11PCA.ReadAuxiliaryLabels(data.RowIds, 13, True, True, AddressOf operation.Verify,
+            Function(row, column) selectedLabels(row - 2))
+        Dim groups = Ui11PCA.ReadAuxiliaryLabels(data.RowIds, 14, True, False, AddressOf operation.Verify,
+            Function(row, column) selectedGroups(row - 2))
+        Dim input = WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.PCA, data, rowLabels, groups,
+                                                               selectedKeys:={"J", "G", "L"})
+        Dim options As New MultivariatePcaOptions(False, False, True, False, 1D, 3D, 80D)
+        Dim model = WindowsMultivariateWorkflowAdapter.PreparePca(data, input, options, 50, 0.000001R)
+        CollectionAssert.AreEqual({"Tlak", "Tlak", "Konštanta"}, model.VariableNames)
+        CollectionAssert.AreEqual({True, True, False}, model.StandardizedColumnAvailable)
+        Assert.AreEqual(3, model.NoExtractComponents)
+        Assert.AreEqual(2, model.PlotComponentCount)
+
+        Dim projection = MultivariateComponentProjectionPolicy.Pca(input, model, options, data.FinalData)
+        CollectionAssert.AreEqual({"J", "G", "L"}, input.Columns.Select(Function(column) column.SourceKey).ToArray())
+        CollectionAssert.AreEqual({"=literal", "dup", "dup", "fourth", "Žofia"}, projection.Input.RowLabels)
+        CollectionAssert.AreEqual({"a", "A", "b", "b", "a"}, projection.Input.GroupLabels)
+        Dim deferred As New DeferredWorksheetWorkbook()
+        Dim dataSheet = deferred.Add("Data")
+        WindowsMultivariateWorkflowAdapter.WritePcaData(dataSheet, data.FinalData, model, projection)
+
+        Dim remaining As Long?, requested As Long, retained As Long, firstOmission As String = Nothing
+        Dim complete = DeferredWorksheetWorkbook.PlanSheetValues(dataSheet, remaining, requested, retained, firstOmission)
+        Assert.AreEqual(66L, requested)
+        Assert.AreEqual(requested, retained)
+        Assert.IsNull(firstOmission)
+        Dim transfers As New List(Of Object(,))()
+        Using WindowsWorksheetIo.BeginCommand()
+            Dim writer As New ExcelDnaResultWriter With {.ws = RecordPcaWorksheet(transfers), .WriteLiteralText = True}
+            For Each item In complete
+                Dim bounds = item.Bounds
+                Dim values = DirectCast(item.Artifact, OutputTableArtifact).Model
+                writer.WriteAuthorizedOutputBlock(New ResultTableOutputBlock(bounds.StartRow, bounds.StartColumn, values), Nothing, Nothing, False, bounds)
+            Next
+        End Using
+        Assert.AreEqual(complete.Count, transfers.Count)
+        Dim standardizedIndex = complete.FindIndex(Function(item) item.Bounds.StartRow = 2 AndAlso item.Bounds.StartColumn = 6)
+        Dim standardized = transfers(standardizedIndex)
+        Assert.AreEqual(5, standardized.GetLength(0))
+        Assert.AreEqual(3, standardized.GetLength(1))
+        Assert.AreEqual(0.0R, DirectCast(standardized(2, 0), Double))
+        Assert.AreEqual(0.0R, DirectCast(standardized(2, 1), Double))
+        For row = 0 To 4
+            Assert.AreEqual("'N/A", CStr(standardized(row, 2)))
+        Next
+        Dim originals = transfers(complete.FindIndex(Function(item) item.Bounds.StartRow = 2 AndAlso item.Bounds.StartColumn = 3))
+        Assert.AreEqual(4.0R, DirectCast(originals(2, 2), Double))
+        Dim literalLabels = transfers(complete.FindIndex(Function(item) item.Bounds.StartRow = 2 AndAlso item.Bounds.StartColumn = 1))
+        Assert.AreEqual("'=literal", CStr(literalLabels(0, 0)))
+
+        remaining = 43L
+        requested = 0
+        retained = 0
+        Dim shortened = DeferredWorksheetWorkbook.PlanSheetValues(dataSheet, remaining, requested, retained, firstOmission)
+        Assert.AreEqual(66L, requested)
+        Assert.AreEqual(43L, retained)
+        Assert.AreEqual(0L, remaining.Value)
+        Assert.AreEqual("Data, row 5, column 7", firstOmission)
+        Assert.IsTrue(shortened.Any(Function(item) item.Bounds.StartRow = 5 AndAlso item.Bounds.StartColumn = 6 AndAlso item.Bounds.EndColumn = 6))
+
+        Dim folder = Environment.GetEnvironmentVariable("BESH_CHART_SEMANTIC_CAPTURE")
+        If Not String.IsNullOrWhiteSpace(folder) Then
+            Dim lines As New List(Of String) From {"physical rows " & String.Join(",", data.RowIds),
+                "selected columns " & String.Join(",", planned(0)),
+                "positions read " & positions.ToString(CultureInfo.InvariantCulture),
+                "full output 66 positions, short output 43 positions, first omitted " & firstOmission}
+            For i = 0 To complete.Count - 1
+                Dim bounds = complete(i).Bounds, block = transfers(i)
+                For y = 0 To block.GetUpperBound(0)
+                    For x = 0 To block.GetUpperBound(1)
+                        Dim value = block(y, x)
+                        lines.Add($"{bounds.StartRow + y},{bounds.StartColumn + x}|{value.GetType().Name}|{Convert.ToString(value, CultureInfo.InvariantCulture)}")
+                    Next
+                Next
+            Next
+            File.WriteAllLines(Path.Combine(folder, "mv1-data-sheet-" & whole.ToString() & ".txt"), lines)
+        End If
+    End Sub
+
+    Private Shared Function RecordPcaWorksheet(transfers As List(Of Object(,))) As InteropExcel.Worksheet
+        Dim range As InteropExcel.Range = Nothing
+        Dim rangeState As New ChartDistributionAccessibilityTests.QqState
+        rangeState.CallHandler =
+            Function(kind, message)
+                Select Case DirectCast(message.MethodBase, MethodInfo).Name
+                    Case "get_Item", "get__Default", "Item", "_Default"
+                        Return Tuple.Create(True, CObj(range))
+                    Case "set_Value2"
+                        transfers.Add(DirectCast(DirectCast(message.Args(message.ArgCount - 1), Object(,)).Clone(), Object(,)))
+                        Return Tuple.Create(True, DirectCast(Nothing, Object))
+                    Case Else
+                        Throw New InvalidOperationException("Unexpected PCA worksheet range command " & message.MethodName)
+                End Select
+            End Function
+        range = DirectCast(New ChartDistributionAccessibilityTests.QqProxy(GetType(InteropExcel.Range), rangeState).GetTransparentProxy(), InteropExcel.Range)
+        Dim sheetState As New ChartDistributionAccessibilityTests.QqState
+        sheetState.CallHandler =
+            Function(kind, message)
+                Select Case DirectCast(message.MethodBase, MethodInfo).Name
+                    Case "get_Cells", "get_Range", "Range"
+                        Return Tuple.Create(True, CObj(range))
+                    Case Else
+                        Throw New InvalidOperationException("Unexpected PCA worksheet command " & message.MethodName)
+                End Select
+            End Function
+        Return DirectCast(New ChartDistributionAccessibilityTests.QqProxy(GetType(InteropExcel.Worksheet), sheetState).GetTransparentProxy(), InteropExcel.Worksheet)
+    End Function
 
     <DataTestMethod><DataRow(True, True, "1/2/2026", "True", "6")>
     <DataRow(True, False, "1/2/2026", "True", "(missing)")>

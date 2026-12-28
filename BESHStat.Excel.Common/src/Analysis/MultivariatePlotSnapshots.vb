@@ -195,6 +195,12 @@ Public NotInheritable Class ComponentPlotSnapshot
         If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
         If projection Is Nothing Then Throw New ArgumentNullException(NameOf(projection))
         If projection.Input.Kind <> MultivariateAnalysisKind.PCA Then Throw New ArgumentException("PCA projection is required.")
+        'The v1 snapshot encodes availability from retained dimensions. Refuse a new fit whose requested views need a separate rank check.
+        If model.PlotComponentCount < model.NoExtractComponents AndAlso
+            projection.PlotData.Any(Function(binding) binding.Request.MinimumDimensions <= model.NoExtractComponents AndAlso
+                                        binding.Request.MinimumDimensions > model.PlotComponentCount) Then
+            Throw New NotSupportedException("This component snapshot cannot represent a requested PCA view with unresolved retained directions.")
+        End If
         Dim scores = model.ReducedDataset, loadings = model.GetLoadings, eigen = model.Eigenvalues
         Dim labels = MultivariateChartPresentation.ScoreLabels(model, projection.Input.RowLabels)
         Dim groups = MultivariateChartPresentation.NormalizeGroups(projection.Input.GroupLabels, model.ObservationCount)

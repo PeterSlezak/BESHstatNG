@@ -374,6 +374,7 @@ methods:
 - key: HotellingSTSquaredTest
   title: Hotelling's T-Squared Test
   slug: hotellings-t-squared-test
+  analysisId: multivariate.hotelling-t-squared
   short: "**Includes:** One-sample Hotelling’s T², Two-sample (independent) Hotelling’s T², Paired Hotelling’s T², Simultaneous confidence intervals.  \nMultivariate extension of the t-test for comparing mean vectors (one-sample, two-sample, or paired)."
   ribbonIds:
   - btn8_1Hotteling
@@ -784,7 +785,8 @@ methods:
 - key: PrincipalComponentAnalysis
   title: Principal Component Analysis
   slug: principal-component-analysis
-  short: "**Includes:** PCA on correlation or covariance matrix, Component extraction: eigenvalue, fixed k, variance threshold, Outputs: scores, loadings, reduced dataset, Plots: scree, score/loading plots, biplots (2D/3D).  \nReduce dimensionality of multivariate numeric data and visualize dominant patterns."
+  analysisId: multivariate.pca
+  short: "**Includes:** PCA on correlation or covariance matrix, Component extraction: eigenvalue, fixed k, variance threshold, Outputs: scores, loadings, reduced dataset, Plots: scree, score/loading plots, biplots (2D/3D). Covariance PCA retains constant variables when total variance is positive.  \nReduce dimensionality of multivariate numeric data and visualize dominant patterns."
   ribbonIds:
   - btn8_2PCA
   onActions:

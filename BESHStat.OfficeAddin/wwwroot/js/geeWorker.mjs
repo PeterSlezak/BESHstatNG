@@ -1,6 +1,6 @@
 const schema = 1;
-const workflows = new Set(['gee', 'categorical-logit', 'basic-regression', 'normality', 'distribution', 'distribution-curve', 'blocked', 'survival', 'cox', 'mmrm', 'lmm']);
-const pagedOnly = new Set(['distribution', 'distribution-curve']);
+const workflows = new Set(['gee', 'categorical-logit', 'basic-regression', 'normality', 'distribution', 'distribution-curve', 'blocked', 'survival', 'cox', 'mmrm', 'lmm', 'multivariate']);
+const pagedOnly = new Set(['distribution', 'distribution-curve', 'multivariate']);
 let used = false;
 let input;
 

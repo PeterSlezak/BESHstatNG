@@ -34,6 +34,8 @@ public sealed class AnalysisEditorRegistry
             Register<DistributionPlotOptions, DistributionPlotDraft, DistributionPlotEditor>(id + ".options.v1", o => new(o.Kind));
         foreach (var id in new[] { AnalysisIds.CumulativeDistributionPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot })
             Register<DistributionCurveOptions, DistributionCurveDraft, DistributionCurveEditor>(id + ".options.v1", o => new(o));
+        Register<PcaAnalysisOptions, PcaOptionDraft, PcaEditor>(AnalysisIds.Pca + ".options.v1", o => new(o));
+        Register<HotellingAnalysisOptions, HotellingOptionDraft, HotellingEditor>(AnalysisIds.Hotelling + ".options.v1", o => new(o));
         Register<MannWhitneyOptions, MannWhitneyOptionDraft, MannWhitneyEditor>("nonparametric.mann-whitney.options.v1", o => new(o));
         Register<NormalityAnalysisOptions, NormalityOptionDraft, NormalityOptions>("assumptions.normality-tests.options.v1", o => new(o));
         Register<UnivariateOutliersOptions, UnivariateOutliersOptionDraft, UnivariateOutliersEditor>("assumptions.univariate-outliers.options.v1", o => new(o));

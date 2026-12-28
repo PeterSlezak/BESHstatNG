@@ -22,10 +22,10 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub Registry_CoversEveryImplementedDescriptorAndBothInputShapes()
         AnalysisHandlerRegistry.ValidateRegistrations(AnalysisCatalog.All, AnalysisHandlerRegistry.All)
-        Assert.AreEqual(120, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(122, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Select(Function(h) h.InputType).ToArray())
-        Assert.AreEqual(60, AnalysisCatalog.All.Count)
+        Assert.AreEqual(62, AnalysisCatalog.All.Count)
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
             AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.PairedTTest).Select(Function(h) h.InputType).ToArray())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
@@ -33,7 +33,7 @@ Public Class AnalysisHandlerRegistryTests
         For Each descriptor As IAnalysisDescriptor In AnalysisCatalog.All
             Dim matches As IAnalysisHandler() = AnalysisHandlerRegistry.All.
                 Where(Function(h) String.Equals(h.AnalysisId, descriptor.Id, StringComparison.Ordinal)).ToArray()
-            Assert.AreEqual(2, matches.Length, descriptor.Id)
+            Assert.AreEqual(If(descriptor.Id = AnalysisIds.Pca OrElse descriptor.Id = AnalysisIds.Hotelling, 1, 2), matches.Length, descriptor.Id)
             For Each h As IAnalysisHandler In matches
                 Assert.AreEqual(descriptor.OptionsType, h.OptionsType)
                 Assert.IsTrue(descriptor.InputTypes.Contains(h.InputType))
@@ -75,6 +75,14 @@ Public Class AnalysisHandlerRegistryTests
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(range)
         For Each descriptor As IAnalysisDescriptor In AnalysisCatalog.All
             Dim options As SpreadsheetAnalysisOptions = descriptor.CreateDefaultOptions()
+            If descriptor.Id = AnalysisIds.Pca OrElse descriptor.Id = AnalysisIds.Hotelling Then
+                Dim matrix = MultivariateFixture(descriptor.Id)
+                Dim fromId = SharedAnalysisApplicationService.Run(descriptor.Id, matrix, options)
+                Dim fromKind = SharedAnalysisApplicationService.Run(New SpreadsheetAnalysisRequest(descriptor.LegacyKind.Value, matrix, options))
+                Assert.IsTrue(fromId.Tables.Count > 0)
+                CompareResults(fromKind, fromId, descriptor.Id)
+                Continue For
+            End If
             If TypeOf options Is LmmAnalysisOptions Then
                 Dim source = LmmRanges()
                 CompareResults(SharedAnalysisApplicationService.Run(descriptor.Id, source, options),
@@ -258,6 +266,7 @@ Public Class AnalysisHandlerRegistryTests
             If TypeOf descriptor.CreateDefaultOptions() Is CategoricalLogitOptions Then
                 admitted = AdmitCategoricalLogit(CategoricalLogitRange(), descriptor.CreateDefaultOptions())
             End If
+            If descriptor.Id = AnalysisIds.Pca OrElse descriptor.Id = AnalysisIds.Hotelling Then admitted = MultivariateFixture(descriptor.Id)
             Dim withNull As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, admitted)
             Dim withDefaults As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, admitted, descriptor.CreateDefaultOptions())
             CompareResults(withNull, withDefaults, descriptor.Id)
@@ -620,7 +629,7 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub DocumentationOnlyMethodsCannotDispatch()
         Assert.AreEqual(82, GeneratedMethodMetadata.All.Count)
-        Assert.AreEqual(60, AnalysisCatalog.All.Count)
+        Assert.AreEqual(62, AnalysisCatalog.All.Count)
         Dim docsOnly As AnalysisMethodMetadata = GeneratedMethodMetadata.All.First(Function(m) m.AnalysisId Is Nothing)
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         Assert.ThrowsException(Of NotSupportedException)(
@@ -650,6 +659,24 @@ Public Class AnalysisHandlerRegistryTests
                 SpreadsheetCellValue.NumberCell(item(0)), SpreadsheetCellValue.NumberCell(item(1)), SpreadsheetCellValue.NumberCell(item(2))})
         Next
         Return data
+    End Function
+
+    Private Shared Function MultivariateFixture(id As String) As SpreadsheetAnalysisInput
+        Dim first = MultivariateRange("A1:B6", {{1.0, 9.0}, {3.0, 8.0}, {5.0, 10.0}, {7.0, 12.0}, {9.0, 11.0}})
+        If id = AnalysisIds.Pca Then Return first
+        Return New SpreadsheetRangeSetData With {.Ranges = New List(Of SpreadsheetRangeData) From {
+            first, MultivariateRange("E1:F5", {{3.0, 9.0}, {3.0, 11.0}, {5.0, 9.0}, {5.0, 11.0}})}}
+    End Function
+
+    Private Shared Function MultivariateRange(address As String, data As Double(,)) As SpreadsheetRangeData
+        Dim shape = SpreadsheetRangeReference.FromAddress(address, "Source")
+        Dim range As New SpreadsheetRangeData With {.WorkbookId = "book", .WorksheetId = "sheet", .WorksheetName = shape.WorksheetName,
+            .Address = shape.Address, .StartRow = shape.StartRow, .StartColumn = shape.StartColumn, .RowCount = shape.RowCount, .ColumnCount = shape.ColumnCount}
+        range.Rows.Add(New List(Of SpreadsheetCellValue) From {SpreadsheetCellValue.TextCell("X"), SpreadsheetCellValue.TextCell("Y")})
+        For row As Integer = 0 To data.GetLength(0) - 1
+            range.Rows.Add(New List(Of SpreadsheetCellValue) From {SpreadsheetCellValue.NumberCell(data(row, 0)), SpreadsheetCellValue.NumberCell(data(row, 1))})
+        Next
+        Return range
     End Function
 
     Private Shared Function PairedRanges(raw As SpreadsheetRangeData) As SpreadsheetPairedRangeInput

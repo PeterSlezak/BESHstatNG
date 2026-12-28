@@ -32,13 +32,15 @@ Namespace graphics
 
         Friend Shared Sub LoadingPlot3DCaptured(model As Global.BESHStatNG.Core.Multivariate.PCA, create As Func(Of Object))
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
-            If model.NoExtractComponents < 3 Then Exit Sub
+            If model.PlotComponentCount < 3 Then Exit Sub
 
             Dim loadings As Double(,) = model.GetLoadings
             Dim pc1() As Double = MultivariatePlotGeometry.Column(loadings, 0)
             Dim pc2() As Double = MultivariatePlotGeometry.Column(loadings, 1)
             Dim pc3() As Double = MultivariatePlotGeometry.Column(loadings, 2)
             Dim pct() As Double = model.PercentExpl
+            Dim available() As Boolean = model.StandardizedColumnAvailable
+            SetConstantOrigins(available, pc1, pc2, pc3)
 
             Dim XYZ As New XYZscatter
             With XYZ
@@ -50,7 +52,7 @@ Namespace graphics
                 .showPlanePointInputs(True, True, True, 3, 3, 3)
                 .ScaleAxis(False)
                 .settingsInputs(True, True, True)
-                .SetDataLabels(model.VariableNames)
+                .SetDataLabels(LoadingLabels(model.VariableNames, available))
                 .DrawCaptured(Nothing, create)
             End With
         End Sub
@@ -64,15 +66,16 @@ Namespace graphics
 
         Friend Shared Sub LoadingPlot2DCaptured(model As Global.BESHStatNG.Core.Multivariate.PCA, create As Func(Of Object))
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
-            If model.NoExtractComponents < 2 Then Exit Sub
+            If model.PlotComponentCount < 2 Then Exit Sub
 
             Dim loadings As Double(,) = model.GetLoadings
             Dim varNames() As String = model.VariableNames
-            Dim p As Integer = model.VariableCount
+            Dim available() As Boolean = model.StandardizedColumnAvailable
             Dim pct() As Double = model.PercentExpl
 
             Dim pc1() As Double = MultivariatePlotGeometry.Column(loadings, 0)
             Dim pc2() As Double = MultivariatePlotGeometry.Column(loadings, 1)
+            SetConstantOrigins(available, pc1, pc2)
             Dim axes = MultivariatePlotGeometry.SymmetricAxes(pc1, pc2)
             Dim udAxisX As ChartAxisScaleResult = axes.X
             Dim udAxisY As ChartAxisScaleResult = axes.Y
@@ -91,26 +94,7 @@ Namespace graphics
                 ConfigureScatterAxes(.Axes(XlAxisType.xlValue), udAxisY)
 
                 Dim series_id As Integer = 0
-                For id As Integer = 0 To p - 1
-                    .SeriesCollection.NewSeries
-                    series_id += 1
-                    With .SeriesCollection(series_id)
-                        .ChartType = XlChartType.xlXYScatterLinesNoMarkers
-                        .XValues = MultivariatePlotGeometry.LoadingVector(pc1(id))
-                        .Values = MultivariatePlotGeometry.LoadingVector(pc2(id))
-                        .Name = MultivariateChartPresentation.LoadingSeriesName(id)
-                        .Format.Line.Weight = 1
-                        .Format.Line.Visible = True
-                        .Format.Line.ForeColor.RGB = RGB(0, 0, 150)
-                        .Format.Line.EndArrowheadStyle = 2 'msoArrowheadTriangle
-
-                        .points(2).HasDataLabel = True
-                        .points(2).DataLabel.text = CStr(varNames(id))
-                        .points(2).DataLabel.Position = XlDataLabelPosition.xlLabelPositionAbove
-                        .points(2).DataLabel.Font.Size = 11
-                        .points(2).DataLabel.Font.Color = RGB(0, 0, 150)
-                    End With
-                Next id
+                AddLoadingSeries2D(.SeriesCollection, pc1, pc2, varNames, available, series_id)
 
                 AddZeroLines(.SeriesCollection, series_id, udAxisX, udAxisY)
                 DeleteLegendIfPresent(figure)
@@ -135,7 +119,7 @@ Namespace graphics
                                       Optional rowLabels() As String = Nothing,
                                       Optional groupLabels() As String = Nothing)
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
-            If model.NoExtractComponents < 3 Then Exit Sub
+            If model.PlotComponentCount < 3 Then Exit Sub
 
             Dim scores As Double(,) = model.ReducedDataset
             Dim pc1() As Double = MultivariatePlotGeometry.Column(scores, 0)
@@ -178,7 +162,7 @@ Namespace graphics
                                       Optional rowLabels() As String = Nothing,
                                       Optional groupLabels() As String = Nothing)
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
-            If model.NoExtractComponents < 2 Then Exit Sub
+            If model.PlotComponentCount < 2 Then Exit Sub
 
             Dim scores As Double(,) = model.ReducedDataset
             Dim n As Integer = model.ObservationCount
@@ -239,7 +223,7 @@ Namespace graphics
                                  Optional rowLabels() As String = Nothing,
                                  Optional groupLabels() As String = Nothing)
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
-            If model.NoExtractComponents < 2 Then Exit Sub
+            If model.PlotComponentCount < 2 Then Exit Sub
             If c < 0.0 Or c > 1.0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("biplot 'scale' is outside of range [0, 1]"))
 
             Dim titl As String = MultivariateChartPresentation.BiplotDescription(c)
@@ -247,6 +231,7 @@ Namespace graphics
             Dim scores As Double(,) = model.ReducedDataset
             Dim loadings As Double(,) = model.GetLoadings
             Dim varNames() As String = model.VariableNames
+            Dim available() As Boolean = model.StandardizedColumnAvailable
             Dim eigenvalues() As Double = model.Eigenvalues
             Dim pct() As Double = model.PercentExpl
             Dim n As Integer = model.ObservationCount
@@ -259,6 +244,7 @@ Namespace graphics
             Dim pc2() As Double = coordinates.ScoreY
             Dim Load1() As Double = coordinates.LoadingX
             Dim Load2() As Double = coordinates.LoadingY
+            SetConstantOrigins(available, Load1, Load2)
             Dim axes = MultivariatePlotGeometry.CombinedAxes(pc1, pc2, Load1, Load2)
             Dim udAxisX As ChartAxisScaleResult = axes.X
             Dim udAxisY As ChartAxisScaleResult = axes.Y
@@ -286,26 +272,7 @@ Namespace graphics
                                                                     MultivariateChartPresentation.BiplotTitlePrefix & titl,
                                                                     model.RowIds)
 
-                For id = 0 To p - 1
-                    .SeriesCollection.NewSeries
-                    series_id += 1
-                    With .SeriesCollection(series_id)
-                        .ChartType = XlChartType.xlXYScatterLinesNoMarkers
-                        .XValues = MultivariatePlotGeometry.LoadingVector(Load1(id))
-                        .Values = MultivariatePlotGeometry.LoadingVector(Load2(id))
-                        .Name = MultivariateChartPresentation.LoadingSeriesName(id)
-                        .Format.Line.Weight = 1
-                        .Format.Line.Visible = True
-                        .Format.Line.ForeColor.RGB = RGB(0, 0, 150)
-                        .Format.Line.EndArrowheadStyle = 2 'msoArrowheadTriangle
-
-                        .points(2).HasDataLabel = True
-                        .points(2).DataLabel.text = CStr(varNames(id))
-                        .points(2).DataLabel.Position = XlDataLabelPosition.xlLabelPositionAbove
-                        .points(2).DataLabel.Font.Size = 11
-                        .points(2).DataLabel.Font.Color = RGB(0, 0, 150)
-                    End With
-                Next id
+                AddLoadingSeries2D(.SeriesCollection, Load1, Load2, varNames, available, series_id)
 
                 AddZeroLines(.SeriesCollection, series_id, udAxisX, udAxisY)
                 ConfigureScoreLegend(figure, groupSeriesCount)
@@ -326,6 +293,7 @@ Namespace graphics
 
         Friend Shared Sub ScreePlotCaptured(model As Global.BESHStatNG.Core.Multivariate.PCA, create As Func(Of Object))
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
+            If model.PlotComponentCount < 1 Then Exit Sub
 
             Dim pct() As Double = model.PercentExpl
             Dim p As Integer = model.VariableCount
@@ -367,6 +335,74 @@ Namespace graphics
                               MultivariateChartPresentation.ScreeName)
             End With
                 End Sub)
+        End Sub
+
+        Private Shared Sub SetConstantOrigins(available() As Boolean, x() As Double, y() As Double, Optional z() As Double = Nothing)
+            If available Is Nothing Then Return
+            For index = 0 To available.Length - 1
+                If available(index) Then Continue For
+                x(index) = 0.0R
+                y(index) = 0.0R
+                If z IsNot Nothing Then z(index) = 0.0R
+            Next
+        End Sub
+
+        Private Shared Function LoadingLabels(names() As String, available() As Boolean) As String()
+            If names Is Nothing OrElse available Is Nothing Then Return names
+            Dim firstConstant = Array.IndexOf(available, False)
+            If firstConstant < 0 Then Return names
+
+            'Constant variables share the same origin. Keep their captions in source order without stacking individual labels.
+            Dim labels = DirectCast(names.Clone(), String())
+            Dim originLabels As New Collections.Generic.List(Of String)
+            For index = firstConstant To labels.Length - 1
+                If available(index) Then Continue For
+                originLabels.Add(labels(index))
+                labels(index) = String.Empty
+            Next
+            labels(firstConstant) = String.Join(vbLf, originLabels)
+            Return labels
+        End Function
+
+        Private Shared Sub AddLoadingSeries2D(seriesCollection As Object, x() As Double, y() As Double, names() As String,
+                                             available() As Boolean, ByRef seriesId As Integer)
+            Dim labels = LoadingLabels(names, available)
+            Dim firstConstant = If(available Is Nothing, -1, Array.IndexOf(available, False))
+            For sourceIndex = 0 To x.Length - 1
+                Dim atOrigin = firstConstant >= 0 AndAlso Not available(sourceIndex)
+                If atOrigin AndAlso sourceIndex <> firstConstant Then Continue For
+
+                seriesCollection.NewSeries
+                seriesId += 1
+                Dim series As Object = seriesCollection(seriesId)
+                Dim point As Object
+                If atOrigin Then
+                    series.ChartType = XlChartType.xlXYScatter
+                    series.XValues = New Double() {0.0R}
+                    series.Values = New Double() {0.0R}
+                    series.Name = MultivariateChartPresentation.LoadingSeriesName(sourceIndex)
+                    series.MarkerStyle = XlMarkerStyle.xlMarkerStyleCircle
+                    series.MarkerSize = 5
+                    series.MarkerForegroundColor = RGB(0, 0, 150)
+                    series.MarkerBackgroundColor = RGB(0, 0, 150)
+                    point = series.points(1)
+                Else
+                    series.ChartType = XlChartType.xlXYScatterLinesNoMarkers
+                    series.XValues = MultivariatePlotGeometry.LoadingVector(x(sourceIndex))
+                    series.Values = MultivariatePlotGeometry.LoadingVector(y(sourceIndex))
+                    series.Name = MultivariateChartPresentation.LoadingSeriesName(sourceIndex)
+                    series.Format.Line.Weight = 1
+                    series.Format.Line.Visible = True
+                    series.Format.Line.ForeColor.RGB = RGB(0, 0, 150)
+                    series.Format.Line.EndArrowheadStyle = 2 'msoArrowheadTriangle
+                    point = series.points(2)
+                End If
+                point.HasDataLabel = True
+                point.DataLabel.text = labels(sourceIndex)
+                point.DataLabel.Position = If(atOrigin, XlDataLabelPosition.xlLabelPositionRight, XlDataLabelPosition.xlLabelPositionAbove)
+                point.DataLabel.Font.Size = 11
+                point.DataLabel.Font.Color = RGB(0, 0, 150)
+            Next
         End Sub
 
         Private Shared Function AddScoreSeries2D(seriesCollection As Object,

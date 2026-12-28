@@ -147,3 +147,9 @@ route. Worksheet PNG publication uses the existing permission and placement
 checks. If chart ownership is uncertain after mutation, keep the drawing and
 its linked helper cells. The writer accounts for one shared rectangle per
 column chart, including the category column, series columns and description.
+
+## Principal component analysis
+
+The retained component, score and loading tables drive the Office PCA plots. The score and loading series use disconnected numeric XY coordinates. Each point carries a stable source key and literal provenance for its retained worksheet row or variable column. The native renderer binds coordinate ranges and writes the associated provenance in the charged helper rectangle. The full prepared spectrum supplies the component numbers and explained percentages for the scree plot.
+
+Changing the two displayed components projects the retained scores and coefficients. When a selected axis exceeds the resolved numerical rank, the tables and prepared spectrum remain available. The worksheet planner assigns allowance to report tables before chart helpers. SVG preview, permitted PNG publication and editable-only publication use the existing capability and dependency checks.

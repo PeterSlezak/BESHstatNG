@@ -372,7 +372,11 @@ Imports System.Collections.Generic
                     Function() New DistributionPlotOptions(SpreadsheetAnalysisKind.ViolinPlot), charts:=True),
                 DistributionCurveDescriptor(AnalysisIds.CumulativeDistributionPlot, SpreadsheetAnalysisKind.CumulativeDistributionPlot),
                 DistributionCurveDescriptor(AnalysisIds.RocCurve, SpreadsheetAnalysisKind.RocCurve),
-                DistributionCurveDescriptor(AnalysisIds.NormalPlot, SpreadsheetAnalysisKind.NormalPlot)
+                DistributionCurveDescriptor(AnalysisIds.NormalPlot, SpreadsheetAnalysisKind.NormalPlot),
+                PreparedDescriptor(AnalysisIds.Pca, SpreadsheetAnalysisKind.Pca, "multivariate.matrix.v1",
+                    {GetType(SpreadsheetRangeData)}, GetType(PcaAnalysisOptions), Function() New PcaAnalysisOptions(), charts:=True),
+                PreparedDescriptor(AnalysisIds.Hotelling, SpreadsheetAnalysisKind.Hotelling, "multivariate.matrix-pair.v1",
+                    {GetType(SpreadsheetRangeSetData)}, GetType(HotellingAnalysisOptions), Function() New HotellingAnalysisOptions(), charts:=False)
             }
             ValidateDescriptors(entries)
             Return Array.AsReadOnly(entries)

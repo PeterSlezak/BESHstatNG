@@ -124,7 +124,8 @@ public sealed class OfficeStrings : IDisposable
         if (code.StartsWith("survival.", StringComparison.Ordinal) &&
             fallback.StartsWith(excelErrorPrefix, StringComparison.Ordinal) && fallback.EndsWith(").", StringComparison.Ordinal))
             return Format("SurvivalWorksheetError", fallback[excelErrorPrefix.Length..^2]);
-        if (code.StartsWith("distribution.", StringComparison.Ordinal))
+        if (code.StartsWith("distribution.", StringComparison.Ordinal) || code.StartsWith("multivariate.", StringComparison.Ordinal) ||
+            code.StartsWith("pca.", StringComparison.Ordinal) || code.StartsWith("hotelling.", StringComparison.Ordinal))
         {
             var message = this[code];
             return message == code ? fallback : message;
@@ -139,6 +140,12 @@ public sealed class OfficeStrings : IDisposable
     }
 
     public string Format(string key, params object[] values) => string.Format(Culture, this[key], values);
+    public string MultivariateTableCaption(OutputTableArtifact table)
+    {
+        var key = "preview." + table.Id;
+        var label = this[key];
+        return label == key ? table.Caption : label;
+    }
     public string AnalysisTitle(string? id, string displayName) => id switch
     {
         AnalysisIds.TwoByTwoTable => this["CategoricalTwoByTwo"],
@@ -172,6 +179,8 @@ public sealed class OfficeStrings : IDisposable
         AnalysisIds.CumulativeDistributionPlot => this["DistributionCdfMenu"],
         AnalysisIds.RocCurve => this["DistributionRocMenu"],
         AnalysisIds.NormalPlot => this["DistributionNormalMenu"],
+        AnalysisIds.Pca => this["PcaTitle"],
+        AnalysisIds.Hotelling => this["HotellingTitle"],
         AnalysisIds.AalenJohansen => this["CompetingRiskAjTitle"],
         AnalysisIds.FineGray => this["CompetingRiskFgTitle"],
         AnalysisIds.Mmrm => this["MmrmTitle"],
@@ -214,6 +223,7 @@ public sealed class OfficeStrings : IDisposable
         "output.consent-stale" => "StaleConsent",
         "output.mutation-uncertain" => "Uncertain",
         "input.validation-failed" => "ValidationFailed",
+        "multivariate.hotelling.shape" or "multivariate.hotelling.alignment" => code,
         "input.paired-alignment" => "PairedAlignment",
         "input.paired-shape" => "PairedShape",
         "input.blocked-headers" => "BlockedHeaders",

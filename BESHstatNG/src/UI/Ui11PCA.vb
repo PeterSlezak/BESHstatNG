@@ -416,13 +416,8 @@ Public Class Ui11PCA
             Me.spinBtnExtractEigen.Value, Me.spinBtnExtractComp.Value, Me.spinBtnExtractVariance.Value)
         Dim intent = WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.PCA, MyData, rowLabels, groupLabels, selectedKeys:=Me.lbXs.Items.Cast(Of Object)().Select(Function(v) CStr(v)).ToArray())
 
-        Dim objPCA As New Global.BESHStatNG.Core.Multivariate.PCA
-        With objPCA
-            .dataInputs(MyData.DataDbl, intent.SourceRowIds, intent.VariableNames, options.Label)
-            options.Configure(objPCA, ParseUiInteger(Me.tbMaxIter.Text, "Maximum iterations"),
-                            ParseUiDouble(Me.tbEps.Text, "Convergence epsilon"))
-            .Calculate(options.CoreRetention, options.Value)
-        End With
+        Dim objPCA = WindowsMultivariateWorkflowAdapter.PreparePca(MyData, intent, options,
+            ParseUiInteger(Me.tbMaxIter.Text, "Maximum iterations"), ParseUiDouble(Me.tbEps.Text, "Convergence epsilon"))
 
         Dim workbookReport As New DeferredWorksheetWorkbook
         Dim dataSheet = workbookReport.Add("Data")
@@ -437,8 +432,12 @@ Public Class Ui11PCA
         rr.writeToSheet(results, True)
 
         'Figures
-        WindowsMultivariateWorkflowAdapter.PlanPcaDrawings(workbookReport, projection, objPCA)
-        fittedWorkbook.CompleteWorkbook(workbookReport, AddressOf inputs.Verify, inputs.Main.InputWarning)
+        Dim chartNotice = WindowsMultivariateWorkflowAdapter.PlanPcaDrawings(workbookReport, projection, objPCA)
+        Dim disclosure = inputs.Main.InputWarning
+        If chartNotice IsNot Nothing Then
+            disclosure = If(String.IsNullOrEmpty(disclosure), chartNotice, disclosure & Environment.NewLine & chartNotice)
+        End If
+        fittedWorkbook.CompleteWorkbook(workbookReport, AddressOf inputs.Verify, disclosure)
         fittedWorkbook.PublishWorkbook(Me)
     End Sub
 

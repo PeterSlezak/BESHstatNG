@@ -14,7 +14,9 @@ public sealed record InputPreview(int Rows, int Columns, int Numbers, int Blanks
     public CategoricalInputPreview? Categorical { get; init; }
     public AgreementInputPreview? Agreement { get; init; }
     public BlockedInputPreview? Survival { get; init; }
+    public IReadOnlyList<MatrixInputPreview>? Matrices { get; init; }
 }
+public sealed record MatrixInputPreview(string Address, int Rows, int Columns);
 public sealed record BlockedInputPreview(int Candidates, int Admitted, IReadOnlyList<int> ExcludedWorksheetRows);
 public sealed record CategoricalInputPreview(IReadOnlyList<string> Rows, IReadOnlyList<string> Columns, long? Total,
     int SkippedPairs, IReadOnlyList<CategoricalRate> Rates, int? Strata);
@@ -28,7 +30,7 @@ public sealed record WilcoxonDifferencePreview(int Positive, int Negative, int Z
 public sealed record TablePreview(string Id, int Rows, int Columns);
 
 /// <summary>One component/operation owner. Common legacy data/results are private, never shared drafts.</summary>
-public sealed class AnalysisPilotState : IAsyncDisposable
+public sealed partial class AnalysisPilotState : IAsyncDisposable
 {
     private readonly IAnalysisDescriptor descriptor;
     private readonly AnalysisOptionDraft draft;
@@ -101,7 +103,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         if (IsCox) return "cox.worker." + code[prefix.Length..];
         if (IsMmrm) return "mmrm.worker." + code[prefix.Length..];
         if (IsLmm) return "lmm.worker." + code[prefix.Length..];
-        if (draft is NormalityOptionDraft || IsBlockedInput || IsSurvivalInput || IsCompetingRisk) return "analysis.worker." + code[prefix.Length..];
+        if (draft is NormalityOptionDraft || IsBlockedInput || IsSurvivalInput || IsCompetingRisk || IsMultivariate) return "analysis.worker." + code[prefix.Length..];
         return code;
     }
     private GroupedNumericData? grouped;
@@ -306,6 +308,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
                     : descriptor.InputTypes.Contains(IsScalarInput ? typeof(SampleSizeScalarRequest) : IsAgreementPair ? typeof(PreparedAgreementPairs)
                         : IsAgreementInput ? typeof(PreparedAgreementIcc) : IsBlockedInput ? typeof(BlockedSubjectPreparation)
                         : IsSurvivalInput ? typeof(PreparedSurvivalInput)
+                        : IsHotelling ? typeof(SpreadsheetRangeSetData)
+                        : IsPca ? typeof(SpreadsheetRangeData)
                         : IsCompetingRisk ? IsFineGray ? typeof(PreparedFineGrayInput) : typeof(PreparedCompetingRiskInput)
                         : IsCox ? typeof(PreparedCoxInput)
                         : IsMmrm ? typeof(PreparedMmrmInput)
@@ -325,14 +329,15 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     }
     private bool CanStartOperation => !disposed && preferenceSession?.Applying != true && !RequiresRecovery && !Picking && !Busy;
     private bool CanUseSelectedRange => !IsScalarInput && !IsRegressionModel && !IsAgreementInput && !IsPairedInput && !IsSurvivalInput &&
-        !IndependentSamples && (UsesLabelFrequencies || Orientation != SpreadsheetGroupedOrientation.LongFormat);
+        !IndependentSamples && !IsHotelling && (UsesLabelFrequencies || Orientation != SpreadsheetGroupedOrientation.LongFormat);
     private bool HasInputDraft => IsScalarInput || EnteredCategoricalInput || CanUseSelectedRange ||
+        IsHotelling && FirstPairedReference.Text.Length > 0 && SecondPairedReference.Text.Length > 0 ||
         IsSurvivalInput && References.Take(4).Any(reference => reference.Text.Length > 0) ||
         (IndependentSamples || IsPairedInput || IsAgreementPair || Orientation == SpreadsheetGroupedOrientation.LongFormat
             ? CategoryReference.Text.Length > 0 || ValueReference.Text.Length > 0 || InputReference.Text.Length > 0
             : InputReference.Text.Length > 0);
     public bool CanRun => CanStartOperation && !RequiresInputConsent && Supported && HasInputDraft &&
-        (!(IsRegressionModel || IsSurvivalInput || IsCompetingRisk) || result is null);
+        (!(IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate) || result is null);
     public bool CanRequestWrite => CanStartOperation && Current && AgreementWriteBlockReason is null &&
         LmmComparison?.Eligible != false && document is not null && Tables.Count > 0 &&
         result?.Faults.Count == 0 && !AlreadyWroteDestination;
@@ -416,8 +421,8 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     public bool IsNegativeBinomial2 => draft is NegativeBinomial2OptionDraft;
     public bool IsZeroInflatedPoisson => draft is ZeroInflatedPoissonOptionDraft;
     public bool IsRegressionModel => draft is RegressionModelOptionDraft;
-    public bool UsesTypedInputPresentation => IsBlockedInput || IsCategoricalInput || IsAgreementInput || IsScalarInput || IsRankPair || IsRegressionModel || IsSurvivalInput || IsCompetingRisk;
-    private bool RequiresEmptyConfirmation => UsesTypedInputPresentation;
+    public bool UsesTypedInputPresentation => IsBlockedInput || IsCategoricalInput || IsAgreementInput || IsScalarInput || IsRankPair || IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate;
+    private bool RequiresEmptyConfirmation => UsesTypedInputPresentation && !IsMultivariate;
     public RangeReferenceState FirstPairedReference => CategoryReference;
     public RangeReferenceState SecondPairedReference => ValueReference;
     public bool UsesLabelFrequencies => draft is DistributionPlotDraft { Options.DiscreteFrequencies: true };
@@ -575,6 +580,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         }
         foreach (var reference in References) reference.Stop();
         generation++; pending?.Cancel(); source = null; grouped = null; paired = null; blocked = null; categorical = null; agreement = null;
+        ClearMultivariate();
         scalarInput = null; scalarDocumentIdentity = null; ScalarIssues = []; regressionModel = null; geeSnapshot = null; geeRequest = null;
         worksheetWorkerRequest = null; predictionRequest = null;
         survival = null; survivalSources = null; coxOptions = null; coxPrediction = null; mmrmOptions = null; lmmOptions = null;
@@ -683,7 +689,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         {
             if (VersionsCurrent(version))
             {
-                var fitDeadline = (UseRegressionWorker || UseSurvivalWorker || IsCompetingRisk || IsBlockedInput ||
+                var fitDeadline = (UseRegressionWorker || UseSurvivalWorker || IsCompetingRisk || IsBlockedInput || IsMultivariate ||
                     draft is NormalityOptionDraft { IncludeKs: true }) && Stage == ExecutionStage.Analysis;
                 if (usesDestination || fitDeadline) { ClearOutput(); QueueRetirement(true); }
                 else Invalidate();
@@ -776,6 +782,12 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         pendingInputConsent = acceptedInputConsent = null;
         draft.CaptureInput(null);
         if (Picking || !Supported || !Enum.IsDefined(Orientation) || !Enum.IsDefined(Header)) { Code = "analysis.invalid-request"; return; }
+        if (IsMultivariate)
+        {
+            ClearMultivariate();
+            await AcquireMultivariateAsync(allowSelection, token, version);
+            return;
+        }
         if (draft is LmmOptionDraft lmm && lmmComparator is { } comparator)
         {
             var check = await host.CheckSourceAsync(comparator.SourceToken, token);
@@ -1897,7 +1909,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     }
 
     private SpreadsheetAnalysisInput? PreparedInput => IsScalarInput ? scalarInput : IsAgreementInput ? agreement : IsSurvivalInput ? survival
-        : IsCategoricalInput ? categorical : IsBlockedInput ? blocked : IsPairedInput ? paired : IsRegressionModel || IsCompetingRisk ? regressionModel : UsesLabelFrequencies ? source : grouped;
+        : IsMultivariate ? multivariateInput : IsCategoricalInput ? categorical : IsBlockedInput ? blocked : IsPairedInput ? paired : IsRegressionModel || IsCompetingRisk ? regressionModel : UsesLabelFrequencies ? source : grouped;
 
     private async Task<bool> CheckPreparedSourceAsync(CancellationToken token, long version)
     {
@@ -1926,7 +1938,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     }
 
     public Task RunAsync() => Operation(async (token, version) => {
-        if ((IsRegressionModel || IsSurvivalInput || IsCompetingRisk) && result is not null && Current) return;
+        if ((IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate) && result is not null && Current) return;
         if (diagnosticRun is not null) await diagnosticRun.EndAsync();
         preferences = preferenceSession?.Effective ?? preferences;
         diagnosticRun = diagnosticEmitter is null ? null : await diagnosticEmitter.StartAsync(descriptor.Id, preferences.TraceEnabled);
@@ -1994,7 +2006,13 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         OutputDocument? workerDocument = null;
         var offload = geeBackground?.UsesWorker == true && options is
             (NormalityAnalysisOptions { KolmogorovSmirnov: not null } or RepeatedMeasuresAnovaAnalysisOptions or FriedmanAnalysisOptions);
-        if (options is (DistributionPlotOptions or DistributionCurveOptions) &&
+        if (IsMultivariate)
+        {
+            workerDocument = await RunMultivariateAsync(preparedInput, options, token, version);
+            if (!Accept(version, token) || workerDocument is null) return;
+            computed = ResultFromWorker(workerDocument);
+        }
+        else if (options is (DistributionPlotOptions or DistributionCurveOptions) &&
             geeBackground is GeeBackgroundExecution { UsesWorker: true } distributionWorker)
         {
             void Progress() => StartWorkerDeadline(version, token);
@@ -2088,7 +2106,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
             if (!Accept(version, token)) return;
         }
         if (IsScalarInput && !await ScalarContextCurrentAsync(token, version)) return;
-        if (fitId is not null || IsGee || IsNegativeBinomial2 || IsBinomialGlm || IsGammaGlm || IsSurvivalInput || draft.RequiresObservationBinding)
+        if (fitId is not null || IsGee || IsNegativeBinomial2 || IsBinomialGlm || IsGammaGlm || IsSurvivalInput || IsMultivariate || draft.RequiresObservationBinding)
         {
             var after = await host.CheckSourceAsync(sourceToken!, token);
             if (!Accept(version, token)) return;

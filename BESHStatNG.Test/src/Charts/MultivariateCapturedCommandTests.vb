@@ -164,4 +164,79 @@ Public Class MultivariateCapturedCommandTests
         Next
         Assert.IsNull(AppGlobals.app,"An active-workbook fallback is unavailable in this actual captured adapter path.")
     End Sub
+
+    <DataTestMethod><DataRow(1, 3, 1)><DataRow(2, 2, 6)><DataRow(2, 3, 6)><DataRow(3, 4, 8)>
+    Public Sub DeferredCovariancePcaCreatesOnlyResolvedChartsAndMarksConstantOrigins(rank As Integer, retained As Integer, expectedCharts As Integer)
+        Dim profiles As Double(,) = {{1, 9, 0}, {3, 8, 1}, {5, 10, 1}, {7, 12, 0}, {9, 11, 2}}
+        Dim raw(4, rank + 1) As Object
+        Dim variableNames = {"X", "Y", "Z"}
+        Dim names = New String() {"Constant A"}.Concat(variableNames.Take(rank)).Concat({"Constant B"}).ToArray()
+        For row = 0 To 4
+            raw(row, 0) = 0.1R
+            For variable = 0 To rank - 1
+                raw(row, variable + 1) = profiles(row, variable)
+            Next
+            raw(row, rank + 1) = 4.0R
+        Next
+        Dim imported As New DataObj()
+        imported.DataImportRawMatrix(raw, names, firstSourceRow:=12)
+        Dim input = WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.PCA, imported,
+            {"row A", "row B", "row C", "row D", "row E"}, {"a", "a", "b", "b", "a"})
+        Dim options As New MultivariatePcaOptions(False, False, True, False, 1D, CDec(retained), 80D)
+        Dim model = WindowsMultivariateWorkflowAdapter.PreparePca(imported, input, options, 50, 0.000001R)
+        Assert.AreEqual(retained, model.NoExtractComponents)
+        Assert.AreEqual(rank, model.PlotComponentCount)
+        Dim projection = MultivariateComponentProjectionPolicy.Pca(input, model, options, imported.FinalData)
+        Dim deferred As New DeferredWorksheetWorkbook()
+        Dim notice = WindowsMultivariateWorkflowAdapter.PlanPcaDrawings(deferred, projection, model)
+        StringAssert.Contains(notice, "The Jacobi settings do not govern this fit.")
+        Assert.AreEqual(rank < 2, notice.Contains("biplots require two resolved retained components"))
+        Assert.AreEqual(rank < 3, notice.Contains("3D plots require three resolved retained components"))
+        'Read the actual deferred queue without rewrapping its embedded Excel type in a test-assembly generic.
+        Dim planned = DirectCast(GetType(DeferredWorksheetWorkbook).GetField("charts", BindingFlags.Instance Or BindingFlags.NonPublic).
+            GetValue(deferred), Collections.IList)
+        Assert.AreEqual(expectedCharts, planned.Count)
+
+        Dim recording As New ReportBookCommands()
+        Dim book = recording.Workbook()
+        Assert.AreEqual(0, recording.State.Events.Count, "Planning performs no workbook operations.")
+        For Each chart As Object In planned
+            Dim draw = DirectCast(chart.GetType().GetProperty("Item2").GetValue(chart), System.Delegate)
+            draw.DynamicInvoke(book)
+        Next
+        Assert.AreEqual(expectedCharts, recording.Charts.Count)
+        Assert.IsTrue(recording.Charts.All(Function(chart) chart.Deletes = 0))
+        LegacyInteropChartCommandTests.Bits(model.PercentExpl, recording.Charts(0).Series(0).Y)
+        Assert.AreEqual(rank + 2, recording.Charts(0).Series(0).Y.Length, "Scree includes the entire spectrum.")
+        Dim originCaption = "Constant A" & vbLf & "Constant B"
+        If rank >= 2 Then
+            For chartIndex = 2 To 5
+                Dim chart = recording.Charts(chartIndex)
+                Dim marker = chart.Series.Single(Function(series) series.Labels.ContainsValue(originCaption))
+                Assert.AreEqual(CInt(InteropExcel.XlMarkerStyle.xlMarkerStyleCircle), marker.Marker)
+                LegacyInteropChartCommandTests.Bits({0.0R}, marker.X)
+                LegacyInteropChartCommandTests.Bits({0.0R}, marker.Y)
+                Assert.IsTrue(chart.Series.Any(Function(series) series.Labels.ContainsValue("X") AndAlso series.X.Length = 2))
+                Assert.IsTrue(chart.Series.Any(Function(series) series.Labels.ContainsValue("Y") AndAlso series.Y.Length = 2))
+            Next
+            Assert.IsTrue(recording.Charts(1).Series.Any(Function(series) series.Labels.ContainsValue("row C")))
+        End If
+        If rank = 3 Then
+            Assert.IsTrue(recording.Charts(7).Series.Any(Function(series) series.Labels.ContainsValue(originCaption)))
+            Assert.IsTrue(recording.Charts(7).Series.Any(Function(series) series.Labels.ContainsValue("Z")))
+        End If
+        For index = 0 To recording.Charts.Count - 1
+            LegacyInteropChartCommandTests.Capture($"mv1-pca-rank-{rank}-retained-{retained}-{index}.txt", recording.Charts(index))
+        Next
+
+        If rank < 3 Then
+            Dim unreachable As Func(Of Object) = Function()
+                Assert.Fail("Unresolved 3D rendering must stop before creating a chart.")
+                Return Nothing
+            End Function
+            graphics.PcaPlotExcel.LoadingPlot3DCaptured(model, unreachable)
+            graphics.PcaPlotExcel.ScorePlot3DCaptured(model, unreachable)
+        End If
+        Assert.IsNull(AppGlobals.app)
+    End Sub
 End Class

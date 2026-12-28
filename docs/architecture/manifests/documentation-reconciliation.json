@@ -12617,7 +12617,7 @@
         "categories": [
           "Multivariate Analysis"
         ],
-        "analysis_id": null,
+        "analysis_id": "multivariate.hotelling-t-squared",
         "ribbon_ids": [
           "btn8_1Hotteling"
         ],
@@ -13604,7 +13604,7 @@
         "categories": [
           "Multivariate Analysis"
         ],
-        "analysis_id": null,
+        "analysis_id": "multivariate.pca",
         "ribbon_ids": [
           "btn8_2PCA"
         ],

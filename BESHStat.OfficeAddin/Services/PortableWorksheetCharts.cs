@@ -38,11 +38,10 @@ internal static class PortableWorksheetCharts
 
     internal static bool IsSelfContainedCurve(OutputPlotArtifact plot) => plot.Data?.Kind is "prepared-xy" or "ks";
 
-    // This metadata was produced by the typed Passing–Bablok adapter. Windows displays coordinates
-    // and the data series names. The row text explains where an observation came from.
+    // Linked helpers retain source text for observation and variable coordinates.
     internal static bool IsRowProvenance(ChartDescription chart, ChartSeries series, ChartPoint point) =>
         point.ObservationKey is not null &&
-        ((chart.ReferenceKey == "passing-bablok-fit" || chart.ReferenceKey is "normal-qq" or "detrended-normal-qq") &&
+        (chart.ReferenceKey is ("passing-bablok-fit" or "normal-qq" or "detrended-normal-qq" or "pca-scores" or "pca-loadings") &&
             series.Role == ChartSeriesRole.Observation || chart.XAxis?.Scale == ChartScale.GroupPositions);
 
     internal static string Color(ChartSeries series, IReadOnlyList<string> keys)
@@ -78,8 +77,16 @@ internal static class PortableWorksheetCharts
         series.Role is ChartSeriesRole.MirroredHistogram or ChartSeriesRole.HorizontalHistogram;
 
     internal static string PreviewCaption(OutputPlotArtifact plot, BlockedPlotPreview? preview, OfficeStrings strings) =>
-        preview?.Caption ?? DistributionCurveText.FallbackCaption(plot.ReferenceKey, strings) ??
+        preview?.Caption ?? PcaChartTitle(plot.ReferenceKey, strings) ?? DistributionCurveText.FallbackCaption(plot.ReferenceKey, strings) ??
         (DistributionTitleKey(plot, null) is { } key ? strings[key] : plot.Caption);
+
+    private static string? PcaChartTitle(string referenceKey, OfficeStrings strings) => referenceKey switch
+    {
+        "pca-scores" => strings["PcaScores"],
+        "pca-loadings" => strings["PcaLoadings"],
+        "pca-scree" => strings["PcaScree"],
+        _ => null
+    };
 
     private static ChartDescription Localize(OutputPlotArtifact plot, ChartDescription chart, OfficeStrings? strings)
     {
@@ -87,6 +94,25 @@ internal static class PortableWorksheetCharts
         if (DistributionCurveText.Localize(chart, strings) is { } distributionCurve) return distributionCurve;
         if (SurvivalCurveText.Localize(chart, strings) is { } survivalCurve) return survivalCurve;
         if (chart.Availability != ChartAvailability.Available) return chart;
+        if (PcaChartTitle(chart.ReferenceKey, strings) is { } pcaTitle)
+        {
+            bool scree = chart.ReferenceKey == "pca-scree";
+            ChartAxis Axis(ChartAxis axis, string label) => new(axis.Scale, label, axis.Units, axis.Minimum, axis.Maximum,
+                axis.MajorUnit, axis.Order, axis.Categories);
+            var description = strings[chart.ReferenceKey switch
+            {
+                "pca-scores" => "PcaScoresDescription",
+                "pca-loadings" => "PcaLoadingsDescription",
+                _ => "PcaScreeDescription"
+            }];
+            string ComponentAxis(ChartAxis axis) => strings.Culture.TwoLetterISOLanguageName == "sk"
+                ? axis.Title.Replace('.', ',') : axis.Title;
+            return new(chart.Id, chart.ArtifactId, chart.ReferenceKey, pcaTitle, pcaTitle, chart.Purpose, description,
+                chart.Kind, chart.Availability,
+                Axis(chart.XAxis, scree ? strings["PcaComponent"] : ComponentAxis(chart.XAxis)),
+                Axis(chart.YAxis, scree ? strings["PcaExplainedVarianceAxis"] : ComponentAxis(chart.YAxis)), chart.Series,
+                chart.DisplayTitle, chart.ShowLegend, chart.Legend, chart.Diagnostic, chart.Warnings, chart.Annotations, chart.Dependencies);
+        }
         var titleKey = DistributionTitleKey(plot, chart);
         var ordinary = plot.ReferenceKey == "histogram";
         if (ordinary || titleKey is not null)
@@ -258,7 +284,9 @@ internal static class PortableWorksheetCharts
                         LegacyImageOnly = candidates[index].LegacyImageOnly,
                         SizeInPoints = candidates[index].SizeInPoints,
                         Renderer = candidates[index].Renderer, ChartProbe = probe, HelperAllowance = remaining,
-                        ProvenanceTitle = strings?["PortableChartSourceRow"] ?? "Source row"
+                        ProvenanceTitle = candidates[index].Preview.ArtifactId == PcaReport.LoadingPlotId
+                            ? strings?["PcaSourceColumn"] ?? "Source column"
+                            : strings?["PortableChartSourceRow"] ?? "Source row"
                     }).ToArray();
                 return new(plots, outcomes);
             }
@@ -292,7 +320,13 @@ internal static class PortableWorksheetCharts
             if (artifact.Data?.Kind == "prepared-xy" && chart.Availability == ChartAvailability.TransportUnavailable)
                 return Omit("PortableCurveTransportLimit", "chart.transport-unavailable");
             if (IsSelfContainedCurve(artifact) && chart.Availability == ChartAvailability.ScientificUnavailable)
-                return Omit("PortableCurveScientificUnavailable", "chart.scientific-unavailable");
+            {
+                var key = artifact.ReferenceKey is PcaReport.ScorePlotId or PcaReport.LoadingPlotId
+                    ? (chart.Diagnostic?.Contains("numerically resolved", StringComparison.Ordinal) == true
+                        ? "PcaResolvedComponentsUnavailable" : "PcaSecondComponentUnavailable")
+                    : "PortableCurveScientificUnavailable";
+                return Omit(key, "chart.scientific-unavailable");
+            }
             if (IsSelfContainedCurve(artifact) && chart.Availability == ChartAvailability.Available &&
                 (chart.Series.Count > PortableChartSvg.MaximumSeries(chart) ||
                  chart.Series.Sum(series => series.Points.Count) > PortableChartSvg.PointLimit(chart)))

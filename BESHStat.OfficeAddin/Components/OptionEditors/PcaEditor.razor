@@ -1,0 +1,45 @@
+@using BESHStatNG.Excel.Common
+@implements IAnalysisOptionEditor<PcaOptionDraft>
+@inject OfficeStrings Text
+
+<fieldset disabled="@Busy">
+    <legend>@Text["PcaOptions"]</legend>
+    <label for="pca-scaling">@Text["PcaScaling"]</label>
+    <select id="pca-scaling" value="@(Draft.Correlation ? "correlation" : "covariance")" @onchange="ChooseScaling">
+        <option value="correlation">@Text["PcaCorrelation"]</option>
+        <option value="covariance">@Text["PcaCovariance"]</option>
+    </select>
+    <label for="pca-extraction">@Text["PcaRetention"]</label>
+    <select id="pca-extraction" value="@Draft.Retention" @onchange="ChooseRetention">
+        <option value="Eigenvalue">@Text["PcaEigenvalue"]</option>
+        <option value="Fixed">@Text["PcaFixed"]</option>
+        <option value="Variance">@Text["PcaVariance"]</option>
+    </select>
+    <label for="pca-threshold">@Text[Draft.Retention switch { MultivariatePcaRetention.Fixed => "PcaCount", MultivariatePcaRetention.Variance => "PcaPercent", _ => "PcaMinimumEigenvalue" }]</label>
+    <input id="pca-threshold" inputmode="decimal" value="@Draft.LocalThreshold(Text.Culture)" @onchange="e => Draft.SetThreshold(e.Value?.ToString() ?? string.Empty, Text.Culture)" />
+    <details>
+        <summary>@Text["PcaColumnRoles"]</summary>
+        <p id="pca-column-hint">@Text["PcaColumnHint"]</p>
+        <label for="pca-variables">@Text["PcaVariables"]</label>
+        <input id="pca-variables" value="@Draft.Variables" aria-describedby="pca-column-hint" @onchange="e => Draft.Variables = e.Value?.ToString() ?? string.Empty" />
+        <label for="pca-label-column">@Text["PcaLabelColumn"]</label>
+        <input id="pca-label-column" inputmode="numeric" value="@Draft.Label" aria-describedby="pca-column-hint" @onchange="e => Draft.Label = Column(e)" />
+        <label for="pca-group-column">@Text["PcaGroupColumn"]</label>
+        <input id="pca-group-column" inputmode="numeric" value="@Draft.Group" aria-describedby="pca-column-hint" @onchange="e => Draft.Group = Column(e)" />
+    </details>
+    @if (!Draft.IsValid)
+    {
+        <p role="alert">@Text["PcaOptionsInvalid"]</p>
+    }
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public PcaOptionDraft Draft { get; set; } = default!;
+    [Parameter] public bool Busy { get; set; }
+    private void ChooseScaling(ChangeEventArgs args) => Draft.Correlation = args.Value?.ToString() == "correlation";
+    private void ChooseRetention(ChangeEventArgs args)
+    {
+        if (Enum.TryParse<MultivariatePcaRetention>(args.Value?.ToString(), out var retention)) Draft.SetRetention(retention);
+    }
+    private static int Column(ChangeEventArgs args) => int.TryParse(args.Value?.ToString(), out var value) ? value : -1;
+}

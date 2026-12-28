@@ -1,0 +1,76 @@
+using System.Buffers;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using BESHStatNG.Excel.Common;
+using BESHStatNG.Core.parametric;
+
+namespace BESHStat.OfficeAddin.Services;
+
+internal sealed record PcaWorkerOptions(bool Correlation, MultivariatePcaRetention Retention,
+    double Eigenvalue, int FixedCount, double VariancePercent, int Label, int Group, int[]? Variables, bool IncludePlots);
+
+internal sealed record HotellingWorkerOptions(HotellingMeanTestMode Mode, double Alpha);
+internal sealed record MultivariateWorkerRequest(int Version, SpreadsheetHeaderMode Header,
+    SpreadsheetRangeData First, SpreadsheetRangeData? Second, PcaWorkerOptions? Pca, HotellingWorkerOptions? Hotelling);
+
+internal static class MultivariateWorkerContract
+{
+    internal const string Workflow = "multivariate";
+    private static readonly MultivariateWorkerJson Json = new(GeeWorkerContract.WorkerJsonOptions());
+
+    internal static WorksheetWorkerRequest Prepare(SpreadsheetAnalysisInput input, SpreadsheetAnalysisOptions options)
+    {
+        var request = (input, options) switch
+        {
+            (SpreadsheetRangeData range, PcaAnalysisOptions pca) => new MultivariateWorkerRequest(GeeWorkerContract.Version,
+                pca.Header, range, null, new(pca.Correlation, pca.Retention, pca.Eigenvalue, pca.FixedCount,
+                    pca.VariancePercent, pca.LabelColumnIndex, pca.GroupColumnIndex, pca.NumericColumnIndices?.ToArray(), pca.IncludePlots), null),
+            (SpreadsheetRangeSetData { Ranges.Count: 2 } ranges, HotellingAnalysisOptions h) =>
+                new(GeeWorkerContract.Version, h.Header, ranges.Ranges[0], ranges.Ranges[1], null, new(h.Mode, h.Alpha)),
+            _ => throw new ArgumentException("Expected a typed PCA or Hotelling request.")
+        };
+        return WorksheetWorkerRequest.Create(Workflow, Validate(request), Json.MultivariateWorkerRequest);
+    }
+
+    internal static MultivariateWorkerRequest DecodeFragments(ReadOnlySequence<byte> utf8) =>
+        Validate(WorksheetWorkerRequest.Deserialize(utf8, Json.MultivariateWorkerRequest));
+
+    private static MultivariateWorkerRequest Validate(MultivariateWorkerRequest? request)
+    {
+        if (request is not { Version: GeeWorkerContract.Version, First: not null } ||
+            request.Header is not (SpreadsheetHeaderMode.None or SpreadsheetHeaderMode.Required) ||
+            (request.Pca is null) == (request.Hotelling is null) ||
+            (request.Second is null) != (request.Hotelling is null))
+            throw new JsonException("Invalid multivariate worksheet request.");
+        GeeWorkerContract.ValidateRanges(request.First, request.Second);
+        return request;
+    }
+
+    internal static OutputDocument Compute(MultivariateWorkerRequest request, CancellationToken token = default)
+    {
+        if (request.Pca is { } pca)
+            return Run(AnalysisIds.Pca, request.First, new PcaAnalysisOptions
+            {
+                Header = request.Header, Correlation = pca.Correlation, Retention = pca.Retention,
+                Eigenvalue = pca.Eigenvalue, FixedCount = pca.FixedCount, VariancePercent = pca.VariancePercent,
+                LabelColumnIndex = pca.Label, GroupColumnIndex = pca.Group, NumericColumnIndices = pca.Variables,
+                IncludePlots = pca.IncludePlots
+            }, token);
+        var hotelling = request.Hotelling!;
+        return Run(AnalysisIds.Hotelling, new SpreadsheetRangeSetData { Ranges = [request.First, request.Second!] },
+            new HotellingAnalysisOptions(hotelling.Mode, hotelling.Alpha, request.Header), token);
+    }
+
+    internal static OutputDocument Run(string id, SpreadsheetAnalysisInput input,
+        SpreadsheetAnalysisOptions options, CancellationToken token)
+    {
+        var output = OutputDocument.FromPreparedAnalysis(SharedAnalysisApplicationService.RunDocument(id, input, options, token));
+        var cells = output.Artifacts.OfType<OutputTableArtifact>().Sum(table => (long)table.RowCount * table.ColumnCount);
+        if (cells <= OfficeOutputPlanAdapter.MaximumPreparedCells) return output;
+        return new OutputDocument([new OutputDiagnosticArtifact("multivariate-report-capacity", OutputDiagnosticSeverity.Fault,
+            "multivariate.report-capacity", "The fitted report exceeds the retained-result capacity. Use a smaller input or select fewer components.", "output")]);
+    }
+}
+
+[JsonSerializable(typeof(MultivariateWorkerRequest))]
+internal partial class MultivariateWorkerJson : JsonSerializerContext;

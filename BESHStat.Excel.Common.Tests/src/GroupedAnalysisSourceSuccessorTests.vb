@@ -47,8 +47,17 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim competingRisk = GroupedAnalysisSourceSuccessor.AppendCompetingRiskEnums(lmm)
         Dim distribution = GroupedAnalysisSourceSuccessor.AppendDistributionEnums(competingRisk)
         Dim distributionCurves = GroupedAnalysisSourceSuccessor.AppendDistributionCurveEnums(distribution)
+        Dim multivariate = GroupedAnalysisSourceSuccessor.AppendMultivariateEnums(distributionCurves)
         CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(),
-            GroupedAnalysisSourceLineage.ContractsPath)), distributionCurves)
+            GroupedAnalysisSourceLineage.ContractsPath)), multivariate)
+        Const multivariateMembers = "        Pca = 61" & vbLf & "        Hotelling = 62" & vbLf
+        Dim multivariateText = Encoding.UTF8.GetString(multivariate)
+        Dim multivariateInsertion = multivariateText.IndexOf(multivariateMembers, StringComparison.Ordinal)
+        Assert.IsTrue(multivariateInsertion >= 0)
+        Assert.AreEqual(multivariateInsertion, multivariateText.LastIndexOf(multivariateMembers, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(distributionCurves, Encoding.UTF8.GetBytes(multivariateText.Remove(multivariateInsertion, multivariateMembers.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendMultivariateEnums(distribution))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendMultivariateEnums(multivariate))
         Const curveMembers As String = "        CumulativeDistributionPlot = 58" & vbLf &
             "        RocCurve = 59" & vbLf & "        NormalPlot = 60" & vbLf
         Dim curveText = Encoding.UTF8.GetString(distributionCurves)

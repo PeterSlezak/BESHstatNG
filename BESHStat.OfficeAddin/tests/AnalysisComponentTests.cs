@@ -97,7 +97,7 @@ public sealed class AnalysisComponentTests
         await renderer.Mount<App>();
         await renderer.InitializationSettled();
         var catalog = services.GetRequiredService<IAnalysisNavigationCatalog>();
-        Assert.AreEqual(60, catalog.All.Count);
+        Assert.AreEqual(62, catalog.All.Count);
         foreach (var descriptor in catalog.All)
         {
             await renderer.Choose(descriptor.Id);
@@ -509,7 +509,8 @@ public sealed class AnalysisComponentTests
                     or AnalysisIds.PassingBablok or AnalysisIds.Icc or AnalysisIds.Deming or AnalysisIds.BlandAltman or AnalysisIds.Kappa or AnalysisIds.LinConcordance or AnalysisIds.SampleSizePairedTTest
                     or AnalysisIds.SampleSizeUnpairedTTest or AnalysisIds.SampleSizeSingleProportion
                     or AnalysisIds.SampleSizeIndependentProportions or AnalysisIds.SampleSizeLogRank or AnalysisIds.SampleSizeCox or AnalysisIds.SampleSizeIcc or AnalysisIds.SampleSizeBlandAltman
-                    or AnalysisIds.Histogram or AnalysisIds.CategoricalHistogram or AnalysisIds.BoxAndWhiskers or AnalysisIds.ViolinPlot or AnalysisIds.CumulativeDistributionPlot or AnalysisIds.RocCurve or AnalysisIds.NormalPlot;
+                    or AnalysisIds.Histogram or AnalysisIds.CategoricalHistogram or AnalysisIds.BoxAndWhiskers or AnalysisIds.ViolinPlot or AnalysisIds.CumulativeDistributionPlot or AnalysisIds.RocCurve or AnalysisIds.NormalPlot
+                    or AnalysisIds.Pca or AnalysisIds.Hotelling;
                 var name = metadata[i].AnalysisId switch
                 {
                     AnalysisIds.PairedTTest => "Paired t-test",
@@ -538,6 +539,7 @@ public sealed class AnalysisComponentTests
                     AnalysisIds.SampleSizeIcc => "ICC hypothesis-test sample size",
                     AnalysisIds.SampleSizeBlandAltman => "Bland–Altman precision sample size",
                     AnalysisIds.FineGray => "Fine–Gray regression",
+                    AnalysisIds.Hotelling => "Hotelling’s T-Squared Test",
                     _ => metadata[i].DisplayName
                 };
                 Assert.AreEqual(name + (supported ? "" : " — Not yet available"), options[i].Label);
@@ -549,13 +551,11 @@ public sealed class AnalysisComponentTests
         await renderer.Change("analysis-group", "Graphics");
         CollectionAssert.AreEquivalent(new[] { AnalysisIds.Histogram, AnalysisIds.CategoricalHistogram, AnalysisIds.BoxAndWhiskers, AnalysisIds.ViolinPlot, AnalysisIds.CumulativeDistributionPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot },
             renderer.Options("analysis-method").Skip(1).Where(o => !o.Disabled).Select(o => o.Value).ToArray());
-        foreach (var category in new[] { "Multivariate Analysis" })
-        {
-            await renderer.Change("analysis-group", category);
-            Assert.IsFalse(renderer.Has("id", "analysis-alpha"));
-            StringAssert.Contains((string)renderer.Attribute("id", "analysis-navigation-status", "text")!, "Not yet available in this Office add-in");
-            Assert.IsTrue(renderer.Options("analysis-method").Skip(1).All(o => o.Disabled));
-        }
+        await renderer.Change("analysis-group", "Multivariate Analysis");
+        Assert.IsFalse(renderer.Has("id", "analysis-alpha"));
+        CollectionAssert.AreEquivalent(new[] { AnalysisIds.Pca, AnalysisIds.Hotelling },
+            renderer.Options("analysis-method").Skip(1).Where(o => !o.Disabled).Select(o => o.Value).ToArray());
+        Assert.IsTrue(renderer.Options("analysis-method").Single(o => o.Value == "unavailable:FactorAnalysis").Disabled);
         await renderer.Choose(AnalysisIds.OneWayAnova);
         await renderer.Event("id", "analysis-alpha", "oninput", new ChangeEventArgs { Value = "0" });
         await renderer.Event("id", "anova-welch", "onchange", new ChangeEventArgs { Value = true });

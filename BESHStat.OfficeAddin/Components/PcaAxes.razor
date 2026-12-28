@@ -1,0 +1,31 @@
+@inject OfficeStrings Text
+<fieldset disabled="@State.Busy">
+    <legend>@Text["PcaPlotAxes"]</legend>
+    <label for="pca-axis-x">@Text["PcaHorizontal"]</label>
+    <select id="pca-axis-x" value="@State.PcaAxisX" @onchange="e => Change(e, true)">
+        @for (int index = 1; index <= State.PcaComponentCount; index++)
+        {
+            <option value="@index">@( $"PC{index}")</option>
+        }
+    </select>
+    <label for="pca-axis-y">@Text["PcaVertical"]</label>
+    <select id="pca-axis-y" value="@State.PcaAxisY" @onchange="e => Change(e, false)">
+        @for (int index = 1; index <= State.PcaComponentCount; index++)
+        {
+            <option value="@index">@( $"PC{index}")</option>
+        }
+    </select>
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public AnalysisPilotState State { get; set; } = default!;
+
+    private Task Change(ChangeEventArgs args, bool horizontal)
+    {
+        if (!int.TryParse(args.Value?.ToString(), out var axis)) return Task.CompletedTask;
+        int x = State.PcaAxisX, y = State.PcaAxisY;
+        return horizontal
+            ? State.SetPcaAxesAsync(axis, axis == y ? x : y)
+            : State.SetPcaAxesAsync(axis == x ? y : x, axis);
+    }
+}

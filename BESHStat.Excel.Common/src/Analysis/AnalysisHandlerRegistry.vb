@@ -416,7 +416,13 @@ Imports System.Threading
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, DistributionCurveOptions, DistributionPlotResult)(
                     AnalysisIds.NormalPlot, Function(input, options, token) DistributionCurveApplication.RunRange(input, options, SpreadsheetAnalysisKind.NormalPlot, token), AddressOf WrapDistribution),
                 New TypedAnalysisHandler(Of GroupedNumericData, DistributionCurveOptions, DistributionPlotResult)(
-                    AnalysisIds.NormalPlot, Function(input, options, token) DistributionCurveApplication.Run(input, options, SpreadsheetAnalysisKind.NormalPlot, token), AddressOf WrapDistribution)
+                    AnalysisIds.NormalPlot, Function(input, options, token) DistributionCurveApplication.Run(input, options, SpreadsheetAnalysisKind.NormalPlot, token), AddressOf WrapDistribution),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, PcaAnalysisOptions, PcaAnalysisResult)(
+                    AnalysisIds.Pca, AddressOf PcaApplicationService.Run,
+                    Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.Pca, detail, detail.Output)),
+                New TypedAnalysisHandler(Of SpreadsheetRangeSetData, HotellingAnalysisOptions, HotellingAnalysisResult)(
+                    AnalysisIds.Hotelling, AddressOf HotellingApplicationService.Run,
+                    Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.Hotelling, detail, detail.Output))
             }
             ValidateRegistrations(AnalysisCatalog.All, handlers)
             Return Array.AsReadOnly(handlers)
@@ -465,6 +471,15 @@ Imports System.Threading
         Private Shared Function WrapDistribution(detail As DistributionPlotResult) As SpreadsheetAnalysisResult
             Return New SpreadsheetAnalysisResult(detail.Kind, detail.Tables.ToList(),
                 New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function WrapMultivariate(kind As SpreadsheetAnalysisKind, detail As Object,
+                                                  output As OutputDocument) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(kind,
+                output.Artifacts.OfType(Of OutputTableArtifact)().Select(Function(table) table.Model).ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail,
+                output.Artifacts.OfType(Of OutputDiagnosticArtifact)().Where(Function(item) item.Severity = OutputDiagnosticSeverity.Warning).
+                    Select(Function(item) New AnalysisWarning(item.Code, item.Message, item.FieldPath)))
         End Function
 
         Private Shared Function WrapMannWhitney(detail As MannWhitneyApplicationResult) As SpreadsheetAnalysisResult

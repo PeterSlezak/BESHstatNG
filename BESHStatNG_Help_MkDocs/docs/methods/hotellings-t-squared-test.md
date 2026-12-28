@@ -15,6 +15,46 @@ Hotelling’s T² is the multivariate analogue of a t-test. Instead of testing a
 
 The output also includes per-variable summaries (mean differences and standard errors) and a set of **simultaneous confidence intervals**.
 
+## Hotelling’s T² in the Office task pane
+
+1. Open **Hotelling’s T-Squared Test** under **Multivariate Analysis**.
+2. Select the **Sample design** and alpha. The pane starts with **Two independent samples** and uses the configured default alpha, normally 0.05.
+3. Select the two ranges on the same worksheet. Arrange observations in rows and numeric variables in columns. Use the same variable positions and units in both samples. With headings enabled, each sample begins with a row of nonempty text headings. Duplicate captions are allowed because variables are matched by column position.
+4. Choose **Validate input** to review input issues and then **Run analysis**. If the **Input** cell limit shortens the ranges, review the retained data before selecting **Analyze retained data**.
+5. Inspect the result preview. Choose an output destination and select **Write results**. The report, covariance tables and eligible diagnostics share the **Output** allowance. You can raise Output and write the retained result again. [Worksheet cell limits](../global-settings.md#cell-limits)
+
+| Sample design | Selections and interval target |
+|---|---|
+| One sample | Select the sample and one numeric row of hypothesized means in variable order. Use the null row without headings, regardless of the sample heading setting. Enter zero in each null cell to test the zero vector. Intervals describe the sample mean vector. |
+| Paired samples | Select the two samples with partners on the same worksheet rows. When ranges start or end at different rows, only their common physical data rows can contribute. Each pair requires all variables in both samples. Intervals describe the first-minus-second paired mean difference. |
+| Two independent samples | Select two samples with distinct measurement cells. Their row counts may differ, and each group keeps its own complete rows. The primary test and intervals use pooled covariance. Intervals describe the first-minus-second mean difference. |
+
+Blank cells, spreadsheet errors, text and Boolean values exclude the entire sample observation. Enter numbers as numeric cells, including decimal values. Nonfinite numeric inputs and invalid headings require correction. Review the exclusion and effective sample counts. For paired samples, moving one measurement to a different row changes which observations are paired.
+
+The summary reports T², F, the two F degrees of freedom and its upper-tail probability. Each variable has an estimate, the specified null, the estimate minus the null, a standard error and simultaneous bounds. The single-sample bounds are centered on the sample means. The paired and pooled independent bounds are centered on the signed mean differences. Individual t results for one sample and paired samples are supplementary. A nonsignificant Hotelling test does not establish equivalence.
+
+The source-row tables at the end of the report list worksheet rows alongside their positions in each original selection. A span such as `23–26 | 2–5` links worksheet rows 23 through 26 to selection rows 2 through 5 in order, even after incomplete rows have been excluded. The heading row, when selected, occupies selection row 1.
+
+The independent report includes the approximate unequal-covariance test and Box’s M when their inputs support those calculations. Box’s M requires a usable covariance matrix in each sample. When the estimated difference is zero, the adjusted degrees of freedom for the unequal-covariance approximation are undefined. The simultaneous intervals use the classical pooled model. The Hotelling mean-vector workflow produces tables. See the screenshots and Excel input sections below for the Windows dialog and report layout.
+
+### Worked example
+
+Download the [multivariate example CSV](../assets/data/multivariate-controls/multivariate-controls.csv) and place its headers in A1:F1. Keep the final two cells in row 6 blank. Enter **4** in H1 and **10** in I1. Use **0.05** for alpha and enable the sample heading row.
+
+| Sample design | First range | Second range | T² | F | F degrees of freedom | Upper-tail p-value |
+|---|---|---|---:|---:|---|---:|
+| One sample | A1:B6 | H1:I1 | 1.388889 | 0.520833 | 2, 3 | 0.639501 |
+| Paired samples | A1:B6 | C1:D6 | 0.404040 | 0.151515 | 2, 3 | 0.865592 |
+| Two independent samples | A1:B6 | E1:F5 | 0.604938 | 0.259259 | 2, 6 | 0.779843 |
+
+| Sample design | Estimate for X, Y | Simultaneous 95% interval for X | Simultaneous 95% interval for Y |
+|---|---|---|---|
+| One sample | 5, 10 | [−2.137542, 12.137542] | [6.431229, 13.568771] |
+| Paired samples | 1, 0 | [−6.980014, 8.980014] | [−4.788009, 4.788009] |
+| Two independent samples | 1, 0 | [−4.826274, 6.826274] | [−3.286462, 3.286462] |
+
+Switch the two paired or independent sample ranges to reverse the sign of the estimate and exchange the negated interval endpoints. T² and the upper-tail p-value stay the same. If inference is unavailable, check for insufficient complete observations, constant variables or variables that are exact or near linear combinations of others. Review the chosen variables before fitting again.
+
 ---
 
 ## Example dataset
@@ -223,13 +263,13 @@ So the paired test is mathematically identical to the single-sample test on \(\m
 
 ### 5) Simultaneous confidence intervals
 
-BESHStatNG reports a single critical value \(T_{\mathrm{crit}}\) and then uses:
+BESHStatNG uses a common critical value \(T_{\mathrm{crit}}\) to project the confidence region onto each variable:
 
 $$
-\mathrm{CI}_j = d_j \pm T_{\mathrm{crit}}\,\mathrm{SE}_j
+\mathrm{CI}_j = \widehat{\theta}_j \pm T_{\mathrm{crit}}\,\mathrm{SE}_j
 $$
 
-where \(d_j\) is the mean difference for variable \(j\).
+where \(\widehat{\theta}_j\) is the mean in a single sample or the first-minus-second mean difference in a paired or independent design.
 
 - **Single / Paired:**
 
@@ -247,7 +287,7 @@ T_{\mathrm{crit}} = \sqrt{\frac{p\,(n_1+n_2-2)}{n_1+n_2-1-p}\,F^{-1}_{p,\;n_1+n_
 \mathrm{SE}_j = \sqrt{\big(\mathbf{S}_p\big)_{jj}\left(\frac{1}{n_1}+\frac{1}{n_2}\right)}
 $$
 
-This uses the **right-tail** critical value (\(1-\alpha\)), matching standard Hotelling simultaneous intervals and common R implementations.
+The F critical value leaves probability \(\alpha\) above it and \(1-\alpha\) below it.
 
 ---
 
@@ -258,8 +298,8 @@ This uses the **right-tail** critical value (\(1-\alpha\)), matching standard Ho
 Top table columns are your \(p\) variables. Rows include:
 
 - **H0 Mean Diffs**: null values (0 for paired, user-supplied for single sample)
-- **Mean of Differences**: estimated mean difference for each variable
-- **StdErr**: standard error of each mean difference
+- **Mean of Differences**: estimated mean for a single sample or mean difference for paired and independent samples
+- **StdErr**: standard error of the estimate
 - **Simultaneous CI**: the reported simultaneous CI at the selected \(1-\alpha\) level
 
 For **single** and **paired**, the table also includes:
@@ -270,14 +310,14 @@ For **single** and **paired**, the table also includes:
 ### Overall Hotelling test table
 
 - **T2**: Hotelling’s T² statistic
-- **Two-sided p-value**: p-value from the \(F\) conversion
+- **Two-sided p-value**: Windows label for the upper-tail probability from the \(F\) conversion
 - **Df2** (independent unequal-covariance row): adjusted denominator df used for the generalized test
 
 ### Box’s M table (independent only)
 
 Box’s M tests equality of covariance matrices across groups.
 
-- A **large p-value** (e.g., > 0.05) suggests covariance matrices are not detectably different (supports equal-covariance assumption).
+- A **large p-value** (e.g., > 0.05) indicates that Box’s M found insufficient evidence of different covariance matrices.
 - A **small p-value** suggests unequal covariance; consider emphasizing the unequal-covariance row and/or additional robust methods.
 
 ---
@@ -419,7 +459,7 @@ ci
 - https://www.ncss.com/wp-content/themes/ncss/pdf/Procedures/NCSS/Hotellings_One-Sample_T2.pdf
 - https://www.ncss.com/wp-content/themes/ncss/pdf/Procedures/NCSS/Hotellings_Two-Sample_T2.pdf
 
-## Worksheet limits
+## Worksheet limits in Windows
 
 Under a finite [Input limit](../global-settings.md#cell-limits), paired observations are matched by physical worksheet row. Independent samples take turns supplying their next observation row until both selections are exhausted or the allowance is used. A partial observation row is excluded. In one-sample mode the specified reference vector is read first and must be complete. An **Output** limit applies to the combined worksheet report, including Box's test where applicable.
 

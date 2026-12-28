@@ -23,6 +23,8 @@ Option Strict On
         Public Const CumulativeDistributionPlot As String = "graphics.cdf-plot"
         Public Const RocCurve As String = "graphics.roc-curve"
         Public Const NormalPlot As String = "graphics.normal-plot"
+        Public Const Pca As String = "multivariate.pca"
+        Public Const Hotelling As String = "multivariate.hotelling-t-squared"
         Public Const MannWhitney As String = "nonparametric.mann-whitney"
         Public Const NormalityTests As String = "assumptions.normality-tests"
         Public Const UnivariateOutliers As String = "assumptions.univariate-outliers"

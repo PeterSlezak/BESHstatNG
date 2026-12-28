@@ -72,6 +72,8 @@ Imports System.Collections.Generic
         CumulativeDistributionPlot = 58
         RocCurve = 59
         NormalPlot = 60
+        Pca = 61
+        Hotelling = 62
     End Enum
 
     ''' <summary>

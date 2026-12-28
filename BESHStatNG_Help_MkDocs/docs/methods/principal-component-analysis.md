@@ -1,9 +1,57 @@
 # Principal Component Analysis
 
-In Excel for Windows, select row labels and grouping separately from the numeric PCA variables. Blank observation labels use the worksheet row number and blank group labels display `(missing)`. Duplicate labels retain separate points. Available charts depend on how many components you retain. A cumulative variance target is entered as a percentage. The Office development pane does not offer this dialog.
+In Excel for Windows, select row labels and grouping separately from the numeric PCA variables. Blank observation labels use the worksheet row number and blank group labels display `(missing)`. Duplicate labels retain separate points. Available charts depend on how many components you retain. A cumulative variance target is entered as a percentage.
 
 **Includes:** PCA on a correlation or covariance matrix; component extraction by eigenvalue, fixed number of components, or variance threshold; scores, loadings, standardized data and reduced dataset; optional observation labels and grouping for score plots/biplots; scree, score/loading, biplot, and 3D plots.  
 **Purpose:** Reduce the dimensionality of multivariate numeric data and visualize the dominant patterns among variables and observations.
+
+## Office development task pane
+
+Open **Principal Component Analysis** under **Multivariate Analysis**. Select a worksheet rectangle or enter a worksheet-qualified A1 range. Put observations in rows and variables in columns. Choose whether the first row contains headings. Use nonblank text headings with that option. Duplicate captions stay attached to their own source columns.
+
+Optional observation label and group columns are numbered from 1 within the selected rectangle. Enter 0 when a role is unused. The variable list accepts comma-separated column numbers in the desired analysis order. Leave it empty to use every column except the optional label and group columns. Blank labels use the source row to identify the point. Blank groups appear as **Ungrouped**. Distinct typed group values can share a display caption.
+
+The default fits the correlation matrix and retains eigenvalues at least 1, with a minimum of one component. For the fixed rule, enter a whole count from 1 to 100. The report shows the requested count and the count available after applying the variable limit. The cumulative variance rule accepts percentages from 1 through 99 and uses the first cumulative percentage that reaches the target at full precision. Change the matrix or extraction rule before running. Choose different horizontal and vertical components afterward to update the XY charts from the retained fit.
+
+**Validate input**, then **Run analysis**. The report lists omitted rows and the effective observation count. Blanks, worksheet errors and nonnumeric cells in a measurement column omit that entire observation. Enter numbers as numeric cells. An invalid optional label or group leaves an otherwise complete observation in the fit. Review any input truncation before running and raise the input allowance if additional rows are needed.
+
+The worksheet report includes the analyzed matrix, centering and scales, the complete component spectrum and eigenvector basis, selected eigenvector coefficients and variable–component correlations, and the score table. The scores are the reduced data. To obtain reconstructed values, project the scores back through the component directions and restore the centering and scaling. Covariance PCA uses centered input units, and correlation PCA uses standardized units. A variable–component correlation describes how the variable varies with the score and is reported separately from the corresponding eigenvector coefficient.
+
+The score and loading charts use separate XY markers, and the scree chart shows explained variance by component. Identify observations by their source rows and variables by their source columns in the result and linked chart data. Editing chart helper coordinates changes the chart display. Run the analysis again after changing the source measurements to update the statistical fit. The worksheet publication options control the destination and whether a static image can be used if the editable chart route is unavailable.
+
+### Worked PCA example
+
+Open the example in a worksheet with the first header at `A1`. Select `A1:B6` with headings, leave label and group unset, and choose **Correlation matrix** and **Fixed component count** of 2. [Download the worked multivariate example](../assets/data/multivariate-controls/multivariate-controls.csv)
+
+The five observations have means 5 and 10. The correlation is 0.8, the eigenvalues are 1.8 and 0.2, and the scree chart shows 90% and 10%. The second worksheet variable has the opposite PC2 coefficient from the first. With the direction of PC1 proportional to `(1, 1)` and PC2 proportional to `(1, −1)`, divide each score in the table by \(\sqrt{5}\).
+
+| Worksheet row | PC1 numerator | PC2 numerator |
+| ---: | ---: | ---: |
+| 2 | −3 | −1 |
+| 3 | −3 | 1 |
+| 4 | 0 | 0 |
+| 5 | 3 | −1 |
+| 6 | 3 | 1 |
+
+The loading directions in this orientation are `(1, 1)` and `(1, −1)` divided by \(\sqrt{2}\). The variable–component correlations by variable are `(3, 1)` and `(3, −1)` divided by \(\sqrt{10}\). An alternative sign changes all coefficients, scores and plotted coordinates for that component together. The genuine zero score stays visible at the origin. A cumulative variance target of 90 retains one component for this example. Choose a target slightly above 90 or fixed count 2 to display both XY plots. With covariance instead, the sample covariance matrix has diagonal entries 10 and 2.5 with off-diagonal entries 4. Its eigenvalues are \((25\pm\sqrt{481})/4\).
+
+### If a result or chart is unavailable
+
+Correlation PCA requires variation in every included variable. Covariance PCA in both the Windows add-in and the Office pane retains constant columns when total variance is positive. Variable–component correlations are unavailable for a constant variable or a direction with zero score variance. Two complete observations and at least one numeric variable are required. The Office pane supports up to 256 variables. It keeps the numerical report and the scree plot when only one component is retained or the selected axes include a numerically unresolved component. The complete score plot can include up to 5,000 points and 24 groups. Chart eligibility also depends on the selected output allowance and the host’s available chart features.
+
+The Windows dialog below provides separate column selectors, eigen-solver controls, standardized observations, 3D views and biplots. The Office task pane provides basic XY and scree plots with source identities in the report and chart data.
+
+### Worked covariance example with a constant variable
+
+[Download the covariance PCA example](../assets/data/multivariate-controls/covariance-pca-constant.csv). Place the headers at `A1`, select `A1:C6` with headings, leave label and group unset, and choose **Covariance** with a fixed count of 3.
+
+The means are 5, 10 and 4. The sample covariance rows are `(10, 4, 0)`, `(4, 2.5, 0)` and `(0, 0, 0)`. The eigenvalues are approximately 11.732928, 0.767072 and 0, explaining 93.8634%, 6.1366% and 0%. The rank is 2. Retaining three components includes the zero score column for PC3. Fixed count 2 retains the same first two scores and loadings. Eigenvalue cutoff 1 and variance target 90% each retain one component.
+
+Windows retains the original values and writes the literal text `N/A` in the constant variable’s standardized cells. The genuine zero z-scores for X and Y in worksheet row 4 remain numeric. The full scree and two-dimensional views are available with fixed count 3. PC3 is unresolved, so Windows omits the 3D views. Its constant-variable loading is at the origin on PC1 and PC2.
+
+### Slovenské názvy v paneli Office
+
+Otvorte **Analýza hlavných komponentov**. V príklade vyberte `A1:B6` s hlavičkami, **Korelačnú maticu** a **Pevný počet komponentov** 2. Sutinový graf má hodnoty 90 % a 10 %. Skóre z riadka 4 je v počiatku. Po zmene vstupných údajov spustite výpočet znova.
 
 ---
 
@@ -106,7 +154,7 @@ Use PCA when you want to:
 - PCA analysis variables must be **numeric**.
 - Each row represents one observation and each selected column represents one variable.
 - You should have enough observations to estimate the correlation or covariance structure sensibly.
-- Constant or nearly constant variables should generally be removed before PCA.
+- Correlation PCA rejects constant variables. In covariance PCA, keep constant variables if they are useful to the report. At least one included variable must vary among the complete observations.
 
 The optional **Row Label** and **Grouping** variables may contain text or numeric identifiers because they are not part of the numerical PCA matrix.
 
@@ -207,7 +255,7 @@ The PCA is still calculated only from the numeric food-consumption variables, wh
   Runs PCA on standardized variables. This is generally preferred if variables have different units or substantially different variances.
 
 - **Covariance MatrixType**  
-  Runs PCA on centered variables while retaining their original relative scales.
+  Runs PCA on centered variables while retaining their original relative scales. A constant variable has a zero centered column and a zero row and column in the covariance matrix.
 
 ### 2) How many components to extract
 
@@ -232,6 +280,7 @@ BESHStatNG always retains at least one component and never more components than 
 - **Max. Iterations** controls the maximum number of iterations/sweeps available to the eigen solver.
 
 A smaller convergence criterion is stricter and may require more iterations.
+For a covariance fit that includes a constant variable, Windows uses the centered singular value decomposition. The convergence criterion and maximum iteration settings apply to the Windows Jacobi solver used for the other fits.
 
 ---
 
@@ -266,7 +315,7 @@ s_j=\sqrt{\frac{1}{n-1}\sum_{i=1}^{n}\left(x_{ij}-\bar{x}_j\right)^2},
 z_{ij}=\frac{x_{ij}-\bar{x}_j}{s_j}.
 $$
 
-The implementation computes both centered and standardized data internally and uses the appropriate matrix according to the selected analysis type.
+Windows prepares standardized output for both matrix types. Standardization is undefined in a constant column because its sample standard deviation is zero.
 
 ### B) Covariance or correlation matrix
 
@@ -393,15 +442,15 @@ The optional Row Label and Grouping variables do **not** enter any of these calc
 
 ## Output
 
-**Data-sheet axes.** The Data sheet starts with `Row ID`, or `Record ID` when an optional label column is selected, followed by optional `Group ID`, the original variables, standardized variables and reduced component scores. The input-variable axis and retained-component axis are separate: scores have one row per retained source observation, while loadings have one row per input variable. Source worksheet RowIds remain distinct from array positions and duplicate display labels. Standardized output retains the existing Core definition even when covariance PCA is selected.
+**Data-sheet axes.** The Data sheet starts with `Row ID`, or `Record ID` when an optional label column is selected, followed by optional `Group ID`, the original variables, standardized variables and reduced component scores. The input-variable axis and retained-component axis are separate: scores have one row per retained source observation, while loadings have one row per input variable. Source worksheet RowIds remain distinct from array positions and duplicate display labels. Constant columns in covariance PCA retain their position in every applicable table.
 
-**Retention boundary.** Existing result captions use `>` for eigenvalue/variance selection, while Core retains at `>=`. This known caption/boundary discrepancy is unchanged; no sign or tied-eigenspace normalization is applied to scores, loadings or biplots.
+**Retention boundary.** Existing result captions use `>` for eigenvalue and variance selection. The calculation uses the inclusive `>=` boundary. Each component uses a consistent sign across scores, loadings and charts. Directions within a tied eigenspace can vary with the solver.
 
 BESHStatNG creates a new workbook containing a **Data** sheet, a **PCA results** sheet, and chart sheets.
 
 ### 1) Sheet: `Data`
 
-The Data sheet contains the observation metadata followed by three blocks of numerical output.
+The Data sheet contains the observation metadata followed by original data, standardized observations and scores.
 
 #### A) Observation identifiers
 
@@ -432,7 +481,7 @@ BESHStatNG writes standardized columns with names such as:
 - `Standardized_Entertain`
 - `Standardized_Comm`
 
-These columns contain the standardized \(z_{ij}\) values calculated internally. They are written even when covariance PCA is selected, although covariance PCA itself uses centered rather than standardized values.
+These columns contain the standardized \(z_{ij}\) values. In covariance PCA, the output shows literal text `N/A` only where a constant variable makes those values undefined. Covariance scores use the centered data.
 
 #### D) Reduced dataset (scores)
 
@@ -558,7 +607,7 @@ Example:
 
 #### E) Score Plot 3D (PC1, PC2, PC3)
 
-If at least three components are extracted, BESHStatNG creates a 3D score plot using PC1, PC2, and PC3.
+The 3D score plot uses PC1, PC2 and PC3. For covariance PCA with constant variables, retaining three components makes the table columns available. The chart also needs three resolved directions.
 
 - The optional Row Label Variable supplies the observation labels.
 - The optional Grouping Variable is passed to the 3D plotting engine so observations can be displayed by group.
@@ -567,7 +616,7 @@ If fewer than three components are extracted, this plot is not created.
 
 #### F) Loading Plot 3D (PC1, PC2, PC3)
 
-If at least three components are extracted, BESHStatNG also creates a 3D loading plot labeled with variable names. Observation row labels and grouping are not relevant to this variable-level plot.
+The 3D loading plot has the same eligibility as the 3D score plot and labels the variables. Observation row labels and grouping are not relevant to this variable-level plot.
 
 ![PCA – 3D plot](../assets/images/042pca/042pca_results_3Dloadingsplot.png)
 
@@ -634,7 +683,7 @@ group_id <- dat$Group
 
 They may then be used to label/color an R score plot without changing the PCA fit, which is conceptually the same role they have in BESHStatNG.
 
-R's `prcomp()` uses an SVD-based implementation, whereas BESHStatNG eigen-decomposes the correlation/covariance matrix. Results should agree apart from mathematically arbitrary component sign changes and possible rotations within near-tied eigenspaces.
+R's `prcomp()`, the Office workflow, and Windows covariance fits with constant variables use SVD on centered data. Windows uses Jacobi eigen-decomposition for its other fits. Results should agree up to component sign changes and possible rotations within near-tied eigenspaces.
 
 ---
 
@@ -647,8 +696,8 @@ R's `prcomp()` uses an SVD-based implementation, whereas BESHStatNG eigen-decomp
 - **Sign flips:** eigenvector signs are arbitrary. BESHStatNG applies a deterministic sign convention, but another program may legitimately report the opposite sign for a component.
 - **Near-tied eigenvalues:** component directions may rotate within a nearly degenerate eigenspace even when the represented subspace is effectively the same.
 - **Correlation vs covariance:** correlation PCA removes the effect of variable scale; covariance PCA preserves it.
-- **2D plots:** require at least two extracted components.
-- **3D plots:** require at least three extracted components.
+- **2D plots and biplots:** require at least two extracted components. A Windows covariance fit with constant variables also needs two resolved directions. A variable whose displayed coordinates are both zero stays identified in the tables.
+- **3D plots:** require at least three extracted components. A Windows covariance fit with constant variables also needs three resolved directions. The fit report and full scree remain available when a view cannot be drawn.
 - **Grouping is descriptive:** visual separation of predefined groups is not a formal test of group differences.
 
 ---

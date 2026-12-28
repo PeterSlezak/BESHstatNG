@@ -145,12 +145,11 @@ try {
     await change("analysis-method", "nonparametric.kruskal-wallis");
     assert.equal(await evaluate("document.querySelector('#analysis-alpha').value"), "0.025");
     summary.stage = "documentation-only-groups";
-    for (const category of ["Multivariate Analysis", "Graphics"]) {
-        await group(category);
-        assert.equal(await evaluate("document.querySelector('#analysis-alpha')===null"), true);
-        assert.equal(await evaluate("document.querySelector('#analysis-navigation-status').textContent.includes('Not yet available in this Office add-in')"), true);
-        assert.equal(await evaluate("[...document.querySelector('#analysis-method').options].slice(1).every(o=>o.disabled && o.textContent.includes('Not yet available'))"), true);
-    }
+    await group("Multivariate Analysis");
+    assert.equal(await evaluate("document.querySelector('#analysis-alpha')===null"), true);
+    const methods = await evaluate("[...document.querySelector('#analysis-method').options].slice(1).map(o=>({ value:o.value, disabled:o.disabled }))");
+    assert.deepEqual(methods.filter(o=>!o.disabled).map(o=>o.value).sort(), ["multivariate.hotelling-t-squared", "multivariate.pca"]);
+    assert.equal(methods.some(o=>o.disabled && o.value.startsWith("unavailable:")), true);
     await screenshot("unavailable");
     await group("Parametric");
     await change("analysis-method", "anova.oneway");

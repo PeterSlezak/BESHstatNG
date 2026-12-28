@@ -3,6 +3,8 @@ Option Strict On
 Option Infer On
 Imports System
 Imports System.Linq
+Imports System.Threading
+Imports BESHStatNG.Core.Agreement
 Imports BESHStatNG.Core.DataManagement
 Imports BESHStatNG.Core.Matrix
 Imports BESHStatNG.Core.AppInfrastructure
@@ -43,8 +45,9 @@ Namespace Multivariate
     '''''' <item><description>Covariance PCA corresponds to <c>prcomp(X, center=TRUE, scale.=FALSE)</c>.</description></item>
     '''''' <item><description>Correlation PCA corresponds to <c>prcomp(X, center=TRUE, scale.=TRUE)</c>.</description></item>
     '''''' <item><description>R's <c>prcomp</c> uses an SVD-based implementation (often more numerically stable than forming S then eigen).
-    '''''' This implementation eigen-decomposes S; results should match up to column sign flips and (for near-tied eigenvalues)
-    '''''' possible rotations within the degenerate subspace.</description></item>
+    '''''' Windows PCA uses the configured eigen-solver for varying columns and the portable centered SVD
+    '''''' for covariance PCA with constant columns. Results should match up to column sign flips and
+    '''''' possible rotations within a degenerate subspace.</description></item>
     '''''' </list>
     '''''' </para>
     '''''' </remarks>
@@ -54,6 +57,12 @@ Namespace Multivariate
     '''''' <seealso cref="StatFunc.stDev" />
     Public Class PCA
 
+        '''''' <summary>Fits the typed portable workflow using a scaled centered decomposition.</summary>
+        Public Shared Function FitPortable(data(,) As Double, correlation As Boolean, extraction As String, coefficient As Double,
+                                           Optional cancellation As CancellationToken = Nothing) As PcaFitResult
+            Return PcaFitResult.Compute(data, correlation, extraction, coefficient, cancellation)
+        End Function
+
         Private pData(,) As Double
         Private pRowNums() As Integer 'observation IDs
         Private pVarNames() As String 'column labels
@@ -61,6 +70,9 @@ Namespace Multivariate
         Private p As Integer '# of parameters
         Private pVarCovar(,) As Double 'variance-convariance matrix
         Private pStandardData(,) As Double 'standardized data
+        Private pStandardizedColumnAvailable() As Boolean
+        Private pSvdExplainedPercent As IReadOnlyList(Of Double)
+        Private pSvdCumulativePercent As IReadOnlyList(Of Double)
         Private pEigenval() As Double
         Private pEigenvect(,) As Double
         Private pFinalDataset(,) As Double
@@ -69,6 +81,7 @@ Namespace Multivariate
         Private pEps As Double
         Private MatrixType As String 'correlation or covariance
         Private pNoExtractComponents As Integer
+        Private pSvdNumericalRank As Integer?
         Private pstrExtractMethodLabel As String
 
         '''''' <summary>
@@ -82,6 +95,7 @@ Namespace Multivariate
         '''''' <para>Calling this method does not run PCA; it only stores inputs. Call <see cref="Fit"/> to perform the analysis.</para>
         '''''' </remarks>
         Sub dataInputs(arData(,) As Double, arRowIds() As Integer, arVarNames() As String, Optional strExtractMethodLabel As String = "")
+            ClearFit()
             pData = arData
             pRowNums = arRowIds
             pVarNames = arVarNames
@@ -102,6 +116,7 @@ Namespace Multivariate
         '''''' </para>
         '''''' </remarks>
         Sub settingsInputs(maximumIteration As Integer, dEps As Double, strAnalyzedMatrixType As String)
+            ClearFit()
             pMaxiter = maximumIteration
             pEps = dEps
             MatrixType = strAnalyzedMatrixType
@@ -124,16 +139,24 @@ Namespace Multivariate
         End Property
 
         '''''' <summary>
-        '''''' Gets the standardized data matrix Z used for correlation PCA.
+        '''''' Gets the finite standardized data matrix in original input order.
         '''''' </summary>
-        '''''' <returns>An <c>n × p</c> matrix with column means 0 and sample standard deviations 1.</returns>
         '''''' <remarks>
-        '''''' <para>Only meaningful when MatrixType = "Correlation"; for covariance PCA this contains the internally produced standardized matrix (may still be computed).</para>
+        '''''' Columns with defined standardization have mean 0 and sample standard deviation 1.
+        '''''' The storage for an undefined column is zero and must be masked with
+        '''''' <see cref="StandardizedColumnAvailable"/> when displaying standardized values.
         '''''' </remarks>
         '''''' <seealso cref="StatFunc.stDev" />
         ReadOnly Property StandardizedData() As Double(,)
             Get
                 Return pStandardData
+            End Get
+        End Property
+
+        '''''' <summary>Indicates which input columns have defined standardized values after a successful fit.</summary>
+        Public ReadOnly Property StandardizedColumnAvailable As Boolean()
+            Get
+                Return If(pStandardizedColumnAvailable Is Nothing, Nothing, DirectCast(pStandardizedColumnAvailable.Clone(), Boolean()))
             End Get
         End Property
 
@@ -240,6 +263,14 @@ Namespace Multivariate
             End Get
         End Property
 
+        '''''' <summary>Counts retained directions eligible for the Windows component views.</summary>
+        '''''' <remarks>Covariance fits with constant variables restrict view axes to the numerical rank of the centered fit.</remarks>
+        Public ReadOnly Property PlotComponentCount As Integer
+            Get
+                Return Math.Min(pNoExtractComponents, pSvdNumericalRank.GetValueOrDefault(pNoExtractComponents))
+            End Get
+        End Property
+
         '''''' <summary>
         '''''' Gets the percentage of total variance explained by each component.
         '''''' </summary>
@@ -249,6 +280,8 @@ Namespace Multivariate
         '''''' </remarks>
         ReadOnly Property PercentExpl() As Double()
             Get
+                If pSvdExplainedPercent IsNot Nothing Then Return pSvdExplainedPercent.ToArray()
+                If pEigenval Is Nothing Then Return Array.Empty(Of Double)()
                 Dim out(p - 1) As Double
                 Dim tot As Double = pEigenval.Sum()
                 For i As Integer = 0 To p - 1
@@ -264,6 +297,7 @@ Namespace Multivariate
         '''''' <returns>Length p array where element j is Σ_{i<=j} PercentExpl(i).</returns>
         ReadOnly Property PercentExplCum() As Double()
             Get
+                If pSvdCumulativePercent IsNot Nothing Then Return pSvdCumulativePercent.ToArray()
                 Dim prc() As Double = Me.PercentExpl
                 Dim cum As Double = 0
                 Dim out(p - 1) As Double
@@ -320,6 +354,7 @@ Namespace Multivariate
         '''''' </remarks>
         '''''' <seealso cref="Fit" />
         Public Function wrapResults() As List(Of ResultTable)
+            If pEigenval Is Nothing Then Throw New InvalidOperationException("Calculate PCA before preparing results.")
             Dim out As New List(Of ResultTable)
             Dim t = New ResultTable
 
@@ -344,11 +379,13 @@ Namespace Multivariate
             'Eigenvalues
             t = New ResultTable
             t.AddHeaderLeftRow({"Eigenvalues", "% Variance Explained", "Cumulative % Explained"})
+            Dim explained = Me.PercentExpl
+            Dim cumulative = Me.PercentExplCum
             Dim o(2, Me.pVarNames.Length - 1) As Object
             For i = 0 To Me.pVarNames.Length - 1
                 o(0, i) = Me.pEigenval(i)
-                o(1, i) = Me.PercentExpl(i)
-                o(2, i) = Me.PercentExplCum(i)
+                o(1, i) = explained(i)
+                o(2, i) = cumulative(i)
             Next
             t.SetBody(o)
             out.Add(t)
@@ -397,9 +434,83 @@ Namespace Multivariate
         '''''' <seealso cref="MatrixArithmeticCore.Multiply" />
         '''''' <seealso cref="StatFunc.stDev" />
         Public Sub Calculate(extract_method As String, extract_coef As Double)
+            ClearFit()
+            Try
+                If pData Is Nothing Then Throw New InvalidOperationException("PCA data are required.")
+                p = pData.GetLength(1)
+                n = pData.GetLength(0)
+                If n < 2 OrElse p < 1 Then Throw New ArgumentException("PCA requires at least two observations and one variable.")
 
-            Me.p = pData.GetLength(1) 'Columns of predictor variables and responses
-            Me.n = pData.GetLength(0)   '# of observations
+                Dim available = FindVaryingColumns()
+                If Array.IndexOf(available, False) < 0 Then
+                    CalculateJacobi(extract_method, extract_coef)
+                ElseIf MatrixType = "Correlation" Then
+                    CoreServices.Errors.LogAndThrow(New ArgumentException("Correlation PCA requires nonconstant variables."))
+                Else
+                    CalculateConstantCovariance(extract_method, extract_coef)
+                End If
+                pStandardizedColumnAvailable = available
+            Catch
+                ClearFit()
+                Throw
+            End Try
+        End Sub
+
+        Private Function FindVaryingColumns() As Boolean()
+            Dim available(p - 1) As Boolean
+            For row = 0 To n - 1
+                For column = 0 To p - 1
+                    Dim value = pData(row, column)
+                    If Not DemingPrincipalDirection.Finite(value) Then Throw New ArgumentException("PCA requires finite observations.")
+                    If Not available(column) AndAlso value <> pData(0, column) Then available(column) = True
+                Next
+            Next
+            Return available
+        End Function
+
+        Private Sub ClearFit()
+            n = 0
+            p = 0
+            pVarCovar = Nothing
+            pStandardData = Nothing
+            pStandardizedColumnAvailable = Nothing
+            pEigenval = Nothing
+            pEigenvect = Nothing
+            pFinalDataset = Nothing
+            pLoadings = Nothing
+            pSvdExplainedPercent = Nothing
+            pSvdCumulativePercent = Nothing
+            pNoExtractComponents = 0
+            pSvdNumericalRank = Nothing
+        End Sub
+
+        Private Sub CalculateConstantCovariance(extraction As String, coefficient As Double)
+            Dim fit = PcaFitResult.ComputeWithStandardizedData(pData, False, extraction, coefficient, CancellationToken.None, pStandardData)
+            pEigenval = fit.Eigenvalues.ToArray()
+            pSvdExplainedPercent = fit.ExplainedPercent
+            pSvdCumulativePercent = fit.CumulativePercent
+            pNoExtractComponents = fit.RetainedCount
+            pSvdNumericalRank = fit.NumericalRank
+
+            ReDim pVarCovar(p - 1, p - 1), pEigenvect(p - 1, p - 1)
+            ReDim pLoadings(p - 1, pNoExtractComponents - 1), pFinalDataset(n - 1, pNoExtractComponents - 1)
+            For variable = 0 To p - 1
+                For component = 0 To p - 1
+                    pVarCovar(variable, component) = fit.MatrixEntry(variable, component)
+                    pEigenvect(variable, component) = fit.Coefficient(variable, component)
+                Next
+                For component = 0 To pNoExtractComponents - 1
+                    pLoadings(variable, component) = pEigenvect(variable, component)
+                Next
+            Next
+            For row = 0 To n - 1
+                For component = 0 To pNoExtractComponents - 1
+                    pFinalDataset(row, component) = fit.Score(row, component)
+                Next
+            Next
+        End Sub
+
+        Private Sub CalculateJacobi(extract_method As String, extract_coef As Double)
             ReDim pStandardData(n - 1, p - 1), pEigenvect(p - 1, p - 1)
             Dim CenteredData(n - 1, p - 1) As Double
 
@@ -422,33 +533,32 @@ Namespace Multivariate
             Else 'Covariance matrix
                 Me.pVarCovar = MatrixStatisticsCore.SampleCovariance(CenteredData)
             End If
+            For Each entry As Double In Me.pVarCovar
+                If Not DemingPrincipalDirection.Finite(entry) Then
+                    Throw New ArgumentException("The PCA matrix is outside the representable range.")
+                End If
+            Next
 
             '3. Compute the eigenvectors and eigenvalues
             'The 1st column of the eigen_raw matrix contains eigenvalues and the rest of the p+1 columns are eigenvectors
-            Dim eigenRaw As MatrixStatisticsCore.EigenResult = MatrixStatisticsCore.EigenJk(pVarCovar, pMaxiter, pEps)
+            Dim eigenRaw As MatrixStatisticsCore.EigenResult
+            Try
+                eigenRaw = MatrixStatisticsCore.EigenJk(pVarCovar, pMaxiter, pEps)
+            Catch ex As ArithmeticException
+                Throw New ArgumentException("The PCA spectrum is outside the representable range of the Windows eigensolver.", ex)
+            End Try
+            Dim totalVariance = eigenRaw.Eigenvalues.Sum()
+            If totalVariance <= 0.0R OrElse Not DemingPrincipalDirection.Finite(totalVariance) Then
+                Throw New ArgumentException("The PCA spectrum is outside the representable range of the Windows eigensolver.")
+            End If
             Dim sorted = MultivariateShared.SortEigenpairsDescending(eigenRaw.Eigenvalues, eigenRaw.Eigenvectors)
             Me.pEigenval = sorted.Item1
             Me.pEigenvect = sorted.Item2
 
             '4. Reduced Model
             'How many components to extract?
-            If extract_method = "Eigenvalue" Then
-                pNoExtractComponents = pEigenval.TakeWhile(Function(x) x >= extract_coef).Count()
-
-            ElseIf extract_method = "Fixed" Then
-                pNoExtractComponents = Convert.ToInt32(extract_coef)
-
-            ElseIf extract_method = "Variance" Then
-                Dim i As Integer
-                For i = 0 To p - 1
-                    If PercentExplCum(i) >= extract_coef Then Exit For
-                Next
-                pNoExtractComponents = i + 1
-
-            End If
-
-            'Sanity check. We always want to extract at least one component
-            pNoExtractComponents = Math.Max(1, Math.Min(p, pNoExtractComponents))
+            pNoExtractComponents = SelectRetention(pEigenval, If(extract_method = "Variance", PercentExplCum, Nothing),
+                                                    extract_method, extract_coef)
 
             'create Feature vector/matrix
             ReDim pLoadings(p - 1, pNoExtractComponents - 1)
@@ -470,6 +580,21 @@ Namespace Multivariate
             End If
 
         End Sub
+
+        Friend Shared Function SelectRetention(eigenvalues As Double(), cumulative As Double(), extraction As String,
+                                               coefficient As Double, Optional previousCount As Integer = 0) As Integer
+            Dim count = previousCount
+            Select Case extraction
+                Case "Eigenvalue"
+                    count = eigenvalues.TakeWhile(Function(value) value >= coefficient).Count()
+                Case "Fixed"
+                    count = Convert.ToInt32(coefficient)
+                Case "Variance"
+                    count = 1 + Array.FindIndex(cumulative, Function(value) value >= coefficient)
+                    If count = 0 Then count = eigenvalues.Length
+            End Select
+            Return Math.Max(1, Math.Min(eigenvalues.Length, count))
+        End Function
 
         '''''' <summary>
         '''''' Builds standardized variable name labels (e.g., "Standardized_Height").

@@ -279,6 +279,17 @@ Imports System.Globalization
             Dim categoricalLogit As CategoricalLogitResult = Nothing
             Dim survival As SurvivalAnalysisResult = Nothing
             If source.TypedDetail IsNot Nothing Then
+                If includePreparedPlots Then
+                    Dim pca As PcaAnalysisResult = Nothing
+                    Dim hotelling As HotellingAnalysisResult = Nothing
+                    Dim prepared As OutputDocument = Nothing
+                    If source.TypedDetail.TryGet(pca) Then prepared = pca.Output
+                    If source.TypedDetail.TryGet(hotelling) Then prepared = hotelling.Output
+                    If prepared IsNot Nothing Then
+                        If trailingArtifacts Is Nothing Then Return prepared
+                        Return New OutputDocument(prepared.Artifacts.Concat(trailingArtifacts))
+                    End If
+                End If
                 Dim competingRisk As OutputDocument = Nothing
                 If source.TypedDetail.TryGet(competingRisk) Then
                     If trailingArtifacts Is Nothing Then Return competingRisk

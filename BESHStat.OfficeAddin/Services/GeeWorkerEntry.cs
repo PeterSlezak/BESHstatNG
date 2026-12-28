@@ -173,6 +173,14 @@ internal static partial class GeeWorkerEntry
         return result;
     }
 
+    private static OutputDocument ComputeMultivariate(MultivariateWorkerRequest request)
+    {
+        FitEntered();
+        var result = MultivariateWorkerContract.Compute(request);
+        FitFinished();
+        return result;
+    }
+
     [JSExport]
     internal static string RunBlocked(string wire)
     {
@@ -346,6 +354,7 @@ internal static partial class GeeWorkerEntry
                 "normality" => Prepare(NormalityWorkerContract.DecodeFragments(bytes), ComputeNormality),
                 DistributionWorkerContract.Workflow => Prepare(DistributionWorkerContract.DecodeFragments(bytes), ComputeDistribution),
                 DistributionCurveWorkerContract.Workflow => Prepare(DistributionCurveWorkerContract.DecodeFragments(bytes), ComputeDistributionCurve),
+                MultivariateWorkerContract.Workflow => Prepare(MultivariateWorkerContract.DecodeFragments(bytes), ComputeMultivariate),
                 "blocked" => Prepare(BlockedWorkerContract.DecodeFragments(bytes), ComputeBlocked),
                 "survival" => Prepare(SurvivalWorkerContract.DecodeFragments(bytes), ComputeSurvival),
                 "cox" => Prepare(CoxWorkerContract.DecodeFragments(bytes), ComputeCox),

@@ -70,6 +70,11 @@ zápisom zatvorte a znovu otvorte pracovnú tablu.
 - [LMM](methods/linear-mixed-models-lmm.md) supports subject random effects and ordinary inference for supported models. In the Office development pane, random effects and degrees-of-freedom options depend on the residual structure and fitting method. Follow the [Office workflow and limits](methods/linear-mixed-models-lmm.md#office-task-pane-workflow).
 - Check the applicable guide for [linear models](methods/multiple-linear-regression-lm.md), [GEE](methods/generalized-estimating-equations-gee.md), [negative binomial](methods/negative-binomial-regression-nb2.md) and [zero-inflated Poisson](methods/zero-inflated-poisson-office.md). Sparse, poorly conditioned or boundary designs can return unavailable inference or an unsuccessful fit. The fit summary and diagnostics explain which output is supported.
 
+### Multivariate analysis
+
+- [Principal component analysis](methods/principal-component-analysis.md) supports correlation and covariance fits on Windows and in the Office development pane. Both retain constant variables in covariance fits with positive total variance. Office offers basic linked score, loading and scree plots. Windows also offers biplots and 3D views when the fitted directions support them.
+- [Hotelling’s T²](methods/hotellings-t-squared-test.md) provides one-sample, paired and pooled independent mean-vector tests and simultaneous coordinate intervals. The independent analysis identifies supplementary covariance diagnostics when estimable.
+
 ## Statistical and chart interpretation
 
 - **Intervals and decisions.** Read the method and confidence level before interpreting an interval. Dunnett intervals are simultaneous contrasts versus a specified control. Hsu MCB uses constrained bounds. The Friedman–Nemenyi critical-difference ruler describes pairwise comparisons. Kaplan–Meier limits are pointwise.

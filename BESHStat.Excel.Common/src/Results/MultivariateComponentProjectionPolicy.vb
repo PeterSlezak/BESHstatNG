@@ -122,7 +122,7 @@ Imports BESHStatNG.Core.Multivariate
                         payload = If(projection.Input.RowLabels Is Nothing, CType(projection.Input.SourceRowIds, Object), projection.Input.RowLabels) : tall = True
                     Case MultivariateSectionRole.Groups : payload = projection.Input.GroupLabels : tall = True
                     Case MultivariateSectionRole.OriginalData : payload = original
-                    Case MultivariateSectionRole.StandardizedData : payload = model.StandardizedData
+                    Case MultivariateSectionRole.StandardizedData : payload = PcaStandardizedCells(model)
                     Case MultivariateSectionRole.ReducedScores : payload = model.ReducedDataset
                     Case MultivariateSectionRole.StandardizedHeader
                         ' Preserve the original failure point for absent names on malformed callers.
@@ -132,6 +132,20 @@ Imports BESHStatNG.Core.Multivariate
                 consume(section, payload, tall)
             Next
         End Sub
+
+        Private Shared Function PcaStandardizedCells(model As PCA) As Object
+            Dim values = model.StandardizedData
+            Dim available = model.StandardizedColumnAvailable
+            If values Is Nothing OrElse available Is Nothing OrElse available.All(Function(column) column) Then Return values
+
+            Dim cells(values.GetUpperBound(0), values.GetUpperBound(1)) As Object
+            For row = 0 To values.GetUpperBound(0)
+                For column = 0 To values.GetUpperBound(1)
+                    cells(row, column) = If(available(column), CObj(values(row, column)), "N/A")
+                Next
+            Next
+            Return cells
+        End Function
 
         Public Shared Function Mca(transform As MultivariateMcaTransformIntent, model As CA, original(,) As Object) As MultivariateComponentProjection
             If transform Is Nothing Then Throw New ArgumentNullException(NameOf(transform))

@@ -1377,4 +1377,66 @@
   <data name="RocReportChartDescription" xml:space="preserve"><value>Positive class: {0} ({1}). Negative class: {2} ({3}). At cutoff c, {4}. The straight diagonal represents chance.</value></data>
   <data name="CdfPercentileLabelCapacity" xml:space="preserve"><value>The percentile labels do not fit at this chart size. The percentile table remains available. Enlarge the chart, choose separate charts, or request fewer percentiles.</value></data>
   <data name="PortableChartLabelCapacity" xml:space="preserve"><value>The chart labels do not fit at this size. The result tables remain available. Where chart size or separate charts can be selected, enlarge the chart or use separate charts.</value></data>
+  <data name="MultivariateCategory" xml:space="preserve"><value>Multivariate Analysis</value></data>
+  <data name="MultivariateInput" xml:space="preserve"><value>Worksheet input</value></data>
+  <data name="PcaTitle" xml:space="preserve"><value>Principal Component Analysis</value></data>
+  <data name="PcaOptions" xml:space="preserve"><value>PCA options</value></data>
+  <data name="PcaScaling" xml:space="preserve"><value>Analyze</value></data>
+  <data name="PcaCorrelation" xml:space="preserve"><value>Correlation matrix</value></data>
+  <data name="PcaCovariance" xml:space="preserve"><value>Covariance matrix</value></data>
+  <data name="PcaRetention" xml:space="preserve"><value>Component selection</value></data>
+  <data name="PcaEigenvalue" xml:space="preserve"><value>Eigenvalue threshold</value></data>
+  <data name="PcaFixed" xml:space="preserve"><value>Fixed component count</value></data>
+  <data name="PcaVariance" xml:space="preserve"><value>Cumulative variance threshold</value></data>
+  <data name="PcaCount" xml:space="preserve"><value>Requested components (1–100)</value></data>
+  <data name="PcaPercent" xml:space="preserve"><value>Cumulative variance percent (1–99)</value></data>
+  <data name="PcaMinimumEigenvalue" xml:space="preserve"><value>Minimum eigenvalue (1–100)</value></data>
+  <data name="PcaColumnRoles" xml:space="preserve"><value>Variable, label and group columns</value></data>
+  <data name="PcaColumnHint" xml:space="preserve"><value>Number columns from 1 within the selected range. Enter 0 for no label or group. A blank variable list uses all other columns.</value></data>
+  <data name="PcaVariables" xml:space="preserve"><value>Variable column numbers, separated by commas</value></data>
+  <data name="PcaLabelColumn" xml:space="preserve"><value>Observation label column</value></data>
+  <data name="PcaGroupColumn" xml:space="preserve"><value>Group column</value></data>
+  <data name="PcaOptionsInvalid" xml:space="preserve"><value>Check the extraction value and column numbers. Use distinct columns for labels and groups.</value></data>
+  <data name="PcaRange" xml:space="preserve"><value>Observation matrix (worksheet-qualified A1)</value></data>
+  <data name="PcaInputHint" xml:space="preserve"><value>Put observations in rows and variables in columns. A missing or invalid numeric value excludes its observation.</value></data>
+  <data name="PcaPlotAxes" xml:space="preserve"><value>Components shown in XY plots</value></data>
+  <data name="PcaHorizontal" xml:space="preserve"><value>Horizontal component</value></data>
+  <data name="PcaVertical" xml:space="preserve"><value>Vertical component</value></data>
+  <data name="PcaScores" xml:space="preserve"><value>PCA score plot</value></data>
+  <data name="PcaLoadings" xml:space="preserve"><value>PCA loading plot</value></data>
+  <data name="PcaScree" xml:space="preserve"><value>PCA scree plot</value></data>
+  <data name="PcaComponent" xml:space="preserve"><value>Component</value></data>
+  <data name="PcaExplainedVarianceAxis" xml:space="preserve"><value>Explained variance (%)</value></data>
+  <data name="PcaScoresDescription" xml:space="preserve"><value>Each point is a retained observation. The linked chart data identify its source row.</value></data>
+  <data name="PcaLoadingsDescription" xml:space="preserve"><value>Each point is a variable’s pair of eigenvector coefficients. The linked data identify its source column.</value></data>
+  <data name="PcaScreeDescription" xml:space="preserve"><value>The plotted percentages show how much variance each component explains.</value></data>
+  <data name="HotellingAlphaInvalid" xml:space="preserve"><value>Enter a finite alpha greater than 0 and less than 1.</value></data>
+  <data name="PcaSecondComponentUnavailable" xml:space="preserve"><value>Two retained components are required for an XY score or loading plot. The numerical results and scree plot are available.</value></data>
+  <data name="HotellingTitle" xml:space="preserve"><value>Hotelling’s T-Squared Test</value></data>
+  <data name="HotellingOptions" xml:space="preserve"><value>Hotelling test options</value></data>
+  <data name="HotellingMode" xml:space="preserve"><value>Sample design</value></data>
+  <data name="HotellingIndependent" xml:space="preserve"><value>Two independent samples</value></data>
+  <data name="HotellingPaired" xml:space="preserve"><value>Paired samples</value></data>
+  <data name="HotellingOneSample" xml:space="preserve"><value>One sample</value></data>
+  <data name="HotellingFirst" xml:space="preserve"><value>First sample</value></data>
+  <data name="HotellingSecond" xml:space="preserve"><value>Second sample</value></data>
+  <data name="HotellingNull" xml:space="preserve"><value>Hypothesized mean vector</value></data>
+  <data name="HotellingNullHint" xml:space="preserve"><value>Select one numeric row without a header for the hypothesized means. Keep the same variable order as in the sample.</value></data>
+  <data name="HotellingPairedHint" xml:space="preserve"><value>Select corresponding variables in the same order on one worksheet. Only complete pairs on the same physical row contribute.</value></data>
+  <data name="HotellingIndependentHint" xml:space="preserve"><value>Select corresponding variables in the same order. Group sizes may differ. The classical test assumes a common covariance matrix.</value></data>
+  <data name="HotellingIntervalHint" xml:space="preserve"><value>Simultaneous intervals describe the mean vector or the first-minus-second difference.</value></data>
+  <data name="MultivariateInputTruncated" xml:space="preserve"><value>Input truncated in {0}. Read {1} of {2} distinct cells. The retained ranges contain {3} and {4} complete physical rows, including any headers. Increase Input to include more data.</value></data>
+  <data name="multivariate.hotelling.shape" xml:space="preserve"><value>Select equally wide ranges and a single hypothesis row for the one-sample test.</value></data>
+  <data name="multivariate.hotelling.alignment" xml:space="preserve"><value>Select both ranges on the same worksheet. Paired ranges must share physical rows.</value></data>
+  <data name="preview.table-hotelling-summary" xml:space="preserve"><value>Hotelling test summary</value></data>
+  <data name="preview.table-hotelling-coordinates" xml:space="preserve"><value>Estimates and simultaneous intervals</value></data>
+  <data name="preview.table-hotelling-covariance" xml:space="preserve"><value>Sample or pooled covariance</value></data>
+  <data name="preview.table-hotelling-estimate-covariance" xml:space="preserve"><value>Covariance of the estimate</value></data>
+  <data name="preview.table-hotelling-diagnostics" xml:space="preserve"><value>Supplementary diagnostics</value></data>
+  <data name="preview.pca-component-table" xml:space="preserve"><value>Component spectrum</value></data>
+  <data name="preview.pca-score-table" xml:space="preserve"><value>Retained observation scores</value></data>
+  <data name="preview.pca-loading-table" xml:space="preserve"><value>Selected eigenvector coefficients</value></data>
+  <data name="MultivariateRangeSummary" xml:space="preserve"><value>{0} contains {1} retained worksheet rows and {2} columns.</value></data>
+  <data name="PcaSourceColumn" xml:space="preserve"><value>Source column</value></data>
+  <data name="PcaResolvedComponentsUnavailable" xml:space="preserve"><value>The selected axes require two numerically resolved components. The numerical results are retained.</value></data>
 </root>
