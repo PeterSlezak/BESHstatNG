@@ -1,14 +1,14 @@
 # BESHStatNG cross-platform master plan
 
-**Phase 07 complete · 181 of 240 batches accepted (75.4%) · 57 planned · 2 historical closures**
+**Phase 08 underway · 185 of 240 batches accepted (77.1%) · 53 planned · 2 historical closures**
 
 [Progress](#progress) · [Phase 07](#phase-07) · [Next work](#next-work) · [Planned batches](#planned-batches) · [Delivery checks](#delivery-checks) · [Earlier batches](#earlier-batches)
 
-The goal is to bring BESHStatNG analyses to Excel on Windows, the web and Mac while keeping one statistical implementation. Windows Excel-DNA is the supported product. The Office.js task pane is a development host with 53 analysis IDs and 106 typed Run registrations. The native inventory has 274 worksheet exports, 1,006 argument identities and 81 Help topics. Deployment and live cross-platform qualification remain ahead.
+The goal is to bring BESHStatNG analyses to Excel on Windows, the web and Mac while keeping one statistical implementation. Windows Excel-DNA is the supported product. The Office.js task pane is a development host with 62 analysis IDs and 122 typed Run registrations. The native inventory has 274 worksheet exports, 1,006 argument identities and 81 Help topics. Deployment and live cross-platform qualification remain ahead.
 
 ## Progress
 
-Each numbered batch counts once, regardless of effort. **59** entries fall outside the accepted total. Of these, **57** are planned batches and **2** are historical closures. Maintenance corrections and extensions stay with their original batches.
+Each numbered batch counts once, regardless of effort. **55** entries fall outside the accepted total. Of these, **53** are planned batches and **2** are historical closures. Maintenance corrections and extensions stay with their original batches.
 
 | Phase | Scope | Accepted | Pending or planned | Closed without a pass |
 |---|---|---:|---:|---:|
@@ -21,13 +21,13 @@ Each numbered batch counts once, regardless of effort. **59** entries fall outsi
 | 05 | Statistical workflows | 31/31 | 0 | 0 |
 | 06 | Regression and categorical models | 11/11 | 0 | 0 |
 | 07 | Survival and mixed models | 11/11 | 0 | 0 |
-| 08 | Multivariate analysis | 0/7 | 7 | 0 |
+| 08 | Multivariate analysis | 1/7 | 6 | 0 |
 | 09 | Process control and propensity scores | 0/6 | 6 | 0 |
-| 10 | Charts, rendering and export | 2/15 | 13 | 0 |
+| 10 | Charts, rendering and export | 5/15 | 10 | 0 |
 | 11 | Excel Custom Functions | 0/19 | 19 | 0 |
 | 12 | Deployment and versioning | 0/6 | 6 | 0 |
 | 13 | Cross-platform release verification | 0/6 | 6 | 0 |
-| **Total** | **15 phases including 04A** | **181/240** | **57** | **2** |
+| **Total** | **15 phases including 04A** | **185/240** | **53** | **2** |
 
 Phase 04A remains closed by owner decision. **04A.48** stopped incomplete. **04A.74** was closed administratively. Neither counts as a verified pass or pending implementation. Existing limitations, historical failed checks and scoped exceptions retain their original status.
 
@@ -46,7 +46,7 @@ Phase 04A remains closed by owner decision. **04A.48** stopped incomplete. **04A
 | 07.07 | LMM random effects and fit summaries | Preserve optimizer restrictions and comparison eligibility. |
 | 07.08 | Aalen–Johansen estimates | Include undisplayed competing causes in risk accounting. Uncertainty for these curves is unavailable. |
 | 07.09 | Fine–Gray regression | Preserve the point fit, baseline, profile predictions and explicit refusal of unsupported fits. |
-| 07.10 | Competing-risk interfaces, Gray’s test, eligible Fine–Gray coefficient inference and shared worksheet limits | Windows has editable cumulative incidence charts. Office curve parity remains in 10.04. |
+| 07.10 | Competing-risk interfaces, Gray’s test, eligible Fine–Gray coefficient inference and shared worksheet limits | Windows has editable cumulative incidence charts. 10.04 added Office observed and predicted cumulative incidence curves. |
 | 07.11 | Optional Cox proportional hazards score tests | Depends on 07.02 and 07.05. Identity, log, rank and pooled Kaplan–Meier time transforms. Joint GLOBAL inference with coefficient and authored term tests. Preserve Cox fits and residual definitions. |
 
 The accepted 07.10 changes are integrated through commit `9f2215dd3e661068bc8f6e699f6d18c92c44582a`, including the shared I/O and worker paging changes and the owner's Cox options-tab guards. The archived 1,551-row ASCII-stratum paging check passed with PH enabled. A heavier Unicode-stratum case with residual output timed out both before and after the PH correction.
@@ -63,24 +63,25 @@ The accepted 07.10 changes are integrated through commit `9f2215dd3e661068bc8f6e
 
 ## Next work
 
-The portable chart document (10.01) and native Office charts and SVG fallback (10.02) are integrated. Phase numbers group work by topic. The dependency column determines which batches can start. This is a sequencing recommendation, with no change to IDs or implementation authorization.
+Complete Phase 08 before resuming Phase 10. The next batch is 08.02. Each batch requires separate approval. Before starting 10.06, verify that 08.05, 09.04 and 10.02 are integrated.
 
 | Workstream | Practical order |
 |---|---|
-| Multivariate and control charts | 08.01 and 09.01 can start once approved. The chart prerequisite for 08.05 and 09.04 is complete. |
-| Matching | 09.03 can start independently. It unlocks matching options and, with 10.02, balance and inference reports. |
+| Multivariate analysis | Follow 08.02 CA/MCA, 08.03 clustering, 08.04 factor and discriminant inputs, 08.05 diagnostics and plot labels, 08.06 factor extraction and rotation, then 08.07 discriminant classification. |
+| Process control and matching | 09.01 and 09.03 have their prerequisites in place. Matching in 09.03 unlocks overlap options in 09.06 and balance and inference in 09.04. |
 | Worksheet formulas | 11.01 can start independently. Reconcile all 274 current Windows exports before defining the Office conversion layer. |
 | Distribution | 12.01 can start independently. Keep development sideloading separate from production distribution. |
 
+In 08.02, verify workbook-name propagation in PCA source summaries and show an explicit unavailable indication when the host cannot supply a name. Revisit the concurrent large-PCA worker timeout in 08.05 and during 13.05 performance verification. The isolated large-PCA case completed under the existing deadline.
+
 ## Planned batches
 
-The following 59 entries retain the original identifiers, dependencies and risk ratings. A range includes both endpoints. Existing work in a host can supply a starting implementation for a future batch. Acceptance still requires the listed result.
+The following 53 entries retain the original identifiers, dependencies and risk ratings. A range includes both endpoints. Existing work in a host can supply a starting implementation for a future batch. Acceptance still requires the listed result.
 
 ### 08 · Multivariate analysis
 
 | ID | Deliverable | Depends on | Risk | Acceptance check |
 |---|---|---|---|---|
-| 08.01 | PCA and Hotelling tests | 01.08, 10.01 | Medium | Match eigenvalues, scores and loadings. Link plot points to source rows. |
 | 08.02 | Correspondence analysis (CA) and multiple CA | 08.01 | Medium | Preserve category levels, map coordinates and axis meanings. |
 | 08.03 | Hierarchical and k-means clustering | 08.01, 03.03 | High | Reproduce distance, linkage and seeded assignments, labels and dendrograms. |
 | 08.04 | Factor and discriminant analysis inputs | 08.01 | High | Validate rotation choices and class labels through shared model contracts. |
@@ -103,9 +104,6 @@ The following 59 entries retain the original identifiers, dependencies and risk 
 
 | ID | Deliverable | Depends on | Risk | Acceptance check |
 |---|---|---|---|---|
-| 10.03 | Histograms, box and violin plots | 10.02 | High | Check bins, groups, scaling, alignment and resizing. Pending owner review. |
-| 10.04 | Distribution and survival curves | 10.02, 07.01, 07.08–07.10 | High | Compare CDF, ECDF, ROC, Q–Q, Kaplan–Meier and Cox plots. Bring Office observed and predicted cumulative incidence curves into line with Windows. |
-| 10.05 | Specialized vector graphics | 10.02 | High | Share paths, polygons and label placement. |
 | 10.06 | Multivariate, SPC, agreement and comparison plots | 08.05, 09.04, 10.02 | High | Verify intervals, panels and labels, including PCA, CA and Love plots. |
 | 10.07 | Preview and fallback choices | 10.02 | High | Explain the selected renderer and any fidelity limits before insertion. |
 | 10.08 | Insertion, resize and export | 10.03–10.07 | High | Verify dimensions and fidelity for SVG, PNG and the PDF provider. |
@@ -409,9 +407,18 @@ The index below preserves every earlier ID. Open a phase to look up a feature. F
 
 </details>
 
+### Multivariate analysis
+
+| Batch | Integrated scope |
+|---|---|
+| 08.01 | Correlation and covariance PCA with source-linked scores and loadings, plus one-sample, paired and pooled independent Hotelling T² with simultaneous intervals. Office provides basic XY and scree plots. Windows covariance PCA retains exact constant variables when total variance is positive, displays `N/A` for their undefined standardized values and draws advanced views when the fitted directions support them. Integrated in `38a65caf`. |
+
 ### Charts
 
 | Batch | Integrated scope |
 |---|---|
 | 10.01 | Portable chart document, geometry validation, transport and renderer capability selection |
 | 10.02 | Native Office charts, SVG preview, permitted PNG fallback and recovery for mixed worksheet reports. Verified in software with simulated Office interop. Live Excel qualification remains pending. |
+| 10.03 | Histograms, categorical histograms, box-and-whisker plots and violin plots in Office, with editable charts or permitted PNG fallback where eligible. Integrated in `6a129752`. |
+| 10.04 | Office CDF, ECDF, ROC, normal Q–Q, Kaplan–Meier, Cox and observed and predicted cumulative incidence plots. Includes the Dunnett Help example. Integrated in `a27a14c7`. |
+| 10.05 | Shared vector chart geometry and CDF callout placement that preserves nearby curve jumps in SVG previews and PNG output. Integrated in `deea9225`. |
