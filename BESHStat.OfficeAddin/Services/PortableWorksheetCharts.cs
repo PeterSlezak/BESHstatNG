@@ -136,30 +136,24 @@ internal static class PortableWorksheetCharts
                 ? new ChartLabel(label.Key, strings["SurvivalPooledCurve"]) : label), chart.Dependencies);
     }
 
-    internal static BlockedPlotPreview? Preview(OutputPlotArtifact plot, OfficeStrings? strings, CdfWorksheetAppearance? appearance = null)
+    internal static BlockedPlotPreview? Preview(OutputPlotArtifact plot, OfficeStrings? strings, CdfWorksheetAppearance? appearance = null) =>
+        Preview(plot, strings, appearance, default, out _);
+
+    internal static BlockedPlotPreview? Preview(OutputPlotArtifact plot, OfficeStrings? strings, CdfWorksheetAppearance? appearance,
+        CancellationToken token, out string? labelNotice)
     {
+        labelNotice = null;
         try
         {
-            var chart = Localize(plot, ChartDocumentProjection.Capture("preview", [plot]).Charts[0], strings);
+            var chart = Localize(plot, ChartDocumentProjection.Capture("preview", [plot], cancellation: token).Charts[0], strings);
             var report = new ChartCapabilityReport("preview", true,
                 [new(PreviewId, ChartRendererKind.Vector, [ChartUse.Preview], SvgFeatures,
                     maximumPoints: PortableChartSvg.PointLimit(chart), maximumSeries: PortableChartSvg.MaximumSeries(chart),
                     maximumCategories: PortableChartSvg.CategoryLimit(chart))]);
-            return ChartRendererSelector.SelectRenderer(chart, report, new("preview", ChartUse.Preview)).Renderer is not null
-                ? PortableChartSvg.Render(chart, ChartAppearance(chart, appearance)) : null;
+            return ChartRendererSelector.SelectRenderer(chart, report, new("preview", ChartUse.Preview), token).Renderer is not null
+                ? PortableChartSvg.Render(chart, ChartAppearance(chart, appearance), strings?.Culture, token, out labelNotice) : null;
         }
         catch (ChartContractException) { return null; }
-    }
-
-    internal static bool CdfLabelLayoutUnavailable(OutputPlotArtifact plot, OfficeStrings? strings, CdfWorksheetAppearance? appearance)
-    {
-        if (plot.ReferenceKey != "cdf-curve" || plot.Data?.Available != true) return false;
-        try
-        {
-            var chart = Localize(plot, ChartDocumentProjection.Capture("preview", [plot]).Charts[0], strings);
-            return !PortableChartSvg.CdfLabelsFit(chart, ChartAppearance(chart, appearance));
-        }
-        catch (ChartContractException) { return false; }
     }
 
     private static CdfWorksheetAppearance? ChartAppearance(ChartDescription chart, CdfWorksheetAppearance? appearance) =>
@@ -327,14 +321,16 @@ internal static class PortableWorksheetCharts
             }
 
             var native = probe?.Native == true && excluded != "output.chart-backing-unavailable"
-                ? (probe.Columns ? ComposeColumns(chart) : null) ?? Compose(chart, probe.LegendEntries) : null;
+                ? (probe.Columns ? ComposeColumns(chart) : null) ?? Compose(chart, probe.LegendEntries, token) : null;
             if (native is not null && appearance is not null)
                 native = native with { HorizontalGridlines = appearance.HorizontalGridlines, VerticalGridlines = appearance.VerticalGridlines };
             var nativeId = native?.Columns is null ? NativeId : ColumnsId;
             var overBudget = excluded == "output.chart-helper-budget" ||
                 native is not null && available.HasValue && native.HelperPositions > available.Value;
-            var svg = probe?.Image == true && (allowImage || native is null || overBudget) &&
-                chart.Availability == ChartAvailability.Available ? PortableChartSvg.Render(chart, appearance) : null;
+            string? labelNotice = null;
+            var svg = probe?.Image == true && (native is null || overBudget) &&
+                chart.Availability == ChartAvailability.Available
+                ? PortableChartSvg.Render(chart, appearance, strings?.Culture, token, out labelNotice) : null;
             var routes = new List<ChartRendererCapability>();
             if (native is not null && !overBudget)
             {
@@ -353,9 +349,8 @@ internal static class PortableWorksheetCharts
                 routes.Add(new(ImageId, ChartRendererKind.Image, [ChartUse.Worksheet], SvgFeatures, Destinations,
                     maximumPoints: PortableChartSvg.PointLimit(chart), maximumSeries: PortableChartSvg.MaximumSeries(chart),
                     maximumCategories: PortableChartSvg.CategoryLimit(chart)));
-            else if (allowImage && probe?.Image == true && !PortableChartSvg.CdfLabelsFit(chart, appearance))
-                return Omit("CdfPercentileLabelCapacity", "chart.cdf-label-layout");
-            else if (artifact.ReferenceKey == "violin-plot" && chart.Availability == ChartAvailability.Available && probe?.Image == true)
+            else if (labelNotice is null && artifact.ReferenceKey == "violin-plot" &&
+                chart.Availability == ChartAvailability.Available && probe?.Image == true)
                 return Omit("distribution.violin-capacity", "chart.violin-svg-limit");
 
             // Prepare already validated artifact order, workbook target, complete chart data and
@@ -371,6 +366,8 @@ internal static class PortableWorksheetCharts
                 var reason = selected.Assessments.SelectMany(assessment => assessment.Reasons).FirstOrDefault() ?? selected.Code;
                 if (overBudget) return Omit("PortableChartBudget", "chart.helper-budget");
                 if (excluded == "output.chart-backing-unavailable") return Omit("PortableChartBacking", excluded);
+                if (allowImage && labelNotice is not null)
+                    return Omit(labelNotice, labelNotice == "CdfPercentileLabelCapacity" ? "chart.cdf-label-layout" : "chart.label-layout");
                 if (reason == "chart.fallback-disabled" && chart.Series.Any(s => s.Connection == ChartConnection.FilledPolygon))
                     return Omit("DistributionImageNeededForFill", reason);
                 if (reason == "chart.fallback-disabled" && chart.Series.Any(s => s.Connection == ChartConnection.HistogramBins) && probe?.Columns == true)
@@ -392,28 +389,6 @@ internal static class PortableWorksheetCharts
 
     internal static string Caption(ChartDescription chart) => chart.Title.Length > 0 ? chart.Title : chart.Caption;
     internal static string Description(ChartDescription chart) => chart.Description.Length > 0 ? chart.Description : Caption(chart);
-
-    // Produces separate runs because a blank is not a reliable line break on all
-    // versions of Excel. The SVG renderer traverses the same right-continuous vertices.
-    internal static IEnumerable<List<(double X, double Y)>> Runs(ChartSeries series, Func<ChartPoint, double> x)
-    {
-        var run = new List<(double X, double Y)>();
-        foreach (var point in series.Points)
-        {
-            if (point.Y is not { } y)
-            {
-                if (run.Count > 0) yield return run;
-                run = [];
-                continue;
-            }
-            var value = x(point);
-            if (series.Connection == ChartConnection.RightContinuousStep && run.Count > 0 &&
-                run[^1].X != value && run[^1].Y != y)
-                run.Add((value, run[^1].Y));
-            run.Add((value, y));
-        }
-        if (run.Count > 0) yield return run;
-    }
 
     internal static NativeWorksheetScatter? ComposeColumns(ChartDescription chart)
     {
@@ -493,7 +468,7 @@ internal static class PortableWorksheetCharts
         };
     }
 
-    internal static NativeWorksheetScatter? Compose(ChartDescription chart, bool legendEntries)
+    internal static NativeWorksheetScatter? Compose(ChartDescription chart, bool legendEntries, CancellationToken token = default)
     {
         if (chart.Availability != ChartAvailability.Available || chart.Kind != ChartKind.XY ||
             chart.Series.Any(s => s.Connection >= ChartConnection.FilledPolygon || s.Marker == ChartMarker.Diamond) ||
@@ -517,8 +492,13 @@ internal static class PortableWorksheetCharts
             var name = legends.GetValueOrDefault(series.Id, series.Name);
             if (!SafeName(name, 255)) return null;
 
-            IEnumerable<List<(double X, double Y)>> runs = connect ? Runs(series, p => p.X!.Value)
-                : [series.Points.Where(p => p.Y.HasValue).Select(p => (p.X!.Value, p.Y!.Value)).ToList()];
+            token.ThrowIfCancellationRequested();
+            // Blank cells cannot reliably split native Excel lines. Share the prepared path runs
+            // with SVG, while keeping detached markers in a single linked series.
+            IEnumerable<IReadOnlyList<ChartVectorPoint>> runs = connect
+                ? ChartVectorGeometry.Runs(series, p => p.X!.Value, token)
+                    .Select(run => (IReadOnlyList<ChartVectorPoint>)run.Vertices.Select(vertex => vertex.Position).ToArray())
+                : [series.Points.Where(p => p.Y.HasValue).Select(p => new ChartVectorPoint(p.X!.Value, p.Y!.Value)).ToArray()];
             var provenance = series.Points.Where(point => point.Y.HasValue &&
                 IsRowProvenance(chart, series, point)).Select(point => point.Label ?? point.ObservationKey).ToArray();
             if (provenance.Any(label => label.Length > 256)) return null;

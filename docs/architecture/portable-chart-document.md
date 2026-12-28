@@ -113,6 +113,22 @@ the only worksheet output. Export and additional chart families are out of
 scope for this implementation.
 
 
+## Shared vector layout
+
+Portable chart frames continue to carry prepared data and identity. The managed and independent readers use the same v1 contract, including the existing `distribution-geometry` feature. The layout is generated locally after validation. Reference-only documents remain readable.
+
+`ChartVectorGeometry.Runs` supplies Office linked XY and the vector renderer with the same ordered path runs. A missing ordinate terminates a run. Repeated X, true zero, explicit corners and source-point ordinals survive. An implicit right-continuous corner has no source-point ordinal. The renderer draws markers and intervals from the original observations. ECDF, survival, cumulative incidence and confidence limits keep their producer conventions. Leaders and interval caps use directed connectors. A cubic connector has two finite explicit controls and exact endpoints. SVG can express it directly without flattening. Prepared scientific steps always use straight segments.
+
+Prepared box bodies and violin outlines use the same run traversal as open strokes. The existing contract requires an explicitly closed ring without missing vertices. Each series is painted and clipped independently in its original stacking order. The vector renderer uses the nonzero fill rule. Repeated or collinear vertices retain their order. A collapsed box retains its stroke and has no invented area. Self-intersections use the same winding rule, without automatic repair. The validated data-space points remain available for inspection.
+
+`ChartVectorAxis` maps original units to each directed plotting interval, including reversed and logarithmic axes. The host sets the margins, swaps screen coordinates for horizontal histograms and uses one rectangular mark clip. Marks outside the rectangle are clipped as paths. A requested viewport uses a uniform centered scale. SVG coordinates round to 0.001 drawing units and the viewport transform to 0.000001. Displayed decimal commas affect tick text only.
+
+`ChartLabelPlacement` uses stable series and point IDs, host-provided sizes, permitted regions and deterministic candidates in semantic order. CDF callouts and visible point labels reserve their original anchors. The CDF renderer also supplies projected strokes, intervals and marker footprints from the actual mark pass. Common clips these obstacles against the mark viewport and tests each segment against the padded panel. Large diagonal marks leave the free space on either side available. The search uses bounded candidates around the anchor and across the plot, preserves displayed order and can retry with narrower wrapping at the original font size.
+
+CDF leaders use oblique, short dotted strokes with stable label bindings. The layout favors close panels with fewer crossings, rejects long near-parallel overlaps and keeps leaders clear of other panels. Leaders are drawn under the scientific marks to keep the curve visible at a crossing. A swatch and the full caption identify each group. Legends share the bounds and collision pass and have separate aligned slots below axes. Long entries wrap to additional lines and retain their literal captions, including duplicate captions. The Office renderer estimates Arial widths conservatively per grapheme, with extra allowance for wide characters. It uses 14-unit callout and 13-unit legend text with 17-unit line spacing. If the required labels do not fit, the pane gives a localized notice and retains the available tables. Preview and worksheet PNG consume this same layout, while the actual canvas is bounded independently.
+
+The ordinary drawing allowance is 5,000 prepared points. Violin retains the 10,000-point, 24-group and 160-series allowance. The Office renderer also bounds required label count, candidate rounds, SVG bytes, and raster dimensions. The rasterizer admits the fixed SVG tags and attributes it uses, including an explicit cubic connector, nonzero polygon fill and preserved text whitespace. Worksheet publishing follows the existing capability, dependency and consent checks.
+
 ## Prepared distributions
 
 A numeric histogram series carries two exact X edges per prepared bin and

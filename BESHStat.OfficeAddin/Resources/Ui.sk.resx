@@ -1513,4 +1513,5 @@
   <data name="RocReportReselect" xml:space="preserve"><value>Pred spustením ROC znova vyberte pozitívnu triedu pre aktuálny vstup.</value></data>
   <data name="RocReportChartDescription" xml:space="preserve"><value>Pozitívna trieda: {0} ({1}). Negatívna trieda: {2} ({3}). Pri prahu c platí: {4}. Diagonála zodpovedá náhode.</value></data>
   <data name="CdfPercentileLabelCapacity" xml:space="preserve"><value>Popisy percentilov sa pri tejto veľkosti grafu nezmestia. Tabuľka percentilov zostáva k dispozícii. Zväčšite graf, vyberte samostatné grafy alebo zadajte menej percentilov.</value></data>
+  <data name="PortableChartLabelCapacity" xml:space="preserve"><value>Popisy sa pri tejto veľkosti grafu nezmestia. Tabuľky výsledkov zostávajú k dispozícii. Ak možno nastaviť veľkosť grafu alebo samostatné grafy, zväčšite graf alebo použite samostatné grafy.</value></data>
 </root>

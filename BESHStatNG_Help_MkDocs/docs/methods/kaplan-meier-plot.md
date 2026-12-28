@@ -23,7 +23,9 @@ The title can be hidden independently.
 Keep the chart data cells to preserve the series links. Headings and padding
 count against the Output limit. If a chart is unavailable, you can allow a
 static worksheet image or write the tables alone. The Office pane preview
-uses SVG and the optional worksheet image uses PNG. Increase the Output limit
+uses SVG and the optional worksheet image uses PNG. Both use the same
+prepared steps, censor positions and separate confidence runs. A gap in a
+confidence limit stays open. Long legend entries can wrap. Increase the Output limit
 or change the destination, then write again to reuse the result. Inspect the
 status for each chart if the report contains more than one.
 

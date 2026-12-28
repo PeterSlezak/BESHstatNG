@@ -45,6 +45,7 @@ public sealed class CdfPercentileLayoutTests
         Assert.AreEqual(Number(leaders[0], "y1"), Number(leaders[1], "y1"));
         Assert.AreEqual(190d, Number(leaders[0], "y1"), .001);
         Assert.IsNull(PortableWorksheetCharts.Compose(chart, true));
+        ProtectsStaircase(drawing, labels, leaders);
     }
 
     [TestMethod]
@@ -65,6 +66,7 @@ public sealed class CdfPercentileLayoutTests
         var leaders = Leaders(drawing);
         Assert.AreEqual(3, leaders.Select(leader => Number(leader, "x1")).Distinct().Count());
         Assert.IsTrue(Number(leaders[^1], "x1") - Number(leaders[0], "x1") < 10);
+        ProtectsStaircase(drawing, labels, leaders);
     }
 
     [TestMethod]
@@ -143,6 +145,55 @@ public sealed class CdfPercentileLayoutTests
 
     private static double Number(XElement item, string attribute) =>
         double.Parse(item.Attribute(attribute)!.Value, CultureInfo.InvariantCulture);
+
+    [TestMethod]
+    public void NoncoincidentGroupsKeepProtectedCalloutsOutsideTheirSteps()
+    {
+        var chart = Charts(["First", "Second"], [[0, 2, 2, 5, 8], [0, 0, 3, 7, 9]], "50").Single();
+        var drawing = PortableChartSvg.Render(chart, new(820, 390));
+        Assert.IsNotNull(drawing);
+        var xml = XDocument.Parse(drawing.Svg);
+        Assert.AreEqual(2, Labels(xml).Length);
+        ProtectsStaircase(xml, Labels(xml), Leaders(xml));
+        Assert.AreEqual(drawing.Svg, PortableChartSvg.Render(chart, new(820, 390))!.Svg);
+    }
+
+    private static void ProtectsStaircase(XDocument drawing, XElement[] labels, XElement[] leaders)
+    {
+        var layer = leaders[0].Parent!;
+        var marks = drawing.Descendants(Svg + "g").Single(node => node.Attribute("clip-path") is not null);
+        Assert.IsTrue(XNode.DocumentOrderComparer.Compare(layer, marks) < 0);
+        CollectionAssert.AreEqual(labels.Select(label => label.Attribute("data-id")!.Value).ToArray(),
+            leaders.Select(leader => leader.Attribute("data-id")!.Value).ToArray());
+        foreach (var leader in leaders)
+        {
+            var dx = Math.Abs(Number(leader, "x2") - Number(leader, "x1"));
+            var dy = Math.Abs(Number(leader, "y2") - Number(leader, "y1"));
+            Assert.IsTrue(Math.Min(dx, dy) >= Math.Max(5.99, .15 * Math.Max(dx, dy)));
+            Assert.AreEqual("2 3", (string?)leader.Attribute("stroke-dasharray"));
+        }
+        foreach (var path in marks.Descendants(Svg + "path"))
+        {
+            var tokens = path.Attribute("d")!.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var vertices = tokens.Chunk(3).Select(c =>
+                (X: double.Parse(c[1], CultureInfo.InvariantCulture), Y: double.Parse(c[2], CultureInfo.InvariantCulture))).ToArray();
+            foreach (var rectangle in labels.Select(label => label.Element(Svg + "rect")!))
+            {
+                var left = Number(rectangle, "x");
+                var top = Number(rectangle, "y");
+                var right = left + Number(rectangle, "width");
+                var bottom = top + Number(rectangle, "height");
+                foreach (var (a, b) in vertices.Zip(vertices.Skip(1)))
+                {
+                    Assert.IsTrue(a.X == b.X || a.Y == b.Y, "Prepared ECDF and guides use orthogonal steps.");
+                    Assert.IsFalse(a.X == b.X && a.X >= left && a.X <= right &&
+                                   Math.Min(a.Y, b.Y) < bottom && Math.Max(a.Y, b.Y) > top);
+                    Assert.IsFalse(a.Y == b.Y && a.Y >= top && a.Y <= bottom &&
+                                   Math.Min(a.X, b.X) < right && Math.Max(a.X, b.X) > left);
+                }
+            }
+        }
+    }
 
     private static void HasDisjointBoxes(XElement[] labels)
     {

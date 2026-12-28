@@ -5,8 +5,11 @@ const plain = new Set(["id", "data-id", "data-source", "data-spec-version", "dat
 const numberText = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
 const number = value => numberText.test(value) && Number.isFinite(Number(value));
 const numericList = value => value.trim().split(/[ ,]+/).every(number);
-function linearPath(value) {
+function drawingPath(value) {
     const tokens = value.trim().split(/\s+/);
+    // A connector admits one explicit cubic. Prepared data strokes stay in the linear vocabulary.
+    if (tokens.length === 10 && tokens[0] === "M" && tokens[3] === "C")
+        return tokens.slice(1, 3).every(number) && tokens.slice(4).every(number);
     if (tokens.at(-1) === "Z") tokens.pop();
     if (tokens.length < 3 || tokens.length % 3 || tokens[0] !== "M") return false;
     for (let k = 0; k < tokens.length; k += 3)
@@ -18,6 +21,8 @@ const isAllowedAttribute = (name, value) =>
     name === "fill-opacity" ? number(value) && Number(value) >= 0 && Number(value) <= 1 :
     plain.has(name) ? value.length <= 2048 :
     name === "xmlns" ? value === svgNamespace :
+    name === "xml:space" ? value === "preserve" :
+    name === "fill-rule" ? value === "nonzero" :
     name === "viewBox" || name === "points" ? numericList(value) :
     name === "stroke-dasharray" ? value === "none" || numericList(value) :
     name === "data-maximum" || name === "data-flagged" ? value === "true" || value === "false" :
@@ -27,7 +32,7 @@ const isAllowedAttribute = (name, value) =>
     name === "text-anchor" ? /^(?:start|middle|end)$/.test(value) :
     name === "lengthAdjust" ? value === "spacingAndGlyphs" :
     name === "clip-path" ? /^url\(#chart-clip-[A-F0-9]{16}\)$/.test(value) :
-    name === "d" ? linearPath(value) :
+    name === "d" ? drawingPath(value) :
     name === "transform" ? /^(rotate|translate)\([^)]+\)$/.test(value) && numericList(value.slice(value.indexOf("(") + 1, -1)) ||
         /^scale\(\d+(?:\.\d+)?\)$/.test(value) && Number(value.slice(6, -1)) > 0 && Number(value.slice(6, -1)) <= 1000 :
     name === "style" && value === "background:#ffffff";

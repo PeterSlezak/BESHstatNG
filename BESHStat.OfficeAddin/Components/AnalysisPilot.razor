@@ -470,7 +470,8 @@
             {
                 var chart = s.PreviewPlot(plot);
                 var histogram = plot.ReferenceKey == "mann-whitney-comparative-histogram";
-                var violinCapacity = chart is null && (PortableWorksheetCharts.IsViolinCapacity(plot) ||
+                var labelNotice = chart is null ? s.VectorLabelNotice(plot) : null;
+                var violinCapacity = chart is null && labelNotice is null && (PortableWorksheetCharts.IsViolinCapacity(plot) ||
                     plot.ReferenceKey == "violin-plot" && plot.Data?.Kind == "prepared-distribution");
                 var description = violinCapacity ? Text["distribution.violin-capacity"] : chart?.Description ?? plot.Description;
                 var caption = PortableWorksheetCharts.PreviewCaption(plot, chart, Text);
@@ -481,8 +482,8 @@
                     <p>@description</p>
                     @if (chart is not null)
                     { <img src="@chart.ImageSource" alt="@(s.IsRegressionModel || s.IsSurvivalInput || s.HasPortableChart ? chart.Description : chart.Caption)" style="max-width: 100%; height: auto;" /> }
-                    else if (s.CdfLabelLayoutUnavailable(plot))
-                    { <p role="status">@Text["CdfPercentileLabelCapacity"]</p> }
+                    else if (labelNotice is not null)
+                    { <p role="status">@Text[labelNotice]</p> }
                     else if (s.IsSurvivalInput)
                     { <p>@Text["SurvivalPlotUnavailable"]</p> }
                     else if (s.UsesTypedInputPresentation && plot.Data is { Available: true })

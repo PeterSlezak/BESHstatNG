@@ -98,6 +98,11 @@ test("stylesheet, external image and executable SVG elements cannot enter the wo
     const ns = "http://www.w3.org/2000/svg";
     for (const child of [
         { localName: "script", attributes: [] },
+        { localName: "g", attributes: [{ name: "onclick", value: "return false" }] },
+        { localName: "path", attributes: [{ name: "d", value: "M 0 0 C 0 2 Infinity 2 2 0" }] },
+        { localName: "path", attributes: [{ name: "d", value: "M 0 0 C 0 2 2 2 2 0 Z" }] },
+        { localName: "path", attributes: [{ name: "fill-rule", value: "url(#other)" }] },
+        { localName: "text", attributes: [{ name: "xml:space", value: "https://example.invalid" }] },
         { localName: "image", attributes: [{ name: "href", value: "https://example.invalid/plot.png" }] },
         { localName: "rect", attributes: [{ name: "style", value: "fill:url(https://example.invalid/)" }] }
     ]) {
@@ -109,6 +114,22 @@ test("stylesheet, external image and executable SVG elements cannot enter the wo
         };
         await assert.rejects(() => renderWorksheetPlot(scope, plotImage), /unsupported content/);
     }
+});
+
+test("worksheet rasterizer accepts the bounded vector vocabulary", async () => {
+    const ns = "http://www.w3.org/2000/svg";
+    const nodes = [
+        { localName: "path", attributes: [{ name: "d", value: "M 0 0 C 0 2 2 2 2 0" }] },
+        { localName: "path", attributes: [{ name: "d", value: "M 0 0 L 1 1 L 1 0 Z" }, { name: "fill-rule", value: "nonzero" }] },
+        { localName: "text", attributes: [{ name: "xml:space", value: "preserve" }] }
+    ].map(node => ({ ...node, namespaceURI: ns, getAttribute: () => null }));
+    const scope = {
+        DOMParser: class { parseFromString() { return { documentElement: { localName: "svg", namespaceURI: ns,
+            getAttribute: name => name === "viewBox" ? "0 0 560 350" : null, attributes: [], querySelectorAll: () => nodes } }; } },
+        Image: class { constructor() { throw new Error("Reached local decoding"); } },
+        document: { createElement: () => assert.fail("Image was not created first") }
+    };
+    await assert.rejects(() => renderWorksheetPlot(scope, plotImage), /Reached local decoding/);
 });
 
 test("production adapter accepts managed blocked table and plot plans with reciprocal occupied regions", async () => {

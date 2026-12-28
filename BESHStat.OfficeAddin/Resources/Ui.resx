@@ -1376,4 +1376,5 @@
   <data name="RocReportReselect" xml:space="preserve"><value>Choose the positive class again for the current input before running ROC.</value></data>
   <data name="RocReportChartDescription" xml:space="preserve"><value>Positive class: {0} ({1}). Negative class: {2} ({3}). At cutoff c, {4}. The straight diagonal represents chance.</value></data>
   <data name="CdfPercentileLabelCapacity" xml:space="preserve"><value>The percentile labels do not fit at this chart size. The percentile table remains available. Enlarge the chart, choose separate charts, or request fewer percentiles.</value></data>
+  <data name="PortableChartLabelCapacity" xml:space="preserve"><value>The chart labels do not fit at this size. The result tables remain available. Where chart size or separate charts can be selected, enlarge the chart or use separate charts.</value></data>
 </root>

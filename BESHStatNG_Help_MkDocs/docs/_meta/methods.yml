@@ -214,7 +214,7 @@ methods:
   analysisId: graphics.cdf-plot
   title: Cumulative Distribution Function Plot
   slug: cdf-plot
-  short: "**Includes:** Cumulative Distribution Function Plot. Display the cumulative distribution of one or more continuous samples, compare groups across the full distribution, read empirical percentiles, and visually compare observed cumulative behaviour with a fitted theoretical distribution."
+  short: "**Includes:** Cumulative Distribution Function Plot. Display the cumulative distribution of one or more continuous samples, compare groups across the full distribution, read empirical percentiles, and visually compare observed cumulative behaviour with a fitted theoretical distribution. Office callouts use dotted leaders and open plot space to keep steps visible."
   ribbonIds:
   - btm2_17CDF
   onActions:
@@ -1066,7 +1066,7 @@ methods:
   title: Violin Plot
   slug: violin-plot
   analysisId: graphics.violin-plot
-  short: "**Includes:** Multi-group categorical violin plots, Gaussian kernel-density estimation, Silverman/Scott/manual bandwidths, bandwidth adjustment, configurable density resolution (16–4,096 points per group in Excel for the web, subject to drawing capacity), equal-width/equal-area/sample-size scaling; independent Connect means, Connect minima and Connect maxima lines (all cleared by default)."
+  short: "**Includes:** Multi-group categorical violin plots, Gaussian kernel-density estimation, Silverman/Scott/manual bandwidths, bandwidth adjustment, configurable density resolution (16–4,096 points per group in Excel for the web, subject to drawing capacity), equal-width/equal-area/sample-size scaling; independent Connect means, Connect minima and Connect maxima lines (all cleared by default). In Excel for the web, the filled profiles are available in preview and as permitted static worksheet pictures."
   ribbonIds:
   - btm2_12Violin
   onActions:

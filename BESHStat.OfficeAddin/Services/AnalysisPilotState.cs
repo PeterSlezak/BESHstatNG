@@ -169,7 +169,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     internal BlockedPlotPreview? CoxCurvePreview { get; private set; }
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<OutputPlotArtifact, SurvivalPresentation> survivalPreviews = new();
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<OutputPlotArtifact, PortablePreview> portablePreviews = new();
-    private sealed record PortablePreview(BlockedPlotPreview? Preview);
+    private sealed record PortablePreview(BlockedPlotPreview? Preview, string? LabelNotice);
     private sealed record SurvivalPresentation(KaplanMeierPlotArtifactData? Curve, BlockedPlotPreview? Preview);
     private SurvivalPresentation PresentSurvival(OutputPlotArtifact plot) => survivalPreviews.GetValue(plot, artifact =>
     {
@@ -178,7 +178,7 @@ public sealed class AnalysisPilotState : IAsyncDisposable
     });
     internal KaplanMeierPlotArtifactData? SurvivalCurve(OutputPlotArtifact plot) => IsSurvivalInput ? PresentSurvival(plot).Curve : null;
     internal BlockedPlotPreview? PreviewPlot(OutputPlotArtifact plot) => host is IOfficeChartHost && PortableWorksheetCharts.Supports(plot)
-        ? portablePreviews.GetValue(plot, artifact => new(PortableWorksheetCharts.Preview(artifact, strings, CdfAppearance))).Preview
+        ? PresentPortable(plot).Preview
         : IsCategoricalInput ? CategoricalWorksheetPlots.Preview(plot)
         : (IsAgreementPair || IsTheilSen) ? AgreementWorksheetPlots.Preview(plot)
         : IsBlockedInput ? BlockedWorksheetPlots.Preview(plot)
@@ -186,8 +186,14 @@ public sealed class AnalysisPilotState : IAsyncDisposable
         : IsSurvivalInput ? PresentSurvival(plot).Preview
         : SupplementaryWorksheetPlots.Preview(plot, PreparedHistogram);
     internal OutputDocument? PreparedDocument => document;
-    internal bool CdfLabelLayoutUnavailable(OutputPlotArtifact plot) =>
-        PortableWorksheetCharts.CdfLabelLayoutUnavailable(plot, strings, CdfAppearance);
+    private PortablePreview PresentPortable(OutputPlotArtifact plot) => portablePreviews.GetValue(plot, artifact =>
+    {
+        var preview = PortableWorksheetCharts.Preview(artifact, strings, CdfAppearance, lifetime.Token, out var notice);
+        return new(preview, notice);
+    });
+
+    internal string? VectorLabelNotice(OutputPlotArtifact plot) =>
+        host is IOfficeChartHost && PortableWorksheetCharts.Supports(plot) ? PresentPortable(plot).LabelNotice : null;
     internal BlockedSubjectPreparation? PreparedBlockedInput => blocked;
     internal SpreadsheetAnalysisInput? PreparedCategoricalInput => categorical;
     internal SpreadsheetAnalysisInput? PreparedAgreementInput => agreement;

@@ -55,9 +55,11 @@ Set horizontal and vertical gridlines independently. Horizontal gridlines start 
 
 Try a sample with header **Value** and observations 1, 1, 2 and 4. Choose **Empirical CDF** and **Probability**. The first jump reaches 0.50 at 1, the next reaches 0.75 at 2, and the final one reaches 1.00 at 4. A constant sample has a single jump. An unavailable fit leaves the empirical curve available when it was selected.
 
-Choose **Run analysis**, inspect the output, and choose the current worksheet or a new worksheet. A compatible worksheet can receive an editable numeric XY chart with linked cells. When you request percentile labels, the SVG preview keeps each group’s label in its own space. Leaders connect the labels to the original reference points, including groups that share a percentile value. Long labels can wrap. The labels use the selected display language and keep small values and distinct percentile requests visible.
+Choose **Run analysis**, inspect the output, and choose the current worksheet or a new worksheet. A compatible worksheet can receive an editable numeric XY chart with linked cells. When you request percentile labels, the preview and worksheet picture place labels in open plot space so jumps and plateaus stay visible. Dotted leaders point to the original reference points, including groups that share a percentile value. Each callout includes a group color swatch. Long labels and legend entries can wrap without shortening the group names. The labels use the selected display language and keep small values and distinct percentile requests visible.
 
 The labeled preview can be placed as a static worksheet picture when you allow images and confirm the inspected output. If the labels cannot fit at the selected size, the percentile table remains available. Enlarge the chart, select **Separate charts**, or request fewer percentiles to make space. The percentile table reports the numeric values for each group on either vertical scale.
+
+For overlapping medians, put 1, 1, 2, 4 in **Group A** and 1, 1, 3, 5 in **Group B**. Use **Exact ECDF**, **Probability** and a single percentile of 50. Both dotted leaders point to (1, 0.5). The step at 2 remains visible from 0.50 to 0.75. The two captions and swatches identify the groups. Clear **Show percentile labels** if you need an editable linked chart and the destination supports it.
 
 ## When to use it
 
