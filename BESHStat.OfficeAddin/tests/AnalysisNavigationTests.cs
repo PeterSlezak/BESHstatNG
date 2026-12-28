@@ -23,7 +23,8 @@ public sealed class AnalysisNavigationTests
         CollectionAssert.AreEquivalent(new[] { AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers, AnalysisIds.HomogeneityOfVariance, AnalysisIds.Symmetry, AnalysisIds.PairedTTest, AnalysisIds.SpearmanRankCorrelation, AnalysisIds.KendallRankCorrelation, AnalysisIds.TheilSenSimpleRegression, AnalysisIds.WilcoxonSignedRank, AnalysisIds.RepeatedMeasuresAnova, AnalysisIds.Friedman, AnalysisIds.CochranQ, AnalysisIds.SkillingsMack, AnalysisIds.LinearModel, AnalysisIds.Gee, AnalysisIds.MultinomialLogit, AnalysisIds.OrdinalLogit, AnalysisIds.PoissonLog, AnalysisIds.GaussianIdentity, AnalysisIds.NegativeBinomial2, AnalysisIds.BinomialGlm, AnalysisIds.GammaGlm, AnalysisIds.ZeroInflatedPoisson, AnalysisIds.KaplanMeier, AnalysisIds.SurvivalLogRank, AnalysisIds.CoxPh, AnalysisIds.Mmrm, AnalysisIds.Lmm,
             AnalysisIds.AalenJohansen, AnalysisIds.FineGray, AnalysisIds.TwoByTwoTable, AnalysisIds.Proportions, AnalysisIds.RxCTable, AnalysisIds.MantelHaenszel,
             AnalysisIds.PassingBablok, AnalysisIds.Icc, AnalysisIds.Deming, AnalysisIds.BlandAltman, AnalysisIds.Kappa, AnalysisIds.LinConcordance, AnalysisIds.SampleSizePairedTTest, AnalysisIds.SampleSizeUnpairedTTest,
-            AnalysisIds.SampleSizeSingleProportion, AnalysisIds.SampleSizeIndependentProportions, AnalysisIds.SampleSizeLogRank, AnalysisIds.SampleSizeCox, AnalysisIds.SampleSizeIcc, AnalysisIds.SampleSizeBlandAltman, AnalysisIds.Histogram, AnalysisIds.CategoricalHistogram, AnalysisIds.BoxAndWhiskers, AnalysisIds.ViolinPlot, AnalysisIds.CumulativeDistributionPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot, AnalysisIds.Pca, AnalysisIds.Hotelling }, catalog.All.Select(d => d.Id).ToArray());
+            AnalysisIds.SampleSizeSingleProportion, AnalysisIds.SampleSizeIndependentProportions, AnalysisIds.SampleSizeLogRank, AnalysisIds.SampleSizeCox, AnalysisIds.SampleSizeIcc, AnalysisIds.SampleSizeBlandAltman, AnalysisIds.Histogram, AnalysisIds.CategoricalHistogram, AnalysisIds.BoxAndWhiskers, AnalysisIds.ViolinPlot, AnalysisIds.CumulativeDistributionPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot, AnalysisIds.Pca, AnalysisIds.Hotelling,
+            AnalysisIds.CorrespondenceAnalysis, AnalysisIds.MultipleCorrespondenceAnalysis }, catalog.All.Select(d => d.Id).ToArray());
         foreach (var actual in catalog.All)
         {
             var expected = AnalysisCatalog.GetById(actual.Id);
@@ -280,12 +281,13 @@ public sealed class AnalysisNavigationTests
         var catalog = new AnalysisNavigationCatalog();
         var menu = new AnalysisNavigationMenu(catalog, new());
         Assert.AreEqual(12, menu.Groups.Count);
-        Assert.AreEqual(82, menu.Groups.Sum(g => g.Methods.Count));
+        Assert.AreEqual(83, menu.Groups.Sum(g => g.Methods.Count));
         CollectionAssert.AreEqual(GeneratedMethodMetadata.All.Select(m => m.Category).Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal).ToArray(), menu.Groups.Select(g => g.Category).ToArray());
         foreach (var group in menu.Groups)
         {
-            var expected = GeneratedMethodMetadata.All.Where(m => m.Category == group.Category)
+            var expected = GeneratedMethodMetadata.All.Where(m => m.Category == group.Category ||
+                    group.Category == "Multivariate Analysis" && m.AnalysisId == AnalysisIds.CorrespondenceAnalysis)
                 .OrderBy(m => m.DisplayName, StringComparer.Ordinal).ThenBy(m => m.Key, StringComparer.Ordinal).ToArray();
             CollectionAssert.AreEqual(expected.Select(m => m.Key).ToArray(), group.Methods.Select(m => m.Key).ToArray());
             CollectionAssert.AreEqual(expected.Select(m => m.DisplayName).ToArray(), group.Methods.Select(m => m.DisplayName).ToArray());
@@ -294,8 +296,9 @@ public sealed class AnalysisNavigationTests
         CollectionAssert.AreEquivalent(new[] { AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers, AnalysisIds.HomogeneityOfVariance, AnalysisIds.Symmetry, AnalysisIds.PairedTTest, AnalysisIds.SpearmanRankCorrelation, AnalysisIds.KendallRankCorrelation, AnalysisIds.TheilSenSimpleRegression, AnalysisIds.WilcoxonSignedRank, AnalysisIds.RepeatedMeasuresAnova, AnalysisIds.Friedman, AnalysisIds.CochranQ, AnalysisIds.SkillingsMack, AnalysisIds.LinearModel, AnalysisIds.Gee, AnalysisIds.MultinomialLogit, AnalysisIds.OrdinalLogit, AnalysisIds.PoissonLog, AnalysisIds.GaussianIdentity, AnalysisIds.NegativeBinomial2, AnalysisIds.BinomialGlm, AnalysisIds.GammaGlm, AnalysisIds.ZeroInflatedPoisson, AnalysisIds.KaplanMeier, AnalysisIds.SurvivalLogRank, AnalysisIds.CoxPh, AnalysisIds.Mmrm, AnalysisIds.Lmm,
             AnalysisIds.AalenJohansen, AnalysisIds.FineGray, AnalysisIds.TwoByTwoTable, AnalysisIds.Proportions, AnalysisIds.RxCTable, AnalysisIds.MantelHaenszel,
             AnalysisIds.PassingBablok, AnalysisIds.Icc, AnalysisIds.Deming, AnalysisIds.BlandAltman, AnalysisIds.Kappa, AnalysisIds.LinConcordance, AnalysisIds.SampleSizePairedTTest, AnalysisIds.SampleSizeUnpairedTTest,
-            AnalysisIds.SampleSizeSingleProportion, AnalysisIds.SampleSizeIndependentProportions, AnalysisIds.SampleSizeLogRank, AnalysisIds.SampleSizeCox, AnalysisIds.SampleSizeIcc, AnalysisIds.SampleSizeBlandAltman, AnalysisIds.Histogram, AnalysisIds.CategoricalHistogram, AnalysisIds.BoxAndWhiskers, AnalysisIds.ViolinPlot, AnalysisIds.CumulativeDistributionPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot, AnalysisIds.Pca, AnalysisIds.Hotelling },
-            menu.Groups.SelectMany(g => g.Methods).Where(m => m.CanEdit).Select(m => m.AnalysisId).ToArray());
+            AnalysisIds.SampleSizeSingleProportion, AnalysisIds.SampleSizeIndependentProportions, AnalysisIds.SampleSizeLogRank, AnalysisIds.SampleSizeCox, AnalysisIds.SampleSizeIcc, AnalysisIds.SampleSizeBlandAltman, AnalysisIds.Histogram, AnalysisIds.CategoricalHistogram, AnalysisIds.BoxAndWhiskers, AnalysisIds.ViolinPlot, AnalysisIds.CumulativeDistributionPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot, AnalysisIds.Pca, AnalysisIds.Hotelling,
+            AnalysisIds.CorrespondenceAnalysis, AnalysisIds.MultipleCorrespondenceAnalysis },
+            menu.Groups.SelectMany(g => g.Methods).Where(m => m.CanEdit).Select(m => m.AnalysisId).Distinct(StringComparer.Ordinal).ToArray());
         var reversed = new AnalysisNavigationMenu(catalog, new(), GeneratedMethodMetadata.All.Reverse());
         CollectionAssert.AreEqual(menu.Groups.SelectMany(g => g.Methods).Select(m => m.Key).ToArray(),
             reversed.Groups.SelectMany(g => g.Methods).Select(m => m.Key).ToArray());

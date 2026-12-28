@@ -1380,6 +1380,40 @@
   <data name="MultivariateCategory" xml:space="preserve"><value>Multivariate Analysis</value></data>
   <data name="MultivariateInput" xml:space="preserve"><value>Worksheet input</value></data>
   <data name="PcaTitle" xml:space="preserve"><value>Principal Component Analysis</value></data>
+  <data name="CaTitle" xml:space="preserve"><value>Correspondence Analysis</value></data>
+  <data name="McaTitle" xml:space="preserve"><value>Multiple Correspondence Analysis</value></data>
+  <data name="CaRange" xml:space="preserve"><value>Contingency table</value></data>
+  <data name="McaRange" xml:space="preserve"><value>Categorical observations</value></data>
+  <data name="CorrespondenceOptions" xml:space="preserve"><value>Table format</value></data>
+  <data name="CorrespondenceRowLabels" xml:space="preserve"><value>Row labels in the first column</value></data>
+  <data name="CaInputHint" xml:space="preserve"><value>Select the full count table without totals. Use nonnegative whole numbers and positive row and column totals.</value></data>
+  <data name="McaInputHint" xml:space="preserve"><value>Put observations in rows and categorical variables in columns. A missing category excludes the observation.</value></data>
+  <data name="multivariate.ca.input-truncated" xml:space="preserve"><value>Correspondence analysis requires the complete count table. Raise the Input limit or select a smaller complete table.</value></data>
+  <data name="CorrespondencePointLabel" xml:space="preserve"><value>Point label</value></data>
+  <data name="correspondence.plot-zero-inertia" xml:space="preserve"><value>This view requires a positive inertia. The table has zero inertia.</value></data>
+  <data name="correspondence.plot-stored-axes" xml:space="preserve"><value>The fit stored only one axis. This view requires two axes.</value></data>
+  <data name="correspondence.plot-rank" xml:space="preserve"><value>This view needs more resolved directions than the fit supports.</value></data>
+  <data name="correspondence.plot-shape" xml:space="preserve"><value>The complete labelled point set is unavailable.</value></data>
+  <data name="correspondence.plot-capacity" xml:space="preserve"><value>The full point set exceeds the drawing limit.</value></data>
+  <data name="correspondence.header" xml:space="preserve"><value>Choose whether the selection includes headers.</value></data>
+  <data name="correspondence.source" xml:space="preserve"><value>Select one rectangular worksheet range.</value></data>
+  <data name="correspondence.partial" xml:space="preserve"><value>Select a complete rectangular data block.</value></data>
+  <data name="correspondence.capacity" xml:space="preserve"><value>The correspondence report exceeds the supported size. Select fewer cells or categories.</value></data>
+  <data name="correspondence.header-value" xml:space="preserve"><value>Use a nonempty heading for each selected column.</value></data>
+  <data name="correspondence.fit" xml:space="preserve"><value>The selected data could not be fitted.</value></data>
+  <data name="ca.shape" xml:space="preserve"><value>Include at least two rows and two columns of counts.</value></data>
+  <data name="ca.count-missing" xml:space="preserve"><value>A count is missing. Enter 0 for an observed zero count.</value></data>
+  <data name="ca.count-error" xml:space="preserve"><value>The count cell contains a worksheet error.</value></data>
+  <data name="ca.count-type" xml:space="preserve"><value>Use numbers in the count cells.</value></data>
+  <data name="ca.count-range" xml:space="preserve"><value>Use nonnegative whole numbers within the supported range.</value></data>
+  <data name="ca.row-label" xml:space="preserve"><value>Enter a label for this row or turn off row labels.</value></data>
+  <data name="ca.zero-total" xml:space="preserve"><value>The total count must be positive.</value></data>
+  <data name="ca.zero-row" xml:space="preserve"><value>This row has a zero total.</value></data>
+  <data name="ca.zero-column" xml:space="preserve"><value>This column has a zero total.</value></data>
+  <data name="mca.shape" xml:space="preserve"><value>Include at least two categorical variables and two complete observations.</value></data>
+  <data name="mca.row-excluded" xml:space="preserve"><value>This observation was excluded because a category is missing or invalid.</value></data>
+  <data name="mca.rows-excluded" xml:space="preserve"><value>The report lists observations excluded for missing or invalid categories.</value></data>
+  <data name="mca.capacity" xml:space="preserve"><value>The indicator or Burt table exceeds the supported size. Select fewer observations or categories.</value></data>
   <data name="PcaOptions" xml:space="preserve"><value>PCA options</value></data>
   <data name="PcaScaling" xml:space="preserve"><value>Analyze</value></data>
   <data name="PcaCorrelation" xml:space="preserve"><value>Correlation matrix</value></data>

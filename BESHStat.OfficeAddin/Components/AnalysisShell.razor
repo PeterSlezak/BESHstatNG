@@ -45,7 +45,7 @@
                 <fieldset disabled="@pilotBusy"><legend>@Text["AnalysisSpecification"]</legend>
                     @if (editor.Draft is not CompetingRiskOptionDraft)
                     {
-                        @if (editor.Draft is not DistributionPlotDraft)
+                        @if (editor.Draft is not (DistributionPlotDraft or CorrespondenceOptionDraft))
                         {
                             <p role="status">@Text[editor.Draft.AlphaInherited ? "Inherited" : "Explicit"]</p>
                         }

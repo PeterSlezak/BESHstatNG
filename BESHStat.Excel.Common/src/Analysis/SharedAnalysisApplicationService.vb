@@ -61,7 +61,8 @@ Imports System.Threading
                     analysisId = AnalysisIds.KaplanMeier OrElse analysisId = AnalysisIds.SurvivalLogRank OrElse
                     analysisId = AnalysisIds.CoxPh OrElse analysisId = AnalysisIds.Mmrm OrElse analysisId = AnalysisIds.Lmm OrElse
                     analysisId = AnalysisIds.AalenJohansen OrElse analysisId = AnalysisIds.FineGray OrElse
-                    analysisId = AnalysisIds.Pca OrElse analysisId = AnalysisIds.Hotelling) AndAlso ex.Report.HasErrors
+                    analysisId = AnalysisIds.Pca OrElse analysisId = AnalysisIds.Hotelling OrElse
+                    analysisId = AnalysisIds.CorrespondenceAnalysis OrElse analysisId = AnalysisIds.MultipleCorrespondenceAnalysis) AndAlso ex.Report.HasErrors
                 Dim issue = ex.Report.Issues.First(Function(item) item.Severity = SpreadsheetValidationSeverity.[Error])
                 Dim message = issue.Message
                 If issue.WorksheetRow > 0 Then

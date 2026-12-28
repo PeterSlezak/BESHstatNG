@@ -6,7 +6,8 @@ export function pilotWorkbook() {
         runs: 0, syncs: 0, mutations: 0, loads: [], merged: false, tables: false, pivots: false, protected: false, bookProtected: false,
         hook: async () => {}, hookAfter: async () => {}, rejectCommit: false, added: 0, columnWidth: 60, rowHeight: 15,
         columnWidths: new Map(), rowHeights: new Map(), nativeCharts: false, worksheetNotes: false, chartOps: [],
-        legendEntries: true, columnCharts: false };
+        legendEntries: true, columnCharts: false, workbookName: "Review workbook.xlsx",
+        chartPlotArea: true, plotAreaReads: [], plotAreaWrites: [] };
     sheets.set(state.sheetId, { id: state.sheetId, name: state.sheetName });
     const key = (id, r, c) => `${id}:${r}:${c}`;
     function cell(id, r, c) { return cells.get(key(id, r, c)) || { value: "", type: "Empty", formula: "", format: "General" }; }
@@ -58,7 +59,12 @@ export function pilotWorkbook() {
                 } }, legends, load() {},
                 series: { items: series, get count() { return series.length; }, load() {},
                     add(name) {
-                        const entry = { name, gapWidth: 150, overlap: 0,
+                        const labels = new Map();
+                        const entry = { name, gapWidth: 150, overlap: 0, hasDataLabels: state.initialDataLabels,
+                            labels, points: { getItemAt(index) {
+                                if (!labels.has(index)) labels.set(index, { load() {} });
+                                return { dataLabel: labels.get(index) };
+                            } },
                             format: { line: {}, fill: { setSolidColor(color) { this.color = color; } } }, load() {},
                             setXAxisValues(range) {
                                 entry.xRange = range;
@@ -86,6 +92,41 @@ export function pilotWorkbook() {
                         series.push(entry);
                         return entry;
                     } } };
+            if (state.chartPlotArea) {
+                const custom = {}, observed = {};
+                const members = ["insideLeft", "insideTop", "insideWidth", "insideHeight"];
+                const automatic = () => ({ insideLeft: 52, insideTop: 34,
+                    insideWidth: chart.width - 80, insideHeight: chart.height - 70 });
+                let widthAtLayout, heightAtLayout;
+                const snapshot = () => ({
+                    ...automatic(),
+                    ...(custom.position === "Custom" && {
+                        ...custom,
+                        insideWidth: custom.insideWidth * (chart.width / widthAtLayout),
+                        insideHeight: custom.insideHeight * (chart.height / heightAtLayout)
+                    })
+                });
+                chart.plotArea = {
+                    snapshot,
+                    load() { queue.push(() => {
+                        if (state.plotAreaReadFault) throw Object.assign(new Error(), { code: state.plotAreaReadFault });
+                        Object.assign(observed, snapshot());
+                        state.plotAreaReads.push({ chart: chart.name, ...observed });
+                    }); }
+                };
+                for (const member of [...members, "position"])
+                    Object.defineProperty(chart.plotArea, member, {
+                        get() { return observed[member]; },
+                        set(value) { queue.push(() => {
+                            if (state.plotAreaWriteFault) throw Object.assign(new Error(), { code: state.plotAreaWriteFault });
+                            const accepted = state.plotAreaClamp && member === "insideWidth" ? automatic().insideWidth : value;
+                            custom[member] = typeof accepted === "number" && state.plotAreaRounded ? Math.round(accepted) : accepted;
+                            widthAtLayout = chart.width;
+                            heightAtLayout = chart.height;
+                            state.plotAreaWrites.push({ chart: chart.name, member, value });
+                        }); }
+                    });
+            }
             queue.push(() => {
                 if (state.expectChartSeed && (type === "XYScatter" ?
                     cell(data.id, seed.rowIndex + 1, seed.columnIndex + 1).type !== "Double" :
@@ -252,7 +293,12 @@ export function pilotWorkbook() {
                 return sheet(data);
             } };
         for (const name of ["onChanged", "onSelectionChanged", "onNameChanged", "onDeleted", "onAdded", "onActivated", "onProtectionChanged", "onFormatChanged"]) collection[name] = event(name);
-        const context = { workbook: { worksheets: collection, getSelectedRange() {
+        const context = { workbook: { worksheets: collection, load(properties) {
+            if (properties === "name") queue.push(() => {
+                if (state.workbookNameFault) throw Object.assign(new Error(), { code: state.workbookNameFault });
+                this.name = state.workbookName;
+            });
+        }, getSelectedRange() {
             if (state.multiple) throw Object.assign(new Error(), { code: "InvalidSelection" });
             return range(sheets.get(state.sheetId), state.selected.row, state.selected.col, state.selected.rows, state.selected.cols);
         }, protection: { protected: false, load() { queue.push(() => { this.protected = state.bookProtected; }); } }, onActivated: event("workbook-activated") },

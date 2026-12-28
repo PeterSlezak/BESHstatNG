@@ -1,6 +1,6 @@
 # Correspondence Analysis
 
-Simple correspondence analysis uses a contingency table in Excel for Windows. Choose whether the first column holds labels and confirm the output destination. Enter numerical-only counts or a table with labels. The Office development pane does not offer this dialog.
+Simple correspondence analysis uses a contingency table in Excel for Windows and the Office development pane. Enter counts and indicate where the heading row and row labels are, if present.
 
 **Includes:** Correspondence analysis (CA), Row/column contribution plots, Biplot.  
 **Purpose:** Explore association patterns in a contingency table by mapping **rows** and **columns** into a low-dimensional space using the **chi-square** metric.
@@ -50,7 +50,7 @@ These explain about 87.76% and 11.76% of the total inertia, respectively.
 
 ### Numerical-only worked example
 
-Enter these counts in **B2:E6**, select exactly that range, and leave **Rows and Columns Labels Selected** unchecked:
+Paste these counts at **B2** and select **B2:E6**. In the Office development pane choose **None** for **Header mode** and leave **Row labels in the first column** cleared. In Windows leave **Rows and Columns Labels Selected** unchecked. [Download the count-only example](../assets/data/multivariate-controls/ca-owner-193-counts.csv)
 
 ```text
 4   2   3   2
@@ -60,13 +60,41 @@ Enter these counts in **B2:E6**, select exactly that range, and leave **Rows and
 10  6   7   2
 ```
 
-Choose **New Worksheet**. All 20 cells are counts, including the first row and first column; no heading row or label column is removed. The report and plots use automatic identities **Row 1** through **Row 5** and **Col 1** through **Col 4**. The total is 193 and the first two eigenvalues and individual inertia percentages match the labelled example above.
+Choose a new worksheet for the output. All 20 cells are counts, including the first row and first column. The report and plots use automatic identities **Row 1** through **Row 5** and **Col 1** through **Col 4**. The total is 193, Pearson χ² is about 16.44164307 and total inertia is about 0.08518986048.
 
-For the equivalent labelled selection, put the five job-group names in **A2:A6**, put the four coffee-consumption headings in **B1:E1**, and select **A1:E6** with **Rows and Columns Labels Selected** checked. The corner cell A1 is not a count. Explicit row and column labels are retained; the numerical CA solution and chart coordinates are unchanged. Axis signs may be mirrored by independent software.
+| Axis | Principal inertia | Individual percent | Cumulative percent |
+|---:|---:|---:|---:|
+| 1 | 0.07475910589 | 87.75587314 | 87.75587314 |
+| 2 | 0.01001718051 | 11.75865350 | 99.51452664 |
+| 3 | 0.00041357408 | 0.48547336 | 100 |
 
-Use the numerical-only selection to check the automatically generated row and column labels. With the labelled range, the coordinates are the same and the supplied labels appear.
+For the equivalent labelled selection, put the five job-group names in **A2:A6**, put the four coffee-consumption headings in **B1:E1**, and select **A1:E6**. In Office select **Required** headings and **Row labels in the first column**. In Windows select **Rows and Columns Labels Selected**. A1 is the corner of the table. The numerical fit and chart coordinates are the same up to a common sign on each axis. Transposing the counts exchanges row and column roles. Multiplying all counts by the same positive integer preserves inertia and the coordinates when the scaled counts are within the supported range.
 
-The same selection interpretation applies to **Output Range** and **New Workbook**. Whole-column selections use the existing bounded acquisition rules; use a clean table with no unrelated data farther down the selected columns. A numerical zero is a valid frequency cell; empty or nonnumeric observations follow the existing input-validation rules. Each row and column must have positive total mass for CA.
+Use the numerical-only selection to check the automatically generated row and column labels. With the labelled range, the coordinates are the same and the supplied labels appear. Both examples support five charts before destination and size limits apply.
+
+For an independence check, paste the following counts without headings. All margins are positive. The total is 36 and both Pearson χ² and total inertia are exactly zero. Expect the count and coordinate tables, unavailable inertia percentages and no charts.
+
+```text
+3  6  9
+2  4  6
+1  2  3
+```
+
+For a one-direction check, use rows `(2, 3, 4)`, `(3, 4, 5)` and `(4, 5, 6)`. Expect the two Axis 1 contribution charts and a warning that the map and Axis 2 contributions are unavailable.
+
+The same selection interpretation applies to the Windows **Output Range** and **New Workbook** choices. Whole-column selections use bounded acquisition rules. Use a clean table with no unrelated data farther down the selected columns.
+
+## Office development task pane
+
+Open **Correspondence Analysis** under **Multivariate Analysis**. Select the **Contingency table** or enter a worksheet-qualified A1 range. CA defaults to **None** for headings and no row-label column. The two options are independent. Treat a first-row heading and a first-column row label as part of the selection. Duplicate names remain separate and stay linked to their physical worksheet rows or columns.
+
+Use numeric cells with whole non-negative counts. Zero cells are valid when every row and column has a positive total. Include at least two count rows and two count columns. Office accepts counts up to 2,147,483,647 and at most 256 count columns. A blank, text, worksheet error, fraction or negative value makes the count table invalid. Windows uses its existing Excel acquisition and integer conversion rules. Enter integer counts in both hosts for comparable results.
+
+Run the analysis and inspect the tables and range in the report. **Source workbook** shows the captured workbook name when the host supplies it, or **Unavailable** when only other source details are available. The captured sheet and range still identify the cells used. Rerun after changing data or source. The Office pane offers existing-sheet and new-sheet destinations. Windows also offers **New Workbook**.
+
+Office defaults to 100,000 positions each for Input and Output. Use a complete rectangular count table within Input. A short allowance requires a smaller complete selection or a higher limit. Output first counts table cells, then entire helper rectangles for eligible charts. Raise Output and publish the retained fit again to recover tables and charts. The Office calculation accepts up to 500,000 source positions and 256 fitted count columns. The Office drawing policy allows up to 5,000 points per eligible view. Raising a worksheet setting leaves these separate capacities in place. Excel-DNA retains its existing acquisition policy with unlimited Input and Output by default. [Cell limits](../global-settings.md#cell-limits)
+
+V slovenskom paneli otvorte **Korešpondenčná analýza**. Pri tabuľke **B2:E6** vyberte údaje bez hlavičiek aj bez popisov riadkov. Prvé dve osi vysvetľujú približne 87,76 % a 11,76 % celkovej zotrvačnosti.
 
 ## Screenshots
 
@@ -117,7 +145,7 @@ Choose one of:
 
 ## Output and interpretation
 
-**Contingency axes and conversion.** With first-column row labels enabled, that column supplies row names and is excluded from the integer count matrix. Remaining columns preserve their source order and headings. The Windows host retains its existing numeric conversion, including rounding/coercion and error behavior. Output begins with `Analyzed contingency table`, followed by the existing Core tables; row contributions for axes 1 and 2, column contributions for axes 1 and 2, then the correspondence plot retain their existing order and destination.
+**Contingency axes and conversion.** With first-column row labels enabled, that column supplies row names and is excluded from the integer count matrix. Remaining columns preserve their source order and headings. The Windows host retains its existing numeric conversion, including rounding/coercion and error behavior. Output begins with `Analyzed contingency table`, followed by the analysis tables. Eligible charts appear in this order: row contributions for axes 1 and 2, column contributions for axes 1 and 2, then the correspondence map.
 
 
 ### 1) Eigenvalues table
@@ -137,7 +165,7 @@ For each row and each column, BESHStatNG reports:
 - **Mass**: marginal proportion (row/column weight)
 - **Distance**: squared distance from the origin in factor space
 - **Inertia**: share of total inertia attributable to that row/column
-- **Quality**: how well the available axes represent the point
+- **Quality**: sum of cos² on the first two axes when present, for points with defined distance
 
 Interpretation tips:
 
@@ -172,7 +200,7 @@ Interpretation tips:
 In the correspondence plot:
 
 - Points far from the origin are more distinctive.
-- A row point near a column point suggests a relative association (compared with independence).
+- Distances between two row points approximate chi-square distances between their row profiles. The same applies to distances between two column points and their column profiles. The map uses the principal coordinates for both sets. Direct distances between a row point and a column point have no chi-square interpretation. Use the original count profiles and the displayed contributions to investigate associations.
 - Axis signs can be flipped without changing the CA solution; some software may mirror the plot.
 
 ---
@@ -291,13 +319,13 @@ $$
 cos^{2}_{ik} = \frac{f_{ik}^{2}}{d_i^{2}}.
 $$
 
-**Quality** is the sum of cos² across the available axes included in the solution:
+**Quality** is the sum of cos² across the displayed leading axes:
 
 $$
 \mathrm{Quality}_i = \sum_{k\in\mathcal{K}} \cos^2_{ik}.
 $$
 
-When interpreting a 2D map, Axis 1 + Axis 2 still provide the most important low-dimensional visual summary, but the stored quality measure itself is not restricted to only two axes.
+Use Axis 1 and Axis 2 for the two-dimensional map, or Axis 1 for a one-axis result. If the point lies at the average profile, its cos² and quality are undefined.
 
 **Point inertia share** (as shown in the principal coordinates table) is:
 
@@ -386,8 +414,8 @@ fit$sv
 fit$sv^2
 
 # Principal coordinates (rows/cols)
-fit$rowcoord
-fit$colcoord
+sweep(fit$rowcoord, 2, fit$sv, `*`)
+sweep(fit$colcoord, 2, fit$sv, `*`)
 ```
 
 ### Expected differences vs BESHStatNG
@@ -413,4 +441,14 @@ fit$colcoord
 
 Row and column points retain their stored coordinates and identities and now use distinct triangle/circle roles, including duplicate display labels. Contribution charts identify whether the rows or columns are being displayed. These descriptive axes are not significance thresholds. Chart sheets retain supported names/titles; the interop Chart sheet type has no alternative-text property. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).
 
-Axis captions show each plotted axis's **individual percent inertia** from the owning Axis Inertia Contribution table, rather than cumulative percent or another axis's percentage. Only views supported by the stored dimensional and point-shape availability, finite coordinates/contributions and finite caption values are drawn. An unavailable view adds an explicit report warning while valid statistical tables and other available charts remain. Missing axes or undefined values are not replaced with zero.
+Axis captions show the **individual percent inertia** of each plotted axis. Both hosts use the numerical rank of the standardized residual matrix to decide which directions can be interpreted. The following charts are eligible when their data and destination are available.
+
+| Resolved directions | Eligible CA charts |
+|---:|---|
+| 0 | Report tables and an availability warning |
+| 1 | Two charts for Axis 1, covering rows and columns |
+| 2 or more | Four contribution charts for axes 1 and 2, plus the map |
+
+At exact independence, the counts, margins, masses, squared distances and total inertia remain available. Axis percentages, cumulative percentages and normalized point inertia shares require positive total inertia. A centered point has undefined quality, cos² and angle. Its contribution to a resolved axis is a defined numeric zero. A contribution to an unresolved axis is undefined. Windows writes undefined fields as literal `N/A` and Office displays `Unavailable`.
+
+Category names appear on the contribution chart's horizontal axis. Read the report for the full text and exact values. Map point names and the legend identify the plotted populations. In the preview a unit on either axis has the same physical length. The native charts are editable. At creation the add-in measures and fits the inner plotting rectangle when the host permits custom plot-area sizing. The host can constrain this sizing. Check both axis scales in that case, and after resizing or changing labels or the legend in Excel. The Office map uses separate linked X and Y ranges. Changing a linked coordinate moves that point. Rerun after changing source counts.

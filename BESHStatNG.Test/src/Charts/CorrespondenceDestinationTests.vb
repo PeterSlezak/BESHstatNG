@@ -1490,6 +1490,183 @@ Public Class CorrespondenceDestinationTests
               End Sub)
     End Sub
 
+    <DataTestMethod>
+    <DataRow("independence", 0)><DataRow("rank-one-4x4", 1)><DataRow("centered-profile", 1)>
+    Public Sub CorrespondenceRankGatesRecordedReportAndDeferredCharts(caseId As String, rank As Integer)
+        Dim admitted As Integer(,)
+        Select Case caseId
+            Case "independence" : admitted = New Integer(,) {{3, 6, 9}, {2, 4, 6}, {1, 2, 3}}
+            Case "rank-one-4x4" : admitted = New Integer(,) {{1, 2, 1, 2}, {2, 1, 2, 1}, {4, 2, 4, 2}, {2, 4, 2, 4}}
+            Case Else : admitted = New Integer(,) {{2, 3, 4}, {3, 4, 5}, {4, 5, 6}}
+        End Select
+
+        OnSta(Sub()
+                  Dim input As MultivariateContingencyInput = Nothing, counts(,) As Integer = Nothing
+                  Dim source = CorrespondenceInputRouteTests.Acquired(admitted, False)
+                  Dim model = WindowsMultivariateWorkflowAdapter.PrepareCa(source, False, input, counts)
+                  Dim projection = MultivariateComponentProjectionPolicy.SimpleCa(input, model, counts)
+                  Assert.AreEqual(rank, model.ResolvedFactorCount)
+                  Assert.IsTrue(model.FactorCount >= 2)
+                  CollectionAssert.AreEqual(admitted, counts)
+                  If rank = 0 Then Assert.AreEqual(0.0R, model.Eigenvalues.Sum())
+                  If caseId = "rank-one-4x4" Then Assert.AreEqual(1.0R / 9.0R, model.Eigenvalues(0), 0.000000000001R)
+                  Dim tables = MultivariateComponentProjectionPolicy.CaReport(projection, counts, CorrespondenceReport.CoreResultTables(model, "N/A")).LegacyTables()
+                  Dim warnings = WindowsMultivariateWorkflowAdapter.AppendCorrespondenceChartWarnings(projection, model, tables)
+                  Assert.AreEqual(If(rank = 0, 5, 3), warnings.Count)
+                  Assert.IsTrue(warnings.All(Function(warning) warning.Contains(If(rank = 0, "total inertia is zero", "needs 2 resolved axes"))))
+
+                  Dim report As New DeferredWorksheetWorkbook()
+                  Dim sheet = report.Add("CA recorded results")
+                  Dim sections As New ProcessListofResultTables(tables)
+                  sections.writeToSheet(sheet, True)
+                  Dim world As New DestinationWorld(True)
+                  RecordCorrespondenceReport(world, sheet)
+                  Dim spectrum = world.NormalityValues.Single(Function(cells) Object.Equals(cells(0, 0), "Axis Inertia Contribution"))
+                  Dim rowProfile = world.NormalityValues.Single(Function(cells) Object.Equals(cells(0, 0), "Principal Coordinates for Rows"))
+                  Dim columnAxis = world.NormalityValues.Where(Function(cells) Object.Equals(cells(0, 0), If(rank = 0, "Axis 1", "Axis 2"))).Last()
+                  Assert.AreEqual("N/A", CStr(columnAxis(2, 2)))
+                  Assert.AreEqual("N/A", CStr(columnAxis(2, 3)))
+                  Assert.AreEqual("N/A", CStr(columnAxis(2, 4)))
+                  Assert.IsInstanceOfType(columnAxis(2, 1), GetType(Double), "The stored coordinate remains numeric.")
+                  If rank = 0 Then
+                      Assert.AreEqual("N/A", CStr(spectrum(2, 2)))
+                      Assert.AreEqual("N/A", CStr(spectrum(2, 3)))
+                      Assert.AreEqual("N/A", CStr(rowProfile(2, 1)))
+                      Assert.AreEqual("N/A", CStr(rowProfile(2, 4)))
+                      Assert.AreEqual(0.0R, DirectCast(rowProfile(2, 3), Double))
+                  Else
+                      Assert.AreEqual(100.0R, DirectCast(spectrum(2, 2), Double), 0.000000000001R)
+                  End If
+                  If caseId = "centered-profile" Then
+                      Dim rowAxis = world.NormalityValues.First(Function(cells) Object.Equals(cells(0, 0), "Axis 1"))
+                      Assert.AreEqual("N/A", CStr(rowProfile(3, 1)))
+                      Assert.AreEqual("N/A", CStr(rowAxis(3, 2)))
+                      Assert.AreEqual(0.0R, DirectCast(rowAxis(3, 3), Double))
+                      Assert.AreEqual("N/A", CStr(rowAxis(3, 4)))
+                  End If
+                  For Each content In world.NormalityValues
+                      Assert.IsTrue(content.Cast(Of Object)().OfType(Of Double)().All(Function(value) Not Double.IsNaN(value) AndAlso Not Double.IsInfinity(value)))
+                  Next
+
+                  For Each chartSheet In {False, True}
+                      Dim before = world.OutputCharts.Count
+                      Dim drawings = WindowsMultivariateWorkflowAdapter.PlanCorrespondenceDrawings(projection, model, chartSheet)
+                      Assert.AreEqual(If(rank = 0, 0, 2), drawings.Count)
+                      For Each plannedDrawing As NativeWorksheetDrawing In drawings
+                          Assert.IsNull(plannedDrawing.UnavailableReason)
+                          plannedDrawing.Render(world.OutputSheet, New OutputRectangle(7, 3, 7, 3), Nothing)
+                      Next
+                      Dim charts = world.OutputCharts.Skip(before).ToArray()
+                      Assert.AreEqual(drawings.Count, charts.Length)
+                      If rank > 0 Then
+                          LegacyInteropChartCommandTests.Bits(model.RowContribution(0), charts(0).Series(0).Y)
+                          LegacyInteropChartCommandTests.Bits(model.ColContribution(0), charts(1).Series(0).Y)
+                      End If
+                      For index = 0 To charts.Length - 1
+                          LegacyInteropChartCommandTests.Capture("ca1-rank-" & caseId & "-" & chartSheet & "-" & index & ".txt", charts(index))
+                      Next
+                  Next
+                  CaptureCorrespondenceReport(caseId, world)
+              End Sub)
+    End Sub
+
+    <DataTestMethod><DataRow(False)><DataRow(True)>
+    Public Sub CorrespondenceMcaRankControlsRecordLiteralUnavailableCells(hasVaryingVariable As Boolean)
+        OnSta(Sub()
+                  Dim raw(5, If(hasVaryingVariable, 1, 0)) As Object
+                  For row = 0 To 5
+                      raw(row, 0) = "constant"
+                      If hasVaryingVariable Then raw(row, 1) = If(row < 2, "rare", "usual")
+                  Next
+                  Dim names = If(hasVaryingVariable, {"Fixed", "Varying"}, {"Fixed"})
+                  Dim acquisition = CoreDataTable.FromObjectMatrix(raw, names, firstSourceRow:=17)
+                  Dim operation As New WindowsImportOperation(1, Function(index) acquisition, Nothing)
+                  Dim data As New DataObj()
+                  WindowsMultivariateWorkflowAdapter.ImportMca(operation, data, False)
+                  CollectionAssert.AreEqual(Enumerable.Range(17, 6).ToArray(), data.RowIds)
+
+                  Dim projection As MultivariateComponentProjection = Nothing
+                  Dim model = WindowsMultivariateWorkflowAdapter.PrepareMca(data, False, names, projection)
+                  Assert.AreEqual(If(hasVaryingVariable, 1, 0), model.ResolvedFactorCount)
+                  Dim tables = projection.ToReport(CorrespondenceReport.CoreResultTables(model, "N/A")).LegacyTables()
+                  Dim warnings = WindowsMultivariateWorkflowAdapter.AppendCorrespondenceChartWarnings(projection, model, tables)
+                  Assert.AreEqual(If(hasVaryingVariable, 2, 3), warnings.Count)
+                  Dim deferred As New DeferredWorksheetWorkbook()
+                  WindowsMultivariateWorkflowAdapter.WriteMcaData(deferred.Add("Data"), data.FinalData, model, projection)
+                  Dim results = deferred.Add("MCA results", beforeSheet:="Data")
+                  Dim sections As New ProcessListofResultTables(tables)
+                  sections.writeToSheet(results, True)
+                  WindowsMultivariateWorkflowAdapter.PlanMcaDrawings(deferred, projection, model)
+
+                  Dim world As New DestinationWorld(True)
+                  RecordCorrespondenceReport(world, results)
+                  Dim burt = world.NormalityValues.Single(Function(cells) Object.Equals(cells(0, 0), "Burt Table"))
+                  Assert.AreEqual(6, DirectCast(burt(3, 2), Integer))
+                  Dim spectrum = world.NormalityValues.Single(Function(cells) Object.Equals(cells(0, 0), "Axis Inertia Contribution"))
+                  Dim profile = world.NormalityValues.Single(Function(cells) Object.Equals(cells(0, 0), "Principal Coordinates for Columns/Rows"))
+                  Dim axis = world.NormalityValues.Single(Function(cells) Object.Equals(cells(0, 0), "Axis 1"))
+                  Assert.AreEqual("N/A", CStr(profile(2, 2)))
+                  Assert.AreEqual("N/A", CStr(axis(2, 3)))
+                  Assert.AreEqual("N/A", CStr(axis(2, 5)))
+                  If hasVaryingVariable Then
+                      Assert.AreEqual(0.5R, DirectCast(spectrum(2, 1), Double), 0.000000000001R)
+                      Assert.AreEqual(100.0R, DirectCast(spectrum(2, 2), Double), 0.000000000001R)
+                      Assert.AreEqual(0.0R, DirectCast(axis(2, 4), Double))
+                  Else
+                      Assert.AreEqual("N/A", CStr(spectrum(2, 2)))
+                      Assert.AreEqual("N/A", CStr(spectrum(2, 3)))
+                      Assert.AreEqual("N/A", CStr(profile(2, 5)))
+                      Assert.AreEqual("N/A", CStr(axis(2, 4)))
+                  End If
+
+                  Dim chartField = GetType(DeferredWorksheetWorkbook).GetField("charts", BindingFlags.Instance Or BindingFlags.NonPublic)
+                  Dim chartCommands = DirectCast(chartField.GetValue(deferred), Collections.IList)
+                  Assert.AreEqual(If(hasVaryingVariable, 1, 0), chartCommands.Count)
+                  If hasVaryingVariable Then
+                      Dim draw = DirectCast(chartCommands(0).GetType().GetProperty("Item2").GetValue(chartCommands(0)), System.Delegate)
+                      draw.DynamicInvoke(world.OutputBook)
+                      Dim chart = world.OutputCharts.Single()
+                      LegacyInteropChartCommandTests.Bits(model.ColContribution(0), chart.Series(0).Y)
+                      LegacyInteropChartCommandTests.Capture("ca1-rank-mca-mixed.txt", chart)
+                  End If
+                  CaptureCorrespondenceReport(If(hasVaryingVariable, "mca-mixed-constant", "mca-constant"), world)
+              End Sub)
+    End Sub
+
+    Private Shared Sub RecordCorrespondenceReport(world As DestinationWorld, sheet As WorksheetReportSheet)
+        Dim remaining As Long?, requested As Long, retained As Long, omission As String = Nothing
+        Dim planned = DeferredWorksheetWorkbook.PlanSheetValues(sheet, remaining, requested, retained, omission)
+        Assert.AreEqual(requested, retained)
+        Assert.IsNull(omission)
+        Using WindowsWorksheetIo.BeginCommand()
+            Dim writer As New ExcelDnaResultWriter With {.ws = world.OutputSheet, .WriteLiteralText = True}
+            For Each block In planned
+                Dim cells = DirectCast(block.Artifact, OutputTableArtifact).Model
+                writer.WriteAuthorizedOutputBlock(New ResultTableOutputBlock(block.Bounds.StartRow, block.Bounds.StartColumn, cells),
+                    Nothing, Nothing, False, block.Bounds)
+            Next
+        End Using
+    End Sub
+
+    Private Shared Sub CaptureCorrespondenceReport(caseId As String, world As DestinationWorld)
+        Dim directory = Environment.GetEnvironmentVariable("BESH_CHART_SEMANTIC_CAPTURE")
+        If String.IsNullOrWhiteSpace(directory) Then Return
+        Dim lines As New List(Of String)
+        For Each block In world.NormalityValues
+            lines.Add(CStr(block(0, 0)))
+            For row = 1 To block.GetUpperBound(0)
+                Dim cells(block.GetLength(1) - 1) As String
+                For column = 0 To block.GetUpperBound(1)
+                    Dim value = block(row, column)
+                    cells(column) = If(TypeOf value Is Double, CDbl(value).ToString("R", CultureInfo.InvariantCulture),
+                        Convert.ToString(value, CultureInfo.InvariantCulture))
+                Next
+                lines.Add(String.Join("|", cells))
+            Next
+        Next
+        IO.File.WriteAllLines(IO.Path.Combine(directory, "ca1-written-" & caseId & ".txt"), lines)
+    End Sub
+
     <DataTestMethod><DataRow("closed-source")><DataRow("whole-column-output")>
     Public Sub ActualCaDestinationHelperRejectsInvalidSelectedOwnerBeforeChartAllocation(kind As String)
         OnSta(Sub()

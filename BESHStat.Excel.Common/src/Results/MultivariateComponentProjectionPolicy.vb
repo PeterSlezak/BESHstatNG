@@ -148,10 +148,20 @@ Imports BESHStatNG.Core.Multivariate
         End Function
 
         Public Shared Function Mca(transform As MultivariateMcaTransformIntent, model As CA, original(,) As Object) As MultivariateComponentProjection
+            Return Mca(transform, model, MultivariateArrayShape.Matrix(original), usePositionalCategoryOwnership:=False)
+        End Function
+
+        Public Shared Function Mca(transform As MultivariateMcaTransformIntent, model As CA, original(,) As Object,
+                                   usePositionalCategoryOwnership As Boolean) As MultivariateComponentProjection
+            Return Mca(transform, model, MultivariateArrayShape.Matrix(original), usePositionalCategoryOwnership)
+        End Function
+
+        Friend Shared Function Mca(transform As MultivariateMcaTransformIntent, model As CA, raw As MultivariateArrayShape,
+                                   usePositionalCategoryOwnership As Boolean) As MultivariateComponentProjection
             If transform Is Nothing Then Throw New ArgumentNullException(NameOf(transform))
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
             Dim input = transform.Input, issues As New List(Of RegressionDiagnostic)(input.Validation.Diagnostics)
-            Dim raw = MultivariateArrayShape.Matrix(original), design = MultivariateArrayShape.Matrix(model.DesignMatrix), burt = MultivariateArrayShape.Matrix(model.BurtTable)
+            Dim design = MultivariateArrayShape.Matrix(model.DesignMatrix), burt = MultivariateArrayShape.Matrix(model.BurtTable)
             Dim categories = model.ColumNames, blocks = model.BurtVarNames, displayCategories = model.rowNames
             Dim q = If(input.VariableNames Is Nothing, 0, input.VariableNames.Length)
             Dim axes As New List(Of MultivariateAxisMap) From {Observations(input, design.Rows, MultivariateSemanticAxis.Observations), Variables(input, q, MultivariateSemanticAxis.InputVariables)}
@@ -161,10 +171,18 @@ Imports BESHStatNG.Core.Multivariate
                 If name Is Nothing Then Continue For
                 If owners.ContainsKey(name) Then owners(name) = Nothing Else owners.Add(name, j)
             Next
+            Dim positionalOwners = If(usePositionalCategoryOwnership, model.CategoryVariableIndices(), Array.Empty(Of Integer)())
             Dim catItems As New List(Of MultivariateAxisItem), blockItems As New List(Of MultivariateAxisItem), ambiguous = False
             For j = 0 To design.Columns - 1
                 Dim blockName = If(blocks IsNot Nothing AndAlso j < blocks.Length, blocks(j), Nothing)
-                Dim owner As Nullable(Of Integer) = Nothing, found = blockName IsNot Nothing AndAlso owners.TryGetValue(blockName, owner)
+                Dim owner As Nullable(Of Integer) = Nothing
+                Dim found As Boolean
+                If j < positionalOwners.Length AndAlso positionalOwners(j) < columns.Count Then
+                    owner = positionalOwners(j)
+                    found = True
+                Else
+                    found = blockName IsNot Nothing AndAlso owners.TryGetValue(blockName, owner)
+                End If
                 Dim state = If(Not found, MultivariateMappingState.Unavailable, If(owner.HasValue, MultivariateMappingState.Known, MultivariateMappingState.Ambiguous))
                 Dim key = If(owner.HasValue, columns(owner.Value).SourceKey, Nothing)
                 Dim category = If(categories IsNot Nothing AndAlso j < categories.Length, categories(j), Nothing)

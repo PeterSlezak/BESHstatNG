@@ -117,7 +117,9 @@ class MethodsCatalogValidationTests(unittest.TestCase):
                           "ROCCurve": "graphics.roc-curve",
                           "NormalPlot": "graphics.normal-plot",
                           "PrincipalComponentAnalysis": "multivariate.pca",
-                          "HotellingSTSquaredTest": "multivariate.hotelling-t-squared"}, ids)
+                          "HotellingSTSquaredTest": "multivariate.hotelling-t-squared",
+                          "CorrespondenceAnalysis": "multivariate.ca",
+                          "MultipleCorrespondenceAnalysis": "multivariate.mca"}, ids)
         source = ROOT / 'BESHStat.Excel.Common/src/Analysis'
         constants = dict(re.findall(r'Public Const (\w+) As String = "([^"]+)"',
                                     (source / 'AnalysisIds.vb').read_text(encoding='utf-8')))
@@ -125,12 +127,12 @@ class MethodsCatalogValidationTests(unittest.TestCase):
         typed = registry.split('Dim handlers As IAnalysisHandler() = {', 1)[1].split('}', 1)[0]
         routes = Counter(constants[symbol] for symbol in re.findall(r'AnalysisIds\.(\w+)', typed))
         expected_routes = Counter({analysis_id: 2 for analysis_id in ids.values()})
-        for analysis_id in ('multivariate.pca', 'multivariate.hotelling-t-squared'):
+        for analysis_id in ('multivariate.pca', 'multivariate.hotelling-t-squared',
+                            'multivariate.ca', 'multivariate.mca'):
             expected_routes[analysis_id] = 1
         self.assertEqual(expected_routes, routes)
         self.assertNotIn('BulletChart', ids)
         self.assertNotIn('FactorAnalysis', ids)
-        self.assertNotIn('MultipleCorrespondenceAnalysis', ids)
 
     def test_regression_bullet_agreement_and_multiple_category_links(self):
         methods = {m["key"]: m for m in self.original["methods"]}

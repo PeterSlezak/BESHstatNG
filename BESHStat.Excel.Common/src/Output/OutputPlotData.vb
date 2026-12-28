@@ -11,6 +11,7 @@ Imports BESHStatNG.Core.parametric
 ''' Available describes geometry, never a host renderer or native certification.</summary>
 Public NotInheritable Class OutputPlotData
     Friend Const PreparedXYKind As String = "prepared-xy"
+    Friend Const PreparedCategoricalKind As String = "prepared-categorical"
     Private ReadOnly _box As BoxPlotSeriesData
     Private ReadOnly _comparison As MultipleComparisonPlotData
     Private ReadOnly _scatter As StatisticalPlotSpec
@@ -64,6 +65,16 @@ Public NotInheritable Class OutputPlotData
 
     Friend Shared Function FromPreparedXY(chart As ChartDescription,
                                           Optional cancellation As Threading.CancellationToken = Nothing) As OutputPlotData
+        Return FromPreparedChart(chart, PreparedXYKind, cancellation)
+    End Function
+
+    Friend Shared Function FromPreparedCategorical(chart As ChartDescription,
+                                                   cancellation As Threading.CancellationToken) As OutputPlotData
+        Return FromPreparedChart(chart, PreparedCategoricalKind, cancellation)
+    End Function
+
+    Private Shared Function FromPreparedChart(chart As ChartDescription, kind As String,
+                                              cancellation As Threading.CancellationToken) As OutputPlotData
         ' Leave room for the UTF-16 base64 wrapping and worksheet page envelope.
         Const maximumNestedFrameCharacters As Integer = 2800000
         Dim frame As String
@@ -74,12 +85,20 @@ Public NotInheritable Class OutputPlotData
         End Try
         If frame.Length = 0 OrElse frame.Length > maximumNestedFrameCharacters Then
             chart = New ChartDescription(chart.Id, chart.ArtifactId, chart.ReferenceKey, chart.Title, chart.Caption,
-                chart.Purpose, chart.Description, ChartKind.XY, ChartAvailability.TransportUnavailable, Nothing, Nothing, Nothing,
-                diagnostic:="The complete curve exceeds the chart transport capacity.")
+                chart.Purpose, chart.Description, chart.Kind, ChartAvailability.TransportUnavailable, Nothing, Nothing, Nothing,
+                diagnostic:=If(kind = PreparedXYKind, "The complete curve exceeds the chart transport capacity.",
+                    "The complete contribution plot exceeds the chart transport capacity."))
             frame = PortableOutputCodec.WriteChartDocument(New ChartDocument(chart.ArtifactId, {chart}, cancellation), cancellation).Single()
         End If
-        Return New OutputPlotData(PreparedXYKind, frame, "", chart.Availability = ChartAvailability.Available, chart.Diagnostic)
+        Return New OutputPlotData(kind, frame, "", chart.Availability = ChartAvailability.Available, chart.Diagnostic)
     End Function
+
+    Friend ReadOnly Property PreparedCategorical As ChartDescription
+        Get
+            If Kind <> PreparedCategoricalKind OrElse Not TransportAvailable Then Return Nothing
+            Return PortableOutputCodec.ReadChartDocument({Payload}).Charts.Single()
+        End Get
+    End Property
 
     Public ReadOnly Property PreparedXY As ChartDescription
         Get

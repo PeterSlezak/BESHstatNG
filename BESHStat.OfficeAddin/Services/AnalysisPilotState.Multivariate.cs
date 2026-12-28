@@ -8,7 +8,9 @@ public sealed partial class AnalysisPilotState
     private SpreadsheetAnalysisInput? multivariateInput;
     public bool IsPca => draft is PcaOptionDraft;
     public bool IsHotelling => draft is HotellingOptionDraft;
-    private bool IsMultivariate => IsPca || IsHotelling;
+    public bool IsCorrespondence => draft is CorrespondenceOptionDraft;
+    public bool IsMultipleCorrespondence => draft is CorrespondenceOptionDraft { Multiple: true };
+    public bool IsMultivariate => IsPca || IsHotelling || IsCorrespondence;
     public bool HotellingNullRange => draft is HotellingOptionDraft { Mode: HotellingMeanTestMode.OneSample };
     public bool HotellingPaired => draft is HotellingOptionDraft { Mode: HotellingMeanTestMode.Paired };
     public int PcaAxisX { get; private set; } = 1;
@@ -41,7 +43,7 @@ public sealed partial class AnalysisPilotState
     private async Task AcquireMultivariateAsync(bool allowSelection, CancellationToken token, long version)
     {
         var acquisitionPreferenceRevision = preferenceSession?.InputRevision ?? 0;
-        var roles = IsPca ? new[] { InputReference } : [FirstPairedReference, SecondPairedReference];
+        var roles = IsHotelling ? new[] { FirstPairedReference, SecondPairedReference } : [InputReference];
         var captures = new RangeCaptureReply?[roles.Length];
         await host.InvalidateAsync();
         if (!Accept(version, token)) return;
@@ -49,7 +51,7 @@ public sealed partial class AnalysisPilotState
         {
             var role = roles[i];
             if (role.Text.Length > 0) captures[i] = await role.ResolveAsync(token);
-            else if (IsPca && allowSelection && host is IRangeCaptureHost rangeHost)
+            else if (!IsHotelling && allowSelection && host is IRangeCaptureHost rangeHost)
                 captures[i] = await rangeHost.CaptureSelectionAsync(false, token);
             else if (IsHotelling) { Code = "input.invalid-reference"; return; }
             if (!Accept(version, token)) return;
@@ -74,22 +76,29 @@ public sealed partial class AnalysisPilotState
                 : await ReadWorkbookInputAsync(shape, token, version);
             if (!Accept(version, token)) return;
             Code = Safe(acquired.Code);
-            if (shape is not null && acquired.InputExtract is { WasTruncated: true } prefix)
-                InputTruncationNotice = InputLimitMessage(shape, prefix);
+            if (acquired.InputExtract is { WasTruncated: true } prefix)
+            {
+                if (shape is not null) InputTruncationNotice = InputLimitMessage(shape, prefix);
+                if (IsCorrespondence && !IsMultipleCorrespondence)
+                {
+                    Code = "multivariate.ca.input-truncated";
+                    return;
+                }
+            }
             snapshots = acquired.Succeeded ? [acquired.Value!] : null;
         }
         if (!Accept(version, token) || snapshots is null) return;
 
         var primary = snapshots[0];
-        SpreadsheetAnalysisInput input = IsPca ? primary : new SpreadsheetRangeSetData { Ranges = snapshots.ToList() };
+        SpreadsheetAnalysisInput input = IsHotelling ? new SpreadsheetRangeSetData { Ranges = snapshots.ToList() } : primary;
         SetStage(ExecutionStage.Acquisition);
         PilotReply? pin;
         if (host is IWorksheetPrefixSourceHost prefixHost && captures.All(c => !string.IsNullOrEmpty(c?.Handle)))
             pin = await prefixHost.PinWorksheetPrefixesAsync(
                 snapshots.Select((snapshot, i) => new PhysicalSource(snapshot, captures[i]!.Handle!)).ToArray(), token);
-        else if (IsPca && captures[0]?.Handle is { Length: > 0 } handle && host is IRangeCaptureHost singleHost)
+        else if (!IsHotelling && captures[0]?.Handle is { Length: > 0 } handle && host is IRangeCaptureHost singleHost)
             pin = await singleHost.PinReferenceSourceAsync(primary, handle, token);
-        else if (IsPca) pin = await host.PinSourceAsync(primary, token);
+        else if (!IsHotelling) pin = await host.PinSourceAsync(primary, token);
         else { Code = "office.unsupported-api"; return; }
         if (!Accept(version, token)) return;
         Code = Safe(pin?.Code);
@@ -98,14 +107,19 @@ public sealed partial class AnalysisPilotState
         {
             snapshot.WorkbookId = pin.WorkbookIdentity ?? snapshot.WorkbookId;
             snapshot.SelectionRevision = pin.SourceToken;
+            if (!IsHotelling && pin.WorkbookDisplayName is { } displayName) snapshot.WorkbookName = displayName;
         }
         SetStage(ExecutionStage.Validation);
         await ReportAsync("diagnostic.stage.entered", "validation");
         if (!Accept(version, token)) return;
         var options = draft.SnapshotForInput(Orientation, Header);
-        var validation = options is PcaAnalysisOptions pca
-            ? PcaApplicationService.Validate(primary, pca, token)
-            : HotellingApplicationService.Validate((SpreadsheetRangeSetData)input, (HotellingAnalysisOptions)options, token);
+        var validation = options switch
+        {
+            PcaAnalysisOptions pca => PcaApplicationService.Validate(primary, pca, token),
+            CorrespondenceAnalysisOptions correspondence => CorrespondenceApplicationService.Validate(primary, correspondence, token),
+            HotellingAnalysisOptions hotelling => HotellingApplicationService.Validate((SpreadsheetRangeSetData)input, hotelling, token),
+            _ => throw new InvalidOperationException("Expected multivariate analysis options.")
+        };
         ShowMultivariateValidation(snapshots, validation);
         if (!validation.IsValid)
         {
@@ -119,8 +133,8 @@ public sealed partial class AnalysisPilotState
         session = pin.SessionIdentity;
         sourceRevision = draft.Revision;
         sourcePreferenceRevision = acquisitionPreferenceRevision;
-        if (IsPca && captures[0] is { } captured) InputReference.RememberSelection(captured);
-        else if (IsPca && InputTruncationNotice is null) InputReference.FromSnapshot(primary);
+        if (!IsHotelling && captures[0] is { } captured) InputReference.RememberSelection(captured);
+        else if (!IsHotelling && InputTruncationNotice is null) InputReference.FromSnapshot(primary);
     }
 
     private void ShowMultivariateValidation(IReadOnlyList<SpreadsheetRangeData> snapshots, SpreadsheetValidationReport validation)

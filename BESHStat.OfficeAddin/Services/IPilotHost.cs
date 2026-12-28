@@ -24,6 +24,7 @@ public sealed class PilotReply
     public string? SourceToken { get; set; }
     public string? SessionIdentity { get; set; }
     public string? WorkbookIdentity { get; set; }
+    public string? WorkbookDisplayName { get; set; }
     public OutputOccupancy State { get; set; } = OutputOccupancy.Unknown;
     public string? ObservationIdentity { get; set; }
     public List<string> OccupiedRegionIds { get; set; } = [];

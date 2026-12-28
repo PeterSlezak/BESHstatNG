@@ -110,16 +110,35 @@ Imports BESHStatNG.Core.Multivariate
         Public Const YZeroName As String = "Y Zero Line"
         Public Const XZeroName As String = "X Zero Line"
 
-        ''' <summary>Availability over existing stored correspondence fields only; no fit or coordinates are computed.</summary>
+        ''' <summary>Availability over fitted correspondence directions and their stored bindings.</summary>
         Public Shared Function CorrespondencePlotDiagnostic(request As MultivariatePlotIntent, model As CA,
                                                              Optional binding As MultivariatePlotDataProjection = Nothing) As String
+            Dim reason As String = Nothing
+            Return CorrespondencePlotDiagnostic(request, model, binding, reason)
+        End Function
+
+        Friend Shared Function CorrespondencePlotDiagnostic(request As MultivariatePlotIntent, model As CA,
+                                                             binding As MultivariatePlotDataProjection, ByRef reason As String,
+                                                             Optional title As String = Nothing) As String
             If request Is Nothing Then Throw New ArgumentNullException(NameOf(request))
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
             Dim caption = If(request.Kind = MultivariatePlotKind.Correspondence, "Correspondence map",
                 If(request.RowContribution, "Row", "Column") & " contribution axis " & (request.Axis + 1).ToString(CultureInfo.InvariantCulture))
+            reason = "correspondence.plot-shape"
             If request.Kind <> MultivariatePlotKind.Correspondence AndAlso request.Kind <> MultivariatePlotKind.Contribution Then Return caption & " unavailable: unsupported correspondence request."
+            Dim rank = model.ResolvedFactorCount
+            If model.HasResolvedRank AndAlso rank = 0 Then
+                reason = "correspondence.plot-zero-inertia"
+                Return If(title, caption) & " unavailable: total inertia is zero."
+            End If
             If request.Axis < 0 OrElse model.FactorCount < request.MinimumDimensions Then
+                reason = "correspondence.plot-stored-axes"
                 Return caption & " unavailable: requires " & request.MinimumDimensions.ToString(CultureInfo.InvariantCulture) & " stored axes; the result has " & model.FactorCount.ToString(CultureInfo.InvariantCulture) & "."
+            End If
+            If model.HasResolvedRank AndAlso rank < request.MinimumDimensions Then
+                reason = "correspondence.plot-rank"
+                Return If(title, caption) & " unavailable: this view needs " & request.MinimumDimensions.ToString(CultureInfo.InvariantCulture) &
+                    " resolved axes and the fit has " & rank.ToString(CultureInfo.InvariantCulture) & "."
             End If
             If binding IsNot Nothing AndAlso (binding.RowPointShape Is Nothing OrElse Not binding.RowPointShape.Available OrElse
                 (request.Kind = MultivariatePlotKind.Correspondence AndAlso (binding.ColumnPointShape Is Nothing OrElse Not binding.ColumnPointShape.Available))) Then

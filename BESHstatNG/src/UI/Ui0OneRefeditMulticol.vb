@@ -575,7 +575,7 @@ Public Class Ui0OneRefeditMulticol
         Dim countInput As MultivariateContingencyInput = Nothing
         Dim ca = WindowsMultivariateWorkflowAdapter.PrepareCa(data, Me.ckLabels.Checked, countInput, TableData)
         Dim projection = MultivariateComponentProjectionPolicy.SimpleCa(countInput, ca, TableData)
-        Dim res = MultivariateComponentProjectionPolicy.CaReport(projection, TableData, ca.wrapResults()).LegacyTables()
+        Dim res = MultivariateComponentProjectionPolicy.CaReport(projection, TableData, CorrespondenceReport.CoreResultTables(ca, "N/A")).LegacyTables()
         WindowsMultivariateWorkflowAdapter.AppendCorrespondenceChartWarnings(projection, ca, res)
 
         Dim chartSheet = Me.optWorkbook.Checked

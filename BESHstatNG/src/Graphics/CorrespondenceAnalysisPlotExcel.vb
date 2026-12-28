@@ -1,5 +1,6 @@
 Option Explicit On
 Imports System
+Imports System.Runtime.InteropServices
 Imports BESHStatNG.Core
 Imports BESHStatNG.Core.Multivariate
 
@@ -72,6 +73,7 @@ Namespace graphics
                 With .SeriesCollection(seriesID)
                     .XValues = MultivariateChartPresentation.ContributionLabels(model, bRow)
                     .Values = contrib
+                    .HasDataLabels = False
                 End With
 
                 .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = False
@@ -238,6 +240,7 @@ Namespace graphics
                 .ChartTitle.Text = MultivariateChartPresentation.CorrespondenceTitle
                 .ChartTitle.Font.Bold = True
             End With
+            FitMapPlotArea(figure, udPlotAxisX.Max - udPlotAxisX.Min, udPlotAxisY.Max - udPlotAxisY.Min)
             If chartShape IsNot Nothing Then ChartAccessibility.Apply(ChartSemanticDescription.Create(
                 MultivariateChartPresentation.CorrespondenceTitle, "Axis 1", "Axis 2",
                 "Columns use circles; rows, when present, use triangles. Zero guides mark coordinate origins, not significance thresholds. No confidence region is plotted.",
@@ -254,6 +257,27 @@ Namespace graphics
                     failure.Data("OwnedChartCleanupFailure") = cleanup
                 End Try
                 Throw
+            End Try
+        End Sub
+
+        Private Shared Sub FitMapPlotArea(chart As Chart, xSpan As Double, ySpan As Double)
+            'Measure after title, legend, native axes and labels have been set.
+            Try
+                chart.Refresh()
+                Dim area As PlotArea = chart.PlotArea
+                Dim width = area.InsideWidth
+                Dim height = area.InsideHeight
+                If width <= 0.0R OrElse height <= 0.0R Then Return
+                Dim target = CorrespondenceMapLayout.EqualUnits(
+                    New ChartLabelBounds(area.InsideLeft, area.InsideTop, width, height), xSpan, ySpan)
+                area.Position = XlChartElementPosition.xlChartElementPositionCustom
+                area.InsideWidth = target.Width
+                area.InsideHeight = target.Height
+                area.InsideLeft = target.X
+                area.InsideTop = target.Y
+                chart.Refresh()
+            Catch unavailable As COMException
+                'Keep the editable map on hosts that reject manual plot-area layout.
             End Try
         End Sub
 

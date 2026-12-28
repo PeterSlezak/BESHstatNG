@@ -58,15 +58,25 @@ internal static class PortableChartSvg
         var x = category
             ? new AxisProjection(-.5, positions.Count - .5, Left, Right, chart.XAxis.Order, false)
             : AxisProjection.Create(chart.XAxis, points.Select(OriginalX), horizontal ? Bottom : Left, horizontal ? Top : Right);
+        if (x is null || y is null) return null;
+        var correspondenceMap = PortableWorksheetCharts.IsCorrespondenceMap(chart.ReferenceKey);
+        var contribution = category && PortableWorksheetCharts.IsCorrespondencePlot(chart.ReferenceKey);
+        var plot = new ChartLabelBounds(Left, Top, Right - Left, Bottom - Top);
+        if (correspondenceMap && !horizontal && !x.Log && !y.Log)
+        {
+            plot = CorrespondenceMapLayout.EqualUnits(plot, x.Max - x.Min, y.Max - y.Min);
+            x = x.WithDrawingRange(plot.X, plot.Right);
+            y = y.WithDrawingRange(plot.Bottom, plot.Y);
+        }
         var xTicks = category ? positions.Values.ToArray()
             : grouped ? Enumerable.Range(1, positions.Count).Select(i => (double)i).ToArray()
-            : x?.Ticks(chart.XAxis.MajorUnit);
+            : x.Ticks(chart.XAxis.MajorUnit);
         // The histogram's negative vertical space is for the Tukey strip, not frequencies.
         var hasTukeyStrip = chart.ReferenceKey == "histogram" && bins.Length != 0 &&
             y is { Min: < 0, Max: > 0, Log: false };
         var yTicks = hasTukeyStrip ? (y! with { Min = 0 }).Ticks(chart.YAxis.MajorUnit)
-            : y?.Ticks(chart.YAxis.MajorUnit);
-        if (x is null || y is null || xTicks is null || yTicks is null) return null;
+            : y.Ticks(chart.YAxis.MajorUnit);
+        if (xTicks is null || yTicks is null) return null;
 
         var title = PortableWorksheetCharts.Caption(chart);
         var description = PortableWorksheetCharts.Description(chart);
@@ -80,6 +90,8 @@ internal static class PortableChartSvg
         var viewportHeight = appearance?.Height ?? height;
         var scale = Math.Min((double)viewportWidth / Width, (double)viewportHeight / height);
         var hasCdfLabels = chart.Series.Any(series => IsCdfPercentile(chart, series) && series.Points.Any(p => p.Label is { Length: > 0 }));
+        var showCorrespondenceLabels = correspondenceMap &&
+            chart.Series.Sum(series => series.Points.Count(point => point.Label is not null)) <= 40;
         if (height > BlockedWorksheetPlots.MaximumDimension ||
             legend.Count > 0 && scale * LegendFont < 8)
         {
@@ -92,7 +104,7 @@ internal static class PortableChartSvg
             {
                 token.ThrowIfCancellationRequested();
                 var point = series.Points[i];
-                if (point.Y is not { } value || point.Label is not { Length: > 0 } text ||
+                if (contribution || point.Y is not { } value || point.Label is not { Length: > 0 } text ||
                     PortableWorksheetCharts.IsRowProvenance(chart, series, point)) continue;
                 if (callouts.Count + legend.Count == ChartLabelPlacement.MaximumLabels || scale * PortableChartLabelText.Font < 9)
                 {
@@ -102,12 +114,12 @@ internal static class PortableChartSvg
                 var block = PortableChartLabelText.Measure(text, PortableChartLabelText.Font, PortableChartLabelText.LineHeight, token);
                 var request = new ChartLabelRequest(FormattableString.Invariant($"point:{series.Id}:{i}"), Project(OriginalX(point), value),
                     block.Width + 2 * PortableChartLabelText.Padding, block.Height + 2 * PortableChartLabelText.Padding,
-                    new(Left, Top, Right - Left, Bottom - Top), ChartLabelPosition.Callout);
+                    plot, ChartLabelPosition.Callout);
                 callouts.Add(new(series, request, block, IsCdfPercentile(chart, series) ? "percentile-label" : "point-label"));
             }
         // Collect the projected marks as they are drawn, using the same plot clip.
         var protectedMarks = hasCdfLabels ? new List<ChartLabelStroke>() : null;
-        var markClip = new ChartLabelBounds(Left - 4, Top - 4, Right - Left + 8, Bottom - Top + 8);
+        var markClip = new ChartLabelBounds(plot.X - 4, plot.Y - 4, plot.Width + 8, plot.Height + 8);
         void Protect(ChartVectorPoint a, ChartVectorPoint b, double radius) =>
             protectedMarks?.Add(new(a, b, radius));
         var clip = "chart-clip-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(chart.Id)))[..16];
@@ -166,7 +178,7 @@ internal static class PortableChartSvg
             var dy = (viewportHeight - scale * height) / 2;
             Add($"<g transform=\"translate({dx:0.######} {dy:0.######})\"><g transform=\"scale({scale:0.######})\">");
         }
-        Add($"<defs><clipPath id=\"{clip}\"><rect x=\"{Left - 4}\" y=\"{Top - 4}\" width=\"{Right - Left + 8}\" height=\"{Bottom - Top + 8}\"/></clipPath></defs>");
+        Add($"<defs><clipPath id=\"{clip}\"><rect x=\"{markClip.X:0.###}\" y=\"{markClip.Y:0.###}\" width=\"{markClip.Width:0.###}\" height=\"{markClip.Height:0.###}\"/></clipPath></defs>");
         if (chart.DisplayTitle) Label(Width / 2, 26, title, size: 17, available: Width - 36);
         if (horizontal)
         {
@@ -188,23 +200,23 @@ internal static class PortableChartSvg
             foreach (var tick in yTicks)
             {
                 var py = y.Map(tick);
-                if (appearance?.HorizontalGridlines != false) Segment(Left - 4, py, Right, py, Grid, 1);
-                else Segment(Left - 4, py, Left, py, Ink, 1);
-                Label(Left - 8, py + 4, TickText(mirrored ? Math.Abs(tick) : tick, yTicks, slovak), "end", available: Left - 39);
+                if (appearance?.HorizontalGridlines != false) Segment(plot.X - 4, py, plot.Right, py, Grid, 1);
+                else Segment(plot.X - 4, py, plot.X, py, Ink, 1);
+                Label(plot.X - 8, py + 4, TickText(mirrored ? Math.Abs(tick) : tick, yTicks, slovak), "end", available: Left - 39);
             }
             foreach (var tick in xTicks)
             {
                 var px = x.Map(tick);
-                if (appearance?.VerticalGridlines == true) Segment(px, Top, px, Bottom, Grid, 1);
-                Segment(px, Bottom, px, Bottom + 5, Ink, 1);
-                Label(px, Bottom + 22, category || grouped ? chart.XAxis.Categories[(int)tick - (grouped ? 1 : 0)].Text : TickText(tick, xTicks, slovak),
-                    available: (Right - Left) / Math.Max(1, xTicks.Length - (category ? 0 : 1)) - 6);
+                if (appearance?.VerticalGridlines == true) Segment(px, plot.Y, px, plot.Bottom, Grid, 1);
+                Segment(px, plot.Bottom, px, plot.Bottom + 5, Ink, 1);
+                Label(px, plot.Bottom + 22, category || grouped ? chart.XAxis.Categories[(int)tick - (grouped ? 1 : 0)].Text : TickText(tick, xTicks, slovak),
+                    available: (int)plot.Width / Math.Max(1, xTicks.Length - (category ? 0 : 1)) - 6);
             }
         }
-        Segment(Left, Top, Left, Bottom, Ink, 1);
-        Segment(Left, Bottom, Right, Bottom, Ink, 1);
-        Label((Left + Right) / 2, Bottom + 48, PortableWorksheetCharts.AxisTitle(horizontal ? chart.YAxis : chart.XAxis), available: Right - Left);
-        Label(21, (Top + Bottom) / 2, PortableWorksheetCharts.AxisTitle(horizontal ? chart.XAxis : chart.YAxis), rotate: true, available: Bottom - Top);
+        Segment(plot.X, plot.Y, plot.X, plot.Bottom, Ink, 1);
+        Segment(plot.X, plot.Bottom, plot.Right, plot.Bottom, Ink, 1);
+        Label(plot.X + plot.Width / 2, plot.Bottom + 48, PortableWorksheetCharts.AxisTitle(horizontal ? chart.YAxis : chart.XAxis), available: Right - Left);
+        Label(plot.X - (Left - 21), plot.Y + plot.Height / 2, PortableWorksheetCharts.AxisTitle(horizontal ? chart.XAxis : chart.YAxis), rotate: true, available: Bottom - Top);
         var colors = PortableWorksheetCharts.ColorKeys(chart);
         var marksStart = svg.Length;
         Add($"<g clip-path=\"url(#{clip})\">");
@@ -298,6 +310,14 @@ internal static class PortableChartSvg
                     {
                         Protect(center, center, series.Marker == ChartMarker.Point ? 3 : 5);
                         Marker(center.X, center.Y, series.Marker, color, point.Label);
+                        if (showCorrespondenceLabels && point.Label is { Length: > 0 } caption)
+                        {
+                            var rightAligned = center.X > plot.X + plot.Width / 2;
+                            var labelX = center.X + (rightAligned ? -6 : 6);
+                            var labelY = center.Y + (center.Y < plot.Y + 14 ? 14 : -6);
+                            Label(labelX, labelY, caption, rightAligned ? "end" : "start", size: 11,
+                                available: (int)(rightAligned ? labelX - plot.X : plot.Right - labelX));
+                        }
                     }
                 }
             Append("</g>");
@@ -496,6 +516,8 @@ internal static class PortableChartSvg
         }
 
         private readonly ChartVectorAxis projection = new(Min, Max, Start, End, Log, Order);
+
+        internal AxisProjection WithDrawingRange(double start, double end) => new(Min, Max, start, end, Order, Log);
 
         internal double Map(double n) => projection.Map(n);
 

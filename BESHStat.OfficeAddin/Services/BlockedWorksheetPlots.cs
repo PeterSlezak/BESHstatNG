@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Security;
+using System.Text.Json.Serialization;
 using System.Text;
 using System.Xml.Linq;
 using BESHStatNG.Core;
@@ -39,17 +40,25 @@ public sealed record NativeWorksheetScatter(string XTitle, string YTitle, double
     public bool? VerticalGridlines { get; init; }
 }
 
-public sealed record NativeWorksheetColumns(string Type, string[] Labels, int GapWidth, int Overlap, bool Mirror);
+public sealed record NativeWorksheetColumns(string Type, string[] Labels, int GapWidth, int Overlap, bool Mirror)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? PointKeys { get; init; }
+}
 
 public sealed record NativeWorksheetSeries(string Name, double[] X, double[] Y, string Color,
     bool Connect, bool Markers, bool Dashed)
 {
     public bool? Legend { get; init; }
     public bool Plus { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Diamond { get; init; }
     public double? Weight { get; init; }
     public ChartSeriesRole? Role { get; init; }
     public string? SeriesId { get; init; }
     public string[]? Provenance { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? PointKeys { get; init; }
 }
 
 internal sealed record BlockedPlotPreview(string ArtifactId, string Caption, string Description, string Svg,

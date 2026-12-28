@@ -1,0 +1,18 @@
+@implements IAnalysisOptionEditor<CorrespondenceOptionDraft>
+@inject OfficeStrings Text
+
+@if (!Draft.Multiple)
+{
+    <fieldset disabled="@Busy">
+        <legend>@Text["CorrespondenceOptions"]</legend>
+        <label for="ca-row-labels">
+            <input id="ca-row-labels" type="checkbox" @bind="Draft.RowLabels" />
+            @Text["CorrespondenceRowLabels"]
+        </label>
+    </fieldset>
+}
+
+@code {
+    [Parameter, EditorRequired] public CorrespondenceOptionDraft Draft { get; set; } = default!;
+    [Parameter] public bool Busy { get; set; }
+}

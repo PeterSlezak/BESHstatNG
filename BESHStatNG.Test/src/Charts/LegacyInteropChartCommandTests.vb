@@ -27,6 +27,7 @@ Public Class LegacyInteropChartCommandTests
         Friend Y As Array
         Friend Marker As Integer
         Friend Dash As Integer
+        Friend HasDataLabels As Boolean?
         Friend ReadOnly Labels As New Dictionary(Of Integer,String)
     End Class
 
@@ -53,6 +54,8 @@ Public Class LegacyInteropChartCommandTests
         Friend ReadOnly SeriesLookups As New List(Of Integer)
         Friend ReadOnly EnumeratedSeriesOrdinals As New List(Of Integer)
         Friend ReadOnly NamedSeriesOrdinals As New List(Of Integer)
+        Friend InsidePlotArea As Double()
+        Friend ReadOnly PlotAreaWrites As New Dictionary(Of String, Double)
         Private ReadOnly cache As New Dictionary(Of String,Object)
 
         Friend Function Native(Of T As Class)() As T
@@ -201,6 +204,18 @@ Public Class LegacyInteropChartCommandTests
                 Case "set_Values"
                     If FailValuesSeriesOrdinal=seriesOrdinal Then Throw New InvalidOperationException("synthetic Values setter failure")
                     Series(seriesOrdinal-1).Y=CaptureSeriesValues(callInfo.Args(0)) : Return Done(Nothing)
+                Case "set_HasDataLabels"
+                    If kind Is GetType(InteropExcel.Series) Then Series(seriesOrdinal-1).HasDataLabels = CBool(callInfo.Args(0))
+                    Return Done(Nothing)
+                Case "get_InsideLeft", "get_InsideTop", "get_InsideWidth", "get_InsideHeight"
+                    If InsidePlotArea IsNot Nothing Then Return Done(InsidePlotArea(PlotAreaIndex(name)))
+                Case "set_InsideLeft", "set_InsideTop", "set_InsideWidth", "set_InsideHeight"
+                    If InsidePlotArea IsNot Nothing Then
+                        Dim requested = CDbl(callInfo.Args(0))
+                        PlotAreaWrites(name) = requested
+                        InsidePlotArea(PlotAreaIndex(name)) = Math.Round(requested)
+                        Return Done(Nothing)
+                    End If
                 Case "set_Name"
                     If kind Is GetType(InteropExcel.Series) Then
                         NamedSeriesOrdinals.Add(seriesOrdinal)
@@ -237,6 +252,10 @@ Public Class LegacyInteropChartCommandTests
                     Return Done(Nothing)
             End Select
             Return Tuple.Create(False,DirectCast(Nothing,Object))
+        End Function
+
+        Private Shared Function PlotAreaIndex(member As String) As Integer
+            Return Array.IndexOf(New String() {"InsideLeft", "InsideTop", "InsideWidth", "InsideHeight"}, member.Substring(4))
         End Function
     End Class
 
@@ -311,10 +330,42 @@ Public Class LegacyInteropChartCommandTests
         Assert.AreEqual(1,commands.Series.Count)
         Bits(expected,commands.Series(0).Y)
         CollectionAssert.AreEqual(MultivariateChartPresentation.ContributionLabels(model,rows),commands.Series(0).X)
+        Assert.AreEqual(Of Boolean?)(False, commands.Series(0).HasDataLabels)
+        Assert.AreEqual(0, commands.Series(0).Labels.Count)
         StringAssert.Contains(commands.Description,If(rows,"horizontal: Rows","horizontal: Columns"))
         StringAssert.Contains(commands.Description,"not a significance threshold")
         Assert.AreEqual(0,commands.Deletes)
         Capture("ca-contribution-native-" & rows & ".txt",commands)
+    End Sub
+
+    <DataTestMethod> <DataRow(False)> <DataRow(True)>
+    Public Sub CorrespondenceMapFitsMeasuredInnerPlotAreaWithoutChangingCoordinates(multiple As Boolean)
+        Dim model = Ca()
+        If multiple Then
+            model = New CA
+            model.DataMultiple(New String(,) {{"No", "No"}, {"No", "No"}, {"No", "Yes"},
+                                              {"Yes", "No"}, {"Yes", "Yes"}, {"Yes", "Yes"}}, New String() {"A", "B"})
+            model.Calculate()
+        End If
+        Dim axes = MultivariatePlotGeometry.CorrespondenceAxes(model)
+        Dim xSpan = axes.X.Max - axes.X.Min, ySpan = axes.Y.Max - axes.Y.Min
+        Dim commands As New NativeCommands With {.InsidePlotArea = {55.0R, 24.0R, 432.0R, 173.0R}}
+        Dim beforeWidth = commands.InsidePlotArea(2), beforeHeight = commands.InsidePlotArea(3)
+        Dim chart = commands.Native(Of InteropExcel.Chart)()
+        graphics.CorrespondenceAnalysisPlotExcel.CorrespondencePlotCaptured(model, Function() chart)
+        Dim pointSeries = MultivariateChartPresentation.CorrespondenceSeries(model, False)
+        Bits(pointSeries.XValues, commands.Series(0).X) : Bits(pointSeries.YValues, commands.Series(0).Y)
+        Assert.AreEqual(If(multiple, 3, 4), commands.Series.Count)
+        Dim inside = chart.PlotArea
+        Dim xToY = xSpan / ySpan
+        Dim deficit = Function(w As Double, h As Double) If(xToY <= 1, Math.Abs(w - h * xToY), Math.Abs(h - w / xToY))
+        Assert.IsTrue(deficit(beforeWidth, beforeHeight) > 1, "The original inner rectangle fails the equal-unit criterion.")
+        Assert.AreEqual(0.0R, deficit(commands.PlotAreaWrites("set_InsideWidth"), commands.PlotAreaWrites("set_InsideHeight")), 1.0E-10R)
+        Assert.IsTrue(deficit(inside.InsideWidth, inside.InsideHeight) <= 1, "Rounded native plot-area readback stays within one point.")
+        Dim lastTitle = commands.Events.FindLastIndex(Function(member) member = "ChartTitle.set_Text")
+        Dim firstMeasurement = commands.Events.FindIndex(Function(member) member = "PlotArea.get_InsideWidth")
+        Assert.IsTrue(lastTitle >= 0 AndAlso firstMeasurement > lastTitle)
+        Assert.AreEqual(0, commands.Deletes)
     End Sub
 
     <DataTestMethod> <DataRow(False)> <DataRow(True)>

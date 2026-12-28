@@ -140,7 +140,8 @@ methods:
 - key: CorrespondenceAnalysis
   title: Correspondence Analysis
   slug: correspondence-analysis
-  short: "**Includes:** Correspondence analysis (CA), Row/column contribution plots, Biplot.  \nExplore structure in contingency tables via low-dimensional map representations of rows and columns."
+  analysisId: multivariate.ca
+  short: "**Includes:** Correspondence analysis (CA), Row/column contribution plots, Biplot.  \nExplore row and column profiles in contingency tables using contribution charts and distance-scaled maps when the fitted rank permits."
   ribbonIds:
   - btm5_5CA
   - btm8_3CA
@@ -561,7 +562,8 @@ methods:
 - key: MultipleCorrespondenceAnalysis
   title: Multiple Correspondence Analysis
   slug: multiple-correspondence-analysis
-  short: "**Includes:** Multiple correspondence analysis (MCA) via indicator/Burt matrix, Contribution plots, Biplot.  \nExtend correspondence analysis to multiple categorical variables (survey-style data)."
+  analysisId: multivariate.mca
+  short: "**Includes:** Multiple correspondence analysis (MCA) via indicator/Burt matrix, Contribution plots, Biplot.  \nFit the complete indicator design for categorical observations, inspect the Burt summary, and map category levels when the fitted rank permits."
   ribbonIds:
   - btm8_4MCA
   onActions:

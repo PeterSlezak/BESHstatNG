@@ -422,7 +422,13 @@ Imports System.Threading
                     Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.Pca, detail, detail.Output)),
                 New TypedAnalysisHandler(Of SpreadsheetRangeSetData, HotellingAnalysisOptions, HotellingAnalysisResult)(
                     AnalysisIds.Hotelling, AddressOf HotellingApplicationService.Run,
-                    Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.Hotelling, detail, detail.Output))
+                    Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.Hotelling, detail, detail.Output)),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, CorrespondenceAnalysisOptions, CorrespondenceAnalysisResult)(
+                    AnalysisIds.CorrespondenceAnalysis, Function(input, options, token) CorrespondenceApplicationService.Run(input, options, False, token),
+                    Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.CorrespondenceAnalysis, detail, detail.Output)),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, CorrespondenceAnalysisOptions, CorrespondenceAnalysisResult)(
+                    AnalysisIds.MultipleCorrespondenceAnalysis, Function(input, options, token) CorrespondenceApplicationService.Run(input, options, True, token),
+                    Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.MultipleCorrespondenceAnalysis, detail, detail.Output))
             }
             ValidateRegistrations(AnalysisCatalog.All, handlers)
             Return Array.AsReadOnly(handlers)

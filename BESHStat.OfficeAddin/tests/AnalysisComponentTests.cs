@@ -97,7 +97,7 @@ public sealed class AnalysisComponentTests
         await renderer.Mount<App>();
         await renderer.InitializationSettled();
         var catalog = services.GetRequiredService<IAnalysisNavigationCatalog>();
-        Assert.AreEqual(62, catalog.All.Count);
+        Assert.AreEqual(64, catalog.All.Count);
         foreach (var descriptor in catalog.All)
         {
             await renderer.Choose(descriptor.Id);
@@ -496,7 +496,8 @@ public sealed class AnalysisComponentTests
         {
             await renderer.Change("analysis-group", category);
             var options = renderer.Options("analysis-method").Skip(1).ToArray();
-            var metadata = GeneratedMethodMetadata.All.Where(m => m.Category == category)
+            var metadata = GeneratedMethodMetadata.All.Where(m => m.Category == category ||
+                    category == "Multivariate Analysis" && m.AnalysisId == AnalysisIds.CorrespondenceAnalysis)
                 .OrderBy(m => m.DisplayName, StringComparer.Ordinal).ThenBy(m => m.Key, StringComparer.Ordinal).ToArray();
             Assert.AreEqual(metadata.Length, options.Length);
             methods += options.Length;
@@ -510,7 +511,7 @@ public sealed class AnalysisComponentTests
                     or AnalysisIds.SampleSizeUnpairedTTest or AnalysisIds.SampleSizeSingleProportion
                     or AnalysisIds.SampleSizeIndependentProportions or AnalysisIds.SampleSizeLogRank or AnalysisIds.SampleSizeCox or AnalysisIds.SampleSizeIcc or AnalysisIds.SampleSizeBlandAltman
                     or AnalysisIds.Histogram or AnalysisIds.CategoricalHistogram or AnalysisIds.BoxAndWhiskers or AnalysisIds.ViolinPlot or AnalysisIds.CumulativeDistributionPlot or AnalysisIds.RocCurve or AnalysisIds.NormalPlot
-                    or AnalysisIds.Pca or AnalysisIds.Hotelling;
+                    or AnalysisIds.Pca or AnalysisIds.Hotelling or AnalysisIds.CorrespondenceAnalysis or AnalysisIds.MultipleCorrespondenceAnalysis;
                 var name = metadata[i].AnalysisId switch
                 {
                     AnalysisIds.PairedTTest => "Paired t-test",
@@ -547,13 +548,14 @@ public sealed class AnalysisComponentTests
                 if (supported) Assert.AreEqual(metadata[i].AnalysisId, options[i].Value);
             }
         }
-        Assert.AreEqual(82, methods);
+        Assert.AreEqual(83, methods);
         await renderer.Change("analysis-group", "Graphics");
         CollectionAssert.AreEquivalent(new[] { AnalysisIds.Histogram, AnalysisIds.CategoricalHistogram, AnalysisIds.BoxAndWhiskers, AnalysisIds.ViolinPlot, AnalysisIds.CumulativeDistributionPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot },
             renderer.Options("analysis-method").Skip(1).Where(o => !o.Disabled).Select(o => o.Value).ToArray());
         await renderer.Change("analysis-group", "Multivariate Analysis");
         Assert.IsFalse(renderer.Has("id", "analysis-alpha"));
-        CollectionAssert.AreEquivalent(new[] { AnalysisIds.Pca, AnalysisIds.Hotelling },
+        CollectionAssert.AreEquivalent(new[] { AnalysisIds.Pca, AnalysisIds.Hotelling,
+            AnalysisIds.CorrespondenceAnalysis, AnalysisIds.MultipleCorrespondenceAnalysis },
             renderer.Options("analysis-method").Skip(1).Where(o => !o.Disabled).Select(o => o.Value).ToArray());
         Assert.IsTrue(renderer.Options("analysis-method").Single(o => o.Value == "unavailable:FactorAnalysis").Disabled);
         await renderer.Choose(AnalysisIds.OneWayAnova);

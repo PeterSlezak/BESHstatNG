@@ -10,8 +10,10 @@ internal sealed record PcaWorkerOptions(bool Correlation, MultivariatePcaRetenti
     double Eigenvalue, int FixedCount, double VariancePercent, int Label, int Group, int[]? Variables, bool IncludePlots);
 
 internal sealed record HotellingWorkerOptions(HotellingMeanTestMode Mode, double Alpha);
+internal sealed record CorrespondenceWorkerOptions(bool Multiple, bool RowLabels, bool IncludePlots);
 internal sealed record MultivariateWorkerRequest(int Version, SpreadsheetHeaderMode Header,
-    SpreadsheetRangeData First, SpreadsheetRangeData? Second, PcaWorkerOptions? Pca, HotellingWorkerOptions? Hotelling);
+    SpreadsheetRangeData First, SpreadsheetRangeData? Second, PcaWorkerOptions? Pca, HotellingWorkerOptions? Hotelling,
+    CorrespondenceWorkerOptions? Correspondence = null);
 
 internal static class MultivariateWorkerContract
 {
@@ -27,7 +29,10 @@ internal static class MultivariateWorkerContract
                     pca.VariancePercent, pca.LabelColumnIndex, pca.GroupColumnIndex, pca.NumericColumnIndices?.ToArray(), pca.IncludePlots), null),
             (SpreadsheetRangeSetData { Ranges.Count: 2 } ranges, HotellingAnalysisOptions h) =>
                 new(GeeWorkerContract.Version, h.Header, ranges.Ranges[0], ranges.Ranges[1], null, new(h.Mode, h.Alpha)),
-            _ => throw new ArgumentException("Expected a typed PCA or Hotelling request.")
+            (SpreadsheetRangeData range, CorrespondenceAnalysisOptions ca) =>
+                new(GeeWorkerContract.Version, ca.Header, range, null, null, null,
+                    new(ca.Multiple, ca.RowLabels, ca.IncludePlots)),
+            _ => throw new ArgumentException("Expected a typed multivariate request.")
         };
         return WorksheetWorkerRequest.Create(Workflow, Validate(request), Json.MultivariateWorkerRequest);
     }
@@ -39,15 +44,26 @@ internal static class MultivariateWorkerContract
     {
         if (request is not { Version: GeeWorkerContract.Version, First: not null } ||
             request.Header is not (SpreadsheetHeaderMode.None or SpreadsheetHeaderMode.Required) ||
-            (request.Pca is null) == (request.Hotelling is null) ||
+            MultivariateOptionCount(request) != 1 ||
+            request.Correspondence is { Multiple: true, RowLabels: true } ||
             (request.Second is null) != (request.Hotelling is null))
             throw new JsonException("Invalid multivariate worksheet request.");
         GeeWorkerContract.ValidateRanges(request.First, request.Second);
         return request;
     }
 
+    private static int MultivariateOptionCount(MultivariateWorkerRequest request) =>
+        (request.Pca is null ? 0 : 1) + (request.Hotelling is null ? 0 : 1) + (request.Correspondence is null ? 0 : 1);
+
     internal static OutputDocument Compute(MultivariateWorkerRequest request, CancellationToken token = default)
     {
+        if (request.Correspondence is { } correspondence)
+            return Run(correspondence.Multiple ? AnalysisIds.MultipleCorrespondenceAnalysis : AnalysisIds.CorrespondenceAnalysis,
+                request.First, new CorrespondenceAnalysisOptions
+                {
+                    Header = request.Header, Multiple = correspondence.Multiple,
+                    RowLabels = correspondence.RowLabels, IncludePlots = correspondence.IncludePlots
+                }, token);
         if (request.Pca is { } pca)
             return Run(AnalysisIds.Pca, request.First, new PcaAnalysisOptions
             {

@@ -375,27 +375,16 @@ Public Class Ui11PCA
     End Sub
 
     Private Sub RunMCA(MyData As DataObj, inputs As MultivariateInputRun)
-        Dim mca As New Global.BESHStatNG.Core.Multivariate.CA
-
-        If Me.ckFirstRow.Checked Then 'remove first data row
-            Dim ids As New Dictionary(Of Integer, Integer)
-            For i = 1 To MyData.nRows - 1
-                ids.Add(i, MyData.RowIds(i))
-            Next
-            MyData.SubsetByRowIdValues(ids)
-        End If
-
-        Dim intent = WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.MCA, MyData, selectedKeys:=Me.lbXs.Items.Cast(Of Object)().Select(Function(v) CStr(v)).ToArray())
-        mca.DataMultiple(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2strArray(MyData.FinalData), intent.VariableNames)
-        mca.Calculate()
+        Dim projection As MultivariateComponentProjection = Nothing
+        Dim keys = Me.lbXs.Items.Cast(Of Object)().Select(Function(value) CStr(value)).ToArray()
+        Dim mca = WindowsMultivariateWorkflowAdapter.PrepareMca(MyData, Me.ckFirstRow.Checked, keys, projection)
 
         Dim workbookReport As New DeferredWorksheetWorkbook
         Dim dataSheet = workbookReport.Add("Data")
-        Dim projection = MultivariateComponentProjectionPolicy.Mca(New MultivariateMcaTransformIntent(intent, Me.ckFirstRow.Checked), mca, MyData.FinalData)
         WindowsMultivariateWorkflowAdapter.WriteMcaData(dataSheet, MyData.FinalData, mca, projection)
 
         'MCA numerical results
-        Dim report = projection.ToReport(mca.wrapResults())
+        Dim report = projection.ToReport(CorrespondenceReport.CoreResultTables(mca, "N/A"))
         Dim res = report.LegacyTables()
         WindowsMultivariateWorkflowAdapter.AppendCorrespondenceChartWarnings(projection, mca, res)
         Dim results = workbookReport.Add("MCA results", beforeSheet:="Data")
@@ -634,7 +623,11 @@ Public Class Ui11PCA
 
         inputs = PrepareMultivariateInputs(ref)
         inputs.Verify()
-        inputs.Main.ImportInto(0, MyData, If(Me.Tag = HelpTopic.MultipleCorrespondenceAnalysis, 20000, -1))
+        If Me.Tag = HelpTopic.MultipleCorrespondenceAnalysis Then
+            WindowsMultivariateWorkflowAdapter.ImportMca(inputs.Main, MyData, Me.ckFirstRow.Checked)
+        Else
+            inputs.Main.ImportInto(0, MyData)
+        End If
         inputs.Main.ConfirmInput()
 
         Return MyData

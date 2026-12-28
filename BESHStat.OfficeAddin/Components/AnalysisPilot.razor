@@ -389,7 +389,7 @@
         }
         @if (s.PreparedDocument is not null)
         {
-            <h4>@(s.IsSurvivalInput || s.IsCox || s.IsMmrm || s.IsLmm || s.IsCompetingRisk || s.IsPca || s.IsHotelling ? Text["SurvivalResultPreview"] : "Read-only result preview")</h4>
+            <h4>@(s.IsSurvivalInput || s.IsCox || s.IsMmrm || s.IsLmm || s.IsCompetingRisk || s.IsMultivariate ? Text["SurvivalResultPreview"] : "Read-only result preview")</h4>
             @if (s.PcaComponentCount > 1)
             {
                 <PcaAxes State="s" />
@@ -417,7 +417,7 @@
                         Caption="@(s.IsMmrm ? Text.MmrmTableCaption(selected) : Text.LmmTableCaption(selected))" />
                 }
             }
-            @if (!s.IsScalarInput && !s.IsSurvivalInput && !s.IsCox && !s.IsMmrm && !s.IsLmm && !s.IsPca && !s.IsHotelling)
+            @if (!s.IsScalarInput && !s.IsSurvivalInput && !s.IsCox && !s.IsMmrm && !s.IsLmm && !s.IsMultivariate)
             {
                 <ul>@foreach (var t in s.Tables.Take(64)) { <li>@t.Id: @t.Rows rows × @t.Columns columns</li> }</ul>
                 <dl>@foreach (var metric in s.Metrics.Take(12)) { <dt>@metric.Name</dt><dd>@metric.Value.ToString("G10", System.Globalization.CultureInfo.InvariantCulture)</dd> }</dl>
@@ -427,7 +427,7 @@
             {
                 <PreparedTablePreview Table="table" ColumnLimit="@(FittedModelReceipt.IsMmrmFamily(table.Id) ? 32 : s.IsLmm || s.IsCox ? 16 : 9)"
                     Caption="@(s.IsScalarInput ? Text["SizingResultTable"] :
-                    s.IsPca || s.IsHotelling ? Text.MultivariateTableCaption(table) :
+                    s.IsMultivariate ? Text.MultivariateTableCaption(table) :
                     s.IsLmm || s.IsCox ? Text.LmmTableCaption(table) :
                     s.IsMmrm && table.Caption.Length > 0 ? Text.MmrmTableCaption(table) :
                     s.IsSurvivalInput && table.Caption.Length > 0 ? table.Caption : null)" />
@@ -469,7 +469,7 @@
                 {
                     if (DistributionCurveText.Warning(warning.Code, warning.Message, warning.FieldPath, Text) is { } curveWarning)
                     { <p role="status">@curveWarning</p> }
-                    else if (s.IsPca || s.IsHotelling)
+                    else if (s.IsMultivariate)
                     { <p role="status">@Text.InputIssueMessage(warning.Code, warning.Message)</p> }
                     else
                     { <p>Warning: <code>@warning.Code</code></p> }
@@ -486,7 +486,8 @@
                     plot.ReferenceKey == "violin-plot" && plot.Data?.Kind == "prepared-distribution");
                 var description = violinCapacity ? Text["distribution.violin-capacity"] : chart?.Description ??
                     (s.IsPca && s.PcaComponentCount < 2 && plot.ReferenceKey is ("pca-scores" or "pca-loadings")
-                        ? Text["PcaSecondComponentUnavailable"] : plot.Description);
+                        ? Text["PcaSecondComponentUnavailable"] : s.IsCorrespondence
+                        ? PortableWorksheetCharts.CorrespondenceUnavailableDescription(plot, Text) : plot.Description);
                 var caption = PortableWorksheetCharts.PreviewCaption(plot, chart, Text);
                 var availability = chart is not null ? "ChartPreviewAvailable"
                     : plot.Data is not null || histogram && s.HistogramPayload is not null ? "PlotDataAvailable" : "PlotDataUnavailable";

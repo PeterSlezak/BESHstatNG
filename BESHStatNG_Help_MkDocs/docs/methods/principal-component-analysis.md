@@ -17,6 +17,8 @@ The default fits the correlation matrix and retains eigenvalues at least 1, with
 
 The worksheet report includes the analyzed matrix, centering and scales, the complete component spectrum and eigenvector basis, selected eigenvector coefficients and variable–component correlations, and the score table. The scores are the reduced data. To obtain reconstructed values, project the scores back through the component directions and restore the centering and scaling. Covariance PCA uses centered input units, and correlation PCA uses standardized units. A variable–component correlation describes how the variable varies with the score and is reported separately from the corresponding eigenvector coefficient.
 
+**Source workbook** shows the name captured for the analysis or **Unavailable** when the host cannot supply the name. The worksheet and range still describe the source. Republishing the retained result keeps those captured details. Run the analysis again to capture a new source.
+
 The score and loading charts use separate XY markers, and the scree chart shows explained variance by component. Identify observations by their source rows and variables by their source columns in the result and linked chart data. Editing chart helper coordinates changes the chart display. Run the analysis again after changing the source measurements to update the statistical fit. The worksheet publication options control the destination and whether a static image can be used if the editable chart route is unavailable.
 
 ### Worked PCA example

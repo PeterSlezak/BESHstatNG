@@ -376,7 +376,12 @@ Imports System.Collections.Generic
                 PreparedDescriptor(AnalysisIds.Pca, SpreadsheetAnalysisKind.Pca, "multivariate.matrix.v1",
                     {GetType(SpreadsheetRangeData)}, GetType(PcaAnalysisOptions), Function() New PcaAnalysisOptions(), charts:=True),
                 PreparedDescriptor(AnalysisIds.Hotelling, SpreadsheetAnalysisKind.Hotelling, "multivariate.matrix-pair.v1",
-                    {GetType(SpreadsheetRangeSetData)}, GetType(HotellingAnalysisOptions), Function() New HotellingAnalysisOptions(), charts:=False)
+                    {GetType(SpreadsheetRangeSetData)}, GetType(HotellingAnalysisOptions), Function() New HotellingAnalysisOptions(), charts:=False),
+                PreparedDescriptor(AnalysisIds.CorrespondenceAnalysis, SpreadsheetAnalysisKind.CorrespondenceAnalysis, "multivariate.contingency.v1",
+                    {GetType(SpreadsheetRangeData)}, GetType(CorrespondenceAnalysisOptions), Function() CorrespondenceAnalysisOptions.Defaults(False), charts:=True),
+                PreparedDescriptor(AnalysisIds.MultipleCorrespondenceAnalysis, SpreadsheetAnalysisKind.MultipleCorrespondenceAnalysis, "multivariate.categories.v1",
+                    {GetType(SpreadsheetRangeData)}, GetType(CorrespondenceAnalysisOptions),
+                    Function() CorrespondenceAnalysisOptions.Defaults(True), charts:=True)
             }
             ValidateDescriptors(entries)
             Return Array.AsReadOnly(entries)

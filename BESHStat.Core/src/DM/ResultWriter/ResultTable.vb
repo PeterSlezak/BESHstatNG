@@ -3,6 +3,7 @@ Option Strict On
 
 Imports System.Collections.Generic
 Imports System.Linq
+Imports System.Threading
 
 ''' <summary>
 ''' A flexible table‑construction utility supporting multi‑row top headers,
@@ -178,6 +179,16 @@ Public Class ResultTable
 
     Public Sub SetBody(b(,) As Object)
         Me.Body = b
+    End Sub
+
+    ''' <summary>Applies presentation rules to body cells while retaining the table layout.</summary>
+    Friend Sub TransformBody(transform As Func(Of Integer, Integer, Object, Object), cancellation As CancellationToken)
+        For row As Integer = 0 To Body.GetUpperBound(0)
+            cancellation.ThrowIfCancellationRequested()
+            For column As Integer = 0 To Body.GetUpperBound(1)
+                Body(row, column) = transform(row, column, Body(row, column))
+            Next
+        Next
     End Sub
 
     ''' <summary>

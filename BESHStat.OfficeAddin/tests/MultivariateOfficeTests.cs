@@ -17,7 +17,19 @@ public sealed class MultivariateOfficeTests
         var menu = new AnalysisNavigationMenu(navigation, registry);
         Assert.IsTrue(menu.TryGetGroup("Multivariate Analysis", out var group));
         var runnable = group!.Methods.Where(method => method.CanEdit).ToArray();
-        CollectionAssert.AreEquivalent(new[] { AnalysisIds.Pca, AnalysisIds.Hotelling }, runnable.Select(m => m.AnalysisId!).ToArray());
+        CollectionAssert.AreEquivalent(new[] { AnalysisIds.Pca, AnalysisIds.Hotelling, AnalysisIds.CorrespondenceAnalysis,
+            AnalysisIds.MultipleCorrespondenceAnalysis }, runnable.Select(m => m.AnalysisId!).ToArray());
+        using var state = new AnalysisNavigationState(navigation, registry, menu);
+        var commands = new OfficeCommandRegistry(menu);
+        Assert.IsTrue(commands.TryGet("method.CorrespondenceAnalysis", out var caCommand));
+        Assert.AreEqual(OfficeCommandCapability.MethodEditor, caCommand!.Capability);
+        Assert.AreEqual(2, caCommand.Sources.Count);
+        foreach (var category in new[] { "Multivariate Analysis", "Contingency Table Analysis" })
+        {
+            Assert.IsTrue(state.SelectGroup(category));
+            Assert.IsTrue(state.Select(AnalysisIds.CorrespondenceAnalysis));
+            Assert.IsInstanceOfType<CorrespondenceOptionDraft>(state.Editor!.Draft);
+        }
         foreach (var method in runnable)
         {
             Assert.IsTrue(navigation.TryGet(method.AnalysisId, out var descriptor));

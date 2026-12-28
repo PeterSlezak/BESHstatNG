@@ -212,6 +212,75 @@ Public Class LegacyOwnerExtensionCommandTests
         Assert.IsNull(AppGlobals.app)
     End Sub
 
+    <DataTestMethod><DataRow(True, False)><DataRow(True, True)><DataRow(False, False)>
+    Public Sub NativeMcaAdmissionAndDeferredWorkbookPreserveInputsAndDuplicateOwnership(hasHeader As Boolean, duplicates As Boolean)
+        Dim fixtures As New List(Of Object())()
+        If hasHeader Then fixtures.Add(New Object() {"duplicate", If(duplicates, CObj("duplicate"), Nothing)})
+        fixtures.AddRange({
+            New Object() {"No", "No"}, New Object() {"No", "No"}, New Object() {"No", "Yes"},
+            New Object() {"  ", "Yes"}, New Object() {"Yes", "No"}, New Object() {"Yes", "Yes"}, New Object() {"Yes", "Yes"}})
+        Dim raw(fixtures.Count - 1, 1) As Object
+        For row = 0 To fixtures.Count - 1
+            raw(row, 0) = fixtures(row)(0)
+            raw(row, 1) = fixtures(row)(1)
+        Next
+        Dim names = If(duplicates, {"duplicate", "duplicate"}, {"first", "second"})
+        Dim table = CoreDataTable.FromObjectMatrix(raw, names, firstSourceRow:=17)
+        Dim reads As Integer = 0
+        Dim operation As New WindowsImportOperation(1,
+            Function(index)
+                reads += 1
+                Return table
+            End Function, Nothing)
+        Dim data As New DataObj
+        WindowsMultivariateWorkflowAdapter.ImportMca(operation, data, hasHeader)
+        Assert.AreEqual(1, reads)
+        Dim first = If(hasHeader, 18, 17)
+        Dim expectedRows = {first, first + 1, first + 2, first + 4, first + 5, first + 6}
+        CollectionAssert.AreEqual(expectedRows, data.RowIds)
+
+        Dim projection As MultivariateComponentProjection = Nothing
+        Dim model = WindowsMultivariateWorkflowAdapter.PrepareMca(data, hasHeader, {"H", "D"}, projection)
+        CollectionAssert.AreEqual(expectedRows, projection.Input.SourceRowIds)
+        Dim categories = projection.Axis(MultivariateSemanticAxis.Categories).Items
+        CollectionAssert.AreEqual({"H", "H", "D", "D"}, categories.Select(Function(item) item.SourceKey).ToArray())
+        Assert.IsTrue(categories.All(Function(item) item.State = MultivariateMappingState.Known))
+        Assert.AreEqual(2.0R / 3.0R, model.Eigenvalues(0), 0.000000000001R)
+        Assert.AreEqual(1.0R / 3.0R, model.Eigenvalues(1), 0.000000000001R)
+
+        Dim deferred As New DeferredWorksheetWorkbook
+        Dim writer = deferred.Add("Data")
+        WindowsMultivariateWorkflowAdapter.WriteMcaData(writer, data.FinalData, model, projection)
+        Dim blocks = writer.Blocks
+        CollectionAssert.AreEqual(expectedRows, blocks(1).Model.Values.Cast(Of Integer)().ToArray())
+        CollectionAssert.AreEqual(model.BurtVarNames, blocks(5).Model.Values.Cast(Of String)().ToArray())
+        CollectionAssert.AreEqual(model.ColumNames, blocks(6).Model.Values.Cast(Of String)().ToArray())
+        CollectionAssert.AreEqual(model.DesignMatrix.Cast(Of Integer)().ToArray(), blocks(7).Model.Values.Cast(Of Integer)().ToArray())
+        WindowsMultivariateWorkflowAdapter.PlanMcaDrawings(deferred, projection, model)
+        Dim field = GetType(DeferredWorksheetWorkbook).GetField("charts", BindingFlags.Instance Or BindingFlags.NonPublic)
+        'The production queue embeds Excel interop types in its delegate signatures.
+        Dim commands = DirectCast(field.GetValue(deferred), Collections.IList)
+        Dim namesInOrder = commands.Cast(Of Object)().Select(
+            Function(item) CStr(item.GetType().GetProperty("Item1").GetValue(item))).ToArray()
+        CollectionAssert.AreEqual({"Correspondence", "Contribution", "Contribution"}, namesInOrder)
+        Dim capture As New CapturedBook
+        Dim book = capture.Workbook()
+        Assert.AreEqual(0, capture.State.Events.Count, "Planning performs no workbook operations.")
+        For Each item As Object In commands
+            Dim draw = DirectCast(item.GetType().GetProperty("Item2").GetValue(item), System.Delegate)
+            draw.DynamicInvoke(book)
+        Next
+        Assert.AreEqual(3, capture.Charts.Count)
+        Assert.AreEqual(1, capture.Charts(0).Series.Where(Function(series) series.Marker > 0).Count())
+        LegacyInteropChartCommandTests.Bits(model.ColFactors(0), capture.Charts(0).Series(0).X)
+        LegacyInteropChartCommandTests.Bits(model.ColFactors(1), capture.Charts(0).Series(0).Y)
+        LegacyInteropChartCommandTests.Bits(model.ColContribution(0), capture.Charts(1).Series(0).Y)
+        LegacyInteropChartCommandTests.Bits(model.ColContribution(1), capture.Charts(2).Series(0).Y)
+        For index = 0 To capture.Charts.Count - 1
+            LegacyInteropChartCommandTests.Capture("mca-source-projection-" & hasHeader & "-" & duplicates & "-" & index & ".txt", capture.Charts(index))
+        Next
+    End Sub
+
     Private Shared Function ExactResultTables(tables As IEnumerable(Of ResultTable)) As String()
         Dim cells As New List(Of String)
         For Each table In tables
@@ -247,24 +316,25 @@ Public Class LegacyOwnerExtensionCommandTests
 
     <TestMethod>
     Public Sub ActualConstantMcaRetainsFiniteFirstContributionAndReportsTwoUnavailableViewsWithoutChangingResults()
-        Dim data=MultivariateOutputFixture.McaData(0),model As New CA
-        Dim input=WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.MCA,data)
-        model.DataMultiple(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2strArray(data.FinalData),input.VariableNames)
-        model.Calculate()
+        Dim data = MultivariateOutputFixture.McaData(0), projection As MultivariateComponentProjection = Nothing
+        Dim model = WindowsMultivariateWorkflowAdapter.PrepareMca(data, False, Nothing, projection)
         Assert.IsTrue(model.IsMultiple) : Assert.AreEqual(1,model.FactorCount)
-        'Independent retained raw owning-Core receipt has exactly 1.0 at contribution axis 0.
-        CollectionAssert.AreEqual(New Long(){BitConverter.DoubleToInt64Bits(1.0R)},model.ColContribution(0).Select(Function(value) BitConverter.DoubleToInt64Bits(value)).ToArray())
+        Assert.AreEqual(0, model.ResolvedFactorCount)
+        Assert.AreEqual(0.0R, model.Eigenvalues.Single())
         Dim originalNumbers=ExactDoubleArrays(model.RowFactors(0),model.ColFactors(0),model.Percents,model.Eigenvalues,model.ColContribution(0))
-        Dim reports=model.wrapResults(),originalCount=reports.Count,originalTables=ExactResultTables(reports)
-        Dim projection=MultivariateComponentProjectionPolicy.Mca(New MultivariateMcaTransformIntent(input,False),model,data.FinalData)
+        Dim reports = projection.ToReport(CorrespondenceReport.CoreResultTables(model, "N/A")).LegacyTables()
+        Dim originalCount = reports.Count, originalTables = ExactResultTables(reports)
+        Assert.AreEqual("N/A", CStr(reports(1).ToOutputModel().Values(2, 2)))
+        Assert.AreEqual("N/A", CStr(reports(3).ToOutputModel().Values(2, 4)))
         Dim expectedWarnings=New String(){
-            "Correspondence map unavailable: requires 2 stored axes; the result has 1.",
-            "Column contribution axis 2 unavailable: requires 2 stored axes; the result has 1."}
+            "Correspondence map unavailable: total inertia is zero.",
+            "Column contribution axis 1 unavailable: total inertia is zero.",
+            "Column contribution axis 2 unavailable: total inertia is zero."}
         Dim reportWarnings=WindowsMultivariateWorkflowAdapter.AppendCorrespondenceChartWarnings(projection,model,reports)
         CollectionAssert.AreEqual(expectedWarnings,reportWarnings.ToArray())
-        Assert.AreEqual(originalCount+2,reports.Count,"Each unavailable view is an explicit additional warning table.")
+        Assert.AreEqual(originalCount + 3, reports.Count, "Each unavailable view is an explicit additional warning table.")
         CollectionAssert.AreEqual(originalTables,ExactResultTables(reports.Take(originalCount)),"Every original statistical/report cell and formatting field remains exact.")
-        For i=0 To 1
+        For i = 0 To 2
             Dim warningCells=reports(originalCount+i).ToOutputModel().Values.Cast(Of Object)().OfType(Of String)().ToArray()
             CollectionAssert.Contains(warningCells,"Correspondence chart unavailable")
             CollectionAssert.Contains(warningCells,expectedWarnings(i) & " Statistical tables and other available charts are retained.")
@@ -272,12 +342,14 @@ Public Class LegacyOwnerExtensionCommandTests
         Dim report As New CapturedBook,wrongActive As New CapturedBook,unused=wrongActive.Workbook()
         Dim chartWarnings=WindowsMultivariateWorkflowAdapter.RenderMcaCaptured(projection,model,report.Workbook())
         CollectionAssert.AreEqual(expectedWarnings,chartWarnings.ToArray())
-        Assert.AreEqual(1,report.Charts.Count,"Only the finite, actually available first contribution view is created.")
-        LegacyInteropChartCommandTests.Bits({1.0R},report.Charts(0).Series(0).Y)
-        Assert.AreEqual(0,report.Charts(0).Deletes) : Assert.AreEqual(0,wrongActive.Charts.Count) : Assert.AreEqual(0,wrongActive.State.Events.Count)
+        Assert.AreEqual(0, report.Charts.Count, "A rank-zero fit creates no chart.")
+        Dim deferred As New DeferredWorksheetWorkbook()
+        WindowsMultivariateWorkflowAdapter.PlanMcaDrawings(deferred, projection, model)
+        Dim field = GetType(DeferredWorksheetWorkbook).GetField("charts", BindingFlags.Instance Or BindingFlags.NonPublic)
+        Assert.AreEqual(0, DirectCast(field.GetValue(deferred), Collections.IList).Count)
+        Assert.AreEqual(0, wrongActive.Charts.Count) : Assert.AreEqual(0, wrongActive.State.Events.Count)
         CollectionAssert.AreEqual(originalNumbers,ExactDoubleArrays(model.RowFactors(0),model.ColFactors(0),model.Percents,model.Eigenvalues,model.ColContribution(0)))
         CollectionAssert.AreEqual(originalTables,ExactResultTables(reports.Take(originalCount)))
-        LegacyInteropChartCommandTests.Capture("mca-constant-first-contribution-available.txt",report.Charts(0))
         Console.WriteLine("MCA_UNAVAILABLE_VIEWS|" & String.Join("|",chartWarnings))
         Assert.IsNull(AppGlobals.app)
     End Sub

@@ -14,9 +14,10 @@ public sealed class OfficeCommandRegistry
     private readonly Dictionary<string, OfficeCommand> byId;
     public OfficeCommandRegistry(AnalysisNavigationMenu menu)
     {
-        var choices = menu.Groups.SelectMany(g => g.Methods).ToDictionary(m => m.Key, StringComparer.Ordinal);
+        var supportedKeys = menu.Groups.SelectMany(group => group.Methods).Where(method => method.CanEdit)
+            .Select(method => method.Key).ToHashSet(StringComparer.Ordinal);
         var commands = GeneratedMethodMetadata.All.Select(m => new OfficeCommand("method."+m.Key, m.Key, m.AnalysisId, m.Category, "analysis",
-            choices.TryGetValue(m.Key, out var choice) && choice.CanEdit ? OfficeCommandCapability.MethodEditor : OfficeCommandCapability.FutureMethod,
+            supportedKeys.Contains(m.Key) ? OfficeCommandCapability.MethodEditor : OfficeCommandCapability.FutureMethod,
             GeneratedRibbonCommands.All.Where(r => r.CatalogKey == m.Key).ToArray())).ToList();
         foreach (var (id, key, destination) in new[] { ("analysis","","analysis"), ("options","Settings","options"),
             ("diagnostics","ShowLog","diagnostics"), ("about","About","about"), ("help","Help","help"), ("export","ExportChart","export") })

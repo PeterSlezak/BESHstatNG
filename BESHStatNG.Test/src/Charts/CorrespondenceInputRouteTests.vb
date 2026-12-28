@@ -23,6 +23,7 @@ Public Class CorrespondenceInputRouteTests
         Assert.AreEqual(1, calls.Where(Function(m) m.DeclaringType Is GetType(WindowsMultivariateWorkflowAdapter) AndAlso m.Name = "PrepareCa").Count())
         Assert.AreEqual(1, calls.Where(Function(m) m.Name = "SimpleCa").Count())
         Assert.AreEqual(1, calls.Where(Function(m) m.Name = "CaReport").Count())
+        Assert.AreEqual(1, calls.Where(Function(m) m.Name = "CoreResultTables").Count())
         Assert.AreEqual(1, calls.Where(Function(m) m.Name = "AppendCorrespondenceChartWarnings").Count())
         Assert.AreEqual(1, calls.Where(Function(m) m.Name = "PlanCorrespondenceDrawings").Count())
         Assert.AreEqual(1, calls.Where(Function(m) m.DeclaringType Is GetType(Ui0OneRefeditMulticol) AndAlso m.Name = "PublishReport").Count())
@@ -31,6 +32,24 @@ Public Class CorrespondenceInputRouteTests
         Assert.IsTrue(publisher.Any(Function(m) m.DeclaringType Is GetType(WorksheetReportSession) AndAlso m.Name = "Complete"))
         Assert.IsFalse(calls.Any(Function(m) m.DeclaringType Is GetType(graphics.CorrespondenceAnalysisPlotExcel) OrElse
             {"GetResultWriter", "CreateRefEditResultWriter", "AreaCheck"}.Contains(m.Name)), "The command describes drawings and delegates destination acquisition.")
+    End Sub
+
+    <TestMethod>
+    Public Sub CompiledShippingFormsUseCorrectedFitAndSharedCorrespondenceReports()
+        Dim reader = GetType(MultivariateChartAdapterTests).GetMethod("Calls", BindingFlags.NonPublic Or BindingFlags.Static)
+        Dim flags = BindingFlags.NonPublic Or BindingFlags.Instance
+        Dim shipping = GetType(Ui11PCA).GetMethod("RunMCA", flags)
+        Dim calls = DirectCast(reader.Invoke(Nothing, New Object() {shipping}), List(Of MethodBase))
+        For Each name In {"PrepareMca", "WriteMcaData", "CoreResultTables", "AppendCorrespondenceChartWarnings",
+                          "PlanMcaDrawings", "CompleteWorkbook", "PublishWorkbook"}
+            Assert.AreEqual(1, calls.Where(Function(m) m.Name = name).Count(), name)
+        Next
+        For Each name In {"PrepareCa", "PrepareMca"}
+            Dim prepare = GetType(WindowsMultivariateWorkflowAdapter).GetMethod(name, BindingFlags.NonPublic Or BindingFlags.Static)
+            Dim preparation = DirectCast(reader.Invoke(Nothing, New Object() {prepare}), List(Of MethodBase))
+            Assert.AreEqual(1, preparation.Where(Function(m) m.DeclaringType Is GetType(CA) AndAlso m.Name = "CalculatePortable").Count())
+            Assert.IsFalse(preparation.Any(Function(m) m.DeclaringType Is GetType(CA) AndAlso m.Name = "Calculate"))
+        Next
     End Sub
 
     Friend Shared Function Counts(shape As Integer) As Integer(,)
@@ -83,7 +102,7 @@ Public Class CorrespondenceInputRouteTests
             Assert.AreEqual(j, unlabelledInput.ResultColumn(j))
             Assert.AreEqual(CType(j, Integer?), projection.Axis(MultivariateSemanticAxis.ContingencyColumns).Items(j).SourcePosition)
         Next
-        Dim tables = MultivariateComponentProjectionPolicy.CaReport(projection, numerical, a.wrapResults()).LegacyTables()
+        Dim tables = MultivariateComponentProjectionPolicy.CaReport(projection, numerical, CorrespondenceReport.CoreResultTables(a, "N/A")).LegacyTables()
         Dim table = tables(0).ToOutputModel()
         For i = 0 To expected.GetLength(0) - 1
             For j = 0 To expected.GetLength(1) - 1
@@ -119,7 +138,7 @@ Public Class CorrespondenceInputRouteTests
         Next
         File.WriteAllLines(Path.Combine(directory, "owner-table-core.csv"), lines)
         Dim projection = MultivariateComponentProjectionPolicy.SimpleCa(input, model, counts)
-        Dim tables = MultivariateComponentProjectionPolicy.CaReport(projection, counts, model.wrapResults()).LegacyTables()
+        Dim tables = MultivariateComponentProjectionPolicy.CaReport(projection, counts, CorrespondenceReport.CoreResultTables(model, "N/A")).LegacyTables()
         Dim report As New List(Of String)
         For Each table In tables
             Dim output = table.ToOutputModel()
@@ -184,25 +203,11 @@ Public Class CorrespondenceInputRouteTests
             Case 1 : invalid = New Integer(,) {{0, 0}, {3, 5}}
             Case Else : invalid = New Integer(,) {{-1, 4}, {3, 5}}
         End Select
-        Dim before As New CA, after As CA = Nothing, oldError As Exception = Nothing, newError As Exception = Nothing
-        Try
-            before.data(invalid) : before.Calculate()
-        Catch ex As Exception
-            oldError = ex
-        End Try
         Dim input As MultivariateContingencyInput = Nothing, converted(,) As Integer = Nothing
-        Try
-            after = Prepare(Acquired(invalid, False), False, input, converted)
-        Catch ex As Exception
-            newError = ex
-        End Try
+        Dim errorMessage = Assert.ThrowsException(Of ArgumentException)(
+            Function() Prepare(Acquired(invalid, False), False, input, converted)).Message
         CollectionAssert.AreEqual(invalid, converted)
-        If oldError IsNot Nothing Then
-            Assert.IsNotNull(newError) : Assert.AreEqual(oldError.GetType(), newError.GetType()) : Assert.AreEqual(oldError.Message, newError.Message)
-        Else
-            Assert.IsNull(newError)
-            CollectionAssert.AreEqual(before.Eigenvalues.Select(Function(x) BitConverter.DoubleToInt64Bits(x)).ToArray(), after.Eigenvalues.Select(Function(x) BitConverter.DoubleToInt64Bits(x)).ToArray())
-        End If
-        Console.WriteLine("UNCHANGED_CORE_INVALID_INPUT|" & caseNumber & "|" & If(oldError Is Nothing, "returned existing result", oldError.GetType().FullName & ":" & oldError.Message))
+        StringAssert.Contains(errorMessage, If(caseNumber = 2, "cannot be negative", "requires positive row and column margins"))
+        Console.WriteLine("CA1_INVALID_INPUT|" & caseNumber & "|" & errorMessage)
     End Sub
 End Class

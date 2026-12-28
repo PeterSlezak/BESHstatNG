@@ -146,6 +146,11 @@ Namespace Matrix
         End Function
 
         Public Function DecomposeSvd(matrix(,) As Double) As SvdResult
+            Return DecomposeSvd(matrix, System.Threading.CancellationToken.None)
+        End Function
+
+        Public Function DecomposeSvd(matrix(,) As Double, cancellation As System.Threading.CancellationToken) As SvdResult
+            cancellation.ThrowIfCancellationRequested()
             Dim i As Integer
             Dim l As Integer
             Dim nm As Integer
@@ -175,6 +180,7 @@ Namespace Matrix
 
             ' Householder reduction to bidiagonal form.
             For i = 0 To n
+                cancellation.ThrowIfCancellationRequested()
                 l = i + 1
                 rv1(i) = scale * g
                 g = 0.0R
@@ -324,6 +330,7 @@ Namespace Matrix
 
             ' Diagonalization of the bidiagonal form.
             For kIndex = n To 0 Step -1
+                cancellation.ThrowIfCancellationRequested()
                 For iteration = 1 To 100
                     For l = kIndex To 0 Step -1
                         nm = l - 1

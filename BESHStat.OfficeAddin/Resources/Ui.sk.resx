@@ -1517,6 +1517,40 @@
   <data name="MultivariateCategory" xml:space="preserve"><value>Viacrozmerná analýza</value></data>
   <data name="MultivariateInput" xml:space="preserve"><value>Vstup z hárka</value></data>
   <data name="PcaTitle" xml:space="preserve"><value>Analýza hlavných komponentov</value></data>
+  <data name="CaTitle" xml:space="preserve"><value>Korešpondenčná analýza</value></data>
+  <data name="McaTitle" xml:space="preserve"><value>Viacnásobná korešpondenčná analýza</value></data>
+  <data name="CaRange" xml:space="preserve"><value>Kontingenčná tabuľka</value></data>
+  <data name="McaRange" xml:space="preserve"><value>Kategorické pozorovania</value></data>
+  <data name="CorrespondenceOptions" xml:space="preserve"><value>Formát tabuľky</value></data>
+  <data name="CorrespondenceRowLabels" xml:space="preserve"><value>Popisy riadkov v prvom stĺpci</value></data>
+  <data name="CaInputHint" xml:space="preserve"><value>Vyberte celú tabuľku početností bez súčtov. Použite nezáporné celé čísla a kladné riadkové a stĺpcové súčty.</value></data>
+  <data name="McaInputHint" xml:space="preserve"><value>Pozorovania patria do riadkov a kategorické premenné do stĺpcov. Chýbajúca kategória vylúči pozorovanie.</value></data>
+  <data name="multivariate.ca.input-truncated" xml:space="preserve"><value>Korešpondenčná analýza vyžaduje úplnú tabuľku početností. Zvýšte limit vstupu alebo vyberte menšiu úplnú tabuľku.</value></data>
+  <data name="CorrespondencePointLabel" xml:space="preserve"><value>Popis bodu</value></data>
+  <data name="correspondence.plot-zero-inertia" xml:space="preserve"><value>Toto zobrazenie vyžaduje kladnú zotrvačnosť. Tabuľka má nulovú zotrvačnosť.</value></data>
+  <data name="correspondence.plot-stored-axes" xml:space="preserve"><value>Výpočet uložil iba jednu os. Toto zobrazenie vyžaduje dve osi.</value></data>
+  <data name="correspondence.plot-rank" xml:space="preserve"><value>Toto zobrazenie vyžaduje viac určených smerov, než poskytuje výpočet.</value></data>
+  <data name="correspondence.plot-shape" xml:space="preserve"><value>Úplná množina bodov s popismi nie je dostupná.</value></data>
+  <data name="correspondence.plot-capacity" xml:space="preserve"><value>Úplná množina bodov prekračuje limit vykresľovania.</value></data>
+  <data name="correspondence.header" xml:space="preserve"><value>Zadajte, či výber obsahuje hlavičky.</value></data>
+  <data name="correspondence.source" xml:space="preserve"><value>Vyberte jeden obdĺžnikový rozsah hárka.</value></data>
+  <data name="correspondence.partial" xml:space="preserve"><value>Vyberte úplný obdĺžnikový blok údajov.</value></data>
+  <data name="correspondence.capacity" xml:space="preserve"><value>Výstup prekračuje podporovanú veľkosť. Vyberte menej buniek alebo kategórií.</value></data>
+  <data name="correspondence.header-value" xml:space="preserve"><value>Každý vybratý stĺpec musí mať neprázdnu hlavičku.</value></data>
+  <data name="correspondence.fit" xml:space="preserve"><value>Vybraté údaje sa nepodarilo spracovať.</value></data>
+  <data name="ca.shape" xml:space="preserve"><value>Zahrňte aspoň dva riadky a dva stĺpce početností.</value></data>
+  <data name="ca.count-missing" xml:space="preserve"><value>Chýba početnosť. Ak je početnosť skutočne nulová, zadajte 0.</value></data>
+  <data name="ca.count-error" xml:space="preserve"><value>Bunka s početnosťou obsahuje chybu hárka.</value></data>
+  <data name="ca.count-type" xml:space="preserve"><value>V bunkách početností použite čísla.</value></data>
+  <data name="ca.count-range" xml:space="preserve"><value>Použite nezáporné celé čísla v podporovanom rozsahu.</value></data>
+  <data name="ca.row-label" xml:space="preserve"><value>Zadajte popis tohto riadka alebo vypnite popisy riadkov.</value></data>
+  <data name="ca.zero-total" xml:space="preserve"><value>Celková početnosť musí byť kladná.</value></data>
+  <data name="ca.zero-row" xml:space="preserve"><value>Tento riadok má nulový súčet.</value></data>
+  <data name="ca.zero-column" xml:space="preserve"><value>Tento stĺpec má nulový súčet.</value></data>
+  <data name="mca.shape" xml:space="preserve"><value>Zahrňte aspoň dve kategorické premenné a dve úplné pozorovania.</value></data>
+  <data name="mca.row-excluded" xml:space="preserve"><value>Toto pozorovanie bolo vylúčené, pretože kategória chýba alebo je neplatná.</value></data>
+  <data name="mca.rows-excluded" xml:space="preserve"><value>Výstup uvádza pozorovania vylúčené pre chýbajúce alebo neplatné kategórie.</value></data>
+  <data name="mca.capacity" xml:space="preserve"><value>Indikátorová alebo Burtova tabuľka prekračuje podporovanú veľkosť. Vyberte menej pozorovaní alebo kategórií.</value></data>
   <data name="PcaOptions" xml:space="preserve"><value>Možnosti PCA</value></data>
   <data name="PcaScaling" xml:space="preserve"><value>Analyzovať</value></data>
   <data name="PcaCorrelation" xml:space="preserve"><value>Korelačnú maticu</value></data>

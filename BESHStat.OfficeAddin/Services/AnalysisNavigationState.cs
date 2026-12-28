@@ -40,10 +40,9 @@ public sealed class AnalysisNavigationState : IDisposable
         ClearMethod();
         if (string.IsNullOrEmpty(id)) return false; // Safe dropdown placeholder.
         if (SelectedGroup?.Methods.Any(m => m.CanEdit && string.Equals(m.AnalysisId, id, StringComparison.Ordinal)) == true
-            && catalog.TryGet(id, out var descriptor)
-            && string.Equals(descriptor!.Category, SelectedGroup.Category, StringComparison.Ordinal))
+            && catalog.TryGet(id, out var descriptor))
         {
-            Editor = editors.Create(descriptor);
+            Editor = editors.Create(descriptor!);
             if (Editor is not null) Selected = descriptor;
         }
         if (Editor is null) Rejection = UnavailableReason;

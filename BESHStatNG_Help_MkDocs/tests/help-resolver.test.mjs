@@ -27,6 +27,8 @@ test('81 generated routes are immutable and never include resolver/navigation in
     assert.equal(GammaGLM, 'methods/gamma-glm-office/');
     assert.equal(routes.OneWayANOVA, 'methods/one-way-anova/');
     assert.equal(routes.KruskalWallisTest, 'methods/kruskal-wallis-test/');
+    assert.equal(routes.CorrespondenceAnalysis, 'methods/correspondence-analysis/');
+    assert.equal(routes.MultipleCorrespondenceAnalysis, 'methods/multiple-correspondence-analysis/');
     assert.equal(routes.ExportChart, 'export-chart/');
     assert.equal(routes.GlobalSettings, 'global-settings/');
     assert.equal(routes.Home, '');
@@ -35,7 +37,8 @@ test('81 generated routes are immutable and never include resolver/navigation in
 });
 
 for (const version of ['1.2.5.0', '1.2.6.0']) {
-    for (const route of ['OneWayANOVA', 'KruskalWallisTest', 'GlobalSettings', 'ExportChart', 'Histogram', 'Home']) {
+    for (const route of ['OneWayANOVA', 'KruskalWallisTest', 'GlobalSettings', 'ExportChart', 'Histogram',
+        'CorrespondenceAnalysis', 'MultipleCorrespondenceAnalysis', 'Home']) {
         test(`${version} ${route}: confirmed exact document opens that version`, async () => {
             const transport = fake();
             const targets = requestTargets(query(version, route));

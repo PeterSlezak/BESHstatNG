@@ -282,9 +282,11 @@ Imports System.Globalization
                 If includePreparedPlots Then
                     Dim pca As PcaAnalysisResult = Nothing
                     Dim hotelling As HotellingAnalysisResult = Nothing
+                    Dim correspondence As CorrespondenceAnalysisResult = Nothing
                     Dim prepared As OutputDocument = Nothing
                     If source.TypedDetail.TryGet(pca) Then prepared = pca.Output
                     If source.TypedDetail.TryGet(hotelling) Then prepared = hotelling.Output
+                    If source.TypedDetail.TryGet(correspondence) Then prepared = correspondence.Output
                     If prepared IsNot Nothing Then
                         If trailingArtifacts Is Nothing Then Return prepared
                         Return New OutputDocument(prepared.Artifacts.Concat(trailingArtifacts))

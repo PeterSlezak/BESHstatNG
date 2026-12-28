@@ -20,6 +20,7 @@ internal static class PortableWorksheetCharts
     internal static bool IsNative(string? renderer) => renderer is NativeId or ColumnsId;
     internal const string ImageId = "office.png";
     internal const string PreviewId = "office.svg";
+    internal const int MaximumCorrespondencePlots = 5;
     private const int MaximumNativePoints = 5000;
     private const int MaximumNativeSeries = 24;
     private static readonly SpreadsheetOutputDestination[] Destinations =
@@ -34,15 +35,23 @@ internal static class PortableWorksheetCharts
         ["#1e5d91", "#a33536", "#29734f", "#68469c", "#93591a", "#007178", "#af3476", "#525862"];
 
     internal static bool Supports(OutputPlotArtifact plot) => plot.ReferenceKey == "passing-bablok-fit" ||
-        plot.Data?.Kind is "kaplan-meier" or "prepared-distribution" or "prepared-xy" or "box" or "paired-differences" or "ks";
+        plot.Data?.Kind is "kaplan-meier" or "prepared-distribution" or "prepared-xy" or "prepared-categorical" or
+            "box" or "paired-differences" or "ks";
 
     internal static bool IsSelfContainedCurve(OutputPlotArtifact plot) => plot.Data?.Kind is "prepared-xy" or "ks";
+
+    internal static bool IsCorrespondencePlot(string id) => id is "ca-map" or "mca-map" or
+        "ca-row-contribution-1" or "ca-row-contribution-2" or "ca-column-contribution-1" or "ca-column-contribution-2" or
+        "mca-category-contribution-1" or "mca-category-contribution-2";
+
+    internal static bool IsCorrespondenceMap(string id) => id is "ca-map" or "mca-map";
 
     // Linked helpers retain source text for observation and variable coordinates.
     internal static bool IsRowProvenance(ChartDescription chart, ChartSeries series, ChartPoint point) =>
         point.ObservationKey is not null &&
         (chart.ReferenceKey is ("passing-bablok-fit" or "normal-qq" or "detrended-normal-qq" or "pca-scores" or "pca-loadings") &&
-            series.Role == ChartSeriesRole.Observation || chart.XAxis?.Scale == ChartScale.GroupPositions);
+            series.Role == ChartSeriesRole.Observation || chart.XAxis?.Scale == ChartScale.GroupPositions ||
+            IsCorrespondenceMap(chart.ReferenceKey));
 
     internal static string Color(ChartSeries series, IReadOnlyList<string> keys)
     {
@@ -79,6 +88,17 @@ internal static class PortableWorksheetCharts
     internal static string PreviewCaption(OutputPlotArtifact plot, BlockedPlotPreview? preview, OfficeStrings strings) =>
         preview?.Caption ?? PcaChartTitle(plot.ReferenceKey, strings) ?? DistributionCurveText.FallbackCaption(plot.ReferenceKey, strings) ??
         (DistributionTitleKey(plot, null) is { } key ? strings[key] : plot.Caption);
+
+    internal static string CorrespondenceUnavailableDescription(OutputPlotArtifact plot, OfficeStrings strings)
+    {
+        try
+        {
+            var chart = ChartDocumentProjection.Capture("preview", [plot]).Charts.Single();
+            return chart.Warnings.FirstOrDefault(warning => warning.Key.StartsWith("correspondence.plot-", StringComparison.Ordinal))
+                is { } reason ? strings.InputIssueMessage(reason.Key, reason.Text) : plot.Description;
+        }
+        catch (ChartContractException) { return plot.Description; }
+    }
 
     private static string? PcaChartTitle(string referenceKey, OfficeStrings strings) => referenceKey switch
     {
@@ -213,7 +233,9 @@ internal static class PortableWorksheetCharts
                 return new(charts, intent, reply);
 
             excluded[rejected] = reason;
-            if (attempt < 2 * BlockedWorksheetPlots.MaximumPlots + 1) continue;
+            var plotLimit = charts.Outcomes.All(item => IsCorrespondencePlot(item.ArtifactId))
+                ? MaximumCorrespondencePlots : BlockedWorksheetPlots.MaximumPlots;
+            if (attempt < 2 * plotLimit + 1) continue;
             // Keep the remaining result tables writeable after bounded local layout retries.
             // Table-only publication still requires its own inspection and consent.
             var final = planCharts(excluded);
@@ -252,7 +274,8 @@ internal static class PortableWorksheetCharts
         var candidates = new List<Candidate>();
         var outcomes = new List<ChartOutcome>();
         var available = remaining;
-        var plotLimit = BlockedWorksheetPlots.MaximumPlots;
+        var plotLimit = artifacts.All(artifact => IsCorrespondencePlot(artifact.ReferenceKey))
+            ? MaximumCorrespondencePlots : BlockedWorksheetPlots.MaximumPlots;
         foreach (var artifact in artifacts)
         {
             token.ThrowIfCancellationRequested();
@@ -286,6 +309,7 @@ internal static class PortableWorksheetCharts
                         Renderer = candidates[index].Renderer, ChartProbe = probe, HelperAllowance = remaining,
                         ProvenanceTitle = candidates[index].Preview.ArtifactId == PcaReport.LoadingPlotId
                             ? strings?["PcaSourceColumn"] ?? "Source column"
+                            : IsCorrespondenceMap(plot.ArtifactId) ? strings?["CorrespondencePointLabel"] ?? "Point label"
                             : strings?["PortableChartSourceRow"] ?? "Source row"
                     }).ToArray();
                 return new(plots, outcomes);
@@ -313,17 +337,20 @@ internal static class PortableWorksheetCharts
                 return Omit("PortableChartImageFailed", excluded);
             if (excluded == "output.chart-image-disabled")
                 return Omit("PortableChartImageDisabled", excluded);
-            if (prefix.FirstOmittedTable is not null && !IsSelfContainedCurve(artifact))
+            var correspondence = IsCorrespondencePlot(artifact.ReferenceKey);
+            if (prefix.FirstOmittedTable is not null && !IsSelfContainedCurve(artifact) && !correspondence)
                 return Omit("PortableChartExtractOmitted", "chart.extract-omitted");
             if (projection.Decision.Code == "chart.dependency-omitted")
                 return Omit("PortableChartExtractOmitted", projection.Decision.Code);
-            if (artifact.Data?.Kind == "prepared-xy" && chart.Availability == ChartAvailability.TransportUnavailable)
+            if ((artifact.Data?.Kind == "prepared-xy" || correspondence) && chart.Availability == ChartAvailability.TransportUnavailable)
                 return Omit("PortableCurveTransportLimit", "chart.transport-unavailable");
-            if (IsSelfContainedCurve(artifact) && chart.Availability == ChartAvailability.ScientificUnavailable)
+            if ((IsSelfContainedCurve(artifact) || correspondence) && chart.Availability == ChartAvailability.ScientificUnavailable)
             {
                 var key = artifact.ReferenceKey is PcaReport.ScorePlotId or PcaReport.LoadingPlotId
                     ? (chart.Diagnostic?.Contains("numerically resolved", StringComparison.Ordinal) == true
                         ? "PcaResolvedComponentsUnavailable" : "PcaSecondComponentUnavailable")
+                    : correspondence ? chart.Warnings.FirstOrDefault(warning =>
+                        warning.Key.StartsWith("correspondence.plot-", StringComparison.Ordinal))?.Key ?? "PortableCurveScientificUnavailable"
                     : "PortableCurveScientificUnavailable";
                 return Omit(key, "chart.scientific-unavailable");
             }
@@ -362,7 +389,7 @@ internal static class PortableWorksheetCharts
             var overBudget = excluded == "output.chart-helper-budget" ||
                 native is not null && available.HasValue && native.HelperPositions > available.Value;
             string? labelNotice = null;
-            var svg = probe?.Image == true && (native is null || overBudget) &&
+            var svg = !correspondence && probe?.Image == true && (native is null || overBudget) &&
                 chart.Availability == ChartAvailability.Available
                 ? PortableChartSvg.Render(chart, appearance, strings?.Culture, token, out labelNotice) : null;
             var routes = new List<ChartRendererCapability>();
@@ -370,6 +397,8 @@ internal static class PortableWorksheetCharts
             {
                 // Confidence limits are separate XY runs. Row provenance is linked metadata.
                 var features = NativeFeatures.Concat([nameof(ChartFeature.Intervals), nameof(ChartFeature.PointLabels)]);
+                if (IsCorrespondenceMap(chart.ReferenceKey))
+                    features = features.Append(nameof(ChartFeature.DiamondMarker));
                 if (RocReportPresentation.HasOnlyClassAnnotations(chart))
                     features = features.Append(nameof(ChartFeature.Annotations));
                 if (nativeId == ColumnsId)
@@ -492,12 +521,14 @@ internal static class PortableWorksheetCharts
         }
 
         var (min, max) = Bounds(chart.YAxis, seriesList.SelectMany(s => s.Y));
-        var positions = (labels.Length + 2) * (1 + seriesList.Count);
+        var pointKeys = IsCorrespondencePlot(chart.ReferenceKey) && category
+            ? chart.XAxis.Categories.Select(c => c.Key).ToArray() : null;
+        var positions = (labels.Length + 2) * (1 + seriesList.Count + (pointKeys is null ? 0 : 1));
         if (positions > 10000 || !ExcelNumber(min) || !ExcelNumber(max) || !double.IsFinite(max - min)) return null;
         return new(AxisTitle(chart.XAxis), AxisTitle(chart.YAxis), .5, labels.Length + .5, min, max, seriesList)
         {
             Columns = new(style, labels, category ? 50 : mode == ChartSeriesRole.Unspecified ? 0 : 30,
-                mirrored || stacked ? 100 : 0, mirrored),
+                mirrored || stacked ? 100 : 0, mirrored) { PointKeys = pointKeys },
             YMajor = chart.YAxis.MajorUnit, DisplayTitle = chart.DisplayTitle, ShowLegend = chart.ShowLegend, HelperPositions = positions
         };
     }
@@ -505,7 +536,8 @@ internal static class PortableWorksheetCharts
     internal static NativeWorksheetScatter? Compose(ChartDescription chart, bool legendEntries, CancellationToken token = default)
     {
         if (chart.Availability != ChartAvailability.Available || chart.Kind != ChartKind.XY ||
-            chart.Series.Any(s => s.Connection >= ChartConnection.FilledPolygon || s.Marker == ChartMarker.Diamond) ||
+            chart.Series.Any(s => s.Connection >= ChartConnection.FilledPolygon ||
+                s.Marker == ChartMarker.Diamond && !IsCorrespondenceMap(chart.ReferenceKey)) ||
             chart.Annotations.Count != 0 && !RocReportPresentation.HasOnlyClassAnnotations(chart) ||
             chart.XAxis.Scale != ChartScale.Linear || chart.YAxis.Scale != ChartScale.Linear ||
             chart.XAxis.Order != ChartAxisOrder.Forward || chart.YAxis.Order != ChartAxisOrder.Forward ||
@@ -536,6 +568,9 @@ internal static class PortableWorksheetCharts
             var provenance = series.Points.Where(point => point.Y.HasValue &&
                 IsRowProvenance(chart, series, point)).Select(point => point.Label ?? point.ObservationKey).ToArray();
             if (provenance.Any(label => label.Length > 256)) return null;
+            var mapKeys = IsCorrespondenceMap(chart.ReferenceKey) && !connect
+                ? series.Points.Where(point => point.Y.HasValue).Select(point => point.ObservationKey).ToArray() : null;
+            if (mapKeys?.Any(string.IsNullOrEmpty) == true) return null;
             var first = true;
             foreach (var run in runs)
             {
@@ -547,10 +582,12 @@ internal static class PortableWorksheetCharts
                     Color(series, colors), connect, markers, series.Dashed)
                 {
                     Legend = legend, Plus = series.Marker == ChartMarker.Plus,
+                    Diamond = series.Marker == ChartMarker.Diamond,
                     Weight = series.Emphasis ? (series.Role == ChartSeriesRole.Survival ? 2.25 : 1.5)
                         : series.Role == ChartSeriesRole.Fit ? 1.5 : series.Role == ChartSeriesRole.Reference ? .5 : 1,
                     Role = series.Role, SeriesId = series.Id,
-                    Provenance = !connect && provenance.Length == run.Count ? provenance : null
+                    Provenance = !connect && provenance.Length == run.Count ? provenance : null,
+                    PointKeys = mapKeys
                 });
                 first = false;
             }
@@ -561,7 +598,8 @@ internal static class PortableWorksheetCharts
                 !legendEntries && list.Any(series => series.Legend != true))) return null;
         var (xmin, xmax) = Bounds(chart.XAxis, list.SelectMany(s => s.X));
         var (ymin, ymax) = Bounds(chart.YAxis, list.SelectMany(s => s.Y));
-        var positions = (2 + list.Max(s => s.X.Length)) * list.Sum(series => series.Provenance is null ? 2 : 3);
+        var positions = (2 + list.Max(s => s.X.Length)) *
+            list.Sum(series => 2 + (series.Provenance is null ? 0 : 1) + (series.PointKeys is null ? 0 : 1));
         if (positions > 10000 || !ExcelNumber(xmin) || !ExcelNumber(xmax) || !ExcelNumber(ymin) || !ExcelNumber(ymax) ||
             !double.IsFinite(xmax - xmin) || !double.IsFinite(ymax - ymin)) return null;
         return new(AxisTitle(chart.XAxis), AxisTitle(chart.YAxis), xmin, xmax, ymin, ymax, list)

@@ -50,12 +50,12 @@ Public Class CorrespondenceChartAvailabilityTests
         Return result.ToArray()
     End Function
 
-    <DataTestMethod><DataRow(0,1)><DataRow(5,3)>
+    <DataTestMethod><DataRow(0,0)><DataRow(5,3)>
     Public Sub AcceptedMcaFieldsDetermineOnlyActuallyAvailableViewsWithoutMutatingResults(caseNumber As Integer, expectedAvailable As Integer)
         Dim data=MultivariateOutputFixture.McaData(caseNumber),model As New CA
         Dim input=MultivariateOutputFixture.Input(MultivariateAnalysisKind.MCA,data)
         model.DataMultiple(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2strArray(data.FinalData),input.VariableNames)
-        model.Calculate()
+        model.CalculatePortable(System.Threading.CancellationToken.None)
         Dim projection=MultivariateComponentProjectionPolicy.Mca(New MultivariateMcaTransformIntent(input,False),model,data.FinalData)
         Dim tables=projection.ToReport(model.wrapResults()).LegacyTables()
         Dim numbers=NumericSnapshot(model),cells=TableSnapshot(tables)
@@ -64,9 +64,12 @@ Public Class CorrespondenceChartAvailabilityTests
         Assert.AreEqual(expectedAvailable,diagnostics.Count(Function(message) message=String.Empty))
         If caseNumber=0 Then
             Assert.AreEqual(1,model.FactorCount)
-            CollectionAssert.AreEqual(New String(){"Correspondence map unavailable: requires 2 stored axes; the result has 1.",String.Empty,"Column contribution axis 2 unavailable: requires 2 stored axes; the result has 1."},diagnostics)
+            CollectionAssert.AreEqual(New String(){"Correspondence map unavailable: total inertia is zero.",
+                "Column contribution axis 1 unavailable: total inertia is zero.",
+                "Column contribution axis 2 unavailable: total inertia is zero."},diagnostics)
             Assert.IsFalse(projection.PlotData(2).RowPointShape.Available)
-            Assert.AreEqual(&H3FF0000000000000L,BitConverter.DoubleToInt64Bits(model.ColContribution(0)(0)),"The finite stored first contribution is 1, not an invented zero.")
+            Assert.AreEqual(0, model.ResolvedFactorCount)
+            Assert.AreEqual(0.0R, model.Eigenvalues.Single())
         Else
             Assert.IsTrue(model.FactorCount>=2)
             Assert.IsTrue(diagnostics.All(Function(message) message=String.Empty))

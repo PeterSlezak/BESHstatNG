@@ -148,7 +148,8 @@ try {
     await group("Multivariate Analysis");
     assert.equal(await evaluate("document.querySelector('#analysis-alpha')===null"), true);
     const methods = await evaluate("[...document.querySelector('#analysis-method').options].slice(1).map(o=>({ value:o.value, disabled:o.disabled }))");
-    assert.deepEqual(methods.filter(o=>!o.disabled).map(o=>o.value).sort(), ["multivariate.hotelling-t-squared", "multivariate.pca"]);
+    assert.deepEqual(methods.filter(o => !o.disabled).map(o => o.value).sort(),
+        ["multivariate.ca", "multivariate.hotelling-t-squared", "multivariate.mca", "multivariate.pca"]);
     assert.equal(methods.some(o=>o.disabled && o.value.startsWith("unavailable:")), true);
     await screenshot("unavailable");
     await group("Parametric");

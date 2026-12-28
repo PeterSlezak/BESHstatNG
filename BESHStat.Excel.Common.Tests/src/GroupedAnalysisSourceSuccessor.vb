@@ -36,8 +36,26 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim omnibus = AppendBlockedOmnibusEnums(AppendPairedRankEnums(AppendAdvancedSizingEnums(AppendKappaLinEnums(AppendDemingBlandAltmanEnums(AppendSampleSizeEnums(agreement))))))
         Dim nb2 = AppendNegativeBinomial2Enum(AppendGaussianIdentityEnum(AppendCategoricalLogitEnums(AppendGeeEnum(AppendPoissonLogEnum(AppendLinearModelEnum(omnibus))))))
         Dim mmrm = AppendMmrmEnum(AppendCoxEnum(AppendSurvivalEnums(AppendZipEnum(AppendGammaGlmEnum(AppendBinomialGlmEnum(nb2))))))
-        Return AppendMultivariateEnums(AppendDistributionCurveEnums(AppendDistributionEnums(AppendCompetingRiskEnums(AppendLmmEnum(mmrm)))))
+        Dim distribution = AppendDistributionEnums(AppendCompetingRiskEnums(AppendLmmEnum(mmrm)))
+        Dim multivariate = AppendMultivariateEnums(AppendDistributionCurveEnums(distribution))
+        Return AppendCorrespondenceEnums(multivariate)
     End Function
+
+    Friend Shared Function AppendCorrespondenceEnums(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "96d21d67fab01a0c5df41a012bdba1c65e2465d619ab50465cfb7c83a1391320",
+                "Retain the exact integrated 08.01 multivariate predecessor")
+        Const former As String = "        Hotelling = 62" & vbLf
+        Const boundary As String = former & "    End Enum" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim position = prior.IndexOf(boundary, StringComparison.Ordinal)
+        Require(position >= 0 AndAlso position = prior.LastIndexOf(boundary, StringComparison.Ordinal), "Exact spreadsheet analysis enum boundary")
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(position + former.Length,
+            "        CorrespondenceAnalysis = 63" & vbLf & "        MultipleCorrespondenceAnalysis = 64" & vbLf))
+        Require(Hash(successor) = "32fd5f9b366527c4d8f4512c142a6c3f46435f094d0e4eeb281c741e85e431bc",
+                "Exact 08.02 correspondence enum-only successor")
+        Return successor
+    End Function
+
     Friend Shared Function AppendMultivariateEnums(predecessor As Byte()) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "9885a61cf14d00e80e92851eb19c5e5f80d658126c9b74afe3771ee676e7f1fc",
                 "Retain the exact integrated distribution curve predecessor")

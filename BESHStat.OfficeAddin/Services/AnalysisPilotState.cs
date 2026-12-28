@@ -244,9 +244,9 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     }
     public SampleSizeScalarRequest? ValidatedSampleSizeRequest => Current ? scalarInput : null;
     public IReadOnlyList<SpreadsheetValidationIssue> ScalarIssues { get; private set; } = [];
-    public IReadOnlyList<OutputTableArtifact> ValueTables => draft.PreviewValues
-        ? document?.Artifacts.OfType<OutputTableArtifact>()
-            .Select(table => RocReportPresentation.LocalizeTable(table, strings)).ToArray() ?? [] : [];
+    public IReadOnlyList<OutputTableArtifact> ValueTables => document?.Artifacts.OfType<OutputTableArtifact>()
+        .Where(table => draft.PreviewValues || IsPca && table.Id == "pca-summary")
+        .Select(table => RocReportPresentation.LocalizeTable(table, strings)).ToArray() ?? [];
     public int MinimumGroups => constraints.MinimumGroups;
     public int MinimumObservations => constraints.MinimumObservations;
     public int NonCellArtifacts => document?.Artifacts.Count(a => a is not OutputTableArtifact) ?? 0;
@@ -309,7 +309,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
                         : IsAgreementInput ? typeof(PreparedAgreementIcc) : IsBlockedInput ? typeof(BlockedSubjectPreparation)
                         : IsSurvivalInput ? typeof(PreparedSurvivalInput)
                         : IsHotelling ? typeof(SpreadsheetRangeSetData)
-                        : IsPca ? typeof(SpreadsheetRangeData)
+                        : IsMultivariate ? typeof(SpreadsheetRangeData)
                         : IsCompetingRisk ? IsFineGray ? typeof(PreparedFineGrayInput) : typeof(PreparedCompetingRiskInput)
                         : IsCox ? typeof(PreparedCoxInput)
                         : IsMmrm ? typeof(PreparedMmrmInput)

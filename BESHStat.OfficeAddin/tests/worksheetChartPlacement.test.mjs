@@ -266,6 +266,62 @@ test("portable chart cannot switch to PNG when capability changes after prefligh
     await x.writer.dispose();
 });
 
+for (const [id, mode, status] of [
+    ["ca-map", "rounded", "applied"], ["mca-map", "rounded", "applied"],
+    ["mca-map", "missing", "unavailable"], ["ca-map", "rejected", "unavailable"],
+    ["mca-map", "clamped", "clamped"]
+]) test(`editable ${id} measures its inner layout with ${mode} support and retains the linked points`, async () => {
+    const x = await portableScatter();
+    const plot = x.plots[0];
+    plot.artifactId = x.intent.regions[1].artifactId = id;
+    plot.provenanceTitle = "Point label";
+    plot.scatter.helperPositions = 30;
+    Object.assign(plot.scatter.series[0], {
+        provenance: ["Žilina", "Žilina", "Košice"], pointKeys: ["v1", "v2", "v3"]
+    });
+    x.state.chartPlotArea = mode !== "missing";
+    x.state.plotAreaRounded = mode === "rounded";
+    x.state.plotAreaClamp = mode === "clamped";
+    x.state.plotAreaWriteFault = mode === "rejected" ? "NotImplemented" : null;
+    assert.equal((await x.inspect()).code, "workbook.ok");
+    enableWriterTrace();
+    try {
+        assert.deepEqual((await x.writer.execute(x.plan, x.intent, null)).confirmedWrittenIds, ["table", id, "box"]);
+        assert.equal(getWriterTrace().find(entry => entry.stage === "chart-correspondence-map-layout")?.detail, status);
+    } finally { enableWriterTrace(false); }
+
+    const chart = x.charts[0];
+    assert.equal(chart.chartType, "XYScatter");
+    const series = chart.series.items[0];
+    const label = series.labels.get(0).formula, links = [series.xRange.address, series.yRange.address, label];
+    assert.ok(links.slice(0, 2).every(link => link.startsWith("'M\u00e1ria''s \u017e'!")));
+    assert.ok(label.startsWith("='M\u00e1ria''s \u017e'!"));
+    assert.notEqual(links[0], links[1]);
+    const [before, after] = x.state.plotAreaReads;
+    const error = area => Math.abs(area.insideWidth - area.insideHeight * 9 / 10);
+    const requestedWidth = x.state.plotAreaWrites.find(entry => entry.member === "insideWidth")?.value;
+    if (mode === "rounded") {
+        assert.ok(error(before) > 10, "The original inner rectangle fails the equal-unit criterion.");
+        assert.ok(error(after) <= 1, "The actual rounded readback is within one plot-area point.");
+        assert.equal(after.insideWidth, Math.round(requestedWidth));
+        assert.equal(x.state.plotAreaWrites.find(entry => entry.member === "position").value, "Custom");
+        assert.equal(chart.axes.categoryAxis.maximum, 9);
+        assert.equal(chart.axes.valueAxis.maximum, 10);
+        chart.left += 35;
+        assert.ok(error(chart.plotArea.snapshot()) <= 1);
+        chart.width += 150;
+        assert.ok(error(chart.plotArea.snapshot()) > 1, "A user resize can change the physical scale.");
+        assert.deepEqual([series.xRange.address, series.yRange.address, series.labels.get(0).formula], links);
+    }
+    if (mode === "clamped") {
+        assert.equal(after.insideWidth, before.insideWidth);
+        assert.notEqual(after.insideWidth, requestedWidth);
+        assert.ok(error(after) > 1);
+    }
+    assert.deepEqual(x.renderCalls, ["box"]);
+    await x.writer.dispose();
+});
+
 test("portable chart backing collision reports replan without rasterizing the chart", async () => {
     const x = await portableScatter();
     const [backing] = (await x.inspect()).chartDataBounds;
@@ -626,6 +682,35 @@ for (const destination of [0, 1]) test("prepared column links and literal catego
     assert.equal((await x.writer.execute(x.plan, x.intent, null)).code, "output.consent-stale");
     await x.writer.dispose();
 });
+
+for (const id of ["ca-row-contribution-1", "ca-column-contribution-2", "mca-category-contribution-1"])
+    test(`editable ${id} uses the category axis and disables floating labels`, async () => {
+        const x = await portableColumns();
+        x.state.initialDataLabels = true;
+        const plot = x.plots[0];
+        plot.artifactId = x.intent.regions[1].artifactId = id;
+        const labels = ["Žilina — veľmi dlhá kategória", "Žilina — veľmi dlhá kategória", "=Košice"];
+        const pointKeys = ["v1", "v2", "v3"];
+        Object.assign(plot.scatter, { yMinimum: 0, yMaximum: 1, yMajor: .25, showLegend: false,
+            series: [{ ...plot.scatter.series[0], y: [.75, 0, .25], legend: false }],
+            columns: { ...plot.scatter.columns, labels, pointKeys, mirror: false, overlap: 0 } });
+        const { chartDataBounds } = await x.inspect();
+        const result = await x.writer.execute(x.plan, x.intent, null);
+        assert.deepEqual(result.confirmedWrittenIds, ["table", id]);
+        const chart = x.charts[0], [series] = chart.series.items;
+        assert.equal(series.hasDataLabels, false);
+        assert.equal(series.labels.size, 0);
+        assert.equal(chart.axes.categoryAxis.source, series.xRange.address);
+        assert.equal(chart.axes.categoryAxis.categoryType, "TextAxis");
+        assert.equal(chart.axes.valueAxis.minimum, 0);
+        assert.equal(chart.axes.valueAxis.maximum, 1);
+        const { startRow, startColumn } = chartDataBounds[0];
+        assert.deepEqual(labels.map((label, i) => [0, 1, 2].map(j =>
+            x.cells.get(`existing:${startRow + 1 + i}:${startColumn + j}`).value)),
+        labels.map((label, i) => [label, plot.scatter.series[0].y[i], pointKeys[i]]));
+        assert.deepEqual(x.renderCalls, []);
+        await x.writer.dispose();
+    });
 
 for (const allowance of [0, 14]) test("prepared column budget rejects " + allowance + " before writing", async () => {
     const x = await portableColumns({ allowance });

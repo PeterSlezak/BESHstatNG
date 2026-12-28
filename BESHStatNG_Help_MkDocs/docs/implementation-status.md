@@ -74,6 +74,7 @@ zápisom zatvorte a znovu otvorte pracovnú tablu.
 
 - [Principal component analysis](methods/principal-component-analysis.md) supports correlation and covariance fits on Windows and in the Office development pane. Both retain constant variables in covariance fits with positive total variance. Office offers basic linked score, loading and scree plots. Windows also offers biplots and 3D views when the fitted directions support them.
 - [Hotelling’s T²](methods/hotellings-t-squared-test.md) provides one-sample, paired and pooled independent mean-vector tests and simultaneous coordinate intervals. The independent analysis identifies supplementary covariance diagnostics when estimable.
+- [Correspondence analysis](methods/correspondence-analysis.md) maps the rows and columns of a count table. [Multiple correspondence analysis](methods/multiple-correspondence-analysis.md) fits a complete indicator design and maps categories by variable. Both run on Windows and in the Office development pane. Source names, chart eligibility and worksheet limits are described in the method guides.
 
 ## Statistical and chart interpretation
 

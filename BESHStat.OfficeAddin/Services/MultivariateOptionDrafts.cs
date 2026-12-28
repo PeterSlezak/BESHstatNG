@@ -150,3 +150,31 @@ public sealed class HotellingOptionDraft(HotellingAnalysisOptions defaults) : An
         RestoreInheritedAlpha();
     }
 }
+
+public sealed class CorrespondenceOptionDraft(CorrespondenceAnalysisOptions defaults) : AnalysisOptionDraft(0.05)
+{
+    private bool rowLabels = defaults.RowLabels;
+    public bool Multiple => defaults.Multiple;
+    public bool RowLabels { get => rowLabels; set => SetFlag(ref rowLabels, value); }
+
+    protected override bool AlphaRequired => false;
+    internal override void FollowGlobalAlpha(double value) { }
+    internal override bool UsePortableErrors => true;
+    internal override bool PreviewValues => true;
+    internal override SpreadsheetHeaderMode InitialInputHeader => defaults.Header;
+    internal override SpreadsheetHeaderMode ResetInputHeader => defaults.Header;
+
+    internal override SpreadsheetAnalysisOptions SnapshotForInput(SpreadsheetGroupedOrientation orientation,
+        SpreadsheetHeaderMode header) => new CorrespondenceAnalysisOptions
+        {
+            Header = header,
+            Multiple = Multiple,
+            RowLabels = !Multiple && RowLabels,
+            IncludePlots = defaults.IncludePlots
+        };
+
+    public override SpreadsheetAnalysisOptions Snapshot() =>
+        SnapshotForInput(SpreadsheetGroupedOrientation.GroupsInColumns, defaults.Header);
+
+    public override void Reset() => RowLabels = defaults.RowLabels;
+}

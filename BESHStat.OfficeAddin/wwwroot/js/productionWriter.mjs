@@ -5,8 +5,9 @@ import { isPngImage, isWorksheetPlot, renderWorksheetPlot } from "./worksheetPlo
 import { worksheetArea, plotGeometryProperties as plotProperties, measurePlotLane,
     newWorksheetPlotBoxes, fitNewWorksheetPlot } from "./worksheetPlotLayout.mjs";
 import { canWriteNativeChart, nativeBacking, createWorksheetNativeChart, configureWorksheetNativeChart,
-    loadWorksheetNativeChart, verifyWorksheetNativeChart, configureWorksheetChartLegend,
-    writeWorksheetChartBacking, validNativeScatter, worksheetChartProbe, ownsWorksheetNativeState, isPortableNative } from "./worksheetNativeCharts.mjs";
+    loadWorksheetNativeChart, verifyWorksheetNativeChart, configureWorksheetChartLegend, configureWorksheetNativePointLabels,
+    writeWorksheetChartBacking, validNativeScatter, worksheetChartProbe, ownsWorksheetNativeState, isPortableNative,
+    isCorrespondenceMap, fitWorksheetCorrespondencePlotArea } from "./worksheetNativeCharts.mjs";
 
 // Production session protocol v1. Common table wire v1 remains unchanged.
 // Explicit table wire v2 adds portable error descriptors displayed as quoted text.
@@ -84,12 +85,16 @@ export function matchesNativeOutputValue(actual, value, web = false) {
 }
 
 export function validateProductionPlan(plan, intent, plots = []) {
+    const correspondencePlots = Array.isArray(plots) && plots.length <= 5 && plots.every(plot =>
+        plot?.artifactScoped === true && ["ca-map", "ca-row-contribution-1", "ca-row-contribution-2",
+            "ca-column-contribution-1", "ca-column-contribution-2"].includes(plot.artifactId));
     if (![1, 2].includes(plan?.schemaVersion) || !intent || ![0, 1].includes(intent.destination) || plan.target?.destination !== intent.destination ||
         plan.target?.worksheetName !== intent.worksheetName || plan.target?.startRow !== intent.startRow || plan.target?.startColumn !== intent.startColumn ||
         !boundedText(intent.planIdentity) || !boundedText(intent.targetIdentity, 1024) || !boundedText(intent.workbookIdentity, 1024) ||
         !boundedText(intent.worksheetName, 31) || !Array.isArray(intent.regions) || !Array.isArray(plan.tables) || !plan.tables.length ||
-        plan.tables.length > 64 || plan.tableCount !== plan.tables.length || !Array.isArray(plots) || plots.length > 4 ||
-        (plots.length === 4 && !plots.every((plot, index) => plot?.artifactId === ordinalPlotIds[index])) ||
+        plan.tables.length > 64 || plan.tableCount !== plan.tables.length || !Array.isArray(plots) ||
+        (plots.length >= 4 && !correspondencePlots &&
+            (plots.length !== 4 || !plots.every((plot, index) => plot?.artifactId === ordinalPlotIds[index]))) ||
         plan.tables.length + plots.length !== intent.regions.length || (intent.guards?.length ?? 0) !== plots.length ||
         intent.reservations?.length) fail("output.rejected");
     let bytes = 0, portableErrors = 0;
@@ -235,6 +240,29 @@ export function createProductionWriter(scope = globalThis, {
         for (const owner of new Set(old.map(result => result.context))) try {
             await scope.Excel.run(owner, async context => { for (const result of old) if (result.context === owner) result.remove(); await context.sync(); });
         } catch { /* Closed host; callbacks remain inert after disposal/source retirement. */ }
+    }
+    async function sourceWorkbookDisplayName(op, pinned) {
+        checkpoint(op, pinned);
+        if (scope.Office?.context?.requirements?.isSetSupported("ExcelApi", "1.7") !== true) return null;
+        try {
+            return await scope.Excel.run(async context => {
+                checkpoint(op, pinned);
+                const workbook = context.workbook;
+                if (typeof workbook.load !== "function") return null;
+                workbook.load("name");
+                await context.sync();
+                checkpoint(op, pinned);
+                const name = workbook.name;
+                // Excel Workbook.name is display metadata. Discard a malformed host response
+                // containing a path, query, drive qualifier or control characters.
+                return boundedText(name, 1024) && name.trim() && !/[\\/?\u0080-\u009f]/.test(name) &&
+                    !/^[a-z][a-z0-9+.-]*:/i.test(name.trimStart()) ? name : null;
+            });
+        } catch (error) {
+            checkpoint(op, pinned);
+            if (["ApiNotFound", "NotImplemented"].includes(error?.code)) return null;
+            throw error;
+        }
     }
     async function watch(op, pinned) {
         await detach(); checkpoint(op, pinned);
@@ -474,8 +502,11 @@ export function createProductionWriter(scope = globalThis, {
             await watch(op, pinned);
             const expected = snapshot.rows.flatMap(row => row.map(c => [c.kind, c.numberValue, c.textValue, c.booleanValue, c.numberFormat]));
             pinned.fingerprint = await observe(op, pinned, expected);
+            pinned.workbookDisplayName = await sourceWorkbookDisplayName(op, pinned);
+            checkpoint(op, pinned);
             ranges.bind(pinned.token, reference?.meta ?? pinned.meta, reference);
-            return { code: "workbook.ok", sourceToken: pinned.token, sessionIdentity: pinned.token };
+            return { code: "workbook.ok", sourceToken: pinned.token, sessionIdentity: pinned.token,
+                workbookDisplayName: pinned.workbookDisplayName };
         });
     }
     // Checks document-object continuity without opening an Excel batch or reading a range.
@@ -542,9 +573,11 @@ export function createProductionWriter(scope = globalThis, {
             const expected = sources.map(({ snapshot: s }) => s.rows.flatMap(row =>
                 row.map(c => [c.kind, c.numberValue, c.textValue, c.booleanValue, c.numberFormat])));
             await observe(op, pinned, expected);
+            if (worksheetPrefix) pinned.workbookDisplayName = await sourceWorkbookDisplayName(op, pinned);
             checkpoint(op, pinned);
             if (regression) ranges.bind(pinned.token, parts[0].reference?.meta ?? a, parts[0].reference);
-            return { code: "workbook.ok", sourceToken: pinned.token, sessionIdentity: pinned.token, workbookIdentity: workbookIdentity(pinned.document) };
+            return { code: "workbook.ok", sourceToken: pinned.token, sessionIdentity: pinned.token, workbookIdentity: workbookIdentity(pinned.document),
+                ...(worksheetPrefix && { workbookDisplayName: pinned.workbookDisplayName }) };
         });
     }
     async function readPhysicalSources(sources, callback, shape) {
@@ -1478,7 +1511,16 @@ export function createProductionWriter(scope = globalThis, {
                         configureWorksheetNativeChart(sheet, artifact.native);
                         await mutationSync(context, op, "native-charts");
                         checkpoint(op, bound.pinned);
+                        if (configureWorksheetNativePointLabels(artifact.native, intent.worksheetName))
+                            await mutationSync(context, op, "chart-labels");
+                        checkpoint(op, bound.pinned);
                         if (configureWorksheetChartLegend(artifact.native)) await mutationSync(context, op, "chart-legend");
+                        if (isCorrespondenceMap(spec)) {
+                            checkpoint(op, bound.pinned);
+                            const layout = await fitWorksheetCorrespondencePlotArea(context, drawing, spec.scatter,
+                                () => checkpoint(op, bound.pinned));
+                            trace(op, "chart-correspondence-map-layout", layout);
+                        }
                     }
                     checkpoint(op, bound.pinned);
                     if (spec.renderer !== "office.columns") {

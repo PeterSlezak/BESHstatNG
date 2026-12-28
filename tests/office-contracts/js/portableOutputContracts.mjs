@@ -236,13 +236,14 @@ export function readDocument(json) {
                     data.comparisonData = readMcp(data.payload);
                     data.scatterGeometry = readPlot(data.geometryPayload);
                     validateComparisonCorrespondence(data.comparisonData, data.scatterGeometry, data.available);
-                } else if (data.kind === 'prepared-xy') {
+                } else if (data.kind === 'prepared-xy' || data.kind === 'prepared-categorical') {
                     const document = readChartDocument([data.payload]);
                     const [chart] = document.charts;
+                    const kind = data.kind === 'prepared-xy' ? 'XY' : 'Categorical';
                     requireValue(document.id === id && document.charts.length === 1 && chart.id === id &&
-                        chart.artifactId === id && chart.referenceKey === reference.key && chart.kind === 'XY' &&
+                        chart.artifactId === id && chart.referenceKey === reference.key && chart.kind === kind &&
                         data.available === (chart.availability === 'Available') && data.diagnostic === chart.diagnostic &&
-                        data.geometryPayload === '' && raw.sources.length === 0, 'Invalid prepared XY chart envelope');
+                        data.geometryPayload === '' && raw.sources.length === 0, 'Invalid prepared ' + kind + ' chart envelope');
                     data.chart = chart;
                 } else if (data.kind === 'prepared-distribution') {
                     const chartDocument = readChartDocument([data.payload]);

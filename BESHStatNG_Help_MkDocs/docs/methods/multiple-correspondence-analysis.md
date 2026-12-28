@@ -1,6 +1,6 @@
 # Multiple Correspondence Analysis
 
-Use categorical or text columns in Excel for Windows. Select the first-row option when the range has headers, and retain the category spelling and case. The new workbook shows the design data, results, correspondence plot and column contributions for axes 1 and 2. The Office development pane does not offer this dialog.
+Use categorical columns in Excel for Windows or the Office development pane. Choose the first-row option according to the selected range. The report includes the design data, results, correspondence map and contributions for the eligible category axes.
 
 **Includes:** Multiple correspondence analysis (MCA) via indicator/Burt matrix, Contribution plots, Biplot.  
 **Purpose:** Extend correspondence analysis to **multiple categorical variables** (survey-style data) by mapping category levels into a low-dimensional space using the **chi-square** metric.
@@ -48,6 +48,33 @@ In the example:
 - **Employee**: Junior Employees / Junior Managers / Secretaries / Senior Employees / Senior Managers  
 - **Gender**: Female / Male
 
+### Worked examples
+
+Paste this two-variable example into a blank sheet with the headings at **A1**. In Office select **A1:B7** and **Required** headings. On Windows select both variables with **1st Row Contains Variable Names** checked. With headers omitted, select **A2:B7** and turn headings off. Both selections fit the same six observations. [Download the shared-level example](../assets/data/multivariate-controls/mca-shared-levels.csv)
+
+```csv
+A,B
+No,No
+No,No
+No,Yes
+Yes,No
+Yes,Yes
+Yes,Yes
+```
+
+The design has six rows and four category columns. Each row has two ones. In the order A:No, A:Yes, B:No, B:Yes, the Burt table is:
+
+| | A:No | A:Yes | B:No | B:Yes |
+|---|---:|---:|---:|---:|
+| A:No | 3 | 0 | 2 | 1 |
+| A:Yes | 0 | 3 | 1 | 2 |
+| B:No | 2 | 1 | 3 | 0 |
+| B:Yes | 1 | 2 | 0 | 3 |
+
+The two positive indicator inertias are 2/3 and 1/3, and the total is 1. The map shows four category points. The captions are approximately 66.67% and 33.33%. Expect both category contribution charts and the map. The six indicator rows and four category identities are distinct parts of the result.
+
+The three-variable example has nine observations, three levels per variable, and total indicator inertia 2. To retain the distinct levels **001** and **01**, set the **Code** column to Text during import. The other columns include accented city names and a singleton outcome. [Download the asymmetric example](../assets/data/multivariate-controls/mca-asymmetric.csv)
+
 ---
 
 ## Screenshots
@@ -80,18 +107,19 @@ In the example:
 
 ### Data range
 
-Select one or more **categorical** columns (text) containing the variables to include in the MCA.
+Select **categorical** columns containing the variables to include in the MCA. Each column represents one variable and each data row one observation.
 
 - If **1st Row Contains Variable Names** is checked, the first row of the selected range is used as variable names and excluded from the analysis.
 - Otherwise, generic names are used.
 
 !!! note "Category ordering"
-    BESHStatNG orders category levels **alphabetically within each variable** when building the design matrix and Burt table. This affects the *display order* (not the underlying solution).
+    Core trims values, groups by exact category text and orders the levels within each variable using the current culture. Case and accented text can distinguish levels. The original variable order determines the outer block order. The same text in two variables defines two separate levels, even if those variables have duplicate headings.
 
 ### Missing values
 
-Values are trimmed. Empty cells are treated as an empty-string category (`""`).  
-If you want an explicit missing category, recode missing values before running MCA (e.g., `"(Missing)"`).
+Office removes observations with a missing, whitespace-only or error cell after handling the selected heading row. Windows skips the selected heading row before applying its native complete-case read. Check the original rows in the result, particularly with whitespace-only text or errors. Core on its own trims strings and accepts empty strings as category levels. To analyze missingness as a level through the worksheet, enter a nonempty label such as `(Missing)` before the run.
+
+Office accepts text and numeric category values. Keep labels such as **001** in text cells to preserve their leading zeros. Numeric **1** and text **1** can share the level `1`. A level can occur once and keep its place in the design. A variable with a single level contributes a constant indicator column. At least one nonconstant category design is needed for a resolved direction in the map.
 
 ---
 
@@ -102,17 +130,27 @@ If you want an explicit missing category, recode missing values before running M
 3. (Optional) Check **1st Row Contains Variable Names**.
 4. Click **Calculate**.
 
+### Office development task pane
+
+Open **Multiple Correspondence Analysis** under **Multivariate Analysis**. Select **Categorical observations** or enter a worksheet-qualified A1 range. **Header mode** defaults to **Required**. Choose **None** to include the first selected observation in the fit. Run the analysis and check the source rows, levels and exclusions.
+
+The report shows the captured **Source workbook** name or **Unavailable**, alongside the worksheet and range. A retained report keeps the captured source details when republished. For new source data, run again.
+
+The Office Input and Output defaults are 100,000 positions each. Review any eligible prefix before running. Only a complete observation across all selected variables can contribute. Office accepts up to 500,000 source positions, 256 fitted category columns, 500,000 indicator positions and 65,536 Burt positions. A drawing can use up to 5,000 points under the Office drawing policy. These capacities are separate from the worksheet settings. Report cells and linked chart data share a single Output allowance. After increasing Output, write the retained result again for the longer report. Excel-DNA retains its existing acquisition policy with unlimited Input and Output by default. [Cell limits](../global-settings.md#cell-limits)
+
+V slovenskom paneli otvorte **Viacnásobná korešpondenčná analýza**. V prvom príklade vyberte **A1:B7** s hlavičkami. Výsledok má šesť pozorovaní a štyri kategórie. Vlastné hodnoty prvých dvoch osí sú 2/3 a 1/3.
+
 ---
 
 ## Output and interpretation
 
-BESHStatNG writes results to a **new workbook** with:
+BESHStatNG writes results to a **new workbook** in Windows. The Office pane previews and can publish the report to an existing or new worksheet.
 
 ### 1) Data sheet
 
 The original observation matrix is N by Q, its indicator/design matrix is N by K and the Burt matrix is K by K. Observation RowIds are not category labels. The Data sheet preserves two header rows: source variable names above the raw observations, variable block names above design-category labels, and observation/indicator values starting on row 3. The second header row beside the raw observations is blank.
 
-Core trims categorical values and orders levels within each variable using the current culture's string ordering. Repeated category text in different variables remains in distinct category blocks. Duplicate variable names can make source ownership of a category label ambiguous; portable metadata reports that ambiguity without recoding data or rejecting the Windows request. Individual coordinates and category coordinates retain distinct axes; the MCA correspondence plot displays categories. The existing Core result labels and table ordering remain unchanged.
+Core trims categorical values and orders levels within each variable using the current culture's string ordering. Repeated category text in different variables remains in distinct category blocks. Use source column and category identity to distinguish points when variable names repeat. The MCA correspondence map displays category coordinates. Observation rows of the design retain their own source identities.
 
 - The original categorical data (with Row ID).
 - The **Design Matrix** `Z` (indicator matrix), shown with:
@@ -131,7 +169,7 @@ The **Burt table** `B = Z' Z` is a `K x K` block matrix (`K` = total number of c
 - Diagonal blocks: category frequencies for each variable,
 - Off-diagonal blocks: cross-tabulations between pairs of variables.
 
-Use the Burt table to see which category pairs co-occur often.
+Use the Burt table to see which category pairs co-occur often. For every retained observation, its indicator row contributes one active entry to each variable block. Cross-products of those indicator columns give the aligned Burt table. The fit decomposes the indicator matrix. The reported inertias use that fit's proportions and masses.
 
 #### Eigenvalues (inertia)
 
@@ -150,7 +188,7 @@ For each **category level**, BESHStatNG reports:
 - **Mass**: marginal proportion (weight) of that category column
 - **Distance**: squared distance from the origin in factor space
 - **Inertia**: share of total inertia attributable to that category
-- **Quality**: how well the available axes represent the category (sum of cos² across the stored axes)
+- **Quality**: sum of cos² on the first two axes when present, for categories with defined distance
 
 Interpretation tips:
 
@@ -181,6 +219,8 @@ Categories with large absolute **Factor** values are far from the origin on that
 !!! note "Why only categories are plotted"
     In MCA, individual points (rows of `Z`) can be numerous and are often omitted to keep the plot readable.  
     BESHStatNG’s MCA plot displays the **category levels**; labels are shown as `Variable:Category`.
+
+Distances within the category map approximate chi-square distances between the category columns' profiles across the retained observations. Distances within a map of observation scores would describe the observation profiles. Distances between an observation score and a category coordinate do not have that interpretation. The amount of distance captured depends on the selected dimensions. Inspect cos² and contributions before interpreting separations.
 
 ---
 
@@ -312,6 +352,14 @@ fviz_contrib(res, choice = "var", axes = 2)
 
 Read the axis labels for the displayed dimensions. Use the contribution and coordinate tables in **MCA results** for the exact percentages and positions. The chart legend distinguishes row and column points where both are plotted. If a chart is missing or labels overlap, use the tables in the new report workbook. The coordinates and contribution percentages describe the data. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).
 
-Axis captions show each plotted axis's **individual percent inertia** from the owning Axis Inertia Contribution table, rather than cumulative percent or another axis's percentage. Only views supported by the stored dimensional and point-shape availability, finite coordinates/contributions and finite caption values are drawn. An unavailable view adds an explicit report warning while valid statistical tables and other available charts remain. Missing axes or undefined values are not replaced with zero.
+Axis captions show the **individual percent inertia** of each plotted axis. Both hosts use numerical rank to decide which directions can be interpreted. The following charts are eligible when their data and destination are available.
 
-A one-axis result may retain its finite first-axis contribution chart while the two-dimensional map and second-axis contribution are unavailable. Read the stored result and warning for each view; this availability handling does not change the MCA fit or imply statistical significance.
+| Resolved directions | Eligible MCA charts |
+|---:|---|
+| 0 | Design, Burt and result tables with an availability warning |
+| 1 | One category contribution chart for Axis 1 |
+| 2 or more | Two category contribution charts for axes 1 and 2, plus the map |
+
+For example, select one categorical column with the same nonempty value in each of six observations. Its indicator column consists of ones and the single Burt entry is 6. Total inertia is exactly zero and no direction is resolved. Axis percentages and normalized inertia shares are undefined at total inertia zero. A centered category has undefined quality, cos² and angle. Its contribution to a resolved axis is a defined numeric zero. A contribution to an unresolved direction is undefined. Windows writes undefined fields as literal `N/A` and Office displays `Unavailable`.
+
+Category names appear on the contribution chart's horizontal axis. The correspondence map keeps the variable-qualified marker names. The preview uses the same physical length for one unit on either axis. When creating the editable chart, the add-in measures and fits the inner plotting rectangle when the host permits custom plot-area sizing. The host can constrain this sizing. Check both scales in that case, and after resizing or editing the chart layout. Keep the linked X/Y and contribution ranges with the Excel charts when moving or removing them. Change the observations and rerun to update the fit.

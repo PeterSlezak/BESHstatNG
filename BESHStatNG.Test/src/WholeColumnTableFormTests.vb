@@ -474,6 +474,41 @@ Public Class WholeColumnTableFormTests
     End Sub
 
     <DataTestMethod><DataRow(False)><DataRow(True)>
+    Public Sub ActualCaOffsetAcquisitionRetainsEveryOwnerCountAndSourceRow(labelled As Boolean)
+        Const firstRow As Integer = 24
+        Const firstCountColumn As Integer = 7
+        Dim owner = CorrespondenceInputRouteTests.Counts(0)
+        Dim grid As New Grid
+        For row = 0 To owner.GetUpperBound(0)
+            If labelled Then grid.Put(row + firstRow, firstCountColumn - 1, "same")
+            For column = 0 To owner.GetUpperBound(1)
+                grid.Put(row + firstRow, column + firstCountColumn, CDbl(owner(row, column)))
+            Next
+        Next
+        If labelled Then
+            grid.Put(firstRow - 1, firstCountColumn - 1, "Rows")
+            For column = 0 To owner.GetUpperBound(1)
+                grid.Put(firstRow - 1, column + firstCountColumn, "duplicate")
+            Next
+        End If
+        Dim address = If(labelled, "F23:J28", "G24:J28")
+        Using form As New Ui0OneRefeditMulticol("Correspondence Analysis", HelpTopic.CorrespondenceAnalysis)
+            form.ckLabels.Checked = labelled
+            Configure(form, grid, address)
+            Dim message = "", data = form.getCAdata(message)
+            Assert.AreEqual("", message)
+            Dim intent As MultivariateContingencyInput = Nothing, counts(,) As Integer = Nothing
+            Dim model = WindowsMultivariateWorkflowAdapter.PrepareCa(data, labelled, intent, counts)
+            CollectionAssert.AreEqual(owner, counts)
+            CollectionAssert.AreEqual(Enumerable.Range(firstRow, owner.GetLength(0)).ToArray(), intent.SourceRowIds)
+            Assert.AreEqual(0.07475910588575571R, model.Eigenvalues(0), 0.000000000001R)
+            Assert.AreEqual(If(labelled, "duplicate", "Col 1"), model.ColumNames(0))
+            Assert.AreEqual(If(labelled, 5, 4), grid.Reads.Count)
+            Assert.IsTrue(grid.Reads.Contains(If(labelled, "G23:G28", "G24:G28")))
+        End Using
+    End Sub
+
+    <DataTestMethod><DataRow(False)><DataRow(True)>
     Public Sub ActualCaNoNumericInputKeepsExistingValidation(whole As Boolean)
         Dim grid As New Grid
         grid.Matrix(New Object(,) {{"bad", "counts"}, {"no", "numbers"}})

@@ -8,7 +8,8 @@ namespace BESHStat.OfficeAddin.Tests;
 public sealed class OfficeUsabilityRouteMatrixTests
 {
     public static IEnumerable<object[]> PublicIds => AnalysisCatalog.All
-        .Where(method => method.Id is not (AnalysisIds.Pca or AnalysisIds.Hotelling))
+        .Where(method => method.Id is not (AnalysisIds.Pca or AnalysisIds.Hotelling or AnalysisIds.CorrespondenceAnalysis
+            or AnalysisIds.MultipleCorrespondenceAnalysis))
         .Select(method => new object[] { method.Id });
 
     [TestMethod]
@@ -26,6 +27,8 @@ public sealed class OfficeUsabilityRouteMatrixTests
     [TestMethod]
     [DataRow(AnalysisIds.Pca, "multivariate.matrix.v1", typeof(SpreadsheetRangeData))]
     [DataRow(AnalysisIds.Hotelling, "multivariate.matrix-pair.v1", typeof(SpreadsheetRangeSetData))]
+    [DataRow(AnalysisIds.CorrespondenceAnalysis, "multivariate.contingency.v1", typeof(SpreadsheetRangeData))]
+    [DataRow(AnalysisIds.MultipleCorrespondenceAnalysis, "multivariate.categories.v1", typeof(SpreadsheetRangeData))]
     public async Task MatrixRouteKeepsItsSingleTypedHandlerAndRefusesUnverifiedInputAndOutput(
         string analysisId, string inputSchema, Type inputType)
     {

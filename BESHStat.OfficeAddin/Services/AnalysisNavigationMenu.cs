@@ -44,9 +44,12 @@ public sealed class AnalysisNavigationMenu
             && string.Equals(entry.DisplayName, descriptor.DisplayName, StringComparison.Ordinal)
             && editors.Supports(descriptor);
 
+        // The shipping Ribbon exposes the same CA command under both categories.
+        var ca = entries.FirstOrDefault(entry => entry.AnalysisId == AnalysisIds.CorrespondenceAnalysis);
         Groups = Array.AsReadOnly(entries.GroupBy(m => m.Category, StringComparer.Ordinal)
             .OrderBy(g => g.Key, StringComparer.Ordinal)
-            .Select(g => new AnalysisMethodGroup(g.Key, Array.AsReadOnly(g
+            .Select(g => new AnalysisMethodGroup(g.Key, Array.AsReadOnly(
+                (g.Key == "Multivariate Analysis" && ca is { Category: "Contingency Table Analysis" } ? g.Append(ca) : g)
                 .OrderBy(m => m.DisplayName, StringComparer.Ordinal).ThenBy(m => m.Key, StringComparer.Ordinal)
                 .Select(m => new AnalysisMethodChoice(m.Key, m.AnalysisId, m.DisplayName, Supported(m))).ToArray())))
             .ToArray());

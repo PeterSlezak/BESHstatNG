@@ -34,7 +34,7 @@ Public NotInheritable Class PcaReport
             {"Selection rule", fit.Extraction}, {"Requested count or cutoff", fit.ExtractionValue},
             {"Retained components", fit.RetainedCount}, {"Numerical rank", fit.NumericalRank},
             {"Complete observations", fit.ObservationCount}, {"Excluded observations", matrix.Source.RowCount - fit.ObservationCount},
-            {"Variables", fit.VariableCount}, {"Source workbook", matrix.Source.WorkbookName},
+            {"Variables", fit.VariableCount}, {"Source workbook", MultivariateSourcePresentation.WorkbookDisplayName(matrix.Source.WorkbookName)},
             {"Source worksheet", matrix.Source.WorksheetName}, {"Source range", matrix.Source.SourceAddress}}
         Dim artifacts As New List(Of OutputArtifact) From {
             Table(SummaryId, "Principal component analysis", summary), Components(fit),

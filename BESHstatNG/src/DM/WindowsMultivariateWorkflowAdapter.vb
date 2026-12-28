@@ -45,6 +45,22 @@ Public NotInheritable Class WindowsMultivariateWorkflowAdapter
         Return notice
     End Function
 
+    Friend Shared Sub ImportMca(operation As WindowsImportOperation, data As DataObj, hasHeader As Boolean)
+        operation.ImportInto(0, data, 20000, If(hasHeader, 1, 0))
+    End Sub
+
+    Friend Shared Function PrepareMca(data As DataObj, hasHeader As Boolean, selectedKeys As String(),
+                                       ByRef projection As MultivariateComponentProjection) As CA
+        Dim intent = Capture(MultivariateAnalysisKind.MCA, data, selectedKeys:=selectedKeys)
+        Dim model As New CA
+        model.DataMultiple(Global.BESHStatNG.Core.DataManagement.ArrayUtilities.Array2strArray(data.FinalData), intent.VariableNames,
+            System.Threading.CancellationToken.None, CorrespondenceApplicationService.MaximumDensePositions, CorrespondenceApplicationService.MaximumBurtPositions)
+        model.CalculatePortable(System.Threading.CancellationToken.None)
+        projection = MultivariateComponentProjectionPolicy.Mca(New MultivariateMcaTransformIntent(intent, hasHeader),
+            model, data.FinalData, usePositionalCategoryOwnership:=True)
+        Return model
+    End Function
+
     Friend Shared Sub PlanMcaDrawings(report As DeferredWorksheetWorkbook, projection As MultivariateComponentProjection,
                                       model As CA)
         For Each binding In projection.PlotData
@@ -193,7 +209,7 @@ Public NotInheritable Class WindowsMultivariateWorkflowAdapter
         counts = ConvertCaCounts(data, input)
         Dim model As New CA
         model.data(counts, input.RowLabels, If(labelled, data.varNames.Skip(1).ToArray(), Nothing))
-        model.Calculate()
+        model.CalculatePortable(System.Threading.CancellationToken.None)
         Return model
     End Function
     Private Shared Function ConvertCaCounts(data As DataObj, input As MultivariateContingencyInput) As Integer(,)
@@ -212,6 +228,7 @@ Public NotInheritable Class WindowsMultivariateWorkflowAdapter
         For Each binding In projection.PlotData
             Dim data = binding
             Dim warning = MultivariateChartPresentation.CorrespondencePlotDiagnostic(data.Request, model, data)
+            If warning <> String.Empty Then Continue For
             drawings.Add(NativeWorksheetDrawing.AtAnchor(data.Request.Kind.ToString(), 520, 325,
                 Sub(sheet, anchor, notice)
                     Dim book = DirectCast(sheet.Parent, Microsoft.Office.Interop.Excel.Workbook)
@@ -230,7 +247,7 @@ Public NotInheritable Class WindowsMultivariateWorkflowAdapter
                             End Function
                         RenderMcaRequest(data.Request, model, create, data)
                     End If
-                End Sub, unavailable:=If(warning = "", Nothing, warning)))
+                End Sub))
         Next
         Return drawings
     End Function

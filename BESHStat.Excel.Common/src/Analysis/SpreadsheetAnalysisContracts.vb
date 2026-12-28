@@ -74,6 +74,8 @@ Imports System.Collections.Generic
         NormalPlot = 60
         Pca = 61
         Hotelling = 62
+        CorrespondenceAnalysis = 63
+        MultipleCorrespondenceAnalysis = 64
     End Enum
 
     ''' <summary>

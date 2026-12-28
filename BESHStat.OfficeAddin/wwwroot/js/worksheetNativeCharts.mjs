@@ -5,15 +5,22 @@ const chartText = (value, length) => bounded(value, length) && !/^[=+@-]/.test(v
 const finiteAxis = (low, high) => Number.isFinite(low) && Number.isFinite(high) && low < high && Number.isFinite(high - low);
 const excelNumber = value => Number.isFinite(value) && (value === 0 || Math.abs(value) >= 2.2250738585072e-308);
 export const isPortableNative = plot => plot.renderer === "office.xy" || plot.renderer === "office.columns";
+export const isCorrespondenceMap = plot => plot.renderer === "office.xy" && ["ca-map", "mca-map"].includes(plot.artifactId);
+const correspondenceContribution = plot => plot.renderer === "office.columns" &&
+    /^(ca-(row|column)|mca-category)-contribution-[12]$/.test(plot.artifactId);
 const categoryDimension = plot => plot.scatter.columns ? "Categories" : "XValues";
 const valueDimension = plot => plot.scatter.columns ? "Values" : "YValues";
 const valueAxisFormat = "0.##;0.##;0";
 const chartType = plot => plot.scatter.columns?.type ?? "XYScatter";
 const plottedSeriesType = (plot, series) => plot.scatter.columns?.type ?? seriesType(series);
+const helperWidth = series => 2 + Number(Boolean(series.provenance)) + Number(Boolean(series.pointKeys));
+const validPointKeys = (keys, length) => Array.isArray(keys) && keys.length === length &&
+    keys.every(key => bounded(key, 256) && key.length > 0) && new Set(keys).size === length;
 
 function validColumns(scatter) {
-    const { labels, type, gapWidth, overlap, mirror } = scatter.columns;
+    const { labels, type, gapWidth, overlap, mirror, pointKeys } = scatter.columns;
     return Array.isArray(labels) && labels.length > 0 && labels.length <= 5000 && labels.every(label => bounded(label, 256) && label.length) &&
+        (pointKeys == null || validPointKeys(pointKeys, labels.length)) &&
         ["ColumnClustered", "ColumnStacked", "BarClustered"].includes(type) &&
         [0, 30, 50].includes(gapWidth) && [0, 100].includes(overlap) && typeof mirror === "boolean" &&
         (type !== "BarClustered" || mirror) && (type !== "ColumnStacked" || overlap === 100) &&
@@ -32,6 +39,7 @@ export function validNativeScatter(scatter) {
         scatter.series.every(series => series && chartText(series.name, 255) && /^#[0-9A-F]{6}$/i.test(series.color) &&
             typeof series.connect === "boolean" && typeof series.markers === "boolean" &&
             typeof series.dashed === "boolean" &&
+            (series.diamond == null || typeof series.diamond === "boolean" && (!series.diamond || !scatter.columns && series.markers && !series.plus)) &&
             (scatter.columns ? !series.markers && !series.connect && !series.dashed && !series.provenance &&
                 series.x?.length === scatter.columns.labels.length && series.x.every((x, i) => x === i + 1)
                 : series.markers || series.connect) &&
@@ -39,6 +47,8 @@ export function validNativeScatter(scatter) {
             Array.isArray(series.x) && Array.isArray(series.y) && series.x.length && series.x.length === series.y.length &&
             (series.provenance == null || Array.isArray(series.provenance) &&
                 series.provenance.length === series.x.length && series.provenance.every(value => bounded(value, 256))) &&
+            (series.pointKeys == null || !scatter.columns && !series.connect && series.markers && series.provenance &&
+                validPointKeys(series.pointKeys, series.x.length)) &&
             series.x.every(x => excelNumber(x) && x >= scatter.xMinimum && x <= scatter.xMaximum) &&
             series.y.every(y => excelNumber(y) && y >= scatter.yMinimum && y <= scatter.yMaximum));
 }
@@ -101,8 +111,8 @@ function regressionReferences(plan, plot, series) {
 export function nativeBacking(plot, row, column, plan) {
     const scatter = plot.scatter;
     if (scatter.columns) {
-        const { labels } = scatter.columns;
-        const cols = 1 + scatter.series.length;
+        const { labels, pointKeys } = scatter.columns;
+        const cols = 1 + scatter.series.length + Number(Boolean(pointKeys));
         const rows = labels.length + 2;
         const bounds = { startRow: row, endRow: row + rows - 1, startColumn: column, endColumn: column + cols - 1 };
         if (bounds.endRow > 1048576 || bounds.endColumn > 16384 || rows * cols > 10000 ||
@@ -110,6 +120,11 @@ export function nativeBacking(plot, row, column, plan) {
         const values = [[scatter.xTitle, ...scatter.series.map(series => series.name)],
             ...labels.map((label, index) => [label, ...scatter.series.map(series => series.y[index])]),
             [plot.description, ...scatter.series.map(() => "")]];
+        if (pointKeys) {
+            values[0].push("Point key");
+            pointKeys.forEach((key, index) => values[index + 1].push(key));
+            values.at(-1).push("");
+        }
         if (values.reduce((sum, line) => sum + line.reduce((n, value) =>
             n + (typeof value === "string" ? value.length : 0), 0), 0) > 60000) return null;
         const x = { startRow: row + 1, endRow: row + labels.length, startColumn: column, endColumn: column };
@@ -121,13 +136,14 @@ export function nativeBacking(plot, row, column, plan) {
     if (!unlinked.length) return { bounds: null, values: null, sources };
     const portable = plot.renderer === "office.xy";
     const rows = (portable ? 2 : 1) + Math.max(...unlinked.map(series => series.x.length));
-    const cols = unlinked.reduce((count, series) => count + (series.provenance ? 3 : 2), 0);
+    const cols = unlinked.reduce((count, series) => count + helperWidth(series), 0);
     const bounds = { startRow: row, endRow: row + rows - 1, startColumn: column, endColumn: column + cols - 1 };
     if (bounds.endRow > 1048576 || bounds.endColumn > 16384 || rows * cols > 10000) return null;
     const values = Array.from({ length: rows }, (_, r) => unlinked.flatMap(series => {
         const pair = r === 0 ? [`${series.name} — ${scatter.xTitle}`, `${series.name} — ${scatter.yTitle}`]
             : [series.x[r - 1] ?? "", series.y[r - 1] ?? ""];
         if (series.provenance) pair.push(r === 0 ? plot.provenanceTitle : series.provenance[r - 1] ?? "");
+        if (series.pointKeys) pair.push(r === 0 ? "Point key" : series.pointKeys[r - 1] ?? "");
         return pair;
     }));
     if (portable) {
@@ -143,8 +159,10 @@ export function nativeBacking(plot, row, column, plan) {
         const x = { startRow: row + 1, endRow: row + scatter.series[index].x.length,
             startColumn: unlinkedColumn, endColumn: unlinkedColumn };
         const y = { ...x, startColumn: unlinkedColumn + 1, endColumn: unlinkedColumn + 1 };
-        sources[index] = { x, y };
-        unlinkedColumn += scatter.series[index].provenance ? 3 : 2;
+        const series = scatter.series[index];
+        const label = series.pointKeys ? { ...x, startColumn: unlinkedColumn + 2, endColumn: unlinkedColumn + 2 } : null;
+        sources[index] = label ? { x, y, label } : { x, y };
+        unlinkedColumn += helperWidth(series);
     }
     return { bounds, values, sources };
 }
@@ -163,7 +181,8 @@ export function createWorksheetNativeChart(sheet, plot, backing, name, geometry,
     const backingRange = alreadyWritten ?? writeWorksheetChartBacking(sheet, backing, false);
     const { x, y } = backing.sources[0];
     const first = { ...x, startColumn: Math.min(x.startColumn, y.startColumn), endColumn: Math.max(x.endColumn, y.endColumn) };
-    const seed = plot.scatter.columns ? { ...backing.bounds, endRow: backing.bounds.endRow - 1 } : first;
+    const seed = plot.scatter.columns ? { ...backing.bounds, endRow: backing.bounds.endRow - 1,
+        endColumn: backing.sources.at(-1).y.endColumn } : first;
     const chart = sheet.charts.add(chartType(plot), sheet.getRange(worksheetArea(seed)), "Columns");
     record?.(chart);
     chart.name = name;
@@ -180,7 +199,7 @@ export function createWorksheetNativeChart(sheet, plot, backing, name, geometry,
 const seriesType = series => series.connect ? (series.markers ? "XYScatterLines" : "XYScatterLinesNoMarkers") : "XYScatter";
 const lineStyle = series => series.connect ? (series.dashed ? "Dash" : "Continuous") : "None";
 const markerStyle = (series, plot, index) => !series.markers ? "None" : series.plus ? "Plus"
-    : plot.renderer ? "Circle" : ["Circle", "Square", "Triangle"][index % 3];
+    : series.diamond ? "Diamond" : plot.renderer ? "Circle" : ["Circle", "Square", "Triangle"][index % 3];
 
 export function configureWorksheetNativeChart(sheet, artifact) {
     const { chart, plot, backing } = artifact;
@@ -202,6 +221,7 @@ export function configureWorksheetNativeChart(sheet, artifact) {
             native.gapWidth = scatter.columns.gapWidth;
             native.overlap = scatter.columns.overlap;
             native.format.fill.setSolidColor(series.color);
+            if (correspondenceContribution(plot)) native.hasDataLabels = false;
             return { native, spec: series, xRange: x, yRange: y };
         }
         native.markerStyle = markerStyle(series, plot, index);
@@ -262,6 +282,72 @@ export function configureWorksheetChartLegend(artifact) {
     return true;
 }
 
+export function configureWorksheetNativePointLabels(artifact, worksheetName) {
+    let configured = false;
+    for (const [index, entry] of artifact.series.entries()) {
+        const range = artifact.backing.sources[index].label;
+        if (!range) continue;
+        const { native } = entry;
+        if (typeof native.points?.getItemAt !== "function")
+            throw new TypeError("Linked chart point labels unavailable.");
+        const sheet = worksheetName.replaceAll("'", "''");
+        native.hasDataLabels = true;
+        entry.labels = entry.spec.provenance.map((_, point) => {
+            const row = range.startRow + point;
+            const bounds = { ...range, startRow: row, endRow: row };
+            const address = worksheetArea(bounds).split(":")[0].replace(/^([A-Z]+)([0-9]+)$/, (_, col, row) => "$" + col + "$" + row);
+            const label = native.points.getItemAt(point).dataLabel;
+            label.formula = `='${sheet}'!${address}`;
+            return { label, bounds };
+        });
+        configured = true;
+    }
+    return configured;
+}
+
+// Position and size are measured after the native titles, labels and legend have been bound.
+// Series ranges, including the origin guides, continue to use the original axis bounds.
+export async function fitWorksheetCorrespondencePlotArea(context, chart, scatter, checkSource) {
+    const area = chart.plotArea;
+    if (typeof area?.load !== "function") return "unavailable";
+    const properties = "insideLeft,insideTop,insideWidth,insideHeight";
+    const xSpan = scatter.xMaximum - scatter.xMinimum, ySpan = scatter.yMaximum - scatter.yMinimum;
+    const supported = error => ["ApiNotFound", "NotImplemented", "NotSupported", "InvalidArgument"].includes(error?.code);
+    try {
+        area.load(properties);
+        await context.sync();
+    } catch (error) {
+        if (supported(error)) return "unavailable";
+        throw error;
+    }
+    checkSource();
+
+    const { insideLeft: left, insideTop: top, insideWidth: width, insideHeight: height } = area;
+    if (![left, top, width, height].every(Number.isFinite) || width <= 0 || height <= 0) return "unavailable";
+    const units = Math.min(width / xSpan, height / ySpan);
+    const targetWidth = Math.min(width, units * xSpan), targetHeight = Math.min(height, units * ySpan);
+    if (Math.min(targetWidth, targetHeight) < 1) return "unavailable";
+    try {
+        area.position = "Custom";
+        area.insideWidth = targetWidth;
+        area.insideHeight = targetHeight;
+        area.insideLeft = left + (width - targetWidth) / 2;
+        area.insideTop = top + (height - targetHeight) / 2;
+        area.load(properties);
+        await context.sync();
+    } catch (error) {
+        if (supported(error)) return "unavailable";
+        throw error;
+    }
+    checkSource();
+    const readWidth = area.insideWidth, readHeight = area.insideHeight;
+    // Report the observed short-axis error in drawing points to tolerate host rounding.
+    const difference = xSpan <= ySpan
+        ? readWidth - readHeight * (xSpan / ySpan) : readHeight - readWidth * (ySpan / xSpan);
+    return Number.isFinite(difference) && readWidth > 0 && readHeight > 0 && Math.abs(difference) <= 1
+        ? "applied" : "clamped";
+}
+
 export function loadWorksheetNativeChart(artifact, geometryProperties) {
     const { chart, backingRange, series, axes, plot } = artifact;
     chart.load(`${geometryProperties},id,name,chartType`);
@@ -275,7 +361,9 @@ export function loadWorksheetNativeChart(artifact, geometryProperties) {
     }
     backingRange?.load("values");
     for (const entry of series) {
+        entry.labels?.forEach(({ label }) => label.load("formula"));
         entry.native.load(plot.scatter.columns ? "name,chartType,gapWidth,overlap" : "name,chartType");
+        if (correspondenceContribution(plot)) entry.native.load("hasDataLabels");
         if (typeof entry.native.getDimensionValues !== "function" ||
             typeof entry.native.getDimensionDataSourceString !== "function")
             throw new TypeError("Chart range readback unavailable.");
@@ -311,7 +399,7 @@ export function ownsWorksheetNativeState(artifact, state, worksheetName) {
     const { plot, axes, series } = artifact;
     // The series fill has no stable independent readback. Preserve an unverified column
     // drawing and its values if mutation is interrupted after chart creation.
-    if (plot.scatter.columns) return false;
+    if (plot.scatter.columns || series.some(entry => entry.labels)) return false;
     const [type, visibleOnly, blanks, title, displayTitle, showLegend, , , legends, axesState, seriesState] = state;
     const isTitled = plot.scatter.displayTitle ?? true;
     const near = (a, b) => Number.isFinite(a) && Math.abs(a - b) <= 1e-10 * Math.max(Math.abs(b), Number.MIN_VALUE);
@@ -361,13 +449,15 @@ export function verifyWorksheetNativeChart(artifact, sameNumber, worksheetName) 
                   (major == null || sameNumber(native.majorUnit, major)) &&
                   (grid == null || native.majorGridlines.visible === grid) &&
                   (!columns?.mirror || native.positionAt === 0 && native.numberFormat === valueAxisFormat))) &&
-        series.every(({ native, spec, x, y, xRange, yRange, xSource, ySource }) => native.name === spec.name &&
+        series.every(({ native, spec, x, y, xRange, yRange, xSource, ySource, labels }) => native.name === spec.name &&
             native.chartType === plottedSeriesType(plot, spec) &&
             (columns ? native.gapWidth === columns.gapWidth && native.overlap === columns.overlap &&
+                (!correspondenceContribution(plot) || native.hasDataLabels === false) &&
                 Array.isArray(x.value) && x.value.length === columns.labels.length &&
                 x.value.every((label, index) => label === columns.labels[index])
                 : compareData(x.value, spec.x)) && compareData(y.value, spec.y) &&
-            sameSource(xSource.value, xRange, worksheetName) && sameSource(ySource.value, yRange, worksheetName)) &&
+            sameSource(xSource.value, xRange, worksheetName) && sameSource(ySource.value, yRange, worksheetName) &&
+            (!labels || labels.every(({ label, bounds }) => sameSource(label.formula, bounds, worksheetName)))) &&
         (!backingRange || (Array.isArray(backingRange.values) && backingRange.values.length === backing.values.length &&
         backing.values.every((row, r) => Array.isArray(backingRange.values[r]) && backingRange.values[r].length === row.length &&
             row.every((cell, c) => typeof cell === "number" ? sameNumber(backingRange.values[r][c], cell) : backingRange.values[r][c] === cell))));

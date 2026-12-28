@@ -125,7 +125,9 @@ public sealed class OfficeStrings : IDisposable
             fallback.StartsWith(excelErrorPrefix, StringComparison.Ordinal) && fallback.EndsWith(").", StringComparison.Ordinal))
             return Format("SurvivalWorksheetError", fallback[excelErrorPrefix.Length..^2]);
         if (code.StartsWith("distribution.", StringComparison.Ordinal) || code.StartsWith("multivariate.", StringComparison.Ordinal) ||
-            code.StartsWith("pca.", StringComparison.Ordinal) || code.StartsWith("hotelling.", StringComparison.Ordinal))
+            code.StartsWith("pca.", StringComparison.Ordinal) || code.StartsWith("hotelling.", StringComparison.Ordinal) ||
+            code.StartsWith("ca.", StringComparison.Ordinal) || code.StartsWith("mca.", StringComparison.Ordinal) ||
+            code.StartsWith("correspondence.", StringComparison.Ordinal))
         {
             var message = this[code];
             return message == code ? fallback : message;
@@ -181,6 +183,8 @@ public sealed class OfficeStrings : IDisposable
         AnalysisIds.NormalPlot => this["DistributionNormalMenu"],
         AnalysisIds.Pca => this["PcaTitle"],
         AnalysisIds.Hotelling => this["HotellingTitle"],
+        AnalysisIds.CorrespondenceAnalysis => this["CaTitle"],
+        AnalysisIds.MultipleCorrespondenceAnalysis => this["McaTitle"],
         AnalysisIds.AalenJohansen => this["CompetingRiskAjTitle"],
         AnalysisIds.FineGray => this["CompetingRiskFgTitle"],
         AnalysisIds.Mmrm => this["MmrmTitle"],
@@ -223,7 +227,7 @@ public sealed class OfficeStrings : IDisposable
         "output.consent-stale" => "StaleConsent",
         "output.mutation-uncertain" => "Uncertain",
         "input.validation-failed" => "ValidationFailed",
-        "multivariate.hotelling.shape" or "multivariate.hotelling.alignment" => code,
+        "multivariate.hotelling.shape" or "multivariate.hotelling.alignment" or "multivariate.ca.input-truncated" => code,
         "input.paired-alignment" => "PairedAlignment",
         "input.paired-shape" => "PairedShape",
         "input.blocked-headers" => "BlockedHeaders",

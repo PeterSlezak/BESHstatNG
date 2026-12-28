@@ -48,8 +48,19 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim distribution = GroupedAnalysisSourceSuccessor.AppendDistributionEnums(competingRisk)
         Dim distributionCurves = GroupedAnalysisSourceSuccessor.AppendDistributionCurveEnums(distribution)
         Dim multivariate = GroupedAnalysisSourceSuccessor.AppendMultivariateEnums(distributionCurves)
+        Dim correspondence = GroupedAnalysisSourceSuccessor.AppendCorrespondenceEnums(multivariate)
         CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(),
-            GroupedAnalysisSourceLineage.ContractsPath)), multivariate)
+            GroupedAnalysisSourceLineage.ContractsPath)), correspondence)
+        Const correspondenceMembers As String = "        CorrespondenceAnalysis = 63" & vbLf &
+            "        MultipleCorrespondenceAnalysis = 64" & vbLf
+        Dim correspondenceText = Encoding.UTF8.GetString(correspondence)
+        Dim correspondenceInsertion = correspondenceText.IndexOf(correspondenceMembers, StringComparison.Ordinal)
+        Assert.IsTrue(correspondenceInsertion >= 0)
+        Assert.AreEqual(correspondenceInsertion, correspondenceText.LastIndexOf(correspondenceMembers, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(multivariate,
+            Encoding.UTF8.GetBytes(correspondenceText.Remove(correspondenceInsertion, correspondenceMembers.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendCorrespondenceEnums(distributionCurves))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendCorrespondenceEnums(correspondence))
         Const multivariateMembers = "        Pca = 61" & vbLf & "        Hotelling = 62" & vbLf
         Dim multivariateText = Encoding.UTF8.GetString(multivariate)
         Dim multivariateInsertion = multivariateText.IndexOf(multivariateMembers, StringComparison.Ordinal)
