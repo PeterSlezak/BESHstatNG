@@ -34,13 +34,12 @@ public sealed class MultivariateOfficeTests
         foreach (var method in selectable)
         {
             Assert.IsTrue(navigation.TryGet(method.AnalysisId, out var descriptor));
-            var inputOnly = method.AnalysisId == AnalysisIds.DiscriminantAnalysis;
-            Assert.AreEqual(inputOnly ? 0 : 1, AnalysisHandlerRegistry.All.Count(handler => handler.AnalysisId == method.AnalysisId));
-            if (inputOnly)
+            Assert.AreEqual(1, AnalysisHandlerRegistry.All.Count(handler => handler.AnalysisId == method.AnalysisId));
+            if (method.AnalysisId == AnalysisIds.DiscriminantAnalysis)
             {
-                Assert.AreEqual(AnalysisAvailability.InputReviewInCommon, descriptor!.Availability);
-                Assert.AreEqual(AnalysisOutputKinds.None, descriptor.OutputKinds);
-                Assert.IsNull(descriptor.LegacyKind);
+                Assert.AreEqual(AnalysisAvailability.ImplementedInCommon, descriptor!.Availability);
+                Assert.AreEqual(AnalysisOutputKinds.Tables | AnalysisOutputKinds.TypedDetail, descriptor.OutputKinds);
+                Assert.AreEqual(SpreadsheetAnalysisKind.DiscriminantAnalysis, descriptor.LegacyKind);
                 Assert.IsTrue(state.SelectGroup("Multivariate Analysis"));
                 Assert.IsTrue(state.Select(method.AnalysisId));
                 Assert.IsInstanceOfType<DiscriminantInputOptionDraft>(state.Editor!.Draft);
@@ -55,7 +54,7 @@ public sealed class MultivariateOfficeTests
         CollectionAssert.AreEqual(new[] { typeof(SpreadsheetRangeData) }, factor.InputTypes.ToArray());
         Assert.AreEqual(typeof(FactorInputAnalysisOptions), factor.OptionsType);
         Assert.IsTrue(factor.OutputKinds.HasFlag(AnalysisOutputKinds.ChartDocument));
-        Assert.AreEqual(AnalysisIds.DiscriminantAnalysis, AnalysisCatalog.InputReviews.Single().Id);
+        Assert.AreEqual(0, AnalysisCatalog.InputReviews.Count);
         Assert.IsTrue(state.Select(AnalysisIds.FactorAnalysis));
         Assert.IsInstanceOfType<FactorInputOptionDraft>(state.Editor!.Draft);
     }

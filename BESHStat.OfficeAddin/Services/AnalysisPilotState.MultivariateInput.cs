@@ -6,9 +6,9 @@ public sealed partial class AnalysisPilotState
 {
     private (string Workbook, string Sheet, int Row, int Column, int Rows, int Columns)? discriminantPriorSource;
     private bool reducedInputIsReview;
-    private int factorRequestedRows, factorRequestedColumns;
+    private int reviewedRequestedRows, reviewedRequestedColumns;
     public bool IsMultivariateInputReview => descriptor.Availability == AnalysisAvailability.InputReviewInCommon;
-    public bool HasMultivariateInputReview => IsFactor || IsMultivariateInputReview;
+    public bool HasMultivariateInputReview => IsFactor || IsDiscriminant || IsMultivariateInputReview;
     public bool CanValidateMultivariateInput => HasMultivariateInputReview && CanStartOperation &&
         !RequiresInputConsent && Supported && HasInputDraft;
     public FactorInputValidation? FactorInputSummary { get; private set; }
@@ -43,19 +43,16 @@ public sealed partial class AnalysisPilotState
         var snapshot = acquired.Value!;
         if (acquired.InputExtract is { WasTruncated: true } prefix)
         {
-            // A factor fit can only receive complete physical rows, including on the fallback read.
-            if (IsFactor && (prefix.CompleteRows != snapshot.RowCount || snapshot.ColumnCount != prefix.RequestedColumns))
+            // Both fits require complete physical rows, including on the fallback read.
+            if (prefix.CompleteRows != snapshot.RowCount || snapshot.ColumnCount != prefix.RequestedColumns)
             {
                 Code = "input.validation-failed";
                 return;
             }
             if (shape is null) InputTruncationNotice = InputLimitMessage(snapshot.ToReference(), prefix);
         }
-        if (IsFactor)
-        {
-            factorRequestedRows = acquired.InputExtract?.RequestedRows ?? shape?.RowCount ?? snapshot.RowCount;
-            factorRequestedColumns = acquired.InputExtract?.RequestedColumns ?? shape?.ColumnCount ?? snapshot.ColumnCount;
-        }
+        reviewedRequestedRows = acquired.InputExtract?.RequestedRows ?? shape?.RowCount ?? snapshot.RowCount;
+        reviewedRequestedColumns = acquired.InputExtract?.RequestedColumns ?? shape?.ColumnCount ?? snapshot.ColumnCount;
         var pin = host is IWorksheetPrefixSourceHost prefixHost && capture?.Handle is { Length: > 0 } handle
             ? await prefixHost.PinWorksheetPrefixesAsync([new PhysicalSource(snapshot, handle)], token)
             : host is IRangeCaptureHost singleHost && capture?.Handle is { Length: > 0 } singleHandle
@@ -70,7 +67,7 @@ public sealed partial class AnalysisPilotState
         if (draft is DiscriminantInputOptionDraft discriminant)
         {
             var physical = (snapshot.WorkbookId, snapshot.WorksheetId, snapshot.StartRow, snapshot.StartColumn,
-                shape?.RowCount ?? snapshot.RowCount, snapshot.ColumnCount);
+                reviewedRequestedRows, reviewedRequestedColumns);
             if (discriminantPriorSource is { } previous && previous != physical) discriminant.InvalidateInput();
             discriminantPriorSource = physical;
         }
@@ -83,11 +80,11 @@ public sealed partial class AnalysisPilotState
         if (capture is not null) InputReference.RememberSelection(capture);
         else if (InputTruncationNotice is null) InputReference.FromSnapshot(snapshot);
 
-        if (reviewOnly && InputTruncationNotice is not null)
+        if ((reviewOnly || IsDiscriminant) && InputTruncationNotice is not null)
         {
             if (!await CheckPreparedSourceAsync(token, version)) return;
             pendingInputConsent = snapshot;
-            reducedInputIsReview = true;
+            reducedInputIsReview = reviewOnly;
             Code = "input.truncation-confirmation-required";
             SetStage(ExecutionStage.Confirmation);
             return;
@@ -104,6 +101,8 @@ public sealed partial class AnalysisPilotState
         var prefix = new WorksheetCellPrefix(shape.RowCount, shape.ColumnCount, reservation.Remaining);
         var complete = new WorksheetCellPrefix(shape.RowCount, shape.ColumnCount, (long)prefix.CompleteRows * shape.ColumnCount);
         if (complete.CompleteRows == 0) return new("input.validation-failed") { InputExtract = complete };
+        if (IsDiscriminant && (long)complete.CompleteRows * shape.ColumnCount > DiscriminantApplicationService.MaximumAdmittedPositions)
+            return new("discriminant.capacity-input");
         reservation.AdmitRectangle("active-document", shape.WorksheetId, complete.CompleteRows,
             Enumerable.Range(shape.StartColumn, shape.ColumnCount).ToArray(),
             Enumerable.Repeat(shape.StartRow, shape.ColumnCount).ToArray());

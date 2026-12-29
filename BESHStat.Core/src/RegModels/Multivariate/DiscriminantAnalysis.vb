@@ -4,8 +4,10 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
+Imports System.Threading
 Imports BESHStatNG.Core.AppInfrastructure
 Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.Matrix
 
 Namespace Multivariate
 
@@ -23,6 +25,31 @@ Namespace Multivariate
         ''' </summary>
         Quadratic = 1
     End Enum
+
+    Friend NotInheritable Class DiscriminantTrainingSplitException
+        Inherits ArgumentException
+
+        Friend Sub New(message As String, mode As DiscriminantValidationMode, split As Integer, classOrdinal As Integer, seed As Integer?)
+            MyBase.New(message)
+            ValidationMode = mode
+            SplitOrdinal = split
+            Me.ClassOrdinal = classOrdinal
+            EffectiveSeed = seed
+        End Sub
+
+        Friend ReadOnly Property ValidationMode As DiscriminantValidationMode
+        Friend ReadOnly Property SplitOrdinal As Integer
+        Friend ReadOnly Property ClassOrdinal As Integer
+        Friend ReadOnly Property EffectiveSeed As Integer?
+    End Class
+
+    Friend NotInheritable Class DiscriminantNumericalException
+        Inherits ArithmeticException
+
+        Friend Sub New(message As String)
+            MyBase.New(message)
+        End Sub
+    End Class
 
     ''' <summary>
     ''' Specifies how prior group probabilities are determined.
@@ -176,6 +203,12 @@ Namespace Multivariate
 
         Public Function ToCasewiseTable(classLabels() As String,
                                         Optional maxRows As Integer = -1) As Object(,)
+            Return ToCasewiseTablePortable(classLabels, CancellationToken.None, maxRows)
+        End Function
+
+        Friend Function ToCasewiseTablePortable(classLabels() As String, cancellation As CancellationToken,
+                                                Optional maxRows As Integer = -1) As Object(,)
+            cancellation.ThrowIfCancellationRequested()
             If PredictedGroupLabels Is Nothing Then Return Nothing
 
             Dim n As Integer = PredictedGroupLabels.Length
@@ -196,6 +229,7 @@ Namespace Multivariate
             Next
 
             For i As Integer = 0 To n - 1
+                cancellation.ThrowIfCancellationRequested()
                 out(i + 1, 0) = If(RowIndices Is Nothing, i + 1, RowIndices(i))
                 out(i + 1, 1) = If(RowLabels Is Nothing, String.Empty, RowLabels(i))
                 out(i + 1, 2) = If(ActualGroupLabels Is Nothing, String.Empty, ActualGroupLabels(i))
@@ -240,8 +274,8 @@ Namespace Multivariate
         Private pGroupLabels() As String
         Private pOverallMeanWorking() As Double
         Private pPooledCovarianceWorking(,) As Double
-        Private pPooledInverseWorking(,) As Double
-        Private pPooledLogDeterminant As Double
+        Private pPooledCholesky(,) As Double
+        Private pGroupCholesky As List(Of Double(,))
         Private pPooledRegularization As Double
         Private pLinearCoefficientsWorking(,) As Double
         Private pLinearConstantsWorking() As Double
@@ -256,7 +290,8 @@ Namespace Multivariate
         Private pCanonicalGroupCentroids(,) As Double
         Private pTrainingClassification As DiscriminantPredictionResult
         Private pValidationClassification As DiscriminantPredictionResult
-        Private pRandomSeedUsed As Integer = Integer.MinValue
+        Private pRandomSeedUsed As Integer?
+        Private pValidationMaximumRidge As Double?
         Friend Property UseClassOrdinalsInDiagnostics As Boolean
 
         Private Function DiagnosticGroup(label As String) As String
@@ -351,20 +386,80 @@ Namespace Multivariate
             End Get
         End Property
 
+        Friend ReadOnly Property CanonicalScores As Double(,)
+            Get
+                Return pCanonicalScores
+            End Get
+        End Property
+
+        Friend ReadOnly Property EffectiveValidationSeed As Integer?
+            Get
+                Return pRandomSeedUsed
+            End Get
+        End Property
+
+        Friend ReadOnly Property PooledRegularizationUsed As Double?
+            Get
+                Return If(pPooledCovarianceWorking Is Nothing, Nothing, CType(pPooledRegularization, Double?))
+            End Get
+        End Property
+
+        Friend ReadOnly Property ValidationMaximumRegularizationUsed As Double?
+            Get
+                Return pValidationMaximumRidge
+            End Get
+        End Property
+
         Public Sub Fit()
-            ValidateInputs()
-            pPrepared = PrepareData(pRawData, pRawGroupLabels, pRowLabels, pVarNames, pStandardization, pMissingPolicy)
-            FitFromPreparedData(pPrepared)
-            pTrainingClassification = PredictInternal(pPrepared.ActiveOriginalData,
-                                                      pPrepared.ActiveRowLabels,
-                                                      pPrepared.ActiveOriginalIndices,
-                                                      pPrepared.ActiveGroupLabels,
-                                                      DiscriminantValidationMode.None,
-                                                      Nothing)
+            FitPortable(CancellationToken.None)
+        End Sub
+
+        Friend Sub FitPortable(cancellation As CancellationToken)
+            FitCore(cancellation, buildTrainingResults:=True)
+        End Sub
+
+        Private Sub FitCore(cancellation As CancellationToken, buildTrainingResults As Boolean)
+            ClearFittedResults()
+            Try
+                cancellation.ThrowIfCancellationRequested()
+                ValidateInputs()
+                pPrepared = PrepareData(pRawData, pRawGroupLabels, pRowLabels, pVarNames, pStandardization, pMissingPolicy, cancellation)
+                FitFromPreparedData(pPrepared, buildTrainingResults, cancellation)
+                If buildTrainingResults Then
+                    pTrainingClassification = PredictInternal(pPrepared.ActiveOriginalData, pPrepared.ActiveRowLabels,
+                                                              pPrepared.ActiveOriginalIndices, pPrepared.ActiveGroupLabels,
+                                                              DiscriminantValidationMode.None, Nothing, cancellation)
+                    pValidationClassification = RunValidation(cancellation)
+                End If
+                cancellation.ThrowIfCancellationRequested()
+            Catch
+                ClearFittedResults()
+                Throw
+            End Try
+        End Sub
+
+        Private Sub ClearFittedResults()
+            pPrepared = Nothing
+            pGroupStats = Nothing
+            pGroupLabels = Nothing
+            pPooledCovarianceWorking = Nothing
+            pPooledCholesky = Nothing
+            pGroupCholesky = Nothing
+            pLinearCoefficientsWorking = Nothing
+            pLinearConstantsWorking = Nothing
+            pLinearCoefficientsOriginal = Nothing
+            pLinearConstantsOriginal = Nothing
+            pCanonicalEigenvalues = Nothing
+            pCanonicalCorrelations = Nothing
+            pCanonicalProportions = Nothing
+            pCanonicalWilksLambda = Nothing
+            pCanonicalCoefficients = Nothing
+            pCanonicalScores = Nothing
+            pCanonicalGroupCentroids = Nothing
+            pTrainingClassification = Nothing
             pValidationClassification = Nothing
-            If pValidationMode <> DiscriminantValidationMode.None Then
-                pValidationClassification = RunValidation()
-            End If
+            pRandomSeedUsed = Nothing
+            pValidationMaximumRidge = Nothing
         End Sub
 
         Public Function Predict(newData(,) As Double,
@@ -401,6 +496,11 @@ Namespace Multivariate
         End Function
 
         Public Function wrapResults() As List(Of ResultTable)
+            Return WrapResultsPortable(CancellationToken.None)
+        End Function
+
+        Friend Function WrapResultsPortable(cancellation As CancellationToken) As List(Of ResultTable)
+            cancellation.ThrowIfCancellationRequested()
             If pPrepared Is Nothing OrElse pGroupStats Is Nothing Then
                 CoreServices.Errors.LogAndThrow(New InvalidOperationException("Model Is Not fitted."))
             End If
@@ -435,7 +535,7 @@ Namespace Multivariate
                 out.Add(t)
 
                 t = ClusterAnalysisHelpers.BuildResultTableFromObjectMatrix("Linear Classification Functions (Original Input Scale)", BuildLinearFunctionTable())
-                t.AddFootnote("For each group g, classify to the largest value of Constant[g] + sum_j Coef[j,g] * x_j.")
+                t.AddFootnote("Expanded scores use Constant[g] + sum_j Coef[j,g] * x_j. Use model predictions for decisions when expanded scores round together.")
                 out.Add(t)
 
                 If pCanonicalEigenvalues IsNot Nothing AndAlso pCanonicalEigenvalues.Length > 0 Then
@@ -450,6 +550,7 @@ Namespace Multivariate
                 End If
             Else
                 For Each gs In pGroupStats
+                    cancellation.ThrowIfCancellationRequested()
                     t = ClusterAnalysisHelpers.BuildResultTableFromObjectMatrix($"Within-Group Covariance Matrix [{gs.GroupLabel}] (Working Scale)", BuildCovarianceTable(gs.CovarianceWorking))
                     out.Add(t)
                 Next
@@ -458,7 +559,7 @@ Namespace Multivariate
             t = ClusterAnalysisHelpers.BuildResultTableFromObjectMatrix("Training Classification Matrix (Resubstitution)", pTrainingClassification.Confusion.ToObjectTable())
             out.Add(t)
 
-            t = ClusterAnalysisHelpers.BuildResultTableFromObjectMatrix("Training Casewise Classification", pTrainingClassification.ToCasewiseTable(pGroupLabels))
+            t = ClusterAnalysisHelpers.BuildResultTableFromObjectMatrix("Training Casewise Classification", pTrainingClassification.ToCasewiseTablePortable(pGroupLabels, cancellation))
             out.Add(t)
 
             If pValidationClassification IsNot Nothing Then
@@ -475,16 +576,17 @@ Namespace Multivariate
                 t = ClusterAnalysisHelpers.BuildResultTableFromObjectMatrix(validationTitle, pValidationClassification.Confusion.ToObjectTable())
                 out.Add(t)
 
-                t = ClusterAnalysisHelpers.BuildResultTableFromObjectMatrix("Validation Casewise Classification", pValidationClassification.ToCasewiseTable(pGroupLabels))
+                t = ClusterAnalysisHelpers.BuildResultTableFromObjectMatrix("Validation Casewise Classification", pValidationClassification.ToCasewiseTablePortable(pGroupLabels, cancellation))
                 out.Add(t)
             End If
 
-            Dim removedTable = BuildRemovedRowsTable()
+            Dim removedTable = BuildRemovedRowsTable(cancellation)
             If removedTable IsNot Nothing Then
                 t = ClusterAnalysisHelpers.BuildResultTableFromObjectMatrix("Rows Removed by Missing-Value Policy", removedTable)
                 out.Add(t)
             End If
 
+            cancellation.ThrowIfCancellationRequested()
             Return out
         End Function
 
@@ -496,9 +598,10 @@ Namespace Multivariate
             If pRawGroupLabels.Length <> n Then
                 CoreServices.Errors.LogAndThrow(New ArgumentException("The grouping variable length must match the number of data rows."))
             End If
+            RequireFinite(pCovarianceRegularization)
         End Sub
 
-        Private Sub FitFromPreparedData(prepared As DiscriminantPreparedData)
+        Private Sub FitFromPreparedData(prepared As DiscriminantPreparedData, buildTrainingResults As Boolean, cancellation As CancellationToken)
             Dim working As Double(,) = prepared.WorkingData
             Dim original As Double(,) = prepared.ActiveOriginalData
             Dim n As Integer = working.GetUpperBound(0) + 1
@@ -506,12 +609,16 @@ Namespace Multivariate
 
             Dim groupIndexByLabel As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
             Dim labels As New List(Of String)
+            Dim groupRows As New List(Of List(Of Integer))
             For i As Integer = 0 To prepared.ActiveGroupLabels.Length - 1
+                cancellation.ThrowIfCancellationRequested()
                 Dim lbl As String = prepared.ActiveGroupLabels(i)
                 If Not groupIndexByLabel.ContainsKey(lbl) Then
                     groupIndexByLabel(lbl) = labels.Count
                     labels.Add(lbl)
+                    groupRows.Add(New List(Of Integer))
                 End If
+                groupRows(groupIndexByLabel(lbl)).Add(i)
             Next
 
             pGroupLabels = labels.ToArray()
@@ -520,13 +627,14 @@ Namespace Multivariate
             If n <= g Then CoreServices.Errors.LogAndThrow(New ArgumentException("The number of complete observations must exceed the number of groups."))
 
             pGroupStats = New List(Of DiscriminantGroupStatistics)
-            pOverallMeanWorking = ColumnMeans(working)
+            If pMethod = DiscriminantAnalysisMethod.Quadratic Then pGroupCholesky = New List(Of Double(,))
+            If buildTrainingResults AndAlso pMethod = DiscriminantAnalysisMethod.Linear Then
+                pOverallMeanWorking = ColumnMeans(working, cancellation)
+            End If
 
             Dim counts(g - 1) As Integer
-            For Each lbl In prepared.ActiveGroupLabels
-                counts(groupIndexByLabel(lbl)) += 1
-            Next
             For i As Integer = 0 To g - 1
+                counts(i) = groupRows(i).Count
                 If counts(i) < 2 Then
                     CoreServices.Errors.LogAndThrow(New ArgumentException($"Group {DiagnosticGroup(pGroupLabels(i))} must contain at least two complete observations."))
                 End If
@@ -537,24 +645,30 @@ Namespace Multivariate
             Dim pooledDf As Double = 0.0
 
             For groupIdx As Integer = 0 To g - 1
-                Dim rowIds As List(Of Integer) = RowsForGroup(prepared.ActiveGroupLabels, pGroupLabels(groupIdx))
-                Dim groupWorking = ExtractRows(working, rowIds.ToArray())
-                Dim groupOriginal = ExtractRows(original, rowIds.ToArray())
-                Dim cov As Double(,) = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.SampleCovariance(groupWorking)
-                Dim meanWorking() As Double = ColumnMeans(groupWorking)
-                Dim meanOriginal() As Double = ColumnMeans(groupOriginal)
-                Dim regularized = RegularizeSymmetricMatrix(cov, pCovarianceRegularization)
+                cancellation.ThrowIfCancellationRequested()
+                Dim rowIds = groupRows(groupIdx).ToArray()
+                Dim groupWorking = ExtractRows(working, rowIds, cancellation)
+                Dim cov As Double(,) = MatrixStatisticsCore.SampleCovariance(groupWorking)
+                RequireFinite(cov)
+                Dim meanWorking() As Double = ColumnMeans(groupWorking, cancellation)
 
                 Dim gs As New DiscriminantGroupStatistics
                 gs.GroupLabel = pGroupLabels(groupIdx)
                 gs.Count = counts(groupIdx)
                 gs.PriorProbability = priors(groupIdx)
-                gs.MeanOriginal = meanOriginal
                 gs.MeanWorking = meanWorking
-                gs.CovarianceWorking = regularized.Matrix
-                gs.InverseCovarianceWorking = regularized.Inverse
-                gs.LogDeterminantWorking = regularized.LogDeterminant
-                gs.RegularizationUsed = regularized.RidgeUsed
+                If buildTrainingResults Then gs.MeanOriginal = ColumnMeans(ExtractRows(original, rowIds, cancellation), cancellation)
+                If buildTrainingResults OrElse pMethod = DiscriminantAnalysisMethod.Quadratic Then
+                    Dim regularized = RegularizeSymmetricMatrix(cov, pCovarianceRegularization, cancellation)
+                    gs.CovarianceWorking = regularized.Matrix
+                    If buildTrainingResults Then
+                        gs.InverseCovarianceWorking = MatrixFactorizationCore.CholeskyInverse(regularized.Lower)
+                        RequireFinite(gs.InverseCovarianceWorking)
+                    End If
+                    gs.LogDeterminantWorking = regularized.LogDeterminant
+                    gs.RegularizationUsed = regularized.RidgeUsed
+                    If pMethod = DiscriminantAnalysisMethod.Quadratic Then pGroupCholesky.Add(regularized.Lower)
+                End If
                 pGroupStats.Add(gs)
 
                 If pMethod = DiscriminantAnalysisMethod.Linear Then
@@ -566,93 +680,77 @@ Namespace Multivariate
             If pMethod = DiscriminantAnalysisMethod.Linear Then
                 If pooledDf <= 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("The pooled within-group degrees of freedom must be positive for linear discriminant analysis."))
                 pPooledCovarianceWorking = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(pooledNumerator, 1.0 / pooledDf)
-                Dim pooledPrepared = RegularizeSymmetricMatrix(pPooledCovarianceWorking, pCovarianceRegularization)
+                Dim pooledPrepared = RegularizeSymmetricMatrix(pPooledCovarianceWorking, pCovarianceRegularization, cancellation)
                 pPooledCovarianceWorking = pooledPrepared.Matrix
-                pPooledInverseWorking = pooledPrepared.Inverse
-                pPooledLogDeterminant = pooledPrepared.LogDeterminant
+                pPooledCholesky = pooledPrepared.Lower
                 pPooledRegularization = pooledPrepared.RidgeUsed
-                ComputeLinearFunctions(prepared)
-                ComputeCanonicalFunctions(prepared)
-            Else
-                pPooledCovarianceWorking = Nothing
-                pPooledInverseWorking = Nothing
-                pCanonicalEigenvalues = Nothing
-                pCanonicalCorrelations = Nothing
-                pCanonicalProportions = Nothing
-                pCanonicalWilksLambda = Nothing
-                pCanonicalCoefficients = Nothing
-                pCanonicalScores = Nothing
-                pCanonicalGroupCentroids = Nothing
-                pLinearCoefficientsWorking = Nothing
-                pLinearConstantsWorking = Nothing
-                pLinearCoefficientsOriginal = Nothing
-                pLinearConstantsOriginal = Nothing
+                ComputeLinearFunctions(prepared, buildTrainingResults, cancellation)
+                If buildTrainingResults Then ComputeCanonicalFunctions(prepared, pooledPrepared.Spectrum, pooledDf, groupRows, cancellation)
             End If
         End Sub
 
-        Private Sub ComputeLinearFunctions(prepared As DiscriminantPreparedData)
+        Private Sub ComputeLinearFunctions(prepared As DiscriminantPreparedData, buildOriginalFunctions As Boolean,
+                                           cancellation As CancellationToken)
             Dim p As Integer = prepared.WorkingData.GetUpperBound(1) + 1
             Dim g As Integer = pGroupStats.Count
             ReDim pLinearCoefficientsWorking(p - 1, g - 1)
             ReDim pLinearConstantsWorking(g - 1)
-            ReDim pLinearCoefficientsOriginal(p - 1, g - 1)
-            ReDim pLinearConstantsOriginal(g - 1)
+            If buildOriginalFunctions Then
+                ReDim pLinearCoefficientsOriginal(p - 1, g - 1)
+                ReDim pLinearConstantsOriginal(g - 1)
+            End If
 
             For groupIdx As Integer = 0 To g - 1
+                cancellation.ThrowIfCancellationRequested()
                 Dim mu() As Double = pGroupStats(groupIdx).MeanWorking
-                Dim coeffWorking() As Double = MatVec(pPooledInverseWorking, mu)
-                For j As Integer = 0 To p - 1
-                    pLinearCoefficientsWorking(j, groupIdx) = coeffWorking(j)
-                    Dim scale As Double = prepared.ColumnScales(j)
-                    If scale = 0 Then scale = 1.0
-                    pLinearCoefficientsOriginal(j, groupIdx) = coeffWorking(j) / scale
-                Next
-                Dim constantWorking As Double = -0.5 * Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.DotProduct(mu, coeffWorking) + Math.Log(Math.Max(pGroupStats(groupIdx).PriorProbability, 1.0E-300))
+                Dim coeffWorking() As Double = MatrixFactorizationCore.CholeskySolve(pPooledCholesky, mu)
+                Dim constantWorking As Double = -0.5 * MatrixArithmeticCore.DotProduct(mu, coeffWorking) + Math.Log(pGroupStats(groupIdx).PriorProbability)
+                RequireFinite(constantWorking)
                 pLinearConstantsWorking(groupIdx) = constantWorking
 
-                Dim adjust As Double = 0.0
+                Dim adjustment As Double = 0.0
                 For j As Integer = 0 To p - 1
-                    Dim scale As Double = prepared.ColumnScales(j)
-                    If scale = 0 Then scale = 1.0
-                    adjust += coeffWorking(j) * prepared.ColumnLocations(j) / scale
+                    RequireFinite(coeffWorking(j))
+                    pLinearCoefficientsWorking(j, groupIdx) = coeffWorking(j)
+                    If buildOriginalFunctions Then
+                        Dim originalCoefficient = coeffWorking(j) / prepared.ColumnScales(j)
+                        RequireFinite(originalCoefficient)
+                        pLinearCoefficientsOriginal(j, groupIdx) = originalCoefficient
+                        adjustment += originalCoefficient * prepared.ColumnLocations(j)
+                    End If
                 Next
-                pLinearConstantsOriginal(groupIdx) = constantWorking - adjust
+                If buildOriginalFunctions Then
+                    pLinearConstantsOriginal(groupIdx) = constantWorking - adjustment
+                    RequireFinite(pLinearConstantsOriginal(groupIdx))
+                End If
             Next
         End Sub
 
-        Private Sub ComputeCanonicalFunctions(prepared As DiscriminantPreparedData)
+        Private Sub ComputeCanonicalFunctions(prepared As DiscriminantPreparedData, pooledSpectrum As Tuple(Of Double(), Double(,)),
+                                              withinDegreesOfFreedom As Double, groupRows As List(Of List(Of Integer)),
+                                              cancellation As CancellationToken)
             Dim p As Integer = prepared.WorkingData.GetUpperBound(1) + 1
             Dim g As Integer = pGroupStats.Count
             Dim n As Integer = prepared.WorkingData.GetUpperBound(0) + 1
             Dim nRoots As Integer = Math.Min(p, g - 1)
-            If nRoots <= 0 Then
-                pCanonicalEigenvalues = Nothing
-                pCanonicalCorrelations = Nothing
-                pCanonicalProportions = Nothing
-                pCanonicalWilksLambda = Nothing
-                pCanonicalCoefficients = Nothing
-                pCanonicalScores = Nothing
-                pCanonicalGroupCentroids = Nothing
-                Return
-            End If
-
             Dim between(p - 1, p - 1) As Double
+            ' Match H/(n-G) to the fitted pooled covariance. Its qualified
+            ' spectrum includes any effective ridge, so the within scatter is
+            ' E + (n-G) * effective ridge * I for a regularized fit.
             For Each gs In pGroupStats
+                cancellation.ThrowIfCancellationRequested()
                 Dim delta() As Double = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(gs.MeanWorking, pOverallMeanWorking)
                 Dim outer = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.OuterProduct(delta, delta)
-                AddScaledMatrixInPlace(between, outer, gs.Count / Math.Max(n - 1.0, 1.0))
+                AddScaledMatrixInPlace(between, outer, gs.Count / withinDegreesOfFreedom)
             Next
 
-            Dim eigW = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.EigenJk(pPooledCovarianceWorking)
-            Dim sortedW = MultivariateShared.SortEigenpairsDescending(eigW.Eigenvalues, eigW.Eigenvectors)
             Dim invSqrtW(p - 1, p - 1) As Double
-            Dim tol As Double = 0.000000000001
             For k As Integer = 0 To p - 1
-                Dim ev As Double = sortedW.Item1(k)
-                Dim w As Double = If(ev > tol, 1.0 / Math.Sqrt(ev), 0.0)
+                cancellation.ThrowIfCancellationRequested()
+                Dim w As Double = 1.0 / Math.Sqrt(pooledSpectrum.Item1(k))
                 For i As Integer = 0 To p - 1
                     For j As Integer = 0 To p - 1
-                        invSqrtW(i, j) += sortedW.Item2(i, k) * w * sortedW.Item2(j, k)
+                        invSqrtW(i, j) += pooledSpectrum.Item2(i, k) * w * pooledSpectrum.Item2(j, k)
                     Next
                 Next
             Next
@@ -661,25 +759,19 @@ Namespace Multivariate
             Dim a = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(tmp, invSqrtW)
             a = Symmetrize(a)
 
-            Dim eigA = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.EigenJk(a)
-            Dim sortedA = MultivariateShared.SortEigenpairsDescending(eigA.Eigenvalues, eigA.Eigenvectors)
+            Dim resolution As Double
+            Dim sortedA = ResolveSpectrum(a, cancellation, resolution)
+            If sortedA.Item1.Last() < -Math.Max(1.0E-10, resolution) Then
+                Throw New DiscriminantNumericalException("The canonical between-group spectrum could not be resolved.")
+            End If
 
             Dim positiveRoots As New List(Of Integer)
             For i As Integer = 0 To sortedA.Item1.Length - 1
-                If sortedA.Item1(i) > 0.0000000001 Then positiveRoots.Add(i)
+                If sortedA.Item1(i) > Math.Max(1.0E-10, resolution) Then positiveRoots.Add(i)
                 If positiveRoots.Count = nRoots Then Exit For
             Next
 
-            If positiveRoots.Count = 0 Then
-                pCanonicalEigenvalues = Nothing
-                pCanonicalCorrelations = Nothing
-                pCanonicalProportions = Nothing
-                pCanonicalWilksLambda = Nothing
-                pCanonicalCoefficients = Nothing
-                pCanonicalScores = Nothing
-                pCanonicalGroupCentroids = Nothing
-                Return
-            End If
+            If positiveRoots.Count = 0 Then Return
 
             nRoots = positiveRoots.Count
             ReDim pCanonicalEigenvalues(nRoots - 1)
@@ -688,13 +780,15 @@ Namespace Multivariate
             ReDim pCanonicalWilksLambda(nRoots - 1)
             ReDim pCanonicalCoefficients(p - 1, nRoots - 1)
 
-            Dim totalEig As Double = 0.0
+            Dim largestRoot As Double = sortedA.Item1(0)
+            Dim totalRelativeEigenvalue As Double = 0.0
             For root As Integer = 0 To nRoots - 1
                 pCanonicalEigenvalues(root) = sortedA.Item1(positiveRoots(root))
-                totalEig += pCanonicalEigenvalues(root)
+                totalRelativeEigenvalue += pCanonicalEigenvalues(root) / largestRoot
             Next
 
             For root As Integer = 0 To nRoots - 1
+                cancellation.ThrowIfCancellationRequested()
                 Dim idx As Integer = positiveRoots(root)
                 Dim v(p - 1, 0) As Double
                 For i As Integer = 0 To p - 1
@@ -705,7 +799,7 @@ Namespace Multivariate
                     pCanonicalCoefficients(i, root) = coeff(i, 0)
                 Next
                 pCanonicalCorrelations(root) = Math.Sqrt(pCanonicalEigenvalues(root) / (1.0 + pCanonicalEigenvalues(root)))
-                pCanonicalProportions(root) = If(totalEig > 0.0, pCanonicalEigenvalues(root) / totalEig, 0.0)
+                pCanonicalProportions(root) = (pCanonicalEigenvalues(root) / largestRoot) / totalRelativeEigenvalue
             Next
 
             For root As Integer = 0 To nRoots - 1
@@ -716,16 +810,27 @@ Namespace Multivariate
                 pCanonicalWilksLambda(root) = wilks
             Next
 
-            pCanonicalScores = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Multiply(prepared.WorkingData, pCanonicalCoefficients)
+            ReDim pCanonicalScores(n - 1, nRoots - 1)
+            For i As Integer = 0 To n - 1
+                cancellation.ThrowIfCancellationRequested()
+                For root As Integer = 0 To nRoots - 1
+                    For j As Integer = 0 To p - 1
+                        pCanonicalScores(i, root) += prepared.WorkingData(i, j) * pCanonicalCoefficients(j, root)
+                    Next
+                    RequireFinite(pCanonicalScores(i, root))
+                Next
+            Next
             ReDim pCanonicalGroupCentroids(g - 1, nRoots - 1)
             For groupIdx As Integer = 0 To g - 1
-                Dim rows = RowsForGroup(prepared.ActiveGroupLabels, pGroupLabels(groupIdx))
+                cancellation.ThrowIfCancellationRequested()
+                Dim rows = groupRows(groupIdx)
                 For root As Integer = 0 To nRoots - 1
                     Dim s As Double = 0.0
                     For Each r In rows
                         s += pCanonicalScores(r, root)
                     Next
                     pCanonicalGroupCentroids(groupIdx, root) = s / Math.Max(rows.Count, 1)
+                    RequireFinite(pCanonicalGroupCentroids(groupIdx, root))
                 Next
             Next
 
@@ -757,7 +862,10 @@ Namespace Multivariate
                                          rowIndices() As Integer,
                                          actualLabels() As String,
                                          validationMode As DiscriminantValidationMode,
-                                         foldAssignments() As Integer) As DiscriminantPredictionResult
+                                         foldAssignments() As Integer,
+                                         Optional cancellation As CancellationToken = Nothing,
+                                         Optional reportingClasses() As String = Nothing,
+                                         Optional buildConfusionMatrix As Boolean = True) As DiscriminantPredictionResult
             MultivariateInputHelpers.ValidateRectangularData(newData, nullParamName:=NameOf(newData), rankMessage:="The data matrix must be two-dimensional.", emptyMessage:="The data matrix must contain at least one row and one column.")
             Dim n As Integer = newData.GetUpperBound(0) + 1
             Dim p As Integer = newData.GetUpperBound(1) + 1
@@ -768,8 +876,10 @@ Namespace Multivariate
                 CoreServices.Errors.LogAndThrow(New ArgumentException("The actual-group label array must match the number of prediction rows."))
             End If
 
-            Dim working As Double(,) = TransformExternalData(newData, pPrepared)
+            Dim working As Double(,) = TransformExternalData(newData, pPrepared, cancellation)
             Dim g As Integer = pGroupStats.Count
+            If reportingClasses Is Nothing Then reportingClasses = pGroupLabels
+            Dim reportingColumns = MapReportedClassColumns(reportingClasses)
             Dim predicted(n - 1) As String
             Dim assignedPosterior(n - 1) As Double
             Dim scores(n - 1, g - 1) As Double
@@ -777,35 +887,72 @@ Namespace Multivariate
             Dim posterior(n - 1, g - 1) As Double
             Dim correct() As Boolean = Nothing
             If actualLabels IsNot Nothing Then ReDim correct(n - 1)
+            Dim delta(p - 1) As Double
+            Dim forward(p - 1) As Double
+            Dim linearLogits As Double() = Nothing
+            ' Cache mean-difference solves for a single reference in this call.
+            Dim cachedReference As Integer = -1
+            Dim directions As Double()() = Nothing
+            If pMethod = DiscriminantAnalysisMethod.Linear Then
+                ReDim linearLogits(g - 1)
+                ReDim directions(g - 1)
+            End If
+            Dim logPriors = pGroupStats.Select(Function(group) Math.Log(group.PriorProbability)).ToArray()
 
             For i As Integer = 0 To n - 1
+                cancellation.ThrowIfCancellationRequested()
                 Dim x() As Double = GetMatrixRow(working, i)
                 Dim raw(g - 1) As Double
                 Dim d2(g - 1) As Double
+                Dim referenceIndex As Integer = 0
                 For groupIdx As Integer = 0 To g - 1
-                    If pMethod = DiscriminantAnalysisMethod.Linear Then
-                        Dim mu() As Double = pGroupStats(groupIdx).MeanWorking
-                        Dim delta = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(x, mu)
-                        d2(groupIdx) = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.QuadraticForm(delta, pPooledInverseWorking)
-                        Dim coeff() As Double = ArrayUtilities.GetColumn(pLinearCoefficientsWorking, groupIdx)
-                        raw(groupIdx) = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.DotProduct(x, coeff) + pLinearConstantsWorking(groupIdx)
+                    Dim gs = pGroupStats(groupIdx)
+                    For j As Integer = 0 To p - 1
+                        delta(j) = x(j) - gs.MeanWorking(j)
+                    Next
+                    If linearLogits IsNot Nothing Then
+                        d2(groupIdx) = SquaredDistance(delta, pPooledCholesky, forward)
+                        If d2(groupIdx) < d2(referenceIndex) Then referenceIndex = groupIdx
+                        Dim linear As Double = 0.0
+                        For j As Integer = 0 To p - 1
+                            linear += x(j) * pLinearCoefficientsWorking(j, groupIdx)
+                        Next
+                        raw(groupIdx) = linear + pLinearConstantsWorking(groupIdx)
                     Else
-                        Dim gs = pGroupStats(groupIdx)
-                        Dim delta = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.Subtract(x, gs.MeanWorking)
-                        d2(groupIdx) = Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.QuadraticForm(delta, gs.InverseCovarianceWorking)
-                        raw(groupIdx) = -0.5 * (gs.LogDeterminantWorking + d2(groupIdx)) + Math.Log(Math.Max(gs.PriorProbability, 1.0E-300))
+                        d2(groupIdx) = SquaredDistance(delta, pGroupCholesky(groupIdx), forward)
+                        raw(groupIdx) = -0.5 * gs.LogDeterminantWorking - 0.5 * d2(groupIdx) + logPriors(groupIdx)
                     End If
+                    RequireFinite(raw(groupIdx))
                 Next
 
-                Dim probs() As Double = Softmax(raw)
-                Dim bestIdx As Integer = ArgMax(probs)
+                If linearLogits IsNot Nothing Then
+                    ' Squared distances give a starting reference. Direct pair
+                    ' contrasts can still distinguish classes when these round together.
+                    For groupIdx As Integer = 0 To g - 1
+                        cancellation.ThrowIfCancellationRequested()
+                        If CenteredLinearContrast(x, groupIdx, referenceIndex, cachedReference, directions, delta) > 0.0 Then
+                            referenceIndex = groupIdx
+                        End If
+                    Next
+                    For groupIdx As Integer = 0 To g - 1
+                        cancellation.ThrowIfCancellationRequested()
+                        linearLogits(groupIdx) = logPriors(groupIdx) +
+                            CenteredLinearContrast(x, groupIdx, referenceIndex, cachedReference, directions, delta)
+                        RequireFinite(linearLogits(groupIdx))
+                    Next
+                End If
+                Dim probs() As Double = Softmax(If(linearLogits, raw))
+                ' Exact LDA ties are decided on the logits, in the fitted model's
+                ' local order before scores are mapped to the parent columns.
+                Dim bestIdx As Integer = ArgMax(If(linearLogits, probs))
                 predicted(i) = pGroupLabels(bestIdx)
                 assignedPosterior(i) = probs(bestIdx)
                 If actualLabels IsNot Nothing Then correct(i) = String.Equals(actualLabels(i), predicted(i), StringComparison.Ordinal)
                 For j As Integer = 0 To g - 1
-                    scores(i, j) = raw(j)
-                    distances(i, j) = d2(j)
-                    posterior(i, j) = probs(j)
+                    Dim column = reportingColumns(j)
+                    scores(i, column) = raw(j)
+                    distances(i, column) = d2(j)
+                    posterior(i, column) = probs(j)
                 Next
             Next
 
@@ -821,84 +968,94 @@ Namespace Multivariate
             result.SquaredDistances = distances
             result.CorrectClassification = correct
             result.FoldAssignments = foldAssignments
-            If actualLabels IsNot Nothing Then
-                result.Confusion = BuildConfusion(actualLabels, predicted, pGroupLabels)
+            If actualLabels IsNot Nothing AndAlso buildConfusionMatrix Then
+                result.Confusion = BuildConfusion(actualLabels, predicted, reportingClasses, cancellation)
             End If
             Return result
         End Function
 
-        Private Function RunValidation() As DiscriminantPredictionResult
+        Private Function CenteredLinearContrast(x() As Double, classIndex As Integer, referenceIndex As Integer,
+                                                ByRef cachedReference As Integer, directions()() As Double,
+                                                difference() As Double) As Double
+            If classIndex = referenceIndex Then Return 0.0
+            If cachedReference <> referenceIndex Then
+                Array.Clear(directions, 0, directions.Length)
+                cachedReference = referenceIndex
+            End If
+            Dim mean = pGroupStats(classIndex).MeanWorking
+            Dim origin = pGroupStats(referenceIndex).MeanWorking
+            Dim direction = directions(classIndex)
+            If direction Is Nothing Then
+                For j As Integer = 0 To x.Length - 1
+                    difference(j) = mean(j) - origin(j)
+                    RequireFinite(difference(j))
+                Next
+                direction = MatrixFactorizationCore.CholeskySolve(pPooledCholesky, difference)
+                directions(classIndex) = direction
+            End If
+            Dim contrast As Double = 0.0
+            For j As Integer = 0 To x.Length - 1
+                contrast += ((x(j) - origin(j)) - 0.5 * (mean(j) - origin(j))) * direction(j)
+            Next
+            RequireFinite(contrast)
+            Return contrast
+        End Function
+
+        Private Function MapReportedClassColumns(reportingClasses() As String) As Integer()
+            Dim indices As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
+            For j As Integer = 0 To reportingClasses.Length - 1
+                If indices.ContainsKey(reportingClasses(j)) Then Throw New InvalidOperationException("The validation class mapping is ambiguous.")
+                indices.Add(reportingClasses(j), j)
+            Next
+            If reportingClasses.Length <> pGroupLabels.Length Then Throw New InvalidOperationException("The validation class mapping is incomplete.")
+            Dim mapped(pGroupLabels.Length - 1) As Integer
+            For j As Integer = 0 To pGroupLabels.Length - 1
+                If Not indices.TryGetValue(pGroupLabels(j), mapped(j)) Then Throw New InvalidOperationException("The validation class mapping is incomplete.")
+            Next
+            Return mapped
+        End Function
+
+        Private Shared Function SquaredDistance(delta() As Double, lower(,) As Double, forward() As Double) As Double
+            ' ||L^-1 (x - mean)||² for covariance L Lᵀ. The same factor gives the
+            ' inverse/linear solve and log determinant, without a cancelling quadratic form.
+            Dim distance As Double = 0.0
+            For i As Integer = 0 To delta.Length - 1
+                Dim value = delta(i)
+                For j As Integer = 0 To i - 1
+                    value -= lower(i, j) * forward(j)
+                Next
+                forward(i) = value / lower(i, i)
+                distance += forward(i) * forward(i)
+            Next
+            RequireFinite(distance)
+            Return distance
+        End Function
+
+        Private Function RunValidation(cancellation As CancellationToken) As DiscriminantPredictionResult
             Select Case pValidationMode
                 Case DiscriminantValidationMode.LeaveOneOut
-                    Return RunLeaveOneOutValidation()
+                    Dim countsByGroup = CountByLabel(pPrepared.ActiveGroupLabels)
+                    For Each lbl In pGroupLabels
+                        If countsByGroup(lbl) < 3 Then
+                            CoreServices.Errors.LogAndThrow(New ArgumentException($"Leave-one-out validation requires at least three complete observations in group {DiagnosticGroup(lbl)}."))
+                        End If
+                    Next
+                    Dim n = pPrepared.ActiveGroupLabels.Length
+                    Return RunCrossValidation(Enumerable.Range(1, n).ToArray(), n, cancellation)
                 Case DiscriminantValidationMode.KFold
-                    Return RunKFoldValidation()
+                    Dim folds = BuildFoldAssignments(pPrepared.ActiveGroupLabels, pValidationFolds, pValidationStratified, cancellation)
+                    Return RunCrossValidation(folds, pValidationFolds, cancellation)
                 Case DiscriminantValidationMode.Holdout
-                    Return RunHoldoutValidation()
+                    Return RunHoldoutValidation(cancellation)
                 Case Else
                     Return Nothing
             End Select
         End Function
 
-        Private Function RunLeaveOneOutValidation() As DiscriminantPredictionResult
-            Dim n As Integer = pPrepared.ActiveOriginalData.GetUpperBound(0) + 1
-            Dim predicted(n - 1) As String
-            Dim assignedPosterior(n - 1) As Double
-            Dim g As Integer = pGroupLabels.Length
-            Dim posterior(n - 1, g - 1) As Double
-            Dim scores(n - 1, g - 1) As Double
-            Dim distances(n - 1, g - 1) As Double
-            Dim foldAssign(n - 1) As Integer
-
-            Dim countsByGroup = CountByLabel(pPrepared.ActiveGroupLabels)
-            For Each lbl In pGroupLabels
-                If countsByGroup(lbl) < 3 Then
-                    CoreServices.Errors.LogAndThrow(New ArgumentException($"Leave-one-out validation requires at least three complete observations in group {DiagnosticGroup(lbl)}."))
-                End If
-            Next
-
-            For i As Integer = 0 To n - 1
-                Dim iIn As Integer = i
-                foldAssign(i) = i + 1
-                Dim trainRows = Enumerable.Range(0, n).Where(Function(idx) idx <> iIn).ToArray()
-                Dim testRows = New Integer() {i}
-                Dim model = CreateSubmodel(trainRows)
-                Dim pred = model.PredictDetailed(ExtractRows(pPrepared.ActiveOriginalData, testRows),
-                                                New String() {pPrepared.ActiveRowLabels(i)},
-                                                New Object() {pPrepared.ActiveGroupLabels(i)})
-                predicted(i) = pred.PredictedGroupLabels(0)
-                assignedPosterior(i) = pred.AssignedPosteriorProbability(0)
-                For j As Integer = 0 To g - 1
-                    posterior(i, j) = pred.PosteriorProbabilities(0, j)
-                    scores(i, j) = pred.RawScores(0, j)
-                    distances(i, j) = pred.SquaredDistances(0, j)
-                Next
-            Next
-
-            Dim actual = CType(pPrepared.ActiveGroupLabels.Clone(), String())
-            Dim result As New DiscriminantPredictionResult
-            result.ValidationMode = DiscriminantValidationMode.LeaveOneOut
-            result.RowIndices = CType(pPrepared.ActiveOriginalIndices.Clone(), Integer())
-            result.RowLabels = CType(pPrepared.ActiveRowLabels.Clone(), String())
-            result.ActualGroupLabels = actual
-            result.PredictedGroupLabels = predicted
-            result.AssignedPosteriorProbability = assignedPosterior
-            result.PosteriorProbabilities = posterior
-            result.RawScores = scores
-            result.SquaredDistances = distances
-            result.FoldAssignments = foldAssign
-            ReDim result.CorrectClassification(n - 1)
-            For i As Integer = 0 To n - 1
-                result.CorrectClassification(i) = String.Equals(actual(i), predicted(i), StringComparison.Ordinal)
-            Next
-            result.Confusion = BuildConfusion(actual, predicted, pGroupLabels)
-            Return result
-        End Function
-
-        Private Function RunKFoldValidation() As DiscriminantPredictionResult
+        Private Function RunCrossValidation(foldAssignments() As Integer, foldCount As Integer,
+                                            cancellation As CancellationToken) As DiscriminantPredictionResult
             Dim n As Integer = pPrepared.ActiveOriginalData.GetUpperBound(0) + 1
             Dim actual = CType(pPrepared.ActiveGroupLabels.Clone(), String())
-            Dim foldAssignments = BuildFoldAssignments(actual, pValidationFolds, pValidationStratified)
             Dim predicted(n - 1) As String
             Dim assignedPosterior(n - 1) As Double
             Dim g As Integer = pGroupLabels.Length
@@ -906,15 +1063,13 @@ Namespace Multivariate
             Dim scores(n - 1, g - 1) As Double
             Dim distances(n - 1, g - 1) As Double
 
-            For fold As Integer = 1 To pValidationFolds
+            For fold As Integer = 1 To foldCount
+                cancellation.ThrowIfCancellationRequested()
                 Dim foldi As Integer = fold
                 Dim testRows = Enumerable.Range(0, n).Where(Function(i) foldAssignments(i) = foldi).ToArray()
                 If testRows.Length = 0 Then Continue For
                 Dim trainRows = Enumerable.Range(0, n).Where(Function(i) foldAssignments(i) <> foldi).ToArray()
-                Dim model = CreateSubmodel(trainRows)
-                Dim pred = model.PredictDetailed(ExtractRows(pPrepared.ActiveOriginalData, testRows),
-                                                ExtractRows(pPrepared.ActiveRowLabels, testRows),
-                                                ExtractObjects(actual, testRows))
+                Dim pred = PredictSplit(trainRows, testRows, Nothing, cancellation)
                 For localIdx As Integer = 0 To testRows.Length - 1
                     Dim rowIdx As Integer = testRows(localIdx)
                     predicted(rowIdx) = pred.PredictedGroupLabels(localIdx)
@@ -928,7 +1083,7 @@ Namespace Multivariate
             Next
 
             Dim result As New DiscriminantPredictionResult
-            result.ValidationMode = DiscriminantValidationMode.KFold
+            result.ValidationMode = pValidationMode
             result.RowIndices = CType(pPrepared.ActiveOriginalIndices.Clone(), Integer())
             result.RowLabels = CType(pPrepared.ActiveRowLabels.Clone(), String())
             result.ActualGroupLabels = actual
@@ -940,13 +1095,14 @@ Namespace Multivariate
             result.FoldAssignments = foldAssignments
             ReDim result.CorrectClassification(n - 1)
             For i As Integer = 0 To n - 1
+                cancellation.ThrowIfCancellationRequested()
                 result.CorrectClassification(i) = String.Equals(actual(i), predicted(i), StringComparison.Ordinal)
             Next
-            result.Confusion = BuildConfusion(actual, predicted, pGroupLabels)
+            result.Confusion = BuildConfusion(actual, predicted, pGroupLabels, cancellation)
             Return result
         End Function
 
-        Private Function RunHoldoutValidation() As DiscriminantPredictionResult
+        Private Function RunHoldoutValidation(cancellation As CancellationToken) As DiscriminantPredictionResult
             Dim n As Integer = pPrepared.ActiveOriginalData.GetUpperBound(0) + 1
             If pHoldoutFraction <= 0.0 OrElse pHoldoutFraction >= 1.0 Then
                 CoreServices.Errors.LogAndThrow(New ArgumentException("Holdout validation requires a fraction strictly between 0 and 1."))
@@ -959,8 +1115,9 @@ Namespace Multivariate
 
             If pValidationStratified Then
                 For Each lbl In pGroupLabels
+                    cancellation.ThrowIfCancellationRequested()
                     Dim rows = RowsForGroup(allGroups, lbl)
-                    ShuffleInPlace(rows, rng)
+                    ShuffleInPlace(rows, rng, cancellation)
                     Dim nTest As Integer = Math.Max(1, Convert.ToInt32(Math.Round(rows.Count * pHoldoutFraction)))
                     nTest = Math.Min(nTest, rows.Count - 2)
                     If nTest <= 0 Then
@@ -971,7 +1128,7 @@ Namespace Multivariate
                 Next
             Else
                 Dim all = Enumerable.Range(0, n).ToList()
-                ShuffleInPlace(all, rng)
+                ShuffleInPlace(all, rng, cancellation)
                 Dim nTest As Integer = Math.Max(1, Convert.ToInt32(Math.Round(n * pHoldoutFraction)))
                 testRows.AddRange(all.Take(nTest))
                 trainRows.AddRange(all.Skip(nTest))
@@ -980,36 +1137,21 @@ Namespace Multivariate
             Dim trainArray = trainRows.OrderBy(Function(x) x).ToArray()
             Dim testArray = testRows.OrderBy(Function(x) x).ToArray()
             Dim trainCounts = CountByLabel(ExtractRows(allGroups, trainArray))
-            For Each lbl In pGroupLabels
+            For classIndex As Integer = 0 To pGroupLabels.Length - 1
+                Dim lbl = pGroupLabels(classIndex)
                 If Not trainCounts.ContainsKey(lbl) OrElse trainCounts(lbl) < 2 Then
-                    CoreServices.Errors.LogAndThrow(New ArgumentException($"The requested holdout split leaves fewer than two training observations in group {DiagnosticGroup(lbl)}."))
+                    Throw New DiscriminantTrainingSplitException($"The requested holdout split leaves fewer than two training observations in group {DiagnosticGroup(lbl)}.",
+                                                                 pValidationMode, 1, classIndex + 1, pRandomSeedUsed)
                 End If
             Next
 
-            Dim model = CreateSubmodel(trainArray)
-            Dim pred = model.PredictDetailed(ExtractRows(pPrepared.ActiveOriginalData, testArray),
-                                            ExtractRows(pPrepared.ActiveRowLabels, testArray),
-                                            ExtractObjects(allGroups, testArray))
-
-            Dim result As New DiscriminantPredictionResult
-            result.ValidationMode = DiscriminantValidationMode.Holdout
-            result.RowIndices = ExtractRows(pPrepared.ActiveOriginalIndices, testArray)
-            result.RowLabels = ExtractRows(pPrepared.ActiveRowLabels, testArray)
-            result.ActualGroupLabels = ExtractRows(allGroups, testArray)
-            result.PredictedGroupLabels = pred.PredictedGroupLabels
-            result.AssignedPosteriorProbability = pred.AssignedPosteriorProbability
-            result.PosteriorProbabilities = pred.PosteriorProbabilities
-            result.RawScores = pred.RawScores
-            result.SquaredDistances = pred.SquaredDistances
-            result.FoldAssignments = Enumerable.Repeat(1, testArray.Length).ToArray()
-            result.CorrectClassification = pred.CorrectClassification
-            result.Confusion = BuildConfusion(result.ActualGroupLabels, result.PredictedGroupLabels, pGroupLabels)
-            Return result
+            Return PredictSplit(trainArray, testArray, Enumerable.Repeat(1, testArray.Length).ToArray(), cancellation)
         End Function
 
-        Private Function CreateSubmodel(trainRows() As Integer) As DiscriminantAnalysis
+        Private Function PredictSplit(trainRows() As Integer, testRows() As Integer, folds() As Integer,
+                                      cancellation As CancellationToken) As DiscriminantPredictionResult
             Dim model As New DiscriminantAnalysis With {.UseClassOrdinalsInDiagnostics = UseClassOrdinalsInDiagnostics}
-            model.dataInputs(ExtractRows(pPrepared.ActiveOriginalData, trainRows),
+            model.dataInputs(ExtractRows(pPrepared.ActiveOriginalData, trainRows, cancellation),
                              ExtractObjects(pPrepared.ActiveGroupLabels, trainRows),
                              ExtractRows(pPrepared.ActiveRowLabels, trainRows),
                              CType(pPrepared.VariableNames.Clone(), String()))
@@ -1018,8 +1160,16 @@ Namespace Multivariate
                 model.priorInputs(ConvertStringsToObjects(pUserPriorLabels), pUserPriorValues)
             End If
             model.validationInputs(DiscriminantValidationMode.None)
-            model.Fit()
-            Return model
+            model.FitCore(cancellation, buildTrainingResults:=False)
+            Dim splitRidge As Double = If(pMethod = DiscriminantAnalysisMethod.Linear, model.pPooledRegularization,
+                                          model.pGroupStats.Max(Function(group) group.RegularizationUsed))
+            pValidationMaximumRidge = Math.Max(pValidationMaximumRidge.GetValueOrDefault(), splitRidge)
+            Return model.PredictInternal(ExtractRows(pPrepared.ActiveOriginalData, testRows, cancellation),
+                                         ExtractRows(pPrepared.ActiveRowLabels, testRows),
+                                         ExtractRows(pPrepared.ActiveOriginalIndices, testRows),
+                                         ExtractRows(pPrepared.ActiveGroupLabels, testRows),
+                                         pValidationMode, folds, cancellation, pGroupLabels,
+                                         buildConfusionMatrix:=folds IsNot Nothing)
         End Function
 
         Private Function BuildSettingsTable() As Object(,)
@@ -1048,7 +1198,8 @@ Namespace Multivariate
                 Case Else
                     out(1, 2) = String.Empty
             End Select
-            out(1, 3) = pValidationStratified
+            out(1, 3) = If(pValidationMode = DiscriminantValidationMode.KFold OrElse pValidationMode = DiscriminantValidationMode.Holdout,
+                           CType(pValidationStratified, Object), String.Empty)
             out(1, 4) = pPrepared.Standardization.ToString()
             out(1, 5) = pMissingPolicy.ToString()
             out(1, 6) = pPriorMode.ToString()
@@ -1057,7 +1208,7 @@ Namespace Multivariate
             out(1, 9) = pPrepared.VariableNames.Length
             out(1, 10) = pGroupLabels.Length
             out(1, 11) = pCovarianceRegularization
-            out(1, 12) = If(pRandomSeed = Integer.MinValue, CType(String.Empty, Object), pRandomSeed)
+            out(1, 12) = If(pRandomSeedUsed.HasValue, CType(pRandomSeedUsed.GetValueOrDefault(), Object), String.Empty)
             Return out
         End Function
 
@@ -1203,12 +1354,13 @@ Namespace Multivariate
             Return out
         End Function
 
-        Private Function BuildRemovedRowsTable() As Object(,)
+        Private Function BuildRemovedRowsTable(cancellation As CancellationToken) As Object(,)
             If pPrepared.RemovedOriginalIndices Is Nothing OrElse pPrepared.RemovedOriginalIndices.Length = 0 Then Return Nothing
             Dim out(pPrepared.RemovedOriginalIndices.Length, 1) As Object
             out(0, 0) = "OriginalRow"
             out(0, 1) = "Label"
             For i As Integer = 0 To pPrepared.RemovedOriginalIndices.Length - 1
+                cancellation.ThrowIfCancellationRequested()
                 out(i + 1, 0) = pPrepared.RemovedOriginalIndices(i)
                 out(i + 1, 1) = pPrepared.RemovedRowLabels(i)
             Next
@@ -1220,7 +1372,7 @@ Namespace Multivariate
                                      rowLabels() As String,
                                      varNames() As String,
                                      standardization As ClusterStandardizationMode,
-                                     missingPolicy As ClusterMissingValuePolicy) As DiscriminantPreparedData
+                                     missingPolicy As ClusterMissingValuePolicy, cancellation As CancellationToken) As DiscriminantPreparedData
             MultivariateInputHelpers.ValidateRectangularData(data, nullParamName:=NameOf(data), rankMessage:="The data matrix must be two-dimensional.", emptyMessage:="The data matrix must contain at least one row And one column.")
             Dim n As Integer = data.GetUpperBound(0) + 1
             Dim p As Integer = data.GetUpperBound(1) + 1
@@ -1234,6 +1386,7 @@ Namespace Multivariate
             Dim activeCount As Integer = 0
 
             For i As Integer = 0 To n - 1
+                cancellation.ThrowIfCancellationRequested()
                 Dim hasMissing As Boolean = False
                 For j As Integer = 0 To p - 1
                     If Double.IsNaN(data(i, j)) OrElse Double.IsInfinity(data(i, j)) Then
@@ -1269,6 +1422,7 @@ Namespace Multivariate
             Dim rowOut As Integer = 0
 
             For i As Integer = 0 To n - 1
+                cancellation.ThrowIfCancellationRequested()
                 If Not keepRow(i) Then Continue For
                 activeGroups(rowOut) = NormalizeGroupLabel(groupLabels(i))
                 activeLabels(rowOut) = finalRowLabels(i)
@@ -1281,10 +1435,12 @@ Namespace Multivariate
 
             Dim locations(p - 1) As Double
             Dim scales(p - 1) As Double
-            ComputeStandardizationParameters(activeOriginalData, standardization, locations, scales)
+            ComputeStandardizationParameters(activeOriginalData, standardization, locations, scales, cancellation)
             For i As Integer = 0 To activeCount - 1
+                cancellation.ThrowIfCancellationRequested()
                 For j As Integer = 0 To p - 1
                     workingData(i, j) = TransformValue(activeOriginalData(i, j), standardization, locations(j), scales(j))
+                    RequireFinite(workingData(i, j))
                 Next
             Next
 
@@ -1363,7 +1519,7 @@ Namespace Multivariate
 
         Private Function BuildConfusion(actual() As String,
                                         predicted() As String,
-                                        classLabels() As String) As DiscriminantConfusionMatrix
+                                        classLabels() As String, cancellation As CancellationToken) As DiscriminantConfusionMatrix
             Dim g As Integer = classLabels.Length
             Dim counts(g - 1, g - 1) As Double
             Dim indexOf As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
@@ -1371,6 +1527,7 @@ Namespace Multivariate
                 indexOf(classLabels(i)) = i
             Next
             For i As Integer = 0 To actual.Length - 1
+                cancellation.ThrowIfCancellationRequested()
                 Dim obs As Integer = indexOf(actual(i))
                 Dim pred As Integer = indexOf(predicted(i))
                 counts(obs, pred) += 1.0
@@ -1383,6 +1540,7 @@ Namespace Multivariate
             Dim total As Double = 0.0
             Dim diag As Double = 0.0
             For i As Integer = 0 To g - 1
+                cancellation.ThrowIfCancellationRequested()
                 For j As Integer = 0 To g - 1
                     rowTotals(i) += counts(i, j)
                     colTotals(j) += counts(i, j)
@@ -1409,65 +1567,72 @@ Namespace Multivariate
 
         Private Function BuildFoldAssignments(actual() As String,
                                               k As Integer,
-                                              stratified As Boolean) As Integer()
+                                              stratified As Boolean, cancellation As CancellationToken) As Integer()
             Dim n As Integer = actual.Length
             Dim folds(n - 1) As Integer
             Dim rng As Random = CreateRandomForValidation()
 
             If stratified Then
                 For Each lbl In pGroupLabels
+                    cancellation.ThrowIfCancellationRequested()
                     Dim rows = RowsForGroup(actual, lbl)
                     If rows.Count < k Then
                         CoreServices.Errors.LogAndThrow(New ArgumentException($"{k}-fold validation requires at least {k} complete observations in group {DiagnosticGroup(lbl)}."))
                     End If
-                    ShuffleInPlace(rows, rng)
+                    ShuffleInPlace(rows, rng, cancellation)
                     For i As Integer = 0 To rows.Count - 1
                         folds(rows(i)) = (i Mod k) + 1
                     Next
                 Next
             Else
                 Dim rows = Enumerable.Range(0, n).ToList()
-                ShuffleInPlace(rows, rng)
+                ShuffleInPlace(rows, rng, cancellation)
                 For i As Integer = 0 To n - 1
                     folds(rows(i)) = (i Mod k) + 1
                 Next
             End If
 
             For fold As Integer = 1 To k
+                cancellation.ThrowIfCancellationRequested()
                 Dim foldi As Integer = fold
                 Dim trainRows = Enumerable.Range(0, n).Where(Function(i) folds(i) <> foldi).ToArray()
                 Dim trainCounts = CountByLabel(ExtractRows(actual, trainRows))
-                For Each lbl In pGroupLabels
+                For classIndex As Integer = 0 To pGroupLabels.Length - 1
+                    Dim lbl = pGroupLabels(classIndex)
                     If Not trainCounts.ContainsKey(lbl) OrElse trainCounts(lbl) < 2 Then
-                        CoreServices.Errors.LogAndThrow(New ArgumentException($"The requested validation split leaves fewer than two training observations in group {DiagnosticGroup(lbl)}."))
+                        Throw New DiscriminantTrainingSplitException($"The requested validation split leaves fewer than two training observations in group {DiagnosticGroup(lbl)}.",
+                                                                     pValidationMode, fold, classIndex + 1, pRandomSeedUsed)
                     End If
                 Next
             Next
             Return folds
         End Function
 
-        Private Function TransformExternalData(data(,) As Double, prepared As DiscriminantPreparedData) As Double(,)
+        Private Function TransformExternalData(data(,) As Double, prepared As DiscriminantPreparedData,
+                                               cancellation As CancellationToken) As Double(,)
             MultivariateInputHelpers.ValidateRectangularData(data, nullParamName:=NameOf(data), rankMessage:="The data matrix must be two-dimensional.", emptyMessage:="The data matrix must contain at least one row and one column.")
             Dim n As Integer = data.GetUpperBound(0) + 1
             Dim p As Integer = data.GetUpperBound(1) + 1
             Dim out(n - 1, p - 1) As Double
             For i As Integer = 0 To n - 1
+                cancellation.ThrowIfCancellationRequested()
                 For j As Integer = 0 To p - 1
                     If Double.IsNaN(data(i, j)) OrElse Double.IsInfinity(data(i, j)) Then
                         CoreServices.Errors.LogAndThrow(New ArgumentException($"Missing Or non-finite value found in prediction row {i + 1}."))
                     End If
                     out(i, j) = TransformValue(data(i, j), prepared.Standardization, prepared.ColumnLocations(j), prepared.ColumnScales(j))
+                    RequireFinite(out(i, j))
                 Next
             Next
             Return out
         End Function
 
         Private Function CreateRandomForValidation() As Random
-            If pRandomSeed <> Integer.MinValue Then
-                pRandomSeedUsed = pRandomSeed
-                Return New Random(pRandomSeed)
+            Dim seed As Integer = pRandomSeed
+            If seed = Integer.MinValue Then
+                seed = Environment.TickCount Xor Guid.NewGuid().GetHashCode()
+                If seed = Integer.MinValue Then seed = Integer.MaxValue
             End If
-            Dim seed As Integer = Environment.TickCount Xor Guid.NewGuid().GetHashCode()
             pRandomSeedUsed = seed
             Return New Random(seed)
         End Function
@@ -1482,58 +1647,79 @@ Namespace Multivariate
         End Function
 
         Private Function RegularizeSymmetricMatrix(mat(,) As Double,
-                                                   baseRidge As Double) As RegularizedMatrixInfo
+                                                   baseRidge As Double,
+                                                   cancellation As CancellationToken) As RegularizedMatrixInfo
             Dim p As Integer = mat.GetUpperBound(0) + 1
-            Dim ridge As Double = Math.Max(baseRidge, 0.0)
-            Dim trace As Double = 0.0
+            Dim averageDiagonal As Double = 0.0
             For i As Integer = 0 To p - 1
-                trace += Math.Abs(mat(i, i))
+                averageDiagonal += Math.Abs(mat(i, i)) / p
             Next
-            Dim unitRidge As Double = Math.Max(0.000000000001, If(trace > 0.0, trace / p * 0.000000000001, 0.000000000001))
-            If ridge = 0.0 Then ridge = unitRidge
+            Dim unitRidge As Double = Math.Max(1.0E-12, averageDiagonal * 1.0E-12)
+            Dim ridge As Double = If(baseRidge = 0.0, unitRidge, baseRidge)
 
-            For attempt As Integer = 0 To 10
-                Dim candidate As Double(,)
-                If attempt = 0 AndAlso baseRidge = 0.0 Then
-                    candidate = CType(mat.Clone(), Double(,))
-                Else
-                    candidate = AddDiagonalRidge(mat, ridge)
+            ' Keep the established zero-first and decade ridge candidates. Even the
+            ' last candidate must have a resolved positive spectrum and factorization.
+            For attempt As Integer = 0 To 11
+                cancellation.ThrowIfCancellationRequested()
+                Dim actualRidge = If(attempt = 0 AndAlso baseRidge = 0.0, 0.0, If(attempt = 11, Math.Max(ridge, unitRidge), ridge))
+                Dim candidate = Symmetrize(AddDiagonalRidge(mat, actualRidge))
+                Dim resolution As Double
+                Dim spectrum = ResolveSpectrum(candidate, cancellation, resolution)
+                If spectrum.Item1(p - 1) > Math.Max(1.0E-12, resolution) Then
+                    Dim fault As Integer = 0
+                    Dim lower = MatrixFactorizationCore.Cholesky(candidate, fault, errorRaise:=False, includeMatrixInError:=False)
+                    If fault = 0 Then
+                        RequireFinite(lower)
+                        Dim logdet As Double = 0.0
+                        For i As Integer = 0 To p - 1
+                            logdet += 2.0 * Math.Log(lower(i, i))
+                        Next
+                        RequireFinite(logdet)
+                        Return New RegularizedMatrixInfo With {.Matrix = candidate, .Lower = lower, .Spectrum = spectrum,
+                                                              .LogDeterminant = logdet, .RidgeUsed = actualRidge}
+                    End If
                 End If
-                candidate = Symmetrize(candidate)
-                Dim eig = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.EigenJk(candidate)
-                Dim sorted = MultivariateShared.SortEigenpairsDescending(eig.Eigenvalues, eig.Eigenvectors)
-                Dim minEigen As Double = sorted.Item1.Min()
-                If minEigen > 0.000000000001 Then
-                    Dim inv = MultivariateShared.SafeInverse(candidate, preferCholesky:=True)
-                    Dim logdet As Double = 0.0
-                    For Each ev In sorted.Item1
-                        logdet += Math.Log(ev)
-                    Next
-                    Dim info As New RegularizedMatrixInfo
-                    info.Matrix = candidate
-                    info.Inverse = inv
-                    info.LogDeterminant = logdet
-                    info.RidgeUsed = If(attempt = 0 AndAlso baseRidge = 0.0, 0.0, ridge)
-                    Return info
-                End If
-                ridge = If(ridge <= 0.0, unitRidge, ridge * 10.0)
+                ridge *= 10.0
             Next
-
-            Dim fallback = AddDiagonalRidge(mat, Math.Max(ridge, unitRidge))
-            fallback = Symmetrize(fallback)
-            Dim out As New RegularizedMatrixInfo
-            out.Matrix = fallback
-            out.Inverse = MultivariateShared.SafeInverse(fallback, preferCholesky:=False)
-            Dim eig2 = Global.BESHStatNG.Core.Matrix.MatrixStatisticsCore.EigenJk(fallback)
-            Dim sorted2 = MultivariateShared.SortEigenpairsDescending(eig2.Eigenvalues, eig2.Eigenvectors)
-            Dim logdet2 As Double = 0.0
-            For Each ev In sorted2.Item1
-                logdet2 += Math.Log(Math.Max(ev, 0.000000000001))
-            Next
-            out.LogDeterminant = logdet2
-            out.RidgeUsed = Math.Max(ridge, unitRidge)
-            Return out
+            Throw New DiscriminantNumericalException("The covariance remained numerically unresolved after regularization.")
         End Function
+
+        Private Shared Function ResolveSpectrum(matrix(,) As Double, cancellation As CancellationToken,
+                                                ByRef resolution As Double) As Tuple(Of Double(), Double(,))
+            RequireFinite(matrix)
+            Dim magnitude As Double = 0.0
+            For Each value As Double In matrix
+                magnitude = Math.Max(magnitude, Math.Abs(value))
+            Next
+            Dim scaled = If(magnitude = 0.0, matrix, MatrixArithmeticCore.Divide(matrix, magnitude))
+            Dim spectral As Tuple(Of Double(), Double(,))
+            Dim residual As Double
+            Try
+                spectral = JointCovarianceGls.SignedEigen(scaled, residual, cancellation)
+            Catch ex As ArithmeticException
+                Throw New DiscriminantNumericalException("A discriminant eigensystem could not be resolved.")
+            End Try
+            Dim count = spectral.Item1.Length
+            Dim maximum = Math.Max(Math.Abs(spectral.Item1(0)), Math.Abs(spectral.Item1(count - 1)))
+            Const MachineEpsilon As Double = 2.2204460492503131E-16
+            resolution = Math.Max(64.0 * count * MachineEpsilon * maximum, 2.0 * count * residual) * magnitude
+            RequireFinite(resolution)
+            For i As Integer = 0 To count - 1
+                spectral.Item1(i) *= magnitude
+                RequireFinite(spectral.Item1(i))
+            Next
+            Return spectral
+        End Function
+
+        Private Shared Sub RequireFinite(value As Double)
+            If Not IsFinite(value) Then Throw New DiscriminantNumericalException("Discriminant fitting or prediction exceeded finite numerical limits.")
+        End Sub
+
+        Private Shared Sub RequireFinite(values(,) As Double)
+            For Each value As Double In values
+                RequireFinite(value)
+            Next
+        End Sub
 
         Public Shared Function NormalizeGroupLabel(value As Object) As String
             If value Is Nothing Then Return String.Empty
@@ -1543,21 +1729,25 @@ Namespace Multivariate
         End Function
 
         Private Sub ComputeStandardizationParameters(data(,) As Double, mode As ClusterStandardizationMode,
-                                                     ByRef locations() As Double, ByRef scales() As Double)
+                                                     ByRef locations() As Double, ByRef scales() As Double,
+                                                     cancellation As CancellationToken)
             Dim p As Integer = data.GetUpperBound(1) + 1
             For j As Integer = 0 To p - 1
-                Dim col = ArrayUtilities.GetColumn(data, j)
+                cancellation.ThrowIfCancellationRequested()
                 Select Case mode
                     Case ClusterStandardizationMode.None
                         locations(j) = 0.0
                         scales(j) = 1.0
                     Case ClusterStandardizationMode.ZScores
+                        Dim col = ArrayUtilities.GetColumn(data, j)
                         locations(j) = col.Average()
+                        RequireFinite(locations(j))
                         scales(j) = stDev(col)
                         If scales(j) <= 0.0 OrElse Double.IsNaN(scales(j)) OrElse Double.IsInfinity(scales(j)) Then
                             CoreServices.Errors.LogAndThrow(New ArgumentException($"Variable '{j + 1}' cannot be standardized because its sample standard deviation is zero or invalid."))
                         End If
                     Case ClusterStandardizationMode.RangeZeroToOne
+                        Dim col = ArrayUtilities.GetColumn(data, j)
                         locations(j) = col.Min()
                         scales(j) = col.Max() - col.Min()
                         If scales(j) <= 0.0 OrElse Double.IsNaN(scales(j)) OrElse Double.IsInfinity(scales(j)) Then
@@ -1578,24 +1768,27 @@ Namespace Multivariate
             End Select
         End Function
 
-        Private Function ColumnMeans(data(,) As Double) As Double()
+        Private Function ColumnMeans(data(,) As Double, cancellation As CancellationToken) As Double()
             Dim n As Integer = data.GetUpperBound(0) + 1
             Dim p As Integer = data.GetUpperBound(1) + 1
             Dim out(p - 1) As Double
             For j As Integer = 0 To p - 1
+                cancellation.ThrowIfCancellationRequested()
                 Dim s As Double = 0.0
                 For i As Integer = 0 To n - 1
                     s += data(i, j)
                 Next
                 out(j) = s / n
+                RequireFinite(out(j))
             Next
             Return out
         End Function
 
-        Private Function ExtractRows(data(,) As Double, rows() As Integer) As Double(,)
+        Private Function ExtractRows(data(,) As Double, rows() As Integer, cancellation As CancellationToken) As Double(,)
             Dim p As Integer = data.GetUpperBound(1) + 1
             Dim out(rows.Length - 1, p - 1) As Double
             For i As Integer = 0 To rows.Length - 1
+                cancellation.ThrowIfCancellationRequested()
                 For j As Integer = 0 To p - 1
                     out(i, j) = data(rows(i), j)
                 Next
@@ -1651,13 +1844,7 @@ Namespace Multivariate
                 out(i) = Math.Exp(values(i) - maxv)
                 s += out(i)
             Next
-            If s <= 0.0 Then
-                Dim uniform As Double = 1.0 / values.Length
-                For i As Integer = 0 To values.Length - 1
-                    out(i) = uniform
-                Next
-                Return out
-            End If
+            ' The finite maximum contributes exp(0) = 1, so at least one term survives.
             For i As Integer = 0 To values.Length - 1
                 out(i) /= s
             Next
@@ -1704,7 +1891,7 @@ Namespace Multivariate
             Dim out(p - 1, p - 1) As Double
             For i As Integer = 0 To p - 1
                 For j As Integer = 0 To p - 1
-                    out(i, j) = 0.5 * (mat(i, j) + mat(j, i))
+                    out(i, j) = If(mat(i, j) = mat(j, i), mat(i, j), 0.5 * mat(i, j) + 0.5 * mat(j, i))
                 Next
             Next
             Return out
@@ -1732,8 +1919,9 @@ Namespace Multivariate
             Next
         End Sub
 
-        Private Sub ShuffleInPlace(Of T)(items As IList(Of T), rng As Random)
+        Private Sub ShuffleInPlace(Of T)(items As IList(Of T), rng As Random, cancellation As CancellationToken)
             For i As Integer = items.Count - 1 To 1 Step -1
+                cancellation.ThrowIfCancellationRequested()
                 Dim j As Integer = rng.Next(i + 1)
                 Dim tmp As T = items(i)
                 items(i) = items(j)
@@ -1743,7 +1931,8 @@ Namespace Multivariate
 
         Private Class RegularizedMatrixInfo
             Public Property Matrix As Double(,)
-            Public Property Inverse As Double(,)
+            Public Property Lower As Double(,)
+            Public Property Spectrum As Tuple(Of Double(), Double(,))
             Public Property LogDeterminant As Double
             Public Property RidgeUsed As Double
         End Class

@@ -1,21 +1,31 @@
 # Discriminant Analysis
 
-In Excel for Windows, select the group and predictor columns. Enter custom priors as `label=weight` or `label:weight`, separated by a semicolon or a new line. The report writes `Data` and `Discriminant results`. In the Office development pane, **Multivariate Analysis → Discriminant Analysis** reviews inputs and settings. Both graphical interfaces check retained class identities, active prior entries and K-fold feasibility.
+Open **Multivariate Analysis → Discriminant Analysis** in the Office development pane or on the Excel for Windows ribbon. Both hosts fit linear and quadratic classifiers and check retained class identities, active prior entries and validation feasibility. In Excel for Windows, enter custom priors as `label=weight` or `label:weight`, with entries on separate lines or separated by semicolons. The Windows dialog writes `Data` and `Discriminant results` to a new workbook.
 
-**Row identity and validation output.** The Windows Data sheet contains an optional leading `Row label`, followed by the imported group and raw predictor columns in selected order. Training and validation casewise `Row` values use 1-based analysis input ordinals, which can differ from worksheet row numbers after a filtered or noncontiguous import. The input diagnostics refer to physical worksheet locations where available. Training accuracy is resubstitution. Separate leave-one-out, K-fold or holdout tables describe their validation populations. Confusion rows are observed classes and columns are predicted classes. LDA, QDA and the optional validation tables retain Core ordering. Windows writes the fitted report to a new workbook.
+**Row identity and validation output.** The Windows Data sheet contains an optional leading `Row label`, followed by the imported group and raw predictor columns in selected order. Training and validation casewise `Row` values use 1-based analysis input ordinals. The Office report also maps these ordinals to physical worksheet rows. Labels can repeat. Confusion matrices use observed classes for rows and predicted classes for columns. Training accuracy describes the fitted observations. The separate leave-one-out, K-fold or holdout report describes the held-out observations.
 
 **Includes:** Linear discriminant analysis (LDA), quadratic discriminant analysis (QDA), classification of training and new observations, posterior probabilities, squared Mahalanobis distances, proportional / equal / user-specified priors, optional preprocessing, missing-value handling, leave-one-out validation, k-fold validation, holdout validation, linear classification functions, and canonical discriminant functions for LDA.  
 **Purpose:** Classify observations into known groups and understand which linear combinations of variables best separate those groups.
 
 ---
 
-## Review inputs in the Office development pane
+<a id="review-inputs-in-the-office-development-pane"></a>
 
-Enter or pick one worksheet rectangle and indicate whether its first row contains headings. With no range entered, **Validate inputs** reads the current selection. Choose one group column, one or more numeric predictors and an optional observation-label column. Positions are counted from the left of the selection. Use positions to preserve predictor order and distinguish duplicate headings. A group position of `0` can identify a unique text-only group column outside the selected predictors and labels. Choose a position explicitly for numeric groups or if more than one candidate remains. An observation-label position of `0` omits labels. A blank predictor list selects the remaining columns in source order.
+## Office development task pane
+
+Enter or pick one worksheet rectangle and indicate whether its first row contains headings. With no range entered, the pane can use the current selection. Choose one group column, one or more numeric predictors and an optional observation-label column. Positions are counted from the left of the selection. Use positions to preserve predictor order and distinguish duplicate headings. A group position of `0` can identify a unique text-only group column outside the selected predictors and labels. Choose a position explicitly for numeric groups or if more than one candidate remains. An observation-label position of `0` omits labels. A blank predictor list selects the remaining columns in source order.
 
 Class keys and counts are based on the rows retained by the missing-value policy and any confirmed Input truncation. Observation labels can repeat and stay linked to physical worksheet rows in the input review. Choose predictors, the grouping variable and the observation label from separate columns. The class identity and prior rules below apply to both graphical interfaces.
 
-The initial settings are linear discrimination, no scaling, error on missing, proportional priors, no resampling and covariance regularization `1e-8`. Quadratic discrimination, Z-scores, range scaling, listwise deletion and equal or user-specified priors are available. Both model types require at least two retained classes with at least two complete observations in each. The summary shows the chosen settings and the normalized prior mapping. K-fold enables folds, holdout enables a fraction (initially `0.3`), and both enable stratification and seed. An explicit `0` is a fixed seed. The Office action ends with input review. Windows performs fitting and any selected resampling after input validation.
+The initial settings are linear discrimination, no scaling, error on missing, proportional priors, no resampling and covariance regularization `1e-8`. Both models require at least two retained classes with two or more complete observations each. Choose equal priors to give each class the same prior probability. Custom priors require one finite positive weight per retained class key. The summary shows the normalized probabilities. Choose Z-scores or range 0–1 to express predictors in a common working scale. The positive ridge adds to the working covariance diagonal. A zero request tries the original covariance first and can still use a numerical ridge if needed. Read the fitted report for the ridge actually used.
+
+Choose **Validate inputs** to review the captured source, predictor order, row exclusions, class counts, prior mapping and active options. This action leaves worksheet cells and the Output allowance untouched. Choose **Run analysis** to check current inputs and fit the classifier, with validation if requested. Run again after changing the source or options. Review any Input truncation and confirm the complete-row prefix or raise Input and acquire the range again. The Office Input and Output allowances each start at 100,000 positions. Windows Excel-DNA starts with unlimited worksheet allowances.
+
+K-fold activates the fold count (initially 5, allowed whole values 2–1000). Holdout activates the test fraction (initially `0.3`). Both activate stratification and seed. Each fitted training partition needs at least two observations per class. An unstratified draw can violate this requirement even when the counts passed input review. If the run reports such a failure, check the class counts and choose a feasible configuration or enter a different seed. Input review leaves the draw to the run. A fixed seed of `0` is valid. For randomized runs, use the effective seed in the fitted report to replay the same split with the same retained observations in the same order and the same split options. Leave-one-out and fits with no validation have no random split.
+
+The fitted report includes source identity, retained and excluded rows, priors, means, covariance, and constants when scaling is active. LDA adds its linear classification functions and any resolved canonical axes. Casewise output identifies the assigned class, assigned and per-class posterior, and squared distances. The Office report provides raw scores in separate tables. Raw scores, posterior probabilities, distances and canonical coordinates describe different quantities. The held-out section uses a separate confusion matrix and has blank rates where a denominator is zero. Windows offers external scoring via `BESH.MULTI.DA_PREDICT`. The Office pane classifies the captured training and validation observations.
+
+Choose **Write results**, check the proposed destination and confirm the write. When the Output allowance admits only a prefix, the fitted result remains available. Raise the allowance and write it again to recover the complete report with the same predictions and split. The pane also bounds the admitted source and full report at 250,000 and an estimated 450,000 positions respectively. The estimated working storage and repeated fitting can limit the run before those bounds are reached. [Cell limits](../global-settings.md#cell-limits)
 
 For a quick check, enter the following in `B12:E18`, with `001` stored as text and `C15` truly blank.
 
@@ -29,6 +39,44 @@ For a quick check, enter the following in `B12:E18`, with `001` stored as text a
 | 18 | `Ž` | 8 | 3 | South |
 
 Treat row 12 as headings, select position `1` for the group, positions `3,2` for the predictors and position `4` for observation labels. With listwise deletion the five retained worksheet rows are 13, 14, 16, 17 and 18. The class counts are `001` with 2 and `Ž` with 3. The proportional priors in first-occurrence order are `0.4` and `0.6`. Equal priors give `0.5` each. For custom priors enter `Ž` with weight `9`, then `001` with weight `3`. Expect priors `0.75` for `Ž` and `0.25` for `001`, even if you reorder the entries. Switching to error on missing identifies row 15. Correct the blank cell or restore listwise deletion and validate again. Review any Input truncation notice because fewer captured rows can change the class map and sample counts. Input review leaves worksheet cells, charts and Output allowance untouched.
+
+### Downloadable classification check
+
+Import [the six-observation example](../assets/data/multivariate-controls/discriminant-six-observations.csv) with headings. Choose `Class` as group and either `LinearX` or `QuadraticX` as the sole predictor. Use no scaling and request zero ridge. With `LinearX`, LDA and equal priors, both values of zero give posterior probabilities A = 0.5 and B = 0.5 and predict A by the first-class tie rule. The confusion rows for observed A and B are (3, 0) and (1, 2). Enter custom priors B = 3 and A = 1. Both zeros now predict B with posterior 0.75, and the rows become (2, 1) and (0, 3). Accuracy stays 5/6 in both runs. With `QuadraticX`, QDA and equal priors, the value zero has squared distance 1 to both classes and posteriors A = 2/3 and B = 1/3 because the fitted variances are 1 and 4.
+
+To check the effect of origin, add the same offset to every `LinearX` value and refit with the same options. The original, +100,000,000, +1,000,000,000 and −1,000,000,000 controls give the same posteriors, labels and confusion counts. Compare both prior settings. LDA computes posteriors from centered linear decision scores using the fitted pooled covariance and priors. The expanded raw scores and linear functions can have large absolute values on translated data. Use the reported posteriors and assigned class when the displayed scores lose precision.
+
+Squared distances can also round together for observations far from all classes. For an LDA fit with pooled covariance equal to the identity, means A = (−1, 0) and B = (1, 0), and equal priors, the log odds for B versus A are twice the first predictor. The second predictor can be 0, 100,000,000, 200,000,000 or 1,000,000,000. At first predictor 1 the fit predicts B with probability about 0.880797078. At first predictor 0 the true posterior is 0.5 for each class. Windows can score such new rows with `DA_PREDICT`. Office shows this classification rule for its training and validation rows.
+
+A fitted class far from an observation can also obscure small score differences between its nearby classes. BESHStatNG uses a fitted class mean local to the observation as the numerical reference for LDA. As a check, use one predictor, equal priors, no scaling and zero ridge. Use means 1,000,000,000 for A, −1 for B and 1 for C. Give each class its mean and one value on either side at distance 1. At predictor 1, C has probability about 0.880797078 in every class order. At 0, B and C tie and the earlier fitted class among them wins. Each order gives training accuracy 8/9.
+
+<a id="diskriminacna-analyza-office"></a>
+
+## Diskriminačná analýza v paneli Office
+
+Otvorte **Viacrozmerná analýza → Diskriminačná analýza**. Zadajte alebo vyberte súvislý rozsah a označte, či prvý riadok obsahuje názvy stĺpcov. Prázdne pole rozsahu použije aktuálny výber. Stĺpce v rozsahu číslujte od 1. Pre skupinu zadajte číslo stĺpca, alebo použite 0, ak ju možno jednoznačne určiť z textových údajov. Číselnú skupinu vyberte výslovne. Prediktory zadajte v požadovanom poradí. Čísla stĺpcov odlíšia aj rovnaké hlavičky. Stĺpec označení pozorovaní je voliteľný. Označenia sa môžu opakovať, preto správa uvádza aj poradové číslo vstupu a fyzický riadok hárka.
+
+Použite **Overiť vstupy** na kontrolu rozsahu, ponechaných tried, prediktorov, apriórnych váh a uskutočniteľnosti validácie. Overenie nezapisuje do hárka a neprideľuje validačné časti. Tlačidlom **Spustiť analýzu** skontrolujete aktuálne vstupy a vypočítate klasifikáciu. Po zmene údajov, výberu alebo nastavení spustite analýzu znova. Pri skrátení vstupu potvrďte zobrazený súvislý začiatok rozsahu z celých riadkov alebo zvýšte limit Vstup a údaje znova načítajte.
+
+Predvolené sú lineárna metóda, bez škálovania, chyba pri chýbajúcej hodnote, apriórne pravdepodobnosti úmerné veľkostiam tried, bez validácie a regularizácia `1e-8`. LDA používa spoločnú združenú kovarianciu. QDA odhaduje kovarianciu osobitne pre každú triedu a vyžaduje dostatok úplných pozorovaní. Z-skóre škáluje podľa výberovej smerodajnej odchýlky, rozsah 0–1 podľa minima a rozpätia. Kladná regularizácia pridá hodnotu na diagonálu pracovnej kovariancie. Pri nule sa najprv skúsi pôvodná matica, potom je možná numerická regularizácia. Použitú hodnotu prečítajte zo správy. Pri nevyriešiteľnom výpočte pozrite diagnostiku.
+
+Pri neúplných údajoch možno namiesto chyby vynechať celé neúplné riadky. Triedy sa usporiadajú podľa prvého ponechaného výskytu. Porovnáva sa presný kľúč po odstránení okrajových medzier. Záleží na veľkosti písmen. Číslo `1` a text `1` v tej istej skupinovej premennej spôsobia odmietnutie, text `001` tvorí odlišný kľúč. Pri vlastných apriórnych pravdepodobnostiach zadajte jednu konečnú kladnú váhu pre každú ponechanú triedu. Váhy sa priraďujú podľa kľúča, takže poradie zadania nehrá úlohu. Pravdepodobnosti budú mať súčet 1. Pri rovnakých apriórnych pravdepodobnostiach majú triedy rovnakú počiatočnú váhu.
+
+Vynechanie jedného pozorovania a K-násobná validácia predikujú každé ponechané pozorovanie raz mimo príslušnej trénovacej množiny. Vyčlenená validačná vzorka hodnotí len svoje testovacie riadky. K musí byť celé číslo od 2 do 1000 a spĺňať obmedzenia ponechanej vzorky. Pre každý odhad musia ostať aspoň dve trénovacie pozorovania z každej triedy. Stratifikácia pomáha rozložiť triedy medzi časti. Pri uskutočniteľnej nestratifikovanej konfigurácii môže byť konkrétne rozdelenie odmietnuté. Skontrolujte počty a zmeňte nastavenie alebo explicitne zadajte iný seed. Na zopakovanie náhodného rozdelenia použite seed zo správy pri rovnakých údajoch, poradí a voľbách. Hodnota `0` je platný explicitný seed.
+
+Trénovacia a validačná matica klasifikácie majú skutočné triedy v riadkoch a predikované triedy v stĺpcoch. Miera chybnej klasifikácie je počet chybných predikcií delený počtom hodnotených riadkov. Pri nulovom menovateli ostane príslušná miera triedy prázdna. Podrobné výsledky uvádzajú predikciu, aposteriórne pravdepodobnosti a štvorce Mahalanobisových vzdialeností. Surové skóre má samostatné tabuľky. Lineárne klasifikačné funkcie a určené kanonické osi patria k LDA. Nové externé pozorovania možno klasifikovať funkciou `BESH.MULTI.DA_PREDICT` v Exceli pre Windows. Panel pracuje s trénovacími a validačnými pozorovaniami z načítaného rozsahu.
+
+Limity **Vstup** a **Výstup** v paneli Office začínajú každý na 100 000 pozíciách. Pri zápise skontrolujte cieľ a potvrďte ho. Po zvýšení limitu Výstup môžete zapísať uložený výsledok vrátane predikcií z rovnakého rozdelenia. Panel obmedzuje načítané údaje na 250 000 pozícií a odhad úplnej správy na 450 000 pozícií. Odhad pamäte a rozsahu opakovaných výpočtov môže obmedziť výpočet aj pri menšom vstupe.
+
+V [príklade so šiestimi pozorovaniami](../assets/data/multivariate-controls/discriminant-six-observations.csv) vyberte `Class` a prediktor `LinearX`. Pri LDA, bez škálovania, požadovanej nule pre regularizáciu a rovnakých apriórnych pravdepodobnostiach majú oba nulové vstupy pravdepodobnosti 0,5 a 0,5. Vyhrá prvá trieda A. Matica má riadky A (3, 0) a B (1, 2). Pri vlastných váhach B = 3 a A = 1 predikuje obe nuly ako B s pravdepodobnosťou 0,75. Riadky sú (2, 1) a (0, 3). V oboch prípadoch je presnosť 5/6. Pre QDA zvoľte `QuadraticX` a rovnaké apriórne pravdepodobnosti. Pri nule sú obe štvorcové vzdialenosti 1. Pravdepodobnosti A a B sú 2/3 a 1/3, lebo triedy majú rozptyly 1 a 4.
+
+Pre kontrolu posunu pripočítajte ku všetkým hodnotám `LinearX` rovnaké číslo. Pri posunoch 0, +100 000 000, +1 000 000 000 a −1 000 000 000 očakávajte rovnaké aposteriórne pravdepodobnosti, predikované triedy a počty v matici. Zopakujte skúšku s rovnakými aj vlastnými apriórnymi pravdepodobnosťami. LDA počíta pravdepodobnosti z centrovaného lineárneho skóre s použitím združenej kovariancie a apriórnych pravdepodobností. Rozvinutý vzorec surového skóre a lineárnej funkcie môže pri veľkom posune stratiť rozlíšenie. V takom prípade sa riaďte uvedenými aposteriórnymi pravdepodobnosťami a priradenou triedou.
+
+Pri pozorovaniach ďaleko od všetkých tried sa štvorce vzdialeností môžu zaokrúhliť na rovnakú hodnotu. Pri jednotkovej združenej kovariancii, priemeroch A = (−1, 0) a B = (1, 0) a rovnakých apriórnych pravdepodobnostiach je logaritmus pomeru pravdepodobností B a A dvojnásobkom prvého prediktora. Ak je prvý prediktor 1, model predikuje B s pravdepodobnosťou približne 0,880797078 aj pri druhom prediktore 1 000 000 000. Ak je prvý prediktor 0, obe pravdepodobnosti sú 0,5. Nové riadky môže vyhodnotiť funkcia `DA_PREDICT` vo Windows. Panel Office zobrazuje klasifikáciu trénovacích a validačných riadkov.
+
+Vzdialená trieda môže pri výpočte zastierať malé rozdiely skóre medzi dvoma triedami, ktoré sú blízko pozorovania. LDA preto ako numerickú referenciu používa odhadnutý priemer triedy v blízkosti daného pozorovania. Pre kontrolu použite jeden prediktor, rovnaké apriórne pravdepodobnosti, bez škálovania a nulovú regularizáciu. Pre každú triedu zadajte jej priemer a hodnoty o 1 menšiu a o 1 väčšiu. Priemer A je 1 000 000 000, priemer B je −1 a priemer C je 1. Pri prediktore 1 má C pravdepodobnosť približne 0,880797078 pri každom poradí tried. Pri nule majú B a C rovnakú pravdepodobnosť a zvíťazí tá z nich, ktorá je v modeli prvá. Presnosť trénovacej klasifikácie je 8/9 pri každom poradí.
+
+Kanonická LDA používa rovnaký deliteľ `n − G` pre vnútrotriednu aj medzitriednu maticu, kde `n` je počet pozorovaní a `G` počet tried. Na normalizáciu osí sa pri kladnej použitej regularizácii používa tá istá regularizovaná združená kovariancia ako pri klasifikácii. Znamienko osi sa môže zmeniť v koeficientoch, centroidoch aj skóre spoločne. Pri rovnakých koreňoch porovnávajte celý príslušný podpriestor.
 
 ---
 
@@ -145,6 +193,8 @@ $$
 canonical discriminant functions.
 In the screenshot, the first function explains about **67.1%** of the canonical discrimination, the second about **24.1%**, and the third about **8.8%**.
 So most of the between-group separation is already captured by the first one or two functions.
+
+The figures show the historical report. With the common within- and between-group divisor and effective ridge `1e-8`, the current canonical roots are approximately 0.754433483209, 0.271516431553 and 0.098825281457. The explained proportions and 68% training accuracy are unchanged at the precision shown.
 
 ### What the training classification says
 
@@ -288,11 +338,7 @@ Trade-off: it estimates many more parameters than LDA, so it is more sensitive t
 
 ### None
 
-Use **None** when:
-
-- all predictors are already on comparable scales,
-- the original measurement units are meaningful,
-- you intentionally want high-variance variables to carry more weight.
+Use **None** to keep the fitted covariance on the original input scale. With zero effective ridge and resolved matrices, invertible rescaling leaves LDA and QDA posterior probabilities and decisions unchanged. A diagonal ridge is applied in working units and can change that comparison.
 
 ### Z-scores
 
@@ -350,7 +396,7 @@ $$
 \Sigma_{\text{reg}} = \Sigma + \lambda I.
 $$
 
-In BESHStatNG, the supplied value is treated as a **base diagonal ridge**. If the matrix is still not numerically positive definite, the procedure increases the ridge further until inversion is stable.
+In BESHStatNG, a positive value is a **base diagonal ridge**. If needed, the solver tries larger values. A request of zero starts with the unmodified matrix. The reported effective ridge distinguishes a qualified zero from a positive fallback. A fit without a numerically serviceable covariance is refused.
 
 Use a very small positive value such as \(10^{-8}\) when:
 
@@ -516,7 +562,7 @@ Each training fold needs at least two observations from every retained class. Fo
 
 With class counts 3 and 5, two folds are impossible. One test fold must take at least two from the smaller class and leave at most one for training. Increasing to three folds can resolve this limit. With four folds, the smaller class fails the minimum size for stratification, while the unstratified configuration is feasible. Adding complete observations can also resolve a refusal.
 
-A feasible unstratified configuration can still produce too few training observations in a class for a particular seed. The input check uses counts. The Windows fit checks the actual partition and identifies a class by its ordinal in a failure message.
+A feasible unstratified configuration can still produce too few training observations in a class for a particular seed. The input check uses counts. The fit checks the realized partition and can identify the class by its ordinal. Change the split settings or supply a different seed to request another draw.
 
 ---
 
@@ -551,7 +597,7 @@ Use a fixed seed when:
 - you need to compare methods on the same split,
 - you are writing a report and want stable output.
 
-The Windows form prefills the configured seed when one is available. If the Windows seed field is cleared, Core chooses a seed for the run. In the Office pane, a blank field uses the configured default when available. Entering `0` explicitly selects seed zero in either interface. An input review does not choose a generated seed or predict the resulting split.
+The Windows form prefills the configured seed when one is available. If the Windows seed field is cleared, Core chooses a seed for the run. In the Office pane, a blank field uses the configured default when available. Entering `0` explicitly selects seed zero in either interface. Use the reported effective seed and the same retained row order and split options to replay a randomized run.
 
 ---
 
@@ -709,7 +755,7 @@ This is the pooled within-group covariance matrix used in the common-covariance 
 
 Reported for **LDA** only.
 Gives one constant and one coefficient per predictor for each group.
-A case is assigned to the group with the largest linear score.
+These expanded functions have the same ordering as the centered decision scores in exact arithmetic. For reported predictions, use the casewise classification table.
 
 ### 8) Canonical Discriminant Functions Summary
 
@@ -747,13 +793,15 @@ Observed-versus-predicted table for the training sample, including:
 
 One row per active training observation, including:
 
-- Analysis input row number (Row; not necessarily the physical Excel row)
+- Analysis input ordinal (`Row`). Office also provides the physical worksheet row.
 - Optional row label
 - Actual group
 - Predicted group
 - Assigned posterior probability
 - Posterior probability for each group
 - Squared distance to each group
+
+The Office raw score tables use the same observation and class identities. The basic Windows `DA_CASEWISE` spill contains posteriors and distances.
 
 ### 13) Validation Classification Matrix
 
@@ -763,7 +811,7 @@ The title reflects the chosen validation mode.
 ### 14) Validation Casewise Classification
 
 Reported when validation is requested.
-Contains the casewise held-out predictions and related diagnostics.
+Contains the casewise held-out predictions and related diagnostics. Output class columns follow the retained sample's class order even when a fitted validation model encounters the classes in a different order. The assigned posterior corresponds to the predicted class column. Ties follow the training order in the model that scored the observation.
 
 ### 15) Rows Removed by Missing-Value Policy
 
@@ -876,27 +924,30 @@ $$
 S_p = \frac{1}{n-G}\sum_{g=1}^{G}(n_g-1)S_g.
 $$
 
-After regularization, BESHStatNG uses the corresponding stabilized inverse and log-determinant.
+Write \(W\) for the fitted pooled covariance after any effective regularization. BESHStatNG uses it for the linear functions, squared distances and classification.
 
 The classical discriminant score for group \(g\) is
 
 $$
-\delta_g(x) = x^{\mathsf T} S_p^{-1} \mu_g - \frac{1}{2}\mu_g^{\mathsf T}S_p^{-1}\mu_g + \log \pi_g.
+\delta_g(x) = x^{\mathsf T} W^{-1} \mu_g - \frac{1}{2}\mu_g^{\mathsf T}W^{-1}\mu_g + \log \pi_g.
 $$
 
-An observation is classified to the group with the largest score:
+For the decision calculation, BESHStatNG selects a fitted class mean near each observation as a common numerical reference \(c\) on the working scale. It forms the group mean differences before solving with the fitted pooled covariance. With \(v_g=W^{-1}(\mu_g-c)\), it evaluates:
 
 $$
-\hat g(x)=\arg\max_g \delta_g(x).
+\ell_g(x) = (x-c)^{\mathsf T}v_g - \tfrac12(\mu_g-c)^{\mathsf T}v_g + \log\pi_g,
+\qquad \hat g(x)=\arg\max_g \ell_g(x).
 $$
 
-This can be written as a linear function in the original variables:
+In exact arithmetic, these logits differ from \(\log\pi_g-\tfrac12 d_g^2(x)\) by a term common to all groups. Using a local reference helps preserve class differences when large squared distances or scores relative to a distant class round together. When needed, the implementation checks competing classes with centered pairwise comparisons. The winner and posterior normalization use the resulting decision logits with the fitted priors. Exact ties follow the fitted model's class order.
+
+The expanded score \(\delta_g(x)\) is reported as the LDA raw score. It can also be written as a linear function in the original variables:
 
 $$
 \delta_g(x) = c_g + \sum_{j=1}^{p} b_{jg}x_j,
 $$
 
-which is exactly what the **Linear Classification Functions** table reports.
+The **Linear Classification Functions** table reports these coefficients and intercepts. When the original variables have a large common origin, evaluating the expanded expression can round neighboring scores together. The casewise decision and posterior use the centered linear expression above.
 
 ### E) Quadratic discriminant analysis (QDA)
 
@@ -922,7 +973,7 @@ For interpretation, BESHStatNG also reports a squared Mahalanobis-type distance 
 For LDA:
 
 $$
-d_g^2(x) = (x-\mu_g)^{\mathsf T} S_p^{-1}(x-\mu_g).
+d_g^2(x) = (x-\mu_g)^{\mathsf T} W^{-1}(x-\mu_g).
 $$
 
 For QDA:
@@ -935,12 +986,13 @@ These are not themselves the final classification rule when priors differ, but t
 
 ### G) Posterior probabilities
 
-Let the raw discriminant scores be \(\delta_1(x),\dots,\delta_G(x)\).
-BESHStatNG converts them to posterior-like class probabilities using a softmax transform:
+Let \(\ell_g(x)\) be the LDA decision score or the QDA score above. BESHStatNG subtracts the largest score before normalizing the exponentials:
 
 $$
-P(g\mid x)=\frac{\exp\{\delta_g(x)\}}{\sum_{h=1}^{G} \exp\{\delta_h(x)\}}.
+P(g\mid x)=\frac{\exp\{\ell_g(x)-\max_h\ell_h(x)\}}{\sum_{j=1}^{G} \exp\{\ell_j(x)-\max_h\ell_h(x)\}}.
 $$
+
+Exact score ties select the first class in the model that scores the case. Validation reports realign the class columns to the full retained class order.
 
 The assigned posterior probability reported in the casewise table is
 
@@ -959,14 +1011,14 @@ $$
 \bar\mu = \frac{1}{n}\sum_{g=1}^{G} n_g\mu_g
 $$
 
-be the overall mean on the working scale, and let \(W\) denote the pooled within-group covariance matrix.
-Define a between-group matrix of the form
+be the overall mean on the working scale. If \(E\) is the within-group scatter and \(H\) is the between-group scatter, the covariance matrices use the common divisor \(n-G\):
 
 $$
-B = \sum_{g=1}^{G} w_g(\mu_g-\bar\mu)(\mu_g-\bar\mu)^{\mathsf T},
+W = \frac{E}{n-G} + \lambda_{\mathrm{ridge}} I, \qquad
+B = \frac{H}{n-G} = \frac{\sum_{g=1}^{G}n_g(\mu_g-\bar\mu)(\mu_g-\bar\mu)^{\mathsf T}}{n-G}.
 $$
 
-where the implementation uses weights proportional to group size.
+The ridge in \(W\) is the effective ridge used by the classifier. At zero ridge, this gives the classical generalized eigenproblem for \(H\) and \(E\). With positive ridge, the roots and quantities derived from them describe the regularized within-group covariance. Historical BESHStatNG output that used \(n-1\) for \(H\) alone has smaller roots. Compare the ridge and divisor conventions when comparing roots, correlations and Wilks quantities.
 
 BESHStatNG solves the eigenproblem for the whitened matrix
 
@@ -1004,13 +1056,15 @@ $$
 Z = X^{*}C,
 $$
 
-where the columns of \(C\) are the canonical coefficient vectors.
+where the columns of \(C\) are the canonical coefficient vectors. Their pooled within-group covariance normalization is \(C^{\mathsf T}WC=I\) on resolved directions.
 The **Group Centroids in Canonical Space** are simply the group means of these canonical scores.
 
 !!! note
-    Canonical functions are identifiable only up to sign. So a canonical axis may appear with the opposite sign in another package even when the underlying solution is the same.
+    Align a canonical axis's sign in its coefficients, centroids and scores before comparing it with another implementation. Equal roots determine a common subspace and can give different axes within that subspace.
 
 ### I) Validation procedures
+
+Each refit learns scaling, covariance, group means and proportional priors from that split's training rows. Equal and custom priors keep the requested intent by class key. The held-out rows are transformed using the training constants. The overall fitted result keeps the resubstitution statistics separately.
 
 #### Leave-one-out
 
@@ -1068,7 +1122,7 @@ $$
 \text{Precision}_g = \frac{N_{gg}}{C_g}.
 $$
 
-BESHStatNG reports recall and precision as percentages.
+BESHStatNG reports recall and precision as percentages. A rate with a zero denominator is unavailable. Misclassification is the off-diagonal count divided by the total case count in the corresponding confusion matrix. In holdout validation that total includes only the test observations.
 
 ---
 

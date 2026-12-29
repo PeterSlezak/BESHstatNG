@@ -175,9 +175,9 @@ internal static partial class GeeWorkerEntry
 
     private static OutputDocument ComputeMultivariate(MultivariateWorkerRequest request)
     {
-        FitEntered();
+        if (OperatingSystem.IsBrowser()) FitEntered();
         var result = MultivariateWorkerContract.Compute(request);
-        FitFinished();
+        if (OperatingSystem.IsBrowser()) FitFinished();
         return result;
     }
 
@@ -340,7 +340,7 @@ internal static partial class GeeWorkerEntry
     internal static int FinishWorksheetInput(int count, string operation, string workflow)
     {
         if (worksheetPages is not null) return 0;
-        Phase("decode-start");
+        if (OperatingSystem.IsBrowser()) Phase("decode-start");
         Func<OutputDocument> compute;
         try
         {
@@ -366,11 +366,17 @@ internal static partial class GeeWorkerEntry
         }
         catch (JsonException) { return 0; }
         finally { firstFragment = lastFragment = null; receivedFragments = 0; }
-        Phase("decode-end");
-        Phase("prepare-start");
+        if (OperatingSystem.IsBrowser())
+        {
+            Phase("decode-end");
+            Phase("prepare-start");
+        }
         var report = compute();
-        Phase("prepare-end");
-        Phase("encode-start");
+        if (OperatingSystem.IsBrowser())
+        {
+            Phase("prepare-end");
+            Phase("encode-start");
+        }
         var receipt = new OutputDiagnosticArtifact(CompetingRiskResultPages.WorksheetReceiptId,
             OutputDiagnosticSeverity.Warning, workflow, operation, "execution");
         var pages = new WorksheetResultPageCursor(

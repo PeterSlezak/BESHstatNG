@@ -213,6 +213,34 @@ BESH.SURV.COX_PRED_STRATA:
     or cumulative-hazard arithmetic is invalid. Native registration and workbook
     lifetime remain separate gates.
 
+BESH.MULTI.DA_CANONCOEF:
+  remarks: |
+    The coefficient columns have unit variance and zero cross-covariance under the fitted pooled within-group covariance, including its effective ridge. Compare an axis's sign consistently across coefficients, scores and centroids. Tied roots identify a subspace.
+BESH.MULTI.DA_CANONICAL:
+  remarks: |
+    The between-group scatter and pooled within-group scatter both use divisor `n − G`, with `n` retained observations and `G` fitted classes. A positive effective ridge is included in the pooled within-group covariance used to whiten the canonical system. Reported correlation is `sqrt(root / (1 + root))`, and step-down Wilks' lambda is the product of `1 / (1 + root)` from the indicated axis onward. Compare divisor and ridge conventions with historical and external results.
+BESH.MULTI.DA_CASEWISE:
+  remarks: |
+    LDA posteriors use linear decision scores centered on a fitted class mean selected for each observation, with the fitted pooled covariance and priors. Reported squared distances can round to the same value even when posteriors differ. Validation holds out the reported observations and maps their class columns to full retained class order. Assigned probability is the entry for the predicted class.
+BESH.MULTI.DA_CENTROIDS:
+  remarks: |
+    Centroids are the group means of the working-scale canonical scores. Align the sign of each axis with `DA_CANONCOEF` when comparing fits. If roots tie, compare the shared subspace.
+BESH.MULTI.DA_CONFUSION:
+  remarks: |
+    Rows are observed classes and columns are predicted classes. Totals and rates use the corresponding training or validation casewise records. Holdout totals count only its test observations. A class rate with a zero denominator is undefined.
+BESH.MULTI.DA_FIT:
+  remarks: |
+    Discriminant analysis is a supervised classification method. It fits class scores using observations with known groups. The linear model uses a common pooled covariance. The quadratic model fits class covariances separately and generally requires more observations per class.
+
+    LDA centers the linear decision scores on a fitted class mean local to each observation and checks competing classes with centered pairwise comparisons when needed. The comparison and posterior use the fitted pooled covariance and class priors. This helps preserve separation between nearby classes in the presence of a distant class or large reported squared distances. The expanded linear functions remain available for interpretation. At a large predictor origin, absolute expanded scores can lose precision when evaluated from displayed coefficients and intercepts. Use the casewise posteriors and assigned class for the fitted decisions. QDA includes the class covariance log determinant in its decision weight.
+
+    Training classification and held-out validation are stored separately. See [the method guide](../methods/discriminant-analysis.md#downloadable-classification-check) for equal and custom priors under common predictor offsets.
+BESH.MULTI.DA_FUNCTIONS:
+  remarks: |
+    These are the expanded classification functions on the original input scale. Their decisions agree with the centered linear scores in exact arithmetic. Large absolute expanded scores can round together. Use `DA_CASEWISE` for the fitted or validation decisions and `DA_PREDICT` for new observations.
+BESH.MULTI.DA_PREDICT:
+  remarks: |
+    New rows are transformed using the fitted preprocessing and retain their input order. LDA uses the same observation-local centering for new rows as for training and validation. The predicted class and assigned posterior come from the same decision scores and priors. Two reported squared distances can round together while the posterior probabilities still distinguish the classes. To compare a fit after translating a predictor, apply the same translation to that predictor in the new rows.
 BESH.MULTI.FA_FIT:
   remarks: |
     For extractionMethod="gls", the fixed working sample covariance or

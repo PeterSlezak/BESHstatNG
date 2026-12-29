@@ -429,7 +429,6 @@ public sealed class MultivariateWorkerPagingTests
         Assert.AreEqual(0d, values[2, 2]);
         Assert.IsNull(values[4, 1]);
         Assert.IsTrue(retained.Artifacts.Any(a => a.Id == FactorReport.ScoresTableId));
-        Assert.ThrowsException<ArgumentException>(() => MultivariateWorkerContract.Prepare(source, new DiscriminantInputAnalysisOptions()));
     }
 
     [TestMethod]

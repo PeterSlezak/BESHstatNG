@@ -9,10 +9,11 @@ public sealed partial class AnalysisPilotState
     private int requestedClusterRows;
     public bool IsPca => draft is PcaOptionDraft;
     public bool IsFactor => draft is FactorInputOptionDraft;
+    public bool IsDiscriminant => draft is DiscriminantInputOptionDraft;
     public bool IsHotelling => draft is HotellingOptionDraft;
     public bool IsCorrespondence => draft is CorrespondenceOptionDraft;
     public bool IsMultipleCorrespondence => draft is CorrespondenceOptionDraft { Multiple: true };
-    public bool IsMultivariate => IsPca || IsFactor || IsHotelling || IsCorrespondence || IsClustering || IsMultivariateInputReview;
+    public bool IsMultivariate => IsPca || HasMultivariateInputReview || IsHotelling || IsCorrespondence || IsClustering;
     public bool HotellingNullRange => draft is HotellingOptionDraft { Mode: HotellingMeanTestMode.OneSample };
     public bool HotellingPaired => draft is HotellingOptionDraft { Mode: HotellingMeanTestMode.Paired };
     public int PcaAxisX { get; private set; } = 1;
@@ -27,7 +28,7 @@ public sealed partial class AnalysisPilotState
         FactorInputSummary = null;
         DiscriminantInputSummary = null;
         reducedInputIsReview = false;
-        factorRequestedRows = factorRequestedColumns = 0;
+        reviewedRequestedRows = reviewedRequestedColumns = 0;
         requestedClusterRows = 0;
         PcaAxisX = 1;
         PcaAxisY = 2;
@@ -47,11 +48,11 @@ public sealed partial class AnalysisPilotState
         Code = "analysis.completed";
     });
 
-    private async Task AcquireMultivariateAsync(bool allowSelection, bool reviewFactor, CancellationToken token, long version)
+    private async Task AcquireMultivariateAsync(bool allowSelection, bool reviewMultivariate, CancellationToken token, long version)
     {
         if (HasMultivariateInputReview)
         {
-            await AcquireFactorOrDiscriminantAsync(allowSelection, IsMultivariateInputReview || reviewFactor, token, version);
+            await AcquireFactorOrDiscriminantAsync(allowSelection, IsMultivariateInputReview || reviewMultivariate, token, version);
             return;
         }
         if (IsClustering)
@@ -387,8 +388,15 @@ public sealed partial class AnalysisPilotState
         if (options is FactorInputAnalysisOptions factor)
         {
             FactorInputSummary = null;
-            factor.RequestedRows = factorRequestedRows;
-            factor.RequestedColumns = factorRequestedColumns;
+            factor.RequestedRows = reviewedRequestedRows;
+            factor.RequestedColumns = reviewedRequestedColumns;
+        }
+        if (options is DiscriminantInputAnalysisOptions discriminant)
+        {
+            DiscriminantInputSummary = null;
+            discriminant.RequestedRows = reviewedRequestedRows;
+            discriminant.RequestedColumns = reviewedRequestedColumns;
+            discriminant.ConfiguredSeed = (preferenceSession?.Effective ?? preferences).DefaultRandomSeed;
         }
         if (options is ClusteringAnalysisOptions clustering)
         {

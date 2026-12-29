@@ -226,6 +226,84 @@ Public Class DiscriminantGuiWorkflowTests
         Assert.AreEqual(1, count)
     End Sub
 
+    <TestMethod>
+    Public Sub WindowsDeferredWorksheetKeepsClassificationAndOriginalOrdinals()
+        Const origin As Double = 1.0E9
+        Dim cells As Object(,) = {{"Class", "Reading"}, {"A", origin - 2.0}, {"B", origin}, {"A", origin - 1.0},
+            {"B", origin + 1.0}, {"A", origin}, {"B", origin + 2.0}}
+        Dim native = CoreDataTable.FromObjectMatrix(cells, {"Class", "Reading"}, firstSourceRow:=12,
+            sourceInfo:=New DataSourceInfo With {.SheetName = "Fixture", .Address = "B12:C18"})
+        Dim addresses = {"B12:B18", "C12:C18"}
+        Dim operation = New WindowsImportOperation(1, Function(index) native, Nothing, {addresses})
+        Dim options = Defaults()
+        options.Model.Priors = DiscriminantPriorMode.Equal
+        options.Model.Regularization = 0
+        options.Model.Validation = DiscriminantValidationMode.LeaveOneOut
+        WindowsDiscriminantWorkflowAdapter.Run(operation, options, "", "Fixture.xlsx", "book", "sheet",
+            Function(rows) rows.Select(Function(row) "Repeat").ToArray(),
+            Sub(fit, projection, original, groups)
+                Dim windows As New DeferredWorksheetWorkbook
+                Dim data = windows.Add(projection.Request.DataSection.SheetName)
+                WindowsMultivariateWorkflowAdapter.WriteDiscriminantData(data, original, groups, projection)
+                Dim report = windows.Add(projection.Request.ResultsSheetName)
+                Dim tables As New ProcessListofResultTables(projection.ProjectReport(fit.wrapResults()).LegacyTables())
+                tables.writeToSheet(report, True)
+
+                Dim remaining As Long?, requested As Long, retained As Long, omitted As String = Nothing
+                Dim dataPlan = DeferredWorksheetWorkbook.PlanSheetValues(data, remaining, requested, retained, omitted)
+                Dim source = DirectCast(dataPlan.Single().Artifact, OutputTableArtifact).Model.Values
+                Assert.AreEqual("Row label", source(0, 0))
+                Assert.AreEqual("Repeat", source(1, 0))
+                Assert.AreEqual(origin - 2.0, CDbl(source(1, 2)), 1.0E-12)
+                Dim reportPlan = DeferredWorksheetWorkbook.PlanSheetValues(report, remaining, requested, retained, omitted)
+                Assert.IsNull(omitted)
+                Dim models = reportPlan.Select(Function(block) DirectCast(block.Artifact, OutputTableArtifact).Model.Values).ToArray()
+                Dim training = models.Single(Function(grid) Equals(grid(0, 0), "Training Casewise Classification"))
+                Dim validation = models.Single(Function(grid) Equals(grid(0, 0), "Validation Casewise Classification"))
+                Dim confusion = models.Single(Function(grid) Equals(grid(0, 0), "Training Classification Matrix (Resubstitution)"))
+                Dim canonical = models.Single(Function(grid) Equals(grid(0, 0), "Canonical Discriminant Functions Summary"))
+                Assert.AreEqual(9, training.GetLength(1))
+                Assert.AreEqual("A", training(2, 3))
+                Assert.AreEqual(1.0 / (1.0 + Math.Exp(-4.0)), CDbl(training(2, 4)), 1.0E-12)
+                Assert.AreEqual(2, training(3, 0))
+                Assert.AreEqual("Repeat", training(3, 1))
+                Assert.AreEqual("A", training(3, 3))
+                Assert.AreEqual(0.5, CDbl(training(3, 4)), 1.0E-12)
+                Assert.AreEqual(13, projection.Validation.Cases(0).SourceRowId.Value)
+                Assert.AreEqual(1, validation(2, 0))
+                Assert.AreEqual(0.9828759666842724, CDbl(validation(2, 4)), 1.0E-12)
+                Assert.AreEqual(2.7, CDbl(validation(2, 7)), 1.0E-12)
+                Assert.AreEqual(10.8, CDbl(validation(2, 8)), 1.0E-12)
+                Assert.AreEqual(3.0, CDbl(confusion(2, 1)), 1.0E-12)
+                Assert.AreEqual(0.0, CDbl(confusion(2, 2)), 1.0E-12)
+                Assert.AreEqual(1.0, CDbl(confusion(3, 1)), 1.0E-12)
+                Assert.AreEqual(2.0, CDbl(confusion(3, 2)), 1.0E-12)
+                Assert.AreEqual(3, canonical.GetLength(0))
+                Assert.AreEqual(5, canonical.GetLength(1))
+                Assert.AreEqual(1.5, CDbl(canonical(2, 1)), 1.0E-12)
+                Assert.AreEqual(Math.Sqrt(3.0 / 5.0), CDbl(canonical(2, 2)), 1.0E-12)
+                Assert.AreEqual(1.0, CDbl(canonical(2, 3)), 1.0E-12)
+                Assert.AreEqual(2.0 / 5.0, CDbl(canonical(2, 4)), 1.0E-12)
+            End Sub)
+
+        Dim feasible = New NativeFixture({"A", "B", "A", "B", "A", "B", "A", "B"})
+        options.Model.Validation = DiscriminantValidationMode.KFold
+        options.Model.Folds = 2
+        options.Model.Seed = 0
+        Dim refusal = Assert.ThrowsException(Of SpreadsheetInputValidationException)(Sub() feasible.Run(options))
+        Dim issue = refusal.Report.Issues.Single()
+        Assert.AreEqual("discriminant.fit-split", issue.Code)
+        Dim explanation = WindowsDiscriminantWorkflowAdapter.DescribeIssue(issue)
+        StringAssert.Contains(explanation, "split 1")
+        StringAssert.Contains(explanation, "class 2")
+        StringAssert.Contains(explanation, "Effective seed 0.")
+        Assert.IsFalse(explanation.Contains(vbLf))
+        Assert.AreEqual(0, feasible.Publications)
+        options.Model.Stratified = True
+        feasible.Run(options)
+        Assert.AreEqual(1, feasible.Publications)
+    End Sub
+
     Private Shared Function Defaults() As DiscriminantInputAnalysisOptions
         Return New DiscriminantInputAnalysisOptions With {.GroupingColumnIndex = 0}
     End Function

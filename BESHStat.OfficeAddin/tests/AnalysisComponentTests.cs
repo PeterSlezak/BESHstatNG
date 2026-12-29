@@ -65,10 +65,50 @@ public sealed class AnalysisComponentTests
         await renderer.Choose(AnalysisIds.DiscriminantAnalysis);
         Assert.IsFalse(renderer.Has("id", "multivariate-input-heading"));
         Assert.IsTrue(renderer.Has("id", "validate-multivariate-input"));
-        Assert.IsFalse(renderer.Has("text", run));
+        Assert.IsTrue(renderer.Has("text", run));
         await renderer.Choose(AnalysisIds.Pca);
         Assert.IsFalse(renderer.Has("id", "validate-multivariate-input"));
         Assert.IsTrue(renderer.Has("text", run));
+    }
+
+    [TestMethod]
+    [DataRow("en-US", "Validate inputs", "Input validation", "Run analysis", "Multivariate results",
+        "Canonical statistics use the fitted pooled covariance with its effective ridge. Interpret them as regularized diagnostics.")]
+    [DataRow("sk-SK", "Overiť vstupy", "Overenie vstupov", "Spustiť analýzu", "Výsledky viacrozmernej analýzy",
+        "Kanonické štatistiky vychádzajú zo združenej kovariančnej matice s použitou regularizáciou. Interpretujte ich ako regularizované diagnostické ukazovatele.")]
+    public async Task DiscriminantReviewAndRunHaveSeparateBilingualActions(
+        string locale, string validate, string inputHeading, string run, string resultsHeading, string ridgeNote)
+    {
+        var source = DiscriminantOfficeRunTests.Cases(quadratic: false, origin: 1e9);
+        var workbook = new AnalysisPilotTests.Workbook(source);
+        var host = new AnalysisPilotTests.Host { Reference = source.ToReference() };
+        var storage = new OfficePreferenceTests.Storage { Saved = OfficePreferenceTests.Snapshot().ToData(), SavedForceEnglish = false };
+        await using var services = Services().AddSingleton<IWorkbookAdapter>(workbook).AddSingleton<IPilotHost>(host)
+            .AddSingleton<IOfficeWorkspaceBrowser>(new OfficePreferenceTests.Browser(locale))
+            .AddSingleton<IOfficePreferenceStorage>(storage)
+            .AddSingleton<IOfficeHostReadiness>(new Ready(HostState.Excel)).BuildServiceProvider();
+        await using var renderer = new EventRenderer(services);
+        await renderer.Mount<App>();
+        await renderer.InitializationSettled();
+        await renderer.Choose(AnalysisIds.DiscriminantAnalysis);
+        Assert.AreEqual(validate, renderer.Attribute("id", "validate-multivariate-input", "text"));
+        Assert.IsTrue(renderer.Has("id", "method-help"));
+        Assert.AreNotEqual(true, renderer.Attribute("text", run, "disabled"));
+        await renderer.Change("discriminant-label", "3");
+        await renderer.Event("id", "validate-multivariate-input", "onclick", new MouseEventArgs());
+        Assert.AreEqual(inputHeading, renderer.Attribute("id", "multivariate-input-heading", "text"));
+        Assert.IsFalse(renderer.Has("text", resultsHeading));
+        Assert.IsFalse(renderer.Has("text", ridgeNote));
+        Assert.AreEqual(0, host.Inspections);
+        Assert.AreEqual(0, workbook.Writes);
+        Assert.AreEqual(1, workbook.Reads);
+        await renderer.ClickText(run);
+        Assert.IsTrue(renderer.Has("text", resultsHeading));
+        Assert.IsTrue(renderer.Has("text", ridgeNote));
+        Assert.IsFalse(renderer.Has("id", "multivariate-input-heading"));
+        Assert.AreNotEqual(true, renderer.Attribute("text", services.GetRequiredService<OfficeStrings>()["WriteResults"], "disabled"));
+        Assert.AreEqual(2, workbook.Reads);
+        Assert.AreEqual(0, workbook.Writes);
     }
 
     [TestMethod]

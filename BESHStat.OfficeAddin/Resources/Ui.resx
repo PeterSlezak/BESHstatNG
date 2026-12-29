@@ -1697,6 +1697,19 @@
   <data name="DiscriminantChoiceHoldout" xml:space="preserve"><value>Holdout</value></data>
   <data name="discriminant.options" xml:space="preserve"><value>Choose discriminant options.</value></data>
   <data name="discriminant.source" xml:space="preserve"><value>The captured cells do not match a worksheet range.</value></data>
+  <data name="discriminant.capacity-input" xml:space="preserve"><value>Choose a smaller range or lower the Input allowance and confirm a complete-row prefix. Discriminant analysis can process up to 250,000 captured positions.</value></data>
+  <data name="discriminant.capacity-work" xml:space="preserve"><value>The requested fit exceeds the processing capacity. Use fewer predictors or observations, or change the validation design.</value></data>
+  <data name="discriminant.capacity-report" xml:space="preserve"><value>The full report exceeds the retained-result capacity. Choose a smaller range or fewer predictors.</value></data>
+  <data name="discriminant.fit" xml:space="preserve"><value>The fit could not resolve a finite covariance model. Check predictor scales and dependence, training class sizes, or regularization.</value></data>
+  <data name="discriminant.fit-split" xml:space="preserve"><value>A validation split left too few training observations. Change the seed or validation settings, or add observations.</value></data>
+  <data name="DiscriminantFitSplitDetail" xml:space="preserve"><value>Validation split {0} leaves fewer than two training observations in class {1}. Change the seed or validation settings, or add observations.</value></data>
+  <data name="DiscriminantFitSplitSeed" xml:space="preserve"><value>Effective seed {0}.</value></data>
+  <data name="discriminant.input-truncated" xml:space="preserve"><value>The run used the confirmed complete-row prefix.</value></data>
+  <data name="discriminant.rows-excluded" xml:space="preserve"><value>Incomplete rows were excluded. See the source row mapping.</value></data>
+  <data name="discriminant.regularization-adjusted" xml:space="preserve"><value>At least one fitted covariance required a different ridge. See the fit and group summaries for the effective values.</value></data>
+  <data name="discriminant.canonical-regularized" xml:space="preserve"><value>Canonical statistics use the fitted pooled covariance with its effective ridge. Interpret them as regularized diagnostics.</value></data>
+  <data name="discriminant.canonical-unavailable" xml:space="preserve"><value>No canonical functions could be resolved for this linear model.</value></data>
+  <data name="discriminant.diagnostics-unavailable" xml:space="preserve"><value>Some model diagnostics are unavailable for this fit. Their cells are blank.</value></data>
   <data name="discriminant.header" xml:space="preserve"><value>Choose whether the selection has headings.</value></data>
   <data name="discriminant.group-column" xml:space="preserve"><value>Choose a grouping column inside the range, distinct from the label column.</value></data>
   <data name="discriminant.label-column" xml:space="preserve"><value>Choose a distinct observation label column inside the range, or use 0.</value></data>

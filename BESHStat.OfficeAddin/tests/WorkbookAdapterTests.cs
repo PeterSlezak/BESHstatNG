@@ -143,7 +143,7 @@ public sealed class WorkbookAdapterTests
         var shape = SpreadsheetRangeReference.FromAddress("F12:G21", "Synthetic");
         shape.WorksheetId = "synthetic";
         var host = new ReviewSourceHost { Reference = shape };
-        var descriptor = factor ? AnalysisCatalog.GetById(AnalysisIds.FactorAnalysis) : AnalysisCatalog.InputReviews.Single();
+        var descriptor = AnalysisCatalog.GetById(factor ? AnalysisIds.FactorAnalysis : AnalysisIds.DiscriminantAnalysis);
         var settings = PreferenceSnapshot.Normalize(new PreferenceData { WorksheetInputCells = "1" }).Snapshot;
         using var draft = new AnalysisEditorRegistry().Create(descriptor)!.Draft;
         await using var workbook = new WorkbookAdapter(new Ready(), transport);
@@ -156,6 +156,96 @@ public sealed class WorkbookAdapterTests
         Assert.IsNull(state.ReviewedMultivariateSource);
         Assert.AreEqual(0, transport.PayloadCells);
         Assert.AreEqual(0, host.Inspections);
+    }
+
+    [TestMethod]
+    public async Task DiscriminantRunRequiresItsOwnPrefixConsentAndRejectsLateSources()
+    {
+        var transport = NumericTransport();
+        var numeric = transport.ReadReference!;
+        var source = DiscriminantOfficeRunTests.Cases(quadratic: false, origin: 1e9);
+        transport.ReadReference = reference =>
+        {
+            var (metadata, rows) = numeric(reference);
+            for (int i = 0; i < rows.Count; i++)
+                for (int j = 0; j < reference.ColumnCount; j++)
+                {
+                    var cell = source.Rows[reference.StartRow + i - 12][j];
+                    rows[i][j] = new() { Kind = cell.Kind, TextValue = cell.TextValue ?? "",
+                        NumberValue = cell.NumberValue, NumberFormat = "General", NativeErrorCode = "" };
+                }
+            return (metadata, rows);
+        };
+        var shape = SpreadsheetRangeReference.FromAddress("F12:H21", "Synthetic");
+        shape.WorksheetId = "synthetic";
+        var host = new ReviewSourceHost { Reference = shape };
+        var settings = PreferenceSnapshot.Normalize(new PreferenceData { WorksheetInputCells = "22" }).Snapshot;
+        await using var workbook = new WorkbookAdapter(new Ready(), transport);
+        using var draft = new DiscriminantInputOptionDraft { Label = "3", ValidationMode = DiscriminantValidationMode.LeaveOneOut };
+        await using var state = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.DiscriminantAnalysis),
+            draft, workbook, host, preferences: settings);
+        await state.ValidateAsync();
+        Assert.IsTrue(state.RequiresInputConsent);
+        Assert.IsNull(state.DiscriminantInputSummary);
+        await state.ConfirmReducedInputAsync(true);
+        Assert.IsNotNull(state.DiscriminantInputSummary);
+        Assert.IsNull(state.PreparedDocument);
+        Assert.IsFalse(state.CanRequestWrite);
+        await state.RunAsync();
+        Assert.IsTrue(state.RequiresInputConsent);
+        Assert.IsNull(state.Preview);
+        await state.ConfirmReducedInputAsync(false);
+        Assert.AreEqual("input.truncation-declined", state.Code);
+        Assert.IsNull(state.PreparedDocument);
+
+        await state.RunAsync();
+        host.PauseCheck = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pending = state.ConfirmReducedInputAsync(true);
+        Assert.IsTrue(state.Busy);
+        state.Cancel();
+        host.PauseCheck.SetResult(new() { Code = "workbook.ok" });
+        await pending;
+        Assert.AreEqual("user.cancelled", state.Code);
+        Assert.IsNull(state.PreparedDocument);
+        host.PauseCheck = null;
+        await state.RunAsync();
+        host.CheckCode = "user.document-changed";
+        await state.ConfirmReducedInputAsync(true);
+        Assert.AreEqual("user.document-changed", state.Code);
+        Assert.IsNull(state.PreparedDocument);
+        host.CheckCode = "workbook.ok";
+        await state.RunAsync();
+        await state.ConfirmReducedInputAsync(true);
+        Assert.AreEqual("analysis.completed", state.Code);
+        Assert.IsTrue(state.CanRequestWrite);
+        Assert.AreEqual(105, transport.PayloadCells);
+        Assert.IsTrue(transport.Addresses.All(address => address == "F12:H18"));
+        var document = state.PreparedDocument!;
+        var table = document.Artifacts.OfType<OutputTableArtifact>().Single(a => a.Id == "discriminant-source").Model.Values;
+        Assert.AreEqual("Review.xlsx", table[2, 1]);
+        Assert.AreEqual("F12:H18", table[4, 1]);
+        Assert.AreEqual(10, table[5, 1]);
+        Assert.AreEqual(7, table[7, 1]);
+        const double defaultRidge = 1e-8;
+        const double tolerance = 1e-10;
+        var cases = document.Artifacts.OfType<OutputTableArtifact>()
+            .Single(a => a.Id == DiscriminantReport.TrainingCasesTableId).Model.Values;
+        Assert.AreEqual("A", cases[2, 3]);
+        Assert.AreEqual(1 / (1 + Math.Exp(-4 / (1 + defaultRidge))), Convert.ToDouble(cases[2, 4]), tolerance);
+        var held = document.Artifacts.OfType<OutputTableArtifact>()
+            .Single(a => a.Id == DiscriminantReport.ValidationCasesTableId).Model.Values;
+        double heldVariance = 5d / 6d + defaultRidge;
+        double distanceA = 2.25 / heldVariance, distanceB = 9 / heldVariance;
+        Assert.AreEqual("A", held[2, 3]);
+        Assert.AreEqual(1 / (1 + 1.5 * Math.Exp((distanceA - distanceB) / 2)), Convert.ToDouble(held[2, 4]), tolerance);
+        Assert.AreEqual(distanceA, Convert.ToDouble(held[2, 7]), tolerance);
+        Assert.AreEqual(distanceB, Convert.ToDouble(held[2, 8]), tolerance);
+        var canonical = document.Artifacts.OfType<OutputTableArtifact>()
+            .Single(a => a.Id == "discriminant-canonical-summary").Model.Values;
+        Assert.AreEqual(1.5 / (1 + defaultRidge), Convert.ToDouble(canonical[2, 1]), tolerance);
+        Assert.IsTrue(document.Artifacts.OfType<OutputDiagnosticArtifact>().Any(a => a.Code == "discriminant.input-truncated"));
+        Assert.AreEqual(0, host.Inspections);
+        Assert.AreEqual(0, transport.Writes);
     }
 
     [DataTestMethod]
@@ -246,7 +336,7 @@ public sealed class WorkbookAdapterTests
             [1, 0, 3], [2, 1, 6], [1, 2, 4], [2, 5, 7], [1, 6, 8], [2, 9, 10]);
         var workbook = new AnalysisPilotTests.Workbook(source);
         var host = new ReviewSourceHost { Reference = source.ToReference() };
-        var descriptor = AnalysisCatalog.InputReviews.Single(item => item.Id == AnalysisIds.DiscriminantAnalysis);
+        var descriptor = AnalysisCatalog.GetById(AnalysisIds.DiscriminantAnalysis);
         using var draft = new DiscriminantInputOptionDraft { Group = "1", Predictors = "3,2", PriorMode = DiscriminantPriorMode.UserSpecified };
         var culture = System.Globalization.CultureInfo.InvariantCulture;
         foreach (var (index, label, weight) in new[] { (0, "2", "3"), (1, "1", "1") })

@@ -245,7 +245,7 @@ methods:
   analysisId: multivariate.discriminant
   title: Discriminant Analysis
   slug: discriminant-analysis
-  short: 'Windows fits linear and quadratic discriminant models and reports classification, posterior probabilities and validation results. Both graphical interfaces check retained class identities, prior weights and K-fold feasibility. The Office development pane reviews inputs before fitting becomes available.'
+  short: 'Fit linear or quadratic discriminant models, choose class priors and compare training and held-out classification. The Office development pane provides separate input review, fitted reports and worksheet publication. Windows also supports scoring new observations through worksheet functions.'
   ribbonIds:
   - btm8_8Discr
   onActions:

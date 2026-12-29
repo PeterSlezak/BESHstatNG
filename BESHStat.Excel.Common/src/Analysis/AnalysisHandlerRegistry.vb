@@ -423,6 +423,9 @@ Imports System.Threading
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, FactorInputAnalysisOptions, FactorAnalysisResult)(
                     AnalysisIds.FactorAnalysis, AddressOf FactorApplicationService.Run,
                     Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.FactorAnalysis, detail, detail.Output)),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, DiscriminantInputAnalysisOptions, DiscriminantAnalysisResult)(
+                    AnalysisIds.DiscriminantAnalysis, AddressOf DiscriminantApplicationService.Run,
+                    Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.DiscriminantAnalysis, detail, detail.Output)),
                 New TypedAnalysisHandler(Of SpreadsheetRangeSetData, HotellingAnalysisOptions, HotellingAnalysisResult)(
                     AnalysisIds.Hotelling, AddressOf HotellingApplicationService.Run,
                     Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.Hotelling, detail, detail.Output)),

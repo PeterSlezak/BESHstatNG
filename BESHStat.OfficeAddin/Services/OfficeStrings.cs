@@ -125,6 +125,18 @@ public sealed class OfficeStrings : IDisposable
             var location = fallback.IndexOf('\n');
             return location < 0 ? this[code] : this[code] + " " + Format("DiscriminantCollisionLocations", fallback[(location + 1)..]);
         }
+        if (code == "discriminant.fit-split")
+        {
+            var detailStart = fallback.IndexOf('\n');
+            var detail = detailStart < 0 ? [] : fallback[(detailStart + 1)..].Split(',');
+            if (detail.Length != 3 ||
+                !int.TryParse(detail[0], NumberStyles.None, CultureInfo.InvariantCulture, out var split) ||
+                !int.TryParse(detail[1], NumberStyles.None, CultureInfo.InvariantCulture, out var group))
+                return this[code];
+            var text = Format("DiscriminantFitSplitDetail", split, group);
+            return int.TryParse(detail[2], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var seed)
+                ? text + " " + Format("DiscriminantFitSplitSeed", seed) : text;
+        }
         if (code.StartsWith("FactorIssue", StringComparison.Ordinal) || code == "discriminant.cell-error")
         {
             var message = this[code];

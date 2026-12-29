@@ -97,16 +97,9 @@ Friend NotInheritable Class WindowsDiscriminantWorkflowAdapter
             review.Request.Input.Columns.Select(Function(column) column.SourceKey).ToArray())
         Dim request As New MultivariateDiscriminantRequest(intent, modelOptions, hasHeader)
         Dim model As New DiscriminantAnalysis With {.UseClassOrdinalsInDiagnostics = True}
-        model.dataInputs(predictorData, groupLabels, observationLabels, captured.ColumnNames.Skip(1).ToArray())
-        request.ConfigureModel(model)
         Dim priors = review.UserPriors
-        If priors IsNot Nothing Then
-            request.ApplyUserPriors(model, priors.Entries.Select(Function(entry) entry.SourceValue).ToArray(),
-                                   priors.Entries.Select(Function(entry) entry.Weight).ToArray())
-        End If
-        review.ValidationRequest.Configure(model)
         acquisition.Verify()
-        model.Fit()
+        DiscriminantApplicationService.FitModel(model, request, review.ValidationRequest, priors, predictorData, groupLabels)
         acquisition.Verify()
         Dim projection = MultivariateDiscriminantProjectionPolicy.Project(request, review.ValidationRequest, priors, model)
         complete(model, projection, reportData, groupLabels)
@@ -151,6 +144,7 @@ Friend NotInheritable Class WindowsDiscriminantWorkflowAdapter
     End Function
 
     Friend Shared Function DescribeIssue(issue As SpreadsheetValidationIssue) As String
+        If issue.Code = "discriminant.fit-split" Then Return issue.Message.Split(ChrW(10))(0)
         If issue.WorksheetRow <= 0 OrElse issue.WorksheetColumn <= 0 OrElse issue.Code = "discriminant.class-collision" Then Return issue.Message
         Return issue.Message & " Worksheet cell: " & SpreadsheetRangeAddress.ColumnLetters(issue.WorksheetColumn) &
             issue.WorksheetRow.ToString(CultureInfo.InvariantCulture) & "."

@@ -1951,7 +1951,8 @@ Public Class UdfPreparationAdapterTests
         Assert.IsTrue(GetType(UdfMultivariateReportPreparation).GetMethod("BuildHierarchicalSummary").GetParameters()(8).ParameterType.IsByRef)
     End Sub
 
-    Private Shared Sub WithDiscriminantHandle(family As String, model As Object, action As Action(Of String), Optional validation As String = "KFold")
+    Private Shared Sub WithDiscriminantHandle(family As String, model As Object, action As Action(Of String),
+                                             Optional validation As String = "KFold", Optional predictorNames As String() = Nothing)
         Dim owner = GetType(MultivariateAnalysisUDFs)
         Dim typeName = If(family = "CA", "CorrespondenceHandle", If(family = "MCA", "MultipleCorrespondenceHandle", "DiscriminantHandle"))
         Dim fieldName = If(family = "CA", "_caCache", If(family = "MCA", "_mcaCache", "_daCache"))
@@ -1962,7 +1963,7 @@ Public Class UdfPreparationAdapterTests
             settings.Add("VariableNames", New String() {"First", "Second"})
             settings.Add("ObservationCount", 4)
         ElseIf family = "DA" Then
-            settings.Add("VariableNames", New String() {"X", "Y"})
+            settings.Add("VariableNames", If(predictorNames, New String() {"X", "Y"}))
             settings.Add("GroupVariableName", "Class")
             settings.Add("Method", "Linear")
             settings.Add("Standardization", "None")
@@ -2247,6 +2248,267 @@ Public Class UdfPreparationAdapterTests
                 End Sub)
         Finally
             CultureInfo.CurrentCulture = previous
+        End Try
+    End Sub
+
+    <TestMethod>
+    Public Sub CachedDaOutputsKeepLegacyShapeWithAlignedValidationPosteriors()
+        Const tolerance As Double = 1.0E-12
+        Dim model As New Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysis()
+        model.dataInputs(New Double(,) {{-2.0}, {0.0}, {-1.0}, {1.0}, {0.0}, {2.0}},
+            {"A", "B", "A", "B", "A", "B"}, arVarNames:={"X"})
+        model.settingsInputs(priorMode:=Global.BESHStatNG.Core.Multivariate.DiscriminantPriorMode.Equal, covarianceRegularization:=0)
+        model.validationInputs(Global.BESHStatNG.Core.Multivariate.DiscriminantValidationMode.LeaveOneOut)
+        model.Fit()
+        WithDiscriminantHandle("DA", model,
+            Sub(key)
+                Dim training = DirectCast(MultivariateAnalysisUDFs.DA_CONFUSION(key, "training", True), Object(,))
+                Assert.AreEqual("Observed", training(0, 0))
+                Assert.AreEqual(3.0, CDbl(training(1, 1)), tolerance)
+                Assert.AreEqual(0.0, CDbl(training(1, 2)), tolerance)
+                Assert.AreEqual(1.0, CDbl(training(2, 1)), tolerance)
+                Assert.AreEqual(2.0, CDbl(training(2, 2)), tolerance)
+                Dim held = DirectCast(MultivariateAnalysisUDFs.DA_CASEWISE(key, "validation", 1, False), Object(,))
+                Assert.AreEqual(1, held.GetLength(0))
+                Assert.AreEqual(9, held.GetLength(1))
+                Assert.AreEqual(1, CInt(held(0, 0)))
+                Assert.AreEqual("A", held(0, 3))
+                Assert.AreEqual(0.9828759666842724, CDbl(held(0, 4)), tolerance)
+                Assert.AreEqual(CDbl(held(0, 4)), CDbl(held(0, 5)), tolerance)
+                Assert.AreEqual(2.7, CDbl(held(0, 7)), tolerance)
+                Assert.AreEqual(10.8, CDbl(held(0, 8)), tolerance)
+                Dim result = DirectCast(MultivariateAnalysisUDFs.DA_PREDICT(key, New Object(,) {{0.0}, {2.0}},
+                    New Object(,) {{"zero"}, {"two"}}, New Object(,) {{"B"}, {"B"}}, True), Object(,))
+                Assert.AreEqual("zero", result(1, 1))
+                Assert.AreEqual("B", result(1, 2))
+                Assert.AreEqual("A", result(1, 3))
+                Assert.AreEqual(0.5, CDbl(result(1, 4)), tolerance)
+                Assert.AreEqual("B", result(2, 3))
+            End Sub, validation:="LeaveOneOut", predictorNames:={"X"})
+    End Sub
+
+    <TestMethod>
+    Public Sub PublicDaFitPreservesTranslatedDecisionsAndCanonicalSpills()
+        Const origin As Double = 1.0E9
+        Const tolerance As Double = 1.0E-10
+        Dim predictors As Object(,) = {{origin - 2.0}, {origin}, {origin - 1.0}, {origin + 1.0}, {origin}, {origin + 2.0}}
+        Dim groups As Object(,) = {{"A"}, {"B"}, {"A"}, {"B"}, {"A"}, {"B"}}
+        Dim fit = MultivariateAnalysisUDFs.DA_FIT(predictors, groups, varNames:="Reading", priorMode:="equal",
+            covarianceRegularization:=0.0, validationMode:="leaveoneout")
+        Assert.IsInstanceOfType(fit, GetType(String))
+        Dim handle = DirectCast(fit, String)
+        StringAssert.StartsWith(handle, "DA:")
+        Try
+            Dim training = DirectCast(MultivariateAnalysisUDFs.DA_CASEWISE(handle, "training", includeHeader:=True), Object(,))
+            Assert.AreEqual(7, training.GetLength(0))
+            Assert.AreEqual(9, training.GetLength(1))
+            CollectionAssert.AreEqual({"A", "A", "A", "B", "A", "B"},
+                Enumerable.Range(1, 6).Select(Function(row) CStr(training(row, 3))).ToArray())
+            Assert.AreEqual(1.0 / (1.0 + Math.Exp(-4.0)), CDbl(training(1, 4)), tolerance)
+            Assert.AreEqual(0.5, CDbl(training(2, 4)), tolerance)
+
+            Dim held = DirectCast(MultivariateAnalysisUDFs.DA_CASEWISE(handle, "validation", 1, False), Object(,))
+            Assert.AreEqual(1, held.GetLength(0))
+            Assert.AreEqual(9, held.GetLength(1))
+            Assert.AreEqual(1, CInt(held(0, 0)))
+            Assert.AreEqual("A", held(0, 3))
+            Assert.AreEqual(0.9828759666842724, CDbl(held(0, 4)), tolerance)
+            Assert.AreEqual(CDbl(held(0, 4)), CDbl(held(0, 5)), tolerance)
+            Assert.AreEqual(2.7, CDbl(held(0, 7)), tolerance)
+            Assert.AreEqual(10.8, CDbl(held(0, 8)), tolerance)
+
+            Dim confusion = DirectCast(MultivariateAnalysisUDFs.DA_CONFUSION(handle, "training", True), Object(,))
+            Assert.AreEqual("Observed", confusion(0, 0))
+            Assert.AreEqual("A", confusion(1, 0))
+            Assert.AreEqual("B", confusion(2, 0))
+            Assert.AreEqual(3.0, CDbl(confusion(1, 1)), tolerance)
+            Assert.AreEqual(0.0, CDbl(confusion(1, 2)), tolerance)
+            Assert.AreEqual(1.0, CDbl(confusion(2, 1)), tolerance)
+            Assert.AreEqual(2.0, CDbl(confusion(2, 2)), tolerance)
+
+            Dim prediction = DirectCast(MultivariateAnalysisUDFs.DA_PREDICT(handle, New Object(,) {{origin}, {origin + 2.0}},
+                New Object(,) {{"zero"}, {"two"}}, New Object(,) {{"B"}, {"B"}}, True), Object(,))
+            Assert.AreEqual(3, prediction.GetLength(0))
+            Assert.AreEqual(9, prediction.GetLength(1))
+            Assert.AreEqual("zero", prediction(1, 1))
+            Assert.AreEqual("B", prediction(1, 2))
+            Assert.AreEqual("A", prediction(1, 3))
+            Assert.AreEqual(0.5, CDbl(prediction(1, 4)), tolerance)
+            Assert.AreEqual("B", prediction(2, 3))
+            Assert.AreEqual(1.0 / (1.0 + Math.Exp(-4.0)), CDbl(prediction(2, 4)), tolerance)
+
+            Dim canonical = DirectCast(MultivariateAnalysisUDFs.DA_CANONICAL(handle, True), Object(,))
+            Assert.AreEqual(2, canonical.GetLength(0))
+            Assert.AreEqual(5, canonical.GetLength(1))
+            Assert.AreEqual("WilksLambda(step-down)", canonical(0, 4))
+            Assert.AreEqual(1.5, CDbl(canonical(1, 1)), tolerance)
+            Assert.AreEqual(Math.Sqrt(3.0 / 5.0), CDbl(canonical(1, 2)), tolerance)
+            Assert.AreEqual(1.0, CDbl(canonical(1, 3)), tolerance)
+            Assert.AreEqual(2.0 / 5.0, CDbl(canonical(1, 4)), tolerance)
+
+            Dim coefficients = DirectCast(MultivariateAnalysisUDFs.DA_CANONCOEF(handle, True), Object(,))
+            Assert.AreEqual(2, coefficients.GetLength(0))
+            Assert.AreEqual(2, coefficients.GetLength(1))
+            Assert.AreEqual("Reading", coefficients(1, 0))
+            Dim coefficient = CDbl(coefficients(1, 1))
+            Assert.AreEqual(1.0, Math.Abs(coefficient), tolerance)
+            Dim centroids = DirectCast(MultivariateAnalysisUDFs.DA_CENTROIDS(handle, True), Object(,))
+            Assert.AreEqual(3, centroids.GetLength(0))
+            Assert.AreEqual(2, centroids.GetLength(1))
+            Assert.AreEqual("A", centroids(1, 0))
+            Assert.AreEqual("B", centroids(2, 0))
+            Assert.AreEqual(coefficient * (origin - 1.0), CDbl(centroids(1, 1)), tolerance)
+            Assert.AreEqual(coefficient * (origin + 1.0), CDbl(centroids(2, 1)), tolerance)
+        Finally
+            Assert.AreEqual(True, MultivariateAnalysisUDFs.DA_DROP(handle))
+        End Try
+    End Sub
+
+    <TestMethod>
+    Public Sub PublicDaPredictKeepsPosteriorAcrossOrthogonalMagnitude()
+        Const tolerance As Double = 1.0E-10
+        Const probabilityBAtOne As Double = 0.8807970779778823
+        Const probabilityBAtMinusOne As Double = 0.11920292202211755
+        Dim predictors As Object(,) = {{-2.0, -1.0}, {-2.0, 1.0}, {0.0, -1.0}, {0.0, 1.0}, {-1.0, 0.0},
+            {0.0, -1.0}, {0.0, 1.0}, {2.0, -1.0}, {2.0, 1.0}, {1.0, 0.0}}
+        Dim groups As Object(,) = {{"A"}, {"A"}, {"A"}, {"A"}, {"A"}, {"B"}, {"B"}, {"B"}, {"B"}, {"B"}}
+        Dim fit = MultivariateAnalysisUDFs.DA_FIT(predictors, groups, varNames:="X,Y", method:="linear",
+            standardization:="none", priorMode:="equal", covarianceRegularization:=0.0, validationMode:="none")
+        Assert.IsInstanceOfType(fit, GetType(String))
+        Dim handle = DirectCast(fit, String)
+        StringAssert.StartsWith(handle, "DA:")
+
+        Dim query As Object(,) = {{1.0, 0.0}, {1.0, 1.0E8}, {1.0, 2.0E8}, {1.0, 1.0E9}, {-1.0, 1.0E9}, {0.0, 1.0E9}}
+        Dim labels As Object(,) = {{"origin"}, {"Y=1e8"}, {"Y=2e8"}, {"Y=1e9"}, {"opposite X"}, {"tie"}}
+        Try
+            'The two within-class scatters each equal 4 I. Eight pooled
+            'degrees of freedom give covariance I and zero effective ridge.
+            Dim pooled = DirectCast(MultivariateAnalysisUDFs.DA_COVARIANCE(handle, includeHeader:=True), Object(,))
+            Assert.AreEqual(3, pooled.GetLength(0))
+            Assert.AreEqual(3, pooled.GetLength(1))
+            Assert.AreEqual("X", pooled(1, 0))
+            Assert.AreEqual("Y", pooled(2, 0))
+            Assert.AreEqual(1.0, CDbl(pooled(1, 1)), tolerance)
+            Assert.AreEqual(0.0, CDbl(pooled(1, 2)), tolerance)
+            Assert.AreEqual(0.0, CDbl(pooled(2, 1)), tolerance)
+            Assert.AreEqual(1.0, CDbl(pooled(2, 2)), tolerance)
+
+            Dim prediction = DirectCast(MultivariateAnalysisUDFs.DA_PREDICT(handle, query, labels, includeHeader:=True), Object(,))
+            Assert.AreEqual(7, prediction.GetLength(0))
+            Assert.AreEqual(9, prediction.GetLength(1))
+            CollectionAssert.AreEqual({"Row", "Label", "Actual", "Predicted", "Assigned Posterior",
+                "Posterior[A]", "Posterior[B]", "Distance2[A]", "Distance2[B]"},
+                Enumerable.Range(0, 9).Select(Function(column) CStr(prediction(0, column))).ToArray())
+
+            'With means (-1,0) and (1,0), equal priors and identity covariance,
+            'the difference B minus A is 2 X for every finite Y in this fixture.
+            Dim expectedClass = {"B", "B", "B", "B", "A", "A"}
+            Dim expectedB = {probabilityBAtOne, probabilityBAtOne, probabilityBAtOne, probabilityBAtOne,
+                probabilityBAtMinusOne, 0.5}
+            For index As Integer = 0 To expectedClass.Length - 1
+                Dim row = index + 1
+                Dim probabilityB = expectedB(index)
+                Assert.AreEqual(row, CInt(prediction(row, 0)))
+                Assert.AreEqual(labels(index, 0), prediction(row, 1))
+                Assert.AreEqual(expectedClass(index), prediction(row, 3))
+                Assert.AreEqual(If(expectedClass(index) = "B", probabilityB, 1.0 - probabilityB),
+                    CDbl(prediction(row, 4)), tolerance)
+                Assert.AreEqual(1.0 - probabilityB, CDbl(prediction(row, 5)), tolerance)
+                Assert.AreEqual(probabilityB, CDbl(prediction(row, 6)), tolerance)
+            Next
+
+            Assert.AreEqual(4.0, CDbl(prediction(1, 7)), tolerance)
+            Assert.AreEqual(0.0, CDbl(prediction(1, 8)), tolerance)
+            Assert.AreEqual(1.0E18, CDbl(prediction(4, 7)))
+            Assert.AreEqual(CDbl(prediction(4, 7)), CDbl(prediction(4, 8)))
+
+            Dim noHeader = DirectCast(MultivariateAnalysisUDFs.DA_PREDICT(handle, query, labels, includeHeader:=False), Object(,))
+            Assert.AreEqual(6, noHeader.GetLength(0))
+            Assert.AreEqual(9, noHeader.GetLength(1))
+            Assert.AreEqual("Y=1e9", noHeader(3, 1))
+            Assert.AreEqual("B", noHeader(3, 3))
+            Assert.AreEqual(probabilityBAtOne, CDbl(noHeader(3, 6)), tolerance)
+        Finally
+            Assert.AreEqual(True, MultivariateAnalysisUDFs.DA_DROP(handle))
+        End Try
+        Dim gate As New PlanningTextProbe
+        Assert.AreEqual(ExcelError.ExcelErrorNA, MultivariateAnalysisUDFs.DA_PREDICT(handle, query, includeHeader:=gate))
+        Assert.AreEqual(0, gate.Reads)
+    End Sub
+
+    <TestMethod>
+    Public Sub PublicDaFitKeepsNearbyClassesDistinctWithDistantFirstClass()
+        Const tolerance As Double = 1.0E-12
+        Const probabilityCAtOne As Double = 0.8807970779778823
+        Const probabilityCAtMinusOne As Double = 0.11920292202211755
+        Dim predictors As Object(,) = {{999999999.0}, {1000000000.0}, {1000000001.0},
+            {-2.0}, {-1.0}, {0.0}, {0.0}, {1.0}, {2.0}}
+        Dim groups As Object(,) = {{"A"}, {"A"}, {"A"}, {"B"}, {"B"}, {"B"}, {"C"}, {"C"}, {"C"}}
+        Dim labels As Object(,) = {{"A1"}, {"A2"}, {"A3"}, {"B1"}, {"B2"}, {"B3"}, {"C1"}, {"C2"}, {"C3"}}
+        Dim fit = MultivariateAnalysisUDFs.DA_FIT(predictors, groups, varNames:="X", rowLabels:=labels,
+            method:="linear", standardization:="none", priorMode:="equal", covarianceRegularization:=0.0,
+            validationMode:="none")
+        Assert.IsInstanceOfType(fit, GetType(String))
+        Dim handle = DirectCast(fit, String)
+        StringAssert.StartsWith(handle, "DA:")
+        Try
+            Dim training = DirectCast(MultivariateAnalysisUDFs.DA_CASEWISE(handle, "training", includeHeader:=True), Object(,))
+            Assert.AreEqual(10, training.GetLength(0))
+            Assert.AreEqual(11, training.GetLength(1))
+            CollectionAssert.AreEqual({"Row", "Label", "Actual", "Predicted", "Assigned Posterior",
+                "Posterior[A]", "Posterior[B]", "Posterior[C]", "Distance2[A]", "Distance2[B]", "Distance2[C]"},
+                Enumerable.Range(0, 11).Select(Function(column) CStr(training(0, column))).ToArray())
+            CollectionAssert.AreEqual({"A", "A", "A", "B", "B", "B", "B", "C", "C"},
+                Enumerable.Range(1, 9).Select(Function(row) CStr(training(row, 3))).ToArray())
+            Assert.AreEqual(8, CInt(training(8, 0)))
+            Assert.AreEqual("C2", training(8, 1))
+            Assert.AreEqual("C", training(8, 2))
+            Assert.AreEqual(1.0, CDbl(training(2, 4)), tolerance)
+            Assert.AreEqual(probabilityCAtMinusOne, CDbl(training(5, 7)), tolerance)
+            Assert.AreEqual(0.5, CDbl(training(6, 4)), tolerance)
+            Assert.AreEqual(0.5, CDbl(training(6, 7)), tolerance)
+            Assert.AreEqual(probabilityCAtOne, CDbl(training(8, 4)), tolerance)
+            Assert.AreEqual(probabilityCAtMinusOne, CDbl(training(8, 6)), tolerance)
+            Assert.AreEqual(probabilityCAtOne, CDbl(training(8, 7)), tolerance)
+            Assert.IsTrue(CDbl(training(8, 5)) < tolerance)
+            Assert.IsInstanceOfType(training(8, 8), GetType(Double))
+            Assert.AreEqual(4.0, CDbl(training(8, 9)), tolerance)
+            Assert.AreEqual(0.0, CDbl(training(8, 10)), tolerance)
+
+            Dim confusion = DirectCast(MultivariateAnalysisUDFs.DA_CONFUSION(handle, "training", True), Object(,))
+            Assert.AreEqual(6, confusion.GetLength(0))
+            Assert.AreEqual(7, confusion.GetLength(1))
+            CollectionAssert.AreEqual({"A", "B", "C"},
+                Enumerable.Range(1, 3).Select(Function(index) CStr(confusion(0, index))).ToArray())
+            CollectionAssert.AreEqual({"A", "B", "C"},
+                Enumerable.Range(1, 3).Select(Function(index) CStr(confusion(index, 0))).ToArray())
+            Dim counts As Double() = {3, 0, 0, 0, 3, 0, 0, 1, 2}
+            For index As Integer = 0 To counts.Length - 1
+                Assert.AreEqual(counts(index), CDbl(confusion(1 + index \ 3, 1 + index Mod 3)), tolerance)
+            Next
+            Assert.AreEqual(800.0 / 9.0, CDbl(confusion(5, 6)), tolerance)
+
+            Dim query As Object(,) = {{1.0}, {-1.0}, {0.0}, {1000000000.0}}
+            Dim queryLabels As Object(,) = {{"right"}, {"left"}, {"tie"}, {"distant"}}
+            Dim prediction = DirectCast(MultivariateAnalysisUDFs.DA_PREDICT(handle, query, queryLabels,
+                includeHeader:=True), Object(,))
+            Assert.AreEqual(5, prediction.GetLength(0))
+            Assert.AreEqual(11, prediction.GetLength(1))
+            CollectionAssert.AreEqual({"C", "B", "B", "A"},
+                Enumerable.Range(1, 4).Select(Function(row) CStr(prediction(row, 3))).ToArray())
+            Assert.AreEqual("right", prediction(1, 1))
+            Assert.AreEqual("distant", prediction(4, 1))
+            Assert.IsTrue(CDbl(prediction(1, 5)) < tolerance)
+            Assert.AreEqual(probabilityCAtOne, CDbl(prediction(1, 4)), tolerance)
+            Assert.AreEqual(probabilityCAtMinusOne, CDbl(prediction(1, 6)), tolerance)
+            Assert.AreEqual(probabilityCAtOne, CDbl(prediction(1, 7)), tolerance)
+            Assert.AreEqual(1.0, CDbl(prediction(1, 5)) + CDbl(prediction(1, 6)) + CDbl(prediction(1, 7)), tolerance)
+            Assert.AreEqual(probabilityCAtMinusOne, CDbl(prediction(2, 7)), tolerance)
+            Assert.AreEqual(0.5, CDbl(prediction(3, 4)), tolerance)
+            Assert.AreEqual(0.5, CDbl(prediction(3, 7)), tolerance)
+            Assert.AreEqual(1.0, CDbl(prediction(4, 4)), tolerance)
+        Finally
+            Assert.AreEqual(True, MultivariateAnalysisUDFs.DA_DROP(handle))
         End Try
     End Sub
 

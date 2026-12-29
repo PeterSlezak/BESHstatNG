@@ -148,8 +148,8 @@ public sealed class GeeOfficeWorkflowTests
         var wrongLink = new GeeAnalysisOptions(family: RegressionFamily.Poisson, link: RegressionLink.Probit);
         Assert.AreEqual("gee.link.incompatible", SharedAnalysisApplicationService.RunDocument(AnalysisIds.Gee, source, wrongLink).Faults.Single().Code);
         Assert.ThrowsException<OperationCanceledException>(() => GeeApplicationService.Run(input, o, new CancellationToken(true)));
-        Assert.AreEqual(67, AnalysisCatalog.All.Count);
-        Assert.AreEqual(127, AnalysisHandlerRegistry.All.Count);
+        Assert.AreEqual(68, AnalysisCatalog.All.Count);
+        Assert.AreEqual(128, AnalysisHandlerRegistry.All.Count);
         Assert.AreEqual(2, AnalysisHandlerRegistry.All.Count(h => h.AnalysisId == AnalysisIds.Gee));
     }
 

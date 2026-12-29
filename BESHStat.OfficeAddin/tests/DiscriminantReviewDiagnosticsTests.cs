@@ -9,10 +9,10 @@ namespace BESHStat.OfficeAddin.Tests;
 public sealed class DiscriminantReviewDiagnosticsTests
 {
     [DataTestMethod]
-    [DataRow("en-US", "Conflicting worksheet positions", "try more folds")]
-    [DataRow("sk-SK", "Konfliktné pozície na hárku", "skúste viac častí")]
+    [DataRow("en-US", "Conflicting worksheet positions", "try more folds", "Validation split 1", "Effective seed 0")]
+    [DataRow("sk-SK", "Konfliktné pozície na hárku", "skúste viac častí", "V časti validácie 1", "Použitý zárodok 0")]
     public async Task CollisionCoordinatesAndClassCapacityRemedyAreLocalized(
-        string locale, string collisionCaption, string capacityRemedy)
+        string locale, string collisionCaption, string capacityRemedy, string splitCaption, string seedCaption)
     {
         var storage = new OfficePreferenceTests.Storage
         {
@@ -47,5 +47,16 @@ public sealed class DiscriminantReviewDiagnosticsTests
         var impossible = DiscriminantInputApplicationService.Prepare(source, options).Validation.Issues.Single();
         Assert.AreEqual("discriminant.fold-count", impossible.Code);
         StringAssert.Contains(text.InputIssueMessage(impossible.Code, impossible.Message), capacityRemedy);
+
+        for (int row = 1; row < source.Rows.Count; row++)
+            source.Rows[row][0] = SpreadsheetCellValue.TextCell(row % 2 == 1 ? "A" : "B");
+        options.Model.Seed = 0;
+        Assert.IsTrue(DiscriminantInputApplicationService.Prepare(source, options).Validation.IsValid);
+        var report = MultivariateWorkerContract.Run(AnalysisIds.DiscriminantAnalysis, source, options, default);
+        var split = report.Artifacts.OfType<OutputDiagnosticArtifact>().Single();
+        Assert.AreEqual("discriminant.fit-split", split.Code);
+        var splitMessage = text.InputIssueMessage(split.Code, split.Message);
+        StringAssert.Contains(splitMessage, splitCaption);
+        StringAssert.Contains(splitMessage, seedCaption);
     }
 }

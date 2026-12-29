@@ -19,6 +19,8 @@ Public NotInheritable Class DiscriminantInputAnalysisOptions
     Public Property Model As New MultivariateDiscriminantOptions With {.Stratified = False}
     Public Property UserPriors As MultivariateUserPriorIntent
     Public Property ConfiguredSeed As Integer?
+    Public Property RequestedRows As Integer
+    Public Property RequestedColumns As Integer
 
     Public Function Copy() As DiscriminantInputAnalysisOptions
         Dim options = DirectCast(MemberwiseClone(), DiscriminantInputAnalysisOptions)
@@ -99,7 +101,7 @@ Public NotInheritable Class DiscriminantInputApplicationService
             Return Refuse("source", "The captured cells do not match a worksheet range.", "range")
         End If
         Dim parsed = RectangularCategoricalParsers.ParseDataFrame(input, New SpreadsheetDataFrameParseOptions With {
-            .Header = SpreadsheetHeaderMode.None, .RejectDuplicateNames = False})
+            .Header = SpreadsheetHeaderMode.None, .RejectDuplicateNames = False}, cancellation)
         If Not parsed.Success Then Return New DiscriminantInputReview(parsed.Validation)
         Return PrepareFrameCore(parsed.Data, chosen, input.DateSerialOrigin, cancellation)
     End Function
@@ -225,7 +227,7 @@ Public NotInheritable Class DiscriminantInputApplicationService
 
         Dim retained = retainedRows.ToArray()
         If Not HasError(issues) Then
-            CheckSample(chosen.Model, rows, columns, counts, issues)
+            CheckSample(chosen.Model, rows, columns, counts, issues, cancellation)
         End If
         Dim effectivePriors As Double() = Nothing
         If Not HasError(issues) Then
@@ -238,7 +240,7 @@ Public NotInheritable Class DiscriminantInputApplicationService
         Dim intent As New MultivariateInputIntent(MultivariateAnalysisKind.Discriminant, rows.Count, allColumns.Length,
             allColumns.Select(Function(column) column.Name).ToArray(), retained, If(label < 0, Nothing, rowLabels.ToArray()),
             groupLabels.ToArray(), allColumns.Select(Function(column) SourceKey(frame, column)).ToArray())
-        Dim modelOptions = ActiveOptions(chosen.Model)
+        Dim modelOptions = NormalizeOptions(chosen.Model)
         Dim request As New MultivariateDiscriminantRequest(intent, modelOptions, heading)
         Dim validationRequest As New MultivariateDiscriminantValidationRequest(modelOptions, chosen.ConfiguredSeed)
         Dim matrix As New SpreadsheetMatrixInput(frame, columns, rows, dateSerialOrigin)
@@ -282,7 +284,8 @@ Public NotInheritable Class DiscriminantInputApplicationService
         Return New SpreadsheetValidationReport(issues)
     End Function
 
-    Private Shared Function ActiveOptions(selected As MultivariateDiscriminantOptions) As MultivariateDiscriminantOptions
+    Public Shared Function NormalizeOptions(selected As MultivariateDiscriminantOptions) As MultivariateDiscriminantOptions
+        If selected Is Nothing Then Throw New ArgumentNullException(NameOf(selected))
         Dim options = selected.Copy()
         If options.Validation <> DiscriminantValidationMode.KFold Then options.Folds = New MultivariateDiscriminantOptions().Folds
         If options.Validation <> DiscriminantValidationMode.Holdout Then options.HoldoutFraction = New MultivariateDiscriminantOptions().HoldoutFraction
@@ -294,13 +297,15 @@ Public NotInheritable Class DiscriminantInputApplicationService
     End Function
 
     Private Shared Sub CheckSample(options As MultivariateDiscriminantOptions, rows As List(Of SpreadsheetAdvancedRow),
-                                   columns() As SpreadsheetFrameColumn, counts As List(Of Integer), issues As List(Of SpreadsheetValidationIssue))
+                                   columns() As SpreadsheetFrameColumn, counts As List(Of Integer), issues As List(Of SpreadsheetValidationIssue),
+                                   cancellation As CancellationToken)
         If counts.Count < 2 OrElse counts.Any(Function(count) count < 2) Then
             issues.Add(Issue("class-count", "Use at least two classes with at least two complete observations in each.", "rows"))
             Return
         End If
         If options.Standardization <> ClusterStandardizationMode.None Then
             For index = 0 To columns.Length - 1
+                cancellation.ThrowIfCancellationRequested()
                 Dim position = index
                 Dim values = rows.Select(Function(row) row.Values(position).Value).ToArray()
                 Dim scale = If(options.Standardization = ClusterStandardizationMode.RangeZeroToOne,
@@ -411,7 +416,7 @@ Public NotInheritable Class DiscriminantInputApplicationService
         Return DiscriminantAnalysis.NormalizeGroupLabel(ScalarClass(cell))
     End Function
 
-    Private Shared Function ScalarClass(cell As SpreadsheetFrameCell) As Object
+    Friend Shared Function ScalarClass(cell As SpreadsheetFrameCell) As Object
         If cell Is Nothing Then Return Nothing
         Select Case cell.Kind
             Case SpreadsheetCellKind.Number : Return cell.NumberValue

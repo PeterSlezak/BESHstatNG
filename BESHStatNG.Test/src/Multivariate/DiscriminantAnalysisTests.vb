@@ -206,7 +206,10 @@ Public Class DiscriminantAnalysisTests
         AssertClose(0.68, da.TrainingClassification.Confusion.OverallAccuracy, 1.0E-12)
         AssertClose(68.0, da.TrainingClassification.Confusion.OverallAccuracyPct, 1.0E-10)
 
-        Dim expectedEig() As Double = New Double() {0.660129298, 0.237576878, 0.086472121}
+        ' Historical roots 0.660129298, 0.237576878, and 0.086472121 used H/(n - 1) with E/(n - G).
+        ' The independent generalized solve used H and E + (n - G) * ridge * I.
+        Assert.AreEqual(1.0E-8, da.PooledRegularizationUsed.Value)
+        Dim expectedEig() As Double = New Double() {0.754433483208752, 0.271516431553343, 0.09882528145702}
         AssertVectorClose(expectedEig, da.CanonicalEigenvalues, 1.0E-6, 0.0, "Canonical eigenvalues")
 
         Dim expectedRecall() As Double = New Double() {70.0, 80.0, 66.666666667, 0.0}

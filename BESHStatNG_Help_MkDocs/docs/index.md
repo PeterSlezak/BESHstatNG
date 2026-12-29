@@ -144,7 +144,7 @@ Choose a method below. Each page explains what the method does, what data it exp
 - [K-Means Clustering](methods/k-means-clustering.md) — *K-means clustering for numeric data.* Partition observations into a requested number of compact clusters by minimizing the total within-cluster sum of squared Euclidean distances.
 - [Hierarchical Clustering](methods/hierarchical-clustering.md) — *Agglomerative hierarchical clustering • Dendogram.* Build a full bottom-up clustering hierarchy and inspect it through merge tables, membership cuts, and a dendrogram.
 - [Factor Analysis](methods/factor-analysis.md) — *Exploratory factor analysis on correlation or covariance matrix, extraction methods, retention by fixed count / eigenvalue cutoff / cumulative variance, rotations, regression or Bartlett scores, factorability diagnostics.* Discover lower-dimensional latent structure behind correlated numeric variables and summarize the common variance they share.
-- [Discriminant Analysis](methods/discriminant-analysis.md) — *Linear and quadratic discriminant analysis, group priors, optional preprocessing, posterior probabilities, classification tables, canonical discriminant functions, and leave-one-out / k-fold / holdout validation.*.
+- [Discriminant Analysis](methods/discriminant-analysis.md) — fit linear or quadratic classifiers and compare training and validation performance. [Diskriminačná analýza v paneli Office](methods/discriminant-analysis.md#diskriminacna-analyza-office).
 
 ### Sample Size
 - [Sample Size – Paired T-test](methods/sample-size-paired-t-test.md) — *Sample size for paired t-test (iterative t critical values).* Estimate required number of pairs for a paired t-test given effect size, SD, α and power.

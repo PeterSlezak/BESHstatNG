@@ -338,7 +338,8 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             ? CategoryReference.Text.Length > 0 || ValueReference.Text.Length > 0 || InputReference.Text.Length > 0
             : InputReference.Text.Length > 0);
     public bool CanRun => !IsMultivariateInputReview && CanStartOperation && !RequiresInputConsent && Supported && HasInputDraft &&
-        (!(IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate) || result is null);
+        (!(IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate) || !HasBlockingRunResult);
+    private bool HasBlockingRunResult => result is not null && (!IsDiscriminant || result.Faults.Count == 0);
     public bool CanRequestWrite => !IsMultivariateInputReview && CanStartOperation && Current && AgreementWriteBlockReason is null &&
         LmmComparison?.Eligible != false && document is not null && Tables.Count > 0 &&
         result?.Faults.Count == 0 && !AlreadyWroteDestination;
@@ -749,26 +750,26 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     }
     private static string Safe(string? code) => code is "workbook.ok" or "host.busy" or "user.cancelled" or "user.document-changed" or
         "office.unavailable" or "office.unsupported-api" or "input.range-cells" or "input.range-count" or "input.empty-columns" or "input.invalid-selection" or "input.time-budget" or
-        "input.estimated-bytes" or "input.total-cells" or "input.validation-failed" or "input.invalid-reference" or "input.paired-alignment" or "range.capture-unavailable" or "output.rejected" or "output.resource-limit" or "output.mutation-uncertain" or "output.target-unwritable" or
+        "input.estimated-bytes" or "input.total-cells" or "input.validation-failed" or "input.invalid-reference" or "input.paired-alignment" or "discriminant.capacity-input" or "range.capture-unavailable" or "output.rejected" or "output.resource-limit" or "output.mutation-uncertain" or "output.target-unwritable" or
         "output.target-merged" or "output.target-invalid" or "output.chart-placement-unavailable" or "output.sheet-name-collision" or "output.sheet-name-adjusted" or "output.sheet-name-unavailable" or "output.consent-stale" ? code : "host.operation-failed";
 
     public Task AcquireAsync() => Operation(async (token, version) => {
         await EnsureDiagnosticRunAsync();
         ShowPreview = validationRequested = true;
-        await AcquireWithinOperationAsync(token, version, allowSelection: true, reviewFactor: IsFactor);
+        await AcquireWithinOperationAsync(token, version, allowSelection: true, reviewMultivariate: HasMultivariateInputReview);
     });
     public Task ValidateAsync() => Operation(async (token, version) => {
         await EnsureDiagnosticRunAsync();
         ShowPreview = validationRequested = true;
-        if (IsFactor && Current && document is not null && source is { } retained)
+        if (HasMultivariateInputReview && Current && document is not null && source is { } retained)
         {
             await ValidateFactorOrDiscriminantAsync(retained, true, token, version);
             return;
         }
-        await AcquireWithinOperationAsync(token, version, allowSelection: HasMultivariateInputReview, reviewFactor: IsFactor);
+        await AcquireWithinOperationAsync(token, version, allowSelection: HasMultivariateInputReview, reviewMultivariate: HasMultivariateInputReview);
     });
 
-    private async Task AcquireWithinOperationAsync(CancellationToken token, long version, bool allowSelection = false, bool reviewFactor = false)
+    private async Task AcquireWithinOperationAsync(CancellationToken token, long version, bool allowSelection = false, bool reviewMultivariate = false)
     {
         SetStage(ExecutionStage.Acquisition);
         await ReportAsync("diagnostic.stage.entered", "acquisition");
@@ -792,7 +793,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (IsMultivariate)
         {
             ClearMultivariate();
-            await AcquireMultivariateAsync(allowSelection, reviewFactor, token, version);
+            await AcquireMultivariateAsync(allowSelection, reviewMultivariate, token, version);
             return;
         }
         if (draft is LmmOptionDraft lmm && lmmComparator is { } comparator)
@@ -1938,7 +1939,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         reducedInputIsReview = false;
         if (!approve)
         {
-            if (reviewOnly) Invalidate();
+            if (reviewOnly || IsDiscriminant) Invalidate();
             Code = "input.truncation-declined";
             Changed?.Invoke();
             return Task.CompletedTask;
@@ -1951,7 +1952,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
 
     public Task RunAsync() => Operation(async (token, version) => {
         if (IsMultivariateInputReview) return;
-        if ((IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate) && result is not null && Current) return;
+        if ((IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate) && HasBlockingRunResult && Current) return;
         if (diagnosticRun is not null) await diagnosticRun.EndAsync();
         preferences = preferenceSession?.Effective ?? preferences;
         diagnosticRun = diagnosticEmitter is null ? null : await diagnosticEmitter.StartAsync(descriptor.Id, preferences.TraceEnabled);
@@ -1961,10 +1962,17 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         { Invalidate(); Code = "options.unpaired-direction"; return; }
         if (!Accept(version, token)) return;
         if (!Current || PreparedInput is null || result is not null ||
-            IsFactor && !ReferenceEquals(acceptedInputConsent, PreparedInput))
+            HasMultivariateInputReview && !ReferenceEquals(acceptedInputConsent, PreparedInput))
             await AcquireWithinOperationAsync(token, version, allowSelection: CanUseSelectedRange);
         if (!Accept(version, token)) return;
         var preparedInput = PreparedInput;
+        if (IsDiscriminant && Current && preparedInput is SpreadsheetRangeData confirmed &&
+            ReferenceEquals(acceptedInputConsent, confirmed) && Preview is null)
+        {
+            await ValidateFactorOrDiscriminantAsync(confirmed, false, token, version);
+            if (!Accept(version, token)) return;
+            if (Preview?.Valid == true) SetDefaultOutput(confirmed);
+        }
         if (!Current || (!IsScalarInput && Preview?.Valid != true) || preparedInput is null)
         {
             ShowPreview = true;
@@ -2535,7 +2543,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         var check = await host.CheckSourceAsync(sourceToken!, token);
         if (!Accept(version, token)) return;
         if (check?.Code != "workbook.ok") { Invalidate(); Code = "output.consent-stale"; return; }
-        if ((IsRegressionModel || IsSurvivalInput || IsCompetingRisk) && approve == false)
+        if ((IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsDiscriminant) && approve == false)
         {
             await host.InvalidateOutputAsync();
             if (Accept(version, token)) { ClearOutput(); Code = "output.cancelled"; }

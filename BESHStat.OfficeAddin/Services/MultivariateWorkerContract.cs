@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using BESHStatNG.Excel.Common;
+using BESHStatNG.Core.Multivariate;
 using BESHStatNG.Core.parametric;
 
 namespace BESHStat.OfficeAddin.Services;
@@ -13,12 +14,17 @@ internal sealed record HotellingWorkerOptions(HotellingMeanTestMode Mode, double
 internal sealed record CorrespondenceWorkerOptions(bool Multiple, bool RowLabels, bool IncludePlots);
 internal sealed record FactorWorkerOptions(MultivariateFactorOptions Model, int[]? Variables,
     int RequestedRows, int RequestedColumns);
+internal sealed record DiscriminantWorkerPrior(string? Key, double Weight);
+internal sealed record DiscriminantWorkerOptions(string MethodId, MultivariateDiscriminantOptions Model,
+    int Group, int[]? Predictors, int Label, DiscriminantWorkerPrior[]? Priors, int? ConfiguredSeed,
+    int RequestedRows, int RequestedColumns);
 internal sealed record MultivariateWorkerRequest(int Version, SpreadsheetHeaderMode Header,
     SpreadsheetRangeData First, SpreadsheetRangeData? Second, PcaWorkerOptions? Pca, HotellingWorkerOptions? Hotelling,
     CorrespondenceWorkerOptions? Correspondence = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ClusteringAnalysisOptions? Clustering = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SpreadsheetRangeData? Third = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] FactorWorkerOptions? Factor = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] FactorWorkerOptions? Factor = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DiscriminantWorkerOptions? Discriminant = null);
 
 internal static class MultivariateWorkerContract
 {
@@ -39,6 +45,9 @@ internal static class MultivariateWorkerContract
                 new(GeeWorkerContract.Version, factor.Header, range, null, null, null,
                     Factor: new(FactorInputApplicationService.NormalizeOptions(factor.Model), factor.Variables?.ToArray(),
                         factor.RequestedRows, factor.RequestedColumns)),
+            (SpreadsheetRangeData range, DiscriminantInputAnalysisOptions discriminant) =>
+                new(GeeWorkerContract.Version, discriminant.Header, range, null, null, null,
+                    Discriminant: PrepareDiscriminant(discriminant)),
             (SpreadsheetRangeSetData { Ranges.Count: 2 } ranges, HotellingAnalysisOptions h) =>
                 new(GeeWorkerContract.Version, h.Header, ranges.Ranges[0], ranges.Ranges[1], null, new(h.Mode, h.Alpha)),
             (SpreadsheetRangeData range, CorrespondenceAnalysisOptions ca) =>
@@ -52,6 +61,20 @@ internal static class MultivariateWorkerContract
     internal static MultivariateWorkerRequest DecodeFragments(ReadOnlySequence<byte> utf8) =>
         Validate(WorksheetWorkerRequest.Deserialize(utf8, Json.MultivariateWorkerRequest));
 
+    private static DiscriminantWorkerOptions PrepareDiscriminant(DiscriminantInputAnalysisOptions options)
+    {
+        var model = DiscriminantInputApplicationService.NormalizeOptions(options.Model);
+        var priors = model.Priors == DiscriminantPriorMode.UserSpecified
+            ? options.UserPriors?.Entries.Select(entry => new DiscriminantWorkerPrior(
+                DiscriminantAnalysis.NormalizeGroupLabel(entry.SourceValue), entry.Weight)).ToArray()
+            : null;
+        var configuredSeed = model.Validation is DiscriminantValidationMode.KFold or DiscriminantValidationMode.Holdout
+            ? options.ConfiguredSeed : null;
+        return new(AnalysisIds.DiscriminantAnalysis, model, options.GroupingColumnIndex,
+            options.PredictorColumnIndices?.ToArray(), options.LabelColumnIndex, priors, configuredSeed,
+            options.RequestedRows, options.RequestedColumns);
+    }
+
     private static MultivariateWorkerRequest Validate(MultivariateWorkerRequest? request)
     {
         if (request is not { Version: GeeWorkerContract.Version, First: not null } ||
@@ -62,6 +85,12 @@ internal static class MultivariateWorkerContract
                 (factor.Model is null || factor.RequestedRows is < 0 or > 1_048_576 ||
                  factor.RequestedRows != 0 && factor.RequestedRows < request.First.RowCount ||
                  factor.RequestedColumns != 0 && factor.RequestedColumns != request.First.ColumnCount) ||
+            request.Discriminant is { } discriminant &&
+                (discriminant.MethodId != AnalysisIds.DiscriminantAnalysis || discriminant.Model is null ||
+                 discriminant.RequestedRows is < 0 or > 1_048_576 ||
+                 discriminant.RequestedRows != 0 && discriminant.RequestedRows < request.First.RowCount ||
+                 discriminant.RequestedColumns != 0 && discriminant.RequestedColumns != request.First.ColumnCount ||
+                 discriminant.Priors?.Any(prior => prior is null) == true) ||
             request.Clustering is null && ((request.Second is null) != (request.Hotelling is null) || request.Third is not null) ||
             request.Clustering is { } cluster &&
                 (cluster.Header != request.Header || (request.Second is not null) != (cluster.HasLabels || cluster.UsesCenters) ||
@@ -73,10 +102,23 @@ internal static class MultivariateWorkerContract
 
     private static int MultivariateOptionCount(MultivariateWorkerRequest request) =>
         (request.Pca is null ? 0 : 1) + (request.Hotelling is null ? 0 : 1) + (request.Correspondence is null ? 0 : 1) +
-        (request.Clustering is null ? 0 : 1) + (request.Factor is null ? 0 : 1);
+        (request.Clustering is null ? 0 : 1) + (request.Factor is null ? 0 : 1) + (request.Discriminant is null ? 0 : 1);
 
     internal static OutputDocument Compute(MultivariateWorkerRequest request, CancellationToken token = default)
     {
+        if (request.Discriminant is { } discriminant)
+        {
+            var priors = discriminant.Model.Priors == DiscriminantPriorMode.UserSpecified ? discriminant.Priors : null;
+            return Run(AnalysisIds.DiscriminantAnalysis, request.First, new DiscriminantInputAnalysisOptions
+            {
+                Header = request.Header, Model = discriminant.Model,
+                GroupingColumnIndex = discriminant.Group, PredictorColumnIndices = discriminant.Predictors,
+                LabelColumnIndex = discriminant.Label, ConfiguredSeed = discriminant.ConfiguredSeed,
+                RequestedRows = discriminant.RequestedRows, RequestedColumns = discriminant.RequestedColumns,
+                UserPriors = priors is null ? null : MultivariateUserPriorIntent.FromEntries(
+                    priors.Select(prior => (object?)prior.Key).ToArray(), priors.Select(prior => prior.Weight).ToArray())
+            }, token);
+        }
         if (request.Factor is { } factor)
             return Run(AnalysisIds.FactorAnalysis, request.First, new FactorInputAnalysisOptions
             {

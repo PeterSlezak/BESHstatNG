@@ -298,6 +298,10 @@ Returns the canonical coefficient matrix for a fitted linear discriminant-analys
 A spilled coefficient matrix showing how each predictor contributes to each canonical discriminant function on the working analysis scale.
 Large absolute coefficients indicate variables that contribute strongly to the corresponding discriminant dimension.
 
+### Notes
+
+The coefficient columns have unit variance and zero cross-covariance under the fitted pooled within-group covariance, including its effective ridge. Compare an axis's sign consistently across coefficients, scores and centroids. Tied roots identify a subspace.
+
 ## BESH.MULTI.DA_CANONICAL
 
 Returns the canonical discriminant-functions summary for a fitted linear discriminant-analysis model.
@@ -317,6 +321,10 @@ Returns the canonical discriminant-functions summary for a fitted linear discrim
 
 A spilled table containing the eigenvalues, canonical correlations, explained proportions, and Wilks' lambda values for the canonical functions.
 This output is available only for the linear method and only when at least one canonical function exists.
+
+### Notes
+
+The between-group scatter and pooled within-group scatter both use divisor `n − G`, with `n` retained observations and `G` fitted classes. A positive effective ridge is included in the pooled within-group covariance used to whiten the canonical system. Reported correlation is `sqrt(root / (1 + root))`, and step-down Wilks' lambda is the product of `1 / (1 + root)` from the indicated axis onward. Compare divisor and ridge conventions with historical and external results.
 
 ## BESH.MULTI.DA_CASEWISE
 
@@ -341,6 +349,10 @@ This is useful when you want to inspect the first portion of a large classificat
 A spilled casewise table containing observed and predicted groups, assigned posterior probability, per-group posterior probabilities,
 and squared distances for each case.
 
+### Notes
+
+LDA posteriors use linear decision scores centered on a fitted class mean selected for each observation, with the fitted pooled covariance and priors. Reported squared distances can round to the same value even when posteriors differ. Validation holds out the reported observations and maps their class columns to full retained class order. Assigned probability is the entry for the predicted class.
+
 ## BESH.MULTI.DA_CENTROIDS
 
 Returns the group centroids in canonical discriminant space for a fitted linear discriminant-analysis model.
@@ -360,6 +372,10 @@ Returns the group centroids in canonical discriminant space for a fitted linear 
 
 A spilled table of group centroids on the canonical axes.
 Centroids that are far apart indicate strong between-group separation on the corresponding discriminant functions.
+
+### Notes
+
+Centroids are the group means of the working-scale canonical scores. Align the sign of each axis with `DA_CANONCOEF` when comparing fits. If roots tie, compare the shared subspace.
 
 ## BESH.MULTI.DA_CONFUSION
 
@@ -382,6 +398,10 @@ The validation table is available only when validation was requested during fitt
 ### Returns
 
 A spilled confusion matrix including row totals, column totals, per-group recall, per-group precision, and overall classification accuracy.
+
+### Notes
+
+Rows are observed classes and columns are predicted classes. Totals and rates use the corresponding training or validation casewise records. Holdout totals count only its test observations. A class rate with a zero denominator is undefined.
 
 ## BESH.MULTI.DA_COVARIANCE
 
@@ -477,16 +497,11 @@ to retrieve settings, group summaries, mean tables, covariance matrices, classif
 
 ### Notes
 
-Discriminant analysis is a supervised classification method. It starts from observations whose group membership is already known,
-estimates one score function per group, and then classifies each case to the group with the largest posterior support.
-It is often used both for practical prediction and for understanding which groups are well separated in multivariate space.
+Discriminant analysis is a supervised classification method. It fits class scores using observations with known groups. The linear model uses a common pooled covariance. The quadratic model fits class covariances separately and generally requires more observations per class.
 
-Use the linear method when the groups can reasonably share one within-group covariance matrix and you want a stable, interpretable model.
-Use the quadratic method when group covariance patterns are meaningfully different and you have enough observations in each group to estimate them reliably.
-The quadratic method is more flexible but usually needs more data.
+LDA centers the linear decision scores on a fitted class mean local to each observation and checks competing classes with centered pairwise comparisons when needed. The comparison and posterior use the fitted pooled covariance and class priors. This helps preserve separation between nearby classes in the presence of a distant class or large reported squared distances. The expanded linear functions remain available for interpretation. At a large predictor origin, absolute expanded scores can lose precision when evaluated from displayed coefficients and intercepts. Use the casewise posteriors and assigned class for the fitted decisions. QDA includes the class covariance log determinant in its decision weight.
 
-When validation is requested, the model also stores a second classification table based on leave-one-out, k-fold, or holdout validation.
-The apparent training table is still available separately because it answers a different question: how well the fitted rule classifies the same data used to estimate it.
+Training classification and held-out validation are stored separately. See [the method guide](../methods/discriminant-analysis.md#downloadable-classification-check) for equal and custom priors under common predictor offsets.
 
 ### Example
 
@@ -516,6 +531,10 @@ Returns the linear classification-function table for a fitted linear discriminan
 
 A spilled table containing the linear classification constants and coefficients on the original input scale.
 These coefficients are available only for the linear method. For each group, calculate the displayed linear score and assign the case to the group with the largest score.
+
+### Notes
+
+These are the expanded classification functions on the original input scale. Their decisions agree with the centered linear scores in exact arithmetic. Large absolute expanded scores can round together. Use `DA_CASEWISE` for the fitted or validation decisions and `DA_PREDICT` for new observations.
 
 ## BESH.MULTI.DA_GROUPSUMMARY
 
@@ -581,6 +600,10 @@ Applies a fitted discriminant-analysis model to a new predictor matrix and retur
 
 A spilled casewise prediction table containing predicted groups, assigned posterior probabilities, per-group posterior probabilities,
 and squared distances for each new case.
+
+### Notes
+
+New rows are transformed using the fitted preprocessing and retain their input order. LDA uses the same observation-local centering for new rows as for training and validation. The predicted class and assigned posterior come from the same decision scores and priors. Two reported squared distances can round together while the posterior probabilities still distinguish the classes. To compare a fit after translating a predictor, apply the same translation to that predictor in the new rows.
 
 ## BESH.MULTI.DA_PREPROCESS
 

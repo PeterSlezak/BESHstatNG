@@ -79,6 +79,7 @@ Imports System.Collections.Generic
         KMeans = 65
         HierarchicalClustering = 66
         FactorAnalysis = 67
+        DiscriminantAnalysis = 68
     End Enum
 
     ''' <summary>

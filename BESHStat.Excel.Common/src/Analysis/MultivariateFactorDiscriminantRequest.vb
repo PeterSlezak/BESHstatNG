@@ -147,8 +147,8 @@ Imports BESHStatNG.Core.Multivariate
             End Get
         End Property
         Public ReadOnly Property ConfiguredSeed As Integer?
-        ''' <summary>The current public Core API does not expose its resolved validation
-        ''' seed. Nothing means unavailable, never a fabricated effective seed.</summary>
+        ''' <summary>An input request has not resolved a validation seed. Inspect the
+        ''' fitted projection for the effective seed of a completed randomized split.</summary>
         Public ReadOnly Property EffectiveSeed As Integer?
             Get
                 Return Nothing

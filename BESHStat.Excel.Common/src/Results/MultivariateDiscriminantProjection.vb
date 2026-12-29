@@ -4,6 +4,7 @@ Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
+Imports System.Threading
 Imports BESHStatNG.Core.Multivariate
 
 
@@ -61,7 +62,7 @@ Imports BESHStatNG.Core.Multivariate
             _rowTotals = DirectCast(value.RowTotals.Clone(), Double()) : _columnTotals = DirectCast(value.ColumnTotals.Clone(), Double())
             _recall = DirectCast(value.RecallPct.Clone(), Double()) : _precision = DirectCast(value.PrecisionPct.Clone(), Double())
             AccuracyFraction = value.OverallAccuracy : AccuracyPercent = value.OverallAccuracyPct
-            TableShape = MultivariateArrayShape.Matrix(value.ToObjectTable())
+            TableShape = New MultivariateArrayShape(value.ClassLabels.Length + 3, value.ClassLabels.Length + 4)
         End Sub
         Public ReadOnly Property ObservedClasses As IReadOnlyList(Of String)
         Public ReadOnly Property PredictedClasses As IReadOnlyList(Of String)
@@ -95,16 +96,18 @@ Imports BESHStatNG.Core.Multivariate
         End Property
     End Class
     Public NotInheritable Class MultivariateDiscriminantPrediction
-        Friend Sub New(input As MultivariateInputIntent, classes() As String, value As DiscriminantPredictionResult, training As Boolean)
+        Friend Sub New(input As MultivariateInputIntent, classes() As String, value As DiscriminantPredictionResult,
+                       training As Boolean, cancellation As CancellationToken)
             Me.IsTrainingResubstitution = training : Me.ValidationMode = value.ValidationMode
             ScoreClasses = Array.AsReadOnly(DirectCast(classes.Clone(), String()))
             PosteriorShape = MultivariateArrayShape.Matrix(value.PosteriorProbabilities)
             RawScoreShape = MultivariateArrayShape.Matrix(value.RawScores)
             DistanceShape = MultivariateArrayShape.Matrix(value.SquaredDistances)
-            CasewiseShape = MultivariateArrayShape.Matrix(value.ToCasewiseTable(classes))
+            CasewiseShape = New MultivariateArrayShape(value.RowIndices.Length + 1, 5 + 2 * classes.Length)
             Confusion = New MultivariateDiscriminantConfusion(value.Confusion)
             Dim rows = input.SourceRowIds, cases As New List(Of MultivariateDiscriminantCase)
             For i = 0 To value.RowIndices.Length - 1
+                cancellation.ThrowIfCancellationRequested()
                 Dim ordinal = value.RowIndices(i)
                 cases.Add(New MultivariateDiscriminantCase(i, ordinal,
                     If(rows IsNot Nothing AndAlso ordinal > 0 AndAlso ordinal <= rows.Length, CType(rows(ordinal - 1), Integer?), Nothing),
@@ -125,8 +128,9 @@ Imports BESHStatNG.Core.Multivariate
     End Class
     Public NotInheritable Class MultivariateDiscriminantProjection
         Friend Sub New(request As MultivariateDiscriminantRequest, validation As MultivariateDiscriminantValidationRequest,
-                       priors As MultivariateUserPriorIntent, model As DiscriminantAnalysis)
+                       priors As MultivariateUserPriorIntent, model As DiscriminantAnalysis, cancellation As CancellationToken)
             Me.Request = request : Me.ValidationRequest = validation : Me.UserPriors = priors
+            EffectiveValidationSeed = model.EffectiveValidationSeed
             Classes = Array.AsReadOnly(DirectCast(model.GroupLabels.Clone(), String()))
             GroupStatistics = model.GroupStatistics.Select(Function(g, i) New MultivariateDiscriminantClass(i, g)).ToList().AsReadOnly()
             CanonicalFunctions = Enumerable.Range(0, If(model.CanonicalEigenvalues Is Nothing, 0, model.CanonicalEigenvalues.Length)).Select(Function(i) New MultivariateAxisItem(i, Nothing)).ToList().AsReadOnly()
@@ -139,6 +143,7 @@ Imports BESHStatNG.Core.Multivariate
             For i = 0 To prepared.RemovedOriginalIndices.Length - 1 : removed(prepared.RemovedOriginalIndices(i)) = i : Next
             Dim rows = request.Input.SourceRowIds, labels = request.Input.RowLabels, observations As New List(Of MultivariateDiscriminantObservation)
             For ordinal = 1 To request.Input.RowCount
+                cancellation.ThrowIfCancellationRequested()
                 Dim a = If(active.ContainsKey(ordinal), active(ordinal), -1), r = If(removed.ContainsKey(ordinal), removed(ordinal), -1)
                 observations.Add(New MultivariateDiscriminantObservation(ordinal,
                     If(rows IsNot Nothing AndAlso ordinal <= rows.Length, CType(rows(ordinal - 1), Integer?), Nothing),
@@ -148,8 +153,8 @@ Imports BESHStatNG.Core.Multivariate
                     If(a >= 0, prepared.ActiveGroupLabels(a), Nothing)))
             Next
             Me.Observations = observations.AsReadOnly()
-            Training = New MultivariateDiscriminantPrediction(request.Input, model.GroupLabels, model.TrainingClassification, True)
-            If model.ValidationClassification IsNot Nothing Then Me.Validation = New MultivariateDiscriminantPrediction(request.Input, model.GroupLabels, model.ValidationClassification, False)
+            Training = New MultivariateDiscriminantPrediction(request.Input, model.GroupLabels, model.TrainingClassification, True, cancellation)
+            If model.ValidationClassification IsNot Nothing Then Me.Validation = New MultivariateDiscriminantPrediction(request.Input, model.GroupLabels, model.ValidationClassification, False, cancellation)
             Plots = MultivariateReportPolicy.PlotPlan(MultivariateAnalysisKind.Discriminant)
             Dim diagnostics As New List(Of RegressionDiagnostic)
             If observations.Any(Function(o) o.SourceRowId.HasValue AndAlso o.SourceRowId.Value <> o.InputOrdinal) Then diagnostics.Add(New RegressionDiagnostic("C20-DA-ROWID-DISPLAY-01", "rows", "Core casewise Row uses input ordinals, not physical source RowIds. No output remapping is activated.", blocking:=False))
@@ -158,6 +163,7 @@ Imports BESHStatNG.Core.Multivariate
         Public ReadOnly Property Request As MultivariateDiscriminantRequest
         Public ReadOnly Property ValidationRequest As MultivariateDiscriminantValidationRequest
         Public ReadOnly Property UserPriors As MultivariateUserPriorIntent
+        Public ReadOnly Property EffectiveValidationSeed As Integer?
         Public ReadOnly Property Classes As IReadOnlyList(Of String)
         Public ReadOnly Property GroupStatistics As IReadOnlyList(Of MultivariateDiscriminantClass)
         Public ReadOnly Property Variables As IReadOnlyList(Of MultivariateAxisItem)
@@ -178,9 +184,14 @@ Imports BESHStatNG.Core.Multivariate
         End Sub
         Public Shared Function Project(request As MultivariateDiscriminantRequest, validation As MultivariateDiscriminantValidationRequest,
                                        priors As MultivariateUserPriorIntent, model As DiscriminantAnalysis) As MultivariateDiscriminantProjection
+            Return Project(request, validation, priors, model, CancellationToken.None)
+        End Function
+        Friend Shared Function Project(request As MultivariateDiscriminantRequest, validation As MultivariateDiscriminantValidationRequest,
+                                       priors As MultivariateUserPriorIntent, model As DiscriminantAnalysis,
+                                       cancellation As CancellationToken) As MultivariateDiscriminantProjection
             If request Is Nothing Then Throw New ArgumentNullException(NameOf(request))
             If validation Is Nothing Then Throw New ArgumentNullException(NameOf(validation))
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
-            Return New MultivariateDiscriminantProjection(request, validation, priors, model)
+            Return New MultivariateDiscriminantProjection(request, validation, priors, model, cancellation)
         End Function
     End Class
