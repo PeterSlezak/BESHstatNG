@@ -308,7 +308,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
                     : descriptor.InputTypes.Contains(IsScalarInput ? typeof(SampleSizeScalarRequest) : IsAgreementPair ? typeof(PreparedAgreementPairs)
                         : IsAgreementInput ? typeof(PreparedAgreementIcc) : IsBlockedInput ? typeof(BlockedSubjectPreparation)
                         : IsSurvivalInput ? typeof(PreparedSurvivalInput)
-                        : IsHotelling ? typeof(SpreadsheetRangeSetData)
+                        : IsHotelling || IsClustering ? typeof(SpreadsheetRangeSetData)
                         : IsMultivariate ? typeof(SpreadsheetRangeData)
                         : IsCompetingRisk ? IsFineGray ? typeof(PreparedFineGrayInput) : typeof(PreparedCompetingRiskInput)
                         : IsCox ? typeof(PreparedCoxInput)

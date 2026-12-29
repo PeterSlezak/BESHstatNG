@@ -27,6 +27,8 @@ Option Strict On
         Public Const Hotelling As String = "multivariate.hotelling-t-squared"
         Public Const CorrespondenceAnalysis As String = "multivariate.ca"
         Public Const MultipleCorrespondenceAnalysis As String = "multivariate.mca"
+        Public Const KMeans As String = "multivariate.kmeans"
+        Public Const HierarchicalClustering As String = "multivariate.hierarchical"
         Public Const MannWhitney As String = "nonparametric.mann-whitney"
         Public Const NormalityTests As String = "assumptions.normality-tests"
         Public Const UnivariateOutliers As String = "assumptions.univariate-outliers"

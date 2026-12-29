@@ -1,8 +1,10 @@
-﻿Option Explicit On
+Option Explicit On
 Option Strict On
 
 Imports System.Collections.Generic
 Imports System.Linq
+Imports System.Numerics
+Imports System.Threading
 Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace Multivariate
@@ -395,6 +397,8 @@ Namespace Multivariate
         ''' Gets or sets the total number of random starts evaluated.
         ''' </summary>
         Public Property StartsEvaluated As Integer
+
+        Public Property SelectedStart As Integer
 
         ''' <summary>
         ''' Gets or sets the number of iterations used by the selected best solution.
@@ -917,9 +921,14 @@ Namespace Multivariate
         ''' or when user-specified centers do not match the data dimensions.
         ''' </exception>
         Public Sub Fit()
+            Fit(CancellationToken.None)
+        End Sub
+
+        Public Sub Fit(cancellation As CancellationToken)
+            cancellation.ThrowIfCancellationRequested()
             If pData Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentException("No data supplied. Call dataInputs() first."))
 
-            Dim prepared As ClusterPreparedData = ClusterAnalysisHelpers.PrepareData(pData, pRowLabels, pVarNames, pStandardization, pMissingValuePolicy)
+            Dim prepared As ClusterPreparedData = ClusterAnalysisHelpers.PrepareData(pData, pRowLabels, pVarNames, pStandardization, pMissingValuePolicy, cancellation)
             Dim n As Integer = prepared.WorkingData.GetUpperBound(0) + 1
             Dim p As Integer = prepared.WorkingData.GetUpperBound(1) + 1
 
@@ -952,7 +961,9 @@ Namespace Multivariate
             Dim bestObjective As Double = Double.PositiveInfinity
             Dim bestClusterSS() As Double = Nothing
 
+            Dim bestStart As Integer
             For s As Integer = 1 To startsToRun
+                cancellation.ThrowIfCancellationRequested()
                 Dim initialCenters(,) As Double
                 If pInitializationMethod = KMeansInitializationMethod.UserSpecifiedCenters Then
                     initialCenters = ClusterAnalysisHelpers.StandardizeExternalCenters(pUserStartingCenters, prepared)
@@ -960,9 +971,13 @@ Namespace Multivariate
                     initialCenters = InitializeCenters(prepared.WorkingData, pNumberOfClusters, pInitializationMethod, rng)
                 End If
 
-                Dim fit = RunSingleStart(prepared.WorkingData, initialCenters, rng)
+                If initialCenters.Cast(Of Double)().Any(Function(value) Not IsFiniteNumber(value)) Then
+                    Throw New ArgumentException("Initialization produced a non-finite center on the working scale.")
+                End If
+                Dim fit = RunSingleStart(prepared.WorkingData, initialCenters, rng, cancellation)
 
                 If fit.ObjectiveValue < bestObjective Then
+                    bestStart = s
                     bestObjective = fit.ObjectiveValue
                     bestAssignments = fit.Assignments
                     bestCentersWorking = fit.Centers
@@ -973,6 +988,7 @@ Namespace Multivariate
                 End If
             Next
 
+            If bestAssignments Is Nothing Then Throw New ArgumentException("No start produced a finite k-means objective.")
             Dim totalSS As Double = ClusterAnalysisHelpers.ComputeTotalSS(prepared.WorkingData)
             Dim betweenSS As Double = totalSS - bestObjective
             If betweenSS < 0 AndAlso Math.Abs(betweenSS) < 0.000000001 Then betweenSS = 0
@@ -998,6 +1014,7 @@ Namespace Multivariate
                 .DistanceMetric = pDistanceMetric,
                 .NumberOfClusters = pNumberOfClusters,
                 .StartsEvaluated = startsToRun,
+                .SelectedStart = bestStart,
                 .Iterations = bestIterations,
                 .Converged = bestConverged,
                 .ClusterAssignments = bestAssignments,
@@ -1102,7 +1119,7 @@ Namespace Multivariate
 
         Private Function RunSingleStart(data(,) As Double,
                                         initialCenters(,) As Double,
-                                        rng As Random) As SingleKMeansRunResult
+                                        rng As Random, cancellation As CancellationToken) As SingleKMeansRunResult
 
             Dim n As Integer = data.GetUpperBound(0) + 1
             Dim p As Integer = data.GetUpperBound(1) + 1
@@ -1117,12 +1134,14 @@ Namespace Multivariate
             Dim finalIterations As Integer = 0
 
             For iter As Integer = 1 To pMaxIterations
+                cancellation.ThrowIfCancellationRequested()
                 finalIterations = iter
 
                 Dim counts(pNumberOfClusters - 1) As Integer
                 Dim sqDistances(n - 1) As Double
 
                 For i As Integer = 0 To n - 1
+                    If (i And 63) = 0 Then cancellation.ThrowIfCancellationRequested()
                     Dim bestCluster As Integer = 0
                     Dim bestSq As Double = Double.PositiveInfinity
                     For c As Integer = 0 To pNumberOfClusters - 1
@@ -1436,6 +1455,24 @@ Namespace Multivariate
             Return ClusterAnalysisHelpers.BuildMembershipFromMerges(ActiveRowIndices.Length, MergeLeftClusterIds, MergeRightClusterIds, mergesToApply)
         End Function
 
+        Public Const InversionWarning As String = "Merge heights decrease in the recorded sequence. A height cut stops at the first higher merge and excludes any later lower merges. Use the membership table."
+        Public Const TiedCutWarning As String = "The requested count separates tied merge levels. Use the membership table or a step-level dendrogram."
+
+        Public Function HasMergeInversion() As Boolean
+            If MergeHeights Is Nothing Then Return False
+            For i As Integer = 1 To MergeHeights.Length - 1
+                If MergeHeights(i) < MergeHeights(i - 1) Then Return True
+            Next
+            Return False
+        End Function
+
+        Public Function CountCutSplitsTiedHeights(clusters As Integer) As Boolean
+            If MergeHeights Is Nothing OrElse MergeHeights.Length = 0 Then Return False
+            Dim merges = ActiveRowIndices.Length - clusters
+            Return (merges = 0 AndAlso MergeHeights(0) = 0) OrElse
+                (merges > 0 AndAlso merges < MergeHeights.Length AndAlso MergeHeights(merges - 1) = MergeHeights(merges))
+        End Function
+
         ''' <summary>
         ''' Returns a row-wise table of observation membership after cutting the tree to a requested number of clusters.
         ''' </summary>
@@ -1502,10 +1539,24 @@ Namespace Multivariate
                                                Optional cutMode As HierarchicalMembershipDisplayMode = HierarchicalMembershipDisplayMode.ByClusterCount,
                                                Optional membershipClusterCount As Integer = 3,
                                                Optional membershipCutHeight As Double = 0.0) As DendrogramLayout
+            Return CreateDendrogramLayout(heightMode, orientation, cutMode, membershipClusterCount, membershipCutHeight, CancellationToken.None)
+        End Function
+
+        Public Function CreateDendrogramLayout(heightMode As DendrogramHeightMode, orientation As DendrogramOrientation,
+                                               cutMode As HierarchicalMembershipDisplayMode, membershipClusterCount As Integer,
+                                               membershipCutHeight As Double, cancellation As CancellationToken) As DendrogramLayout
+            Return CreateDendrogramLayout(heightMode, orientation, cutMode, membershipClusterCount, membershipCutHeight, cancellation, False)
+        End Function
+
+        Public Function CreateDendrogramLayout(heightMode As DendrogramHeightMode, orientation As DendrogramOrientation,
+                                               cutMode As HierarchicalMembershipDisplayMode, membershipClusterCount As Integer,
+                                               membershipCutHeight As Double, cancellation As CancellationToken,
+                                               zeroBasedHeight As Boolean) As DendrogramLayout
+            cancellation.ThrowIfCancellationRequested()
             If ActiveRowIndices Is Nothing OrElse MergeLeftClusterIds Is Nothing OrElse MergeRightClusterIds Is Nothing Then
                 CoreServices.Errors.LogAndThrow(New InvalidOperationException("No fitted hierarchical clustering solution is available."))
             End If
-            Return ClusterAnalysisHelpers.BuildDendrogramLayout(Me, heightMode, orientation, cutMode, membershipClusterCount, membershipCutHeight)
+            Return ClusterAnalysisHelpers.BuildDendrogramLayout(Me, heightMode, orientation, cutMode, membershipClusterCount, membershipCutHeight, cancellation, zeroBasedHeight)
         End Function
 
     End Class
@@ -1586,6 +1637,9 @@ Namespace Multivariate
         ''' </summary>
         Public Property CutDisplayHeight As Double?
 
+        ''' <summary>In reflected drawing orientations height coordinates are negative from the leaf baseline.</summary>
+        Public Property ZeroBasedHeight As Boolean
+
         ''' <summary>
         ''' Gets or sets the X coordinates of the dashed cut line, when available.
         ''' </summary>
@@ -1609,6 +1663,33 @@ Namespace Multivariate
             Return String.Join(New String(" "c, Math.Max(1, minimumSpacesBetweenLabels)), LeafLabels)
         End Function
 
+    End Class
+
+    ''' <summary>Active input ordinals whose fitted profiles cannot define the requested distance.</summary>
+    Public NotInheritable Class UndefinedClusteringProfileException
+        Inherits ArgumentException
+
+        Friend Sub New(metric As HierarchicalDistanceMetric, featureCount As Integer, total As Integer, ordinals As Integer())
+            MyBase.New(ProfileReason(metric, featureCount) & " Affected observations: " &
+                       total.ToString(Globalization.CultureInfo.InvariantCulture) & ". Input ordinals: " & String.Join(", ", ordinals) & ".")
+            Me.Metric = metric
+            Me.RequiresTwoFeatures = metric = HierarchicalDistanceMetric.Correlation AndAlso featureCount < 2
+            Me.TotalAffected = total
+            Me.InputOrdinals = Array.AsReadOnly(ordinals)
+            Me.Reason = ProfileReason(metric, featureCount)
+        End Sub
+
+        Public ReadOnly Property Metric As HierarchicalDistanceMetric
+        Public ReadOnly Property RequiresTwoFeatures As Boolean
+        Public ReadOnly Property TotalAffected As Integer
+        Public ReadOnly Property InputOrdinals As IReadOnlyList(Of Integer)
+        Public ReadOnly Property Reason As String
+
+        Private Shared Function ProfileReason(metric As HierarchicalDistanceMetric, featureCount As Integer) As String
+            If metric = HierarchicalDistanceMetric.Cosine Then Return "Cosine distance requires a nonzero observation vector after preprocessing."
+            If featureCount < 2 Then Return "Correlation distance requires at least two selected features."
+            Return "Correlation distance requires a nonconstant observation profile after preprocessing."
+        End Function
     End Class
 
     ''' <summary>
@@ -1669,14 +1750,16 @@ Namespace Multivariate
                                   Optional minkowskiPower As Double = 2.0,
                                   Optional standardization As ClusterStandardizationMode = ClusterStandardizationMode.None,
                                   Optional missingValuePolicy As ClusterMissingValuePolicy = ClusterMissingValuePolicy.ErrorOnMissing)
-            If minkowskiPower <= 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("minkowskiPower must be greater than 0."))
+            pResult = Nothing
+            If minkowskiPower <= 0 OrElse (distanceMetric = HierarchicalDistanceMetric.Minkowski AndAlso Not IsFiniteNumber(minkowskiPower)) Then
+                CoreServices.Errors.LogAndThrow(New ArgumentException("Minkowski power must be finite and greater than 0."))
+            End If
 
             pLinkage = linkage
             pDistanceMetric = distanceMetric
             pMinkowskiPower = minkowskiPower
             pStandardization = standardization
             pMissingValuePolicy = missingValuePolicy
-            pResult = Nothing
         End Sub
 
         ''' <summary>
@@ -1736,11 +1819,14 @@ Namespace Multivariate
 
             If pMembershipDisplayMode = HierarchicalMembershipDisplayMode.ByHeight Then
                 t = ClusterAnalysisHelpers.BuildResultTableFromObjectMatrix($"Cluster Membership (Cut Height <= {pMembershipCutHeight})", pResult.GetMembershipTableByHeight(pMembershipCutHeight))
-                t.AddFootnote("Clusters were obtained by applying all merges whose heights were less than or equal to the requested cut height.")
+                t.AddFootnote("Merges are applied in order up to and including the cut height. The first higher merge ends the cut.")
             Else
                 t = ClusterAnalysisHelpers.BuildResultTableFromObjectMatrix($"Cluster Membership (k = {pMembershipClusterCount})", pResult.GetMembershipTable(pMembershipClusterCount))
                 t.AddFootnote("Clusters were obtained by cutting the fitted tree to the requested number of clusters.")
             End If
+            If pResult.HasMergeInversion() Then t.AddFootnote(HierarchicalClusterResult.InversionWarning)
+            If pMembershipDisplayMode = HierarchicalMembershipDisplayMode.ByClusterCount AndAlso
+                pResult.CountCutSplitsTiedHeights(pMembershipClusterCount) Then t.AddFootnote(HierarchicalClusterResult.TiedCutWarning)
             out.Add(t)
 
             If pResult.Standardization <> ClusterStandardizationMode.None Then
@@ -1897,6 +1983,12 @@ Namespace Multivariate
         ''' Thrown when the inputs are inconsistent or when the selected linkage and distance combination is not supported.
         ''' </exception>
         Public Sub Fit()
+            Fit(CancellationToken.None)
+        End Sub
+
+        Public Sub Fit(cancellation As CancellationToken)
+            pResult = Nothing
+            cancellation.ThrowIfCancellationRequested()
             If pData Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentException("No data supplied. Call dataInputs() first."))
 
             If (pLinkage = HierarchicalLinkageMethod.Centroid OrElse
@@ -1907,9 +1999,10 @@ Namespace Multivariate
                 CoreServices.Errors.LogAndThrow(New ArgumentException("Centroid, median, and Ward linkage require Euclidean or squared Euclidean distance."))
             End If
 
-            Dim prepared As ClusterPreparedData = ClusterAnalysisHelpers.PrepareData(pData, pRowLabels, pVarNames, pStandardization, pMissingValuePolicy)
+            Dim prepared As ClusterPreparedData = ClusterAnalysisHelpers.PrepareData(pData, pRowLabels, pVarNames, pStandardization, pMissingValuePolicy, cancellation)
             Dim n As Integer = prepared.WorkingData.GetUpperBound(0) + 1
             If n < 2 Then CoreServices.Errors.LogAndThrow(New ArgumentException("Hierarchical clustering requires at least two active observations."))
+            ClusterAnalysisHelpers.ValidateDistanceProfiles(prepared, pDistanceMetric, cancellation)
 
             Dim mergeLeft(n - 2) As Integer
             Dim mergeRight(n - 2) As Integer
@@ -1922,9 +2015,9 @@ Namespace Multivariate
                      HierarchicalLinkageMethod.Complete,
                      HierarchicalLinkageMethod.Average,
                      HierarchicalLinkageMethod.WeightedAverage
-                    FitViaDistanceUpdates(prepared.WorkingData, mergeLeft, mergeRight, mergeHeights, mergeSizes, leafOrder)
+                    FitViaDistanceUpdates(prepared.WorkingData, mergeLeft, mergeRight, mergeHeights, mergeSizes, leafOrder, cancellation)
                 Case Else
-                    FitViaCentroidModels(prepared.WorkingData, mergeLeft, mergeRight, mergeHeights, mergeSizes, leafOrder)
+                    FitViaCentroidModels(prepared.WorkingData, mergeLeft, mergeRight, mergeHeights, mergeSizes, leafOrder, cancellation)
             End Select
 
             Dim leafOrderOriginal() As Integer = Nothing
@@ -1983,12 +2076,13 @@ Namespace Multivariate
                                           ByRef mergeRight() As Integer,
                                           ByRef mergeHeights() As Double,
                                           ByRef mergeSizes() As Integer,
-                                          ByRef leafOrder() As Integer)
+                                          ByRef leafOrder() As Integer, cancellation As CancellationToken)
 
             Dim n As Integer = data.GetUpperBound(0) + 1
             Dim maxId As Integer = 2 * n
             Dim distances(maxId, maxId) As Double
             For i As Integer = 0 To maxId
+                cancellation.ThrowIfCancellationRequested()
                 For j As Integer = 0 To maxId
                     distances(i, j) = Double.PositiveInfinity
                 Next
@@ -2003,19 +2097,23 @@ Namespace Multivariate
             Next
 
             For i As Integer = 1 To n
+                cancellation.ThrowIfCancellationRequested()
                 For j As Integer = i + 1 To n
-                    Dim d As Double = ClusterAnalysisHelpers.ComputeObservationDistance(data, i - 1, j - 1, pDistanceMetric, pMinkowskiPower)
+                    Dim d As Double = ClusterAnalysisHelpers.ComputeObservationDistance(data, i - 1, j - 1, pDistanceMetric, pMinkowskiPower, cancellation)
+                    If Not IsFiniteNumber(d) Then Throw New ArgumentException("A pairwise distance is non-finite.")
                     distances(i, j) = d
                     distances(j, i) = d
                 Next
             Next
 
             For stepIndex As Integer = 0 To n - 2
+                cancellation.ThrowIfCancellationRequested()
                 Dim bestI As Integer = -1
                 Dim bestJ As Integer = -1
                 Dim bestD As Double = Double.PositiveInfinity
 
                 For a As Integer = 0 To active.Count - 2
+                    If (a And 15) = 0 Then cancellation.ThrowIfCancellationRequested()
                     For b As Integer = a + 1 To active.Count - 1
                         Dim idA As Integer = active(a)
                         Dim idB As Integer = active(b)
@@ -2028,6 +2126,7 @@ Namespace Multivariate
                     Next
                 Next
 
+                If bestI < 0 OrElse Double.IsInfinity(bestD) Then Throw New ArgumentException("No finite hierarchical merge distance was available.")
                 Dim leftNode As ClusterNode = nodes(bestI)
                 Dim rightNode As ClusterNode = nodes(bestJ)
                 ClusterAnalysisHelpers.CanonicalizeNodes(leftNode, rightNode)
@@ -2054,10 +2153,13 @@ Namespace Multivariate
                         Case HierarchicalLinkageMethod.Complete
                             newDist = Math.Max(dIK, dJK)
                         Case HierarchicalLinkageMethod.Average
-                            newDist = (leftNode.Size * dIK + rightNode.Size * dJK) / (leftNode.Size + rightNode.Size)
+                            newDist = ClusterAnalysisHelpers.WeightedMean(dIK, dJK, leftNode.Size, rightNode.Size)
                         Case Else
-                            newDist = 0.5 * (dIK + dJK)
+                            newDist = ClusterAnalysisHelpers.WeightedMean(dIK, dJK, 1, 1)
                     End Select
+                    Dim positiveAverage = (pLinkage = HierarchicalLinkageMethod.Average OrElse pLinkage = HierarchicalLinkageMethod.WeightedAverage) AndAlso
+                        (dIK > 0 OrElse dJK > 0)
+                    ClusterAnalysisHelpers.CheckDistance(newDist, positiveAverage)
                     distances(newId, otherId) = newDist
                     distances(otherId, newId) = newDist
                 Next
@@ -2076,7 +2178,7 @@ Namespace Multivariate
                                          ByRef mergeRight() As Integer,
                                          ByRef mergeHeights() As Double,
                                          ByRef mergeSizes() As Integer,
-                                         ByRef leafOrder() As Integer)
+                                         ByRef leafOrder() As Integer, cancellation As CancellationToken)
 
             Dim n As Integer = data.GetUpperBound(0) + 1
             Dim nodes As New Dictionary(Of Integer, ClusterNode)
@@ -2088,15 +2190,18 @@ Namespace Multivariate
             Next
 
             For stepIndex As Integer = 0 To n - 2
+                cancellation.ThrowIfCancellationRequested()
                 Dim bestI As Integer = -1
                 Dim bestJ As Integer = -1
                 Dim bestD As Double = Double.PositiveInfinity
 
                 For a As Integer = 0 To active.Count - 2
+                    If (a And 15) = 0 Then cancellation.ThrowIfCancellationRequested()
                     For b As Integer = a + 1 To active.Count - 1
                         Dim nodeA As ClusterNode = nodes(active(a))
                         Dim nodeB As ClusterNode = nodes(active(b))
-                        Dim d As Double = ClusterAnalysisHelpers.ComputeClusterDistance(nodeA, nodeB, pLinkage, pDistanceMetric)
+                        Dim d As Double = ClusterAnalysisHelpers.ComputeClusterDistance(nodeA, nodeB, pLinkage, pDistanceMetric, cancellation)
+                        If Not IsFiniteNumber(d) Then Throw New ArgumentException("A centroid-based linkage distance is non-finite.")
                         If d < bestD OrElse (d = bestD AndAlso ClusterAnalysisHelpers.IsPreferredPair(nodeA.Id, nodeB.Id, bestI, bestJ, nodes)) Then
                             bestD = d
                             bestI = nodeA.Id
@@ -2105,6 +2210,7 @@ Namespace Multivariate
                     Next
                 Next
 
+                If bestI < 0 OrElse Double.IsInfinity(bestD) Then Throw New ArgumentException("No finite hierarchical merge distance was available.")
                 Dim leftNode As ClusterNode = nodes(bestI)
                 Dim rightNode As ClusterNode = nodes(bestJ)
                 ClusterAnalysisHelpers.CanonicalizeNodes(leftNode, rightNode)
@@ -2211,7 +2317,9 @@ Namespace Multivariate
                                               orientation As DendrogramOrientation,
                                               Optional cutMode As HierarchicalMembershipDisplayMode = HierarchicalMembershipDisplayMode.ByClusterCount,
                                               Optional membershipClusterCount As Integer = 3,
-                                              Optional membershipCutHeight As Double = 0.0) As DendrogramLayout
+                                              Optional membershipCutHeight As Double = 0.0,
+                                              Optional cancellation As CancellationToken = Nothing,
+                                              Optional zeroBasedHeight As Boolean = False) As DendrogramLayout
 
             If result Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(result)))
             If result.ActiveRowIndices Is Nothing OrElse result.ActiveRowLabels Is Nothing Then
@@ -2229,6 +2337,7 @@ Namespace Multivariate
                 leafOriginalOrder = CType(result.LeafOrder.Clone(), Integer())
                 ReDim leafLabels(n - 1)
                 For i As Integer = 0 To n - 1
+                    cancellation.ThrowIfCancellationRequested()
                     originalToDisplayX(result.LeafOrder(i)) = i + 1
                     Dim idx As Integer = Array.IndexOf(result.ActiveRowIndices, result.LeafOrder(i))
                     If idx >= 0 AndAlso idx < result.ActiveRowLabels.Length Then
@@ -2259,6 +2368,7 @@ Namespace Multivariate
 
             Dim maxHeight As Double = 0.0
             For stepIndex As Integer = 0 To n - 2
+                cancellation.ThrowIfCancellationRequested()
                 Dim newId As Integer = n + stepIndex + 1
                 Dim leftNode As DendrogramNode = nodes(result.MergeLeftClusterIds(stepIndex))
                 Dim rightNode As DendrogramNode = nodes(result.MergeRightClusterIds(stepIndex))
@@ -2286,13 +2396,16 @@ Namespace Multivariate
             Dim root As DendrogramNode = nodes(2 * n - 1)
             Dim xPath As New List(Of Double)
             Dim yPath As New List(Of Double)
-            AppendForwardDendrogramPath(root, xPath, yPath)
+            AppendForwardDendrogramPath(root, xPath, yPath, cancellation)
 
+            ' Signed drawing coordinates avoid subtracting a small branch height
+            ' from the largest height and losing it before the host plots it.
+            Dim reflection = If(zeroBasedHeight, 0.0, maxHeight)
             Dim transformedX As New List(Of Double)(xPath.Count)
             Dim transformedY As New List(Of Double)(yPath.Count)
             For i As Integer = 0 To xPath.Count - 1
                 Dim tx As Double, ty As Double
-                TransformDendrogramCoordinates(xPath(i), yPath(i), maxHeight, n, orientation, tx, ty)
+                TransformDendrogramCoordinates(xPath(i), yPath(i), reflection, n, orientation, tx, ty)
                 transformedX.Add(tx)
                 transformedY.Add(ty)
             Next
@@ -2301,7 +2414,7 @@ Namespace Multivariate
             Dim leafY(n - 1) As Double
             For i As Integer = 0 To n - 1
                 Dim tx As Double, ty As Double
-                TransformDendrogramCoordinates(i + 1, 0.0, maxHeight, n, orientation, tx, ty)
+                TransformDendrogramCoordinates(i + 1, 0.0, reflection, n, orientation, tx, ty)
                 leafX(i) = tx
                 leafY(i) = ty
             Next
@@ -2323,14 +2436,14 @@ Namespace Multivariate
 
                     Dim cx As New List(Of Double)
                     Dim cy As New List(Of Double)
-                    AppendClosedDendrogramPath(clusterRoot, cx, cy)
+                    AppendClosedDendrogramPath(clusterRoot, cx, cy, cancellation)
 
                     If cx.Count > 0 Then
                         Dim txArr(cx.Count - 1) As Double
                         Dim tyArr(cy.Count - 1) As Double
                         For i As Integer = 0 To cx.Count - 1
                             Dim tx As Double, ty As Double
-                            TransformDendrogramCoordinates(cx(i), cy(i), maxHeight, n, orientation, tx, ty)
+                            TransformDendrogramCoordinates(cx(i), cy(i), reflection, n, orientation, tx, ty)
                             txArr(i) = tx
                             tyArr(i) = ty
                         Next
@@ -2349,15 +2462,22 @@ Namespace Multivariate
                                                                      membershipCutHeight)
             Dim cutLineX() As Double = Nothing
             Dim cutLineY() As Double = Nothing
+            Dim ambiguous = heightMode = DendrogramHeightMode.MergeDistance AndAlso
+                (result.HasMergeInversion() OrElse (cutMode = HierarchicalMembershipDisplayMode.ByClusterCount AndAlso
+                 result.CountCutSplitsTiedHeights(membershipClusterCount)))
+            If ambiguous OrElse (zeroBasedHeight AndAlso (cutDisplayHeight < 0 OrElse Not IsFiniteNumber(cutDisplayHeight))) Then
+                cutDisplayHeight = Double.NaN
+            End If
             If Not Double.IsNaN(cutDisplayHeight) Then
                 Dim tx1 As Double, ty1 As Double, tx2 As Double, ty2 As Double
-                TransformDendrogramCoordinates(0.5, cutDisplayHeight, maxHeight, n, orientation, tx1, ty1)
-                TransformDendrogramCoordinates(n + 0.5, cutDisplayHeight, maxHeight, n, orientation, tx2, ty2)
+                TransformDendrogramCoordinates(0.5, cutDisplayHeight, reflection, n, orientation, tx1, ty1)
+                TransformDendrogramCoordinates(n + 0.5, cutDisplayHeight, reflection, n, orientation, tx2, ty2)
                 cutLineX = New Double() {tx1, tx2}
                 cutLineY = New Double() {ty1, ty2}
             End If
 
             Return New DendrogramLayout With {
+                .ZeroBasedHeight = zeroBasedHeight,
                 .HeightMode = heightMode,
                 .Orientation = orientation,
                 .PolylineX = transformedX.ToArray(),
@@ -2465,10 +2585,12 @@ Namespace Multivariate
             End If
 
             If k <= 1 Then
-                If mergeHeights.Length = 1 Then Return mergeHeights(0) * 1.05
-                Dim delta As Double = mergeHeights(mergeHeights.Length - 1) - mergeHeights(mergeHeights.Length - 2)
-                If delta <= 0 Then delta = Math.Max(1.0, 0.05 * Math.Abs(mergeHeights(mergeHeights.Length - 1)))
-                Return mergeHeights(mergeHeights.Length - 1) + 0.5 * delta
+                Dim last = mergeHeights(mergeHeights.Length - 1)
+                If last = 0 Then Return 0
+                Dim gap = If(mergeHeights.Length = 1, 0.1 * last, last - mergeHeights(mergeHeights.Length - 2))
+                If gap <= 0 Then gap = 0.05 * last
+                Dim marker = last + 0.5 * gap
+                Return If(IsFiniteNumber(marker), marker, last)
             End If
 
             Dim lowHeight As Double = If(mergesToApply > 0, mergeHeights(mergesToApply - 1), 0.0)
@@ -2503,35 +2625,37 @@ Namespace Multivariate
 
         Private Sub AppendForwardDendrogramPath(node As DendrogramNode,
                                                 xPath As List(Of Double),
-                                                yPath As List(Of Double))
+                                                yPath As List(Of Double), cancellation As CancellationToken)
+            cancellation.ThrowIfCancellationRequested()
             If node Is Nothing Then Return
             If node.Left Is Nothing OrElse node.Right Is Nothing Then
                 AppendPoint(xPath, yPath, node.AnchorX, 0.0)
                 Return
             End If
 
-            AppendForwardDendrogramPath(node.Left, xPath, yPath)
+            AppendForwardDendrogramPath(node.Left, xPath, yPath, cancellation)
             AppendPoint(xPath, yPath, node.Left.AnchorX, node.Height)
             AppendPoint(xPath, yPath, node.Right.AnchorX, node.Height)
             AppendPoint(xPath, yPath, node.Right.AnchorX, node.Right.Height)
-            AppendClosedDendrogramPath(node.Right, xPath, yPath)
+            AppendClosedDendrogramPath(node.Right, xPath, yPath, cancellation)
             AppendPoint(xPath, yPath, node.Right.AnchorX, node.Height)
             AppendPoint(xPath, yPath, node.AnchorX, node.Height)
         End Sub
 
         Private Sub AppendClosedDendrogramPath(node As DendrogramNode,
                                                xPath As List(Of Double),
-                                               yPath As List(Of Double))
+                                               yPath As List(Of Double), cancellation As CancellationToken)
+            cancellation.ThrowIfCancellationRequested()
             If node Is Nothing Then Return
             If node.Left Is Nothing OrElse node.Right Is Nothing Then Return
 
             AppendPoint(xPath, yPath, node.Left.AnchorX, node.Height)
             AppendPoint(xPath, yPath, node.Left.AnchorX, node.Left.Height)
-            AppendClosedDendrogramPath(node.Left, xPath, yPath)
+            AppendClosedDendrogramPath(node.Left, xPath, yPath, cancellation)
             AppendPoint(xPath, yPath, node.Left.AnchorX, node.Height)
             AppendPoint(xPath, yPath, node.Right.AnchorX, node.Height)
             AppendPoint(xPath, yPath, node.Right.AnchorX, node.Right.Height)
-            AppendClosedDendrogramPath(node.Right, xPath, yPath)
+            AppendClosedDendrogramPath(node.Right, xPath, yPath, cancellation)
             AppendPoint(xPath, yPath, node.Right.AnchorX, node.Height)
             AppendPoint(xPath, yPath, node.AnchorX, node.Height)
         End Sub
@@ -2580,6 +2704,10 @@ Namespace Multivariate
             Return 0.5
         End Function
 
+        Friend Function IsFiniteNumber(value As Double) As Boolean
+            Return Not Double.IsInfinity(value) AndAlso Not Double.IsNaN(value)
+        End Function
+
         Public Function CreateRandom(seed As Integer) As Random
             Return CoreServices.AnalysisDefaults.CreateRandom(seed)
         End Function
@@ -2588,7 +2716,8 @@ Namespace Multivariate
                                     rowLabels() As String,
                                     varNames() As String,
                                     standardization As ClusterStandardizationMode,
-                                    missingPolicy As ClusterMissingValuePolicy) As ClusterPreparedData
+                                    missingPolicy As ClusterMissingValuePolicy,
+                                    Optional cancellation As CancellationToken = Nothing) As ClusterPreparedData
 
             MultivariateInputHelpers.ValidateRectangularData(data)
             Dim n As Integer = data.GetUpperBound(0) + 1
@@ -2606,6 +2735,7 @@ Namespace Multivariate
             Dim removedLabels As New List(Of String)
 
             For i As Integer = 0 To n - 1
+                If (i And 63) = 0 Then cancellation.ThrowIfCancellationRequested()
                 Dim hasMissing As Boolean = False
                 For j As Integer = 0 To p - 1
                     If Double.IsNaN(data(i, j)) OrElse Double.IsInfinity(data(i, j)) Then
@@ -2647,11 +2777,17 @@ Namespace Multivariate
 
             Dim locations(p - 1) As Double
             Dim scales(p - 1) As Double
-            ComputeStandardizationParameters(activeOriginalData, standardization, locations, scales)
+            ComputeStandardizationParameters(activeOriginalData, standardization, locations, scales, cancellation)
+            If locations.Any(Function(value) Not IsFiniteNumber(value)) OrElse scales.Any(Function(value) Not IsFiniteNumber(value)) Then
+                Throw New ArgumentException("The selected preprocessing overflowed. Rescale the source values before fitting.")
+            End If
 
             For i As Integer = 0 To activeCount - 1
+                If (i And 63) = 0 Then cancellation.ThrowIfCancellationRequested()
                 For j As Integer = 0 To p - 1
-                    workingData(i, j) = TransformValue(activeOriginalData(i, j), standardization, locations(j), scales(j))
+                    Dim value = TransformValue(activeOriginalData(i, j), standardization, locations(j), scales(j))
+                    If Not IsFiniteNumber(value) Then Throw New ArgumentException("A transformed observation is outside the representable numeric range.")
+                    workingData(i, j) = value
                 Next
             Next
 
@@ -2818,6 +2954,7 @@ Namespace Multivariate
                     total += bestSq
                 Next
 
+                If Not IsFiniteNumber(total) Then Throw New ArgumentException("K-means++ seeding weights are non-finite. Rescale the source values.")
                 Dim nextIndex As Integer = -1
                 If total <= 0 Then
                     Dim remaining = Enumerable.Range(0, n).Where(Function(idx) Not chosen.Contains(idx)).ToArray()
@@ -2909,9 +3046,9 @@ Namespace Multivariate
             ReDim merged.TrueCentroid(p - 1)
             ReDim merged.LinkageCentroid(p - 1)
             For j As Integer = 0 To p - 1
-                merged.TrueCentroid(j) = (leftNode.Size * leftNode.TrueCentroid(j) + rightNode.Size * rightNode.TrueCentroid(j)) / merged.Size
+                merged.TrueCentroid(j) = WeightedMean(leftNode.TrueCentroid(j), rightNode.TrueCentroid(j), leftNode.Size, rightNode.Size)
                 If useMedianRepresentative Then
-                    merged.LinkageCentroid(j) = 0.5 * (leftNode.LinkageCentroid(j) + rightNode.LinkageCentroid(j))
+                    merged.LinkageCentroid(j) = WeightedMean(leftNode.LinkageCentroid(j), rightNode.LinkageCentroid(j), 1, 1)
                 Else
                     merged.LinkageCentroid(j) = merged.TrueCentroid(j)
                 End If
@@ -2919,80 +3056,280 @@ Namespace Multivariate
             Return merged
         End Function
 
-        Public Function ComputeClusterDistance(nodeA As ClusterNode,
-                                               nodeB As ClusterNode,
-                                               linkage As HierarchicalLinkageMethod,
-                                               distanceMetric As HierarchicalDistanceMetric) As Double
+        Public Function WeightedMean(a As Double, b As Double, weightA As Integer, weightB As Integer) As Double
+            Dim total = CDbl(weightA) + weightB
+            Dim value = (weightA * a + weightB * b) / total
+            If Not IsFiniteNumber(value) Then
+                Dim share = weightB / total
+                value = If(Math.Sign(a) = Math.Sign(b), a + (b - a) * share, a * (1 - share) + b * share)
+            End If
+            Return value
+        End Function
+
+        Public Sub ValidateDistanceProfiles(prepared As ClusterPreparedData, metric As HierarchicalDistanceMetric, cancellation As CancellationToken)
+            Dim cosine = metric = HierarchicalDistanceMetric.Cosine
+            If Not cosine AndAlso metric <> HierarchicalDistanceMetric.Correlation Then Return
+            Dim data = prepared.WorkingData
+            Dim affected As New List(Of Integer)
+            Dim total As Integer = 0
+            Dim columns = data.GetLength(1)
+            For row As Integer = 0 To data.GetUpperBound(0)
+                cancellation.ThrowIfCancellationRequested()
+                Dim baseline = If(cosine, 0.0, data(row, 0))
+                Dim valid = False
+                For column As Integer = 0 To columns - 1
+                    If (column And 255) = 0 Then cancellation.ThrowIfCancellationRequested()
+                    If data(row, column) <> baseline Then
+                        valid = True
+                        Exit For
+                    End If
+                Next
+                If Not valid Then
+                    total += 1
+                    If affected.Count < 12 Then affected.Add(prepared.ActiveOriginalIndices(row))
+                End If
+            Next
+            If total <> 0 Then Throw New UndefinedClusteringProfileException(metric, columns, total, affected.ToArray())
+        End Sub
+
+        Public Function ComputeClusterDistance(nodeA As ClusterNode, nodeB As ClusterNode, linkage As HierarchicalLinkageMethod,
+                                               metric As HierarchicalDistanceMetric, cancellation As CancellationToken) As Double
             Select Case linkage
                 Case HierarchicalLinkageMethod.Centroid
-                    Return ComputeVectorDistance(nodeA.TrueCentroid, nodeB.TrueCentroid, distanceMetric, 2.0)
+                    Return ComputeVectorDistance(nodeA.TrueCentroid, nodeB.TrueCentroid, metric, 2.0, cancellation)
                 Case HierarchicalLinkageMethod.Median
-                    Return ComputeVectorDistance(nodeA.LinkageCentroid, nodeB.LinkageCentroid, distanceMetric, 2.0)
+                    Return ComputeVectorDistance(nodeA.LinkageCentroid, nodeB.LinkageCentroid, metric, 2.0, cancellation)
                 Case Else
-                    Dim sq As Double = SquaredEuclideanVectors(nodeA.TrueCentroid, nodeB.TrueCentroid)
-                    Return (nodeA.Size * nodeB.Size / Convert.ToDouble(nodeA.Size + nodeB.Size)) * sq
+                    Dim weight = CDbl(nodeA.Size) * nodeB.Size / (CDbl(nodeA.Size) + nodeB.Size)
+                    Return Euclidean(nodeA.TrueCentroid, nodeB.TrueCentroid, True, weight, cancellation)
             End Select
         End Function
 
-        Public Function ComputeObservationDistance(data(,) As Double,
-                                                   rowA As Integer,
-                                                   rowB As Integer,
-                                                   metric As HierarchicalDistanceMetric,
-                                                   minkowskiPower As Double) As Double
-            Dim p As Integer = data.GetUpperBound(1) + 1
+        Public Function ComputeObservationDistance(data(,) As Double, rowA As Integer, rowB As Integer,
+                                                   metric As HierarchicalDistanceMetric, minkowskiPower As Double,
+                                                   cancellation As CancellationToken) As Double
+            Dim p As Integer = data.GetLength(1)
             Dim a(p - 1) As Double
             Dim b(p - 1) As Double
             For j As Integer = 0 To p - 1
+                If (j And 255) = 0 Then cancellation.ThrowIfCancellationRequested()
                 a(j) = data(rowA, j)
                 b(j) = data(rowB, j)
             Next
-            Return ComputeVectorDistance(a, b, metric, minkowskiPower)
+            Return ComputeVectorDistance(a, b, metric, minkowskiPower, cancellation)
         End Function
 
-        Public Function ComputeVectorDistance(a() As Double,
-                                              b() As Double,
-                                              metric As HierarchicalDistanceMetric,
-                                              minkowskiPower As Double) As Double
+        Private Const SmallestNormal As Double = 2.2250738585072014E-308
+
+        Friend Function CheckDistance(value As Double, Optional positive As Boolean = False) As Double
+            If Not IsFiniteNumber(value) OrElse (positive AndAlso value <= 0) Then
+                Throw New ArgumentException("The selected distance or merge height is outside the representable numeric range. Rescale the source values or select another distance.")
+            End If
+            Return value
+        End Function
+
+        Private Function Euclidean(a() As Double, b() As Double, squared As Boolean, weight As Double,
+                                   cancellation As CancellationToken) As Double
+            Dim sum As Double = 0
+            Dim maximum As Double = 0
+            For i As Integer = 0 To a.Length - 1
+                If (i And 255) = 0 Then cancellation.ThrowIfCancellationRequested()
+                Dim difference = a(i) - b(i)
+                maximum = Math.Max(maximum, Math.Abs(difference))
+                sum += difference * difference
+            Next
+            If maximum = 0 Then Return 0
+            CheckDistance(maximum, True)
+            ' Keep the ordinary accumulation path and take the scaled path before a
+            ' sum of squares can lose its scale to overflow or gradual underflow.
+            If IsFiniteNumber(sum) AndAlso sum >= SmallestNormal Then
+                Return CheckDistance(If(squared, weight * sum, Math.Sqrt(sum)), True)
+            End If
+            sum = 0
+            For i As Integer = 0 To a.Length - 1
+                If (i And 255) = 0 Then cancellation.ThrowIfCancellationRequested()
+                Dim relative = (a(i) - b(i)) / maximum
+                sum += relative * relative
+            Next
+            Dim norm = maximum * Math.Sqrt(weight * sum)
+            Return CheckDistance(If(squared, norm * norm, norm), True)
+        End Function
+
+        Public Function ComputeVectorDistance(a() As Double, b() As Double, metric As HierarchicalDistanceMetric,
+                                              minkowskiPower As Double, Optional cancellation As CancellationToken = Nothing) As Double
             Select Case metric
-                Case HierarchicalDistanceMetric.Euclidean
-                    Return Math.Sqrt(SquaredEuclideanVectors(a, b))
-                Case HierarchicalDistanceMetric.SquaredEuclidean
-                    Return SquaredEuclideanVectors(a, b)
-                Case HierarchicalDistanceMetric.Manhattan
-                    Dim s As Double = 0
-                    For i As Integer = 0 To a.Length - 1
-                        s += Math.Abs(a(i) - b(i))
-                    Next
-                    Return s
-                Case HierarchicalDistanceMetric.Chebyshev
-                    Dim m As Double = 0
-                    For i As Integer = 0 To a.Length - 1
-                        m = Math.Max(m, Math.Abs(a(i) - b(i)))
-                    Next
-                    Return m
-                Case HierarchicalDistanceMetric.Minkowski
-                    Dim s As Double = 0
-                    For i As Integer = 0 To a.Length - 1
-                        s += Math.Pow(Math.Abs(a(i) - b(i)), minkowskiPower)
-                    Next
-                    Return Math.Pow(s, 1.0 / minkowskiPower)
-                Case HierarchicalDistanceMetric.Cosine
-                    Dim dot As Double = 0
-                    Dim normA As Double = 0
-                    Dim normB As Double = 0
-                    For i As Integer = 0 To a.Length - 1
-                        dot += a(i) * b(i)
-                        normA += a(i) * a(i)
-                        normB += b(i) * b(i)
-                    Next
-                    If normA <= 0 OrElse normB <= 0 Then Return 0
-                    Dim cos As Double = dot / (Math.Sqrt(normA) * Math.Sqrt(normB))
-                    If cos > 1 Then cos = 1
-                    If cos < -1 Then cos = -1
-                    Return 1 - cos
-                Case Else
-                    Return CorrelationDistance(a, b)
+                Case HierarchicalDistanceMetric.Euclidean, HierarchicalDistanceMetric.SquaredEuclidean
+                    Return Euclidean(a, b, metric = HierarchicalDistanceMetric.SquaredEuclidean, 1, cancellation)
+                Case HierarchicalDistanceMetric.Cosine, HierarchicalDistanceMetric.Correlation
+                    Return AngularDistance(a, b, metric = HierarchicalDistanceMetric.Correlation, cancellation)
             End Select
+
+            Dim maximum As Double = 0
+            Dim total As Double = 0
+            For i As Integer = 0 To a.Length - 1
+                If (i And 255) = 0 Then cancellation.ThrowIfCancellationRequested()
+                Dim difference = Math.Abs(a(i) - b(i))
+                maximum = Math.Max(maximum, difference)
+                If metric = HierarchicalDistanceMetric.Manhattan Then total += difference
+            Next
+            CheckDistance(maximum)
+            If metric = HierarchicalDistanceMetric.Manhattan Then Return CheckDistance(total)
+            If metric = HierarchicalDistanceMetric.Chebyshev Then Return maximum
+            If Not IsFiniteNumber(minkowskiPower) OrElse minkowskiPower <= 0 Then Throw New ArgumentException("Minkowski power must be finite and greater than 0.")
+            If maximum = 0 Then Return 0
+            Dim logMaximum = Math.Log(maximum)
+            For i As Integer = 0 To a.Length - 1
+                If (i And 255) = 0 Then cancellation.ThrowIfCancellationRequested()
+                Dim difference = Math.Abs(a(i) - b(i))
+                If difference = 0 Then Continue For
+                Dim scaled = difference / maximum
+                total += If(scaled < SmallestNormal, Math.Exp((Math.Log(difference) - logMaximum) * minkowskiPower),
+                            Math.Pow(scaled, minkowskiPower))
+            Next
+            If total = 1 Then Return maximum
+            Dim logFactor = Math.Log(total) / minkowskiPower
+            Dim factor = Math.Exp(logFactor)
+            Return CheckDistance(If(IsFiniteNumber(factor), maximum * factor, Math.Exp(logMaximum + logFactor)), True)
+        End Function
+
+        Private Function ScaleProfile(values() As Double, center As Boolean, cancellation As CancellationToken) As Double()
+            Dim scale As Double = 0
+            Dim origin = If(center, values(0), 0.0)
+            Dim result(values.Length - 1) As Double
+            For i As Integer = 0 To values.Length - 1
+                If (i And 255) = 0 Then cancellation.ThrowIfCancellationRequested()
+                result(i) = values(i) - origin
+                scale = Math.Max(scale, Math.Abs(result(i)))
+            Next
+            If Not IsFiniteNumber(scale) AndAlso center Then
+                ' Subtract after scaling only when the original difference is too wide.
+                Dim divisor = values.Max(Function(value) Math.Abs(value))
+                scale = 0
+                For i As Integer = 0 To values.Length - 1
+                    result(i) = values(i) / divisor - origin / divisor
+                    scale = Math.Max(scale, Math.Abs(result(i)))
+                Next
+            End If
+            If scale = 0 Then
+                Throw New ArgumentException(If(center, "Correlation distance is undefined for a constant observation profile.",
+                                                "Cosine distance is undefined for a zero observation vector."))
+            End If
+            CheckDistance(scale, True)
+            Dim mean As Double = 0
+            For i As Integer = 0 To result.Length - 1
+                result(i) /= scale
+                mean += result(i)
+            Next
+            If center Then
+                mean /= result.Length
+                For i As Integer = 0 To result.Length - 1
+                    result(i) -= mean
+                Next
+            End If
+            Return result
+        End Function
+
+        Private Function AngularDistance(a() As Double, b() As Double, center As Boolean, cancellation As CancellationToken) As Double
+            If center AndAlso a.Length < 2 Then Throw New ArgumentException("Correlation distance requires at least two selected features.")
+            Dim first = ScaleProfile(a, center, cancellation), second = ScaleProfile(b, center, cancellation)
+            Dim aa As Double = 0, bb As Double = 0, dot As Double = 0
+            For i As Integer = 0 To a.Length - 1
+                If (i And 255) = 0 Then cancellation.ThrowIfCancellationRequested()
+                aa += first(i) * first(i)
+                bb += second(i) * second(i)
+                dot += first(i) * second(i)
+            Next
+            Dim similarity = Math.Max(-1, Math.Min(1, dot / (Math.Sqrt(aa) * Math.Sqrt(bb))))
+            ' Near either end of the angular scale, use a ray residual to
+            ' avoid a rounded dot product deciding whether rays coincide.
+            If similarity < -1 + 1.0E-10 Then
+                Return 2 - NearParallelDistance(a, b, center, -similarity, cancellation, False)
+            End If
+            Dim distance = 1 - similarity
+            If distance > 1.0E-10 Then Return distance
+            If a.SequenceEqual(b) Then Return 0
+            Return NearParallelDistance(a, b, center, similarity, cancellation, True)
+        End Function
+
+        Private Function BinaryUnits(value As Double) As BigInteger
+            ' Express a finite binary64 value in units of its least subnormal.
+            Dim bits = BitConverter.DoubleToInt64Bits(value)
+            Dim exponent = CInt((bits >> 52) And &H7FFL)
+            Dim mantissa = bits And &HFFFFFFFFFFFFFL
+            If exponent <> 0 Then mantissa = mantissa Or &H10000000000000L
+            Dim units As BigInteger = New BigInteger(mantissa) << Math.Max(0, exponent - 1)
+            Return If(bits < 0, -units, units)
+        End Function
+
+        Private Function SignificantBits(value As BigInteger) As Integer
+            Dim bytes = BigInteger.Abs(value).ToByteArray()
+            Dim top = CInt(bytes(bytes.Length - 1))
+            If top = 0 AndAlso bytes.Length > 1 Then top = CInt(bytes(bytes.Length - 2))
+            Dim length = If(bytes(bytes.Length - 1) = 0 AndAlso bytes.Length > 1, bytes.Length - 2, bytes.Length - 1) * 8
+            While top > 0
+                length += 1
+                top >>= 1
+            End While
+            Return length
+        End Function
+
+        Private Function BinaryRatio(numerator As BigInteger, denominator As BigInteger) As Double
+            If numerator.IsZero Then Return 0
+            Dim a = Math.Max(0, SignificantBits(numerator) - 53)
+            Dim b = Math.Max(0, SignificantBits(denominator) - 53)
+            Dim ratio = CDbl(BigInteger.Abs(numerator) >> a) / CDbl(BigInteger.Abs(denominator) >> b) * Math.Pow(2, a - b)
+            Return If(numerator.Sign = denominator.Sign, ratio, -ratio)
+        End Function
+
+        Private Function NearParallelDistance(a() As Double, b() As Double, center As Boolean, similarity As Double,
+                                              cancellation As CancellationToken, requirePositive As Boolean) As Double
+            Dim originA = If(center, BinaryUnits(a(0)), BigInteger.Zero)
+            Dim originB = If(center, BinaryUnits(b(0)), BigInteger.Zero)
+            Dim first(a.Length - 1) As BigInteger, second(a.Length - 1) As BigInteger
+            Dim pivot As Integer = 0
+            For i As Integer = 0 To a.Length - 1
+                If (i And 255) = 0 Then cancellation.ThrowIfCancellationRequested()
+                first(i) = BinaryUnits(a(i)) - originA
+                second(i) = BinaryUnits(b(i)) - originB
+                If BigInteger.Abs(first(i)) > BigInteger.Abs(first(pivot)) Then pivot = i
+            Next
+            Dim divisor = first(pivot) * second(pivot)
+            If divisor.IsZero Then Throw New ArgumentException("The normalized observation profiles are outside the representable numeric range.")
+            Dim residual(a.Length - 1) As Double, direction(a.Length - 1) As Double
+            Dim hasResidual As Boolean = False
+            For i As Integer = 0 To a.Length - 1
+                If (i And 255) = 0 Then cancellation.ThrowIfCancellationRequested()
+                Dim numerator = first(i) * second(pivot) - second(i) * first(pivot)
+                hasResidual = hasResidual OrElse Not numerator.IsZero
+                residual(i) = BinaryRatio(numerator, divisor)
+                direction(i) = BinaryRatio(second(i), second(pivot))
+            Next
+            If Not hasResidual Then Return 0
+            Dim meanResidual = If(center, residual.Average(), 0.0), meanDirection = If(center, direction.Average(), 0.0)
+            Dim dot As Double = 0, directionSS As Double = 0, firstSS As Double = 0
+            For i As Integer = 0 To a.Length - 1
+                residual(i) -= meanResidual
+                direction(i) -= meanDirection
+                dot += residual(i) * direction(i)
+                directionSS += direction(i) * direction(i)
+                Dim u = direction(i) + residual(i)
+                firstSS += u * u
+            Next
+            Dim projection = dot / directionSS
+            Dim maxResidual As Double = 0
+            For i As Integer = 0 To a.Length - 1
+                residual(i) -= projection * direction(i)
+                maxResidual = Math.Max(maxResidual, Math.Abs(residual(i)))
+            Next
+            If maxResidual = 0 AndAlso Not requirePositive Then Return 0
+            CheckDistance(maxResidual, True)
+            Dim sum As Double = 0
+            For Each value In residual
+                Dim scaled = value / maxResidual
+                sum += scaled * scaled
+            Next
+            Dim norm = maxResidual * Math.Sqrt(sum / (firstSS * (1 + similarity)))
+            Return CheckDistance(norm * norm, requirePositive)
         End Function
 
         Public Function BuildMembershipFromMerges(n As Integer,
@@ -3054,13 +3391,15 @@ Namespace Multivariate
         End Function
 
         Private Sub ComputeStandardizationParameters(data(,) As Double, mode As ClusterStandardizationMode,
-                                                     ByRef locations() As Double, ByRef scales() As Double)
+                                                     ByRef locations() As Double, ByRef scales() As Double,
+                                                     cancellation As CancellationToken)
             Dim n As Integer = data.GetUpperBound(0) + 1
             Dim p As Integer = data.GetUpperBound(1) + 1
             ReDim locations(p - 1)
             ReDim scales(p - 1)
 
             For j As Integer = 0 To p - 1
+                cancellation.ThrowIfCancellationRequested()
                 Select Case mode
                     Case ClusterStandardizationMode.None
                         locations(j) = 0
@@ -3072,11 +3411,46 @@ Namespace Multivariate
                         Next
                         Dim mean As Double = sum / n
                         Dim ss As Double = 0
+                        Dim nonconstant As Boolean = False
                         For i As Integer = 0 To n - 1
+                            nonconstant = nonconstant OrElse data(i, j) <> data(0, j)
                             Dim d As Double = data(i, j) - mean
                             ss += d * d
                         Next
                         Dim sd As Double = If(n > 1, Math.Sqrt(ss / (n - 1)), 0)
+                        If Not nonconstant Then
+                            locations(j) = data(0, j)
+                            scales(j) = 1
+                            Continue For
+                        End If
+                        If Not IsFiniteNumber(sd) OrElse ss < SmallestNormal Then
+                            Dim divisor As Double = 0
+                            For i As Integer = 0 To n - 1
+                                divisor = Math.Max(divisor, Math.Abs(data(i, j)))
+                            Next
+                            Dim scaledMean As Double = 0
+                            For i As Integer = 0 To n - 1
+                                scaledMean += data(i, j) / divisor
+                            Next
+                            If Not IsFiniteNumber(mean) Then mean = (scaledMean / n) * divisor
+                            ' Subtract first when possible to retain small variations around large means.
+                            Dim deviation(n - 1) As Double, maxDeviation As Double = 0
+                            For i As Integer = 0 To n - 1
+                                If (i And 255) = 0 Then cancellation.ThrowIfCancellationRequested()
+                                Dim difference = data(i, j) - mean
+                                deviation(i) = If(IsFiniteNumber(difference), difference / divisor, data(i, j) / divisor - mean / divisor)
+                                maxDeviation = Math.Max(maxDeviation, Math.Abs(deviation(i)))
+                            Next
+                            ss = 0
+                            For Each difference In deviation
+                                Dim fraction = difference / maxDeviation
+                                ss += fraction * fraction
+                            Next
+                            sd = divisor * (maxDeviation * Math.Sqrt(ss / (n - 1)))
+                        End If
+                        If Not IsFiniteNumber(sd) OrElse sd = 0 Then
+                            Throw New ArgumentException("A nonconstant feature has an unrepresentable sample standard deviation.")
+                        End If
                         locations(j) = mean
                         scales(j) = If(sd > 0, sd, 1.0)
                     Case Else
@@ -3094,13 +3468,14 @@ Namespace Multivariate
             Next
         End Sub
 
-        Private Function TransformValue(x As Double, mode As ClusterStandardizationMode,
+        Friend Function TransformValue(x As Double, mode As ClusterStandardizationMode,
                                         location As Double, scale As Double) As Double
             Select Case mode
                 Case ClusterStandardizationMode.None
                     Return x
                 Case Else
-                    Return (x - location) / scale
+                    Dim difference = x - location
+                    Return If(IsFiniteNumber(difference), difference / scale, x / scale - location / scale)
             End Select
         End Function
 
@@ -3114,34 +3489,5 @@ Namespace Multivariate
             End Select
         End Function
 
-        Private Function SquaredEuclideanVectors(a() As Double, b() As Double) As Double
-            Dim s As Double = 0
-            For i As Integer = 0 To a.Length - 1
-                Dim d As Double = a(i) - b(i)
-                s += d * d
-            Next
-            Return s
-        End Function
-
-        Private Function CorrelationDistance(a() As Double, b() As Double) As Double
-            Dim n As Integer = a.Length
-            Dim meanA As Double = a.Average()
-            Dim meanB As Double = b.Average()
-            Dim num As Double = 0
-            Dim denA As Double = 0
-            Dim denB As Double = 0
-            For i As Integer = 0 To n - 1
-                Dim da As Double = a(i) - meanA
-                Dim db As Double = b(i) - meanB
-                num += da * db
-                denA += da * da
-                denB += db * db
-            Next
-            If denA <= 0 OrElse denB <= 0 Then Return 0
-            Dim corr As Double = num / Math.Sqrt(denA * denB)
-            If corr > 1 Then corr = 1
-            If corr < -1 Then corr = -1
-            Return 1 - corr
-        End Function
     End Module
 End Namespace

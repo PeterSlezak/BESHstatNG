@@ -36,6 +36,23 @@
         <RangeReferencePicker State="State.SecondPairedReference" Id="hotelling-second" Label="@Text[State.HotellingNullRange ? "HotellingNull" : "HotellingSecond"]" PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
         <p>@Text[State.HotellingNullRange ? "HotellingNullHint" : State.HotellingPaired ? "HotellingPairedHint" : "HotellingIndependentHint"]</p>
     }
+    else if (State.IsClustering)
+    {
+        <RangeReferencePicker State="State.InputReference" Id="input-reference" Label="@Text["ClusterRange"]"
+            PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
+        <button type="button" disabled="@(!HostAvailable || State.Picking || State.RequiresRecovery)" @onclick="State.AcquireSelectionAsync">@Text["LinearModelUseSelection"]</button>
+        @if (State.ClusterLabels)
+        {
+            <RangeReferencePicker State="State.FirstPairedReference" Id="cluster-label-range" Label="@Text["ClusterLabelRange"]"
+                PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
+        }
+        @if (State.ClusterCenters)
+        {
+            <RangeReferencePicker State="State.SecondPairedReference" Id="cluster-center-range" Label="@Text["ClusterCenterRange"]"
+                PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
+        }
+        <p>@Text["ClusterRangeHint"]</p>
+    }
     else if (State.IsMultivariate)
     {
         <RangeReferencePicker State="State.InputReference" Id="input-reference"

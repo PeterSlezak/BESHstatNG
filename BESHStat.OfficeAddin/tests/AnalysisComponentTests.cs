@@ -97,7 +97,7 @@ public sealed class AnalysisComponentTests
         await renderer.Mount<App>();
         await renderer.InitializationSettled();
         var catalog = services.GetRequiredService<IAnalysisNavigationCatalog>();
-        Assert.AreEqual(64, catalog.All.Count);
+        Assert.AreEqual(66, catalog.All.Count);
         foreach (var descriptor in catalog.All)
         {
             await renderer.Choose(descriptor.Id);
@@ -511,7 +511,8 @@ public sealed class AnalysisComponentTests
                     or AnalysisIds.SampleSizeUnpairedTTest or AnalysisIds.SampleSizeSingleProportion
                     or AnalysisIds.SampleSizeIndependentProportions or AnalysisIds.SampleSizeLogRank or AnalysisIds.SampleSizeCox or AnalysisIds.SampleSizeIcc or AnalysisIds.SampleSizeBlandAltman
                     or AnalysisIds.Histogram or AnalysisIds.CategoricalHistogram or AnalysisIds.BoxAndWhiskers or AnalysisIds.ViolinPlot or AnalysisIds.CumulativeDistributionPlot or AnalysisIds.RocCurve or AnalysisIds.NormalPlot
-                    or AnalysisIds.Pca or AnalysisIds.Hotelling or AnalysisIds.CorrespondenceAnalysis or AnalysisIds.MultipleCorrespondenceAnalysis;
+                    or AnalysisIds.Pca or AnalysisIds.Hotelling or AnalysisIds.CorrespondenceAnalysis or AnalysisIds.MultipleCorrespondenceAnalysis
+                    or AnalysisIds.KMeans or AnalysisIds.HierarchicalClustering;
                 var name = metadata[i].AnalysisId switch
                 {
                     AnalysisIds.PairedTTest => "Paired t-test",
@@ -555,7 +556,7 @@ public sealed class AnalysisComponentTests
         await renderer.Change("analysis-group", "Multivariate Analysis");
         Assert.IsFalse(renderer.Has("id", "analysis-alpha"));
         CollectionAssert.AreEquivalent(new[] { AnalysisIds.Pca, AnalysisIds.Hotelling,
-            AnalysisIds.CorrespondenceAnalysis, AnalysisIds.MultipleCorrespondenceAnalysis },
+            AnalysisIds.CorrespondenceAnalysis, AnalysisIds.MultipleCorrespondenceAnalysis, AnalysisIds.KMeans, AnalysisIds.HierarchicalClustering },
             renderer.Options("analysis-method").Skip(1).Where(o => !o.Disabled).Select(o => o.Value).ToArray());
         Assert.IsTrue(renderer.Options("analysis-method").Single(o => o.Value == "unavailable:FactorAnalysis").Disabled);
         await renderer.Choose(AnalysisIds.OneWayAnova);

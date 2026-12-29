@@ -76,6 +76,8 @@ Imports System.Collections.Generic
         Hotelling = 62
         CorrespondenceAnalysis = 63
         MultipleCorrespondenceAnalysis = 64
+        KMeans = 65
+        HierarchicalClustering = 66
     End Enum
 
     ''' <summary>

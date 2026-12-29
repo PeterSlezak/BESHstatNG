@@ -46,12 +46,15 @@ internal static class PortableWorksheetCharts
 
     internal static bool IsCorrespondenceMap(string id) => id is "ca-map" or "mca-map";
 
+    internal static bool IsDendrogram(string id) => id is "hierarchical-dendrogram-top" or "hierarchical-dendrogram-bottom" or
+        "hierarchical-dendrogram-left" or "hierarchical-dendrogram-right";
+
     // Linked helpers retain source text for observation and variable coordinates.
     internal static bool IsRowProvenance(ChartDescription chart, ChartSeries series, ChartPoint point) =>
         point.ObservationKey is not null &&
         (chart.ReferenceKey is ("passing-bablok-fit" or "normal-qq" or "detrended-normal-qq" or "pca-scores" or "pca-loadings") &&
             series.Role == ChartSeriesRole.Observation || chart.XAxis?.Scale == ChartScale.GroupPositions ||
-            IsCorrespondenceMap(chart.ReferenceKey));
+            IsCorrespondenceMap(chart.ReferenceKey) || IsDendrogram(chart.ReferenceKey));
 
     internal static string Color(ChartSeries series, IReadOnlyList<string> keys)
     {
@@ -309,7 +312,7 @@ internal static class PortableWorksheetCharts
                         Renderer = candidates[index].Renderer, ChartProbe = probe, HelperAllowance = remaining,
                         ProvenanceTitle = candidates[index].Preview.ArtifactId == PcaReport.LoadingPlotId
                             ? strings?["PcaSourceColumn"] ?? "Source column"
-                            : IsCorrespondenceMap(plot.ArtifactId) ? strings?["CorrespondencePointLabel"] ?? "Point label"
+                            : IsCorrespondenceMap(plot.ArtifactId) || IsDendrogram(plot.ArtifactId) ? strings?["CorrespondencePointLabel"] ?? "Point label"
                             : strings?["PortableChartSourceRow"] ?? "Source row"
                     }).ToArray();
                 return new(plots, outcomes);
@@ -389,7 +392,8 @@ internal static class PortableWorksheetCharts
             var overBudget = excluded == "output.chart-helper-budget" ||
                 native is not null && available.HasValue && native.HelperPositions > available.Value;
             string? labelNotice = null;
-            var svg = !correspondence && probe?.Image == true && (native is null || overBudget) &&
+            var svg = !correspondence && !(IsDendrogram(chart.ReferenceKey) && overBudget) &&
+                probe?.Image == true && (native is null || overBudget) &&
                 chart.Availability == ChartAvailability.Available
                 ? PortableChartSvg.Render(chart, appearance, strings?.Culture, token, out labelNotice) : null;
             var routes = new List<ChartRendererCapability>();
@@ -435,6 +439,7 @@ internal static class PortableWorksheetCharts
                     return Omit("DistributionImageNeededForFill", reason);
                 if (reason == "chart.fallback-disabled" && chart.Series.Any(s => s.Connection == ChartConnection.HistogramBins) && probe?.Columns == true)
                     return Omit("DistributionImageNeededForBins", reason);
+                if (IsDendrogram(chart.ReferenceKey)) return Omit("ClusterDrawingUnavailable", reason);
                 return Omit(reason == "chart.fallback-disabled" ? "PortableChartImageDisabled" : "PortableChartUnavailable", reason);
             }
 
@@ -568,7 +573,7 @@ internal static class PortableWorksheetCharts
             var provenance = series.Points.Where(point => point.Y.HasValue &&
                 IsRowProvenance(chart, series, point)).Select(point => point.Label ?? point.ObservationKey).ToArray();
             if (provenance.Any(label => label.Length > 256)) return null;
-            var mapKeys = IsCorrespondenceMap(chart.ReferenceKey) && !connect
+            var mapKeys = (IsCorrespondenceMap(chart.ReferenceKey) || IsDendrogram(chart.ReferenceKey)) && !connect
                 ? series.Points.Where(point => point.Y.HasValue).Select(point => point.ObservationKey).ToArray() : null;
             if (mapKeys?.Any(string.IsNullOrEmpty) == true) return null;
             var first = true;

@@ -302,7 +302,7 @@ Public NotInheritable Class CorrespondenceApplicationService
             .Categories = raw, .GrandTotal = CLng(rows.Count) * columns.Length}
     End Function
 
-    Private Shared Function TryCaptureCoordinates(ByRef input As SpreadsheetRangeData) As Boolean
+    Friend Shared Function TryCaptureCoordinates(ByRef input As SpreadsheetRangeData) As Boolean
         If input.StartRow < 0 OrElse input.StartColumn < 0 OrElse
             CLng(input.StartRow) + input.RowCount - 1 > Integer.MaxValue OrElse
             CLng(input.StartColumn) + input.ColumnCount - 1 > Integer.MaxValue Then Return False

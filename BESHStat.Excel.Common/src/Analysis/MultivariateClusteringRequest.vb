@@ -1,6 +1,7 @@
 Option Explicit On
 Option Strict On
 Imports System
+Imports System.Threading
 Imports BESHStatNG.Core.Multivariate
 
 
@@ -81,6 +82,19 @@ Imports BESHStatNG.Core.Multivariate
         Public Function DataTable(original(,) As Object) As Object(,)
             Return MultivariateWorkflowPolicy.ClusterInputTable(original, Input.VariableNames, Input.SourceRowIds, Input.RowLabels)
         End Function
+
+        Public Function DescribeUndefinedProfiles(failure As UndefinedClusteringProfileException) As String
+            Dim rows = Input.SourceRowIds
+            Dim labels = Input.RowLabels
+            Dim affected = failure.InputOrdinals.Select(Function(ordinal)
+                Dim row = rows(ordinal - 1).ToString(Globalization.CultureInfo.InvariantCulture)
+                If labels Is Nothing OrElse String.IsNullOrWhiteSpace(labels(ordinal - 1)) Then Return row
+                Dim label = New String(labels(ordinal - 1).Select(Function(c) If(Char.IsControl(c), " "c, c)).Take(48).ToArray())
+                Return row & " (" & label & If(labels(ordinal - 1).Length > 48, "…", "") & ")"
+            End Function)
+            Return failure.Reason & vbLf & failure.TotalAffected.ToString(Globalization.CultureInfo.InvariantCulture) &
+                ": " & String.Join(", ", affected) & If(failure.TotalAffected > failure.InputOrdinals.Count, ", …", "")
+        End Function
     End Class
 
     Public NotInheritable Class MultivariateClusterCutRequest
@@ -118,5 +132,12 @@ Imports BESHStatNG.Core.Multivariate
         Public ReadOnly Property Title As String = "Hierarchical Clustering Dendrogram"
         Public Function CreateLayout(result As HierarchicalClusterResult) As DendrogramLayout
             Return result.CreateDendrogramLayout(HeightMode, Orientation, Cut.Mode, Cut.Clusters, Cut.Height)
+        End Function
+        Public Function CreateLayout(result As HierarchicalClusterResult, cancellation As CancellationToken) As DendrogramLayout
+            Return result.CreateDendrogramLayout(HeightMode, Orientation, Cut.Mode, Cut.Clusters, Cut.Height, cancellation)
+        End Function
+
+        Public Function CreateDrawingLayout(result As HierarchicalClusterResult, cancellation As CancellationToken) As DendrogramLayout
+            Return result.CreateDendrogramLayout(HeightMode, Orientation, Cut.Mode, Cut.Clusters, Cut.Height, cancellation, True)
         End Function
     End Class

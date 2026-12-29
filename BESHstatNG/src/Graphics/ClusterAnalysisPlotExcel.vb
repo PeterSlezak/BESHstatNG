@@ -44,8 +44,11 @@ Namespace graphics
                                                      Optional membershipClusterCount As Integer = 3,
                                                      Optional membershipCutHeight As Double = 0.0) As Chart
             If result Is Nothing Then Throw New ArgumentNullException(NameOf(result))
-            Dim layout As Global.BESHStatNG.Core.Multivariate.DendrogramLayout = result.CreateDendrogramLayout(heightMode, orientation, cutMode, membershipClusterCount, membershipCutHeight)
-            Return CreateExcelChart(layout, figure, ws, topLeftCellAddress, chartWidth, chartHeight, labelMode, chartTitle, distanceAxisTitle)
+            Dim layout As DendrogramLayout = result.CreateDendrogramLayout(heightMode, orientation, cutMode,
+                membershipClusterCount, membershipCutHeight, Threading.CancellationToken.None, True)
+            Dim title = If(String.IsNullOrWhiteSpace(distanceAxisTitle),
+                           DendrogramChartPresentation.HeightTitle(heightMode, result.LinkageMethod, result.DistanceMetric), distanceAxisTitle)
+            Return CreateExcelChart(layout, figure, ws, topLeftCellAddress, chartWidth, chartHeight, labelMode, chartTitle, title)
         End Function
 
         ''' <summary>
@@ -279,7 +282,17 @@ Namespace graphics
                     End With
                 End If
 
+                If geometry.UsesZeroBasedHeight Then
+                    Dim scale = geometry.HeightAxis()
+                    Dim heightAxis = DirectCast(.Axes(If(geometry.IsSideways, XlAxisType.xlCategory, XlAxisType.xlValue)), Axis)
+                    heightAxis.MajorUnit = scale.MajorUnit
+                    heightAxis.TickLabels.NumberFormat = scale.NumberFormat
+                    heightAxis.CrossesAt = 0
+                End If
                 ApplyDendrogramAxisTitles(figure, presentation, labelMode, distanceAxisTitle)
+                If geometry.UsesZeroBasedHeight AndAlso leafSeries IsNot Nothing Then
+                    ReserveLeafLabelMargin(figure, geometry, leafSeries.Labels)
+                End If
             End With
 
             Dim embedded = TryCast(figure.Parent, ChartObject)
@@ -303,6 +316,35 @@ Namespace graphics
                 Throw
             End Try
         End Function
+        Private Shared Sub ReserveLeafLabelMargin(chart As Chart, geometry As DendrogramChartGeometry, labels As String())
+            Try
+                chart.Refresh()
+                Dim area As PlotArea = chart.PlotArea
+                Dim left = area.InsideLeft, top = area.InsideTop, width = area.InsideWidth, height = area.InsideHeight
+                Dim outerWidth = chart.ChartArea.Width, outerHeight = chart.ChartArea.Height
+                If width <= 0 OrElse height <= 0 OrElse outerWidth <= 0 OrElse outerHeight <= 0 Then Return
+                Dim orientation = geometry.Orientation
+                Dim needed = If(geometry.IsSideways, Math.Min(outerWidth * 0.38, Math.Max(26, 13 + 5.3 * labels.Max(Function(text) text.Length))), 23)
+                Dim space As Double
+                Select Case orientation
+                    Case DendrogramOrientation.Top : space = outerHeight - top - height
+                    Case DendrogramOrientation.Bottom : space = top
+                    Case DendrogramOrientation.Left : space = outerWidth - left - width
+                    Case Else : space = left
+                End Select
+                Dim inset = needed - space
+                If inset <= 0 OrElse If(geometry.IsSideways, width, height) - inset < 48 Then Return
+                area.Position = XlChartElementPosition.xlChartElementPositionCustom
+                area.InsideWidth = width - If(geometry.IsSideways, inset, 0)
+                area.InsideHeight = height - If(geometry.IsSideways, 0, inset)
+                area.InsideLeft = left + If(orientation = DendrogramOrientation.Right, inset, 0)
+                area.InsideTop = top + If(orientation = DendrogramOrientation.Bottom, inset, 0)
+                chart.Refresh()
+            Catch unavailable As Runtime.InteropServices.COMException
+                ' The host can keep its own plot margins when manual placement is unavailable.
+            End Try
+        End Sub
+
         Private Shared Sub ApplyDendrogramAxisTitles(figure As Chart,
                                              presentation As DendrogramChartPresentation,
                                              labelMode As DendrogramLabelMode,

@@ -1,13 +1,27 @@
 # Hierarchical Clustering
 
-The Excel for Windows dialog defaults to Ward linkage, squared Euclidean distance, no standardization and error on missing values. If selected, Minkowski distance starts at power 2. Choose the cluster membership cut and optional dendrogram independently. The Office development pane does not offer this dialog.
+The Excel for Windows dialog defaults to Ward linkage, squared Euclidean distance, no standardization and error on missing values. If selected, Minkowski distance starts at power 2. Choose the cluster membership cut and optional dendrogram independently. The Office development pane offers this method under **Multivariate Analysis → Hierarchical Clustering**.
 
-**Output identity and cuts.** The Data sheet uses acquired Excel source row numbers in `OriginalRow`; Leaf Order, Cluster Membership and removed-row result tables currently use 1-based analysis input positions under that heading. These can differ for filtered or noncontiguous selections; no output remapping has been applied. Active leaf IDs are numbered after missing-row deletion, while new internal cluster IDs are active-row count plus merge step. Leaf display order and labels are separate from these identities. Results retain settings, fit summary, agglomeration schedule, leaf order and the selected membership cut, followed by conditional preprocessing and removed-row tables. Ward, centroid and median linkage require Euclidean or squared Euclidean distance. Count cuts use the active observations; height cuts retain the current Core comparison at equality. For centroid/median inversions, Core stops applying merges at the first height above the cut, even if a later merge is lower; the table footnote has not been functionally corrected. The optional Dendrogram sheet retains Merge Distance/Step Levels, four orientations and Data Labels/Axis Title/None; display choices do not refit the tree. These Windows dialog/chart workflows are not available in Excel Online or Excel for Mac.
+**Output identity and cuts.** The Data sheet uses acquired Excel source row numbers in `OriginalRow`; Leaf Order, Cluster Membership and removed-row result tables currently use 1-based analysis input positions under that heading. These can differ for filtered or noncontiguous selections; no output remapping has been applied. Active leaf IDs are numbered after missing-row deletion, while new internal cluster IDs are active-row count plus merge step. Leaf display order and labels are separate from these identities. Results retain settings, fit summary, agglomeration schedule, leaf order and the selected membership cut, followed by conditional preprocessing and removed-row tables. Ward, centroid and median linkage require Euclidean or squared Euclidean distance. Count cuts use the active observations. Height cuts include equality within the first uninterrupted sequence of eligible merges. The report warns if heights decrease or a count cut splits tied heights. The optional Dendrogram sheet supports Merge Distance or Step Levels, four orientations and three label modes. Display choices leave the fit intact. The Office development pane retains worksheets, selection positions and physical source rows in its assignment report. The Windows dialog keeps its established report layout. Live cross-platform qualification is pending.
 
 **Includes:** Agglomerative hierarchical clustering for numeric data, linkage methods (Ward, complete, average, weighted average, single, centroid, median), distance metrics (squared Euclidean, Euclidean, Manhattan, Chebyshev, Minkowski, cosine, correlation), optional z-score or 0–1 range standardization, missing-value handling, membership output by cluster count or cut height, and Excel dendrogram generation.  
 **Purpose:** Build a full bottom-up clustering hierarchy and inspect it through merge tables, membership cuts, and a dendrogram.
 
 ---
+
+## Office inputs and worked check
+
+Choose whether your feature range has column headings. Enable labels for one aligned column without its heading. Enter feature column positions only when you need to omit or reorder columns. Source row, active leaf ID and leaf position are separate fields. A blank label uses the source row. Blank numeric features follow the selected error or listwise policy. Text such as a literal `NA` and worksheet errors require correction. Use no scaling, sample z-scores or minimum-to-range scaling. Constant columns have a scale of 1 after centering.
+
+On [the basic worked CSV](../assets/data/multivariate-controls/cluster_dataset_basic.csv), select `x1` and `x2` as features, use `row_label` for labels and omit `obs_id`. Choose complete linkage and Euclidean distance with no scaling. The merges join A/B, D/E, C with A/B, F with D/E, and finally both clusters. The respective heights are 1, 2, √5, √13 and √269. A count cut at two clusters and a height cut at 4 both yield A/B/C and D/E/F. A height cut at √13 includes that merge. With [the missing-value companion](../assets/data/multivariate-controls/cluster_dataset_missing.csv), clear G's `NA` feature and select listwise deletion. The tree and six retained identities are unchanged.
+
+Single, complete, average and weighted average linkages support all listed distances. Average weights the child distances by cluster size. Weighted average gives both children equal weight. Centroid, median and Ward require Euclidean or squared Euclidean distances. Minkowski accepts any finite power greater than zero. Powers below one give a dissimilarity that can violate the triangle inequality. Ward always records the increase in within-cluster SSE, `nA × nB / (nA + nB) × ||meanA − meanB||²`. A Ward reference that reports the square root of twice this increment can be converted by squaring its height and dividing by two. Eligibility is checked on the actual working rows after feature selection, missing-value handling and fitted standardization. Cosine requires nonzero row vectors. Correlation requires at least two selected features and a nonconstant profile across them in every active row. A constant feature column does not by itself make a row profile constant. Both hosts identify affected worksheet rows and refuse the fit. Two valid proportional profiles can still have distance zero.
+
+### Reading the dendrogram
+
+The observation leaves lie at height zero in all four orientations. Merge-distance mode uses the stored heights and shows their units, including squared Euclidean distance or Ward SSE where applicable. Step-level mode uses zero and integer merge steps. A half-step marker can show the applied prefix between steps. Leaf labels have a separate margin, and the membership table provides the full text in dense views. A count cut can split tied merges, and centroid or median linkage can produce an inversion. The points (−1, 0), (1, 0) and (0, 1.8) give successive Euclidean heights 2 and 1.8. A cut at 1.9 leaves all three observations separate because the cut stops at the first higher merge. Both hosts flag inversions and split ties even with plotting off. Merge-distance drawings in these cases retain the tree and suppress the ambiguous cut line. Step-level drawings can show the actual merge prefix. The membership table is authoritative.
+
+The Office pane previews the shared geometry and can publish an editable, range-linked Excel XY chart when the target supports the complete tree and labels. For layouts beyond a host's native chart capability, the current publication policy can allow a faithful static image. If no eligible route can draw the complete tree, the report remains available. The Output limit counts the written report and every chart helper position. Increase Output to republish the retained fit. Increasing Input requires fresh acquisition. Office also limits pairwise storage and merge work before allocating the cluster structure. An over-limit job receives a refusal; use a smaller source selection.
 
 ## Overview
 
@@ -157,7 +171,9 @@ BESHStatNG supports:
 - **Cosine**
 - **Correlation**
 
-When **Minkowski** is selected, the **Minkowski power** parameter must also be provided.
+When **Minkowski** is selected, supply a finite positive power. For example, power 0.5 gives a dissimilarity of 4 for differences (1, 1). The calculation scales the coordinate differences before exponentiation. The power-1000 distance for differences (0.1, 0) is 0.1. Euclidean distances can remain representable at scales where their squares cannot. A fit reports a numerical refusal when the requested final distance, squared distance or merge height is outside the representable range.
+
+Try single linkage and cosine distance on (0, 0), (1, 0), (0, 1). Correct the identified source row or choose another metric to fit the full data. With the last two rows alone, the distance is 1. Correlation refuses the constant first row of (2, 2, 2), (1, 2, 3), (3, 2, 1). The two valid profiles have distance 2. A transformation can create an undefined distance. Z-scoring (1, 2), (2, 4), (3, 6) creates a zero cosine vector at the middle row and constant correlation profiles.
 
 !!! note
     **Ward**, **Centroid**, and **Median** linkage are available only with **Euclidean** or **Squared Euclidean** distance.
@@ -693,7 +709,7 @@ $$
 \text{merge height} \le h.
 $$
 
-It stops at the first higher merge. With centroid or median linkage, a later merge can be lower (an inversion); that later merge is still outside this prefix and is not applied. The existing output footnote can overstate this as all merges below the cut, so use the agglomeration schedule and reported membership to interpret such cases.
+It stops at the first higher merge. With centroid or median linkage, a later merge can be lower (an inversion); that later merge is still outside this prefix and is not applied. Read the warning alongside the agglomeration schedule and reported membership.
 
 ### E) Dendrogram display heights
 

@@ -1473,4 +1473,103 @@
   <data name="MultivariateRangeSummary" xml:space="preserve"><value>{0} contains {1} retained worksheet rows and {2} columns.</value></data>
   <data name="PcaSourceColumn" xml:space="preserve"><value>Source column</value></data>
   <data name="PcaResolvedComponentsUnavailable" xml:space="preserve"><value>The selected axes require two numerically resolved components. The numerical results are retained.</value></data>
+  <data name="ClusterOptions" xml:space="preserve"><value>Clustering options</value></data>
+  <data name="ClusterKMeansTitle" xml:space="preserve"><value>K-Means Clustering</value></data>
+  <data name="ClusterHierarchicalTitle" xml:space="preserve"><value>Hierarchical Clustering</value></data>
+  <data name="ClusterFeatures" xml:space="preserve"><value>Feature column positions, in order</value></data>
+  <data name="ClusterAllColumns" xml:space="preserve"><value>All selected columns</value></data>
+  <data name="ClusterUseLabels" xml:space="preserve"><value>Use observation labels</value></data>
+  <data name="ClusterScaling" xml:space="preserve"><value>Scaling</value></data>
+  <data name="ClusterMissing" xml:space="preserve"><value>Missing values</value></data>
+  <data name="ClusterLinkage" xml:space="preserve"><value>Linkage</value></data>
+  <data name="ClusterDistance" xml:space="preserve"><value>Distance metric</value></data>
+  <data name="ClusterPower" xml:space="preserve"><value>Minkowski power</value></data>
+  <data name="ClusterCut" xml:space="preserve"><value>Membership cut</value></data>
+  <data name="ClusterCutHeight" xml:space="preserve"><value>Cut height</value></data>
+  <data name="ClusterCount" xml:space="preserve"><value>Number of clusters</value></data>
+  <data name="ClusterPlot" xml:space="preserve"><value>Create dendrogram</value></data>
+  <data name="ClusterHeightMode" xml:space="preserve"><value>Height scale</value></data>
+  <data name="ClusterOrientation" xml:space="preserve"><value>Orientation</value></data>
+  <data name="ClusterLabelMode" xml:space="preserve"><value>Leaf labels</value></data>
+  <data name="ClusterInitialization" xml:space="preserve"><value>Initialization</value></data>
+  <data name="ClusterStarts" xml:space="preserve"><value>Number of starts</value></data>
+  <data name="ClusterIterations" xml:space="preserve"><value>Maximum iterations</value></data>
+  <data name="ClusterTolerance" xml:space="preserve"><value>Convergence tolerance</value></data>
+  <data name="ClusterEmpty" xml:space="preserve"><value>Empty cluster policy</value></data>
+  <data name="ClusterReportedDistance" xml:space="preserve"><value>Reported distance</value></data>
+  <data name="ClusterSeed" xml:space="preserve"><value>Random seed</value></data>
+  <data name="ClusterSeedHint" xml:space="preserve"><value>Application default or generated</value></data>
+  <data name="ClusterInvalidSeed" xml:space="preserve"><value>Enter an integer from −2147483647 to 2147483647, or leave the seed blank.</value></data>
+  <data name="ClusterRange" xml:space="preserve"><value>Observation-by-feature range</value></data>
+  <data name="ClusterLabelRange" xml:space="preserve"><value>Observation labels, without heading</value></data>
+  <data name="ClusterCenterRange" xml:space="preserve"><value>Starting centers on the original scale, without headings</value></data>
+  <data name="ClusterRangeHint" xml:space="preserve"><value>Use one row per observation. List selected column positions separated by commas to change the feature order. Align any label column with the data rows.</value></data>
+  <data name="ClusterInputTruncated" xml:space="preserve"><value>Input retained {0} of {1} complete observation rows. Increase Input and acquire the ranges again to include more.</value></data>
+  <data name="ClusterDrawingUnavailable" xml:space="preserve"><value>The worksheet chart is unavailable. The report and eligible preview remain available. The destination must support the complete linked tree or an allowed image.</value></data>
+  <data name="ClusterNone" xml:space="preserve"><value>None</value></data>
+  <data name="clustering.options" xml:space="preserve"><value>Review the clustering options and enter valid values.</value></data>
+  <data name="clustering.linkage-distance" xml:space="preserve"><value>Ward, centroid and median linkage require Euclidean or squared Euclidean distance.</value></data>
+  <data name="clustering.labels-shape" xml:space="preserve"><value>Select one label column on the same worksheet, aligned with the observations and excluding the heading.</value></data>
+  <data name="clustering.centers-shape" xml:space="preserve"><value>Select a complete k × p rectangle of starting centers without headings, in feature order.</value></data>
+  <data name="clustering.centers-budget" xml:space="preserve"><value>The complete starting-center range exceeds Input. Increase Input or choose a smaller fit.</value></data>
+  <data name="clustering.input-budget" xml:space="preserve"><value>Input cannot include a complete observation. Increase Input or select fewer columns.</value></data>
+  <data name="clustering.sample" xml:space="preserve"><value>Too few active observations for the method or requested cluster count.</value></data>
+  <data name="clustering.variables" xml:space="preserve"><value>Enter distinct selected column positions in feature order.</value></data>
+  <data name="clustering.coordinates" xml:space="preserve"><value>The captured cells do not match the worksheet range.</value></data>
+  <data name="clustering.ranges" xml:space="preserve"><value>Capture the feature range and each enabled auxiliary range.</value></data>
+  <data name="clustering.missing" xml:space="preserve"><value>A feature is blank. Fill it or choose listwise deletion.</value></data>
+  <data name="clustering.feature-value" xml:space="preserve"><value>Features require finite numeric cells. Text, logical values and errors are invalid.</value></data>
+  <data name="clustering.center-value" xml:space="preserve"><value>Starting centers require a complete rectangle of finite numeric cells.</value></data>
+  <data name="clustering.header-error" xml:space="preserve"><value>A feature header contains a worksheet error.</value></data>
+  <data name="clustering.label-error" xml:space="preserve"><value>An observation label contains a worksheet error.</value></data>
+  <data name="clustering.minkowski" xml:space="preserve"><value>Enter a finite positive Minkowski power.</value></data>
+  <data name="clustering.cut-height" xml:space="preserve"><value>Enter a finite nonnegative cut height.</value></data>
+  <data name="clustering.hierarchical-capacity" xml:space="preserve"><value>The active sample exceeds pair storage or merge-work capacity. Select fewer observations or variables.</value></data>
+  <data name="clustering.kmeans-capacity" xml:space="preserve"><value>The requested fit exceeds the iteration-work capacity. Reduce starts, iterations, clusters or input size.</value></data>
+  <data name="clustering.report-capacity" xml:space="preserve"><value>The source or complete clustering report exceeds capacity. Select a smaller rectangle.</value></data>
+  <data name="clustering.numeric" xml:space="preserve"><value>The fit could not represent a distance, center, preprocessing scale or sum of squares. Rescale the source values or change the distance.</value></data>
+  <data name="clustering.cosine-profile" xml:space="preserve"><value>Cosine distance requires a nonzero observation vector after preprocessing.</value></data>
+  <data name="clustering.correlation-profile" xml:space="preserve"><value>Correlation distance requires a nonconstant observation profile after preprocessing.</value></data>
+  <data name="clustering.correlation-features" xml:space="preserve"><value>Correlation distance requires at least two selected features.</value></data>
+  <data name="ClusterLabelDensity" xml:space="preserve"><value>Some observation labels are hidden in a dense view. All labels remain available in the membership table.</value></data>
+  <data name="ClusterAffectedRows" xml:space="preserve"><value>Affected worksheet rows (total followed by row numbers) {0}</value></data>
+  <data name="clustering.inversion" xml:space="preserve"><value>Merge heights decrease in the recorded sequence. A height cut stops at the first higher merge and excludes any later lower merges. Use the membership table.</value></data>
+  <data name="clustering.tied-cut" xml:space="preserve"><value>The count cut separates tied merge levels. Use the membership table or step levels.</value></data>
+  <data name="ClusterChoiceZScores" xml:space="preserve"><value>Z-scores</value></data>
+  <data name="ClusterChoiceRangeZeroToOne" xml:space="preserve"><value>Range 0–1</value></data>
+  <data name="ClusterChoiceErrorOnMissing" xml:space="preserve"><value>Error on missing</value></data>
+  <data name="ClusterChoiceListwiseDeletion" xml:space="preserve"><value>Listwise deletion</value></data>
+  <data name="ClusterChoiceWard" xml:space="preserve"><value>Ward</value></data>
+  <data name="ClusterChoiceComplete" xml:space="preserve"><value>Complete</value></data>
+  <data name="ClusterChoiceAverage" xml:space="preserve"><value>Average</value></data>
+  <data name="ClusterChoiceWeightedAverage" xml:space="preserve"><value>Weighted average</value></data>
+  <data name="ClusterChoiceSingleLinkage" xml:space="preserve"><value>Single</value></data>
+  <data name="ClusterChoiceCentroid" xml:space="preserve"><value>Centroid</value></data>
+  <data name="ClusterChoiceMedian" xml:space="preserve"><value>Median</value></data>
+  <data name="ClusterChoiceEuclidean" xml:space="preserve"><value>Euclidean</value></data>
+  <data name="ClusterChoiceSquaredEuclidean" xml:space="preserve"><value>Squared Euclidean</value></data>
+  <data name="ClusterChoiceManhattan" xml:space="preserve"><value>Manhattan</value></data>
+  <data name="ClusterChoiceChebyshev" xml:space="preserve"><value>Chebyshev</value></data>
+  <data name="ClusterChoiceMinkowski" xml:space="preserve"><value>Minkowski</value></data>
+  <data name="ClusterChoiceCosine" xml:space="preserve"><value>Cosine</value></data>
+  <data name="ClusterChoiceCorrelation" xml:space="preserve"><value>Correlation</value></data>
+  <data name="ClusterChoiceByClusterCount" xml:space="preserve"><value>Cluster count</value></data>
+  <data name="ClusterChoiceByHeight" xml:space="preserve"><value>Cut height</value></data>
+  <data name="ClusterChoiceMergeDistance" xml:space="preserve"><value>Merge distance</value></data>
+  <data name="ClusterChoiceStepLevels" xml:space="preserve"><value>Step levels</value></data>
+  <data name="ClusterChoiceTop" xml:space="preserve"><value>Top</value></data>
+  <data name="ClusterChoiceBottom" xml:space="preserve"><value>Bottom</value></data>
+  <data name="ClusterChoiceLeft" xml:space="preserve"><value>Left</value></data>
+  <data name="ClusterChoiceRight" xml:space="preserve"><value>Right</value></data>
+  <data name="ClusterChoiceDataLabels" xml:space="preserve"><value>Data labels</value></data>
+  <data name="ClusterChoiceAxisTitle" xml:space="preserve"><value>Axis title</value></data>
+  <data name="ClusterChoiceForgy" xml:space="preserve"><value>Forgy</value></data>
+  <data name="ClusterChoiceRandomPartition" xml:space="preserve"><value>Random partition</value></data>
+  <data name="ClusterChoiceKMeansPlusPlus" xml:space="preserve"><value>K-means++</value></data>
+  <data name="ClusterChoiceUserSpecifiedCenters" xml:space="preserve"><value>User-specified centers</value></data>
+  <data name="ClusterChoiceKeepPreviousCenter" xml:space="preserve"><value>Keep previous center</value></data>
+  <data name="ClusterChoiceRandomObservation" xml:space="preserve"><value>Random observation</value></data>
+  <data name="ClusterChoiceFarthestObservation" xml:space="preserve"><value>Farthest observation</value></data>
+  <data name="clustering.empty-clusters" xml:space="preserve"><value>At least one fitted cluster is empty. Review the cluster sizes and recovery policy.</value></data>
+  <data name="clustering.label-feature" xml:space="preserve"><value>Exclude the label column from the selected feature positions.</value></data>
 </root>

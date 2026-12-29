@@ -11,6 +11,31 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
 Public Class MultivariateClusteringAdapterTests
+
+    <TestMethod>
+    Public Sub CapturedWindowsProfileRefusalNamesPhysicalRowsAfterListwiseDeletion()
+        Dim features As Double(,) = {{1, 0}, {Double.NaN, 8}, {0, 0}, {0, 1}, {0, 0}}
+        Dim raw = MultivariateClusteringFixture.Cells(features)
+        Dim labels = New String() {"001", "missing", "Ž", "valid", "Ž"}
+        Dim data = MultivariateOutputFixture.Acquired(raw, {"second", "first"}, {101, 105, 118, 130, 131})
+        Dim intent = WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.Hierarchical, data, labels)
+        Dim options As New MultivariateHierarchicalOptions With {.Linkage = HierarchicalLinkageMethod.SingleLinkage,
+            .Distance = HierarchicalDistanceMetric.Cosine, .Missing = ClusterMissingValuePolicy.ListwiseDeletion}
+        Dim request As New MultivariateHierarchicalRequest(intent, options)
+        Dim model As New HierarchicalClustering()
+        model.dataInputs(features, labels)
+        request.Configure(model)
+        Dim fault = Assert.ThrowsException(Of UndefinedClusteringProfileException)(Sub() model.Fit())
+        Assert.IsNull(model.Result)
+        CollectionAssert.AreEqual(New Integer() {3, 5}, fault.InputOrdinals.ToArray())
+        StringAssert.Contains(request.DescribeUndefinedProfiles(fault), "2: 118 (Ž), 131 (Ž)")
+        options.Distance = HierarchicalDistanceMetric.Euclidean
+        Dim corrected As New MultivariateHierarchicalRequest(intent, options)
+        corrected.Configure(model)
+        model.Fit()
+        CollectionAssert.AreEqual(New Integer() {1, 3, 4, 5}, model.Result.ActiveRowIndices)
+    End Sub
+
     <DataTestMethod><DataRow(0)><DataRow(1)><DataRow(2)><DataRow(3)><DataRow(4)><DataRow(5)><DataRow(6)>
     Public Sub FrozenHostImportedCentreValidationKeepsErrorPrecedenceAndOriginalScale(id As Integer)
         Dim raw(,) As Object = {{1.5, 2.0}, {10.0, 12.0}}

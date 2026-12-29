@@ -48,7 +48,17 @@ Public Class MultivariateChartPresentationTests
                 Compare("CaBounds", {ca}, id) : Compare("CaCaptions", {ca}, id)
                 Dim layout = MultivariateGeometryCases.Layout(id)
                 Compare("DendrogramBounds", {layout}, id)
-                Compare("DendrogramTitles", {layout, If(id Mod 3 = 0, " custom ", If(id Mod 3 = 1, " ", Nothing))}, id)
+                Dim title = If(id Mod 3 = 0, " custom ", If(id Mod 3 = 1, " ", Nothing))
+                If layout.HeightMode = DendrogramHeightMode.StepLevels AndAlso String.IsNullOrWhiteSpace(title) Then
+                    Dim expected = DirectCast(MultivariateGeometryReference.DendrogramTitles(layout, title), Object())
+                    Assert.AreEqual("Distance not in proportion", CStr(expected(0)), "Frozen title, case " & id)
+                    expected(0) = "Merge step"
+                    Assert.AreEqual(MultivariateGeometryCases.Snapshot(expected),
+                                    Capture(GetType(CurrentMultivariateChart), "DendrogramTitles", {layout, title}),
+                                    "CL3 fallback title, case " & id)
+                Else
+                    Compare("DendrogramTitles", {layout, title}, id)
+                End If
                 Dim pct = New Double(){id, 33.33333333333333, -0.0}
                 Compare("Captions", {pct, pct, New String(){"F1", "F2", "F3"}}, id)
                 Dim xs = Enumerable.Range(0, id Mod 7).Select(Function(i) CDbl(i)).ToArray(), ys = xs.Select(Function(v) -v).ToArray()

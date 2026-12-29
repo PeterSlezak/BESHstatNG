@@ -49,8 +49,18 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim distributionCurves = GroupedAnalysisSourceSuccessor.AppendDistributionCurveEnums(distribution)
         Dim multivariate = GroupedAnalysisSourceSuccessor.AppendMultivariateEnums(distributionCurves)
         Dim correspondence = GroupedAnalysisSourceSuccessor.AppendCorrespondenceEnums(multivariate)
+        Dim clustering = GroupedAnalysisSourceSuccessor.AppendClusteringEnums(correspondence)
         CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(),
-            GroupedAnalysisSourceLineage.ContractsPath)), correspondence)
+            GroupedAnalysisSourceLineage.ContractsPath)), clustering)
+        Const clusteringMembers As String = "        KMeans = 65" & vbLf & "        HierarchicalClustering = 66" & vbLf
+        Dim clusteringText = Encoding.UTF8.GetString(clustering)
+        Dim clusteringInsertion = clusteringText.IndexOf(clusteringMembers, StringComparison.Ordinal)
+        Assert.IsTrue(clusteringInsertion >= 0)
+        Assert.AreEqual(clusteringInsertion, clusteringText.LastIndexOf(clusteringMembers, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(correspondence,
+            Encoding.UTF8.GetBytes(clusteringText.Remove(clusteringInsertion, clusteringMembers.Length)))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendClusteringEnums(multivariate))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendClusteringEnums(clustering))
         Const correspondenceMembers As String = "        CorrespondenceAnalysis = 63" & vbLf &
             "        MultipleCorrespondenceAnalysis = 64" & vbLf
         Dim correspondenceText = Encoding.UTF8.GetString(correspondence)

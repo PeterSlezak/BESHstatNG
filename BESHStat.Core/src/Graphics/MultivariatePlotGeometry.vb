@@ -183,7 +183,8 @@ Public NotInheritable Class DendrogramChartGeometry
             .CutLineX = Copy(layout.CutLineX), .CutLineY = Copy(layout.CutLineY),
             .LeafX = Copy(layout.LeafX), .LeafY = Copy(layout.LeafY), .LeafLabels = Copy(layout.LeafLabels),
             .LeafOriginalRowOrder = Copy(layout.LeafOriginalRowOrder), .Orientation = layout.Orientation,
-            .HeightMode = layout.HeightMode, .MaximumHeight = layout.MaximumHeight, .LeafCount = layout.LeafCount}
+            .HeightMode = layout.HeightMode, .MaximumHeight = layout.MaximumHeight, .LeafCount = layout.LeafCount,
+            .ZeroBasedHeight = layout.ZeroBasedHeight, .CutDisplayHeight = layout.CutDisplayHeight}
     End Sub
     Private Shared Function Copy(Of T)(values As T()) As T()
         Return If(values Is Nothing, Nothing, DirectCast(values.Clone(), T()))
@@ -255,7 +256,47 @@ Public NotInheritable Class DendrogramChartGeometry
     Public Function SuggestedAxisTitle() As String
         Return _layout.GetSuggestedAxisTitle()
     End Function
+    Public ReadOnly Property UsesZeroBasedHeight As Boolean
+        Get
+            Return _layout.ZeroBasedHeight
+        End Get
+    End Property
+    Public ReadOnly Property IsSideways As Boolean
+        Get
+            Return Orientation = DendrogramOrientation.Left OrElse Orientation = DendrogramOrientation.Right
+        End Get
+    End Property
+    Public Function HeightAxis() As DendrogramHeightAxis
+        Dim extent = Math.Max(_layout.MaximumHeight, _layout.CutDisplayHeight.GetValueOrDefault())
+        Dim reflected = Orientation = DendrogramOrientation.Bottom OrElse Orientation = DendrogramOrientation.Left
+        If extent = 0 Then Return New DendrogramHeightAxis(1, 1, reflected, True)
+        Dim major As Double
+        If HeightMode = DendrogramHeightMode.StepLevels Then
+            major = Math.Max(1, Math.Ceiling(extent / 6))
+        Else
+            Dim approximate = extent / 5
+            Dim decade = Math.Pow(10, Math.Floor(Math.Log10(approximate)))
+            If decade = 0 Then
+                major = If(approximate > 0, approximate, extent)
+            Else
+                Dim ratio = approximate / decade
+                major = decade * If(ratio <= 1, 1, If(ratio <= 2, 2, If(ratio <= 5, 5, 10)))
+            End If
+        End If
+        Dim limit = Math.Ceiling(extent / major) * major
+        If Double.IsInfinity(limit) OrElse limit < extent Then
+            limit = extent
+            major = extent
+        End If
+        Return New DendrogramHeightAxis(limit, major, reflected, False)
+    End Function
     Public Function Bounds() As DendrogramPlotBounds
+        If UsesZeroBasedHeight Then
+            Dim scale = HeightAxis()
+            Dim leafEnd = _layout.LeafCount + 0.5
+            If IsSideways Then Return New DendrogramPlotBounds(scale.Minimum, scale.Maximum, 0.5, leafEnd)
+            Return New DendrogramPlotBounds(0.5, leafEnd, scale.Minimum, scale.Maximum)
+        End If
         Dim xMin As Double = _layout.PolylineX.Min()
         Dim xMax As Double = _layout.PolylineX.Max()
         Dim yMin As Double = _layout.PolylineY.Min()
@@ -276,4 +317,18 @@ Public NotInheritable Class DendrogramChartGeometry
         Dim yPad As Double = ClusterAnalysisHelpers.AxisPadding(yMin, yMax, yReference)
         Return New DendrogramPlotBounds(xMin - xPad, xMax + xPad, yMin - yPad, yMax + yPad)
     End Function
+End Class
+
+
+Public NotInheritable Class DendrogramHeightAxis
+    Friend Sub New(extent As Double, major As Double, reflected As Boolean, zeroOnly As Boolean)
+        Minimum = If(reflected, -extent, 0)
+        Maximum = If(reflected, 0, extent)
+        MajorUnit = major
+        NumberFormat = If(zeroOnly, ";;0", If(extent < 0.001 OrElse extent >= 1000000, "0.###E+00;0.###E+00;0", "0.###;0.###;0"))
+    End Sub
+    Public ReadOnly Property Minimum As Double
+    Public ReadOnly Property Maximum As Double
+    Public ReadOnly Property MajorUnit As Double
+    Public ReadOnly Property NumberFormat As String
 End Class

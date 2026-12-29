@@ -6,6 +6,16 @@ const finiteAxis = (low, high) => Number.isFinite(low) && Number.isFinite(high) 
 const excelNumber = value => Number.isFinite(value) && (value === 0 || Math.abs(value) >= 2.2250738585072e-308);
 export const isPortableNative = plot => plot.renderer === "office.xy" || plot.renderer === "office.columns";
 export const isCorrespondenceMap = plot => plot.renderer === "office.xy" && ["ca-map", "mca-map"].includes(plot.artifactId);
+const dendrogramOrientation = plot => /^hierarchical-dendrogram-(top|bottom|left|right)$/.exec(plot?.artifactId ?? "")?.[1];
+const dendrogramLabelPosition = { top: "Below", bottom: "Above", left: "Right", right: "Left" };
+const dendrogramHeightAxis = (orientation, index) => index === (orientation === "left" || orientation === "right" ? 0 : 1);
+const dendrogramHeightFormat = (scatter, index) => {
+    const height = index === 0 ? "x" : "y";
+    if (scatter.series.every(series => series[height].every(value => value === 0))) return ";;0";
+    const extent = Math.max(Math.abs(scatter[height + "Minimum"]), Math.abs(scatter[height + "Maximum"]));
+    return extent < .001 || extent >= 1000000 ? "0.###E+00;0.###E+00;0" : "0.###;0.###;0";
+};
+export const isDendrogram = plot => Boolean(dendrogramOrientation(plot));
 const correspondenceContribution = plot => plot.renderer === "office.columns" &&
     /^(ca-(row|column)|mca-category)-contribution-[12]$/.test(plot.artifactId);
 const categoryDimension = plot => plot.scatter.columns ? "Categories" : "XValues";
@@ -198,7 +208,7 @@ export function createWorksheetNativeChart(sheet, plot, backing, name, geometry,
 
 const seriesType = series => series.connect ? (series.markers ? "XYScatterLines" : "XYScatterLinesNoMarkers") : "XYScatter";
 const lineStyle = series => series.connect ? (series.dashed ? "Dash" : "Continuous") : "None";
-const markerStyle = (series, plot, index) => !series.markers ? "None" : series.plus ? "Plus"
+const markerStyle = (series, plot, index) => !series.markers || dendrogramOrientation(plot) && series.seriesId === "leaves" ? "None" : series.plus ? "Plus"
     : series.diamond ? "Diamond" : plot.renderer ? "Circle" : ["Circle", "Square", "Triangle"][index % 3];
 
 export function configureWorksheetNativeChart(sheet, artifact) {
@@ -251,6 +261,13 @@ export function configureWorksheetNativeChart(sheet, artifact) {
             native.setCategoryNames(sheet.getRange(worksheetArea(backing.sources[0].x)));
             continue;
         }
+        const orientation = dendrogramOrientation(plot);
+        if (orientation) {
+            if (dendrogramHeightAxis(orientation, index)) {
+                native.numberFormat = dendrogramHeightFormat(scatter, index);
+                if (typeof native.setPositionAt === "function") native.setPositionAt(0);
+            } else native.tickLabelPosition = "None";
+        }
         if (scatter.columns?.mirror) {
             if (typeof native.setPositionAt !== "function" || !("numberFormat" in native))
                 throw new TypeError("Mirrored value axis formatting unavailable.");
@@ -298,11 +315,56 @@ export function configureWorksheetNativePointLabels(artifact, worksheetName) {
             const address = worksheetArea(bounds).split(":")[0].replace(/^([A-Z]+)([0-9]+)$/, (_, col, row) => "$" + col + "$" + row);
             const label = native.points.getItemAt(point).dataLabel;
             label.formula = `='${sheet}'!${address}`;
+            const orientation = dendrogramOrientation(artifact.plot);
+            if (orientation) label.position = dendrogramLabelPosition[orientation];
             return { label, bounds };
         });
         configured = true;
     }
     return configured;
+}
+
+// Set aside a label band beyond the zero-height edge. Neither data axis
+// acquires fictitious points or units to make room for text.
+export async function fitWorksheetDendrogramPlotArea(context, chart, plot, checkSource) {
+    const labels = plot.scatter.series.find(series => series.seriesId === "leaves")?.provenance;
+    if (!labels?.length) return "no-point-labels";
+    const area = chart.plotArea;
+    if (typeof area?.load !== "function") return "unavailable";
+    const properties = "insideLeft,insideTop,insideWidth,insideHeight";
+    const supported = error => ["ApiNotFound", "NotImplemented", "NotSupported", "InvalidArgument"].includes(error?.code);
+    try {
+        area.load(properties);
+        await context.sync();
+        checkSource();
+        const { insideLeft: left, insideTop: top, insideWidth: width, insideHeight: height } = area;
+        if (![left, top, width, height, chart.width, chart.height].every(Number.isFinite) || width <= 0 || height <= 0)
+            return "unavailable";
+        const orientation = dendrogramOrientation(plot);
+        const sideways = orientation === "left" || orientation === "right";
+        const text = Math.max(...labels.map(label => Array.from(label).length));
+        const needed = sideways ? Math.min(chart.width * .38, Math.max(26, 13 + 5.3 * text)) : 23;
+        const space = orientation === "top" ? chart.height - top - height : orientation === "bottom" ? top
+            : orientation === "left" ? chart.width - left - width : left;
+        const inset = Math.max(0, needed - space);
+        if (inset === 0) return "automatic";
+        if ((sideways ? width : height) - inset < 48) return "unavailable";
+        area.position = "Custom";
+        area.insideLeft = left + (orientation === "right" ? inset : 0);
+        area.insideTop = top + (orientation === "bottom" ? inset : 0);
+        area.insideWidth = width - (sideways ? inset : 0);
+        area.insideHeight = height - (sideways ? 0 : inset);
+        area.load(properties);
+        await context.sync();
+        checkSource();
+        const observed = orientation === "top" ? chart.height - area.insideTop - area.insideHeight
+            : orientation === "bottom" ? area.insideTop
+            : orientation === "left" ? chart.width - area.insideLeft - area.insideWidth : area.insideLeft;
+        return Number.isFinite(observed) && observed + 2 >= needed ? "applied" : "unavailable";
+    } catch (error) {
+        if (supported(error)) return "unavailable";
+        throw error;
+    }
 }
 
 // Position and size are measured after the native titles, labels and legend have been bound.
@@ -360,8 +422,9 @@ export function loadWorksheetNativeChart(artifact, geometryProperties) {
         artifact.legendEntries?.forEach(entry => entry.load("visible"));
     }
     backingRange?.load("values");
+    const orientation = dendrogramOrientation(plot);
     for (const entry of series) {
-        entry.labels?.forEach(({ label }) => label.load("formula"));
+        entry.labels?.forEach(({ label }) => label.load(orientation ? "formula,position" : "formula"));
         entry.native.load(plot.scatter.columns ? "name,chartType,gapWidth,overlap" : "name,chartType");
         if (correspondenceContribution(plot)) entry.native.load("hasDataLabels");
         if (typeof entry.native.getDimensionValues !== "function" ||
@@ -376,6 +439,7 @@ export function loadWorksheetNativeChart(artifact, geometryProperties) {
         native.load(plot.scatter.columns && index === 0 ? "categoryType,tickLabelPosition"
             : plot.scatter.columns?.mirror ? "minimum,maximum,majorUnit,positionAt,numberFormat" : "minimum,maximum,majorUnit");
         native.title.load("text");
+        if (orientation) native.load(dendrogramHeightAxis(orientation, index) ? "numberFormat" : "tickLabelPosition");
         if (grid != null) native.majorGridlines.load("visible");
     }
 }
@@ -436,6 +500,7 @@ export function verifyWorksheetNativeChart(artifact, sameNumber, worksheetName) 
             return sameNumber(parsed, value);
         });
     const columns = plot.scatter.columns;
+    const orientation = dendrogramOrientation(plot);
     return chart.chartType === chartType(plot) &&
         (plot.scatter.displayTitle === false || chart.title.text === plot.caption) && chart.series.count === series.length &&
         (!plotIsPortable(artifact) || chart.title.visible === plot.scatter.displayTitle &&
@@ -448,7 +513,9 @@ export function verifyWorksheetNativeChart(artifact, sameNumber, worksheetName) 
                 : sameNumber(native.minimum, minimum) && sameNumber(native.maximum, maximum) &&
                   (major == null || sameNumber(native.majorUnit, major)) &&
                   (grid == null || native.majorGridlines.visible === grid) &&
-                  (!columns?.mirror || native.positionAt === 0 && native.numberFormat === valueAxisFormat))) &&
+                  (!columns?.mirror || native.positionAt === 0 && native.numberFormat === valueAxisFormat) &&
+                  (!orientation || (dendrogramHeightAxis(orientation, index)
+                      ? native.numberFormat === dendrogramHeightFormat(plot.scatter, index) : native.tickLabelPosition === "None")))) &&
         series.every(({ native, spec, x, y, xRange, yRange, xSource, ySource, labels }) => native.name === spec.name &&
             native.chartType === plottedSeriesType(plot, spec) &&
             (columns ? native.gapWidth === columns.gapWidth && native.overlap === columns.overlap &&
@@ -457,7 +524,8 @@ export function verifyWorksheetNativeChart(artifact, sameNumber, worksheetName) 
                 x.value.every((label, index) => label === columns.labels[index])
                 : compareData(x.value, spec.x)) && compareData(y.value, spec.y) &&
             sameSource(xSource.value, xRange, worksheetName) && sameSource(ySource.value, yRange, worksheetName) &&
-            (!labels || labels.every(({ label, bounds }) => sameSource(label.formula, bounds, worksheetName)))) &&
+            (!labels || labels.every(({ label, bounds }) => sameSource(label.formula, bounds, worksheetName) &&
+                (!orientation || label.position === dendrogramLabelPosition[orientation])))) &&
         (!backingRange || (Array.isArray(backingRange.values) && backingRange.values.length === backing.values.length &&
         backing.values.every((row, r) => Array.isArray(backingRange.values[r]) && backingRange.values[r].length === row.length &&
             row.every((cell, c) => typeof cell === "number" ? sameNumber(backingRange.values[r][c], cell) : backingRange.values[r][c] === cell))));

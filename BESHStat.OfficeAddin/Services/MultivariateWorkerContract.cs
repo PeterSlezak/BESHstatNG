@@ -13,7 +13,9 @@ internal sealed record HotellingWorkerOptions(HotellingMeanTestMode Mode, double
 internal sealed record CorrespondenceWorkerOptions(bool Multiple, bool RowLabels, bool IncludePlots);
 internal sealed record MultivariateWorkerRequest(int Version, SpreadsheetHeaderMode Header,
     SpreadsheetRangeData First, SpreadsheetRangeData? Second, PcaWorkerOptions? Pca, HotellingWorkerOptions? Hotelling,
-    CorrespondenceWorkerOptions? Correspondence = null);
+    CorrespondenceWorkerOptions? Correspondence = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ClusteringAnalysisOptions? Clustering = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SpreadsheetRangeData? Third = null);
 
 internal static class MultivariateWorkerContract
 {
@@ -24,6 +26,9 @@ internal static class MultivariateWorkerContract
     {
         var request = (input, options) switch
         {
+            (SpreadsheetRangeSetData { Ranges.Count: >= 1 and <= 3 } set, ClusteringAnalysisOptions clustering) =>
+                new MultivariateWorkerRequest(GeeWorkerContract.Version, clustering.Header, set.Ranges[0],
+                    set.Ranges.ElementAtOrDefault(1), null, null, Clustering: clustering, Third: set.Ranges.ElementAtOrDefault(2)),
             (SpreadsheetRangeData range, PcaAnalysisOptions pca) => new MultivariateWorkerRequest(GeeWorkerContract.Version,
                 pca.Header, range, null, new(pca.Correlation, pca.Retention, pca.Eigenvalue, pca.FixedCount,
                     pca.VariancePercent, pca.LabelColumnIndex, pca.GroupColumnIndex, pca.NumericColumnIndices?.ToArray(), pca.IncludePlots), null),
@@ -46,17 +51,28 @@ internal static class MultivariateWorkerContract
             request.Header is not (SpreadsheetHeaderMode.None or SpreadsheetHeaderMode.Required) ||
             MultivariateOptionCount(request) != 1 ||
             request.Correspondence is { Multiple: true, RowLabels: true } ||
-            (request.Second is null) != (request.Hotelling is null))
+            request.Clustering is null && ((request.Second is null) != (request.Hotelling is null) || request.Third is not null) ||
+            request.Clustering is { } cluster &&
+                (cluster.Header != request.Header || (request.Second is not null) != (cluster.HasLabels || cluster.UsesCenters) ||
+                 (request.Third is not null) != (cluster.HasLabels && cluster.UsesCenters)))
             throw new JsonException("Invalid multivariate worksheet request.");
-        GeeWorkerContract.ValidateRanges(request.First, request.Second);
+        GeeWorkerContract.ValidateRanges(request.First, request.Second, request.Third);
         return request;
     }
 
     private static int MultivariateOptionCount(MultivariateWorkerRequest request) =>
-        (request.Pca is null ? 0 : 1) + (request.Hotelling is null ? 0 : 1) + (request.Correspondence is null ? 0 : 1);
+        (request.Pca is null ? 0 : 1) + (request.Hotelling is null ? 0 : 1) + (request.Correspondence is null ? 0 : 1) + (request.Clustering is null ? 0 : 1);
 
     internal static OutputDocument Compute(MultivariateWorkerRequest request, CancellationToken token = default)
     {
+        if (request.Clustering is { } clustering)
+        {
+            var ranges = new List<SpreadsheetRangeData> { request.First };
+            if (request.Second is not null) ranges.Add(request.Second);
+            if (request.Third is not null) ranges.Add(request.Third);
+            return Run(clustering.Hierarchical ? AnalysisIds.HierarchicalClustering : AnalysisIds.KMeans,
+                new SpreadsheetRangeSetData { Ranges = ranges }, clustering, token);
+        }
         if (request.Correspondence is { } correspondence)
             return Run(correspondence.Multiple ? AnalysisIds.MultipleCorrespondenceAnalysis : AnalysisIds.CorrespondenceAnalysis,
                 request.First, new CorrespondenceAnalysisOptions

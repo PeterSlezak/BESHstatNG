@@ -331,7 +331,8 @@ methods:
 - key: HierarchicalClustering
   title: Hierarchical Clustering
   slug: hierarchical-clustering
-  short: "**Includes:** Agglomerative hierarchical clustering, linkage methods (Ward, complete, average, weighted average, single, centroid, median), distance metrics (squared Euclidean, Euclidean, Manhattan, Chebyshev, Minkowski, cosine, correlation), optional preprocessing, cluster membership by cluster count or cut height, and dendrogram plotting.  \n    Explore the full nested cluster structure and visualize it as an Excel dendrogram."
+  analysisId: multivariate.hierarchical
+  short: "**Includes:** Agglomerative hierarchical clustering, linkage methods (Ward, complete, average, weighted average, single, centroid, median), distance metrics (squared Euclidean, Euclidean, Manhattan, Chebyshev, Minkowski, cosine, correlation), optional preprocessing, cluster membership by cluster count or cut height, and dendrogram plotting.  \n    Inspect agglomeration and source-linked memberships in Excel. Both workflows validate cosine and correlation on fitted profiles and warn when a distance cut is ambiguous. The Office development pane can publish eligible editable dendrograms."
   ribbonIds:
   - btm8_6HC
   onActions:
@@ -455,7 +456,8 @@ methods:
 - key: KMeansClustering
   title: K-Means Clustering
   slug: k-means-clustering
-  short: "**Includes:** K-means clustering for numeric data, initialization by k-means++, Forgy, random partition, or user-specified centers, repeated random starts, optional z-score or 0–1 range standardization, explicit missing-value handling, empty-cluster strategies, and prediction for new observations.  \nPartition observations into a requested number of compact centroid-based clusters."
+  analysisId: multivariate.kmeans
+  short: "**Includes:** K-means clustering for numeric data, initialization by k-means++, Forgy, random partition, or user-specified centers, repeated random starts, optional z-score or 0–1 range standardization, explicit missing-value handling, empty-cluster strategies, and prediction for new observations.  \nPartition observations into centroid-based clusters. The Office development pane reports source-linked assignments, centers and the effective seed."
   ribbonIds:
   - btm8_5KMC
   onActions:

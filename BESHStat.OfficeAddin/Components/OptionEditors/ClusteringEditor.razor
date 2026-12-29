@@ -1,0 +1,107 @@
+@using BESHStatNG.Core.Multivariate
+@implements IAnalysisOptionEditor<ClusteringOptionDraft>
+@inject OfficeStrings Text
+
+<fieldset disabled="@Busy">
+    <legend>@Text["ClusterOptions"]</legend>
+    <label for="cluster-columns">@Text["ClusterFeatures"]</label>
+    <input id="cluster-columns" @bind="Draft.Columns" placeholder="@Text["ClusterAllColumns"]" />
+    <label><input id="cluster-labels-enabled" type="checkbox" @bind="Draft.Labels" /> @Text["ClusterUseLabels"]</label>
+    <label for="cluster-scaling">@Text["ClusterScaling"]</label>
+    <select id="cluster-scaling" @bind="Draft.Scaling">
+        @foreach (var value in Enum.GetValues<ClusterStandardizationMode>()) { <option value="@value">@Choice(value)</option> }
+    </select>
+    <label for="cluster-missing">@Text["ClusterMissing"]</label>
+    <select id="cluster-missing" @bind="Draft.Missing">
+        @foreach (var value in Enum.GetValues<ClusterMissingValuePolicy>()) { <option value="@value">@Choice(value)</option> }
+    </select>
+    @if (Draft.Hierarchical)
+    {
+        <label for="cluster-linkage">@Text["ClusterLinkage"]</label>
+        <select id="cluster-linkage" @bind="Draft.Linkage">
+            @foreach (var value in Enum.GetValues<HierarchicalLinkageMethod>()) { <option value="@value">@Choice(value)</option> }
+        </select>
+        <label for="cluster-distance">@Text["ClusterDistance"]</label>
+        <select id="cluster-distance" @bind="Draft.Distance">
+            @foreach (var value in Enum.GetValues<HierarchicalDistanceMetric>())
+            {
+                <option value="@value" disabled="@(Draft.CentroidFamily && value != Draft.Distance && value is not (HierarchicalDistanceMetric.Euclidean or HierarchicalDistanceMetric.SquaredEuclidean))">@Choice(value)</option>
+            }
+        </select>
+        @if (Draft.Distance == HierarchicalDistanceMetric.Minkowski)
+        {
+            <label for="cluster-power">@Text["ClusterPower"]</label>
+            <input id="cluster-power" inputmode="decimal" value="@Draft.PowerText(Text.Culture)" @onchange="e => Draft.SetPower(e.Value?.ToString() ?? string.Empty, Text.Culture)" />
+        }
+        <label for="cluster-cut">@Text["ClusterCut"]</label>
+        <select id="cluster-cut" @bind="Draft.Cut">
+            @foreach (var value in Enum.GetValues<HierarchicalMembershipDisplayMode>()) { <option value="@value">@Choice(value)</option> }
+        </select>
+        @if (Draft.ByHeight)
+        {
+            <label for="cluster-height">@Text["ClusterCutHeight"]</label>
+            <input id="cluster-height" inputmode="decimal" value="@Draft.HeightText(Text.Culture)" @onchange="e => Draft.SetHeight(e.Value?.ToString() ?? string.Empty, Text.Culture)" />
+        }
+    }
+    @if (!Draft.Hierarchical || !Draft.ByHeight)
+    {
+        <label for="cluster-k">@Text["ClusterCount"]</label>
+        <input id="cluster-k" type="number" min="1" max="1000" @bind="Draft.Clusters" />
+    }
+    @if (Draft.Hierarchical)
+    {
+        <label><input id="cluster-plot" type="checkbox" @bind="Draft.Plot" /> @Text["ClusterPlot"]</label>
+        @if (Draft.Plot)
+        {
+            <label for="cluster-height-mode">@Text["ClusterHeightMode"]</label>
+            <select id="cluster-height-mode" @bind="Draft.HeightMode">
+                @foreach (var value in Enum.GetValues<DendrogramHeightMode>()) { <option value="@value">@Choice(value)</option> }
+            </select>
+            <label for="cluster-orientation">@Text["ClusterOrientation"]</label>
+            <select id="cluster-orientation" @bind="Draft.Orientation">
+                @foreach (var value in Enum.GetValues<DendrogramOrientation>()) { <option value="@value">@Choice(value)</option> }
+            </select>
+            <label for="cluster-label-mode">@Text["ClusterLabelMode"]</label>
+            <select id="cluster-label-mode" @bind="Draft.LabelMode">
+                @foreach (var value in Enum.GetValues<DendrogramLabelMode>()) { <option value="@value">@Choice(value)</option> }
+            </select>
+        }
+    }
+    else
+    {
+        <label for="cluster-init">@Text["ClusterInitialization"]</label>
+        <select id="cluster-init" @bind="Draft.Initialization">
+            @foreach (var value in Enum.GetValues<KMeansInitializationMethod>()) { <option value="@value">@Choice(value)</option> }
+        </select>
+        @if (!Draft.UsesCenters)
+        {
+            <label for="cluster-starts">@Text["ClusterStarts"]</label>
+            <input id="cluster-starts" type="number" min="1" max="10000" @bind="Draft.Starts" />
+        }
+        <label for="cluster-iterations">@Text["ClusterIterations"]</label>
+        <input id="cluster-iterations" type="number" min="1" max="100000" @bind="Draft.Iterations" />
+        <label for="cluster-tolerance">@Text["ClusterTolerance"]</label>
+        <input id="cluster-tolerance" inputmode="decimal" value="@Draft.ToleranceText(Text.Culture)" @onchange="e => Draft.SetTolerance(e.Value?.ToString() ?? string.Empty, Text.Culture)" />
+        <label for="cluster-empty">@Text["ClusterEmpty"]</label>
+        <select id="cluster-empty" @bind="Draft.Empty">
+            @foreach (var value in Enum.GetValues<EmptyClusterHandlingStrategy>()) { <option value="@value">@Choice(value)</option> }
+        </select>
+        <label for="cluster-report-distance">@Text["ClusterReportedDistance"]</label>
+        <select id="cluster-report-distance" @bind="Draft.ReportedDistance">
+            @foreach (var value in Enum.GetValues<KMeansDistanceMetric>()) { <option value="@value">@Choice(value)</option> }
+        </select>
+        <label for="cluster-seed">@Text["ClusterSeed"]</label>
+        <input id="cluster-seed" inputmode="numeric" @bind="Draft.Seed" placeholder="@Text["ClusterSeedHint"]" />
+    }
+    @if (!Draft.IsValid)
+    {
+        <p role="alert" class="option-error">@Text[!Draft.ValidLinkageDistance ? "clustering.linkage-distance" : !Draft.ValidSeed ? "ClusterInvalidSeed" : "clustering.options"]</p>
+    }
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public ClusteringOptionDraft Draft { get; set; } = default!;
+    [Parameter] public bool Busy { get; set; }
+    private string Choice<T>(T value) where T : struct, Enum =>
+        Text[value.ToString() == "None" ? "ClusterNone" : "ClusterChoice" + value];
+}

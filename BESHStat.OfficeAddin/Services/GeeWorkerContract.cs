@@ -186,11 +186,12 @@ internal static class GeeWorkerContract
 
     internal static void ValidateRange(SpreadsheetRangeData source) => ValidateRanges(source, null);
 
-    internal static void ValidateRanges(SpreadsheetRangeData source, SpreadsheetRangeData? prediction)
+    internal static void ValidateRanges(SpreadsheetRangeData source, SpreadsheetRangeData? prediction, SpreadsheetRangeData? third = null)
     {
         long remaining = WorkbookAdapter.SnapshotBytes;
         ValidateRange(source, ref remaining);
         if (prediction is not null) ValidateRange(prediction, ref remaining);
+        if (third is not null) ValidateRange(third, ref remaining);
     }
 
     private static void ValidateRange(SpreadsheetRangeData source, ref long remaining)

@@ -1,14 +1,14 @@
 # BESHStatNG cross-platform master plan
 
-**Phase 08 underway · 185 of 240 batches accepted (77.1%) · 53 planned · 2 historical closures**
+**Phase 08 underway · 186 of 240 batches accepted (77.5%) · 52 planned · 2 historical closures**
 
 [Progress](#progress) · [Phase 07](#phase-07) · [Next work](#next-work) · [Planned batches](#planned-batches) · [Delivery checks](#delivery-checks) · [Earlier batches](#earlier-batches)
 
-The goal is to bring BESHStatNG analyses to Excel on Windows, the web and Mac while keeping one statistical implementation. Windows Excel-DNA is the supported product. The Office.js task pane is a development host with 64 analysis IDs and 124 typed Run registrations. The native inventory has 274 worksheet exports, 1,006 argument identities and 81 Help topics. Deployment and live cross-platform qualification remain ahead.
+The goal is to bring BESHStatNG analyses to Excel on Windows, the web and Mac while keeping one statistical implementation. Windows Excel-DNA is the supported product. The Office.js task pane is a development host with 66 analysis IDs and 126 typed Run registrations. The native inventory has 274 worksheet exports, 1,006 argument identities and 81 Help topics. Deployment and live cross-platform qualification remain ahead.
 
 ## Progress
 
-Each numbered batch counts once, regardless of effort. **55** entries fall outside the accepted total. Of these, **53** are planned batches and **2** are historical closures. Maintenance corrections and extensions stay with their original batches.
+Each numbered batch counts once, regardless of effort. **54** entries fall outside the accepted total. Of these, **52** are planned batches and **2** are historical closures. Maintenance corrections and extensions stay with their original batches.
 
 | Phase | Scope | Accepted | Pending or planned | Closed without a pass |
 |---|---|---:|---:|---:|
@@ -21,13 +21,13 @@ Each numbered batch counts once, regardless of effort. **55** entries fall outsi
 | 05 | Statistical workflows | 31/31 | 0 | 0 |
 | 06 | Regression and categorical models | 11/11 | 0 | 0 |
 | 07 | Survival and mixed models | 11/11 | 0 | 0 |
-| 08 | Multivariate analysis | 1/7 | 6 | 0 |
+| 08 | Multivariate analysis | 2/7 | 5 | 0 |
 | 09 | Process control and propensity scores | 0/6 | 6 | 0 |
 | 10 | Charts, rendering and export | 5/15 | 10 | 0 |
 | 11 | Excel Custom Functions | 0/19 | 19 | 0 |
 | 12 | Deployment and versioning | 0/6 | 6 | 0 |
 | 13 | Cross-platform release verification | 0/6 | 6 | 0 |
-| **Total** | **15 phases including 04A** | **185/240** | **53** | **2** |
+| **Total** | **15 phases including 04A** | **186/240** | **52** | **2** |
 
 Phase 04A remains closed by owner decision. **04A.48** stopped incomplete. **04A.74** was closed administratively. Neither counts as a verified pass or pending implementation. Existing limitations, historical failed checks and scoped exceptions retain their original status.
 
@@ -63,26 +63,25 @@ The accepted 07.10 changes are integrated through commit `9f2215dd3e661068bc8f6e
 
 ## Next work
 
-Complete Phase 08 before resuming Phase 10. The next batch is 08.02. Each batch requires separate approval. Before starting 10.06, verify that 08.05, 09.04 and 10.02 are integrated.
+Complete Phase 08 before resuming Phase 10. Batch 08.03 is pending owner acceptance. Each batch requires separate approval. Before starting 10.06, verify that 08.05, 09.04 and 10.02 are integrated.
 
 | Workstream | Practical order |
 |---|---|
-| Multivariate analysis | Follow 08.02 CA/MCA, 08.03 clustering, 08.04 factor and discriminant inputs, 08.05 diagnostics and plot labels, 08.06 factor extraction and rotation, then 08.07 discriminant classification. |
+| Multivariate analysis | Follow 08.03 clustering, 08.04 factor and discriminant inputs, 08.05 diagnostics and plot labels, 08.06 factor extraction and rotation, then 08.07 discriminant classification. |
 | Process control and matching | 09.01 and 09.03 have their prerequisites in place. Matching in 09.03 unlocks overlap options in 09.06 and balance and inference in 09.04. |
 | Worksheet formulas | 11.01 can start independently. Reconcile all 274 current Windows exports before defining the Office conversion layer. |
 | Distribution | 12.01 can start independently. Keep development sideloading separate from production distribution. |
 
-In 08.02, verify workbook-name propagation in PCA source summaries and show an explicit unavailable indication when the host cannot supply a name. Revisit the concurrent large-PCA worker timeout in 08.05 and during 13.05 performance verification. The isolated large-PCA case completed under the existing deadline.
+MV4 preserves captured workbook names and the explicit unavailable fallback. Revisit the concurrent large-PCA worker timeout in 08.05 and during 13.05 performance verification. The isolated large-PCA case completed under the existing deadline. Phase 08.05 also carries the 08.03 clustering capacity, memory and cancellation review alongside CA4 and MV3.
 
 ## Planned batches
 
-The following 53 entries retain the original identifiers, dependencies and risk ratings. A range includes both endpoints. Existing work in a host can supply a starting implementation for a future batch. Acceptance still requires the listed result.
+The following 52 entries retain the original identifiers, dependencies and risk ratings. A range includes both endpoints. Existing work in a host can supply a starting implementation for a future batch. Acceptance still requires the listed result.
 
 ### 08 · Multivariate analysis
 
 | ID | Deliverable | Depends on | Risk | Acceptance check |
 |---|---|---|---|---|
-| 08.02 | Correspondence analysis (CA) and multiple CA | 08.01 | Medium | Preserve category levels, map coordinates and axis meanings. |
 | 08.03 | Hierarchical and k-means clustering | 08.01, 03.03 | High | Reproduce distance, linkage and seeded assignments, labels and dendrograms. |
 | 08.04 | Factor and discriminant analysis inputs | 08.01 | High | Validate rotation choices and class labels through shared model contracts. |
 | 08.05 | Diagnostics and plot labels | 08.02–08.04, 10.02 | High | Check scaling, label collisions and exported coordinates against reference cases. |
@@ -411,6 +410,7 @@ The index below preserves every earlier ID. Open a phase to look up a feature. F
 
 | Batch | Integrated scope |
 |---|---|
+| 08.02 | Correspondence analysis and multiple correspondence analysis. Peter Slezák accepted corrected CA1–CA4 at tree `0c2977f36455c1a6667665f77c03918f6cc8f832`. MV4 remains accepted. Local main integrates that exact tree in `8da8d022`. |
 | 08.01 | Correlation and covariance PCA with source-linked scores and loadings, plus one-sample, paired and pooled independent Hotelling T² with simultaneous intervals. Office provides basic XY and scree plots. Windows covariance PCA retains exact constant variables when total variance is positive, displays `N/A` for their undefined standardized values and draws advanced views when the fitted directions support them. Integrated in `38a65caf`. |
 
 ### Charts

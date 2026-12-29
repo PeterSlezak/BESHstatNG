@@ -428,7 +428,13 @@ Imports System.Threading
                     Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.CorrespondenceAnalysis, detail, detail.Output)),
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, CorrespondenceAnalysisOptions, CorrespondenceAnalysisResult)(
                     AnalysisIds.MultipleCorrespondenceAnalysis, Function(input, options, token) CorrespondenceApplicationService.Run(input, options, True, token),
-                    Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.MultipleCorrespondenceAnalysis, detail, detail.Output))
+                    Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.MultipleCorrespondenceAnalysis, detail, detail.Output)),
+                New TypedAnalysisHandler(Of SpreadsheetRangeSetData, ClusteringAnalysisOptions, ClusteringAnalysisResult)(
+                    AnalysisIds.KMeans, Function(input, options, token) ClusteringApplicationService.Run(input, options, False, token),
+                    Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.KMeans, detail, detail.Output)),
+                New TypedAnalysisHandler(Of SpreadsheetRangeSetData, ClusteringAnalysisOptions, ClusteringAnalysisResult)(
+                    AnalysisIds.HierarchicalClustering, Function(input, options, token) ClusteringApplicationService.Run(input, options, True, token),
+                    Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.HierarchicalClustering, detail, detail.Output))
             }
             ValidateRegistrations(AnalysisCatalog.All, handlers)
             Return Array.AsReadOnly(handlers)

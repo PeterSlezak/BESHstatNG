@@ -381,7 +381,12 @@ Imports System.Collections.Generic
                     {GetType(SpreadsheetRangeData)}, GetType(CorrespondenceAnalysisOptions), Function() CorrespondenceAnalysisOptions.Defaults(False), charts:=True),
                 PreparedDescriptor(AnalysisIds.MultipleCorrespondenceAnalysis, SpreadsheetAnalysisKind.MultipleCorrespondenceAnalysis, "multivariate.categories.v1",
                     {GetType(SpreadsheetRangeData)}, GetType(CorrespondenceAnalysisOptions),
-                    Function() CorrespondenceAnalysisOptions.Defaults(True), charts:=True)
+                    Function() CorrespondenceAnalysisOptions.Defaults(True), charts:=True),
+                PreparedDescriptor(AnalysisIds.KMeans, SpreadsheetAnalysisKind.KMeans, "multivariate.clustering.v1",
+                    {GetType(SpreadsheetRangeSetData)}, GetType(ClusteringAnalysisOptions), Function() New ClusteringAnalysisOptions(), charts:=False),
+                PreparedDescriptor(AnalysisIds.HierarchicalClustering, SpreadsheetAnalysisKind.HierarchicalClustering, "multivariate.clustering.v1",
+                    {GetType(SpreadsheetRangeSetData)}, GetType(ClusteringAnalysisOptions),
+                    Function() New ClusteringAnalysisOptions With {.Hierarchical = True}, charts:=True)
             }
             ValidateDescriptors(entries)
             Return Array.AsReadOnly(entries)

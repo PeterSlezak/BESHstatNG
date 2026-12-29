@@ -38,7 +38,22 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim mmrm = AppendMmrmEnum(AppendCoxEnum(AppendSurvivalEnums(AppendZipEnum(AppendGammaGlmEnum(AppendBinomialGlmEnum(nb2))))))
         Dim distribution = AppendDistributionEnums(AppendCompetingRiskEnums(AppendLmmEnum(mmrm)))
         Dim multivariate = AppendMultivariateEnums(AppendDistributionCurveEnums(distribution))
-        Return AppendCorrespondenceEnums(multivariate)
+        Return AppendClusteringEnums(AppendCorrespondenceEnums(multivariate))
+    End Function
+
+    Friend Shared Function AppendClusteringEnums(predecessor As Byte()) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = "32fd5f9b366527c4d8f4512c142a6c3f46435f094d0e4eeb281c741e85e431bc",
+                "Retain the exact integrated 08.02 correspondence predecessor")
+        Const former As String = "        MultipleCorrespondenceAnalysis = 64" & vbLf
+        Const boundary As String = former & "    End Enum" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim position = prior.IndexOf(boundary, StringComparison.Ordinal)
+        Require(position >= 0 AndAlso position = prior.LastIndexOf(boundary, StringComparison.Ordinal), "Exact spreadsheet analysis enum boundary")
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(position + former.Length,
+            "        KMeans = 65" & vbLf & "        HierarchicalClustering = 66" & vbLf))
+        Require(Hash(successor) = "c100abe9af8789564ec44fe03824482dc380a3ab67f83ed674caaaf263357c84",
+                "Exact 08.03 clustering enum-only successor")
+        Return successor
     End Function
 
     Friend Shared Function AppendCorrespondenceEnums(predecessor As Byte()) As Byte()

@@ -6,11 +6,12 @@ namespace BESHStat.OfficeAddin.Services;
 public sealed partial class AnalysisPilotState
 {
     private SpreadsheetAnalysisInput? multivariateInput;
+    private int requestedClusterRows;
     public bool IsPca => draft is PcaOptionDraft;
     public bool IsHotelling => draft is HotellingOptionDraft;
     public bool IsCorrespondence => draft is CorrespondenceOptionDraft;
     public bool IsMultipleCorrespondence => draft is CorrespondenceOptionDraft { Multiple: true };
-    public bool IsMultivariate => IsPca || IsHotelling || IsCorrespondence;
+    public bool IsMultivariate => IsPca || IsHotelling || IsCorrespondence || IsClustering;
     public bool HotellingNullRange => draft is HotellingOptionDraft { Mode: HotellingMeanTestMode.OneSample };
     public bool HotellingPaired => draft is HotellingOptionDraft { Mode: HotellingMeanTestMode.Paired };
     public int PcaAxisX { get; private set; } = 1;
@@ -22,6 +23,7 @@ public sealed partial class AnalysisPilotState
     private void ClearMultivariate()
     {
         multivariateInput = null;
+        requestedClusterRows = 0;
         PcaAxisX = 1;
         PcaAxisY = 2;
     }
@@ -42,6 +44,11 @@ public sealed partial class AnalysisPilotState
 
     private async Task AcquireMultivariateAsync(bool allowSelection, CancellationToken token, long version)
     {
+        if (IsClustering)
+        {
+            await AcquireClusteringAsync(allowSelection, token, version);
+            return;
+        }
         var acquisitionPreferenceRevision = preferenceSession?.InputRevision ?? 0;
         var roles = IsHotelling ? new[] { FirstPairedReference, SecondPairedReference } : [InputReference];
         var captures = new RangeCaptureReply?[roles.Length];
@@ -207,9 +214,144 @@ public sealed partial class AnalysisPilotState
         }
     }
 
+    public bool IsClustering => draft is ClusteringOptionDraft;
+    public bool ClusterLabels => draft is ClusteringOptionDraft { Labels: true };
+    public bool ClusterCenters => draft is ClusteringOptionDraft { UsesCenters: true };
+
+    private async Task AcquireClusteringAsync(bool allowSelection, CancellationToken token, long version)
+    {
+        if (workbook is not WorkbookAdapter adapter || host is not IWorksheetPrefixSourceHost prefixHost)
+        { Code = "office.unsupported-api"; return; }
+
+        var acquisitionPreferenceRevision = preferenceSession?.InputRevision ?? 0;
+        var options = (ClusteringAnalysisOptions)draft.SnapshotForInput(Orientation, Header);
+        var roles = new List<RangeReferenceState> { InputReference };
+        if (options.HasLabels) roles.Add(FirstPairedReference);
+        if (options.UsesCenters) roles.Add(SecondPairedReference);
+        var captures = new List<RangeCaptureReply>();
+        await host.InvalidateAsync();
+        if (!Accept(version, token)) return;
+        for (int i = 0; i < roles.Count; i++)
+        {
+            var role = roles[i];
+            var captured = role.Text.Length != 0
+                ? await role.ResolveAsync(token)
+                : i == 0 && allowSelection && host is IRangeCaptureHost rangeHost
+                    ? await rangeHost.CaptureSelectionAsync(false, token) : null;
+            if (!Accept(version, token)) return;
+            if (captured?.Reference is null || string.IsNullOrEmpty(captured.Handle))
+            {
+                Code = captured is not null ? Safe(captured.Code) :
+                    i == 0 ? "input.invalid-reference" : options.HasLabels && i == 1 ? "clustering.labels-shape" : "clustering.centers-shape";
+                return;
+            }
+            captures.Add(captured);
+        }
+
+        var sourceShape = captures[0].Reference!;
+        var labels = options.HasLabels ? captures[1].Reference : null;
+        var centers = options.UsesCenters ? captures[^1].Reference : null;
+        var headerRows = Header == SpreadsheetHeaderMode.Required ? 1 : 0;
+        var observationRows = sourceShape.RowCount - headerRows;
+        if (observationRows < 1) { Code = "clustering.sample"; return; }
+        if (labels is not null && (labels.RowCount != observationRows || labels.ColumnCount != 1 ||
+            labels.StartRow != sourceShape.StartRow + headerRows || labels.WorksheetId != sourceShape.WorksheetId))
+        { Code = "clustering.labels-shape"; return; }
+
+        var featureCount = options.Variables?.Length ?? sourceShape.ColumnCount;
+        if (options.Variables?.Any(index => index >= sourceShape.ColumnCount) == true)
+        { Code = "clustering.variables"; return; }
+        if (centers is not null && (centers.RowCount != options.Clusters || centers.ColumnCount != featureCount))
+        { Code = "clustering.centers-shape"; return; }
+
+        var allowance = WorksheetPolicy.Input;
+        var reservation = allowance.BeginAcquisition();
+        const string activeDocument = "active-document";
+        if (centers is not null)
+        {
+            var required = reservation.AdmitRectangle(activeDocument, centers.WorksheetId, centers.RowCount,
+                Enumerable.Range(centers.StartColumn, centers.ColumnCount).ToArray(),
+                Enumerable.Repeat(centers.StartRow, centers.ColumnCount).ToArray());
+            if (required.WasTruncated) { Code = "clustering.centers-budget"; return; }
+        }
+        // The header, when present, has no corresponding label. Charge it once
+        // before admitting complete feature+label rows with the shared interval ledger.
+        var featureColumns = Enumerable.Range(sourceShape.StartColumn, sourceShape.ColumnCount).ToArray();
+        if (headerRows != 0 && reservation.AdmitRectangle(activeDocument, sourceShape.WorksheetId, 1, featureColumns,
+            Enumerable.Repeat(sourceShape.StartRow, featureColumns.Length).ToArray()).WasTruncated)
+        { Code = "clustering.input-budget"; return; }
+        var keys = featureColumns.Select(column => Tuple.Create(activeDocument, sourceShape.WorksheetId, column)).ToList();
+        if (labels is not null) keys.Add(Tuple.Create(activeDocument, labels.WorksheetId, labels.StartColumn));
+        var admitted = reservation.AdmitColumnRoles(observationRows, keys,
+            Enumerable.Repeat(sourceShape.StartRow + headerRows, keys.Count).ToArray());
+        if (admitted.CompleteRows == 0) { Code = "clustering.input-budget"; return; }
+        if (admitted.WasTruncated)
+        {
+            InputTruncationNotice = strings?.Format("ClusterInputTruncated", admitted.CompleteRows, observationRows) ??
+                $"Input retained {admitted.CompleteRows} of {observationRows} complete observations. Raise Input and reacquire to include more.";
+        }
+        var counts = roles.Select((_, index) => index == 0 ? admitted.CompleteRows + headerRows :
+            options.HasLabels && index == 1 ? admitted.CompleteRows : centers!.RowCount).ToArray();
+        var snapshots = new List<SpreadsheetRangeData>();
+        long bytesLeft = WorkbookAdapter.SnapshotBytes;
+        for (int i = 0; i < captures.Count; i++)
+        {
+            var shape = captures[i].Reference!;
+            var prefix = new WorksheetCellPrefix(shape.RowCount, shape.ColumnCount, (long)counts[i] * shape.ColumnCount);
+            var reply = await adapter.ReadWorksheetPrefixAsync(shape, prefix, token);
+            if (!Accept(version, token)) return;
+            Code = Safe(reply.Code);
+            if (!reply.Succeeded) return;
+            var snapshot = reply.Value!;
+            bytesLeft -= snapshot.Rows.SelectMany(row => row).Sum(WorkbookAdapter.SnapshotCellCost);
+            if (bytesLeft < 0) { Code = "input.estimated-bytes"; return; }
+            snapshots.Add(snapshot);
+        }
+
+        var pin = await prefixHost.PinWorksheetPrefixesAsync(
+            snapshots.Select((part, i) => new PhysicalSource(part, captures[i].Handle!)).ToArray(), token);
+        if (!Accept(version, token)) return;
+        Code = Safe(pin?.Code);
+        if (pin?.Code != "workbook.ok" || string.IsNullOrEmpty(pin.SourceToken) || string.IsNullOrEmpty(pin.SessionIdentity)) return;
+        foreach (var snapshot in snapshots)
+        {
+            snapshot.WorkbookId = pin.WorkbookIdentity ?? snapshot.WorkbookId;
+            snapshot.SelectionRevision = pin.SourceToken;
+            if (pin.WorkbookDisplayName is { } displayName) snapshot.WorkbookName = displayName;
+        }
+        SetStage(ExecutionStage.Validation);
+        await ReportAsync("diagnostic.stage.entered", "validation");
+        if (!Accept(version, token)) return;
+        var input = new SpreadsheetRangeSetData { Ranges = snapshots };
+        var validation = ClusteringApplicationService.Validate(input, options, token);
+        ShowMultivariateValidation(snapshots, validation);
+        if (!validation.IsValid)
+        {
+            await host.InvalidateAsync();
+            return;
+        }
+        allowance.CommitAcquisition(reservation);
+        requestedClusterRows = observationRows;
+        var primary = snapshots[0];
+        SetDefaultOutput(primary);
+        source = primary;
+        multivariateInput = input;
+        sourceToken = pin.SourceToken;
+        session = pin.SessionIdentity;
+        sourceRevision = draft.Revision;
+        sourcePreferenceRevision = acquisitionPreferenceRevision;
+        InputReference.RememberSelection(captures[0]);
+    }
+
     private async Task<OutputDocument?> RunMultivariateAsync(SpreadsheetAnalysisInput input, SpreadsheetAnalysisOptions options,
         CancellationToken token, long version)
     {
+        if (options is ClusteringAnalysisOptions clustering)
+        {
+            clustering.RequestedObservationRows = requestedClusterRows;
+            if (clustering.Seed == int.MinValue)
+                clustering.Seed = (preferenceSession?.Effective ?? preferences).DefaultRandomSeed;
+        }
         if (geeBackground is not GeeBackgroundExecution { UsesWorker: true } worker)
         {
             if (!OperatingSystem.IsBrowser()) return MultivariateWorkerContract.Run(descriptor.Id, input, options, token);

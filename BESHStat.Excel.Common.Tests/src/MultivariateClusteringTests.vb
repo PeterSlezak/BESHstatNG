@@ -230,8 +230,23 @@ Public NotInheritable Class MultivariateClusteringFixture
                              phase = "Report" : b.wrapResults()
                          End Sub)
         SameFailure(ea, eb)
-        If id < 147 AndAlso (o.Distance = HierarchicalDistanceMetric.Euclidean OrElse o.Distance = HierarchicalDistanceMetric.SquaredEuclidean OrElse
-            (o.Linkage <> HierarchicalLinkageMethod.Ward AndAlso o.Linkage <> HierarchicalLinkageMethod.Centroid AndAlso o.Linkage <> HierarchicalLinkageMethod.Median)) Then Assert.IsNull(eb)
+        Select Case id
+            Case 35 To 38, 42 To 45, 133 To 136, 140 To 143
+                Dim refusal = TryCast(eb, UndefinedClusteringProfileException)
+                Assert.IsNotNull(refusal, "CL1 refuses these exact undefined working profiles.")
+                Assert.AreEqual("Fit", phase)
+                Assert.AreEqual(o.Distance, refusal.Metric)
+                CollectionAssert.AreEqual(If(id >= 42 AndAlso id <= 45, New Integer() {1, 4}, New Integer() {1}),
+                                          refusal.InputOrdinals.ToArray())
+                Assert.IsNull(b.Result)
+            Case 163 To 167
+                Assert.IsInstanceOfType(eb, GetType(ArgumentException))
+                Assert.AreEqual("Settings", phase)
+                Assert.IsNull(b.Result)
+            Case Else
+                If id < 147 AndAlso (o.Distance = HierarchicalDistanceMetric.Euclidean OrElse o.Distance = HierarchicalDistanceMetric.SquaredEuclidean OrElse
+                    (o.Linkage <> HierarchicalLinkageMethod.Ward AndAlso o.Linkage <> HierarchicalLinkageMethod.Centroid AndAlso o.Linkage <> HierarchicalLinkageMethod.Median)) Then Assert.IsNull(eb)
+        End Select
         If eb IsNot Nothing Then
             Record("Hierarchical", id, input, x, o, Nothing, eb, "", fitAvailable:=b.Result IsNot Nothing, phase:=phase, fittedH:=b.Result) : Return Nothing
         End If
@@ -426,6 +441,32 @@ Public Class MultivariateClusteringTests
         Assert.IsTrue(projection.Merges(1).Height < projection.Merges(0).Height)
         MultivariateClusteringFixture.Record("HierarchicalInversionCandidate", linkage, input, x, options, projection, Nothing, MultivariateOutputFixture.Digest(model.Result.MergeHeights, cut.Membership(model.Result)))
     End Sub
+
+    <TestMethod>
+    Public Sub CorrectedCutWarningsAndObservedAreasKeepPrefixAndZeroBaseline()
+        Dim model As New HierarchicalClustering()
+        model.dataInputs(New Double(,) {{-1, 0}, {1, 0}, {0, 1.8}})
+        model.settingsInputs(HierarchicalLinkageMethod.Centroid, HierarchicalDistanceMetric.Euclidean)
+        model.reportInputs(HierarchicalMembershipDisplayMode.ByHeight, 2, 1.9)
+        model.Fit()
+        Assert.IsTrue(model.Result.HasMergeInversion())
+        CollectionAssert.AreEqual(New Integer() {1, 2, 3}, model.Result.GetMembershipByHeight(1.9))
+        Assert.AreEqual(2, model.wrapResults()(4).FootersCount)
+        For Each orientation As DendrogramOrientation In [Enum].GetValues(GetType(DendrogramOrientation))
+            Dim layout = model.Result.CreateDendrogramLayout(DendrogramHeightMode.MergeDistance, orientation,
+                HierarchicalMembershipDisplayMode.ByHeight, 2, 1.9, Threading.CancellationToken.None, True)
+            Assert.IsNull(layout.CutLineX)
+            Dim geometry As New DendrogramChartGeometry(layout)
+            Dim axis = geometry.HeightAxis()
+            Dim reflected = orientation = DendrogramOrientation.Left OrElse orientation = DendrogramOrientation.Bottom
+            Assert.AreEqual(0.0, If(reflected, axis.Maximum, axis.Minimum))
+            CollectionAssert.AreEqual(New Double() {0, 0, 0}, If(geometry.IsSideways, layout.LeafX, layout.LeafY))
+        Next
+        Dim steps = model.Result.CreateDendrogramLayout(DendrogramHeightMode.StepLevels, DendrogramOrientation.Top,
+            HierarchicalMembershipDisplayMode.ByHeight, 2, 1.9, Threading.CancellationToken.None, True)
+        Assert.AreEqual(0.5, steps.CutDisplayHeight.Value)
+    End Sub
+
     Public Shared Iterator Function Profiles() As IEnumerable(Of Object())
         For Each family In {"KMeans", "Hierarchical"}
             For id = 0 To If(family = "KMeans", 107, 172) : Yield {family, id} : Next

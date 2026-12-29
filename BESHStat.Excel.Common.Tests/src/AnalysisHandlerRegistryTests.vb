@@ -22,10 +22,10 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub Registry_CoversEveryImplementedDescriptorAndBothInputShapes()
         AnalysisHandlerRegistry.ValidateRegistrations(AnalysisCatalog.All, AnalysisHandlerRegistry.All)
-        Assert.AreEqual(124, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(126, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Select(Function(h) h.InputType).ToArray())
-        Assert.AreEqual(64, AnalysisCatalog.All.Count)
+        Assert.AreEqual(66, AnalysisCatalog.All.Count)
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
             AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.PairedTTest).Select(Function(h) h.InputType).ToArray())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
@@ -77,6 +77,7 @@ Public Class AnalysisHandlerRegistryTests
             Dim options As SpreadsheetAnalysisOptions = descriptor.CreateDefaultOptions()
             If descriptor.Id.StartsWith("multivariate.", StringComparison.Ordinal) Then
                 Dim matrix = MultivariateFixture(descriptor.Id)
+                If descriptor.Id = AnalysisIds.KMeans Then DirectCast(options, ClusteringAnalysisOptions).Seed = 17
                 Dim fromId = SharedAnalysisApplicationService.Run(descriptor.Id, matrix, options)
                 Dim fromKind = SharedAnalysisApplicationService.Run(New SpreadsheetAnalysisRequest(descriptor.LegacyKind.Value, matrix, options))
                 Assert.IsTrue(fromId.Tables.Count > 0)
@@ -267,9 +268,24 @@ Public Class AnalysisHandlerRegistryTests
                 admitted = AdmitCategoricalLogit(CategoricalLogitRange(), descriptor.CreateDefaultOptions())
             End If
             If descriptor.Id.StartsWith("multivariate.", StringComparison.Ordinal) Then admitted = MultivariateFixture(descriptor.Id)
-            Dim withNull As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, admitted)
-            Dim withDefaults As SpreadsheetAnalysisResult = SharedAnalysisApplicationService.Run(descriptor.Id, admitted, descriptor.CreateDefaultOptions())
-            CompareResults(withNull, withDefaults, descriptor.Id)
+            Dim defaults = descriptor.CreateDefaultOptions()
+            Dim withNull = SharedAnalysisApplicationService.Run(descriptor.Id, admitted)
+            Dim withDefaults = SharedAnalysisApplicationService.Run(descriptor.Id, admitted, defaults)
+            If descriptor.Id = AnalysisIds.KMeans Then
+                Dim options = DirectCast(defaults, ClusteringAnalysisOptions)
+                Assert.AreEqual(Integer.MinValue, options.Seed)
+                ' Blank seeds resolve independently. Verify each complete report against the same seed.
+                For Each fit In {withNull, withDefaults}
+                    Dim detail = DirectCast(fit.Detail, ClusteringAnalysisResult)
+                    options.Seed = detail.KMeans.RandomSeedUsed
+                    Assert.AreNotEqual(Integer.MinValue, options.Seed)
+                    Assert.AreEqual(options.Seed, detail.Projection.EffectiveSeed.Value)
+                    Dim replay = SharedAnalysisApplicationService.Run(descriptor.Id, admitted, options)
+                    CompareResults(fit, replay, descriptor.Id)
+                Next
+            Else
+                CompareResults(withNull, withDefaults, descriptor.Id)
+            End If
         Next
     End Sub
 
@@ -629,7 +645,7 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub DocumentationOnlyMethodsCannotDispatch()
         Assert.AreEqual(82, GeneratedMethodMetadata.All.Count)
-        Assert.AreEqual(64, AnalysisCatalog.All.Count)
+        Assert.AreEqual(66, AnalysisCatalog.All.Count)
         Dim docsOnly As AnalysisMethodMetadata = GeneratedMethodMetadata.All.First(Function(m) m.AnalysisId Is Nothing)
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         Assert.ThrowsException(Of NotSupportedException)(
@@ -673,6 +689,9 @@ Public Class AnalysisHandlerRegistryTests
         End If
         Dim first = MultivariateRange("A1:B6", {{1.0, 9.0}, {3.0, 8.0}, {5.0, 10.0}, {7.0, 12.0}, {9.0, 11.0}})
         If id = AnalysisIds.Pca Then Return first
+        If id = AnalysisIds.KMeans OrElse id = AnalysisIds.HierarchicalClustering Then
+            Return New SpreadsheetRangeSetData With {.Ranges = New List(Of SpreadsheetRangeData) From {first}}
+        End If
         Return New SpreadsheetRangeSetData With {.Ranges = New List(Of SpreadsheetRangeData) From {
             first, MultivariateRange("E1:F5", {{3.0, 9.0}, {3.0, 11.0}, {5.0, 9.0}, {5.0, 11.0}})}}
     End Function

@@ -133,6 +133,8 @@ evidence/
 !/BESHStatNG_Help_MkDocs/docs/assets/data/multivariate-controls/ca-owner-193-counts.csv
 !/BESHStatNG_Help_MkDocs/docs/assets/data/multivariate-controls/mca-shared-levels.csv
 !/BESHStatNG_Help_MkDocs/docs/assets/data/multivariate-controls/mca-asymmetric.csv
+!/BESHStatNG_Help_MkDocs/docs/assets/data/multivariate-controls/cluster_dataset_basic.csv
+!/BESHStatNG_Help_MkDocs/docs/assets/data/multivariate-controls/cluster_dataset_missing.csv
 !/BESHStatNG_Help_MkDocs/docs/assets/data/aalen-johansen-worked-data.csv
 !/BESHStatNG_Help_MkDocs/docs/assets/data/fine-gray-extension-*.csv
 !/BESHStatNG_Help_MkDocs/docs/assets/data/fine-gray-extension-reference.R

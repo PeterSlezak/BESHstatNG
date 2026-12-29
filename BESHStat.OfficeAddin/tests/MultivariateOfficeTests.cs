@@ -18,7 +18,7 @@ public sealed class MultivariateOfficeTests
         Assert.IsTrue(menu.TryGetGroup("Multivariate Analysis", out var group));
         var runnable = group!.Methods.Where(method => method.CanEdit).ToArray();
         CollectionAssert.AreEquivalent(new[] { AnalysisIds.Pca, AnalysisIds.Hotelling, AnalysisIds.CorrespondenceAnalysis,
-            AnalysisIds.MultipleCorrespondenceAnalysis }, runnable.Select(m => m.AnalysisId!).ToArray());
+            AnalysisIds.MultipleCorrespondenceAnalysis, AnalysisIds.KMeans, AnalysisIds.HierarchicalClustering }, runnable.Select(m => m.AnalysisId!).ToArray());
         using var state = new AnalysisNavigationState(navigation, registry, menu);
         var commands = new OfficeCommandRegistry(menu);
         Assert.IsTrue(commands.TryGet("method.CorrespondenceAnalysis", out var caCommand));

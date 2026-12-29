@@ -1,4 +1,4 @@
-﻿Imports BESHStatNG.Core
+Imports BESHStatNG.Core
 Imports BESHStatNG.Core.DataManagement
 Imports BESHStatNG.Core.Multivariate
 Imports BESHStatNG.Excel.Common
@@ -300,7 +300,13 @@ Public Class Ui11PCA
         options.CutHeight = ParseUiDouble(Me.tbHierarchicalCutHeight.Text, "Cut height")
         Dim cut As New MultivariateClusterCutRequest(options.Cut, options.Clusters, options.CutHeight)
         cut.Configure(fitHierarchical)
-        fitHierarchical.Fit()
+        Try
+            fitHierarchical.Fit()
+        Catch ex As Global.BESHStatNG.Core.Multivariate.UndefinedClusteringProfileException
+            Dim diagnostic = request.DescribeUndefinedProfiles(ex).Replace(vbLf, vbLf & "Affected worksheet rows (total followed by row numbers) " & vbLf)
+            System.Windows.Forms.MessageBox.Show(Me, diagnostic, "Hierarchical clustering", System.Windows.Forms.MessageBoxButtons.OK, System.Windows.Forms.MessageBoxIcon.Warning)
+            Return
+        End Try
 
         Dim workbookReport As New DeferredWorksheetWorkbook
         Dim wrData = workbookReport.Add("Data")

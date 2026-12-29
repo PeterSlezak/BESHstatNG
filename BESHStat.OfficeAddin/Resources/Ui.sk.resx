@@ -1649,4 +1649,103 @@
   <data name="multivariate.report-capacity" xml:space="preserve"><value>Výsledok prekračuje kapacitu na uchovanie správy. Zmenšite vstup alebo vyberte menej komponentov.</value></data>
   <data name="PcaSourceColumn" xml:space="preserve"><value>Zdrojový stĺpec</value></data>
   <data name="PcaResolvedComponentsUnavailable" xml:space="preserve"><value>Vybrané osi vyžadujú dva numericky rozlíšené komponenty. Číselné výsledky sú zachované.</value></data>
+  <data name="ClusterOptions" xml:space="preserve"><value>Možnosti zhlukovania</value></data>
+  <data name="ClusterKMeansTitle" xml:space="preserve"><value>Zhlukovanie k-means</value></data>
+  <data name="ClusterHierarchicalTitle" xml:space="preserve"><value>Hierarchické zhlukovanie</value></data>
+  <data name="ClusterFeatures" xml:space="preserve"><value>Pozície stĺpcov premenných v poradí</value></data>
+  <data name="ClusterAllColumns" xml:space="preserve"><value>Všetky vybrané stĺpce</value></data>
+  <data name="ClusterUseLabels" xml:space="preserve"><value>Použiť označenia pozorovaní</value></data>
+  <data name="ClusterScaling" xml:space="preserve"><value>Škálovanie</value></data>
+  <data name="ClusterMissing" xml:space="preserve"><value>Chýbajúce hodnoty</value></data>
+  <data name="ClusterLinkage" xml:space="preserve"><value>Metóda spájania</value></data>
+  <data name="ClusterDistance" xml:space="preserve"><value>Miera vzdialenosti</value></data>
+  <data name="ClusterPower" xml:space="preserve"><value>Minkowského exponent</value></data>
+  <data name="ClusterCut" xml:space="preserve"><value>Rozdelenie stromu</value></data>
+  <data name="ClusterCutHeight" xml:space="preserve"><value>Výška rezu</value></data>
+  <data name="ClusterCount" xml:space="preserve"><value>Počet zhlukov</value></data>
+  <data name="ClusterPlot" xml:space="preserve"><value>Vytvoriť dendrogram</value></data>
+  <data name="ClusterHeightMode" xml:space="preserve"><value>Mierka výšky</value></data>
+  <data name="ClusterOrientation" xml:space="preserve"><value>Orientácia</value></data>
+  <data name="ClusterLabelMode" xml:space="preserve"><value>Označenia listov</value></data>
+  <data name="ClusterInitialization" xml:space="preserve"><value>Inicializácia</value></data>
+  <data name="ClusterStarts" xml:space="preserve"><value>Počet štartov</value></data>
+  <data name="ClusterIterations" xml:space="preserve"><value>Najviac iterácií</value></data>
+  <data name="ClusterTolerance" xml:space="preserve"><value>Tolerancia konvergencie</value></data>
+  <data name="ClusterEmpty" xml:space="preserve"><value>Postup pri prázdnom zhluku</value></data>
+  <data name="ClusterReportedDistance" xml:space="preserve"><value>Vykazovaná vzdialenosť</value></data>
+  <data name="ClusterSeed" xml:space="preserve"><value>Počiatočná hodnota generátora</value></data>
+  <data name="ClusterSeedHint" xml:space="preserve"><value>Predvolená alebo vygenerovaná hodnota</value></data>
+  <data name="ClusterInvalidSeed" xml:space="preserve"><value>Zadajte celé číslo od −2147483647 do 2147483647 alebo nechajte pole prázdne.</value></data>
+  <data name="ClusterRange" xml:space="preserve"><value>Rozsah pozorovaní a premenných</value></data>
+  <data name="ClusterLabelRange" xml:space="preserve"><value>Označenia pozorovaní bez hlavičky</value></data>
+  <data name="ClusterCenterRange" xml:space="preserve"><value>Počiatočné centrá v pôvodnej mierke bez hlavičiek</value></data>
+  <data name="ClusterRangeHint" xml:space="preserve"><value>Každé pozorovanie patrí do jedného riadka. Poradie premenných zmeňte zadaním pozícií stĺpcov oddelených čiarkou. Stĺpec označení zarovnajte s údajovými riadkami.</value></data>
+  <data name="ClusterInputTruncated" xml:space="preserve"><value>Vstup obsahuje {0} z {1} úplných riadkov pozorovaní. Ak ich chcete zahrnúť viac, zvýšte limit vstupu a načítajte rozsahy znova.</value></data>
+  <data name="ClusterDrawingUnavailable" xml:space="preserve"><value>Graf na hárku nie je dostupný. Výsledky a dostupný náhľad zostávajú k dispozícii. Cieľ musí podporovať celý prepojený strom alebo povolený obrázok.</value></data>
+  <data name="ClusterNone" xml:space="preserve"><value>Žiadne</value></data>
+  <data name="clustering.options" xml:space="preserve"><value>Skontrolujte možnosti zhlukovania a zadajte platné hodnoty.</value></data>
+  <data name="clustering.linkage-distance" xml:space="preserve"><value>Wardova metóda, metóda centroidov a mediánová metóda vyžadujú euklidovskú alebo štvorcovú euklidovskú vzdialenosť.</value></data>
+  <data name="clustering.labels-shape" xml:space="preserve"><value>Vyberte jeden stĺpec označení na rovnakom hárku. Musí byť zarovnaný s pozorovaniami a bez hlavičky.</value></data>
+  <data name="clustering.centers-shape" xml:space="preserve"><value>Vyberte úplný obdĺžnik k × p s počiatočnými centrami bez hlavičiek, v poradí premenných.</value></data>
+  <data name="clustering.centers-budget" xml:space="preserve"><value>Úplný rozsah počiatočných centier presahuje limit vstupu. Zvýšte limit alebo zmenšite úlohu.</value></data>
+  <data name="clustering.input-budget" xml:space="preserve"><value>Limit vstupu nestačí na úplné pozorovanie. Zvýšte limit alebo vyberte menej stĺpcov.</value></data>
+  <data name="clustering.sample" xml:space="preserve"><value>Príliš málo aktívnych pozorovaní pre metódu alebo požadovaný počet zhlukov.</value></data>
+  <data name="clustering.variables" xml:space="preserve"><value>Zadajte odlišné pozície vybraných stĺpcov v poradí premenných.</value></data>
+  <data name="clustering.coordinates" xml:space="preserve"><value>Načítané bunky nezodpovedajú rozsahu hárka.</value></data>
+  <data name="clustering.ranges" xml:space="preserve"><value>Načítajte rozsah premenných a všetky zapnuté pomocné rozsahy.</value></data>
+  <data name="clustering.missing" xml:space="preserve"><value>Hodnota premennej chýba. Doplňte ju alebo zvoľte vyradenie celého riadka.</value></data>
+  <data name="clustering.feature-value" xml:space="preserve"><value>Premenné vyžadujú konečné číselné hodnoty. Text, logické hodnoty a chyby sú neplatné.</value></data>
+  <data name="clustering.center-value" xml:space="preserve"><value>Počiatočné centrá vyžadujú úplný obdĺžnik konečných číselných hodnôt.</value></data>
+  <data name="clustering.header-error" xml:space="preserve"><value>Hlavička premennej obsahuje chybu hárka.</value></data>
+  <data name="clustering.label-error" xml:space="preserve"><value>Označenie pozorovania obsahuje chybu hárka.</value></data>
+  <data name="clustering.minkowski" xml:space="preserve"><value>Zadajte konečný kladný Minkowského exponent.</value></data>
+  <data name="clustering.cut-height" xml:space="preserve"><value>Zadajte konečnú nezápornú výšku rezu.</value></data>
+  <data name="clustering.hierarchical-capacity" xml:space="preserve"><value>Aktívna vzorka presahuje kapacitu vzdialeností alebo spájania. Vyberte menej pozorovaní alebo premenných.</value></data>
+  <data name="clustering.kmeans-capacity" xml:space="preserve"><value>Požadovaná úloha presahuje výpočtovú kapacitu. Znížte počet štartov, iterácií, zhlukov alebo veľkosť vstupu.</value></data>
+  <data name="clustering.report-capacity" xml:space="preserve"><value>Zdroj alebo úplné výsledky prekračujú kapacitu. Vyberte menší rozsah.</value></data>
+  <data name="clustering.numeric" xml:space="preserve"><value>Vzdialenosť, centrum, mierku predspracovania alebo súčet štvorcov nemožno číselne vyjadriť. Upravte mierku vstupu alebo zmeňte vzdialenosť.</value></data>
+  <data name="clustering.cosine-profile" xml:space="preserve"><value>Kosínusová vzdialenosť vyžaduje po predspracovaní nenulový vektor pozorovania.</value></data>
+  <data name="clustering.correlation-profile" xml:space="preserve"><value>Korelačná vzdialenosť vyžaduje po predspracovaní nekonštantný profil pozorovania.</value></data>
+  <data name="clustering.correlation-features" xml:space="preserve"><value>Korelačná vzdialenosť vyžaduje aspoň dve vybraté premenné.</value></data>
+  <data name="ClusterLabelDensity" xml:space="preserve"><value>Pri hustom usporiadaní sú niektoré označenia skryté. Všetky názvy sú dostupné v tabuľke príslušnosti.</value></data>
+  <data name="ClusterAffectedRows" xml:space="preserve"><value>Dotknuté riadky hárka (celkový počet a čísla riadkov) {0}</value></data>
+  <data name="clustering.inversion" xml:space="preserve"><value>Výšky spájania v zaznamenanom poradí klesajú. Výškový rez končí pri prvom vyššom spojení a vynechá aj neskoršie nižšie spojenia. Použite tabuľku príslušnosti.</value></data>
+  <data name="clustering.tied-cut" xml:space="preserve"><value>Rez podľa počtu oddeľuje spájania rovnakej výšky. Použite tabuľku príslušnosti alebo úrovne krokov.</value></data>
+  <data name="ClusterChoiceZScores" xml:space="preserve"><value>Z-skóre</value></data>
+  <data name="ClusterChoiceRangeZeroToOne" xml:space="preserve"><value>Rozsah 0–1</value></data>
+  <data name="ClusterChoiceErrorOnMissing" xml:space="preserve"><value>Chyba pri chýbajúcej hodnote</value></data>
+  <data name="ClusterChoiceListwiseDeletion" xml:space="preserve"><value>Vyradiť celý riadok</value></data>
+  <data name="ClusterChoiceWard" xml:space="preserve"><value>Wardova metóda</value></data>
+  <data name="ClusterChoiceComplete" xml:space="preserve"><value>Úplné spojenie</value></data>
+  <data name="ClusterChoiceAverage" xml:space="preserve"><value>Priemerné spojenie</value></data>
+  <data name="ClusterChoiceWeightedAverage" xml:space="preserve"><value>Vážený priemer</value></data>
+  <data name="ClusterChoiceSingleLinkage" xml:space="preserve"><value>Jednoduché spojenie</value></data>
+  <data name="ClusterChoiceCentroid" xml:space="preserve"><value>Centroidy</value></data>
+  <data name="ClusterChoiceMedian" xml:space="preserve"><value>Medián</value></data>
+  <data name="ClusterChoiceEuclidean" xml:space="preserve"><value>Euklidovská</value></data>
+  <data name="ClusterChoiceSquaredEuclidean" xml:space="preserve"><value>Štvorcová euklidovská</value></data>
+  <data name="ClusterChoiceManhattan" xml:space="preserve"><value>Manhattanská</value></data>
+  <data name="ClusterChoiceChebyshev" xml:space="preserve"><value>Čebyševova</value></data>
+  <data name="ClusterChoiceMinkowski" xml:space="preserve"><value>Minkowského</value></data>
+  <data name="ClusterChoiceCosine" xml:space="preserve"><value>Kosínusová</value></data>
+  <data name="ClusterChoiceCorrelation" xml:space="preserve"><value>Korelačná</value></data>
+  <data name="ClusterChoiceByClusterCount" xml:space="preserve"><value>Počet zhlukov</value></data>
+  <data name="ClusterChoiceByHeight" xml:space="preserve"><value>Výška rezu</value></data>
+  <data name="ClusterChoiceMergeDistance" xml:space="preserve"><value>Vzdialenosť spájania</value></data>
+  <data name="ClusterChoiceStepLevels" xml:space="preserve"><value>Úrovne krokov</value></data>
+  <data name="ClusterChoiceTop" xml:space="preserve"><value>Hore</value></data>
+  <data name="ClusterChoiceBottom" xml:space="preserve"><value>Dole</value></data>
+  <data name="ClusterChoiceLeft" xml:space="preserve"><value>Vľavo</value></data>
+  <data name="ClusterChoiceRight" xml:space="preserve"><value>Vpravo</value></data>
+  <data name="ClusterChoiceDataLabels" xml:space="preserve"><value>Označenia údajov</value></data>
+  <data name="ClusterChoiceAxisTitle" xml:space="preserve"><value>Názov osi</value></data>
+  <data name="ClusterChoiceForgy" xml:space="preserve"><value>Forgyho metóda</value></data>
+  <data name="ClusterChoiceRandomPartition" xml:space="preserve"><value>Náhodné rozdelenie</value></data>
+  <data name="ClusterChoiceKMeansPlusPlus" xml:space="preserve"><value>K-means++</value></data>
+  <data name="ClusterChoiceUserSpecifiedCenters" xml:space="preserve"><value>Zadané centrá</value></data>
+  <data name="ClusterChoiceKeepPreviousCenter" xml:space="preserve"><value>Ponechať predchádzajúce centrum</value></data>
+  <data name="ClusterChoiceRandomObservation" xml:space="preserve"><value>Náhodné pozorovanie</value></data>
+  <data name="ClusterChoiceFarthestObservation" xml:space="preserve"><value>Najvzdialenejšie pozorovanie</value></data>
+  <data name="clustering.empty-clusters" xml:space="preserve"><value>Najmenej jeden zhluk je prázdny. Skontrolujte veľkosti zhlukov a postup obnovy.</value></data>
+  <data name="clustering.label-feature" xml:space="preserve"><value>Vynechajte stĺpec označení z vybraných pozícií premenných.</value></data>
 </root>

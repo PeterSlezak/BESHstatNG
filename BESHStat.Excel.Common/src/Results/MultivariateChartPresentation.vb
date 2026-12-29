@@ -323,8 +323,17 @@ Imports BESHStatNG.Core.Multivariate
             If LabelMode <> DendrogramLabelMode.DataLabels OrElse x Is Nothing OrElse labels Is Nothing OrElse labels.Length = 0 Then Return Nothing
             Return New MultivariatePointSeries("LeafLabels", x, Geometry.LeafY, labels, Geometry.LeafOriginalRowOrder, MultivariatePlotDataRole.CoreDendrogram, MultivariateOrdinalKind.InputOrdinalOneBased)
         End Function
+        Public Shared Function HeightTitle(mode As DendrogramHeightMode, linkage As HierarchicalLinkageMethod,
+                                           metric As HierarchicalDistanceMetric) As String
+            If mode = DendrogramHeightMode.StepLevels Then Return "Merge step"
+            If linkage = HierarchicalLinkageMethod.Ward Then Return "Increase in within-cluster SSE"
+            If metric = HierarchicalDistanceMetric.SquaredEuclidean Then Return "Squared Euclidean distance"
+            If metric = HierarchicalDistanceMetric.Minkowski Then Return "Minkowski dissimilarity"
+            Return "Merge distance"
+        End Function
+
         Public Function DistanceTitle(title As String) As String
             If Not String.IsNullOrWhiteSpace(title) Then Return title
-            Return If(Geometry.HeightMode = DendrogramHeightMode.StepLevels, "Distance not in proportion", "Distance")
+            Return If(Geometry.HeightMode = DendrogramHeightMode.StepLevels, "Merge step", "Distance")
         End Function
     End Class

@@ -120,6 +120,11 @@ public sealed class OfficeStrings : IDisposable
 
     public string InputIssueMessage(string code, string fallback)
     {
+        if (code is "clustering.cosine-profile" or "clustering.correlation-profile" or "clustering.correlation-features")
+        {
+            var location = fallback.IndexOf('\n');
+            return location < 0 ? this[code] : this[code] + " " + Format("ClusterAffectedRows", fallback[(location + 1)..]);
+        }
         const string excelErrorPrefix = "The source contains a spreadsheet error (";
         if (code.StartsWith("survival.", StringComparison.Ordinal) &&
             fallback.StartsWith(excelErrorPrefix, StringComparison.Ordinal) && fallback.EndsWith(").", StringComparison.Ordinal))
@@ -127,7 +132,7 @@ public sealed class OfficeStrings : IDisposable
         if (code.StartsWith("distribution.", StringComparison.Ordinal) || code.StartsWith("multivariate.", StringComparison.Ordinal) ||
             code.StartsWith("pca.", StringComparison.Ordinal) || code.StartsWith("hotelling.", StringComparison.Ordinal) ||
             code.StartsWith("ca.", StringComparison.Ordinal) || code.StartsWith("mca.", StringComparison.Ordinal) ||
-            code.StartsWith("correspondence.", StringComparison.Ordinal))
+            code.StartsWith("correspondence.", StringComparison.Ordinal) || code.StartsWith("clustering.", StringComparison.Ordinal))
         {
             var message = this[code];
             return message == code ? fallback : message;
@@ -183,6 +188,8 @@ public sealed class OfficeStrings : IDisposable
         AnalysisIds.NormalPlot => this["DistributionNormalMenu"],
         AnalysisIds.Pca => this["PcaTitle"],
         AnalysisIds.Hotelling => this["HotellingTitle"],
+        AnalysisIds.KMeans => this["ClusterKMeansTitle"],
+        AnalysisIds.HierarchicalClustering => this["ClusterHierarchicalTitle"],
         AnalysisIds.CorrespondenceAnalysis => this["CaTitle"],
         AnalysisIds.MultipleCorrespondenceAnalysis => this["McaTitle"],
         AnalysisIds.AalenJohansen => this["CompetingRiskAjTitle"],
@@ -228,6 +235,7 @@ public sealed class OfficeStrings : IDisposable
         "output.mutation-uncertain" => "Uncertain",
         "input.validation-failed" => "ValidationFailed",
         "multivariate.hotelling.shape" or "multivariate.hotelling.alignment" or "multivariate.ca.input-truncated" => code,
+        _ when code.StartsWith("clustering.", StringComparison.Ordinal) => code,
         "input.paired-alignment" => "PairedAlignment",
         "input.paired-shape" => "PairedShape",
         "input.blocked-headers" => "BlockedHeaders",

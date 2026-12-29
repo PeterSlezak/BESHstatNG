@@ -60,8 +60,22 @@ internal static class PortableChartSvg
             : AxisProjection.Create(chart.XAxis, points.Select(OriginalX), horizontal ? Bottom : Left, horizontal ? Top : Right);
         if (x is null || y is null) return null;
         var correspondenceMap = PortableWorksheetCharts.IsCorrespondenceMap(chart.ReferenceKey);
+        var dendrogram = PortableWorksheetCharts.IsDendrogram(chart.ReferenceKey);
+        var treeBottom = chart.ReferenceKey == "hierarchical-dendrogram-bottom";
+        var treeLeft = chart.ReferenceKey == "hierarchical-dendrogram-left";
+        var treeSideways = treeLeft || chart.ReferenceKey == "hierarchical-dendrogram-right";
         var contribution = category && PortableWorksheetCharts.IsCorrespondencePlot(chart.ReferenceKey);
         var plot = new ChartLabelBounds(Left, Top, Right - Left, Bottom - Top);
+        var treeHeightOnlyZero = dendrogram && points.All(point => (treeSideways ? point.X : point.Y) == 0);
+        if (dendrogram)
+        {
+            // Reserve screen space outside the scientific coordinate region.
+            var plotTop = treeBottom ? 66 : Top;
+            var plotRight = treeLeft ? 650 : Right;
+            plot = new ChartLabelBounds(Left, plotTop, plotRight - Left, Bottom - plotTop);
+            x = x.WithDrawingRange(plot.X, plot.Right);
+            y = y.WithDrawingRange(plot.Bottom, plot.Y);
+        }
         if (correspondenceMap && !horizontal && !x.Log && !y.Log)
         {
             plot = CorrespondenceMapLayout.EqualUnits(plot, x.Max - x.Min, y.Max - y.Min);
@@ -76,6 +90,11 @@ internal static class PortableChartSvg
             y is { Min: < 0, Max: > 0, Log: false };
         var yTicks = hasTukeyStrip ? (y! with { Min = 0 }).Ticks(chart.YAxis.MajorUnit)
             : y.Ticks(chart.YAxis.MajorUnit);
+        if (dendrogram)
+        {
+            xTicks = treeSideways ? TreeTicks(x, chart.XAxis.MajorUnit, treeHeightOnlyZero) : [];
+            yTicks = treeSideways ? [] : TreeTicks(y, chart.YAxis.MajorUnit, treeHeightOnlyZero);
+        }
         if (xTicks is null || yTicks is null) return null;
 
         var title = PortableWorksheetCharts.Caption(chart);
@@ -202,21 +221,49 @@ internal static class PortableChartSvg
                 var py = y.Map(tick);
                 if (appearance?.HorizontalGridlines != false) Segment(plot.X - 4, py, plot.Right, py, Grid, 1);
                 else Segment(plot.X - 4, py, plot.X, py, Ink, 1);
-                Label(plot.X - 8, py + 4, TickText(mirrored ? Math.Abs(tick) : tick, yTicks, slovak), "end", available: Left - 39);
+                if (!dendrogram || !treeSideways)
+                {
+                    if (dendrogram) Add($"<g data-role=\"dendrogram-height-tick\" data-id=\"{Math.Abs(tick):R}\" data-source=\"{tick:R}\">");
+                    Label(plot.X - 8, py + 4, TickText(mirrored || treeBottom ? Math.Abs(tick) : tick, yTicks, slovak), "end", available: Left - 39);
+                    if (dendrogram) Append("</g>");
+                }
             }
             foreach (var tick in xTicks)
             {
                 var px = x.Map(tick);
                 if (appearance?.VerticalGridlines == true) Segment(px, plot.Y, px, plot.Bottom, Grid, 1);
                 Segment(px, plot.Bottom, px, plot.Bottom + 5, Ink, 1);
-                Label(px, plot.Bottom + 22, category || grouped ? chart.XAxis.Categories[(int)tick - (grouped ? 1 : 0)].Text : TickText(tick, xTicks, slovak),
-                    available: (int)plot.Width / Math.Max(1, xTicks.Length - (category ? 0 : 1)) - 6);
+                if (!dendrogram || treeSideways)
+                {
+                    if (dendrogram) Add($"<g data-role=\"dendrogram-height-tick\" data-id=\"{Math.Abs(tick):R}\" data-source=\"{tick:R}\">");
+                    Label(px, plot.Bottom + 22, category || grouped ? chart.XAxis.Categories[(int)tick - (grouped ? 1 : 0)].Text : TickText(treeLeft ? Math.Abs(tick) : tick, xTicks, slovak),
+                        available: (int)plot.Width / Math.Max(1, xTicks.Length - (category ? 0 : 1)) - 6);
+                    if (dendrogram) Append("</g>");
+                }
             }
         }
-        Segment(plot.X, plot.Y, plot.X, plot.Bottom, Ink, 1);
-        Segment(plot.X, plot.Bottom, plot.Right, plot.Bottom, Ink, 1);
-        Label(plot.X + plot.Width / 2, plot.Bottom + 48, PortableWorksheetCharts.AxisTitle(horizontal ? chart.YAxis : chart.XAxis), available: Right - Left);
-        Label(plot.X - (Left - 21), plot.Y + plot.Height / 2, PortableWorksheetCharts.AxisTitle(horizontal ? chart.XAxis : chart.YAxis), rotate: true, available: Bottom - Top);
+        if (dendrogram)
+        {
+            var heightAxis = treeSideways ? x : y;
+            var baseline = heightAxis.Map(0);
+            Add($"<g data-id=\"observation-baseline\">");
+            if (treeSideways) Segment(baseline, plot.Y, baseline, plot.Bottom, Ink, 1);
+            else Segment(plot.X, baseline, plot.Right, baseline, Ink, 1);
+            Append("</g>");
+            if (treeSideways) Segment(plot.X, plot.Bottom, plot.Right, plot.Bottom, Ink, 1);
+            else Segment(plot.X, plot.Y, plot.X, plot.Bottom, Ink, 1);
+            Label(plot.X + plot.Width / 2, treeBottom ? plot.Y - 17 : plot.Bottom + 48,
+                PortableWorksheetCharts.AxisTitle(chart.XAxis), available: (int)plot.Width);
+            Label(treeLeft ? plot.Right + 95 : 21, plot.Y + plot.Height / 2,
+                PortableWorksheetCharts.AxisTitle(chart.YAxis), rotate: true, available: (int)plot.Height);
+        }
+        else
+        {
+            Segment(plot.X, plot.Y, plot.X, plot.Bottom, Ink, 1);
+            Segment(plot.X, plot.Bottom, plot.Right, plot.Bottom, Ink, 1);
+            Label(plot.X + plot.Width / 2, plot.Bottom + 48, PortableWorksheetCharts.AxisTitle(horizontal ? chart.YAxis : chart.XAxis), available: Right - Left);
+            Label(plot.X - (Left - 21), plot.Y + plot.Height / 2, PortableWorksheetCharts.AxisTitle(horizontal ? chart.XAxis : chart.YAxis), rotate: true, available: Bottom - Top);
+        }
         var colors = PortableWorksheetCharts.ColorKeys(chart);
         var marksStart = svg.Length;
         Add($"<g clip-path=\"url(#{clip})\">");
@@ -309,6 +356,7 @@ internal static class PortableChartSvg
                     if (series.Marker != ChartMarker.NoMarker)
                     {
                         Protect(center, center, series.Marker == ChartMarker.Point ? 3 : 5);
+                        if (dendrogram && series.Id == "leaves") continue;
                         Marker(center.X, center.Y, series.Marker, color, point.Label);
                         if (showCorrespondenceLabels && point.Label is { Length: > 0 } caption)
                         {
@@ -328,6 +376,29 @@ internal static class PortableChartSvg
             else Segment(Left, y.Map(0), Right, y.Map(0), Ink, 1);
         }
         Append("</g>");
+        if (dendrogram && chart.Series.FirstOrDefault(series => series.Id == "leaves") is { } leaves)
+        {
+            const int font = 12;
+            var spacing = (treeSideways ? plot.Height : plot.Width) / Math.Max(1, leaves.Points.Count);
+            var stride = Math.Max(1, (int)Math.Ceiling((treeSideways ? 15 : 19) / spacing));
+            if (stride > 1) labelNotice = "ClusterLabelDensity";
+            var available = (int)(treeSideways ? (treeLeft ? Width - plot.Right - 21 : plot.X - 26) : spacing * stride - 7);
+            Add($"<g data-id=\"observation-labels\">");
+            for (int i = 0; i < leaves.Points.Count; i++)
+            {
+                token.ThrowIfCancellationRequested();
+                var point = leaves.Points[i];
+                if (point.Label is not { Length: > 0 } full || point.X is not { } xValue || point.Y is not { } yValue) continue;
+                var center = Project(xValue, yValue);
+                Add($"<g data-role=\"dendrogram-leaf-label\" data-id=\"{i + 1}\" role=\"img\" aria-label=\"{Escape(full)}\"><title>{Escape(full)}</title>");
+                if (i % stride == 0)
+                    Label(center.X + (treeSideways ? treeLeft ? 12 : -12 : 0),
+                        center.Y + (treeSideways ? 4 : treeBottom ? -13 : 25), TreeLabel(full, available, font),
+                        !treeSideways ? "middle" : treeLeft ? "start" : "end", font, available: available);
+                Append("</g>");
+            }
+            Append("</g>");
+        }
 
         void DrawText(PortableChartLabelText.Block text, double px, double baseline, int font)
         {
@@ -482,6 +553,22 @@ internal static class PortableChartSvg
             items.Add(new(series[item.Key], request, block, "legend-label"));
             return itemHeight;
         }
+    }
+
+    private static double[] TreeTicks(AxisProjection axis, double? majorUnit, bool zeroOnly)
+    {
+        if (zeroOnly || majorUnit is not { } unit) return [0];
+        var extent = Math.Max(Math.Abs(axis.Min), Math.Abs(axis.Max));
+        var count = Math.Clamp((int)Math.Floor(extent / unit + 1e-10), 0, 48);
+        var direction = axis.Min < 0 ? -1 : 1;
+        return Enumerable.Range(0, count + 1).Select(i => i == 0 ? 0d : direction * Math.Min(extent, i * unit)).ToArray();
+    }
+
+    private static string TreeLabel(string text, int available, int font)
+    {
+        var elements = StringInfo.ParseCombiningCharacters(text);
+        var count = Math.Max(1, (int)(available / (font * .64)));
+        return elements.Length <= count ? text : text[..elements[count - 1]] + "…";
     }
 
     private static string TickText(double value, double[] ticks, bool slovak)

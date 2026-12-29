@@ -20,12 +20,12 @@ Public Class AnalysisCatalogTests
         Assert.AreEqual("descriptive.statistics", AnalysisIds.DescriptiveStatistics)
         Assert.AreEqual("parametric.paired-t-test", AnalysisIds.PairedTTest)
         CollectionAssert.AreEqual(New String() {AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis}, AnalysisCatalog.All.Take(2).Select(Function(d) d.Id).ToArray())
-        Assert.AreEqual(64, AnalysisCatalog.All.Count)
-        Assert.AreEqual(64, AnalysisCatalog.All.Select(Function(d) d.Id).Distinct(StringComparer.Ordinal).Count())
-        Assert.AreEqual(64, AnalysisCatalog.All.Select(Function(d) d.LegacyKind.Value).Distinct().Count())
+        Assert.AreEqual(66, AnalysisCatalog.All.Count)
+        Assert.AreEqual(66, AnalysisCatalog.All.Select(Function(d) d.Id).Distinct(StringComparer.Ordinal).Count())
+        Assert.AreEqual(66, AnalysisCatalog.All.Select(Function(d) d.LegacyKind.Value).Distinct().Count())
         AnalysisCatalog.ValidateDescriptors(AnalysisCatalog.All)
         CollectionAssert.AreEqual(
-            New String() {AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers, AnalysisIds.HomogeneityOfVariance, AnalysisIds.Symmetry, AnalysisIds.PairedTTest, AnalysisIds.SpearmanRankCorrelation, AnalysisIds.KendallRankCorrelation, AnalysisIds.TheilSenSimpleRegression, AnalysisIds.WilcoxonSignedRank, AnalysisIds.RepeatedMeasuresAnova, AnalysisIds.CochranQ, AnalysisIds.SkillingsMack, AnalysisIds.LinearModel, AnalysisIds.Gee, AnalysisIds.MultinomialLogit, AnalysisIds.OrdinalLogit, AnalysisIds.PoissonLog, AnalysisIds.GaussianIdentity, AnalysisIds.NegativeBinomial2, AnalysisIds.BinomialGlm, AnalysisIds.GammaGlm, AnalysisIds.ZeroInflatedPoisson, AnalysisIds.KaplanMeier, AnalysisIds.SurvivalLogRank, AnalysisIds.CoxPh, AnalysisIds.Mmrm, AnalysisIds.Lmm, AnalysisIds.Friedman, AnalysisIds.TwoByTwoTable, AnalysisIds.Proportions, AnalysisIds.RxCTable, AnalysisIds.MantelHaenszel, AnalysisIds.PassingBablok, AnalysisIds.Deming, AnalysisIds.BlandAltman, AnalysisIds.Kappa, AnalysisIds.LinConcordance, AnalysisIds.Icc, AnalysisIds.SampleSizePairedTTest, AnalysisIds.SampleSizeUnpairedTTest, AnalysisIds.SampleSizeSingleProportion, AnalysisIds.SampleSizeIndependentProportions, AnalysisIds.SampleSizeLogRank, AnalysisIds.SampleSizeCox, AnalysisIds.SampleSizeIcc, AnalysisIds.SampleSizeBlandAltman, AnalysisIds.Histogram, AnalysisIds.CategoricalHistogram, AnalysisIds.BoxAndWhiskers, AnalysisIds.ViolinPlot, AnalysisIds.CumulativeDistributionPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot, AnalysisIds.Pca, AnalysisIds.Hotelling, AnalysisIds.CorrespondenceAnalysis, AnalysisIds.MultipleCorrespondenceAnalysis},
+            New String() {AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers, AnalysisIds.HomogeneityOfVariance, AnalysisIds.Symmetry, AnalysisIds.PairedTTest, AnalysisIds.SpearmanRankCorrelation, AnalysisIds.KendallRankCorrelation, AnalysisIds.TheilSenSimpleRegression, AnalysisIds.WilcoxonSignedRank, AnalysisIds.RepeatedMeasuresAnova, AnalysisIds.CochranQ, AnalysisIds.SkillingsMack, AnalysisIds.LinearModel, AnalysisIds.Gee, AnalysisIds.MultinomialLogit, AnalysisIds.OrdinalLogit, AnalysisIds.PoissonLog, AnalysisIds.GaussianIdentity, AnalysisIds.NegativeBinomial2, AnalysisIds.BinomialGlm, AnalysisIds.GammaGlm, AnalysisIds.ZeroInflatedPoisson, AnalysisIds.KaplanMeier, AnalysisIds.SurvivalLogRank, AnalysisIds.CoxPh, AnalysisIds.Mmrm, AnalysisIds.Lmm, AnalysisIds.Friedman, AnalysisIds.TwoByTwoTable, AnalysisIds.Proportions, AnalysisIds.RxCTable, AnalysisIds.MantelHaenszel, AnalysisIds.PassingBablok, AnalysisIds.Deming, AnalysisIds.BlandAltman, AnalysisIds.Kappa, AnalysisIds.LinConcordance, AnalysisIds.Icc, AnalysisIds.SampleSizePairedTTest, AnalysisIds.SampleSizeUnpairedTTest, AnalysisIds.SampleSizeSingleProportion, AnalysisIds.SampleSizeIndependentProportions, AnalysisIds.SampleSizeLogRank, AnalysisIds.SampleSizeCox, AnalysisIds.SampleSizeIcc, AnalysisIds.SampleSizeBlandAltman, AnalysisIds.Histogram, AnalysisIds.CategoricalHistogram, AnalysisIds.BoxAndWhiskers, AnalysisIds.ViolinPlot, AnalysisIds.CumulativeDistributionPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot, AnalysisIds.Pca, AnalysisIds.Hotelling, AnalysisIds.CorrespondenceAnalysis, AnalysisIds.MultipleCorrespondenceAnalysis, AnalysisIds.KMeans, AnalysisIds.HierarchicalClustering},
             AnalysisCatalog.All.Where(Function(d) d.Id <> AnalysisIds.AalenJohansen AndAlso d.Id <> AnalysisIds.FineGray).
                 Select(Function(d) d.Id).ToArray())
         CollectionAssert.AreEqual({AnalysisIds.AalenJohansen, AnalysisIds.FineGray},
@@ -111,6 +111,7 @@ Public Class AnalysisCatalogTests
 
         For Each d As IAnalysisDescriptor In AnalysisCatalog.All
             Dim multivariate = d.Id = AnalysisIds.Pca OrElse d.Id = AnalysisIds.Hotelling
+            Dim clustering = d.Id = AnalysisIds.KMeans OrElse d.Id = AnalysisIds.HierarchicalClustering
             Dim correspondence = d.Id = AnalysisIds.CorrespondenceAnalysis OrElse d.Id = AnalysisIds.MultipleCorrespondenceAnalysis
             Dim rank = d.Id = AnalysisIds.KendallRankCorrelation OrElse d.Id = AnalysisIds.TheilSenSimpleRegression
             Dim blocked = d.Id = AnalysisIds.RepeatedMeasuresAnova OrElse d.Id = AnalysisIds.Friedman OrElse
@@ -121,7 +122,7 @@ Public Class AnalysisCatalogTests
             Dim competingRisk = d.Id = AnalysisIds.AalenJohansen OrElse d.Id = AnalysisIds.FineGray
             Assert.AreEqual(1, d.ContractVersion)
             Assert.AreEqual(AnalysisAvailability.ImplementedInCommon, d.Availability)
-            Assert.AreEqual(If(rank OrElse blocked OrElse categorical OrElse survival OrElse competingRisk OrElse multivariate OrElse correspondence OrElse d.Id.StartsWith("graphics.", StringComparison.Ordinal) OrElse d.Id = AnalysisIds.CoxPh OrElse d.Id = AnalysisIds.Mmrm OrElse d.Id = AnalysisIds.Lmm OrElse d.Id = AnalysisIds.LinearModel OrElse d.Id = AnalysisIds.PoissonLog OrElse d.Id = AnalysisIds.GaussianIdentity OrElse d.Id = AnalysisIds.NegativeBinomial2 OrElse d.Id = AnalysisIds.BinomialGlm OrElse d.Id = AnalysisIds.GammaGlm OrElse d.Id = AnalysisIds.ZeroInflatedPoisson OrElse d.Id = AnalysisIds.Gee OrElse categoricalLogit OrElse d.Id.StartsWith("sample-size.", StringComparison.Ordinal) OrElse d.Id.StartsWith("agreement.", StringComparison.Ordinal) OrElse d.Id = AnalysisIds.NormalityTests OrElse d.Id = AnalysisIds.UnivariateOutliers OrElse d.Id = AnalysisIds.HomogeneityOfVariance OrElse d.Id = AnalysisIds.Symmetry OrElse d.Id = AnalysisIds.SpearmanRankCorrelation OrElse d.Id = AnalysisIds.WilcoxonSignedRank,
+            Assert.AreEqual(If(rank OrElse blocked OrElse categorical OrElse survival OrElse competingRisk OrElse multivariate OrElse correspondence OrElse clustering OrElse d.Id.StartsWith("graphics.", StringComparison.Ordinal) OrElse d.Id = AnalysisIds.CoxPh OrElse d.Id = AnalysisIds.Mmrm OrElse d.Id = AnalysisIds.Lmm OrElse d.Id = AnalysisIds.LinearModel OrElse d.Id = AnalysisIds.PoissonLog OrElse d.Id = AnalysisIds.GaussianIdentity OrElse d.Id = AnalysisIds.NegativeBinomial2 OrElse d.Id = AnalysisIds.BinomialGlm OrElse d.Id = AnalysisIds.GammaGlm OrElse d.Id = AnalysisIds.ZeroInflatedPoisson OrElse d.Id = AnalysisIds.Gee OrElse categoricalLogit OrElse d.Id.StartsWith("sample-size.", StringComparison.Ordinal) OrElse d.Id.StartsWith("agreement.", StringComparison.Ordinal) OrElse d.Id = AnalysisIds.NormalityTests OrElse d.Id = AnalysisIds.UnivariateOutliers OrElse d.Id = AnalysisIds.HomogeneityOfVariance OrElse d.Id = AnalysisIds.Symmetry OrElse d.Id = AnalysisIds.SpearmanRankCorrelation OrElse d.Id = AnalysisIds.WilcoxonSignedRank,
                                AnalysisExecutionCost.Moderate, AnalysisExecutionCost.Low), d.EstimatedCost)
             Assert.AreEqual(0, d.RequiredCapabilities.Count, "00.06 will add host-specific requirements")
             If multivariate Then
@@ -132,6 +133,14 @@ Public Class AnalysisCatalogTests
                 Assert.AreEqual(If(pca, GetType(PcaAnalysisOptions), GetType(HotellingAnalysisOptions)), d.OptionsType)
                 Dim expected = AnalysisOutputKinds.Tables Or AnalysisOutputKinds.TypedDetail
                 If pca Then expected = expected Or AnalysisOutputKinds.ChartDocument
+                Assert.AreEqual(expected, d.OutputKinds)
+            ElseIf clustering Then
+                CollectionAssert.AreEqual({GetType(SpreadsheetRangeSetData)}, d.InputTypes.ToArray())
+                Assert.AreEqual("multivariate.clustering.v1", d.InputSchemaId)
+                Assert.AreEqual(d.Id & ".options.v1", d.OptionsSchemaId)
+                Assert.AreEqual(GetType(ClusteringAnalysisOptions), d.OptionsType)
+                Dim expected = AnalysisOutputKinds.Tables Or AnalysisOutputKinds.TypedDetail
+                If d.Id = AnalysisIds.HierarchicalClustering Then expected = expected Or AnalysisOutputKinds.ChartDocument
                 Assert.AreEqual(expected, d.OutputKinds)
             ElseIf correspondence Then
                 CollectionAssert.AreEqual({GetType(SpreadsheetRangeData)}, d.InputTypes.ToArray())
@@ -258,7 +267,7 @@ Public Class AnalysisCatalogTests
                 Assert.IsTrue(d.InputTypes.Contains(GetType(SpreadsheetRangeData)))
                 Assert.IsTrue(d.InputTypes.Contains(GetType(GroupedNumericData)))
             End If
-            Assert.AreEqual(If(multivariate OrElse correspondence, 1, 2), d.InputTypes.Count)
+            Assert.AreEqual(If(multivariate OrElse correspondence OrElse clustering, 1, 2), d.InputTypes.Count)
             Assert.IsTrue(d.HelpUrl.StartsWith("https://", StringComparison.Ordinal))
             Assert.IsTrue(d.HelpUrl.EndsWith("/", StringComparison.Ordinal))
             Assert.IsFalse(String.IsNullOrWhiteSpace(d.Description))
