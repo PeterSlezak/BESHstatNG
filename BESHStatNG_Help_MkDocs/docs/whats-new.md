@@ -1,7 +1,33 @@
 # What's New
 
-## version 1.3.0.0 (2027-xx-xx)
+## version 1.3.5.0 (2027-xx-xx)
 
+- Covariance PCA now keeps constant variables when other variables vary and shows N/A for their undefined standardized values.
+- Covariance PCA skips plots that need more components than the data support and explains when a requested view is unavailable.
+- PCA score plots and biplots now plot each observation once and distinguish groups by letter case and worksheet cell type.
+- PCA score plots and biplots now adjust automatic axis limits when component ranges differ widely.
+- Three-dimensional PCA, factor loading and XYZ scatter plots now handle axis ticks more reliably when the axis ranges differ greatly or are very small.
+- Simple and multiple correspondence analysis now omit unsupported dimensions and show N/A for undefined contributions.
+- Contribution charts in correspondence analysis now suppress extra bar labels while keeping category names on the axis.
+- Correspondence maps now use the same physical scale on both axes at creation when Excel supports the layout.
+- Hierarchical clustering now identifies worksheet rows for which cosine or correlation distances are undefined.
+- Hierarchical clustering now calculates distances more reliably when values are very large or very small.
+- Dendrograms now start at zero and show whole-number ticks in merge-step views.
+- Hierarchical clustering now warns when merge heights decrease or a cluster-count cut splits tied heights.
+- Factor analysis now accounts for negative eigenvalues during principal axis and alpha extraction.
+- Factor analysis Varimax, Equamax and Promax now give more reliable rotated loadings in factor analysis.
+- Factor analysis now skips rotation when it retains only one factor and says so in the results.
+- Factor analysis now leaves unavailable sampling adequacy and sphericity results blank so they can be distinguished from genuine zeros.
+- Factor analysis now computes regression scores for estimable duplicate-variable fits instead of reporting misleading zeros.
+- Factor analysis now keeps the loadings and explains when requested regression scores cannot be estimated.
+- Factor analysis now checks whether the data support the requested factor count.
+- Factor analysis Selecting 100% cumulative variance in principal-components factor analysis now retains all supported factors.
+- Factor analysis now gives more reliable starting communalities when variables duplicate one another.
+- The discriminant analysis dialog now flags ambiguous class labels, invalid priors and impossible cross-validation settings before fitting.
+- *Discriminant analysis* - Leave-one-out classification now keeps probabilities and distances under the correct class headings.
+- Discriminant analysis now reports the generated seed so randomized validation can be repeated.
+- Linear discriminant analysis now gives more reliable class assignments and probabilities for large predictor values or widely separated class means.
+- Linear discriminant analysis now reports corrected canonical correlations, eigenvalues and Wilks’ lambda.
 
 ## version 1.3.0.0 (2026-12-25)
 - LMM/MMRM - convergence and SE precision improvements
