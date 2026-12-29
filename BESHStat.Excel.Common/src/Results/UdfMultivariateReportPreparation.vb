@@ -81,9 +81,9 @@ Imports BESHStatNG.Core
             out(r0 + 1, 0) = "Extraction method"
             out(r0 + 1, 1) = extractionLabel
             out(r0 + 2, 0) = "Rotation method"
-            out(r0 + 2, 1) = rotationLabel
+            out(r0 + 2, 1) = model.ReportRotationLabel(rotationLabel)
             out(r0 + 3, 0) = "Score method"
-            out(r0 + 3, 1) = scoreLabel
+            out(r0 + 3, 1) = model.ReportScoreLabel(scoreLabel)
             out(r0 + 4, 0) = "Rows analyzed"
             out(r0 + 4, 1) = model.AnalysisData.GetLength(0)
             out(r0 + 5, 0) = "Rows removed"
@@ -199,15 +199,15 @@ Imports BESHStatNG.Core
             End If
 
             out(r0 + 0, 0) = "Determinant of correlation matrix"
-            out(r0 + 0, 1) = model.DeterminantCorrelation
+            out(r0 + 0, 1) = FactorabilityDiagnostics.ReportValue(model.DeterminantCorrelation)
             out(r0 + 1, 0) = "Overall KMO"
-            out(r0 + 1, 1) = model.KmoOverall
+            out(r0 + 1, 1) = FactorabilityDiagnostics.ReportValue(model.KmoOverall)
             out(r0 + 2, 0) = "Bartlett Chi-square"
-            out(r0 + 2, 1) = model.BartlettChiSquare
+            out(r0 + 2, 1) = FactorabilityDiagnostics.ReportValue(model.BartlettChiSquare)
             out(r0 + 3, 0) = "Bartlett df"
             out(r0 + 3, 1) = model.BartlettDegreesOfFreedom
             out(r0 + 4, 0) = "Bartlett p-value"
-            out(r0 + 4, 1) = model.BartlettPValue
+            out(r0 + 4, 1) = FactorabilityDiagnostics.ReportValue(model.BartlettPValue)
             out(r0 + 5, 0) = "RMSR"
             out(r0 + 5, 1) = model.RMSR
             Return out

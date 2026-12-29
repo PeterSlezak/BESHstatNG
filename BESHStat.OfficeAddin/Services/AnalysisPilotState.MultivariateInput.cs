@@ -5,15 +5,18 @@ namespace BESHStat.OfficeAddin.Services;
 public sealed partial class AnalysisPilotState
 {
     private (string Workbook, string Sheet, int Row, int Column, int Rows, int Columns)? discriminantPriorSource;
+    private bool reducedInputIsReview;
+    private int factorRequestedRows, factorRequestedColumns;
     public bool IsMultivariateInputReview => descriptor.Availability == AnalysisAvailability.InputReviewInCommon;
-    public bool CanValidateMultivariateInput => IsMultivariateInputReview && CanStartOperation &&
+    public bool HasMultivariateInputReview => IsFactor || IsMultivariateInputReview;
+    public bool CanValidateMultivariateInput => HasMultivariateInputReview && CanStartOperation &&
         !RequiresInputConsent && Supported && HasInputDraft;
     public FactorInputValidation? FactorInputSummary { get; private set; }
     public DiscriminantInputReview? DiscriminantInputSummary { get; private set; }
     internal SpreadsheetRangeData? ReviewedMultivariateSource =>
         FactorInputSummary is not null || DiscriminantInputSummary is not null ? source : null;
 
-    private async Task AcquireMultivariateInputReviewAsync(bool allowSelection, CancellationToken token, long version)
+    private async Task AcquireFactorOrDiscriminantAsync(bool allowSelection, bool reviewOnly, CancellationToken token, long version)
     {
         var inputPreferenceRevision = preferenceSession?.InputRevision ?? 0;
         await host.InvalidateAsync();
@@ -30,14 +33,29 @@ public sealed partial class AnalysisPilotState
         }
         var shape = capture?.Reference;
         var acquired = shape is not null && workbook is WorkbookAdapter adapter
-            ? await ReadCompleteReviewRowsAsync(adapter, shape, token)
+            ? await ReadCompleteMultivariateRowsAsync(adapter, shape, token)
             : await ReadWorkbookInputAsync(shape, token, version);
         if (!Accept(version, token)) return;
         Code = Safe(acquired.Code);
-        if (shape is not null && acquired.InputExtract is { WasTruncated: true } prefix)
-            InputTruncationNotice = InputLimitMessage(shape, prefix);
+        if (shape is not null && acquired.InputExtract is { WasTruncated: true } shapedPrefix)
+            InputTruncationNotice = InputLimitMessage(shape, shapedPrefix);
         if (!acquired.Succeeded) return;
         var snapshot = acquired.Value!;
+        if (acquired.InputExtract is { WasTruncated: true } prefix)
+        {
+            // A factor fit can only receive complete physical rows, including on the fallback read.
+            if (IsFactor && (prefix.CompleteRows != snapshot.RowCount || snapshot.ColumnCount != prefix.RequestedColumns))
+            {
+                Code = "input.validation-failed";
+                return;
+            }
+            if (shape is null) InputTruncationNotice = InputLimitMessage(snapshot.ToReference(), prefix);
+        }
+        if (IsFactor)
+        {
+            factorRequestedRows = acquired.InputExtract?.RequestedRows ?? shape?.RowCount ?? snapshot.RowCount;
+            factorRequestedColumns = acquired.InputExtract?.RequestedColumns ?? shape?.ColumnCount ?? snapshot.ColumnCount;
+        }
         var pin = host is IWorksheetPrefixSourceHost prefixHost && capture?.Handle is { Length: > 0 } handle
             ? await prefixHost.PinWorksheetPrefixesAsync([new PhysicalSource(snapshot, handle)], token)
             : host is IRangeCaptureHost singleHost && capture?.Handle is { Length: > 0 } singleHandle
@@ -65,18 +83,20 @@ public sealed partial class AnalysisPilotState
         if (capture is not null) InputReference.RememberSelection(capture);
         else if (InputTruncationNotice is null) InputReference.FromSnapshot(snapshot);
 
-        if (InputTruncationNotice is not null)
+        if (reviewOnly && InputTruncationNotice is not null)
         {
             if (!await CheckPreparedSourceAsync(token, version)) return;
             pendingInputConsent = snapshot;
+            reducedInputIsReview = true;
             Code = "input.truncation-confirmation-required";
             SetStage(ExecutionStage.Confirmation);
             return;
         }
-        await ReviewMultivariateInputAsync(snapshot, token, version);
+        await ValidateFactorOrDiscriminantAsync(snapshot, reviewOnly, token, version);
+        if (!reviewOnly && Accept(version, token) && Preview?.Valid == true) SetDefaultOutput(snapshot);
     }
 
-    private async Task<WorkbookResult<SpreadsheetRangeData>> ReadCompleteReviewRowsAsync(
+    private async Task<WorkbookResult<SpreadsheetRangeData>> ReadCompleteMultivariateRowsAsync(
         WorkbookAdapter adapter, SpreadsheetRangeReference shape, CancellationToken token)
     {
         var allowance = WorksheetPolicy.Input;
@@ -92,7 +112,8 @@ public sealed partial class AnalysisPilotState
         return acquired with { InputExtract = complete };
     }
 
-    private async Task ReviewMultivariateInputAsync(SpreadsheetRangeData snapshot, CancellationToken token, long version)
+    private async Task ValidateFactorOrDiscriminantAsync(SpreadsheetRangeData snapshot, bool showSummary,
+        CancellationToken token, long version)
     {
         if (!Current || !await CheckPreparedSourceAsync(token, version)) return;
         SetStage(ExecutionStage.Validation);
@@ -114,8 +135,8 @@ public sealed partial class AnalysisPilotState
         var validation = factor?.Validation ?? discriminant!.Validation;
         ShowMultivariateValidation([snapshot], validation);
         if (!validation.IsValid) return;
-        FactorInputSummary = factor;
-        DiscriminantInputSummary = discriminant;
-        Code = "workbook.ok";
+        FactorInputSummary = showSummary ? factor : null;
+        DiscriminantInputSummary = showSummary ? discriminant : null;
+        if (!showSummary || document is null) Code = "workbook.ok";
     }
 }

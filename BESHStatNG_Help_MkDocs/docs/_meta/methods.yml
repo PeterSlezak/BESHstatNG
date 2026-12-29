@@ -274,7 +274,7 @@ methods:
   analysisId: multivariate.factor
   title: Factor Analysis
   slug: factor-analysis
-  short: 'Windows fits exploratory factor models and reports loadings, scores and diagnostics. The Office development pane reviews input data and matrix, extraction, retention and rotation settings.'
+  short: 'Fit exploratory factor models in Excel for Windows or the Office development pane. Compare signed principal-axis extraction, Orthomax or Promax rotations, loadings, scores and factorability diagnostics. The Office pane also offers a separate input review.'
   ribbonIds:
   - btm8_7FA
   onActions:

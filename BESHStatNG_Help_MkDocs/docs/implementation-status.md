@@ -76,7 +76,10 @@ zápisom zatvorte a znovu otvorte pracovnú tablu.
 - [Hotelling’s T²](methods/hotellings-t-squared-test.md) provides one-sample, paired and pooled independent mean-vector tests and simultaneous coordinate intervals. The independent analysis identifies supplementary covariance diagnostics when estimable.
 - [Correspondence analysis](methods/correspondence-analysis.md) maps the rows and columns of a count table. [Multiple correspondence analysis](methods/multiple-correspondence-analysis.md) fits a complete indicator design and maps categories by variable. Both run on Windows and in the Office development pane. Source names, chart eligibility and worksheet limits are described in the method guides.
 - [Hierarchical clustering](methods/hierarchical-clustering.md) provides the merge schedule, memberships and four dendrogram orientations. [K-means clustering](methods/k-means-clustering.md) provides assignments, centers and the effective seed. Office provides fitted reports for these methods and can publish eligible dendrograms. Use the leaf order and membership tables for full observation identities.
-- [Factor analysis](methods/factor-analysis.md) and [discriminant analysis](methods/discriminant-analysis.md) retain their fitted workflows in Windows. In the Office development pane, use **Validate inputs** to review selections and options.
+- [Factor analysis](methods/factor-analysis.md) fits exploratory models in Windows and in the Office development pane. Both use signed reduced spectra for principal-axis and alpha extraction, shared rotation criteria and qualified factorability diagnostics. Office offers distinct **Validate inputs** and **Run analysis** actions, fitted reports, and eligible scree and 2D loading charts. Windows also offers eligible 3D loading plots.
+- [Discriminant analysis](methods/discriminant-analysis.md) fits and classifies in Windows. In the Office development pane, use **Validate inputs** to review selections and options.
+
+V paneli Office môžete pri [faktorovej analýze](methods/factor-analysis.md#faktorova-analyza-office) samostatne overiť vstupy, vypočítať model a zapísať výsledky. [Diskriminačná analýza](methods/discriminant-analysis.md) v paneli Office overuje vstupy a nastavenia. Výpočet a klasifikáciu poskytuje Excel-DNA vo Windows.
 
 ## Statistical and chart interpretation
 

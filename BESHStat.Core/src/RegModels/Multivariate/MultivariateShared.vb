@@ -127,10 +127,11 @@ Namespace Multivariate
         ''' <param name="preferCholesky">If <c>True</c>, the routine tries Cholesky inversion before LU inversion.</param>
         ''' <returns>An inverse or pseudoinverse of <paramref name="mat"/>.</returns>
         Friend Function SafeInverse(mat(,) As Double,
-                                    Optional preferCholesky As Boolean = True) As Double(,)
+                                    Optional preferCholesky As Boolean = True,
+                                    Optional includeMatrixInError As Boolean = True) As Double(,)
             Try
                 If preferCholesky Then
-                    Return MatrixDecompositionCore.InvertMatrix(mat, method:="CHOL")
+                    Return MatrixDecompositionCore.InvertMatrix(mat, method:="CHOL", includeMatrixInError:=includeMatrixInError)
                 Else
                     Return MatrixDecompositionCore.InvertMatrix(mat, method:="LU")
                 End If

@@ -131,6 +131,10 @@ evidence/
 !/BESHStatNG_Help_MkDocs/docs/assets/data/multivariate-controls/multivariate-controls.csv
 !/BESHStatNG_Help_MkDocs/docs/assets/data/multivariate-controls/covariance-pca-constant.csv
 !/BESHStatNG_Help_MkDocs/docs/assets/data/multivariate-controls/pca-axis-and-groups.csv
+!/BESHStatNG_Help_MkDocs/docs/assets/data/multivariate-controls/factor-spectrum.csv
+!/BESHStatNG_Help_MkDocs/docs/assets/data/multivariate-controls/factor-singular-scores.csv
+!/BESHStatNG_Help_MkDocs/docs/assets/data/multivariate-controls/factor-rank-relation.csv
+!/BESHStatNG_Help_MkDocs/docs/assets/data/multivariate-controls/factor-signed-axis.csv
 !/BESHStatNG_Help_MkDocs/docs/assets/data/multivariate-controls/ca-owner-193-counts.csv
 !/BESHStatNG_Help_MkDocs/docs/assets/data/multivariate-controls/mca-shared-levels.csv
 !/BESHStatNG_Help_MkDocs/docs/assets/data/multivariate-controls/mca-asymmetric.csv

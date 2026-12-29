@@ -11,6 +11,116 @@ namespace BESHStat.OfficeAddin.Tests;
 public sealed class MultivariateChartPublicationTests
 {
     [TestMethod]
+    public void FactorChartsUsePatternAndInitialSpectrumWithCompleteBacking()
+    {
+        var source = FactorBlocks();
+        var result = FactorApplicationService.Run(source, FactorOptions());
+        var document = result.Output;
+        var (target, _, fullPrefix) = MixedChartPublicationTests.Output(document);
+        var tablePositions = checked((int)fullPrefix.Retained);
+        var shortPlan = Plan(document, tablePositions + 35, tablePositions);
+        CollectionAssert.AreEqual(new[] { FactorReport.ScreePlotId }, shortPlan.Plots.Select(p => p.ArtifactId).ToArray());
+        Assert.AreEqual("PortableChartBudget", shortPlan.Outcomes.Single(p => p.ArtifactId == FactorReport.LoadingPlotId).MessageKey);
+        var restored = Plan(document, tablePositions + 36, tablePositions);
+        CollectionAssert.AreEqual(new[] { FactorReport.ScreePlotId, FactorReport.LoadingPlotId },
+            restored.Plots.Select(p => p.ArtifactId).ToArray());
+        Assert.IsTrue(restored.Plots.All(p => p.Renderer == PortableWorksheetCharts.NativeId));
+        var scree = restored.Plots[0].Scatter!;
+        Assert.AreEqual(12, scree.HelperPositions);
+        CollectionAssert.AreEqual(new[] { 1d, 2, 3, 4 }, scree.Series.Single().X);
+        AssertNear([45d, 40, 10, 5], scree.Series.Single().Y);
+        var loadings = restored.Plots[1].Scatter!;
+        Assert.AreEqual(24, loadings.HelperPositions);
+        Assert.AreEqual("Factor 1 [45.0%]", loadings.XTitle);
+        Assert.AreEqual("Factor 2 [40.0%]", loadings.YTitle);
+        var series = loadings.Series.Single();
+        CollectionAssert.AreEqual(new[] { "Repeat", "Repeat", "C", "D" }, series.Provenance);
+        CollectionAssert.AreEqual(new[] { "column-1", "column-2", "column-3", "column-4" }, series.PointKeys);
+        var sign1 = Math.Sign(series.X[0]);
+        var sign2 = Math.Sign(series.Y[2]);
+        Assert.AreNotEqual(0, sign1);
+        Assert.AreNotEqual(0, sign2);
+        AssertNear([sign1 * Math.Sqrt(.9), sign1 * Math.Sqrt(.9), 0, 0], series.X);
+        AssertNear([0, 0, sign2 * Math.Sqrt(.8), sign2 * Math.Sqrt(.8)], series.Y);
+        Assert.AreEqual("FactorLoading3DInsufficient", restored.Outcomes.Single(p => p.ArtifactId == FactorReport.Loading3DPlotId).MessageKey);
+
+        var options = OfficePreferenceTests.Snapshot().ToData();
+        options.WorksheetOutputCells = "3";
+        var wire = OutputPlanPresentation.Prepare(document, target.ToTarget(), .05, PreferenceSnapshot.Normalize(options).Snapshot,
+            true, out var prefix);
+        var partial = PortableWorksheetCharts.Prepare(prefix, target, wire, "short-factor",
+            new("workbook.ok", "OfficeOnline", true, true, true), 0, true, null, ChartPlacement.Below, default);
+        Assert.AreEqual(0, partial.Plots.Count);
+        Assert.AreEqual("chart.dependency-omitted", partial.Outcomes.Single(p => p.ArtifactId == FactorReport.LoadingPlotId).Diagnostic);
+
+        var (_, fullWire, _) = MixedChartPublicationTests.Output(document);
+        var image = PortableWorksheetCharts.Prepare(fullPrefix, target, fullWire, "image-factor",
+            new("workbook.ok", "OfficeOnline", false, true, false), 36, true, null, ChartPlacement.Below, default);
+        var loadingArtifact = document.Artifacts.OfType<OutputPlotArtifact>().Single(p => p.Id == FactorReport.LoadingPlotId);
+        var loadingImage = image.Plots.Single(p => p.ArtifactId == FactorReport.LoadingPlotId);
+        Assert.AreEqual(PortableWorksheetCharts.ImageId, loadingImage.Renderer);
+        Assert.AreEqual(PortableWorksheetCharts.Preview(loadingArtifact, null)!.Svg, loadingImage.Svg);
+
+        var three = FactorOptions();
+        three.Model.RetentionValue = 3;
+        var eligible = FactorApplicationService.Run(source, three).Output.Artifacts.OfType<OutputPlotArtifact>()
+            .Single(p => p.Id == FactorReport.Loading3DPlotId);
+        Assert.AreEqual(ChartAvailability.UnsupportedProjection, ChartDocumentProjection.Capture("factor", [eligible]).Charts.Single().Availability);
+        Console.WriteLine($"Factor loaded artifact positions: {tablePositions}; scree helper 12; loading helper 24.");
+    }
+
+    [TestMethod]
+    public async Task FactorReportRepublishesAfterOutputIncreaseWithoutReadingOrFittingAgain()
+    {
+        var source = FactorBlocks();
+        var workbook = new AnalysisPilotTests.Workbook(source);
+        var host = new AnalysisPilotTests.Host { Reference = source.ToReference() };
+        var config = OfficePreferenceTests.Snapshot().ToData();
+        config.WorksheetOutputCells = "15";
+        using var preferences = new OfficePreferenceSession(new OfficePreferenceStore(new OfficePreferenceTests.Storage { Saved = config }));
+        await preferences.InitializeAsync();
+        using var draft = new FactorInputOptionDraft(FactorOptions());
+        await using var state = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.FactorAnalysis),
+            draft, workbook, host, preferenceSession: preferences);
+        await state.RunAsync();
+        Assert.AreEqual("analysis.completed", state.Code);
+        var retained = state.PreparedDocument!;
+        state.SetDestination(SpreadsheetOutputDestination.NewWorksheet, "A1", "First factor report");
+        await state.WriteResultsAsync();
+        Assert.AreEqual(1, workbook.Writes, state.Code);
+        Assert.IsNotNull(state.OutputTruncationNotice);
+        Assert.AreEqual(15, workbook.Plan!.Tables.Sum(t => t.RowCount * t.ColumnCount));
+        Assert.AreSame(retained, state.PreparedDocument);
+
+        config.WorksheetOutputCells = "100000";
+        Assert.IsTrue(await preferences.SaveAsync(PreferenceSnapshot.Normalize(config).Snapshot, sessionOnly: true));
+        state.SetDestination(SpreadsheetOutputDestination.NewWorksheet, "A1", "Full factor report");
+        await state.WriteResultsAsync();
+        Assert.AreEqual(2, workbook.Writes, state.Code);
+        Assert.IsNull(state.OutputTruncationNotice);
+        Assert.IsTrue(workbook.Plan!.Tables.Any(t => t.ArtifactId == FactorReport.RowsTableId));
+        Assert.AreSame(retained, state.PreparedDocument);
+        Assert.AreEqual(1, workbook.Reads);
+        Assert.AreEqual(1, host.Pins);
+    }
+
+    private static FactorInputAnalysisOptions FactorOptions() => new()
+    {
+        Model = new() { Extraction = FactorAnalysisExtractionMethod.PrincipalComponents,
+            RetentionValue = 2, Rotation = FactorAnalysisRotationMethod.None, Scores = FactorAnalysisScoreMethod.None }
+    };
+
+    private static SpreadsheetRangeData FactorBlocks()
+    {
+        var rows = new List<object[]> { new object[] { "Repeat", "Repeat", "C", "D" } };
+        foreach (var a in new[] { -1d, 1d })
+            foreach (var b in new[] { -1d, 1d })
+                foreach (var c in new[] { -1d, 1d })
+                    rows.Add([a, .8 * a + .6 * b, c, .6 * c + .8 * a * b]);
+        return MixedChartPublicationTests.Worksheet(12, 3, rows.ToArray());
+    }
+
+    [TestMethod]
     public void BudgetFailureOmitsIntactPcaBackingAndRepublishesTheSameCoordinates()
     {
         var result = FitPca([["X", "Y"], [1, 9], [3, 8], [5, 10], [7, 12], [9, 11]]);

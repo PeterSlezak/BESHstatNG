@@ -1353,7 +1353,8 @@ Public Class UdfPreparationAdapterTests
         Return New Double(,) {{1, 2, 5}, {2, 1, 7}, {3, 4, 6}, {4, 3, 8}, {5, 6, 9}, {6, 5, 10}, {7, 8, 11}, {8, 7, 12}}
     End Function
 
-    Private Shared Sub WithPcaFactorHandle(family As String, model As Object, action As Action(Of String))
+    Private Shared Sub WithPcaFactorHandle(family As String, model As Object, action As Action(Of String),
+                                          Optional factorRotation As String = "None")
         Dim owner = GetType(MultivariateAnalysisUDFs), isPca = (family = "PCA")
         Dim handleType = owner.GetNestedType(If(isPca, "PcaHandle", "FactorAnalysisHandle"), BindingFlags.NonPublic)
         Dim info = Activator.CreateInstance(handleType, True), key = family & ":" & Guid.NewGuid().ToString("N")
@@ -1367,7 +1368,7 @@ Public Class UdfPreparationAdapterTests
             handleType.GetProperty("RetentionValue").SetValue(info, 2.0R, Nothing)
         Else
             handleType.GetProperty("ExtractionMethod").SetValue(info, "PrincipalComponents", Nothing)
-            handleType.GetProperty("RotationMethod").SetValue(info, "None", Nothing)
+            handleType.GetProperty("RotationMethod").SetValue(info, factorRotation, Nothing)
             handleType.GetProperty("ScoreMethod").SetValue(info, "Regression", Nothing)
         End If
         Dim cache = owner.GetField(If(isPca, "_pcaCache", "_faCache"), BindingFlags.NonPublic Or BindingFlags.Static).GetValue(Nothing)
@@ -1549,6 +1550,323 @@ Public Class UdfPreparationAdapterTests
                 Next
             End Sub)
     End Sub
+
+    <DataTestMethod>
+    <DataRow(False)>
+    <DataRow(True)>
+    Public Sub FactorabilitySpillPreservesDiagnosticBlanksNominalDfAndValidZeros(duplicateColumn As Boolean)
+        Dim data(7, 2) As Double
+        For row = 0 To 7
+            data(row, 0) = If((row And 4) = 0, 1.0, -1.0)
+            data(row, 1) = If(duplicateColumn, data(row, 0), If((row And 2) = 0, 1.0, -1.0))
+            data(row, 2) = If((row And 1) = 0, 1.0, -1.0)
+        Next
+        Dim model As New FactorAnalysis
+        model.dataInputs(data, Enumerable.Range(12, 8).ToArray(), {"A", "B", "C"})
+        model.settingsInputs(extractionMethod:=FactorAnalysisExtractionMethod.PrincipalComponents,
+            retentionMethod:=FactorAnalysisRetentionMethod.Fixed, retentionValue:=1,
+            rotationMethod:=FactorAnalysisRotationMethod.Promax, scoreMethod:=FactorAnalysisScoreMethod.None)
+        model.Calculate()
+        WithPcaFactorHandle("FA", model,
+            Sub(key)
+                Dim details = DirectCast(MultivariateAnalysisUDFs.FA_FACTORABILITY(key, True), Object(,))
+                Assert.AreEqual(7, details.GetLength(0))
+                Assert.AreEqual(2, details.GetLength(1))
+                Assert.AreEqual("Overall KMO", details(2, 0))
+                Assert.AreEqual(String.Empty, details(2, 1))
+                Assert.AreEqual("Bartlett df", details(4, 0))
+                Assert.AreEqual(3, details(4, 1))
+                If duplicateColumn Then
+                    Assert.AreEqual(0.0, details(1, 1))
+                    Assert.AreEqual(String.Empty, details(3, 1))
+                    Assert.AreEqual(String.Empty, details(5, 1))
+                Else
+                    Assert.AreEqual(1.0, details(1, 1))
+                    Assert.AreEqual(0.0, details(3, 1))
+                    Assert.AreEqual(PValuePresentation.FormatForDisplay(1.0, Global.BESHStatNG.AppInfrastructure.AppGlobals.PValuePresentation), details(5, 1))
+                End If
+                Dim summary = DirectCast(MultivariateAnalysisUDFs.FA_SUMMARY(key, False), Object(,))
+                Assert.AreEqual(13, summary.GetLength(0))
+                Assert.AreEqual("Promax requested. One retained factor bypassed rotation.", summary(2, 1))
+                Assert.AreEqual(0, CInt(summary(11, 1)))
+            End Sub, factorRotation:="Promax")
+    End Sub
+
+    <TestMethod>
+    Public Sub FactorFitAndScoresSpillKeepMinimumNormPredictionsAfterListwiseExclusion()
+        Dim source(10, 2) As Object
+        source(0, 0) = "Reading" : source(0, 1) = "Reading" : source(0, 2) = "Third"
+        Dim expected = {-1.0R, -1.0R, -1.0R, -1.0R, 1.0R, 1.0R, 1.0R, 1.0R, 0.0R}
+        For i As Integer = 0 To expected.Length - 1
+            Dim row = i + 1 + If(i >= 4, 1, 0)
+            source(row, 0) = expected(i)
+            source(row, 1) = 2.0R * expected(i)
+            source(row, 2) = If(i = 8, 0.0R, If((i And 1) = 0, -1.0R, 1.0R))
+        Next
+        source(5, 0) = 99.0R : source(5, 2) = -99.0R
+        Dim result = MultivariateAnalysisUDFs.FA_FIT(source, matrixType:="covariance", extractionMethod:="principalcomponents",
+            retentionMethod:="fixed", retentionValue:=1, rotationMethod:="promax", scoreMethod:="regression",
+            missingValuePolicy:="listwise")
+        Assert.IsInstanceOfType(result, GetType(String))
+        Dim handle = DirectCast(result, String)
+        StringAssert.StartsWith(handle, "FA:")
+        Try
+            Dim loadings = DirectCast(MultivariateAnalysisUDFs.FA_LOADINGS(handle, False), Object(,))
+            CollectionAssert.AreEqual({"Reading", "Reading", "Third"},
+                Enumerable.Range(0, 3).Select(Function(i) CStr(loadings(i, 0))).ToArray())
+            Const tolerance As Double = 2.0E-12
+            Dim sign = Math.Sign(CDbl(loadings(0, 1)))
+            Assert.AreNotEqual(0, sign)
+            Assert.AreEqual(1.0R, sign * CDbl(loadings(0, 1)), tolerance)
+            Assert.AreEqual(2.0R, sign * CDbl(loadings(1, 1)), tolerance)
+            Assert.AreEqual(0.0R, CDbl(loadings(2, 1)), tolerance)
+            Dim scores = DirectCast(MultivariateAnalysisUDFs.FA_SCORES(handle, True), Object(,))
+            Assert.AreEqual(10, scores.GetLength(0))
+            Assert.AreEqual(2, scores.GetLength(1))
+            Assert.AreEqual("Row", scores(0, 0))
+            Dim squaredSum As Double = 0.0R
+            For i As Integer = 0 To expected.Length - 1
+                Assert.AreEqual(i + 2 + If(i >= 4, 1, 0), CInt(scores(i + 1, 0)))
+                Assert.IsInstanceOfType(scores(i + 1, 1), GetType(Double))
+                Dim actual = CDbl(scores(i + 1, 1))
+                Assert.AreEqual(expected(i), sign * actual, tolerance)
+                squaredSum += actual * actual
+            Next
+            Assert.AreEqual(0.0R, DirectCast(scores(9, 1), Double))
+            Assert.AreEqual(1.0R, squaredSum / 8.0R, tolerance)
+            Dim details = DirectCast(MultivariateAnalysisUDFs.FA_FACTORABILITY(handle, False), Object(,))
+            Assert.AreEqual(0.0R, DirectCast(details(0, 1), Double))
+            Assert.AreEqual(String.Empty, details(1, 1))
+            Assert.AreEqual(String.Empty, details(2, 1))
+            Assert.AreEqual(3, CInt(details(3, 1)))
+            Assert.AreEqual(String.Empty, details(4, 1))
+        Finally
+            Assert.AreEqual(True, MultivariateAnalysisUDFs.FA_DROP(handle))
+        End Try
+    End Sub
+
+    <TestMethod>
+    Public Sub FactorFitKeepsCachedFitWhenRegressionScoresAreNotEstimable()
+        ' Three independent signs generate four columns with one exact dependency:
+        ' standardized X3 = (standardized X1 + standardized X2) / sqrt(2).
+        Dim source(8, 3) As Object
+        source(0, 0) = "X1" : source(0, 1) = "X2" : source(0, 2) = "X3" : source(0, 3) = "X4"
+        For i As Integer = 0 To 7
+            Dim a = If((i And 4) = 0, -1.0R, 1.0R)
+            Dim b = If((i And 2) = 0, -1.0R, 1.0R)
+            Dim c = If((i And 1) = 0, -1.0R, 1.0R)
+            source(i + 1, 0) = a : source(i + 1, 1) = b : source(i + 1, 2) = a + b : source(i + 1, 3) = a + c
+        Next
+        Dim result = MultivariateAnalysisUDFs.FA_FIT(source, matrixType:="correlation", extractionMethod:="principalaxis",
+            retentionMethod:="fixed", retentionValue:=1, rotationMethod:="none", scoreMethod:="regression",
+            communalityInitialization:="one", maxIterations:=2)
+        Assert.IsInstanceOfType(result, GetType(String))
+        Dim handle = DirectCast(result, String)
+        StringAssert.StartsWith(handle, "FA:")
+        Try
+            Dim loadings = DirectCast(MultivariateAnalysisUDFs.FA_LOADINGS(handle, False), Object(,))
+            Assert.AreEqual(4, loadings.GetLength(0))
+            Dim incompatibility = CDbl(loadings(2, 1)) - (CDbl(loadings(0, 1)) + CDbl(loadings(1, 1))) / Math.Sqrt(2.0R)
+            Assert.IsTrue(Math.Abs(incompatibility) > 0.001R, incompatibility.ToString("R", CultureInfo.InvariantCulture))
+            Dim summary = DirectCast(MultivariateAnalysisUDFs.FA_SUMMARY(handle, False), Object(,))
+            Assert.AreEqual(13, summary.GetLength(0))
+            Assert.AreEqual("Score method", summary(3, 0))
+            StringAssert.Contains(CStr(summary(3, 1)).ToLowerInvariant(), "unavailable")
+            Assert.AreEqual(1, CInt(summary(7, 1)))
+            Dim probe As New PlanningTextProbe
+            Assert.AreEqual(ExcelError.ExcelErrorNA, MultivariateAnalysisUDFs.FA_SCORES(handle, probe))
+            Assert.AreEqual(0, probe.Reads)
+        Finally
+            Assert.AreEqual(True, MultivariateAnalysisUDFs.FA_DROP(handle))
+        End Try
+    End Sub
+
+    <TestMethod>
+    Public Sub FactorFitPrincipalAxisKeepsFitAndSeparatesScoreAvailabilityAcrossMethods()
+        Dim data = FactorRankUdfSource(fullRank:=False)
+        Dim referencePattern As Double() = Nothing
+        For Each choice In {"None", "Bartlett", "Regression"}
+            Dim key = FitFactorRankUdf(data, "principalaxis", 1, choice)
+            StringAssert.StartsWith(key, "FA:")
+            Try
+                Dim loadings = DirectCast(MultivariateAnalysisUDFs.FA_LOADINGS(key, False), Object(,))
+                Assert.AreEqual(4, loadings.GetLength(0))
+                Assert.AreEqual(2, loadings.GetLength(1))
+                Dim sign = Math.Sign(CDbl(loadings(0, 1)))
+                Assert.AreNotEqual(0, sign)
+                Dim pattern = Enumerable.Range(0, 4).Select(Function(row) sign * CDbl(loadings(row, 1))).ToArray()
+                If referencePattern Is Nothing Then
+                    referencePattern = pattern
+                Else
+                    For i As Integer = 0 To pattern.Length - 1
+                        Assert.AreEqual(referencePattern(i), pattern(i), 2.0E-12)
+                    Next
+                End If
+                Dim summary = DirectCast(MultivariateAnalysisUDFs.FA_SUMMARY(key, False), Object(,))
+                Assert.AreEqual(13, summary.GetLength(0))
+                Assert.AreEqual(2, summary.GetLength(1))
+                Assert.AreEqual(1, CInt(summary(7, 1)))
+                If choice = "Bartlett" Then
+                    Assert.AreEqual(choice, summary(3, 1))
+                    Dim scores = DirectCast(MultivariateAnalysisUDFs.FA_SCORES(key, False), Object(,))
+                    Assert.AreEqual(8, scores.GetLength(0))
+                    Assert.AreEqual(2, scores.GetLength(1))
+                    For i As Integer = 0 To 7
+                        Assert.AreEqual(i + 2, CInt(scores(i, 0)))
+                        Assert.IsInstanceOfType(scores(i, 1), GetType(Double))
+                    Next
+                Else
+                    If choice = "Regression" Then
+                        StringAssert.Contains(CStr(summary(3, 1)), "outside the resolved range")
+                    Else
+                        Assert.AreEqual(choice, summary(3, 1))
+                    End If
+                    Assert.AreEqual(ExcelError.ExcelErrorNA, MultivariateAnalysisUDFs.FA_SCORES(key))
+                End If
+            Finally
+                Assert.AreEqual(True, MultivariateAnalysisUDFs.FA_DROP(key))
+            End Try
+        Next
+    End Sub
+
+    <TestMethod, DoNotParallelize>
+    Public Sub FactorFitRankRefusalPreservesExistingCachedFitAcrossScoreMethods()
+        Dim cache = DirectCast(GetType(MultivariateAnalysisUDFs).GetField("_faCache", BindingFlags.NonPublic Or BindingFlags.Static).
+            GetValue(Nothing), System.Collections.IDictionary)
+        Dim deficient = FactorRankUdfSource(fullRank:=False)
+        Dim independent = FactorRankUdfSource(fullRank:=True)
+        For Each choice In {"None", "Bartlett", "Regression"}
+            Dim initialCount = cache.Count
+            Dim accepted = FitFactorRankUdf(deficient, "principalcomponents", 3, choice)
+            Dim recovered As String = Nothing
+            Dim rejected As String = Nothing
+            Try
+                StringAssert.StartsWith(accepted, "FA:")
+                Assert.AreEqual(initialCount + 1, cache.Count)
+                Dim previous = cache(accepted)
+                Assert.IsNotNull(previous)
+                Dim loadings = DirectCast(MultivariateAnalysisUDFs.FA_LOADINGS(accepted, False), Object(,))
+                Assert.AreEqual(4, loadings.GetLength(0))
+                Assert.AreEqual(4, loadings.GetLength(1))
+
+                rejected = FitFactorRankUdf(deficient, "principalcomponents", 4, choice)
+                StringAssert.StartsWith(rejected, "FactorRetentionRankException:")
+                StringAssert.Contains(rejected, "exceed the numerical rank")
+                StringAssert.Contains(rejected, "4")
+                StringAssert.Contains(rejected, "3")
+                Assert.AreEqual(initialCount + 1, cache.Count)
+                Assert.AreSame(previous, cache(accepted))
+                Dim stillAvailable = DirectCast(MultivariateAnalysisUDFs.FA_LOADINGS(accepted, False), Object(,))
+                CollectionAssert.AreEqual(loadings.Cast(Of Object)().ToArray(), stillAvailable.Cast(Of Object)().ToArray())
+                Assert.AreEqual(ExcelError.ExcelErrorNA, MultivariateAnalysisUDFs.FA_LOADINGS(rejected))
+
+                recovered = FitFactorRankUdf(independent, "principalcomponents", 4, choice)
+                StringAssert.StartsWith(recovered, "FA:")
+                Assert.AreNotEqual(accepted, recovered)
+                Assert.AreEqual(initialCount + 2, cache.Count)
+                Assert.AreSame(previous, cache(accepted))
+                Dim fullLoadings = DirectCast(MultivariateAnalysisUDFs.FA_LOADINGS(recovered, False), Object(,))
+                Assert.AreEqual(4, fullLoadings.GetLength(0))
+                Assert.AreEqual(5, fullLoadings.GetLength(1))
+                If choice = "Regression" Then
+                    Dim scores = DirectCast(MultivariateAnalysisUDFs.FA_SCORES(recovered, False), Object(,))
+                    Assert.AreEqual(8, scores.GetLength(0))
+                    Assert.AreEqual(5, scores.GetLength(1))
+                End If
+            Finally
+                MultivariateAnalysisUDFs.FA_DROP(accepted)
+                MultivariateAnalysisUDFs.FA_DROP(recovered)
+                MultivariateAnalysisUDFs.FA_DROP(rejected)
+            End Try
+            Assert.AreEqual(initialCount, cache.Count)
+        Next
+    End Sub
+
+    <TestMethod, DoNotParallelize>
+    Public Sub FactorFitCumulativeEndpointPreservesLabelsAndCachedSpectrum()
+        Dim cache = DirectCast(GetType(MultivariateAnalysisUDFs).GetField("_faCache", BindingFlags.NonPublic Or BindingFlags.Static).
+            GetValue(Nothing), System.Collections.IDictionary)
+        Dim original = FactorRankUdfSource(fullRank:=False)
+        Const tolerance As Double = 2.0E-6
+        For Each order In {New Integer() {0, 1, 2, 3}, New Integer() {1, 2, 0, 3}}
+            Dim arranged(8, 3) As Object
+            For i As Integer = 0 To 8
+                For j As Integer = 0 To 3
+                    arranged(i, j) = original(i, order(j))
+                Next
+            Next
+            Dim originalCount = cache.Count
+            Dim handle = FitFactorRankUdf(arranged, "principalcomponents", 100, "regression", retention:="variance")
+            Dim rejected As String = Nothing
+            Dim recovered As String = Nothing
+            Try
+                StringAssert.StartsWith(handle, "FA:")
+                Assert.AreEqual(originalCount + 1, cache.Count)
+                Dim fitted = cache(handle)
+                Assert.IsNotNull(fitted)
+                Dim reference = DirectCast(MultivariateAnalysisUDFs.FA_SUMMARY(handle, False), Object(,))
+                Assert.AreEqual(13, reference.GetLength(0))
+                Assert.AreEqual(3, CInt(reference(7, 1)))
+
+                Dim loadings = DirectCast(MultivariateAnalysisUDFs.FA_LOADINGS(handle, False), Object(,))
+                Assert.AreEqual(4, loadings.GetLength(0))
+                Assert.AreEqual(4, loadings.GetLength(1))
+                CollectionAssert.AreEqual(order.Select(Function(column) CStr(original(0, column))).ToArray(),
+                    Enumerable.Range(0, 4).Select(Function(row) CStr(loadings(row, 0))).ToArray())
+                Dim eigen = DirectCast(MultivariateAnalysisUDFs.FA_EIGEN(handle, False), Object(,))
+                Assert.AreEqual(4, eigen.GetLength(0))
+                Assert.AreEqual(10, eigen.GetLength(1))
+                Assert.AreEqual(100.0R, CDbl(eigen(2, 3)), tolerance)
+                Assert.IsInstanceOfType(eigen(3, 1), GetType(Double))
+                Assert.AreEqual(0.0R, CDbl(eigen(3, 1)), tolerance)
+                Assert.AreEqual(String.Empty, eigen(3, 4))
+
+                rejected = FitFactorRankUdf(arranged, "principalcomponents", 4, "regression")
+                StringAssert.StartsWith(rejected, "FactorRetentionRankException:")
+                StringAssert.Contains(rejected, "exceed the numerical rank")
+                Assert.AreEqual(originalCount + 1, cache.Count)
+                Assert.AreSame(fitted, cache(handle))
+                Dim stillAvailable = DirectCast(MultivariateAnalysisUDFs.FA_EIGEN(handle, False), Object(,))
+                CollectionAssert.AreEqual(eigen.Cast(Of Object)().ToArray(), stillAvailable.Cast(Of Object)().ToArray())
+
+                recovered = FitFactorRankUdf(arranged, "principalcomponents", 100, "regression", retention:="variance")
+                StringAssert.StartsWith(recovered, "FA:")
+                Assert.AreNotEqual(handle, recovered)
+                Assert.AreEqual(originalCount + 2, cache.Count)
+                Dim scores = DirectCast(MultivariateAnalysisUDFs.FA_SCORES(recovered, False), Object(,))
+                Assert.AreEqual(8, scores.GetLength(0))
+                Assert.AreEqual(4, scores.GetLength(1))
+                CollectionAssert.AreEqual(Enumerable.Range(2, 8).ToArray(),
+                    Enumerable.Range(0, 8).Select(Function(row) CInt(scores(row, 0))).ToArray())
+            Finally
+                MultivariateAnalysisUDFs.FA_DROP(handle)
+                MultivariateAnalysisUDFs.FA_DROP(rejected)
+                MultivariateAnalysisUDFs.FA_DROP(recovered)
+            End Try
+            Assert.AreEqual(originalCount, cache.Count)
+        Next
+    End Sub
+
+    Private Shared Function FactorRankUdfSource(fullRank As Boolean) As Object(,)
+        Dim source(8, 3) As Object
+        source(0, 0) = "X1" : source(0, 1) = "X2" : source(0, 2) = "X3" : source(0, 3) = "X4"
+        For i As Integer = 0 To 7
+            Dim a = If((i And 4) = 0, -1.0R, 1.0R)
+            Dim b = If((i And 2) = 0, -1.0R, 1.0R)
+            Dim c = If((i And 1) = 0, -1.0R, 1.0R)
+            source(i + 1, 0) = a : source(i + 1, 1) = b
+            source(i + 1, 2) = a + b + If(fullRank, a * b, 0.0R)
+            source(i + 1, 3) = a + c
+        Next
+        Return source
+    End Function
+
+    Private Shared Function FitFactorRankUdf(source As Object(,), extraction As String, value As Integer, scores As String,
+                                             Optional retention As String = "fixed") As String
+        Return DirectCast(MultivariateAnalysisUDFs.FA_FIT(source, matrixType:="correlation", extractionMethod:=extraction,
+            retentionMethod:=retention, retentionValue:=value, rotationMethod:="none", scoreMethod:=scores,
+            communalityInitialization:="one", maxIterations:=250, epsilon:=0.000001R), String)
+    End Function
 
     <TestMethod>
     Public Sub MissingScoresPrecedeHeaderCoercion()

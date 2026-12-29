@@ -576,6 +576,9 @@ Namespace graphics
             End If
 
             Call get_rotations()
+            Call tick_marks_data()
+            ' Leave an existing chart alone if the new axes cannot be represented.
+            If tx.Any(Function(lastIndex) lastIndex < 0.0) Then Return figure
             Call cut_planes()
             'Call wire_sphere_data()
 
@@ -700,7 +703,6 @@ Namespace graphics
                 End With
 
                 'plot tick marks for all axes------------------------------------------
-                Call tick_marks_data()
                 seriesID += 1
                 .SeriesCollection.NewSeries
                 With .SeriesCollection(seriesID)
@@ -1271,10 +1273,7 @@ Namespace graphics
         ''' </summary>
         Private Sub tick_marks_data()
             Call tick_marks_prerequisites()
-            ReDim x_tick_labels(CInt(tx(0))), y_tick_labels(CInt(tx(1))), z_tick_labels(CInt(tx(2)))
-            ReDim xs_x_axisticks(3 * (CInt(tx(0)) + 1) - 1), ys_x_axisticks(3 * (CInt(tx(0)) + 1) - 1)
-            ReDim xs_y_axisticks(3 * (CInt(tx(1)) + 1) - 1), ys_y_axisticks(3 * (CInt(tx(1)) + 1) - 1)
-            ReDim xs_z_axisticks(3 * (CInt(tx(2)) + 1) - 1), ys_z_axisticks(3 * (CInt(tx(2)) + 1) - 1)
+            If tx.Any(Function(lastIndex) lastIndex < 0.0) Then Exit Sub
             Dim coordinates = XyzGeometryCore.Ticks(Me.ProjectionContext(), ftn, tsn, tx)
             xs_x_axisticks = coordinates.Vector("xs_x_axisticks")
             ys_x_axisticks = coordinates.Vector("ys_x_axisticks")
@@ -1282,16 +1281,20 @@ Namespace graphics
             ys_y_axisticks = coordinates.Vector("ys_y_axisticks")
             xs_z_axisticks = coordinates.Vector("xs_z_axisticks")
             ys_z_axisticks = coordinates.Vector("ys_z_axisticks")
-            For t As Integer = 0 To CInt(tx(0))
-                x_tick_labels(t) = CStr(ft(0) + t * ts(0))
-            Next
-            For t As Integer = 0 To CInt(tx(1))
-                y_tick_labels(t) = CStr(ft(1) + t * ts(1))
-            Next
-            For t As Integer = 0 To CInt(tx(2))
-                z_tick_labels(t) = CStr(ft(2) + t * ts(2))
-            Next
+            x_tick_labels = FormatTickLabels(0)
+            y_tick_labels = FormatTickLabels(1)
+            z_tick_labels = FormatTickLabels(2)
         End Sub
+
+        Private Function FormatTickLabels(axis As Integer) As String()
+            Dim values = Enumerable.Range(0, CInt(tx(axis)) + 1).
+                Select(Function(index) ft(axis) + index * ts(axis)).ToArray()
+            Dim labels = values.Select(Function(value) CStr(value)).ToArray()
+            If labels.Distinct(StringComparer.Ordinal).Count() = labels.Length Then Return labels
+
+            ' The legacy short display can collapse distinct ticks near a large offset.
+            Return values.Select(Function(value) value.ToString("G17", Globalization.CultureInfo.CurrentCulture)).ToArray()
+        End Function
 
         ''' <summary>
         ''' Computes all prerequisite quantities needed for tick‑mark generation on

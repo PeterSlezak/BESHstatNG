@@ -25,7 +25,7 @@ Public Class GeneratedMethodMetadataTests
             Assert.IsFalse(method.Description.Contains("**"), method.Key)
             Assert.AreSame(method, GeneratedMethodMetadata.GetByKey(method.Key))
         Next
-        Assert.AreEqual(66, AnalysisCatalog.All.Count, "Documentation-only methods must never become executable.")
+        Assert.AreEqual(67, AnalysisCatalog.All.Count, "Documentation-only methods must never become executable.")
         Assert.AreEqual("KendallSRankCorrelation", GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.KendallRankCorrelation).Key)
         Assert.AreEqual("TheilSenSimpleRegression", GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.TheilSenSimpleRegression).Key)
         Assert.AreEqual("PairedSingleSampleTTests", GeneratedMethodMetadata.GetByAnalysisId(AnalysisIds.PairedTTest).Key)

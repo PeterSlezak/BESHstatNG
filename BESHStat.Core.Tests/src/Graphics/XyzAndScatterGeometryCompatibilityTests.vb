@@ -62,20 +62,37 @@ Public Class XyzAndScatterGeometryCompatibilityTests
                 Invoke(old, "cage_data") : Compare(old, XyzGeometryCore.Cage(c), id & "-cage")
                 Dim tickError = GraphicsFoundationsCompatibilityTests.ExceptionType(Sub() Invoke(old, "tick_marks_data"))
                 Dim first(2), stepSize(2), count(2) As Double
-                Dim newError = GraphicsFoundationsCompatibilityTests.ExceptionType(Sub()
-                                                               For axis As Integer = 0 To 2
-                                                                   Dim t = XyzGeometryCore.TickAxis(c.Minima(axis), c.Ranges(axis), c.Directions(axis))
-                                                                   first(axis) = t(3) : stepSize(axis) = t(4) : count(axis) = t(2)
-                                                               Next
-                                                           End Sub)
-                Assert.AreEqual(tickError, newError)
+                For axis As Integer = 0 To 2
+                    Dim t = XyzGeometryCore.TickAxis(c.Minima(axis), c.Ranges(axis), c.Directions(axis))
+                    first(axis) = t(3) : stepSize(axis) = t(4) : count(axis) = t(2)
+                Next
                 If tickError Is Nothing Then
                     Compare(old, XyzGeometryCore.Ticks(c, first, stepSize, count), id & "-ticks")
                     Invoke(old, "get_gridlines") : Compare(old, XyzGeometryCore.GridLines(c, first, stepSize, count), id & "-grids")
+                Else
+                    AssertCorrectedLegacyTickFailure(fixture, tickError, first, stepSize, count, c.Directions)
                 End If
                 Assert.AreEqual(before, NormalAndRocGeometryCases.Bits(raw))
             Next
         Next
+    End Sub
+
+    Public Shared Sub AssertCorrectedLegacyTickFailure(fixture As Integer, legacyError As Type, first As Double(),
+                                                       stepSize As Double(), count As Double(), directions As Double())
+        If fixture = 6 Then
+            Assert.AreEqual(GetType(ArgumentOutOfRangeException), legacyError)
+            For axis As Integer = 0 To 2
+                Assert.AreEqual(4.0, count(axis))
+                Assert.AreEqual(-0.4 * directions(axis), first(axis), 2.0E-15)
+                Assert.AreEqual(0.2 * directions(axis), stepSize(axis), 2.0E-15)
+            Next
+        Else
+            Assert.IsTrue(fixture = 3 OrElse fixture = 5, "Unexpected historical exception at fixture " & fixture)
+            Assert.AreEqual(GetType(OverflowException), legacyError)
+            CollectionAssert.AreEqual({-1.0, -1.0, -1.0}, count)
+            CollectionAssert.AreEqual({0.0, 0.0, 0.0}, first)
+            CollectionAssert.AreEqual({0.0, 0.0, 0.0}, stepSize)
+        End If
     End Sub
     <DataTestMethod><DataRow(1)><DataRow(2)><DataRow(3)><DataRow(4)>
     Public Sub ScatterFrozenPanels(p As Integer)

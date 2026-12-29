@@ -15,9 +15,7 @@ Imports System.Collections.Generic
         Private Shared ReadOnly _byId As Dictionary(Of String, IAnalysisDescriptor) = BuildIds(_all)
         Private Shared ReadOnly _byLegacy As Dictionary(Of SpreadsheetAnalysisKind, IAnalysisDescriptor) = BuildLegacyIds(_all)
         Private Shared ReadOnly _inputReviews As IReadOnlyList(Of IAnalysisDescriptor) = Array.AsReadOnly(
-            {InputReviewDescriptor(AnalysisIds.FactorAnalysis, GetType(FactorInputAnalysisOptions),
-                Function() New FactorInputAnalysisOptions()),
-             InputReviewDescriptor(AnalysisIds.DiscriminantAnalysis, GetType(DiscriminantInputAnalysisOptions),
+            {InputReviewDescriptor(AnalysisIds.DiscriminantAnalysis, GetType(DiscriminantInputAnalysisOptions),
                 Function() New DiscriminantInputAnalysisOptions())})
         Private Shared ReadOnly _reviewById As Dictionary(Of String, IAnalysisDescriptor) = BuildIds(_inputReviews)
 
@@ -393,6 +391,8 @@ Imports System.Collections.Generic
                 DistributionCurveDescriptor(AnalysisIds.NormalPlot, SpreadsheetAnalysisKind.NormalPlot),
                 PreparedDescriptor(AnalysisIds.Pca, SpreadsheetAnalysisKind.Pca, "multivariate.matrix.v1",
                     {GetType(SpreadsheetRangeData)}, GetType(PcaAnalysisOptions), Function() New PcaAnalysisOptions(), charts:=True),
+                PreparedDescriptor(AnalysisIds.FactorAnalysis, SpreadsheetAnalysisKind.FactorAnalysis, "multivariate.matrix.v1",
+                    {GetType(SpreadsheetRangeData)}, GetType(FactorInputAnalysisOptions), Function() New FactorInputAnalysisOptions(), charts:=True),
                 PreparedDescriptor(AnalysisIds.Hotelling, SpreadsheetAnalysisKind.Hotelling, "multivariate.matrix-pair.v1",
                     {GetType(SpreadsheetRangeSetData)}, GetType(HotellingAnalysisOptions), Function() New HotellingAnalysisOptions(), charts:=False),
                 PreparedDescriptor(AnalysisIds.CorrespondenceAnalysis, SpreadsheetAnalysisKind.CorrespondenceAnalysis, "multivariate.contingency.v1",

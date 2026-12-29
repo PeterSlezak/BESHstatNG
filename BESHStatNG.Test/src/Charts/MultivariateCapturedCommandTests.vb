@@ -178,13 +178,31 @@ Public Class MultivariateCapturedCommandTests
 
     <TestMethod>
     Public Sub PcaThreeDimensionalGroupingKeepsEachProjectedPointAndLabelOnce()
+        AssertPcaThreeDimensionalGrouping(
+            New Double(,) {{-2, -1.2, -0.6}, {-2, 1.2, 0.6}, {2, -1.2, 0.6}, {2, 1.2, -0.6}},
+            {12, 14, 17, 21}, {"row 12", "same", "row 17", "same"}, {4.0, 2.4, 1.2})
+    End Sub
+
+    <TestMethod>
+    Public Sub PcaThreeDimensionalUnscaledGroupingKeepsEachProjectedPointAndLabelOnce()
+        AssertPcaThreeDimensionalGrouping(
+            New Double(,) {{-100, -1, -10}, {-100, 1, 10}, {100, -1, 10}, {100, 1, -10}},
+            {2, 3, 4, 5}, {"dup", "dup", "Žilina", "001"}, {200.0, 20, 2},
+            {New Double() {-80, -40, 0, 40, 80}, New Double() {-8, -4, 0, 4, 8}, New Double() {-0.8, -0.4, 0, 0.4, 0.8}})
+    End Sub
+
+    Private Shared Sub AssertPcaThreeDimensionalGrouping(input As Double(,), rowIds As Integer(), labels As String(),
+                                                         expectedSpans As Double(), Optional expectedTicks As Double()() = Nothing)
         Dim model As New PCA()
-        'Use three distinct, resolved axes within the existing 3D tick renderer's magnitude range.
-        model.dataInputs(New Double(,) {{-2, -1.2, -0.6}, {-2, 1.2, 0.6}, {2, -1.2, 0.6}, {2, 1.2, -0.6}},
-                         {12, 14, 17, 21}, {"X", "Y", "Z"})
+        model.dataInputs(input, rowIds, {"X", "Y", "Z"})
         model.settingsInputs(100, 0.000001R, "Covariance")
         model.Calculate("Fixed", 3)
-        Dim labels = {"row 12", "same", "row 17", "same"}
+        Assert.AreEqual(3, model.PlotComponentCount)
+        CollectionAssert.AreEqual(rowIds, model.RowIds)
+        For axis As Integer = 0 To 2
+            Dim column = MultivariatePlotGeometry.Column(model.ReducedDataset, axis)
+            Assert.AreEqual(expectedSpans(axis), column.Max() - column.Min(), 1.0E-12)
+        Next
         Dim whole As New LegacyInteropChartCommandTests.NativeCommands
         Dim grouped As New LegacyInteropChartCommandTests.NativeCommands
         Dim wholeChart = whole.Native(Of InteropExcel.Chart)()
@@ -205,6 +223,103 @@ Public Class MultivariateCapturedCommandTests
         Next
         Assert.AreEqual(0, whole.Deletes)
         Assert.AreEqual(0, grouped.Deletes)
+        If expectedTicks IsNot Nothing Then
+            Dim tickNames = {"x_ticks", "y_ticks", "z_ticks"}
+            For axis As Integer = 0 To 2
+                Dim name = tickNames(axis)
+                Dim ticks = grouped.Series.Single(Function(series) series.Name = name)
+                Dim rendered = ticks.Labels.OrderBy(Function(entry) entry.Key).Select(Function(entry) entry.Value).ToArray()
+                Assert.AreEqual(3 * expectedTicks(axis).Length, ticks.X.Length)
+                Assert.AreEqual(expectedTicks(axis).Length, rendered.Length)
+                For i As Integer = 0 To rendered.Length - 1
+                    Assert.AreEqual(expectedTicks(axis)(i), Double.Parse(rendered(i), Globalization.CultureInfo.CurrentCulture), 1.0E-14)
+                Next
+                Console.WriteLine(name & ": " & String.Join(", ", rendered))
+            Next
+        End If
+        Console.WriteLine("3D PCA spans " & String.Join(", ", expectedSpans) & ", group counts " &
+            String.Join(", ", seriesByGroup.Select(Function(s) s.Name & "=" & s.X.Length)))
+    End Sub
+
+    <TestMethod>
+    Public Sub FactorThreeDimensionalLoadingChartPreservesPatternPositionsAndVariableLabels()
+        Dim model = MultivariateGeometryCases.FactorModel(3)
+        GetType(FactorAnalysis).GetField("pStructureMatrix", BindingFlags.Instance Or BindingFlags.NonPublic).
+            SetValue(model, New Double(,) {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}, {-1, -1, -1}})
+        Dim commands As New LegacyInteropChartCommandTests.NativeCommands
+        graphics.FactorAnalysisPlotExcel.LoadingPlot3DCaptured(model, Function() commands.Native(Of InteropExcel.Chart)())
+
+        Dim data = commands.Series.Single(Function(series) series.Name = "Data")
+        Assert.AreEqual(4, data.X.Length)
+        Assert.AreEqual(4, data.Y.Length)
+        For i As Integer = 0 To 3
+            ' In the pattern control all axes independently normalize to i / 3 - 0.5.
+            Dim coordinate = i / 3.0 - 0.5
+            Dim slope = (Math.Sqrt(3.0) - 1) / 2.0
+            Assert.AreEqual(coordinate * slope, CDbl(data.X.GetValue(i)), 1.0E-14)
+            Assert.AreEqual(1.0 + coordinate * slope / 2.0, CDbl(data.Y.GetValue(i)), 1.0E-14)
+        Next
+        CollectionAssert.AreEqual({1, 2, 4}, data.Labels.Keys.OrderBy(Function(i) i).ToArray())
+        CollectionAssert.AreEqual({"A", "A", "μ"}, data.Labels.OrderBy(Function(entry) entry.Key).Select(Function(entry) entry.Value).ToArray())
+        For Each name In {"x_ticks", "y_ticks", "z_ticks"}
+            Dim axisName = name
+            Dim ticks = commands.Series.Single(Function(series) series.Name = axisName)
+            Assert.IsTrue(ticks.Labels.Count >= 2 AndAlso ticks.Labels.Count <= 11)
+            Assert.AreEqual(ticks.Labels.Count, ticks.Labels.Values.Distinct().Count())
+        Next
+        Assert.AreEqual(0, commands.Deletes)
+    End Sub
+
+    <TestMethod>
+    Public Sub GenericXyzDrawUsesDistinctLocalizedTicksAtTinyAndOffsetLimits()
+        Dim previousCulture = Globalization.CultureInfo.CurrentCulture
+        Try
+            Globalization.CultureInfo.CurrentCulture = Globalization.CultureInfo.GetCultureInfo("sk-SK")
+            Dim xyz As New graphics.XYZscatter
+            Dim offset = 1.0E+16
+            xyz.dataInputs({offset, offset + 10}, {-1.5E-20, 1.5E-20}, {-1.0, 1.0})
+            xyz.SetAxisLimitsY(-1.5E-20, 1.5E-20)
+            xyz.AxisDirectionInputs(flipX:=True, flipY:=False, flipZ:=False)
+            xyz.rotationAndZoomInputs(0, 50, 50, 0, 0)
+            Dim commands As New LegacyInteropChartCommandTests.NativeCommands
+            xyz.DrawCaptured(Nothing, Function() commands.Native(Of InteropExcel.Chart)())
+            Dim xTicks = commands.Series.Single(Function(series) series.Name = "x_ticks")
+            Dim yTicks = commands.Series.Single(Function(series) series.Name = "y_ticks")
+            Dim xLabels = xTicks.Labels.OrderBy(Function(entry) entry.Key).Select(Function(entry) entry.Value).ToArray()
+            Dim yLabels = yTicks.Labels.OrderBy(Function(entry) entry.Key).Select(Function(entry) entry.Value).ToArray()
+            Assert.AreEqual(5, xLabels.Length)
+            Assert.AreEqual(5, xLabels.Distinct().Count())
+            Assert.AreEqual(5, yLabels.Distinct().Count())
+            Assert.IsTrue(yLabels.Any(Function(label) label.Contains(",")))
+            Assert.AreEqual("0", yLabels(2))
+            For i As Integer = 0 To 4
+                Assert.AreEqual(offset + (i + 1) * 2, Double.Parse(xLabels(i)))
+                Assert.AreEqual((i - 2) * 6.0E-21, Double.Parse(yLabels(i)), 1.0E-35)
+                Assert.AreEqual(-0.5 + (i + 1) * 0.2, CDbl(xTicks.X.GetValue(3 * i)), 1.0E-14)
+            Next
+            Dim data = commands.Series.Single(Function(series) series.Name = "Data")
+            Assert.AreEqual(-0.5, CDbl(data.X.GetValue(0)), 1.0E-14)
+            Assert.AreEqual(0.5, CDbl(data.X.GetValue(1)), 1.0E-14)
+            Console.WriteLine("Reversed offset labels: " & String.Join("; ", xLabels))
+            Console.WriteLine("Slovak tiny labels: " & String.Join("; ", yLabels))
+        Finally
+            Globalization.CultureInfo.CurrentCulture = previousCulture
+        End Try
+    End Sub
+
+    <TestMethod>
+    Public Sub GenericXyzRefusesUnrepresentableAxisBeforeTouchingAChart()
+        Dim xyz As New graphics.XYZscatter
+        xyz.dataInputs({-Double.MaxValue, Double.MaxValue}, {0.0, 1.0}, {0.0, 1.0})
+        Dim commands As New LegacyInteropChartCommandTests.NativeCommands
+        Dim create As Func(Of Object) = Function()
+            Assert.Fail("Unrepresentable chart bounds should be detected before allocation.")
+            Return Nothing
+        End Function
+        Assert.IsNull(xyz.DrawCaptured(Nothing, create))
+        Dim existing = commands.Native(Of InteropExcel.Chart)()
+        Assert.AreSame(existing, xyz.DrawCaptured(existing, create))
+        Assert.AreEqual(0, commands.Events.Count)
     End Sub
 
     <DataTestMethod><DataRow("scree")><DataRow("loadings")>
@@ -227,6 +342,49 @@ Public Class MultivariateCapturedCommandTests
         Assert.AreEqual(1,creates) : Assert.AreEqual(0,commands.Deletes) : Assert.AreEqual(0,prior.Deletes)
         Assert.IsTrue(commands.Titles.Count>0) : Assert.IsTrue(commands.AxisTitles.Count>=2)
         LegacyInteropChartCommandTests.Capture("factor-captured-" & kind & ".txt",commands)
+        Assert.IsNull(AppGlobals.app)
+    End Sub
+
+    <TestMethod>
+    Public Sub FactorTwoDimensionalChartUsesScaleQualifiedPromaxPattern()
+        Dim data(7, 3) As Double
+        Dim row = 0
+        For Each a In {-1.0, 1.0}
+            For Each b In {-1.0, 1.0}
+                For Each c In {-1.0, 1.0}
+                    data(row, 0) = 20 * a
+                    data(row, 1) = 20 * (0.8 * a + 0.6 * b)
+                    data(row, 2) = 20 * c
+                    data(row, 3) = 20 * (0.6 * c + 0.8 * a * b)
+                    row += 1
+                Next
+            Next
+        Next
+        Dim model As New FactorAnalysis
+        Dim names = {"A", "A", "C", "D"}
+        model.dataInputs(data, Enumerable.Range(13, 8).ToArray(), names)
+        model.settingsInputs(analyzedMatrixType:=FactorAnalysisMatrixType.Covariance,
+                             extractionMethod:=FactorAnalysisExtractionMethod.PrincipalComponents,
+                             retentionValue:=2.0, rotationMethod:=FactorAnalysisRotationMethod.Promax)
+        model.Calculate()
+        Assert.AreEqual(1.0, model.FactorCorrelationMatrix(0, 0), 1.0E-10)
+        Assert.AreEqual(1.0, model.FactorCorrelationMatrix(1, 1), 1.0E-10)
+        Assert.AreEqual(0.0, model.FactorCorrelationMatrix(0, 1), 1.0E-10)
+
+        Dim capture As New LegacyInteropChartCommandTests.NativeCommands
+        graphics.FactorAnalysisPlotExcel.LoadingPlot2DCaptured(model, Function() capture.Native(Of InteropExcel.Chart)())
+        Dim signX = Math.Sign(CDbl(capture.Series(0).X.GetValue(1)))
+        Dim signY = Math.Sign(CDbl(capture.Series(2).Y.GetValue(1)))
+        Assert.AreNotEqual(0, signX)
+        Assert.AreNotEqual(0, signY)
+        ' Two independent covariance blocks have unit contrast variance 8/7 before rescaling by 20.
+        For i = 0 To 3
+            Dim expectedX = If(i < 2, signX * 20 * Math.Sqrt(0.9 * 8 / 7), 0.0)
+            Dim expectedY = If(i < 2, 0.0, signY * 20 * Math.Sqrt(0.8 * 8 / 7))
+            Assert.AreEqual(expectedX, CDbl(capture.Series(i).X.GetValue(1)), 1.0E-7, names(i))
+            Assert.AreEqual(expectedY, CDbl(capture.Series(i).Y.GetValue(1)), 1.0E-7, names(i))
+            Assert.AreEqual(names(i), capture.Series(i).Labels(2))
+        Next
         Assert.IsNull(AppGlobals.app)
     End Sub
 

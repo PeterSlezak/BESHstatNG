@@ -234,6 +234,50 @@ async function portableScatter(options = {}) {
     return x;
 }
 
+test("Factor loading publication links complete coordinates and duplicate variable labels", async () => {
+    const x = await portableScatter();
+    const [plot] = x.plots;
+    x.plots.pop();
+    x.intent.regions.pop();
+    x.intent.guards.pop();
+    plot.artifactId = x.intent.regions[1].artifactId = "factor-loadings";
+    plot.provenanceTitle = "Variable label";
+    const positions = { x: [.8, .8, 0, 0], y: [0, 0, -.7, .7] };
+    const labels = ["Same", "Same", "=Variable", "Žilina"];
+    const keys = ["column-2", "column-1", "column-3", "column-4"];
+    plot.scatter = {
+        ...plot.scatter, xTitle: "Factor 1", yTitle: "Factor 2", xMinimum: -1, xMaximum: 1,
+        yMinimum: -1, yMaximum: 1, showLegend: false, helperPositions: 24,
+        series: [{ ...pointSeries, ...positions, provenance: labels, pointKeys: keys, role: 2, seriesId: "pattern" }]
+    };
+    x.state.chartPlotArea = true;
+    const checked = await x.inspect();
+    assert.equal(checked.code, "workbook.ok");
+    assert.equal(x.state.mutations, 0);
+    enableWriterTrace();
+    try {
+        const result = await x.writer.execute(x.plan, x.intent, null);
+        assert.deepEqual(result.confirmedWrittenIds, ["table", "factor-loadings"]);
+        assert.equal(getWriterTrace().find(step => step.stage === "chart-factor-loading-layout")?.detail, "applied");
+    } finally { enableWriterTrace(false); }
+    const [chart] = x.charts;
+    const [series] = chart.series.items;
+    const [helper] = checked.chartDataBounds;
+    assert.equal(helper.endColumn - helper.startColumn + 1, 4);
+    assert.equal(helper.endRow - helper.startRow + 1, 6);
+    assert.notEqual(series.xRange.address, series.yRange.address);
+    assert.match(series.xRange.address, /^'Mária''s ž'!/);
+    const labelColumn = series.points.getItemAt(0).dataLabel.formula.match(/!\$([A-Z]+)\$/)[1];
+    for (let i = 0; i < labels.length; i++) {
+        const row = helper.startRow + i + 1;
+        const values = [positions.x[i], positions.y[i], labels[i], keys[i]];
+        values.forEach((value, j) => assert.equal(x.cells.get(`${chart.sheetId}:${row}:${helper.startColumn + j}`).value, value));
+        assert.equal(series.points.getItemAt(i).dataLabel.formula, `='Mária''s ž'!$${labelColumn}$${row}`);
+    }
+    assert.deepEqual(x.renderCalls, []);
+    await x.writer.dispose();
+});
+
 for (const [mode, reverse, explicit, trace] of [
     ["wide", false, false, "applied"],
     ["tall", true, false, "applied"],

@@ -48,7 +48,10 @@ internal static class PortableWorksheetCharts
     internal static bool IsCorrespondenceMap(string id) => id is "ca-map" or "mca-map";
 
     internal static bool UsesEqualPlotUnits(string id) =>
-        IsCorrespondenceMap(id) || id is PcaReport.ScorePlotId or PcaReport.LoadingPlotId;
+        IsCorrespondenceMap(id) || id is PcaReport.ScorePlotId or PcaReport.LoadingPlotId or FactorReport.LoadingPlotId;
+
+    private static bool IsFactorPlot(string id) =>
+        id is FactorReport.ScreePlotId or FactorReport.LoadingPlotId or FactorReport.Loading3DPlotId;
 
     internal static bool IsDendrogram(string id) => id is "hierarchical-dendrogram-top" or "hierarchical-dendrogram-bottom" or
         "hierarchical-dendrogram-left" or "hierarchical-dendrogram-right";
@@ -56,7 +59,8 @@ internal static class PortableWorksheetCharts
     // Linked helpers retain source text for observation and variable coordinates.
     internal static bool IsRowProvenance(ChartDescription chart, ChartSeries series, ChartPoint point) =>
         point.ObservationKey is not null &&
-        (chart.ReferenceKey is ("passing-bablok-fit" or "normal-qq" or "detrended-normal-qq" or "pca-scores" or "pca-loadings") &&
+        (chart.ReferenceKey is ("passing-bablok-fit" or "normal-qq" or "detrended-normal-qq" or
+            PcaReport.ScorePlotId or PcaReport.LoadingPlotId or FactorReport.LoadingPlotId) &&
             series.Role == ChartSeriesRole.Observation || chart.XAxis?.Scale == ChartScale.GroupPositions ||
             IsCorrespondenceMap(chart.ReferenceKey) || IsDendrogram(chart.ReferenceKey));
 
@@ -93,7 +97,8 @@ internal static class PortableWorksheetCharts
         series.Role is ChartSeriesRole.MirroredHistogram or ChartSeriesRole.HorizontalHistogram;
 
     internal static string PreviewCaption(OutputPlotArtifact plot, BlockedPlotPreview? preview, OfficeStrings strings) =>
-        preview?.Caption ?? PcaChartTitle(plot.ReferenceKey, strings) ?? DistributionCurveText.FallbackCaption(plot.ReferenceKey, strings) ??
+        preview?.Caption ?? PcaChartTitle(plot.ReferenceKey, strings) ?? FactorChartTitle(plot.ReferenceKey, strings) ??
+        DistributionCurveText.FallbackCaption(plot.ReferenceKey, strings) ??
         (DistributionTitleKey(plot, null) is { } key ? strings[key] : plot.Caption);
 
     internal static string CorrespondenceUnavailableDescription(OutputPlotArtifact plot, OfficeStrings strings)
@@ -137,12 +142,52 @@ internal static class PortableWorksheetCharts
         _ => null
     };
 
+    private static string? FactorChartTitle(string referenceKey, OfficeStrings strings) => referenceKey switch
+    {
+        FactorReport.ScreePlotId => strings["FactorScreePlot"],
+        FactorReport.LoadingPlotId => strings["FactorLoadingPlot"],
+        FactorReport.Loading3DPlotId => strings["FactorLoading3DPlot"],
+        _ => null
+    };
+
+    private static string? FactorPlotNotice(ChartDescription chart) => (chart.ReferenceKey, chart.Availability) switch
+    {
+        (FactorReport.Loading3DPlotId, ChartAvailability.ScientificUnavailable) => "FactorLoading3DInsufficient",
+        (FactorReport.Loading3DPlotId, _) => "FactorLoading3DWindows",
+        (FactorReport.LoadingPlotId, ChartAvailability.ScientificUnavailable) => "FactorLoadingsUnresolved",
+        _ => null
+    };
+
+    internal static string FactorUnavailableDescription(OutputPlotArtifact plot, OfficeStrings strings)
+    {
+        try
+        {
+            var chart = ChartDocumentProjection.Capture("preview", [plot]).Charts.Single();
+            return FactorPlotNotice(chart) is { } key ? strings[key] : plot.Description;
+        }
+        catch (ChartContractException) { return plot.Description; }
+    }
+
     private static ChartDescription Localize(OutputPlotArtifact plot, ChartDescription chart, OfficeStrings? strings)
     {
         if (strings is null) return chart;
         if (DistributionCurveText.Localize(chart, strings) is { } distributionCurve) return distributionCurve;
         if (SurvivalCurveText.Localize(chart, strings) is { } survivalCurve) return survivalCurve;
         if (chart.Availability != ChartAvailability.Available) return chart;
+        if (FactorChartTitle(chart.ReferenceKey, strings) is { } factorTitle)
+        {
+            var scree = chart.ReferenceKey == FactorReport.ScreePlotId;
+            string FactorAxis(string title) => strings.Culture.TwoLetterISOLanguageName == "sk" &&
+                title.StartsWith("Factor ", StringComparison.Ordinal)
+                ? strings["FactorAxisName"] + title["Factor".Length..].Replace('.', ',') : title;
+            static ChartAxis Axis(ChartAxis axis, string label) => new(axis.Scale, label, axis.Units, axis.Minimum, axis.Maximum,
+                axis.MajorUnit, axis.Order, axis.Categories);
+            return new(chart.Id, chart.ArtifactId, chart.ReferenceKey, factorTitle, factorTitle, chart.Purpose,
+                strings[scree ? "FactorScreeDescription" : "FactorLoadingDescription"], chart.Kind, chart.Availability,
+                Axis(chart.XAxis, scree ? strings["FactorAxisName"] : FactorAxis(chart.XAxis.Title)),
+                Axis(chart.YAxis, scree ? strings["PcaExplainedVarianceAxis"] : FactorAxis(chart.YAxis.Title)), chart.Series,
+                chart.DisplayTitle, chart.ShowLegend, chart.Legend, chart.Diagnostic, chart.Warnings, chart.Annotations, chart.Dependencies);
+        }
         if (PcaChartTitle(chart.ReferenceKey, strings) is { } pcaTitle)
         {
             bool scree = chart.ReferenceKey == "pca-scree";
@@ -336,7 +381,9 @@ internal static class PortableWorksheetCharts
                         LegacyImageOnly = candidates[index].LegacyImageOnly,
                         SizeInPoints = candidates[index].SizeInPoints,
                         Renderer = candidates[index].Renderer, ChartProbe = probe, HelperAllowance = remaining,
-                        ProvenanceTitle = candidates[index].Preview.ArtifactId == PcaReport.LoadingPlotId
+                        ProvenanceTitle = plot.ArtifactId == FactorReport.LoadingPlotId
+                            ? strings?["FactorVariableLabel"] ?? "Variable label"
+                            : plot.ArtifactId == PcaReport.LoadingPlotId
                             ? strings?["PcaSourceColumn"] ?? "Source column"
                             : IsCorrespondenceMap(plot.ArtifactId) || IsDendrogram(plot.ArtifactId) ? strings?["CorrespondencePointLabel"] ?? "Point label"
                             : strings?["PortableChartSourceRow"] ?? "Source row"
@@ -357,7 +404,8 @@ internal static class PortableWorksheetCharts
         {
             var chart = Localize(artifact, projection.Chart, strings);
             var appearance = ChartAppearance(chart, cdfAppearance);
-            var caption = Caption(chart) is { Length: > 0 } text ? text : artifact.Purpose;
+            var caption = strings is not null && FactorChartTitle(chart.ReferenceKey, strings) is { } factorTitle
+                ? factorTitle : Caption(chart) is { Length: > 0 } text ? text : artifact.Purpose;
             (Candidate?, ChartOutcome) Omit(string key, string reason) =>
                 (null, new(artifact.Id, caption, key, reason));
             if (excluded == "output.chart-placement-unavailable") return Omit("PortableChartPlacement", excluded);
@@ -366,6 +414,11 @@ internal static class PortableWorksheetCharts
                 return Omit("PortableChartImageFailed", excluded);
             if (excluded == "output.chart-image-disabled")
                 return Omit("PortableChartImageDisabled", excluded);
+            var factor = IsFactorPlot(artifact.ReferenceKey);
+            if (factor && FactorPlotNotice(chart) is { } factorNotice)
+                return Omit(factorNotice, "chart.factor-unavailable");
+            if (factor && excluded == "output.chart-backing-unavailable")
+                return Omit("PortableChartBacking", excluded);
             var correspondence = IsCorrespondencePlot(artifact.ReferenceKey);
             if (prefix.FirstOmittedTable is not null && !IsSelfContainedCurve(artifact) && !correspondence)
                 return Omit("PortableChartExtractOmitted", "chart.extract-omitted");
@@ -416,7 +469,7 @@ internal static class PortableWorksheetCharts
             var overBudget = excluded == "output.chart-helper-budget" ||
                 native is not null && available.HasValue && native.HelperPositions > available.Value;
             string? labelNotice = null;
-            var requiresBackingOnBudgetFailure = IsDendrogram(chart.ReferenceKey) ||
+            var requiresBackingOnBudgetFailure = factor || IsDendrogram(chart.ReferenceKey) ||
                 chart.ReferenceKey is PcaReport.ScorePlotId or PcaReport.LoadingPlotId or PcaReport.ScreePlotId;
             var svg = !correspondence && !(requiresBackingOnBudgetFailure && overBudget) &&
                 probe?.Image == true && (native is null || overBudget) &&
@@ -602,7 +655,8 @@ internal static class PortableWorksheetCharts
                 .Select(point => boundedLabels ? NativeLabel(point.Label ?? point.ObservationKey, point.ObservationKey)
                     : point.Label ?? point.ObservationKey).ToArray();
             if (provenance.Any(label => label.Length > 256)) return null;
-            var mapKeys = (IsCorrespondenceMap(chart.ReferenceKey) || IsDendrogram(chart.ReferenceKey)) && !connect
+            var mapKeys = (IsCorrespondenceMap(chart.ReferenceKey) || IsDendrogram(chart.ReferenceKey) ||
+                chart.ReferenceKey == FactorReport.LoadingPlotId) && !connect
                 ? series.Points.Where(point => point.Y.HasValue).Select(point => point.ObservationKey).ToArray() : null;
             if (mapKeys?.Any(string.IsNullOrEmpty) == true) return null;
             var first = true;

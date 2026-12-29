@@ -24,12 +24,11 @@ public sealed class WorkbookAdapterTests
         var host = new ReviewSourceHost { Reference = shape };
         var preferences = PreferenceSnapshot.Normalize(new PreferenceData { WorksheetInputCells = "13", WorksheetOutputCells = "1" }).Snapshot;
         await using var workbook = new WorkbookAdapter(new Ready(), transport);
-        var descriptor = AnalysisCatalog.InputReviews.Single(item => item.Id == AnalysisIds.FactorAnalysis);
+        var descriptor = AnalysisCatalog.GetById(AnalysisIds.FactorAnalysis);
         using var draft = new FactorInputOptionDraft();
         await using var state = new AnalysisPilotState(descriptor, draft, workbook, host, preferences: preferences);
         state.SetInterpretation(SpreadsheetGroupedOrientation.GroupsInColumns, SpreadsheetHeaderMode.None);
 
-        await state.RunAsync();
         Assert.AreEqual(0, transport.PayloadCells);
         await state.ValidateAsync();
         Assert.IsTrue(state.RequiresInputConsent);
@@ -80,6 +79,83 @@ public sealed class WorkbookAdapterTests
         state.Reset();
         Assert.IsNull(state.FactorInputSummary);
         Assert.AreEqual(SpreadsheetHeaderMode.Required, state.Header);
+    }
+
+    [TestMethod]
+    public async Task FactorRunAcquiresAndConfirmsItsOwnCompletePrefixAfterReview()
+    {
+        var transport = NumericTransport();
+        var shape = SpreadsheetRangeReference.FromAddress("F12:G21", "Synthetic");
+        shape.WorksheetId = "synthetic";
+        var host = new ReviewSourceHost { Reference = shape };
+        var settings = PreferenceSnapshot.Normalize(new PreferenceData { WorksheetInputCells = "13" }).Snapshot;
+        await using var workbook = new WorkbookAdapter(new Ready(), transport);
+        using var draft = new FactorInputOptionDraft
+        {
+            Extraction = FactorAnalysisExtractionMethod.PrincipalComponents,
+            Rotation = FactorAnalysisRotationMethod.None
+        };
+        draft.SetRetentionValue("1", System.Globalization.CultureInfo.InvariantCulture);
+        await using var state = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.FactorAnalysis),
+            draft, workbook, host, preferences: settings);
+        state.SetInterpretation(SpreadsheetGroupedOrientation.GroupsInColumns, SpreadsheetHeaderMode.None);
+
+        await state.ValidateAsync();
+        await state.ConfirmReducedInputAsync(true);
+        Assert.IsNotNull(state.FactorInputSummary);
+        Assert.IsNull(state.PreparedDocument);
+        await state.RunAsync();
+        Assert.IsTrue(state.RequiresInputConsent);
+        Assert.IsNull(state.FactorInputSummary);
+        Assert.IsNull(state.PreparedDocument);
+        Assert.AreEqual(24, transport.PayloadCells);
+
+        host.CheckCode = "user.document-changed";
+        await state.ConfirmReducedInputAsync(true);
+        Assert.IsNull(state.PreparedDocument);
+        Assert.AreEqual("user.document-changed", state.Code);
+        host.CheckCode = "workbook.ok";
+        await state.RunAsync();
+        await state.ConfirmReducedInputAsync(true);
+        Assert.AreEqual("analysis.completed", state.Code);
+        Assert.IsTrue(state.CanRequestWrite);
+        var document = state.PreparedDocument!;
+        Assert.AreEqual(36, transport.PayloadCells);
+        Assert.IsTrue(transport.Addresses.All(address => address == "F12:G17"));
+        var data = document.Artifacts.OfType<OutputTableArtifact>().Single(a => a.Id == FactorReport.DataTableId).Model.Values;
+        CollectionAssert.AreEqual(Enumerable.Range(12, 6).ToArray(),
+            Enumerable.Range(2, 6).Select(i => Convert.ToInt32(data[i, 0])).ToArray());
+        var source = document.Artifacts.OfType<OutputTableArtifact>().Single(a => a.Id == "factor-source").Model.Values;
+        Assert.AreEqual("Review.xlsx", source[2, 1]);
+        Assert.AreEqual(10, source[5, 1]);
+        Assert.AreEqual(6, source[7, 1]);
+        Assert.IsTrue(document.Artifacts.OfType<OutputDiagnosticArtifact>().Any(a => a.Code == "factor.input-truncated"));
+        Assert.AreEqual(0, host.Inspections);
+        Assert.AreEqual(0, transport.Writes);
+    }
+
+    [DataTestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task FactorAndDiscriminantReviewReportWhenInputCannotAdmitAWholeRow(bool factor)
+    {
+        var transport = NumericTransport();
+        var shape = SpreadsheetRangeReference.FromAddress("F12:G21", "Synthetic");
+        shape.WorksheetId = "synthetic";
+        var host = new ReviewSourceHost { Reference = shape };
+        var descriptor = factor ? AnalysisCatalog.GetById(AnalysisIds.FactorAnalysis) : AnalysisCatalog.InputReviews.Single();
+        var settings = PreferenceSnapshot.Normalize(new PreferenceData { WorksheetInputCells = "1" }).Snapshot;
+        using var draft = new AnalysisEditorRegistry().Create(descriptor)!.Draft;
+        await using var workbook = new WorkbookAdapter(new Ready(), transport);
+        await using var state = new AnalysisPilotState(descriptor, draft, workbook, host, preferences: settings);
+        await state.ValidateAsync();
+        Assert.AreEqual("input.validation-failed", state.Code);
+        Assert.IsNotNull(state.InputTruncationNotice);
+        Assert.IsFalse(state.RequiresInputConsent);
+        Assert.IsNull(state.PreparedDocument);
+        Assert.IsNull(state.ReviewedMultivariateSource);
+        Assert.AreEqual(0, transport.PayloadCells);
+        Assert.AreEqual(0, host.Inspections);
     }
 
     [DataTestMethod]

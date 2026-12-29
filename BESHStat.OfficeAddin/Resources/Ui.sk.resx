@@ -1904,4 +1904,71 @@
   <data name="discriminant.prior-missing" xml:space="preserve"><value>Zadajte apriórnu váhu pre každú ponechanú triedu.</value></data>
   <data name="discriminant.prior-sum" xml:space="preserve"><value>Zvoľte váhy s konečným kladným súčtom a reprezentovateľnými normalizovanými pravdepodobnosťami.</value></data>
   <data name="FactorIssueGlsIdentification" xml:space="preserve"><value>Vyberte viac premenných alebo znížte pevný počet faktorov. Model GLS má viac parametrov ako dostupných kovariančných štatistík.</value></data>
+  <data name="FactorRunHint" xml:space="preserve"><value>Zadajte alebo označte oblasť hárka. Prázdne pole použije aktuálny výber. Tlačidlo Overiť vstupy skontroluje údaje a nastavenia. Tlačidlo Spustiť analýzu vypočíta faktorový model.</value></data>
+  <data name="FactorScreePlot" xml:space="preserve"><value>Sutinový graf faktorov</value></data>
+  <data name="FactorLoadingPlot" xml:space="preserve"><value>Faktorové záťaže</value></data>
+  <data name="FactorLoading3DPlot" xml:space="preserve"><value>Trojrozmerný graf faktorových záťaží</value></data>
+  <data name="FactorAxisName" xml:space="preserve"><value>Faktor</value></data>
+  <data name="FactorVariableLabel" xml:space="preserve"><value>Názov premennej</value></data>
+  <data name="FactorScreeDescription" xml:space="preserve"><value>Počiatočné vlastné čísla ako percentá z celkového rozptylu použitej matice.</value></data>
+  <data name="FactorLoadingDescription" xml:space="preserve"><value>Každý bod má súradnice jednej premennej na faktoroch 1 a 2 z matice faktorových záťaží.</value></data>
+  <data name="FactorLoadingsUnresolved" xml:space="preserve"><value>Graf záťaží vyžaduje dva numericky rozlíšené zachované faktory.</value></data>
+  <data name="FactorLoading3DInsufficient" xml:space="preserve"><value>Trojrozmerný graf záťaží vyžaduje tri numericky rozlíšené zachované faktory a Excel-DNA.</value></data>
+  <data name="FactorLoading3DWindows" xml:space="preserve"><value>Trojrozmerný graf záťaží je dostupný v Excel-DNA.</value></data>
+  <data name="FactorIssueCapacityVariables" xml:space="preserve"><value>Výpočet faktorového modelu v Office podporuje najviac 128 vybratých premenných.</value></data>
+  <data name="FactorIssueCapacityInput" xml:space="preserve"><value>Načítaná obdĺžniková oblasť prekračuje kapacitu výpočtu 250 000 pozícií.</value></data>
+  <data name="FactorIssueCapacityReport" xml:space="preserve"><value>Úplná faktorová správa prekračuje kapacitu prípravy 450 000 pozícií.</value></data>
+  <data name="factor.input-truncated" xml:space="preserve"><value>Výpočet použil schválený počiatočný úsek úplných riadkov hárka.</value></data>
+  <data name="factor.rows-excluded" xml:space="preserve"><value>Riadky s prázdnymi meraniami boli vylúčené. Každý vylúčený riadok je uvedený v prehľade zdrojových riadkov.</value></data>
+  <data name="factor.extraction-unconverged" xml:space="preserve"><value>Extrakcia nedosiahla konvergenciu. Uvedené odhady sú predbežné.</value></data>
+  <data name="factor.rotation-unconverged" xml:space="preserve"><value>Rotácia nedosiahla konvergenciu. Odhady po rotácii sú predbežné.</value></data>
+  <data name="factor.scores-unavailable" xml:space="preserve"><value>Faktorové skóre pre tento vypočítaný model nie je dostupné.</value></data>
+  <data name="factor.diagnostics-unavailable" xml:space="preserve"><value>Prázdne bunky označujú nedostupné diagnostické hodnoty.</value></data>
+  <data name="factor.rank-deficient" xml:space="preserve"><value>Použitá matica má neúplnú numerickú hodnosť. Pri výbere faktorov sa používa jej overená hodnosť.</value></data>
+  <data name="factor.initial-spectrum-rank" xml:space="preserve"><value>Počet počiatočných spektrálnych veľkostí nad hranicou zaokrúhľovania sa líši od overenej hodnosti použitej matice. Pri výbere faktorov sa používa overená hodnosť.</value></data>
+  <data name="FactorIssueRetentionRank" xml:space="preserve"><value>Vybraný počet faktorov presahuje numerickú hodnosť použitej matice. Ponechajte menej faktorov alebo zmeňte pravidlo výberu.</value></data>
+  <data name="FactorIssueVarianceSpectrum" xml:space="preserve"><value>Z pracovného spektra sa nepodarilo určiť počet faktorov pre požadovaný kumulatívny rozptyl.</value></data>
+  <data name="FactorIssueWorkingRankUnresolved" xml:space="preserve"><value>Numerickú hodnosť použitej matice sa z ponechaných údajov nepodarilo určiť.</value></data>
+  <data name="factor.regression-scores-domain" xml:space="preserve"><value>Regresné skóre nie je dostupné, pretože použitá matica nespĺňa podmienky konečnej symetrickej kladne semidefinitnej matice.</value></data>
+  <data name="factor.regression-scores-decomposition" xml:space="preserve"><value>Regresné skóre nie je dostupné, pretože rozklad použitej matice sa nepodarilo spoľahlivo určiť.</value></data>
+  <data name="factor.regression-scores-rhs" xml:space="preserve"><value>Regresné skóre nie je dostupné, pretože vypočítaná štruktúra leží mimo numericky určiteľného obrazu použitej matice.</value></data>
+  <data name="factor.regression-scores-residual" xml:space="preserve"><value>Regresné skóre nie je dostupné, pretože koeficienty nevyhoveli kontrole rovnice alebo minimálnej normy.</value></data>
+  <data name="factor.regression-scores-nonfinite" xml:space="preserve"><value>Regresné skóre nie je dostupné, pretože koeficienty alebo skóre sa nedali vyjadriť konečnými číslami.</value></data>
+  <data name="FactorIssueSmcUnresolved" xml:space="preserve"><value>Počiatočné štvorce viacnásobných korelácií sa pre faktorovú analýzu nepodarilo spoľahlivo určiť.</value></data>
+  <data name="factor.bounded-communalities" xml:space="preserve"><value>Jedna alebo viac komunálnych zložiek dosiahlo hranicu použitej matice. Spoločnú a reprodukovanú maticu vyhodnocujte spolu.</value></data>
+  <data name="preview.factor-summary" xml:space="preserve"><value>Súhrn faktorovej analýzy</value></data>
+  <data name="preview.factor-factorability" xml:space="preserve"><value>Diagnostika vhodnosti údajov</value></data>
+  <data name="preview.factor-msa" xml:space="preserve"><value>KMO a vhodnosť výberu podľa premennej</value></data>
+  <data name="preview.factor-anti-image" xml:space="preserve"><value>Anti-image korelačná matica</value></data>
+  <data name="preview.factor-variance" xml:space="preserve"><value>Vysvetlený rozptyl</value></data>
+  <data name="preview.factor-communalities" xml:space="preserve"><value>Komunality a jedinečné rozptyly</value></data>
+  <data name="preview.factor-unrotated" xml:space="preserve"><value>Záťaže pred rotáciou</value></data>
+  <data name="preview.factor-pattern" xml:space="preserve"><value>Matica záťaží po rotácii</value></data>
+  <data name="preview.factor-structure" xml:space="preserve"><value>Štruktúrna matica</value></data>
+  <data name="preview.factor-phi" xml:space="preserve"><value>Korelačná matica faktorov</value></data>
+  <data name="preview.factor-transform" xml:space="preserve"><value>Transformačná matica rotácie</value></data>
+  <data name="preview.factor-reproduced" xml:space="preserve"><value>Reprodukovaná matica</value></data>
+  <data name="preview.factor-residual" xml:space="preserve"><value>Reziduálna matica</value></data>
+  <data name="preview.factor-score-coefficients" xml:space="preserve"><value>Koeficienty faktorového skóre</value></data>
+  <data name="preview.factor-scores" xml:space="preserve"><value>Faktorové skóre</value></data>
+  <data name="preview.factor-fit-status" xml:space="preserve"><value>Stav a výsledky faktorovej analýzy</value></data>
+  <data name="preview.factor-common" xml:space="preserve"><value>Spoločná kovariančná matica</value></data>
+  <data name="preview.factor-source" xml:space="preserve"><value>Zdroj a rozmery načítanej oblasti</value></data>
+  <data name="preview.factor-data" xml:space="preserve"><value>Údaje</value></data>
+  <data name="preview.factor-source-rows" xml:space="preserve"><value>Pôvodné a zachované pozorovania</value></data>
+  <data name="FactorIssuePositiveRank" xml:space="preserve"><value>Redukovaná matica má menej numericky rozlíšených kladných smerov, než vyžaduje nastavenie. Ponechajte menej faktorov alebo vyberte inú metódu extrakcie.</value></data>
+  <data name="FactorIssueSpectrumUnresolved" xml:space="preserve"><value>Výpočet vlastných hodnôt redukovanej symetrickej matice spektrum nerozlíšil. Skontrolujte údaje alebo vyberte inú metódu extrakcie.</value></data>
+  <data name="FactorIssueRotationUnresolved" xml:space="preserve"><value>Požadovaná rotácia neposkytla numericky rozlíšenú transformáciu faktorov. Skontrolujte počet ponechaných faktorov a nastavenia rotácie.</value></data>
+  <data name="factor.diagnostics-kmo-msa-denominator" xml:space="preserve"><value>KMO alebo niektoré hodnoty MSA nie sú dostupné, pretože ich menovatele sú nulové.</value></data>
+  <data name="factor.diagnostics-correlation-singular" xml:space="preserve"><value>Korelačná matica je singulárna. Bartlettov test a diagnostika vhodnosti založená na inverzii nie sú dostupné.</value></data>
+  <data name="factor.diagnostics-correlation-unresolved" xml:space="preserve"><value>Korelačná matica nespĺňa overiteľné podmienky pre diagnostiku vhodnosti faktorovej analýzy.</value></data>
+  <data name="factor.diagnostics-bartlett-sample" xml:space="preserve"><value>Efektívna vzorka je mimo oblasti platnosti Bartlettovho testu sféricity.</value></data>
+  <data name="factor.diagnostics-bartlett-unresolved" xml:space="preserve"><value>Štatistiku Bartlettovho testu alebo pravdepodobnosť v pravom chvoste sa nepodarilo spoľahlivo vypočítať.</value></data>
+  <data name="factor.diagnostics-inverse-unresolved" xml:space="preserve"><value>Diagnostiku vhodnosti založenú na inverzii sa nepodarilo spoľahlivo vypočítať.</value></data>
+  <data name="factor.diagnostics-determinant-underflow" xml:space="preserve"><value>Kladný determinant je príliš malý na číselné zobrazenie. Bartlettov test pri splnení podmienok používa logaritmus determinantu.</value></data>
+  <data name="FactorStatus.ONE_FACTOR" xml:space="preserve"><value>Jeden ponechaný faktor. Rotácia sa nevykonala.</value></data>
+  <data name="FactorStatus.NOT_REQUESTED" xml:space="preserve"><value>Rotácia nebola požadovaná.</value></data>
+  <data name="FactorStatus.CLOSED_FORM" xml:space="preserve"><value>Priame riešenie</value></data>
+  <data name="FactorStatus.TOLERANCE_MET" xml:space="preserve"><value>Konvergencia v rámci tolerancie</value></data>
+  <data name="FactorStatus.ITERATION_LIMIT" xml:space="preserve"><value>Dosiahnutý limit iterácií</value></data>
 </root>

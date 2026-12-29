@@ -1,21 +1,41 @@
 # Factor Analysis
 
-Factorability output retains determinant, KMO, Bartlett statistic/df/p and RMSR identities. Undefined/singular diagnostics retain their existing method-specific availability rules. Windows UDF presentation may format a small p-value as text; this does not change the underlying Common numeric diagnostic. Factor scores preserve observation/source row order; communalities preserve variable order.
+Factorability output includes the determinant, KMO, Bartlett statistic, degrees of freedom and p-value, and RMSR. Blank cells indicate unavailable statistics. Windows UDFs may format a small p-value as text while the fitted result retains the numeric probability. Factor scores preserve source row order, and communalities preserve variable order.
 
-In Excel for Windows the default choices are the correlation matrix, Principal Axis, squared multiple correlations, error on missing values, two fixed factors, Varimax with Kaiser normalization, regression scores, 250 iterations and tolerance `1e-6`. The scree and loading plot choices depend on the retained factors. In the Office development pane, **Multivariate Analysis → Factor Analysis** reviews inputs and settings. The Excel for Windows dialog fits the model and produces the results illustrated below.
+Open **Factor Analysis** under **Multivariate Analysis** in the Office development pane or on the Excel for Windows ribbon. Both use the shared factor model. The defaults are the correlation matrix, Principal Axis, squared multiple correlations, error on missing values, two fixed factors, Varimax with Kaiser normalization, regression scores, 250 iterations and tolerance `1e-6`.
 
-**Rows, factors and output.** The new Windows workbook contains `Data` followed by `Factor analysis results`. Data keeps all imported rows and physical source row numbers under `OriginalRow`, without an optional RowLabel column. After listwise deletion, factor-score `Observation` values come from Core AnalysisRowIds and retain the supplied physical source identifiers; scores have active observations in rows and retained factors in columns. Loading and score-coefficient rows are variables, while factor-correlation (Phi) and rotation-transform axes are factors. Core chooses the retained factor count from the requested fixed/eigenvalue/variance settings. Promax pattern, structure and Phi remain distinct outputs. Extraction and rotation convergence flags and iterations describe the actual calculation, including nonconverged returns. Score-coefficient and score sections are omitted when scores are None; the remaining Core table order and scree/2D/3D plot requests are unchanged. These Windows dialogs and charts are not available in Excel Online or Excel for Mac.
+**Rows, factors and output.** The new Windows workbook contains `Data` followed by `Factor analysis results`. The Office report includes the source data and fitted tables in its chosen worksheet destination. The source data show all imported rows and their physical worksheet numbers under `OriginalRow`. After listwise deletion, the score table's `Observation` column identifies the retained worksheet rows in source order. Loading and score-coefficient rows follow the selected variable order. Factor-correlation and rotation-transform matrices use factors on both axes. Factor-analysis source data have no separate `RowLabel` column.
 
 **Includes:** Exploratory factor analysis on correlation or covariance matrix, extraction methods (principal axis, maximum likelihood, generalized least squares, image, alpha, and principal-components style extraction for comparison), retention by fixed count / eigenvalue cutoff / cumulative variance, rotations (none, varimax, quartimax, equamax, promax), regression or Bartlett scores, factorability diagnostics (KMO, per-variable MSA, Bartlett's test, anti-image matrix, determinant), residual diagnostics, scree plot, and 2D/3D loading plots.  
 **Purpose:** Discover lower-dimensional latent structure behind correlated numeric variables and summarize the common variance they share.
 
 ---
 
-## Review inputs in the Office development pane
+<a id="review-inputs-in-the-office-development-pane"></a>
 
-Enter or pick one worksheet rectangle and indicate whether its first row contains headings. With no range entered, **Validate inputs** reads the current selection. Choose numeric variables in the order you want them analysed. Use positions within the selection to distinguish variables whose headings match. The summary identifies the workbook, sheet and range, the selected and retained dimensions, and the requested settings. A blank numeric cell follows the missing-value policy. Worksheet errors and invalid text require correction. Numeric zero is a value. Listwise deletion removes the complete observation from the review and reports its physical worksheet row. Both matrix choices require at least three complete observations and variation in every selected variable.
+## Office development task pane
 
-Choose Principal Components, Principal Axis, Maximum Likelihood, Generalized Least Squares, Image Factoring or Alpha Factoring. The communality initializer is disabled for Principal Components, which uses the full matrix. Retention uses a fixed whole count, an eigenvalue threshold or a cumulative percentage. Enter `70` for 70%. The selected count cannot exceed the number of variables. Generalized Least Squares uses 2–64 variables. For a fixed count it also requires fewer factors than variables and nonnegative nominal model degrees of freedom. Kaiser normalization applies to Varimax, Quartimax, Equamax and the initial orthogonal step of Promax. Promax alone enables its power, which defaults to 4. None leaves the rotation controls inactive. Select None, Regression or Bartlett for the requested scores.
+Enter or pick one worksheet rectangle and indicate whether its first row contains headings. With no range entered, the pane can use the current selection. Choose numeric variables in the order you want them analysed. Number the positions within the rectangle from 1 to distinguish variables whose headings match. An empty list selects all columns in worksheet order. A blank numeric cell follows the missing-value policy. Worksheet errors and invalid text require correction. Numeric zero is a value. Listwise deletion excludes the entire incomplete observation and reports its physical worksheet row. Both matrix choices require at least three complete observations and positive finite sample variance for every selected variable.
+
+Choose **Validate inputs** to inspect the workbook, sheet, range, selected variables, complete observations and requested options. This action leaves worksheet cells, charts and the Output allowance untouched. Choose **Run analysis** to fit the model. The pane checks the inputs again. Review and confirm any truncated prefix of complete worksheet rows, or raise Input and acquire it again. Run again after changing the source or options. **Multivariate results** shows the captured workbook name or **Unavailable**, source worksheet and range, admitted dimensions, excluded rows and fit warnings.
+
+Choose Principal Components, Principal Axis, Maximum Likelihood, Generalized Least Squares, Image Factoring or Alpha Factoring. Principal Components uses the full matrix and disables the initial communalities. Image Factoring obtains its initial communalities from the image calculation. With the other common-factor methods, select squared multiple correlations or the full diagonal. Enter a fixed whole count, an eigenvalue threshold or a cumulative percentage. The inactive fields are ignored. The initial values for the latter two choices are `1` and `70` (70%). The initial spectrum determines the dynamic count. The fitted report gives the retained count and distinguishes it from numerical rank. A requested or resolved count may exceed what the chosen method and data can support. See [the GLS domain and qualification](#3-generalized-least-squares-gls) for its fit-dependent bounds.
+
+The effective rank of the working matrix counts its numerically resolved directions on the selected correlation or covariance scale. It is determined during fitting and stays the same when you only change the score method. A fixed count above the effective rank is refused. Entering exactly 100% for cumulative variance selects all qualified working-matrix directions, which can be fewer than the number of variables. Extraction can have an additional limit when it uses a reduced matrix with fewer resolved positive directions. **Validate inputs** still checks the selection and options. **Run analysis** checks numerical rank, extraction and score availability.
+
+Kaiser normalization applies to Varimax, Quartimax, Equamax and the initial orthogonal step of Promax. Promax alone uses the power, initially 4. None leaves the rotation controls inactive. A fit that retains one factor bypasses any requested rotation, with zero rotation iterations and identity transformation and factor correlation. This applies to fixed and dynamic retention. Read extraction and rotation status separately. An iteration cap can leave valid partial results when the model supplies them. A refused fit has no fitted report. Select **None** to omit the score and coefficient tables. When a requested score model cannot be resolved, the fitted tables remain available and the report gives a separate score availability reason.
+
+### Fitted report and worksheet charts
+
+The report includes the analyzed matrix, the initial spectrum and retention, determinant, KMO, per-variable MSA, Bartlett's statistic, degrees of freedom and p-value, anti-image results, communalities and uniquenesses, unrotated and rotated results, rotation transform, reproduced and residual matrices and RMSR where available. Promax supplies a pattern matrix \(P\), a factor-correlation matrix \(\Phi\) and a structure matrix \(P\Phi\). The fitted common covariance is \(P\Phi P^{\mathsf T}\) on the working scale. With an orthogonal rotation, \(\Phi\) is the identity and pattern and structure coincide.
+
+An overall KMO or per-variable MSA with a zero denominator is unavailable. An independent variable can have an unavailable MSA while the remaining variables and the overall statistic are available. Bartlett’s test of sphericity requires a qualified positive-definite correlation matrix and an eligible effective sample. A singular matrix reports a zero determinant when singularity is established, and leaves both the statistic and p-value blank. Nominal degrees of freedom can still be displayed. Eligible inference uses the log-determinant and the upper tail of the chi-square distribution. Bartlett factor scores are a separate calculation.
+
+The scree chart uses each initial eigenvalue's percentage of total working variance. The Office 2D loading chart uses the first two eligible factor columns of the pattern matrix and labels points by variable. Compare its coordinates to the rotated pattern table, especially for Promax. Use the table or the linked helper range when labels or points overlap. The Office pane has no 3D loading chart. Windows offers its existing 2D and 3D loading plots when the fitted directions support them.
+
+The Office Input and Output allowances each start at 100,000 positions. Windows Excel-DNA starts with unlimited worksheet allowances. The portable fit allows up to 128 selected variables (64 for GLS), 250,000 admitted positions and an estimated 450,000 positions for the full report. Transfer can impose additional limits. In Office, choose **Write results** and review the destination proposal. Tables and complete chart helper ranges share one Output allowance. Review any table prefix and omitted charts before confirming. Editable charts refer to their worksheet helper cells. When a static image is allowed and used, it uses the pane preview's coordinates and layout. If Output is too small, increase it and write the retained result again without refitting. Keep the helper cells with an editable chart, and confirm its dependencies before removing either. [Cell limits](../global-settings.md#cell-limits)
+
+### Worked input and score rows
 
 For a quick check, enter the following in `C12:D17` and leave `D15` blank.
 
@@ -27,7 +47,69 @@ For a quick check, enter the following in `C12:D17` and leave `D15` blank.
 | 16 | 4 | 1 |
 | 17 | 5 | 7 |
 
-Treat row 12 as headings, select positions `2,1` and use listwise deletion. The summary has two selected variables in column D, then C order, with four complete observations and row 15 excluded. Repeat with error on missing and correct `D15` before validating again. A smaller Input limit can reduce the rectangle to a prefix of complete worksheet rows. Review and confirm the reduced input or increase Input and acquire it again. Validation leaves the worksheet, charts and Output allowance untouched. Rank, spectrum-based counts, convergence, scores, loadings and GLS fit qualification are evaluated when fitting is available.
+Treat row 12 as headings, select positions `2,1` and use listwise deletion. The summary has two selected variables in column D, then C order, with four complete observations and row 15 excluded. To fit this small example, choose **Correlation matrix**, **Principal Components**, **Fixed count** 1, **None** for rotation and **Regression** scores. The result retains source rows 13–17 in Data, including the blank at D15 and the zero at C13. The score row identifiers are 13, 14, 16 and 17. Repeat with error on missing to see the D15 input issue, then restore listwise deletion.
+
+### Worked spectrum example
+
+[Download the factor spectrum example](../assets/data/multivariate-controls/factor-spectrum.csv). Import the CSV with a decimal point in the source format. Place it at A1 and select `A1:D9` with headings. Use **Correlation matrix**, **Principal Components**, **None** for rotation and **Regression** scores. Try **Fixed count** 2, **Eigenvalue cutoff** 1 and **Cumulative variance** 70%. All three retain two factors. The correlation matrix has independent blocks with off-diagonal correlations 0.8 and 0.6. The four initial eigenvalues are 1.8, 1.6, 0.4 and 0.2. The scree values are 45%, 40%, 10% and 5%. Two factors explain 85% of total variance.
+
+Up to one sign choice per factor, the first two variables have unrotated loadings \((\sqrt{0.9},0)\), and the last two have \((0,\sqrt{0.8})\). Check the same signs in scores, coefficients and plotted coordinates. The correlation determinant is 0.2304, overall KMO and all four MSAs are 0.5, and Bartlett's test has 6 degrees of freedom. There is 2D loading output for this two-factor fit. For a one-factor comparison select fixed count 1. The scree still uses all four eigenvalues.
+
+For a covariance comparison, keep two components and choose **Promax** with power 4. Fit the original measurements and a copy multiplied by 20. Both fits have unit factor correlations on the diagonal and approximately zero off-diagonal correlation for these independent blocks. After aligning factor signs and order, the pattern loadings grow by 20 and regression scores agree. With fixed count 1 and Promax requested, the report shows zero rotation iterations and the unrotated loadings.
+
+### Worked signed extraction example
+
+[Download the signed principal-axis example](../assets/data/multivariate-controls/factor-signed-axis.csv). Import it with decimal points at A1 and select A1:D9 with headings. Use **Correlation**, **Principal Axis**, **Squared multiple correlations**, fixed one factor, no rotation and tolerance `1e-6`. The initial eigenvalues are 1.12, 1.10, 1.08 and 0.70. The first reduced matrix has a negative eigenvalue near −0.26236. The retained loadings approach `(−0.2, −0.2, +0.2, +0.2)` up to one global sign. The X1/X2 loading product is about +0.04 and X1/X3 is about −0.04. Each limiting communality is about 0.04.
+
+### Worked singular regression-score example
+
+[Download the duplicate-variable example](../assets/data/multivariate-controls/factor-singular-scores.csv). Put the two `Reading` headings and `Third` at C12:E12 as ordinary worksheet cells and select C12:E21 with headings. Keep the two identical measurement columns. Choose **Correlation**, **Principal Components**, fixed one factor, **Regression** and **None** for rotation. Promax requested with this count also bypasses rotation. The working matrix has rank two. In the orientation with positive loadings on both Reading columns, the loadings are (1, 1, 0), the score coefficients are (0.5, 0.5, 0), and the nine scores equal the first Reading column. A global sign change applies to all loadings, coefficients and scores together. Scores have sample variance 1. The zero in the final score at worksheet row 21 is numeric.
+
+The determinant is numeric zero. KMO and Bartlett’s sphericity statistic and p-value are unavailable, and nominal Bartlett degrees of freedom are 3. Regression scores are available because the retained loading is estimable on the working matrix, independently of sphericity diagnostics. For the covariance variant, double the second Reading column first. The loadings are (1, 2, 0) in the positive orientation, the minimum-norm coefficients on that scale are (0.2, 0.4, 0), and the scores are the same.
+
+Insert a row at worksheet row 17, leave its Third cell blank, and select C12:E22 with **Listwise deletion**. Enter variable positions `3,2,1`. For correlation, expect coefficients (0, 0.5, 0.5) up to the common factor sign. The source data include the inserted row, while observation scores keep physical rows 13–16 and 18–22. The final numeric zero now belongs to row 22.
+
+### Worked effective-rank example
+
+[Download the dependent-variable example](../assets/data/multivariate-controls/factor-rank-relation.csv). Import it at C12 and select C12:F20 with headings. The columns use all eight combinations of signs \(a,b,c\). They are \(X_1=a\), \(X_2=b\), \(X_3=a+b\) and \(X_4=a+c\). The working correlation matrix has rank 3. Use **Correlation**, **Principal Axis**, **One**, fixed one factor, no rotation, 250 iterations and tolerance `1e-6`. Compare **Regression**, **Bartlett** and **None**. The fitted rank and loadings agree. Regression scores are unavailable for this principal-axis direction, and the fitted tables remain available. Bartlett scores are available for this example under their separate eligibility rule. With **None**, scores were not requested.
+
+With **Principal Components** inside Factor Analysis and **None** for scores, fixed three is eligible. Fixed four is refused during fitting even if the input review succeeds. Restore fixed three to recover. On a copy, add \(X_1 X_2\) to \(X_3\) in each row. The columns now span \(a,b,c,ab\), so the working rank is 4 and fixed four is eligible with Principal Components.
+
+On the original four columns, keep the correlation matrix and Principal Components. Choose **Cumulative variance** and enter `100`. The selected and fitted counts are both 3. Repeat with the variables ordered X2, X3, X1, X4. Changing the variable order preserves the rank and the retained count. The requested percentage remains 100%. The dependent direction has no additional resolved variance.
+
+<a id="faktorova-analyza-office"></a>
+
+### Slovenský postup v paneli Office
+
+Otvorte **Viacrozmerná analýza → Faktorová analýza**. Vyberte obdĺžnikovú oblasť a uveďte, či prvý riadok obsahuje hlavičky. Stĺpce počítajte od 1 v označenej oblasti. Poradie čísel určuje poradie premenných aj pri rovnakých hlavičkách. Prázdny zoznam použije všetky stĺpce. Nula je platná hodnota. Pri **Vynechaní neúplných riadkov** sa vynechá celé neúplné pozorovanie. Chybnú bunku hárka alebo neplatný text opravte. Každá premenná musí mať kladný konečný výberový rozptyl a výpočet vyžaduje aspoň tri úplné pozorovania.
+
+Tlačidlo **Overiť vstupy** zobrazí zdroj, premenné, úplné pozorovania a vynechané riadky. Tlačidlo **Spustiť analýzu** opäť skontroluje údaje a vypočíta model. Pri skrátenom vstupe skontrolujte a potvrďte prvé úplné riadky alebo zvýšte limit **Vstup** a načítajte údaje znova. Po zmene údajov alebo možností spustite výpočet s aktuálnym výberom. Ak názov zdrojového zošita nemožno získať, výsledok uvádza **Nedostupné**.
+
+Predvolené sú korelačná matica, **Hlavné osi**, štvorce viacnásobných korelácií, chyba pri chýbajúcej hodnote, dva faktory, Varimax s Kaiserovou normalizáciou, regresné skóre, 250 iterácií a tolerancia `1e-6`. Na porovnanie použite **Hlavné komponenty**, maximálnu vierohodnosť, zovšeobecnené najmenšie štvorce (GLS), obrazovú alebo alfa faktorovú analýzu. Počet faktorov vyberte priamo, hranicou vlastnej hodnoty (predvolené 1) alebo kumulatívnym rozptylom (predvolené 70 %). Hlavné komponenty používajú celú maticu a pri obrazovej analýze sa počiatočné komunalitné odhady určujú z obrazovej matice. Kaiserova normalizácia patrí k ortogonálnemu kroku rotácie. Exponent má význam iba pri Promaxe a predvolená hodnota je 4.
+
+Vo **Výsledkoch viacrozmernej analýzy** porovnajte spektrum, hodnosť, ponechané faktory, diagnostiku a stav extrakcie a rotácie. Zastavenie na limite iterácií označuje nedokončenú konvergenciu. GLS používa spoločné kovariančné kritérium s Choleského rozkladom a hranicou jedinečnosti \(10^{-8}S_{ii}\). Vyžaduje 2 až 64 premenných, kladne definitnú pracovnú maticu s odhadom podmienenosti najviac \(10^{12}\), menej faktorov než premenných a nezáporné nominálne stupne voľnosti. Spolu posúďte účelovú funkciu, projektovaný gradient, spektrálny odstup, testovanú krivosť a dôvod zastavenia. Samotné nominálne stupne voľnosti nepreukazujú identifikáciu modelu.
+
+Efektívna hodnosť pracovnej matice je počet jej numericky rozlíšených smerov. Pri rovnakej korelačnej alebo kovariančnej matici sa zmenou metódy skórovania nemení. Pevný počet faktorov väčší ako hodnosť sa pri výpočte odmietne. Pri presnej hodnote 100 % voľba **Kumulatívny rozptyl** použije všetky numericky rozlíšené smery pracovnej matice. Pri cieli pod 100 % ponechá najmenší počet rozlíšených smerov potrebný na dosiahnutie cieľa v medziach numerického zaokrúhľovania. Pri extrakcii z redukovanej matice sa môže osobitne uplatniť nižší počet kladných rozlíšených smerov. **Overiť vstupy** skontroluje údaje a voľby. **Spustiť analýzu** posúdi aj hodnosť, extrakciu a dostupnosť skóre.
+
+Pri Promaxe je matica štruktúry \(P\Phi\), kde \(P\) je vzorová matica záťaží a \(\Phi\) korelačná matica faktorov. Spoločná kovariancia je \(P\Phi P^{\mathsf T}\). Pri voľbe **Bez skóre** sa vynechajú skóre aj ich koeficienty. Nedostupné Bartlettovo skóre sa odlíši od nuly. Stĺpec `OriginalRow` zachová pôvodné riadky a skóre uvádza ponechané riadky v poradí zdroja.
+
+Hlavné osi aj alfa extrakcia používajú vlastné hodnoty redukovanej matice so znamienkom. Záťaže sa odvodia z numericky rozlíšených kladných smerov. Nedostatok takých smerov alebo nerozlíšené spektrum vedie k odmietnutiu výpočtu. Ortogonálne rotácie používajú kritérium Orthomax s parametrom 1 pre Varimax, 0 pre Quartimax a polovicou počtu faktorov pre Equamax. Promax vyžaduje rozlíšenú transformáciu a korelačnú maticu faktorov s jednotkami na diagonále. Ak zostane jeden faktor, rotácia sa vynechá pri pevnom aj dynamickom výbere. Počet iterácií rotácie je nula a transformácia je jednotková.
+
+KMO a MSA s nulovým menovateľom sú nedostupné. Pri nezávislej premennej môže chýbať len jej MSA. Bartlettov test sféricity vyžaduje kladne definitnú korelačnú maticu a vhodnú efektívnu veľkosť vzorky. Pri preukázanej singularite je determinant nula. Testová štatistika aj p-hodnota zostávajú prázdne, pričom nominálne stupne voľnosti možno zobraziť. Bartlettovo faktorové skóre sa počíta samostatne.
+
+Regresné koeficienty sa pri plnej hodnosti riešia priamo. Pri singulárnej matici možno odhadnuteľné regresné skóre vypočítať z koeficientov s najmenšou normou na pôvodnej pracovnej škále. Ak rovnicu koeficientov nemožno spoľahlivo vyriešiť, výsledok uvádza nedostupnosť celého regresného skóre a koeficientov. Ostatné platné časti modelu zostanú dostupné. Číselná nula je platný výsledok. Štvorce viacnásobných korelácií vyjadrujú podiel rozptylu, ktorý vysvetlia ostatné premenné. Pri zhodných premenných môže byť teoretický podiel 1 a pri nezávislej premennej 0. Na počiatočné komunalitné odhady sa uplatnia hranice zvolenej metódy.
+
+V [príklade so zhodnými premennými](../assets/data/multivariate-controls/factor-singular-scores.csv) vložte dve hlavičky `Reading` a hlavičku `Third` do C12:E12 a vyberte C12:E21. Použite korelačnú maticu, hlavné komponenty, jeden faktor, regresné skóre a **Bez rotácie**. Pri kladnej orientácii záťaží očakávajte koeficienty (0,5 / 0,5 / 0) a skóre s rovnakými hodnotami ako v prvom stĺpci Reading. Všetky znamienka sa môžu zmeniť zhodne. Výberový rozptyl skóre je 1 a skóre v riadku 21 je číselná nula. Determinant je nula, KMO a Bartlettova štatistika a p-hodnota sú nedostupné a nominálny počet stupňov voľnosti je 3. V kovariančnej verzii s druhým stĺpcom Reading vynásobeným dvoma sú koeficienty (0,2 / 0,4 / 0) a skóre zostávajú rovnaké. Vložte riadok na pozícii 17, nechajte jeho bunku v stĺpci Third prázdnu, zvoľte vynechanie neúplných riadkov a poradie `3,2,1`. Skóre uvedie fyzické riadky 13–16 a 18–22, s nulou v riadku 22.
+
+V [príklade so závislými premennými](../assets/data/multivariate-controls/factor-rank-relation.csv) vyberte C12:F20 s hlavičkami. Zvoľte koreláciu, **Hlavné osi**, **Jednotky alebo plná diagonála**, jeden faktor bez rotácie, 250 iterácií a toleranciu `1e-6`. Efektívna hodnosť je 3 pri regresnom aj Bartlettovom skóre aj pri voľbe **Bez skóre**. Regresné skóre pre daný extrahovaný smer nie je dostupné, pričom platné tabuľky modelu ostanú. Bartlettovo skóre je v tomto príklade dostupné podľa vlastných podmienok. S hlavnými komponentmi v rámci faktorovej analýzy použite tri faktory. Štyri model pri výpočte odmietne aj po úspešnom overení vstupov. Na kópii pripočítajte k X3 v každom riadku súčin X1 × X2. Hodnosť narastie na 4 a štyri hlavné komponenty možno ponechať.
+
+Na pôvodných štyroch stĺpcoch s korelačnou maticou a hlavnými komponentmi nastavte **Kumulatívny rozptyl** na `100`. Pravidlo vyberie tri faktory a výpočet všetky tri ponechá. Zopakujte v poradí X2, X3, X1, X4. Efektívna hodnosť a počet faktorov sa nezmenia. V správe ostane uvedený pôvodný cieľ 100 %.
+
+V [príklade so znamienkami](../assets/data/multivariate-controls/factor-signed-axis.csv) zvoľte koreláciu, hlavné osi, štvorce viacnásobných korelácií, jeden faktor bez rotácie a toleranciu `1e-6`. Záťaže sa blížia k `(−0,2; −0,2; +0,2; +0,2)` až na spoločné znamienko. Súčin X1/X2 je približne +0,04 a súčin X1/X3 približne −0,04. Pri kovariančnej extrakcii dvoch hlavných komponentov v príklade so spektrom vynásobte všetky merania 20 a použite Promax s exponentom 4. Po zosúladení znamienok a poradia narastú vzorové záťaže 20-násobne, korelačná matica faktorov aj regresné skóre zostanú rovnaké.
+
+V [príklade so spektrom](../assets/data/multivariate-controls/factor-spectrum.csv) načítajte CSV s desatinnou bodkou vo formáte importu. Vyberte `A1:D9`, korelačnú maticu, hlavné komponenty a **Bez rotácie**. Pevný počet 2, hranica vlastnej hodnoty 1 aj kumulatívny rozptyl 70 % ponechajú dva faktory s celkovým podielom 85 %. Sutinový graf zobrazuje 45 %, 40 %, 10 % a 5 %. V príklade `C12:D17` vyššie použite poradie `2,1`, vynechanie neúplných riadkov, jeden hlavný komponent bez rotácie a regresné skóre. Skóre zodpovedá riadkom 13, 14, 16 a 17. V zdrojových údajoch zostane prázdna bunka D15 aj nula v C13.
+
+Graf záťaží v paneli Office používa prvé dva faktory zo vzorovej matice a popisy premenných. Excel-DNA vo Windows ponúka pri vhodnom riešení aj graf 3D. V Office majú **Vstup** a **Výstup** predvolene po 100 000 pozícií. Samotný výpočet v Office má osobitné hranice 128 vybraných premenných (64 pre GLS), 250 000 načítaných pozícií a odhad do 450 000 pozícií pre úplné výsledky. Prenos údajov môže mať ďalšie obmedzenia. Limit výstupu zahŕňa tabuľky aj všetky pomocné bunky grafov. Ak sa úplný pomocný rozsah nezmestí, graf sa vynechá. Zvýšte **Výstup** a použite **Zapísať výsledky** znova. Upraviteľný graf ponechajte s prepojenými bunkami. Povolený statický obrázok použije súradnice a rozloženie náhľadu.
 
 ---
 
@@ -281,7 +363,7 @@ Use it when:
 
 ### Generalized Least Squares
 
-Fits the factor model by minimizing a weighted residual criterion.
+Fits loadings and uniquenesses together by minimizing the [joint covariance half-trace criterion](#3-generalized-least-squares-gls), with the working covariance or correlation matrix supplying the weights.
 
 Use it when:
 
@@ -333,7 +415,7 @@ Use it when:
 
 ### Squared multiple correlations
 
-Each variable starts from its squared multiple correlation with all the others.
+Each variable starts from the fraction of variance explained by a qualified linear projection onto all the other variables. A redundant variable can have an exact squared multiple correlation of 1, and an independent one can have a true 0. The start uses the method's existing bounds and the working variance of each variable. An unresolved projection can make SMC initialization unavailable. The full-diagonal start and the inverse-based Image extraction have their own rules.
 
 Use it when:
 
@@ -381,7 +463,7 @@ Use it when:
 
 ### Cumulative variance (%)
 
-Retain the smallest number of factors whose cumulative **initial** variance explained reaches the requested percentage.
+For a target below 100%, retain the smallest eligible prefix of resolved directions whose cumulative **initial** variance reaches the target within numerical rounding precision. An exact 100% target retains all qualified working-matrix directions. The original target is kept in the report. Extraction and score eligibility are checked separately.
 
 Use it when:
 
@@ -490,6 +572,8 @@ Choose this when you only need the loading structure and not observation-level f
 
 Computes Thomson regression scores.
 
+For a full-rank working matrix, solve the score-coefficient equation directly. For a qualified singular matrix, estimable retained loadings use the minimum-norm coefficients on the original working scale. If numerical resolution or estimability fails, the whole regression scoring result is unavailable and the fitted loadings and diagnostics remain available. A reported coefficient or score of zero is numeric.
+
 Use it when:
 
 - you want scores for plots, clustering, or later regression,
@@ -508,6 +592,8 @@ Use it when:
 - you prefer score estimates more tightly tied to the common-factor model.
 
 These scores are often a little more conservative than regression scores.
+
+Check score availability in the fitted report. The coefficient calculation depends on a resolved, estimable set of factor directions. In a valid score column, zero is a calculated value.
 
 ---
 
@@ -773,8 +859,8 @@ PAF repeatedly replaces the diagonal of the working matrix by current communalit
 
 Starting from \(R^{(0)}\) with diagonal \(h_i^{2(0)}\), the algorithm iterates:
 
-1. eigen-decompose the reduced matrix,
-2. keep the first \(m\) factors,
+1. eigen-decompose the reduced symmetric matrix and sort signed eigenvalues algebraically,
+2. retain \(m\) numerically resolved positive directions or report that the requested rank is unavailable,
 3. update communalities from the retained loadings,
 4. stop when the changes are below tolerance.
 
@@ -844,7 +930,7 @@ As a practical default for general-purpose EFA it is usually secondary to PAF or
 
 ## Orthogonal rotations
 
-Orthogonal rotations keep the factors uncorrelated.
+Orthogonal rotations keep the factors uncorrelated. The Orthomax criterion rewards the sum of fourth powers of each loading column and subtracts \(\gamma/p\) times the squared sum of squared loadings in that column. Here \(p\) is the number of variables. Varimax sets \(\gamma=1\), Quartimax sets \(\gamma=0\), and Equamax sets \(\gamma=m/2\) for \(m\) retained factors. With Kaiser normalization the criterion is evaluated on normalized rows, and the original row scales are restored afterward.
 If \(T\) is an orthogonal transformation, then:
 
 $$
@@ -859,7 +945,7 @@ The communalities remain unchanged because the common variance stays the same af
 
 ## Oblique rotation (Promax)
 
-Promax begins from an orthogonal solution, constructs a powered target, and then allows the factors to correlate.
+Promax begins from Varimax, constructs a powered target with stable scaling, and qualifies an oblique transformation. Its factor-correlation matrix has unit diagonal on a resolved fit. A rank-deficient or numerically unresolved transformation is reported as a refusal.
 The output should be interpreted using:
 
 - the **pattern matrix** for direct regression-style loadings,
@@ -1202,6 +1288,6 @@ The examples help interpret diagnostics, retained factor count, loading patterns
 
 ## Chart meaning and access
 
-Scree and loading charts use the stored factor-analysis values and existing dimensional guards. Scree expresses the initial eigenvalue profile as percent variance; loading axes identify factors and the supplied variance quantities. Pattern and structure matrices retain their distinct meanings. Loading vectors and zero guides are descriptive and add no confidence region or significance decision.
+Scree and loading charts use the stored factor-analysis values and existing dimensional guards. Scree expresses the initial eigenvalue profile as percent variance. Loading axes use the pattern coordinates and identify their factors. The Windows percentage captions are based on the factor's summed pattern times structure contributions on the working scale. Pattern and structure matrices retain their distinct meanings. Loading vectors and zero guides are descriptive and add no confidence region or significance decision.
 
 Find **Data**, **Factor analysis results** and the chart sheets in the new report workbook. Read the variable names on the loading plots and use the pattern, structure and factor-correlation tables for exact values. If chart labels overlap, use the accompanying tables to identify the variables. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).

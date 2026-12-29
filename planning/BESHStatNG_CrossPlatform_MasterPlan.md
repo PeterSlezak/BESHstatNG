@@ -1,14 +1,14 @@
 # BESHStatNG cross-platform master plan
 
-**Phase 08 underway · 188 of 240 batches accepted (78.3%) · 50 planned · 2 historical closures**
+**Phase 08 underway · 189 of 240 batches accepted (78.8%) · 49 planned · 2 historical closures**
 
 [Progress](#progress) · [Phase 07](#phase-07) · [Next work](#next-work) · [Planned batches](#planned-batches) · [Delivery checks](#delivery-checks) · [Earlier batches](#earlier-batches)
 
-The goal is to bring BESHStatNG analyses to Excel on Windows, the web and Mac while keeping one statistical implementation. Windows Excel-DNA is the supported product. The Office.js task pane is a development host with 66 runnable analysis IDs, 126 typed Run registrations and two input-review methods. The native inventory has 274 worksheet exports, 1,006 argument identities and 81 Help topics. Deployment and live cross-platform qualification remain ahead.
+The goal is to bring BESHStatNG analyses to Excel on Windows, the web and Mac while keeping one statistical implementation. Windows Excel-DNA is the supported product. The Office.js task pane in the private 08.06 candidate has 67 runnable analysis IDs, 127 typed Run registrations and one input-review-only method. Factor Analysis also provides optional input review. The native inventory has 274 worksheet exports, 1,006 argument identities and 81 Help topics. Deployment and live cross-platform qualification remain ahead.
 
 ## Progress
 
-Each numbered batch counts once, regardless of effort. **52** entries fall outside the accepted total. Of these, **50** are planned batches and **2** are historical closures. Maintenance corrections and extensions stay with their original batches.
+Each numbered batch counts once, regardless of effort. **51** entries fall outside the accepted total. Of these, **49** are planned batches and **2** are historical closures. Maintenance corrections and extensions stay with their original batches.
 
 | Phase | Scope | Accepted | Pending or planned | Closed without a pass |
 |---|---|---:|---:|---:|
@@ -21,13 +21,13 @@ Each numbered batch counts once, regardless of effort. **52** entries fall outsi
 | 05 | Statistical workflows | 31/31 | 0 | 0 |
 | 06 | Regression and categorical models | 11/11 | 0 | 0 |
 | 07 | Survival and mixed models | 11/11 | 0 | 0 |
-| 08 | Multivariate analysis | 4/7 | 3 | 0 |
+| 08 | Multivariate analysis | 5/7 | 2 | 0 |
 | 09 | Process control and propensity scores | 0/6 | 6 | 0 |
 | 10 | Charts, rendering and export | 5/15 | 10 | 0 |
 | 11 | Excel Custom Functions | 0/19 | 19 | 0 |
 | 12 | Deployment and versioning | 0/6 | 6 | 0 |
 | 13 | Cross-platform release verification | 0/6 | 6 | 0 |
-| **Total** | **15 phases including 04A** | **188/240** | **50** | **2** |
+| **Total** | **15 phases including 04A** | **189/240** | **49** | **2** |
 
 Phase 04A remains closed by owner decision. **04A.48** stopped incomplete. **04A.74** was closed administratively. Neither counts as a verified pass or pending implementation. Existing limitations, historical failed checks and scoped exceptions retain their original status.
 
@@ -63,9 +63,9 @@ The accepted 07.10 changes are integrated through commit `9f2215dd3e661068bc8f6e
 
 ## Next work
 
-Complete Phase 08 before resuming Phase 10. Peter Slezák accepted corrected 08.04 including FD1–FD3 at tree `f8329092ce3d26518b16cb4b147064803b85565a`. Local main integrates that exact tree in `fdf606ac7eafb3f39ebdad5ad7b34f5f6de7d015`, the effective start for the private 08.05 candidate. The local tracking ref agreed. The noninteractive GitHub query could not reach port 443, so remote reconciliation remains an integration gate. Batch 08.05 remains pending owner review. Each batch requires separate approval. Before starting 10.06, verify that 08.05, 09.04 and 10.02 are integrated.
+Complete Phase 08 before resuming Phase 10. Peter Slezák accepted corrected 08.05 including DL1 and DL2 at tree `4a60fd924dca4cf0dda7ebb97f07aaedddf2c577`. Local main integrates that exact tree in `5bbdeb588336b270459ed4c040523377efbb8bbb` and the local tracking ref agrees. The reviewed 08.06 tree `83d090f21b0705ddb227720ad1c994cda15b2b5d` is the historical FA1–FA4 patch start. Peter accepted DL3 and FA1–FA4 at tree `62263a3f392894ee6c0fc73378399a2c47c3d6d1`, FA5 at tree `0c9b5b9162a1c82b2667e32da243d151f8f6b715` and FA6 at tree `ba0600557c6fedf201cebe7ff1428538e78d612f`. He approved FA7 from the accepted FA6 tree. The corrected batch is pending owner acceptance. The noninteractive GitHub query could not reach port 443, so remote reconciliation remains an integration gate. Each batch requires separate approval. Before starting 10.06, verify the integration of Phase 08, 09.04 and 10.02.
 
-Both graphical interfaces share retained-sample K-fold feasibility, typed class collision checks and explicit prior validation. Office factor and discriminant analysis remain at input review through 08.05. Windows retains the fitted workflows.
+Both graphical interfaces share retained-sample K-fold feasibility, typed class collision checks and explicit prior validation. The 08.06 Office candidate adds Factor Analysis fitting and retains separate input review. Office Discriminant Analysis remains at input review through 08.06. Windows retains both fitted workflows.
 
 `FULL_REGRESSION_DEFERRED_BY_OWNER_TO_PHASE_08_CLOSE`. For 08.04 through 08.07, including corrections, use only unit tests directly affected by the current implementation. Carry the changed areas and deferred checks through each private handoff. After 08.07 and its corrections, run the established complete Debug verification once on the final combined Phase 08 candidate. Include managed, Node, Python, both strict Help editions, catalogue, graphics, historical numerical, worker, Chromium, browser, end-to-end, large-PCA and cross-batch checks. Compare raw managed and Node identities with the historic corrected 08.03 evidence of 32,394 and 2,146 passes respectively, plus later additions. Track inherited Python and Ribbon findings independently.
 
@@ -76,18 +76,17 @@ Both graphical interfaces share retained-sample K-fold feasibility, typed class 
 | Worksheet formulas | 11.01 can start independently. Reconcile all 274 current Windows exports before defining the Office conversion layer. |
 | Distribution | 12.01 can start independently. Keep development sideloading separate from production distribution. |
 
-MV4 preserves captured workbook names and the explicit unavailable fallback. Revisit the concurrent large-PCA worker timeout in 08.05 and during 13.05 performance verification. The isolated large-PCA case completed under the existing deadline. Phase 08.05 also carries the 08.03 clustering capacity, memory and cancellation review alongside CA4 and MV3.
+MV4 preserves captured workbook names and the explicit unavailable fallback. The isolated large-PCA case completed under the existing deadline. Phase 08 close and 13.05 carry the concurrent large-PCA worker timeout and the MV3, CA4 and CL4 timing, memory and cancellation checks.
 
 ## Planned batches
 
-The following 52 entries retain the original identifiers, dependencies and risk ratings. A range includes both endpoints. Existing work in a host can supply a starting implementation for a future batch. Acceptance still requires the listed result.
+The following 51 entries retain the original identifiers, dependencies and risk ratings. A range includes both endpoints. Existing work in a host can supply a starting implementation for a future batch. Acceptance still requires the listed result.
 
 ### 08 · Multivariate analysis
 
 | ID | Deliverable | Depends on | Risk | Acceptance check |
 |---|---|---|---|---|
-| 08.05 | Diagnostics and plot labels | 08.02–08.04, 10.02 | High | Check scaling, label collisions and exported coordinates against reference cases. |
-| 08.06 | Factor extraction and rotation | 08.04 | High | Match rotation choices, factors and loading tables. |
+| 08.06 | Factor extraction and rotation, including accepted DL3 and FA1–FA6 | 08.04, 08.05 | High | Verify signed extraction, Orthomax and Promax, factorability availability, shared worksheet and chart outputs, qualified regression scores and SMC starts, scoring-independent rank, and cumulative variance retention. |
 | 08.07 | Discriminant classification | 08.04 | High | Verify prior probabilities, scores, predicted classes and misclassification. |
 
 ### 09 · Process control and propensity scores
@@ -412,6 +411,7 @@ The index below preserves every earlier ID. Open a phase to look up a feature. F
 
 | Batch | Integrated scope |
 |---|---|
+| 08.05 | Multivariate diagnostics and plot labels, including DL1 and DL2. Peter Slezák accepted tree `4a60fd924dca4cf0dda7ebb97f07aaedddf2c577`. Local main integrates it in `5bbdeb58`. |
 | 08.04 | Factor and discriminant input review, including FD1–FD3. Peter Slezák accepted tree `f8329092ce3d26518b16cb4b147064803b85565a`. Local main integrates it in `fdf606ac`. |
 | 08.03 | Hierarchical and k-means clustering. Peter Slezák accepted corrected CL1–CL5. Local main integrates accepted tree `777ddd9b9b4aef1a2e31efab4e2a2d99e8ca21ee` in `b5be0164`. Capacity and performance checks carry to 08.05. |
 | 08.02 | Correspondence analysis and multiple correspondence analysis. Peter Slezák accepted corrected CA1–CA4 at tree `0c2977f36455c1a6667665f77c03918f6cc8f832`. MV4 remains accepted. Local main integrates that exact tree in `8da8d022`. |

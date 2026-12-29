@@ -21,7 +21,7 @@ public sealed class AnalysisComponentTests
     [DataTestMethod]
     [DataRow("en-US", "Validate inputs", "Input validation", "Run analysis", "Multivariate results")]
     [DataRow("sk-SK", "Overiť vstupy", "Overenie vstupov", "Spustiť analýzu", "Výsledky viacrozmernej analýzy")]
-    public async Task FactorReviewRendersLocalizedInputHeadingAndClearsOnMethodSwitch(
+    public async Task FactorReviewAndRunRenderSeparateLocalizedHeadings(
         string locale, string validate, string inputHeading, string run, string resultsHeading)
     {
         var source = SpecificationBuilderTests.Source(["Same", "Same"], [1, 7], [2, 4], [4, 8], [6, 9], [9, 12]);
@@ -38,15 +38,33 @@ public sealed class AnalysisComponentTests
         await renderer.Choose(AnalysisIds.FactorAnalysis);
         Assert.AreEqual(validate, renderer.Attribute("id", "validate-multivariate-input", "text"));
         Assert.IsTrue(renderer.Has("id", "method-help"));
-        Assert.IsFalse(renderer.Has("text", run));
+        Assert.IsTrue(renderer.Has("text", run));
         await renderer.Event("id", "validate-multivariate-input", "onclick", new MouseEventArgs());
         Assert.AreEqual(inputHeading, renderer.Attribute("id", "multivariate-input-heading", "text"));
         Assert.IsFalse(renderer.Has("text", resultsHeading));
         Assert.IsFalse(renderer.Has("text", services.GetRequiredService<OfficeStrings>()["WriteResults"]));
         Assert.AreEqual(1, workbook.Reads);
         Assert.AreEqual(0, workbook.Writes);
+        // For two correlated variables the SMC diagonal is r², so only r² + |r|
+        // is positive. Default fixed-two principal axis can review but cannot fit.
+        await renderer.ClickText(run);
+        var strings = services.GetRequiredService<OfficeStrings>();
+        var refusal = strings["FactorIssuePositiveRank"];
+        StringAssert.StartsWith(refusal, locale == "sk-SK" ? "Redukovaná matica" : "The reduced matrix");
+        Assert.IsTrue(renderer.Has("text", refusal));
+        Assert.IsFalse(renderer.Has("text", strings["WriteResults"]));
+        Assert.AreEqual(2, workbook.Reads);
+        await renderer.Change("factor-extraction", "PrincipalComponents");
+        Assert.IsFalse(renderer.Has("id", "multivariate-input-heading"));
+        await renderer.ClickText(run);
+        Assert.IsTrue(renderer.Has("text", resultsHeading));
+        Assert.IsFalse(renderer.Has("id", "multivariate-input-heading"));
+        Assert.AreEqual(3, workbook.Reads);
+        Assert.AreEqual(0, workbook.Writes);
+        Assert.AreNotEqual(true, renderer.Attribute("text", services.GetRequiredService<OfficeStrings>()["WriteResults"], "disabled"));
         await renderer.Choose(AnalysisIds.DiscriminantAnalysis);
         Assert.IsFalse(renderer.Has("id", "multivariate-input-heading"));
+        Assert.IsTrue(renderer.Has("id", "validate-multivariate-input"));
         Assert.IsFalse(renderer.Has("text", run));
         await renderer.Choose(AnalysisIds.Pca);
         Assert.IsFalse(renderer.Has("id", "validate-multivariate-input"));

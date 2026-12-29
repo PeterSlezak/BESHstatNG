@@ -1728,4 +1728,51 @@
   <data name="discriminant.prior-missing" xml:space="preserve"><value>Enter a prior weight for every retained class.</value></data>
   <data name="discriminant.prior-sum" xml:space="preserve"><value>Choose weights with a finite positive sum and representable normalized probabilities.</value></data>
   <data name="FactorIssueGlsIdentification" xml:space="preserve"><value>Select more variables or reduce the fixed factor count. The GLS model has more parameters than available covariance statistics.</value></data>
+  <data name="FactorRunHint" xml:space="preserve"><value>Enter or pick a worksheet range, or leave the field blank for the current selection. Validate inputs reviews data and options. Run analysis fits the factor model.</value></data>
+  <data name="FactorScreePlot" xml:space="preserve"><value>Factor scree plot</value></data>
+  <data name="FactorLoadingPlot" xml:space="preserve"><value>Factor loadings</value></data>
+  <data name="FactorLoading3DPlot" xml:space="preserve"><value>3D factor loadings</value></data>
+  <data name="FactorAxisName" xml:space="preserve"><value>Factor</value></data>
+  <data name="FactorVariableLabel" xml:space="preserve"><value>Variable label</value></data>
+  <data name="FactorScreeDescription" xml:space="preserve"><value>Initial eigenvalues as percentages of the total working variance.</value></data>
+  <data name="FactorLoadingDescription" xml:space="preserve"><value>Each point uses one variable’s coordinates on Factors 1 and 2 of the pattern matrix.</value></data>
+  <data name="FactorLoadingsUnresolved" xml:space="preserve"><value>The loading plot requires two numerically resolved retained factors.</value></data>
+  <data name="FactorLoading3DInsufficient" xml:space="preserve"><value>The 3D loading plot requires three numerically resolved retained factors and Excel-DNA.</value></data>
+  <data name="FactorLoading3DWindows" xml:space="preserve"><value>The 3D loading plot is available in Excel-DNA.</value></data>
+  <data name="FactorIssueCapacityVariables" xml:space="preserve"><value>Factor fitting in Office supports at most 128 selected variables.</value></data>
+  <data name="FactorIssueCapacityInput" xml:space="preserve"><value>The admitted rectangle exceeds the factor fitting capacity of 250,000 positions.</value></data>
+  <data name="FactorIssueCapacityReport" xml:space="preserve"><value>The complete factor report exceeds the 450,000-position preparation capacity.</value></data>
+  <data name="factor.input-truncated" xml:space="preserve"><value>The fit used the authorized prefix of complete worksheet rows.</value></data>
+  <data name="factor.rows-excluded" xml:space="preserve"><value>Rows with blank measurements were excluded. The source row map identifies each excluded row.</value></data>
+  <data name="factor.extraction-unconverged" xml:space="preserve"><value>Extraction did not converge. The reported estimates are provisional.</value></data>
+  <data name="factor.rotation-unconverged" xml:space="preserve"><value>Rotation did not converge. The rotated estimates are provisional.</value></data>
+  <data name="factor.scores-unavailable" xml:space="preserve"><value>Factor scores are unavailable for this fitted model.</value></data>
+  <data name="factor.diagnostics-unavailable" xml:space="preserve"><value>Blank cells indicate unavailable diagnostic values.</value></data>
+  <data name="factor.rank-deficient" xml:space="preserve"><value>The working matrix is numerically rank deficient. Retention uses its qualified rank.</value></data>
+  <data name="factor.initial-spectrum-rank" xml:space="preserve"><value>The number of initial spectral magnitudes above the roundoff floor differs from the qualified working-matrix rank. Retention uses the qualified rank.</value></data>
+  <data name="FactorIssueRetentionRank" xml:space="preserve"><value>The selected factors exceed the numerical rank of the working matrix. Retain fewer factors or change the retention rule.</value></data>
+  <data name="FactorIssueVarianceSpectrum" xml:space="preserve"><value>The working spectrum could not resolve the requested cumulative variance retention.</value></data>
+  <data name="FactorIssueWorkingRankUnresolved" xml:space="preserve"><value>The numerical rank of the working matrix could not be established for the retained data.</value></data>
+  <data name="factor.regression-scores-domain" xml:space="preserve"><value>Regression scores are unavailable because the working matrix is outside the finite symmetric positive-semidefinite domain.</value></data>
+  <data name="factor.regression-scores-decomposition" xml:space="preserve"><value>Regression scores are unavailable because the working matrix decomposition could not be resolved.</value></data>
+  <data name="factor.regression-scores-rhs" xml:space="preserve"><value>Regression scores are unavailable because the fitted structure is outside the resolved range of the working matrix.</value></data>
+  <data name="factor.regression-scores-residual" xml:space="preserve"><value>Regression scores are unavailable because the coefficients failed the equation or minimum-norm checks.</value></data>
+  <data name="factor.regression-scores-nonfinite" xml:space="preserve"><value>Regression scores are unavailable because the coefficients or scores could not be represented as finite numbers.</value></data>
+  <data name="FactorIssueSmcUnresolved" xml:space="preserve"><value>Squared multiple correlation starts could not be resolved for the factor analysis.</value></data>
+  <data name="factor.bounded-communalities" xml:space="preserve"><value>One or more communalities reached a working-matrix boundary. Interpret the common and reproduced matrices together.</value></data>
+  <data name="FactorIssuePositiveRank" xml:space="preserve"><value>The reduced matrix has fewer resolved positive directions than requested. Retain fewer factors or select another extraction method.</value></data>
+  <data name="FactorIssueSpectrumUnresolved" xml:space="preserve"><value>The reduced symmetric eigensolver could not resolve the spectrum. Check the data or select another extraction method.</value></data>
+  <data name="FactorIssueRotationUnresolved" xml:space="preserve"><value>The requested rotation does not yield a numerically resolved factor transformation. Review the retained count and rotation settings.</value></data>
+  <data name="factor.diagnostics-kmo-msa-denominator" xml:space="preserve"><value>KMO or one or more MSA values are unavailable because their denominators are zero.</value></data>
+  <data name="factor.diagnostics-correlation-singular" xml:space="preserve"><value>The correlation matrix is singular. Bartlett’s test and inverse-based factorability diagnostics are unavailable.</value></data>
+  <data name="factor.diagnostics-correlation-unresolved" xml:space="preserve"><value>The correlation matrix could not be qualified for factorability diagnostics.</value></data>
+  <data name="factor.diagnostics-bartlett-sample" xml:space="preserve"><value>The effective sample is outside the domain of Bartlett’s test of sphericity.</value></data>
+  <data name="factor.diagnostics-bartlett-unresolved" xml:space="preserve"><value>The Bartlett test statistic or its upper-tail probability could not be resolved.</value></data>
+  <data name="factor.diagnostics-inverse-unresolved" xml:space="preserve"><value>Inverse-based factorability diagnostics could not be resolved.</value></data>
+  <data name="factor.diagnostics-determinant-underflow" xml:space="preserve"><value>The positive determinant is too small to display numerically. Eligible Bartlett inference uses the log-determinant.</value></data>
+  <data name="FactorStatus.ONE_FACTOR" xml:space="preserve"><value>One retained factor. Rotation bypassed.</value></data>
+  <data name="FactorStatus.NOT_REQUESTED" xml:space="preserve"><value>Rotation was not requested.</value></data>
+  <data name="FactorStatus.CLOSED_FORM" xml:space="preserve"><value>Direct solution</value></data>
+  <data name="FactorStatus.TOLERANCE_MET" xml:space="preserve"><value>Converged within tolerance</value></data>
+  <data name="FactorStatus.ITERATION_LIMIT" xml:space="preserve"><value>Iteration limit reached</value></data>
 </root>

@@ -3,6 +3,7 @@ Option Strict On
 
 Imports System
 Imports System.Linq
+Imports System.Threading
 Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace Matrix
@@ -121,7 +122,8 @@ Namespace Matrix
 
         Public Function EigenJk(matrix(,) As Double,
                                 Optional maxIterations As Integer = 20,
-                                Optional epsilon As Double = 0.0000000001R) As EigenResult
+                                Optional epsilon As Double = 0.0000000001R,
+                                Optional cancellation As CancellationToken = Nothing) As EigenResult
 
             Dim iteration As Integer
             Dim cotangent2 As Double
@@ -133,6 +135,7 @@ Namespace Matrix
             Dim upperBound As Integer = working.GetUpperBound(0)
 
             For iteration = 1 To maxIterations
+                cancellation.ThrowIfCancellationRequested()
                 Dim maxAbsoluteNumerator As Double = 0.0R
 
                 For j As Integer = 0 To upperBound - 1

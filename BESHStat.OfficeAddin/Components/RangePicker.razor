@@ -53,11 +53,11 @@
         }
         <p>@Text["ClusterRangeHint"]</p>
     }
-    else if (State.IsMultivariateInputReview)
+    else if (State.HasMultivariateInputReview)
     {
         <RangeReferencePicker State="State.InputReference" Id="input-reference" Label="@Text["MultivariateReviewRange"]"
             PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
-        <p class="option-hint">@Text["MultivariateReviewHint"]</p>
+        <p class="option-hint">@Text[State.IsFactor ? "FactorRunHint" : "MultivariateReviewHint"]</p>
         <button id="validate-multivariate-input" type="button" disabled="@(!HostAvailable || !State.CanValidateMultivariateInput)"
             @onclick="State.ValidateAsync">@Text["MultivariateValidateInputs"]</button>
     }

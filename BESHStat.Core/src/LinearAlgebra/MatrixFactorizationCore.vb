@@ -19,7 +19,8 @@ Namespace Matrix
 
         Public Function Cholesky(a(,) As Double,
                                  ByRef Optional fault As Integer = 0,
-                                 Optional errorRaise As Boolean = True) As Double(,)
+                                 Optional errorRaise As Boolean = True,
+                                 Optional includeMatrixInError As Boolean = True) As Double(,)
             Dim sum As Double
             Dim n As Integer = a.GetUpperBound(0)
             Dim lower(n, n) As Double
@@ -34,8 +35,8 @@ Namespace Matrix
                 If lower(i, i) <= 0.0R Then
                     fault = 2
                     If errorRaise Then
-                        CoreServices.Errors.LogAndThrow(
-                            New ApplicationException($"MatrixType not positive-definite. {FormatMatrix(a)}"))
+                        Dim details = If(includeMatrixInError, " " & FormatMatrix(a), "")
+                        CoreServices.Errors.LogAndThrow(New ApplicationException("MatrixType not positive-definite." & details))
                     End If
                     Return lower
                 End If

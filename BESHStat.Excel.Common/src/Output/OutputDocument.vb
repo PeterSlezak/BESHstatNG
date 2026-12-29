@@ -281,12 +281,14 @@ Imports System.Globalization
             If source.TypedDetail IsNot Nothing Then
                 If includePreparedPlots Then
                     Dim pca As PcaAnalysisResult = Nothing
+                    Dim factor As FactorAnalysisResult = Nothing
                     Dim hotelling As HotellingAnalysisResult = Nothing
                     Dim correspondence As CorrespondenceAnalysisResult = Nothing
                     Dim clustering As ClusteringAnalysisResult = Nothing
                     Dim prepared As OutputDocument = Nothing
                     If source.TypedDetail.TryGet(clustering) Then prepared = clustering.Output
                     If source.TypedDetail.TryGet(pca) Then prepared = pca.Output
+                    If source.TypedDetail.TryGet(factor) Then prepared = factor.Output
                     If source.TypedDetail.TryGet(hotelling) Then prepared = hotelling.Output
                     If source.TypedDetail.TryGet(correspondence) Then prepared = correspondence.Output
                     If prepared IsNot Nothing Then

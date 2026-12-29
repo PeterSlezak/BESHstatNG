@@ -34,6 +34,7 @@ Public Class MultivariatePlotDataAdapterTests
                 XyzAndScatterGeometryCompatibilityTests.Invoke(obj, "AxisDirectionInputs", (flip And 1) <> 0, (flip And 2) <> 0, (flip And 4) <> 0)
                 XyzAndScatterGeometryCompatibilityTests.Invoke(obj, "ScaleAxis", flip Mod 2 = 0)
             Next
+            Dim legacyTickFailed As Boolean = False
             For repeat As Integer = 0 To 2
                 For Each obj As Object In New Object() {old, actual}
                     XyzAndScatterGeometryCompatibilityTests.Invoke(obj, "rotationAndZoomInputs", CDbl(repeat * 25), CDbl(50 - repeat * 40), CDbl(50 + repeat * 30), CDbl(repeat * 90), CDbl(repeat * 45))
@@ -41,8 +42,28 @@ Public Class MultivariatePlotDataAdapterTests
                 For Each method In {"get_rotations", "cut_planes", "cage_data", "tick_marks_data", "get_gridlines", "normalizedData"}
                     Dim e = GraphicsFoundationsCompatibilityTests.ExceptionType(Sub() XyzAndScatterGeometryCompatibilityTests.Invoke(old, method))
                     Dim a = GraphicsFoundationsCompatibilityTests.ExceptionType(Sub() XyzAndScatterGeometryCompatibilityTests.Invoke(actual, method))
+                    EqualFields(old, actual, "raw_mins_", "raw_ranges_", "rot_1", "rot_2", "x_norm", "y_norm", "z_norm",
+                                "xs_norm_data", "ys_norm_data", "error_bars", "xs_cage", "ys_cage",
+                                "xs_cutplane_x", "ys_cutplane_x", "xs_cutplane_y", "ys_cutplane_y", "xs_cutplane_z", "ys_cutplane_z")
+                    If method = "tick_marks_data" AndAlso e IsNot Nothing Then
+                        Assert.IsNull(a)
+                        XyzAndScatterGeometryCompatibilityTests.AssertCorrectedLegacyTickFailure(fixture, e,
+                            XyzAndScatterGeometryCompatibilityTests.Field(Of Double())(actual, "ftn"),
+                            XyzAndScatterGeometryCompatibilityTests.Field(Of Double())(actual, "tsn"),
+                            XyzAndScatterGeometryCompatibilityTests.Field(Of Double())(actual, "tx"),
+                            XyzAndScatterGeometryCompatibilityTests.Field(Of Double())(actual, "axis_dir_"))
+                        legacyTickFailed = True
+                        Exit For
+                    End If
                     Assert.AreEqual(e, a, method)
-                    EqualFields(old, actual, "raw_mins_", "raw_ranges_", "rot_1", "rot_2", "x_norm", "y_norm", "z_norm", "xs_norm_data", "ys_norm_data", "error_bars", "xs_cage", "ys_cage", "ts", "ft", "tx", "ftn", "tsn", "xs_cutplane_x", "ys_cutplane_x", "xs_cutplane_y", "ys_cutplane_y", "xs_cutplane_z", "ys_cutplane_z", "xs_x_axisticks", "ys_x_axisticks", "xs_y_axisticks", "ys_y_axisticks", "xs_z_axisticks", "ys_z_axisticks", "x_tick_labels", "y_tick_labels", "z_tick_labels", "xs_xy_x_gridline", "ys_xy_x_gridline", "xs_xy_y_gridline", "ys_xy_y_gridline", "xs_xz_x_gridline", "ys_xz_x_gridline", "xs_xz_z_gridline", "ys_xz_z_gridline", "xs_yz_y_gridline", "ys_yz_y_gridline", "xs_yz_z_gridline", "ys_yz_z_gridline")
+                    If Not legacyTickFailed Then
+                        EqualFields(old, actual, "ts", "ft", "tx", "ftn", "tsn", "xs_x_axisticks", "ys_x_axisticks",
+                                    "xs_y_axisticks", "ys_y_axisticks", "xs_z_axisticks", "ys_z_axisticks",
+                                    "x_tick_labels", "y_tick_labels", "z_tick_labels",
+                                    "xs_xy_x_gridline", "ys_xy_x_gridline", "xs_xy_y_gridline", "ys_xy_y_gridline",
+                                    "xs_xz_x_gridline", "ys_xz_x_gridline", "xs_xz_z_gridline", "ys_xz_z_gridline",
+                                    "xs_yz_y_gridline", "ys_yz_y_gridline", "xs_yz_z_gridline", "ys_yz_z_gridline")
+                    End If
                     If e IsNot Nothing Then Exit For
                 Next
             Next

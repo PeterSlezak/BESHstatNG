@@ -10,6 +10,7 @@ Imports BESHStatNG
 Imports BESHStatNG.AppInfrastructure
 Imports BESHStatNG.Core
 Imports BESHStatNG.Core.DataManagement
+Imports BESHStatNG.Core.Multivariate
 Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Imports InteropExcel = Microsoft.Office.Interop.Excel
@@ -206,6 +207,309 @@ Public Class MultivariatePlotInputAcquisitionTests
             File.WriteAllLines(Path.Combine(folder, "mv1-data-sheet-" & whole.ToString() & ".txt"), lines)
         End If
     End Sub
+
+    <TestMethod>
+    Public Sub FactorWorksheetPlanKeepsMinimumNormCoefficientsAndPhysicalScoreRows()
+        Dim variableNames = {"Reading", "Reading", "Third"}
+        Dim expected = {-1.0R, -1.0R, -1.0R, -1.0R, 1.0R, 1.0R, 1.0R, 1.0R, 0.0R}
+        Dim raw(9, 2) As Object
+        For i As Integer = 0 To expected.Length - 1
+            Dim row = i + If(i >= 4, 1, 0)
+            raw(row, 0) = expected(i)
+            raw(row, 1) = expected(i)
+            raw(row, 2) = If(i = 8, 0.0R, If((i And 1) = 0, -1.0R, 1.0R))
+        Next
+        raw(4, 0) = 99.0R : raw(4, 2) = -99.0R
+        Dim data As New DataObj With {.bAllowMissing = True}
+        data.DataImportRawMatrix(raw, variableNames, firstSourceRow:=13)
+        Dim input = WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.Factor, data,
+            selectedKeys:={"C", "D", "E"})
+        Dim options As New MultivariateFactorOptions With {
+            .Extraction = FactorAnalysisExtractionMethod.PrincipalComponents,
+            .Retention = FactorAnalysisRetentionMethod.Fixed,
+            .RetentionValue = 1,
+            .Rotation = FactorAnalysisRotationMethod.None,
+            .Scores = FactorAnalysisScoreMethod.Regression,
+            .Missing = FactorAnalysisMissingValuePolicy.ListwiseDeletion}
+        Dim model As New FactorAnalysis
+        model.dataInputs(data.DataDbl, data.RowIds, data.varNames)
+        Dim request As New MultivariateFactorRequest(input, options)
+        request.Configure(model)
+        model.Calculate()
+        Dim projection = MultivariateFactorProjectionPolicy.Project(request, model)
+        Dim deferred As New DeferredWorksheetWorkbook
+        Dim dataSheet = deferred.Add(request.DataSection.SheetName)
+        WindowsMultivariateWorkflowAdapter.WriteFactorData(dataSheet, data.FinalData, projection)
+        Dim reportSheet = deferred.Add(request.ResultsSheetName)
+        Dim report = projection.ProjectReport(model.wrapResults())
+        Dim tables As New ProcessListofResultTables(report.LegacyTables())
+        tables.writeToSheet(reportSheet, True)
+
+        Dim remaining As Long?, requested As Long, retained As Long, omitted As String = Nothing
+        Dim dataPlan = DeferredWorksheetWorkbook.PlanSheetValues(dataSheet, remaining, requested, retained, omitted)
+        Assert.AreEqual("Data", dataSheet.Name)
+        Dim values = DirectCast(dataPlan.Single().Artifact, OutputTableArtifact).Model.Values
+        CollectionAssert.AreEqual({"OriginalRow", "Reading", "Reading", "Third"},
+            Enumerable.Range(0, 4).Select(Function(i) CStr(values(0, i))).ToArray())
+        Assert.AreEqual(17, CInt(values(5, 0)))
+        Dim reportPlan = DeferredWorksheetWorkbook.PlanSheetValues(reportSheet, remaining, requested, retained, omitted)
+        Assert.IsNull(omitted)
+        Dim models = reportPlan.Select(Function(block) DirectCast(block.Artifact, OutputTableArtifact).Model).ToArray()
+        Dim coefficients = models.Single(Function(item) Equals(item.Values(0, 0), "Factor Score Coefficients (Regression)")).Values
+        Dim scores = models.Single(Function(item) Equals(item.Values(0, 0), "Factor Scores (Regression)")).Values
+        Assert.AreEqual(5, coefficients.GetLength(0))
+        Assert.AreEqual(2, coefficients.GetLength(1))
+        Assert.AreEqual(11, scores.GetLength(0))
+        Assert.AreEqual(2, scores.GetLength(1))
+        CollectionAssert.AreEqual(variableNames, Enumerable.Range(2, 3).Select(Function(i) CStr(coefficients(i, 0))).ToArray())
+        Const tolerance As Double = 2.0E-12
+        Dim sign = Math.Sign(model.UnrotatedLoadings(0, 0))
+        Assert.AreNotEqual(0, sign)
+        Assert.AreEqual(0.5R, sign * CDbl(coefficients(2, 1)), tolerance)
+        Assert.AreEqual(0.5R, sign * CDbl(coefficients(3, 1)), tolerance)
+        Assert.AreEqual(0.0R, CDbl(coefficients(4, 1)), tolerance)
+        For i As Integer = 0 To expected.Length - 1
+            Assert.AreEqual(i + 13 + If(i >= 4, 1, 0), CInt(scores(i + 2, 0)))
+            Assert.IsInstanceOfType(scores(i + 2, 1), GetType(Double))
+            Assert.AreEqual(expected(i), sign * CDbl(scores(i + 2, 1)), tolerance)
+        Next
+        Assert.AreEqual(0.0R, DirectCast(scores(10, 1), Double))
+        Dim details = models.Single(Function(item) Equals(item.Values(0, 0), "Factorability Diagnostics")).Values
+        Assert.AreEqual(0.0R, DirectCast(details(2, 1), Double))
+        Assert.IsNull(details(3, 1))
+        Assert.IsNull(details(4, 1))
+        Assert.AreEqual(3, CInt(details(5, 1)))
+        Assert.IsNull(details(6, 1))
+    End Sub
+
+    <TestMethod>
+    Public Sub FactorWorksheetPlanOmitsBothUnavailableRegressionSections()
+        Dim data As New DataObj
+        data.DataImportRawMatrix(New Object(,) {{-1.0R, -1.0R, -2.0R, -2.0R}, {-1.0R, -1.0R, -2.0R, 0.0R},
+            {-1.0R, 1.0R, 0.0R, -2.0R}, {-1.0R, 1.0R, 0.0R, 0.0R}, {1.0R, -1.0R, 0.0R, 0.0R},
+            {1.0R, -1.0R, 0.0R, 2.0R}, {1.0R, 1.0R, 2.0R, 0.0R}, {1.0R, 1.0R, 2.0R, 2.0R}}, {"A", "B", "A+B", "A+C"})
+        Dim options As New MultivariateFactorOptions With {
+            .Extraction = FactorAnalysisExtractionMethod.PrincipalAxis,
+            .Communality = FactorAnalysisCommunalityInitialization.One,
+            .Retention = FactorAnalysisRetentionMethod.Fixed,
+            .RetentionValue = 1,
+            .Rotation = FactorAnalysisRotationMethod.None,
+            .Scores = FactorAnalysisScoreMethod.Regression,
+            .MaximumIterations = 2}
+        Dim input = WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.Factor, data)
+        Dim request As New MultivariateFactorRequest(input, options)
+        Dim model As New FactorAnalysis
+        model.dataInputs(data.DataDbl, data.RowIds, data.varNames)
+        request.Configure(model)
+        model.Calculate()
+        Assert.AreEqual("factor.regression-scores-rhs", model.ScoreAvailabilityCode)
+        Dim projection = MultivariateFactorProjectionPolicy.Project(request, model)
+        Assert.AreEqual(1, projection.ActualFactorCount)
+        Assert.IsFalse(projection.Arrays.Single(Function(item) item.Role = "Scores").Shape.Available)
+        Assert.IsFalse(projection.Arrays.Single(Function(item) item.Role = "ScoreCoefficientMatrix").Shape.Available)
+
+        Dim deferred As New DeferredWorksheetWorkbook
+        Dim worksheet = deferred.Add(request.ResultsSheetName)
+        Dim report As New ProcessListofResultTables(projection.ProjectReport(model.wrapResults()).LegacyTables())
+        report.writeToSheet(worksheet, True)
+        Dim remaining As Long?, requested As Long, retained As Long, omitted As String = Nothing
+        Dim plan = DeferredWorksheetWorkbook.PlanSheetValues(worksheet, remaining, requested, retained, omitted)
+        Assert.IsNull(omitted)
+        Dim models = plan.Select(Function(block) DirectCast(block.Artifact, OutputTableArtifact).Model).ToArray()
+        Assert.IsFalse(models.Any(Function(item) Convert.ToString(item.Values(0, 0), CultureInfo.InvariantCulture).
+            StartsWith("Factor Score", StringComparison.Ordinal)))
+        Dim summary = models.Single(Function(item) Equals(item.Values(0, 0), "Factor Analysis Summary")).Values
+        StringAssert.Contains(CStr(summary(5, 1)), model.ScoreAvailabilityReason)
+        Dim details = models.Single(Function(item) Equals(item.Values(0, 0), "Factorability Diagnostics")).Values
+        Assert.IsNull(details(3, 1))
+        Assert.IsNull(details(4, 1))
+        Assert.AreEqual(6, CInt(details(5, 1)))
+        Assert.IsNull(details(6, 1))
+    End Sub
+
+    <TestMethod>
+    Public Sub FactorWorksheetPlanPreservesRankThreeFitAcrossScoreMethods()
+        Dim data = FactorRankInput(fullRank:=False)
+        Dim expectedPattern As Double() = Nothing
+        Dim expectedResidual As Double? = Nothing
+        Dim expectedConvergence As Boolean? = Nothing
+        For Each choice In FactorRankScoreMethods()
+            Dim request = FactorRankRequest(data, FactorAnalysisExtractionMethod.PrincipalAxis, 1, choice)
+            Dim fit = CalculateFactorRankCase(data, request)
+            Assert.AreEqual(3, fit.NumericalRank, choice.ToString())
+            Assert.AreEqual(1, fit.NumberOfFactors)
+            Dim departure = fit.StructureMatrix(2, 0) - (fit.StructureMatrix(0, 0) + fit.StructureMatrix(1, 0)) / Math.Sqrt(2.0R)
+            Assert.IsTrue(Math.Abs(departure) > 0.001R)
+            Dim tables = PlanFactorResultTables(request, fit)
+            Dim pattern = tables.Single(Function(item) CStr(item.Values(0, 0)).StartsWith("Rotated Pattern Matrix", StringComparison.Ordinal)).Values
+            Assert.AreEqual(6, pattern.GetLength(0))
+            Assert.AreEqual(2, pattern.GetLength(1))
+            Dim sign = Math.Sign(CDbl(pattern(2, 1)))
+            Assert.AreNotEqual(0, sign)
+            Dim coefficients = Enumerable.Range(2, 4).Select(Function(row) sign * CDbl(pattern(row, 1))).ToArray()
+            If expectedPattern Is Nothing Then
+                expectedPattern = coefficients
+                expectedResidual = fit.RMSR
+                expectedConvergence = fit.ExtractionConverged
+            Else
+                For i As Integer = 0 To coefficients.Length - 1
+                    Assert.AreEqual(expectedPattern(i), coefficients(i), 2.0E-12)
+                Next
+                Assert.AreEqual(expectedResidual.Value, fit.RMSR, 2.0E-12)
+                Assert.AreEqual(expectedConvergence.Value, fit.ExtractionConverged)
+            End If
+            Dim summary = tables.Single(Function(item) Equals(item.Values(0, 0), "Factor Analysis Summary")).Values
+            Dim scoreTables = tables.Where(Function(item) CStr(item.Values(0, 0)).StartsWith("Factor Score", StringComparison.Ordinal)).ToArray()
+            If choice = FactorAnalysisScoreMethod.Regression Then
+                Assert.AreEqual("factor.regression-scores-rhs", fit.ScoreAvailabilityCode)
+                StringAssert.Contains(CStr(summary(5, 1)), fit.ScoreAvailabilityReason)
+                Assert.AreEqual(0, scoreTables.Length)
+            ElseIf choice = FactorAnalysisScoreMethod.Bartlett Then
+                Assert.AreEqual("Bartlett", summary(5, 1))
+                Assert.AreEqual(2, scoreTables.Length)
+                Dim scores = scoreTables.Single(Function(item) Equals(item.Values(0, 0), "Factor Scores (Bartlett)")).Values
+                CollectionAssert.AreEqual(Enumerable.Range(13, 8).ToArray(),
+                    Enumerable.Range(2, 8).Select(Function(row) CInt(scores(row, 0))).ToArray())
+            Else
+                Assert.AreEqual("None", summary(5, 1))
+                Assert.IsNull(fit.ScoreAvailabilityCode)
+                Assert.AreEqual(0, scoreTables.Length)
+            End If
+        Next
+    End Sub
+
+    <TestMethod>
+    Public Sub PrincipalComponentsFactorWorksheetRefusesBeyondRankAcrossScoreMethods()
+        Dim deficient = FactorRankInput(fullRank:=False)
+        Dim independent = FactorRankInput(fullRank:=True)
+        For Each choice In FactorRankScoreMethods()
+            Dim accepted = FactorRankRequest(deficient, FactorAnalysisExtractionMethod.PrincipalComponents, 3, choice)
+            Dim three = CalculateFactorRankCase(deficient, accepted)
+            Assert.AreEqual(3, three.NumericalRank, choice.ToString())
+            Assert.AreEqual(3, three.NumberOfFactors)
+            Assert.AreEqual(3, three.PatternMatrix.GetLength(1))
+            If choice = FactorAnalysisScoreMethod.Regression Then
+                Assert.AreEqual(3, three.Scores.GetLength(1))
+            End If
+            Dim overRank = FactorRankRequest(deficient, FactorAnalysisExtractionMethod.PrincipalComponents, 4, choice)
+            Dim refused = Assert.ThrowsException(Of FactorRetentionRankException)(Sub() CalculateFactorRankCase(deficient, overRank))
+            StringAssert.Contains(refused.Message, "exceed the numerical rank")
+            StringAssert.Contains(refused.Message, "4")
+            StringAssert.Contains(refused.Message, "3")
+
+            Dim recovered = FactorRankRequest(independent, FactorAnalysisExtractionMethod.PrincipalComponents, 4, choice)
+            Dim four = CalculateFactorRankCase(independent, recovered)
+            Assert.AreEqual(4, four.NumericalRank, choice.ToString())
+            Assert.AreEqual(4, four.NumberOfFactors)
+            Dim pattern = PlanFactorResultTables(recovered, four).Single(
+                Function(item) CStr(item.Values(0, 0)).StartsWith("Rotated Pattern Matrix", StringComparison.Ordinal))
+            Assert.AreEqual(6, pattern.RowCount)
+            Assert.AreEqual(5, pattern.ColumnCount)
+        Next
+    End Sub
+
+    <TestMethod>
+    Public Sub FactorWorksheetPlanRetainsThreeAtCumulativeEndpointInEitherVariableOrder()
+        Dim original = FactorRankInput(fullRank:=False)
+        Dim halfRoot = 1.0R / Math.Sqrt(2.0R)
+        Dim expectedCorrelation(,) As Double = {{1.0R, 0.0R, halfRoot, halfRoot}, {0.0R, 1.0R, halfRoot, 0.0R},
+            {halfRoot, halfRoot, 1.0R, 0.5R}, {halfRoot, 0.0R, 0.5R, 1.0R}}
+        Const tolerance As Double = 2.0E-6
+        For Each order In {New Integer() {0, 1, 2, 3}, New Integer() {1, 2, 0, 3}}
+            Dim variableNames = order.Select(Function(i) original.varNames(i)).ToArray()
+            Dim arranged(7, 3) As Object
+            For i As Integer = 0 To 7
+                For j As Integer = 0 To 3
+                    arranged(i, j) = original.FinalData(i, order(j))
+                Next
+            Next
+            Dim data As New DataObj
+            data.DataImportRawMatrix(arranged, variableNames, firstSourceRow:=13)
+            Dim request = FactorRankRequest(data, FactorAnalysisExtractionMethod.PrincipalComponents,
+                100, FactorAnalysisScoreMethod.Regression, FactorAnalysisRetentionMethod.Variance)
+            Dim fit = CalculateFactorRankCase(data, request)
+            Assert.AreEqual(3, fit.NumericalRank, String.Join(", ", variableNames))
+            Assert.AreEqual(3, fit.RuleSelectedFactors)
+            Assert.AreEqual(3, fit.NumberOfFactors)
+
+            Dim tables = PlanFactorResultTables(request, fit)
+            Dim pattern = tables.Single(Function(item) CStr(item.Values(0, 0)).StartsWith("Rotated Pattern Matrix", StringComparison.Ordinal)).Values
+            CollectionAssert.AreEqual(variableNames, Enumerable.Range(2, 4).Select(Function(row) CStr(pattern(row, 0))).ToArray())
+            Assert.AreEqual(4, pattern.GetLength(1))
+            For i As Integer = 0 To 3
+                For j As Integer = 0 To 3
+                    Dim product As Double = 0.0R
+                    For factor As Integer = 1 To 3
+                        product += CDbl(pattern(i + 2, factor)) * CDbl(pattern(j + 2, factor))
+                    Next
+                    Assert.AreEqual(expectedCorrelation(order(i), order(j)), product, tolerance)
+                Next
+            Next
+
+            Dim variance = tables.Single(Function(item) Equals(item.Values(0, 0), "Variance Explained")).Values
+            Assert.AreEqual(6, variance.GetLength(0))
+            Assert.AreEqual(10, variance.GetLength(1))
+            For i As Integer = 0 To 3
+                Assert.AreEqual(i + 1, CInt(variance(i + 2, 0)))
+                Assert.AreEqual(fit.InitialEigenvalues(i), CDbl(variance(i + 2, 1)))
+            Next
+            Assert.AreEqual(0.0R, CDbl(variance(5, 1)), tolerance)
+            Assert.AreEqual(100.0R, CDbl(variance(4, 3)), tolerance)
+            Assert.IsNull(variance(5, 4))
+            Dim scores = tables.Single(Function(item) Equals(item.Values(0, 0), "Factor Scores (Regression)")).Values
+            Assert.AreEqual(4, scores.GetLength(1))
+            CollectionAssert.AreEqual(Enumerable.Range(13, 8).ToArray(),
+                Enumerable.Range(2, 8).Select(Function(row) CInt(scores(row, 0))).ToArray())
+        Next
+    End Sub
+
+    Private Shared Function FactorRankInput(fullRank As Boolean) As DataObj
+        Dim raw(7, 3) As Object
+        For i As Integer = 0 To 7
+            Dim a = If((i And 4) = 0, -1.0R, 1.0R)
+            Dim b = If((i And 2) = 0, -1.0R, 1.0R)
+            Dim c = If((i And 1) = 0, -1.0R, 1.0R)
+            raw(i, 0) = a : raw(i, 1) = b : raw(i, 2) = a + b + If(fullRank, a * b, 0.0R) : raw(i, 3) = a + c
+        Next
+        Dim data As New DataObj
+        data.DataImportRawMatrix(raw, {"X1", "X2", "X3", "X4"}, firstSourceRow:=13)
+        Return data
+    End Function
+
+    Private Shared Function FactorRankScoreMethods() As FactorAnalysisScoreMethod()
+        Return {FactorAnalysisScoreMethod.None, FactorAnalysisScoreMethod.Bartlett, FactorAnalysisScoreMethod.Regression}
+    End Function
+
+    Private Shared Function FactorRankRequest(data As DataObj, extraction As FactorAnalysisExtractionMethod,
+                                               value As Integer, scores As FactorAnalysisScoreMethod,
+                                               Optional retention As FactorAnalysisRetentionMethod = FactorAnalysisRetentionMethod.Fixed) As MultivariateFactorRequest
+        Dim options As New MultivariateFactorOptions With {
+            .MatrixType = FactorAnalysisMatrixType.Correlation, .Extraction = extraction,
+            .Communality = FactorAnalysisCommunalityInitialization.One, .Retention = retention,
+            .RetentionValue = value, .Rotation = FactorAnalysisRotationMethod.None, .Scores = scores,
+            .MaximumIterations = 250, .Epsilon = 0.000001R}
+        Return New MultivariateFactorRequest(WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.Factor, data), options)
+    End Function
+
+    Private Shared Function CalculateFactorRankCase(data As DataObj, request As MultivariateFactorRequest) As FactorAnalysis
+        Dim model As New FactorAnalysis
+        model.dataInputs(data.DataDbl, data.RowIds, data.varNames)
+        request.Configure(model)
+        model.Calculate()
+        Return model
+    End Function
+
+    Private Shared Function PlanFactorResultTables(request As MultivariateFactorRequest, model As FactorAnalysis) As ResultTableOutputModel()
+        Dim projection = MultivariateFactorProjectionPolicy.Project(request, model)
+        Dim deferred As New DeferredWorksheetWorkbook
+        Dim worksheet = deferred.Add(request.ResultsSheetName)
+        Dim report As New ProcessListofResultTables(projection.ProjectReport(model.wrapResults()).LegacyTables())
+        report.writeToSheet(worksheet, True)
+        Dim remaining As Long?, requested As Long, retained As Long, omitted As String = Nothing
+        Dim placements = DeferredWorksheetWorkbook.PlanSheetValues(worksheet, remaining, requested, retained, omitted)
+        Assert.IsNull(omitted)
+        Return placements.Select(Function(block) DirectCast(block.Artifact, OutputTableArtifact).Model).ToArray()
+    End Function
 
     Private Shared Function RecordPcaWorksheet(transfers As List(Of Object(,))) As InteropExcel.Worksheet
         Dim range As InteropExcel.Range = Nothing

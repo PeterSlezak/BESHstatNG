@@ -78,6 +78,7 @@ Imports System.Collections.Generic
         MultipleCorrespondenceAnalysis = 64
         KMeans = 65
         HierarchicalClustering = 66
+        FactorAnalysis = 67
     End Enum
 
     ''' <summary>

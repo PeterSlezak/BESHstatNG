@@ -803,7 +803,7 @@ Namespace WorksheetFunctions
         ''' <returns>
         ''' A spilled table with one row per analyzed observation and one column per retained factor.
         ''' The first column contains row identifiers after any listwise deletion requested by the missing-value policy.
-        ''' If factor scores were not requested when the model was fitted, this function returns <c>#N/A</c>.
+        ''' If scores were not requested or could not be estimated reliably, this function returns <c>#N/A</c>.
         ''' </returns>
         <ExcelFunction(
             Name:="BESH.MULTI.FA_SCORES",

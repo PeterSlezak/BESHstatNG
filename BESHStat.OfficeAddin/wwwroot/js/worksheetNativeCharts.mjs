@@ -8,7 +8,7 @@ const unavailableLayout = error => ["ApiNotFound", "NotImplemented", "NotSupport
 export const isPortableNative = plot => plot.renderer === "office.xy" || plot.renderer === "office.columns";
 export const isCorrespondenceMap = plot => plot.renderer === "office.xy" && ["ca-map", "mca-map"].includes(plot.artifactId);
 export const usesEqualPlotUnits = plot => isCorrespondenceMap(plot) ||
-    plot.renderer === "office.xy" && ["pca-scores", "pca-loadings"].includes(plot.artifactId);
+    plot.renderer === "office.xy" && ["pca-scores", "pca-loadings", "factor-loadings"].includes(plot.artifactId);
 const dendrogramOrientation = plot => /^hierarchical-dendrogram-(top|bottom|left|right)$/.exec(plot?.artifactId ?? "")?.[1];
 const dendrogramLabelPosition = { top: "Below", bottom: "Above", left: "Right", right: "Left" };
 const dendrogramHeightAxis = (orientation, index) => index === (orientation === "left" || orientation === "right" ? 0 : 1);

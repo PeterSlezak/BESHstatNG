@@ -271,7 +271,15 @@ Public Class Ui11PCA
         rr.writeToSheet(wrSummary, True)
 
         WindowsMultivariateWorkflowAdapter.PlanFactorDrawings(workbookReport, projection, fitFA)
-        fittedWorkbook.CompleteWorkbook(workbookReport, AddressOf inputs.Verify, inputs.Main.InputWarning)
+        Dim notices = {inputs.Main.InputWarning}.Concat(fitFA.Factorability.Notices.Select(Function(item) item.Value))
+        If Not String.IsNullOrEmpty(fitFA.ScoreAvailabilityReason) Then
+            notices = notices.Append(fitFA.ScoreAvailabilityReason)
+        End If
+        If Not Object.ReferenceEquals(fitFA.ImpliedCommonCovariance, fitFA.CommonVarianceMatrix) Then
+            notices = notices.Append("One or more reported communalities were bounded by the working variance.")
+        End If
+        Dim disclosure = String.Join(Environment.NewLine, notices.Where(Function(line) Not String.IsNullOrWhiteSpace(line)))
+        fittedWorkbook.CompleteWorkbook(workbookReport, AddressOf inputs.Verify, disclosure)
         fittedWorkbook.PublishWorkbook(Me)
     End Sub
 

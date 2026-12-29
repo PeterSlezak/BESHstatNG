@@ -34,7 +34,7 @@ public sealed class MultivariateOfficeTests
         foreach (var method in selectable)
         {
             Assert.IsTrue(navigation.TryGet(method.AnalysisId, out var descriptor));
-            var inputOnly = method.AnalysisId is AnalysisIds.FactorAnalysis or AnalysisIds.DiscriminantAnalysis;
+            var inputOnly = method.AnalysisId == AnalysisIds.DiscriminantAnalysis;
             Assert.AreEqual(inputOnly ? 0 : 1, AnalysisHandlerRegistry.All.Count(handler => handler.AnalysisId == method.AnalysisId));
             if (inputOnly)
             {
@@ -43,14 +43,21 @@ public sealed class MultivariateOfficeTests
                 Assert.IsNull(descriptor.LegacyKind);
                 Assert.IsTrue(state.SelectGroup("Multivariate Analysis"));
                 Assert.IsTrue(state.Select(method.AnalysisId));
-                Assert.AreEqual(method.AnalysisId == AnalysisIds.FactorAnalysis ? typeof(FactorInputOptionDraft) :
-                    typeof(DiscriminantInputOptionDraft), state.Editor!.Draft.GetType());
+                Assert.IsInstanceOfType<DiscriminantInputOptionDraft>(state.Editor!.Draft);
                 Assert.IsTrue(commands.TryGet("method." + method.Key, out var command));
                 Assert.AreEqual(OfficeCommandCapability.MethodEditor, command!.Capability);
             }
             Assert.IsTrue(registry.Supports(descriptor!));
             Assert.AreEqual(GeneratedMethodMetadata.GetByKey(method.Key).HelpUrl, descriptor!.HelpUrl);
         }
+        var factor = AnalysisCatalog.GetById(AnalysisIds.FactorAnalysis);
+        Assert.AreEqual(AnalysisAvailability.ImplementedInCommon, factor.Availability);
+        CollectionAssert.AreEqual(new[] { typeof(SpreadsheetRangeData) }, factor.InputTypes.ToArray());
+        Assert.AreEqual(typeof(FactorInputAnalysisOptions), factor.OptionsType);
+        Assert.IsTrue(factor.OutputKinds.HasFlag(AnalysisOutputKinds.ChartDocument));
+        Assert.AreEqual(AnalysisIds.DiscriminantAnalysis, AnalysisCatalog.InputReviews.Single().Id);
+        Assert.IsTrue(state.Select(AnalysisIds.FactorAnalysis));
+        Assert.IsInstanceOfType<FactorInputOptionDraft>(state.Editor!.Draft);
     }
 
     [TestMethod]

@@ -755,15 +755,20 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     public Task AcquireAsync() => Operation(async (token, version) => {
         await EnsureDiagnosticRunAsync();
         ShowPreview = validationRequested = true;
-        await AcquireWithinOperationAsync(token, version, allowSelection: true);
+        await AcquireWithinOperationAsync(token, version, allowSelection: true, reviewFactor: IsFactor);
     });
     public Task ValidateAsync() => Operation(async (token, version) => {
         await EnsureDiagnosticRunAsync();
         ShowPreview = validationRequested = true;
-        await AcquireWithinOperationAsync(token, version, allowSelection: IsMultivariateInputReview);
+        if (IsFactor && Current && document is not null && source is { } retained)
+        {
+            await ValidateFactorOrDiscriminantAsync(retained, true, token, version);
+            return;
+        }
+        await AcquireWithinOperationAsync(token, version, allowSelection: HasMultivariateInputReview, reviewFactor: IsFactor);
     });
 
-    private async Task AcquireWithinOperationAsync(CancellationToken token, long version, bool allowSelection = false)
+    private async Task AcquireWithinOperationAsync(CancellationToken token, long version, bool allowSelection = false, bool reviewFactor = false)
     {
         SetStage(ExecutionStage.Acquisition);
         await ReportAsync("diagnostic.stage.entered", "acquisition");
@@ -787,7 +792,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (IsMultivariate)
         {
             ClearMultivariate();
-            await AcquireMultivariateAsync(allowSelection, token, version);
+            await AcquireMultivariateAsync(allowSelection, reviewFactor, token, version);
             return;
         }
         if (draft is LmmOptionDraft lmm && lmmComparator is { } comparator)
@@ -1929,15 +1934,17 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (disposed || Busy || pendingInputConsent is not { } cohort || !ReferenceEquals(cohort, PreparedInput))
             return Task.CompletedTask;
         pendingInputConsent = null;
+        var reviewOnly = reducedInputIsReview;
+        reducedInputIsReview = false;
         if (!approve)
         {
-            if (IsMultivariateInputReview) Invalidate();
+            if (reviewOnly) Invalidate();
             Code = "input.truncation-declined";
             Changed?.Invoke();
             return Task.CompletedTask;
         }
-        if (IsMultivariateInputReview && cohort is SpreadsheetRangeData snapshot)
-            return Operation((token, version) => ReviewMultivariateInputAsync(snapshot, token, version));
+        if (reviewOnly && cohort is SpreadsheetRangeData snapshot)
+            return Operation((token, version) => ValidateFactorOrDiscriminantAsync(snapshot, true, token, version));
         acceptedInputConsent = cohort;
         return RunAsync();
     }
@@ -1953,7 +1960,8 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (draft is UnpairedTTestOptionDraft { Directional: true } && Orientation == SpreadsheetGroupedOrientation.LongFormat)
         { Invalidate(); Code = "options.unpaired-direction"; return; }
         if (!Accept(version, token)) return;
-        if (!Current || PreparedInput is null || result is not null)
+        if (!Current || PreparedInput is null || result is not null ||
+            IsFactor && !ReferenceEquals(acceptedInputConsent, PreparedInput))
             await AcquireWithinOperationAsync(token, version, allowSelection: CanUseSelectedRange);
         if (!Accept(version, token)) return;
         var preparedInput = PreparedInput;

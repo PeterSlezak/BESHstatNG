@@ -1523,7 +1523,8 @@ export function createProductionWriter(scope = globalThis, {
                                 (spec.scatter.automaticXRange || spec.scatter.automaticYRange)
                                 ? await fitWorksheetPcaScorePlotArea(context, artifact.native, checkSource)
                                 : await fitWorksheetCorrespondencePlotArea(context, drawing, spec.scatter, checkSource);
-                            trace(op, isCorrespondenceMap(spec) ? "chart-correspondence-map-layout" : "chart-pca-plot-layout", layout);
+                            trace(op, isCorrespondenceMap(spec) ? "chart-correspondence-map-layout" :
+                                spec.artifactId === "factor-loadings" ? "chart-factor-loading-layout" : "chart-pca-plot-layout", layout);
                         }
                         if (isDendrogram(spec)) {
                             checkpoint(op, bound.pinned);

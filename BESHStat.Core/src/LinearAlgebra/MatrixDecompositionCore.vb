@@ -28,7 +28,8 @@ Namespace Matrix
         Public Function InvertMatrix(matrix(,) As Double,
                                Optional method As String = "LU",
                                ByRef Optional errorCode As Integer = 0,
-                               Optional allowPseudoinverse As Boolean = True) As Double(,)
+                               Optional allowPseudoinverse As Boolean = True,
+                               Optional includeMatrixInError As Boolean = True) As Double(,)
 
             Dim n As Integer = matrix.GetUpperBound(0)
             If n <> matrix.GetUpperBound(1) Then
@@ -54,14 +55,13 @@ Namespace Matrix
                 Next
 
             ElseIf normalizedMethod = "CHOL" Then
-                Dim lower(,) As Double = MatrixFactorizationCore.Cholesky(matrixCopy, errorCode)
+                Dim lower(,) As Double = MatrixFactorizationCore.Cholesky(matrixCopy, errorCode, includeMatrixInError:=includeMatrixInError)
                 If errorCode = 2 Then
                     If allowPseudoinverse Then
-                        CoreServices.Log(
-                            $"WARNING: CHOLESKY. mat not positive-definite. Calling pseudoInverse. mat={FormatMatrix(matrixCopy)}",
-                            LogMsgType.Warn)
+                        Dim details = If(includeMatrixInError, " mat=" & FormatMatrix(matrixCopy), "")
+                        CoreServices.Log("WARNING: CHOLESKY. mat not positive-definite. Calling pseudoInverse." & details, LogMsgType.Warn)
                         output = ComputePseudoInverse(matrixCopy)
-                        CoreServices.Log($"NOTE: pseudoInverse output ={FormatMatrix(output)}")
+                        If includeMatrixInError Then CoreServices.Log($"NOTE: pseudoInverse output ={FormatMatrix(output)}")
                     Else
                         CoreServices.Errors.LogAndThrow(New ApplicationException("MatrixType not positive definite"))
                     End If

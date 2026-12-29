@@ -170,6 +170,12 @@ public sealed class OfficeStrings : IDisposable
         var label = this[key];
         return label == key ? table.Caption : label;
     }
+    internal string FactorTermination(string code)
+    {
+        var key = "FactorStatus." + code;
+        var text = this[key];
+        return text == key ? code : text;
+    }
     public string AnalysisTitle(string? id, string displayName) => id switch
     {
         AnalysisIds.TwoByTwoTable => this["CategoricalTwoByTwo"],

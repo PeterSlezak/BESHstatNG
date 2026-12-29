@@ -50,6 +50,9 @@
     private string Cell(ResultTableOutputModel m, int row, int column)
     {
         var value = m.Values[row, column];
+        if (Table.Id == FactorReport.StatusTableId && column == 1 && value is string termination &&
+            m.Values[row, 0] is "Extraction termination" or "Rotation termination")
+            return Text.FactorTermination(termination);
         if (value is string label && FittedModelReceipt.IsMmrmFamily(Table.Id) &&
             (row < m.TitleRows + m.HeaderTopRows ||
              m.Values[m.TitleRows, column] is "Status" or "Profile support" or "Adjustment" or "Intervals" or "Grid"))

@@ -2,11 +2,15 @@ Option Explicit On
 Option Strict On
 
 Imports System
+Imports System.Threading
 Imports BESHStatNG.Core.Matrix
 
 Namespace Multivariate
     ''' <summary>Normal-theory joint covariance GLS. No runtime reference-package dependency.</summary>
     Public Module JointCovarianceGls
+        Friend Const MinimumSelectedGap As Double = 1.0E-8
+        Friend Const FreeCurvatureAllowance As Double = 1.0E-5
+        Friend Const RelativeUniquenessFloor As Double = 1.0E-8
         Friend Function SupportsVariableCount(count As Integer) As Boolean
             Return count >= 2 AndAlso count <= 64
         End Function
@@ -31,6 +35,7 @@ Namespace Multivariate
             Public EffectiveTolerance As Double
             Public NominalModelDegreesOfFreedom As Integer
             Public Identification As String
+            Friend SampleConditionEstimate As Double
         End Class
 
         ''' <summary>Detached immutable scalar diagnostics for report consumers.</summary>
@@ -38,6 +43,8 @@ Namespace Multivariate
             Public ReadOnly Property Objective As Double
             Public ReadOnly Property ProjectedGradient As Double
             Public ReadOnly Property MinimumFreeCurvature As Double
+            Friend ReadOnly Property EigenGap As Double
+            Friend ReadOnly Property SampleConditionEstimate As Double
             Public ReadOnly Property Termination As String
             Public ReadOnly Property MaximumIterationsPerStart As Integer
             Public ReadOnly Property StartsAttempted As Integer
@@ -50,6 +57,8 @@ Namespace Multivariate
                 Objective = source.Objective
                 ProjectedGradient = source.ProjectedGradient
                 MinimumFreeCurvature = source.MinimumFreeCurvature
+                EigenGap = source.EigenGap
+                SampleConditionEstimate = source.SampleConditionEstimate
                 Termination = source.Termination
                 MaximumIterationsPerStart = source.MaximumIterationsPerStart
                 StartsAttempted = source.StartsAttempted
@@ -72,6 +81,13 @@ Namespace Multivariate
         ' The inherited EigenJk routine returns singular values. The GLS profile
         ' and curvature require SIGNED symmetric eigenvalues, including negatives.
         Private Function SignedEigen(a(,) As Double) As Tuple(Of Double(), Double(,))
+            Dim unusedResidual As Double
+            Return SignedEigen(a, unusedResidual, CancellationToken.None)
+        End Function
+
+        Friend Function SignedEigen(a(,) As Double, ByRef maximumResidual As Double,
+                                    cancellation As CancellationToken) As Tuple(Of Double(), Double(,))
+            cancellation.ThrowIfCancellationRequested()
             Dim n As Integer = a.GetLength(0)
             Dim b(,) As Double = DirectCast(a.Clone(), Double(,)), vectors(n - 1, n - 1) As Double
             Dim norm As Double = 0.0
@@ -84,6 +100,7 @@ Namespace Multivariate
             Next
             Dim done As Boolean = False
             For sweep As Integer = 1 To 100
+                cancellation.ThrowIfCancellationRequested()
                 Dim maximum As Double = 0.0
                 For p As Integer = 0 To n - 2
                     For q As Integer = p + 1 To n - 1
@@ -124,6 +141,7 @@ Namespace Multivariate
             Dim sorted = MultivariateShared.SortEigenpairsDescending(values, vectors)
             Dim residual As Double = 0.0, orthogonality As Double = 0.0
             For i As Integer = 0 To n - 1
+                cancellation.ThrowIfCancellationRequested()
                 For j As Integer = 0 To n - 1
                     Dim av As Double = 0.0, dot As Double = 0.0
                     For k As Integer = 0 To n - 1
@@ -135,6 +153,7 @@ Namespace Multivariate
                 Next
             Next
             If residual > 1.0E-10 * Math.Max(1.0, norm) OrElse orthogonality > 1.0E-10 Then Throw New ArithmeticException("GLS eigensystem residual or orthogonality check failed.")
+            maximumResidual = residual
             Return Tuple.Create(sorted.Item1, sorted.Item2)
         End Function
 
@@ -152,6 +171,12 @@ Namespace Multivariate
         ''' </summary>
         Public Function Fit(s(,) As Double, q As Integer, startPsi() As Double,
                             maxIterations As Integer, epsilon As Double) As FitResult
+            Return Fit(s, q, startPsi, maxIterations, epsilon, CancellationToken.None)
+        End Function
+
+        Friend Function Fit(s(,) As Double, q As Integer, startPsi() As Double,
+                            maxIterations As Integer, epsilon As Double, cancellation As CancellationToken) As FitResult
+            cancellation.ThrowIfCancellationRequested()
             If s Is Nothing OrElse s.GetLength(0) <> s.GetLength(1) Then Throw New ArgumentException("GLS requires a square matrix.")
             Dim n As Integer = s.GetLength(0)
             If Not SupportsVariableCount(n) OrElse q < 1 OrElse q >= n Then Throw New ArgumentException("GLS supports 2..64 variables and 1..p-1 factors.")
@@ -208,13 +233,14 @@ Namespace Multivariate
             Dim best As FitResult = Nothing
             Dim totalIterations As Integer = 0
             For restart As Integer = 0 To 3
+                cancellation.ThrowIfCancellationRequested()
                 Dim x(n - 1) As Double
                 For i As Integer = 0 To n - 1
                     x(i) = If(restart = 0 AndAlso startPsi IsNot Nothing AndAlso startPsi.Length = n, startPsi(i) / scale(i), 0.2 + 0.3 * Math.Max(0, restart - 1))
-                    x(i) = Math.Max(1.0E-8, x(i))
+                    x(i) = Math.Max(RelativeUniquenessFloor, x(i))
                     If Not Finite(x(i)) Then Throw New ArgumentException("GLS starting uniqueness must be finite.")
                 Next
-                Dim candidate As FitResult = Optimize(x, scale, c, w, q, maxIterations, Math.Min(epsilon, 1.0E-7))
+                Dim candidate As FitResult = Optimize(x, scale, c, w, q, maxIterations, Math.Min(epsilon, 1.0E-7), cancellation)
                 totalIterations += candidate.Iterations
                 If best Is Nothing OrElse candidate.Objective < best.Objective - 1.0E-13 OrElse
                     (Math.Abs(candidate.Objective - best.Objective) <= 1.0E-13 AndAlso candidate.Converged AndAlso Not best.Converged) Then best = candidate
@@ -225,6 +251,7 @@ Namespace Multivariate
             best.RequestedTolerance = epsilon
             best.EffectiveTolerance = Math.Min(epsilon, 1.0E-7)
             best.NominalModelDegreesOfFreedom = nominalDf
+            best.SampleConditionEstimate = normS * normInv
             best.Identification = "Orthogonal rotation/sign indeterminate; nominal parameter-count check only. No pointwise or global identifiability certification."
             Return best
         End Function
@@ -286,19 +313,19 @@ Namespace Multivariate
         Private Function ProjectedNorm(x() As Double, g() As Double) As Double
             Dim v As Double = 0.0
             For i As Integer = 0 To x.Length - 1
-                v = Math.Max(v, Math.Abs(x(i) - Math.Max(1.0E-8, x(i) - g(i))))
+                v = Math.Max(v, Math.Abs(x(i) - Math.Max(RelativeUniquenessFloor, x(i) - g(i))))
             Next
             Return v
         End Function
 
         Private Function FreeCurvature(x() As Double, scale() As Double, c(,) As Double, w(,) As Double, q As Integer) As Double
             Dim evaluation As Evaluation = Evaluate(x, scale, c, w, q)
-            If evaluation.Gap <= 1.0E-8 Then Return Double.NegativeInfinity
+            If evaluation.Gap <= MinimumSelectedGap Then Return Double.NegativeInfinity
             Dim free As New System.Collections.Generic.List(Of Integer)
             For i As Integer = 0 To x.Length - 1
                 ' Include weakly active bounds as well as interior coordinates.
                 ' PSD on this full subspace is sufficient for its feasible cone.
-                If x(i) > 1.0E-8 + 1.0E-12 OrElse Math.Abs(evaluation.Gradient(i)) <= 1.0E-7 Then free.Add(i)
+                If x(i) > RelativeUniquenessFloor + 1.0E-12 OrElse Math.Abs(evaluation.Gradient(i)) <= 1.0E-7 Then free.Add(i)
             Next
             If free.Count = 0 Then Return 0.0
             Dim h(free.Count - 1, free.Count - 1) As Double
@@ -342,7 +369,7 @@ Namespace Multivariate
         End Function
 
         Private Function Optimize(x() As Double, scale() As Double, c(,) As Double, w(,) As Double,
-                                  q As Integer, cap As Integer, tolerance As Double) As FitResult
+                                  q As Integer, cap As Integer, tolerance As Double, cancellation As CancellationToken) As FitResult
             Dim n As Integer = x.Length
             Dim h(n - 1, n - 1) As Double
             For i As Integer = 0 To n - 1
@@ -352,16 +379,17 @@ Namespace Multivariate
             Dim reason As String = "ITERATION_LIMIT", converged As Boolean = False, used As Integer = 0
             Dim curvature As Double = Double.NaN
             For iteration As Integer = 1 To cap
+                cancellation.ThrowIfCancellationRequested()
                 used = iteration
                 If ProjectedNorm(x, current.Gradient) <= tolerance Then
-                    If current.Gap <= 1.0E-8 Then
+                    If current.Gap <= MinimumSelectedGap Then
                         curvature = Double.NaN
                         reason = "UNRESOLVED_SPECTRAL_CROSSING"
                     Else
                         curvature = FreeCurvature(x, scale, c, w, q)
                         If Not Finite(curvature) Then
                             reason = "UNAVAILABLE_FREE_CURVATURE"
-                        ElseIf curvature < -1.0E-5 Then
+                        ElseIf curvature < -FreeCurvatureAllowance Then
                             reason = "NEGATIVE_FREE_CURVATURE"
                         Else
                             reason = "PROJECTED_STATIONARITY_AND_TESTED_CURVATURE" : converged = True
@@ -374,7 +402,7 @@ Namespace Multivariate
                     For j As Integer = 0 To n - 1
                         direction(i) -= h(i, j) * current.Gradient(j)
                     Next
-                    If x(i) <= 1.0E-8 + 1.0E-12 AndAlso direction(i) < 0.0 Then direction(i) = 0.0
+                    If x(i) <= RelativeUniquenessFloor + 1.0E-12 AndAlso direction(i) < 0.0 Then direction(i) = 0.0
                 Next
                 Dim slope As Double = 0.0
                 For i As Integer = 0 To n - 1
@@ -382,16 +410,17 @@ Namespace Multivariate
                 Next
                 If slope >= -1.0E-16 Then
                     For i As Integer = 0 To n - 1
-                        direction(i) = Math.Max(1.0E-8, x(i) - current.Gradient(i)) - x(i)
+                        direction(i) = Math.Max(RelativeUniquenessFloor, x(i) - current.Gradient(i)) - x(i)
                     Next
                 End If
                 Dim accepted As Boolean = False, nextX() As Double = Nothing, nextEval As Evaluation = Nothing
                 Dim alpha As Double = 1.0
                 For backtrack As Integer = 1 To 40
+                    cancellation.ThrowIfCancellationRequested()
                     ReDim nextX(n - 1)
                     Dim actualSlope As Double = 0.0
                     For i As Integer = 0 To n - 1
-                        nextX(i) = Math.Max(1.0E-8, x(i) + alpha * direction(i))
+                        nextX(i) = Math.Max(RelativeUniquenessFloor, x(i) + alpha * direction(i))
                         actualSlope += current.Gradient(i) * (nextX(i) - x(i))
                     Next
                     nextEval = Evaluate(nextX, scale, c, w, q)

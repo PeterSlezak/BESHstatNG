@@ -504,7 +504,8 @@
                 var description = violinCapacity ? Text["distribution.violin-capacity"] : chart?.Description ??
                     (s.IsPca && plot.ReferenceKey is ("pca-scores" or "pca-loadings")
                         ? PortableWorksheetCharts.PcaUnavailableDescription(plot, Text) : s.IsCorrespondence
-                        ? PortableWorksheetCharts.CorrespondenceUnavailableDescription(plot, Text) : plot.Description);
+                        ? PortableWorksheetCharts.CorrespondenceUnavailableDescription(plot, Text) : s.IsFactor
+                        ? PortableWorksheetCharts.FactorUnavailableDescription(plot, Text) : plot.Description);
                 var caption = PortableWorksheetCharts.PreviewCaption(plot, chart, Text);
                 var availability = chart is not null ? "ChartPreviewAvailable"
                     : plot.Data is not null || histogram && s.HistogramPayload is not null ? "PlotDataAvailable" : "PlotDataUnavailable";

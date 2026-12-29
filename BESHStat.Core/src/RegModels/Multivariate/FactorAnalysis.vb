@@ -4,6 +4,7 @@ Option Strict On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
+Imports System.Threading
 Imports BESHStatNG.Core.AppInfrastructure
 Imports BESHStatNG.Core.DataManagement
 Imports BESHStatNG.Core.Matrix
@@ -286,6 +287,7 @@ Namespace Multivariate
         Private pBartlettDf As Integer
         Private pBartlettPValue As Double
         Private pDeterminantCorrelation As Double
+        Private pFactorability As FactorabilityDiagnostics
         Private pRmsr As Double
         Private pRotationLabel As String
 
@@ -742,24 +744,253 @@ Namespace Multivariate
         ''' </para>
         ''' </remarks>
         Public Sub Calculate()
-            pGlsDiagnostics = Nothing
-            ValidateSettings()
-            PrepareAnalysisDataset()
-            BuildWorkingRepresentations()
-            ComputeFactorabilityDiagnostics()
-            ComputeInitialEigenpairs()
-            DetermineNumberOfFactors()
-            ExtractFactors()
-            RotateFactors()
-            BuildModelMatrices()
-            ComputeFactorScores()
+            CalculateCore(False, CancellationToken.None, Nothing)
         End Sub
+
+        Friend Sub CalculatePortable(cancellation As CancellationToken, qualifyAllocation As Action(Of Integer))
+            CalculateCore(True, cancellation, qualifyAllocation)
+        End Sub
+
+        Friend ReadOnly Property NumericalRank As Integer
+            Get
+                Return pNumericalRank
+            End Get
+        End Property
+
+        Friend ReadOnly Property RuleSelectedFactors As Integer
+            Get
+                Return pRuleSelectedFactors
+            End Get
+        End Property
+
+        Friend ReadOnly Property ExtractionTermination As String
+            Get
+                If pGlsDiagnostics IsNot Nothing Then Return pGlsDiagnostics.Termination
+                Return pExtractionTermination
+            End Get
+        End Property
+
+        Friend ReadOnly Property RotationTermination As String
+            Get
+                If pRotationMethod = FactorAnalysisRotationMethod.None Then Return "NOT_REQUESTED"
+                If pNoFactors = 1 Then Return "ONE_FACTOR"
+                Return If(pRotationConverged, "TOLERANCE_MET", "ITERATION_LIMIT")
+            End Get
+        End Property
+
+        Friend ReadOnly Property AppliedRotationLabel As String
+            Get
+                Return pRotationLabel
+            End Get
+        End Property
+
+        Friend Function ReportRotationLabel(requested As String) As String
+            Return If(RotationTermination = "ONE_FACTOR", requested & " requested. One retained factor bypassed rotation.", requested)
+        End Function
+
+        Friend ReadOnly Property ScoresUnavailable As Boolean
+            Get
+                Return pScoreMethod <> FactorAnalysisScoreMethod.None AndAlso pScores Is Nothing
+            End Get
+        End Property
+
+        Friend ReadOnly Property ScoreAvailabilityCode As String
+            Get
+                Return If(pRegressionScoreFailure Is Nothing, Nothing, "factor.regression-scores-" & pRegressionScoreFailure)
+            End Get
+        End Property
+
+        Friend ReadOnly Property ScoreAvailabilityReason As String
+            Get
+                Select Case pRegressionScoreFailure
+                    Case "domain" : Return "Regression scores are unavailable because the working matrix is outside the finite symmetric positive-semidefinite domain."
+                    Case "decomposition" : Return "Regression scores are unavailable because the working matrix decomposition could not be resolved."
+                    Case "rhs" : Return "Regression scores are unavailable because the fitted structure is outside the resolved range of the working matrix."
+                    Case "residual" : Return "Regression scores are unavailable because the coefficients failed the equation or minimum-norm checks."
+                    Case "nonfinite" : Return "Regression scores are unavailable because the coefficients or scores could not be represented as finite numbers."
+                    Case Else : Return Nothing
+                End Select
+            End Get
+        End Property
+
+        Friend ReadOnly Property InitialSpectrumMagnitudeCount As Integer
+            Get
+                If pInitialEigenvalues Is Nothing OrElse pInitialEigenvalues(0) <= 0.0 Then Return 0
+                Dim leading = pInitialEigenvalues(0)
+                Dim threshold = RelativeResolution()
+                Return pInitialEigenvalues.Count(Function(value) value / leading > threshold)
+            End Get
+        End Property
+
+        Friend Function ReportScoreLabel(requested As String) As String
+            Return If(ScoreAvailabilityReason Is Nothing, requested, requested & ". " & ScoreAvailabilityReason)
+        End Function
+
+        Friend ReadOnly Property ImpliedCommonCovariance As Double(,)
+            Get
+                Return If(pUnboundedCommonCovariance, pCommonVarianceMatrix)
+            End Get
+        End Property
+
+        Friend Function IsNumericallyResolvedFactor(factor As Integer) As Boolean
+            If factor < 0 OrElse factor >= pNoFactors Then Return False
+            Dim largest = 0.0
+            For i = 0 To pp - 1
+                largest = Math.Max(largest, Math.Abs(pPatternMatrix(i, factor)))
+            Next
+            Return largest / Math.Sqrt(pInitialEigenvalues(0)) > Math.Sqrt(RelativeResolution())
+        End Function
+
+        Private pNumericalRank As Integer
+        Private pRuleSelectedFactors As Integer
+        Private pExtractionTermination As String
+        Private pPortableFit As Boolean
+        Private pUnboundedCommonCovariance(,) As Double
+        Private pRegressionScoreFailure As String
+
+        Private Sub CalculateCore(qualify As Boolean, cancellation As CancellationToken, qualifyAllocation As Action(Of Integer))
+            ClearFitResults()
+            cancellation.ThrowIfCancellationRequested()
+            pPortableFit = qualify
+            ValidateSettings()
+            PrepareAnalysisDataset(cancellation)
+            BuildWorkingRepresentations(cancellation)
+            If qualify AndAlso (Not HasFiniteValues(pWorkingMatrix) OrElse Double.IsInfinity(TotalVariance(pWorkingMatrix))) Then
+                Throw New ArgumentException("The working matrix is not representable.")
+            End If
+            Dim workingSystem = QualifyWorkingRank(cancellation)
+            ComputeInitialEigenpairs(cancellation)
+            DetermineNumberOfFactors(workingSystem, cancellation)
+            If qualify Then
+                QualifyInitialDirections(cancellation)
+                qualifyAllocation(pNoFactors)
+            End If
+            ComputeFactorabilityDiagnostics(cancellation)
+            cancellation.ThrowIfCancellationRequested()
+            ExtractFactors(cancellation)
+            If qualify AndAlso Not HasFiniteValues(pUnrotatedLoadings) Then
+                Throw New ArgumentException("The extracted loadings are not representable.")
+            End If
+            RotateFactors(cancellation)
+            If qualify AndAlso (Not HasFiniteValues(pPatternMatrix) OrElse Not HasFiniteValues(pStructureMatrix) OrElse
+                                Not HasFiniteValues(pPhi) OrElse Not HasFiniteValues(pRotationTransform)) Then
+                Throw New ArgumentException("The rotated loadings or transformation are not representable.")
+            End If
+            BuildModelMatrices()
+            If qualify AndAlso (Not HasFiniteValues(pReproducedMatrix) OrElse Not HasFiniteValues(pResidualMatrix)) Then
+                Throw New ArgumentException("The reproduced or residual matrix is not representable.")
+            End If
+            cancellation.ThrowIfCancellationRequested()
+            ComputeFactorScores(workingSystem, qualify, cancellation)
+            cancellation.ThrowIfCancellationRequested()
+        End Sub
+
+        Private Sub ClearFitResults()
+            pAnalysisData = Nothing
+            pAnalysisRowNums = Nothing
+            pCenteredData = Nothing
+            pStandardizedData = Nothing
+            pn = 0
+            pp = 0
+            pRemovedRowCount = 0
+            pNumericalRank = 0
+            pRuleSelectedFactors = 0
+            pNoFactors = 0
+            pWorkingMatrix = Nothing
+            pCorrelationMatrix = Nothing
+            pInitialEigenvalues = Nothing
+            pInitialEigenvectors = Nothing
+            pExtractionEigenvalues = Nothing
+            pUnrotatedLoadings = Nothing
+            pPatternMatrix = Nothing
+            pStructureMatrix = Nothing
+            pPhi = Nothing
+            pRotationTransform = Nothing
+            pCommunalities = Nothing
+            pInitialCommunalities = Nothing
+            pUniquenesses = Nothing
+            pUnboundedCommonCovariance = Nothing
+            pCommonVarianceMatrix = Nothing
+            pReproducedMatrix = Nothing
+            pResidualMatrix = Nothing
+            pScoreCoefficientMatrix = Nothing
+            pScores = Nothing
+            pRegressionScoreFailure = Nothing
+            pGlsDiagnostics = Nothing
+            pFactorability = Nothing
+            pKmoOverall = Double.NaN
+            pKmoPerVariable = Nothing
+            pAntiImageCorrelation = Nothing
+            pBartlettChiSquare = Double.NaN
+            pBartlettDf = 0
+            pBartlettPValue = Double.NaN
+            pDeterminantCorrelation = Double.NaN
+            pRmsr = Double.NaN
+            pIterationsUsed = 0
+            pRotationIterations = 0
+            pConverged = False
+            pRotationConverged = False
+            pRotationLabel = Nothing
+            pExtractionTermination = Nothing
+        End Sub
+
+        Private Function QualifyWorkingRank(cancellation As CancellationToken) As FactorRegressionSystem
+            Dim system As FactorRegressionSystem = Nothing
+            Dim reason As String = Nothing
+            If Not FactorRegressionSystem.TryCreate(pWorkingMatrix, cancellation, system, reason) Then
+                Throw New FactorWorkingRankException(If(reason = "domain",
+                    "Working-matrix rank could not be established in the finite symmetric positive-semidefinite domain.",
+                    "Working-matrix rank could not be established because its decomposition did not resolve."))
+            End If
+            If system.Rank > Math.Min(pp, pn - 1) Then
+                Throw New FactorWorkingRankException("The qualified matrix rank conflicts with the number of retained centered observations.")
+            End If
+            pNumericalRank = system.Rank
+            Return system
+        End Function
+
+        Private Shared Function HasFiniteValues(values(,) As Double) As Boolean
+            For Each value As Double In values
+                If Double.IsNaN(value) OrElse Double.IsInfinity(value) Then Return False
+            Next
+            Return True
+        End Function
+
+        Private Sub QualifyInitialDirections(cancellation As CancellationToken)
+            Dim largest = pInitialEigenvalues(0)
+            If largest <= 0.0 OrElse Double.IsNaN(largest) OrElse Double.IsInfinity(largest) Then
+                Throw New ArgumentException("The working matrix has no finite, positive spectrum.")
+            End If
+            Dim relativeResolution = Me.RelativeResolution()
+            ' EigenJk works with singular values. On this positive semidefinite sample
+            ' matrix, verify that the retained directions also resolve the eigenproblem.
+            ' A trailing direction can have a tiny singular value without a sufficiently
+            ' accurate normalized vector. It does not participate in this extraction.
+            Dim tolerance = Math.Max(relativeResolution, Math.Min(pEps, 0.000001))
+            For factor = 0 To pNoFactors - 1
+                cancellation.ThrowIfCancellationRequested()
+                For i = 0 To pp - 1
+                    Dim residual = -pInitialEigenvalues(factor) / largest * pInitialEigenvectors(i, factor)
+                    For j = 0 To pp - 1
+                        residual += pWorkingMatrix(i, j) / largest * pInitialEigenvectors(j, factor)
+                    Next
+                    If Double.IsNaN(residual) OrElse Math.Abs(residual) > tolerance Then
+                        Throw New ArgumentException("The initial spectrum did not resolve at the selected iteration limit and tolerance.")
+                    End If
+                Next
+            Next
+        End Sub
+
+        Private Function RelativeResolution() As Double
+            Return 64.0 * pp * 2.2204460492503131E-16
+        End Function
 
         ''' <summary>
         ''' Wraps the current analysis into report-oriented result tables suitable for the existing output pipeline.
         ''' </summary>
         ''' <returns>A list of <see cref="ResultTable"/> objects containing diagnostics, loadings, matrices, and optional scores.</returns>
         Public Function wrapResults() As List(Of ResultTable)
+            If pResidualMatrix Is Nothing Then Throw New InvalidOperationException("Run a successful factor analysis before requesting its report.")
             Dim out As New List(Of ResultTable)
             Dim t As ResultTable
             Dim factorNames() As String = Me.FactorNames()
@@ -775,9 +1006,9 @@ Namespace Multivariate
             summary(1, 0) = "Extraction method"
             summary(1, 1) = pExtractionMethod.ToString()
             summary(2, 0) = "Rotation method"
-            summary(2, 1) = pRotationMethod.ToString()
+            summary(2, 1) = ReportRotationLabel(pRotationMethod.ToString())
             summary(3, 0) = "Score method"
-            summary(3, 1) = pScoreMethod.ToString()
+            summary(3, 1) = ReportScoreLabel(pScoreMethod.ToString())
             summary(4, 0) = "Rows analyzed"
             summary(4, 1) = pn
             summary(5, 0) = "Rows removed"
@@ -795,11 +1026,11 @@ Namespace Multivariate
             summary(11, 0) = "Rotation iterations"
             summary(11, 1) = pRotationIterations
             summary(12, 0) = "Overall KMO"
-            summary(12, 1) = pKmoOverall
+            summary(12, 1) = FactorabilityDiagnostics.ReportValue(pKmoOverall)
             summary(13, 0) = "Bartlett Chi-square"
-            summary(13, 1) = pBartlettChiSquare
+            summary(13, 1) = FactorabilityDiagnostics.ReportValue(pBartlettChiSquare)
             summary(14, 0) = "Bartlett p-value"
-            summary(14, 1) = pBartlettPValue
+            summary(14, 1) = FactorabilityDiagnostics.ReportValue(pBartlettPValue)
             summary(15, 0) = "RMSR"
             summary(15, 1) = pRmsr
             If pGlsDiagnostics IsNot Nothing Then
@@ -846,15 +1077,15 @@ Namespace Multivariate
             t.AddHeaderTopRow({"Statistic", "Value"})
             Dim factDiag(4, 1) As Object
             factDiag(0, 0) = "Determinant of correlation matrix"
-            factDiag(0, 1) = pDeterminantCorrelation
+            factDiag(0, 1) = FactorabilityDiagnostics.ReportValue(pDeterminantCorrelation)
             factDiag(1, 0) = "Overall KMO"
-            factDiag(1, 1) = pKmoOverall
+            factDiag(1, 1) = FactorabilityDiagnostics.ReportValue(pKmoOverall)
             factDiag(2, 0) = "Bartlett Chi-square"
-            factDiag(2, 1) = pBartlettChiSquare
+            factDiag(2, 1) = FactorabilityDiagnostics.ReportValue(pBartlettChiSquare)
             factDiag(3, 0) = "Bartlett df"
             factDiag(3, 1) = pBartlettDf
             factDiag(4, 0) = "Bartlett p-value"
-            factDiag(4, 1) = pBartlettPValue
+            factDiag(4, 1) = FactorabilityDiagnostics.ReportValue(pBartlettPValue)
             t.SetBody(factDiag)
             t.AddPvalueCellToFormat(5, 2)
             out.Add(t)
@@ -866,7 +1097,7 @@ Namespace Multivariate
             Dim msa(pp - 1, 1) As Object
             For i As Integer = 0 To pp - 1
                 msa(i, 0) = pVarNames(i)
-                msa(i, 1) = pKmoPerVariable(i)
+                msa(i, 1) = FactorabilityDiagnostics.ReportValue(pKmoPerVariable(i))
             Next
             t.SetBody(msa)
             out.Add(t)
@@ -876,7 +1107,7 @@ Namespace Multivariate
             t.AddTitle("Anti-Image Correlation Matrix")
             t.AddHeaderTopRow(pVarNames)
             t.AddHeaderLeftRow(pVarNames)
-            t.SetBody(pAntiImageCorrelation)
+            t.SetBody(pFactorability.ReportAntiImage())
             out.Add(t)
 
             ' Variance explained
@@ -1058,13 +1289,14 @@ Namespace Multivariate
         ''' <remarks>
         ''' Row identifiers are carried forward so that downstream score tables stay aligned with the surviving cases.
         ''' </remarks>
-        Private Sub PrepareAnalysisDataset()
+        Private Sub PrepareAnalysisDataset(cancellation As CancellationToken)
             Dim nRaw As Integer = pData.GetLength(0)
             Dim pRaw As Integer = pData.GetLength(1)
             Dim rowIds() As Integer = PrepareRowIds(nRaw)
             Dim keptRows As New List(Of Integer)
 
             For i As Integer = 0 To nRaw - 1
+                cancellation.ThrowIfCancellationRequested()
                 Dim rowHasMissing As Boolean = False
                 For j As Integer = 0 To pRaw - 1
                     Dim v As Double = pData(i, j)
@@ -1127,11 +1359,12 @@ Namespace Multivariate
         ''' The correlation matrix is always computed because several diagnostics are defined on correlations even
         ''' when the extraction itself is requested on the covariance scale.
         ''' </remarks>
-        Private Sub BuildWorkingRepresentations()
+        Private Sub BuildWorkingRepresentations(cancellation As CancellationToken)
             ReDim pCenteredData(pn - 1, pp - 1)
             ReDim pStandardizedData(pn - 1, pp - 1)
 
             For j As Integer = 0 To pp - 1
+                cancellation.ThrowIfCancellationRequested()
                 Dim col() As Double = ArrayUtilities.GetColumn(pAnalysisData, j)
                 Dim centered() As Double = MultivariateShared.Center(col)
                 Dim standardized() As Double = MultivariateShared.Standardize(col)
@@ -1152,58 +1385,28 @@ Namespace Multivariate
         ''' <summary>
         ''' Computes correlation-based factorability diagnostics such as KMO, anti-image correlations, and Bartlett's test.
         ''' </summary>
-        Private Sub ComputeFactorabilityDiagnostics()
-            Dim invR(,) As Double = MultivariateShared.SafeInverse(pCorrelationMatrix, preferCholesky:=True)
-            Dim pDiag() As Double = New Double(pp - 1) {}
-            ReDim pAntiImageCorrelation(pp - 1, pp - 1)
-            ReDim pKmoPerVariable(pp - 1)
-
-            For i As Integer = 0 To pp - 1
-                pDiag(i) = Math.Max(Math.Abs(invR(i, i)), pEps)
-            Next
-
-            Dim sumR2 As Double = 0.0
-            Dim sumP2 As Double = 0.0
-
-            For i As Integer = 0 To pp - 1
-                Dim rowR2 As Double = 0.0
-                Dim rowP2 As Double = 0.0
-                For j As Integer = 0 To pp - 1
-                    If i = j Then
-                        pAntiImageCorrelation(i, j) = 1.0
-                    Else
-                        Dim part As Double = -invR(i, j) / Math.Sqrt(pDiag(i) * pDiag(j))
-                        pAntiImageCorrelation(i, j) = part
-                        Dim r2 As Double = pCorrelationMatrix(i, j) * pCorrelationMatrix(i, j)
-                        Dim p2 As Double = part * part
-                        rowR2 += r2
-                        rowP2 += p2
-                        If j > i Then
-                            sumR2 += r2
-                            sumP2 += p2
-                        End If
-                    End If
-                Next
-                pKmoPerVariable(i) = If(rowR2 + rowP2 <= 0.0, 0.0, rowR2 / (rowR2 + rowP2))
-            Next
-
-            pKmoOverall = If(sumR2 + sumP2 <= 0.0, 0.0, sumR2 / (sumR2 + sumP2))
-            pDeterminantCorrelation = Math.Max(MatrixFactorizationCore.Determinant(DirectCast(pCorrelationMatrix.Clone(), Double(,))), 0.0)
-            pBartlettDf = Convert.ToInt32(pp * (pp - 1) / 2)
-            If pDeterminantCorrelation <= 0.0 Then
-                pBartlettChiSquare = Double.PositiveInfinity
-                pBartlettPValue = 0.0
-            Else
-                pBartlettChiSquare = -(pn - 1 - (2 * pp + 5) / 6.0) * Math.Log(pDeterminantCorrelation)
-                pBartlettPValue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(pBartlettChiSquare, pBartlettDf)
-            End If
+        Private Sub ComputeFactorabilityDiagnostics(cancellation As CancellationToken)
+            pFactorability = FactorabilityDiagnostics.Compute(pCorrelationMatrix, pn, cancellation)
+            pKmoOverall = pFactorability.Kmo
+            pKmoPerVariable = pFactorability.Msa
+            pAntiImageCorrelation = pFactorability.AntiImage
+            pBartlettChiSquare = pFactorability.BartlettStatistic
+            pBartlettDf = pFactorability.NominalDegreesOfFreedom
+            pBartlettPValue = pFactorability.BartlettProbability
+            pDeterminantCorrelation = pFactorability.Determinant
         End Sub
+
+        Friend ReadOnly Property Factorability As FactorabilityDiagnostics
+            Get
+                Return pFactorability
+            End Get
+        End Property
 
         ''' <summary>
         ''' Eigen-decomposes the full working analysis matrix and stores the eigenpairs in descending order.
         ''' </summary>
-        Private Sub ComputeInitialEigenpairs()
-            Dim raw = MatrixStatisticsCore.EigenJk(pWorkingMatrix, pMaxiter, pEps)
+        Private Sub ComputeInitialEigenpairs(cancellation As CancellationToken)
+            Dim raw = MatrixStatisticsCore.EigenJk(pWorkingMatrix, pMaxiter, pEps, cancellation)
 
             Dim sorted = MultivariateShared.SortEigenpairsDescending(raw.Eigenvalues, raw.Eigenvectors)
             pInitialEigenvalues = sorted.Item1
@@ -1213,34 +1416,29 @@ Namespace Multivariate
         ''' <summary>
         ''' Applies the configured retention rule to determine how many factors are extracted.
         ''' </summary>
-        Private Sub DetermineNumberOfFactors()
+        Private Sub DetermineNumberOfFactors(workingSystem As FactorRegressionSystem, cancellation As CancellationToken)
+            Dim selected As Integer
             Select Case pRetentionMethod
                 Case FactorAnalysisRetentionMethod.Fixed
-                    pNoFactors = Convert.ToInt32(Math.Round(pRetentionValue))
+                    selected = Convert.ToInt32(Math.Round(pRetentionValue))
 
                 Case FactorAnalysisRetentionMethod.Eigenvalue
-                    pNoFactors = pInitialEigenvalues.TakeWhile(Function(x) x >= pRetentionValue).Count()
+                    selected = pInitialEigenvalues.TakeWhile(Function(x) x >= pRetentionValue).Count()
 
                 Case FactorAnalysisRetentionMethod.Variance
-                    Dim target As Double = pRetentionValue
-                    If target <= 0 OrElse target > 100 Then CoreServices.Errors.LogAndThrow(New ArgumentOutOfRangeException(NameOf(pRetentionValue), "Variance retention targets must be in (0, 100]."))
-                    Dim pct() As Double = PercentOfTotal(pInitialEigenvalues, TotalVariance(pWorkingMatrix))
-                    Dim cum As Double = 0.0
-                    pNoFactors = 0
-                    For i As Integer = 0 To pct.Length - 1
-                        cum += pct(i)
-                        pNoFactors += 1
-                        If cum >= target Then Exit For
-                    Next
+                    selected = workingSystem.CumulativeVarianceCount(pRetentionValue, pInitialEigenvalues, pInitialEigenvectors, cancellation)
             End Select
 
-            pNoFactors = Math.Max(1, Math.Min(pp, pNoFactors))
+            pRuleSelectedFactors = selected
+            Dim requested = Math.Max(1, selected)
+            If requested > pNumericalRank Then Throw New FactorRetentionRankException(requested, pNumericalRank)
+            pNoFactors = requested
         End Sub
 
         ''' <summary>
         ''' Dispatches to the requested extraction routine and stores the unrotated solution.
         ''' </summary>
-        Private Sub ExtractFactors()
+        Private Sub ExtractFactors(cancellation As CancellationToken)
             Select Case pExtractionMethod
                 Case FactorAnalysisExtractionMethod.PrincipalComponents
                     pInitialCommunalities = MultivariateShared.DiagonalValues(pWorkingMatrix)
@@ -1248,15 +1446,16 @@ Namespace Multivariate
                     pExtractionEigenvalues = ColumnSumsOfSquares(pUnrotatedLoadings, pUnrotatedLoadings)
                     pIterationsUsed = 1
                     pConverged = True
+                    pExtractionTermination = "CLOSED_FORM"
 
                 Case FactorAnalysisExtractionMethod.PrincipalAxis
-                    ExtractPrincipalAxisFactors()
+                    ExtractPrincipalAxisFactors(cancellation)
 
                 Case FactorAnalysisExtractionMethod.MaximumLikelihood,
                      FactorAnalysisExtractionMethod.GeneralizedLeastSquares,
                      FactorAnalysisExtractionMethod.Image,
                      FactorAnalysisExtractionMethod.Alpha
-                    ExtractAdvancedFactorsInternal()
+                    ExtractAdvancedFactorsInternal(cancellation)
 
                 Case Else
                     CoreServices.Errors.LogAndThrow(New NotSupportedException($"Unsupported extraction method: {pExtractionMethod}."))
@@ -1267,7 +1466,7 @@ Namespace Multivariate
         ''' Dispatches to the advanced extraction helper embedded in this source file and copies its results into the
         ''' state fields used by the rest of the factor-analysis workflow.
         ''' </summary>
-        Private Sub ExtractAdvancedFactorsInternal()
+        Private Sub ExtractAdvancedFactorsInternal(cancellation As CancellationToken)
             Dim helperMethod As AdvancedFactorExtractionFamily
             Select Case pExtractionMethod
                 Case FactorAnalysisExtractionMethod.MaximumLikelihood
@@ -1285,7 +1484,7 @@ Namespace Multivariate
 
             Dim initialCommunalities() As Double = Nothing
             If pExtractionMethod <> FactorAnalysisExtractionMethod.Image Then
-                initialCommunalities = BuildInitialCommunalityVector(MultivariateShared.DiagonalValues(pWorkingMatrix))
+                initialCommunalities = BuildInitialCommunalityVector(MultivariateShared.DiagonalValues(pWorkingMatrix), cancellation)
             End If
 
             Dim adv = FactorAnalysisAdvancedExtraction.ExtractAdvancedFactors(
@@ -1295,13 +1494,16 @@ Namespace Multivariate
                 method:=helperMethod,
                 initialCommunalities:=initialCommunalities,
                 maxIterations:=pMaxiter,
-                epsilon:=pEps)
+                epsilon:=pEps,
+                cancellation:=cancellation,
+                includeMatrixInError:=Not pPortableFit)
 
             pInitialCommunalities = If(adv.InitialCommunalities Is Nothing, Nothing, CType(adv.InitialCommunalities.Clone(), Double()))
             pUnrotatedLoadings = DirectCast(adv.Loadings.Clone(), Double(,))
             pExtractionEigenvalues = If(adv.ExtractionEigenvalues Is Nothing, Nothing, CType(adv.ExtractionEigenvalues.Clone(), Double()))
             pIterationsUsed = adv.Iterations
             pConverged = adv.Converged
+            pExtractionTermination = adv.Termination
             pGlsDiagnostics = adv.GlsDiagnostics
         End Sub
 
@@ -1312,25 +1514,22 @@ Namespace Multivariate
         ''' At each iteration the reduced matrix is eigen-decomposed, factor loadings are rebuilt from the leading
         ''' eigenpairs, and communalities are updated from the row-wise sums of squared loadings.
         ''' </remarks>
-        Private Sub ExtractPrincipalAxisFactors()
+        Private Sub ExtractPrincipalAxisFactors(cancellation As CancellationToken)
             Dim targetDiag() As Double = MultivariateShared.DiagonalValues(pWorkingMatrix)
-            Dim h2() As Double = BuildInitialCommunalityVector(targetDiag)
+            Dim h2() As Double = BuildInitialCommunalityVector(targetDiag, cancellation)
             pInitialCommunalities = CType(h2.Clone(), Double())
             Dim loadings(,) As Double = Nothing
             Dim iter As Integer
             Dim converged As Boolean = False
 
             For iter = 1 To pMaxiter
+                cancellation.ThrowIfCancellationRequested()
                 Dim reduced(,) As Double = DirectCast(pWorkingMatrix.Clone(), Double(,))
                 For i As Integer = 0 To pp - 1
                     reduced(i, i) = h2(i)
                 Next
 
-                Dim raw = MatrixStatisticsCore.EigenJk(reduced, pMaxiter, pEps)
-
-
-                Dim sorted = MultivariateShared.SortEigenpairsDescending(raw.Eigenvalues, raw.Eigenvectors)
-                loadings = MultivariateShared.BuildLoadingsFromEigenpairs(sorted.Item1, sorted.Item2, pNoFactors)
+                loadings = FactorSignedSpectrum.PositiveLoadings(reduced, pNoFactors, cancellation)
                 Dim newH2() As Double = RowSumsOfSquares(loadings)
                 For i As Integer = 0 To pp - 1
                     newH2(i) = MultivariateShared.Clamp(newH2(i), 0.0, Math.Max(0.0, targetDiag(i) - pEps))
@@ -1348,6 +1547,7 @@ Namespace Multivariate
             pExtractionEigenvalues = ColumnSumsOfSquares(loadings, loadings)
             pIterationsUsed = Math.Min(iter, pMaxiter)
             pConverged = converged
+            pExtractionTermination = If(converged, "TOLERANCE_MET", "ITERATION_LIMIT")
 
             If Not converged Then
                 CoreServices.Log("Principal-axis factoring did not meet the convergence tolerance before the maximum iteration count.", Global.BESHStatNG.Core.AppInfrastructure.LogMsgType.Warn)
@@ -1359,57 +1559,44 @@ Namespace Multivariate
         ''' </summary>
         ''' <param name="targetDiag">Diagonal variances of the working analysis matrix.</param>
         ''' <returns>A vector of starting communalities on the same scale as the working matrix diagonal.</returns>
-        Private Function BuildInitialCommunalityVector(targetDiag() As Double) As Double()
-            Dim out(pp - 1) As Double
+        Private Function BuildInitialCommunalityVector(targetDiag() As Double, cancellation As CancellationToken) As Double()
             If pCommunalityInitialization = FactorAnalysisCommunalityInitialization.One Then
-                For i As Integer = 0 To pp - 1
-                    out(i) = targetDiag(i)
-                Next
-                Return out
+                Return CType(targetDiag.Clone(), Double())
             End If
-
-            Dim invR(,) As Double = MultivariateShared.SafeInverse(pCorrelationMatrix, preferCholesky:=True)
-            For i As Integer = 0 To pp - 1
-                Dim smc As Double = 1.0 - 1.0 / Math.Max(invR(i, i), pEps)
-                smc = MultivariateShared.Clamp(smc, 0.0, 0.999999)
-                out(i) = smc * targetDiag(i)
-            Next
-            Return out
+            Return FactorSmc.InitialCommunalities(pCorrelationMatrix, targetDiag, cancellation)
         End Function
 
         ''' <summary>
         ''' Applies the requested post-extraction rotation and stores the final pattern/structure representation.
         ''' </summary>
-        Private Sub RotateFactors()
+        Private Sub RotateFactors(cancellation As CancellationToken)
             Dim rotation As FactorRotationResult
-            Select Case pRotationMethod
-                Case FactorAnalysisRotationMethod.None
-                    rotation = New FactorRotationResult With {
-                        .Loadings = DirectCast(pUnrotatedLoadings.Clone(), Double(,)),
-                        .StructureMatrix = DirectCast(pUnrotatedLoadings.Clone(), Double(,)),
-                        .Phi = MatrixArithmeticCore.IdentityMatrix(pNoFactors - 1),
-                        .Transform = MatrixArithmeticCore.IdentityMatrix(pNoFactors - 1),
-                        .Iterations = 0,
-                        .Converged = True,
-                        .Label = "None"
-                    }
-
-                Case FactorAnalysisRotationMethod.Varimax
-                    rotation = OrthomaxRotate(pUnrotatedLoadings, 1.0, "Varimax")
-
-                Case FactorAnalysisRotationMethod.Quartimax
-                    rotation = OrthomaxRotate(pUnrotatedLoadings, 0.0, "Quartimax")
-
-                Case FactorAnalysisRotationMethod.Equamax
-                    rotation = OrthomaxRotate(pUnrotatedLoadings, pNoFactors / 2.0, "Equamax")
-
-                Case FactorAnalysisRotationMethod.Promax
-                    rotation = PromaxRotate(pUnrotatedLoadings)
-
-                Case Else
-                    CoreServices.Errors.LogAndThrow(New NotSupportedException($"Unsupported rotation method: {pRotationMethod}."))
-                    Return
-            End Select
+            If Not [Enum].IsDefined(GetType(FactorAnalysisRotationMethod), pRotationMethod) Then
+                CoreServices.Errors.LogAndThrow(New NotSupportedException($"Unsupported rotation method: {pRotationMethod}."))
+                Return
+            End If
+            If pNoFactors = 1 OrElse pRotationMethod = FactorAnalysisRotationMethod.None Then
+                rotation = New FactorRotationResult With {
+                    .Loadings = DirectCast(pUnrotatedLoadings.Clone(), Double(,)),
+                    .StructureMatrix = DirectCast(pUnrotatedLoadings.Clone(), Double(,)),
+                    .Phi = MatrixArithmeticCore.IdentityMatrix(pNoFactors - 1),
+                    .Transform = MatrixArithmeticCore.IdentityMatrix(pNoFactors - 1),
+                    .Iterations = 0,
+                    .Converged = True,
+                    .Label = "None"
+                }
+            Else
+                Select Case pRotationMethod
+                    Case FactorAnalysisRotationMethod.Varimax
+                        rotation = OrthomaxRotate(pUnrotatedLoadings, 1.0, "Varimax", cancellation)
+                    Case FactorAnalysisRotationMethod.Quartimax
+                        rotation = OrthomaxRotate(pUnrotatedLoadings, 0.0, "Quartimax", cancellation)
+                    Case FactorAnalysisRotationMethod.Equamax
+                        rotation = OrthomaxRotate(pUnrotatedLoadings, pNoFactors / 2.0, "Equamax", cancellation)
+                    Case Else
+                        rotation = PromaxRotate(pUnrotatedLoadings, cancellation)
+                End Select
+            End If
 
             pPatternMatrix = rotation.Loadings
             pStructureMatrix = rotation.StructureMatrix
@@ -1427,7 +1614,8 @@ Namespace Multivariate
         ''' <param name="gamma">Orthomax family parameter. Common values are 0 for quartimax and 1 for varimax.</param>
         ''' <param name="label">Human-readable name stored alongside the rotation result.</param>
         ''' <returns>A fully populated <see cref="FactorRotationResult"/> describing the rotated orthogonal solution.</returns>
-        Private Function OrthomaxRotate(loadings(,) As Double, gamma As Double, label As String) As FactorRotationResult
+        Private Function OrthomaxRotate(loadings(,) As Double, gamma As Double, label As String,
+                                        cancellation As CancellationToken) As FactorRotationResult
             Dim m As Integer = loadings.GetLength(1)
             Dim p As Integer = loadings.GetLength(0)
             Dim rot(m - 1, m - 1) As Double
@@ -1435,44 +1623,38 @@ Namespace Multivariate
                 rot(i, i) = 1.0
             Next
 
-            Dim norms() As Double = Nothing
-            Dim work(,) As Double
-            If pUseKaiserNormalization Then
-                work = KaiserNormalize(loadings, norms)
-            Else
-                work = DirectCast(loadings.Clone(), Double(,))
-                ReDim norms(p - 1)
-                For i As Integer = 0 To p - 1
-                    norms(i) = 1.0
-                Next
-            End If
+            If Not HasFiniteValues(loadings) Then Throw New FactorRotationDomainException("The loadings are not finite.")
+            Dim work = If(pUseKaiserNormalization, KaiserNormalize(loadings), UnitScale(loadings))
+            Dim gammaPerRow = gamma / p
+            Const roundoff As Double = 64.0 * 2.2204460492503131E-16
 
             Dim converged As Boolean = False
             Dim iter As Integer
             For iter = 1 To pMaxiter
+                cancellation.ThrowIfCancellationRequested()
                 Dim maxAngle As Double = 0.0
                 For j As Integer = 0 To m - 2
                     For k As Integer = j + 1 To m - 1
-                        Dim x() As Double = ArrayUtilities.GetColumn(work, j)
-                        Dim y() As Double = ArrayUtilities.GetColumn(work, k)
-                        Dim u(p - 1) As Double
-                        Dim v(p - 1) As Double
                         Dim sumU As Double = 0.0
                         Dim sumV As Double = 0.0
                         Dim sumUUminusVV As Double = 0.0
                         Dim sumUV As Double = 0.0
+                        Dim pairMagnitude As Double = 0.0
 
                         For i As Integer = 0 To p - 1
-                            u(i) = x(i) * x(i) - y(i) * y(i)
-                            v(i) = 2.0 * x(i) * y(i)
-                            sumU += u(i)
-                            sumV += v(i)
-                            sumUUminusVV += u(i) * u(i) - v(i) * v(i)
-                            sumUV += u(i) * v(i)
+                            Dim x = work(i, j), y = work(i, k)
+                            Dim u = x * x - y * y, v = 2.0 * x * y
+                            sumU += u
+                            sumV += v
+                            sumUUminusVV += u * u - v * v
+                            sumUV += u * v
+                            pairMagnitude += u * u + v * v
                         Next
 
-                        Dim c As Double = sumUUminusVV - (2.0 * gamma / p) * (sumU * sumU - sumV * sumV)
-                        Dim d As Double = 2.0 * sumUV - (4.0 * gamma / p) * sumU * sumV
+                        ' The varying part of Q is (c cos(4 angle) + d sin(4 angle)) / 4.
+                        Dim c As Double = sumUUminusVV - gammaPerRow * (sumU * sumU - sumV * sumV)
+                        Dim d As Double = 2.0 * (sumUV - gammaPerRow * sumU * sumV)
+                        If Math.Max(Math.Abs(c), Math.Abs(d)) <= roundoff * (1.0 + gamma) * pairMagnitude Then Continue For
                         Dim angle As Double = 0.25 * Math.Atan2(d, c)
                         maxAngle = Math.Max(maxAngle, Math.Abs(angle))
 
@@ -1489,7 +1671,10 @@ Namespace Multivariate
                 End If
             Next
 
-            Dim finalLoadings(,) As Double = KaiserDenormalize(work, norms)
+            ' Applying the recorded rotation on the original rows restores their
+            ' Kaiser lengths or the common working scale without rounding a norm twice.
+            Dim finalLoadings = MatrixArithmeticCore.Multiply(loadings, rot)
+            If Not HasFiniteValues(finalLoadings) Then Throw New FactorRotationDomainException("The rotated loadings are not finite.")
             Dim struct(,) As Double = DirectCast(finalLoadings.Clone(), Double(,))
             Return New FactorRotationResult With {
                 .Loadings = finalLoadings,
@@ -1507,45 +1692,145 @@ Namespace Multivariate
         ''' </summary>
         ''' <param name="loadings">Unrotated loading matrix.</param>
         ''' <returns>A rotation result containing the oblique pattern matrix, structure matrix, factor correlations, and transformation matrix.</returns>
-        Private Function PromaxRotate(loadings(,) As Double) As FactorRotationResult
-            Dim orth As FactorRotationResult = OrthomaxRotate(loadings, 1.0, "Varimax")
-            Dim a(,) As Double = orth.Loadings
+        Private Function PromaxRotate(loadings(,) As Double, cancellation As CancellationToken) As FactorRotationResult
+            If Double.IsNaN(pPromaxPower) OrElse Double.IsInfinity(pPromaxPower) Then
+                Throw New FactorRotationDomainException("Promax power must be finite.")
+            End If
+            Dim orth As FactorRotationResult = OrthomaxRotate(loadings, 1.0, "Varimax", cancellation)
+            Dim a = UnitScale(orth.Loadings)
             Dim p As Integer = a.GetLength(0)
             Dim m As Integer = a.GetLength(1)
 
             Dim target(p - 1, m - 1) As Double
-            For i As Integer = 0 To p - 1
-                For j As Integer = 0 To m - 1
-                    Dim v As Double = a(i, j)
-                    target(i, j) = Math.Sign(v) * Math.Pow(Math.Abs(v), pPromaxPower)
+            For j As Integer = 0 To m - 1
+                cancellation.ThrowIfCancellationRequested()
+                Dim maximum As Double = 0.0
+                For i As Integer = 0 To p - 1
+                    maximum = Math.Max(maximum, Math.Abs(a(i, j)))
+                Next
+                If maximum = 0.0 Then Throw New FactorRotationDomainException("A Promax target column has no resolved loadings.")
+                For i As Integer = 0 To p - 1
+                    ' A positive target-column scale cancels in factor normalization.
+                    ' Powers of [0,1] cannot overflow and at least one entry has unit magnitude.
+                    Dim value = a(i, j) / maximum
+                    target(i, j) = Math.Sign(value) * Math.Pow(Math.Abs(value), pPromaxPower)
                 Next
             Next
 
-            Dim ata As Double(,) = MatrixArithmeticCore.Multiply(MatrixArithmeticCore.Transpose(a), a)
-            Dim atq As Double(,) = MatrixArithmeticCore.Multiply(MatrixArithmeticCore.Transpose(a), target)
-            Dim u As Double(,) = MatrixArithmeticCore.Multiply(MultivariateShared.SafeInverse(ata, preferCholesky:=True), atq)
-            Dim phi As Double(,) = MultivariateShared.SafeInverse(MatrixArithmeticCore.Multiply(MatrixArithmeticCore.Transpose(u), u), preferCholesky:=True)
+            Dim design = QualifiedPromaxQr(a, "The Promax loading basis is rank-deficient or ill-conditioned.", cancellation)
+            Dim coefficients = MatrixDecompositionCore.SolveQr(design, target)
+            Dim residual = MatrixArithmeticCore.Subtract(MatrixArithmeticCore.Multiply(a, coefficients), target)
+            Dim projectedResidual = MatrixArithmeticCore.Multiply(MatrixArithmeticCore.Transpose(design.Q), residual)
+            Dim lsScale = MatrixInfinityNorm(a) * MatrixInfinityNorm(coefficients) + MatrixInfinityNorm(target)
+            If Not HasFiniteValues(projectedResidual) OrElse MatrixInfinityNorm(projectedResidual) > RelativeResolution() * lsScale Then
+                Throw New FactorRotationDomainException("The Promax least-squares target did not resolve.")
+            End If
 
-            Dim d(m - 1) As Double
+            Dim transform = UnitScale(coefficients)
+            Dim inverse = MatrixDecompositionCore.SolveQr(
+                QualifiedPromaxQr(transform, "The Promax transformation is rank-deficient or ill-conditioned.", cancellation),
+                MatrixArithmeticCore.IdentityMatrix(m - 1))
+
+            ' Row norms of T^-1 give the factor standard deviations. Apply the
+            ' same reciprocal changes to the inverse rows and transformation columns.
             For i As Integer = 0 To m - 1
-                d(i) = Math.Sqrt(Math.Max(phi(i, i), pEps))
+                Dim lengthSquared As Double = 0.0
+                For j As Integer = 0 To m - 1
+                    lengthSquared += inverse(i, j) * inverse(i, j)
+                Next
+                Dim length = Math.Sqrt(lengthSquared)
+                If length <= 0.0 OrElse Double.IsNaN(length) OrElse Double.IsInfinity(length) Then
+                    Throw New FactorRotationDomainException("The Promax factor scale could not be resolved.")
+                End If
+                For j As Integer = 0 To m - 1
+                    transform(j, i) *= length
+                    inverse(i, j) /= length
+                Next
             Next
-            Dim dMat(,) As Double = MultivariateShared.DiagonalMatrix(d)
-            Dim transform(,) As Double = MatrixArithmeticCore.Multiply(u, dMat)
-            Dim pattern(,) As Double = MatrixArithmeticCore.Multiply(a, transform)
-            Dim phiStd(,) As Double = MultivariateShared.SafeInverse(MatrixArithmeticCore.Multiply(MatrixArithmeticCore.Transpose(transform), transform), preferCholesky:=True)
-            Dim struct(,) As Double = MatrixArithmeticCore.Multiply(pattern, phiStd)
-            Dim totalTransform(,) As Double = MatrixArithmeticCore.Multiply(orth.Transform, transform)
+
+            Dim phi = MatrixArithmeticCore.Multiply(inverse, MatrixArithmeticCore.Transpose(inverse))
+            Dim identity = MatrixArithmeticCore.IdentityMatrix(m - 1)
+            Dim inverseError = MatrixArithmeticCore.Subtract(MatrixArithmeticCore.Multiply(inverse, transform), identity)
+            If Not HasFiniteValues(phi) OrElse Not HasFiniteValues(inverseError) OrElse
+               MatrixInfinityNorm(inverseError) > Math.Sqrt(RelativeResolution()) Then
+                Throw New FactorRotationDomainException("The normalized Promax transformation did not resolve.")
+            End If
+            For i As Integer = 0 To m - 1
+                If Math.Abs(phi(i, i) - 1.0) > RelativeResolution() Then
+                    Throw New FactorRotationDomainException("The Promax factor correlations could not be standardized.")
+                End If
+            Next
+            Dim fault As Integer
+            Dim lower = MatrixFactorizationCore.Cholesky(phi, fault, errorRaise:=False)
+            If fault <> 0 OrElse Not HasFiniteValues(lower) Then
+                Throw New FactorRotationDomainException("The Promax factor correlations are not positive definite.")
+            End If
+            Dim totalTransform = MatrixArithmeticCore.Multiply(orth.Transform, transform)
+            Dim pattern = MatrixArithmeticCore.Multiply(loadings, totalTransform)
+            Dim struct = MatrixArithmeticCore.Multiply(pattern, phi)
+            If Not HasFiniteValues(pattern) OrElse Not HasFiniteValues(struct) Then
+                Throw New FactorRotationDomainException("The Promax loadings exceed the representable scale.")
+            End If
 
             Return New FactorRotationResult With {
                 .Loadings = pattern,
                 .StructureMatrix = struct,
-                .Phi = phiStd,
+                .Phi = phi,
                 .Transform = totalTransform,
                 .Iterations = orth.Iterations + 1,
                 .Converged = orth.Converged,
                 .Label = "Promax"
             }
+        End Function
+
+        Private Function QualifiedPromaxQr(matrix(,) As Double, failure As String,
+                                           cancellation As CancellationToken) As MatrixDecompositionCore.QrResult
+            cancellation.ThrowIfCancellationRequested()
+            If Not HasFiniteValues(matrix) Then Throw New FactorRotationDomainException(failure)
+            Dim qr = MatrixDecompositionCore.DecomposeQr(matrix, RelativeResolution())
+            Dim maximum = MatrixInfinityNorm(qr.R)
+            Dim dimension = qr.R.GetUpperBound(0)
+            If maximum <= 0.0 Then Throw New FactorRotationDomainException(failure)
+            For i As Integer = 0 To dimension
+                If Math.Abs(qr.R(i, i)) <= maximum * RelativeResolution() Then
+                    Throw New FactorRotationDomainException(failure)
+                End If
+            Next
+            Dim identity = MatrixArithmeticCore.IdentityMatrix(dimension)
+            Dim inverse = MatrixDecompositionCore.SolveQr(New MatrixDecompositionCore.QrResult With {.Q = identity, .R = qr.R}, identity)
+            ' Forming a correlation from the inverse can square the condition
+            ' number. Require that its reciprocal remains above roundoff.
+            If Not HasFiniteValues(inverse) OrElse maximum * MatrixInfinityNorm(inverse) >= 1.0 / Math.Sqrt(RelativeResolution()) Then
+                Throw New FactorRotationDomainException(failure)
+            End If
+            Return qr
+        End Function
+
+        Private Shared Function MatrixInfinityNorm(matrix(,) As Double) As Double
+            Dim maximum As Double = 0.0
+            For i As Integer = 0 To matrix.GetUpperBound(0)
+                Dim rowSum As Double = 0.0
+                For j As Integer = 0 To matrix.GetUpperBound(1)
+                    rowSum += Math.Abs(matrix(i, j))
+                Next
+                maximum = Math.Max(maximum, rowSum)
+            Next
+            Return maximum
+        End Function
+
+        Private Shared Function UnitScale(matrix(,) As Double) As Double(,)
+            Dim maximum As Double = 0.0
+            For Each value As Double In matrix
+                maximum = Math.Max(maximum, Math.Abs(value))
+            Next
+            Dim scaled = DirectCast(matrix.Clone(), Double(,))
+            If maximum = 0.0 Then Return scaled
+            For i As Integer = 0 To scaled.GetUpperBound(0)
+                For j As Integer = 0 To scaled.GetUpperBound(1)
+                    scaled(i, j) /= maximum
+                Next
+            Next
+            Return scaled
         End Function
 
         ''' <summary>
@@ -1561,6 +1846,10 @@ Namespace Multivariate
                     pUniquenesses(i) = pGlsDiagnostics.Uniquenesses(i)
                 Else
                     pCommunalities(i) = MultivariateShared.Clamp(pCommonVarianceMatrix(i, i), 0.0, pWorkingMatrix(i, i))
+                    If pUnboundedCommonCovariance Is Nothing AndAlso
+                       pCommunalities(i) <> pCommonVarianceMatrix(i, i) Then
+                        pUnboundedCommonCovariance = DirectCast(pCommonVarianceMatrix.Clone(), Double(,))
+                    End If
                     pCommonVarianceMatrix(i, i) = pCommunalities(i)
                     pUniquenesses(i) = Math.Max(0.0, pWorkingMatrix(i, i) - pCommunalities(i))
                 End If
@@ -1577,10 +1866,14 @@ Namespace Multivariate
         ''' <summary>
         ''' Computes factor-score coefficients and observation-level scores using the requested scoring rule.
         ''' </summary>
-        Private Sub ComputeFactorScores()
-            pScoreCoefficientMatrix = Nothing
-            pScores = Nothing
+        Private Sub ComputeFactorScores(workingSystem As FactorRegressionSystem, qualify As Boolean,
+                                        cancellation As CancellationToken)
             If pScoreMethod = FactorAnalysisScoreMethod.None Then Exit Sub
+            Dim scoreInput = If(pMatrixType = FactorAnalysisMatrixType.Correlation, pStandardizedData, pCenteredData)
+            If pScoreMethod = FactorAnalysisScoreMethod.Regression Then
+                ComputeRegressionScores(workingSystem, scoreInput, cancellation)
+                Return
+            End If
 
             Dim psiInv(pp - 1, pp - 1) As Double
             For i As Integer = 0 To pp - 1
@@ -1588,24 +1881,62 @@ Namespace Multivariate
             Next
 
             Select Case pScoreMethod
-                Case FactorAnalysisScoreMethod.Regression
-                    Dim sigmaInv As Double(,) = MultivariateShared.SafeInverse(pWorkingMatrix, preferCholesky:=True)
-                    pScoreCoefficientMatrix = MatrixArithmeticCore.Multiply(MatrixArithmeticCore.Multiply(sigmaInv, pPatternMatrix), pPhi)
-
                 Case FactorAnalysisScoreMethod.Bartlett
                     Dim ptPsiInv As Double(,) = MatrixArithmeticCore.Multiply(MatrixArithmeticCore.Transpose(pPatternMatrix), psiInv)
                     Dim mid As Double(,) = MatrixArithmeticCore.Multiply(ptPsiInv, pPatternMatrix)
-                    pScoreCoefficientMatrix = MatrixArithmeticCore.Multiply(psiInv, MatrixArithmeticCore.Multiply(pPatternMatrix, MultivariateShared.SafeInverse(mid, preferCholesky:=True)))
+                    If qualify Then
+                        If Not HasFiniteValues(mid) Then Return
+                        For factor = 0 To pNoFactors - 1
+                            If Not IsNumericallyResolvedFactor(factor) Then Return
+                        Next
+                        Dim fault As Integer
+                        Dim lower = MatrixFactorizationCore.Cholesky(mid, fault, errorRaise:=False)
+                        If fault <> 0 OrElse Not HasFiniteValues(lower) Then Return
+                        Dim relativePivot = Math.Sqrt(RelativeResolution())
+                        For factor = 0 To pNoFactors - 1
+                            If lower(factor, factor) / Math.Sqrt(mid(factor, factor)) <= relativePivot Then Return
+                        Next
+                    End If
+                    pScoreCoefficientMatrix = MatrixArithmeticCore.Multiply(psiInv, MatrixArithmeticCore.Multiply(pPatternMatrix, ModelInverse(mid)))
 
                 Case Else
                     CoreServices.Errors.LogAndThrow(New NotSupportedException($"Unsupported factor score method: {pScoreMethod}."))
             End Select
 
-            Dim scoreInput(,) As Double = If(pMatrixType = FactorAnalysisMatrixType.Correlation,
-                                             pStandardizedData,
-                                             pCenteredData)
             pScores = MatrixArithmeticCore.Multiply(scoreInput, pScoreCoefficientMatrix)
+            If qualify AndAlso (Not HasFiniteValues(pScoreCoefficientMatrix) OrElse Not HasFiniteValues(pScores)) Then
+                pScoreCoefficientMatrix = Nothing
+                pScores = Nothing
+            End If
         End Sub
+
+        Private Sub ComputeRegressionScores(system As FactorRegressionSystem, scoreInput(,) As Double,
+                                            cancellation As CancellationToken)
+            Dim coefficients(,) As Double = Nothing
+            If Not system.TrySolve(pStructureMatrix, cancellation, coefficients, pRegressionScoreFailure) Then Return
+
+            Dim values(scoreInput.GetUpperBound(0), coefficients.GetUpperBound(1)) As Double
+            For row = 0 To values.GetUpperBound(0)
+                cancellation.ThrowIfCancellationRequested()
+                For factor = 0 To values.GetUpperBound(1)
+                    Dim score As Double = 0.0
+                    For variable = 0 To scoreInput.GetUpperBound(1)
+                        score += scoreInput(row, variable) * coefficients(variable, factor)
+                    Next
+                    If Double.IsNaN(score) OrElse Double.IsInfinity(score) Then
+                        pRegressionScoreFailure = "nonfinite"
+                        Return
+                    End If
+                    values(row, factor) = score
+                Next
+            Next
+            pScoreCoefficientMatrix = coefficients
+            pScores = values
+        End Sub
+
+        Private Function ModelInverse(matrix(,) As Double) As Double(,)
+            Return MultivariateShared.SafeInverse(matrix, includeMatrixInError:=Not pPortableFit)
+        End Function
 
         ''' <summary>
         ''' Computes factor-wise sums of squares from a pattern/structure representation.
@@ -1690,40 +2021,25 @@ Namespace Multivariate
         ''' Applies Kaiser row normalization to a loading matrix.
         ''' </summary>
         ''' <param name="loadings">Input loading matrix.</param>
-        ''' <param name="norms">Returns the row norms used for normalization.</param>
         ''' <returns>The normalized loading matrix.</returns>
-        Private Function KaiserNormalize(loadings(,) As Double, ByRef norms() As Double) As Double(,)
-            Dim p As Integer = loadings.GetLength(0)
-            Dim m As Integer = loadings.GetLength(1)
-            ReDim norms(p - 1)
-            Dim out(p - 1, m - 1) As Double
-            For i As Integer = 0 To p - 1
-                Dim norm As Double = 0.0
-                For j As Integer = 0 To m - 1
-                    norm += loadings(i, j) * loadings(i, j)
-                Next
-                norm = Math.Sqrt(Math.Max(norm, pEps))
-                norms(i) = norm
-                For j As Integer = 0 To m - 1
-                    out(i, j) = loadings(i, j) / norm
-                Next
-            Next
-            Return out
-        End Function
-
-        ''' <summary>
-        ''' Reverses a previously applied Kaiser row normalization.
-        ''' </summary>
-        ''' <param name="loadings">Normalized loading matrix.</param>
-        ''' <param name="norms">Row norms returned by <see cref="KaiserNormalize"/>.</param>
-        ''' <returns>The de-normalized loading matrix.</returns>
-        Private Function KaiserDenormalize(loadings(,) As Double, norms() As Double) As Double(,)
+        Private Shared Function KaiserNormalize(loadings(,) As Double) As Double(,)
             Dim p As Integer = loadings.GetLength(0)
             Dim m As Integer = loadings.GetLength(1)
             Dim out(p - 1, m - 1) As Double
             For i As Integer = 0 To p - 1
+                Dim maximum As Double = 0.0
                 For j As Integer = 0 To m - 1
-                    out(i, j) = loadings(i, j) * norms(i)
+                    maximum = Math.Max(maximum, Math.Abs(loadings(i, j)))
+                Next
+                If maximum = 0.0 Then Continue For
+                Dim scaledSquares As Double = 0.0
+                For j As Integer = 0 To m - 1
+                    out(i, j) = loadings(i, j) / maximum
+                    scaledSquares += out(i, j) * out(i, j)
+                Next
+                Dim scaledLength = Math.Sqrt(scaledSquares)
+                For j As Integer = 0 To m - 1
+                    out(i, j) /= scaledLength
                 Next
             Next
             Return out
@@ -1749,6 +2065,43 @@ Namespace Multivariate
             Return Math.Sqrt(s / nOff)
         End Function
 
+    End Class
+
+    Friend NotInheritable Class FactorRetentionRankException
+        Inherits ArgumentException
+
+        Friend Sub New(selectedCount As Integer, workingRank As Integer)
+            MyBase.New($"The selected factors exceed the numerical rank of the working matrix. Selected: {selectedCount}. Rank: {workingRank}.")
+            Me.SelectedCount = selectedCount
+            Me.WorkingRank = workingRank
+        End Sub
+
+        Friend ReadOnly Property SelectedCount As Integer
+        Friend ReadOnly Property WorkingRank As Integer
+    End Class
+
+    Friend NotInheritable Class FactorVarianceRetentionException
+        Inherits ArgumentException
+
+        Friend Sub New()
+            MyBase.New("The working spectrum could not resolve the requested cumulative variance retention.")
+        End Sub
+    End Class
+
+    Friend NotInheritable Class FactorWorkingRankException
+        Inherits ArgumentException
+
+        Friend Sub New(message As String)
+            MyBase.New(message)
+        End Sub
+    End Class
+
+    Friend NotInheritable Class FactorRotationDomainException
+        Inherits ArgumentException
+
+        Friend Sub New(message As String)
+            MyBase.New(message)
+        End Sub
     End Class
 
     ''' <summary>
@@ -1849,6 +2202,7 @@ Namespace Multivariate
         ''' Gets or sets a value indicating whether the iterative procedure satisfied the requested convergence criterion.
         ''' </summary>
         Public Property Converged As Boolean
+        Friend Property Termination As String
 
         ''' <summary>
         ''' Gets or sets the correlation-scale working matrix that was directly factored by the method.
@@ -1892,6 +2246,7 @@ Namespace Multivariate
             Public ObjectiveValue As Double
             Public Iterations As Integer
             Public Converged As Boolean
+            Public Termination As String
         End Class
 
         ''' <summary>
@@ -1921,21 +2276,31 @@ Namespace Multivariate
                                                Optional initialCommunalities() As Double = Nothing,
                                                Optional maxIterations As Integer = 250,
                                                Optional epsilon As Double = 0.000001) As AdvancedFactorExtractionResult
+            Return ExtractAdvancedFactors(analysisMatrix, correlationMatrix, numberOfFactors, method,
+                                          initialCommunalities, maxIterations, epsilon, CancellationToken.None, includeMatrixInError:=True)
+        End Function
 
+        Friend Function ExtractAdvancedFactors(analysisMatrix(,) As Double, correlationMatrix(,) As Double,
+                                               numberOfFactors As Integer, method As AdvancedFactorExtractionFamily,
+                                               initialCommunalities() As Double, maxIterations As Integer,
+                                               epsilon As Double, cancellation As CancellationToken,
+                                               includeMatrixInError As Boolean) As AdvancedFactorExtractionResult
+            cancellation.ThrowIfCancellationRequested()
             ValidateCommonInputs(analysisMatrix, correlationMatrix, numberOfFactors, maxIterations, epsilon)
 
             Select Case method
                 Case AdvancedFactorExtractionFamily.MaximumLikelihood
-                    Return ExtractMaximumLikelihoodFactors(analysisMatrix, correlationMatrix, numberOfFactors, initialCommunalities, maxIterations, epsilon)
+                    Return ExtractMaximumLikelihoodFactors(analysisMatrix, correlationMatrix, numberOfFactors, initialCommunalities, maxIterations, epsilon, cancellation)
 
                 Case AdvancedFactorExtractionFamily.GeneralizedLeastSquares
-                    Return ExtractGeneralizedLeastSquaresFactors(analysisMatrix, correlationMatrix, numberOfFactors, initialCommunalities, maxIterations, epsilon)
+                    Return ExtractGeneralizedLeastSquaresFactors(analysisMatrix, correlationMatrix, numberOfFactors, initialCommunalities, maxIterations, epsilon, cancellation)
 
                 Case AdvancedFactorExtractionFamily.Image
-                    Return ExtractImageFactors(analysisMatrix, correlationMatrix, numberOfFactors, initialCommunalities, maxIterations, epsilon)
+                    Return ExtractImageFactors(analysisMatrix, correlationMatrix, numberOfFactors, initialCommunalities, maxIterations, epsilon,
+                                               includeMatrixInError)
 
                 Case AdvancedFactorExtractionFamily.Alpha
-                    Return ExtractAlphaFactors(analysisMatrix, correlationMatrix, numberOfFactors, initialCommunalities, maxIterations, epsilon)
+                    Return ExtractAlphaFactors(analysisMatrix, correlationMatrix, numberOfFactors, initialCommunalities, maxIterations, epsilon, cancellation)
 
                 Case Else
                     CoreServices.Errors.LogAndThrow(New NotSupportedException($"Unsupported advanced extraction family: {method}."))
@@ -1959,11 +2324,18 @@ Namespace Multivariate
                                                         Optional initialCommunalities() As Double = Nothing,
                                                         Optional maxIterations As Integer = 250,
                                                         Optional epsilon As Double = 0.000001) As AdvancedFactorExtractionResult
+            Return ExtractMaximumLikelihoodFactors(analysisMatrix, correlationMatrix, numberOfFactors, initialCommunalities,
+                                                   maxIterations, epsilon, CancellationToken.None)
+        End Function
 
+        Private Function ExtractMaximumLikelihoodFactors(analysisMatrix(,) As Double, correlationMatrix(,) As Double,
+                                                         numberOfFactors As Integer, initialCommunalities() As Double,
+                                                         maxIterations As Integer, epsilon As Double,
+                                                         cancellation As CancellationToken) As AdvancedFactorExtractionResult
             ValidateCommonInputs(analysisMatrix, correlationMatrix, numberOfFactors, maxIterations, epsilon)
 
             Dim diagS() As Double = MultivariateShared.DiagonalValues(analysisMatrix)
-            Dim h2Start() As Double = GetStartingCommunalities(analysisMatrix, correlationMatrix, initialCommunalities)
+            Dim h2Start() As Double = GetStartingCommunalities(analysisMatrix, correlationMatrix, initialCommunalities, cancellation)
             Dim psiStart() As Double = BuildUniquenessVector(diagS, h2Start, epsilon)
             Dim lower() As Double = BuildLowerUniquenessBounds(diagS, epsilon)
             Dim upper() As Double = BuildUpperUniquenessBounds(diagS, epsilon)
@@ -1974,7 +2346,8 @@ Namespace Multivariate
                                               Function(psi) MaximumLikelihoodObjective(psi, analysisMatrix, numberOfFactors),
                                               Function(psi) MaximumLikelihoodGradient(psi, analysisMatrix, numberOfFactors),
                                               maxIterations,
-                                              epsilon)
+                                              epsilon,
+                                              cancellation)
 
             Dim loadings(,) As Double = BuildMaximumLikelihoodLoadings(opt.Psi, analysisMatrix, numberOfFactors)
             Dim communalities() As Double = RowSumsOfSquares(loadings)
@@ -1991,6 +2364,7 @@ Namespace Multivariate
                 .ObjectiveValue = opt.ObjectiveValue,
                 .Iterations = opt.Iterations,
                 .Converged = opt.Converged,
+                .Termination = opt.Termination,
                 .CorrelationScaleWorkingMatrix = DirectCast(correlationMatrix.Clone(), Double(,)),
                 .MetricScaleWorkingMatrix = DirectCast(analysisMatrix.Clone(), Double(,))
             }
@@ -2018,13 +2392,20 @@ Namespace Multivariate
                                                               Optional initialCommunalities() As Double = Nothing,
                                                               Optional maxIterations As Integer = 250,
                                                               Optional epsilon As Double = 0.000001) As AdvancedFactorExtractionResult
+            Return ExtractGeneralizedLeastSquaresFactors(analysisMatrix, correlationMatrix, numberOfFactors, initialCommunalities,
+                                                         maxIterations, epsilon, CancellationToken.None)
+        End Function
 
+        Private Function ExtractGeneralizedLeastSquaresFactors(analysisMatrix(,) As Double, correlationMatrix(,) As Double,
+                                                               numberOfFactors As Integer, initialCommunalities() As Double,
+                                                               maxIterations As Integer, epsilon As Double,
+                                                               cancellation As CancellationToken) As AdvancedFactorExtractionResult
             ValidateCommonInputs(analysisMatrix, correlationMatrix, numberOfFactors, maxIterations, epsilon)
 
             Dim diagS() As Double = MultivariateShared.DiagonalValues(analysisMatrix)
-            Dim h2Start() As Double = GetStartingCommunalities(analysisMatrix, correlationMatrix, initialCommunalities)
+            Dim h2Start() As Double = GetStartingCommunalities(analysisMatrix, correlationMatrix, initialCommunalities, cancellation)
             Dim psiStart() As Double = BuildUniquenessVector(diagS, h2Start, epsilon)
-            Dim fit = JointCovarianceGls.Fit(analysisMatrix, numberOfFactors, psiStart, maxIterations, epsilon)
+            Dim fit = JointCovarianceGls.Fit(analysisMatrix, numberOfFactors, psiStart, maxIterations, epsilon, cancellation)
             Dim result As New AdvancedFactorExtractionResult With {
                 .Method = AdvancedFactorExtractionFamily.GeneralizedLeastSquares,
                 .MethodLabel = "Normal-theory joint covariance GLS",
@@ -2063,7 +2444,14 @@ Namespace Multivariate
                                             Optional initialCommunalities() As Double = Nothing,
                                             Optional maxIterations As Integer = 250,
                                             Optional epsilon As Double = 0.000001) As AdvancedFactorExtractionResult
+            Return ExtractImageFactors(analysisMatrix, correlationMatrix, numberOfFactors, initialCommunalities,
+                                       maxIterations, epsilon, includeMatrixInError:=True)
+        End Function
 
+        Private Function ExtractImageFactors(analysisMatrix(,) As Double, correlationMatrix(,) As Double,
+                                             numberOfFactors As Integer, initialCommunalities() As Double,
+                                             maxIterations As Integer, epsilon As Double,
+                                             includeMatrixInError As Boolean) As AdvancedFactorExtractionResult
             ValidateCommonInputs(analysisMatrix, correlationMatrix, numberOfFactors, maxIterations, epsilon)
             ImageDomainPolicyV1.Validate(analysisMatrix, correlationMatrix)
 
@@ -2071,7 +2459,8 @@ Namespace Multivariate
 
             Dim invR(,) As Double
             Try
-                invR = MatrixDecompositionCore.InvertMatrix(correlationMatrix, "CHOL", allowPseudoinverse:=False)
+                invR = MatrixDecompositionCore.InvertMatrix(correlationMatrix, "CHOL", allowPseudoinverse:=False,
+                                                            includeMatrixInError:=includeMatrixInError)
             Catch ex As ApplicationException
                 Throw New ImageDomainExceptionV1("UNCERTIFIED_INVERSE")
             End Try
@@ -2125,6 +2514,7 @@ Namespace Multivariate
                 .ObjectiveValue = 0.0,
                 .Iterations = 1,
                 .Converged = True,
+                .Termination = "CLOSED_FORM",
                 .CorrelationScaleWorkingMatrix = imageCorr,
                 .MetricScaleWorkingMatrix = RescaleCovarianceLikeMatrix(imageCov, diagS)
             }
@@ -2148,11 +2538,18 @@ Namespace Multivariate
                                             Optional initialCommunalities() As Double = Nothing,
                                             Optional maxIterations As Integer = 250,
                                             Optional epsilon As Double = 0.000001) As AdvancedFactorExtractionResult
+            Return ExtractAlphaFactors(analysisMatrix, correlationMatrix, numberOfFactors, initialCommunalities,
+                                       maxIterations, epsilon, CancellationToken.None)
+        End Function
 
+        Private Function ExtractAlphaFactors(analysisMatrix(,) As Double, correlationMatrix(,) As Double,
+                                             numberOfFactors As Integer, initialCommunalities() As Double,
+                                             maxIterations As Integer, epsilon As Double,
+                                             cancellation As CancellationToken) As AdvancedFactorExtractionResult
             ValidateCommonInputs(analysisMatrix, correlationMatrix, numberOfFactors, maxIterations, epsilon)
 
             Dim diagS() As Double = MultivariateShared.DiagonalValues(analysisMatrix)
-            Dim initialMetric() As Double = GetStartingCommunalities(analysisMatrix, correlationMatrix, initialCommunalities)
+            Dim initialMetric() As Double = GetStartingCommunalities(analysisMatrix, correlationMatrix, initialCommunalities, cancellation)
             Dim h2() As Double = ConvertCommunalitiesToCorrelationScale(initialMetric, diagS, epsilon)
             Dim h2Start() As Double = CType(initialMetric.Clone(), Double())
 
@@ -2162,14 +2559,14 @@ Namespace Multivariate
             Dim converged As Boolean = False
 
             For iter = 1 To maxIterations
+                cancellation.ThrowIfCancellationRequested()
                 Dim reduced(,) As Double = DirectCast(correlationMatrix.Clone(), Double(,))
                 For i As Integer = 0 To reduced.GetLength(0) - 1
                     reduced(i, i) = h2(i)
                 Next
 
                 Dim working(,) As Double = CovarianceToCorrelation(reduced, epsilon)
-                Dim sorted = SortedEigen(working)
-                Dim provisional(,) As Double = MultivariateShared.BuildLoadingsFromEigenpairs(sorted.Item1, sorted.Item2, numberOfFactors)
+                Dim provisional(,) As Double = FactorSignedSpectrum.PositiveLoadings(working, numberOfFactors, cancellation)
                 Dim model(,) As Double = MatrixArithmeticCore.Multiply(provisional, MatrixArithmeticCore.Transpose(provisional))
                 Dim newH2(h2.Length - 1) As Double
 
@@ -2212,6 +2609,7 @@ Namespace Multivariate
                 .ObjectiveValue = 0.0,
                 .Iterations = Math.Min(iter, maxIterations),
                 .Converged = converged,
+                .Termination = If(converged, "TOLERANCE_MET", "ITERATION_LIMIT"),
                 .CorrelationScaleWorkingMatrix = If(lastWorking Is Nothing, DirectCast(correlationMatrix.Clone(), Double(,)), lastWorking),
                 .MetricScaleWorkingMatrix = DirectCast(analysisMatrix.Clone(), Double(,))
             }
@@ -2233,7 +2631,13 @@ Namespace Multivariate
         Public Function GetStartingCommunalities(analysisMatrix(,) As Double,
                                                  correlationMatrix(,) As Double,
                                                  Optional userSuppliedCommunalities() As Double = Nothing) As Double()
+            Return GetStartingCommunalities(analysisMatrix, correlationMatrix, userSuppliedCommunalities, CancellationToken.None)
+        End Function
 
+        Private Function GetStartingCommunalities(analysisMatrix(,) As Double, correlationMatrix(,) As Double,
+                                                  userSuppliedCommunalities() As Double,
+                                                  cancellation As CancellationToken) As Double()
+            cancellation.ThrowIfCancellationRequested()
             Dim diagS() As Double = MultivariateShared.DiagonalValues(analysisMatrix)
             If userSuppliedCommunalities IsNot Nothing Then
                 If userSuppliedCommunalities.Length <> diagS.Length Then
@@ -2242,15 +2646,7 @@ Namespace Multivariate
                 Return ClampCommunalities(CType(userSuppliedCommunalities.Clone(), Double()), diagS, 0.000001)
             End If
 
-            Dim invR(,) As Double = MultivariateShared.SafeInverse(correlationMatrix, preferCholesky:=True)
-            Dim out(diagS.Length - 1) As Double
-            For i As Integer = 0 To out.Length - 1
-                Dim smc As Double = 1.0 - 1.0 / Math.Max(invR(i, i), 0.000001)
-                smc = MultivariateShared.Clamp(smc, 0.0, 0.999999)
-                out(i) = smc * diagS(i)
-            Next
-
-            Return out
+            Return FactorSmc.InitialCommunalities(correlationMatrix, diagS, cancellation)
         End Function
 
         ''' <summary>
@@ -2406,13 +2802,15 @@ Namespace Multivariate
                                                  objective As Func(Of Double(), Double),
                                                  gradient As Func(Of Double(), Double()),
                                                  maxIterations As Integer,
-                                                 epsilon As Double) As OptimizationState
+                                                 epsilon As Double,
+                                                 cancellation As CancellationToken) As OptimizationState
 
             Dim psi() As Double = ClampVector(CType(startPsi.Clone(), Double()), lower, upper)
             Dim f As Double = objective(psi)
             Dim stepSize As Double = 1.0
 
             For iter As Integer = 1 To maxIterations
+                cancellation.ThrowIfCancellationRequested()
                 Dim g() As Double = gradient(psi)
                 If g Is Nothing OrElse g.Length <> psi.Length OrElse g.Any(Function(x) Double.IsNaN(x) OrElse Double.IsInfinity(x)) Then
                     g = NumericalGradient(objective, psi, epsilon)
@@ -2420,7 +2818,8 @@ Namespace Multivariate
 
                 Dim gradInf As Double = MaxAbs(g)
                 If gradInf <= epsilon Then
-                    Return New OptimizationState With {.Psi = psi, .ObjectiveValue = f, .Iterations = iter, .Converged = True}
+                    Return New OptimizationState With {.Psi = psi, .ObjectiveValue = f, .Iterations = iter, .Converged = True,
+                                                       .Termination = "TOLERANCE_MET"}
                 End If
 
                 Dim grad2 As Double = MatrixArithmeticCore.DotProduct(g, g)
@@ -2430,6 +2829,7 @@ Namespace Multivariate
                 Dim bestF As Double = f
 
                 For bt As Integer = 1 To 35
+                    cancellation.ThrowIfCancellationRequested()
                     Dim candidate(psi.Length - 1) As Double
                     For i As Integer = 0 To psi.Length - 1
                         candidate(i) = psi(i) - alpha * g(i)
@@ -2448,7 +2848,8 @@ Namespace Multivariate
                 Next
 
                 If Not improved Then
-                    Return New OptimizationState With {.Psi = psi, .ObjectiveValue = f, .Iterations = iter, .Converged = False}
+                    Return New OptimizationState With {.Psi = psi, .ObjectiveValue = f, .Iterations = iter, .Converged = False,
+                                                       .Termination = "FAILED_BACKTRACKING"}
                 End If
 
                 psi = bestPsi
@@ -2456,7 +2857,8 @@ Namespace Multivariate
                 stepSize = Math.Min(alpha * 1.5, 1.0)
             Next
 
-            Return New OptimizationState With {.Psi = psi, .ObjectiveValue = f, .Iterations = maxIterations, .Converged = False}
+            Return New OptimizationState With {.Psi = psi, .ObjectiveValue = f, .Iterations = maxIterations, .Converged = False,
+                                               .Termination = "ITERATION_LIMIT"}
         End Function
 
         ''' <summary>

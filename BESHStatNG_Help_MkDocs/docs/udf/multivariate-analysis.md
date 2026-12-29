@@ -721,6 +721,8 @@ A spilled table containing the determinant of the correlation matrix, overall KM
 its degrees of freedom and p-value, and RMSR. These diagnostics help judge whether factor analysis is appropriate
 and how well the retained-factor solution reproduces the observed association matrix.
 
+Unavailable values spill as blank text. A confirmed singular correlation matrix can return determinant zero while Bartlett’s statistic and p-value remain blank. KMO is blank when its denominator is zero. Bartlett’s test of sphericity and the Bartlett score estimator have separate eligibility rules.
+
 ## BESH.MULTI.FA_FACTORCORR
 
 Returns the factor-correlation matrix for a fitted factor-analysis model.
@@ -772,8 +774,8 @@ Rotation is used to obtain a loading pattern that is often easier to interpret t
 Default: `"none"`.
 - **scoreMethod** — Optional factor-score estimator. Accepted values include `"none"`, `"regression"`, and `"bartlett"`.
 Default: `"regression"`.
-- **communalityInitialization** — Optional starting communality rule used by principal-axis factoring.
-Accepted values include `"smc"` for squared multiple correlations and `"one"` for unit communalities.
+- **communalityInitialization** — Optional starting communality rule for extraction methods that use this option.
+Accepted values include `"smc"` for squared multiple correlations and `"one"` for the full working diagonal.
 Default: `"smc"`.
 - **missingValuePolicy** — Optional missing-data policy. Accepted values include `"error"` and `"listwise"`.
 Use `"error"` when any missing value should stop the analysis. Use `"listwise"` to delete incomplete rows before fitting.
@@ -827,9 +829,9 @@ name does not make it an identical objective or fitted-result oracle.
 Reference optimizer success flags alone do not establish convergence or
 unrestricted Factor-family acceptance. R is not a production dependency.
 
-Other extraction methods, rotations, factorability statistics and existing
-numerical/report policies keep their established behavior. These GLS
-limitations do not establish native worksheet registration or GUI acceptance.
+Principal-axis and alpha extraction use signed spectra of the reduced symmetric matrices. Varimax, Quartimax and Equamax use the shared Orthomax criterion. Promax requires a resolved transformation and normalizes its factor correlations. A fitted one-factor result bypasses rotation, including Promax. Its pattern and structure are the unrotated loadings. See [Factor Analysis](../methods/factor-analysis.md) for worked controls and diagnostic availability.
+
+The SMC start uses a qualified projection on the other variables and scales the bounded estimate to the working variance. An estimable regression score on a singular working matrix uses the minimum-norm coefficient solution on that scale. If regression scoring is unavailable, the fit handle still supports the fitted tables and diagnostics.
 
 ### Example
 
@@ -898,7 +900,7 @@ Returns factor scores for the analyzed observations.
 
 A spilled table with one row per analyzed observation and one column per retained factor.
 The first column contains row identifiers after any listwise deletion requested by the missing-value policy.
-If factor scores were not requested when the model was fitted, this function returns `#N/A`.
+This function returns `#N/A` when scores were not requested or the requested scores are unavailable. A zero in a score table is a numeric estimate.
 
 ## BESH.MULTI.FA_STRUCTURE
 

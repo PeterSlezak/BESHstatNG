@@ -8,10 +8,11 @@ public sealed partial class AnalysisPilotState
     private SpreadsheetAnalysisInput? multivariateInput;
     private int requestedClusterRows;
     public bool IsPca => draft is PcaOptionDraft;
+    public bool IsFactor => draft is FactorInputOptionDraft;
     public bool IsHotelling => draft is HotellingOptionDraft;
     public bool IsCorrespondence => draft is CorrespondenceOptionDraft;
     public bool IsMultipleCorrespondence => draft is CorrespondenceOptionDraft { Multiple: true };
-    public bool IsMultivariate => IsPca || IsHotelling || IsCorrespondence || IsClustering || IsMultivariateInputReview;
+    public bool IsMultivariate => IsPca || IsFactor || IsHotelling || IsCorrespondence || IsClustering || IsMultivariateInputReview;
     public bool HotellingNullRange => draft is HotellingOptionDraft { Mode: HotellingMeanTestMode.OneSample };
     public bool HotellingPaired => draft is HotellingOptionDraft { Mode: HotellingMeanTestMode.Paired };
     public int PcaAxisX { get; private set; } = 1;
@@ -25,6 +26,8 @@ public sealed partial class AnalysisPilotState
         multivariateInput = null;
         FactorInputSummary = null;
         DiscriminantInputSummary = null;
+        reducedInputIsReview = false;
+        factorRequestedRows = factorRequestedColumns = 0;
         requestedClusterRows = 0;
         PcaAxisX = 1;
         PcaAxisY = 2;
@@ -44,11 +47,11 @@ public sealed partial class AnalysisPilotState
         Code = "analysis.completed";
     });
 
-    private async Task AcquireMultivariateAsync(bool allowSelection, CancellationToken token, long version)
+    private async Task AcquireMultivariateAsync(bool allowSelection, bool reviewFactor, CancellationToken token, long version)
     {
-        if (IsMultivariateInputReview)
+        if (HasMultivariateInputReview)
         {
-            await AcquireMultivariateInputReviewAsync(allowSelection, token, version);
+            await AcquireFactorOrDiscriminantAsync(allowSelection, IsMultivariateInputReview || reviewFactor, token, version);
             return;
         }
         if (IsClustering)
@@ -381,6 +384,12 @@ public sealed partial class AnalysisPilotState
     private async Task<OutputDocument?> RunMultivariateAsync(SpreadsheetAnalysisInput input, SpreadsheetAnalysisOptions options,
         CancellationToken token, long version)
     {
+        if (options is FactorInputAnalysisOptions factor)
+        {
+            FactorInputSummary = null;
+            factor.RequestedRows = factorRequestedRows;
+            factor.RequestedColumns = factorRequestedColumns;
+        }
         if (options is ClusteringAnalysisOptions clustering)
         {
             clustering.RequestedObservationRows = requestedClusterRows;

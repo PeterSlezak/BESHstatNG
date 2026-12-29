@@ -420,6 +420,9 @@ Imports System.Threading
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, PcaAnalysisOptions, PcaAnalysisResult)(
                     AnalysisIds.Pca, AddressOf PcaApplicationService.Run,
                     Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.Pca, detail, detail.Output)),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, FactorInputAnalysisOptions, FactorAnalysisResult)(
+                    AnalysisIds.FactorAnalysis, AddressOf FactorApplicationService.Run,
+                    Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.FactorAnalysis, detail, detail.Output)),
                 New TypedAnalysisHandler(Of SpreadsheetRangeSetData, HotellingAnalysisOptions, HotellingAnalysisResult)(
                     AnalysisIds.Hotelling, AddressOf HotellingApplicationService.Run,
                     Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.Hotelling, detail, detail.Output)),

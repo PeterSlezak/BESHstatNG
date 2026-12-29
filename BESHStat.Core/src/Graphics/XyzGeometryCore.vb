@@ -6,15 +6,77 @@ Imports System.Linq
 
 
 Public Module XyzGeometryCore
-    ' Matches legacy tick arithmetic, including Math.Round digit exceptions.
+    Private Const MaximumTickIntervals As Integer = 10
+    Private Const NormalizedRoundingAllowance As Double = 2.0E-15
+
+    ''' <summary>Returns the raw step, first value, last index, normalized first value and normalized step.
+    ''' A last index of -1 indicates an unsupported axis.</summary>
     Public Function TickAxis(minimum As Double, range As Double, direction As Double) As Double()
-        Dim fract As Double = range / 5.0
-        Dim nDig As Integer = CInt(1 - Math.Floor(Math.Log10(Math.Abs(fract)) + 1))
-        Dim ts As Double = Math.Round(fract, nDig)
-        Dim ft As Double = ts * (Math.Floor(minimum / ts) + 1)
-        Dim tx As Double = Math.Floor((range + minimum - ft) / ts)
-        Return {ts, ft, tx, ((ft - minimum) / range - 0.5) * direction, (ts / range) * direction}
+        Dim maximum = minimum + range
+        If range <= 0.0 OrElse Not IsFinite(minimum) OrElse Not IsFinite(maximum) OrElse
+            (direction <> 1.0 AndAlso direction <> -1.0) Then
+            Return {0.0, 0.0, -1.0, 0.0, 0.0}
+        End If
+
+        Dim targetStep = range / 5.0
+        If targetStep <= 0.0 Then Return EndpointTicks(minimum, maximum, range, direction)
+        Dim digits = CInt(1 - Math.Floor(Math.Log10(targetStep) + 1))
+        Dim tickStep As Double
+        If digits >= 0 AndAlso digits <= 15 Then
+            tickStep = Math.Round(targetStep, digits)
+        Else
+            ' Round at the same decimal place by scaling the step before rounding.
+            Dim quantum = Math.Pow(10.0, -digits)
+            If quantum = 0.0 Then Return EndpointTicks(minimum, maximum, range, direction)
+            tickStep = Math.Round(targetStep / quantum) * quantum
+        End If
+        If tickStep <= 0.0 Then Return EndpointTicks(minimum, maximum, range, direction)
+
+        Dim first = tickStep * (Math.Floor(minimum / tickStep) + 1)
+        If Not IsFinite(first) OrElse first <= minimum OrElse first > maximum Then
+            Return EndpointTicks(minimum, maximum, range, direction)
+        End If
+        Dim last = Math.Floor((maximum - first) / tickStep)
+        If last < 1.0 OrElse last > MaximumTickIntervals Then
+            Return EndpointTicks(minimum, maximum, range, direction)
+        End If
+
+        Dim firstFraction = (first - minimum) / range
+        Dim stepFraction = tickStep / range
+        Dim lastIndex = CInt(last)
+        Dim previous = minimum
+        For i As Integer = 0 To lastIndex
+            Dim value = first + i * tickStep
+            ' A rounded upper endpoint can land one unit outside the representable range.
+            If i = lastIndex AndAlso value > maximum AndAlso lastIndex > 1 Then
+                lastIndex -= 1
+                Exit For
+            End If
+            Dim fraction = (value - minimum) / range
+            Dim projectedFraction = firstFraction + i * stepFraction
+            If Not IsFinite(value) OrElse value <= previous OrElse value > maximum OrElse
+                projectedFraction > 1.0 + NormalizedRoundingAllowance OrElse
+                Math.Abs(fraction - projectedFraction) > NormalizedRoundingAllowance Then
+                Return EndpointTicks(minimum, maximum, range, direction)
+            End If
+            previous = value
+        Next
+        Return {tickStep, first, CDbl(lastIndex), (firstFraction - 0.5) * direction, stepFraction * direction}
     End Function
+
+    Private Function EndpointTicks(minimum As Double, maximum As Double, range As Double, direction As Double) As Double()
+        Dim span = maximum - minimum
+        If span > 0.0 AndAlso span <= range AndAlso minimum + span = maximum Then
+            Return {span, minimum, 1.0, -0.5 * direction, (span / range) * direction}
+        End If
+        ' The minimum is finite even when the nominal end rounds onto or beyond the usable span.
+        Return {0.0, minimum, 0.0, -0.5 * direction, 0.0}
+    End Function
+
+    Private Function IsFinite(value As Double) As Boolean
+        Return Not Double.IsNaN(value) AndAlso Not Double.IsInfinity(value)
+    End Function
+
     Public Function ProjectNormalized(context As XyzProjectionContext, x() As Double, y() As Double, z() As Double, count As Integer) As XyzGeometryData
         Dim work As New XyzGeometryBuilder(context)
         work.x_norm = DirectCast(x.Clone(), Double()) : work.y_norm = DirectCast(y.Clone(), Double()) : work.z_norm = DirectCast(z.Clone(), Double()) : work.n = count

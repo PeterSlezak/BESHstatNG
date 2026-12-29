@@ -14,6 +14,8 @@ Public NotInheritable Class FactorInputAnalysisOptions
     Public Property Header As SpreadsheetHeaderMode = SpreadsheetHeaderMode.Required
     Public Property Variables As Integer()
     Public Property Model As New MultivariateFactorOptions With {.RetentionValue = 2}
+    Public Property RequestedRows As Integer
+    Public Property RequestedColumns As Integer
 End Class
 
 ''' <summary>A validated request with detached source identity and a complete numeric matrix in requested variable order.</summary>
@@ -27,7 +29,8 @@ Public NotInheritable Class FactorInputValidation
                    Optional retained As IEnumerable(Of Integer) = Nothing,
                    Optional excluded As IEnumerable(Of Integer) = Nothing,
                    Optional request As MultivariateFactorRequest = Nothing,
-                   Optional data(,) As Double = Nothing)
+                   Optional data(,) As Double = Nothing,
+                   Optional keepFrame As Boolean = False)
         Validation = New SpreadsheetValidationReport(issues)
         Me.HasHeader = hasHeader
         SelectedColumns = Array.AsReadOnly(If(columns, Array.Empty(Of SpreadsheetFrameColumn)()))
@@ -36,6 +39,7 @@ Public NotInheritable Class FactorInputValidation
         Me.Request = request
         _data = data
         If frame Is Nothing Then Return
+        If keepFrame Then SourceFrame = frame
         SourceRows = frame.RowCount
         SourceColumns = frame.ColumnCount
         WorkbookId = frame.WorkbookId
@@ -64,6 +68,7 @@ Public NotInheritable Class FactorInputValidation
     Public ReadOnly Property SelectionRevision As String
     Public ReadOnly Property RetainedRows As IReadOnlyList(Of Integer)
     Public ReadOnly Property ExcludedRows As IReadOnlyList(Of Integer)
+    Friend ReadOnly Property SourceFrame As SpreadsheetRectangularDataFrameInput
 
     Public Function CopyRetainedData() As Double(,)
         Return If(_data Is Nothing, Nothing, DirectCast(_data.Clone(), Double(,)))
@@ -138,6 +143,16 @@ Public NotInheritable Class FactorInputApplicationService
 
     Public Shared Function Validate(input As SpreadsheetRangeData, options As FactorInputAnalysisOptions,
                                     Optional cancellation As CancellationToken = Nothing) As FactorInputValidation
+        Return ValidateCore(input, options, cancellation, False)
+    End Function
+
+    Friend Shared Function ValidateForFit(input As SpreadsheetRangeData, options As FactorInputAnalysisOptions,
+                                          cancellation As CancellationToken) As FactorInputValidation
+        Return ValidateCore(input, options, cancellation, True)
+    End Function
+
+    Private Shared Function ValidateCore(input As SpreadsheetRangeData, options As FactorInputAnalysisOptions,
+                                         cancellation As CancellationToken, keepFrame As Boolean) As FactorInputValidation
         cancellation.ThrowIfCancellationRequested()
         If options Is Nothing Then Throw New ArgumentNullException(NameOf(options))
         Dim model = NormalizeOptions(options.Model)
@@ -150,7 +165,7 @@ Public NotInheritable Class FactorInputApplicationService
             Return New FactorInputValidation({Issue("Range", "Select a valid rectangular worksheet range.", "range")})
         End If
         Dim parsed = RectangularCategoricalParsers.ParseDataFrame(input, New SpreadsheetDataFrameParseOptions With {
-            .Header = SpreadsheetHeaderMode.None, .RejectDuplicateNames = False})
+            .Header = SpreadsheetHeaderMode.None, .RejectDuplicateNames = False}, cancellation)
         If Not parsed.Success Then Return New FactorInputValidation(parsed.Validation.Issues)
 
         Dim frame = parsed.Data
@@ -261,7 +276,7 @@ Public NotInheritable Class FactorInputApplicationService
             sourceColumnKeys:=columns.Select(AddressOf CorrespondenceReport.ColumnKey).ToArray())
         Dim request As New MultivariateFactorRequest(intent, model)
         cancellation.ThrowIfCancellationRequested()
-        Return New FactorInputValidation(issues, frame, hasHeader, columns, retained, excluded, request, data)
+        Return New FactorInputValidation(issues, frame, hasHeader, columns, retained, excluded, request, data, keepFrame)
     End Function
 
     Private Shared Sub CheckChoice(Of T)(value As T, code As String, field As String, issues As List(Of SpreadsheetValidationIssue))

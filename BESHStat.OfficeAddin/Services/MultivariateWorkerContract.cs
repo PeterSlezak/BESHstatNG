@@ -11,11 +11,14 @@ internal sealed record PcaWorkerOptions(bool Correlation, MultivariatePcaRetenti
 
 internal sealed record HotellingWorkerOptions(HotellingMeanTestMode Mode, double Alpha);
 internal sealed record CorrespondenceWorkerOptions(bool Multiple, bool RowLabels, bool IncludePlots);
+internal sealed record FactorWorkerOptions(MultivariateFactorOptions Model, int[]? Variables,
+    int RequestedRows, int RequestedColumns);
 internal sealed record MultivariateWorkerRequest(int Version, SpreadsheetHeaderMode Header,
     SpreadsheetRangeData First, SpreadsheetRangeData? Second, PcaWorkerOptions? Pca, HotellingWorkerOptions? Hotelling,
     CorrespondenceWorkerOptions? Correspondence = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ClusteringAnalysisOptions? Clustering = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SpreadsheetRangeData? Third = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SpreadsheetRangeData? Third = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] FactorWorkerOptions? Factor = null);
 
 internal static class MultivariateWorkerContract
 {
@@ -32,6 +35,10 @@ internal static class MultivariateWorkerContract
             (SpreadsheetRangeData range, PcaAnalysisOptions pca) => new MultivariateWorkerRequest(GeeWorkerContract.Version,
                 pca.Header, range, null, new(pca.Correlation, pca.Retention, pca.Eigenvalue, pca.FixedCount,
                     pca.VariancePercent, pca.LabelColumnIndex, pca.GroupColumnIndex, pca.NumericColumnIndices?.ToArray(), pca.IncludePlots), null),
+            (SpreadsheetRangeData range, FactorInputAnalysisOptions factor) =>
+                new(GeeWorkerContract.Version, factor.Header, range, null, null, null,
+                    Factor: new(FactorInputApplicationService.NormalizeOptions(factor.Model), factor.Variables?.ToArray(),
+                        factor.RequestedRows, factor.RequestedColumns)),
             (SpreadsheetRangeSetData { Ranges.Count: 2 } ranges, HotellingAnalysisOptions h) =>
                 new(GeeWorkerContract.Version, h.Header, ranges.Ranges[0], ranges.Ranges[1], null, new(h.Mode, h.Alpha)),
             (SpreadsheetRangeData range, CorrespondenceAnalysisOptions ca) =>
@@ -51,6 +58,10 @@ internal static class MultivariateWorkerContract
             request.Header is not (SpreadsheetHeaderMode.None or SpreadsheetHeaderMode.Required) ||
             MultivariateOptionCount(request) != 1 ||
             request.Correspondence is { Multiple: true, RowLabels: true } ||
+            request.Factor is { } factor &&
+                (factor.Model is null || factor.RequestedRows is < 0 or > 1_048_576 ||
+                 factor.RequestedRows != 0 && factor.RequestedRows < request.First.RowCount ||
+                 factor.RequestedColumns != 0 && factor.RequestedColumns != request.First.ColumnCount) ||
             request.Clustering is null && ((request.Second is null) != (request.Hotelling is null) || request.Third is not null) ||
             request.Clustering is { } cluster &&
                 (cluster.Header != request.Header || (request.Second is not null) != (cluster.HasLabels || cluster.UsesCenters) ||
@@ -61,10 +72,17 @@ internal static class MultivariateWorkerContract
     }
 
     private static int MultivariateOptionCount(MultivariateWorkerRequest request) =>
-        (request.Pca is null ? 0 : 1) + (request.Hotelling is null ? 0 : 1) + (request.Correspondence is null ? 0 : 1) + (request.Clustering is null ? 0 : 1);
+        (request.Pca is null ? 0 : 1) + (request.Hotelling is null ? 0 : 1) + (request.Correspondence is null ? 0 : 1) +
+        (request.Clustering is null ? 0 : 1) + (request.Factor is null ? 0 : 1);
 
     internal static OutputDocument Compute(MultivariateWorkerRequest request, CancellationToken token = default)
     {
+        if (request.Factor is { } factor)
+            return Run(AnalysisIds.FactorAnalysis, request.First, new FactorInputAnalysisOptions
+            {
+                Header = request.Header, Model = factor.Model, Variables = factor.Variables,
+                RequestedRows = factor.RequestedRows, RequestedColumns = factor.RequestedColumns
+            }, token);
         if (request.Clustering is { } clustering)
         {
             var ranges = new List<SpreadsheetRangeData> { request.First };
