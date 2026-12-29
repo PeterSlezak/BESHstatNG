@@ -73,6 +73,8 @@ The design has six rows and four category columns. Each row has two ones. In the
 
 The two positive indicator inertias are 2/3 and 1/3, and the total is 1. The map shows four category points. The captions are approximately 66.67% and 33.33%. Expect both category contribution charts and the map. The six indicator rows and four category identities are distinct parts of the result.
 
+Choose signs so that **A:No** lies in the positive quadrant. Its coordinates are `(√(2/3), √(1/3))`. **A:Yes** is opposite it. **B:No** has the same first coordinate and the opposite second coordinate, and **B:Yes** is opposite **B:No**. Each category contributes 25% to each axis. A fit may reverse all signs on an axis together. Compare points with the category coordinates and contributions in the report using the variable name as well as the level.
+
 The three-variable example has nine observations, three levels per variable, and total indicator inertia 2. To retain the distinct levels **001** and **01**, set the **Code** column to Text during import. The other columns include accented city names and a singleton outcome. [Download the asymmetric example](../assets/data/multivariate-controls/mca-asymmetric.csv)
 
 ---
@@ -138,7 +140,9 @@ The report shows the captured **Source workbook** name or **Unavailable**, along
 
 The Office Input and Output defaults are 100,000 positions each. Review any eligible prefix before running. Only a complete observation across all selected variables can contribute. Office accepts up to 500,000 source positions, 256 fitted category columns, 500,000 indicator positions and 65,536 Burt positions. A drawing can use up to 5,000 points under the Office drawing policy. These capacities are separate from the worksheet settings. Report cells and linked chart data share a single Output allowance. After increasing Output, write the retained result again for the longer report. Excel-DNA retains its existing acquisition policy with unlimited Input and Output by default. [Cell limits](../global-settings.md#cell-limits)
 
-V slovenskom paneli otvorte **Viacnásobná korešpondenčná analýza**. V prvom príklade vyberte **A1:B7** s hlavičkami. Výsledok má šesť pozorovaní a štyri kategórie. Vlastné hodnoty prvých dvoch osí sú 2/3 a 1/3.
+The map uses equal physical lengths for equal changes on its two axes in the Office preview. Labels are placed where they fit, using leaders to identify their points. Office chart helper captions can be shortened with an ellipsis and a source key where available. Read full variable and level names in the coordinates and category contribution tables. Repeated level names belong to separate variables even when their points coincide. Excel can lay out an editable chart differently after resizing.
+
+V slovenskom paneli otvorte **Viacnásobná korešpondenčná analýza**. V prvom príklade vyberte **A1:B7** s hlavičkami. Výsledok má šesť pozorovaní a štyri kategórie. Vlastné hodnoty prvých dvoch osí sú 2/3 a 1/3. Pri zhustení popisov nájdete úplné názvy premenných a kategórií v tabuľkách súradníc a príspevkov.
 
 ---
 

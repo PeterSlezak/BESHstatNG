@@ -1648,7 +1648,16 @@
   <data name="MultivariateRangeSummary" xml:space="preserve"><value>Rozsah {0} obsahuje {1} ponechaných riadkov hárka a {2} stĺpcov.</value></data>
   <data name="multivariate.report-capacity" xml:space="preserve"><value>Výsledok prekračuje kapacitu na uchovanie správy. Zmenšite vstup alebo vyberte menej komponentov.</value></data>
   <data name="PcaSourceColumn" xml:space="preserve"><value>Zdrojový stĺpec</value></data>
-  <data name="PcaResolvedComponentsUnavailable" xml:space="preserve"><value>Vybrané osi vyžadujú dva numericky rozlíšené komponenty. Číselné výsledky sú zachované.</value></data>
+  <data name="PcaResolvedComponentsUnavailable" xml:space="preserve"><value>Vyberte dve osi v rámci numerickej hodnosti modelu. Ak sú určené menej než dva smery, použite zachované tabuľky a sutinový graf.</value></data>
+  <data name="PcaDistinctComponentsRequired" xml:space="preserve"><value>Pre tento graf vyberte dva rôzne ponechané komponenty.</value></data>
+  <data name="PcaPlotCapacity" xml:space="preserve"><value>Úplný graf PCA prekračuje limit počtu bodov alebo skupín. Použite zachované tabuľky alebo vypočítajte model pre menší výber.</value></data>
+  <data name="MultivariateLabelDensity" xml:space="preserve"><value>Niektoré popisy bodov sa do náhľadu nezmestia. Úplné popisy a súradnice nájdete v tabuľkách výsledkov.</value></data>
+  <data name="MultivariateWorkerTimeout" xml:space="preserve"><value>Výpočet na pozadí prekročil časový limit. Skúste znova po dokončení ostatných výpočtov alebo vyberte menší rozsah údajov.</value></data>
+  <data name="MultivariateWorkerInputLimit" xml:space="preserve"><value>Výber prekračuje limit prenosu údajov na výpočet. Vyberte menej pozorovaní, premenných alebo kategórií a skúste znova.</value></data>
+  <data name="MultivariateCancelled" xml:space="preserve"><value>Operácia bola zrušená. Môžete ju skúsiť znova.</value></data>
+  <data name="mca.input-budget" xml:space="preserve"><value>Limit vstupu nestačí na jeden úplný riadok. Zvýšte limit vstupu alebo vyberte menej stĺpcov.</value></data>
+  <data name="correspondence.source-capacity" xml:space="preserve"><value>Zdroj prekračuje výpočtový limit 500 000 buniek. Vyberte menší obdĺžnikový rozsah.</value></data>
+  <data name="correspondence.column-capacity" xml:space="preserve"><value>Výpočet podporuje najviac 256 stĺpcov. Vyberte menej dátových stĺpcov.</value></data>
   <data name="ClusterOptions" xml:space="preserve"><value>Možnosti zhlukovania</value></data>
   <data name="ClusterKMeansTitle" xml:space="preserve"><value>Zhlukovanie k-means</value></data>
   <data name="ClusterHierarchicalTitle" xml:space="preserve"><value>Hierarchické zhlukovanie</value></data>

@@ -81,6 +81,132 @@ Public Class MultivariateCapturedCommandTests
         Assert.IsNull(AppGlobals.app,"Captured renderers cannot discover an active workbook.")
     End Sub
 
+    <DataTestMethod><DataRow(False)><DataRow(True)>
+    Public Sub PcaNativeScoreAndBiplotBindEachRetainedObservationOnce(biplot As Boolean)
+        Dim model As New PCA()
+        model.dataInputs(New Double(,) {{-100, -1}, {-100, 1}, {100, -1}, {100, 1}},
+                         {12, 14, 17, 21}, {"X", "Y"})
+        model.settingsInputs(100, 0.000001R, "Covariance")
+        model.Calculate("Fixed", 2)
+        Dim commands As New LegacyInteropChartCommandTests.NativeCommands
+        Dim chart = commands.Native(Of InteropExcel.Chart)()
+        Dim labels = New String() {"same", "row 14", "same", "row 21"}
+        Dim groups = New String() {"A", "a", "A", "a"}
+        Dim x As Double(), y As Double()
+        If biplot Then
+            graphics.PcaPlotExcel.BiplotCaptured(model, Function() chart, 0.5R, labels, groups)
+            Dim geometry = MultivariatePlotGeometry.Biplot(model.ReducedDataset, model.GetLoadings(), model.Eigenvalues,
+                model.ObservationCount, model.VariableCount, 0.5R)
+            x = geometry.ScoreX
+            y = geometry.ScoreY
+            Assert.AreEqual(model.VariableCount + 4, commands.Series.Count)
+            LegacyInteropChartCommandTests.Bits({0.0R, geometry.LoadingX(0)}, commands.Series(2).X)
+            LegacyInteropChartCommandTests.Bits({0.0R, geometry.LoadingY(0)}, commands.Series(2).Y)
+        Else
+            graphics.PcaPlotExcel.ScorePlot2DCaptured(model, Function() chart, labels, groups)
+            x = MultivariatePlotGeometry.Column(model.ReducedDataset, 0)
+            y = MultivariatePlotGeometry.Column(model.ReducedDataset, 1)
+            Assert.AreEqual(4, commands.Series.Count)
+        End If
+        Dim series = commands.Series.Take(2).ToArray()
+        Console.WriteLine("Native observation bindings " &
+            String.Join(", ", series.Select(Function(s) s.Name & "=" & s.X.Length)) &
+            ", total " & series.Sum(Function(s) s.X.Length))
+        CollectionAssert.AreEqual({"A", "a"}, series.Select(Function(s) s.Name).ToArray())
+        Assert.AreEqual(4, series.Sum(Function(s) s.X.Length))
+        Dim partitions = {New Integer() {0, 2}, New Integer() {1, 3}}
+        For i = 0 To partitions.Length - 1
+            LegacyInteropChartCommandTests.Bits(partitions(i).Select(Function(row) x(row)).ToArray(), series(i).X)
+            LegacyInteropChartCommandTests.Bits(partitions(i).Select(Function(row) y(row)).ToArray(), series(i).Y)
+            CollectionAssert.AreEqual(partitions(i).Select(Function(row) labels(row)).ToArray(),
+                series(i).Labels.OrderBy(Function(entry) entry.Key).Select(Function(entry) entry.Value).ToArray())
+        Next
+        Assert.AreEqual(0, commands.Deletes)
+    End Sub
+
+    <TestMethod>
+    Public Sub PcaAuthorizedTypedGroupingKeepsDuplicateCaptionsInDistinctDeferredSeries()
+        Dim rowIds = {12, 14, 17, 21, 24}
+        Dim groupCells As New Dictionary(Of Integer, Object) From {{12, 1.0R}, {14, "1"}, {17, Nothing}, {21, 1.0R}, {24, "1"}}
+        Dim rowsRead As New List(Of Integer)
+        Dim checks = 0
+        Dim groups = Ui11PCA.ReadPcaGroups(rowIds, 8, Sub() checks += 1,
+            Function(row, column)
+                Assert.AreEqual(8, column)
+                rowsRead.Add(row)
+                Return groupCells(row)
+            End Function)
+        CollectionAssert.AreEqual(rowIds, rowsRead.ToArray())
+        Assert.AreEqual(rowIds.Length + 2, checks)
+        CollectionAssert.AreEqual({"1", "1", "(missing)", "1", "1"}, groups.Labels)
+        CollectionAssert.AreEqual({"N:1", "T:1:1", "M", "N:1", "T:1:1"}, groups.Keys)
+
+        Dim matrix = New Double(,) {{-10, -1}, {-10, 1}, {0, 0}, {10, -1}, {10, 1}}
+        Dim original = New Object(,) {{-10, -1}, {-10, 1}, {0, 0}, {10, -1}, {10, 1}}
+        Dim labels = {"duplicate", "row 14", "row 17", "duplicate", "row 24"}
+        Dim intent As New MultivariateInputIntent(MultivariateAnalysisKind.PCA, 5, 2, {"X", "Y"}, rowIds, labels, groups.Labels)
+        Dim options As New MultivariatePcaOptions(False, False, True, False, 1D, 2D, 80D)
+        Dim model As New PCA()
+        model.dataInputs(matrix, rowIds, intent.VariableNames)
+        options.Configure(model, 100, 0.000001R)
+        model.Calculate(options.CoreRetention, options.Value)
+        Dim deferred As New DeferredWorksheetWorkbook()
+        Dim projection = MultivariateComponentProjectionPolicy.Pca(intent, model, options, original)
+        WindowsMultivariateWorkflowAdapter.PlanPcaDrawings(deferred, projection, model, groups.Keys)
+        groups.Keys(0) = groups.Keys(1)
+        Dim planned = DirectCast(GetType(DeferredWorksheetWorkbook).GetField("charts", BindingFlags.Instance Or BindingFlags.NonPublic).
+                                 GetValue(deferred), Collections.IList)
+        Dim score = planned.Cast(Of Object)().Single(Function(command) String.Equals(
+            CStr(command.GetType().GetProperty("Item1").GetValue(command)), "Scores2D", StringComparison.Ordinal))
+        Dim drawing = DirectCast(score.GetType().GetProperty("Item2").GetValue(score), System.Delegate)
+        Dim recorder As New ReportBookCommands
+        drawing.DynamicInvoke(recorder.Workbook())
+        Dim commands = recorder.Charts.Single()
+        Dim series = commands.Series.Take(3).ToArray()
+        CollectionAssert.AreEqual({"1", "1", "(missing)"}, series.Select(Function(s) s.Name).ToArray())
+        Dim expectedRows = {New Integer() {0, 3}, New Integer() {1, 4}, New Integer() {2}}
+        Dim x = MultivariatePlotGeometry.Column(model.ReducedDataset, 0)
+        Dim y = MultivariatePlotGeometry.Column(model.ReducedDataset, 1)
+        For i = 0 To expectedRows.Length - 1
+            LegacyInteropChartCommandTests.Bits(expectedRows(i).Select(Function(row) x(row)).ToArray(), series(i).X)
+            LegacyInteropChartCommandTests.Bits(expectedRows(i).Select(Function(row) y(row)).ToArray(), series(i).Y)
+            CollectionAssert.AreEqual(expectedRows(i).Select(Function(row) labels(row)).ToArray(),
+                series(i).Labels.OrderBy(Function(entry) entry.Key).Select(Function(entry) entry.Value).ToArray())
+        Next
+        Assert.AreEqual(0, commands.Deletes)
+    End Sub
+
+    <TestMethod>
+    Public Sub PcaThreeDimensionalGroupingKeepsEachProjectedPointAndLabelOnce()
+        Dim model As New PCA()
+        'Use three distinct, resolved axes within the existing 3D tick renderer's magnitude range.
+        model.dataInputs(New Double(,) {{-2, -1.2, -0.6}, {-2, 1.2, 0.6}, {2, -1.2, 0.6}, {2, 1.2, -0.6}},
+                         {12, 14, 17, 21}, {"X", "Y", "Z"})
+        model.settingsInputs(100, 0.000001R, "Covariance")
+        model.Calculate("Fixed", 3)
+        Dim labels = {"row 12", "same", "row 17", "same"}
+        Dim whole As New LegacyInteropChartCommandTests.NativeCommands
+        Dim grouped As New LegacyInteropChartCommandTests.NativeCommands
+        Dim wholeChart = whole.Native(Of InteropExcel.Chart)()
+        Dim groupedChart = grouped.Native(Of InteropExcel.Chart)()
+        graphics.PcaPlotExcel.ScorePlot3DCaptured(model, Function() wholeChart, labels)
+        graphics.PcaPlotExcel.ScorePlot3DCaptured(model, Function() groupedChart, labels, {"A", "a", "A", "a"})
+        Dim data = whole.Series.Single(Function(series) String.Equals(series.Name, "Data", StringComparison.Ordinal))
+        Dim seriesByGroup = grouped.Series.Where(Function(series) series.Name IsNot Nothing AndAlso
+            series.Name.StartsWith("Group_", StringComparison.Ordinal)).ToArray()
+        CollectionAssert.AreEqual({"Group_A", "Group_a"}, seriesByGroup.Select(Function(s) s.Name).ToArray())
+        Assert.AreEqual(4, seriesByGroup.Sum(Function(s) s.X.Length))
+        Dim partitions = {New Integer() {0, 2}, New Integer() {1, 3}}
+        For i = 0 To partitions.Length - 1
+            LegacyInteropChartCommandTests.Bits(partitions(i).Select(Function(row) CDbl(data.X.GetValue(row))).ToArray(), seriesByGroup(i).X)
+            LegacyInteropChartCommandTests.Bits(partitions(i).Select(Function(row) CDbl(data.Y.GetValue(row))).ToArray(), seriesByGroup(i).Y)
+            CollectionAssert.AreEqual(partitions(i).Select(Function(row) labels(row)).ToArray(),
+                seriesByGroup(i).Labels.OrderBy(Function(entry) entry.Key).Select(Function(entry) entry.Value).ToArray())
+        Next
+        Assert.AreEqual(0, whole.Deletes)
+        Assert.AreEqual(0, grouped.Deletes)
+    End Sub
+
     <DataTestMethod><DataRow("scree")><DataRow("loadings")>
     Public Sub ActualFactorCapturedCommandsUseSingleFactoryResultAndExactStoredGeometry(kind As String)
         Dim model=MultivariateGeometryCases.FactorModel(3),commands As New LegacyInteropChartCommandTests.NativeCommands,prior As New LegacyInteropChartCommandTests.NativeCommands,creates=0

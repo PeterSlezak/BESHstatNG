@@ -398,10 +398,10 @@ Public Class Ui11PCA
     Private Sub RunPCA(MyData As DataObj, inputs As MultivariateInputRun)
         Dim correlation As Boolean = Me.optCorr.Checked
         Dim rowLabels() As String = Me.GetSelectedPcaRowLabels(MyData, inputs)
-        Dim groupLabels() As String = Me.GetSelectedPcaGroupLabels(MyData, inputs)
+        Dim grouping = Me.GetSelectedPcaGroups(MyData, inputs)
         Dim options As New MultivariatePcaOptions(correlation, Me.optExtractEigen.Checked, Me.optExtractFixed.Checked, Me.optExtractVariance.Checked,
             Me.spinBtnExtractEigen.Value, Me.spinBtnExtractComp.Value, Me.spinBtnExtractVariance.Value)
-        Dim intent = WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.PCA, MyData, rowLabels, groupLabels, selectedKeys:=Me.lbXs.Items.Cast(Of Object)().Select(Function(v) CStr(v)).ToArray())
+        Dim intent = WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.PCA, MyData, rowLabels, grouping.Labels, selectedKeys:=Me.lbXs.Items.Cast(Of Object)().Select(Function(v) CStr(v)).ToArray())
 
         Dim objPCA = WindowsMultivariateWorkflowAdapter.PreparePca(MyData, intent, options,
             ParseUiInteger(Me.tbMaxIter.Text, "Maximum iterations"), ParseUiDouble(Me.tbEps.Text, "Convergence epsilon"))
@@ -419,7 +419,7 @@ Public Class Ui11PCA
         rr.writeToSheet(results, True)
 
         'Figures
-        Dim chartNotice = WindowsMultivariateWorkflowAdapter.PlanPcaDrawings(workbookReport, projection, objPCA)
+        Dim chartNotice = WindowsMultivariateWorkflowAdapter.PlanPcaDrawings(workbookReport, projection, objPCA, grouping.Keys)
         Dim disclosure = inputs.Main.InputWarning
         If chartNotice IsNot Nothing Then
             disclosure = If(String.IsNullOrEmpty(disclosure), chartNotice, disclosure & Environment.NewLine & chartNotice)
@@ -771,10 +771,33 @@ Public Class Ui11PCA
         Return Me.ReadPcaAuxiliaryColumn(MyData, key, True, inputs)
     End Function
 
-    Private Function GetSelectedPcaGroupLabels(MyData As DataObj, inputs As MultivariateInputRun) As String()
+    Private Function GetSelectedPcaGroups(MyData As DataObj, inputs As MultivariateInputRun) As (Labels As String(), Keys As String())
         Dim key As String = Me.GetSelectedPcaGroupingKey()
-        If key = String.Empty Then Return Nothing
-        Return Me.ReadPcaAuxiliaryColumn(MyData, key, False, inputs)
+        If key = String.Empty Then Return (Nothing, Nothing)
+        If Not inputs.AuxiliaryColumns.ContainsKey(key) Then Throw New ArgumentException("The selected auxiliary variable changed; refresh the selection.")
+        Return ReadPcaGroups(MyData.RowIds, inputs.AuxiliaryColumns(key), AddressOf inputs.Verify,
+            Function(row, selectedColumn) Me.pWorksheet.Cells(row, selectedColumn).Value,
+            WindowsWorksheetIo.Identity(Me.pWorkbook), WindowsWorksheetIo.Identity(Me.pWorksheet))
+    End Function
+
+    Friend Shared Function ReadPcaGroups(rowIds As Integer(), column As Integer, verify As System.Action,
+                                        readValue As Func(Of Integer, Integer, Object),
+                                        Optional bookId As String = Nothing, Optional sheetId As String = Nothing) As (Labels As String(), Keys As String())
+        Dim keys As New List(Of String)
+        Dim labels = ReadAuxiliaryLabels(rowIds, column, True, False, verify, readValue, bookId, sheetId,
+            Sub(value, row, sourceColumn) keys.Add(PcaGroupingKey(value)))
+        If labels Is Nothing Then Return (Nothing, Nothing)
+        Return (labels, keys.ToArray())
+    End Function
+
+    Private Shared Function PcaGroupingKey(raw As Object) As String
+        'The original Excel Value provides text, numeric, logical and date variants.
+        'Map dates to their numeric serials while the existing reader supplies captions.
+        Dim value = If(TypeOf raw Is Date, CObj(DirectCast(raw, Date).ToOADate()), raw)
+        Dim cell = ExcelDnaSharedApplicationAdapter.ToSnapshotCell(value, Nothing, 0, 0)
+        If cell.Kind = SpreadsheetCellKind.Blank OrElse cell.Kind = SpreadsheetCellKind.CellError OrElse
+            (cell.Kind = SpreadsheetCellKind.Text AndAlso String.IsNullOrWhiteSpace(cell.TextValue)) Then Return "M"
+        Return New SpreadsheetCategoryValue(cell).Key
     End Function
 
     Private Function ReadPcaAuxiliaryColumn(MyData As DataObj, key As String,

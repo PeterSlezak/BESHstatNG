@@ -26,11 +26,12 @@ Public NotInheritable Class WindowsMultivariateWorkflowAdapter
     End Function
 
     Friend Shared Function PlanPcaDrawings(report As DeferredWorksheetWorkbook, projection As MultivariateComponentProjection,
-                                           model As PCA) As String
+                                           model As PCA, Optional groupKeys As String() = Nothing) As String
+        Dim keys = If(groupKeys Is Nothing, Nothing, DirectCast(groupKeys.Clone(), String()))
         For Each binding In projection.PlotData
             Dim plot = binding.Request
             If model.PlotComponentCount < plot.MinimumDimensions Then Continue For
-            report.AddChart(plot.Kind.ToString(), Sub(book) RenderPcaRequest(plot, projection.Input, model, ChartSheetFactory(book)))
+            report.AddChart(plot.Kind.ToString(), Sub(book) RenderPcaRequest(plot, projection.Input, model, ChartSheetFactory(book), keys))
         Next
 
         Dim available = model.StandardizedColumnAvailable
@@ -108,16 +109,16 @@ Public NotInheritable Class WindowsMultivariateWorkflowAdapter
         Next
     End Sub
     Private Shared Sub RenderPcaRequest(plot As MultivariatePlotIntent, input As MultivariateInputIntent, model As Global.BESHStatNG.Core.Multivariate.PCA,
-                                        Optional create As Func(Of Object) = Nothing)
+                                        Optional create As Func(Of Object) = Nothing, Optional groupKeys As String() = Nothing)
         If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
         If model.PlotComponentCount < plot.MinimumDimensions Then Return
         If create Is Nothing Then create = Function() DirectCast(AppGlobals.app.ActiveWorkbook.Charts.Add(), Microsoft.Office.Interop.Excel.Chart)
             Select Case plot.Kind
                 Case MultivariatePlotKind.Scree : graphics.PcaPlotExcel.ScreePlotCaptured(model, create)
-                Case MultivariatePlotKind.Scores2D : graphics.PcaPlotExcel.ScorePlot2DCaptured(model, create, input.RowLabels, input.GroupLabels)
+                Case MultivariatePlotKind.Scores2D : graphics.PcaPlotExcel.ScorePlot2DCaptured(model, create, input.RowLabels, input.GroupLabels, groupKeys)
                 Case MultivariatePlotKind.Loadings2D : graphics.PcaPlotExcel.LoadingPlot2DCaptured(model, create)
-                Case MultivariatePlotKind.Biplot : graphics.PcaPlotExcel.BiplotCaptured(model, create, plot.Scaling, input.RowLabels, input.GroupLabels)
-                Case MultivariatePlotKind.Scores3D : graphics.PcaPlotExcel.ScorePlot3DCaptured(model, create, input.RowLabels, input.GroupLabels)
+                Case MultivariatePlotKind.Biplot : graphics.PcaPlotExcel.BiplotCaptured(model, create, plot.Scaling, input.RowLabels, input.GroupLabels, groupKeys)
+                Case MultivariatePlotKind.Scores3D : graphics.PcaPlotExcel.ScorePlot3DCaptured(model, create, input.RowLabels, input.GroupLabels, groupKeys)
                 Case MultivariatePlotKind.Loadings3D : graphics.PcaPlotExcel.LoadingPlot3DCaptured(model, create)
             End Select
     End Sub

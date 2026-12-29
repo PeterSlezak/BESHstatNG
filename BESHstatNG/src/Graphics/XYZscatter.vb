@@ -1,6 +1,7 @@
 ﻿Option Explicit On
 Imports System
 Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common
 Imports System.Xml
 Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports ExcelDna.Integration
@@ -119,6 +120,7 @@ Namespace graphics
 
         ''' <summary>Optional group identifiers for each point.</summary>
         Private Groups() As String
+        Private pcaGroupRows()() As Integer
 
         ''' <summary>Unique group IDs.</summary>
         Private pgrpIds() As String
@@ -451,6 +453,7 @@ Namespace graphics
         ''' </summary>
         Sub SetGroups(x() As String)
             Groups = x
+            pcaGroupRows = Nothing
             'get unique values
             pgrpIds = Groups.Distinct().ToArray()
             ReDim pgrpCounts(pgrpIds.Length - 1)
@@ -460,6 +463,19 @@ Namespace graphics
             Next
             If pgrpIds.Length > 1 Then bGroups = True
         End Sub
+
+        Friend Sub SetPcaGroups(names() As String, keys() As String)
+            Dim partition = MultivariateChartPresentation.PcaGroupPartition(names, keys)
+            pgrpIds = partition.Select(Function(group) group.Name).ToArray()
+            pcaGroupRows = partition.Select(Function(group) group.Ordinals).ToArray()
+            pgrpCounts = pcaGroupRows.Select(Function(rows) rows.Length).ToArray()
+            bGroups = pgrpIds.Length > 1
+        End Sub
+
+        Private Function GroupRows(groupIndex As Integer, pointCount As Integer) As IEnumerable(Of Integer)
+            If pcaGroupRows IsNot Nothing Then Return pcaGroupRows(groupIndex)
+            Return Enumerable.Range(0, pointCount).Where(Function(row) Groups(row) = pgrpIds(groupIndex))
+        End Function
 
         Sub New()
             pXlabel = "x-value"
@@ -988,14 +1004,12 @@ Namespace graphics
 
                         'populate arrays with data for this group
                         j = 0
-                        For i = 1 To n
-                            If Groups(i - 1) = pgrpIds(grpID) Then
-                                ByGroupX(j) = xs_norm_data(i - 1)
-                                ByGroupY(j) = ys_norm_data(i - 1)
-                                If pbDataLabels AndAlso DataLabels_ IsNot Nothing Then ByGroupDataPointLabel(j) = DataLabels_(i - 1)
-                                ByGroupError_bar(j) = error_bars(i - 1)
-                                j += 1
-                            End If
+                        For Each row In GroupRows(grpID, n)
+                            ByGroupX(j) = xs_norm_data(row)
+                            ByGroupY(j) = ys_norm_data(row)
+                            If pbDataLabels AndAlso DataLabels_ IsNot Nothing Then ByGroupDataPointLabel(j) = DataLabels_(row)
+                            ByGroupError_bar(j) = error_bars(row)
+                            j += 1
                         Next
 
                         'display this group

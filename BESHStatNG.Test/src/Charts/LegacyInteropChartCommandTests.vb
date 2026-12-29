@@ -38,6 +38,7 @@ Public Class LegacyInteropChartCommandTests
         Friend ReadOnly AxisTitleValues As New Dictionary(Of Integer,String)
         Friend ReadOnly Events As New List(Of String)
         Friend ReadOnly AxisValues As New Dictionary(Of String,Double)
+        Friend ClampFirstPcaYExpansion As Boolean
         Friend ReadOnly TitleVisibility As New List(Of Boolean)
         Friend Description As String
         Friend AlternativeWrites As Integer
@@ -239,7 +240,19 @@ Public Class LegacyInteropChartCommandTests
                     If kind Is GetType(InteropExcel.Chart) Then TitleVisibility.Add(CBool(callInfo.Args(0)))
                     Return Done(Nothing)
                 Case "set_MinimumScale", "set_MaximumScale", "set_MajorUnit", "set_CrossesAt"
-                    AxisValues(seriesOrdinal & ":" & name)=CDbl(callInfo.Args(0)) : Return Done(Nothing)
+                    Dim key = seriesOrdinal & ":" & name
+                    Dim requestedAxisValue = CDbl(callInfo.Args(0))
+                    Dim prior As Double
+                    If ClampFirstPcaYExpansion AndAlso key = "-2:set_MaximumScale" AndAlso
+                       AxisValues.TryGetValue(key, prior) AndAlso requestedAxisValue > prior Then
+                        ClampFirstPcaYExpansion = False
+                        requestedAxisValue = prior / 2.0R
+                    End If
+                    AxisValues(key) = requestedAxisValue
+                    Return Done(Nothing)
+                Case "get_MinimumScale", "get_MaximumScale", "get_MajorUnit"
+                    Dim axisValue As Double
+                    If AxisValues.TryGetValue(seriesOrdinal & ":set_" & name.Substring(4), axisValue) Then Return Done(axisValue)
                 Case "set_AlternativeText"
                     AlternativeWrites+=1
                     If FailAlternativeText Then Throw New InvalidOperationException("synthetic native annotation failure")
@@ -365,6 +378,98 @@ Public Class LegacyInteropChartCommandTests
         Dim lastTitle = commands.Events.FindLastIndex(Function(member) member = "ChartTitle.set_Text")
         Dim firstMeasurement = commands.Events.FindIndex(Function(member) member = "PlotArea.get_InsideWidth")
         Assert.IsTrue(lastTitle >= 0 AndAlso firstMeasurement > lastTitle)
+        Assert.AreEqual(0, commands.Deletes)
+    End Sub
+
+    <DataTestMethod> <DataRow("score")> <DataRow("loading")> <DataRow("biplot")>
+    Public Sub PcaTwoDimensionalChartsFitTheInnerAreaAfterBinding(chartType As String)
+        Dim model = MultivariateGeometryCases.PcaModel(3)
+        Dim commands As New NativeCommands With {.InsidePlotArea = {55.0R, 24.0R, 432.0R, 173.0R}}
+        Dim chart = commands.Native(Of InteropExcel.Chart)()
+        Dim labels = New String() {"dup", "001", "dup"}
+        Dim expectedX As Double(), expectedY As Double()
+        Select Case chartType
+            Case "score"
+                graphics.PcaPlotExcel.ScorePlot2DCaptured(model, Function() chart, labels)
+                expectedX = MultivariatePlotGeometry.Column(model.ReducedDataset, 0)
+                expectedY = MultivariatePlotGeometry.Column(model.ReducedDataset, 1)
+            Case "loading"
+                graphics.PcaPlotExcel.LoadingPlot2DCaptured(model, Function() chart)
+                Dim loadings = model.GetLoadings
+                expectedX = MultivariatePlotGeometry.LoadingVector(loadings(0, 0))
+                expectedY = MultivariatePlotGeometry.LoadingVector(loadings(0, 1))
+            Case Else
+                Const scale = 0.5R
+                graphics.PcaPlotExcel.BiplotCaptured(model, Function() chart, scale, labels)
+                Dim biplot = MultivariatePlotGeometry.Biplot(model.ReducedDataset, model.GetLoadings(), model.Eigenvalues,
+                    model.ObservationCount, model.VariableCount, scale)
+                expectedX = biplot.ScoreX
+                expectedY = biplot.ScoreY
+        End Select
+
+        Bits(expectedX, commands.Series(0).X)
+        Bits(expectedY, commands.Series(0).Y)
+        If chartType <> "loading" Then CollectionAssert.AreEqual(labels,
+            commands.Series(0).Labels.OrderBy(Function(entry) entry.Key).Select(Function(entry) entry.Value).ToArray())
+        Dim xSpan = commands.AxisValues("-1:set_MaximumScale") - commands.AxisValues("-1:set_MinimumScale")
+        Dim ySpan = commands.AxisValues("-2:set_MaximumScale") - commands.AxisValues("-2:set_MinimumScale")
+        Dim physicalUnit = Math.Min(432.0R / xSpan, 173.0R / ySpan)
+        Assert.AreEqual(physicalUnit * xSpan, commands.PlotAreaWrites("set_InsideWidth"), 1.0E-10R)
+        Assert.AreEqual(physicalUnit * ySpan, commands.PlotAreaWrites("set_InsideHeight"), 1.0E-10R)
+        Dim lastTitle = commands.Events.FindLastIndex(Function(member) member = "ChartTitle.set_Text")
+        Dim firstMeasurement = commands.Events.FindIndex(Function(member) member = "PlotArea.get_InsideWidth")
+        Assert.IsTrue(lastTitle >= 0 AndAlso firstMeasurement > lastTitle)
+        Assert.AreEqual(0, commands.Deletes)
+    End Sub
+
+    <DataTestMethod><DataRow(False, False)><DataRow(True, False)><DataRow(False, True)>
+    Public Sub PcaNarrowScoreAxisIsPaddedAfterNativeBinding(biplot As Boolean, inwardClamp As Boolean)
+        Dim model As New PCA()
+        model.dataInputs(New Double(,) {{-100, -1}, {-100, 1}, {100, -1}, {100, 1}},
+                         {12, 14, 17, 21}, {"X", "Y"})
+        model.settingsInputs(100, 0.000001R, "Covariance")
+        model.Calculate("Fixed", 2)
+        Dim commands As New NativeCommands With {.InsidePlotArea = {55.0R, 24.0R, 432.0R, 173.0R},
+                                                  .ClampFirstPcaYExpansion = inwardClamp}
+        Dim chart = commands.Native(Of InteropExcel.Chart)()
+        Dim expectedX As Double(), expectedY As Double()
+        Dim originalY As ChartAxisScaleResult
+        If biplot Then
+            Const scale = 0.5R
+            graphics.PcaPlotExcel.BiplotCaptured(model, Function() chart, scale)
+            Dim geometry = MultivariatePlotGeometry.Biplot(model.ReducedDataset, model.GetLoadings(), model.Eigenvalues,
+                model.ObservationCount, model.VariableCount, scale)
+            expectedX = geometry.ScoreX
+            expectedY = geometry.ScoreY
+            originalY = MultivariatePlotGeometry.CombinedAxes(expectedX, expectedY, geometry.LoadingX, geometry.LoadingY).Y
+            Bits({0.0R, geometry.LoadingX(0)}, commands.Series(1).X)
+            Bits({0.0R, geometry.LoadingY(0)}, commands.Series(1).Y)
+        Else
+            graphics.PcaPlotExcel.ScorePlot2DCaptured(model, Function() chart)
+            expectedX = MultivariatePlotGeometry.Column(model.ReducedDataset, 0)
+            expectedY = MultivariatePlotGeometry.Column(model.ReducedDataset, 1)
+            originalY = MultivariatePlotGeometry.Axes(expectedX, expectedY).Y
+        End If
+        Bits(expectedX, commands.Series(0).X)
+        Bits(expectedY, commands.Series(0).Y)
+        Dim xMin = commands.AxisValues("-1:set_MinimumScale"), xMax = commands.AxisValues("-1:set_MaximumScale")
+        Dim yMin = commands.AxisValues("-2:set_MinimumScale"), yMax = commands.AxisValues("-2:set_MaximumScale")
+        Dim major = commands.AxisValues("-2:set_MajorUnit")
+        Dim width = commands.PlotAreaWrites("set_InsideWidth"), height = commands.PlotAreaWrites("set_InsideHeight")
+        Console.WriteLine(FormattableString.Invariant($"Native bounds X [{xMin:R},{xMax:R}], Y [{yMin:R},{yMax:R}], major Y {major:R}, inside {width:R} × {height:R}"))
+        Assert.IsTrue(yMin <= expectedY.Min() AndAlso yMax >= expectedY.Max())
+        Assert.AreEqual(originalY.Min + originalY.Max, yMin + yMax, 1.0E-10R)
+        Assert.AreEqual(width / (xMax - xMin), height / (yMax - yMin), 1.0E-10R)
+        If inwardClamp Then
+            Assert.IsFalse(commands.ClampFirstPcaYExpansion)
+            Assert.AreEqual(originalY.Min, yMin)
+            Assert.AreEqual(originalY.Max, yMax)
+            Assert.AreEqual(originalY.Scale, major)
+        Else
+            Assert.IsTrue(yMin < originalY.Min AndAlso yMax > originalY.Max)
+            Assert.IsTrue(height * major / (yMax - yMin) >= 18.0R)
+            Assert.AreEqual(173.0R, height, 1.0E-10R)
+        End If
         Assert.AreEqual(0, commands.Deletes)
     End Sub
 

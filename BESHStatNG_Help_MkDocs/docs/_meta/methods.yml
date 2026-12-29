@@ -141,7 +141,7 @@ methods:
   title: Correspondence Analysis
   slug: correspondence-analysis
   analysisId: multivariate.ca
-  short: "**Includes:** Correspondence analysis (CA), Row/column contribution plots, Biplot.  \nExplore row and column profiles in contingency tables using contribution charts and distance-scaled maps when the fitted rank permits."
+  short: "**Includes:** Correspondence analysis (CA), Row/column contribution plots, Biplot.  \nExplore row and column profiles with category-labelled contributions and distance-scaled maps when the fitted rank permits. Use the coordinate tables for complete identities."
   ribbonIds:
   - btm5_5CA
   - btm8_3CA
@@ -334,7 +334,7 @@ methods:
   title: Hierarchical Clustering
   slug: hierarchical-clustering
   analysisId: multivariate.hierarchical
-  short: "**Includes:** Agglomerative hierarchical clustering, linkage methods (Ward, complete, average, weighted average, single, centroid, median), distance metrics (squared Euclidean, Euclidean, Manhattan, Chebyshev, Minkowski, cosine, correlation), optional preprocessing, cluster membership by cluster count or cut height, and dendrogram plotting.  \n    Inspect agglomeration and source-linked memberships in Excel. Both workflows validate cosine and correlation on fitted profiles and warn when a distance cut is ambiguous. The Office development pane can publish eligible editable dendrograms."
+  short: "**Includes:** Agglomerative hierarchical clustering, linkage methods (Ward, complete, average, weighted average, single, centroid, median), distance metrics (squared Euclidean, Euclidean, Manhattan, Chebyshev, Minkowski, cosine, correlation), optional preprocessing, cluster membership by cluster count or cut height, and dendrogram plotting.  \n    Both workflows validate cosine and correlation on fitted profiles and warn when a distance cut is ambiguous. The Office development pane can publish eligible editable dendrograms. The leaf order table gives full observation labels."
   ribbonIds:
   - btm8_6HC
   onActions:
@@ -459,7 +459,7 @@ methods:
   title: K-Means Clustering
   slug: k-means-clustering
   analysisId: multivariate.kmeans
-  short: "**Includes:** K-means clustering for numeric data, initialization by k-means++, Forgy, random partition, or user-specified centers, repeated random starts, optional z-score or 0–1 range standardization, explicit missing-value handling, empty-cluster strategies, and prediction for new observations.  \nPartition observations into centroid-based clusters. The Office development pane reports source-linked assignments, centers and the effective seed."
+  short: "**Includes:** K-means clustering for numeric data, initialization by k-means++, Forgy, random partition, or user-specified centers, repeated random starts, optional z-score or 0–1 range standardization, explicit missing-value handling, empty-cluster strategies, and prediction for new observations.  \nPartition observations into centroid-based clusters. The Office development pane reports source-linked assignments, centers and the effective seed, and can republish a retained fit after an Output allowance change."
   ribbonIds:
   - btm8_5KMC
   onActions:
@@ -567,7 +567,7 @@ methods:
   title: Multiple Correspondence Analysis
   slug: multiple-correspondence-analysis
   analysisId: multivariate.mca
-  short: "**Includes:** Multiple correspondence analysis (MCA) via indicator/Burt matrix, Contribution plots, Biplot.  \nFit the complete indicator design for categorical observations, inspect the Burt summary, and map category levels when the fitted rank permits."
+  short: "**Includes:** Multiple correspondence analysis (MCA) via indicator/Burt matrix, Contribution plots, Biplot.  \nFit the complete indicator design, inspect the Burt summary, and map category levels when the fitted rank permits. The category identity includes its source variable."
   ribbonIds:
   - btm8_4MCA
   onActions:
@@ -792,7 +792,7 @@ methods:
   title: Principal Component Analysis
   slug: principal-component-analysis
   analysisId: multivariate.pca
-  short: "**Includes:** PCA on correlation or covariance matrix, Component extraction: eigenvalue, fixed k, variance threshold, Outputs: scores, loadings, reduced dataset, Plots: scree, score/loading plots, biplots (2D/3D). Covariance PCA retains constant variables when total variance is positive.  \nReduce dimensionality of multivariate numeric data and visualize dominant patterns."
+  short: "**Includes:** PCA on correlation or covariance matrix, Component extraction: eigenvalue, fixed k, variance threshold, Outputs: scores, loadings, reduced dataset, Plots: scree, score/loading plots, biplots (2D/3D in Windows). Covariance PCA retains constant variables when total variance is positive.  \nScore plots use equal physical axis units and can extend an automatic display range for readable ticks. Retained observations belong to one series when grouped. In the Office development pane, change eligible chart axes from a retained fit and find full identities in the results."
   ribbonIds:
   - btn8_2PCA
   onActions:

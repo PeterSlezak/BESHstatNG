@@ -4,8 +4,11 @@ const bounded = (value, length) => typeof value === "string" && value.length <= 
 const chartText = (value, length) => bounded(value, length) && !/^[=+@-]/.test(value.trimStart());
 const finiteAxis = (low, high) => Number.isFinite(low) && Number.isFinite(high) && low < high && Number.isFinite(high - low);
 const excelNumber = value => Number.isFinite(value) && (value === 0 || Math.abs(value) >= 2.2250738585072e-308);
+const unavailableLayout = error => ["ApiNotFound", "NotImplemented", "NotSupported", "InvalidArgument"].includes(error?.code);
 export const isPortableNative = plot => plot.renderer === "office.xy" || plot.renderer === "office.columns";
 export const isCorrespondenceMap = plot => plot.renderer === "office.xy" && ["ca-map", "mca-map"].includes(plot.artifactId);
+export const usesEqualPlotUnits = plot => isCorrespondenceMap(plot) ||
+    plot.renderer === "office.xy" && ["pca-scores", "pca-loadings"].includes(plot.artifactId);
 const dendrogramOrientation = plot => /^hierarchical-dendrogram-(top|bottom|left|right)$/.exec(plot?.artifactId ?? "")?.[1];
 const dendrogramLabelPosition = { top: "Below", bottom: "Above", left: "Right", right: "Left" };
 const dendrogramHeightAxis = (orientation, index) => index === (orientation === "left" || orientation === "right" ? 0 : 1);
@@ -42,6 +45,7 @@ export function validNativeScatter(scatter) {
     if (scatter == null) return true;
     return (scatter.columns == null || typeof scatter.columns === "object" && validColumns(scatter)) && chartText(scatter.xTitle, 256) && chartText(scatter.yTitle, 256) &&
         finiteAxis(scatter.xMinimum, scatter.xMaximum) && finiteAxis(scatter.yMinimum, scatter.yMaximum) &&
+        [scatter.automaticXRange, scatter.automaticYRange].every(flag => flag == null || typeof flag === "boolean") &&
         (scatter.horizontalGridlines == null && scatter.verticalGridlines == null ||
             !scatter.columns && typeof scatter.horizontalGridlines === "boolean" && typeof scatter.verticalGridlines === "boolean") &&
         Array.isArray(scatter.series) && scatter.series.length > 0 && scatter.series.length <= 24 &&
@@ -374,12 +378,11 @@ export async function fitWorksheetCorrespondencePlotArea(context, chart, scatter
     if (typeof area?.load !== "function") return "unavailable";
     const properties = "insideLeft,insideTop,insideWidth,insideHeight";
     const xSpan = scatter.xMaximum - scatter.xMinimum, ySpan = scatter.yMaximum - scatter.yMinimum;
-    const supported = error => ["ApiNotFound", "NotImplemented", "NotSupported", "InvalidArgument"].includes(error?.code);
     try {
         area.load(properties);
         await context.sync();
     } catch (error) {
-        if (supported(error)) return "unavailable";
+        if (unavailableLayout(error)) return "unavailable";
         throw error;
     }
     checkSource();
@@ -398,7 +401,7 @@ export async function fitWorksheetCorrespondencePlotArea(context, chart, scatter
         area.load(properties);
         await context.sync();
     } catch (error) {
-        if (supported(error)) return "unavailable";
+        if (unavailableLayout(error)) return "unavailable";
         throw error;
     }
     checkSource();
@@ -408,6 +411,113 @@ export async function fitWorksheetCorrespondencePlotArea(context, chart, scatter
         ? readWidth - readHeight * (xSpan / ySpan) : readHeight - readWidth * (ySpan / xSpan);
     return Number.isFinite(difference) && readWidth > 0 && readHeight > 0 && Math.abs(difference) <= 1
         ? "applied" : "clamped";
+}
+
+// Request display padding only for a PCA score axis with no scientific bounds.
+// Compare the accepted axis properties before verifying the normal range links.
+export async function fitWorksheetPcaScorePlotArea(context, artifact, checkSource) {
+    const { chart, plot, axes } = artifact;
+    const { scatter } = plot;
+    const area = chart.plotArea;
+    if (typeof area?.load !== "function") return "unavailable";
+
+    try {
+        area.load("insideWidth,insideHeight");
+        await context.sync();
+    } catch (error) {
+        if (unavailableLayout(error)) return "unavailable";
+        throw error;
+    }
+    checkSource();
+    const { insideWidth: width, insideHeight: height } = area;
+    if (![width, height].every(Number.isFinite) || width <= 0 || height <= 0) return "unavailable";
+
+    const spans = axes.map(axis => axis.maximum - axis.minimum);
+    const lengths = [width, height];
+    const compression = Math.min(width / spans[0], height / spans[1]);
+    const automatic = [scatter.automaticXRange === true, scatter.automaticYRange === true];
+    const requested = axes.map(({ minimum, maximum, major }, index) => {
+        const short = compression * spans[index] < Math.min(lengths[index], index === 0 ? 144 : 72);
+        if (!automatic[index] || !short) return { minimum, maximum, major };
+        const desired = spans[1 - index] * (lengths[index] / lengths[1 - index]);
+        const middle = minimum / 2 + maximum / 2;
+        const lower = Math.min(minimum, middle - desired / 2), upper = Math.max(maximum, middle + desired / 2);
+        return excelNumber(lower) && excelNumber(upper) && finiteAxis(lower, upper)
+            ? { minimum: lower, maximum: upper, major } : { minimum, maximum, major };
+    });
+
+    const padded = requested.some((axis, index) => axis.minimum !== axes[index].minimum || axis.maximum !== axes[index].maximum);
+    let axisStatus = "";
+    if (padded) {
+        try {
+            for (const [index, request] of requested.entries()) {
+                const axis = axes[index];
+                if (request.minimum !== axis.minimum) axis.native.minimum = request.minimum;
+                if (request.maximum !== axis.maximum) axis.native.maximum = request.maximum;
+                if (request.major == null) {
+                    // Allow space for a signed scientific label on the horizontal axis.
+                    const extreme = Math.max(Math.abs(request.minimum), Math.abs(request.maximum));
+                    const spacing = index === 1 ? 18 : extreme >= 1e6 || extreme < 1e-3 ? 100 : 52;
+                    const interval = pcaNativeMajor(request.maximum - request.minimum, lengths[index], spacing);
+                    if (interval != null) {
+                        axis.native.majorUnit = interval;
+                        request.major = interval;
+                    }
+                }
+            }
+            await context.sync();
+        } catch (error) {
+            if (!unavailableLayout(error)) throw error;
+            axisStatus = "axis-unavailable";
+        }
+        checkSource();
+        axes.forEach(axis => axis.native.load("minimum,maximum,majorUnit"));
+        await context.sync();
+        checkSource();
+        const containsOriginal = axis => finiteAxis(axis.native.minimum, axis.native.maximum) &&
+            axis.native.minimum <= axis.minimum && axis.native.maximum >= axis.maximum;
+        const restore = axes.filter((axis, index) => automatic[index] && !containsOriginal(axis));
+        if (restore.length) {
+            axisStatus = "axis-clamped";
+            try {
+                for (const axis of restore) {
+                    axis.native.minimum = axis.minimum;
+                    axis.native.maximum = axis.maximum;
+                    if (axis.major == null) axis.native.majorUnit = axis.maximum - axis.minimum;
+                    axis.native.load("minimum,maximum,majorUnit");
+                }
+                await context.sync();
+            } catch (error) {
+                if (!unavailableLayout(error)) throw error;
+            }
+            checkSource();
+        }
+        for (const [index, axis] of axes.entries()) {
+            const { minimum, maximum, majorUnit } = axis.native;
+            // A clamped automatic display range is usable if it still shows the whole original range.
+            // Explicit limits and major units remain subject to normal verification.
+            if (automatic[index] && containsOriginal(axis)) {
+                axis.minimum = minimum;
+                axis.maximum = maximum;
+            }
+            if (axis.major == null && Number.isFinite(majorUnit) && majorUnit > 0) axis.major = majorUnit;
+            if (!axisStatus && (axis.minimum !== requested[index].minimum || axis.maximum !== requested[index].maximum ||
+                axis.major !== requested[index].major)) axisStatus = "axis-clamped";
+        }
+    }
+
+    const [xAxis, yAxis] = axes;
+    const layout = await fitWorksheetCorrespondencePlotArea(context, chart, {
+        xMinimum: xAxis.minimum, xMaximum: xAxis.maximum, yMinimum: yAxis.minimum, yMaximum: yAxis.maximum
+    }, checkSource);
+    return axisStatus || layout;
+}
+
+function pcaNativeMajor(span, length, spacing) {
+    const wanted = span / Math.max(1, Math.min(8, Math.floor(length / spacing)));
+    const base = 10 ** Math.floor(Math.log10(wanted));
+    const step = [1, 2, 5, 10].map(factor => base * factor).find(value => value >= wanted);
+    return step > 0 && excelNumber(step) ? step : null;
 }
 
 export function loadWorksheetNativeChart(artifact, geometryProperties) {

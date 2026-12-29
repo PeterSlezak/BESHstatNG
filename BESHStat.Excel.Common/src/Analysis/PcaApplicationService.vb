@@ -135,7 +135,7 @@ Public NotInheritable Class PcaApplicationService
             End Try
         End If
         Dim frameOptions As New SpreadsheetDataFrameParseOptions With {.Header = options.Header, .RejectDuplicateNames = False}
-        Dim frame = RectangularCategoricalParsers.ParseDataFrame(input, frameOptions)
+        Dim frame = RectangularCategoricalParsers.ParseDataFrame(input, frameOptions, cancellation)
         issues.AddRange(frame.Validation.Issues)
         If Not frame.Success Then Return Finish(Nothing, issues)
         Dim source = frame.Data
@@ -146,7 +146,7 @@ Public NotInheritable Class PcaApplicationService
             captured.StartColumn = address.StartColumn
             captured.WorksheetName = address.WorksheetName
             If String.IsNullOrEmpty(captured.WorkbookName) Then captured.WorkbookName = address.WorkbookName
-            source = RectangularCategoricalParsers.ParseDataFrame(captured, frameOptions).Data
+            source = RectangularCategoricalParsers.ParseDataFrame(captured, frameOptions, cancellation).Data
         End If
         Dim label = options.LabelColumnIndex
         Dim group = options.GroupColumnIndex
@@ -172,9 +172,17 @@ Public NotInheritable Class PcaApplicationService
         Next
 
         Dim rows As New List(Of SpreadsheetAdvancedRow)
+        Dim variableCount = indices.Count
+        Dim varied(variableCount - 1) As Boolean
         For Each sourceRow In source.Rows
             cancellation.ThrowIfCancellationRequested()
-            Dim invalid = indices.Select(Function(index) sourceRow(index)).FirstOrDefault(Function(cell) cell.Kind <> SpreadsheetCellKind.Number)
+            Dim invalid As SpreadsheetFrameCell = Nothing
+            For Each index In indices
+                Dim cell = sourceRow(index)
+                If cell.Kind = SpreadsheetCellKind.Number Then Continue For
+                invalid = cell
+                Exit For
+            Next
             If invalid IsNot Nothing Then
                 Dim reason = If(invalid.Kind = SpreadsheetCellKind.Blank, "A measurement is blank.",
                     If(invalid.Kind = SpreadsheetCellKind.CellError, "A measurement contains a worksheet error.", "A measurement is not a numeric cell."))
@@ -194,10 +202,15 @@ Public NotInheritable Class PcaApplicationService
             If labelCell?.Kind = SpreadsheetCellKind.CellError Then
                 issues.Add(CellIssue("pca.label-unavailable", "A label cell has a worksheet error. The source row identifies its observation.", labelCell))
             End If
-            Dim values = indices.Select(Function(index) As SpreadsheetNumericObservation
-                                            Dim cell = sourceRow(index)
-                                            Return New SpreadsheetNumericObservation(cell.NumberValue, cell.SelectedRow, cell.SelectedColumn, cell.WorksheetRow, cell.WorksheetColumn)
-                                        End Function)
+            Dim values(variableCount - 1) As SpreadsheetNumericObservation
+            For variable = 0 To variableCount - 1
+                Dim cell = sourceRow(indices(variable))
+                values(variable) = New SpreadsheetNumericObservation(cell.NumberValue, cell.SelectedRow, cell.SelectedColumn,
+                                                                    cell.WorksheetRow, cell.WorksheetColumn)
+                If rows.Count > 0 AndAlso Not varied(variable) Then
+                    varied(variable) = cell.NumberValue <> rows(0).Values(variable).Value
+                End If
+            Next
             rows.Add(New SpreadsheetAdvancedRow(values, labelCell, groupCell, Nothing, Nothing, Nothing, Nothing, groupLevel))
         Next
         If rows.Count < 2 Then
@@ -205,17 +218,15 @@ Public NotInheritable Class PcaApplicationService
                 "PCA requires at least two complete numeric observations.", "rows"))
             Return Finish(Nothing, issues)
         End If
-        Dim variableCount = rows(0).Values.Count
-        Dim constant = Enumerable.Range(0, variableCount).Where(Function(index) rows.All(
-            Function(row) row.Values(index).Value = rows(0).Values(index).Value)).ToArray()
-        If options.Correlation AndAlso constant.Length > 0 Then
-            Dim column = columns(constant(0))
+        Dim firstConstant = Array.IndexOf(varied, False)
+        If options.Correlation AndAlso firstConstant >= 0 Then
+            Dim column = columns(firstConstant)
             issues.Insert(0, New SpreadsheetValidationIssue("pca.constant-variable", SpreadsheetValidationSeverity.Error,
                 "Correlation PCA requires nonconstant variables.", "columns", selectedColumn:=column.SelectedColumn,
                 worksheetColumn:=column.WorksheetColumn))
             Return Finish(Nothing, issues)
         End If
-        If constant.Length = variableCount Then
+        If Array.IndexOf(varied, True) < 0 Then
             issues.Insert(0, New SpreadsheetValidationIssue("pca.zero-variance", SpreadsheetValidationSeverity.Error,
                 "Covariance PCA requires positive total variance.", "data"))
             Return Finish(Nothing, issues)

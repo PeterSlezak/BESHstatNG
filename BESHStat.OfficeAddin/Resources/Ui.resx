@@ -1472,7 +1472,16 @@
   <data name="preview.pca-loading-table" xml:space="preserve"><value>Selected eigenvector coefficients</value></data>
   <data name="MultivariateRangeSummary" xml:space="preserve"><value>{0} contains {1} retained worksheet rows and {2} columns.</value></data>
   <data name="PcaSourceColumn" xml:space="preserve"><value>Source column</value></data>
-  <data name="PcaResolvedComponentsUnavailable" xml:space="preserve"><value>The selected axes require two numerically resolved components. The numerical results are retained.</value></data>
+  <data name="PcaResolvedComponentsUnavailable" xml:space="preserve"><value>Choose two axes within the numerical rank of the fit. If fewer than two directions are resolved, use the retained tables and scree plot.</value></data>
+  <data name="PcaDistinctComponentsRequired" xml:space="preserve"><value>Choose two different retained components for this plot.</value></data>
+  <data name="PcaPlotCapacity" xml:space="preserve"><value>The complete PCA plot exceeds its point or group limit. Use the retained tables or fit a smaller selection.</value></data>
+  <data name="MultivariateLabelDensity" xml:space="preserve"><value>Some point labels do not fit in the preview. Use the report tables to find full labels and coordinates.</value></data>
+  <data name="MultivariateWorkerTimeout" xml:space="preserve"><value>The background calculation timed out. Retry when other calculations finish or select a smaller input.</value></data>
+  <data name="MultivariateWorkerInputLimit" xml:space="preserve"><value>The selection exceeds the calculation transfer limit. Select fewer observations, variables or categories and try again.</value></data>
+  <data name="MultivariateCancelled" xml:space="preserve"><value>The operation was cancelled. Retry when ready.</value></data>
+  <data name="mca.input-budget" xml:space="preserve"><value>Input cannot include one complete row. Increase Input or select fewer columns.</value></data>
+  <data name="correspondence.source-capacity" xml:space="preserve"><value>The source exceeds the calculation limit of 500,000 positions. Select a smaller rectangle.</value></data>
+  <data name="correspondence.column-capacity" xml:space="preserve"><value>The fit supports up to 256 columns. Select fewer data columns.</value></data>
   <data name="ClusterOptions" xml:space="preserve"><value>Clustering options</value></data>
   <data name="ClusterKMeansTitle" xml:space="preserve"><value>K-Means Clustering</value></data>
   <data name="ClusterHierarchicalTitle" xml:space="preserve"><value>Hierarchical Clustering</value></data>

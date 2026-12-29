@@ -1,6 +1,33 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { configureWorksheetNativePointLabels, nativeBacking, validNativeScatter } from "../wwwroot/js/worksheetNativeCharts.mjs";
+import { configureWorksheetNativePointLabels, fitWorksheetCorrespondencePlotArea, nativeBacking, usesEqualPlotUnits,
+    validNativeScatter } from "../wwwroot/js/worksheetNativeCharts.mjs";
+
+test("PCA and correspondence native plot-area requests keep equal physical units", async () => {
+    for (const artifactId of ["pca-scores", "pca-loadings", "ca-map", "mca-map"])
+        assert.equal(usesEqualPlotUnits({ renderer: "office.xy", artifactId }), true);
+    for (const [renderer, artifactId] of [["office.xy", "pca-scree"], ["office.columns", "ca-map"], ["office.png", "pca-scores"]])
+        assert.equal(usesEqualPlotUnits({ renderer, artifactId }), false);
+
+    const scatter = Object.freeze({ xMinimum: -3, xMaximum: 3, yMinimum: -2, yMaximum: 2 });
+    for (const clamped of [false, true]) {
+        const area = { insideLeft: 55, insideTop: 24, insideWidth: 432, insideHeight: 173, load() {} };
+        let syncs = 0;
+        let checkpoints = 0;
+        const context = { async sync() {
+            if (++syncs !== 2) return;
+            assert.equal(area.position, "Custom");
+            assert.equal(area.insideLeft, 141.25);
+            assert.equal(area.insideTop, 24);
+            assert.equal(area.insideWidth, 259.5);
+            assert.equal(area.insideHeight, 173);
+            area.insideWidth = clamped ? 265 : 260;
+        } };
+        assert.equal(await fitWorksheetCorrespondencePlotArea(context, { plotArea: area }, scatter, () => checkpoints++),
+            clamped ? "clamped" : "applied");
+        assert.equal(checkpoints, 2);
+    }
+});
 
 test("correspondence map uses separate linked coordinates, labels and positional keys", () => {
     const series = { name: "Rows", x: [1, -2], y: [-3, 4], color: "#112233",

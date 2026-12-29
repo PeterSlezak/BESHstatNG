@@ -7,7 +7,8 @@ import { worksheetArea, plotGeometryProperties as plotProperties, measurePlotLan
 import { canWriteNativeChart, nativeBacking, createWorksheetNativeChart, configureWorksheetNativeChart,
     loadWorksheetNativeChart, verifyWorksheetNativeChart, configureWorksheetChartLegend, configureWorksheetNativePointLabels,
     writeWorksheetChartBacking, validNativeScatter, worksheetChartProbe, ownsWorksheetNativeState, isPortableNative,
-    isCorrespondenceMap, fitWorksheetCorrespondencePlotArea, isDendrogram, fitWorksheetDendrogramPlotArea } from "./worksheetNativeCharts.mjs";
+    isCorrespondenceMap, usesEqualPlotUnits, fitWorksheetCorrespondencePlotArea, fitWorksheetPcaScorePlotArea,
+    isDendrogram, fitWorksheetDendrogramPlotArea } from "./worksheetNativeCharts.mjs";
 
 // Production session protocol v1. Common table wire v1 remains unchanged.
 // Explicit table wire v2 adds portable error descriptors displayed as quoted text.
@@ -1515,11 +1516,14 @@ export function createProductionWriter(scope = globalThis, {
                             await mutationSync(context, op, "chart-labels");
                         checkpoint(op, bound.pinned);
                         if (configureWorksheetChartLegend(artifact.native)) await mutationSync(context, op, "chart-legend");
-                        if (isCorrespondenceMap(spec)) {
+                        if (usesEqualPlotUnits(spec)) {
                             checkpoint(op, bound.pinned);
-                            const layout = await fitWorksheetCorrespondencePlotArea(context, drawing, spec.scatter,
-                                () => checkpoint(op, bound.pinned));
-                            trace(op, "chart-correspondence-map-layout", layout);
+                            const checkSource = () => checkpoint(op, bound.pinned);
+                            const layout = spec.artifactId === "pca-scores" &&
+                                (spec.scatter.automaticXRange || spec.scatter.automaticYRange)
+                                ? await fitWorksheetPcaScorePlotArea(context, artifact.native, checkSource)
+                                : await fitWorksheetCorrespondencePlotArea(context, drawing, spec.scatter, checkSource);
+                            trace(op, isCorrespondenceMap(spec) ? "chart-correspondence-map-layout" : "chart-pca-plot-layout", layout);
                         }
                         if (isDendrogram(spec)) {
                             checkpoint(op, bound.pinned);

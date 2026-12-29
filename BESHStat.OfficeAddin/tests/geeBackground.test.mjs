@@ -27,6 +27,58 @@ function assertClosed(worker) {
     assert.equal(worker.listeners.size, 0);
 }
 
+test('multivariate requested pages release a timed-out run and admit a clean retry', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const f = fixture(30);
+    async function prepare(id) {
+        const opening = f.beginGeeInput(id, build, 'multivariate');
+        const worker = f.workers.at(-1);
+        worker.send('ready', { build });
+        assert.equal((await opening).code, 'gee.worker.ready');
+        const fragment = f.appendGeeInput(id, 0, 'e30=');
+        assert.equal((await f.beginGeeInput(second, build, 'multivariate')).code, 'gee.worker.busy');
+        worker.send('input-accepted', { sequence: 0 });
+        assert.equal((await fragment).code, 'gee.worker.ready');
+        const fit = f.finishGeeInput(id, 1);
+        worker.send('fit');
+        worker.send('fit-finished');
+        worker.send('phase', { phase: 'encode-start' });
+        worker.send('worksheet-result-ready', { total: 2 });
+        assert.deepEqual(await fit, { code: 'gee.worker.ok', pageCount: 2, fitted: true });
+        assert.equal(worker.request.kind, 'gee-input-complete');
+        return worker;
+    }
+
+    const stalled = await prepare(first);
+    const obsolete = stalled.listeners.get('message');
+    const firstPage = f.takeWorksheetResultPage(first, 0);
+    stalled.send('result-page', { sequence: 0, total: 2, document: 'cells', final: false });
+    assert.deepEqual(await firstPage, { code: 'gee.worker.ok', document: 'cells' });
+    assert.equal(stalled.request.sequence, 0);
+    const pending = f.takeWorksheetResultPage(first, 1);
+    t.mock.timers.tick(30);
+    assert.equal((await pending).code, 'gee.worker.timeout');
+    assertClosed(stalled);
+
+    const fresh = await prepare(second);
+    const recovered = [];
+    for (let sequence = 0; sequence < 2; sequence++) {
+        const page = f.takeWorksheetResultPage(second, sequence);
+        obsolete({ data: { version: 1, id: first, kind: 'result-page', sequence: 1, total: 2, document: 'stale', final: true } });
+        assert.equal(fresh.request.sequence, sequence);
+        fresh.send('result-page', { sequence, total: 2, document: `fresh-${sequence}`, final: sequence === 1 });
+        recovered.push((await page).document);
+    }
+    assert.deepEqual(recovered, ['fresh-0', 'fresh-1']);
+    assertClosed(fresh);
+
+    const cancelled = await prepare(first);
+    const cancelledPage = f.takeWorksheetResultPage(first, 0);
+    f.cancel(first);
+    assert.equal((await cancelledPage).code, 'gee.worker.cancelled');
+    assertClosed(cancelled);
+});
+
 test('ordinary worksheet results are pulled in order and a stalled or cancelled pull retires the run', async () => {
     const f = fixture(35);
     async function prepare(id, workflow) {

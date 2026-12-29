@@ -108,6 +108,44 @@ Public Class MultivariateChartPresentationTests
         Assert.AreEqual("484", p(1).Labels(0)) : Assert.AreEqual(2.0, p(1).XValues(0)) : Assert.AreEqual(1, p(1).SourceOrdinals(0))
     End Sub
 
+    <DataTestMethod><DataRow("sk-SK")><DataRow("ja-JP")>
+    Public Sub PcaGroupsPartitionByOrdinalIdentityAndRetainDetachedSourcePositions(culture As String)
+        Dim saved = CultureInfo.CurrentCulture
+        Try
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture)
+            Dim shortGroup = MultivariateChartPresentation.PartitionedPcaScoreSeries({1, 2, 3, 4}, {5, 6, 7, 8},
+                {"same", "row 14", "row 17", "same"}, {"b", "A", "a", "b"}, modelRowIds:={12, 14, 17, 21})
+            CollectionAssert.AreEqual({"b", "A", "a"}, shortGroup.Select(Function(s) s.Name).ToArray())
+            CollectionAssert.AreEqual({0, 3}, shortGroup(0).SourceOrdinals)
+            CollectionAssert.AreEqual({1}, shortGroup(1).SourceOrdinals)
+            CollectionAssert.AreEqual({2}, shortGroup(2).SourceOrdinals)
+            CollectionAssert.AreEqual(New Integer?() {12, 21}, shortGroup(0).ModelRowIds)
+            CollectionAssert.AreEqual({"same", "same"}, shortGroup(0).Labels)
+            shortGroup(0).Labels(0) = "mutate"
+            shortGroup(0).SourceOrdinals(0) = 999
+            shortGroup(0).ModelRowIds(0) = 999
+            shortGroup(0).XValues(0) = 999
+            Assert.AreEqual("same", shortGroup(0).Labels(0))
+            Assert.AreEqual(0, shortGroup(0).SourceOrdinals(0))
+            Assert.AreEqual(12, shortGroup(0).ModelRowIds(0).Value)
+            Assert.AreEqual(1.0R, shortGroup(0).XValues(0))
+
+            Dim widths = MultivariateChartPresentation.PcaGroupPartition({"B", "Ｂ", "ｶ", "カ", "B", "カ"}, Nothing)
+            CollectionAssert.AreEqual({"B", "Ｂ", "ｶ", "カ"}, widths.Select(Function(group) group.Name).ToArray())
+            CollectionAssert.AreEqual({0, 4}, widths(0).Ordinals)
+            CollectionAssert.AreEqual({1}, widths(1).Ordinals)
+            CollectionAssert.AreEqual({2}, widths(2).Ordinals)
+            CollectionAssert.AreEqual({3, 5}, widths(3).Ordinals)
+            CollectionAssert.AreEqual(Enumerable.Range(0, 6).ToArray(), widths.SelectMany(Function(group) group.Ordinals).OrderBy(Function(i) i).ToArray())
+
+            Dim ungrouped = MultivariateChartPresentation.PartitionedPcaScoreSeries({2, 3}, {4, 5}, {"same", "same"}, Nothing)
+            Assert.AreEqual("Score plot", ungrouped.Single().Name)
+            CollectionAssert.AreEqual({0, 1}, ungrouped.Single().SourceOrdinals)
+        Finally
+            CultureInfo.CurrentCulture = saved
+        End Try
+    End Sub
+
     <DataTestMethod><DataRow("")><DataRow("sk-SK")>
     Public Sub LatePercentTextMatchesArchivedExpressionsForExceptionalValues(culture As String)
         Dim saved = CultureInfo.CurrentCulture

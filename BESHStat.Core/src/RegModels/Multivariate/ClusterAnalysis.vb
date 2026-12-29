@@ -968,7 +968,7 @@ Namespace Multivariate
                 If pInitializationMethod = KMeansInitializationMethod.UserSpecifiedCenters Then
                     initialCenters = ClusterAnalysisHelpers.StandardizeExternalCenters(pUserStartingCenters, prepared)
                 Else
-                    initialCenters = InitializeCenters(prepared.WorkingData, pNumberOfClusters, pInitializationMethod, rng)
+                    initialCenters = InitializeCenters(prepared.WorkingData, pNumberOfClusters, pInitializationMethod, rng, cancellation)
                 End If
 
                 If initialCenters.Cast(Of Double)().Any(Function(value) Not IsFiniteNumber(value)) Then
@@ -1106,14 +1106,14 @@ Namespace Multivariate
         Private Function InitializeCenters(data(,) As Double,
                                            k As Integer,
                                            initialization As KMeansInitializationMethod,
-                                           rng As Random) As Double(,)
+                                           rng As Random, cancellation As CancellationToken) As Double(,)
             Select Case initialization
                 Case KMeansInitializationMethod.Forgy
                     Return ClusterAnalysisHelpers.InitializeForgy(data, k, rng)
                 Case KMeansInitializationMethod.RandomPartition
                     Return ClusterAnalysisHelpers.InitializeRandomPartition(data, k, rng)
                 Case Else
-                    Return ClusterAnalysisHelpers.InitializeKMeansPlusPlus(data, k, rng)
+                    Return ClusterAnalysisHelpers.InitializeKMeansPlusPlus(data, k, rng, cancellation)
             End Select
         End Function
 
@@ -2935,34 +2935,39 @@ Namespace Multivariate
             Return centers
         End Function
 
-        Public Function InitializeKMeansPlusPlus(data(,) As Double, k As Integer, rng As Random) As Double(,)
+        Public Function InitializeKMeansPlusPlus(data(,) As Double, k As Integer, rng As Random,
+                                                cancellation As CancellationToken) As Double(,)
+            cancellation.ThrowIfCancellationRequested()
             Dim n As Integer = data.GetUpperBound(0) + 1
             Dim p As Integer = data.GetUpperBound(1) + 1
-            Dim chosen As New List(Of Integer)
+            Dim chosen As New List(Of Integer)(k)
             chosen.Add(rng.Next(n))
 
+            Dim minSq = If(k > 1, New Double(n - 1) {}, Nothing)
+            Dim selected = If(k > 1, New Boolean(n - 1) {}, Nothing)
+            If selected IsNot Nothing Then selected(chosen(0)) = True
             While chosen.Count < k
-                Dim minSq(n - 1) As Double
+                cancellation.ThrowIfCancellationRequested()
+                Dim latest = chosen(chosen.Count - 1)
                 Dim total As Double = 0
                 For i As Integer = 0 To n - 1
-                    Dim bestSq As Double = Double.PositiveInfinity
-                    For Each idx As Integer In chosen
-                        Dim sq As Double = SquaredEuclideanRows(data, i, data, idx)
-                        If sq < bestSq Then bestSq = sq
-                    Next
+                    If (i And 63) = 0 Then cancellation.ThrowIfCancellationRequested()
+                    ' Every previously chosen center already contributed to this minimum.
+                    ' Keep the strict comparison and accumulate weights in source row order.
+                    Dim bestSq = If(chosen.Count = 1, Double.PositiveInfinity, minSq(i))
+                    Dim sq = SquaredEuclideanRows(data, i, data, latest)
+                    If sq < bestSq Then bestSq = sq
                     minSq(i) = bestSq
                     total += bestSq
                 Next
 
                 If Not IsFiniteNumber(total) Then Throw New ArgumentException("K-means++ seeding weights are non-finite. Rescale the source values.")
                 Dim nextIndex As Integer = -1
-                If total <= 0 Then
-                    Dim remaining = Enumerable.Range(0, n).Where(Function(idx) Not chosen.Contains(idx)).ToArray()
-                    nextIndex = remaining(rng.Next(remaining.Length))
-                Else
+                If total > 0 Then
                     Dim threshold As Double = rng.NextDouble() * total
                     Dim cumulative As Double = 0
                     For i As Integer = 0 To n - 1
+                        If (i And 255) = 0 Then cancellation.ThrowIfCancellationRequested()
                         cumulative += minSq(i)
                         If cumulative >= threshold Then
                             nextIndex = i
@@ -2970,16 +2975,27 @@ Namespace Multivariate
                         End If
                     Next
                     If nextIndex = -1 Then nextIndex = n - 1
-                    If chosen.Contains(nextIndex) Then
-                        Dim remaining = Enumerable.Range(0, n).Where(Function(idx) Not chosen.Contains(idx)).ToArray()
-                        nextIndex = remaining(rng.Next(remaining.Length))
-                    End If
+                End If
+                If nextIndex = -1 OrElse selected(nextIndex) Then
+                    ' Draw the same ordinal in the same list order without constructing the list.
+                    Dim ordinal = rng.Next(n - chosen.Count)
+                    For i As Integer = 0 To n - 1
+                        If (i And 255) = 0 Then cancellation.ThrowIfCancellationRequested()
+                        If selected(i) Then Continue For
+                        If ordinal = 0 Then
+                            nextIndex = i
+                            Exit For
+                        End If
+                        ordinal -= 1
+                    Next
                 End If
                 chosen.Add(nextIndex)
+                selected(nextIndex) = True
             End While
 
             Dim centers(k - 1, p - 1) As Double
             For c As Integer = 0 To k - 1
+                cancellation.ThrowIfCancellationRequested()
                 For j As Integer = 0 To p - 1
                     centers(c, j) = data(chosen(c), j)
                 Next

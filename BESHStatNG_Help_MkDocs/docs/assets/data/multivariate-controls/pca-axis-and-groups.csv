@@ -1,0 +1,5 @@
+X,Y,Group,Record,AlternateGroup,Z
+-100,-1,A,dup,b,-10
+-100,1,a,dup,A,10
+100,-1,A,Žilina,a,10
+100,1,a,001,b,-10

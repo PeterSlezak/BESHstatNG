@@ -36,6 +36,10 @@ public sealed record NativeWorksheetScatter(string XTitle, string YTitle, double
     public int? HelperPositions { get; init; }
     public double? XMajor { get; init; }
     public double? YMajor { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? AutomaticXRange { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? AutomaticYRange { get; init; }
     public bool? HorizontalGridlines { get; init; }
     public bool? VerticalGridlines { get; init; }
 }

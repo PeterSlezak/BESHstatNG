@@ -4,6 +4,7 @@ Option Strict On
 Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
+Imports System.Threading
 
 
 
@@ -14,9 +15,14 @@ Imports System.Globalization
 
         Public Shared Function ParseDataFrame(input As SpreadsheetRangeData,
                 Optional options As SpreadsheetDataFrameParseOptions = Nothing) As SpreadsheetTypedParseResult(Of SpreadsheetRectangularDataFrameInput)
+            Return ParseDataFrame(input, options, CancellationToken.None)
+        End Function
+
+        Friend Shared Function ParseDataFrame(input As SpreadsheetRangeData, options As SpreadsheetDataFrameParseOptions,
+                cancellation As CancellationToken) As SpreadsheetTypedParseResult(Of SpreadsheetRectangularDataFrameInput)
             Dim config As SpreadsheetDataFrameParseOptions = If(options, New SpreadsheetDataFrameParseOptions())
             Dim issues As New List(Of SpreadsheetValidationIssue)()
-            If Not ValidRange(input, issues) Then Return Finish(Of SpreadsheetRectangularDataFrameInput)(Nothing, issues)
+            If Not ValidRange(input, issues, cancellation) Then Return Finish(Of SpreadsheetRectangularDataFrameInput)(Nothing, issues)
             If Not [Enum].IsDefined(GetType(SpreadsheetHeaderMode), config.Header) Then
                 Add(issues, input, "options.invalid", SpreadsheetValidationSeverity.[Error], "Invalid header mode.", "options.header")
                 Return Finish(Of SpreadsheetRectangularDataFrameInput)(Nothing, issues)
@@ -77,6 +83,7 @@ Imports System.Globalization
             If HasErrors(issues) Then Return Finish(Of SpreadsheetRectangularDataFrameInput)(Nothing, issues)
             Dim rows As New List(Of IReadOnlyList(Of SpreadsheetFrameCell))()
             For r As Integer = If(hasHeader, 1, 0) To input.RowCount - 1
+                cancellation.ThrowIfCancellationRequested()
                 Dim cells As New List(Of SpreadsheetFrameCell)()
                 For c As Integer = 0 To input.ColumnCount - 1
                     Try
@@ -389,7 +396,9 @@ Imports System.Globalization
             End Try
         End Function
 
-        Private Shared Function ValidRange(input As SpreadsheetRangeData, issues As List(Of SpreadsheetValidationIssue)) As Boolean
+        Private Shared Function ValidRange(input As SpreadsheetRangeData, issues As List(Of SpreadsheetValidationIssue),
+                                           Optional cancellation As CancellationToken = Nothing) As Boolean
+            cancellation.ThrowIfCancellationRequested()
             If input Is Nothing Then
                 Add(issues, Nothing, "range.null", SpreadsheetValidationSeverity.[Error], "No spreadsheet range was supplied.", "input")
                 Return False
@@ -400,6 +409,7 @@ Imports System.Globalization
                 Return False
             End If
             For r As Integer = 0 To input.RowCount - 1
+                If (r And 255) = 0 Then cancellation.ThrowIfCancellationRequested()
                 If input.Rows(r) Is Nothing OrElse input.Rows(r).Count <> input.ColumnCount Then
                     Add(issues, input, "range.not-rectangular", SpreadsheetValidationSeverity.[Error], "Nonrectangular cell rows.", "range", r + 1)
                     Return False

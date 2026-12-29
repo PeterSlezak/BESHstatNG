@@ -240,7 +240,7 @@ Namespace graphics
                 .ChartTitle.Text = MultivariateChartPresentation.CorrespondenceTitle
                 .ChartTitle.Font.Bold = True
             End With
-            FitMapPlotArea(figure, udPlotAxisX.Max - udPlotAxisX.Min, udPlotAxisY.Max - udPlotAxisY.Min)
+            FitEqualPlotUnits(figure, udPlotAxisX.Max - udPlotAxisX.Min, udPlotAxisY.Max - udPlotAxisY.Min)
             If chartShape IsNot Nothing Then ChartAccessibility.Apply(ChartSemanticDescription.Create(
                 MultivariateChartPresentation.CorrespondenceTitle, "Axis 1", "Axis 2",
                 "Columns use circles; rows, when present, use triangles. Zero guides mark coordinate origins, not significance thresholds. No confidence region is plotted.",
@@ -260,7 +260,7 @@ Namespace graphics
             End Try
         End Sub
 
-        Private Shared Sub FitMapPlotArea(chart As Chart, xSpan As Double, ySpan As Double)
+        Friend Shared Sub FitEqualPlotUnits(chart As Chart, xSpan As Double, ySpan As Double)
             'Measure after title, legend, native axes and labels have been set.
             Try
                 chart.Refresh()
@@ -268,17 +268,88 @@ Namespace graphics
                 Dim width = area.InsideWidth
                 Dim height = area.InsideHeight
                 If width <= 0.0R OrElse height <= 0.0R Then Return
-                Dim target = CorrespondenceMapLayout.EqualUnits(
-                    New ChartLabelBounds(area.InsideLeft, area.InsideTop, width, height), xSpan, ySpan)
-                area.Position = XlChartElementPosition.xlChartElementPositionCustom
-                area.InsideWidth = target.Width
-                area.InsideHeight = target.Height
-                area.InsideLeft = target.X
-                area.InsideTop = target.Y
-                chart.Refresh()
+                ApplyEqualPlotArea(chart, area, New ChartLabelBounds(area.InsideLeft, area.InsideTop, width, height), xSpan, ySpan)
             Catch unavailable As COMException
-                'Keep the editable map on hosts that reject manual plot-area layout.
+                'Keep the editable chart when Excel declines explicit plot-area layout.
             End Try
+        End Sub
+
+        Friend Shared Sub FitPcaScorePlotArea(chart As Chart, xScale As ChartAxisScaleResult, yScale As ChartAxisScaleResult)
+            Try
+                chart.Refresh()
+                Dim area As PlotArea = chart.PlotArea
+                Dim width = area.InsideWidth, height = area.InsideHeight
+                If Not FinitePositive(width) OrElse Not FinitePositive(height) Then Return
+                Dim available As New ChartLabelBounds(area.InsideLeft, area.InsideTop, width, height)
+                Dim limits = PcaAxisLayout.Expand(available, xScale.Min, xScale.Max, yScale.Min, yScale.Max, True, True)
+                If limits.XMinimum = xScale.Min AndAlso limits.XMaximum = xScale.Max AndAlso
+                   limits.YMinimum = yScale.Min AndAlso limits.YMaximum = yScale.Max Then
+                    ApplyEqualPlotArea(chart, area, available, xScale.Max - xScale.Min, yScale.Max - yScale.Min)
+                    Return
+                End If
+
+                Dim xAxis As Axis = DirectCast(chart.Axes(XlAxisType.xlCategory), Axis)
+                Dim yAxis As Axis = DirectCast(chart.Axes(XlAxisType.xlValue), Axis)
+                RequestPcaAxis(xAxis, limits.XMinimum, limits.XMaximum, xScale, width,
+                               PcaHorizontalTickSpacing(limits.XMinimum, limits.XMaximum))
+                RequestPcaAxis(yAxis, limits.YMinimum, limits.YMaximum, yScale, height, 18.0R)
+                chart.Refresh()
+                Dim acceptedX = ReadPcaAxis(xAxis, xScale), acceptedY = ReadPcaAxis(yAxis, yScale)
+                If Not acceptedX.HasValue OrElse Not acceptedY.HasValue Then Return
+                chart.Refresh()
+                width = area.InsideWidth
+                height = area.InsideHeight
+                If Not FinitePositive(width) OrElse Not FinitePositive(height) Then Return
+                ApplyEqualPlotArea(chart, area, New ChartLabelBounds(area.InsideLeft, area.InsideTop, width, height),
+                                   acceptedX.Value, acceptedY.Value)
+            Catch unavailable As COMException
+                'The existing editable drawing retains its original data and eligible display limits.
+            End Try
+        End Sub
+
+        Private Shared Function ReadPcaAxis(axis As Axis, original As ChartAxisScaleResult) As Double?
+            Dim minimum = axis.MinimumScale, maximum = axis.MaximumScale
+            If minimum <= original.Min AndAlso maximum >= original.Max AndAlso FinitePositive(maximum - minimum) Then
+                Return maximum - minimum
+            End If
+            'Restore the previously configured display if the host clamped into the data.
+            axis.MinimumScale = original.Min
+            axis.MaximumScale = original.Max
+            axis.MajorUnit = original.Scale
+            minimum = axis.MinimumScale
+            maximum = axis.MaximumScale
+            If minimum <= original.Min AndAlso maximum >= original.Max AndAlso FinitePositive(maximum - minimum) Then
+                Return maximum - minimum
+            End If
+            Return Nothing
+        End Function
+
+        Private Shared Sub RequestPcaAxis(axis As Axis, minimum As Double, maximum As Double,
+                                          original As ChartAxisScaleResult, length As Double, spacing As Double)
+            If minimum < original.Min Then axis.MinimumScale = minimum
+            If maximum > original.Max Then axis.MaximumScale = maximum
+            Dim major = PcaAxisLayout.AutomaticMajorUnit(minimum, maximum, length, spacing)
+            If FinitePositive(major) Then axis.MajorUnit = major
+        End Sub
+
+        Private Shared Function PcaHorizontalTickSpacing(minimum As Double, maximum As Double) As Double
+            Dim extreme = Math.Max(Math.Abs(minimum), Math.Abs(maximum))
+            Return If(extreme >= 1000000.0R OrElse extreme < 0.001R, 100.0R, 52.0R)
+        End Function
+
+        Private Shared Function FinitePositive(value As Double) As Boolean
+            Return value > 0.0R AndAlso Not Double.IsInfinity(value)
+        End Function
+
+        Private Shared Sub ApplyEqualPlotArea(chart As Chart, area As PlotArea, available As ChartLabelBounds,
+                                              xSpan As Double, ySpan As Double)
+            Dim target = CorrespondenceMapLayout.EqualUnits(available, xSpan, ySpan)
+            area.Position = XlChartElementPosition.xlChartElementPositionCustom
+            area.InsideWidth = target.Width
+            area.InsideHeight = target.Height
+            area.InsideLeft = target.X
+            area.InsideTop = target.Y
+            chart.Refresh()
         End Sub
 
     End Class

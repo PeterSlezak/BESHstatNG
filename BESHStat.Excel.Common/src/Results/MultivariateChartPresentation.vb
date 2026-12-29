@@ -238,6 +238,7 @@ Imports BESHStatNG.Core.Multivariate
             Next
             Return result
         End Function
+        ''' <summary>Compatibility projection for callers comparing the archived Windows chart behavior.</summary>
         Public Shared Function ScoreSeries(x As Double(), y As Double(), labels As String(), groups As String(),
                                            Optional ungroupedName As String = "Score plot", Optional modelRowIds As Integer() = Nothing) As IReadOnlyList(Of MultivariatePointSeries)
             Dim result As New List(Of MultivariatePointSeries)
@@ -262,6 +263,43 @@ Imports BESHStatNG.Core.Multivariate
                 Next
                 result.Add(New MultivariatePointSeries(name, xs.ToArray(), ys.ToArray(), texts.ToArray(), ordinals.ToArray(), MultivariatePlotDataRole.CoreScores,
                     modelRowIds:=ModelIds(modelRowIds, ordinals.ToArray())))
+            Next
+            Return result.AsReadOnly()
+        End Function
+        ''' <summary>Partitions retained PCA observations in first-seen group order.
+        ''' Workbook-derived keys can distinguish two groups with the same displayed name.</summary>
+        Public Shared Function PcaGroupPartition(displayNames As String(), keys As String()) As IReadOnlyList(Of (Name As String, Ordinals As Integer()))
+            If keys IsNot Nothing AndAlso keys.Length <> displayNames.Length Then
+                Throw New ArgumentException("PCA group keys must match the number of observations.", NameOf(keys))
+            End If
+            Dim groupSlots As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
+            Dim names As New List(Of String)
+            Dim rows As New List(Of List(Of Integer))
+            For i = 0 To displayNames.Length - 1
+                Dim key = If(keys Is Nothing, If(displayNames(i), String.Empty), keys(i))
+                Dim slot As Integer
+                If Not groupSlots.TryGetValue(key, slot) Then
+                    slot = rows.Count
+                    groupSlots.Add(key, slot)
+                    names.Add(displayNames(i))
+                    rows.Add(New List(Of Integer))
+                End If
+                rows(slot).Add(i)
+            Next
+            Return Array.AsReadOnly(rows.Select(Function(group, index) (Name:=names(index), Ordinals:=group.ToArray())).ToArray())
+        End Function
+        Public Shared Function PartitionedPcaScoreSeries(x As Double(), y As Double(), labels As String(), groups As String(),
+                                                         Optional ungroupedName As String = "Score plot",
+                                                         Optional modelRowIds As Integer() = Nothing,
+                                                         Optional groupKeys As String() = Nothing) As IReadOnlyList(Of MultivariatePointSeries)
+            If groups Is Nothing Then Return ScoreSeries(x, y, labels, Nothing, ungroupedName, modelRowIds)
+            If groups.Length <> x.Length Then Throw New ArgumentException("PCA groups must match the number of observations.", NameOf(groups))
+            Dim result As New List(Of MultivariatePointSeries)
+            For Each group In PcaGroupPartition(groups, groupKeys)
+                Dim ordinals = group.Ordinals
+                result.Add(New MultivariatePointSeries(group.Name, ordinals.Select(Function(i) x(i)).ToArray(),
+                    ordinals.Select(Function(i) y(i)).ToArray(), ordinals.Select(Function(i) labels(i)).ToArray(),
+                    ordinals, MultivariatePlotDataRole.CoreScores, modelRowIds:=ModelIds(modelRowIds, ordinals)))
             Next
             Return result.AsReadOnly()
         End Function

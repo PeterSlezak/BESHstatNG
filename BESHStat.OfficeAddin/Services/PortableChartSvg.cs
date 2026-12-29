@@ -20,6 +20,7 @@ internal static class PortableChartSvg
     private const int MaximumSvgBytes = 1_000_000;
     private const string CdfLabelNotice = "CdfPercentileLabelCapacity";
     private const string LabelNotice = "PortableChartLabelCapacity";
+    internal const string MultivariateLabelNotice = "MultivariateLabelDensity";
 
     internal static BlockedPlotPreview? Render(ChartDescription chart, CdfWorksheetAppearance? appearance = null) =>
         Render(chart, appearance, null, default, out _);
@@ -50,6 +51,8 @@ internal static class PortableChartSvg
         var columnSeries = chart.Series.Where(series => series.Connection == ChartConnection.CategoryColumns).ToArray();
         var positions = chart.XAxis.Categories.Select((item, index) => (item.Key, Index: (double)index))
             .ToDictionary(item => item.Key, item => item.Index, StringComparer.Ordinal);
+        var scoreAxes = chart.ReferenceKey == PcaReport.ScorePlotId && !horizontal &&
+            chart.XAxis.Scale == ChartScale.Linear && chart.YAxis.Scale == ChartScale.Linear;
         double OriginalX(ChartPoint point) => category ? positions[point.CategoryKey] : point.X!.Value;
         var points = chart.Series.SelectMany(series => series.Points).ToArray();
         if (points.Length == 0) return null;
@@ -58,8 +61,12 @@ internal static class PortableChartSvg
         var x = category
             ? new AxisProjection(-.5, positions.Count - .5, Left, Right, chart.XAxis.Order, false)
             : AxisProjection.Create(chart.XAxis, points.Select(OriginalX), horizontal ? Bottom : Left, horizontal ? Top : Right);
-        if (x is null || y is null) return null;
-        var correspondenceMap = PortableWorksheetCharts.IsCorrespondenceMap(chart.ReferenceKey);
+        if (x is null || y is null)
+        {
+            if (scoreAxes) labelNotice = LabelNotice;
+            return null;
+        }
+        var multivariatePoints = PortableWorksheetCharts.UsesEqualPlotUnits(chart.ReferenceKey);
         var dendrogram = PortableWorksheetCharts.IsDendrogram(chart.ReferenceKey);
         var treeBottom = chart.ReferenceKey == "hierarchical-dendrogram-bottom";
         var treeLeft = chart.ReferenceKey == "hierarchical-dendrogram-left";
@@ -76,7 +83,7 @@ internal static class PortableChartSvg
             x = x.WithDrawingRange(plot.X, plot.Right);
             y = y.WithDrawingRange(plot.Bottom, plot.Y);
         }
-        if (correspondenceMap && !horizontal && !x.Log && !y.Log)
+        if (multivariatePoints && !scoreAxes && !horizontal && !x.Log && !y.Log)
         {
             plot = CorrespondenceMapLayout.EqualUnits(plot, x.Max - x.Min, y.Max - y.Min);
             x = x.WithDrawingRange(plot.X, plot.Right);
@@ -95,24 +102,44 @@ internal static class PortableChartSvg
             xTicks = treeSideways ? TreeTicks(x, chart.XAxis.MajorUnit, treeHeightOnlyZero) : [];
             yTicks = treeSideways ? [] : TreeTicks(y, chart.YAxis.MajorUnit, treeHeightOnlyZero);
         }
-        if (xTicks is null || yTicks is null) return null;
-
         var title = PortableWorksheetCharts.Caption(chart);
         var description = PortableWorksheetCharts.Description(chart);
         if (title.Length is 0 or > 256 || description.Length is 0 or > 2048) return null;
         ChartVectorPoint Project(double dataX, double dataY) => horizontal
             ? new(y.Map(dataY), x.Map(dataX)) : new(x.Map(dataX), y.Map(dataY));
         IReadOnlyList<ChartLabel> annotations = RocReportPresentation.HasOnlyClassAnnotations(chart) ? [] : chart.Annotations;
-        var legend = LegendLayout(chart, token, out int legendHeight);
+        var legendFont = LegendFont;
+        var legend = LegendLayout(chart, token, legendFont, out int legendHeight);
         var height = 416 + legendHeight + 23 * annotations.Count;
         var viewportWidth = appearance?.Width ?? Width;
         var viewportHeight = appearance?.Height ?? height;
         var scale = Math.Min((double)viewportWidth / Width, (double)viewportHeight / height);
+        if (multivariatePoints && legend.Count > 0 && scale * legendFont < 8)
+        {
+            legendFont = (int)Math.Min(24, Math.Ceiling(9 / scale));
+            legend = LegendLayout(chart, token, legendFont, out legendHeight);
+            height = 416 + legendHeight + 23 * annotations.Count;
+            scale = Math.Min((double)viewportWidth / Width, (double)viewportHeight / height);
+        }
+        int? adaptiveAxisFont = null;
+        if (scoreAxes)
+        {
+            var scoreLayout = LayoutScoreAxes(x, y, chart.XAxis, chart.YAxis, plot, scale, slovak);
+            if (scoreLayout is null)
+            {
+                labelNotice = LabelNotice;
+                return null;
+            }
+            (x, y, plot, xTicks, yTicks, adaptiveAxisFont) = scoreLayout;
+        }
+        if (xTicks is null || yTicks is null) return null;
         var hasCdfLabels = chart.Series.Any(series => IsCdfPercentile(chart, series) && series.Points.Any(p => p.Label is { Length: > 0 }));
-        var showCorrespondenceLabels = correspondenceMap &&
-            chart.Series.Sum(series => series.Points.Count(point => point.Label is not null)) <= 40;
+        var pointFont = (int)Math.Min(24, Math.Max(12, Math.Ceiling(9 / scale)));
+        var optionalPoints = new List<(ChartSeries Series, ChartPoint Point, string Id)>();
+        var tooltipBytes = MaximumSvgBytes / 4;
+        var tooltipOmitted = false;
         if (height > BlockedWorksheetPlots.MaximumDimension ||
-            legend.Count > 0 && scale * LegendFont < 8)
+            !multivariatePoints && legend.Count > 0 && scale * legendFont < 8)
         {
             labelNotice = hasCdfLabels ? CdfLabelNotice : LabelNotice;
             return null;
@@ -123,7 +150,13 @@ internal static class PortableChartSvg
             {
                 token.ThrowIfCancellationRequested();
                 var point = series.Points[i];
-                if (contribution || point.Y is not { } value || point.Label is not { Length: > 0 } text ||
+                if (point.Y is not { } value || point.Label is not { Length: > 0 } text) continue;
+                if (multivariatePoints && series.Marker != ChartMarker.NoMarker)
+                {
+                    if (!string.IsNullOrWhiteSpace(text)) optionalPoints.Add((series, point, PointId(series, i)));
+                    continue;
+                }
+                if (contribution ||
                     PortableWorksheetCharts.IsRowProvenance(chart, series, point)) continue;
                 if (callouts.Count + legend.Count == ChartLabelPlacement.MaximumLabels || scale * PortableChartLabelText.Font < 9)
                 {
@@ -131,13 +164,13 @@ internal static class PortableChartSvg
                     return null;
                 }
                 var block = PortableChartLabelText.Measure(text, PortableChartLabelText.Font, PortableChartLabelText.LineHeight, token);
-                var request = new ChartLabelRequest(FormattableString.Invariant($"point:{series.Id}:{i}"), Project(OriginalX(point), value),
+                var request = new ChartLabelRequest(PointId(series, i), Project(OriginalX(point), value),
                     block.Width + 2 * PortableChartLabelText.Padding, block.Height + 2 * PortableChartLabelText.Padding,
                     plot, ChartLabelPosition.Callout);
                 callouts.Add(new(series, request, block, IsCdfPercentile(chart, series) ? "percentile-label" : "point-label"));
             }
         // Collect the projected marks as they are drawn, using the same plot clip.
-        var protectedMarks = hasCdfLabels ? new List<ChartLabelStroke>() : null;
+        var protectedMarks = hasCdfLabels || optionalPoints.Count != 0 ? new List<ChartLabelStroke>() : null;
         var markClip = new ChartLabelBounds(plot.X - 4, plot.Y - 4, plot.Width + 8, plot.Height + 8);
         void Protect(ChartVectorPoint a, ChartVectorPoint b, double radius) =>
             protectedMarks?.Add(new(a, b, radius));
@@ -173,16 +206,16 @@ internal static class PortableChartSvg
             var transform = rotate ? FormattableString.Invariant($" transform=\"rotate(-90 {px} {py})\"") : "";
             Add($"<text x=\"{px:0.###}\" y=\"{py:0.###}\" font-family=\"Arial, sans-serif\" font-size=\"{size}\" text-anchor=\"{anchor}\" fill=\"{Ink}\"{transform}{fit}>{Escape(text)}</text>");
         }
-        void Marker(double px, double py, ChartMarker marker, string color, string? tooltip = null)
+        void Marker(double px, double py, ChartMarker marker, string color, string? tooltip = null, string identity = "")
         {
             var text = tooltip is null ? "" : $"<title>{Escape(tooltip)}</title>";
             if (marker == ChartMarker.Point)
-                Add($"<circle cx=\"{px:0.###}\" cy=\"{py:0.###}\" r=\"3\" fill=\"{color}\">{text}</circle>");
+                Add($"<circle cx=\"{px:0.###}\" cy=\"{py:0.###}\" r=\"3\" fill=\"{color}\"{identity}>{text}</circle>");
             else if (marker == ChartMarker.Diamond)
-                Add($"<path d=\"M {px:0.###} {py - 4:0.###} L {px + 4:0.###} {py:0.###} L {px:0.###} {py + 4:0.###} L {px - 4:0.###} {py:0.###} Z\" fill=\"{color}\">{text}</path>");
+                Add($"<path d=\"M {px:0.###} {py - 4:0.###} L {px + 4:0.###} {py:0.###} L {px:0.###} {py + 4:0.###} L {px - 4:0.###} {py:0.###} Z\" fill=\"{color}\"{identity}>{text}</path>");
             else if (marker == ChartMarker.Plus)
             {
-                Add($"<g>{text}");
+                Add($"<g{identity}>{text}");
                 Segment(px - 4, py, px + 4, py, color, 1.5);
                 Segment(px, py - 4, px, py + 4, color, 1.5);
                 Append("</g>");
@@ -224,7 +257,8 @@ internal static class PortableChartSvg
                 if (!dendrogram || !treeSideways)
                 {
                     if (dendrogram) Add($"<g data-role=\"dendrogram-height-tick\" data-id=\"{Math.Abs(tick):R}\" data-source=\"{tick:R}\">");
-                    Label(plot.X - 8, py + 4, TickText(mirrored || treeBottom ? Math.Abs(tick) : tick, yTicks, slovak), "end", available: Left - 39);
+                    Label(plot.X - 8, py + 4, TickText(mirrored || treeBottom ? Math.Abs(tick) : tick, yTicks, slovak), "end",
+                        size: adaptiveAxisFont ?? 13, available: adaptiveAxisFont.HasValue ? 0 : Left - 39);
                     if (dendrogram) Append("</g>");
                 }
             }
@@ -233,11 +267,32 @@ internal static class PortableChartSvg
                 var px = x.Map(tick);
                 if (appearance?.VerticalGridlines == true) Segment(px, plot.Y, px, plot.Bottom, Grid, 1);
                 Segment(px, plot.Bottom, px, plot.Bottom + 5, Ink, 1);
+                if (contribution)
+                {
+                    var index = (int)tick;
+                    var item = chart.XAxis.Categories[index];
+                    var slot = plot.Width / xTicks.Length;
+                    var stride = Math.Max(1, (int)Math.Ceiling(48 / slot));
+                    var available = (int)Math.Min(slot * stride - 6, 2 * Math.Min(px - plot.X, plot.Right - px) - 6);
+                    var tooltip = PayForTooltip(item.Text) ? $"<title>{Escape(item.Text)}</title>" : "";
+                    Add($"<g data-role=\"correspondence-category-label\" data-source=\"{DrawingId(item.Key)}\">{tooltip}");
+                    if (index % stride == stride / 2)
+                    {
+                        var visible = AbbreviateLabel(item.Text, available, 13);
+                        if (visible != item.Text || tooltip.Length == 0) labelNotice = MultivariateLabelNotice;
+                        Label(px, plot.Bottom + 22, visible, available: available);
+                    }
+                    else labelNotice = MultivariateLabelNotice;
+                    Append("</g>");
+                    continue;
+                }
                 if (!dendrogram || treeSideways)
                 {
                     if (dendrogram) Add($"<g data-role=\"dendrogram-height-tick\" data-id=\"{Math.Abs(tick):R}\" data-source=\"{tick:R}\">");
-                    Label(px, plot.Bottom + 22, category || grouped ? chart.XAxis.Categories[(int)tick - (grouped ? 1 : 0)].Text : TickText(treeLeft ? Math.Abs(tick) : tick, xTicks, slovak),
-                        available: (int)plot.Width / Math.Max(1, xTicks.Length - (category ? 0 : 1)) - 6);
+                    var baseline = adaptiveAxisFont is { } font ? Math.Max(22, font + 8) : 22;
+                    Label(px, plot.Bottom + baseline, category || grouped ? chart.XAxis.Categories[(int)tick - (grouped ? 1 : 0)].Text : TickText(treeLeft ? Math.Abs(tick) : tick, xTicks, slovak),
+                        size: adaptiveAxisFont ?? 13, available: adaptiveAxisFont.HasValue ? 0
+                            : (int)plot.Width / Math.Max(1, xTicks.Length - (category ? 0 : 1)) - 6);
                     if (dendrogram) Append("</g>");
                 }
             }
@@ -254,7 +309,7 @@ internal static class PortableChartSvg
             else Segment(plot.X, plot.Y, plot.X, plot.Bottom, Ink, 1);
             Label(plot.X + plot.Width / 2, treeBottom ? plot.Y - 17 : plot.Bottom + 48,
                 PortableWorksheetCharts.AxisTitle(chart.XAxis), available: (int)plot.Width);
-            Label(treeLeft ? plot.Right + 95 : 21, plot.Y + plot.Height / 2,
+            Label(treeLeft ? Width - 21 : 21, plot.Y + plot.Height / 2,
                 PortableWorksheetCharts.AxisTitle(chart.YAxis), rotate: true, available: (int)plot.Height);
         }
         else
@@ -262,7 +317,8 @@ internal static class PortableChartSvg
             Segment(plot.X, plot.Y, plot.X, plot.Bottom, Ink, 1);
             Segment(plot.X, plot.Bottom, plot.Right, plot.Bottom, Ink, 1);
             Label(plot.X + plot.Width / 2, plot.Bottom + 48, PortableWorksheetCharts.AxisTitle(horizontal ? chart.YAxis : chart.XAxis), available: Right - Left);
-            Label(plot.X - (Left - 21), plot.Y + plot.Height / 2, PortableWorksheetCharts.AxisTitle(horizontal ? chart.XAxis : chart.YAxis), rotate: true, available: Bottom - Top);
+            Label(adaptiveAxisFont.HasValue ? 21 : plot.X - (Left - 21), plot.Y + plot.Height / 2,
+                PortableWorksheetCharts.AxisTitle(horizontal ? chart.XAxis : chart.YAxis), rotate: true, available: Bottom - Top);
         }
         var colors = PortableWorksheetCharts.ColorKeys(chart);
         var marksStart = svg.Length;
@@ -338,9 +394,10 @@ internal static class PortableChartSvg
                     Append(run.Closed ? " Z\"/>" : "\"/>");
                 }
             if (series.Connection != ChartConnection.HistogramBins && series.Connection != ChartConnection.CategoryColumns)
-                foreach (var point in series.Points)
+                for (int i = 0; i < series.Points.Count; i++)
                 {
                     token.ThrowIfCancellationRequested();
+                    var point = series.Points[i];
                     if (point.Y is not { } value) continue;
                     var pointX = OriginalX(point);
                     var center = Project(pointX, value);
@@ -357,15 +414,12 @@ internal static class PortableChartSvg
                     {
                         Protect(center, center, series.Marker == ChartMarker.Point ? 3 : 5);
                         if (dendrogram && series.Id == "leaves") continue;
-                        Marker(center.X, center.Y, series.Marker, color, point.Label);
-                        if (showCorrespondenceLabels && point.Label is { Length: > 0 } caption)
-                        {
-                            var rightAligned = center.X > plot.X + plot.Width / 2;
-                            var labelX = center.X + (rightAligned ? -6 : 6);
-                            var labelY = center.Y + (center.Y < plot.Y + 14 ? 14 : -6);
-                            Label(labelX, labelY, caption, rightAligned ? "end" : "start", size: 11,
-                                available: (int)(rightAligned ? labelX - plot.X : plot.Right - labelX));
-                        }
+                        var identity = multivariatePoints ? $" data-id=\"{DrawingId(PointId(series, i))}\"" +
+                            (point.ObservationKey is { } key ? $" data-source=\"{DrawingId(key)}\"" : "") : "";
+                        var tooltip = point.Label;
+                        if (multivariatePoints && tooltip is { } full && !PayForTooltip(full))
+                            tooltip = null;
+                        Marker(center.X, center.Y, series.Marker, color, tooltip, identity);
                     }
                 }
             Append("</g>");
@@ -382,7 +436,7 @@ internal static class PortableChartSvg
             var spacing = (treeSideways ? plot.Height : plot.Width) / Math.Max(1, leaves.Points.Count);
             var stride = Math.Max(1, (int)Math.Ceiling((treeSideways ? 15 : 19) / spacing));
             if (stride > 1) labelNotice = "ClusterLabelDensity";
-            var available = (int)(treeSideways ? (treeLeft ? Width - plot.Right - 21 : plot.X - 26) : spacing * stride - 7);
+            var available = (int)(treeSideways ? (treeLeft ? Width - plot.Right - 47 : plot.X - 47) : spacing * stride - 7);
             Add($"<g data-id=\"observation-labels\">");
             for (int i = 0; i < leaves.Points.Count; i++)
             {
@@ -390,14 +444,22 @@ internal static class PortableChartSvg
                 var point = leaves.Points[i];
                 if (point.Label is not { Length: > 0 } full || point.X is not { } xValue || point.Y is not { } yValue) continue;
                 var center = Project(xValue, yValue);
-                Add($"<g data-role=\"dendrogram-leaf-label\" data-id=\"{i + 1}\" role=\"img\" aria-label=\"{Escape(full)}\"><title>{Escape(full)}</title>");
+                var source = point.ObservationKey is { } key ? $" data-source=\"{DrawingId(key)}\"" : "";
+                var tooltip = PayForTooltip(full, full.Length <= 2048 ? 2 : 1) ? $"<title>{Escape(full)}</title>" : "";
+                var accessible = tooltip.Length != 0 && full.Length <= 2048 ? $" aria-label=\"{Escape(full)}\"" : "";
+                Add($"<g data-role=\"dendrogram-leaf-label\" data-id=\"{i + 1}\" role=\"img\"{source}{accessible}>{tooltip}");
                 if (i % stride == 0)
+                {
+                    var visible = AbbreviateLabel(full, available, font);
+                    if (visible != full || tooltip.Length == 0) labelNotice = "ClusterLabelDensity";
                     Label(center.X + (treeSideways ? treeLeft ? 12 : -12 : 0),
-                        center.Y + (treeSideways ? 4 : treeBottom ? -13 : 25), TreeLabel(full, available, font),
+                        center.Y + (treeSideways ? 4 : treeBottom ? -13 : 25), visible,
                         !treeSideways ? "middle" : treeLeft ? "start" : "end", font, available: available);
+                }
                 Append("</g>");
             }
             Append("</g>");
+            if (tooltipOmitted) labelNotice = "ClusterLabelDensity";
         }
 
         void DrawText(PortableChartLabelText.Block text, double px, double baseline, int font)
@@ -410,9 +472,61 @@ internal static class PortableChartSvg
             Append("</text>");
         }
 
+        bool PayForTooltip(string text, int copies = 1)
+        {
+            // Budget escaped bytes so outlier captions cannot consume the drawing.
+            if (text.Length <= tooltipBytes)
+            {
+                var bytes = copies * Encoding.UTF8.GetByteCount(Escape(text));
+                if (bytes <= tooltipBytes)
+                {
+                    tooltipBytes -= bytes;
+                    return true;
+                }
+            }
+            tooltipOmitted = true;
+            return false;
+        }
+
+        if (optionalPoints.Count > 0)
+        {
+            var attempted = Math.Min(optionalPoints.Count, 96);
+            var measured = new List<LabelDrawing>(attempted);
+            if (pointFont * scale >= 8.999)
+                for (int i = 0; i < attempted; i++)
+                {
+                    token.ThrowIfCancellationRequested();
+                    var (series, point, id) = optionalPoints[i * optionalPoints.Count / attempted];
+                    var text = point.Label!;
+                    if (text.Length > 256) continue;
+                    var block = PortableChartLabelText.Measure(text, pointFont, pointFont + 3, token);
+                    if (block.Lines.Count > 2 || block.Width == 0) continue;
+                    var request = new ChartLabelRequest(id, Project(OriginalX(point), point.Y!.Value),
+                        block.Width + 2 * PortableChartLabelText.Padding, block.Height + 2 * PortableChartLabelText.Padding,
+                        plot, ChartLabelPosition.Callout);
+                    measured.Add(new(series, request, block, "multivariate-point-label"));
+                }
+            var pointLayout = ChartLabelPlacement.PlaceOptionalPoints(measured.Select(item => item.Request).ToArray(),
+                protectedMarks!, markClip, token);
+            var byId = measured.ToDictionary(item => item.Request.Id, StringComparer.Ordinal);
+            if (pointLayout.Count != optionalPoints.Count || tooltipOmitted) labelNotice = MultivariateLabelNotice;
+            foreach (var placed in pointLayout)
+            {
+                token.ThrowIfCancellationRequested();
+                var label = byId[placed.Id];
+                var box = placed.Bounds;
+                Add($"<g data-role=\"{label.Role}\" data-id=\"{DrawingId(placed.Id)}\">");
+                DrawConnector(placed.Leader!.Value, PortableWorksheetCharts.Color(label.Series, colors), 1.15);
+                Add($"<rect x=\"{box.X:0.###}\" y=\"{box.Y:0.###}\" width=\"{box.Width:0.###}\" height=\"{box.Height:0.###}\" fill=\"#ffffff\"/>");
+                DrawText(label.Text, box.X + PortableChartLabelText.Padding,
+                    box.Y + PortableChartLabelText.Padding + pointFont, pointFont);
+                Append("</g>");
+            }
+        }
+
         var labels = callouts.Concat(legend).ToArray();
         var layout = FindLayout();
-        if (layout is null && protectedMarks is not null)
+        if (layout is null && hasCdfLabels)
         {
             // Narrower wrapping can fit between closely spaced curves and references
             // while using the original glyph size and preserving the full caption.
@@ -436,8 +550,8 @@ internal static class PortableChartSvg
         IReadOnlyList<ChartPlacedLabel>? FindLayout()
         {
             var requests = labels.Select(item => item.Request).ToArray();
-            return protectedMarks is not null
-                ? ChartLabelPlacement.PlaceProtected(requests, protectedMarks, markClip, token)
+            return hasCdfLabels
+                ? ChartLabelPlacement.PlaceProtected(requests, protectedMarks!, markClip, token)
                 : ChartLabelPlacement.Place(requests, cancellation: token);
         }
         if (layout is null)
@@ -489,13 +603,13 @@ internal static class PortableChartSvg
                 var series = label.Series;
                 var color = PortableWorksheetCharts.Color(series, colors);
                 var px = box.X - 29;
-                var py = box.Y + LegendFont - 4;
+                var py = box.Y + legendFont - 4;
                 if (series.Connection is ChartConnection.HistogramBins or ChartConnection.CategoryColumns)
                     Rectangle(px, py - 4, px + 22, py + 4, color);
                 else if (series.Connection != ChartConnection.Disconnected)
                     Segment(px, py, px + 22, py, color, series.Emphasis ? 2.5 : 1.4, series.Dashed);
                 Marker(px + 11, py, series.Marker, color);
-                if (label.Text.Lines.Count != 0) DrawText(label.Text, box.X, box.Y + LegendFont, LegendFont);
+                if (label.Text.Lines.Count != 0) DrawText(label.Text, box.X, box.Y + legendFont, legendFont);
             }
             Append("</g>");
         }
@@ -523,12 +637,12 @@ internal static class PortableChartSvg
         chart.ReferenceKey == "cdf-curve" && series.Role == ChartSeriesRole.Reference &&
         series.Id.Contains("-percentile-", StringComparison.Ordinal);
 
-    private const int LegendFont = 13, LegendLine = 17;
+    private const int LegendFont = 13;
     private sealed record LabelDrawing(ChartSeries Series, ChartLabelRequest Request,
         PortableChartLabelText.Block Text, string Role);
     private sealed class SvgCapacityException : Exception;
 
-    private static List<LabelDrawing> LegendLayout(ChartDescription chart, CancellationToken token, out int height)
+    private static List<LabelDrawing> LegendLayout(ChartDescription chart, CancellationToken token, int font, out int height)
     {
         height = 0;
         var items = new List<LabelDrawing>(chart.Legend.Count);
@@ -546,8 +660,9 @@ internal static class PortableChartSvg
         int AddItem(int index, int x, int top)
         {
             var item = chart.Legend[index];
-            var block = PortableChartLabelText.Measure(item.Text, LegendFont, LegendLine, token);
-            var itemHeight = Math.Max(LegendLine, block.Height);
+            var line = font + 4;
+            var block = PortableChartLabelText.Measure(item.Text, font, line, token);
+            var itemHeight = Math.Max(line, block.Height);
             var request = new ChartLabelRequest("legend:" + item.Key, new(x, top), Math.Max(1, block.Width), itemHeight,
                 new(x, top, PortableChartLabelText.MaximumWidth, itemHeight), ChartLabelPosition.AlignedStart);
             items.Add(new(series[item.Key], request, block, "legend-label"));
@@ -564,11 +679,17 @@ internal static class PortableChartSvg
         return Enumerable.Range(0, count + 1).Select(i => i == 0 ? 0d : direction * Math.Min(extent, i * unit)).ToArray();
     }
 
-    private static string TreeLabel(string text, int available, int font)
+    private static string AbbreviateLabel(string text, int available, int font)
     {
-        var elements = StringInfo.ParseCombiningCharacters(text);
-        var count = Math.Max(1, (int)(available / (font * .64)));
-        return elements.Length <= count ? text : text[..elements[count - 1]] + "…";
+        var elements = StringInfo.GetTextElementEnumerator(text);
+        var count = Math.Max(1, (int)(available / (font * 1.05)));
+        var last = 0;
+        for (int i = 0; i < count; i++)
+        {
+            if (!elements.MoveNext()) return text;
+            last = elements.ElementIndex;
+        }
+        return elements.MoveNext() ? text[..last] + "…" : text;
     }
 
     private static string TickText(double value, double[] ticks, bool slovak)
@@ -581,6 +702,9 @@ internal static class PortableChartSvg
 
     private static string Dash(bool dashed) => dashed ? " stroke-dasharray=\"5 4\"" : "";
 
+    private static string PointId(ChartSeries series, int index) =>
+        FormattableString.Invariant($"point:{series.Id}:{index}");
+
     private static string DrawingId(string value) => value.Length <= 2048 ? Escape(value)
         : "sha256-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 
@@ -589,6 +713,130 @@ internal static class PortableChartSvg
         var safe = string.Concat(value.EnumerateRunes().Where(r => r.Value > 0xffff || XmlConvert.IsXmlChar((char)r.Value)));
         return System.Security.SecurityElement.Escape(safe) ?? "";
     }
+
+    private sealed record ScoreAxisLayout(AxisProjection X, AxisProjection Y, ChartLabelBounds Plot,
+        double[] XTicks, double[] YTicks, int? AdaptiveFont);
+
+    private static ScoreAxisLayout? LayoutScoreAxes(AxisProjection x, AxisProjection y, ChartAxis xAxis, ChartAxis yAxis,
+        ChartLabelBounds available, double scale, bool slovak)
+    {
+        var nominal = FitScorePlot(available, x.Min, x.Max, y.Min, y.Max);
+        if (nominal is { Width: >= PcaAxisLayout.MinimumWidth, Height: >= PcaAxisLayout.MinimumHeight } ordinary &&
+            x.Ticks(xAxis.MajorUnit) is { } ordinaryX && y.Ticks(yAxis.MajorUnit) is { } ordinaryY)
+        {
+            var displayedX = x.WithDrawingRange(ordinary.X, ordinary.Right);
+            var displayedY = y.WithDrawingRange(ordinary.Bottom, ordinary.Y);
+            if (TickLabelsSeparate(displayedX, ordinaryX, true, 13, slovak) &&
+                TickLabelsSeparate(displayedY, ordinaryY, false, 13, slovak) &&
+                WidestTick(ordinaryX, 13, slovak) <= ordinary.Width / Math.Max(1, ordinaryX.Length - 1) - 6 &&
+                WidestTick(ordinaryX, 13, slovak) / 2 <= Math.Min(ordinary.X, Width - ordinary.Right) - 4 &&
+                WidestTick(ordinaryY, 13, slovak) <= Left - 39)
+                return new(displayedX, displayedY, ordinary, ordinaryX, ordinaryY, null);
+        }
+
+        // The layout is verified in unscaled design units. Adaptive labels reserve at least eight
+        // viewport pixels at the nominal display size, without stretching individual glyphs.
+        var minimumFont = Math.Ceiling(8 / scale);
+        if (minimumFont > 24) return null;
+        var font = Math.Max(13, (int)minimumFont);
+        var xAutomatic = xAxis.Minimum is null && xAxis.Maximum is null;
+        var yAutomatic = yAxis.Minimum is null && yAxis.Maximum is null;
+        var area = available;
+        for (int attempt = 0; attempt < 3; attempt++)
+        {
+            var bounds = PcaAxisLayout.Expand(area, x.Min, x.Max, y.Min, y.Max, xAutomatic, yAutomatic);
+            if (FitScorePlot(area, bounds.XMinimum, bounds.XMaximum, bounds.YMinimum, bounds.YMaximum) is not { } fitted)
+                return null;
+            var displayedX = new AxisProjection(bounds.XMinimum, bounds.XMaximum, fitted.X, fitted.Right, x.Order, false);
+            var displayedY = new AxisProjection(bounds.YMinimum, bounds.YMaximum, fitted.Bottom, fitted.Y, y.Order, false);
+            if (ScoreAxisTicks(displayedX, xAxis.MajorUnit, true, font, slovak) is not { } xTicks ||
+                ScoreAxisTicks(displayedY, yAxis.MajorUnit, false, font, slovak) is not { } yTicks)
+                return null;
+            var xHalf = WidestTick(xTicks, font, slovak) / 2 + 6;
+            var yWidth = WidestTick(yTicks, font, slovak) + 39;
+            // A thousandth is also the serialized coordinate precision. Ignore inconsequential
+            // floating-point error when the outer text padding exactly matches a reserved margin.
+            if (xHalf <= fitted.X + .001 && xHalf <= Width - fitted.Right + .001 && yWidth <= fitted.X + .001)
+                return new(displayedX, displayedY, fitted, xTicks, yTicks, font);
+
+            var left = Math.Max(area.X, Math.Max(xHalf, yWidth));
+            var right = Math.Min(area.Right, Width - xHalf);
+            if (right <= left) return null;
+            area = new ChartLabelBounds(left, area.Y, right - left, area.Height);
+        }
+        return null;
+    }
+
+    private static ChartLabelBounds? FitScorePlot(ChartLabelBounds area, double xMin, double xMax, double yMin, double yMax)
+    {
+        // Normalizing both spans avoids infinity for the ratio of drawing units to a subnormal span.
+        var xSpan = xMax - xMin;
+        var ySpan = yMax - yMin;
+        var longest = Math.Max(xSpan, ySpan);
+        var normalizedX = xSpan / longest;
+        var normalizedY = ySpan / longest;
+        if (!(normalizedX > 0 && normalizedY > 0)) return null;
+        var fitted = CorrespondenceMapLayout.EqualUnits(area, normalizedX, normalizedY);
+        return fitted.Right > fitted.X && fitted.Bottom > fitted.Y ? fitted : null;
+    }
+
+    private static double[]? ScoreAxisTicks(AxisProjection axis, double? majorUnit, bool horizontal, int font, bool slovak)
+    {
+        if (majorUnit is not null)
+            return axis.Ticks(majorUnit) is { } explicitTicks && TickLabelsSeparate(axis, explicitTicks, horizontal, font, slovak)
+                ? explicitTicks : null;
+
+        var endpoints = new[] { axis.Min, axis.Max };
+        var spacing = horizontal ? WidestTick(endpoints, font, slovak) + 6 : font + 5;
+        var available = Math.Abs(axis.End - axis.Start);
+        // Center the numerical grid on exact multiples of the step, which retains a true zero
+        // when the score extent straddles the origin. Each trial is bounded to at most nine ticks.
+        for (int attempt = 0; attempt < 4; attempt++, spacing *= 1.5)
+        {
+            var unit = PcaAxisLayout.AutomaticMajorUnit(axis.Min, axis.Max, available, spacing);
+            if (unit <= 0) break;
+            var first = Math.Ceiling(axis.Min / unit);
+            var count = Math.Floor(axis.Max / unit) - first + 1;
+            if (!(count is >= 2 and <= 9)) continue;
+            var ticks = Enumerable.Range(0, (int)count).Select(i => (first + i) * unit)
+                .Where(tick => tick >= axis.Min && tick <= axis.Max)
+                .Select(tick => tick == 0 ? 0 : tick).Distinct().ToArray();
+            if (TickLabelsSeparate(axis, ticks, horizontal, font, slovak)) return ticks;
+        }
+
+        if (axis.Min < 0 && axis.Max > 0)
+        {
+            var withZero = new[] { axis.Min, 0, axis.Max };
+            if (TickLabelsSeparate(axis, withZero, horizontal, font, slovak)) return withZero;
+        }
+        return TickLabelsSeparate(axis, endpoints, horizontal, font, slovak) ? endpoints : null;
+    }
+
+    private static bool TickLabelsSeparate(AxisProjection axis, double[] ticks, bool horizontal, int font, bool slovak)
+    {
+        if (ticks.Length < 2) return false;
+        var labels = ticks.Select(tick => (Position: axis.Map(tick), Text: TickText(tick, ticks, slovak)))
+            .OrderBy(tick => tick.Position).ToArray();
+        if (labels.Select(label => label.Text).Distinct(StringComparer.Ordinal).Count() != labels.Length) return false;
+        for (int index = 1; index < labels.Length; index++)
+        {
+            var spacing = horizontal
+                ? (TickWidth(labels[index - 1].Text, font) + TickWidth(labels[index].Text, font)) / 2 + 6
+                : font + 3;
+            if (labels[index].Position - labels[index - 1].Position < spacing) return false;
+        }
+        return true;
+    }
+
+    private static double WidestTick(double[] ticks, int font, bool slovak) =>
+        ticks.Max(tick => TickWidth(TickText(tick, ticks, slovak), font));
+
+    // Tick strings contain only decimal digits, exponent markers, signs and punctuation.
+    // These Arial estimates leave room around the typographic bounds before the inter-label gap.
+    private static double TickWidth(string text, int font) => text.Sum(character => character switch
+    {
+        '.' or ',' => .36, '-' => .47, '+' => .67, 'E' => .76, _ => .64
+    }) * font;
 
     private sealed record AxisProjection(double Min, double Max, double Start, double End, ChartAxisOrder Order, bool Log)
     {

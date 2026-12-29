@@ -52,10 +52,27 @@ public sealed class CorrespondenceOfficeTests
         Assert.AreEqual(4, points.Count);
         Assert.AreEqual(4, points.Select(point => point.ObservationKey).Distinct().Count());
         Assert.AreEqual(4, points.Select(point => point.Label).Distinct().Count());
+        var native = PortableWorksheetCharts.Compose(map, true)!.Series.Single(series => series.Role != ChartSeriesRole.Reference);
+        CollectionAssert.AreEqual(points.Select(point => point.ObservationKey).ToArray(), native.PointKeys);
+        var signs = new[] { (1, 1), (-1, -1), (1, -1), (-1, 1) };
+        // The centered indicator contrasts are orthogonal with inertias 2/3 and 1/3.
+        // Each coordinate has a common eigenvector sign across all four categories.
+        var firstSign = Math.Sign(points[0].X!.Value);
+        var secondSign = Math.Sign(points[0].Y!.Value);
+        for (int i = 0; i < signs.Length; i++)
+        {
+            Assert.AreEqual(firstSign * signs[i].Item1 * Math.Sqrt(2d / 3), points[i].X!.Value, 1e-12);
+            Assert.AreEqual(secondSign * signs[i].Item2 * Math.Sqrt(1d / 3), points[i].Y!.Value, 1e-12);
+            Assert.AreEqual(points[i].X!.Value, native.X[i]);
+            Assert.AreEqual(points[i].Y!.Value, native.Y[i]);
+            Console.WriteLine(FormattableString.Invariant($"MCA {native.PointKeys![i]} ({native.X[i]:R}, {native.Y[i]:R})"));
+        }
         var contribution = charts.Single(chart => chart.ReferenceKey == "mca-category-contribution-1");
         CollectionAssert.AreEqual(points.Select(point => point.ObservationKey).ToArray(),
             contribution.XAxis.Categories.Select(category => category.Key).ToArray());
         Assert.AreEqual(1d, contribution.Series.Single().Points.Sum(point => point.Y!.Value), 1e-12);
+        foreach (var point in contribution.Series.Single().Points)
+            Assert.AreEqual(.25d, point.Y!.Value, 1e-12);
     }
 
     [TestMethod]

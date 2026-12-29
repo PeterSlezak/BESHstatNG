@@ -92,7 +92,7 @@ Public NotInheritable Class ClusteringApplicationService
     Public Shared Function Validate(input As SpreadsheetRangeSetData, options As ClusteringAnalysisOptions,
                                     Optional cancellation As CancellationToken = Nothing) As SpreadsheetValidationReport
         Try
-            Prepare(input, options.Copy(), cancellation)
+            Prepare(input, options.Copy(), cancellation, materialize:=False)
             Return New SpreadsheetValidationReport(Array.Empty(Of SpreadsheetValidationIssue)())
         Catch ex As SpreadsheetInputValidationException
             Return ex.Report
@@ -108,7 +108,7 @@ Public NotInheritable Class ClusteringApplicationService
                                hierarchical As Boolean, cancellation As CancellationToken) As ClusteringAnalysisResult
         Dim selected = If(options?.Copy(), New ClusteringAnalysisOptions With {.Hierarchical = hierarchical})
         If selected.Hierarchical <> hierarchical Then Reject("clustering.options", "The options do not match this clustering method.", "options")
-        Dim prepared = Prepare(input, selected, cancellation)
+        Dim prepared = Prepare(input, selected, cancellation, materialize:=True)
         Dim projection As MultivariateClusteringProjection
         Dim km As KMeansClusterResult = Nothing
         Dim hc As HierarchicalClusterResult = Nothing
@@ -173,7 +173,7 @@ Public NotInheritable Class ClusteringApplicationService
     End Sub
 
     Private Shared Function Prepare(input As SpreadsheetRangeSetData, options As ClusteringAnalysisOptions,
-                                    cancellation As CancellationToken) As PreparedClusteringInput
+                                    cancellation As CancellationToken, materialize As Boolean) As PreparedClusteringInput
         cancellation.ThrowIfCancellationRequested()
         If options Is Nothing Then Throw New ArgumentNullException(NameOf(options))
         ValidateOptions(options)
@@ -200,13 +200,11 @@ Public NotInheritable Class ClusteringApplicationService
         End If
         ' Bound the retained report before making dense copies. The native sections,
         ' original input, source-linked assignments, and chart transport are all retained.
-        Dim retainedEstimate = CLng(rows) * (2L * columns + If(options.Hierarchical, 38, 28)) +
-            If(options.Hierarchical, 0L, 3L * options.Clusters * (columns + 2))
-        If retainedEstimate > MaximumRetainedPositions OrElse
-            input.Ranges.Sum(Function(range) If(range Is Nothing, 0L, CLng(range.RowCount) * range.ColumnCount)) > MaximumRetainedPositions Then
+        If EstimateRetainedPositions(options, rows, columns) > MaximumRetainedPositions OrElse
+            Not FitsSourcePositions(input.Ranges) Then
             Reject("clustering.report-capacity", "The source or complete clustering report exceeds capacity. Select a smaller rectangle.", "range")
         End If
-        Dim frame = Parse(source)
+        Dim frame = Parse(source, cancellation)
         Dim labelFrame As SpreadsheetRectangularDataFrameInput = Nothing
         Dim centersFrame As SpreadsheetRectangularDataFrameInput = Nothing
         If options.HasLabels Then
@@ -220,21 +218,23 @@ Public NotInheritable Class ClusteringApplicationService
             If labels.StartColumn > 0 AndAlso variables.Any(Function(position) source.StartColumn + position = labels.StartColumn) Then
                 Reject("clustering.label-feature", "Exclude the label column from the selected feature positions.", "variables")
             End If
-            labelFrame = Parse(labels)
+            labelFrame = Parse(labels, cancellation)
         End If
         If options.UsesCenters Then
             Dim centers = input.Ranges(expected - 1)
             If centers Is Nothing OrElse centers.RowCount <> options.Clusters OrElse centers.ColumnCount <> columns OrElse centers.WorkbookId <> source.WorkbookId Then
                 Reject("clustering.centers-shape", "Select a complete k by p starting-center rectangle in feature order, without headings.", "centers")
             End If
-            centersFrame = Parse(centers)
+            centersFrame = Parse(centers, cancellation)
         End If
 
         Dim issues As New List(Of SpreadsheetValidationIssue)
         Dim names(columns - 1) As String, columnKeys(columns - 1) As String
-        Dim sourceRows(rows - 1) As Integer, missingColumns(rows - 1) As String
-        Dim labelsText = If(labelFrame Is Nothing, Nothing, New String(rows - 1) {})
-        Dim data(rows - 1, columns - 1) As Double, original(rows - 1, columns - 1) As Object
+        Dim sourceRows As Integer() = If(materialize, New Integer(rows - 1) {}, Nothing)
+        Dim missingColumns As String() = If(materialize, New String(rows - 1) {}, Nothing)
+        Dim labelsText = If(materialize AndAlso labelFrame IsNot Nothing, New String(rows - 1) {}, Nothing)
+        Dim data As Double(,) = Nothing
+        If materialize Then ReDim data(rows - 1, columns - 1)
         Dim active = 0
         For j = 0 To columns - 1
             Dim position = variables(j)
@@ -248,39 +248,52 @@ Public NotInheritable Class ClusteringApplicationService
         Next
         For row = 0 To rows - 1
             cancellation.ThrowIfCancellationRequested()
-            Dim physical = frame.Cell(row + firstRow, variables(0))
-            sourceRows(row) = If(physical.WorksheetRow > 0, physical.WorksheetRow, physical.SelectedRow)
+            If materialize Then
+                Dim physical = frame.Cell(row + firstRow, variables(0))
+                sourceRows(row) = If(physical.WorksheetRow > 0, physical.WorksheetRow, physical.SelectedRow)
+            End If
             If labelFrame IsNot Nothing Then
                 Dim label = labelFrame.Cell(row, 0)
                 If label.Kind = SpreadsheetCellKind.CellError Then
                     AddIssue(issues, "clustering.label-error", "An observation label contains a worksheet error.", "labels", label)
                 End If
-                labelsText(row) = CellText(label)
-                If String.IsNullOrWhiteSpace(labelsText(row)) Then labelsText(row) = "Row " & Number(sourceRows(row))
+                If materialize Then
+                    labelsText(row) = CellText(label)
+                    If String.IsNullOrWhiteSpace(labelsText(row)) Then labelsText(row) = "Row " & Number(sourceRows(row))
+                End If
             End If
+            Dim missing As Boolean = False
+            Dim blankKeys As List(Of String) = Nothing
             For j = 0 To columns - 1
+                If (j And 255) = 255 Then cancellation.ThrowIfCancellationRequested()
                 Dim cell = frame.Cell(row + firstRow, variables(j))
                 If cell.Kind = SpreadsheetCellKind.Blank Then
-                    data(row, j) = Double.NaN
-                    missingColumns(row) = If(missingColumns(row) Is Nothing, columnKeys(j), missingColumns(row) & ", " & columnKeys(j))
+                    missing = True
+                    If materialize Then
+                        data(row, j) = Double.NaN
+                        If blankKeys Is Nothing Then blankKeys = New List(Of String)
+                        blankKeys.Add(columnKeys(j))
+                    End If
                     If options.Missing = ClusterMissingValuePolicy.ErrorOnMissing Then
                         AddIssue(issues, "clustering.missing", "A feature is blank. Fill it or choose listwise deletion.", "data", cell)
                     End If
                 Else
-                    data(row, j) = Numeric(cell, "data", issues)
-                    original(row, j) = data(row, j)
+                    Dim value = Numeric(cell, "data", issues)
+                    If materialize Then data(row, j) = value
                 End If
             Next
-            If missingColumns(row) Is Nothing Then active += 1
+            If Not missing Then active += 1
+            If blankKeys IsNot Nothing Then missingColumns(row) = String.Join(", ", blankKeys)
         Next
 
         Dim starting As Double(,) = Nothing
         If centersFrame IsNot Nothing Then
-            ReDim starting(options.Clusters - 1, columns - 1)
+            If materialize Then ReDim starting(options.Clusters - 1, columns - 1)
             For row = 0 To options.Clusters - 1
                 cancellation.ThrowIfCancellationRequested()
                 For j = 0 To columns - 1
-                    starting(row, j) = Numeric(centersFrame.Cell(row, j), "centers", issues)
+                    Dim value = Numeric(centersFrame.Cell(row, j), "centers", issues)
+                    If materialize Then starting(row, j) = value
                 Next
             Next
         End If
@@ -290,6 +303,17 @@ Public NotInheritable Class ClusteringApplicationService
             Reject("clustering.sample", "The active sample is too small for the method or requested cluster count.", "clusters")
         End If
         CheckCapacity(options, active, columns)
+        If Not materialize Then Return Nothing
+
+        ' Box the original report values only after the fit has passed admission.
+        Dim original(rows - 1, columns - 1) As Object
+        For row = 0 To rows - 1
+            cancellation.ThrowIfCancellationRequested()
+            For j = 0 To columns - 1
+                Dim value = data(row, j)
+                If Not Double.IsNaN(value) Then original(row, j) = value
+            Next
+        Next
         Dim kind = If(options.Hierarchical, MultivariateAnalysisKind.Hierarchical, MultivariateAnalysisKind.KMeans)
         Return New PreparedClusteringInput With {
             .Frame = frame, .LabelFrame = labelFrame, .CentersFrame = centersFrame, .FirstRow = firstRow, .Variables = variables,
@@ -297,24 +321,50 @@ Public NotInheritable Class ClusteringApplicationService
             .Data = data, .Centers = starting, .Original = original, .MissingColumns = missingColumns}
     End Function
 
+    Friend Shared Function EstimateRetainedPositions(options As ClusteringAnalysisOptions, rows As Integer, columns As Integer) As Double
+        Return CDbl(rows) * (2.0R * columns + If(options.Hierarchical, 38, 28)) +
+            If(options.Hierarchical, 0.0R, 3.0R * options.Clusters * (CDbl(columns) + 2.0R))
+    End Function
+
+    Private Shared Function FitsSourcePositions(ranges As IReadOnlyList(Of SpreadsheetRangeData)) As Boolean
+        Dim remaining = MaximumRetainedPositions
+        For Each range In ranges
+            If range Is Nothing OrElse range.RowCount < 1 OrElse range.ColumnCount < 1 Then Continue For
+            Dim positions = CLng(range.RowCount) * range.ColumnCount
+            If positions > remaining Then Return False
+            remaining -= positions
+        Next
+        Return True
+    End Function
+
+    Friend Shared Function EstimatePairStorage(rows As Integer) As Double
+        Dim side = 2.0R * rows + 1.0R
+        Return side * side * 8.0R
+    End Function
+
+    Friend Shared Function EstimateHierarchyWork(rows As Integer, columns As Integer, centroid As Boolean) As Double
+        Dim n = CDbl(rows)
+        Dim steps = n * (n - 1.0R) * (n + 1.0R) / 6.0R
+        Return If(centroid, steps * columns, steps + n * (n - 1.0R) / 2.0R * columns)
+    End Function
+
+    Friend Shared Function EstimateKMeansWork(options As ClusteringAnalysisOptions, rows As Integer, columns As Integer) As Double
+        ' Keep the existing conservative seeding allowance for k-means++.
+        Dim seeding = If(options.Initialization = KMeansInitializationMethod.KMeansPlusPlus,
+                         CDbl(options.Clusters) * (options.Clusters - 1) / 2, 0)
+        Dim iterationWork = CDbl(options.Clusters) * options.MaximumIterations
+        Return CDbl(rows) * columns * (iterationWork + seeding) * If(options.UsesCenters, 1, options.Starts)
+    End Function
+
     Private Shared Sub CheckCapacity(options As ClusteringAnalysisOptions, n As Integer, p As Integer)
         If options.Hierarchical Then
             Dim centroid = CentroidFamily(options.Linkage)
-            Dim steps = CDbl(n) * (n - 1) * (n + 1) / 6
-            Dim pairWork = CDbl(n) * (n - 1) / 2 * p
-            Dim storage = (2.0 * n + 1) ^ 2 * 8
-            If (Not centroid AndAlso storage > MaximumDistanceBytes) OrElse
-                (If(centroid, steps * p, steps + pairWork) > MaximumHierarchyWork) Then
+            If (Not centroid AndAlso EstimatePairStorage(n) > MaximumDistanceBytes) OrElse
+                EstimateHierarchyWork(n, p, centroid) > MaximumHierarchyWork Then
                 Reject("clustering.hierarchical-capacity", "The active sample exceeds hierarchical pair storage or merge-work capacity. Select fewer observations or variables.", "data")
             End If
         Else
-            ' K-means++ rescans the chosen centers at every seeding round.
-            ' Include that initial triangular work even for a one-iteration fit.
-            Dim seeding = If(options.Initialization = KMeansInitializationMethod.KMeansPlusPlus,
-                             CDbl(options.Clusters) * (options.Clusters - 1) / 2, 0)
-            Dim iterationWork = CDbl(options.Clusters) * options.MaximumIterations
-            Dim work = CDbl(n) * p * (iterationWork + seeding) * If(options.UsesCenters, 1, options.Starts)
-            If work > MaximumKMeansWork Then
+            If EstimateKMeansWork(options, n, p) > MaximumKMeansWork Then
                 Reject("clustering.kmeans-capacity", "The requested fit exceeds the iteration-work capacity. Reduce starts, iterations, clusters or input size.", "options")
             End If
         End If
@@ -366,12 +416,12 @@ Public NotInheritable Class ClusteringApplicationService
         End If
     End Sub
 
-    Private Shared Function Parse(source As SpreadsheetRangeData) As SpreadsheetRectangularDataFrameInput
+    Private Shared Function Parse(source As SpreadsheetRangeData, cancellation As CancellationToken) As SpreadsheetRectangularDataFrameInput
         If Not CorrespondenceApplicationService.TryCaptureCoordinates(source) Then
             Reject("clustering.coordinates", "The captured cells do not match their worksheet range.", "range")
         End If
         Dim parsed = RectangularCategoricalParsers.ParseDataFrame(source, New SpreadsheetDataFrameParseOptions With {
-            .Header = SpreadsheetHeaderMode.None, .RejectDuplicateNames = False})
+            .Header = SpreadsheetHeaderMode.None, .RejectDuplicateNames = False}, cancellation)
         If Not parsed.Success Then Throw New SpreadsheetInputValidationException(parsed.Validation)
         Return parsed.Data
     End Function

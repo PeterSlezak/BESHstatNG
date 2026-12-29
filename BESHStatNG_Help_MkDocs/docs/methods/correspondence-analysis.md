@@ -72,6 +72,8 @@ For the equivalent labelled selection, put the five job-group names in **A2:A6**
 
 Use the numerical-only selection to check the automatically generated row and column labels. With the labelled range, the coordinates are the same and the supplied labels appear. Both examples support five charts before destination and size limits apply.
 
+To check the map scale, measure a horizontal tick interval and a vertical tick interval inside the plot. Divide each length by its axis's displayed tick step. The two quotients should agree in the Office preview, even if the numeric tick steps differ. With an editable Excel chart, make this check using the current host layout after resizing. For an exact coordinate control, enter three count rows `6, 3, 3`, `3, 9, 0` and `3, 0, 9`. Both margins are `12, 12, 12`. The two inertias are 9/16 and 1/16. Corresponding row and column points coincide, with Axis 1 contributions of 0%, 50%, 50% in both populations.
+
 For an independence check, paste the following counts without headings. All margins are positive. The total is 36 and both Pearson χ² and total inertia are exactly zero. Expect the count and coordinate tables, unavailable inertia percentages and no charts.
 
 ```text
@@ -439,7 +441,7 @@ sweep(fit$colcoord, 2, fit$sv, `*`)
 
 ## Chart meaning and access
 
-Row and column points retain their stored coordinates and identities and now use distinct triangle/circle roles, including duplicate display labels. Contribution charts identify whether the rows or columns are being displayed. These descriptive axes are not significance thresholds. Chart sheets retain supported names/titles; the interop Chart sheet type has no alternative-text property. See [chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits).
+Row and column points retain their stored coordinates and identities and use distinct markers, including when display labels repeat. Contribution charts identify the displayed population. Chart sheets retain supported names and titles. Consult the report for the chart description and analytical values. [Chart descriptions and host limits](../implementation-notes.md#chart-descriptions-and-host-limits)
 
 Axis captions show the **individual percent inertia** of each plotted axis. Both hosts use the numerical rank of the standardized residual matrix to decide which directions can be interpreted. The following charts are eligible when their data and destination are available.
 
@@ -451,4 +453,6 @@ Axis captions show the **individual percent inertia** of each plotted axis. Both
 
 At exact independence, the counts, margins, masses, squared distances and total inertia remain available. Axis percentages, cumulative percentages and normalized point inertia shares require positive total inertia. A centered point has undefined quality, cos² and angle. Its contribution to a resolved axis is a defined numeric zero. A contribution to an unresolved axis is undefined. Windows writes undefined fields as literal `N/A` and Office displays `Unavailable`.
 
-Category names appear on the contribution chart's horizontal axis. Read the report for the full text and exact values. Map point names and the legend identify the plotted populations. In the preview a unit on either axis has the same physical length. The native charts are editable. At creation the add-in measures and fits the inner plotting rectangle when the host permits custom plot-area sizing. The host can constrain this sizing. Check both axis scales in that case, and after resizing or changing labels or the legend in Excel. The Office map uses separate linked X and Y ranges. Changing a linked coordinate moves that point. Rerun after changing source counts.
+Category names appear on the contribution chart's horizontal axis. Read the report for the full text and exact values. Map point names and the legend identify the plotted populations. In the preview a unit on either axis has the same physical length. The native charts are editable. At creation the add-in measures and fits the inner plotting rectangle when the host permits custom plot-area sizing. The host can constrain this sizing. Check both axis scales in that case, and after resizing or changing labels or the legend in Excel. The Office map uses separate linked X and Y ranges and uses point-label formulas when supported. Changing a linked coordinate moves that point. Restore any edited helper before comparing with the fit. Rerun after changing source counts.
+
+The Office map preview positions labels with leaders where there is room. At high density or in a small view, the preview can display fewer captions and still includes all eligible points. Long captions in Office chart helper cells can be shortened with an ellipsis and a source key where available. Use the row and column coordinate tables to read complete identities. Two points can share a coordinate and have separate rows in the report. In the editable chart, Excel handles the label positions and can place them differently from the preview.

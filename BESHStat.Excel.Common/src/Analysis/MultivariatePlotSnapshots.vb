@@ -215,7 +215,7 @@ Public NotInheritable Class ComponentPlotSnapshot
                         values = model.PercentExpl : names = model.XaxisComponents.Select(Function(value) value.ToString(Globalization.CultureInfo.CurrentCulture)).ToArray()
                     Case MultivariatePlotKind.Scores2D
                         Dim x = MultivariatePlotGeometry.Column(scores, 0), y = MultivariatePlotGeometry.Column(scores, 1)
-                        series.AddRange(MultivariateChartPresentation.ScoreSeries(x, y, labels, groups, modelRowIds:=model.RowIds))
+                        series.AddRange(MultivariateChartPresentation.PartitionedPcaScoreSeries(x, y, labels, groups, modelRowIds:=model.RowIds))
                         axes = MultivariatePlotGeometry.Axes(x, y)
                     Case MultivariatePlotKind.Loadings2D
                         Dim x = MultivariatePlotGeometry.Column(loadings, 0), y = MultivariatePlotGeometry.Column(loadings, 1)
@@ -223,7 +223,7 @@ Public NotInheritable Class ComponentPlotSnapshot
                         axes = MultivariatePlotGeometry.SymmetricAxes(x, y)
                     Case MultivariatePlotKind.Biplot
                         biplot = MultivariatePlotGeometry.Biplot(scores, loadings, eigen, model.ObservationCount, model.VariableCount, request.Scaling)
-                        series.AddRange(MultivariateChartPresentation.ScoreSeries(biplot.ScoreX, biplot.ScoreY, labels, groups, modelRowIds:=model.RowIds))
+                        series.AddRange(MultivariateChartPresentation.PartitionedPcaScoreSeries(biplot.ScoreX, biplot.ScoreY, labels, groups, modelRowIds:=model.RowIds))
                         axes = MultivariatePlotGeometry.CombinedAxes(biplot.ScoreX, biplot.ScoreY, biplot.LoadingX, biplot.LoadingY)
                     Case MultivariatePlotKind.Scores3D, MultivariatePlotKind.Loadings3D
                         'All three original columns remain in Scores/Loadings with their binding and labels.

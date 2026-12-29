@@ -215,23 +215,35 @@ Namespace Multivariate
             pData = Nothing
             pDesignMatrix = Nothing
             pBurtTable = Nothing
+            pRowNames = Nothing
+            pColNames = Nothing
+            pVarNamesToPresent = Nothing
             cancellation.ThrowIfCancellationRequested()
             pbMultiple = True
             pDataMultiple = x
             pVarNames = strVarnames
 
-            CreateCrossTab(cancellation)
-            Dim categories = pLevels.Sum(Function(levels) levels.Length)
-            If CLng(categories) * categories > maximumBurtPositions OrElse
-                CLng(x.GetLength(0)) * categories > maximumIndicatorPositions Then
-                Throw New ArgumentException("The complete indicator or Burt table exceeds the dense correspondence capacity.")
-            End If
-            CreateDesignMatrix(cancellation)
-            CreateBurtTable(cancellation)
-
-            pData = pDesignMatrix
-            pR = pDesignMatrix.GetUpperBound(0) + 1
-            pC = pDesignMatrix.GetUpperBound(1) + 1
+            Try
+                CreateCrossTab(cancellation, maximumIndicatorPositions, maximumBurtPositions)
+                CreateDesignMatrix(cancellation)
+                CreateBurtTable(cancellation)
+                cancellation.ThrowIfCancellationRequested()
+                pData = pDesignMatrix
+                pR = pDesignMatrix.GetUpperBound(0) + 1
+                pC = pDesignMatrix.GetUpperBound(1) + 1
+            Catch
+                pDesignMatrix = Nothing
+                pBurtTable = Nothing
+                pRowNames = Nothing
+                pColNames = Nothing
+                pVarNamesToPresent = Nothing
+                Throw
+            Finally
+                pDataMultiple = Nothing
+                pIndCatIdx = Nothing
+                pCrossTab.Clear()
+                pLevels.Clear()
+            End Try
         End Sub
 
         'Get Values
@@ -1183,41 +1195,36 @@ Namespace Multivariate
         ''' in the design matrix and Burt table.
         ''' </para>
         ''' </remarks>
-        Private Sub CreateCrossTab(cancellation As CancellationToken)
-            pCrossTab.Clear()
-            pLevels.Clear()
-
+        Private Sub CreateCrossTab(cancellation As CancellationToken, maximumIndicatorPositions As Integer,
+                                   maximumBurtPositions As Integer)
             Dim p As Integer = pVarNames.GetUpperBound(0) + 1 ' number of variables
             ReDim pCatTots(p - 1)
-
-            'pre-allocate row names (will shrink later)
-            ReDim pRowNames((pDataMultiple.GetUpperBound(0) + 1) * (pDataMultiple.GetUpperBound(1) + 1) - 1)
-
+            Dim rows = pDataMultiple.GetLength(0)
             pR = 0
-            Dim nameIdx As Integer = 0
 
             For varIdx As Integer = 0 To p - 1
                 cancellation.ThrowIfCancellationRequested()
-                Dim col() As String = ArrayUtilities.GetColumn(pDataMultiple, varIdx)
-
-                'normalize (optional, but reduces "same category with trailing spaces" issues)
-                For i As Integer = 0 To col.Length - 1
-                    col(i) = NormalizeCategory(col(i))
+                Dim frequencies As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
+                For i As Integer = 0 To rows - 1
+                    If (i And 255) = 0 Then cancellation.ThrowIfCancellationRequested()
+                    Dim category = NormalizeCategory(pDataMultiple(i, varIdx))
+                    Dim frequency As Integer
+                    If frequencies.TryGetValue(category, frequency) Then
+                        frequencies(category) = frequency + 1
+                    Else
+                        Dim needed = CLng(pR) + frequencies.Count + 1
+                        If needed * needed > maximumBurtPositions OrElse rows * needed > maximumIndicatorPositions Then
+                            Throw New ArgumentException("The complete indicator or Burt table exceeds the dense correspondence capacity.")
+                        End If
+                        frequencies.Add(category, 1)
+                    End If
                 Next
-
-                Dim frequencies As Dictionary(Of String, Integer) = col.GroupBy(Function(s) If(s, "")).
-                                                                    ToDictionary(Function(g) g.Key, Function(g) g.Count())
 
                 'stable order (important for consistent Burt/DesignMatrix/labels)
                 Dim levels() As String = frequencies.Keys.OrderBy(Function(s) s).ToArray()
 
                 pCrossTab.Add(frequencies)
                 pLevels.Add(levels)
-
-                For Each key In levels
-                    pRowNames(nameIdx) = key
-                    nameIdx += 1
-                Next
 
                 If varIdx = 0 Then
                     pCatTots(varIdx) = levels.Length
@@ -1231,7 +1238,7 @@ Namespace Multivariate
             pC = pR
             pDim = pR - 1
 
-            ReDim Preserve pRowNames(pR - 1)
+            pRowNames = pLevels.SelectMany(Function(levels) levels).ToArray()
             pColNames = pRowNames
         End Sub
 

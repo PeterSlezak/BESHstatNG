@@ -234,6 +234,91 @@ async function portableScatter(options = {}) {
     return x;
 }
 
+for (const [mode, reverse, explicit, trace] of [
+    ["wide", false, false, "applied"],
+    ["tall", true, false, "applied"],
+    ["explicit", false, true, "applied"],
+    ["clamped", true, true, "clamped"],
+    ["inward", false, false, "axis-clamped"],
+    ["unavailable", false, false, "unavailable"]
+]) test(`PCA native score axes preserve bindings with ${mode} layout`, async t => {
+    const x = await portableScatter();
+    const [plot] = x.plots;
+    plot.artifactId = x.intent.regions[1].artifactId = "pca-scores";
+    plot.width = reverse ? 360 : 820;
+    plot.height = reverse ? 640 : 437;
+    const wider = [-100, -100, 100, 100], shorter = [-1, 1, -1, 1];
+    const xSpan = reverse ? 2 : 200, ySpan = reverse ? 200 : 2;
+    const values = { x: reverse ? shorter : wider, y: reverse ? wider : shorter };
+    plot.provenanceTitle = "Source row";
+    plot.scatter = {
+        ...plot.scatter, xTitle: "PC X", yTitle: "PC Y", xMinimum: -xSpan / 2, xMaximum: xSpan / 2,
+        yMinimum: -ySpan / 2, yMaximum: ySpan / 2, showLegend: false, helperPositions: 18,
+        automaticXRange: !(reverse && explicit), automaticYRange: !(!reverse && explicit),
+        ...(explicit && (reverse ? { xMajor: 1 } : { yMajor: 1 })),
+        series: [{ ...pointSeries, ...values, provenance: ["2", "3", "4", "5"] }]
+    };
+    x.state.chartPlotArea = mode !== "unavailable";
+    x.state.plotAreaClamp = mode === "clamped";
+    let inwardClamped = false;
+    if (mode === "inward") x.state.hookAfter = () => {
+        const axis = x.charts[0]?.axes.valueAxis;
+        if (!inwardClamped && axis?.maximum > 1) {
+            inwardClamped = true;
+            axis.minimum = -.5;
+            axis.maximum = .5;
+        }
+    };
+    const checked = await x.inspect();
+    assert.equal(checked.code, "workbook.ok");
+    assert.equal(x.state.mutations, 0);
+    enableWriterTrace();
+    try {
+        const result = await x.writer.execute(x.plan, x.intent, null);
+        assert.deepEqual(result.confirmedWrittenIds, ["table", "pca-scores", "box"]);
+        assert.equal(getWriterTrace().find(step => step.stage === "chart-pca-plot-layout")?.detail, trace);
+    } finally { enableWriterTrace(false); }
+
+    const [chart] = x.charts;
+    const axisX = chart.axes.categoryAxis, axisY = chart.axes.valueAxis;
+    const { xRange, yRange } = chart.series.items[0];
+    assert.match(xRange.address, /^'Mária''s ž'!/);
+    assert.match(yRange.address, /^'Mária''s ž'!/);
+    assert.notEqual(xRange.address, yRange.address);
+    const helper = checked.chartDataBounds[0];
+    assert.equal((helper.endRow - helper.startRow + 1) * (helper.endColumn - helper.startColumn + 1), 18);
+    for (const [index, rawX] of values.x.entries()) {
+        assert.equal(x.cells.get(`${chart.sheetId}:${helper.startRow + index + 1}:${helper.startColumn}`).value, rawX);
+        assert.equal(x.cells.get(`${chart.sheetId}:${helper.startRow + index + 1}:${helper.startColumn + 1}`).value, values.y[index]);
+    }
+
+    const short = reverse ? axisX : axisY, long = reverse ? axisY : axisX;
+    assert.equal(long.minimum, -100);
+    assert.equal(long.maximum, 100);
+    if (explicit || mode === "unavailable" || mode === "inward") {
+        assert.equal(short.minimum, -1);
+        assert.equal(short.maximum, 1);
+        if (explicit) assert.equal(short.majorUnit, 1);
+        if (mode === "inward") assert.ok(inwardClamped);
+    } else {
+        const first = x.state.plotAreaReads[0];
+        const expected = 200 * (reverse ? first.insideWidth / first.insideHeight : first.insideHeight / first.insideWidth);
+        assert.equal(short.minimum, -expected / 2);
+        assert.equal(short.maximum, expected / 2);
+        assert.ok(short.majorUnit > 0);
+    }
+    if (trace === "applied") {
+        const inside = x.state.plotAreaReads.at(-1);
+        const xScale = inside.insideWidth / (axisX.maximum - axisX.minimum);
+        const yScale = inside.insideHeight / (axisY.maximum - axisY.minimum);
+        assert.ok(Math.abs(xScale - yScale) < 1e-12);
+    }
+    t.diagnostic(JSON.stringify({ trace, x: [axisX.minimum, axisX.maximum, axisX.majorUnit ?? null],
+        y: [axisY.minimum, axisY.maximum, axisY.majorUnit ?? null],
+        inner: x.state.plotAreaReads.at(-1) ?? null }));
+    await x.writer.dispose();
+});
+
 for (const destination of [0, 1]) test("portable chart binds actual XY ranges before readback, destination " + destination, async () => {
     const x = await portableScatter({ destination });
     const observed = await x.inspect();

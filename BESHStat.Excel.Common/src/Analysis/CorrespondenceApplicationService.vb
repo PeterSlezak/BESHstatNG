@@ -75,7 +75,7 @@ Public NotInheritable Class CorrespondenceApplicationService
 
     Public Shared Function Validate(input As SpreadsheetRangeData, options As CorrespondenceAnalysisOptions,
                                     Optional cancellation As CancellationToken = Nothing) As SpreadsheetValidationReport
-        Return Prepare(input, Capture(options), cancellation).Validation
+        Return Prepare(input, Capture(options), cancellation, materialize:=False).Validation
     End Function
 
     Public Shared Function Run(input As SpreadsheetRangeData, options As CorrespondenceAnalysisOptions,
@@ -97,7 +97,7 @@ Public NotInheritable Class CorrespondenceApplicationService
 
     Private Shared Function RunCore(input As SpreadsheetRangeData, selected As CorrespondenceAnalysisOptions,
                                     cancellation As CancellationToken) As CorrespondenceAnalysisResult
-        Dim prepared = Prepare(input, selected, cancellation)
+        Dim prepared = Prepare(input, selected, cancellation, materialize:=True)
         If prepared.Validation.HasErrors Then Throw New SpreadsheetInputValidationException(prepared.Validation)
 
         Dim fit As New CA
@@ -137,7 +137,7 @@ Public NotInheritable Class CorrespondenceApplicationService
     End Function
 
     Private Shared Function Prepare(input As SpreadsheetRangeData, options As CorrespondenceAnalysisOptions,
-                                    cancellation As CancellationToken) As PreparedCorrespondenceInput
+                                    cancellation As CancellationToken, materialize As Boolean) As PreparedCorrespondenceInput
         cancellation.ThrowIfCancellationRequested()
         If options.Header <> SpreadsheetHeaderMode.None AndAlso options.Header <> SpreadsheetHeaderMode.Required Then
             Return Reject(Issue("correspondence.header", "Choose whether the selection has column headings.", "header"))
@@ -145,34 +145,34 @@ Public NotInheritable Class CorrespondenceApplicationService
         If input Is Nothing OrElse input.RowCount <= 0 OrElse input.ColumnCount <= 0 Then
             Return Reject(Issue("correspondence.source", "Select one rectangular worksheet range.", "range"))
         End If
-        If CLng(input.RowCount) * input.ColumnCount > MaximumInputPositions Then
+        If Not FitsInputPositions(input.RowCount, input.ColumnCount) Then
             Return Reject(Issue("correspondence.capacity", "The captured source exceeds the 500,000 position correspondence input capacity.", "range"))
         End If
         If options.Multiple AndAlso options.RowLabels Then
             Return Reject(Issue("mca.shape", "Each selected MCA column must contain a categorical variable.", "columns"))
+        End If
+        Dim firstColumn = If(options.RowLabels, 1, 0)
+        Dim columnCount = input.ColumnCount - firstColumn
+        If columnCount > MaximumFitColumns Then
+            Return Reject(Issue("correspondence.capacity", "The fitted correspondence matrix supports at most 256 columns.", "columns"))
         End If
         If Not TryCaptureCoordinates(input) Then
             Return Reject(Issue("correspondence.source", "The captured source does not match the worksheet range coordinates.", "range"))
         End If
 
         Dim parsed = RectangularCategoricalParsers.ParseDataFrame(input, New SpreadsheetDataFrameParseOptions With {
-            .Header = SpreadsheetHeaderMode.None, .RejectDuplicateNames = False})
+            .Header = SpreadsheetHeaderMode.None, .RejectDuplicateNames = False}, cancellation)
         If Not parsed.Success Then Return New PreparedCorrespondenceInput(Nothing, False, Nothing, Nothing, parsed.Validation)
         Dim frame = parsed.Data
         Dim hasHeader = options.Header = SpreadsheetHeaderMode.Required
         Dim firstRow = If(hasHeader, 1, 0)
-        Dim firstColumn = If(options.RowLabels, 1, 0)
         Dim rowCount = frame.RowCount - firstRow
-        Dim columnCount = frame.ColumnCount - firstColumn
         If options.Multiple Then
             If rowCount < 1 OrElse columnCount < 1 Then
                 Return Reject(Issue("mca.shape", "MCA requires at least one observation and one selected variable.", "data"))
             End If
         ElseIf rowCount < 2 OrElse columnCount < 2 Then
             Return Reject(Issue("ca.shape", "Correspondence analysis requires at least two count rows and two count columns.", "counts"))
-        End If
-        If columnCount > MaximumFitColumns Then
-            Return Reject(Issue("correspondence.capacity", "The fitted correspondence matrix supports at most 256 columns.", "columns"))
         End If
 
         Dim issues As New List(Of SpreadsheetValidationIssue)
@@ -191,27 +191,37 @@ Public NotInheritable Class CorrespondenceApplicationService
             columns(index) = New SpreadsheetFrameColumn(name, source.SelectedColumn, source.WorksheetColumn)
         Next
         If issues.Count > 0 Then Return New PreparedCorrespondenceInput(frame, hasHeader, columns, Nothing, New SpreadsheetValidationReport(issues))
-        Return If(options.Multiple, PrepareCategories(frame, firstRow, columns, issues, cancellation),
-            PrepareCounts(frame, firstRow, firstColumn, columns, issues, cancellation))
+        Return If(options.Multiple, PrepareCategories(frame, firstRow, columns, issues, cancellation, materialize),
+            PrepareCounts(frame, firstRow, firstColumn, columns, issues, cancellation, materialize))
+    End Function
+
+    Friend Shared Function FitsInputPositions(rows As Integer, columns As Integer) As Boolean
+        Return CLng(rows) * columns <= MaximumInputPositions
+    End Function
+
+    Friend Shared Function FitsCategoryPositions(rows As Integer, levels As Integer) As Boolean
+        Return CLng(levels) * levels <= MaximumBurtPositions AndAlso CLng(rows) * levels <= MaximumDensePositions
     End Function
 
     Private Shared Function PrepareCounts(frame As SpreadsheetRectangularDataFrameInput, firstRow As Integer, firstColumn As Integer,
                                           columns As SpreadsheetFrameColumn(), issues As List(Of SpreadsheetValidationIssue),
-                                          cancellation As CancellationToken) As PreparedCorrespondenceInput
+                                          cancellation As CancellationToken, materialize As Boolean) As PreparedCorrespondenceInput
         Dim rows = Enumerable.Range(firstRow, frame.RowCount - firstRow).ToArray()
-        Dim counts(rows.Length - 1, columns.Length - 1) As Integer
+        Dim counts As Integer(,) = Nothing
+        If materialize Then ReDim counts(rows.Length - 1, columns.Length - 1)
         Dim rowTotals(rows.Length - 1) As Long
         Dim columnTotals(columns.Length - 1) As Long
-        Dim labels(rows.Length - 1) As String
+        Dim labels As String() = If(materialize, New String(rows.Length - 1) {}, Nothing)
         Dim total As Long = 0
         For row = 0 To rows.Length - 1
             cancellation.ThrowIfCancellationRequested()
             If firstColumn = 0 Then
-                labels(row) = "Row " & Number(row + 1)
+                If materialize Then labels(row) = "Row " & Number(row + 1)
             Else
                 Dim labelCell = frame.Cell(rows(row), 0)
-                labels(row) = CellText(labelCell)
-                If String.IsNullOrWhiteSpace(labels(row)) Then
+                Dim label = CellText(labelCell)
+                If materialize Then labels(row) = label
+                If String.IsNullOrWhiteSpace(label) Then
                     issues.Add(Issue("ca.row-label", "The selected row-label column must identify every count row.", "rows", labelCell))
                 End If
             End If
@@ -227,10 +237,11 @@ Public NotInheritable Class CorrespondenceApplicationService
                         If value < 0.0R OrElse value > Integer.MaxValue OrElse value <> Math.Truncate(value) Then
                             issues.Add(Issue("ca.count-range", "A count must be a whole number from 0 to 2,147,483,647.", "counts", cell))
                         Else
-                            counts(row, column) = CInt(value)
-                            rowTotals(row) += counts(row, column)
-                            columnTotals(column) += counts(row, column)
-                            total += counts(row, column)
+                            Dim count = CInt(value)
+                            If materialize Then counts(row, column) = count
+                            rowTotals(row) += count
+                            columnTotals(column) += count
+                            total += count
                         End If
                     Case Else
                         issues.Add(Issue("ca.count-type", "Counts must be numeric worksheet cells.", "counts", cell))
@@ -242,6 +253,7 @@ Public NotInheritable Class CorrespondenceApplicationService
                 issues.Add(Issue("ca.zero-total", "The contingency table has no observations.", "counts"))
             Else
                 For row = 0 To rows.Length - 1
+                    If (row And 255) = 0 Then cancellation.ThrowIfCancellationRequested()
                     If rowTotals(row) = 0 Then issues.Add(Issue("ca.zero-row", "Every count row must have a positive total.", "rows",
                                                               frame.Cell(rows(row), firstColumn)))
                 Next
@@ -258,14 +270,13 @@ Public NotInheritable Class CorrespondenceApplicationService
 
     Private Shared Function PrepareCategories(frame As SpreadsheetRectangularDataFrameInput, firstRow As Integer,
                                               columns As SpreadsheetFrameColumn(), issues As List(Of SpreadsheetValidationIssue),
-                                              cancellation As CancellationToken) As PreparedCorrespondenceInput
+                                              cancellation As CancellationToken, materialize As Boolean) As PreparedCorrespondenceInput
         Dim rows As New List(Of Integer)
-        Dim categories As New List(Of String())
+        Dim values(columns.Length - 1) As String
         Dim distinct = columns.Select(Function(column) New HashSet(Of String)(StringComparer.Ordinal)).ToArray()
         Dim countLevels = 0
         For row = firstRow To frame.RowCount - 1
             cancellation.ThrowIfCancellationRequested()
-            Dim values(columns.Length - 1) As String
             Dim bad As SpreadsheetFrameCell = Nothing
             For column = 0 To columns.Length - 1
                 Dim cell = frame.Cell(row, column)
@@ -279,11 +290,10 @@ Public NotInheritable Class CorrespondenceApplicationService
                 Continue For
             End If
             rows.Add(row)
-            categories.Add(values)
             For column = 0 To columns.Length - 1
                 If distinct(column).Add(values(column)) Then countLevels += 1
             Next
-            If CLng(countLevels) * countLevels > MaximumBurtPositions OrElse CLng(rows.Count) * countLevels > MaximumDensePositions Then
+            If Not FitsCategoryPositions(rows.Count, countLevels) Then
                 issues.Insert(0, Issue("mca.capacity", "The complete indicator or Burt table exceeds the dense correspondence capacity (500,000 indicator cells or 256 levels).", "data"))
                 Return New PreparedCorrespondenceInput(frame, firstRow > 0, columns, rows.ToArray(), New SpreadsheetValidationReport(issues))
             End If
@@ -292,12 +302,16 @@ Public NotInheritable Class CorrespondenceApplicationService
             issues.Insert(0, Issue("mca.shape", "MCA requires at least one complete categorical observation.", "data"))
             Return New PreparedCorrespondenceInput(frame, firstRow > 0, columns, rows.ToArray(), New SpreadsheetValidationReport(issues))
         End If
-        Dim raw(rows.Count - 1, columns.Length - 1) As String
-        For row = 0 To rows.Count - 1
-            For column = 0 To columns.Length - 1
-                raw(row, column) = categories(row)(column)
+        Dim raw As String(,) = Nothing
+        If materialize Then
+            ReDim raw(rows.Count - 1, columns.Length - 1)
+            For row = 0 To rows.Count - 1
+                cancellation.ThrowIfCancellationRequested()
+                For column = 0 To columns.Length - 1
+                    raw(row, column) = CA.NormalizeCategory(CellText(frame.Cell(rows(row), column)))
+                Next
             Next
-        Next
+        End If
         Return New PreparedCorrespondenceInput(frame, firstRow > 0, columns, rows.ToArray(), New SpreadsheetValidationReport(issues)) With {
             .Categories = raw, .GrandTotal = CLng(rows.Count) * columns.Length}
     End Function

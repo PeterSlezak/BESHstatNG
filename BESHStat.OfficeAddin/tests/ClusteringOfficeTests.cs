@@ -441,15 +441,44 @@ public sealed class ClusteringOfficeTests
         var svg = PortableChartSvg.Render(chart)?.Svg;
         Assert.IsNotNull(svg);
         var xml = System.Xml.Linq.XDocument.Parse(svg);
-        var ticks = xml.Descendants().Where(node => (string?)node.Attribute("data-role") == "dendrogram-height-tick")
-            .Select(node => double.Parse(node.Attribute("data-id")!.Value, CultureInfo.InvariantCulture)).ToArray();
+        var tickNodes = xml.Descendants().Where(node => (string?)node.Attribute("data-role") == "dendrogram-height-tick").ToArray();
+        var ticks = tickNodes.Select(node => Number(node, "data-id")).ToArray();
         CollectionAssert.AreEqual(new[] { 0d, 1, 2, 3, 4, 5 }, ticks);
+        CollectionAssert.AreEqual(ticks.Select(tick => reflected ? -tick : tick).ToArray(),
+            tickNodes.Select(node => Number(node, "data-source")).ToArray());
         var leafLabels = xml.Descendants().Where(node => (string?)node.Attribute("data-role") == "dendrogram-leaf-label").ToArray();
         Assert.AreEqual(6, leafLabels.Length);
         Assert.AreEqual(2, leafLabels.Count(node => (string?)node.Attribute("aria-label") == "same"));
         Assert.IsTrue(leafLabels.Any(node => (string?)node.Attribute("aria-label") == "Žltý dlhý názov pozorovania"));
         var labels = xml.Descendants().Single(node => (string?)node.Attribute("data-id") == "observation-labels");
         Assert.IsFalse(labels.Ancestors().Any(node => node.Attribute("clip-path") is not null));
+        var leaves = chart.Series.Single(series => series.Id == "leaves").Points;
+        var ns = xml.Root!.Name.Namespace;
+        var clip = xml.Descendants(ns + "clipPath").Single().Element(ns + "rect")!;
+        var x = Number(clip, "x") + 4;
+        var y = Number(clip, "y") + 4;
+        var width = Number(clip, "width") - 8;
+        var height = Number(clip, "height") - 8;
+        for (int i = 0; i < leafLabels.Length; i++)
+        {
+            Assert.AreEqual(leaves[i].ObservationKey, (string?)leafLabels[i].Attribute("data-source"));
+            var text = leafLabels[i].Element(ns + "text")!;
+            var fraction = (i + .5) / leaves.Count;
+            // Serializing an SVG coordinate to .001 is the only rounding here.
+            if (side)
+            {
+                Assert.AreEqual(y + height * fraction + 4, Number(text, "y"), .0005);
+                Assert.AreEqual(reflected ? x + width + 12 : x - 12, Number(text, "x"), .0005);
+            }
+            else
+            {
+                Assert.AreEqual(x + width * fraction, Number(text, "x"), .0005);
+                Assert.AreEqual(reflected ? y - 13 : y + height + 25, Number(text, "y"), .0005);
+            }
+        }
+
+        static double Number(System.Xml.Linq.XElement node, string attribute) =>
+            double.Parse(node.Attribute(attribute)!.Value, CultureInfo.InvariantCulture);
     }
 
     [DataTestMethod]

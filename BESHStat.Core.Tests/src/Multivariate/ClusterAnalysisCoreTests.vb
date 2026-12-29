@@ -4,6 +4,7 @@ Option Infer On
 
 Imports System
 Imports System.Linq
+Imports System.Threading
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 Imports BESHStatNG, BESHStatNG.Core
 Imports BESHStatNG.Core.Multivariate
@@ -16,6 +17,62 @@ Imports BESHStatNG.Core.Multivariate
 ''' </summary>
 <TestClass>
 Public Class ClusterAnalysisCoreTests
+
+    <DataTestMethod>
+    <DataRow(False, 9.0R, 4.0R)>
+    <DataRow(True, 4.0R, 9.0R)>
+    Public Sub CachedSeedingWeightsPreserveSourceOrderAndFallbackDraw(useFallback As Boolean, second As Double, third As Double)
+        Dim data As Double(,) = {{0}, {1}, {4}, {9}}
+        Dim rng As New SeedDraws(useFallback)
+        Dim centers = ClusterAnalysisHelpers.InitializeKMeansPlusPlus(data, 3, rng, CancellationToken.None)
+        CollectionAssert.AreEqual(New Double() {0, second, third}, centers.Cast(Of Double)().ToArray())
+        Assert.AreEqual(2, rng.WeightedCalls)
+        Assert.AreEqual(If(useFallback, 2, 1), rng.OrdinalCalls)
+    End Sub
+
+    <TestMethod>
+    Public Sub CancelledSeedingStopsAfterItsFirstDrawAndCanRunAgain()
+        Dim data As Double(,) = {{0}, {1}, {4}, {9}}
+        Using canceled As New CancellationTokenSource
+            Dim rng As New SeedDraws(False, Sub() canceled.Cancel())
+            Assert.ThrowsException(Of OperationCanceledException)(
+                Sub() ClusterAnalysisHelpers.InitializeKMeansPlusPlus(data, 3, rng, canceled.Token))
+            Assert.AreEqual(1, rng.OrdinalCalls)
+            Assert.AreEqual(0, rng.WeightedCalls)
+        End Using
+        Dim centers = ClusterAnalysisHelpers.InitializeKMeansPlusPlus(data, 3, New SeedDraws(False), CancellationToken.None)
+        CollectionAssert.AreEqual(New Double() {0, 9, 4}, centers.Cast(Of Double)().ToArray())
+    End Sub
+
+    Private NotInheritable Class SeedDraws
+        Inherits Random
+
+        Private ReadOnly _useFallback As Boolean
+        Private ReadOnly _afterFirstDraw As Action
+        Public Property WeightedCalls As Integer
+        Public Property OrdinalCalls As Integer
+
+        Public Sub New(useFallback As Boolean, Optional afterFirstDraw As Action = Nothing)
+            _useFallback = useFallback
+            _afterFirstDraw = afterFirstDraw
+        End Sub
+
+        Public Overrides Function [Next](maxValue As Integer) As Integer
+            OrdinalCalls += 1
+            If OrdinalCalls = 1 Then
+                Assert.AreEqual(4, maxValue)
+                _afterFirstDraw?.Invoke()
+                Return 0
+            End If
+            Assert.AreEqual(3, maxValue)
+            Return 1
+        End Function
+
+        Public Overrides Function NextDouble() As Double
+            WeightedCalls += 1
+            Return If(WeightedCalls = 1, If(_useFallback, 0.0R, 0.6R), 0.9R)
+        End Function
+    End Class
 
     Private Shared Function LoadClusterData(Optional includeMissing As Boolean = False) As (data As Double(,), rowLabels As String(), varNames As String())
         Dim basic As Double(,) = {

@@ -1,6 +1,6 @@
 # Principal Component Analysis
 
-In Excel for Windows, select row labels and grouping separately from the numeric PCA variables. Blank observation labels use the worksheet row number and blank group labels display `(missing)`. Duplicate labels retain separate points. Available charts depend on how many components you retain. A cumulative variance target is entered as a percentage.
+In Excel for Windows, select row labels and grouping separately from the numeric PCA variables. Blank observation labels use the worksheet row number and blank group labels display `(missing)`. Duplicate labels retain separate points. Enter distinct identifiers as the intended worksheet types. Numeric 1 and text `1` can display the same caption and still belong to separate groups. Available charts depend on how many components you retain. A cumulative variance target is entered as a percentage.
 
 **Includes:** PCA on a correlation or covariance matrix; component extraction by eigenvalue, fixed number of components, or variance threshold; scores, loadings, standardized data and reduced dataset; optional observation labels and grouping for score plots/biplots; scree, score/loading, biplot, and 3D plots.  
 **Purpose:** Reduce the dimensionality of multivariate numeric data and visualize the dominant patterns among variables and observations.
@@ -21,6 +21,12 @@ The worksheet report includes the analyzed matrix, centering and scales, the com
 
 The score and loading charts use separate XY markers, and the scree chart shows explained variance by component. Identify observations by their source rows and variables by their source columns in the result and linked chart data. Editing chart helper coordinates changes the chart display. Run the analysis again after changing the source measurements to update the statistical fit. The worksheet publication options control the destination and whether a static image can be used if the editable chart route is unavailable.
 
+The Office score and loading previews can place labels beside points with a leader. When space is tight, fewer captions can fit. Use the score and loading tables for complete names, including duplicate captions, and enlarge the view to see more of the chart. Long text in worksheet chart helpers can be abbreviated with an ellipsis and a source key where available.
+
+The score and loading previews use the same physical length per unit on both axes. If the automatic scale leaves one dimension too narrow in a score plot, the layout can extend that dimension's displayed range and choose wider tick intervals. The score coordinates, fit and explicit bounds stay as calculated or specified. Permitted static output uses the preview layout. Editable Excel charts request equal scaling within the inner plot area, and Excel manages the final layout. Check the scale after resizing. If the preview cannot display the axes legibly, use the result tables for the complete coordinates.
+
+The Office Input and Output allowances each start at 100,000 positions. Review the acquired rows before fitting. The Output allowance covers the report tables and the complete backing ranges for the charts. If a chart is omitted for lack of Output, increase Output and republish the retained fit. Change Input and acquire again when you need more observations. Windows defaults to unlimited Input and Output. [Cell limits](../global-settings.md#cell-limits)
+
 ### Worked PCA example
 
 Open the example in a worksheet with the first header at `A1`. Select `A1:B6` with headings, leave label and group unset, and choose **Correlation matrix** and **Fixed component count** of 2. [Download the worked multivariate example](../assets/data/multivariate-controls/multivariate-controls.csv)
@@ -36,6 +42,16 @@ The five observations have means 5 and 10. The correlation is 0.8, the eigenvalu
 | 6 | 3 | 1 |
 
 The loading directions in this orientation are `(1, 1)` and `(1, −1)` divided by \(\sqrt{2}\). The variable–component correlations by variable are `(3, 1)` and `(3, −1)` divided by \(\sqrt{10}\). An alternative sign changes all coefficients, scores and plotted coordinates for that component together. The genuine zero score stays visible at the origin. A cumulative variance target of 90 retains one component for this example. Choose a target slightly above 90 or fixed count 2 to display both XY plots. With covariance instead, the sample covariance matrix has diagonal entries 10 and 2.5 with off-diagonal entries 4. Its eigenvalues are \((25\pm\sqrt{481})/4\).
+
+To check a chart, compare the worksheet row 4 score and the row 6 score with the corresponding X and Y coordinates. Choose PC2 horizontally and PC1 vertically. The two values exchange axes and the observation keeps its row identity. The scree remains in PC1, PC2 order.
+
+### Worked covariance example with unequal score ranges
+
+[Download the axis and grouping example](../assets/data/multivariate-controls/pca-axis-and-groups.csv). Place the headers at `A1`, select X and Y as the only PCA variables, and retain two components of the **Covariance matrix**. Start without a grouping variable. In the Office pane select `A1:E5` with headings, set the variable list to `1,2` and leave the two optional roles unset.
+
+The means are both zero. The covariance matrix has diagonal entries \(40000/3\) and \(4/3\), with zero covariance between the variables. PC1 and PC2 scores equal X and Y up to separate component signs. The score spans are 200 and 2. Compare the preview axes and ticks, then exchange the axes in the Office pane. The short data span moves to the horizontal axis, and its displayed range can widen to leave room for ticks. The score table and the four observation identities remain the same.
+
+Repeat with `Group` and `Record` as the optional group and label variables. In the Office pane set the group position to 3 and the label position to 4. Series `A` contains worksheet rows 2 and 4, and series `a` contains rows 3 and 5. Selecting `AlternateGroup` instead gives `b`, `A`, `a` in that order, with rows 2 and 5 in `b`. The two `dup` labels identify separate observations. Keep the two measurement columns selected so the grouping comparison uses the same fit.
 
 ### If a result or chart is unavailable
 
@@ -54,6 +70,10 @@ Windows retains the original values and writes the literal text `N/A` in the con
 ### Slovenské názvy v paneli Office
 
 Otvorte **Analýza hlavných komponentov**. V príklade vyberte `A1:B6` s hlavičkami, **Korelačnú maticu** a **Pevný počet komponentov** 2. Sutinový graf má hodnoty 90 % a 10 %. Skóre z riadka 4 je v počiatku. Po zmene vstupných údajov spustite výpočet znova.
+
+V [príklade s rozdielnymi rozsahmi osí a skupinami](../assets/data/multivariate-controls/pca-axis-and-groups.csv) použite X a Y, **Kovariančnú maticu** a dva komponenty. Prvá os má rozsah skóre 200 a druhá 2. Jeden dátový dielik má na oboch osiach rovnakú fyzickú dĺžku. Ak je v grafe skóre málo miesta na značky, automatická os môže dostať širší zobrazovaný rozsah a väčší krok stupnice. Tabuľka skóre, vypočítané súradnice a výslovne zadané hranice sa zachovajú. V paneli Office vymeňte osi a porovnajte súradnice. Po zmene veľkosti upraviteľného grafu skontrolujte vnútornú plochu, pretože konečné rozloženie určuje Excel.
+
+Vyberte `Group` ako skupinu a `Record` ako označenie pozorovania. Veľkosť písmen má vplyv na členstvo v skupine. `A` obsahuje riadky 2 a 4, `a` riadky 3 a 5. Pri `AlternateGroup` je poradie skupín `b`, `A`, `a`, pričom `b` obsahuje riadky 2 a 5. Každé ponechané pozorovanie patrí práve do jednej série aj pri rovnakých popisoch. Číslo 1 a text `1` môžu mať rovnaký popis a patriť do rôznych skupín. Skupiny slúžia na zobrazenie. Výpočet PCA používa rovnaké číselné údaje.
 
 ---
 
@@ -552,7 +572,7 @@ Observation labels are:
 - the selected **Record ID** values when an Optional Row Label Variable is used,
 - otherwise the retained worksheet **Row ID** values.
 
-If a Grouping Variable is supplied, observations are split into separate group series with distinct colors and marker shapes. A group legend is displayed when there is more than one group.
+If a Grouping Variable is supplied, each retained observation belongs to one series. The legend follows first occurrence in the retained rows, and points keep their original order within each series. Text values such as `A` and `a` identify different groups. Identical record captions may mark different observations.
 
 This is useful for seeing whether predefined groups occupy different regions of the PCA score space. The grouping does not influence the positions of the observations; it only changes their display.
 

@@ -37,7 +37,7 @@ internal static partial class GeeWorkerEntry
 
     private static InputFragment? firstFragment, lastFragment;
     private static int receivedFragments;
-    private static IEnumerator<(int Sequence, int Total, string Document)>? worksheetPages;
+    private static WorksheetResultPageCursor? worksheetPages;
 
     [JSExport]
     internal static bool AppendGeeInput(int sequence, string base64)
@@ -339,6 +339,7 @@ internal static partial class GeeWorkerEntry
     [JSExport]
     internal static int FinishWorksheetInput(int count, string operation, string workflow)
     {
+        if (worksheetPages is not null) return 0;
         Phase("decode-start");
         Func<OutputDocument> compute;
         try
@@ -372,23 +373,19 @@ internal static partial class GeeWorkerEntry
         Phase("encode-start");
         var receipt = new OutputDiagnosticArtifact(CompetingRiskResultPages.WorksheetReceiptId,
             OutputDiagnosticSeverity.Warning, workflow, operation, "execution");
-        worksheetPages = CompetingRiskResultPages.Encode(new OutputDocument(report.Artifacts.Append(receipt)), receipt.Id).GetEnumerator();
-        return worksheetPages.MoveNext() ? worksheetPages.Current.Total : 0;
+        var pages = new WorksheetResultPageCursor(
+            CompetingRiskResultPages.Encode(new OutputDocument(report.Artifacts.Append(receipt)), receipt.Id));
+        if (!pages.IsClosed) worksheetPages = pages;
+        return pages.Count;
     }
 
     [JSExport]
     internal static string TakeWorksheetResultPage(int sequence)
     {
-        if (worksheetPages is null) return string.Empty;
-        if (sequence != worksheetPages.Current.Sequence) return string.Empty;
-        var (index, total, page) = worksheetPages.Current;
-        if (index + 1 == total)
-        {
-            worksheetPages.Dispose();
-            worksheetPages = null;
-        }
-        else if (!worksheetPages.MoveNext()) return string.Empty;
-        return page;
+        var pages = worksheetPages;
+        if (pages is null) return string.Empty;
+        try { return pages.Take(sequence); }
+        finally { if (pages.IsClosed) worksheetPages = null; }
     }
 
     private static Func<OutputDocument> Prepare<T>(T request, Func<T, OutputDocument> compute) =>

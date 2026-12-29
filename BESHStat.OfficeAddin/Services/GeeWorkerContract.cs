@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Buffers;
+using System.Buffers.Text;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -50,14 +51,14 @@ internal static class GeeWorkerContract
     internal const int MaximumEncodedBytes = 160 * 1024 * 1024;
     private static readonly GeeWorkerJson Json = new(WorkerJsonOptions());
 
-    internal static JsonSerializerOptions WorkerJsonOptions() => new()
+    internal static JsonSerializerOptions WorkerJsonOptions(bool parseContiguousNumbers = false) => new()
     {
         IgnoreReadOnlyProperties = true,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         AllowDuplicateProperties = false,
         RespectRequiredConstructorParameters = true,
         MaxDepth = 16,
-        Converters = { new Binary64(), new Utf16Text() }
+        Converters = { new Binary64(parseContiguousNumbers), new Utf16Text() }
     };
 
     internal static string Capture(SpreadsheetRangeData source, SpreadsheetModelParseOptions? model, GeeAnalysisOptions options)
@@ -218,10 +219,16 @@ internal static class GeeWorkerContract
         }
     }
 
-    private sealed class Binary64 : JsonConverter<double>
+    private sealed class Binary64(bool parseContiguousNumbers) : JsonConverter<double>
     {
         public override double Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
+            // The multivariate worksheet can carry many binary64 values. Most tokens
+            // are entirely in one fragment and can avoid allocating a UTF-16 string.
+            if (parseContiguousNumbers && reader.TokenType == JsonTokenType.String &&
+                !reader.ValueIsEscaped && !reader.HasValueSequence && reader.ValueSpan.Length == 16 &&
+                Utf8Parser.TryParse(reader.ValueSpan, out ulong raw, out var consumed, 'X') && consumed == 16)
+                return BitConverter.Int64BitsToDouble(unchecked((long)raw));
             var text = reader.GetString();
             if (text is null || text.Length != 16 || !long.TryParse(text, NumberStyles.AllowHexSpecifier,
                 CultureInfo.InvariantCulture, out long bits)) throw new JsonException();

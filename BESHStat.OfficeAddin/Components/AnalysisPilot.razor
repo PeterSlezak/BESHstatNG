@@ -498,12 +498,12 @@
             {
                 var chart = s.PreviewPlot(plot);
                 var histogram = plot.ReferenceKey == "mann-whitney-comparative-histogram";
-                var labelNotice = chart is null ? s.VectorLabelNotice(plot) : null;
+                var labelNotice = s.VectorLabelNotice(plot);
                 var violinCapacity = chart is null && labelNotice is null && (PortableWorksheetCharts.IsViolinCapacity(plot) ||
                     plot.ReferenceKey == "violin-plot" && plot.Data?.Kind == "prepared-distribution");
                 var description = violinCapacity ? Text["distribution.violin-capacity"] : chart?.Description ??
-                    (s.IsPca && s.PcaComponentCount < 2 && plot.ReferenceKey is ("pca-scores" or "pca-loadings")
-                        ? Text["PcaSecondComponentUnavailable"] : s.IsCorrespondence
+                    (s.IsPca && plot.ReferenceKey is ("pca-scores" or "pca-loadings")
+                        ? PortableWorksheetCharts.PcaUnavailableDescription(plot, Text) : s.IsCorrespondence
                         ? PortableWorksheetCharts.CorrespondenceUnavailableDescription(plot, Text) : plot.Description);
                 var caption = PortableWorksheetCharts.PreviewCaption(plot, chart, Text);
                 var availability = chart is not null ? "ChartPreviewAvailable"
@@ -511,13 +511,13 @@
                 <details class="plot-data" aria-label="@description">
                     <summary>@caption: @Text[availability]</summary>
                     <p>@description</p>
+                    @if (labelNotice is not null)
+                    { <p role="status">@Text[labelNotice]</p> }
                     @if (chart is not null)
                     { <img src="@chart.ImageSource" alt="@(s.IsRegressionModel || s.IsSurvivalInput || s.HasPortableChart ? chart.Description : chart.Caption)" style="max-width: 100%; height: auto;" /> }
-                    else if (labelNotice is not null)
-                    { <p role="status">@Text[labelNotice]</p> }
-                    else if (s.IsSurvivalInput)
+                    else if (labelNotice is null && s.IsSurvivalInput)
                     { <p>@Text["SurvivalPlotUnavailable"]</p> }
-                    else if (s.UsesTypedInputPresentation && plot.Data is { Available: true })
+                    else if (labelNotice is null && s.UsesTypedInputPresentation && plot.Data is { Available: true })
                     { <p>@Text["BlockedPlotImageUnavailable"]</p> }
                     @if (plot.Data is { } data)
                     {
@@ -611,8 +611,18 @@
             if (state.IsMultivariateInputReview) return Text["MultivariateReviewStale"];
             if (state.IsScalarInput) return Text["SizingStale"];
         }
-        return Text.ActionMessage(state.Code, state.CategoricalInputRequiresRevalidation);
+        return state.IsMultivariate && MultivariateOperationNotice(state.Code, Text) is { } notice
+            ? notice : Text.ActionMessage(state.Code, state.CategoricalInputRequiresRevalidation);
     }
+
+    internal static string? MultivariateOperationNotice(string code, OfficeStrings text) => code switch
+    {
+        "analysis.worker.timeout" => text["MultivariateWorkerTimeout"],
+        "analysis.worker.input-budget" => text["MultivariateWorkerInputLimit"],
+        "user.cancelled" => text["MultivariateCancelled"],
+        "mca.input-budget" or "correspondence.source-capacity" or "correspondence.column-capacity" => text[code],
+        _ => null
+    };
 
     [Parameter, EditorRequired] public BESHStatNG.Excel.Common.IAnalysisDescriptor Descriptor { get; set; } = default!;
     [Parameter, EditorRequired] public AnalysisOptionDraft Draft { get; set; } = default!;

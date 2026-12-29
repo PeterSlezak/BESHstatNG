@@ -266,6 +266,29 @@ Public Class CorrespondenceApplicationServiceTests
     End Sub
 
     <TestMethod>
+    Public Sub CoreMcaCapacityRefusalAndCancellationReleasePartialBuffers()
+        Dim model As New CA
+        Dim raw As String(,) = {{" A ", "b"}, {"A", "c"}, {"A", "b"}}
+        Dim names = {"First", "Second"}
+        model.DataMultiple(raw, names, CancellationToken.None, 9, 9)
+        CollectionAssert.AreEqual(New Integer() {3, 2, 1, 2, 2, 0, 1, 0, 1},
+                                  model.BurtTable.Cast(Of Integer)().ToArray())
+        Assert.ThrowsException(Of ArgumentException)(Sub() model.DataMultiple(raw, names, CancellationToken.None, 8, 9))
+        Assert.IsNull(model.DesignMatrix)
+        Assert.IsNull(model.BurtTable)
+        Assert.ThrowsException(Of ArgumentException)(Sub() model.DataMultiple(raw, names, CancellationToken.None, 9, 8))
+        Assert.IsNull(model.DesignMatrix)
+        Assert.IsNull(model.BurtTable)
+        Using canceled As New CancellationTokenSource
+            canceled.Cancel()
+            Assert.ThrowsException(Of OperationCanceledException)(Sub() model.DataMultiple(raw, names, canceled.Token))
+        End Using
+        model.DataMultiple(raw, names, CancellationToken.None, 9, 9)
+        CollectionAssert.AreEqual(New Integer() {1, 1, 0, 1, 0, 1, 1, 1, 0},
+                                  model.DesignMatrix.Cast(Of Integer)().ToArray())
+    End Sub
+
+    <TestMethod>
     Public Sub PortableFitClearsOldResultsAndCanBeReusedAfterCancellation()
         Dim model As New CA
         model.data({{1, 2}, {3, 4}})

@@ -103,6 +103,7 @@ Namespace graphics
                               MultivariateChartPresentation.ComponentCaption(pct(1), 1, False),
                               MultivariateChartPresentation.PcaLoadingTitle)
             End With
+                CorrespondenceAnalysisPlotExcel.FitEqualPlotUnits(figure, udAxisX.Max - udAxisX.Min, udAxisY.Max - udAxisY.Min)
                 End Sub)
         End Sub
 
@@ -117,7 +118,8 @@ Namespace graphics
 
         Friend Shared Sub ScorePlot3DCaptured(model As Global.BESHStatNG.Core.Multivariate.PCA, create As Func(Of Object),
                                       Optional rowLabels() As String = Nothing,
-                                      Optional groupLabels() As String = Nothing)
+                                      Optional groupLabels() As String = Nothing,
+                                      Optional groupKeys() As String = Nothing)
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
             If model.PlotComponentCount < 3 Then Exit Sub
 
@@ -143,7 +145,7 @@ Namespace graphics
                 .settingsInputs(True, True, True)
                 .SetDataLabels(scoreLabels)
                 If normalizedGroups IsNot Nothing Then
-                    .SetGroups(normalizedGroups)
+                    .SetPcaGroups(normalizedGroups, groupKeys)
                 End If
                 .DrawCaptured(Nothing, create)
             End With
@@ -160,7 +162,8 @@ Namespace graphics
 
         Friend Shared Sub ScorePlot2DCaptured(model As Global.BESHStatNG.Core.Multivariate.PCA, create As Func(Of Object),
                                       Optional rowLabels() As String = Nothing,
-                                      Optional groupLabels() As String = Nothing)
+                                      Optional groupLabels() As String = Nothing,
+                                      Optional groupKeys() As String = Nothing)
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
             If model.PlotComponentCount < 2 Then Exit Sub
 
@@ -196,7 +199,8 @@ Namespace graphics
                                                                     scoreLabels,
                                                                     normalizedGroups,
                                                                     seriesId,
-                                                                    modelRowIds:=model.RowIds)
+                                                                    modelRowIds:=model.RowIds,
+                                                                    groupKeys:=groupKeys)
 
                 AddZeroLines(.SeriesCollection, seriesId, udAxisX, udAxisY)
                 ConfigureScoreLegend(figure, groupSeriesCount)
@@ -205,6 +209,7 @@ Namespace graphics
                               MultivariateChartPresentation.ComponentCaption(pct(1), 1, False),
                               MultivariateChartPresentation.PcaScoreTitle)
             End With
+                CorrespondenceAnalysisPlotExcel.FitPcaScorePlotArea(figure, udAxisX, udAxisY)
                 End Sub)
         End Sub
 
@@ -221,7 +226,8 @@ Namespace graphics
         Friend Shared Sub BiplotCaptured(model As Global.BESHStatNG.Core.Multivariate.PCA, create As Func(Of Object),
                                  Optional c As Double = 1.0,
                                  Optional rowLabels() As String = Nothing,
-                                 Optional groupLabels() As String = Nothing)
+                                 Optional groupLabels() As String = Nothing,
+                                 Optional groupKeys() As String = Nothing)
             If model Is Nothing Then Throw New ArgumentNullException(NameOf(model))
             If model.PlotComponentCount < 2 Then Exit Sub
             If c < 0.0 Or c > 1.0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("biplot 'scale' is outside of range [0, 1]"))
@@ -270,7 +276,8 @@ Namespace graphics
                                                                     normalizedGroups,
                                                                     series_id,
                                                                     MultivariateChartPresentation.BiplotTitlePrefix & titl,
-                                                                    model.RowIds)
+                                                                    model.RowIds,
+                                                                    groupKeys)
 
                 AddLoadingSeries2D(.SeriesCollection, Load1, Load2, varNames, available, series_id)
 
@@ -281,6 +288,7 @@ Namespace graphics
                               MultivariateChartPresentation.ComponentCaption(pct(1), 1, False),
                               MultivariateChartPresentation.BiplotTitlePrefix & titl)
             End With
+                CorrespondenceAnalysisPlotExcel.FitPcaScorePlotArea(figure, udAxisX, udAxisY)
                 End Sub)
         End Sub
 
@@ -412,9 +420,12 @@ Namespace graphics
                                                  groupLabels() As String,
                                                  ByRef seriesId As Integer,
                                                  Optional ungroupedSeriesName As String = "Score plot",
-                                                 Optional modelRowIds() As Integer = Nothing) As Integer
-            Dim ungrouped = If(groupLabels Is Nothing, MultivariateChartPresentation.ScoreSeries(xValues, yValues, pointLabels, Nothing, ungroupedSeriesName, modelRowIds)(0), Nothing)
+                                                 Optional modelRowIds() As Integer = Nothing,
+                                                 Optional groupKeys() As String = Nothing) As Integer
+            Dim prepared = MultivariateChartPresentation.PartitionedPcaScoreSeries(xValues, yValues, pointLabels,
+                groupLabels, ungroupedSeriesName, modelRowIds, groupKeys)
             If groupLabels Is Nothing Then
+                Dim ungrouped = prepared(0)
                 seriesCollection.NewSeries
                 seriesId += 1
                 With seriesCollection(seriesId)
@@ -429,8 +440,6 @@ Namespace graphics
                 End With
                 Return 0
             End If
-
-            Dim prepared = MultivariateChartPresentation.ScoreSeries(xValues, yValues, pointLabels, groupLabels, ungroupedSeriesName, modelRowIds)
 
             'First four colors/styles follow the classic PCA grouping convention shown in
             'the UI example (blue circle, orange triangle, gray diamond, yellow square).

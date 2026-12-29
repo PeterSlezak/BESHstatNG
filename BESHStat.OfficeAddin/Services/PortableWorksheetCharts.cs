@@ -1,3 +1,4 @@
+using System.Globalization;
 using BESHStatNG.Excel.Common;
 
 namespace BESHStat.OfficeAddin.Services;
@@ -45,6 +46,9 @@ internal static class PortableWorksheetCharts
         "mca-category-contribution-1" or "mca-category-contribution-2";
 
     internal static bool IsCorrespondenceMap(string id) => id is "ca-map" or "mca-map";
+
+    internal static bool UsesEqualPlotUnits(string id) =>
+        IsCorrespondenceMap(id) || id is PcaReport.ScorePlotId or PcaReport.LoadingPlotId;
 
     internal static bool IsDendrogram(string id) => id is "hierarchical-dendrogram-top" or "hierarchical-dendrogram-bottom" or
         "hierarchical-dendrogram-left" or "hierarchical-dendrogram-right";
@@ -101,6 +105,28 @@ internal static class PortableWorksheetCharts
                 is { } reason ? strings.InputIssueMessage(reason.Key, reason.Text) : plot.Description;
         }
         catch (ChartContractException) { return plot.Description; }
+    }
+
+    internal static string PcaUnavailableDescription(OutputPlotArtifact plot, OfficeStrings strings)
+    {
+        try
+        {
+            var chart = ChartDocumentProjection.Capture("preview", [plot]).Charts.Single();
+            return PcaNoticeKey(chart) is { } key ? strings[key] : plot.Description;
+        }
+        catch (ChartContractException) { return plot.Description; }
+    }
+
+    private static string? PcaNoticeKey(ChartDescription chart)
+    {
+        if (chart.ReferenceKey is not (PcaReport.ScorePlotId or PcaReport.LoadingPlotId)) return null;
+        if (chart.Availability == ChartAvailability.TransportUnavailable) return "PcaPlotCapacity";
+        if (chart.Availability != ChartAvailability.ScientificUnavailable) return null;
+        if (chart.Diagnostic?.Contains("numerically resolved", StringComparison.Ordinal) == true)
+            return "PcaResolvedComponentsUnavailable";
+        if (chart.Diagnostic?.StartsWith("Choose two different", StringComparison.Ordinal) == true)
+            return "PcaDistinctComponentsRequired";
+        return "PcaSecondComponentUnavailable";
     }
 
     private static string? PcaChartTitle(string referenceKey, OfficeStrings strings) => referenceKey switch
@@ -346,15 +372,13 @@ internal static class PortableWorksheetCharts
             if (projection.Decision.Code == "chart.dependency-omitted")
                 return Omit("PortableChartExtractOmitted", projection.Decision.Code);
             if ((artifact.Data?.Kind == "prepared-xy" || correspondence) && chart.Availability == ChartAvailability.TransportUnavailable)
-                return Omit("PortableCurveTransportLimit", "chart.transport-unavailable");
+                return Omit(PcaNoticeKey(chart) ?? "PortableCurveTransportLimit", "chart.transport-unavailable");
             if ((IsSelfContainedCurve(artifact) || correspondence) && chart.Availability == ChartAvailability.ScientificUnavailable)
             {
-                var key = artifact.ReferenceKey is PcaReport.ScorePlotId or PcaReport.LoadingPlotId
-                    ? (chart.Diagnostic?.Contains("numerically resolved", StringComparison.Ordinal) == true
-                        ? "PcaResolvedComponentsUnavailable" : "PcaSecondComponentUnavailable")
-                    : correspondence ? chart.Warnings.FirstOrDefault(warning =>
+                var key = PcaNoticeKey(chart) ??
+                    (correspondence ? chart.Warnings.FirstOrDefault(warning =>
                         warning.Key.StartsWith("correspondence.plot-", StringComparison.Ordinal))?.Key ?? "PortableCurveScientificUnavailable"
-                    : "PortableCurveScientificUnavailable";
+                    : "PortableCurveScientificUnavailable");
                 return Omit(key, "chart.scientific-unavailable");
             }
             if (IsSelfContainedCurve(artifact) && chart.Availability == ChartAvailability.Available &&
@@ -392,7 +416,9 @@ internal static class PortableWorksheetCharts
             var overBudget = excluded == "output.chart-helper-budget" ||
                 native is not null && available.HasValue && native.HelperPositions > available.Value;
             string? labelNotice = null;
-            var svg = !correspondence && !(IsDendrogram(chart.ReferenceKey) && overBudget) &&
+            var requiresBackingOnBudgetFailure = IsDendrogram(chart.ReferenceKey) ||
+                chart.ReferenceKey is PcaReport.ScorePlotId or PcaReport.LoadingPlotId or PcaReport.ScreePlotId;
+            var svg = !correspondence && !(requiresBackingOnBudgetFailure && overBudget) &&
                 probe?.Image == true && (native is null || overBudget) &&
                 chart.Availability == ChartAvailability.Available
                 ? PortableChartSvg.Render(chart, appearance, strings?.Culture, token, out labelNotice) : null;
@@ -479,7 +505,8 @@ internal static class PortableWorksheetCharts
         if (category)
         {
             if (chart.Series.Any(series => series.Connection != ChartConnection.CategoryColumns)) return null;
-            labels = chart.XAxis.Categories.Select(c => c.Text).ToArray();
+            var correspondence = IsCorrespondencePlot(chart.ReferenceKey);
+            labels = chart.XAxis.Categories.Select(c => correspondence ? NativeLabel(c.Text, c.Key) : c.Text).ToArray();
         }
         else
         {
@@ -570,8 +597,10 @@ internal static class PortableWorksheetCharts
                 ? ChartVectorGeometry.Runs(series, p => p.X!.Value, token)
                     .Select(run => (IReadOnlyList<ChartVectorPoint>)run.Vertices.Select(vertex => vertex.Position).ToArray())
                 : [series.Points.Where(p => p.Y.HasValue).Select(p => new ChartVectorPoint(p.X!.Value, p.Y!.Value)).ToArray()];
-            var provenance = series.Points.Where(point => point.Y.HasValue &&
-                IsRowProvenance(chart, series, point)).Select(point => point.Label ?? point.ObservationKey).ToArray();
+            var boundedLabels = UsesEqualPlotUnits(chart.ReferenceKey) || IsDendrogram(chart.ReferenceKey);
+            var provenance = series.Points.Where(point => point.Y.HasValue && IsRowProvenance(chart, series, point))
+                .Select(point => boundedLabels ? NativeLabel(point.Label ?? point.ObservationKey, point.ObservationKey)
+                    : point.Label ?? point.ObservationKey).ToArray();
             if (provenance.Any(label => label.Length > 256)) return null;
             var mapKeys = (IsCorrespondenceMap(chart.ReferenceKey) || IsDendrogram(chart.ReferenceKey)) && !connect
                 ? series.Points.Where(point => point.Y.HasValue).Select(point => point.ObservationKey).ToArray() : null;
@@ -607,11 +636,29 @@ internal static class PortableWorksheetCharts
             list.Sum(series => 2 + (series.Provenance is null ? 0 : 1) + (series.PointKeys is null ? 0 : 1));
         if (positions > 10000 || !ExcelNumber(xmin) || !ExcelNumber(xmax) || !ExcelNumber(ymin) || !ExcelNumber(ymax) ||
             !double.IsFinite(xmax - xmin) || !double.IsFinite(ymax - ymin)) return null;
+        var scorePlot = chart.ReferenceKey == PcaReport.ScorePlotId;
         return new(AxisTitle(chart.XAxis), AxisTitle(chart.YAxis), xmin, xmax, ymin, ymax, list)
         {
             XMajor = chart.XAxis.MajorUnit, YMajor = chart.YAxis.MajorUnit, DisplayTitle = chart.DisplayTitle,
+            AutomaticXRange = scorePlot && chart.XAxis.Minimum is null && chart.XAxis.Maximum is null ? true : null,
+            AutomaticYRange = scorePlot && chart.YAxis.Minimum is null && chart.YAxis.Maximum is null ? true : null,
             ShowLegend = chart.ShowLegend, HelperPositions = positions
         };
+    }
+
+    private static string NativeLabel(string text, string? sourceKey)
+    {
+        const int limit = 256;
+        if (text.Length > limit)
+        {
+            var suffix = sourceKey is { Length: > 0 and <= 80 } ? " … [" + sourceKey + "]" : "…";
+            var elements = StringInfo.GetTextElementEnumerator(text);
+            var used = 0;
+            while (elements.MoveNext() && elements.ElementIndex <= limit - suffix.Length)
+                used = elements.ElementIndex;
+            text = text[..used] + suffix;
+        }
+        return text.Any(char.IsControl) ? string.Concat(text.Select(ch => char.IsControl(ch) ? ' ' : ch)) : text;
     }
 
     // Chart series names can be interpreted as formula references by Excel.

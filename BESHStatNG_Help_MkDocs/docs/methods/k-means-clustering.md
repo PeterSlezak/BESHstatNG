@@ -21,6 +21,8 @@ For [the basic worked CSV](../assets/data/multivariate-controls/cluster_dataset_
 
 The Office Input limit counts the captured feature rectangle, labels and starting centers, counting overlapping worksheet positions once. Bounded prefixes retain complete rows. The Output limit counts every written report position. Increase Output to republish a longer extract of the retained fit. Increase Input and acquire again to fit more observations. Large combinations of sample size, features, starts, clusters and iteration cap can exceed the computation limit. The pane reports the refusal so you can reduce the requested work.
 
+Office allows up to 250,000,000 estimated k-means work units and 450,000 estimated retained report positions. If the fit is refused for work, reduce observations, features, starts, the iteration cap or the cluster count as appropriate to the analysis. Keep the entire initial-center rectangle when using user-specified centers. A completed fit with a short worksheet report can be republished after increasing Output.
+
 ## Overview
 
 K-means clustering partitions a numeric data matrix into a fixed number of clusters, denoted by \(k\).

@@ -20,7 +20,7 @@ internal sealed record MultivariateWorkerRequest(int Version, SpreadsheetHeaderM
 internal static class MultivariateWorkerContract
 {
     internal const string Workflow = "multivariate";
-    private static readonly MultivariateWorkerJson Json = new(GeeWorkerContract.WorkerJsonOptions());
+    private static readonly MultivariateWorkerJson Json = new(GeeWorkerContract.WorkerJsonOptions(parseContiguousNumbers: true));
 
     internal static WorksheetWorkerRequest Prepare(SpreadsheetAnalysisInput input, SpreadsheetAnalysisOptions options)
     {

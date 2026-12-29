@@ -172,6 +172,37 @@ Public NotInheritable Class ChartLabelPlacement
         Return Nothing
     End Function
 
+    ''' <summary>Places optional point labels in semantic order with a fixed set of nearby
+    ''' positions. All marks remain protected, including marks whose labels were omitted.</summary>
+    Public Shared Function PlaceOptionalPoints(requests As IReadOnlyList(Of ChartLabelRequest),
+                                                marks As IReadOnlyList(Of ChartLabelStroke), clip As ChartLabelBounds,
+                                                Optional cancellation As CancellationToken = Nothing) As IReadOnlyList(Of ChartPlacedLabel)
+        cancellation.ThrowIfCancellationRequested()
+        If requests.Count > MaximumLabels OrElse marks.Count > 32768 Then Return Array.Empty(Of ChartPlacedLabel)()
+        Dim search As New MarkSearch(marks, clip, cancellation)
+        Dim placed As New List(Of ChartPlacedLabel)(requests.Count)
+        Dim ids As New HashSet(Of String)(StringComparer.Ordinal)
+        For Each request In requests
+            cancellation.ThrowIfCancellationRequested()
+            If search.Exhausted Then Exit For
+            If request.Position <> ChartLabelPosition.Callout Then Throw New ArgumentException(NameOf(requests))
+            ChartSnapshot.Require(ids.Add(request.Id), "chart.duplicate-id", request.Id)
+            For Each bounds In Candidates(request)
+                cancellation.ThrowIfCancellationRequested()
+                If search.Exhausted Then Exit For
+                Dim candidate As New ChartPlacedLabel(request, bounds)
+                Dim leader = candidate.Leader.Value
+                If bounds.Contains(request.Anchor, Margin) OrElse placed.Any(
+                    Function(label) bounds.Intersects(label.Bounds, 4, 3) OrElse Crosses(label.Leader, bounds) OrElse
+                        Crosses(leader, label.Bounds) OrElse Ambiguous(leader, label.Leader.Value)) Then Continue For
+                If search.Covers(bounds) OrElse Not search.AllowsPointLeader(leader) Then Continue For
+                placed.Add(candidate)
+                Exit For
+            Next
+        Next
+        Return placed.AsReadOnly()
+    End Function
+
     Private Shared Function FindProtected(request As ChartLabelRequest, placed As List(Of ChartPlacedLabel),
                                          anchors As List(Of ChartVectorPoint), budget As MarkSearch) As ChartPlacedLabel
         If request.Position = ChartLabelPosition.AlignedStart Then
@@ -324,6 +355,18 @@ Public NotInheritable Class ChartLabelPlacement
                 If TransverseCrossing(leader, mark, 0.02) Then crossings += 1
             Next
             Return crossings
+        End Function
+
+        Friend Function AllowsPointLeader(leader As ChartVectorConnector) As Boolean
+            For Each mark In visible
+                If Not CheckBudget() OrElse ParallelOverlap(leader, mark) Then Return False
+                If mark.Start.X <> mark.Finish.X OrElse mark.Start.Y <> mark.Finish.Y Then Continue For
+                Dim radius = mark.Radius + 1
+                Dim start = leader.Start
+                If Math.Abs(mark.Start.X - start.X) <= radius AndAlso Math.Abs(mark.Start.Y - start.Y) <= radius Then Continue For
+                If Crosses(leader, New ChartLabelBounds(mark.Start.X - radius, mark.Start.Y - radius, 2 * radius, 2 * radius)) Then Return False
+            Next
+            Return True
         End Function
     End Class
 

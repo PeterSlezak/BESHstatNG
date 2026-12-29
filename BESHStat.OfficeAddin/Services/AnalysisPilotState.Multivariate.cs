@@ -85,9 +85,23 @@ public sealed partial class AnalysisPilotState
         else
         {
             var shape = captures[0]?.Reference;
-            var acquired = shape is not null && workbook is WorkbookAdapter adapter
-                ? await adapter.CaptureWorksheetPrefixAsync(shape, WorksheetPolicy.Input, token)
-                : await ReadWorkbookInputAsync(shape, token, version);
+            WorkbookResult<SpreadsheetRangeData> acquired;
+            if (shape is not null && workbook is WorkbookAdapter adapter)
+            {
+                if (draft is CorrespondenceOptionDraft correspondence)
+                {
+                    var allowance = WorksheetPolicy.Input;
+                    var (readPrefix, refusal) = PlanCorrespondenceCapture(shape.RowCount, shape.ColumnCount,
+                        allowance.Remaining, correspondence.Multiple, correspondence.RowLabels);
+                    if (refusal is not null) { Code = refusal; return; }
+                    acquired = await adapter.ReadWorksheetPrefixAsync(shape, readPrefix, token);
+                    if (!Accept(version, token)) return;
+                    if (acquired.Succeeded) allowance.Consume(readPrefix.Retained);
+                    acquired = acquired with { InputExtract = readPrefix };
+                }
+                else acquired = await adapter.CaptureWorksheetPrefixAsync(shape, WorksheetPolicy.Input, token);
+            }
+            else acquired = await ReadWorkbookInputAsync(shape, token, version);
             if (!Accept(version, token)) return;
             Code = Safe(acquired.Code);
             if (acquired.InputExtract is { WasTruncated: true } prefix)
@@ -348,6 +362,20 @@ public sealed partial class AnalysisPilotState
         sourceRevision = draft.Revision;
         sourcePreferenceRevision = acquisitionPreferenceRevision;
         InputReference.RememberSelection(captures[0]);
+    }
+
+    internal static (WorksheetCellPrefix Prefix, string? Refusal) PlanCorrespondenceCapture(
+        int rows, int columns, long? input, bool multiple, bool rowLabels)
+    {
+        var prefix = new WorksheetCellPrefix(rows, columns, input);
+        if (!multiple && prefix.WasTruncated) return (prefix, "multivariate.ca.input-truncated");
+        var complete = (long)prefix.CompleteRows * columns;
+        if (multiple && complete == 0) return (prefix, "mca.input-budget");
+        if (complete > CorrespondenceApplicationService.MaximumInputPositions)
+            return (prefix, "correspondence.source-capacity");
+        if (columns - (!multiple && rowLabels ? 1 : 0) > CorrespondenceApplicationService.MaximumFitColumns)
+            return (prefix, "correspondence.column-capacity");
+        return (prefix.PartialColumns == 0 ? prefix : new WorksheetCellPrefix(rows, columns, complete), null);
     }
 
     private async Task<OutputDocument?> RunMultivariateAsync(SpreadsheetAnalysisInput input, SpreadsheetAnalysisOptions options,
