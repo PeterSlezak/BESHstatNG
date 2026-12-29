@@ -35,6 +35,8 @@ public sealed class AnalysisEditorRegistry
         foreach (var id in new[] { AnalysisIds.CumulativeDistributionPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot })
             Register<DistributionCurveOptions, DistributionCurveDraft, DistributionCurveEditor>(id + ".options.v1", o => new(o));
         Register<PcaAnalysisOptions, PcaOptionDraft, PcaEditor>(AnalysisIds.Pca + ".options.v1", o => new(o));
+        Register<FactorInputAnalysisOptions, FactorInputOptionDraft, FactorInputEditor>(AnalysisIds.FactorAnalysis + ".options.v1", o => new(o));
+        Register<DiscriminantInputAnalysisOptions, DiscriminantInputOptionDraft, DiscriminantInputEditor>(AnalysisIds.DiscriminantAnalysis + ".options.v1", o => new(o));
         Register<HotellingAnalysisOptions, HotellingOptionDraft, HotellingEditor>(AnalysisIds.Hotelling + ".options.v1", o => new(o));
         foreach (var id in new[] { AnalysisIds.KMeans, AnalysisIds.HierarchicalClustering })
             Register<ClusteringAnalysisOptions, ClusteringOptionDraft, ClusteringEditor>(id + ".options.v1", o => new(o));

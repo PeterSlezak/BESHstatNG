@@ -14,7 +14,7 @@ public sealed class AnalysisNavigationCatalog : IAnalysisNavigationCatalog
     private readonly Dictionary<string, IAnalysisDescriptor> byId;
     public IReadOnlyList<IAnalysisDescriptor> All { get; }
 
-    public AnalysisNavigationCatalog() : this(AnalysisCatalog.All, AnalysisHandlerRegistry.All) { }
+    public AnalysisNavigationCatalog() : this(AnalysisCatalog.All.Concat(AnalysisCatalog.InputReviews), AnalysisHandlerRegistry.All) { }
 
     internal AnalysisNavigationCatalog(IEnumerable<IAnalysisDescriptor> descriptors, IEnumerable<IAnalysisHandler> handlers)
     {
@@ -22,7 +22,8 @@ public sealed class AnalysisNavigationCatalog : IAnalysisNavigationCatalog
         var registrations = handlers.ToArray();
         AnalysisCatalog.ValidateDescriptors(entries);
         var verified = new List<IAnalysisDescriptor>();
-        foreach (var descriptor in entries.Where(d => d.Availability == AnalysisAvailability.ImplementedInCommon))
+        foreach (var descriptor in entries.Where(d => d.Availability is
+            AnalysisAvailability.ImplementedInCommon or AnalysisAvailability.InputReviewInCommon))
         {
             try
             {

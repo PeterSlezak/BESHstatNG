@@ -120,6 +120,22 @@ public sealed class OfficeStrings : IDisposable
 
     public string InputIssueMessage(string code, string fallback)
     {
+        if (code == "discriminant.class-collision")
+        {
+            var location = fallback.IndexOf('\n');
+            return location < 0 ? this[code] : this[code] + " " + Format("DiscriminantCollisionLocations", fallback[(location + 1)..]);
+        }
+        if (code.StartsWith("FactorIssue", StringComparison.Ordinal) || code == "discriminant.cell-error")
+        {
+            var message = this[code];
+            if (message == code) return fallback;
+            if (code is "FactorIssueCellError" or "FactorIssueHeaderError" or "discriminant.cell-error")
+            {
+                var native = fallback.LastIndexOf(" (", StringComparison.Ordinal);
+                if (native >= 0) return message + fallback[native..];
+            }
+            return message;
+        }
         if (code is "clustering.cosine-profile" or "clustering.correlation-profile" or "clustering.correlation-features")
         {
             var location = fallback.IndexOf('\n');
@@ -132,7 +148,8 @@ public sealed class OfficeStrings : IDisposable
         if (code.StartsWith("distribution.", StringComparison.Ordinal) || code.StartsWith("multivariate.", StringComparison.Ordinal) ||
             code.StartsWith("pca.", StringComparison.Ordinal) || code.StartsWith("hotelling.", StringComparison.Ordinal) ||
             code.StartsWith("ca.", StringComparison.Ordinal) || code.StartsWith("mca.", StringComparison.Ordinal) ||
-            code.StartsWith("correspondence.", StringComparison.Ordinal) || code.StartsWith("clustering.", StringComparison.Ordinal))
+            code.StartsWith("correspondence.", StringComparison.Ordinal) || code.StartsWith("clustering.", StringComparison.Ordinal) ||
+            code.StartsWith("factor.", StringComparison.Ordinal) || code.StartsWith("discriminant.", StringComparison.Ordinal))
         {
             var message = this[code];
             return message == code ? fallback : message;
@@ -187,6 +204,8 @@ public sealed class OfficeStrings : IDisposable
         AnalysisIds.RocCurve => this["DistributionRocMenu"],
         AnalysisIds.NormalPlot => this["DistributionNormalMenu"],
         AnalysisIds.Pca => this["PcaTitle"],
+        AnalysisIds.FactorAnalysis => this["FactorInputTitle"],
+        AnalysisIds.DiscriminantAnalysis => this["DiscriminantInputTitle"],
         AnalysisIds.Hotelling => this["HotellingTitle"],
         AnalysisIds.KMeans => this["ClusterKMeansTitle"],
         AnalysisIds.HierarchicalClustering => this["ClusterHierarchicalTitle"],

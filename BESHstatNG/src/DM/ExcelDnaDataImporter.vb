@@ -57,7 +57,8 @@ Public Class ExcelDnaDataImporter
                                          Optional independentObservationRows As Boolean = False,
                                          Optional referenceVectorFirst As Boolean = False,
                                          Optional runInput As WorksheetCellAllowance = Nothing,
-                                         Optional collectivePositionalRoles As Boolean = False) As WindowsImportOperation
+                                         Optional collectivePositionalRoles As Boolean = False,
+                                         Optional preserveLegacyTypedCells As Boolean = False) As WindowsImportOperation
         Try
         Dim allowance = If(runInput, WindowsWorksheetIo.Capture().Input)
         Dim maximum = allowance.Maximum
@@ -218,9 +219,13 @@ Public Class ExcelDnaDataImporter
             Else
                 Dim prefix As WorksheetCellPrefix = Nothing
                 table = ImportLegacySelection(references(index), planned(index), sheets(index).Name,
-                    Function(column, row) ranges(index)(column).Cells.Item(row, 1).Value, verify, elapsed, limits, allowance, prefix,
+                    Function(column, row)
+                        Dim cell = ranges(index)(column).Cells.Item(row, 1)
+                        Return If(preserveLegacyTypedCells, cell.Value2, cell.Value)
+                    End Function, verify, elapsed, limits, allowance, prefix,
                     If(maximum.HasValue, WindowsWorksheetIo.Identity(book), Nothing),
-                    If(maximum.HasValue, WindowsWorksheetIo.Identity(sheets(index)), Nothing))
+                    If(maximum.HasValue, WindowsWorksheetIo.Identity(sheets(index)), Nothing),
+                    preserveLegacyTypedCells)
                 If prefix.WasTruncated Then operation.AddInputWarning(prefix.Describe(references(index)))
             End If
             verify()
@@ -299,7 +304,8 @@ Public Class ExcelDnaDataImporter
                                                 Optional elapsedMilliseconds As Func(Of Double) = Nothing, Optional limits As InputSizeLimits = Nothing,
                                                 Optional allowance As WorksheetCellAllowance = Nothing,
                                                 Optional ByRef extract As WorksheetCellPrefix = Nothing,
-                                                Optional workbookId As String = Nothing, Optional sheetId As String = Nothing) As CoreDataTable
+                                                Optional workbookId As String = Nothing, Optional sheetId As String = Nothing,
+                                                Optional preserveTypedCells As Boolean = False) As CoreDataTable
         If addresses Is Nothing OrElse addresses.Count = 0 Then Throw New ArgumentException("Select at least one input column.")
         If readValue Is Nothing Then Throw New ArgumentNullException(NameOf(readValue))
         Dim parsed = addresses.Select(Function(a) WindowsInputRanges.Areas(a, worksheetName)(0)).ToArray()
@@ -330,10 +336,15 @@ Public Class ExcelDnaDataImporter
             For row = 1 To complete
                 budget.Checkpoint()
                 checkpoint?.Invoke()
-                Dim value = NormalizeExcelValue(readValue(group(0), row))
+                Dim raw = readValue(group(0), row)
+                Dim value = If(preserveTypedCells, raw, NormalizeExcelValue(raw))
                 For Each column In group
                     values(row - 1, column) = value
-                    If row = 1 Then names(column) = If(value Is Nothing, "Var" & SpreadsheetRangeAddress.ColumnLetters(parsed(column).StartColumn), CStr(value))
+                    If row = 1 Then
+                        Dim heading = If(preserveTypedCells, NormalizeExcelValue(value), value)
+                        If preserveTypedCells AndAlso ExcelDnaSharedApplicationAdapter.ToSnapshotCell(value, Nothing, 0, 0).Kind = SpreadsheetCellKind.CellError Then heading = Nothing
+                        names(column) = If(heading Is Nothing, "Var" & SpreadsheetRangeAddress.ColumnLetters(parsed(column).StartColumn), CStr(heading))
+                    End If
                 Next
             Next
         Next
@@ -345,8 +356,9 @@ Public Class ExcelDnaDataImporter
         If complete = 0 Then Throw New ArgumentException(extract.Describe(original) & " No complete worksheet row can be analyzed.")
         checkpoint?.Invoke()
         active.CommitAcquisition(reservation)
-        Dim source As New DataSourceInfo With {.SourceKind = "WorksheetRange", .Address = original, .SheetName = worksheetName, .FirstSourceRow = 1, .ColumnNames = names}
-        Return CoreDataTable.FromObjectMatrix(values, names, firstSourceRow:=1, sourceInfo:=source, copyValues:=False)
+        Dim firstRow = If(preserveTypedCells, parsed(0).StartRow, 1)
+        Dim source As New DataSourceInfo With {.SourceKind = "WorksheetRange", .Address = original, .SheetName = worksheetName, .FirstSourceRow = firstRow, .ColumnNames = names}
+        Return CoreDataTable.FromObjectMatrix(values, names, firstSourceRow:=firstRow, sourceInfo:=source, copyValues:=False)
     End Function
 
     Friend Shared Function LastOccupiedRow(area As Object) As Integer

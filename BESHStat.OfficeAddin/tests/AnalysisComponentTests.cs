@@ -18,6 +18,41 @@ namespace BESHStat.OfficeAddin.Tests;
 [TestClass]
 public sealed class AnalysisComponentTests
 {
+    [DataTestMethod]
+    [DataRow("en-US", "Validate inputs", "Input validation", "Run analysis", "Multivariate results")]
+    [DataRow("sk-SK", "Overiť vstupy", "Overenie vstupov", "Spustiť analýzu", "Výsledky viacrozmernej analýzy")]
+    public async Task FactorReviewRendersLocalizedInputHeadingAndClearsOnMethodSwitch(
+        string locale, string validate, string inputHeading, string run, string resultsHeading)
+    {
+        var source = SpecificationBuilderTests.Source(["Same", "Same"], [1, 7], [2, 4], [4, 8], [6, 9], [9, 12]);
+        var workbook = new AnalysisPilotTests.Workbook(source);
+        var host = new AnalysisPilotTests.Host { Reference = source.ToReference() };
+        var storage = new OfficePreferenceTests.Storage { Saved = OfficePreferenceTests.Snapshot().ToData(), SavedForceEnglish = false };
+        await using var services = Services().AddSingleton<IWorkbookAdapter>(workbook).AddSingleton<IPilotHost>(host)
+            .AddSingleton<IOfficeWorkspaceBrowser>(new OfficePreferenceTests.Browser(locale))
+            .AddSingleton<IOfficePreferenceStorage>(storage)
+            .AddSingleton<IOfficeHostReadiness>(new Ready(HostState.Excel)).BuildServiceProvider();
+        await using var renderer = new EventRenderer(services);
+        await renderer.Mount<App>();
+        await renderer.InitializationSettled();
+        await renderer.Choose(AnalysisIds.FactorAnalysis);
+        Assert.AreEqual(validate, renderer.Attribute("id", "validate-multivariate-input", "text"));
+        Assert.IsTrue(renderer.Has("id", "method-help"));
+        Assert.IsFalse(renderer.Has("text", run));
+        await renderer.Event("id", "validate-multivariate-input", "onclick", new MouseEventArgs());
+        Assert.AreEqual(inputHeading, renderer.Attribute("id", "multivariate-input-heading", "text"));
+        Assert.IsFalse(renderer.Has("text", resultsHeading));
+        Assert.IsFalse(renderer.Has("text", services.GetRequiredService<OfficeStrings>()["WriteResults"]));
+        Assert.AreEqual(1, workbook.Reads);
+        Assert.AreEqual(0, workbook.Writes);
+        await renderer.Choose(AnalysisIds.DiscriminantAnalysis);
+        Assert.IsFalse(renderer.Has("id", "multivariate-input-heading"));
+        Assert.IsFalse(renderer.Has("text", run));
+        await renderer.Choose(AnalysisIds.Pca);
+        Assert.IsFalse(renderer.Has("id", "validate-multivariate-input"));
+        Assert.IsTrue(renderer.Has("text", run));
+    }
+
     [TestMethod]
     public async Task ScalarPanelValidatesAndWritesInABlankWorkbookWithoutShowingARangePicker()
     {
@@ -97,7 +132,7 @@ public sealed class AnalysisComponentTests
         await renderer.Mount<App>();
         await renderer.InitializationSettled();
         var catalog = services.GetRequiredService<IAnalysisNavigationCatalog>();
-        Assert.AreEqual(66, catalog.All.Count);
+        Assert.AreEqual(68, catalog.All.Count);
         foreach (var descriptor in catalog.All)
         {
             await renderer.Choose(descriptor.Id);
@@ -512,7 +547,7 @@ public sealed class AnalysisComponentTests
                     or AnalysisIds.SampleSizeIndependentProportions or AnalysisIds.SampleSizeLogRank or AnalysisIds.SampleSizeCox or AnalysisIds.SampleSizeIcc or AnalysisIds.SampleSizeBlandAltman
                     or AnalysisIds.Histogram or AnalysisIds.CategoricalHistogram or AnalysisIds.BoxAndWhiskers or AnalysisIds.ViolinPlot or AnalysisIds.CumulativeDistributionPlot or AnalysisIds.RocCurve or AnalysisIds.NormalPlot
                     or AnalysisIds.Pca or AnalysisIds.Hotelling or AnalysisIds.CorrespondenceAnalysis or AnalysisIds.MultipleCorrespondenceAnalysis
-                    or AnalysisIds.KMeans or AnalysisIds.HierarchicalClustering;
+                    or AnalysisIds.KMeans or AnalysisIds.HierarchicalClustering or AnalysisIds.FactorAnalysis or AnalysisIds.DiscriminantAnalysis;
                 var name = metadata[i].AnalysisId switch
                 {
                     AnalysisIds.PairedTTest => "Paired t-test",
@@ -556,9 +591,10 @@ public sealed class AnalysisComponentTests
         await renderer.Change("analysis-group", "Multivariate Analysis");
         Assert.IsFalse(renderer.Has("id", "analysis-alpha"));
         CollectionAssert.AreEquivalent(new[] { AnalysisIds.Pca, AnalysisIds.Hotelling,
-            AnalysisIds.CorrespondenceAnalysis, AnalysisIds.MultipleCorrespondenceAnalysis, AnalysisIds.KMeans, AnalysisIds.HierarchicalClustering },
+            AnalysisIds.CorrespondenceAnalysis, AnalysisIds.MultipleCorrespondenceAnalysis, AnalysisIds.KMeans, AnalysisIds.HierarchicalClustering,
+            AnalysisIds.FactorAnalysis, AnalysisIds.DiscriminantAnalysis },
             renderer.Options("analysis-method").Skip(1).Where(o => !o.Disabled).Select(o => o.Value).ToArray());
-        Assert.IsTrue(renderer.Options("analysis-method").Single(o => o.Value == "unavailable:FactorAnalysis").Disabled);
+        Assert.IsFalse(renderer.Options("analysis-method").Single(o => o.Value == AnalysisIds.FactorAnalysis).Disabled);
         await renderer.Choose(AnalysisIds.OneWayAnova);
         await renderer.Event("id", "analysis-alpha", "oninput", new ChangeEventArgs { Value = "0" });
         await renderer.Event("id", "anova-welch", "onchange", new ChangeEventArgs { Value = true });
@@ -708,7 +744,9 @@ public sealed class AnalysisComponentTests
         public Task Change(string id, object? value) => Event("id", id, "onchange", new ChangeEventArgs { Value = value });
         public async Task Choose(string id)
         {
-            await Change("analysis-group", AnalysisCatalog.GetById(id).Category);
+            IAnalysisDescriptor descriptor = null!;
+            if (!AnalysisCatalog.TryGetInputReviewById(id, ref descriptor)) descriptor = AnalysisCatalog.GetById(id);
+            await Change("analysis-group", descriptor.Category);
             await Change("analysis-method", id);
         }
     }

@@ -16,6 +16,26 @@ internal static class MultivariateOptionNumber
     }
 }
 
+internal static class MultivariateInputColumnPositions
+{
+    internal static bool TryParseList(string text, out int[]? columns)
+    {
+        columns = null;
+        if (string.IsNullOrWhiteSpace(text)) return true;
+
+        var selected = new List<int>();
+        var seen = new HashSet<int>();
+        foreach (var item in text.Split(','))
+        {
+            if (!int.TryParse(item, NumberStyles.Integer, CultureInfo.InvariantCulture, out var index) ||
+                index < 1 || index > SpreadsheetRangeAddress.ExcelMaxColumns || !seen.Add(index)) return false;
+            selected.Add(index - 1);
+        }
+        columns = selected.ToArray();
+        return true;
+    }
+}
+
 public sealed class PcaOptionDraft(PcaAnalysisOptions defaults) : AnalysisOptionDraft(0.05)
 {
     private bool correlation = defaults.Correlation;

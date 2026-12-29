@@ -29,6 +29,8 @@ Option Strict On
         Public Const MultipleCorrespondenceAnalysis As String = "multivariate.mca"
         Public Const KMeans As String = "multivariate.kmeans"
         Public Const HierarchicalClustering As String = "multivariate.hierarchical"
+        Public Const FactorAnalysis As String = "multivariate.factor"
+        Public Const DiscriminantAnalysis As String = "multivariate.discriminant"
         Public Const MannWhitney As String = "nonparametric.mann-whitney"
         Public Const NormalityTests As String = "assumptions.normality-tests"
         Public Const UnivariateOutliers As String = "assumptions.univariate-outliers"

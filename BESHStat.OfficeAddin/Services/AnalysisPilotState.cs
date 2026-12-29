@@ -300,7 +300,8 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         get
         {
             IAnalysisDescriptor registered = null!;
-            return AnalysisCatalog.TryGetById(descriptor.Id, ref registered) && ReferenceEquals(registered, descriptor)
+            return (IsMultivariateInputReview ? AnalysisCatalog.TryGetInputReviewById(descriptor.Id, ref registered)
+                    : AnalysisCatalog.TryGetById(descriptor.Id, ref registered)) && ReferenceEquals(registered, descriptor)
                 && draft.IsValid && descriptor.OptionsType == draft.Snapshot().GetType()
                 && (draft is CategoricalOptionDraft
                     ? descriptor.InputTypes.Any(type => type == typeof(PreparedContingencyInput) ||
@@ -336,9 +337,9 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         (IndependentSamples || IsPairedInput || IsAgreementPair || Orientation == SpreadsheetGroupedOrientation.LongFormat
             ? CategoryReference.Text.Length > 0 || ValueReference.Text.Length > 0 || InputReference.Text.Length > 0
             : InputReference.Text.Length > 0);
-    public bool CanRun => CanStartOperation && !RequiresInputConsent && Supported && HasInputDraft &&
+    public bool CanRun => !IsMultivariateInputReview && CanStartOperation && !RequiresInputConsent && Supported && HasInputDraft &&
         (!(IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate) || result is null);
-    public bool CanRequestWrite => CanStartOperation && Current && AgreementWriteBlockReason is null &&
+    public bool CanRequestWrite => !IsMultivariateInputReview && CanStartOperation && Current && AgreementWriteBlockReason is null &&
         LmmComparison?.Eligible != false && document is not null && Tables.Count > 0 &&
         result?.Faults.Count == 0 && !AlreadyWroteDestination;
     private bool AlreadyWroteDestination => document is not null && ReferenceEquals(document, writtenDocument) &&
@@ -576,6 +577,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (clearChoices)
         {
             draft.InvalidateInput();
+            discriminantPriorSource = null;
             lmmComparator = null;
         }
         foreach (var reference in References) reference.Stop();
@@ -758,7 +760,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     public Task ValidateAsync() => Operation(async (token, version) => {
         await EnsureDiagnosticRunAsync();
         ShowPreview = validationRequested = true;
-        await AcquireWithinOperationAsync(token, version);
+        await AcquireWithinOperationAsync(token, version, allowSelection: IsMultivariateInputReview);
     });
 
     private async Task AcquireWithinOperationAsync(CancellationToken token, long version, bool allowSelection = false)
@@ -1929,15 +1931,19 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         pendingInputConsent = null;
         if (!approve)
         {
+            if (IsMultivariateInputReview) Invalidate();
             Code = "input.truncation-declined";
             Changed?.Invoke();
             return Task.CompletedTask;
         }
+        if (IsMultivariateInputReview && cohort is SpreadsheetRangeData snapshot)
+            return Operation((token, version) => ReviewMultivariateInputAsync(snapshot, token, version));
         acceptedInputConsent = cohort;
         return RunAsync();
     }
 
     public Task RunAsync() => Operation(async (token, version) => {
+        if (IsMultivariateInputReview) return;
         if ((IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate) && result is not null && Current) return;
         if (diagnosticRun is not null) await diagnosticRun.EndAsync();
         preferences = preferenceSession?.Effective ?? preferences;

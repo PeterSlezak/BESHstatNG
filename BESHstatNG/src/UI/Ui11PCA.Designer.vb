@@ -1683,7 +1683,7 @@ Partial Class Ui11PCA
         Me.nudDAFolds.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.nudDAFolds.Location = New System.Drawing.Point(289, 78)
         Me.nudDAFolds.Maximum = New Decimal(New Integer() {1000, 0, 0, 0})
-        Me.nudDAFolds.Minimum = New Decimal(New Integer() {1, 0, 0, 0})
+        Me.nudDAFolds.Minimum = New Decimal(New Integer() {2, 0, 0, 0})
         Me.nudDAFolds.Name = "nudDAFolds"
         Me.nudDAFolds.Size = New System.Drawing.Size(76, 22)
         Me.nudDAFolds.TabIndex = 34

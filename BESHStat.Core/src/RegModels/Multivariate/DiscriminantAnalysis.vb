@@ -257,6 +257,13 @@ Namespace Multivariate
         Private pTrainingClassification As DiscriminantPredictionResult
         Private pValidationClassification As DiscriminantPredictionResult
         Private pRandomSeedUsed As Integer = Integer.MinValue
+        Friend Property UseClassOrdinalsInDiagnostics As Boolean
+
+        Private Function DiagnosticGroup(label As String) As String
+            If Not UseClassOrdinalsInDiagnostics Then Return "'" & label & "'"
+            Dim ordinal = Array.IndexOf(pGroupLabels, label) + 1
+            Return ordinal.ToString(CultureInfo.InvariantCulture)
+        End Function
 
         Public Sub dataInputs(arData(,) As Double,
                               groupLabels() As Object,
@@ -521,7 +528,7 @@ Namespace Multivariate
             Next
             For i As Integer = 0 To g - 1
                 If counts(i) < 2 Then
-                    CoreServices.Errors.LogAndThrow(New ArgumentException($"Group '{pGroupLabels(i)}' must contain at least two complete observations."))
+                    CoreServices.Errors.LogAndThrow(New ArgumentException($"Group {DiagnosticGroup(pGroupLabels(i))} must contain at least two complete observations."))
                 End If
             Next
 
@@ -846,7 +853,7 @@ Namespace Multivariate
             Dim countsByGroup = CountByLabel(pPrepared.ActiveGroupLabels)
             For Each lbl In pGroupLabels
                 If countsByGroup(lbl) < 3 Then
-                    CoreServices.Errors.LogAndThrow(New ArgumentException($"Leave-one-out validation requires at least three complete observations in group '{lbl}'."))
+                    CoreServices.Errors.LogAndThrow(New ArgumentException($"Leave-one-out validation requires at least three complete observations in group {DiagnosticGroup(lbl)}."))
                 End If
             Next
 
@@ -957,7 +964,7 @@ Namespace Multivariate
                     Dim nTest As Integer = Math.Max(1, Convert.ToInt32(Math.Round(rows.Count * pHoldoutFraction)))
                     nTest = Math.Min(nTest, rows.Count - 2)
                     If nTest <= 0 Then
-                        CoreServices.Errors.LogAndThrow(New ArgumentException($"Group '{lbl}' does not have enough rows for the requested holdout validation."))
+                        CoreServices.Errors.LogAndThrow(New ArgumentException($"Group {DiagnosticGroup(lbl)} does not have enough rows for the requested holdout validation."))
                     End If
                     testRows.AddRange(rows.Take(nTest))
                     trainRows.AddRange(rows.Skip(nTest))
@@ -975,7 +982,7 @@ Namespace Multivariate
             Dim trainCounts = CountByLabel(ExtractRows(allGroups, trainArray))
             For Each lbl In pGroupLabels
                 If Not trainCounts.ContainsKey(lbl) OrElse trainCounts(lbl) < 2 Then
-                    CoreServices.Errors.LogAndThrow(New ArgumentException($"The requested holdout split leaves fewer than two training observations in group '{lbl}'."))
+                    CoreServices.Errors.LogAndThrow(New ArgumentException($"The requested holdout split leaves fewer than two training observations in group {DiagnosticGroup(lbl)}."))
                 End If
             Next
 
@@ -1001,7 +1008,7 @@ Namespace Multivariate
         End Function
 
         Private Function CreateSubmodel(trainRows() As Integer) As DiscriminantAnalysis
-            Dim model As New DiscriminantAnalysis
+            Dim model As New DiscriminantAnalysis With {.UseClassOrdinalsInDiagnostics = UseClassOrdinalsInDiagnostics}
             model.dataInputs(ExtractRows(pPrepared.ActiveOriginalData, trainRows),
                              ExtractObjects(pPrepared.ActiveGroupLabels, trainRows),
                              ExtractRows(pPrepared.ActiveRowLabels, trainRows),
@@ -1322,20 +1329,36 @@ Namespace Multivariate
                     Next
                     For i As Integer = 0 To g - 1
                         If Not priorMap.ContainsKey(groupLabels(i)) Then
-                            CoreServices.Errors.LogAndThrow(New ArgumentException($"No user prior was supplied for group '{groupLabels(i)}'."))
+                            CoreServices.Errors.LogAndThrow(New ArgumentException($"No user prior was supplied for group {DiagnosticGroup(groupLabels(i))}."))
                         End If
                         priors(i) = priorMap(groupLabels(i))
                     Next
-                    Dim s As Double = priors.Sum()
-                    If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(s) OrElse s <= 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("The user-specified priors must sum to a finite positive value."))
-                    For i As Integer = 0 To g - 1
-                        priors(i) /= s
-                        If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(priors(i)) OrElse priors(i) <= 0.0 Then
-                            CoreServices.Errors.LogAndThrow(New ArgumentException("Normalized user priors must be representable finite positive probabilities."))
-                        End If
-                    Next
+                    Try
+                        Return NormalizeUserPriorWeights(priors)
+                    Catch ex As ArgumentException
+                        CoreServices.Errors.LogAndThrow(ex)
+                    End Try
             End Select
             Return priors
+        End Function
+
+        ''' <summary>Normalize positive weights using the same finite-sum and representability rules as the fitted model.</summary>
+        Public Shared Function NormalizeUserPriorWeights(weights() As Double) As Double()
+            If weights Is Nothing OrElse weights.Any(Function(weight) Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(weight) OrElse weight <= 0.0) Then
+                Throw New ArgumentException("All user-specified prior probabilities must be finite and positive.")
+            End If
+            Dim total As Double = weights.Sum()
+            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(total) OrElse total <= 0 Then
+                Throw New ArgumentException("The user-specified priors must sum to a finite positive value.")
+            End If
+            Dim normalized(weights.Length - 1) As Double
+            For i As Integer = 0 To weights.Length - 1
+                normalized(i) = weights(i) / total
+                If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(normalized(i)) OrElse normalized(i) <= 0.0 Then
+                    Throw New ArgumentException("Normalized user priors must be representable finite positive probabilities.")
+                End If
+            Next
+            Return normalized
         End Function
 
         Private Function BuildConfusion(actual() As String,
@@ -1395,7 +1418,7 @@ Namespace Multivariate
                 For Each lbl In pGroupLabels
                     Dim rows = RowsForGroup(actual, lbl)
                     If rows.Count < k Then
-                        CoreServices.Errors.LogAndThrow(New ArgumentException($"{k}-fold validation requires at least {k} complete observations in group '{lbl}'."))
+                        CoreServices.Errors.LogAndThrow(New ArgumentException($"{k}-fold validation requires at least {k} complete observations in group {DiagnosticGroup(lbl)}."))
                     End If
                     ShuffleInPlace(rows, rng)
                     For i As Integer = 0 To rows.Count - 1
@@ -1416,7 +1439,7 @@ Namespace Multivariate
                 Dim trainCounts = CountByLabel(ExtractRows(actual, trainRows))
                 For Each lbl In pGroupLabels
                     If Not trainCounts.ContainsKey(lbl) OrElse trainCounts(lbl) < 2 Then
-                        CoreServices.Errors.LogAndThrow(New ArgumentException($"The requested validation split leaves fewer than two training observations in group '{lbl}'."))
+                        CoreServices.Errors.LogAndThrow(New ArgumentException($"The requested validation split leaves fewer than two training observations in group {DiagnosticGroup(lbl)}."))
                     End If
                 Next
             Next
@@ -1512,7 +1535,7 @@ Namespace Multivariate
             Return out
         End Function
 
-        Private Function NormalizeGroupLabel(value As Object) As String
+        Public Shared Function NormalizeGroupLabel(value As Object) As String
             If value Is Nothing Then Return String.Empty
             Dim s As String = Convert.ToString(value, CultureInfo.InvariantCulture)
             If s Is Nothing Then Return String.Empty

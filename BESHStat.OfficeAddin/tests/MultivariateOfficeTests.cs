@@ -16,9 +16,10 @@ public sealed class MultivariateOfficeTests
         var registry = new AnalysisEditorRegistry();
         var menu = new AnalysisNavigationMenu(navigation, registry);
         Assert.IsTrue(menu.TryGetGroup("Multivariate Analysis", out var group));
-        var runnable = group!.Methods.Where(method => method.CanEdit).ToArray();
+        var selectable = group!.Methods.Where(method => method.CanEdit).ToArray();
         CollectionAssert.AreEquivalent(new[] { AnalysisIds.Pca, AnalysisIds.Hotelling, AnalysisIds.CorrespondenceAnalysis,
-            AnalysisIds.MultipleCorrespondenceAnalysis, AnalysisIds.KMeans, AnalysisIds.HierarchicalClustering }, runnable.Select(m => m.AnalysisId!).ToArray());
+            AnalysisIds.MultipleCorrespondenceAnalysis, AnalysisIds.KMeans, AnalysisIds.HierarchicalClustering,
+            AnalysisIds.FactorAnalysis, AnalysisIds.DiscriminantAnalysis }, selectable.Select(m => m.AnalysisId!).ToArray());
         using var state = new AnalysisNavigationState(navigation, registry, menu);
         var commands = new OfficeCommandRegistry(menu);
         Assert.IsTrue(commands.TryGet("method.CorrespondenceAnalysis", out var caCommand));
@@ -30,10 +31,23 @@ public sealed class MultivariateOfficeTests
             Assert.IsTrue(state.Select(AnalysisIds.CorrespondenceAnalysis));
             Assert.IsInstanceOfType<CorrespondenceOptionDraft>(state.Editor!.Draft);
         }
-        foreach (var method in runnable)
+        foreach (var method in selectable)
         {
             Assert.IsTrue(navigation.TryGet(method.AnalysisId, out var descriptor));
-            Assert.AreEqual(1, AnalysisHandlerRegistry.All.Count(handler => handler.AnalysisId == method.AnalysisId));
+            var inputOnly = method.AnalysisId is AnalysisIds.FactorAnalysis or AnalysisIds.DiscriminantAnalysis;
+            Assert.AreEqual(inputOnly ? 0 : 1, AnalysisHandlerRegistry.All.Count(handler => handler.AnalysisId == method.AnalysisId));
+            if (inputOnly)
+            {
+                Assert.AreEqual(AnalysisAvailability.InputReviewInCommon, descriptor!.Availability);
+                Assert.AreEqual(AnalysisOutputKinds.None, descriptor.OutputKinds);
+                Assert.IsNull(descriptor.LegacyKind);
+                Assert.IsTrue(state.SelectGroup("Multivariate Analysis"));
+                Assert.IsTrue(state.Select(method.AnalysisId));
+                Assert.AreEqual(method.AnalysisId == AnalysisIds.FactorAnalysis ? typeof(FactorInputOptionDraft) :
+                    typeof(DiscriminantInputOptionDraft), state.Editor!.Draft.GetType());
+                Assert.IsTrue(commands.TryGet("method." + method.Key, out var command));
+                Assert.AreEqual(OfficeCommandCapability.MethodEditor, command!.Capability);
+            }
             Assert.IsTrue(registry.Supports(descriptor!));
             Assert.AreEqual(GeneratedMethodMetadata.GetByKey(method.Key).HelpUrl, descriptor!.HelpUrl);
         }

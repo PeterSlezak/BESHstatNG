@@ -1,0 +1,87 @@
+@using BESHStatNG.Core.Multivariate
+@using BESHStatNG.Excel.Common
+@implements IAnalysisOptionEditor<DiscriminantInputOptionDraft>
+@inject OfficeStrings Text
+
+<fieldset disabled="@Busy">
+    <legend>@Text["DiscriminantOptions"]</legend>
+    <p id="discriminant-roles-hint">@Text["DiscriminantRolesHint"]</p>
+    <label for="discriminant-group">@Text["PcaGroupColumn"]</label>
+    <input id="discriminant-group" aria-describedby="discriminant-roles-hint" inputmode="numeric" @bind="Draft.Group" />
+    <label for="discriminant-predictors">@Text["DiscriminantPredictors"]</label>
+    <input id="discriminant-predictors" aria-describedby="discriminant-roles-hint" @bind="Draft.Predictors" />
+    <label for="discriminant-label">@Text["PcaLabelColumn"]</label>
+    <input id="discriminant-label" aria-describedby="discriminant-roles-hint" inputmode="numeric" @bind="Draft.Label" />
+
+    <label for="discriminant-method">@Text["DiscriminantMethod"]</label>
+    <select id="discriminant-method" @bind="Draft.Method">
+        @foreach (var value in Enum.GetValues<DiscriminantAnalysisMethod>()) { <option value="@value">@Choice(value)</option> }
+    </select>
+    <label for="discriminant-scaling">@Text["ClusterScaling"]</label>
+    <select id="discriminant-scaling" @bind="Draft.Scaling">
+        @foreach (var value in Enum.GetValues<ClusterStandardizationMode>()) { <option value="@value">@Choice(value)</option> }
+    </select>
+    <label for="discriminant-missing">@Text["ClusterMissing"]</label>
+    <select id="discriminant-missing" @bind="Draft.Missing">
+        @foreach (var value in Enum.GetValues<ClusterMissingValuePolicy>()) { <option value="@value">@Choice(value)</option> }
+    </select>
+    <label for="discriminant-regularization">@Text["DiscriminantRegularization"]</label>
+    <input id="discriminant-regularization" inputmode="decimal" value="@Draft.RegularizationText(Text.Culture)"
+           @onchange="e => Draft.SetRegularization(e.Value?.ToString() ?? string.Empty, Text.Culture)" />
+
+    <label for="discriminant-prior-mode">@Text["DiscriminantPriorMode"]</label>
+    <select id="discriminant-prior-mode" @bind="Draft.PriorMode">
+        @foreach (var value in Enum.GetValues<DiscriminantPriorMode>()) { <option value="@value">@Choice(value)</option> }
+    </select>
+    @if (Draft.UsesUserPriors)
+    {
+        <p>@Text["DiscriminantPriorHint"]</p>
+        @for (int i = 0; i < Draft.Priors.Count; i++)
+        {
+            int index = i;
+            <div>
+                <label for="@($"discriminant-prior-label-{index}")">@Text["DiscriminantClassLabel"]</label>
+                <input id="@($"discriminant-prior-label-{index}")" value="@Draft.Priors[index].Label"
+                       @onchange="e => Draft.SetPriorLabel(index, e.Value?.ToString() ?? string.Empty)" />
+                <label for="@($"discriminant-prior-weight-{index}")">@Text["DiscriminantPriorWeight"]</label>
+                <input id="@($"discriminant-prior-weight-{index}")" inputmode="decimal" value="@Draft.PriorWeightText(index, Text.Culture)"
+                       @onchange="e => Draft.SetPriorWeight(index, e.Value?.ToString() ?? string.Empty, Text.Culture)" />
+                <button type="button" @onclick="() => Draft.RemovePrior(index)">@Text["DiscriminantRemovePrior"]</button>
+            </div>
+        }
+        <button type="button" @onclick="Draft.AddPrior">@Text["DiscriminantAddPrior"]</button>
+    }
+
+    <label for="discriminant-validation">@Text["DiscriminantValidationMode"]</label>
+    <select id="discriminant-validation" @bind="Draft.ValidationMode">
+        @foreach (var value in Enum.GetValues<DiscriminantValidationMode>()) { <option value="@value">@Choice(value)</option> }
+    </select>
+    @if (Draft.UsesFolds)
+    {
+        <label for="discriminant-folds">@Text["DiscriminantFolds"]</label>
+        <input id="discriminant-folds" inputmode="numeric" @bind="Draft.Folds" />
+    }
+    @if (Draft.UsesHoldout)
+    {
+        <label for="discriminant-holdout">@Text["DiscriminantHoldout"]</label>
+        <input id="discriminant-holdout" inputmode="decimal" value="@Draft.FractionText(Text.Culture)"
+               @onchange="e => Draft.SetFraction(e.Value?.ToString() ?? string.Empty, Text.Culture)" />
+    }
+    @if (Draft.UsesResampling)
+    {
+        <label><input id="discriminant-stratified" type="checkbox" @bind="Draft.Stratified" /> @Text["DiscriminantStratified"]</label>
+        <label for="discriminant-seed">@Text["ClusterSeed"]</label>
+        <input id="discriminant-seed" inputmode="numeric" @bind="Draft.Seed" placeholder="@Text["ClusterSeedHint"]" />
+    }
+    @if (Draft.ErrorKey is { } error)
+    {
+        <p role="alert" class="option-error">@Text[error]</p>
+    }
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public DiscriminantInputOptionDraft Draft { get; set; } = default!;
+    [Parameter] public bool Busy { get; set; }
+
+    private string Choice<T>(T value) where T : struct, Enum => Text[DiscriminantInputOptionDraft.ChoiceKey(value)];
+}

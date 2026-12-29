@@ -11,7 +11,7 @@ public sealed partial class AnalysisPilotState
     public bool IsHotelling => draft is HotellingOptionDraft;
     public bool IsCorrespondence => draft is CorrespondenceOptionDraft;
     public bool IsMultipleCorrespondence => draft is CorrespondenceOptionDraft { Multiple: true };
-    public bool IsMultivariate => IsPca || IsHotelling || IsCorrespondence || IsClustering;
+    public bool IsMultivariate => IsPca || IsHotelling || IsCorrespondence || IsClustering || IsMultivariateInputReview;
     public bool HotellingNullRange => draft is HotellingOptionDraft { Mode: HotellingMeanTestMode.OneSample };
     public bool HotellingPaired => draft is HotellingOptionDraft { Mode: HotellingMeanTestMode.Paired };
     public int PcaAxisX { get; private set; } = 1;
@@ -23,6 +23,8 @@ public sealed partial class AnalysisPilotState
     private void ClearMultivariate()
     {
         multivariateInput = null;
+        FactorInputSummary = null;
+        DiscriminantInputSummary = null;
         requestedClusterRows = 0;
         PcaAxisX = 1;
         PcaAxisY = 2;
@@ -44,6 +46,11 @@ public sealed partial class AnalysisPilotState
 
     private async Task AcquireMultivariateAsync(bool allowSelection, CancellationToken token, long version)
     {
+        if (IsMultivariateInputReview)
+        {
+            await AcquireMultivariateInputReviewAsync(allowSelection, token, version);
+            return;
+        }
         if (IsClustering)
         {
             await AcquireClusteringAsync(allowSelection, token, version);

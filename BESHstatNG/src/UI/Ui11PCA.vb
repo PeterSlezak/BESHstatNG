@@ -170,14 +170,13 @@ Public Class Ui11PCA
             fittedWorkbook.BeginWorkbook(Me, TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet),
                 relatedSources:=If(centerSheet Is Nothing, Nothing, {centerSheet}),
                 selectedSheet:=Function() TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet))
-            Dim MyData As DataObj
-
             If Me.Tag = HelpTopic.DiscriminantAnalysis Then
-                MyData = GetDiscriminantData(inputs)
-            Else
-                MyData = GetData(inputs)
+                inputs = GetDiscriminantData()
+                Me.RunDiscriminantAnalysis(inputs)
+                Return
             End If
 
+            Dim MyData As DataObj = GetData(inputs)
             If MyData.bZeroValid Then 'check for zero valid data
                 MsgBox("No valid observations")
                 Exit Sub
@@ -195,9 +194,13 @@ Public Class Ui11PCA
                 Me.RunHierarchicalClustering(MyData, inputs)
             ElseIf Me.Tag = HelpTopic.FactorAnalysis Then
                 Me.RunFA(MyData, inputs)
-            ElseIf Me.Tag = HelpTopic.DiscriminantAnalysis Then
-                Me.RunDiscriminantAnalysis(MyData, inputs)
             End If
+        Catch ex As SpreadsheetInputValidationException When Me.Tag = HelpTopic.DiscriminantAnalysis
+            fittedWorkbook.Dispose()
+            System.Windows.Forms.MessageBox.Show(Me, WindowsDiscriminantWorkflowAdapter.DescribeIssue(ex.Report.Issues(0)),
+                "Check discriminant inputs", System.Windows.Forms.MessageBoxButtons.OK, System.Windows.Forms.MessageBoxIcon.Warning)
+        Catch ex As OperationCanceledException When Me.Tag = HelpTopic.DiscriminantAnalysis
+            fittedWorkbook.Dispose()
         Catch ex As Exception
             CoreServices.Errors.LogAndThrow(ex, False, True)
         Finally
@@ -205,52 +208,39 @@ Public Class Ui11PCA
         End Try
     End Sub
 
-    Private Sub RunDiscriminantAnalysis(MyData As DataObj, inputs As MultivariateInputRun)
-        Dim predictorData(,) As Double = Me.ExtractDiscriminantPredictorData(MyData)
-        Dim predictorNames() As String = Me.ExtractDiscriminantPredictorNames(MyData)
-        Dim groupLabels() As Object = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.GetColumn(MyData.FinalData, 0)
-        Dim rowLabels() As String = Me.GetSelectedDiscriminantRowLabels(MyData, inputs)
-
-        Dim intent = WindowsMultivariateWorkflowAdapter.Capture(MultivariateAnalysisKind.Discriminant, MyData, rowLabels, selectedKeys:=(New String() {Me.GetSelectedDiscriminantGroupingKey()}).Concat(Me.lbXs.Items.Cast(Of Object)().Select(Function(v) CStr(v)).ToArray()).ToArray())
-        Dim fitDA As New Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysis
-        fitDA.dataInputs(predictorData, groupLabels, rowLabels, predictorNames)
-
-        Dim priorMode As Global.BESHStatNG.Core.Multivariate.DiscriminantPriorMode = Me.GetSelectedDiscriminantPriorMode()
+    Private Sub RunDiscriminantAnalysis(inputs As MultivariateInputRun)
         Dim options As New MultivariateDiscriminantOptions With {
             .Method = Me.GetSelectedDiscriminantMethod(), .Standardization = Me.GetSelectedDiscriminantStandardization(),
-            .Missing = Me.GetSelectedDiscriminantMissingPolicy(), .Priors = priorMode,
-            .Regularization = Me.GetSelectedDiscriminantRegularization()}
-        Dim request As New MultivariateDiscriminantRequest(intent, options, Me.ckFirstRow.Checked)
-        request.ConfigureModel(fitDA)
-        Dim userPriors As MultivariateUserPriorIntent = Nothing
-
-        If priorMode = Global.BESHStatNG.Core.Multivariate.DiscriminantPriorMode.UserSpecified Then
-            Dim priorLabels() As Object = Nothing
-            Dim priorValues() As Double = Nothing
-            Me.GetDiscriminantUserPriors(priorLabels, priorValues)
-            userPriors = request.ApplyUserPriors(fitDA, priorLabels, priorValues)
+            .Missing = Me.GetSelectedDiscriminantMissingPolicy(), .Priors = Me.GetSelectedDiscriminantPriorMode(),
+            .Regularization = Me.GetSelectedDiscriminantRegularization(), .Validation = Me.GetSelectedDiscriminantValidationMode()}
+        Select Case options.Validation
+            Case DiscriminantValidationMode.KFold
+                options.Folds = WindowsDiscriminantWorkflowAdapter.ActiveFoldCount(Me.nudDAFolds.Value)
+            Case DiscriminantValidationMode.Holdout
+                options.HoldoutFraction = CDbl(Me.tbDAHoldoutFraction.Value)
+        End Select
+        If options.Validation = DiscriminantValidationMode.KFold OrElse options.Validation = DiscriminantValidationMode.Holdout Then
+            options.Seed = Me.GetSelectedDiscriminantRandomSeed()
+            options.Stratified = Me.ckDAStratified.Checked
         End If
-
-        options.Validation = Me.GetSelectedDiscriminantValidationMode()
-        options.Folds = CInt(Me.nudDAFolds.Value)
-        options.HoldoutFraction = CDbl(Me.tbDAHoldoutFraction.Value)
-        options.Seed = Me.GetSelectedDiscriminantRandomSeed()
-        options.Stratified = Me.ckDAStratified.Checked
-        Dim validation As New MultivariateDiscriminantValidationRequest(options)
-        validation.Configure(fitDA)
-        fitDA.Fit()
-        Dim projection = MultivariateDiscriminantProjectionPolicy.Project(request, validation, userPriors, fitDA)
-
-        Dim workbookReport As New DeferredWorksheetWorkbook
-        Dim wrData = workbookReport.Add(request.DataSection.SheetName)
-        WindowsMultivariateWorkflowAdapter.WriteDiscriminantData(wrData, MyData.FinalData, groupLabels, projection)
-
-        Dim wrSummary = workbookReport.Add(request.ResultsSheetName)
-        Dim report = projection.ProjectReport(fitDA.wrapResults())
-        Dim rr = New ProcessListofResultTables(report.LegacyTables())
-        rr.writeToSheet(wrSummary, True)
-        fittedWorkbook.CompleteWorkbook(workbookReport, AddressOf inputs.Verify, inputs.Main.InputWarning)
-        fittedWorkbook.PublishWorkbook(Me)
+        Dim selected As New DiscriminantInputAnalysisOptions With {
+            .Header = If(Me.ckFirstRow.Checked, SpreadsheetHeaderMode.Required, SpreadsheetHeaderMode.None),
+            .GroupingColumnIndex = 0, .Model = options}
+        WindowsDiscriminantWorkflowAdapter.Run(inputs.Main, selected, Me.tbDAUserPriors.Text,
+            pWorkbook.Name, WindowsWorksheetIo.Identity(pWorkbook), WindowsWorksheetIo.Identity(pWorksheet),
+            Function(rowIds) Me.GetSelectedDiscriminantRowLabels(rowIds, inputs),
+            Sub(fitDA, projection, original, groupLabels)
+                Dim request = projection.Request
+                Dim workbookReport As New DeferredWorksheetWorkbook
+                Dim wrData = workbookReport.Add(request.DataSection.SheetName)
+                WindowsMultivariateWorkflowAdapter.WriteDiscriminantData(wrData, original, groupLabels, projection)
+                Dim wrSummary = workbookReport.Add(request.ResultsSheetName)
+                Dim report = projection.ProjectReport(fitDA.wrapResults())
+                Dim rr = New ProcessListofResultTables(report.LegacyTables())
+                rr.writeToSheet(wrSummary, True)
+                fittedWorkbook.CompleteWorkbook(workbookReport, AddressOf inputs.Verify, inputs.Main.InputWarning)
+                fittedWorkbook.PublishWorkbook(Me)
+            End Sub)
     End Sub
 
     Private Sub RunFA(MyData As DataObj, inputs As MultivariateInputRun)
@@ -264,6 +254,8 @@ Public Class Ui11PCA
             .Rotation = Me.GetSelectedFARotationMethod(), .Scores = Me.GetSelectedFAScoreMethod(),
             .Communality = Me.GetSelectedFACommunalityInitialization(), .Missing = Me.GetSelectedFAMissingPolicy(),
             .KaiserNormalization = Me.ckFAKaiserNormalization.Checked, .PromaxPower = CDbl(Me.nudFAPromaxPower.Value)}
+        Dim validation = FactorInputApplicationService.ValidateModelOptions(options)
+        If validation.HasErrors Then Throw New SpreadsheetInputValidationException(validation)
         Dim request As New MultivariateFactorRequest(intent, options)
         request.Configure(fitFA)
         fitFA.Calculate()
@@ -543,7 +535,7 @@ Public Class Ui11PCA
                                 CaptureMultivariateSelectionStamp() <> selectionStamp Then
                                 Throw New ArgumentException("The selected multivariate input changed; refresh the selection.")
                             End If
-                        End Sub)
+                        End Sub, preserveLegacyTypedCells:=Me.Tag = HelpTopic.DiscriminantAnalysis)
         Dim keys As New List(Of String)
         If Me.Tag = HelpTopic.PrincipalComponentAnalysis Then
             keys.Add(GetSelectedPcaRowLabelKey())
@@ -590,6 +582,13 @@ Public Class Ui11PCA
         values.Add(GetSelectedPcaRowLabelKey())
         values.Add(GetSelectedPcaGroupingKey())
         values.Add(GetSelectedDiscriminantGroupingKey())
+        If Me.Tag = HelpTopic.DiscriminantAnalysis Then
+            values.Add(GetSelectedDiscriminantRowLabelKey())
+            values.AddRange({CStr(Me.cbDAMethod.SelectedIndex), CStr(Me.cbDAStandardization.SelectedIndex),
+                CStr(Me.cbDAMissingPolicy.SelectedIndex), CStr(Me.cbDAPriors.SelectedIndex), CStr(Me.cbDAValidation.SelectedIndex),
+                Me.tbDARegularization.Text, CStr(Me.nudDAFolds.Value), CStr(Me.tbDAHoldoutFraction.Value),
+                CStr(Me.ckDAStratified.Checked), Me.tbDASeed.Text, Me.tbDAUserPriors.Text})
+        End If
         values.Add(GetSelectedKMeansRowLabelKey())
         values.Add(Me.ckFirstRow.Checked.ToString())
         Return String.Concat(values.Select(Function(value) value.Length.ToString(Globalization.CultureInfo.InvariantCulture) & ":" & value))
@@ -639,7 +638,7 @@ Public Class Ui11PCA
         Return MyData
     End Function
 
-    Private Function GetDiscriminantData(ByRef inputs As MultivariateInputRun) As DataObj
+    Private Function GetDiscriminantData() As MultivariateInputRun
         If Me.AllColumnsInfo Is Nothing Then
             Throw New InvalidOperationException("The worksheet columns have not been populated.")
         End If
@@ -658,7 +657,7 @@ Public Class Ui11PCA
             Throw New ArgumentException("Please select at least one analysis variable.")
         End If
 
-        MultivariateWorkflowPolicy.ValidateAuxiliaryRoles(predictorKeys, String.Empty, groupingKey, False)
+        MultivariateWorkflowPolicy.ValidateAuxiliaryRoles(predictorKeys, Me.GetSelectedDiscriminantRowLabelKey(), groupingKey, True)
 
         Dim importKeys As New List(Of String)
         importKeys.Add(groupingKey)
@@ -671,23 +670,7 @@ Public Class Ui11PCA
             Throw New ArgumentException("No valid worksheet reference could be constructed from the selected discriminant-analysis variables.")
         End If
 
-        Dim MyData As New DataObj
-        MyData.bAllowMissing = True
-        Dim skipRows As Integer = If(Me.ckFirstRow.Checked, 1, 0)
-        inputs = PrepareMultivariateInputs(ref)
-        inputs.Verify()
-        inputs.Main.ImportInto(0, MyData, 0, skipRows)
-        inputs.Main.ConfirmInput()
-
-        If MyData.varNames Is Nothing OrElse MyData.varNames.Length <> importKeys.Count Then
-            Throw New ArgumentException("One or more selected variables contain no usable data after import. Please review the grouping variable and predictors.")
-        End If
-
-        If MyData.nCols < 2 Then
-            Throw New ArgumentException("Discriminant analysis requires one grouping variable and at least one predictor.")
-        End If
-
-        Return MyData
+        Return PrepareMultivariateInputs(ref)
     End Function
 
     Sub Populate(Optional ws As Object = Nothing)
@@ -808,7 +791,8 @@ Public Class Ui11PCA
     Friend Shared Function ReadAuxiliaryLabels(rowIds As Integer(), column As Integer, pcaPolicy As Boolean,
                                                useRowIdForBlank As Boolean, verify As System.Action,
                                                readValue As Func(Of Integer, Integer, Object),
-                                               Optional bookId As String = Nothing, Optional sheetId As String = Nothing) As String()
+                                               Optional bookId As String = Nothing, Optional sheetId As String = Nothing,
+                                               Optional validateRaw As Action(Of Object, Integer, Integer) = Nothing) As String()
         If rowIds Is Nothing Then Throw New ArgumentNullException(NameOf(rowIds))
         If readValue Is Nothing Then Throw New ArgumentNullException(NameOf(readValue))
         rowIds = CType(rowIds.Clone(), Integer())
@@ -835,6 +819,7 @@ Public Class Ui11PCA
             Catch ex As System.Runtime.InteropServices.COMException
                 Throw New ArgumentException("The selected auxiliary input could not be read; refresh its worksheet selection.", ex)
             End Try
+            If Not extract.WasTruncated Then validateRaw?.Invoke(raw, rowIds(index), column)
             Dim text As String = String.Empty
             Try
                 If raw IsNot Nothing Then text = CStr(raw)
@@ -1111,42 +1096,6 @@ Public Class Ui11PCA
         Return CStr(Me.cbGruppingVar.SelectedItem)
     End Function
 
-    Private Function ExtractDiscriminantPredictorData(MyData As DataObj) As Double(,)
-        If MyData.nCols < 2 Then
-            Throw New ArgumentException("Discriminant analysis requires at least one predictor variable.")
-        End If
-
-        Dim out(MyData.nRows - 1, MyData.nCols - 2) As Double
-        For i As Integer = 0 To MyData.nRows - 1
-            For j As Integer = 1 To MyData.nCols - 1
-                If MyData.FinalData(i, j) Is Nothing Then
-                    out(i, j - 1) = Double.NaN
-                Else
-                    out(i, j - 1) = CDbl(MyData.FinalData(i, j))
-                End If
-            Next
-        Next
-        Return out
-    End Function
-
-    Private Function ExtractDiscriminantPredictorNames(MyData As DataObj) As String()
-        If MyData.nCols < 2 Then
-            Throw New ArgumentException("Discriminant analysis requires at least one predictor variable.")
-        End If
-
-        Dim out(MyData.nCols - 2) As String
-        For j As Integer = 1 To MyData.nCols - 1
-            out(j - 1) = MyData.varNames(j)
-        Next
-        Return out
-    End Function
-
-    Private Function BuildDiscriminantInputDataTable(MyData As DataObj,
-                                                 groupLabels() As Object,
-                                                 rowLabels() As String) As Object(,)
-        Return MultivariateWorkflowPolicy.DiscriminantInputTable(MyData.FinalData, MyData.varNames, groupLabels, rowLabels)
-    End Function
-
     Private Function GetSelectedDiscriminantMethod() As Global.BESHStatNG.Core.Multivariate.DiscriminantAnalysisMethod
         Return MultivariateLegacyChoices.GetSelectedDiscriminantMethod(CStr(Me.cbDAMethod.SelectedItem))
     End Function
@@ -1155,18 +1104,15 @@ Public Class Ui11PCA
         Return MultivariateLegacyChoices.GetSelectedDiscriminantMissingPolicy(CStr(Me.cbDAMissingPolicy.SelectedItem))
     End Function
 
-    Private Function GetSelectedDiscriminantRowLabels(MyData As DataObj, inputs As MultivariateInputRun) As String()
+    Private Function GetSelectedDiscriminantRowLabels(rowIds As Integer(), inputs As MultivariateInputRun) As String()
         Dim key As String = Me.GetSelectedDiscriminantRowLabelKey()
         If key = String.Empty Then Return Nothing
         If Not inputs.AuxiliaryColumns.ContainsKey(key) Then Throw New ArgumentException("The selected row-label variable changed; refresh the selection.")
-        Return ReadAuxiliaryLabels(MyData.RowIds, inputs.AuxiliaryColumns(key), False, True, AddressOf inputs.Verify,
+        Return ReadAuxiliaryLabels(rowIds, inputs.AuxiliaryColumns(key), False, True, AddressOf inputs.Verify,
             Function(row, selectedColumn) Me.pWorksheet.Cells(row, selectedColumn).Value,
-            WindowsWorksheetIo.Identity(Me.pWorkbook), WindowsWorksheetIo.Identity(Me.pWorksheet))
+            WindowsWorksheetIo.Identity(Me.pWorkbook), WindowsWorksheetIo.Identity(Me.pWorksheet),
+            AddressOf WindowsDiscriminantWorkflowAdapter.ValidateObservationLabel)
     End Function
-
-    Private Sub GetDiscriminantUserPriors(ByRef categoryLabels() As Object, ByRef priorProbabilities() As Double)
-        MultivariateLegacyChoices.ParsePriors(Me.tbDAUserPriors.Text, categoryLabels, priorProbabilities)
-    End Sub
 
     Private Function GetSelectedDiscriminantStandardization() As Global.BESHStatNG.Core.Multivariate.ClusterStandardizationMode
         Return MultivariateLegacyChoices.GetSelectedDiscriminantStandardization(CStr(Me.cbDAStandardization.SelectedItem))

@@ -79,6 +79,12 @@ Imports BESHStatNG.Core.Multivariate
         Friend Sub New(labels() As Object, weights() As Double)
             Entries = labels.Select(Function(v, i) New MultivariateUserPriorEntry(i, v, weights(i))).ToList().AsReadOnly()
         End Sub
+        Public Shared Function FromEntries(labels() As Object, weights() As Double) As MultivariateUserPriorIntent
+            If labels Is Nothing Then Throw New ArgumentNullException(NameOf(labels))
+            If weights Is Nothing Then Throw New ArgumentNullException(NameOf(weights))
+            If labels.Length <> weights.Length Then Throw New ArgumentException("User prior labels and weights must have the same length.")
+            Return New MultivariateUserPriorIntent(labels, weights)
+        End Function
         Public ReadOnly Property Entries As IReadOnlyList(Of MultivariateUserPriorEntry)
     End Class
 
@@ -122,8 +128,13 @@ Imports BESHStatNG.Core.Multivariate
     Public NotInheritable Class MultivariateDiscriminantValidationRequest
         Private ReadOnly _options As MultivariateDiscriminantOptions
         Public Sub New(options As MultivariateDiscriminantOptions)
+            Me.New(options, Nothing)
+        End Sub
+        Public Sub New(options As MultivariateDiscriminantOptions, configuredSeed As Integer?)
             If options Is Nothing Then Throw New ArgumentNullException(NameOf(options))
             _options = options.Copy()
+            If (options.Validation = DiscriminantValidationMode.KFold OrElse options.Validation = DiscriminantValidationMode.Holdout) AndAlso
+                configuredSeed.HasValue AndAlso configuredSeed.Value <> Integer.MinValue Then Me.ConfiguredSeed = configuredSeed
         End Sub
         Public ReadOnly Property Options As MultivariateDiscriminantOptions
             Get
@@ -135,6 +146,7 @@ Imports BESHStatNG.Core.Multivariate
                 Return _options.Seed <> Integer.MinValue
             End Get
         End Property
+        Public ReadOnly Property ConfiguredSeed As Integer?
         ''' <summary>The current public Core API does not expose its resolved validation
         ''' seed. Nothing means unavailable, never a fabricated effective seed.</summary>
         Public ReadOnly Property EffectiveSeed As Integer?
@@ -143,6 +155,8 @@ Imports BESHStatNG.Core.Multivariate
             End Get
         End Property
         Public Sub Configure(model As DiscriminantAnalysis)
-            _options.ConfigureValidation(model)
+            Dim options = _options.Copy()
+            If Not HasExplicitSeed AndAlso ConfiguredSeed.HasValue Then options.Seed = ConfiguredSeed.Value
+            options.ConfigureValidation(model)
         End Sub
     End Class

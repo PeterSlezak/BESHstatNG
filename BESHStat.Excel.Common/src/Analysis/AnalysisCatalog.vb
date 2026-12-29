@@ -14,6 +14,12 @@ Imports System.Collections.Generic
         Private Shared ReadOnly _all As IReadOnlyList(Of IAnalysisDescriptor) = BuildDescriptors()
         Private Shared ReadOnly _byId As Dictionary(Of String, IAnalysisDescriptor) = BuildIds(_all)
         Private Shared ReadOnly _byLegacy As Dictionary(Of SpreadsheetAnalysisKind, IAnalysisDescriptor) = BuildLegacyIds(_all)
+        Private Shared ReadOnly _inputReviews As IReadOnlyList(Of IAnalysisDescriptor) = Array.AsReadOnly(
+            {InputReviewDescriptor(AnalysisIds.FactorAnalysis, GetType(FactorInputAnalysisOptions),
+                Function() New FactorInputAnalysisOptions()),
+             InputReviewDescriptor(AnalysisIds.DiscriminantAnalysis, GetType(DiscriminantInputAnalysisOptions),
+                Function() New DiscriminantInputAnalysisOptions())})
+        Private Shared ReadOnly _reviewById As Dictionary(Of String, IAnalysisDescriptor) = BuildIds(_inputReviews)
 
         Private Sub New()
         End Sub
@@ -23,6 +29,18 @@ Imports System.Collections.Generic
                 Return _all
             End Get
         End Property
+
+        ''' <summary>Shared validation contracts available for input review.</summary>
+        Public Shared ReadOnly Property InputReviews As IReadOnlyList(Of IAnalysisDescriptor)
+            Get
+                Return _inputReviews
+            End Get
+        End Property
+
+        Public Shared Function TryGetInputReviewById(id As String, ByRef descriptor As IAnalysisDescriptor) As Boolean
+            descriptor = Nothing
+            Return Not String.IsNullOrEmpty(id) AndAlso _reviewById.TryGetValue(id, descriptor)
+        End Function
 
         Public Shared Function TryGetById(id As String, ByRef descriptor As IAnalysisDescriptor) As Boolean
             descriptor = Nothing
@@ -412,6 +430,15 @@ Imports System.Collections.Generic
             Return New AnalysisDescriptor(id, method.DisplayName, method.Category, method.Description, method.HelpUrl,
                 1, schema, id & ".options.v1", inputs, optionsType, createOptions, outputKinds,
                 AnalysisAvailability.ImplementedInCommon, AnalysisExecutionCost.Moderate, Array.Empty(Of String)(), kind)
+        End Function
+
+        Private Shared Function InputReviewDescriptor(id As String, optionsType As Type,
+                                                      createOptions As Func(Of SpreadsheetAnalysisOptions)) As IAnalysisDescriptor
+            Dim method = GeneratedMethodMetadata.GetByAnalysisId(id)
+            Return New AnalysisDescriptor(id, method.DisplayName, method.Category, method.Description, method.HelpUrl,
+                1, "multivariate.matrix.v1", id & ".options.v1", {GetType(SpreadsheetRangeData)}, optionsType,
+                createOptions, AnalysisOutputKinds.None, AnalysisAvailability.InputReviewInCommon,
+                AnalysisExecutionCost.Low, Array.Empty(Of String)(), Nothing)
         End Function
 
         Private Shared Function BlockedDescriptor(id As String, kind As SpreadsheetAnalysisKind, optionsType As Type,

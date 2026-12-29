@@ -9,6 +9,18 @@ Imports BESHStatNG.Core.Multivariate
 
 <TestClass>
 Public Class DiscriminantAnalysisCoreTests
+    <DataTestMethod>
+    <DataRow(False, "'Example text'")>
+    <DataRow(True, "2")>
+    Public Sub SingletonClassDiagnosticUsesOrdinalOnlyForOptedInGui(useOrdinal As Boolean, label As String)
+        Dim predictorData(,) As Double = {{1.0}, {2.0}, {3.0}}
+        Dim model As New DiscriminantAnalysis With {.UseClassOrdinalsInDiagnostics = useOrdinal}
+        model.dataInputs(predictorData, New Object() {"First", "First", "Example text"})
+
+        Dim errorMessage = Assert.ThrowsException(Of ArgumentException)(Sub() model.Fit()).Message
+        Assert.AreEqual($"Group {label} must contain at least two complete observations.", errorMessage)
+    End Sub
+
 
     Private Shared Function BuildEuropeanDietReferenceDataset() As (data As Double(,), rowLabels As String(), groupLabels As Object(), varNames As String())
         Dim data(,) As Double = New Double(,) {

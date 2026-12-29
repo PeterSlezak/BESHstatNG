@@ -1,8 +1,10 @@
 using global::BESHStatNG.Core;
 using BESHStat.OfficeAddin.Infrastructure;
+using BESHStat.OfficeAddin.Components;
 using BESHStat.OfficeAddin.Services;
 using BESHStatNG.Excel.Common;
 using BESHStatNG.Core.AppInfrastructure;
+using BESHStatNG.Core.Multivariate;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -13,6 +15,188 @@ namespace BESHStat.OfficeAddin.Tests;
 [TestClass]
 public sealed class WorkbookAdapterTests
 {
+    [TestMethod]
+    public async Task FactorReviewUsesCompleteBudgetedRowsRequiresConsentAndRejectsLateSources()
+    {
+        var transport = NumericTransport();
+        var shape = SpreadsheetRangeReference.FromAddress("F12:G21", "Synthetic");
+        shape.WorksheetId = "synthetic";
+        var host = new ReviewSourceHost { Reference = shape };
+        var preferences = PreferenceSnapshot.Normalize(new PreferenceData { WorksheetInputCells = "13", WorksheetOutputCells = "1" }).Snapshot;
+        await using var workbook = new WorkbookAdapter(new Ready(), transport);
+        var descriptor = AnalysisCatalog.InputReviews.Single(item => item.Id == AnalysisIds.FactorAnalysis);
+        using var draft = new FactorInputOptionDraft();
+        await using var state = new AnalysisPilotState(descriptor, draft, workbook, host, preferences: preferences);
+        state.SetInterpretation(SpreadsheetGroupedOrientation.GroupsInColumns, SpreadsheetHeaderMode.None);
+
+        await state.RunAsync();
+        Assert.AreEqual(0, transport.PayloadCells);
+        await state.ValidateAsync();
+        Assert.IsTrue(state.RequiresInputConsent);
+        Assert.IsNull(state.FactorInputSummary);
+        Assert.AreEqual(12, transport.PayloadCells);
+        CollectionAssert.AreEqual(new[] { "F12:G17" }, transport.Addresses.ToArray());
+        await state.ConfirmReducedInputAsync(false);
+        Assert.IsNull(state.FactorInputSummary);
+        Assert.IsFalse(state.RequiresInputConsent);
+
+        await state.ValidateAsync();
+        await state.ConfirmReducedInputAsync(true);
+        Assert.AreEqual("workbook.ok", state.Code);
+        Assert.IsNotNull(state.FactorInputSummary);
+        CollectionAssert.AreEqual(Enumerable.Range(12, 6).ToArray(), state.FactorInputSummary.RetainedRows.ToArray());
+        Assert.AreEqual("Review.xlsx", state.FactorInputSummary.WorkbookDisplayName);
+        Assert.AreEqual("physical-book", state.FactorInputSummary.WorkbookId);
+        Assert.AreEqual("synthetic", state.FactorInputSummary.WorksheetId);
+        Assert.AreEqual("F12:G17", state.FactorInputSummary.SourceAddress);
+
+        state.InputReference.Edit("'Synthetic'!F13:G21");
+        Assert.IsNull(state.FactorInputSummary);
+        await state.ValidateAsync();
+        host.PauseCheck = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        var paused = state.ConfirmReducedInputAsync(true);
+        Assert.IsTrue(state.Busy);
+        state.Cancel();
+        host.PauseCheck.SetResult(new() { Code = "workbook.ok" });
+        await paused;
+        Assert.AreEqual("user.cancelled", state.Code);
+        Assert.IsNull(state.FactorInputSummary);
+        host.PauseCheck = null;
+        host.ChangeDocument();
+        await state.ValidateAsync();
+        host.CheckCode = "user.document-changed";
+        await state.ConfirmReducedInputAsync(true);
+        Assert.AreEqual("user.document-changed", state.Code);
+        Assert.IsNull(state.FactorInputSummary);
+        host.CheckCode = "workbook.ok";
+        await state.ValidateAsync();
+        await state.ConfirmReducedInputAsync(true);
+        Assert.IsNotNull(state.FactorInputSummary);
+        Assert.IsNull(state.PreparedDocument);
+        Assert.IsFalse(state.CanRequestWrite);
+        await state.WriteResultsAsync();
+        Assert.AreEqual(0, host.Inspections);
+        Assert.AreEqual(0, transport.Writes);
+        state.Reset();
+        Assert.IsNull(state.FactorInputSummary);
+        Assert.AreEqual(SpreadsheetHeaderMode.Required, state.Header);
+    }
+
+    [DataTestMethod]
+    [DataRow("en-US", "Multivariate results", "Survival results", "Affected worksheet rows")]
+    [DataRow("sk-SK", "Výsledky viacrozmernej analýzy", "Výsledky analýzy prežitia", "Dotknuté riadky hárka")]
+    public async Task MultivariateCaptionCoversPreparedClusteringFaultAndRecoveredFit(string locale, string heading,
+        string survivalHeading, string affectedRows)
+    {
+        var transport = NumericTransport();
+        var fixture = new double[][] { [0, 0], [99, 99], [2, 2], [3, 3] };
+        var numeric = transport.ReadReference!;
+        transport.ReadReference = reference =>
+        {
+            var (metadata, rows) = numeric(reference);
+            for (int i = 0; i < rows.Count; i++)
+                for (int j = 0; j < reference.ColumnCount; j++)
+                {
+                    var row = reference.StartRow + i;
+                    rows[i][j] = row == 12 ? new() { Kind = SpreadsheetCellKind.Text, TextValue = "Duplicate", NumberFormat = "General", NativeErrorCode = "" } :
+                        row == 14 && j == 0 ? new() { Kind = SpreadsheetCellKind.Blank, NumberFormat = "General", TextValue = "", NativeErrorCode = "" } :
+                        new() { Kind = SpreadsheetCellKind.Number, NumberValue = fixture[row - 13][j], NumberFormat = "General", TextValue = "", NativeErrorCode = "" };
+                }
+            return (metadata, rows);
+        };
+        var shape = SpreadsheetRangeReference.FromAddress("F12:G16", "Synthetic");
+        shape.WorksheetId = "synthetic";
+        var host = new ReviewSourceHost { Reference = shape };
+        await using var workbook = new WorkbookAdapter(new Ready(), transport);
+        using var preferences = new OfficePreferenceSession(new OfficePreferenceStore(new OfficePreferenceTests.Storage
+        {
+            Saved = PreferenceSnapshot.Normalize(new PreferenceData()).Snapshot.ToData(),
+            SavedForceEnglish = false
+        }));
+        using var strings = new OfficeStrings(new OfficePreferenceTests.Browser(locale), preferences);
+        await strings.InitializeAsync();
+        var descriptor = AnalysisCatalog.GetById(AnalysisIds.HierarchicalClustering);
+        using var draft = new ClusteringOptionDraft(new() { Hierarchical = true, Clusters = 2,
+            Missing = ClusterMissingValuePolicy.ListwiseDeletion, Linkage = HierarchicalLinkageMethod.Complete,
+            Distance = HierarchicalDistanceMetric.Cosine });
+        await using var state = new AnalysisPilotState(descriptor, draft, workbook, host, strings: strings);
+        await state.RunAsync();
+        Assert.IsNotNull(state.PreparedDocument, state.Code);
+        Assert.AreEqual(heading, AnalysisPilot.ResultPreviewHeading(state, strings));
+        StringAssert.Contains(state.MultivariateFaultMessage, "1: 13");
+        StringAssert.Contains(strings.InputIssueMessage(state.Code, state.MultivariateFaultMessage), affectedRows);
+        Assert.IsFalse(state.CanRequestWrite);
+        draft.Distance = HierarchicalDistanceMetric.Correlation;
+        Assert.IsNull(state.PreparedDocument);
+        await state.RunAsync();
+        Assert.AreEqual(heading, AnalysisPilot.ResultPreviewHeading(state, strings));
+        StringAssert.Contains(state.MultivariateFaultMessage, "3: 13, 15, 16");
+        Assert.IsFalse(state.CanRequestWrite);
+        draft.Distance = HierarchicalDistanceMetric.Euclidean;
+        await state.RunAsync();
+        Assert.IsNotNull(state.PreparedDocument, state.Code);
+        Assert.IsNull(state.MultivariateFaultMessage);
+        Assert.AreEqual(heading, AnalysisPilot.ResultPreviewHeading(state, strings));
+        Assert.IsTrue(state.CanRequestWrite);
+        Assert.AreEqual(0, transport.Writes);
+
+        foreach (var id in new[] { AnalysisIds.Pca, AnalysisIds.Hotelling, AnalysisIds.CorrespondenceAnalysis,
+                     AnalysisIds.MultipleCorrespondenceAnalysis, AnalysisIds.KMeans, AnalysisIds.KaplanMeier })
+        {
+            var next = AnalysisCatalog.GetById(id);
+            using var nextDraft = new AnalysisEditorRegistry().Create(next)!.Draft;
+            await using var nextState = new AnalysisPilotState(next, nextDraft, workbook, new AnalysisPilotTests.Host());
+            Assert.AreEqual(id == AnalysisIds.KaplanMeier ? survivalHeading : heading, AnalysisPilot.ResultPreviewHeading(nextState, strings));
+        }
+    }
+
+    private sealed class ReviewSourceHost : AnalysisPilotTests.Host, IWorksheetPrefixSourceHost, IPilotHost
+    {
+        public TaskCompletionSource<PilotReply?>? PauseCheck;
+        public string WorkbookIdentity = "physical-book";
+
+        public Task<PilotReply?> PinWorksheetPrefixesAsync(IReadOnlyList<PhysicalSource> sources, CancellationToken token) =>
+            Task.FromResult<PilotReply?>(new() { Code = "workbook.ok", WorkbookDisplayName = "Review.xlsx",
+                WorkbookIdentity = WorkbookIdentity, SessionIdentity = "review-session", SourceToken = "pinned-review" });
+
+        Task<PilotReply?> IPilotHost.CheckSourceAsync(string sourceToken, CancellationToken token) =>
+            PauseCheck?.Task ?? CheckSourceAsync(sourceToken, token);
+    }
+
+    [TestMethod]
+    public async Task DiscriminantReviewDiscardsPriorsWhenSameCaptionResolvesToAnotherWorkbook()
+    {
+        var source = SpecificationBuilderTests.Source(["Class", "Reading", "Reading"],
+            [1, 0, 3], [2, 1, 6], [1, 2, 4], [2, 5, 7], [1, 6, 8], [2, 9, 10]);
+        var workbook = new AnalysisPilotTests.Workbook(source);
+        var host = new ReviewSourceHost { Reference = source.ToReference() };
+        var descriptor = AnalysisCatalog.InputReviews.Single(item => item.Id == AnalysisIds.DiscriminantAnalysis);
+        using var draft = new DiscriminantInputOptionDraft { Group = "1", Predictors = "3,2", PriorMode = DiscriminantPriorMode.UserSpecified };
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        foreach (var (index, label, weight) in new[] { (0, "2", "3"), (1, "1", "1") })
+        {
+            draft.AddPrior();
+            draft.SetPriorLabel(index, label);
+            draft.SetPriorWeight(index, weight, culture);
+        }
+        await using var state = new AnalysisPilotState(descriptor, draft, workbook, host);
+        await state.ValidateAsync();
+        Assert.IsNotNull(state.DiscriminantInputSummary, state.Code);
+        CollectionAssert.AreEqual(new[] { "1", "2" }, state.DiscriminantInputSummary.Classes.Select(item => item.Label).ToArray());
+        CollectionAssert.AreEqual(new[] { .25, .75 }, state.DiscriminantInputSummary.Classes.Select(item => item.Prior).ToArray());
+        host.WorkbookIdentity = "another-workbook-with-same-caption";
+        await state.ValidateAsync();
+        Assert.IsNull(state.DiscriminantInputSummary);
+        Assert.AreEqual(0, draft.Priors.Count);
+        Assert.AreEqual("input.validation-failed", state.Code);
+        Assert.IsTrue(state.Preview!.Issues.Any(issue => issue.Code == "discriminant.prior-missing"));
+        draft.PriorMode = DiscriminantPriorMode.Equal;
+        await state.ValidateAsync();
+        Assert.IsNotNull(state.DiscriminantInputSummary);
+        Assert.IsNull(state.PreparedDocument);
+        Assert.AreEqual(0, workbook.Writes);
+    }
+
     [DataTestMethod]
     [DataRow(false, false, false)] [DataRow(false, true, false)]
     [DataRow(false, false, true)] [DataRow(false, true, true)]

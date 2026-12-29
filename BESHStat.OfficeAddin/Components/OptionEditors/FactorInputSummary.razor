@@ -1,0 +1,48 @@
+@using BESHStatNG.Core.Multivariate
+@using BESHStatNG.Excel.Common
+@inject OfficeStrings Text
+
+@if (Validation.Request is { } request)
+{
+    var model = request.Options;
+    var workbook = Validation.HasWorkbookDisplayName ? Validation.WorkbookDisplayName : Text["FactorWorkbookUnavailable"];
+    <p>@Text.Format("FactorSource", workbook, Validation.WorksheetName, Validation.SourceAddress, Validation.SourceRows, Validation.SourceColumns)</p>
+    <p>@Text.Format("FactorRows", Validation.RetainedRows.Count, Validation.ExcludedRows.Count)</p>
+    @if (Validation.ExcludedRows.Count > 0)
+    {
+        <details>
+            <summary>@Text["FactorExcludedRows"]</summary>
+            <p>@string.Join(", ", Validation.ExcludedRows.Take(24))</p>
+            @if (Validation.ExcludedRows.Count > 24)
+            {
+                <p>@Text.Format("FactorMoreExcluded", Validation.ExcludedRows.Count - 24)</p>
+            }
+        </details>
+    }
+    <p>@Text.Format("FactorVariableOrder", string.Join(", ", Validation.SelectedColumns.Select(column =>
+        Text.Format("FactorVariablePosition", column.Name, column.SelectedColumn))))</p>
+    <dl>
+        <dt>@Text["FactorMatrix"]</dt>
+        <dd>@Text[model.MatrixType == FactorAnalysisMatrixType.Correlation ? "PcaCorrelation" : "PcaCovariance"]</dd>
+        <dt>@Text["FactorExtraction"]</dt>
+        <dd>@Text["FactorExtraction" + model.Extraction]</dd>
+        <dt>@Text["FactorRetention"]</dt>
+        <dd>@Text["FactorRetention" + model.Retention] · @MultivariateOptionNumber.Display(model.RetentionValue, Text.Culture)@(model.Retention == FactorAnalysisRetentionMethod.Variance ? "%" : "")</dd>
+        <dt>@Text["FactorRotation"]</dt>
+        <dd>
+            @Text["FactorRotation" + model.Rotation]
+            @if (model.KaiserNormalization) { <span> · @Text["FactorKaiser"]</span> }
+            @if (FactorInputApplicationService.UsesPromax(model.Rotation))
+            { <span> · @Text.Format("FactorPromaxSetting", MultivariateOptionNumber.Display(model.PromaxPower, Text.Culture))</span> }
+        </dd>
+    </dl>
+    <p>@Text["FactorFitPending"]</p>
+    @if (model.Extraction == FactorAnalysisExtractionMethod.GeneralizedLeastSquares)
+    {
+        <p>@Text["FactorGlsQualification"]</p>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public FactorInputValidation Validation { get; set; } = default!;
+}

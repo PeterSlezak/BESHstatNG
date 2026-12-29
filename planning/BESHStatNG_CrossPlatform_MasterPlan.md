@@ -1,14 +1,14 @@
 # BESHStatNG cross-platform master plan
 
-**Phase 08 underway · 186 of 240 batches accepted (77.5%) · 52 planned · 2 historical closures**
+**Phase 08 underway · 187 of 240 batches accepted (77.9%) · 51 planned · 2 historical closures**
 
 [Progress](#progress) · [Phase 07](#phase-07) · [Next work](#next-work) · [Planned batches](#planned-batches) · [Delivery checks](#delivery-checks) · [Earlier batches](#earlier-batches)
 
-The goal is to bring BESHStatNG analyses to Excel on Windows, the web and Mac while keeping one statistical implementation. Windows Excel-DNA is the supported product. The Office.js task pane is a development host with 66 analysis IDs and 126 typed Run registrations. The native inventory has 274 worksheet exports, 1,006 argument identities and 81 Help topics. Deployment and live cross-platform qualification remain ahead.
+The goal is to bring BESHStatNG analyses to Excel on Windows, the web and Mac while keeping one statistical implementation. Windows Excel-DNA is the supported product. The Office.js task pane is a development host with 66 runnable analysis IDs, 126 typed Run registrations and two input-review methods in the pending 08.04 candidate. The native inventory has 274 worksheet exports, 1,006 argument identities and 81 Help topics. Deployment and live cross-platform qualification remain ahead.
 
 ## Progress
 
-Each numbered batch counts once, regardless of effort. **54** entries fall outside the accepted total. Of these, **52** are planned batches and **2** are historical closures. Maintenance corrections and extensions stay with their original batches.
+Each numbered batch counts once, regardless of effort. **53** entries fall outside the accepted total. Of these, **51** are planned batches and **2** are historical closures. Maintenance corrections and extensions stay with their original batches.
 
 | Phase | Scope | Accepted | Pending or planned | Closed without a pass |
 |---|---|---:|---:|---:|
@@ -21,13 +21,13 @@ Each numbered batch counts once, regardless of effort. **54** entries fall outsi
 | 05 | Statistical workflows | 31/31 | 0 | 0 |
 | 06 | Regression and categorical models | 11/11 | 0 | 0 |
 | 07 | Survival and mixed models | 11/11 | 0 | 0 |
-| 08 | Multivariate analysis | 2/7 | 5 | 0 |
+| 08 | Multivariate analysis | 3/7 | 4 | 0 |
 | 09 | Process control and propensity scores | 0/6 | 6 | 0 |
 | 10 | Charts, rendering and export | 5/15 | 10 | 0 |
 | 11 | Excel Custom Functions | 0/19 | 19 | 0 |
 | 12 | Deployment and versioning | 0/6 | 6 | 0 |
 | 13 | Cross-platform release verification | 0/6 | 6 | 0 |
-| **Total** | **15 phases including 04A** | **186/240** | **52** | **2** |
+| **Total** | **15 phases including 04A** | **187/240** | **51** | **2** |
 
 Phase 04A remains closed by owner decision. **04A.48** stopped incomplete. **04A.74** was closed administratively. Neither counts as a verified pass or pending implementation. Existing limitations, historical failed checks and scoped exceptions retain their original status.
 
@@ -63,7 +63,11 @@ The accepted 07.10 changes are integrated through commit `9f2215dd3e661068bc8f6e
 
 ## Next work
 
-Complete Phase 08 before resuming Phase 10. Batch 08.03 is pending owner acceptance. Each batch requires separate approval. Before starting 10.06, verify that 08.05, 09.04 and 10.02 are integrated.
+Complete Phase 08 before resuming Phase 10. Peter Slezák accepted corrected 08.03 including CL1–CL5 at tree `777ddd9b9b4aef1a2e31efab4e2a2d99e8ca21ee`. Local main integrates that exact tree in `b5be0164b527232dc42156d982d8d79721a60058`. The noninteractive remote query was unavailable, so remote reconciliation remains an integration gate. Batch 08.04 is pending owner review. Each batch requires separate approval. Before starting 10.06, verify that 08.05, 09.04 and 10.02 are integrated.
+
+Peter approved implementing FD1–FD3 on the reviewed 08.04 projection. Both graphical interfaces share retained-sample K-fold feasibility, typed class collision checks and explicit prior validation. The corrected 08.04 candidate remains pending software acceptance.
+
+`FULL_REGRESSION_DEFERRED_BY_OWNER_TO_PHASE_08_CLOSE`. For 08.04 through 08.07, including corrections, use only unit tests directly affected by the current implementation. Carry the changed areas and deferred checks through each private handoff. After 08.07 and its corrections, run the established complete Debug verification once on the final combined Phase 08 candidate. Include managed, Node, Python, both strict Help editions, catalogue, graphics, historical numerical, worker, Chromium, browser, end-to-end, large-PCA and cross-batch checks. Compare raw managed and Node identities with the historic corrected 08.03 evidence of 32,394 and 2,146 passes respectively, plus later additions. Track inherited Python and Ribbon findings independently.
 
 | Workstream | Practical order |
 |---|---|
@@ -82,7 +86,6 @@ The following 52 entries retain the original identifiers, dependencies and risk 
 
 | ID | Deliverable | Depends on | Risk | Acceptance check |
 |---|---|---|---|---|
-| 08.03 | Hierarchical and k-means clustering | 08.01, 03.03 | High | Reproduce distance, linkage and seeded assignments, labels and dendrograms. |
 | 08.04 | Factor and discriminant analysis inputs | 08.01 | High | Validate rotation choices and class labels through shared model contracts. |
 | 08.05 | Diagnostics and plot labels | 08.02–08.04, 10.02 | High | Check scaling, label collisions and exported coordinates against reference cases. |
 | 08.06 | Factor extraction and rotation | 08.04 | High | Match rotation choices, factors and loading tables. |
@@ -410,6 +413,7 @@ The index below preserves every earlier ID. Open a phase to look up a feature. F
 
 | Batch | Integrated scope |
 |---|---|
+| 08.03 | Hierarchical and k-means clustering. Peter Slezák accepted corrected CL1–CL5. Local main integrates accepted tree `777ddd9b9b4aef1a2e31efab4e2a2d99e8ca21ee` in `b5be0164`. Capacity and performance checks carry to 08.05. |
 | 08.02 | Correspondence analysis and multiple correspondence analysis. Peter Slezák accepted corrected CA1–CA4 at tree `0c2977f36455c1a6667665f77c03918f6cc8f832`. MV4 remains accepted. Local main integrates that exact tree in `8da8d022`. |
 | 08.01 | Correlation and covariance PCA with source-linked scores and loadings, plus one-sample, paired and pooled independent Hotelling T² with simultaneous intervals. Office provides basic XY and scree plots. Windows covariance PCA retains exact constant variables when total variance is positive, displays `N/A` for their undefined standardized values and draws advanced views when the fitted directions support them. Integrated in `38a65caf`. |
 

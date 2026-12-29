@@ -1,11 +1,34 @@
 # Discriminant Analysis
 
-In Excel for Windows, select the group and predictor columns. Enter custom priors as `label=probability` or `label:probability`, separated by a semicolon or a new line. Check that the labels match the observed groups. The report writes Data and Discriminant results. The Office development pane does not offer this dialog.
+In Excel for Windows, select the group and predictor columns. Enter custom priors as `label=weight` or `label:weight`, separated by a semicolon or a new line. The report writes `Data` and `Discriminant results`. In the Office development pane, **Multivariate Analysis → Discriminant Analysis** reviews inputs and settings. Both graphical interfaces check retained class identities, active prior entries and K-fold feasibility.
 
-**Row identity, priors and validation output.** The Windows Data sheet contains an optional leading `Row label`, then the imported group column and raw predictors in selected order; it has no unconditional physical RowId column. Core training/validation casewise `Row` and removed-row values are 1-based analysis input ordinals, which can differ from physical source row numbers after filtered or noncontiguous import. No visible row-number remapping has been applied. Class order follows Core first occurrence after preprocessing, with ordinal case-sensitive identity and trimmed labels; numeric group values are converted by Core using invariant culture. User prior definitions retain parser order and Core normalization/duplicate handling; use the class labels reported by Core. Training accuracy is resubstitution. Separate leave-one-out, k-fold or holdout tables describe their actual validation population; holdout casewise rows are a subset. Confusion rows are observed classes and columns are predicted classes, with the existing recall, precision and percentage fields. A blank seed passes the existing sentinel and Core resolves resampling randomness; explicit zero is a fixed seed. The current public Core API does not expose the resolved validation seed, so no effective-seed reporting or unspecified-seed replay is promised. LDA/canonical versus QDA covariance and optional validation tables retain Core ordering. Output remains a new Data/Discriminant results workbook with no DA charts. These dialogs are not available in Excel Online or Excel for Mac.
+**Row identity and validation output.** The Windows Data sheet contains an optional leading `Row label`, followed by the imported group and raw predictor columns in selected order. Training and validation casewise `Row` values use 1-based analysis input ordinals, which can differ from worksheet row numbers after a filtered or noncontiguous import. The input diagnostics refer to physical worksheet locations where available. Training accuracy is resubstitution. Separate leave-one-out, K-fold or holdout tables describe their validation populations. Confusion rows are observed classes and columns are predicted classes. LDA, QDA and the optional validation tables retain Core ordering. Windows writes the fitted report to a new workbook.
 
 **Includes:** Linear discriminant analysis (LDA), quadratic discriminant analysis (QDA), classification of training and new observations, posterior probabilities, squared Mahalanobis distances, proportional / equal / user-specified priors, optional preprocessing, missing-value handling, leave-one-out validation, k-fold validation, holdout validation, linear classification functions, and canonical discriminant functions for LDA.  
 **Purpose:** Classify observations into known groups and understand which linear combinations of variables best separate those groups.
+
+---
+
+## Review inputs in the Office development pane
+
+Enter or pick one worksheet rectangle and indicate whether its first row contains headings. With no range entered, **Validate inputs** reads the current selection. Choose one group column, one or more numeric predictors and an optional observation-label column. Positions are counted from the left of the selection. Use positions to preserve predictor order and distinguish duplicate headings. A group position of `0` can identify a unique text-only group column outside the selected predictors and labels. Choose a position explicitly for numeric groups or if more than one candidate remains. An observation-label position of `0` omits labels. A blank predictor list selects the remaining columns in source order.
+
+Class keys and counts are based on the rows retained by the missing-value policy and any confirmed Input truncation. Observation labels can repeat and stay linked to physical worksheet rows in the input review. Choose predictors, the grouping variable and the observation label from separate columns. The class identity and prior rules below apply to both graphical interfaces.
+
+The initial settings are linear discrimination, no scaling, error on missing, proportional priors, no resampling and covariance regularization `1e-8`. Quadratic discrimination, Z-scores, range scaling, listwise deletion and equal or user-specified priors are available. Both model types require at least two retained classes with at least two complete observations in each. The summary shows the chosen settings and the normalized prior mapping. K-fold enables folds, holdout enables a fraction (initially `0.3`), and both enable stratification and seed. An explicit `0` is a fixed seed. The Office action ends with input review. Windows performs fitting and any selected resampling after input validation.
+
+For a quick check, enter the following in `B12:E18`, with `001` stored as text and `C15` truly blank.
+
+| Worksheet row | Class | Reading | Reading | Label |
+| --- | --- | ---: | ---: | --- |
+| 13 | `001` | 0 | 2 | North |
+| 14 | `Ž` | 1 | 4 | South |
+| 15 | `001` | | 5 | North |
+| 16 | `Ž` | 4 | 1 | North |
+| 17 | `001` | 5 | 7 | South |
+| 18 | `Ž` | 8 | 3 | South |
+
+Treat row 12 as headings, select position `1` for the group, positions `3,2` for the predictors and position `4` for observation labels. With listwise deletion the five retained worksheet rows are 13, 14, 16, 17 and 18. The class counts are `001` with 2 and `Ž` with 3. The proportional priors in first-occurrence order are `0.4` and `0.6`. Equal priors give `0.5` each. For custom priors enter `Ž` with weight `9`, then `001` with weight `3`. Expect priors `0.75` for `Ž` and `0.25` for `001`, even if you reorder the entries. Switching to error on missing identifies row 15. Correct the blank cell or restore listwise deletion and validate again. Review any Input truncation notice because fewer captured rows can change the class map and sample counts. Input review leaves worksheet cells, charts and Output allowance untouched.
 
 ---
 
@@ -201,8 +224,9 @@ The grouping variable must **not** also appear among the selected predictors.
 
 ### Grouping variable
 
-The grouping variable can be text or numeric.
-Internally, BESHStatNG treats the group labels as class identifiers and fits one mean vector per distinct group.
+The grouping variable can be text or numeric. Classes appear in first-retained-occurrence order. The class key uses invariant conversion for numbers, trims outer whitespace and compares keys with case and accents intact. Numeric `1` and text `001` identify different classes. Exact repeats belong to the same class, while `A` and `a` or `Ž` and `ž` remain distinct.
+
+Both graphical interfaces check the original cell types and spelling in retained rows. If numeric `1` and text `1`, or text `A` and text ` A `, would reach the same key, the input is refused. Check the indicated group cells and re-enter a single representation for a shared class or give different classes distinct labels. An excluded row cannot create a collision. Enter a numeric class's canonical label with its invariant decimal spelling when assigning a custom prior, for example `1.5` in English and Slovak settings. The weight uses the input locale.
 
 ### Optional row labels
 
@@ -395,8 +419,7 @@ Use this when:
 
 Why: the prior probabilities shift the decision rule by \(\log \pi_g\), so they can materially change the final class assignments.
 
-!!! note
-    User-specified priors should be positive and should sum to 1. BESHStatNG normalizes them if needed.
+Enter exactly one positive finite weight for each retained class in either graphical interface. The entries are matched by canonical class key. Reordering source rows or entries leaves the weight assigned to each class unchanged. Correct blank, duplicate, unknown or missing labels before fitting. Weights can use any positive scale with a finite sum and must yield finite positive normalized probabilities. For example, `Ž=9;001=3` assigns 0.75 to `Ž` and 0.25 to `001`. The public Core and worksheet function entry points keep their historical input contracts.
 
 ---
 
@@ -487,21 +510,13 @@ Be cautious when classes are rare, because some folds may then contain too few o
 
 ## 8) Validation folds
 
-This option is used only when **Validation Mode = K-fold**.
+This option is active for K-fold validation. Enter an integer from 2 to 1,000. The default is 5, and the number of folds cannot exceed the number of retained observations.
 
-Use a smaller value such as 5 when:
+Each training fold needs at least two observations from every retained class. For a class with \(n_g\) retained observations, at least one test fold must contain \(\lceil n_g/K\rceil\) or more from that class. Both modes require \(n_g-\lceil n_g/K\rceil\ge2\) in every class and enough rows outside the largest test fold to train all classes. Stratification also requires at least \(K\) retained observations in every class.
 
-- the dataset is small,
-- class sizes are limited,
-- you want larger training subsets in each split.
+With class counts 3 and 5, two folds are impossible. One test fold must take at least two from the smaller class and leave at most one for training. Increasing to three folds can resolve this limit. With four folds, the smaller class fails the minimum size for stratification, while the unstratified configuration is feasible. Adding complete observations can also resolve a refusal.
 
-Use a larger value such as 10 when:
-
-- the dataset is somewhat larger,
-- every class still has enough observations per fold.
-
-!!! note
-    Stratified \(K\)-fold validation requires at least \(K\) complete observations in every group.
+A feasible unstratified configuration can still produce too few training observations in a class for a particular seed. The input check uses counts. The Windows fit checks the actual partition and identifies a class by its ordinal in a failure message.
 
 ---
 
@@ -536,7 +551,7 @@ Use a fixed seed when:
 - you need to compare methods on the same split,
 - you are writing a report and want stable output.
 
-Leave it empty only when you deliberately want a fresh random split each run.
+The Windows form prefills the configured seed when one is available. If the Windows seed field is cleared, Core chooses a seed for the run. In the Office pane, a blank field uses the configured default when available. Entering `0` explicitly selects seed zero in either interface. An input review does not choose a generated seed or predict the resulting split.
 
 ---
 

@@ -52,7 +52,7 @@
         {
             <p @ref="operationMessage" id="operation-message" tabindex="-1"
                aria-label="@(HasValidationIssues(s) ? Text["InputValidationIssues"] : null)"
-               role="@(s.RequiresRecovery || s.Fault?.Severity is BESHStatNG.Excel.Common.UserFaultSeverity.Error or BESHStatNG.Excel.Common.UserFaultSeverity.Warning || s.Code is not ("workbook.ok" or "analysis.completed" or "output.completed" or "user.cancelled" or "output.cancelled") ? "alert" : "status")">@(s.IsScalarInput && !s.RequiresRecovery && s.Code is ("input.preview-stale" or "user.document-changed") ? Text["SizingStale"] : Text.ActionMessage(s.RequiresRecovery ? "output.mutation-uncertain" : s.Code, s.CategoricalInputRequiresRevalidation))</p>
+               role="@(s.RequiresRecovery || s.Fault?.Severity is BESHStatNG.Excel.Common.UserFaultSeverity.Error or BESHStatNG.Excel.Common.UserFaultSeverity.Warning || s.Code is not ("workbook.ok" or "analysis.completed" or "output.completed" or "user.cancelled" or "output.cancelled") ? "alert" : "status")">@OperationMessage(s)</p>
         }
         @if (s.IsSurvivalInput && !s.Busy)
         {
@@ -343,8 +343,11 @@
                 <p id="cox-profile-hint" class="option-hint">@Text["CoxProfileHint"]</p>
             </fieldset>
         }
-        <p id="run-guidance">@Text["RunHint"]</p>
-        <button type="button" disabled="@(!HostAvailable || !s.CanRun)" @onclick="s.RunAsync" aria-describedby="run-guidance">@Text[s.IsScalarInput ? "SizingRun" : "RunAnalysis"]</button>
+        @if (!s.IsMultivariateInputReview)
+        {
+            <p id="run-guidance">@Text["RunHint"]</p>
+            <button type="button" disabled="@(!HostAvailable || !s.CanRun)" @onclick="s.RunAsync" aria-describedby="run-guidance">@Text[s.IsScalarInput ? "SizingRun" : "RunAnalysis"]</button>
+        }
         <button type="button" disabled="@(!s.Busy)" @onclick="s.Cancel" aria-describedby="cancel-hint">@Text["CancelOperation"]</button>
         <span id="cancel-hint" hidden>@Text["CancelHint"]</span>
         @if (s.IsLmm && (s.FittedModelId is not null || s.LmmComparatorId is not null))
@@ -387,9 +390,23 @@
                 }
             </section>
         }
+        @if (s.ReviewedMultivariateSource is not null)
+        {
+            <section id="multivariate-input-review" aria-labelledby="multivariate-input-heading">
+                <h4 id="multivariate-input-heading">@Text["MultivariateInputReviewHeading"]</h4>
+                @if (s.FactorInputSummary is { } factorInput)
+                {
+                    <FactorInputSummary Validation="factorInput" />
+                }
+                @if (s.DiscriminantInputSummary is { } discriminantInput)
+                {
+                    <DiscriminantInputSummary Review="discriminantInput" />
+                }
+            </section>
+        }
         @if (s.PreparedDocument is not null)
         {
-            <h4>@(s.IsSurvivalInput || s.IsCox || s.IsMmrm || s.IsLmm || s.IsCompetingRisk || s.IsMultivariate ? Text["SurvivalResultPreview"] : "Read-only result preview")</h4>
+            <h4>@ResultPreviewHeading(s, Text)</h4>
             @if (s.PcaComponentCount > 1)
             {
                 <PcaAxes State="s" />
@@ -581,6 +598,22 @@
     </div>
 }
 @code {
+    internal static string ResultPreviewHeading(AnalysisPilotState state, OfficeStrings text) =>
+        state.IsMultivariate && !state.IsMultivariateInputReview ? text["MultivariateResultPreview"] :
+        state.IsSurvivalInput || state.IsCox || state.IsMmrm || state.IsLmm || state.IsCompetingRisk
+            ? text["SurvivalResultPreview"] : "Read-only result preview";
+
+    private string OperationMessage(AnalysisPilotState state)
+    {
+        if (state.RequiresRecovery) return Text.ActionMessage("output.mutation-uncertain");
+        if (state.Code is "input.preview-stale" or "user.document-changed")
+        {
+            if (state.IsMultivariateInputReview) return Text["MultivariateReviewStale"];
+            if (state.IsScalarInput) return Text["SizingStale"];
+        }
+        return Text.ActionMessage(state.Code, state.CategoricalInputRequiresRevalidation);
+    }
+
     [Parameter, EditorRequired] public BESHStatNG.Excel.Common.IAnalysisDescriptor Descriptor { get; set; } = default!;
     [Parameter, EditorRequired] public AnalysisOptionDraft Draft { get; set; } = default!;
     [Parameter] public bool HostAvailable { get; set; }

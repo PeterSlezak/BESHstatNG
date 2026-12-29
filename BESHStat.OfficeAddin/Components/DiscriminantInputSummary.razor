@@ -1,0 +1,78 @@
+@using BESHStatNG.Core.Multivariate
+@using BESHStatNG.Excel.Common
+@inject OfficeStrings Text
+
+@if (Review.Request is { } request)
+{
+    var model = request.Options;
+    var validation = Review.ValidationRequest;
+    <dl>
+        <dt>@Text["DiscriminantSource"]</dt>
+        <dd>@Text.Format("DiscriminantSourceShape", WorkbookName(), Review.Source.WorksheetName, Review.Source.SourceAddress,
+                         Review.Source.RowCount, Review.Source.ColumnCount)</dd>
+        <dt>@Text["DiscriminantObservations"]</dt>
+        <dd>@Text.Format("DiscriminantObservationCounts", Review.RetainedRows.Count, Review.SelectedRows.Count, Review.ExcludedRows.Count)</dd>
+        <dt>@Text["PcaGroupColumn"]</dt>
+        <dd>@Column(Review.GroupingColumn)</dd>
+        @if (Review.LabelColumn is { } label)
+        {
+            <dt>@Text["PcaLabelColumn"]</dt>
+            <dd>@Column(label)</dd>
+        }
+        <dt>@Text["DiscriminantPredictors"]</dt>
+        <dd>@string.Join(", ", Review.Matrix.Columns.Select(Column))</dd>
+        <dt>@Text["DiscriminantMethod"]</dt>
+        <dd>@Choice(model.Method)</dd>
+        <dt>@Text["ClusterScaling"]</dt>
+        <dd>@Choice(model.Standardization)</dd>
+        <dt>@Text["ClusterMissing"]</dt>
+        <dd>@Choice(model.Missing)</dd>
+        <dt>@Text["DiscriminantRegularization"]</dt>
+        <dd>@MultivariateOptionNumber.Display(model.Regularization, Text.Culture)</dd>
+        <dt>@Text["DiscriminantPriorMode"]</dt>
+        <dd>@Choice(model.Priors)</dd>
+        <dt>@Text["DiscriminantValidationMode"]</dt>
+        <dd>@Choice(model.Validation)</dd>
+        @if (model.Validation == DiscriminantValidationMode.KFold)
+        {
+            <dt>@Text["DiscriminantFolds"]</dt>
+            <dd>@model.Folds</dd>
+        }
+        @if (model.Validation == DiscriminantValidationMode.Holdout)
+        {
+            <dt>@Text["DiscriminantHoldout"]</dt>
+            <dd>@MultivariateOptionNumber.Display(model.HoldoutFraction, Text.Culture)</dd>
+        }
+        @if (model.Validation is DiscriminantValidationMode.KFold or DiscriminantValidationMode.Holdout)
+        {
+            <dt>@Text["DiscriminantStratified"]</dt>
+            <dd>@Text[model.Stratified ? "DiscriminantYes" : "DiscriminantNo"]</dd>
+            <dt>@Text["ClusterSeed"]</dt>
+            <dd>@(validation.HasExplicitSeed ? model.Seed.ToString(Text.Culture) :
+                validation.ConfiguredSeed is int fallback ? Text.Format("DiscriminantConfiguredSeed", fallback) : Text["DiscriminantGeneratedSeed"])</dd>
+        }
+    </dl>
+    <table>
+        <thead><tr><th scope="col">@Text["DiscriminantClassLabel"]</th><th scope="col">@Text["DiscriminantObservations"]</th><th scope="col">@Text["DiscriminantNormalizedPrior"]</th></tr></thead>
+        <tbody>
+            @foreach (var item in Review.Classes)
+            {
+                <tr><th scope="row">@item.Label</th><td>@item.Count</td><td>@item.Prior.ToString("G5", Text.Culture)</td></tr>
+            }
+        </tbody>
+    </table>
+    <p>@Text["DiscriminantFitDeferred"]</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public DiscriminantInputReview Review { get; set; } = default!;
+
+    private string Choice<T>(T value) where T : struct, Enum => Text[DiscriminantInputOptionDraft.ChoiceKey(value)];
+
+    private string WorkbookName() => string.IsNullOrWhiteSpace(Review.Source.WorkbookName)
+        ? Text["FactorWorkbookUnavailable"] : Review.Source.WorkbookName;
+
+    private static string Column(SpreadsheetFrameColumn column) =>
+        column.WorksheetColumn > 0 ? $"{column.Name} ({SpreadsheetRangeAddress.ColumnLetters(column.WorksheetColumn)})" :
+            $"{column.Name} ({column.SelectedColumn})";
+}

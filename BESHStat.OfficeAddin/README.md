@@ -4,7 +4,7 @@ This is the **development task pane** for Excel, built with .NET 10, Blazor WebA
 
 ## What runs in the pane
 
-The catalog has **66 analysis IDs** and **126 typed Run registrations**. A registration describes an input route. Several routes can invoke the same analysis.
+The catalog has **66 runnable analysis IDs**, **126 typed Run registrations** and **two input-review methods**. A Run registration describes an input route. Several routes can invoke the same analysis.
 
 | Area | IDs | Methods |
 |---|---:|---|
@@ -17,7 +17,7 @@ The catalog has **66 analysis IDs** and **126 typed Run registrations**. A regis
 | Regression and mixed models | 12 | Linear, Gaussian identity, Poisson, binomial, Gamma, NB2, zero-inflated Poisson, multinomial and ordinal logit, GEE, LMM and MMRM |
 | Sample size | 8 | Paired and unpaired t-tests, single and independent proportions, log-rank, Cox, ICC and Bland–Altman |
 | Survival | 5 | Kaplan–Meier, log-rank, Cox PH, Aalen–Johansen and Fine–Gray |
-| Multivariate analysis | 6 | PCA, Hotelling mean-vector tests, correspondence analysis, multiple correspondence analysis, k-means and hierarchical clustering |
+| Multivariate analysis | 6 + 2 input reviews | PCA, Hotelling mean-vector tests, correspondence analysis, multiple correspondence analysis, k-means and hierarchical clustering. Use **Validate inputs** in Factor Analysis and Discriminant Analysis to review data and options before fitting becomes available. |
 
 Cox includes optional score-information diagnostics. Competing-risk methods provide tables, eligible inference and separate observed and fitted chart choices. Worksheet inspection identifies the available chart route for the current host and destination.
 

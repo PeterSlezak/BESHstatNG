@@ -7,6 +7,14 @@ Imports BESHStatNG.Core.Matrix
 Namespace Multivariate
     ''' <summary>Normal-theory joint covariance GLS. No runtime reference-package dependency.</summary>
     Public Module JointCovarianceGls
+        Friend Function SupportsVariableCount(count As Integer) As Boolean
+            Return count >= 2 AndAlso count <= 64
+        End Function
+
+        Friend Function NominalDegreesOfFreedom(n As Integer, q As Integer) As Integer
+            Return n * (n + 1) \ 2 - (n * q + n - q * (q - 1) \ 2)
+        End Function
+
         Public Class FitResult
             Public Loadings(,) As Double
             Public Uniquenesses() As Double
@@ -146,8 +154,8 @@ Namespace Multivariate
                             maxIterations As Integer, epsilon As Double) As FitResult
             If s Is Nothing OrElse s.GetLength(0) <> s.GetLength(1) Then Throw New ArgumentException("GLS requires a square matrix.")
             Dim n As Integer = s.GetLength(0)
-            If n < 2 OrElse n > 64 OrElse q < 1 OrElse q >= n Then Throw New ArgumentException("GLS supports 2..64 variables and 1..p-1 factors.")
-            Dim nominalDf As Integer = n * (n + 1) \ 2 - (n * q + n - q * (q - 1) \ 2)
+            If Not SupportsVariableCount(n) OrElse q < 1 OrElse q >= n Then Throw New ArgumentException("GLS supports 2..64 variables and 1..p-1 factors.")
+            Dim nominalDf = NominalDegreesOfFreedom(n, q)
             If nominalDf < 0 Then Throw New ArgumentException("GLS unavailable: nominal common-factor parameter count exceeds covariance statistics after removing orthogonal rotation freedom.")
             If maxIterations < 1 OrElse maxIterations > Integer.MaxValue \ 4 OrElse Not Finite(epsilon) OrElse epsilon <= 0.0 Then Throw New ArgumentException("Invalid GLS iteration or tolerance request; four-start total iteration count must be representable.")
             If startPsi IsNot Nothing Then

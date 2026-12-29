@@ -2,12 +2,32 @@
 
 Factorability output retains determinant, KMO, Bartlett statistic/df/p and RMSR identities. Undefined/singular diagnostics retain their existing method-specific availability rules. Windows UDF presentation may format a small p-value as text; this does not change the underlying Common numeric diagnostic. Factor scores preserve observation/source row order; communalities preserve variable order.
 
-In Excel for Windows the default choices are Principal Axis, squared multiple correlations, error on missing values, Varimax, regression scores and two fixed factors. The scree and loading plot choices depend on the retained factors. The Office development pane does not offer this dialog.
+In Excel for Windows the default choices are the correlation matrix, Principal Axis, squared multiple correlations, error on missing values, two fixed factors, Varimax with Kaiser normalization, regression scores, 250 iterations and tolerance `1e-6`. The scree and loading plot choices depend on the retained factors. In the Office development pane, **Multivariate Analysis → Factor Analysis** reviews inputs and settings. The Excel for Windows dialog fits the model and produces the results illustrated below.
 
 **Rows, factors and output.** The new Windows workbook contains `Data` followed by `Factor analysis results`. Data keeps all imported rows and physical source row numbers under `OriginalRow`, without an optional RowLabel column. After listwise deletion, factor-score `Observation` values come from Core AnalysisRowIds and retain the supplied physical source identifiers; scores have active observations in rows and retained factors in columns. Loading and score-coefficient rows are variables, while factor-correlation (Phi) and rotation-transform axes are factors. Core chooses the retained factor count from the requested fixed/eigenvalue/variance settings. Promax pattern, structure and Phi remain distinct outputs. Extraction and rotation convergence flags and iterations describe the actual calculation, including nonconverged returns. Score-coefficient and score sections are omitted when scores are None; the remaining Core table order and scree/2D/3D plot requests are unchanged. These Windows dialogs and charts are not available in Excel Online or Excel for Mac.
 
 **Includes:** Exploratory factor analysis on correlation or covariance matrix, extraction methods (principal axis, maximum likelihood, generalized least squares, image, alpha, and principal-components style extraction for comparison), retention by fixed count / eigenvalue cutoff / cumulative variance, rotations (none, varimax, quartimax, equamax, promax), regression or Bartlett scores, factorability diagnostics (KMO, per-variable MSA, Bartlett's test, anti-image matrix, determinant), residual diagnostics, scree plot, and 2D/3D loading plots.  
 **Purpose:** Discover lower-dimensional latent structure behind correlated numeric variables and summarize the common variance they share.
+
+---
+
+## Review inputs in the Office development pane
+
+Enter or pick one worksheet rectangle and indicate whether its first row contains headings. With no range entered, **Validate inputs** reads the current selection. Choose numeric variables in the order you want them analysed. Use positions within the selection to distinguish variables whose headings match. The summary identifies the workbook, sheet and range, the selected and retained dimensions, and the requested settings. A blank numeric cell follows the missing-value policy. Worksheet errors and invalid text require correction. Numeric zero is a value. Listwise deletion removes the complete observation from the review and reports its physical worksheet row. Both matrix choices require at least three complete observations and variation in every selected variable.
+
+Choose Principal Components, Principal Axis, Maximum Likelihood, Generalized Least Squares, Image Factoring or Alpha Factoring. The communality initializer is disabled for Principal Components, which uses the full matrix. Retention uses a fixed whole count, an eigenvalue threshold or a cumulative percentage. Enter `70` for 70%. The selected count cannot exceed the number of variables. Generalized Least Squares uses 2–64 variables. For a fixed count it also requires fewer factors than variables and nonnegative nominal model degrees of freedom. Kaiser normalization applies to Varimax, Quartimax, Equamax and the initial orthogonal step of Promax. Promax alone enables its power, which defaults to 4. None leaves the rotation controls inactive. Select None, Regression or Bartlett for the requested scores.
+
+For a quick check, enter the following in `C12:D17` and leave `D15` blank.
+
+| Worksheet row | Reading | Reading |
+| --- | ---: | ---: |
+| 13 | 0 | 2 |
+| 14 | 1 | 4 |
+| 15 | 2 | |
+| 16 | 4 | 1 |
+| 17 | 5 | 7 |
+
+Treat row 12 as headings, select positions `2,1` and use listwise deletion. The summary has two selected variables in column D, then C order, with four complete observations and row 15 excluded. Repeat with error on missing and correct `D15` before validating again. A smaller Input limit can reduce the rectangle to a prefix of complete worksheet rows. Review and confirm the reduced input or increase Input and acquire it again. Validation leaves the worksheet, charts and Output allowance untouched. Rank, spectrum-based counts, convergence, scores, loadings and GLS fit qualification are evaluated when fitting is available.
 
 ---
 

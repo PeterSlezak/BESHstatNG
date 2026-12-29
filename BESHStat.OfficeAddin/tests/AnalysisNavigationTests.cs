@@ -24,10 +24,12 @@ public sealed class AnalysisNavigationTests
             AnalysisIds.AalenJohansen, AnalysisIds.FineGray, AnalysisIds.TwoByTwoTable, AnalysisIds.Proportions, AnalysisIds.RxCTable, AnalysisIds.MantelHaenszel,
             AnalysisIds.PassingBablok, AnalysisIds.Icc, AnalysisIds.Deming, AnalysisIds.BlandAltman, AnalysisIds.Kappa, AnalysisIds.LinConcordance, AnalysisIds.SampleSizePairedTTest, AnalysisIds.SampleSizeUnpairedTTest,
             AnalysisIds.SampleSizeSingleProportion, AnalysisIds.SampleSizeIndependentProportions, AnalysisIds.SampleSizeLogRank, AnalysisIds.SampleSizeCox, AnalysisIds.SampleSizeIcc, AnalysisIds.SampleSizeBlandAltman, AnalysisIds.Histogram, AnalysisIds.CategoricalHistogram, AnalysisIds.BoxAndWhiskers, AnalysisIds.ViolinPlot, AnalysisIds.CumulativeDistributionPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot, AnalysisIds.Pca, AnalysisIds.Hotelling,
-            AnalysisIds.CorrespondenceAnalysis, AnalysisIds.MultipleCorrespondenceAnalysis, AnalysisIds.KMeans, AnalysisIds.HierarchicalClustering }, catalog.All.Select(d => d.Id).ToArray());
+            AnalysisIds.CorrespondenceAnalysis, AnalysisIds.MultipleCorrespondenceAnalysis, AnalysisIds.KMeans, AnalysisIds.HierarchicalClustering,
+            AnalysisIds.FactorAnalysis, AnalysisIds.DiscriminantAnalysis }, catalog.All.Select(d => d.Id).ToArray());
         foreach (var actual in catalog.All)
         {
-            var expected = AnalysisCatalog.GetById(actual.Id);
+            var expected = actual.Availability == AnalysisAvailability.InputReviewInCommon
+                ? AnalysisCatalog.InputReviews.Single(d => d.Id == actual.Id) : AnalysisCatalog.GetById(actual.Id);
             Assert.AreSame(expected, actual);
             var metadata = GeneratedMethodMetadata.GetByAnalysisId(actual.Id);
             Assert.AreEqual(metadata.DisplayName, actual.DisplayName);
@@ -35,7 +37,7 @@ public sealed class AnalysisNavigationTests
             Assert.AreEqual(metadata.Description, actual.Description);
             Assert.AreEqual(metadata.HelpUrl, actual.HelpUrl);
         }
-        var reversed = new AnalysisNavigationCatalog(AnalysisCatalog.All.Reverse(), AnalysisHandlerRegistry.All.Reverse());
+        var reversed = new AnalysisNavigationCatalog(AnalysisCatalog.All.Concat(AnalysisCatalog.InputReviews).Reverse(), AnalysisHandlerRegistry.All.Reverse());
         CollectionAssert.AreEqual(catalog.All.Select(d => d.Id).ToArray(), reversed.All.Select(d => d.Id).ToArray());
     }
 
@@ -297,7 +299,8 @@ public sealed class AnalysisNavigationTests
             AnalysisIds.AalenJohansen, AnalysisIds.FineGray, AnalysisIds.TwoByTwoTable, AnalysisIds.Proportions, AnalysisIds.RxCTable, AnalysisIds.MantelHaenszel,
             AnalysisIds.PassingBablok, AnalysisIds.Icc, AnalysisIds.Deming, AnalysisIds.BlandAltman, AnalysisIds.Kappa, AnalysisIds.LinConcordance, AnalysisIds.SampleSizePairedTTest, AnalysisIds.SampleSizeUnpairedTTest,
             AnalysisIds.SampleSizeSingleProportion, AnalysisIds.SampleSizeIndependentProportions, AnalysisIds.SampleSizeLogRank, AnalysisIds.SampleSizeCox, AnalysisIds.SampleSizeIcc, AnalysisIds.SampleSizeBlandAltman, AnalysisIds.Histogram, AnalysisIds.CategoricalHistogram, AnalysisIds.BoxAndWhiskers, AnalysisIds.ViolinPlot, AnalysisIds.CumulativeDistributionPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot, AnalysisIds.Pca, AnalysisIds.Hotelling,
-            AnalysisIds.CorrespondenceAnalysis, AnalysisIds.MultipleCorrespondenceAnalysis, AnalysisIds.KMeans, AnalysisIds.HierarchicalClustering },
+            AnalysisIds.CorrespondenceAnalysis, AnalysisIds.MultipleCorrespondenceAnalysis, AnalysisIds.KMeans, AnalysisIds.HierarchicalClustering,
+            AnalysisIds.FactorAnalysis, AnalysisIds.DiscriminantAnalysis },
             menu.Groups.SelectMany(g => g.Methods).Where(m => m.CanEdit).Select(m => m.AnalysisId).Distinct(StringComparer.Ordinal).ToArray());
         var reversed = new AnalysisNavigationMenu(catalog, new(), GeneratedMethodMetadata.All.Reverse());
         CollectionAssert.AreEqual(menu.Groups.SelectMany(g => g.Methods).Select(m => m.Key).ToArray(),

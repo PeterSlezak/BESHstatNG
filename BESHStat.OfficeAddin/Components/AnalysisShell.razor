@@ -45,7 +45,8 @@
                 <fieldset disabled="@pilotBusy"><legend>@Text["AnalysisSpecification"]</legend>
                     @if (editor.Draft is not CompetingRiskOptionDraft)
                     {
-                        @if (editor.Draft is not (DistributionPlotDraft or CorrespondenceOptionDraft or ClusteringOptionDraft))
+                        @if (selected.Availability != BESHStatNG.Excel.Common.AnalysisAvailability.InputReviewInCommon &&
+                            editor.Draft is not (DistributionPlotDraft or CorrespondenceOptionDraft or ClusteringOptionDraft))
                         {
                             <p role="status">@Text[editor.Draft.AlphaInherited ? "Inherited" : "Explicit"]</p>
                         }

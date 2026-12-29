@@ -1748,4 +1748,151 @@
   <data name="ClusterChoiceFarthestObservation" xml:space="preserve"><value>Najvzdialenejšie pozorovanie</value></data>
   <data name="clustering.empty-clusters" xml:space="preserve"><value>Najmenej jeden zhluk je prázdny. Skontrolujte veľkosti zhlukov a postup obnovy.</value></data>
   <data name="clustering.label-feature" xml:space="preserve"><value>Vynechajte stĺpec označení z vybraných pozícií premenných.</value></data>
+  <data name="MultivariateResultPreview" xml:space="preserve"><value>Výsledky viacrozmernej analýzy</value></data>
+  <data name="MultivariateInputReviewHeading" xml:space="preserve"><value>Overenie vstupov</value></data>
+  <data name="MultivariateValidateInputs" xml:space="preserve"><value>Overiť vstupy</value></data>
+  <data name="MultivariateReviewRange" xml:space="preserve"><value>Vstupná oblasť hárka</value></data>
+  <data name="MultivariateReviewHint" xml:space="preserve"><value>Zadajte alebo označte oblasť hárka. Prázdne pole použije aktuálny výber. Tlačidlo Overiť vstupy skontroluje údaje a nastavenia.</value></data>
+  <data name="MultivariateReviewStale" xml:space="preserve"><value>Zdroj sa zmenil. Skontrolujte výber a znova overte vstupy.</value></data>
+  <data name="FactorInputTitle" xml:space="preserve"><value>Faktorová analýza</value></data>
+  <data name="DiscriminantInputTitle" xml:space="preserve"><value>Diskriminačná analýza</value></data>
+  <data name="FactorOptions" xml:space="preserve"><value>Možnosti faktorovej analýzy</value></data>
+  <data name="FactorColumnHint" xml:space="preserve"><value>Stĺpce v označenej oblasti číslujte od 1. Prázdny zoznam použije všetky stĺpce v poradí na hárku.</value></data>
+  <data name="FactorMatrix" xml:space="preserve"><value>Matica analýzy</value></data>
+  <data name="FactorExtraction" xml:space="preserve"><value>Metóda extrakcie</value></data>
+  <data name="FactorExtractionPrincipalComponents" xml:space="preserve"><value>Hlavné komponenty</value></data>
+  <data name="FactorExtractionPrincipalAxis" xml:space="preserve"><value>Hlavné osi</value></data>
+  <data name="FactorExtractionMaximumLikelihood" xml:space="preserve"><value>Maximálna vierohodnosť</value></data>
+  <data name="FactorExtractionGeneralizedLeastSquares" xml:space="preserve"><value>Zovšeobecnené najmenšie štvorce</value></data>
+  <data name="FactorExtractionImage" xml:space="preserve"><value>Obrazová faktorová analýza</value></data>
+  <data name="FactorExtractionAlpha" xml:space="preserve"><value>Alfa faktorová analýza</value></data>
+  <data name="FactorCommunality" xml:space="preserve"><value>Počiatočné komunalitné odhady</value></data>
+  <data name="FactorCommunalitySquaredMultipleCorrelation" xml:space="preserve"><value>Štvorce viacnásobných korelácií</value></data>
+  <data name="FactorCommunalityOne" xml:space="preserve"><value>Jednotky alebo plná diagonála</value></data>
+  <data name="FactorMissing" xml:space="preserve"><value>Chýbajúce hodnoty</value></data>
+  <data name="FactorMissingErrorOnMissing" xml:space="preserve"><value>Chyba pri chýbajúcej hodnote</value></data>
+  <data name="FactorMissingListwiseDeletion" xml:space="preserve"><value>Vynechanie neúplných riadkov</value></data>
+  <data name="FactorRetention" xml:space="preserve"><value>Výber počtu faktorov</value></data>
+  <data name="FactorRetentionFixed" xml:space="preserve"><value>Pevný počet</value></data>
+  <data name="FactorRetentionEigenvalue" xml:space="preserve"><value>Hranica vlastnej hodnoty</value></data>
+  <data name="FactorRetentionVariance" xml:space="preserve"><value>Kumulatívny rozptyl</value></data>
+  <data name="FactorRetentionValueFixed" xml:space="preserve"><value>Počet faktorov</value></data>
+  <data name="FactorRetentionValueEigenvalue" xml:space="preserve"><value>Minimálna vlastná hodnota</value></data>
+  <data name="FactorRetentionValueVariance" xml:space="preserve"><value>Kumulatívny rozptyl (%)</value></data>
+  <data name="FactorRotation" xml:space="preserve"><value>Rotácia</value></data>
+  <data name="FactorRotationNone" xml:space="preserve"><value>Bez rotácie</value></data>
+  <data name="FactorRotationVarimax" xml:space="preserve"><value>Varimax</value></data>
+  <data name="FactorRotationQuartimax" xml:space="preserve"><value>Quartimax</value></data>
+  <data name="FactorRotationEquamax" xml:space="preserve"><value>Equamax</value></data>
+  <data name="FactorRotationPromax" xml:space="preserve"><value>Promax</value></data>
+  <data name="FactorKaiser" xml:space="preserve"><value>Použiť Kaiserovu normalizáciu</value></data>
+  <data name="FactorPromax" xml:space="preserve"><value>Exponent Promax</value></data>
+  <data name="FactorPromaxSetting" xml:space="preserve"><value>Exponent Promax {0}</value></data>
+  <data name="FactorScores" xml:space="preserve"><value>Faktorové skóre</value></data>
+  <data name="FactorScoresNone" xml:space="preserve"><value>Bez skóre</value></data>
+  <data name="FactorScoresRegression" xml:space="preserve"><value>Regresné</value></data>
+  <data name="FactorScoresBartlett" xml:space="preserve"><value>Bartlettovo</value></data>
+  <data name="FactorIterations" xml:space="preserve"><value>Maximálny počet iterácií</value></data>
+  <data name="FactorTolerance" xml:space="preserve"><value>Tolerancia konvergencie</value></data>
+  <data name="FactorWorkbookUnavailable" xml:space="preserve"><value>Nedostupné</value></data>
+  <data name="FactorSource" xml:space="preserve"><value>{0} · {1} · {2} · načítaných {3} riadkov × {4} stĺpcov</value></data>
+  <data name="FactorRows" xml:space="preserve"><value>Ponechaných {0} úplných pozorovaní · vynechaných {1} načítaných riadkov</value></data>
+  <data name="FactorExcludedRows" xml:space="preserve"><value>Vynechané riadky hárka</value></data>
+  <data name="FactorMoreExcluded" xml:space="preserve"><value>Ďalšie vynechané riadky ({0})</value></data>
+  <data name="FactorVariableOrder" xml:space="preserve"><value>Vybrané premenné v poradí · {0}</value></data>
+  <data name="FactorVariablePosition" xml:space="preserve"><value>{0} (stĺpec {1})</value></data>
+  <data name="FactorFitPending" xml:space="preserve"><value>Spektrum, skutočný počet faktorov, hodnosť, konvergencia, rotácia a skóre sa určia až pri výpočte modelu.</value></data>
+  <data name="FactorGlsQualification" xml:space="preserve"><value>Pre GLS naďalej platí doterajšie podmienené overenie. Kontrola vstupov overí rozmery. Numerická prípustnosť a podmienky overenia sa posúdia pri výpočte modelu.</value></data>
+  <data name="FactorIssueMatrix" xml:space="preserve"><value>Vyberte podporovanú maticu analýzy.</value></data>
+  <data name="FactorIssueExtraction" xml:space="preserve"><value>Vyberte podporovanú metódu extrakcie.</value></data>
+  <data name="FactorIssueRetention" xml:space="preserve"><value>Vyberte podporované pravidlo pre počet faktorov.</value></data>
+  <data name="FactorIssueRotation" xml:space="preserve"><value>Vyberte podporovanú rotáciu.</value></data>
+  <data name="FactorIssueScores" xml:space="preserve"><value>Vyberte podporovanú metódu výpočtu skóre.</value></data>
+  <data name="FactorIssueMissing" xml:space="preserve"><value>Vyberte podporovaný postup pri chýbajúcich hodnotách.</value></data>
+  <data name="FactorIssueCommunality" xml:space="preserve"><value>Vyberte podporovaný počiatočný odhad komunalít.</value></data>
+  <data name="FactorIssueIterations" xml:space="preserve"><value>Zadajte celý počet iterácií od 1 do 100 000.</value></data>
+  <data name="FactorIssueTolerance" xml:space="preserve"><value>Zadajte konečnú kladnú toleranciu konvergencie.</value></data>
+  <data name="FactorIssueFixed" xml:space="preserve"><value>Zadajte celý počet faktorov od 1 do 1 000.</value></data>
+  <data name="FactorIssueEigenvalue" xml:space="preserve"><value>Zadajte hranicu vlastnej hodnoty od 0 do 100.</value></data>
+  <data name="FactorIssueVariance" xml:space="preserve"><value>Zadajte percento kumulatívneho rozptylu väčšie ako 0 a najviac 100.</value></data>
+  <data name="FactorIssuePromax" xml:space="preserve"><value>Zadajte exponent Promax väčší ako 1 a najviac 1 000.</value></data>
+  <data name="FactorIssueHeader" xml:space="preserve"><value>Uveďte, či výber obsahuje hlavičky.</value></data>
+  <data name="FactorIssueRange" xml:space="preserve"><value>Označte platnú obdĺžnikovú oblasť hárka.</value></data>
+  <data name="FactorIssueVariables" xml:space="preserve"><value>Zadajte rôzne čísla označených stĺpcov v požadovanom poradí premenných.</value></data>
+  <data name="FactorIssueDimensions" xml:space="preserve"><value>Vyberte aspoň dve premenné.</value></data>
+  <data name="FactorIssueGlsDimensions" xml:space="preserve"><value>GLS podporuje 2 až 64 premenných.</value></data>
+  <data name="FactorIssueGlsFactorCount" xml:space="preserve"><value>Pri GLS zadajte počet faktorov menší ako počet vybraných premenných.</value></data>
+  <data name="FactorIssueFactorCount" xml:space="preserve"><value>Zadajte počet faktorov najviac rovný počtu vybraných premenných.</value></data>
+  <data name="FactorIssueHeaderError" xml:space="preserve"><value>Hlavička premennej obsahuje chybu hárka.</value></data>
+  <data name="FactorIssueBlank" xml:space="preserve"><value>Vyplňte prázdnu bunku alebo vyberte vynechanie neúplných riadkov.</value></data>
+  <data name="FactorIssueCellError" xml:space="preserve"><value>Opravte chybu v bunke hárka.</value></data>
+  <data name="FactorIssueNumeric" xml:space="preserve"><value>Do vybraného stĺpca premennej zadajte číslo.</value></data>
+  <data name="FactorIssueSample" xml:space="preserve"><value>Faktorová analýza vyžaduje aspoň tri úplné pozorovania.</value></data>
+  <data name="FactorIssueVariation" xml:space="preserve"><value>Každá vybraná premenná musí mať v ponechaných riadkoch kladný konečný výberový rozptyl.</value></data>
+  <data name="DiscriminantOptions" xml:space="preserve"><value>Možnosti diskriminačnej analýzy</value></data>
+  <data name="DiscriminantRolesHint" xml:space="preserve"><value>Stĺpce číslujte od 1 v rámci rozsahu. Hodnota 0 vyhľadá jediný čisto textový skupinový stĺpec alebo vynechá označenia pozorovaní. Prázdny zoznam prediktorov použije všetky ostatné stĺpce.</value></data>
+  <data name="DiscriminantPredictors" xml:space="preserve"><value>Stĺpce prediktorov v požadovanom poradí</value></data>
+  <data name="DiscriminantMethod" xml:space="preserve"><value>Diskriminačná metóda</value></data>
+  <data name="DiscriminantRegularization" xml:space="preserve"><value>Regularizácia kovariancie</value></data>
+  <data name="DiscriminantPriorMode" xml:space="preserve"><value>Apriórne pravdepodobnosti tried</value></data>
+  <data name="DiscriminantPriorHint" xml:space="preserve"><value>Zadajte označenie každej ponechanej triedy a kladnú váhu. Váhy sa normalizujú tak, aby bol ich súčet 1.</value></data>
+  <data name="DiscriminantClassLabel" xml:space="preserve"><value>Označenie triedy</value></data>
+  <data name="DiscriminantPriorWeight" xml:space="preserve"><value>Apriórna váha</value></data>
+  <data name="DiscriminantAddPrior" xml:space="preserve"><value>Pridať apriórnu váhu</value></data>
+  <data name="DiscriminantRemovePrior" xml:space="preserve"><value>Odstrániť apriórnu váhu</value></data>
+  <data name="DiscriminantValidationMode" xml:space="preserve"><value>Metóda validácie</value></data>
+  <data name="DiscriminantFolds" xml:space="preserve"><value>Počet častí</value></data>
+  <data name="DiscriminantHoldout" xml:space="preserve"><value>Podiel vyčlenených pozorovaní</value></data>
+  <data name="DiscriminantStratified" xml:space="preserve"><value>Stratifikovaný výber</value></data>
+  <data name="DiscriminantSource" xml:space="preserve"><value>Zdroj</value></data>
+  <data name="DiscriminantSourceShape" xml:space="preserve"><value>{0} · {1} · {2} ({3} riadkov × {4} stĺpcov)</value></data>
+  <data name="DiscriminantObservations" xml:space="preserve"><value>Pozorovania</value></data>
+  <data name="DiscriminantObservationCounts" xml:space="preserve"><value>Ponechaných {0} z {1} načítaných pozorovaní; {2} vylúčených pre chýbajúce hodnoty.</value></data>
+  <data name="DiscriminantNormalizedPrior" xml:space="preserve"><value>Normalizovaná apriórna pravdepodobnosť</value></data>
+  <data name="DiscriminantYes" xml:space="preserve"><value>Áno</value></data>
+  <data name="DiscriminantNo" xml:space="preserve"><value>Nie</value></data>
+  <data name="DiscriminantConfiguredSeed" xml:space="preserve"><value>Predvolená hodnota aplikácie ({0})</value></data>
+  <data name="DiscriminantGeneratedSeed" xml:space="preserve"><value>Vygeneruje sa pri odhade modelu</value></data>
+  <data name="DiscriminantFitDeferred" xml:space="preserve"><value>Odhad modelu, predikcie a vyhodnotenie validácie sú naplánované na etapu 08.07.</value></data>
+  <data name="DiscriminantChoiceLinear" xml:space="preserve"><value>Lineárna</value></data>
+  <data name="DiscriminantChoiceQuadratic" xml:space="preserve"><value>Kvadratická</value></data>
+  <data name="DiscriminantChoiceProportionalToGroupSizes" xml:space="preserve"><value>Úmerné veľkosti tried</value></data>
+  <data name="DiscriminantChoiceEqual" xml:space="preserve"><value>Rovnaké</value></data>
+  <data name="DiscriminantChoiceUserSpecified" xml:space="preserve"><value>Zadané používateľom</value></data>
+  <data name="DiscriminantChoiceLeaveOneOut" xml:space="preserve"><value>Vynechanie jedného pozorovania</value></data>
+  <data name="DiscriminantChoiceKFold" xml:space="preserve"><value>K-násobná krížová validácia</value></data>
+  <data name="DiscriminantChoiceHoldout" xml:space="preserve"><value>Vyčlenená validačná vzorka</value></data>
+  <data name="discriminant.options" xml:space="preserve"><value>Vyberte možnosti diskriminačnej analýzy.</value></data>
+  <data name="discriminant.source" xml:space="preserve"><value>Načítané bunky nezodpovedajú rozsahu hárka.</value></data>
+  <data name="discriminant.header" xml:space="preserve"><value>Uveďte, či výber obsahuje hlavičky.</value></data>
+  <data name="discriminant.group-column" xml:space="preserve"><value>Vyberte skupinový stĺpec v rozsahu odlišný od stĺpca označení.</value></data>
+  <data name="discriminant.label-column" xml:space="preserve"><value>Vyberte samostatný stĺpec označení pozorovaní v rozsahu alebo zadajte 0.</value></data>
+  <data name="discriminant.predictor-columns" xml:space="preserve"><value>Vyberte odlišné pozície prediktorov v rámci rozsahu bez stĺpca triedy a označení.</value></data>
+  <data name="discriminant.group-discovery" xml:space="preserve"><value>Zadajte pozíciu skupinového stĺpca, ak sa nedá jednoznačne určiť čisto textový stĺpec.</value></data>
+  <data name="discriminant.cell-error" xml:space="preserve"><value>Vybraná bunka obsahuje chybu hárka.</value></data>
+  <data name="discriminant.predictor-value" xml:space="preserve"><value>Prediktory musia obsahovať číselné bunky.</value></data>
+  <data name="discriminant.missing" xml:space="preserve"><value>Doplňte chýbajúcu triedu alebo prediktor, prípadne zvoľte vylúčenie neúplných riadkov.</value></data>
+  <data name="discriminant.row-excluded" xml:space="preserve"><value>Riadok je vylúčený, pretože chýba trieda alebo prediktor.</value></data>
+  <data name="discriminant.class-collision" xml:space="preserve"><value>Rôzne hodnoty v zoskupovacom stĺpci by vytvorili rovnaké označenie triedy. Zjednoťte ich typ alebo zápis, prípadne im priraďte odlišné označenia.</value></data>
+  <data name="DiscriminantCollisionLocations" xml:space="preserve"><value>Konfliktné pozície na hárku {0}.</value></data>
+  <data name="discriminant.method" xml:space="preserve"><value>Vyberte lineárnu alebo kvadratickú diskrimináciu.</value></data>
+  <data name="discriminant.standardization" xml:space="preserve"><value>Vyberte podporovaný spôsob škálovania.</value></data>
+  <data name="discriminant.missing-policy" xml:space="preserve"><value>Vyberte podporované spracovanie chýbajúcich hodnôt.</value></data>
+  <data name="discriminant.prior-mode" xml:space="preserve"><value>Vyberte podporovaný režim apriórnych pravdepodobností.</value></data>
+  <data name="discriminant.regularization" xml:space="preserve"><value>Zadajte konečnú nezápornú regularizáciu kovariancie.</value></data>
+  <data name="discriminant.validation" xml:space="preserve"><value>Vyberte podporovaný režim validácie.</value></data>
+  <data name="discriminant.folds" xml:space="preserve"><value>Zadajte celý počet častí od 2 do 1000.</value></data>
+  <data name="discriminant.holdout" xml:space="preserve"><value>Zadajte validačný podiel od 0,01 do 0,99.</value></data>
+  <data name="discriminant.class-count" xml:space="preserve"><value>Použite aspoň dve triedy a v každej aspoň dve úplné pozorovania.</value></data>
+  <data name="discriminant.scaling-constant" xml:space="preserve"><value>Zvolené škálovanie vyžaduje nekonštantný prediktor s konečnou mierkou.</value></data>
+  <data name="discriminant.loo-count" xml:space="preserve"><value>Validácia vynechaním jedného pozorovania vyžaduje aspoň tri úplné pozorovania v každej triede.</value></data>
+  <data name="discriminant.fold-count" xml:space="preserve"><value>Počet častí nesmie presiahnuť počet ponechaných pozorovaní. V každej časti musia na trénovanie zostať aspoň dve pozorovania z každej triedy. Ak ich pri najväčšej testovacej časti zostáva málo, pridajte pozorovania alebo skúste viac častí. Pri stratifikácii musí mať najmenšia trieda aspoň jedno pozorovanie na každú časť.</value></data>
+  <data name="discriminant.holdout-count" xml:space="preserve"><value>Pridajte pozorovania alebo upravte validačný podiel, aby zostali aspoň dva tréningové riadky v každej triede.</value></data>
+  <data name="discriminant.prior-unknown" xml:space="preserve"><value>Označenie apriórnej váhy nezodpovedá žiadnej ponechanej triede.</value></data>
+  <data name="discriminant.prior-duplicate" xml:space="preserve"><value>Pre každú ponechanú triedu zadajte jedinú apriórnu váhu.</value></data>
+  <data name="discriminant.prior-label" xml:space="preserve"><value>Pre apriórnu váhu zadajte označenie ponechanej triedy.</value></data>
+  <data name="discriminant.prior-weight" xml:space="preserve"><value>Každá apriórna váha musí byť konečná a kladná.</value></data>
+  <data name="discriminant.prior-missing" xml:space="preserve"><value>Zadajte apriórnu váhu pre každú ponechanú triedu.</value></data>
+  <data name="discriminant.prior-sum" xml:space="preserve"><value>Zvoľte váhy s konečným kladným súčtom a reprezentovateľnými normalizovanými pravdepodobnosťami.</value></data>
+  <data name="FactorIssueGlsIdentification" xml:space="preserve"><value>Vyberte viac premenných alebo znížte pevný počet faktorov. Model GLS má viac parametrov ako dostupných kovariančných štatistík.</value></data>
 </root>

@@ -1572,4 +1572,151 @@
   <data name="ClusterChoiceFarthestObservation" xml:space="preserve"><value>Farthest observation</value></data>
   <data name="clustering.empty-clusters" xml:space="preserve"><value>At least one fitted cluster is empty. Review the cluster sizes and recovery policy.</value></data>
   <data name="clustering.label-feature" xml:space="preserve"><value>Exclude the label column from the selected feature positions.</value></data>
+  <data name="MultivariateResultPreview" xml:space="preserve"><value>Multivariate results</value></data>
+  <data name="MultivariateInputReviewHeading" xml:space="preserve"><value>Input validation</value></data>
+  <data name="MultivariateValidateInputs" xml:space="preserve"><value>Validate inputs</value></data>
+  <data name="MultivariateReviewRange" xml:space="preserve"><value>Worksheet input range</value></data>
+  <data name="MultivariateReviewHint" xml:space="preserve"><value>Enter or pick a worksheet range, or leave the field blank to read the current selection. Validate inputs reviews data and options.</value></data>
+  <data name="MultivariateReviewStale" xml:space="preserve"><value>The source has changed. Check the selection and validate inputs again.</value></data>
+  <data name="FactorInputTitle" xml:space="preserve"><value>Factor Analysis</value></data>
+  <data name="DiscriminantInputTitle" xml:space="preserve"><value>Discriminant Analysis</value></data>
+  <data name="FactorOptions" xml:space="preserve"><value>Factor analysis options</value></data>
+  <data name="FactorColumnHint" xml:space="preserve"><value>Number columns from 1 within the selected range. A blank list uses all columns in worksheet order.</value></data>
+  <data name="FactorMatrix" xml:space="preserve"><value>Analysis matrix</value></data>
+  <data name="FactorExtraction" xml:space="preserve"><value>Extraction method</value></data>
+  <data name="FactorExtractionPrincipalComponents" xml:space="preserve"><value>Principal Components</value></data>
+  <data name="FactorExtractionPrincipalAxis" xml:space="preserve"><value>Principal Axis</value></data>
+  <data name="FactorExtractionMaximumLikelihood" xml:space="preserve"><value>Maximum Likelihood</value></data>
+  <data name="FactorExtractionGeneralizedLeastSquares" xml:space="preserve"><value>Generalized Least Squares</value></data>
+  <data name="FactorExtractionImage" xml:space="preserve"><value>Image Factoring</value></data>
+  <data name="FactorExtractionAlpha" xml:space="preserve"><value>Alpha Factoring</value></data>
+  <data name="FactorCommunality" xml:space="preserve"><value>Initial communalities</value></data>
+  <data name="FactorCommunalitySquaredMultipleCorrelation" xml:space="preserve"><value>Squared multiple correlations</value></data>
+  <data name="FactorCommunalityOne" xml:space="preserve"><value>One / full diagonal</value></data>
+  <data name="FactorMissing" xml:space="preserve"><value>Missing values</value></data>
+  <data name="FactorMissingErrorOnMissing" xml:space="preserve"><value>Error on missing</value></data>
+  <data name="FactorMissingListwiseDeletion" xml:space="preserve"><value>Listwise deletion</value></data>
+  <data name="FactorRetention" xml:space="preserve"><value>Factor retention</value></data>
+  <data name="FactorRetentionFixed" xml:space="preserve"><value>Fixed count</value></data>
+  <data name="FactorRetentionEigenvalue" xml:space="preserve"><value>Eigenvalue cutoff</value></data>
+  <data name="FactorRetentionVariance" xml:space="preserve"><value>Cumulative variance</value></data>
+  <data name="FactorRetentionValueFixed" xml:space="preserve"><value>Number of factors</value></data>
+  <data name="FactorRetentionValueEigenvalue" xml:space="preserve"><value>Minimum eigenvalue</value></data>
+  <data name="FactorRetentionValueVariance" xml:space="preserve"><value>Cumulative variance (%)</value></data>
+  <data name="FactorRotation" xml:space="preserve"><value>Rotation</value></data>
+  <data name="FactorRotationNone" xml:space="preserve"><value>None</value></data>
+  <data name="FactorRotationVarimax" xml:space="preserve"><value>Varimax</value></data>
+  <data name="FactorRotationQuartimax" xml:space="preserve"><value>Quartimax</value></data>
+  <data name="FactorRotationEquamax" xml:space="preserve"><value>Equamax</value></data>
+  <data name="FactorRotationPromax" xml:space="preserve"><value>Promax</value></data>
+  <data name="FactorKaiser" xml:space="preserve"><value>Use Kaiser normalization</value></data>
+  <data name="FactorPromax" xml:space="preserve"><value>Promax power</value></data>
+  <data name="FactorPromaxSetting" xml:space="preserve"><value>Promax power {0}</value></data>
+  <data name="FactorScores" xml:space="preserve"><value>Factor scores</value></data>
+  <data name="FactorScoresNone" xml:space="preserve"><value>None</value></data>
+  <data name="FactorScoresRegression" xml:space="preserve"><value>Regression</value></data>
+  <data name="FactorScoresBartlett" xml:space="preserve"><value>Bartlett</value></data>
+  <data name="FactorIterations" xml:space="preserve"><value>Maximum iterations</value></data>
+  <data name="FactorTolerance" xml:space="preserve"><value>Convergence tolerance</value></data>
+  <data name="FactorWorkbookUnavailable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="FactorSource" xml:space="preserve"><value>{0} · {1} · {2} · {3} rows × {4} columns acquired</value></data>
+  <data name="FactorRows" xml:space="preserve"><value>{0} complete observations retained · {1} acquired rows excluded</value></data>
+  <data name="FactorExcludedRows" xml:space="preserve"><value>Excluded worksheet rows</value></data>
+  <data name="FactorMoreExcluded" xml:space="preserve"><value>{0} further excluded rows</value></data>
+  <data name="FactorVariableOrder" xml:space="preserve"><value>Selected variables in order · {0}</value></data>
+  <data name="FactorVariablePosition" xml:space="preserve"><value>{0} (column {1})</value></data>
+  <data name="FactorFitPending" xml:space="preserve"><value>The fit determines the spectrum, effective factor count, rank, convergence, rotation and scores.</value></data>
+  <data name="FactorGlsQualification" xml:space="preserve"><value>GLS remains historically qualified. Input review checks dimensions. The fit checks numerical admissibility and qualification.</value></data>
+  <data name="FactorIssueMatrix" xml:space="preserve"><value>Choose a supported analysis matrix.</value></data>
+  <data name="FactorIssueExtraction" xml:space="preserve"><value>Choose a supported extraction method.</value></data>
+  <data name="FactorIssueRetention" xml:space="preserve"><value>Choose a supported factor retention rule.</value></data>
+  <data name="FactorIssueRotation" xml:space="preserve"><value>Choose a supported rotation.</value></data>
+  <data name="FactorIssueScores" xml:space="preserve"><value>Choose a supported score method.</value></data>
+  <data name="FactorIssueMissing" xml:space="preserve"><value>Choose a supported missing-value policy.</value></data>
+  <data name="FactorIssueCommunality" xml:space="preserve"><value>Choose a supported communality initializer.</value></data>
+  <data name="FactorIssueIterations" xml:space="preserve"><value>Enter a whole number of iterations from 1 to 100,000.</value></data>
+  <data name="FactorIssueTolerance" xml:space="preserve"><value>Enter a finite positive convergence tolerance.</value></data>
+  <data name="FactorIssueFixed" xml:space="preserve"><value>Enter a whole factor count from 1 to 1,000.</value></data>
+  <data name="FactorIssueEigenvalue" xml:space="preserve"><value>Enter an eigenvalue cutoff from 0 to 100.</value></data>
+  <data name="FactorIssueVariance" xml:space="preserve"><value>Enter a cumulative variance percentage greater than 0 and at most 100.</value></data>
+  <data name="FactorIssuePromax" xml:space="preserve"><value>Enter a Promax power greater than 1 and at most 1,000.</value></data>
+  <data name="FactorIssueHeader" xml:space="preserve"><value>Choose whether the selection includes headers.</value></data>
+  <data name="FactorIssueRange" xml:space="preserve"><value>Select a valid rectangular worksheet range.</value></data>
+  <data name="FactorIssueVariables" xml:space="preserve"><value>Enter distinct selected column numbers in the desired variable order.</value></data>
+  <data name="FactorIssueDimensions" xml:space="preserve"><value>Select at least two variables.</value></data>
+  <data name="FactorIssueGlsDimensions" xml:space="preserve"><value>GLS supports 2 to 64 variables.</value></data>
+  <data name="FactorIssueGlsFactorCount" xml:space="preserve"><value>For GLS, enter a factor count below the number of selected variables.</value></data>
+  <data name="FactorIssueFactorCount" xml:space="preserve"><value>Enter a factor count no greater than the number of selected variables.</value></data>
+  <data name="FactorIssueHeaderError" xml:space="preserve"><value>A variable header contains a worksheet error.</value></data>
+  <data name="FactorIssueBlank" xml:space="preserve"><value>Fill the blank cell or select listwise deletion.</value></data>
+  <data name="FactorIssueCellError" xml:space="preserve"><value>Resolve the worksheet cell error.</value></data>
+  <data name="FactorIssueNumeric" xml:space="preserve"><value>Enter a number in the selected variable column.</value></data>
+  <data name="FactorIssueSample" xml:space="preserve"><value>Factor analysis requires at least three complete observations.</value></data>
+  <data name="FactorIssueVariation" xml:space="preserve"><value>Each selected variable needs positive, finite sample variation across the retained rows.</value></data>
+  <data name="DiscriminantOptions" xml:space="preserve"><value>Discriminant options</value></data>
+  <data name="DiscriminantRolesHint" xml:space="preserve"><value>Number columns from 1 within the range. Use 0 to discover a unique text-only group or to omit observation labels. A blank predictor list uses all other columns.</value></data>
+  <data name="DiscriminantPredictors" xml:space="preserve"><value>Predictor columns, in order</value></data>
+  <data name="DiscriminantMethod" xml:space="preserve"><value>Discriminant method</value></data>
+  <data name="DiscriminantRegularization" xml:space="preserve"><value>Covariance regularization</value></data>
+  <data name="DiscriminantPriorMode" xml:space="preserve"><value>Class priors</value></data>
+  <data name="DiscriminantPriorHint" xml:space="preserve"><value>Enter each retained class label and a positive weight. Weights are normalized to sum to 1.</value></data>
+  <data name="DiscriminantClassLabel" xml:space="preserve"><value>Class label</value></data>
+  <data name="DiscriminantPriorWeight" xml:space="preserve"><value>Prior weight</value></data>
+  <data name="DiscriminantAddPrior" xml:space="preserve"><value>Add prior</value></data>
+  <data name="DiscriminantRemovePrior" xml:space="preserve"><value>Remove prior</value></data>
+  <data name="DiscriminantValidationMode" xml:space="preserve"><value>Validation method</value></data>
+  <data name="DiscriminantFolds" xml:space="preserve"><value>Number of folds</value></data>
+  <data name="DiscriminantHoldout" xml:space="preserve"><value>Holdout fraction</value></data>
+  <data name="DiscriminantStratified" xml:space="preserve"><value>Stratified sampling</value></data>
+  <data name="DiscriminantSource" xml:space="preserve"><value>Source</value></data>
+  <data name="DiscriminantSourceShape" xml:space="preserve"><value>{0} · {1} · {2} ({3} rows × {4} columns)</value></data>
+  <data name="DiscriminantObservations" xml:space="preserve"><value>Observations</value></data>
+  <data name="DiscriminantObservationCounts" xml:space="preserve"><value>{0} of {1} acquired observations retained; {2} excluded for missing values.</value></data>
+  <data name="DiscriminantNormalizedPrior" xml:space="preserve"><value>Normalized prior</value></data>
+  <data name="DiscriminantYes" xml:space="preserve"><value>Yes</value></data>
+  <data name="DiscriminantNo" xml:space="preserve"><value>No</value></data>
+  <data name="DiscriminantConfiguredSeed" xml:space="preserve"><value>Application default ({0})</value></data>
+  <data name="DiscriminantGeneratedSeed" xml:space="preserve"><value>Generated during fitting</value></data>
+  <data name="DiscriminantFitDeferred" xml:space="preserve"><value>Model fitting, predictions and validation performance are planned for 08.07.</value></data>
+  <data name="DiscriminantChoiceLinear" xml:space="preserve"><value>Linear</value></data>
+  <data name="DiscriminantChoiceQuadratic" xml:space="preserve"><value>Quadratic</value></data>
+  <data name="DiscriminantChoiceProportionalToGroupSizes" xml:space="preserve"><value>Proportional to class size</value></data>
+  <data name="DiscriminantChoiceEqual" xml:space="preserve"><value>Equal</value></data>
+  <data name="DiscriminantChoiceUserSpecified" xml:space="preserve"><value>User-specified</value></data>
+  <data name="DiscriminantChoiceLeaveOneOut" xml:space="preserve"><value>Leave-one-out</value></data>
+  <data name="DiscriminantChoiceKFold" xml:space="preserve"><value>K-fold</value></data>
+  <data name="DiscriminantChoiceHoldout" xml:space="preserve"><value>Holdout</value></data>
+  <data name="discriminant.options" xml:space="preserve"><value>Choose discriminant options.</value></data>
+  <data name="discriminant.source" xml:space="preserve"><value>The captured cells do not match a worksheet range.</value></data>
+  <data name="discriminant.header" xml:space="preserve"><value>Choose whether the selection has headings.</value></data>
+  <data name="discriminant.group-column" xml:space="preserve"><value>Choose a grouping column inside the range, distinct from the label column.</value></data>
+  <data name="discriminant.label-column" xml:space="preserve"><value>Choose a distinct observation label column inside the range, or use 0.</value></data>
+  <data name="discriminant.predictor-columns" xml:space="preserve"><value>Choose distinct predictor positions within the range, excluding the class and label columns.</value></data>
+  <data name="discriminant.group-discovery" xml:space="preserve"><value>Enter a grouping column position when there is no unique text-only candidate.</value></data>
+  <data name="discriminant.cell-error" xml:space="preserve"><value>A selected cell contains a worksheet error.</value></data>
+  <data name="discriminant.predictor-value" xml:space="preserve"><value>Predictors must contain numeric cells.</value></data>
+  <data name="discriminant.missing" xml:space="preserve"><value>Fill the missing class or predictor, or choose listwise deletion.</value></data>
+  <data name="discriminant.row-excluded" xml:space="preserve"><value>This row is excluded because its class or predictor is missing.</value></data>
+  <data name="discriminant.class-collision" xml:space="preserve"><value>Distinct values in the grouping column would produce the same class label. Make their types or spelling consistent, or assign different labels.</value></data>
+  <data name="DiscriminantCollisionLocations" xml:space="preserve"><value>Conflicting worksheet positions {0}.</value></data>
+  <data name="discriminant.method" xml:space="preserve"><value>Choose linear or quadratic discrimination.</value></data>
+  <data name="discriminant.standardization" xml:space="preserve"><value>Choose a supported scaling mode.</value></data>
+  <data name="discriminant.missing-policy" xml:space="preserve"><value>Choose a supported missing-value policy.</value></data>
+  <data name="discriminant.prior-mode" xml:space="preserve"><value>Choose a supported prior mode.</value></data>
+  <data name="discriminant.regularization" xml:space="preserve"><value>Enter a finite nonnegative covariance regularization.</value></data>
+  <data name="discriminant.validation" xml:space="preserve"><value>Choose a supported validation mode.</value></data>
+  <data name="discriminant.folds" xml:space="preserve"><value>Enter a whole number of folds from 2 to 1000.</value></data>
+  <data name="discriminant.holdout" xml:space="preserve"><value>Enter a holdout fraction from 0.01 to 0.99.</value></data>
+  <data name="discriminant.class-count" xml:space="preserve"><value>Use at least two classes with at least two complete observations in each.</value></data>
+  <data name="discriminant.scaling-constant" xml:space="preserve"><value>The selected scaling requires a nonconstant predictor with a finite scale.</value></data>
+  <data name="discriminant.loo-count" xml:space="preserve"><value>Leave-one-out requires at least three complete observations per class.</value></data>
+  <data name="discriminant.fold-count" xml:space="preserve"><value>Choose at most as many folds as retained observations. Every fold must leave at least two training observations per class. Add observations or try more folds if the largest test fold leaves too few. With stratification, the smallest class must have at least one observation per fold.</value></data>
+  <data name="discriminant.holdout-count" xml:space="preserve"><value>Add observations or adjust holdout so validation can keep at least two training rows per class.</value></data>
+  <data name="discriminant.prior-unknown" xml:space="preserve"><value>A prior label does not match any retained class.</value></data>
+  <data name="discriminant.prior-duplicate" xml:space="preserve"><value>Enter only one prior weight per retained class.</value></data>
+  <data name="discriminant.prior-label" xml:space="preserve"><value>Enter a retained class label for the prior.</value></data>
+  <data name="discriminant.prior-weight" xml:space="preserve"><value>Each prior weight must be finite and positive.</value></data>
+  <data name="discriminant.prior-missing" xml:space="preserve"><value>Enter a prior weight for every retained class.</value></data>
+  <data name="discriminant.prior-sum" xml:space="preserve"><value>Choose weights with a finite positive sum and representable normalized probabilities.</value></data>
+  <data name="FactorIssueGlsIdentification" xml:space="preserve"><value>Select more variables or reduce the fixed factor count. The GLS model has more parameters than available covariance statistics.</value></data>
 </root>

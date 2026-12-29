@@ -109,6 +109,7 @@
       <Link>Contracts\PortableWireIdentityTests.vb</Link>
     </Compile>
     <Compile Include="src\Charts\MultivariateChartAdapterTests.vb" />
+    <Compile Include="src\Charts\FactorInputWindowsRouteTests.vb" />
     <Compile Include="src\DirectMatrixContractTests.vb" />
     <Compile Include="src\StandardBoxPlotCommandTests.vb" />
     <Compile Include="src\UDFs\HistogramUdfOptionTests.vb" />
@@ -341,6 +342,7 @@
       <Link>src\ControlChartPreparationLegacyPreparation.vb</Link>
     </Compile>
     <Compile Include="src\MultivariateConversionAdapterTests.vb" />
+    <Compile Include="src\DiscriminantGuiWorkflowTests.vb" />
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\MultivariateConversionTests.vb">
       <Link>src\MultivariateConversionTests.vb</Link>
     </Compile>

@@ -1,0 +1,83 @@
+﻿@using BESHStatNG.Core.Multivariate
+@implements IAnalysisOptionEditor<FactorInputOptionDraft>
+@inject OfficeStrings Text
+
+<fieldset disabled="@Busy">
+    <legend>@Text["FactorOptions"]</legend>
+    <label for="factor-variables">@Text["PcaVariables"]</label>
+    <input id="factor-variables" value="@Draft.Variables" aria-describedby="factor-column-hint" @onchange="e => Draft.Variables = Entry(e)" />
+    <small id="factor-column-hint">@Text["FactorColumnHint"]</small>
+
+    <label for="factor-matrix">@Text["FactorMatrix"]</label>
+    <select id="factor-matrix" @bind="Draft.Matrix">
+        <option value="Correlation">@Text["PcaCorrelation"]</option>
+        <option value="Covariance">@Text["PcaCovariance"]</option>
+    </select>
+    <label for="factor-extraction">@Text["FactorExtraction"]</label>
+    <select id="factor-extraction" @bind="Draft.Extraction">
+        @foreach (var choice in Enum.GetValues<FactorAnalysisExtractionMethod>())
+        {
+            <option value="@choice">@Text["FactorExtraction" + choice]</option>
+        }
+    </select>
+    <label for="factor-communality">@Text["FactorCommunality"]</label>
+    <select id="factor-communality" disabled="@(!Draft.ShowCommunality)" @bind="Draft.Communality">
+        @foreach (var choice in Enum.GetValues<FactorAnalysisCommunalityInitialization>())
+        {
+            <option value="@choice">@Text["FactorCommunality" + choice]</option>
+        }
+    </select>
+    <label for="factor-missing">@Text["FactorMissing"]</label>
+    <select id="factor-missing" @bind="Draft.Missing">
+        @foreach (var choice in Enum.GetValues<FactorAnalysisMissingValuePolicy>())
+        {
+            <option value="@choice">@Text["FactorMissing" + choice]</option>
+        }
+    </select>
+    <label for="factor-retention">@Text["FactorRetention"]</label>
+    <select id="factor-retention" @bind="Draft.Retention">
+        @foreach (var choice in Enum.GetValues<FactorAnalysisRetentionMethod>())
+        {
+            <option value="@choice">@Text["FactorRetention" + choice]</option>
+        }
+    </select>
+    <label for="factor-retention-value">@Text["FactorRetentionValue" + Draft.Retention]</label>
+    <input id="factor-retention-value" inputmode="decimal" value="@Draft.LocalRetentionValue(Text.Culture)"
+           @onchange="e => Draft.SetRetentionValue(Entry(e), Text.Culture)" />
+
+    <label for="factor-rotation">@Text["FactorRotation"]</label>
+    <select id="factor-rotation" @bind="Draft.Rotation">
+        @foreach (var choice in Enum.GetValues<FactorAnalysisRotationMethod>())
+        {
+            <option value="@choice">@Text["FactorRotation" + choice]</option>
+        }
+    </select>
+    <label><input id="factor-kaiser" type="checkbox" disabled="@(!Draft.ShowKaiser)" @bind="Draft.Kaiser" /> @Text["FactorKaiser"]</label>
+    <label for="factor-promax">@Text["FactorPromax"]</label>
+    <input id="factor-promax" inputmode="decimal" disabled="@(!Draft.ShowPromax)" value="@Draft.LocalPromaxPower(Text.Culture)"
+           @onchange="e => Draft.SetPromaxPower(Entry(e), Text.Culture)" />
+
+    <label for="factor-scores">@Text["FactorScores"]</label>
+    <select id="factor-scores" @bind="Draft.Scores">
+        @foreach (var choice in Enum.GetValues<FactorAnalysisScoreMethod>())
+        {
+            <option value="@choice">@Text["FactorScores" + choice]</option>
+        }
+    </select>
+    <label for="factor-iterations">@Text["FactorIterations"]</label>
+    <input id="factor-iterations" inputmode="numeric" @bind="Draft.Iterations" />
+    <label for="factor-tolerance">@Text["FactorTolerance"]</label>
+    <input id="factor-tolerance" inputmode="decimal" value="@Draft.LocalTolerance(Text.Culture)"
+           @onchange="e => Draft.SetTolerance(Entry(e), Text.Culture)" />
+    @foreach (var issue in Draft.OptionIssues)
+    {
+        <p role="alert">@Text[issue]</p>
+    }
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public FactorInputOptionDraft Draft { get; set; } = default!;
+    [Parameter] public bool Busy { get; set; }
+
+    private static string Entry(ChangeEventArgs args) => args.Value?.ToString() ?? "";
+}
