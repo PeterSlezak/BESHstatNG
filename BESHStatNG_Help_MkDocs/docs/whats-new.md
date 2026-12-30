@@ -1,7 +1,7 @@
 # What's New
 
 ## version 1.3.5.0 (2027-xx-xx)
-
+- Dunnett's MCP after one-way ANOVA numerical precision defect in the one-way ANOVA implementation in specific input datasets resolved. 
 - Covariance PCA now keeps constant variables when other variables vary and shows N/A for their undefined standardized values.
 - Covariance PCA skips plots that need more components than the data support and explains when a requested view is unavailable.
 - PCA score plots and biplots now plot each observation once and distinguish groups by letter case and worksheet cell type.
