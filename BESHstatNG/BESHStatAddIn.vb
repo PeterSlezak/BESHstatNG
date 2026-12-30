@@ -249,6 +249,10 @@ Public Class Ribbon
         Dim mwForm As New Ui0OneRefeditMulticol("One-Way Repeated-Measures ANOVA", HelpTopic.OneWayRepeatedMeasuresANOVA)
         mwForm.Show()
     End Sub
+    Public Sub OnbtmAncovaPressed(control As IRibbonControl)
+        Dim form As New UiAncova()
+        form.Show()
+    End Sub
     Public Sub Onbtm2WayNestedPressed(control As IRibbonControl)
         Dim mwForm As New Ui9ANOVA2nested("Two-Way Nested ANOVA", HelpTopic.TwoWayNestedANOVA)
         mwForm.Show()

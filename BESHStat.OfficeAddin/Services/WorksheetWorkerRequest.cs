@@ -18,7 +18,7 @@ internal abstract class WorksheetWorkerRequest(string workflow)
         new TypedRequest<T>(workflow, request, type);
 
     internal static bool Supports(string workflow) => workflow is
-        DistributionWorkerContract.Workflow or DistributionCurveWorkerContract.Workflow or MultivariateWorkerContract.Workflow or
+        DistributionWorkerContract.Workflow or DistributionCurveWorkerContract.Workflow or MultivariateWorkerContract.Workflow or AncovaWorkerContract.Workflow or
         "categorical-logit" or "basic-regression" or "normality" or "blocked" or "survival" or "cox" or "mmrm" or "lmm";
 
     internal static T? Deserialize<T>(ReadOnlySequence<byte> utf8, JsonTypeInfo<T> type)

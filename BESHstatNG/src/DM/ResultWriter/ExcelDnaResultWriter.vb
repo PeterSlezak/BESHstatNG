@@ -661,6 +661,8 @@ Friend NotInheritable Class NativeWorksheetDrawing
     Friend ReadOnly BesideReport As Boolean
     Friend ReadOnly RowOffset As Integer?
     Friend ReadOnly PrepareBeforeTables As PrepareWorksheetDrawing
+    Friend ReadOnly ResolveDependencies As Func(Of OutputLayoutPlan, RenderWorksheetDrawing)
+    Friend ReadOnly MeasureAnchoredFootprint As Boolean
 
     Friend Sub New(name As String, render As RenderWorksheetDrawing,
                    Optional rows As Integer = 21, Optional columns As Integer = 11,
@@ -668,7 +670,9 @@ Friend NotInheritable Class NativeWorksheetDrawing
                    Optional unavailableReason As String = Nothing,
                    Optional pointSize As System.Drawing.SizeF? = Nothing,
                    Optional besideReport As Boolean = False, Optional rowOffset As Integer? = Nothing,
-                   Optional prepareBeforeTables As PrepareWorksheetDrawing = Nothing)
+                   Optional prepareBeforeTables As PrepareWorksheetDrawing = Nothing,
+                   Optional resolveDependencies As Func(Of OutputLayoutPlan, RenderWorksheetDrawing) = Nothing,
+                   Optional measureAnchoredFootprint As Boolean = False)
         Me.Name = name
         Me.Render = render
         Me.Rows = rows
@@ -679,6 +683,8 @@ Friend NotInheritable Class NativeWorksheetDrawing
         Me.BesideReport = besideReport
         Me.RowOffset = rowOffset
         Me.PrepareBeforeTables = prepareBeforeTables
+        Me.ResolveDependencies = resolveDependencies
+        Me.MeasureAnchoredFootprint = measureAnchoredFootprint
     End Sub
 
     Friend Shared Function AtAnchor(name As String, width As Double, height As Double,

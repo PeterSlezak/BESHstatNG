@@ -676,7 +676,8 @@ Friend NotInheritable Class WorksheetReportSession
                        Optional verify As Action = Nothing, Optional overwriteConsent As Func(Of Boolean) = Nothing,
                        Optional previewConsent As Func(Of String, Boolean) = Nothing,
                        Optional newWorksheetBook As InteropExcel.Workbook = Nothing,
-                       Optional observeWrite As Action(Of WriteResult) = Nothing, Optional reportNotice As Action(Of String) = Nothing)
+                       Optional observeWrite As Action(Of WriteResult) = Nothing, Optional reportNotice As Action(Of String) = Nothing,
+                       Optional sourceRanges As IEnumerable(Of InteropExcel.Range) = Nothing)
         If document Is Nothing Then Throw New InvalidOperationException("The worksheet calculation has no completed report.")
         Dim guard = Sub()
                         EnsureCurrent()
@@ -684,7 +685,8 @@ Friend NotInheritable Class WorksheetReportSession
                     End Sub
         StatisticalOutputSession.PublishWorksheetReport(owner, document, inputs, output, destination, guard, inputNotice, alpha,
             box:=box, blankRowsBetweenTables:=gaps, drawings:=drawings, overwriteConsent:=overwriteConsent, agreement:=agreement,
-            newWorksheetBook:=newWorksheetBook, previewConsent:=previewConsent, observeWrite:=observeWrite, reportNotice:=reportNotice)
+            newWorksheetBook:=newWorksheetBook, previewConsent:=previewConsent, observeWrite:=observeWrite,
+            reportNotice:=reportNotice, sourceRanges:=sourceRanges)
     End Sub
 
     Public Sub Dispose() Implements IDisposable.Dispose

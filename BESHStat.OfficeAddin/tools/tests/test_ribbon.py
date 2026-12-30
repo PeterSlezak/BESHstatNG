@@ -15,8 +15,12 @@ class RibbonTests(unittest.TestCase):
     def test_generated_outputs_are_reproducible(self):
         subprocess.run([sys.executable,'-B',str(TOOL),'--check'],check=True,capture_output=True)
     def test_every_occurrence_and_catalog_key_is_reconciled(self):
-        result=ribbon.inventory();self.assertEqual(84,result['summary']['buttons']);self.assertEqual(79,result['summary']['methodOccurrences'])
-        self.assertEqual(76,result['summary']['methods']);self.assertEqual(12,result['summary']['categories']);self.assertEqual(5,result['summary']['utilities'])
+        result = ribbon.inventory()
+        self.assertEqual(dict(buttons=87, methodOccurrences=82, methods=79, categories=12, utilities=5,
+                              officeOnlyMethods=4), result['summary'])
+        ancova, = [row for row in result['occurrences'] if row['analysisId'] == 'anova.ancova']
+        self.assertEqual(('Ancova', 'btm3_6Ancova', 'BeshAncova'),
+                         (ancova['catalogKey'], ancova['windowsId'], ancova['function']))
         self.assertEqual(3,len(result['repeatedMethods']));self.assertEqual([],result['unknownIds']);self.assertEqual([],result['omissions'])
     def test_unknown_ribbon_button_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -43,7 +47,7 @@ class RibbonTests(unittest.TestCase):
         group,=tab.findall('ov:Group',ns)
         controls=group.findall('ov:Control',ns)
         self.assertEqual(ribbon.inventory()['currentOfficeSurface']['controlIds'],[c.get('id') for c in controls])
-        self.assertEqual(['Button']*5,[c.get('{'+ns['xsi']+'}type') for c in controls])
+        self.assertEqual(['Button']*6,[c.get('{'+ns['xsi']+'}type') for c in controls])
         self.assertFalse(manifest.findall('.//ov:Enabled',ns))
         strings={s.get('id'):s for s in manifest.findall('.//bt:String',ns)}
         images={s.get('id'):s.get('DefaultValue') for s in manifest.findall('.//bt:Images/bt:Image',ns)}
@@ -54,7 +58,7 @@ class RibbonTests(unittest.TestCase):
             localized=label.find('bt:Override[@Locale="sk-SK"]',ns)
             self.assertTrue(localized.get('Value'))
         self.assertEqual('Taskpane.Url',controls[0].find('ov:Action/ov:SourceLocation',ns).get('resid'))
-        self.assertEqual(['BeshAbout','BeshHelp','BeshSettings','BeshLog'],
+        self.assertEqual(['BeshAncova','BeshAbout','BeshHelp','BeshSettings','BeshLog'],
                          [c.find('ov:Action/ov:FunctionName',ns).text for c in controls[1:]])
         for image in manifest.findall('.//ov:Icon/bt:Image',ns):
             size=int(image.get('size'))
@@ -67,8 +71,13 @@ class RibbonTests(unittest.TestCase):
 
     def test_legacy_actions_retain_verified_method_and_utility_routes(self):
         rows=ribbon.inventory()['occurrences'];active=[r for r in rows if r['available']]
-        self.assertEqual(46,len(active));self.assertFalse(next(r for r in rows if r['catalogKey']=='ExportChart')['available'])
-        self.assertEqual({'anova.oneway','nonparametric.kruskal-wallis','descriptive.statistics','assumptions.normality-tests',
+        self.assertEqual(56, len(active))
+        self.assertEqual({
+            ('About', 'btn00_1About', 'BeshAbout', True), ('Help', 'btn00_2Help', 'BeshHelp', True),
+            ('Settings', 'btn00_3Settings', 'BeshSettings', True), ('ShowLog', 'btn00_4logShow', 'BeshLog', True),
+            ('ExportChart', 'btn00_5ExportChart', 'BeshUnavailable', False)},
+            {(r['catalogKey'], r['windowsId'], r['function'], r['available']) for r in rows if r['kind'] == 'utility'})
+        self.assertEqual({'anova.oneway','anova.ancova','nonparametric.kruskal-wallis','descriptive.statistics','assumptions.normality-tests',
                           'assumptions.univariate-outliers','assumptions.homogeneity-of-variance','assumptions.symmetry','parametric.paired-t-test',
                           'nonparametric.wilcoxon-signed-rank','nonparametric.spearman-rank-correlation',
                           'nonparametric.kendall-rank-correlation','nonparametric.theil-sen-simple-regression',
@@ -78,7 +87,9 @@ class RibbonTests(unittest.TestCase):
                           'sample-size.independent-proportions','sample-size.paired-t-test','sample-size.single-proportion','sample-size.unpaired-t-test',
                           'regression.linear-model','regression.gee','regression.multinomial-logit','regression.ordinal-logit',
                           'regression.poisson-log','regression.gaussian-identity','regression.negative-binomial-2',
-                          'regression.binomial-glm','regression.gamma-glm','regression.zero-inflated-poisson'},
+                          'regression.binomial-glm','regression.gamma-glm','regression.zero-inflated-poisson',
+                          'survival.kaplan-meier','survival.logrank','survival.cox-ph','survival.aalen-johansen','survival.fine-gray',
+                          'regression.mmrm','regression.lmm'},
                          {r['analysisId'] for r in active if r['kind']=='method'})
         paired = next(r for r in active if r['analysisId']=='parametric.paired-t-test')
         self.assertEqual(('PairedSingleSampleTTests','btm3_1PairedT','BeshPairedTTest'),
@@ -87,6 +98,12 @@ class RibbonTests(unittest.TestCase):
         self.assertEqual(('SpearmanRankCorrelation','btm4_7Spearman','BeshSpearman'),
                          (spearman['catalogKey'],spearman['windowsId'],spearman['function']))
         for analysis, button, key, function in (
+            ('anova.ancova', 'btm3_6Ancova', 'Ancova', 'BeshAncova'),
+            ('survival.logrank', 'btm6_2Logrank', 'LogrankTest', 'BeshSurvivalLogRank'),
+            ('survival.aalen-johansen', 'btm6_4AalenJohansen', 'AalenJohansen', 'BeshAalenJohansen'),
+            ('survival.fine-gray', 'btm6_5FineGray', 'FineGray', 'BeshFineGray'),
+            ('regression.mmrm', 'btm7_9MMRM', 'MixedModelsForRepeatedMeasuresMMRM', 'BeshMmrm'),
+            ('regression.lmm', 'btm7_10LMM', 'LinearMixedModelsLMM', 'BeshLmm'),
             ('nonparametric.kendall-rank-correlation', 'btm4_8Kendall', 'KendallSRankCorrelation', 'BeshKendall'),
             ('nonparametric.theil-sen-simple-regression', 'btm4_9TheilSen', 'TheilSenSimpleRegression', 'BeshTheilSen'),
             ('nonparametric.cochrans-q', 'btm4_5CochranQ', 'CochranSQTest', 'BeshCochranQ'),
@@ -94,6 +111,12 @@ class RibbonTests(unittest.TestCase):
         ):
             row = next(r for r in active if r['analysisId'] == analysis)
             self.assertEqual((button, key, function), (row['windowsId'], row['catalogKey'], row['function']))
+        for analysis, key, function, buttons in (
+            ('survival.kaplan-meier', 'KaplanMeierPlot', 'BeshKaplanMeier', {'btm2_4KM', 'btm6_1KM'}),
+            ('survival.cox-ph', 'CoxRegression', 'BeshCoxPh', {'btm6_3Cox', 'btm7_5Cox'}),
+        ):
+            self.assertEqual({(button, key, function) for button in buttons},
+                {(r['windowsId'], r['catalogKey'], r['function']) for r in active if r['analysisId'] == analysis})
         repeated = next(r for r in active if r['analysisId']=='anova.oneway-repeated-measures')
         self.assertEqual(('OneWayRepeatedMeasuresANOVA','btm3_4OneWayRMANOVA','BeshRepeatedMeasures'),
                          (repeated['catalogKey'],repeated['windowsId'],repeated['function']))

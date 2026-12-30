@@ -65,6 +65,7 @@ nav:
     - Paired (single sample) T tests: methods/paired-t-tests.md
     - Unpaired (two sample) T tests: methods/unpaired-two-sample-t-tests.md
     - One-Way ANOVA: methods/one-way-anova.md
+    - Analysis of Covariance (ANCOVA): methods/ancova.md
     - One-Way Repeated-Measures ANOVA: methods/one-way-repeated-measures-anova.md
     - Two-Way Nested ANOVA: methods/two-way-nested-anova.md
   - Nonparametric:

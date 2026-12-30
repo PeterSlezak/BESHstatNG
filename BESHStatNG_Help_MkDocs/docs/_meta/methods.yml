@@ -1219,6 +1219,22 @@ methods:
     analysisTitle: Intraclass Correlation Coefficients
   categories:
   - Agreement
+- key: Ancova
+  analysisId: anova.ancova
+  title: Analysis of Covariance (ANCOVA)
+  slug: ancova
+  appendHelpTopic: true
+  short: Compare groups after adjusting for continuous covariates in a one-way or two-way model. Estimate adjusted means, slopes and contrasts.
+  ribbonIds:
+  - btm3_6Ancova
+  onActions:
+  - OnbtmAncovaPressed
+  forms:
+  - handler: OnbtmAncovaPressed
+    form: UiAncova
+    analysisTitle: Analysis of Covariance (ANCOVA)
+  categories:
+  - Parametric
 officeMethods:
 - key: GaussianIdentityGLM
   analysisId: regression.gaussian-identity
@@ -1359,6 +1375,10 @@ categories:
     ribbonId: btm3_4OneWayRMANOVA
     title: One-Way Repeated-Measures ANOVA
     slug: one-way-repeated-measures-anova
+  - ref: Ancova
+    ribbonId: btm3_6Ancova
+    title: Analysis of Covariance (ANCOVA)
+    slug: ancova
   - ref: TwoWayNestedANOVA
     ribbonId: btm3_5TwoWayNested
     title: Two-Way Nested ANOVA

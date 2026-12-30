@@ -500,10 +500,10 @@ Friend Module WindowsWorksheetIo
         Return BeginCommand()
     End Function
 
-    Friend Function BeginCommand() As IDisposable
+    Friend Function BeginCommand(Optional inputConsent As Func(Of String, Boolean) = Nothing) As IDisposable
         Dim applied = AppGlobals.GetCurrentSettings()
         Dim owner As New WorksheetScope(current.Value,
-            WorksheetCellPolicy.Windows(applied.WorksheetInputCells, applied.WorksheetOutputCells))
+            WorksheetCellPolicy.Windows(applied.WorksheetInputCells, applied.WorksheetOutputCells), inputConsent)
         current.Value = owner
         Return owner
     End Function
@@ -532,11 +532,13 @@ Friend Module WindowsWorksheetIo
         Friend ReadOnly Property Policy As WorksheetCellPolicy
         Friend Property Output As WorksheetCellAllowance
         Friend ReadOnly InputNotices As New List(Of String)
+        Friend ReadOnly InputConsent As Func(Of String, Boolean)
         Private disposed As Boolean
 
-        Friend Sub New(previous As WorksheetScope, policy As WorksheetCellPolicy)
+        Friend Sub New(previous As WorksheetScope, policy As WorksheetCellPolicy, inputConsent As Func(Of String, Boolean))
             Me.previous = previous
             Me.Policy = policy
+            Me.InputConsent = inputConsent
         End Sub
 
         Public Sub Dispose() Implements IDisposable.Dispose
@@ -550,8 +552,11 @@ Friend Module WindowsWorksheetIo
         If String.IsNullOrEmpty(warning) Then Return
         Dim scope = current.Value
         If scope IsNot Nothing AndAlso scope.InputNotices.Contains(warning) Then Return
-        If System.Windows.Forms.MessageBox.Show(warning, "Input truncated", System.Windows.Forms.MessageBoxButtons.OKCancel,
-                                                System.Windows.Forms.MessageBoxIcon.Warning) <> System.Windows.Forms.DialogResult.OK Then
+        Dim confirm = scope?.InputConsent
+        Dim accepted = If(confirm IsNot Nothing, confirm(warning),
+            System.Windows.Forms.MessageBox.Show(warning, "Input truncated", System.Windows.Forms.MessageBoxButtons.OKCancel,
+                                                 System.Windows.Forms.MessageBoxIcon.Warning) = System.Windows.Forms.DialogResult.OK)
+        If Not accepted Then
             Throw New OperationCanceledException("Worksheet input truncation was declined.")
         End If
         If scope IsNot Nothing Then scope.InputNotices.Add(warning)

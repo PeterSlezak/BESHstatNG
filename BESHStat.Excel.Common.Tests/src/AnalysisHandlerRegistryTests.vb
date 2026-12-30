@@ -22,10 +22,10 @@ Public Class AnalysisHandlerRegistryTests
     <TestMethod>
     Public Sub Registry_CoversEveryImplementedDescriptorAndBothInputShapes()
         AnalysisHandlerRegistry.ValidateRegistrations(AnalysisCatalog.All, AnalysisHandlerRegistry.All)
-        Assert.AreEqual(128, AnalysisHandlerRegistry.All.Count)
+        Assert.AreEqual(129, AnalysisHandlerRegistry.All.Count)
         Assert.AreEqual(4, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.OneWayAnova OrElse h.AnalysisId = AnalysisIds.KruskalWallis).Count())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetRangeData), GetType(GroupedNumericData)}, AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.DescriptiveStatistics).Select(Function(h) h.InputType).ToArray())
-        Assert.AreEqual(68, AnalysisCatalog.All.Count)
+        Assert.AreEqual(69, AnalysisCatalog.All.Count)
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
             AnalysisHandlerRegistry.All.Where(Function(h) h.AnalysisId = AnalysisIds.PairedTTest).Select(Function(h) h.InputType).ToArray())
         CollectionAssert.AreEqual(New Type() {GetType(SpreadsheetPairedRangeInput), GetType(SpreadsheetPairedNumericInput)},
@@ -33,7 +33,8 @@ Public Class AnalysisHandlerRegistryTests
         For Each descriptor As IAnalysisDescriptor In AnalysisCatalog.All
             Dim matches As IAnalysisHandler() = AnalysisHandlerRegistry.All.
                 Where(Function(h) String.Equals(h.AnalysisId, descriptor.Id, StringComparison.Ordinal)).ToArray()
-            Assert.AreEqual(If(descriptor.Id.StartsWith("multivariate.", StringComparison.Ordinal), 1, 2), matches.Length, descriptor.Id)
+            Assert.AreEqual(If(descriptor.Id.StartsWith("multivariate.", StringComparison.Ordinal) OrElse descriptor.Id = AnalysisIds.Ancova, 1, 2),
+                            matches.Length, descriptor.Id)
             For Each h As IAnalysisHandler In matches
                 Assert.AreEqual(descriptor.OptionsType, h.OptionsType)
                 Assert.IsTrue(descriptor.InputTypes.Contains(h.InputType))
@@ -75,8 +76,12 @@ Public Class AnalysisHandlerRegistryTests
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(range)
         For Each descriptor As IAnalysisDescriptor In AnalysisCatalog.All
             Dim options As SpreadsheetAnalysisOptions = descriptor.CreateDefaultOptions()
-            If descriptor.Id.StartsWith("multivariate.", StringComparison.Ordinal) Then
-                Dim matrix = MultivariateFixture(descriptor.Id)
+            If descriptor.Id.StartsWith("multivariate.", StringComparison.Ordinal) OrElse descriptor.Id = AnalysisIds.Ancova Then
+                Dim matrix = If(descriptor.Id = AnalysisIds.Ancova, AncovaTests.ControlTwo(0), MultivariateFixture(descriptor.Id))
+                If descriptor.Id = AnalysisIds.Ancova Then options = New AncovaOptions(2, 0, {1})
+                If descriptor.Id = AnalysisIds.DiscriminantAnalysis Then
+                    options = New DiscriminantInputAnalysisOptions With {.GroupingColumnIndex = 0, .PredictorColumnIndices = {1, 2}}
+                End If
                 If descriptor.Id = AnalysisIds.KMeans Then DirectCast(options, ClusteringAnalysisOptions).Seed = 17
                 Dim fromId = SharedAnalysisApplicationService.Run(descriptor.Id, matrix, options)
                 Dim fromKind = SharedAnalysisApplicationService.Run(New SpreadsheetAnalysisRequest(descriptor.LegacyKind.Value, matrix, options))
@@ -269,6 +274,16 @@ Public Class AnalysisHandlerRegistryTests
             End If
             If descriptor.Id.StartsWith("multivariate.", StringComparison.Ordinal) Then admitted = MultivariateFixture(descriptor.Id)
             Dim defaults = descriptor.CreateDefaultOptions()
+            If descriptor.Id = AnalysisIds.Ancova OrElse descriptor.Id = AnalysisIds.DiscriminantAnalysis Then
+                If descriptor.Id = AnalysisIds.Ancova Then admitted = AncovaTests.ControlTwo(0)
+                Dim missingRoles = Assert.ThrowsException(Of SpreadsheetInputValidationException)(
+                    Function() SharedAnalysisApplicationService.Run(descriptor.Id, admitted))
+                Dim explicitDefaults = Assert.ThrowsException(Of SpreadsheetInputValidationException)(
+                    Function() SharedAnalysisApplicationService.Run(descriptor.Id, admitted, defaults))
+                CollectionAssert.AreEqual(explicitDefaults.Report.Issues.Select(Function(issue) issue.Code).ToArray(),
+                    missingRoles.Report.Issues.Select(Function(issue) issue.Code).ToArray())
+                Continue For
+            End If
             Dim withNull = SharedAnalysisApplicationService.Run(descriptor.Id, admitted)
             Dim withDefaults = SharedAnalysisApplicationService.Run(descriptor.Id, admitted, defaults)
             If descriptor.Id = AnalysisIds.KMeans Then
@@ -644,8 +659,8 @@ Public Class AnalysisHandlerRegistryTests
 
     <TestMethod>
     Public Sub DocumentationOnlyMethodsCannotDispatch()
-        Assert.AreEqual(82, GeneratedMethodMetadata.All.Count)
-        Assert.AreEqual(68, AnalysisCatalog.All.Count)
+        Assert.AreEqual(83, GeneratedMethodMetadata.All.Count)
+        Assert.AreEqual(69, AnalysisCatalog.All.Count)
         Dim docsOnly As AnalysisMethodMetadata = GeneratedMethodMetadata.All.First(Function(m) m.AnalysisId Is Nothing)
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
         Assert.ThrowsException(Of NotSupportedException)(
@@ -688,7 +703,17 @@ Public Class AnalysisHandlerRegistryTests
             Return MultivariateRange("D8:E12", {{1.0, 2.0}, {1.0, 1.0}, {2.0, 2.0}, {2.0, 1.0}})
         End If
         Dim first = MultivariateRange("A1:B6", {{1.0, 9.0}, {3.0, 8.0}, {5.0, 10.0}, {7.0, 12.0}, {9.0, 11.0}})
-        If id = AnalysisIds.Pca OrElse id = AnalysisIds.FactorAnalysis Then Return first
+        If id = AnalysisIds.Pca Then Return first
+        If id = AnalysisIds.FactorAnalysis Then
+            ' Factor-spectrum Help control: two positive directions in the reduced matrix.
+            Return MultivariateRange("A1:D9", {{-1.0, -1.4, -1.0, 0.2}, {-1.0, -1.4, 1.0, 1.4},
+                {-1.0, -0.2, -1.0, -1.4}, {-1.0, -0.2, 1.0, -0.2}, {1.0, 0.2, -1.0, -1.4},
+                {1.0, 0.2, 1.0, -0.2}, {1.0, 1.4, -1.0, 0.2}, {1.0, 1.4, 1.0, 1.4}})
+        End If
+        If id = AnalysisIds.DiscriminantAnalysis Then
+            Return MultivariateRange("A1:C9", {{1.0, 1.0, 0.0}, {1.0, 2.0, 2.0}, {1.0, 3.0, 1.0}, {1.0, 4.0, 0.0},
+                {2.0, 7.0, 4.0}, {2.0, 8.0, 5.0}, {2.0, 9.0, 3.0}, {2.0, 10.0, 5.0}})
+        End If
         If id = AnalysisIds.KMeans OrElse id = AnalysisIds.HierarchicalClustering Then
             Return New SpreadsheetRangeSetData With {.Ranges = New List(Of SpreadsheetRangeData) From {first}}
         End If
@@ -700,9 +725,11 @@ Public Class AnalysisHandlerRegistryTests
         Dim shape = SpreadsheetRangeReference.FromAddress(address, "Source")
         Dim range As New SpreadsheetRangeData With {.WorkbookId = "book", .WorksheetId = "sheet", .WorksheetName = shape.WorksheetName,
             .Address = shape.Address, .StartRow = shape.StartRow, .StartColumn = shape.StartColumn, .RowCount = shape.RowCount, .ColumnCount = shape.ColumnCount}
-        range.Rows.Add(New List(Of SpreadsheetCellValue) From {SpreadsheetCellValue.TextCell("X"), SpreadsheetCellValue.TextCell("Y")})
+        Dim headings = If(shape.ColumnCount = 2, {"X", "Y"}, Enumerable.Range(1, shape.ColumnCount).Select(Function(i) $"V{i}").ToArray())
+        range.Rows.Add(headings.Select(Function(heading) SpreadsheetCellValue.TextCell(heading)).ToList())
         For row As Integer = 0 To data.GetLength(0) - 1
-            range.Rows.Add(New List(Of SpreadsheetCellValue) From {SpreadsheetCellValue.NumberCell(data(row, 0)), SpreadsheetCellValue.NumberCell(data(row, 1))})
+            Dim index = row
+            range.Rows.Add(Enumerable.Range(0, shape.ColumnCount).Select(Function(column) SpreadsheetCellValue.NumberCell(data(index, column))).ToList())
         Next
         Return range
     End Function

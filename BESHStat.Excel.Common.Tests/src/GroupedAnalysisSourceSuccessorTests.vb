@@ -9,6 +9,21 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
 Public Class GroupedAnalysisSourceSuccessorTests
+    Private Const AnovaHistoricalPin As String = "c064aa54540f643df972aed60c84c2ab1bcc5a31b8212831445336f3f4919bd5"
+    Private Const AnovaCorrectedPin As String = "b1be2b3648efedff2b99d1508277cd12c074120c5859405c74a263dc8ac9a40e"
+    Private Const AnovaDnSuccessorPin As String = "8204f0205767d6be4679a24d42fa32f1121b4f70c3419d0dc656009633fcf21b"
+    <TestMethod>
+    Public Sub AncovaEnumOnlyAppendsToTheIntegratedEntryContract()
+        Dim contractPath = Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)
+        Dim candidate = File.ReadAllBytes(contractPath)
+        Dim text = Encoding.UTF8.GetString(candidate)
+        Dim insertion = text.IndexOf(GroupedAnalysisSourceSuccessor.AncovaMember, StringComparison.Ordinal)
+        Assert.IsTrue(insertion >= 0)
+        Assert.AreEqual(insertion, text.LastIndexOf(GroupedAnalysisSourceSuccessor.AncovaMember, StringComparison.Ordinal))
+        Dim entry = Encoding.UTF8.GetBytes(text.Remove(insertion, GroupedAnalysisSourceSuccessor.AncovaMember.Length))
+        CollectionAssert.AreEqual(candidate, GroupedAnalysisSourceSuccessor.AppendAncovaEnum(entry))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendAncovaEnum(candidate))
+    End Sub
     Private Shared Function Predecessor() As Byte()
         Return GroupedAnalysisSourceLineage.ValidateRegistry(GroupedAnalysisSourceLineage.ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot)(GroupedAnalysisSourceLineage.ContractsPath)
     End Function
@@ -50,8 +65,18 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim multivariate = GroupedAnalysisSourceSuccessor.AppendMultivariateEnums(distributionCurves)
         Dim correspondence = GroupedAnalysisSourceSuccessor.AppendCorrespondenceEnums(multivariate)
         Dim clustering = GroupedAnalysisSourceSuccessor.AppendClusteringEnums(correspondence)
+        Dim factor = GroupedAnalysisSourceSuccessor.AppendFactorEnum(clustering)
+        Dim discriminant = GroupedAnalysisSourceSuccessor.AppendDiscriminantEnum(factor)
+        Dim ancova = GroupedAnalysisSourceSuccessor.AppendAncovaEnum(discriminant)
         CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(),
-            GroupedAnalysisSourceLineage.ContractsPath)), clustering)
+            GroupedAnalysisSourceLineage.ContractsPath)), ancova)
+        CollectionAssert.AreEqual(ancova, GroupedAnalysisSourceSuccessor.Resolve(GroupedAnalysisSourceLineage.ContractsPath, old))
+        Assert.ThrowsException(Of InvalidDataException)(
+            Sub() GroupedAnalysisSourceSuccessor.AppendFactorEnum(clustering.Concat(New Byte() {10}).ToArray()))
+        Assert.ThrowsException(Of InvalidDataException)(
+            Sub() GroupedAnalysisSourceSuccessor.AppendDiscriminantEnum(factor.Concat(New Byte() {10}).ToArray()))
+        Assert.ThrowsException(Of InvalidDataException)(
+            Sub() GroupedAnalysisSourceSuccessor.AppendAncovaEnum(discriminant.Concat(New Byte() {10}).ToArray()))
         Const clusteringMembers As String = "        KMeans = 65" & vbLf & "        HierarchicalClustering = 66" & vbLf
         Dim clusteringText = Encoding.UTF8.GetString(clustering)
         Dim clusteringInsertion = clusteringText.IndexOf(clusteringMembers, StringComparison.Ordinal)
@@ -283,11 +308,72 @@ Public Class GroupedAnalysisSourceSuccessorTests
             Sub() GroupedAnalysisSourceSuccessor.AppendVarianceSymmetryEnums(outliers.Concat(New Byte() {10}).ToArray()))
         Assert.AreEqual(Encoding.UTF8.GetString(old).Replace("KruskalWallis = 2", "KruskalWallis = 2" & vbLf & "        DescriptiveStatistics = 3"), Encoding.UTF8.GetString(current))
         Assert.IsFalse(GroupedAnalysisSourceLineage.MatchesSource(GroupedAnalysisSourceLineage.ContractsPath, "7c6ff02d9810d23e702ef07af8a6facc0d38920d97f58ea75971bbac180a5bae", old), "The authenticated old stage is no longer the current successor.")
-        For Each path In {GroupedAnalysisSourceLineage.AnovaPath, GroupedAnalysisSourceLineage.KruskalPath}
-            Dim snapshot = GroupedAnalysisSourceLineage.ValidateRegistry(GroupedAnalysisSourceLineage.ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot)(path)
-            Assert.AreSame(snapshot, GroupedAnalysisSourceSuccessor.Resolve(path, snapshot))
-        Next
+        Dim snapshots = HistoricalSnapshots()
+        Dim kruskal = GroupedAnalysisSourceLineage.KruskalPath
+        Assert.AreSame(snapshots(kruskal), GroupedAnalysisSourceSuccessor.Resolve(kruskal, snapshots(kruskal)))
+
+        Dim anova = GroupedAnalysisSourceLineage.AnovaPath
+        Dim corrected = snapshots(anova)
+        Dim copy = DirectCast(corrected.Clone(), Byte())
+        Dim transformed = GroupedAnalysisSourceSuccessor.Resolve(anova, corrected)
+        Assert.AreNotSame(corrected, transformed)
+        Assert.AreEqual(AnovaCorrectedPin, Digest(corrected))
+        Assert.AreEqual(AnovaDnSuccessorPin, Digest(transformed))
+        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), anova)), transformed)
+        CollectionAssert.AreEqual(copy, corrected)
+
+        Dim text = Encoding.UTF8.GetString(transformed)
+        Dim startMembers = text.IndexOf("        Friend Property ClassicalResidual ", StringComparison.Ordinal)
+        Dim endMembers = text.IndexOf("        Public ReadOnly Property Table ", StringComparison.Ordinal)
+        Assert.IsTrue(startMembers >= 0 AndAlso endMembers > startMembers)
+        Const initializer As String = " With {" & vbLf & "                    .ClassicalResidual = model.ClassicalResidual" & vbLf & "                }"
+        Dim startInitializer = text.IndexOf(initializer, StringComparison.Ordinal)
+        Assert.IsTrue(startInitializer > endMembers)
+        Assert.AreEqual(startInitializer, text.LastIndexOf(initializer, StringComparison.Ordinal))
+        Dim reversed = text.Remove(startInitializer, initializer.Length).Remove(startMembers, endMembers - startMembers)
+        CollectionAssert.AreEqual(corrected, Encoding.UTF8.GetBytes(reversed))
     End Sub
+
+    <TestMethod>
+    Public Sub ApprovedAnovaSuccessorRejectsChangedPredecessorWrongPathAndRepeatedApplication()
+        Dim anova = GroupedAnalysisSourceLineage.AnovaPath
+        Dim corrected = HistoricalSnapshots()(anova)
+        Dim changed = DirectCast(corrected.Clone(), Byte())
+        changed(0) = CByte(changed(0) Xor 1)
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.Resolve(anova, changed))
+        Assert.ThrowsException(Of InvalidDataException)(
+            Sub() GroupedAnalysisSourceSuccessor.Resolve(GroupedAnalysisSourceLineage.KruskalPath, corrected))
+        Assert.ThrowsException(Of InvalidDataException)(
+            Sub() GroupedAnalysisSourceSuccessor.Resolve(anova.ToUpperInvariant(), corrected))
+        Dim transformed = GroupedAnalysisSourceSuccessor.Resolve(anova, corrected)
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.Resolve(anova, transformed))
+    End Sub
+
+    <TestMethod>
+    Public Sub ApprovedAnovaSuccessorRejectsChangedOutputAndReplacementOfOriginalFixturePin()
+        Dim anova = GroupedAnalysisSourceLineage.AnovaPath
+        Dim corrected = HistoricalSnapshots()(anova)
+        Dim transformed = GroupedAnalysisSourceSuccessor.Resolve(anova, corrected)
+        Assert.IsTrue(GroupedAnalysisSourceLineage.MatchesSource(anova, AnovaHistoricalPin, transformed))
+        Assert.IsFalse(GroupedAnalysisSourceLineage.MatchesSource(anova, AnovaHistoricalPin, corrected))
+        Assert.IsFalse(GroupedAnalysisSourceLineage.MatchesSource(anova, AnovaCorrectedPin, transformed))
+        Assert.IsFalse(GroupedAnalysisSourceLineage.MatchesSource(anova, AnovaDnSuccessorPin, transformed))
+        Dim changed = DirectCast(transformed.Clone(), Byte())
+        changed(0) = CByte(changed(0) Xor 1)
+        Assert.IsFalse(GroupedAnalysisSourceLineage.MatchesSource(anova, AnovaHistoricalPin, changed))
+        Assert.ThrowsException(Of InvalidDataException)(
+            Sub() GroupedAnalysisSourceLineage.MatchesSource(anova, AnovaHistoricalPin,
+                transformed.Take(transformed.Length - 1).ToArray()))
+    End Sub
+
+    Private Shared Function HistoricalSnapshots() As Collections.Generic.Dictionary(Of String, Byte())
+        Return GroupedAnalysisSourceLineage.ValidateRegistry(GroupedAnalysisSourceLineage.ReadManifest(),
+            AddressOf GroupedAnalysisSourceLineage.ReadSnapshot)
+    End Function
+
+    Private Shared Function Digest(source As Byte()) As String
+        Return Convert.ToHexString(Security.Cryptography.SHA256.HashData(source)).ToLowerInvariant()
+    End Function
     <DataTestMethod>
     <DataRow("schema")> <DataRow("version")> <DataRow("classification")>
     <DataRow("predecessor-manifest")> <DataRow("path")> <DataRow("predecessor-hash")>

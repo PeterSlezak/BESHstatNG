@@ -52,6 +52,24 @@ Public NotInheritable Class ExcelDnaSharedApplicationAdapter
         Return ReadAuthorizedRange(source, limits, cancellation)
     End Function
 
+    ''' <summary>Read the authorized heading prefix for role discovery, without fitting.</summary>
+    Friend Shared Function ReadHeadingPrefix(source As Range) As IReadOnlyList(Of SpreadsheetCellValue)
+        Dim shape = ToRangeReference(source)
+        Dim sheet = DirectCast(source.Worksheet, Worksheet)
+        Dim allowance = WindowsWorksheetIo.Capture().Input
+        Dim reservation = allowance.BeginAcquisition()
+        Dim prefix = reservation.AdmitRectangle(WindowsWorksheetIo.Identity(sheet.Parent), WindowsWorksheetIo.Identity(sheet), 1,
+            Enumerable.Range(shape.StartColumn, shape.ColumnCount).ToArray(),
+            Enumerable.Repeat(shape.StartRow, shape.ColumnCount).ToArray())
+        Dim columns = If(prefix.CompleteRows = 1, shape.ColumnCount, prefix.PartialColumns)
+        If columns = 0 Then Return Array.Empty(Of SpreadsheetCellValue)()
+        Dim heading = sheet.Range(BoundedCoordinateAddress(shape.StartRow, shape.StartColumn, 1, columns))
+        ExcelDnaDataImporter.ValidatePhysicalMergeState(heading.MergeCells)
+        Dim retained = ReadAuthorizedRange(heading, InputSizeLimits.NativeWorksheet, CancellationToken.None)
+        allowance.CommitAcquisition(reservation)
+        Return retained.Rows(0)
+    End Function
+
     Private Shared Function ReadAuthorizedRange(source As Range, limits As InputSizeLimits, cancellation As CancellationToken) As SpreadsheetRangeData
         Dim budget As InputAcquisitionBudget = WindowsBudget(limits, cancellation)
         Dim reference As SpreadsheetRangeReference = ToRangeReference(source)

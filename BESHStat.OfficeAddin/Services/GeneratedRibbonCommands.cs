@@ -27,6 +27,7 @@ public static class GeneratedRibbonCommands { public static readonly System.Coll
     new("btm3_1PairedT", "Parametric", "Paired T tests", "OnbtmPairedTPressed", "PairedSingleSampleTTests", "method.PairedSingleSampleTTests", "Besh.btm3_1PairedT"),
     new("btm3_2UnpairedT", "Parametric", "Unpaired (two sample) T tests", "OnbtmUnpairedTPressed", "UnpairedTwoSampleTTests", "method.UnpairedTwoSampleTTests", "Besh.btm3_2UnpairedT"),
     new("btm3_3OneWayANOVA", "Parametric", "One-Way ANOVA", "Onbtm1WayANOVAPressed", "OneWayANOVA", "method.OneWayANOVA", "Besh.btm3_3OneWayANOVA"),
+    new("btm3_6Ancova", "Parametric", "Analysis of Covariance (ANCOVA)", "OnbtmAncovaPressed", "Ancova", "method.Ancova", "Besh.btm3_6Ancova"),
     new("btm3_4OneWayRMANOVA", "Parametric", "One-Way Repeated-Measures ANOVA", "Onbtm1RMANOVAPressed", "OneWayRepeatedMeasuresANOVA", "method.OneWayRepeatedMeasuresANOVA", "Besh.btm3_4OneWayRMANOVA"),
     new("btm3_5TwoWayNested", "Parametric", "Two-Way Nested ANOVA", "Onbtm2WayNestedPressed", "TwoWayNestedANOVA", "method.TwoWayNestedANOVA", "Besh.btm3_5TwoWayNested"),
     new("btm4_1MannWhiteny", "Nonparametric", "Mann-Whitney Test", "OnbtmMannWhitneyPressed", "MannWhitneyTest", "method.MannWhitneyTest", "Besh.btm4_1MannWhiteny"),

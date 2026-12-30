@@ -1984,4 +1984,120 @@
   <data name="FactorStatus.CLOSED_FORM" xml:space="preserve"><value>Priame riešenie</value></data>
   <data name="FactorStatus.TOLERANCE_MET" xml:space="preserve"><value>Konvergencia v rámci tolerancie</value></data>
   <data name="FactorStatus.ITERATION_LIMIT" xml:space="preserve"><value>Dosiahnutý limit iterácií</value></data>
+  <data name="AncovaModel" xml:space="preserve"><value>Model a testy</value></data>
+  <data name="AncovaDesign" xml:space="preserve"><value>Usporiadanie</value></data>
+  <data name="AncovaOneWay" xml:space="preserve"><value>Jednofaktorové</value></data>
+  <data name="AncovaCrossed" xml:space="preserve"><value>Dvojfaktorové s interakciou (A × B)</value></data>
+  <data name="AncovaAdditive" xml:space="preserve"><value>Dvojfaktorové aditívne (A + B)</value></data>
+  <data name="AncovaSS" xml:space="preserve"><value>Súčty štvorcov</value></data>
+  <data name="AncovaVaryingSlopes" xml:space="preserve"><value>Použiť sklony závislé od faktorov</value></data>
+  <data name="AncovaAdditiveHint" xml:space="preserve"><value>Aditívny test overuje aditívne zmeny sklonov. Pre samostatné sklony v kombináciách úrovní zvoľte model s interakciou.</value></data>
+  <data name="AncovaRoles" xml:space="preserve"><value>Priradenie stĺpcov</value></data>
+  <data name="AncovaLoadHelp" xml:space="preserve"><value>Vyberte obdĺžnikový rozsah a načítajte jeho stĺpce.</value></data>
+  <data name="AncovaY" xml:space="preserve"><value>Odozva (Y)</value></data>
+  <data name="AncovaA" xml:space="preserve"><value>Faktor A</value></data>
+  <data name="AncovaB" xml:space="preserve"><value>Faktor B</value></data>
+  <data name="AncovaLabel" xml:space="preserve"><value>Označenie pozorovania (nepovinné)</value></data>
+  <data name="AncovaSkip" xml:space="preserve"><value>Vynechať neúplné pozorovania</value></data>
+  <data name="AncovaCovariates" xml:space="preserve"><value>Kovariáty</value></data>
+  <data name="AncovaReferenceHint" xml:space="preserve"><value>Prázdna referencia použije spoločný priemer. Nula je pevná referenčná hodnota.</value></data>
+  <data name="AncovaReference" xml:space="preserve"><value>Pevná referencia</value></data>
+  <data name="AncovaRestore" xml:space="preserve"><value>Obnoviť spoločné priemery</value></data>
+  <data name="AncovaMeansOptions" xml:space="preserve"><value>Upravené priemery a porovnania</value></data>
+  <data name="AncovaMarginal" xml:space="preserve"><value>Párové porovnania marginálnych priemerov</value></data>
+  <data name="AncovaSimple" xml:space="preserve"><value>Jednoduché efekty a párové porovnania v rámci úrovní</value></data>
+  <data name="AncovaCells" xml:space="preserve"><value>Párové porovnania priemerov kombinácií</value></data>
+  <data name="AncovaSlopePairs" xml:space="preserve"><value>Párové rozdiely odhadnutých sklonov</value></data>
+  <data name="AncovaJN" xml:space="preserve"><value>Johnsonove–Neymanove intervaly (jeden faktor, dve úrovne, jeden kovariát)</value></data>
+  <data name="AncovaAdjustment" xml:space="preserve"><value>Úprava p-hodnôt párových porovnaní</value></data>
+  <data name="AncovaUnadjusted" xml:space="preserve"><value>Bez úpravy</value></data>
+  <data name="AncovaOutputOptions" xml:space="preserve"><value>Výstup a grafy</value></data>
+  <data name="AncovaCoefficients" xml:space="preserve"><value>Tabuľka koeficientov</value></data>
+  <data name="AncovaResiduals" xml:space="preserve"><value>Vyrovnané hodnoty a rezíduá</value></data>
+  <data name="AncovaMeansChart" xml:space="preserve"><value>Graf upravených priemerov</value></data>
+  <data name="AncovaFitChart" xml:space="preserve"><value>Graf pozorovaní a vyrovnaných priamok</value></data>
+  <data name="AncovaPlotCovariate" xml:space="preserve"><value>Kovariát na vodorovnej osi</value></data>
+  <data name="AncovaResidualChart" xml:space="preserve"><value>Graf rezíduí voči vyrovnaným hodnotám</value></data>
+  <data name="AncovaWorksheetRow" xml:space="preserve"><value>Riadok hárka</value></data>
+  <data name="AncovaSelectColumn" xml:space="preserve"><value>Vyberte stĺpec</value></data>
+  <data name="AncovaInputReview" xml:space="preserve"><value>Kontrola vstupu ANCOVA</value></data>
+  <data name="AncovaRange" xml:space="preserve"><value>Rozsah hárka v dlhom formáte</value></data>
+  <data name="AncovaLoadColumns" xml:space="preserve"><value>Načítať stĺpce</value></data>
+  <data name="AncovaValidate" xml:space="preserve"><value>Overiť vstup</value></data>
+  <data name="ancova.roles" xml:space="preserve"><value>Vyberte odozvu, faktory a aspoň jeden kovariát.</value></data>
+  <data name="ancova.reference" xml:space="preserve"><value>Zadajte konečnú referenčnú hodnotu kovariátu alebo ponechajte pole prázdne.</value></data>
+  <data name="preview.table-ancova-model" xml:space="preserve"><value>Analýza kovariancie (ANCOVA)</value></data>
+  <data name="preview.table-ancova-reference" xml:space="preserve"><value>Referenčné hodnoty kovariátov</value></data>
+  <data name="preview.table-ancova-counts" xml:space="preserve"><value>Počty zahrnutých pozorovaní</value></data>
+  <data name="preview.table-ancova-ranges" xml:space="preserve"><value>Pozorované rozsahy kovariátov</value></data>
+  <data name="preview.table-ancova-fit" xml:space="preserve"><value>Výsledky modelu</value></data>
+  <data name="preview.table-ancova-terms" xml:space="preserve"><value>Testy ANCOVA</value></data>
+  <data name="preview.table-ancova-slope-check" xml:space="preserve"><value>Spoločný test rovnosti sklonov</value></data>
+  <data name="preview.table-ancova-cell-means" xml:space="preserve"><value>Upravené priemery kombinácií</value></data>
+  <data name="preview.table-ancova-a-means" xml:space="preserve"><value>Upravené priemery faktora A</value></data>
+  <data name="preview.table-ancova-b-means" xml:space="preserve"><value>Upravené priemery faktora B</value></data>
+  <data name="preview.table-ancova-residuals" xml:space="preserve"><value>Vyrovnané hodnoty a rezíduá</value></data>
+  <data name="preview.table-ancova-raw" xml:space="preserve"><value>Pozorovaná odozva podľa skupiny</value></data>
+  <data name="preview.table-ancova-omissions" xml:space="preserve"><value>Vynechané pozorovania</value></data>
+  <data name="preview.table-ancova-feasibility" xml:space="preserve"><value>Dostupnosť testu rovnosti sklonov</value></data>
+  <data name="preview.table-ancova-a-pairs" xml:space="preserve"><value>Párové rozdiely marginálnych priemerov A</value></data>
+  <data name="preview.table-ancova-b-pairs" xml:space="preserve"><value>Párové rozdiely marginálnych priemerov B</value></data>
+  <data name="preview.table-ancova-cell-pairs" xml:space="preserve"><value>Párové rozdiely priemerov kombinácií</value></data>
+  <data name="preview.table-ancova-coefficients" xml:space="preserve"><value>Koeficienty (kódovanie so súčtom nula)</value></data>
+  <data name="preview.table-ancova-slope-terms" xml:space="preserve"><value>Parciálne členy sklonov v rozšírenom modeli</value></data>
+  <data name="preview.table-ancova-jn-boundaries" xml:space="preserve"><value>Johnsonove–Neymanove hranice</value></data>
+  <data name="preview.table-ancova-jn-regions" xml:space="preserve"><value>Významné oblasti v spoločnom rozsahu</value></data>
+  <data name="ancova.header.Model and sample" xml:space="preserve"><value>Model a vzorka</value></data>
+  <data name="ancova.header.Value" xml:space="preserve"><value>Hodnota</value></data>
+  <data name="ancova.header.Covariate" xml:space="preserve"><value>Kovariát</value></data>
+  <data name="ancova.header.Reference" xml:space="preserve"><value>Referencia</value></data>
+  <data name="ancova.header.Source" xml:space="preserve"><value>Zdroj</value></data>
+  <data name="ancova.header.Observed minimum" xml:space="preserve"><value>Pozorované minimum</value></data>
+  <data name="ancova.header.Observed maximum" xml:space="preserve"><value>Pozorované maximum</value></data>
+  <data name="ancova.header.Group" xml:space="preserve"><value>Skupina</value></data>
+  <data name="ancova.header.Minimum" xml:space="preserve"><value>Minimum</value></data>
+  <data name="ancova.header.Maximum" xml:space="preserve"><value>Maximum</value></data>
+  <data name="ancova.header.Source row" xml:space="preserve"><value>Riadok hárka</value></data>
+  <data name="ancova.header.Row label" xml:space="preserve"><value>Označenie riadka</value></data>
+  <data name="ancova.header.Reason" xml:space="preserve"><value>Dôvod</value></data>
+  <data name="ancova.header.Model" xml:space="preserve"><value>Model</value></data>
+  <data name="ancova.header.Design rank" xml:space="preserve"><value>Hodnosť návrhu</value></data>
+  <data name="ancova.header.Rank" xml:space="preserve"><value>Hodnosť</value></data>
+  <data name="ancova.header.Residual df" xml:space="preserve"><value>Reziduálne stupne voľnosti</value></data>
+  <data name="ancova.header.Status" xml:space="preserve"><value>Stav</value></data>
+  <data name="ancova.header.Comparison" xml:space="preserve"><value>Porovnanie</value></data>
+  <data name="ancova.header.Common rank" xml:space="preserve"><value>Hodnosť spoločného modelu</value></data>
+  <data name="ancova.header.Larger rank" xml:space="preserve"><value>Hodnosť rozšíreného modelu</value></data>
+  <data name="ancova.header.Common SSE" xml:space="preserve"><value>SSE spoločného modelu</value></data>
+  <data name="ancova.header.Larger SSE" xml:space="preserve"><value>SSE rozšíreného modelu</value></data>
+  <data name="ancova.header.Numerator df" xml:space="preserve"><value>Stupne voľnosti čitateľa</value></data>
+  <data name="ancova.header.Larger residual df" xml:space="preserve"><value>Reziduálne stupne voľnosti rozšíreného modelu</value></data>
+  <data name="ancova.header.Overall F" xml:space="preserve"><value>Celkové F</value></data>
+  <data name="ancova.header.Adjusted R²" xml:space="preserve"><value>Upravené R²</value></data>
+  <data name="ancova.header.Term" xml:space="preserve"><value>Člen</value></data>
+  <data name="ancova.header.Partial η²" xml:space="preserve"><value>Parciálne η²</value></data>
+  <data name="ancova.header.Raw mean" xml:space="preserve"><value>Pozorovaný priemer</value></data>
+  <data name="ancova.header.Level" xml:space="preserve"><value>Úroveň</value></data>
+  <data name="ancova.header.Estimate" xml:space="preserve"><value>Odhad</value></data>
+  <data name="ancova.header.Pointwise lower" xml:space="preserve"><value>Bodová dolná hranica</value></data>
+  <data name="ancova.header.Pointwise upper" xml:space="preserve"><value>Bodová horná hranica</value></data>
+  <data name="ancova.header.Simultaneous Bonferroni lower" xml:space="preserve"><value>Simultánna Bonferroniho dolná hranica</value></data>
+  <data name="ancova.header.Simultaneous Bonferroni upper" xml:space="preserve"><value>Simultánna Bonferroniho horná hranica</value></data>
+  <data name="ancova.header.From" xml:space="preserve"><value>Od</value></data>
+  <data name="ancova.header.Subtract" xml:space="preserve"><value>Odčítať</value></data>
+  <data name="ancova.header.Difference" xml:space="preserve"><value>Rozdiel</value></data>
+  <data name="ancova.header.Raw p" xml:space="preserve"><value>Pôvodné p</value></data>
+  <data name="ancova.header.Adjusted p" xml:space="preserve"><value>Upravené p</value></data>
+  <data name="ancova.header.Decision" xml:space="preserve"><value>Rozhodnutie</value></data>
+  <data name="ancova.header.Coefficient" xml:space="preserve"><value>Koeficient</value></data>
+  <data name="ancova.header.Observed" xml:space="preserve"><value>Pozorované</value></data>
+  <data name="ancova.header.Fitted" xml:space="preserve"><value>Vyrovnané</value></data>
+  <data name="ancova.header.Residual" xml:space="preserve"><value>Rezíduum</value></data>
+  <data name="ancova.header.Common support lower" xml:space="preserve"><value>Dolná hranica spoločného rozsahu</value></data>
+  <data name="ancova.header.Common support upper" xml:space="preserve"><value>Horná hranica spoločného rozsahu</value></data>
+  <data name="ancova.header.Boundaries inside support" xml:space="preserve"><value>Hranice v spoločnom rozsahu</value></data>
+  <data name="ancova.header.To" xml:space="preserve"><value>Do</value></data>
+  <data name="ancova.header.Include from" xml:space="preserve"><value>Vrátane dolnej hranice</value></data>
+  <data name="ancova.header.Include to" xml:space="preserve"><value>Vrátane hornej hranice</value></data>
+  <data name="ancova.header.Higher fitted response" xml:space="preserve"><value>Vyššia vyrovnaná odozva</value></data>
 </root>

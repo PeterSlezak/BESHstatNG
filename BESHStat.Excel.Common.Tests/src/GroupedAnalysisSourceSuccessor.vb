@@ -7,7 +7,7 @@ Imports System.Linq
 Imports System.Text
 Imports System.Text.Json.Nodes
 
-' Finite prospective enum edges, separate from the immutable three-stage predecessor.
+' Finite prospective source edges, separate from the immutable three-stage predecessor.
 ' Every edge keeps a pinned predecessor and successor.
 Friend NotInheritable Class GroupedAnalysisSourceSuccessor
     Friend Const ManifestPath As String = "BESHStat.Excel.Common.Tests/TestData/SourceProvenance/GroupedAnalysis/descriptive-successor.v1.json"
@@ -18,6 +18,38 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
     Private Const OutlierSuccessorHash As String = "98f8e9ac274719fc0a35a02ae65470f3908fe65b2292e4a677afdfdbaca026e4"
     Private Const VarianceSymmetrySuccessorHash As String = "b779f1e7e940089584e1e330fb4448f3a4cac8fdd1cddee2fe1b97ed6c26ea57"
     Private Const PairedTTestSuccessorHash As String = "76b092db0fbc06a9ee1640421beba8a3a1ab08dd1643de88278adfdb2c3d10d8"
+    Private Const AnovaCorrectedHash As String = "b1be2b3648efedff2b99d1508277cd12c074120c5859405c74a263dc8ac9a40e"
+    Private Const AnovaDnSuccessorHash As String = "8204f0205767d6be4679a24d42fa32f1121b4f70c3419d0dc656009633fcf21b"
+    Friend Const AncovaMember As String = "        Ancova = 69" & vbLf
+    Friend Shared Function AppendFactorEnum(predecessor As Byte()) As Byte()
+        Return AppendPinnedEnum(predecessor, "        HierarchicalClustering = 66" & vbLf, "        FactorAnalysis = 67" & vbLf,
+            "c100abe9af8789564ec44fe03824482dc380a3ab67f83ed674caaaf263357c84",
+            "4392c1ecb24e222ccbb142f7c93d01d0d617e6fae46c94a874cb599ecdc591da")
+    End Function
+
+    Friend Shared Function AppendDiscriminantEnum(predecessor As Byte()) As Byte()
+        Return AppendPinnedEnum(predecessor, "        FactorAnalysis = 67" & vbLf, "        DiscriminantAnalysis = 68" & vbLf,
+            "4392c1ecb24e222ccbb142f7c93d01d0d617e6fae46c94a874cb599ecdc591da",
+            "47e711a87c8241216132cb14929493ad87068528ac85ac70e59fa2f0e067ad9a")
+    End Function
+
+    Friend Shared Function AppendAncovaEnum(predecessor As Byte()) As Byte()
+        Return AppendPinnedEnum(predecessor, "        DiscriminantAnalysis = 68" & vbLf, AncovaMember,
+            "47e711a87c8241216132cb14929493ad87068528ac85ac70e59fa2f0e067ad9a",
+            "0e4bf7d6a27b528f76c328e4c48a9c3f342e3ea39510ad0bee6c09c2b71e9562")
+    End Function
+
+    Private Shared Function AppendPinnedEnum(predecessor As Byte(), former As String, member As String,
+                                             beforeHash As String, afterHash As String) As Byte()
+        Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = beforeHash, "Retain the exact enum predecessor: " & former.Trim())
+        Dim boundary = former & "    End Enum" & vbLf
+        Dim prior = Encoding.UTF8.GetString(predecessor)
+        Dim position = prior.IndexOf(boundary, StringComparison.Ordinal)
+        Require(position >= 0 AndAlso position = prior.LastIndexOf(boundary, StringComparison.Ordinal), "Exact enum boundary: " & former.Trim())
+        Dim successor = Encoding.UTF8.GetBytes(prior.Insert(position + former.Length, member))
+        Require(Hash(successor) = afterHash, "Exact enum-only successor: " & member.Trim())
+        Return successor
+    End Function
     Friend Shared Function ReadManifest() As Byte()
         Return File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), ManifestPath))
     End Function
@@ -26,6 +58,7 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
             Require(relative = GroupedAnalysisSourceLineage.AnovaPath OrElse relative = GroupedAnalysisSourceLineage.KruskalPath, "Finite source successor path")
             Dim historical = GroupedAnalysisSourceLineage.ValidateRegistry(GroupedAnalysisSourceLineage.ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot)
             Require(predecessor IsNot Nothing AndAlso predecessor.SequenceEqual(historical(relative)), "Untouched source must retain its exact corrected stage")
+            If relative = GroupedAnalysisSourceLineage.AnovaPath Then Return AppendAnovaClassicalResidual(predecessor)
             Return predecessor
         End If
         Dim descriptive = ValidateRegistry(ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot, predecessor)
@@ -38,7 +71,51 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim mmrm = AppendMmrmEnum(AppendCoxEnum(AppendSurvivalEnums(AppendZipEnum(AppendGammaGlmEnum(AppendBinomialGlmEnum(nb2))))))
         Dim distribution = AppendDistributionEnums(AppendCompetingRiskEnums(AppendLmmEnum(mmrm)))
         Dim multivariate = AppendMultivariateEnums(AppendDistributionCurveEnums(distribution))
-        Return AppendClusteringEnums(AppendCorrespondenceEnums(multivariate))
+        Dim clustering = AppendClusteringEnums(AppendCorrespondenceEnums(multivariate))
+        Return AppendAncovaEnum(AppendDiscriminantEnum(AppendFactorEnum(clustering)))
+    End Function
+
+    ' The two source edits in 7c54296e7a4a78fbbdd6d24a9d9f38589907787a.
+    Private Shared Function AppendAnovaClassicalResidual(predecessor As Byte()) As Byte()
+        Require(Hash(predecessor) = AnovaCorrectedHash, "Exact corrected One-Way ANOVA source before DN1–DN9")
+        Const tableProperty As String = "        Public ReadOnly Property Table As Global.BESHStatNG.Core.ResultTableOutputModel" & vbLf
+        Const residualMembers As String =
+            "        Friend Property ClassicalResidual As (DegreesOfFreedom As Double, MeanSquareError As Double)?" & vbLf & vbLf &
+            "        Friend Function GetClassicalResidual() As (DegreesOfFreedom As Double, MeanSquareError As Double)" & vbLf &
+            "            If ClassicalResidual.HasValue Then Return ClassicalResidual.Value" & vbLf & vbLf &
+            "            ' Public result constructors also accept a caller-supplied ANOVA table." & vbLf &
+            "            Dim primary = Table, cells = primary.Values" & vbLf &
+            "            Dim row = primary.TitleRows + primary.HeaderTopRows + 1" & vbLf &
+            "            Return (Convert.ToDouble(cells(row, primary.HeaderLeftColumns + 1), CultureInfo.InvariantCulture)," & vbLf &
+            "                    Convert.ToDouble(cells(row, primary.HeaderLeftColumns + 2), CultureInfo.InvariantCulture))" & vbLf &
+            "        End Function" & vbLf & vbLf
+        Const plotArguments As String =
+            "                model.FisherLSDPlotData," & vbLf &
+            "                model.BonferroniPlotData," & vbLf &
+            "                model.TukeyKramerPlotData," & vbLf &
+            "                model.GamesHowellPlotData)"
+        Const workflow As String =
+            "            Dim workflow As New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova, safeOptions.Dunnett, safeOptions.HsuMcb," & vbLf
+        Const residualInitializer As String = " With {" & vbLf &
+            "                    .ClassicalResidual = model.ClassicalResidual" & vbLf &
+            "                }"
+
+        Dim utf8 As New UTF8Encoding(encoderShouldEmitUTF8Identifier:=False, throwOnInvalidBytes:=True)
+        Dim source = utf8.GetString(predecessor)
+        Require(source.Length > 0 AndAlso source(0) <> Convert.ToChar(&HFEFF) AndAlso
+            Not source.Contains(vbCr, StringComparison.Ordinal) AndAlso source.EndsWith(vbLf, StringComparison.Ordinal),
+            "Canonical One-Way ANOVA source bytes")
+        source = ReplaceUniqueAnovaAnchor(source, tableProperty, residualMembers & tableProperty)
+        source = ReplaceUniqueAnovaAnchor(source, plotArguments & vbLf & workflow, plotArguments & residualInitializer & vbLf & workflow)
+        Dim successor = utf8.GetBytes(source)
+        Require(Hash(successor) = AnovaDnSuccessorHash, "Exact approved One-Way ANOVA DN1–DN9 source")
+        Return successor
+    End Function
+
+    Private Shared Function ReplaceUniqueAnovaAnchor(source As String, anchor As String, replacement As String) As String
+        Dim start = source.IndexOf(anchor, StringComparison.Ordinal)
+        Require(start >= 0 AndAlso start = source.LastIndexOf(anchor, StringComparison.Ordinal), "Exact unique One-Way ANOVA source anchor")
+        Return source.Remove(start, anchor.Length).Insert(start, replacement)
     End Function
 
     Friend Shared Function AppendClusteringEnums(predecessor As Byte()) As Byte()

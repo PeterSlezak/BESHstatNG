@@ -56,6 +56,8 @@ Imports System.Threading
             Catch ex As NotSupportedException
                 Return AnalysisResultDocument.Failure(safeId,
                     New AnalysisFault(AnalysisFaultCodes.UnsupportedAnalysis, "The requested analysis is not supported.", "analysisId"))
+            Catch ex As SpreadsheetInputValidationException When analysisId = AnalysisIds.Ancova AndAlso ex.Report.HasErrors
+                Return New AnalysisResultDocument(analysisId, {}, {}, Nothing, faults:=AncovaApplicationService.Faults(ex.Report))
             Catch ex As SpreadsheetInputValidationException When analysisId = AnalysisIds.DiscriminantAnalysis AndAlso ex.Report.HasErrors
                 Dim issue = ex.Report.Issues.First(Function(item) item.Severity = SpreadsheetValidationSeverity.[Error])
                 Return AnalysisResultDocument.Failure(safeId, New AnalysisFault(issue.Code, issue.Message, issue.FieldPath))

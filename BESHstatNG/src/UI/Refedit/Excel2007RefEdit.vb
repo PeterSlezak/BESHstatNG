@@ -39,6 +39,10 @@ Public Class Excel2007RefEdit
     ' Borrowed RCWs; leases own only the event subscriptions, never the RCWs.
     Private ReadOnly selectionLease As New RefEditEventLease(Of Global.Microsoft.Office.Interop.Excel.Range)
     Private ReadOnly workbookLease As New RefEditEventLease(Of Object)
+    <ThreadStatic>
+    Friend Shared ManagedWorkbookEvents As Func(Of Object, Global.System.[Delegate], Global.System.Action)
+    <ThreadStatic>
+    Friend Shared ManagedSelectionEvents As Func(Of Object, Global.System.[Delegate], Global.System.Action)
     Private captureFaulted As Boolean
     Private captureTransitioning As Boolean
     Private DisplayState As RefEditState
@@ -226,6 +230,9 @@ Public Class Excel2007RefEdit
     Private Sub BindWorkbook(book As Global.Microsoft.Office.Interop.Excel.Workbook)
         workbookLease.Rebind(Function(callback)
                                  Dim handler As Global.Microsoft.Office.Interop.Excel.WorkbookEvents_SheetActivateEventHandler = Sub(value) callback(value)
+                                 If ManagedWorkbookEvents IsNot Nothing AndAlso Not Runtime.InteropServices.Marshal.IsComObject(book) Then
+                                     Return ManagedWorkbookEvents(book, handler)
+                                 End If
                                  AddHandler book.SheetActivate, handler
                                  Return Sub() RemoveHandler book.SheetActivate, handler
                              End Function,
@@ -237,6 +244,9 @@ Public Class Excel2007RefEdit
     Private Sub BindSelection(sheet As Global.Microsoft.Office.Interop.Excel.Worksheet)
         selectionLease.Rebind(Function(callback)
                                   Dim handler As Global.Microsoft.Office.Interop.Excel.DocEvents_SelectionChangeEventHandler = Sub(value) callback(value)
+                                  If ManagedSelectionEvents IsNot Nothing AndAlso Not Runtime.InteropServices.Marshal.IsComObject(sheet) Then
+                                      Return ManagedSelectionEvents(sheet, handler)
+                                  End If
                                   AddHandler sheet.SelectionChange, handler
                                   Return Sub() RemoveHandler sheet.SelectionChange, handler
                               End Function, AddressOf SelectionChange)

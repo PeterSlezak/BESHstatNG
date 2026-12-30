@@ -356,6 +356,7 @@ internal static partial class GeeWorkerEntry
                 DistributionWorkerContract.Workflow => Prepare(DistributionWorkerContract.DecodeFragments(bytes), ComputeDistribution),
                 DistributionCurveWorkerContract.Workflow => Prepare(DistributionCurveWorkerContract.DecodeFragments(bytes), ComputeDistributionCurve),
                 MultivariateWorkerContract.Workflow => Prepare(MultivariateWorkerContract.DecodeFragments(bytes), ComputeMultivariate),
+                AncovaWorkerContract.Workflow => Prepare(AncovaWorkerContract.DecodeFragments(bytes), ComputeAncova),
                 "blocked" => Prepare(BlockedWorkerContract.DecodeFragments(bytes), ComputeBlocked),
                 "survival" => Prepare(SurvivalWorkerContract.DecodeFragments(bytes), ComputeSurvival),
                 "cox" => Prepare(CoxWorkerContract.DecodeFragments(bytes), ComputeCox),
@@ -392,6 +393,13 @@ internal static partial class GeeWorkerEntry
         if (pages is null) return string.Empty;
         try { return pages.Take(sequence); }
         finally { if (pages.IsClosed) worksheetPages = null; }
+    }
+
+    private static OutputDocument ComputeAncova(AncovaWorkerRequest request)
+    {
+        if (OperatingSystem.IsBrowser()) FitEntered();
+        try { return AncovaWorkerContract.Compute(request); }
+        finally { if (OperatingSystem.IsBrowser()) FitFinished(); }
     }
 
     private static Func<OutputDocument> Prepare<T>(T request, Func<T, OutputDocument> compute) =>

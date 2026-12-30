@@ -1788,4 +1788,120 @@
   <data name="FactorStatus.CLOSED_FORM" xml:space="preserve"><value>Direct solution</value></data>
   <data name="FactorStatus.TOLERANCE_MET" xml:space="preserve"><value>Converged within tolerance</value></data>
   <data name="FactorStatus.ITERATION_LIMIT" xml:space="preserve"><value>Iteration limit reached</value></data>
+  <data name="AncovaModel" xml:space="preserve"><value>Model and tests</value></data>
+  <data name="AncovaDesign" xml:space="preserve"><value>Design</value></data>
+  <data name="AncovaOneWay" xml:space="preserve"><value>One-way</value></data>
+  <data name="AncovaCrossed" xml:space="preserve"><value>Two-way crossed (A × B)</value></data>
+  <data name="AncovaAdditive" xml:space="preserve"><value>Two-way additive (A + B)</value></data>
+  <data name="AncovaSS" xml:space="preserve"><value>Sums of squares</value></data>
+  <data name="AncovaVaryingSlopes" xml:space="preserve"><value>Fit factor-dependent slopes</value></data>
+  <data name="AncovaAdditiveHint" xml:space="preserve"><value>The additive slope check tests additive changes in slopes. Use the crossed design for cell-specific slopes.</value></data>
+  <data name="AncovaRoles" xml:space="preserve"><value>Worksheet roles</value></data>
+  <data name="AncovaLoadHelp" xml:space="preserve"><value>Select a rectangle and load its columns to choose the model roles.</value></data>
+  <data name="AncovaY" xml:space="preserve"><value>Response (Y)</value></data>
+  <data name="AncovaA" xml:space="preserve"><value>Factor A</value></data>
+  <data name="AncovaB" xml:space="preserve"><value>Factor B</value></data>
+  <data name="AncovaLabel" xml:space="preserve"><value>Observation label (optional)</value></data>
+  <data name="AncovaSkip" xml:space="preserve"><value>Skip incomplete observations</value></data>
+  <data name="AncovaCovariates" xml:space="preserve"><value>Covariates</value></data>
+  <data name="AncovaReferenceHint" xml:space="preserve"><value>Leave a reference blank to use the pooled mean. Enter zero to adjust at zero.</value></data>
+  <data name="AncovaReference" xml:space="preserve"><value>Fixed reference</value></data>
+  <data name="AncovaRestore" xml:space="preserve"><value>Restore pooled means</value></data>
+  <data name="AncovaMeansOptions" xml:space="preserve"><value>Adjusted means and comparisons</value></data>
+  <data name="AncovaMarginal" xml:space="preserve"><value>Pairwise marginal means</value></data>
+  <data name="AncovaSimple" xml:space="preserve"><value>Simple effects and pairwise means within each level</value></data>
+  <data name="AncovaCells" xml:space="preserve"><value>Pairwise adjusted cell means</value></data>
+  <data name="AncovaSlopePairs" xml:space="preserve"><value>Pairwise differences in estimated slopes</value></data>
+  <data name="AncovaJN" xml:space="preserve"><value>Johnson–Neyman intervals (one-way, two levels, one covariate)</value></data>
+  <data name="AncovaAdjustment" xml:space="preserve"><value>Pairwise p-value adjustment</value></data>
+  <data name="AncovaUnadjusted" xml:space="preserve"><value>Unadjusted</value></data>
+  <data name="AncovaOutputOptions" xml:space="preserve"><value>Output and charts</value></data>
+  <data name="AncovaCoefficients" xml:space="preserve"><value>Coefficient table</value></data>
+  <data name="AncovaResiduals" xml:space="preserve"><value>Fitted responses and residuals</value></data>
+  <data name="AncovaMeansChart" xml:space="preserve"><value>Adjusted means chart</value></data>
+  <data name="AncovaFitChart" xml:space="preserve"><value>Observed responses and fitted lines chart</value></data>
+  <data name="AncovaPlotCovariate" xml:space="preserve"><value>Covariate on the horizontal axis</value></data>
+  <data name="AncovaResidualChart" xml:space="preserve"><value>Residuals versus fitted chart</value></data>
+  <data name="AncovaWorksheetRow" xml:space="preserve"><value>Worksheet row</value></data>
+  <data name="AncovaSelectColumn" xml:space="preserve"><value>Select column</value></data>
+  <data name="AncovaInputReview" xml:space="preserve"><value>ANCOVA input review</value></data>
+  <data name="AncovaRange" xml:space="preserve"><value>Long-format worksheet range</value></data>
+  <data name="AncovaLoadColumns" xml:space="preserve"><value>Load columns</value></data>
+  <data name="AncovaValidate" xml:space="preserve"><value>Validate input</value></data>
+  <data name="ancova.roles" xml:space="preserve"><value>Choose the response, factors and at least one covariate.</value></data>
+  <data name="ancova.reference" xml:space="preserve"><value>Enter a finite covariate reference or leave it blank.</value></data>
+  <data name="preview.table-ancova-model" xml:space="preserve"><value>Analysis of Covariance (ANCOVA)</value></data>
+  <data name="preview.table-ancova-reference" xml:space="preserve"><value>Covariate adjustment values</value></data>
+  <data name="preview.table-ancova-counts" xml:space="preserve"><value>Retained group counts</value></data>
+  <data name="preview.table-ancova-ranges" xml:space="preserve"><value>Observed covariate ranges</value></data>
+  <data name="preview.table-ancova-fit" xml:space="preserve"><value>Model fit</value></data>
+  <data name="preview.table-ancova-terms" xml:space="preserve"><value>ANCOVA tests</value></data>
+  <data name="preview.table-ancova-slope-check" xml:space="preserve"><value>Joint slope homogeneity test</value></data>
+  <data name="preview.table-ancova-cell-means" xml:space="preserve"><value>Adjusted cell means</value></data>
+  <data name="preview.table-ancova-a-means" xml:space="preserve"><value>Adjusted A means</value></data>
+  <data name="preview.table-ancova-b-means" xml:space="preserve"><value>Adjusted B means</value></data>
+  <data name="preview.table-ancova-residuals" xml:space="preserve"><value>Fitted responses and residuals</value></data>
+  <data name="preview.table-ancova-raw" xml:space="preserve"><value>Observed response by group</value></data>
+  <data name="preview.table-ancova-omissions" xml:space="preserve"><value>Omitted observations</value></data>
+  <data name="preview.table-ancova-feasibility" xml:space="preserve"><value>Slope check feasibility</value></data>
+  <data name="preview.table-ancova-a-pairs" xml:space="preserve"><value>Pairwise differences: A marginal means</value></data>
+  <data name="preview.table-ancova-b-pairs" xml:space="preserve"><value>Pairwise differences: B marginal means</value></data>
+  <data name="preview.table-ancova-cell-pairs" xml:space="preserve"><value>Pairwise differences: all cell means</value></data>
+  <data name="preview.table-ancova-coefficients" xml:space="preserve"><value>Coefficients (sum-to-zero coding)</value></data>
+  <data name="preview.table-ancova-slope-terms" xml:space="preserve"><value>Partial slope terms in the larger model</value></data>
+  <data name="preview.table-ancova-jn-boundaries" xml:space="preserve"><value>Johnson–Neyman boundaries</value></data>
+  <data name="preview.table-ancova-jn-regions" xml:space="preserve"><value>Significant regions within common support</value></data>
+  <data name="ancova.header.Model and sample" xml:space="preserve"><value>Model and sample</value></data>
+  <data name="ancova.header.Value" xml:space="preserve"><value>Value</value></data>
+  <data name="ancova.header.Covariate" xml:space="preserve"><value>Covariate</value></data>
+  <data name="ancova.header.Reference" xml:space="preserve"><value>Reference</value></data>
+  <data name="ancova.header.Source" xml:space="preserve"><value>Source</value></data>
+  <data name="ancova.header.Observed minimum" xml:space="preserve"><value>Observed minimum</value></data>
+  <data name="ancova.header.Observed maximum" xml:space="preserve"><value>Observed maximum</value></data>
+  <data name="ancova.header.Group" xml:space="preserve"><value>Group</value></data>
+  <data name="ancova.header.Minimum" xml:space="preserve"><value>Minimum</value></data>
+  <data name="ancova.header.Maximum" xml:space="preserve"><value>Maximum</value></data>
+  <data name="ancova.header.Source row" xml:space="preserve"><value>Source row</value></data>
+  <data name="ancova.header.Row label" xml:space="preserve"><value>Row label</value></data>
+  <data name="ancova.header.Reason" xml:space="preserve"><value>Reason</value></data>
+  <data name="ancova.header.Model" xml:space="preserve"><value>Model</value></data>
+  <data name="ancova.header.Design rank" xml:space="preserve"><value>Design rank</value></data>
+  <data name="ancova.header.Rank" xml:space="preserve"><value>Rank</value></data>
+  <data name="ancova.header.Residual df" xml:space="preserve"><value>Residual df</value></data>
+  <data name="ancova.header.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="ancova.header.Comparison" xml:space="preserve"><value>Comparison</value></data>
+  <data name="ancova.header.Common rank" xml:space="preserve"><value>Common rank</value></data>
+  <data name="ancova.header.Larger rank" xml:space="preserve"><value>Larger rank</value></data>
+  <data name="ancova.header.Common SSE" xml:space="preserve"><value>Common SSE</value></data>
+  <data name="ancova.header.Larger SSE" xml:space="preserve"><value>Larger SSE</value></data>
+  <data name="ancova.header.Numerator df" xml:space="preserve"><value>Numerator df</value></data>
+  <data name="ancova.header.Larger residual df" xml:space="preserve"><value>Larger residual df</value></data>
+  <data name="ancova.header.Overall F" xml:space="preserve"><value>Overall F</value></data>
+  <data name="ancova.header.Adjusted R²" xml:space="preserve"><value>Adjusted R²</value></data>
+  <data name="ancova.header.Term" xml:space="preserve"><value>Term</value></data>
+  <data name="ancova.header.Partial η²" xml:space="preserve"><value>Partial η²</value></data>
+  <data name="ancova.header.Raw mean" xml:space="preserve"><value>Raw mean</value></data>
+  <data name="ancova.header.Level" xml:space="preserve"><value>Level</value></data>
+  <data name="ancova.header.Estimate" xml:space="preserve"><value>Estimate</value></data>
+  <data name="ancova.header.Pointwise lower" xml:space="preserve"><value>Pointwise lower</value></data>
+  <data name="ancova.header.Pointwise upper" xml:space="preserve"><value>Pointwise upper</value></data>
+  <data name="ancova.header.Simultaneous Bonferroni lower" xml:space="preserve"><value>Simultaneous Bonferroni lower</value></data>
+  <data name="ancova.header.Simultaneous Bonferroni upper" xml:space="preserve"><value>Simultaneous Bonferroni upper</value></data>
+  <data name="ancova.header.From" xml:space="preserve"><value>From</value></data>
+  <data name="ancova.header.Subtract" xml:space="preserve"><value>Subtract</value></data>
+  <data name="ancova.header.Difference" xml:space="preserve"><value>Difference</value></data>
+  <data name="ancova.header.Raw p" xml:space="preserve"><value>Raw p</value></data>
+  <data name="ancova.header.Adjusted p" xml:space="preserve"><value>Adjusted p</value></data>
+  <data name="ancova.header.Decision" xml:space="preserve"><value>Decision</value></data>
+  <data name="ancova.header.Coefficient" xml:space="preserve"><value>Coefficient</value></data>
+  <data name="ancova.header.Observed" xml:space="preserve"><value>Observed</value></data>
+  <data name="ancova.header.Fitted" xml:space="preserve"><value>Fitted</value></data>
+  <data name="ancova.header.Residual" xml:space="preserve"><value>Residual</value></data>
+  <data name="ancova.header.Common support lower" xml:space="preserve"><value>Common support lower</value></data>
+  <data name="ancova.header.Common support upper" xml:space="preserve"><value>Common support upper</value></data>
+  <data name="ancova.header.Boundaries inside support" xml:space="preserve"><value>Boundaries inside support</value></data>
+  <data name="ancova.header.To" xml:space="preserve"><value>To</value></data>
+  <data name="ancova.header.Include from" xml:space="preserve"><value>Include from</value></data>
+  <data name="ancova.header.Include to" xml:space="preserve"><value>Include to</value></data>
+  <data name="ancova.header.Higher fitted response" xml:space="preserve"><value>Higher fitted response</value></data>
 </root>

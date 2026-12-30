@@ -14,6 +14,7 @@ from verify_stage304_inventory import PROJECT, check, compare_manifest, csv_rows
 
 RIBBON_FIELDS = ("MenuLabel", "Id", "OnAction")
 ADDITIONS = (
+    {"Id": "btm3_6Ancova", "MenuLabel": "Analysis of Covariance (ANCOVA)", "OnAction": "OnbtmAncovaPressed"},
     {"Id": "btm6_4AalenJohansen", "MenuLabel": "Aalen\u2013Johansen", "OnAction": "OnbtmAalenJohansenPressed"},
     {"Id": "btm6_5FineGray", "MenuLabel": "Fine\u2013Gray Regression", "OnAction": "OnbtmFineGrayPressed"},
 )
@@ -22,11 +23,11 @@ def verify():
     ribbon = ribbon_source()
     frozen = csv_rows("ribbon-inventory-stage304.csv")
     compare_manifest("Ribbon identities", ribbon, [*frozen, *ADDITIONS], RIBBON_FIELDS)
-    check("Ribbon ID uniqueness", len(ribbon) == len({row["Id"] for row in ribbon}) == 86)
+    check("Ribbon ID uniqueness", len(ribbon) == len({row["Id"] for row in ribbon}) == 87)
     callbacks = collections.Counter(row["OnAction"] for row in ribbon)
     check("Repeated callbacks", {k: v for k, v in callbacks.items() if v > 1} ==
           {"OnbtmKMPressed": 2, "OnbtmCAPressed": 2, "OnbtmCoxPressed": 2})
-    check("Distinct Ribbon callbacks", len(callbacks) == 83)
+    check("Distinct Ribbon callbacks", len(callbacks) == 84)
 
     addin = (PROJECT / "BESHstatNG/BESHStatAddIn.vb").read_text(encoding="utf-8-sig")
     for action in callbacks:
@@ -56,7 +57,7 @@ def verify():
     encoded = json.dumps(sorted(observed.elements()), ensure_ascii=True, separators=(",", ":")).encode("ascii")
     check("Current UDF declaration identities", hashlib.sha256(encoded).hexdigest() ==
           "719bded3c670410f6e79a089b5513e53830fbf5511dd17f4eab9db49fae73ffd")
-    print("Verified 84 historical and 2 additional Ribbon identities, 83 callback declarations, and 274 UDF source identities.")
+    print("Verified 84 historical and 3 additional Ribbon identities, 84 callback declarations, and 274 UDF source identities.")
 
 if __name__ == "__main__":
     try:

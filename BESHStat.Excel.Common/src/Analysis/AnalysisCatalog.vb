@@ -405,7 +405,9 @@ Imports System.Collections.Generic
                     {GetType(SpreadsheetRangeSetData)}, GetType(ClusteringAnalysisOptions), Function() New ClusteringAnalysisOptions(), charts:=False),
                 PreparedDescriptor(AnalysisIds.HierarchicalClustering, SpreadsheetAnalysisKind.HierarchicalClustering, "multivariate.clustering.v1",
                     {GetType(SpreadsheetRangeSetData)}, GetType(ClusteringAnalysisOptions),
-                    Function() New ClusteringAnalysisOptions With {.Hierarchical = True}, charts:=True)
+                    Function() New ClusteringAnalysisOptions With {.Hierarchical = True}, charts:=True),
+                PreparedDescriptor(AnalysisIds.Ancova, SpreadsheetAnalysisKind.Ancova, "ancova.long.v1",
+                    {GetType(SpreadsheetRangeData)}, GetType(AncovaOptions), Function() New AncovaOptions(), charts:=True)
             }
             ValidateDescriptors(entries)
             Return Array.AsReadOnly(entries)

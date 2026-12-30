@@ -640,6 +640,13 @@ echo ========================================================</PostBuildEvent>
     <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="&quot;$(_HelpPythonExe)&quot; -B &quot;$(MSBuildProjectDirectory)\tools\generate_help_links.py&quot; --methods-yml &quot;$(HelpMethodsYml)&quot; --project-dir &quot;$(MSBuildProjectDirectory)&quot;" />
   </Target>
   <ItemGroup>
+    <Compile Include="src\UI\UiAncova.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="src\UI\UiAncova.Designer.vb">
+      <DependentUpon>UiAncova.vb</DependentUpon>
+    </Compile>
+    <Compile Include="src\Graphics\AncovaChartExcel.vb" />
     <Compile Include="src\Graphics\StatisticalPlotExcel.vb" />
     <Compile Include="src\DM\OwnedStatisticalPlotOutput.vb" />
     <Compile Include="src\UI\UibyID.Grubbs.vb">

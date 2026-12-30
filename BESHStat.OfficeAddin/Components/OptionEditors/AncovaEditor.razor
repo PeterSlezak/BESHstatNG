@@ -1,0 +1,104 @@
+@implements IAnalysisOptionEditor<AncovaOptionDraft>
+@implements IDisposable
+@using BESHStatNG.Excel.Common
+@inject OfficeStrings Text
+<fieldset>
+    <legend>@Text["AncovaModel"]</legend>
+    <label for="ancova-design">@Text["AncovaDesign"]</label>
+    <select id="ancova-design" @bind="Draft.Design">
+        <option value="@AncovaDesign.OneWay">@Text["AncovaOneWay"]</option>
+        <option value="@AncovaDesign.Crossed">@Text["AncovaCrossed"]</option>
+        <option value="@AncovaDesign.Additive">@Text["AncovaAdditive"]</option>
+    </select>
+    <AlphaEditor Draft="Draft" />
+    <label for="ancova-ss">@Text["AncovaSS"]</label>
+    <select id="ancova-ss" @bind="Draft.SumOfSquares">
+        <option value="@LinearModelSumOfSquares.TypeI">I</option>
+        <option value="@LinearModelSumOfSquares.TypeII">II</option>
+        <option value="@LinearModelSumOfSquares.TypeIII">III</option>
+    </select>
+    <BooleanOption Id="ancova-slopes" Label="@Text["AncovaVaryingSlopes"]" @bind-Value="Draft.Heterogeneous" />
+    @if (Draft.Design == AncovaDesign.Additive) { <p>@Text["AncovaAdditiveHint"]</p> }
+</fieldset>
+<fieldset>
+    <legend>@Text["AncovaRoles"]</legend>
+    @if (Draft.Columns.Count == 0) { <p>@Text["AncovaLoadHelp"]</p> }
+    @Role("ancova-y", "AncovaY", Draft.Response, v => Draft.Response = v)
+    @Role("ancova-a", "AncovaA", Draft.FactorA, v => Draft.FactorA = v)
+    @if (Draft.Design != AncovaDesign.OneWay) { @Role("ancova-b", "AncovaB", Draft.FactorB, v => Draft.FactorB = v) }
+    @Role("ancova-label", "AncovaLabel", Draft.RowLabel, v => Draft.RowLabel = v)
+    <BooleanOption Id="ancova-skip" Label="@Text["AncovaSkip"]" @bind-Value="Draft.SkipIncomplete" />
+    @if (Draft.Columns.Count > 0)
+    {
+        <fieldset>
+            <legend>@Text["AncovaCovariates"]</legend>
+            <p>@Text["AncovaReferenceHint"]</p>
+            @foreach (var col in Draft.Columns)
+            {
+                <BooleanOption @key="col.WorksheetColumn" Id="@($"ancova-cov-{col.WorksheetColumn}")" Label="@col.Name"
+                    Value="@Draft.IsCovariate(col.Index)" ValueChanged="value => Draft.SelectCovariate(col.Index, value)" />
+                @if (Draft.IsCovariate(col.Index))
+                {
+                    <label for="@($"ancova-reference-{col.WorksheetColumn}")">@Text["AncovaReference"] · @col.Name</label>
+                    <input type="text" inputmode="decimal" id="@($"ancova-reference-{col.WorksheetColumn}")"
+                           value="@Draft.Reference(col.Index)" @onchange="e => Draft.SetReference(col.Index, e.Value as string)" />
+                }
+            }
+            <button type="button" @onclick="Draft.RestoreReferences">@Text["AncovaRestore"]</button>
+        </fieldset>
+    }
+</fieldset>
+<details>
+    <summary>@Text["AncovaMeansOptions"]</summary>
+    @Choice(AncovaOutput.MarginalComparisons, "AncovaMarginal")
+    @if (Draft.Design != AncovaDesign.OneWay)
+    {
+        @Choice(AncovaOutput.SimpleComparisons, "AncovaSimple")
+        @Choice(AncovaOutput.CellComparisons, "AncovaCells")
+    }
+    @if (Draft.Heterogeneous)
+    {
+        @Choice(AncovaOutput.SlopeComparisons, "AncovaSlopePairs")
+        @if (Draft.Design == AncovaDesign.OneWay) { @Choice(AncovaOutput.JohnsonNeyman, "AncovaJN") }
+    }
+    <label for="ancova-adjustment">@Text["AncovaAdjustment"]</label>
+    <select id="ancova-adjustment" @bind="Draft.Adjustment">
+        <option value="@AncovaAdjustment.Holm">Holm</option>
+        <option value="@AncovaAdjustment.Bonferroni">Bonferroni</option>
+        <option value="@AncovaAdjustment.Unadjusted">@Text["AncovaUnadjusted"]</option>
+    </select>
+</details>
+<details>
+    <summary>@Text["AncovaOutputOptions"]</summary>
+    @Choice(AncovaOutput.Coefficients, "AncovaCoefficients")
+    @Choice(AncovaOutput.Residuals, "AncovaResiduals")
+    @Choice(AncovaOutput.MeansChart, "AncovaMeansChart")
+    @Choice(AncovaOutput.FitChart, "AncovaFitChart")
+    @if (Draft.OutputEnabled(AncovaOutput.FitChart))
+    {
+        <label for="ancova-plot-column">@Text["AncovaPlotCovariate"]</label>
+        <select id="ancova-plot-column" @bind="Draft.PlotColumn">
+            @foreach (var column in Draft.PlotChoices) { <option value="@column.Index">@column.Name</option> }
+        </select>
+    }
+    @Choice(AncovaOutput.ResidualChart, "AncovaResidualChart")
+</details>
+@code {
+    [Parameter, EditorRequired] public AncovaOptionDraft Draft { get; set; } = default!;
+
+    protected override void OnInitialized() { Draft.ColumnsChanged += Refresh; Text.Changed += Refresh; }
+    public void Dispose() { Draft.ColumnsChanged -= Refresh; Text.Changed -= Refresh; }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    private RenderFragment Role(string id, string label, int value, Action<int> select) => @<div>
+        <label for="@id">@Text[label]</label>
+        <select id="@id" value="@value" disabled="@(Draft.Columns.Count == 0)"
+                @onchange="e => select(int.TryParse(e.Value as string, out var i) ? i : -1)">
+            <option value="-1">@Text[id == "ancova-label" ? "AncovaWorksheetRow" : "AncovaSelectColumn"]</option>
+            @foreach (var col in Draft.Columns) { <option value="@col.Index">@col.Name</option> }
+        </select>
+    </div>;
+
+    private RenderFragment Choice(AncovaOutput flag, string label) => @<BooleanOption Id="@($"ancova-output-{(int)flag}")"
+        Label="@Text[label]" Value="@Draft.OutputEnabled(flag)" ValueChanged="value => Draft.SelectOutput(flag, value)" />;
+}

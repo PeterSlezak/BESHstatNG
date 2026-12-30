@@ -17,7 +17,8 @@ Namespace regression
         Private ReadOnly rows, width As Integer
         Private ReadOnly exactConstant As Double?
 
-        Friend Sub New(source As LinearModelWeightedDesign, columns As Integer(), Optional includesIntercept As Boolean = False)
+        Friend Sub New(source As LinearModelWeightedDesign, columns As Integer(), Optional includesIntercept As Boolean = False,
+                       Optional cancellation As Threading.CancellationToken = Nothing)
             Me.source = source
             rows = source.Response.Length
             width = columns.Length
@@ -33,6 +34,7 @@ Namespace regression
             Next
             Dim threshold = Math.Sqrt(maxNorm) * 0.0000000000001R
             For stepIndex As Integer = 0 To width - 1
+                cancellation.ThrowIfCancellationRequested()
                 Dim pivot = stepIndex
                 Dim largest = NormSquared(stepIndex, stepIndex)
                 For col As Integer = stepIndex + 1 To width - 1
@@ -78,6 +80,25 @@ Namespace regression
         End Sub
 
         Friend ReadOnly Property ResidualSum As LinearModelNumber
+
+        ' l' beta uses R^-T D^-1 P' l. Its squared norm is the unscaled variance.
+        Friend Function ContrastCoordinates(contrast As Double()) As LinearModelNumber()
+            Dim coordinates(width - 1) As LinearModelNumber
+            For row = 0 To width - 1
+                Dim value As LinearModelNumber = New LinearModelNumber(contrast(order(row))) / source.Scales(order(row))
+                For col = 0 To row - 1
+                    value -= factors(col, row) * coordinates(col)
+                Next
+                coordinates(row) = value / factors(row, row)
+            Next
+            Return coordinates
+        End Function
+
+        Friend ReadOnly Property RelativeDiagonal As Double
+            Get
+                Return Math.Abs((factors(width - 1, width - 1) / factors(0, 0)).Value)
+            End Get
+        End Property
 
         Private Function NormSquared(col As Integer, firstRow As Integer) As LinearModelNumber
             Dim sum As LinearModelNumber = 0.0R

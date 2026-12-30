@@ -12,7 +12,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 RIBBON = ROOT / 'BESHstatNG/Resources/RibbonXML.xml'
 CATALOG = ROOT / 'BESHStatNG_Help_MkDocs/docs/_meta/methods.yml'
-SUPPORTED = {'anova.oneway': 'BeshAnova', 'nonparametric.kruskal-wallis': 'BeshKruskal', 'descriptive.statistics': 'BeshDescriptive',
+SUPPORTED = {'anova.oneway': 'BeshAnova', 'anova.ancova': 'BeshAncova', 'nonparametric.kruskal-wallis': 'BeshKruskal', 'descriptive.statistics': 'BeshDescriptive',
              'assumptions.normality-tests': 'BeshNormality', 'assumptions.univariate-outliers': 'BeshOutliers',
              'assumptions.homogeneity-of-variance': 'BeshHomogeneity', 'assumptions.symmetry': 'BeshSymmetry',
              'parametric.paired-t-test': 'BeshPairedTTest',
@@ -105,7 +105,7 @@ def inventory(ribbon=RIBBON, catalog=CATALOG):
     tab = tree.find('.//r:tab', ns)
     group = tab.find('r:group', ns)
     launcher = group.find("r:menu[@id='MainMenu']", ns)
-    controls = ['Besh.Open', *(r['manifestId'] for r in rows if r['catalogKey'] in UTILITY_RESOURCES)]
+    controls = ['Besh.Open', *(r['manifestId'] for r in rows if r['catalogKey'] in UTILITY_RESOURCES or r['analysisId'] == 'anova.ancova')]
     repeated = {m['key']: [r['windowsId'] for r in rows if r['catalogKey']==m['key']] for m in methods}
     return dict(schemaVersion=1, sources={'ribbonSha256':hashlib.sha256(ribbon.read_bytes()).hexdigest(),
         'catalogSha256':hashlib.sha256(catalog.read_bytes()).hexdigest()}, categories=categories, occurrences=rows,
@@ -136,11 +136,11 @@ def projections(ledger):
             images[f'{key}.{size}'] = f'https://localhost:7141/icons/{filename}-{size}.png'
         return '<Icon>' + ''.join(f'<bt:Image size="{size}" resid="{key}.{size}"/>' for size in sizes) + '</Icon>'
 
-    def button(control_id, key, english, slovak, description, description_sk, action):
+    def button(control_id, key, english, slovak, description, description_sk, action, icon_name=None):
         caption = label(key + '.Label', english, slovak)
         longs[key + '.Tip'] = (description, description_sk)
         tip = f'<Supertip><Title resid="{key}.Label"/><Description resid="{key}.Tip"/></Supertip>'
-        return f'<Control xsi:type="Button" id="{control_id}">{caption}{tip}{icon(key, key.lower())}{action}</Control>'
+        return f'<Control xsi:type="Button" id="{control_id}">{caption}{tip}{icon(key, icon_name or key.lower())}{action}</Control>'
 
     surface = ledger['currentOfficeSurface']
     workspace = '<Group id="Besh.Workspace">' + label('Workspace.Label', surface['group'], 'Ponuka BESH Stat') + icon('Workspace', 'ribbon')
@@ -149,6 +149,11 @@ def projections(ledger):
                         '<Action xsi:type="ShowTaskpane"><SourceLocation resid="Taskpane.Url"/></Action>')
     for row in rows:
         key = row['catalogKey']
+        if row['analysisId'] == 'anova.ancova':
+            action = f'<Action xsi:type="ExecuteFunction"><FunctionName>{row["function"]}</FunctionName></Action>'
+            workspace += button(row['manifestId'], key, row['caption'], 'Analýza kovariancie (ANCOVA)',
+                                'Fit a one-way or two-way analysis of covariance.', 'Vypočítajte jednofaktorovú alebo dvojfaktorovú analýzu kovariancie.',
+                                action, icon_name='analyse')
         if key in UTILITY_RESOURCES:
             slovak, description, description_sk = UTILITY_RESOURCES[key]
             action = f'<Action xsi:type="ExecuteFunction"><FunctionName>{row["function"]}</FunctionName></Action>'

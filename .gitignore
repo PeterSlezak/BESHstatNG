@@ -111,6 +111,9 @@ evidence/
 # Batch 03.05 deployable, unlisted documentation resolver sources only.
 !/BESHStatNG_Help_MkDocs/docs/
 /BESHStatNG_Help_MkDocs/docs/*
+!/BESHStatNG_Help_MkDocs/docs/methods/
+/BESHStatNG_Help_MkDocs/docs/methods/*
+!/BESHStatNG_Help_MkDocs/docs/methods/ancova.md
 !/BESHStatNG_Help_MkDocs/docs/developer-implementation-names.md
 !/BESHStatNG_Help_MkDocs/docs/help-resolver/
 /BESHStatNG_Help_MkDocs/docs/help-resolver/*
@@ -123,6 +126,12 @@ evidence/
 !/BESHStatNG_Help_MkDocs/docs/assets/javascripts/help-routes.mjs
 !/BESHStatNG_Help_MkDocs/docs/assets/data/
 /BESHStatNG_Help_MkDocs/docs/assets/data/*
+!/BESHStatNG_Help_MkDocs/docs/assets/data/ancova/
+/BESHStatNG_Help_MkDocs/docs/assets/data/ancova/*
+!/BESHStatNG_Help_MkDocs/docs/assets/data/ancova/treatment-site.csv
+!/BESHStatNG_Help_MkDocs/docs/assets/data/ancova/varying-slopes.csv
+!/BESHStatNG_Help_MkDocs/docs/assets/data/ancova/ancova.R
+!/BESHStatNG_Help_MkDocs/docs/assets/data/ancova/ancova.py
 !/BESHStatNG_Help_MkDocs/docs/assets/data/015onewayanova/
 /BESHStatNG_Help_MkDocs/docs/assets/data/015onewayanova/*
 !/BESHStatNG_Help_MkDocs/docs/assets/data/015onewayanova/dunnett-control-example.csv

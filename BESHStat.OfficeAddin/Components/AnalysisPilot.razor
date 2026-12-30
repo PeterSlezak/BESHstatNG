@@ -390,6 +390,16 @@
                 }
             </section>
         }
+        @if (s.AncovaReview is { Count: > 0 } ancovaReview && s.PreparedDocument is null)
+        {
+            <details id="ancova-input-review" open>
+                <summary>@Text["AncovaInputReview"]</summary>
+                @foreach (var table in ancovaReview)
+                {
+                    <PreparedTablePreview Table="table" Caption="@table.Caption" />
+                }
+            </details>
+        }
         @if (s.ReviewedMultivariateSource is not null)
         {
             <section id="multivariate-input-review" aria-labelledby="multivariate-input-heading">

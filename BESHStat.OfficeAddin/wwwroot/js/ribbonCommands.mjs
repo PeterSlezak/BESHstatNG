@@ -1,6 +1,6 @@
 // One shared runtime, no workbook calls, no storage queue, no untrusted URLs.
 // Method actions remain available to previously sideloaded manifests.
-const actions = Object.freeze({ BeshAnova:'method.OneWayANOVA', BeshKruskal:'method.KruskalWallisTest', BeshDescriptive:'method.DescriptiveStatistics', BeshNormality:'method.NormalityTests',
+const actions = Object.freeze({ BeshAnova:'method.OneWayANOVA', BeshAncova:'method.Ancova', BeshKruskal:'method.KruskalWallisTest', BeshDescriptive:'method.DescriptiveStatistics', BeshNormality:'method.NormalityTests',
     BeshOutliers:'method.UnivariateOutliers', BeshHomogeneity:'method.HomogeneityOfVariance', BeshSymmetry:'method.Symmetry', BeshPairedTTest:'method.PairedSingleSampleTTests', BeshSpearman:'method.SpearmanRankCorrelation',
     BeshKendall:'method.KendallSRankCorrelation', BeshTheilSen:'method.TheilSenSimpleRegression',
     BeshCochranQ:'method.CochranSQTest', BeshSkillingsMack:'method.SkillingsMackTest', BeshLinearModel:'method.MultipleLinearRegressionLM',

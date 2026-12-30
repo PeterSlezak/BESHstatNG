@@ -421,10 +421,14 @@ Imports System.Threading
                     AnalysisIds.Pca, AddressOf PcaApplicationService.Run,
                     Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.Pca, detail, detail.Output)),
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, FactorInputAnalysisOptions, FactorAnalysisResult)(
-                    AnalysisIds.FactorAnalysis, AddressOf FactorApplicationService.Run,
+                    AnalysisIds.FactorAnalysis, Function(input, options, token)
+                        Return FactorApplicationService.Run(input, If(options, New FactorInputAnalysisOptions()), token)
+                    End Function,
                     Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.FactorAnalysis, detail, detail.Output)),
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, DiscriminantInputAnalysisOptions, DiscriminantAnalysisResult)(
-                    AnalysisIds.DiscriminantAnalysis, AddressOf DiscriminantApplicationService.Run,
+                    AnalysisIds.DiscriminantAnalysis, Function(input, options, token)
+                        Return DiscriminantApplicationService.Run(input, If(options, New DiscriminantInputAnalysisOptions()), token)
+                    End Function,
                     Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.DiscriminantAnalysis, detail, detail.Output)),
                 New TypedAnalysisHandler(Of SpreadsheetRangeSetData, HotellingAnalysisOptions, HotellingAnalysisResult)(
                     AnalysisIds.Hotelling, AddressOf HotellingApplicationService.Run,
@@ -440,7 +444,12 @@ Imports System.Threading
                     Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.KMeans, detail, detail.Output)),
                 New TypedAnalysisHandler(Of SpreadsheetRangeSetData, ClusteringAnalysisOptions, ClusteringAnalysisResult)(
                     AnalysisIds.HierarchicalClustering, Function(input, options, token) ClusteringApplicationService.Run(input, options, True, token),
-                    Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.HierarchicalClustering, detail, detail.Output))
+                    Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.HierarchicalClustering, detail, detail.Output)),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, AncovaOptions, AncovaResult)(
+                    AnalysisIds.Ancova, Function(input, options, token)
+                        Return AncovaApplicationService.Run(input, If(options, New AncovaOptions()), token)
+                    End Function,
+                    Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.Ancova, detail, detail.Output))
             }
             ValidateRegistrations(AnalysisCatalog.All, handlers)
             Return Array.AsReadOnly(handlers)

@@ -190,7 +190,7 @@ public sealed class AnalysisComponentTests
         await renderer.Mount<App>();
         await renderer.InitializationSettled();
         var catalog = services.GetRequiredService<IAnalysisNavigationCatalog>();
-        Assert.AreEqual(68, catalog.All.Count);
+        Assert.AreEqual(69, catalog.All.Count);
         foreach (var descriptor in catalog.All)
         {
             await renderer.Choose(descriptor.Id);
@@ -596,7 +596,7 @@ public sealed class AnalysisComponentTests
             methods += options.Length;
             for (int i = 0; i < options.Length; i++)
             {
-                var supported = metadata[i].AnalysisId is AnalysisIds.OneWayAnova or AnalysisIds.KruskalWallis or AnalysisIds.DescriptiveStatistics or AnalysisIds.UnpairedTTest or AnalysisIds.MannWhitney or AnalysisIds.NormalityTests or AnalysisIds.UnivariateOutliers or AnalysisIds.HomogeneityOfVariance or AnalysisIds.Symmetry or AnalysisIds.PairedTTest or AnalysisIds.SpearmanRankCorrelation or AnalysisIds.WilcoxonSignedRank or AnalysisIds.RepeatedMeasuresAnova or AnalysisIds.Friedman
+                var supported = metadata[i].AnalysisId is AnalysisIds.Ancova or AnalysisIds.OneWayAnova or AnalysisIds.KruskalWallis or AnalysisIds.DescriptiveStatistics or AnalysisIds.UnpairedTTest or AnalysisIds.MannWhitney or AnalysisIds.NormalityTests or AnalysisIds.UnivariateOutliers or AnalysisIds.HomogeneityOfVariance or AnalysisIds.Symmetry or AnalysisIds.PairedTTest or AnalysisIds.SpearmanRankCorrelation or AnalysisIds.WilcoxonSignedRank or AnalysisIds.RepeatedMeasuresAnova or AnalysisIds.Friedman
                     or AnalysisIds.KendallRankCorrelation or AnalysisIds.TheilSenSimpleRegression or AnalysisIds.CochranQ or AnalysisIds.SkillingsMack or AnalysisIds.LinearModel or AnalysisIds.Gee or AnalysisIds.MultinomialLogit or AnalysisIds.OrdinalLogit or AnalysisIds.PoissonLog or AnalysisIds.GaussianIdentity or AnalysisIds.NegativeBinomial2 or AnalysisIds.BinomialGlm or AnalysisIds.GammaGlm or AnalysisIds.ZeroInflatedPoisson
                     or AnalysisIds.KaplanMeier or AnalysisIds.SurvivalLogRank or AnalysisIds.CoxPh or AnalysisIds.AalenJohansen or AnalysisIds.FineGray or AnalysisIds.Mmrm or AnalysisIds.Lmm
                     or AnalysisIds.TwoByTwoTable or AnalysisIds.Proportions or AnalysisIds.RxCTable or AnalysisIds.MantelHaenszel
@@ -642,7 +642,7 @@ public sealed class AnalysisComponentTests
                 if (supported) Assert.AreEqual(metadata[i].AnalysisId, options[i].Value);
             }
         }
-        Assert.AreEqual(83, methods);
+        Assert.AreEqual(84, methods);
         await renderer.Change("analysis-group", "Graphics");
         CollectionAssert.AreEquivalent(new[] { AnalysisIds.Histogram, AnalysisIds.CategoricalHistogram, AnalysisIds.BoxAndWhiskers, AnalysisIds.ViolinPlot, AnalysisIds.CumulativeDistributionPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot },
             renderer.Options("analysis-method").Skip(1).Where(o => !o.Disabled).Select(o => o.Value).ToArray());

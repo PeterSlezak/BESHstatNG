@@ -80,6 +80,7 @@ Imports System.Collections.Generic
         HierarchicalClustering = 66
         FactorAnalysis = 67
         DiscriminantAnalysis = 68
+        Ancova = 69
     End Enum
 
     ''' <summary>

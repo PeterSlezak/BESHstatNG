@@ -62,6 +62,7 @@ Friend NotInheritable Class CompetingRiskDestination
     Friend Property InspectWriterChartAreas As Action(Of ExcelDnaResultWriter, IReadOnlyList(Of OutputRectangle))
     Friend Property InspectOwnedChartArea As Action(Of ExcelDnaResultWriter, OutputRectangle, OwnedWorksheetDrawing)
     Friend Property MeasureChartArea As Func(Of OutputRectangle, Tuple(Of Double, Double))
+    Friend Property ResolveAnchoredFootprint As Func(Of Integer, Integer, System.Drawing.SizeF, OutputRectangle)
     Friend Property ResolveChartPosition As Func(Of System.Drawing.Rectangle, OutputRectangle)
     Friend Property ResolveWriterChartPosition As Func(Of ExcelDnaResultWriter, System.Drawing.Rectangle, OutputRectangle)
     Friend Property RenderCharts As Action(Of ExcelDnaResultWriter, IReadOnlyList(Of OutputRectangle), IReadOnlyList(Of CumulativeIncidencePlot), Action)
@@ -461,8 +462,15 @@ Friend NotInheritable Class WindowsCompetingRiskWorkflow
             End If
         End If
         If drawings IsNot Nothing Then
-            For Each request As NativeWorksheetDrawing In drawings
+            For Each original As NativeWorksheetDrawing In drawings
+                Dim request = original
                 Try
+                    If request.ResolveDependencies IsNot Nothing Then
+                        Dim render = request.ResolveDependencies(prefix.Layout)
+                        request = New NativeWorksheetDrawing(request.Name, render, request.Rows, request.Columns,
+                            request.FixedPosition, request.UnavailableReason, request.PointSize, request.BesideReport,
+                            request.RowOffset, request.PrepareBeforeTables, measureAnchoredFootprint:=request.MeasureAnchoredFootprint)
+                    End If
                     If (request.Render Is Nothing AndAlso request.PrepareBeforeTables Is Nothing) OrElse Not String.IsNullOrEmpty(request.UnavailableReason) Then
                         Throw New ArgumentException(If(request.UnavailableReason, "A fitted chart payload is unavailable."))
                     End If
@@ -472,10 +480,14 @@ Friend NotInheritable Class WindowsCompetingRiskWorkflow
                     Else
                         Dim firstRow = If(request.RowOffset.HasValue, destination.Target.StartRow + request.RowOffset.Value, drawingRow)
                         Dim firstColumn = If(request.BesideReport AndAlso bounds IsNot Nothing, bounds.EndColumn + 2, destination.Target.StartColumn)
-                        Dim endRow = firstRow + request.Rows - 1
-                        Dim endColumn = firstColumn + request.Columns - 1
-                        If endRow > facts.MaxRows OrElse endColumn > facts.MaxColumns Then Throw New ArgumentException("Insufficient worksheet space.")
-                        area = New OutputRectangle(firstRow, firstColumn, endRow, endColumn)
+                        area = If(request.MeasureAnchoredFootprint,
+                            destination.ResolveAnchoredFootprint?.Invoke(firstRow, firstColumn, request.PointSize.Value), Nothing)
+                        If area Is Nothing Then
+                            Dim endRow = firstRow + request.Rows - 1
+                            Dim endColumn = firstColumn + request.Columns - 1
+                            If endRow > facts.MaxRows OrElse endColumn > facts.MaxColumns Then Throw New ArgumentException("Insufficient worksheet space.")
+                            area = New OutputRectangle(firstRow, firstColumn, endRow, endColumn)
+                        End If
                     End If
                     If request.PointSize.HasValue Then CheckDrawingSize(request, destination.MeasureChartArea?.Invoke(area))
                     If destination.SourceBounds.Any(Function(source) source.Intersects(area)) Then Throw New ArgumentException("The drawing area overlaps an input range.")
@@ -513,11 +525,16 @@ Friend NotInheritable Class WindowsCompetingRiskWorkflow
         Dim outputNotice As String = Nothing
         Dim extractPreview As String = Nothing
         If prefix.FirstOmittedTable IsNot Nothing Then
+            Dim firstOmission = prefix.FirstOmittedTable
+            If document.Artifacts.Any(Function(artifact) artifact.Id = "table-ancova-model") Then
+                Dim table = document.Artifacts.OfType(Of OutputTableArtifact)().FirstOrDefault(Function(item) item.Id = firstOmission)
+                If table IsNot Nothing Then firstOmission = table.Caption
+            End If
             extractPreview = $"Output will be truncated. The worksheet will receive {prefix.Retained} of {prefix.Requested} cells. " &
-                $"The first omission will be {prefix.FirstOmittedTable}, row {prefix.FirstOmittedRow}, column {prefix.FirstOmittedColumn}. " &
+                $"The first omission will be {firstOmission}, row {prefix.FirstOmittedRow}, column {prefix.FirstOmittedColumn}. " &
                 "Older results beyond the cutoff may remain."
             outputNotice = $"Output truncated. Wrote {prefix.Retained} of {prefix.Requested} cells at the configured limit of {outputCells.Value}. " &
-                $"{prefix.Requested - prefix.Retained} cells were omitted. The first omitted position is {prefix.FirstOmittedTable}, " &
+                $"{prefix.Requested - prefix.Retained} cells were omitted. The first omitted position is {firstOmission}, " &
                 $"row {prefix.FirstOmittedRow}, column {prefix.FirstOmittedColumn}. Previous output beyond the cutoff may remain. " &
                 "Increase Output in Options to write the full report."
         End If
@@ -686,12 +703,17 @@ Friend NotInheritable Class WindowsCompetingRiskWorkflow
         session.EnsureCurrent()
         Dim writer = session.AcquireWriter()
         Dim ready As New List(Of Tuple(Of NativeWorksheetDrawing, OutputRectangle))
+        Dim nextAnchor As Integer? = Nothing
         'Validate after the tables are formatted, before any owned shape can intersect another drawing's guard.
         For Each planned In plannedDrawings
             Try
                 session.EnsureCurrent()
                 Dim footprint = If(planned.Item1.FixedPosition.HasValue,
                     destination.ResolveWriterChartPosition.Invoke(writer, planned.Item1.FixedPosition.Value), planned.Item2)
+                If planned.Item1.MeasureAnchoredFootprint Then
+                    footprint = MeasureAnchoredDrawing(writer.ws, If(nextAnchor, footprint.StartRow),
+                        footprint.StartColumn, planned.Item1.PointSize.Value)
+                End If
                 If destination.SourceBounds.Any(Function(area) area.Intersects(footprint)) Then
                     Throw New ArgumentException("The drawing area overlaps an input range.")
                 End If
@@ -706,6 +728,7 @@ Friend NotInheritable Class WindowsCompetingRiskWorkflow
                     destination.InspectOwnedChartArea.Invoke(writer, footprint, owned)
                 End If
                 ready.Add(Tuple.Create(planned.Item1, footprint))
+                If planned.Item1.MeasureAnchoredFootprint Then nextAnchor = footprint.EndRow + 2
             Catch ex As Exception When TypeOf ex Is ArgumentException OrElse TypeOf ex Is InvalidOperationException
                 drawingFailed()
                 notices = JoinNotices(notices, planned.Item1.Name & " omitted. " & ex.Message.Replace("CIF chart", "chart"))
@@ -926,6 +949,7 @@ Friend NotInheritable Class WindowsCompetingRiskWorkflow
             .InspectWriterChartAreas = Sub(writer, areas) graphics.CumulativeIncidencePlotExcel.Inspect(writer.ws, areas),
             .InspectOwnedChartArea = Sub(writer, area, owned) graphics.CumulativeIncidencePlotExcel.Inspect(writer.ws, {area}, owned.NativeShape),
             .ResolveChartPosition = Function(points) DrawingRange(sheet, points),
+            .ResolveAnchoredFootprint = Function(row, col, size) MeasureAnchoredDrawing(sheet, row, col, size),
             .ResolveWriterChartPosition = Function(writer, points) DrawingRange(writer.ws, points),
             .MeasureChartArea = Function(bounds)
                                     If sheet Is Nothing Then Return Nothing
@@ -940,6 +964,22 @@ Friend NotInheritable Class WindowsCompetingRiskWorkflow
                                Return cell.AddComment(warning) IsNot Nothing
                            End Function
         }
+    End Function
+
+    Friend Shared Function MeasureAnchoredDrawing(sheet As InteropExcel.Worksheet, firstRow As Integer, firstColumn As Integer,
+                                                  size As System.Drawing.SizeF) As OutputRectangle
+        If sheet Is Nothing Then Return Nothing
+        If firstRow < 1 OrElse firstColumn < 1 OrElse firstRow > sheet.Rows.Count OrElse firstColumn > sheet.Columns.Count Then
+            Throw New ArgumentException("Insufficient worksheet space.")
+        End If
+        Dim anchor = DirectCast(sheet.Cells(firstRow, firstColumn), InteropExcel.Range)
+        Dim right = CDbl(anchor.Left) + size.Width
+        Dim bottom = CDbl(anchor.Top) + size.Height
+        Dim rows As Func(Of Integer, Double) = Function(i) CDbl(DirectCast(sheet.Cells(i, firstColumn), InteropExcel.Range).Top)
+        Dim columns As Func(Of Integer, Double) = Function(i) CDbl(DirectCast(sheet.Cells(firstRow, i), InteropExcel.Range).Left)
+        Dim lastRow = LocateDrawingCoordinate(rows, sheet.Rows.Count, BitConverter.Int64BitsToDouble(BitConverter.DoubleToInt64Bits(bottom) - 1))
+        Dim lastColumn = LocateDrawingCoordinate(columns, sheet.Columns.Count, BitConverter.Int64BitsToDouble(BitConverter.DoubleToInt64Bits(right) - 1))
+        Return New OutputRectangle(firstRow, firstColumn, lastRow, lastColumn)
     End Function
 
     Friend Shared Function DrawingRange(sheet As InteropExcel.Worksheet, points As System.Drawing.Rectangle) As OutputRectangle

@@ -279,6 +279,11 @@ Imports System.Globalization
             Dim categoricalLogit As CategoricalLogitResult = Nothing
             Dim survival As SurvivalAnalysisResult = Nothing
             If source.TypedDetail IsNot Nothing Then
+                Dim ancova As AncovaResult = Nothing
+                If source.TypedDetail.TryGet(ancova) Then
+                    If trailingArtifacts Is Nothing Then Return ancova.Output
+                    Return New OutputDocument(ancova.Output.Artifacts.Concat(trailingArtifacts))
+                End If
                 If includePreparedPlots Then
                     Dim pca As PcaAnalysisResult = Nothing
                     Dim factor As FactorAnalysisResult = Nothing

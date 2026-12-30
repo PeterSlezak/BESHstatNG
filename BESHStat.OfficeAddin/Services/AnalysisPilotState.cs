@@ -310,7 +310,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
                         : IsAgreementInput ? typeof(PreparedAgreementIcc) : IsBlockedInput ? typeof(BlockedSubjectPreparation)
                         : IsSurvivalInput ? typeof(PreparedSurvivalInput)
                         : IsHotelling || IsClustering ? typeof(SpreadsheetRangeSetData)
-                        : IsMultivariate ? typeof(SpreadsheetRangeData)
+                        : IsMultivariate || IsAncova ? typeof(SpreadsheetRangeData)
                         : IsCompetingRisk ? IsFineGray ? typeof(PreparedFineGrayInput) : typeof(PreparedCompetingRiskInput)
                         : IsCox ? typeof(PreparedCoxInput)
                         : IsMmrm ? typeof(PreparedMmrmInput)
@@ -338,8 +338,8 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             ? CategoryReference.Text.Length > 0 || ValueReference.Text.Length > 0 || InputReference.Text.Length > 0
             : InputReference.Text.Length > 0);
     public bool CanRun => !IsMultivariateInputReview && CanStartOperation && !RequiresInputConsent && Supported && HasInputDraft &&
-        (!(IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate) || !HasBlockingRunResult);
-    private bool HasBlockingRunResult => result is not null && (!IsDiscriminant || result.Faults.Count == 0);
+        (!(IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate || IsAncova) || !HasBlockingRunResult);
+    private bool HasBlockingRunResult => result is not null && (!(IsDiscriminant || IsAncova) || result.Faults.Count == 0);
     public bool CanRequestWrite => !IsMultivariateInputReview && CanStartOperation && Current && AgreementWriteBlockReason is null &&
         LmmComparison?.Eligible != false && document is not null && Tables.Count > 0 &&
         result?.Faults.Count == 0 && !AlreadyWroteDestination;
@@ -423,7 +423,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     public bool IsNegativeBinomial2 => draft is NegativeBinomial2OptionDraft;
     public bool IsZeroInflatedPoisson => draft is ZeroInflatedPoissonOptionDraft;
     public bool IsRegressionModel => draft is RegressionModelOptionDraft;
-    public bool UsesTypedInputPresentation => IsBlockedInput || IsCategoricalInput || IsAgreementInput || IsScalarInput || IsRankPair || IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate;
+    public bool UsesTypedInputPresentation => IsBlockedInput || IsCategoricalInput || IsAgreementInput || IsScalarInput || IsRankPair || IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate || IsAncova;
     private bool RequiresEmptyConfirmation => UsesTypedInputPresentation && !IsMultivariate;
     public RangeReferenceState FirstPairedReference => CategoryReference;
     public RangeReferenceState SecondPairedReference => ValueReference;
@@ -584,6 +584,8 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         foreach (var reference in References) reference.Stop();
         generation++; pending?.Cancel(); source = null; grouped = null; paired = null; blocked = null; categorical = null; agreement = null;
         ClearMultivariate();
+        AncovaReview = null;
+        ancovaConsentIsReview = false;
         scalarInput = null; scalarDocumentIdentity = null; ScalarIssues = []; regressionModel = null; geeSnapshot = null; geeRequest = null;
         worksheetWorkerRequest = null; predictionRequest = null;
         survival = null; survivalSources = null; coxOptions = null; coxPrediction = null; mmrmOptions = null; lmmOptions = null;
@@ -756,7 +758,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     public Task AcquireAsync() => Operation(async (token, version) => {
         await EnsureDiagnosticRunAsync();
         ShowPreview = validationRequested = true;
-        await AcquireWithinOperationAsync(token, version, allowSelection: true, reviewMultivariate: HasMultivariateInputReview);
+        await AcquireWithinOperationAsync(token, version, allowSelection: true, reviewMultivariate: HasMultivariateInputReview || IsAncova);
     });
     public Task ValidateAsync() => Operation(async (token, version) => {
         await EnsureDiagnosticRunAsync();
@@ -766,7 +768,8 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             await ValidateFactorOrDiscriminantAsync(retained, true, token, version);
             return;
         }
-        await AcquireWithinOperationAsync(token, version, allowSelection: HasMultivariateInputReview, reviewMultivariate: HasMultivariateInputReview);
+        await AcquireWithinOperationAsync(token, version, allowSelection: HasMultivariateInputReview || IsAncova,
+            reviewMultivariate: HasMultivariateInputReview || IsAncova);
     });
 
     private async Task AcquireWithinOperationAsync(CancellationToken token, long version, bool allowSelection = false, bool reviewMultivariate = false)
@@ -788,6 +791,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         lmmSummary = null; LmmComparison = null;
         Preview = null; skippedObservations = []; InputRole = null; InputNotices = []; InputTruncationNotice = null;
         pendingInputConsent = acceptedInputConsent = null;
+        AncovaReview = null;
         draft.CaptureInput(null);
         if (Picking || !Supported || !Enum.IsDefined(Orientation) || !Enum.IsDefined(Header)) { Code = "analysis.invalid-request"; return; }
         if (IsMultivariate)
@@ -927,6 +931,12 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             await ValidateRegressionCaptureAsync(modelDraft, physical[0], resolvedInputs[0]?.OriginalReference,
                 acquisitionPreferenceRevision, token, version, remainingInput: trainingPrefix is null ? null : WorksheetPolicy.Input.Remaining,
                 retainedTrainingFragments: retainedTrainingFragments);
+            return;
+        }
+        if (draft is AncovaOptionDraft ancova)
+        {
+            await CaptureAncovaAsync(ancova, physical[0], resolvedInputs[0], acquisitionPreferenceRevision,
+                token, version, reviewMultivariate);
             return;
         }
         if (draft is CompetingRiskOptionDraft competingRisk)
@@ -1917,7 +1927,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     }
 
     private SpreadsheetAnalysisInput? PreparedInput => IsScalarInput ? scalarInput : IsAgreementInput ? agreement : IsSurvivalInput ? survival
-        : IsMultivariate ? multivariateInput : IsCategoricalInput ? categorical : IsBlockedInput ? blocked : IsPairedInput ? paired : IsRegressionModel || IsCompetingRisk ? regressionModel : UsesLabelFrequencies ? source : grouped;
+        : IsMultivariate ? multivariateInput : IsCategoricalInput ? categorical : IsBlockedInput ? blocked : IsPairedInput ? paired : IsRegressionModel || IsCompetingRisk ? regressionModel : UsesLabelFrequencies || IsAncova ? source : grouped;
 
     private async Task<bool> CheckPreparedSourceAsync(CancellationToken token, long version)
     {
@@ -1939,7 +1949,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         reducedInputIsReview = false;
         if (!approve)
         {
-            if (reviewOnly || IsDiscriminant) Invalidate();
+            if (reviewOnly || IsDiscriminant || IsAncova) Invalidate();
             Code = "input.truncation-declined";
             Changed?.Invoke();
             return Task.CompletedTask;
@@ -1947,12 +1957,14 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (reviewOnly && cohort is SpreadsheetRangeData snapshot)
             return Operation((token, version) => ValidateFactorOrDiscriminantAsync(snapshot, true, token, version));
         acceptedInputConsent = cohort;
+        if (IsAncova && ancovaConsentIsReview && cohort is SpreadsheetRangeData ancovaSource)
+            return Operation((token, version) => ValidateAncovaAsync(ancovaSource, token, version));
         return RunAsync();
     }
 
     public Task RunAsync() => Operation(async (token, version) => {
         if (IsMultivariateInputReview) return;
-        if ((IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate) && HasBlockingRunResult && Current) return;
+        if ((IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate || IsAncova) && HasBlockingRunResult && Current) return;
         if (diagnosticRun is not null) await diagnosticRun.EndAsync();
         preferences = preferenceSession?.Effective ?? preferences;
         diagnosticRun = diagnosticEmitter is null ? null : await diagnosticEmitter.StartAsync(descriptor.Id, preferences.TraceEnabled);
@@ -1966,6 +1978,12 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             await AcquireWithinOperationAsync(token, version, allowSelection: CanUseSelectedRange);
         if (!Accept(version, token)) return;
         var preparedInput = PreparedInput;
+        if (IsAncova && Current && preparedInput is SpreadsheetRangeData ancovaSource &&
+            ReferenceEquals(acceptedInputConsent, ancovaSource) && Preview is null)
+        {
+            await ValidateAncovaAsync(ancovaSource, token, version);
+            if (!Accept(version, token)) return;
+        }
         if (IsDiscriminant && Current && preparedInput is SpreadsheetRangeData confirmed &&
             ReferenceEquals(acceptedInputConsent, confirmed) && Preview is null)
         {
@@ -1998,6 +2016,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             CoxOptionDraft => coxOptions!,
             MmrmOptionDraft => mmrmOptions!,
             LmmOptionDraft => lmmOptions!,
+            AncovaOptionDraft ancovaDraft => ancovaDraft.Capture(Header, AncovaReportCulture),
             _ => draft.SnapshotForInput(Orientation, Header)
         };
         if (options is RegressionSpreadsheetAnalysisOptions regressionOptions)
@@ -2028,7 +2047,13 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         OutputDocument? workerDocument = null;
         var offload = geeBackground?.UsesWorker == true && options is
             (NormalityAnalysisOptions { KolmogorovSmirnov: not null } or RepeatedMeasuresAnovaAnalysisOptions or FriedmanAnalysisOptions);
-        if (IsMultivariate)
+        if (options is AncovaOptions ancovaOptions)
+        {
+            workerDocument = await ExecuteAncovaAsync((SpreadsheetRangeData)preparedInput, ancovaOptions, false, token, version);
+            if (!Accept(version, token) || workerDocument is null) return;
+            computed = ResultFromWorker(workerDocument);
+        }
+        else if (IsMultivariate)
         {
             workerDocument = await RunMultivariateAsync(preparedInput, options, token, version);
             if (!Accept(version, token) || workerDocument is null) return;
@@ -2423,9 +2448,13 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
                 guards: selectedPlots.Select(plot => plot.Bounds), workbookIdentity: session,
                 worksheetIdentity: Destination == SpreadsheetOutputDestination.CurrentWorksheet ? targetId : null);
             if (prefix.FirstOmittedTable is { } omitted)
+            {
+                if (IsAncova)
+                    omitted = document.Artifacts.OfType<OutputTableArtifact>().FirstOrDefault(table => table.Id == omitted)?.Caption ?? omitted;
                 OutputTruncationNotice = strings?.Format("OutputTruncated", prefix.Retained, prefix.Requested,
                     prefix.Requested - prefix.Retained, omitted, prefix.FirstOmittedRow, prefix.FirstOmittedColumn)
                     ?? $"Output truncated. This extract contains {prefix.Retained} of {prefix.Requested} cells. First omitted in {omitted}, row {prefix.FirstOmittedRow}, column {prefix.FirstOmittedColumn}.";
+            }
             var disclosure = string.Join("\n", new[] { InputTruncationNotice, OutputTruncationNotice }
                 .Where(notice => !string.IsNullOrWhiteSpace(notice)));
             if ((portable || plots.Count > 0) && host is not IPilotPlotHost) { Code = "office.unsupported-api"; return; }
@@ -2543,7 +2572,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         var check = await host.CheckSourceAsync(sourceToken!, token);
         if (!Accept(version, token)) return;
         if (check?.Code != "workbook.ok") { Invalidate(); Code = "output.consent-stale"; return; }
-        if ((IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsDiscriminant) && approve == false)
+        if ((IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsDiscriminant || IsAncova) && approve == false)
         {
             await host.InvalidateOutputAsync();
             if (Accept(version, token)) { ClearOutput(); Code = "output.cancelled"; }

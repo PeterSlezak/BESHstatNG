@@ -18,9 +18,9 @@ function fake(handler = (url, options) => response(url, 200, options.method === 
     return { fetchPage, calls };
 }
 
-test('81 generated routes are immutable and never include resolver/navigation input', () => {
+test('82 generated routes are immutable and never include resolver/navigation input', () => {
     const {GaussianIdentityGLM, NegativeBinomial2GLM, BinomialGLM, GammaGLM, ...nativeRoutes} = routes;
-    assert.equal(Object.keys(nativeRoutes).length, 81);
+    assert.equal(Object.keys(nativeRoutes).length, 82);
     assert.equal(GaussianIdentityGLM, 'methods/gaussian-identity-glm-office/');
     assert.equal(NegativeBinomial2GLM, 'methods/negative-binomial-2-office/');
     assert.equal(BinomialGLM, 'methods/binomial-glm-office/');

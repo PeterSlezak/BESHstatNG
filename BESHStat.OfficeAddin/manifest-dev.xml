@@ -59,6 +59,21 @@
                     <SourceLocation resid="Taskpane.Url" />
                   </Action>
                 </Control>
+                <Control xsi:type="Button" id="Besh.btm3_6Ancova">
+                  <Label resid="Ancova.Label" />
+                  <Supertip>
+                    <Title resid="Ancova.Label" />
+                    <Description resid="Ancova.Tip" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Ancova.16" />
+                    <bt:Image size="32" resid="Ancova.32" />
+                    <bt:Image size="80" resid="Ancova.80" />
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction">
+                    <FunctionName>BeshAncova</FunctionName>
+                  </Action>
+                </Control>
                 <Control xsi:type="Button" id="Besh.btn00_1About">
                   <Label resid="About.Label" />
                   <Supertip>
@@ -134,6 +149,9 @@
         <bt:Image id="Analyse.16" DefaultValue="https://localhost:7141/icons/analyse-16.png" />
         <bt:Image id="Analyse.32" DefaultValue="https://localhost:7141/icons/analyse-32.png" />
         <bt:Image id="Analyse.80" DefaultValue="https://localhost:7141/icons/analyse-80.png" />
+        <bt:Image id="Ancova.16" DefaultValue="https://localhost:7141/icons/analyse-16.png" />
+        <bt:Image id="Ancova.32" DefaultValue="https://localhost:7141/icons/analyse-32.png" />
+        <bt:Image id="Ancova.80" DefaultValue="https://localhost:7141/icons/analyse-80.png" />
         <bt:Image id="About.16" DefaultValue="https://localhost:7141/icons/about-16.png" />
         <bt:Image id="About.32" DefaultValue="https://localhost:7141/icons/about-32.png" />
         <bt:Image id="About.80" DefaultValue="https://localhost:7141/icons/about-80.png" />
@@ -157,6 +175,9 @@
         <bt:String id="Analyse.Label" DefaultValue="Analyse">
           <bt:Override Locale="sk-SK" Value="Analyzovať" />
         </bt:String>
+        <bt:String id="Ancova.Label" DefaultValue="Analysis of Covariance (ANCOVA)">
+          <bt:Override Locale="sk-SK" Value="Analýza kovariancie (ANCOVA)" />
+        </bt:String>
         <bt:String id="About.Label" DefaultValue="About">
           <bt:Override Locale="sk-SK" Value="O doplnku" />
         </bt:String>
@@ -176,6 +197,9 @@
       <bt:LongStrings>
         <bt:String id="Analyse.Tip" DefaultValue="Choose an analysis in the task pane.">
           <bt:Override Locale="sk-SK" Value="Vyberte analýzu na pracovnej table." />
+        </bt:String>
+        <bt:String id="Ancova.Tip" DefaultValue="Fit a one-way or two-way analysis of covariance.">
+          <bt:Override Locale="sk-SK" Value="Vypočítajte jednofaktorovú alebo dvojfaktorovú analýzu kovariancie." />
         </bt:String>
         <bt:String id="About.Tip" DefaultValue="Show version, license, and platform.">
           <bt:Override Locale="sk-SK" Value="Zobrazí verziu, licenciu a platformu." />
