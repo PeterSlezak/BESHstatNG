@@ -44,7 +44,7 @@ Public Class UiAncova
         OptionChanged(Me, Global.System.EventArgs.Empty)
     End Sub
 
-    Private Sub InputChanged(sender As Object, e As Global.System.EventArgs) Handles inputRange.Changed, chkHeadings.CheckedChanged
+    Private Sub InputChanged(sender As Object, e As Global.System.EventArgs) Handles chkHeadings.CheckedChanged
         If loading Then Return
         columnsFor = Nothing
         cboY.Items.Clear()

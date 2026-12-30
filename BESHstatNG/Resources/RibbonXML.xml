@@ -35,7 +35,7 @@
 							<button id="btm3_1PairedT" label="Paired T tests" onAction='OnbtmPairedTPressed' imageMso="PrintColumns" />
 							<button id="btm3_2UnpairedT" label="Unpaired (two sample) T tests" onAction='OnbtmUnpairedTPressed' imageMso="JustifyMediumVertical" />
 							<button id="btm3_3OneWayANOVA" label="One-Way ANOVA" onAction='Onbtm1WayANOVAPressed' imageMso="Chart3DColumnChart" />
-							<button id="btm3_6Ancova" label="Analysis of Covariance (ANCOVA)" onAction='OnbtmAncovaPressed' imageMso="ChartXYScatter" />
+							<button id="btm3_6Ancova" label="Analysis of Covariance (ANCOVA)" onAction='OnbtmAncovaPressed' imageMso="ChartTypeLineInsertGallery" />
 							<button id="btm3_4OneWayRMANOVA" label="One-Way Repeated-Measures ANOVA" onAction='Onbtm1RMANOVAPressed' imageMso="AlignJustify" />
 							<button id="btm3_5TwoWayNested" label="Two-Way Nested ANOVA" onAction='Onbtm2WayNestedPressed' imageMso="DatabaseRelationships" />
 						</menu>	

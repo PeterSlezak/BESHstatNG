@@ -518,6 +518,9 @@
     <EmbeddedResource Include="src\UI\Ui9ANOVA2nested.resx">
       <DependentUpon>Ui9ANOVA2nested.vb</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="src\UI\UiAncova.resx">
+      <DependentUpon>UiAncova.vb</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="src\UI\UibyID.resx">
       <DependentUpon>UibyID.vb</DependentUpon>
       <SubType>Designer</SubType>
