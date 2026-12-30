@@ -434,6 +434,8 @@ internal static class PortableWorksheetCharts
                     : "PortableCurveScientificUnavailable");
                 return Omit(key, "chart.scientific-unavailable");
             }
+            if (correspondence && prefix.IsCorrespondenceWindow && chart.Kind == ChartKind.Categorical && probe is { Columns: false })
+                return Omit("PortableChartUnavailable", "chart.native-columns-unavailable");
             if (IsSelfContainedCurve(artifact) && chart.Availability == ChartAvailability.Available &&
                 (chart.Series.Count > PortableChartSvg.MaximumSeries(chart) ||
                  chart.Series.Sum(series => series.Points.Count) > PortableChartSvg.PointLimit(chart)))
@@ -686,8 +688,11 @@ internal static class PortableWorksheetCharts
                 !legendEntries && list.Any(series => series.Legend != true))) return null;
         var (xmin, xmax) = Bounds(chart.XAxis, list.SelectMany(s => s.X));
         var (ymin, ymax) = Bounds(chart.YAxis, list.SelectMany(s => s.Y));
-        var positions = (2 + list.Max(s => s.X.Length)) *
-            list.Sum(series => 2 + (series.Provenance is null ? 0 : 1) + (series.PointKeys is null ? 0 : 1));
+        static int HelperColumns(NativeWorksheetSeries series) =>
+            2 + (series.Provenance is null ? 0 : 1) + (series.PointKeys is null ? 0 : 1);
+        var positions = (2 + list.Max(series => series.X.Length)) * list.Sum(HelperColumns);
+        if (positions > 10000 && IsCorrespondenceMap(chart.ReferenceKey))
+            positions = (1 + list.Sum(series => 1 + series.X.Length)) * list.Max(HelperColumns);
         if (positions > 10000 || !ExcelNumber(xmin) || !ExcelNumber(xmax) || !ExcelNumber(ymin) || !ExcelNumber(ymax) ||
             !double.IsFinite(xmax - xmin) || !double.IsFinite(ymax - ymin)) return null;
         var scorePlot = chart.ReferenceKey == PcaReport.ScorePlotId;

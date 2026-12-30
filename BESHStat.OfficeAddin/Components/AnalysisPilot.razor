@@ -68,9 +68,11 @@
         <details>
             <summary>@Text["Technical"]</summary>
             <p id="pilot-status"><code>@s.Code</code></p>
+            @if (s.Code == "correspondence.chart-unavailable" && s.ChartDiagnostic is { } chartReason)
+            { <p id="chart-output-diagnostic"><code>@chartReason</code></p> }
             @if (s.RequiresRecovery || s.Code is "office.unsupported-api" or "input.long-shape" or "input.long-header-alignment" or
                 "input.invalid-reference" or "input.invalid-selection" or "input.long-alignment" or "input.empty-columns" or "input.range-count" or
-                "input.total-cells" or "input.estimated-bytes" or "input.range-cells" or "output.target-unwritable" or "output.target-merged" or
+                "input.total-cells" or "input.estimated-bytes" or "input.range-cells" or "correspondence.report-capacity" or "output.target-unwritable" or "output.target-merged" or
                 "output.sheet-name-collision" or "output.sheet-name-unavailable" or "output.target-invalid" or "output.rejected")
             { <p>@s.Guidance</p> }
             @foreach (var notice in s.InputNotices) { <p><code>@notice.Code</code></p> }
@@ -449,8 +451,28 @@
                 <ul>@foreach (var t in s.Tables.Take(64)) { <li>@t.Id: @t.Rows rows × @t.Columns columns</li> }</ul>
                 <dl>@foreach (var metric in s.Metrics.Take(12)) { <dt>@metric.Name</dt><dd>@metric.Value.ToString("G10", System.Globalization.CultureInfo.InvariantCulture)</dd> }</dl>
             }
-            @foreach (var table in s.ValueTables.Where(table => table.Id != s.SelectedFittedTable?.Id &&
-                table.Id != s.LmmComparison?.Table?.Id))
+            @if (s.HasBoundedCorrespondenceReport)
+            {
+                <section id="correspondence-retained-report" data-fit-identity="@s.CorrespondenceFitIdentity"
+                         data-fit-invocations="@s.CorrespondenceFitInvocations">
+                    <p role="status">@Text["CorrespondenceRetainedFit"]</p>
+                    <label for="correspondence-section">@Text["CorrespondenceSection"]</label>
+                    <select id="correspondence-section" value="@s.CorrespondenceTable?.Id"
+                            @onchange="e => s.SelectCorrespondenceTable(e.Value as string)">
+                        @foreach (var section in s.CorrespondenceTables)
+                        {
+                            <option value="@section.Id" data-rows="@section.RowCount" data-columns="@section.ColumnCount">@Text.MultivariateTableCaption(section)</option>
+                        }
+                    </select>
+                    @if (s.CorrespondenceTable is { } sectionTable)
+                    {
+                        <PreparedTablePreview @key="sectionTable.Id" Table="sectionTable" ColumnLimit="12"
+                            Caption="@Text.MultivariateTableCaption(sectionTable)" />
+                    }
+                </section>
+            }
+            @foreach (var table in (s.HasBoundedCorrespondenceReport ? Array.Empty<BESHStatNG.Excel.Common.OutputTableArtifact>() : s.ValueTables)
+                .Where(table => table.Id != s.SelectedFittedTable?.Id && table.Id != s.LmmComparison?.Table?.Id))
             {
                 <PreparedTablePreview Table="table" ColumnLimit="@(FittedModelReceipt.IsMmrmFamily(table.Id) ? 32 : s.IsLmm || s.IsCox ? 16 : 9)"
                     Caption="@(s.IsScalarInput ? Text["SizingResultTable"] :
@@ -552,6 +574,24 @@
             @if (s.Tables.Count > 0)
             {
             <OutputPicker State="s" HostAvailable="HostAvailable" />
+            @if (s.HasBoundedCorrespondenceReport && s.Destination == BESHStatNG.Excel.Common.SpreadsheetOutputDestination.NewWorksheet &&
+                s.Plots.Any(PortableWorksheetCharts.Supports))
+            {
+                <label for="correspondence-output-chart">@Text["CorrespondenceOutputChart"]</label>
+                <select id="correspondence-output-chart" value="@(s.CorrespondenceOutputPlot ?? "")" disabled="@s.Busy"
+                        @onchange="e => s.SelectCorrespondenceOutputPlot(e.Value is string { Length: > 0 } id ? id : null)">
+                    <option value="">@Text["CorrespondenceOutputTables"]</option>
+                    @foreach (var eligiblePlot in s.Plots.Where(PortableWorksheetCharts.Supports))
+                    {
+                        <option value="@eligiblePlot.Id">@PortableWorksheetCharts.PreviewCaption(eligiblePlot, s.PreviewPlot(eligiblePlot), Text)</option>
+                    }
+                </select>
+            }
+            @if (s.CanAdvanceCorrespondenceOutput)
+            {
+                <button id="correspondence-next-output" type="button" disabled="@(!HostAvailable || s.Busy)"
+                        @onclick="s.AdvanceCorrespondenceOutput">@Text["CorrespondenceNextOutput"]</button>
+            }
             @if (!s.ShowsEmptyConfirmation && s.Inspection?.ConfirmationRequired != true)
             {
                 <button type="button" disabled="@(!HostAvailable || !s.CanRequestWrite)" @onclick="s.WriteResultsAsync"
@@ -617,6 +657,7 @@
     private string OperationMessage(AnalysisPilotState state)
     {
         if (state.RequiresRecovery) return Text.ActionMessage("output.mutation-uncertain");
+        if (state.CorrespondenceOperationNotice(Text) is { } correspondenceNotice) return correspondenceNotice;
         if (state.Code is "input.preview-stale" or "user.document-changed")
         {
             if (state.IsMultivariateInputReview) return Text["MultivariateReviewStale"];

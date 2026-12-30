@@ -119,6 +119,40 @@ function regressionReferences(plan, plot, series) {
     return linked.every(Boolean) ? { x: linked[0], y: linked[1] } : null;
 }
 
+function compactCorrespondenceBacking(plot, row, column) {
+    const { scatter } = plot;
+    const width = Math.max(...scatter.series.map(helperWidth));
+    const rows = 1 + scatter.series.reduce((count, series) => count + 1 + series.x.length, 0);
+    const bounds = { startRow: row, endRow: row + rows - 1, startColumn: column, endColumn: column + width - 1 };
+    if (bounds.endRow > 1048576 || bounds.endColumn > 16384 || rows * width > 10000 || rows * width !== scatter.helperPositions)
+        return null;
+
+    const values = [], sources = [];
+    for (const series of scatter.series) {
+        const headers = [`${series.name} — ${scatter.xTitle}`, `${series.name} — ${scatter.yTitle}`];
+        if (series.provenance) headers.push(plot.provenanceTitle);
+        if (series.pointKeys) headers.push("Point key");
+        while (headers.length < width) headers.push("");
+        values.push(headers);
+        const first = row + values.length;
+        const x = { startRow: first, endRow: first + series.x.length - 1, startColumn: column, endColumn: column };
+        const y = { ...x, startColumn: column + 1, endColumn: column + 1 };
+        const label = series.pointKeys ? { ...x, startColumn: column + 2, endColumn: column + 2 } : null;
+        sources.push(label ? { x, y, label } : { x, y });
+        for (let point = 0; point < series.x.length; point++) {
+            const valuesAtPoint = [series.x[point], series.y[point]];
+            if (series.provenance) valuesAtPoint.push(series.provenance[point]);
+            if (series.pointKeys) valuesAtPoint.push(series.pointKeys[point]);
+            while (valuesAtPoint.length < width) valuesAtPoint.push("");
+            values.push(valuesAtPoint);
+        }
+    }
+    values.push([plot.description, ...Array(width - 1).fill("")]);
+    if (values.reduce((sum, line) => sum + line.reduce((n, value) =>
+        n + (typeof value === "string" ? value.length : 0), 0), 0) > 60000) return null;
+    return { bounds, values, sources };
+}
+
 // Each series has two explicit source ranges. A regression series links to the
 // corresponding statistical table only when every plotted pair matches its row in that table.
 // The inspected backing block contains the remaining series and their ragged blanks.
@@ -151,6 +185,8 @@ export function nativeBacking(plot, row, column, plan) {
     const portable = plot.renderer === "office.xy";
     const rows = (portable ? 2 : 1) + Math.max(...unlinked.map(series => series.x.length));
     const cols = unlinked.reduce((count, series) => count + helperWidth(series), 0);
+    if (isCorrespondenceMap(plot) && rows * cols > 10000)
+        return compactCorrespondenceBacking(plot, row, column);
     const bounds = { startRow: row, endRow: row + rows - 1, startColumn: column, endColumn: column + cols - 1 };
     if (bounds.endRow > 1048576 || bounds.endColumn > 16384 || rows * cols > 10000) return null;
     const values = Array.from({ length: rows }, (_, r) => unlinked.flatMap(series => {

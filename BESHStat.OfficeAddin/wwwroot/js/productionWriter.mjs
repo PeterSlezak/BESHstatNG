@@ -4,6 +4,7 @@ import { allocateWorksheetName, validWorksheetName, worksheetNameKey } from "./w
 import { isPngImage, isWorksheetPlot, renderWorksheetPlot } from "./worksheetPlotImages.mjs";
 import { worksheetArea, plotGeometryProperties as plotProperties, measurePlotLane,
     newWorksheetPlotBoxes, fitNewWorksheetPlot } from "./worksheetPlotLayout.mjs";
+import { correspondenceTileWitness } from "./correspondenceSourceWitness.mjs";
 import { canWriteNativeChart, nativeBacking, createWorksheetNativeChart, configureWorksheetNativeChart,
     loadWorksheetNativeChart, verifyWorksheetNativeChart, configureWorksheetChartLegend, configureWorksheetNativePointLabels,
     writeWorksheetChartBacking, validNativeScatter, worksheetChartProbe, ownsWorksheetNativeState, isPortableNative,
@@ -16,6 +17,7 @@ import { canWriteNativeChart, nativeBacking, createWorksheetNativeChart, configu
 const MAX = 10000, CHUNK = 2000;
 const SNAPSHOT_BYTES = 64 * 1024 * 1024, SNAPSHOT_CELL_BYTES = 128;
 const MAX_SNAPSHOT_CELLS = SNAPSHOT_BYTES / SNAPSHOT_CELL_BYTES;
+const MAX_CORRESPONDENCE_POSITIONS = 500000, MAX_CORRESPONDENCE_COLUMNS = 257, MAX_CORRESPONDENCE_TILES = 512;
 const MAX_OUTPUT_GRAPH_BYTES = 192 * 1024 * 1024, OUTPUT_CELL_ESTIMATE = 384;
 const OUTPUT_TILE_CELLS = 500;
 const ordinalPlotIds = ["plot-ordinal.tau-b", "plot-ordinal.tau-c", "plot-ordinal.gamma", "plot-ordinal.somers"];
@@ -230,7 +232,7 @@ export function createProductionWriter(scope = globalThis, {
                 : op.invalidated && ["user.document-changed", "user.cancelled"].includes(e.safeCode) ? "lifecycle-invalidation" : "safety-check");
             if (writing && op.completed) { traceResult(op, op.completed); return op.completed; }
             if (writing) { uncertain ||= op.mutation; const why = code(e); const result = outcome(op.mutation ? 4 : 2, op.mutation ? "output.mutation-uncertain" :
-                why.startsWith("output.") ? why : why === "user.document-changed" ? "output.consent-stale" : "output.rejected", op.mutation, op.confirmed ?? [], op.required, op.approved);
+                why.startsWith("output.") ? why : ["user.document-changed", "input.preview-stale"].includes(why) ? "output.consent-stale" : "output.rejected", op.mutation, op.confirmed ?? [], op.required, op.approved);
                 if (op.mutation) { source = null; clearOutput(); epoch++; ranges.retire(); }
                 traceResult(op, result); return result; }
             return { code: code(e), ...(e?.chartArtifactId && { chartArtifactId: e.chartArtifactId }) };
@@ -354,6 +356,7 @@ export function createProductionWriter(scope = globalThis, {
             return;
         }
         if (pinned.paired) return observePaired(op, pinned);
+        if (pinned.correspondenceTiles) return observeCorrespondence(op, pinned);
         const parts = pinned.parts || [pinned];
         let bytes = 0;
         for (let i = 0; i < parts.length; i++) {
@@ -364,6 +367,108 @@ export function createProductionWriter(scope = globalThis, {
             part.fingerprint = fingerprint;
         }
         return pinned.fingerprint;
+    }
+    function correspondenceMeta(snapshot) {
+        if (!snapshot || !boundedText(snapshot.worksheetId, 1024) || !boundedText(snapshot.worksheetName, 256) ||
+            !integer(snapshot.rowCount, 1048576) || !integer(snapshot.columnCount, MAX_CORRESPONDENCE_COLUMNS) ||
+            !integer(snapshot.startRow, 1048576) || !integer(snapshot.startColumn, 16384) ||
+            snapshot.startRow + snapshot.rowCount - 1 > 1048576 ||
+            snapshot.startColumn + snapshot.columnCount - 1 > 16384 ||
+            snapshot.rowCount * snapshot.columnCount > MAX_CORRESPONDENCE_POSITIONS) fail("input.invalid-reference");
+        return { worksheetId: snapshot.worksheetId, worksheetName: snapshot.worksheetName, startRow: snapshot.startRow,
+            startColumn: snapshot.startColumn, rowCount: snapshot.rowCount, columnCount: snapshot.columnCount };
+    }
+    function checkCorrespondenceCapture(metadata) {
+        const pinned = source, old = pinned?.meta;
+        if (!pinned?.correspondenceCapture || !old || document() !== pinned.document) return "user.document-changed";
+        if (pinned.epoch !== epoch) return "input.preview-stale";
+        if (!metadata || metadata.worksheetId !== old.worksheetId || metadata.worksheetName !== old.worksheetName ||
+            metadata.startRow < old.startRow || metadata.startRow + metadata.rowCount > old.startRow + old.rowCount ||
+            metadata.startColumn !== old.startColumn || metadata.columnCount !== old.columnCount) return "input.invalid-reference";
+        return "workbook.ok";
+    }
+    async function beginCorrespondenceCapture(snapshot, handle) {
+        return guarded(async op => {
+            await ranges.stop(); invalidate(); op.cancelled = false; op.invalidated = false;
+            ranges.retire();
+            if (scope.Office?.context?.requirements?.isSetSupported("ExcelApi", "1.17") !== true || !scope.crypto?.randomUUID)
+                fail("office.unsupported-api");
+            const m = correspondenceMeta(snapshot);
+            const reference = ranges.verify(handle, m, true);
+            const pinned = { epoch, document: document(), token: token(), reference, meta: m, correspondenceCapture: true };
+            if (!pinned.document) fail("user.document-changed");
+            source = pinned;
+            try {
+                await watch(op, pinned);
+                return { code: "workbook.ok" };
+            } catch (error) {
+                invalidate();
+                await detach();
+                throw error;
+            }
+        });
+    }
+    function correspondenceCover(m, tiles) {
+        if (!Array.isArray(tiles) || !integer(tiles.length, MAX_CORRESPONDENCE_TILES)) fail("input.invalid-reference");
+        let nextRow = m.startRow;
+        const lastRow = nextRow + m.rowCount;
+        const cover = tiles.map(tile => {
+            if (!tile || tile.startRow !== nextRow || tile.startColumn !== m.startColumn || tile.columnCount !== m.columnCount ||
+                !integer(tile.rowCount, Math.floor(CHUNK / m.columnCount)) || nextRow + tile.rowCount > lastRow ||
+                typeof tile.digest !== "string" || !/^[0-9a-f]{64}$/.test(tile.digest)) fail("input.invalid-reference");
+            const result = { startRow: nextRow, endRow: nextRow + tile.rowCount - 1, startColumn: m.startColumn,
+                endColumn: m.startColumn + m.columnCount - 1, rowCount: tile.rowCount, digest: tile.digest };
+            nextRow += tile.rowCount;
+            return result;
+        });
+        if (nextRow !== lastRow) fail("input.invalid-reference");
+        return cover;
+    }
+    async function observeCorrespondence(op, pinned) {
+        checkpoint(op, pinned);
+        await ranges.checkNormalization(pinned.reference);
+        const m = pinned.meta;
+        for (const bounds of pinned.correspondenceTiles) {
+            const digest = await scope.Excel.run(async context => {
+                checkpoint(op, pinned);
+                const selection = loadSelection(context);
+                const tile = context.workbook.worksheets.getItem(m.worksheetId).getRange(area(bounds));
+                tile.load("rowIndex,columnIndex,rowCount,columnCount,values,valueTypes,numberFormat,formulas");
+                tile.worksheet.load("id,name");
+                await context.sync(); checkpoint(op, pinned);
+                pinned.selection ??= meta(selection);
+                const actual = meta(tile);
+                if (!equal(meta(selection), pinned.selection) || actual.worksheetId !== m.worksheetId || actual.worksheetName !== m.worksheetName ||
+                    actual.startRow !== bounds.startRow || actual.startColumn !== bounds.startColumn ||
+                    actual.rowCount !== bounds.rowCount || actual.columnCount !== m.columnCount) fail("input.preview-stale");
+                return correspondenceTileWitness(scope, tile, bounds.rowCount, m.columnCount);
+            });
+            checkpoint(op, pinned);
+            if (digest !== bounds.digest) fail("input.preview-stale");
+        }
+    }
+    async function pinCorrespondenceSource(snapshot, handle, tiles, callback) {
+        return guarded(async op => {
+            const m = correspondenceMeta(snapshot);
+            const pinned = source;
+            const code = checkCorrespondenceCapture(m);
+            if (code !== "workbook.ok") fail(code);
+            if (!equal(m, pinned.meta) || ranges.verify(handle, m, true) !== pinned.reference) fail("input.preview-stale");
+            try {
+                pinned.correspondenceTiles = correspondenceCover(m, tiles);
+                await observeCorrespondence(op, pinned);
+                pinned.workbookDisplayName = await sourceWorkbookDisplayName(op, pinned);
+                checkpoint(op, pinned);
+                pinned.correspondenceCapture = false;
+                pinned.callback = callback;
+                return { code: "workbook.ok", sourceToken: pinned.token, sessionIdentity: pinned.token,
+                    workbookIdentity: workbookIdentity(pinned.document), workbookDisplayName: pinned.workbookDisplayName };
+            } catch (error) {
+                invalidate();
+                await detach();
+                throw error;
+            }
+        });
     }
     // Load each selected measurement of a common physical row in the same sync.
     // The source watch guards one epoch across the bounded batches.
@@ -1593,6 +1698,7 @@ export function createProductionWriter(scope = globalThis, {
         pinScalarPlacement: (expectedDocument, callback) => pinEnteredPlacement(callback, expectedDocument),
         pinSources, pinIndependentSources: (sources, callback) => pinSources(sources, callback, true),
         pinWorksheetPrefixes: (sources, callback) => pinSources(sources, callback, true, false, true),
+        beginCorrespondenceCapture, checkCorrespondenceCapture, pinCorrespondenceSource,
         pinRegressionSources: (sources, callback) => pinSources(sources, callback, true, true),
         readPairedSources: (sources, callback = null) => readPhysicalSources(sources, callback, "pair"),
         readAgreementSources: (sources, paired, callback = null) => readPhysicalSources(sources, callback, paired === true ? "agreement-pairs" : "icc"),

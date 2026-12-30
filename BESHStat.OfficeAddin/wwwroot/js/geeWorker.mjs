@@ -1,3 +1,5 @@
+import { sealCorrespondencePage } from './correspondencePageIntegrity.mjs';
+
 const schema = 1;
 const workflows = new Set(['gee', 'categorical-logit', 'basic-regression', 'normality', 'distribution', 'distribution-curve', 'blocked', 'survival', 'cox', 'mmrm', 'lmm', 'multivariate', 'ancova']);
 const pagedOnly = new Set(['distribution', 'distribution-curve', 'multivariate', 'ancova']);
@@ -7,19 +9,34 @@ let input;
 globalThis.addEventListener('message', async ({ data }) => {
     if (used) {
         if (!input) return;
+        const request = input;
         const { send, id, build, api, next, workflow } = input;
         const current = data?.version === schema && data.id === id && data.build === build;
         if (!current) { input = undefined; send('error', { code: 'gee.worker.protocol' }); return; }
         try {
             if (input.result) {
-                const { sequence, total } = input.result;
-                if (data.kind === 'worksheet-result-next' && data.sequence === sequence) {
-                    const document = api.TakeWorksheetResultPage(sequence);
+                const { sequence, total, browserDigest, sealing } = input.result;
+                if (data.kind === 'worksheet-result-next' && data.sequence === sequence && !sealing) {
+                    const timing = input.correspondenceTiming;
+                    const start = timing && performance.now();
+                    let document = api.TakeWorksheetResultPage(sequence);
+                    if (timing) timing.managedPageCallMs += performance.now() - start;
                     if (document.length) {
+                        if (browserDigest) {
+                            input.result.sealing = true;
+                            const digestStart = timing && performance.now();
+                            document = await sealCorrespondencePage(document);
+                            if (input !== request) return;
+                            input.result.sealing = false;
+                            if (timing) timing.browserDigestMs += performance.now() - digestStart;
+                        }
                         const final = sequence === total - 1;
                         if (final) {
                             input = undefined;
-                            send('phase', { phase: 'encode-end' });
+                            const summary = timing && api.CollectCorrespondenceTransferTiming();
+                            send('phase', { phase: 'encode-end', ...(summary && {
+                                correspondenceTiming: { ...timing, worker: JSON.parse(summary) }
+                            }) });
                         } else input.result.sequence++;
                         send('result-page', { sequence, total, document, final });
                         return;
@@ -40,9 +57,12 @@ globalThis.addEventListener('message', async ({ data }) => {
                     input = undefined;
                     if (api.FinishGeeInput(next, id)) return;
                 } else {
+                    const timing = input.correspondenceTiming;
+                    const start = timing && performance.now();
                     const total = api.FinishWorksheetInput(next, id, workflow);
+                    if (timing) timing.finishInputCallMs = performance.now() - start;
                     if (total > 0) {
-                        input.result = { sequence: 0, total };
+                        input.result = { sequence: 0, total, browserDigest: api.WorksheetUsesBrowserDigests() };
                         send('worksheet-result-ready', { total });
                         return;
                     }
@@ -70,13 +90,20 @@ globalThis.addEventListener('message', async ({ data }) => {
         const { dotnet } = await import('../_framework/dotnet.js');
         const runtime = await dotnet.withApplicationEnvironment('Production').create();
         runtime.setModuleImports('beshstat.gee.worker', { fitEntered: () => send('fit'), fitFinished: () => send('fit-finished'),
+            fitProgress: completed => send('fit-progress', { completed }),
             phase: phase => send('phase', { phase }),
             resultPage: (sequence, total, document) => send('result-page', { sequence, total, document, final: sequence === total - 1 }) });
         const exports = await runtime.getAssemblyExports('BESHStat.OfficeAddin');
         api = exports.BESHStat.OfficeAddin.Services.GeeWorkerEntry;
         const identity = api.BuildIdentity();
         if (identity !== build) { send('error', { code: 'gee.worker.version' }); return; }
-        if (paged) input = { id, build, send, api, next: 0, workflow };
+        if (paged) {
+            input = { id, build, send, api, next: 0, workflow };
+            if (data.correspondenceTiming === true && workflow === 'multivariate') {
+                api.EnableCorrespondenceTransferTiming();
+                input.correspondenceTiming = { managedPageCallMs: 0, browserDigestMs: 0 };
+            }
+        }
         send('ready', { build: identity });
     } catch {
         send('error', { code: 'gee.worker.startup' });

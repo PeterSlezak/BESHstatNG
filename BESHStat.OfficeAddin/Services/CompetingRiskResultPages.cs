@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Security.Cryptography;
@@ -32,10 +33,16 @@ internal static class CompetingRiskResultPages
         foreach (var (sequence, total, page) in Encode(output, receiptId)) publish(sequence, total, page);
     }
 
-    internal static IEnumerable<(int Sequence, int Total, string Document)> Encode(OutputDocument output, string receiptId)
+    internal static IEnumerable<(int Sequence, int Total, string Document)> Encode(OutputDocument output, string receiptId,
+        CorrespondenceTransferTiming? timing = null, bool browserDigest = false)
     {
         if (output.Artifacts.LastOrDefault() is not OutputDiagnosticArtifact receipt || receipt.Id != receiptId || !ValidReceipt(receipt))
             throw new ArgumentException("Missing final competing-risk receipt.");
+        if (receiptId == WorksheetReceiptId && output.Artifacts.OfType<OutputTableArtifact>().Any(table => table.IsCompact))
+        {
+            foreach (var page in CorrespondenceResultPages.Encode(output, receipt, timing, browserDigest)) yield return page;
+            yield break;
+        }
         var sources = output.Artifacts.Select(artifact =>
         {
             if (artifact is not OutputTableArtifact table) return new Source(artifact, null, null);
@@ -137,10 +144,26 @@ internal static class CompetingRiskResultPages
     }
 
     internal static async Task<OutputDocument> ReadAsync(int count, Func<int, ValueTask<string>> take, string receiptId,
-        string? operation = null, Action? verifiedProgress = null, string? workflow = null)
+        string? operation = null, Action? verifiedProgress = null, string? workflow = null, string? reportProfile = null,
+        Action<int>? correspondenceTransferStarted = null, CorrespondenceTransferTiming? timing = null, bool browserVerifiedDigest = false)
     {
         if (count is < 1 or > MaximumPages) throw Invalid();
-        try { return await JoinAsync(count, take, receiptId, operation, verifiedProgress, workflow); }
+        try
+        {
+            var first = await take(0);
+            var header = ReadPageHeader(first, out _);
+            ValueTask<string> Read(int index) => index == 0 ? ValueTask.FromResult(first) : take(index);
+            if (header.Profile is not null)
+            {
+                if (receiptId != WorksheetReceiptId || workflow != MultivariateWorkerContract.Workflow ||
+                    !Guid.TryParseExact(operation, "N", out _) || header.Profile != reportProfile ||
+                    reportProfile is not (CorrespondenceResultPages.Simple or CorrespondenceResultPages.Indicator))
+                    throw Invalid();
+                return await CorrespondenceResultPages.ReadAsync(count, Read, operation, reportProfile, verifiedProgress,
+                    correspondenceTransferStarted, timing, browserVerifiedDigest);
+            }
+            return await JoinAsync(count, Read, receiptId, operation, verifiedProgress, workflow);
+        }
         catch (Exception ex) when (ex is JsonException or ArgumentException or OverflowException)
         { throw new FormatException("Invalid competing-risk result fragments.", ex); }
     }
@@ -165,11 +188,9 @@ internal static class CompetingRiskResultPages
             var page = await take(sequence);
             if (page is null || page.Length is < 1 or > PortableOutputCodec.MaximumCharacters ||
                 !worksheetReply && (characters += page.Length) > MaximumQueuedCharacters) throw Invalid();
-            var lineEnd = page.IndexOf('\n');
-            if (!page.StartsWith(Prefix, StringComparison.Ordinal) || lineEnd <= Prefix.Length || lineEnd > 4096)
-                throw Invalid();
-            var header = JsonSerializer.Deserialize(page.AsSpan(Prefix.Length, lineEnd - Prefix.Length), Json.CompetingRiskPage);
-            if (header is null || header.Sequence != sequence || header.Total != count ||
+            var (header, payload) = ReadPage(page);
+            if (header.Profile is not null || header.Rows != 0 || header.Columns != 0 || header.Caption is not null ||
+                header.Sequence != sequence || header.Total != count ||
                 header.Ordinal != artifacts.Count || header.Ordinal >= ArtifactLimit(header.Method) || !Guid.TryParseExact(header.Run, "N", out _) ||
                 (operation is not null && header.Run != operation) ||
                 (worksheetReply ? header.Method != workflow :
@@ -178,7 +199,6 @@ internal static class CompetingRiskResultPages
                 throw Invalid();
             first ??= header;
             if (first.Run != header.Run || first.Method != header.Method) throw Invalid();
-            var payload = page[(lineEnd + 1)..];
             if (worksheetReply && !string.Equals(header.Digest, PayloadDigest(payload), StringComparison.Ordinal))
                 throw Invalid();
             var decoded = PortableOutputCodec.ReadDocument(payload);
@@ -271,21 +291,67 @@ internal static class CompetingRiskResultPages
     private static int ArtifactLimit(string method) =>
         method == AnalysisIds.Gee ? 64 : WorksheetWorkerRequest.Supports(method) ? 65 : 24;
 
-    private static bool SameSchema(TableSchema left, TableSchema right) =>
+    internal static bool SameSchema(TableSchema left, TableSchema right) =>
         left.Rows == right.Rows && left.Columns == right.Columns && left.Titles == right.Titles &&
         left.Headers == right.Headers && left.Left == right.Left && left.Footers == right.Footers &&
         left.Results == right.Results && left.ProbabilityColumns.SequenceEqual(right.ProbabilityColumns);
 
     private static FormatException Invalid() => new("Incomplete or inconsistent competing-risk result fragments.");
 
-    private static string PayloadDigest(string payload) =>
+    internal static (CompetingRiskPage Header, string Payload) ReadPage(string? page)
+    {
+        var header = ReadPageHeader(page, out int payloadStart);
+        return (header, page![payloadStart..]);
+    }
+
+    internal static CompetingRiskPage ReadPageHeader(string? page, out int payloadStart)
+    {
+        if (page is null || page.Length is < 1 or > PortableOutputCodec.MaximumCharacters) throw Invalid();
+        var lineEnd = page.IndexOf('\n');
+        if (!page.StartsWith(Prefix, StringComparison.Ordinal) || lineEnd <= Prefix.Length || lineEnd > 4096) throw Invalid();
+        var header = JsonSerializer.Deserialize(page.AsSpan(Prefix.Length, lineEnd - Prefix.Length), Json.CompetingRiskPage);
+        payloadStart = lineEnd + 1;
+        return header ?? throw Invalid();
+    }
+
+    internal static string WritePage(CompetingRiskPage header, string payload)
+    {
+        var line = Prefix + JsonSerializer.Serialize(header, Json.CompetingRiskPage);
+        if (line.Length > 4096 || (long)line.Length + 1 + payload.Length > PortableOutputCodec.MaximumCharacters) throw Invalid();
+        return line + "\n" + payload;
+    }
+
+    internal static string PayloadDigest(string payload) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload)));
+
+    internal static string PayloadDigest(ReadOnlySpan<char> payload)
+    {
+        int length = Encoding.UTF8.GetByteCount(payload);
+        var rented = ArrayPool<byte>.Shared.Rent(length);
+        var encoded = rented.AsSpan(0, length);
+        try
+        {
+            Encoding.UTF8.GetBytes(payload, encoded);
+            Span<byte> digest = stackalloc byte[32];
+            SHA256.HashData(encoded, digest);
+            return Convert.ToHexString(digest);
+        }
+        finally
+        {
+            encoded.Clear();
+            ArrayPool<byte>.Shared.Return(rented);
+        }
+    }
 }
 
 internal sealed record TableSchema(int Rows, int Columns, int Titles, int Headers, int Left,
     int Footers, bool Results, int[] ProbabilityColumns);
 internal sealed record CompetingRiskPage(string Run, string Method, int Sequence, int Total, int Ordinal,
-    string Id, int Row, int Column, TableSchema? Table, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Digest = null);
+    string Id, int Row, int Column, TableSchema? Table, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Digest = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Profile = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int Rows = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int Columns = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Caption = null);
 
 [JsonSerializable(typeof(CompetingRiskPage))]
 internal partial class CompetingRiskPageJson : JsonSerializerContext;

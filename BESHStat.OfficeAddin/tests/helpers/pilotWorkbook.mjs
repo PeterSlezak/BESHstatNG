@@ -1,7 +1,11 @@
 // In-memory Office boundary only. Production writer/reader algorithms are imported unchanged by tests.
 export function pilotWorkbook() {
-    const events = new Map(), sheets = new Map(), cells = new Map(), fonts = new Map();
-    const fills = new Map(), borders = new Map(), formats = new Map(), images = [], charts = [], notes = new Map();
+    const events = new Map(), sheets = new Map(), cells = workbookCells();
+    const fonts = workbookStyles(["bold", "color", "name", "size"]);
+    const fills = workbookStyles(["pattern", "color"]);
+    const formats = workbookStyles(["horizontalAlignment"]);
+    const borders = workbookStyles(["style", "weight", "color"], borderPosition, borderKeys);
+    const images = [], charts = [], notes = new Map();
     const state = { document: { mode: "readWrite" }, selected: { row: 1, col: 1, rows: 4, cols: 3 }, sheetId: "sheet-1", sheetName: "Input",
         runs: 0, syncs: 0, mutations: 0, loads: [], merged: false, tables: false, pivots: false, protected: false, bookProtected: false,
         hook: async () => {}, hookAfter: async () => {}, rejectCommit: false, added: 0, columnWidth: 60, rowHeight: 15,
@@ -10,7 +14,10 @@ export function pilotWorkbook() {
         chartPlotArea: true, plotAreaReads: [], plotAreaWrites: [] };
     sheets.set(state.sheetId, { id: state.sheetId, name: state.sheetName });
     const key = (id, r, c) => `${id}:${r}:${c}`;
-    function cell(id, r, c) { return cells.get(key(id, r, c)) || { value: "", type: "Empty", formula: "", format: "General" }; }
+    const blank = Object.freeze({ value: "", type: "Empty", formula: "", format: "General" });
+    function cell(id, r, c) { return cells.at(id, r, c) ?? blank; }
+    state.storedPositions = id => cells.count(id);
+    state.storedStyleBytes = () => fonts.bytes() + fills.bytes() + formats.bytes() + borders.bytes();
     state.setCell = (r, c, value, type = typeof value === "number" ? "Double" : "String", formula = value) =>
         cells.set(key(state.sheetId, r, c), { value, type, formula, format: "General", hasFormula: typeof formula === "string" && formula.startsWith("=") && formula !== value });
     for (let c = 1; c <= 3; c++) { state.setCell(1, c, `Group ${c}`); for (let r = 2; r <= 4; r++) state.setCell(r, c, r + c); }
@@ -41,6 +48,19 @@ export function pilotWorkbook() {
                 if (!events.has(name)) events.set(name, new Set()); events.get(name).add(handler);
                 return { context, remove() { events.get(name).delete(handler); } };
             } };
+        }
+        function dimensionRange(series, dimension) {
+            return ["XValues", "Categories"].includes(dimension) ? series.xRange : series.yRange;
+        }
+        function dimensionValues(id, series, dimension) {
+            const result = {};
+            queue.push(() => {
+                const range = dimensionRange(series, dimension);
+                result.value = Array.from({ length: range.rowCount }, (_, index) =>
+                    String(cell(id, range.rowIndex + index + 1, range.columnIndex + 1).value));
+                if (state.chartReadbackMismatch && ["XValues", "Categories"].includes(dimension)) result.value[0] = "-999";
+            });
+            return result;
         }
         function nativeChart(data, type, seed) {
             const axis = () => ({ visible: true, title: { load() {} }, load() {}, categoryType: "Automatic",
@@ -76,19 +96,10 @@ export function pilotWorkbook() {
                             },
                             getDimensionDataSourceString(dimension) {
                                 const result = {};
-                                queue.push(() => { result.value = (["XValues", "Categories"].includes(dimension) ? entry.xRange : entry.yRange).address; });
+                                queue.push(() => { result.value = dimensionRange(entry, dimension).address; });
                                 return result;
                             },
-                            getDimensionValues(dimension) {
-                                const result = {};
-                                queue.push(() => {
-                                    const range = ["XValues", "Categories"].includes(dimension) ? entry.xRange : entry.yRange;
-                                    result.value = Array.from({ length: range.rowCount }, (_, index) =>
-                                        String(cell(data.id, range.rowIndex + index + 1, range.columnIndex + 1).value));
-                                    if (state.chartReadbackMismatch && ["XValues", "Categories"].includes(dimension)) result.value[0] = "-999";
-                                });
-                                return result;
-                            } };
+                            getDimensionValues: dimension => dimensionValues(data.id, entry, dimension) };
                         series.push(entry);
                         return entry;
                     } } };
@@ -156,9 +167,9 @@ export function pilotWorkbook() {
                         .map(chart => ({ ...chart, series: chart.series ? {
                             load() {}, items: chart.series.items.map(item => ({ ...item, getDimensionDataSourceString(dimension) {
                                 const result = {};
-                                queue.push(() => { result.value = (dimension === "XValues" ? item.xRange : item.yRange).address; });
+                                queue.push(() => { result.value = dimensionRange(item, dimension).address; });
                                 return result;
-                            } }))
+                            }, getDimensionValues: dimension => dimensionValues(data.id, item, dimension) }))
                         } : undefined, delete() {
                             queue.push(() => {
                                 charts.splice(charts.indexOf(chart), 1);
@@ -183,10 +194,11 @@ export function pilotWorkbook() {
                 protection: { protected: false, load() { queue.push(() => { this.protected = state.protected; }); } },
                 getRange(text) {
                     if(text===undefined)return range(data,1,1,1048576,16384);
-                    const m = /^([A-Z]+)(\d+):([A-Z]+)(\d+)$/.exec(text);
+                    const m = /^([A-Z]+)(\d+)(?::([A-Z]+)(\d+))?$/.exec(text);
                     const col = s => [...s].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
                     if (!m) throw new Error("Invalid test generated bounds");
-                    return range(data, Number(m[2]), col(m[1]), Number(m[4]) - Number(m[2]) + 1, col(m[3]) - col(m[1]) + 1);
+                    return range(data, Number(m[2]), col(m[1]), Number(m[4] ?? m[2]) - Number(m[2]) + 1,
+                        col(m[3] ?? m[1]) - col(m[1]) + 1);
                 } };
             return obj;
         }
@@ -199,7 +211,7 @@ export function pilotWorkbook() {
                 clear(mode) { queue.push(() => {
                     if (mode !== "Contents") throw new Error("Unexpected clear mode");
                     for (let r = row; r < row + rows; r++)
-                        for (let c = col; c < col + cols; c++) cells.delete(key(data.id, r, c));
+                        for (let c = col; c < col + cols; c++) cells.remove(data.id, r, c);
                     state.chartOps.push(["range.clear", state.syncs, obj.address]);
                 }); },
                 get values() { return loaded.values; }, set values(values) { check(); queue.push(() => {
@@ -207,12 +219,15 @@ export function pilotWorkbook() {
                     state.mutations++;
                     values.forEach((line, r) => line.forEach((value, c) => {
                         if (typeof value === "string" && value.startsWith("'")) value = value.slice(1);
-                        cells.set(key(data.id, row + r, col + c), { value, formula: value, hasFormula: false,
+                        cells.put(data.id, row + r, col + c, { value, formula: value, hasFormula: false,
                             type: value === "" ? "Empty" : typeof value === "number" ? "Double" : typeof value === "boolean" ? "Boolean" : "String", format: "General" });
                     })); state.emit("onChanged", { worksheetId: data.id, address: obj.address });
                 }); },
                 get numberFormat() { return loaded.numberFormat; }, set numberFormat(formats) { queue.push(() => {
-                    formats.forEach((line, r) => line.forEach((format, c) => { cell(data.id, row + r, col + c).format = format; }));
+                    formats.forEach((line, r) => line.forEach((format, c) => {
+                        const existing = cells.at(data.id, row + r, col + c);
+                        if (existing) existing.format = format;
+                    }));
                 }); },
                 load(properties) { check(); state.loads.push(properties); queue.push(() => {
                     const requested = properties.split(",");
@@ -238,9 +253,11 @@ export function pilotWorkbook() {
                 getSpecialCellsOrNullObject() {
                     const o = {load(){return o;},areas:{items:[],load(){return this;}}};
                     queue.push(() => {
-                        const selected = [...cells].map(([k,v])=>({coordinates:k.split(':'),v})).filter(x=>x.coordinates[0]===data.id&&x.v.hasFormula&&
-                            Number(x.coordinates[1])>=row&&Number(x.coordinates[1])<row+rows&&Number(x.coordinates[2])>=col&&Number(x.coordinates[2])<col+cols)
-                            .map(x=>({rowIndex:Number(x.coordinates[1])-1,columnIndex:Number(x.coordinates[2])-1,rowCount:1,columnCount:1})).sort((a,b)=>a.columnIndex-b.columnIndex||a.rowIndex-b.rowIndex);
+                        const selected = [];
+                        cells.visit(data.id, row, col, rows, cols, (r, c, value) => {
+                            if (value.hasFormula) selected.push({rowIndex:r-1,columnIndex:c-1,rowCount:1,columnCount:1});
+                        });
+                        selected.sort((a,b)=>a.columnIndex-b.columnIndex||a.rowIndex-b.rowIndex);
                         const areas=[];for(const item of selected){const last=areas.at(-1);if(last&&last.columnIndex===item.columnIndex&&last.rowIndex+last.rowCount===item.rowIndex)last.rowCount++;else areas.push({...item});}
                         o.isNullObject=areas.length===0;o.areaCount=areas.length;o.areas.items=areas;
                     });return o;
@@ -248,35 +265,41 @@ export function pilotWorkbook() {
                 getUsedRangeOrNullObject(valuesOnly) {
                     if (valuesOnly !== true) throw Error("Expected values-only normalization");
                     const used = { load() { queue.push(() => {
-                        const matching = [...cells].map(([key, value]) => ({ parts: key.split(':'), value }))
-                            .filter(x => x.parts[0] === data.id && Number(x.parts[1]) >= row && Number(x.parts[1]) < row + rows &&
-                                Number(x.parts[2]) >= col && Number(x.parts[2]) < col + cols && x.value.type !== 'Empty' &&
-                                !(state.ignoreEmptyFormulaValues && x.value.hasFormula && x.value.value === ''));
-                        used.isNullObject = matching.length === 0;
+                        let firstRow = Infinity, firstCol = Infinity, lastRow = 0, lastCol = 0;
+                        cells.visit(data.id, row, col, rows, cols, (r, c, value) => {
+                            if (value.type === 'Empty' || state.ignoreEmptyFormulaValues && value.hasFormula && value.value === '') return;
+                            firstRow = Math.min(firstRow, r); firstCol = Math.min(firstCol, c);
+                            lastRow = Math.max(lastRow, r); lastCol = Math.max(lastCol, c);
+                        });
+                        used.isNullObject = lastRow === 0;
                         if (!used.isNullObject) {
-                            const r = matching.map(x => Number(x.parts[1])), c = matching.map(x => Number(x.parts[2]));
-                            Object.assign(used, {rowIndex: Math.min(...r) - 1, columnIndex: Math.min(...c) - 1,
-                                rowCount: Math.max(...r) - Math.min(...r) + 1, columnCount: Math.max(...c) - Math.min(...c) + 1});
+                            Object.assign(used, {rowIndex:firstRow-1,columnIndex:firstCol-1,
+                                rowCount:lastRow-firstRow+1,columnCount:lastCol-firstCol+1});
                         }
                     }); return used; } };
                     return used;
                 },
                 getCell(r, c) {
-                    const k = key(data.id, row + r, col + c);
-                    function properties(store, id, names) {
-                        const loaded = {}, proxy = { load() { queue.push(() => { Object.assign(loaded, store.get(id)); }); } };
-                        for (const name of names) Object.defineProperty(proxy, name, {enumerable: true, get() { return loaded[name]; }, set(value) { queue.push(() => { const current=store.get(id)||{};current[name]=value;store.set(id,current); }); }});
-                        return proxy;
+                    const rr = row + r, cc = col + c;
+                    function properties(store, position) {
+                        let loaded;
+                        return new Proxy({ load() { queue.push(() => { loaded = position.read(); }); } }, {
+                            get(target, name) { return store.names.has(name) ? loaded?.[name] : Reflect.get(target, name); },
+                            set(target, name, value) {
+                                if (!store.names.has(name)) return Reflect.set(target, name, value);
+                                queue.push(() => position.write(name, value));
+                                return true;
+                            }
+                        });
                     }
-                    const format = properties(formats, k, ['horizontalAlignment']);
-                    format.font = properties(fonts, k, ['bold','color','name','size']);
-                    format.fill = properties(fills, k, ['pattern','color']);
-                    format.fill.clear = () => queue.push(() => { fills.set(k, {pattern:'None',color:null}); });
+                    const format = properties(formats, formats.at(data.id, rr, cc));
+                    const fill = fills.at(data.id, rr, cc);
+                    format.font = properties(fonts, fonts.at(data.id, rr, cc));
+                    format.fill = properties(fills, fill);
+                    format.fill.clear = () => queue.push(() => fill.clearFill());
                     format.borders = { getItem: edge => {
-                        const id=k+':'+edge, aliases={EdgeTop:[row+r-1,col+c,'EdgeBottom'],EdgeBottom:[row+r+1,col+c,'EdgeTop'],EdgeLeft:[row+r,col+c-1,'EdgeRight'],EdgeRight:[row+r,col+c+1,'EdgeLeft']};
-                        const shared=borders.get(id)||{};borders.set(id,shared);
-                        if(aliases[edge]){const [rr,cc,other]=aliases[edge];borders.set(key(data.id,rr,cc)+':'+other,shared);}
-                        return properties(borders,id,['style','weight','color']);
+                        const [borderRow, borderColumn] = borderPosition(rr, cc, edge);
+                        return properties(borders, borders.at(data.id, borderRow, borderColumn));
                     } };
                     const result = { format, load() { queue.push(() => { result.hasFormula = cell(data.id, row + r, col + c).hasFormula || false; }); } };
                     return result;
@@ -306,4 +329,183 @@ export function pilotWorkbook() {
         try { return await callback(context); } finally { alive = false; }
     } } };
     return { scope, state, sheets, cells, fonts, fills, borders, formats, images, charts, notes };
+}
+
+// Paired borders share the same position, including edits through the adjacent cell.
+function borderPosition(row, column, edge) {
+    switch (edge) {
+        case "EdgeTop": return [row, column * 4];
+        case "EdgeBottom": return [row + 1, column * 4];
+        case "EdgeLeft": return [row, column * 4 + 1];
+        case "EdgeRight": return [row, (column + 1) * 4 + 1];
+        case "DiagonalDown": return [row, column * 4 + 2];
+        case "DiagonalUp": return [row, column * 4 + 3];
+        default: throw new Error("Unsupported simulated border");
+    }
+}
+
+function borderKeys(sheet, row, position) {
+    const column = Math.floor(position / 4);
+    switch (position % 4) {
+        case 0: return [`${sheet}:${row}:${column}:EdgeTop`, `${sheet}:${row - 1}:${column}:EdgeBottom`];
+        case 1: return [`${sheet}:${row}:${column}:EdgeLeft`, `${sheet}:${row}:${column - 1}:EdgeRight`];
+        case 2: return [`${sheet}:${row}:${column}:DiagonalDown`];
+        default: return [`${sheet}:${row}:${column}:DiagonalUp`];
+    }
+}
+
+// Sparse tiles hold small style IDs, with one immutable record per distinct style.
+// Apply each frequently repeated property transition once, even across many sheets.
+function workbookStyles(fields, normalize = (row, column) => [row, column], keysAt) {
+    const names = new Set(fields), sheets = new Map(), palette = [undefined];
+    const interned = new Map(), transitions = [new Map()];
+    const width = 8, height = 32, across = 8193;
+    let bytes = 0;
+    function intern(style) {
+        const key = JSON.stringify(fields.map(name => [Object.hasOwn(style, name), typeof style[name], style[name]]));
+        if (interned.has(key)) return interned.get(key);
+        const id = palette.length;
+        interned.set(key, id);
+        palette.push(Object.freeze(style));
+        transitions.push(new Map());
+        return id;
+    }
+    function next(id, name, value) {
+        const paths = transitions[id];
+        let byValue = paths.get(name);
+        if (!byValue) paths.set(name, byValue = new Map());
+        if (byValue.has(value)) return byValue.get(value);
+        const newId = intern({ ...palette[id], [name]: value });
+        byValue.set(value, newId);
+        return newId;
+    }
+    function tileAddress(row, column) {
+        return Math.floor(row / height) * across + Math.floor(column / width);
+    }
+    function at(worksheet, row, column) {
+        const address = tileAddress(row, column), offset = row % height * width + column % width;
+        // The tile reference survives updates, including promotion to a wider palette ID.
+        let tile = sheets.get(worksheet)?.get(address);
+        function write(id) {
+            if (!tile) {
+                let tiles = sheets.get(worksheet);
+                if (!tiles) sheets.set(worksheet, tiles = new Map());
+                tile = tiles.get(address);
+                if (!tile) {
+                    tile = { data: new Uint16Array(width * height) };
+                    bytes += tile.data.byteLength;
+                    tiles.set(address, tile);
+                }
+            }
+            if (id > 65535 && tile.data instanceof Uint16Array) {
+                bytes += tile.data.byteLength;
+                tile.data = Uint32Array.from(tile.data);
+            }
+            tile.data[offset] = id;
+        }
+        function readId() {
+            tile ??= sheets.get(worksheet)?.get(address);
+            return tile?.data[offset] ?? 0;
+        }
+        return {
+            read: () => palette[readId()],
+            write: (name, value) => write(next(readId(), name, value)),
+            clearFill: () => write(next(next(0, "pattern", "None"), "color", null))
+        };
+    }
+    return {
+        names, at, bytes: () => bytes,
+        get(key) {
+            const [sheet, row, column, edge] = key.split(":");
+            const position = at(sheet, ...normalize(Number(row), Number(column), edge));
+            if (position.read() === undefined) return undefined;
+            // Exposed test edits are copy-on-write. They cannot change another cell's
+            // palette entry, but they can change the other side of a shared border.
+            return new Proxy({}, {
+                get(_target, name) { return position.read()[name]; },
+                set(_target, name, value) { position.write(name, value); return true; },
+                ownKeys() { return Object.keys(position.read()); },
+                getOwnPropertyDescriptor(_target, name) {
+                    return Object.hasOwn(position.read(), name) ? { configurable: true, enumerable: true } : undefined;
+                }
+            });
+        },
+        *keys() {
+            for (const [sheet, tiles] of sheets) for (const [address, { data }] of tiles) {
+                const row = Math.floor(address / across) * height, column = (address % across) * width;
+                for (let offset = 0; offset < data.length; offset++) if (data[offset] !== 0) {
+                    const r = row + Math.floor(offset / width), c = column + offset % width;
+                    if (keysAt) yield* keysAt(sheet, r, c);
+                    else yield `${sheet}:${r}:${c}`;
+                }
+            }
+        },
+        *entries() { for (const key of this.keys()) yield [key, this.get(key)]; },
+        *values() { for (const key of this.keys()) yield this.get(key); },
+        [Symbol.iterator]() { return this.entries(); }
+    };
+}
+
+// Store occupied physical positions by worksheet and row. Office loads bounded rectangles;
+// the simulator must not enumerate unrelated cells for every tile in a report.
+function workbookCells() {
+    const sheets = new Map();
+    let size = 0;
+    return {
+        get size() { return size; },
+        count(id) { return sheets.get(id)?.count ?? 0; },
+        at(id, row, column) { return sheets.get(id)?.rows.get(row)?.get(column); },
+        put(id, row, column, value) {
+            let sheet = sheets.get(id);
+            if (!sheet) sheets.set(id, sheet = { rows: new Map(), count: 0 });
+            let line = sheet.rows.get(row);
+            if (!line) sheet.rows.set(row, line = new Map());
+            if (!line.has(column)) { sheet.count++; size++; }
+            line.set(column, value);
+        },
+        remove(id, row, column) {
+            const sheet = sheets.get(id), line = sheet?.rows.get(row);
+            if (!line?.delete(column)) return false;
+            sheet.count--; size--;
+            if (!line.size) sheet.rows.delete(row);
+            if (!sheet.count) sheets.delete(id);
+            return true;
+        },
+        clear() { sheets.clear(); size = 0; },
+        get(key) { const [id, row, column] = key.split(':'); return this.at(id, +row, +column); },
+        has(key) { return this.get(key) !== undefined; },
+        set(key, value) { const [id, row, column] = key.split(':'); this.put(id, +row, +column, value); return this; },
+        delete(key) { const [id, row, column] = key.split(':'); return this.remove(id, +row, +column); },
+        *entries() {
+            for (const [id, {rows}] of sheets)
+                for (const [row, line] of rows)
+                    for (const [column, value] of line) yield [`${id}:${row}:${column}`, value];
+        },
+        *keys() { for (const [key] of this.entries()) yield key; },
+        *values() { for (const [,value] of this.entries()) yield value; },
+        [Symbol.iterator]() { return this.entries(); },
+        visit(id, row, column, rows, columns, action) {
+            const data = sheets.get(id)?.rows;
+            if (!data) return;
+            const endRow = row + rows, endColumn = column + columns;
+            function visitRow(r, line) {
+                if (!line) return;
+                if (columns <= line.size) {
+                    for (let c = column; c < endColumn; c++) {
+                        const value = line.get(c);
+                        if (value !== undefined) action(r, c, value);
+                    }
+                } else {
+                    for (const [c, value] of line)
+                        if (c >= column && c < endColumn) action(r, c, value);
+                }
+            }
+            if (rows <= data.size) {
+                for (let r = row; r < endRow; r++) visitRow(r, data.get(r));
+            } else {
+                for (const [r, line] of data)
+                    if (r >= row && r < endRow) visitRow(r, line);
+            }
+        }
+    };
 }

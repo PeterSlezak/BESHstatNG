@@ -744,7 +744,9 @@ A spilled table containing the determinant of the correlation matrix, overall KM
 its degrees of freedom and p-value, and RMSR. These diagnostics help judge whether factor analysis is appropriate
 and how well the retained-factor solution reproduces the observed association matrix.
 
-Unavailable values spill as blank text. A confirmed singular correlation matrix can return determinant zero while Bartlett’s statistic and p-value remain blank. KMO is blank when its denominator is zero. Bartlett’s test of sphericity and the Bartlett score estimator have separate eligibility rules.
+Unavailable values spill as blank text. A confirmed singular correlation matrix can return determinant zero while
+Bartlett’s statistic and p-value remain blank. KMO is blank when its denominator is zero. Bartlett’s test of
+sphericity and the Bartlett score estimator have separate eligibility rules.
 
 ## BESH.MULTI.FA_FACTORCORR
 
@@ -856,6 +858,8 @@ Principal-axis and alpha extraction use signed spectra of the reduced symmetric 
 
 The SMC start uses a qualified projection on the other variables and scales the bounded estimate to the working variance. An estimable regression score on a singular working matrix uses the minimum-norm coefficient solution on that scale. If regression scoring is unavailable, the fit handle still supports the fitted tables and diagnostics.
 
+For principal-components extraction, a 100% cumulative variance target retains every supported factor. Fixed counts above the resolved rank are refused.
+
 ### Example
 
 ```
@@ -923,7 +927,8 @@ Returns factor scores for the analyzed observations.
 
 A spilled table with one row per analyzed observation and one column per retained factor.
 The first column contains row identifiers after any listwise deletion requested by the missing-value policy.
-This function returns `#N/A` when scores were not requested or the requested scores are unavailable. A zero in a score table is a numeric estimate.
+This function returns `#N/A` when scores were not requested or the requested scores are unavailable.
+A zero in a score table is a numeric estimate.
 
 ## BESH.MULTI.FA_STRUCTURE
 

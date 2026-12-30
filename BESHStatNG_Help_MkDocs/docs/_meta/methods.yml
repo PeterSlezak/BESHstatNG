@@ -141,7 +141,7 @@ methods:
   title: Correspondence Analysis
   slug: correspondence-analysis
   analysisId: multivariate.ca
-  short: "**Includes:** Correspondence analysis (CA), Row/column contribution plots, Biplot.  \nExplore row and column profiles with category-labelled contributions and distance-scaled maps when the fitted rank permits. Use the coordinate tables for complete identities."
+  short: "**Includes:** Correspondence analysis (CA), Row/column contribution plots, Biplot.  \nExplore row and column profiles with category-labelled contributions and distance-scaled maps when the fitted rank permits. Use the coordinate tables for complete identities. In Office, inspect the retained report by section and check the worksheet links of editable charts."
   ribbonIds:
   - btm5_5CA
   - btm8_3CA
@@ -567,7 +567,7 @@ methods:
   title: Multiple Correspondence Analysis
   slug: multiple-correspondence-analysis
   analysisId: multivariate.mca
-  short: "**Includes:** Multiple correspondence analysis (MCA) via indicator/Burt matrix, Contribution plots, Biplot.  \nFit the complete indicator design, inspect the Burt summary, and map category levels when the fitted rank permits. The category identity includes its source variable."
+  short: "**Includes:** Multiple correspondence analysis (MCA) via indicator/Burt matrix, Contribution plots, Biplot.  \nFit the complete indicator design, inspect the Burt summary, and map category levels when the fitted rank permits. The category identity includes its source variable. In Office, inspect the indicator, Burt and category sections from the retained fit."
   ribbonIds:
   - btm8_4MCA
   onActions:

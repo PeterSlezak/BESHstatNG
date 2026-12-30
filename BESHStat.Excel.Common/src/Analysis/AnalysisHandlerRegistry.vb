@@ -39,7 +39,8 @@ Imports System.Threading
         End Function
 
         Friend Shared Function Run(analysisId As String, input As SpreadsheetAnalysisInput, options As SpreadsheetAnalysisOptions,
-                                   cancellation As CancellationToken) As SpreadsheetAnalysisResult
+                                   cancellation As CancellationToken,
+                                   Optional fitProgress As Action(Of Integer) = Nothing) As SpreadsheetAnalysisResult
             cancellation.ThrowIfCancellationRequested()
             If String.IsNullOrWhiteSpace(analysisId) Then Throw New ArgumentException("Analysis ID is required.", NameOf(analysisId))
             If input Is Nothing Then Throw New ArgumentNullException(NameOf(input))
@@ -58,7 +59,11 @@ Imports System.Threading
 
             For Each handler As IAnalysisHandler In handlers
                 If handler.InputType.IsInstanceOfType(input) Then
-                    Dim capturedOptions = If(options Is Nothing, Nothing, options.CaptureSnapshot())
+                    Dim effectiveOptions = options
+                    If effectiveOptions Is Nothing AndAlso (analysisId = AnalysisIds.FactorAnalysis OrElse analysisId = AnalysisIds.DiscriminantAnalysis) Then
+                        effectiveOptions = descriptor.CreateDefaultOptions()
+                    End If
+                    Dim capturedOptions = If(effectiveOptions Is Nothing, Nothing, effectiveOptions.CaptureSnapshot())
                     Dim warnings As New List(Of AnalysisWarning)
                     If capturedOptions IsNot Nothing Then
                         'Evaluate the preserved subtype warning policy exactly once,
@@ -70,7 +75,7 @@ Imports System.Threading
                     End If
                     Dim cancellable = TryCast(handler, ICancellableAnalysisHandler)
                     Dim result = If(cancellable Is Nothing, handler.Execute(input, capturedOptions),
-                                    cancellable.Execute(input, capturedOptions, cancellation))
+                                    cancellable.Execute(input, capturedOptions, cancellation, fitProgress))
                     cancellation.ThrowIfCancellationRequested()
                     If descriptor.LegacyKind.HasValue AndAlso result.AnalysisKind <> descriptor.LegacyKind.Value Then
                         Throw New InvalidOperationException("Handler returned an incompatible analysis kind for " & analysisId & ".")
@@ -434,16 +439,16 @@ Imports System.Threading
                     AnalysisIds.Hotelling, AddressOf HotellingApplicationService.Run,
                     Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.Hotelling, detail, detail.Output)),
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, CorrespondenceAnalysisOptions, CorrespondenceAnalysisResult)(
-                    AnalysisIds.CorrespondenceAnalysis, Function(input, options, token) CorrespondenceApplicationService.Run(input, options, False, token),
+                    AnalysisIds.CorrespondenceAnalysis, Function(input, options, token, progress) CorrespondenceApplicationService.Run(input, options, False, token, progress),
                     Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.CorrespondenceAnalysis, detail, detail.Output)),
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, CorrespondenceAnalysisOptions, CorrespondenceAnalysisResult)(
-                    AnalysisIds.MultipleCorrespondenceAnalysis, Function(input, options, token) CorrespondenceApplicationService.Run(input, options, True, token),
+                    AnalysisIds.MultipleCorrespondenceAnalysis, Function(input, options, token, progress) CorrespondenceApplicationService.Run(input, options, True, token, progress),
                     Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.MultipleCorrespondenceAnalysis, detail, detail.Output)),
                 New TypedAnalysisHandler(Of SpreadsheetRangeSetData, ClusteringAnalysisOptions, ClusteringAnalysisResult)(
                     AnalysisIds.KMeans, Function(input, options, token) ClusteringApplicationService.Run(input, options, False, token),
                     Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.KMeans, detail, detail.Output)),
                 New TypedAnalysisHandler(Of SpreadsheetRangeSetData, ClusteringAnalysisOptions, ClusteringAnalysisResult)(
-                    AnalysisIds.HierarchicalClustering, Function(input, options, token) ClusteringApplicationService.Run(input, options, True, token),
+                    AnalysisIds.HierarchicalClustering, Function(input, options, token, progress) ClusteringApplicationService.Run(input, options, True, token, progress),
                     Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.HierarchicalClustering, detail, detail.Output)),
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, AncovaOptions, AncovaResult)(
                     AnalysisIds.Ancova, Function(input, options, token)

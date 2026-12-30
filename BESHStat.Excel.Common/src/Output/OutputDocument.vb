@@ -43,6 +43,66 @@ Imports System.Globalization
         Inherits OutputArtifact
 
         Private ReadOnly _model As Global.BESHStatNG.Core.ResultTableOutputModel
+        Private ReadOnly _compact As CorrespondenceCellBuffer
+
+        Friend Sub New(id As String, caption As String, shape As ResultTableOutputModel, values As CorrespondenceCellBuffer)
+            MyBase.New(id, OutputArtifactKind.Table, caption)
+            If shape Is Nothing OrElse values Is Nothing Then Throw New ArgumentNullException("table")
+            If shape.PvalueColumns.Count <> 0 OrElse shape.PvalueCells.Count <> 0 Then
+                Throw New ArgumentException("Correspondence tables do not carry probability roles.")
+            End If
+            _model = New ResultTableOutputModel(Nothing, shape.HeaderTopRows, shape.HeaderLeftColumns,
+                                                shape.FooterRows, titleRows:=shape.TitleRows, isResultTable:=shape.IsResultTable)
+            _compact = values
+        End Sub
+
+        Public ReadOnly Property IsCompact As Boolean
+            Get
+                Return _compact IsNot Nothing
+            End Get
+        End Property
+
+        Public ReadOnly Property TitleRows As Integer
+            Get
+                Return _model.TitleRows
+            End Get
+        End Property
+
+        Public ReadOnly Property HeaderTopRows As Integer
+            Get
+                Return _model.HeaderTopRows
+            End Get
+        End Property
+
+        Public ReadOnly Property HeaderLeftColumns As Integer
+            Get
+                Return _model.HeaderLeftColumns
+            End Get
+        End Property
+
+        Friend ReadOnly Property IsResultTable As Boolean
+            Get
+                Return _model.IsResultTable
+            End Get
+        End Property
+
+        Public ReadOnly Property FooterRows As Integer
+            Get
+                Return _model.FooterRows
+            End Get
+        End Property
+
+        Friend ReadOnly Property CompactCells As CorrespondenceCellBuffer
+            Get
+                Return _compact
+            End Get
+        End Property
+
+        Public Function ValueAt(row As Integer, column As Integer) As Object
+            If row < 0 OrElse row >= RowCount Then Throw New ArgumentOutOfRangeException(NameOf(row))
+            If column < 0 OrElse column >= ColumnCount Then Throw New ArgumentOutOfRangeException(NameOf(column))
+            Return If(_compact Is Nothing, _model.Values(row, column), _compact.Read(row * ColumnCount + column))
+        End Function
 
         Public Sub New(id As String, model As Global.BESHStatNG.Core.ResultTableOutputModel,
                        Optional caption As String = Nothing)
@@ -65,13 +125,13 @@ Imports System.Globalization
 
         Public ReadOnly Property RowCount As Integer
             Get
-                Return _model.RowCount
+                Return If(_compact Is Nothing, _model.RowCount, _compact.RowCount)
             End Get
         End Property
 
         Public ReadOnly Property ColumnCount As Integer
             Get
-                Return _model.ColumnCount
+                Return If(_compact Is Nothing, _model.ColumnCount, _compact.ColumnCount)
             End Get
         End Property
 
@@ -82,9 +142,22 @@ Imports System.Globalization
         ''' </summary>
         Public ReadOnly Property Model As Global.BESHStatNG.Core.ResultTableOutputModel
             Get
-                Return CopyModel(_model)
+                If _compact Is Nothing Then Return CopyModel(_model)
+                Dim values(RowCount - 1, ColumnCount - 1) As Object
+                For row = 0 To RowCount - 1
+                    For column = 0 To ColumnCount - 1
+                        values(row, column) = _compact.Read(row * ColumnCount + column)
+                    Next
+                Next
+                Return New ResultTableOutputModel(values, HeaderTopRows, HeaderLeftColumns, FooterRows,
+                                                  titleRows:=TitleRows, isResultTable:=_model.IsResultTable)
             End Get
         End Property
+
+        Friend Function CompactForCorrespondence(cancellation As Threading.CancellationToken) As OutputTableArtifact
+            If IsCompact Then Return Me
+            Return CorrespondenceCellBuffer.Pack(Id, Caption, _model, cancellation)
+        End Function
 
         Public Shared Function FromTable(id As String, table As Global.BESHStatNG.Core.ResultTable,
                                          Optional caption As String = Nothing) As OutputTableArtifact

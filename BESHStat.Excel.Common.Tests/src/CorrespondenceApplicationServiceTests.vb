@@ -305,6 +305,165 @@ Public Class CorrespondenceApplicationServiceTests
         Assert.AreEqual(1.0R, model.Eigenvalues(0), 0.000000000001R)
     End Sub
 
+    <TestMethod>
+    Public Sub ExactIndicatorBoundaryProvidesCompleteTypedReportAndProgress()
+        Const observations As Integer = 2500
+        Const categories As Integer = 200
+        Dim data(observations - 1, 0) As Object
+        For row = 0 To observations - 1
+            data(row, 0) = "L" & (row Mod categories).ToString("000", Globalization.CultureInfo.InvariantCulture)
+        Next
+        Dim input = Source(data, 12, 2, workbook:="Review workbook.xlsx")
+        Dim options As New CorrespondenceAnalysisOptions With {.Multiple = True, .Header = SpreadsheetHeaderMode.None}
+        Dim progress As New List(Of Integer)
+        Dim prepared = SharedAnalysisApplicationService.RunDocument(AnalysisIds.MultipleCorrespondenceAnalysis,
+            input, options, CancellationToken.None, AddressOf progress.Add)
+        Dim output = OutputDocument.FromPreparedAnalysis(prepared)
+
+        Assert.AreEqual("Review workbook.xlsx", Summary(output, "mca", "Source workbook"))
+        Assert.AreEqual("B12:B2511", Summary(output, "mca", "Source range"))
+        Assert.AreEqual(observations, Summary(output, "mca", "Retained observations"))
+        Assert.AreEqual(categories - 1, Summary(output, "mca", "Resolved axes"))
+        Assert.AreEqual(CDbl(categories - 1), Summary(output, "mca", "Total inertia"))
+        Dim indicator = Table(output, "mca-indicator")
+        Assert.AreEqual(observations + 3, indicator.RowCount)
+        Assert.AreEqual(categories + 3, indicator.ColumnCount)
+        Assert.AreEqual(12, indicator.Values(3, 1))
+        Assert.AreEqual("L000", indicator.Values(3, 2))
+        Assert.AreEqual(1, indicator.Values(3, 3))
+        Assert.AreEqual(0, indicator.Values(3, 4))
+        Assert.AreEqual(2511, indicator.Values(indicator.RowCount - 1, 1))
+        Assert.AreEqual("L099", indicator.Values(indicator.RowCount - 1, 2))
+        Assert.AreEqual(1, indicator.Values(indicator.RowCount - 1, 102))
+        Dim burt = Table(output, "mca-burt")
+        Assert.AreEqual(13, burt.Values(3, 2))
+        Assert.AreEqual(0, burt.Values(3, 3))
+        Assert.AreEqual(12, burt.Values(103, 102))
+        Dim spectrum = Table(output, "mca-spectrum")
+        Assert.AreEqual(1.0R, spectrum.Values(2, 1))
+        Assert.AreEqual(0.0R, spectrum.Values(spectrum.RowCount - 1, 1))
+
+        Dim tables = output.Artifacts.OfType(Of OutputTableArtifact)().ToArray()
+        Assert.AreEqual(categories, tables.Count(Function(table) table.Id.StartsWith("mca-category-axis-", StringComparison.Ordinal)))
+        Assert.AreEqual("mca-category-axis-1", Chart(output, "mca-category-contribution-1").Dependencies.Single().TableId)
+        Assert.AreEqual(100, progress.Last())
+        For index = 1 To progress.Count - 1
+            Assert.IsTrue(progress(index) > progress(index - 1))
+        Next
+        Dim cells = tables.Sum(Function(table) CLng(table.RowCount) * table.ColumnCount)
+        Console.WriteLine($"Exact 2500x200 MCA report contains {tables.Length} tables, {cells} logical cells and {progress.Count} fit progress events.")
+    End Sub
+
+    <TestMethod>
+    Public Sub OfficeRetainedIndicatorMatchesCompleteTypedReport()
+        Dim raw(2499, 0) As Object
+        For row = 0 To raw.GetUpperBound(0)
+            raw(row, 0) = "L" & (row Mod 200).ToString("000", Globalization.CultureInfo.InvariantCulture)
+        Next
+        Dim input = Source(raw, startRow:=12, startColumn:=2)
+        Dim settings As New CorrespondenceAnalysisOptions With {.Multiple = True, .IncludePlots = False}
+        Dim progress As New List(Of Integer)
+        Dim retained = CorrespondenceApplicationService.RetainOfficeReport(input, settings, CancellationToken.None, AddressOf progress.Add)
+        Dim reference = CorrespondenceApplicationService.Run(input, settings)
+        Dim actual = retained.Artifacts.OfType(Of OutputTableArtifact)().ToArray()
+        Dim expected = reference.Output.Artifacts.OfType(Of OutputTableArtifact)().ToArray()
+        Assert.AreEqual(206, actual.Length)
+        Assert.AreEqual(834967L, actual.Sum(Function(table) CLng(table.RowCount) * table.ColumnCount))
+        Assert.AreEqual(199, reference.Fit.ResolvedFactorCount)
+        Assert.AreEqual(199.0, reference.Fit.Eigenvalues.Sum(), 0.00000000001)
+        Assert.AreEqual(1.0, reference.Fit.ColMass.Sum(), 0.00000000000001)
+        For index = 0 To actual.Length - 1
+            Dim compact = actual(index)
+            Dim table = expected(index)
+            Assert.IsTrue(compact.IsCompact, compact.Id)
+            Assert.AreEqual(table.Id, compact.Id)
+            Assert.AreEqual(table.Caption, compact.Caption)
+            Assert.AreEqual(table.RowCount, compact.RowCount, compact.Id)
+            Assert.AreEqual(table.ColumnCount, compact.ColumnCount, compact.Id)
+            Assert.AreEqual(table.TitleRows, compact.TitleRows, compact.Id)
+            Assert.AreEqual(table.HeaderTopRows, compact.HeaderTopRows, compact.Id)
+            Assert.AreEqual(table.HeaderLeftColumns, compact.HeaderLeftColumns, compact.Id)
+            For row = 0 To table.RowCount - 1
+                For column = 0 To table.ColumnCount - 1
+                    Dim expectedValue = table.ValueAt(row, column)
+                    Dim actualValue = compact.ValueAt(row, column)
+                    Assert.AreEqual(expectedValue, actualValue, $"{table.Id}[{row},{column}]")
+                    If TypeOf expectedValue Is Double Then
+                        Assert.AreEqual(BitConverter.DoubleToInt64Bits(CDbl(expectedValue)), BitConverter.DoubleToInt64Bits(CDbl(actualValue)))
+                    End If
+                Next
+            Next
+        Next
+        Assert.IsTrue(progress.Count > 10)
+        Assert.IsTrue(progress.Zip(progress.Skip(1), Function(a, b) a < b).All(Function(increasing) increasing))
+        Assert.ThrowsException(Of ArgumentOutOfRangeException)(Sub() actual(0).ValueAt(-1, 0))
+        Assert.ThrowsException(Of ArgumentOutOfRangeException)(Sub() actual(0).ValueAt(0, actual(0).ColumnCount))
+    End Sub
+
+    <TestMethod>
+    Public Sub OfficeCorrespondenceWindowsPreservePrefixLayoutAndChartDependencies()
+        Dim raw(629, 139) As Object
+        For row = 0 To raw.GetUpperBound(0)
+            For column = 0 To raw.GetUpperBound(1)
+                raw(row, column) = If((row Mod 6 + column) Mod 13 = 0, 0, (row Mod 6 + 1) * (column + 3) Mod 11 + 1)
+            Next
+        Next
+        Dim input = Source(raw, startRow:=12, startColumn:=2)
+        Dim report = CorrespondenceApplicationService.RetainOfficeReport(input, New CorrespondenceAnalysisOptions(), CancellationToken.None, Nothing)
+        Dim target As New SpreadsheetOutputTarget With {.WorksheetName = "Output", .StartRow = 4, .StartColumn = 3}
+        Dim fullLayout = OutputLayoutPlanner.Create(report, target)
+        Dim first = WorksheetOutputPrefix.CreateCorrespondenceWindow(report, target, 320, 0)
+        Dim repeated = WorksheetOutputPrefix.CreateCorrespondenceWindow(report, target, 320, 0)
+        Assert.AreEqual(320L, first.Retained)
+        Assert.AreEqual(320L, first.NextPosition)
+        Assert.IsFalse(first.StagingLimited)
+        Assert.AreEqual(first.FirstOmittedTable, repeated.FirstOmittedTable)
+        Assert.AreEqual(first.FirstOmittedRow, repeated.FirstOmittedRow)
+        Assert.AreEqual(first.FirstOmittedColumn, repeated.FirstOmittedColumn)
+        Assert.AreEqual(first.Layout.UsedBounds.ToString(), repeated.Layout.UsedBounds.ToString())
+        Assert.IsFalse(first.Covers(Chart(report, "ca-map").Dependencies(0)))
+        Dim layout = fullLayout.Placements.Where(Function(item) TypeOf item.Artifact Is OutputTableArtifact).
+            ToDictionary(Function(item) item.ArtifactId, StringComparer.Ordinal)
+        Dim bounds As New List(Of OutputRectangle)
+        Dim position As Long = 0
+        Dim windowCount = 0
+        Do
+            Dim window = If(position = 0, first, WorksheetOutputPrefix.CreateCorrespondenceWindow(report, target, 250000, position))
+            Assert.AreEqual(position, window.StartPosition)
+            Assert.AreEqual(window.StartPosition + window.Retained, window.NextPosition)
+            Assert.IsTrue(window.Retained > 0L)
+            Assert.IsTrue(window.Retained <= OfficeOutputPlanAdapter.MaximumPreparedCells)
+            For Each block In window.Layout.Placements
+                Dim original = layout.Values.Single(Function(item) item.Bounds.Contains(block.Bounds))
+                Dim table = DirectCast(block.Artifact, OutputTableArtifact)
+                Dim source = DirectCast(original.Artifact, OutputTableArtifact)
+                Dim row = block.Bounds.StartRow - original.Bounds.StartRow
+                Dim column = block.Bounds.StartColumn - original.Bounds.StartColumn
+                Assert.AreEqual(source.ValueAt(row, column), table.ValueAt(0, 0))
+                Assert.AreEqual(source.ValueAt(row + table.RowCount - 1, column + table.ColumnCount - 1),
+                                table.ValueAt(table.RowCount - 1, table.ColumnCount - 1))
+                Assert.IsFalse(bounds.Any(Function(prior) prior.Intersects(block.Bounds)), block.ArtifactId)
+                bounds.Add(block.Bounds)
+            Next
+            position = window.NextPosition
+            windowCount += 1
+        Loop While position < first.Requested
+        Assert.IsTrue(windowCount > 2)
+        Assert.AreEqual(first.Requested, bounds.Sum(Function(box) CLng(box.EndRow - box.StartRow + 1) * (box.EndColumn - box.StartColumn + 1)))
+
+        Dim linkedChart = Chart(report, "ca-map")
+        Dim bundle = WorksheetOutputPrefix.CreateCorrespondenceChartWindow(report, target, 100000, "ca-map")
+        Assert.AreEqual(bundle.Retained, bundle.Requested)
+        Assert.IsTrue(linkedChart.Dependencies.All(Function(item) bundle.Covers(item)))
+        Dim cutBundle = WorksheetOutputPrefix.CreateCorrespondenceChartWindow(report, target, 320, "ca-map")
+        Assert.IsTrue(linkedChart.Dependencies.Any(Function(item) Not cutBundle.Covers(item)))
+        Using cancelled As New CancellationTokenSource
+            cancelled.Cancel()
+            Assert.ThrowsException(Of OperationCanceledException)(
+                Sub() WorksheetOutputPrefix.CreateCorrespondenceWindow(report, target, 320, 0, cancellation:=cancelled.Token))
+        End Using
+    End Sub
+
     Private Shared Function Source(data As Object(,), Optional startRow As Integer = 1, Optional startColumn As Integer = 1,
                                    Optional workbook As String = "=Žltý O'Brien.xlsx") As SpreadsheetRangeData
         Dim rows = data.GetLength(0), columns = data.GetLength(1)

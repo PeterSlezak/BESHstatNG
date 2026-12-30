@@ -1,3 +1,5 @@
+import { verifyCorrespondencePage } from './correspondencePageIntegrity.mjs';
+
 const version = 1;
 const requestLimit = 24 * 1024 * 1024;
 const documentLimit = 8 * 1024 * 1024;
@@ -13,6 +15,11 @@ export function createGeeBackground(createWorker = workflow => new Worker(workfl
     let retainedCompetingRisk;
     let completedPages;
     let worksheetFault;
+    let correspondenceTiming;
+
+    function correspondenceTransferTimingEnabled() {
+        return globalThis.__beshstatTransferTiming === true;
+    }
 
     function stop(run, code, document, pages) {
         if (active !== run) return;
@@ -54,6 +61,8 @@ export function createGeeBackground(createWorker = workflow => new Worker(workfl
 
         completedPages = undefined;
         worksheetFault = undefined;
+        correspondenceTiming = workflow === 'multivariate' && correspondenceTransferTimingEnabled()
+            ? { id, workerWaitMs: 0, browserDigestMs: 0 } : undefined;
         return new Promise(complete => {
             let worker;
             try {
@@ -65,7 +74,7 @@ export function createGeeBackground(createWorker = workflow => new Worker(workfl
             catch { complete({ code: 'gee.worker.startup' }); return; }
             const streaming = paged && workflow !== 'gee' && workflow !== 'competing-risk';
             const run = { id, build, worker, workflow, complete, pullPages, paged, streaming, next: 0, ready: false, fit: false, projected: false, phase: -1,
-                pages: [], resultCharacters: 0, progress: 0 };
+                pages: [], resultCharacters: 0, progress: 0, completedFitWork: 0 };
             active = run;
             run.error = event => {
                 event.preventDefault?.();
@@ -102,6 +111,13 @@ export function createGeeBackground(createWorker = workflow => new Worker(workfl
                         if (run.paged || run.workflow === 'competing-risk') advance(run);
                         return;
                     }
+                    case 'fit-progress':
+                        if (run.workflow !== 'multivariate' || !run.paged || !run.fit || run.fitFinished ||
+                            !Number.isSafeInteger(data.completed) || data.completed <= run.completedFitWork ||
+                            data.completed > 10000) { run.invalid(); return; }
+                        run.completedFitWork = data.completed;
+                        advance(run);
+                        return;
                     case 'fit-finished':
                         if (!run.fit || run.fitFinished) { run.invalid(); return; }
                         run.fitFinished = true;
@@ -159,7 +175,8 @@ export function createGeeBackground(createWorker = workflow => new Worker(workfl
             worker.addEventListener('messageerror', run.invalid);
             run.timer = setTimeout(() => stop(run, 'gee.worker.timeout'),
                 workflow === 'normality' ? normalityTimeoutMs : timeoutMs);
-            try { worker.postMessage({ version, id, build, request, workflow, ...(paged && { kind: 'gee-input-start' }) }); }
+            try { worker.postMessage({ version, id, build, request, workflow, ...(paged && { kind: 'gee-input-start' }),
+                ...(correspondenceTiming && { correspondenceTiming: true }) }); }
             catch { stop(run, 'gee.worker.protocol'); }
         });
     }
@@ -238,12 +255,43 @@ export function createGeeBackground(createWorker = workflow => new Worker(workfl
         });
     }
 
+    async function takeCorrespondenceResultPage(id, sequence) {
+        const timing = correspondenceTiming?.id === id ? correspondenceTiming : undefined;
+        const start = timing && performance.now();
+        const reply = await takeWorksheetResultPage(id, sequence);
+        if (timing) timing.workerWaitMs += performance.now() - start;
+        // The large typed payload crosses direct WASM string interop without a JSON envelope.
+        // The NUL prefix is reserved for transport status. A page cannot impersonate it.
+        if (reply.code !== 'gee.worker.ok') return '\0' + reply.code;
+        const digestStart = timing && performance.now();
+        try {
+            return await verifyCorrespondencePage(reply.document) ? reply.document : '\0gee.worker.protocol';
+        } catch {
+            return '\0gee.worker.protocol';
+        } finally {
+            if (timing) timing.browserDigestMs += performance.now() - digestStart;
+        }
+    }
+
+    function publishCorrespondenceTransferTiming(id, summary) {
+        const timing = correspondenceTiming;
+        if (timing?.id !== id) return;
+        correspondenceTiming = undefined;
+        globalThis.dispatchEvent(new CustomEvent('beshstat:correspondence-transfer', {
+            detail: { ...timing, pane: JSON.parse(summary) }
+        }));
+    }
+
     function releaseCompetingRisk() {
         retainedCompetingRisk?.terminate();
         retainedCompetingRisk = undefined;
     }
 
-    return { start, beginGeeInput, appendGeeInput, finishGeeInput, takeResultPage, takeWorksheetResultPage, progress, cancel, releaseCompetingRisk };
+    return { start, beginGeeInput, appendGeeInput, finishGeeInput, takeResultPage, takeWorksheetResultPage,
+        takeCorrespondenceResultPage, correspondenceTransferTimingEnabled, publishCorrespondenceTransferTiming,
+        progress, cancel, releaseCompetingRisk };
 }
 
-export const { start, beginGeeInput, appendGeeInput, finishGeeInput, takeResultPage, takeWorksheetResultPage, progress, cancel, releaseCompetingRisk } = createGeeBackground();
+export const { start, beginGeeInput, appendGeeInput, finishGeeInput, takeResultPage, takeWorksheetResultPage,
+    takeCorrespondenceResultPage, correspondenceTransferTimingEnabled, publishCorrespondenceTransferTiming,
+    progress, cancel, releaseCompetingRisk } = createGeeBackground();

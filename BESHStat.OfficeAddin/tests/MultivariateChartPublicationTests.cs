@@ -11,6 +11,104 @@ namespace BESHStat.OfficeAddin.Tests;
 public sealed class MultivariateChartPublicationTests
 {
     [TestMethod]
+    public async Task RetainedIndicatorMapInspectsItsLinkedDependencies()
+    {
+        const int rows = 2500, levels = 200, allowance = 250000;
+        var source = new SpreadsheetRangeData { Address = "B12:B2511", WorksheetName = "Data", RowCount = rows, ColumnCount = 1 };
+        for (int row = 0; row < rows; row++)
+            source.Rows.Add([SpreadsheetCellValue.TextCell("L" + (row % levels).ToString("000", CultureInfo.InvariantCulture))]);
+        var result = MultivariateWorkerContract.Run(AnalysisIds.MultipleCorrespondenceAnalysis, source,
+            new CorrespondenceAnalysisOptions { Multiple = true }, default);
+        var plot = result.Artifacts.OfType<OutputPlotArtifact>().First();
+        Assert.AreEqual("mca-map", plot.Id);
+
+        var (plan, prefix, wire) = await PlanRetainedChart(result, plot, allowance);
+        Assert.IsNull(prefix.FirstOmittedTable);
+        Assert.AreEqual(2L, prefix.Retained);
+        Assert.IsTrue(wire.Tables.All(table => table.RowCount == 1 && table.ColumnCount == 1));
+        Assert.AreEqual(1, plan.Plots.Count, plan.Diagnostic);
+        Assert.AreEqual(PortableWorksheetCharts.NativeId, plan.Plots.Single().Renderer);
+        var scatter = plan.Plots.Single().Scatter!;
+        Assert.AreEqual(1616, scatter.HelperPositions);
+        CollectionAssert.AreEqual(new[] { 200, 2, 2 }, scatter.Series.Select(series => series.X.Length).ToArray());
+
+        var (refused, shortPrefix, _) = await PlanRetainedChart(result, plot, 1617);
+        Assert.AreEqual(2L, shortPrefix.Retained);
+        Assert.AreEqual(0, refused.Plots.Count);
+        Assert.AreEqual("chart.helper-budget", refused.Diagnostic);
+    }
+
+    [TestMethod]
+    public async Task RetainedSimpleMapUsesBoundedNativeHelpers()
+    {
+        const int rows = 2000, columns = 250;
+        var source = new SpreadsheetRangeData
+        {
+            Address = $"B12:{SpreadsheetRangeAddress.ColumnLetters(columns + 1)}{rows + 11}",
+            WorksheetName = "Data", RowCount = rows, ColumnCount = columns
+        };
+        for (int row = 0; row < rows; row++)
+            source.Rows.Add(Enumerable.Range(0, columns).Select(column => SpreadsheetCellValue.NumberCell(
+                (row % 6 + column) % 13 == 0 ? 0 : (row % 6 + 1) * (column + 3) % 11 + 1)).ToList());
+        var result = MultivariateWorkerContract.Run(AnalysisIds.CorrespondenceAnalysis, source,
+            new CorrespondenceAnalysisOptions(), default);
+        var first = result.Artifacts.OfType<OutputPlotArtifact>().First();
+        Assert.AreEqual("ca-row-contribution-1", first.Id);
+        var (offered, offeredPrefix, _) = await PlanRetainedChart(result, first, 250000, columns: true);
+        Assert.AreEqual(1L, offeredPrefix.Retained);
+        Assert.AreEqual(1, offered.Plots.Count, offered.Diagnostic);
+        Assert.AreEqual(PortableWorksheetCharts.ColumnsId, offered.Plots.Single().Renderer);
+        var contribution = offered.Plots.Single().Scatter!;
+        Assert.AreEqual(6006, contribution.HelperPositions);
+        Assert.AreEqual(2000, contribution.Columns!.Labels.Length);
+        CollectionAssert.AreEqual(first.Data!.PreparedCategorical.Series.Single().Points.Select(point => point.Y!.Value).ToArray(),
+            contribution.Series.Single().Y);
+        var (unavailable, _, _) = await PlanRetainedChart(result, first, 250000);
+        Assert.AreEqual("chart.native-columns-unavailable", unavailable.Diagnostic);
+
+        var plot = result.Artifacts.OfType<OutputPlotArtifact>().Single(item => item.Id == "ca-map");
+        var (plan, prefix, wire) = await PlanRetainedChart(result, plot, 250000);
+        Assert.AreEqual(4L, prefix.Retained);
+        Assert.IsTrue(wire.Tables.All(table => table.RowCount == 1 && table.ColumnCount == 1));
+        Assert.IsTrue(plot.Data!.PreparedXY.Dependencies.All(prefix.Covers));
+        Assert.AreEqual(1, plan.Plots.Count, plan.Diagnostic);
+        var scatter = plan.Plots.Single().Scatter!;
+        Assert.AreEqual(9036, scatter.HelperPositions);
+        CollectionAssert.AreEqual(new[] { 250, 2000, 2, 2 }, scatter.Series.Select(series => series.X.Length).ToArray());
+        foreach (var series in scatter.Series.Take(2))
+        {
+            var original = plot.Data.PreparedXY.Series.Single(item => item.Id == series.SeriesId);
+            CollectionAssert.AreEqual(original.Points.Select(point => point.X!.Value).ToArray(), series.X);
+            CollectionAssert.AreEqual(original.Points.Select(point => point.Y!.Value).ToArray(), series.Y);
+            CollectionAssert.AreEqual(original.Points.Select(point => point.ObservationKey).ToArray(), series.PointKeys);
+        }
+    }
+
+    private static async Task<(PortableWorksheetCharts.Plan Plan, WorksheetOutputPrefix Prefix, OfficeOutputPlan Wire)> PlanRetainedChart(
+        OutputDocument result, OutputPlotArtifact plot, int allowance, bool columns = false)
+    {
+        using var session = new OfficePreferenceSession(new OfficePreferenceStore(new OfficePreferenceTests.Storage
+        {
+            Saved = OfficePreferenceTests.Snapshot().ToData(), SavedForceEnglish = false
+        }));
+        using var strings = new OfficeStrings(new OfficePreferenceTests.Browser("en-US"), session);
+        await strings.InitializeAsync();
+        var preferences = OfficePreferenceTests.Snapshot().ToData();
+        preferences.WorksheetOutputCells = allowance.ToString(CultureInfo.InvariantCulture);
+        var target = TargetPlanner.Create(new SpreadsheetOutputTarget
+        {
+            Destination = SpreadsheetOutputDestination.NewWorksheet, StartRow = 1, StartColumn = 1,
+            WorksheetName = "Retained report chart"
+        }, HostCapabilityProfiles.WindowsExcelDna());
+        var wire = OutputPlanPresentation.Prepare(result, target.ToTarget(), .05, PreferenceSnapshot.Normalize(preferences).Snapshot,
+            false, out var prefix, strings, correspondencePlot: plot.Id);
+        var plan = PortableWorksheetCharts.Prepare(prefix, target, wire, "retained-correspondence",
+            new OfficeChartProbe("workbook.ok", "OfficeOnline", true, false, true) { Columns = columns }, allowance - prefix.Retained, false,
+            strings, ChartPlacement.Auto, default);
+        return (plan, prefix, wire);
+    }
+
+    [TestMethod]
     public void FactorChartsUsePatternAndInitialSpectrumWithCompleteBacking()
     {
         var source = FactorBlocks();

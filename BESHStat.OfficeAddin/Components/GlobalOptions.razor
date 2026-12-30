@@ -47,12 +47,14 @@
         <fieldset>
             <legend>@Text["CellLimits"]</legend>
             <label for="global-input-cells">@Text["InputCellLimit"]</label>
-            <input id="global-input-cells" type="text" inputmode="numeric" value="@draft.InputCells" placeholder="10000"
+            <input id="global-input-cells" type="text" inputmode="numeric" value="@draft.InputCells"
+                   placeholder="@PreferenceSnapshot.OfficeInputDefault.ToString(System.Globalization.CultureInfo.InvariantCulture)"
                    @oninput="e => Edit(() => draft.InputCells = e.Value?.ToString() ?? string.Empty)" aria-invalid="@Invalid("input-cells")"
                    aria-describedby="global-cell-limits-hint global-input-cells-error" />
             <p id="global-input-cells-error" class="option-error" aria-live="polite">@Error("input-cells")</p>
             <label for="global-output-cells">@Text["OutputCellLimit"]</label>
-            <input id="global-output-cells" type="text" inputmode="numeric" value="@draft.OutputCells" placeholder="100000"
+            <input id="global-output-cells" type="text" inputmode="numeric" value="@draft.OutputCells"
+                   placeholder="@PreferenceSnapshot.PortableOutputDefault.ToString(System.Globalization.CultureInfo.InvariantCulture)"
                    @oninput="e => Edit(() => draft.OutputCells = e.Value?.ToString() ?? string.Empty)" aria-invalid="@Invalid("output-cells")"
                    aria-describedby="global-cell-limits-hint global-output-cells-error" />
             <p id="global-output-cells-error" class="option-error" aria-live="polite">@Error("output-cells")</p>

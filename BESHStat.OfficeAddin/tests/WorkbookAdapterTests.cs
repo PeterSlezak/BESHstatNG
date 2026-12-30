@@ -8,6 +8,8 @@ using BESHStatNG.Core.Multivariate;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System.Buffers;
+using System.Text;
 using System.Text.Json;
 
 namespace BESHStat.OfficeAddin.Tests;
@@ -1188,6 +1190,102 @@ public sealed class WorkbookAdapterTests
         public Task<HostStatus> InitializeAsync(CancellationToken cancellationToken = default, bool retry = false)
         { Calls++; if (Throw) throw new Exception("SECRET"); return Pending?.Task ?? (Hang ? new TaskCompletionSource<HostStatus>().Task : Task.FromResult(Status)); }
         public ValueTask DisposeAsync() { Disposals++; return ValueTask.CompletedTask; }
+    }
+
+    [DataTestMethod]
+    [DataRow(1999)]
+    [DataRow(2000)]
+    public async Task SimpleCorrespondenceCapturesExactGeneralRectangleWithinSnapshotBudget(int rows)
+    {
+        const int columns = 250;
+        const int startRow = 12;
+        const int startColumn = 2;
+        var address = $"B12:{SpreadsheetRangeAddress.ColumnLetters(startColumn + columns - 1)}{startRow + rows - 1}";
+        var reference = SpreadsheetRangeReference.FromAddress(address, "Numeric counts");
+        reference.WorksheetId = "counts";
+        var transport = new Transport
+        {
+            ReadReference = tile =>
+            {
+                var metadata = new RangeMetadata { WorksheetId = tile.WorksheetId,
+                    WorksheetName = tile.WorksheetName, Address = tile.Address, StartRow = tile.StartRow,
+                    StartColumn = tile.StartColumn, RowCount = tile.RowCount, ColumnCount = tile.ColumnCount };
+                var payload = Enumerable.Range(0, tile.RowCount).Select(row =>
+                    Enumerable.Range(0, tile.ColumnCount).Select(column => new CellReply {
+                        Kind = SpreadsheetCellKind.Number, NumberValue = 1 + (row + tile.StartRow + column) % 13,
+                        NumberFormat = new string("General".ToCharArray()), TextValue = "", NativeErrorCode = ""
+                    }).ToList()).ToList();
+                return (metadata, payload);
+            }
+        };
+        await using var adapter = new WorkbookAdapter(new Ready(), transport);
+        var prefix = new WorksheetCellPrefix(rows, columns, rows * columns);
+        var captured = await adapter.ReadSimpleCorrespondencePrefixAsync(reference, prefix, default);
+        Assert.IsTrue(captured.Succeeded, captured.Code);
+        Assert.AreEqual(rows * columns, transport.PayloadCells);
+        Assert.AreEqual(address, captured.Value!.Address);
+        Assert.AreEqual("counts", captured.Value.WorksheetId);
+        Assert.AreEqual(1d + (startRow + rows - 1 + columns - 1) % 13, captured.Value.Rows[^1][^1].NumberValue);
+        Assert.AreSame(CorrespondenceSnapshotBudget.General, captured.Value.Rows[^1][^1].NumberFormat);
+        GeeWorkerContract.ValidateSimpleCorrespondenceRange(captured.Value);
+        var wire = MultivariateWorkerContract.Prepare(captured.Value, new CorrespondenceAnalysisOptions()).EncodeStandalone();
+        Assert.IsTrue(wire.StartsWith("{\"CompactCells\":true,", StringComparison.Ordinal));
+        Assert.IsTrue(wire.Length < (long)rows * columns * 20, "Finite General counts should use one short binary64 token each.");
+        Assert.AreEqual(0, transport.Writes);
+    }
+
+    [TestMethod]
+    public void SimpleCorrespondenceBudgetChargesMixedTextAndChecksSeparateShapeLimits()
+    {
+        var ownedFormat = new string("General".ToCharArray());
+        var cell = SpreadsheetCellValue.NumberCell(1);
+        cell.NumberFormat = ownedFormat;
+        var budget = new CorrespondenceSnapshotBudget(2000, 500000);
+        for (int i = 0; i < 500000 && budget.Fits; i++) budget.Admit(cell);
+        Assert.IsFalse(budget.Fits, "Distinct format storage must be charged.");
+        var mixed = new CorrespondenceSnapshotBudget(2000, 500000);
+        var label = SpreadsheetCellValue.TextCell(new string('x', 32767));
+        for (int i = 0; i < 250 && mixed.Fits; i++) mixed.Admit(label);
+        Assert.IsFalse(mixed.Fits, "Bounded mixed capture must charge full text.");
+        Assert.AreEqual("correspondence.source-capacity",
+            AnalysisPilotState.PlanCorrespondenceCapture(2001, 250, 500250, false, false).Refusal);
+        Assert.IsNull(AnalysisPilotState.PlanCorrespondenceCapture(2, 255, 510, false, false).Refusal);
+        Assert.IsNull(AnalysisPilotState.PlanCorrespondenceCapture(2, 256, 512, false, false).Refusal);
+        Assert.AreEqual("correspondence.column-capacity",
+            AnalysisPilotState.PlanCorrespondenceCapture(2, 257, 514, false, false).Refusal);
+    }
+
+    [TestMethod]
+    public void CompactCorrespondenceDispatchPreservesMixedCellsAndRejectsMismatchedWire()
+    {
+        var negativeZero = SpreadsheetCellValue.NumberCell(BitConverter.Int64BitsToDouble(long.MinValue));
+        negativeZero.NumberFormat = CorrespondenceSnapshotBudget.General;
+        var formatted = SpreadsheetCellValue.NumberCell(1.25);
+        formatted.NumberFormat = "0.00";
+        var label = SpreadsheetCellValue.TextCell("Source \ud800\r\n");
+        var error = new SpreadsheetCellValue { Kind = SpreadsheetCellKind.CellError, TextValue = "#N/A",
+            NativeErrorCode = "native-na", NumberFormat = "General" };
+        var sample = new SpreadsheetRangeData { WorkbookId = "workbook-id", WorksheetId = "source-id",
+            WorksheetName = "Input", Address = "B12:D13", StartRow = 12, StartColumn = 2, RowCount = 2, ColumnCount = 3,
+            Rows = [[label, negativeZero, formatted], [error, SpreadsheetCellValue.BooleanCell(false), SpreadsheetCellValue.BlankCell()]] };
+        var wire = MultivariateWorkerContract.Prepare(sample, new CorrespondenceAnalysisOptions()).EncodeStandalone();
+        Assert.IsTrue(wire.Contains("\"8000000000000000\"", StringComparison.Ordinal));
+        static MultivariateWorkerRequest Decode(string value) =>
+            MultivariateWorkerContract.DecodeFragments(new ReadOnlySequence<byte>(Encoding.UTF8.GetBytes(value)));
+        var restored = Decode(wire).First;
+        Assert.AreEqual("workbook-id", restored.WorkbookId);
+        Assert.AreEqual("source-id", restored.WorksheetId);
+        Assert.AreEqual("B12:D13", restored.Address);
+        Assert.AreEqual(label.TextValue, restored.Rows[0][0].TextValue);
+        Assert.AreEqual(long.MinValue, BitConverter.DoubleToInt64Bits(restored.Rows[0][1].NumberValue));
+        Assert.AreSame(CorrespondenceSnapshotBudget.General, restored.Rows[0][1].NumberFormat);
+        Assert.AreEqual(formatted.NumberValue, restored.Rows[0][2].NumberValue);
+        Assert.AreEqual(formatted.NumberFormat, restored.Rows[0][2].NumberFormat);
+        Assert.AreEqual(error.NativeErrorCode, restored.Rows[1][0].NativeErrorCode);
+        Assert.AreEqual(SpreadsheetCellKind.Bool, restored.Rows[1][1].Kind);
+        Assert.AreEqual(SpreadsheetCellKind.Blank, restored.Rows[1][2].Kind);
+        Assert.ThrowsException<JsonException>(() => Decode(wire.Replace("\"8000000000000000\"", "\"7ff0000000000000\"", StringComparison.Ordinal)));
+        Assert.ThrowsException<JsonException>(() => Decode(wire.Replace("\"CompactCells\":true,", "", StringComparison.Ordinal)));
     }
 
     private sealed class Transport(int fixture = 0) : IWorkbookTransport

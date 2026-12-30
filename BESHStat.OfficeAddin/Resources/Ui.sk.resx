@@ -1550,7 +1550,7 @@
   <data name="mca.shape" xml:space="preserve"><value>Zahrňte aspoň dve kategorické premenné a dve úplné pozorovania.</value></data>
   <data name="mca.row-excluded" xml:space="preserve"><value>Toto pozorovanie bolo vylúčené, pretože kategória chýba alebo je neplatná.</value></data>
   <data name="mca.rows-excluded" xml:space="preserve"><value>Výstup uvádza pozorovania vylúčené pre chýbajúce alebo neplatné kategórie.</value></data>
-  <data name="mca.capacity" xml:space="preserve"><value>Indikátorová alebo Burtova tabuľka prekračuje podporovanú veľkosť. Vyberte menej pozorovaní alebo kategórií.</value></data>
+  <data name="mca.capacity" xml:space="preserve"><value>Rozšírený návrh prekračuje limity výpočtu. Vyberte menej pozorovaní alebo úrovní. Limity sú 500 000 pozícií indikátorovej matice, 256 úrovní a 65 536 pozícií Burtovej tabuľky.</value></data>
   <data name="PcaOptions" xml:space="preserve"><value>Možnosti PCA</value></data>
   <data name="PcaScaling" xml:space="preserve"><value>Analyzovať</value></data>
   <data name="PcaCorrelation" xml:space="preserve"><value>Korelačnú maticu</value></data>
@@ -1646,7 +1646,7 @@
   <data name="preview.pca-correlation-table" xml:space="preserve"><value>Korelácie premenných a komponentov</value></data>
   <data name="preview.pca-source-notes" xml:space="preserve"><value>Zdrojové riadky a poznámky ku vstupu</value></data>
   <data name="MultivariateRangeSummary" xml:space="preserve"><value>Rozsah {0} obsahuje {1} ponechaných riadkov hárka a {2} stĺpcov.</value></data>
-  <data name="multivariate.report-capacity" xml:space="preserve"><value>Výsledok prekračuje kapacitu na uchovanie správy. Zmenšite vstup alebo vyberte menej komponentov.</value></data>
+  <data name="multivariate.report-capacity" xml:space="preserve"><value>Výpočet bol úspešný. Úplnú správu sa nepodarilo pripraviť v rámci kapacity správy. Ak chcete menšiu správu, vyberte menej pozorovaní alebo úrovní a spustite analýzu znova.</value></data>
   <data name="PcaSourceColumn" xml:space="preserve"><value>Zdrojový stĺpec</value></data>
   <data name="PcaResolvedComponentsUnavailable" xml:space="preserve"><value>Vyberte dve osi v rámci numerickej hodnosti modelu. Ak sú určené menej než dva smery, použite zachované tabuľky a sutinový graf.</value></data>
   <data name="PcaDistinctComponentsRequired" xml:space="preserve"><value>Pre tento graf vyberte dva rôzne ponechané komponenty.</value></data>
@@ -1656,6 +1656,8 @@
   <data name="MultivariateWorkerInputLimit" xml:space="preserve"><value>Výber prekračuje limit prenosu údajov na výpočet. Vyberte menej pozorovaní, premenných alebo kategórií a skúste znova.</value></data>
   <data name="MultivariateCancelled" xml:space="preserve"><value>Operácia bola zrušená. Môžete ju skúsiť znova.</value></data>
   <data name="mca.input-budget" xml:space="preserve"><value>Limit vstupu nestačí na jeden úplný riadok. Zvýšte limit vstupu alebo vyberte menej stĺpcov.</value></data>
+  <data name="correspondence.report-capacity" xml:space="preserve"><value>Úplná správa korešpondenčnej analýzy prekračuje kapacitu na uchovanie výsledkov. Vyberte menej riadkov alebo stĺpcov s početnosťami a analýzu spustite znova.</value></data>
+  <data name="CorrespondenceSnapshotBudget" xml:space="preserve"><value>Výber prekračuje pamäťový limit 64 MiB pre snímku vstupu. Vyberte menej riadkov alebo stĺpcov a použite kratšie popisy.</value></data>
   <data name="correspondence.source-capacity" xml:space="preserve"><value>Zdroj prekračuje výpočtový limit 500 000 buniek. Vyberte menší obdĺžnikový rozsah.</value></data>
   <data name="correspondence.column-capacity" xml:space="preserve"><value>Výpočet podporuje najviac 256 stĺpcov. Vyberte menej dátových stĺpcov.</value></data>
   <data name="ClusterOptions" xml:space="preserve"><value>Možnosti zhlukovania</value></data>
@@ -2100,4 +2102,28 @@
   <data name="ancova.header.Include from" xml:space="preserve"><value>Vrátane dolnej hranice</value></data>
   <data name="ancova.header.Include to" xml:space="preserve"><value>Vrátane hornej hranice</value></data>
   <data name="ancova.header.Higher fitted response" xml:space="preserve"><value>Vyššia vyrovnaná odozva</value></data>
+  <data name="CaInputAllowance" xml:space="preserve"><value>Úplná tabuľka početností potrebuje {0:N0} pozícií hárka. Limit vstupu povoľuje {1:N0}. Zvýšte limit vstupu alebo vyberte menšiu úplnú tabuľku a spustite analýzu znova.</value></data>
+  <data name="McaCompleteRowAllowance" xml:space="preserve"><value>Limit vstupu povoľuje {0:N0} pozícií hárka. Jedno úplné pozorovanie potrebuje {1:N0}. Zvýšte limit vstupu alebo vyberte menej premenných.</value></data>
+  <data name="CorrespondenceSourcePositions" xml:space="preserve"><value>Vstup korešpondenčnej analýzy obsahuje {0:N0} pozícií hárka. Metóda povoľuje {1:N0}. Vyberte menší obdĺžnikový rozsah.</value></data>
+  <data name="CorrespondenceCountColumns" xml:space="preserve"><value>Matica početností potrebuje {0:N0} stĺpcov na výpočet. Metóda povoľuje {1:N0}. Vyberte menej stĺpcov.</value></data>
+  <data name="CorrespondenceCaptureMemory" xml:space="preserve"><value>Výber {0:N0} × {1:N0} sa nepodarilo načítať v rámci pamäťového limitu snímky 64 MiB. Vyberte menej riadkov alebo stĺpcov, prípadne kratšie popisy, a spustite analýzu znova.</value></data>
+  <data name="CorrespondenceVerificationMemory" xml:space="preserve"><value>Výber {0:N0} × {1:N0} sa načítal. Nezávislé overenie hárka prekročilo pamäťový limit snímky 64 MiB. Vyberte menší úplný rozsah a spustite analýzu znova.</value></data>
+  <data name="CorrespondenceSourceChanged" xml:space="preserve"><value>Načítaný zdroj sa nepodarilo overiť, pretože sa zmenili údaje hárka alebo zošit. Vyberte aktuálny rozsah a spustite analýzu znova. Táto operácia nezapísala žiadny výstup.</value></data>
+  <data name="CorrespondenceFitInactivity" xml:space="preserve"><value>Pri výpočte na pozadí sa 30 sekúnd nezaznamenal žiadny merateľný pokrok. Skúste znova po dokončení ostatných výpočtov alebo vyberte menší vstup.</value></data>
+  <data name="CorrespondenceOutputStaging" xml:space="preserve"><value>Vypočítaný výsledok je stále dostupný. Tento výpis prekračuje pamäťový limit zápisu. Znížte limit výstupu alebo zapíšte menšiu časť správy.</value></data>
+  <data name="CorrespondenceSection" xml:space="preserve"><value>Časť správy</value></data>
+  <data name="CorrespondenceWindow" xml:space="preserve"><value>Riadky {0:N0}–{1:N0} z {2:N0}, stĺpce {3:N0}–{4:N0} z {5:N0}</value></data>
+  <data name="CorrespondencePreviousRows" xml:space="preserve"><value>Predchádzajúce riadky</value></data>
+  <data name="CorrespondenceNextRows" xml:space="preserve"><value>Nasledujúce riadky</value></data>
+  <data name="CorrespondencePreviousColumns" xml:space="preserve"><value>Predchádzajúce stĺpce</value></data>
+  <data name="CorrespondenceNextColumns" xml:space="preserve"><value>Nasledujúce stĺpce</value></data>
+  <data name="CorrespondenceNextOutput" xml:space="preserve"><value>Pripraviť ďalšiu časť vypočítanej správy</value></data>
+  <data name="CorrespondenceStageTruncated" xml:space="preserve"><value>Správa je stále dostupná. Táto časť hárka obsahuje {0:N0} zo zvyšných {1:N0} pozícií tabuliek. Po zápise vyberte ďalšiu časť a pokračujte v rámci limitu zápisu. Prvá vynechaná pozícia je v časti {2}, riadok {3:N0}, stĺpec {4:N0}.</value></data>
+  <data name="CorrespondenceOutputAllowance" xml:space="preserve"><value>Limit výstupu povoľuje zapísať v tejto časti {0:N0} zo zvyšných {1:N0} pozícií tabuliek. Úplná vypočítaná správa je stále dostupná. Zvýšte limit výstupu alebo po zápise vyberte ďalšiu časť. Prvá vynechaná pozícia je v časti {2}, riadok {3:N0}, stĺpec {4:N0}.</value></data>
+  <data name="CorrespondenceRetainedFit" xml:space="preserve"><value>Vypočítaná správa je dostupná. Výstup do hárka vyžaduje samostatný krok Zapísať výsledky.</value></data>
+  <data name="CorrespondenceOutputChart" xml:space="preserve"><value>Obsah nového hárka</value></data>
+  <data name="CorrespondenceOutputTables" xml:space="preserve"><value>Tabuľky správy</value></data>
+  <data name="CorrespondenceTransferDeadline" xml:space="preserve"><value>Počas prenosu výsledkov z výpočtu na pozadí vypršal celkový časový limit. Výsledky sa neuchovali a hárok sa nezmenil. Skúste znova, keď bude aplikácia menej vyťažená, alebo vyberte menší vstup.</value></data>
+  <data name="CorrespondenceTransferProtocol" xml:space="preserve"><value>Údaje výsledkov z výpočtu na pozadí sa nepodarilo overiť. Výsledky sa neuchovali a hárok sa nezmenil. Opätovným spustením začnete nový výpočet.</value></data>
+  <data name="CorrespondenceChartWindowUnavailable" xml:space="preserve"><value>Výsledok výpočtu je stále dostupný. Pre tento výber sa nepodarilo pripraviť úplný graf s prepojenými údajmi v hárku. Vyberte tabuľku alebo iný dostupný graf a znova skontrolujte výstup.</value></data>
 </root>

@@ -144,7 +144,9 @@ Public NotInheritable Class ChartDocumentProjection
             Dim table = TryCast(artifact, OutputTableArtifact)
             ChartSnapshot.Require(table IsNot Nothing AndAlso dependency.LastRow <= table.RowCount AndAlso
                 dependency.LastColumn <= table.ColumnCount, "chart.invalid-binding", dependency.TableId)
-            If retained IsNot Nothing AndAlso
+            If extract?.IsCorrespondenceWindow = True Then
+                If Not extract.Covers(dependency) Then failure = "chart.dependency-omitted"
+            ElseIf retained IsNot Nothing AndAlso
                 (Not retained.Contains(table.Id) OrElse
                  (String.Equals(table.Id, extract.FirstOmittedTable, StringComparison.Ordinal) AndAlso
                   (dependency.LastRow > extract.FirstOmittedRow OrElse

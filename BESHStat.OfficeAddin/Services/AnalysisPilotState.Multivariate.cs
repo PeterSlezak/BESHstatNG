@@ -7,6 +7,7 @@ public sealed partial class AnalysisPilotState
 {
     private SpreadsheetAnalysisInput? multivariateInput;
     private int requestedClusterRows;
+    private CorrespondenceInputDiagnostic? correspondenceInputDiagnostic;
     public bool IsPca => draft is PcaOptionDraft;
     public bool IsFactor => draft is FactorInputOptionDraft;
     public bool IsDiscriminant => draft is DiscriminantInputOptionDraft;
@@ -30,6 +31,10 @@ public sealed partial class AnalysisPilotState
         reducedInputIsReview = false;
         reviewedRequestedRows = reviewedRequestedColumns = 0;
         requestedClusterRows = 0;
+        correspondenceInputDiagnostic = null;
+        correspondenceTableId = null;
+        CorrespondenceFitIdentity = null;
+        ResetCorrespondenceOutputPosition();
         PcaAxisX = 1;
         PcaAxisY = 2;
     }
@@ -80,6 +85,7 @@ public sealed partial class AnalysisPilotState
         }
 
         IReadOnlyList<SpreadsheetRangeData>? snapshots;
+        IReadOnlyList<CorrespondenceSourceTile>? correspondenceTiles = null;
         if (IsHotelling)
         {
             if (workbook is not WorkbookAdapter adapter || host is not IWorksheetPrefixSourceHost)
@@ -97,10 +103,31 @@ public sealed partial class AnalysisPilotState
                     var allowance = WorksheetPolicy.Input;
                     var (readPrefix, refusal) = PlanCorrespondenceCapture(shape.RowCount, shape.ColumnCount,
                         allowance.Remaining, correspondence.Multiple, correspondence.RowLabels);
+                    correspondenceInputDiagnostic = new(shape.RowCount, shape.ColumnCount,
+                        allowance.Remaining, readPrefix.Retained, correspondence.RowLabels && !correspondence.Multiple);
                     if (refusal is not null) { Code = refusal; return; }
-                    acquired = await adapter.ReadWorksheetPrefixAsync(shape, readPrefix, token);
+                    WorkbookTransport? correspondenceHost = !correspondence.Multiple ? host as WorkbookTransport : null;
+                    if (correspondenceHost is not null && captures[0]?.Handle is { Length: > 0 } sourceHandle)
+                    {
+                        var monitoring = await correspondenceHost.BeginCorrespondenceCaptureAsync(shape, sourceHandle, token);
+                        if (!Accept(version, token)) return;
+                        if (monitoring?.Code != "workbook.ok") { Code = Safe(monitoring?.Code); return; }
+                    }
+                    acquired = correspondence.Multiple
+                        ? await adapter.ReadWorksheetPrefixAsync(shape, readPrefix, token)
+                        : await adapter.ReadSimpleCorrespondencePrefixAsync(shape, readPrefix, token);
                     if (!Accept(version, token)) return;
-                    if (acquired.Succeeded) allowance.Consume(readPrefix.Retained);
+                    if (acquired.Succeeded)
+                    {
+                        allowance.Consume(readPrefix.Retained);
+                        correspondenceTiles = acquired.CorrespondenceSourceTiles;
+                        correspondenceInputDiagnostic = correspondenceInputDiagnostic with { Captured = true };
+                    }
+                    else if (correspondenceHost is not null)
+                    {
+                        await host.InvalidateAsync();
+                        if (!Accept(version, token)) return;
+                    }
                     acquired = acquired with { InputExtract = readPrefix };
                 }
                 else acquired = await adapter.CaptureWorksheetPrefixAsync(shape, WorksheetPolicy.Input, token);
@@ -125,7 +152,10 @@ public sealed partial class AnalysisPilotState
         SpreadsheetAnalysisInput input = IsHotelling ? new SpreadsheetRangeSetData { Ranges = snapshots.ToList() } : primary;
         SetStage(ExecutionStage.Acquisition);
         PilotReply? pin;
-        if (host is IWorksheetPrefixSourceHost prefixHost && captures.All(c => !string.IsNullOrEmpty(c?.Handle)))
+        if (correspondenceTiles is not null && host is WorkbookTransport officeHost &&
+            captures[0]?.Handle is { Length: > 0 } correspondenceHandle)
+            pin = await officeHost.PinCorrespondenceSourceAsync(primary, correspondenceHandle, correspondenceTiles, token);
+        else if (host is IWorksheetPrefixSourceHost prefixHost && captures.All(c => !string.IsNullOrEmpty(c?.Handle)))
             pin = await prefixHost.PinWorksheetPrefixesAsync(
                 snapshots.Select((snapshot, i) => new PhysicalSource(snapshot, captures[i]!.Handle!)).ToArray(), token);
         else if (!IsHotelling && captures[0]?.Handle is { Length: > 0 } handle && host is IRangeCaptureHost singleHost)
@@ -173,12 +203,20 @@ public sealed partial class AnalysisPilotState
     {
         var issues = validation.Issues.Select(issue => new InputIssue(issue.Code, issue.FieldPath,
             issue.SelectedRow, issue.SelectedColumn, issue.WorksheetRow, issue.WorksheetColumn, issue.Severity) { Message = issue.Message }).ToArray();
-        var counts = snapshots.SelectMany(s => s.Rows).SelectMany(r => r).GroupBy(cell => cell.Kind)
-            .ToDictionary(g => g.Key, g => g.Count());
+        int numbers = 0, blanks = 0, texts = 0, booleans = 0, errors = 0;
+        foreach (var snapshot in snapshots)
+            foreach (var row in snapshot.Rows)
+                foreach (var cell in row)
+                    switch (cell.Kind)
+                    {
+                        case SpreadsheetCellKind.Number: numbers++; break;
+                        case SpreadsheetCellKind.Blank: blanks++; break;
+                        case SpreadsheetCellKind.Text: texts++; break;
+                        case SpreadsheetCellKind.Bool: booleans++; break;
+                        case SpreadsheetCellKind.CellError: errors++; break;
+                    }
         Preview = new(snapshots[0].RowCount, snapshots[0].ColumnCount,
-            counts.GetValueOrDefault(SpreadsheetCellKind.Number), counts.GetValueOrDefault(SpreadsheetCellKind.Blank),
-            counts.GetValueOrDefault(SpreadsheetCellKind.Text), counts.GetValueOrDefault(SpreadsheetCellKind.Bool),
-            counts.GetValueOrDefault(SpreadsheetCellKind.CellError), [], issues, validation.IsValid)
+            numbers, blanks, texts, booleans, errors, [], issues, validation.IsValid)
         {
             Matrices = snapshots.Select(s => new MatrixInputPreview(s.QualifiedAddress, s.RowCount, s.ColumnCount)).ToArray()
         };
@@ -406,7 +444,15 @@ public sealed partial class AnalysisPilotState
         }
         if (geeBackground is not GeeBackgroundExecution { UsesWorker: true } worker)
         {
-            if (!OperatingSystem.IsBrowser()) return MultivariateWorkerContract.Run(descriptor.Id, input, options, token);
+            if (!OperatingSystem.IsBrowser())
+            {
+                if (IsCorrespondence)
+                {
+                    CorrespondenceFitInvocations++;
+                    CorrespondenceFitIdentity = Guid.NewGuid().ToString("N");
+                }
+                return MultivariateWorkerContract.Run(descriptor.Id, input, options, token);
+            }
             Code = WorkerStatus("gee.worker.startup");
             return null;
         }
@@ -415,10 +461,13 @@ public sealed partial class AnalysisPilotState
         try { request = MultivariateWorkerContract.Prepare(input, options); }
         catch (System.Text.Json.JsonException) { Code = WorkerStatus("gee.worker.input-budget"); return null; }
         Progress();
-        var background = await worker.RunWorksheetAsync(request, token, Progress);
+        if (IsCorrespondence) CorrespondenceFitInvocations++;
+        var background = await worker.RunWorksheetAsync(request, token, Progress,
+            beginCorrespondenceTransfer);
         if (!Accept(version, token)) return null;
         pending?.CancelAfter(TimeSpan.FromSeconds(30));
         if (background.Document is null) Code = WorkerStatus(background.Code);
+        else if (IsCorrespondence) CorrespondenceFitIdentity = background.FitIdentity;
         return background.Document;
     }
 }

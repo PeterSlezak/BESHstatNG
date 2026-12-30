@@ -77,6 +77,15 @@ Public Class GroupedAnalysisSourceSuccessorTests
             Sub() GroupedAnalysisSourceSuccessor.AppendDiscriminantEnum(factor.Concat(New Byte() {10}).ToArray()))
         Assert.ThrowsException(Of InvalidDataException)(
             Sub() GroupedAnalysisSourceSuccessor.AppendAncovaEnum(discriminant.Concat(New Byte() {10}).ToArray()))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendFactorEnum(correspondence))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendFactorEnum(discriminant))
+        Const factorAndDiscriminantMembers As String = "        FactorAnalysis = 67" & vbLf & "        DiscriminantAnalysis = 68" & vbLf
+        Dim factorAndDiscriminantText = Encoding.UTF8.GetString(discriminant)
+        Dim factorAndDiscriminantInsertion = factorAndDiscriminantText.IndexOf(factorAndDiscriminantMembers, StringComparison.Ordinal)
+        Assert.IsTrue(factorAndDiscriminantInsertion >= 0)
+        Assert.AreEqual(factorAndDiscriminantInsertion, factorAndDiscriminantText.LastIndexOf(factorAndDiscriminantMembers, StringComparison.Ordinal))
+        CollectionAssert.AreEqual(clustering, Encoding.UTF8.GetBytes(
+            factorAndDiscriminantText.Remove(factorAndDiscriminantInsertion, factorAndDiscriminantMembers.Length)))
         Const clusteringMembers As String = "        KMeans = 65" & vbLf & "        HierarchicalClustering = 66" & vbLf
         Dim clusteringText = Encoding.UTF8.GetString(clustering)
         Dim clusteringInsertion = clusteringText.IndexOf(clusteringMembers, StringComparison.Ordinal)

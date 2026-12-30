@@ -234,6 +234,71 @@ async function portableScatter(options = {}) {
     return x;
 }
 
+for (const [id, counts, helperPositions] of [
+    ["mca-map", [200], 1616], ["ca-map", [250, 2000], 9036]
+]) test(`large retained ${id} links complete editable worksheet ranges within its helper budget`, async () => {
+    const x = await portableScatter({ destination: 1 });
+    const [plot] = x.plots;
+    x.plots.pop(); x.intent.regions.pop(); x.intent.guards.pop();
+    plot.artifactId = x.intent.regions[1].artifactId = id;
+    plot.artifactScoped = true;
+    plot.allowStaticImage = false;
+    plot.provenanceTitle = "Point label";
+    const pointSets = counts.map((count, set) => ({
+        ...pointSeries, legend: true, role: 5, seriesId: `group-${set}`, name: `Group ${set}`,
+        x: Array.from({ length: count }, (_, i) => 1 + i % 8), y: Array.from({ length: count }, (_, i) => 3 + i % 4),
+        provenance: Array.from({ length: count }, (_, i) => `Point ${i}`),
+        pointKeys: Array.from({ length: count }, (_, i) => `group-${set}-${i}`)
+    }));
+    plot.scatter = { ...plot.scatter, helperPositions, series: [...pointSets,
+        { ...referenceSeries, legend: false, role: 8, seriesId: "y-zero", weight: 1 },
+        { ...referenceSeries, legend: false, role: 8, seriesId: "x-zero", weight: 1 }] };
+
+    plot.helperAllowance = helperPositions - 1;
+    const short = await x.inspect();
+    assert.equal(short.code, "output.chart-helper-budget");
+    assert.equal(short.chartArtifactId, id);
+    assert.equal(x.state.mutations, 0);
+
+    plot.helperAllowance = helperPositions;
+    const checked = await x.inspect();
+    assert.equal(checked.code, "workbook.ok");
+    assert.equal(checked.chartRoutes[id], "office.xy");
+    const [helper] = checked.chartDataBounds;
+    assert.equal((helper.endRow - helper.startRow + 1) * (helper.endColumn - helper.startColumn + 1), helperPositions);
+    assert.equal((await x.writer.execute(x.plan, x.intent, null)).code, "output.completed");
+    const [chart] = x.charts;
+    assert.equal(x.state.storedPositions(chart.sheetId), helperPositions + x.plan.tables[0].cells.length);
+    assert.deepEqual(chart.series.items.map(series => series.xRange.rowCount), [...counts, 2, 2]);
+    assert.deepEqual(chart.series.items.map(series => series.yRange.rowCount), [...counts, 2, 2]);
+    const [first] = chart.series.items;
+    const address = first.xRange.address.split("!").at(-1).split(":")[0];
+    async function readLinkedFirst() {
+        return x.scope.Excel.run(async context => {
+            const sheet = context.workbook.worksheets.getItem(chart.sheetId);
+            sheet.charts.load("items"); await context.sync();
+            const series = sheet.charts.items[0].series.items[0];
+            const range = series.getDimensionDataSourceString("XValues"), linked = series.getDimensionValues("XValues");
+            await context.sync();
+            assert.equal(range.value, first.xRange.address);
+            return Number(linked.value[0]);
+        });
+    }
+    async function changeLinkedFirst(value) {
+        await x.scope.Excel.run(async context => {
+            context.workbook.worksheets.getItem(chart.sheetId).getRange(address).values = [[value]];
+            await context.sync();
+        });
+    }
+    assert.equal(await readLinkedFirst(), 1);
+    await changeLinkedFirst(1.25);
+    assert.equal(await readLinkedFirst(), 1.25);
+    await changeLinkedFirst(1);
+    assert.equal(await readLinkedFirst(), 1);
+    assert.equal(x.images.length, 0);
+    await x.writer.dispose();
+});
+
 test("Factor loading publication links complete coordinates and duplicate variable labels", async () => {
     const x = await portableScatter();
     const [plot] = x.plots;

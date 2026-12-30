@@ -1,6 +1,10 @@
 Option Explicit On
 Option Strict On
 Imports BESHStatNG.Core
+Imports DiscriminantAnalysisMethod = BESHStatNG.Core.Multivariate.DiscriminantAnalysisMethod
+Imports DiscriminantValidationMode = BESHStatNG.Core.Multivariate.DiscriminantValidationMode
+Imports FactorAnalysisExtractionMethod = BESHStatNG.Core.Multivariate.FactorAnalysisExtractionMethod
+Imports FactorAnalysisScoreMethod = BESHStatNG.Core.Multivariate.FactorAnalysisScoreMethod
 
 Imports System
 Imports System.Collections.Generic
@@ -8,6 +12,7 @@ Imports System.Globalization
 Imports System.IO
 Imports System.Linq
 Imports System.Text.Json
+Imports System.Threading
 Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
@@ -77,7 +82,7 @@ Public Class AnalysisHandlerRegistryTests
         For Each descriptor As IAnalysisDescriptor In AnalysisCatalog.All
             Dim options As SpreadsheetAnalysisOptions = descriptor.CreateDefaultOptions()
             If descriptor.Id.StartsWith("multivariate.", StringComparison.Ordinal) OrElse descriptor.Id = AnalysisIds.Ancova Then
-                Dim matrix = If(descriptor.Id = AnalysisIds.Ancova, AncovaTests.ControlTwo(0), MultivariateFixture(descriptor.Id))
+                Dim matrix = If(descriptor.Id = AnalysisIds.Ancova, AncovaTests.ControlTwo(0), MultivariateFixture(descriptor.Id, registryFixture:=True))
                 If descriptor.Id = AnalysisIds.Ancova Then options = New AncovaOptions(2, 0, {1})
                 If descriptor.Id = AnalysisIds.DiscriminantAnalysis Then
                     options = New DiscriminantInputAnalysisOptions With {.GroupingColumnIndex = 0, .PredictorColumnIndices = {1, 2}}
@@ -86,6 +91,11 @@ Public Class AnalysisHandlerRegistryTests
                 Dim fromId = SharedAnalysisApplicationService.Run(descriptor.Id, matrix, options)
                 Dim fromKind = SharedAnalysisApplicationService.Run(New SpreadsheetAnalysisRequest(descriptor.LegacyKind.Value, matrix, options))
                 Assert.IsTrue(fromId.Tables.Count > 0)
+                If descriptor.Id = AnalysisIds.FactorAnalysis Then
+                    Dim factor = DirectCast(fromId.Detail, FactorAnalysisResult)
+                    Assert.AreEqual(FactorAnalysisExtractionMethod.PrincipalAxis, factor.Projection.Request.Options.Extraction)
+                    Assert.AreEqual(2, factor.Fit.NumberOfFactors)
+                End If
                 CompareResults(fromKind, fromId, descriptor.Id)
                 Continue For
             End If
@@ -237,6 +247,180 @@ Public Class AnalysisHandlerRegistryTests
         Next
     End Sub
 
+    <DataTestMethod, DataRow(AnalysisIds.FactorAnalysis), DataRow(AnalysisIds.DiscriminantAnalysis)>
+    Public Sub Registry_MultivariateDefaultsMatchStableIdAndLegacyKind(analysisId As String)
+        Dim descriptor = AnalysisCatalog.GetById(analysisId)
+        Dim kind = descriptor.LegacyKind.Value
+        Dim input = MultivariateFixture(analysisId)
+        Dim defaults = descriptor.CreateDefaultOptions()
+        Dim stableDefault = SharedAnalysisApplicationService.Run(analysisId, input, defaults)
+        Dim isFactor = analysisId = AnalysisIds.FactorAnalysis
+        Assert.AreEqual(If(isFactor, 21, 18), stableDefault.Tables.Count)
+        If isFactor Then
+            Dim factor = DirectCast(stableDefault.Detail, FactorAnalysisResult)
+            Assert.AreEqual(2, factor.Fit.NumberOfFactors)
+            CollectionAssert.AreEqual(Enumerable.Range(2, 16).ToArray(), factor.Input.RetainedRows.ToArray())
+        Else
+            Dim discriminant = DirectCast(stableDefault.Detail, DiscriminantAnalysisResult)
+            Assert.AreEqual(DiscriminantAnalysisMethod.Linear, discriminant.Projection.Request.Options.Method)
+            Assert.IsFalse(discriminant.Projection.EffectiveValidationSeed.HasValue)
+            CollectionAssert.AreEqual(Enumerable.Range(2, 6).ToArray(), discriminant.Input.RetainedRows.ToArray())
+            Assert.IsTrue(stableDefault.Document.Warnings.Any(Function(w) w.Code.EndsWith("canonical-regularized", StringComparison.Ordinal)))
+        End If
+
+        CompareMultivariateResults(stableDefault, SharedAnalysisApplicationService.Run(analysisId, input), "stable ID, omitted")
+        CompareMultivariateResults(stableDefault, SharedAnalysisApplicationService.Run(analysisId, input, Nothing), "stable ID, null")
+        CompareMultivariateResults(stableDefault, SharedAnalysisApplicationService.Run(New SpreadsheetAnalysisRequest With {
+                                    .AnalysisKind = kind, .Input = input}), "legacy kind, omitted")
+        CompareMultivariateResults(stableDefault, SharedAnalysisApplicationService.Run(New SpreadsheetAnalysisRequest(kind, input, Nothing)),
+                                   "legacy kind, null")
+        CompareMultivariateResults(stableDefault, SharedAnalysisApplicationService.Run(New SpreadsheetAnalysisRequest(kind, input, defaults)),
+                                   "legacy kind, explicit defaults")
+
+        Dim nondefault = descriptor.CreateDefaultOptions()
+        If isFactor Then
+            Dim factorOptions = DirectCast(nondefault, FactorInputAnalysisOptions)
+            factorOptions.Model.Extraction = FactorAnalysisExtractionMethod.PrincipalComponents
+            factorOptions.Model.RetentionValue = 1
+            factorOptions.Model.Scores = FactorAnalysisScoreMethod.None
+            factorOptions.RequestedRows = 19
+        Else
+            Dim discriminantOptions = DirectCast(nondefault, DiscriminantInputAnalysisOptions)
+            discriminantOptions.Model.Method = DiscriminantAnalysisMethod.Quadratic
+        End If
+        Dim stableCustom = SharedAnalysisApplicationService.Run(analysisId, input, nondefault)
+        If isFactor Then
+            Dim factor = DirectCast(stableCustom.Detail, FactorAnalysisResult)
+            Assert.AreEqual(1, factor.Fit.NumberOfFactors)
+            Assert.AreEqual(FactorAnalysisExtractionMethod.PrincipalComponents, factor.Projection.Request.Options.Extraction)
+            Assert.IsNull(factor.Fit.Scores)
+            Assert.IsTrue(stableCustom.Document.Warnings.Any(Function(w) w.Code.EndsWith("input-truncated", StringComparison.Ordinal)))
+        Else
+            Dim discriminant = DirectCast(stableCustom.Detail, DiscriminantAnalysisResult)
+            Assert.AreEqual(DiscriminantAnalysisMethod.Quadratic, discriminant.Projection.Request.Options.Method)
+            Assert.IsFalse(discriminant.Output.Artifacts.Any(Function(artifact) artifact.Id = DiscriminantReport.CanonicalScoresTableId))
+        End If
+        CompareMultivariateResults(stableCustom, SharedAnalysisApplicationService.Run(New SpreadsheetAnalysisRequest(kind, input, nondefault)),
+                                   "legacy kind, explicit nondefault options")
+        CompareMultivariateResults(stableDefault, SharedAnalysisApplicationService.Run(analysisId, input), "fresh stable defaults after custom fit")
+        CompareMultivariateResults(stableDefault, SharedAnalysisApplicationService.Run(New SpreadsheetAnalysisRequest(kind, input, Nothing)),
+                                   "fresh legacy defaults after custom fit")
+    End Sub
+
+    <DataTestMethod, DataRow(AnalysisIds.FactorAnalysis), DataRow(AnalysisIds.DiscriminantAnalysis)>
+    Public Sub Registry_MultivariateDefaultOptionsPreserveValidationAndCancellation(analysisId As String)
+        Dim descriptor = AnalysisCatalog.GetById(analysisId)
+        Dim input = MultivariateFixture(analysisId)
+        Dim kind = descriptor.LegacyKind.Value
+        Dim incorrectOptions As New PcaAnalysisOptions
+        Dim stableTypeError = Assert.ThrowsException(Of ArgumentException)(
+            Function() SharedAnalysisApplicationService.Run(analysisId, input, incorrectOptions))
+        Dim legacyTypeError = Assert.ThrowsException(Of ArgumentException)(
+            Function() SharedAnalysisApplicationService.Run(New SpreadsheetAnalysisRequest(kind, input, incorrectOptions)))
+        Assert.AreEqual("options", stableTypeError.ParamName)
+        Assert.AreEqual(stableTypeError.Message, legacyTypeError.Message)
+        Dim incorrectInput As New UnsupportedInput
+        Dim stableInputError = Assert.ThrowsException(Of ArgumentException)(
+            Function() SharedAnalysisApplicationService.Run(analysisId, incorrectInput))
+        Dim legacyInputError = Assert.ThrowsException(Of ArgumentException)(
+            Function() SharedAnalysisApplicationService.Run(New SpreadsheetAnalysisRequest(kind, incorrectInput, Nothing)))
+        Assert.AreEqual("input", stableInputError.ParamName)
+        Assert.AreEqual(stableInputError.Message, legacyInputError.Message)
+
+        Dim malformed As New SpreadsheetRangeData
+        Dim expected = Assert.ThrowsException(Of SpreadsheetInputValidationException)(
+            Function() SharedAnalysisApplicationService.Run(analysisId, malformed, descriptor.CreateDefaultOptions()))
+        Dim actual = Assert.ThrowsException(Of SpreadsheetInputValidationException)(
+            Function() SharedAnalysisApplicationService.Run(New SpreadsheetAnalysisRequest(kind, malformed, Nothing)))
+        CollectionAssert.AreEqual(expected.Report.Issues.Select(Function(issue) (issue.Code, issue.Message, issue.FieldPath)).ToArray(),
+                                  actual.Report.Issues.Select(Function(issue) (issue.Code, issue.Message, issue.FieldPath)).ToArray())
+        Using cancelled As New CancellationTokenSource
+            cancelled.Cancel()
+            Assert.ThrowsException(Of OperationCanceledException)(
+                Function() SharedAnalysisApplicationService.RunDocument(analysisId, input, Nothing, cancelled.Token))
+        End Using
+    End Sub
+
+    <TestMethod>
+    Public Sub Registry_DiscriminantGeneratedHoldoutSeedReplaysAcrossFacadeEntries()
+        Dim descriptor = AnalysisCatalog.GetById(AnalysisIds.DiscriminantAnalysis)
+        Dim kind = descriptor.LegacyKind.Value
+        Dim input = MultivariateFixture(descriptor.Id)
+        Dim options = DirectCast(descriptor.CreateDefaultOptions(), DiscriminantInputAnalysisOptions)
+        options.Model.Validation = DiscriminantValidationMode.Holdout
+        options.Model.Stratified = True
+        options.Model.HoldoutFraction = 1.0R / 3.0R
+        Dim generated = {
+            SharedAnalysisApplicationService.Run(descriptor.Id, input, options),
+            SharedAnalysisApplicationService.Run(New SpreadsheetAnalysisRequest(kind, input, options))}
+        For Each result In generated
+            Dim detail = DirectCast(result.Detail, DiscriminantAnalysisResult)
+            Dim seed = detail.Projection.EffectiveValidationSeed
+            Assert.IsTrue(seed.HasValue)
+            Assert.IsFalse(detail.Projection.ValidationRequest.ConfiguredSeed.HasValue)
+            Dim status = detail.Output.Artifacts.OfType(Of OutputTableArtifact)().Single(Function(table) table.Id = DiscriminantReport.StatusTableId).Model.Values
+            Dim seedRow = Enumerable.Range(0, status.GetLength(0)).Single(
+                Function(row) String.Equals(TryCast(status(row, 0), String), "Effective validation seed", StringComparison.Ordinal))
+            Dim originRow = Enumerable.Range(0, status.GetLength(0)).Single(
+                Function(row) String.Equals(TryCast(status(row, 0), String), "Validation seed source", StringComparison.Ordinal))
+            Assert.AreEqual(seed.Value, CInt(status(seedRow, 1)))
+            Assert.AreEqual("Generated", CStr(status(originRow, 1)))
+
+            Dim replayOptions = options.Copy()
+            replayOptions.ConfiguredSeed = seed.Value
+            Dim stableReplay = SharedAnalysisApplicationService.Run(descriptor.Id, input, replayOptions)
+            Dim legacyReplay = SharedAnalysisApplicationService.Run(New SpreadsheetAnalysisRequest(kind, input, replayOptions))
+            CompareMultivariateResults(stableReplay, legacyReplay, "configured replay")
+            Dim replay = DirectCast(legacyReplay.Detail, DiscriminantAnalysisResult)
+            Assert.AreEqual(seed, replay.Projection.EffectiveValidationSeed)
+            For Each id In {DiscriminantReport.ValidationCasesTableId, DiscriminantReport.ValidationScoresTableId}
+                Dim original = detail.Output.Artifacts.OfType(Of OutputTableArtifact)().Single(Function(table) table.Id = id).Model.Values
+                Dim repeated = replay.Output.Artifacts.OfType(Of OutputTableArtifact)().Single(Function(table) table.Id = id).Model.Values
+                CollectionAssert.AreEqual(original.Cast(Of Object)().ToArray(), repeated.Cast(Of Object)().ToArray(), id)
+            Next
+        Next
+        Assert.IsFalse(options.ConfiguredSeed.HasValue)
+    End Sub
+
+    <TestMethod>
+    Public Sub Registry_FactorOriginalTwoVariableFixturePreservesPositiveRankRefusalAndRecovery()
+        Dim descriptor = AnalysisCatalog.GetById(AnalysisIds.FactorAnalysis)
+        Dim kind = descriptor.LegacyKind.Value
+        Dim input = MultivariateFixture(AnalysisIds.Pca)
+        Dim defaults = DirectCast(descriptor.CreateDefaultOptions(), FactorInputAnalysisOptions)
+        Assert.AreEqual(2.0R, defaults.Model.RetentionValue)
+        Assert.AreEqual(FactorAnalysisExtractionMethod.PrincipalAxis, defaults.Model.Extraction)
+        Dim stableRefusal = Assert.ThrowsException(Of SpreadsheetInputValidationException)(
+            Function() SharedAnalysisApplicationService.Run(descriptor.Id, input, defaults))
+        Dim legacyRefusal = Assert.ThrowsException(Of SpreadsheetInputValidationException)(
+            Function() SharedAnalysisApplicationService.Run(New SpreadsheetAnalysisRequest(kind, input, defaults)))
+        Assert.AreEqual("FactorIssuePositiveRank", stableRefusal.Report.Issues(0).Code)
+        Assert.AreEqual(stableRefusal.Report.Issues(0).Code, legacyRefusal.Report.Issues(0).Code)
+        Assert.AreEqual(stableRefusal.Report.Issues(0).FieldPath, legacyRefusal.Report.Issues(0).FieldPath)
+
+        Dim one = DirectCast(descriptor.CreateDefaultOptions(), FactorInputAnalysisOptions)
+        one.Model.RetentionValue = 1
+        Dim principalAxis = SharedAnalysisApplicationService.Run(descriptor.Id, input, one)
+        CompareMultivariateResults(principalAxis, SharedAnalysisApplicationService.Run(New SpreadsheetAnalysisRequest(kind, input, one)),
+                                   "fixed-one Principal Axis recovery")
+        Dim oneFit = DirectCast(principalAxis.Detail, FactorAnalysisResult).Fit
+        Assert.AreEqual(1, oneFit.NumberOfFactors)
+        Dim correlation = oneFit.CorrelationMatrix(0, 1)
+        Dim initials = oneFit.InitialCommunalities
+        Assert.AreEqual(0.8R, correlation, 1.0E-12R)
+        Assert.AreEqual(0.64R, initials(0), 1.0E-12R)
+        Assert.AreEqual(0.64R, initials(1), 1.0E-12R)
+        Assert.AreEqual(1.44R, initials(0) + correlation, 1.0E-12R)
+        Assert.AreEqual(-0.16R, initials(0) - correlation, 1.0E-12R)
+
+        Dim two = DirectCast(descriptor.CreateDefaultOptions(), FactorInputAnalysisOptions)
+        two.Model.Extraction = FactorAnalysisExtractionMethod.PrincipalComponents
+        Dim principalComponents = SharedAnalysisApplicationService.Run(descriptor.Id, input, two)
+        CompareMultivariateResults(principalComponents, SharedAnalysisApplicationService.Run(New SpreadsheetAnalysisRequest(kind, input, two)),
+                                   "fixed-two Principal Components recovery")
+        Assert.AreEqual(2, DirectCast(principalComponents.Detail, FactorAnalysisResult).Fit.NumberOfFactors)
+    End Sub
+
     <TestMethod>
     Public Sub Registry_NullOptionsPreserveAnalysisSpecificDefaults()
         Dim grouped As GroupedNumericData = GroupedNumericRangeParser.Parse(BuildRange())
@@ -272,7 +456,7 @@ Public Class AnalysisHandlerRegistryTests
             If TypeOf descriptor.CreateDefaultOptions() Is CategoricalLogitOptions Then
                 admitted = AdmitCategoricalLogit(CategoricalLogitRange(), descriptor.CreateDefaultOptions())
             End If
-            If descriptor.Id.StartsWith("multivariate.", StringComparison.Ordinal) Then admitted = MultivariateFixture(descriptor.Id)
+            If descriptor.Id.StartsWith("multivariate.", StringComparison.Ordinal) Then admitted = MultivariateFixture(descriptor.Id, registryFixture:=True)
             Dim defaults = descriptor.CreateDefaultOptions()
             If descriptor.Id = AnalysisIds.Ancova OrElse descriptor.Id = AnalysisIds.DiscriminantAnalysis Then
                 If descriptor.Id = AnalysisIds.Ancova Then admitted = AncovaTests.ControlTwo(0)
@@ -692,7 +876,7 @@ Public Class AnalysisHandlerRegistryTests
         Return data
     End Function
 
-    Private Shared Function MultivariateFixture(id As String) As SpreadsheetAnalysisInput
+    Private Shared Function MultivariateFixture(id As String, Optional registryFixture As Boolean = False) As SpreadsheetAnalysisInput
         If id = AnalysisIds.CorrespondenceAnalysis Then
             Return New SpreadsheetRangeData With {.WorksheetName = "Source", .Address = "D8:E9", .RowCount = 2, .ColumnCount = 2,
                 .Rows = New List(Of List(Of SpreadsheetCellValue)) From {
@@ -701,6 +885,25 @@ Public Class AnalysisHandlerRegistryTests
         End If
         If id = AnalysisIds.MultipleCorrespondenceAnalysis Then
             Return MultivariateRange("D8:E12", {{1.0, 2.0}, {1.0, 1.0}, {2.0, 2.0}, {2.0, 1.0}})
+        End If
+        If id = AnalysisIds.FactorAnalysis AndAlso Not registryFixture Then
+            ' Four independent sign columns give two correlated pairs and two positive SMC-reduced roots.
+            Dim data(15, 3) As Object
+            For row As Integer = 0 To 15
+                Dim a = If((row And 1) = 0, -1.0R, 1.0R)
+                Dim b = If((row And 2) = 0, -1.0R, 1.0R)
+                Dim c = If((row And 4) = 0, -1.0R, 1.0R)
+                Dim d = If((row And 8) = 0, -1.0R, 1.0R)
+                data(row, 0) = a
+                data(row, 1) = 2.0R * a + b
+                data(row, 2) = c
+                data(row, 3) = 2.0R * c + d
+            Next
+            Return MultivariateRange("A1:D17", data, {"A", "2A+B", "C", "2C+D"})
+        End If
+        If id = AnalysisIds.DiscriminantAnalysis AndAlso Not registryFixture Then
+            Return MultivariateRange("A1:B7", {{"A", -2.0R}, {"B", 0.0R}, {"A", -1.0R},
+                                               {"B", 1.0R}, {"A", 0.0R}, {"B", 2.0R}}, {"Class", "Measure"})
         End If
         Dim first = MultivariateRange("A1:B6", {{1.0, 9.0}, {3.0, 8.0}, {5.0, 10.0}, {7.0, 12.0}, {9.0, 11.0}})
         If id = AnalysisIds.Pca Then Return first
@@ -721,15 +924,19 @@ Public Class AnalysisHandlerRegistryTests
             first, MultivariateRange("E1:F5", {{3.0, 9.0}, {3.0, 11.0}, {5.0, 9.0}, {5.0, 11.0}})}}
     End Function
 
-    Private Shared Function MultivariateRange(address As String, data As Double(,)) As SpreadsheetRangeData
+    Private Shared Function MultivariateRange(address As String, data As Object(,), Optional names As String() = Nothing) As SpreadsheetRangeData
         Dim shape = SpreadsheetRangeReference.FromAddress(address, "Source")
         Dim range As New SpreadsheetRangeData With {.WorkbookId = "book", .WorksheetId = "sheet", .WorksheetName = shape.WorksheetName,
             .Address = shape.Address, .StartRow = shape.StartRow, .StartColumn = shape.StartColumn, .RowCount = shape.RowCount, .ColumnCount = shape.ColumnCount}
-        Dim headings = If(shape.ColumnCount = 2, {"X", "Y"}, Enumerable.Range(1, shape.ColumnCount).Select(Function(i) $"V{i}").ToArray())
+        Dim headings = If(names, If(shape.ColumnCount = 2, {"X", "Y"}, Enumerable.Range(1, shape.ColumnCount).Select(Function(i) $"V{i}").ToArray()))
         range.Rows.Add(headings.Select(Function(heading) SpreadsheetCellValue.TextCell(heading)).ToList())
         For row As Integer = 0 To data.GetLength(0) - 1
-            Dim index = row
-            range.Rows.Add(Enumerable.Range(0, shape.ColumnCount).Select(Function(column) SpreadsheetCellValue.NumberCell(data(index, column))).ToList())
+            Dim cells As New List(Of SpreadsheetCellValue)
+            For column As Integer = 0 To data.GetLength(1) - 1
+                Dim value = data(row, column)
+                cells.Add(If(TypeOf value Is String, SpreadsheetCellValue.TextCell(DirectCast(value, String)), SpreadsheetCellValue.NumberCell(CDbl(value))))
+            Next
+            range.Rows.Add(cells)
         Next
         Return range
     End Function
@@ -800,6 +1007,18 @@ Public Class AnalysisHandlerRegistryTests
         Dim propertyValue As JsonElement
         Return raw.TryGetProperty(name, propertyValue) AndAlso propertyValue.GetBoolean()
     End Function
+
+    Private Shared Sub CompareMultivariateResults(left As SpreadsheetAnalysisResult, right As SpreadsheetAnalysisResult, description As String)
+        CompareResults(left, right, description)
+        CollectionAssert.AreEqual(left.Document.Warnings.Select(Function(w) (w.Code, w.Message, w.FieldPath)).ToArray(),
+                                  right.Document.Warnings.Select(Function(w) (w.Code, w.Message, w.FieldPath)).ToArray(), description)
+        Dim leftOutput = If(left.AnalysisKind = SpreadsheetAnalysisKind.FactorAnalysis,
+                            DirectCast(left.Detail, FactorAnalysisResult).Output, DirectCast(left.Detail, DiscriminantAnalysisResult).Output)
+        Dim rightOutput = If(right.AnalysisKind = SpreadsheetAnalysisKind.FactorAnalysis,
+                             DirectCast(right.Detail, FactorAnalysisResult).Output, DirectCast(right.Detail, DiscriminantAnalysisResult).Output)
+        CollectionAssert.AreEqual(leftOutput.Artifacts.Select(Function(artifact) (artifact.Id, artifact.Kind, artifact.Caption)).ToArray(),
+                                  rightOutput.Artifacts.Select(Function(artifact) (artifact.Id, artifact.Kind, artifact.Caption)).ToArray(), description)
+    End Sub
 
     Private Shared Sub CompareResults(left As SpreadsheetAnalysisResult, right As SpreadsheetAnalysisResult, description As String)
         Assert.AreEqual(left.AnalysisKind, right.AnalysisKind, description)

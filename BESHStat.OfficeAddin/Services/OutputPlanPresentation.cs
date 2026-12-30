@@ -30,11 +30,18 @@ internal static class OutputPlanPresentation
         => Prepare(document, target, alpha, preferences, allowPortableErrors, out _);
 
     public static OfficeOutputPlan Prepare(OutputDocument document, SpreadsheetOutputTarget target, double alpha,
-        PreferenceSnapshot preferences, bool allowPortableErrors, out WorksheetOutputPrefix prefix, OfficeStrings? strings = null)
+        PreferenceSnapshot preferences, bool allowPortableErrors, out WorksheetOutputPrefix prefix, OfficeStrings? strings = null,
+        long correspondenceStart = 0, string? correspondencePlot = null, CancellationToken cancellation = default)
     {
         document = RocReportPresentation.LocalizeDocument(document, strings);
         document = WorksheetOutputPrefix.ExcelProbabilities(WithRegressionWarnings(document));
-        prefix = WorksheetOutputPrefix.Create(document, target, WorksheetCellPolicy.Office(preferences).Output.Remaining);
+        var maximum = WorksheetCellPolicy.Office(preferences).Output.Remaining;
+        if (correspondencePlot is not null)
+            prefix = WorksheetOutputPrefix.CreateCorrespondenceChartWindow(document, target, maximum, correspondencePlot, cancellation: cancellation);
+        else if (document.Artifacts.OfType<OutputTableArtifact>().Any(table => table.IsCompact))
+            prefix = WorksheetOutputPrefix.CreateCorrespondenceWindow(document, target, maximum, correspondenceStart, cancellation: cancellation);
+        else
+            prefix = WorksheetOutputPrefix.Create(document, target, maximum);
         document = prefix.Document;
         var semantic = OutputSemanticPlanner.Create(document, preferences.CreateDisplaySettings(), alpha);
         return OfficeOutputPlanAdapter.PrepareWorksheetPrefix(prefix, semantic, allowPortableErrors);

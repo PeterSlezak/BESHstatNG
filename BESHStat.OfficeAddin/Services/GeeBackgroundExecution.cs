@@ -1,6 +1,10 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices.JavaScript;
 using System.Text.Json.Serialization;
 using BESHStatNG.Excel.Common;
+using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
+using JSException = Microsoft.JSInterop.JSException;
 
 namespace BESHStat.OfficeAddin.Services;
 
@@ -28,12 +32,17 @@ public interface IGeeBackgroundExecution
         Task.FromResult(new GeeBackgroundResult("gee.worker.startup"));
 }
 
-public sealed record GeeBackgroundResult(string Code, OutputDocument? Document = null);
-
-internal sealed class GeeBackgroundExecution(IServiceProvider services) : IGeeBackgroundExecution, IAsyncDisposable
+public sealed record GeeBackgroundResult(string Code, OutputDocument? Document = null)
 {
+    public string? FitIdentity { get; init; }
+}
+
+internal sealed partial class GeeBackgroundExecution(IServiceProvider services) : IGeeBackgroundExecution, IAsyncDisposable
+{
+    private const string CorrespondenceInteropModule = "beshstat.correspondence.transfer";
     private Task<IJSObjectReference>? import;
     private string? currentId;
+    private bool correspondenceInteropReady;
     private bool disposed;
 
     public bool UsesWorker => OperatingSystem.IsBrowser();
@@ -68,12 +77,13 @@ internal sealed class GeeBackgroundExecution(IServiceProvider services) : IGeeBa
         => RunWorkerAsync(null, "competing-risk", cancellation, verifiedProgress: verifiedProgress, competingRisk: request);
 
     internal Task<GeeBackgroundResult> RunWorksheetAsync(WorksheetWorkerRequest request,
-        CancellationToken cancellation, Action verifiedProgress) =>
-        RunWorkerAsync(null, request.Workflow, cancellation, verifiedProgress: verifiedProgress, worksheet: request);
+        CancellationToken cancellation, Action verifiedProgress, Action<int>? correspondenceTransferStarted = null) =>
+        RunWorkerAsync(null, request.Workflow, cancellation, verifiedProgress: verifiedProgress, worksheet: request,
+            correspondenceTransferStarted: correspondenceTransferStarted);
 
     private async Task<GeeBackgroundResult> RunWorkerAsync(string? snapshot, string workflow, CancellationToken cancellation,
         GeeWorkerRequest? geeRequest = null, Action? verifiedProgress = null, CompetingRiskWorkerRequest? competingRisk = null,
-        WorksheetWorkerRequest? worksheet = null)
+        WorksheetWorkerRequest? worksheet = null, Action<int>? correspondenceTransferStarted = null)
     {
         if (disposed || !OperatingSystem.IsBrowser()) return new("gee.worker.startup");
         var id = Guid.NewGuid().ToString("N");
@@ -129,12 +139,29 @@ internal sealed class GeeBackgroundExecution(IServiceProvider services) : IGeeBa
             cancellation.ThrowIfCancellationRequested();
             if (reply is { Code: "gee.worker.ok" })
             {
+                CorrespondenceTransferTiming? timing = null;
                 try
                 {
+                    bool compactCorrespondence = worksheet?.ReportProfile is CorrespondenceResultPages.Simple or CorrespondenceResultPages.Indicator;
+                    if (compactCorrespondence && !correspondenceInteropReady)
+                    {
+                        await JSHost.ImportAsync(CorrespondenceInteropModule, CorrespondenceModuleUrl(), cancellation);
+                        correspondenceInteropReady = true;
+                    }
+                    if (compactCorrespondence && CorrespondenceTransferTimingEnabled()) timing = new();
                     async ValueTask<string> TakePage(int index)
                     {
                         if (worksheet is null)
                             return await module.InvokeAsync<string>("takeResultPage", cancellation, id, index) ?? throw new FormatException();
+                        if (compactCorrespondence)
+                        {
+                            long start = timing is null ? 0 : Stopwatch.GetTimestamp();
+                            var result = await TakeCorrespondenceResultPage(id, index).WaitAsync(cancellation);
+                            if (timing is not null) timing.PullTicks += Stopwatch.GetTimestamp() - start;
+                            if (string.IsNullOrEmpty(result)) throw new FormatException();
+                            if (result[0] == '\0') throw new WorkerFragmentException(WorkerFailure(result[1..]));
+                            return result;
+                        }
                         var page = await module.InvokeAsync<Reply>("takeWorksheetResultPage", cancellation, id, index);
                         if (page?.Code != "gee.worker.ok") throw new WorkerFragmentException(WorkerFailure(page));
                         return page.Document ?? throw new FormatException();
@@ -145,14 +172,19 @@ internal sealed class GeeBackgroundExecution(IServiceProvider services) : IGeeBa
                             ? await CompetingRiskResultPages.ReadAsync(reply.PageCount, TakePage, CompetingRiskResultPages.GeeReceiptId, id, verifiedProgress)
                             : worksheet is not null
                                 ? await CompetingRiskResultPages.ReadAsync(reply.PageCount, TakePage,
-                                    CompetingRiskResultPages.WorksheetReceiptId, id, verifiedProgress, workflow)
+                                    CompetingRiskResultPages.WorksheetReceiptId, id, verifiedProgress, workflow, worksheet.ReportProfile,
+                                    correspondenceTransferStarted, timing, browserVerifiedDigest: compactCorrespondence)
                             : PortableOutputCodec.ReadDocument(reply.Document ?? throw new FormatException());
                     if (!reply.Fitted && !(workflow == "competing-risk" && reply.Projected) && document.Artifacts.Any(a => a is OutputTableArtifact) &&
                         (workflow != "cox" || !CoxWorkerContract.IsPreflightDocument(document)))
                         return new("gee.worker.protocol");
-                    return new(reply.Code, document);
+                    return new(reply.Code, document) { FitIdentity = reply.Fitted ? id : null };
                 }
                 catch (FormatException) { return new("gee.worker.protocol"); }
+                finally
+                {
+                    if (timing is not null) PublishCorrespondenceTransferTiming(id, timing.ToJson());
+                }
             }
             return new(WorkerFailure(reply));
         }
@@ -185,10 +217,25 @@ internal sealed class GeeBackgroundExecution(IServiceProvider services) : IGeeBa
         }
     }
 
-    private static string WorkerFailure(Reply? reply) => reply?.Code switch
+    private string CorrespondenceModuleUrl() =>
+        ((NavigationManager)services.GetService(typeof(NavigationManager))!).ToAbsoluteUri("js/geeBackground.mjs").AbsoluteUri;
+
+    [JSImport("takeCorrespondenceResultPage", CorrespondenceInteropModule)]
+    [return: JSMarshalAs<JSType.Promise<JSType.String>>]
+    private static partial Task<string> TakeCorrespondenceResultPage(string id, int sequence);
+
+    [JSImport("correspondenceTransferTimingEnabled", CorrespondenceInteropModule)]
+    private static partial bool CorrespondenceTransferTimingEnabled();
+
+    [JSImport("publishCorrespondenceTransferTiming", CorrespondenceInteropModule)]
+    private static partial void PublishCorrespondenceTransferTiming(string id, string summary);
+
+    private static string WorkerFailure(Reply? reply) => WorkerFailure(reply?.Code);
+
+    private static string WorkerFailure(string? code) => code switch
     {
         "gee.worker.startup" or "gee.worker.version" or "gee.worker.execution" or "gee.worker.timeout"
-            or "gee.worker.protocol" or "gee.worker.busy" => reply.Code,
+            or "gee.worker.protocol" or "gee.worker.busy" => code,
         _ => "gee.worker.protocol"
     };
 

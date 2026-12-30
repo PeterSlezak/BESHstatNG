@@ -38,6 +38,22 @@ internal static partial class GeeWorkerEntry
     private static InputFragment? firstFragment, lastFragment;
     private static int receivedFragments;
     private static WorksheetResultPageCursor? worksheetPages;
+    private static CorrespondenceTransferTiming? correspondenceTiming;
+    private static bool worksheetUsesBrowserDigests;
+
+    [JSExport]
+    internal static bool WorksheetUsesBrowserDigests() => worksheetUsesBrowserDigests;
+
+    [JSExport]
+    internal static void EnableCorrespondenceTransferTiming() => correspondenceTiming = new();
+
+    [JSExport]
+    internal static string CollectCorrespondenceTransferTiming()
+    {
+        var timing = correspondenceTiming;
+        correspondenceTiming = null;
+        return timing?.ToJson() ?? "";
+    }
 
     [JSExport]
     internal static bool AppendGeeInput(int sequence, string base64)
@@ -175,9 +191,10 @@ internal static partial class GeeWorkerEntry
 
     private static OutputDocument ComputeMultivariate(MultivariateWorkerRequest request)
     {
-        if (OperatingSystem.IsBrowser()) FitEntered();
-        var result = MultivariateWorkerContract.Compute(request);
-        if (OperatingSystem.IsBrowser()) FitFinished();
+        var browser = OperatingSystem.IsBrowser();
+        if (browser) FitEntered();
+        var result = MultivariateWorkerContract.Compute(request, fitProgress: browser ? FitProgress : null);
+        if (browser) FitFinished();
         return result;
     }
 
@@ -380,8 +397,21 @@ internal static partial class GeeWorkerEntry
         }
         var receipt = new OutputDiagnosticArtifact(CompetingRiskResultPages.WorksheetReceiptId,
             OutputDiagnosticSeverity.Warning, workflow, operation, "execution");
-        var pages = new WorksheetResultPageCursor(
-            CompetingRiskResultPages.Encode(new OutputDocument(report.Artifacts.Append(receipt)), receipt.Id));
+        WorksheetResultPageCursor PreparePages(OutputDocument output)
+        {
+            worksheetUsesBrowserDigests = OperatingSystem.IsBrowser() && workflow == MultivariateWorkerContract.Workflow &&
+                output.Artifacts.OfType<OutputTableArtifact>().Any(table => table.IsCompact);
+            return new(CompetingRiskResultPages.Encode(new OutputDocument(output.Artifacts.Append(receipt)), receipt.Id,
+                correspondenceTiming, worksheetUsesBrowserDigests));
+        }
+        WorksheetResultPageCursor pages;
+        try { pages = PreparePages(report); }
+        catch (CorrespondenceReportCapacityException)
+        {
+            // The compact plan is sized before its first page is exposed. A held report
+            // therefore produces the established diagnostic receipt without a partial result.
+            pages = PreparePages(CorrespondenceApplicationService.RetainedCapacityDiagnostic());
+        }
         if (!pages.IsClosed) worksheetPages = pages;
         return pages.Count;
     }
@@ -410,6 +440,9 @@ internal static partial class GeeWorkerEntry
 
     [JSImport("fitEntered", "beshstat.gee.worker")]
     private static partial void FitEntered();
+
+    [JSImport("fitProgress", "beshstat.gee.worker")]
+    private static partial void FitProgress(int completed);
 
     [JSImport("phase", "beshstat.gee.worker")]
     private static partial void Phase(string phase);

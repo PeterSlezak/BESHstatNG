@@ -264,11 +264,17 @@ Imports BESHStatNG.Core.Multivariate
             Return New MultivariateComponentProjection(intent, axes, sections, plots, input.Validation.Diagnostics, contingency:=input)
         End Function
         Public Shared Function CaReport(projection As MultivariateComponentProjection, counts(,) As Integer, coreTables As IEnumerable(Of ResultTable)) As MultivariateReport
+            Dim tables As New List(Of ResultTable) From {CaContingencyTable(projection, counts)}
+            tables.AddRange(coreTables)
+            Return projection.ToReport(tables)
+        End Function
+
+        Friend Shared Function CaContingencyTable(projection As MultivariateComponentProjection,
+                                                   counts(,) As Integer) As ResultTable
             Dim table As New ResultTable
             table.AddTitle("Analyzed contingency table") : table.SetBody(counts)
             table.AddHeaderLeftRow(projection.Axis(MultivariateSemanticAxis.ContingencyRows).Items.Select(Function(i) i.Name).ToArray())
             table.AddHeaderTopRow(projection.Axis(MultivariateSemanticAxis.ContingencyColumns).Items.Select(Function(i) i.Name).ToArray())
-            Dim tables As New List(Of ResultTable) From {table} : tables.AddRange(coreTables)
-            Return projection.ToReport(tables)
+            Return table
         End Function
     End Class

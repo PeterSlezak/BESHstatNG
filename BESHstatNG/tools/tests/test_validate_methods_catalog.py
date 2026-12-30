@@ -55,7 +55,7 @@ class MethodsCatalogValidationTests(unittest.TestCase):
             'ribbon_buttons', 'utility_commands', 'curated_navigation_entries')))
 
     def test_registered_ids_are_stable_and_only_two_are_executable(self):
-        # Preserve the historical test identity. All current typed routes are checked below.
+        # Preserve the historical test identity while checking all current typed routes.
         records = self.original['methods'] + self.original['officeMethods']
         ids = {m['key']: m['analysisId'] for m in records if 'analysisId' in m}
         self.assertEqual({"OneWayANOVA": "anova.oneway",
@@ -119,7 +119,11 @@ class MethodsCatalogValidationTests(unittest.TestCase):
                           "PrincipalComponentAnalysis": "multivariate.pca",
                           "HotellingSTSquaredTest": "multivariate.hotelling-t-squared",
                           "CorrespondenceAnalysis": "multivariate.ca",
-                          "MultipleCorrespondenceAnalysis": "multivariate.mca"}, ids)
+                          "MultipleCorrespondenceAnalysis": "multivariate.mca",
+                          "HierarchicalClustering": "multivariate.hierarchical",
+                          "KMeansClustering": "multivariate.kmeans",
+                          "FactorAnalysis": "multivariate.factor",
+                          "DiscriminantAnalysis": "multivariate.discriminant"}, ids)
         source = ROOT / 'BESHStat.Excel.Common/src/Analysis'
         constants = dict(re.findall(r'Public Const (\w+) As String = "([^"]+)"',
                                     (source / 'AnalysisIds.vb').read_text(encoding='utf-8')))
@@ -128,11 +132,13 @@ class MethodsCatalogValidationTests(unittest.TestCase):
         routes = Counter(constants[symbol] for symbol in re.findall(r'AnalysisIds\.(\w+)', typed))
         expected_routes = Counter({analysis_id: 2 for analysis_id in ids.values()})
         for analysis_id in ('multivariate.pca', 'multivariate.hotelling-t-squared',
-                            'multivariate.ca', 'multivariate.mca'):
+                            'multivariate.ca', 'multivariate.mca',
+                            'multivariate.hierarchical', 'multivariate.kmeans',
+                            'multivariate.factor', 'multivariate.discriminant'):
             expected_routes[analysis_id] = 1
         self.assertEqual(expected_routes, routes)
+        self.assertEqual((68, 128), (len(routes), sum(routes.values())))
         self.assertNotIn('BulletChart', ids)
-        self.assertNotIn('FactorAnalysis', ids)
 
     def test_regression_bullet_agreement_and_multiple_category_links(self):
         methods = {m["key"]: m for m in self.original["methods"]}

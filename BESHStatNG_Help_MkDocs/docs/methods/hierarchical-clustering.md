@@ -25,6 +25,10 @@ In the Office preview, long leaf captions can be shortened and a crowded label b
 
 The Office pane previews the shared geometry and can publish an editable, range-linked Excel XY chart when the target supports the complete tree and labels. For layouts beyond a host's native chart capability, the current publication policy can allow a faithful static image. If no eligible route can draw the complete tree, the report remains available. The Output limit counts the written report and every chart helper position. Increase Output to republish the retained fit. Increasing Input requires fresh acquisition. Office also limits pairwise storage and merge work before allocating the cluster structure. If the pane refuses an over-limit job, use a smaller source selection.
 
+During supported hierarchical fits the Office pane can track completed distance calculations and merges. Cancel an active fit before changing the source. After cancellation, run the analysis again to acquire the selected data and prepare a fresh report.
+
+**Slovensky.** Tabla Office môže počas hierarchického zhlukovania sledovať dokončený výpočet vzdialeností a spájanie zhlukov. Pred výmenou zdroja zrušte prebiehajúci výpočet. Novým spustením načítate aktuálny výber a pripravíte novú správu.
+
 The Office admission checks limit estimated pair storage to 64 MiB, hierarchical work to 80,000,000 units and the retained report to 450,000 positions. Linkage and feature count affect work. If admission refuses, reduce the number of observations or features. If the fit succeeds and the chart is omitted for lack of Output, raise Output and publish the retained result. The basic six-row example uses 285 report positions and 384 backing positions for its linked drawing. With Output set to 668, the complete helper block is omitted. At 669, the drawing can be written when the target supports it.
 
 ## Overview

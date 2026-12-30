@@ -84,10 +84,29 @@ Public NotInheritable Class CorrespondenceApplicationService
     End Function
 
     Friend Shared Function Run(input As SpreadsheetRangeData, options As CorrespondenceAnalysisOptions, multiple As Boolean,
-                               cancellation As CancellationToken) As CorrespondenceAnalysisResult
+                               cancellation As CancellationToken,
+                               Optional progress As Action(Of Integer) = Nothing) As CorrespondenceAnalysisResult
         Dim selected = If(options Is Nothing, CorrespondenceAnalysisOptions.Defaults(multiple), Capture(options))
         selected.Multiple = multiple
-        Return RunCore(input, selected, cancellation)
+        Return RunCore(input, selected, cancellation, progress)
+    End Function
+
+    Friend Shared Function RetainOfficeReport(input As SpreadsheetRangeData, options As CorrespondenceAnalysisOptions,
+                                               cancellation As CancellationToken,
+                                               progress As Action(Of Integer)) As OutputDocument
+        Try
+            Return RunCore(input, Capture(options), cancellation, progress, officeRetention:=True).Output
+        Catch ex As SpreadsheetInputValidationException When ex.Report.HasErrors
+            Dim issue = ex.Report.Issues.First(Function(item) item.Severity = SpreadsheetValidationSeverity.[Error])
+            Dim message = issue.Message
+            If issue.WorksheetRow > 0 Then
+                message &= " Worksheet row " & Number(issue.WorksheetRow) & "."
+            ElseIf issue.SelectedRow > 0 Then
+                message &= " Selected row " & Number(issue.SelectedRow) & "."
+            End If
+            Return New OutputDocument({New OutputDiagnosticArtifact("analysis-fault", OutputDiagnosticSeverity.Fault,
+                                                                      issue.Code, message, issue.FieldPath)})
+        End Try
     End Function
 
     Private Shared Function Capture(options As CorrespondenceAnalysisOptions) As CorrespondenceAnalysisOptions
@@ -96,11 +115,23 @@ Public NotInheritable Class CorrespondenceApplicationService
     End Function
 
     Private Shared Function RunCore(input As SpreadsheetRangeData, selected As CorrespondenceAnalysisOptions,
-                                    cancellation As CancellationToken) As CorrespondenceAnalysisResult
+                                    cancellation As CancellationToken,
+                                    Optional progress As Action(Of Integer) = Nothing,
+                                    Optional officeRetention As Boolean = False) As CorrespondenceAnalysisResult
         Dim prepared = Prepare(input, selected, cancellation, materialize:=True)
         If prepared.Validation.HasErrors Then Throw New SpreadsheetInputValidationException(prepared.Validation)
 
         Dim fit As New CA
+        Dim completed As Integer = 0
+        Dim onFitProgress As Action(Of Integer) = Nothing
+        If progress IsNot Nothing Then
+            onFitProgress = Sub(value)
+                                If value > completed Then
+                                    completed = value
+                                    progress(value)
+                                End If
+                            End Sub
+        End If
         Dim projection As MultivariateComponentProjection
         Dim names = prepared.Columns.Select(Function(column) column.Name).ToArray()
         Dim sourceRows = Enumerable.Range(0, prepared.Rows.Length).Select(
@@ -108,7 +139,7 @@ Public NotInheritable Class CorrespondenceApplicationService
                                prepared.SourceRow(index).WorksheetRow, prepared.SourceRow(index).SelectedRow)).ToArray()
         If selected.Multiple Then
             fit.DataMultiple(prepared.Categories, names, cancellation, MaximumDensePositions, MaximumBurtPositions)
-            fit.CalculatePortable(cancellation)
+            fit.CalculatePortable(cancellation, onFitProgress)
             Dim intent As New MultivariateInputIntent(MultivariateAnalysisKind.MCA, prepared.Rows.Length, prepared.Columns.Length,
                 names, sourceRows, sourceColumnKeys:=prepared.Columns.Select(AddressOf CorrespondenceReport.ColumnKey).ToArray())
             Dim transform As New MultivariateMcaTransformIntent(intent, prepared.HasHeader)
@@ -116,7 +147,7 @@ Public NotInheritable Class CorrespondenceApplicationService
             projection = MultivariateComponentProjectionPolicy.Mca(transform, fit, rawShape, usePositionalCategoryOwnership:=True)
         Else
             fit.data(prepared.Counts, prepared.RowLabels, names)
-            fit.CalculatePortable(cancellation)
+            fit.CalculatePortable(cancellation, onFitProgress)
             Dim countInput As MultivariateContingencyInput
             If selected.RowLabels Then
                 Dim sourceNames = {"Row label"}.Concat(names).ToArray()
@@ -132,8 +163,46 @@ Public NotInheritable Class CorrespondenceApplicationService
             Throw New SpreadsheetInputValidationException(New SpreadsheetValidationReport({
                 Issue("correspondence.fit", "The standardized residual matrix did not produce finite inertias.", "data")}))
         End If
-        Dim output = CorrespondenceReport.Create(prepared, projection, fit, selected.IncludePlots, cancellation)
+        Dim output As OutputDocument
+        Dim compact = officeRetention AndAlso (Not selected.Multiple OrElse prepared.Columns.Length = 1) AndAlso
+            RetainedPositions(prepared, fit) > OfficeOutputPlanAdapter.MaximumPreparedCells
+        If compact AndAlso RetainedPositions(prepared, fit) > CorrespondenceCellBuffer.MaximumCells Then
+            output = RetainedCapacityDiagnostic()
+        Else
+            Dim onReportProgress As Action = Nothing
+            If progress IsNot Nothing Then
+                onReportProgress = Sub()
+                                       completed += 1
+                                       progress(completed)
+                                   End Sub
+            End If
+            Try
+                output = CorrespondenceReport.Create(prepared, projection, fit, selected.IncludePlots,
+                                                     cancellation, compact, onReportProgress)
+            Catch ex As CorrespondenceReportCapacityException When compact
+                output = RetainedCapacityDiagnostic()
+            End Try
+        End If
         Return New CorrespondenceAnalysisResult(fit, projection, prepared, output)
+    End Function
+
+    Friend Shared Function RetainedCapacityDiagnostic() As OutputDocument
+        Return New OutputDocument({New OutputDiagnosticArtifact("correspondence-retained-capacity",
+            OutputDiagnosticSeverity.Fault, "correspondence.retained-capacity",
+            "The correspondence fit completed, but its complete report exceeds the retained data budget. Select a smaller input range.", "output")})
+    End Function
+
+    Private Shared Function RetainedPositions(input As PreparedCorrespondenceInput, fit As CA) As Long
+        Dim rows As Long = input.Rows.Length
+        Dim columns As Long = fit.ColMass.Length
+        Dim axes As Long = fit.FactorCount
+        Dim spectrum As Long = 4L * (axes + 2)
+        If fit.IsMultiple Then
+            Return 22L + (columns + 3L) * (columns + 2L) + spectrum +
+                (columns + 2L) * (11L + 7L * axes) + (rows + 3L) * (columns + input.Columns.Length + 2L) +
+                If(input.Validation.HasWarnings, 6L * (input.Validation.Issues.Count + 2L), 0L)
+        End If
+        Return 24L + (rows + 2L) * (columns + 1L) + spectrum + (rows + columns + 4L) * (9L + 6L * axes)
     End Function
 
     Private Shared Function Prepare(input As SpreadsheetRangeData, options As CorrespondenceAnalysisOptions,
@@ -364,4 +433,9 @@ Public NotInheritable Class CorrespondenceApplicationService
     Friend Shared Function Number(value As Integer) As String
         Return value.ToString(CultureInfo.InvariantCulture)
     End Function
+End Class
+
+
+Friend NotInheritable Class CorrespondenceReportCapacityException
+    Inherits Exception
 End Class

@@ -12,6 +12,240 @@ namespace BESHStat.OfficeAddin.Tests;
 [TestClass]
 public sealed class MultivariateWorkerPagingTests
 {
+    [TestMethod]
+    public async Task CompactCorrespondencePagesRoundTripAndRefuseCorruption()
+    {
+        const int rows = 630, columns = 140;
+        var source = new SpreadsheetRangeData
+        {
+            WorkbookName = "Office correspondence",
+            WorksheetName = "Data",
+            Address = $"B12:{SpreadsheetRangeAddress.ColumnLetters(columns + 1)}{rows + 11}",
+            RowCount = rows,
+            ColumnCount = columns
+        };
+        for (int row = 0; row < rows; row++)
+        {
+            var values = new List<SpreadsheetCellValue>(columns);
+            for (int column = 0; column < columns; column++)
+                values.Add(SpreadsheetCellValue.NumberCell((row % 6 + column) % 13 == 0 ? 0 : (row % 6 + 1) * (column + 3) % 11 + 1));
+            source.Rows.Add(values);
+        }
+        var options = new CorrespondenceAnalysisOptions { IncludePlots = false };
+        var request = MultivariateWorkerContract.Prepare(source, options);
+        var typed = MultivariateWorkerContract.DecodeFragments(new ReadOnlySequence<byte>(Encoding.UTF8.GetBytes(request.EncodeStandalone())));
+        var output = MultivariateWorkerContract.Compute(typed);
+        Assert.IsTrue(output.Artifacts.OfType<OutputTableArtifact>().All(table => table.IsCompact));
+        var operation = Guid.NewGuid().ToString("N");
+        var receiptId = CompetingRiskResultPages.WorksheetReceiptId;
+        var receipt = new OutputDiagnosticArtifact(receiptId, OutputDiagnosticSeverity.Warning, request.Workflow, operation, "execution");
+        var withReceipt = new OutputDocument(output.Artifacts.Append(receipt));
+        var pages = CompetingRiskResultPages.Encode(withReceipt, receiptId).Select(page => page.Document).ToArray();
+        Assert.IsTrue(pages.Length > 250);
+        Assert.IsTrue(pages.Length <= CompetingRiskResultPages.MaximumPages);
+        var firstCount = Array.FindIndex(pages, page => CompetingRiskResultPages.ReadPage(page).Header.Id == "ca-counts");
+        var (header, payload) = CompetingRiskResultPages.ReadPage(pages[firstCount]);
+        Assert.AreEqual(CorrespondenceResultPages.Simple, header.Profile);
+        Assert.AreEqual(rows + 2, header.Table!.Rows);
+        Assert.AreEqual(columns + 1, header.Table.Columns);
+        Assert.IsTrue(CompetingRiskResultPages.ReadPage(pages[firstCount + 1]).Header.Row > 0);
+        var transferStarts = new List<int>();
+        int verified = 0;
+        var restored = await Read(null, request.ReportProfile, () => verified++, count =>
+        {
+            Assert.AreEqual(0, verified);
+            transferStarts.Add(count);
+        });
+        CollectionAssert.AreEqual(new[] { pages.Length }, transferStarts);
+        Assert.AreEqual(pages.Length, verified);
+        var originalTables = output.Artifacts.OfType<OutputTableArtifact>().ToArray();
+        var restoredTables = restored.Artifacts.OfType<OutputTableArtifact>().ToArray();
+        CollectionAssert.AreEqual(originalTables.Select(table => table.Id).ToArray(), restoredTables.Select(table => table.Id).ToArray());
+        for (int i = 0; i < originalTables.Length; i++)
+        {
+            var original = originalTables[i];
+            var reconstructed = restoredTables[i];
+            Assert.IsTrue(reconstructed.IsCompact);
+            Assert.AreEqual(original.RowCount, reconstructed.RowCount);
+            Assert.AreEqual(original.ColumnCount, reconstructed.ColumnCount);
+            for (int row = 0; row < original.RowCount; row++)
+                for (int column = 0; column < original.ColumnCount; column++)
+                    Assert.AreEqual(original.ValueAt(row, column), reconstructed.ValueAt(row, column));
+        }
+
+        // A digest-valid payload still has to contain the exact finite typed position sequence.
+        var body = Convert.FromBase64String(payload);
+        body[0] = 255;
+        await Assert.ThrowsExceptionAsync<FormatException>(() => Read(
+            At(firstCount, header, Convert.ToBase64String(body)), request.ReportProfile));
+        await Assert.ThrowsExceptionAsync<FormatException>(() => Read(
+            At(firstCount, header with { Row = 1 }, payload), request.ReportProfile));
+        await Assert.ThrowsExceptionAsync<FormatException>(() => Read(
+            index => ValueTask.FromResult(index == firstCount + 1 ? pages[firstCount] : pages[index]), request.ReportProfile));
+        await Assert.ThrowsExceptionAsync<FormatException>(() => Read(
+            At(firstCount, header with { Run = Guid.NewGuid().ToString("N") }, payload), request.ReportProfile));
+        var (firstHeader, firstPayload) = CompetingRiskResultPages.ReadPage(pages[0]);
+        await Assert.ThrowsExceptionAsync<FormatException>(() => Read(
+            At(0, firstHeader with { Id = "wrong-summary" }, firstPayload), request.ReportProfile,
+            started: _ => Assert.Fail("Rejected first page must not start a transfer.")));
+        await Assert.ThrowsExceptionAsync<FormatException>(() => Read(null, CorrespondenceResultPages.Indicator));
+        await Assert.ThrowsExceptionAsync<TaskCanceledException>(() => Read(
+            index => index == firstCount + 1 ? ValueTask.FromCanceled<string>(new CancellationToken(true)) : ValueTask.FromResult(pages[index]),
+            request.ReportProfile));
+        var recovered = await Read(null, request.ReportProfile);
+        Assert.AreEqual(restoredTables[^1].ValueAt(2, 1),
+            recovered.Artifacts.OfType<OutputTableArtifact>().Last().ValueAt(2, 1));
+
+        Task<OutputDocument> Read(Func<int, ValueTask<string>>? fetch, string? profile, Action? progress = null, Action<int>? started = null) =>
+            CompetingRiskResultPages.ReadAsync(pages.Length, fetch ?? (index => ValueTask.FromResult(pages[index])),
+                receiptId, operation, verifiedProgress: progress, workflow: request.Workflow, reportProfile: profile,
+                correspondenceTransferStarted: started);
+
+        Func<int, ValueTask<string>> At(int changed, CompetingRiskPage replacement, string content) =>
+            index => ValueTask.FromResult(index == changed
+                ? CompetingRiskResultPages.WritePage(replacement with { Digest = CompetingRiskResultPages.PayloadDigest(content) }, content)
+                : pages[index]);
+    }
+
+    [TestMethod]
+    public void CompactCorrespondenceScalarWirePreservesExactTypesAndUnits()
+    {
+        const string text = "R\0\r\n\u2028\ud800";
+        object?[] values = [null, 0, int.MinValue, long.MinValue, -0.0, false, true, text, ""];
+        var original = new CorrespondenceCellBuffer(1, values.Length);
+        foreach (var value in values) original.Append(value);
+        original.Seal();
+
+        // The literal is the v1 sequence: distinct tags, little-endian numeric
+        // widths and UTF-16 code units, including a deliberately unpaired surrogate.
+        var wire = Convert.FromHexString("00010000000001000000800200000000000000800300000000000000800405060600520000000D000A00282000D8060000");
+        var encoded = CorrespondenceResultPages.EncodeCells(original, 0, values.Length, wire.Length);
+        Assert.AreEqual(Convert.ToBase64String(wire), encoded);
+        Assert.AreEqual(CompetingRiskResultPages.PayloadDigest(encoded), CompetingRiskResultPages.PayloadDigest(encoded.AsSpan()));
+
+        var decoded = new CorrespondenceCellBuffer(1, values.Length);
+        long remaining = CorrespondenceCellBuffer.MaximumBytes;
+        CorrespondenceResultPages.DecodeCells(encoded, decoded, values.Length, ref remaining);
+        decoded.Seal();
+        for (int position = 0; position < values.Length; position++)
+        {
+            Assert.AreEqual(original.Tag(position), decoded.Tag(position));
+            Assert.AreEqual(original.Read(position), decoded.Read(position));
+        }
+        Assert.AreEqual(long.MinValue, BitConverter.DoubleToInt64Bits((double)decoded.Read(4)));
+
+        foreach (var malformed in new[] { wire[..^1], wire.Append((byte)0).ToArray() })
+        {
+            var sink = new CorrespondenceCellBuffer(1, values.Length);
+            string payload = Convert.ToBase64String(malformed);
+            Assert.ThrowsException<FormatException>(() => CorrespondenceResultPages.DecodeCells(payload, sink, values.Length, ref remaining));
+        }
+    }
+
+    [TestMethod]
+    public async Task CompactIndicatorPagesRetainFullCategoryAndIndicatorSections()
+    {
+        const int rows = 2500, levels = 200;
+        var source = new SpreadsheetRangeData { Address = "B12:B2511", WorksheetName = "Data", RowCount = rows, ColumnCount = 1 };
+        for (int row = 0; row < rows; row++)
+            source.Rows.Add([SpreadsheetCellValue.TextCell("L" + (row % levels).ToString("000", System.Globalization.CultureInfo.InvariantCulture))]);
+        var request = MultivariateWorkerContract.Prepare(source, new CorrespondenceAnalysisOptions { Multiple = true, IncludePlots = false });
+        var input = MultivariateWorkerContract.DecodeFragments(new ReadOnlySequence<byte>(Encoding.UTF8.GetBytes(request.EncodeStandalone())));
+        var result = MultivariateWorkerContract.Compute(input);
+        var operation = Guid.NewGuid().ToString("N");
+        var receiptId = CompetingRiskResultPages.WorksheetReceiptId;
+        var receipt = new OutputDiagnosticArtifact(receiptId, OutputDiagnosticSeverity.Warning, request.Workflow, operation, "execution");
+        var pages = CompetingRiskResultPages.Encode(new OutputDocument(result.Artifacts.Append(receipt)), receiptId)
+            .Select(page => page.Document).ToArray();
+        var output = await CompetingRiskResultPages.ReadAsync(pages.Length, index => ValueTask.FromResult(pages[index]),
+            receiptId, operation, workflow: request.Workflow, reportProfile: request.ReportProfile);
+        var tables = output.Artifacts.OfType<OutputTableArtifact>().ToDictionary(table => table.Id, StringComparer.Ordinal);
+        Assert.AreEqual(206, tables.Count);
+        Assert.AreEqual(834967L, tables.Values.Sum(table => (long)table.RowCount * table.ColumnCount));
+        var indicator = tables["mca-indicator"];
+        Assert.AreEqual(2503, indicator.RowCount);
+        Assert.AreEqual(203, indicator.ColumnCount);
+        Assert.AreEqual(12, indicator.ValueAt(3, 1));
+        Assert.AreEqual(2511, indicator.ValueAt(2502, 1));
+        Assert.AreEqual("L099", indicator.ValueAt(2502, 2));
+        Assert.AreEqual(1, indicator.ValueAt(2502, 102));
+        Assert.AreEqual(0, indicator.ValueAt(2502, 202));
+        Assert.AreEqual(200, tables.Keys.Count(id => id.StartsWith("mca-category-axis-", StringComparison.Ordinal)));
+        var summary = tables["mca-summary"];
+        var resolved = Enumerable.Range(0, summary.RowCount).Single(row => Equals(summary.ValueAt(row, 0), "Resolved axes"));
+        Assert.AreEqual(199, summary.ValueAt(resolved, 1));
+        Assert.AreEqual("Unavailable", tables["mca-category-axis-200"].ValueAt(2, 4));
+    }
+
+    [DataTestMethod]
+    [DataRow(1999)]
+    [DataRow(2000)]
+    public async Task FullSizeSimpleCorrespondenceRetainsTransportAndChartDependencies(int rows)
+    {
+        const int columns = 250;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var source = new SpreadsheetRangeData
+        {
+            WorkbookName = "Office correspondence",
+            WorksheetName = "Data",
+            Address = $"B12:{SpreadsheetRangeAddress.ColumnLetters(columns + 1)}{rows + 11}",
+            RowCount = rows, ColumnCount = columns
+        };
+        for (int row = 0; row < rows; row++)
+        {
+            var values = new List<SpreadsheetCellValue>(columns);
+            for (int column = 0; column < columns; column++)
+            {
+                var cell = SpreadsheetCellValue.NumberCell((row % 6 + column) % 13 == 0 ? 0 : (row % 6 + 1) * (column + 3) % 11 + 1);
+                cell.NumberFormat = CorrespondenceSnapshotBudget.General;
+                values.Add(cell);
+            }
+            source.Rows.Add(values);
+        }
+        var request = MultivariateWorkerContract.Prepare(source, new CorrespondenceAnalysisOptions());
+        var input = MultivariateWorkerContract.DecodeFragments(new ReadOnlySequence<byte>(Encoding.UTF8.GetBytes(request.EncodeStandalone())));
+        var result = MultivariateWorkerContract.Compute(input);
+        var operation = Guid.NewGuid().ToString("N");
+        var receiptId = CompetingRiskResultPages.WorksheetReceiptId;
+        var receipt = new OutputDiagnosticArtifact(receiptId, OutputDiagnosticSeverity.Warning, request.Workflow, operation, "execution");
+        var pages = CompetingRiskResultPages.Encode(new OutputDocument(result.Artifacts.Append(receipt)), receiptId)
+            .Select(page => page.Document).ToArray();
+        var output = await CompetingRiskResultPages.ReadAsync(pages.Length, index => ValueTask.FromResult(pages[index]),
+            receiptId, operation, workflow: request.Workflow, reportProfile: request.ReportProfile);
+        var tables = output.Artifacts.OfType<OutputTableArtifact>().ToDictionary(table => table.Id, StringComparer.Ordinal);
+        Assert.IsTrue(tables["ca-counts"].IsCompact);
+        Assert.AreEqual((rows + 2, 251), (tables["ca-counts"].RowCount, tables["ca-counts"].ColumnCount));
+        var target = new SpreadsheetOutputTarget { WorksheetName = "Review", StartRow = 1, StartColumn = 1 };
+        var bundle = WorksheetOutputPrefix.CreateCorrespondenceChartWindow(output, target, 100000, "ca-map");
+        Assert.IsTrue(bundle.Document.Artifacts.OfType<OutputTableArtifact>().Count() == 4);
+        var fullMap = output.Artifacts.OfType<OutputPlotArtifact>().Single(plot => plot.Id == "ca-map");
+        Assert.IsTrue(fullMap.Data.Available);
+        Assert.AreEqual(4, fullMap.Data.PreparedXY.Dependencies.Count);
+        Assert.IsTrue(fullMap.Data.PreparedXY.Dependencies.All(bundle.Covers));
+        using var process = System.Diagnostics.Process.GetCurrentProcess();
+        Console.WriteLine($"Simple CA rows={rows}, columns={columns}, stored tables={tables.Count}, " +
+            $"logical positions={tables.Values.Sum(table => (long)table.RowCount * table.ColumnCount)}, pages={pages.Length}, " +
+            $"transport characters={pages.Sum(page => (long)page.Length)}, " +
+            $"retained table bytes estimate={tables.Values.Sum(table => table.CompactCells.Bytes)}, " +
+            $"test process peak working set={process.PeakWorkingSet64}, elapsed milliseconds={clock.ElapsedMilliseconds}.");
+    }
+
+    [DataTestMethod]
+    [DataRow(255)]
+    [DataRow(256)]
+    public void LargeMultiVariableBurtKeepsOrdinaryPreparedReportGuard(int levels)
+    {
+        var source = new SpreadsheetRangeData { Address = "B12:D111", WorksheetName = "Data", RowCount = 100, ColumnCount = 3 };
+        for (int row = 0; row < source.RowCount; row++)
+            source.Rows.Add([SpreadsheetCellValue.TextCell("Alpha " + row), SpreadsheetCellValue.TextCell("Beta " + row),
+                SpreadsheetCellValue.TextCell("Gamma " + row % (levels - 200))]);
+        var request = MultivariateWorkerContract.Prepare(source, new CorrespondenceAnalysisOptions { Multiple = true, IncludePlots = false });
+        Assert.IsNull(request.ReportProfile);
+        var input = MultivariateWorkerContract.DecodeFragments(new ReadOnlySequence<byte>(Encoding.UTF8.GetBytes(request.EncodeStandalone())));
+        var result = MultivariateWorkerContract.Compute(input);
+        Assert.AreEqual("multivariate.report-capacity", ((OutputDiagnosticArtifact)result.Artifacts.Single()).Code);
+    }
+
     [DataTestMethod]
     [DataRow("en-US", false, "One retained factor. Rotation bypassed.")]
     [DataRow("sk-SK", true, "Jeden ponechaný faktor. Rotácia sa nevykonala.")]
@@ -465,6 +699,84 @@ public sealed class MultivariateWorkerPagingTests
         var broken = json.Replace(negativeZero, "800000000000000g", StringComparison.Ordinal);
         Assert.ThrowsException<JsonException>(() => MultivariateWorkerContract.DecodeFragments(
             new ReadOnlySequence<byte>(Encoding.UTF8.GetBytes(broken))));
+    }
+
+    [TestMethod]
+    public void MultivariateFragmentStreamPreservesTypedRowsAndStrictJson()
+    {
+        var formatted = SpreadsheetCellValue.NumberCell(-0d);
+        formatted.NumberFormat = "[$-sk-SK] #,##0.000";
+        var source = new SpreadsheetRangeData
+        {
+            RowCount = 2, ColumnCount = 3, StartRow = 12, StartColumn = 2,
+            WorksheetName = "M\u00e1ria's \u017e", Address = "B12:D13", WorkbookName = "Source.xlsx",
+            Rows = [
+                [formatted, SpreadsheetCellValue.TextCell("\u017d\ud800"), SpreadsheetCellValue.BlankCell()],
+                [SpreadsheetCellValue.NumberCell(double.Epsilon), SpreadsheetCellValue.BooleanCell(true),
+                    SpreadsheetCellValue.ErrorCell("#N/A", "NativeError")]
+            ]
+        };
+        var json = MultivariateWorkerContract.Prepare(source, new PcaAnalysisOptions
+            { Header = SpreadsheetHeaderMode.None }).EncodeStandalone();
+        var withoutLegacyIdentity = json.Replace(",\"WorksheetId\":\"\"", "", StringComparison.Ordinal);
+        Assert.AreNotEqual(json, withoutLegacyIdentity);
+
+        foreach (var valid in new[] { json, withoutLegacyIdentity + "\r\n " })
+        {
+            var decoded = MultivariateWorkerContract.DecodeFragments(FragmentEveryByte(valid)).First;
+            Assert.AreEqual(source.WorksheetName, decoded.WorksheetName);
+            Assert.AreEqual(source.WorkbookName, decoded.WorkbookName);
+            Assert.AreEqual(source.Address, decoded.Address);
+            Assert.AreEqual(source.StartRow, decoded.StartRow);
+            Assert.AreEqual(source.StartColumn, decoded.StartColumn);
+            Assert.AreEqual(source.RowCount, decoded.RowCount);
+            Assert.AreEqual(source.ColumnCount, decoded.ColumnCount);
+            Assert.AreEqual(string.Empty, decoded.WorksheetId);
+            for (int row = 0; row < source.RowCount; row++)
+            for (int column = 0; column < source.ColumnCount; column++)
+            {
+                var expected = source.Rows[row][column];
+                var actual = decoded.Rows[row][column];
+                Assert.AreEqual(expected.Kind, actual.Kind);
+                Assert.AreEqual(BitConverter.DoubleToInt64Bits(expected.NumberValue), BitConverter.DoubleToInt64Bits(actual.NumberValue));
+                Assert.AreEqual(expected.TextValue, actual.TextValue);
+                Assert.AreEqual(expected.NumberFormat, actual.NumberFormat);
+                Assert.AreEqual(expected.BooleanValue, actual.BooleanValue);
+                Assert.AreEqual(expected.NativeErrorCode, actual.NativeErrorCode);
+            }
+        }
+
+        var invalid = new[]
+        {
+            "\ufeff" + json,
+            json + "{}",
+            json[..^1] + ",\"Unexpected\":0}",
+            json.Replace("\"RowCount\":2", "\"RowCount\":2,\"RowCount\":2", StringComparison.Ordinal),
+            json.Replace("\"ColumnCount\":3", "\"ColumnCount\":2", StringComparison.Ordinal),
+            json.Replace($"\"Version\":{GeeWorkerContract.Version},", "", StringComparison.Ordinal)
+        };
+        foreach (var malformed in invalid)
+        {
+            Assert.AreNotEqual(json, malformed);
+            Reject(FragmentEveryByte(malformed));
+            Reject(new ReadOnlySequence<byte>(Encoding.UTF8.GetBytes(malformed)));
+        }
+
+        static void Reject(ReadOnlySequence<byte> input)
+        {
+            try { MultivariateWorkerContract.DecodeFragments(input); }
+            catch (JsonException) { return; }
+            Assert.Fail("Malformed typed worksheet input must be rejected by the worker's JSON error path.");
+        }
+
+        static ReadOnlySequence<byte> FragmentEveryByte(string input)
+        {
+            var bytes = Encoding.UTF8.GetBytes(input);
+            var first = new WireSegment(bytes.AsMemory(0, 1));
+            var last = first;
+            for (int index = 1; index < bytes.Length; index++) last = last.Append(bytes.AsMemory(index, 1));
+            return new ReadOnlySequence<byte>(first, 0, last, last.Memory.Length);
+        }
     }
 
     private sealed class WireSegment : ReadOnlySequenceSegment<byte>

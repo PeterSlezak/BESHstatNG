@@ -1987,6 +1987,12 @@ Namespace Multivariate
         End Sub
 
         Public Sub Fit(cancellation As CancellationToken)
+            Fit(cancellation, Nothing)
+        End Sub
+
+        ''' <summary>Fits the model and reports cumulative completed fit work in batches.
+        ''' Pair-update methods count initialized pair rows followed by merges. Centroid methods count merges.</summary>
+        Public Sub Fit(cancellation As CancellationToken, completedFitUnits As Action(Of Integer))
             pResult = Nothing
             cancellation.ThrowIfCancellationRequested()
             If pData Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentException("No data supplied. Call dataInputs() first."))
@@ -2015,9 +2021,11 @@ Namespace Multivariate
                      HierarchicalLinkageMethod.Complete,
                      HierarchicalLinkageMethod.Average,
                      HierarchicalLinkageMethod.WeightedAverage
-                    FitViaDistanceUpdates(prepared.WorkingData, mergeLeft, mergeRight, mergeHeights, mergeSizes, leafOrder, cancellation)
+                    FitViaDistanceUpdates(prepared.WorkingData, mergeLeft, mergeRight, mergeHeights, mergeSizes,
+                                          leafOrder, cancellation, completedFitUnits)
                 Case Else
-                    FitViaCentroidModels(prepared.WorkingData, mergeLeft, mergeRight, mergeHeights, mergeSizes, leafOrder, cancellation)
+                    FitViaCentroidModels(prepared.WorkingData, mergeLeft, mergeRight, mergeHeights, mergeSizes,
+                                         leafOrder, cancellation, completedFitUnits)
             End Select
 
             Dim leafOrderOriginal() As Integer = Nothing
@@ -2048,6 +2056,7 @@ Namespace Multivariate
                 .StandardizationScales = prepared.ColumnScales
             }
 
+            cancellation.ThrowIfCancellationRequested()
             pResult = result
         End Sub
 
@@ -2076,109 +2085,182 @@ Namespace Multivariate
                                           ByRef mergeRight() As Integer,
                                           ByRef mergeHeights() As Double,
                                           ByRef mergeSizes() As Integer,
-                                          ByRef leafOrder() As Integer, cancellation As CancellationToken)
+                                          ByRef leafOrder() As Integer, cancellation As CancellationToken,
+                                          completedFitUnits As Action(Of Integer))
 
-            Dim n As Integer = data.GetUpperBound(0) + 1
-            Dim maxId As Integer = 2 * n
-            Dim distances(maxId, maxId) As Double
-            For i As Integer = 0 To maxId
+            Dim n = data.GetLength(0)
+            Dim columns = data.GetLength(1)
+            Dim pairCount = CLng(n) * (n - 1) \ 2
+            If pairCount > (1L << 30) Then Throw New ArgumentException("The sample exceeds hierarchical pair storage capacity.")
+            Dim pairStarts(n - 1) As Integer
+            Dim clusterIds(n - 1) As Integer
+            Dim clusterSizes(n - 1) As Integer
+            Dim observations(n - 1)() As Double
+            For row As Integer = 0 To n - 1
                 cancellation.ThrowIfCancellationRequested()
-                For j As Integer = 0 To maxId
-                    distances(i, j) = Double.PositiveInfinity
+                Dim rowValues(columns - 1) As Double
+                For column As Integer = 0 To columns - 1
+                    If (column And 255) = 0 Then cancellation.ThrowIfCancellationRequested()
+                    rowValues(column) = data(row, column)
                 Next
+                observations(row) = rowValues
+                clusterIds(row) = row + 1
+                clusterSizes(row) = 1
+                If row > 0 Then pairStarts(row) = pairStarts(row - 1) + n - row
             Next
 
-            Dim nodes As New Dictionary(Of Integer, ClusterNode)
-            Dim active As New List(Of Integer)
-            For i As Integer = 0 To n - 1
-                Dim node As ClusterNode = ClusterAnalysisHelpers.CreateLeafNode(i + 1, data, i)
-                nodes(node.Id) = node
-                active.Add(node.Id)
-            Next
-
-            For i As Integer = 1 To n
+            Dim pairs As New DistanceTournament(CInt(pairCount))
+            For first As Integer = 0 To n - 2
                 cancellation.ThrowIfCancellationRequested()
-                For j As Integer = i + 1 To n
-                    Dim d As Double = ClusterAnalysisHelpers.ComputeObservationDistance(data, i - 1, j - 1, pDistanceMetric, pMinkowskiPower, cancellation)
-                    If Not IsFiniteNumber(d) Then Throw New ArgumentException("A pairwise distance is non-finite.")
-                    distances(i, j) = d
-                    distances(j, i) = d
+                Dim pairIndex = pairStarts(first)
+                For second As Integer = first + 1 To n - 1
+                    Dim distance = ClusterAnalysisHelpers.ComputeVectorDistance(observations(first), observations(second),
+                                                                                pDistanceMetric, pMinkowskiPower, cancellation)
+                    If Not IsFiniteNumber(distance) Then Throw New ArgumentException("A pairwise distance is non-finite.")
+                    pairs.Distances(pairIndex) = distance
+                    pairIndex += 1
                 Next
+                ReportFitUnits(completedFitUnits, first + 1, n - 1, 0, cancellation)
             Next
+            pairs.Initialize(cancellation)
 
+            ' A live slot is the smallest source leaf of its cluster. The lower slot
+            ' survives each merge, so packed pair indices preserve the original tie order.
             For stepIndex As Integer = 0 To n - 2
                 cancellation.ThrowIfCancellationRequested()
-                Dim bestI As Integer = -1
-                Dim bestJ As Integer = -1
-                Dim bestD As Double = Double.PositiveInfinity
+                Dim bestPair = pairs.NearestPair()
+                Dim height = pairs.Distances(bestPair)
+                If Double.IsInfinity(height) Then Throw New ArgumentException("No finite hierarchical merge distance was available.")
+                Dim lowerSlot = Array.BinarySearch(pairStarts, bestPair)
+                If lowerSlot < 0 Then lowerSlot = (Not lowerSlot) - 1
+                Dim upperSlot = lowerSlot + 1 + bestPair - pairStarts(lowerSlot)
+                Dim lowerSize = clusterSizes(lowerSlot)
+                Dim upperSize = clusterSizes(upperSlot)
+                mergeLeft(stepIndex) = clusterIds(lowerSlot)
+                mergeRight(stepIndex) = clusterIds(upperSlot)
+                mergeHeights(stepIndex) = height
+                mergeSizes(stepIndex) = lowerSize + upperSize
+                clusterIds(lowerSlot) = n + stepIndex + 1
+                clusterIds(upperSlot) = 0
+                clusterSizes(lowerSlot) = lowerSize + upperSize
+                pairs.Update(bestPair, Double.PositiveInfinity)
 
-                For a As Integer = 0 To active.Count - 2
-                    If (a And 15) = 0 Then cancellation.ThrowIfCancellationRequested()
-                    For b As Integer = a + 1 To active.Count - 1
-                        Dim idA As Integer = active(a)
-                        Dim idB As Integer = active(b)
-                        Dim d As Double = distances(idA, idB)
-                        If d < bestD OrElse (d = bestD AndAlso ClusterAnalysisHelpers.IsPreferredPair(idA, idB, bestI, bestJ, nodes)) Then
-                            bestD = d
-                            bestI = idA
-                            bestJ = idB
-                        End If
-                    Next
-                Next
-
-                If bestI < 0 OrElse Double.IsInfinity(bestD) Then Throw New ArgumentException("No finite hierarchical merge distance was available.")
-                Dim leftNode As ClusterNode = nodes(bestI)
-                Dim rightNode As ClusterNode = nodes(bestJ)
-                ClusterAnalysisHelpers.CanonicalizeNodes(leftNode, rightNode)
-                bestI = leftNode.Id
-                bestJ = rightNode.Id
-
-                Dim newId As Integer = n + stepIndex + 1
-                Dim mergedNode As ClusterNode = ClusterAnalysisHelpers.MergeNodes(leftNode, rightNode, newId, False)
-                nodes(newId) = mergedNode
-
-                mergeLeft(stepIndex) = bestI
-                mergeRight(stepIndex) = bestJ
-                mergeHeights(stepIndex) = bestD
-                mergeSizes(stepIndex) = mergedNode.Size
-
-                For Each otherId As Integer In active.ToArray()
-                    If otherId = bestI OrElse otherId = bestJ Then Continue For
-                    Dim newDist As Double
-                    Dim dIK As Double = distances(bestI, otherId)
-                    Dim dJK As Double = distances(bestJ, otherId)
+                For other As Integer = 0 To n - 1
+                    If (other And 127) = 0 Then cancellation.ThrowIfCancellationRequested()
+                    If other = lowerSlot OrElse clusterIds(other) = 0 Then Continue For
+                    Dim lowerPair = PairIndex(pairStarts, lowerSlot, other)
+                    Dim upperPair = PairIndex(pairStarts, upperSlot, other)
+                    Dim lowerDistance = pairs.Distances(lowerPair)
+                    Dim upperDistance = pairs.Distances(upperPair)
+                    Dim mergedDistance As Double
                     Select Case pLinkage
                         Case HierarchicalLinkageMethod.SingleLinkage
-                            newDist = Math.Min(dIK, dJK)
+                            mergedDistance = Math.Min(lowerDistance, upperDistance)
                         Case HierarchicalLinkageMethod.Complete
-                            newDist = Math.Max(dIK, dJK)
+                            mergedDistance = Math.Max(lowerDistance, upperDistance)
                         Case HierarchicalLinkageMethod.Average
-                            newDist = ClusterAnalysisHelpers.WeightedMean(dIK, dJK, leftNode.Size, rightNode.Size)
+                            mergedDistance = ClusterAnalysisHelpers.WeightedMean(lowerDistance, upperDistance, lowerSize, upperSize)
                         Case Else
-                            newDist = ClusterAnalysisHelpers.WeightedMean(dIK, dJK, 1, 1)
+                            mergedDistance = ClusterAnalysisHelpers.WeightedMean(lowerDistance, upperDistance, 1, 1)
                     End Select
                     Dim positiveAverage = (pLinkage = HierarchicalLinkageMethod.Average OrElse pLinkage = HierarchicalLinkageMethod.WeightedAverage) AndAlso
-                        (dIK > 0 OrElse dJK > 0)
-                    ClusterAnalysisHelpers.CheckDistance(newDist, positiveAverage)
-                    distances(newId, otherId) = newDist
-                    distances(otherId, newId) = newDist
+                        (lowerDistance > 0 OrElse upperDistance > 0)
+                    ClusterAnalysisHelpers.CheckDistance(mergedDistance, positiveAverage)
+                    pairs.Update(lowerPair, mergedDistance)
+                    pairs.Update(upperPair, Double.PositiveInfinity)
                 Next
-
-                active.Remove(bestI)
-                active.Remove(bestJ)
-                active.Add(newId)
+                ReportFitUnits(completedFitUnits, stepIndex + 1, n - 1, n - 1, cancellation)
             Next
 
-            Dim finalNode As ClusterNode = nodes(2 * n - 1)
-            leafOrder = finalNode.LeafOrder.Select(Function(idx) idx + 1).ToArray()
+            ReDim leafOrder(n - 1)
+            Dim nextLeaf = 0
+            Dim stack As New Stack(Of Integer)
+            stack.Push(2 * n - 1)
+            While stack.Count > 0
+                Dim id = stack.Pop()
+                If id <= n Then
+                    leafOrder(nextLeaf) = id
+                    nextLeaf += 1
+                Else
+                    stack.Push(mergeRight(id - n - 1))
+                    stack.Push(mergeLeft(id - n - 1))
+                End If
+            End While
         End Sub
+
+        Private Shared Function PairIndex(starts As Integer(), first As Integer, second As Integer) As Integer
+            Dim lower = Math.Min(first, second)
+            Return starts(lower) + Math.Max(first, second) - lower - 1
+        End Function
+
+        Private Shared Sub ReportFitUnits(reporter As Action(Of Integer), completed As Integer, total As Integer,
+                                          offset As Integer, cancellation As CancellationToken)
+            If reporter Is Nothing OrElse ((completed And 31) <> 0 AndAlso completed <> total) Then Return
+            reporter(offset + completed)
+            cancellation.ThrowIfCancellationRequested()
+        End Sub
+
+        ' Internal nodes store just the winning index. A leaf is a packed distance,
+        ' or the sentinel for padding. Updates touch at most one path to the root.
+        Private NotInheritable Class DistanceTournament
+            Private ReadOnly leafStart As Integer
+            Private ReadOnly sentinel As Integer
+            Private ReadOnly winners As Integer()
+            Public ReadOnly Distances As Double()
+
+            Public Sub New(pairCount As Integer)
+                sentinel = pairCount
+                leafStart = 1
+                While leafStart < pairCount
+                    leafStart *= 2
+                End While
+                Distances = New Double(pairCount) {}
+                Distances(sentinel) = Double.PositiveInfinity
+                winners = New Integer(leafStart - 1) {}
+            End Sub
+
+            Public Sub Initialize(cancellation As CancellationToken)
+                For parent As Integer = leafStart - 1 To 1 Step -1
+                    If (parent And 1023) = 0 Then cancellation.ThrowIfCancellationRequested()
+                    winners(parent) = PreferredChild(parent)
+                Next
+            End Sub
+
+            Public Function NearestPair() As Integer
+                Return Winner(1)
+            End Function
+
+            Public Sub Update(pairIndex As Integer, distance As Double)
+                Dim oldDistance = Distances(pairIndex)
+                Distances(pairIndex) = distance
+                If oldDistance = distance Then Return
+                Dim parent = (pairIndex + leafStart) \ 2
+                While parent > 0
+                    Dim winnerIndex = PreferredChild(parent)
+                    If winners(parent) = winnerIndex AndAlso winnerIndex <> pairIndex Then Exit While
+                    winners(parent) = winnerIndex
+                    parent \= 2
+                End While
+            End Sub
+
+            Private Function Winner(node As Integer) As Integer
+                Return If(node < leafStart, winners(node), Math.Min(node - leafStart, sentinel))
+            End Function
+
+            Private Function PreferredChild(parent As Integer) As Integer
+                Dim first = Winner(2 * parent)
+                Dim second = Winner(2 * parent + 1)
+                Return If(Distances(first) <= Distances(second), first, second)
+            End Function
+        End Class
 
         Private Sub FitViaCentroidModels(data(,) As Double,
                                          ByRef mergeLeft() As Integer,
                                          ByRef mergeRight() As Integer,
                                          ByRef mergeHeights() As Double,
                                          ByRef mergeSizes() As Integer,
-                                         ByRef leafOrder() As Integer, cancellation As CancellationToken)
+                                         ByRef leafOrder() As Integer, cancellation As CancellationToken,
+                                         completedFitUnits As Action(Of Integer))
 
             Dim n As Integer = data.GetUpperBound(0) + 1
             Dim nodes As New Dictionary(Of Integer, ClusterNode)
@@ -2229,6 +2311,7 @@ Namespace Multivariate
                 active.Remove(bestI)
                 active.Remove(bestJ)
                 active.Add(newId)
+                ReportFitUnits(completedFitUnits, stepIndex + 1, n - 1, 0, cancellation)
             Next
 
             Dim finalNode As ClusterNode = nodes(2 * n - 1)
@@ -3119,20 +3202,6 @@ Namespace Multivariate
                     Dim weight = CDbl(nodeA.Size) * nodeB.Size / (CDbl(nodeA.Size) + nodeB.Size)
                     Return Euclidean(nodeA.TrueCentroid, nodeB.TrueCentroid, True, weight, cancellation)
             End Select
-        End Function
-
-        Public Function ComputeObservationDistance(data(,) As Double, rowA As Integer, rowB As Integer,
-                                                   metric As HierarchicalDistanceMetric, minkowskiPower As Double,
-                                                   cancellation As CancellationToken) As Double
-            Dim p As Integer = data.GetLength(1)
-            Dim a(p - 1) As Double
-            Dim b(p - 1) As Double
-            For j As Integer = 0 To p - 1
-                If (j And 255) = 0 Then cancellation.ThrowIfCancellationRequested()
-                a(j) = data(rowA, j)
-                b(j) = data(rowB, j)
-            Next
-            Return ComputeVectorDistance(a, b, metric, minkowskiPower, cancellation)
         End Function
 
         Private Const SmallestNormal As Double = 2.2250738585072014E-308

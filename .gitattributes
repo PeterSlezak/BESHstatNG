@@ -25,5 +25,7 @@
 *.xls binary
 # Frozen verification inputs carry authenticated physical bytes across checkouts.
 /tests/verification-data/payloads/** -text -diff
+/scripts/tests/fixtures/04a02-c11-retained-startup-stdout.json text eol=crlf
+/scripts/tests/fixtures/04a02-c12-retained-c11-stdout.json text eol=crlf
 /BESHstatNG/BESHStatNG-AddIn.dna -text whitespace=cr-at-eol
 /BESHStat.Excel.Common.Tests/TestData/CoxPh/cox-breslow-empty-stratum-v1.txt whitespace=-blank-at-eol

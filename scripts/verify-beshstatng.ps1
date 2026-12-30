@@ -11,7 +11,8 @@ param(
     [string]$TestFilter = '',
     [switch]$NoRestore,
     [string]$ResultsDirectory = '',
-    [string[]]$LegacyBuildArguments = @()
+    [string[]]$LegacyBuildArguments = @(),
+    [string]$LegacyRunSettings = ''
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -20,10 +21,35 @@ Set-Location $root
 $results = if ($ResultsDirectory) { $ResultsDirectory } else { Join-Path $root 'TestResults\Codex' }
 New-Item -ItemType Directory -Path $results -Force | Out-Null
 
+$results = (Resolve-Path -LiteralPath $results).Path
+$ledger = Join-Path $results 'wrapper-children.jsonl'
+
 function Invoke-Checked([string]$Exe,[string[]]$Arguments) {
     Write-Host ('> ' + $Exe + ' ' + ($Arguments -join ' ')) -ForegroundColor Cyan
+    $invocation = [Guid]::NewGuid().ToString('N')
+    $started = [DateTime]::UtcNow
+    [ordered]@{ id = $invocation; event = 'start'; utc = $started.ToString('o')
+        cwd = (Get-Location).Path; executable = $Exe; arguments = $Arguments } |
+        ConvertTo-Json -Compress -Depth 4 | Add-Content -LiteralPath $ledger -Encoding UTF8
     & $Exe @Arguments
-    if ($LASTEXITCODE -ne 0) { throw "Command failed with exit code ${LASTEXITCODE}: $Exe" }
+    $exitCode = $LASTEXITCODE
+    $ended = [DateTime]::UtcNow
+    [ordered]@{ id = $invocation; event = 'exit'; utc = $ended.ToString('o')
+        exit = $exitCode; seconds = ($ended - $started).TotalSeconds } |
+        ConvertTo-Json -Compress -Depth 4 | Add-Content -LiteralPath $ledger -Encoding UTF8
+    if ($exitCode -ne 0) { throw "Command failed with exit code ${exitCode}: $Exe" }
+}
+
+function Invoke-NodeSuite([string]$Suite,[string[]]$Files) {
+    $reporter = ([uri](Join-Path $PSScriptRoot 'node-test-identity-reporter.mjs')).AbsoluteUri
+    $spec = Join-Path $results ("node-$Suite.stdout.log")
+    $identities = Join-Path $results ("node-$Suite.events.jsonl")
+    Invoke-Checked 'node' (@('--test', '--test-reporter=spec', "--test-reporter-destination=$spec",
+        "--test-reporter=$reporter", "--test-reporter-destination=$identities") + $Files)
+    if ($Python) {
+        Invoke-Checked $resolvedPython @('-B', (Join-Path $PSScriptRoot 'node_test_identities.py'),
+            $identities, '--suite', $Suite, '--output', (Join-Path $results "node-$Suite.identities.json"))
+    }
 }
 
 Write-Host 'BESHStatNG portable regression validation' -ForegroundColor Green
@@ -43,7 +69,7 @@ if ($Python) {
     Invoke-Checked $resolvedPython @('-B', '.\BESHstatNG\tools\audit_transitional_officejs.py')
     Invoke-Checked $resolvedPython @('-B', '-m', 'unittest', 'discover', '-s', '.\BESHstatNG\tools\tests', '-p', 'test_*.py', '-v')
     Invoke-Checked $resolvedPython @('-B', '-m', 'unittest', 'discover', '-s', '.\BESHStatNG_Help_MkDocs\tests', '-p', 'test_*.py', '-v')
-    Invoke-Checked $resolvedPython @('-B', '-m', 'unittest', 'discover', '-s', '.\scripts\tests', '-p', 'test_*.py', '-v')
+    Invoke-Checked $resolvedPython @('-B', '.\scripts\run_python_verification.py', '--results-directory', $results)
 }
 
 if ($Wasm) {
@@ -57,11 +83,17 @@ if ($Wasm) {
 
 if ($Js) {
     Push-Location (Join-Path $root 'BESHStat.OfficeAddin')
-    try { Invoke-Checked 'npm.cmd' @('test') }
+    try {
+        Invoke-Checked 'node' @('--check', 'wwwroot/js/officeHost.mjs')
+        Invoke-NodeSuite 'office' @('tests/*.test.mjs')
+    }
     finally { Pop-Location }
-    Invoke-Checked 'node' @('--test', '.\BESHStatNG_Help_MkDocs\tests\help-resolver.test.mjs')
+    Invoke-NodeSuite 'help' @('.\BESHStatNG_Help_MkDocs\tests\help-resolver.test.mjs')
     Push-Location (Join-Path $root 'tests/office-contracts')
-    try { Invoke-Checked 'npm.cmd' @('test') }
+    try {
+        Invoke-Checked 'node' @('--check', 'js/officeBridge.js')
+        Invoke-NodeSuite 'contracts' @()
+    }
     finally { Pop-Location }
 }
 
@@ -86,6 +118,9 @@ if ($Legacy) {
     $vstest = Join-Path $vsroot 'Common7\IDE\Extensions\TestPlatform\vstest.console.exe'
     if (-not (Test-Path $vstest)) { throw "vstest.console.exe not found: $vstest" }
     $legacyTestArguments = @($dll, '/Logger:trx;LogFileName=Legacy.trx', "/ResultsDirectory:$results")
+    if ($LegacyRunSettings) {
+        $legacyTestArguments += @('/Platform:x64', "/Settings:$LegacyRunSettings")
+    }
     if ($TestFilter) { $legacyTestArguments += "/TestCaseFilter:$TestFilter" }
     Invoke-Checked $vstest $legacyTestArguments
 }

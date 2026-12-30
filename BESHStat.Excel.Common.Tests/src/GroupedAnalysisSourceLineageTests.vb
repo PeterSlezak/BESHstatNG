@@ -153,4 +153,29 @@ Public Class GroupedAnalysisSourceLineageTests
         Assert.AreNotEqual(text, changed)
         Assert.IsFalse(SpreadsheetTableReferenceFixture.MatchesReviewedGamesHowellTransition(Encoding.UTF8.GetBytes(changed), baseline))
     End Sub
+
+    <DataTestMethod>
+    <DataRow("old-value")>
+    <DataRow("additional-member")>
+    <DataRow("reordered-members")>
+    <DataRow("unrelated-contract-text")>
+    Public Sub FinalFactorDiscriminantSuccessorRejectsAnyOtherByteChange(mutation As String)
+        Const path = GroupedAnalysisSourceLineage.ContractsPath
+        Const additions As String = "        FactorAnalysis = 67" & vbLf & "        DiscriminantAnalysis = 68" & vbLf
+        Dim actual = Encoding.UTF8.GetString(Current(path))
+        Dim changed As String
+        Select Case mutation
+            Case "old-value"
+                changed = actual.Replace("HierarchicalClustering = 66", "HierarchicalClustering = 65")
+            Case "additional-member"
+                changed = actual.Replace(additions, additions & "        UnexpectedAnalysis = 69" & vbLf)
+            Case "reordered-members"
+                changed = actual.Replace(additions, "        DiscriminantAnalysis = 68" & vbLf & "        FactorAnalysis = 67" & vbLf)
+            Case Else
+                changed = actual.Replace("Option Strict On", "Option Strict Off")
+        End Select
+        Assert.AreNotEqual(actual, changed)
+        Dim historical = Entry(path)("historical_fixture_sha256").GetValue(Of String)()
+        Assert.IsFalse(GroupedAnalysisSourceLineage.MatchesSource(path, historical, Encoding.UTF8.GetBytes(changed)))
+    End Sub
 End Class

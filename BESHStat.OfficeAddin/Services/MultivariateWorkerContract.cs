@@ -24,12 +24,21 @@ internal sealed record MultivariateWorkerRequest(int Version, SpreadsheetHeaderM
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ClusteringAnalysisOptions? Clustering = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SpreadsheetRangeData? Third = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] FactorWorkerOptions? Factor = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DiscriminantWorkerOptions? Discriminant = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DiscriminantWorkerOptions? Discriminant = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault), JsonPropertyOrder(-1)] bool CompactCells = false);
 
 internal static class MultivariateWorkerContract
 {
     internal const string Workflow = "multivariate";
     private static readonly MultivariateWorkerJson Json = new(GeeWorkerContract.WorkerJsonOptions(parseContiguousNumbers: true));
+    private static readonly MultivariateWorkerJson CompactJson = new(CompactOptions());
+
+    private static JsonSerializerOptions CompactOptions()
+    {
+        var options = GeeWorkerContract.WorkerJsonOptions(parseContiguousNumbers: true);
+        options.Converters.Add(new CompactCorrespondenceWorkerCell());
+        return options;
+    }
 
     internal static WorksheetWorkerRequest Prepare(SpreadsheetAnalysisInput input, SpreadsheetAnalysisOptions options)
     {
@@ -52,14 +61,64 @@ internal static class MultivariateWorkerContract
                 new(GeeWorkerContract.Version, h.Header, ranges.Ranges[0], ranges.Ranges[1], null, new(h.Mode, h.Alpha)),
             (SpreadsheetRangeData range, CorrespondenceAnalysisOptions ca) =>
                 new(GeeWorkerContract.Version, ca.Header, range, null, null, null,
-                    new(ca.Multiple, ca.RowLabels, ca.IncludePlots)),
+                    new(ca.Multiple, ca.RowLabels, ca.IncludePlots), CompactCells: !ca.Multiple),
             _ => throw new ArgumentException("Expected a typed multivariate request.")
         };
-        return WorksheetWorkerRequest.Create(Workflow, Validate(request), Json.MultivariateWorkerRequest);
+        var reportProfile = request.Correspondence switch
+        {
+            { Multiple: false } => CorrespondenceResultPages.Simple,
+            { Multiple: true } when request.First.ColumnCount == 1 => CorrespondenceResultPages.Indicator,
+            _ => null
+        };
+        var cellFormat = request.CompactCells ? CompactJson : Json;
+        return WorksheetWorkerRequest.Create(Workflow, Validate(request), cellFormat.MultivariateWorkerRequest, reportProfile);
     }
 
-    internal static MultivariateWorkerRequest DecodeFragments(ReadOnlySequence<byte> utf8) =>
-        Validate(WorksheetWorkerRequest.Deserialize(utf8, Json.MultivariateWorkerRequest));
+    internal static MultivariateWorkerRequest DecodeFragments(ReadOnlySequence<byte> utf8)
+    {
+        // A leading opt-in keeps ordinary request bytes and the PCA converter path unchanged.
+        var prefix = new Utf8JsonReader(utf8, new JsonReaderOptions { MaxDepth = Json.Options.MaxDepth });
+        if (!prefix.Read() || prefix.TokenType != JsonTokenType.StartObject)
+            throw new JsonException("Invalid multivariate worksheet request.");
+        var compact = prefix.Read() && prefix.TokenType == JsonTokenType.PropertyName &&
+            prefix.ValueTextEquals("CompactCells"u8) && prefix.Read() && prefix.TokenType == JsonTokenType.True;
+        var type = (compact ? CompactJson : Json).MultivariateWorkerRequest;
+        if (utf8.IsSingleSegment)
+            return Validate(JsonSerializer.Deserialize(utf8.FirstSpan, type), compact);
+
+        // A fragmented worksheet is read through the serializer's streaming buffer.
+        using var source = new WorksheetInputStream(utf8);
+        return Validate(JsonSerializer.Deserialize(source, type), compact);
+    }
+
+    private sealed class WorksheetInputStream(ReadOnlySequence<byte> bytes) : Stream
+    {
+        private ReadOnlySequence<byte> remaining = bytes;
+
+        public override int Read(Span<byte> destination)
+        {
+            int count = (int)Math.Min(destination.Length, remaining.Length);
+            var input = remaining.Slice(0, count);
+            input.CopyTo(destination);
+            remaining = remaining.Slice(input.End);
+            return count;
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+        public override void Flush() => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
 
     private static DiscriminantWorkerOptions PrepareDiscriminant(DiscriminantInputAnalysisOptions options)
     {
@@ -75,11 +134,13 @@ internal static class MultivariateWorkerContract
             options.RequestedRows, options.RequestedColumns);
     }
 
-    private static MultivariateWorkerRequest Validate(MultivariateWorkerRequest? request)
+    private static MultivariateWorkerRequest Validate(MultivariateWorkerRequest? request, bool? compactPrefix = null)
     {
         if (request is not { Version: GeeWorkerContract.Version, First: not null } ||
             request.Header is not (SpreadsheetHeaderMode.None or SpreadsheetHeaderMode.Required) ||
             MultivariateOptionCount(request) != 1 ||
+            (compactPrefix.HasValue && compactPrefix.Value != request.CompactCells) ||
+            request.CompactCells && request.Correspondence is not { Multiple: false } ||
             request.Correspondence is { Multiple: true, RowLabels: true } ||
             request.Factor is { } factor &&
                 (factor.Model is null || factor.RequestedRows is < 0 or > 1_048_576 ||
@@ -96,7 +157,10 @@ internal static class MultivariateWorkerContract
                 (cluster.Header != request.Header || (request.Second is not null) != (cluster.HasLabels || cluster.UsesCenters) ||
                  (request.Third is not null) != (cluster.HasLabels && cluster.UsesCenters)))
             throw new JsonException("Invalid multivariate worksheet request.");
-        GeeWorkerContract.ValidateRanges(request.First, request.Second, request.Third);
+        if (request.Correspondence is { Multiple: false })
+            GeeWorkerContract.ValidateSimpleCorrespondenceRange(request.First);
+        else
+            GeeWorkerContract.ValidateRanges(request.First, request.Second, request.Third);
         return request;
     }
 
@@ -104,7 +168,7 @@ internal static class MultivariateWorkerContract
         (request.Pca is null ? 0 : 1) + (request.Hotelling is null ? 0 : 1) + (request.Correspondence is null ? 0 : 1) +
         (request.Clustering is null ? 0 : 1) + (request.Factor is null ? 0 : 1) + (request.Discriminant is null ? 0 : 1);
 
-    internal static OutputDocument Compute(MultivariateWorkerRequest request, CancellationToken token = default)
+    internal static OutputDocument Compute(MultivariateWorkerRequest request, CancellationToken token = default, Action<int>? fitProgress = null)
     {
         if (request.Discriminant is { } discriminant)
         {
@@ -131,15 +195,18 @@ internal static class MultivariateWorkerContract
             if (request.Second is not null) ranges.Add(request.Second);
             if (request.Third is not null) ranges.Add(request.Third);
             return Run(clustering.Hierarchical ? AnalysisIds.HierarchicalClustering : AnalysisIds.KMeans,
-                new SpreadsheetRangeSetData { Ranges = ranges }, clustering, token);
+                new SpreadsheetRangeSetData { Ranges = ranges }, clustering, token, fitProgress);
         }
         if (request.Correspondence is { } correspondence)
+        {
+            var options = new CorrespondenceAnalysisOptions
+            {
+                Header = request.Header, Multiple = correspondence.Multiple,
+                RowLabels = correspondence.RowLabels, IncludePlots = correspondence.IncludePlots
+            };
             return Run(correspondence.Multiple ? AnalysisIds.MultipleCorrespondenceAnalysis : AnalysisIds.CorrespondenceAnalysis,
-                request.First, new CorrespondenceAnalysisOptions
-                {
-                    Header = request.Header, Multiple = correspondence.Multiple,
-                    RowLabels = correspondence.RowLabels, IncludePlots = correspondence.IncludePlots
-                }, token);
+                request.First, options, token, fitProgress);
+        }
         if (request.Pca is { } pca)
             return Run(AnalysisIds.Pca, request.First, new PcaAnalysisOptions
             {
@@ -154,9 +221,22 @@ internal static class MultivariateWorkerContract
     }
 
     internal static OutputDocument Run(string id, SpreadsheetAnalysisInput input,
-        SpreadsheetAnalysisOptions options, CancellationToken token)
+        SpreadsheetAnalysisOptions options, CancellationToken token, Action<int>? fitProgress = null)
     {
-        var output = OutputDocument.FromPreparedAnalysis(SharedAnalysisApplicationService.RunDocument(id, input, options, token));
+        if (input is SpreadsheetRangeData range && options is CorrespondenceAnalysisOptions correspondence &&
+            (id == AnalysisIds.CorrespondenceAnalysis && !correspondence.Multiple ||
+             id == AnalysisIds.MultipleCorrespondenceAnalysis && correspondence.Multiple && range.ColumnCount == 1))
+        {
+            var report = CorrespondenceApplicationService.RetainOfficeReport(range, correspondence, token, fitProgress);
+            if (report.Artifacts.OfType<OutputTableArtifact>().Any(table => table.IsCompact)) return report;
+            return EnforceOrdinaryReportBudget(report);
+        }
+        var output = OutputDocument.FromPreparedAnalysis(SharedAnalysisApplicationService.RunDocument(id, input, options, token, fitProgress));
+        return EnforceOrdinaryReportBudget(output);
+    }
+
+    private static OutputDocument EnforceOrdinaryReportBudget(OutputDocument output)
+    {
         var cells = output.Artifacts.OfType<OutputTableArtifact>().Sum(table => (long)table.RowCount * table.ColumnCount);
         if (cells <= OfficeOutputPlanAdapter.MaximumPreparedCells) return output;
         return new OutputDocument([new OutputDiagnosticArtifact("multivariate-report-capacity", OutputDiagnosticSeverity.Fault,

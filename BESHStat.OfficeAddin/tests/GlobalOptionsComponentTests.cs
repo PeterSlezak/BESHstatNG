@@ -22,6 +22,64 @@ public sealed class GlobalOptionsComponentTests
         .AddSingleton<IOfficeHostReadiness>(new Ready());
 
     [TestMethod]
+    [DataRow("en-US", true, "Options")]
+    [DataRow("sk-SK", false, "Možnosti")]
+    public async Task CellLimitPlaceholdersAndStoredOverridesRemainIndependent(string locale, bool forceEnglish, string optionsLabel)
+    {
+        var storage = new Storage { Saved = forceEnglish ? null : Snapshot().ToData(), SavedForceEnglish = forceEnglish };
+        await using (var services = Services(storage, new Browser(locale)).BuildServiceProvider())
+        await using (var pane = new AnalysisComponentTests.EventRenderer(services))
+        {
+            await pane.Mount<App>();
+            await pane.Event("id", "options-tab", "onclick", new MouseEventArgs());
+            Assert.IsTrue(pane.Has("text", optionsLabel));
+            Assert.AreEqual("100000", pane.Attribute("id", "global-input-cells", "placeholder"));
+            Assert.AreEqual("100000", pane.Attribute("id", "global-output-cells", "placeholder"));
+            Assert.AreEqual("", pane.Attribute("id", "global-input-cells", "value"));
+            Assert.AreEqual("", pane.Attribute("id", "global-output-cells", "value"));
+            Assert.AreEqual(0, storage.Saves);
+
+            var session = services.GetRequiredService<OfficePreferenceSession>();
+            var officeDefaults = WorksheetCellPolicy.Office(session.Effective);
+            Assert.AreEqual<long?>(100000, officeDefaults.Input.Maximum);
+            Assert.AreEqual<long?>(100000, officeDefaults.Output.Maximum);
+            var windowsDefaults = WorksheetCellPolicy.Windows(session.Effective.WorksheetInputCells, session.Effective.WorksheetOutputCells);
+            Assert.IsNull(windowsDefaults.Input.Maximum);
+            Assert.IsNull(windowsDefaults.Output.Maximum);
+
+            await pane.Event("id", "global-input-cells", "oninput", new ChangeEventArgs { Value = "100000" });
+            await pane.Event("id", "global-output-cells", "oninput", new ChangeEventArgs { Value = "320" });
+            await pane.Event("id", "global-save", "onclick", new MouseEventArgs());
+            Assert.AreEqual("100000", storage.Saved!.WorksheetInputCells);
+            Assert.AreEqual("320", storage.Saved.WorksheetOutputCells);
+
+            await pane.Event("id", "global-input-cells", "oninput", new ChangeEventArgs { Value = "150000" });
+            await pane.Event("id", "global-save", "onclick", new MouseEventArgs());
+            Assert.AreEqual<long?>(150000, WorksheetCellPolicy.Office(session.Effective).Input.Maximum);
+            Assert.AreEqual<long?>(320, WorksheetCellPolicy.Office(session.Effective).Output.Maximum);
+        }
+
+        await using var reopened = Services(storage, new Browser(locale)).BuildServiceProvider();
+        await using var restored = new AnalysisComponentTests.EventRenderer(reopened);
+        await restored.Mount<App>();
+        await restored.Event("id", "options-tab", "onclick", new MouseEventArgs());
+        Assert.AreEqual("150000", restored.Attribute("id", "global-input-cells", "value"));
+        Assert.AreEqual("320", restored.Attribute("id", "global-output-cells", "value"));
+        await restored.Event("id", "global-defaults", "onclick", new MouseEventArgs());
+        Assert.AreEqual("", restored.Attribute("id", "global-input-cells", "value"));
+        Assert.AreEqual("", restored.Attribute("id", "global-output-cells", "value"));
+        Assert.AreEqual("100000", restored.Attribute("id", "global-input-cells", "placeholder"));
+        Assert.AreEqual("150000", storage.Saved!.WorksheetInputCells);
+
+        await restored.Event("id", "global-save", "onclick", new MouseEventArgs());
+        Assert.IsNull(storage.Saved!.WorksheetInputCells);
+        Assert.IsNull(storage.Saved.WorksheetOutputCells);
+        var policy = WorksheetCellPolicy.Office(reopened.GetRequiredService<OfficePreferenceSession>().Effective);
+        Assert.AreEqual<long?>(100000, policy.Input.Maximum);
+        Assert.AreEqual<long?>(100000, policy.Output.Maximum);
+    }
+
+    [TestMethod]
     public async Task RealCallbacksSaveDiscardDefaultsAndReopenUseSameEffectiveOwner()
     {
         var storage = new Storage();

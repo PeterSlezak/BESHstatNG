@@ -10,7 +10,7 @@ Imports BESHStatNG.Core.Multivariate
 Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
-<TestClass>
+<TestClass, DoNotParallelize>
 Public Class DiscriminantGuiWorkflowTests
     <DataTestMethod>
     <DataRow("en-US", "1.5")>

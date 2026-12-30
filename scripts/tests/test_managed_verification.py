@@ -170,8 +170,8 @@ class ManagedVerificationTests(unittest.TestCase):
 
     def test_source_reference_and_assembly_drift_fail_closed(self):
         for pin in [self.binding_data["source_pins"][0], self.binding_data["reference_pins"][0], self.binding_data["assemblies"]["Core"]]:
-            with self.subTest(path=pin["path"]):
-                path = Path(pin["path"])
+            path = Path(pin["path"])
+            with self.subTest(path=path.relative_to(self.root).as_posix()):
                 old = path.read_bytes()
                 path.write_bytes(old + b"drift")
                 self.assert_code("PIN_DRIFT", self.validate)

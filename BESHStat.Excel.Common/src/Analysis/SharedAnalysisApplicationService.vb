@@ -50,9 +50,16 @@ Imports System.Threading
 
         Public Shared Function RunDocument(analysisId As String, input As SpreadsheetAnalysisInput,
                                            options As SpreadsheetAnalysisOptions, cancellation As CancellationToken) As AnalysisResultDocument
+            Return RunDocument(analysisId, input, options, cancellation, Nothing)
+        End Function
+
+        ''' <summary>Reports increasing completed fit work for handlers that support progress.</summary>
+        Public Shared Function RunDocument(analysisId As String, input As SpreadsheetAnalysisInput,
+                                           options As SpreadsheetAnalysisOptions, cancellation As CancellationToken,
+                                           fitProgress As Action(Of Integer)) As AnalysisResultDocument
             Dim safeId As String = If(String.IsNullOrWhiteSpace(analysisId), "analysis.unknown", analysisId)
             Try
-                Return AnalysisHandlerRegistry.Run(analysisId, input, options, cancellation).Document
+                Return AnalysisHandlerRegistry.Run(analysisId, input, options, cancellation, fitProgress).Document
             Catch ex As NotSupportedException
                 Return AnalysisResultDocument.Failure(safeId,
                     New AnalysisFault(AnalysisFaultCodes.UnsupportedAnalysis, "The requested analysis is not supported.", "analysisId"))

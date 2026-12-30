@@ -78,8 +78,8 @@ Friend NotInheritable Class PreparedClusteringInput
 End Class
 
 Public NotInheritable Class ClusteringApplicationService
-    ' The current hierarchy scans all active pairs on every merge. The matrix route
-    ' allocates (2n+1)^2 doubles and the centroid route recomputes each pair in p dimensions.
+    ' Keep the original cubic merge-work and distance-storage admission policy after
+    ' optimizing the pair-update solver. These conservative limits retain the same admitted samples.
     Private Const MaximumDistanceBytes As Double = 64 * 1024 * 1024
     Private Const MaximumHierarchyWork As Double = 80000000
     Private Const MaximumKMeansWork As Double = 250000000
@@ -104,8 +104,20 @@ Public NotInheritable Class ClusteringApplicationService
         Return Run(input, options, If(options Is Nothing, False, options.Hierarchical), cancellation)
     End Function
 
+    ''' <summary>Runs clustering with optional cumulative completed fit units for hierarchical models.</summary>
+    Public Shared Function Run(input As SpreadsheetRangeSetData, options As ClusteringAnalysisOptions,
+                               cancellation As CancellationToken, completedFitUnits As Action(Of Integer)) As ClusteringAnalysisResult
+        Return Run(input, options, If(options Is Nothing, False, options.Hierarchical), cancellation, completedFitUnits)
+    End Function
+
     Friend Shared Function Run(input As SpreadsheetRangeSetData, options As ClusteringAnalysisOptions,
                                hierarchical As Boolean, cancellation As CancellationToken) As ClusteringAnalysisResult
+        Return Run(input, options, hierarchical, cancellation, Nothing)
+    End Function
+
+    Friend Shared Function Run(input As SpreadsheetRangeSetData, options As ClusteringAnalysisOptions,
+                                hierarchical As Boolean, cancellation As CancellationToken,
+                                completedFitUnits As Action(Of Integer)) As ClusteringAnalysisResult
         Dim selected = If(options?.Copy(), New ClusteringAnalysisOptions With {.Hierarchical = hierarchical})
         If selected.Hierarchical <> hierarchical Then Reject("clustering.options", "The options do not match this clustering method.", "options")
         Dim prepared = Prepare(input, selected, cancellation, materialize:=True)
@@ -121,7 +133,7 @@ Public NotInheritable Class ClusteringApplicationService
             Dim model As New HierarchicalClustering()
             model.dataInputs(prepared.Data, prepared.Intent.RowLabels, prepared.Intent.VariableNames)
             request.Configure(model)
-            FitHierarchical(model, request, cancellation)
+            FitHierarchical(model, request, cancellation, completedFitUnits)
             cut.Configure(model)
             hc = model.Result
             projection = MultivariateClusteringProjectionPolicy.Hierarchical(request, cut, hc, model.wrapResults())
@@ -160,9 +172,9 @@ Public NotInheritable Class ClusteringApplicationService
     End Sub
 
     Private Shared Sub FitHierarchical(model As HierarchicalClustering, request As MultivariateHierarchicalRequest,
-                                       cancellation As CancellationToken)
+                                       cancellation As CancellationToken, completedFitUnits As Action(Of Integer))
         Try
-            model.Fit(cancellation)
+            model.Fit(cancellation, completedFitUnits)
         Catch ex As UndefinedClusteringProfileException
             Dim code = If(ex.RequiresTwoFeatures, "clustering.correlation-features",
                           If(ex.Metric = HierarchicalDistanceMetric.Cosine, "clustering.cosine-profile", "clustering.correlation-profile"))

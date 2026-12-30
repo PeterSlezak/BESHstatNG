@@ -42,3 +42,37 @@ test('production native write/readback reproduces the reference inside exact tab
     assert.equal([...x.cells.keys()].some(key=>key==='new-1:8:3'),false); // Existing output fixture's spacing gap.
     await writer.dispose();
 });
+
+test('packed workbook styles retain shared borders and isolate direct cell edits', async () => {
+    const book = pilotWorkbook();
+    await book.scope.Excel.run(async context => {
+        const range = context.workbook.worksheets.getActiveWorksheet().getRange('A1:AF32');
+        for (let row = 0; row < 32; row++) for (let column = 0; column < 32; column++) {
+            const { format } = range.getCell(row, column);
+            Object.assign(format.font, { name: 'Calibri Light', color: '#000000', bold: false, size: 10 });
+            format.horizontalAlignment = 'Left';
+            format.fill.clear();
+            format.borders.getItem('EdgeTop').style = 'None';
+            format.borders.getItem('DiagonalDown').style = 'None';
+        }
+        const edge = range.getCell(0, 0).format.borders.getItem('EdgeBottom');
+        Object.assign(edge, { style: 'Continuous', weight: 'Thin', color: '#000000' });
+        const neighbor = range.getCell(1, 0).format.borders.getItem('EdgeTop');
+        const diagonal = range.getCell(1, 0).format.borders.getItem('DiagonalDown');
+        const untouched = range.getCell(1, 0).format.borders.getItem('DiagonalUp');
+        neighbor.load(); diagonal.load(); untouched.load();
+        await context.sync();
+        assert.equal(neighbor.style, 'Continuous');
+        assert.equal(neighbor.weight, 'Thin');
+        assert.equal(diagonal.style, 'None');
+        assert.equal(untouched.style, undefined);
+    });
+    assert.ok(book.state.storedStyleBytes() < 40 * 1024);
+    book.fonts.get('sheet-1:1:1').color = '#FF0000';
+    assert.equal(book.fonts.get('sheet-1:1:1').color, '#FF0000');
+    assert.equal(book.fonts.get('sheet-1:1:2').color, '#000000');
+    book.borders.get('sheet-1:2:1:EdgeTop').weight = 'Medium';
+    assert.equal(book.borders.get('sheet-1:1:1:EdgeBottom').weight, 'Medium');
+    assert.equal(book.borders.get('sheet-1:2:2:EdgeTop').style, 'None');
+    assert.deepEqual(book.fills.get('sheet-1:1:1'), { pattern: 'None', color: null });
+});

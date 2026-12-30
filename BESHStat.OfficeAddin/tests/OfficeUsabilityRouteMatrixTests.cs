@@ -7,10 +7,43 @@ namespace BESHStat.OfficeAddin.Tests;
 [TestClass]
 public sealed class OfficeUsabilityRouteMatrixTests
 {
+    private static readonly IReadOnlyDictionary<string, Type> SingleRegistrationOptions =
+        new Dictionary<string, Type>(StringComparer.Ordinal)
+        {
+            [AnalysisIds.Pca] = typeof(PcaAnalysisOptions),
+            [AnalysisIds.Hotelling] = typeof(HotellingAnalysisOptions),
+            [AnalysisIds.CorrespondenceAnalysis] = typeof(CorrespondenceAnalysisOptions),
+            [AnalysisIds.MultipleCorrespondenceAnalysis] = typeof(CorrespondenceAnalysisOptions),
+            [AnalysisIds.KMeans] = typeof(ClusteringAnalysisOptions),
+            [AnalysisIds.HierarchicalClustering] = typeof(ClusteringAnalysisOptions),
+            [AnalysisIds.FactorAnalysis] = typeof(FactorInputAnalysisOptions),
+            [AnalysisIds.DiscriminantAnalysis] = typeof(DiscriminantInputAnalysisOptions)
+        };
+
     public static IEnumerable<object[]> PublicIds => AnalysisCatalog.All
-        .Where(method => method.Id is not (AnalysisIds.Pca or AnalysisIds.Hotelling or AnalysisIds.CorrespondenceAnalysis
-            or AnalysisIds.MultipleCorrespondenceAnalysis or AnalysisIds.KMeans or AnalysisIds.HierarchicalClustering))
+        .Where(method => !SingleRegistrationOptions.ContainsKey(method.Id))
         .Select(method => new object[] { method.Id });
+
+    [TestMethod]
+    public void RunnableCatalogueKeepsItsExactRegistrationAndMenuMultiplicity()
+    {
+        var catalogue = AnalysisCatalog.All.Select(method => method.Id).ToArray();
+        Assert.AreEqual(68, catalogue.Length);
+        Assert.AreEqual(0, AnalysisCatalog.InputReviews.Count);
+        var registrations = AnalysisHandlerRegistry.All.GroupBy(handler => handler.AnalysisId, StringComparer.Ordinal).ToArray();
+        Assert.AreEqual(128, AnalysisHandlerRegistry.All.Count);
+        CollectionAssert.AreEquivalent(catalogue, registrations.Select(group => group.Key).ToArray());
+        CollectionAssert.AreEquivalent(SingleRegistrationOptions.Keys.ToArray(), registrations.Where(group => group.Count() == 1).Select(group => group.Key).ToArray());
+        Assert.AreEqual(60, registrations.Count(group => group.Count() == 2));
+
+        var menu = new AnalysisNavigationMenu(new AnalysisNavigationCatalog(), new());
+        var enabled = menu.Groups.SelectMany(group => group.Methods).Where(method => method.CanEdit).ToArray();
+        Assert.AreEqual(69, enabled.Length);
+        CollectionAssert.AreEquivalent(catalogue, enabled.Select(method => method.AnalysisId).Distinct(StringComparer.Ordinal).ToArray());
+        var repeated = enabled.GroupBy(method => method.AnalysisId, StringComparer.Ordinal).Single(group => group.Count() > 1);
+        Assert.AreEqual(AnalysisIds.CorrespondenceAnalysis, repeated.Key);
+        Assert.AreEqual(2, repeated.Count());
+    }
 
     [TestMethod]
     [DynamicData(nameof(PublicIds))]
@@ -31,6 +64,8 @@ public sealed class OfficeUsabilityRouteMatrixTests
     [DataRow(AnalysisIds.MultipleCorrespondenceAnalysis, "multivariate.categories.v1", typeof(SpreadsheetRangeData))]
     [DataRow(AnalysisIds.KMeans, "multivariate.clustering.v1", typeof(SpreadsheetRangeSetData))]
     [DataRow(AnalysisIds.HierarchicalClustering, "multivariate.clustering.v1", typeof(SpreadsheetRangeSetData))]
+    [DataRow(AnalysisIds.FactorAnalysis, "multivariate.matrix.v1", typeof(SpreadsheetRangeData))]
+    [DataRow(AnalysisIds.DiscriminantAnalysis, "multivariate.matrix.v1", typeof(SpreadsheetRangeData))]
     public async Task MatrixRouteKeepsItsSingleTypedHandlerAndRefusesUnverifiedInputAndOutput(
         string analysisId, string inputSchema, Type inputType)
     {
@@ -39,7 +74,9 @@ public sealed class OfficeUsabilityRouteMatrixTests
         CollectionAssert.AreEqual(new[] { inputType }, method.InputTypes.ToArray());
         var route = AnalysisHandlerRegistry.All.Single(handler => handler.AnalysisId == analysisId);
         Assert.AreEqual(inputType, route.InputType);
-        Assert.AreEqual(method.OptionsType, route.OptionsType);
+        var optionsType = SingleRegistrationOptions[analysisId];
+        Assert.AreEqual(optionsType, method.OptionsType);
+        Assert.AreEqual(optionsType, route.OptionsType);
         await RefusesUnverifiedInputAndOutput(method);
     }
 
@@ -66,6 +103,8 @@ public sealed class OfficeUsabilityRouteMatrixTests
             state.SecondPairedReference.Edit("Input!C1:D6");
         }
         Assert.IsTrue(state.Supported, analysisId);
+        Assert.AreEqual(analysisId is AnalysisIds.FactorAnalysis or AnalysisIds.DiscriminantAnalysis,
+            state.HasMultivariateInputReview, analysisId);
         if (state.IsScalarInput || state.EnteredCategoricalInput) draft.SetAlpha("0");
         await state.RunAsync();
         var automatic = state.Code;

@@ -202,3 +202,41 @@ test("Razor uses only typed injected services and no permanent route",()=>{
     assert.match(razor,/Workbook\.InspectSelectionAsync\(lifetime.Token\)/);
     assert.doesNotMatch(readFileSync(new URL("../wwwroot/js/workbookAdapter.mjs",import.meta.url),"utf8"),/console\.|DotNet\.createJSObjectReference/);
 });
+
+test("simple correspondence packed tiles preserve General numbers and typed fallbacks", async () => {
+    const {scope, state} = fakeWorkbook();
+    state.selected = {row:12, col:2, rows:2, cols:2};
+    state.cell = (row, column) => ({Kind:1, NumberValue:row * 10 + column, NumberFormat:"General"});
+    const transport = createWorkbookTransport(scope);
+    assert.equal((await transport.beginRead("numeric")).code, "workbook.ok");
+    const packed = await transport.readNext("numeric", true);
+    assert.equal(packed.code, "workbook.ok");
+    assert.deepEqual(packed.generalNumbers, [122, 123, 132, 133]);
+    assert.equal(packed.rows, undefined);
+    assert.equal(packed.rowOffset, 0);
+    assert.equal((await transport.finishRead("numeric")).code, "workbook.ok");
+
+    state.payloadHook = range => {
+        range.values[0][0] = -0;
+        range.numberFormat[0][1] = "0.00";
+    };
+    assert.equal((await transport.beginRead("mixed")).code, "workbook.ok");
+    const mixed = await transport.readNext("mixed", true);
+    assert.equal(mixed.generalNumbers, undefined);
+    assert.equal(mixed.rows[0][0].negativeZero, true);
+    assert.equal(mixed.rows[0][1].numberFormat, "0.00");
+    transport.cancel("mixed");
+
+    state.payloadHook = range => { range.values[0][0] = Infinity; };
+    await transport.beginRead("invalid");
+    assert.equal((await transport.readNext("invalid", true)).code, "host.invalid-response");
+    state.payloadHook = undefined;
+    const originalDocument = state.document;
+    await transport.beginRead("replaced");
+    state.hook = async () => { state.document = {}; };
+    assert.equal((await transport.readNext("replaced", true)).code, "user.document-changed");
+    state.hook = async () => {};
+    state.document = originalDocument;
+    assert.equal((await snapshot(transport)).code, "workbook.ok");
+    assert.equal(state.mutations, 0);
+});

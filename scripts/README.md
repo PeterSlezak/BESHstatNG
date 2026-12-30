@@ -12,6 +12,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-beshstatng.ps
 
 **If execution stops early**, save the exit code and logs, then run each outstanding suite directly. In the 07.10 review the wrapper encountered a missing historical Stage 3.04 fixture. Successful direct suites do not clear a wrapper failure.
 
+## Python verification
+
+`-Python` runs the Windows tooling and Help discoveries and the Scripts verification plan. The Scripts runner discovers `scripts/tests` once. The [versioned plan](verification/python-scripts-v1.json) records the ownership of each preserved identity. New identities, and archived selections whose assertion or test module has changed, enter the current stream. A duplicate identity or an unexplained missing identity fails verification.
+
+The Scripts runner writes `python-scripts-accounting.json` in the selected results directory. It records current outcomes, subtest events, class setup failures, methods prevented by setup and historical dispositions. An archived reference requires the pinned original result bytes. A replay requires an isolated copy of the exact source and fixture set. To provide these inputs, set `BESHSTAT_PYTHON_ARCHIVE_EVIDENCE` and `BESHSTAT_PYTHON_ARCHIVE_CONTEXTS` to the independently verified directories for that campaign. Unavailable archived inputs remain blocked. Current failures and unresolved current checks retain a nonzero exit.
+
+Replay stdout, stderr and process exits belong to the historical record. The current counts include only the tests that actually ran on the current checkout.
+
 ## Managed suites
 
 Run all four commands individually and use the Windows command below for the fifth suite.

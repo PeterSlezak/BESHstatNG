@@ -9,7 +9,7 @@ Imports BESHStatNG.Core.Multivariate
 Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
-<TestClass>
+<TestClass, DoNotParallelize>
 Public Class FactorApplicationTests
     <DataTestMethod>
     <DataRow(0, 2.0)>

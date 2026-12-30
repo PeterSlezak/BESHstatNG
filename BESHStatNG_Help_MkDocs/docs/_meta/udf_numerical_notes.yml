@@ -278,9 +278,11 @@ BESH.MULTI.FA_FIT:
     Reference optimizer success flags alone do not establish convergence or
     unrestricted Factor-family acceptance. R is not a production dependency.
 
-    Other extraction methods, rotations, factorability statistics and existing
-    numerical/report policies keep their established behavior. These GLS
-    limitations do not establish native worksheet registration or GUI acceptance.
+    Principal-axis and alpha extraction use signed spectra of the reduced symmetric matrices. Varimax, Quartimax and Equamax use the shared Orthomax criterion. Promax requires a resolved transformation and normalizes its factor correlations. A fitted one-factor result bypasses rotation, including Promax. Its pattern and structure are the unrotated loadings. See [Factor Analysis](../methods/factor-analysis.md) for worked controls and diagnostic availability.
+
+    The SMC start uses a qualified projection on the other variables and scales the bounded estimate to the working variance. An estimable regression score on a singular working matrix uses the minimum-norm coefficient solution on that scale. If regression scoring is unavailable, the fit handle still supports the fitted tables and diagnostics.
+
+    For principal-components extraction, a 100% cumulative variance target retains every supported factor. Fixed counts above the resolved rank are refused.
 BESH.MULTI.FA_SUMMARY:
   remarks: |
     For GLS, interpret the objective, projected gradient, selected spectral gap

@@ -9,7 +9,7 @@ Imports BESHStatNG.Core.Multivariate
 Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
-<TestClass>
+<TestClass, DoNotParallelize>
 Public Class DiscriminantRunTests
     'Raw scores use the fitted score convention without normalization. Tolerance
     'covers roundoff in the low-dimensional analytic controls.

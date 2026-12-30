@@ -17,96 +17,108 @@ Friend NotInheritable Class CorrespondenceReport
     End Sub
 
     Public Shared Function Create(input As PreparedCorrespondenceInput, projection As MultivariateComponentProjection, fit As CA,
-                                  includePlots As Boolean, cancellation As CancellationToken) As OutputDocument
+                                  includePlots As Boolean, cancellation As CancellationToken,
+                                  Optional compact As Boolean = False,
+                                  Optional reportProgress As Action = Nothing) As OutputDocument
         Dim prefix = If(fit.IsMultiple, "mca", "ca")
-        Dim tables = CoreTables(input, projection, fit, cancellation)
         Dim inertia = fit.Eigenvalues.Sum()
-        Dim artifacts As New List(Of OutputArtifact) From {Summary(prefix, fit, input, inertia, fit.ResolvedFactorCount)}
-        Dim nativeIndex = 0
-        If fit.IsMultiple Then
-            artifacts.Add(CopyTable("mca-burt", tables(nativeIndex)))
-            nativeIndex += 1
-        Else
-            artifacts.Add(CopyTable("ca-counts", tables(nativeIndex)))
-            nativeIndex += 1
-        End If
-        artifacts.Add(CopyTable(prefix & "-spectrum", tables(nativeIndex)))
-        nativeIndex += 1
-
+        Dim artifacts As New List(Of OutputArtifact)
+        Dim compactBytes As Long = 0
+        Dim addTable As Action(Of OutputTableArtifact) =
+            Sub(table)
+                cancellation.ThrowIfCancellationRequested()
+                Dim retained = If(compact, table.CompactForCorrespondence(cancellation), table)
+                If compact Then
+                    compactBytes += retained.CompactCells.Bytes
+                    If compactBytes > CorrespondenceCellBuffer.MaximumBytes Then Throw New CorrespondenceReportCapacityException()
+                    If artifacts.Count Mod 8 = 0 OrElse table.Id = "mca-indicator" Then reportProgress?.Invoke()
+                End If
+                artifacts.Add(retained)
+            End Sub
+        addTable(Summary(prefix, fit, input, inertia, fit.ResolvedFactorCount))
+        Dim native = CoreResultSequence(fit, UnavailableValue, cancellation)
         If Not fit.IsMultiple Then
-            artifacts.Add(SourceRows(input))
-            artifacts.Add(SourceColumns(input))
-            AddPointTables(artifacts, tables, nativeIndex, "ca-row", fit.FactorCount, cancellation)
-        Else
-            artifacts.Add(SourceCategories(input, projection, fit))
+            native = {MultivariateComponentProjectionPolicy.CaContingencyTable(projection, input.Counts)}.Concat(native)
         End If
-        Dim columnPrefix = If(fit.IsMultiple, "mca-category", "ca-column")
-        AddPointTables(artifacts, tables, nativeIndex, columnPrefix, fit.FactorCount, cancellation)
+        Using tables = native.GetEnumerator()
+            AddNativeTable(If(fit.IsMultiple, "mca-burt", "ca-counts"), tables, addTable)
+            AddNativeTable(prefix & "-spectrum", tables, addTable)
+            If Not fit.IsMultiple Then
+                addTable(SourceRows(input))
+                addTable(SourceColumns(input))
+                AddPointTables(tables, addTable, "ca-row", fit.FactorCount)
+            Else
+                addTable(SourceCategories(input, projection, fit))
+            End If
+            Dim columnPrefix = If(fit.IsMultiple, "mca-category", "ca-column")
+            AddPointTables(tables, addTable, columnPrefix, fit.FactorCount)
+            If tables.MoveNext() Then Throw New InvalidOperationException("Unexpected correspondence report section.")
+        End Using
 
-        If fit.IsMultiple Then artifacts.Add(McaData(input, fit, cancellation))
+        If fit.IsMultiple Then addTable(McaData(input, fit, cancellation))
         If input.Validation.HasWarnings Then
             Dim count = input.Validation.Issues.Where(Function(issue) issue.Code = "mca.row-excluded").Count()
             artifacts.Add(New OutputDiagnosticArtifact("mca-exclusions", OutputDiagnosticSeverity.Warning, "mca.rows-excluded",
                 Number(count) & " incomplete observations were excluded. See the input notes for affected rows.", "data"))
-            artifacts.Add(InputNotes(input, cancellation))
+            addTable(InputNotes(input, cancellation))
         End If
         If includePlots Then
             Dim byId = artifacts.OfType(Of OutputTableArtifact)().ToDictionary(Function(table) table.Id, StringComparer.Ordinal)
             For Each binding In projection.PlotData
                 cancellation.ThrowIfCancellationRequested()
                 artifacts.Add(Plot(input, projection, fit, binding, byId, cancellation))
+                If compact Then reportProgress?.Invoke()
             Next
         End If
         Return New OutputDocument(artifacts)
     End Function
 
-    Private Shared Function CoreTables(input As PreparedCorrespondenceInput, projection As MultivariateComponentProjection,
-                                       fit As CA, cancellation As CancellationToken) As ResultTableOutputModel()
-        Dim native = CoreResultTables(fit, UnavailableValue, cancellation)
-        Dim report = If(fit.IsMultiple, projection.ToReport(native),
-            MultivariateComponentProjectionPolicy.CaReport(projection, input.Counts, native))
-        Return report.Document.Tables.Select(Function(table) table.Model).ToArray()
-    End Function
-
-    ''' <summary>Presents the fitted diagnostics while retaining the native table structure and stored axes.</summary>
+    ' Presents the fitted diagnostics while retaining the native table structure and stored axes.
     Friend Shared Function CoreResultTables(fit As CA, unavailable As String,
                                             Optional cancellation As CancellationToken = Nothing) As List(Of ResultTable)
-        Dim tables = fit.wrapResults()
-        Dim index = If(fit.IsMultiple, 1, 0)
-        Dim rank = fit.ResolvedFactorCount
-        Dim hasInertia = fit.Eigenvalues.Sum() > 0.0R
-        tables(index).TransformBody(
-            Function(row, column, value)
-                If column >= 2 AndAlso Not hasInertia Then Return unavailable
-                If column = 2 AndAlso row >= rank AndAlso fit.Eigenvalues(row) > 0.0R Then Return unavailable
-                Return FiniteCell(value, unavailable)
-            End Function, cancellation)
-        index += 1
-        If Not fit.IsMultiple Then PresentPointTables(tables, index, fit.RowDistance, fit.FactorCount, rank, unavailable, cancellation)
-        PresentPointTables(tables, index, fit.ColDistance, fit.FactorCount, rank, unavailable, cancellation)
-        Return tables
+        Return CoreResultSequence(fit, unavailable, cancellation).ToList()
     End Function
 
-    Private Shared Sub PresentPointTables(tables As List(Of ResultTable), ByRef index As Integer, distance As Double(),
-                                          count As Integer, rank As Integer, unavailable As String,
-                                          cancellation As CancellationToken)
-        tables(index).TransformBody(
-            Function(row, column, value)
-                If column = 0 AndAlso (distance(row) <= 0.0R OrElse rank = 0) Then Return unavailable
-                Return FiniteCell(value, unavailable)
-            End Function, cancellation)
-        index += 1
-        For axis = 0 To count - 1
-            Dim resolved = axis < rank
-            tables(index).TransformBody(
-                Function(row, column, value)
-                    If (column = 1 OrElse column = 3) AndAlso (distance(row) <= 0.0R OrElse Not resolved) Then Return unavailable
-                    If column = 2 AndAlso Not resolved Then Return unavailable
-                    Return FiniteCell(value, unavailable)
-                End Function, cancellation)
+    Private Shared Iterator Function CoreResultSequence(fit As CA, unavailable As String,
+                                                         cancellation As CancellationToken) As IEnumerable(Of ResultTable)
+        Dim index = 0
+        Dim spectrumIndex = If(fit.IsMultiple, 1, 0)
+        Dim rank = fit.ResolvedFactorCount
+        Dim hasInertia = fit.Eigenvalues.Sum() > 0.0R
+        For Each table In fit.EnumerateResultTables()
+            cancellation.ThrowIfCancellationRequested()
+            If index = spectrumIndex Then
+                table.TransformBody(
+                    Function(row, column, value)
+                        If column >= 2 AndAlso Not hasInertia Then Return unavailable
+                        If column = 2 AndAlso row >= rank AndAlso fit.Eigenvalues(row) > 0.0R Then Return unavailable
+                        Return FiniteCell(value, unavailable)
+                    End Function, cancellation)
+            ElseIf index > spectrumIndex Then
+                Dim pointSection = index - spectrumIndex - 1
+                Dim sectionSize = fit.FactorCount + 1
+                Dim axis = pointSection Mod sectionSize - 1
+                Dim distance = If(Not fit.IsMultiple AndAlso pointSection < sectionSize, fit.RowDistance, fit.ColDistance)
+                If axis < 0 Then
+                    table.TransformBody(
+                        Function(row, column, value)
+                            If column = 0 AndAlso (distance(row) <= 0.0R OrElse rank = 0) Then Return unavailable
+                            Return FiniteCell(value, unavailable)
+                        End Function, cancellation)
+                Else
+                    Dim resolved = axis < rank
+                    table.TransformBody(
+                        Function(row, column, value)
+                            If (column = 1 OrElse column = 3) AndAlso (distance(row) <= 0.0R OrElse Not resolved) Then Return unavailable
+                            If column = 2 AndAlso Not resolved Then Return unavailable
+                            Return FiniteCell(value, unavailable)
+                        End Function, cancellation)
+                End If
+            End If
+            Yield table
             index += 1
         Next
-    End Sub
+    End Function
 
     Private Shared Function FiniteCell(value As Object, unavailable As String) As Object
         If TypeOf value Is Double Then
@@ -134,21 +146,20 @@ Friend NotInheritable Class CorrespondenceReport
         Return TitledTable(prefix & "-summary", "Correspondence analysis", extended)
     End Function
 
-    Private Shared Sub AddPointTables(artifacts As List(Of OutputArtifact), models As ResultTableOutputModel(),
-                                      ByRef nativeIndex As Integer, prefix As String, count As Integer,
-                                      cancellation As CancellationToken)
-        artifacts.Add(CopyTable(prefix & "-profile", models(nativeIndex)))
-        nativeIndex += 1
+    Private Shared Sub AddPointTables(tables As IEnumerator(Of ResultTable), addTable As Action(Of OutputTableArtifact),
+                                      prefix As String, count As Integer)
+        AddNativeTable(prefix & "-profile", tables, addTable)
         For axis = 0 To count - 1
-            cancellation.ThrowIfCancellationRequested()
-            artifacts.Add(CopyTable(prefix & "-axis-" & Number(axis + 1), models(nativeIndex)))
-            nativeIndex += 1
+            AddNativeTable(prefix & "-axis-" & Number(axis + 1), tables, addTable)
         Next
     End Sub
 
-    Private Shared Function CopyTable(id As String, model As ResultTableOutputModel) As OutputTableArtifact
-        Return New OutputTableArtifact(id, model, CStr(model.Values(0, 0)))
-    End Function
+    Private Shared Sub AddNativeTable(id As String, tables As IEnumerator(Of ResultTable),
+                                      addTable As Action(Of OutputTableArtifact))
+        If Not tables.MoveNext() Then Throw New InvalidOperationException("Missing correspondence report section.")
+        Dim model = tables.Current.ToOutputModel()
+        addTable(New OutputTableArtifact(id, model, CStr(model.Values(0, 0))))
+    End Sub
 
     Private Shared Function SourceRows(input As PreparedCorrespondenceInput) As OutputTableArtifact
         Dim values = Grid(input.Rows.Length, {"Point key", "Selection row", "Worksheet row", "Row name"})
@@ -384,7 +395,7 @@ Friend NotInheritable Class CorrespondenceReport
     End Function
 
     Private Shared Function Dependency(table As OutputTableArtifact) As ChartTableDependency
-        Return New ChartTableDependency(table.Id, table.Model.TitleRows + table.Model.HeaderTopRows + 1, 1,
+        Return New ChartTableDependency(table.Id, table.TitleRows + table.HeaderTopRows + 1, 1,
             table.RowCount, table.ColumnCount)
     End Function
 

@@ -253,7 +253,13 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     public string Code { get; private set; } = "input.not-acquired";
     internal bool CategoricalInputRequiresRevalidation => IsCategoricalInput &&
         (Code is "input.preview-stale" or "user.document-changed" || Code == "output.consent-stale" && !Current);
-    public string Guidance => RequiresRecovery ? RecoveryGuidance : Code switch {
+    internal string? CorrespondenceOperationNotice(OfficeStrings text) => IsCorrespondence
+        ? Code == "correspondence.chart-unavailable" ? ChartNotice ?? text["PortableChartUnavailable"]
+            : CorrespondenceDiagnosticText.Message(Code, correspondenceInputDiagnostic, text)
+        : null;
+
+    public string Guidance => RequiresRecovery ? RecoveryGuidance :
+        strings is not null && CorrespondenceOperationNotice(strings) is { } correspondenceNotice ? correspondenceNotice : Code switch {
         "office.unsupported-api" => "The pilot requires ExcelApi 1.17. The existing read-only diagnostic remains independent.",
         _ when CategoricalInputRequiresRevalidation => "Run again to check the current references and options. If the source worksheet changed, update its reference first.",
         _ when IsAgreementInput && Code is ("input.preview-stale" or "user.document-changed") =>
@@ -276,6 +282,8 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         "output.agreement-uncertainty" => AgreementWriteBlockReason ?? "Run an eligible agreement design before writing.",
         "output.writing" => "Writing results. Submitted Excel writes cannot be interrupted safely.",
         "input.total-cells" => "The combined input ranges exceed 10,000 cells. Select fewer rows in both ranges.",
+        "correspondence.report-capacity" => strings?["correspondence.report-capacity"] ?? "The correspondence report exceeds the retained-result capacity. Select fewer count rows or columns and run again.",
+        "input.estimated-bytes" when IsCorrespondence => strings?["CorrespondenceSnapshotBudget"] ?? "This selection exceeds the 64 MiB snapshot budget. Select fewer rows or columns and use shorter labels.",
         "input.estimated-bytes" => "The combined input exceeds the memory budget. Select fewer rows or smaller cell contents.",
         "input.time-budget" => "Input verification exceeded its time budget. Select less data and Run again.",
         "input.range-cells" => "Select a single rectangle of at most 10,000 cells.",
@@ -424,7 +432,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     public bool IsZeroInflatedPoisson => draft is ZeroInflatedPoissonOptionDraft;
     public bool IsRegressionModel => draft is RegressionModelOptionDraft;
     public bool UsesTypedInputPresentation => IsBlockedInput || IsCategoricalInput || IsAgreementInput || IsScalarInput || IsRankPair || IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate || IsAncova;
-    private bool RequiresEmptyConfirmation => UsesTypedInputPresentation && !IsMultivariate;
+    private bool RequiresEmptyConfirmation => HasBoundedCorrespondenceReport || UsesTypedInputPresentation && !IsMultivariate;
     public RangeReferenceState FirstPairedReference => CategoryReference;
     public RangeReferenceState SecondPairedReference => ValueReference;
     public bool UsesLabelFrequencies => draft is DistributionPlotDraft { Options.DiscreteFrequencies: true };
@@ -536,6 +544,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (settingDestination || Destination != SpreadsheetOutputDestination.CurrentWorksheet) return;
         outputCellEdited = true;
         StartCell = OutputReference.Text;
+        ResetCorrespondenceOutputPosition();
         DestinationEdited();
     }
     private void DestinationEdited()
@@ -597,7 +606,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         pendingInputConsent = acceptedInputConsent = null;
         QueueRetirement(outputOnly: lmmComparator is not null); Changed?.Invoke();
     }
-    private void ClearOutput() { plan = null; intent = null; Inspection = null; awaitingEmptyConfirmation = false; OccupiedCells = []; Geometry = null; OutputTruncationNotice = null; ChartNotice = null; ChartDiagnostic = null; SheetNameNotice = null; ResolvedWorksheetName = null; }
+    private void ClearOutput() { correspondencePlannedWindow = null; plan = null; intent = null; Inspection = null; awaitingEmptyConfirmation = false; OccupiedCells = []; Geometry = null; OutputTruncationNotice = null; ChartNotice = null; ChartDiagnostic = null; SheetNameNotice = null; ResolvedWorksheetName = null; }
     public void Reset()
     {
         if (Busy || disposed) return;
@@ -613,6 +622,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     public void SetDestination(SpreadsheetOutputDestination destination, string cell, string name)
     {
         if (disposed || (Destination == destination && StartCell == cell && NewSheetName == name)) return;
+        ResetCorrespondenceOutputPosition();
         Destination = destination; StartCell = cell; NewSheetName = name;
         if (destination == SpreadsheetOutputDestination.NewWorksheet) newSheetCell = cell;
         if (destination == SpreadsheetOutputDestination.CurrentWorksheet && OutputReference.Text != cell)
@@ -629,6 +639,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         var cell = destination == SpreadsheetOutputDestination.NewWorksheet ? newSheetCell : OutputReference.Text;
         if (destination == SpreadsheetOutputDestination.CurrentWorksheet && !IsScalarInput && !outputCellEdited && cell.Length == 0)
         {
+            ResetCorrespondenceOutputPosition();
             Destination = destination; StartCell = "J1";
             DestinationEdited();
             return;
@@ -674,6 +685,18 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             : workbook.ReadRangeAsync(reference, cancellationToken: token);
     }
 
+    private bool receivingCorrespondenceReport;
+    private Action<int>? beginCorrespondenceTransfer;
+
+    internal static TimeSpan CorrespondenceTransferCeiling(int pages)
+    {
+        if (pages <= 0) throw new ArgumentOutOfRangeException(nameof(pages));
+        // The large report sends hundreds of validated slices. Its transfer budget
+        // covers two seconds per slice plus one minute of fixed overhead. The
+        // separate 30-second inactivity watchdog still stops the first stalled slice.
+        return TimeSpan.FromSeconds(Math.Min(1200L, 60L + 2L * pages));
+    }
+
     private async Task Operation(Func<CancellationToken, long, Task> action, bool usesDestination = false)
     {
         if (disposed || Busy || preferenceSession?.Applying == true) return;
@@ -685,6 +708,14 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         // watchdog starts at dispatch and needs its full allocation.
         using var overall = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         overall.CancelAfter(TimeSpan.FromSeconds(215));
+        receivingCorrespondenceReport = false;
+        beginCorrespondenceTransfer = pages =>
+        {
+            if (receivingCorrespondenceReport) return;
+            overall.Token.ThrowIfCancellationRequested();
+            receivingCorrespondenceReport = true;
+            overall.CancelAfter(CorrespondenceTransferCeiling(pages));
+        };
         using var bound = CancellationTokenSource.CreateLinkedTokenSource(overall.Token);
         bound.CancelAfter(TimeSpan.FromSeconds(30));
         pending = bound;
@@ -698,7 +729,10 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
                     draft is NormalityOptionDraft { IncludeKs: true }) && Stage == ExecutionStage.Analysis;
                 if (usesDestination || fitDeadline) { ClearOutput(); QueueRetirement(true); }
                 else Invalidate();
-                Code = lifetime.IsCancellationRequested ? "user.cancelled" : fitDeadline ? WorkerStatus("gee.worker.timeout") : usesDestination ? "output.time-budget" : "input.time-budget";
+                Code = lifetime.IsCancellationRequested ? "user.cancelled"
+                    : receivingCorrespondenceReport && overall.IsCancellationRequested ? "correspondence.transfer-deadline"
+                    : fitDeadline ? WorkerStatus("gee.worker.timeout")
+                    : usesDestination ? "output.time-budget" : "input.time-budget";
                 ShowPreview = !lifetime.IsCancellationRequested;
             }
         }
@@ -724,6 +758,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             finally
             {
                 if (pending == bound) pending = null;
+                beginCorrespondenceTransfer = null;
                 worksheetPolicy = null;
                 activeDestinationGeneration = null;
                 Busy = false;
@@ -752,7 +787,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     }
     private static string Safe(string? code) => code is "workbook.ok" or "host.busy" or "user.cancelled" or "user.document-changed" or
         "office.unavailable" or "office.unsupported-api" or "input.range-cells" or "input.range-count" or "input.empty-columns" or "input.invalid-selection" or "input.time-budget" or
-        "input.estimated-bytes" or "input.total-cells" or "input.validation-failed" or "input.invalid-reference" or "input.paired-alignment" or "discriminant.capacity-input" or "range.capture-unavailable" or "output.rejected" or "output.resource-limit" or "output.mutation-uncertain" or "output.target-unwritable" or
+        "input.estimated-bytes" or "input.preview-stale" or "input.total-cells" or "input.validation-failed" or "input.invalid-reference" or "input.paired-alignment" or "discriminant.capacity-input" or "range.capture-unavailable" or "output.rejected" or "output.resource-limit" or "output.mutation-uncertain" or "output.target-unwritable" or
         "output.target-merged" or "output.target-invalid" or "output.chart-placement-unavailable" or "output.sheet-name-collision" or "output.sheet-name-adjusted" or "output.sheet-name-unavailable" or "output.consent-stale" ? code : "host.operation-failed";
 
     public Task AcquireAsync() => Operation(async (token, version) => {
@@ -2392,6 +2427,14 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
                 if (allocation.WarningCode is { } warning) { SheetNameNotice = new(NewSheetName, targetName, warning); await ReportAsync("output.sheet-name-adjusted", "output"); }
                 Changed?.Invoke();
             }
+            if (correspondenceOutputTarget is { } continuation &&
+                (!string.Equals(continuation.WorksheetIdentity, targetId, StringComparison.Ordinal) ||
+                 !string.Equals(continuation.WorksheetName, targetName, StringComparison.Ordinal) ||
+                 continuation.Row != cell.StartRow || continuation.Column != cell.StartColumn))
+            {
+                Code = "output.consent-stale";
+                return;
+            }
             var target = new SpreadsheetOutputTarget { Destination = Destination, StartRow = cell.StartRow, StartColumn = cell.StartColumn,
                 WorksheetName = targetName };
             var capabilities = new HostCapabilitySnapshot { Host = "OfficeJsPilot", IsExcel = true, IsSpreadsheetHost = true,
@@ -2400,10 +2443,11 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             decision.EnsureSupported();
             var outputPreferences = preferenceSession?.Effective ?? preferences;
             var wire = OutputPlanPresentation.Prepare(document, decision.ToTarget(), runAlpha, outputPreferences,
-                runPortableErrors, out var prefix, strings);
-            var portable = HasPortableChart ||
-                host is IOfficeChartHost && Plots.Any(PortableWorksheetCharts.IsViolinCapacity);
-            IReadOnlyList<WorksheetPlot> plots = portable ? [] : IsCategoricalInput ? CategoricalWorksheetPlots.Place(Plots, wire)
+                runPortableErrors, out var prefix, strings, correspondenceOutputStart, correspondenceOutputPlot, token);
+            var tableOnly = HasBoundedCorrespondenceReport && correspondenceOutputPlot is null;
+            var portable = !tableOnly && (HasPortableChart ||
+                host is IOfficeChartHost && Plots.Any(PortableWorksheetCharts.IsViolinCapacity));
+            IReadOnlyList<WorksheetPlot> plots = tableOnly || portable ? [] : IsCategoricalInput ? CategoricalWorksheetPlots.Place(Plots, wire)
                 : (IsAgreementPair || IsTheilSen) ? AgreementWorksheetPlots.Place(Plots, wire)
                 : IsBlockedInput ? BlockedWorksheetPlots.Place(Plots, wire)
                 : CoxCurvePreview is { } coxCurve && host is IPilotPlotHost ? BlockedWorksheetPlots.PlacePreviews([coxCurve], wire, 1)
@@ -2419,7 +2463,8 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             PortableWorksheetCharts.Plan? chartPlan = null;
             if (portable && host is IOfficeChartHost chartHost)
             {
-                if (prefix.FirstOmittedTable is null || Plots.Any(PortableWorksheetCharts.IsSelfContainedCurve))
+                if ((!HasBoundedCorrespondenceReport || correspondenceOutputPlot is not null) &&
+                    (prefix.FirstOmittedTable is null || Plots.Any(PortableWorksheetCharts.IsSelfContainedCurve)))
                     probe = await chartHost.ProbeChartsAsync(sourceToken!, Destination, targetId, token);
                 if (!Accept(version, token)) return;
             }
@@ -2451,9 +2496,18 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             {
                 if (IsAncova)
                     omitted = document.Artifacts.OfType<OutputTableArtifact>().FirstOrDefault(table => table.Id == omitted)?.Caption ?? omitted;
-                OutputTruncationNotice = strings?.Format("OutputTruncated", prefix.Retained, prefix.Requested,
-                    prefix.Requested - prefix.Retained, omitted, prefix.FirstOmittedRow, prefix.FirstOmittedColumn)
-                    ?? $"Output truncated. This extract contains {prefix.Retained} of {prefix.Requested} cells. First omitted in {omitted}, row {prefix.FirstOmittedRow}, column {prefix.FirstOmittedColumn}.";
+                if (HasBoundedCorrespondenceReport && strings is not null)
+                {
+                    var messageKey = prefix.StagingLimited ? "CorrespondenceStageTruncated" : "CorrespondenceOutputAllowance";
+                    var section = CorrespondenceTables.FirstOrDefault(table => table.Id == omitted);
+                    OutputTruncationNotice = strings.Format(messageKey, prefix.Retained, prefix.Requested - prefix.StartPosition,
+                        section is null ? omitted : strings.MultivariateTableCaption(section),
+                        prefix.FirstOmittedRow, prefix.FirstOmittedColumn);
+                }
+                else
+                    OutputTruncationNotice = strings?.Format("OutputTruncated", prefix.Retained, prefix.Requested,
+                        prefix.Requested - prefix.Retained, omitted, prefix.FirstOmittedRow, prefix.FirstOmittedColumn)
+                        ?? $"Output truncated. This extract contains {prefix.Retained} of {prefix.Requested} cells. First omitted in {omitted}, row {prefix.FirstOmittedRow}, column {prefix.FirstOmittedColumn}.";
             }
             var disclosure = string.Join("\n", new[] { InputTruncationNotice, OutputTruncationNotice }
                 .Where(notice => !string.IsNullOrWhiteSpace(notice)));
@@ -2476,6 +2530,12 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
                 chartPlan = inspected.Charts;
                 plots = chartPlan.Plots;
                 ShowChartPlan(null);
+                if (correspondenceOutputPlot is not null && plots.Count == 0)
+                {
+                    await host.InvalidateOutputAsync();
+                    if (Accept(version, token)) Code = "correspondence.chart-unavailable";
+                    return;
+                }
                 (writeIntent, observation) = (inspected.Intent, inspected.Observation);
             }
             else
@@ -2500,6 +2560,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             TargetPlanner.Create(target, capabilities, observation.Facts.ToCommon()).EnsureSupported();
             var inspection = new WriteInspection(writeIntent, observation.State, observation.ObservationIdentity!, observation.OccupiedRegionIds,
                 observation.HasValues, observation.HasFormulas);
+            if (HasBoundedCorrespondenceReport) correspondencePlannedWindow = prefix;
             plan = wire; intent = writeIntent; Inspection = inspection;
             OccupiedCells = observation.OccupiedCells ?? [];
             Geometry = wire.UsedBounds is { } b ? GeometryLabel("TableOutputGeometry", wire.Tables.Count, b.StartRow, b.EndRow, b.StartColumn, b.EndColumn)
@@ -2523,7 +2584,21 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             Code = inspection.Code;
             if (inspection.ConfirmationRequired) SetStage(ExecutionStage.Confirmation);
         }
-        catch (ArgumentException) { Code = "output.rejected"; }
+        catch (ChartContractException exception) when (correspondenceOutputPlot is not null)
+        {
+            ChartDiagnostic = exception.Code;
+            ChartNotice = strings?["CorrespondenceChartWindowUnavailable"];
+            Code = "correspondence.chart-unavailable";
+        }
+        catch (ArgumentException)
+        {
+            Code = correspondenceOutputPlot is not null ? "correspondence.chart-unavailable" : "output.rejected";
+            if (correspondenceOutputPlot is not null)
+            {
+                ChartDiagnostic = "chart.dependency-window";
+                ChartNotice = strings?["CorrespondenceChartWindowUnavailable"];
+            }
+        }
     }
 
     private string GeometryLabel(string key, int count, int firstRow, int lastRow, int firstColumn, int lastColumn) =>
@@ -2535,7 +2610,8 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (AlreadyWroteDestination || awaitingEmptyConfirmation) return;
         if (Inspection?.State == OutputOccupancy.Empty)
         {
-            if (IsSurvivalInput || IsCox || IsMmrm || IsLmm || IsCompetingRisk) { awaitingEmptyConfirmation = true; SetStage(ExecutionStage.Confirmation); return; }
+            if (IsSurvivalInput || IsCox || IsMmrm || IsLmm || IsCompetingRisk || HasBoundedCorrespondenceReport)
+            { awaitingEmptyConfirmation = true; SetStage(ExecutionStage.Confirmation); return; }
             await WriteWithinOperationAsync(token, version, null);
             return;
         }
@@ -2566,13 +2642,15 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             (Inspection.State == OutputOccupancy.Occupied && !approve.HasValue) || (Inspection.State == OutputOccupancy.Empty && approve.HasValue))
         { Code = "output.rejected"; return; }
         var boundPlan = plan; var boundIntent = intent; var inspection = Inspection;
+        var boundCorrespondenceWindow = correspondencePlannedWindow;
         var boundDocument = document;
         var boundDestination = destinationGeneration;
         plan = null; intent = null; Inspection = null; awaitingEmptyConfirmation = false;
         var check = await host.CheckSourceAsync(sourceToken!, token);
         if (!Accept(version, token)) return;
         if (check?.Code != "workbook.ok") { Invalidate(); Code = "output.consent-stale"; return; }
-        if ((IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsDiscriminant || IsAncova) && approve == false)
+        if ((IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsDiscriminant || IsAncova ||
+            boundCorrespondenceWindow is not null) && approve == false)
         {
             await host.InvalidateOutputAsync();
             if (Accept(version, token)) { ClearOutput(); Code = "output.cancelled"; }
@@ -2633,6 +2711,11 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         {
             Invalidate();
             Code = written.Code;
+        }
+        else if (written.State == OutputWriteState.Completed && boundCorrespondenceWindow is { } completedWindow)
+        {
+            await RememberCorrespondenceContinuationAsync(completedWindow, boundIntent, token, version);
+            if (!Accept(version, token)) return;
         }
         ClearOutput(); SheetNameNotice = notice; ResolvedWorksheetName = resolvedName;
         ChartNotice = written.State == OutputWriteState.Completed ? chartNotice : null;

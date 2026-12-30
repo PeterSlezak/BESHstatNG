@@ -130,6 +130,147 @@ test("verified output permits a second destination from the same source lease", 
     await x.writer.dispose();
 });
 
+async function beginCorrespondence(adapter) {
+    const capture = await adapter.captureSelection(false);
+    assert.equal(capture.code, "workbook.ok");
+    const started = await adapter.beginCorrespondenceCapture(capture.reference, capture.handle);
+    assert.equal(started.code, "workbook.ok");
+    const begin = await adapter.beginRead("compact-ca", { maxChunkCells: capture.reference.columnCount }, capture.reference);
+    assert.equal(begin.code, "workbook.ok");
+    return capture;
+}
+
+async function finishCorrespondence(adapter, capture) {
+    const tiles = [];
+    for (let r = 0; r < capture.reference.rowCount; r++) {
+        const reply = await adapter.readNext("compact-ca", true);
+        assert.equal(reply.code, "workbook.ok");
+        assert.equal(reply.rowOffset, r);
+        assert.match(reply.correspondenceDigest, /^[a-f0-9]{64}$/);
+        tiles.push({ startRow: capture.reference.startRow + r, startColumn: capture.reference.startColumn,
+            rowCount: 1, columnCount: capture.reference.columnCount, digest: reply.correspondenceDigest });
+    }
+    assert.equal((await adapter.finishRead("compact-ca")).code, "workbook.ok");
+    return tiles;
+}
+
+test("compact correspondence binds native values, formulas, signed zeros and formats across tiles", async () => {
+    const x = pilotWorkbook();
+    x.state.selected = { row: 12, col: 2, rows: 3, cols: 2 };
+    const adapter = createWorkbookTransport(x.scope, { writer: createProductionWriter(x.scope) });
+    x.state.setCell(12, 2, "Group 🔒");
+    x.state.setCell(12, 3, "#N/A", "Error");
+    x.state.setCell(13, 2, -0, "Double");
+    x.state.setCell(13, 3, 10, "Double", "=5*2");
+    x.state.setCell(14, 2, 1, "Integer");
+    x.state.setCell(14, 3, 2, "Double");
+    const capture = await beginCorrespondence(adapter);
+    const tiles = await finishCorrespondence(adapter, capture);
+    // Both Excel numeric subtypes carry the same numeric meaning.
+    x.state.setCell(14, 2, 1, "Double");
+    const pin = await adapter.pinCorrespondenceSource(capture.reference, capture.handle, tiles);
+    assert.equal(pin.code, "workbook.ok");
+    assert.equal((await adapter.checkSource(pin.sourceToken)).code, "workbook.ok");
+    for (const [key, property, changed] of [
+        ["sheet-1:13:2", "value", 0],
+        ["sheet-1:13:3", "formula", "=1+9"],
+        ["sheet-1:14:2", "format", "0.00"],
+        ["sheet-1:12:3", "type", "String"],
+        ["sheet-1:12:2", "value", ""]
+    ]) {
+        const cell = x.cells.get(key), before = cell[property];
+        cell[property] = changed; // No change event, forcing an independent native comparison.
+        assert.equal((await adapter.checkSource(pin.sourceToken)).code, "input.preview-stale");
+        cell[property] = before;
+    }
+    assert.equal(x.state.mutations, 0);
+    await adapter.dispose();
+});
+
+test("compact correspondence rejects altered or incomplete tile cover and reacquires the source", async () => {
+    const x = pilotWorkbook();
+    const adapter = createWorkbookTransport(x.scope, { writer: createProductionWriter(x.scope) });
+    for (const mutation of [tiles => tiles.slice(1), tiles => [tiles[0], ...tiles], tiles => tiles.toReversed()]) {
+        const capture = await beginCorrespondence(adapter), tiles = await finishCorrespondence(adapter, capture);
+        assert.equal((await adapter.pinCorrespondenceSource(capture.reference, capture.handle, mutation(tiles))).code, "input.invalid-reference");
+    }
+    const stale = await beginCorrespondence(adapter), staleTiles = await finishCorrespondence(adapter, stale);
+    x.state.setCell(2, 1, 200);
+    assert.equal((await adapter.pinCorrespondenceSource(stale.reference, stale.handle, staleTiles)).code, "input.preview-stale");
+    const current = await beginCorrespondence(adapter), currentTiles = await finishCorrespondence(adapter, current);
+    assert.equal((await adapter.pinCorrespondenceSource(current.reference, current.handle, currentTiles)).code, "workbook.ok");
+    assert.equal(x.state.mutations, 0);
+    await adapter.dispose();
+});
+
+test("compact correspondence refuses oversized mixed formula tiles before hashing or fitting", async () => {
+    const x = pilotWorkbook();
+    x.state.selected = { row: 12, col: 2, rows: 1, cols: 32 };
+    const text = "=" + "A".repeat(8191);
+    for (let column = 2; column < 34; column++) x.state.setCell(12, column, 1, "Double", text);
+    const adapter = createWorkbookTransport(x.scope, { writer: createProductionWriter(x.scope) });
+    await beginCorrespondence(adapter);
+    const refused = await adapter.readNext("compact-ca", true);
+    assert.deepEqual(refused, { code: "input.estimated-bytes" });
+    assert.equal(x.state.mutations, 0);
+    await adapter.dispose();
+});
+
+test("compact correspondence rejects restored edits between tiles, cancellation and document replacement", async () => {
+    const x = pilotWorkbook();
+    const adapter = createWorkbookTransport(x.scope, { writer: createProductionWriter(x.scope) });
+    await beginCorrespondence(adapter);
+    assert.equal((await adapter.readNext("compact-ca", true)).code, "workbook.ok");
+    x.state.setCell(1, 1, "Changed");
+    x.state.emit("onChanged", { worksheetId: "sheet-1", address: "Input!$A$1" });
+    x.state.setCell(1, 1, "Group 1");
+    assert.equal((await adapter.readNext("compact-ca", true)).code, "input.preview-stale");
+
+    await beginCorrespondence(adapter);
+    assert.equal((await adapter.readNext("compact-ca", true)).code, "workbook.ok");
+    adapter.cancel("compact-ca");
+    adapter.invalidate();
+    assert.equal((await adapter.finishRead("compact-ca")).code, "user.input-invalid");
+
+    const old = await beginCorrespondence(adapter), oldTiles = await finishCorrespondence(adapter, old);
+    x.state.document = { mode: "readWrite" };
+    assert.equal((await adapter.pinCorrespondenceSource(old.reference, old.handle, oldTiles)).code, "user.document-changed");
+    const fresh = await beginCorrespondence(adapter), freshTiles = await finishCorrespondence(adapter, fresh);
+    assert.equal((await adapter.pinCorrespondenceSource(fresh.reference, fresh.handle, freshTiles)).code, "workbook.ok");
+    assert.equal(x.state.mutations, 0);
+    await adapter.dispose();
+});
+
+test("compact correspondence checks the source again after output inspection before writing", async () => {
+    const x = pilotWorkbook();
+    const adapter = createWorkbookTransport(x.scope, { writer: createProductionWriter(x.scope) });
+    const capture = await beginCorrespondence(adapter), tiles = await finishCorrespondence(adapter, capture);
+    const pin = await adapter.pinCorrespondenceSource(capture.reference, capture.handle, tiles);
+    assert.equal(pin.code, "workbook.ok");
+    const plan = structuredClone(fixture);
+    plan.target.worksheetName = "Input";
+    for (const table of plan.tables) table.autoFit = false;
+    const intent = { planIdentity: "ca-prefix", targetIdentity: "target", workbookIdentity: pin.sessionIdentity,
+        worksheetIdentity: "sheet-1", worksheetName: "Input", destination: 0,
+        startRow: plan.target.startRow, startColumn: plan.target.startColumn,
+        regions: plan.tables.map(table => ({ artifactId: table.artifactId, bounds: table.bounds, mayMutate: true })),
+        reservations: [], guards: [] };
+    assert.equal((await adapter.prepareOutput(plan, intent, pin.sourceToken, [])).code, "workbook.ok");
+    const cell = x.cells.get("sheet-1:2:1"), formula = cell.formula;
+    cell.formula = "=0+3";
+    assert.equal((await adapter.write(plan, intent)).code, "output.consent-stale");
+    assert.equal(x.state.mutations, 0);
+    cell.formula = formula;
+    const fresh = await beginCorrespondence(adapter), freshTiles = await finishCorrespondence(adapter, fresh);
+    const refreshed = await adapter.pinCorrespondenceSource(fresh.reference, fresh.handle, freshTiles);
+    assert.equal(refreshed.code, "workbook.ok");
+    intent.workbookIdentity = refreshed.sessionIdentity;
+    assert.equal((await adapter.prepareOutput(plan, intent, refreshed.sourceToken, [])).code, "workbook.ok");
+    assert.equal((await adapter.write(plan, intent)).code, "output.completed");
+    assert.ok(x.state.mutations > 0);
+    await adapter.dispose();
+});
+
 test("disjoint changes clear output consent and keep the result source; source edits retire it", async () => {
     const x = await setup();
     x.state.setCell(6, 3, 42, "Double", "=6*7");

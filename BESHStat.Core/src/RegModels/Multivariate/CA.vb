@@ -2,6 +2,7 @@
 Option Strict On
 
 Imports System
+Imports System.Collections.Generic
 Imports System.Linq
 Imports System.Numerics
 Imports System.Threading
@@ -85,6 +86,10 @@ Namespace Multivariate
     ''' </remarks>
     Public Class CA
         'Simple and Multiple Correspondence analysis class
+
+        ' Preserve the established basis for small repeated-root displays. Use the
+        ' reduced decompositions when the dense factorization would dominate the fit.
+        Private Const ReducedFitWorkThreshold As Long = 8L * 1024L * 1024L
 
         Private pData(,) As Integer 'Input contingency table. When Multiple CA then it is the Design MatrixType
         Private pDataMultiple(,) As String 'Input Raw data for Multiple Correspondence Analysis. We need to create Burt table out of it first
@@ -611,7 +616,10 @@ Namespace Multivariate
         ''' </para>
         ''' </remarks>
         Public Function wrapResults() As List(Of ResultTable)
-            Dim out As New List(Of ResultTable)
+            Return EnumerateResultTables().ToList()
+        End Function
+
+        Friend Iterator Function EnumerateResultTables() As IEnumerable(Of ResultTable)
             Dim t = New ResultTable
             Dim axesAvail As Integer = Me.Eigenvalues.GetUpperBound(0) + 1
             Dim percentages = Me.Percents
@@ -624,7 +632,7 @@ Namespace Multivariate
                 t.AddHeaderLeftRow(Me.BurtVarNames)
                 t.AddHeaderLeftRow(Me.rowNames)
                 t.SetBody(Me.BurtTable)
-                out.Add(t)
+                Yield t
 
                 'Eigenvalues
                 t = New ResultTable
@@ -638,7 +646,7 @@ Namespace Multivariate
                 Next
                 t.AddTitle("Axis Inertia Contribution")
                 t.SetBody(o)
-                out.Add(t)
+                Yield t
 
                 'Principal Coordinates for Columns/Rows
                 t = New ResultTable
@@ -654,7 +662,7 @@ Namespace Multivariate
                     tmp(i, 3) = Me.ColInertia(i)
                 Next
                 t.SetBody(tmp)
-                out.Add(t)
+                Yield t
 
                 'Axis diagnostics for categories / columns
                 For axisIdx As Integer = 0 To axesAvail - 1
@@ -668,7 +676,7 @@ Namespace Multivariate
                         Me.ColAngle(axisIdx), Me.ColEigenvalueContrib(axisIdx))
 
                     t.SetBody(tmpAxis)
-                    out.Add(t)
+                    Yield t
                 Next
 
             Else
@@ -684,7 +692,7 @@ Namespace Multivariate
                 Next
                 t.AddTitle("Axis Inertia Contribution")
                 t.SetBody(o)
-                out.Add(t)
+                Yield t
 
                 'Principal Coordinates for Rows
                 t = New ResultTable
@@ -699,7 +707,7 @@ Namespace Multivariate
                     tmp(i, 3) = Me.RowInertia(i)
                 Next
                 t.SetBody(tmp)
-                out.Add(t)
+                Yield t
 
                 'Axis diagnostics for rows
                 For axisIdx As Integer = 0 To axesAvail - 1
@@ -712,7 +720,7 @@ Namespace Multivariate
                         Me.RowAngle(axisIdx), Me.RowEigenvalueContrib(axisIdx))
 
                     t.SetBody(tmpAxis)
-                    out.Add(t)
+                    Yield t
                 Next
 
                 'Principal Coordinates for Columns
@@ -728,7 +736,7 @@ Namespace Multivariate
                     tmp4(i, 3) = Me.ColInertia(i)
                 Next
                 t.SetBody(tmp4)
-                out.Add(t)
+                Yield t
 
                 'Axis diagnostics for columns
                 For axisIdx As Integer = 0 To axesAvail - 1
@@ -741,11 +749,9 @@ Namespace Multivariate
                         Me.ColAngle(axisIdx), Me.ColEigenvalueContrib(axisIdx))
 
                     t.SetBody(tmpAxis)
-                    out.Add(t)
+                    Yield t
                 Next
             End If
-
-            Return out
         End Function
 
         Private Shared Function AxisTable(factors As Double(), corr As Double(), contributions As Double(),
@@ -809,10 +815,15 @@ Namespace Multivariate
             Calculate(cancellation, exactMargins:=True)
         End Sub
 
-        Private Sub Calculate(cancellation As CancellationToken, exactMargins As Boolean)
+        Friend Sub CalculatePortable(cancellation As CancellationToken, progress As Action(Of Integer))
+            Calculate(cancellation, exactMargins:=True, progress:=progress)
+        End Sub
+
+        Private Sub Calculate(cancellation As CancellationToken, exactMargins As Boolean,
+                              Optional progress As Action(Of Integer) = Nothing)
             ClearFit()
             Try
-                Fit(cancellation, exactMargins)
+                Fit(cancellation, exactMargins, progress)
             Catch
                 ClearFit()
                 Throw
@@ -854,7 +865,7 @@ Namespace Multivariate
             Return CDbl(New BigInteger(count) * total - New BigInteger(rowTotal) * columnTotal)
         End Function
 
-        Private Sub Fit(cancellation As CancellationToken, exactMargins As Boolean)
+        Private Sub Fit(cancellation As CancellationToken, exactMargins As Boolean, progress As Action(Of Integer))
             cancellation.ThrowIfCancellationRequested()
             If pData Is Nothing Then Throw New InvalidOperationException("Load correspondence data before calculation.")
             ' Compute all available CA/MCA axes internally.
@@ -867,6 +878,13 @@ Namespace Multivariate
 
             If axesToCompute < 1 Then
                 CoreServices.Errors.LogAndThrow(New InvalidOperationException("Not enough dimensions for correspondence analysis."))
+            End If
+
+            Dim useReducedFit = exactMargins AndAlso CDbl(pR) * pC * pC >= ReducedFitWorkThreshold
+            If useReducedFit AndAlso pbMultiple AndAlso pCatTots.Length = 1 AndAlso TryFitSingleVariable(cancellation, progress) Then
+                cancellation.ThrowIfCancellationRequested()
+                CompleteDiagnostics(axesToCompute, Math.Min(axesForDisplayedQuality, pResolvedFactorCount.Value), cancellation, progress)
+                Return
             End If
 
             Dim prop(,) As Double = Nothing
@@ -885,6 +903,7 @@ Namespace Multivariate
                         columnCounts(j) += count
                         total += count
                     Next
+                    ReportWork(progress, i + 1, pR, 0, 12)
                 Next
                 If rowCounts.Any(Function(n) n = 0) OrElse columnCounts.Any(Function(n) n = 0) Then
                     Throw New ArgumentException("Correspondence analysis requires positive row and column margins.")
@@ -935,6 +954,7 @@ Namespace Multivariate
                         scaledMat(i, j) = If(nonfiniteScale, residual, rowScale(i) * residual * columnScale(j))
                     End If
                 Next
+                ReportWork(progress, i + 1, pR, 12, 12)
             Next
             If nonfiniteScale Then
                 scaledMat = MatrixArithmeticCore.Multiply(MatrixArithmeticCore.Multiply(rowDiagonal, scaledMat), columnDiagonal)
@@ -946,7 +966,26 @@ Namespace Multivariate
             'The matrix V (not the transpose V T ) is output as V(1:n,1:n).
 
             'Do the computation for Rows ------------------------------------------------------------------
-            Dim svd As MatrixDecompositionCore.SvdResult = MatrixDecompositionCore.DecomposeSvd(scaledMat, cancellation)
+            Dim representatives As Integer() = Nothing, groupByRow As Integer() = Nothing
+            Dim groupCounts As Integer() = Nothing
+            Dim fitMatrix = scaledMat
+            If useReducedFit AndAlso Not pbMultiple AndAlso pR > pC AndAlso
+                TryGroupCountRows(representatives, groupByRow, groupCounts, cancellation) Then
+                ReDim fitMatrix(representatives.Length - 1, pC - 1)
+                For group = 0 To representatives.Length - 1
+                    cancellation.ThrowIfCancellationRequested()
+                    ' The weighted representative contributes the same outer product
+                    ' to S-transpose * S as all identical standardized rows.
+                    Dim scale = Math.Sqrt(groupCounts(group))
+                    For j = 0 To pC - 1
+                        fitMatrix(group, j) = scale * scaledMat(representatives(group), j)
+                    Next
+                Next
+            End If
+            progress?.Invoke(32)
+            Dim svdProgress As Action(Of Integer) = Nothing
+            If progress IsNot Nothing Then svdProgress = Sub(value) progress(32 + value)
+            Dim svd = MatrixDecompositionCore.DecomposeSvd(fitMatrix, cancellation, svdProgress)
 
             'We need to reorder Factor based on the Eigenvalues (largest -> smallest)
             Dim Ordr(svd.SingularValues.Length - 1) As Integer
@@ -967,6 +1006,13 @@ Namespace Multivariate
                 End While
                 pResolvedFactorCount = resolved
                 axesForDisplayedQuality = Math.Min(axesForDisplayedQuality, resolved)
+                If representatives IsNot Nothing Then
+                    ' A reduced matrix has no additional resolved vectors. Retain the
+                    ' existing output shape with exact zero inertia on its null axes.
+                    For k = resolved To pDim
+                        Wtemp(k) = 0.0R
+                    Next
+                End If
             End If
 
             Dim legacyFactors(,) As Double = Nothing
@@ -979,23 +1025,39 @@ Namespace Multivariate
                 cancellation.ThrowIfCancellationRequested()
                 Dim vectorIndex = Ordr(k)
                 If exactMargins AndAlso Wtemp(k) = 0.0R Then Continue For
-                For r As Integer = 0 To pR - 1
-                    If exactMargins Then
-                        ' Project onto the fitted right singular direction using S·V = U·Σ.
-                        ' This keeps both populations paired even when the iterative left
-                        ' accumulation loses the corresponding vector for an exact tie.
-                        Dim coordinate As Double = 0.0R
+                If representatives IsNot Nothing Then
+                    Dim coordinates(representatives.Length - 1) As Double
+                    For group = 0 To representatives.Length - 1
+                        Dim row = representatives(group)
+                        Dim score As Double = 0.0R
                         For j = 0 To pC - 1
-                            coordinate += scaledMat(r, j) * svd.V(j, vectorIndex)
+                            score += scaledMat(row, j) * svd.V(j, vectorIndex)
                         Next
-                        pRowFactors(r, k) = rowScale(r) * coordinate
-                    Else
-                        pRowFactors(r, k) = If(nonfiniteScale, legacyFactors(r, vectorIndex), rowScale(r) * svd.U(r, vectorIndex) * Wtemp(k))
-                    End If
-                    If pRowFactors(r, k) = 0.0R Then pRowFactors(r, k) = 0.0R
-                Next
+                        coordinates(group) = If(score = 0.0R, 0.0R, rowScale(row) * score)
+                    Next
+                    For row = 0 To pR - 1
+                        pRowFactors(row, k) = coordinates(groupByRow(row))
+                    Next
+                Else
+                    For r As Integer = 0 To pR - 1
+                        If exactMargins Then
+                            ' Project onto the fitted right singular direction using S·V = U·Σ.
+                            ' This keeps both populations paired even when the iterative left
+                            ' accumulation loses the corresponding vector for an exact tie.
+                            Dim coordinate As Double = 0.0R
+                            For j = 0 To pC - 1
+                                coordinate += scaledMat(r, j) * svd.V(j, vectorIndex)
+                            Next
+                            pRowFactors(r, k) = rowScale(r) * coordinate
+                        Else
+                            pRowFactors(r, k) = If(nonfiniteScale, legacyFactors(r, vectorIndex), rowScale(r) * svd.U(r, vectorIndex) * Wtemp(k))
+                        End If
+                        If pRowFactors(r, k) = 0.0R Then pRowFactors(r, k) = 0.0R
+                    Next
+                End If
+                ReportWork(progress, k + 1, If(representatives Is Nothing, axesToCompute, pResolvedFactorCount.Value), 64, 15)
             Next
-
+            progress?.Invoke(80)
 
             'Get Eigenvalues (standard CA on the centered matrix): eigenvalue_k = singularValue_k^2
             ReDim pEigenvalues(pDim)
@@ -1004,10 +1066,24 @@ Namespace Multivariate
             Next
 
 
+            'Do the computation for Columns ---------------------------------------------------------------
+            If nonfiniteScale Then
+                legacyFactors = MatrixArithmeticCore.Multiply(MatrixArithmeticCore.Multiply(columnDiagonal, svd.V), svd.SingularValueMatrix)
+            End If
+            'ReDim factors the same way as rows: axis 0 stored in column 0
+            ReDim pColFactors(pC - 1, pDim)
+            For k As Integer = 0 To pDim
+                For j As Integer = 0 To pC - 1
+                    pColFactors(j, k) = If(nonfiniteScale, legacyFactors(j, Ordr(k)), columnScale(j) * svd.V(j, Ordr(k)) * Wtemp(k))
+                    If pColFactors(j, k) = 0.0R Then pColFactors(j, k) = 0.0R
+                Next
+            Next
+
+
             'Compute Distance
-            ReDim pRowDistance(pR - 1), pRowInertia(pR - 1), pRowCorr(pR - 1, axesToCompute - 1), pRowQuality(pR - 1), pRowContribution(pR - 1, axesToCompute - 1)
-            ReDim pRowAngle(pR - 1, axesToCompute - 1), pRowEigencontrib(pR - 1, axesToCompute - 1)
+            ReDim pRowDistance(pR - 1)
             For i As Integer = 0 To pR - 1
+                cancellation.ThrowIfCancellationRequested()
                 For j As Integer = 0 To pC - 1
                     If exactMargins Then
                         pRowDistance(i) += scaledMat(i, j) ^ 2 / pRowTot(i)
@@ -1016,6 +1092,144 @@ Namespace Multivariate
                     End If
                 Next
             Next
+            'Compute Distance
+            ReDim pColDistance(pC - 1)
+            For i As Integer = 0 To pC - 1
+                cancellation.ThrowIfCancellationRequested()
+                For j As Integer = 0 To pR - 1
+                    If exactMargins Then
+                        pColDistance(i) += scaledMat(j, i) ^ 2 / pColTot(i)
+                    Else
+                        pColDistance(i) += (1.0 / pRowTot(j)) * (prop(j, i) / pColTot(i) - pRowTot(j)) ^ 2
+                    End If
+                Next
+            Next
+
+            progress?.Invoke(88)
+            CompleteDiagnostics(axesToCompute, axesForDisplayedQuality, cancellation, progress)
+        End Sub
+
+        Private Shared Sub ReportWork(progress As Action(Of Integer), completed As Integer, total As Integer,
+                                      fromPercent As Integer, span As Integer)
+            If progress Is Nothing Then Return
+            Dim current = CInt((CLng(completed) * span) \ total)
+            If current > (CLng(completed - 1) * span) \ total Then progress(fromPercent + current)
+        End Sub
+
+        Private Function TryFitSingleVariable(cancellation As CancellationToken, progress As Action(Of Integer)) As Boolean
+            Dim rowCategory(pR - 1) As Integer, counts(pC - 1) As Integer
+            ' The public indicator getter exposes the actual matrix. Verify that each
+            ' row is still one-hot before substituting the closed-form decomposition.
+            For row = 0 To pR - 1
+                cancellation.ThrowIfCancellationRequested()
+                Dim category = -1
+                For column = 0 To pC - 1
+                    Dim entry = pData(row, column)
+                    If entry = 0 Then Continue For
+                    If entry <> 1 OrElse category >= 0 Then Return False
+                    category = column
+                Next
+                If category < 0 Then Return False
+                rowCategory(row) = category
+                counts(category) += 1
+            Next
+            If counts.Any(Function(count) count = 0) Then Return False
+            progress?.Invoke(24)
+
+            ReDim pEigenvalues(pDim), pColFactors(pC - 1, pDim), pColDistance(pC - 1), pColTot(pC - 1)
+            ReDim pRowFactors(pR - 1, pDim), pRowDistance(pR - 1), pRowTot(pR - 1)
+            For category = 0 To pC - 1
+                pColTot(category) = counts(category) / CDbl(pR)
+                pColDistance(category) = (pR - counts(category)) / CDbl(counts(category))
+            Next
+
+            ' For one variable, the standardized indicator cross-product is the
+            ' projector I - sqrt(c)*sqrt(c)^T. The nonconstant axes have unit
+            ' inertia. Weighted Helmert contrasts give a deterministic basis
+            ' orthonormal in c, in the established category order.
+            Dim prefixCount = counts(0)
+            For axis = 0 To pC - 2
+                cancellation.ThrowIfCancellationRequested()
+                Dim nextCount = counts(axis + 1)
+                Dim mergedCount = prefixCount + nextCount
+                Dim left = Math.Sqrt(CDbl(pR) * nextCount / (CDbl(prefixCount) * mergedCount))
+                For category = 0 To axis
+                    pColFactors(category, axis) = left
+                Next
+                pColFactors(axis + 1, axis) = -Math.Sqrt(CDbl(pR) * prefixCount / (CDbl(nextCount) * mergedCount))
+                pEigenvalues(axis) = 1.0R
+                prefixCount = mergedCount
+                ReportWork(progress, axis + 1, pC - 1, 24, 40)
+            Next
+            pResolvedFactorCount = pC - 1
+
+            ' Each observation has its active category's coordinates and distance.
+            ' Keep the original N-by-K diagnostic shapes and explicit null axis.
+            For row = 0 To pR - 1
+                cancellation.ThrowIfCancellationRequested()
+                Dim active = rowCategory(row)
+                pRowTot(row) = 1.0R / pR
+                pRowDistance(row) = pColDistance(active)
+                For axis = 0 To pDim
+                    pRowFactors(row, axis) = pColFactors(active, axis)
+                Next
+                ReportWork(progress, row + 1, pR, 64, 24)
+            Next
+            Return True
+        End Function
+
+        Private Function TryGroupCountRows(ByRef representatives As Integer(), ByRef groups As Integer(),
+                                           ByRef groupCounts As Integer(), cancellation As CancellationToken) As Boolean
+            ' Attempt this only when profile compression can make the decomposition
+            ' substantially smaller. Hash matches are confirmed against every count.
+            Dim maximumGroups = Math.Min(pR \ 2, pC \ 2)
+            Dim candidates As New Dictionary(Of Integer, List(Of Integer))
+            Dim firstRows As New List(Of Integer), counts As New List(Of Integer)
+            Dim rowGroups(pR - 1) As Integer
+            For row = 0 To pR - 1
+                cancellation.ThrowIfCancellationRequested()
+                Dim fingerprint As Long = 0L
+                For column = 0 To pC - 1
+                    fingerprint = (31L * fingerprint + pData(row, column)) And Integer.MaxValue
+                Next
+                Dim bucket As List(Of Integer) = Nothing
+                If Not candidates.TryGetValue(CInt(fingerprint), bucket) Then
+                    bucket = New List(Of Integer)
+                    candidates.Add(CInt(fingerprint), bucket)
+                End If
+                Dim matched = -1
+                For Each group In bucket
+                    Dim column = 0
+                    While column < pC AndAlso pData(row, column) = pData(firstRows(group), column)
+                        column += 1
+                    End While
+                    If column = pC Then
+                        matched = group
+                        Exit For
+                    End If
+                Next
+                If matched = -1 Then
+                    If firstRows.Count = maximumGroups Then Return False
+                    matched = firstRows.Count
+                    firstRows.Add(row)
+                    counts.Add(0)
+                    bucket.Add(matched)
+                End If
+                rowGroups(row) = matched
+                counts(matched) += 1
+            Next
+            representatives = firstRows.ToArray()
+            groups = rowGroups
+            groupCounts = counts.ToArray()
+            Return True
+        End Function
+
+        Private Sub CompleteDiagnostics(axesToCompute As Integer, axesForDisplayedQuality As Integer,
+                                        cancellation As CancellationToken, progress As Action(Of Integer))
+            ReDim pRowInertia(pR - 1), pRowCorr(pR - 1, axesToCompute - 1), pRowQuality(pR - 1), pRowContribution(pR - 1, axesToCompute - 1)
+            ReDim pRowAngle(pR - 1, axesToCompute - 1), pRowEigencontrib(pR - 1, axesToCompute - 1)
+            ReDim pColInertia(pC - 1), pColCorr(pC - 1, axesToCompute - 1), pColQuality(pC - 1), pColContribution(pC - 1, axesToCompute - 1)
+            ReDim pColAngle(pC - 1, axesToCompute - 1), pColEigencontrib(pC - 1, axesToCompute - 1), pColContributionSigned(pC - 1, axesToCompute - 1)
             'Compute Inertia
 
             ' Compute per-axis row diagnostics directly from the stored row factors.
@@ -1023,6 +1237,7 @@ Namespace Multivariate
             ' a public accessor over pRowContribution after the arrays have already been built.
             Dim totInertia As Double
             For i As Integer = 0 To pR - 1
+                cancellation.ThrowIfCancellationRequested()
                 pRowInertia(i) = pRowTot(i) * pRowDistance(i)
                 totInertia += pRowInertia(i)
                 For j As Integer = 0 To axesToCompute - 1
@@ -1042,6 +1257,7 @@ Namespace Multivariate
                     If j < axesForDisplayedQuality Then pRowQuality(i) += corr
                     pRowEigencontrib(i, j) = pRowContribution(i, j) * pEigenvalues(j)
                 Next
+                ReportWork(progress, i + 1, pR, 88, 8)
             Next
 
             For i As Integer = 0 To pR - 1
@@ -1049,39 +1265,13 @@ Namespace Multivariate
             Next
 
 
-            'Do the computation for Columns ---------------------------------------------------------------
-            If nonfiniteScale Then
-                legacyFactors = MatrixArithmeticCore.Multiply(MatrixArithmeticCore.Multiply(columnDiagonal, svd.V), svd.SingularValueMatrix)
-            End If
-            'ReDim factors the same way as rows: axis 0 stored in column 0
-            ReDim pColFactors(pC - 1, pDim)
-            For k As Integer = 0 To pDim
-                For j As Integer = 0 To pC - 1
-                    pColFactors(j, k) = If(nonfiniteScale, legacyFactors(j, Ordr(k)), columnScale(j) * svd.V(j, Ordr(k)) * Wtemp(k))
-                    If pColFactors(j, k) = 0.0R Then pColFactors(j, k) = 0.0R
-                Next
-            Next
-
-
-            'Compute Distance
-            ReDim pColDistance(pC - 1), pColInertia(pC - 1), pColCorr(pC - 1, axesToCompute - 1), pColQuality(pC - 1), pColContribution(pC - 1, axesToCompute - 1)
-            ReDim pColAngle(pC - 1, axesToCompute - 1), pColEigencontrib(pC - 1, axesToCompute - 1), pColContributionSigned(pC - 1, axesToCompute - 1)
-            For i As Integer = 0 To pC - 1
-                For j As Integer = 0 To pR - 1
-                    If exactMargins Then
-                        pColDistance(i) += scaledMat(j, i) ^ 2 / pColTot(i)
-                    Else
-                        pColDistance(i) += (1.0 / pRowTot(j)) * (prop(j, i) / pColTot(i) - pRowTot(j)) ^ 2
-                    End If
-                Next
-            Next
-
             'Compute Inertia
             ' Compute per-axis column diagnostics directly from the stored column factors.
             ' Do not call the ColContribution property here, because that property is only
             ' a public accessor over pColContribution after the arrays have already been built.
             totInertia = 0
             For i As Integer = 0 To pC - 1
+                cancellation.ThrowIfCancellationRequested()
                 pColInertia(i) = pColTot(i) * pColDistance(i)
                 totInertia += pColInertia(i)
                 For j As Integer = 0 To axesToCompute - 1
@@ -1109,12 +1299,15 @@ Namespace Multivariate
                     If j < axesForDisplayedQuality Then pColQuality(i) += corr
                     pColEigencontrib(i, j) = pColContribution(i, j) * pEigenvalues(j)
                 Next
+                ReportWork(progress, i + 1, pC, 96, 3)
             Next
 
 
             For i As Integer = 0 To pC - 1
                 pColInertia(i) /= totInertia
             Next
+            cancellation.ThrowIfCancellationRequested()
+            progress?.Invoke(100)
         End Sub
 
         ''' <summary>

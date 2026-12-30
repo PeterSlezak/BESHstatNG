@@ -26,7 +26,7 @@ public sealed class WorkbookAdapter : IWorkbookAdapter
     }
     private static readonly HashSet<string> SafeCodes = ["office.unavailable", "office.unsupported-api", "office.unsupported-host",
         "office.timeout", "office.initialization-failed", "user.cancelled", "user.input-invalid", "user.document-changed", "host.busy",
-        "input.range-cells", "input.total-cells", "input.estimated-bytes", "input.time-budget", "input.dimensions", "input.invalid-selection",
+        "input.range-cells", "input.total-cells", "input.estimated-bytes", "input.time-budget", "input.dimensions", "input.invalid-selection", "input.preview-stale",
         "host.operation-failed", "host.invalid-response", "host.interop-import-failed", "host.interop-create-failed", "host.interop-invoke-failed"];
     private static string Safe(string? code) => code is not null && SafeCodes.Contains(code) ? code : "host.invalid-response";
 
@@ -146,13 +146,25 @@ public sealed class WorkbookAdapter : IWorkbookAdapter
     }
 
 
-    internal async Task<WorkbookResult<SpreadsheetRangeData>> ReadWorksheetPrefixAsync(SpreadsheetRangeReference reference,
+    internal Task<WorkbookResult<SpreadsheetRangeData>> ReadWorksheetPrefixAsync(SpreadsheetRangeReference reference,
         WorksheetCellPrefix prefix, CancellationToken cancellation, Action<SpreadsheetRangeData>? retainPartialRow = null,
-        Action? tileVerified = null, InputSizeLimits? transferLimits = null)
+        Action? tileVerified = null, InputSizeLimits? transferLimits = null) =>
+        ReadWorksheetPrefixCoreAsync(reference, prefix, cancellation, retainPartialRow, tileVerified, transferLimits, false);
+
+    internal Task<WorkbookResult<SpreadsheetRangeData>> ReadSimpleCorrespondencePrefixAsync(SpreadsheetRangeReference reference,
+        WorksheetCellPrefix prefix, CancellationToken cancellation) =>
+        ReadWorksheetPrefixCoreAsync(reference, prefix, cancellation, null, null, CorrespondenceSnapshotBudget.TransferLimits, true);
+
+    private async Task<WorkbookResult<SpreadsheetRangeData>> ReadWorksheetPrefixCoreAsync(SpreadsheetRangeReference reference,
+        WorksheetCellPrefix prefix, CancellationToken cancellation, Action<SpreadsheetRangeData>? retainPartialRow,
+        Action? tileVerified, InputSizeLimits? transferLimits, bool compactCorrespondence)
     {
         if (reference.RowCount != prefix.RequestedRows || reference.ColumnCount != prefix.RequestedColumns)
             return new("user.input-invalid");
         if (prefix.Retained > MaximumInteractiveSnapshotCells) return new("input.estimated-bytes");
+        var budget = compactCorrespondence ? new CorrespondenceSnapshotBudget(prefix.CompleteRows, prefix.Retained) : null;
+        if (budget is { Fits: false }) return new("input.estimated-bytes");
+        var sourceTiles = compactCorrespondence && transport is WorkbookTransport ? new List<CorrespondenceSourceTile>() : null;
         var limits = transferLimits ?? new InputSizeLimits();
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         // The entire snapshot remains bounded even if every native transfer makes progress.
@@ -168,14 +180,33 @@ public sealed class WorkbookAdapter : IWorkbookAdapter
             var row = reference.StartRow + rowOffset;
             var tile = SpreadsheetRangeReference.FromAddress($"{first}{row}:{last}{row + rows - 1}", reference.WorksheetName);
             tile.WorksheetId = reference.WorksheetId;
-            var result = await AcquireAsync(tile, limits, false, deadline.Token);
+            var result = await AcquireAsync(tile, limits, false, deadline.Token, compactCorrespondence: compactCorrespondence);
             if (result.Succeeded)
             {
                 var part = result.Value!;
                 if (part.StartRow != row || part.StartColumn != tile.StartColumn || part.RowCount != rows || part.ColumnCount != columns)
                     return new("host.invalid-response");
-                estimatedBytes += part.Rows.SelectMany(row => row).Sum(SnapshotCellCost);
-                if (estimatedBytes > SnapshotBytes) return new("input.estimated-bytes");
+                if (sourceTiles is not null)
+                {
+                    if (result.CorrespondenceSourceTiles is not { Count: > 0 } observed)
+                        return new("host.invalid-response");
+                    if (sourceTiles.Count + observed.Count > CorrespondenceSnapshotBudget.MaximumSourceTiles)
+                        return new("input.estimated-bytes");
+                    sourceTiles.AddRange(observed);
+                }
+                foreach (var cells in part.Rows)
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    foreach (var cell in cells)
+                    {
+                        if (budget is not null)
+                        {
+                            if (!budget.Admit(cell)) return new("input.estimated-bytes");
+                        }
+                        else if ((estimatedBytes += SnapshotCellCost(cell)) > SnapshotBytes)
+                            return new("input.estimated-bytes");
+                    }
+                }
                 tileVerified?.Invoke();
             }
             return deadline.IsCancellationRequested && !cancellation.IsCancellationRequested
@@ -207,7 +238,7 @@ public sealed class WorkbookAdapter : IWorkbookAdapter
         snapshot.ColumnCount = reference.ColumnCount;
         snapshot.Address = $"{SpreadsheetRangeAddress.ColumnLetters(snapshot.StartColumn)}{snapshot.StartRow}:" +
             $"{SpreadsheetRangeAddress.ColumnLetters(snapshot.StartColumn + snapshot.ColumnCount - 1)}{snapshot.StartRow + snapshot.RowCount - 1}";
-        return new("workbook.ok", snapshot);
+        return new("workbook.ok", snapshot) { CorrespondenceSourceTiles = sourceTiles };
     }
 
     internal async Task<WorkbookResult<IReadOnlyList<SpreadsheetRangeData>>> ReadWorksheetColumnsAsync(
@@ -394,8 +425,16 @@ public sealed class WorkbookAdapter : IWorkbookAdapter
             BooleanValue = cell.BooleanValue, NumberFormat = cell.NumberFormat, NativeErrorCode = cell.NativeErrorCode };
     }
 
+    private static SpreadsheetCellValue CompactGeneralNumber(double number)
+    {
+        if (!double.IsFinite(number)) throw new InvalidDataException();
+        var cell = SpreadsheetCellValue.NumberCell(number);
+        cell.NumberFormat = CorrespondenceSnapshotBudget.General;
+        return cell;
+    }
+
     private async Task<WorkbookResult<SpreadsheetRangeData>> AcquireAsync(SpreadsheetRangeReference? reference, InputSizeLimits limits, bool metadataOnly,
-        CancellationToken cancellationToken, long? logicalMaximum = null)
+        CancellationToken cancellationToken, long? logicalMaximum = null, bool compactCorrespondence = false)
     {
         if (disposed || cancellationToken.IsCancellationRequested) return new("user.cancelled");
         if (!await operation.WaitAsync(0)) return new("host.busy");
@@ -428,6 +467,7 @@ public sealed class WorkbookAdapter : IWorkbookAdapter
                 return new("user.document-changed");
             using var lease = new DocumentLifecycleLease(Snapshot(meta, id));
             var rows = new List<List<SpreadsheetCellValue>>();
+            var sourceTiles = compactCorrespondence && transport is WorkbookTransport ? new List<CorrespondenceSourceTile>() : null;
             double actualEstimate = 0;
             if (!metadataOnly)
             {
@@ -437,19 +477,41 @@ public sealed class WorkbookAdapter : IWorkbookAdapter
                 {
                     budget.Checkpoint();
                     diagnostics?.Record("cs.tile-started");
-                    var chunk = await transport.ReadNextAsync(id, bound.Token).WaitAsync(bound.Token);
+                    var reading = compactCorrespondence && transport is WorkbookTransport office
+                        ? office.ReadNextCorrespondenceAsync(id, bound.Token)
+                        : transport.ReadNextAsync(id, bound.Token);
+                    var chunk = await reading.WaitAsync(bound.Token);
                     diagnostics?.Record("cs.tile-completed");
                     CheckReply(chunk);
                     lease.EnsureCurrent(Snapshot(chunk!.Metadata!, id));
                     int width = Math.Min(meta.ColumnCount, limits.MaxChunkCells);
                     int height = Math.Max(1, limits.MaxChunkCells / width);
                     int tileRows = Math.Min(height, meta.RowCount - row), tileCols = Math.Min(width, meta.ColumnCount - col);
-                    if (chunk.RowOffset != row || chunk.ColumnOffset != col || chunk.Rows?.Count != tileRows || chunk.Rows.Any(cells => cells is null || cells.Count != tileCols))
+                    if (chunk.RowOffset != row || chunk.ColumnOffset != col)
                         throw new InvalidDataException();
+                    if (sourceTiles is not null)
+                    {
+                        if (chunk.CorrespondenceDigest is not { Length: 64 } digest ||
+                            !digest.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f'))
+                            throw new InvalidDataException();
+                        sourceTiles.Add(new(meta.StartRow + row, meta.StartColumn + col, tileRows, tileCols, digest));
+                    }
+                    var numbers = chunk.GeneralNumbers;
+                    if (numbers is not null)
+                    {
+                        if (!compactCorrespondence || chunk.Rows is not null || numbers.Length != tileRows * tileCols)
+                            throw new InvalidDataException();
+                    }
+                    else if (chunk.Rows?.Count != tileRows || chunk.Rows.Any(cells => cells is null || cells.Count != tileCols))
+                        throw new InvalidDataException();
+
                     for (int r = 0; r < tileRows; r++)
                         for (int c = 0; c < tileCols; c++)
                         {
-                            var cell = CopyCell(chunk.Rows[r][c]);
+                            var cell = numbers is null
+                                ? CopyCell(chunk.Rows![r][c])
+                                : CompactGeneralNumber(numbers[r * tileCols + c]);
+                            if (compactCorrespondence) CorrespondenceSnapshotBudget.ShareGeneralFormat(cell);
                             actualEstimate += limits.EstimatedBytesPerCell + 2d * (cell.TextValue.Length + cell.NumberFormat.Length);
                             if (actualEstimate > limits.MaxEstimatedBytes) return new("input.estimated-bytes");
                             rows[row + r][col + c] = cell;
@@ -469,7 +531,7 @@ public sealed class WorkbookAdapter : IWorkbookAdapter
             diagnostics?.Record("cs.read-completed");
             return new("workbook.ok", new SpreadsheetRangeData { WorksheetId = meta.WorksheetId, WorksheetName = meta.WorksheetName,
                 Address = meta.Address, StartRow = meta.StartRow, StartColumn = meta.StartColumn, RowCount = meta.RowCount, ColumnCount = meta.ColumnCount,
-                Rows = rows, SelectionId = "", SelectionRevision = "" });
+                Rows = rows, SelectionId = "", SelectionRevision = "" }) { CorrespondenceSourceTiles = sourceTiles };
         }
         catch (OperationCanceledException)
         {

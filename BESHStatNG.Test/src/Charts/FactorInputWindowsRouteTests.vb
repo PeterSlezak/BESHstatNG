@@ -10,7 +10,7 @@ Imports BESHStatNG.Core.Multivariate
 Imports BESHStatNG.Excel.Common
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
-<TestClass>
+<TestClass, DoNotParallelize>
 Public Class FactorInputWindowsRouteTests
     <TestMethod>
     Public Sub CompiledRunFaValidatesOptionsBeforeCoreFitAndPreservesWorkbookOutput()

@@ -444,8 +444,8 @@ Namespace WorksheetFunctions
         ''' Default: <c>"regression"</c>.
         ''' </param>
         ''' <param name="communalityInitialization">
-        ''' Optional starting communality rule used by principal-axis factoring.
-        ''' Accepted values include <c>"smc"</c> for squared multiple correlations and <c>"one"</c> for unit communalities.
+        ''' Optional starting communality rule for extraction methods that use this option.
+        ''' Accepted values include <c>"smc"</c> for squared multiple correlations and <c>"one"</c> for the full working diagonal.
         ''' Default: <c>"smc"</c>.
         ''' </param>
         ''' <param name="missingValuePolicy">
@@ -772,6 +772,10 @@ Namespace WorksheetFunctions
         ''' A spilled table containing the determinant of the correlation matrix, overall KMO, Bartlett’s test,
         ''' its degrees of freedom and p-value, and RMSR. These diagnostics help judge whether factor analysis is appropriate
         ''' and how well the retained-factor solution reproduces the observed association matrix.
+        '''
+        ''' Unavailable values spill as blank text. A confirmed singular correlation matrix can return determinant zero while
+        ''' Bartlett’s statistic and p-value remain blank. KMO is blank when its denominator is zero. Bartlett’s test of
+        ''' sphericity and the Bartlett score estimator have separate eligibility rules.
         ''' </returns>
         <ExcelFunction(
             Name:="BESH.MULTI.FA_FACTORABILITY",
@@ -803,7 +807,8 @@ Namespace WorksheetFunctions
         ''' <returns>
         ''' A spilled table with one row per analyzed observation and one column per retained factor.
         ''' The first column contains row identifiers after any listwise deletion requested by the missing-value policy.
-        ''' If scores were not requested or could not be estimated reliably, this function returns <c>#N/A</c>.
+        ''' This function returns <c>#N/A</c> when scores were not requested or the requested scores are unavailable.
+        ''' A zero in a score table is a numeric estimate.
         ''' </returns>
         <ExcelFunction(
             Name:="BESH.MULTI.FA_SCORES",

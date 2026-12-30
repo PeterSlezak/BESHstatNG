@@ -1413,7 +1413,7 @@
   <data name="mca.shape" xml:space="preserve"><value>Include at least two categorical variables and two complete observations.</value></data>
   <data name="mca.row-excluded" xml:space="preserve"><value>This observation was excluded because a category is missing or invalid.</value></data>
   <data name="mca.rows-excluded" xml:space="preserve"><value>The report lists observations excluded for missing or invalid categories.</value></data>
-  <data name="mca.capacity" xml:space="preserve"><value>The indicator or Burt table exceeds the supported size. Select fewer observations or categories.</value></data>
+  <data name="mca.capacity" xml:space="preserve"><value>The expanded design exceeds the correspondence calculation limits. Use fewer observations or levels. The limits are 500,000 indicator positions, 256 fitted levels and 65,536 Burt positions.</value></data>
   <data name="PcaOptions" xml:space="preserve"><value>PCA options</value></data>
   <data name="PcaScaling" xml:space="preserve"><value>Analyze</value></data>
   <data name="PcaCorrelation" xml:space="preserve"><value>Correlation matrix</value></data>
@@ -1480,6 +1480,8 @@
   <data name="MultivariateWorkerInputLimit" xml:space="preserve"><value>The selection exceeds the calculation transfer limit. Select fewer observations, variables or categories and try again.</value></data>
   <data name="MultivariateCancelled" xml:space="preserve"><value>The operation was cancelled. Retry when ready.</value></data>
   <data name="mca.input-budget" xml:space="preserve"><value>Input cannot include one complete row. Increase Input or select fewer columns.</value></data>
+  <data name="correspondence.report-capacity" xml:space="preserve"><value>The complete correspondence report exceeds the retained-result capacity. Select fewer count rows or columns and run again.</value></data>
+  <data name="CorrespondenceSnapshotBudget" xml:space="preserve"><value>This selection exceeds the 64 MiB snapshot budget. Select fewer rows or columns and use shorter labels.</value></data>
   <data name="correspondence.source-capacity" xml:space="preserve"><value>The source exceeds the calculation limit of 500,000 positions. Select a smaller rectangle.</value></data>
   <data name="correspondence.column-capacity" xml:space="preserve"><value>The fit supports up to 256 columns. Select fewer data columns.</value></data>
   <data name="ClusterOptions" xml:space="preserve"><value>Clustering options</value></data>
@@ -1904,4 +1906,29 @@
   <data name="ancova.header.Include from" xml:space="preserve"><value>Include from</value></data>
   <data name="ancova.header.Include to" xml:space="preserve"><value>Include to</value></data>
   <data name="ancova.header.Higher fitted response" xml:space="preserve"><value>Higher fitted response</value></data>
+  <data name="CaInputAllowance" xml:space="preserve"><value>The complete count table needs {0:N0} worksheet positions. Input permits {1:N0}. Increase Input or select a smaller complete count table, then run again.</value></data>
+  <data name="McaCompleteRowAllowance" xml:space="preserve"><value>Input permits {0:N0} worksheet positions. One complete observation needs {1:N0}. Increase Input or select fewer variables.</value></data>
+  <data name="CorrespondenceSourcePositions" xml:space="preserve"><value>This correspondence input contains {0:N0} worksheet positions. The method permits {1:N0}. Select a smaller rectangle.</value></data>
+  <data name="CorrespondenceCountColumns" xml:space="preserve"><value>The count matrix needs {0:N0} fitted columns. The method permits {1:N0}. Select fewer columns.</value></data>
+  <data name="CorrespondenceCaptureMemory" xml:space="preserve"><value>The {0:N0} × {1:N0} selection could not be captured within the 64 MiB snapshot budget. Select fewer rows or columns, or shorter labels, then run again.</value></data>
+  <data name="CorrespondenceVerificationMemory" xml:space="preserve"><value>The {0:N0} × {1:N0} selection was captured. Independent worksheet verification exceeded the 64 MiB snapshot budget. Select a smaller complete range and run again.</value></data>
+  <data name="CorrespondenceSourceChanged" xml:space="preserve"><value>The captured source could not be verified because the worksheet data or workbook changed. Select the current range and run again. No output was written by this operation.</value></data>
+  <data name="CorrespondenceFitInactivity" xml:space="preserve"><value>The background fit made no measurable progress for 30 seconds. Retry when other calculations finish or select a smaller input.</value></data>
+  <data name="CorrespondenceOutputStaging" xml:space="preserve"><value>The fitted result is still available. This worksheet extract exceeds the publication memory budget. Choose a smaller Output or publish a smaller part of the report.</value></data>
+  <data name="CorrespondenceSection" xml:space="preserve"><value>Report section</value></data>
+  <data name="CorrespondenceWindow" xml:space="preserve"><value>Rows {0:N0}–{1:N0} of {2:N0}, columns {3:N0}–{4:N0} of {5:N0}</value></data>
+  <data name="CorrespondencePreviousRows" xml:space="preserve"><value>Previous rows</value></data>
+  <data name="CorrespondenceNextRows" xml:space="preserve"><value>Next rows</value></data>
+  <data name="CorrespondencePreviousColumns" xml:space="preserve"><value>Previous columns</value></data>
+  <data name="CorrespondenceNextColumns" xml:space="preserve"><value>Next columns</value></data>
+  <data name="CorrespondenceNextOutput" xml:space="preserve"><value>Prepare the next part of this fitted report</value></data>
+  <data name="CorrespondenceStageTruncated" xml:space="preserve"><value>This report is still available. This worksheet part contains {0:N0} of {1:N0} remaining table positions. Choose the next part after writing to continue within the publication limit. First omitted in {2}, row {3:N0}, column {4:N0}.</value></data>
+  <data name="CorrespondenceOutputAllowance" xml:space="preserve"><value>Output permits this worksheet part to contain {0:N0} of {1:N0} remaining table positions. The full fitted report is still available. Increase Output or choose the next part after writing. First omitted in {2}, row {3:N0}, column {4:N0}.</value></data>
+  <data name="CorrespondenceRetainedFit" xml:space="preserve"><value>Fitted report available. Worksheet output requires a separate Write results action.</value></data>
+  <data name="multivariate.report-capacity" xml:space="preserve"><value>The analysis fitted successfully. The complete report could not be prepared within the report capacity. For a smaller report, select fewer observations or levels and run again.</value></data>
+  <data name="CorrespondenceOutputChart" xml:space="preserve"><value>Content for this new worksheet</value></data>
+  <data name="CorrespondenceOutputTables" xml:space="preserve"><value>Report tables</value></data>
+  <data name="CorrespondenceTransferDeadline" xml:space="preserve"><value>The overall time limit expired while the worker was sending report data. No report was retained and no worksheet was changed. Retry when the host is less busy or select a smaller input.</value></data>
+  <data name="CorrespondenceTransferProtocol" xml:space="preserve"><value>The worker sent report data that could not be verified. No report was retained and no worksheet was changed. Run again to start a fresh calculation.</value></data>
+  <data name="CorrespondenceChartWindowUnavailable" xml:space="preserve"><value>The fitted result is still available. A complete linked worksheet chart could not be prepared for this selection. Choose a table or another available chart and inspect the output again.</value></data>
 </root>

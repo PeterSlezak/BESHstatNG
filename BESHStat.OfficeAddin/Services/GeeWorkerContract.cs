@@ -58,7 +58,7 @@ internal static class GeeWorkerContract
         AllowDuplicateProperties = false,
         RespectRequiredConstructorParameters = true,
         MaxDepth = 16,
-        Converters = { new Binary64(parseContiguousNumbers), new Utf16Text() }
+        Converters = { new Binary64(parseContiguousNumbers), new Utf16Text(parseContiguousNumbers) }
     };
 
     internal static string Capture(SpreadsheetRangeData source, SpreadsheetModelParseOptions? model, GeeAnalysisOptions options)
@@ -195,7 +195,15 @@ internal static class GeeWorkerContract
         if (third is not null) ValidateRange(third, ref remaining);
     }
 
-    private static void ValidateRange(SpreadsheetRangeData source, ref long remaining)
+    internal static void ValidateSimpleCorrespondenceRange(SpreadsheetRangeData source)
+    {
+        long remaining = WorkbookAdapter.SnapshotBytes;
+        var budget = new CorrespondenceSnapshotBudget(source.RowCount, (long)source.RowCount * source.ColumnCount);
+        if (!budget.Fits) throw new JsonException("Invalid range dimensions or worksheet snapshot too large.");
+        ValidateRange(source, ref remaining, budget);
+    }
+
+    private static void ValidateRange(SpreadsheetRangeData source, ref long remaining, CorrespondenceSnapshotBudget? budget = null)
     {
         // Check Excel geometry separately from the detached snapshot and wire budgets.
         // Both sender and receiver enforce the same limits, regardless of the user option.
@@ -213,7 +221,9 @@ internal static class GeeWorkerContract
                 throw new JsonException("The worksheet snapshot is not rectangular.");
             foreach (var cell in row)
             {
-                if (cell is null || (remaining -= WorkbookAdapter.SnapshotCellCost(cell)) < 0)
+                if (cell is null || (budget is not null
+                    ? !budget.Admit(cell)
+                    : (remaining -= WorkbookAdapter.SnapshotCellCost(cell)) < 0))
                     throw new JsonException("Invalid cell or worksheet snapshot too large.");
             }
         }
@@ -239,10 +249,12 @@ internal static class GeeWorkerContract
             writer.WriteStringValue(BitConverter.DoubleToInt64Bits(value).ToString("x16", CultureInfo.InvariantCulture));
     }
 
-    private sealed class Utf16Text : JsonConverter<string>
+    private sealed class Utf16Text(bool shareGeneralFormat) : JsonConverter<string>
     {
         public override string Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
+            if (shareGeneralFormat && reader.TokenType == JsonTokenType.String &&
+                reader.ValueTextEquals("RwBlAG4AZQByAGEAbAA="u8)) return CorrespondenceSnapshotBudget.General;
             var bytes = reader.GetBytesFromBase64();
             if (bytes.Length % 2 != 0) throw new JsonException();
             return new string(MemoryMarshal.Cast<byte, char>(bytes));

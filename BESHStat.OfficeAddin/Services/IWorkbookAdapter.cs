@@ -7,6 +7,7 @@ public sealed record WorkbookResult<T>(string Code, T? Value = default) where T 
 {
     public bool Succeeded => Code == "workbook.ok" && Value is not null;
     internal WorksheetCellPrefix? InputExtract { get; init; }
+    internal IReadOnlyList<CorrespondenceSourceTile>? CorrespondenceSourceTiles { get; init; }
 }
 
 public sealed record SelectedRangeMetadata(int RowCount, int ColumnCount, SpreadsheetRangeReference Reference)
@@ -53,6 +54,8 @@ public sealed class CellReply
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool NegativeZero { get; set; }
 }
 
+internal sealed record CorrespondenceSourceTile(int StartRow, int StartColumn, int RowCount, int ColumnCount, string Digest);
+
 public sealed class ReadReply
 {
     [JsonRequired] public string? Code { get; set; }
@@ -60,6 +63,8 @@ public sealed class ReadReply
     public int? RowOffset { get; set; }
     public int? ColumnOffset { get; set; }
     public List<List<CellReply>>? Rows { get; set; }
+    public double[]? GeneralNumbers { get; set; }
+    public string? CorrespondenceDigest { get; set; }
     public bool? Done { get; set; }
 }
 

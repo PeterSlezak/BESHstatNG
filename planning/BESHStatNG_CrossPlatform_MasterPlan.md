@@ -1,6 +1,6 @@
 # BESHStatNG cross-platform master plan
 
-**Phase 08 closing verification in progress · 191 of 276 batches accepted (69.2%) · 83 planned · 2 historical closures**
+**Phase 08 closed by the owner with recorded limitations · 191 of 276 batches accepted (69.2%) · 83 planned · 2 historical closures**
 
 [Progress](#progress) · [Phase 07](#phase-07) · [Next work](#next-work) · [Planned batches](#planned-batches) · [Phase 10A · PK/PD](#phase-10a) · [Phase 11A · Meta-analysis and forecasting](#phase-11a) · [Delivery checks](#delivery-checks) · [Earlier batches](#earlier-batches)
 
@@ -67,28 +67,28 @@ The accepted 07.10 changes are integrated through commit `9f2215dd3e661068bc8f6e
 
 ## Next work
 
-Complete Phase 08 before resuming Phase 10. The owner accepted corrected 08.06 including DL3 and FA1–FA7 at tree `a0e3ce3b1a58bb23449a86fc233900c796444337`. The historical FA1–FA4 patch start was `83d090f21b0705ddb227720ad1c994cda15b2b5d`. The earlier acceptances were `62263a3f392894ee6c0fc73378399a2c47c3d6d1` for DL3 and FA1–FA4, `0c9b5b9162a1c82b2667e32da243d151f8f6b715` for FA5 and `ba0600557c6fedf201cebe7ff1428538e78d612f` for FA6.
+Phase 08 is closed by the owner with recorded limitations. The owner accepted corrected 08.06 including DL3 and FA1–FA7 at tree `a0e3ce3b1a58bb23449a86fc233900c796444337`. The historical FA1–FA4 patch start was `83d090f21b0705ddb227720ad1c994cda15b2b5d`. The earlier acceptances were `62263a3f392894ee6c0fc73378399a2c47c3d6d1` for DL3 and FA1–FA4, `0c9b5b9162a1c82b2667e32da243d151f8f6b715` for FA5 and `ba0600557c6fedf201cebe7ff1428538e78d612f` for FA6.
 
-Local main integrates the accepted 08.06 tree in `d8843b219c1af6e7e712b2a5601c62f93e05246c`. The local tracking ref agrees. The noninteractive GitHub query could not reach port 443, so live remote reconciliation remains an integration gate. Corrected 08.05 including DL1 and DL2 remains integrated in `5bbdeb588336b270459ed4c040523377efbb8bbb` at tree `4a60fd924dca4cf0dda7ebb97f07aaedddf2c577`.
+Local main integrates the accepted 08.06 tree in `d8843b219c1af6e7e712b2a5601c62f93e05246c`. At the time, the local tracking ref agreed and the noninteractive GitHub query could not reach port 443. Corrected 08.05 including DL1 and DL2 remains integrated in `5bbdeb588336b270459ed4c040523377efbb8bbb` at tree `4a60fd924dca4cf0dda7ebb97f07aaedddf2c577`.
 
-The owner accepted DA4 and corrected 08.07 at tree `330f354055e4a0ad410a26ed9884b4a06a866cba`. All seven Phase 08 batches are accepted. Local main integrates that exact tree in `1817c03ce04b3a24f32b8b09865eb28c5c5e8b`. The local tracking ref points to the same commit, and the live remote query was blocked on port 443. Remote reconciliation remains open.
+The owner accepted DA4 and corrected 08.07 at tree `330f354055e4a0ad410a26ed9884b4a06a866cba`. All seven Phase 08 batches are accepted. Local main integrates that exact tree in `1817c03ce04b3a24f32b8b09865eb28c5c5e8b`. At the time, the local tracking ref pointed to the same commit and the live remote query was blocked on port 443.
 
 08.07 adds Office discriminant fitting and keeps optional input review for Factor Analysis and Discriminant Analysis. Both graphical interfaces share retained-sample K-fold feasibility, typed class collision checks and explicit prior validation. Each subsequent batch requires separate approval. 10.06 depends on 08.05, 09.04 and 10.02. 08.05 and 10.02 are accepted and integrated locally. 09.04 and its prerequisite 09.03 remain planned.
 
-The owner accepted the P8C7–P8C11 corrections at tree `ea6d3993eafd59bcd9d32d5699ae00facc0b6cb0`. These cover Python verification, compact input, indicator fitting, clustering and lossless Node test identities. P8C12–P8C15 are approved and in progress. Their remaining scope covers current Python checks, compact source verification, complete CA and MCA report retention and publication, and actionable bilingual diagnostics. Keep technical closure, live qualification and integration separate.
+The owner accepted P8C1–P8C19 and closed Phase 08 with recorded limitations. The accepted corrections cover PCA streaming and concurrency, hierarchical clustering, CA and MCA fitting and retained worksheet output, bilingual diagnostics, generated Help and verification tools. All seven batches remain accepted. The corrections add no batch credit, and the original 26 Excel-DNA release-note entries are retained.
 
-P8C1–P8C6 and the original 26 Excel-DNA release-note entries are accepted. Phase 08 corrections retain their original batch credit. Run only directly affected unit tests during the current correction work and one final full Debug regression on the frozen candidate. Compare with the accepted P8C7–P8C11 records of 32,754 managed and 2,157 Node passes. Keep historical Python and Ribbon findings separate from current results.
+The closing campaign passed 32,798 of 32,823 managed tests, 2,165 Node tests and all 526 active Scripts checks. The Debug wrapper stopped after Common. The owner accepted the recorded ANOVA and Common chart-cutoff failures, two Help Python source-literal failures, numeric differences in 15 Windows recordings and the historical Python and Ribbon findings. The full simulated CA and MCA workflows passed with high latency at extreme inputs. Live Excel-DNA, desktop Office.js, Excel Online and real workbook save/reopen were unrun. Mac was unobserved.
 
 | Workstream | Practical order |
 |---|---|
-| Multivariate analysis | Complete the open Phase 08 technical checks and owner review. All seven software batches remain accepted. |
+| Multivariate analysis | Closed by the owner with recorded limitations. Retain the accepted behavior and verification evidence for all seven batches. |
 | Process control and matching | 09.01 and 09.03 have their prerequisites in place. Matching in 09.03 unlocks overlap options in 09.06 and balance and inference in 09.04. |
 | Charts and PK/PD | Complete the remaining Phase 10 batches, then 10A.01–10A.20. The new phase adds PK/PD analyses, worksheet functions, plots and conventional crossover BE. |
 | Worksheet formulas | Follow 10A with Phase 11. Reconcile the original 274 Windows exports, later additions and PK/PD functions against the actual catalogue. Reuse the Office formula support delivered in 10A. |
 | Meta-analysis and forecasting | After Phase 11, deliver the meta-analysis and time-series suites in 11A, then verify both together before production registration. |
 | Distribution | 12.01 can start independently. Keep development sideloading separate from production distribution. |
 
-MV4 preserves captured workbook names and the explicit unavailable fallback. P8C6 resolved the measured large-PCA overlap timeout. Retain the successful PCA and hierarchical controls during Phase 08 close and 13.05, alongside CA/MCA capacity, memory, cancellation and recovery checks.
+MV4 preserves captured workbook names and the explicit unavailable fallback. P8C6 resolved the measured large-PCA overlap timeout. Retain the successful PCA and hierarchical controls during 13.05, alongside CA/MCA capacity, memory, cancellation and recovery checks.
 
 ## Planned batches
 
@@ -630,7 +630,7 @@ The index below preserves every earlier ID. Open a phase to look up a feature. F
 | Batch | Integrated scope |
 |---|---|
 | 08.07 | Discriminant analysis with separate validation and fitting, including DA1–DA4. The owner accepted tree `330f354055e4a0ad410a26ed9884b4a06a866cba`. Local main integrates it in `1817c03c`. |
-| 08.06 | Factor extraction and rotation, including DL3 and FA1–FA7. The owner accepted tree `a0e3ce3b1a58bb23449a86fc233900c796444337`. Local main integrates it in `d8843b21`. Live remote reconciliation remains pending. |
+| 08.06 | Factor extraction and rotation, including DL3 and FA1–FA7. The owner accepted tree `a0e3ce3b1a58bb23449a86fc233900c796444337`. Local main integrated it in `d8843b21`. |
 | 08.05 | Multivariate diagnostics and plot labels, including DL1 and DL2. The owner accepted tree `4a60fd924dca4cf0dda7ebb97f07aaedddf2c577`. Local main integrates it in `5bbdeb58`. |
 | 08.04 | Factor and discriminant input review, including FD1–FD3. The owner accepted tree `f8329092ce3d26518b16cb4b147064803b85565a`. Local main integrates it in `fdf606ac`. |
 | 08.03 | Hierarchical and k-means clustering. The owner accepted corrected CL1–CL5. Local main integrates accepted tree `777ddd9b9b4aef1a2e31efab4e2a2d99e8ca21ee` in `b5be0164`. Capacity and performance checks carry to 08.05. |

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { createGeeBackground } from '../wwwroot/js/geeBackground.mjs';
+import { sealCorrespondencePage } from '../wwwroot/js/correspondencePageIntegrity.mjs';
 
 const first = '1'.repeat(32), second = '2'.repeat(32), build = '1/build';
 
@@ -51,13 +53,14 @@ test('multivariate requested pages release a timed-out run and admit a clean ret
 
     const stalled = await prepare(first);
     const obsolete = stalled.listeners.get('message');
-    const firstPage = f.takeWorksheetResultPage(first, 0);
-    stalled.send('result-page', { sequence: 0, total: 2, document: 'cells', final: false });
-    assert.deepEqual(await firstPage, { code: 'gee.worker.ok', document: 'cells' });
+    const firstPage = f.takeCorrespondenceResultPage(first, 0);
+    const raw = 'competing-risk-fragment-v1/{}\ncells\0\r\n\u2028';
+    stalled.send('result-page', { sequence: 0, total: 2, document: raw, final: false });
+    assert.equal(await firstPage, raw);
     assert.equal(stalled.request.sequence, 0);
-    const pending = f.takeWorksheetResultPage(first, 1);
+    const pending = f.takeCorrespondenceResultPage(first, 1);
     t.mock.timers.tick(30);
-    assert.equal((await pending).code, 'gee.worker.timeout');
+    assert.equal(await pending, '\0gee.worker.timeout');
     assertClosed(stalled);
 
     const fresh = await prepare(second);
@@ -77,6 +80,29 @@ test('multivariate requested pages release a timed-out run and admit a clean ret
     f.cancel(first);
     assert.equal((await cancelledPage).code, 'gee.worker.cancelled');
     assertClosed(cancelled);
+
+    const forgedStatus = await prepare(first);
+    const checkedPage = f.takeCorrespondenceResultPage(first, 0);
+    forgedStatus.send('result-page', { sequence: 0, total: 2, document: '\0gee.worker.timeout', final: false });
+    assert.equal(await checkedPage, '\0gee.worker.protocol');
+    f.cancel(first);
+    assertClosed(forgedStatus);
+
+    const badDigest = await prepare(first);
+    const unsealedHeader = 'competing-risk-fragment-v1/' + JSON.stringify({
+        Profile: 'ca-retained-v1', Table: null, Digest: '0'.repeat(64)
+    });
+    const body = 'cells\0\r\n\u2028\ud800';
+    const document = await sealCorrespondencePage(unsealedHeader + '\n' + body);
+    const expectedDigest = createHash('sha256').update(body).digest('hex').toUpperCase();
+    assert.equal(document, unsealedHeader.replace('0'.repeat(64), expectedDigest) + '\n' + body);
+    const validPage = f.takeCorrespondenceResultPage(first, 0);
+    badDigest.send('result-page', { sequence: 0, total: 2, document, final: false });
+    assert.equal(await validPage, document);
+    const corruptPage = f.takeCorrespondenceResultPage(first, 1);
+    badDigest.send('result-page', { sequence: 1, total: 2, document: document + 'x', final: true });
+    assert.equal(await corruptPage, '\0gee.worker.protocol');
+    assertClosed(badDigest);
 });
 
 test('ordinary worksheet results are pulled in order and a stalled or cancelled pull retires the run', async () => {
@@ -285,4 +311,37 @@ for (const [label, change] of [
     worker.send('result-page', { sequence: 1, total: 3, final: false, document: 'second', ...change });
     assert.equal((await pending).code, 'gee.worker.protocol');
     assertClosed(worker);
+});
+
+test("multivariate fit progress advances only on increasing work and a stalled fit still times out", async t => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const f = fixture(30);
+    async function fit(id) {
+        const opening = f.beginGeeInput(id, build, "multivariate");
+        const worker = f.workers.at(-1);
+        worker.send("ready", { build });
+        assert.equal((await opening).code, "gee.worker.ready");
+        const fragment = f.appendGeeInput(id, 0, "e30=");
+        worker.send("input-accepted", { sequence: 0 });
+        assert.equal((await fragment).code, "gee.worker.ready");
+        const pending = f.finishGeeInput(id, 1);
+        worker.send("fit");
+        return { worker, pending };
+    }
+    const stalled = await fit(first);
+    const progress = f.progress(first);
+    t.mock.timers.tick(20);
+    stalled.worker.send("fit-progress", { completed: 32 });
+    assert.equal(f.progress(first), progress + 1);
+    t.mock.timers.tick(20);
+    assert.equal(stalled.worker.stops, 0);
+    t.mock.timers.tick(10);
+    assert.equal((await stalled.pending).code, "gee.worker.timeout");
+    assertClosed(stalled.worker);
+
+    const malformed = await fit(second);
+    malformed.worker.send("fit-progress", { completed: 32 });
+    malformed.worker.send("fit-progress", { completed: 32 });
+    assert.equal((await malformed.pending).code, "gee.worker.protocol");
+    assertClosed(malformed.worker);
 });

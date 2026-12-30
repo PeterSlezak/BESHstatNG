@@ -1,6 +1,7 @@
 import { createOfficeHost } from "./officeHost.mjs";
 import { createProductionWriter } from "./productionWriter.mjs";
 import { createWorksheetDiscovery } from "./worksheetDiscovery.mjs";
+import { correspondenceTileWitness } from "./correspondenceSourceWitness.mjs";
 
 const OK = "workbook.ok";
 const defaults = Object.freeze({ maxRangeCells: 10000, maxTotalCells: 10000, maxRanges: 64,
@@ -107,6 +108,10 @@ export function createWorkbookTransport(scope = globalThis, { now = () => perfor
         op.elapsed = elapsed;
         if (elapsed > op.limits.timeBudgetMilliseconds) throw timeout(op);
         if (op.document && document() !== op.document) reject("user.document-changed");
+        if (op.witnessCorrespondence) {
+            const code = writer.checkCorrespondenceCapture(op.meta);
+            if (code !== OK) reject(code);
+        }
     }
     async function bounded(action, op) {
         check(op);
@@ -200,9 +205,11 @@ export function createWorkbookTransport(scope = globalThis, { now = () => perfor
             return { metadata: observed };
         });
     }
-    async function readNext(id) {
+    async function readNext(id, compactGeneralNumbers = false) {
         const op = active;
+        if (typeof compactGeneralNumbers !== "boolean") return { code: "user.input-invalid" };
         if (!op || op.id !== id || op.metadataOnly || !op.meta || op.inFlight) return { code: "user.input-invalid" };
+        op.witnessCorrespondence = compactGeneralNumbers && typeof writer?.checkCorrespondenceCapture === "function";
         op.inFlight = true;
         try { return await guarded(op, async () => {
             if (op.row >= op.meta.rowCount) reject("user.input-invalid");
@@ -215,7 +222,7 @@ export function createWorkbookTransport(scope = globalThis, { now = () => perfor
                 // getRangeByIndexes requires 1.7. Generated, unqualified A1 uses only 1.1.
                 const local = address(op.meta.startRow + rowOffset, op.meta.startColumn + columnOffset, rows, cols);
                 const tile = load(observed.range.worksheet.getRange(local));
-                tile.load("values,valueTypes,numberFormat");
+                tile.load(op.witnessCorrespondence ? "values,valueTypes,numberFormat,formulas" : "values,valueTypes,numberFormat");
                 mark(op, "read.payload-sync-started");
                 await bounded(() => context.sync(), op);
                 check(op);
@@ -225,6 +232,27 @@ export function createWorkbookTransport(scope = globalThis, { now = () => perfor
                     startRow: op.meta.startRow + rowOffset, startColumn: op.meta.startColumn + columnOffset, rowCount: rows, columnCount: cols });
                 for (const matrix of [tile.values, tile.valueTypes, tile.numberFormat])
                     if (!Array.isArray(matrix) || matrix.length !== rows || matrix.some(row => !Array.isArray(row) || row.length !== cols)) reject("host.invalid-response");
+                let witness = {};
+                if (op.witnessCorrespondence) {
+                    try { witness = { correspondenceDigest: await correspondenceTileWitness(scope, tile, rows, cols) }; }
+                    catch (error) {
+                        if (["host.invalid-response", "input.estimated-bytes"].includes(error?.safeCode)) reject(error.safeCode);
+                        throw error;
+                    }
+                    check(op);
+                }
+                // Only exact General, finite numeric cells can use the packed reply.
+                // Keep negative zero on the typed route, where its sign bit is explicit.
+                if (compactGeneralNumbers && tile.values.every((row, r) => row.every((value, c) => {
+                    const type = tile.valueTypes[r][c];
+                    return typeof type === "string" && /^(integer|double)$/i.test(type) &&
+                        tile.numberFormat[r][c] === "General" && Number.isFinite(value) && !Object.is(value, -0);
+                }))) {
+                    op.bytes += rows * cols * (op.limits.estimatedBytesPerCell + 14);
+                    if (op.bytes > op.limits.maxEstimatedBytes) reject("input.estimated-bytes");
+                    await observe(context, op, "reconcile");
+                    return { metadata: op.meta, rowOffset, columnOffset, generalNumbers: tile.values.flat(), ...witness };
+                }
                 const cells = tile.values.map((row, r) => row.map((value, c) => {
                     const result = cell(value, tile.valueTypes[r][c], tile.numberFormat[r][c]);
                     op.bytes += op.limits.estimatedBytesPerCell + 2 * (result.textValue.length + result.numberFormat.length);
@@ -233,7 +261,7 @@ export function createWorkbookTransport(scope = globalThis, { now = () => perfor
                 }));
                 // Recheck the selection and sheet after the payload sync too.
                 await observe(context, op, "reconcile");
-                return { metadata: op.meta, rowOffset, columnOffset, rows: cells };
+                return { metadata: op.meta, rowOffset, columnOffset, rows: cells, ...witness };
             });
             op.column += width;
             if (op.column >= op.meta.columnCount) { op.column = 0; op.row += height; }
@@ -322,6 +350,8 @@ export function createWorkbookTransport(scope = globalThis, { now = () => perfor
         pinScalarPlacement: (expectedDocument, callback) => pilot("pinScalarPlacement", expectedDocument, callback),
         pinSources: (sources, callback) => pilot("pinSources", sources, callback),
         pinWorksheetPrefixes: (sources, callback) => pilot("pinWorksheetPrefixes", sources, callback),
+        beginCorrespondenceCapture: (metadata, handle) => pilot("beginCorrespondenceCapture", metadata, handle),
+        pinCorrespondenceSource: (metadata, handle, tiles, callback) => pilot("pinCorrespondenceSource", metadata, handle, tiles, callback),
         pinRegressionSources: (sources, callback) => pilot("pinRegressionSources", sources, callback),
         pinIndependentSources: (sources, callback) => pilot("pinIndependentSources", sources, callback),
         readPairedSources: (sources, callback) => pilot("readPairedSources", sources, callback),

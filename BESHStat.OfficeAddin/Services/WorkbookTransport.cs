@@ -101,6 +101,8 @@ public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagno
         catch (Exception) { /* The component has already unsubscribed; late owner callbacks stay inert. */ }
     }
     public Task<ReadReply?> ReadNextAsync(string id, CancellationToken token) => InvokeAsync<ReadReply>("readNext", token, id);
+    internal Task<ReadReply?> ReadNextCorrespondenceAsync(string id, CancellationToken token) =>
+        InvokeAsync<ReadReply>("readNext", token, id, true);
     public Task<ReadReply?> FinishReadAsync(string id, CancellationToken token) => InvokeAsync<ReadReply>("finishRead", token, id);
     private (string Plan, bool? Saved)? disclosureReceipt;
 
@@ -145,6 +147,24 @@ public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagno
 
     public Task<PilotReply?> PinWorksheetPrefixesAsync(IReadOnlyList<PhysicalSource> sources, CancellationToken token) =>
         PinSourcePartsAsync("pinWorksheetPrefixes", sources, token);
+
+    internal Task<PilotReply?> BeginCorrespondenceCaptureAsync(SpreadsheetRangeReference reference, string handle, CancellationToken token) =>
+        InvokeAsync<PilotReply>("beginCorrespondenceCapture", token, reference, handle);
+
+    internal async Task<PilotReply?> PinCorrespondenceSourceAsync(SpreadsheetRangeData snapshot, string handle,
+        IReadOnlyList<CorrespondenceSourceTile> tiles, CancellationToken token)
+    {
+        activeSourceToken = null;
+        var version = ++sourceGeneration;
+        var metadata = new RangeMetadata { WorksheetId = snapshot.WorksheetId, WorksheetName = snapshot.WorksheetName,
+            Address = snapshot.Address, StartRow = snapshot.StartRow, StartColumn = snapshot.StartColumn,
+            RowCount = snapshot.RowCount, ColumnCount = snapshot.ColumnCount };
+        var reply = await InvokeAsync<PilotReply>("pinCorrespondenceSource", token, metadata, handle, tiles,
+            callback ??= DotNetObjectReference.Create(this));
+        if (!disposed && version == sourceGeneration && !token.IsCancellationRequested && reply?.Code == "workbook.ok")
+            activeSourceToken = reply.SourceToken;
+        return reply;
+    }
 
     public Task<PilotReply?> PinRegressionSourcesAsync(IReadOnlyList<PhysicalSource> sources, CancellationToken token) =>
         PinSourcePartsAsync("pinRegressionSources", sources, token);

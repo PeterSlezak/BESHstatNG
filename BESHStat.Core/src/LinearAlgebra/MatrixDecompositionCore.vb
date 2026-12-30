@@ -150,6 +150,11 @@ Namespace Matrix
         End Function
 
         Public Function DecomposeSvd(matrix(,) As Double, cancellation As System.Threading.CancellationToken) As SvdResult
+            Return DecomposeSvd(matrix, cancellation, Nothing)
+        End Function
+
+        Friend Function DecomposeSvd(matrix(,) As Double, cancellation As System.Threading.CancellationToken,
+                                     progress As Action(Of Integer)) As SvdResult
             cancellation.ThrowIfCancellationRequested()
             Dim i As Integer
             Dim l As Integer
@@ -262,10 +267,12 @@ Namespace Matrix
                 If anorm < Math.Abs(singularValues(i)) + Math.Abs(rv1(i)) Then
                     anorm = Math.Abs(singularValues(i)) + Math.Abs(rv1(i))
                 End If
+                ReportSvdWork(progress, i + 1, n + 1, 0, 12)
             Next
 
             ' Accumulation of right-hand transformations.
             For i = n To 0 Step -1
+                cancellation.ThrowIfCancellationRequested()
                 If i < n Then
                     If g <> 0.0R Then
                         For j = l To n
@@ -292,11 +299,13 @@ Namespace Matrix
                 v(i, i) = 1.0R
                 g = rv1(i)
                 l = i
+                ReportSvdWork(progress, n - i + 1, n + 1, 12, 6)
             Next
 
             ' Accumulation of left-hand transformations.
             Dim minimumIndex As Integer = Math.Min(m, n)
             For i = minimumIndex To 0 Step -1
+                cancellation.ThrowIfCancellationRequested()
                 l = i + 1
                 g = singularValues(i)
 
@@ -326,12 +335,14 @@ Namespace Matrix
                     Next
                 End If
                 a(i, i) += 1.0R
+                ReportSvdWork(progress, minimumIndex - i + 1, minimumIndex + 1, 18, 8)
             Next
 
             ' Diagonalization of the bidiagonal form.
             For kIndex = n To 0 Step -1
                 cancellation.ThrowIfCancellationRequested()
                 For iteration = 1 To 100
+                    cancellation.ThrowIfCancellationRequested()
                     For l = kIndex To 0 Step -1
                         nm = l - 1
                         If Math.Abs(rv1(l)) + anorm = anorm Then GoTo SplitOk
@@ -436,6 +447,7 @@ SplitOk:
                     rv1(kIndex) = f
                     singularValues(kIndex) = x
                 Next
+                ReportSvdWork(progress, n - kIndex + 1, n + 1, 26, 6)
             Next
 
             Return New SvdResult With {
@@ -445,6 +457,13 @@ SplitOk:
                 .V = v
             }
         End Function
+
+        Private Sub ReportSvdWork(progress As Action(Of Integer), completed As Integer, total As Integer,
+                                  offset As Integer, span As Integer)
+            If progress Is Nothing Then Return
+            Dim current = CInt((CLng(completed) * span) \ total)
+            If current > (CLng(completed - 1) * span) \ total Then progress(offset + current)
+        End Sub
 
         Public Function SolveQr(qr As QrResult, rightHandSide(,) As Double) As Double(,)
             Dim qtTimesB(,) As Double = MatrixArithmeticCore.Multiply(
