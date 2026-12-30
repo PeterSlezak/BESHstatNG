@@ -104,17 +104,18 @@ Public Class AssumptionReportAdapterTests
                                            includeDescriptive:=withSupplements, includeBoxPlot:=withSupplements))
         AssertExactAssumptionTables(native, portable)
         Dim primary = portable.Tables(0).Model
-        Assert.AreEqual(13, primary.RowCount)
+        Assert.AreEqual(14, primary.RowCount)
         Assert.AreEqual(2, primary.ColumnCount)
-        CollectionAssert.AreEqual({3, 6, 9, 12}, primary.PvalueCells.Select(Function(c) c.BodyRow).ToArray())
+        CollectionAssert.AreEqual({3, 6, 9, 13}, primary.PvalueCells.Select(Function(c) c.BodyRow).ToArray())
         CollectionAssert.AreEqual({2, 2, 2, 2}, primary.PvalueCells.Select(Function(c) c.BodyColumn).ToArray())
         Dim expectedLabels = {"Fligner-Killeen", "Levene", "Squared Ranks", "Bartlett"}
         For index = 0 To 3
+            Dim probabilityRow = If(index = 3, 13, index * 3 + 3)
             Assert.AreEqual(expectedLabels(index), CStr(primary.Values(index * 3 + 1, 0)))
-            Assert.AreEqual("Test statistics", CStr(primary.Values(index * 3 + 2, 0)))
-            Assert.AreEqual("P-value", CStr(primary.Values(index * 3 + 3, 0)))
+            Assert.AreEqual(If(index = 3, "K-squared", "Test statistics"), CStr(primary.Values(index * 3 + 2, 0)))
+            Assert.AreEqual("P-value", CStr(primary.Values(probabilityRow, 0)))
             Assert.AreEqual(statistics(index), CDbl(primary.Values(index * 3 + 2, 1)), 1.0E-12R)
-            Dim probability = CDbl(primary.Values(index * 3 + 3, 1))
+            Dim probability = CDbl(primary.Values(probabilityRow, 1))
             If pvalues(index) < 1.0E-10R Then
                 'The legacy owner subtracts a CDF near one. Test the positive tail
                 'within a half ULP of that CDF and a relative tail bound.
@@ -125,6 +126,8 @@ Public Class AssumptionReportAdapterTests
                 Assert.AreEqual(pvalues(index), probability, 3.0E-13R)
             End If
         Next
+        Assert.AreEqual("df", primary.Values(12, 0))
+        Assert.AreEqual(2.0R, primary.Values(12, 1))
         If selectedCochran Then
             Assert.IsFalse(portable.Report.CochranC.Result.Available)
             Assert.IsFalse(portable.Report.CochranC.Plot.Available)

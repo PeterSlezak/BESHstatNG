@@ -1045,7 +1045,8 @@ Namespace assumptions
         ''' <returns>
         ''' A <see cref="TestResult"/> containing:
         ''' <list type="bullet">
-        ''' <item><description><c>TestStatistics1</c>: the Bartlett chi-square test statistic.</description></item>
+        ''' <item><description><c>TestStatistics1</c>: the Bartlett K-squared statistic.</description></item>
+        ''' <item><description><c>DF1</c>: the degrees of freedom for the chi-square reference distribution.</description></item>
         ''' <item><description><c>Pvalue</c>: the p-value for the test of equal variances.</description></item>
         ''' </list>
         ''' Returns an empty <see cref="TestResult"/> if only one group is provided or if any group has fewer than 2 observations.
@@ -1094,7 +1095,8 @@ Namespace assumptions
             Next
 
             out.TestStatistics1 = ((n - k) * Math.Log(Sp) - sum1) / (1 + (1.0 / (3 * (k - 1))) * (sum2 - 1.0 / (n - k)))
-            out.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(out.TestStatistics1, k - 1)
+            out.DF1 = k - 1
+            out.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(out.TestStatistics1, out.DF1)
 
             Return out
         End Function

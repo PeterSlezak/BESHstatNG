@@ -598,6 +598,7 @@ Imports System.Threading
         Private Shared Function Homogeneity(groups As Double()(), selected As HomogeneityMethods, token As CancellationToken,
                                             portableIssues As List(Of SpreadsheetValidationIssue)) As AssumptionTableSpecification
             Dim body As Object(,) = Nothing
+            Dim pvalues As New List(Of ResultTableCellAddress)
             For Each method In {HomogeneityMethods.FlignerKilleen, HomogeneityMethods.LeveneMedian, HomogeneityMethods.SquaredRanks, HomogeneityMethods.Bartlett}
                 If (selected And method) = 0 Then Continue For
                 token.ThrowIfCancellationRequested()
@@ -613,10 +614,11 @@ Imports System.Threading
                         calculate = AddressOf Global.BESHStatNG.Core.assumptions.BartlettTEST : label = "Bartlett"
                 End Select
                 Dim statistic As Object = Nothing, probability As Object = Nothing
+                Dim result As TestResult = Nothing
                 If portableIssues Is Nothing Then
-                    Dim legacy = calculate(groups)
-                    statistic = legacy.TestStatistics1
-                    probability = legacy.Pvalue
+                    result = calculate(groups)
+                    statistic = result.TestStatistics1
+                    probability = result.Pvalue
                 Else
                     Dim reason As String = Nothing
                     If groups.Length < 2 Then
@@ -626,7 +628,6 @@ Imports System.Threading
                     ElseIf method = HomogeneityMethods.LeveneMedian AndAlso groups.All(Function(g) g.Length = 1) Then
                         reason = "Levene requires residual degrees of freedom."
                     End If
-                    Dim result As TestResult = Nothing
                     If reason Is Nothing Then
                         Try
                             result = calculate(groups)
@@ -636,13 +637,16 @@ Imports System.Threading
                     End If
                     ProjectInference(result, reason, label, "options." & method.ToString(), portableIssues, statistic, probability)
                 End If
-                Dim block As Object(,) = {{label, ""}, {"Test statistics", statistic}, {"P-value", probability}}
+                Dim block As Object(,)
+                If method = HomogeneityMethods.Bartlett Then
+                    Dim df As Object = Nothing
+                    If statistic IsNot Nothing AndAlso result.DF1 > 0 Then df = result.DF1
+                    block = {{label, ""}, {"K-squared", statistic}, {"df", df}, {"P-value", probability}}
+                Else
+                    block = {{label, ""}, {"Test statistics", statistic}, {"P-value", probability}}
+                End If
                 body = If(body Is Nothing, block, Global.BESHStatNG.Core.DataManagement.ArrayUtilities.HorizontalStackArrays(body, block))
-            Next
-            Dim pvalues As New List(Of ResultTableCellAddress)
-            'The established array helper appends each 3-by-2 block below the preceding block.
-            For row = 3 To body.GetLength(0) Step 3
-                pvalues.Add(New ResultTableCellAddress(row, 2))
+                pvalues.Add(New ResultTableCellAddress(body.GetLength(0), 2))
             Next
             Return New AssumptionTableSpecification(body, {New String() {"Homogeneity of Variances", ""}}, pvalues:=pvalues)
         End Function

@@ -160,10 +160,12 @@ Friend NotInheritable Class LegacyAssumptionCharacterization
 
             If bartlett Then
                 varResult = Global.BESHStatNG.Core.assumptions.BartlettTEST(data.X)
+                Dim df As Object = If(varResult.DF1 > 0, CObj(varResult.DF1), Nothing)
+                Dim block As Object(,) = {{"Bartlett", ""}, {"K-squared", varResult.TestStatistics1}, {"df", df}, {"P-value", varResult.Pvalue}}
                 If o Is Nothing Then
-                    o = {{"Bartlett", ""}, {"Test statistics", varResult.TestStatistics1}, {"P-value", varResult.Pvalue}}
+                    o = block
                 Else
-                    o = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.HorizontalStackArrays(o, {{"Bartlett", ""}, {"Test statistics", varResult.TestStatistics1}, {"P-value", varResult.Pvalue}})
+                    o = Global.BESHStatNG.Core.DataManagement.ArrayUtilities.HorizontalStackArrays(o, block)
                 End If
             End If
             t.AddHeaderTopRow({"Homogeneity of Variances", ""})

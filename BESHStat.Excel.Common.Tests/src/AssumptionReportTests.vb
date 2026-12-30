@@ -128,7 +128,7 @@ Public Class AssumptionReportTests
         Dim result = AssumptionReportPolicy.Build(inputData, New AssumptionReportOptions(AssumptionReportKind.Homogeneity, homogeneity:=CType(bits, HomogeneityMethods)))
         Assert.IsTrue(result.Success)
         Dim table = result.Tables(0).ToLegacyTable().ToOutputModel()
-        Dim index = 0
+        Dim row = 1, index = 0
         For Each flag In {1, 2, 4, 8}
             If (bits And flag) = 0 Then Continue For
             Dim expected As Global.BESHStatNG.Core.TestResult
@@ -139,12 +139,24 @@ Public Class AssumptionReportTests
                 Case 4 : expected = Global.BESHStatNG.Core.assumptions.SquaredRanksTestVARIANCE(inputData.Groups) : label = "Squared Ranks"
                 Case Else : expected = Global.BESHStatNG.Core.assumptions.BartlettTEST(inputData.Groups) : label = "Bartlett"
             End Select
-            Assert.AreEqual(label, table.Values(1 + 3 * index, 0))
-            Assert.AreEqual(expected.TestStatistics1, CDbl(table.Values(2 + 3 * index, 1)), 1.0E-12)
-            Assert.AreEqual(expected.Pvalue, CDbl(table.Values(3 + 3 * index, 1)), 1.0E-12)
-            Assert.AreEqual(3 * (index + 1), table.PvalueCells(index).BodyRow)
+            Assert.AreEqual(label, table.Values(row, 0))
+            Assert.AreEqual(If(flag = 8, "K-squared", "Test statistics"), table.Values(row + 1, 0))
+            Assert.AreEqual(expected.TestStatistics1, CDbl(table.Values(row + 1, 1)), 1.0E-12)
+            row += 2
+            If flag = 8 Then
+                Assert.AreEqual("df", table.Values(row, 0))
+                Assert.AreEqual(1.0R, table.Values(row, 1))
+                row += 1
+            End If
+            Assert.AreEqual("P-value", table.Values(row, 0))
+            Assert.AreEqual(expected.Pvalue, CDbl(table.Values(row, 1)), 1.0E-12)
+            Assert.AreEqual(row, table.PvalueCells(index).BodyRow)
+            Assert.AreEqual(2, table.PvalueCells(index).BodyColumn)
+            row += 1
             index += 1
         Next
+        Assert.AreEqual(row, table.RowCount)
+        Assert.AreEqual(index, table.PvalueCells.Count)
     End Sub
 
     <DataTestMethod> <DataRow(AssumptionOutlierMethod.Grubbs, 30)> <DataRow(AssumptionOutlierMethod.Rosner, 30)>
@@ -242,7 +254,8 @@ Public Class AssumptionReportTests
         'Core may fail or return undefined numeric cells; neither becomes a valid zero/NA.
         If result.Success Then
             Dim values = result.Tables(0).ToArtifact(0).Model.Values
-            If Double.IsNaN(CDbl(values(2, 1))) OrElse Double.IsNaN(CDbl(values(3, 1))) OrElse Double.IsInfinity(CDbl(values(2, 1))) Then
+            Dim probabilityRow = If(bits = 8, 4, 3)
+            If Double.IsNaN(CDbl(values(2, 1))) OrElse Double.IsNaN(CDbl(values(probabilityRow, 1))) OrElse Double.IsInfinity(CDbl(values(2, 1))) Then
                 Assert.IsTrue(result.Validation.Issues.Any(Function(i) i.Code = "ASSUMPTION_UNDEFINED_RESULT"))
             End If
         Else

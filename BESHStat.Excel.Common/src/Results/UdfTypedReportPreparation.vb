@@ -390,7 +390,11 @@ Imports BESHStatNG.Excel.Common.UdfRegressionOutputReports
                 Return UdfReportProjection.FromFault(UdfReportFault.InvalidNumber)
             End If
 
-            Return UdfSpillPreparation.TwoValueTable("Bartlett Test", "Chi-square statistic", res.TestStatistics1, "P-value", res.Pvalue)
+            Dim table As New ResultTable()
+            table.SetBody(New Object(,) {{"K-squared", res.TestStatistics1}, {"df", res.DF1}, {"P-value", res.Pvalue}})
+            table.AddPvalueCellToFormat(3, 2)
+            table.AddHeaderTopRow({"Bartlett Test", ""})
+            Return New UdfReportProjection(table.ToOutputModel(), UdfReportPreparation.NormalizeBlanks)
         End Function
 
         Public Shared Function PrepareSquaredRanks(data()() As Double) As UdfReportProjection

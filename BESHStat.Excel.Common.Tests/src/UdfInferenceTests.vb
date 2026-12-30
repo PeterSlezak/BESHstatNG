@@ -130,6 +130,27 @@ Public Class UdfInferenceTests
     End Sub
 
     <TestMethod>
+    Public Sub BartlettReportIncludesKSquaredAndNumericDegreesOfFreedom()
+        Dim groups As Double()() = {New Double() {1, 2, 4}, New Double() {2, 5, 8}, New Double() {4, 5, 6, 8}}
+        Dim expected = BartlettTEST(groups)
+        Dim report = AssumptionsUDFsReports.PrepareBartlett(groups)
+        Assert.AreEqual(UdfReportFault.None, report.Fault)
+        Assert.AreEqual(UdfReportPreparation.NormalizeBlanks, report.Preparation)
+        Dim model = report.ToOutputModel()
+        Assert.AreEqual(4, model.RowCount)
+        Assert.AreEqual("Bartlett Test", model.Values(0, 0))
+        Assert.AreEqual("K-squared", model.Values(1, 0))
+        Assert.AreEqual(expected.TestStatistics1, model.Values(1, 1))
+        Assert.AreEqual("df", model.Values(2, 0))
+        Assert.AreEqual(2.0R, expected.DF1)
+        Assert.AreEqual(2.0R, model.Values(2, 1))
+        Assert.AreEqual("P-value", model.Values(3, 0))
+        Assert.AreEqual(expected.Pvalue, model.Values(3, 1))
+        Assert.AreEqual(3, model.PvalueCells.Single().BodyRow)
+        Assert.AreEqual(2, model.PvalueCells.Single().BodyColumn)
+    End Sub
+
+    <TestMethod>
     Public Sub UndefinedNormalityOutputsRetainNumericFaultAndBartlettShortGroupRejects()
         Assert.AreEqual(UdfReportFault.InvalidNumber, AssumptionsUDFsReports.PrepareAndersonDarling(New Double() {4, 4, 4, 4}).Fault)
         Assert.AreEqual(UdfReportFault.InvalidNumber, AssumptionsUDFsReports.PrepareBartlett(New Double()() {New Double() {1}, New Double() {2, 3}}).Fault)

@@ -70,7 +70,7 @@ public sealed class VarianceSymmetryWorkflowTests
         await InspectAndWrite(state, workbook, destination, occupied);
         var cells = workbook.Plan!.Tables[0].Cells;
         var pValues = cells.Where(cell => cell.IsPValue).ToArray();
-        CollectionAssert.AreEqual(new[] { 3, 6, 9, 12 }, pValues.Select(cell => cell.Row).ToArray());
+        CollectionAssert.AreEqual(new[] { 3, 6, 9, 13 }, pValues.Select(cell => cell.Row).ToArray());
         CollectionAssert.AreEqual(new[] { 1, 1, 1, 1 }, pValues.Select(cell => cell.Column).ToArray());
         CollectionAssert.AreEqual(new[] { "Fligner-Killeen", "Levene", "Squared Ranks", "Bartlett" },
             cells.Where(cell => cell.Column == 0 && cell.Row is 1 or 4 or 7 or 10).Select(cell => cell.Value.TextValue).ToArray());
@@ -110,6 +110,29 @@ public sealed class VarianceSymmetryWorkflowTests
         AssertOmnibus(workbook.Plan!.Tables[0].Cells, [3.996532124678013, 2.150749847746651, 4.396867364991995, 3.016114899403651],
             [.135570149744175, .155986645485717, .110976847279261, .221339523775035]);
         Capture("HOMOGENEITY-UNEQUAL", state, workbook.Plan, source);
+    }
+
+    [TestMethod]
+    public async Task UnavailableBartlettRetainsTheReportLabelsAndWarning()
+    {
+        using var draft = (HomogeneityOptionDraft)new AnalysisEditorRegistry().Create(Homogeneity)!.Draft;
+        draft.Homogeneity = HomogeneityMethods.Bartlett;
+        draft.IncludeBoxPlot = draft.IncludeDescriptive = false;
+        var source = Range(8, 1, "A8:B11", [
+            [Word("A"), Word("B")], [Number(1), Number(2)], [Number(2), Number(2)], [Number(3), Number(2)]
+        ]);
+        var workbook = new AnalysisPilotTests.Workbook(source);
+        await using var state = new AnalysisPilotState(Homogeneity, draft, workbook, new AnalysisPilotTests.Host());
+        state.InputReference.Edit("Input!A8:B11");
+        await state.RunAsync();
+        Assert.AreEqual("analysis.completed", state.Code);
+        Assert.IsTrue(state.WarningCodes.Contains("ASSUMPTION_INFERENCE_UNAVAILABLE"));
+        await InspectAndWrite(state, workbook, SpreadsheetOutputDestination.CurrentWorksheet, false);
+        var cells = workbook.Plan!.Tables.Single().Cells;
+        CollectionAssert.AreEqual(new[] { "K-squared", "df", "P-value" },
+            cells.Where(cell => cell.Column == 0 && cell.Row >= 2).Select(cell => cell.Value.TextValue).ToArray());
+        Assert.IsTrue(cells.Where(cell => cell.Column == 1 && cell.Row >= 2).All(cell => cell.Value.Kind == "blank"));
+        Assert.AreEqual(4, cells.Single(cell => cell.IsPValue).Row);
     }
 
     [TestMethod]
@@ -340,13 +363,19 @@ public sealed class VarianceSymmetryWorkflowTests
         for (int i = 0; i < pValues.Length; i++)
         {
             var statistic = cells.Single(cell => cell.Row == 2 + i * 3 && cell.Column == 1);
-            var p = cells.Single(cell => cell.Row == 3 + i * 3 && cell.Column == 1);
+            var p = cells.Single(cell => cell.Row == (i == 3 ? 13 : 3 + i * 3) && cell.Column == 1);
             Assert.AreEqual("number", statistic.Value.Kind);
             Assert.AreEqual(statistics[i], statistic.Value.NumberValue!.Value, 2e-12);
             Assert.AreEqual("number", p.Value.Kind);
             Assert.IsTrue(p.IsPValue);
             Assert.AreEqual(pValues[i], p.Value.NumberValue!.Value, 2e-12);
         }
+        Assert.AreEqual("K-squared", cells.Single(cell => cell.Row == 11 && cell.Column == 0).Value.TextValue);
+        Assert.AreEqual("df", cells.Single(cell => cell.Row == 12 && cell.Column == 0).Value.TextValue);
+        var df = cells.Single(cell => cell.Row == 12 && cell.Column == 1);
+        Assert.AreEqual("number", df.Value.Kind);
+        Assert.AreEqual(2d, df.Value.NumberValue);
+        Assert.IsFalse(df.IsPValue);
     }
 
     private static async Task InspectAndWrite(AnalysisPilotState state, AnalysisPilotTests.Workbook workbook,

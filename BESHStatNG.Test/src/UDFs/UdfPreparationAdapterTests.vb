@@ -24,6 +24,20 @@ Public Class UdfPreparationAdapterTests
     Private Shared ReadOnly Opcodes As Dictionary(Of Short, OpCode) = GetType(OpCodes).GetFields(BindingFlags.Public Or BindingFlags.Static).
         Where(Function(field) field.FieldType Is GetType(OpCode)).Select(Function(field) DirectCast(field.GetValue(Nothing), OpCode)).ToDictionary(Function(code) code.Value)
 
+    <TestMethod>
+    Public Sub BartlettSpillUsesRetainedGroupsForDegreesOfFreedom()
+        Dim raw As Object(,) = {{"A", "B", "Ignored", "C"}, {1.0R, 1.0R, Nothing, 3.0R},
+                                {2.0R, 2.0R, Nothing, 5.0R}, {4.0R, 5.0R, Nothing, 8.0R}}
+        Dim spill = DirectCast(AssumptionsUDFs.BARTLETT(raw), Object(,))
+        Assert.AreEqual(4, spill.GetLength(0))
+        Assert.AreEqual("K-squared", spill(1, 0))
+        Assert.AreEqual("df", spill(2, 0))
+        Assert.AreEqual(2.0R, spill(2, 1))
+        Assert.AreEqual("P-value", spill(3, 0))
+        Dim shortGroup As Object(,) = {{1.0R, 2.0R}, {Nothing, 3.0R}}
+        Assert.AreEqual(ExcelError.ExcelErrorNum, AssumptionsUDFs.BARTLETT(shortGroup))
+    End Sub
+
     <DataTestMethod>
     <DataRow("BESHStatNG.WorksheetFunctions.ExcelArgNumeric", "GetOptionalBool", "BESHStatNG.Excel.Common.UdfScalarChoice")>
     <DataRow("BESHStatNG.WorksheetFunctions.ExcelArgNumeric", "TryGetBinary01", "BESHStatNG.Excel.Common.UdfScalarChoice")>

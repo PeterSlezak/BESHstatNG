@@ -67,7 +67,7 @@ If the first row contains non-numeric labels, it is treated as a header row and 
 
 ### Returns
 
-A labeled result table containing the chi-square statistic and p-value.
+A labeled result table containing K-squared, degrees of freedom (df), and the p-value.
 Returns `#VALUE!` if the input is not a valid grouped range.
 Returns `#NUM!` if fewer than two usable groups remain or if any retained group has fewer than two observations.
 

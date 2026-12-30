@@ -353,7 +353,7 @@ Namespace WorksheetFunctions
         ''' If the first row contains non-numeric labels, it is treated as a header row and excluded.
         ''' </param>
         ''' <returns>
-        ''' A labeled result table containing the chi-square statistic and p-value.
+        ''' A labeled result table containing K-squared, degrees of freedom (df), and the p-value.
         ''' Returns <c>#VALUE!</c> if the input is not a valid grouped range.
         ''' Returns <c>#NUM!</c> if fewer than two usable groups remain or if any retained group has fewer than two observations.
         ''' </returns>
