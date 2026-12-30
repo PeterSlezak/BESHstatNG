@@ -22,6 +22,8 @@ Public Class UiAncova
     Friend Property InputConsent As Func(Of String, Boolean)
     Friend Property ExtractConsent As Func(Of String, Boolean)
     Friend Property OverwriteConsent As Func(Of Boolean)
+    ' Lets the managed host probe hold the worker before evaluation.
+    Friend Property BeforeEvaluation As Action
 
     Public Sub New()
         InitializeComponent()
@@ -206,12 +208,19 @@ Public Class UiAncova
         Return number
     End Function
 
-    Private Async Sub ValidateClick(sender As Object, e As Global.System.EventArgs) Handles btnValidate.Click
-        Await Process(True)
+    ' Excel can dispatch a modeless click without a WinForms synchronization context.
+    ' Start the whole operation on the form thread so Await, Catch and Finally
+    ' also return there. The helper restores Excel's context as soon as we yield.
+    Private Sub ValidateClick(sender As Object, e As Global.System.EventArgs) Handles btnValidate.Click
+        WindowsCompetingRiskWorkflow.StartOnFormThread(Me, Sub() RunAncova(True))
     End Sub
 
-    Private Async Sub ComputeClick(sender As Object, e As Global.System.EventArgs) Handles btnCompute.Click
-        Await Process(False)
+    Private Sub ComputeClick(sender As Object, e As Global.System.EventArgs) Handles btnCompute.Click
+        WindowsCompetingRiskWorkflow.StartOnFormThread(Me, Sub() RunAncova(False))
+    End Sub
+
+    Private Async Sub RunAncova(validateOnly As Boolean)
+        Await Process(validateOnly)
     End Sub
 
     Private Async Function Process(validateOnly As Boolean) As Task
@@ -247,7 +256,12 @@ Public Class UiAncova
                 inputDisclosure = WindowsWorksheetIo.InputDisclosure()
                 retainedRange = sheet.Range(acquired.Address)
             End Using
-            Dim result = Await Task.Run(Function() AncovaApplicationService.Evaluate(acquired, options, validateOnly, token), token)
+            Dim before = BeforeEvaluation
+            Dim result = Await Task.Run(
+                Function()
+                    before?.Invoke()
+                    Return AncovaApplicationService.Evaluate(acquired, options, validateOnly, token)
+                End Function, token)
             token.ThrowIfCancellationRequested()
             reportSession.EnsureCurrent()
             If result.Validation.HasErrors Then

@@ -16,6 +16,20 @@ Imports InteropExcel = Microsoft.Office.Interop.Excel
 Public Class AncovaWindowsTests
     <TestMethod>
     Public Sub AncovaCompiledRibbonUsesBoundedHeadingAndValidatesAndPublishesOnSta()
+        RunAncovaSta()
+    End Sub
+
+    <TestMethod>
+    Public Sub AncovaModelessValidateAndComputeResumeOnOwnerWithoutHostContext()
+        RunAncovaSta(AddressOf CheckModelessClicks)
+    End Sub
+
+    <TestMethod>
+    Public Sub AncovaModelessDirectComputeCanRetryCancelInvalidateAndClose()
+        RunAncovaSta(AddressOf CheckModelessLifecycle)
+    End Sub
+
+    Private Shared Sub RunAncovaSta(Optional modelessScenario As Action(Of UiAncova, AncovaWorkbookProbe) = Nothing)
         Dim failure As Exception = Nothing
         Dim runner As New Thread(
             Sub()
@@ -24,6 +38,9 @@ Public Class AncovaWindowsTests
                 Dim inputMaximum = settings.WorksheetInputCells
                 Dim outputMaximum = settings.WorksheetOutputCells
                 Dim previousCrossThreadChecks = Control.CheckForIllegalCrossThreadCalls
+                Dim previousWorkbookEvents = Excel2007RefEdit.ManagedWorkbookEvents
+                Dim previousSelectionEvents = Excel2007RefEdit.ManagedSelectionEvents
+                Dim previousContext = SynchronizationContext.Current
                 Try
                     Control.CheckForIllegalCrossThreadCalls = True
                     Trace("T: STA")
@@ -44,6 +61,11 @@ Public Class AncovaWindowsTests
                                     ribbon.OnbtmAncovaPressed(Nothing)
                                     Trace("T: shown")
                                     Using form = Application.OpenForms.OfType(Of UiAncova)().Single()
+                                        If modelessScenario IsNot Nothing Then
+                                            settings.WorksheetInputCells = Nothing
+                                            modelessScenario(form, workbook)
+                                            Return
+                                        End If
                                         Dim input = FindControl(Of Excel2007RefEdit)(form, "inputRange")
                                         input.Address = "'Trials'' data'!A1:C11"
                                         FindControl(Of Button)(form, "btnReadColumns").PerformClick()
@@ -231,11 +253,12 @@ Public Class AncovaWindowsTests
                     failure = ex
                 Finally
                     AppGlobals.app = previous
-                    Excel2007RefEdit.ManagedWorkbookEvents = Nothing
-                    Excel2007RefEdit.ManagedSelectionEvents = Nothing
+                    Excel2007RefEdit.ManagedWorkbookEvents = previousWorkbookEvents
+                    Excel2007RefEdit.ManagedSelectionEvents = previousSelectionEvents
                     settings.WorksheetInputCells = inputMaximum
                     settings.WorksheetOutputCells = outputMaximum
                     Control.CheckForIllegalCrossThreadCalls = previousCrossThreadChecks
+                    SynchronizationContext.SetSynchronizationContext(previousContext)
                 End Try
             End Sub)
         runner.IsBackground = True
@@ -243,6 +266,197 @@ Public Class AncovaWindowsTests
         runner.Start()
         Assert.IsTrue(runner.Join(TimeSpan.FromSeconds(45)), "ANCOVA STA callback did not complete.")
         If failure IsNot Nothing Then Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw()
+    End Sub
+
+    Private Shared Sub SelectShiftedOneWay(form As UiAncova, workbook As AncovaWorkbookProbe)
+        ' Reproduce the owner's shifted input and chart choices on a fresh ribbon form.
+        workbook.LoadCrossed(firstColumn:=2)
+        FindControl(Of Excel2007RefEdit)(form, "inputRange").Address = "'Trials'' data'!B1:E25"
+        FindControl(Of Button)(form, "btnReadColumns").PerformClick()
+        FindControl(Of ComboBox)(form, "cboY").SelectedIndex = 3
+        FindControl(Of ComboBox)(form, "cboA").SelectedIndex = 0
+        FindControl(Of DataGridView)(form, "gridCovariates").Rows(2).Cells(0).Value = True
+        For Each name In {"chkMarginal", "chkCoefficients", "chkResiduals", "chkMeansChart", "chkFitChart", "chkResidualChart"}
+            FindControl(Of CheckBox)(form, name).Checked = True
+        Next
+        Assert.AreEqual("D — X", FindControl(Of ComboBox)(form, "cboPlotCovariate").SelectedItem)
+        FindControl(Of ComboBox)(form, "cboDestination").SelectedIndex = 1
+        Assert.AreEqual("One-way", FindControl(Of ComboBox)(form, "cboDesign").SelectedItem)
+        Assert.AreEqual("Type III", FindControl(Of ComboBox)(form, "cboSS").SelectedItem)
+        Assert.AreEqual("Holm", FindControl(Of ComboBox)(form, "cboAdjustment").SelectedItem)
+        Assert.IsFalse(FindControl(Of CheckBox)(form, "chkSlopes").Checked)
+        Assert.AreEqual(0.05, Double.Parse(FindControl(Of TextBox)(form, "txtAlpha").Text))
+        Assert.AreEqual("", FindControl(Of DataGridView)(form, "gridCovariates").Rows(2).Cells(2).Value)
+    End Sub
+
+    Private Shared Sub CheckModelessClicks(form As UiAncova, workbook As AncovaWorkbookProbe)
+        SelectShiftedOneWay(form, workbook)
+        Dim summary = FindControl(Of TextBox)(form, "txtSummary")
+        Dim validate = FindControl(Of Button)(form, "btnValidate")
+        Dim compute = FindControl(Of Button)(form, "btnCompute")
+        For Each host As SynchronizationContext In {DirectCast(Nothing, SynchronizationContext), New SynchronizationContext()}
+            ' Clear any retained report before exercising the second host context.
+            If host IsNot Nothing Then
+                FindControl(Of CheckBox)(form, "chkMarginal").Checked = False
+                FindControl(Of CheckBox)(form, "chkMarginal").Checked = True
+            End If
+            Dim before = workbook.Created.Count
+            Dim writesBefore = workbook.Mutations
+            ClickAndReleaseEvaluation(form, validate, host)
+            StringAssert.Contains(summary.Text, "Retained observations  24")
+            Assert.AreEqual(writesBefore, workbook.Mutations)
+            Assert.AreEqual(before, workbook.Created.Count)
+            ClickAndReleaseEvaluation(form, compute, host)
+            Assert.AreEqual(before + 1, workbook.Created.Count, summary.Text)
+            AssertShiftedReport(workbook)
+        Next
+    End Sub
+
+    Private Shared Sub CheckModelessLifecycle(form As UiAncova, workbook As AncovaWorkbookProbe)
+        SelectShiftedOneWay(form, workbook)
+        Dim host As New SynchronizationContext()
+        Dim summary = FindControl(Of TextBox)(form, "txtSummary")
+        Dim compute = FindControl(Of Button)(form, "btnCompute")
+        Dim validate = FindControl(Of Button)(form, "btnValidate")
+        Dim response = FindControl(Of ComboBox)(form, "cboY")
+        response.SelectedIndex = 0
+        ClickAndReleaseEvaluation(form, compute, host)
+        StringAssert.Contains(summary.Text, "Choose distinct worksheet columns")
+        Assert.AreEqual(0, workbook.Created.Count)
+        Assert.AreEqual(0, workbook.Mutations)
+
+        response.SelectedIndex = 3
+        ClickAndReleaseEvaluation(form, compute, host)
+        Assert.AreEqual(1, workbook.Created.Count)
+        AssertShiftedReport(workbook)
+
+        Dim reads = workbook.SourceReads.Count
+        Dim evaluated = False
+        form.BeforeEvaluation = Sub() evaluated = True
+        Try
+            ClickWithHostContext(compute, host)
+            PumpUntil(Function() compute.Enabled AndAlso validate.Enabled)
+        Finally
+            form.BeforeEvaluation = Nothing
+        End Try
+        Assert.IsFalse(evaluated, "An output-only retry evaluated the model again.")
+        Assert.AreEqual(reads, workbook.SourceReads.Count, "An output-only retry read the input data.")
+        Assert.AreEqual(2, workbook.Created.Count)
+        AssertShiftedReport(workbook)
+
+        Dim marginal = FindControl(Of CheckBox)(form, "chkMarginal")
+        Dim cancel = FindControl(Of Button)(form, "btnCancel")
+        Dim writes = workbook.Mutations + workbook.Created.Sum(Function(sheet) sheet.Mutations)
+        marginal.Checked = False
+        ClickAndReleaseEvaluation(form, compute, host, AddressOf cancel.PerformClick)
+        Assert.IsFalse(form.IsDisposed)
+        Assert.AreEqual(2, workbook.Created.Count)
+
+        ClickAndReleaseEvaluation(form, compute, host, Sub() marginal.Checked = True)
+        Assert.AreEqual(2, workbook.Created.Count)
+        ClickAndReleaseEvaluation(form, compute, host, AddressOf form.Close)
+        Assert.IsTrue(form.IsDisposed)
+        Assert.AreEqual(2, workbook.Created.Count)
+        Assert.AreEqual(writes, workbook.Mutations + workbook.Created.Sum(Function(sheet) sheet.Mutations))
+        CollectionAssert.AreEqual({Thread.CurrentThread.ManagedThreadId}, workbook.AccessThreads.ToArray())
+    End Sub
+
+    Private Shared Sub AssertShiftedReport(workbook As AncovaWorkbookProbe)
+        Dim result = workbook.Created.Last()
+        Assert.AreEqual(20.0, result.ReportedNumber("Model fit", 3))
+        Assert.AreEqual(3053994.0 / 63937, result.ReportedNumber("Model fit", 4), 1.0E-10)
+        Assert.AreEqual(14.752302878308, result.ReportedNumber("ANCOVA TypeIII", 5, 3), 1.0E-10)
+        Assert.AreEqual(103.0 / 24, result.ReportedNumber("Covariate adjustment values", 2), 1.0E-10)
+        Assert.AreEqual(20.0, result.ReportedNumber("Coefficients (sum-to-zero coding)", 4))
+        Assert.AreEqual(2.0, result.ReportedNumber("Fitted responses and residuals", 1))
+        Assert.AreEqual(3, result.Charts.Count)
+        CollectionAssert.AreEqual({10, 6, 2}, result.Charts.Select(Function(chart) chart.Links.Count \ 2).ToArray())
+        For Each chart In result.Charts
+            Assert.IsTrue(chart.Links.All(Function(link) link.EndColumn = link.StartColumn))
+        Next
+        CollectionAssert.AreEqual({1.0, 3.0, 5.0, 7.0, 2.0, 5.0, 7.0}, result.LinkedValues(1, 0, False))
+        CollectionAssert.AreEqual({0.0, 0.0}, result.LinkedValues(2, 1, True))
+        CollectionAssert.AreEqual({Thread.CurrentThread.ManagedThreadId}, workbook.AccessThreads.ToArray())
+    End Sub
+
+    Private Shared Sub ClickWithHostContext(button As Button, host As SynchronizationContext)
+        Dim previous = SynchronizationContext.Current
+        Try
+            SynchronizationContext.SetSynchronizationContext(host)
+            button.PerformClick()
+            Assert.AreSame(host, SynchronizationContext.Current, "Restore the caller's context before returning from the click.")
+        Finally
+            SynchronizationContext.SetSynchronizationContext(previous)
+        End Try
+    End Sub
+
+    Private Shared Sub ClickAndReleaseEvaluation(form As UiAncova, button As Button, host As SynchronizationContext,
+                                                 Optional whilePending As Action = Nothing)
+        Dim ownerId = Thread.CurrentThread.ManagedThreadId
+        Dim workerId As Integer
+        Dim startedOnForms = False
+        Dim completionId As Integer = -1
+        Dim firstFailure As Integer
+        Dim validate = FindControl(Of Button)(form, "btnValidate")
+        Dim compute = FindControl(Of Button)(form, "btnCompute")
+        Dim requestField = GetType(UiAncova).GetField("request", BindingFlags.Instance Or BindingFlags.NonPublic)
+        Dim observe As EventHandler =
+            Sub(sender, args)
+                If button.Enabled Then
+                    completionId = Thread.CurrentThread.ManagedThreadId
+                Else
+                    startedOnForms = TypeOf SynchronizationContext.Current Is WindowsFormsSynchronizationContext
+                End If
+            End Sub
+        Dim observeFailure As EventHandler(Of Runtime.ExceptionServices.FirstChanceExceptionEventArgs) =
+            Sub(sender, args)
+                Dim ex = TryCast(args.Exception, InvalidOperationException)
+                If ex IsNot Nothing AndAlso ex.Message.StartsWith("Cross-thread operation not valid", StringComparison.Ordinal) AndAlso
+                    Interlocked.CompareExchange(firstFailure, 1, 0) = 0 Then
+                    ThreadTrace($"First cross-thread failure: owner={ownerId}, worker={workerId}, continuation={Thread.CurrentThread.ManagedThreadId}")
+                    ThreadTrace(ex.Message & Environment.NewLine & Environment.StackTrace)
+                End If
+            End Sub
+
+        Using release As New ManualResetEventSlim()
+            form.BeforeEvaluation =
+                Sub()
+                    Volatile.Write(workerId, Thread.CurrentThread.ManagedThreadId)
+                    If Not release.Wait(TimeSpan.FromSeconds(15)) Then Throw New TimeoutException("Test did not release ANCOVA evaluation.")
+                End Sub
+            AddHandler button.EnabledChanged, observe
+            AddHandler AppDomain.CurrentDomain.FirstChanceException, observeFailure
+            Try
+                Try
+                    ClickWithHostContext(button, host)
+                    PumpUntil(Function() Volatile.Read(workerId) <> 0)
+                    Assert.AreNotEqual(ownerId, workerId)
+                    Assert.IsFalse(compute.Enabled OrElse validate.Enabled, "The click must have returned with evaluation still pending.")
+                    ThreadTrace($"{button.Name}: host={If(host Is Nothing, "none", "plain")}, owner={ownerId}, worker={workerId}, WinForms entry={startedOnForms}")
+                    whilePending?.Invoke()
+                Finally
+                    release.Set()
+                End Try
+
+                PumpUntil(Function() requestField.GetValue(form) Is Nothing)
+                Assert.IsTrue(startedOnForms, "The operation must start with a WinForms context.")
+                Assert.AreEqual(0, firstFailure)
+                If Not form.IsDisposed Then
+                    Assert.IsTrue(compute.Enabled AndAlso validate.Enabled)
+                    Assert.AreEqual(ownerId, completionId, "The button must be restored on its owner thread.")
+                    ThreadTrace($"{button.Name}: continued on owner={completionId}")
+                End If
+            Finally
+                RemoveHandler AppDomain.CurrentDomain.FirstChanceException, observeFailure
+                RemoveHandler button.EnabledChanged, observe
+                form.BeforeEvaluation = Nothing
+            End Try
+        End Using
+    End Sub
+
+    Private Shared Sub ThreadTrace(message As String)
+        Dim log = Environment.GetEnvironmentVariable("BESHSTAT_ANCOVA_THREAD_TRACE")
+        If Not String.IsNullOrEmpty(log) Then IO.File.AppendAllText(log, message & Environment.NewLine)
     End Sub
 
     Private Shared Function FindControl(Of T As Control)(form As Form, name As String) As T
@@ -287,6 +501,8 @@ Public Class AncovaWindowsTests
         Private ReadOnly sheetName As String
         Private ReadOnly bookName As String
         Private ReadOnly primary As AncovaWorkbookProbe
+        Private ReadOnly ownerThread As Integer = Thread.CurrentThread.ManagedThreadId
+        Private offOwnerAccess As Integer
         Friend ReadOnly Application As InteropExcel.Application
         Friend ReadOnly AccessThreads As New HashSet(Of Integer)
         Friend ReadOnly SourceReads As New List(Of String)
@@ -358,10 +574,10 @@ Public Class AncovaWindowsTests
                 Select(Function(row) CDbl(Values((row, link.StartColumn)))).ToArray()
         End Function
 
-        Friend Sub LoadCrossed()
+        Friend Sub LoadCrossed(Optional firstColumn As Integer = 1)
             Dim headings = {"Treatment", "Site", "X", "Y"}
             For i = 0 To headings.Length - 1
-                Values((1, i + 1)) = headings(i)
+                Values((1, firstColumn + i)) = headings(i)
             Next
             Dim cells = {
                 (A:="A", B:="L", X:={1, 3, 5, 7}, Y:={9, 12, 12, 16}),
@@ -373,10 +589,10 @@ Public Class AncovaWindowsTests
             Dim row = 2
             For Each group In cells
                 For i = 0 To group.X.Length - 1
-                    Values((row, 1)) = group.A
-                    Values((row, 2)) = group.B
-                    Values((row, 3)) = CDbl(group.X(i))
-                    Values((row, 4)) = CDbl(group.Y(i))
+                    Values((row, firstColumn)) = group.A
+                    Values((row, firstColumn + 1)) = group.B
+                    Values((row, firstColumn + 2)) = CDbl(group.X(i))
+                    Values((row, firstColumn + 3)) = CDbl(group.Y(i))
                     row += 1
                 Next
             Next
@@ -385,7 +601,11 @@ Public Class AncovaWindowsTests
         Private Function Proxy(kind As Type, dispatch As Func(Of Type, IMethodCallMessage, Tuple(Of Boolean, Object))) As Object
             Dim state As New ChartDistributionAccessibilityTests.QqState With {
                 .CallHandler = Function(t, m)
-                                   primary.AccessThreads.Add(Thread.CurrentThread.ManagedThreadId)
+                                   Dim caller = Thread.CurrentThread.ManagedThreadId
+                                   If caller <> primary.ownerThread AndAlso Interlocked.CompareExchange(primary.offOwnerAccess, 1, 0) = 0 Then
+                                       ThreadTrace($"First off-owner Excel call: {t.Name}.{m.MethodName}, owner={primary.ownerThread}, caller={caller}")
+                                   End If
+                                   primary.AccessThreads.Add(caller)
                                    If {"get_Value2", "set_Value2", "AddChart", "set_XValues", "set_Values", "Refresh"}.Contains(m.MethodName) Then
                                        Trace(t.Name & "." & m.MethodName)
                                    End If
