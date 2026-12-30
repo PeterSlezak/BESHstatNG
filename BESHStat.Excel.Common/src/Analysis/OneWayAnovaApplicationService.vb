@@ -80,6 +80,18 @@ Imports System.Linq
             Tables.AddRange(supplements.AppendTables(Array.Empty(Of Global.BESHStatNG.Core.ResultTableOutputModel)()))
         End Sub
 
+        Friend Property ClassicalResidual As (DegreesOfFreedom As Double, MeanSquareError As Double)?
+
+        Friend Function GetClassicalResidual() As (DegreesOfFreedom As Double, MeanSquareError As Double)
+            If ClassicalResidual.HasValue Then Return ClassicalResidual.Value
+
+            ' Public result constructors also accept a caller-supplied ANOVA table.
+            Dim primary = Table, cells = primary.Values
+            Dim row = primary.TitleRows + primary.HeaderTopRows + 1
+            Return (Convert.ToDouble(cells(row, primary.HeaderLeftColumns + 1), CultureInfo.InvariantCulture),
+                    Convert.ToDouble(cells(row, primary.HeaderLeftColumns + 2), CultureInfo.InvariantCulture))
+        End Function
+
         Public ReadOnly Property Table As Global.BESHStatNG.Core.ResultTableOutputModel
             Get
                 Return Tables(0)
@@ -199,7 +211,9 @@ Imports System.Linq
                 model.FisherLSDPlotData,
                 model.BonferroniPlotData,
                 model.TukeyKramerPlotData,
-                model.GamesHowellPlotData)
+                model.GamesHowellPlotData) With {
+                    .ClassicalResidual = model.ClassicalResidual
+                }
             Dim workflow As New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova, safeOptions.Dunnett, safeOptions.HsuMcb,
                 safeOptions.CochranC, safeOptions.Alpha, safeOptions.IncludeWelch, safeOptions.IncludeFisherLsd, safeOptions.IncludeBonferroni,
                 safeOptions.IncludeTukeyKramer, safeOptions.IncludeGamesHowell, homogeneity:=safeOptions.Homogeneity,

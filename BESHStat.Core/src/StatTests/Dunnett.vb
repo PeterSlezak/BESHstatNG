@@ -10,8 +10,19 @@ Namespace parametric
     ''' <summary>Explicit admitted-group identity; labels never select a control.</summary>
     Public NotInheritable Class DunnettGroup
         Public Sub New(id As String, label As String, count As Integer, mean As Double, withinSse As Double)
-            Me.Id = id : Me.Label = label : Me.Count = count : Me.Mean = mean : Me.WithinSse = withinSse
+            Me.New(id, label, count, OneWayGroupMoments.FromSuppliedMean(mean, count, withinSse))
         End Sub
+        Private ReadOnly moments As OneWayGroupMoments
+
+        Friend Sub New(id As String, label As String, count As Integer, summary As OneWayGroupMoments)
+            Me.Id = id : Me.Label = label : Me.Count = count : Me.Mean = summary.Mean : Me.WithinSse = summary.WithinSse
+            moments = summary
+        End Sub
+
+        Friend Function MeanDifference(other As DunnettGroup, Optional ByRef ordering As Integer = 0) As Double
+            Return moments.Difference(other.moments, ordering)
+        End Function
+
         Public ReadOnly Property Id As String
         Public ReadOnly Property Label As String
         Public ReadOnly Property Count As Integer
@@ -112,11 +123,8 @@ Namespace parametric
             Return Not Double.IsNaN(value) AndAlso Not Double.IsInfinity(value)
         End Function
         Public Shared Function Summarize(id As String, label As String, values As Double()) As DunnettGroup
-            If values Is Nothing OrElse values.Length = 0 OrElse values.Any(Function(x) Not Finite(x)) Then Throw New ArgumentException("A nonempty finite group is required.")
-            'Centered summation avoids overflow of a sum of otherwise representable observations.
-            Dim origin = values(0), mean = origin + values.Sum(Function(x) (x - origin) / values.Length)
-            Dim sse = values.Sum(Function(x) (x - mean) * (x - mean))
-            Return New DunnettGroup(id, label, values.Length, mean, sse)
+            Dim summary = OneWayGroupMoments.Summarize(values)
+            Return New DunnettGroup(id, label, values.Length, summary)
         End Function
 
         ''' <summary>Summary contract: n>=1, finite mean, SSE>=0 (singleton SSE=0), nu=sum(n-1).
@@ -142,7 +150,9 @@ Namespace parametric
             Next
             If control Is Nothing Then Return unavailable("DUNNETT_CONTROL: explicitly select exactly one admitted control identity.")
             If df <= 0 OrElse df > 1000000 Then Return unavailable("DUNNETT_DF: supported pooled residual df is 1..1000000.")
-            mse = all.Sum(Function(g) g.WithinSse / df)
+            Dim sse = OneWayGroupMoments.WithinSum(all.Select(Function(g) g.WithinSse))
+            ' Standalone Dunnett only requires the pooled mean square to fit.
+            mse = If(Finite(sse), sse / df, all.Sum(Function(g) g.WithinSse / df))
             If Not Finite(mse) OrElse mse <= 0 Then Return unavailable("DUNNETT_VARIANCE: positive finite pooled residual variance is required.")
             If admittedAnovaMse.HasValue Then
                 Dim supplied = admittedAnovaMse.Value
@@ -184,7 +194,7 @@ Namespace parametric
                 Dim rows As New List(Of DunnettComparison), cache As New Dictionary(Of Double, DunnettProbability)
                 For Each g In treatments
                     cancellation.ThrowIfCancellationRequested()
-                    Dim difference = g.Mean - control.Mean
+                    Dim difference = g.MeanDifference(control)
                     Dim se = Math.Sqrt(mse) * Math.Sqrt(1.0 / g.Count + 1.0 / control.Count)
                     Dim statistic = difference / se
                     If Not Finite(difference) OrElse Not Finite(se) OrElse se <= 0 OrElse Not Finite(statistic) Then Return unavailable("DUNNETT_CONTRAST: nonrepresentable difference, SE or t.")

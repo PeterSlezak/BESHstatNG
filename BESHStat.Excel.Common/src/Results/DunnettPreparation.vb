@@ -148,15 +148,14 @@ Imports BESHStatNG.Core.parametric
         End Function
         Public Shared Function Prepare(input As AssumptionReportInput, options As DunnettOptions, alpha As Double,
                                        anova As OneWayAnovaApplicationResult, Optional cancellation As CancellationToken = Nothing) As DunnettPrepared
+            Return Prepare(input, options, alpha, anova, GroupedAnalysisSupplementaryResult.SummarizePooledFamily(input), cancellation)
+        End Function
+
+        Friend Shared Function Prepare(input As AssumptionReportInput, options As DunnettOptions, alpha As Double,
+                                       anova As OneWayAnovaApplicationResult, summaries As DunnettGroup(), cancellation As CancellationToken) As DunnettPrepared
             options.Validate(input, alpha)
-            Dim groups = input.Groups, names = input.Names
-            Dim summaries = groups.Select(Function(values, i) Dunnett.Summarize("admitted:" & i.ToString(CultureInfo.InvariantCulture), names(i), values)).ToArray()
-            'Read the actual already-computed one-way table. No second ANOVA model or host calculation.
-            Dim table = anova.Table, valuesTable = table.Values
-            Dim residualRow = table.TitleRows + table.HeaderTopRows + 1
-            Dim residualDf = Convert.ToDouble(valuesTable(residualRow, table.HeaderLeftColumns + 1), CultureInfo.InvariantCulture)
-            Dim mse = Convert.ToDouble(valuesTable(residualRow, table.HeaderLeftColumns + 2), CultureInfo.InvariantCulture)
-            If residualDf <> summaries.Sum(Function(g) CDbl(g.Count) - 1) Then Throw New InvalidOperationException("DUNNETT_DF: admitted ANOVA residual df disagrees with the group family.")
-            Return New DunnettPrepared(Dunnett.Analyze(summaries, options.Control.GroupId, alpha, cancellation, admittedAnovaMse:=mse), options.SimultaneousCiPlot)
+            Dim residual = anova.GetClassicalResidual()
+            If residual.DegreesOfFreedom <> summaries.Sum(Function(g) CDbl(g.Count) - 1) Then Throw New InvalidOperationException("DUNNETT_DF: admitted ANOVA residual df disagrees with the group family.")
+            Return New DunnettPrepared(Dunnett.Analyze(summaries, options.Control.GroupId, alpha, cancellation, admittedAnovaMse:=residual.MeanSquareError), options.SimultaneousCiPlot)
         End Function
     End Class

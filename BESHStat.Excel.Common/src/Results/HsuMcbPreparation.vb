@@ -3,7 +3,6 @@ Option Strict On
 Imports BESHStatNG.Core
 Imports System
 Imports System.Collections.Generic
-Imports System.Globalization
 Imports System.Linq
 Imports System.Threading
 Imports BESHStatNG.Core.parametric
@@ -99,12 +98,14 @@ Imports BESHStatNG.Core.parametric
         Public Shared Function Prepare(input As AssumptionReportInput, options As HsuMcbOptions, alpha As Double,
                                        anova As OneWayAnovaApplicationResult, Optional cancellation As CancellationToken = Nothing) As HsuMcbPrepared
             options.Validate(alpha)
-            Dim groups = input.Groups, names = input.Names
-            Dim summaries = groups.Select(Function(values, i) Dunnett.Summarize("admitted:" & i.ToString(CultureInfo.InvariantCulture), names(i), values)).ToArray()
-            Dim table = anova.Table, cells = table.Values, residual = table.TitleRows + table.HeaderTopRows + 1
-            Dim df = Convert.ToDouble(cells(residual, table.HeaderLeftColumns + 1), CultureInfo.InvariantCulture)
-            Dim mse = Convert.ToDouble(cells(residual, table.HeaderLeftColumns + 2), CultureInfo.InvariantCulture)
-            If df <> summaries.Sum(Function(g) CDbl(g.Count) - 1) Then Throw New InvalidOperationException("HSU_MCB_DF: admitted ANOVA residual df disagrees with group family.")
-            Return New HsuMcbPrepared(HsuMcb.Analyze(summaries, options.Direction, alpha, cancellation, admittedAnovaMse:=mse), options.SimultaneousBoundPlot)
+            Return Prepare(options, alpha, anova, GroupedAnalysisSupplementaryResult.SummarizePooledFamily(input), cancellation)
+        End Function
+
+        Friend Shared Function Prepare(options As HsuMcbOptions, alpha As Double, anova As OneWayAnovaApplicationResult,
+                                       summaries As DunnettGroup(), cancellation As CancellationToken) As HsuMcbPrepared
+            options.Validate(alpha)
+            Dim residual = anova.GetClassicalResidual()
+            If residual.DegreesOfFreedom <> summaries.Sum(Function(g) CDbl(g.Count) - 1) Then Throw New InvalidOperationException("HSU_MCB_DF: admitted ANOVA residual df disagrees with group family.")
+            Return New HsuMcbPrepared(HsuMcb.Analyze(summaries, options.Direction, alpha, cancellation, admittedAnovaMse:=residual.MeanSquareError), options.SimultaneousBoundPlot)
         End Function
     End Class

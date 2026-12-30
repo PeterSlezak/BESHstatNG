@@ -87,7 +87,7 @@ Download:
 
 Use one-way ANOVA when:
 
--   You have a **continuous** outcome and **one categorical grouping variable** with ≥ 3 levels (groups).
+-   You have a **continuous** outcome and **one categorical grouping variable** with at least two levels (groups).
 -   Observations are **independent** between groups.
 
 Common assumptions and checks:
@@ -96,6 +96,13 @@ Common assumptions and checks:
     -   approximate **normality** within each group, and
     -   **homogeneity of variances** across groups.
 -   If variances are unequal, consider **Welch ANOVA** and/or **Games--Howell** post-hoc tests.
+
+The classical ANOVA residual sum of squares adds the squared deviations from
+each observation's own group mean. Dividing by the residual degrees of freedom
+$N-k$ gives the pooled mean square error. Fisher's LSD, Bonferroni,
+Tukey--Kramer, Dunnett and Hsu MCB all use this pooled error from the same
+admitted observations and assume a common positive variance. Welch ANOVA and
+Games--Howell use the individual group variances.
 
 ---
 
@@ -1029,8 +1036,11 @@ One admitted snapshot and one ANOVA calculation supply the optional methods.
 Separate MCB summary, bound and calibration-audit tables follow any Dunnett tables
 and precede descriptive/homogeneity/box supplements. Every group has an
 identity-qualified row, count/mean, all tied best-other references, original-unit
-estimate and bounds, candidate status and observed-best indication. Candidate
-critical brackets and bound-driving IDs appear in the audit table. There is no
+estimate and bounds, candidate status and observed-best indication. Observed
+best and best-other ties use the means of the stored observations. Equal
+displayed means can still have a nonzero contrast. Candidate status uses the
+unrounded partition margin. Critical brackets and bound-driving IDs appear in
+the audit table. There is no
 new UDF or changed UDF spill. Invalid enabled direction/alpha is validated before
 output; numerical unavailability retains valid legacy and Dunnett sections.
 The existing cancellable worker/lifecycle path applies even when MCB alone is

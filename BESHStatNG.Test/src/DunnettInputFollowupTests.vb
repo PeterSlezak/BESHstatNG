@@ -183,6 +183,96 @@ Public Class DunnettInputFollowupTests
             CollectionAssert.AreEqual(workflows(0).ComparisonPlots(i).UpperLimits,workflows(1).ComparisonPlots(i).UpperLimits)
         Next
     End Sub
+    <DataTestMethod>
+    <DataRow(True, "en-US")> <DataRow(False, "sk-SK")>
+    Public Sub CatalystThroughNativeAcquisitionAndRecordedChart(wide As Boolean, cultureName As String)
+        Dim originalCulture = Globalization.CultureInfo.CurrentCulture
+        Dim originalUi = Globalization.CultureInfo.CurrentUICulture
+        Try
+            Dim culture = Globalization.CultureInfo.GetCultureInfo(cultureName)
+            Globalization.CultureInfo.CurrentCulture = culture
+            Globalization.CultureInfo.CurrentUICulture = culture
+            Dim reader As New GridReader
+            Dim names = {"Control", "Catalyst 1", "Catalyst 2", "Catalyst 3"}
+            Dim observations = {New Double() {50.7, 51.5, 49.2, 53.1, 52.7},
+                New Double() {54.1, 53.8, 53.1, 52.5, 54}, New Double() {52.7, 53.9, 57, 54.1, 52.5},
+                New Double() {51.2, 50.8, 49.7, 48, 47.2}}
+            If Not wide Then
+                reader.Put(1, 2, "ID")
+                reader.Put(1, 3, "Value")
+            End If
+            For g = 0 To 3
+                If wide Then reader.Put(1, g + 2, names(g))
+                For j = 0 To 4
+                    If wide Then
+                        reader.Put(j + 2, g + 2, observations(g)(j))
+                    Else
+                        reader.Put(g * 5 + j + 2, 2, names(g))
+                        reader.Put(g * 5 + j + 2, 3, observations(g)(j))
+                    End If
+                Next
+            Next
+            Using form As New UibyID(HelpTopic.OneWayANOVA)
+                form.GroupedRangeReader = reader
+                form.optByColumn.Checked = wide
+                form.optByID.Checked = Not wide
+                If Not wide Then form.RefEdit1.txtAddress.Text = "'Data'!B1:B21"
+                form.RefEdit2.txtAddress.Text = If(wide, "'Data'!B1:E6", "'Data'!C1:C21")
+                Dim errorText = ""
+                Dim grouped = form.getDataMultipleGroups(errorText)
+                Assert.IsNotNull(grouped, errorText)
+                Dim input = WindowsAnovaWorkflowAdapter.CaptureDunnettInput(grouped)
+                CollectionAssert.AreEqual(names, input.Names)
+                For i = 0 To 3
+                    CollectionAssert.AreEqual(observations(i), input.Groups(i))
+                Next
+                form.DunnettChoiceAcquisition = Function(ByRef message As String) WindowsAnovaWorkflowAdapter.CaptureDunnettInput(form.getDataMultipleGroups(message))
+                form.DunnettChoiceFault = Sub(fault) Assert.Fail(fault.ToString())
+                form.ckDunnett.Checked = True
+                DunnettPreparationAdapterTests.ClickLoad(form)
+                form.cmbDunnettControl.SelectedIndex = 0
+                Dim options As New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova, form.CreateDunnettGuiOptions(),
+                    If(wide, Nothing, New HsuMcbOptions(BestDirection.HighestMean, True)), tukey:=Not wide, lsd:=Not wide, bonferroni:=Not wide)
+                Dim workflow = WindowsAnovaWorkflowAdapter.AnalyzeGrouped(grouped, options)
+                Dim result = workflow.Dunnett.Result
+                Assert.IsTrue(result.Available, result.Diagnostic)
+                Assert.AreEqual(2.30075, result.MeanSquareError, 1.0E-12)
+                If Not wide Then
+                    Assert.IsTrue(workflow.HsuMcb.Result.Available, workflow.HsuMcb.Result.Diagnostic)
+                    Assert.AreEqual(result.MeanSquareError, workflow.HsuMcb.Result.MeanSquareError)
+                End If
+                Dim chartDiagnostic = "", chart = DunnettMcp.Prepare(result, chartDiagnostic)
+                Assert.IsNotNull(chart, chartDiagnostic)
+                Dim shape As New DunnettMcpFollowupTests.DunnettPlotShape
+                graphics.MultipleComparisonPlotExcel.RenderMcp(chart, 314, 987, 560, Function() shape)
+                Assert.AreEqual(2, shape.Chart.Collection.Count)
+                Dim points = shape.Chart.Collection.Items(0), zero = shape.Chart.Collection.Items(1)
+                CollectionAssert.AreEqual(New Double() {0, 0}, DirectCast(zero.XValues, Double()))
+                Dim report = workflow.Dunnett.Tables(1).Artifact.Model
+                Dim capture As New XElement("catalyst", New XAttribute("layout", If(wide, "Column", "ID")), New XAttribute("culture", cultureName),
+                    New XAttribute("mse", result.MeanSquareError), New XAttribute("critical", result.Critical), New XAttribute("zero", "0,0"))
+                For i = 0 To 2
+                    Dim row = result.Comparisons(i), r = report.TitleRows + report.HeaderTopRows + i
+                    Assert.AreEqual(i = 1, row.Reject)
+                    Assert.IsInstanceOfType(report.Values(r, 7), GetType(Double))
+                    Assert.AreEqual(row.AdjustedProbability.Value, CDbl(report.Values(r, 7)))
+                    Assert.AreEqual(row.Difference, DirectCast(points.XValues, Double())(i))
+                    Assert.AreEqual(row.Upper, row.Difference + points.Plus(i), 1.0E-15)
+                    Assert.AreEqual(row.Lower, row.Difference - points.Minus(i), 1.0E-15)
+                    StringAssert.Contains(points.Labels(i).DataLabel.Text, row.Group.Label)
+                    StringAssert.Contains(points.Labels(i).DataLabel.Text, row.Group.Id)
+                    capture.Add(New XElement("comparison", New XAttribute("id", row.Group.Id), New XAttribute("label", points.Labels(i).DataLabel.Text),
+                        New XAttribute("p", row.AdjustedProbability.Value), New XAttribute("lower", row.Lower), New XAttribute("upper", row.Upper),
+                        New XAttribute("reject", row.Reject)))
+                Next
+                DunnettInputFollowupTests.Capture("catalyst-" & cultureName, capture)
+            End Using
+        Finally
+            Globalization.CultureInfo.CurrentCulture = originalCulture
+            Globalization.CultureInfo.CurrentUICulture = originalUi
+        End Try
+    End Sub
+
     Friend Shared Sub Capture(name As String, content As XElement)
         Dim directory=Environment.GetEnvironmentVariable("BESH_INPUT_CHART_CAPTURE")
         If String.IsNullOrEmpty(directory) Then Return

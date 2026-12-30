@@ -154,4 +154,53 @@ Public Class HsuMcbPreparationTests
         Dim cancelled=AnovaWorkflowPolicy.RunGrouped(input,options,New Threading.CancellationToken(True))
         Assert.ThrowsException(Of OperationCanceledException)(Sub() cancelled.ThrowIfFailed())
     End Sub
+    <DataTestMethod>
+    <DataRow(-1, False)> <DataRow(0, False)> <DataRow(1, False)>
+    <DataRow(-1, True)> <DataRow(0, True)> <DataRow(1, True)>
+    Public Sub Binary64BestOtherIdentitiesAndEstimatesReachReportAndPlot(adjacent As Integer, permuted As Boolean)
+        Dim middle = BitConverter.Int64BitsToDouble(BitConverter.DoubleToInt64Bits(0.5) + adjacent)
+        Dim groups = {New Double() {0, 0.1, 1.5}, New Double() {0.1, middle, 1}, New Double() {0, 0.1, 0.2}}
+        Dim names = {"A", "B", "C"}
+        Dim order = If(permuted, New Integer() {2, 1, 0}, New Integer() {0, 1, 2})
+        Dim input As New AssumptionReportInput(order.Select(Function(i) groups(i)).ToArray(), order.Select(Function(i) names(i)).ToArray())
+        Dim workflow = AnovaWorkflowPolicy.RunGrouped(input, New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova,
+            dunnett:=Nothing, hsuMcb:=New HsuMcbOptions(BestDirection.HighestMean, True)))
+        Assert.IsTrue(workflow.Success)
+        Dim prepared = workflow.HsuMcb
+        Assert.IsTrue(prepared.Result.Available, prepared.Result.Diagnostic)
+        Assert.IsTrue(prepared.BoundSpec.Available, prepared.BoundSpec.Diagnostic)
+        Dim table = prepared.Tables(1).Artifact.Model
+        Dim plot = workflow.Supplements.PlotArtifacts.Single(Function(p) p.Id = "plot-hsu").Data.ComparisonData
+        Dim bestOfC = If(adjacent = 0, New Integer() {0, 1}, New Integer() {If(adjacent < 0, 0, 1)})
+        Dim gap = If(adjacent < 0, -1.0 / 54043195528445952.0, If(adjacent > 0, 1.0 / 27021597764222976.0, 0.0))
+        For rowIndex = 0 To order.Length - 1
+            Dim groupIndex = order(rowIndex)
+            Dim result = prepared.Result.Comparisons(rowIndex)
+            Dim sourceRow = table.TitleRows + table.HeaderTopRows + rowIndex
+            Dim expectedReferences = If(groupIndex = 2, order.Where(Function(i) bestOfC.Contains(i)).ToArray(), New Integer() {1 - groupIndex})
+            Dim expectedIds = expectedReferences.Select(Function(i) "admitted:" & Array.IndexOf(order, i)).ToArray()
+            Dim expectedLabels = expectedReferences.Select(Function(i, j) names(i) & " [" & expectedIds(j) & "]").ToArray()
+            Dim observed = If(groupIndex = 0, adjacent <= 0, groupIndex = 1 AndAlso adjacent >= 0)
+            Assert.AreEqual("admitted:" & rowIndex, result.Group.Id)
+            CollectionAssert.AreEqual(expectedIds, result.BestOtherIds.ToArray())
+            Assert.AreEqual(String.Join("; ", expectedLabels), CStr(table.Values(sourceRow, 3)))
+            Assert.AreEqual(observed, CBool(table.Values(sourceRow, 9)))
+            Assert.AreEqual(observed, result.ObservedBest)
+            Assert.IsTrue(result.Retained)
+            Assert.AreEqual("Retained candidate", CStr(table.Values(sourceRow, 8)))
+            Assert.IsInstanceOfType(table.Values(sourceRow, 5), GetType(Double))
+            If groupIndex = 2 Then
+                Assert.AreEqual(-13.0 / 30.0, result.Estimate, 1.0E-15)
+            Else
+                Assert.AreEqual(If(groupIndex = 0, -gap, gap), result.Estimate)
+            End If
+            Assert.AreEqual(result.Estimate, CDbl(table.Values(sourceRow, 5)))
+            Assert.AreEqual(result.Lower, CDbl(table.Values(sourceRow, 6)))
+            Assert.AreEqual(result.Upper, CDbl(table.Values(sourceRow, 7)))
+            Assert.IsTrue(result.Lower <= Math.Min(0, result.Estimate) AndAlso result.Upper >= Math.Max(0, result.Estimate))
+            Assert.AreEqual(result.Estimate, plot.Estimates(rowIndex))
+            Assert.AreEqual(result.Lower, plot.LowerLimits(rowIndex))
+            Assert.AreEqual(result.Upper, plot.UpperLimits(rowIndex))
+        Next
+    End Sub
 End Class

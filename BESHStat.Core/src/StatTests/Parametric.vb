@@ -389,6 +389,15 @@ Namespace parametric
             Private pNs() As Integer
             Private pNoGroups As Integer
             Private ANOVAtable(,) As Object
+            Private groupMoments As OneWayGroupMoments()
+            Private residualDf As Integer
+            Private residualMse As Double
+
+            Friend ReadOnly Property ClassicalResidual As (DegreesOfFreedom As Double, MeanSquareError As Double)
+                Get
+                    Return (residualDf, residualMse)
+                End Get
+            End Property
             Private WANOVA As TestResult = Nothing
             Private MCP_LSD(,) As Object = Nothing
             Private MCP_Bonferroni(,) As Object = Nothing
@@ -599,45 +608,41 @@ Namespace parametric
             ''' </returns>
             Public Function compute() As Object(,)
                 Dim out(2, 4) As Object
-                Dim SSb As Double
-                Dim n As Integer = pNs.Sum()
-                Dim arData(n - 1) As Double
-
-                'rewrite data into 1D array and compute MSerr
-                Dim ii As Integer = 0
+                Dim moments = data.Select(AddressOf OneWayGroupMoments.Summarize).ToArray()
+                Dim n = pNs.Sum()
+                Dim offsets(pNoGroups - 1) As Double
+                Dim grandOffset As New OneWaySum
                 For i = 0 To pNoGroups - 1
-                    Dim arTemp() As Double = data(i)
-                    For j = 0 To pNs(i) - 1
-                        arData(ii) = data(i)(j)
-                        ii += 1
-                    Next
-                    SSb += (arTemp.Sum() ^ 2) / pNs(i)
+                    offsets(i) = moments(i).Difference(moments(0))
+                    grandOffset.Add(offsets(i) * (CDbl(pNs(i)) / n))
                 Next
-
-                'Total information MS-mean squares, SS - sum of squares, DF - # degrees-of-freedom
-                Dim MStot As Double = variance(arData)
-                Dim DFtot As Integer = n - 1
-                Dim SStot As Double = MStot * DFtot
-
-                'Between groups information
-                SSb -= (arData.Sum() ^ 2) / n
-                Dim DFb As Integer = pNoGroups - 1
-                Dim MSb As Double = SSb / DFb
-
-                'Error (within group) information
-                Dim SSerr As Double = SStot - SSb
-                Dim DFerr As Integer = n - pNoGroups
-                Dim MSerr As Double = SSerr / DFerr
-
-                'Test statistic and P-value
-                Dim F As Double = MSb / MSerr
-                Dim Pvalue As Double = Global.BESHStatNG.Core.distributions.F_RT(F, Convert.ToDouble(DFb), Convert.ToDouble(DFerr))
+                Dim between As New OneWaySquares
+                For i = 0 To pNoGroups - 1
+                    between.Add(offsets(i) - grandOffset.Value, pNs(i))
+                Next
+                Dim SSb = between.Value
+                Dim SSerr = OneWayGroupMoments.WithinSum(moments.Select(Function(g) g.WithinSse))
+                Dim SStot = SSb + SSerr
+                Dim DFb = pNoGroups - 1
+                Dim DFerr = pNs.Sum(Function(size) size - 1)
+                Dim DFtot = n - 1
+                Dim MSb = SSb / DFb
+                Dim MSerr = SSerr / DFerr
+                Dim F = MSb / MSerr
+                If Not Dunnett.Finite(SStot) OrElse (SSb > 0 AndAlso MSb = 0) OrElse
+                    (SSerr > 0 AndAlso MSerr = 0) OrElse (MSerr > 0 AndAlso Not Dunnett.Finite(F)) Then
+                    Throw New ArithmeticException("The classical one-way ANOVA sums of squares, mean squares or F statistic are outside the representable range.")
+                End If
+                Dim Pvalue = Global.BESHStatNG.Core.distributions.F_RT(F, DFb, DFerr)
 
                 'output
                 out(0, 0) = SSb : out(0, 1) = DFb : out(0, 2) = MSb : out(0, 3) = F : out(0, 4) = Pvalue 'Between groups
                 out(1, 0) = SSerr : out(1, 1) = DFerr : out(1, 2) = MSerr 'Within groups
                 out(2, 0) = SStot : out(2, 1) = DFtot 'Total
                 ANOVAtable = out
+                groupMoments = moments
+                residualDf = DFerr
+                residualMse = MSerr
                 Return out
             End Function
 
@@ -730,20 +735,15 @@ Namespace parametric
                 Dim nContrasts As Integer = (pNoGroups * (pNoGroups - 1)) / 2
                 ReDim out(nContrasts - 1, 4)
 
-                Dim arMean(pNoGroups - 1) As Double
                 Dim arDiffs(nContrasts - 1, 7) As Object
-                Dim DFerr As Double = Convert.ToDouble(Me.ANOVAtable(1, 1))
-                Dim MSerr As Double = Convert.ToDouble(Me.ANOVAtable(1, 2))
-
-                For i = 0 To pNoGroups - 1
-                    arMean(i) = data(i).Average()
-                Next
+                Dim DFerr As Double = residualDf
+                Dim MSerr As Double = residualMse
 
                 Dim ii As Integer = 0
                 For i = 0 To pNoGroups - 1
                     For j = i + 1 To pNoGroups - 1
-                        Dim diff As Double = arMean(i) - arMean(j)
-                        Dim se As Double = Math.Sqrt(MSerr * (1.0 / pNs(i) + 1.0 / pNs(j)))
+                        Dim diff As Double = groupMoments(i).Difference(groupMoments(j))
+                        Dim se As Double = Math.Sqrt(MSerr) * Math.Sqrt(1.0 / pNs(i) + 1.0 / pNs(j))
                         Dim tStat As Double = diff / se
                         Dim rawP As Double = Global.BESHStatNG.Core.distributions.T_2T(Math.Abs(tStat), DFerr)
                         Dim pVal As Double
@@ -815,22 +815,17 @@ Namespace parametric
                 Dim nContrasts As Integer = (pNoGroups * (pNoGroups - 1)) / 2
                 ReDim out(nContrasts - 1, 4)
 
-                Dim arMean(pNoGroups - 1) As Double
                 Dim arDiffs(nContrasts - 1, 7) As Object
-                Dim MSerr As Double = Convert.ToDouble(Me.ANOVAtable(1, 2))
+                Dim MSerr As Double = residualMse
 
-                For i = 0 To pNoGroups - 1
-                    arMean(i) = data(i).Average()
-                Next
-
-                Dim df As Integer = pNs.Sum() - pNoGroups
+                Dim df As Integer = residualDf
                 Dim Qcrit As Double = StudentizedCriticalForMcp(alpha, Convert.ToDouble(df), Convert.ToDouble(pNoGroups))
 
                 Dim ii As Integer = 0
                 For i = 0 To pNoGroups - 1
                     For j = i + 1 To pNoGroups - 1
-                        Dim diff As Double = arMean(i) - arMean(j)
-                        Dim seDiff As Double = Math.Sqrt(MSerr * (1.0 / pNs(i) + 1.0 / pNs(j)))
+                        Dim diff As Double = groupMoments(i).Difference(groupMoments(j))
+                        Dim seDiff As Double = Math.Sqrt(MSerr) * Math.Sqrt(1.0 / pNs(i) + 1.0 / pNs(j))
                         Dim seQ As Double = seDiff / Math.Sqrt(2.0)
                         Dim qStat As Double = Math.Abs(diff) / seQ
                         Dim pVal As Double = StudentizedTailForMcp(qStat, Convert.ToDouble(df), Convert.ToDouble(pNoGroups))

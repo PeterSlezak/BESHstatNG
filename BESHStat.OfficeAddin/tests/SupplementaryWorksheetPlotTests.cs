@@ -64,6 +64,46 @@ public sealed class SupplementaryWorksheetPlotTests
     }
 
     [TestMethod]
+    public void CatalystDunnettPreviewFitsStoredIdentitiesAndDecisionMarkers()
+    {
+        double[][] groups = [[50.7,51.5,49.2,53.1,52.7], [54.1,53.8,53.1,52.5,54.0],
+            [52.7,53.9,57.0,54.1,52.5], [51.2,50.8,49.7,48.0,47.2]];
+        string[] names = ["Control", "Catalyst 1", "Catalyst 2", "Catalyst 3"];
+        var input = new AssumptionReportInput(groups, names);
+        var result = OneWayAnovaApplicationService.Run(new GroupedNumericData(names, groups),
+            new() { Dunnett = new(DunnettControlSelection.Choices(input)[0], true) });
+        var artifact = result.Supplements.PlotArtifacts.Single(plot => plot.Id == "plot-dunnett");
+        var preview = SupplementaryWorksheetPlots.Preview(artifact);
+        Assert.IsNotNull(preview);
+        var graphic = XElement.Parse(preview.Svg);
+        var labels = graphic.Elements(Svg + "text").Select(text => text.Value)
+            .Where(text => text.StartsWith("Catalyst ", StringComparison.Ordinal)).ToArray();
+        CollectionAssert.AreEqual(new[]
+        {
+            "Catalyst 1 [admitted:1] vs Control [admitted:0]; Do not reject",
+            "Catalyst 2 [admitted:2] vs Control [admitted:0]; Reject",
+            "Catalyst 3 [admitted:3] vs Control [admitted:0]; Do not reject"
+        }, labels);
+        StringAssert.Contains(graphic.Element(Svg + "desc")!.Value, "not equivalence");
+        Assert.AreEqual(2, graphic.Elements(Svg + "circle").Count());
+        var zero = graphic.Elements(Svg + "line").Single(line => line.Attribute("stroke-dasharray") is not null);
+        Assert.AreEqual(Value(zero, "x1"), Value(zero, "x2"));
+        var geometry = artifact.Data!.ScatterGeometry!;
+        var axis = graphic.Elements(Svg + "line").First();
+        double X(double value) => Value(axis, "x1") + (Value(axis, "x2") - Value(axis, "x1")) *
+            ((value - geometry.XMinimum) / (geometry.XMaximum - geometry.XMinimum));
+        Assert.AreEqual(X(0), Value(zero, "x1"), 1e-10);
+        var intervals = graphic.Elements(Svg + "line").Skip(2).Where(line => Value(line, "y1") == Value(line, "y2")).ToArray();
+        var rows = result.Supplements.Dunnett.Result.Comparisons;
+        Assert.AreEqual(rows.Length, intervals.Length);
+        for (var i = 0; i < rows.Length; i++)
+        {
+            Assert.AreEqual(X(rows[i].Lower), Value(intervals[i], "x1"), 1e-10);
+            Assert.AreEqual(X(rows[i].Upper), Value(intervals[i], "x2"), 1e-10);
+        }
+    }
+
+    [TestMethod]
     public void SymmetryRetainsAPhysicallySquareIdentityReference()
     {
         var geometry = SymmetryPlotSpec.Build(0, "One", [1d, 2, 4, 7, 11], AssumptionSymmetryMethod.CabilioMasaro);

@@ -351,4 +351,77 @@ Public Class HsuMcbTests
         Assert.IsTrue(result.Calibrations(0).Probability.Value+result.Calibrations(0).Probability.ErrorBound<=alpha)
         Capture("joint-extreme-" & index,result)
     End Sub
+    <DataTestMethod>
+    <DataRow(-1)> <DataRow(0)> <DataRow(1)>
+    Public Sub Binary64MeanOrderKeepsExactTiesAndAdjacentValues(adjacent As Integer)
+        Dim bits = BitConverter.DoubleToInt64Bits(0.5)
+        Dim raw = {New Double() {0, 0.1, 1.5}, New Double() {0.1, BitConverter.Int64BitsToDouble(bits + adjacent), 1},
+                   New Double() {0, 0.1, 0.2}}
+        Dim labels = {"A", "B", "C"}
+        Dim permutations = {New Integer() {0, 1, 2}, New Integer() {0, 2, 1}, New Integer() {1, 0, 2},
+                            New Integer() {1, 2, 0}, New Integer() {2, 0, 1}, New Integer() {2, 1, 0}}
+        ' Exact rational differences from the represented observations.
+        Dim bMinusA = If(adjacent < 0, -1.0 / 54043195528445952.0, If(adjacent > 0, 1.0 / 27021597764222976.0, 0.0))
+        Dim trueRank = {0, adjacent, -2}
+        For Each scale In {1.0, -1.0, 8.0}
+            For Each shift In If(scale = 1, New Double() {0, -0.5}, New Double() {0})
+                For Each duplicate In {False, True}
+                    For Each order In permutations
+                        Dim groups = order.Select(Function(i)
+                                                      Dim values = raw(i).Select(Function(x) x * scale + shift).Reverse().ToArray()
+                                                      If duplicate AndAlso i = 1 Then values = values.Concat(values).ToArray()
+                                                      Return Dunnett.Summarize(labels(i), labels(i), values)
+                                                  End Function).ToArray()
+                        Dim a = groups.Single(Function(g) g.Id = "A"), b = groups.Single(Function(g) g.Id = "B")
+                        If shift = 0 Then Assert.AreEqual(a.Mean, b.Mean)
+                        Dim ordering As Integer
+                        Assert.AreEqual(scale * bMinusA, b.MeanDifference(a, ordering))
+                        Assert.AreEqual(Math.Sign(scale) * adjacent, ordering)
+                        For Each direction In {BestDirection.HighestMean, BestDirection.LowestMean}
+                            Dim oriented = CInt(direction) * Math.Sign(scale)
+                            Dim result = HsuMcb.Analyze(groups, direction)
+                            Assert.IsTrue(result.Available, result.Diagnostic)
+                            CollectionAssert.AreEqual(order.Select(Function(i) labels(i)).ToArray(), result.Comparisons.Select(Function(row) row.Group.Id).ToArray())
+                            For j = 0 To order.Length - 1
+                                Dim i = order(j)
+                                Dim row = result.Comparisons(j)
+                                Dim others = order.Where(Function(index) index <> i).ToArray()
+                                Dim bestRank = others.Max(Function(index) oriented * trueRank(index))
+                                Dim expectedIds = others.Where(Function(index) oriented * trueRank(index) = bestRank).Select(Function(index) labels(index)).ToArray()
+                                CollectionAssert.AreEqual(expectedIds, row.BestOtherIds.ToArray())
+                                Assert.AreEqual(oriented * trueRank(i) >= bestRank, row.ObservedBest)
+                                Assert.IsTrue(row.Retained)
+                                Assert.IsTrue(row.Lower <= Math.Min(0, row.Estimate) AndAlso row.Upper >= Math.Max(0, row.Estimate))
+                                If i < 2 AndAlso expectedIds(0) <> "C" Then
+                                    Assert.AreEqual(If(i = 0, -scale * bMinusA, scale * bMinusA), row.Estimate)
+                                Else
+                                    Assert.AreEqual(If(i = 2, -1, 1) * scale * 13.0 / 30.0, row.Estimate, 2.0E-15)
+                                End If
+                            Next
+                        Next
+                    Next
+                Next
+            Next
+        Next
+    End Sub
+
+    <TestMethod>
+    Public Sub ObservedBestRetainsExactOrderingEvenWhenContrastRoundsToZero()
+        Dim groups = {Dunnett.Summarize("A", "A", {-1.0, 0.0, 1.0}),
+                      Dunnett.Summarize("B", "B", {-1.0, Double.Epsilon, 1.0}),
+                      Dunnett.Summarize("C", "C", {-2.0, -1.0, 0.0})}
+        Dim ordered = HsuMcb.Analyze(groups, BestDirection.HighestMean)
+        Assert.IsTrue(ordered.Available, ordered.Diagnostic)
+        Assert.AreEqual(0.0, ordered.Comparisons(0).Estimate)
+        Assert.AreEqual(0.0, ordered.Comparisons(1).Estimate)
+        Assert.IsFalse(ordered.Comparisons(0).ObservedBest)
+        Assert.IsTrue(ordered.Comparisons(1).ObservedBest)
+        CollectionAssert.AreEqual(New String() {"B"}, ordered.Comparisons(2).BestOtherIds.ToArray())
+
+        Dim summaryOnly = groups.Select(Function(g) New DunnettGroup(g.Id, g.Label, g.Count, g.Mean, g.WithinSse)).ToArray()
+        Dim tied = HsuMcb.Analyze(summaryOnly, BestDirection.HighestMean)
+        Assert.IsTrue(tied.Available, tied.Diagnostic)
+        Assert.IsTrue(tied.Comparisons(0).ObservedBest AndAlso tied.Comparisons(1).ObservedBest)
+        CollectionAssert.AreEqual(New String() {"A", "B"}, tied.Comparisons(2).BestOtherIds.ToArray())
+    End Sub
 End Class

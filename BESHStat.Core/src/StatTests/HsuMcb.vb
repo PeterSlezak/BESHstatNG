@@ -192,7 +192,7 @@ Namespace parametric
                 df+=CDbl(g.Count)-1
             Next
             If df<1 OrElse df>1000000 OrElse CDbl(all.Max(Function(g) g.Count))/all.Min(Function(g) g.Count)>10000 Then Return unavailable("HSU_MCB_DOMAIN: df 1..1000000 and count ratios <=10000 required.")
-            sse=all.Sum(Function(g) g.WithinSse) : mse=all.Sum(Function(g) g.WithinSse/df)
+            sse=OneWayGroupMoments.WithinSum(all.Select(Function(g) g.WithinSse)) : mse=sse/df
             If Not Dunnett.Finite(sse) OrElse Not Dunnett.Finite(mse) OrElse mse<=0 Then Return unavailable("HSU_MCB_VARIANCE: finite SSE and positive finite pooled MSE required.")
             If admittedAnovaMse.HasValue Then
                 Dim supplied=admittedAnovaMse.Value,bound=64*2.2204460492503131E-16*all.Sum(Function(g) CDbl(g.Count))*Math.Max(mse,Math.Abs(supplied))
@@ -233,12 +233,18 @@ Namespace parametric
                     calibrations.Add(New HsuMcbCalibration(all(b).Id,value.Lower,value.Upper,value.Probability,If(reused,0,value.Work),reused))
                 Next
                 Dim k=all.Length,s=CDbl(direction), h(k-1,k-1) As Double, margins(k-1) As Double,boundary(k-1) As Boolean,retained(k-1) As Boolean
+                Dim differences(k - 1, k - 1) As Double, meanOrder(k - 1, k - 1) As Integer
                 For b=0 To k-1
                     Dim minimum=Double.PositiveInfinity,lowMinimum=Double.PositiveInfinity
                     For j=0 To k-1
                         If j=b Then Continue For
                         work.Charge()
-                        Dim gap=s*(all(b).Mean-all(j).Mean),se=Math.Sqrt(mse)*Math.Sqrt(1.0/all(b).Count+1.0/all(j).Count)
+                        If b < j Then
+                            differences(b, j) = all(b).MeanDifference(all(j), meanOrder(b, j))
+                            differences(j, b) = -differences(b, j)
+                            meanOrder(j, b) = -meanOrder(b, j)
+                        End If
+                        Dim gap=s*differences(b,j),se=Math.Sqrt(mse)*Math.Sqrt(1.0/all(b).Count+1.0/all(j).Count)
                         h(b,j)=gap+calibrations(b).Upper*se
                         Dim low=gap+calibrations(b).Lower*se
                         If Not Dunnett.Finite(h(b,j)) OrElse Not Dunnett.Finite(low) OrElse Not Dunnett.Finite(se) OrElse se<=0 Then Return unavailable("HSU_MCB_GEOMETRY: nonrepresentable gap/SE/partition bound.")
@@ -250,8 +256,12 @@ Namespace parametric
                 Dim rows As New List(Of HsuMcbComparison)
                 For i=0 To k-1
                     Dim index=i,others=Enumerable.Range(0,k).Where(Function(j) j<>index).ToArray()
-                    Dim best=others.Max(Function(j) s*all(j).Mean),references=others.Where(Function(j) s*all(j).Mean=best).Select(Function(j) all(j).Id).ToArray()
-                    Dim referenceMean=all(others.First(Function(j) s*all(j).Mean=best)).Mean,estimate=all(i).Mean-referenceMean
+                    Dim best = others(0)
+                    For Each j In others
+                        If s * meanOrder(j, best) > 0 Then best = j
+                    Next
+                    Dim references = others.Where(Function(j) meanOrder(j, best) = 0).Select(Function(j) all(j).Id).ToArray()
+                    Dim referenceMean = all(best).Mean, estimate = differences(i, best)
                     Dim lower=0.0,upper=If(retained(i),margins(i),0.0)
                     For b=0 To k-1
                         If b<>i AndAlso retained(b) Then lower=Math.Min(lower,-h(b,i))
@@ -265,7 +275,7 @@ Namespace parametric
                     'For nonzero extrema retain only the exact attaining partitions.
                     Dim feasibleIds=Enumerable.Range(0,k).Where(Function(b) retained(b)).Select(Function(b) all(b).Id).ToArray()
                     Dim lowerCandidates=If(lower=0,feasibleIds,lowerIds),upperCandidates=If(upper=0,feasibleIds,ownPartition)
-                    rows.Add(New HsuMcbComparison(all(i),referenceMean,references,estimate,originalLower,originalUpper,retained(i),boundary(i),margins(i),If(direction=BestDirection.HighestMean,lowerCandidates,upperCandidates),drivers,If(direction=BestDirection.HighestMean,upperCandidates,lowerCandidates),s*estimate>=0))
+                    rows.Add(New HsuMcbComparison(all(i),referenceMean,references,estimate,originalLower,originalUpper,retained(i),boundary(i),margins(i),If(direction=BestDirection.HighestMean,lowerCandidates,upperCandidates),drivers,If(direction=BestDirection.HighestMean,upperCandidates,lowerCandidates),s*meanOrder(i,best)>=0))
                 Next
                 cancellation.ThrowIfCancellationRequested()
                 'Never publish a cancelled, exhausted, invalid or partially projected family.

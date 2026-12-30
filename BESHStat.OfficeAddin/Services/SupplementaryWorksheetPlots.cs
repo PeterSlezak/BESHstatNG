@@ -38,7 +38,7 @@ internal static class SupplementaryWorksheetPlots
             return StatisticalScatter(artifact, symmetry.Plot, square: true);
         if (data.Kind == "comparison" && data.ScatterGeometry is { Available: true } comparison &&
             data.ComparisonData is { } rows && string.IsNullOrEmpty(data.Diagnostic))
-            return Comparison(artifact, comparison, rows.Labels);
+            return Comparison(artifact, comparison, DisplayComparisonLabels(artifact, comparison, rows.Labels));
         if (data.Kind == "cochran" && data.CochranPlot is { Available: true } cochran)
             return new(artifact.Id, Title(artifact.Caption), Description(artifact.Description),
                 cochran.ToSvg(), cochran.Width, cochran.Height);
@@ -154,6 +154,27 @@ internal static class SupplementaryWorksheetPlots
                     Color(series), series.Connect, series.Markers, series.Dashed)).ToArray())
             { XMajor = plot.XMajorUnit, YMajor = plot.YMajorUnit }
         };
+    }
+
+    private static string[] DisplayComparisonLabels(OutputPlotArtifact artifact, StatisticalPlotSpec plot, string[] labels)
+    {
+        if (artifact.ReferenceKey != "dunnett" || plot.Series.Count != 1 + labels.Length * 2)
+            return labels;
+
+        // The stored label carries the full decision for transport and accessibility.
+        // Fit its comparison identities and marker status into the existing row width.
+        return labels.Select((label, index) =>
+        {
+            var decision = label.LastIndexOf("]; ", StringComparison.Ordinal);
+            var status = plot.Series[2 + 2 * index].Name switch
+            {
+                "square: reject" => "Reject",
+                "circle: do not reject" => "Do not reject",
+                "diamond: numerically unresolved" => "Numerically unresolved",
+                _ => null
+            };
+            return decision < 0 || status is null ? label : label[..(decision + 1)] + "; " + status;
+        }).ToArray();
     }
 
     private static BlockedPlotPreview? Comparison(OutputPlotArtifact artifact, StatisticalPlotSpec plot, string[] labels)

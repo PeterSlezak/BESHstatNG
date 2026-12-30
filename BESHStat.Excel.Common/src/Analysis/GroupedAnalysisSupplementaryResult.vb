@@ -82,6 +82,12 @@ Public NotInheritable Class GroupedAnalysisSupplementaryResult
         _plots = plots.Select(Function(p) New OutputPlotArtifact(p.Id, p.ReferenceKey, p.Purpose, p.Data.WithSources(Input.Sources), p.Caption, p.Description)).ToList().AsReadOnly()
     End Sub
 
+    Friend Shared Function SummarizePooledFamily(input As AssumptionReportInput) As DunnettGroup()
+        Dim names = input.Names
+        Return input.Groups.Select(Function(values, i) Global.BESHStatNG.Core.parametric.Dunnett.Summarize(
+            "admitted:" & i.ToString(System.Globalization.CultureInfo.InvariantCulture), names(i), values)).ToArray()
+    End Function
+
     ''' <summary>Compatibility entry for callers requesting only ordinary supplements.
     ''' No omnibus model or MCP family is computed here.</summary>
     Public Shared Function Prepare(input As AssumptionReportInput, options As AnovaGroupedWorkflowOptions,
@@ -97,8 +103,11 @@ Public NotInheritable Class GroupedAnalysisSupplementaryResult
         cancellation.ThrowIfCancellationRequested()
         Dim dunnett As DunnettPrepared = Nothing, hsu As HsuMcbPrepared = Nothing, cochran As CochranCPrepared = Nothing
         If anova IsNot Nothing Then
-            If options.Dunnett IsNot Nothing Then dunnett = DunnettPrepared.Prepare(input, options.Dunnett, options.Alpha, anova, cancellation)
-            If options.HsuMcb IsNot Nothing Then hsu = HsuMcbPrepared.Prepare(input, options.HsuMcb, options.Alpha, anova, cancellation)
+            If options.Dunnett IsNot Nothing OrElse options.HsuMcb IsNot Nothing Then
+                Dim summaries = SummarizePooledFamily(input)
+                If options.Dunnett IsNot Nothing Then dunnett = DunnettPrepared.Prepare(input, options.Dunnett, options.Alpha, anova, summaries, cancellation)
+                If options.HsuMcb IsNot Nothing Then hsu = HsuMcbPrepared.Prepare(options.HsuMcb, options.Alpha, anova, summaries, cancellation)
+            End If
             Dim producer As Func(Of AssumptionReportInput, CochranCOptions, Double, CancellationToken, CochranCPrepared) = If(prepareCochran, AddressOf CochranCPrepared.Prepare)
             If options.CochranC IsNot Nothing Then cochran = producer(input, options.CochranC, options.Alpha, cancellation)
         End If

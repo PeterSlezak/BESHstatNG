@@ -102,4 +102,70 @@ Public Class HsuMcbPlotAdapterTests
         Assert.AreEqual(CSng(prepared.BoundSpec.Height),shape.Height)
         Assert.IsTrue(shape.Height<=6000)
     End Sub
+    <DataTestMethod>
+    <DataRow(True, "en-US")> <DataRow(False, "sk-SK")>
+    Public Sub ExactBestOtherTieSurvivesNativeInputAndRecordedOutput(wide As Boolean, cultureName As String)
+        Dim original = Globalization.CultureInfo.CurrentCulture
+        Dim originalUi = Globalization.CultureInfo.CurrentUICulture
+        Try
+            Dim culture = Globalization.CultureInfo.GetCultureInfo(cultureName)
+            Globalization.CultureInfo.CurrentCulture = culture
+            Globalization.CultureInfo.CurrentUICulture = culture
+            Dim reader As New DunnettInputFollowupTests.GridReader
+            Dim groups = {New Double() {0, 0.1, 1.5}, New Double() {0.1, 0.5, 1}, New Double() {0, 0.1, 0.2}}
+            Dim labels = {"A", "B", "C"}
+            If Not wide Then
+                reader.Put(1, 2, "ID")
+                reader.Put(1, 3, "Value")
+            End If
+            For i = 0 To groups.Length - 1
+                If wide Then reader.Put(1, 2 + i, labels(i))
+                For j = 0 To groups(i).Length - 1
+                    If wide Then
+                        reader.Put(j + 2, i + 2, groups(i)(j))
+                    Else
+                        reader.Put(i * 3 + j + 2, 2, labels(i))
+                        reader.Put(i * 3 + j + 2, 3, groups(i)(j))
+                    End If
+                Next
+            Next
+            Dim message = ""
+            Dim input = WindowsInputRanges.AcquireGrouped(Not wide, "'Data'!B1:B10",
+                If(wide, "'Data'!B1:D4", "'Data'!C1:C10"), reader.WorkbookName, AddressOf reader.Read, message)
+            Assert.IsNotNull(input, message)
+            Dim result = WindowsAnovaWorkflowAdapter.AnalyzeGrouped(input,
+                New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.OneWayAnova, dunnett:=Nothing,
+                    hsuMcb:=New HsuMcbOptions(BestDirection.HighestMean, True)))
+            Dim prepared = result.HsuMcb
+            Assert.IsTrue(prepared.Result.Available, prepared.Result.Diagnostic)
+            Dim report = prepared.Tables(1).ToLegacyTable().ToOutputModel()
+            Dim diagnostic = "", chart = HsuMcbMcp.Prepare(prepared, diagnostic)
+            Assert.IsNotNull(chart, diagnostic)
+            Dim recording As New DunnettMcpFollowupTests.DunnettPlotShape
+            graphics.MultipleComparisonPlotExcel.RenderMcp(chart, 314, 987, 560, Function() recording)
+            Dim points = recording.Chart.Collection.Items(0)
+            CollectionAssert.AreEqual(New Double() {0, 0}, DirectCast(recording.Chart.Collection.Items(1).XValues, Double()))
+            Dim refs = {"B [admitted:1]", "A [admitted:0]", "A [admitted:0]; B [admitted:1]"}
+            Dim capture As New XElement("hsu-tie", New XAttribute("layout", If(wide, "Column", "ID")), New XAttribute("culture", cultureName))
+            For i = 0 To 2
+                Dim row = prepared.Result.Comparisons(i), r = report.TitleRows + report.HeaderTopRows + i
+                Assert.AreEqual(refs(i), CStr(report.Values(r, 3)))
+                Assert.AreEqual(i < 2, CBool(report.Values(r, 9)))
+                Assert.AreEqual("Retained candidate", CStr(report.Values(r, 8)))
+                Assert.IsInstanceOfType(report.Values(r, 5), GetType(Double))
+                Assert.AreEqual(If(i < 2, 0.0, -13.0 / 30.0), CDbl(report.Values(r, 5)), 1.0E-16)
+                Assert.AreEqual(row.Estimate, DirectCast(points.XValues, Double())(i))
+                Assert.AreEqual(row.Upper, row.Estimate + points.Plus(i), 1.0E-15)
+                Assert.AreEqual(row.Lower, row.Estimate - points.Minus(i), 1.0E-15)
+                StringAssert.Contains(points.Labels(i).DataLabel.Text, row.Group.Id)
+                capture.Add(New XElement("row", New XAttribute("id", row.Group.Id), New XAttribute("bestOthers", CStr(report.Values(r, 3))),
+                    New XAttribute("observedBest", CBool(report.Values(r, 9))), New XAttribute("candidate", CStr(report.Values(r, 8))),
+                    New XAttribute("estimate", row.Estimate), New XAttribute("lower", row.Lower), New XAttribute("upper", row.Upper)))
+            Next
+            DunnettInputFollowupTests.Capture("hsu-exact-tie-" & cultureName, capture)
+        Finally
+            Globalization.CultureInfo.CurrentCulture = original
+            Globalization.CultureInfo.CurrentUICulture = originalUi
+        End Try
+    End Sub
 End Class
