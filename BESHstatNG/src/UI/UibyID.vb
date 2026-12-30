@@ -1285,17 +1285,12 @@ Public Class UibyID
         If prepared.Box IsNot Nothing Then
             drawings.Add(New NativeWorksheetDrawing("Box plot", AddressOf prepared.Box.AddBoxPlotAt, rows:=28, columns:=16))
         End If
-        Dim rankPlot = prepared.Computation.CochranC?.Plot
-        If rankPlot IsNot Nothing Then
-            drawings.Add(NativeWorksheetDrawing.AtAnchor("Cochran rank plot", 560, 340,
-                Sub(sheet, anchor, notice)
-                    graphics.CochranVarianceExcel.AddPlot(sheet, rankPlot, CDbl(anchor.Left), CDbl(anchor.Top),
-                                                         Function()
-                                                             fittedWorksheetReport.EnsureCurrent()
-                                                             Return Me.IsDisposed OrElse CoreServices.Regression.IsCancellationRequested()
-                                                         End Function)
-                End Sub, unavailable:=If(rankPlot.Available, Nothing, "The retained observations do not support the Cochran rank plot.")))
-        End If
+        Dim cochranDrawing = CreateCochranVarianceDrawing(prepared.Computation.CochranC?.Plot,
+            Function()
+                fittedWorksheetReport.EnsureCurrent()
+                Return Me.IsDisposed OrElse CoreServices.Regression.IsCancellationRequested()
+            End Function)
+        If cochranDrawing IsNot Nothing Then drawings.Add(cochranDrawing)
         PublishWorksheetTables(prepared.Tables, drawings, VarianceSymmetryOverwriteConfirmation)
     End Sub
     Private Sub RunNormalPlot(data As MultiGroupsUnpairedData)
@@ -1866,7 +1861,6 @@ Public Class UibyID
             Dim offset = If(workflow.Dunnett Is Nothing, 0, workflow.Dunnett.Tables.Count)
             res.InsertRange(offset, workflow.HsuMcb.Tables.Select(Function(t) t.ToLegacyTable()).ToList())
         End If
-        If workflow.CochranC IsNot Nothing Then res.InsertRange(If(workflow.Dunnett Is Nothing, 0, workflow.Dunnett.Tables.Count) + If(workflow.HsuMcb Is Nothing, 0, workflow.HsuMcb.Tables.Count), workflow.CochranC.Tables.Select(Function(t) t.ToLegacyTable()).ToList())
         Dim mcbChartDiagnostic As String = ""
         Dim mcbChart = HsuMcbMcp.Prepare(workflow.HsuMcb, mcbChartDiagnostic)
         Dim drawings As New List(Of NativeWorksheetDrawing)
@@ -1899,14 +1893,10 @@ Public Class UibyID
                         Function() runOptions.Snapshot.IsCancellationRequested, ComparisonChartPolicy.DescribeHsuMcb(workflow.HsuMcb.Result))
                 End Sub, besideReport:=True))
         End If
-        Dim cochranPlot = workflow.CochranC?.Plot
-        If cochranPlot IsNot Nothing Then
-            drawings.Add(NativeWorksheetDrawing.AtAnchor("Cochran ranks", 560, 340,
-                Sub(sheet, anchor, notice) graphics.CochranVarianceExcel.AddPlot(sheet, cochranPlot, CDbl(anchor.Left), CDbl(anchor.Top),
-                    Function() runOptions.Snapshot.IsCancellationRequested), besideReport:=True,
-                    unavailable:=If(cochranPlot.Available, Nothing, "The retained observations do not support the Cochran rank plot.")))
-        End If
-        RunSharedOutput(analysisResult, res, alpha, drawings, diagnostic)
+        Dim cochranDrawing = CreateCochranVarianceDrawing(workflow.CochranC?.Plot,
+            Function() runOptions.Snapshot.IsCancellationRequested, besideReport:=True)
+        If cochranDrawing IsNot Nothing Then drawings.Add(cochranDrawing)
+        RunSharedOutput(workflow, res, alpha, drawings, diagnostic)
     End Function
 
     Private Sub RunBoxAndWhiskers(data As MultiGroupsUnpairedData)
@@ -1965,7 +1955,7 @@ Public Class UibyID
 
         Dim drawings As New List(Of NativeWorksheetDrawing)
         If box IsNot Nothing Then drawings.Add(New NativeWorksheetDrawing("Box plot", AddressOf box.AddBoxPlotAt, rows:=28, columns:=16))
-        RunSharedOutput(analysisResult, res, alpha, drawings, diagnostic)
+        RunSharedOutput(workflow, res, alpha, drawings, diagnostic)
     End Sub
 
     Friend Function AcquireGuardedMannWhitney(ByRef errorText As String) As TwoGroupsData
@@ -2042,15 +2032,39 @@ Public Class UibyID
                If(fault.Severity = UserFaultSeverity.Information, vbInformation, vbExclamation), fault.Title)
     End Sub
 
-    Private Function RunSharedOutput(result As Global.BESHStatNG.Excel.Common.SpreadsheetAnalysisResult,
+    Friend Shared Function CreateCochranVarianceDrawing(plot As CochranVarianceSpec, cancellation As Func(Of Boolean),
+                                                         Optional besideReport As Boolean = False) As NativeWorksheetDrawing
+        If plot Is Nothing Then Return Nothing
+        Const name As String = "Cochran C variance plot"
+        If Not plot.Available Then Return New NativeWorksheetDrawing(name, Nothing, unavailableReason:=plot.Diagnostic)
+        Return NativeWorksheetDrawing.AtAnchor(name, plot.Width, plot.Height,
+            Sub(sheet, anchor, notice) graphics.CochranVarianceExcel.AddPlot(sheet, plot, CDbl(anchor.Left), CDbl(anchor.Top), cancellation),
+            besideReport:=besideReport)
+    End Function
+
+    Friend Shared Function ComposeGroupedWorksheetDocument(workflow As AnovaGroupedWorkflowResult,
+                                                           supplementary As List(Of ResultTable)) As OutputDocument
+        Dim result = workflow.LegacyAnalysis
+        If workflow.CochranC IsNot Nothing Then
+            supplementary = supplementary.ToList()
+            Dim offset = If(workflow.Dunnett?.Tables.Count, 0) + If(workflow.HsuMcb?.Tables.Count, 0)
+            supplementary.InsertRange(offset, workflow.CochranC.Tables.Select(Function(table) table.ToLegacyTable()))
+        End If
+        Dim extra As IEnumerable(Of OutputArtifact) = supplementary.Select(
+            Function(table, index) New OutputTableArtifact($"supplementary-{index + 1}", table.ToOutputModel()))
+        'The primary result retains the typed plot. Include its owning tables before the codec validates it.
+        If workflow.CochranC IsNot Nothing Then Return OutputDocument.FromAnalysis(result.Document, trailingArtifacts:=extra)
+        Return New OutputDocument(OutputDocument.FromResult(result).Artifacts.Concat(extra))
+    End Function
+
+    Private Function RunSharedOutput(workflow As AnovaGroupedWorkflowResult,
                                      supplementary As List(Of ResultTable), alpha As Double,
                                      drawings As IReadOnlyList(Of NativeWorksheetDrawing),
                                      diagnostic As WindowsDiagnosticRun) As Boolean
         executionRun.Checkpoint(ExecutionStage.Output, 90)
         executionCancel.Enabled = False
         diagnostic.OutputAttempted()
-        Dim document = New OutputDocument(OutputDocument.FromResult(result).Artifacts.Concat(
-            supplementary.Select(Function(table, index) New OutputTableArtifact($"supplementary-{index + 1}", table.ToOutputModel()))))
+        Dim document = ComposeGroupedWorksheetDocument(workflow, supplementary)
         executionRun.Write(Function()
             PublishPreparedReport(document, drawings, alpha,
                 observeWrite:=Sub(outcome) LastSharedWriteOutcome = outcome,

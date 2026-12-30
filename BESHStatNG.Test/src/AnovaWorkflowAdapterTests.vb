@@ -11,6 +11,183 @@ Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
 Public Class AnovaWorkflowAdapterTests
+    Public Property TestContext As TestContext
+
+    Friend Shared Function CatalystFixture(form As UibyID, Optional byId As Boolean = False,
+                                            Optional unequal As Boolean = False) As MultiGroupsUnpairedData
+        Dim labels = {"Control", "Catalyst 1", "Catalyst 2", "Catalyst 3"}
+        Dim groups = {New Double() {50.7, 51.5, 49.2, 53.1, 52.7}, New Double() {54.1, 53.8, 53.1, 52.5, 54},
+                      New Double() {52.7, 53.9, 57, 54.1, 52.5}, New Double() {51.2, 50.8, 49.7, 48, 47.2}}
+        Dim reader As New DunnettInputFollowupTests.GridReader
+        form.GroupedRangeReader = reader
+        form.optByColumn.Checked = Not byId
+        form.optByID.Checked = byId
+        form.optWorksheet.Checked = True
+        If byId Then
+            reader.Put(1, 2, "Group")
+            reader.Put(1, 3, "Response")
+            For g = 0 To groups.Length - 1
+                For i = 0 To groups(g).Length - 1
+                    Dim row = g * 5 + i + 2
+                    reader.Put(row, 2, labels(g))
+                    reader.Put(row, 3, groups(g)(i))
+                Next
+            Next
+            form.RefEdit1.txtAddress.Text = "'Data'!B1:B21"
+            form.RefEdit2.txtAddress.Text = "'Data'!C1:C21"
+        Else
+            For g = 0 To groups.Length - 1
+                reader.Put(1, g + 2, labels(g))
+                For i = 0 To groups(g).Length - 1
+                    If unequal AndAlso g = 3 AndAlso i = 4 Then Continue For
+                    reader.Put(i + 2, g + 2, groups(g)(i))
+                Next
+            Next
+            form.RefEdit2.txtAddress.Text = "'Data'!B1:E6"
+        End If
+        Dim message As String = ""
+        Dim data = form.getDataMultipleGroups(message)
+        Assert.IsNotNull(data, message)
+        CollectionAssert.AreEqual(labels, data.varNames)
+        For g = 0 To groups.Length - 1
+            CollectionAssert.AreEqual(groups(g).Take(If(unequal AndAlso g = 3, 4, 5)).ToArray(), data.X(g))
+        Next
+        Return data
+    End Function
+
+    Friend Shared Sub SelectCatalystOptions(form As UibyID, cochran As Boolean, supplements As Boolean)
+        form.ckCochranC.Checked = cochran
+        form.ckWelch.Checked = supplements
+        form.ckDescriptiveStatistics.Checked = supplements
+        For Each optionBox In {form.ckBoxPlot, form.ckFlignerKilleen, form.ckLevene, form.ckSquaredRanks,
+                               form.ckBartlett, form.ckLSD, form.ckBonferroni, form.ckTukey, form.ckGamesHowell,
+                               form.ckDunnett, form.ckHsuMcb}
+            optionBox.Checked = False
+        Next
+    End Sub
+
+    <DataTestMethod>
+    <DataRow("reported-on", "en-US")>
+    <DataRow("reported-on", "sk-SK")>
+    <DataRow("reported-off", "en-US")>
+    <DataRow("only", "en-US")>
+    <DataRow("by-id", "sk-SK")>
+    <DataRow("co-selected", "en-US")>
+    <DataRow("unequal", "sk-SK")>
+    <DataRow("kruskal-wallis", "en-US")>
+    Public Sub CatalystWorksheetCompositionPreservesTablesAndCochranOwnership(scenario As String, culture As String)
+        Dim original = Thread.CurrentThread.CurrentCulture
+        Dim originalUi = Thread.CurrentThread.CurrentUICulture
+        Try
+            Thread.CurrentThread.CurrentCulture = CultureInfo.GetCultureInfo(culture)
+            Thread.CurrentThread.CurrentUICulture = CultureInfo.GetCultureInfo(culture)
+            Dim kw = scenario = "kruskal-wallis", cochran = Not kw AndAlso scenario <> "reported-off"
+            Using form As New UibyID(If(kw, HelpTopic.KruskalWallisTest, HelpTopic.OneWayANOVA))
+                Dim data = CatalystFixture(form, byId:=scenario = "by-id", unequal:=scenario = "unequal")
+                SelectCatalystOptions(form, cochran, supplements:=scenario <> "only")
+                Dim captured = WindowsAnovaWorkflowAdapter.CaptureDunnettInput(data)
+                If scenario = "co-selected" Then
+                    form.ckDunnett.Checked = True
+                    form.DunnettChoiceAcquisition = Function(ByRef errorText As String) captured
+                    form.DunnettChoiceFault = Sub(failure) Assert.Fail(failure.Message)
+                    DunnettPreparationAdapterTests.ClickLoad(form)
+                    form.cmbDunnettControl.SelectedIndex = 0
+                    form.ckHsuMcb.Checked = True
+                End If
+                Dim options = form.CaptureGroupedAnalysisOptions(0.05)
+                Dim workflow = WindowsAnovaWorkflowAdapter.AnalyzeCapturedGrouped(captured, options)
+                Dim supplementary = WindowsAnovaWorkflowAdapter.PrepareSupplements(workflow).Tables
+                Dim comparisonTables As New List(Of ResultTable)
+                If workflow.Dunnett IsNot Nothing Then comparisonTables.AddRange(workflow.Dunnett.Tables.Select(Function(t) t.ToLegacyTable()))
+                If workflow.HsuMcb IsNot Nothing Then comparisonTables.AddRange(workflow.HsuMcb.Tables.Select(Function(t) t.ToLegacyTable()))
+                If scenario = "co-selected" Then
+                    Assert.IsTrue(workflow.Dunnett.Result.Available, workflow.Dunnett.Result.Diagnostic)
+                    Assert.IsTrue(workflow.HsuMcb.Result.Available, workflow.HsuMcb.Result.Diagnostic)
+                    Assert.AreEqual(2, workflow.Dunnett.Tables.Count)
+                    Assert.AreEqual(3, workflow.HsuMcb.Tables.Count)
+                End If
+                supplementary.InsertRange(0, comparisonTables)
+                Dim document = UibyID.ComposeGroupedWorksheetDocument(workflow, supplementary)
+                Dim payload = PortableOutputCodec.WriteDocument(document)
+                Dim restored = PortableOutputCodec.ReadDocument(payload)
+                Assert.AreEqual(payload, PortableOutputCodec.WriteDocument(restored))
+                Dim tables = restored.Artifacts.OfType(Of OutputTableArtifact)().ToArray()
+                Dim expected = workflow.LegacyAnalysis.Tables.Concat(comparisonTables.Select(Function(t) t.ToOutputModel())).ToList()
+                If cochran Then expected.AddRange(workflow.CochranC.Tables.Select(Function(t) t.ToLegacyTable().ToOutputModel()))
+                expected.AddRange(supplementary.Skip(comparisonTables.Count).Select(Function(t) t.ToOutputModel()))
+                Assert.AreEqual(expected.Count, tables.Length)
+                For i = 0 To tables.Length - 1
+                    SameModel(expected(i), tables(i).Model)
+                    Dim count = workflow.LegacyAnalysis.Tables.Count
+                    Assert.AreEqual(If(i < count, $"table-{i}", $"supplementary-{i - count + 1}"), tables(i).Id)
+                Next
+                Dim plots = restored.Artifacts.OfType(Of OutputPlotArtifact)().Where(Function(artifact) artifact.Id = "plot-cochran").ToArray()
+                Assert.AreEqual(If(cochran, 1, 0), plots.Length)
+                If scenario = "reported-on" Then
+                    Assert.AreEqual(4, tables.Length)
+                    Assert.AreEqual(1, restored.Artifacts.OfType(Of OutputPlotArtifact)().Count())
+                    Assert.AreEqual("Descriptive Statistics", CStr(tables.Last().Model.Values(0, 0)))
+                End If
+                If kw Then Return
+                Dim primary = tables(0).Model
+                Dim titleRows = primary.TitleRows
+                Assert.AreEqual(options.Welch, primary.Values.Cast(Of Object)().Contains("Welch P-value"))
+                If scenario <> "unequal" Then
+                    Assert.AreEqual(16.0, CDbl(primary.Values(titleRows + primary.HeaderTopRows + 1, 2)))
+                    Assert.AreEqual(2.30075, CDbl(primary.Values(titleRows + primary.HeaderTopRows + 1, 3)), 1.0E-12)
+                End If
+                If Not cochran Then Return
+                Dim plot = plots.Single().Data.CochranPlot
+                Dim summary = tables.Single(Function(t) CStr(t.Model.Values(0, 0)) = "Cochran C variance-outlier test")
+                Dim groupTables = tables.Where(Function(t) CStr(t.Model.Values(0, 0)) = "Cochran group [identity]").ToArray()
+                Assert.AreEqual("p (upper bound)", CStr(summary.Model.Values(10, 0)))
+                Assert.AreEqual(10, summary.Model.PvalueCells.Single().BodyRow)
+                Assert.AreEqual(2, summary.Model.PvalueCells.Single().BodyColumn)
+                If scenario = "unequal" Then
+                    Assert.IsFalse(plot.Available)
+                    Assert.IsFalse(plot.Source.Available)
+                    StringAssert.Contains(plot.Source.Diagnostic.ToLowerInvariant(), "replication")
+                    Assert.AreEqual(0, plot.Source.Groups.Count)
+                    Assert.AreEqual(0, groupTables.Length)
+                    Return
+                End If
+                Dim groups = groupTables.Single()
+                Assert.AreEqual(5, groups.Model.RowCount)
+                Dim result = plot.Source
+                Dim variances = {2.478, 0.465, 3.238, 3.022}
+                Assert.IsTrue(plot.Available)
+                For i = 0 To variances.Length - 1
+                    Assert.AreEqual(variances(i), result.Groups(i).Variance, 1.0E-12)
+                    Assert.AreEqual(variances(i), CDbl(groups.Model.Values(i + 1, 3)), 1.0E-12)
+                    Assert.AreEqual(5, result.Groups(i).Count)
+                    Assert.AreEqual(i = 2, result.Groups(i).IsObservedMaximum)
+                    Assert.IsFalse(result.Groups(i).IsFlagged)
+                Next
+                Assert.AreEqual("Catalyst 2", result.Groups.Single(Function(g) g.IsObservedMaximum).Label)
+                Assert.IsFalse(result.Reject)
+                Assert.AreEqual(9.203, result.SumVariance, 1.0E-12)
+                Assert.AreEqual(2.30075, result.PooledVariance, 1.0E-12)
+                Assert.AreEqual(3238.0 / 9203.0, result.Statistic, 1.0E-12)
+                Assert.AreEqual(0.9226845363387717, result.ProbabilityBound, 1.0E-12)
+                Assert.AreEqual(0.6287244614833352, result.Critical, 1.0E-12)
+                Assert.AreEqual(5.50515789473684, result.OverallVariance, 1.0E-12)
+                Assert.AreEqual(5.78615121903113, result.CriticalVariance, 1.0E-12)
+                For Each owner In {summary, groups}
+                    Dim other = restored.Artifacts.Where(Function(artifact) artifact.Id <> owner.Id)
+                    Assert.ThrowsException(Of ArgumentException)(Function() PortableOutputCodec.WriteDocument(New OutputDocument(other)))
+                    Dim repeated = restored.Artifacts.Concat({New OutputTableArtifact("repeated-owner", owner.Model)})
+                    Assert.ThrowsException(Of ArgumentException)(Function() PortableOutputCodec.WriteDocument(New OutputDocument(repeated)))
+                Next
+                TestContext.WriteLine(String.Join(", ", tables.Select(Function(t) t.Id & "=" & Convert.ToString(t.Model.Values(0, 0), CultureInfo.InvariantCulture))))
+                TestContext.WriteLine(FormattableString.Invariant($"C={result.Statistic:R}; p bound={result.ProbabilityBound:R}; C critical={result.Critical:R}; sum={result.SumVariance:R}; pooled={result.PooledVariance:R}; overall={result.OverallVariance:R}; critical variance={result.CriticalVariance:R}"))
+            End Using
+        Finally
+            Thread.CurrentThread.CurrentCulture = original
+            Thread.CurrentThread.CurrentUICulture = originalUi
+        End Try
+    End Sub
+
+
     Private Shared Function Groups() As MultiGroupsUnpairedData
         Return New MultiGroupsUnpairedData With {.X = {New Double() {7, 1, 3, 4}, New Double() {9, 2, 6, 8, 3}, New Double() {11, 4, 5}}, .varNames = {"Z'eta", "0", "alpha"}}
     End Function

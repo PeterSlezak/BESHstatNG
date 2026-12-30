@@ -7,10 +7,213 @@ Imports System.Globalization
 Imports System.Xml.Linq
 Imports BESHStatNG.Excel.Common
 Imports BESHStatNG.Core.parametric
+Imports BESHStatNG.AppInfrastructure
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
+Imports InteropExcel = Microsoft.Office.Interop.Excel
 
 <TestClass>
 Public Class CochranPlotAdapterTests
+    Public Property TestContext As TestContext
+
+    <DataTestMethod>
+    <DataRow("reported")>
+    <DataRow("blocked")>
+    <DataRow("limit-retry")>
+    <DataRow("standalone")>
+    <DataRow("unavailable")>
+    Public Sub CochranDrawingAndTablesUseTheNativeWorksheetPublisher(scenario As String)
+        Dim standalone = scenario = "standalone", unavailable = scenario = "unavailable"
+        Dim document As OutputDocument
+        Dim spec As CochranVarianceSpec
+        Using form As New UibyID(If(standalone, HelpTopic.HomogeneityOfVariance, HelpTopic.OneWayANOVA))
+            Dim data = AnovaWorkflowAdapterTests.CatalystFixture(form, unequal:=unavailable)
+            AnovaWorkflowAdapterTests.SelectCatalystOptions(form, cochran:=True, supplements:=Not standalone)
+            If standalone Then
+                Dim prepared = WindowsAssumptionReportAdapter.Prepare(data,
+                    New AssumptionReportOptions(AssumptionReportKind.Homogeneity, cochranC:=form.CreateCochranGuiOptions(),
+                                                homogeneity:=HomogeneityMethods.None))
+                spec = prepared.Computation.CochranC.Plot
+                document = StatisticalOutputSession.DescribeTables(prepared.Tables)
+            Else
+                Dim workflow = WindowsAnovaWorkflowAdapter.AnalyzeGrouped(data, form.CaptureGroupedAnalysisOptions(0.05))
+                document = UibyID.ComposeGroupedWorksheetDocument(workflow, WindowsAnovaWorkflowAdapter.PrepareSupplements(workflow).Tables)
+                spec = workflow.CochranC.Plot
+            End If
+        End Using
+        Dim threadId = Threading.Thread.CurrentThread.ManagedThreadId
+        Dim checkpoints As Integer
+        Dim chart = UibyID.CreateCochranVarianceDrawing(spec,
+            Function()
+                Assert.AreEqual(threadId, Threading.Thread.CurrentThread.ManagedThreadId)
+                checkpoints += 1
+                Return False
+            End Function, besideReport:=Not standalone)
+        Assert.AreEqual("Cochran C variance plot", chart.Name)
+        If unavailable Then
+            Assert.IsNull(chart.Render)
+            Assert.AreEqual(spec.Diagnostic, chart.UnavailableReason)
+        Else
+            Assert.AreEqual(Not standalone, chart.BesideReport)
+            Assert.AreEqual(New Drawing.SizeF(720, 464), chart.PointSize.Value)
+        End If
+        Dim state As New ChartDistributionAccessibilityTests.QqState
+        Dim marker As New Point
+        Dim seriesLabels As New List(Of String())
+        Dim width As Single, height As Single, left As Single, top As Single
+        state.CallHandler = Function(kind, callInfo)
+                                Select Case callInfo.MethodName
+                                    Case "get_Cells", "get_Range"
+                                        Return Tuple.Create(True, New ChartDistributionAccessibilityTests.QqProxy(GetType(InteropExcel.Range), state).GetTransparentProxy())
+                                    Case "Item", "get_Item", "_Default", "get__Default"
+                                        If kind Is GetType(InteropExcel.Range) Then
+                                            Return Tuple.Create(True, New ChartDistributionAccessibilityTests.QqProxy(GetType(InteropExcel.Range), state).GetTransparentProxy())
+                                        End If
+                                    Case "get_Width" : Return Tuple.Create(True, CObj(756.0))
+                                    Case "get_Height" : Return Tuple.Create(True, CObj(468.0))
+                                    Case "get_Left" : Return Tuple.Create(True, CObj(900.0))
+                                    Case "get_Top" : Return Tuple.Create(True, CObj(500.0))
+                                    Case "set_Width" : width = CSng(callInfo.Args(0))
+                                    Case "set_Height" : height = CSng(callInfo.Args(0))
+                                    Case "set_Left" : left = CSng(callInfo.Args(0))
+                                    Case "set_Top" : top = CSng(callInfo.Args(0))
+                                    Case "set_XValues"
+                                        seriesLabels.Add(DirectCast(callInfo.Args(0), String()))
+                                        Return Tuple.Create(True, CType(Nothing, Object))
+                                    Case "Points"
+                                        Assert.AreEqual(3, CInt(callInfo.Args(0)))
+                                        Return Tuple.Create(True, CObj(marker))
+                                End Select
+                                Return Nothing
+                            End Function
+        Dim writer As New CochranRecordingWriter With {
+            .ws = DirectCast(New ChartDistributionAccessibilityTests.QqProxy(GetType(InteropExcel.Worksheet), state).GetTransparentProxy(),
+                             InteropExcel.Worksheet)}
+        Dim areasInspected As New List(Of OutputRectangle)
+        Dim target As New SpreadsheetOutputTarget With {.Destination = SpreadsheetOutputDestination.NewWorksheet,
+            .WorksheetName = "Output", .StartRow = 1, .StartColumn = 1}
+        Dim creationCount As Integer
+        Dim destination As New CompetingRiskDestination With {
+            .Target = target, .SourceBounds = Array.Empty(Of OutputRectangle)(),
+            .Inspect = Function(area) New OutputTargetFacts(resolvedWorksheetName:="Output"),
+            .DescribeIdentities = Function() Tuple.Create("test-book", "test-sheet"),
+            .InspectRetained = Function(intent) New WriteInspection(intent, OutputOccupancy.Empty, "same", Nothing),
+            .WriterHost = New ExcelDnaSharedOutputHost With {
+                .Revalidate = Sub() Assert.AreEqual(threadId, Threading.Thread.CurrentThread.ManagedThreadId),
+                .Confirm = Function(observed) False},
+            .MeasureChartArea = Function(area) Tuple.Create(42.0 * (area.EndColumn - area.StartColumn + 1),
+                                                            12.0 * (area.EndRow - area.StartRow + 1)),
+            .InspectChartAreas = Sub(areas)
+                                     Dim area = areas.Single()
+                                     areasInspected.Add(area)
+                                     Assert.AreEqual(18, area.EndColumn - area.StartColumn + 1)
+                                     Assert.AreEqual(39, area.EndRow - area.StartRow + 1)
+                                     If scenario = "blocked" Then Throw New ArgumentException("Existing drawing at the outer edge.")
+                                 End Sub,
+            .InspectWriterChartAreas = Sub(actual, areas)
+                                           Assert.AreSame(writer, actual)
+                                           Assert.IsTrue(areasInspected.Contains(areas.Single()))
+                                       End Sub,
+            .MarkExtract = Function(actual, bounds, disclosure) True}
+        Dim requested = document.Artifacts.OfType(Of OutputTableArtifact)().Sum(Function(t) t.Model.RowCount * t.Model.ColumnCount)
+        Dim maximum As Long? = If(scenario = "limit-retry", CType(requested - 1, Long?), Nothing)
+        Dim outcome As WriteResult = Nothing
+        Dim previews As New List(Of String)
+        Dim publish As Func(Of Boolean, String) = Function(approve)
+            Using session As New StatisticalOutputSession(New OptionalChartInputGuard(New WindowsDocumentLifecycle(), Function() True),
+                Function()
+                    creationCount += 1
+                    Return writer
+                End Function)
+                Return WindowsCompetingRiskWorkflow.Write(document, session, Function() destination,
+                    alpha:=0.05, outputCells:=maximum, drawings:={chart},
+                    confirmProjection:=Function(preview)
+                                           previews.Add(preview)
+                                           Return approve
+                                       End Function,
+                    observeWrite:=Sub(result) outcome = result)
+            End Using
+        End Function
+        If maximum.HasValue Then
+            publish(False)
+            Assert.AreEqual(OutputWriteState.CancelledByUser, outcome.State)
+            Assert.AreEqual(0, creationCount)
+            Assert.AreEqual(0, writer.Blocks.Count)
+            Assert.IsFalse(state.Events.Any())
+            StringAssert.Contains(previews.Single(), $"{maximum.Value} of {requested} cells")
+        End If
+        Dim notice = publish(True)
+        Assert.AreEqual(OutputWriteState.Completed, outcome.State)
+        Assert.AreEqual(1, creationCount)
+        Assert.AreEqual(If(maximum.HasValue, maximum.Value, CLng(requested)),
+                        writer.Blocks.Sum(Function(block) CLng(block.Model.RowCount) * block.Model.ColumnCount))
+        If Not maximum.HasValue Then
+            Dim models = document.Artifacts.OfType(Of OutputTableArtifact)().Select(Function(t) t.Model).ToArray()
+            Assert.AreEqual(models.Length, writer.Blocks.Count)
+            Dim nextRow = 1
+            For i = 0 To models.Length - 1
+                Assert.AreEqual(nextRow, writer.Blocks(i).StartRow)
+                CollectionAssert.AreEqual(models(i).Values, writer.Blocks(i).Model.Values)
+                nextRow = writer.Blocks(i).EndRow + 2
+            Next
+        End If
+        If scenario = "blocked" OrElse unavailable Then
+            Assert.IsFalse(state.Events.Any())
+            Assert.AreEqual(0, checkpoints)
+            StringAssert.Contains(previews.Single(), If(unavailable, spec.Diagnostic, "Existing drawing at the outer edge."))
+            Assert.AreEqual(If(unavailable, 0, 1), areasInspected.Count)
+        Else
+            Assert.AreEqual(1, state.Events.Where(Function(entry) entry.EndsWith(".AddChart", StringComparison.Ordinal)).Count(), notice & " " & String.Join(", ", state.Events))
+            Assert.AreEqual(0, state.Deletes, notice)
+            Assert.AreEqual(720.0F, width)
+            Assert.AreEqual(464.0F, height)
+            Assert.AreEqual(900.0F, left)
+            Assert.AreEqual(500.0F, top)
+            Assert.AreEqual(3, state.Y.Count, notice)
+            Assert.AreEqual(3, seriesLabels.Count)
+            For Each labels As String() In seriesLabels
+                CollectionAssert.AreEqual(spec.Labels.ToArray(), labels)
+            Next
+            CollectionAssert.AreEqual(spec.Source.Groups.Select(Function(g) g.Variance).ToArray(), state.Y(0))
+            CollectionAssert.AreEqual(Enumerable.Repeat(spec.Source.OverallVariance, 4).ToArray(), state.Y(1))
+            CollectionAssert.AreEqual(Enumerable.Repeat(spec.Source.CriticalVariance, 4).ToArray(), state.Y(2))
+            Assert.AreEqual("max", marker.DataLabel.Text)
+            StringAssert.Contains(state.Titles.Single(), "Cochran C variance plot")
+            Assert.IsTrue(checkpoints > 0)
+        End If
+        For Each block In writer.Blocks
+            TestContext.WriteLine($"R{block.StartRow}C{block.StartColumn}:R{block.EndRow}C{block.EndColumn} {block.Model.Values(0, 0)}")
+        Next
+        If areasInspected.Count > 0 Then
+            Dim area = areasInspected.Last()
+            Assert.AreEqual(writer.Blocks.Max(Function(block) block.EndRow) + 2, area.StartRow)
+            Assert.AreEqual(If(standalone, 1, writer.Blocks.Max(Function(block) block.EndColumn) + 2), area.StartColumn)
+            TestContext.WriteLine($"Drawing footprint R{area.StartRow}C{area.StartColumn}:R{area.EndRow}C{area.EndColumn}")
+        End If
+        TestContext.WriteLine($"Planned drawing inspections={areasInspected.Count}; actual chart point size={width} x {height}; creations={creationCount}; preview count={previews.Count}")
+    End Sub
+
+    Private NotInheritable Class CochranRecordingWriter
+        Inherits ExcelDnaResultWriter
+
+        Friend ReadOnly Blocks As New List(Of ResultTableOutputBlock)
+
+        Friend Overrides Sub EnsureOutputWorksheet()
+            Assert.IsTrue(WriteLiteralText)
+        End Sub
+
+        Friend Overrides Sub WriteNativeOutputBlock(block As ResultTableOutputBlock, presentation As ResultTablePresentationIntent,
+                                                       format As String, alpha As Double?, autoFit As Boolean,
+                                                       Optional plannedBounds As OutputRectangle = Nothing)
+            Assert.AreEqual(0.05, alpha.Value)
+            Assert.AreEqual(plannedBounds.StartRow, block.StartRow)
+            Assert.AreEqual(plannedBounds.StartColumn, block.StartColumn)
+            Assert.AreEqual(plannedBounds.EndRow, block.EndRow)
+            Assert.AreEqual(plannedBounds.EndColumn, block.EndColumn)
+            Blocks.Add(block)
+        End Sub
+    End Class
+
+
     Public Class Point
         Inherits DunnettMcpFollowupTests.DunnettPlotPoint
         Public Shadows Property MarkerStyle As Integer
