@@ -27,6 +27,14 @@ Imports System.Threading
                 Add(issues, input, "options.invalid", SpreadsheetValidationSeverity.[Error], "Invalid header mode.", "options.header")
                 Return Finish(Of SpreadsheetRectangularDataFrameInput)(Nothing, issues)
             End If
+            Dim physicalColumns = If(config.DisambiguateDuplicateNames, input.LinearModelPhysicalColumns, Nothing)
+            If physicalColumns IsNot Nothing AndAlso (physicalColumns.Length <> input.ColumnCount OrElse
+                physicalColumns.Any(Function(column) column < 1 OrElse column > SpreadsheetRangeAddress.ExcelMaxColumns) OrElse
+                Not physicalColumns.SequenceEqual(physicalColumns.Distinct().OrderBy(Function(column) column))) Then
+                Add(issues, input, "linear-model.invalid-column-map", SpreadsheetValidationSeverity.Error,
+                    "The selected worksheet column identities are invalid.", "columns")
+                Return Finish(Of SpreadsheetRectangularDataFrameInput)(Nothing, issues)
+            End If
             Dim hasHeader As Boolean = config.Header = SpreadsheetHeaderMode.Required
             If config.Header = SpreadsheetHeaderMode.Auto Then
                 Dim firstAllText As Boolean = True
@@ -74,13 +82,32 @@ Imports System.Threading
                     End If
                     name = headerCell.TextValue.Trim()
                 End If
-                If config.RejectDuplicateNames AndAlso Not names.Add(name) Then
+                If config.RejectDuplicateNames AndAlso Not config.DisambiguateDuplicateNames AndAlso Not names.Add(name) Then
                     Add(issues, input, "header.duplicate", SpreadsheetValidationSeverity.[Error],
                         "Duplicate column heading: " & name, "columns", If(hasHeader, 1, 0), c + 1)
                 End If
-                columns.Add(New SpreadsheetFrameColumn(name, c + 1, AbsoluteColumn(input, c + 1)))
+                columns.Add(New SpreadsheetFrameColumn(name, c + 1, If(physicalColumns Is Nothing, AbsoluteColumn(input, c + 1), physicalColumns(c))))
             Next
             If HasErrors(issues) Then Return Finish(Of SpreadsheetRectangularDataFrameInput)(Nothing, issues)
+            If config.DisambiguateDuplicateNames Then
+                Dim duplicates = New HashSet(Of String)(columns.GroupBy(Function(c) c.Name, StringComparer.OrdinalIgnoreCase).
+                    Where(Function(g) g.Count() > 1).Select(Function(g) g.Key), StringComparer.OrdinalIgnoreCase)
+                names.UnionWith(columns.Select(Function(c) c.Name))
+                For c = 0 To columns.Count - 1
+                    Dim original = columns(c)
+                    If Not duplicates.Contains(original.Name) Then Continue For
+                    Dim position = If(original.WorksheetColumn > 0, SpreadsheetRangeAddress.ColumnLetters(original.WorksheetColumn),
+                        (c + 1).ToString(CultureInfo.InvariantCulture))
+                    Dim rootName = original.Name & " [" & position & "]"
+                    Dim unique = rootName
+                    Dim suffix = 2
+                    While Not names.Add(unique)
+                        unique = rootName & " " & suffix.ToString(CultureInfo.InvariantCulture)
+                        suffix += 1
+                    End While
+                    columns(c) = New SpreadsheetFrameColumn(unique, c + 1, original.WorksheetColumn)
+                Next
+            End If
             Dim rows As New List(Of IReadOnlyList(Of SpreadsheetFrameCell))()
             For r As Integer = If(hasHeader, 1, 0) To input.RowCount - 1
                 cancellation.ThrowIfCancellationRequested()
@@ -88,7 +115,7 @@ Imports System.Threading
                 For c As Integer = 0 To input.ColumnCount - 1
                     Try
                         cells.Add(New SpreadsheetFrameCell(input.Rows(r)(c), r + 1, c + 1,
-                            AbsoluteRow(input, r + 1), AbsoluteColumn(input, c + 1)))
+                            AbsoluteRow(input, r + 1), columns(c).WorksheetColumn))
                     Catch ex As ArgumentException
                         Add(issues, input, "cell.invalid-value", SpreadsheetValidationSeverity.[Error], ex.Message, "rows", r + 1, c + 1)
                     End Try

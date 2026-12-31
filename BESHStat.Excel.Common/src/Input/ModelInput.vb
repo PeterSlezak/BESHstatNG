@@ -29,6 +29,7 @@ Imports System.Collections.ObjectModel
         Public Property AllowAbsoluteColumnLetters As Boolean = False
         Public Property AllowQuotedVariableNames As Boolean = True
         Friend Property UseLinearModelDesign As Boolean
+        Friend Property LinearWeightPredictors As Integer() = Array.Empty(Of Integer)()
         Friend Property WeightColumnIndex As Integer = -1
         Friend Property OffsetColumnIndex As Integer = -1
         Friend Property PoissonLogDesign As Boolean
@@ -109,6 +110,8 @@ Imports System.Collections.ObjectModel
         Private ReadOnly _requiredNames As ReadOnlyCollection(Of String)
         Private ReadOnly _rows As ReadOnlyCollection(Of SpreadsheetModelSourceRow)
         Private ReadOnly _categories As ReadOnlyCollection(Of SpreadsheetModelCategoricalColumn)
+        Friend Property LinearAuxiliary As Double(,)
+        Friend Property LinearAuxiliaryNames As String()
         Friend Property LinearDesign As LinearModelDesign
         Friend Property CountDesign As GlmModelDesign
         Friend Property GeeDesign As GeeRangeDesign

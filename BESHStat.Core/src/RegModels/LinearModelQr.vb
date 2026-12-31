@@ -1,6 +1,7 @@
-Option Strict On
+﻿Option Strict On
 
 Imports System
+Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace regression
     ''' <summary>
@@ -8,7 +9,7 @@ Namespace regression
     ''' Two-component arithmetic retains the supplied binary64 values and enough
     ''' guard digits for the raw-coefficient inference of ill-conditioned LM fits.
     ''' </summary>
-    Friend NotInheritable Class LinearModelQr
+    Partial Friend NotInheritable Class LinearModelQr
         Private ReadOnly source As LinearModelWeightedDesign
         Private ReadOnly factors(,) As LinearModelNumber
         Private ReadOnly tau() As LinearModelNumber
@@ -18,7 +19,7 @@ Namespace regression
         Private ReadOnly exactConstant As Double?
 
         Friend Sub New(source As LinearModelWeightedDesign, columns As Integer(), Optional includesIntercept As Boolean = False,
-                       Optional cancellation As Threading.CancellationToken = Nothing)
+                       Optional cancellation As Threading.CancellationToken = Nothing, Optional checkHostCancellation As Boolean = False)
             Me.source = source
             rows = source.Response.Length
             width = columns.Length
@@ -35,6 +36,7 @@ Namespace regression
             Dim threshold = Math.Sqrt(maxNorm) * 0.0000000000001R
             For stepIndex As Integer = 0 To width - 1
                 cancellation.ThrowIfCancellationRequested()
+                If checkHostCancellation Then CoreServices.Regression.ThrowIfCancellationRequested()
                 Dim pivot = stepIndex
                 Dim largest = NormSquared(stepIndex, stepIndex)
                 For col As Integer = stepIndex + 1 To width - 1
@@ -218,17 +220,24 @@ Namespace regression
             Return vector
         End Function
 
-        Friend Sub Leverage(ByRef hat() As Double, ByRef complements() As LinearModelNumber)
+        Private Function UnitColumn(index As Integer, vector As LinearModelNumber()) As LinearModelNumber()
+            Array.Clear(vector, 0, rows)
+            vector(index) = 1.0R
+            For reflection As Integer = width - 1 To 0 Step -1
+                Reflect(vector, reflection)
+            Next
+            Return vector
+        End Function
+
+        Friend Sub Leverage(ByRef hat() As Double, ByRef complements() As LinearModelNumber,
+                            Optional q As LinearModelNumber(,) = Nothing)
             Dim sums(rows - 1) As LinearModelNumber
             Dim vector(rows - 1) As LinearModelNumber
             For col As Integer = 0 To width - 1
-                Array.Clear(vector, 0, rows)
-                vector(col) = 1.0R
-                For index As Integer = width - 1 To 0 Step -1
-                    Reflect(vector, index)
-                Next
+                If q Is Nothing Then UnitColumn(col, vector)
                 For row As Integer = 0 To rows - 1
-                    sums(row) += vector(row) * vector(row)
+                    Dim value = If(q Is Nothing, vector(row), q(row, col))
+                    sums(row) += value * value
                 Next
             Next
             ReDim hat(rows - 1), complements(rows - 1)

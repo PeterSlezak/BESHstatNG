@@ -90,6 +90,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     private RegressionPredictionRequest? predictionRequest;
     private bool UseRegressionWorker => (IsCox || IsMmrm || IsLmm || IsGee || IsCategoricalLogit || IsGaussianIdentity || IsNegativeBinomial2 || IsBinomialGlm || IsGammaGlm || IsZeroInflatedPoisson || draft is RegressionModelOptionDraft
         { FittedOutput: true } or RegressionModelOptionDraft { DiagnosticPlots: true } ||
+        IsLinearModel ||
         IsRegressionModel && PredictionReference.Text.Length != 0) && (OperatingSystem.IsBrowser() || geeBackground?.UsesWorker == true);
     private string WorkerStatus(string code)
     {
@@ -467,7 +468,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         preferenceParticipation = preferenceSession?.Participate(() => !Busy && !Picking, RetirePreferencesAsync);
         if (preferenceSession is not null) { draft.FollowGlobalAlpha(preferenceSession.Effective.DefaultAlpha); preferenceSession.Changed += PreferencesChanged; }
         WriteOutcome = (host as IPilotSafetyHost)?.LastWriteOutcome;
-        InputReference = new(host as IRangeCaptureHost, false, Invalidate, WaitForRetirementsAsync);
+        InputReference = new(host as IRangeCaptureHost, false, Invalidate, WaitForRetirementsAsync, draft is LinearModelOptionDraft);
         CategoryReference = new(host as IRangeCaptureHost, false, Invalidate, WaitForRetirementsAsync);
         ValueReference = new(host as IRangeCaptureHost, false, Invalidate, WaitForRetirementsAsync);
         TestSdReference = new(host as IRangeCaptureHost, false, Invalidate, WaitForRetirementsAsync);
@@ -482,6 +483,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (strings is not null) strings.Changed += PreviewLanguageChanged;
         if (draft is DistributionCurveDraft curves) curves.AppearanceChanged += CurveAppearanceChanged;
         draft.Changed += OptionsChanged; host.Invalidated += Invalidate;
+        if (draft is LinearModelOptionDraft linearDraft) linearDraft.ObservationPresentationChanged += ProjectLinearObservationWeights;
     }
     private void PreviewLanguageChanged() => portablePreviews.Clear();
     private CdfWorksheetAppearance? CdfAppearance =>
@@ -600,6 +602,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         worksheetWorkerRequest = null; predictionRequest = null;
         survival = null; survivalSources = null; coxOptions = null; coxPrediction = null; mmrmOptions = null; lmmOptions = null;
         enteredSource = null; sourceToken = session = null;
+        retainedLinearWeights = null;
         result = null; document = null; writtenDocument = null; fittedModel = null; SelectedFittedArtifact = null;
         lmmSummary = null; LmmComparison = null;
         CoxCurvePreview = null; Tables = []; ClearOutput(); Code = RequiresRecovery ? "output.mutation-uncertain" : "input.preview-stale";
@@ -790,7 +793,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     }
     private static string Safe(string? code) => code is "workbook.ok" or "host.busy" or "user.cancelled" or "user.document-changed" or
         "office.unavailable" or "office.unsupported-api" or "input.range-cells" or "input.range-count" or "input.empty-columns" or "input.invalid-selection" or "input.time-budget" or
-        "input.estimated-bytes" or "input.preview-stale" or "input.total-cells" or "input.validation-failed" or "input.invalid-reference" or "input.paired-alignment" or "discriminant.capacity-input" or "range.capture-unavailable" or "output.rejected" or "output.resource-limit" or "output.mutation-uncertain" or "output.target-unwritable" or
+        "input.estimated-bytes" or "input.preview-stale" or "input.total-cells" or "input.validation-failed" or "input.invalid-reference" or "input.paired-alignment" or "input.linear-area-alignment" or "discriminant.capacity-input" or "range.capture-unavailable" or "output.rejected" or "output.resource-limit" or "output.mutation-uncertain" or "output.target-unwritable" or
         "output.target-merged" or "output.target-invalid" or "output.chart-placement-unavailable" or "output.sheet-name-collision" or "output.sheet-name-adjusted" or "output.sheet-name-unavailable" or "output.consent-stale" ? code : "host.operation-failed";
 
     public Task AcquireAsync() => Operation(async (token, version) => {
@@ -833,6 +836,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         regressionModel = null; geeSnapshot = null; geeRequest = null; worksheetWorkerRequest = null; enteredSource = null;
         survival = null; survivalSources = null; coxOptions = null; coxPrediction = null; mmrmOptions = null; lmmOptions = null;
         sourceToken = session = null; result = null; document = null; writtenDocument = null;
+        retainedLinearWeights = null;
         fittedModel = null; SelectedFittedArtifact = null; CoxCurvePreview = null; Tables = []; ClearOutput();
         lmmSummary = null; LmmComparison = null;
         Preview = null; skippedObservations = []; InputRole = null; InputNotices = []; InputTruncationNotice = null;
@@ -877,6 +881,9 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             await AcquirePairedWithinOperationAsync(token, version);
             return;
         }
+        if (draft is LinearModelOptionDraft linear && host is ILinearRangeCaptureHost linearHost &&
+            workbook is WorkbookAdapter linearAdapter &&
+            await TryAcquireLinearTrainingAreasAsync(linear, linearHost, linearAdapter, allowSelection, token, version)) return;
         var longFormat = !UsesLabelFrequencies && Orientation == SpreadsheetGroupedOrientation.LongFormat;
         var cellPolicy = preferenceSession?.UnexpectedCells ?? UnexpectedNumericCellPolicy.Ignore;
         var acquisitionPreferenceRevision = preferenceSession?.InputRevision ?? 0;
@@ -1190,14 +1197,14 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     private async Task ValidateRegressionCaptureAsync(RegressionModelOptionDraft options, PhysicalSource physical,
         SpreadsheetRangeReference? originalReference, long acquisitionPreferenceRevision, CancellationToken token, long version,
         LmmComparatorCapture? comparator = null, long? remainingInput = null,
-        IReadOnlyList<SpreadsheetRangeData>? retainedTrainingFragments = null)
+        IReadOnlyList<SpreadsheetRangeData>? retainedTrainingFragments = null, IReadOnlyList<PhysicalSource>? linearParts = null)
     {
         var snapshot = physical.Snapshot;
         if (IsLmm && string.IsNullOrEmpty(snapshot.SelectionRevision))
             snapshot.SelectionRevision = "capture-" + Guid.NewGuid().ToString("N");
         predictionRequest = null;
         coxPrediction = null;
-        var frame = RectangularCategoricalParsers.ParseDataFrame(snapshot, new() { Header = Header });
+        var frame = RectangularCategoricalParsers.ParseDataFrame(snapshot, new() { Header = Header, DisambiguateDuplicateNames = options is LinearModelOptionDraft }, token);
         var columns = frame.Success ? frame.Data.Columns.Select((column, index) => new SpecificationColumn(index,
             column.Name, column.WorksheetColumn) { WorksheetId = snapshot.WorksheetId, DocumentIdentity = snapshot.WorkbookId }).ToArray() : [];
         options.Discover(snapshot, Header, columns);
@@ -1317,7 +1324,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         }
         else
         {
-            var parsed = LinearModelApplicationService.Prepare(snapshot, config, options.Weight, token);
+            var parsed = LinearModelApplicationService.Prepare(snapshot, config, options.Weight, ((LinearModelOptionDraft)options).WeightingSnapshot(), token);
             prepared = parsed.Data;
             model = parsed.Data?.Model;
             validation = parsed.Validation;
@@ -1363,7 +1370,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             if (reference?.Reference is null) { Code = PredictionReference.Code; return; }
             if (reference.Reference.RowCount > 513 || (long)reference.Reference.RowCount * reference.Reference.ColumnCount > 8192)
             { Code = "input.range-cells"; return; }
-            var (acquired, prefix, reused) = await ReadProfilesAsync(reference.Reference, snapshot, remainingInput, token, version, retainedTrainingFragments);
+            var (acquired, prefix, reused) = await ReadProfilesAsync(reference.Reference, linearParts?[0].Snapshot ?? snapshot, remainingInput, token, version, retainedTrainingFragments);
             if (!Accept(version, token)) return;
             if (prefix.WasTruncated && (acquired.Succeeded || acquired.Code == "input.validation-failed"))
                 InputTruncationNotice = (InputTruncationNotice + " " + InputLimitMessage(reference.Reference, prefix, reused)).Trim();
@@ -1437,7 +1444,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
                         zip.Offset);
                 else preparedWorker = BasicRegressionWorkerContract.PrepareRequest(snapshot, config,
                     ((RegressionSpreadsheetAnalysisOptions)options.Snapshot()).WithPrediction(prediction), options.Weight,
-                    options is GlmOptionDraft glmOptions ? glmOptions.Offset : -1);
+                    options is GlmOptionDraft glmOptions ? glmOptions.Offset : -1, retainObservationWeights: IsLinearModel);
                 if (preparedWorker is not null && geeBackground is not GeeBackgroundExecution)
                     workerInput = preparedWorker.EncodeStandalone();
             }
@@ -1445,7 +1452,10 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         }
         SetDefaultOutput(snapshot);
         if (predictionSource is not null && host is not IRegressionSourceHost) { Code = "office.unsupported-api"; return; }
-        var pin = comparator is not null
+        var pin = linearParts is not null
+            ? await ((ILinearRangeCaptureHost)host).PinLinearTrainingAreasAsync(
+                predictionSource is null ? linearParts : linearParts.Append(predictionSource).ToArray(), token)
+            : comparator is not null
             ? new PilotReply { Code = "workbook.ok", SourceToken = comparator.SourceToken, SessionIdentity = comparator.Session }
             : predictionSource is not null ? await ((IRegressionSourceHost)host).PinRegressionSourcesAsync([physical, predictionSource], token)
             : physical.Handle.Length > 0 && host is IRangeCaptureHost rangeHost
@@ -1466,7 +1476,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         session = pin.SessionIdentity;
         sourceRevision = draft.Revision;
         sourcePreferenceRevision = acquisitionPreferenceRevision;
-        if (comparator is null && InputTruncationNotice is null) InputReference.FromSnapshot(snapshot, pin.SourceToken, originalReference);
+        if (linearParts is null && comparator is null && InputTruncationNotice is null) InputReference.FromSnapshot(snapshot, pin.SourceToken, originalReference);
     }
 
     private async Task<(WorkbookResult<SpreadsheetRangeData> Capture, WorksheetCellPrefix Prefix, long Reused)>
@@ -2057,7 +2067,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             return;
         }
         if (!await CheckPreparedSourceAsync(token, version)) return;
-        ClearOutput(); result = null; document = null; writtenDocument = null; fittedModel = null; SelectedFittedArtifact = null;
+        ClearOutput(); result = null; document = null; writtenDocument = null; retainedLinearWeights = null; fittedModel = null; SelectedFittedArtifact = null;
         lmmSummary = null; LmmComparison = null;
         CoxCurvePreview = null; Tables = [];
         if (draft.ValidateInput() is { } optionError) { Code = optionError; ShowPreview = true; return; }
@@ -2225,6 +2235,11 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             pending?.CancelAfter(TimeSpan.FromSeconds(30));
             workerDocument = background.Document;
             if (workerDocument is null) { Code = WorkerStatus(background.Code); return; }
+            if (options is LinearModelAnalysisOptions linear)
+            {
+                try { (workerDocument, retainedLinearWeights) = LinearModelObservationReceipt.Read(workerDocument, (PreparedLinearModelInput)preparedInput, linear); }
+                catch (FormatException) { Code = WorkerStatus("gee.worker.protocol"); return; }
+            }
             computed = ResultFromWorker(workerDocument);
         }
         else if (IsCox || IsMmrm || IsLmm || IsGee || IsCategoricalLogit || IsGaussianIdentity || IsNegativeBinomial2 || IsBinomialGlm || IsGammaGlm || IsZeroInflatedPoisson)
@@ -2291,7 +2306,10 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
                 return;
             }
         }
-        document = output;
+        LinearModelAnalysisResult? linearResult = null;
+        if (computed.TypedDetail is { } detail && detail.TryGet(ref linearResult) && linearResult is not null)
+            retainedLinearWeights = linearResult.ObservationWeights;
+        document = LinearObservationProjection(output);
         if (IsZeroInflatedPoisson && strings?.Culture.TwoLetterISOLanguageName == "sk")
             document = OutputPlanPresentation.LocalizeZipWarning(document, strings["ZipConvergenceLimitation"]);
         UpdateTablePreviews();
@@ -2505,7 +2523,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
                 : IsBlockedInput ? BlockedWorksheetPlots.Place(Plots, wire)
                 : CoxCurvePreview is { } coxCurve && host is IPilotPlotHost ? BlockedWorksheetPlots.PlacePreviews([coxCurve], wire, 1)
                 : IsRegressionModel ? BlockedWorksheetPlots.PlacePreviews(
-                    Plots.Select(AgreementWorksheetPlots.Preview).OfType<BlockedPlotPreview>().ToArray(), wire, 3)
+                    Plots.Select(AgreementWorksheetPlots.Preview).OfType<BlockedPlotPreview>().ToArray(), wire, IsLinearModel ? 4 : 3)
                 : IsSurvivalInput ? BlockedWorksheetPlots.PlacePreviews(Plots.Select(PreviewPlot).OfType<BlockedPlotPreview>().ToArray(), wire, 1)
                 : SupplementaryWorksheetPlots.Place(Plots, wire, PreparedHistogram, strings?.Culture.TwoLetterISOLanguageName == "sk");
             var chartAllowance = WorksheetCellPolicy.Office(outputPreferences).Output.Remaining - prefix.Retained;
@@ -2564,6 +2582,14 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             }
             var disclosure = string.Join("\n", new[] { InputTruncationNotice, OutputTruncationNotice }
                 .Where(notice => !string.IsNullOrWhiteSpace(notice)));
+            void OmitLinearCharts()
+            {
+                ChartNotice = strings?["PortableChartUnavailable"] ??
+                    "Worksheet charts are unavailable at this destination. Result tables are available.";
+                plots = [];
+            }
+
+            if (IsLinearModel && plots.Count > 0 && host is not IPilotPlotHost) OmitLinearCharts();
             if ((portable || plots.Count > 0) && host is not IPilotPlotHost) { Code = "office.unsupported-api"; return; }
             Task<PilotReply?> Inspect(IReadOnlyList<WorksheetPlot> selectedPlots, WriteIntent selectedIntent) =>
                 disclosure.Length > 0 && host is IPilotDisclosureHost durable
@@ -2596,6 +2622,14 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
                 writeIntent = MakeIntent(plots);
                 observation = await Inspect(plots, writeIntent);
                 if (!Accept(version, token)) return;
+                if (IsLinearModel && plots.Count > 0 && observation?.Code is ("output.chart-placement-unavailable" or
+                    "output.chart-backing-unavailable" or "output.chart-request-capacity" or "output.chart-image-unavailable" or "output.rejected"))
+                {
+                    OmitLinearCharts();
+                    writeIntent = MakeIntent(plots);
+                    observation = await Inspect(plots, writeIntent);
+                    if (!Accept(version, token)) return;
+                }
             }
             Code = Safe(observation?.Code);
             if (observation?.Code != "workbook.ok" || observation.State is not (OutputOccupancy.Empty or OutputOccupancy.Occupied)) return;
@@ -2782,6 +2816,8 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (preferenceSession is not null) preferenceSession.Changed -= PreferencesChanged;
         if (strings is not null) strings.Changed -= PreviewLanguageChanged;
         if (draft is DistributionCurveDraft curves) curves.AppearanceChanged -= CurveAppearanceChanged;
+        if (draft is LinearModelOptionDraft linearDraft) linearDraft.ObservationPresentationChanged -= ProjectLinearObservationWeights;
+        retainedLinearWeights = null;
         draft.Changed -= OptionsChanged; host.Invalidated -= Invalidate; generation++; disposed = true;
         pending?.Cancel(); lifetime.Cancel(); Changed = null;
         QueueRetirement(); // Retire immediately, before asynchronous picker disposal can yield to a new owner.

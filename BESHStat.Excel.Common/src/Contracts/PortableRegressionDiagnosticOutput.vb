@@ -5,7 +5,7 @@ Imports System.Collections.Generic
 Imports System.Linq
 
 Partial Public NotInheritable Class PortableOutputCodec
-    Private Shared Sub ValidateRegressionDiagnosticOutput(document As OutputDocument)
+    Friend Shared Sub ValidateRegressionDiagnosticOutput(document As OutputDocument)
         Dim plots = document.Artifacts.OfType(Of OutputPlotArtifact)().Where(
             Function(plot) plot.Data?.Kind = RegressionDiagnosticOutput.PlotKind).ToArray()
         If plots.Length = 0 Then Return
@@ -41,6 +41,8 @@ Partial Public NotInheritable Class PortableOutputCodec
                     yName = RegressionDiagnosticOutput.InfluenceHeader
                 Case "regression-residual-fitted"
                     yName = RegressionDiagnosticOutput.ResidualHeader
+                Case "regression-weighted-residual-fitted"
+                    yName = RegressionDiagnosticOutput.WeightedResidualHeader
                 Case "regression-probability"
                     xName = "Source row"
                     If plot.YMinimum <> 0 OrElse plot.YMaximum <> 1 Then Throw Invalid("Invalid probability axis.")

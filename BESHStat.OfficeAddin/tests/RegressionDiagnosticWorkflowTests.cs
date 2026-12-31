@@ -150,6 +150,43 @@ public sealed class RegressionDiagnosticWorkflowTests
         finally { CoreServices.Logger = previous; }
     }
 
+    [TestMethod]
+    public void LinearModelReceiptReprojectsWithoutRefittingEitherEquation()
+    {
+        var source = SpecificationBuilderTests.Source(["Y", "X"], [5, 1], [8, 2], [7, 3], [10, 4], [14, 5],
+            [10, 6], [18, 7], [14, 8], [24, 9], [16, 10]);
+        var model = new SpreadsheetModelParseOptions { Header = SpreadsheetHeaderMode.Required,
+            ResponseColumnIndex = 0, PredictorColumnIndices = [1], IncludeIntercept = true };
+        var weighting = new LinearModelWeightOptions(BESHStatNG.Core.regression.LinearModelWeightMethod.AbsoluteResidualSd,
+            predictors: [1], includeAuxiliaryIntercept: false);
+        var options = (LinearModelAnalysisOptions)new LinearModelAnalysisOptions(.05, LinearModelSumOfSquares.TypeIII, false, false, weighting,
+            BESHStatNG.Core.regression.LinearModelCovariance.HC3, false).WithDiagnostics(new(false, true));
+        var request = BasicRegressionWorkerContract.Decode(
+            BasicRegressionWorkerContract.PrepareRequest(source, model, options, retainObservationWeights: true).EncodeStandalone());
+        var prepared = LinearModelApplicationService.Prepare(source, model, -1, weighting);
+        Assert.IsTrue(prepared.Success);
+        var previous = CoreServices.Logger;
+        var count = new FitCount();
+        CoreServices.Logger = count;
+        try
+        {
+            var raw = BasicRegressionWorkerContract.Compute(request);
+            var (report, observations) = LinearModelObservationReceipt.Read(raw, prepared.Data, options);
+            Assert.IsFalse(report.Artifacts.Any(a => a.Id == LinearModelObservationReceipt.Id || a.Id == LinearModelObservationWeights.TableId));
+            Assert.IsNotNull(observations);
+            for (int i = 0; i < 2; i++)
+            {
+                var table = observations.ToTable();
+                Assert.AreEqual(11, table.RowCount);
+                Assert.AreEqual(6.452579827864, (double)table.Model.Values[1, 6], 1e-10);
+            }
+            Assert.AreEqual(1, count.Fits);
+            CollectionAssert.AreEqual(new[] { "Initial mean model", "Estimated SD from absolute residuals auxiliary equation" }, count.WeightStages);
+            Capture("linear-weighted-portable", PortableOutputCodec.WriteDocument(new OutputDocument(report.Artifacts.Append(observations.ToTable()))));
+        }
+        finally { CoreServices.Logger = previous; }
+    }
+
     private static void VerifyMalformedPointIsRefused(OutputDocument document, OutputPlotArtifact chart)
     {
         using var wire = JsonDocument.Parse(PortableOutputCodec.WriteDocument(document));
@@ -253,7 +290,13 @@ public sealed class RegressionDiagnosticWorkflowTests
     private sealed class FitCount : IAppLogger
     {
         public int Fits { get; private set; }
-        public void Debug(string message) { if (message.StartsWith("LinearModel.Fit start.", StringComparison.Ordinal)) Fits++; }
+        public List<string> WeightStages { get; } = [];
+        public void Debug(string message)
+        {
+            const string prefix = "LinearModel.PrepareWeights: ";
+            if (message.StartsWith("LinearModel.Fit start.", StringComparison.Ordinal)) Fits++;
+            else if (message.StartsWith(prefix, StringComparison.Ordinal)) WeightStages.Add(message[prefix.Length..]);
+        }
         public void Info(string message) { }
         public void Warn(string message) { }
         public void Error(string message) { }

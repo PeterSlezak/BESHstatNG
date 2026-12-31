@@ -495,7 +495,8 @@ Friend NotInheritable Class WorksheetReportSession
 
     Friend Sub BeginWorkbook(owner As System.Windows.Forms.Form, sheet As InteropExcel.Worksheet,
                              Optional relatedSources As IEnumerable(Of InteropExcel.Worksheet) = Nothing,
-                             Optional selectedSheet As Func(Of InteropExcel.Worksheet) = Nothing)
+                             Optional selectedSheet As Func(Of InteropExcel.Worksheet) = Nothing,
+                             Optional presentationControls As System.Windows.Forms.Control() = Nothing)
         Dispose()
         Dim app = TryCast(AppGlobals.app, InteropExcel.Application)
         If app Is Nothing OrElse sheet Is Nothing Then Return
@@ -503,12 +504,13 @@ Friend NotInheritable Class WorksheetReportSession
         Dim maximum = WindowsWorksheetIo.Capture().Input.Maximum
         Dim alphaDefault = AppGlobals.DefaultAlpha
         Dim seedDefault = AppGlobals.DefaultRandomSeed
-        Dim options = ControlOptions(owner, Array.Empty(Of System.Windows.Forms.Control)()).ToArray()
+        Dim ignored = If(presentationControls, Array.Empty(Of System.Windows.Forms.Control)())
+        Dim options = ControlOptions(owner, ignored).ToArray()
         sourceCheck = Sub()
                           If owner.IsDisposed OrElse Not Nullable.Equals(maximum, AppGlobals.GetCurrentSettings().WorksheetInputCells) OrElse
                               alphaDefault <> AppGlobals.DefaultAlpha OrElse seedDefault <> AppGlobals.DefaultRandomSeed OrElse
                               (selectedSheet IsNot Nothing AndAlso Not Object.ReferenceEquals(selectedSheet.Invoke(), sheet)) OrElse
-                              Not options.SequenceEqual(ControlOptions(owner, Array.Empty(Of System.Windows.Forms.Control)())) OrElse
+                              Not options.SequenceEqual(ControlOptions(owner, ignored)) OrElse
                               Not Object.ReferenceEquals(ownerBook.Worksheets.Item(sheet.Name), sheet) OrElse
                               Not Object.ReferenceEquals(app.Workbooks.Item(ownerBook.Name), ownerBook) Then
                               Throw New DocumentLifecycleException(DocumentInvalidationReason.SelectionChanged)
@@ -555,6 +557,11 @@ Friend NotInheritable Class WorksheetReportSession
                           sourceOnly?.Invoke()
                           verify()
                       End Sub
+    End Sub
+
+    Friend Sub ProjectWorkbook(report As DeferredWorksheetWorkbook)
+        EnsureCurrent()
+        workbookReport = report
     End Sub
 
     Friend Sub PublishWorkbook(owner As System.Windows.Forms.Form)

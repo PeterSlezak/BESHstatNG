@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 Option Explicit On
 
 Imports System
@@ -114,7 +114,7 @@ Namespace regression
     ''' <seealso cref="LMresult.getModelDiagnasticTable_toPrint"/>
     ''' <seealso cref="LMresult.CoeffsT_toPrint"/>
     ''' <seealso cref="ResultTable"/>
-    Public Class LinearModel
+    Partial Public Class LinearModel
 
         '' <summary>When <c>True</c>, computes residual diagnostics (leverage, standardized residuals, Cook's distance, jackknife/PRESS residuals).</summary>
         Public bComputeResiduals As Boolean = True
@@ -237,6 +237,7 @@ Namespace regression
         Public Sub Data(dataMatrix(,) As Double, varNames() As String, rowNums() As Integer, weights() As Double,
                         authoredPowers As IEnumerable(Of LinearModelPolynomialColumn))
             results = Nothing
+            robustDiagnostic = Nothing
             pCovariance = Nothing
             covarianceFactor = Nothing
             pFitted = Nothing
@@ -437,7 +438,8 @@ Namespace regression
 
             Dim out As New List(Of ResultTable)
 
-            Dim tCoef As ResultTable = results.CoeffsT_toPrint
+            Dim tCoef As ResultTable = If(CoefficientCovariance = LinearModelCovariance.ModelBased,
+                                          results.CoeffsT_toPrint, RobustCoefficientTable())
             tCoef.AddPvalueToFormat(4)
             AddPredictorCodingFootnotes(tCoef)
             out.Add(tCoef)
@@ -468,12 +470,24 @@ Namespace regression
             'Return covariance
             If Me.bReturnCov Then
                 Dim t As New ResultTable
-                t.SetBody(Me.pCovariance)
+                If CoefficientCovariance = LinearModelCovariance.ModelBased Then
+                    t.SetBody(pCovariance)
+                Else
+                    Dim displayed(p - 1, p - 1) As Object
+                    For row = 0 To p - 1
+                        For col = 0 To p - 1
+                            If LinearModelWeightedDesign.Finite(pCovariance(row, col)) Then displayed(row, col) = pCovariance(row, col)
+                        Next
+                    Next
+                    t.SetBody(displayed)
+                    If robustDiagnostic IsNot Nothing Then t.AddFootnote(robustDiagnostic)
+                End If
                 Dim vars = Me.pVarNames
                 If Me.pIncludeIntercept Then vars = {"Intercept"}.Concat(Me.pVarNames).ToArray()
 
                 Dim h(vars.Length) As String
-                h(0) = "Covariance MatrixType of Parameters"
+                h(0) = If(CoefficientCovariance = LinearModelCovariance.ModelBased,
+                          "Covariance MatrixType of Parameters", CoefficientCovariance.ToString() & " coefficient covariance")
                 t.AddHeaderTopRow(h)
                 t.AddHeaderTopRow(vars)
                 t.AddHeaderLeftRow(vars)
@@ -607,9 +621,23 @@ Namespace regression
         Public Sub Fit(Optional includeIntercept As Boolean = True,
                    Optional customTermGroups As Dictionary(Of String, Integer()) = Nothing,
                    Optional computeTermAnova As TermSumOfSquaresType = TermSumOfSquaresType.TypeIII)
+            FitCore(includeIntercept, customTermGroups, computeTermAnova, pointsOnly:=False)
+        End Sub
+
+        Private Sub FitCore(includeIntercept As Boolean, customTermGroups As Dictionary(Of String, Integer()),
+                            computeTermAnova As TermSumOfSquaresType, pointsOnly As Boolean)
+            results = Nothing
+            robustDiagnostic = Nothing
+            Dim checkCancellation = pointsOnly OrElse EnableCancellationCheckpoints OrElse
+                                    CoefficientCovariance <> LinearModelCovariance.ModelBased
+            If checkCancellation Then CoreServices.Regression.ThrowIfCancellationRequested()
+            If Not [Enum].IsDefined(GetType(LinearModelCovariance), CoefficientCovariance) Then
+                Throw New ArgumentOutOfRangeException(NameOf(CoefficientCovariance))
+            End If
+
 
             If pData Is Nothing Then CoreServices.Errors.LogAndThrow(New InvalidOperationException("Call Data(...) first."))
-            CoreServices.Logger.Debug("LinearModel.Fit start.")
+            If Not pointsOnly Then CoreServices.Logger.Debug("LinearModel.Fit start.")
 
             Dim lastCol As Integer = pData.GetUpperBound(1)  '0 means only Y column
             If lastCol < 0 Then CoreServices.Errors.LogAndThrow(New ArgumentException("Data matrix must contain at least one column (Y)."))
@@ -660,7 +688,8 @@ Namespace regression
                 powers.Add(power.PredictorIndex + colOffset, power)
             Next
             weightedDesign = New LinearModelWeightedDesign(X, y, w, powers)
-            Dim factor As New LinearModelQr(weightedDesign, Enumerable.Range(0, p).ToArray(), includeIntercept)
+            Dim factor As New LinearModelQr(weightedDesign, Enumerable.Range(0, p).ToArray(), includeIntercept,
+                                            checkHostCancellation:=checkCancellation)
             fittedCoefficients = factor.Coefficients()
             Dim beta = fittedCoefficients.Select(Function(value) value.Value).ToArray()
             Dim weightedResidual = factor.ResidualVector()
@@ -670,6 +699,8 @@ Namespace regression
                 pResiduals(i) = er.Value
                 pFitted(i) = (New LinearModelNumber(y(i)) - er).Value
             Next
+
+            If pointsOnly Then Return
 
             normalizedResidualSum = factor.ResidualSum
             Dim total = weightedDesign.NullSumOfSquares(includeIntercept)
@@ -691,8 +722,17 @@ Namespace regression
             Me.pDFModel = dfModel : Me.pDFResid = dfResid : Me.pDFTotal = dfTotal
 
             Dim se As Double() = Nothing
-            factor.Inference(dfResid, bReturnCov, se, pCovariance)
-            covarianceFactor = If(bComputeResiduals AndAlso Not bReturnCov, factor, Nothing)
+            Dim robust = CoefficientCovariance <> LinearModelCovariance.ModelBased
+            factor.Inference(dfResid, bReturnCov AndAlso Not robust, se, pCovariance)
+            covarianceFactor = If(bComputeResiduals AndAlso Not bReturnCov AndAlso Not robust, factor, Nothing)
+            Dim selectedSe = se
+            Dim hats As Double() = Nothing
+            Dim complements As LinearModelNumber() = Nothing
+            If robust Then
+                Dim exact = total.Value <= 0.0R OrElse (normalizedResidualSum / total).Value < 2.0E-28R
+                robustDiagnostic = factor.RobustInference(CoefficientCovariance, weightedResidual, dfResid, exact,
+                    pRowNums, bReturnCov, selectedSe, pCovariance, hats, complements)
+            End If
 
             Dim fStat = FStatistic(explained, dfModel)
             Dim pStat = Global.BESHStatNG.Core.distributions.F_RT(fStat, dfModel, dfResid)
@@ -706,7 +746,7 @@ Namespace regression
             Me.pLogLik = ll : Me.pAIC = aic : Me.pBIC = bic
 
             pLeverage = Nothing : pStdResidual = Nothing : pCooksD = Nothing : pJackknifeResidual = Nothing
-            If bComputeResiduals Then ComputeDiagnostics(factor, weightedResidual)
+            If bComputeResiduals Then ComputeDiagnostics(factor, weightedResidual, hats, complements)
 
             '==== Build ResultTables ====
             pAnovaOverall = BuildOverallAnovaTable(ssr, sse, sst, dfModel, dfResid, dfTotal, mse, fStat, pStat)
@@ -733,8 +773,8 @@ Namespace regression
                 .n = n,
                 .dfResid = dfResid,
                 .Coeffs_est = beta,
-                .Coeffs_SEsT = se,
-                .Coeffs_SEs = se}
+                .Coeffs_SEsT = selectedSe,
+                .Coeffs_SEs = selectedSe}
 
             results.ModelTableTopRow = {"Linear Model", "", "df", "p-value"}
             results.ModelTableLabels = {
@@ -1019,9 +1059,10 @@ Namespace regression
             Return {df, ss, ss / df, statistic, probability}
         End Function
 
-        Private Sub ComputeDiagnostics(factor As LinearModelQr, weightedResidual As LinearModelNumber())
-            Dim complement As LinearModelNumber() = Nothing
-            factor.Leverage(pLeverage, complement)
+        Private Sub ComputeDiagnostics(factor As LinearModelQr, weightedResidual As LinearModelNumber(),
+                                       hats As Double(), complement As LinearModelNumber())
+            pLeverage = hats
+            If pLeverage Is Nothing Then factor.Leverage(pLeverage, complement)
             ReDim pStdResidual(n - 1), pCooksD(n - 1), pJackknifeResidual(n - 1)
             For i As Integer = 0 To n - 1
                 pStdResidual(i) = Double.NaN

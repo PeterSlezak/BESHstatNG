@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using BESHStatNG.Excel.Common;
+using BESHStatNG.Core.regression;
 
 namespace BESHStat.OfficeAddin.Services;
 
@@ -15,7 +16,22 @@ internal sealed record BasicRegressionWorkerRequest(int Version, GeeWorkerShape 
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ZipWorkerOptions? Zip = null);
 
 internal sealed record BasicLinearOptions(double Alpha, LinearModelSumOfSquares SumOfSquares, bool Residuals, bool Covariance,
-    bool FittedOutput, bool Plots);
+    bool FittedOutput, bool Plots,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] LinearModelCovariance CoefficientCovariance = LinearModelCovariance.ModelBased,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool OutputObservationWeights = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BasicLinearWeighting? Weighting = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool RetainObservationWeights = false);
+
+internal sealed record BasicLinearWeighting(LinearModelWeightMethod Method, LinearModelWeightScaling Scaling,
+    int[] Predictors, bool AuxiliaryIntercept)
+{
+    internal LinearModelWeightOptions Options() => new(Method, Scaling, Predictors, AuxiliaryIntercept);
+
+    internal static BasicLinearWeighting? Capture(LinearModelWeightOptions options) =>
+        options.Method == LinearModelWeightMethod.FromSelection && options.Scaling == LinearModelWeightScaling.MethodDefault &&
+            options.Predictors.Count == 0 && options.IncludeAuxiliaryIntercept ? null :
+            new(options.Method, options.Scaling, options.Predictors.ToArray(), options.IncludeAuxiliaryIntercept);
+}
 
 internal sealed record BasicGlmOptions(double Alpha, int Iterations, double Tolerance, bool Residuals, bool Covariance,
     bool IterationDetails, double[]? InitialValues, bool FittedOutput, bool Plots);
@@ -55,7 +71,7 @@ internal static class BasicRegressionWorkerContract
         PrepareRequest(source, model, options, weight, offset).EncodeStandalone();
 
     internal static WorksheetWorkerRequest PrepareRequest(SpreadsheetRangeData source, SpreadsheetModelParseOptions? model,
-        RegressionSpreadsheetAnalysisOptions options, int weight = -1, int offset = -1)
+        RegressionSpreadsheetAnalysisOptions options, int weight = -1, int offset = -1, bool retainObservationWeights = false)
     {
         GeeWorkerContract.ValidateRange(source);
         var shape = model is null ? GeeWorkerShape.Range : GeeWorkerShape.Prepared;
@@ -64,7 +80,9 @@ internal static class BasicRegressionWorkerContract
         var request = options switch
         {
             LinearModelAnalysisOptions linear => new BasicRegressionWorkerRequest(1, shape, BasicRegressionKind.Linear, source, model,
-                prediction, new(linear.Alpha, linear.SumOfSquares, linear.Residuals, linear.Covariance, presentation.Fitted, presentation.Plots),
+                prediction, new(linear.Alpha, linear.SumOfSquares, linear.Residuals, linear.Covariance, presentation.Fitted, presentation.Plots,
+                    linear.CoefficientCovariance, linear.OutputObservationWeights && !retainObservationWeights,
+                    BasicLinearWeighting.Capture(linear.Weighting), retainObservationWeights),
                 null, weight, offset),
             PoissonLogAnalysisOptions count when count.Family == BESHStatNG.Excel.Common.RegressionFamily.Poisson &&
                 count.Link == BESHStatNG.Excel.Common.RegressionLink.Log =>
@@ -134,7 +152,11 @@ internal static class BasicRegressionWorkerContract
             request.Kind switch
             {
                 BasicRegressionKind.Linear => request.Linear is null || request.Count is not null || request.Gaussian is not null ||
-                    request.NegativeBinomial2 is not null || request.Offset != -1,
+                    request.NegativeBinomial2 is not null || request.Offset != -1 ||
+                    !Enum.IsDefined(request.Linear.CoefficientCovariance) ||
+                    (request.Linear.RetainObservationWeights && (request.Model is null || request.Linear.OutputObservationWeights)) ||
+                    request.Linear.Weighting is { } weighting && (weighting.Predictors is null or { Length: > 128 } ||
+                        !Enum.IsDefined(weighting.Method) || !Enum.IsDefined(weighting.Scaling)),
                 BasicRegressionKind.PoissonLog => request.Count is null || request.Gaussian is not null || request.Linear is not null ||
                     request.NegativeBinomial2 is not null || request.Count.InitialValues is { Length: > 128 },
                 BasicRegressionKind.GaussianIdentity => request.Gaussian is null || request.Count is not null || request.Linear is not null ||
@@ -201,7 +223,8 @@ internal static class BasicRegressionWorkerContract
                 return request.Zip!.Compute(request.Source, request.Shape, prediction);
             RegressionSpreadsheetAnalysisOptions options;
             if (request.Linear is { } linear)
-                options = new LinearModelAnalysisOptions(linear.Alpha, linear.SumOfSquares, linear.Residuals, linear.Covariance)
+                options = new LinearModelAnalysisOptions(linear.Alpha, linear.SumOfSquares, linear.Residuals, linear.Covariance,
+                    linear.Weighting?.Options() ?? new LinearModelWeightOptions(), linear.CoefficientCovariance, linear.OutputObservationWeights)
                     .WithDiagnostics(new(linear.FittedOutput, linear.Plots)).WithPrediction(prediction);
             else if (request.Gaussian is { } gaussian)
                 options = new GaussianIdentityAnalysisOptions(gaussian.Alpha, gaussian.Iterations, gaussian.Tolerance,
@@ -239,9 +262,15 @@ internal static class BasicRegressionWorkerContract
                 return OutputDocument.FromPreparedAnalysis(SharedAnalysisApplicationService.RunDocument(id, request.Source, options));
             if (request.Kind == BasicRegressionKind.Linear)
             {
-                var prepared = LinearModelApplicationService.Prepare(request.Source, request.Model, request.Weight);
-                return prepared.Success ? OutputDocument.FromPreparedAnalysis(SharedAnalysisApplicationService.RunDocument(id, prepared.Data, options))
-                    : RegressionWorkerPrediction.Faults(id, prepared.Validation);
+                var prepared = LinearModelApplicationService.Prepare(request.Source, request.Model, request.Weight, ((LinearModelAnalysisOptions)options).Weighting);
+                if (!prepared.Success) return RegressionWorkerPrediction.Faults(id, prepared.Validation);
+                var result = SharedAnalysisApplicationService.RunDocument(id, prepared.Data, options);
+                var output = OutputDocument.FromPreparedAnalysis(result);
+                LinearModelAnalysisResult? fit = null;
+                if (request.Linear!.RetainObservationWeights && result.TypedDetail is { } detail &&
+                    detail.TryGet(ref fit) && fit is not null)
+                    return new OutputDocument(output.Artifacts.Append(LinearModelObservationReceipt.Create(fit.ObservationWeights)));
+                return output;
             }
             if (request.Kind == BasicRegressionKind.GaussianIdentity)
             {

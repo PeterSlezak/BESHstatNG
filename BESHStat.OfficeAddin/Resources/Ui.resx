@@ -1959,4 +1959,23 @@
   <data name="AnalysisSearch" xml:space="preserve"><value>Find an analysis</value></data>
   <data name="AnalysisSearchEmpty" xml:space="preserve"><value>No available analysis matches.</value></data>
   <data name="AnalysisSearchResults" xml:space="preserve"><value>Matching analyses</value></data>
+  <data name="LinearModelSeMethod" xml:space="preserve"><value>Coefficient standard errors</value></data>
+  <data name="LinearModelSeModel" xml:space="preserve"><value>Model-based</value></data>
+  <data name="LinearModelOutputWeights" xml:space="preserve"><value>Output observation weights</value></data>
+  <data name="LinearModelWeightMethod" xml:space="preserve"><value>Weighting method</value></data>
+  <data name="LinearModelWeightOrdinary" xml:space="preserve"><value>Ordinary least squares</value></data>
+  <data name="LinearModelWeightSupplied" xml:space="preserve"><value>Supplied weights</value></data>
+  <data name="LinearModelWeightAbs" xml:space="preserve"><value>Estimated SD from absolute residuals</value></data>
+  <data name="LinearModelWeightSquared" xml:space="preserve"><value>Estimated variance from squared residuals</value></data>
+  <data name="LinearModelWeightLog" xml:space="preserve"><value>Estimated log variance</value></data>
+  <data name="LinearModelWeightFitted" xml:space="preserve"><value>Variance proportional to squared fitted response</value></data>
+  <data name="LinearModelWeightScaling" xml:space="preserve"><value>Weight normalization</value></data>
+  <data name="LinearModelWeightOriginal" xml:space="preserve"><value>Original</value></data>
+  <data name="LinearModelWeightMeanOne" xml:space="preserve"><value>Mean = 1</value></data>
+  <data name="LinearModelWeightPredictors" xml:space="preserve"><value>Weighting predictors</value></data>
+  <data name="LinearModelWeightPredictorsHint" xml:space="preserve"><value>Select numeric columns. Use a separate worksheet column for a squared term.</value></data>
+  <data name="LinearModelAuxiliaryIntercept" xml:space="preserve"><value>Include intercept in weighting equation</value></data>
+  <data name="LinearModelWeightUclaE2" xml:space="preserve"><value>UCLA wls0 e2 transformation</value></data>
+  <data name="LinearModelWeightUclaLog" xml:space="preserve"><value>UCLA wls0 loge2 transformation</value></data>
+  <data name="LinearModelAlignedAreas" xml:space="preserve"><value>Use areas on the same worksheet with the same first and last row.</value></data>
 </root>

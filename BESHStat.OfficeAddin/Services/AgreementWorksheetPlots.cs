@@ -14,7 +14,7 @@ internal static class AgreementWorksheetPlots
     {
         if (artifact.Data is not { Kind: "agreement-scatter" or "theil-sen-scatter" or "regression-scatter", ScatterGeometry: { Available: true } plot } ||
             plot.Key is not ("passing-bablok-fit" or "deming-fit" or "bland-altman-limits" or "lin-concordance" or "theil-sen-fit" or
-                "regression-observed-fitted" or "regression-residual-fitted" or "regression-influence" or "regression-probability"))
+                "regression-observed-fitted" or "regression-residual-fitted" or "regression-weighted-residual-fitted" or "regression-influence" or "regression-probability"))
             return null;
 
         const int width = 720, top = 38, bottom = 326;

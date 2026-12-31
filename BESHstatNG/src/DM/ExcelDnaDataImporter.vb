@@ -59,7 +59,8 @@ Public Class ExcelDnaDataImporter
                                          Optional runInput As WorksheetCellAllowance = Nothing,
                                          Optional collectivePositionalRoles As Boolean = False,
                                          Optional preserveLegacyTypedCells As Boolean = False,
-                                         Optional unformattedLegacyRole As Integer = -1) As WindowsImportOperation
+                                         Optional unformattedLegacyRole As Integer = -1,
+                                         Optional preservedLegacyColumns As IReadOnlyCollection(Of Integer) = Nothing) As WindowsImportOperation
         Try
         Dim allowance = If(runInput, WindowsWorksheetIo.Capture().Input)
         Dim maximum = allowance.Maximum
@@ -231,7 +232,7 @@ Public Class ExcelDnaDataImporter
                     End Function, verify, elapsed, limits, allowance, prefix,
                     If(maximum.HasValue, WindowsWorksheetIo.Identity(book), Nothing),
                     If(maximum.HasValue, WindowsWorksheetIo.Identity(sheets(index)), Nothing),
-                    preserveLegacyTypedCells)
+                    preserveLegacyTypedCells, preservedLegacyColumns)
                 If prefix.WasTruncated Then operation.AddInputWarning(prefix.Describe(references(index)))
             End If
             verify()
@@ -311,7 +312,8 @@ Public Class ExcelDnaDataImporter
                                                 Optional allowance As WorksheetCellAllowance = Nothing,
                                                 Optional ByRef extract As WorksheetCellPrefix = Nothing,
                                                 Optional workbookId As String = Nothing, Optional sheetId As String = Nothing,
-                                                Optional preserveTypedCells As Boolean = False) As CoreDataTable
+                                                Optional preserveTypedCells As Boolean = False,
+                                                Optional preservedColumns As IReadOnlyCollection(Of Integer) = Nothing) As CoreDataTable
         If addresses Is Nothing OrElse addresses.Count = 0 Then Throw New ArgumentException("Select at least one input column.")
         If readValue Is Nothing Then Throw New ArgumentNullException(NameOf(readValue))
         Dim parsed = addresses.Select(Function(a) WindowsInputRanges.Areas(a, worksheetName)(0)).ToArray()
@@ -343,12 +345,14 @@ Public Class ExcelDnaDataImporter
                 budget.Checkpoint()
                 checkpoint?.Invoke()
                 Dim raw = readValue(group(0), row)
-                Dim value = If(preserveTypedCells, raw, NormalizeExcelValue(raw))
                 For Each column In group
+                    Dim typed = preserveTypedCells OrElse (preservedColumns IsNot Nothing AndAlso preservedColumns.Contains(column))
+                    Dim value = If(typed AndAlso (preserveTypedCells OrElse
+                        (Not TypeOf raw Is ExcelEmpty AndAlso Not TypeOf raw Is ExcelMissing)), raw, NormalizeExcelValue(raw))
                     values(row - 1, column) = value
                     If row = 1 Then
-                        Dim heading = If(preserveTypedCells, NormalizeExcelValue(value), value)
-                        If preserveTypedCells AndAlso ExcelDnaSharedApplicationAdapter.ToSnapshotCell(value, Nothing, 0, 0).Kind = SpreadsheetCellKind.CellError Then heading = Nothing
+                        Dim heading = If(typed, NormalizeExcelValue(value), value)
+                        If typed AndAlso ExcelDnaSharedApplicationAdapter.ToSnapshotCell(value, Nothing, 0, 0).Kind = SpreadsheetCellKind.CellError Then heading = Nothing
                         names(column) = If(heading Is Nothing, "Var" & SpreadsheetRangeAddress.ColumnLetters(parsed(column).StartColumn), CStr(heading))
                     End If
                 Next
@@ -708,9 +712,11 @@ Friend NotInheritable Class WindowsImportOperation
         End Try
     End Sub
 
-    Friend Sub ImportInto(index As Integer, target As DataObj, Optional characterColumns As Integer = -1, Optional skipRows As Integer = 0)
+    Friend Sub ImportInto(index As Integer, target As DataObj, Optional characterColumns As Integer = -1, Optional skipRows As Integer = 0,
+                          Optional validate As Action(Of CoreDataTable) = Nothing)
         If target Is Nothing Then Throw New ArgumentNullException(NameOf(target))
         Dim table = Acquire(index)
+        validate?.Invoke(table)
         target.LoadCoreDataTable(table, CharCols:=characterColumns, SkipRow:=skipRows, cloneTable:=False)
         importedRoles(index) = New ImportedRole(target, table, characterColumns, skipRows)
     End Sub

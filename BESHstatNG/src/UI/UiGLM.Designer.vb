@@ -1,4 +1,4 @@
-﻿<Global.Microsoft.VisualBasic.CompilerServices.DesignerGenerated()>
+<Global.Microsoft.VisualBasic.CompilerServices.DesignerGenerated()>
 Partial Class UiGLM
     Inherits System.Windows.Forms.Form
 
@@ -114,6 +114,17 @@ Partial Class UiGLM
         Me.lblEps = New System.Windows.Forms.Label()
         Me.tbEps = New System.Windows.Forms.TextBox()
         Me.TabPageOptions_LinearModel = New System.Windows.Forms.TabPage()
+        Me.lblLmWeightMethod = New System.Windows.Forms.Label()
+        Me.cbLmWeightMethod = New System.Windows.Forms.ComboBox()
+        Me.lblLmWeightScaling = New System.Windows.Forms.Label()
+        Me.cbLmWeightScaling = New System.Windows.Forms.ComboBox()
+        Me.lblLmWeightPredictors = New System.Windows.Forms.Label()
+        Me.lbLmWeightPredictors = New System.Windows.Forms.ListBox()
+        Me.ckLmAuxIntercept = New System.Windows.Forms.CheckBox()
+        Me.lblLmSe = New System.Windows.Forms.Label()
+        Me.cbLmSe = New System.Windows.Forms.ComboBox()
+        Me.ckLmOutputWeights = New System.Windows.Forms.CheckBox()
+        Me.ckLmWeightedPlot = New System.Windows.Forms.CheckBox()
         Me.ckCovarMatrixLM = New System.Windows.Forms.CheckBox()
         Me.ckResidualsLM = New System.Windows.Forms.CheckBox()
         Me.grpSumOfSquares = New System.Windows.Forms.GroupBox()
@@ -1123,6 +1134,17 @@ Partial Class UiGLM
         '
         'TabPageOptions_LinearModel
         '
+        Me.TabPageOptions_LinearModel.Controls.Add(Me.lblLmWeightMethod)
+        Me.TabPageOptions_LinearModel.Controls.Add(Me.cbLmWeightMethod)
+        Me.TabPageOptions_LinearModel.Controls.Add(Me.lblLmWeightScaling)
+        Me.TabPageOptions_LinearModel.Controls.Add(Me.cbLmWeightScaling)
+        Me.TabPageOptions_LinearModel.Controls.Add(Me.lblLmWeightPredictors)
+        Me.TabPageOptions_LinearModel.Controls.Add(Me.lbLmWeightPredictors)
+        Me.TabPageOptions_LinearModel.Controls.Add(Me.ckLmAuxIntercept)
+        Me.TabPageOptions_LinearModel.Controls.Add(Me.lblLmSe)
+        Me.TabPageOptions_LinearModel.Controls.Add(Me.cbLmSe)
+        Me.TabPageOptions_LinearModel.Controls.Add(Me.ckLmOutputWeights)
+        Me.TabPageOptions_LinearModel.Controls.Add(Me.ckLmWeightedPlot)
         Me.TabPageOptions_LinearModel.Controls.Add(Me.ckCovarMatrixLM)
         Me.TabPageOptions_LinearModel.Controls.Add(Me.ckResidualsLM)
         Me.TabPageOptions_LinearModel.Controls.Add(Me.grpSumOfSquares)
@@ -1154,6 +1176,91 @@ Partial Class UiGLM
         Me.ckResidualsLM.TabIndex = 4
         Me.ckResidualsLM.Text = "Compute Residuals"
         Me.ckResidualsLM.UseVisualStyleBackColor = True
+        '
+        'lblLmWeightMethod
+        Me.lblLmWeightMethod.Location = New System.Drawing.Point(14, 138)
+        Me.lblLmWeightMethod.Name = "lblLmWeightMethod"
+        Me.lblLmWeightMethod.Size = New System.Drawing.Size(290, 20)
+        Me.lblLmWeightMethod.TabIndex = 6
+        Me.lblLmWeightMethod.Text = "Weighting method"
+        '
+        'cbLmWeightMethod
+        Me.cbLmWeightMethod.Location = New System.Drawing.Point(14, 161)
+        Me.cbLmWeightMethod.Name = "cbLmWeightMethod"
+        Me.cbLmWeightMethod.Size = New System.Drawing.Size(320, 26)
+        Me.cbLmWeightMethod.TabIndex = 7
+        Me.cbLmWeightMethod.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.cbLmWeightMethod.DropDownWidth = 380
+        Me.cbLmWeightMethod.Items.AddRange(New Object() {"Ordinary least squares", "Supplied weights", "Estimated SD from absolute residuals", "Estimated variance from squared residuals", "Estimated log variance", "Variance proportional to squared fitted response", "UCLA wls0 e2 transformation", "UCLA wls0 loge2 transformation"})
+        '
+        'lblLmWeightScaling
+        Me.lblLmWeightScaling.Location = New System.Drawing.Point(355, 138)
+        Me.lblLmWeightScaling.Name = "lblLmWeightScaling"
+        Me.lblLmWeightScaling.Size = New System.Drawing.Size(250, 20)
+        Me.lblLmWeightScaling.TabIndex = 8
+        Me.lblLmWeightScaling.Text = "Weight normalization"
+        '
+        'cbLmWeightScaling
+        Me.cbLmWeightScaling.Location = New System.Drawing.Point(355, 161)
+        Me.cbLmWeightScaling.Name = "cbLmWeightScaling"
+        Me.cbLmWeightScaling.Size = New System.Drawing.Size(235, 26)
+        Me.cbLmWeightScaling.TabIndex = 9
+        Me.cbLmWeightScaling.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.cbLmWeightScaling.DropDownWidth = 235
+        Me.cbLmWeightScaling.Items.AddRange(New Object() {"Original", "Mean = 1"})
+        '
+        'lblLmWeightPredictors
+        Me.lblLmWeightPredictors.Location = New System.Drawing.Point(14, 207)
+        Me.lblLmWeightPredictors.Name = "lblLmWeightPredictors"
+        Me.lblLmWeightPredictors.Size = New System.Drawing.Size(320, 20)
+        Me.lblLmWeightPredictors.TabIndex = 10
+        Me.lblLmWeightPredictors.Text = "Weighting predictors (Ctrl to select several)"
+        '
+        'lbLmWeightPredictors
+        Me.lbLmWeightPredictors.Location = New System.Drawing.Point(14, 229)
+        Me.lbLmWeightPredictors.Name = "lbLmWeightPredictors"
+        Me.lbLmWeightPredictors.Size = New System.Drawing.Size(320, 152)
+        Me.lbLmWeightPredictors.TabIndex = 11
+        Me.lbLmWeightPredictors.SelectionMode = System.Windows.Forms.SelectionMode.MultiExtended
+        Me.lbLmWeightPredictors.IntegralHeight = False
+        '
+        'ckLmAuxIntercept
+        Me.ckLmAuxIntercept.Location = New System.Drawing.Point(14, 392)
+        Me.ckLmAuxIntercept.Name = "ckLmAuxIntercept"
+        Me.ckLmAuxIntercept.Size = New System.Drawing.Size(320, 24)
+        Me.ckLmAuxIntercept.TabIndex = 12
+        Me.ckLmAuxIntercept.Text = "Include intercept in weighting equation"
+        Me.ckLmAuxIntercept.Checked = True
+        '
+        'lblLmSe
+        Me.lblLmSe.Location = New System.Drawing.Point(355, 207)
+        Me.lblLmSe.Name = "lblLmSe"
+        Me.lblLmSe.Size = New System.Drawing.Size(250, 20)
+        Me.lblLmSe.TabIndex = 13
+        Me.lblLmSe.Text = "Coefficient standard errors"
+        '
+        'cbLmSe
+        Me.cbLmSe.Location = New System.Drawing.Point(355, 229)
+        Me.cbLmSe.Name = "cbLmSe"
+        Me.cbLmSe.Size = New System.Drawing.Size(235, 26)
+        Me.cbLmSe.TabIndex = 14
+        Me.cbLmSe.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.cbLmSe.DropDownWidth = 235
+        Me.cbLmSe.Items.AddRange(New Object() {"Model-based", "HC0", "HC1", "HC2", "HC3"})
+        '
+        'ckLmOutputWeights
+        Me.ckLmOutputWeights.Location = New System.Drawing.Point(355, 275)
+        Me.ckLmOutputWeights.Name = "ckLmOutputWeights"
+        Me.ckLmOutputWeights.Size = New System.Drawing.Size(250, 24)
+        Me.ckLmOutputWeights.TabIndex = 15
+        Me.ckLmOutputWeights.Text = "Output observation weights"
+        '
+        'ckLmWeightedPlot
+        Me.ckLmWeightedPlot.Location = New System.Drawing.Point(355, 307)
+        Me.ckLmWeightedPlot.Name = "ckLmWeightedPlot"
+        Me.ckLmWeightedPlot.Size = New System.Drawing.Size(300, 24)
+        Me.ckLmWeightedPlot.TabIndex = 16
+        Me.ckLmWeightedPlot.Text = "Plot weighted residuals versus fitted"
         '
         'grpSumOfSquares
         '
@@ -1357,6 +1464,17 @@ Partial Class UiGLM
     Friend WithEvents optTypeIIISS As Windows.Forms.RadioButton
     Friend WithEvents optTypeISS As Windows.Forms.RadioButton
     Friend WithEvents ckResidualsLM As Windows.Forms.CheckBox
+    Friend WithEvents lblLmWeightMethod As Windows.Forms.Label
+    Friend WithEvents cbLmWeightMethod As Windows.Forms.ComboBox
+    Friend WithEvents lblLmWeightScaling As Windows.Forms.Label
+    Friend WithEvents cbLmWeightScaling As Windows.Forms.ComboBox
+    Friend WithEvents lblLmWeightPredictors As Windows.Forms.Label
+    Friend WithEvents lbLmWeightPredictors As Windows.Forms.ListBox
+    Friend WithEvents ckLmAuxIntercept As Windows.Forms.CheckBox
+    Friend WithEvents lblLmSe As Windows.Forms.Label
+    Friend WithEvents cbLmSe As Windows.Forms.ComboBox
+    Friend WithEvents ckLmOutputWeights As Windows.Forms.CheckBox
+    Friend WithEvents ckLmWeightedPlot As Windows.Forms.CheckBox
     Friend WithEvents ckCovarMatrixLM As Windows.Forms.CheckBox
     Friend WithEvents btnPoly As Windows.Forms.Button
     Friend WithEvents spinBtnPoly As Windows.Forms.NumericUpDown

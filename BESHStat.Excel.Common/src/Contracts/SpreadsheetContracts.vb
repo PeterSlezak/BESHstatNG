@@ -125,6 +125,7 @@ Imports System.Collections.Generic
         ' One-based worksheet coordinates; zero means legacy/unknown.
         Public Property StartRow As Integer
         Public Property StartColumn As Integer
+        Public Property LinearModelPhysicalColumns As Integer()
         Public ReadOnly Property QualifiedAddress As String
             Get
                 If String.IsNullOrWhiteSpace(Address) Then Return String.Empty

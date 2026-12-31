@@ -8,7 +8,7 @@ public sealed class WorkbookTransportException(string code) : Exception(code)
     public string Code { get; } = code;
 }
 
-public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagnostics = null) : IWorkbookTransport, IPilotHost, IPilotPlotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPairedSourceHost, IAgreementSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost, IEnteredCategoricalSourceHost, IScalarPlacementHost, IRegressionSourceHost, IWorksheetPrefixSourceHost, IPilotDisclosureHost, IOfficeChartHost
+public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagnostics = null) : IWorkbookTransport, IPilotHost, IPilotPlotHost, IRangeCaptureHost, ICompositeSourceHost, IIndependentSourceHost, IPairedSourceHost, IAgreementSourceHost, IPilotSafetyHost, IWorksheetNameHost, IWorksheetDiscoveryHost, IEnteredCategoricalSourceHost, IScalarPlacementHost, IRegressionSourceHost, IWorksheetPrefixSourceHost, ILinearRangeCaptureHost, IPilotDisclosureHost, IOfficeChartHost
 {
     private IJSObjectReference? module, adapter;
     private readonly object gate = new();
@@ -215,6 +215,12 @@ public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagno
         => InvokeAsync<RangeCaptureReply>("resolveReference", token, reference, handle);
     public Task<RangeCaptureReply?> CaptureSelectionAsync(bool singleCell, CancellationToken token)
         => InvokeAsync<RangeCaptureReply>("captureSelection", token, singleCell);
+    public Task<PilotReply?> PinLinearTrainingAreasAsync(IReadOnlyList<PhysicalSource> sources, CancellationToken token) =>
+        PinSourcePartsAsync("pinLinearTrainingAreas", sources, token);
+    public Task<RangeCaptureReply?> CaptureLinearSelectionAsync(bool sheetOnly, CancellationToken token)
+        => InvokeAsync<RangeCaptureReply>("captureLinearSelection", token, sheetOnly);
+    public Task<RangeCaptureReply?> BeginLinearCaptureAsync(string owner, CancellationToken token)
+        => InvokeAsync<RangeCaptureReply>("beginCapture", token, owner, false, callback ??= DotNetObjectReference.Create(this), true);
     public Task<RangeCaptureReply?> BeginCaptureAsync(string owner, bool output, CancellationToken token)
         => InvokeAsync<RangeCaptureReply>("beginCapture", token, owner, output, callback ??= DotNetObjectReference.Create(this));
     public Task<RangeCaptureReply?> EndCaptureAsync(string owner, bool cancel, CancellationToken token)

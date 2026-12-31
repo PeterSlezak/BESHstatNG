@@ -2,7 +2,7 @@
 <div class="range-reference" aria-busy="@State.Busy.ToString().ToLowerInvariant()">
     <label for="@Id">@Label</label>
     <input @ref="textbox" id="@Id" type="text" spellcheck="false" autocomplete="off" maxlength="1024" value="@State.Text"
-           disabled="@(Disabled || State.Busy)" aria-invalid="@(State.Code == "input.invalid-reference" ? "true" : "false")"
+           disabled="@(Disabled || State.Busy)" aria-invalid="@(State.Code is "input.invalid-reference" or "input.linear-area-alignment" ? "true" : "false")"
            aria-describedby="@(Id + "-status")" @oninput="e => State.Edit(e.Value as string ?? string.Empty)" />
     @if (State.Armed)
     {
@@ -20,6 +20,8 @@
         { <span>@Text["CaptureUnavailable"]</span> }
         @if (State.Code == "input.invalid-reference")
         { <span>@Text[SingleCell ? "OutputCellInvalid" : "InputRangeInvalid"]</span> }
+        @if (State.Code == "input.linear-area-alignment")
+        { <span>@Text["LinearModelAlignedAreas"]</span> }
         @if (State.Code == "input.invalid-selection")
         { <span>Select one contiguous range for this field. Multiple areas are unavailable; long-format roles each require one column.</span> }
         @if (State.Code == "output.mutation-uncertain")

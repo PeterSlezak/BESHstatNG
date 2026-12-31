@@ -1,6 +1,6 @@
 # Multiple Linear Regression (LM)
 
-**Includes:** Ordinary and weighted least squares, categorical factors and interactions, optional intercept, term ANOVA, coefficient covariance, residual and influence diagnostics, VIF and partial predictor correlations. Windows offers Types I and III. The Office development workflow also offers Type II.
+**Includes:** Ordinary, supplied-weight and estimated-weight least squares, model-based and HC0–HC3 coefficient inference, categorical factors and interactions, optional intercept, term ANOVA, coefficient covariance, residual and influence diagnostics, VIF and partial predictor correlations. Windows offers Types I and III. The Office workflow also offers Type II.
 **Purpose:** Fit a standard linear regression model, report coefficients and ANOVA-style term tests.
  
 ---
@@ -17,7 +17,7 @@ y_i = \beta_0 + \beta_1 x_{i1} + \cdots + \beta_p x_{ip} + \varepsilon_i,\qquad 
 
 where \(\varepsilon_i\) are random errors (often assumed independent with mean 0 and constant variance). The fitted coefficients \(\hat\beta\) quantify the expected change in \(y\) for a one-unit change in a predictor, holding other predictors constant.
 
-This add-in fits the model using **OLS** (all weights \(w_i=1\)) or **WLS** (user-specified positive weights), and reports:
+This add-in fits the model using **OLS** (all weights \(w_i=1\)) or **WLS** (positive supplied or estimated precision weights), and reports:
 
 - coefficient estimates, standard errors, t-tests, and confidence intervals,
 - overall model fit (R², adjusted R², overall F-test),
@@ -31,14 +31,14 @@ This add-in fits the model using **OLS** (all weights \(w_i=1\)) or **WLS** (use
 
 ### Office worksheet workflow
 
-1. Choose **Regression → Multiple Linear Regression (LM)**. Capture a contiguous worksheet range, or enter a worksheet-qualified reference. Select whether the first row contains headers. Read the current selection or validate the typed reference to discover the columns.
-2. Select a numeric response, distinct predictors and an optional positive weight column. Mark categorical predictors in the visual editor. Add effects in the order you want, or switch to the manual formula field. With no visual effects, the selected predictors enter as main effects.
+1. Choose **Regression → Multiple Linear Regression (LM)**. Capture a worksheet range or aligned areas on the same worksheet, or enter a reference such as `'Data'!A1:B11,D1:D11`. Each area must cover the same rows, including headings. Columns in the gap are outside the sample. Select whether the first row contains headers. Read the current selection or validate the typed reference to discover the columns.
+2. Select a numeric response and distinct mean predictors. Choose the weighting and coefficient standard error methods in the analysis options. Mark categorical predictors in the visual editor. Add effects in the order you want, or switch to the manual formula field. With no visual effects, the selected predictors enter as main effects.
 3. Keep or clear the intercept. Type III and residual output are initially selected. Covariance is initially off. Set alpha and the term test, then validate. Review the design columns, rank, residual degrees of freedom, used observations and omitted-row count.
-4. Choose **Run analysis**. Inspect the coefficients, fit, overall and term ANOVA, VIF/partial correlations and selected supplemental tables. Select a destination and inspect it. Use the write button for an empty destination or explicitly approve the inspected occupied cells. Changing input or destination invalidates relevant validation or consent. A submitted write can leave partial changes if the host fails, so check the worksheet before trying again.
+4. Choose **Run analysis**. Inspect the coefficients, fit, overall and term ANOVA, VIF/partial correlations and selected supplemental tables. Select a destination and inspect it. Inspect the destination before confirming the write. If the global Output limit cuts off the report, the preview identifies the first omitted cell. You can raise Output and publish again from the completed fit. Changing input or destination invalidates relevant validation or consent. A submitted write can leave partial changes if the host fails, so check the worksheet before trying again.
 
 An Office formula is a right-hand side such as `factor('Treatment', ref=1) + 'Dose' + factor('Treatment', ref=1):'Dose'`. The response and intercept have separate controls. Use `+` between terms, `:` for explicit interactions, `^2` through `^16` for integer powers in manual formulas, and single quotes around headers. Double an apostrophe inside a quoted name. Relative letters refer to the selected predictor list. Excel expressions, `y ~ x`, R-style `*` expansion, and polynomial components inside interactions are outside the grammar.
 
-All required model fields use one complete-observation mask. Blank required fields can be omitted with worksheet-row reasons or rejected. Unused columns have no effect on row admission. Required error cells and nonnumeric continuous values are validation errors. The Office workbook reader accepts numeric text with an invariant decimal point in continuous roles. Headers must identify columns unambiguously. Numeric factors retain their values, Boolean factors use 0/1, and text or mixed levels receive numeric codes in complete-case encounter order. With an intercept, the smallest observed code is the default reference. Explicit references must be observed. Without an intercept, all levels are included and the total sum of squares is uncentered. Selections with aliased terms or insufficient residual degrees of freedom require a revised design.
+All required model fields use one complete-observation mask. Blank required fields can be omitted with worksheet-row reasons or rejected. Unused columns have no effect on row admission. Required error cells and nonnumeric continuous values are validation errors. The three auxiliary methods admit rows using all required fields in both equations. The Office workbook reader accepts numeric text with an invariant decimal point in continuous roles. The LM editor adds worksheet column identifiers to duplicate captions so you can select the intended column. Numeric factors retain their values, Boolean factors use 0/1, and text or mixed levels receive numeric codes in complete-case encounter order. With an intercept, the smallest observed code is the default reference. Explicit references must be observed. Without an intercept, all levels are included and the total sum of squares is uncentered. Selections with aliased terms or insufficient residual degrees of freedom require a revised design.
 
 - **Type I** tests successive term blocks in their specified order. Powers of a predictor share the parent predictor's term block, following the Windows LM design.
 - **Type II** tests each term after terms that do not strictly contain its base variables. Both nested models omit higher-order containing terms. The denominator comes from the full model.
@@ -69,6 +69,67 @@ Y	X	Unused
 Independent checks for the hand control, the weighted and no-intercept fits, the unbalanced factorial model and the direct F survival probability are available as [R](../assets/data/linear-model-reference.R) and [Python](../assets/data/linear-model-reference.py) downloads.
 
 For the small-tail control, put X = 0 through 19 into one column. Set Y to `1 + 2*X + 0.01` for even X and `1 + 2*X - 0.01` for odd X. Fit Y on X with an intercept. The overall F statistic is about 24,117,736.5 with 1 and 18 degrees of freedom. Its p-value is about \(1.33259 \times 10^{-56}\).
+
+## Weighting and coefficient inference
+
+A precision weight specifies how strongly an observation contributes to the fit. Under the working variance model, its error variance is proportional to the reciprocal of its precision weight. A supplied weight of 4 gives a squared residual four times the contribution of a weight of 1.
+
+Choose the **mean equation** and its intercept first. Estimated weighting starts with one unweighted fit on the complete sample, producing fitted responses \(f_i\) and raw residuals \(e_i=y_i-f_i\). The first three estimated methods then fit a separate unweighted **weighting equation**, using the selected numeric predictors and its own intercept checkbox. The weighting predictors can be shared with the mean equation or selected from other columns. For a squared weighting predictor, put its square in a worksheet column and select that column. The response is ineligible as a weighting predictor. The final regression uses the same mean equation with the resulting precision weights.
+
+| Weighting method | Auxiliary response or input | Raw precision weight |
+| --- | --- | --- |
+| Ordinary least squares | None | 1 |
+| Supplied weights | Separate positive finite numeric column | Its cell value |
+| Estimated SD from absolute residuals | Fit \(\lvert e_i\rvert\) | \(1/\widehat{\mathrm{SD}}_i^2\), using the fitted absolute residual |
+| Estimated variance from squared residuals | Fit \(e_i^2\) | \(1/\widehat{v}_i\) |
+| Estimated log variance | Fit \(\log(e_i^2)\) | \(\exp(-\widehat{\eta}_i)\) |
+| Variance proportional to squared fitted response | Use \(f_i\) directly | \(1/f_i^2\) |
+
+Two additional choices use the transformations in UCLA wls0 1.5. **UCLA wls0 e2 transformation** uses the inverse square of fitted squared residuals. **UCLA wls0 loge2 transformation** uses the inverse square of fitted log squared residuals. These choices use the BESHStatNG estimation sample and numeric precision. A zero or numerically unresolved fitted log variance stops that fit.
+
+The two intercepts are independent. The weighting intercept starts on and applies only to the auxiliary regressions. Use an estimable design with positive residual degrees of freedom in both equations. A missing required weighting predictor follows the current incomplete-row policy. A nonpositive fitted SD or variance, an unresolved zero fitted response for the last method, or an unresolved zero residual for the log method stops estimation. Negative, resolved fitted responses are valid for the squared-fitted method.
+
+**Original** keeps supplied weights on their original scale and is the default for supplied weights. **Mean = 1** multiplies all raw weights by a common factor so their sum equals the retained observation count and is the default for estimated weights. Scaling affects weighted sums of squares and RMSE. The fitted coefficients and both types of coefficient uncertainty are invariant to a common positive weight multiplier, subject to numeric precision. A raw weight outside the display range can be blank when the normalized fit is representable. The export includes its log weight.
+
+**Model-based** standard errors are the default. **HC0**, **HC1**, **HC2** and **HC3** use the final weighted design. HC0 uses squared weighted residuals, HC1 multiplies these by \(n/(n-p)\), HC2 divides by \(1-h_i\), and HC3 divides by \((1-h_i)^2\). Here \(h_i\) is the weighted leverage and \(p\) is the fitted rank, including an intercept when fitted. Coefficient tests and intervals use the residual degrees of freedom as a finite-sample t convention. The covariance table, when selected, uses the same estimator as the coefficient table. HC uncertainty assumes independent observations. Exact fits, insufficient variation and unavailable leverage complements can leave coefficient inference blank.
+
+Overall and term F tests, partial correlations, influence and prediction continue to use their model-based definitions. Estimated-weight inference is approximate and conditional on the fitted weights. It omits first-stage uncertainty. Model-based tests depend on an adequate variance model. Compare weighted working AIC, BIC and R² only within the same weight definition and normalization.
+
+### Copyable weighted regression
+
+Paste into A1 of an empty worksheet:
+
+```text
+Y	X	Precision	X_squared
+5	1	1	1
+8	2	2	4
+7	3	3	9
+10	4	4	16
+14	5	5	25
+10	6	6	36
+18	7	7	49
+14	8	8	64
+24	9	9	81
+16	10	10	100
+```
+
+1. Open **Multiple Linear Regression (LM)**. In Office select A1:D11 with headers. In Windows use the worksheet’s variable list. Set **Y** as the response, **X** as the sole mean predictor and keep the mean intercept.
+2. Select **Estimated SD from absolute residuals**, use **X** as the sole weighting predictor and clear **Include intercept in weighting equation**. Choose **Mean = 1**, **HC3** and **Output observation weights**. In Windows these controls are on the **Options** tab. In Office, validate the roles before running.
+3. Fit and review the summary and observation weights. The intercept is about **3.479654423**, the slope **1.669629790**, its HC3 SE **0.283400517**, and weighted residual SS **12.80066135**. The first applied weight is about **6.452579828**. Residual df is **8**. The weighted residual is \(\sqrt{w_i}(y_i-\hat y_i)\).
+4. Write the results. You can toggle **Output observation weights** and inspect a new destination using the same fitted model. Copy the full **Applied precision weight** column to a new column next to the original sample, matching **Source row** or Windows **Row ID**. Change the method to **Supplied weights**, select that new column and choose **Original**. Keep the mean model and HC3 selection. The refit reproduces the reported estimates and uncertainties up to numeric precision.
+
+Selecting **Precision** as supplied weights gives a slope of about **1.545454545**. It uses 1 through 10 directly as precision weights. Using **X** in the weighting equation estimates the residual scale and uses the inverse of its squared fitted values. The same distinction applies to income in the [UCLA worked example](https://stats.oarc.ucla.edu/stata/ado/analysis/stata-analysis-toolsweighted-least-squares-regression/).
+
+| Method on the copyable sample | First applied weight | Intercept | Slope | Model SE for slope | HC3 SE for slope |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ordinary least squares | 1 | 3.733333333 | 1.612121212 | 0.356727293 | 0.480017399 |
+| Supplied Precision | 0.181818182 | 4.2 | 1.545454545 | 0.502569157 | 0.768575602 |
+| Estimated SD | 6.452579828 | 3.479654423 | 1.669629790 | 0.235679461 | 0.283400517 |
+| Estimated variance | 3.414171521 | 3.582150628 | 1.639608977 | 0.264542699 | 0.319488203 |
+| Estimated log variance | 4.227698590 | 3.600588062 | 1.636834380 | 0.268671004 | 0.285705262 |
+| Squared fitted response | 3.324751995 | 3.592378621 | 1.639665238 | 0.265847581 | 0.300090626 |
+
+The weighted rows use **Mean = 1**. The auxiliary intercept is off for estimated SD and variance and on for log variance. Download the independent [R](../assets/data/linear-model-weight-reference.R) and [Python](../assets/data/linear-model-weight-reference.py) programs. The Python program uses NumPy, SciPy and statsmodels and prints full-precision results for all five covariance choices.
 
 ### Windows dialog
 
@@ -179,11 +240,7 @@ y_i^{*} = \sqrt{w_i}\,y_i,\qquad x_i^{*} = \sqrt{w_i}\,x_i,
 then solves an OLS problem on \((X^{*},y^{*})\).
 
 
-Internally:
-
-- the normal equations are formed via \(X^\top W X\) and \(X^\top W y\);
-- coefficients are obtained by solving \((X^\top W X)\hat\beta = X^\top W y\) using a QR-based solver on \(X^\top W X\);
-- \((X^\top W X)^{-1}\) for covariance/diagnostics is computed via a Cholesky-based matrix inverse.
+BESHStatNG factors the scaled weighted design directly with column-pivoted QR and restores the original coefficient order and units.
 
 ---
 
@@ -474,7 +531,7 @@ AIC(fit); BIC(fit)
 - **Type I SS** depends on predictor order in both environments. Ensure the same order in the Excel **Selected Effects** list and in the R formula. (If you need a different order in BESHstatNG, remove and re-add effects in the desired sequence.)
 - **Type III SS** in R (`car::Anova(type=3)`) matches BESHStatNG when the same term structure, factor coding, and reference levels are used.
 - **VIF**: BESHStatNG uses a **weighted** predictor correlation matrix for WLS; some R functions compute VIFs from the (unweighted) model matrix by default. For OLS, results should match closely.
-- **Partial r**: BESHStatNG computes this from each coefficient t-statistic and the residual degrees of freedom. It should match software that uses the same design matrix, factor coding, weights, and coefficient inference.
+- **Partial r**: BESHStatNG computes this from each model-based coefficient t-statistic and the residual degrees of freedom. It should match software that uses the same design matrix, factor coding, weights, and coefficient inference.
 - **AIC/BIC**: constant-offset conventions differ across some software; R’s `AIC(lm)`/`BIC(lm)` should match BESHStatNG’s convention for OLS.
 - **Categorical predictors**: BESHStatNG can now treat numeric-coded predictors as categorical main effects directly from the LM dialog.
 - To reproduce the same result in R, convert the predictor to a factor and use the same reference level. With an intercept, BESHStatNG uses the smallest observed numeric value as the reference level.
@@ -490,7 +547,7 @@ car::Anova(fit, type = 3)
 
 ## Notes and assumptions
 
-- Observations with missing values in any selected variable (and in the weights column, if used) are removed during import.
+- Missing required observations follow the host’s existing incomplete-row policy across both equations.
 - Weights must be **finite and strictly positive**.
 - Standard linear model assumptions (linearity, independent errors, constant variance, and approximate normality for t/F inference) should be assessed using residual plots and domain knowledge.
 

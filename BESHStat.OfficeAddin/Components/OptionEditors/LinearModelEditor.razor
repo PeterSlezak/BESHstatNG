@@ -1,3 +1,4 @@
+@using BESHStatNG.Core.regression
 @implements IAnalysisOptionEditor<LinearModelOptionDraft>
 @inject OfficeStrings Text
 
@@ -13,10 +14,48 @@
 <label><input id="linear-model-residuals" type="checkbox" @bind="Draft.Residuals" /> @Text["LinearModelResiduals"]</label>
 <label><input id="linear-model-covariance" type="checkbox" @bind="Draft.Covariance" /> @Text["LinearModelCovariance"]</label>
 
+<label for="linear-model-se">@Text["LinearModelSeMethod"]</label>
+<select id="linear-model-se" @bind="Draft.CoefficientCovariance">
+    <option value="ModelBased">@Text["LinearModelSeModel"]</option>
+    <option value="HC0">HC0</option>
+    <option value="HC1">HC1</option>
+    <option value="HC2">HC2</option>
+    <option value="HC3">HC3</option>
+</select>
+<label><input id="linear-model-output-weights" type="checkbox" @bind="Draft.OutputObservationWeights" /> @Text["LinearModelOutputWeights"]</label>
+
 @if (Draft.Columns.Count > 0)
 {
     <ColumnRoleEditor Id="linear-model-response" Label="@Text["LinearModelResponse"]" Columns="Draft.Columns" @bind-Value="Spec.Response" />
-    <ColumnRoleEditor Id="linear-model-weight" Label="@Text["LinearModelWeight"]" Columns="Draft.Columns" Optional="true" @bind-Value="Draft.Weight" />
+    <label for="linear-model-weight-method">@Text["LinearModelWeightMethod"]</label>
+    <select id="linear-model-weight-method" @bind="Draft.DisplayedWeightMethod">
+        <option value="Ordinary">@Text["LinearModelWeightOrdinary"]</option>
+        <option value="Supplied">@Text["LinearModelWeightSupplied"]</option>
+        <option value="AbsoluteResidualSd">@Text["LinearModelWeightAbs"]</option>
+        <option value="SquaredResidualVariance">@Text["LinearModelWeightSquared"]</option>
+        <option value="LogVariance">@Text["LinearModelWeightLog"]</option>
+        <option value="SquaredFittedResponse">@Text["LinearModelWeightFitted"]</option>
+        <option value="UclaSquaredResidual">@Text["LinearModelWeightUclaE2"]</option>
+        <option value="UclaLogSquaredResidual">@Text["LinearModelWeightUclaLog"]</option>
+    </select>
+    @if (Draft.DisplayedWeightMethod == LinearModelWeightMethod.Supplied)
+    {
+        <ColumnRoleEditor Id="linear-model-weight" Label="@Text["LinearModelWeight"]" Columns="WeightColumns" @bind-Value="Draft.Weight" Text="Text" />
+    }
+    @if (Draft.DisplayedWeightMethod != LinearModelWeightMethod.Ordinary)
+    {
+        <label for="linear-model-weight-scaling">@Text["LinearModelWeightScaling"]</label>
+        <select id="linear-model-weight-scaling" @bind="Draft.DisplayedScaling">
+            <option value="Original">@Text["LinearModelWeightOriginal"]</option>
+            <option value="MeanOne">@Text["LinearModelWeightMeanOne"]</option>
+        </select>
+    }
+    @if (Draft.RequiresWeightingPredictors)
+    {
+        <VariableList Id="linear-model-weighting-predictors" Label="@Text["LinearModelWeightPredictors"]" Columns="WeightColumns"
+            Selected="Draft.WeightingPredictors" SelectedChanged="Draft.SetWeightingPredictors" Hint="@Text["LinearModelWeightPredictorsHint"]" />
+        <label><input id="linear-model-auxiliary-intercept" type="checkbox" @bind="Draft.AuxiliaryIntercept" /> @Text["LinearModelAuxiliaryIntercept"]</label>
+    }
     <VariableList Id="linear-model-predictors" Label="@Text["LinearModelPredictors"]" Columns="Draft.Columns" Selected="Spec.Predictors"
         SelectedChanged="Spec.SetPredictors" Hint="@Text["LinearModelPredictorHint"]" />
     <CategoricalRoleEditor Draft="Spec" Columns="Draft.Columns" Categories="Draft.Levels" />
@@ -31,5 +70,6 @@
 
 @code {
     [Parameter, EditorRequired] public LinearModelOptionDraft Draft { get; set; } = default!;
+    private IReadOnlyList<SpecificationColumn> WeightColumns => Draft.Columns.Where(column => column.Index != Spec.Response).ToArray();
     private SpecificationDraft Spec => Draft.Specification;
 }
