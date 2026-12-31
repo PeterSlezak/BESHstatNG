@@ -25,6 +25,7 @@ Public Class UiManova
     Private ReadOnly ownedDrawings As New List(Of Action)
     Private drawingFailed As Boolean
     Private inputDisclosure As String
+    Private reportSummary As String
     Private projectedRevision As Long = -1
     Friend Property InputConsent As Func(Of String, Boolean)
     Friend Property ExtractConsent As Func(Of String, Boolean)
@@ -132,9 +133,9 @@ Public Class UiManova
                 loading = False
             End Try
             InvalidateFit()
-            txtSummary.Text = $"{lstAvailable.Items.Count} worksheet columns. Select factor roles and add responses in order."
+            txtSummary.Text = $"{lstAvailable.Items.Count} worksheet columns. Choose factors. Select responses with Ctrl or Shift, then click Add."
         Catch ex As Exception When TypeOf ex Is ArgumentException OrElse TypeOf ex Is InvalidOperationException OrElse TypeOf ex Is Runtime.InteropServices.COMException
-            txtSummary.Text = ex.Message
+            ShowFailure("load-columns", ex)
         End Try
     End Sub
 
@@ -148,10 +149,15 @@ Public Class UiManova
     End Function
 
     Private Sub AddResponse(sender As Object, e As Global.System.EventArgs) Handles btnAdd.Click
-        Dim choice = TryCast(lstAvailable.SelectedItem, ColumnChoice)
-        If choice Is Nothing OrElse lstResponses.Items.Contains(choice) Then Return
-        lstResponses.Items.Add(choice)
-        lstResponses.SelectedItem = choice
+        ' MultiExtended enumerates in worksheet order. Keep any manually ordered responses first.
+        Dim additions = lstAvailable.SelectedItems.Cast(Of ColumnChoice)().
+            Where(Function(item) Not lstResponses.Items.Contains(item)).ToArray()
+        If additions.Length = 0 Then Return
+        For Each choice In additions
+            lstResponses.Items.Add(choice)
+        Next
+        lstAvailable.ClearSelected()
+        lstResponses.SelectedItem = additions.Last()
         InvalidateFit()
     End Sub
 
@@ -267,8 +273,8 @@ Public Class UiManova
         retainedRanges = Nothing
         retainedInput = Nothing
         reportSession.Dispose()
+        reportSummary = Nothing
         txtSummary.Clear()
-        btnCompute.Text = "Compute"
     End Sub
 
     Private Shared Function ColumnIndex(control As ComboBox) As Integer
@@ -276,9 +282,7 @@ Public Class UiManova
         Return If(column Is Nothing, -1, column.Index)
     End Function
 
-    Private Function Snapshot() As ManovaOptions
-        Dim alpha = AncovaOptions.ParseNumber(txtAlpha.Text, CultureInfo.CurrentCulture.Name)
-        If Not alpha.HasValue Then Throw New ArgumentException("Enter a finite alpha.")
+    Private Function Snapshot(alpha As Double) As ManovaOptions
         Dim flags = ManovaOutput.None
         Dim choices = {chkResponse, chkPairs, chkMarginal, chkCells, chkCovariance, chkRows, chkDiagnostics, chkMeans,
                        chkIntervals, chkObserved, chkSwap, chkTukey, chkCanonical, chkHe, chkDiagnosticCharts}
@@ -287,108 +291,134 @@ Public Class UiManova
         Next
         Return New ManovaOptions(ColumnIndex(cboA), lstResponses.Items.Cast(Of ColumnChoice)().Select(Function(column) column.Index),
             ColumnIndex(cboB), CType(cboDesign.SelectedIndex, ManovaDesign), chkRepeated.Checked, chkHeadings.Checked,
-            chkSkip.Checked, ColumnIndex(cboLabel), CType(cboSS.SelectedIndex, ManovaSumsOfSquares), alpha.Value,
+            chkSkip.Checked, ColumnIndex(cboLabel), CType(cboSS.SelectedIndex, ManovaSumsOfSquares), alpha,
             CType(cboPrimary.SelectedIndex, ManovaCriterion), CType(cboAdjustment.SelectedIndex, ManovaAdjustment),
             flags, If(txtContrasts.Enabled, txtContrasts.Text, ""), CultureInfo.CurrentCulture.Name,
             cboPlotEffect.Text, CInt(numPlotX.Value) - 1, CInt(numPlotY.Value) - 1,
             CInt(numDiagnosticX.Value) - 1, CInt(numDiagnosticY.Value) - 1)
     End Function
 
-    Private Sub ValidateClick(sender As Object, e As Global.System.EventArgs) Handles btnValidate.Click
-        WindowsCompetingRiskWorkflow.StartOnFormThread(Me, Sub() RunManova(True))
-    End Sub
-
     Private Sub ComputeClick(sender As Object, e As Global.System.EventArgs) Handles btnCompute.Click
-        WindowsCompetingRiskWorkflow.StartOnFormThread(Me, Sub() RunManova(False))
+        WindowsCompetingRiskWorkflow.StartOnFormThread(Me, AddressOf RunManova)
     End Sub
 
-    Private Async Sub RunManova(validateOnly As Boolean)
-        Await Process(validateOnly)
-    End Sub
-
-    Private Async Function Process(validateOnly As Boolean) As Task
+    Private Async Sub RunManova()
         If request IsNot Nothing Then Return
         request = New CancellationTokenSource()
         Dim token = request.Token
         btnCompute.Enabled = False
-        btnValidate.Enabled = False
+        Dim stage = "columns"
         Try
-            If columnsFor Is Nothing OrElse columnsFor <> inputRange.InputAddress() Then Throw New ArgumentException("Load the worksheet columns and choose the roles.")
-            Dim options = Snapshot()
+            If columnsFor Is Nothing OrElse columnsFor <> inputRange.InputAddress() Then
+                ShowInputError("manova.columns", "Load the worksheet columns and choose the roles.")
+                Return
+            End If
+            stage = "options"
+            Dim alpha = AncovaOptions.ParseNumber(txtAlpha.Text, CultureInfo.CurrentCulture.Name)
+            If Not alpha.HasValue OrElse alpha.Value <= 0 OrElse alpha.Value >= 1 Then
+                ShowInputError("manova.alpha", "Enter a finite alpha greater than 0 and less than 1.")
+                Return
+            End If
+            Dim options = Snapshot(alpha.Value)
             Dim currentInput = inputRevision, currentProjection = projectionRevision
-            If Not validateOnly AndAlso retained IsNot Nothing AndAlso reportSession.CanReplay() Then
+            If retained IsNot Nothing AndAlso reportSession.CanReplay() Then
+                stage = "source-check"
                 VerifyRetainedInput(token)
                 If projectedRevision <> currentProjection Then
+                    stage = "projection"
                     Dim previous = retained
                     Dim projection = Await Task.Run(Function() ManovaApplicationService.Project(previous, options, token), token)
                     token.ThrowIfCancellationRequested()
                     Complete(projection, options, currentProjection)
                 End If
-                Publish()
-                Return
-            End If
-            If validateOnly AndAlso retained IsNot Nothing AndAlso reportSession.CanReplay() Then
-                VerifyRetainedInput(token)
-                Dim previous = retained
-                Dim projection = Await Task.Run(Function() ManovaApplicationService.Project(previous, options, token), token)
+            Else
+                stage = "input"
+                Dim acquired As SpreadsheetRangeData
+                Dim disclosure As String
+                Dim ranges As InteropExcel.Range() = Nothing
+                Using WindowsWorksheetIo.BeginCommand(InputConsent)
+                    reportSession.Begin({inputRange}, Function() Not IsDisposed AndAlso inputRevision = currentInput)
+                    acquired = ReadInput(token, ranges)
+                    disclosure = WindowsWorksheetIo.InputDisclosure()
+                End Using
+                ' Evaluate validates roles, rows and contrasts before fitting the same snapshot.
+                stage = "analysis"
+                Dim before = BeforeFitEvaluation
+                Dim result = Await Task.Run(Function()
+                                                before?.Invoke()
+                                                Return ManovaApplicationService.Evaluate(acquired, options, False, token)
+                                            End Function, token)
                 token.ThrowIfCancellationRequested()
                 reportSession.EnsureCurrent()
-                txtSummary.Text = Summarize(projection)
-                tabs.SelectedTab = tabInput
-                Return
+                If result.Validation.HasErrors Then
+                    ShowValidation(result.Validation)
+                    Return
+                End If
+                retained = result
+                retainedRanges = ranges
+                retainedInput = acquired
+                inputDisclosure = disclosure
+                Complete(result.Output, options, currentProjection)
             End If
-            Dim acquired As SpreadsheetRangeData
-            Dim disclosure As String
-            Dim ranges As InteropExcel.Range() = Nothing
-            Using WindowsWorksheetIo.BeginCommand(InputConsent)
-                reportSession.Begin({inputRange}, Function() Not IsDisposed AndAlso inputRevision = currentInput)
-                acquired = ReadInput(token, ranges)
-                disclosure = WindowsWorksheetIo.InputDisclosure()
-            End Using
-            Dim before = If(validateOnly, Nothing, BeforeFitEvaluation)
-            Dim result = Await Task.Run(Function()
-                                            before?.Invoke()
-                                            Return ManovaApplicationService.Evaluate(acquired, options, validateOnly, token)
-                                        End Function, token)
-            token.ThrowIfCancellationRequested()
-            reportSession.EnsureCurrent()
-            If result.Validation.HasErrors Then
-                txtSummary.Text = String.Join(Environment.NewLine, result.Validation.Issues.Select(
-                    Function(issue) issue.Message & If(issue.WorksheetRow > 0, $" (row {issue.WorksheetRow})", "")))
-                tabs.SelectedTab = tabInput
-                Return
-            End If
-            txtSummary.Text = If(String.IsNullOrEmpty(disclosure), "", disclosure & Environment.NewLine) & Summarize(result.Output)
-            If validateOnly Then
-                retained = Nothing
-                btnCompute.Text = "Compute"
-                tabs.SelectedTab = tabInput
-                Return
-            End If
-            retained = result
-            retainedRanges = ranges
-            retainedInput = acquired
-            inputDisclosure = disclosure
-            Complete(result.Output, options, currentProjection)
-            btnCompute.Text = "Write results"
+            stage = "output"
+            txtSummary.Text = reportSummary
             Publish()
         Catch ex As OperationCanceledException
             If Not IsDisposed Then txtSummary.Text = "Operation cancelled."
-        Catch ex As Exception When TypeOf ex Is ArgumentException OrElse TypeOf ex Is InvalidOperationException OrElse
-            TypeOf ex Is Runtime.InteropServices.COMException
-            If Not IsDisposed Then
-                txtSummary.Text = ex.Message
-                tabs.SelectedTab = tabInput
-            End If
+        Catch ex As SpreadsheetInputValidationException
+            ShowValidation(ex.Report)
+        Catch ex As Exception
+            ShowFailure(stage, ex)
         Finally
             request.Dispose()
             request = Nothing
-            If Not IsDisposed Then
-                btnCompute.Enabled = True
-                btnValidate.Enabled = True
-            End If
+            If Not IsDisposed Then btnCompute.Enabled = True
         End Try
+    End Sub
+
+    Private Shared Sub LogIssue(detail As String)
+        ' Issue text may include worksheet values or headings. Log only codes and coordinates.
+        Try
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger.Warn("MANOVA " & detail)
+        Catch ex As Exception
+            ' A logging failure must not hide validation feedback or interrupt publication.
+            System.Diagnostics.Debug.WriteLine("MANOVA diagnostic logger unavailable.")
+        End Try
+    End Sub
+
+    Private Sub ShowInputError(code As String, message As String)
+        Dim issue As New SpreadsheetValidationIssue(code, SpreadsheetValidationSeverity.Error, message, "input")
+        ShowValidation(New SpreadsheetValidationReport({issue}))
+    End Sub
+
+    Private Shared Function IssueLocation(issue As SpreadsheetValidationIssue) As String
+        Dim location = If(issue.WorksheetRow > 0, $" (row {issue.WorksheetRow})", "")
+        If issue.WorksheetColumn > 0 Then location &= $" (column {SpreadsheetRangeAddress.ColumnLetters(issue.WorksheetColumn)})"
+        Return location
     End Function
+
+    Private Sub ShowValidation(report As SpreadsheetValidationReport)
+        ' Keep all messages on screen but avoid a synchronous file flush for every bad cell.
+        For Each group In report.Issues.GroupBy(Function(item) item.Code)
+            Dim issue = group.First()
+            Dim location = If(issue.Code = "manova.planned",
+                              $" (contrast row {issue.SelectedRow}, column {issue.SelectedColumn})", IssueLocation(issue))
+            LogIssue($"{issue.Severity} {issue.Code}{location} count={group.Count()}")
+        Next
+        If IsDisposed Then Return
+        txtSummary.Text = String.Join(Environment.NewLine, report.Issues.Select(Function(item) item.Message & IssueLocation(item)))
+        tabs.SelectedTab = tabInput
+    End Sub
+
+    Private Sub ShowFailure(stage As String, failure As Exception)
+        Dim fault = UserFaultMapper.FromException(failure)
+        LogIssue($"{stage} {fault.Code} {failure.GetType().Name}")
+        If IsDisposed Then Return
+        Dim known = TypeOf failure Is ArgumentException OrElse TypeOf failure Is InvalidOperationException OrElse
+                    TypeOf failure Is Runtime.InteropServices.COMException
+        txtSummary.Text = If(known, failure.Message, fault.Summary & " " & fault.Action)
+        tabs.SelectedTab = tabInput
+    End Sub
 
     Private Function ReadInput(token As CancellationToken, ByRef ranges As InteropExcel.Range()) As SpreadsheetRangeData
         ranges = SelectedAreas(inputRange.ResolveInputRange())
@@ -448,6 +478,12 @@ Public Class UiManova
         Dim document = AncovaChartExcel.Prepare(output, drawings, AddressOf ownedDrawings.Add, Sub() drawingFailed = True)
         reportSession.Complete(document, inputDisclosure, options.Alpha, drawings)
         projectedRevision = version
+        reportSummary = If(String.IsNullOrEmpty(inputDisclosure), "", inputDisclosure & Environment.NewLine) & Summarize(output)
+        Dim notes = output.Artifacts.OfType(Of OutputDiagnosticArtifact)().ToArray()
+        If notes.Length > 0 Then tabs.SelectedTab = tabInput
+        For Each note In notes
+            LogIssue($"{note.Severity} {note.Code}")
+        Next
     End Sub
 
     Private Sub Publish()
@@ -465,6 +501,7 @@ Public Class UiManova
                 overwriteConsent:=Function() ConfirmPublication(confirmOverwrite),
                 observeWrite:=AfterPublish,
                 reportNotice:=Sub(message)
+                                  LogIssue("output worksheet-notice")
                                   txtSummary.AppendText(Environment.NewLine & message)
                                   tabs.SelectedTab = tabInput
                               End Sub)
@@ -502,10 +539,8 @@ Public Class UiManova
     End Sub
 
     Private Shared Function Summarize(output As OutputDocument) As String
-        Dim lines As New List(Of String)
+        Dim lines = output.Artifacts.OfType(Of OutputDiagnosticArtifact)().Select(Function(note) note.Message).ToList()
         For Each item In output.Artifacts
-            Dim note = TryCast(item, OutputDiagnosticArtifact)
-            If note IsNot Nothing Then lines.Add(note.Message)
             Dim table = TryCast(item, OutputTableArtifact)
             If table Is Nothing OrElse Not {"table-manova-primary", "table-manova-model", "table-manova-counts", "table-manova-contrast-template"}.Contains(table.Id) Then Continue For
             For i = 0 To table.RowCount - 1

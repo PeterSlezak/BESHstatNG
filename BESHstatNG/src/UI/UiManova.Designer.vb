@@ -77,7 +77,6 @@ Partial Public Class UiManova
         Me.numPlotY = New System.Windows.Forms.NumericUpDown()
         Me.btnHelp = New System.Windows.Forms.Button()
         Me.btnReset = New System.Windows.Forms.Button()
-        Me.btnValidate = New System.Windows.Forms.Button()
         Me.btnCompute = New System.Windows.Forms.Button()
         Me.btnCancel = New System.Windows.Forms.Button()
         Me.inputRange = New BESHStatNG.Excel2007RefEdit()
@@ -230,6 +229,7 @@ Partial Public Class UiManova
         Me.lstAvailable.ItemHeight = 20
         Me.lstAvailable.Location = New System.Drawing.Point(16, 201)
         Me.lstAvailable.Name = "lstAvailable"
+        Me.lstAvailable.SelectionMode = System.Windows.Forms.SelectionMode.MultiExtended
         Me.lstAvailable.Size = New System.Drawing.Size(245, 129)
         Me.lstAvailable.TabIndex = 12
         '
@@ -721,20 +721,12 @@ Partial Public Class UiManova
         Me.btnReset.TabIndex = 2
         Me.btnReset.Text = "Reset"
         '
-        'btnValidate
-        '
-        Me.btnValidate.Location = New System.Drawing.Point(359, 523)
-        Me.btnValidate.Name = "btnValidate"
-        Me.btnValidate.Size = New System.Drawing.Size(102, 32)
-        Me.btnValidate.TabIndex = 3
-        Me.btnValidate.Text = "Validate"
-        '
         'btnCompute
         '
         Me.btnCompute.Location = New System.Drawing.Point(470, 523)
         Me.btnCompute.Name = "btnCompute"
         Me.btnCompute.Size = New System.Drawing.Size(122, 32)
-        Me.btnCompute.TabIndex = 4
+        Me.btnCompute.TabIndex = 3
         Me.btnCompute.Text = "Compute"
         '
         'btnCancel
@@ -742,7 +734,7 @@ Partial Public Class UiManova
         Me.btnCancel.Location = New System.Drawing.Point(601, 523)
         Me.btnCancel.Name = "btnCancel"
         Me.btnCancel.Size = New System.Drawing.Size(107, 32)
-        Me.btnCancel.TabIndex = 5
+        Me.btnCancel.TabIndex = 4
         Me.btnCancel.Text = "Cancel"
         '
         'inputRange
@@ -780,7 +772,6 @@ Partial Public Class UiManova
         Me.ClientSize = New System.Drawing.Size(721, 570)
         Me.Controls.Add(Me.btnHelp)
         Me.Controls.Add(Me.btnReset)
-        Me.Controls.Add(Me.btnValidate)
         Me.Controls.Add(Me.btnCompute)
         Me.Controls.Add(Me.btnCancel)
         Me.Controls.Add(Me.tabs)
@@ -875,7 +866,6 @@ Partial Public Class UiManova
     Friend WithEvents numPlotY As NumericUpDown
     Friend WithEvents btnHelp As Button
     Friend WithEvents btnReset As Button
-    Friend WithEvents btnValidate As Button
     Friend WithEvents btnCompute As Button
     Friend WithEvents btnCancel As Button
     Friend WithEvents inputRange As Excel2007RefEdit

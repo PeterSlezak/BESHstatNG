@@ -22,6 +22,11 @@ Public Class ManovaWindowsTests
     <DataRow(True, "repeated-offset", 0.00084961975536068548)>
     <DataRow(False, "exact", -1.0)>
     Public Sub RibbonManovaPublishesLinkedWorksheetFromOwnerSta(withAmbientContext As Boolean, example As String, p As Double)
+        RunOnSta(example, Sub(form, workbook, size) Scenario(form, workbook, withAmbientContext, example, p, size))
+    End Sub
+
+    Private Shared Sub RunOnSta(example As String, exercise As Action(Of UiManova, AncovaWindowsTests.AncovaWorkbookProbe,
+                                (Rows As Integer, Columns As Integer)))
         Dim failure As Exception = Nothing
         Dim runner As New Thread(
             Sub()
@@ -49,7 +54,7 @@ Public Class ManovaWindowsTests
                                     Dim ribbon As New Ribbon()
                                     ribbon.OnbtmManovaPressed(Nothing)
                                     Using form = Application.OpenForms.OfType(Of UiManova)().Single()
-                                        Scenario(form, workbook, withAmbientContext, example, p, size)
+                                        exercise(form, workbook, size)
                                     End Using
                                 Catch ex As Exception
                                     failure = ex
@@ -106,6 +111,94 @@ Public Class ManovaWindowsTests
         RibbonManovaPublishesLinkedWorksheetFromOwnerSta(True, "repeated-crossed", -6.0)
     End Sub
 
+    <TestMethod>
+    Public Sub ComputeShowsAndLogsValidationBeforeWritingAndAcceptsMultipleResponses()
+        RunOnSta("one", AddressOf CheckCompute)
+    End Sub
+
+    Private Shared Sub CheckCompute(form As UiManova, workbook As AncovaWindowsTests.AncovaWorkbookProbe,
+                                   size As (Rows As Integer, Columns As Integer))
+        workbook.SourceReadLastColumn = size.Columns
+        workbook.SourceReadLastRow = size.Rows
+        Assert.AreSame(form.btnCompute, form.AcceptButton)
+        Assert.AreEqual(0, form.Controls.Find("btnValidate", True).Length)
+        Assert.AreEqual(SelectionMode.MultiExtended, form.lstAvailable.SelectionMode)
+        form.inputRange.Address = $"'Trials'' data'!A1:D{size.Rows}"
+        form.btnReadColumns.PerformClick()
+        form.cboA.SelectedIndex = 1
+        form.btnAdd.PerformClick()
+        Assert.AreEqual(0, form.lstResponses.Items.Count)
+        form.lstAvailable.SetSelected(3, True)
+        form.lstAvailable.SetSelected(1, True)
+        form.btnAdd.PerformClick()
+        Assert.AreSame(form.lstAvailable.Items(1), form.lstResponses.Items(0))
+        Assert.AreSame(form.lstAvailable.Items(3), form.lstResponses.Items(1))
+
+        Dim logger As New DiagnosticRecordingLogger()
+        Dim previous = Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger
+        Try
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger = logger
+            form.tabs.SelectedTab = form.tabOutput
+            Click(form.btnCompute, True)
+            Assert.AreSame(form.tabInput, form.tabs.SelectedTab)
+            StringAssert.Contains(form.txtSummary.Text, "Choose distinct columns")
+            Assert.IsTrue(logger.Lines.Any(Function(line) line.Contains("manova.roles")))
+            Assert.AreEqual(0, workbook.Created.Count)
+            Assert.AreEqual(0, workbook.Mutations)
+
+            form.lstResponses.SelectedIndex = 0
+            form.btnRemove.PerformClick()
+            form.lstAvailable.SetSelected(2, True)
+            form.lstAvailable.SetSelected(3, True)
+            form.btnAdd.PerformClick()
+            Assert.AreEqual(2, form.lstResponses.Items.Count)
+            Assert.AreSame(form.lstAvailable.Items(3), form.lstResponses.Items(0))
+            Assert.AreSame(form.lstAvailable.Items(2), form.lstResponses.Items(1))
+            form.btnUp.PerformClick()
+            Assert.AreSame(form.lstAvailable.Items(2), form.lstResponses.Items(0))
+            form.txtAlpha.Text = "bad-alpha"
+            Click(form.btnCompute, True)
+            StringAssert.Contains(form.txtSummary.Text, "finite alpha")
+            Assert.IsTrue(logger.Lines.Any(Function(line) line.Contains("manova.alpha")))
+            Assert.IsFalse(logger.Lines.Any(Function(line) line.Contains("bad-alpha")))
+            Assert.AreEqual(0, workbook.Created.Count)
+            Assert.AreEqual(0, workbook.Mutations)
+
+            form.txtAlpha.Text = 0.05.ToString("R", CultureInfo.CurrentCulture)
+            Dim original = workbook.Values((3, 3))
+            workbook.Values((3, 3)) = "private-cell-value"
+            Click(form.btnCompute, True)
+            StringAssert.Contains(form.txtSummary.Text, "row 3")
+            StringAssert.Contains(form.txtSummary.Text, "column C")
+            Assert.IsTrue(logger.Lines.Any(Function(line) line.Contains("manova.value") AndAlso line.Contains("column C")))
+            Assert.IsFalse(logger.Lines.Any(Function(line) line.Contains("private-cell-value")))
+            Assert.AreEqual(0, workbook.Created.Count)
+            Assert.AreEqual(0, workbook.Mutations)
+            workbook.Values((3, 3)) = original
+            Dim starts = 0
+            form.BeforeFitEvaluation = Sub() Interlocked.Increment(starts)
+            Click(form.btnCompute, True)
+            Assert.AreEqual(1, workbook.Created.Count, form.txtSummary.Text)
+            Assert.AreEqual("Compute", form.btnCompute.Text)
+            form.lstAvailable.SetSelected(2, True)
+            form.lstAvailable.SetSelected(3, True)
+            form.btnAdd.PerformClick()
+            Assert.AreEqual(2, form.lstResponses.Items.Count)
+            form.txtContrasts.Text = "invalid-template"
+            Click(form.btnCompute, True)
+            Assert.AreEqual(1, workbook.Created.Count, form.txtSummary.Text)
+            Assert.IsTrue(logger.Lines.Any(Function(line) line.Contains("manova.planned")))
+            Assert.IsFalse(logger.Lines.Any(Function(line) line.Contains("invalid-template")))
+            form.txtContrasts.Clear()
+            Click(form.btnCompute, True)
+            Assert.AreEqual(2, workbook.Created.Count, form.txtSummary.Text)
+            Assert.AreEqual(1, starts, "Duplicate selections and report edits must retain the fit.")
+            StringAssert.Contains(form.txtSummary.Text, "Admitted rows")
+        Finally
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger = previous
+        End Try
+    End Sub
+
     Private Shared Sub Scenario(form As UiManova, workbook As AncovaWindowsTests.AncovaWorkbookProbe,
                                 context As Boolean, example As String, p As Double, size As (Rows As Integer, Columns As Integer))
         If p = -6.0 Then
@@ -139,17 +232,13 @@ Public Class ManovaWindowsTests
         If crossed Then form.cboB.SelectedIndex = 2
         form.cboLabel.SelectedIndex = 1
         For Each role In Enumerable.Range(If(crossed, 3, 2), If(repeated, 3, 2))
-            form.lstAvailable.SelectedIndex = role
-            form.btnAdd.PerformClick()
+            form.lstAvailable.SetSelected(role, True)
         Next
+        form.btnAdd.PerformClick()
+        Assert.AreEqual(If(repeated, 3, 2), form.lstResponses.Items.Count)
         Dim started = 0, freshnessChecks = 0
         form.AfterSourceVerification = Sub() freshnessChecks += 1
         form.BeforeFitEvaluation = Sub() Interlocked.Increment(started)
-        If context Then
-            Click(form.btnValidate, True)
-            StringAssert.Contains(form.txtSummary.Text, "Admitted rows" & Convert.ToChar(9) & (size.Rows - 1).ToString(CultureInfo.InvariantCulture))
-            Assert.AreEqual(0, workbook.Mutations)
-        End If
         If example = "one" AndAlso context Then CaptureControls(form)
         If crossed AndAlso Not repeated Then
             Dim data = File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Manova", "contrasts.csv"))
@@ -187,6 +276,10 @@ Public Class ManovaWindowsTests
             Assert.AreEqual(1, requested)
             Assert.AreEqual(0, started)
             Assert.AreEqual(0, workbook.Mutations)
+            ' Compute the admitted prefix, then decline the limited output before any writes.
+            settings.WorksheetOutputCells = 1
+            Dim runs = 0
+            form.BeforeFitEvaluation = Sub() Interlocked.Increment(runs)
             For Each budget In {39, 40, 43}
                 settings.WorksheetInputCells = budget
                 Dim preview As String = Nothing
@@ -194,16 +287,23 @@ Public Class ManovaWindowsTests
                                         preview = message
                                         Return True
                                     End Function
-                Click(form.btnValidate, context)
+                Click(form.btnCompute, context)
                 StringAssert.Contains(form.txtSummary.Text, "Admitted rows" & Convert.ToChar(9) & If(budget = 39, "8", "9"))
                 Assert.IsNotNull(preview)
-                Assert.AreEqual(0, started)
+                Assert.AreEqual(runs, unexpected, form.txtSummary.Text)
                 Assert.AreEqual(0, workbook.Mutations)
+                Assert.AreEqual(0, workbook.Created.Count)
                 Dim evidence = Environment.GetEnvironmentVariable("BESHSTAT_MANOVA_EVIDENCE")
                 If Not String.IsNullOrEmpty(evidence) Then
                     File.WriteAllText(Path.Combine(evidence, $"windows-prefix-{budget}.txt"), preview & Environment.NewLine & form.txtSummary.Text)
                 End If
+                ' Start the next input budget with a fresh request.
+                form.cboA.SelectedIndex = -1
+                form.cboA.SelectedIndex = 1
             Next
+            Assert.AreEqual(3, runs)
+            unexpected = 0
+            settings.WorksheetOutputCells = Nothing
             settings.WorksheetInputCells = Nothing
             form.InputConsent = Nothing
             Using entered As New ManualResetEventSlim(), resumeFit As New ManualResetEventSlim()
@@ -223,6 +323,8 @@ Public Class ManovaWindowsTests
         Dim firstWrite As WriteResult = Nothing
         form.AfterPublish = Sub(result) firstWrite = result
         Click(form.btnCompute, context)
+        Assert.AreEqual("Compute", form.btnCompute.Text)
+        StringAssert.Contains(form.txtSummary.Text, "Admitted rows" & Convert.ToChar(9) & (size.Rows - 1).ToString(CultureInfo.InvariantCulture))
         Assert.AreEqual(0, unexpected, form.txtSummary.Text)
         Assert.IsTrue(workbook.Mutations > 0, form.txtSummary.Text)
         If p = -2.0 Then
@@ -379,11 +481,10 @@ Public Class ManovaWindowsTests
         Dim publish As Func(Of Integer, String, AncovaWindowsTests.AncovaWorkbookProbe) =
             Function(expected, formula)
                 Dim prior = workbook.Created.Count
-                Click(form.btnValidate, True)
                 Assert.AreEqual(expected - 1, fits, form.txtSummary.Text)
-                Assert.AreEqual(prior, workbook.Created.Count)
-                StringAssert.Contains(form.txtSummary.Text, formula)
                 Click(form.btnCompute, True)
+                StringAssert.Contains(form.txtSummary.Text, formula)
+                Assert.AreEqual("Compute", form.btnCompute.Text)
                 Assert.AreEqual(expected, fits, form.txtSummary.Text)
                 Assert.AreEqual(prior + 1, workbook.Created.Count, form.txtSummary.Text)
                 Dim target = workbook.Created.Last()
@@ -528,7 +629,7 @@ Public Class ManovaWindowsTests
             Assert.AreEqual(writes, workbook.Mutations, form.txtSummary.Text)
             Assert.AreEqual(0, workbook.Created.Count, form.txtSummary.Text)
             Assert.AreEqual("Compute", form.btnCompute.Text)
-            Assert.IsTrue(form.btnValidate.Enabled)
+            Assert.IsTrue(form.btnCompute.Enabled)
             Assert.AreEqual(1, starts)
         Finally
             StatisticalOutputSession.ManagedOutputConfirmation = Nothing
@@ -575,13 +676,19 @@ Public Class ManovaWindowsTests
                                 preview = message
                                 Return True
                             End Function
-        Click(form.btnValidate, True)
-        StringAssert.Contains(form.txtSummary.Text, "Admitted rows" & Convert.ToChar(9) & "7")
-        Assert.AreEqual(0, fits)
-        Assert.AreEqual(0, workbook.Mutations)
         Dim fitWrite As WriteResult = Nothing
         form.AfterPublish = Sub(result) fitWrite = result
-        Click(form.btnCompute, True)
+        Dim logger As New DiagnosticRecordingLogger()
+        Dim previous = Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger
+        Try
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger = logger
+            Click(form.btnCompute, True)
+        Finally
+            Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Logger = previous
+        End Try
+        StringAssert.Contains(form.txtSummary.Text, "Admitted rows" & Convert.ToChar(9) & "7")
+        StringAssert.Contains(form.txtSummary.Text, "incomplete rows excluded")
+        Assert.IsTrue(logger.Lines.Any(Function(line) line.Contains("manova.omitted")))
         Assert.AreEqual(1, fits)
         Assert.IsNotNull(fitWrite, form.txtSummary.Text)
         Dim rows = fitWrite.Intent.Regions.Single(Function(region) region.ArtifactId = "table-manova-source-rows").Bounds
