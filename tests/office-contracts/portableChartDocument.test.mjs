@@ -138,7 +138,7 @@ function points(series, x, y) {
     return series;
 }
 
-test('requires a marker, visible label, nonzero interval or uninterrupted segment', () => {
+test('requires a marker, visible label, interval cap or uninterrupted segment', () => {
     function measurement(edit) {
         return controlMutation(chart => {
             const first = chart.series[0], auxiliary = chart.series[1];
@@ -159,7 +159,7 @@ test('requires a marker, visible label, nonzero interval or uninterrupted segmen
             chart.series.push(points(other, [2], [1]));
         },
         series => { series.connection = 'RightContinuousStep'; points(series, [1, 2, 2], [0, null, 2]); },
-        series => { points(series, [1], [0]); series.labels = ['+' + encode(' \u0085')]; series.lower = [bitString(0)]; }
+        series => { points(series, [1], [0]); series.labels = ['+' + encode(' \u0085')]; }
     ]) assert.throws(() => measurement(edit), /chart.empty-geometry/);
     for (const edit of [
         series => { series.marker = 'Point'; },
@@ -167,8 +167,11 @@ test('requires a marker, visible label, nonzero interval or uninterrupted segmen
         series => { series.connection = 'RightContinuousStep'; points(series, [2, 2], [0, 1]); },
         (_series, chart, other) => { chart.series.push(other); },
         series => { points(series, [1], [0]); series.labels = ['+' + encode('visible')]; },
-        series => { points(series, [1], [0]); series.upper = [bitString(1)]; }
+        series => { points(series, [1], [0]); series.upper = [bitString(1)]; },
+        series => { points(series, [1], [0]); series.lower = series.upper = [bitString(0)]; },
+        series => { series.connection = 'Disconnected'; series.marker = 'Point'; points(series, [1], [null]); series.upper = [bitString(1)]; }
     ]) assert.equal(measurement(edit).availability, 'Available');
+    assert.throws(() => measurement(series => { points(series, [1], [null]); series.upper = [bitString(1)]; }), /chart.invalid-interval/);
 });
 
 test('pairs control bounds by role and ordinal group on the exact ordered grid', () => {

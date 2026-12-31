@@ -12,6 +12,8 @@ The limits use bias ± 1.96 SD. Alpha controls confidence around the estimates. 
 
 The trend checkbox controls the trend table and plot. For repeated observations the trend is descriptive, with slope only. The report marks unavailable intervals and dependent decisions. If decision limits are selected and a required interval is unavailable, the Office workflow blocks the write. A report without decision limits can be written with its available estimates and intervals.
 
+In the Office plot, observation markers and subject-mean crosses identify their contributors. The bias, agreement limits and confidence bounds have separate legend entries. For simple pairs with reference values `1, 3, 6` and test values `2, 5, 9`, the means are `1.5, 4, 7.5` and test minus reference gives `1, 2, 3`. Bias is 2 and the sample SD is 1, so the agreement limits are 0.04 and 3.96. Reversing the method assignments gives bias −2 and limits −3.96 and −0.04. A raw difference of zero and an original-scale ratio of one each represent equality in their own units.
+
 ### Worked raw-difference example
 
 Select Simple, raw differences, mean X-axis, analytical Student-t intervals and alpha 0.05.

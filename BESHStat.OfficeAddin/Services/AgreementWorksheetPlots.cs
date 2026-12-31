@@ -46,7 +46,7 @@ internal static class AgreementWorksheetPlots
         var description = string.IsNullOrWhiteSpace(artifact.Description) ? plot.Title : artifact.Description;
         var svg = new StringBuilder().Append(CultureInfo.InvariantCulture,
             $"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width} {height}\"><title>{Escape(artifact.Caption)}</title><rect x=\"0\" y=\"0\" width=\"{width}\" height=\"{height}\" fill=\"#ffffff\"/>");
-        if (adaptive) svg.Append("<desc>").Append(Escape(description)).Append("</desc>");
+        svg.Append("<desc>").Append(Escape(description)).Append("</desc>");
         if (regression) svg.Append(CultureInfo.InvariantCulture,
             $"<text x=\"{left}\" y=\"23\" font-family=\"sans-serif\" font-size=\"16\" fill=\"#172b41\">{Escape(Shorten(artifact.Caption, 62))}</text>");
         void Line(double x1, double y1, double x2, double y2, string color, bool dashed = false) =>
@@ -82,8 +82,8 @@ internal static class AgreementWorksheetPlots
             {
                 var labels = series.Labels;
                 for (int p = 0; p < points.Length; p++)
-                    Marker(points[p].X, points[p].Y, color, adaptive && labels.Length > p ? labels[p] : null, index);
-                Marker(legendX + 8, legendY, color, null, index);
+                    Marker(points[p].X, points[p].Y, color, labels.Length > p ? labels[p] : null, index, IsSubjectMeans(series));
+                Marker(legendX + 8, legendY, color, null, index, IsSubjectMeans(series));
             }
             Label(legendX + 23, legendY + 4, regression ? Shorten(PlainXmlText(series.Name), 33) : series.Name, "start");
         }
@@ -94,20 +94,33 @@ internal static class AgreementWorksheetPlots
             Scatter = plot.Key == "lin-concordance" || plot.Logarithmic ? null : new(plot.XAxisTitle, plot.YAxisTitle,
                 plot.XMinimum, plot.XMaximum, plot.YMinimum, plot.YMaximum, plot.Series
                     .Select(series => new NativeWorksheetSeries(series.Name, series.XValues, series.YValues,
-                        "#" + series.Color.ToString("X6", CultureInfo.InvariantCulture), series.Connect, series.Markers, series.Dashed))
+                        "#" + series.Color.ToString("X6", CultureInfo.InvariantCulture), series.Connect, series.Markers, series.Dashed)
+                    { Plus = IsSubjectMeans(series) })
                     .ToArray()) { XMajor = plot.XMajorUnit, YMajor = plot.YMajorUnit }
         };
 
-        void Marker(double x, double y, string color, string? label, int index)
+        void Marker(double x, double y, string color, string? label, int index, bool subjectMean)
         {
+            if (subjectMean)
+            {
+                svg.Append("<g>");
+                if (label is not null) svg.Append("<title>").Append(Escape(PlainXmlText(label))).Append("</title>");
+                Line(x - 4, y, x + 4, y, color);
+                Line(x, y - 4, x, y + 4, color);
+                svg.Append("</g>");
+                return;
+            }
             var tag = !regression || index % 3 == 0 ? "circle" : index % 3 == 1 ? "rect" : "polygon";
             if (tag == "circle") svg.Append(CultureInfo.InvariantCulture, $"<circle cx=\"{x:R}\" cy=\"{y:R}\" r=\"3\" fill=\"{color}\"");
             else if (tag == "rect") svg.Append(CultureInfo.InvariantCulture, $"<rect x=\"{x - 3:R}\" y=\"{y - 3:R}\" width=\"6\" height=\"6\" fill=\"{color}\"");
             else svg.Append(CultureInfo.InvariantCulture, $"<polygon points=\"{x:R},{y - 4:R} {x + 4:R},{y + 3:R} {x - 4:R},{y + 3:R}\" fill=\"{color}\"");
             if (label is null) svg.Append("/>");
-            else svg.Append("><title>").Append(Escape(regression ? Shorten(PlainXmlText(label), 144) : label)).Append("</title></").Append(tag).Append('>');
+            else svg.Append("><title>").Append(Escape(Shorten(PlainXmlText(label), 144))).Append("</title></").Append(tag).Append('>');
         }
     }
+
+    private static bool IsSubjectMeans(StatisticalPlotSeries series) =>
+        series.Name == "Subject means" && series.Markers && !series.Connect;
 
     private static string PlainXmlText(string value) => string.Concat(value.EnumerateRunes()
         .Where(rune => rune.Value >= 32 && rune.Value is not (0xfffe or 0xffff)).Select(rune => rune.ToString()));

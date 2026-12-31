@@ -8,7 +8,7 @@ const unavailableLayout = error => ["ApiNotFound", "NotImplemented", "NotSupport
 export const isPortableNative = plot => plot.renderer === "office.xy" || plot.renderer === "office.columns";
 export const isCorrespondenceMap = plot => plot.renderer === "office.xy" && ["ca-map", "mca-map"].includes(plot.artifactId);
 export const usesEqualPlotUnits = plot => isCorrespondenceMap(plot) ||
-    plot.renderer === "office.xy" && ["pca-scores", "pca-loadings", "factor-loadings"].includes(plot.artifactId);
+    plot.renderer === "office.xy" && ["pca-scores", "pca-loadings", "pca-biplot", "factor-loadings"].includes(plot.artifactId);
 const dendrogramOrientation = plot => /^hierarchical-dendrogram-(top|bottom|left|right)$/.exec(plot?.artifactId ?? "")?.[1];
 const dendrogramLabelPosition = { top: "Below", bottom: "Above", left: "Right", right: "Left" };
 const dendrogramHeightAxis = (orientation, index) => index === (orientation === "left" || orientation === "right" ? 0 : 1);
@@ -153,6 +153,38 @@ function compactCorrespondenceBacking(plot, row, column) {
     return { bounds, values, sources };
 }
 
+function biplotEndpointLinks(scatter, sources, bounds) {
+    const rays = scatter.series.flatMap((series, index) => series.seriesId === "loading-vectors" ? [index] : []);
+    const tips = scatter.series.flatMap((series, index) => series.seriesId === "loading-tips" ? [index] : []);
+    if (rays.length === 0 || tips.length !== 1) return null;
+    const tip = scatter.series[tips[0]], tipSource = sources[tips[0]];
+    if (tip.connect || !tip.markers || tip.x.length !== rays.length || !tip.provenance) return null;
+
+    // The managed projection emits one ray per retained loading in tip order.
+    // Refuse inconsistent coordinates instead of connecting a tip to another variable.
+    if (!rays.every((index, ordinal) => {
+        const ray = scatter.series[index];
+        return ray.connect && !ray.markers && ray.x.length === 2 && ray.x[0] === 0 && ray.y[0] === 0 &&
+            ray.x[1] === tip.x[ordinal] && ray.y[1] === tip.y[ordinal];
+    })) return null;
+
+    return rays.flatMap((index, ordinal) => ["x", "y"].map(dimension => {
+        const ray = sources[index][dimension];
+        return {
+            row: tipSource[dimension].startRow + ordinal - bounds.startRow,
+            column: tipSource[dimension].startColumn - bounds.startColumn,
+            source: { ...ray, startRow: ray.endRow }
+        };
+    }));
+}
+
+function endpointFormula(source) {
+    // All endpoints belong to this inspected helper block on the same worksheet.
+    // A sheet qualifier is unnecessary, so a sheet name never enters formula text.
+    const address = worksheetArea(source).split(":")[0];
+    return address.replace(/^([A-Z]+)([0-9]+)$/, (_, col, row) => "=$" + col + "$" + row);
+}
+
 // Each series has two explicit source ranges. A regression series links to the
 // corresponding statistical table only when every plotted pair matches its row in that table.
 // The inspected backing block contains the remaining series and their ragged blanks.
@@ -214,6 +246,13 @@ export function nativeBacking(plot, row, column, plan) {
         sources[index] = label ? { x, y, label } : { x, y };
         unlinkedColumn += helperWidth(series);
     }
+    if (portable && plot.artifactId === "pca-biplot") {
+        const endpointLinks = biplotEndpointLinks(scatter, sources, bounds);
+        if (!endpointLinks || values.reduce((total, line) => total + line.reduce((n, value) =>
+            n + (typeof value === "string" ? value.length : 0), 0), 0) +
+            endpointLinks.reduce((n, link) => n + endpointFormula(link.source).length, 0) > 60000) return null;
+        return { bounds, values, sources, endpointLinks };
+    }
     return { bounds, values, sources };
 }
 
@@ -221,7 +260,14 @@ export function writeWorksheetChartBacking(sheet, backing, portable) {
     const { bounds, values } = backing;
     const backingRange = bounds ? sheet.getRange(worksheetArea(bounds)) : null;
     if (backingRange) {
-        backingRange.values = values.map(row => row.map(cell => typeof cell === "string" && cell !== "" ? "'" + cell : cell));
+        const grid = values.map(row => row.map(cell => typeof cell === "string" && cell !== "" ? "'" + cell : cell));
+        for (const { row, column } of backing.endpointLinks ?? []) grid[row][column] = "";
+        backingRange.values = grid;
+        for (const { row, column, source } of backing.endpointLinks ?? []) {
+            const target = { startRow: bounds.startRow + row, endRow: bounds.startRow + row,
+                startColumn: bounds.startColumn + column, endColumn: bounds.startColumn + column };
+            sheet.getRange(worksheetArea(target)).formulas = [[endpointFormula(source)]];
+        }
         if (!portable) backingRange.numberFormat = values.map(row => row.map(() => "General"));
     }
     return backingRange;
@@ -568,6 +614,7 @@ export function loadWorksheetNativeChart(artifact, geometryProperties) {
         artifact.legendEntries?.forEach(entry => entry.load("visible"));
     }
     backingRange?.load("values");
+    if (artifact.backing.endpointLinks) artifact.endpointFormulas = loadWorksheetBackingFormulas(backingRange);
     const orientation = dendrogramOrientation(plot);
     for (const entry of series) {
         entry.labels?.forEach(({ label }) => label.load(orientation ? "formula,position" : "formula"));
@@ -601,6 +648,31 @@ function sameSource(actual, expected, worksheetName) {
     const expectedAddress = worksheetArea(expected);
     const [start, end] = expectedAddress.split(":");
     return sheetName === worksheetName && (address === expectedAddress || (start === end && address === start));
+}
+
+export function loadWorksheetBackingFormulas(range) {
+    range.load("formulas");
+    const formulas = range.getSpecialCellsOrNullObject("Formulas");
+    formulas.areas.load("items/rowIndex,items/columnIndex,items/rowCount,items/columnCount");
+    return formulas;
+}
+
+export function worksheetBackingFormulasMatch(range, areas, backing, worksheetName) {
+    if (!backing.endpointLinks) return areas?.isNullObject === true;
+    if (areas?.isNullObject !== false || !Array.isArray(areas.areas.items) || !Array.isArray(range.formulas)) return false;
+    const { bounds } = backing;
+    const remaining = new Set(backing.endpointLinks.map(({ row, column }) => `${bounds.startRow + row}:${bounds.startColumn + column}`));
+    for (const area of areas.areas.items) {
+        for (let r = area.rowIndex + 1; r <= area.rowIndex + area.rowCount; r++)
+            for (let c = area.columnIndex + 1; c <= area.columnIndex + area.columnCount; c++)
+                if (!remaining.delete(`${r}:${c}`)) return false;
+    }
+    return remaining.size === 0 && backing.endpointLinks.every(({ row, column, source }) => {
+        const actual = range.formulas[row]?.[column];
+        const expected = endpointFormula(source);
+        return actual === expected || typeof actual === "string" && actual.endsWith("!" + expected.slice(1)) &&
+            actual.startsWith("=") && sameSource(actual, source, worksheetName);
+    });
 }
 
 // Cleanup may use a snapshot only once it proves our intended chart and linked ranges.
@@ -672,6 +744,7 @@ export function verifyWorksheetNativeChart(artifact, sameNumber, worksheetName) 
             sameSource(xSource.value, xRange, worksheetName) && sameSource(ySource.value, yRange, worksheetName) &&
             (!labels || labels.every(({ label, bounds }) => sameSource(label.formula, bounds, worksheetName) &&
                 (!orientation || label.position === dendrogramLabelPosition[orientation])))) &&
+        (!backing.endpointLinks || worksheetBackingFormulasMatch(backingRange, artifact.endpointFormulas, backing, worksheetName)) &&
         (!backingRange || (Array.isArray(backingRange.values) && backingRange.values.length === backing.values.length &&
         backing.values.every((row, r) => Array.isArray(backingRange.values[r]) && backingRange.values[r].length === row.length &&
             row.every((cell, c) => typeof cell === "number" ? sameNumber(backingRange.values[r][c], cell) : backingRange.values[r][c] === cell))));

@@ -15,10 +15,23 @@
             <option value="@index">@( $"PC{index}")</option>
         }
     </select>
+    <label for="pca-variable-view">@Text["PcaVariableView"]</label>
+    <select id="pca-variable-view" value="@(State.PcaBiplotScaling?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "")" @onchange="ChangeView">
+        <option value="">@Text["PcaLoadings"]</option>
+        @foreach (var scale in new[] { "0", "0.5", "1" })
+        {
+            <option value="@scale">@Text["PcaBiplot"] (c = @scale)</option>
+        }
+    </select>
 </fieldset>
 
 @code {
     [Parameter, EditorRequired] public AnalysisPilotState State { get; set; } = default!;
+
+    private Task ChangeView(ChangeEventArgs args) => State.SetPcaBiplotAsync(args.Value?.ToString() switch
+    {
+        "0" => 0d, "0.5" => .5d, "1" => 1d, _ => null
+    });
 
     private Task Change(ChangeEventArgs args, bool horizontal)
     {

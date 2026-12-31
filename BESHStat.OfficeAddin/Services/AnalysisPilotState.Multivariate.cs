@@ -19,6 +19,7 @@ public sealed partial class AnalysisPilotState
     public bool HotellingPaired => draft is HotellingOptionDraft { Mode: HotellingMeanTestMode.Paired };
     public int PcaAxisX { get; private set; } = 1;
     public int PcaAxisY { get; private set; } = 2;
+    public double? PcaBiplotScaling { get; private set; }
     public int PcaComponentCount => IsPca && document?.Artifacts.OfType<OutputTableArtifact>()
         .Any(table => table.Id == PcaReport.ScoreTableId) == true ? PcaReport.RetainedComponentCount(document) : 0;
     public string? MultivariateFaultMessage => IsMultivariate ? result?.Faults.FirstOrDefault()?.Message : null;
@@ -37,15 +38,21 @@ public sealed partial class AnalysisPilotState
         ResetCorrespondenceOutputPosition();
         PcaAxisX = 1;
         PcaAxisY = 2;
+        PcaBiplotScaling = null;
     }
 
-    public Task SetPcaAxesAsync(int x, int y) => Operation(async (token, version) =>
+    public Task SetPcaAxesAsync(int x, int y) => SetPcaViewAsync(x, y, PcaBiplotScaling);
+
+    public Task SetPcaBiplotAsync(double? scaling) => SetPcaViewAsync(PcaAxisX, PcaAxisY, scaling);
+
+    private Task SetPcaViewAsync(int x, int y, double? scaling) => Operation(async (token, version) =>
     {
         var count = PcaComponentCount;
         if (!Current || document is null || x < 1 || y < 1 || x > count || y > count || x == y) return;
-        if (x == PcaAxisX && y == PcaAxisY) return;
+        if (x == PcaAxisX && y == PcaAxisY && scaling == PcaBiplotScaling) return;
         if (!await CheckPreparedSourceAsync(token, version)) return;
-        document = PcaReport.ReprojectPlots(document, x, y, token);
+        document = PcaReport.ReprojectPlots(document, x, y, scaling, token);
+        PcaBiplotScaling = scaling;
         PcaAxisX = x;
         PcaAxisY = y;
         portablePreviews.Clear();

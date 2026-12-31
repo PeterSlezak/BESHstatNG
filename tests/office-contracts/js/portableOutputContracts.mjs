@@ -1278,7 +1278,7 @@ function comparisonAxisTitle(procedure) {
 }
 function validateComparisonSeries(series, name, xBits, y, markers, connect, dashed, labels) {
     const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
-    requireValue(series.name === name && series.markers === markers && series.connect === connect
+    requireValue(series && series.name === name && series.markers === markers && series.connect === connect
         && series.dashed === dashed && series.emphasis === false && same(series.labels, labels)
         && same(series.xBits, xBits) && same(series.yBits, y.map(coordinateBits)),
     'Comparison geometry contradicts stored comparison data or roles');
@@ -1289,17 +1289,23 @@ function validateComparisonCorrespondence(data, plot, available) {
     // A native-only diagnostic on the outer artifact need not equal its reason.
     if (!available) return;
     const count = data.estimates.length;
-    requireValue(plot.series.length === 1 + 2 * count && !plot.logarithmic
+    requireValue(plot.series.length >= 2 && !plot.logarithmic
         && plot.xTitle === comparisonAxisTitle(data.procedure) && plot.yTitle === 'Ordered comparisons',
     'Inconsistent comparison geometry layout or axes');
     validateComparisonSeries(plot.series[0], 'Null/reference = 0', ['0000000000000000', '0000000000000000'], [.5, count + .5], false, true, true, []);
+    let nextSeries = 1;
     for (let i = 0; i < count; i++) {
         const label = data.labels[i] ?? '', y = count - i;
-        validateComparisonSeries(plot.series[1 + 2 * i], 'Stored interval: ' + label,
-            [data.lowerBits[i], data.upperBits[i]], [y, y], false, true, false, []);
-        validateComparisonSeries(plot.series[2 + 2 * i], storedComparisonRole(data.procedure, label),
-            [data.estimateBits[i]], [y], true, false, false, [label]);
+        const lower = data.lower[i], upper = data.upper[i];
+        const endpoints = [data.lowerBits[i], data.upperBits[i]].filter((_, index) =>
+            Number.isFinite(index === 0 ? lower : upper));
+        requireValue(endpoints.length !== 2 || lower <= upper, 'Inconsistent comparison interval geometry');
+        if (endpoints.length) validateComparisonSeries(plot.series[nextSeries++], 'Stored interval: ' + label,
+            endpoints, endpoints.map(() => y), false, true, false, []);
+        if (Number.isFinite(data.estimates[i])) validateComparisonSeries(plot.series[nextSeries++],
+            storedComparisonRole(data.procedure, label), [data.estimateBits[i]], [y], true, false, false, [label]);
     }
+    requireValue(nextSeries === plot.series.length, 'Unexpected comparison geometry');
 }
 export function readPlot(json) {
     const root = object(json, 'beshstat.plot.scatter'); fields(root, ['plot']); const p = root.plot;

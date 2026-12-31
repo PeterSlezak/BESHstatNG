@@ -187,7 +187,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         : IsBlockedInput ? BlockedWorksheetPlots.Preview(plot)
         : IsRegressionModel ? AgreementWorksheetPlots.Preview(plot)
         : IsSurvivalInput ? PresentSurvival(plot).Preview
-        : SupplementaryWorksheetPlots.Preview(plot, PreparedHistogram);
+        : SupplementaryWorksheetPlots.Preview(plot, PreparedHistogram, strings?.Culture.TwoLetterISOLanguageName == "sk");
     internal OutputDocument? PreparedDocument => document;
     private PortablePreview PresentPortable(OutputPlotArtifact plot) => portablePreviews.GetValue(plot, artifact =>
     {
@@ -370,7 +370,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     public string NewSheetName { get; private set; } = "BESHStat results";
     public ChartPlacement ChartPlacement { get; private set; }
     public bool AllowChartImage { get; private set; }
-    public bool HasPortableChart => host is IOfficeChartHost && Plots.Any(PortableWorksheetCharts.Supports);
+    public bool HasPortableChart => host is IOfficeChartHost && Plots.Any(PortableWorksheetCharts.UsesGuardedPublication);
     public string? ChartNotice { get; private set; }
     internal string? ChartDiagnostic { get; private set; }
     private string newSheetCell = "A1";
@@ -2507,7 +2507,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
                 : IsRegressionModel ? BlockedWorksheetPlots.PlacePreviews(
                     Plots.Select(AgreementWorksheetPlots.Preview).OfType<BlockedPlotPreview>().ToArray(), wire, 3)
                 : IsSurvivalInput ? BlockedWorksheetPlots.PlacePreviews(Plots.Select(PreviewPlot).OfType<BlockedPlotPreview>().ToArray(), wire, 1)
-                : SupplementaryWorksheetPlots.Place(Plots, wire, PreparedHistogram);
+                : SupplementaryWorksheetPlots.Place(Plots, wire, PreparedHistogram, strings?.Culture.TwoLetterISOLanguageName == "sk");
             var chartAllowance = WorksheetCellPolicy.Office(outputPreferences).Output.Remaining - prefix.Retained;
             plots = plots.Select(plot => plot with { Placement = ChartPlacement, HelperAllowance = chartAllowance }).ToArray();
             if (prefix.FirstOmittedTable is not null) plots = [];

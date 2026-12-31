@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createProductionWriter, enableWriterTrace, getWriterTrace } from "../wwwroot/js/productionWriter.mjs";
 import { pilotWorkbook } from "./helpers/pilotWorkbook.mjs";
 
@@ -514,6 +515,180 @@ for (const [id, mode, status] of [
     }
     assert.deepEqual(x.renderCalls, ["box"]);
     await x.writer.dispose();
+});
+
+async function retainedBiplot({ current = false } = {}) {
+    const fixturePath = process.env.BESH_CF_BIPLOT_FIXTURE ?? new URL("./biplot-writer-fixture.json", import.meta.url);
+    const { plan, plot, dependencies } = JSON.parse(readFileSync(fixturePath, "utf8"));
+    if (current) plan.target.destination = 0;
+    const x = await portableScatter({ destination: plan.target.destination });
+    if (plan.target.destination) x.sheets.get("existing").name = "Existing";
+    Object.assign(x.plan, plan);
+    const chartProbe = x.plots[0].chartProbe;
+    x.plots.splice(0, x.plots.length, { ...plot, chartProbe });
+    Object.assign(x.intent, plan.target, {
+        regions: [...plan.tables, plot].map(item => ({ artifactId: item.artifactId, bounds: item.bounds, mayMutate: true })),
+        guards: [plot.bounds]
+    });
+    assert.deepEqual(dependencies, ["pca-score-table", "pca-loading-table"]);
+    assert.ok(dependencies.every(id => plan.tables.some(table => table.artifactId === id)));
+    x.state.chartPlotArea = true;
+    x.state.plotAreaRounded = false;
+    return x;
+}
+
+async function boundValues(workbook, series, dimension) {
+    return workbook.scope.Excel.run(async context => {
+        const name = workbook.plan.target.worksheetName;
+        const address = series[dimension + "Range"].address.split("!").at(-1);
+        const range = context.workbook.worksheets.getItem(name).getRange(address);
+        range.load("values");
+        await context.sync();
+        return range.values.map(row => row[0]);
+    });
+}
+
+test("editable PCA biplot verifies physical units and follows authoritative endpoint edits", async t => {
+    const x = await retainedBiplot();
+    const { scatter } = x.plots[0];
+    assert.equal(scatter.automaticXRange, true);
+    assert.equal(scatter.automaticYRange, true);
+    const inspected = await x.inspect();
+    assert.equal(inspected.code, "workbook.ok");
+    assert.equal(x.state.mutations, 0);
+    const [backing] = inspected.chartDataBounds;
+    assert.equal((backing.endRow - backing.startRow + 1) * (backing.endColumn - backing.startColumn + 1), 76);
+    assert.deepEqual(scatter.series.slice(0, 4).map(group => group.provenance), [["Worksheet row 12", "Worksheet row 14"], ["Worksheet row 13", "Worksheet row 15"],
+        ["Worksheet row 16", "Worksheet row 18"], ["Worksheet row 17", "Worksheet row 19"]]);
+    assert.deepEqual(scatter.series[6].provenance, ["X · Worksheet column A", "Y · Worksheet column B"]);
+    enableWriterTrace();
+    let result, layout;
+    try {
+        result = await x.writer.execute(x.plan, x.intent, null);
+        layout = getWriterTrace().find(entry => entry.stage === "chart-pca-plot-layout")?.detail;
+    } finally { enableWriterTrace(false); }
+    assert.deepEqual(result.confirmedWrittenIds, [...x.plan.tables.map(table => table.artifactId), "pca-biplot"]);
+    assert.equal(layout, "applied");
+    const chart = x.charts[0], series = chart.series.items;
+    assert.equal(series.length, 7);
+    assert.deepEqual(series.slice(0, 4).map(item => item.name), ["A", "a", "1", "1"]);
+    assert.deepEqual([...chart.legends.values()].map(entry => entry.visible), [true, true, true, true, false, false, true]);
+    assert.deepEqual(series.slice(4).map(item => item.markerStyle), ["None", "None", "Plus"]);
+    const inner = x.state.plotAreaReads.at(-1);
+    const { categoryAxis: a, valueAxis: b } = chart.axes;
+    assert.ok(a.maximum > scatter.xMaximum);
+    assert.ok(Math.abs(inner.insideWidth / (a.maximum - a.minimum) - inner.insideHeight / (b.maximum - b.minimum)) < 1e-10);
+    const tips = series[6], rays = series.slice(4, 6);
+    const allValues = () => Promise.all(series.map(async item => ({
+        x: await boundValues(x, item, "x"), y: await boundValues(x, item, "y")
+    })));
+    const starting = await allValues();
+    assert.deepEqual(starting.slice(4), [
+        { x: [0, 0], y: [0, 1] }, { x: [0, 1], y: [0, 0] }, { x: [0, 1], y: [1, 0] }
+    ]);
+    x.state.sheetId = chart.sheetId;
+    const letter = range => /!([A-Z]+)\d+:/.exec(range.address)[1];
+    for (const [index, ray] of rays.entries()) for (const dim of ["x", "y"]) {
+        const range = ray[dim + "Range"], tipRange = tips[dim + "Range"];
+        const formulaCell = x.cells.get(`${chart.sheetId}:${tipRange.rowIndex + 1 + index}:${tipRange.columnIndex + 1}`);
+        assert.equal(formulaCell.formula, `=$${letter(range)}$${range.rowIndex + 2}`);
+    }
+    const ray = rays[0], expected = structuredClone(starting);
+    for (const [dim, edited] of [["x", .125], ["y", .75]]) {
+        const range = ray[dim + "Range"];
+        x.state.setCell(range.rowIndex + 2, range.columnIndex + 1, edited, "Double");
+        expected[4][dim][1] = expected[6][dim][0] = edited;
+        assert.deepEqual(await allValues(), expected);
+    }
+    t.diagnostic(JSON.stringify({ layout, rayX: ray.xRange.address, rayY: ray.yRange.address,
+        tipX: tips.xRange.address, tipY: tips.yRange.address, afterBothEdits: expected.slice(4),
+        inner: [inner.insideWidth, inner.insideHeight],
+        unitsPerPoint: [(a.maximum - a.minimum) / inner.insideWidth, (b.maximum - b.minimum) / inner.insideHeight] }));
+    for (const dim of ["x", "y"]) {
+        const range = ray[dim + "Range"];
+        x.state.setCell(range.rowIndex + 2, range.columnIndex + 1, starting[4][dim][1], "Double");
+        expected[4][dim][1] = expected[6][dim][0] = starting[4][dim][1];
+        assert.deepEqual(await allValues(), expected);
+    }
+    await x.writer.dispose();
+});
+
+test("retained PCA biplot recovers the original axis after an inward clamp", async t => {
+    const x = await retainedBiplot();
+    const [plot] = x.plots;
+    plot.width = 420;
+    plot.height = 224;
+    let clamped = false;
+    x.state.hookAfter = () => {
+        const axis = x.charts[0]?.axes.categoryAxis;
+        if (!clamped && axis?.maximum > plot.scatter.xMaximum) {
+            clamped = true;
+            axis.minimum = -.5;
+            axis.maximum = .5;
+        }
+    };
+    assert.equal((await x.inspect()).code, "workbook.ok");
+    enableWriterTrace();
+    try {
+        const result = await x.writer.execute(x.plan, x.intent, null);
+        assert.ok(result.confirmedWrittenIds.includes("pca-biplot"));
+        const layout = getWriterTrace().find(entry => entry.stage === "chart-pca-plot-layout")?.detail;
+        assert.equal(layout, "axis-clamped");
+        assert.ok(clamped);
+        const { categoryAxis: a, valueAxis: b } = x.charts[0].axes;
+        assert.deepEqual([a.minimum, a.maximum, b.minimum, b.maximum],
+            [plot.scatter.xMinimum, plot.scatter.xMaximum, plot.scatter.yMinimum, plot.scatter.yMaximum]);
+        assert.deepEqual(await boundValues(x, x.charts[0].series.items[6], "x"), [0, 1]);
+        t.diagnostic(JSON.stringify({ layout, bounds: [a.minimum, a.maximum, b.minimum, b.maximum] }));
+    } finally { enableWriterTrace(false); await x.writer.dispose(); }
+});
+
+test("retained PCA biplot rejects insufficient backing and an occupied helper", async () => {
+    const x = await retainedBiplot({ current: true });
+    const [plot] = x.plots;
+    plot.helperAllowance = 75;
+    assert.deepEqual(await x.inspect(), { code: "output.chart-helper-budget", chartArtifactId: "pca-biplot" });
+    assert.equal(x.state.mutations, 0);
+    plot.helperAllowance = 76;
+    const [backing] = (await x.inspect()).chartDataBounds;
+    const occupied = `existing:${backing.startRow}:${backing.startColumn}`;
+    x.cells.set(occupied, { value: "private", type: "String", formula: "private", format: "General" });
+    assert.equal((await x.inspect()).code, "output.chart-backing-unavailable");
+    assert.equal(x.state.mutations, 0);
+    assert.equal(x.cells.get(occupied).value, "private");
+    x.cells.remove("existing", backing.startRow, backing.startColumn);
+    assert.equal((await x.inspect()).code, "workbook.ok");
+    x.state.setCell(2, 1, -1, "Double");
+    assert.equal((await x.writer.execute(x.plan, x.intent, null)).code, "output.consent-stale");
+    assert.equal(x.state.mutations, 0);
+    await x.writer.dispose();
+});
+
+test("retained PCA biplot rollback recognizes owned formulas and preserves edited backing", async () => {
+    for (const edited of [false, true]) {
+        const x = await retainedBiplot({ current: true });
+        const [backing] = (await x.inspect()).chartDataBounds;
+        const endpoint = `existing:${backing.startRow + 2}:${backing.startColumn + 12}`;
+        const calculated = `existing:${backing.startRow + 1}:${backing.startColumn + 16}`;
+        x.state.chartReadbackMismatch = true;
+        let injected = false;
+        if (edited) x.state.hook = async () => {
+            if (!injected && x.state.chartOps.some(entry => entry[0] === "setValues") && x.cells.get(calculated)?.hasFormula) {
+                // A user could replace the formula with the mathematically identical literal.
+                // Comparing only the grid's values would clear that user edit.
+                x.cells.set(calculated, { value: 0, formula: 0, hasFormula: false, type: "Double", format: "General" });
+                injected = true;
+            }
+        };
+        const result = await x.writer.execute(x.plan, x.intent, null);
+        assert.equal(result.code, "output.mutation-uncertain");
+        assert.deepEqual(result.confirmedWrittenIds, x.plan.tables.map(table => table.artifactId));
+        assert.equal(x.charts.length, 0);
+        assert.equal(injected, edited);
+        assert.equal(x.cells.get(endpoint)?.value, edited ? 0 : undefined);
+        assert.equal(x.cells.get(calculated)?.value, edited ? 0 : undefined);
+        await x.writer.dispose();
+    }
 });
 
 test("portable chart backing collision reports replan without rasterizing the chart", async () => {

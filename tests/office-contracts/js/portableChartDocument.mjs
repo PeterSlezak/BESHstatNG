@@ -156,7 +156,7 @@ function readSeries(value, xAxis, yAxis, categoryKeys) {
             previous = x;
         }
         check(lower === null && upper === null ||
-            y !== null && (lower === null || upper === null || lower <= upper), 'chart.invalid-interval');
+            (y !== null || value.connection === 'Disconnected') && (lower === null || upper === null || lower <= upper), 'chart.invalid-interval');
         return { x, y, categoryKey, label, sourceRow, observationKey, lower, upper };
     });
     if (connection === 'FilledPolygon') {
@@ -227,9 +227,9 @@ function samePosition(a, b) {
 
 function hasDrawableElement(series) {
     return series.connection === "CategoryColumns" || series.points.some((point, index) => {
+        if (point.lower !== null || point.upper !== null) return true;
         if (point.y === null) return false;
-        if (series.marker !== 'NoMarker' || point.label !== null && hasText(point.label) ||
-            (point.lower ?? point.y) !== (point.upper ?? point.y)) return true;
+        if (series.marker !== 'NoMarker' || point.label !== null && hasText(point.label)) return true;
         const preceding = series.points[index - 1];
         return series.connection !== 'Disconnected' && preceding !== undefined && preceding.y !== null &&
             (!samePosition(preceding, point) || preceding.y !== point.y);

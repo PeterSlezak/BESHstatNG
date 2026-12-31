@@ -28,10 +28,10 @@ Imports BESHStatNG.Core.CausalInference
             For Each v In Before.Concat(AfterMatching).Concat(AfterWeighting)
                 If Finite(v) AndAlso (Not Finite(maxValue) OrElse v > maxValue) Then maxValue = v
             Next
-            value = Math.Max(Threshold * 1.25R, maxValue * 1.15R)
-            If Not Finite(value) OrElse value <= 0 Then value = 0.25R
-            If value < 0.25R Then value = 0.25R
-            MaximumX = value
+            Dim paddedThreshold = Threshold * 1.25R
+            Dim paddedValue = If(Finite(maxValue), maxValue * 1.15R, 0.0R)
+            MaximumX = Math.Max(0.25R, Math.Max(If(Finite(paddedThreshold), paddedThreshold, Threshold),
+                If(Finite(paddedValue), paddedValue, maxValue)))
         End Sub
         Public ReadOnly Property SourceOrdinals As Integer()
             Get

@@ -288,15 +288,26 @@ Public NotInheritable Class OutputPlotData
                     "Complete comparison data retained; the existing scatter transport series budget cannot represent this family's geometry.")
                 Return CaptureComparison(data, payload, spec, spec.Diagnostic, transportDiagnostic)
             End If
-            Dim geometry As New MultipleComparisonGeometry(data.Estimates, data.LowerLimits, data.UpperLimits)
-            Dim axis = ChartAxisScalingCore.Compute(geometry.MinimumX, geometry.MaximumX)
-            Dim ys = geometry.YValues, labels = data.Labels, roles = If(markerRoles, Enumerable.Repeat("estimate", ys.Length)).ToArray()
+            Dim values = data.Estimates.Concat(data.LowerLimits).Concat(data.UpperLimits).
+                Where(Function(value) Not Double.IsNaN(value) AndAlso Not Double.IsInfinity(value)).ToArray()
+            If values.Length = 0 Then Throw New ArgumentException("No finite comparison estimates or endpoints.")
+            Dim axis = ChartAxisScalingCore.Compute(Math.Min(0.0R, values.Min()), Math.Max(0.0R, values.Max()))
+            Dim ys = ComparisonCoordinatesCore.OrdinalY(data.Estimates.Length)
+            Dim labels = data.Labels, roles = If(markerRoles, Enumerable.Repeat("estimate", ys.Length)).ToArray()
             If roles.Length <> ys.Length Then Throw New ArgumentException("Comparison marker roles must match the admitted pair order.")
             Dim series As New List(Of StatisticalPlotSeries)
             series.Add(New StatisticalPlotSeries("Null/reference = 0", {0.0, 0.0}, {0.5, ys.Length + 0.5}, False, True, dashed:=True))
             For i = 0 To ys.Length - 1
-                series.Add(New StatisticalPlotSeries("Stored interval: " & labels(i), {data.LowerLimits(i), data.UpperLimits(i)}, {ys(i), ys(i)}, False, True))
-                series.Add(New StatisticalPlotSeries(roles(i), {data.Estimates(i)}, {ys(i)}, True, False, {labels(i)}))
+                Dim lower = data.LowerLimits(i), upper = data.UpperLimits(i)
+                Dim ends = {lower, upper}.Where(Function(value) Not Double.IsNaN(value) AndAlso Not Double.IsInfinity(value)).ToArray()
+                If ends.Length = 2 AndAlso lower > upper Then Throw New ArgumentException("Comparison interval bounds are reversed.")
+                If ends.Length > 0 Then
+                    series.Add(New StatisticalPlotSeries("Stored interval: " & labels(i), ends, Enumerable.Repeat(ys(i), ends.Length), False, True))
+                End If
+                Dim estimate = data.Estimates(i)
+                If Not Double.IsNaN(estimate) AndAlso Not Double.IsInfinity(estimate) Then
+                    series.Add(New StatisticalPlotSeries(roles(i), {estimate}, {ys(i)}, True, False, {labels(i)}))
+                End If
             Next
             spec = New StatisticalPlotSpec(data.ProcedureName, ComparisonChartPolicy.NativeTitle(data), ComparisonChartPolicy.AxisTitle(data),
                 "Ordered comparisons", axis.Min, axis.Max, axis.Scale, 0.2, ComparisonChartPolicy.ValueAxisMaximum(ys.Length), 1,

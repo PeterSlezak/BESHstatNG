@@ -535,7 +535,7 @@
                 var violinCapacity = chart is null && labelNotice is null && (PortableWorksheetCharts.IsViolinCapacity(plot) ||
                     plot.ReferenceKey == "violin-plot" && plot.Data?.Kind == "prepared-distribution");
                 var description = violinCapacity ? Text["distribution.violin-capacity"] : chart?.Description ??
-                    (s.IsPca && plot.ReferenceKey is ("pca-scores" or "pca-loadings")
+                    (s.IsPca && plot.ReferenceKey is ("pca-scores" or "pca-loadings" or "pca-biplot")
                         ? PortableWorksheetCharts.PcaUnavailableDescription(plot, Text) : s.IsCorrespondence
                         ? PortableWorksheetCharts.CorrespondenceUnavailableDescription(plot, Text) : s.IsFactor
                         ? PortableWorksheetCharts.FactorUnavailableDescription(plot, Text) : plot.Description);

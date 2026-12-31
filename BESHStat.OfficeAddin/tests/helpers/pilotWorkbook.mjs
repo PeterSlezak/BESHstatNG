@@ -15,7 +15,13 @@ export function pilotWorkbook() {
     sheets.set(state.sheetId, { id: state.sheetId, name: state.sheetName });
     const key = (id, r, c) => `${id}:${r}:${c}`;
     const blank = Object.freeze({ value: "", type: "Empty", formula: "", format: "General" });
-    function cell(id, r, c) { return cells.at(id, r, c) ?? blank; }
+    function cell(id, r, c) {
+        const value = cells.at(id, r, c) ?? blank;
+        if (!value.endpointReference) return value;
+        const [row, column] = value.endpointReference;
+        const endpoint = cells.at(id, row, column);
+        return { ...value, value: endpoint?.value ?? 0, type: endpoint?.type === "Empty" ? "Double" : endpoint?.type ?? "Double" };
+    }
     state.storedPositions = id => cells.count(id);
     state.storedStyleBytes = () => fonts.bytes() + fills.bytes() + formats.bytes() + borders.bytes();
     state.setCell = (r, c, value, type = typeof value === "number" ? "Double" : "String", formula = value) =>
@@ -223,6 +229,17 @@ export function pilotWorkbook() {
                             type: value === "" ? "Empty" : typeof value === "number" ? "Double" : typeof value === "boolean" ? "Boolean" : "String", format: "General" });
                     })); state.emit("onChanged", { worksheetId: data.id, address: obj.address });
                 }); },
+                get formulas() { return loaded.formulas; }, set formulas(formulas) { check(); queue.push(() => {
+                    state.mutations++;
+                    formulas.forEach((line, r) => line.forEach((formula, c) => {
+                        const ref = /^=\$([A-Z]+)\$(\d+)$/.exec(formula);
+                        if (!ref) throw new Error("Expected an absolute same-sheet reference.");
+                        const column = [...ref[1]].reduce((n, letter) => n * 26 + letter.charCodeAt(0) - 64, 0);
+                        cells.put(data.id, row + r, col + c, { formula, hasFormula: true, format: "General", type: "Double",
+                            endpointReference: [Number(ref[2]), column] });
+                    }));
+                    state.emit("onChanged", { worksheetId: data.id, address: obj.address });
+                }); },
                 get numberFormat() { return loaded.numberFormat; }, set numberFormat(formats) { queue.push(() => {
                     formats.forEach((line, r) => line.forEach((format, c) => {
                         const existing = cells.at(data.id, row + r, col + c);
@@ -234,7 +251,7 @@ export function pilotWorkbook() {
                     if (requested.includes("values")) loaded.values = matrix(x => x.value);
                     if (requested.includes("numberFormat")) loaded.numberFormat = matrix(x => x.format);
                     if (requested.includes("valueTypes")) obj.valueTypes = matrix(x => x.type);
-                    if (requested.includes("formulas")) obj.formulas = matrix(x => x.formula);
+                    if (requested.includes("formulas")) loaded.formulas = matrix(x => x.formula);
                     if (requested.includes("hasSpill")) obj.hasSpill = state.spill || false;
                     const measure = (start, count, fallback, overrides) => {
                         let points = count * fallback;

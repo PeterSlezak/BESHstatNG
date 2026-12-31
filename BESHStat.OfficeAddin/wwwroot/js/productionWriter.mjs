@@ -8,6 +8,7 @@ import { correspondenceTileWitness } from "./correspondenceSourceWitness.mjs";
 import { canWriteNativeChart, nativeBacking, createWorksheetNativeChart, configureWorksheetNativeChart,
     loadWorksheetNativeChart, verifyWorksheetNativeChart, configureWorksheetChartLegend, configureWorksheetNativePointLabels,
     writeWorksheetChartBacking, validNativeScatter, worksheetChartProbe, ownsWorksheetNativeState, isPortableNative,
+    loadWorksheetBackingFormulas, worksheetBackingFormulasMatch,
     isCorrespondenceMap, usesEqualPlotUnits, fitWorksheetCorrespondencePlotArea, fitWorksheetPcaScorePlotArea,
     isDendrogram, fitWorksheetDendrogramPlotArea } from "./worksheetNativeCharts.mjs";
 
@@ -1292,7 +1293,8 @@ export function createProductionWriter(scope = globalThis, {
                     context.workbook.protection.load("protected");
                     loadDrawingInventory(sheet);
                     range?.load("values,rowIndex,columnIndex,rowCount,columnCount");
-                    return range?.getSpecialCellsOrNullObject("Formulas");
+                    return owned.backing?.endpointLinks ? loadWorksheetBackingFormulas(range) :
+                        range?.getSpecialCellsOrNullObject("Formulas");
                 }
                 const sameTarget = () => document() === bound.pinned.document &&
                     document()?.mode === scope.Office?.DocumentMode?.ReadWrite &&
@@ -1332,7 +1334,8 @@ export function createProductionWriter(scope = globalThis, {
                 const bounds = owned.backing?.bounds;
                 if (range && bounds && range.rowIndex === bounds.startRow - 1 && range.columnIndex === bounds.startColumn - 1 &&
                     range.rowCount === bounds.endRow - bounds.startRow + 1 && range.columnCount === bounds.endColumn - bounds.startColumn + 1 &&
-                    formulas.isNullObject === true && equal(range.values, owned.backing.values) &&
+                    worksheetBackingFormulasMatch(range, formulas, owned.backing, owned.sheetName) &&
+                    equal(range.values, owned.backing.values) &&
                     sameTarget() && typeof range.clear === "function") {
                     range.clear("Contents");
                     await mutationSync(context, op, "owned-helper-cleanup");
@@ -1624,7 +1627,7 @@ export function createProductionWriter(scope = globalThis, {
                         if (usesEqualPlotUnits(spec)) {
                             checkpoint(op, bound.pinned);
                             const checkSource = () => checkpoint(op, bound.pinned);
-                            const layout = spec.artifactId === "pca-scores" &&
+                            const layout = (spec.artifactId === "pca-scores" || spec.artifactId === "pca-biplot") &&
                                 (spec.scatter.automaticXRange || spec.scatter.automaticYRange)
                                 ? await fitWorksheetPcaScorePlotArea(context, artifact.native, checkSource)
                                 : await fitWorksheetCorrespondencePlotArea(context, drawing, spec.scatter, checkSource);

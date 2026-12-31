@@ -656,6 +656,32 @@ test('supplementary document v2 retains full box statistics geometry and UTF16 b
     assert.equal(actual.lowerWhiskerBits, source.lowerWhisker); assert.equal(actual.segments.medianBits, source.segments.median);
 });
 
+test('supplementary comparison preserves opposite partial bounds and estimates independently', () => {
+    const readPartial = (side, estimate) => {
+        const root = supplementaryDocument('comparison');
+        const wire = root.artifacts[0].reference.data;
+        const payload = JSON.parse(Buffer.from(wire.payload, 'base64').toString('utf16le'));
+        const geometry = JSON.parse(Buffer.from(wire.geometry, 'base64').toString('utf16le'));
+        payload.mcp.lower = [supplementBits(side === 'lower' ? 1 : NaN)];
+        payload.mcp.upper = [supplementBits(side === 'upper' ? 1 : NaN)];
+        payload.mcp.estimates = [supplementBits(estimate ? -0 : NaN)];
+        geometry.plot.series[1].x = geometry.plot.series[1].y = [supplementBits(1)];
+        if (!estimate) geometry.plot.series.pop();
+        wire.payload = encodeSupplementText(JSON.stringify(payload));
+        wire.geometry = encodeSupplementText(JSON.stringify(geometry));
+        return readSupplement(root);
+    };
+    const lower = readPartial('lower', true), upper = readPartial('upper', true);
+    assert.deepEqual(lower.scatterGeometry.series, upper.scatterGeometry.series);
+    assert.deepEqual(lower.comparisonData.lower, [1]);
+    assert.deepEqual(lower.comparisonData.upper, [NaN]);
+    assert.deepEqual(upper.comparisonData.lower, [NaN]);
+    assert.deepEqual(upper.comparisonData.upper, [1]);
+    assert.equal(Object.is(lower.comparisonData.estimates[0], -0), true);
+    assert.equal(readPartial('upper', false).scatterGeometry.series.length, 2);
+    assert.throws(() => readPartial('none', true), /comparison geometry/i);
+});
+
 test('supplementary document v2 reuses exact MCP and scatter readers including signed zero', () => {
     const root = supplementaryDocument('comparison'), decoded = readSupplement(root);
     assert.equal(Object.is(decoded.comparisonData.estimates[0], -0), true);

@@ -93,7 +93,21 @@ public sealed class SupplementaryWorksheetPlotTests
         double X(double value) => Value(axis, "x1") + (Value(axis, "x2") - Value(axis, "x1")) *
             ((value - geometry.XMinimum) / (geometry.XMaximum - geometry.XMinimum));
         Assert.AreEqual(X(0), Value(zero, "x1"), 1e-10);
-        var intervals = graphic.Elements(Svg + "line").Skip(2).Where(line => Value(line, "y1") == Value(line, "y2")).ToArray();
+        var intervals = graphic.Descendants(Svg + "g").Where(node => (string?)node.Attribute("data-role") == "comparison-interval")
+            .Select(interval => interval.Elements(Svg + "line").Single(line => Value(line, "y1") == Value(line, "y2"))).ToArray();
+        var retained = new OutputDocument(result.Supplements.Dunnett.Tables.Select(table =>
+            (OutputArtifact)new OutputTableArtifact("dunnett-results-" + table.Artifact.Index,
+                table.Artifact.Model, "Dunnett results")).Append(artifact));
+        var (target, wire, prefix) = MixedChartPublicationTests.Output(retained);
+        var probe = new OfficeChartProbe("workbook.ok", "PC", true, true, true);
+        var refused = PortableWorksheetCharts.Prepare(prefix, target, wire, "dunnett", probe, 0, false, null, ChartPlacement.Below, default);
+        Assert.AreEqual("PortableChartImageDisabled", refused.Outcomes.Single().MessageKey);
+        Assert.AreEqual(0, refused.Plots.Count);
+        Assert.IsTrue(wire.Tables.Count > 0);
+        var allowed = PortableWorksheetCharts.Prepare(prefix, target, wire, "dunnett", probe, 0, true, null, ChartPlacement.Below, default);
+        Assert.AreEqual(PortableWorksheetCharts.ImageId, allowed.Plots.Single().Renderer);
+        Assert.AreEqual(preview.Svg, allowed.Plots.Single().Svg);
+        Assert.IsNull(allowed.Plots.Single().Scatter);
         var rows = result.Supplements.Dunnett.Result.Comparisons;
         Assert.AreEqual(rows.Length, intervals.Length);
         for (var i = 0; i < rows.Length; i++)
@@ -101,6 +115,47 @@ public sealed class SupplementaryWorksheetPlotTests
             Assert.AreEqual(X(rows[i].Lower), Value(intervals[i], "x1"), 1e-10);
             Assert.AreEqual(X(rows[i].Upper), Value(intervals[i], "x2"), 1e-10);
         }
+    }
+
+    [TestMethod]
+    public void HsuPreviewAndConsentedImageRetainConstrainedBounds()
+    {
+        string[] groups = ["Low", "Middle", "High"];
+        var result = OneWayAnovaApplicationService.Run(new GroupedNumericData(groups, [[1, 2, 3], [2, 3, 4], [6, 7, 8]]),
+            new() { HsuMcb = new(BestDirection.HighestMean, true) });
+        var hsu = result.Supplements.HsuMcb;
+        var artifact = result.Supplements.PlotArtifacts.Single(plot => plot.Id == "plot-hsu");
+        var preview = SupplementaryWorksheetPlots.Preview(artifact)!;
+        var graphic = XElement.Parse(preview.Svg);
+        var estimates = graphic.Elements(Svg + "circle").ToArray();
+        var axis = graphic.Elements(Svg + "line").First();
+        var geometry = artifact.Data!.ScatterGeometry!;
+        double X(double value) => Value(axis, "x1") + (Value(axis, "x2") - Value(axis, "x1")) *
+            ((value - geometry.XMinimum) / (geometry.XMaximum - geometry.XMinimum));
+        CollectionAssert.AreEqual(groups, hsu.Result.Comparisons.Select(row => row.Group.Label).ToArray());
+        var intervals = graphic.Elements(Svg + "g").Where(node => (string?)node.Attribute("data-role") == "comparison-interval").ToArray();
+        double[] differences = [-5, -4, 4];
+        for (int i = 0; i < differences.Length; i++)
+        {
+            var row = hsu.Result.Comparisons[i];
+            Assert.AreEqual(differences[i], row.Estimate, 1e-12);
+            Assert.AreEqual(X(differences[i]), Value(estimates[i], "cx"), 1e-9);
+            Assert.IsTrue(row.Lower <= 0 && row.Upper >= 0);
+            var endpoints = intervals[i].Elements(Svg + "line").Where(node => node.Attribute("data-endpoint") is not null).ToArray();
+            Assert.AreEqual(X(row.Lower), Value(endpoints[0], "x1"), 1e-9);
+            Assert.AreEqual(X(row.Upper), Value(endpoints[^1], "x1"), 1e-9);
+        }
+        var document = new OutputDocument(hsu.Tables.Select(table =>
+            (OutputArtifact)new OutputTableArtifact("hsu-results-" + table.Artifact.Index, table.Artifact.Model, "Hsu MCB results")).Append(artifact));
+        var (target, wire, prefix) = MixedChartPublicationTests.Output(document);
+        var probe = new OfficeChartProbe("workbook.ok", "PC", true, true, true);
+        var refused = PortableWorksheetCharts.Prepare(prefix, target, wire, "hsu", probe, 0, false, null, ChartPlacement.Below, default);
+        Assert.AreEqual("PortableChartImageDisabled", refused.Outcomes.Single().MessageKey);
+        Assert.AreEqual(0, refused.Plots.Count);
+        Assert.IsTrue(wire.Tables.Count > 0);
+        var permitted = PortableWorksheetCharts.Prepare(prefix, target, wire, "hsu", probe, 0, true, null, ChartPlacement.Below, default);
+        Assert.AreEqual(PortableWorksheetCharts.ImageId, permitted.Plots.Single().Renderer);
+        Assert.AreEqual(preview.Svg, permitted.Plots.Single().Svg);
     }
 
     [TestMethod]

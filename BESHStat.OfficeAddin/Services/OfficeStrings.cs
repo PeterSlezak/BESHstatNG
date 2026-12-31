@@ -22,7 +22,10 @@ public sealed class OfficeStrings : IDisposable
         this.browser = browser; this.preferences = preferences;
         preferences.Changed += ApplyLanguage;
     }
-    public string this[string key] => (Culture.TwoLetterISOLanguageName == "sk" ? SlovakResources : Resources).GetString(key, CultureInfo.InvariantCulture)
+    public string this[string key] => ChartText(key, Culture.TwoLetterISOLanguageName == "sk");
+
+    internal static string ChartText(string key, bool slovak) =>
+        (slovak ? SlovakResources : Resources).GetString(key, CultureInfo.InvariantCulture)
         ?? Resources.GetString(key, CultureInfo.InvariantCulture) ?? key;
     public Task InitializeAsync() => initialization ??= DetectAsync();
     private async Task DetectAsync()

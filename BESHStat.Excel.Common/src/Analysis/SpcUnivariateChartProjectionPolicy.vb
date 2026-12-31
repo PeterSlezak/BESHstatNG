@@ -170,6 +170,13 @@ Imports BESHStatNG.Core.StatisticalProcessControl
     Public NotInheritable Class SpcUnivariateChartProjectionPolicy
         Private Sub New()
         End Sub
+        ''' <summary>Break a connected run between logical points separated by a gap, phase or stage.</summary>
+        Public Shared Function BreaksConnection(previous As SpcPointResult, current As SpcPointResult) As Boolean
+            Return previous IsNot Nothing AndAlso current IsNot Nothing AndAlso
+                (current.PointIndex <> previous.PointIndex + 1 OrElse current.Phase <> previous.Phase OrElse
+                 Not String.Equals(current.StageId, previous.StageId, StringComparison.OrdinalIgnoreCase))
+        End Function
+
         ''' <summary>Project one existing fit. Never fits, evaluates rules or estimates limits.</summary>
         Public Shared Function Project(result As SpcFitResult, Optional useSequenceValues As Boolean = False) As SpcUnivariateChartProjection
             If result Is Nothing Then Throw New ArgumentNullException(NameOf(result))

@@ -1441,6 +1441,17 @@
   <data name="PcaHorizontal" xml:space="preserve"><value>Horizontal component</value></data>
   <data name="PcaVertical" xml:space="preserve"><value>Vertical component</value></data>
   <data name="PcaScores" xml:space="preserve"><value>PCA score plot</value></data>
+  <data name="PcaVariableView" xml:space="preserve"><value>Variable view</value></data>
+  <data name="PcaBiplot" xml:space="preserve"><value>PCA biplot</value></data>
+  <data name="IntervalLowerOnly" xml:space="preserve"><value>Only the lower limit is available</value></data>
+  <data name="IntervalUpperOnly" xml:space="preserve"><value>Only the upper limit is available</value></data>
+  <data name="IntervalLimitsUnavailable" xml:space="preserve"><value>Limits unavailable</value></data>
+  <data name="IntervalEstimateUnavailable" xml:space="preserve"><value>Estimate unavailable</value></data>
+  <data name="IntervalLowerUnbounded" xml:space="preserve"><value>Lower limit unbounded</value></data>
+  <data name="IntervalUpperUnbounded" xml:space="preserve"><value>Upper limit unbounded</value></data>
+  <data name="IntervalCapKey" xml:space="preserve"><value>L = lower limit only · U = upper limit only · – = limits unavailable</value></data>
+  <data name="PcaBiplotDescription" xml:space="preserve"><value>Scores and loading vectors for the selected components use equal physical units. Vectors start at zero.</value></data>
+  <data name="PcaBiplotVariables" xml:space="preserve"><value>Variables</value></data>
   <data name="PcaLoadings" xml:space="preserve"><value>PCA loading plot</value></data>
   <data name="PcaScree" xml:space="preserve"><value>PCA scree plot</value></data>
   <data name="PcaComponent" xml:space="preserve"><value>Component</value></data>

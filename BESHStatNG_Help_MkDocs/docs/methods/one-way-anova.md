@@ -150,6 +150,11 @@ support.
     -   Bonferroni
     -   Dunnett, against a selected control (off by default)
 
+The Office interval previews preserve the group order and the direction in the result. Dunnett displays treatment minus the selected control with a zero reference. Hsu MCB displays each mean minus the best of the others, with the selected best direction and constrained bounds. A complete interval has two caps joined by a line. Coincident bounds share one cap that extends beyond the estimate marker. A single available limit has one cap and a label that identifies it as lower or upper. For example, [2, unavailable] and [unavailable, 2] both have a cap at 2. The first is labeled lower and the second upper. A missing limit and a stored unbounded limit have different labels. The row can show the estimate with unavailable limits, or the available limits with an unavailable estimate. The numerical tables retain the full result. Worksheet images of these views require permission.
+
+!!! note "Slovensky · hranice v náhľade Office"
+    Úplný interval má dve koncové značky spojené úsečkou. Zhodné hranice majú jednu značku, ktorá presahuje značku odhadu. Pri jedinej dostupnej hranici popis uvádza, či je dolná alebo horná. Chýbajúca hranica a neobmedzená hranica majú odlišný popis. Odhad a hranice sa zobrazia podľa dostupnosti. Tabuľka uchováva číselné výsledky aj pri zakázanom vložení obrázka.
+
 ### Dunnett worked example
 
 Use this synthetic wide-format data to compare two treatments with **Control**.

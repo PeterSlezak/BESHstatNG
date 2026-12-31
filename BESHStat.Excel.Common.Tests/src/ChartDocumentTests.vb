@@ -469,12 +469,16 @@ Public Class ChartDocumentTests
             New ChartPoint(2, 0), New ChartPoint(2, 1))
         Dim labeled = Measurement("labeled", ChartConnection.Straight, ChartMarker.NoMarker, New ChartPoint(1, 0, label:="visible"))
         Dim interval = Measurement("interval", ChartConnection.Straight, ChartMarker.NoMarker, New ChartPoint(1, 0, upper:=1))
-        For Each valid In {horizontal, vertical, labeled, interval}
+        Dim coincidentCap = Measurement("coincident", ChartConnection.Straight, ChartMarker.NoMarker,
+            New ChartPoint(1, 0, lower:=0, upper:=0))
+        Dim boundOnly = Measurement("bound-only", ChartConnection.Disconnected, ChartMarker.Point,
+            New ChartPoint(1, Nothing, upper:=1))
+        For Each valid In {horizontal, vertical, labeled, interval, coincidentCap, boundOnly}
             Assert.IsNotNull(ChartRendererSelector.SelectRenderer(SelectionChart(first, valid),
                 Report(Route("native", ChartRendererKind.EditableNative)), WorksheetRequest()).Renderer)
         Next
         AssertEmptySelection(Measurement("empty-label", ChartConnection.Straight, ChartMarker.NoMarker,
-            New ChartPoint(1, 0, label:=" ", lower:=0, upper:=0)))
+            New ChartPoint(1, 0, label:=" ")))
     End Sub
 
     <TestMethod>

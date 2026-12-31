@@ -1,0 +1,1622 @@
+{
+  "plan": {
+    "schemaVersion": 1,
+    "target": {
+      "destination": 1,
+      "worksheetName": "M\u00E1ria\u0027s \u017E",
+      "startRow": 9,
+      "startColumn": 7
+    },
+    "artifactCount": 3,
+    "sourceTableCount": 2,
+    "tableCount": 2,
+    "tables": [
+      {
+        "artifactId": "pca-loading-table",
+        "documentIndex": 0,
+        "tableOrdinal": 0,
+        "bounds": {
+          "startRow": 9,
+          "startColumn": 7,
+          "endRow": 12,
+          "endColumn": 11
+        },
+        "rowCount": 4,
+        "columnCount": 5,
+        "cells": [
+          {
+            "row": 0,
+            "column": 0,
+            "value": {
+              "kind": "text",
+              "numberValue": null,
+              "textValue": "Selected loadings (eigenvector coefficients)",
+              "booleanValue": null
+            },
+            "role": "Title",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 0,
+            "column": 1,
+            "value": {
+              "kind": "blank",
+              "numberValue": null,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Title",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 0,
+            "column": 2,
+            "value": {
+              "kind": "blank",
+              "numberValue": null,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Title",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 0,
+            "column": 3,
+            "value": {
+              "kind": "blank",
+              "numberValue": null,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Title",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 0,
+            "column": 4,
+            "value": {
+              "kind": "blank",
+              "numberValue": null,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Title",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 1,
+            "column": 0,
+            "value": {
+              "kind": "text",
+              "numberValue": null,
+              "textValue": "Selection column",
+              "booleanValue": null
+            },
+            "role": "TopColumnHeader",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": true
+          },
+          {
+            "row": 1,
+            "column": 1,
+            "value": {
+              "kind": "text",
+              "numberValue": null,
+              "textValue": "Worksheet column",
+              "booleanValue": null
+            },
+            "role": "TopColumnHeader",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": true
+          },
+          {
+            "row": 1,
+            "column": 2,
+            "value": {
+              "kind": "text",
+              "numberValue": null,
+              "textValue": "Variable",
+              "booleanValue": null
+            },
+            "role": "TopColumnHeader",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": true
+          },
+          {
+            "row": 1,
+            "column": 3,
+            "value": {
+              "kind": "text",
+              "numberValue": null,
+              "textValue": "PC1",
+              "booleanValue": null
+            },
+            "role": "TopColumnHeader",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": true
+          },
+          {
+            "row": 1,
+            "column": 4,
+            "value": {
+              "kind": "text",
+              "numberValue": null,
+              "textValue": "PC2",
+              "booleanValue": null
+            },
+            "role": "TopColumnHeader",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": true
+          },
+          {
+            "row": 2,
+            "column": 0,
+            "value": {
+              "kind": "number",
+              "numberValue": 1,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 2,
+            "column": 1,
+            "value": {
+              "kind": "number",
+              "numberValue": 1,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 2,
+            "column": 2,
+            "value": {
+              "kind": "text",
+              "numberValue": null,
+              "textValue": "X",
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 2,
+            "column": 3,
+            "value": {
+              "kind": "number",
+              "numberValue": 1,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 2,
+            "column": 4,
+            "value": {
+              "kind": "number",
+              "numberValue": -0,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 3,
+            "column": 0,
+            "value": {
+              "kind": "number",
+              "numberValue": 2,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 3,
+            "column": 1,
+            "value": {
+              "kind": "number",
+              "numberValue": 2,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 3,
+            "column": 2,
+            "value": {
+              "kind": "text",
+              "numberValue": null,
+              "textValue": "Y",
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 3,
+            "column": 3,
+            "value": {
+              "kind": "number",
+              "numberValue": 0,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 3,
+            "column": 4,
+            "value": {
+              "kind": "number",
+              "numberValue": 1,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          }
+        ],
+        "autoFit": false
+      },
+      {
+        "artifactId": "pca-score-table",
+        "documentIndex": 1,
+        "tableOrdinal": 1,
+        "bounds": {
+          "startRow": 14,
+          "startColumn": 7,
+          "endRow": 23,
+          "endColumn": 13
+        },
+        "rowCount": 10,
+        "columnCount": 7,
+        "cells": [
+          {
+            "row": 0,
+            "column": 0,
+            "value": {
+              "kind": "text",
+              "numberValue": null,
+              "textValue": "Scores (reduced data)",
+              "booleanValue": null
+            },
+            "role": "Title",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 0,
+            "column": 1,
+            "value": {
+              "kind": "blank",
+              "numberValue": null,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Title",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 0,
+            "column": 2,
+            "value": {
+              "kind": "blank",
+              "numberValue": null,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Title",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 0,
+            "column": 3,
+            "value": {
+              "kind": "blank",
+              "numberValue": null,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Title",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 0,
+            "column": 4,
+            "value": {
+              "kind": "blank",
+              "numberValue": null,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Title",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 0,
+            "column": 5,
+            "value": {
+              "kind": "blank",
+              "numberValue": null,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Title",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 0,
+            "column": 6,
+            "value": {
+              "kind": "blank",
+              "numberValue": null,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Title",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 1,
+            "column": 0,
+            "value": {
+              "kind": "text",
+              "numberValue": null,
+              "textValue": "Selection row",
+              "booleanValue": null
+            },
+            "role": "TopColumnHeader",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": true
+          },
+          {
+            "row": 1,
+            "column": 1,
+            "value": {
+              "kind": "text",
+              "numberValue": null,
+              "textValue": "Worksheet row",
+              "booleanValue": null
+            },
+            "role": "TopColumnHeader",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": true
+          },
+          {
+            "row": 1,
+            "column": 2,
+            "value": {
+              "kind": "text",
+              "numberValue": null,
+              "textValue": "Observation label",
+              "booleanValue": null
+            },
+            "role": "TopColumnHeader",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": true
+          },
+          {
+            "row": 1,
+            "column": 3,
+            "value": {
+              "kind": "text",
+              "numberValue": null,
+              "textValue": "Group",
+              "booleanValue": null
+            },
+            "role": "TopColumnHeader",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": true
+          },
+          {
+            "row": 1,
+            "column": 4,
+            "value": {
+              "kind": "text",
+              "numberValue": null,
+              "textValue": "Group number",
+              "booleanValue": null
+            },
+            "role": "TopColumnHeader",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": true
+          },
+          {
+            "row": 1,
+            "column": 5,
+            "value": {
+              "kind": "text",
+              "numberValue": null,
+              "textValue": "PC1",
+              "booleanValue": null
+            },
+            "role": "TopColumnHeader",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": true
+          },
+          {
+            "row": 1,
+            "column": 6,
+            "value": {
+              "kind": "text",
+              "numberValue": null,
+              "textValue": "PC2",
+              "booleanValue": null
+            },
+            "role": "TopColumnHeader",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": true
+          },
+          {
+            "row": 2,
+            "column": 0,
+            "value": {
+              "kind": "number",
+              "numberValue": 2,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 2,
+            "column": 1,
+            "value": {
+              "kind": "number",
+              "numberValue": 12,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 2,
+            "column": 2,
+            "value": {
+              "kind": "blank",
+              "numberValue": null,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 2,
+            "column": 3,
+            "value": {
+              "kind": "text",
+              "numberValue": null,
+              "textValue": "A",
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 2,
+            "column": 4,
+            "value": {
+              "kind": "number",
+              "numberValue": 1,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 2,
+            "column": 5,
+            "value": {
+              "kind": "number",
+              "numberValue": -100.00000000000001,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 2,
+            "column": 6,
+            "value": {
+              "kind": "number",
+              "numberValue": -1.0000000000000002,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 3,
+            "column": 0,
+            "value": {
+              "kind": "number",
+              "numberValue": 3,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 3,
+            "column": 1,
+            "value": {
+              "kind": "number",
+              "numberValue": 13,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 3,
+            "column": 2,
+            "value": {
+              "kind": "blank",
+              "numberValue": null,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 3,
+            "column": 3,
+            "value": {
+              "kind": "text",
+              "numberValue": null,
+              "textValue": "a",
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 3,
+            "column": 4,
+            "value": {
+              "kind": "number",
+              "numberValue": 2,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 3,
+            "column": 5,
+            "value": {
+              "kind": "number",
+              "numberValue": -100.00000000000001,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 3,
+            "column": 6,
+            "value": {
+              "kind": "number",
+              "numberValue": 1.0000000000000002,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 4,
+            "column": 0,
+            "value": {
+              "kind": "number",
+              "numberValue": 4,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 4,
+            "column": 1,
+            "value": {
+              "kind": "number",
+              "numberValue": 14,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 4,
+            "column": 2,
+            "value": {
+              "kind": "blank",
+              "numberValue": null,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 4,
+            "column": 3,
+            "value": {
+              "kind": "text",
+              "numberValue": null,
+              "textValue": "A",
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 4,
+            "column": 4,
+            "value": {
+              "kind": "number",
+              "numberValue": 1,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 4,
+            "column": 5,
+            "value": {
+              "kind": "number",
+              "numberValue": 100.00000000000001,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 4,
+            "column": 6,
+            "value": {
+              "kind": "number",
+              "numberValue": -1.0000000000000002,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 5,
+            "column": 0,
+            "value": {
+              "kind": "number",
+              "numberValue": 5,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 5,
+            "column": 1,
+            "value": {
+              "kind": "number",
+              "numberValue": 15,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 5,
+            "column": 2,
+            "value": {
+              "kind": "blank",
+              "numberValue": null,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 5,
+            "column": 3,
+            "value": {
+              "kind": "text",
+              "numberValue": null,
+              "textValue": "a",
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 5,
+            "column": 4,
+            "value": {
+              "kind": "number",
+              "numberValue": 2,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 5,
+            "column": 5,
+            "value": {
+              "kind": "number",
+              "numberValue": 100.00000000000001,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 5,
+            "column": 6,
+            "value": {
+              "kind": "number",
+              "numberValue": 1.0000000000000002,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 6,
+            "column": 0,
+            "value": {
+              "kind": "number",
+              "numberValue": 6,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 6,
+            "column": 1,
+            "value": {
+              "kind": "number",
+              "numberValue": 16,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 6,
+            "column": 2,
+            "value": {
+              "kind": "blank",
+              "numberValue": null,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 6,
+            "column": 3,
+            "value": {
+              "kind": "text",
+              "numberValue": null,
+              "textValue": "1",
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 6,
+            "column": 4,
+            "value": {
+              "kind": "number",
+              "numberValue": 3,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 6,
+            "column": 5,
+            "value": {
+              "kind": "number",
+              "numberValue": -100.00000000000001,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 6,
+            "column": 6,
+            "value": {
+              "kind": "number",
+              "numberValue": -1.0000000000000002,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 7,
+            "column": 0,
+            "value": {
+              "kind": "number",
+              "numberValue": 7,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 7,
+            "column": 1,
+            "value": {
+              "kind": "number",
+              "numberValue": 17,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 7,
+            "column": 2,
+            "value": {
+              "kind": "blank",
+              "numberValue": null,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 7,
+            "column": 3,
+            "value": {
+              "kind": "text",
+              "numberValue": null,
+              "textValue": "1",
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 7,
+            "column": 4,
+            "value": {
+              "kind": "number",
+              "numberValue": 4,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 7,
+            "column": 5,
+            "value": {
+              "kind": "number",
+              "numberValue": -100.00000000000001,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 7,
+            "column": 6,
+            "value": {
+              "kind": "number",
+              "numberValue": 1.0000000000000002,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 8,
+            "column": 0,
+            "value": {
+              "kind": "number",
+              "numberValue": 8,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 8,
+            "column": 1,
+            "value": {
+              "kind": "number",
+              "numberValue": 18,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 8,
+            "column": 2,
+            "value": {
+              "kind": "blank",
+              "numberValue": null,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 8,
+            "column": 3,
+            "value": {
+              "kind": "text",
+              "numberValue": null,
+              "textValue": "1",
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 8,
+            "column": 4,
+            "value": {
+              "kind": "number",
+              "numberValue": 3,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 8,
+            "column": 5,
+            "value": {
+              "kind": "number",
+              "numberValue": 100.00000000000001,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 8,
+            "column": 6,
+            "value": {
+              "kind": "number",
+              "numberValue": -1.0000000000000002,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 9,
+            "column": 0,
+            "value": {
+              "kind": "number",
+              "numberValue": 9,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 9,
+            "column": 1,
+            "value": {
+              "kind": "number",
+              "numberValue": 19,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 9,
+            "column": 2,
+            "value": {
+              "kind": "blank",
+              "numberValue": null,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 9,
+            "column": 3,
+            "value": {
+              "kind": "text",
+              "numberValue": null,
+              "textValue": "1",
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 9,
+            "column": 4,
+            "value": {
+              "kind": "number",
+              "numberValue": 4,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 9,
+            "column": 5,
+            "value": {
+              "kind": "number",
+              "numberValue": 100.00000000000001,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          },
+          {
+            "row": 9,
+            "column": 6,
+            "value": {
+              "kind": "number",
+              "numberValue": 1.0000000000000002,
+              "textValue": null,
+              "booleanValue": null
+            },
+            "role": "Body",
+            "numberFormat": "General",
+            "isPValue": false,
+            "isSignificant": false,
+            "strongEmphasis": false
+          }
+        ],
+        "autoFit": false
+      }
+    ],
+    "usedBounds": {
+      "startRow": 9,
+      "startColumn": 7,
+      "endRow": 23,
+      "endColumn": 13
+    },
+    "pvalueNumberFormat": "[\u003C0.0001]0.0000E\u002B00;0.0000"
+  },
+  "plot": {
+    "artifactId": "pca-biplot",
+    "caption": "PCA biplot (c = 1)",
+    "description": "Scores and loading vectors for the selected components use the same physical units with biplot scaling c = 1. Vectors start at zero.",
+    "svg": "",
+    "width": 780,
+    "height": 440,
+    "bounds": {
+      "startRow": 25,
+      "startColumn": 7,
+      "endRow": 52,
+      "endColumn": 22
+    },
+    "artifactScoped": true,
+    "sizeInPoints": false,
+    "allowStaticImage": false,
+    "legacyImageOnly": false,
+    "placement": 2,
+    "renderer": "office.xy",
+    "chartProbe": {
+      "code": "workbook.ok",
+      "platform": "PC",
+      "native": true,
+      "image": true,
+      "legendEntries": true,
+      "columns": false
+    },
+    "helperAllowance": 76,
+    "provenanceTitle": "Source row",
+    "scatter": {
+      "xTitle": "PC2 (0.009999%)",
+      "yTitle": "PC1 (99.99%)",
+      "xMinimum": -1.0000000000000002,
+      "xMaximum": 1.0000000000000002,
+      "yMinimum": -100.00000000000001,
+      "yMaximum": 100.00000000000001,
+      "series": [
+        {
+          "name": "A",
+          "x": [
+            -1.0000000000000002,
+            -1.0000000000000002
+          ],
+          "y": [
+            -100.00000000000001,
+            100.00000000000001
+          ],
+          "color": "#1e5d91",
+          "connect": false,
+          "markers": true,
+          "dashed": false,
+          "legend": true,
+          "plus": false,
+          "weight": 1,
+          "role": 2,
+          "seriesId": "scores-1",
+          "provenance": [
+            "Worksheet row 12",
+            "Worksheet row 14"
+          ]
+        },
+        {
+          "name": "a",
+          "x": [
+            1.0000000000000002,
+            1.0000000000000002
+          ],
+          "y": [
+            -100.00000000000001,
+            100.00000000000001
+          ],
+          "color": "#a33536",
+          "connect": false,
+          "markers": true,
+          "dashed": false,
+          "legend": true,
+          "plus": false,
+          "weight": 1,
+          "role": 2,
+          "seriesId": "scores-2",
+          "provenance": [
+            "Worksheet row 13",
+            "Worksheet row 15"
+          ]
+        },
+        {
+          "name": "1",
+          "x": [
+            -1.0000000000000002,
+            -1.0000000000000002
+          ],
+          "y": [
+            -100.00000000000001,
+            100.00000000000001
+          ],
+          "color": "#29734f",
+          "connect": false,
+          "markers": true,
+          "dashed": false,
+          "legend": true,
+          "plus": false,
+          "weight": 1,
+          "role": 2,
+          "seriesId": "scores-3",
+          "provenance": [
+            "Worksheet row 16",
+            "Worksheet row 18"
+          ]
+        },
+        {
+          "name": "1",
+          "x": [
+            1.0000000000000002,
+            1.0000000000000002
+          ],
+          "y": [
+            -100.00000000000001,
+            100.00000000000001
+          ],
+          "color": "#68469c",
+          "connect": false,
+          "markers": true,
+          "dashed": false,
+          "legend": true,
+          "plus": false,
+          "weight": 1,
+          "role": 2,
+          "seriesId": "scores-4",
+          "provenance": [
+            "Worksheet row 17",
+            "Worksheet row 19"
+          ]
+        },
+        {
+          "name": "Loading vectors",
+          "x": [
+            0,
+            -0
+          ],
+          "y": [
+            0,
+            1
+          ],
+          "color": "#93591A",
+          "connect": true,
+          "markers": false,
+          "dashed": false,
+          "legend": false,
+          "plus": false,
+          "weight": 1.5,
+          "role": 3,
+          "seriesId": "loading-vectors",
+          "provenance": null
+        },
+        {
+          "name": "Loading vectors",
+          "x": [
+            0,
+            1
+          ],
+          "y": [
+            0,
+            0
+          ],
+          "color": "#93591A",
+          "connect": true,
+          "markers": false,
+          "dashed": false,
+          "legend": false,
+          "plus": false,
+          "weight": 1.5,
+          "role": 3,
+          "seriesId": "loading-vectors",
+          "provenance": null
+        },
+        {
+          "name": "Variables",
+          "x": [
+            -0,
+            1
+          ],
+          "y": [
+            1,
+            0
+          ],
+          "color": "#93591A",
+          "connect": false,
+          "markers": true,
+          "dashed": false,
+          "legend": true,
+          "plus": true,
+          "weight": 1,
+          "role": 2,
+          "seriesId": "loading-tips",
+          "provenance": [
+            "X \u00B7 Worksheet column A",
+            "Y \u00B7 Worksheet column B"
+          ]
+        }
+      ],
+      "columns": null,
+      "hideY": false,
+      "displayTitle": true,
+      "showLegend": true,
+      "helperPositions": 76,
+      "xMajor": null,
+      "yMajor": null,
+      "automaticXRange": true,
+      "automaticYRange": true,
+      "horizontalGridlines": null,
+      "verticalGridlines": null
+    }
+  },
+  "dependencies": [
+    "pca-score-table",
+    "pca-loading-table"
+  ]
+}

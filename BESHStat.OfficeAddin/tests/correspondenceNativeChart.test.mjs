@@ -4,7 +4,7 @@ import { configureWorksheetNativePointLabels, fitWorksheetCorrespondencePlotArea
     validNativeScatter } from "../wwwroot/js/worksheetNativeCharts.mjs";
 
 test("PCA and correspondence native plot-area requests keep equal physical units", async () => {
-    for (const artifactId of ["pca-scores", "pca-loadings", "ca-map", "mca-map"])
+    for (const artifactId of ["pca-scores", "pca-loadings", "pca-biplot", "ca-map", "mca-map"])
         assert.equal(usesEqualPlotUnits({ renderer: "office.xy", artifactId }), true);
     for (const [renderer, artifactId] of [["office.xy", "pca-scree"], ["office.columns", "ca-map"], ["office.png", "pca-scores"]])
         assert.equal(usesEqualPlotUnits({ renderer, artifactId }), false);

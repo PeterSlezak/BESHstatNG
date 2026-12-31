@@ -829,18 +829,33 @@ Partial Public NotInheritable Class PortableOutputCodec
         'different from a meaningful native-only diagnostic on the outer artifact.
         If Not available Then Return
         Dim count = data.Estimates.Length
-        If plot.Series.Count <> 1 + 2 * count OrElse plot.Logarithmic OrElse
+        If plot.Series.Count < 2 OrElse plot.Logarithmic OrElse
             Not String.Equals(plot.XAxisTitle, ComparisonChartPolicy.AxisTitle(data), StringComparison.Ordinal) OrElse
             plot.YAxisTitle <> "Ordered comparisons" Then Throw Invalid("Inconsistent comparison geometry layout or axes.")
         Dim reference = plot.Series(0)
         ValidateComparisonSeries(reference, "Null/reference = 0", {0.0, 0.0}, {0.5, count + 0.5}, False, True, True, Array.Empty(Of String)())
+        Dim nextSeries = 1
         For i = 0 To count - 1
             Dim label = If(data.Labels(i), ""), y = CDbl(count - i)
-            ValidateComparisonSeries(plot.Series(1 + 2 * i), "Stored interval: " & label,
-                {data.LowerLimits(i), data.UpperLimits(i)}, {y, y}, False, True, False, Array.Empty(Of String)())
-            ValidateComparisonSeries(plot.Series(2 + 2 * i), StoredComparisonRole(data.ProcedureName, label),
-                {data.Estimates(i)}, {y}, True, False, False, {label})
+            Dim lower = data.LowerLimits(i), upper = data.UpperLimits(i)
+            Dim endpoints = {lower, upper}.Where(Function(value) Not Double.IsNaN(value) AndAlso Not Double.IsInfinity(value)).ToArray()
+            If endpoints.Length > 0 Then
+                If nextSeries >= plot.Series.Count OrElse (endpoints.Length = 2 AndAlso lower > upper) Then
+                    Throw Invalid("Inconsistent comparison interval geometry.")
+                End If
+                ValidateComparisonSeries(plot.Series(nextSeries), "Stored interval: " & label,
+                    endpoints, Enumerable.Repeat(y, endpoints.Length).ToArray(), False, True, False, Array.Empty(Of String)())
+                nextSeries += 1
+            End If
+            Dim estimate = data.Estimates(i)
+            If Not Double.IsNaN(estimate) AndAlso Not Double.IsInfinity(estimate) Then
+                If nextSeries >= plot.Series.Count Then Throw Invalid("Missing comparison estimate geometry.")
+                ValidateComparisonSeries(plot.Series(nextSeries), StoredComparisonRole(data.ProcedureName, label),
+                    {estimate}, {y}, True, False, False, {label})
+                nextSeries += 1
+            End If
         Next
+        If nextSeries <> plot.Series.Count Then Throw Invalid("Unexpected comparison geometry.")
     End Sub
 
     Private Shared Sub ValidateComparisonSeries(series As StatisticalPlotSeries, name As String, x As Double(), y As Double(),

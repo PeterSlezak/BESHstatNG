@@ -11,6 +11,28 @@ Imports BESHStatNG.Core.StatisticalProcessControl
 Public Class SpcModelsStatisticsEngineTests
 
     <TestMethod>
+    Public Sub NativePairedPanelSlotsInsertARealBlankAtTheStageBoundary()
+        Dim options = NoRulesOptions()
+        options.Stages = BaselineMonitoringStages(5, 4)
+        Dim input = SpcInputData.FromIndividualSequence({0.0, 2.0, 1.0, 3.0, 7.0})
+        Dim fit = SpcEngine.Fit(New SpcFitRequest(SpcChartType.IndividualsMovingRange, input, options))
+        Dim projection = Global.BESHStatNG.Excel.Common.SpcUnivariateChartProjectionPolicy.Project(fit)
+        Dim context As New graphics.SpcControlChartExcel.SharedAxisContext(
+            graphics.SpcControlChartExcel.MarshalChartCategories(projection), projection)
+        Assert.AreEqual(6, context.Categories.Length)
+        CollectionAssert.AreEqual({0, 1, 2, 3, 5}, context.Slots.ToArray())
+        Assert.AreEqual(String.Empty, context.Categories(4))
+        Dim expected = {1.5, 5.0 / 3.0}
+        For i = 0 To 1
+            Dim centres = projection.Panels(i).Channels(CInt(Global.BESHStatNG.Excel.Common.SpcChartChannel.CenterLine))
+            Dim native = context.Align(graphics.SpcControlChartExcel.MarshalChartValues(centres))
+            Assert.IsNull(native(4))
+            Assert.AreEqual(expected(i), CDbl(native(3)), 1.0E-12)
+            Assert.AreEqual(expected(i), CDbl(native(5)), 1.0E-12)
+        Next
+    End Sub
+
+    <TestMethod>
     <TestCategory("SPC-Models")>
     Public Sub SpecificationHistoricalAndChartParameters_ValidateAndSnapshotValues()
         Dim specs As New SpcSpecificationLimits(1.0, 2.0, 3.0)

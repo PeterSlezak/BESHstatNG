@@ -94,7 +94,23 @@ Public Class DunnettMcpFollowupTests
         Public Property Color As Integer
         Public Property Weight As Integer
     End Class
+    Public Class SemanticChartLegendEntry
+        Public Property Deleted As Boolean
+        Public Sub Delete()
+            Deleted = True
+        End Sub
+    End Class
+
     Public Class SemanticChartLegend
+        Public ReadOnly Entries As New Dictionary(Of Integer, SemanticChartLegendEntry)
+        Public Function LegendEntries(index As Integer) As SemanticChartLegendEntry
+            Dim entry As SemanticChartLegendEntry = Nothing
+            If Not Entries.TryGetValue(index, entry) Then
+                entry = New SemanticChartLegendEntry()
+                Entries.Add(index, entry)
+            End If
+            Return entry
+        End Function
         Public Property Position As Integer
         Public Property Font As New FriedmanPlotsAdapterTests.FriedmanPlotStyleFont
     End Class

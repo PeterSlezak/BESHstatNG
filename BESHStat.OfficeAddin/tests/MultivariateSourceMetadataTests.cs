@@ -85,6 +85,18 @@ public sealed class MultivariateSourceMetadataTests
         Assert.AreEqual(5, detached.Second.StartColumn);
         var document = MultivariateWorkerContract.Compute(detached);
         var tables = document.Artifacts.OfType<OutputTableArtifact>().ToDictionary(table => table.Id);
+        var coordinates = tables["table-hotelling-coordinates"];
+        // The paired differences have means (1, 0), sample variances (12.5, 4.5)
+        // and a simultaneous T² critical value of (8/3) times the F(2,3) quantile.
+        var critical = 4 * (Math.Pow(.05, -2d / 3) - 1);
+        for (int i = 0; i < 2; i++)
+        {
+            var mean = 1d - i;
+            var margin = Math.Sqrt(critical * (i == 0 ? 12.5 : 4.5) / 5);
+            Assert.AreEqual(mean, Convert.ToDouble(coordinates.ValueAt(i + 2, 5)), 1e-12);
+            Assert.AreEqual(mean - margin, Convert.ToDouble(coordinates.ValueAt(i + 2, 8)), 1e-9);
+            Assert.AreEqual(mean + margin, Convert.ToDouble(coordinates.ValueAt(i + 2, 9)), 1e-9);
+        }
         foreach (var (id, source) in new[] { ("table-hotelling-first-source", first), ("table-hotelling-second-source", second) })
         {
             var audit = tables[id].Model.Values.Cast<object>().ToArray();

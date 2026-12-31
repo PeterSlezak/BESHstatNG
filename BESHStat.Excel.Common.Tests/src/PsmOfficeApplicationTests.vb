@@ -252,6 +252,20 @@ Public Class PsmOfficeApplicationTests
             Assert.AreEqual(first, CDbl(subclasses(2, 9)), 0.000000000001R)
             Assert.AreEqual(second, CDbl(subclasses(3, 8)), 0.000000000001R)
             Assert.AreEqual(second, CDbl(subclasses(3, 9)), 0.000000000001R)
+            ' Only two first-stratum treated rows have X=1. All control X values are 2.
+            Dim total = first + second
+            Dim fractionAtOne = (first / 2.0R) / total
+            Dim sumSquaredWeights = first * first / 4.0R + second * second / 2.0R
+            Dim treatedVariance = total * fractionAtOne * (1.0R - fractionAtOne) /
+                (total - sumSquaredWeights / total)
+            Dim expectedSmd = fractionAtOne / Math.Sqrt(treatedVariance / 2.0R)
+            Dim love = Table(output, "psm-love-data")
+            Assert.AreEqual(expectedSmd, CDbl(love(2, 4)), 0.000000000001R)
+            Dim plot = output.Artifacts.OfType(Of OutputPlotArtifact)().Single(Function(artifact) artifact.Id = "psm-love")
+            Dim marker = plot.Data.PreparedXY.Series.Single(Function(series) series.Id = "psm-channel-2").Points.Single()
+            Assert.AreEqual(expectedSmd, marker.X.Value, 0.000000000001R)
+            Assert.AreEqual(1.0R, marker.Y.Value)
+            Console.WriteLine(FormattableString.Invariant($"{estimand}: mass {first:R}, {second:R}, |SMD| {expectedSmd:R}, effect {expected:R}"))
         End If
         options.OutcomeColumn = -1
         Dim designOnly = PsmApplicationService.Run(source, options)

@@ -348,13 +348,20 @@ Namespace graphics
 
             Dim presentation = PreparePresentation(panelProjection, specifications, options)
             If presentation.IncludesBands Then
-                AddZoneBands(chart, axisContext.Categories,
+                AddZoneBands(chart, axisContext,
                              New SpcZoneBands(panelProjection.Points.ToArray(), yBounds.Minimum),
                              yBounds, options, hiddenLegendEntries)
             End If
 
-            For Each intent In presentation.Series
+            ' Draw the exclusion cross above a coincident signal so both shapes remain visible.
+            For Each intent In presentation.Series.OrderBy(Function(item) item.Role = SpcSeriesRole.Excluded)
                 Dim values = MarshalChartValues(intent.Values)
+                If intent.Role = SpcSeriesRole.Statistic Then
+                    For i = 0 To values.Length - 1
+                        If panelProjection.Points(i)?.IsExplicitlyExcluded = True Then values(i) = Nothing
+                    Next
+                End If
+                values = axisContext.Align(values, intent.Role = SpcSeriesRole.Specification OrElse intent.Role = SpcSeriesRole.Target)
                 Dim series As Series
                 Dim labelColor As Integer = options.ControlLimitColor
                 Select Case intent.Role
@@ -362,15 +369,15 @@ Namespace graphics
                         series = AddLineSeries(chart, intent.Name, axisContext.Categories, values,
                             options.StatisticColor, options.StatisticLineWeight, MsoLineSolid,
                             XlMarkerStyle.xlMarkerStyleCircle, options.StatisticMarkerSize, True)
-                        If options.ShowPointLabels Then AddPointLabels(series, panelProjection.PointLabels, options)
+                        If options.ShowPointLabels Then AddPointLabels(series, panelProjection.PointLabels, axisContext, options)
                     Case SpcSeriesRole.Excluded
                         series = AddMarkerSeries(chart, intent.Name, axisContext.Categories, values,
                             options.ExclusionColor, XlMarkerStyle.xlMarkerStyleX, options.ExclusionMarkerSize)
-                        If options.ShowExclusionLabels Then AddExclusionLabels(series, panelProjection.ExclusionLabels, options)
+                        If options.ShowExclusionLabels Then AddExclusionLabels(series, panelProjection.ExclusionLabels, axisContext, options)
                     Case SpcSeriesRole.Signal
                         series = AddMarkerSeries(chart, intent.Name, axisContext.Categories, values,
                             options.SignalColor, XlMarkerStyle.xlMarkerStyleDiamond, options.SignalMarkerSize)
-                        If options.ShowSignalLabels Then AddSignalLabels(series, panelProjection.SignalLabels, options)
+                        If options.ShowSignalLabels Then AddSignalLabels(series, panelProjection.SignalLabels, axisContext, options)
                     Case Else
                         Dim color As Integer = options.ControlLimitColor
                         Dim weight As Single = options.ControlLimitWeight
@@ -390,7 +397,7 @@ Namespace graphics
                             weight, dash, XlMarkerStyle.xlMarkerStyleNone, 2, True)
                 End Select
                 If intent.ShowLimitLabel AndAlso intent.LastValueOrdinal >= 0 Then
-                    SetPointLabel(series, intent.LastValueOrdinal, intent.Name, labelColor,
+                    SetPointLabel(series, axisContext.Slots(intent.LastValueOrdinal), intent.Name, labelColor,
                                   options.DataLabelFontSize, XlDataLabelPosition.xlLabelPositionRight)
                 End If
                 If intent.HideLegend Then hiddenLegendEntries.Add(GetSeriesCollection(chart).Count)
@@ -468,19 +475,20 @@ Namespace graphics
         End Function
 
         Private Shared Sub AddZoneBands(chart As Chart,
-                                        categories As Object(),
+                                        axisContext As SharedAxisContext,
                                         bands As SpcZoneBands,
                                         bounds As AxisBounds,
                                         options As SpcControlChartAppearanceOptions,
                                         hiddenLegendEntries As List(Of Integer))
-            Dim vectors = bands.Values
-            Dim baseValues = MarshalChartValues(vectors(0))
-            Dim lowerOuter = MarshalChartValues(vectors(1))
-            Dim lowerMiddle = MarshalChartValues(vectors(2))
-            Dim lowerCenter = MarshalChartValues(vectors(3))
-            Dim upperCenter = MarshalChartValues(vectors(4))
-            Dim upperMiddle = MarshalChartValues(vectors(5))
-            Dim upperOuter = MarshalChartValues(vectors(6))
+            Dim categories = axisContext.Categories
+            Dim vectors = bands.Values.Select(Function(vector) axisContext.Align(MarshalChartValues(vector))).ToArray()
+            Dim baseValues = vectors(0)
+            Dim lowerOuter = vectors(1)
+            Dim lowerMiddle = vectors(2)
+            Dim lowerCenter = vectors(3)
+            Dim upperCenter = vectors(4)
+            Dim upperMiddle = vectors(5)
+            Dim upperOuter = vectors(6)
             If bands.ValidPointCount = 0 Then Return
 
             hiddenLegendEntries.Add(AddAreaSeries(
@@ -695,7 +703,8 @@ Namespace graphics
                 Dim plotWidth As Double = CDbl(chart.PlotArea.InsideWidth)
                 Dim plotHeight As Double = CDbl(chart.PlotArea.InsideHeight)
                 For Each boundary In axisContext.Projection.StageBoundaries
-                    Dim x As Single = CSng(plotLeft + plotWidth * boundary.Fraction)
+                    Dim fraction = (axisContext.Slots(boundary.Ordinal) - 0.5R) / axisContext.Categories.Length
+                    Dim x As Single = CSng(plotLeft + plotWidth * fraction)
                     Dim boundaryObject As Object = chart.Shapes.AddLine(
                         x,
                         CSng(plotTop),
@@ -714,10 +723,11 @@ Namespace graphics
 
         Private Shared Sub AddPointLabels(series As Series,
                                           labels As IReadOnlyList(Of SpcChartLabelIntent),
+                                          axisContext As SharedAxisContext,
                                           options As SpcControlChartAppearanceOptions)
             For Each label In labels
                 SetPointLabel(series,
-                              label.SeriesIndex,
+                              axisContext.Slots(label.SeriesIndex),
                               label.Text,
                               options.StatisticColor,
                               options.DataLabelFontSize,
@@ -727,10 +737,11 @@ Namespace graphics
 
         Private Shared Sub AddSignalLabels(series As Series,
                                           labels As IReadOnlyList(Of SpcChartLabelIntent),
+                                          axisContext As SharedAxisContext,
                                           options As SpcControlChartAppearanceOptions)
             For Each label In labels
                 SetPointLabel(series,
-                              label.SeriesIndex,
+                              axisContext.Slots(label.SeriesIndex),
                               label.Text,
                               options.SignalColor,
                               options.DataLabelFontSize,
@@ -740,10 +751,11 @@ Namespace graphics
 
         Private Shared Sub AddExclusionLabels(series As Series,
                                           labels As IReadOnlyList(Of SpcChartLabelIntent),
+                                          axisContext As SharedAxisContext,
                                           options As SpcControlChartAppearanceOptions)
             For Each label In labels
                 SetPointLabel(series,
-                              label.SeriesIndex,
+                              axisContext.Slots(label.SeriesIndex),
                               label.Text,
                               options.ExclusionColor,
                               options.DataLabelFontSize,
@@ -836,13 +848,39 @@ Namespace graphics
             End Try
         End Sub
 
-        Private NotInheritable Class SharedAxisContext
+        Friend NotInheritable Class SharedAxisContext
             Public Sub New(categories As Object(), projection As SpcUnivariateChartProjection)
-                Me.Categories = categories
                 Me.Projection = projection
+                Dim positions(categories.Length - 1) As Integer
+                Dim padded As New List(Of Object)(categories.Length)
+                For i = 0 To categories.Length - 1
+                    If i > 0 AndAlso SpcUnivariateChartProjectionPolicy.BreaksConnection(projection.Axis(i - 1).Point, projection.Axis(i).Point) Then
+                        padded.Add(String.Empty)
+                    End If
+                    positions(i) = padded.Count
+                    padded.Add(categories(i))
+                Next
+                Slots = Array.AsReadOnly(positions)
+                Me.Categories = padded.ToArray()
             End Sub
+
             Public ReadOnly Categories As Object()
+            Public ReadOnly Slots As IReadOnlyList(Of Integer)
             Public ReadOnly Projection As SpcUnivariateChartProjection
+
+            Public Function Align(values As Object(), Optional continuousReference As Boolean = False) As Object()
+                If Categories.Length = values.Length Then Return values
+                Dim result(Categories.Length - 1) As Object
+                If continuousReference Then
+                    For i = 0 To result.Length - 1
+                        result(i) = values(0)
+                    Next
+                End If
+                For i = 0 To values.Length - 1
+                    result(Slots(i)) = values(i)
+                Next
+                Return result
+            End Function
         End Class
 
         Private NotInheritable Class PanelChartData

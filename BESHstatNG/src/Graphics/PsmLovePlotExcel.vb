@@ -129,7 +129,15 @@ Namespace graphics
 
                 AddThresholdSeries(ch, threshold, yValues.Length, spec.ThresholdLabel)
 
-                If plottedSeries.Count > 0 Then
+                Dim labelCarrier As Integer = 0
+                Dim channels = {xBefore, xAfterMatching, xAfterWeighting}
+                Dim labelValues = If(plottedSeries.Count = 0, Nothing, channels(spec.Channels(spec.LabelSeriesOrdinal)))
+                If labelValues Is Nothing OrElse labelValues.Any(Function(value) Double.IsNaN(value) OrElse Double.IsInfinity(value)) Then
+                    Dim anchors = If(labelValues, New Double(yValues.Length - 1) {}).
+                        Select(Function(value) If(Double.IsNaN(value) OrElse Double.IsInfinity(value), 0.0R, value)).ToArray()
+                    labelCarrier = AddScatterSeries(ch, "Covariates", anchors, yValues, RGB(120, 120, 120), XlMarkerStyle.xlMarkerStyleNone)
+                    AddVariableLabels(.SeriesCollection(labelCarrier), labels)
+                Else
                     AddVariableLabels(.SeriesCollection(plottedSeries(spec.LabelSeriesOrdinal)), labels)
                 End If
 
@@ -137,6 +145,7 @@ Namespace graphics
                 .ChartTitle.Text = spec.Title
                 .HasLegend = True
                 .Legend.Position = XlLegendPosition.xlLegendPositionBottom
+                If labelCarrier > 0 Then .Legend.LegendEntries(labelCarrier).Delete()
 
                 With .Axes(XlAxisType.xlCategory)
                     .MinimumScale = spec.MinimumX
@@ -177,10 +186,12 @@ Namespace graphics
                                                  markerStyle As XlMarkerStyle) As Integer
             ch.SeriesCollection.NewSeries()
             Dim index As Integer = ch.SeriesCollection.Count
+            Dim included = Enumerable.Range(0, xValues.Length).
+                Where(Function(i) Not Double.IsNaN(xValues(i)) AndAlso Not Double.IsInfinity(xValues(i))).ToArray()
             With ch.SeriesCollection(index)
                 .Name = name
-                .XValues = xValues
-                .Values = yValues
+                .XValues = included.Select(Function(i) xValues(i)).ToArray()
+                .Values = included.Select(Function(i) yValues(i)).ToArray()
                 .ChartType = XlChartType.xlXYScatter
                 .MarkerStyle = markerStyle
                 .MarkerSize = 6
@@ -202,6 +213,7 @@ Namespace graphics
                 Try
                     .Border.Color = RGB(180, 0, 0)
                     .Border.Weight = XlBorderWeight.xlMedium
+                    .Format.Line.DashStyle = 4 ' msoLineDash
                 Catch
                 End Try
             End With

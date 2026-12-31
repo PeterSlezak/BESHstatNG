@@ -160,13 +160,13 @@ Friend NotInheritable Class ChartValidation
                 (point.Y.HasValue OrElse point.Label Is Nothing), "chart.invalid-coordinate", series.Id)
             If point.ObservationKey IsNot Nothing Then ChartSnapshot.Id(point.ObservationKey, series.Id)
             If point.Lower.HasValue OrElse point.Upper.HasValue Then
-                ChartSnapshot.Require(point.Y.HasValue AndAlso
+                ChartSnapshot.Require((point.Y.HasValue OrElse series.Connection = ChartConnection.Disconnected) AndAlso
                     (Not point.Lower.HasValue OrElse Not point.Upper.HasValue OrElse point.Lower.Value <= point.Upper.Value),
                     "chart.invalid-interval", series.Id)
+                drawable = True
             End If
             If Not drawable AndAlso point.Y.HasValue Then
                 drawable = series.Marker <> ChartMarker.NoMarker OrElse Not String.IsNullOrWhiteSpace(point.Label) OrElse
-                    point.Lower.GetValueOrDefault(point.Y.Value) <> point.Upper.GetValueOrDefault(point.Y.Value) OrElse
                     (connected AndAlso previousPoint.Y.HasValue AndAlso
                      (Not SamePosition(previousPoint, point) OrElse previousPoint.Y.Value <> point.Y.Value))
             End If

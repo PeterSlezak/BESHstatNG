@@ -12,21 +12,26 @@ internal static class SupplementaryWorksheetPlots
     private static readonly XNamespace Svg = "http://www.w3.org/2000/svg";
     private sealed record CachedPreview(BlockedPlotPreview? Preview);
     private static readonly ConditionalWeakTable<OutputPlotArtifact, CachedPreview> Previews = new();
+    private static readonly ConditionalWeakTable<OutputPlotArtifact, CachedPreview> SlovakComparisons = new();
 
-    public static BlockedPlotPreview? Preview(OutputPlotArtifact artifact, CategoricalHistogramResult? histogram = null) =>
-        Previews.GetValue(artifact, item => new(BuildPreview(item, histogram))).Preview;
+    public static BlockedPlotPreview? Preview(OutputPlotArtifact artifact, CategoricalHistogramResult? histogram = null,
+        bool slovak = false)
+    {
+        var cache = slovak && artifact.Data?.Kind == "comparison" ? SlovakComparisons : Previews;
+        return cache.GetValue(artifact, item => new(BuildPreview(item, histogram, slovak))).Preview;
+    }
 
     public static IReadOnlyList<WorksheetPlot> Place(IEnumerable<OutputPlotArtifact> artifacts,
-        OfficeOutputPlan tables, CategoricalHistogramResult? histogram)
+        OfficeOutputPlan tables, CategoricalHistogramResult? histogram, bool slovak = false)
     {
-        var previews = artifacts.Select(plot => Preview(plot, histogram)).OfType<BlockedPlotPreview>()
+        var previews = artifacts.Select(plot => Preview(plot, histogram, slovak)).OfType<BlockedPlotPreview>()
             .Where(preview => preview.Svg.Length <= 2_000_000 &&
                 preview.Width <= BlockedWorksheetPlots.MaximumDimension && preview.Height <= BlockedWorksheetPlots.MaximumDimension)
             .Take(BlockedWorksheetPlots.MaximumPlots).ToArray();
         return BlockedWorksheetPlots.PlacePreviews(previews, tables, BlockedWorksheetPlots.MaximumPlots);
     }
 
-    private static BlockedPlotPreview? BuildPreview(OutputPlotArtifact artifact, CategoricalHistogramResult? histogram)
+    private static BlockedPlotPreview? BuildPreview(OutputPlotArtifact artifact, CategoricalHistogramResult? histogram, bool slovak)
     {
         if (artifact.ReferenceKey == "mann-whitney-comparative-histogram")
             return histogram is null ? null : Histogram(artifact, histogram);
@@ -38,7 +43,7 @@ internal static class SupplementaryWorksheetPlots
             return StatisticalScatter(artifact, symmetry.Plot, square: true);
         if (data.Kind == "comparison" && data.ScatterGeometry is { Available: true } comparison &&
             data.ComparisonData is { } rows && string.IsNullOrEmpty(data.Diagnostic))
-            return Comparison(artifact, comparison, DisplayComparisonLabels(artifact, comparison, rows.Labels));
+            return Comparison(artifact, comparison, rows, DisplayComparisonLabels(artifact, comparison, rows.Labels), slovak);
         if (data.Kind == "cochran" && data.CochranPlot is { Available: true } cochran)
             return new(artifact.Id, Title(artifact.Caption), Description(artifact.Description),
                 cochran.ToSvg(), cochran.Width, cochran.Height);
@@ -158,15 +163,16 @@ internal static class SupplementaryWorksheetPlots
 
     private static string[] DisplayComparisonLabels(OutputPlotArtifact artifact, StatisticalPlotSpec plot, string[] labels)
     {
-        if (artifact.ReferenceKey != "dunnett" || plot.Series.Count != 1 + labels.Length * 2)
-            return labels;
+        if (artifact.ReferenceKey != "dunnett") return labels;
+        var markers = plot.Series.Where(series => series.Markers).ToDictionary(series => series.YValues[0]);
 
         // The stored label carries the full decision for transport and accessibility.
         // Fit its comparison identities and marker status into the existing row width.
         return labels.Select((label, index) =>
         {
+            if (label is null) return "";
             var decision = label.LastIndexOf("]; ", StringComparison.Ordinal);
-            var status = plot.Series[2 + 2 * index].Name switch
+            var status = markers.GetValueOrDefault(labels.Length - index)?.Name switch
             {
                 "square: reject" => "Reject",
                 "circle: do not reject" => "Do not reject",
@@ -177,43 +183,83 @@ internal static class SupplementaryWorksheetPlots
         }).ToArray();
     }
 
-    private static BlockedPlotPreview? Comparison(OutputPlotArtifact artifact, StatisticalPlotSpec plot, string[] labels)
+    private static BlockedPlotPreview? Comparison(OutputPlotArtifact artifact, StatisticalPlotSpec plot,
+        BESHStatNG.Core.parametric.MultipleComparisonPlotData rows, string[] labels, bool slovak)
     {
-        // The stored scene contains a null line and one two-point interval and one marker
-        // for each named comparison. Keep the labels beside their original rows.
         var span = plot.XMaximum - plot.XMinimum;
-        if (labels.Length == 0 || !double.IsFinite(span) || !(span > 0) ||
-            plot.Series.Count != 1 + labels.Length * 2 || labels.Any(label => label.Length > 90))
-            return null;
-        const int width = 940, right = 916, top = 54, rowHeight = 23;
-        var left = Math.Clamp(labels.Max(label => label.Length) * 7 + 20, 220, 650);
-        var bottom = Math.Max(225, top + rowHeight * labels.Length + 12);
+        if (labels.Length == 0 || !double.IsFinite(span) || !(span > 0)) return null;
+        var intervals = plot.Series.Skip(1).Where(series => !series.Markers).ToDictionary(series => series.YValues[0]);
+        var points = plot.Series.Where(series => series.Markers).ToDictionary(series => series.YValues[0]);
+        const int width = 940, right = 916, top = 54, maximumLabelWidth = 610;
+        var text = labels.Select((label, index) => PortableChartLabelText.Measure(
+            Plain(label + Availability(index)), 12, 16, default, maximumLabelWidth)).ToArray();
+        var left = Math.Max(220, text.Max(block => block.Width) + 35);
+        var heights = text.Select(block => Math.Max(23, block.Height + 7)).ToArray();
+        var bottom = Math.Max(225, top + heights.Sum() + 12);
         var height = bottom + 56;
+        if (height > BlockedWorksheetPlots.MaximumDimension) return null;
         double X(double value) => left + (right - left) * ((value - plot.XMinimum) / span);
         var root = Root(artifact.Caption, artifact.Description, width, height);
-        Label(root, 15, 23, Title(artifact.Caption, 115));
+        Label(root, 15, 23, Title(plot.Title, 115));
         Line(root, left, bottom, right, bottom, "#374a5d");
         Line(root, X(0), top - 8, X(0), bottom, "#647483", true);
+        var rowTop = top - 11.5;
         for (var row = 0; row < labels.Length; row++)
         {
-            var y = top + rowHeight * row;
-            var interval = plot.Series[1 + 2 * row];
-            var point = plot.Series[2 + 2 * row];
-            var ends = interval.XValues;
-            if (ends.Length != 2 || point.XValues.Length != 1) return null;
-            Label(root, 15, y + 3, labels[row]);
-            var shade = Color(interval);
-            var lower = X(ends[0]);
-            var upper = X(ends[1]);
-            Line(root, lower, y, upper, y, shade);
-            Line(root, lower, y - 4, lower, y + 4, shade);
-            Line(root, upper, y - 4, upper, y + 4, shade);
-            root.Add(Marker(X(point.XValues[0]), y, Color(point), 4, point.Name));
+            var y = rowTop + heights[row] / 2d;
+            var coordinate = labels.Length - row;
+            var baseline = y - text[row].Height / 2d + 11;
+            foreach (var line in text[row].Lines)
+            {
+                Label(root, 15, baseline, line);
+                baseline += text[row].LineSize;
+            }
+            rowTop += heights[row];
+            if (intervals.TryGetValue(coordinate, out var interval))
+            {
+                var ends = interval.XValues;
+                var group = new XElement(Svg + "g", new XAttribute("data-role", "comparison-interval"));
+                var shade = Color(interval);
+                if (ends.Length == 2 && ends[0] != ends[1])
+                    Line(group, X(ends[0]), y, X(ends[1]), y, shade);
+                if (double.IsFinite(rows.LowerLimits[row]))
+                    Cap(rows.LowerLimits[row], rows.LowerLimits[row] == rows.UpperLimits[row] ? "coincident" : "lower");
+                if (double.IsFinite(rows.UpperLimits[row]) && rows.UpperLimits[row] != rows.LowerLimits[row])
+                    Cap(rows.UpperLimits[row], "upper");
+
+                void Cap(double endpoint, string role)
+                {
+                    var x = X(endpoint);
+                    const double cap = PortableChartSvg.IntervalCapHalfLength;
+                    Line(group, x, y - cap, x, y + cap, shade);
+                    group.Elements().Last().SetAttributeValue("data-endpoint", role);
+                }
+                root.Add(group);
+            }
+            if (points.TryGetValue(coordinate, out var point))
+                root.Add(Marker(X(point.XValues[0]), y, Color(point), 4, point.Name));
         }
         Label(root, left, bottom + 17, plot.XMinimum.ToString("G6", CultureInfo.InvariantCulture));
         Label(root, right, bottom + 17, plot.XMaximum.ToString("G6", CultureInfo.InvariantCulture), "end");
         Label(root, (left + right) / 2d, bottom + 36, plot.XAxisTitle, "middle");
         return Result(artifact, artifact.Description, root, width, height);
+
+        string Availability(int row)
+        {
+            var low = rows.LowerLimits[row];
+            var high = rows.UpperLimits[row];
+            var notes = new List<string>(3);
+            if (double.IsNegativeInfinity(low)) notes.Add("IntervalLowerUnbounded");
+            if (double.IsPositiveInfinity(high)) notes.Add("IntervalUpperUnbounded");
+            if (notes.Count == 0)
+            {
+                if (!double.IsFinite(low) && !double.IsFinite(high)) notes.Add("IntervalLimitsUnavailable");
+                else if (!double.IsFinite(low)) notes.Add("IntervalUpperOnly");
+                else if (!double.IsFinite(high)) notes.Add("IntervalLowerOnly");
+            }
+            if (!double.IsFinite(rows.Estimates[row])) notes.Add("IntervalEstimateUnavailable");
+            return string.Concat(notes.Select(key => " · " + OfficeStrings.ChartText(key, slovak)));
+        }
     }
 
     private static BlockedPlotPreview Result(OutputPlotArtifact artifact, string description, XElement svg, double width, double height) =>

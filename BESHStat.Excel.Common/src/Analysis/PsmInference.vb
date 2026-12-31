@@ -192,7 +192,7 @@ Public NotInheritable Partial Class PsmApplicationService
         Dim table = NewTable(tableId, title, data)
         artifacts.Add(table)
         Dim spec As New PsmLoveChartSpec(projection)
-        If spec.Channels.Length = 0 Then Return
+        If projection.Count = 0 Then Return
         Dim channelValues = {spec.Before, spec.AfterMatching, spec.AfterWeighting}
         Dim markers = {ChartMarker.Point, ChartMarker.Plus, ChartMarker.Diamond}
         Dim names = {options.Text("Before", "Pred úpravou"), options.Text("After matching", "Po párovaní"), options.Text("After weighting", "Po vážení")}
@@ -217,6 +217,17 @@ Public NotInheritable Partial Class PsmApplicationService
         series.Add(New ChartSeries("threshold", options.Text("Imbalance guideline", "Hranica nerovnováhy"), ChartSeriesRole.Reference,
             ChartConnection.Straight, ChartMarker.NoMarker,
             {New ChartPoint(spec.Threshold, spec.MinimumY), New ChartPoint(spec.Threshold, spec.MaximumY)}, dashed:=True, colorKey:="threshold"))
+        ' Dedicated row labels include covariates that have no finite SMD in any channel.
+        Dim legend = series.Select(Function(item) New ChartLabel(item.Id, item.Name)).ToArray()
+        Dim labelAnchors As New List(Of ChartPoint)
+        For i = 0 To y.Length - 1
+            token.ThrowIfCancellationRequested()
+            If i > 0 Then labelAnchors.Add(New ChartPoint(0.0R, Nothing))
+            labelAnchors.Add(New ChartPoint(0.0R, y(i), label:=labels(i),
+                observationKey:="covariate-" & (i + 1).ToString(CultureInfo.InvariantCulture)))
+        Next
+        series.Add(New ChartSeries("covariate-labels", options.Text("Covariates", "Kovariáty"), ChartSeriesRole.Reference,
+            ChartConnection.Straight, ChartMarker.NoMarker, labelAnchors, cancellation:=token))
         Dim description = options.Text("The vertical reference is a descriptive imbalance threshold. Blank values have no plotted marker. Covariates use the same positions as the accompanying data.",
             "Zvislá čiara je opisná hranica nerovnováhy. Chýbajúce hodnoty nemajú značku. Kovariáty majú rovnaké polohy ako v sprievodných údajoch.")
         Dim chart As New ChartDescription(plotId, plotId, plotId, title, title, title, description, ChartKind.XY,
@@ -225,7 +236,7 @@ Public NotInheritable Partial Class PsmApplicationService
                 minimum:=spec.MinimumX, maximum:=spec.MaximumX),
             New ChartAxis(ChartScale.Linear, options.Text("Covariate position", "Pozícia kovariáty"), minimum:=spec.MinimumY,
                 maximum:=spec.MaximumY, majorUnit:=Math.Max(1, Math.Ceiling(y.Length / 12.0R)), order:=ChartAxisOrder.Reverse),
-            series, showLegend:=True, legend:=series.Select(Function(item) New ChartLabel(item.Id, item.Name)),
+            series, showLegend:=True, legend:=legend,
             dependencies:={New ChartTableDependency(tableId, 3, 1, table.Model.RowCount, table.Model.ColumnCount)})
         artifacts.Add(New OutputPlotArtifact(plotId, plotId, title, OutputPlotData.FromPreparedXY(chart, token), title, description))
     End Sub

@@ -795,7 +795,7 @@ methods:
   title: Principal Component Analysis
   slug: principal-component-analysis
   analysisId: multivariate.pca
-  short: "**Includes:** PCA on correlation or covariance matrix, Component extraction: eigenvalue, fixed k, variance threshold, Outputs: scores, loadings, reduced dataset, Plots: scree, score/loading plots, biplots (2D/3D in Windows). Covariance PCA retains constant variables when total variance is positive.  \nScore plots use equal physical axis units and can extend an automatic display range for readable ticks. Retained observations belong to one series when grouped. In the Office development pane, change eligible chart axes from a retained fit and find full identities in the results."
+  short: "**Includes:** PCA on correlation or covariance matrix, Component extraction: eigenvalue, fixed k, variance threshold, Outputs: scores, loadings, reduced dataset, Plots: scree, score and loading plots, and 2D biplots. Eligible 3D score and loading plots are available in Windows. Covariance PCA retains constant variables when total variance is positive.  \nScore plots use equal physical axis units and can extend an automatic display range for readable ticks. Retained observations belong to one series when grouped. In the Office development pane, change eligible chart axes and choose biplot scaling from a retained fit. Full identities are available in the results."
   ribbonIds:
   - btn8_2PCA
   onActions:

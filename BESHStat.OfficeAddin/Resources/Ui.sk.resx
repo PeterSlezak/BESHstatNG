@@ -1578,6 +1578,17 @@
   <data name="PcaHorizontal" xml:space="preserve"><value>Vodorovný komponent</value></data>
   <data name="PcaVertical" xml:space="preserve"><value>Zvislý komponent</value></data>
   <data name="PcaScores" xml:space="preserve"><value>Graf skóre PCA</value></data>
+  <data name="PcaVariableView" xml:space="preserve"><value>Zobrazenie premenných</value></data>
+  <data name="PcaBiplot" xml:space="preserve"><value>Biplot PCA</value></data>
+  <data name="IntervalLowerOnly" xml:space="preserve"><value>K dispozícii je iba dolná hranica</value></data>
+  <data name="IntervalUpperOnly" xml:space="preserve"><value>K dispozícii je iba horná hranica</value></data>
+  <data name="IntervalLimitsUnavailable" xml:space="preserve"><value>Hranice nie sú dostupné</value></data>
+  <data name="IntervalEstimateUnavailable" xml:space="preserve"><value>Odhad nie je dostupný</value></data>
+  <data name="IntervalLowerUnbounded" xml:space="preserve"><value>Bez dolnej hranice</value></data>
+  <data name="IntervalUpperUnbounded" xml:space="preserve"><value>Bez hornej hranice</value></data>
+  <data name="IntervalCapKey" xml:space="preserve"><value>L = iba dolná hranica · U = iba horná hranica · – = hranice nie sú dostupné</value></data>
+  <data name="PcaBiplotDescription" xml:space="preserve"><value>Skóre a vektory záťaží vybraných komponentov majú rovnakú fyzickú mierku. Vektory začínajú v nule.</value></data>
+  <data name="PcaBiplotVariables" xml:space="preserve"><value>Premenné</value></data>
   <data name="PcaLoadings" xml:space="preserve"><value>Graf záťaží PCA</value></data>
   <data name="PcaScree" xml:space="preserve"><value>Sutinový graf PCA</value></data>
   <data name="PcaComponent" xml:space="preserve"><value>Komponent</value></data>

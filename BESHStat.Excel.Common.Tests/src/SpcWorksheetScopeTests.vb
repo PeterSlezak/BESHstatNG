@@ -100,6 +100,16 @@ Public Partial Class SpcWorksheetWorkflowTests
         Dim audit = Table(output, "spc-exclusion-scopes")
         Assert.AreEqual("11", audit.ValueAt(2, 2))
         Assert.AreEqual("Test original", audit.ValueAt(2, 6))
+        Dim diagnostics = Table(output, "spc-diagnostics-1")
+        Dim total = Enumerable.Range(0, diagnostics.ColumnCount).
+            Single(Function(column) Object.Equals(diagnostics.ValueAt(1, column), "Contribution Total"))
+        For Each point In {2, 5}
+            Dim row = Enumerable.Range(2, diagnostics.RowCount - 2).
+                Single(Function(index) Object.Equals(diagnostics.ValueAt(index, 0), point))
+            Assert.AreEqual(1.0, CDbl(diagnostics.ValueAt(row, total - 2)), 1.0E-12)
+            Assert.AreEqual(4.0, CDbl(diagnostics.ValueAt(row, total - 1)), 1.0E-12)
+            Assert.AreEqual(5.0, CDbl(diagnostics.ValueAt(row, total)), 1.0E-12)
+        Next
     End Sub
 
     <TestMethod>

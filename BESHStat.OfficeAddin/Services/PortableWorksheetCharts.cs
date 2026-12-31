@@ -39,6 +39,9 @@ internal static class PortableWorksheetCharts
         plot.Data?.Kind is "kaplan-meier" or "prepared-distribution" or "prepared-xy" or "prepared-categorical" or
             "box" or "paired-differences" or "ks";
 
+    internal static bool UsesGuardedPublication(OutputPlotArtifact plot) => Supports(plot) ||
+        plot.Data?.Kind == "comparison" || plot.ReferenceKey is "deming-fit" or "bland-altman-limits" or "lin-concordance";
+
     internal static bool IsSelfContainedCurve(OutputPlotArtifact plot) => plot.Data?.Kind is "prepared-xy" or "ks";
 
     internal static bool IsCorrespondencePlot(string id) => id is "ca-map" or "mca-map" or
@@ -48,7 +51,7 @@ internal static class PortableWorksheetCharts
     internal static bool IsCorrespondenceMap(string id) => id is "ca-map" or "mca-map";
 
     internal static bool UsesEqualPlotUnits(string id) =>
-        IsCorrespondenceMap(id) || id is PcaReport.ScorePlotId or PcaReport.LoadingPlotId or FactorReport.LoadingPlotId;
+        IsCorrespondenceMap(id) || id is PcaReport.ScorePlotId or PcaReport.LoadingPlotId or PcaReport.BiplotId or FactorReport.LoadingPlotId;
 
     private static bool IsFactorPlot(string id) =>
         id is FactorReport.ScreePlotId or FactorReport.LoadingPlotId or FactorReport.Loading3DPlotId;
@@ -60,7 +63,7 @@ internal static class PortableWorksheetCharts
     internal static bool IsRowProvenance(ChartDescription chart, ChartSeries series, ChartPoint point) =>
         point.ObservationKey is not null &&
         (chart.ReferenceKey is ("passing-bablok-fit" or "normal-qq" or "detrended-normal-qq" or
-            PcaReport.ScorePlotId or PcaReport.LoadingPlotId or FactorReport.LoadingPlotId) &&
+            PcaReport.ScorePlotId or PcaReport.LoadingPlotId or PcaReport.BiplotId or FactorReport.LoadingPlotId) &&
             series.Role == ChartSeriesRole.Observation || chart.XAxis?.Scale == ChartScale.GroupPositions ||
             IsCorrespondenceMap(chart.ReferenceKey) || IsDendrogram(chart.ReferenceKey));
 
@@ -124,7 +127,7 @@ internal static class PortableWorksheetCharts
 
     private static string? PcaNoticeKey(ChartDescription chart)
     {
-        if (chart.ReferenceKey is not (PcaReport.ScorePlotId or PcaReport.LoadingPlotId)) return null;
+        if (chart.ReferenceKey is not (PcaReport.ScorePlotId or PcaReport.LoadingPlotId or PcaReport.BiplotId)) return null;
         if (chart.Availability == ChartAvailability.TransportUnavailable) return "PcaPlotCapacity";
         if (chart.Availability != ChartAvailability.ScientificUnavailable) return null;
         if (chart.Diagnostic?.Contains("numerically resolved", StringComparison.Ordinal) == true)
@@ -187,6 +190,14 @@ internal static class PortableWorksheetCharts
                 Axis(chart.XAxis, scree ? strings["FactorAxisName"] : FactorAxis(chart.XAxis.Title)),
                 Axis(chart.YAxis, scree ? strings["PcaExplainedVarianceAxis"] : FactorAxis(chart.YAxis.Title)), chart.Series,
                 chart.DisplayTitle, chart.ShowLegend, chart.Legend, chart.Diagnostic, chart.Warnings, chart.Annotations, chart.Dependencies);
+        }
+        if (chart.ReferenceKey == PcaReport.BiplotId && chart.Availability == ChartAvailability.Available)
+        {
+            var title = chart.Title.Replace("PCA biplot", strings["PcaBiplot"], StringComparison.Ordinal);
+            return new(chart.Id, chart.ArtifactId, chart.ReferenceKey, title, title, chart.Purpose, strings["PcaBiplotDescription"],
+                chart.Kind, chart.Availability, chart.XAxis, chart.YAxis, chart.Series,
+                showLegend: chart.ShowLegend, legend: chart.Legend.Select(item => item.Key == "loading-tips"
+                    ? new ChartLabel(item.Key, strings["PcaBiplotVariables"]) : item), dependencies: chart.Dependencies);
         }
         if (PcaChartTitle(chart.ReferenceKey, strings) is { } pcaTitle)
         {
@@ -446,7 +457,7 @@ internal static class PortableWorksheetCharts
 
             if (!Supports(artifact))
             {
-                var preview = legacyPreview?.Invoke(artifact) ?? LegacyPreview(artifact);
+                var preview = legacyPreview?.Invoke(artifact) ?? LegacyPreview(artifact, strings);
                 if (preview is null || preview.Svg.Length is 0 or > 2_000_000 ||
                     preview.Caption.Length is 0 or > 256 || preview.Description.Length is 0 or > 2048 ||
                     preview.Width is <= 0 or > BlockedWorksheetPlots.MaximumDimension ||
@@ -460,6 +471,9 @@ internal static class PortableWorksheetCharts
                     if (excluded == "output.chart-backing-unavailable") return Omit("PortableChartBacking", excluded);
                     return Omit(probe.Image ? "PortableChartImageDisabled" : "PortableChartUnavailable", "chart.legacy-unavailable");
                 }
+                if (imageOnly && UsesGuardedPublication(artifact))
+                    return (new(preview with { Scatter = null }, ImageId),
+                        new(artifact.Id, preview.Caption, "PortableChartImage", "chart.image"));
                 return (new(preview, null, imageOnly), new(artifact.Id, preview.Caption, null, "chart.legacy"));
             }
 
@@ -472,7 +486,7 @@ internal static class PortableWorksheetCharts
                 native is not null && available.HasValue && native.HelperPositions > available.Value;
             string? labelNotice = null;
             var requiresBackingOnBudgetFailure = factor || IsDendrogram(chart.ReferenceKey) ||
-                chart.ReferenceKey is PcaReport.ScorePlotId or PcaReport.LoadingPlotId or PcaReport.ScreePlotId;
+                chart.ReferenceKey is PcaReport.ScorePlotId or PcaReport.LoadingPlotId or PcaReport.ScreePlotId or PcaReport.BiplotId;
             var svg = !correspondence && !(requiresBackingOnBudgetFailure && overBudget) &&
                 probe?.Image == true && (native is null || overBudget) &&
                 chart.Availability == ChartAvailability.Available
@@ -532,9 +546,9 @@ internal static class PortableWorksheetCharts
         }
     }
 
-    private static BlockedPlotPreview? LegacyPreview(OutputPlotArtifact artifact) =>
+    private static BlockedPlotPreview? LegacyPreview(OutputPlotArtifact artifact, OfficeStrings? strings) =>
         AgreementWorksheetPlots.Preview(artifact) ?? CategoricalWorksheetPlots.Preview(artifact) ??
-        SupplementaryWorksheetPlots.Preview(artifact);
+        SupplementaryWorksheetPlots.Preview(artifact, slovak: strings?.Culture.TwoLetterISOLanguageName == "sk");
 
     internal static string Caption(ChartDescription chart) => chart.Title.Length > 0 ? chart.Title : chart.Caption;
     internal static string Description(ChartDescription chart) => chart.Description.Length > 0 ? chart.Description : Caption(chart);
@@ -695,7 +709,7 @@ internal static class PortableWorksheetCharts
             positions = (1 + list.Sum(series => 1 + series.X.Length)) * list.Max(HelperColumns);
         if (positions > 10000 || !ExcelNumber(xmin) || !ExcelNumber(xmax) || !ExcelNumber(ymin) || !ExcelNumber(ymax) ||
             !double.IsFinite(xmax - xmin) || !double.IsFinite(ymax - ymin)) return null;
-        var scorePlot = chart.ReferenceKey == PcaReport.ScorePlotId;
+        var scorePlot = chart.ReferenceKey is PcaReport.ScorePlotId or PcaReport.BiplotId;
         return new(AxisTitle(chart.XAxis), AxisTitle(chart.YAxis), xmin, xmax, ymin, ymax, list)
         {
             XMajor = chart.XAxis.MajorUnit, YMajor = chart.YAxis.MajorUnit, DisplayTitle = chart.DisplayTitle,

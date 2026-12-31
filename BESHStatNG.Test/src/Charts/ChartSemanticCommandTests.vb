@@ -280,6 +280,26 @@ Public Class ChartSemanticCommandTests
         Next
     End Sub
 
+    <TestMethod>
+    Public Sub LoveLabelsRemainWhenAdjustedSmdIsUnavailable()
+        Dim source As New List(Of PsmLovePlotRow) From {
+            New PsmLovePlotRow With {.VariableName = "X", .SmdBefore = 0.8, .SmdAfterMatching = 0.3, .SmdAfterWeighting = Double.NaN, .Threshold = 0.25},
+            New PsmLovePlotRow With {.VariableName = "Nula", .SmdBefore = 0, .SmdAfterMatching = 0, .SmdAfterWeighting = Double.NaN, .Threshold = 0.25},
+            New PsmLovePlotRow With {.VariableName = "Chýbajúca Ω", .SmdBefore = Double.NaN, .SmdAfterMatching = Double.NaN, .SmdAfterWeighting = Double.NaN, .Threshold = 0.25}}
+        Dim shape As New DunnettMcpFollowupTests.DunnettPlotShape()
+        Dim spec As New PsmLoveChartSpec(New PsmLovePlotProjection(source))
+        graphics.PsmLovePlotExcel.RenderPreparedChart(spec, 420, Function(height) shape)
+        Dim series = shape.Chart.Collection.Items
+        Assert.AreEqual(4, series.Count)
+        CollectionAssert.AreEqual({0.3, 0.0}, DirectCast(series(1).XValues, Double()))
+        CollectionAssert.AreEqual({1.0, 2.0}, DirectCast(series(1).Values, Double()))
+        CollectionAssert.AreEqual({0.25, 0.25}, DirectCast(series(2).XValues, Double()))
+        Assert.AreEqual(CInt(Microsoft.Office.Interop.Excel.XlMarkerStyle.xlMarkerStyleNone), series(3).MarkerStyle)
+        CollectionAssert.AreEqual({"X", "Nula", "Chýbajúca Ω"}, series(3).Labels.Select(Function(point) point.DataLabel.Text).ToArray())
+        Assert.IsTrue(shape.Chart.Legend.Entries(4).Deleted)
+        Assert.IsTrue(shape.Chart.Y.ReversePlotOrder)
+    End Sub
+
     <DataTestMethod><DataRow(75,False)><DataRow(76,True)><DataRow(1,False)>
     Public Sub LoveMaximumWrappedLabelsEncloseFiniteRowsOrFailBeforeAllocation(count As Integer,tooTall As Boolean)
         Dim label=New String("Ω"c,240)

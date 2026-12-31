@@ -9,6 +9,7 @@ namespace BESHStat.OfficeAddin.Services;
 internal static class PortableChartSvg
 {
     internal const int MaximumPoints = 5000;
+    internal const double IntervalCapHalfLength = 7;
     internal static int PointLimit(ChartDescription chart) => chart.ReferenceKey == "violin-plot"
         ? ChartDocument.MaximumPreparedViolinPoints : MaximumPoints;
     internal static int CategoryLimit(ChartDescription chart) => chart.ReferenceKey == "violin-plot"
@@ -49,9 +50,13 @@ internal static class PortableChartSvg
         var mirrored = horizontal || chart.Series.Any(series => series.Role == ChartSeriesRole.MirroredHistogram);
         var bins = chart.Series.Where(series => series.Connection == ChartConnection.HistogramBins).ToArray();
         var columnSeries = chart.Series.Where(series => series.Connection == ChartConnection.CategoryColumns).ToArray();
+        var intervalSeries = chart.Series.Where(series => series.Connection != ChartConnection.HistogramBins &&
+            series.Points.Any(point => point.Lower.HasValue || point.Upper.HasValue)).ToHashSet();
+        var intervalGuide = intervalSeries.Any(series => series.Points.Any(point =>
+            point.Lower.HasValue != point.Upper.HasValue || point.Y.HasValue && !point.Lower.HasValue));
         var positions = chart.XAxis.Categories.Select((item, index) => (item.Key, Index: (double)index))
             .ToDictionary(item => item.Key, item => item.Index, StringComparer.Ordinal);
-        var scoreAxes = chart.ReferenceKey == PcaReport.ScorePlotId && !horizontal &&
+        var scoreAxes = chart.ReferenceKey is (PcaReport.ScorePlotId or PcaReport.BiplotId) && !horizontal &&
             chart.XAxis.Scale == ChartScale.Linear && chart.YAxis.Scale == ChartScale.Linear;
         double OriginalX(ChartPoint point) => category ? positions[point.CategoryKey] : point.X!.Value;
         var points = chart.Series.SelectMany(series => series.Points).ToArray();
@@ -73,6 +78,22 @@ internal static class PortableChartSvg
         var treeSideways = treeLeft || chart.ReferenceKey == "hierarchical-dendrogram-right";
         var contribution = category && PortableWorksheetCharts.IsCorrespondencePlot(chart.ReferenceKey);
         var plot = new ChartLabelBounds(Left, Top, Right - Left, Bottom - Top);
+        const int covariateFont = 13;
+        var covariates = chart.ReferenceKey == "psm-love"
+            ? chart.Series.SingleOrDefault(series => series.Id == "covariate-labels")?.Points.Where(point => point.Y.HasValue)
+            : null;
+        var covariateLabels = covariates?.Select(point =>
+            (Row: point.Y!.Value, Text: point.Label!, Block: PortableChartLabelText.Measure(point.Label!, covariateFont, 16, token))).ToArray();
+        var extraHeight = 0;
+        if (covariateLabels is { Length: > 0 })
+        {
+            var labelWidth = Math.Max(Left, Math.Ceiling(covariateLabels.Max(item => item.Block.Width)) + 25);
+            var rowHeight = covariateLabels.Max(item => item.Block.Height) + 10;
+            extraHeight = Math.Max(0, rowHeight * covariateLabels.Length - (Bottom - Top));
+            plot = new ChartLabelBounds(labelWidth, Top, Right - labelWidth, Bottom - Top + extraHeight);
+            x = x.WithDrawingRange(plot.X, plot.Right);
+            y = y.WithDrawingRange(plot.Bottom, plot.Y);
+        }
         var treeHeightOnlyZero = dendrogram && points.All(point => (treeSideways ? point.X : point.Y) == 0);
         if (dendrogram)
         {
@@ -97,6 +118,7 @@ internal static class PortableChartSvg
             y is { Min: < 0, Max: > 0, Log: false };
         var yTicks = hasTukeyStrip ? (y! with { Min = 0 }).Ticks(chart.YAxis.MajorUnit)
             : y.Ticks(chart.YAxis.MajorUnit);
+        if (covariateLabels is { Length: > 0 }) yTicks = [];
         if (dendrogram)
         {
             xTicks = treeSideways ? TreeTicks(x, chart.XAxis.MajorUnit, treeHeightOnlyZero) : [];
@@ -109,8 +131,9 @@ internal static class PortableChartSvg
             ? new(y.Map(dataY), x.Map(dataX)) : new(x.Map(dataX), y.Map(dataY));
         IReadOnlyList<ChartLabel> annotations = RocReportPresentation.HasOnlyClassAnnotations(chart) ? [] : chart.Annotations;
         var legendFont = LegendFont;
-        var legend = LegendLayout(chart, token, legendFont, out int legendHeight);
-        var height = 416 + legendHeight + 23 * annotations.Count;
+        var legend = LegendLayout(chart, token, legendFont, out int legendHeight, extraHeight);
+        var intervalGuideHeight = intervalGuide ? 22 : 0;
+        var height = 416 + extraHeight + legendHeight + 23 * annotations.Count + intervalGuideHeight;
         var viewportWidth = appearance?.Width ?? Width;
         var viewportHeight = appearance?.Height ?? height;
         var scale = Math.Min((double)viewportWidth / Width, (double)viewportHeight / height);
@@ -118,7 +141,7 @@ internal static class PortableChartSvg
         {
             legendFont = (int)Math.Min(24, Math.Ceiling(9 / scale));
             legend = LegendLayout(chart, token, legendFont, out legendHeight);
-            height = 416 + legendHeight + 23 * annotations.Count;
+            height = 416 + extraHeight + legendHeight + 23 * annotations.Count + intervalGuideHeight;
             scale = Math.Min((double)viewportWidth / Width, (double)viewportHeight / height);
         }
         int? adaptiveAxisFont = null;
@@ -139,6 +162,7 @@ internal static class PortableChartSvg
         var tooltipBytes = MaximumSvgBytes / 4;
         var tooltipOmitted = false;
         if (height > BlockedWorksheetPlots.MaximumDimension ||
+            covariateLabels is { Length: > 0 } && scale * covariateFont < 8 ||
             !multivariatePoints && legend.Count > 0 && scale * legendFont < 8)
         {
             labelNotice = hasCdfLabels ? CdfLabelNotice : LabelNotice;
@@ -146,6 +170,9 @@ internal static class PortableChartSvg
         }
         var callouts = new List<LabelDrawing>();
         foreach (var series in chart.Series)
+        {
+            if (covariateLabels is { Length: > 0 } &&
+                (series.Id == "covariate-labels" || series.Id.StartsWith("psm-channel-", StringComparison.Ordinal))) continue;
             for (int i = 0; i < series.Points.Count; i++)
             {
                 token.ThrowIfCancellationRequested();
@@ -169,9 +196,12 @@ internal static class PortableChartSvg
                     plot, ChartLabelPosition.Callout);
                 callouts.Add(new(series, request, block, IsCdfPercentile(chart, series) ? "percentile-label" : "point-label"));
             }
+        }
         // Collect the projected marks as they are drawn, using the same plot clip.
         var protectedMarks = hasCdfLabels || optionalPoints.Count != 0 ? new List<ChartLabelStroke>() : null;
-        var markClip = new ChartLabelBounds(plot.X - 4, plot.Y - 4, plot.Width + 8, plot.Height + 8);
+        var markPadding = intervalSeries.Count > 0 ? IntervalCapHalfLength + 1 : 4;
+        var markClip = new ChartLabelBounds(plot.X - markPadding, plot.Y - markPadding,
+            plot.Width + 2 * markPadding, plot.Height + 2 * markPadding);
         void Protect(ChartVectorPoint a, ChartVectorPoint b, double radius) =>
             protectedMarks?.Add(new(a, b, radius));
         var clip = "chart-clip-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(chart.Id)))[..16];
@@ -206,7 +236,7 @@ internal static class PortableChartSvg
             var transform = rotate ? FormattableString.Invariant($" transform=\"rotate(-90 {px} {py})\"") : "";
             Add($"<text x=\"{px:0.###}\" y=\"{py:0.###}\" font-family=\"Arial, sans-serif\" font-size=\"{size}\" text-anchor=\"{anchor}\" fill=\"{Ink}\"{transform}{fit}>{Escape(text)}</text>");
         }
-        void Marker(double px, double py, ChartMarker marker, string color, string? tooltip = null, string identity = "")
+        void Marker(double px, double py, ChartMarker marker, string color, string? tooltip = null, string identity = "", double plusRadius = 4)
         {
             var text = tooltip is null ? "" : $"<title>{Escape(tooltip)}</title>";
             if (marker == ChartMarker.Point)
@@ -216,8 +246,8 @@ internal static class PortableChartSvg
             else if (marker == ChartMarker.Plus)
             {
                 Add($"<g{identity}>{text}");
-                Segment(px - 4, py, px + 4, py, color, 1.5);
-                Segment(px, py - 4, px, py + 4, color, 1.5);
+                Segment(px - plusRadius, py, px + plusRadius, py, color, 1.5);
+                Segment(px, py - plusRadius, px, py + plusRadius, color, 1.5);
                 Append("</g>");
             }
         }
@@ -297,6 +327,22 @@ internal static class PortableChartSvg
                 }
             }
         }
+        if (covariateLabels is not null)
+        {
+            foreach (var item in covariateLabels)
+            {
+                var py = y.Map(item.Row);
+                Segment(plot.X - 4, py, plot.Right, py, Grid, 1);
+                Add($"<g data-role=\"covariate-label\" data-row=\"{item.Row:R}\"><title>{Escape(item.Text)}</title>");
+                var baseline = py - item.Block.Height / 2.0 + covariateFont;
+                foreach (var line in item.Block.Lines)
+                {
+                    Label(plot.X - 8, baseline, line, "end", size: covariateFont);
+                    baseline += item.Block.LineSize;
+                }
+                Append("</g>");
+            }
+        }
         if (dendrogram)
         {
             var heightAxis = treeSideways ? x : y;
@@ -317,7 +363,7 @@ internal static class PortableChartSvg
             Segment(plot.X, plot.Y, plot.X, plot.Bottom, Ink, 1);
             Segment(plot.X, plot.Bottom, plot.Right, plot.Bottom, Ink, 1);
             Label(plot.X + plot.Width / 2, plot.Bottom + 48, PortableWorksheetCharts.AxisTitle(horizontal ? chart.YAxis : chart.XAxis), available: Right - Left);
-            Label(adaptiveAxisFont.HasValue ? 21 : plot.X - (Left - 21), plot.Y + plot.Height / 2,
+            if (covariateLabels is null) Label(adaptiveAxisFont.HasValue ? 21 : plot.X - (Left - 21), plot.Y + plot.Height / 2,
                 PortableWorksheetCharts.AxisTitle(horizontal ? chart.XAxis : chart.YAxis), rotate: true, available: Bottom - Top);
         }
         var colors = PortableWorksheetCharts.ColorKeys(chart);
@@ -325,6 +371,7 @@ internal static class PortableChartSvg
         Add($"<g clip-path=\"url(#{clip})\">");
         foreach (var series in chart.Series)
         {
+            if (covariates is not null && series.Id == "covariate-labels") continue;
             var color = PortableWorksheetCharts.Color(series, colors);
             var weight = series.Emphasis ? 2.5 : 1.4;
             token.ThrowIfCancellationRequested();
@@ -398,18 +445,35 @@ internal static class PortableChartSvg
                 {
                     token.ThrowIfCancellationRequested();
                     var point = series.Points[i];
-                    if (point.Y is not { } value) continue;
+                    if (point.Y is null && point.Lower is null && point.Upper is null) continue;
                     var pointX = OriginalX(point);
-                    var center = Project(pointX, value);
-                    if (point.Lower.HasValue || point.Upper.HasValue)
+                    if (intervalSeries.Contains(series))
                     {
-                        var lo = Project(pointX, point.Lower ?? value);
-                        var hi = Project(pointX, point.Upper ?? value);
-                        ScientificSegment(lo, hi, color, 1.4);
-                        foreach (var bound in new[] { lo, hi })
-                            ScientificSegment(new(bound.X - (horizontal ? 0 : 4), bound.Y - (horizontal ? 4 : 0)),
-                                new(bound.X + (horizontal ? 0 : 4), bound.Y + (horizontal ? 4 : 0)), color, 1.4);
+                        ChartVectorPoint? lo = point.Lower is { } lower ? Project(pointX, lower) : null;
+                        ChartVectorPoint? hi = point.Upper is { } upper ? Project(pointX, upper) : null;
+                        if (lo is { } first && hi is { } last && !first.Equals(last))
+                            ScientificSegment(first, last, color, 1.4);
+                        if (lo is { } low) Cap(low);
+                        if (hi is { } high && !Nullable.Equals(hi, lo)) Cap(high);
+                        if (lo is null && hi is { } upperEnd) EndpointText(upperEnd, "U");
+                        if (hi is null && lo is { } lowerEnd) EndpointText(lowerEnd, "L");
+                        if (lo is null && hi is null && point.Y is { } loneEstimate)
+                            EndpointText(Project(pointX, loneEstimate), "–");
+
+                        void Cap(ChartVectorPoint bound) =>
+                            ScientificSegment(new(bound.X - (horizontal ? 0 : IntervalCapHalfLength), bound.Y - (horizontal ? IntervalCapHalfLength : 0)),
+                                new(bound.X + (horizontal ? 0 : IntervalCapHalfLength), bound.Y + (horizontal ? IntervalCapHalfLength : 0)), color, 1.4);
+
+                        void EndpointText(ChartVectorPoint anchor, string caption)
+                        {
+                            var xInset = Math.Min(5, plot.Width / 2);
+                            var px = Math.Clamp(anchor.X + (anchor.X + 20 <= plot.Right ? 14 : -14), plot.X + xInset, plot.Right - xInset);
+                            var py = Math.Clamp(anchor.Y + (horizontal ? 15 : 4), plot.Y + Math.Min(10, plot.Height), plot.Bottom);
+                            Label(px, py, caption, size: 12);
+                        }
                     }
+                    if (point.Y is not { } value) continue;
+                    var center = Project(pointX, value);
                     if (series.Marker != ChartMarker.NoMarker)
                     {
                         Protect(center, center, series.Marker == ChartMarker.Point ? 3 : 5);
@@ -419,7 +483,8 @@ internal static class PortableChartSvg
                         var tooltip = point.Label;
                         if (multivariatePoints && tooltip is { } full && !PayForTooltip(full))
                             tooltip = null;
-                        Marker(center.X, center.Y, series.Marker, color, tooltip, identity);
+                        var exclusion = chart.ReferenceKey.StartsWith("spc-panel-", StringComparison.Ordinal) && series.Id == "excluded";
+                        Marker(center.X, center.Y, series.Marker, color, tooltip, identity, plusRadius: exclusion ? 6 : 4);
                     }
                 }
             Append("</g>");
@@ -615,6 +680,8 @@ internal static class PortableChartSvg
         }
         for (int index = 0; index < annotations.Count; index++)
             Label(Width / 2, 412 + legendHeight + index * 23, annotations[index].Text, available: Width - 36);
+        if (intervalGuide)
+            Label(Width / 2, height - 8, OfficeStrings.ChartText("IntervalCapKey", slovak), size: 13, available: Width - 36);
         if (appearance is not null) Append("</g></g>");
         Append("</svg>");
 
@@ -642,7 +709,7 @@ internal static class PortableChartSvg
         PortableChartLabelText.Block Text, string Role);
     private sealed class SvgCapacityException : Exception;
 
-    private static List<LabelDrawing> LegendLayout(ChartDescription chart, CancellationToken token, int font, out int height)
+    private static List<LabelDrawing> LegendLayout(ChartDescription chart, CancellationToken token, int font, out int height, int verticalOffset = 0)
     {
         height = 0;
         var items = new List<LabelDrawing>(chart.Legend.Count);
@@ -650,7 +717,7 @@ internal static class PortableChartSvg
         var series = chart.Series.ToDictionary(item => item.Id, StringComparer.Ordinal);
         for (int row = 0; row < chart.Legend.Count; row += 2)
         {
-            var top = 403 + height;
+            var top = 403 + verticalOffset + height;
             var left = AddItem(row, Left + 29, top);
             var right = row + 1 < chart.Legend.Count ? AddItem(row + 1, Left + 343, top) : 0;
             height += Math.Max(23, Math.Max(left, right) + 6);

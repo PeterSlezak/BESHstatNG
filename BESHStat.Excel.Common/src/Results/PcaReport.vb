@@ -13,6 +13,7 @@ Public NotInheritable Class PcaReport
     Public Const ScorePlotId As String = "pca-scores"
     Public Const LoadingPlotId As String = "pca-loadings"
     Public Const ScreePlotId As String = "pca-scree"
+    Public Const BiplotId As String = "pca-biplot"
     Public Const ScoreTableId As String = "pca-score-table"
     Public Const LoadingTableId As String = "pca-loading-table"
     Public Const ComponentTableId As String = "pca-component-table"
@@ -87,7 +88,16 @@ Public NotInheritable Class PcaReport
     '''''' <summary>Changes numeric axes in the retained report without invoking PCA again.</summary>
     Public Shared Function ReprojectPlots(output As OutputDocument, xComponent As Integer, yComponent As Integer,
                                           Optional cancellation As CancellationToken = Nothing) As OutputDocument
+        Return ReprojectPlots(output, xComponent, yComponent, Nothing, cancellation)
+    End Function
+
+    ''' <summary>Shows the chosen biplot scaling in place of the loading-only plot within the chart allowance.</summary>
+    Public Shared Function ReprojectPlots(output As OutputDocument, xComponent As Integer, yComponent As Integer,
+                                          biplotScaling As Double?, cancellation As CancellationToken) As OutputDocument
         cancellation.ThrowIfCancellationRequested()
+        If biplotScaling.HasValue AndAlso Not {0.0R, 0.5R, 1.0R}.Contains(biplotScaling.Value) Then
+            Throw New ArgumentOutOfRangeException(NameOf(biplotScaling))
+        End If
         Dim retained = RetainedComponentCount(output)
         Dim summary = FindTable(output, SummaryId).Model.Values
         Dim rank = Convert.ToInt32(summary(6, 1), CultureInfo.InvariantCulture)
@@ -106,13 +116,85 @@ Public NotInheritable Class PcaReport
         End If
         If reason IsNot Nothing Then
             score = Unavailable(ScorePlotId, "PCA scores", reason, ChartAvailability.ScientificUnavailable, cancellation)
-            loadings = Unavailable(LoadingPlotId, "PCA loadings", reason, ChartAvailability.ScientificUnavailable, cancellation)
+            loadings = Unavailable(If(biplotScaling.HasValue, BiplotId, LoadingPlotId),
+                If(biplotScaling.HasValue, "PCA biplot", "PCA loadings"), reason, ChartAvailability.ScientificUnavailable, cancellation)
         Else
             score = ScorePlot(FindTable(output, ScoreTableId), retained, spectrum, xComponent, yComponent, cancellation)
-            loadings = LoadingPlot(FindTable(output, LoadingTableId), spectrum, xComponent, yComponent, cancellation)
+            Dim loadingTable = FindTable(output, LoadingTableId)
+            loadings = LoadingPlot(loadingTable, spectrum, xComponent, yComponent, cancellation)
+            If biplotScaling.HasValue Then
+                loadings = Biplot(score, loadings, spectrum, xComponent, yComponent, biplotScaling.Value, cancellation)
+            End If
         End If
         Return New OutputDocument(output.Artifacts.Where(Function(artifact) artifact.Id <> ScorePlotId AndAlso
-            artifact.Id <> LoadingPlotId AndAlso artifact.Id <> ScreePlotId).Concat(New OutputArtifact() {score, loadings, scree}))
+            artifact.Id <> LoadingPlotId AndAlso artifact.Id <> ScreePlotId AndAlso artifact.Id <> BiplotId).Concat(New OutputArtifact() {score, loadings, scree}))
+    End Function
+
+    Private Shared Function Biplot(scoreArtifact As OutputPlotArtifact, loadingArtifact As OutputPlotArtifact,
+                                   spectrum(,) As Object, xComponent As Integer, yComponent As Integer,
+                                   scaling As Double, cancellation As CancellationToken) As OutputPlotArtifact
+        Dim title = "PCA biplot (c = " & scaling.ToString("0.#", CultureInfo.InvariantCulture) & ")"
+        Dim charts = ChartDocumentProjection.Capture("pca-biplot-input", {scoreArtifact, loadingArtifact}, cancellation).Charts
+        Dim scores = charts(0), loadings = charts(1)
+        If scores.Availability <> ChartAvailability.Available Then
+            Return Unavailable(BiplotId, title, scores.Diagnostic, scores.Availability, cancellation)
+        End If
+        Dim variables = loadings.Series(0).Points
+        Dim observations = scores.Series.SelectMany(Function(item) item.Points).ToArray()
+        If scores.Series.Count + 2 > MaximumScoreGroups OrElse observations.Length + 4 * variables.Count - 1 > MaximumPlotPoints Then
+            Return Unavailable(BiplotId, title, "The complete biplot exceeds the drawing limit. All fitted coordinates are retained.",
+                ChartAvailability.TransportUnavailable, cancellation)
+        End If
+
+        Dim scoreCoordinates = Coordinates(observations)
+        Dim loadingCoordinates = Coordinates(variables)
+        Dim eigenvalues = {CDbl(spectrum(xComponent + FirstBodyRow - 1, 1)), CDbl(spectrum(yComponent + FirstBodyRow - 1, 1))}
+        Dim scaled = MultivariatePlotGeometry.Biplot(scoreCoordinates, loadingCoordinates, eigenvalues,
+            observations.Length, variables.Count, scaling)
+        Dim scoreX = scaled.ScoreX, scoreY = scaled.ScoreY, loadingX = scaled.LoadingX, loadingY = scaled.LoadingY
+        Dim result As New List(Of ChartSeries)
+        Dim ordinal = 0
+        For Each group In scores.Series
+            Dim groupPoints As New List(Of ChartPoint)
+            For Each point In group.Points
+                cancellation.ThrowIfCancellationRequested()
+                groupPoints.Add(New ChartPoint(scoreX(ordinal), scoreY(ordinal), label:=point.Label,
+                    sourceRow:=point.SourceRow, observationKey:=point.ObservationKey))
+                ordinal += 1
+            Next
+            result.Add(New ChartSeries(group.Id, group.Name, ChartSeriesRole.Observation,
+                ChartConnection.Disconnected, ChartMarker.Point, groupPoints, colorKey:=group.ColorKey, cancellation:=cancellation))
+        Next
+        Dim rays As New List(Of ChartPoint)
+        Dim tips As New List(Of ChartPoint)
+        For i = 0 To variables.Count - 1
+            cancellation.ThrowIfCancellationRequested()
+            If i > 0 Then rays.Add(New ChartPoint(0.0R, Nothing))
+            rays.Add(New ChartPoint(0.0R, 0.0R))
+            rays.Add(New ChartPoint(loadingX(i), loadingY(i)))
+            tips.Add(New ChartPoint(loadingX(i), loadingY(i), label:=variables(i).Label, observationKey:=variables(i).ObservationKey))
+        Next
+        Dim legend = result.Select(Function(item) New ChartLabel(item.Id, item.Name)).ToList()
+        result.Add(New ChartSeries("loading-vectors", "Loading vectors", ChartSeriesRole.Fit,
+            ChartConnection.Straight, ChartMarker.NoMarker, rays, color:=&H93591A, cancellation:=cancellation))
+        result.Add(New ChartSeries("loading-tips", "Variables", ChartSeriesRole.Observation,
+            ChartConnection.Disconnected, ChartMarker.Plus, tips, color:=&H93591A, cancellation:=cancellation))
+        legend.Add(New ChartLabel("loading-tips", "Variables"))
+        Dim description = "Scores and loading vectors for the selected components use the same physical units with biplot scaling c = " &
+            scaling.ToString("0.#", CultureInfo.InvariantCulture) & ". Vectors start at zero."
+        Dim chart As New ChartDescription(BiplotId, BiplotId, BiplotId, title, title, title, description, ChartKind.XY,
+            ChartAvailability.Available, scores.XAxis, scores.YAxis, result, showLegend:=True, legend:=legend,
+            dependencies:=scores.Dependencies.Concat(loadings.Dependencies))
+        Return New OutputPlotArtifact(BiplotId, BiplotId, title, OutputPlotData.FromPreparedXY(chart, cancellation), title, description)
+    End Function
+
+    Private Shared Function Coordinates(points As IReadOnlyList(Of ChartPoint)) As Double(,)
+        Dim result(points.Count - 1, 1) As Double
+        For i = 0 To points.Count - 1
+            result(i, 0) = points(i).X.Value
+            result(i, 1) = points(i).Y.Value
+        Next
+        Return result
     End Function
 
     Private Shared Function CoordinatesAxis(spectrum(,) As Object, component As Integer, Optional minimum As Double? = Nothing,

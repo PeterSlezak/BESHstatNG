@@ -205,6 +205,13 @@ Friend NotInheritable Class SpcWorksheetReport
                   "Graf používa poradie bodov, pretože hodnoty poradia chýbajú alebo nie sú striktne rastúce.")))
             x = axis.Select(Function(point) CDbl(point.Point.PointIndex + 1)).ToArray()
         End If
+        ' All panels share the full admitted logical axis, even if a panel has missing end samples.
+        Dim first = x.Min(), last = x.Max()
+        Dim ordinalAxis = x.Select(Function(value, i) value = axis(i).Point.PointIndex + 1.0R).All(Function(matches) matches)
+        Dim pointAxis As New ChartAxis(ChartScale.Linear, XTitle(),
+            minimum:=If(first = last, CType(Nothing, Double?), first),
+            maximum:=If(first = last, CType(Nothing, Double?), last),
+            majorUnit:=If(ordinalAxis, CType(Math.Max(1.0R, Math.Ceiling((last - first) / 10.0R)), Double?), Nothing))
         Dim geometry As New List(Of Object())
         For Each boundary In projection.StageBoundaries
             geometry.Add(R(axis(boundary.Ordinal - 1).Point.PointIndex + 1, axis(boundary.Ordinal).Point.PointIndex + 1,
@@ -258,7 +265,7 @@ Friend NotInheritable Class SpcWorksheetReport
                                 "Body procesu, regulačné medze a označené signály. Medzery prerušujú spojnice.")
             Dim legend = series.Select(Function(item) New ChartLabel(item.Id, item.Name)).ToArray()
             Dim chart As New ChartDescription(chartId, chartId, chartId, caption, caption, purpose, description, ChartKind.XY,
-                ChartAvailability.Available, New ChartAxis(ChartScale.Linear, XTitle()), New ChartAxis(ChartScale.Linear, caption),
+                ChartAvailability.Available, pointAxis, New ChartAxis(ChartScale.Linear, caption),
                 series, showLegend:=True, legend:=legend, dependencies:={dependency})
             artifacts.Add(New OutputPlotArtifact(chartId, chartId, purpose, OutputPlotData.FromPreparedXY(chart, token), caption, description))
         Next
@@ -292,8 +299,7 @@ Friend NotInheritable Class SpcWorksheetReport
                 End If
             End If
             If connection = ChartConnection.Straight AndAlso i > 0 AndAlso point IsNot Nothing AndAlso panel.Points(i - 1) IsNot Nothing AndAlso
-               (point.PointIndex <> panel.Points(i - 1).PointIndex + 1 OrElse
-                                 point.StageId <> panel.Points(i - 1).StageId OrElse point.Phase <> panel.Points(i - 1).Phase OrElse
+               (SpcUnivariateChartProjectionPolicy.BreaksConnection(panel.Points(i - 1), point) OrElse
                  (channel = SpcChartChannel.Statistic AndAlso options.ResetAfterSignal AndAlso
                   (options.Chart = SpcChartType.Mewma OrElse options.Chart = SpcChartType.Mcusum) AndAlso panel.Points(i - 1).IsSignalled)) Then
                 points.Add(New ChartPoint(Midpoint(x(i - 1), x(i)), Nothing))

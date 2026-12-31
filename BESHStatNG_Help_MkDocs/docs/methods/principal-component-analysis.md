@@ -23,9 +23,18 @@ The score and loading charts use separate XY markers, and the scree chart shows 
 
 The Office score and loading previews can place labels beside points with a leader. When space is tight, fewer captions can fit. Use the score and loading tables for complete names, including duplicate captions, and enlarge the view to see more of the chart. Long text in worksheet chart helpers can be abbreviated with an ellipsis and a source key where available.
 
-The score and loading previews use the same physical length per unit on both axes. If the automatic scale leaves one dimension too narrow in a score plot, the layout can extend that dimension's displayed range and choose wider tick intervals. The score coordinates, fit and explicit bounds stay as calculated or specified. Permitted static output uses the preview layout. Editable Excel charts request equal scaling within the inner plot area, and Excel manages the final layout. Check the scale after resizing. If the preview cannot display the axes legibly, use the result tables for the complete coordinates.
+Under **Variable view**, select the loading plot or a 2D biplot with scaling `c = 0`, `0.5` or `1`. The biplot uses the selected fitted components. Each score is divided by `(√eigenvalue × √observations)^(1 − c)` on its axis. Multiply the corresponding loading coefficient by that same factor to get the vector endpoint. Switching the view keeps the fitted tables and uses the loading chart's place in the output. Both selected components must be numerically resolved.
+
+In an editable Office worksheet biplot, each loading ray uses a pair of rows in the chart's helper range. The first is the origin. Edit the X and Y cells on the second row to move that variable's endpoint. The matching tip marker reads those cells through worksheet formulas. Restore the original values to restore the ray and marker. The helper's variable column identifies each tip, including when endpoints overlap. The fitted loading table continues to report the analysis values.
+
+The score, loading and biplot previews use the same physical length per unit on both axes. If the automatic scale leaves one dimension too narrow in a score plot, the layout can extend that dimension's displayed range and choose wider tick intervals. The score coordinates, fit and explicit bounds stay as calculated or specified. Permitted static output uses the preview layout. Editable Excel charts request equal scaling within the inner plot area, and Excel manages the final layout. Check the scale after resizing. If the preview cannot display the axes legibly, use the result tables for the complete coordinates.
 
 The Office Input and Output allowances each start at 100,000 positions. Review the acquired rows before fitting. The Output allowance covers the report tables and the complete backing ranges for the charts. If a chart is omitted for lack of Output, increase Output and republish the retained fit. Change Input and acquire again when you need more observations. Windows defaults to unlimited Input and Output. [Cell limits](../global-settings.md#cell-limits)
+
+!!! note "Slovensky · biplot"
+    V poli **Zobrazenie premenných** vyberte graf záťaží alebo biplot s mierkou `c = 0`, `0,5` či `1`. Biplot používa dva vybrané komponenty a pôvodné riadky. Zmena mierky znovu nespúšťa výpočet. Po zmene veľkosti grafu overte rovnakú fyzickú mierku na oboch osiach.
+
+    V upraviteľnom biplote Office má každá záťaž dva pomocné riadky. Prvý určuje začiatok v bode (0, 0). Zmenou X a Y v druhom riadku posuniete koniec úsečky aj jeho značku. Značka číta tieto bunky cez vzorce. Obnovením pôvodných súradníc obnovíte obidve zobrazenia. Názov premennej nájdete v pomocnom stĺpci pre značky.
 
 ### Worked PCA example
 
@@ -52,6 +61,8 @@ To check a chart, compare the worksheet row 4 score and the row 6 score with the
 The means are both zero. The covariance matrix has diagonal entries \(40000/3\) and \(4/3\), with zero covariance between the variables. PC1 and PC2 scores equal X and Y up to separate component signs. The score spans are 200 and 2. Compare the preview axes and ticks, then exchange the axes in the Office pane. The short data span moves to the horizontal axis, and its displayed range can widen to leave room for ticks. The score table and the four observation identities remain the same.
 
 Repeat with `Group` and `Record` as the optional group and label variables. In the Office pane set the group position to 3 and the label position to 4. Series `A` contains worksheet rows 2 and 4, and series `a` contains rows 3 and 5. Selecting `AlternateGroup` instead gives `b`, `A`, `a` in that order, with rows 2 and 5 in `b`. The two `dup` labels identify separate observations. Keep the two measurement columns selected so the grouping comparison uses the same fit.
+
+Select the Office biplot at `c = 1` with PC2 on X and PC1 on Y. Publish the editable chart. In the first loading ray's second helper row, record X and Y. Add 0.125 to X, then subtract 0.25 from Y. The tip should follow each change. Restore both values and compare the ray and tip with their original coordinates.
 
 In Excel-DNA, add column Z as a third measurement and retain three covariance components for the 3D score plot. Use the original measurements first. The centered columns are mutually orthogonal and the descending score spans are 200, 20 and 2, corresponding to X, Z and Y up to independent signs. The 3D axes display labeled intervals even though the three score spans have different magnitudes. Each observation appears once with its original caption and group. Compare with a copy in which X is divided by 50, Y is multiplied by 1.2 and Z by 0.06. The smaller spans follow X, Y and Z in that order and equal 4, 2.4 and 1.2.
 
