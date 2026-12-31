@@ -1397,6 +1397,51 @@
   <data name="AcceptReducedInput" xml:space="preserve"><value>Analyzovať načítané údaje</value></data>
   <data name="DeclineReducedInput" xml:space="preserve"><value>Odmietnuť</value></data>
   <data name="ReducedInputDeclined" xml:space="preserve"><value>Analýza bola zrušená. Nebol odhadnutý žiadny model ani zapísaný žiadny výsledok.</value></data>
+  <data name="ChartReviewChoice" xml:space="preserve"><value>Grafy v hárku</value></data>
+  <data name="ChartReviewEditableOnly" xml:space="preserve"><value>Iba upraviteľné grafy</value></data>
+  <data name="ChartReviewAllowPictures" xml:space="preserve"><value>Upraviteľné grafy, podľa potreby obrázky</value></data>
+  <data name="ChartReviewOnlyTables" xml:space="preserve"><value>Iba tabuľky</value></data>
+  <data name="ChartReviewChoiceHelp" xml:space="preserve"><value>Zmeňte voľbu a znova skontrolujte cieľ. Použijú sa aktuálne výsledky a náhľady v paneli zostanú dostupné. Obrázok vyžaduje súhlas a vhodný graf.</value></data>
+  <data name="ChartReviewHeading" xml:space="preserve"><value>Kontrola grafov pre hárok</value></data>
+  <data name="ChartReviewProvisional" xml:space="preserve"><value>Skontrolujte cieľ a zistite, ktoré grafy môže Excel vložiť. Graf v hárku môže vyzerať inak ako náhľad v paneli.</value></data>
+  <data name="ChartReviewInspected" xml:space="preserve"><value>Skontrolujte výsledok pre každý graf. Ak ho chcete zmeniť, upravte voľby výstupu alebo cieľ a skontrolujte ho znova.</value></data>
+  <data name="ChartReviewConfirm" xml:space="preserve"><value>Potvrdiť výstup do hárka</value></data>
+  <data name="ChartReviewRepeatedCaption" xml:space="preserve"><value>{0} (graf {1})</value></data>
+  <data name="ChartReviewPending" xml:space="preserve"><value>Skontrolovať cieľ</value></data>
+  <data name="ChartReviewXY" xml:space="preserve"><value>Upraviteľný graf XY v Exceli</value></data>
+  <data name="ChartReviewColumns" xml:space="preserve"><value>Upraviteľný stĺpcový graf v Exceli</value></data>
+  <data name="ChartReviewBar" xml:space="preserve"><value>Upraviteľný pruhový graf v Exceli</value></data>
+  <data name="ChartReviewPicture" xml:space="preserve"><value>Statický obrázok v hárku</value></data>
+  <data name="ChartReviewOmitted" xml:space="preserve"><value>Vynechaný</value></data>
+  <data name="ChartReviewPreview" xml:space="preserve"><value>Náhľad je dostupný v paneli.</value></data>
+  <data name="ChartReviewNoPreview" xml:space="preserve"><value>Náhľad v paneli nie je dostupný.</value></data>
+  <data name="ChartReviewHelperSeries" xml:space="preserve"><value>Rady v Exceli sú prepojené s pomocnými bunkami na výstupnom hárku. Ponechajte tieto bunky spolu s grafom.</value></data>
+  <data name="ChartReviewReportSeries" xml:space="preserve"><value>Rady v Exceli sú prepojené s bunkami zapísanej tabuľky výsledkov.</value></data>
+  <data name="ChartReviewCombinedSeries" xml:space="preserve"><value>Rady v Exceli sú prepojené s tabuľkou výsledkov aj s pomocnými bunkami.</value></data>
+  <data name="ChartReviewNativeAppearance" xml:space="preserve"><value>Rady aj vzhľad môžete upraviť. Osi a rozloženie riadi Excel, preto sa popisy značiek a rozstupy môžu líšiť od náhľadu. Úprava grafu výpočet analýzy nezopakuje.</value></data>
+  <data name="ChartReviewPictureFidelity" xml:space="preserve"><value>Obrázok môžete presúvať a meniť jeho veľkosť. Nemá upraviteľné rady v Exceli a pri zmene buniek sa neaktualizuje.</value></data>
+  <data name="ChartReviewTablesChosen" xml:space="preserve"><value>Zvolili ste zápis iba tabuliek. Náhľad zostáva dostupný, ak ho graf podporuje.</value></data>
+  <data name="ChartReviewImageUnsupported" xml:space="preserve"><value>V tomto cieli nemožno vložiť graf ako obrázok. Dostupné tabuľky výsledkov môžete zapísať.</value></data>
+  <data name="ChartReviewBackingReason" xml:space="preserve"><value>Bunky potrebné na prepojenie upraviteľného grafu nie sú v tomto cieli dostupné. Ak chcete upraviteľný graf, zvoľte iné miesto.</value></data>
+  <data name="ChartReviewBudgetReason" xml:space="preserve"><value>Ak chcete zahrnúť upraviteľný graf, zvýšte limit výstupných buniek.</value></data>
+  <data name="ChartReviewNativeUnavailable" xml:space="preserve"><value>V tomto hostiteľovi Excelu alebo cieli nie je upraviteľný graf dostupný.</value></data>
+  <data name="ChartReviewUnsupportedFeatures" xml:space="preserve"><value>Na zachovanie vzhľadu tohto grafu je potrebný statický obrázok.</value></data>
+  <data name="ChartReviewBackingOmitted" xml:space="preserve"><value>Bunky potrebné na prepojenie upraviteľného grafu nie sú dostupné. Vyberte iný cieľ alebo zapíšte dostupné tabuľky.</value></data>
+  <data name="ChartReviewImageRefused" xml:space="preserve"><value>Môžete povoliť statický obrázok alebo zapísať dostupné výsledky bez tohto grafu.</value></data>
+  <data name="ChartReviewHelperRange" xml:space="preserve"><value>Rozsah pomocných buniek {0}.</value></data>
+  <data name="ChartReviewColumnsUnavailable" xml:space="preserve"><value>Toto prostredie Excelu v tomto umiestnení nepodporuje upraviteľné stĺpcové grafy.</value></data>
+  <data name="ChartReviewBarsUnavailable" xml:space="preserve"><value>Toto prostredie Excelu v tomto umiestnení nepodporuje upraviteľné pruhové grafy.</value></data>
+  <data name="ChartReviewLegendUnavailable" xml:space="preserve"><value>Toto prostredie Excelu nedokáže upraviť jednotlivé položky legendy, ktoré tento upraviteľný graf vyžaduje.</value></data>
+  <data name="ChartReviewNoPictureRoute" xml:space="preserve"><value>Dostupné výsledky môžete zapísať bez tohto grafu.</value></data>
+  <data name="ChartReviewSourceSheet" xml:space="preserve"><value>Zdrojový hárok {0}</value></data>
+  <data name="ChartReviewSourceTable" xml:space="preserve"><value>Tabuľka výsledkov {0}</value></data>
+  <data name="ChartReviewRegressionTable" xml:space="preserve"><value>Odhadnuté hodnoty a zdrojové riadky</value></data>
+  <data name="ChartReviewXYRanges" xml:space="preserve"><value>{0} · X {1}, Y {2}</value></data>
+  <data name="ChartReviewCategoryRanges" xml:space="preserve"><value>{0} · kategórie {1}, hodnoty {2}</value></data>
+  <data name="ChartReviewLabelRange" xml:space="preserve"><value>Menovky bodov {0}.</value></data>
+  <data name="ChartReviewLabelLimit" xml:space="preserve"><value>Toto obmedzenie zobrazenia nemení počet pozorovaní v analýze.</value></data>
+  <data name="ChartReviewBlocked" xml:space="preserve"><value>Zápis do hárka je zablokovaný. Dôvod je uvedený v správe pri výsledkoch.</value></data>
+  <data name="ChartReviewBlockedOutcome" xml:space="preserve"><value>Zápis zablokovaný</value></data>
   <data name="PortableChartAllowImage" xml:space="preserve"><value>Povoliť statické obrázky na hárku, keď upraviteľný graf nie je dostupný</value></data>
   <data name="PortableChartEditable" xml:space="preserve"><value>Graf na hárku možno upravovať. Zachovajte bunky s údajmi grafu, aby sa zachovali prepojenia radov.</value></data>
   <data name="PortableChartImage" xml:space="preserve"><value>Hárok bude obsahovať statický obrázok. Môžete ho presunúť a zmeniť jeho veľkosť. Úprava radov nie je dostupná.</value></data>

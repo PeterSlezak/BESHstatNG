@@ -69,6 +69,18 @@ public sealed class DistributionCurveTests
         CollectionAssert.AreEqual(x, native.Series[0].X);
         CollectionAssert.AreEqual(y, native.Series[0].Y);
         Witness(output, chart, "ecdf", new { x, y, input = new[] { 1, 1, 2, 4 } });
+
+        var (target, _, _) = MixedChartPublicationTests.Output(output);
+        var config = OfficePreferenceTests.Snapshot().ToData();
+        config.WorksheetOutputCells = "1";
+        var wire = OutputPlanPresentation.Prepare(output, target.ToTarget(), .05, PreferenceSnapshot.Normalize(config).Snapshot,
+            false, out var prefix);
+        Assert.IsNotNull(prefix.FirstOmittedTable);
+        var plan = PortableWorksheetCharts.Prepare(prefix, target, wire, "curve-extract",
+            new("workbook.ok", "OfficeOnline", false, true, true), 0, true, null, ChartPlacement.Below, default);
+        Assert.AreEqual("office.png", plan.Plots.Single().Renderer);
+        Assert.AreEqual(chart.ArtifactId, plan.Plots.Single().ArtifactId);
+        Assert.AreEqual(1, wire.Tables.Sum(table => table.Cells.Count));
     }
 
     [TestMethod]

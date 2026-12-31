@@ -82,6 +82,9 @@ public sealed class MixedChartPublicationTests
             route.Plots.Select(p => p.ArtifactId).ToArray());
         Assert.IsTrue(route.Plots.Where(p => p.ArtifactId != legacy.Id).All(p => p.Renderer == "office.xy"));
         Assert.AreEqual("chart.legacy-unavailable", route.Outcomes.Single(item => item.ArtifactId == "legacy-reference").Diagnostic);
+        var unavailable = route.Outcomes.Single(item => item.ArtifactId == "unavailable");
+        Assert.AreEqual("chart.scientific-unavailable", unavailable.Diagnostic);
+        Assert.IsFalse(route.Plots.Any(plot => plot.ArtifactId == unavailable.ArtifactId));
     }
 
     [TestMethod]
@@ -191,6 +194,9 @@ public sealed class MixedChartPublicationTests
         Assert.IsTrue(calls.All(c => c.Intent.Regions.Count == 2 + c.Plots.Count));
         Assert.AreEqual("input.example", prefix.SourceDocument.Artifacts.OfType<OutputDiagnosticArtifact>().Single().Code);
         Assert.AreEqual("new-observation", inspected.Observation!.ObservationIdentity);
+        var affected = inspected.Charts.Outcomes.Single(outcome => outcome.ArtifactId == survival.Id);
+        Assert.AreEqual("output.chart-backing-unavailable", affected.FallbackReason);
+        Assert.AreEqual(imageFails ? "output.chart-image-unavailable" : "chart.renderer-selected", affected.Diagnostic);
         if (Environment.GetEnvironmentVariable("BESH_NC_MIXED_CAPTURE") is { Length: > 0 } dir)
         {
             var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);

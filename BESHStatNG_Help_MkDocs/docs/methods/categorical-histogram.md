@@ -11,7 +11,11 @@ Select **Analyse → Graphics → Histogram - Categorical**. For numeric distrib
 
 Choose **Discrete label frequencies** to count a single column of labels. Set **Header mode** to **Required** if the first cell is a header, or **None** if it is an observation. Select **None** for a column containing just A, B, A, C. The result is A = 2, B = 1 and C = 1. Labels appear in first-occurrence order. A numeric cell and a text cell can display the same label while identifying two categories. Blank cells are omitted.
 
-The pane can use editable, range-linked Excel columns or bars for discrete labels and equally spaced numeric bins. Use **Allow static worksheet images if an editable chart is unavailable** for a static chart when the prepared interval geometry requires it. The counts remain available in the results tables.
+The pane can use editable, range-linked Excel columns or bars for discrete labels and equally spaced numeric bins. Choose a destination and select **Inspect output destination** or **Write results**. Expand the plot in **Worksheet plot review** to see its source worksheet, helper block, category range and value ranges. Keep those cells with the chart.
+
+For a small check, enter the header `Group` followed by `Red`, `Blue`, `Red`. Choose **Discrete label frequencies** with the header required. The counts are Red = 2 and Blue = 1. In a new worksheet starting at `G9` with automatic placement, the editable chart uses a four-row by two-column helper block at `G37:H40`. It reads categories from `G38:G39` and frequencies from `H38:H39`. Inspect the ranges shown for your own destination before confirming the write.
+
+When Excel lacks editable column or bar support, the review identifies that capability. An interval shape that needs a picture has its own explanation. You can choose **Editable charts, with pictures when needed** if the review offers it, or write the counts using **Tables only**. If the cells needed to link an editable chart are occupied, try a clear location. If the output allowance is too small, increase it. Inspect the revised destination to reuse the current results before confirming.
 
 ## Overview
 
@@ -32,7 +36,7 @@ Five presentations are available:
 | **Comparative histogram horizontal** | Percentage within each group | Compare exactly two distributions back-to-back, with the first group to the left and the second to the right |
 | **Comparative histogram vertical** | Percentage within each group | Compare exactly two distributions back-to-back, with the first group above zero and the second below |
 
-BESHStatNG creates the result directly as a standard embedded Excel column or bar chart. No worksheet helper columns are required.
+In the Windows Excel add-in, BESHStatNG creates a standard embedded Excel column or bar chart without worksheet helper columns.
 
 !!! note
     A categorical histogram is descriptive. It does not test whether distributions, means, variances, or other population characteristics differ between groups.

@@ -35,10 +35,19 @@
         <p id="new-worksheet-cell-error" class="option-error" role="status">@(!State.OutputDraftValid ? Text["OutputCellInvalid"] : null)</p>
         <p class="option-hint">@Text["NewWorksheetHint"]</p>
     }
-    @if (State.HasPortableChart)
+    @if (State.OffersChartOutputChoices)
     {
-        <label><input id="allow-chart-image" type="checkbox" checked="@State.AllowChartImage" disabled="@State.Picking"
-            @onchange="e => State.SetAllowChartImage(e.Value is true)" /> @Text["PortableChartAllowImage"]</label>
+        <label for="worksheet-charts">@Text["ChartReviewChoice"]</label>
+        <select id="worksheet-charts" value="@(State.TablesOnly ? "tables" : State.AllowChartImage ? "pictures" : "editable")"
+                disabled="@State.Picking" aria-describedby="worksheet-charts-help" @onchange="ChartChoiceChanged">
+            <option value="editable">@Text["ChartReviewEditableOnly"]</option>
+            @if (State.OffersImageFallback || State.AllowChartImage)
+            {
+                <option value="pictures" disabled="@(!State.OffersImageFallback)">@Text["ChartReviewAllowPictures"]</option>
+            }
+            <option value="tables">@Text["ChartReviewOnlyTables"]</option>
+        </select>
+        <p id="worksheet-charts-help" class="option-hint">@Text["ChartReviewChoiceHelp"]</p>
     }
     @if (State.Plots.Count > 0 || State.CoxCurvePreview is not null)
     {
@@ -58,6 +67,12 @@
     {
         var destination = int.TryParse(e.Value as string, out var v) && v is 0 or 1 ? (SpreadsheetOutputDestination)v : SpreadsheetOutputDestination.NewWorkbook;
         State.SwitchDestination(destination);
+    }
+    private void ChartChoiceChanged(ChangeEventArgs e)
+    {
+        if (e.Value is "tables") State.SetTablesOnly(true);
+        else if (e.Value is "editable") State.SetAllowChartImage(false);
+        else if (e.Value is "pictures" && State.OffersImageFallback) State.SetAllowChartImage(true);
     }
     private void PlacementChanged(ChangeEventArgs e)
     {

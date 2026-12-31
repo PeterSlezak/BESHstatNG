@@ -1,0 +1,78 @@
+{
+  "code": "workbook.ok",
+  "state": 0,
+  "observationIdentity": "fixture-observation",
+  "occupiedRegionIds": [],
+  "hasValues": false,
+  "hasFormulas": false,
+  "occupiedCells": [],
+  "plotBounds": [
+    {
+      "startRow": 13,
+      "endRow": 35,
+      "startColumn": 7,
+      "endColumn": 19
+    }
+  ],
+  "chartDataBounds": [
+    {
+      "startRow": 37,
+      "endRow": 40,
+      "startColumn": 7,
+      "endColumn": 8
+    }
+  ],
+  "chartInspection": {
+    "planIdentity": "category-plan",
+    "targetIdentity": "category-target",
+    "workbookIdentity": "fixture-session",
+    "worksheetIdentity": null,
+    "worksheetName": "Categories",
+    "observationIdentity": "fixture-observation",
+    "plotIds": [
+      "plot-category-frequencies"
+    ]
+  },
+  "chartRoutes": {
+    "plot-category-frequencies": "office.columns"
+  },
+  "chartSeriesSources": {
+    "plot-category-frequencies": {
+      "kind": "helpers",
+      "helperBounds": {
+        "startRow": 37,
+        "endRow": 40,
+        "startColumn": 7,
+        "endColumn": 8
+      },
+      "tableArtifactId": null,
+      "series": [
+        {
+          "x": {
+            "startRow": 38,
+            "endRow": 39,
+            "startColumn": 7,
+            "endColumn": 7
+          },
+          "y": {
+            "startRow": 38,
+            "endRow": 39,
+            "startColumn": 8,
+            "endColumn": 8
+          }
+        }
+      ]
+    }
+  },
+  "facts": {
+    "workbookAvailable": true,
+    "sheetExists": false,
+    "identityUnambiguous": true,
+    "writable": true,
+    "protectedSheet": false,
+    "mergedConflict": false,
+    "canCreateWorksheet": true,
+    "worksheetNameValid": true,
+    "newWorksheetNameCollision": false
+  }
+}

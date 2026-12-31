@@ -1,0 +1,40 @@
+@inject OfficeStrings Text
+@if (State.WorksheetChartDecisions is { Count: > 0 } chartDecisions)
+{
+    <section aria-labelledby="worksheet-chart-review-heading">
+        <h4 id="worksheet-chart-review-heading">@Text["ChartReviewHeading"]</h4>
+        <p id="worksheet-chart-review-status" role="status">@Text[State.HasInspectedChartDecisions ? "ChartReviewInspected"
+            : State.ChartPublicationBlocked ? "ChartReviewBlocked" : "ChartReviewProvisional"]</p>
+        <ul>
+            @foreach (var chart in chartDecisions)
+            {
+                <li @key="chart.ArtifactId">
+                    <details>
+                        <summary><strong>@chart.Caption</strong> <span>&middot; @chart.Outcome</span></summary>
+                        <p>@chart.Preview</p>
+                        @if (chart.PreviewNotice is { } previewNotice) { <p>@previewNotice</p> }
+                        @if (chart.Fidelity is not null)
+                        {
+                            @if (chart.Reason is { } fallbackReason) { <p>@fallbackReason</p> }
+                            <p>@chart.Fidelity</p>
+                            @if (chart.Bindings.Count > 0)
+                            {
+                                <ul>
+                                    @foreach (var binding in chart.Bindings) { <li>@binding</li> }
+                                </ul>
+                            }
+                        }
+                        @if (chart.Diagnostic is { } diagnostic)
+                        {
+                            <p>@Text["Technical"] <code>@diagnostic</code></p>
+                        }
+                    </details>
+                    @if (chart.Fidelity is null && chart.Reason is { } omission) { <p class="option-hint">@omission</p> }
+                </li>
+            }
+        </ul>
+    </section>
+}
+@code {
+    [Parameter, EditorRequired] public AnalysisPilotState State { get; set; } = default!;
+}

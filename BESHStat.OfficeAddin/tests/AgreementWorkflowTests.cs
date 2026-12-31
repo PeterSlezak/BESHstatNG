@@ -446,17 +446,29 @@ public sealed class AgreementWorkflowTests
         var workbook = new AnalysisPilotTests.Workbook(sources[0]);
         await using var state = new AnalysisPilotState(descriptor, draft, workbook, host);
         SetReferences(state, sources, paired: true);
-        state.SetAllowChartImage(image);
         await state.RunAsync();
         Assert.AreEqual("analysis.completed", state.Code);
+        state.SetAllowChartImage(image);
+        Assert.IsFalse(state.HasInspectedChartDecisions);
+        Assert.AreEqual("Check destination", state.WorksheetChartDecisions.Single().Outcome);
         await state.WriteResultsAsync();
         Assert.AreEqual(0, workbook.Writes);
         Assert.AreEqual(renderer, host.Plots.SingleOrDefault()?.Renderer);
         Assert.AreEqual(1, host.Probes);
+        Assert.IsTrue(state.ShowsEmptyConfirmation);
+        Assert.IsTrue(state.HasInspectedChartDecisions);
+        var decision = state.WorksheetChartDecisions.Single();
+        Assert.AreEqual(renderer switch { "office.xy" => "Editable Excel XY chart",
+            "office.png" => "Static worksheet picture", _ => "Omitted" }, decision.Outcome);
+        if (native) StringAssert.Contains(decision.Fidelity!, "linked helper cells");
+        if (image) StringAssert.Contains(decision.Fidelity!, "does not update");
+        if (renderer is null) StringAssert.Contains(decision.Reason!, "allow a static picture");
+        Console.WriteLine($"{decision.Caption} | {decision.Outcome} | {decision.Reason} | {decision.Fidelity} | route={renderer ?? "omitted"} | before={workbook.Writes}");
         await state.WriteAsync();
         Assert.AreEqual("output.completed", state.Code);
         Assert.AreEqual(1, host.AgreementReads);
         Assert.AreEqual(1, workbook.Writes);
+        Console.WriteLine($"write={state.Code} | after={workbook.Writes}");
         var figure = state.PreviewPlot(state.Plots.Single())!;
         if (renderer == "office.png")
             Assert.AreEqual(figure.Svg, host.Plots[0].Svg);

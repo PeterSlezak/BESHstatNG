@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { createProductionWriter, enableWriterTrace, getWriterTrace } from "../wwwroot/js/productionWriter.mjs";
 import { pilotWorkbook } from "./helpers/pilotWorkbook.mjs";
 
@@ -13,14 +13,14 @@ const bounds = (startRow, startColumn, endRow, endColumn) => ({ startRow, startC
 const cell = { row: 0, column: 0, role: "Body", strongEmphasis: false, isPValue: false, isSignificant: false,
     numberFormat: "General", value: { kind: "number", numberValue: 12, textValue: null, booleanValue: null } };
 
-async function setup({ destination = 0, startRow = 6, startColumn = 2, placement = 0, native = false, viewport = null } = {}) {
+async function setup({ destination = 0, startRow = 6, startColumn = 2, placement = 0, native = false, viewport = null, rasterize = () => pixel } = {}) {
     const fake = pilotWorkbook();
     fake.state.nativeCharts = native;
     fake.sheets.set("existing", { id: "existing", name: "Existing" });
     const renderCalls = [];
     const writer = createProductionWriter(fake.scope, {
         getWorksheetViewport: viewport ? () => viewport : null,
-        renderPlot: async (_, plot) => { renderCalls.push(plot.artifactId); return pixel; }
+        renderPlot: async (_, plot) => { renderCalls.push(plot.artifactId); return rasterize(plot); }
     });
     const pin = await writer.pinSource(fake.state.snapshot());
     const plan = { schemaVersion: 1, tableCount: 1,
@@ -192,13 +192,141 @@ test("observed versus fitted uses the verified diagnostic table ranges", async (
     x.intent.regions[1].bounds = proposal;
     x.intent.guards[0] = proposal;
     x.plots[0].scatter = { ...scatter, series: [pointSeries] };
+    Object.assign(x.scope, { DOMParser: class {}, Image: class {},
+        document: { createElement: () => ({ getContext: () => ({}) }) } });
+    for (const plot of x.plots) Object.assign(plot, { reviewRoute: true, allowStaticImage: true });
+    x.plots[1].legacyImageOnly = true;
     const inspected = await x.inspect();
     assert.equal(inspected.code, "workbook.ok");
     assert.deepEqual(inspected.chartDataBounds, []);
+    assert.deepEqual(inspected.chartRoutes, { "plot-regression-observed-fitted": "office.xy", box: "office.png" });
+    assert.deepEqual(inspected.chartSeriesSources, {
+        "plot-regression-observed-fitted": { kind: "report", helperBounds: null, tableArtifactId: artifactId,
+            series: [{ x: bounds(7, 2, 9, 2), y: bounds(7, 3, 9, 3), tableArtifactId: artifactId }] }
+    });
+    assert.equal(x.state.mutations, 0);
+    x.plots[0].scatter = { ...scatter, series: [pointSeries, referenceSeries] };
+    const mixed = await x.inspect();
+    const backing = mixed.chartDataBounds[0];
+    const linked = { x: bounds(7, 2, 9, 2), y: bounds(7, 3, 9, 3), tableArtifactId: artifactId };
+    assert.deepEqual(backing, bounds(53, 2, 55, 3));
+    assert.deepEqual(mixed.chartSeriesSources[x.plots[0].artifactId], {
+        kind: "report-and-helpers", helperBounds: backing, tableArtifactId: artifactId,
+        series: [linked, { x: bounds(54, 2, 55, 2), y: bounds(54, 3, 55, 3) }]
+    });
+    x.state.sheetId = "existing";
+    x.state.setCell(53, 2, "edited-helper");
+    x.state.setCell(100, 8, "unrelated");
+    x.state.sheetId = "sheet-1";
+    assert.equal((await x.writer.execute(x.plan, x.intent, null)).code, "output.consent-stale");
+    assert.equal(x.state.mutations, 0);
+    assert.equal(x.cells.get("existing:53:2").value, "edited-helper");
+    assert.equal(x.cells.get("existing:100:8").value, "unrelated");
+    x.state.sheetId = "existing";
+    x.state.setCell(53, 2, "", "Empty");
+    x.state.sheetId = "sheet-1";
+    assert.equal((await x.inspect()).code, "workbook.ok");
     assert.equal((await x.writer.execute(x.plan, x.intent, null)).code, "output.completed");
     assert.equal(x.charts[0].series.items[0].xRange.address, "'Existing'!B7:B9");
     assert.equal(x.charts[0].series.items[0].yRange.address, "'Existing'!C7:C9");
-    assert.deepEqual(x.renderCalls, ["box"]);
+    assert.equal(x.charts[0].series.items[1].xRange.address, "'Existing'!B54:B55");
+    assert.equal(x.charts[0].series.items[1].yRange.address, "'Existing'!C54:C55");
+    assert.equal(x.cells.get("existing:100:8").value, "unrelated");
+    assert.deepEqual(x.renderCalls, ["box", "box", "box"]);
+    await x.writer.dispose();
+});
+
+test("reviewed weighted regression uses the weighted residual column among four native plots", async () => {
+    const x = await setup({ destination: 1, native: true });
+    const reportId = "table-regression-diagnostic-rows";
+    const headers = ["Fitted response", "Observed response", "Response residual",
+        "Weighted residual (√weight × response residual)", "Leverage", "Cook distance"];
+    const values = [pointSeries.x, pointSeries.y, [1, 0, 3], [2, 0, 4], [1, 3, 5], [2, 1, 8]];
+    const table = x.plan.tables[0];
+    Object.assign(table, { artifactId: reportId, bounds: bounds(6, 2, 9, 7), rowCount: 4, columnCount: headers.length,
+        cells: Array.from({ length: 4 }, (_, row) => headers.map((header, column) => ({
+            ...cell, row, column, role: row ? "Body" : "TopColumnHeader", value: row
+                ? { ...cell.value, numberValue: values[column][row - 1] }
+                : { ...cell.value, kind: "text", textValue: header, numberValue: null }
+        }))).flat() });
+    const reference = { ...referenceSeries, y: [0, 0] };
+    const design = [["observed-fitted", 0, 1], ["residual-fitted", 0, 2],
+        ["weighted-residual-fitted", 0, 3], ["influence", 4, 5]];
+    const original = x.plots[0];
+    x.plots.splice(0, x.plots.length, ...design.map(([id, xc, yc], index) => {
+        const markers = { ...pointSeries, name: headers[yc], x: values[xc], y: values[yc] };
+        return { ...original, artifactId: "plot-regression-" + id, reviewRoute: true, allowStaticImage: false,
+            bounds: bounds(11 + 28 * index, 2, 37 + 28 * index, 17),
+            scatter: { ...scatter, series: xc === 0 && yc !== 1 ? [markers, reference] : [markers] } };
+    }));
+    x.intent.regions = [table, ...x.plots].map(({ artifactId, bounds }) => ({ artifactId, bounds, mayMutate: true }));
+    x.intent.guards = x.plots.map(plot => plot.bounds);
+    const prepared = await x.inspect();
+    assert.equal(prepared.code, "workbook.ok");
+    assert.deepEqual(Object.values(prepared.chartRoutes), Array(4).fill("office.xy"));
+    assert.deepEqual(prepared.chartDataBounds, [bounds(107, 2, 109, 3), bounds(111, 2, 113, 3)]);
+    const weighted = prepared.chartSeriesSources["plot-regression-weighted-residual-fitted"];
+    assert.deepEqual(weighted, { kind: "report-and-helpers", tableArtifactId: reportId, helperBounds: bounds(111, 2, 113, 3),
+        series: [
+            { x: bounds(7, 2, 9, 2), y: bounds(7, 5, 9, 5), tableArtifactId: reportId },
+            { x: bounds(112, 2, 113, 2), y: bounds(112, 3, 113, 3) }
+        ] });
+    assert.equal(x.state.mutations, 0);
+    assert.deepEqual((await x.writer.execute(x.plan, x.intent, null)).confirmedWrittenIds,
+        [reportId, ...x.plots.map(plot => plot.artifactId)]);
+    assert.equal(x.charts[2].series.items[0].xRange.address, "'Results'!B7:B9");
+    assert.equal(x.charts[2].series.items[0].yRange.address, "'Results'!E7:E9");
+    assert.equal(x.charts[2].series.items[1].yRange.address, "'Results'!C112:C113");
+    assert.deepEqual(x.renderCalls, []);
+    await x.writer.dispose();
+});
+
+test("reviewed legacy plots require picture permission and bind actual chart and picture routes", async t => {
+    let imageFails = false;
+    const x = await setup({ native: true, rasterize: () => {
+        if (imageFails) throw new Error("local rasterizer failure");
+        return pixel;
+    } });
+    for (const plot of x.plots) Object.assign(plot, { reviewRoute: true, allowStaticImage: false });
+    x.plots[1].legacyImageOnly = false;
+    assert.deepEqual(await x.inspect(), { code: "output.chart-image-disabled", chartArtifactId: "box" });
+    assert.equal(x.state.mutations, 0);
+    assert.deepEqual(x.renderCalls, []);
+
+    x.plots[1].legacyImageOnly = true;
+    for (const plot of x.plots) plot.allowStaticImage = true;
+    assert.deepEqual(await x.inspect(), { code: "output.chart-image-unsupported", chartArtifactId: "box" });
+    x.scope.DOMParser = class {};
+    x.scope.Image = class {};
+    x.scope.document = { createElement: () => ({ getContext: () => ({}) }) };
+    imageFails = true;
+    assert.deepEqual(await x.inspect(), { code: "output.chart-image-unavailable", chartArtifactId: "box" });
+    assert.equal(x.state.mutations, 0);
+
+    imageFails = false;
+    const first = await x.inspect();
+    assert.equal(first.code, "workbook.ok");
+    assert.deepEqual(first.chartRoutes, { scatter: "office.xy", box: "office.png" });
+    assert.deepEqual(first.chartSeriesSources, { scatter: { kind: "helpers", helperBounds: bounds(50, 2, 53, 5), tableArtifactId: null,
+        series: [
+            { x: bounds(51, 2, 53, 2), y: bounds(51, 3, 53, 3) },
+            { x: bounds(51, 4, 52, 4), y: bounds(51, 5, 52, 5) }
+        ] } });
+    assert.equal(x.state.mutations, 0);
+    x.state.nativeCharts = false;
+    assert.equal((await x.writer.execute(x.plan, x.intent, null)).code, "output.consent-stale");
+    assert.equal(x.state.mutations, 0);
+    x.state.nativeCharts = true;
+    const final = await x.inspect();
+    assert.notEqual(final.observationIdentity, first.observationIdentity);
+    assert.deepEqual(final.chartRoutes, first.chartRoutes);
+    const written = await x.writer.execute(x.plan, x.intent, null);
+    assert.equal(written.code, "output.completed");
+    assert.equal(x.charts.length, 1);
+    assert.equal(x.images.length, 1);
+    assert.deepEqual(written.confirmedWrittenIds, ["table", "scatter", "box"]);
+    t.diagnostic(JSON.stringify({ routes: final.chartRoutes, sources: final.chartSeriesSources, before: 0,
+        written: written.confirmedWrittenIds, mutations: x.state.mutations }));
     await x.writer.dispose();
 });
 
@@ -272,6 +400,10 @@ for (const [id, counts, helperPositions] of [
     assert.equal(x.state.storedPositions(chart.sheetId), helperPositions + x.plan.tables[0].cells.length);
     assert.deepEqual(chart.series.items.map(series => series.xRange.rowCount), [...counts, 2, 2]);
     assert.deepEqual(chart.series.items.map(series => series.yRange.rowCount), [...counts, 2, 2]);
+    const reviewed = checked.chartSeriesSources[id].series;
+    assert.deepEqual(reviewed.map(source => source.x.endRow - source.x.startRow + 1), [...counts, 2, 2]);
+    assert.deepEqual(reviewed.map(source => source.label ? source.label.endRow - source.label.startRow + 1 : 0), [...counts, 0, 0]);
+    assert.equal(reviewed[0].label.startColumn, reviewed[0].x.startColumn + 2);
     const [first] = chart.series.items;
     const address = first.xRange.address.split("!").at(-1).split(":")[0];
     async function readLinkedFirst() {
@@ -1021,11 +1153,67 @@ async function portableColumns({ destination = 0, allowance = 15 } = {}) {
     return x;
 }
 
+test("reviewed categorical chart exposes the serialized bindings used by the native writer", async t => {
+    const { plan, intent, plots } = JSON.parse(readFileSync(new URL("./categorical-review-writer-request.json", import.meta.url), "utf8"));
+    const fake = pilotWorkbook();
+    fake.state.nativeCharts = fake.state.columnCharts = fake.state.expectChartSeed = true;
+    const writer = createProductionWriter(fake.scope);
+    const pin = await writer.pinSource(fake.state.snapshot());
+    intent.workbookIdentity = pin.sessionIdentity;
+    const id = "plot-category-frequencies";
+    fake.state.columnCharts = false;
+    assert.deepEqual(await writer.prepareOutput(plan, intent, pin.sourceToken, plots),
+        { code: "output.chart-columns-unavailable", chartArtifactId: id });
+    assert.equal(fake.state.mutations, 0);
+    fake.state.columnCharts = true;
+    const initial = await writer.prepareOutput(plan, intent, pin.sourceToken, plots);
+    assert.equal(initial.code, "workbook.ok");
+    fake.state.columnCharts = false;
+    assert.equal((await writer.execute(plan, intent, null)).code, "output.consent-stale");
+    assert.equal(fake.state.mutations, 0);
+    fake.state.columnCharts = true;
+    const inspection = await writer.prepareOutput(plan, intent, pin.sourceToken, plots);
+    assert.equal(inspection.code, "workbook.ok");
+    assert.notEqual(inspection.observationIdentity, initial.observationIdentity);
+    assert.equal(fake.state.mutations, 0);
+    assert.deepEqual(inspection.chartInspection, { planIdentity: "category-plan", targetIdentity: "category-target",
+        workbookIdentity: pin.sessionIdentity, worksheetIdentity: null, worksheetName: "Categories",
+        observationIdentity: inspection.observationIdentity, plotIds: [id] });
+    assert.deepEqual(inspection.plotBounds, [bounds(13, 7, 35, 19)]);
+    assert.deepEqual(inspection.chartRoutes, { [id]: "office.columns" });
+    assert.deepEqual(inspection.chartDataBounds, [bounds(37, 7, 40, 8)]);
+    assert.deepEqual(inspection.chartSeriesSources, { [id]: { kind: "helpers", helperBounds: bounds(37, 7, 40, 8),
+        tableArtifactId: null, series: [{ x: bounds(38, 7, 39, 7), y: bounds(38, 8, 39, 8) }] } });
+    assert.equal((await writer.execute(plan, intent, null)).code, "output.completed");
+    const chart = fake.charts[0];
+    const native = chart.series.items[0];
+    assert.equal(native.xRange.address, "'Categories'!G38:G39");
+    assert.equal(native.yRange.address, "'Categories'!H38:H39");
+    assert.equal(chart.axes.categoryAxis.source, native.xRange.address);
+    assert.deepEqual([38, 39].map(row => fake.cells.get(chart.sheetId + ":" + row + ":7").value), ["Red", "Blue"]);
+    t.diagnostic(JSON.stringify({ ranges: [native.xRange.address, native.yRange.address], mutations: fake.state.mutations }));
+
+    const { intent: _, ...reply } = inspection;
+    reply.observationIdentity = reply.chartInspection.observationIdentity = "fixture-observation";
+    reply.chartInspection.workbookIdentity = "fixture-session";
+    const canonical = JSON.stringify(reply, null, 2) + "\n";
+    const expected = new URL("./categorical-review-writer-reply.json", import.meta.url);
+    if (process.env.BESH_RC_REPLY_CAPTURE)
+        writeFileSync(process.env.BESH_RC_REPLY_CAPTURE, canonical);
+    else assert.deepEqual(JSON.parse(canonical), JSON.parse(readFileSync(expected, "utf8")));
+    await writer.dispose();
+});
+
 for (const destination of [0, 1]) test("prepared column links and literal categories survive first publication on destination " + destination, async () => {
     const x = await portableColumns({ destination });
     const inspected = await x.inspect();
     assert.equal(inspected.code, "workbook.ok");
     assert.equal(inspected.chartRoutes.scatter, "office.columns");
+    const seriesSources = inspected.chartSeriesSources.scatter;
+    assert.equal(seriesSources.kind, "helpers");
+    assert.deepEqual(seriesSources.helperBounds, inspected.chartDataBounds[0]);
+    assert.equal(seriesSources.tableArtifactId, null);
+    assert.deepEqual(seriesSources.series.map(source => source.x), [seriesSources.series[0].x, seriesSources.series[0].x]);
     assert.equal(x.state.mutations, 0);
     const result = await x.writer.execute(x.plan, x.intent, null);
     assert.deepEqual(result.confirmedWrittenIds, ["table", "scatter"]);

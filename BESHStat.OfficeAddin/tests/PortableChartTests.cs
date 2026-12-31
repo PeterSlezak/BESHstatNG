@@ -9,10 +9,38 @@ namespace BESHStat.OfficeAddin.Tests;
 [TestClass]
 public sealed class PortableChartTests
 {
-    internal sealed class ChartHost(OfficeChartProbe probe) : AnalysisPilotTests.Host, IOfficeChartHost
+    internal sealed class ChartHost(OfficeChartProbe probe) : AnalysisPilotTests.Host, IOfficeChartHost, IPilotPlotHost, IPilotHost
     {
         public OfficeChartProbe Probe { get; set; } = probe;
         public int Probes { get; private set; }
+        public OfficeOutputPlan? InspectedPlan { get; private set; }
+        public int RetiredOutputs { get; private set; }
+        Task IPilotHost.InvalidateOutputAsync()
+        {
+            RetiredOutputs++;
+            return Task.CompletedTask;
+        }
+
+        public Func<IReadOnlyList<WorksheetPlot>, PilotReply?, CancellationToken, Task<PilotReply?>>? InspectPlots { get; set; }
+        public List<(WriteIntent Intent, IReadOnlyList<WorksheetPlot> Plots)> InspectedCharts { get; } = [];
+
+        public new async Task<PilotReply?> PreparePlotOutputAsync(OfficeOutputPlan plan, WriteIntent intent, string id,
+            IReadOnlyList<WorksheetPlot> plots, CancellationToken token)
+        {
+            InspectedPlan = plan;
+            InspectedCharts.Add((intent, plots));
+            var reply = await base.PreparePlotOutputAsync(plan, intent, id, plots, token);
+            if (reply is { Code: "workbook.ok" })
+            {
+                var fixture = ChartReply(plan, intent, plots);
+                reply.ChartInspection = InspectionIdentity(intent, reply.ObservationIdentity!, plots);
+                reply.PlotBounds = fixture.PlotBounds;
+                reply.ChartRoutes = fixture.ChartRoutes;
+                reply.ChartSeriesSources = fixture.ChartSeriesSources;
+                reply.ChartDataBounds = fixture.ChartDataBounds;
+            }
+            return InspectPlots is null ? reply : await InspectPlots(plots, reply, token);
+        }
 
         public Task<OfficeChartProbe?> ProbeChartsAsync(string sourceToken, SpreadsheetOutputDestination destination,
             string worksheetId, CancellationToken token)
@@ -21,6 +49,76 @@ public sealed class PortableChartTests
             Probes++;
             return Task.FromResult<OfficeChartProbe?>(Probe);
         }
+    }
+
+    internal static PilotChartInspection InspectionIdentity(WriteIntent intent, string observation, IReadOnlyList<WorksheetPlot> plots) =>
+        new(intent.PlanIdentity, intent.TargetIdentity, observation, intent.WorkbookIdentity, intent.WorksheetIdentity,
+            intent.WorksheetName, plots.Select(plot => plot.ArtifactId).ToArray());
+
+    // Default-size sheets. The writer bridge checks the separately captured Office mock layout.
+    internal static PilotReply ChartReply(OfficeOutputPlan plan, WriteIntent intent, IReadOnlyList<WorksheetPlot> plots)
+    {
+        var tableBottom = plan.Tables.Max(table => table.Bounds.EndRow);
+        var right = plots[0].Placement == ChartPlacement.Right;
+        var drawingColumn = right ? plan.Tables.Max(table => table.Bounds.EndColumn) + 1 : intent.StartColumn;
+        var next = right ? intent.StartRow : tableBottom + 1;
+        var newSheet = intent.Destination == SpreadsheetOutputDestination.NewWorksheet;
+        var drawings = new List<OutputRectangle>();
+        var routes = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var plot in plots)
+        {
+            var width = plot.SizeInPoints ? plot.Width : Math.Clamp(plot.Width * .75, 384, 540);
+            var cols = (int)Math.Ceiling((width + (right ? 12 : 0)) / (newSheet ? 42 : 60));
+            var height = width * plot.Height / plot.Width;
+            var rows = (int)Math.Ceiling((height + (newSheet || !right || drawings.Count > 0 ? 12 : 0)) / (newSheet ? 14 : 15));
+            drawings.Add(new(next, drawingColumn, next + rows - 1, drawingColumn + cols - 1));
+            next += rows;
+            routes.Add(plot.ArtifactId, plot.Renderer ?? (plot.LegacyImageOnly ? "office.png" : "office.xy"));
+        }
+        next = Math.Max(next - 1, tableBottom) + 2;
+        var sources = new Dictionary<string, PilotChartSeriesSource>(StringComparer.Ordinal);
+        var helpers = new List<OutputRectangle>();
+        foreach (var plot in plots.Where(plot => routes[plot.ArtifactId] != "office.png"))
+        {
+            var scatter = plot.Scatter!;
+            var ranges = new List<PilotSeriesBinding>();
+            var column = intent.StartColumn;
+            var firstDataRow = next + 1;
+            var rows = scatter.Series.Max(series => series.X.Length) + (plot.Renderer is null ? 1 : 2);
+            if (scatter.Columns is { } categories)
+            {
+                rows = categories.Labels.Length + 2;
+                foreach (var _ in scatter.Series) ranges.Add(new(Cells(intent.StartColumn, rows - 2), Cells(++column, rows - 2)));
+                column += 1 + (categories.PointKeys is null ? 0 : 1);
+            }
+            else
+            {
+                static int Width(NativeWorksheetSeries series) =>
+                    (series.Provenance, series.PointKeys) switch { (null, null) => 2, (not null, not null) => 4, _ => 3 };
+                var compact = (plot.ArtifactId is "ca-map" or "mca-map") && rows * scatter.Series.Sum(Width) > 10000;
+                foreach (var series in scatter.Series)
+                {
+                    ranges.Add(new(Cells(column, series.X.Length), Cells(column + 1, series.Y.Length),
+                        series.PointKeys is null ? null : Cells(column + 2, series.X.Length)));
+                    if (compact) firstDataRow += series.X.Length + 1;
+                    else column += Width(series);
+                }
+                if (compact)
+                {
+                    column += scatter.Series.Max(Width);
+                    rows = firstDataRow - next;
+                }
+            }
+            var block = new OutputRectangle(next, intent.StartColumn, next + rows - 1, column - 1);
+            helpers.Add(block);
+            sources.Add(plot.ArtifactId, new("helpers", block, null, ranges));
+            next += rows + 1;
+
+            OutputRectangle Cells(int col, int length) => new(firstDataRow, col, firstDataRow + length - 1, col);
+        }
+        return new() { Code = "workbook.ok", ObservationIdentity = "fixture-observation",
+            ChartInspection = InspectionIdentity(intent, "fixture-observation", plots), ChartRoutes = routes,
+            ChartSeriesSources = sources, ChartDataBounds = helpers, PlotBounds = drawings };
     }
 
     private static readonly XNamespace Svg = "http://www.w3.org/2000/svg";

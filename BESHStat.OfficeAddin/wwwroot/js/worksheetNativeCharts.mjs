@@ -117,7 +117,7 @@ function regressionReferences(plan, plot, series) {
         const column = table.bounds.startColumn + index;
         return { startRow: table.bounds.startRow + 1, endRow: table.bounds.endRow, startColumn: column, endColumn: column };
     });
-    return linked.every(Boolean) ? { x: linked[0], y: linked[1] } : null;
+    return linked.every(Boolean) ? { x: linked[0], y: linked[1], tableArtifactId: table.artifactId } : null;
 }
 
 function compactCorrespondenceBacking(plot, row, column) {

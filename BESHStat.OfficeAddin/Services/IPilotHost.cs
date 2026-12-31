@@ -21,6 +21,8 @@ public sealed class PilotReply
     public string Code { get; set; } = "host.invalid-response";
     public string? ChartArtifactId { get; set; }
     public IReadOnlyDictionary<string, string>? ChartRoutes { get; set; }
+    public PilotChartInspection? ChartInspection { get; set; }
+    public IReadOnlyDictionary<string, PilotChartSeriesSource>? ChartSeriesSources { get; set; }
     public string? SourceToken { get; set; }
     public string? SessionIdentity { get; set; }
     public string? WorkbookIdentity { get; set; }
@@ -36,6 +38,15 @@ public sealed class PilotReply
     public IReadOnlyList<PilotOccupiedCell>? OccupiedCells { get; set; }
     public PilotTargetFacts? Facts { get; set; }
 }
+
+public sealed record PilotChartInspection(string PlanIdentity, string TargetIdentity, string ObservationIdentity,
+    string? WorkbookIdentity, string? WorksheetIdentity, string WorksheetName, IReadOnlyList<string> PlotIds);
+
+public sealed record PilotChartSeriesSource(string Kind, OutputRectangle? HelperBounds, string? TableArtifactId,
+    IReadOnlyList<PilotSeriesBinding>? Series = null);
+
+public sealed record PilotSeriesBinding(OutputRectangle X, OutputRectangle Y, OutputRectangle? Label = null,
+    string? TableArtifactId = null);
 
 public sealed record PilotOccupiedCell(string Address, string? Value, string? Formula);
 

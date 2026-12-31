@@ -15,6 +15,8 @@ public sealed record WorksheetPlot(string ArtifactId, string Caption, string Des
     double Width, double Height, OutputRectangle Bounds)
 {
     public bool ArtifactScoped { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ReviewRoute { get; init; }
     public bool SizeInPoints { get; init; }
     public bool AllowStaticImage { get; init; }
     public bool LegacyImageOnly { get; init; }

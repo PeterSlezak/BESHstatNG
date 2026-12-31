@@ -1260,6 +1260,51 @@
   <data name="AcceptReducedInput" xml:space="preserve"><value>Analyze retained data</value></data>
   <data name="DeclineReducedInput" xml:space="preserve"><value>Decline</value></data>
   <data name="ReducedInputDeclined" xml:space="preserve"><value>Analysis cancelled. No model was fitted and no results were written.</value></data>
+  <data name="ChartReviewChoice" xml:space="preserve"><value>Worksheet plots</value></data>
+  <data name="ChartReviewEditableOnly" xml:space="preserve"><value>Editable charts only</value></data>
+  <data name="ChartReviewAllowPictures" xml:space="preserve"><value>Editable charts, with pictures when needed</value></data>
+  <data name="ChartReviewOnlyTables" xml:space="preserve"><value>Tables only</value></data>
+  <data name="ChartReviewChoiceHelp" xml:space="preserve"><value>Change this choice and check the destination again to reuse the current results. Pane previews remain available. Pictures require permission and an eligible plot.</value></data>
+  <data name="ChartReviewHeading" xml:space="preserve"><value>Worksheet plot review</value></data>
+  <data name="ChartReviewProvisional" xml:space="preserve"><value>Check the destination to see which plots Excel can insert. The pane preview can look different from a worksheet chart.</value></data>
+  <data name="ChartReviewInspected" xml:space="preserve"><value>Review the inspected outcomes below. To change them, adjust the output choices or destination and check again.</value></data>
+  <data name="ChartReviewConfirm" xml:space="preserve"><value>Confirm worksheet output</value></data>
+  <data name="ChartReviewRepeatedCaption" xml:space="preserve"><value>{0} (plot {1})</value></data>
+  <data name="ChartReviewPending" xml:space="preserve"><value>Check destination</value></data>
+  <data name="ChartReviewXY" xml:space="preserve"><value>Editable Excel XY chart</value></data>
+  <data name="ChartReviewColumns" xml:space="preserve"><value>Editable Excel column chart</value></data>
+  <data name="ChartReviewBar" xml:space="preserve"><value>Editable Excel bar chart</value></data>
+  <data name="ChartReviewPicture" xml:space="preserve"><value>Static worksheet picture</value></data>
+  <data name="ChartReviewOmitted" xml:space="preserve"><value>Omitted</value></data>
+  <data name="ChartReviewPreview" xml:space="preserve"><value>A preview is available in the pane.</value></data>
+  <data name="ChartReviewNoPreview" xml:space="preserve"><value>A pane preview is unavailable.</value></data>
+  <data name="ChartReviewHelperSeries" xml:space="preserve"><value>Excel series use linked helper cells written on the output worksheet. Keep those cells with the chart.</value></data>
+  <data name="ChartReviewReportSeries" xml:space="preserve"><value>Excel series use cells in the written result table.</value></data>
+  <data name="ChartReviewCombinedSeries" xml:space="preserve"><value>Excel series use both the written result table and linked helper cells.</value></data>
+  <data name="ChartReviewNativeAppearance" xml:space="preserve"><value>You can edit the series and formatting. Excel controls axes and layout, so tick labels and spacing may differ from the preview. Editing the chart does not refit the analysis.</value></data>
+  <data name="ChartReviewPictureFidelity" xml:space="preserve"><value>You can move and resize the picture. It contains no editable Excel series and does not update when cells change.</value></data>
+  <data name="ChartReviewTablesChosen" xml:space="preserve"><value>You chose to write tables only. The preview remains available when the plot supports it.</value></data>
+  <data name="ChartReviewImageUnsupported" xml:space="preserve"><value>This destination cannot insert the plot as a picture. You can still write the available result tables.</value></data>
+  <data name="ChartReviewBackingReason" xml:space="preserve"><value>The cells needed to link the editable chart are unavailable at this destination. Choose another location to keep the chart editable.</value></data>
+  <data name="ChartReviewBudgetReason" xml:space="preserve"><value>Increase the output cell limit to include the editable chart.</value></data>
+  <data name="ChartReviewNativeUnavailable" xml:space="preserve"><value>An editable chart is unavailable in this Excel host or destination.</value></data>
+  <data name="ChartReviewUnsupportedFeatures" xml:space="preserve"><value>This plot needs a static picture to preserve its appearance.</value></data>
+  <data name="ChartReviewBackingOmitted" xml:space="preserve"><value>The cells needed to link the editable chart are unavailable. Choose a different destination or write the available tables.</value></data>
+  <data name="ChartReviewImageRefused" xml:space="preserve"><value>You can allow a static picture or write the available results without this plot.</value></data>
+  <data name="ChartReviewHelperRange" xml:space="preserve"><value>Helper range {0}.</value></data>
+  <data name="ChartReviewColumnsUnavailable" xml:space="preserve"><value>This Excel environment does not support editable column charts at this destination.</value></data>
+  <data name="ChartReviewBarsUnavailable" xml:space="preserve"><value>This Excel environment does not support editable bar charts at this destination.</value></data>
+  <data name="ChartReviewLegendUnavailable" xml:space="preserve"><value>This Excel environment cannot format the individual legend entries required by this editable chart.</value></data>
+  <data name="ChartReviewNoPictureRoute" xml:space="preserve"><value>You can write the available results without this plot.</value></data>
+  <data name="ChartReviewSourceSheet" xml:space="preserve"><value>Source worksheet {0}</value></data>
+  <data name="ChartReviewSourceTable" xml:space="preserve"><value>Result table {0}</value></data>
+  <data name="ChartReviewRegressionTable" xml:space="preserve"><value>Fitted observations and source mapping</value></data>
+  <data name="ChartReviewXYRanges" xml:space="preserve"><value>{0} · X {1}, Y {2}</value></data>
+  <data name="ChartReviewCategoryRanges" xml:space="preserve"><value>{0} · categories {1}, values {2}</value></data>
+  <data name="ChartReviewLabelRange" xml:space="preserve"><value>Point labels {0}.</value></data>
+  <data name="ChartReviewLabelLimit" xml:space="preserve"><value>This display limit does not remove observations from the analysis.</value></data>
+  <data name="ChartReviewBlocked" xml:space="preserve"><value>Worksheet publication is blocked. See the report message for the reason.</value></data>
+  <data name="ChartReviewBlockedOutcome" xml:space="preserve"><value>Publication blocked</value></data>
   <data name="PortableChartAllowImage" xml:space="preserve"><value>Allow static worksheet images if an editable chart is unavailable</value></data>
   <data name="PortableChartEditable" xml:space="preserve"><value>The worksheet chart is editable. Keep its chart data cells to preserve the series links.</value></data>
   <data name="PortableChartImage" xml:space="preserve"><value>The worksheet will contain a static image. You can move and resize it. Series editing is unavailable.</value></data>

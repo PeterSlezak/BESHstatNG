@@ -290,36 +290,51 @@ internal static class PortableWorksheetCharts
     private static CdfWorksheetAppearance? ChartAppearance(ChartDescription chart, CdfWorksheetAppearance? appearance) =>
         chart.ReferenceKey == "cdf-curve" ? appearance ?? new() : null;
 
-    internal sealed record ChartOutcome(string ArtifactId, string Caption, string? MessageKey, string Diagnostic);
+    internal sealed record ChartOutcome(string ArtifactId, string Caption, string? MessageKey, string Diagnostic,
+        string? FallbackReason = null);
     internal sealed record Plan(IReadOnlyList<WorksheetPlot> Plots, IReadOnlyList<ChartOutcome> Outcomes)
     {
         public string? Diagnostic => Outcomes.FirstOrDefault()?.Diagnostic;
     }
 
-    internal sealed record InspectedPlan(Plan Charts, WriteIntent Intent, PilotReply? Observation);
+    internal sealed record InspectedPlan(Plan Charts, WriteIntent Intent, PilotReply? Observation, bool ImageUnavailable);
 
     internal static async Task<InspectedPlan> InspectAsync(Func<IReadOnlyDictionary<string, string>, Plan> planCharts,
         Func<IReadOnlyList<WorksheetPlot>, WriteIntent> makeIntent,
         Func<IReadOnlyList<WorksheetPlot>, WriteIntent, Task<PilotReply?>> inspect, CancellationToken token)
     {
         var excluded = new Dictionary<string, string>(StringComparer.Ordinal);
+        var initiatingReasons = new Dictionary<string, string>(StringComparer.Ordinal);
+        var inspectedPlotLimit = BlockedWorksheetPlots.MaximumPlots;
+        var imageUnavailable = false;
+        Plan KeepInitiatingReasons(Plan plan) => new(plan.Plots, plan.Outcomes.Select(item =>
+            initiatingReasons.TryGetValue(item.ArtifactId, out var cause)
+                ? item with { FallbackReason = cause } : item).ToArray());
         for (var attempt = 0; ; attempt++)
         {
             token.ThrowIfCancellationRequested();
             var charts = planCharts(excluded);
+            inspectedPlotLimit = Math.Max(inspectedPlotLimit, charts.Plots.Count);
             var intent = makeIntent(charts.Plots);
             var reply = await inspect(charts.Plots, intent);
             token.ThrowIfCancellationRequested();
             if (reply is not { ChartArtifactId: { } rejected, Code: var reason } ||
                 reason is not ("output.chart-backing-unavailable" or "output.chart-helper-budget" or
                     "output.chart-placement-unavailable" or "output.chart-image-unavailable" or
-                    "output.chart-image-disabled" or "output.chart-request-capacity") ||
+                    "output.chart-image-disabled" or "output.chart-request-capacity" or
+                    "output.chart-native-unavailable" or "output.chart-columns-unavailable" or "output.chart-bars-unavailable" or
+                    "output.chart-legend-unavailable" or "output.chart-image-unsupported") ||
                 !charts.Plots.Any(plot => plot.ArtifactId == rejected) || excluded.GetValueOrDefault(rejected) == reason)
-                return new(charts, intent, reply);
+                return new(KeepInitiatingReasons(charts), intent, reply, imageUnavailable);
 
+            imageUnavailable |= reason == "output.chart-image-unsupported";
+            var previous = charts.Outcomes.FirstOrDefault(item => item.ArtifactId == rejected)?.FallbackReason;
+            if (previous is not null || IsNativeRejection(reason) ||
+                reason is "output.chart-backing-unavailable" or "output.chart-helper-budget")
+                initiatingReasons.TryAdd(rejected, previous ?? reason);
             excluded[rejected] = reason;
             var plotLimit = charts.Outcomes.All(item => IsCorrespondencePlot(item.ArtifactId))
-                ? MaximumCorrespondencePlots : BlockedWorksheetPlots.MaximumPlots;
+                ? MaximumCorrespondencePlots : inspectedPlotLimit;
             if (attempt < 2 * plotLimit + 1) continue;
             // Keep the remaining result tables writeable after bounded local layout retries.
             // Table-only publication still requires its own inspection and consent.
@@ -329,7 +344,7 @@ internal static class PortableWorksheetCharts
             intent = makeIntent([]);
             reply = await inspect([], intent);
             token.ThrowIfCancellationRequested();
-            return new(new([], outcomes), intent, reply);
+            return new(KeepInitiatingReasons(new([], outcomes)), intent, reply, imageUnavailable);
         }
     }
 
@@ -417,14 +432,16 @@ internal static class PortableWorksheetCharts
             var appearance = ChartAppearance(chart, cdfAppearance);
             var caption = strings is not null && FactorChartTitle(chart.ReferenceKey, strings) is { } factorTitle
                 ? factorTitle : Caption(chart) is { Length: > 0 } text ? text : artifact.Purpose;
-            (Candidate?, ChartOutcome) Omit(string key, string reason) =>
-                (null, new(artifact.Id, caption, key, reason));
+            (Candidate?, ChartOutcome) Omit(string key, string reason, string? cause = null) =>
+                (null, new(artifact.Id, caption, key, reason, cause));
             if (excluded == "output.chart-placement-unavailable") return Omit("PortableChartPlacement", excluded);
             if (excluded == "output.chart-request-capacity") return Omit("PortableChartRequestLimit", excluded);
             if (excluded == "output.chart-image-unavailable")
                 return Omit("PortableChartImageFailed", excluded);
             if (excluded == "output.chart-image-disabled")
                 return Omit("PortableChartImageDisabled", excluded);
+            if (excluded == "output.chart-image-unsupported")
+                return Omit("ChartReviewImageUnsupported", excluded);
             var factor = IsFactorPlot(artifact.ReferenceKey);
             if (factor && FactorPlotNotice(chart) is { } factorNotice)
                 return Omit(factorNotice, "chart.factor-unavailable");
@@ -437,7 +454,7 @@ internal static class PortableWorksheetCharts
                 return Omit("PortableChartExtractOmitted", projection.Decision.Code);
             if ((artifact.Data?.Kind == "prepared-xy" || correspondence) && chart.Availability == ChartAvailability.TransportUnavailable)
                 return Omit(PcaNoticeKey(chart) ?? "PortableCurveTransportLimit", "chart.transport-unavailable");
-            if ((IsSelfContainedCurve(artifact) || correspondence) && chart.Availability == ChartAvailability.ScientificUnavailable)
+            if (chart.Availability == ChartAvailability.ScientificUnavailable && UsesGuardedPublication(artifact))
             {
                 var key = PcaNoticeKey(chart) ??
                     (correspondence ? chart.Warnings.FirstOrDefault(warning =>
@@ -445,8 +462,6 @@ internal static class PortableWorksheetCharts
                     : "PortableCurveScientificUnavailable");
                 return Omit(key, "chart.scientific-unavailable");
             }
-            if (correspondence && prefix.IsCorrespondenceWindow && chart.Kind == ChartKind.Categorical && probe is { Columns: false })
-                return Omit("PortableChartUnavailable", "chart.native-columns-unavailable");
             if (IsSelfContainedCurve(artifact) && chart.Availability == ChartAvailability.Available &&
                 (chart.Series.Count > PortableChartSvg.MaximumSeries(chart) ||
                  chart.Series.Sum(series => series.Points.Count) > PortableChartSvg.PointLimit(chart)))
@@ -463,22 +478,29 @@ internal static class PortableWorksheetCharts
                     preview.Width is <= 0 or > BlockedWorksheetPlots.MaximumDimension ||
                     preview.Height is <= 0 or > BlockedWorksheetPlots.MaximumDimension || probe?.Code != "workbook.ok")
                     return Omit("PortableChartUnavailable", "chart.legacy-unavailable");
-                var imageOnly = preview.Scatter is null || !probe.Native ||
-                    excluded is "output.chart-backing-unavailable" or "output.chart-helper-budget";
+                var fallback = excluded ?? (preview.Scatter is null ? "chart.feature-unsupported" :
+                    !probe.Native ? "output.chart-native-unavailable" : null);
+                var imageOnly = fallback is not null;
                 if (imageOnly && (!allowImage || !probe.Image))
                 {
                     if (excluded == "output.chart-helper-budget") return Omit("PortableChartBudget", excluded);
                     if (excluded == "output.chart-backing-unavailable") return Omit("PortableChartBacking", excluded);
-                    return Omit(probe.Image ? "PortableChartImageDisabled" : "PortableChartUnavailable", "chart.legacy-unavailable");
+                    return probe.Image
+                        ? (null, new(artifact.Id, caption, "PortableChartImageDisabled", "chart.fallback-disabled", fallback))
+                        : Omit("ChartReviewImageUnsupported", "output.chart-image-unsupported", fallback);
                 }
                 if (imageOnly && UsesGuardedPublication(artifact))
                     return (new(preview with { Scatter = null }, ImageId),
-                        new(artifact.Id, preview.Caption, "PortableChartImage", "chart.image"));
-                return (new(preview, null, imageOnly), new(artifact.Id, preview.Caption, null, "chart.legacy"));
+                        new(artifact.Id, preview.Caption, "PortableChartImage", "chart.image", fallback));
+                return (new(preview, null, imageOnly), new(artifact.Id, preview.Caption, null, "chart.legacy", fallback));
             }
 
-            var native = probe?.Native == true && excluded != "output.chart-backing-unavailable"
-                ? (probe.Columns ? ComposeColumns(chart) : null) ?? Compose(chart, probe.LegendEntries, token) : null;
+            // Compose with the complete native feature set first. A valid composition
+            // identifies the capability Excel needs for this specific plot.
+            var possible = ComposeColumns(chart) ?? Compose(chart, legendEntries: true, token);
+            var capabilityReason = possible is null ? null : MissingNativeCapability(possible, probe);
+            var native = capabilityReason is null && !IsNativeRejection(excluded) &&
+                excluded != "output.chart-backing-unavailable" ? possible : null;
             if (native is not null && appearance is not null)
                 native = native with { HorizontalGridlines = appearance.HorizontalGridlines, VerticalGridlines = appearance.VerticalGridlines };
             var nativeId = native?.Columns is null ? NativeId : ColumnsId;
@@ -491,6 +513,8 @@ internal static class PortableWorksheetCharts
                 probe?.Image == true && (native is null || overBudget) &&
                 chart.Availability == ChartAvailability.Available
                 ? PortableChartSvg.Render(chart, appearance, strings?.Culture, token, out labelNotice) : null;
+            var fallbackReason = excluded ?? (overBudget ? "chart.helper-budget" :
+                capabilityReason ?? "chart.feature-unsupported");
             var routes = new List<ChartRendererCapability>();
             if (native is not null && !overBudget)
             {
@@ -527,23 +551,46 @@ internal static class PortableWorksheetCharts
             {
                 var reason = selected.Assessments.SelectMany(assessment => assessment.Reasons).FirstOrDefault() ?? selected.Code;
                 if (overBudget) return Omit("PortableChartBudget", "chart.helper-budget");
-                if (excluded == "output.chart-backing-unavailable") return Omit("PortableChartBacking", excluded);
+                if (excluded == "output.chart-backing-unavailable")
+                    return Omit(reason == "chart.fallback-disabled" ? "PortableChartImageDisabled" : "PortableChartBacking",
+                        reason == "chart.fallback-disabled" ? reason : excluded, fallbackReason);
                 if (allowImage && labelNotice is not null)
                     return Omit(labelNotice, labelNotice == "CdfPercentileLabelCapacity" ? "chart.cdf-label-layout" : "chart.label-layout");
                 if (reason == "chart.fallback-disabled" && chart.Series.Any(s => s.Connection == ChartConnection.FilledPolygon))
-                    return Omit("DistributionImageNeededForFill", reason);
+                    return Omit("DistributionImageNeededForFill", reason, fallbackReason);
                 if (reason == "chart.fallback-disabled" && chart.Series.Any(s => s.Connection == ChartConnection.HistogramBins) && probe?.Columns == true)
-                    return Omit("DistributionImageNeededForBins", reason);
+                    return Omit("DistributionImageNeededForBins", reason, fallbackReason);
                 if (IsDendrogram(chart.ReferenceKey)) return Omit("ClusterDrawingUnavailable", reason);
-                return Omit(reason == "chart.fallback-disabled" ? "PortableChartImageDisabled" : "PortableChartUnavailable", reason);
+                if (reason == "chart.fallback-disabled")
+                    return (null, new(artifact.Id, caption, "PortableChartImageDisabled", reason, fallbackReason));
+                if (!correspondence && probe is { Code: "workbook.ok", Image: false } && native is null &&
+                    chart.Availability == ChartAvailability.Available)
+                    return (null, new(artifact.Id, caption, "ChartReviewImageUnsupported", "output.chart-image-unsupported", fallbackReason));
+                if (IsNativeRejection(fallbackReason))
+                    return Omit("ChartReviewNoPictureRoute", reason, fallbackReason);
+                return Omit("PortableChartUnavailable", reason);
             }
 
             var previewForRoute = IsNative(route)
                 ? new BlockedPlotPreview(artifact.Id, caption, Description(chart), "", appearance?.Width ?? 780, appearance?.Height ?? 440) { Scatter = native }
                 : svg!;
             return (new(previewForRoute, route, SizeInPoints: appearance is not null), new(artifact.Id, caption,
-                IsNative(route) ? "PortableChartEditable" : "PortableChartImage", selected.Code));
+                IsNative(route) ? "PortableChartEditable" : "PortableChartImage", selected.Code,
+                IsNative(route) ? null : fallbackReason));
         }
+    }
+
+    private static bool IsNativeRejection(string? reason) => reason is "output.chart-native-unavailable" or
+        "output.chart-columns-unavailable" or "output.chart-bars-unavailable" or "output.chart-legend-unavailable";
+
+    private static string? MissingNativeCapability(NativeWorksheetScatter scatter, OfficeChartProbe? probe)
+    {
+        if (probe is not { Code: "workbook.ok", Native: true }) return "output.chart-native-unavailable";
+        if (scatter.Columns is { } columns && !probe.Columns)
+            return columns.Type == "BarClustered" ? "output.chart-bars-unavailable" : "output.chart-columns-unavailable";
+        if (scatter.ShowLegend == true && scatter.Series.Any(series => series.Legend != true) && !probe.LegendEntries)
+            return "output.chart-legend-unavailable";
+        return null;
     }
 
     private static BlockedPlotPreview? LegacyPreview(OutputPlotArtifact artifact, OfficeStrings? strings) =>

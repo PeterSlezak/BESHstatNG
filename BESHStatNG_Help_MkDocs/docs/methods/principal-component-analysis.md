@@ -68,6 +68,8 @@ In Excel-DNA, add column Z as a third measurement and retain three covariance co
 
 ### If a result or chart is unavailable
 
+In the Office pane, inspect the worksheet output to check which PCA plots are editable and which will be omitted. Expand the editable biplot in **Worksheet plot review** to see the source worksheet, the helper block and the X and Y cells for each score, ray and tip series. Its tip markers stay linked to the ray endpoints in that block. Keep those cells with the chart. If the helper cells are unavailable, choose a clear output location. If there are too few output cells for the complete biplot backing, the review identifies the limit and retains the available tables. Increase the output allowance and inspect again using the same fit.
+
 Correlation PCA requires variation in every included variable. Covariance PCA in both the Windows add-in and the Office pane retains constant columns when total variance is positive. Variable–component correlations are unavailable for a constant variable or a direction with zero score variance. Two complete observations and at least one numeric variable are required. The Office pane supports up to 256 variables. It keeps the numerical report and the scree plot when only one component is retained or the selected axes include a numerically unresolved component. The complete score plot can include up to 5,000 points and 24 groups. Chart eligibility also depends on the selected output allowance and the host’s available chart features.
 
 The Windows dialog below provides separate column selectors, eigen-solver controls, standardized observations, 3D views and biplots. The Office task pane provides basic XY and scree plots with source identities in the report and chart data.

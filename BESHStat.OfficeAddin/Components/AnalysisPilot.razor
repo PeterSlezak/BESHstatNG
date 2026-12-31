@@ -593,6 +593,7 @@
                 <button id="correspondence-next-output" type="button" disabled="@(!HostAvailable || s.Busy)"
                         @onclick="s.AdvanceCorrespondenceOutput">@Text["CorrespondenceNextOutput"]</button>
             }
+            <WorksheetChartReview State="s" />
             @if (!s.ShowsEmptyConfirmation && s.Inspection?.ConfirmationRequired != true)
             {
                 <button type="button" disabled="@(!HostAvailable || !s.CanRequestWrite)" @onclick="s.WriteResultsAsync"
@@ -601,17 +602,18 @@
             <button type="button" disabled="@(!HostAvailable || !s.CanInspect)" @onclick="s.InspectAsync">@Text["InspectBlockedOutput"]</button>
             <p id="write-guidance" class="option-hint">@Text["WriteResultsHint"]</p>
             @if (s.Geometry is not null) { <p>@s.Geometry</p> }
-            @if (s.ChartNotice is { } chartNotice) { <p id="chart-output-notice" role="status" style="white-space: pre-line">@chartNotice</p> }
+            @if (!s.HasInspectedChartDecisions && s.ChartNotice is { } chartNotice) { <p id="chart-output-notice" role="status" style="white-space: pre-line">@chartNotice</p> }
             @if (s.OutputTruncationNotice is { } outputTruncated) { <p id="output-truncated" class="option-error" role="alert">@outputTruncated</p> }
             @if (s.Inspection is { } inspection)
             {
                 @if (s.ShowsEmptyConfirmation)
                 {
                     <div role="region" aria-labelledby="write-empty-heading" @onkeydown="e => OverwriteKeyAsync(e, s)">
-                        <h4 id="write-empty-heading">@Text["ConfirmEmptyOutput"]</h4>
+                        <h4 id="write-empty-heading">@Text[s.HasInspectedChartDecisions ? "ChartReviewConfirm" : "ConfirmEmptyOutput"]</h4>
                         <p>@Text.Format("OutputPreviewTarget", inspection.Intent.WorksheetName, s.StartCell)</p>
                         <button type="button" @ref="declineOverwrite" disabled="@(!HostAvailable || !s.CanWrite)" @onclick="s.DismissEmptyConfirmation">@Text["DismissOutputPreview"]</button>
-                        <button type="button" disabled="@(!HostAvailable || !s.CanWrite)" @onclick="() => s.WriteAsync()">@Text["WriteBlockedOutput"]</button>
+                        <button type="button" disabled="@(!HostAvailable || !s.CanWrite)" aria-describedby="@(s.HasInspectedChartDecisions ? "worksheet-chart-review-status" : null)"
+                                @onclick="() => s.WriteAsync()">@Text["WriteBlockedOutput"]</button>
                     </div>
                 }
                 else if (inspection.ConfirmationRequired)
@@ -635,7 +637,8 @@
                             </div>
                         }
                         <button type="button" @ref="declineOverwrite" disabled="@(!HostAvailable || !s.CanWrite)" @onclick="() => s.WriteAsync(false)">@Text["DeclineOverwrite"]</button>
-                        <button type="button" disabled="@(!HostAvailable || !s.CanWrite)" @onclick="() => s.WriteAsync(true)">@Text["ApproveOverwrite"]</button>
+                        <button type="button" disabled="@(!HostAvailable || !s.CanWrite)" aria-describedby="@(s.HasInspectedChartDecisions ? "worksheet-chart-review-status" : null)"
+                                @onclick="() => s.WriteAsync(true)">@Text["ApproveOverwrite"]</button>
                     </div>
                 }
             }

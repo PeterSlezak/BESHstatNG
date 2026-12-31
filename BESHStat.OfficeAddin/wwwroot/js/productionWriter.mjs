@@ -133,12 +133,13 @@ export function validateProductionPlan(plan, intent, plots = []) {
     }
     if (plan.schemaVersion === 2 && portableErrors === 0) fail("output.rejected");
     if (plots.some(plot => plot?.placement !== plots[0]?.placement ||
-        Boolean(plot?.artifactScoped) !== Boolean(plots[0]?.artifactScoped)) ||
+        Boolean(plot?.artifactScoped) !== Boolean(plots[0]?.artifactScoped) ||
+        Boolean(plot?.reviewRoute) !== Boolean(plots[0]?.reviewRoute)) ||
         (plots[0]?.placement != null && ![0, 1, 2].includes(plots[0].placement))) fail("output.rejected");
     for (let i = 0; i < plots.length; i++) {
         const plot = plots[i], region = intent.regions[plan.tables.length + i];
         if (!isWorksheetPlot(plot) || !box(plot.bounds) || ids.has(plot.artifactId) ||
-            (plot.artifactScoped === true && (plot.placement == null || typeof plot.allowStaticImage !== "boolean" ||
+            (requiresRouteReview(plot) && (plot.placement == null || typeof plot.allowStaticImage !== "boolean" ||
                 plot.renderer === "office.png" && !plot.allowStaticImage ||
                 plot.legacyImageOnly === true && (plot.renderer != null || !plot.allowStaticImage))) ||
             ((plot.helperAllowance ?? null) !== (plots[0].helperAllowance ?? null)) ||
@@ -155,6 +156,10 @@ export function validateProductionPlan(plan, intent, plots = []) {
             plots.slice(0, i).some(prior => intersects(prior.bounds, plot.bounds))) fail("output.rejected");
         ids.add(plot.artifactId);
     }
+}
+
+function requiresRouteReview(plot) {
+    return plot?.artifactScoped === true || plot?.reviewRoute === true;
 }
 
 function* outputTiles(table) {
@@ -763,11 +768,16 @@ export function createProductionWriter(scope = globalThis, {
             if (plot.renderer == null) continue;
             const observation = worksheetChartProbe(scope, sheet);
             if (observation.platform !== plot.chartProbe.platform) fail("output.consent-stale");
-            if (isPortableNative(plot) && (!observation.native ||
-                plot.renderer === "office.columns" && !observation.columns ||
-                plot.scatter.showLegend && plot.scatter.series.some(series => !series.legend) && !observation.legendEntries))
-                fail("output.consent-stale");
-            if (plot.renderer === "office.png" && !observation.image) fail("output.consent-stale");
+            if (isPortableNative(plot)) {
+                if (!observation.native) chartFailure("output.chart-native-unavailable", plot);
+                if (plot.renderer === "office.columns" && !observation.columns)
+                    chartFailure(plot.scatter.columns.type === "BarClustered"
+                        ? "output.chart-bars-unavailable" : "output.chart-columns-unavailable", plot);
+                if (plot.scatter.showLegend && plot.scatter.series.some(series => !series.legend) && !observation.legendEntries)
+                    chartFailure("output.chart-legend-unavailable", plot);
+            }
+            if (plot.renderer === "office.png" && !observation.image)
+                chartFailure("output.chart-image-unsupported", plot);
         }
     }
     const plotBounds = range => {
@@ -843,19 +853,20 @@ export function createProductionWriter(scope = globalThis, {
     }
     const overlapsAnyDrawing = (anchor, drawings) => drawings.some(drawing => overlapsDrawing(anchor, drawing));
     function chartFailure(why, plot) {
-        if (plot?.artifactScoped !== true) fail(why === "output.chart-helper-budget" ? "output.chart-backing-unavailable" : why);
+        if (!requiresRouteReview(plot)) fail(why === "output.chart-helper-budget" ? "output.chart-backing-unavailable" : why);
         throw Object.assign(new Error(), { safeCode: why, chartArtifactId: plot.artifactId });
     }
     function checkChartBacking(sheet, plots, backing, budgetMisses, nativeAttempts) {
         for (let i = 0; i < plots.length; i++) {
             const plot = plots[i];
             if (backing[i]) continue;
-            if (isPortableNative(plot) || plot.artifactScoped && nativeAttempts.has(plot.artifactId))
+            if (isPortableNative(plot) || requiresRouteReview(plot) && nativeAttempts.has(plot.artifactId))
                 chartFailure(budgetMisses.has(plot.artifactId) ? "output.chart-helper-budget" : "output.chart-backing-unavailable", plot);
-            if (plot.artifactScoped && !plot.allowStaticImage)
-                chartFailure("output.chart-image-disabled", plot);
-            if (plot.artifactScoped && !worksheetChartProbe(scope, sheet).image)
-                chartFailure("output.chart-image-unavailable", plot);
+            if (!requiresRouteReview(plot)) continue;
+            if (plot.scatter && !plot.legacyImageOnly)
+                chartFailure("output.chart-native-unavailable", plot);
+            if (!plot.allowStaticImage) chartFailure("output.chart-image-disabled", plot);
+            if (!worksheetChartProbe(scope, sheet).image) chartFailure("output.chart-image-unsupported", plot);
         }
     }
     async function inspect(context, op, pinned, plan, intent, plots) {
@@ -1203,10 +1214,10 @@ export function createProductionWriter(scope = globalThis, {
                 if (facts.backing?.[index]) { renderedPlots.push({ spec: plot }); continue; }
                 let png;
                 try { png = await renderPlot(scope, plot); }
-                catch { chartFailure(plot.artifactScoped || plot.renderer === "office.png" ? "output.chart-image-unavailable" : "output.rejected", plot); }
+                catch { chartFailure(requiresRouteReview(plot) || plot.renderer === "office.png" ? "output.chart-image-unavailable" : "output.rejected", plot); }
                 checkpoint(op, pinned);
                 if (!isPngImage(png) || (plot.artifactScoped || plot.renderer === "office.png") && png.length > 1_200_000)
-                    chartFailure(plot.artifactScoped || plot.renderer === "office.png" ? "output.chart-image-unavailable" : "output.rejected", plot);
+                    chartFailure(requiresRouteReview(plot) || plot.renderer === "office.png" ? "output.chart-image-unavailable" : "output.rejected", plot);
                 renderedPlots.push({ spec: plot, png });
             }
             checkpoint(op, pinned);
@@ -1219,8 +1230,18 @@ export function createProductionWriter(scope = globalThis, {
             prepared = { revision, plan: planDigests, intent: JSON.stringify(intent), facts, inspection, pinned, renderedPlots, disclosure, canSaveDisclosure };
             return { code: "workbook.ok", ...inspection, canSaveDisclosure, occupiedCells: facts.occupiedCells ?? [], plotBounds: facts.plotBoxes,
                 chartDataBounds: facts.backing?.flatMap(item => item?.bounds ? [item.bounds] : []),
-                ...(plots.some(plot => plot.artifactScoped) && {
-                    chartRoutes: Object.fromEntries(plots.map((plot, i) => [plot.artifactId, facts.backing?.[i] ? plot.renderer ?? "office.xy" : "office.png"]))
+                ...(plots.some(requiresRouteReview) && {
+                    chartInspection: { planIdentity: intent.planIdentity, targetIdentity: intent.targetIdentity,
+                        workbookIdentity: intent.workbookIdentity, worksheetIdentity: intent.worksheetIdentity,
+                        worksheetName: intent.worksheetName, observationIdentity, plotIds: plots.map(plot => plot.artifactId) },
+                    chartRoutes: Object.fromEntries(plots.map((plot, i) => [plot.artifactId, facts.backing?.[i] ? plot.renderer ?? "office.xy" : "office.png"])),
+                    chartSeriesSources: Object.fromEntries(plots.flatMap((plot, i) => {
+                        const backing = facts.backing?.[i];
+                        if (!backing) return [];
+                        const tableArtifactId = backing.sources.find(series => series.tableArtifactId)?.tableArtifactId ?? null;
+                        const kind = backing.bounds ? tableArtifactId ? "report-and-helpers" : "helpers" : "report";
+                        return [[plot.artifactId, { kind, helperBounds: backing.bounds, tableArtifactId, series: backing.sources }]];
+                    }))
                 }),
                 facts: { workbookAvailable: true, sheetExists: intent.destination === 0,
                 identityUnambiguous: true, writable: true, protectedSheet: false, mergedConflict: false,
@@ -1373,9 +1394,10 @@ export function createProductionWriter(scope = globalThis, {
                 let fresh;
                 try { fresh = await inspect(context, op, bound.pinned, plan, intent, plots); }
                 catch (error) {
-                    if (plots.some(plot => plot.artifactScoped === true || plot.renderer != null) && [
-                        "output.chart-backing-unavailable", "output.chart-placement-unavailable",
-                        "output.chart-helper-budget", "output.chart-image-disabled", "output.chart-image-unavailable"
+                    if (plots.some(plot => requiresRouteReview(plot) || plot.renderer != null) && [
+                        "output.chart-backing-unavailable", "output.chart-placement-unavailable", "output.chart-native-unavailable",
+                        "output.chart-helper-budget", "output.chart-image-disabled", "output.chart-image-unavailable", "output.chart-image-unsupported",
+                        "output.chart-columns-unavailable", "output.chart-bars-unavailable", "output.chart-legend-unavailable"
                     ].includes(error?.safeCode)) fail("output.consent-stale");
                     throw error;
                 }

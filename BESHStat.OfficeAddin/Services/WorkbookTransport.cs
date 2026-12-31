@@ -84,6 +84,12 @@ public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagno
         var target = await GetAsync(token);
         try { return await target.InvokeAsync<T?>(method, token, arguments); }
         catch (OperationCanceledException) { throw; }
+        catch (Exception ex) when (typeof(T) == typeof(PilotReply) &&
+            (method is "prepareOutput" or "finishOutputPlan") &&
+            (ex is System.Text.Json.JsonException or ArgumentException))
+        {
+            throw new WorkbookTransportException("host.invalid-response");
+        }
         catch (Exception) { diagnostics?.Record("cs.invoke-failed"); throw new WorkbookTransportException("host.interop-invoke-failed"); }
     }
 
