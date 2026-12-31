@@ -1,7 +1,9 @@
+import { maxSceneDimension } from "./chartDimensions.mjs";
+
 const svgNamespace = "http://www.w3.org/2000/svg";
 const tags = new Set(["svg", "title", "desc", "text", "tspan", "line", "rect", "circle", "polygon", "g", "path", "defs", "clipPath"]);
 const numeric = new Set(["x", "y", "dy", "x1", "y1", "x2", "y2", "width", "height", "cx", "cy", "r", "font-size", "stroke-width", "textLength", "data-value", "data-variance"]);
-const plain = new Set(["id", "data-id", "data-source", "data-spec-version", "data-style", "data-role", "data-native", "aria-label", "role"]);
+const plain = new Set(["id", "data-id", "data-source", "data-spec-version", "data-style", "data-role", "data-native", "data-endpoint", "aria-label", "role"]);
 const numberText = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
 const number = value => numberText.test(value) && Number.isFinite(Number(value));
 const numericList = value => value.trim().split(/[ ,]+/).every(number);
@@ -16,7 +18,8 @@ function drawingPath(value) {
         if ((k && tokens[k] !== "L") || !number(tokens[k + 1]) || !number(tokens[k + 2])) return false;
     return true;
 }
-const isAllowedAttribute = (name, value) =>
+const isAllowedAttribute = (element, { name, value }) =>
+    name === "data-row" ? element.localName === "g" && element.getAttribute("data-role") === "covariate-label" && number(value) :
     numeric.has(name) ? number(value) :
     name === "fill-opacity" ? number(value) && Number(value) >= 0 && Number(value) <= 1 :
     plain.has(name) ? value.length <= 2048 :
@@ -42,8 +45,11 @@ export function isWorksheetPlot(value) {
     return value !== null && typeof value === "object" &&
         text(value.artifactId, 256) && text(value.caption, 256) && text(value.description, 2048) &&
         (value.sizeInPoints == null || typeof value.sizeInPoints === "boolean") &&
+        (value.exactSize == null || typeof value.exactSize === "boolean") &&
+        (!value.exactSize || !value.sizeInPoints && Number.isInteger(value.width) && Number.isInteger(value.height) &&
+            value.width >= 420 && value.height >= 224) &&
         (["office.xy", "office.columns"].includes(value.renderer) ? value.svg === "" && value.scatter != null :
-            text(value.svg, 2000000)) && [value.width, value.height].every(n => Number.isFinite(n) && n > 0 && n <= 6000);
+            text(value.svg, 2000000)) && [value.width, value.height].every(n => Number.isFinite(n) && n > 0 && n <= maxSceneDimension);
 }
 
 export function isPngImage(base64) {
@@ -51,20 +57,23 @@ export function isPngImage(base64) {
         base64.startsWith("iVBORw0KGgo") && /^[A-Za-z0-9+/]+={0,2}$/.test(base64);
 }
 
-// SVG input is produced by managed chart renderers. Only the local, static drawing vocabulary is admitted.
-export async function renderWorksheetPlot(scope, plot) {
-    if (!isWorksheetPlot(plot) || !scope.DOMParser || !scope.Image || typeof scope.document?.createElement !== "function")
-        throw new TypeError("Worksheet plot rendering is unavailable.");
+// Managed renderers share this static drawing vocabulary for insertion and retained export.
+export function readStaticPlotSvg(scope, plot) {
+    if (!isWorksheetPlot(plot) || !scope.DOMParser || !scope.XMLSerializer)
+        throw new TypeError("Chart rendering is unavailable.");
     const document = new scope.DOMParser().parseFromString(plot.svg, "image/svg+xml");
     const root = document.documentElement;
     const geometry = root?.getAttribute("viewBox")?.trim().split(/\s+/).map(Number);
     if (document.doctype || root?.localName !== "svg" || root?.namespaceURI !== svgNamespace ||
         geometry?.length !== 4 || geometry[0] !== 0 || geometry[1] !== 0 || geometry[2] !== plot.width || geometry[3] !== plot.height)
         throw new TypeError("Worksheet plot geometry is invalid.");
-    const elements = [root, ...root.querySelectorAll("*")];
+    const descendants = root.querySelectorAll("*");
+    if (descendants.length >= 20000) throw new TypeError("Chart drawing is too complex.");
+    const elements = [root, ...descendants];
     if (elements.length > 20000 || elements.some(element => element.namespaceURI !== svgNamespace ||
         !tags.has(element.localName) || (element !== root && element.localName === "svg") ||
-        [...element.attributes].some(attribute => !isAllowedAttribute(attribute.name, attribute.value))))
+        [...(element.childNodes ?? [])].some(node => node.nodeType === 7) ||
+        [...element.attributes].some(attribute => !isAllowedAttribute(element, attribute))))
         throw new TypeError("Worksheet plot contains unsupported content.");
     const clips = elements.filter(element => element.localName === "clipPath");
     if (clips.length > 1 || clips.some(element => element.parentElement?.localName !== "defs" ||
@@ -72,28 +81,60 @@ export async function renderWorksheetPlot(scope, plot) {
         const clip = element.getAttribute("clip-path");
         return clip !== null && (clips.length !== 1 || clip !== "url(#" + clips[0].id + ")");
     })) throw new TypeError("Worksheet plot clip is invalid.");
+    return root;
+}
+
+export async function rasterizeStaticPlot(scope, svg, width, height, signal) {
+    if (!scope.Image || typeof scope.document?.createElement !== "function")
+        throw new TypeError("Chart rasterization is unavailable.");
+    signal?.throwIfAborted();
     const image = new scope.Image();
-    const scale = Math.min(1.5, 2100 / Math.max(plot.width, plot.height));
     const canvas = scope.document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(plot.width * scale));
-    canvas.height = Math.max(1, Math.round(plot.height * scale));
-    const context = canvas.getContext("2d");
-    if (!context) throw new TypeError("Worksheet canvas is unavailable.");
-    // Explicit intrinsic size prevents browsers from applying a default replaced-element size to a viewBox-only SVG.
+    try {
+        await new Promise((resolve, reject) => {
+            const abort = () => reject(signal.reason);
+            const finish = callback => () => {
+                signal?.removeEventListener("abort", abort);
+                callback();
+            };
+            image.onload = finish(resolve);
+            image.onerror = finish(() => reject(new TypeError("Chart could not be decoded.")));
+            signal?.addEventListener("abort", abort, { once: true });
+            image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+        });
+        signal?.throwIfAborted();
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext("2d");
+        if (!context) throw new TypeError("Chart canvas is unavailable.");
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, width, height);
+        context.drawImage(image, 0, 0, width, height);
+        return canvas;
+    } catch (error) {
+        canvas.width = canvas.height = 0;
+        throw error;
+    } finally {
+        image.onload = image.onerror = null;
+        if (typeof image.removeAttribute === "function") image.removeAttribute("src");
+    }
+}
+
+export async function renderWorksheetPlot(scope, plot) {
+    const root = readStaticPlotSvg(scope, plot);
     root.setAttribute("width", plot.width.toString());
     root.setAttribute("height", plot.height.toString());
     const svg = new scope.XMLSerializer().serializeToString(root);
-    await new Promise((resolve, reject) => {
-        image.onload = resolve;
-        image.onerror = () => reject(new TypeError("Worksheet plot could not be decoded."));
-        image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-    });
-    context.fillStyle = "#ffffff";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const imageData = canvas.toDataURL("image/png");
-    const prefix = "data:image/png;base64,";
-    if (!imageData.startsWith(prefix) || !isPngImage(imageData.slice(prefix.length)))
-        throw new TypeError("Worksheet plot could not be encoded.");
-    return imageData.slice(prefix.length);
+    const scale = Math.min(1.5, 2100 / Math.max(plot.width, plot.height));
+    const canvas = await rasterizeStaticPlot(scope, svg, Math.max(1, Math.round(plot.width * scale)),
+        Math.max(1, Math.round(plot.height * scale)));
+    try {
+        const imageData = canvas.toDataURL("image/png");
+        const prefix = "data:image/png;base64,";
+        if (!imageData.startsWith(prefix) || !isPngImage(imageData.slice(prefix.length)))
+            throw new TypeError("Worksheet plot could not be encoded.");
+        return imageData.slice(prefix.length);
+    } finally {
+        canvas.width = canvas.height = 0;
+    }
 }

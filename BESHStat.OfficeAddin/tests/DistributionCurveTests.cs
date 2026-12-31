@@ -121,6 +121,12 @@ public sealed class DistributionCurveTests
         Assert.AreEqual((640d, 360d), (image.Width, image.Height));
         StringAssert.Contains(image.Svg, "viewBox=\"0 0 640 360\"");
         StringAssert.Contains(image.Svg, "transform=\"scale(");
+        Assert.IsTrue(image.SizeInPoints);
+        Assert.AreEqual((640d, 360d), ChartViewport.WorksheetPoints(native));
+        draft.ResetDimensions();
+        Assert.AreEqual(new CdfWorksheetAppearance(720, 440, false, true), draft.Appearance);
+        Assert.AreEqual(5, changed);
+        Assert.AreEqual(0, refit);
     }
 
     [TestMethod]

@@ -66,6 +66,8 @@ Select the Office biplot at `c = 1` with PC2 on X and PC1 on Y. Publish the edit
 
 In Excel-DNA, add column Z as a third measurement and retain three covariance components for the 3D score plot. Use the original measurements first. The centered columns are mutually orthogonal and the descending score spans are 200, 20 and 2, corresponding to X, Z and Y up to independent signs. The 3D axes display labeled intervals even though the three score spans have different magnitudes. Each observation appears once with its original caption and group. Compare with a copy in which X is divided by 50, Y is multiplied by 1.2 and Z by 0.06. The smaller spans follow X, Y and Z in that order and equal 4, 2.4 and 1.2.
 
+Change the retained biplot size before inspecting the destination. Excel keeps the score and loading series linked to the reviewed ranges. The pane adjusts the inner plot area for equal physical axis units where Excel permits. Check the scale again after manual resizing. Downloads come from the retained plot. See [Export Chart](../export-chart.md#office-development-pane).
+
 ### If a result or chart is unavailable
 
 In the Office pane, inspect the worksheet output to check which PCA plots are editable and which will be omitted. Expand the editable biplot in **Worksheet plot review** to see the source worksheet, the helper block and the X and Y cells for each score, ray and tip series. Its tip markers stay linked to the ray endpoints in that block. Keep those cells with the chart. If the helper cells are unavailable, choose a clear output location. If there are too few output cells for the complete biplot backing, the review identifies the limit and retains the available tables. Increase the output allowance and inspect again using the same fit.

@@ -17,6 +17,8 @@ For a small check, enter the header `Group` followed by `Red`, `Blue`, `Red`. Ch
 
 When Excel lacks editable column or bar support, the review identifies that capability. An interval shape that needs a picture has its own explanation. You can choose **Editable charts, with pictures when needed** if the review offers it, or write the counts using **Tables only**. If the cells needed to link an editable chart are occupied, try a clear location. If the output allowance is too small, increase it. Inspect the revised destination to reuse the current results before confirming.
 
+Set the chart to **640 × 360 CSS px**, then inspect again. On the same proposed new sheet the drawing is 480 × 270 pt and the helper block moves to G35:H38. The categories are now G36:G37 and the counts H36:H37. Use **Restore default size** to recover the original proposal. See [Export Chart](../export-chart.md#office-development-pane) for SVG, PNG and raster PDF downloads.
+
 ## Overview
 
 A **categorical histogram** displays the distribution of one continuous variable separately for categorical groups. BESHStatNG accepts two worksheet layouts:

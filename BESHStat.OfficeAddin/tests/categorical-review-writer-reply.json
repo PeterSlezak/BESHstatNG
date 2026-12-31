@@ -33,6 +33,9 @@
       "plot-category-frequencies"
     ]
   },
+  "plotDimensions": [
+    { "width": 540, "height": 304.61538461538464 }
+  ],
   "chartRoutes": {
     "plot-category-frequencies": "office.columns"
   },

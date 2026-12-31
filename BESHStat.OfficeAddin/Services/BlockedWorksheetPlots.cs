@@ -18,6 +18,8 @@ public sealed record WorksheetPlot(string ArtifactId, string Caption, string Des
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool ReviewRoute { get; init; }
     public bool SizeInPoints { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ExactSize { get; init; }
     public bool AllowStaticImage { get; init; }
     public bool LegacyImageOnly { get; init; }
     public ChartPlacement? Placement { get; init; }
@@ -71,6 +73,7 @@ internal sealed record BlockedPlotPreview(string ArtifactId, string Caption, str
     double Width, double Height)
 {
     public NativeWorksheetScatter? Scatter { get; init; }
+    internal bool SizeInPoints { get; init; }
     public string ImageSource => "data:image/svg+xml;base64," + Convert.ToBase64String(Encoding.UTF8.GetBytes(Svg));
 }
 

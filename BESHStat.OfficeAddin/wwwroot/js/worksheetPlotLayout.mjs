@@ -1,3 +1,5 @@
+import { pointsPerCssPixel } from "./chartDimensions.mjs";
+
 const maxRow = 1048576, maxColumn = 16384, gutter = 12;
 const maxColumnsMeasured = 64, maxRowsPerPlot = 84;
 
@@ -10,8 +12,19 @@ const letters = number => {
 export const worksheetArea = bounds =>
     `${letters(bounds.startColumn)}${bounds.startRow}:${letters(bounds.endColumn)}${bounds.endRow}`;
 export const plotGeometryProperties = "left,top,width,height";
-const desiredWidth = plot => plot.sizeInPoints ? plot.width : Math.max(384, Math.min(540, plot.width * 0.75));
-const minimumWidth = plot => plot.sizeInPoints ? plot.width - 0.1 : Math.max(300, 120 * plot.width / plot.height);
+const desiredWidth = plot => plot.sizeInPoints ? plot.width : plot.exactSize
+    ? plot.width * pointsPerCssPixel : Math.max(384, Math.min(540, plot.width * pointsPerCssPixel));
+const minimumAvailableWidth = plot => plot.sizeInPoints || plot.exactSize ? desiredWidth(plot) - 0.1 : Math.max(300, 120 * plot.width / plot.height);
+const fittedWidth = (plot, available) => {
+    const wanted = desiredWidth(plot);
+    if (available < minimumAvailableWidth(plot)) return null;
+    return plot.sizeInPoints || plot.exactSize ? wanted : Math.min(wanted, available);
+};
+
+export function proposedPlotDimensions(plot) {
+    const width = desiredWidth(plot);
+    return { width, height: width * plot.height / plot.width };
+}
 const laneOrigin = (plan, right) => ({
     row: right ? plan.target.startRow : Math.max(...plan.tables.map(table => table.bounds.endRow)) + 1,
     column: right ? Math.max(...plan.tables.map(table => table.bounds.endColumn)) + 1 : plan.target.startColumn
@@ -22,8 +35,8 @@ export function newWorksheetPlotBoxes(plan, plots) {
     const origin = laneOrigin(plan, right);
     let row = origin.row;
     return plots.map(plot => {
-        const columns = Math.ceil((desiredWidth(plot) + (right ? gutter : 0)) / 42);
-        const height = desiredWidth(plot) * plot.height / plot.width;
+        const { width, height } = proposedPlotDimensions(plot);
+        const columns = Math.ceil((width + (right ? gutter : 0)) / 42);
         const rows = Math.ceil((height + gutter) / 14);
         const bounds = { startRow: row, endRow: row + rows - 1, startColumn: origin.column, endColumn: origin.column + columns - 1 };
         row += rows;
@@ -34,9 +47,9 @@ export function newWorksheetPlotBoxes(plan, plots) {
 export function fitNewWorksheetPlot(range, plot) {
     const right = plot.placement === 1;
     const horizontalGap = right ? gutter : 0, verticalGap = right ? 0 : gutter;
-    const width = Math.min(desiredWidth(plot), range.width - horizontalGap,
-        (range.height - verticalGap) * plot.width / plot.height);
-    if (width < minimumWidth(plot)) return null;
+    const width = fittedWidth(plot, Math.min(range.width - horizontalGap,
+        (range.height - verticalGap) * plot.width / plot.height));
+    if (width === null) return null;
     return { left: range.left + horizontalGap, top: range.top + verticalGap, width, height: width * plot.height / plot.width };
 }
 
@@ -52,26 +65,30 @@ export function measurePlotLane(sheet, plan, plots, right, viewport) {
     for (const range of columns) range.load("left,width");
     for (const range of rows) range.load("top,height");
     return () => {
-        if (columns.some(cell => !Number.isFinite(cell.left) || !Number.isFinite(cell.width) || cell.width < 0) ||
-            rows.some(cell => !Number.isFinite(cell.top) || !Number.isFinite(cell.height) || cell.height < 0)) return null;
+        if (columns.some(cell => !Number.isFinite(cell.left) || !Number.isFinite(cell.width) || cell.width < 0 ||
+            !Number.isFinite(cell.left + cell.width)) ||
+            rows.some(cell => !Number.isFinite(cell.top) || !Number.isFinite(cell.height) || cell.height < 0 ||
+                !Number.isFinite(cell.top + cell.height))) return null;
         const firstColumn = columns.findIndex(cell => cell.width > 0);
-        if (firstColumn < 0) return null;
+        if (firstColumn < 0 || !rows.some(cell => cell.height > 0)) return null;
         const left = columns[firstColumn].left + (right ? gutter : 0);
         const measuredEdge = columns.at(-1).left + columns.at(-1).width;
         if (right && viewport && left < viewport.left) return null;
+        const availableWidth = Math.min(measuredEdge, right && viewport ? viewport.right : measuredEdge) - left;
+        if (availableWidth <= 0) return null;
+
         let nextRow = 0;
         const layout = [];
-        for (const plot of plots) {
-            const availableWidth = Math.min(measuredEdge, right && viewport ? viewport.right : measuredEdge) - left;
-            const width = Math.min(desiredWidth(plot), availableWidth);
-            if (width < minimumWidth(plot)) return null;
+        for (const [index, plot] of plots.entries()) {
+            const width = fittedWidth(plot, availableWidth);
+            if (width === null) return { layout, failedIndex: index };
             const height = width * plot.height / plot.width;
             const startRow = rows.findIndex((cell, index) => index >= nextRow && cell.height > 0);
-            if (startRow < 0) return null;
+            if (startRow < 0) return { layout, failedIndex: index };
             const top = rows[startRow].top + (right && nextRow === 0 ? 0 : gutter);
             const endRow = rows.findIndex((cell, index) => index >= startRow && cell.top + cell.height >= top + height);
             const endColumn = columns.findIndex((cell, index) => index >= firstColumn && cell.left + cell.width >= left + width);
-            if (endRow < 0 || endColumn < 0) return null;
+            if (endRow < 0 || endColumn < 0) return { layout, failedIndex: index };
             layout.push({
                 bounds: { startRow: row + startRow, endRow: row + endRow,
                     startColumn: column + firstColumn, endColumn: column + endColumn },
@@ -79,6 +96,6 @@ export function measurePlotLane(sheet, plan, plots, right, viewport) {
             });
             nextRow = endRow + 1;
         }
-        return layout;
+        return { layout, failedIndex: null };
     };
 }

@@ -34,10 +34,13 @@ public sealed class PilotReply
     public bool HasFormulas { get; set; }
     public bool? CanSaveDisclosure { get; set; }
     public IReadOnlyList<OutputRectangle>? PlotBounds { get; set; }
+    public IReadOnlyList<PilotPlotDimensions>? PlotDimensions { get; set; }
     public IReadOnlyList<OutputRectangle>? ChartDataBounds { get; set; }
     public IReadOnlyList<PilotOccupiedCell>? OccupiedCells { get; set; }
     public PilotTargetFacts? Facts { get; set; }
 }
+
+public sealed record PilotPlotDimensions(double Width, double Height);
 
 public sealed record PilotChartInspection(string PlanIdentity, string TargetIdentity, string ObservationIdentity,
     string? WorkbookIdentity, string? WorksheetIdentity, string WorksheetName, IReadOnlyList<string> PlotIds);

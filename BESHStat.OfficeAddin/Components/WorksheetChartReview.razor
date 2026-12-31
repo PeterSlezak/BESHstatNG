@@ -12,6 +12,7 @@
                     <details>
                         <summary><strong>@chart.Caption</strong> <span>&middot; @chart.Outcome</span></summary>
                         <p>@chart.Preview</p>
+                        @if (chart.Dimensions is { } size) { <p>@size</p> }
                         @if (chart.PreviewNotice is { } previewNotice) { <p>@previewNotice</p> }
                         @if (chart.Fidelity is not null)
                         {

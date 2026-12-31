@@ -797,7 +797,7 @@
   <data name="OutputCellInvalid" xml:space="preserve"><value>Enter one A1 cell, such as B20. Include the worksheet name when targeting another existing sheet.</value></data>
   <data name="OutputSheetNameInvalid" xml:space="preserve"><value>Enter a valid Excel worksheet name of 1 to 31 characters.</value></data>
   <data name="OutputTimeBudget" xml:space="preserve"><value>Destination verification took too long. Check the target and try Write results again.</value></data>
-  <data name="ChartPlacementUnavailable" xml:space="preserve"><value>There is no safe room for the charts at this destination. Choose another output cell or chart position.</value></data>
+  <data name="ChartPlacementUnavailable" xml:space="preserve"><value>Excel could not verify a usable area for the charts. Choose another output cell or chart position and inspect again.</value></data>
   <data name="ChartPlacement" xml:space="preserve"><value>Chart placement</value></data>
   <data name="ChartPlacementAuto" xml:space="preserve"><value>Auto</value></data>
   <data name="ChartPlacementRight" xml:space="preserve"><value>Right</value></data>
@@ -1314,7 +1314,7 @@
   <data name="PortableChartSourceRow" xml:space="preserve"><value>Source row</value></data>
   <data name="PortableChartImageDisabled" xml:space="preserve"><value>An editable worksheet chart is unavailable. You can allow a static image or write the tables.</value></data>
   <data name="PortableChartCapacity" xml:space="preserve"><value>There is no chart slot for this item in the worksheet layout. Its result tables are available.</value></data>
-  <data name="PortableChartPlacement" xml:space="preserve"><value>This chart does not fit at the selected destination. Choose a different location and write again.</value></data>
+  <data name="PortableChartPlacement" xml:space="preserve"><value>This chart does not fit at the selected destination. Reduce its size or choose another location, then inspect the output again.</value></data>
   <data name="PortableChartImageFailed" xml:space="preserve"><value>The static chart image could not be prepared. Its result tables are available.</value></data>
   <data name="PortableChartBacking" xml:space="preserve"><value>The cells required to link this chart are unavailable. Choose a different location or allow a static image.</value></data>
   <data name="PortableChartRequestLimit" xml:space="preserve"><value>This report is too large to check with an embedded chart. Its result tables are available.</value></data>
@@ -2023,4 +2023,26 @@
   <data name="LinearModelWeightUclaE2" xml:space="preserve"><value>UCLA wls0 e2 transformation</value></data>
   <data name="LinearModelWeightUclaLog" xml:space="preserve"><value>UCLA wls0 loge2 transformation</value></data>
   <data name="LinearModelAlignedAreas" xml:space="preserve"><value>Use areas on the same worksheet with the same first and last row.</value></data>
+  <data name="ChartRetainedActions" xml:space="preserve"><value>Retained chart size and export</value></data>
+  <data name="ChartWorksheetDimensions" xml:space="preserve"><value>Worksheet size {0:0.##} × {1:0.##} pt</value></data>
+  <data name="ChartSceneDimensions" xml:space="preserve"><value>Scene size {0:0.##} × {1:0.##} CSS px</value></data>
+  <data name="ChartWidthPx" xml:space="preserve"><value>Width (CSS px)</value></data>
+  <data name="ChartHeightPx" xml:space="preserve"><value>Height (CSS px)</value></data>
+  <data name="ChartApplySize" xml:space="preserve"><value>Apply size</value></data>
+  <data name="ChartResetSize" xml:space="preserve"><value>Restore default size</value></data>
+  <data name="ChartCdfSizeHint" xml:space="preserve"><value>Set the width and height in points in the CDF appearance options.</value></data>
+  <data name="ChartSizeFailed" xml:space="preserve"><value>Enter whole numbers from 420 to 6000 for width and 224 to 6000 for height. If labels still do not fit, increase the size or restore the default.</value></data>
+  <data name="ChartExportFormat" xml:space="preserve"><value>Export format</value></data>
+  <data name="ChartRasterPdf" xml:space="preserve"><value>PDF (raster)</value></data>
+  <data name="ChartRasterDensity" xml:space="preserve"><value>Pixel density</value></data>
+  <data name="ChartPrepareDownload" xml:space="preserve"><value>Prepare chart file</value></data>
+  <data name="ChartCancelExport" xml:space="preserve"><value>Cancel export</value></data>
+  <data name="ChartDownloadFile" xml:space="preserve"><value>Download {0}</value></data>
+  <data name="ChartDownloadHint" xml:space="preserve"><value>This file captures the retained analysis. If the download is blocked, check your browser or Excel download settings and use the link again.</value></data>
+  <data name="ChartExportLimit" xml:space="preserve"><value>The chart file exceeds the export limit. Reduce the size or pixel density, or choose SVG.</value></data>
+  <data name="ChartExportUnavailable" xml:space="preserve"><value>This Excel environment cannot prepare that format. Choose another format and try again.</value></data>
+  <data name="ChartExportCancelled" xml:space="preserve"><value>Chart export cancelled.</value></data>
+  <data name="ChartExportFailed" xml:space="preserve"><value>The chart file could not be prepared. Try again or choose another format.</value></data>
+  <data name="ChartReviewInnerUnits" xml:space="preserve"><value>Equal axis units depend on Excel's inner plot area. Excel may limit that adjustment, and a manual resize can change the scale.</value></data>
+  <data name="ChartDownloadBlocked" xml:space="preserve"><value>Excel blocked downloads from this pane. Check the host's download settings and prepare the file again.</value></data>
 </root>

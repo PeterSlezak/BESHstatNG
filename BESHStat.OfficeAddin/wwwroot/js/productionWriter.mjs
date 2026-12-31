@@ -3,7 +3,7 @@ import { tablePresenter, applyPresentation, loadPresentation, presentationMatche
 import { allocateWorksheetName, validWorksheetName, worksheetNameKey } from "./worksheetNames.mjs";
 import { isPngImage, isWorksheetPlot, renderWorksheetPlot } from "./worksheetPlotImages.mjs";
 import { worksheetArea, plotGeometryProperties as plotProperties, measurePlotLane,
-    newWorksheetPlotBoxes, fitNewWorksheetPlot } from "./worksheetPlotLayout.mjs";
+    newWorksheetPlotBoxes, fitNewWorksheetPlot, proposedPlotDimensions } from "./worksheetPlotLayout.mjs";
 import { correspondenceTileWitness } from "./correspondenceSourceWitness.mjs";
 import { canWriteNativeChart, nativeBacking, createWorksheetNativeChart, configureWorksheetNativeChart,
     loadWorksheetNativeChart, verifyWorksheetNativeChart, configureWorksheetChartLegend, configureWorksheetNativePointLabels,
@@ -989,19 +989,30 @@ export function createProductionWriter(scope = globalThis, {
         }
         let layout = null;
         let blockedIndex = -1;
-        const markBlocked = index => { blockedIndex = Math.max(blockedIndex, index); };
-        for (const measured of [rightLane?.(), belowLane?.()]) {
+        for (const readLane of [rightLane, belowLane]) {
+            const measured = readLane?.();
             if (!measured) continue;
-            const blocked = measured.findIndex(({ bounds, points }) => overlapsSource(bounds) || overlapsAnyDrawing(points, drawings));
-            if (blocked !== -1) { markBlocked(blocked); continue; }
-            const plotRanges = measured.map(({ bounds }) => inspectRange(sheet, bounds, true));
-            await context.sync(); checkpoint(op, pinned);
+            const { layout: candidate, failedIndex } = measured;
+            const drawingConflict = candidate.findIndex(({ bounds, points }) =>
+                overlapsSource(bounds) || overlapsAnyDrawing(points, drawings));
+            // Check the measured prefix before attributing a later failure to its plot.
+            const prefix = drawingConflict < 0 ? candidate : candidate.slice(0, drawingConflict);
+            const plotRanges = prefix.map(({ bounds }) => inspectRange(sheet, bounds, true));
+            if (plotRanges.length) { await context.sync(); checkpoint(op, pinned); }
             const occupied = plotRanges.findIndex(item => obstructed(item) || containsValues(item.range) || containsFormulas(item));
-            if (occupied !== -1) { markBlocked(occupied); continue; }
-            layout = measured.map((item, index) => ({ ...item, guardPoints: plotBounds(plotRanges[index].range) }));
+            const failure = occupied >= 0 ? occupied : drawingConflict >= 0 ? drawingConflict : failedIndex;
+            if (failure !== null) {
+                // Both Auto lanes get a chance. If neither fits, replan from the longest verified prefix.
+                blockedIndex = Math.max(blockedIndex, failure);
+                continue;
+            }
+            layout = prefix.map((item, index) => ({ ...item, guardPoints: plotBounds(plotRanges[index].range) }));
             break;
         }
-        if (!layout) chartFailure("output.chart-placement-unavailable", plots[blockedIndex] ?? plots.at(-1));
+        if (!layout) {
+            if (blockedIndex >= 0) chartFailure("output.chart-placement-unavailable", plots[blockedIndex]);
+            fail("output.chart-placement-unavailable");
+        }
         const plotBoxes = layout.map(item => item.bounds);
         const { proposals: proposed, budgetMisses, nativeAttempts } = backingProposals(sheet, plan, plots, plotBoxes);
         const backingRanges = proposed.map(proposal => proposal?.bounds && !overlapsSource(proposal.bounds) && inspectRange(sheet, proposal.bounds, true));
@@ -1234,6 +1245,10 @@ export function createProductionWriter(scope = globalThis, {
                     chartInspection: { planIdentity: intent.planIdentity, targetIdentity: intent.targetIdentity,
                         workbookIdentity: intent.workbookIdentity, worksheetIdentity: intent.worksheetIdentity,
                         worksheetName: intent.worksheetName, observationIdentity, plotIds: plots.map(plot => plot.artifactId) },
+                    plotDimensions: plots.map((plot, index) => {
+                        const { width, height } = facts.anchoredPlots?.[index] ?? proposedPlotDimensions(plot);
+                        return { width, height };
+                    }),
                     chartRoutes: Object.fromEntries(plots.map((plot, i) => [plot.artifactId, facts.backing?.[i] ? plot.renderer ?? "office.xy" : "office.png"])),
                     chartSeriesSources: Object.fromEntries(plots.flatMap((plot, i) => {
                         const backing = facts.backing?.[i];
@@ -1425,7 +1440,12 @@ export function createProductionWriter(scope = globalThis, {
                         await mutationSync(context, op, "worksheet-geometry");
                         if (op.cancelled || op.timedOut || document() !== bound.pinned.document) fail("user.cancelled");
                         anchors = geometry.map((region, index) => fresh.plotBoxes ? fitNewWorksheetPlot(plotBounds(region), plots[index]) : plotBounds(region));
-                        if (anchors.some(anchor => !anchor)) fail("output.target-invalid");
+                        if (anchors.some((anchor, index) => {
+                            if (!anchor) return true;
+                            if (!fresh.plotBoxes || !requiresRouteReview(plots[index])) return false;
+                            const measured = proposedPlotDimensions(plots[index]);
+                            return Math.abs(measured.width - anchor.width) > 0.1 || Math.abs(measured.height - anchor.height) > 0.1;
+                        })) fail("output.target-invalid");
                         if (fresh.plotBoxes) measuredGuards = geometry.map(plotBounds);
                     }
                 }

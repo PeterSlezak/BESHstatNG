@@ -14,7 +14,7 @@ internal static class WorksheetChartBindings
         if (plots.Count == 0)
             return (reply.ChartRoutes?.Count ?? 0) == 0 && (reply.ChartSeriesSources?.Count ?? 0) == 0 &&
                 (reply.ChartDataBounds?.Count ?? 0) == 0 && (reply.PlotBounds?.Count ?? 0) == 0 &&
-                reply.ChartInspection is null;
+                reply.ChartInspection is null && (reply.PlotDimensions?.Count ?? 0) == 0;
 
         var inspection = reply.ChartInspection;
         if (inspection is null || string.IsNullOrWhiteSpace(reply.ObservationIdentity) ||
@@ -25,7 +25,8 @@ internal static class WorksheetChartBindings
             inspection.PlotIds is null || !inspection.PlotIds.SequenceEqual(plots.Select(plot => plot.ArtifactId)) ||
             reply.ChartRoutes is not { } routes || routes.Count != plots.Count ||
             reply.ChartSeriesSources is not { } sources || reply.ChartDataBounds is not { } helperBounds ||
-            reply.PlotBounds is not { } drawings || !ValidDrawingLane(plan, plots, drawings))
+            reply.PlotBounds is not { } drawings || !ValidDrawingLane(plan, plots, drawings) ||
+            !ValidDimensions(plan, plots, reply.PlotDimensions))
             return false;
 
         var row = Math.Max(plan.Tables.Max(table => table.Bounds.EndRow), drawings[^1].EndRow) + 2;
@@ -72,6 +73,32 @@ internal static class WorksheetChartBindings
         return nativeCount == sources.Count && helperIndex == helperBounds.Count;
     }
 
+    private static bool ValidDimensions(OfficeOutputPlan plan, IReadOnlyList<WorksheetPlot> plots, IReadOnlyList<PilotPlotDimensions>? dimensions)
+    {
+        if (dimensions is null || dimensions.Count != plots.Count) return false;
+        const double tolerance = .1; // Office drawing geometry is verified to the same precision.
+        var newSheet = plan.Target.Destination == (int)SpreadsheetOutputDestination.NewWorksheet;
+        for (var index = 0; index < plots.Count; index++)
+        {
+            var plot = plots[index];
+            var (width, height) = ChartViewport.WorksheetPoints(plot);
+            var exact = newSheet || plot.ExactSize || plot.SizeInPoints;
+            var minimumWidth = exact ? width : ChartViewport.MinimumAutomaticWidth(plot, width);
+            var observed = dimensions[index];
+            if (observed is null || !double.IsFinite(observed.Width) || !double.IsFinite(observed.Height) ||
+                observed.Width <= 0 || observed.Height <= 0 ||
+                observed.Width < minimumWidth - tolerance || observed.Width > width + tolerance ||
+                observed.Height > height + tolerance ||
+                !WithinTolerance(observed.Height, observed.Width * plot.Height / plot.Width) ||
+                (exact && !WithinTolerance(observed.Height, height)))
+                return false;
+        }
+        return true;
+
+        static bool WithinTolerance(double actual, double expected) =>
+            actual >= expected - tolerance && actual <= expected + tolerance;
+    }
+
     private static bool ValidDrawingLane(OfficeOutputPlan plan, IReadOnlyList<WorksheetPlot> plots,
         IReadOnlyList<OutputRectangle> drawings)
     {
@@ -102,9 +129,9 @@ internal static class WorksheetChartBindings
                 if (newSheet)
                 {
                     // New sheets use the writer's fixed default-cell proposal. Existing sheets use measured rows and columns.
-                    var width = plot.SizeInPoints ? plot.Width : Math.Clamp(plot.Width * .75, 384, 540);
+                    var (width, height) = ChartViewport.WorksheetPoints(plot);
                     var columns = (int)Math.Ceiling((width + (right ? 12 : 0)) / 42);
-                    var rows = (int)Math.Ceiling((width * plot.Height / plot.Width + 12) / 14);
+                    var rows = (int)Math.Ceiling((height + 12) / 14);
                     if (bounds.StartRow != nextRow || bounds.StartColumn != originColumn ||
                         bounds.EndRow != nextRow + rows - 1 || bounds.EndColumn != originColumn + columns - 1)
                         return false;

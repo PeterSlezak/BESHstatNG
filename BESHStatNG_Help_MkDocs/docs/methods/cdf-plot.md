@@ -61,6 +61,8 @@ The labeled preview can be placed as a static worksheet picture when you allow i
 
 For overlapping medians, put 1, 1, 2, 4 in **Group A** and 1, 1, 3, 5 in **Group B**. Use **Exact ECDF**, **Probability** and a single percentile of 50. Both dotted leaders point to (1, 0.5). The step at 2 remains visible from 0.50 to 0.75. The two captions and swatches identify the groups. Clear **Show percentile labels** if you need an editable linked chart and the destination supports it.
 
+In the Office development pane, width and height in the CDF appearance options are worksheet points. Change them or use **Restore default size** in the retained plot without rerunning the analysis. Choose PNG or raster PDF density independently. Reinspect the destination before confirming the revised drawing. See [Export Chart](../export-chart.md#office-development-pane).
+
 ## When to use it
 
 Use a CDF/ECDF plot when you want to examine the **entire cumulative distribution** rather than only a mean, median, histogram, or box plot.

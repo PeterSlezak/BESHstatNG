@@ -170,7 +170,13 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         : WriteOutcome is { } outcome && outcome.Code == Code ? UserFaultMapper.FromWriteResult(outcome)
         : result?.Faults.FirstOrDefault() is { } fault ? UserFaultMapper.FromAnalysisFault(fault) : null;
     public IReadOnlyList<OutputPlotArtifact> Plots => document?.Artifacts.OfType<OutputPlotArtifact>().ToArray() ?? [];
-    internal BlockedPlotPreview? CoxCurvePreview { get; private set; }
+    private BlockedPlotPreview? coxCurve;
+    private BlockedPlotPreview? sizedCoxCurve;
+    internal BlockedPlotPreview? CoxCurvePreview
+    {
+        get => sizedCoxCurve ?? coxCurve;
+        private set { coxCurve = value; sizedCoxCurve = null; }
+    }
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<OutputPlotArtifact, SurvivalPresentation> survivalPreviews = new();
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<OutputPlotArtifact, PortablePreview> portablePreviews = new();
     private sealed record PortablePreview(BlockedPlotPreview? Preview, string? LabelNotice);
@@ -185,7 +191,9 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     internal KaplanMeierPlotArtifactData? SurvivalCurve(OutputPlotArtifact plot) => IsSurvivalInput ? PresentSurvival(plot).Curve : null;
     internal BlockedPlotPreview? PreviewPlot(OutputPlotArtifact plot) => host is IOfficeChartHost && PortableWorksheetCharts.Supports(plot)
         ? PresentPortable(plot).Preview
-        : legacyPreviews.GetValue(plot, artifact => new(BuildLegacyPreview(artifact))).Preview;
+        : ResizeLegacy(LegacyPreviewPlot(plot), ChartSize(plot));
+    private BlockedPlotPreview? LegacyPreviewPlot(OutputPlotArtifact plot) =>
+        legacyPreviews.GetValue(plot, artifact => new(BuildLegacyPreview(artifact))).Preview;
     private BlockedPlotPreview? BuildLegacyPreview(OutputPlotArtifact plot) => IsCategoricalInput ? CategoricalWorksheetPlots.Preview(plot)
         : (IsAgreementPair || IsTheilSen) ? AgreementWorksheetPlots.Preview(plot)
         : IsBlockedInput ? BlockedWorksheetPlots.Preview(plot)
@@ -195,7 +203,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     internal OutputDocument? PreparedDocument => document;
     private PortablePreview PresentPortable(OutputPlotArtifact plot) => portablePreviews.GetValue(plot, artifact =>
     {
-        var preview = PortableWorksheetCharts.Preview(artifact, strings, CdfAppearance, lifetime.Token, out var notice);
+        var preview = PortableWorksheetCharts.Preview(artifact, strings, CdfAppearance, lifetime.Token, out var notice, ChartSize(artifact));
         return new(preview, notice);
     });
 
@@ -2552,7 +2560,17 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             var unresolvedPlacement = false;
             if (!tableOnly && !portable && prefix.FirstOmittedTable is null)
             {
-                try { plots = PlaceLegacy().Select(plot => plot with { Placement = ChartPlacement, HelperAllowance = chartAllowance }).ToArray(); }
+                try
+                {
+                    plots = PlaceLegacy().Select(plot =>
+                    {
+                        var artifact = Plots.FirstOrDefault(item => item.Id == plot.ArtifactId);
+                        if (artifact is not null && ChartSize(artifact) is not null && PreviewPlot(artifact) is { } preview)
+                            plot = plot with { Width = preview.Width, Height = preview.Height, Svg = preview.Svg, ExactSize = true };
+                        return plot with { Placement = ChartPlacement, HelperAllowance = chartAllowance,
+                            ExactSize = plot.ExactSize || sizedCoxCurve?.ArtifactId == plot.ArtifactId };
+                    }).ToArray();
+                }
                 catch (ArgumentException) when (reviewCharts) { unresolvedPlacement = true; }
             }
             var planId = Guid.NewGuid().ToString("N");
@@ -2611,7 +2629,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
                 var legacyPlots = plots;
                 var inspected = await PortableWorksheetCharts.InspectAsync(exclusions => portable
                     ? PortableWorksheetCharts.Prepare(prefix, decision, wire, planId, probe,
-                        chartAllowance, AllowChartImage, strings, ChartPlacement, token, exclusions, PreviewPlot, CdfAppearance)
+                        chartAllowance, AllowChartImage, strings, ChartPlacement, token, exclusions, PreviewPlot, CdfAppearance, ChartSize)
                     : ReviewLegacyCharts(requests, legacyPlots, prefix, probe, unresolvedPlacement, exclusions),
                     MakeIntent, Inspect, token);
                 if (!Accept(version, token)) return;

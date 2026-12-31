@@ -271,7 +271,7 @@ internal static class PortableWorksheetCharts
         Preview(plot, strings, appearance, default, out _);
 
     internal static BlockedPlotPreview? Preview(OutputPlotArtifact plot, OfficeStrings? strings, CdfWorksheetAppearance? appearance,
-        CancellationToken token, out string? labelNotice)
+        CancellationToken token, out string? labelNotice, ChartViewport? size = null)
     {
         labelNotice = null;
         try
@@ -282,7 +282,7 @@ internal static class PortableWorksheetCharts
                     maximumPoints: PortableChartSvg.PointLimit(chart), maximumSeries: PortableChartSvg.MaximumSeries(chart),
                     maximumCategories: PortableChartSvg.CategoryLimit(chart))]);
             return ChartRendererSelector.SelectRenderer(chart, report, new("preview", ChartUse.Preview), token).Renderer is not null
-                ? PortableChartSvg.Render(chart, ChartAppearance(chart, appearance), strings?.Culture, token, out labelNotice) : null;
+                ? PortableChartSvg.Render(chart, ChartAppearance(chart, appearance), strings?.Culture, token, out labelNotice, size) : null;
         }
         catch (ChartContractException) { return null; }
     }
@@ -349,12 +349,13 @@ internal static class PortableWorksheetCharts
     }
 
     private sealed record Candidate(BlockedPlotPreview Preview, string? Renderer, bool LegacyImageOnly = false,
-        bool SizeInPoints = false);
+        bool SizeInPoints = false, bool ExactSize = false);
 
     internal static Plan Prepare(WorksheetOutputPrefix prefix, OutputTargetDecision target, OfficeOutputPlan wire,
         string resultId, OfficeChartProbe? probe, long? remaining, bool allowImage, OfficeStrings? strings,
         ChartPlacement placement, CancellationToken token, IReadOnlyDictionary<string, string>? exclusions = null,
-        Func<OutputPlotArtifact, BlockedPlotPreview?>? legacyPreview = null, CdfWorksheetAppearance? cdfAppearance = null)
+        Func<OutputPlotArtifact, BlockedPlotPreview?>? legacyPreview = null, CdfWorksheetAppearance? cdfAppearance = null,
+        Func<OutputPlotArtifact, ChartViewport?>? chartSize = null)
     {
         var document = prefix.SourceDocument;
         var artifacts = document.Artifacts.OfType<OutputPlotArtifact>().ToArray();
@@ -406,6 +407,7 @@ internal static class PortableWorksheetCharts
                         ArtifactScoped = true, AllowStaticImage = allowImage, Placement = placement,
                         LegacyImageOnly = candidates[index].LegacyImageOnly,
                         SizeInPoints = candidates[index].SizeInPoints,
+                        ExactSize = candidates[index].ExactSize,
                         Renderer = candidates[index].Renderer, ChartProbe = probe, HelperAllowance = remaining,
                         ProvenanceTitle = plot.ArtifactId == FactorReport.LoadingPlotId
                             ? strings?["FactorVariableLabel"] ?? "Variable label"
@@ -430,6 +432,7 @@ internal static class PortableWorksheetCharts
         {
             var chart = Localize(artifact, projection.Chart, strings);
             var appearance = ChartAppearance(chart, cdfAppearance);
+            var size = chartSize?.Invoke(artifact);
             var caption = strings is not null && FactorChartTitle(chart.ReferenceKey, strings) is { } factorTitle
                 ? factorTitle : Caption(chart) is { Length: > 0 } text ? text : artifact.Purpose;
             (Candidate?, ChartOutcome) Omit(string key, string reason, string? cause = null) =>
@@ -490,9 +493,9 @@ internal static class PortableWorksheetCharts
                         : Omit("ChartReviewImageUnsupported", "output.chart-image-unsupported", fallback);
                 }
                 if (imageOnly && UsesGuardedPublication(artifact))
-                    return (new(preview with { Scatter = null }, ImageId),
+                    return (new(preview with { Scatter = null }, ImageId, ExactSize: size is not null),
                         new(artifact.Id, preview.Caption, "PortableChartImage", "chart.image", fallback));
-                return (new(preview, null, imageOnly), new(artifact.Id, preview.Caption, null, "chart.legacy", fallback));
+                return (new(preview, null, imageOnly, ExactSize: size is not null), new(artifact.Id, preview.Caption, null, "chart.legacy", fallback));
             }
 
             // Compose with the complete native feature set first. A valid composition
@@ -512,7 +515,7 @@ internal static class PortableWorksheetCharts
             var svg = !correspondence && !(requiresBackingOnBudgetFailure && overBudget) &&
                 probe?.Image == true && (native is null || overBudget) &&
                 chart.Availability == ChartAvailability.Available
-                ? PortableChartSvg.Render(chart, appearance, strings?.Culture, token, out labelNotice) : null;
+                ? PortableChartSvg.Render(chart, appearance, strings?.Culture, token, out labelNotice, size) : null;
             var fallbackReason = excluded ?? (overBudget ? "chart.helper-budget" :
                 capabilityReason ?? "chart.feature-unsupported");
             var routes = new List<ChartRendererCapability>();
@@ -572,9 +575,9 @@ internal static class PortableWorksheetCharts
             }
 
             var previewForRoute = IsNative(route)
-                ? new BlockedPlotPreview(artifact.Id, caption, Description(chart), "", appearance?.Width ?? 780, appearance?.Height ?? 440) { Scatter = native }
+                ? new BlockedPlotPreview(artifact.Id, caption, Description(chart), "", size?.Width ?? appearance?.Width ?? 780, size?.Height ?? appearance?.Height ?? 440) { Scatter = native }
                 : svg!;
-            return (new(previewForRoute, route, SizeInPoints: appearance is not null), new(artifact.Id, caption,
+            return (new(previewForRoute, route, SizeInPoints: appearance is not null, ExactSize: size is not null), new(artifact.Id, caption,
                 IsNative(route) ? "PortableChartEditable" : "PortableChartImage", selected.Code,
                 IsNative(route) ? null : fallbackReason));
         }

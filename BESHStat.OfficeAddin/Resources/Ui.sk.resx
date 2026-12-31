@@ -797,7 +797,7 @@
   <data name="OutputCellInvalid" xml:space="preserve"><value>Zadajte jednu bunku vo formáte A1, napríklad B20. Pre iný existujúci hárok uveďte jeho názov.</value></data>
   <data name="OutputSheetNameInvalid" xml:space="preserve"><value>Zadajte platný názov hárka Excelu s dĺžkou 1 až 31 znakov.</value></data>
   <data name="OutputTimeBudget" xml:space="preserve"><value>Kontrola cieľa trvala príliš dlho. Overte cieľ a znova zvoľte Zapísať výsledky.</value></data>
-  <data name="ChartPlacementUnavailable" xml:space="preserve"><value>V tomto cieli nie je pre grafy bezpečné miesto. Vyberte inú výstupnú bunku alebo polohu grafov.</value></data>
+  <data name="ChartPlacementUnavailable" xml:space="preserve"><value>Excel nedokázal overiť použiteľné miesto pre grafy. Vyberte inú výstupnú bunku alebo polohu grafov a znova skontrolujte výstup.</value></data>
   <data name="ChartPlacement" xml:space="preserve"><value>Umiestnenie grafov</value></data>
   <data name="ChartPlacementAuto" xml:space="preserve"><value>Automaticky</value></data>
   <data name="ChartPlacementRight" xml:space="preserve"><value>Vpravo</value></data>
@@ -1451,7 +1451,7 @@
   <data name="PortableChartSourceRow" xml:space="preserve"><value>Zdrojový riadok</value></data>
   <data name="PortableChartImageDisabled" xml:space="preserve"><value>Upraviteľný graf na hárku nie je dostupný. Môžete povoliť statický obrázok alebo zapísať tabuľky.</value></data>
   <data name="PortableChartCapacity" xml:space="preserve"><value>V rozložení hárka nie je miesto pre tento graf. Tabuľky výsledkov sú dostupné.</value></data>
-  <data name="PortableChartPlacement" xml:space="preserve"><value>Graf sa na vybrané miesto nezmestí. Vyberte iné miesto a zopakujte zápis.</value></data>
+  <data name="PortableChartPlacement" xml:space="preserve"><value>Graf sa na vybrané miesto nezmestí. Zmenšite ho alebo vyberte iné miesto a potom znova skontrolujte výstup.</value></data>
   <data name="PortableChartImageFailed" xml:space="preserve"><value>Statický obrázok grafu sa nepodarilo pripraviť. Tabuľky výsledkov sú dostupné.</value></data>
   <data name="PortableChartBacking" xml:space="preserve"><value>Bunky potrebné na prepojenie grafu nie sú dostupné. Vyberte iné miesto alebo povoľte statický obrázok.</value></data>
   <data name="PortableChartRequestLimit" xml:space="preserve"><value>Táto zostava je príliš veľká na kontrolu s vloženým grafom. Tabuľky výsledkov sú dostupné.</value></data>
@@ -2218,4 +2218,26 @@
   <data name="LinearModelWeightUclaE2" xml:space="preserve"><value>Transformácia e2 podľa UCLA wls0</value></data>
   <data name="LinearModelWeightUclaLog" xml:space="preserve"><value>Transformácia loge2 podľa UCLA wls0</value></data>
   <data name="LinearModelAlignedAreas" xml:space="preserve"><value>Vyberte oblasti v rovnakom hárku s rovnakým prvým a posledným riadkom.</value></data>
+  <data name="ChartRetainedActions" xml:space="preserve"><value>Veľkosť a export grafu z výsledku</value></data>
+  <data name="ChartWorksheetDimensions" xml:space="preserve"><value>Rozmery v hárku {0:0.##} × {1:0.##} b.</value></data>
+  <data name="ChartSceneDimensions" xml:space="preserve"><value>Rozmery scény {0:0.##} × {1:0.##} CSS px</value></data>
+  <data name="ChartWidthPx" xml:space="preserve"><value>Šírka (CSS px)</value></data>
+  <data name="ChartHeightPx" xml:space="preserve"><value>Výška (CSS px)</value></data>
+  <data name="ChartApplySize" xml:space="preserve"><value>Použiť rozmery</value></data>
+  <data name="ChartResetSize" xml:space="preserve"><value>Obnoviť predvolené rozmery</value></data>
+  <data name="ChartCdfSizeHint" xml:space="preserve"><value>Šírku a výšku v bodoch nastavte v možnostiach vzhľadu CDF.</value></data>
+  <data name="ChartSizeFailed" xml:space="preserve"><value>Zadajte celé čísla od 420 do 6000 pre šírku a od 224 do 6000 pre výšku. Ak sa popisy nezmestia, zväčšite rozmery alebo obnovte predvolené hodnoty.</value></data>
+  <data name="ChartExportFormat" xml:space="preserve"><value>Formát exportu</value></data>
+  <data name="ChartRasterPdf" xml:space="preserve"><value>PDF (rastrové)</value></data>
+  <data name="ChartRasterDensity" xml:space="preserve"><value>Hustota pixelov</value></data>
+  <data name="ChartPrepareDownload" xml:space="preserve"><value>Pripraviť súbor grafu</value></data>
+  <data name="ChartCancelExport" xml:space="preserve"><value>Zrušiť export</value></data>
+  <data name="ChartDownloadFile" xml:space="preserve"><value>Stiahnuť {0}</value></data>
+  <data name="ChartDownloadHint" xml:space="preserve"><value>Súbor zachytáva uchovaný výsledok analýzy. Ak je sťahovanie zablokované, skontrolujte nastavenia prehliadača alebo Excelu a použite odkaz znova.</value></data>
+  <data name="ChartExportLimit" xml:space="preserve"><value>Súbor grafu prekračuje limit exportu. Zmenšite rozmery alebo hustotu pixelov, prípadne zvoľte SVG.</value></data>
+  <data name="ChartExportUnavailable" xml:space="preserve"><value>Toto prostredie Excelu nedokáže pripraviť tento formát. Zvoľte iný formát a skúste znova.</value></data>
+  <data name="ChartExportCancelled" xml:space="preserve"><value>Export grafu bol zrušený.</value></data>
+  <data name="ChartExportFailed" xml:space="preserve"><value>Súbor grafu sa nepodarilo pripraviť. Skúste znova alebo zvoľte iný formát.</value></data>
+  <data name="ChartReviewInnerUnits" xml:space="preserve"><value>Rovnaká mierka osí závisí od vnútornej plochy grafu. Excel môže jej úpravu obmedziť a ručná zmena rozmerov môže zmeniť mierku.</value></data>
+  <data name="ChartDownloadBlocked" xml:space="preserve"><value>Excel zablokoval sťahovanie z tohto panela. Skontrolujte nastavenia sťahovania v hostiteľskom prostredí a pripravte súbor znova.</value></data>
 </root>

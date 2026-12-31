@@ -3,7 +3,7 @@ using BESHStatNG.Excel.Common;
 namespace BESHStat.OfficeAddin.Services;
 
 internal sealed record WorksheetChartDecision(string ArtifactId, string Caption, string Outcome, string Preview,
-    string? Reason, string? Fidelity, string? PreviewNotice, IReadOnlyList<string> Bindings, string? Diagnostic);
+    string? Reason, string? Fidelity, string? PreviewNotice, IReadOnlyList<string> Bindings, string? Diagnostic, string? Dimensions = null);
 
 public sealed partial class AnalysisPilotState
 {
@@ -87,7 +87,8 @@ public sealed partial class AnalysisPilotState
                         "report-and-helpers" => "ChartReviewCombinedSeries",
                         _ => "ChartReviewHelperSeries"
                     }) + (source?.HelperBounds is { } bounds ? " " + HelperRangeLabel(bounds) : "") +
-                    " " + ChartText("ChartReviewNativeAppearance"),
+                    " " + ChartText("ChartReviewNativeAppearance") +
+                    (PortableWorksheetCharts.UsesEqualPlotUnits(item.ArtifactId) ? " " + ChartText("ChartReviewInnerUnits") : ""),
                 PortableWorksheetCharts.ImageId => ChartText("ChartReviewPictureFidelity"),
                 _ => null
             };
@@ -110,11 +111,15 @@ public sealed partial class AnalysisPilotState
                 : [];
             var diagnostic = PortableWorksheetCharts.IsNative(route) || outcome?.Diagnostic == "chart.tables-only" ? null
                 : string.Join(" / ", new[] { outcome?.FallbackReason, outcome?.Diagnostic }.OfType<string>().Distinct());
+            var plotIndex = chartPlan?.Plots.ToList().FindIndex(plot => plot.ArtifactId == item.ArtifactId) ?? -1;
+            var dimensions = observation?.PlotDimensions;
+            var size = plotIndex >= 0 && dimensions is not null && plotIndex < dimensions.Count
+                ? ChartFormat("ChartWorksheetDimensions", dimensions[plotIndex].Width, dimensions[plotIndex].Height) : null;
             return new WorksheetChartDecision(item.ArtifactId, caption, ChartText(outcomeKey),
                 ChartText(item.HasPreview ? "ChartReviewPreview" : "ChartReviewNoPreview"), reason, fidelity,
                 item.PreviewNotice is { } key && ChartText(key) != key
                     ? ChartText(key) + " " + ChartText("ChartReviewLabelLimit") : null, bindings,
-                string.IsNullOrEmpty(diagnostic) ? null : diagnostic);
+                string.IsNullOrEmpty(diagnostic) ? null : diagnostic, size);
         }).ToArray();
     }
 

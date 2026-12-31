@@ -1,5 +1,27 @@
 # Export Chart
 
+## Office development pane
+
+Open a chart under the retained analysis results. Enter a width and height in **CSS px**, select **Apply size**, and check the preview. Use **Restore default size** to return to the method's usual size without rerunning the analysis. For a CDF, use the existing width and height in **points** in its appearance options. The preview fits the pane even when the saved chart is much larger. If a custom size cannot accommodate the labels, increase it or restore the default. Older plot scenes are fitted uniformly into the requested rectangle and can have white space around the drawing.
+
+To insert charts, choose **Auto**, **Right** or **Below**, and inspect the output. The review shows each route, its effective worksheet size and any linked ranges. Auto uses the right lane on an existing sheet when Excel supplies a usable worksheet viewport, and uses the below lane otherwise. New worksheets use the below lane for Auto. If a chart cannot fit at its explicit size, the review identifies the affected plot when Excel can measure the lane. Other eligible charts and result tables can still be included. Reduce the size or choose another chart position or destination, then inspect again. If Excel cannot verify any lane, change the destination or choose **Tables only** and inspect again. Check the observed dimensions and linked ranges before confirming. Choose **Editable charts only**, explicitly allow eligible pictures, or select **Tables only**. Overwriting occupied output cells requires a separate confirmation.
+
+To export a retained chart, choose a format and select **Prepare chart file**, then follow the **Download** link. The file captures the analysis result and selected appearance. For edits made later in an Excel chart, use the supported Windows chart exporter below. The pane prepares files locally without writing workbook cells or drawings. A download uses neither worksheet picture permission nor overwrite approval. An eligible Love plot can be downloaded even when the worksheet settings include editable charts only or tables only.
+
+| File | Content |
+| --- | --- |
+| SVG | Standalone vector drawing with explicit size, a viewBox and text. Font appearance depends on the viewer. |
+| PNG | White-background image of the same scene. Choose 1× or 2× raster density. |
+| PDF (raster) | A single page containing the same white-background image. The page follows the chart's orientation and adds 18 pt on every side. The chart text is rasterized. Choose SVG for vector text. |
+
+The scale is 96 CSS px per inch and 72 pt per inch. A chosen 640 × 360 CSS px scene inserts at 480 × 270 pt and gives a 1280 × 720 pixel PNG at 2×. A point-sized CDF already has physical worksheet dimensions. A 640 × 360 pt CDF gives an 853 × 480 pixel image at 1×. Raster dimensions round to the nearest whole pixel. PDF dimensions are expressed in points to 0.001 pt. Excel geometry readback allows a 0.1 pt tolerance. At the established automatic size, Excel can fit the worksheet drawing to the available lane. The published review shows that effective size.
+
+Custom CSS sizes accept width 420–6000 and height 224–6000. PNG and PDF export allow up to 4096 pixels per edge and 4,410,000 pixels in total. Files are limited to 3,000,000 bytes. Reduce size or density if a limit is reached. If a format is unavailable, choose another format and prepare the file again. If Excel or the browser blocks the download, check its download settings and retry the link.
+
+After insertion, use Excel's own handles to move or resize an editable chart. Its linked series and helper formulas remain in the workbook. Pictures scale as images. Native maps and biplots request equal physical X/Y units in the inner plot area when inserted. Excel can limit the adjustment. After a manual resize, check equal units again if physical distances matter. The pane's size controls apply to the next insertion and to export from the retained analysis. Clear charts you no longer need using Excel's object selection and remove helper ranges only after checking for other dependents.
+
+## Windows Excel-DNA
+
 BESHStatNG can export **Excel charts** as image files for reports, presentations, manuscripts, or sharing.
 
 The exporter is optimized for **high-quality output**: it captures the chart as a vector **metafile** internally and then renders the final image at the **pixel size** and (where applicable) **DPI** you choose. This keeps text and lines crisp at higher resolutions.
@@ -27,7 +49,7 @@ In the **Select Chart** section:
 
 ### Export format
 
-Choose an output format in **Export format**: **PNG, TIFF, JPG, GIF, BMP or EMF**. PNG is initially selected. These are the current Windows exporter formats; SVG/PDF and an Office chart exporter are not supplied by this dialog.
+Choose an output format in **Export format**: **PNG, TIFF, JPG, GIF, BMP or EMF**. PNG is initially selected. For Office development pane formats, see [Office development pane](#office-development-pane).
 
 Recommended choices:
 
@@ -159,4 +181,4 @@ The built-in .NET `System.Drawing` encoders for **PNG/JPG/TIFF/GIF** generally r
 
 ## Chart meaning and access
 
-PNG/TIFF/JPG/GIF/BMP/EMF export copies the chart appearance and its visible labels. It does not preserve the interactive native alternative-text pane or a screen-reader text layer. Keep the report/source table with exported images when identities, intervals and qualifications are needed. No new export format or sidecar is introduced.
+PNG/TIFF/JPG/GIF/BMP/EMF export copies the chart appearance and its visible labels. It does not preserve the interactive native alternative-text pane or a screen-reader text layer. Keep the report/source table with exported images when identities, intervals and qualifications are needed. These formats are available in the Windows Excel-DNA dialog.

@@ -35,6 +35,7 @@ public sealed class PortableChartTests
                 var fixture = ChartReply(plan, intent, plots);
                 reply.ChartInspection = InspectionIdentity(intent, reply.ObservationIdentity!, plots);
                 reply.PlotBounds = fixture.PlotBounds;
+                reply.PlotDimensions = fixture.PlotDimensions;
                 reply.ChartRoutes = fixture.ChartRoutes;
                 reply.ChartSeriesSources = fixture.ChartSeriesSources;
                 reply.ChartDataBounds = fixture.ChartDataBounds;
@@ -64,12 +65,14 @@ public sealed class PortableChartTests
         var next = right ? intent.StartRow : tableBottom + 1;
         var newSheet = intent.Destination == SpreadsheetOutputDestination.NewWorksheet;
         var drawings = new List<OutputRectangle>();
+        var dimensions = new List<PilotPlotDimensions>();
         var routes = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var plot in plots)
         {
-            var width = plot.SizeInPoints ? plot.Width : Math.Clamp(plot.Width * .75, 384, 540);
+            var width = plot.SizeInPoints ? plot.Width : plot.ExactSize ? plot.Width * .75 : Math.Clamp(plot.Width * .75, 384, 540);
             var cols = (int)Math.Ceiling((width + (right ? 12 : 0)) / (newSheet ? 42 : 60));
             var height = width * plot.Height / plot.Width;
+            dimensions.Add(new(width, height));
             var rows = (int)Math.Ceiling((height + (newSheet || !right || drawings.Count > 0 ? 12 : 0)) / (newSheet ? 14 : 15));
             drawings.Add(new(next, drawingColumn, next + rows - 1, drawingColumn + cols - 1));
             next += rows;
@@ -118,7 +121,7 @@ public sealed class PortableChartTests
         }
         return new() { Code = "workbook.ok", ObservationIdentity = "fixture-observation",
             ChartInspection = InspectionIdentity(intent, "fixture-observation", plots), ChartRoutes = routes,
-            ChartSeriesSources = sources, ChartDataBounds = helpers, PlotBounds = drawings };
+            ChartSeriesSources = sources, ChartDataBounds = helpers, PlotBounds = drawings, PlotDimensions = dimensions };
     }
 
     private static readonly XNamespace Svg = "http://www.w3.org/2000/svg";

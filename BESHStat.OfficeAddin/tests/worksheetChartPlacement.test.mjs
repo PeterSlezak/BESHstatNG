@@ -1,8 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 import { createProductionWriter, enableWriterTrace, getWriterTrace } from "../wwwroot/js/productionWriter.mjs";
 import { pilotWorkbook } from "./helpers/pilotWorkbook.mjs";
+import { chartCanvas } from "./helpers/chartCanvas.mjs";
+import { makeChartFile } from "../wwwroot/js/chartExport.mjs";
 
 const pixel = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRr8AAAAASUVORK5CYII=";
 const pointSeries = { name: "Subject values", x: [1, 2, 7], y: [3, 5, 6], color: "#25486E", markers: true, connect: false, dashed: false };
@@ -317,6 +320,9 @@ test("reviewed legacy plots require picture permission and bind actual chart and
     assert.equal((await x.writer.execute(x.plan, x.intent, null)).code, "output.consent-stale");
     assert.equal(x.state.mutations, 0);
     x.state.nativeCharts = true;
+    const box = x.plots[1];
+    Object.assign(box, { width: 800, height: 480, exactSize: true,
+        svg: box.svg.replace("0 0 560 350", "0 0 800 480") });
     const final = await x.inspect();
     assert.notEqual(final.observationIdentity, first.observationIdentity);
     assert.deepEqual(final.chartRoutes, first.chartRoutes);
@@ -325,6 +331,9 @@ test("reviewed legacy plots require picture permission and bind actual chart and
     assert.equal(x.charts.length, 1);
     assert.equal(x.images.length, 1);
     assert.deepEqual(written.confirmedWrittenIds, ["table", "scatter", "box"]);
+    assert.deepEqual(final.plotDimensions, [{ width: 540, height: 324 }, { width: 600, height: 360 }]);
+    const picture = x.images[0];
+    assert.deepEqual([picture.left, picture.top, picture.width, picture.height], [60, 447, 600, 360]);
     t.diagnostic(JSON.stringify({ routes: final.chartRoutes, sources: final.chartSeriesSources, before: 0,
         written: written.confirmedWrittenIds, mutations: x.state.mutations }));
     await x.writer.dispose();
@@ -680,8 +689,10 @@ async function boundValues(workbook, series, dimension) {
     });
 }
 
-test("editable PCA biplot verifies physical units and follows authoritative endpoint edits", async t => {
+for (const [width, height] of [[420, 224], [720, 440]])
+test("resized PCA biplot preserves units and endpoint links at " + width + " by " + height + " points", async t => {
     const x = await retainedBiplot();
+    Object.assign(x.plots[0], { width, height, sizeInPoints: true });
     const { scatter } = x.plots[0];
     assert.equal(scatter.automaticXRange, true);
     assert.equal(scatter.automaticYRange, true);
@@ -702,6 +713,8 @@ test("editable PCA biplot verifies physical units and follows authoritative endp
     assert.deepEqual(result.confirmedWrittenIds, [...x.plan.tables.map(table => table.artifactId), "pca-biplot"]);
     assert.equal(layout, "applied");
     const chart = x.charts[0], series = chart.series.items;
+    assert.deepEqual(inspected.plotDimensions, [{ width, height }]);
+    assert.deepEqual([chart.width, chart.height], [width, height]);
     assert.equal(series.length, 7);
     assert.deepEqual(series.slice(0, 4).map(item => item.name), ["A", "a", "1", "1"]);
     assert.deepEqual([...chart.legends.values()].map(entry => entry.visible), [true, true, true, true, false, false, true]);
@@ -778,6 +791,7 @@ test("retained PCA biplot recovers the original axis after an inward clamp", asy
 test("retained PCA biplot rejects insufficient backing and an occupied helper", async () => {
     const x = await retainedBiplot({ current: true });
     const [plot] = x.plots;
+    Object.assign(plot, { width: 960, height: 600, exactSize: true });
     plot.helperAllowance = 75;
     assert.deepEqual(await x.inspect(), { code: "output.chart-helper-budget", chartArtifactId: "pca-biplot" });
     assert.equal(x.state.mutations, 0);
@@ -788,6 +802,12 @@ test("retained PCA biplot rejects insufficient backing and an occupied helper", 
     assert.equal((await x.inspect()).code, "output.chart-backing-unavailable");
     assert.equal(x.state.mutations, 0);
     assert.equal(x.cells.get(occupied).value, "private");
+    x.cells.remove("existing", backing.startRow, backing.startColumn);
+    assert.equal((await x.inspect()).code, "workbook.ok");
+    x.cells.set(occupied, { value: "after inspection", type: "String", formula: "after inspection", format: "General" });
+    assert.equal((await x.writer.execute(x.plan, x.intent, null)).code, "output.consent-stale");
+    assert.equal(x.state.mutations, 0);
+    assert.equal(x.cells.get(occupied).value, "after inspection");
     x.cells.remove("existing", backing.startRow, backing.startColumn);
     assert.equal((await x.inspect()).code, "workbook.ok");
     x.state.setCell(2, 1, -1, "Double");
@@ -1200,7 +1220,11 @@ test("reviewed categorical chart exposes the serialized bindings used by the nat
     const expected = new URL("./categorical-review-writer-reply.json", import.meta.url);
     if (process.env.BESH_RC_REPLY_CAPTURE)
         writeFileSync(process.env.BESH_RC_REPLY_CAPTURE, canonical);
-    else assert.deepEqual(JSON.parse(canonical), JSON.parse(readFileSync(expected, "utf8")));
+    else {
+        const accepted = JSON.parse(readFileSync(expected, "utf8"));
+        assert.deepEqual(inspection.plotDimensions, [{ width: 540, height: 540 * 440 / 780 }]);
+        assert.deepEqual(JSON.parse(canonical), { ...accepted, plotDimensions: inspection.plotDimensions });
+    }
     await writer.dispose();
 });
 
@@ -1290,4 +1314,226 @@ test("prepared category link readback failure preserves an uncertain chart and i
     assert.equal(x.cells.get("existing:" + x.charts[0].series.items[0].xRange.rowIndex + ":7")?.value, "Measurement");
     assert.deepEqual(x.renderCalls, []);
     await x.writer.dispose();
+});
+
+test("resized category writer moves the backing and publishes the inspected dimensions", async t => {
+    const evidence = process.env.BESH_1008_EVIDENCE;
+    const fixture = evidence ? evidence + "/resized-category-request.json" : new URL("./resized-category-request.json", import.meta.url);
+    const { plan, intent, plots } = JSON.parse(readFileSync(fixture, "utf8"));
+    const fake = pilotWorkbook();
+    fake.state.nativeCharts = fake.state.columnCharts = fake.state.expectChartSeed = true;
+    const writer = createProductionWriter(fake.scope);
+    try {
+        const pin = await writer.pinSource(fake.state.snapshot());
+        intent.workbookIdentity = pin.sessionIdentity;
+        const id = "plot-category-frequencies";
+        const inspection = await writer.prepareOutput(plan, intent, pin.sourceToken, plots);
+        assert.equal(inspection.code, "workbook.ok");
+        assert.deepEqual(inspection.plotDimensions, [{ width: 480, height: 270 }]);
+        assert.deepEqual(inspection.plotBounds, [bounds(13, 7, 33, 18)]);
+        assert.deepEqual(inspection.chartDataBounds, [bounds(35, 7, 38, 8)]);
+        assert.deepEqual(inspection.chartSeriesSources[id].series, [{ x: bounds(36, 7, 37, 7), y: bounds(36, 8, 37, 8) }]);
+        assert.equal(fake.state.mutations, 0);
+        const written = await writer.execute(plan, intent, null);
+        assert.equal(written.code, "output.completed");
+        const chart = fake.charts[0];
+        assert.deepEqual([chart.left, chart.top, chart.width, chart.height], [360, 192, 480, 270]);
+        assert.equal(chart.axes.categoryAxis.source, "'Categories'!G36:G37");
+        assert.equal(chart.series.items[0].yRange.address, "'Categories'!H36:H37");
+        if (evidence) writeFileSync(evidence + "/resized-category-reply.json", JSON.stringify(inspection, null, 2));
+        t.diagnostic(JSON.stringify({ dims: inspection.plotDimensions, plot: inspection.plotBounds, anchors: [chart.left, chart.top],
+            ranges: inspection.chartSeriesSources[id] }));
+    } finally { await writer.dispose(); }
+});
+
+const exEvidence = process.env.BESH_1008_EX_EVIDENCE;
+
+function reviewedRequest(name) {
+    const bytes = exEvidence ? readFileSync(exEvidence + "/" + name + ".json")
+        : gunzipSync(readFileSync(new URL("./" + name + ".json.gz", import.meta.url)));
+    return JSON.parse(bytes.toString("utf8"));
+}
+
+function plotIntent(intent, plan, plots, id) {
+    return { ...intent, targetIdentity: id,
+        regions: [...plan.tables, ...plots].map(item => ({ artifactId: item.artifactId, bounds: item.bounds, mayMutate: true })),
+        guards: plots.map(plot => plot.bounds) };
+}
+
+test("production writer prepares the retained Love picture only with consent", async t => {
+    const { plan, intent, plots, export: retained } = reviewedRequest("love-request");
+    const a = plots.find(plot => plot.artifactId === "psm-love");
+    const b = plots.find(plot => plot.artifactId === "psm-score-distribution");
+    assert.equal(a.svg, retained.svg);
+    const fake = pilotWorkbook();
+    const browser = chartCanvas(true);
+    Object.assign(fake.scope, browser.scope);
+    fake.state.nativeCharts = true;
+    const writer = createProductionWriter(fake.scope);
+    try {
+        const pin = await writer.pinSource(fake.state.snapshot());
+        intent.workbookIdentity = pin.sessionIdentity;
+        // A download can proceed without changing the refusal or workbook state.
+        const denied = [{ ...a, allowStaticImage: false }, { ...b, allowStaticImage: false }];
+        const refusal = await writer.prepareOutput(plan, plotIntent(intent, plan, denied, "pictures-off"), pin.sourceToken, denied);
+        assert.equal(refusal.code, "output.rejected");
+        assert.equal(refusal.chartArtifactId, undefined);
+        assert.equal(browser.encodes, 0);
+        const nativeOnly = [denied[1]];
+        const nativeIntent = plotIntent(intent, plan, nativeOnly, "editable-only");
+        const editable = await writer.prepareOutput(plan, nativeIntent, pin.sourceToken, nativeOnly);
+        assert.equal(editable.code, "workbook.ok");
+        assert.deepEqual(editable.chartRoutes, { [b.artifactId]: "office.xy" });
+        assert.equal(browser.encodes, 0);
+        const firstDownload = await Promise.allSettled([makeChartFile(browser.scope, retained, "svg", 1, new AbortController().signal)]);
+        assert.equal(fake.state.mutations, 0);
+        const tableIntent = plotIntent(intent, plan, [], "tables-only");
+        const tables = await writer.prepareOutput(plan, tableIntent, pin.sourceToken, []);
+        assert.equal(tables.code, "workbook.ok");
+        assert.equal(tables.chartRoutes, undefined);
+        assert.equal(fake.state.mutations, 0);
+        const inspection = await writer.prepareOutput(plan, intent, pin.sourceToken, plots);
+        t.diagnostic(JSON.stringify({ refusal, tables: tables.code, permitted: inspection.code, download: firstDownload[0].status }));
+        assert.equal(inspection.code, "workbook.ok");
+        assert.equal(firstDownload[0].status, "fulfilled");
+        assert.deepEqual(inspection.chartRoutes, { [a.artifactId]: "office.png", [b.artifactId]: "office.xy" });
+        const picture = inspection.plotDimensions[plots.indexOf(a)];
+        assert.deepEqual(picture, { width: 675, height: 390 });
+        assert.deepEqual([browser.last.width, browser.last.height], [1350, 780]);
+        assert.match(browser.last.svg, /data-row="1"/);
+        assert.deepEqual([browser.worksheetPng.readUInt32BE(16), browser.worksheetPng.readUInt32BE(20)], [1350, 780]);
+        assert.equal(fake.state.mutations, 0);
+        assert.equal((await writer.execute(plan, tableIntent, null)).code, "output.consent-stale");
+        assert.equal(fake.state.mutations, 0);
+        const fresh = await writer.prepareOutput(plan, intent, pin.sourceToken, plots);
+        assert.equal(fresh.code, "workbook.ok");
+        assert.notEqual(fresh.observationIdentity, inspection.observationIdentity);
+        assert.equal((await writer.execute(plan, intent, null)).code, "output.completed");
+        assert.equal(fake.images.length, 1);
+        assert.deepEqual([fake.images[0].width, fake.images[0].height], [675, 390]);
+        const chart = fake.charts[0];
+        const series = inspection.chartSeriesSources[b.artifactId].series;
+        assert.equal(chart.series.items.length, series.length);
+        for (const [index, actual] of chart.series.items.entries()) {
+            const { x, y } = series[index];
+            assert.match(actual.xRange.address, new RegExp("[A-Z]+" + x.startRow + ":[A-Z]+" + x.endRow + "$"));
+            assert.match(actual.yRange.address, new RegExp("[A-Z]+" + y.startRow + ":[A-Z]+" + y.endRow + "$"));
+        }
+        t.diagnostic(JSON.stringify({ worksheetRaster: [1350, 780], picture, routes: inspection.chartRoutes, series, mutations: fake.state.mutations }));
+        if (exEvidence) {
+            writeFileSync(exEvidence + "/love-worksheet-reply.json", JSON.stringify(inspection, null, 2));
+            writeFileSync(exEvidence + "/love-worksheet-canvas-mock.png", browser.worksheetPng);
+        }
+
+        // Set up an existing sheet with a deliberately occupied report cell. Preparing a download
+        // does not satisfy the overwrite confirmation even when worksheet pictures are permitted.
+        fake.sheets.set("overwrite", { id: "overwrite", name: "Overwrite" });
+        const firstCell = plan.tables[0].bounds;
+        fake.cells.set("overwrite:" + firstCell.startRow + ":" + firstCell.startColumn,
+            { value: "Keep me", type: "String", formula: "Keep me", format: "General" });
+        const existing = { ...plan, target: { ...plan.target, destination: 0, worksheetName: "Overwrite" } };
+        const target = { ...intent, ...existing.target, worksheetIdentity: "overwrite", targetIdentity: "occupied" };
+        const mutations = fake.state.mutations;
+        const occupied = await writer.prepareOutput(existing, target, pin.sourceToken, plots);
+        assert.equal(occupied.code, "workbook.ok");
+        assert.equal(occupied.state, 1);
+        assert.equal((await makeChartFile(browser.scope, retained, "svg", 1, new AbortController().signal)).blob.type, "image/svg+xml");
+        assert.equal((await writer.execute(existing, target, null)).code, "output.consent-stale");
+        assert.equal(fake.state.mutations, mutations);
+        assert.equal(fake.cells.get("overwrite:" + firstCell.startRow + ":" + firstCell.startColumn).value, "Keep me");
+    } finally { await writer.dispose(); }
+});
+
+test("Below identifies the oversized artifact in either order and preserves the smaller chart", async t => {
+    const { plan, intent, plots } = reviewedRequest("placement-request");
+    const a = plots.find(plot => plot.artifactId === "psm-love");
+    const b = plots.find(plot => plot.artifactId === "psm-score-distribution");
+    assert.deepEqual([a.width, a.height, b.width, b.height], [4000, 600, 640, 360]);
+    assert.ok(plots.every(plot => plot.exactSize && plot.placement === 2));
+    assert.ok(plan.tables.length >= 2);
+    const fake = pilotWorkbook();
+    fake.state.columnWidth = 42;
+    fake.state.rowHeight = 14;
+    fake.state.nativeCharts = true;
+    Object.assign(fake.scope, chartCanvas().scope);
+    const writer = createProductionWriter(fake.scope);
+    try {
+        const pin = await writer.pinSource(fake.state.snapshot());
+        intent.workbookIdentity = pin.sessionIdentity;
+        const inspect = (selected, id) => writer.prepareOutput(plan, plotIntent(intent, plan, selected, id), pin.sourceToken, selected);
+        const onlyA = await inspect([a], "only-a");
+        const onlyB = await inspect([b], "only-b");
+        const oversizedFirst = await inspect([a, b], "oversized-first");
+        const stale = await writer.execute(plan, plotIntent(intent, plan, [b], "only-b"), null);
+        const oversizedLast = await inspect([b, a], "oversized-last");
+        const survivor = await inspect([b], "survivor");
+        const transcript = { onlyA, onlyB, oversizedFirst, oversizedLast, survivor };
+        if (exEvidence) writeFileSync(exEvidence + "/placement-replies.json", JSON.stringify(transcript, null, 2));
+        t.diagnostic(JSON.stringify({ onlyA, onlyB: onlyB.code, oversizedFirst, oversizedLast, stale: stale.code }));
+        for (const refusal of [onlyA, oversizedFirst, oversizedLast])
+            assert.deepEqual(refusal, { code: "output.chart-placement-unavailable", chartArtifactId: a.artifactId });
+        assert.equal(stale.code, "output.consent-stale");
+        assert.equal(fake.state.mutations, 0);
+        assert.deepEqual(onlyB.plotDimensions, [{ width: 480, height: 270 }]);
+        const firstRow = Math.max(...plan.tables.map(table => table.bounds.endRow)) + 1;
+        const lastRow = firstRow + 20;
+        const firstColumn = plan.target.startColumn;
+        assert.deepEqual(survivor.plotBounds, [bounds(firstRow, firstColumn, lastRow, firstColumn + 11)]);
+        assert.equal(survivor.code, "workbook.ok");
+        assert.deepEqual(survivor.chartRoutes, { [b.artifactId]: "office.xy" });
+        assert.deepEqual(survivor.plotDimensions, [{ width: 480, height: 270 }]);
+        const series = survivor.chartSeriesSources[b.artifactId].series;
+        const count = b.scatter.series[0].x.length;
+        assert.deepEqual(series[0].x, bounds(lastRow + 3, 10, lastRow + 2 + count, 10));
+        assert.deepEqual(series[0].y, bounds(lastRow + 3, 11, lastRow + 2 + count, 11));
+        const done = await writer.execute(plan, plotIntent(intent, plan, [b], "survivor"), null);
+        assert.equal(done.code, "output.completed");
+        assert.deepEqual(done.confirmedWrittenIds, [...plan.tables.map(table => table.artifactId), b.artifactId]);
+        assert.equal(fake.images.length, 0);
+        assert.equal(fake.charts.length, 1);
+        const chart = fake.charts[0];
+        assert.deepEqual([chart.left, chart.top, chart.width, chart.height], [378, (firstRow - 1) * 14 + 12, 480, 270]);
+        assert.equal(chart.series.items[0].xRange.address, "'Input'!J" + (lastRow + 3) + ":J" + (lastRow + 2 + count));
+        assert.equal(chart.series.items[0].yRange.address, "'Input'!K" + (lastRow + 3) + ":K" + (lastRow + 2 + count));
+        t.diagnostic(JSON.stringify({ widthLimit: 2688, anchors: [chart.left, chart.top, chart.width, chart.height],
+            written: done.confirmedWrittenIds, series, mutations: fake.state.mutations }));
+    } finally { await writer.dispose(); }
+});
+
+test("Auto tries both measured lanes before omission and whole lane failure has no artifact", async () => {
+    const x = await setup({ viewport: { left: 0, right: 700 }, native: true });
+    const [first, second] = x.plots;
+    const size = (plot, width, height) => {
+        plot.svg = plot.svg.replace("0 0 " + plot.width + " " + plot.height, "0 0 " + width + " " + height);
+        Object.assign(plot, { width, height, exactSize: true, reviewRoute: true, allowStaticImage: true });
+    };
+    try {
+        // Right starts at 192pt and can fit the first 480pt chart but not the second at 600pt.
+        size(first, 640, 360);
+        size(second, 800, 360);
+        x.scope.DOMParser = class {};
+        x.scope.Image = class {};
+        x.scope.document = { createElement: () => ({ getContext: () => ({}) }) };
+        const alternate = await x.inspect();
+        assert.equal(alternate.code, "workbook.ok");
+        assert.ok(alternate.plotBounds.every(plot => plot.startColumn === 2));
+        assert.deepEqual(alternate.plotDimensions, [{ width: 480, height: 270 }, { width: 600, height: 270 }]);
+
+        // Below now collides on the first chart; Right has the longer safe prefix.
+        x.state.sheetId = "existing";
+        x.state.setCell(7, 2, "Unrelated");
+        x.state.sheetId = "sheet-1";
+        assert.deepEqual(await x.inspect(), { code: "output.chart-placement-unavailable", chartArtifactId: second.artifactId });
+        x.cells.remove("existing", 7, 2);
+
+        for (const plot of x.plots) plot.placement = 2;
+        for (let row = 7; row < 7 + 168; row++) x.state.rowHeights.set(row, 0);
+        assert.deepEqual(await x.inspect(), { code: "output.chart-placement-unavailable" });
+        x.state.rowHeights.clear();
+        // Keep 40 visible rows (600pt). The second drawing exhausts them after the first.
+        for (let row = 47; row < 7 + 168; row++) x.state.rowHeights.set(row, 0);
+        size(second, 800, 600);
+        assert.deepEqual(await x.inspect(), { code: "output.chart-placement-unavailable", chartArtifactId: second.artifactId });
+        assert.equal(x.state.mutations, 0);
+    } finally { await x.writer.dispose(); }
 });

@@ -3,9 +3,10 @@ using BESHStatNG.Excel.Common;
 
 namespace BESHStat.OfficeAddin.Services;
 
-public sealed record CdfWorksheetAppearance(int Width = 720, int Height = 440,
+public sealed record CdfWorksheetAppearance(int Width = CdfWorksheetAppearance.DefaultWidth, int Height = CdfWorksheetAppearance.DefaultHeight,
     bool HorizontalGridlines = true, bool VerticalGridlines = false)
 {
+    internal const int DefaultWidth = 720, DefaultHeight = 440;
     public const int MinimumDimension = 10;
     public const int MaximumDimension = 5000;
     public const int DimensionStep = 5;
@@ -134,6 +135,9 @@ public sealed class DistributionCurveDraft : AnalysisOptionDraft
         ApplyAppearance(width ? Appearance with { Width = points } : Appearance with { Height = points });
         return true;
     }
+
+    internal void ResetDimensions() =>
+        ApplyAppearance(Appearance with { Width = CdfWorksheetAppearance.DefaultWidth, Height = CdfWorksheetAppearance.DefaultHeight });
 
     internal void SetGridlines(bool horizontal, bool enabled) =>
         ApplyAppearance(horizontal ? Appearance with { HorizontalGridlines = enabled } : Appearance with { VerticalGridlines = enabled });

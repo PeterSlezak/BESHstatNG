@@ -1,6 +1,8 @@
+using System.IO.Compression;
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Xml.Linq;
 using BESHStatNG.Core;
 using BESHStat.OfficeAddin.Components;
 using BESHStat.OfficeAddin.Services;
@@ -23,12 +25,7 @@ public sealed class WorksheetChartReviewTests
     [DataRow("sk")]
     public async Task MixedRetainedReportReviewsEachChoiceAndPublishesOnlyFinalRoutes(string locale)
     {
-        var source = MixedChartPublicationTests.Worksheet(11, 1, [
-            ["T", "X", "Score", "Y", "Constant", "Balanced"],
-            [1, 2, .2, 8, 1, 1], [0, 1, .18, 5, 1, 1], [1, 0, .3, 0, 1, 1],
-            [1, 4, .8, 13, 1, 3], [0, 3, .77, 9, 1, 3], [0, 1, .1, 0, 1, 1], [0, 2, .46, 100, 1, 2]]);
-        source.Rows[3][1] = SpreadsheetCellValue.BlankCell();
-        source.Rows[6][0] = SpreadsheetCellValue.BlankCell();
+        var source = LoveInput();
         using var preferences = Preferences();
         using var strings = new OfficeStrings(new OfficePreferenceTests.Browser(locale), preferences);
         await strings.InitializeAsync();
@@ -92,6 +89,50 @@ public sealed class WorksheetChartReviewTests
         Assert.AreEqual("office.xy", host.Plots.Single(p => p.ArtifactId == distribution.ArtifactId).Renderer);
         Console.WriteLine($"{locale} | {picture.Outcome} | {picture.Reason} | {picture.Fidelity} | route=office.png | mutations=0");
 
+        var sizedPlot = state.Plots.Single(plot => plot.Id == refused.ArtifactId);
+        Assert.IsTrue(state.SetChartSize(sizedPlot, "900", "520"));
+        Assert.IsNull(state.Inspection);
+        await state.WriteAsync();
+        Assert.AreEqual(0, workbook.Writes);
+        await state.InspectAsync();
+        var resized = state.WorksheetChartDecisions.Single(d => d.ArtifactId == refused.ArtifactId);
+        Assert.AreEqual(strings["ChartReviewPicture"], resized.Outcome);
+        Assert.AreEqual(strings.Format("ChartWorksheetDimensions", 675, 390), resized.Dimensions);
+        Assert.AreEqual("office.xy", host.Plots.Single(plot => plot.ArtifactId == distribution.ArtifactId).Renderer);
+
+        if (locale == "sk")
+        {
+            var preview = state.PreviewPlot(sizedPlot)!;
+            var worksheet = host.Plots.Single(plot => plot.ArtifactId == sizedPlot.Id);
+            Assert.AreEqual(preview.Svg, worksheet.Svg);
+            var dom = XElement.Parse(preview.Svg);
+            var ns = dom.Name.Namespace;
+            var labels = dom.Descendants(ns + "g").Where(node => (string?)node.Attribute("data-role") == "covariate-label").ToArray();
+            CollectionAssert.AreEqual(new[] { "1", "2", "3" }, labels.Select(node => (string?)node.Attribute("data-row")).ToArray());
+            CollectionAssert.AreEqual(new[] { "X", "Balanced", UndefinedCovariate }, labels.Select(node => node.Element(ns + "title")!.Value).ToArray());
+            foreach (var label in labels) Assert.AreEqual(1, label.Elements(ns + "text").Count());
+            var zeroY = (double)labels[1].Element(ns + "text")!.Attribute("y")! - 5;
+            var undefinedY = (double)labels[2].Element(ns + "text")!.Attribute("y")! - 5;
+            var marks = dom.Descendants(ns + "circle").ToArray();
+            Assert.IsTrue(marks.Any(mark => Math.Abs((double)mark.Attribute("cy")! - zeroY) < .001));
+            Assert.IsFalse(marks.Any(mark => Math.Abs((double)mark.Attribute("cy")! - undefinedY) < .001));
+            var export = new { preview.Caption, preview.ArtifactId, preview.Description, preview.Svg, preview.Width, preview.Height, preview.SizeInPoints };
+            Witness("love-request", new { export, plan = host.InspectedPlan, intent = host.InspectedCharts.Last().Intent, plots = host.Plots });
+        }
+        // The worksheet view must associate each observed size with the corresponding route.
+        foreach (var malformed in new[] { "short", "reordered" })
+        {
+            host.InspectPlots = (_, reply, _) =>
+            {
+                reply!.PlotDimensions = malformed == "short" ? [reply.PlotDimensions![0]] : reply.PlotDimensions!.Reverse().ToArray();
+                return Task.FromResult<PilotReply?>(reply);
+            };
+            await state.InspectAsync();
+            Assert.AreEqual("host.invalid-response", state.Code, malformed);
+            Assert.IsNull(state.Inspection);
+            await state.WriteAsync();
+            Assert.AreEqual(0, workbook.Writes);
+        }
         var beforeRetry = host.InspectedCharts.Count;
         host.InspectPlots = (plots, reply, _) => Task.FromResult(plots.Any(plot => plot.Renderer == "office.png")
             ? new PilotReply { Code = "output.chart-image-unavailable", ChartArtifactId = refused.ArtifactId } : reply);
@@ -132,6 +173,129 @@ public sealed class WorksheetChartReviewTests
         Assert.AreSame(retained, state.PreparedDocument);
         Assert.AreEqual(1, workbook.Reads);
         Console.WriteLine($"{locale} | office.xy + office.png | {state.Code} | mutations=2");
+    }
+
+    private const string UndefinedCovariate = "Žilina & <Sever>";
+    private static SpreadsheetRangeData LoveInput()
+    {
+        var source = MixedChartPublicationTests.Worksheet(11, 1, [
+            ["T", "X", "Score", "Y", UndefinedCovariate, "Balanced"],
+            [1, 2, .2, 8, 1, 1], [0, 1, .18, 5, 1, 1], [1, 0, .3, 0, 1, 1],
+            [1, 4, .8, 13, 1, 3], [0, 3, .77, 9, 1, 3], [0, 1, .1, 0, 1, 1], [0, 2, .46, 100, 1, 2]]);
+        source.Rows[3][1] = SpreadsheetCellValue.BlankCell();
+        source.Rows[6][0] = SpreadsheetCellValue.BlankCell();
+        return source;
+    }
+
+    private static readonly JsonSerializerOptions BridgeJson = new(JsonSerializerDefaults.Web);
+    private static string? CorrectionEvidence => Environment.GetEnvironmentVariable("BESH_1008_EX_EVIDENCE");
+
+    private static void Witness(string name, object payload)
+    {
+        var actual = JsonSerializer.SerializeToElement(payload, BridgeJson);
+        using var file = File.OpenRead(Path.Combine(AppContext.BaseDirectory, name + ".json.gz"));
+        using var content = new GZipStream(file, CompressionMode.Decompress);
+        using var document = JsonDocument.Parse(content);
+        foreach (var property in actual.EnumerateObject().Where(property => property.Name != "intent"))
+            Assert.IsTrue(JsonElement.DeepEquals(document.RootElement.GetProperty(property.Name), property.Value), property.Name);
+        if (CorrectionEvidence is { } dir) File.WriteAllText(Path.Combine(dir, name + ".json"), actual.GetRawText());
+    }
+
+    [TestMethod]
+    public async Task OversizedPlotReinspectionKeepsTheEditableSibling()
+    {
+        var workbook = new AnalysisPilotTests.Workbook(LoveInput());
+        var host = new PortableChartTests.ChartHost(new("workbook.ok", "OfficeOnline", true, true, true));
+        using var draft = new PsmOptionDraft(.05)
+        {
+            Treatment = "1", ScoreMethod = PsmScoreMethod.Supplied, Score = "3", Outcome = "4",
+            Covariates = "2,5,6", IncludeOverlap = true
+        };
+        await using var state = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.PropensityScoreMatching), draft, workbook, host);
+        await state.RunAsync();
+        Assert.AreEqual("analysis.completed", state.Code);
+        var retained = state.PreparedDocument;
+        state.SetDestination(SpreadsheetOutputDestination.CurrentWorksheet, "'Input'!J6", "Placement test");
+        state.SetChartPlacement(ChartPlacement.Below);
+        state.SetAllowChartImage(true);
+        var a = state.Plots.Single(plot => plot.Id == "psm-love");
+        var b = state.Plots.Single(plot => plot.Id == "psm-score-distribution");
+        Assert.IsTrue(state.SetChartSize(b, "640", "360"));
+        await state.InspectAsync();
+        Assert.IsTrue(state.ShowsEmptyConfirmation, state.Code);
+        Assert.IsTrue(state.SetChartSize(a, "4000", "600"));
+        Assert.IsNull(state.Inspection);
+        await state.WriteAsync();
+        Assert.AreEqual(0, workbook.Writes);
+
+        var bridgePath = CorrectionEvidence is { } dir ? Path.Combine(dir, "placement-replies.json") : "";
+        if (!File.Exists(bridgePath)) bridgePath = Path.Combine(AppContext.BaseDirectory, "placement-replies.json");
+        using var bridge = JsonDocument.Parse(File.ReadAllText(bridgePath));
+        host.InspectPlots = (_, _, _) => Task.FromResult<PilotReply?>(new() { Code = "output.chart-placement-unavailable" });
+        await state.InspectAsync();
+        Assert.AreEqual("output.chart-placement-unavailable", state.Code);
+        Assert.IsNull(state.Inspection);
+        await state.WriteAsync();
+        Assert.AreEqual(0, workbook.Writes);
+
+        var before = host.InspectedCharts.Count;
+        host.InspectPlots = (plots, _, _) =>
+        {
+            var intent = host.InspectedCharts.Last().Intent;
+            if (plots.Count == 2)
+            {
+                Witness("placement-request", new { plan = host.InspectedPlan, intent, plots });
+                return Task.FromResult(bridge.RootElement.GetProperty("oversizedLast").Deserialize<PilotReply>(BridgeJson));
+            }
+            var published = bridge.RootElement.GetProperty("survivor").Deserialize<PilotReply>(BridgeJson)!;
+            Assert.IsTrue(published.ChartInspection!.PlotIds.SequenceEqual(plots.Select(plot => plot.ArtifactId)));
+            published.ChartInspection = PortableChartTests.InspectionIdentity(intent, published.ObservationIdentity!, plots);
+            return Task.FromResult<PilotReply?>(published);
+        };
+        await state.InspectAsync();
+        Assert.IsTrue(state.ShowsEmptyConfirmation, state.Code);
+        var attempts = host.InspectedCharts.Skip(before).ToArray();
+        Assert.AreEqual(2, attempts.Length);
+        CollectionAssert.AreEqual(new[] { b.Id, a.Id }, attempts[0].Plots.Select(plot => plot.ArtifactId).ToArray());
+        CollectionAssert.AreEqual(new[] { b.Id }, attempts[1].Plots.Select(plot => plot.ArtifactId).ToArray());
+        var omitted = state.WorksheetChartDecisions.Single(plot => plot.ArtifactId == a.Id);
+        Assert.AreEqual("Omitted", omitted.Outcome);
+        StringAssert.Contains(omitted.Reason!, "does not fit");
+        var kept = state.WorksheetChartDecisions.Single(plot => plot.ArtifactId == b.Id);
+        StringAssert.Contains(kept.Dimensions!, "480 × 270");
+        Assert.AreEqual(3, kept.Bindings.Count);
+        var source = bridge.RootElement.GetProperty("survivor").GetProperty("chartSeriesSources").GetProperty(b.Id)
+            .Deserialize<PilotChartSeriesSource>(BridgeJson)!;
+        var series = source.Series![0];
+        StringAssert.Contains(kept.Bindings[1], $"J{series.X.StartRow}:J{series.X.EndRow}");
+        StringAssert.Contains(kept.Bindings[1], $"K{series.Y.StartRow}:K{series.Y.EndRow}");
+
+        var reversed = attempts[0].Plots.Reverse().ToArray();
+        var replayed = new List<string[]>();
+        var replanned = await PortableWorksheetCharts.InspectAsync(excluded =>
+            new(reversed.Where(plot => !excluded.ContainsKey(plot.ArtifactId)).ToArray(), []),
+            plots => attempts[plots.Count == 2 ? 0 : 1].Intent,
+            (plots, _) =>
+            {
+                replayed.Add(plots.Select(plot => plot.ArtifactId).ToArray());
+                var name = plots.Count == 2 ? "oversizedFirst" : "survivor";
+                return Task.FromResult(bridge.RootElement.GetProperty(name).Deserialize<PilotReply>(BridgeJson));
+            }, default);
+        Assert.AreEqual(2, replayed.Count);
+        CollectionAssert.AreEqual(new[] { a.Id, b.Id }, replayed[0]);
+        CollectionAssert.AreEqual(new[] { b.Id }, replayed[1]);
+        Assert.AreEqual(b.Id, replanned.Charts.Plots.Single().ArtifactId);
+        Assert.AreEqual("workbook.ok", replanned.Observation!.Code);
+        Assert.AreEqual(0, workbook.Writes);
+        await state.WriteAsync();
+        Assert.AreEqual(1, workbook.Writes, state.Code);
+        Assert.IsTrue(workbook.Plan!.Tables.Any(table => table.ArtifactId == "psm-love-data"));
+        Assert.IsTrue(workbook.Plan.Tables.Count >= 2);
+        Assert.IsTrue(workbook.Intent!.Regions.Any(part => part.ArtifactId == b.Id));
+        Assert.IsFalse(workbook.Intent.Regions.Any(part => part.ArtifactId == a.Id));
+        Assert.AreSame(retained, state.PreparedDocument);
+        Assert.AreEqual(1, workbook.Reads);
+        Console.WriteLine($"{omitted.Caption} | {omitted.Reason} | {kept.Dimensions} | {string.Join(" | ", kept.Bindings)} | writes={workbook.Writes}");
     }
 
     [TestMethod]

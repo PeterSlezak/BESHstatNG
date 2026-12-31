@@ -1,0 +1,181 @@
+@using System.Globalization
+@using BESHStatNG.Excel.Common
+@using Microsoft.JSInterop
+@inject OfficeStrings Text
+@inject IJSRuntime Js
+@implements IAsyncDisposable
+
+<fieldset disabled="@(State.Busy || busy)">
+    <legend>@Text["ChartRetainedActions"]</legend>
+    @if (Chart is { } chart)
+    {
+        <p>@Text.Format(chart.SizeInPoints ? "ChartWorksheetDimensions" : "ChartSceneDimensions", chart.Width, chart.Height)</p>
+        @if (Plot is null ? State.HasCustomCoxSize : State.ChartSize(Plot) is not null)
+        {
+            <p>@Text.Format("ChartWorksheetDimensions", chart.Width * ChartViewport.PointsPerPixel, chart.Height * ChartViewport.PointsPerPixel)</p>
+        }
+    }
+    @if (Plot?.ReferenceKey != "cdf-curve")
+    {
+        <label for="@($"{id}-width")">@Text["ChartWidthPx"]</label>
+        <input id="@($"{id}-width")" type="number" step="1" min="@ChartViewport.MinimumWidth" max="@ChartViewport.MaximumDimension" @bind="width" />
+        <label for="@($"{id}-height")">@Text["ChartHeightPx"]</label>
+        <input id="@($"{id}-height")" type="number" step="1" min="@ChartViewport.MinimumHeight" max="@ChartViewport.MaximumDimension" @bind="height" />
+        <button type="button" @onclick="ApplySize">@Text["ChartApplySize"]</button>
+    }
+    else
+    {
+        <p>@Text["ChartCdfSizeHint"]</p>
+    }
+    <button type="button" @onclick="ResetSize">@Text["ChartResetSize"]</button>
+    @if (sizeError) { <p role="alert">@Text["ChartSizeFailed"]</p> }
+    @if (Chart is not null)
+    {
+        <div>
+            <label for="@($"{id}-format")">@Text["ChartExportFormat"]</label>
+            <select id="@($"{id}-format")" value="@format" @onchange="ChangeFormat">
+                <option value="svg">SVG</option>
+                <option value="png">PNG</option>
+                <option value="pdf">@Text["ChartRasterPdf"]</option>
+            </select>
+            @if (format != "svg")
+            {
+                <label for="@($"{id}-density")">@Text["ChartRasterDensity"]</label>
+                <select id="@($"{id}-density")" value="@density" @onchange="ChangeDensity">
+                    <option value="1">1×</option><option value="2">2×</option>
+                </select>
+            }
+            <button type="button" @onclick="Prepare">@Text["ChartPrepareDownload"]</button>
+        </div>
+    }
+</fieldset>
+@if (busy) { <button type="button" @onclick="Cancel">@Text["ChartCancelExport"]</button> }
+@if (download is { Status: "ready", Url: { } url, Filename: { } name })
+{
+    <a href="@url" download="@name">@Text.Format("ChartDownloadFile", name)</a>
+    <p>@Text["ChartDownloadHint"]</p>
+}
+else if (download is { } result)
+{
+    <p role="status">@Text[result.Status switch
+    {
+        "limit" => "ChartExportLimit",
+        "unavailable" => "ChartExportUnavailable",
+        "cancelled" => "ChartExportCancelled",
+        "blocked" => "ChartDownloadBlocked",
+        _ => "ChartExportFailed"
+    }]</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public AnalysisPilotState State { get; set; } = default!;
+    [Parameter] public OutputPlotArtifact? Plot { get; set; }
+    private BlockedPlotPreview? Chart => Plot is { } plot ? State.PreviewPlot(plot) : State.CoxCurvePreview;
+
+    private sealed record Download(string Status, string? Url = null, string? Filename = null);
+    private readonly string id = "chart-" + Guid.NewGuid().ToString("N");
+    private IJSObjectReference? module;
+    private BlockedPlotPreview? scene;
+    private Download? download;
+    private string width = "", height = "", format = "svg";
+    private int density = 1;
+    private long revision;
+    private bool busy, sizeError, disposed;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var chart = Chart;
+        if (scene == chart) return;
+        scene = chart;
+        width = chart?.Width.ToString("0", CultureInfo.InvariantCulture) ?? "";
+        height = chart?.Height.ToString("0", CultureInfo.InvariantCulture) ?? "";
+        sizeError = false;
+        await Retire();
+    }
+
+    private void ApplySize() => sizeError = !State.SetChartSize(Plot, width, height);
+
+    private void ResetSize()
+    {
+        sizeError = false;
+        State.ResetChartSize(Plot);
+        if (Chart is { } reset)
+        {
+            width = reset.Width.ToString("0", CultureInfo.InvariantCulture);
+            height = reset.Height.ToString("0", CultureInfo.InvariantCulture);
+        }
+    }
+
+    private async Task ChangeFormat(ChangeEventArgs args)
+    {
+        format = (string)args.Value!;
+        await Retire();
+    }
+
+    private async Task ChangeDensity(ChangeEventArgs args)
+    {
+        density = args.Value is "2" ? 2 : 1;
+        await Retire();
+    }
+
+    private async Task Prepare()
+    {
+        if (disposed || busy || Chart is not { } chart) return;
+        var current = ++revision;
+        var selectedFormat = format;
+        var selectedDensity = density;
+        busy = true;
+        download = null;
+        try
+        {
+            if (module is null)
+            {
+                var imported = await Js.InvokeAsync<IJSObjectReference>("import", "./js/chartExport.mjs");
+                if (disposed) { await imported.DisposeAsync(); return; }
+                module ??= imported;
+                if (!ReferenceEquals(module, imported)) await imported.DisposeAsync();
+            }
+            if (disposed || current != revision) return;
+            var payload = new { chart.Caption, chart.ArtifactId, chart.Description, chart.Svg, chart.Width, chart.Height, chart.SizeInPoints };
+            var result = await module.InvokeAsync<Download>("prepareChartDownload", id, payload, selectedFormat, selectedDensity);
+            if (!disposed && current == revision) download = result;
+        }
+        catch (JSException)
+        {
+            if (!disposed && current == revision) download = new("unavailable");
+        }
+        finally
+        {
+            if (!disposed && current == revision) busy = false;
+        }
+    }
+
+    private async Task Cancel()
+    {
+        await Retire();
+        if (!disposed && !busy) download = new("cancelled");
+    }
+
+    private async ValueTask Retire()
+    {
+        revision++;
+        busy = false;
+        download = null;
+        if (module is not null)
+        {
+            try { await module.InvokeVoidAsync("releaseChartDownload", id); }
+            catch (JSException) { }
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        await Retire();
+        if (module is not null)
+        {
+            try { await module.DisposeAsync(); }
+            catch (JSDisconnectedException) { }
+        }
+    }
+}

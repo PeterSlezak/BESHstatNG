@@ -487,6 +487,7 @@
                 <details class="plot-data">
                     <summary>@Text["CoxSurvivalCurve"]</summary>
                     <img src="@coxCurve.ImageSource" alt="@coxCurve.Description" style="max-width: 100%; height: auto;" />
+                    <RetainedChartActions State="s" />
                 </details>
             }
             @if (s.AgreementWriteBlockReason is { } reason)
@@ -548,11 +549,16 @@
                     @if (labelNotice is not null)
                     { <p role="status">@Text[labelNotice]</p> }
                     @if (chart is not null)
-                    { <img src="@chart.ImageSource" alt="@(s.IsRegressionModel || s.IsSurvivalInput || s.HasPortableChart ? chart.Description : chart.Caption)" style="max-width: 100%; height: auto;" /> }
+                    {
+                        <img src="@chart.ImageSource" alt="@(s.IsRegressionModel || s.IsSurvivalInput || s.HasPortableChart ? chart.Description : chart.Caption)" style="max-width: 100%; height: auto;" />
+                        <RetainedChartActions @key="plot" State="s" Plot="plot" />
+                    }
                     else if (labelNotice is null && s.IsSurvivalInput)
                     { <p>@Text["SurvivalPlotUnavailable"]</p> }
                     else if (labelNotice is null && s.UsesTypedInputPresentation && plot.Data is { Available: true })
                     { <p>@Text["BlockedPlotImageUnavailable"]</p> }
+                    @if (chart is null && plot.ReferenceKey == "cdf-curve")
+                    { <RetainedChartActions @key="plot" State="s" Plot="plot" /> }
                     @if (plot.Data is { } data)
                     {
                         <p role="status">@Text[data.Available ? "PlotGeometryAvailable" : "PlotGeometryUnavailable"]</p>
