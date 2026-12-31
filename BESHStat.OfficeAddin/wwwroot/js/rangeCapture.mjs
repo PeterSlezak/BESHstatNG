@@ -61,10 +61,14 @@ export function createRangeCapture(scope, hooks) {
         return effective;
     }
     const reference = m => ({ ...m, address: local(m), addressDialect: 1, workbookId: "", workbookName: "" });
-    function remember(meta, owner = null, original = meta) {
+    function remember(meta, owner = null, original = meta, capacity = 72) {
         const handle = scope.crypto.randomUUID();
         references.set(handle, { document: document(), meta, original });
-        while (references.size > 8) references.delete([...references].find(([, r]) => !r.pinned)[0]);
+        while (references.size > capacity) {
+            const oldest = [...references].find(([, r]) => !r.pinned);
+            if (!oldest) reject("input.range-count");
+            references.delete(oldest[0]);
+        }
         return { code: "workbook.ok", owner, handle, reference: reference(meta), originalReference: wholeColumns(original) ? reference(original) : null };
     }
     async function selection(single, owner = null) {
@@ -72,6 +76,44 @@ export function createRangeCapture(scope, hooks) {
             const range = load(context.workbook.getSelectedRange()); await context.sync(); check();
             const original = metadata(range, single);
             return remember(single ? original : await normalize(context, range, original, check), owner, original);
+        });
+    }
+    async function linearSelection(sheetOnly = false, owner = null) {
+        return native(async (context, check) => {
+            const wb = context.workbook;
+            if (sheetOnly || typeof wb.getSelectedRanges !== "function" ||
+                scope.Office.context.requirements.isSetSupported("ExcelApi", "1.9") !== true) {
+                const range = load(sheetOnly ? wb.worksheets.getActiveWorksheet().getRange("A1") : wb.getSelectedRange());
+                await context.sync(); check();
+                const original = metadata(range, false);
+                return remember(await normalize(context, range, original, check), owner, original);
+            }
+            const selection = wb.getSelectedRanges();
+            selection.load("areaCount");
+            await context.sync(); check();
+            if (!Number.isSafeInteger(selection.areaCount) || selection.areaCount < 1 || selection.areaCount > 64)
+                reject("input.range-count");
+            selection.areas.load("items");
+            await context.sync(); check();
+            const items = selection.areas.items;
+            if (!Array.isArray(items) || items.length !== selection.areaCount) reject("user.document-changed");
+            for (const range of items) load(range);
+            await context.sync(); check();
+            const shapes = items.map(range => metadata(range, false));
+            if (shapes.length === 1) return remember(await normalize(context, items[0], shapes[0], check), owner, shapes[0]);
+            const first = shapes[0];
+            if (shapes.some(shape => shape.worksheetId !== first.worksheetId || shape.startRow !== first.startRow ||
+                shape.rowCount !== first.rowCount || wholeColumns(shape))) reject("input.linear-area-alignment");
+            const stripes = [];
+            for (const shape of shapes.sort((a, b) => a.startColumn - b.startColumn)) {
+                const current = stripes.at(-1);
+                if (current && shape.startColumn <= current.startColumn + current.columnCount) {
+                    const end = Math.max(current.startColumn + current.columnCount, shape.startColumn + shape.columnCount);
+                    current.columnCount = end - current.startColumn;
+                } else stripes.push({ ...shape });
+            }
+            const areas = stripes.map(stripe => remember(stripe, owner));
+            return areas.length === 1 ? areas[0] : { ...areas[0], areas };
         });
     }
     async function resolve(reference, handle = null) {
@@ -129,18 +171,18 @@ export function createRangeCapture(scope, hooks) {
             do {
                 item.again = false;
                 let reply;
-                try { reply = await selection(item.output, item.owner); }
+                try { reply = await (item.linear ? linearSelection(false, item.owner) : selection(item.output, item.owner)); }
                 catch (e) { reply = { code: e.safeCode || "range.capture-unavailable", owner: item.owner }; }
                 if (!disposed && capture === item && !item.cancelled)
                     try { await item.callback.invokeMethodAsync("RangeCapturedCallback", reply); } catch { /* Disposed owner. */ }
             } while (item.again && capture === item && !item.cancelled);
         } finally { item.processing = false; }
     }
-    async function begin(owner, output, callback) {
+    async function begin(owner, output, callback, linear = false) {
         if (!validText(owner, 256) || typeof output !== "boolean" || !callback?.invokeMethodAsync || capture) reject("host.busy");
         if (scope.Office?.context?.requirements?.isSetSupported("ExcelApi", "1.9") !== true) reject("range.capture-unavailable");
         await hooks.begin(output);
-        const item = { owner, output, callback, cancelled: false, subscription: null };
+        const item = { owner, output, callback, linear, cancelled: false, subscription: null };
         capture = item;
         try {
             await native(async (context, check) => {
@@ -166,7 +208,7 @@ export function createRangeCapture(scope, hooks) {
         while (item.processing) await new Promise(resolve => setTimeout(resolve, 5));
         let reply;
         try {
-            reply = cancel ? { code: "range.capture-cancelled", owner } : await selection(item.output, owner);
+            reply = cancel ? { code: "range.capture-cancelled", owner } : await (item.linear ? linearSelection(false, owner) : selection(item.output, owner));
         } catch (e) {
             // A rectangle is an invalid destination, but selection movement during an armed
             // output pick is allowed. Recheck the bound input even when the pick is rejected.
@@ -190,5 +232,5 @@ export function createRangeCapture(scope, hooks) {
     }
     // Keep bounded read-only identity hints for Refresh, without an active source lease.
     function retire() { for (const record of references.values()) record.pinned = false; }
-    return { selection, resolve, verify, checkNormalization, bind, retire, begin, end, stop, dispose, get armed() { return capture !== null; } };
+    return { selection, linearSelection, resolve, verify, checkNormalization, bind, retire, begin, end, stop, dispose, get armed() { return capture !== null; } };
 }

@@ -46,6 +46,19 @@ public sealed class PortableTransportConsumerTests
             new BESHStatNG.Core.ResultTableOutputModel(new object[100001, 1]))));
     }
 
+    [TestMethod]
+    public void LinearModelWeightedOutputTransportPreservesTheWorksheetRowAndNumericCell()
+    {
+        var values = new object[,] { { "Source row", "Selected row", "Fit position", "Fitted response" }, { 9, 2, 1, 4.0 } };
+        var rows = new OutputTableArtifact("table-regression-diagnostic-rows",
+            new BESHStatNG.Core.ResultTableOutputModel(values, headerTopRows: 1));
+        var document = new OutputDocument(new[] { rows });
+        var decoded = PortableOutputCodec.ReadDocument(PortableOutputCodec.WriteDocument(document));
+        var table = (OutputTableArtifact)decoded.Artifacts.Single();
+        Assert.AreEqual(9, table.Model.Values[1, 0]);
+        Assert.AreEqual(4.0, table.Model.Values[1, 3]);
+    }
+
     [DataTestMethod]
     [DataRow("anova.oneway")]
     [DataRow("nonparametric.kruskal-wallis")]

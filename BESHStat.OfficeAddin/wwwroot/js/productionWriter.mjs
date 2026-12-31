@@ -92,12 +92,15 @@ export function validateProductionPlan(plan, intent, plots = []) {
     const correspondencePlots = Array.isArray(plots) && plots.length <= 5 && plots.every(plot =>
         plot?.artifactScoped === true && ["ca-map", "ca-row-contribution-1", "ca-row-contribution-2",
             "ca-column-contribution-1", "ca-column-contribution-2"].includes(plot.artifactId));
+    const linearPlots = Array.isArray(plots) && plots.length === 4 && plots.every((plot, i) =>
+        plot?.artifactId === ["plot-regression-observed-fitted", "plot-regression-residual-fitted",
+            "plot-regression-weighted-residual-fitted", "plot-regression-influence"][i]);
     if (![1, 2].includes(plan?.schemaVersion) || !intent || ![0, 1].includes(intent.destination) || plan.target?.destination !== intent.destination ||
         plan.target?.worksheetName !== intent.worksheetName || plan.target?.startRow !== intent.startRow || plan.target?.startColumn !== intent.startColumn ||
         !boundedText(intent.planIdentity) || !boundedText(intent.targetIdentity, 1024) || !boundedText(intent.workbookIdentity, 1024) ||
         !boundedText(intent.worksheetName, 31) || !Array.isArray(intent.regions) || !Array.isArray(plan.tables) || !plan.tables.length ||
         plan.tables.length > 64 || plan.tableCount !== plan.tables.length || !Array.isArray(plots) ||
-        (plots.length >= 4 && !correspondencePlots &&
+        (plots.length >= 4 && !correspondencePlots && !linearPlots &&
             (plots.length !== 4 || !plots.every((plot, index) => plot?.artifactId === ordinalPlotIds[index]))) ||
         plan.tables.length + plots.length !== intent.regions.length || (intent.guards?.length ?? 0) !== plots.length ||
         intent.reservations?.length) fail("output.rejected");
@@ -650,12 +653,12 @@ export function createProductionWriter(scope = globalThis, {
             }
         });
     }
-    async function pinSources(sources, callback = null, independent = false, regression = false, worksheetPrefix = false) {
+    async function pinSources(sources, callback = null, independent = false, regression = false, worksheetPrefix = false, linear = false) {
         return guarded(async op => {
             await ranges.stop(); invalidate(); op.cancelled = false; op.invalidated = false;
             ranges.retire();
             if (scope.Office?.context?.requirements?.isSetSupported("ExcelApi", "1.17") !== true || !scope.crypto?.randomUUID) fail("office.unsupported-api");
-            if (!Array.isArray(sources) || (worksheetPrefix ? sources.length < 1 || sources.length > 4 : sources.length !== 2))
+            if (!Array.isArray(sources) || (worksheetPrefix ? sources.length < 1 || sources.length > (linear ? 65 : 4) : sources.length !== 2))
                 fail("input.invalid-reference");
             const parts = sources.map(({ snapshot: s, handle }) => {
                 if (!s || ((regression || worksheetPrefix) ? !integer(s.columnCount, 16384) : s.columnCount !== 1) ||
@@ -1176,7 +1179,8 @@ export function createProductionWriter(scope = globalThis, {
             const renderedPlots = [];
             // The chart-bearing write reads styles and values back in one Office.js batch.
             // Keep its transfer budget independent of cell limits and SVG frame size.
-            if (plots.some(plot => plot.artifactScoped === true || plot.renderer != null) && plan.tables.reduce((total, table) =>
+            if (plots.some(plot => plot.artifactScoped === true || plot.renderer != null ||
+                plot.artifactId === "plot-regression-weighted-residual-fitted") && plan.tables.reduce((total, table) =>
                 total + table.cells.reduce((bytes, cell) =>
                     bytes + 1200 + 8 * ((cell.value.textValue?.length ?? 0) + cell.numberFormat.length), 0), 0) > 2_500_000)
                 chartFailure(plots.at(-1)?.artifactScoped ? "output.chart-request-capacity" : "output.chart-placement-unavailable", plots.at(-1));
@@ -1700,6 +1704,7 @@ export function createProductionWriter(scope = globalThis, {
         scalarWorkbookContext,
         pinScalarPlacement: (expectedDocument, callback) => pinEnteredPlacement(callback, expectedDocument),
         pinSources, pinIndependentSources: (sources, callback) => pinSources(sources, callback, true),
+        pinLinearTrainingAreas: (sources, callback) => pinSources(sources, callback, true, false, true, true),
         pinWorksheetPrefixes: (sources, callback) => pinSources(sources, callback, true, false, true),
         beginCorrespondenceCapture, checkCorrespondenceCapture, pinCorrespondenceSource,
         pinRegressionSources: (sources, callback) => pinSources(sources, callback, true, true),
@@ -1709,7 +1714,8 @@ export function createProductionWriter(scope = globalThis, {
         beginOutputPlan, appendOutputPlan, finishOutputPlan, abortOutputPlan,
         resolveReference: (reference, handle) => guarded(() => ranges.resolve(reference, handle), false, true),
         captureSelection: single => guarded(() => ranges.selection(single), false, true),
-        beginCapture: (owner, output, callback) => guarded(() => ranges.begin(owner, output, callback), false, true),
+        captureLinearSelection: sheetOnly => guarded(() => ranges.linearSelection(sheetOnly), false, true),
+        beginCapture: (owner, output, callback, linear) => guarded(() => ranges.begin(owner, output, callback, linear), false, true),
         endCapture: (owner, cancel) => guarded(() => ranges.end(owner, cancel)),
         invalidate: () => { invalidate(); void ranges.stop(); }, clearOutput, dispose });
 }

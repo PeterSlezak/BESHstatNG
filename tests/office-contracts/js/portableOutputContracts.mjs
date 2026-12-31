@@ -291,7 +291,7 @@ export function readDocument(json) {
                     const plot = readPlot(data.payload);
                     data.scatterGeometry = plot;
                     requireValue(['regression-observed-fitted', 'regression-residual-fitted',
-                        'regression-influence', 'regression-probability'].includes(plot.key)
+                        'regression-weighted-residual-fitted', 'regression-influence', 'regression-probability'].includes(plot.key)
                         && id === 'plot-' + plot.key && reference.key === plot.key && !plot.logarithmic
                         && data.geometryPayload === '' && plot.available === data.available && plot.diagnostic === data.diagnostic,
                     'Invalid regression plot identity or availability');
@@ -300,7 +300,7 @@ export function readDocument(json) {
                         raw.sources.length === markers.reduce((count, item) => count + item.x.length, 0) &&
                         raw.sources.length <= 3000, 'Invalid regression point map');
                     const lines = plot.series.filter(item => !item.markers);
-                    requireValue(lines.length === (plot.available && plot.key === 'regression-residual-fitted' ? 1 : 0),
+                    requireValue(lines.length === (plot.available && ['regression-residual-fitted', 'regression-weighted-residual-fitted'].includes(plot.key) ? 1 : 0),
                         'Invalid regression reference count');
                     if (lines.length) {
                         const line = lines[0];
@@ -496,7 +496,8 @@ function validateRegressionDiagnosticOutput(artifacts) {
         const x = headers.indexOf(categories ? 'Source row' : plot.key === 'regression-influence' ? 'Leverage' : 'Fitted response');
         const yCols = categories ? headers.map((header, i) => header.startsWith(probability) ? i : -1).filter(i => i >= 0)
             : [headers.indexOf(plot.key === 'regression-influence' ? 'Cook distance'
-                : plot.key === 'regression-residual-fitted' ? 'Response residual' : 'Observed response')];
+                : plot.key === 'regression-residual-fitted' ? 'Response residual'
+                : plot.key === 'regression-weighted-residual-fitted' ? 'Weighted residual (√weight × response residual)' : 'Observed response')];
         const series = plot.series.filter(item => item.markers);
         requireValue(x >= 0 && yCols.length > 0 && yCols.every(col => col >= 0) && series.length > 0 &&
             (categories ? plot.ymin === 0 && plot.ymax === 1 : series.length === 1), 'Invalid regression axes or series');

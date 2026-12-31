@@ -102,6 +102,7 @@ function regressionReferences(plan, plot, series) {
     const headers = {
         "plot-regression-observed-fitted": ["Fitted response", "Observed response"],
         "plot-regression-residual-fitted": ["Fitted response", "Response residual"],
+        "plot-regression-weighted-residual-fitted": ["Fitted response", "Weighted residual (√weight × response residual)"],
         "plot-regression-influence": ["Leverage", "Cook distance"],
         "plot-regression-probability": ["Source row", "Class probability | " + series.name]
     }[plot.artifactId];

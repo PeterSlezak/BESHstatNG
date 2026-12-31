@@ -583,7 +583,7 @@ methods:
   analysisId: regression.linear-model
   title: Multiple Linear Regression (LM)
   slug: multiple-linear-regression-lm
-  short: "Fit an ordinary or weighted linear model with numeric predictors, factors, interactions and polynomial terms. Inspect coefficients, fit, ANOVA, residuals and influence diagnostics. Windows supports Type I and Type III term tests. The Office workflow also supports Type II."
+  short: "Fit an ordinary linear model or use supplied or estimated precision weights. Choose model-based or HC0–HC3 coefficient inference. Inspect observation weights, ANOVA, residuals and influence diagnostics. Windows supports Type I and Type III term tests. The Office workflow also supports Type II."
   ribbonIds:
   - btm7_1LM
   onActions:

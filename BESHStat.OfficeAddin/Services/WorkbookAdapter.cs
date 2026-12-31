@@ -585,8 +585,14 @@ public sealed class WorkbookAdapter : IWorkbookAdapter
                     .SequenceEqual(CategoricalWorksheetPlots.OrdinalKeys.Select(key => "plot-" + key));
             var correspondencePlotSet = intent.Guards.Count <= PortableWorksheetCharts.MaximumCorrespondencePlots &&
                 intent.Regions.Skip(plan.Tables.Count).All(region => PortableWorksheetCharts.IsCorrespondencePlot(region.ArtifactId));
+            var weightedLinearPlotSet = intent.Guards.Count == 4 &&
+                intent.Regions.Skip(plan.Tables.Count).Select(region => region.ArtifactId).SequenceEqual(new[]
+                {
+                    "plot-regression-observed-fitted", "plot-regression-residual-fitted",
+                    "plot-regression-weighted-residual-fitted", "plot-regression-influence"
+                });
             if (plan.Tables.Count + intent.Guards.Count != intent.Regions.Count ||
-                (intent.Guards.Count > BlockedWorksheetPlots.MaximumPlots && !ordinalPlotSet && !correspondencePlotSet) ||
+                (intent.Guards.Count > BlockedWorksheetPlots.MaximumPlots && !ordinalPlotSet && !correspondencePlotSet && !weightedLinearPlotSet) ||
                 intent.Reservations.Count != 0 ||
                 plan.Tables.Where((table, index) => intent.Regions[index].ArtifactId != table.ArtifactId ||
                     !SameBounds(table.Bounds, intent.Regions[index])).Any() ||

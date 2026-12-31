@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 Imports BESHStatNG.Core
 Imports BESHStatNG.Core.DataManagement
 Imports BESHStatNG.Core.WorksheetCompatibility
@@ -15,9 +15,11 @@ Imports BESHStatNG.Excel.Common
 Public Class UiGLM
 
     Private ReadOnly fittedWorkbook As New WorksheetReportSession()
+    Private projectFittedLm As Func(Of Boolean, Boolean, DeferredWorksheetWorkbook)
 
     Private Sub RetireWorkbookReport(sender As Object, args As Global.System.EventArgs) Handles Me.Disposed
         fittedWorkbook.Dispose()
+        projectFittedLm = Nothing
     End Sub
 
     Private pWorksheet As Object
@@ -103,6 +105,9 @@ Public Class UiGLM
             Me.btRemoveOffset.Visible = False
             Me.lblInitValues.Visible = False
             Me.tbInitValues.Visible = False
+            Me.cbLmWeightMethod.SelectedIndex = 0
+            Me.cbLmSe.SelectedIndex = 0
+            UpdateLmWeightControls()
 
         End If
 
@@ -190,6 +195,13 @@ Public Class UiGLM
         Dim MaxRows = MaxRowsInSheet(ws)
         VarRng = ws.Range(ws.Cells(1, 1), ws.Cells(1, FinalCol)) 'Create range object to contain variable names
         Me.VariableColumnsInfo = VarNamesToLBox(VarRng, MaxRows, Me.lbAllColumns) 'Cycle through the range and add the variable names to the listbox
+
+        If Me.Tag = HelpTopic.MultipleLinearRegressionLM Then
+            Me.lbWeights.Items.Clear()
+            Me.cbLmWeightMethod.SelectedIndex = 0
+            RefreshLmWeightPredictors()
+            UpdateLmWeightControls()
+        End If
 
         'We may call this method multiple times so populate sheet combo box only once
         Me.cbSheetsList.Items.Clear()
@@ -313,7 +325,8 @@ Public Class UiGLM
         Me.tbPower.Enabled = usePowerLink
     End Sub
 
-    Private Function BuildModelInputReference(MyData As glmData, Optional bZip As Boolean = False) As String
+    Private Function BuildModelInputReference(MyData As glmData, Optional bZip As Boolean = False,
+                                              Optional weightingKeys As String() = Nothing) As String
         Dim keys As New List(Of String)
         '--- Response variable always first ---
         Dim yKey As String = CStr(Me.lbY.Items(0))
@@ -333,6 +346,12 @@ Public Class UiGLM
                 keys.Add(xKey)
             Next
 
+            If weightingKeys IsNot Nothing Then
+                For Each key In weightingKeys
+                    If Not keys.Contains(key, StringComparer.Ordinal) Then keys.Add(key)
+                Next
+            End If
+
             '--- Offset (must be appended before weights so glmData parses correctly) ---
             If Me.lbOffset.Items.Count > 0 AndAlso CStr(Me.lbOffset.Items(0)) <> String.Empty Then
                 MyData.bOffset = True
@@ -351,6 +370,86 @@ Public Class UiGLM
         '--- Import ---
         Return BuildExcelRefList(pWorksheet, keys, Me.VariableColumnsInfo)
     End Function
+
+    Private ReadOnly Property SelectedLmWeightMethod As LinearModelWeightMethod
+        Get
+            Return CType(Math.Max(0, Me.cbLmWeightMethod.SelectedIndex) + 1, LinearModelWeightMethod)
+        End Get
+    End Property
+
+    Private Sub LmWeightMethodChanged(sender As Object, args As Global.System.EventArgs) Handles cbLmWeightMethod.SelectedIndexChanged
+        If Me.Tag <> HelpTopic.MultipleLinearRegressionLM Then Return
+        If SelectedLmWeightMethod <> LinearModelWeightMethod.Supplied Then Me.lbWeights.Items.Clear()
+        Me.lbLmWeightPredictors.ClearSelected()
+        Me.ckLmAuxIntercept.Checked = True
+        Me.cbLmWeightScaling.SelectedIndex = If(SelectedLmWeightMethod >= LinearModelWeightMethod.AbsoluteResidualSd, 1, 0)
+        UpdateLmWeightControls()
+    End Sub
+
+    Private Sub UpdateLmWeightControls()
+        Dim method = SelectedLmWeightMethod
+        Dim auxiliary = LinearModel.RequiresWeightPredictors(method)
+        Me.lbLmWeightPredictors.Enabled = auxiliary
+        Me.lblLmWeightPredictors.Enabled = auxiliary
+        Me.ckLmAuxIntercept.Enabled = auxiliary
+        Me.cbLmWeightScaling.Enabled = method <> LinearModelWeightMethod.Ordinary
+        Me.lblLmWeightScaling.Enabled = Me.cbLmWeightScaling.Enabled
+        Me.ckLmWeightedPlot.Enabled = method <> LinearModelWeightMethod.Ordinary
+        If Not Me.ckLmWeightedPlot.Enabled Then Me.ckLmWeightedPlot.Checked = False
+        Dim canSupply = method <= LinearModelWeightMethod.Supplied
+        Me.lbWeights.Enabled = canSupply
+        Me.lblWeights.Enabled = canSupply
+        Me.btAddWeights.Enabled = canSupply
+        Me.btRemoveWeights.Enabled = canSupply
+    End Sub
+
+    Private Sub RefreshLmWeightPredictors()
+        Dim selected = Me.lbLmWeightPredictors.SelectedItems.Cast(Of String)().ToArray()
+        Me.lbLmWeightPredictors.Items.Clear()
+        If Me.VariableColumnsInfo Is Nothing Then Return
+        Dim response = If(Me.lbY.Items.Count = 0, Nothing, CStr(Me.lbY.Items(0)))
+        For Each choice In Me.VariableColumnsInfo.OrderBy(Function(pair) pair.Value.ColumnNumber)
+            If choice.Key = response Then Continue For
+            Dim i = Me.lbLmWeightPredictors.Items.Add(choice.Key)
+            If selected.Contains(choice.Key, StringComparer.Ordinal) Then Me.lbLmWeightPredictors.SetSelected(i, True)
+        Next
+    End Sub
+
+    Friend Function CaptureLmOptions(weightingKeys As String()) As LinearModelAnalysisOptions
+        Dim method = SelectedLmWeightMethod
+        Dim supplied = Me.lbWeights.Items.Count > 0
+        If method = LinearModelWeightMethod.Ordinary AndAlso supplied Then method = LinearModelWeightMethod.Supplied
+        If (method = LinearModelWeightMethod.Supplied) <> supplied Then Throw New ArgumentException("Select the supplied weight column on the Build Model tab.")
+        If LinearModel.RequiresWeightPredictors(method) AndAlso (weightingKeys.Length = 0 OrElse weightingKeys.Length > 128) Then
+            Throw New ArgumentException("Select between 1 and 128 numeric weighting predictors on the Options tab.")
+        End If
+        Dim normalization = If(Me.cbLmWeightScaling.SelectedIndex = 1, LinearModelWeightScaling.MeanOne, LinearModelWeightScaling.Original)
+        Dim weightOptions As New LinearModelWeightOptions(method, normalization,
+            includeAuxiliaryIntercept:=Not Me.ckLmAuxIntercept.Enabled OrElse Me.ckLmAuxIntercept.Checked)
+        Return New LinearModelAnalysisOptions(CDbl(Me.spinBtnAlpha.Value), If(Me.optTypeISS.Checked, LinearModelSumOfSquares.TypeI,
+            LinearModelSumOfSquares.TypeIII), Me.ckResidualsLM.Checked, Me.ckCovarMatrixLM.Checked, weightOptions,
+            CType(Math.Max(0, Me.cbLmSe.SelectedIndex), LinearModelCovariance), Me.ckLmOutputWeights.Checked)
+    End Function
+
+    Private Shared Sub ValidateLmWeightColumns(table As CoreDataTable, auxiliaryColumns As Integer(), suppliedColumn As Integer)
+        Dim checked = auxiliaryColumns.Concat(If(suppliedColumn < 0, Array.Empty(Of Integer)(), {suppliedColumn}))
+        For Each col As Integer In checked
+            Dim invalid As New List(Of Integer)
+            For i = 1 To table.RowCount - 1
+                Dim value = table.ObjectMatrix(i, col)
+                If CoreDataTable.IsMissingValue(value) Then Continue For
+                Dim number = table.NumericMatrix(i, col)
+                Dim cell = ExcelDnaSharedApplicationAdapter.ToSnapshotCell(value, Nothing, i + 1, col + 1)
+                If cell.Kind = SpreadsheetCellKind.CellError OrElse Double.IsNaN(number) OrElse Double.IsInfinity(number) OrElse
+                    (col = suppliedColumn AndAlso number <= 0.0R) Then invalid.Add(table.FirstSourceRow + i)
+            Next
+            If invalid.Count > 0 Then
+                Dim requirement = If(col = suppliedColumn, "Supplied weights require positive finite numbers", "Weighting predictors require finite numbers")
+                Dim more = If(invalid.Count > 20, $" (and {invalid.Count - 20} more)", "")
+                Throw New ArgumentException($"{requirement} in {table.ColumnNames(col)}. Source rows: {String.Join(", ", invalid.Take(20))}{more}.")
+            End If
+        Next
+    End Sub
 
     ''' <summary>
     ''' Builds the expanded regression matrix and aligned variable names for the
@@ -703,11 +802,26 @@ Public Class UiGLM
 
         Try
             If fittedWorkbook.CanReplay() Then
+                If projectFittedLm IsNot Nothing Then
+                    fittedWorkbook.ProjectWorkbook(projectFittedLm(ckLmOutputWeights.Checked, ckLmWeightedPlot.Checked))
+                End If
                 fittedWorkbook.PublishWorkbook(Me)
                 Return
             End If
+            projectFittedLm = Nothing
+            Dim linearPresentation As Control() = If(Me.Tag = HelpTopic.MultipleLinearRegressionLM,
+                New Control() {ckLmOutputWeights, ckLmWeightedPlot}, Nothing)
             fittedWorkbook.BeginWorkbook(Me, TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet),
-                selectedSheet:=Function() TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet))
+                selectedSheet:=Function() TryCast(pWorksheet, Global.Microsoft.Office.Interop.Excel.Worksheet),
+                presentationControls:=linearPresentation)
+            If linearPresentation IsNot Nothing Then
+                Dim selectedWeighting = lbLmWeightPredictors.SelectedItems.Cast(Of String)().ToArray()
+                fittedWorkbook.BindSourceCheck(Sub()
+                    If Not selectedWeighting.SequenceEqual(lbLmWeightPredictors.SelectedItems.Cast(Of String)(), StringComparer.Ordinal) Then
+                        Throw New DocumentLifecycleException(DocumentInvalidationReason.SelectionChanged)
+                    End If
+                End Sub)
+            End If
             Dim bWait As Boolean, strWarning As String, LogisticData As glmData = Nothing, bLogisticInitialValues As Boolean = False
 
             strWarning = String.Empty
@@ -718,7 +832,20 @@ Public Class UiGLM
             End If
 
             Dim MyData As New glmData
-            Dim references As New List(Of String) From {BuildModelInputReference(MyData)}
+            Dim linearOptions As LinearModelAnalysisOptions = Nothing
+            Dim weightingKeys As String() = Nothing, weightingColumns As Integer() = Array.Empty(Of Integer)()
+            Dim suppliedColumn = -1
+            Dim weightedPlot = False
+            If Me.Tag = HelpTopic.MultipleLinearRegressionLM Then
+                weightingKeys = Me.lbLmWeightPredictors.SelectedItems.Cast(Of String)().ToArray()
+                linearOptions = CaptureLmOptions(weightingKeys)
+                weightedPlot = Me.ckLmWeightedPlot.Checked
+                Dim meanKeys = RegressionDesignCore.GetRequiredRawVarKeys(Me.lbSelectedEffectsList.Items, Me.TermSpecs)
+                Dim inputKeys = {CStr(Me.lbY.Items(0))}.Concat(meanKeys).Concat(weightingKeys).Distinct(StringComparer.Ordinal).ToList()
+                weightingColumns = weightingKeys.Select(Function(key) inputKeys.IndexOf(key)).ToArray()
+                If Me.lbWeights.Items.Count > 0 Then suppliedColumn = inputKeys.Count
+            End If
+            Dim references As New List(Of String) From {BuildModelInputReference(MyData, weightingKeys:=weightingKeys)}
             If Me.Tag = HelpTopic.ZeroInflatedPoissonRegression Then
                 LogisticData = New glmData()
                 references.Add(BuildModelInputReference(LogisticData, True))
@@ -731,8 +858,10 @@ Public Class UiGLM
                 collectivePositionalRoles:=Me.Tag = HelpTopic.ZeroInflatedPoissonRegression,
                 checkpoint:=Sub()
                                 If Me.IsDisposed OrElse IsRegressionCancellationRequested() Then Throw New OperationCanceledException("Input acquisition cancelled.")
-                            End Sub)
-            inputs.ImportInto(0, MyData)
+                            End Sub, preservedLegacyColumns:=weightingColumns.Concat(
+                                If(suppliedColumn < 0, Array.Empty(Of Integer)(), {suppliedColumn})).ToArray())
+            inputs.ImportInto(0, MyData, validate:=If(linearOptions Is Nothing, Nothing,
+                Sub(table) ValidateLmWeightColumns(table, weightingColumns, suppliedColumn)))
             If MyData.bZeroValid Then 'check for zero valid data
                 MsgBox("No valid observations")
                 Exit Sub
@@ -788,7 +917,7 @@ Public Class UiGLM
             ElseIf Me.Tag = HelpTopic.OrdinalLogisticRegression Then
                 Me.RunOrdLogit(MyData, bInitialValues, inputs)
             ElseIf Me.Tag = HelpTopic.MultipleLinearRegressionLM Then
-                Me.RunOLS(MyData, bInitialValues, inputs)
+                Me.RunOLS(MyData, inputs, linearOptions, weightingColumns, weightingKeys, weightedPlot)
             End If
 
         Catch ex As System.OperationCanceledException
@@ -859,7 +988,21 @@ Public Class UiGLM
         Return request
     End Function
 
-    Private Sub RunOLS(MyData As glmData, bInitialValues As Boolean, inputOperation As WindowsImportOperation)
+    Private Sub RunOLS(MyData As glmData, inputOperation As WindowsImportOperation, linearOptions As LinearModelAnalysisOptions,
+                       weightingColumns As Integer(), weightingKeys As String(), weightedPlot As Boolean)
+        projectFittedLm = FitLmWorkbook(MyData, linearOptions, weightingColumns, weightingKeys)
+        fittedWorkbook.CompleteWorkbook(projectFittedLm(linearOptions.OutputObservationWeights, weightedPlot), inputOperation)
+        fittedWorkbook.PublishWorkbook(Me)
+    End Sub
+
+    Friend Function PrepareLmWorkbook(MyData As glmData, linearOptions As LinearModelAnalysisOptions,
+                                      weightingColumns As Integer(), weightingKeys As String(),
+                                      weightedPlot As Boolean) As DeferredWorksheetWorkbook
+        Return FitLmWorkbook(MyData, linearOptions, weightingColumns, weightingKeys)(linearOptions.OutputObservationWeights, weightedPlot)
+    End Function
+
+    Friend Function FitLmWorkbook(MyData As glmData, linearOptions As LinearModelAnalysisOptions,
+                                  weightingColumns As Integer(), weightingKeys As String()) As Func(Of Boolean, Boolean, DeferredWorksheetWorkbook)
         Dim lm As New Global.BESHStatNG.Core.regression.LinearModel()
         Dim expanded(,) As Double = Nothing
         Dim expandedNames() As String = Nothing
@@ -879,6 +1022,9 @@ Public Class UiGLM
 
         Dim request = CaptureRegressionRequest(RegressionAnalysisKind.LinearModel, MyData, expanded, expandedNames)
         Dim options = request.Options
+        options.Alpha = linearOptions.Alpha
+        options.Residuals = linearOptions.Residuals
+        options.Covariance = linearOptions.Covariance
         Dim codingNotes As List(Of String) = RegressionDesignCore.BuildCategoricalReferenceFootnotesForLm(
                                                                     raw:=MyData,
                                                                     effectItems:=Me.lbSelectedEffectsList.Items,
@@ -887,17 +1033,32 @@ Public Class UiGLM
         lm.bReturnCov = options.Covariance
         lm.bComputeResiduals = options.Residuals
 
-        Dim ss As Global.BESHStatNG.Core.regression.TermSumOfSquaresType
-        If Me.optTypeISS.Checked Then
-            ss = Global.BESHStatNG.Core.regression.TermSumOfSquaresType.TypeI
-        ElseIf Me.optTypeIIISS.Checked Then
-            ss = Global.BESHStatNG.Core.regression.TermSumOfSquaresType.TypeIII
-        End If
-
+        Dim ss = CType(linearOptions.SumOfSquares, TermSumOfSquaresType)
         Dim intent = LinearBinomialRegressionPolicy.Project(request, ss, customGroups, codingNotes, LinearFitAlphaMode.Requested)
+        If Not intent.Validation.IsValid Then Throw New ArgumentException(intent.Validation.Diagnostics.First(Function(d) d.Blocking).Message)
         LinearBinomialRegressionPolicy.ConfigureUdfFit(lm, options)
-        lm.Data(intent.Request.Primary.Data, intent.Request.Primary.Names, intent.Request.Primary.RowIds,
-                If(intent.Request.Weights Is Nothing, Nothing, intent.Request.Weights.Values), polynomialColumns)
+        lm.CoefficientCovariance = linearOptions.CoefficientCovariance
+        lm.EnableCancellationCheckpoints = True
+        Dim weights = If(intent.Request.Weights Is Nothing, Nothing, intent.Request.Weights.Values)
+        Dim weightFit As LinearModelWeightFit = Nothing
+        Dim method = linearOptions.Weighting.Method
+        If method >= LinearModelWeightMethod.AbsoluteResidualSd OrElse linearOptions.Weighting.Scaling = LinearModelWeightScaling.MeanOne OrElse
+           lm.CoefficientCovariance <> LinearModelCovariance.ModelBased Then
+            Dim auxiliary As Double(,) = Nothing
+            If weightingColumns.Length > 0 Then
+                ReDim auxiliary(MyData.nRows - 1, weightingColumns.Length - 1)
+                For row = 0 To MyData.nRows - 1
+                    For col = 0 To weightingColumns.Length - 1
+                        auxiliary(row, col) = Convert.ToDouble(MyData.FinalData(row, weightingColumns(col)), Globalization.CultureInfo.CurrentCulture)
+                    Next
+                Next
+            End If
+            weightFit = LinearModel.PrepareWeights(expanded, expandedNames, intent.Request.Primary.RowIds,
+                intent.IncludeIntercept, polynomialColumns, weights, method, linearOptions.Weighting.Scaling,
+                auxiliary, If(auxiliary Is Nothing, Nothing, weightingKeys), linearOptions.Weighting.IncludeAuxiliaryIntercept)
+            weights = If(method = LinearModelWeightMethod.Ordinary, Nothing, weightFit.AppliedWeights.ToArray())
+        End If
+        lm.Data(intent.Request.Primary.Data, intent.Request.Primary.Names, intent.Request.Primary.RowIds, weights, polynomialColumns)
         lm.SetPredictorCodingFootnotes(If(intent.PredictorCodingFootnotes Is Nothing, Nothing, intent.PredictorCodingFootnotes.ToList()))
         lm.Fit(intent.IncludeIntercept, intent.TermGroups, intent.SumOfSquares)
 
@@ -905,46 +1066,78 @@ Public Class UiGLM
         Dim report = Global.BESHStatNG.Excel.Common.LinearBinomialRegressionPolicy.Compose(intent, res, lm.Fitted,
             If(lm.bComputeResiduals, lm.AllResiduals_toPrint, Nothing), actualFitAlpha:=lm.Alpha)
         res = report.LegacyTables()
+        If weightFit IsNot Nothing Then
+            res.Add(LinearModelWeightReport.Summary(weightFit, lm, MyData.WeightVarName,
+                intent.IncludeIntercept, Math.Max(0, MyData.CoreTable.RowCount - 1 - MyData.nRows)))
+            Dim auxiliary = LinearModelWeightReport.Auxiliary(weightFit)
+            If auxiliary IsNot Nothing Then res.Add(auxiliary)
+        End If
 
-        'Dump results
-        Dim publication As New DeferredWorksheetWorkbook
-        Dim WriteRes = publication.Add("Data")
-        WriteRes.write({"Row ID"})
-        WriteRes.setRowPointer(2)
-        WriteRes.write(MyData.RowIds, bTall:=True)
-        WriteRes.setRowPointer()
-        WriteRes.setColumnPointer(2)
-        'WriteRes.write(MyData.varNames)
-        'WriteRes.write(MyData.FinalData)
-        'WriteRes.shiftColumnPointer(MyData.varNames.Length)
-        WriteRes.write(expandedNames)
-        WriteRes.write(expanded)
-        WriteRes.shiftColumnPointer(expandedNames.Length)
-        WriteRes.setRowPointer()
-
-        'Weights
-        If MyData.bWeights Then
-            WriteRes.write({MyData.WeightVarName})
+        Dim observations = LinearModelWeightReport.RetainObservations(weightFit, lm, MyData.RowIds, weights)
+        Return Function(outputWeights, weightedPlot)
+            'Dump results
+            Dim publication As New DeferredWorksheetWorkbook
+            Dim WriteRes = publication.Add("Data")
+            WriteRes.write({"Row ID"})
             WriteRes.setRowPointer(2)
-            WriteRes.write(MyData.WeightData, bTall:=True)
+            WriteRes.write(MyData.RowIds, bTall:=True)
             WriteRes.setRowPointer()
-            WriteRes.shiftColumnPointer(1)
+            WriteRes.setColumnPointer(2)
+            WriteRes.write(expandedNames)
+            WriteRes.write(expanded)
+            WriteRes.shiftColumnPointer(expandedNames.Length)
+            WriteRes.setRowPointer()
+
+            If MyData.bWeights AndAlso Not outputWeights Then
+                WriteRes.write({If(weightFit IsNot Nothing AndAlso linearOptions.Weighting.Scaling = LinearModelWeightScaling.MeanOne,
+                    "Applied precision weight", MyData.WeightVarName)})
+                WriteRes.setRowPointer(2)
+                WriteRes.write(weights, bTall:=True)
+                WriteRes.setRowPointer()
+                WriteRes.shiftColumnPointer(1)
+            End If
+
+            If lm.bComputeResiduals Then
+                WriteRes.write(report.Rows.Residuals)
+                WriteRes.shiftColumnPointer(report.Rows.Residuals.GetLength(1))
+                WriteRes.setRowPointer()
+            End If
+            If outputWeights Then
+                Dim values = observations.ToTable().Model.Values
+                Dim aligned(values.GetLength(0) - 1, values.GetLength(1) - 2) As Object
+                For i = 0 To aligned.GetUpperBound(0)
+                    For j = 0 To aligned.GetUpperBound(1)
+                        aligned(i, j) = values(i, j + 1)
+                    Next
+                Next
+                WriteRes.write(aligned)
+            End If
+            If weightedPlot AndAlso method <> LinearModelWeightMethod.Ordinary Then
+                AddLmWeightedPlot(publication, lm)
+            End If
+
+            'Create new worksheet in workbook. It will automaticaly be an activesheet
+            'We need to start new writer to start writing on this new sheet
+            WriteRes = publication.Add("LM")
+
+            Dim rr = New ProcessListofResultTables(res)
+            rr.writeToSheet(WriteRes, True)
+
+            Return publication
+            End Function
+    End Function
+
+    Private Shared Sub AddLmWeightedPlot(publication As DeferredWorksheetWorkbook, fit As LinearModel)
+        Dim plot = LinearModelWeightReport.WeightedResidualPlot(fit)
+        Const sheetName = "Weighted residual plot"
+        Dim target = publication.Add(sheetName)
+        target.write({plot.Title})
+        If Not plot.Available Then
+            target.write({plot.Diagnostic})
+            Return
         End If
-
-        'Residuals
-        If lm.bComputeResiduals Then
-            WriteRes.write(report.Rows.Residuals)
-        End If
-
-        'Create new worksheet in workbook. It will automaticaly be an activesheet
-        'We need to start new writer to start writing on this new sheet
-        WriteRes = publication.Add("LM")
-
-        Dim rr = New ProcessListofResultTables(res)
-        rr.writeToSheet(WriteRes, True)
-
-        fittedWorkbook.CompleteWorkbook(publication, inputOperation)
-        fittedWorkbook.PublishWorkbook(Me)
+        target.Drawings.Add(NativeWorksheetDrawing.AtAnchor(plot.Title, 560, 340,
+            Sub(sheet, anchor, notice) StatisticalPlotExcel.AddPlot(sheet, plot, CDbl(anchor.Left), CDbl(anchor.Top))))
     End Sub
 
     Private Sub RunOrdLogit(MyData As glmData, bInitialValues As Boolean, inputOperation As WindowsImportOperation)
@@ -1584,10 +1777,12 @@ Public Class UiGLM
 
     Private Sub btAddY_Click(sender As Object, e As System.EventArgs) Handles btAddY.Click
         AddItemToListbox(Me.lbY, Me.lbAllColumns, Me.lbXs, Me.lbOffset, Me.lbWeights)
+        If Me.Tag = HelpTopic.MultipleLinearRegressionLM Then RefreshLmWeightPredictors()
     End Sub
 
     Private Sub btRemoveY_Click(sender As Object, e As System.EventArgs) Handles btRemoveY.Click
         Remove_Item(Me.lbY)
+        If Me.Tag = HelpTopic.MultipleLinearRegressionLM Then RefreshLmWeightPredictors()
     End Sub
 
     Private Sub btRemoveOffset_Click(sender As Object, e As System.EventArgs) Handles btRemoveOffset.Click
@@ -1596,6 +1791,7 @@ Public Class UiGLM
 
     Private Sub btRemoveWeights_Click(sender As Object, e As System.EventArgs) Handles btRemoveWeights.Click
         Remove_Item(Me.lbWeights)
+        If Me.Tag = HelpTopic.MultipleLinearRegressionLM AndAlso Me.lbWeights.Items.Count = 0 Then Me.cbLmWeightMethod.SelectedIndex = 0
     End Sub
 
     Private Sub btRemoveX_Click(sender As Object, e As System.EventArgs) Handles btRemoveX.Click
@@ -1608,6 +1804,7 @@ Public Class UiGLM
 
     Private Sub btAddWeights_Click(sender As Object, e As System.EventArgs) Handles btAddWeights.Click
         AddItemToListbox(Me.lbWeights, Me.lbAllColumns, Me.lbXs, Me.lbY, Me.lbOffset)
+        If Me.Tag = HelpTopic.MultipleLinearRegressionLM AndAlso Me.lbWeights.Items.Count > 0 Then Me.cbLmWeightMethod.SelectedIndex = 1
     End Sub
 
     Private Sub btAddX_Click(sender As Object, e As System.EventArgs) Handles btAddX.Click

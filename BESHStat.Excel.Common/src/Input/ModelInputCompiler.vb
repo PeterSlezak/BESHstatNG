@@ -69,7 +69,8 @@ Imports System.Linq
                 Return Finish(Nothing, issues)
             End If
             Dim frameResult = RectangularCategoricalParsers.ParseDataFrame(input,
-                New SpreadsheetDataFrameParseOptions With {.Header = config.Header})
+                New SpreadsheetDataFrameParseOptions With {.Header = config.Header, .DisambiguateDuplicateNames = config.UseLinearModelDesign},
+                config.Cancellation)
             issues.AddRange(frameResult.Validation.Issues)
             If Not frameResult.Success Then Return Finish(Nothing, issues)
             Dim frame As SpreadsheetRectangularDataFrameInput = frameResult.Data
@@ -89,6 +90,15 @@ Imports System.Linq
             Dim thresholds As Boolean = categoryModel AndAlso config.CategoricalLogit.GetValueOrDefault() = CategoricalLogitKind.Ordinal
             Dim emptyCategoricalDesign = categoryModel AndAlso (thresholds OrElse config.IncludeIntercept)
             Dim weightColumn = config.WeightColumnIndex
+            Dim weightingPredictors = config.LinearWeightPredictors
+            If weightingPredictors.Length > Math.Min(128, config.MaximumExpandedColumns) OrElse
+                weightingPredictors.Distinct().Count() <> weightingPredictors.Length OrElse
+                weightingPredictors.Any(Function(col) col < 0 OrElse col >= frame.ColumnCount OrElse col = responseColumn) Then
+                Add(issues, Nothing, "linear-model.auxiliary-roles", SpreadsheetValidationSeverity.Error,
+                    "Choose unique numeric weighting predictors in the selected range, excluding the response.", "options.weightingPredictors")
+                Return Finish(Nothing, issues)
+            End If
+            Dim auxiliaryRows As New List(Of Double())()
             Dim offsetColumn = config.OffsetColumnIndex
             Dim predictors As New List(Of Integer)()
             If config.PredictorColumnIndices Is Nothing Then
@@ -366,6 +376,18 @@ Imports System.Linq
                         rowInvalid = rowInvalid OrElse invalid
                     End If
                 Next
+                Dim auxiliary As Double() = Nothing
+                If weightingPredictors.Length > 0 Then
+                    ReDim auxiliary(weightingPredictors.Length - 1)
+                    For j = 0 To weightingPredictors.Length - 1
+                        Dim col = weightingPredictors(j)
+                        Dim missing As Boolean = False, invalid As Boolean = False
+                        ReadNumeric(frame.Cell(r, col), config.CellPolicy, issues, "weightingPredictors", auxiliary(j), missing, invalid)
+                        If missing Then missingFields.Add(frame.Columns(col).Name & " (weighting predictor)")
+                        rowMissing = rowMissing OrElse missing
+                        rowInvalid = rowInvalid OrElse invalid
+                    Next
+                End If
                 ' Factors in either LMM design retain the source coding used
                 ' by the single-design compiler, even on jointly omitted rows.
                 If excludedByJointAdmission OrElse rowInvalid Then Continue For
@@ -421,6 +443,7 @@ Imports System.Linq
                     responseCategories.Add(responseCategory)
                 End If
                 complete.Add(r)
+                If auxiliary IsNot Nothing Then auxiliaryRows.Add(auxiliary)
                 If cox IsNot Nothing Then
                     eventCodes.Add(eventCode)
                     If cox.Stratum >= 0 Then strata.Add(stratum)
@@ -669,6 +692,17 @@ Imports System.Linq
                 config.FormulaText, spec.NormalizedFormulaText, config.IncludeIntercept, rank,
                 frame.WorkbookId, frame.WorksheetId, frame.SelectionRevision)
             model.LinearDesign = linear
+            If weightingPredictors.Length > 0 Then
+                Dim auxiliary(complete.Count - 1, weightingPredictors.Length - 1) As Double
+                For r = 0 To complete.Count - 1
+                    For j = 0 To weightingPredictors.Length - 1
+                        auxiliary(r, j) = auxiliaryRows(r)(j)
+                    Next
+                Next
+                model.LinearAuxiliary = auxiliary
+                model.LinearAuxiliaryNames = weightingPredictors.Select(
+                    Function(j) frame.Columns(j).Name & " [column " & frame.Cell(complete(0), j).WorksheetColumn & "]").ToArray()
+            End If
             model.CountDesign = countDesign
             If fineGray Then
                 model.FineGrayReferenceLevels = New Collections.ObjectModel.ReadOnlyDictionary(Of String, SpreadsheetModelCategoryLevel)(fineGrayLevels)

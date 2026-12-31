@@ -312,6 +312,7 @@ public sealed class OfficeStrings : IDisposable
         "gee.worker.timeout" => "GeeWorkerTimeout",
         "gee.worker.input-budget" => "GeeWorkerInputBudget",
         "gee.worker.busy" => "Wait",
+        "input.linear-area-alignment" => "LinearModelAlignedAreas",
         "gee.worker.execution" or "gee.worker.protocol" => "GeeWorkerFailed",
         "gaussian-identity.fit-unavailable" or "gaussian-identity.inference-unavailable" => "GaussianIdentityFitUnavailable",
         "gaussian-identity.worker.startup" => "GaussianIdentityWorkerStartup",

@@ -7,6 +7,7 @@ public sealed class RangeReferenceState : IAsyncDisposable
 {
     private readonly IRangeCaptureHost? host;
     private readonly bool output;
+    private readonly ILinearRangeCaptureHost? linearHost;
     private readonly Action edited;
     private readonly Func<CancellationToken, Task>? beforeHost;
     private Task captureRetirement = Task.CompletedTask;
@@ -25,12 +26,12 @@ public sealed class RangeReferenceState : IAsyncDisposable
         get
         {
             if (disposed || Armed || Busy || Code is not ("workbook.ok" or "range.edited" or "range.not-captured" or "range.capture-cancelled")) return false;
-            try { Parse(Text, output); return true; } catch (ArgumentException) { return false; }
+            try { ValidateDraft(Text); return true; } catch (ArgumentException) { return false; }
         }
     }
     public event Action? Changed;
-    public RangeReferenceState(IRangeCaptureHost? host, bool output, Action edited, Func<CancellationToken, Task>? beforeHost = null)
-    { this.host = host; this.output = output; this.edited = edited; this.beforeHost = beforeHost; if (host is not null) host.RangeCaptured += Captured; }
+    public RangeReferenceState(IRangeCaptureHost? host, bool output, Action edited, Func<CancellationToken, Task>? beforeHost = null, bool linearTraining = false)
+    { this.host = host; this.output = output; this.edited = edited; this.beforeHost = beforeHost; linearHost = linearTraining ? host as ILinearRangeCaptureHost : null; if (host is not null) host.RangeCaptured += Captured; }
     private async Task ReadyAsync(CancellationToken token)
     { await captureRetirement.WaitAsync(token); if (beforeHost is not null) await beforeHost(token); token.ThrowIfCancellationRequested(); }
     private void Captured(RangeCaptureReply reply)
@@ -45,6 +46,16 @@ public sealed class RangeReferenceState : IAsyncDisposable
         try
         {
             Validate(reference, output);
+            if (reply.Areas is { Length: > 1 } areas && linearHost is not null)
+            {
+                if (areas.Any(area => area.Reference is null || string.IsNullOrEmpty(area.Handle))) throw new ArgumentException();
+                var text = string.Join(",", areas.Select(area => area.Reference!.QualifiedAddress));
+                LinearModelTrainingAreas.Parse(text, null);
+                Text = text;
+                resolved = reply;
+                if (commit) { committed = Text; committedReference = reply; }
+                return true;
+            }
             if (reply.OriginalReference is { } original)
             {
                 Validate(original, false);
@@ -58,7 +69,7 @@ public sealed class RangeReferenceState : IAsyncDisposable
             if (commit) { committed = Text; committedReference = reply; }
             return true;
         }
-        catch (ArgumentException) { Code = "input.invalid-reference"; return false; }
+        catch (ArgumentException) { Code = ReferenceError(reply.Areas is { Length: > 1 }); return false; }
     }
     public static SpreadsheetRangeReference Parse(string text, bool singleCell)
     {
@@ -88,12 +99,27 @@ public sealed class RangeReferenceState : IAsyncDisposable
         var qualified = reference.QualifiedAddress; var parts = reference.Address.Split(':');
         return qualified[..(qualified.LastIndexOf('!') + 1)] + new string(parts[0].Where(char.IsLetter).ToArray()) + ":" + new string(parts[^1].Where(char.IsLetter).ToArray());
     }
+    private string ReferenceError(bool multiple) => AllowsLinearTrainingAreas && multiple ? "input.linear-area-alignment" : "input.invalid-reference";
+
+    private void ValidateDraft(string text)
+    {
+        if (linearHost is null) { Parse(text, output); return; }
+        try { Parse(text, output); }
+        catch (ArgumentException) { LinearModelTrainingAreas.Parse(text, "Input"); }
+    }
+
+    internal bool AllowsLinearTrainingAreas => linearHost is not null;
+
+    internal RangeCaptureReply? CapturedTrainingAreas => resolved is { Areas.Length: > 1 } ? resolved : null;
+
+    internal void RememberTrainingAreas(RangeCaptureReply reply) => Apply(reply, true);
+
     public void Edit(string text)
     {
         if (disposed || Text == text) return;
         Stop(); Text = text; resolved = text == committed ? committedReference : null;
         Code = "range.edited";
-        try { Parse(text, output); } catch (ArgumentException) { Code = "input.invalid-reference"; }
+        try { ValidateDraft(text); } catch (ArgumentException) { Code = ReferenceError(Text.Contains(',')); }
         edited(); Changed?.Invoke();
     }
     public void SetDefault(string text)
@@ -136,7 +162,8 @@ public sealed class RangeReferenceState : IAsyncDisposable
         if (Armed) return;
         Stop(); edited(); var version = generation;
         await ReadyAsync(token); if (disposed || version != generation) return;
-        var reply = host is null ? null : await host.BeginCaptureAsync(owner, output, token);
+        var reply = linearHost is not null ? await linearHost.BeginLinearCaptureAsync(owner, token)
+            : host is null ? null : await host.BeginCaptureAsync(owner, output, token);
         if (disposed || version != generation) { await EndHost(true); return; }
         Code = reply?.Code ?? "range.capture-unavailable";
         Armed = Code == "workbook.ok";
@@ -146,7 +173,8 @@ public sealed class RangeReferenceState : IAsyncDisposable
         if (Armed) await CancelAsync();
         Stop(); edited(); var version = generation;
         await ReadyAsync(token); if (disposed || version != generation) return;
-        var reply = host is null ? null : await host.CaptureSelectionAsync(output, token);
+        var reply = linearHost is not null ? await linearHost.CaptureLinearSelectionAsync(false, token)
+            : host is null ? null : await host.CaptureSelectionAsync(output, token);
         if (!disposed && version == generation) Apply(reply, true);
     });
     public Task FinishAsync() => Execute(async token => {
@@ -186,7 +214,7 @@ public sealed class RangeReferenceState : IAsyncDisposable
     public void PrepareResolutionRetry()
     {
         if (disposed || Armed || Busy) return;
-        try { Parse(Text, output); Code = "range.edited"; }
+        try { ValidateDraft(Text); Code = "range.edited"; }
         catch (ArgumentException) { Code = "input.invalid-reference"; }
     }
     private async Task EndHost(bool cancel)

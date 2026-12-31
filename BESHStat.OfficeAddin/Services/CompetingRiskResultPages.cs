@@ -51,6 +51,7 @@ internal static class CompetingRiskResultPages
             foreach (var page in CorrespondenceResultPages.Encode(output, receipt, timing, browserDigest)) yield return page;
             yield break;
         }
+        if (receipt.Code == "basic-regression") PortableOutputCodec.ValidateRegressionDiagnosticOutput(output);
         var sources = output.Artifacts.Select(artifact =>
         {
             if (artifact is not OutputTableArtifact table) return new Source(artifact, null, null);
@@ -113,7 +114,9 @@ internal static class CompetingRiskResultPages
             var slice = fragments[sequence];
             var source = sources[slice.Artifact];
             var artifact = source.Model is null ? source.Artifact : Split(source, slice);
-            var payload = PortableOutputCodec.WriteDocument(new OutputDocument([artifact]));
+            var fragment = new OutputDocument([artifact]);
+            var payload = receipt.Code == "basic-regression"
+                ? PortableOutputCodec.WriteWorksheetPage(fragment) : PortableOutputCodec.WriteDocument(fragment);
             if (worksheetReply && source.Model is null && (remaining -= 4L * payload.Length) < 0)
                 throw new ArgumentException("The worksheet result exceeds the retained data resource limit.");
             var header = new CompetingRiskPage(receipt.Message, receipt.Code, sequence, fragments.Count, slice.Artifact,
@@ -209,7 +212,8 @@ internal static class CompetingRiskResultPages
             if (first.Run != header.Run || first.Method != header.Method) throw Invalid();
             if (worksheetReply && !string.Equals(header.Digest, PayloadDigest(payload), StringComparison.Ordinal))
                 throw Invalid();
-            var decoded = PortableOutputCodec.ReadDocument(payload);
+            var decoded = workflow == "basic-regression"
+                ? PortableOutputCodec.ReadWorksheetPage(payload) : PortableOutputCodec.ReadDocument(payload);
             if (decoded.Artifacts.Count != 1 || decoded.Artifacts[0].Id != header.Id) throw Invalid();
             var artifact = decoded.Artifacts[0];
             if (artifact is not OutputTableArtifact)
@@ -287,7 +291,13 @@ internal static class CompetingRiskResultPages
         }
         if (parent is not null || artifacts.LastOrDefault()?.Id != receiptId) throw Invalid();
         if (worksheetReply || receiptId == GeeReceiptId) artifacts.RemoveAt(artifacts.Count - 1);
-        return new(artifacts);
+        var result = new OutputDocument(artifacts);
+        if (workflow == "basic-regression")
+        {
+            try { PortableOutputCodec.ValidateRegressionDiagnosticOutput(result); }
+            catch (ArgumentException) { throw Invalid(); }
+        }
+        return result;
     }
 
     private static bool ValidReceipt(OutputDiagnosticArtifact receipt) =>

@@ -306,6 +306,7 @@ Imports System.Globalization
     Public NotInheritable Class SpreadsheetDataFrameParseOptions
         Public Property Header As SpreadsheetHeaderMode = SpreadsheetHeaderMode.Required
         Public Property RejectDuplicateNames As Boolean = True
+        Public Property DisambiguateDuplicateNames As Boolean
     End Class
 
     Public NotInheritable Class SpreadsheetCategoricalVectorParseOptions

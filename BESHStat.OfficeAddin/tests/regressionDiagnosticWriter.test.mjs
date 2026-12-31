@@ -10,6 +10,23 @@ const captures = process.env.BESHSTAT_REGRESSION_DIAGNOSTICS_CAPTURES;
 const gaussianCaptures = process.env.BESHSTAT_GAUSSIAN_IDENTITY_CAPTURES;
 const pixel = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRr8AAAAASUVORK5CYII=";
 
+const weightedLinearCapture = process.env.BESHSTAT_WEIGHTED_LINEAR_CAPTURE;
+if (weightedLinearCapture) {
+    test("weighted linear plot transport checks the weighted residual column and source identity", () => {
+        const original = JSON.parse(readFileSync(weightedLinearCapture, "utf8"));
+        const typed = readDocument(original);
+        const id = "plot-regression-weighted-residual-fitted";
+        const matching = typed.find(item => item.id === id);
+        assert.equal(matching.reference.data.sources.length, 10);
+        assert.equal(matching.reference.data.scatterGeometry.series[1].name, "Zero residual reference");
+        const malformed = JSON.parse(original);
+        const wireId = Buffer.from(id, "utf16le").toString("base64");
+        const plot = malformed.artifacts.find(item => item.id === wireId);
+        plot.reference.data.sources[0].worksheetRow += 20;
+        assert.throws(() => readDocument(JSON.stringify(malformed)), /Plotted regression values/);
+    });
+}
+
 const cohorts = [
     ...(captures ? ["linear", "poisson", "gee-ar", "multinomial", "ordinal"].map(kind => [kind, captures]) : []),
     ...(gaussianCaptures ? ["gaussian-unweighted", "gaussian-weighted"].map(kind => [kind, gaussianCaptures]) : [])

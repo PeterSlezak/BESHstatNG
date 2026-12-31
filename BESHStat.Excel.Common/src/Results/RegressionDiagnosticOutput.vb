@@ -68,6 +68,7 @@ Friend NotInheritable Class RegressionDiagnosticOutput
     Friend Const PlotKind As String = "regression-scatter"
     Friend Const FittedHeader As String = "Fitted response"
     Friend Const ObservedHeader As String = "Observed response"
+    Friend Const WeightedResidualHeader As String = "Weighted residual (√weight × response residual)"
     Friend Const ResidualHeader As String = "Response residual"
     Friend Const LeverageHeader As String = "Leverage"
     Friend Const InfluenceHeader As String = "Cook distance"
@@ -158,6 +159,9 @@ Friend NotInheritable Class RegressionDiagnosticOutput
                 "Fitted response (response scale)", "Observed response")
             AddPlot(result, "residual-fitted", modelName & " response residuals versus fitted", fitted,
                 {_headers.IndexOf(ResidualHeader)}, "Fitted response (response scale)", "Response residual")
+            Dim weightedResidual = _headers.IndexOf(WeightedResidualHeader)
+            If weightedResidual >= 0 Then AddPlot(result, "weighted-residual-fitted", modelName & " weighted residuals versus fitted",
+                fitted, {weightedResidual}, "Fitted response (response scale)", WeightedResidualHeader)
             Dim influence = _headers.IndexOf(InfluenceHeader)
             If influence >= 0 Then AddPlot(result, "influence", modelName & " influence versus leverage", _headers.IndexOf(LeverageHeader),
                 {influence}, "Leverage", "Cook distance")
@@ -167,9 +171,13 @@ Friend NotInheritable Class RegressionDiagnosticOutput
 
     Friend Sub AddTo(tables As List(Of OutputTableArtifact), warnings As List(Of AnalysisWarning),
                      options As RegressionDiagnosticOptions, modelName As String, categorical As Boolean,
-                     ByRef plots As IReadOnlyList(Of OutputPlotArtifact), ByRef writeHold As String)
-        If CLng(_order.Length + 1) * _headers.Count > MaxNumericCells OrElse
-           tables.Sum(Function(table) CLng(table.RowCount) * table.ColumnCount) + CLng(_order.Length + 1) * _headers.Count > 10000L Then
+                     ByRef plots As IReadOnlyList(Of OutputPlotArtifact), ByRef writeHold As String,
+                     Optional useWorksheetStaging As Boolean = False)
+        Dim positions = CLng(_order.Length + 1) * _headers.Count
+        Dim total = tables.Sum(Function(table) CLng(table.RowCount) * table.ColumnCount) + positions
+        If (useWorksheetStaging AndAlso (total > OfficeOutputPlanAdapter.MaximumPreparedCells OrElse
+                _order.Length >= SpreadsheetRangeAddress.ExcelMaxRows)) OrElse
+           (Not useWorksheetStaging AndAlso (positions > MaxNumericCells OrElse total > 10000L)) Then
             Const message As String = "The complete fitted-observation report exceeds the Office table budget. Reduce the input or clear optional output."
             warnings.Add(New AnalysisWarning("regression.diagnostics.table-budget", message, "output.diagnostics"))
             writeHold = If(writeHold, message)
@@ -219,7 +227,7 @@ Friend NotInheritable Class RegressionDiagnosticOutput
         Else
             Dim xa = Bounds(series.SelectMany(Function(s) s.XValues)), ya = Bounds(series.SelectMany(Function(s) s.YValues))
             If suffix = "probability" Then ya = Tuple.Create(0.0R, 1.0R)
-            If suffix = "residual-fitted" Then
+            If suffix = "residual-fitted" OrElse suffix = "weighted-residual-fitted" Then
                 ya = Tuple.Create(Math.Min(0.0R, ya.Item1), Math.Max(0.0R, ya.Item2))
                 series.Add(New StatisticalPlotSeries("Zero residual reference", {xa.Item1, xa.Item2}, {0.0R, 0.0R},
                     False, True, color:=&H52647A, dashed:=True))
@@ -249,7 +257,7 @@ Friend NotInheritable Class RegressionDiagnosticOutput
         Return (TypeOf value Is Double OrElse TypeOf value Is Integer) AndAlso RegressionRequestPolicy.Finite(CDbl(value))
     End Function
 
-    Private Shared Function Bounds(values As IEnumerable(Of Double)) As Tuple(Of Double, Double)
+    Friend Shared Function Bounds(values As IEnumerable(Of Double)) As Tuple(Of Double, Double)
         Dim minimum = values.Min(), maximum = values.Max()
         If minimum = maximum Then
             Dim padding = If(minimum = 0, 1.0R, Math.Max(Double.Epsilon, Math.Abs(minimum) * 0.05R))
@@ -259,7 +267,7 @@ Friend NotInheritable Class RegressionDiagnosticOutput
         Return Tuple.Create(minimum, maximum)
     End Function
 
-    Private Shared Function Unit(axis As Tuple(Of Double, Double)) As Double
+    Friend Shared Function Unit(axis As Tuple(Of Double, Double)) As Double
         Return Math.Max(Double.Epsilon, axis.Item2 / 4.0R - axis.Item1 / 4.0R)
     End Function
 

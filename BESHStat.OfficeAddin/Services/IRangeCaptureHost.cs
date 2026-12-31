@@ -8,6 +8,7 @@ public sealed class RangeCaptureReply
     public string? Owner { get; set; }
     public string? Handle { get; set; }
     public SpreadsheetRangeReference? Reference { get; set; }
+    public RangeCaptureReply[]? Areas { get; set; }
     public SpreadsheetRangeReference? OriginalReference { get; set; }
 }
 
@@ -20,4 +21,11 @@ public interface IRangeCaptureHost
     Task<RangeCaptureReply?> BeginCaptureAsync(string owner, bool output, CancellationToken token);
     Task<RangeCaptureReply?> EndCaptureAsync(string owner, bool cancel, CancellationToken token);
     Task<PilotReply?> PinReferenceSourceAsync(SpreadsheetRangeData snapshot, string handle, CancellationToken token);
+}
+
+internal interface ILinearRangeCaptureHost
+{
+    Task<RangeCaptureReply?> CaptureLinearSelectionAsync(bool sheetOnly, CancellationToken token);
+    Task<RangeCaptureReply?> BeginLinearCaptureAsync(string owner, CancellationToken token);
+    Task<PilotReply?> PinLinearTrainingAreasAsync(IReadOnlyList<PhysicalSource> sources, CancellationToken token);
 }

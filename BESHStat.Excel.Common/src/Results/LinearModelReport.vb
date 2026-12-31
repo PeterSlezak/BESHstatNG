@@ -12,7 +12,8 @@ Friend NotInheritable Class LinearModelReport
 
     Friend Shared Function Prepare(input As PreparedLinearModelInput, options As LinearModelAnalysisOptions,
                                    report As LinearBinomialReport, Optional fittedModel As LinearModel = Nothing,
-                                   Optional prediction As RegressionPredictionRows = Nothing) As LinearModelAnalysisResult
+                                   Optional prediction As RegressionPredictionRows = Nothing,
+                                   Optional weightFit As LinearModelWeightFit = Nothing) As LinearModelAnalysisResult
         Dim tables = report.Document.Tables.Select(Function(table) table.Model).ToList()
         Dim warnings As New List(Of AnalysisWarning)
         Dim issues As New List(Of String)
@@ -31,7 +32,8 @@ Friend NotInheritable Class LinearModelReport
         End If
         Dim coef = tables(0)
         For row As Integer = coef.TitleRows + coef.HeaderTopRows To coef.RowCount - coef.FooterRows - 1
-            If Not IsFiniteNumber(coef.Values(row, 1)) OrElse (Not effectivelyExact AndAlso Not IsFiniteNumber(coef.Values(row, 2))) Then
+            If Not IsFiniteNumber(coef.Values(row, 1)) OrElse (options.CoefficientCovariance = LinearModelCovariance.ModelBased AndAlso
+                Not effectivelyExact AndAlso Not IsFiniteNumber(coef.Values(row, 2))) Then
                 issues.Add("linear-model.coefficient-precision")
             End If
             If effectivelyExact Then
@@ -118,6 +120,18 @@ Friend NotInheritable Class LinearModelReport
         Next
         Dim plots As IReadOnlyList(Of OutputPlotArtifact) = Nothing
         Dim supplementary As List(Of OutputTableArtifact) = tables.Select(Function(table, index) New OutputTableArtifact("lm-" & index, table)).ToList()
+        Dim observationWeights As New LinearModelObservationWeights(weightFit, fittedModel, report.Rows.RowIds,
+            input.Model.LinearDesign.Weights)
+        If weightFit IsNot Nothing Then
+            supplementary.Add(New OutputTableArtifact("table-linear-model-weighting",
+                LinearModelWeightReport.Summary(weightFit, fittedModel, input.WeightName, input.Model.IncludesIntercept, input.Omissions.Count).ToOutputModel()))
+            Dim auxiliary = LinearModelWeightReport.Auxiliary(weightFit)
+            If auxiliary IsNot Nothing Then supplementary.Add(New OutputTableArtifact("table-linear-model-auxiliary", auxiliary.ToOutputModel()))
+            If fittedModel.RobustInferenceDiagnostic IsNot Nothing Then
+                warnings.Add(New AnalysisWarning("linear-model.robust-unavailable", fittedModel.RobustInferenceDiagnostic))
+            End If
+        End If
+        If options.OutputObservationWeights Then supplementary.Add(observationWeights.ToTable())
         If options.Diagnostics.Requested Then
             Dim captured As New RegressionDiagnosticOutput(input.Model, report.Rows.RowIds)
             captured.AddNumbers(RegressionDiagnosticOutput.ObservedHeader, input.Model.Response)
@@ -125,15 +139,19 @@ Friend NotInheritable Class LinearModelReport
             captured.AddMatrixColumn(RegressionDiagnosticOutput.ResidualHeader, safeResiduals?.Values, 3, 1)
             captured.AddMatrixColumn(RegressionDiagnosticOutput.LeverageHeader, safeResiduals?.Values, 4, 1)
             captured.AddMatrixColumn(RegressionDiagnosticOutput.InfluenceHeader, safeResiduals?.Values, 6, 1)
-            captured.AddNumbers("Prior weight", input.Model.LinearDesign.Weights)
-            captured.AddTo(supplementary, warnings, options.Diagnostics, "Linear model", False, plots, reason)
+            If weightFit Is Nothing Then
+                captured.AddNumbers("Prior weight", input.Model.LinearDesign.Weights)
+            ElseIf weightFit.Method <> LinearModelWeightMethod.Ordinary Then
+                If options.Diagnostics.Plots Then captured.AddNumbers(RegressionDiagnosticOutput.WeightedResidualHeader, fittedModel.WeightedResiduals())
+            End If
+            captured.AddTo(supplementary, warnings, options.Diagnostics, "Linear model", False, plots, reason, useWorksheetStaging:=True)
         End If
         If prediction IsNot Nothing AndAlso reason Is Nothing Then prediction.Append(supplementary, warnings, prediction.Linear(fittedModel), reason)
         Dim additional = supplementary.Skip(tables.Count).ToArray()
         tables.AddRange(additional.Select(Function(table) table.Model))
         Return New LinearModelAnalysisResult(input, options,
             tables.Select(Function(table, index) New AnalysisTableArtifact(index, table)).ToList(), warnings, reason, plots,
-            Array.AsReadOnly(additional.Select(Function(table) table.Id).ToArray()))
+            Array.AsReadOnly(additional.Select(Function(table) table.Id).ToArray()), observationWeights)
     End Function
 
     Private Shared Sub GuardF(values As Object(,), row As Integer, fColumn As Integer, pColumn As Integer,
