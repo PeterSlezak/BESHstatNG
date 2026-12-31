@@ -69,7 +69,7 @@ See [Feature availability and limits](implementation-status.md) for the differen
 Choose a method below. Each page explains what the method does, what data it expects, and how to interpret the output.
 
 ### Assumptions
-- [Normality Tests](methods/normality-tests.md) — *Shapiro–Wilk • D’Agostino–Pearson K² • fitted-normal Anderson–Darling • optional fixed/refitted-normal KS.* Check whether a sample distribution is consistent with normality—useful before parametric tests.
+- [Normality Tests](methods/normality-tests.md) — *Shapiro–Wilk • D’Agostino–Pearson K² • Anderson–Darling • Shapiro–Francia • Cramér–von Mises • optional KS.* Compare each selected group with a normal population.
 - [Univariate Outliers](methods/univariate-outliers.md) — Grubbs' single-outlier test and Rosner/generalized ESD for multiple outliers. Grubbs includes the first admitted observation and automatically plots stored extreme candidates separately from other observations; candidate/not-flagged status is distinct from a uniquely flagged outlier. Original admitted ordinals/source rows and stored critical thresholds are retained.
 - [Homogeneity of Variance](methods/homogeneity-of-variance.md) — *Fligner–Killeen • Levene (Brown–Forsythe/median) • Squared Ranks • Bartlett • optional equal-replication Cochran C.* Test whether multiple groups have similar variances, which is an important assumption for many parametric comparisons.
 - [Symmetry](methods/symmetry.md) — *Miao–Gel–Gastwirth test • Cabilio–Masaro test • Asymmetry plot (optional).* Evaluate whether a distribution is symmetric around its center and visualize asymmetry when needed.

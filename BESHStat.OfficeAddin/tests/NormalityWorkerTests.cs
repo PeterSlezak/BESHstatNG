@@ -9,6 +9,29 @@ namespace BESHStat.OfficeAddin.Tests;
 public sealed class NormalityWorkerTests
 {
     [TestMethod]
+    [DataRow(KolmogorovSmirnovNormalityMode.FixedNormal)]
+    [DataRow(KolmogorovSmirnovNormalityMode.FittedNormalMonteCarlo)]
+    public void WorkerReturnsNumericPrimaryCellsAndQualifiedLimit(KolmogorovSmirnovNormalityMode mode)
+    {
+        var ordinary = Enumerable.Range(1, 10).Select(i => (double)i).ToArray();
+        var extreme = Enumerable.Range(1, 19).Select(i => (double)i).Append(1000d).ToArray();
+        var options = new NormalityAnalysisOptions(.05, false, false,
+            new KolmogorovSmirnovNormalityOptions(mode, 0, 1, 1999, 319));
+        var input = new GroupedNumericData(["Ordinary", "Extreme"], [ordinary, extreme]);
+        var document = NormalityWorkerContract.Compute(NormalityWorkerContract.Decode(NormalityWorkerContract.Capture(input, options)));
+        var primary = document.Artifacts.OfType<OutputTableArtifact>().First().Model;
+        Assert.AreEqual(16, primary.RowCount);
+        Assert.AreEqual(3, primary.ColumnCount);
+        Assert.AreEqual(0.9865768494104318, (double)primary.Values[11, 1], 1e-12);
+        Assert.AreEqual(0.9952832028920645, (double)primary.Values[12, 1], 1e-10);
+        Assert.AreEqual(0.01820044015852066, (double)primary.Values[14, 1], 1e-12);
+        Assert.AreEqual(0.9756084917711185, (double)primary.Values[15, 1], 1e-10);
+        Assert.AreEqual(1.407818993946013, (double)primary.Values[14, 2], 1e-12);
+        Assert.AreEqual("p < 7.37 × 10⁻¹⁰ (approximation limit)", primary.Values[15, 2]);
+    }
+
+
+    [TestMethod]
     [DataRow(KolmogorovSmirnovNormalityMode.FixedNormal, 1999, false)]
     [DataRow(KolmogorovSmirnovNormalityMode.FixedNormal, 9999, true)]
     [DataRow(KolmogorovSmirnovNormalityMode.FittedNormalMonteCarlo, 1999, true)]

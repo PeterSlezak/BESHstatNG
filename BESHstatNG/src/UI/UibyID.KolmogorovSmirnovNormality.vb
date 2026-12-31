@@ -7,7 +7,7 @@ Imports BESHStatNG.Core.AppInfrastructure, BESHStatNG.AppInfrastructure
 Imports Microsoft.Office.Interop.Excel
 
 Partial Public Class UibyID
-    Private Sub UpdateKsControls() Handles ckKolmogorovSmirnov.CheckedChanged,cmbKsNullMode.SelectedIndexChanged
+    Private Sub UpdateKsControls() Handles ckKolmogorovSmirnov.CheckedChanged, cmbKsNullMode.SelectedIndexChanged, TabPage_OptionsNormality.Enter
         Dim enabled=Me.ckKolmogorovSmirnov.Checked,fixedMode=Me.cmbKsNullMode.SelectedIndex=1
         Me.cmbKsNullMode.Enabled=enabled
         Me.txtKsMean.Enabled=enabled AndAlso fixedMode
@@ -15,13 +15,29 @@ Partial Public Class UibyID
         Me.cmbKsReplicates.Enabled=enabled AndAlso Not fixedMode
         Me.lblKsAlpha.Text="Effective alpha: " & AppGlobals.DefaultAlpha.ToString(CultureInfo.CurrentCulture)
     End Sub
+    Private Function NormalityOptionValues() As Object()
+        Dim values As New Collections.Generic.List(Of Object) From {
+            Me.optByID.Checked, Me.optByColumn.Checked, Me.ckDescriptiveStatistics_Normality.Checked,
+            Me.ckBoxPlot_Normality.Checked, AppGlobals.DefaultAlpha, Me.ckKolmogorovSmirnov.Checked}
+        If Me.ckKolmogorovSmirnov.Checked Then
+            values.Add(Me.cmbKsNullMode.SelectedIndex)
+            If Me.cmbKsNullMode.SelectedIndex = 1 Then
+                values.Add(Me.txtKsMean.Text)
+                values.Add(Me.txtKsStandardDeviation.Text)
+            Else
+                values.Add(Me.cmbKsReplicates.SelectedIndex)
+            End If
+        End If
+        Return values.ToArray()
+    End Function
+
     Friend Function ReadKsOptions() As KolmogorovSmirnovNormalityOptions
         If CInt(Me.Tag)<>HelpTopic.NormalityTests OrElse Not Me.ckKolmogorovSmirnov.Checked Then Return Nothing
         UpdateKsControls()
         Return WindowsKolmogorovSmirnovNormality.OptionsFromText(Me.cmbKsNullMode.SelectedIndex=1,Me.txtKsMean.Text,Me.txtKsStandardDeviation.Text,If(Me.cmbKsReplicates.SelectedIndex=0,1999,9999),CultureInfo.CurrentCulture)
     End Function
     Friend Function PrepareNormalityKolmogorovSmirnovNormality(data As MultiGroupsUnpairedData) As WindowsPreparedAssumptionReport
-        Return WindowsAssumptionReportAdapter.Prepare(data,New AssumptionReportOptions(AssumptionReportKind.Normality,ReadKsOptions(),Me.ckDescriptiveStatistics.Checked,Me.ckBoxPlot.Checked,AppGlobals.DefaultAlpha))
+        Return WindowsAssumptionReportAdapter.Prepare(data,New AssumptionReportOptions(AssumptionReportKind.Normality,ReadKsOptions(),Me.ckDescriptiveStatistics_Normality.Checked,Me.ckBoxPlot_Normality.Checked,AppGlobals.DefaultAlpha))
     End Function
     Private Sub RunNormalityKolmogorovSmirnovNormality(data As MultiGroupsUnpairedData)
         optionalChartRun?.EnsureCurrent()

@@ -52,6 +52,28 @@ for (const name of readdirSync(directory).filter(n => n.endsWith('.json')).sort(
 }
 const ksText = value => Buffer.from(value, 'utf16le').toString('base64');
 
+test('normality primary table keeps five probability positions per group across KS modes', () => {
+    const models = [0, 1, 2].map(mode =>
+        readDocument(readFileSync(directory + 'normality-mode-' + mode + '.json', 'utf8'))[0].table);
+    const [table] = models;
+    for (const model of models) assert.deepEqual(model, table);
+    assert.equal(table.rows, 16);
+    assert.equal(table.columns, 6);
+    assert.deepEqual(table.pvalueCells, [2, 3, 4, 5, 6].flatMap(column =>
+        [3, 6, 9, 12, 15].map(row => ({ row, column }))));
+    const cell = (row, column) => table.values[row * table.columns + column];
+    for (const row of [1, 2, 3]) {
+        assert.equal(cell(row, 5).value, 'Unavailable: Shapiro–Wilk requires 4 to 4,999 observations.');
+    }
+    assert.equal(cell(11, 0).value, 'W′ statistic');
+    assert.equal(cell(14, 0).value, 'W² statistic');
+    for (const row of [11, 12, 14, 15]) {
+        assert.equal(cell(row, 1).kind, 'double');
+        assert.equal(cell(row, 5).kind, 'string');
+    }
+});
+
+
 const pairedFixture = name => readFileSync(directory + 'paired-t-' + name + '.json', 'utf8');
 
 test('Paired t managed documents retain two ordered sources and missing-row exclusions with or without a box', () => {

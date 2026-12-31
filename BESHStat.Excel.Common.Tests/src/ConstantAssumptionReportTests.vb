@@ -25,16 +25,22 @@ Public Class ConstantAssumptionReportTests
                     Dim result = AssumptionReportPolicy.Build(input, options)
                     Assert.IsTrue(result.Success, String.Join(";", result.Validation.Issues.Select(Function(i) i.Code)))
                     Dim table = result.Tables(0).ToLegacyTable().ToOutputModel()
-                    Assert.AreEqual(10, table.RowCount) : Assert.AreEqual(4, table.ColumnCount)
+                    Assert.AreEqual(16, table.RowCount) : Assert.AreEqual(4, table.ColumnCount)
                     For g = 0 To 2
                         Assert.AreEqual(names(g), CStr(table.Values(0, g + 1)))
                         If g = position Then
                             Assert.IsInstanceOfType(table.Values(3, g + 1), GetType(String))
                             Assert.IsInstanceOfType(table.Values(6, g + 1), GetType(String))
                             Assert.IsInstanceOfType(table.Values(9, g + 1), GetType(String))
+                            Dim sf = If(n < 5, "Unavailable: requires 5 ≤ n ≤ 5000.", "Unavailable: all admitted observations are equal.")
+                            Dim cvm = If(n < 8, "Unavailable: requires n ≥ 8.", "Unavailable: all admitted observations are equal.")
+                            Assert.AreEqual(sf, table.Values(12, g + 1))
+                            Assert.AreEqual(cvm, table.Values(15, g + 1))
                         Else
                             Assert.IsInstanceOfType(table.Values(3, g + 1), GetType(Double))
                             Assert.IsInstanceOfType(table.Values(6, g + 1), GetType(Double))
+                            Assert.IsInstanceOfType(table.Values(12, g + 1), GetType(Double))
+                            Assert.IsInstanceOfType(table.Values(15, g + 1), GetType(Double))
                         End If
                         CollectionAssert.AreEqual(groups(g), input.Groups(g))
                     Next

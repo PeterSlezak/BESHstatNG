@@ -12,6 +12,26 @@ public sealed class NormalityWorkflowTests
     private static IAnalysisDescriptor Descriptor => AnalysisCatalog.GetById(AnalysisIds.NormalityTests);
 
     [TestMethod]
+    public void DirectExecutionPublishesFivePrimaryTests()
+    {
+        var regular = Enumerable.Range(1, 10).Select(i => (double)i).ToArray();
+        var tail = Enumerable.Range(1, 9).Select(i => (double)i).Append(30d).ToArray();
+        var input = new GroupedNumericData(["Regular", "Right tail"], [regular, tail]);
+        var report = SharedAnalysisApplicationService.Run(AnalysisIds.NormalityTests, input,
+            new NormalityAnalysisOptions(.05, false, false));
+        var model = report.PrimaryTable;
+        Assert.AreEqual(16, model.RowCount);
+        Assert.AreEqual("Shapiro–Francia test", model.Values[10, 0]);
+        Assert.AreEqual("Cramér–von Mises test", model.Values[13, 0]);
+        Assert.AreEqual(.0009240118010129455, (double)model.Values[12, 2], 1e-10);
+        Assert.AreEqual(.001656683994558712, (double)model.Values[15, 2], 1e-10);
+        Console.WriteLine("WORKED_EXAMPLE " + string.Join(" | ", Enumerable.Range(0, model.RowCount)
+            .Select(r => string.Join(", ", Enumerable.Range(0, model.ColumnCount)
+                .Select(c => Convert.ToString(model.Values[r, c], CultureInfo.InvariantCulture))))));
+    }
+
+
+    [TestMethod]
     public async Task RegisteredEditorInheritsAlphaAndIgnoresInactiveSettings()
     {
         using var preferences = new OfficePreferenceSession(new InMemoryPreferenceStore());

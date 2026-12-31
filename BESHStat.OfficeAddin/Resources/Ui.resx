@@ -255,7 +255,7 @@
   <data name="SymmetryInvalid" xml:space="preserve"><value>Select one of the available symmetry tests.</value></data>
   <data name="IncludeSymmetryPlot" xml:space="preserve"><value>Include symmetry plot data</value></data>
   <data name="AssumptionInputMinimum" xml:space="preserve"><value>Each group needs a finite numeric observation. Results indicate which selected procedures are available for the admitted groups.</value></data>
-  <data name="NormalityPrimaryTests" xml:space="preserve"><value>Shapiro–Wilk, D’Agostino–Pearson and Anderson–Darling</value></data>
+  <data name="NormalityPrimaryTests" xml:space="preserve"><value>Always included are Shapiro–Wilk, D’Agostino–Pearson, Anderson–Darling, Shapiro–Francia and Cramér–von Mises.</value></data>
   <data name="NormalityDescriptives" xml:space="preserve"><value>Descriptive statistics</value></data>
   <data name="NormalityBox" xml:space="preserve"><value>Box plot data</value></data>
   <data name="NormalityKs" xml:space="preserve"><value>Kolmogorov–Smirnov</value></data>

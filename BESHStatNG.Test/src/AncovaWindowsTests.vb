@@ -497,7 +497,7 @@ Public Class AncovaWindowsTests
         Assert.IsTrue(ready(), "The form did not finish its worksheet operation.")
     End Sub
 
-    Private NotInheritable Class AncovaWorkbookProbe
+    Friend NotInheritable Class AncovaWorkbookProbe
         Private ReadOnly sheetName As String
         Private ReadOnly bookName As String
         Private ReadOnly primary As AncovaWorkbookProbe
@@ -523,6 +523,7 @@ Public Class AncovaWindowsTests
             Friend Geometry As Single()
             Friend Series As Integer
             Friend ReadOnly Links As New List(Of SpreadsheetRangeAddress)
+            Friend ReadOnly Vectors As New List(Of Array)
         End Class
 
         Private NotInheritable Class ProxyReferences
@@ -645,7 +646,7 @@ Public Class AncovaWindowsTests
                         FailCreation = False
                         Throw New Runtime.InteropServices.COMException("Controlled chart creation failure")
                     End If
-                    Dim chart As New RecordedChart With {.Geometry = callInfo.Args.Skip(1).Take(4).Select(Function(value) CSng(value)).ToArray()}
+                    Dim chart As New RecordedChart With {.Geometry = callInfo.Args.Skip(1).Take(4).Select(Function(value) If(value Is Type.Missing OrElse value Is Nothing, 0.0F, CSng(value))).ToArray()}
                     chart.Shape = Proxy(GetType(InteropExcel.Shape), Function(type, message) DrawCall(chart, message))
                     Charts.Add(chart)
                     Return Reply(chart.Shape)
@@ -679,14 +680,22 @@ Public Class AncovaWindowsTests
                 Case "get_Top" : Return Reply(chart.Geometry(1))
                 Case "get_Width" : Return Reply(chart.Geometry(2))
                 Case "get_Height" : Return Reply(chart.Geometry(3))
+                Case "set_Left" : chart.Geometry(0) = CSng(callInfo.Args(0)) : Return Reply(Nothing)
+                Case "set_Top" : chart.Geometry(1) = CSng(callInfo.Args(0)) : Return Reply(Nothing)
                 Case "get_Chart" : Return Reply(Proxy(GetType(InteropExcel.Chart), Function(type, message) DrawCall(chart, message)))
+                Case "get_Parent" : Return Reply(Proxy(GetType(InteropExcel.ChartObject), Function(type, message) DrawCall(chart, message)))
                 Case "get_Legend" : Return Reply(Proxy(GetType(InteropExcel.Legend), Function(type, message) DrawCall(chart, message)))
+                Case "Points" : Return Reply(Proxy(GetType(InteropExcel.Point), Function(type, message) DrawCall(chart, message)))
                 Case "LegendEntries"
                     Return Reply(Proxy(GetType(InteropExcel.LegendEntries), Function(type, message) DrawCall(chart, message)))
                 Case "get_Item", "Item"
                     Return Reply(Proxy(GetType(InteropExcel.LegendEntry), Function(type, message) DrawCall(chart, message)))
                 Case "get_Count" : Return Reply(chart.Series)
-                Case "SeriesCollection" : Return Reply(Proxy(GetType(InteropExcel.SeriesCollection), Function(type, message) DrawCall(chart, message)))
+                Case "SeriesCollection"
+                    If callInfo.Args.Any(Function(value) TypeOf value Is Integer OrElse TypeOf value Is Long) Then
+                        Return Reply(Proxy(GetType(InteropExcel.Series), Function(type, message) DrawCall(chart, message)))
+                    End If
+                    Return Reply(Proxy(GetType(InteropExcel.SeriesCollection), Function(type, message) DrawCall(chart, message)))
                 Case "NewSeries"
                     chart.Series += 1
                     Return Reply(Proxy(GetType(InteropExcel.Series), Function(type, message) DrawCall(chart, message)))
@@ -695,10 +704,17 @@ Public Class AncovaWindowsTests
                         FailBinding = False
                         Throw New Runtime.InteropServices.COMException("Controlled series binding failure")
                     End If
-                    chart.Links.Add(primary.rectangles(callInfo.Args(0)))
+                    If TypeOf callInfo.Args(0) Is Array Then
+                        chart.Vectors.Add(DirectCast(DirectCast(callInfo.Args(0), Array).Clone(), Array))
+                    ElseIf TypeOf callInfo.Args(0) Is Double Then
+                        chart.Vectors.Add(New Double() {CDbl(callInfo.Args(0))})
+                    Else
+                        chart.Links.Add(primary.rectangles(callInfo.Args(0)))
+                    End If
                     Return Reply(Nothing)
                 Case "Delete"
-                    If callInfo.MethodBase.DeclaringType.Name.EndsWith("Shape", StringComparison.Ordinal) AndAlso Charts.Remove(chart) Then
+                    Dim typeName = callInfo.MethodBase.DeclaringType.Name
+                    If (typeName.EndsWith("Shape", StringComparison.Ordinal) OrElse typeName.EndsWith("ChartObject", StringComparison.Ordinal)) AndAlso Charts.Remove(chart) Then
                         DeletedCharts += 1
                     End If
                     Return Reply(Nothing)

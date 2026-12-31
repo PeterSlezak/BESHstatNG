@@ -394,26 +394,27 @@ Public Class AssumptionReportAdapterTests
         first.DataImportRawMatrix(New Object(,) {{"second"}, {12.0}, {Nothing}, {5.0}, {3.0}, {9.0}}, {"second"}, firstSourceRow:=101)
         second.DataImportRawMatrix(New Object(,) {{"first"}, {3.0}, {4.0}, {5.0}, {6.0}, {9.0}}, {"first"}, firstSourceRow:=101)
         Dim errorText As String = Nothing
-        Dim groups = WindowsUnivariateInputAdapter.SelectColumns({first, second}, errorText)
+        Dim third As New DataObj()
+        third.DataImportRawMatrix(New Object(,) {{"third"}, {4.0}, {1.0}, {3.0}}, {"third"}, firstSourceRow:=101)
+        Dim groups = WindowsUnivariateInputAdapter.SelectColumns({first, second, third}, errorText)
         Assert.IsNotNull(groups)
         Dim before = Copy(groups)
-        CollectionAssert.AreEqual(New String() {"second", "first"}, groups.varNames)
+        CollectionAssert.AreEqual(New String() {"second", "first", "third"}, groups.varNames)
         CollectionAssert.AreEqual(New Double() {12, 5, 3, 9}, groups.X(0))
         CollectionAssert.AreEqual(New Double() {3, 4, 5, 6, 9}, groups.X(1))
         Dim expected = LegacyAssumptionCharacterization.RunNormality(before)
         Dim actual = WindowsAssumptionReportAdapter.Prepare(groups, New AssumptionReportOptions(AssumptionReportKind.Normality))
         AssertCurrentNormalityAgainstFrozenCompatibleCells(expected, actual.Tables(0), True)
         SameMutation(before, groups) 'The adapter preserves the original computational scratch sorting contract.
-        Assert.AreEqual(2, actual.Computation.Validation.Issues.Where(Function(issue) issue.Code = "NORMALITY_AD_NOT_APPLICABLE").Count())
+        Assert.AreEqual(3, actual.Computation.Validation.Issues.Where(Function(issue) issue.Code = "NORMALITY_AD_NOT_APPLICABLE").Count())
         'The legacy grouped object has no row map. No invented provenance is asserted here.
     End Sub
 
     Private Shared Sub AssertCurrentNormalityAgainstFrozenCompatibleCells(expected As ResultTable, actual As ResultTable, shortAd As Boolean)
-        'Historical source/bytes remain frozen. Only the exact superseded AD cells
-        'are asserted under their independently approved current contract here.
+        'Keep the historical source frozen and compare approved diagnostic and AD label changes explicitly.
         Dim a = expected.ToOutputModel(), b = actual.ToOutputModel()
-        Assert.AreEqual(10, b.RowCount)
-        Assert.AreEqual(a.RowCount, b.RowCount)
+        Assert.AreEqual(10, a.RowCount)
+        Assert.AreEqual(16, b.RowCount)
         Assert.AreEqual(a.ColumnCount, b.ColumnCount)
         Assert.AreEqual(a.HeaderTopRows, b.HeaderTopRows)
         Assert.AreEqual(a.HeaderLeftColumns, b.HeaderLeftColumns)
@@ -426,6 +427,8 @@ Public Class AssumptionReportAdapterTests
                 ElseIf col = 0 AndAlso row = 9 Then
                     Assert.AreEqual("Approximate upper-tail p-value", b.Values(row, col))
                     Assert.IsInstanceOfType(b.Values(row, col), GetType(String))
+                ElseIf col > 0 AndAlso row >= 1 AndAlso row <= 3 AndAlso Object.Equals(a.Values(row, col), "NA n<4 or n>5000") Then
+                    Assert.AreEqual("Unavailable: Shapiro–Wilk requires 4 to 4,999 observations.", b.Values(row, col))
                 ElseIf shortAd AndAlso col > 0 AndAlso row >= 7 Then
                     Assert.AreEqual("Unavailable: fitted-normal AD requires 8 <= n <= 8192.", b.Values(row, col))
                     Assert.IsInstanceOfType(b.Values(row, col), GetType(String))
@@ -435,8 +438,11 @@ Public Class AssumptionReportAdapterTests
                 End If
             Next
         Next
-        CollectionAssert.AreEqual(a.PvalueCells.Select(Function(cell) cell.BodyRow).ToArray(), b.PvalueCells.Select(Function(cell) cell.BodyRow).ToArray())
-        CollectionAssert.AreEqual(a.PvalueCells.Select(Function(cell) cell.BodyColumn).ToArray(), b.PvalueCells.Select(Function(cell) cell.BodyColumn).ToArray())
+        CollectionAssert.AreEqual(a.PvalueCells.Select(Function(cell) cell.BodyRow).ToArray(), b.PvalueCells.Where(Function(cell) cell.BodyRow <= 9).Select(Function(cell) cell.BodyRow).ToArray())
+        CollectionAssert.AreEqual(a.PvalueCells.Select(Function(cell) cell.BodyColumn).ToArray(), b.PvalueCells.Where(Function(cell) cell.BodyRow <= 9).Select(Function(cell) cell.BodyColumn).ToArray())
+        Assert.AreEqual(2 * (b.ColumnCount - 1), b.PvalueCells.Where(Function(cell) cell.BodyRow = 12 OrElse cell.BodyRow = 15).Count())
+        Assert.AreEqual("W′ statistic", b.Values(11, 0))
+        Assert.AreEqual("W² statistic", b.Values(14, 0))
         Assert.AreEqual(expected.bLeftHeaderAdjustUp, actual.bLeftHeaderAdjustUp)
     End Sub
 End Class

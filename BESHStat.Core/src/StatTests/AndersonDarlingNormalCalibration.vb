@@ -48,7 +48,7 @@ Namespace assumptions
         ''' <summary>netstandard2.0-compatible -expm1(x), for negative log q.
         ''' Use a convergent series near zero; subtraction elsewhere has no
         ''' small-difference cancellation (1-exp(x) is at least 1-exp(-1)).</summary>
-        Private Shared Function NegativeExponentialMinusOne(value As Double) As Double
+        Friend Shared Function NegativeExponentialMinusOne(value As Double) As Double
             If Double.IsNaN(value) OrElse Double.IsInfinity(value) OrElse value > 0.0R Then Return Double.NaN
             If value < -1.0R Then Return 1.0R - Math.Exp(value)
             Dim term = value, total = value

@@ -640,7 +640,7 @@ methods:
   analysisId: assumptions.normality-tests
   title: Normality Tests
   slug: normality-tests
-  short: "**Includes:** Shapiro–Wilk/D’Agostino–Pearson and fitted-normal AD Case 3 (n=8–8192), adjusted statistic and approximate upper-tail p for 0 <= z <= 1.159. Larger valid statistics display Beyond the approximate 0.005 critical value with unavailable p, no numeric decision or rigorous p bound; continuous-reference ties qualification is retained even when calibration is unavailable. Default-off KS supports fixed normal or separately refitted normal Monte Carlo (1999/9999), N not df, qualified approximate continuous-reference p with ties, limits/uncertainty. Automatic stored-snapshot ECDF/reference and D-segment charts use chart-first owned placement; no extra chart checkbox. New worksheet uses the captured data workbook; new worksheet/workbook ignore the disabled output range, while explicit output remains strictly validated."
+  short: "Five tests run automatically for each group: Shapiro–Wilk, D’Agostino–Pearson, Anderson–Darling, Shapiro–Francia and Cramér–von Mises. Each uses its own retained sample-size and calibration limits. Windows has a dedicated Options tab for Full Descriptive Statistics, Box and Whiskers Plot and the optional Kolmogorov–Smirnov test. KS starts off and can compare a fixed normal reference or use a refitted-normal Monte Carlo reference with an automatic ECDF/CDF chart."
   ribbonIds:
   - btm1_1Normaility
   onActions:

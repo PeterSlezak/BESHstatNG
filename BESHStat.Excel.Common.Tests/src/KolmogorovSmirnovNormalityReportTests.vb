@@ -25,6 +25,7 @@ Public Class KolmogorovSmirnovNormalityReportTests
         Dim current=AssumptionReportPolicy.Build(SampleInput(),New AssumptionReportOptions(AssumptionReportKind.Normality,DirectCast(Nothing,KolmogorovSmirnovNormalityOptions),desc,box,0.05D))
         Assert.IsTrue(old.Success AndAlso current.Success)
         Assert.AreEqual(0,current.KolmogorovSmirnov.Count)
+        Assert.AreEqual(16, current.Tables(0).ToLegacyTable().ToOutputModel().RowCount)
         For i=0 To old.Tables.Count-1 : SameTable(old.Tables(i),current.Tables(i)) : Next
         CollectionAssert.AreEqual(old.Stages.ToArray(),current.Stages.ToArray())
     End Sub

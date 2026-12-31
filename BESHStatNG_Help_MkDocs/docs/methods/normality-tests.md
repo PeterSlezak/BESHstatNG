@@ -1,22 +1,18 @@
 # Normality Tests
 
-The report runs its normality stages on a private input copy. D’Agostino remains defined for the admitted4999-row case; an extremely small mathematical tail can underflow to numeric zero. This does not change the separate Shapiro–Wilk tiny-positive-tail, fitted-normal AD eligibility or constant-data unavailable policies.
+Use **Assumptions → Normality Tests** to check whether the observations in each selected group are consistent with a continuous normal population. Shapiro–Wilk, D’Agostino–Pearson, Anderson–Darling, Shapiro–Francia and Cramér–von Mises appear automatically in one **Normality Tests** table. The five tests allow both mean and standard deviation to be unknown. The optional [Kolmogorov–Smirnov test](#optional-ks-normality-fixed-normal-goodness-of-fit) adds separate output.
 
-**Includes:** Shapiro–Wilk (W), D’Agostino–Pearson (K²), fitted-normal Anderson–Darling (adjusted AD statistic), and optional fixed-normal or refitted-normal Monte Carlo KS.
-**Purpose:** Check whether a sample distribution is consistent with normality—often used before parametric tests (t-tests, ANOVA, linear regression).
+A small p-value is evidence against the normal model for that group. A large p-value means the test found insufficient evidence to reject normality. With small samples, even sizable departures can be difficult to detect. Choose a primary test before seeing the results, and examine a [normal Q–Q plot](normal-plot.md) for the pattern of departures. The tests emphasize different features, so different conclusions are possible. Picking the smallest p-value across five tests increases the chance of a false positive. BESHStatNG reports each result separately and applies the selected alpha to the stored, unrounded probability.
 
----
+| Test | Retained observations per group | Reported statistic | Evidence against normality |
+|---|---:|---|---|
+| Shapiro–Wilk | 4–4,999 | \(W\) | Small \(W\) |
+| D’Agostino–Pearson | 9 or more | \(K^2\), from skewness and kurtosis | Large \(K^2\) |
+| Anderson–Darling | 8–8,192 | Adjusted \(A^2\) | Large adjusted \(A^2\) |
+| Shapiro–Francia | 5–5,000 | \(W'\), squared normal-score correlation | Small \(W'\) |
+| Cramér–von Mises | 8 or more | Raw \(W^2\), from squared fitted-CDF differences | Large \(W^2\) |
 
-## Overview
-
-The legacy Normality options retain their three tests, with a separately selected default-off KS block for each dataset (each **column** / **group**).
-For each dataset, the null hypothesis is:
-
-**H₀:** the data come from a normal distribution.
-
-Small p-values (commonly < 0.05) indicate evidence *against* normality. Large p-values mean the sample is *consistent* with normality (not proof).
-
----
+Each group uses its own retained sample size. Keep observations independent within each group. Tied observations are retained. Rounding or a discrete measurement scale can affect the continuous-reference approximations. A constant sample has no fitted spread, and a test may be unavailable because of its sample-size or numerical limits. A finite statistic can still appear when its p-value approximation is unavailable.
 
 ## Normality Tests in the Office task pane
 
@@ -25,7 +21,7 @@ group ID and numeric value ranges. The automatic header mode retains a numeric
 first observation. One nonempty group is sufficient. Each test applies its own
 sample-size requirements to the observations admitted for that group.
 
-The three primary tests always appear. Full descriptive statistics and box plot
+The five primary tests always appear. Full descriptive statistics and box plot
 data start selected, and Kolmogorov–Smirnov (KS) starts cleared. Enabling KS
 selects a refitted normal Monte Carlo reference and 9,999 replicates by default
 (1,999 is selectable). Fixed normal uses the supplied mean and positive standard
@@ -58,15 +54,11 @@ plot map can contain only members of that plot's stored original sample.
 A plot with no stored sample has no worksheet locations in its portable map.
 The admitted input and available report tables remain available.
 
-The Windows dialog writes tables before adding a box plot when KS is cleared.
-With KS selected, it obtains consent and prepares owned KS charts before table
-writes, then positions completed charts relative to the report and any box
-plot. Managed recording exercises both sequences. Placement and visibility in
-a live Excel workbook remain for manual verification.
-
-## Dialog: inputs and options
+## Normality Tests in Windows Excel
 
 ### Input tab
+
+On the **BESH Stat NG** ribbon, choose **Assumptions → Normality Tests**. The **Normality** window opens on **Input**.
 
 ![Normality dialog – Input tab (group by column)](../assets/images/001normality/001Normality_Inputtab_bycolumn.png)
 
@@ -99,24 +91,15 @@ Use this when your data are stored like:
 
 ### Options tab
 
-![Normality dialog – Options tab](../assets/images/001normality/001Normality_optionstab.png)
+![The Windows Normality Options tab with both supplementary outputs checked and the optional KS test cleared](../assets/images/001normality/001Normality_optionstab.png)
 
-Optional outputs:
+Select **Options** after choosing the data and destination on **Input**. **Full Descriptive Statistics** and **Box and Whiskers Plot** start checked. Clear either checkbox to omit that output. Check **Include KS test (automatic ECDF/CDF chart)** to request a separate test and chart for each group. The default fits mean and SD with 9,999 Monte Carlo replicates. Choose 1,999 for a faster run, or choose **Goodness-of-fit: fixed normal mean and SD** and supply the reference parameters. The fixed defaults are mean 0 and SD 1. The page shows the effective global alpha. Click **Compute** to run.
 
-- **Full Descriptive Statistics** — produces an additional descriptive table.  
-  See: [Descriptive Statistics](descriptive-statistics.md)
-- **Box and Whiskers Plot** — produces a boxplot output for the same groups/variables.  
-  See: [Box and Whiskers](box-and-whiskers.md)
-
-For a visual normality check, also consider:
-
-- [Normal Plot (Q–Q plot)](normal-plot.md)
-
----
+See [Descriptive Statistics](descriptive-statistics.md) and [Box and Whiskers](box-and-whiskers.md) for details about the optional outputs.
 
 ## What it does (math and implementation details)
 
-BESHStatNG computes the following tests per dataset. The output reports the **test statistic** and a **p-value**.
+Each test block shows the statistic and its available p-value for each group.
 
 ### 1) Shapiro–Wilk test (W)
 
@@ -148,7 +131,7 @@ where the coefficients `a_i` depend on `n` and approximate expected normal order
 - For n > 11: uses the AS R94 large-sample approximation with parameters that depend on `log(n)`.
 - The final p-value is computed via the normal CDF (`PNorm`).
 
-The final normal upper tail is evaluated directly by symmetry through `PNorm(-z)`, avoiding subtraction from one. The retained 4,999-observation example now preserves a positive probability near `9.6406770638211072e-37`, independently checked with R on the identical admitted binary64 values. W, AS R94 coefficients and sample-size branches are unchanged. Display thresholds do not replace the stored numeric probability; the existing worksheet UDF display policy is retained. Actual binary64 underflow remains distinct from cancellation.
+The normal upper tail is evaluated directly. Small representable probabilities stay numeric even when the display uses scientific notation or a threshold.
 
 **Interpretation**
 
@@ -250,71 +233,64 @@ Stephens Example E4.8.2 is a separate hypothetical summary: n=20, raw \(A^2\appr
 
 **Worksheet function.** `=BESH.ASM.ANDERSON_DARLING(A2:A21)` returns the existing 3-row by 2-column table: title, adjusted statistic, approximate p. With the formula in G2, the numeric statistic is H3 and the numeric p is H4. An in-domain tied sample qualifies the p label without changing its numeric type or the spill shape. A calibration-only failure retains the statistic and writes intelligible unavailability text in the p cell. A valid statistic above 1.159 displays **“Beyond the approximate 0.005 critical value”** there, with the ties qualification when applicable; H4 contains text, not a numeric p or decision. A wrong input shape gives `#VALUE!`; an invalid statistic, constant data or fewer than eight admitted observations gives `#NUM!`. The shared single-column importer has an initial two-observation gate, which is not the AD minimum. Existing header/nonnumeric ingestion rules are unchanged; Core itself does not discard nonfinite values.
 
-Whole-column dialog inputs use the selected workbook/sheet and existing bounded acquisition and admission rules. For a header in A1 and these values in A2:A21, `A:A` and `A1:A21` give the same analysis. Independent columns retain their own admitted sample sizes. See [Windows data selection](../data-selection.md#whole-columns-in-windows-dialogs). No Office.js or native-host availability is added by this correction.
+Whole-column dialog inputs use the selected workbook/sheet and existing bounded acquisition and admission rules. For a header in A1 and these values in A2:A21, `A:A` and `A1:A21` give the same analysis. Independent columns retain their own admitted sample sizes. See [Windows data selection](../data-selection.md#whole-columns-in-windows-dialogs).
 
 ---
 
-## Steps in the add-in
+### 4) Shapiro–Francia test
 
-1. Excel ribbon: **BESH Stat NG → Analyse → Assumptions → Normality Tests**
-2. Choose **Group by Column** (or **Group by ID**) on the **Input** tab.
-3. Select your data using the range picker.
-4. Choose the output destination:
-   - **Output Range** (write into a specific area)
-   - **New Worksheet** (recommended)
-   - **New Workbook**
-5. (Optional) In **Options**, check:
-   - **Full Descriptive Statistics**
-   - **Box and Whiskers Plot**
-6. Click **Compute**.
+Sort the admitted sample. For rank \(i\) of \(n\), form the normal score \(q_i=\Phi^{-1}((i-3/8)/(n+1/4))\). The statistic \(W'=\operatorname{cor}(x_{(i)},q_i)^2\) is the square of the Pearson correlation. The approximate lower-tail p-value for \(W'\) uses the Royston transformation with natural logarithms:
 
-With **Include KS** selected, all three destinations use the chosen data and statistical options. **New Worksheet** adds a sheet to the workbook containing the selected data, even if you activate another workbook before running. **New Workbook** opens a separate report workbook. Both ignore the disabled **Output Range** field. Keep the input workbook open. If you choose **Output Range**, select an open workbook and worksheet and a starting cell such as `J2` or a supported bounded rectangle. A full column such as `J:J`, an invalid address or a closed workbook prevents output. After changing destination mode, check the selected location before writing. These rules also apply to the automatic Mann–Whitney, Cochran C and Grubbs charts.
+\[
+u=\log n,\quad v=\log u,\quad
+\mu=-1.2725+1.0521(v-u),\quad
+\sigma=1.0308-0.26758(v+2/u),\quad
+p=1-\Phi\left(\frac{\log(1-W')-\mu}{\sigma}\right).
+\]
 
----
+Perfect agreement has limiting p-value 1. The positions and calibration follow [nortest’s Shapiro–Francia method](https://rdrr.io/cran/nortest/man/sf.test.html).
 
-## Output
+### 5) Cramér–von Mises test
 
-![Normality output table](../assets/images/001normality/001Normality_output.png)
+Fit the mean \(\bar x\) and sample standard deviation \(s\) with variance divisor \(n-1\). For each sorted observation, use \(F_i=\Phi((x_{(i)}-\bar x)/s)\). The report displays the raw statistic:
 
-This existing screenshot illustrates the layout and predates the restored AD labels and visible qualifications described below; it is not a new native verification capture.
+\[
+W^2=\frac{1}{12n}+\sum_{i=1}^{n}\left(F_i-\frac{2i-1}{2n}\right)^2 .
+\]
 
-The output table is structured as:
-- A header row: **Normality Tests** plus one column per selected variable/group (e.g., `Age`, `%Fat`)
-- For each test:
-  - **Test statistics**
-  - **Two-sided P-value** for Shapiro-Wilk and D’Agostino-Pearson; **Adjusted AD statistic** and **Approximate upper-tail p-value** for Anderson-Darling
+The upper-tail probability uses the Stephens piecewise fitted-normal approximation at \(t=(1+0.5/n)W^2\). At \(t\ge1.1\), BESHStatNG keeps \(W^2\) and displays **p < 7.37 × 10⁻¹⁰ (approximation limit)**. This is the reporting convention used by [nortest](https://rdrr.io/cran/nortest/src/R/cvm.test.R) and supplies no numeric probability or decision. The threshold is an approximation limit. It does not certify a mathematical bound on the true probability.
 
-### How to interpret (mini-example)
+## Worksheet output
 
-In the example output shown above, **Age** has Shapiro–Wilk *p* ≈ 0.0109 and Anderson–Darling *p* ≈ 0.0105, which suggests **evidence against normality at the 0.05 level** (even though D’Agostino–Pearson K² gives *p* ≈ 0.221, which can happen because K² often has lower power at smaller sample sizes). For **%Fat**, Shapiro–Wilk *p* ≈ 0.043 and Anderson–Darling *p* ≈ 0.031 also suggest **non-normality**, while K² is borderline (*p* ≈ 0.076). Practically: confirm with a **Q–Q plot**, and if normality is important for your next step, consider a transformation (e.g., log), robust methods, or a nonparametric alternative.
+The **Normality Tests** table contains one heading row and 15 body rows. There is one column of labels and one column per group. Each test uses three rows for its name, statistic and p-value. Test-specific diagnostics appear in the relevant group cells. Additional tables and plots start after the primary report. With KS on, its separate report uses the chosen fixed parameters or its refitted-normal simulation. Changing its settings leaves the five primary tests on their fitted-normal references.
 
+On Windows, choose **Output Range**, **New Worksheet** or **New Workbook** on **Input**. A new worksheet goes in the input data workbook. For explicit output, choose an open worksheet and a starting cell such as J2. Office publishes through **Write results** in the task pane. See [global worksheet limits](../global-settings.md) for **Input** and **Output**. An input cap can reduce a group's eligible sample size. An output cap can cut the visible table before a statistic or p-value. Review the truncation notice and raise the output allowance to publish more of the retained report.
 
-### “NA …” results
-If a dataset is too small for a test, BESHStatNG writes “NA …” in the corresponding cells. In the current UI logic:
+## Worked example
 
-- Shapiro–Wilk: NA if `n < 4` or `n ≥ 5000`
-- D’Agostino–Pearson: NA if `n < 9`
-- Anderson-Darling: unavailable if `n < 8` or `n > 8192`; a valid statistic outside `0 <= z <= 1.159` retains a separate calibration-unavailable p cell. Tied nonconstant samples carry the continuous-reference warning.
+Download [normality.csv](../assets/data/normality-five/normality.csv), paste both columns into Excel with their headings, and run in groups-by-column mode. Leave KS cleared. **Regular** contains 1 through 10 and **Right tail** contains 1 through 9 followed by 30.
 
----
+| Shared report field | Regular | Right tail |
+|---|---:|---:|
+| Shapiro–Wilk \(W\) | 0.970165 | 0.669889 |
+| p-value | 0.892367 | 0.000381 |
+| D’Agostino–Pearson \(K^2\) | 0.978249 | 21.510180 |
+| p-value | 0.613163 | 0.000021 |
+| Adjusted AD statistic | 0.154867 | 1.456122 |
+| Approximate upper-tail p-value | 0.956658 | Beyond the approximate 0.005 critical value |
+| Shapiro–Francia \(W'\) | 0.9865768494 | 0.6417650865 |
+| Approximate lower-tail p-value | 0.9952832029 | 0.0009240118 |
+| Cramér–von Mises \(W^2\) | 0.0182004402 | 0.2297584151 |
+| Approximate upper-tail p-value | 0.9756084918 | 0.0016566840 |
 
-## Notes and practical guidance
+At alpha 0.05, Shapiro–Francia and Cramér–von Mises both find evidence against normality for **Right tail**. Neither finds sufficient evidence to reject normality for **Regular**. A Q–Q plot can show the unusually large last observation in **Right tail**.
 
-- **Visual checks matter.** A p-value can be influenced by sample size; always consider a plot:
+Download [normality.R](../assets/data/normality-five/normality.R) and [normality.py](../assets/data/normality-five/normality.py) alongside the CSV. Run either from that directory. The R example uses **nortest** and identifies its sentinel when the Cramér–von Mises approximation reaches its reporting limit. The Python example requires Python 3.10 or later and uses the standard library. It evaluates the normal tails with decimal arithmetic at 75 significant digits and uses extra working digits to control rounding. It accepts finite, nonconstant numeric samples and reports each test separately within its sample-size limits.
 
-  - [Normal Plot (Q–Q plot)](normal-plot.md)
-  - [Box and Whiskers](box-and-whiskers.md)
-
-- **Missing/non-numeric values.**
-
-  - In **Group by Column** mode, each column is cleaned independently.
-  - Rows containing missing/error/text values are dropped from that column’s analysis.
-
-- **Multiple testing.** If you test many variables/groups, expect some small p-values by chance. Consider adjusting your interpretation accordingly.
-
-Download the example dataset used here: [001Normality.csv](../assets/data/001normality/001Normality.csv)
-
----
+~~~text
+Rscript normality.R normality.csv
+python normality.py normality.csv
+~~~
 
 ## References
 
@@ -369,7 +345,7 @@ The default is **B=9999**, with an explicit **B=1999 faster preset**. The versio
 
 The named **Wilson 95% binomial interval** describes uncertainty in the simulated exceedance probability. A warning appears when it straddles alpha; the stored p decision is not claimed stable within Monte Carlo uncertainty. For tied observations this interval measures simulation error only, not the potentially much larger model error from rounding or discreteness. Non-rejection is not proof of normality.
 
-One request may consume at most **20,000,000 replicate entries (sum N×B across distinct N/B/seed/version calibrations)**. Identical keys reuse a completed local simulation distribution across groups; there is no global/persistent cache or B×N matrix. The generator may hold one unused Box–Muller spare; the work unit is consumed replicate entries. Memory is bounded by one N-vector and B statistics per completed key (a conservative 32 MB cache bound under the work cap). Unfinished/cancelled calibration is never cached. If a key exceeds the remaining budget, D/fit remain but calibration is unavailable; no faster preset is silently selected. Newly eligible tied groups consume this same budget in admitted order. A tied group may therefore make a later different-size group unavailable where it was previously skipped; same-key tied and untied groups reuse one completed distribution but compare their own D. Priorities and the cap are unchanged.
+A request can use up to **20,000,000 replicate entries** across distinct group sizes and simulation settings. Groups with the same simulation settings can share a reference distribution. If the remaining allowance is too small, the report retains the statistic and fitted parameters and marks the p-value unavailable. For a lower simulation cost, choose 1,999 replicates before running.
 
 Windows runs the calculation to completion and has **no Cancel button**. For larger simulations, allow time for all requested replicates.
 

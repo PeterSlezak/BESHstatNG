@@ -40,6 +40,9 @@ Partial Class UibyID
         Me.optByID = New System.Windows.Forms.RadioButton()
         Me.optByColumn = New System.Windows.Forms.RadioButton()
         Me.TabPage_Options = New System.Windows.Forms.TabPage()
+        Me.TabPage_OptionsNormality = New System.Windows.Forms.TabPage()
+        Me.ckDescriptiveStatistics_Normality = New System.Windows.Forms.CheckBox()
+        Me.ckBoxPlot_Normality = New System.Windows.Forms.CheckBox()
         Me.grpKolmogorovSmirnov = New System.Windows.Forms.GroupBox()
         Me.ckKolmogorovSmirnov = New System.Windows.Forms.CheckBox()
         Me.cmbKsNullMode = New System.Windows.Forms.ComboBox()
@@ -247,6 +250,8 @@ Partial Class UibyID
         Me.grpOutput.SuspendLayout()
         Me.grpInput.SuspendLayout()
         Me.TabPage_Options.SuspendLayout()
+        Me.TabPage_OptionsNormality.SuspendLayout()
+        Me.grpKolmogorovSmirnov.SuspendLayout()
         CType(Me.spinBtnAlpha, System.ComponentModel.ISupportInitialize).BeginInit()
         Me.grpHomogeneityVariances.SuspendLayout()
         Me.grpANOVA1MCP.SuspendLayout()
@@ -299,16 +304,16 @@ Partial Class UibyID
         '
         'btCompute
         '
-        Me.btCompute.Location = New System.Drawing.Point(392, 377)
+        Me.btCompute.Location = New System.Drawing.Point(375, 377)
         Me.btCompute.Name = "btCompute"
-        Me.btCompute.Size = New System.Drawing.Size(75, 23)
+        Me.btCompute.Size = New System.Drawing.Size(92, 23)
         Me.btCompute.TabIndex = 1
         Me.btCompute.Text = "Compute"
         Me.btCompute.UseVisualStyleBackColor = True
         '
         'btnHelp
         '
-        Me.btnHelp.Location = New System.Drawing.Point(311, 377)
+        Me.btnHelp.Location = New System.Drawing.Point(294, 377)
         Me.btnHelp.Name = "btnHelp"
         Me.btnHelp.Size = New System.Drawing.Size(75, 23)
         Me.btnHelp.TabIndex = 2
@@ -319,6 +324,7 @@ Partial Class UibyID
         '
         Me.TabControl1.Controls.Add(Me.TabPage1)
         Me.TabControl1.Controls.Add(Me.TabPage_Options)
+        Me.TabControl1.Controls.Add(Me.TabPage_OptionsNormality)
         Me.TabControl1.Controls.Add(Me.TabPage_OptionsDescriptive)
         Me.TabControl1.Controls.Add(Me.TabPage_OptionsHistogram)
         Me.TabControl1.Controls.Add(Me.TabPage_OptionsNormalPlot)
@@ -489,49 +495,96 @@ Partial Class UibyID
         Me.optByColumn.Text = "Group by Column"
         Me.optByColumn.UseVisualStyleBackColor = True
         '
-        'TabPage_Options
+        'TabPage_OptionsNormality
         '
-        'Normality-only KS selection; all controls are Designer instances.
-        Me.grpKolmogorovSmirnov.Location = New System.Drawing.Point(12, 84)
+        Me.TabPage_OptionsNormality.Controls.Add(Me.ckDescriptiveStatistics_Normality)
+        Me.TabPage_OptionsNormality.Controls.Add(Me.ckBoxPlot_Normality)
+        Me.TabPage_OptionsNormality.Controls.Add(Me.grpKolmogorovSmirnov)
+        Me.TabPage_OptionsNormality.Location = New System.Drawing.Point(4, 25)
+        Me.TabPage_OptionsNormality.Name = "TabPage_OptionsNormality"
+        Me.TabPage_OptionsNormality.Size = New System.Drawing.Size(458, 335)
+        Me.TabPage_OptionsNormality.TabIndex = 13
+        Me.TabPage_OptionsNormality.Text = "Options"
+        Me.TabPage_OptionsNormality.UseVisualStyleBackColor = True
+        '
+        'ckDescriptiveStatistics_Normality
+        '
+        Me.ckDescriptiveStatistics_Normality.AutoSize = True
+        Me.ckDescriptiveStatistics_Normality.Checked = True
+        Me.ckDescriptiveStatistics_Normality.CheckState = System.Windows.Forms.CheckState.Checked
+        Me.ckDescriptiveStatistics_Normality.Location = New System.Drawing.Point(12, 12)
+        Me.ckDescriptiveStatistics_Normality.Name = "ckDescriptiveStatistics_Normality"
+        Me.ckDescriptiveStatistics_Normality.Size = New System.Drawing.Size(177, 20)
+        Me.ckDescriptiveStatistics_Normality.TabIndex = 0
+        Me.ckDescriptiveStatistics_Normality.Text = "Full Descriptive Statistics"
+        Me.ckDescriptiveStatistics_Normality.UseVisualStyleBackColor = True
+        '
+        'ckBoxPlot_Normality
+        '
+        Me.ckBoxPlot_Normality.AutoSize = True
+        Me.ckBoxPlot_Normality.Checked = True
+        Me.ckBoxPlot_Normality.CheckState = System.Windows.Forms.CheckState.Checked
+        Me.ckBoxPlot_Normality.Location = New System.Drawing.Point(12, 42)
+        Me.ckBoxPlot_Normality.Name = "ckBoxPlot_Normality"
+        Me.ckBoxPlot_Normality.Size = New System.Drawing.Size(163, 20)
+        Me.ckBoxPlot_Normality.TabIndex = 1
+        Me.ckBoxPlot_Normality.Text = "Box and Whiskers Plot"
+        Me.ckBoxPlot_Normality.UseVisualStyleBackColor = True
+        '
+        'grpKolmogorovSmirnov
+        '
+        Me.grpKolmogorovSmirnov.Location = New System.Drawing.Point(12, 78)
         Me.grpKolmogorovSmirnov.Size = New System.Drawing.Size(430, 210)
         Me.grpKolmogorovSmirnov.Name = "grpKolmogorovSmirnov"
         Me.grpKolmogorovSmirnov.Text = "One-sample Kolmogorov-Smirnov"
-        Me.grpKolmogorovSmirnov.Visible = False
+        Me.grpKolmogorovSmirnov.TabIndex = 2
         Me.ckKolmogorovSmirnov.AutoSize = True
         Me.ckKolmogorovSmirnov.Location = New System.Drawing.Point(12, 20)
         Me.ckKolmogorovSmirnov.Name = "ckKolmogorovSmirnov"
         Me.ckKolmogorovSmirnov.Text = "Include KS test (automatic ECDF/CDF chart)"
         Me.ckKolmogorovSmirnov.Checked = False
+        Me.ckKolmogorovSmirnov.TabIndex = 0
         Me.cmbKsNullMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.cmbKsNullMode.Location = New System.Drawing.Point(12, 50)
         Me.cmbKsNullMode.Size = New System.Drawing.Size(405, 24)
         Me.cmbKsNullMode.Name = "cmbKsNullMode"
+        Me.cmbKsNullMode.AccessibleName = "Normal reference"
+        Me.cmbKsNullMode.TabIndex = 1
         Me.cmbKsNullMode.Items.AddRange(New Object() {"Normality: mean and SD estimated; Monte Carlo", "Goodness-of-fit: fixed normal mean and SD"})
         Me.cmbKsNullMode.SelectedIndex = 0
         Me.cmbKsNullMode.Enabled = False
         Me.lblKsMean.Location = New System.Drawing.Point(12, 90)
-        Me.lblKsMean.Size = New System.Drawing.Size(45, 20)
+        Me.lblKsMean.Size = New System.Drawing.Size(57, 20)
         Me.lblKsMean.Text = "Mean"
-        Me.txtKsMean.Location = New System.Drawing.Point(65, 86)
+        Me.lblKsMean.Name = "lblKsMean"
+        Me.txtKsMean.Location = New System.Drawing.Point(76, 86)
         Me.txtKsMean.Size = New System.Drawing.Size(85, 22)
         Me.txtKsMean.Name = "txtKsMean"
+        Me.txtKsMean.AccessibleName = "Fixed normal mean"
+        Me.txtKsMean.TabIndex = 2
         Me.txtKsMean.Text = "0"
         Me.txtKsMean.Enabled = False
         Me.lblKsStandardDeviation.Location = New System.Drawing.Point(175, 90)
         Me.lblKsStandardDeviation.Size = New System.Drawing.Size(40, 20)
         Me.lblKsStandardDeviation.Text = "SD"
-        Me.txtKsStandardDeviation.Location = New System.Drawing.Point(215, 86)
+        Me.lblKsStandardDeviation.Name = "lblKsStandardDeviation"
+        Me.txtKsStandardDeviation.Location = New System.Drawing.Point(224, 86)
         Me.txtKsStandardDeviation.Size = New System.Drawing.Size(85, 22)
         Me.txtKsStandardDeviation.Name = "txtKsStandardDeviation"
+        Me.txtKsStandardDeviation.AccessibleName = "Fixed normal standard deviation"
+        Me.txtKsStandardDeviation.TabIndex = 3
         Me.txtKsStandardDeviation.Text = "1"
         Me.txtKsStandardDeviation.Enabled = False
         Me.lblKsReplicates.Location = New System.Drawing.Point(12, 126)
-        Me.lblKsReplicates.Size = New System.Drawing.Size(105, 20)
+        Me.lblKsReplicates.Size = New System.Drawing.Size(128, 20)
         Me.lblKsReplicates.Text = "MC replicates B"
+        Me.lblKsReplicates.Name = "lblKsReplicates"
         Me.cmbKsReplicates.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
-        Me.cmbKsReplicates.Location = New System.Drawing.Point(125, 122)
+        Me.cmbKsReplicates.Location = New System.Drawing.Point(150, 122)
         Me.cmbKsReplicates.Size = New System.Drawing.Size(175, 24)
         Me.cmbKsReplicates.Name = "cmbKsReplicates"
+        Me.cmbKsReplicates.AccessibleName = "Monte Carlo replicates"
+        Me.cmbKsReplicates.TabIndex = 4
         Me.cmbKsReplicates.Items.AddRange(New Object() {"1999 (faster preset)", "9999 (default)"})
         Me.cmbKsReplicates.SelectedIndex = 1
         Me.cmbKsReplicates.Enabled = False
@@ -548,7 +601,9 @@ Partial Class UibyID
         Me.grpKolmogorovSmirnov.Controls.Add(Me.lblKsStandardDeviation)
         Me.grpKolmogorovSmirnov.Controls.Add(Me.lblKsReplicates)
         Me.grpKolmogorovSmirnov.Controls.Add(Me.lblKsAlpha)
-        Me.TabPage_Options.Controls.Add(Me.grpKolmogorovSmirnov)
+        '
+        'TabPage_Options
+        '
         Me.TabPage_Options.Controls.Add(Me.lblAlpha)
         Me.TabPage_Options.Controls.Add(Me.spinBtnAlpha)
         Me.TabPage_Options.Controls.Add(Me.grpHomogeneityVariances)
@@ -2833,7 +2888,7 @@ Partial Class UibyID
         '
         Me.progressBarExactCalc.Location = New System.Drawing.Point(9, 376)
         Me.progressBarExactCalc.Name = "progressBarExactCalc"
-        Me.progressBarExactCalc.Size = New System.Drawing.Size(296, 23)
+        Me.progressBarExactCalc.Size = New System.Drawing.Size(279, 23)
         Me.progressBarExactCalc.TabIndex = 4
         '
         'ckDunnett
@@ -2917,6 +2972,10 @@ Partial Class UibyID
         Me.grpInput.PerformLayout()
         Me.TabPage_Options.ResumeLayout(False)
         Me.TabPage_Options.PerformLayout()
+        Me.TabPage_OptionsNormality.ResumeLayout(False)
+        Me.TabPage_OptionsNormality.PerformLayout()
+        Me.grpKolmogorovSmirnov.ResumeLayout(False)
+        Me.grpKolmogorovSmirnov.PerformLayout()
         CType(Me.spinBtnAlpha, System.ComponentModel.ISupportInitialize).EndInit()
         Me.grpHomogeneityVariances.ResumeLayout(False)
         Me.grpHomogeneityVariances.PerformLayout()
@@ -3007,6 +3066,9 @@ Partial Class UibyID
     Friend WithEvents optByID As Windows.Forms.RadioButton
     Friend WithEvents optByColumn As Windows.Forms.RadioButton
     Friend WithEvents TabPage_Options As Windows.Forms.TabPage
+    Friend WithEvents TabPage_OptionsNormality As Windows.Forms.TabPage
+    Friend WithEvents ckDescriptiveStatistics_Normality As Windows.Forms.CheckBox
+    Friend WithEvents ckBoxPlot_Normality As Windows.Forms.CheckBox
     Friend WithEvents RefEdit2 As Global.BESHStatNG.Excel2007RefEdit
     Friend WithEvents RefEdit1 As Global.BESHStatNG.Excel2007RefEdit
     Friend WithEvents ckBoxPlot As Windows.Forms.CheckBox

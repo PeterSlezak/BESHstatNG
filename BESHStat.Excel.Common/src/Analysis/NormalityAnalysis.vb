@@ -116,29 +116,26 @@ Public NotInheritable Class NormalityAnalysisResult
         Dim model = report.Tables(0).ToArtifact(0).Model
         Dim groups = input.Groups
         Dim entries As New List(Of NormalityInference)
-        Dim names = {"shapiro", "dagostino", "anderson"}
         For group = 0 To groups.Length - 1
             Dim path = "groups[" & group.ToString(CultureInfo.InvariantCulture) & "]"
             Dim failed = report.Validation.Issues.Any(Function(issue) issue.Code = "KS_LEGACY_NORMALITY_UNAVAILABLE" AndAlso issue.FieldPath = path)
-            Dim eligibility As New NormalityReportEligibility(groups(group).Length)
-            Dim admitted = {eligibility.Shapiro, eligibility.DAgostino, eligibility.AndersonDarling}
-            For method = 0 To names.Length - 1
-                Dim statistic = FiniteCell(model.Values(3 * method + 2, group + 1))
-                Dim p = FiniteCell(model.Values(3 * method + 3, group + 1))
+            For Each method In NormalityReportEligibility.Methods
+                Dim statistic = FiniteCell(model.Values(method.ProbabilityBodyRow - 1, group + 1))
+                Dim p = FiniteCell(model.Values(method.ProbabilityBodyRow, group + 1))
                 If p.HasValue AndAlso (p.Value < 0.0R OrElse p.Value > 1.0R) Then p = Nothing
                 Dim status As NormalityInferenceAvailability
-                If failed Then
+                If failed AndAlso method.FirstBodyIndex <= NormalityReportEligibility.AndersonMethod.FirstBodyIndex Then
                     status = NormalityInferenceAvailability.GroupComputationFailed
-                ElseIf Not admitted(method) Then
+                ElseIf Not method.IsEligible(groups(group).Length) Then
                     status = NormalityInferenceAvailability.Inapplicable
                 ElseIf Not statistic.HasValue Then
                     status = NormalityInferenceAvailability.StatisticUnavailable
                 ElseIf Not p.HasValue Then
                     status = NormalityInferenceAvailability.CalibrationUnavailable
                 Else
-                    status = If(method = 0, NormalityInferenceAvailability.ProbabilityAvailable, NormalityInferenceAvailability.ApproximateProbabilityAvailable)
+                    status = If(method.Approximate, NormalityInferenceAvailability.ApproximateProbabilityAvailable, NormalityInferenceAvailability.ProbabilityAvailable)
                 End If
-                entries.Add(New NormalityInference(group, names(method), status, statistic, p, alpha))
+                entries.Add(New NormalityInference(group, method.Key, status, statistic, p, alpha))
             Next
         Next
         Return entries.AsReadOnly()

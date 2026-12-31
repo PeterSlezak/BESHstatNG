@@ -40,7 +40,7 @@ Public Class KolmogorovSmirnovNormalityAdapterTests
     Public Sub ActualGroupedAcquisitionPreservesOriginalKsSamplesAndSources(wide As Boolean,bounded As Boolean)
         Using form As New UibyID(HelpTopic.NormalityTests)
             form.ckKolmogorovSmirnov.Checked=True : form.cmbKsNullMode.SelectedIndex=1
-            form.ckDescriptiveStatistics.Checked=False : form.ckBoxPlot.Checked=False
+            form.ckDescriptiveStatistics_Normality.Checked=False : form.ckBoxPlot_Normality.Checked=False
             form.optByColumn.Checked=wide : form.optByID.Checked=Not wide
             form.OptionalChartLifecycle=Function() New WindowsDocumentLifecycle
             Dim reader As New MannWhitneyChartAdapterTests.BoundedReader
@@ -73,7 +73,7 @@ Public Class KolmogorovSmirnovNormalityAdapterTests
             form.ckKolmogorovSmirnov.Checked=True : form.cmbKsReplicates.SelectedIndex=0
             form.cmbKsNullMode.SelectedIndex=If(fixed,1,0)
             form.txtKsMean.Text="6" : form.txtKsStandardDeviation.Text="10"
-            form.ckDescriptiveStatistics.Checked=False : form.ckBoxPlot.Checked=True
+            form.ckDescriptiveStatistics_Normality.Checked=False : form.ckBoxPlot_Normality.Checked=True
             form.optByColumn.Checked=wide : form.optByID.Checked=Not wide
             form.OptionalChartLifecycle=Function() New WindowsDocumentLifecycle
             Dim reader As New MannWhitneyChartAdapterTests.BoundedReader

@@ -33,7 +33,7 @@ Public NotInheritable Class WindowsAssumptionReportAdapter
         Dim result = AssumptionReportPolicy.Build(input, options, cancellation)
         For Each issue In result.Validation.Issues
             Select Case issue.Code
-                Case "NORMALITY_SW_NOT_APPLICABLE" : Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("N not in range between 3 and 5000")
+                Case "NORMALITY_SW_NOT_APPLICABLE" : Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log(issue.Message)
                 Case "NORMALITY_DA_NOT_APPLICABLE" : Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("N not >= 9")
                 Case "NORMALITY_AD_NOT_APPLICABLE" : Global.BESHStatNG.Core.AppInfrastructure.CoreServices.Log("Fitted-normal AD requires 8 <= n <= 8192")
             End Select

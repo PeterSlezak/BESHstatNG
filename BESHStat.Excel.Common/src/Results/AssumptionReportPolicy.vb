@@ -46,17 +46,69 @@ Imports System.Threading
         WindowsBoxSummaryAndChart
     End Enum
 
-    ''' <summary>Shipping GUI eligibility, intentionally distinct from Core's inclusive
-    ''' Shapiro documentation. Does not claim numerical success for an eligible method.</summary>
-    Public NotInheritable Class NormalityReportEligibility
-        Public Sub New(observationCount As Integer)
-            Shapiro = observationCount > 3 AndAlso observationCount < 5000
-            DAgostino = observationCount >= 9
-            AndersonDarling = observationCount >= 8 AndAlso observationCount <= 8192
+    Friend NotInheritable Class NormalityReportMethod
+        Friend Sub New(key As String, block As Integer, minimum As Integer, maximum As Integer,
+                       heading As String, statisticLabel As String, probabilityLabel As String, approximate As Boolean)
+            Me.Key = key
+            Me.FirstBodyIndex = 3 * block
+            Me.Minimum = minimum
+            Me.Maximum = maximum
+            Me.Heading = heading
+            Me.StatisticLabel = statisticLabel
+            Me.ProbabilityLabel = probabilityLabel
+            Me.Approximate = approximate
         End Sub
+
+        Friend ReadOnly Property Key As String
+        Friend ReadOnly Property FirstBodyIndex As Integer
+        Friend ReadOnly Property Minimum As Integer
+        Friend ReadOnly Property Maximum As Integer
+        Friend ReadOnly Property Heading As String
+        Friend ReadOnly Property StatisticLabel As String
+        Friend ReadOnly Property ProbabilityLabel As String
+        Friend ReadOnly Property Approximate As Boolean
+
+        Friend ReadOnly Property ProbabilityBodyRow As Integer
+            Get
+                Return FirstBodyIndex + 3
+            End Get
+        End Property
+
+        Friend Function IsEligible(observationCount As Integer) As Boolean
+            Return observationCount >= Minimum AndAlso observationCount <= Maximum
+        End Function
+    End Class
+
+    ''' <summary>Size eligibility and ordered worksheet layout for the Normality command.</summary>
+    Public NotInheritable Class NormalityReportEligibility
+        Friend Shared ReadOnly ShapiroMethod As New NormalityReportMethod("shapiro", 0, 4, 4999,
+            "Shapiro-Wilk test", "Test statistics", "Two-sided P-value", False)
+        Friend Shared ReadOnly DAgostinoMethod As New NormalityReportMethod("dagostino", 1, 9, Integer.MaxValue,
+            "D'Agostino-Pearson K2 test", "Test statistics", "Two-sided P-value", True)
+        Friend Shared ReadOnly AndersonMethod As New NormalityReportMethod("anderson", 2, 8, 8192,
+            "Anderson Darling test", "Adjusted AD statistic", "Approximate upper-tail p-value", True)
+        Friend Shared ReadOnly ShapiroFranciaMethod As New NormalityReportMethod("shapiro-francia", 3,
+            FittedNormalTests.ShapiroFranciaMinimum, FittedNormalTests.ShapiroFranciaMaximum,
+            "Shapiro–Francia test", "W′ statistic", "Approximate lower-tail p-value", True)
+        Friend Shared ReadOnly CramerVonMisesMethod As New NormalityReportMethod("cramer-von-mises", 4,
+            FittedNormalTests.CramerVonMisesMinimum, Integer.MaxValue,
+            "Cramér–von Mises test", "W² statistic", "Approximate upper-tail p-value", True)
+        Friend Shared ReadOnly Methods As IReadOnlyList(Of NormalityReportMethod) = Array.AsReadOnly({
+            ShapiroMethod, DAgostinoMethod, AndersonMethod, ShapiroFranciaMethod, CramerVonMisesMethod})
+
+        Public Sub New(observationCount As Integer)
+            Shapiro = ShapiroMethod.IsEligible(observationCount)
+            DAgostino = DAgostinoMethod.IsEligible(observationCount)
+            AndersonDarling = AndersonMethod.IsEligible(observationCount)
+            ShapiroFrancia = ShapiroFranciaMethod.IsEligible(observationCount)
+            CramerVonMises = CramerVonMisesMethod.IsEligible(observationCount)
+        End Sub
+
         Public ReadOnly Property Shapiro As Boolean
         Public ReadOnly Property DAgostino As Boolean
         Public ReadOnly Property AndersonDarling As Boolean
+        Public ReadOnly Property ShapiroFrancia As Boolean
+        Public ReadOnly Property CramerVonMises As Boolean
     End Class
 
     ''' <summary>Original, immutable observations. Sources refer only to these observations,
@@ -404,117 +456,178 @@ Imports System.Threading
             issues.Add(New SpreadsheetValidationIssue(code, severity, message, field))
         End Sub
 
-        Private Shared Function Normality(groups As Double()(), names As String(), issues As List(Of SpreadsheetValidationIssue), token As CancellationToken) As AssumptionTableSpecification
-            Dim labels = {"Shapiro-Wilk test", "Test statistics", "Two-sided P-value", "D'Agostino-Pearson K2 test", "Test statistics", "Two-sided P-value", "Anderson Darling test", "Adjusted AD statistic", "Approximate upper-tail p-value"}
-            Dim body(8, groups.Length) As Object
+        Private Shared Function Normality(groups As Double()(), names As String(), issues As List(Of SpreadsheetValidationIssue),
+                                          token As CancellationToken, Optional isolateLegacyFailure As Boolean = False) As AssumptionTableSpecification
+            Dim methods = NormalityReportEligibility.Methods
+            Dim body(methods.Last().ProbabilityBodyRow - 1, groups.Length) As Object
             Dim pvalues As New List(Of ResultTableCellAddress)
-            For row = 0 To 8
-                body(row, 0) = labels(row)
+            For Each method In methods
+                Dim row = method.FirstBodyIndex
+                body(row, 0) = method.Heading
+                body(row + 1, 0) = method.StatisticLabel
+                body(row + 2, 0) = method.ProbabilityLabel
             Next
             For g = 0 To groups.Length - 1
                 token.ThrowIfCancellationRequested()
-                Dim eligible As New NormalityReportEligibility(groups(g).Length)
-                Dim errorText As String = Nothing 'fresh per group; never shared diagnostic state
-                If eligible.Shapiro Then
-                    Dim current = groups(g)
-                    Dim swResult = CoreTest(Function() Global.BESHStatNG.Core.assumptions.ShapiroWilk(current, errorText), issues, g, "shapiro", allowUnavailable:=True)
-                    If swResult Is Nothing OrElse Double.IsNaN(swResult.TestStatistics1) OrElse Double.IsInfinity(swResult.TestStatistics1) OrElse
-                       Double.IsNaN(swResult.Pvalue) OrElse Double.IsInfinity(swResult.Pvalue) Then
-                        PutNA(body, 0, g + 1, "Unavailable: Shapiro-Wilk sample has no certified statistic or probability.")
-                        Issue(issues, "NORMALITY_SW_UNAVAILABLE", SpreadsheetValidationSeverity.Warning,
-                              If(String.IsNullOrWhiteSpace(errorText), "Shapiro-Wilk returned unavailable; no statistic, probability or decision is inferred.", errorText),
-                              "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].shapiro")
-                    Else
-                        PutTest(body, 0, g + 1, swResult)
-                    End If
+                Dim field = "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "]"
+                If isolateLegacyFailure Then
+                    Dim local As New List(Of SpreadsheetValidationIssue)
+                    Try
+                        PutLegacyNormality(groups, g, body, local, token)
+                        For Each item In local
+                            Issue(issues, item.Code, item.Severity, item.Message, field)
+                        Next
+                    Catch ex As OperationCanceledException
+                        Throw
+                    Catch ex As Exception
+                        For row = 0 To NormalityReportEligibility.AndersonMethod.ProbabilityBodyRow - 1
+                            body(row, g + 1) = "Unavailable: legacy normality computation failed for this group; independent KS report retained."
+                        Next
+                        Issue(issues, "KS_LEGACY_NORMALITY_UNAVAILABLE", SpreadsheetValidationSeverity.Warning,
+                              "Legacy normality group failed; no numerical repair/calibration is inferred. KS and other groups are independent.", field)
+                    End Try
                 Else
-                    PutNA(body, 0, g + 1, "NA n<4 or n>5000")
-                    Issue(issues, "NORMALITY_SW_NOT_APPLICABLE", SpreadsheetValidationSeverity.Information, "NA n<4 or n>5000", "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].shapiro")
+                    PutLegacyNormality(groups, g, body, issues, token)
                 End If
-                If eligible.DAgostino Then
-                    Dim current = groups(g)
-                    Dim daResult = CoreTest(Function() Global.BESHStatNG.Core.assumptions.DAgostino(current, errorText), issues, g, "dagostino")
-                    If Double.IsNaN(daResult.TestStatistics1) OrElse Double.IsInfinity(daResult.TestStatistics1) OrElse
-                       Double.IsNaN(daResult.Pvalue) OrElse Double.IsInfinity(daResult.Pvalue) Then
-                        PutNA(body, 3, g + 1, "Unavailable: D'Agostino numerical domain or normalization loss.")
-                        Issue(issues, "NORMALITY_DA_NUMERICAL_UNAVAILABLE", SpreadsheetValidationSeverity.Warning,
-                              "D'Agostino returned unavailable; no finite statistic, probability or decision is inferred.",
-                              "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].dagostino")
-                    Else
-                        PutTest(body, 3, g + 1, daResult)
-                    End If
-                Else
-                    PutNA(body, 3, g + 1, "NA n<9")
-                    Issue(issues, "NORMALITY_DA_NOT_APPLICABLE", SpreadsheetValidationSeverity.Information, "NA n<9", "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].dagostino")
-                End If
-                If eligible.AndersonDarling Then
-                    Dim current = groups(g)
-                    Dim adResult = CoreTest(Function() Global.BESHStatNG.Core.assumptions.AndersonDarlingTEST(current), issues, g, "anderson")
-                    token.ThrowIfCancellationRequested()
-                    'This existing group-header cell makes the Core qualification visible
-                    'in both Windows report paths without changing the nine-row layout.
-                    body(6, g + 1) = If(adResult.strSpecialInformation, String.Empty)
-                    If Double.IsNaN(adResult.TestStatistics1) OrElse Double.IsInfinity(adResult.TestStatistics1) Then
-                        body(7, g + 1) = "Unavailable: fitted-normal AD statistic numerical domain."
-                        body(8, g + 1) = "Unavailable: AD statistic is unavailable."
-                        Issue(issues, "NORMALITY_AD_STATISTIC_UNAVAILABLE", SpreadsheetValidationSeverity.Warning,
-                              If(String.IsNullOrWhiteSpace(adResult.strSpecialInformation), "No finite AD statistic is certified for this input.", adResult.strSpecialInformation),
-                              "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].anderson")
-                    Else
-                        body(7, g + 1) = adResult.TestStatistics1
-                        'Ties qualify the admitted observations even when numeric calibration is unavailable.
-                        'Use the actual values, not diagnostic-string parsing or a new decision policy.
-                        If current.Distinct().Count() < current.Length Then
-                            Issue(issues, "NORMALITY_AD_TIES", SpreadsheetValidationSeverity.Warning, adResult.strSpecialInformation,
-                                  "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].anderson")
-                        End If
-                        If Double.IsNaN(adResult.Pvalue) OrElse Double.IsInfinity(adResult.Pvalue) OrElse adResult.Pvalue < 0.0R OrElse adResult.Pvalue > 1.0R Then
-                            body(8, g + 1) = If(String.IsNullOrWhiteSpace(adResult.strSpecialInformation),
-                                "Unavailable: fitted-normal AD approximation numerical domain.", adResult.strSpecialInformation)
-                            Issue(issues, "NORMALITY_AD_CALIBRATION_UNAVAILABLE", SpreadsheetValidationSeverity.Warning,
-                                  CStr(body(8, g + 1)), "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].anderson")
-                        Else
-                            body(8, g + 1) = adResult.Pvalue
-                        End If
-                    End If
-                Else
-                    PutNA(body, 6, g + 1, "Unavailable: fitted-normal AD requires 8 <= n <= 8192.")
-                    Issue(issues, "NORMALITY_AD_NOT_APPLICABLE", SpreadsheetValidationSeverity.Warning,
-                          "Fitted-normal AD requires 8 <= n <= 8192; no statistic, approximate p-value or decision is available.",
-                          "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].anderson")
-                End If
-                For Each row In {3, 6, 9}
-                    pvalues.Add(New ResultTableCellAddress(row, g + 2))
+
+                Dim fitted = FittedNormalTests.Run(groups(g), token)
+                PutFittedNormality(body, g + 1, NormalityReportEligibility.ShapiroFranciaMethod, fitted.ShapiroFrancia, issues, field)
+                PutFittedNormality(body, g + 1, NormalityReportEligibility.CramerVonMisesMethod, fitted.CramerVonMises, issues, field)
+                'Addresses describe report positions. Writers interpret and highlight numeric probabilities only.
+                For Each method In methods
+                    pvalues.Add(New ResultTableCellAddress(method.ProbabilityBodyRow, g + 2))
                 Next
             Next
             Return New AssumptionTableSpecification(body, {New String() {"Normality Tests"}.Concat(names).ToArray()}, pvalues:=pvalues)
         End Function
 
-        'Opted-in KS requests also isolate unexpected legacy computation failures.
-        'Expected per-method unavailability is handled in Normality for both routes.
-        Private Shared Function NormalityKsSelected(groups As Double()(),names As String(),issues As List(Of SpreadsheetValidationIssue),token As CancellationToken) As AssumptionTableSpecification
-            Dim labels={"Shapiro-Wilk test","Test statistics","Two-sided P-value","D'Agostino-Pearson K2 test","Test statistics","Two-sided P-value","Anderson Darling test","Adjusted AD statistic","Approximate upper-tail p-value"}
-            Dim body(8,groups.Length) As Object,pvalues As New List(Of ResultTableCellAddress)
-            For row=0 To 8 : body(row,0)=labels(row) : Next
-            For g=0 To groups.Length-1
-                token.ThrowIfCancellationRequested()
-                Dim local As New List(Of SpreadsheetValidationIssue)
-                Try
-                    Dim old=Normality({groups(g)},{names(g)},local,token).ToLegacyTable().ToOutputModel()
-                    For row=0 To 8 : body(row,g+1)=old.Values(row+1,1) : Next
-                    For Each item In local
-                        Issue(issues,item.Code,item.Severity,item.Message,"groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "]")
-                    Next
-                Catch ex As OperationCanceledException
-                    Throw
-                Catch ex As Exception
-                    For row=0 To 8 : body(row,g+1)="Unavailable: legacy normality computation failed for this group; independent KS report retained." : Next
-                    Issue(issues,"KS_LEGACY_NORMALITY_UNAVAILABLE",SpreadsheetValidationSeverity.Warning,"Legacy normality group failed; no numerical repair/calibration is inferred. KS and other groups are independent.","groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "]")
-                End Try
-                For Each row In {3,6,9} : pvalues.Add(New ResultTableCellAddress(row,g+2)) : Next
-            Next
-            Return New AssumptionTableSpecification(body,{New String(){"Normality Tests"}.Concat(names).ToArray()},pvalues:=pvalues)
+        Private Shared Function NormalityKsSelected(groups As Double()(), names As String(), issues As List(Of SpreadsheetValidationIssue),
+                                                     token As CancellationToken) As AssumptionTableSpecification
+            Return Normality(groups, names, issues, token, isolateLegacyFailure:=True)
         End Function
+
+        Private Shared Sub PutFittedNormality(body As Object(,), col As Integer, method As NormalityReportMethod,
+                                              result As FittedNormalTestResult, issues As List(Of SpreadsheetValidationIssue), field As String)
+            Const limitText As String = "p < 7.37 × 10⁻¹⁰ (approximation limit)"
+            Const tieText As String = "Ties retained; p-value calibration assumes a continuous normal population."
+            Dim row = method.FirstBodyIndex
+            Dim path = field & "." & method.Key
+            Dim diagnostic As String
+            Select Case result.Status
+                Case FittedNormalTestStatus.Inapplicable
+                    Dim size = If(method.Maximum = Integer.MaxValue, "n ≥ " & method.Minimum.ToString(Globalization.CultureInfo.InvariantCulture),
+                                  method.Minimum.ToString(Globalization.CultureInfo.InvariantCulture) & " ≤ n ≤ " & method.Maximum.ToString(Globalization.CultureInfo.InvariantCulture))
+                    diagnostic = "Unavailable: requires " & size & "."
+                    PutNA(body, row, col, diagnostic)
+                    Issue(issues, "NORMALITY_TEST_NOT_APPLICABLE", SpreadsheetValidationSeverity.Information, diagnostic, path)
+                    Return
+                Case FittedNormalTestStatus.ConstantSample
+                    diagnostic = "Unavailable: all admitted observations are equal."
+                Case FittedNormalTestStatus.InvalidInput
+                    diagnostic = "Unavailable: finite observations are required."
+                Case FittedNormalTestStatus.StatisticUnavailable
+                    diagnostic = "Unavailable: statistic could not be represented safely."
+                Case FittedNormalTestStatus.ApproximationLimit
+                    diagnostic = limitText
+                Case FittedNormalTestStatus.CalibrationUnavailable
+                    diagnostic = "Unavailable: fitted-normal approximation numerical domain."
+                Case Else
+                    diagnostic = Nothing
+            End Select
+
+            body(row, col) = If(result.HasTies AndAlso result.Statistic.HasValue, tieText, String.Empty)
+            body(row + 1, col) = If(result.Statistic.HasValue, CType(result.Statistic.Value, Object), diagnostic)
+            body(row + 2, col) = If(result.Probability.HasValue, CType(result.Probability.Value, Object), diagnostic)
+            If result.HasTies AndAlso result.Statistic.HasValue Then
+                Issue(issues, "NORMALITY_TEST_TIES", SpreadsheetValidationSeverity.Warning, tieText, path)
+            End If
+            If diagnostic IsNot Nothing Then
+                Dim code = If(result.Status = FittedNormalTestStatus.ApproximationLimit, "NORMALITY_CVM_APPROXIMATION_LIMIT", "NORMALITY_TEST_UNAVAILABLE")
+                Issue(issues, code, SpreadsheetValidationSeverity.Warning, diagnostic, path)
+            End If
+        End Sub
+
+        Private Shared Sub PutLegacyNormality(groups As Double()(), g As Integer, body As Object(,),
+                                              issues As List(Of SpreadsheetValidationIssue), token As CancellationToken)
+            Dim eligible As New NormalityReportEligibility(groups(g).Length)
+            Dim swMethod = NormalityReportEligibility.ShapiroMethod
+            Dim swRow = swMethod.FirstBodyIndex
+            Dim daRow = NormalityReportEligibility.DAgostinoMethod.FirstBodyIndex
+            Dim adRow = NormalityReportEligibility.AndersonMethod.FirstBodyIndex
+            Dim errorText As String = Nothing 'fresh per group; never shared diagnostic state
+            If eligible.Shapiro Then
+                Dim current = groups(g)
+                Dim swResult = CoreTest(Function() Global.BESHStatNG.Core.assumptions.ShapiroWilk(current, errorText), issues, g, "shapiro", allowUnavailable:=True)
+                If swResult Is Nothing OrElse Double.IsNaN(swResult.TestStatistics1) OrElse Double.IsInfinity(swResult.TestStatistics1) OrElse
+                   Double.IsNaN(swResult.Pvalue) OrElse Double.IsInfinity(swResult.Pvalue) Then
+                    PutNA(body, swRow, g + 1, "Unavailable: Shapiro-Wilk sample has no certified statistic or probability.")
+                    Issue(issues, "NORMALITY_SW_UNAVAILABLE", SpreadsheetValidationSeverity.Warning,
+                          If(String.IsNullOrWhiteSpace(errorText), "Shapiro-Wilk returned unavailable; no statistic, probability or decision is inferred.", errorText),
+                          "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].shapiro")
+                Else
+                    PutTest(body, swRow, g + 1, swResult)
+                End If
+            Else
+                Dim message = String.Format(Globalization.CultureInfo.InvariantCulture,
+                                            "Unavailable: Shapiro–Wilk requires {0:N0} to {1:N0} observations.",
+                                            swMethod.Minimum, swMethod.Maximum)
+                PutNA(body, swRow, g + 1, message)
+                Issue(issues, "NORMALITY_SW_NOT_APPLICABLE", SpreadsheetValidationSeverity.Information,
+                      message, "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].shapiro")
+            End If
+            If eligible.DAgostino Then
+                Dim current = groups(g)
+                Dim daResult = CoreTest(Function() Global.BESHStatNG.Core.assumptions.DAgostino(current, errorText), issues, g, "dagostino")
+                If Double.IsNaN(daResult.TestStatistics1) OrElse Double.IsInfinity(daResult.TestStatistics1) OrElse
+                   Double.IsNaN(daResult.Pvalue) OrElse Double.IsInfinity(daResult.Pvalue) Then
+                    PutNA(body, daRow, g + 1, "Unavailable: D'Agostino numerical domain or normalization loss.")
+                    Issue(issues, "NORMALITY_DA_NUMERICAL_UNAVAILABLE", SpreadsheetValidationSeverity.Warning,
+                          "D'Agostino returned unavailable; no finite statistic, probability or decision is inferred.",
+                          "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].dagostino")
+                Else
+                    PutTest(body, daRow, g + 1, daResult)
+                End If
+            Else
+                PutNA(body, daRow, g + 1, "NA n<9")
+                Issue(issues, "NORMALITY_DA_NOT_APPLICABLE", SpreadsheetValidationSeverity.Information, "NA n<9", "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].dagostino")
+            End If
+            If eligible.AndersonDarling Then
+                Dim current = groups(g)
+                Dim adResult = CoreTest(Function() Global.BESHStatNG.Core.assumptions.AndersonDarlingTEST(current), issues, g, "anderson")
+                token.ThrowIfCancellationRequested()
+                'This existing group-header cell makes the Core qualification visible
+                'in the existing Anderson–Darling block.
+                body(adRow, g + 1) = If(adResult.strSpecialInformation, String.Empty)
+                If Double.IsNaN(adResult.TestStatistics1) OrElse Double.IsInfinity(adResult.TestStatistics1) Then
+                    body(adRow + 1, g + 1) = "Unavailable: fitted-normal AD statistic numerical domain."
+                    body(adRow + 2, g + 1) = "Unavailable: AD statistic is unavailable."
+                    Issue(issues, "NORMALITY_AD_STATISTIC_UNAVAILABLE", SpreadsheetValidationSeverity.Warning,
+                          If(String.IsNullOrWhiteSpace(adResult.strSpecialInformation), "No finite AD statistic is certified for this input.", adResult.strSpecialInformation),
+                          "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].anderson")
+                Else
+                    body(adRow + 1, g + 1) = adResult.TestStatistics1
+                    'Ties qualify the admitted observations even when numeric calibration is unavailable.
+                    'Use the actual values, not diagnostic-string parsing or a new decision policy.
+                    If current.Distinct().Count() < current.Length Then
+                        Issue(issues, "NORMALITY_AD_TIES", SpreadsheetValidationSeverity.Warning, adResult.strSpecialInformation,
+                              "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].anderson")
+                    End If
+                    If Double.IsNaN(adResult.Pvalue) OrElse Double.IsInfinity(adResult.Pvalue) OrElse adResult.Pvalue < 0.0R OrElse adResult.Pvalue > 1.0R Then
+                        body(adRow + 2, g + 1) = If(String.IsNullOrWhiteSpace(adResult.strSpecialInformation),
+                            "Unavailable: fitted-normal AD approximation numerical domain.", adResult.strSpecialInformation)
+                        Issue(issues, "NORMALITY_AD_CALIBRATION_UNAVAILABLE", SpreadsheetValidationSeverity.Warning,
+                              CStr(body(adRow + 2, g + 1)), "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].anderson")
+                    Else
+                        body(adRow + 2, g + 1) = adResult.Pvalue
+                    End If
+                End If
+            Else
+                PutNA(body, adRow, g + 1, "Unavailable: fitted-normal AD requires 8 <= n <= 8192.")
+                Issue(issues, "NORMALITY_AD_NOT_APPLICABLE", SpreadsheetValidationSeverity.Warning,
+                      "Fitted-normal AD requires 8 <= n <= 8192; no statistic, approximate p-value or decision is available.",
+                      "groups[" & g.ToString(Globalization.CultureInfo.InvariantCulture) & "].anderson")
+            End If
+        End Sub
 
         Private Shared Function CoreTest(compute As Func(Of TestResult), issues As List(Of SpreadsheetValidationIssue), group As Integer, method As String,
                                          Optional allowUnavailable As Boolean = False) As TestResult

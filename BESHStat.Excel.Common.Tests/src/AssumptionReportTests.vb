@@ -21,7 +21,7 @@ Public Class AssumptionReportTests
     End Function
     <DataTestMethod>
     <DataRow(8)> <DataRow(9)> <DataRow(4999)>
-    Public Sub ShippingEligibilityAndNineRows(n As Integer)
+    Public Sub ShippingEligibilityAndFiveBlocks(n As Integer)
         Dim original = Sample(n)
         Dim result = AssumptionReportPolicy.Build(New AssumptionReportInput({original}, {"Name"}), New AssumptionReportOptions(AssumptionReportKind.Normality))
         Dim eligible As New NormalityReportEligibility(n)
@@ -38,11 +38,11 @@ Public Class AssumptionReportTests
         End If
         Assert.IsTrue(result.Success, String.Join("; ", result.Validation.Issues.Select(Function(i) i.Code & ": " & i.Message)))
         Dim table = result.Tables(0).ToLegacyTable().ToOutputModel()
-        Assert.AreEqual(10, table.RowCount)
+        Assert.AreEqual(16, table.RowCount)
         Assert.AreEqual(2, table.ColumnCount)
         Assert.AreEqual("Normality Tests", table.Values(0, 0))
         Assert.AreEqual("Name", table.Values(0, 1))
-        CollectionAssert.AreEqual(New Integer() {3, 6, 9}, table.PvalueCells.Select(Function(c) c.BodyRow).ToArray())
+        CollectionAssert.AreEqual(New Integer() {3, 6, 9, 12, 15}, table.PvalueCells.Select(Function(c) c.BodyRow).ToArray())
         Assert.IsTrue(table.PvalueCells.All(Function(c) c.BodyColumn = 2))
         If n > 3 AndAlso n < 5000 Then
             Dim err As String = Nothing
@@ -50,7 +50,7 @@ Public Class AssumptionReportTests
             Assert.AreEqual(expected.TestStatistics1, CDbl(table.Values(2, 1)), 1.0E-12)
             Assert.AreEqual(expected.Pvalue, CDbl(table.Values(3, 1)), 1.0E-12)
         Else
-            Assert.AreEqual("NA n<4 or n>5000", table.Values(1, 1))
+            Assert.AreEqual("Unavailable: Shapiro–Wilk requires 4 to 4,999 observations.", table.Values(1, 1))
             Assert.IsTrue(result.Validation.Issues.Any(Function(i) i.Code = "NORMALITY_SW_NOT_APPLICABLE"))
         End If
         If n >= 9 Then
@@ -271,7 +271,7 @@ Public Class AssumptionReportTests
     Public Sub SingleObservationHasExplicitAdDomainAndFreshGroupDiagnosticsStayIsolated()
         Dim one = AssumptionReportPolicy.Build(New AssumptionReportInput({New Double() {5}}, {"one"}), New AssumptionReportOptions(AssumptionReportKind.Normality))
         Assert.IsTrue(one.Success)
-        Assert.AreEqual(3, one.Validation.Issues.Count)
+        Assert.AreEqual(5, one.Validation.Issues.Count)
         For Each row In {7, 8, 9}
             Assert.AreEqual("Unavailable: fitted-normal AD requires 8 <= n <= 8192.", one.Tables(0).ToArtifact(0).Model.Values(row, 1))
         Next
@@ -336,17 +336,19 @@ Public Class AssumptionReportTests
     End Sub
 
     Private Shared Sub AssertCurrentNormalityLayout(model As ResultTableOutputModel)
-        'The approved report contract retains nine body rows and these p coordinates.
-        Assert.AreEqual(10, model.RowCount)
+        'The report retains the original labels and adds two three-row blocks.
+        Assert.AreEqual(16, model.RowCount)
         Assert.AreEqual(2, model.ColumnCount)
         Dim labels = {"Normality Tests", "Shapiro-Wilk test", "Test statistics", "Two-sided P-value",
             "D'Agostino-Pearson K2 test", "Test statistics", "Two-sided P-value", "Anderson Darling test",
-            "Adjusted AD statistic", "Approximate upper-tail p-value"}
+            "Adjusted AD statistic", "Approximate upper-tail p-value",
+            "Shapiro–Francia test", "W′ statistic", "Approximate lower-tail p-value",
+            "Cramér–von Mises test", "W² statistic", "Approximate upper-tail p-value"}
         For row = 0 To labels.Length - 1
             Assert.AreEqual(labels(row), model.Values(row, 0), "label " & row.ToString(CultureInfo.InvariantCulture))
         Next
         Assert.AreEqual("Name", model.Values(0, 1))
-        CollectionAssert.AreEqual(New Integer() {3, 6, 9}, model.PvalueCells.Select(Function(cell) cell.BodyRow).ToArray())
+        CollectionAssert.AreEqual(New Integer() {3, 6, 9, 12, 15}, model.PvalueCells.Select(Function(cell) cell.BodyRow).ToArray())
         Assert.IsTrue(model.PvalueCells.All(Function(cell) cell.BodyColumn = 2))
     End Sub
 
@@ -372,7 +374,7 @@ Public Class AssumptionReportTests
             Assert.AreEqual(core.Pvalue, CDbl(model.Values(3, 1)), 1.0E-12R)
         Else
             For Each row In {1, 2, 3}
-                Assert.AreEqual("NA n<4 or n>5000", model.Values(row, 1))
+                Assert.AreEqual("Unavailable: Shapiro–Wilk requires 4 to 4,999 observations.", model.Values(row, 1))
             Next
             Assert.IsTrue(result.Validation.Issues.Any(Function(issue) issue.Code = "NORMALITY_SW_NOT_APPLICABLE"))
         End If
@@ -414,7 +416,7 @@ Public Class AssumptionReportTests
         Dim model = result.Tables(0).ToLegacyTable().ToOutputModel()
         AssertCurrentNormalityLayout(model)
         For Each row In {1, 2, 3}
-            Assert.AreEqual("NA n<4 or n>5000", model.Values(row, 1))
+            Assert.AreEqual("Unavailable: Shapiro–Wilk requires 4 to 4,999 observations.", model.Values(row, 1))
         Next
         Assert.IsTrue(result.Validation.Issues.Any(Function(issue) issue.Code = "NORMALITY_SW_NOT_APPLICABLE"))
         Assert.IsInstanceOfType(model.Values(5, 1), GetType(Double))

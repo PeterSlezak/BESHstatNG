@@ -276,6 +276,7 @@ Public Class UibyID
         'set all "Options" tab to invisible and then later show just that required based on analysis.
         'options for other outputs https://stackoverflow.com/questions/12740073/programmatically-hide-remove-tabpages-in-vb-net
         Me.TabPage_Options.Parent = Nothing
+        Me.TabPage_OptionsNormality.Parent = Nothing
         Me.TabPage_OptionsDescriptive.Parent = Nothing
         Me.TabPage_OptionsHistogram.Parent = Nothing
         Me.TabPage_OptionsNormalPlot.Parent = Nothing
@@ -333,10 +334,8 @@ Public Class UibyID
             Me.ckBoxPlot_Descriptive.Visible = True
 
         ElseIf Me.Tag = HelpTopic.NormalityTests Then
-            Me.TabPage_Options.Parent = Me.TabControl1
-            Me.ckDescriptiveStatistics.Visible = True
-            Me.ckBoxPlot.Visible = True
-            Me.grpKolmogorovSmirnov.Visible=True
+            Me.TabPage_OptionsNormality.Parent = Me.TabControl1
+            Me.TabControl1.SelectedTab = Me.TabPage1
             UpdateKsControls()
 
         ElseIf Me.Tag = HelpTopic.Histogram Then
@@ -519,6 +518,7 @@ Public Class UibyID
         ResetOptionalDestination()
         Dim kind = SelectedOptionalDestination(), firstRequired = twoSamples OrElse Me.optByID.Checked
         Dim version = dunnettChoiceVersion, stamp = OptionalChartUiStamp()
+        Dim normalityOptions = If(Me.Tag = HelpTopic.NormalityTests, NormalityOptionValues(), Nothing)
         Dim controlsCurrent = CaptureOptionalControlVersions(firstRequired, kind)
         Dim document As WindowsDocumentLifecycle = Nothing, destination As WindowsDocumentLifecycle = Nothing
         Dim guard As OptionalChartInputGuard = Nothing, sources As New List(Of DocumentLifecycleLease)
@@ -542,7 +542,8 @@ Public Class UibyID
             End If
             guard = New OptionalChartInputGuard(document, Function() Not IsDisposed AndAlso Not Disposing AndAlso
                 (Not firstRequired OrElse Object.ReferenceEquals(version, dunnettChoiceVersion)) AndAlso
-                stamp = OptionalChartUiStamp() AndAlso controlsCurrent(), sources, destination)
+                stamp = OptionalChartUiStamp() AndAlso controlsCurrent() AndAlso
+                (normalityOptions Is Nothing OrElse normalityOptions.SequenceEqual(NormalityOptionValues())), sources, destination)
             If optionalChartOperations IsNot Nothing Then optionalChartOperations.AttachInputEvents.Invoke(guard)
             guard.EnsureCurrent()
             Return guard
@@ -677,8 +678,9 @@ Public Class UibyID
         End Try
     End Sub
     Private Function OptionalChartUiStamp() As String
-        Dim stamp = String.Join("|", {If(Me.Tag = HelpTopic.MannWhitneyTest OrElse Me.optByID.Checked, Me.RefEdit1.Address, ""), Me.RefEdit2.Address, If(SelectedOptionalDestination() = 0, Me.RefEditOutput.Address, ""), CStr(Me.Tag), CStr(Me.optByID.Checked), CStr(Me.optByColumn.Checked), CStr(Me.optWorksheet.Checked), CStr(Me.optWorkbook.Checked), CStr(Me.ckCochranC.Checked), CStr(GetHomogeneityMethods()), If(Me.Tag = HelpTopic.HomogeneityOfVariance, AppGlobals.DefaultAlpha.ToString(Globalization.CultureInfo.InvariantCulture), ""), CStr(Me.ckEstimateOfShift.Checked), CStr(Me.ckDescriptiveStatistics.Checked), CStr(Me.ckBoxPlot.Checked), Me.spinBtnAlpha.Value.ToString(Globalization.CultureInfo.InvariantCulture)})
-        If Me.Tag = HelpTopic.NormalityTests AndAlso Me.ckKolmogorovSmirnov.Checked Then stamp &= "|KS|" & String.Join("|", {Me.cmbKsNullMode.SelectedIndex.ToString(), Me.txtKsMean.Text, Me.txtKsStandardDeviation.Text, Me.cmbKsReplicates.SelectedIndex.ToString(), AppGlobals.DefaultAlpha.ToString(Globalization.CultureInfo.InvariantCulture)})
+        Dim stamp = String.Join("|", {If(Me.Tag = HelpTopic.MannWhitneyTest OrElse Me.optByID.Checked, Me.RefEdit1.Address, ""), Me.RefEdit2.Address, If(SelectedOptionalDestination() = 0, Me.RefEditOutput.Address, ""), CStr(Me.Tag), CStr(Me.optByID.Checked), CStr(Me.optByColumn.Checked), CStr(Me.optWorksheet.Checked), CStr(Me.optWorkbook.Checked)})
+        If Me.Tag = HelpTopic.NormalityTests Then Return stamp
+        stamp &= "|" & String.Join("|", {CStr(Me.ckCochranC.Checked), CStr(GetHomogeneityMethods()), If(Me.Tag = HelpTopic.HomogeneityOfVariance, AppGlobals.DefaultAlpha.ToString(Globalization.CultureInfo.InvariantCulture), ""), CStr(Me.ckEstimateOfShift.Checked), CStr(Me.ckDescriptiveStatistics.Checked), CStr(Me.ckBoxPlot.Checked), Me.spinBtnAlpha.Value.ToString(Globalization.CultureInfo.InvariantCulture)})
         If Me.Tag = HelpTopic.UnivariateOutliers AndAlso Me.optGrubbs.Checked Then stamp &= "|Grubbs|" & String.Join("|", {CStr(Me.optGrubbs.Checked), CStr(Me.optRosner.Checked), CStr(Me.ckDescriptive_Outliers.Checked), CStr(Me.ckBoxPlot_Outliers.Checked), Me.spinBtnAlphaOutliers.Value.ToString(Globalization.CultureInfo.InvariantCulture)})
         Return stamp
     End Function
@@ -1096,9 +1098,15 @@ Public Class UibyID
             End If
             worksheetInputNotice = Nothing
             Dim excluded As Control() = {Me.optWorkbook, Me.optWorksheet, Me.optOutputRange, Me.RefEditOutput}
-            Dim optionValues = WorksheetReportSession.ControlOptions(Me, excluded).ToArray()
+            Dim readOptions As Func(Of IEnumerable(Of Object))
+            If Me.Tag = HelpTopic.NormalityTests Then
+                readOptions = AddressOf NormalityOptionValues
+            Else
+                readOptions = Function() WorksheetReportSession.ControlOptions(Me, excluded)
+            End If
+            Dim optionValues = readOptions().ToArray()
             fittedWorksheetReport.Begin(SelectedReportInputs(),
-                Function() Not Me.IsDisposed AndAlso optionValues.SequenceEqual(WorksheetReportSession.ControlOptions(Me, excluded)))
+                Function() Not Me.IsDisposed AndAlso optionValues.SequenceEqual(readOptions()))
             inputContextCheck = AddressOf fittedWorksheetReport.EnsureCurrent
             BeginOptionalChartRun()
             optionalChartRun?.EnsureCurrent()
@@ -1702,7 +1710,7 @@ Public Class UibyID
         End If
         Dim prepared = WindowsAssumptionReportAdapter.Prepare(data,
             New AssumptionReportOptions(AssumptionReportKind.Normality,
-                descriptive:=Me.ckDescriptiveStatistics.Checked, boxSummary:=Me.ckBoxPlot.Checked))
+                descriptive:=Me.ckDescriptiveStatistics_Normality.Checked, boxSummary:=Me.ckBoxPlot_Normality.Checked))
         WriteTableReport(prepared.Tables, box:=prepared.Box, overwriteConsent:=NormalityOverwriteConfirmation)
     End Sub
 

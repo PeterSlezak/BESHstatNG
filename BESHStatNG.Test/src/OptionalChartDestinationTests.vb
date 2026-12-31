@@ -199,7 +199,11 @@ Public Class OptionalChartDestinationTests
         form.txtKsMean.Text = "0" : form.txtKsStandardDeviation.Text = "1"
         form.ckCochranC.Checked = route = "cochran"
         form.optGrubbs.Checked = route = "grubbs"
-        form.ckDescriptiveStatistics.Checked = False : form.ckBoxPlot.Checked = False
+        If route = "ks" Then
+            form.ckDescriptiveStatistics_Normality.Checked = False : form.ckBoxPlot_Normality.Checked = False
+        Else
+            form.ckDescriptiveStatistics.Checked = False : form.ckBoxPlot.Checked = False
+        End If
     End Sub
 
     Private Shared Function InvokePrivate(form As UibyID, name As String, ParamArray arguments As Object()) As Object
@@ -391,6 +395,30 @@ Public Class OptionalChartDestinationTests
                   End Using
               End Sub)
     End Sub
+
+    <TestMethod>
+    Public Sub NormalityCaptureUsesOnlyDedicatedAndActiveSettings()
+        OnSta(Sub()
+                  Using form As New UibyID("Normality", HelpTopic.NormalityTests)
+                      Configure(form, "ks", 0)
+                      Dim host As New ManagedHost(form)
+                      form.OptionalChartOperationsFactory = AddressOf host.Operations
+                      Dim guard = form.BeginOptionalChartRun()
+                      Try
+                          form.ckDescriptiveStatistics.Checked = Not form.ckDescriptiveStatistics.Checked
+                          form.ckBoxPlot.Checked = Not form.ckBoxPlot.Checked
+                          form.cmbKsReplicates.SelectedIndex = 0
+                          guard.EnsureCurrent()
+                          form.ckBoxPlot_Normality.Checked = True
+                          Assert.ThrowsException(Of DocumentLifecycleException)(Sub() guard.EnsureCurrent())
+                          Assert.AreEqual(0, host.WriterAcquisitions)
+                      Finally
+                          form.EndOptionalChartRun()
+                      End Try
+                  End Using
+              End Sub)
+    End Sub
+
 
     <TestMethod>
     Public Sub CaptureAndCreationFailuresClearStateBeforeCrossModeRetry()
@@ -623,7 +651,7 @@ Public Class OptionalChartDestinationTests
                       Dim samples = Populate(form, True, False, oneColumn:=True)
                       form.RefEditOutput.txtAddress.Text = "" 'The owner's exact disabled/blank output pattern.
                       form.cmbKsNullMode.SelectedIndex = 0 : form.cmbKsReplicates.SelectedIndex = If(replicates = 1999, 0, 1)
-                      form.ckDescriptiveStatistics.Checked = True : form.ckBoxPlot.Checked = True
+                      form.ckDescriptiveStatistics_Normality.Checked = True : form.ckBoxPlot_Normality.Checked = True
                       Dim host As New ManagedHost(form) With {.PoisonOutput = True}
                       form.OptionalChartOperationsFactory = AddressOf host.Operations
                       Dim guard = form.BeginOptionalChartRun()

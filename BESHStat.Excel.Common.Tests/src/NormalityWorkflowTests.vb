@@ -24,6 +24,138 @@ Public Class NormalityWorkflowTests
     End Function
 
     <DataTestMethod>
+    <DataRow(False)> <DataRow(True)>
+    Public Sub MethodBoundariesKeepAccurateShapiroDiagnosticWithOrWithoutKs(useKs As Boolean)
+        Const restriction As String = "Unavailable: Shapiro–Wilk requires 4 to 4,999 observations."
+        Dim sizes = {3, 4, 5, 7, 8, 4999, 5000, 5001, 8193}
+        Dim methodKeys = {"shapiro", "dagostino", "anderson", "shapiro-francia", "cramer-von-mises"}
+        Dim probabilityRows = {3, 6, 9, 12, 15}
+        Dim groups = sizes.Select(Function(n) Enumerable.Range(1, n).
+            Select(Function(i) distributions.NormSInv((i - 0.375R) / (n + 0.25R))).ToArray()).ToArray()
+        Dim names = sizes.Select(Function(n) "n=" & n.ToString(Globalization.CultureInfo.InvariantCulture)).ToArray()
+        Dim ks = If(useKs, New KolmogorovSmirnovNormalityOptions(KolmogorovSmirnovNormalityMode.FixedNormal), Nothing)
+        Dim options As New NormalityAnalysisOptions(includeDescriptive:=False, includeBoxPlot:=False, ks:=ks)
+        Dim run = NormalityApplicationService.Run(New GroupedNumericData(names, groups), options)
+        Dim model = run.Tables(0).Model
+        Dim styles = OutputSemanticPlanner.Create(New OutputTableArtifact("normality", model), Nothing, options.Alpha, "en").
+            Artifacts.Single().Cells
+        Assert.AreEqual(16, model.RowCount)
+        Assert.AreEqual(sizes.Length + 1, model.ColumnCount)
+        Assert.AreEqual(5 * sizes.Length, run.PrimaryTests.Count)
+        Assert.AreEqual(If(useKs, sizes.Length, 0), run.Report.KolmogorovSmirnov.Count)
+
+        For g = 0 To sizes.Length - 1
+            Dim groupIndex = g
+            Dim n = sizes(g)
+            Dim admitted = {n >= 4 AndAlso n <= 4999, n >= 9, n >= 8 AndAlso n <= 8192, n >= 5 AndAlso n <= 5000, n >= 8}
+            Dim issues = run.Report.Validation.Issues.Where(Function(issue) issue.Code = "NORMALITY_SW_NOT_APPLICABLE" AndAlso
+                issue.FieldPath.StartsWith("groups[" & groupIndex.ToString(Globalization.CultureInfo.InvariantCulture) & "]", StringComparison.Ordinal)).ToArray()
+            Assert.AreEqual(If(admitted(0), 0, 1), issues.Length)
+            If Not admitted(0) Then
+                Assert.AreEqual(restriction, issues(0).Message)
+                Assert.AreEqual(SpreadsheetValidationSeverity.Information, issues(0).Severity)
+                For row = 1 To 3
+                    Assert.AreEqual(restriction, model.Values(row, g + 1))
+                Next
+            End If
+
+            For method = 0 To methodKeys.Length - 1
+                Dim row = probabilityRows(method)
+                Dim entry = run.PrimaryTests(g * methodKeys.Length + method)
+                Dim cell = styles.Single(Function(item) item.Row = row AndAlso item.Column = groupIndex + 1)
+                Assert.AreEqual(methodKeys(method), entry.Method)
+                Assert.IsTrue(cell.IsPValue)
+                If admitted(method) Then
+                    Assert.IsTrue(entry.Statistic.HasValue, names(g) & " " & entry.Method)
+                    Assert.IsTrue(entry.Probability.HasValue, names(g) & " " & entry.Method)
+                    Assert.AreEqual(entry.Probability.Value, model.Values(row, g + 1))
+                    Assert.AreEqual(entry.Probability.Value <= options.Alpha, entry.Reject.Value)
+                    Assert.AreEqual(entry.Reject.Value, cell.IsSignificant)
+                Else
+                    Assert.AreEqual(NormalityInferenceAvailability.Inapplicable, entry.Availability)
+                    Assert.IsFalse(entry.Statistic.HasValue OrElse entry.Probability.HasValue OrElse entry.Reject.HasValue)
+                    Assert.IsFalse(cell.IsSignificant)
+                    Assert.IsNull(cell.DisplayPreview)
+                End If
+            Next
+        Next
+    End Sub
+
+
+    <TestMethod>
+    Public Sub FiveMethodsUseRetainedGroupSizesAndUnroundedProbabilities()
+        Dim source = Wide(Enumerable.Range(1, 20).Select(Function(i) If(i = 20, 1000.0R, CDbl(i))).ToArray())
+        source.ColumnCount = 3
+        source.Rows(0)(0) = SpreadsheetCellValue.TextCell("Extreme")
+        source.Rows(0).Add(SpreadsheetCellValue.TextCell("Near alpha"))
+        source.Rows(0).Add(SpreadsheetCellValue.TextCell("Five observations"))
+        For i = 1 To 20
+            source.Rows(i).Add(If(i <= 10, SpreadsheetCellValue.NumberCell(If(i = 10, 18.0R, CDbl(i))), SpreadsheetCellValue.BlankCell()))
+            source.Rows(i).Add(If(i <= 5, SpreadsheetCellValue.NumberCell(CDbl(i)), SpreadsheetCellValue.BlankCell()))
+        Next
+        Dim options As New NormalityAnalysisOptions(alpha:=0.05175R, includeDescriptive:=False, includeBoxPlot:=False)
+        Dim run = NormalityApplicationService.Run(source, options)
+        Dim model = run.Tables(0).Model
+        Assert.AreEqual(16, model.RowCount)
+        Assert.AreEqual(4, model.ColumnCount)
+        Assert.AreEqual(35, run.Input.Sources.Count)
+        Assert.AreEqual(15, run.PrimaryTests.Count)
+        For group = 0 To 2
+            CollectionAssert.AreEqual({"shapiro", "dagostino", "anderson", "shapiro-francia", "cramer-von-mises"},
+                                      run.PrimaryTests.Skip(group * 5).Take(5).Select(Function(entry) entry.Method).ToArray())
+        Next
+        Dim sf = run.PrimaryTests(8)
+        Assert.AreEqual(NormalityInferenceAvailability.ApproximateProbabilityAvailable, sf.Availability)
+        Assert.AreEqual(0.05178624776731518R, sf.Probability.Value, 1.0E-10R)
+        Assert.IsFalse(sf.Reject.Value, "The rounded display can equal rounded alpha.")
+        Assert.IsTrue(NormalityApplicationService.Run(source, New NormalityAnalysisOptions(alpha:=sf.Probability.Value,
+                      includeDescriptive:=False, includeBoxPlot:=False)).PrimaryTests(8).Reject.Value)
+
+        Dim cvm = run.PrimaryTests(4)
+        Assert.AreEqual(NormalityInferenceAvailability.CalibrationUnavailable, cvm.Availability)
+        Assert.AreEqual(1.407818993946013R, cvm.Statistic.Value, 1.0E-12R)
+        Assert.IsFalse(cvm.Probability.HasValue OrElse cvm.Reject.HasValue)
+        Assert.AreEqual("p < 7.37 × 10⁻¹⁰ (approximation limit)", model.Values(15, 1))
+        Dim style = OutputSemanticPlanner.Create(New OutputTableArtifact("normality", model), Nothing, options.Alpha, "en")
+        Dim qualified = style.Artifacts.Single().Cells.Single(Function(cell) cell.Row = 15 AndAlso cell.Column = 1)
+        Assert.IsTrue(qualified.IsPValue, "The address is retained for the unavailable p position.")
+        Assert.IsFalse(qualified.IsSignificant)
+        Assert.IsNull(qualified.DisplayPreview)
+        Dim nearAlpha = style.Artifacts.Single().Cells.Single(Function(cell) cell.Row = 12 AndAlso cell.Column = 2)
+        Assert.IsTrue(nearAlpha.IsPValue)
+        Assert.IsFalse(nearAlpha.IsSignificant)
+        Assert.IsNotNull(nearAlpha.DisplayPreview)
+        Assert.AreEqual(NormalityInferenceAvailability.Inapplicable, run.PrimaryTests(14).Availability)
+        Assert.AreEqual(NormalityInferenceAvailability.ApproximateProbabilityAvailable, run.PrimaryTests(13).Availability)
+        For col = 2 To 4
+            Dim column = col
+            CollectionAssert.AreEqual({3, 6, 9, 12, 15}, model.PvalueCells.Where(Function(cell) cell.BodyColumn = column).
+                Select(Function(cell) cell.BodyRow).ToArray())
+        Next
+    End Sub
+
+
+    <DataTestMethod>
+    <DataRow(10)> <DataRow(12)> <DataRow(15)>
+    Public Sub WorksheetPrefixKeepsOnlyIncludedNormalityProbabilityPositions(rows As Integer)
+        Dim run = NormalityApplicationService.Run(Wide(Example()), New NormalityAnalysisOptions(includeBoxPlot:=False))
+        Dim original As New OutputDocument(run.Tables.Select(Function(table) New OutputTableArtifact("table-" & table.Index.ToString(Globalization.CultureInfo.InvariantCulture), table.Model)))
+        Dim target As New SpreadsheetOutputTarget With {.StartRow = 2, .StartColumn = 10}
+        Dim extract = WorksheetOutputPrefix.Create(original, target, 2L * rows)
+        Assert.AreEqual(rows + 1, extract.FirstOmittedRow)
+        Assert.AreSame(original, extract.SourceDocument)
+        Dim projected = DirectCast(extract.Document.Artifacts(0), OutputTableArtifact).Model
+        Assert.AreEqual(rows, projected.RowCount)
+        CollectionAssert.AreEqual({3, 6, 9, 12, 15}.Where(Function(row) row < rows).ToArray(),
+                                  projected.PvalueCells.Select(Function(cell) cell.BodyRow).ToArray())
+        Assert.IsTrue(projected.PvalueCells.All(Function(cell) cell.BodyColumn = 2))
+        Dim full = WorksheetOutputPrefix.Create(original, target, Nothing)
+        Assert.AreSame(original, full.Document)
+        Assert.AreEqual(19, full.Layout.Placements(1).Bounds.StartRow)
+    End Sub
+
+
+    <DataTestMethod>
     <DataRow(False, False)> <DataRow(True, False)> <DataRow(False, True)> <DataRow(True, True)>
     Public Sub SupplementsKeepPrimaryReportAndSourceBits(descriptive As Boolean, box As Boolean)
         Dim values = Example()
@@ -32,8 +164,8 @@ Public Class NormalityWorkflowTests
         Dim result = SharedAnalysisApplicationService.Run(AnalysisIds.NormalityTests, source, options)
         Dim detail = DirectCast(result.Detail, NormalityAnalysisResult)
         Dim model = result.PrimaryTable
-        Assert.AreEqual(10, model.RowCount)
-        Assert.AreEqual(3, model.PvalueCells.Count)
+        Assert.AreEqual(16, model.RowCount)
+        Assert.AreEqual(5, model.PvalueCells.Count)
         Assert.AreEqual(0.9794844656744224R, CDbl(model.Values(2, 1)), 0.000002R)
         Assert.AreEqual(0.9272709120184157R, CDbl(model.Values(3, 1)), 0.00004R)
         Assert.AreEqual(0.6728315807977749R, CDbl(model.Values(5, 1)), 0.0000005R)

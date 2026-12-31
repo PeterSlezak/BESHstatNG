@@ -176,7 +176,7 @@ Public Class AndersonDarlingReportTests
         Dim result = AssumptionReportPolicy.Build(input, New AssumptionReportOptions(AssumptionReportKind.Normality, ksOptions, False, False, 0.05))
         Assert.IsTrue(result.Success)
         Dim model = result.Tables(0).ToLegacyTable().ToOutputModel()
-        Assert.AreEqual(10, model.RowCount) : Assert.AreEqual(6, model.ColumnCount)
+        Assert.AreEqual(16, model.RowCount) : Assert.AreEqual(6, model.ColumnCount)
         Assert.AreEqual(4593941669734681404L, BitConverter.DoubleToInt64Bits(CDbl(model.Values(8, 1))))
         Assert.AreEqual(0.980994043178381R, CDbl(model.Values(9, 1)), 5.0E-15R)
         Assert.AreEqual(0.3777598505628037R, CDbl(model.Values(9, 2)), 5.0E-15R)
@@ -201,7 +201,7 @@ Public Class AndersonDarlingReportTests
         Assert.IsTrue(tieIssues.Any(Function(issue) issue.FieldPath.Contains("groups[1]")))
         Assert.IsTrue(tieIssues.Any(Function(issue) issue.FieldPath.Contains("groups[2]")))
         Assert.AreEqual(2, result.Validation.Issues.Where(Function(issue) issue.Code = "NORMALITY_AD_CALIBRATION_UNAVAILABLE").Count())
-        Assert.AreEqual(15, model.PvalueCells.Count)
+        Assert.AreEqual(25, model.PvalueCells.Count)
         CollectionAssert.AreEqual(sources.Select(Function(source) source.WorksheetRow).ToArray(), input.Sources.Select(Function(source) source.WorksheetRow).ToArray())
         For group = 0 To groups.Length - 1
             CollectionAssert.AreEqual(before(group), groups(group).Select(AddressOf BitConverter.DoubleToInt64Bits).ToArray())

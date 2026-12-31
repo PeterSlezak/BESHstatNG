@@ -126,6 +126,11 @@ evidence/
 !/BESHStatNG_Help_MkDocs/docs/assets/javascripts/help-routes.mjs
 !/BESHStatNG_Help_MkDocs/docs/assets/data/
 /BESHStatNG_Help_MkDocs/docs/assets/data/*
+!/BESHStatNG_Help_MkDocs/docs/assets/data/normality-five/
+/BESHStatNG_Help_MkDocs/docs/assets/data/normality-five/*
+!/BESHStatNG_Help_MkDocs/docs/assets/data/normality-five/normality.csv
+!/BESHStatNG_Help_MkDocs/docs/assets/data/normality-five/normality.py
+!/BESHStatNG_Help_MkDocs/docs/assets/data/normality-five/normality.R
 !/BESHStatNG_Help_MkDocs/docs/assets/data/ancova/
 /BESHStatNG_Help_MkDocs/docs/assets/data/ancova/*
 !/BESHStatNG_Help_MkDocs/docs/assets/data/ancova/treatment-site.csv
