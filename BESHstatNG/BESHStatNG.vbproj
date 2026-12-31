@@ -136,9 +136,7 @@
     <Compile Include="src\DM\WindowsUnpairedTTestAdapter.vb" />
     <Compile Include="src\DM\WindowsKolmogorovSmirnovNormality.vb" />
     <Compile Include="src\DM\WindowsKsChartOutput.vb" />
-    <Compile Include="src\UI\UibyID.KolmogorovSmirnovNormality.vb">
-      <SubType>Form</SubType>
-    </Compile>
+    <Compile Include="src\UI\UibyID.KolmogorovSmirnovNormality.vb" />
     <Compile Include="src\DM\WindowsAnovaWorkflowAdapter.vb" />
     <Compile Include="src\DM\WindowsRegressionRequestAdapter.vb" />
     <Compile Include="src\DM\WindowsGeeWorkflowAdapter.vb" />
@@ -414,9 +412,7 @@
     <Compile Include="src\UI\UibyID.Designer.vb">
       <DependentUpon>UibyID.vb</DependentUpon>
     </Compile>
-    <Compile Include="src\UI\UibyID.vb">
-      <SubType>Form</SubType>
-    </Compile>
+    <Compile Include="src\UI\UibyID.vb" />
     <Compile Include="src\UI\UiGLM.Designer.vb">
       <DependentUpon>UiGLM.vb</DependentUpon>
     </Compile>
@@ -652,9 +648,7 @@ echo ========================================================</PostBuildEvent>
     <Compile Include="src\Graphics\AncovaChartExcel.vb" />
     <Compile Include="src\Graphics\StatisticalPlotExcel.vb" />
     <Compile Include="src\DM\OwnedStatisticalPlotOutput.vb" />
-    <Compile Include="src\UI\UibyID.Grubbs.vb">
-      <SubType>Form</SubType>
-    </Compile>
+    <Compile Include="src\UI\UibyID.Grubbs.vb" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="src\DM\WindowsGrubbsInput.vb" />
