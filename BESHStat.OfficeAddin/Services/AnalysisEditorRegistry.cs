@@ -28,6 +28,9 @@ public sealed class AnalysisEditorRegistry
         this.preferences = preferences;
         Register<OneWayAnovaAnalysisOptions, AnovaOptionDraft, AnovaOptions>("anova.oneway.options.v1", o => new(AnovaOptionDraft.OfficeDefaults(o.Alpha)));
         Register<AncovaOptions, AncovaOptionDraft, AncovaEditor>(AnalysisIds.Ancova + ".options.v1", o => new(o));
+        foreach (var id in new[] { AnalysisIds.ControlCharts, AnalysisIds.MultivariateControlCharts })
+            Register<SpcWorksheetOptions, SpcOptionDraft, SpcOptionsEditor>(id + ".options.v1", o => new(o));
+        Register<PsmAnalysisOptions, PsmOptionDraft, PsmEditor>(AnalysisIds.PropensityScoreMatching + ".options.v1", _ => new(0.05));
         Register<KruskalWallisAnalysisOptions, KruskalWallisOptionDraft, KruskalWallisOptions>("nonparametric.kruskal-wallis.options.v1", o => new(KruskalWallisOptionDraft.OfficeDefaults(o.Alpha)));
         Register<DescriptiveStatisticsAnalysisOptions, DescriptiveOptionDraft, DescriptiveOptions>("descriptive.statistics.options.v1", o => new(o));
         Register<UnpairedTTestAnalysisOptions, UnpairedTTestOptionDraft, UnpairedTTestOptions>("parametric.unpaired-t-test.options.v1", o => new(o));

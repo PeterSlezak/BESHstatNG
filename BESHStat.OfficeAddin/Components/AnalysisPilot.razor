@@ -650,6 +650,7 @@
 }
 @code {
     internal static string ResultPreviewHeading(AnalysisPilotState state, OfficeStrings text) =>
+        state.IsProcessOrMatching ? text["ProcessMatchingResultPreview"] :
         state.IsMultivariate && !state.IsMultivariateInputReview ? text["MultivariateResultPreview"] :
         state.IsSurvivalInput || state.IsCox || state.IsMmrm || state.IsLmm || state.IsCompetingRisk
             ? text["SurvivalResultPreview"] : "Read-only result preview";
@@ -657,6 +658,8 @@
     private string OperationMessage(AnalysisPilotState state)
     {
         if (state.RequiresRecovery) return Text.ActionMessage("output.mutation-uncertain");
+        if (state.ProcessOrMatchingFault is { } fault && state.Code is not ("workbook.ok" or "user.cancelled"))
+            return Text.InputIssueMessage(state.Code, fault);
         if (state.CorrespondenceOperationNotice(Text) is { } correspondenceNotice) return correspondenceNotice;
         if (state.Code is "input.preview-stale" or "user.document-changed")
         {

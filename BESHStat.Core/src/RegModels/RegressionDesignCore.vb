@@ -23,6 +23,7 @@ Public Class TermSpec
     Public Property Scale As PredictorScale = PredictorScale.Continuous
     Public Property ReferenceValue As Nullable(Of Double) = Nothing 'optional: if Nothing, use smallest numeric level as reference
     Public Property ObservedLevels As List(Of Double) = Nothing 'fit-time observed categorical levels, reused during prediction
+    Public Property CategoricalLevelLabels As IReadOnlyDictionary(Of Double, String) = Nothing
 End Class
 
 Public Module RegressionDesignCore
@@ -945,7 +946,7 @@ Public Module RegressionDesignCore
                         Next
 
                         outPredictorCols.Add(newCol)
-                        outPredictorNames.Add($"{baseName}[{lev}]")
+                        outPredictorNames.Add($"{baseName}[{LevelLabel(spec, lev)}]")
                     Next
 
                 Else
@@ -1504,7 +1505,7 @@ Public Module RegressionDesignCore
 
             out.Add(New InteractionColumnDefinition With {
                 .Values = values,
-                .Name = displayBase & "[" & lev.ToString(CultureInfo.CurrentCulture) & "]"
+                .Name = displayBase & "[" & LevelLabel(catSpec, lev) & "]"
             })
         Next
 
@@ -1513,6 +1514,13 @@ Public Module RegressionDesignCore
         End If
 
         Return out
+    End Function
+
+    Private Function LevelLabel(spec As TermSpec, level As Double) As String
+        Dim label As String = Nothing
+        If spec IsNot Nothing AndAlso spec.CategoricalLevelLabels IsNot Nothing AndAlso
+            spec.CategoricalLevelLabels.TryGetValue(level, label) Then Return label
+        Return level.ToString(CultureInfo.CurrentCulture)
     End Function
 
     ''' <summary>

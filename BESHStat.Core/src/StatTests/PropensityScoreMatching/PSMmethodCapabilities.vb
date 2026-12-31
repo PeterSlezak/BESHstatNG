@@ -22,7 +22,9 @@ Namespace CausalInference
             Select Case runMethod
                 Case PsmBackendRunMethod.StandardNearestNeighbor, PsmBackendRunMethod.OptimalPairMatching
                     Return New PsmEstimand() {PsmEstimand.ATT, PsmEstimand.ATC}
-                Case PsmBackendRunMethod.StandardSubclassification, PsmBackendRunMethod.WeightingOnly, PsmBackendRunMethod.CoarsenedExactMatching
+                Case PsmBackendRunMethod.StandardSubclassification, PsmBackendRunMethod.CoarsenedExactMatching
+                    Return New PsmEstimand() {PsmEstimand.ATT, PsmEstimand.ATC, PsmEstimand.ATE, PsmEstimand.ATO, PsmEstimand.ATM}
+                Case PsmBackendRunMethod.WeightingOnly
                     Return New PsmEstimand() {PsmEstimand.ATT, PsmEstimand.ATC, PsmEstimand.ATE, PsmEstimand.ATO}
                 Case Else
                     Throw New ArgumentOutOfRangeException("runMethod", "Unsupported PSM backend run method.")
@@ -62,18 +64,19 @@ Namespace CausalInference
         End Function
 
         Public Shared Function SupportsDoublyRobust(runMethod As PsmBackendRunMethod, estimand As PsmEstimand) As Boolean
-            'AIPW is now implemented for ATT, ATC, ATE and ATO.  It is a diagnostic
-            'effect estimate and can accompany all complete PSM back-end runs.
-            Return SupportsEstimand(runMethod, estimand)
+            Return runMethod = PsmBackendRunMethod.WeightingOnly AndAlso SupportsEstimand(runMethod, estimand)
         End Function
 
         Public Shared Sub ValidateFitOptions(fitOptions As PsmComprehensiveFitOptions)
             If fitOptions Is Nothing Then Throw New ArgumentNullException("fitOptions")
             If fitOptions.StandardOptions Is Nothing Then Throw New ArgumentException("Standard PSM options are required.")
             ValidateRunOptions(fitOptions.RunMethod, fitOptions.StandardOptions, fitOptions.CoarseningSpec)
-            If fitOptions.IncludeDoublyRobustEstimate AndAlso Not SupportsDoublyRobust(fitOptions.RunMethod, fitOptions.StandardOptions.Estimand) Then
-                Throw New ArgumentException("The selected run method and estimand do not support the doubly robust AIPW output.")
+            If fitOptions.BootstrapReplicates <> 0 AndAlso
+                (fitOptions.RunMethod <> PsmBackendRunMethod.WeightingOnly OrElse
+                 fitOptions.BootstrapReplicates < 2 OrElse fitOptions.BootstrapReplicates > 1000) Then
+                Throw New ArgumentException("Case resampling requires a weighting design and 2 to 1,000 replicates.")
             End If
+            'Optional inference eligibility is reported after retaining the primary design.
         End Sub
 
         Public Shared Sub ValidateRunOptions(runMethod As PsmBackendRunMethod, options As PsmOptions, Optional coarseningSpec As PsmCoarseningSpec = Nothing)

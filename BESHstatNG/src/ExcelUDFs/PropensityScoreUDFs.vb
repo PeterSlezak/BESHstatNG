@@ -171,7 +171,7 @@ Namespace WorksheetFunctions
         Public Function PS_FIT(
             <ExcelArgument(Name:="id", Description:="Optional ID column. Leave blank to use source row numbers.")> Optional id As Object = Nothing,
             <ExcelArgument(Name:="treatment", Description:="0/1 treatment indicator column.")> Optional treatment As Object = Nothing,
-            <ExcelArgument(Name:="outcome", Description:="Outcome column aligned with treatment and covariates.")> Optional outcome As Object = Nothing,
+            <ExcelArgument(Name:="outcome", Description:="Optional outcome column aligned with treatment and covariates. Omit for design and balance only.")> Optional outcome As Object = Nothing,
             <ExcelArgument(Name:="covariates", Description:="Raw covariate matrix, with one row per subject.")> Optional covariates As Object = Nothing,
             <ExcelArgument(Name:="varNames", Description:="Optional covariate names as comma-separated text or range.")> Optional varNames As Object = Nothing,
             <ExcelArgument(Name:="method", Description:="matching, weighting, subclassification, optimal, or cem.")> Optional method As Object = Nothing,
@@ -209,6 +209,9 @@ Namespace WorksheetFunctions
                 End If
 
                 Dim result As PsmComprehensiveResult = PsmComprehensiveBackend.Fit(imported.Input, fitOptions)
+                If Not result.Result.ScoreModel.Converged OrElse result.Result.ScoreModel.SeparationDetected Then
+                    Throw New InvalidOperationException("The propensity model did not converge or detected separation. Revise the covariates or supply independently fitted scores.")
+                End If
                 Dim handleKey As String = "PSM:" & Guid.NewGuid().ToString("N")
                 _psmCache(handleKey) = New PsmUdfHandle With {
                     .Handle = handleKey,
@@ -254,7 +257,8 @@ Namespace WorksheetFunctions
             Try
                 Dim h As PsmUdfHandle = Nothing
                 If Not TryGetPsmHandle(handle, h) Then Return ExcelError.ExcelErrorNA
-                Return StackResultTables(PsmFormattedResultTables.GeneralResultTables(h.Result, h.FitOptions, DataImportSummaryTable(h)))
+                Return StackResultTables(PsmFormattedResultTables.GeneralResultTables(h.Result, h.FitOptions, DataImportSummaryTable(h),
+                                                                                      includeOutcome:=h.Data.Input.Outcome IsNot Nothing))
             Catch ex As Exception
                 Return LoggedUdfExceptionText("BESH.PS.SUMMARY", ex)
             End Try

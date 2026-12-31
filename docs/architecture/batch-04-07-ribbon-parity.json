@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "sources": {
-    "ribbonSha256": "fca4629d87c387fc1045a53504d0ae75fcad6c2a0a87ba9e7b58ae1796bc8ab7",
-    "catalogSha256": "180db1f6654fd3800c2cc30cd4c6eb44cf2c0278011e0df3311a9bd455e9b5bd"
+    "ribbonSha256": "fa179e0dd14035c86c1fe85716d74d0613ee5f7abe5b8e25f986af0b1387afc9",
+    "catalogSha256": "061f900797d62bc90168f9db884f51dc45891afe1afd6f2a6e64a549fd958922"
   },
   "categories": [
     "Assumptions",
@@ -1368,7 +1368,7 @@
       "caption": "Propensity Score Matching",
       "callback": "OnbtmPSMPressed",
       "catalogKey": "PropensityScoreMatching",
-      "analysisId": null,
+      "analysisId": "causal.propensity-score-matching",
       "kind": "method",
       "commandId": "method.PropensityScoreMatching",
       "manifestId": "Besh.btmCausal_PSM",
@@ -1385,7 +1385,7 @@
       "caption": "Control Charts",
       "callback": "OnbtmControlChartsPressed",
       "catalogKey": "ControlCharts",
-      "analysisId": null,
+      "analysisId": "spc.control-charts",
       "kind": "method",
       "commandId": "method.ControlCharts",
       "manifestId": "Besh.btm12_1ControlCharts",
@@ -1402,7 +1402,7 @@
       "caption": "Multivariate Control Charts",
       "callback": "OnbtmMultControlChartsPressed",
       "catalogKey": "MultivariateControlCharts",
-      "analysisId": null,
+      "analysisId": "spc.multivariate-control-charts",
       "kind": "method",
       "commandId": "method.MultivariateControlCharts",
       "manifestId": "Besh.btm12_2MultControlCharts",

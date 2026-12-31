@@ -407,7 +407,13 @@ Imports System.Collections.Generic
                     {GetType(SpreadsheetRangeSetData)}, GetType(ClusteringAnalysisOptions),
                     Function() New ClusteringAnalysisOptions With {.Hierarchical = True}, charts:=True),
                 PreparedDescriptor(AnalysisIds.Ancova, SpreadsheetAnalysisKind.Ancova, "ancova.long.v1",
-                    {GetType(SpreadsheetRangeData)}, GetType(AncovaOptions), Function() New AncovaOptions(), charts:=True)
+                    {GetType(SpreadsheetRangeData)}, GetType(AncovaOptions), Function() New AncovaOptions(), charts:=True),
+                PreparedDescriptor(AnalysisIds.ControlCharts, SpreadsheetAnalysisKind.ControlCharts, "spc.worksheet.v1",
+                    {GetType(SpreadsheetRangeData)}, GetType(SpcWorksheetOptions), Function() New SpcWorksheetOptions(), charts:=True),
+                PreparedDescriptor(AnalysisIds.MultivariateControlCharts, SpreadsheetAnalysisKind.MultivariateControlCharts, "spc.multivariate-worksheet.v1",
+                    {GetType(SpreadsheetRangeData)}, GetType(SpcWorksheetOptions), Function() New SpcWorksheetOptions(True), charts:=True),
+                PreparedDescriptor(AnalysisIds.PropensityScoreMatching, SpreadsheetAnalysisKind.PropensityScoreMatching, "psm.cohort.v1",
+                    {GetType(SpreadsheetRangeData)}, GetType(PsmAnalysisOptions), Function() New PsmAnalysisOptions(), charts:=True)
             }
             ValidateDescriptors(entries)
             Return Array.AsReadOnly(entries)

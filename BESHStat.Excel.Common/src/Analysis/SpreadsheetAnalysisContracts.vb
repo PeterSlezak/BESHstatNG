@@ -81,6 +81,9 @@ Imports System.Collections.Generic
         FactorAnalysis = 67
         DiscriminantAnalysis = 68
         Ancova = 69
+        ControlCharts = 70
+        MultivariateControlCharts = 71
+        PropensityScoreMatching = 72
     End Enum
 
     ''' <summary>

@@ -224,6 +224,9 @@ public sealed class OfficeStrings : IDisposable
         AnalysisIds.Pca => this["PcaTitle"],
         AnalysisIds.FactorAnalysis => this["FactorInputTitle"],
         AnalysisIds.DiscriminantAnalysis => this["DiscriminantInputTitle"],
+        AnalysisIds.ControlCharts => this["ProcessControlTitle"],
+        AnalysisIds.MultivariateControlCharts => this["MultivariateProcessControlTitle"],
+        AnalysisIds.PropensityScoreMatching => this["PropensityScoreMatchingTitle"],
         AnalysisIds.Hotelling => this["HotellingTitle"],
         AnalysisIds.KMeans => this["ClusterKMeansTitle"],
         AnalysisIds.HierarchicalClustering => this["ClusterHierarchicalTitle"],
@@ -243,6 +246,14 @@ public sealed class OfficeStrings : IDisposable
         AnalysisIds.SampleSizeIcc => this["SizingIcc"],
         AnalysisIds.SampleSizeBlandAltman => this["SizingBlandAltman"],
         _ => displayName
+    };
+    public string AnalysisCategory(string category) => category switch
+    {
+        "Survival Analysis" => this["SurvivalCategory"],
+        "Multivariate Analysis" => this["MultivariateCategory"],
+        "Statistical Process Control" => this["ProcessControlCategory"],
+        "Causal Inference" => this["CausalInferenceCategory"],
+        _ => category
     };
     public string UnexpectedCellPolicyLabel(UnexpectedNumericCellPolicy policy) => this[policy switch {
         UnexpectedNumericCellPolicy.Ignore => "UnexpectedCellsIgnore",
@@ -271,6 +282,7 @@ public sealed class OfficeStrings : IDisposable
         "output.consent-stale" => "StaleConsent",
         "output.mutation-uncertain" => "Uncertain",
         "input.validation-failed" => "ValidationFailed",
+        "input.process-matching-complete-range" => "ProcessMatchingCompleteRange",
         "multivariate.hotelling.shape" or "multivariate.hotelling.alignment" or "multivariate.ca.input-truncated" => code,
         _ when code.StartsWith("clustering.", StringComparison.Ordinal) => code,
         "input.paired-alignment" => "PairedAlignment",

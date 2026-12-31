@@ -374,6 +374,8 @@ internal static partial class GeeWorkerEntry
                 DistributionCurveWorkerContract.Workflow => Prepare(DistributionCurveWorkerContract.DecodeFragments(bytes), ComputeDistributionCurve),
                 MultivariateWorkerContract.Workflow => Prepare(MultivariateWorkerContract.DecodeFragments(bytes), ComputeMultivariate),
                 AncovaWorkerContract.Workflow => Prepare(AncovaWorkerContract.DecodeFragments(bytes), ComputeAncova),
+                SpcWorkerContract.Workflow => Prepare(SpcWorkerContract.DecodeFragments(bytes), ComputeSpc),
+                PsmWorkerContract.Workflow => Prepare(PsmWorkerContract.DecodeFragments(bytes), ComputePsm),
                 "blocked" => Prepare(BlockedWorkerContract.DecodeFragments(bytes), ComputeBlocked),
                 "survival" => Prepare(SurvivalWorkerContract.DecodeFragments(bytes), ComputeSurvival),
                 "cox" => Prepare(CoxWorkerContract.DecodeFragments(bytes), ComputeCox),
@@ -429,6 +431,26 @@ internal static partial class GeeWorkerEntry
     {
         if (OperatingSystem.IsBrowser()) FitEntered();
         try { return AncovaWorkerContract.Compute(request); }
+        finally { if (OperatingSystem.IsBrowser()) FitFinished(); }
+    }
+
+    private static OutputDocument ComputeSpc(SpcWorkerRequest request)
+    {
+        if (OperatingSystem.IsBrowser()) FitEntered();
+        try { return SpcWorkerContract.Compute(request); }
+        finally { if (OperatingSystem.IsBrowser()) FitFinished(); }
+    }
+
+    private static OutputDocument ComputePsm(PsmWorkerRequest request)
+    {
+        if (OperatingSystem.IsBrowser()) FitEntered();
+        try
+        {
+            return PsmWorkerContract.Compute(request, progress: completed =>
+            {
+                if (OperatingSystem.IsBrowser()) FitProgress(completed);
+            });
+        }
         finally { if (OperatingSystem.IsBrowser()) FitFinished(); }
     }
 

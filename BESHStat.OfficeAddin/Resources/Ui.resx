@@ -1931,4 +1931,17 @@
   <data name="CorrespondenceTransferDeadline" xml:space="preserve"><value>The overall time limit expired while the worker was sending report data. No report was retained and no worksheet was changed. Retry when the host is less busy or select a smaller input.</value></data>
   <data name="CorrespondenceTransferProtocol" xml:space="preserve"><value>The worker sent report data that could not be verified. No report was retained and no worksheet was changed. Run again to start a fresh calculation.</value></data>
   <data name="CorrespondenceChartWindowUnavailable" xml:space="preserve"><value>The fitted result is still available. A complete linked worksheet chart could not be prepared for this selection. Choose a table or another available chart and inspect the output again.</value></data>
+  <data name="ProcessControlTitle" xml:space="preserve"><value>Control Charts</value></data>
+  <data name="MultivariateProcessControlTitle" xml:space="preserve"><value>Multivariate Control Charts</value></data>
+  <data name="PropensityScoreMatchingTitle" xml:space="preserve"><value>Propensity Score Matching</value></data>
+  <data name="ProcessControlCategory" xml:space="preserve"><value>Statistical Process Control</value></data>
+  <data name="CausalInferenceCategory" xml:space="preserve"><value>Causal Inference</value></data>
+  <data name="ProcessMatchingInput" xml:space="preserve"><value>Worksheet data</value></data>
+  <data name="ProcessMatchingRange" xml:space="preserve"><value>Complete input range</value></data>
+  <data name="ProcessMatchingValidate" xml:space="preserve"><value>Validate inputs</value></data>
+  <data name="ProcessMatchingCompleteRange" xml:space="preserve"><value>The input limit cuts the selected range. Select a smaller complete series or cohort, or adjust the worksheet read limit.</value></data>
+  <data name="ProcessMatchingResultPreview" xml:space="preserve"><value>Analysis result preview</value></data>
+  <data name="AnalysisSearch" xml:space="preserve"><value>Find an analysis</value></data>
+  <data name="AnalysisSearchEmpty" xml:space="preserve"><value>No available analysis matches.</value></data>
+  <data name="AnalysisSearchResults" xml:space="preserve"><value>Matching analyses</value></data>
 </root>

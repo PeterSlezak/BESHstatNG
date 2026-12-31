@@ -454,7 +454,22 @@ Imports System.Threading
                     AnalysisIds.Ancova, Function(input, options, token)
                         Return AncovaApplicationService.Run(input, If(options, New AncovaOptions()), token)
                     End Function,
-                    Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.Ancova, detail, detail.Output))
+                    Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.Ancova, detail, detail.Output)),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, SpcWorksheetOptions, OutputDocument)(
+                    AnalysisIds.ControlCharts, Function(input, options, token)
+                        Return RunProcessChart(input, If(options, New SpcWorksheetOptions()), False, token)
+                    End Function,
+                    Function(output) WrapMultivariate(SpreadsheetAnalysisKind.ControlCharts, output, output)),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, SpcWorksheetOptions, OutputDocument)(
+                    AnalysisIds.MultivariateControlCharts, Function(input, options, token)
+                        Return RunProcessChart(input, If(options, New SpcWorksheetOptions(True)), True, token)
+                    End Function,
+                    Function(output) WrapMultivariate(SpreadsheetAnalysisKind.MultivariateControlCharts, output, output)),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, PsmAnalysisOptions, OutputDocument)(
+                    AnalysisIds.PropensityScoreMatching, Function(input, options, token, progress)
+                        Return PsmApplicationService.Run(input, If(options, New PsmAnalysisOptions()), token, progress)
+                    End Function,
+                    Function(output) WrapMultivariate(SpreadsheetAnalysisKind.PropensityScoreMatching, output, output))
             }
             ValidateRegistrations(AnalysisCatalog.All, handlers)
             Return Array.AsReadOnly(handlers)
@@ -512,6 +527,17 @@ Imports System.Threading
                 New Dictionary(Of String, Double)(StringComparer.Ordinal), detail,
                 output.Artifacts.OfType(Of OutputDiagnosticArtifact)().Where(Function(item) item.Severity = OutputDiagnosticSeverity.Warning).
                     Select(Function(item) New AnalysisWarning(item.Code, item.Message, item.FieldPath)))
+        End Function
+
+        Private Shared Function RunProcessChart(input As SpreadsheetRangeData, options As SpcWorksheetOptions,
+                                                multivariate As Boolean, cancellation As CancellationToken) As OutputDocument
+            If SpcWorksheetApplicationService.IsMultivariate(options.Chart) <> multivariate Then
+                Dim message = If(options.Culture IsNot Nothing AndAlso options.Culture.StartsWith("sk", StringComparison.OrdinalIgnoreCase),
+                    "Vyberte typ diagramu z tejto skupiny.", "Choose a chart type from this method group.")
+                Throw New SpreadsheetInputValidationException(New SpreadsheetValidationReport({
+                    New SpreadsheetValidationIssue("spc-chart-family", SpreadsheetValidationSeverity.[Error], message, "options.chart")}))
+            End If
+            Return SpcWorksheetApplicationService.Run(input, options, cancellation)
         End Function
 
         Private Shared Function WrapMannWhitney(detail As MannWhitneyApplicationResult) As SpreadsheetAnalysisResult

@@ -17,6 +17,7 @@ public sealed record AnalysisMethodGroup(string Category, IReadOnlyList<Analysis
 public sealed class AnalysisNavigationMenu
 {
     private readonly Dictionary<string, AnalysisMethodGroup> byCategory;
+    private readonly AnalysisMethodMetadata[] searchable;
     public IReadOnlyList<AnalysisMethodGroup> Groups { get; }
 
     public AnalysisNavigationMenu(IAnalysisNavigationCatalog catalog, AnalysisEditorRegistry editors)
@@ -43,6 +44,8 @@ public sealed class AnalysisNavigationMenu
             && string.Equals(entry.Category, descriptor!.Category, StringComparison.Ordinal)
             && string.Equals(entry.DisplayName, descriptor.DisplayName, StringComparison.Ordinal)
             && editors.Supports(descriptor);
+        searchable = entries.Where(Supported).OrderBy(entry => entry.DisplayName, StringComparer.Ordinal).ToArray();
+        var supportedIds = searchable.Select(entry => entry.AnalysisId).ToHashSet(StringComparer.Ordinal);
 
         // The shipping Ribbon exposes the same CA command under both categories.
         var ca = entries.FirstOrDefault(entry => entry.AnalysisId == AnalysisIds.CorrespondenceAnalysis);
@@ -51,7 +54,7 @@ public sealed class AnalysisNavigationMenu
             .Select(g => new AnalysisMethodGroup(g.Key, Array.AsReadOnly(
                 (g.Key == "Multivariate Analysis" && ca is { Category: "Contingency Table Analysis" } ? g.Append(ca) : g)
                 .OrderBy(m => m.DisplayName, StringComparer.Ordinal).ThenBy(m => m.Key, StringComparer.Ordinal)
-                .Select(m => new AnalysisMethodChoice(m.Key, m.AnalysisId, m.DisplayName, Supported(m))).ToArray())))
+                .Select(m => new AnalysisMethodChoice(m.Key, m.AnalysisId, m.DisplayName, supportedIds.Contains(m.AnalysisId))).ToArray())))
             .ToArray());
         byCategory = Groups.ToDictionary(g => g.Category, StringComparer.Ordinal);
     }
@@ -60,5 +63,21 @@ public sealed class AnalysisNavigationMenu
     {
         group = null;
         return category is not null && byCategory.TryGetValue(category, out group);
+    }
+
+    public IEnumerable<AnalysisMethodMetadata> Search(string? query, OfficeStrings strings)
+    {
+        var terms = (query ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (terms.Length == 0) return [];
+        var compare = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
+        bool Contains(string text, string term) => compare.IndexOf(text, term,
+            System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace) >= 0;
+        return searchable.Where(method =>
+        {
+            var title = strings.AnalysisTitle(method.AnalysisId, method.DisplayName);
+            var category = strings.AnalysisCategory(method.Category);
+            return terms.All(term => Contains(title, term) || Contains(category, term) ||
+                Contains(method.DisplayName, term) || Contains(method.Description, term));
+        }).Take(12);
     }
 }

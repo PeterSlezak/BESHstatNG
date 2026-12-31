@@ -30,6 +30,14 @@
 - Discriminant analysis now reports the generated seed so randomized validation can be repeated.
 - Linear discriminant analysis now gives more reliable class assignments and probabilities for large predictor values or widely separated class means.
 - Linear discriminant analysis now reports corrected canonical correlations, eigenvalues and Wilks’ lambda.
+- Propensity-score matching can report the design and balance when no outcome is selected.
+- Optimal propensity-score pairing now finds the most eligible pairs at the lowest total distance.
+- Propensity-score subclassification and coarsened exact matching now use corrected overlap weights and offer matching weights as a separate choice.
+- Matched effects suppress confidence intervals based on independent sets when a subject appears in more than one set.
+- Propensity-score designs can refit the treatment model once after trimming, using the retained observations.
+- Weighting reports can show bootstrap draws and explain when a percentile interval is unavailable.
+- Multi-column exact matching keeps different combinations separate even when text contains separators, and reports the original worksheet rows where available.
+- Augmented weighting uses the selected target's variance calculation for supplied scores, so a constant shift in one arm no longer changes the interval width.
 
 ## version 1.3.0.0 (2026-12-25)
 - LMM/MMRM - convergence and SE precision improvements

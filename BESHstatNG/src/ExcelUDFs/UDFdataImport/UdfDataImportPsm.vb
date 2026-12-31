@@ -34,14 +34,15 @@ Partial Friend Module UdfDataImport
 
         Dim outcomeCol(,) As Object = Nothing
         Dim outcomeName As String = Nothing
-        If Not TryGetTrimmedColumnObject(outcome, outcomeCol, outcomeName, "numeric") Then Return False
+        If Not ExcelArgPredicates.IsMissingArg(outcome) AndAlso
+            Not TryGetTrimmedColumnObject(outcome, outcomeCol, outcomeName, "numeric") Then Return False
 
         Dim covariateMatrix(,) As Object = Nothing
         Dim inferredCovariateNames() As String = Nothing
         If Not TryGetTrimmedNumericMatrixObject(covariates, covariateMatrix, inferredCovariateNames) Then Return False
 
         Dim n As Integer = covariateMatrix.GetLength(0)
-        If treatmentCol.GetLength(0) <> n OrElse outcomeCol.GetLength(0) <> n Then Return False
+        If treatmentCol.GetLength(0) <> n OrElse (outcomeCol IsNot Nothing AndAlso outcomeCol.GetLength(0) <> n) Then Return False
 
         Dim p As Integer = covariateMatrix.GetLength(1)
         Dim covariateNames() As String = ResolveImportedPredictorNames(varNames, inferredCovariateNames)
@@ -97,7 +98,7 @@ Partial Friend Module UdfDataImport
             .ModelVariableNames = modelNames,
             .TreatmentKey = treatmentKey,
             .OutcomeRawInput = outcomeCol,
-            .OutcomeVariableNames = New String() {outcomeKey},
+            .OutcomeVariableNames = If(outcomeCol Is Nothing, Nothing, New String() {outcomeKey}),
             .SelectedCovariateKeys = selectedCovariates,
             .ScoreMethod = scoreMethod,
             .SuppliedScoreRawInput = scoreInput,
@@ -162,7 +163,9 @@ Partial Friend Module UdfDataImport
         ReDim matrix(expectedRows - 1, cols - 1)
         For i As Integer = 0 To expectedRows - 1
             For j As Integer = 0 To cols - 1
-                matrix(i, j) = arr(startRow + i, j)
+                Dim value = arr(startRow + i, j)
+                If TypeOf value Is ExcelError Then Return False
+                matrix(i, j) = ExcelDnaDataImporter.NormalizeExcelValue(value)
             Next
         Next
 
@@ -174,7 +177,8 @@ Partial Friend Module UdfDataImport
         If arr Is Nothing Then Return 1
         Dim lastRow As Integer = FindLastNonBlankRow(arr)
         If lastRow < 0 Then Return 1
-        Return If(HasNumericMatrixHeader(arr, lastRow), 2, 1)
+        Dim reference = TryCast(input, ExcelReference)
+        Return If(reference Is Nothing, 0, reference.RowFirst) + If(HasNumericMatrixHeader(arr, lastRow), 2, 1)
     End Function
 
 End Module

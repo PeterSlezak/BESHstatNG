@@ -5,6 +5,7 @@ Option Infer On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
+Imports System.Threading
 
 Namespace CausalInference
     Public NotInheritable Class PsmBackend
@@ -15,21 +16,31 @@ Namespace CausalInference
         ''' Main backend entry point. GUI and UDF front ends should call this facade rather than duplicating logic.
         ''' </summary>
         Public Shared Function Fit(input As PsmInputData, Optional options As PsmOptions = Nothing) As PsmResult
+            Return Fit(input, options, CancellationToken.None)
+        End Function
+
+        Friend Shared Function Fit(input As PsmInputData, options As PsmOptions, token As CancellationToken) As PsmResult
+            If input Is Nothing Then Throw New ArgumentNullException(NameOf(input))
             If options Is Nothing Then options = New PsmOptions()
             ValidateStandaloneOptions(options)
             input.Validate(options)
-
-            Dim result As New PsmResult With {.Options = options}
-            result.ScoreModel = PsmPropensityEstimator.Estimate(input, options)
-            If result.ScoreModel.Warnings IsNot Nothing Then result.Warnings.AddRange(result.ScoreModel.Warnings)
-
-            result.Observations = PsmMatchingEngine.BuildObservations(input, result.ScoreModel, options)
-            result.BalancingWeights = PsmWeightEngine.ComputeBalancingWeights(input, result.ScoreModel.Scores, options)
+            If options.MatchingMethod = PsmMatchingMethod.None AndAlso input.ExactGroupLabels IsNot Nothing Then
+                Throw New PsmEligibilityException("weighting-exact", "Weighting does not define an exact-group adjustment. Use subclassification or coarsened exact matching.")
+            End If
+            Dim result = PsmEligibility.Prepare(input, options, token)
+            If options.MatchingMethod = PsmMatchingMethod.Subclassification Then
+                PsmEligibility.BuildSubclasses(input, result, token)
+                result.BalancingWeights = result.SubclassWeights
+            Else
+                result.BalancingWeights = PsmWeightEngine.ComputeBalancingWeights(input, PsmEligibility.FinalScores(result), options,
+                    result.Observations.Select(Function(row) row.IsEligible).ToArray())
+            End If
             result.Balance.AddRange(PsmBalanceDiagnostics.ComputeBalance(input, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.ConstantVector(input.RowCount - 1), PsmBalanceSample.Before, options))
             result.Balance.AddRange(PsmBalanceDiagnostics.ComputeBalance(input, result.BalancingWeights, PsmBalanceSample.AfterWeighting, options))
 
             If options.MatchingMethod = PsmMatchingMethod.NearestNeighbor Then
-                result.Matches = PsmMatchingEngine.MatchNearestNeighbors(input, result.Observations, options)
+                result.StandardizedCaliperDivisor = PsmEligibility.CaliperDivisor(result.Observations, options.CaliperScale, optimal:=False)
+                result.Matches = PsmMatchingEngine.MatchNearestNeighbors(input, result.Observations, options, token)
                 result.MatchingWeights = PsmMatchingEngine.ComputeMatchingWeights(input, result.Matches, options)
                 result.Balance.AddRange(PsmBalanceDiagnostics.ComputeBalance(input, result.MatchingWeights, PsmBalanceSample.AfterMatching, options))
                 result.MatchedEffect = PsmOutcomeAnalysis.EstimateMatchedEffect(input, result.Matches, options)
@@ -37,12 +48,9 @@ Namespace CausalInference
                 result.MatchingWeights = New Double(input.RowCount - 1) {}
             End If
 
-            If options.MatchingMethod = PsmMatchingMethod.Subclassification Then
-                result.Subclasses = PsmSubclassificationEngine.BuildSubclasses(input, result.ScoreModel.Scores, options)
-                result.SubclassificationEffect = PsmSubclassificationEngine.EstimateEffect(result.Subclasses, options)
+            If options.MatchingMethod <> PsmMatchingMethod.Subclassification Then
+                result.WeightedEffect = PsmOutcomeAnalysis.EstimateWeightedEffect(input, result.BalancingWeights, options)
             End If
-
-            result.WeightedEffect = PsmOutcomeAnalysis.EstimateWeightedEffect(input, result.BalancingWeights, options)
             result.SampleSize = BuildSampleSummary(input, result)
             Return result
         End Function
@@ -66,8 +74,8 @@ Namespace CausalInference
                 .TotalRows = input.RowCount,
                 .TreatedRows = input.Treatment.Count(Function(v) v >= 0.5),
                 .ControlRows = input.Treatment.Count(Function(v) v < 0.5),
-                .EligibleTreatedRows = System.Linq.Enumerable.Count(obs, Function(o) o.Treated AndAlso o.IncludedByCommonSupport AndAlso o.IncludedByTrimming),
-                .EligibleControlRows = System.Linq.Enumerable.Count(obs, Function(o) Not o.Treated AndAlso o.IncludedByCommonSupport AndAlso o.IncludedByTrimming),
+                .EligibleTreatedRows = System.Linq.Enumerable.Count(obs, Function(o) o.Treated AndAlso o.IsEligible),
+                .EligibleControlRows = System.Linq.Enumerable.Count(obs, Function(o) Not o.Treated AndAlso o.IsEligible),
                 .MatchedTreatedRows = matchedT,
                 .MatchedControlRows = matchedC,
                 .MatchedSets = result.Matches.Select(Function(m) m.SetId).Distinct().Count(),
@@ -127,15 +135,19 @@ Namespace CausalInference
         End Function
 
         Public Shared Function MatchesTable(result As PsmResult, input As PsmInputData) As Object(,)
+            Return MatchesTable(result, input, Nothing)
+        End Function
+
+        Public Shared Function MatchesTable(result As PsmResult, input As PsmInputData, sourceRows As Integer()) As Object(,)
             If result Is Nothing OrElse result.Matches Is Nothing OrElse result.Matches.Count = 0 Then Return PsmResult.EmptyTable("No matches available")
             Dim table(result.Matches.Count, 8) As Object
             table(0, 0) = "Set" : table(0, 1) = "Treated Row" : table(0, 2) = "Treated ID" : table(0, 3) = "Control Row" : table(0, 4) = "Control ID" : table(0, 5) = "Distance" : table(0, 6) = "PS Distance" : table(0, 7) = "Mahalanobis" : table(0, 8) = "Exact Group"
             For i As Integer = 0 To result.Matches.Count - 1
                 Dim m = result.Matches(i)
                 table(i + 1, 0) = m.SetId
-                table(i + 1, 1) = m.TreatedRowIndex + 1
+                table(i + 1, 1) = If(sourceRows Is Nothing, m.TreatedRowIndex + 1, sourceRows(m.TreatedRowIndex))
                 table(i + 1, 2) = input.GetId(m.TreatedRowIndex)
-                table(i + 1, 3) = m.ControlRowIndex + 1
+                table(i + 1, 3) = If(sourceRows Is Nothing, m.ControlRowIndex + 1, sourceRows(m.ControlRowIndex))
                 table(i + 1, 4) = input.GetId(m.ControlRowIndex)
                 table(i + 1, 5) = m.Distance
                 table(i + 1, 6) = m.PropensityDistance

@@ -65,6 +65,11 @@ Imports System.Threading
                     New AnalysisFault(AnalysisFaultCodes.UnsupportedAnalysis, "The requested analysis is not supported.", "analysisId"))
             Catch ex As SpreadsheetInputValidationException When analysisId = AnalysisIds.Ancova AndAlso ex.Report.HasErrors
                 Return New AnalysisResultDocument(analysisId, {}, {}, Nothing, faults:=AncovaApplicationService.Faults(ex.Report))
+            Catch ex As SpreadsheetInputValidationException When (analysisId = AnalysisIds.ControlCharts OrElse
+                analysisId = AnalysisIds.MultivariateControlCharts OrElse analysisId = AnalysisIds.PropensityScoreMatching) AndAlso ex.Report.HasErrors
+                Return New AnalysisResultDocument(analysisId, {}, {}, Nothing, faults:=ex.Report.Issues.
+                    Where(Function(issue) issue.Severity = SpreadsheetValidationSeverity.[Error]).
+                    Select(Function(issue) ProcessOrMatchingFault(issue, TryCast(options, PsmAnalysisOptions))))
             Catch ex As SpreadsheetInputValidationException When analysisId = AnalysisIds.DiscriminantAnalysis AndAlso ex.Report.HasErrors
                 Dim issue = ex.Report.Issues.First(Function(item) item.Severity = SpreadsheetValidationSeverity.[Error])
                 Return AnalysisResultDocument.Failure(safeId, New AnalysisFault(issue.Code, issue.Message, issue.FieldPath))
@@ -105,5 +110,16 @@ Imports System.Threading
                 Return AnalysisResultDocument.Failure(safeId,
                     New AnalysisFault(AnalysisFaultCodes.ExecutionFailed, "The analysis could not complete.", "execution"))
             End Try
+        End Function
+
+        Private Shared Function ProcessOrMatchingFault(issue As SpreadsheetValidationIssue,
+                                                       matching As PsmAnalysisOptions) As AnalysisFault
+            Dim message = issue.Message
+            If matching IsNot Nothing AndAlso issue.WorksheetRow > 0 Then
+                message &= " " & matching.Text("Row / column", "Riadok / stĺpec") & " " &
+                    issue.WorksheetRow.ToString(CultureInfo.InvariantCulture) & "/" &
+                    issue.WorksheetColumn.ToString(CultureInfo.InvariantCulture) & "."
+            End If
+            Return New AnalysisFault(issue.Code, message, issue.FieldPath)
         End Function
     End Class

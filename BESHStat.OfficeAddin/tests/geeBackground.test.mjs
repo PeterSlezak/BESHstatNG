@@ -29,6 +29,41 @@ function assertClosed(worker) {
     assert.equal(worker.listeners.size, 0);
 }
 
+test('phase 09 worksheet workflows cancel a pending fit and discard obsolete worker pages', async () => {
+    const f = fixture(30000);
+    async function fit(id, workflow) {
+        const opening = f.beginGeeInput(id, build, workflow);
+        const worker = f.workers.at(-1);
+        assert.equal(worker.request.workflow, workflow);
+        worker.send('ready', { build });
+        assert.equal((await opening).code, 'gee.worker.ready');
+        const sent = f.appendGeeInput(id, 0, 'e30=');
+        worker.send('input-accepted', { sequence: 0 });
+        assert.equal((await sent).code, 'gee.worker.ready');
+        return { worker, pending: f.finishGeeInput(id, 1) };
+    }
+
+    const old = await fit(first, 'psm');
+    const obsolete = old.worker.listeners.get('message');
+    old.worker.send('fit');
+    old.worker.send('fit-progress', { completed: 3 });
+    f.cancel(first);
+    assert.equal((await old.pending).code, 'gee.worker.cancelled');
+    assertClosed(old.worker);
+
+    const current = await fit(second, 'spc');
+    obsolete({ data: { id: first, version: 1, kind: 'worksheet-result-ready', total: 1 } });
+    current.worker.send('fit');
+    current.worker.send('fit-finished');
+    current.worker.send('phase', { phase: 'encode-start' });
+    current.worker.send('worksheet-result-ready', { total: 1 });
+    assert.deepEqual(await current.pending, { code: 'gee.worker.ok', pageCount: 1, fitted: true });
+    const last = f.takeWorksheetResultPage(second, 0);
+    current.worker.send('result-page', { sequence: 0, total: 1, document: 'fresh', final: true });
+    assert.equal((await last).document, 'fresh');
+    assertClosed(current.worker);
+});
+
 test('multivariate requested pages release a timed-out run and admit a clean retry', async t => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     const f = fixture(30);

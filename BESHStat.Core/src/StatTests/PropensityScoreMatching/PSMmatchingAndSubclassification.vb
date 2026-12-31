@@ -5,6 +5,7 @@ Option Infer On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
+Imports System.Threading
 
 Namespace CausalInference
 
@@ -17,6 +18,10 @@ Namespace CausalInference
         End Sub
 
         Public Shared Function BuildObservations(input As PsmInputData, scoreModel As PsmScoreModelResult, options As PsmOptions) As List(Of PsmObservation)
+            Return PsmEligibility.BuildObservations(input, scoreModel, options, CancellationToken.None)
+        End Function
+
+        Friend Shared Function BuildUnrestrictedObservations(input As PsmInputData, scoreModel As PsmScoreModelResult) As List(Of PsmObservation)
             If input Is Nothing Then Throw New ArgumentNullException("input")
             If scoreModel Is Nothing OrElse scoreModel.Scores Is Nothing Then Throw New ArgumentNullException("scoreModel")
             If scoreModel.Scores.Length <> input.RowCount Then Throw New ArgumentException("Score count must match input row count.")
@@ -36,23 +41,28 @@ Namespace CausalInference
                     .Covariates = cov,
                     .PropensityScore = p,
                     .LogitPropensityScore = If(scoreModel.LinearPredictor IsNot Nothing AndAlso scoreModel.LinearPredictor.Length = input.RowCount, scoreModel.LinearPredictor(i), PsmMath.SafeLogit(p)),
-                    .ExactGroupLabel = If(input.ExactGroupLabels Is Nothing, "", If(input.ExactGroupLabels(i), ""))
+                    .ExactGroupLabel = If(input.ExactGroupLabels Is Nothing, "", If(input.ExactGroupLabels(i), "")),
+                    .ExactGroupIdentity = If(input.ExactGroupKeys Is Nothing, Nothing, input.ExactGroupKeys(i))
                 })
             Next
 
-            ApplyTrimming(observations, options)
-            ApplyCommonSupport(observations, options)
             Return observations
         End Function
 
         Public Shared Function MatchNearestNeighbors(input As PsmInputData, observations As List(Of PsmObservation), options As PsmOptions) As List(Of PsmMatchLink)
+            Return MatchNearestNeighbors(input, observations, options, CancellationToken.None)
+        End Function
+
+        Friend Shared Function MatchNearestNeighbors(input As PsmInputData, observations As List(Of PsmObservation), options As PsmOptions,
+                                                      token As CancellationToken) As List(Of PsmMatchLink)
+            token.ThrowIfCancellationRequested()
             If observations Is Nothing Then Throw New ArgumentNullException("observations")
             If options Is Nothing Then Throw New ArgumentNullException("options")
             If options.Estimand <> PsmEstimand.ATT AndAlso options.Estimand <> PsmEstimand.ATC Then Throw New ArgumentException("Nearest-neighbour matching currently supports ATT and ATC. Use weighting or subclassification for ATE/ATO.")
 
             Dim focalIsTreated As Boolean = (options.Estimand = PsmEstimand.ATT)
-            Dim focal As List(Of PsmObservation) = observations.Where(Function(o) o.Treated = focalIsTreated AndAlso o.IncludedByCommonSupport AndAlso o.IncludedByTrimming).ToList()
-            Dim candidates As List(Of PsmObservation) = observations.Where(Function(o) o.Treated <> focalIsTreated AndAlso o.IncludedByCommonSupport AndAlso o.IncludedByTrimming).ToList()
+            Dim focal As List(Of PsmObservation) = observations.Where(Function(o) o.Treated = focalIsTreated AndAlso o.IsEligible).ToList()
+            Dim candidates As List(Of PsmObservation) = observations.Where(Function(o) o.Treated <> focalIsTreated AndAlso o.IsEligible).ToList()
             If focal.Count = 0 OrElse candidates.Count = 0 Then Return New List(Of PsmMatchLink)()
 
             focal = OrderFocalObservations(focal, candidates, options)
@@ -62,13 +72,14 @@ Namespace CausalInference
             Dim invCov As Double(,) = Nothing
             If options.DistanceMetric = PsmDistanceMetric.Mahalanobis OrElse options.DistanceMetric = PsmDistanceMetric.MahalanobisWithinPropensityCaliper Then invCov = BuildInverseCovariance(observations, input.CovariateCount)
 
-            Dim caliperDenom As Double = CaliperDenominator(observations, options)
+            Dim caliperDenom As Double = PsmEligibility.CaliperDivisor(observations, options.CaliperScale, optimal:=False).GetValueOrDefault(1.0R)
 
             For Each f In focal
+                token.ThrowIfCancellationRequested()
                 Dim eligible As New List(Of Tuple(Of PsmObservation, Double, Double, Double))()
                 For Each c In candidates
                     If Not options.WithReplacement AndAlso Not available.Contains(c.RowIndex) Then Continue For
-                    If Not String.Equals(f.ExactGroupLabel, c.ExactGroupLabel, StringComparison.Ordinal) Then Continue For
+                    If Not String.Equals(f.ExactGroupKey, c.ExactGroupKey, StringComparison.Ordinal) Then Continue For
                     Dim psDistance As Double = PropensityDistance(f, c, options)
                     If Not PassesCaliper(f, c, options, caliperDenom) Then Continue For
                     Dim mahal As Double = Double.NaN
@@ -154,7 +165,7 @@ Namespace CausalInference
         Private Shared Function NearestAvailableDistance(f As PsmObservation, candidates As List(Of PsmObservation), options As PsmOptions) As Double
             Dim best As Double = Double.PositiveInfinity
             For Each c In candidates
-                If Not String.Equals(f.ExactGroupLabel, c.ExactGroupLabel, StringComparison.Ordinal) Then Continue For
+                If Not String.Equals(f.ExactGroupKey, c.ExactGroupKey, StringComparison.Ordinal) Then Continue For
                 Dim d As Double = PropensityDistance(f, c, options)
                 If d < best Then best = d
             Next
@@ -184,22 +195,10 @@ Namespace CausalInference
             Return d <= options.Caliper
         End Function
 
-        Private Shared Function CaliperDenominator(observations As List(Of PsmObservation), options As PsmOptions) As Double
-            Dim values As IEnumerable(Of Double)
-            If options.CaliperScale = PsmCaliperScale.StandardizedLogitPropensityScore Then
-                values = observations.Select(Function(o) o.LogitPropensityScore)
-            Else
-                values = observations.Select(Function(o) o.PropensityScore)
-            End If
-            Dim sd As Double = PsmMath.StandardDeviation(values)
-            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(sd) OrElse sd <= 0 Then Return 1.0
-            Return sd
-        End Function
-
         Private Shared Function BuildInverseCovariance(observations As List(Of PsmObservation), p As Integer) As Double(,)
             Dim rows As New List(Of Double())()
             For Each o In observations
-                If o.IncludedByCommonSupport AndAlso o.IncludedByTrimming Then rows.Add(o.Covariates)
+                If o.IsEligible Then rows.Add(o.Covariates)
             Next
             If rows.Count < 2 Then Throw New ArgumentException("At least two eligible observations are required to compute the Mahalanobis covariance matrix.")
 
@@ -230,35 +229,6 @@ Namespace CausalInference
             Return Math.Sqrt(Math.Max(0.0, q))
         End Function
 
-        Private Shared Sub ApplyTrimming(observations As List(Of PsmObservation), options As PsmOptions)
-            For Each o In observations
-                o.IncludedByTrimming = (o.PropensityScore >= options.TrimPropensityLower AndAlso o.PropensityScore <= options.TrimPropensityUpper)
-            Next
-        End Sub
-
-        Private Shared Sub ApplyCommonSupport(observations As List(Of PsmObservation), options As PsmOptions)
-            If options.CommonSupport = PsmCommonSupportMode.None Then Return
-            Dim treated = observations.Where(Function(o) o.Treated AndAlso o.IncludedByTrimming).Select(Function(o) o.PropensityScore).ToList()
-            Dim controls = observations.Where(Function(o) Not o.Treated AndAlso o.IncludedByTrimming).Select(Function(o) o.PropensityScore).ToList()
-            If treated.Count = 0 OrElse controls.Count = 0 Then Return
-            Dim minT As Double = treated.Min()
-            Dim maxT As Double = treated.Max()
-            Dim minC As Double = controls.Min()
-            Dim maxC As Double = controls.Max()
-            Dim low As Double = Math.Max(minT, minC)
-            Dim high As Double = Math.Min(maxT, maxC)
-
-            For Each o In observations
-                Select Case options.CommonSupport
-                    Case PsmCommonSupportMode.DropOutsideOverlapRange
-                        o.IncludedByCommonSupport = (o.PropensityScore >= low AndAlso o.PropensityScore <= high)
-                    Case PsmCommonSupportMode.DropTreatedOutsideControlRange
-                        If o.Treated Then o.IncludedByCommonSupport = (o.PropensityScore >= minC AndAlso o.PropensityScore <= maxC)
-                    Case PsmCommonSupportMode.DropControlsOutsideTreatedRange
-                        If Not o.Treated Then o.IncludedByCommonSupport = (o.PropensityScore >= minT AndAlso o.PropensityScore <= maxT)
-                End Select
-            Next
-        End Sub
     End Class
 
     Public NotInheritable Class PsmSubclassificationEngine
@@ -269,7 +239,13 @@ Namespace CausalInference
             If input Is Nothing Then Throw New ArgumentNullException("input")
             If scores Is Nothing OrElse scores.Length <> input.RowCount Then Throw New ArgumentException("Scores must match input row count.")
             If input.Outcome Is Nothing Then Return New List(Of PsmSubclassRow)()
+            Return BuildDesignSubclasses(input, scores, options)
+        End Function
 
+        ''' <summary>Uses the shared quantile cuts and interval convention, including for outcome-free designs.</summary>
+        Public Shared Function BuildDesignSubclasses(input As PsmInputData, scores As Double(), options As PsmOptions) As List(Of PsmSubclassRow)
+            If input Is Nothing Then Throw New ArgumentNullException(NameOf(input))
+            If scores Is Nothing OrElse scores.Length <> input.RowCount Then Throw New ArgumentException("Scores must match input row count.")
             Dim cuts As New List(Of Double)()
             For s As Integer = 0 To options.SubclassificationStrata
                 cuts.Add(PsmMath.Quantile(scores, Convert.ToDouble(s) / Convert.ToDouble(options.SubclassificationStrata)))
@@ -286,9 +262,9 @@ Namespace CausalInference
                 For i As Integer = 0 To input.RowCount - 1
                     If scores(i) > lo AndAlso scores(i) <= hi Then
                         If input.Treatment(i) >= 0.5 Then
-                            treatedOutcomes.Add(input.Outcome(i))
+                            treatedOutcomes.Add(If(input.Outcome Is Nothing, Double.NaN, input.Outcome(i)))
                         Else
-                            controlOutcomes.Add(input.Outcome(i))
+                            controlOutcomes.Add(If(input.Outcome Is Nothing, Double.NaN, input.Outcome(i)))
                         End If
                     End If
                 Next
@@ -302,23 +278,65 @@ Namespace CausalInference
                     .ControlN = controlOutcomes.Count,
                     .TreatedOutcomeMean = mt,
                     .ControlOutcomeMean = mc,
-                    .Effect = mt - mc,
-                    .Weight = Convert.ToDouble(treatedOutcomes.Count + controlOutcomes.Count) / Convert.ToDouble(input.RowCount)
+                    .Effect = mt - mc
                 })
             Next
+            NormalizeSubclassMasses(rows, options.Estimand)
             Return rows
+        End Function
+
+        ''' <summary>Set target shares over all retained subclasses, including when a caller combines separate exact groups.</summary>
+        Public Shared Sub NormalizeSubclassMasses(rows As List(Of PsmSubclassRow), estimand As PsmEstimand)
+            Dim total As Double = 0.0R
+            For Each row In rows
+                row.Weight = PsmAdvancedMatching.CellTargetMass(row.TreatedN, row.ControlN, estimand)
+                total += row.Weight
+            Next
+            If total = 0.0R Then Return
+            For Each row In rows
+                row.Weight /= total
+            Next
+        End Sub
+
+        ''' <summary>Retained quantile subclass memberships and arm weights for the selected estimand.
+        ''' One-arm subclasses yield zero weight in both arms.</summary>
+        Public Shared Function BuildSubclassWeights(input As PsmInputData, scores As Double(), rows As List(Of PsmSubclassRow),
+                                                     estimand As PsmEstimand, ByRef rowStrata As Integer()) As Double()
+            Return BuildSubclassWeights(input, scores, rows, estimand, rowStrata, False)
+        End Function
+
+        Public Shared Function BuildSubclassWeights(input As PsmInputData, scores As Double(), rows As List(Of PsmSubclassRow),
+                                                     estimand As PsmEstimand, ByRef rowStrata As Integer(), normalize As Boolean) As Double()
+            Dim weights(input.RowCount - 1) As Double
+            ReDim rowStrata(input.RowCount - 1)
+            Dim cellWeights = rows.ToDictionary(Function(s) s.Stratum, Function(s) PsmAdvancedMatching.ComputeCemCellWeights(s.TreatedN, s.ControlN, estimand))
+            For i = 0 To input.RowCount - 1
+                Dim score = scores(i)
+                Dim stratum = rows.FirstOrDefault(Function(s) score > s.LowerScore AndAlso score <= s.UpperScore)
+                If stratum Is Nothing Then Continue For
+                rowStrata(i) = stratum.Stratum
+                Dim cell = cellWeights(stratum.Stratum)
+                weights(i) = If(input.Treatment(i) >= 0.5R, cell.Item1, cell.Item2)
+            Next
+            If normalize Then PsmAdvancedMatching.NormalizeWeightsByTreatment(input, weights)
+            Return weights
         End Function
 
         Public Shared Function EstimateEffect(rows As List(Of PsmSubclassRow), options As PsmOptions) As PsmEffectResult
             Dim usable = rows.Where(Function(r) r.TreatedN > 0 AndAlso r.ControlN > 0 AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(r.Effect)).ToList()
             If usable.Count = 0 Then Return Nothing
-            Dim sw As Double = usable.Sum(Function(r) r.Weight)
-            Dim est As Double = usable.Sum(Function(r) r.Weight * r.Effect) / sw
+            Dim totalMass As Double = 0.0R
+            Dim weightedEffect As Double = 0.0R
+            For Each row In usable
+                Dim mass = PsmAdvancedMatching.CellTargetMass(row.TreatedN, row.ControlN, options.Estimand)
+                totalMass += mass
+                weightedEffect += mass * row.Effect
+            Next
             Return New PsmEffectResult With {
                 .Estimand = options.Estimand,
                 .Method = "Subclassification",
                 .OutcomeType = PsmOutcomeType.Continuous,
-                .Estimate = est,
+                .Estimate = weightedEffect / totalMass,
                 .StandardError = Double.NaN,
                 .LowerConfidenceLimit = Double.NaN,
                 .UpperConfidenceLimit = Double.NaN,

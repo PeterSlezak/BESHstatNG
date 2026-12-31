@@ -21,12 +21,12 @@ Public Class AnalysisCatalogTests
         Assert.AreEqual("descriptive.statistics", AnalysisIds.DescriptiveStatistics)
         Assert.AreEqual("parametric.paired-t-test", AnalysisIds.PairedTTest)
         CollectionAssert.AreEqual(New String() {AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis}, AnalysisCatalog.All.Take(2).Select(Function(d) d.Id).ToArray())
-        Assert.AreEqual(69, AnalysisCatalog.All.Count)
-        Assert.AreEqual(69, AnalysisCatalog.All.Select(Function(d) d.Id).Distinct(StringComparer.Ordinal).Count())
-        Assert.AreEqual(69, AnalysisCatalog.All.Select(Function(d) d.LegacyKind.Value).Distinct().Count())
+        Assert.AreEqual(72, AnalysisCatalog.All.Count)
+        Assert.AreEqual(72, AnalysisCatalog.All.Select(Function(d) d.Id).Distinct(StringComparer.Ordinal).Count())
+        Assert.AreEqual(72, AnalysisCatalog.All.Select(Function(d) d.LegacyKind.Value).Distinct().Count())
         AnalysisCatalog.ValidateDescriptors(AnalysisCatalog.All)
         CollectionAssert.AreEqual(
-            New String() {AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers, AnalysisIds.HomogeneityOfVariance, AnalysisIds.Symmetry, AnalysisIds.PairedTTest, AnalysisIds.SpearmanRankCorrelation, AnalysisIds.KendallRankCorrelation, AnalysisIds.TheilSenSimpleRegression, AnalysisIds.WilcoxonSignedRank, AnalysisIds.RepeatedMeasuresAnova, AnalysisIds.CochranQ, AnalysisIds.SkillingsMack, AnalysisIds.LinearModel, AnalysisIds.Gee, AnalysisIds.MultinomialLogit, AnalysisIds.OrdinalLogit, AnalysisIds.PoissonLog, AnalysisIds.GaussianIdentity, AnalysisIds.NegativeBinomial2, AnalysisIds.BinomialGlm, AnalysisIds.GammaGlm, AnalysisIds.ZeroInflatedPoisson, AnalysisIds.KaplanMeier, AnalysisIds.SurvivalLogRank, AnalysisIds.CoxPh, AnalysisIds.Mmrm, AnalysisIds.Lmm, AnalysisIds.Friedman, AnalysisIds.TwoByTwoTable, AnalysisIds.Proportions, AnalysisIds.RxCTable, AnalysisIds.MantelHaenszel, AnalysisIds.PassingBablok, AnalysisIds.Deming, AnalysisIds.BlandAltman, AnalysisIds.Kappa, AnalysisIds.LinConcordance, AnalysisIds.Icc, AnalysisIds.SampleSizePairedTTest, AnalysisIds.SampleSizeUnpairedTTest, AnalysisIds.SampleSizeSingleProportion, AnalysisIds.SampleSizeIndependentProportions, AnalysisIds.SampleSizeLogRank, AnalysisIds.SampleSizeCox, AnalysisIds.SampleSizeIcc, AnalysisIds.SampleSizeBlandAltman, AnalysisIds.Histogram, AnalysisIds.CategoricalHistogram, AnalysisIds.BoxAndWhiskers, AnalysisIds.ViolinPlot, AnalysisIds.CumulativeDistributionPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot, AnalysisIds.Pca, AnalysisIds.FactorAnalysis, AnalysisIds.DiscriminantAnalysis, AnalysisIds.Hotelling, AnalysisIds.CorrespondenceAnalysis, AnalysisIds.MultipleCorrespondenceAnalysis, AnalysisIds.KMeans, AnalysisIds.HierarchicalClustering, AnalysisIds.Ancova},
+            New String() {AnalysisIds.OneWayAnova, AnalysisIds.KruskalWallis, AnalysisIds.DescriptiveStatistics, AnalysisIds.UnpairedTTest, AnalysisIds.MannWhitney, AnalysisIds.NormalityTests, AnalysisIds.UnivariateOutliers, AnalysisIds.HomogeneityOfVariance, AnalysisIds.Symmetry, AnalysisIds.PairedTTest, AnalysisIds.SpearmanRankCorrelation, AnalysisIds.KendallRankCorrelation, AnalysisIds.TheilSenSimpleRegression, AnalysisIds.WilcoxonSignedRank, AnalysisIds.RepeatedMeasuresAnova, AnalysisIds.CochranQ, AnalysisIds.SkillingsMack, AnalysisIds.LinearModel, AnalysisIds.Gee, AnalysisIds.MultinomialLogit, AnalysisIds.OrdinalLogit, AnalysisIds.PoissonLog, AnalysisIds.GaussianIdentity, AnalysisIds.NegativeBinomial2, AnalysisIds.BinomialGlm, AnalysisIds.GammaGlm, AnalysisIds.ZeroInflatedPoisson, AnalysisIds.KaplanMeier, AnalysisIds.SurvivalLogRank, AnalysisIds.CoxPh, AnalysisIds.Mmrm, AnalysisIds.Lmm, AnalysisIds.Friedman, AnalysisIds.TwoByTwoTable, AnalysisIds.Proportions, AnalysisIds.RxCTable, AnalysisIds.MantelHaenszel, AnalysisIds.PassingBablok, AnalysisIds.Deming, AnalysisIds.BlandAltman, AnalysisIds.Kappa, AnalysisIds.LinConcordance, AnalysisIds.Icc, AnalysisIds.SampleSizePairedTTest, AnalysisIds.SampleSizeUnpairedTTest, AnalysisIds.SampleSizeSingleProportion, AnalysisIds.SampleSizeIndependentProportions, AnalysisIds.SampleSizeLogRank, AnalysisIds.SampleSizeCox, AnalysisIds.SampleSizeIcc, AnalysisIds.SampleSizeBlandAltman, AnalysisIds.Histogram, AnalysisIds.CategoricalHistogram, AnalysisIds.BoxAndWhiskers, AnalysisIds.ViolinPlot, AnalysisIds.CumulativeDistributionPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot, AnalysisIds.Pca, AnalysisIds.FactorAnalysis, AnalysisIds.DiscriminantAnalysis, AnalysisIds.Hotelling, AnalysisIds.CorrespondenceAnalysis, AnalysisIds.MultipleCorrespondenceAnalysis, AnalysisIds.KMeans, AnalysisIds.HierarchicalClustering, AnalysisIds.Ancova, AnalysisIds.ControlCharts, AnalysisIds.MultivariateControlCharts, AnalysisIds.PropensityScoreMatching},
             AnalysisCatalog.All.Where(Function(d) d.Id <> AnalysisIds.AalenJohansen AndAlso d.Id <> AnalysisIds.FineGray).
                 Select(Function(d) d.Id).ToArray())
         CollectionAssert.AreEqual({AnalysisIds.AalenJohansen, AnalysisIds.FineGray},
@@ -68,6 +68,9 @@ Public Class AnalysisCatalogTests
         Assert.AreEqual(33, CInt(SpreadsheetAnalysisKind.KendallRankCorrelation))
         Assert.AreEqual(34, CInt(SpreadsheetAnalysisKind.TheilSenSimpleRegression))
         Assert.AreEqual(69, CInt(SpreadsheetAnalysisKind.Ancova))
+        Assert.AreEqual(70, CInt(SpreadsheetAnalysisKind.ControlCharts))
+        Assert.AreEqual(71, CInt(SpreadsheetAnalysisKind.MultivariateControlCharts))
+        Assert.AreEqual(72, CInt(SpreadsheetAnalysisKind.PropensityScoreMatching))
 
         For Each descriptor As IAnalysisDescriptor In AnalysisCatalog.All
             Assert.IsTrue(descriptor.LegacyKind.HasValue)
@@ -112,15 +115,32 @@ Public Class AnalysisCatalogTests
         Assert.AreEqual(anova.OutputKinds, kw.OutputKinds)
 
         For Each d As IAnalysisDescriptor In AnalysisCatalog.All
-            If d.Id = AnalysisIds.Ancova Then
+            If d.Id = AnalysisIds.Ancova OrElse d.Id = AnalysisIds.ControlCharts OrElse
+                d.Id = AnalysisIds.MultivariateControlCharts OrElse d.Id = AnalysisIds.PropensityScoreMatching Then
                 CollectionAssert.AreEqual({GetType(SpreadsheetRangeData)}, d.InputTypes.ToArray())
                 Assert.AreEqual(1, d.ContractVersion)
                 Assert.AreEqual(AnalysisAvailability.ImplementedInCommon, d.Availability)
                 Assert.AreEqual(AnalysisExecutionCost.Moderate, d.EstimatedCost)
                 Assert.AreEqual(0, d.RequiredCapabilities.Count)
-                Assert.AreEqual("ancova.long.v1", d.InputSchemaId)
-                Assert.AreEqual("anova.ancova.options.v1", d.OptionsSchemaId)
-                Assert.AreEqual(GetType(AncovaOptions), d.OptionsType)
+                Dim expectedSchema As String
+                Dim expectedOptions As Type
+                Select Case d.Id
+                    Case AnalysisIds.ControlCharts
+                        expectedSchema = "spc.worksheet.v1"
+                        expectedOptions = GetType(SpcWorksheetOptions)
+                    Case AnalysisIds.MultivariateControlCharts
+                        expectedSchema = "spc.multivariate-worksheet.v1"
+                        expectedOptions = GetType(SpcWorksheetOptions)
+                    Case AnalysisIds.PropensityScoreMatching
+                        expectedSchema = "psm.cohort.v1"
+                        expectedOptions = GetType(PsmAnalysisOptions)
+                    Case Else
+                        expectedSchema = "ancova.long.v1"
+                        expectedOptions = GetType(AncovaOptions)
+                End Select
+                Assert.AreEqual(expectedSchema, d.InputSchemaId)
+                Assert.AreEqual(d.Id & ".options.v1", d.OptionsSchemaId)
+                Assert.AreEqual(expectedOptions, d.OptionsType)
                 Assert.AreEqual(AnalysisOutputKinds.Tables Or AnalysisOutputKinds.ChartDocument Or AnalysisOutputKinds.TypedDetail, d.OutputKinds)
                 Continue For
             End If

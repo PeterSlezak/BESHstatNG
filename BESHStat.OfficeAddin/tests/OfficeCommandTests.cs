@@ -110,7 +110,7 @@ public sealed class OfficeCommandTests
     {
         await using var services=AnalysisComponentTests.Services().BuildServiceProvider();var registry=services.GetRequiredService<OfficeCommandRegistry>();
         Assert.AreEqual(GeneratedMethodMetadata.All.Count+6,registry.All.Count);
-        Assert.AreEqual(90,GeneratedRibbonCommands.All.Count);Assert.AreEqual(12,GeneratedRibbonCommands.All.Where(r=>r.CommandId.StartsWith("method.")).Select(r=>r.Category).Distinct().Count());
+        Assert.AreEqual(91,GeneratedRibbonCommands.All.Count);Assert.AreEqual(12,GeneratedRibbonCommands.All.Where(r=>r.CommandId.StartsWith("method.")).Select(r=>r.Category).Distinct().Count());
         var editors=registry.All.Where(c=>c.Capability==OfficeCommandCapability.MethodEditor).Select(c=>c.AnalysisId).Order().ToArray();
         CollectionAssert.AreEqual(new[]{AnalysisIds.OneWayAnova,AnalysisIds.KruskalWallis,AnalysisIds.DescriptiveStatistics,AnalysisIds.UnpairedTTest,AnalysisIds.MannWhitney,AnalysisIds.NormalityTests,AnalysisIds.UnivariateOutliers,AnalysisIds.HomogeneityOfVariance,AnalysisIds.Symmetry,AnalysisIds.PairedTTest,AnalysisIds.SpearmanRankCorrelation,AnalysisIds.WilcoxonSignedRank,AnalysisIds.RepeatedMeasuresAnova,AnalysisIds.Friedman,
             AnalysisIds.KendallRankCorrelation,AnalysisIds.TheilSenSimpleRegression,AnalysisIds.CochranQ,AnalysisIds.SkillingsMack, AnalysisIds.LinearModel, AnalysisIds.PoissonLog, AnalysisIds.GaussianIdentity, AnalysisIds.NegativeBinomial2, AnalysisIds.BinomialGlm, AnalysisIds.GammaGlm, AnalysisIds.ZeroInflatedPoisson, AnalysisIds.KaplanMeier, AnalysisIds.SurvivalLogRank, AnalysisIds.CoxPh, AnalysisIds.Mmrm, AnalysisIds.Lmm, AnalysisIds.Gee, AnalysisIds.MultinomialLogit, AnalysisIds.OrdinalLogit,
@@ -119,10 +119,10 @@ public sealed class OfficeCommandTests
             AnalysisIds.SampleSizePairedTTest,AnalysisIds.SampleSizeUnpairedTTest,
             AnalysisIds.SampleSizeSingleProportion,AnalysisIds.SampleSizeIndependentProportions, AnalysisIds.SampleSizeLogRank, AnalysisIds.SampleSizeCox, AnalysisIds.SampleSizeIcc, AnalysisIds.SampleSizeBlandAltman, AnalysisIds.Histogram, AnalysisIds.CategoricalHistogram, AnalysisIds.BoxAndWhiskers, AnalysisIds.ViolinPlot, AnalysisIds.CumulativeDistributionPlot, AnalysisIds.RocCurve, AnalysisIds.NormalPlot, AnalysisIds.Pca, AnalysisIds.Hotelling,
             AnalysisIds.CorrespondenceAnalysis, AnalysisIds.MultipleCorrespondenceAnalysis, AnalysisIds.KMeans, AnalysisIds.HierarchicalClustering,
-            AnalysisIds.FactorAnalysis, AnalysisIds.DiscriminantAnalysis}.Order().ToArray(),editors);
+            AnalysisIds.FactorAnalysis, AnalysisIds.DiscriminantAnalysis, AnalysisIds.Ancova, AnalysisIds.ControlCharts, AnalysisIds.MultivariateControlCharts, AnalysisIds.PropensityScoreMatching}.Order().ToArray(),editors);
         foreach(var m in GeneratedMethodMetadata.All){Assert.IsTrue(registry.TryGet("method."+m.Key,out var command));Assert.IsTrue(command!.Sources.Count>0);}
         var native = GeneratedRibbonCommands.All.Where(source => source.WindowsId.Length > 0).ToArray();
-        Assert.AreEqual(86, native.Length);
+        Assert.AreEqual(87, native.Length);
         Assert.AreEqual(native.Length, native.Select(source => source.WindowsId).Distinct(StringComparer.Ordinal).Count());
         CollectionAssert.AreEquivalent(new[] { "method.GaussianIdentityGLM", "method.NegativeBinomial2GLM", "method.BinomialGLM", "method.GammaGLM" },
             GeneratedRibbonCommands.All.Where(source => source.WindowsId.Length == 0).Select(source => source.CommandId).ToArray());

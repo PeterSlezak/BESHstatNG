@@ -2,7 +2,7 @@
 
 **Windows data and point identity.** Required active columns determine the imported row interval: data start at worksheet row 2 when any required column has a header, otherwise row 1; optional labels and sequence columns do not extend that interval. Wide subgroups, individuals and aggregated counts use one chart point per imported row. Stacked observations trim subgroup IDs, keep case-sensitive first-appearance order and combine repeated IDs even when their rows are interleaved. All source worksheet rows remain attached to the corresponding group. Stage and exclusion grid numbers refer to these logical chart points, starting at 1, rather than physical worksheet rows. Missing-value handling does not renumber the original point identities.
 
-**Stages, exclusions and rules.** Imported rows within one stacked point must agree on stage and phase. Unlike subgroup IDs, a stage ID cannot recur in separate blocks (stage uniqueness ignores case). Imported exclusions use any flagged source row for a point, while distinct nonblank reasons from all its source rows are retained. Estimation-only, rules-only and combined scopes remain separate. Phase II uses the selected historical parameters or its preceding Phase I reference as configured. CUSUM, EWMA and moving-average requests use no Shewhart preset; their intrinsic signals still use the selected sequence-gap behavior. Specification/target lines remain separate from control-limit estimation. These existing Windows dialog and chart workflows are not available in an Office.js add-in, Excel Online or Excel for Mac; portable preparation contracts do not add a client command.
+**Stages, exclusions and rules.** Imported rows within one stacked point must agree on stage and phase. Unlike subgroup IDs, a stage ID cannot recur in separate blocks (stage uniqueness ignores case). Imported exclusions use any flagged source row for a point, while distinct nonblank reasons from all its source rows are retained. Estimation-only, rules-only and combined scopes remain separate. Phase II uses the selected historical parameters or its preceding Phase I reference as configured. CUSUM, EWMA and moving-average requests use no Shewhart preset. Their intrinsic signals still use the selected sequence-gap behavior. Specification and target lines remain separate from control-limit estimation.
 
 **Panel alignment and markers.** Composite charts share the ordered sample axis. A sample unavailable in one panel leaves a gap in that panel; it does not shift the other panel. When sequence values are selected, available numeric sequence values are used as categories and other points retain their sample labels. Signal markers identify the calculated marked points; a rule occurrence can involve additional contributing points. Signal labels retain the reported rule-number order, and exclusion labels use the recorded reason or `Excluded`. Stage boundaries mark a change in stage ID (ignoring case); a phase change with the same stage ID adds no boundary. Reference lines retain their pointwise limits, including changing sample sizes or exposure.
 
@@ -10,6 +10,39 @@
 **Purpose:** Monitor an ordered process over time, distinguish common-cause variation from evidence of special causes, and preserve an auditable record of the data, limits, stages, exclusions, and signal rules used.
 
 ---
+
+## Office development pane
+
+Open **Control Charts** and select a complete range with the intended measurement order. Use column positions starting at 1 within the selected range. A wide subgroup has one row with multiple measurement columns. Stacked input needs one measurement column and one subgroup ID column. Aggregated attribute charts use a count and, where required, a sample size or exposure. Sequence values can supply numeric horizontal coordinates when they are complete and strictly increasing. The calculation uses the acquisition order.
+
+Use the stage and phase columns or enter the last Phase I point. With **Defined by stage**, enter consecutive point ranges and choose how each stage obtains limits. You can estimate from the stage, freeze a reference stage's limits or supply the historical parameters for that stage ID. The pane refuses incomplete selections before fitting. The report can include chart panels, signal occurrences and audit rows. Review the report and the available chart format when choosing the worksheet destination.
+
+### Point-specific exclusions
+
+Assign **Point exclusion scope column** and enter `estimation`, `rules` or `both`. An explicit scope excludes the point even if there is no indicator column. With a blank scope, a true or `1` indicator uses **Default exclusion scope**. A blank indicator does not exclude a point by itself. A reason column is optional.
+
+In stacked input, give the subgroup one explicit scope or repeat the same scope on its rows. Its explicit scope takes precedence over any true indicator on the subgroup. A false or `0` indicator anywhere in that subgroup conflicts with an explicit scope. Different explicit scopes in one subgroup also conflict. Validation reports the worksheet row and column of conflicting or invalid input. When every scope is blank, the original any-true indicator rule applies. A point's distinct reasons come from all its source rows.
+
+An estimation-only point can still signal. A rules-only point contributes to Phase I parameter estimation and capability when otherwise eligible. Both-scope points are excluded from estimation and signal evaluation. Inspect the exclusion markers and **Resolved point exclusions** for the selected scope, source rows, stage, phase and reason.
+
+### Mixed-scope X-bar–R example
+
+Enter the headers and five rows in `A1:E6`. Select X-bar–R with columns 1 and 2 as measurements, 3 as scope, 4 as reason and 5 as phase. Keep the default Phase I estimation, three-sigma limits and Rule 1.
+
+| First reading | Second reading | Scope | Reason | Phase |
+|---:|---:|---|---|---|
+| 0 | 2 | | | I |
+| 20 | 22 | estimation | Sensor A | I |
+| 2 | 4 | rules | Calibration | I |
+| -20 | -18 | both | Shutdown | I |
+| 9 | 11 | | | II |
+
+Points 1 and 3 set the X-bar center to 2 and the R center to 2. At subgroup size 2, the frozen X-bar limits are (2\pm6/(1.128\sqrt{2})). Points 2 and 5 signal on X-bar. The chart marks points 2–4 as excluded and retains their measured values. If you enter specification limits −5 and 10 and request capability, four eligible measurements contribute, with mean 2. To check stacked input, put the two readings for each subgroup on separate rows with a shared subgroup ID. Enter the scope once per subgroup and verify that both physical rows appear in the audit.
+
+For supported variable and attribute charts, **Include Phase I capability** uses eligible observations from Phase I. On continuous charts, supply one or both specification limits and choose normal or percentile-based capability. On attribute charts, verify the rate, exposure and yield basis. The sequential chart and standalone moving-range options focus on monitoring statistics.
+
+!!! note "Slovensky · súkromný vývojový panel Office"
+    Pre rozsah vylúčenia zadajte `odhad`, `pravidlá` alebo `oboje`. Prázdny rozsah použije príznak a predvolený rozsah. Jeden výslovný rozsah platí pre celú podskupinu. Rozdielne rozsahy alebo záporný príznak pri výslovnom rozsahu vyvolajú chybu s riadkom a stĺpcom hárka. V príklade prispievajú k odhadu body 1 a 3, signály sa objavia v bodoch 2 a 5 a tabuľka spôsobilosti obsahuje štyri merania.
 
 ## Overview
 
@@ -326,6 +359,37 @@ At point 42, 12 of 96 items are nonconforming, giving \(p_{42}=0.125\). At point
 The upper limit varies because the sample sizes vary. For example, smaller samples generally have wider proportion limits. This is expected and should not be mistaken for a changing process target.
 
 ---
+
+## Small examples for checking the chart data
+
+Set up the following data in `A1:D5`. For X-bar–R use the three measurement columns, `Group` as the label, and the worksheet row order. Use traditional three-sigma limits, the average-range estimator with bias correction, and Rule 1. Fit Phase I with the first three groups and monitor group D in Phase II using the Phase I limits.
+
+| Group | M1 | M2 | M3 |
+|---|---:|---:|---:|
+| A | 1 | 2 | 3 |
+| B | 2 | 3 | 4 |
+| C | 3 | 4 | 5 |
+| D | 9 | 10 | 11 |
+
+The ordered subgroup means are 2, 3, 4 and 10. The ranges are all 2. Phase I has a grand mean of 3 and an average range of 2. At subgroup size three, the conventional range constants give X-bar limits of 0.953868 and 5.046132, and range limits of 0 and 5.147076. Group D signals in the X-bar panel alone. Replacing the D measurements with 19, 20 and 21 leaves the fitted limits unchanged. To check stacked input, put one reading per row in a `Measurement` column, repeating its `Group` ID on all three source rows. Both layouts give the same chart statistics. The audit identifies each contributing worksheet row for the layout used.
+
+For a p chart use two rows with `Defective` and `Inspected` counts of (1, 10) and (3, 30). Select traditional three-sigma limits with natural clipping. The pooled center is 4/40 = 0.10. The lower limits clip to zero. The upper limits are 0.384605 and 0.264317 because the two sample sizes differ. With exact probability limits at the same three-sigma coverage, the binomial upper quantile is 5 counts for 10 units and 9 counts for 30 units, giving displayed upper limits of 0.50 and 0.30. Then change the defective counts to 2 and 2. The pooled center remains 0.10, while the simple mean of the two proportions becomes 0.133333. Each row counts defective units. For counts of multiple defects per unit, use the appropriate c or u chart with the applicable exposure.
+
+For a check of the time-weighted states, enter individual readings 2, 4 and 0 in `A2:A4` with a header in `A1`. Use historical center 0 and sigma 1. With EWMA smoothing 0.5, the states are 1, 2.5 and 1.25. For the two-sided tabular CUSUM, use the reference value 0.5, decision interval 5 and head start 0. The upper states are 1.5, 5 and 4.5. The lower states are all zero. Equality at 5 does not signal. For moving average, use span 2 and startup limits. The states are 2, 3 and 2. Full-window mode leaves the first position without a statistic.
+
+!!! note "Slovensky · kontrola výsledku"
+    Pre spojený graf X̄–R použite prvé tri podskupiny na odhad vo fáze I a štvrtú na monitorovanie vo fáze II. Kontrolné medze pre priemer sú približne 0,953868 a 5,046132, pre rozpätie 0 a 5,147076. Vo fáze II signalizuje iba priemer. V p-grafe s rôznymi veľkosťami vzoriek skontrolujte spoločný stred 0,10 a meniace sa horné medze. Pri EWMA s váhou 0,5 a historickým stredom 0 sú postupné hodnoty 1, 2,5 a 1,25.
+
+## Capability and specification limits
+
+Process capability compares eligible measurements with engineering specification limits. Report the population included in the calculation and assess its stability using the control chart. The control limits describe process variation. The specification limits and target are supplied engineering requirements.
+
+For a normal two-sided capability check with lower and upper specifications 4 and 16, mean 11, within-process sigma 2 and overall sigma 2.5, the expected `Cp` is 1 and `Cpk` is 0.833333. `Pp` is 0.8 and `Ppk` is 0.666667. The upper specification is nearer the mean. `Cp` and `Cpk` use within-process sigma, while `Pp` and `Ppk` use overall sigma. With a single specification, `Cpk` and `Ppk` take their applicable side. `Cp` and `Pp` require both limits, and `Cpm` also requires a target. Too few eligible readings and zero variation can make indices unavailable. Displaying specification lines in the Windows Control Charts dialog leaves the fitted chart and its signal evaluation unchanged.
+
+For a small worksheet capability example, place three Phase I subgroups of `(9, 11, 13)` in `A2:C4` with measurement headers in `A1:C1`. Use pooled within-subgroup standard deviation, turn bias correction off, and use the normal capability method with lower specification 4, upper specification 16 and target 10. The mean is 11, within sigma is 2 and overall sample sigma is √3. Expect `Cp = 1`, `Cpk = 0.833333`, `Pp = 1.154701`, `Ppk = 0.962250` and `Cpm = 1`. The repeated subgroups are for checking arithmetic. Use representative data for a process decision.
+
+!!! note "Slovensky · spôsobilosť procesu"
+    Tolerančné medze a cieľ určujú technické požiadavky. Kontrolné medze opisujú variabilitu procesu. Pri hodnotách z príkladu vychádza `Cp` 1, `Cpk` 0,833333, `Pp` 0,8 a `Ppk` 0,666667. Pred interpretáciou skontrolujte vyhodnotený súbor údajov a použitý odhad variability.
 
 ## Required data layouts
 

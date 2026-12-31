@@ -103,7 +103,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (IsCox) return "cox.worker." + code[prefix.Length..];
         if (IsMmrm) return "mmrm.worker." + code[prefix.Length..];
         if (IsLmm) return "lmm.worker." + code[prefix.Length..];
-        if (draft is NormalityOptionDraft || IsBlockedInput || IsSurvivalInput || IsCompetingRisk || IsMultivariate) return "analysis.worker." + code[prefix.Length..];
+        if (draft is NormalityOptionDraft || IsBlockedInput || IsSurvivalInput || IsCompetingRisk || IsMultivariate || IsProcessOrMatching) return "analysis.worker." + code[prefix.Length..];
         return code;
     }
     private GroupedNumericData? grouped;
@@ -318,7 +318,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
                         : IsAgreementInput ? typeof(PreparedAgreementIcc) : IsBlockedInput ? typeof(BlockedSubjectPreparation)
                         : IsSurvivalInput ? typeof(PreparedSurvivalInput)
                         : IsHotelling || IsClustering ? typeof(SpreadsheetRangeSetData)
-                        : IsMultivariate || IsAncova ? typeof(SpreadsheetRangeData)
+                        : IsMultivariate || IsAncova || IsProcessOrMatching ? typeof(SpreadsheetRangeData)
                         : IsCompetingRisk ? IsFineGray ? typeof(PreparedFineGrayInput) : typeof(PreparedCompetingRiskInput)
                         : IsCox ? typeof(PreparedCoxInput)
                         : IsMmrm ? typeof(PreparedMmrmInput)
@@ -346,8 +346,8 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             ? CategoryReference.Text.Length > 0 || ValueReference.Text.Length > 0 || InputReference.Text.Length > 0
             : InputReference.Text.Length > 0);
     public bool CanRun => !IsMultivariateInputReview && CanStartOperation && !RequiresInputConsent && Supported && HasInputDraft &&
-        (!(IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate || IsAncova) || !HasBlockingRunResult);
-    private bool HasBlockingRunResult => result is not null && (!(IsDiscriminant || IsAncova) || result.Faults.Count == 0);
+        (!(IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate || IsAncova || IsProcessOrMatching) || !HasBlockingRunResult);
+    private bool HasBlockingRunResult => result is not null && (!(IsDiscriminant || IsAncova || IsProcessOrMatching) || result.Faults.Count == 0);
     public bool CanRequestWrite => !IsMultivariateInputReview && CanStartOperation && Current && AgreementWriteBlockReason is null &&
         LmmComparison?.Eligible != false && document is not null && Tables.Count > 0 &&
         result?.Faults.Count == 0 && !AlreadyWroteDestination;
@@ -431,7 +431,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     public bool IsNegativeBinomial2 => draft is NegativeBinomial2OptionDraft;
     public bool IsZeroInflatedPoisson => draft is ZeroInflatedPoissonOptionDraft;
     public bool IsRegressionModel => draft is RegressionModelOptionDraft;
-    public bool UsesTypedInputPresentation => IsBlockedInput || IsCategoricalInput || IsAgreementInput || IsScalarInput || IsRankPair || IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate || IsAncova;
+    public bool UsesTypedInputPresentation => IsBlockedInput || IsCategoricalInput || IsAgreementInput || IsScalarInput || IsRankPair || IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate || IsAncova || IsProcessOrMatching;
     private bool RequiresEmptyConfirmation => HasBoundedCorrespondenceReport || UsesTypedInputPresentation && !IsMultivariate;
     public RangeReferenceState FirstPairedReference => CategoryReference;
     public RangeReferenceState SecondPairedReference => ValueReference;
@@ -446,7 +446,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         get { MannWhitneyApplicationResult? prepared = null;
             return result?.TypedDetail is { } detail && detail.TryGet(ref prepared) ? prepared : null; }
     }
-    public string Interpretation => IsCategoricalInput || IsAgreementInput || IsRegressionModel || IsSurvivalInput ? ""
+    public string Interpretation => IsCategoricalInput || IsAgreementInput || IsRegressionModel || IsSurvivalInput || IsProcessOrMatching ? ""
         : IsBlockedInput ? $"Subjects in worksheet rows, treatments in columns. Headers: {Header}."
         : IsPairedInput ? $"Paired worksheet rows; headers: {Header}" : $"{Orientation}; headers: {Header}";
     public event Action? Changed;
@@ -725,8 +725,9 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         {
             if (VersionsCurrent(version))
             {
-                var fitDeadline = (UseRegressionWorker || UseSurvivalWorker || IsCompetingRisk || IsBlockedInput || IsMultivariate ||
-                    draft is NormalityOptionDraft { IncludeKs: true }) && Stage == ExecutionStage.Analysis;
+                var fitDeadline = (UseRegressionWorker || UseSurvivalWorker || IsCompetingRisk || IsBlockedInput || IsMultivariate || IsProcessOrMatching ||
+                    draft is NormalityOptionDraft { IncludeKs: true }) && Stage == ExecutionStage.Analysis ||
+                    IsProcessOrMatching && Stage == ExecutionStage.Validation;
                 if (usesDestination || fitDeadline) { ClearOutput(); QueueRetirement(true); }
                 else Invalidate();
                 Code = lifetime.IsCancellationRequested ? "user.cancelled"
@@ -793,7 +794,8 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     public Task AcquireAsync() => Operation(async (token, version) => {
         await EnsureDiagnosticRunAsync();
         ShowPreview = validationRequested = true;
-        await AcquireWithinOperationAsync(token, version, allowSelection: true, reviewMultivariate: HasMultivariateInputReview || IsAncova);
+        await AcquireWithinOperationAsync(token, version, allowSelection: true, reviewMultivariate: HasMultivariateInputReview || IsAncova,
+            validateProcessOrMatching: IsProcessOrMatching);
     });
     public Task ValidateAsync() => Operation(async (token, version) => {
         await EnsureDiagnosticRunAsync();
@@ -803,11 +805,18 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             await ValidateFactorOrDiscriminantAsync(retained, true, token, version);
             return;
         }
-        await AcquireWithinOperationAsync(token, version, allowSelection: HasMultivariateInputReview || IsAncova,
-            reviewMultivariate: HasMultivariateInputReview || IsAncova);
+        if (IsProcessOrMatching && Current)
+        {
+            if (document is null) await ValidateProcessOrMatchingAsync(source!, token, version);
+            else if (await CheckPreparedSourceAsync(token, version)) Code = "workbook.ok";
+            return;
+        }
+        await AcquireWithinOperationAsync(token, version, allowSelection: HasMultivariateInputReview || IsAncova || IsProcessOrMatching,
+            reviewMultivariate: HasMultivariateInputReview || IsAncova, validateProcessOrMatching: IsProcessOrMatching);
     });
 
-    private async Task AcquireWithinOperationAsync(CancellationToken token, long version, bool allowSelection = false, bool reviewMultivariate = false)
+    private async Task AcquireWithinOperationAsync(CancellationToken token, long version, bool allowSelection = false,
+        bool reviewMultivariate = false, bool validateProcessOrMatching = false)
     {
         SetStage(ExecutionStage.Acquisition);
         await ReportAsync("diagnostic.stage.entered", "acquisition");
@@ -828,7 +837,8 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         pendingInputConsent = acceptedInputConsent = null;
         AncovaReview = null;
         draft.CaptureInput(null);
-        if (Picking || !Supported || !Enum.IsDefined(Orientation) || !Enum.IsDefined(Header)) { Code = "analysis.invalid-request"; return; }
+        if (Picking || !Supported || !Enum.IsDefined(Orientation) || !Enum.IsDefined(Header) ||
+            IsProcessOrMatching && Header == SpreadsheetHeaderMode.Auto) { Code = "analysis.invalid-request"; return; }
         if (IsMultivariate)
         {
             ClearMultivariate();
@@ -947,6 +957,13 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
                 InputTruncationNotice = InputLimitMessage(selected, extract);
             if (!usePrefix) budget.Checkpoint();
             Code = Safe(acquired.Code);
+            if (IsProcessOrMatching && acquired.InputExtract?.WasTruncated == true)
+            {
+                if (InputTruncationNotice is null && acquired.Value is { } partial)
+                    InputTruncationNotice = InputLimitMessage(partial.ToReference(), acquired.InputExtract);
+                Code = "input.process-matching-complete-range";
+                return;
+            }
             if (!acquired.Succeeded) return;
             var copy = usePrefix ? acquired.Value! : CopySource(acquired.Value!);
             // The retained-prefix reader owns its detached-object estimate. Legacy hosts
@@ -972,6 +989,12 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         {
             await CaptureAncovaAsync(ancova, physical[0], resolvedInputs[0], acquisitionPreferenceRevision,
                 token, version, reviewMultivariate);
+            return;
+        }
+        if (IsProcessOrMatching)
+        {
+            await CaptureProcessOrMatchingAsync(physical[0], resolvedInputs[0], acquisitionPreferenceRevision, token, version);
+            if (validateProcessOrMatching && Current) await ValidateProcessOrMatchingAsync(source!, token, version);
             return;
         }
         if (draft is CompetingRiskOptionDraft competingRisk)
@@ -1962,7 +1985,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
     }
 
     private SpreadsheetAnalysisInput? PreparedInput => IsScalarInput ? scalarInput : IsAgreementInput ? agreement : IsSurvivalInput ? survival
-        : IsMultivariate ? multivariateInput : IsCategoricalInput ? categorical : IsBlockedInput ? blocked : IsPairedInput ? paired : IsRegressionModel || IsCompetingRisk ? regressionModel : UsesLabelFrequencies || IsAncova ? source : grouped;
+        : IsMultivariate ? multivariateInput : IsCategoricalInput ? categorical : IsBlockedInput ? blocked : IsPairedInput ? paired : IsRegressionModel || IsCompetingRisk ? regressionModel : UsesLabelFrequencies || IsAncova || IsProcessOrMatching ? source : grouped;
 
     private async Task<bool> CheckPreparedSourceAsync(CancellationToken token, long version)
     {
@@ -1999,7 +2022,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
 
     public Task RunAsync() => Operation(async (token, version) => {
         if (IsMultivariateInputReview) return;
-        if ((IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate || IsAncova) && HasBlockingRunResult && Current) return;
+        if ((IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate || IsAncova || IsProcessOrMatching) && HasBlockingRunResult && Current) return;
         if (diagnosticRun is not null) await diagnosticRun.EndAsync();
         preferences = preferenceSession?.Effective ?? preferences;
         diagnosticRun = diagnosticEmitter is null ? null : await diagnosticEmitter.StartAsync(descriptor.Id, preferences.TraceEnabled);
@@ -2052,6 +2075,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             MmrmOptionDraft => mmrmOptions!,
             LmmOptionDraft => lmmOptions!,
             AncovaOptionDraft ancovaDraft => ancovaDraft.Capture(Header, AncovaReportCulture),
+            SpcOptionDraft or PsmOptionDraft => CaptureProcessOrMatchingOptions(),
             _ => draft.SnapshotForInput(Orientation, Header)
         };
         if (options is RegressionSpreadsheetAnalysisOptions regressionOptions)
@@ -2086,6 +2110,12 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         {
             workerDocument = await ExecuteAncovaAsync((SpreadsheetRangeData)preparedInput, ancovaOptions, false, token, version);
             if (!Accept(version, token) || workerDocument is null) return;
+            computed = ResultFromWorker(workerDocument);
+        }
+        else if (IsProcessOrMatching)
+        {
+            workerDocument = await RunProcessOrMatchingAsync((SpreadsheetRangeData)preparedInput, options, token, version);
+            if (workerDocument is null) return;
             computed = ResultFromWorker(workerDocument);
         }
         else if (IsMultivariate)
@@ -2188,7 +2218,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             if (!Accept(version, token)) return;
         }
         if (IsScalarInput && !await ScalarContextCurrentAsync(token, version)) return;
-        if (fitId is not null || IsGee || IsNegativeBinomial2 || IsBinomialGlm || IsGammaGlm || IsSurvivalInput || IsMultivariate || draft.RequiresObservationBinding)
+        if (fitId is not null || IsGee || IsNegativeBinomial2 || IsBinomialGlm || IsGammaGlm || IsSurvivalInput || IsMultivariate || IsProcessOrMatching || draft.RequiresObservationBinding)
         {
             var after = await host.CheckSourceAsync(sourceToken!, token);
             if (!Accept(version, token)) return;
@@ -2610,7 +2640,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (AlreadyWroteDestination || awaitingEmptyConfirmation) return;
         if (Inspection?.State == OutputOccupancy.Empty)
         {
-            if (IsSurvivalInput || IsCox || IsMmrm || IsLmm || IsCompetingRisk || HasBoundedCorrespondenceReport)
+            if (IsSurvivalInput || IsCox || IsMmrm || IsLmm || IsCompetingRisk || IsProcessOrMatching || HasBoundedCorrespondenceReport)
             { awaitingEmptyConfirmation = true; SetStage(ExecutionStage.Confirmation); return; }
             await WriteWithinOperationAsync(token, version, null);
             return;
@@ -2649,7 +2679,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         var check = await host.CheckSourceAsync(sourceToken!, token);
         if (!Accept(version, token)) return;
         if (check?.Code != "workbook.ok") { Invalidate(); Code = "output.consent-stale"; return; }
-        if ((IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsDiscriminant || IsAncova ||
+        if ((IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsDiscriminant || IsAncova || IsProcessOrMatching ||
             boundCorrespondenceWindow is not null) && approve == false)
         {
             await host.InvalidateOutputAsync();

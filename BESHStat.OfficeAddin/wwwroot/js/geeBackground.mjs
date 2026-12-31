@@ -6,7 +6,7 @@ const documentLimit = 8 * 1024 * 1024;
 const queuedResultCharacters = 64 * 1024 * 1024;
 const workerErrors = new Set(['gee.worker.protocol', 'gee.worker.version', 'gee.worker.startup', 'gee.worker.execution']);
 const geePhases = ['decode-start', 'decode-end', 'prepare-start', 'prepare-end', 'encode-start', 'encode-end'];
-const workflows = new Set(['gee', 'categorical-logit', 'basic-regression', 'normality', 'distribution', 'distribution-curve', 'blocked', 'survival', 'competing-risk', 'cox', 'mmrm', 'lmm', 'multivariate', 'ancova']);
+const workflows = new Set(['gee', 'categorical-logit', 'basic-regression', 'normality', 'distribution', 'distribution-curve', 'blocked', 'survival', 'competing-risk', 'cox', 'mmrm', 'lmm', 'multivariate', 'ancova', 'spc', 'psm']);
 
 export function createGeeBackground(createWorker = workflow => new Worker(workflow === 'competing-risk'
     ? new URL('./competingRiskWorker.mjs', import.meta.url) : new URL('./geeWorker.mjs', import.meta.url),
@@ -112,7 +112,7 @@ export function createGeeBackground(createWorker = workflow => new Worker(workfl
                         return;
                     }
                     case 'fit-progress':
-                        if (run.workflow !== 'multivariate' || !run.paged || !run.fit || run.fitFinished ||
+                        if ((run.workflow !== 'multivariate' && run.workflow !== 'psm') || !run.paged || !run.fit || run.fitFinished ||
                             !Number.isSafeInteger(data.completed) || data.completed <= run.completedFitWork ||
                             data.completed > 10000) { run.invalid(); return; }
                         run.completedFitWork = data.completed;

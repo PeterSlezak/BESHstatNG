@@ -1,14 +1,14 @@
 # BESHStatNG cross-platform master plan
 
-**Phase 08 closed by the owner with recorded limitations · 191 of 276 batches accepted (69.2%) · 83 planned · 2 historical closures**
+**Phase 09 closed by the owner · 197 of 276 batches accepted (71.4%) · 77 planned · 2 historical closures**
 
-[Progress](#progress) · [Phase 07](#phase-07) · [Next work](#next-work) · [Planned batches](#planned-batches) · [Phase 10A · PK/PD](#phase-10a) · [Phase 11A · Meta-analysis and forecasting](#phase-11a) · [Delivery checks](#delivery-checks) · [Earlier batches](#earlier-batches)
+[Progress](#progress) · [Phase 07](#phase-07) · [Phase 09](#phase-09) · [Next work](#next-work) · [Planned batches](#planned-batches) · [Phase 10A · PK/PD](#phase-10a) · [Phase 11A · Meta-analysis and forecasting](#phase-11a) · [Delivery checks](#delivery-checks) · [Earlier batches](#earlier-batches)
 
-The goal is to bring BESHStatNG analyses to Excel on Windows, the web and Mac while keeping one statistical implementation. Windows Excel-DNA is the supported product. The accepted 08.07 Office.js implementation has 68 runnable analysis IDs, 128 typed Run registrations and zero review-only methods. Factor Analysis and Discriminant Analysis each offer optional input review. The native inventory has 274 worksheet exports, 1,006 argument identities and 81 Help topics. Deployment and live cross-platform qualification remain ahead.
+The goal is to bring BESHStatNG analyses to Excel on Windows, the web and Mac while keeping one statistical implementation. Windows Excel-DNA is the supported product. Phase 09 adds the Office workflows for Control Charts, Multivariate Control Charts and Propensity Score Matching alongside the Windows workflows. Factor Analysis and Discriminant Analysis each offer optional input review. The earlier native inventory recorded 274 worksheet exports, 1,006 argument identities and 81 Help topics. Deployment and live cross-platform qualification remain ahead.
 
 ## Progress
 
-Each numbered batch counts once, regardless of effort. **85** entries fall outside the accepted total. Of these, **83** are planned batches and **2** are historical closures. Maintenance corrections and extensions stay with their original batches.
+Each numbered batch counts once, regardless of effort. **79** entries fall outside the accepted total. Of these, **77** are planned batches and **2** are historical closures. Maintenance corrections and extensions stay with their original batches.
 
 | Phase | Scope | Accepted | Pending or planned | Closed without a pass |
 |---|---|---:|---:|---:|
@@ -22,14 +22,14 @@ Each numbered batch counts once, regardless of effort. **85** entries fall outsi
 | 06 | Regression and categorical models | 11/11 | 0 | 0 |
 | 07 | Survival and mixed models | 11/11 | 0 | 0 |
 | 08 | Multivariate analysis | 7/7 | 0 | 0 |
-| 09 | Process control and propensity scores | 0/6 | 6 | 0 |
+| 09 | Process control and propensity scores | 6/6 | 0 | 0 |
 | 10 | Charts, rendering and export | 5/15 | 10 | 0 |
 | 10A | Pharmacokinetics, pharmacodynamics and bioequivalence | 0/20 | 20 | 0 |
 | 11 | Excel Custom Functions | 0/19 | 19 | 0 |
 | 11A | Meta-analysis, time-series forecasting and seasonal decomposition | 0/16 | 16 | 0 |
 | 12 | Deployment and versioning | 0/6 | 6 | 0 |
 | 13 | Cross-platform release verification | 0/6 | 6 | 0 |
-| **Total** | **17 phases including 04A, 10A and 11A** | **191/276** | **83** | **2** |
+| **Total** | **17 phases including 04A, 10A and 11A** | **197/276** | **77** | **2** |
 
 The original plan contained 240 batches. Phase 10A added 20 PK/PD batches and Phase 11A adds 16 meta-analysis and time-series batches. All 191 prior acceptances stand. Progress was 79.6% under the original scope and 73.5% after adding Phase 10A.
 
@@ -73,7 +73,7 @@ Local main integrates the accepted 08.06 tree in `d8843b219c1af6e7e712b2a5601c62
 
 The owner accepted DA4 and corrected 08.07 at tree `330f354055e4a0ad410a26ed9884b4a06a866cba`. All seven Phase 08 batches are accepted. Local main integrates that exact tree in `1817c03ce04b3a24f32b8b09865eb28c5c5e8b`. At the time, the local tracking ref pointed to the same commit and the live remote query was blocked on port 443.
 
-08.07 adds Office discriminant fitting and keeps optional input review for Factor Analysis and Discriminant Analysis. Both graphical interfaces share retained-sample K-fold feasibility, typed class collision checks and explicit prior validation. Each subsequent batch requires separate approval. 10.06 depends on 08.05, 09.04 and 10.02. 08.05 and 10.02 are accepted and integrated locally. 09.04 and its prerequisite 09.03 remain planned.
+08.07 adds Office discriminant fitting and keeps optional input review for Factor Analysis and Discriminant Analysis. Both graphical interfaces share retained-sample K-fold feasibility, typed class collision checks and explicit prior validation. Each subsequent batch requires separate approval. 10.06 is the next eligible batch. Its prerequisites 08.05, 09.04 and 10.02 are accepted.
 
 The owner accepted P8C1–P8C19 and closed Phase 08 with recorded limitations. The accepted corrections cover PCA streaming and concurrency, hierarchical clustering, CA and MCA fitting and retained worksheet output, bilingual diagnostics, generated Help and verification tools. All seven batches remain accepted. The corrections add no batch credit, and the original 26 Excel-DNA release-note entries are retained.
 
@@ -82,7 +82,7 @@ The closing campaign passed 32,798 of 32,823 managed tests, 2,165 Node tests and
 | Workstream | Practical order |
 |---|---|
 | Multivariate analysis | Closed by the owner with recorded limitations. Retain the accepted behavior and verification evidence for all seven batches. |
-| Process control and matching | 09.01 and 09.03 have their prerequisites in place. Matching in 09.03 unlocks overlap options in 09.06 and balance and inference in 09.04. |
+| Process control and matching | Closed by the owner. Preserve the accepted behavior and evidence for all six batches. |
 | Charts and PK/PD | Complete the remaining Phase 10 batches, then 10A.01–10A.20. The new phase adds PK/PD analyses, worksheet functions, plots and conventional crossover BE. |
 | Worksheet formulas | Follow 10A with Phase 11. Reconcile the original 274 Windows exports, later additions and PK/PD functions against the actual catalogue. Reuse the Office formula support delivered in 10A. |
 | Meta-analysis and forecasting | After Phase 11, deliver the meta-analysis and time-series suites in 11A, then verify both together before production registration. |
@@ -90,11 +90,11 @@ The closing campaign passed 32,798 of 32,823 managed tests, 2,165 Node tests and
 
 MV4 preserves captured workbook names and the explicit unavailable fallback. P8C6 resolved the measured large-PCA overlap timeout. Retain the successful PCA and hierarchical controls during 13.05, alongside CA/MCA capacity, memory, cancellation and recovery checks.
 
-## Planned batches
+## Phase 09
 
-The 83 planned batches comprise 47 from the original schedule, 20 in Phase 10A and 16 in Phase 11A. A range includes both endpoints. Existing work can supply a starting implementation. Acceptance still requires the listed result.
+**Process control and propensity scores.** The owner closed Phase 09 on 2026-12-31 with all six batches and P9C1–P9C10 accepted. The integrated baseline is 197/276. Corrections add no batch credit.
 
-### 09 · Process control and propensity scores
+Integration verification was limited to directly affected Debug tests and metadata consistency checks. Browser, live Excel-DNA, desktop Office.js, Excel Online and real workbook save/reopen were unrun. Mac remains unobserved.
 
 | ID | Deliverable | Depends on | Risk | Acceptance check |
 |---|---|---|---|---|
@@ -104,6 +104,10 @@ The 83 planned batches comprise 47 from the original schedule, 20 in Phase 10A a
 | 09.04 | Matching inference and balance | 09.03, 10.02 | High | Check weights, strata, bootstrap inference, sensitivity and Love plot data. |
 | 09.05 | Process capability and univariate variants | 09.01 | High | Preserve process limits, phase boundaries and each rule flag. |
 | 09.06 | Matching options and overlap | 09.03 | High | Reproduce calipers, trimming, common support and match identities. |
+
+## Planned batches
+
+The 77 planned batches comprise 41 from the original schedule, 20 in Phase 10A and 16 in Phase 11A. A range includes both endpoints. Existing work can supply a starting implementation. Acceptance still requires the listed result.
 
 ### 10 · Charts, rendering and export
 

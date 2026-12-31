@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 Option Strict On
 Option Infer On
 Imports BESHStatNG.Core
@@ -67,9 +67,12 @@ Public Class PsmBackendOrchestrationCoreTests
     Public Sub CapabilityContract_ExposesOnlyImplementedEstimands()
         AssertEstimands(PsmBackendRunMethod.StandardNearestNeighbor, PsmEstimand.ATT, PsmEstimand.ATC)
         AssertEstimands(PsmBackendRunMethod.OptimalPairMatching, PsmEstimand.ATT, PsmEstimand.ATC)
-        AssertEstimands(PsmBackendRunMethod.StandardSubclassification, PsmEstimand.ATT, PsmEstimand.ATC, PsmEstimand.ATE, PsmEstimand.ATO)
+        AssertEstimands(PsmBackendRunMethod.StandardSubclassification, PsmEstimand.ATT, PsmEstimand.ATC, PsmEstimand.ATE, PsmEstimand.ATO, PsmEstimand.ATM)
         AssertEstimands(PsmBackendRunMethod.WeightingOnly, PsmEstimand.ATT, PsmEstimand.ATC, PsmEstimand.ATE, PsmEstimand.ATO)
-        AssertEstimands(PsmBackendRunMethod.CoarsenedExactMatching, PsmEstimand.ATT, PsmEstimand.ATC, PsmEstimand.ATE, PsmEstimand.ATO)
+        AssertEstimands(PsmBackendRunMethod.CoarsenedExactMatching, PsmEstimand.ATT, PsmEstimand.ATC, PsmEstimand.ATE, PsmEstimand.ATO, PsmEstimand.ATM)
+        Assert.AreEqual(3, CInt(PsmEstimand.ATO))
+        Assert.AreEqual(4, CInt(PsmEstimand.ATM))
+        Assert.IsFalse(PsmMethodCapabilities.SupportsDoublyRobust(PsmBackendRunMethod.CoarsenedExactMatching, PsmEstimand.ATM))
     End Sub
 
     <TestMethod()>
@@ -185,6 +188,8 @@ Public Class PsmBackendOrchestrationCoreTests
             .RunMethod = PsmBackendRunMethod.StandardNearestNeighbor
         })
         Assert.IsTrue(nn.Result.Matches.Count > 0, "Nearest-neighbor run should produce matches.")
+        Assert.IsNull(nn.Result.WeightedEffect)
+        Assert.IsNull(nn.Result.BalancingWeights)
 
         Dim subclassOptions As PsmOptions = BaseOptions(PsmEstimand.ATE)
         subclassOptions.MatchingMethod = PsmMatchingMethod.Subclassification
@@ -198,7 +203,9 @@ Public Class PsmBackendOrchestrationCoreTests
 
         Dim weightingOptions As PsmOptions = BaseOptions(PsmEstimand.ATO)
         weightingOptions.MatchingMethod = PsmMatchingMethod.None
-        Dim weighting As PsmComprehensiveResult = PsmComprehensiveBackend.Fit(input, New PsmComprehensiveFitOptions With {
+        Dim weightingInput = MakeContractInput()
+        weightingInput.ExactGroupLabels = Nothing
+        Dim weighting As PsmComprehensiveResult = PsmComprehensiveBackend.Fit(weightingInput, New PsmComprehensiveFitOptions With {
             .StandardOptions = weightingOptions,
             .RunMethod = PsmBackendRunMethod.WeightingOnly
         })
@@ -212,6 +219,8 @@ Public Class PsmBackendOrchestrationCoreTests
             .RunMethod = PsmBackendRunMethod.OptimalPairMatching
         })
         Assert.IsTrue(optimal.Result.Matches.Count > 0, "Optimal pair matching should produce matches.")
+        Assert.IsNull(optimal.Result.WeightedEffect)
+        Assert.IsNull(optimal.Result.BalancingWeights)
 
         Dim cemOptions As PsmOptions = BaseOptions(PsmEstimand.ATE)
         cemOptions.MatchingMethod = PsmMatchingMethod.None
@@ -231,6 +240,7 @@ Public Class PsmBackendOrchestrationCoreTests
     <TestCategory("PSM-Core-Backend")>
     Public Sub StandaloneBackend_SuppliedScoresProducesWeightsAndBalance()
         Dim input As PsmInputData = MakeContractInput()
+        input.ExactGroupLabels = Nothing
         Dim options As PsmOptions = BaseOptions(PsmEstimand.ATE)
         options.MatchingMethod = PsmMatchingMethod.None
         Dim fit As PsmResult = PsmBackend.Fit(input, options)
@@ -247,6 +257,7 @@ Public Class PsmBackendOrchestrationCoreTests
     <TestCategory("PSM-Core-Backend")>
     Public Sub ComprehensiveBackend_WeightingDiagnosticsAndWarningsAreNeutral()
         Dim input As PsmInputData = MakeContractInput()
+        input.ExactGroupLabels = Nothing
         Dim options As PsmOptions = BaseOptions(PsmEstimand.ATE)
         options.MatchingMethod = PsmMatchingMethod.None
         Dim request As New PsmComprehensiveFitOptions With {
@@ -329,6 +340,9 @@ Public Class PsmBackendOrchestrationCoreTests
         Dim input As PsmInputData = MakeContractInput()
         Dim options As PsmOptions = BaseOptions(PsmEstimand.ATE)
         options.MatchingMethod = PsmMatchingMethod.None
+        Assert.ThrowsException(Of PsmEligibilityException)(Sub() PsmBootstrapRunner.BootstrapEffect(
+            input, options, PsmBootstrapTarget.WeightedEffect, 24, 9123))
+        input.ExactGroupLabels = Nothing
         Dim first As PsmBootstrapResult = PsmBootstrapRunner.BootstrapEffect(
             input, options, PsmBootstrapTarget.WeightedEffect, 24, 9123)
         Dim second As PsmBootstrapResult = PsmBootstrapRunner.BootstrapEffect(

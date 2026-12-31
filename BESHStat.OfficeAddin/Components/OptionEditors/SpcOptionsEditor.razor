@@ -1,0 +1,509 @@
+@using System.Globalization
+@using BESHStatNG.Core.StatisticalProcessControl
+@using BESHStatNG.Excel.Common
+@implements IAnalysisOptionEditor<SpcOptionDraft>
+@inject OfficeStrings Text
+
+<fieldset disabled="@Busy">
+    <legend>@T("Chart and data", "Graf a údaje")</legend>
+    @Choice("type", T("Chart", "Graf"), Draft.Chart, Draft.ChartChoices, Draft.ChangeChart,
+        chart => SpcChartText.Caption(chart, Slovak))
+    @if (Draft.GroupChart)
+    {
+        @Choice("layout", T("Subgroup layout", "Rozloženie podskupín"), Settings.Stacked, new[] { false, true },
+            value => Draft.Change(o => o.Stacked = value),
+            value => value ? T("Stacked observations", "Merania pod sebou") : T("One subgroup per row", "Jedna podskupina na riadok"))
+    }
+    <label for="spc-measurements">@(Draft.Attribute ? T("Count column", "Stĺpec počtu") : T("Measurement columns", "Stĺpce meraní"))</label>
+    <input id="spc-measurements" aria-describedby="spc-role-help" value="@Draft.Measurements"
+           @onchange="e => Draft.SetMeasurements(Value(e))" />
+    <p id="spc-role-help">@T("Number columns from 1 within the selected range. Separate measurement columns with commas. Blank selects the available columns for this chart.",
+           "Číslujte stĺpce vo vybranom rozsahu od 1. Stĺpce meraní oddeľte čiarkami. Prázdne pole použije dostupné stĺpce pre tento graf.")</p>
+    @if (Draft.UsesSubgroups)
+    {
+        @Column("subgroup", T("Subgroup ID column", "Stĺpec ID podskupiny"), Settings.SubgroupColumn, (o, v) => o.SubgroupColumn = v)
+    }
+    @if (Draft.UsesDenominator)
+    {
+        @Column("denominator", Draft.Chart == SpcChartType.UChart ? T("Exposure column", "Stĺpec expozície") : T("Sample size column", "Stĺpec veľkosti vzorky"),
+            Settings.DenominatorColumn, (o, v) => o.DenominatorColumn = v)
+    }
+    @Column("label", T("Label column", "Stĺpec označenia"), Settings.LabelColumn, (o, v) => o.LabelColumn = v)
+    @Column("sequence", T("Sequence column", "Stĺpec poradia"), Settings.SequenceColumn, (o, v) => o.SequenceColumn = v)
+    @if (Settings.SequenceColumn > 0)
+    {
+        @Check("sequence-axis", T("Use sequence values on the horizontal axis", "Použiť hodnoty poradia na vodorovnej osi"),
+            Settings.UseSequenceAxis, (o, v) => o.UseSequenceAxis = v)
+    }
+    @Choice("missing", T("Missing values", "Chýbajúce hodnoty"), Settings.Missing,
+        Draft.GroupChart ? Enum.GetValues<SpcMissingValuePolicy>() : [SpcMissingValuePolicy.Reject, SpcMissingValuePolicy.OmitPoint],
+        value => Draft.Change(o => o.Missing = value), MissingLabel)
+</fieldset>
+
+<fieldset disabled="@Busy">
+    <legend>@T("Phases, stages and exclusions", "Fázy, etapy a vylúčenia")</legend>
+    @if (Draft.ManualStages)
+    {
+        @for (int i = 0; i < Draft.Stages.Count; i++)
+        {
+            var stage = Draft.Stages[i];
+            var key = $"stage-row-{i}-";
+            <fieldset @key="stage">
+                <legend>@T("Stage", "Etapa") @(i + 1)</legend>
+                @TextField(key + "id", T("Stage ID", "ID etapy"), stage.StageId, value => Draft.Change(_ => stage.StageId = value))
+                @TextField(key + "label", T("Stage label", "Označenie etapy"), stage.DisplayName, value => Draft.Change(_ => stage.DisplayName = value))
+                @Numeric(key + "first", T("First point", "Prvý bod"), stage.FirstPoint,
+                    v => Draft.Change(_ => stage.FirstPoint = (int)v!.Value), whole: true, minimum: 1, maximum: 1000000)
+                @Numeric(key + "last", T("Last point", "Posledný bod"), stage.LastPoint,
+                    v => Draft.Change(_ => stage.LastPoint = (int)v!.Value), whole: true, minimum: 1, maximum: 1000000)
+                @Choice(key + "phase", T("Phase", "Fáza"), stage.Phase, Enum.GetValues<SpcPhase>(), value => Draft.Change(_ => stage.Phase = value),
+                    value => value == SpcPhase.PhaseI ? T("Phase I", "Fáza I") : T("Phase II", "Fáza II"))
+                @Choice(key + "limit", T("Limit source", "Zdroj medzí"), stage.LimitMode, Enum.GetValues<SpcStageLimitMode>(),
+                    value => Draft.Change(_ => stage.LimitMode = value), StageLimitLabel)
+                @if (stage.LimitMode == SpcStageLimitMode.UseReferenceStage)
+                {
+                    @TextField(key + "reference", T("Reference stage ID", "ID referenčnej etapy"), stage.ReferenceStageId,
+                        value => Draft.Change(_ => stage.ReferenceStageId = value))
+                }
+                <button type="button" @onclick="() => Draft.RemoveStage(stage)">@T("Remove stage", "Odstrániť etapu")</button>
+            </fieldset>
+        }
+        <button type="button" @onclick="Draft.AddStage">@T("Add stage", "Pridať etapu")</button>
+    }
+    else
+    {
+        @Column("stage", T("Stage ID column", "Stĺpec ID etapy"), Settings.StageColumn, (o, v) => o.StageColumn = v)
+        @Column("phase", T("Phase column (I or II)", "Stĺpec fázy (I alebo II)"), Settings.PhaseColumn, (o, v) => o.PhaseColumn = v)
+        @if (!Draft.PhaseColumnRoles)
+        {
+            @Numeric("last-phase-i", T("Last Phase I point", "Posledný bod fázy I"), Settings.LastPhaseIPoint,
+                v => Draft.Change(o => o.LastPhaseIPoint = (int?)v), optional: true, whole: true, minimum: 1, maximum: 1000000)
+        }
+    }
+    @Column("excluded", T("Exclusion indicator column", "Stĺpec príznaku vylúčenia"), Settings.ExclusionColumn, (o, v) => o.ExclusionColumn = v)
+    @Column("exclusion-scope-column", T("Point exclusion scope column", "Stĺpec rozsahu vylúčenia bodu"), Settings.ExclusionScopeColumn, (o, v) => o.ExclusionScopeColumn = v)
+    @if (Settings.ExclusionScopeColumn > 0)
+    {
+        <p class="option-hint">@T("Enter estimation, rules or both. A blank uses the indicator and default scope. Use one explicit scope per subgroup and leave conflicting false indicators blank.",
+            "Zadajte odhad, pravidlá alebo oboje. Prázdna bunka použije príznak a predvolený rozsah. Pre podskupinu použite jeden výslovný rozsah a vynechajte záporné príznaky, ktoré sú s ním v rozpore.")</p>
+    }
+    @if (Settings.ExclusionColumn > 0 || Settings.ExclusionScopeColumn > 0)
+    {
+        @Column("reason", T("Exclusion reason column", "Stĺpec dôvodu vylúčenia"), Settings.ExclusionReasonColumn, (o, v) => o.ExclusionReasonColumn = v)
+    }
+    @if (Settings.ExclusionColumn > 0)
+    {
+        @Choice("scope", T("Default exclusion scope", "Predvolený rozsah vylúčenia"), Settings.ExclusionScope,
+            new[] { SpcExclusionScope.EstimationAndRules, SpcExclusionScope.ParameterEstimation, SpcExclusionScope.RuleEvaluation },
+            value => Draft.Change(o => o.ExclusionScope = value), ExclusionLabel)
+    }
+</fieldset>
+
+<fieldset disabled="@Busy">
+    <legend>@T("Parameters and limits", "Parametre a medze")</legend>
+    @Choice("source", T("Parameter source", "Zdroj parametrov"), Settings.ParameterSource,
+        Draft.Multivariate ? new[] { SpcParameterSource.EstimateFromPhaseI, SpcParameterSource.UseHistoricalParameters } : Enum.GetValues<SpcParameterSource>(),
+        Draft.ChangeParameterSource, SourceLabel)
+    @if (Draft.Multivariate)
+    {
+        @if (Draft.Chart != SpcChartType.Mcusum && !(Draft.Chart == SpcChartType.Mewma && Settings.MewmaLimit.HasValue) &&
+             !(Draft.Chart == SpcChartType.GeneralizedVariance && Settings.GvMultiplier.HasValue))
+        {
+            @Numeric("alpha", T("Control limit alpha", "Alfa regulačnej medze"), Settings.ControlAlpha,
+                v => Draft.Change(o => o.ControlAlpha = v!.Value), minimum: double.Epsilon, maximum: double.BitDecrement(1))
+        }
+        @if (Draft.Chart == SpcChartType.HotellingT2 && Settings.SubgroupColumn == 0)
+        {
+            @Check("lower-t2", T("Include the lower Hotelling limit", "Zahrnúť dolnú Hotellingovu medzu"),
+                Settings.LowerHotellingLimit, (o, v) => o.LowerHotellingLimit = v)
+        }
+        @Numeric("ridge", T("Covariance ridge", "Regularizácia kovariancie"), Settings.CovarianceRidge,
+            v => Draft.Change(o => o.CovarianceRidge = v!.Value), minimum: 0)
+        @if (Draft.Chart != SpcChartType.GeneralizedVariance)
+        {
+            @Check("pseudo", T("Allow a pseudoinverse when supported", "Povoliť pseudoinverziu, ak je podporovaná"),
+                Settings.AllowPseudoInverse, (o, v) => o.AllowPseudoInverse = v)
+        }
+        @if (Draft.Pca)
+        {
+            @Check("correlation", T("Use the correlation matrix", "Použiť korelačnú maticu"), Settings.PcaUseCorrelation, (o, v) => o.PcaUseCorrelation = v)
+            @Numeric("components", T("Retained components", "Ponechané komponenty"), Settings.PcaComponentCount,
+                v => Draft.Change(o => o.PcaComponentCount = (int?)v), optional: true, whole: true, minimum: 1, maximum: 64)
+            @if (!Settings.PcaComponentCount.HasValue)
+            {
+                @Numeric("variance", T("Cumulative variance fraction", "Kumulatívny podiel rozptylu"), Settings.PcaCumulativeVariance,
+                    v => Draft.Change(o => o.PcaCumulativeVariance = v!.Value), minimum: double.Epsilon, maximum: 1)
+            }
+        }
+        @if (Draft.Chart == SpcChartType.GeneralizedVariance)
+        {
+            @Numeric("gv", T("Generalized variance sigma multiplier", "Násobok sigma zovšeobecneného rozptylu"), Settings.GvMultiplier,
+                v => Draft.Change(o => o.GvMultiplier = v), optional: true, minimum: double.Epsilon)
+        }
+        @if (Draft.UsesHistory)
+        {
+            <p id="spc-model-help">@T("Use the measurement column order. Separate numbers by spaces and put each covariance row on its own line.",
+                 "Dodržte poradie stĺpcov meraní. Čísla oddeľte medzerami a každý riadok kovariancie zapíšte na nový riadok.")</p>
+            @if (Draft.Chart != SpcChartType.GeneralizedVariance)
+            {
+                <label for="spc-history-mean">@T("Historical mean vector", "Historický vektor priemerov")</label>
+                <input id="spc-history-mean" aria-describedby="spc-model-help" value="@Draft.VectorText(Text.Culture)" @onchange="e => Draft.SetVector(Value(e), Text.Culture)" />
+            }
+            <label for="spc-history-covariance">@T("Historical covariance", "Historická kovariancia")</label>
+            <textarea id="spc-history-covariance" aria-describedby="spc-model-help" rows="3" value="@Draft.CovarianceText(Text.Culture)"
+                      @onchange="e => Draft.SetCovariance(Value(e), Text.Culture)"></textarea>
+        }
+    }
+    else
+    {
+        @Numeric("sigma", T("Sigma multiplier", "Násobok sigma"), Settings.SigmaMultiplier,
+            v => Draft.Change(o => o.SigmaMultiplier = v!.Value), minimum: double.Epsilon)
+        @if (Draft.Attribute)
+        {
+            @Choice("method", T("Limit method", "Metóda medzí"), Settings.LimitMethod, Enum.GetValues<SpcControlLimitMethod>(),
+                value => Draft.Change(o => o.LimitMethod = value),
+                value => value == SpcControlLimitMethod.ExactProbability ? T("Exact probability", "Presná pravdepodobnosť") : T("Traditional sigma limits", "Tradičné sigma medze"))
+            @Check("clip", T("Clip limits to the feasible range", "Obmedziť medze na prípustný rozsah"),
+                Settings.NaturalLimits == SpcNaturalLimitPolicy.ClipToFeasibleRange,
+                (o, v) => o.NaturalLimits = v ? SpcNaturalLimitPolicy.ClipToFeasibleRange : SpcNaturalLimitPolicy.RetainCalculatedLimits)
+        }
+        else
+        {
+            @Choice("estimator", T("Within-sigma estimator", "Odhad vnútroskupinovej sigma"), Settings.Estimator, Estimators(),
+                value => Draft.Change(o => o.Estimator = value), EstimatorLabel)
+            @if (!Draft.GroupChart)
+            {
+                @Numeric("mr-length", T("Moving range length", "Dĺžka kĺzavého rozpätia"), Settings.MovingRangeLength,
+                    v => Draft.Change(o => o.MovingRangeLength = (int)v!.Value), whole: true, minimum: 2, maximum: 25)
+            }
+            @Check("bias", T("Apply bias correction when supported", "Použiť korekciu vychýlenia, ak je podporovaná"),
+                Settings.BiasCorrection, (o, v) => o.BiasCorrection = v)
+        }
+        @if (Draft.UsesHistory || Draft.ManualStages)
+        {
+            @HistoricalFields("history-default-", Draft.History, Draft.EditHistory)
+        }
+        @if (Draft.CanAddHistoricalStage)
+        {
+            @for (int i = 0; i < Draft.HistoricalStages.Count; i++)
+            {
+                var history = Draft.HistoricalStages[i];
+                var key = $"history-row-{i}-";
+                <fieldset @key="history">
+                    <legend>@T("Stage history", "História etapy") @(i + 1)</legend>
+                    @TextField(key + "id", T("Stage ID", "ID etapy"), history.StageId, value => Draft.Change(_ => history.StageId = value))
+                    @HistoricalFields(key, history, apply => Draft.Change(_ => apply(history)))
+                    <button type="button" @onclick="() => Draft.RemoveHistoricalStage(history)">@T("Remove history", "Odstrániť históriu")</button>
+                </fieldset>
+            }
+            <button type="button" @onclick="Draft.AddHistoricalStage">@T("Add historical stage parameters", "Pridať historické parametre etapy")</button>
+        }
+    }
+</fieldset>
+
+@if (Draft.TimeWeighted || Draft.SequentialMulti)
+{
+    <fieldset disabled="@Busy">
+        <legend>@T("Sequential statistics", "Sekvenčné štatistiky")</legend>
+        @if (Draft.Chart is SpcChartType.Ewma or SpcChartType.Mewma)
+        {
+            @Numeric("lambda", T("Smoothing (λ)", "Vyhladzovanie (λ)"), Settings.Lambda,
+                v => Draft.Change(o => o.Lambda = v!.Value), minimum: double.Epsilon, maximum: 1)
+        }
+        @if (Draft.Chart is SpcChartType.Cusum or SpcChartType.Mcusum)
+        {
+            @Numeric("reference", T("Reference value", "Referenčná hodnota"), Settings.ReferenceValue,
+                v => Draft.Change(o => o.ReferenceValue = v!.Value), minimum: 0)
+        }
+        @if (Draft.Chart == SpcChartType.Cusum)
+        {
+            @Numeric("interval", T("Decision interval", "Rozhodovací interval"), Settings.DecisionInterval,
+                v => Draft.Change(o => o.DecisionInterval = v!.Value), minimum: double.Epsilon)
+            @Numeric("head-start", T("Head start", "Počiatočná hodnota"), Settings.HeadStart,
+                v => Draft.Change(o => o.HeadStart = v!.Value), minimum: 0)
+        }
+        @if (Draft.Chart == SpcChartType.MovingAverage)
+        {
+            @Numeric("ma-span", T("Moving average span", "Dĺžka kĺzavého priemeru"), Settings.MovingAverageSpan,
+                v => Draft.Change(o => o.MovingAverageSpan = (int)v!.Value), whole: true, minimum: 2, maximum: 1000)
+        }
+        @if (Draft.Chart is SpcChartType.MovingAverage or SpcChartType.Ewma)
+        {
+            @Check("steady", T("Use steady-state limits", "Použiť medze ustáleného stavu"), Settings.SteadyState, (o, v) => o.SteadyState = v)
+        }
+        @if (Draft.Chart == SpcChartType.Mewma)
+        {
+            @Numeric("mewma-limit", T("Supplied MEWMA limit", "Zadaná medza MEWMA"), Settings.MewmaLimit,
+                v => Draft.Change(o => o.MewmaLimit = v), optional: true, minimum: double.Epsilon)
+        }
+        @if (Draft.Chart == SpcChartType.Mcusum)
+        {
+            @Numeric("mcusum-interval", T("Decision interval", "Rozhodovací interval"), Settings.McusumInterval,
+                v => Draft.Change(o => o.McusumInterval = v!.Value), minimum: double.Epsilon)
+        }
+        @Gap()
+        @if (Draft.SequentialMulti)
+        {
+            @Check("reset-stage", T("Reset at each stage boundary", "Vynulovať na hranici etapy"), Settings.ResetAtStageBoundary, (o, v) => o.ResetAtStageBoundary = v)
+            @Check("reset-phase", T("Reset at each phase boundary", "Vynulovať na hranici fázy"), Settings.ResetAtPhaseBoundary, (o, v) => o.ResetAtPhaseBoundary = v)
+            @Check("reset-signal", T("Reset after a signal", "Vynulovať po signále"), Settings.ResetAfterSignal, (o, v) => o.ResetAfterSignal = v)
+        }
+    </fieldset>
+}
+
+@if (!Draft.Multivariate && !Draft.TimeWeighted)
+{
+    <fieldset disabled="@Busy">
+        <legend>@T("Signal rules", "Signálne pravidlá")</legend>
+        @Choice("rules", T("Preset", "Predvoľba"), Settings.RulePreset, Enum.GetValues<SpcRulePreset>(),
+            value => Draft.Change(o => o.RulePreset = value), PresetLabel)
+        @if (Settings.RulePreset != SpcRulePreset.None)
+        {
+            @Choice("rule-phase", T("Evaluate rules in", "Vyhodnotiť pravidlá vo"), Settings.RulePhaseScope, Enum.GetValues<SpcRulePhaseScope>(),
+                value => Draft.Change(o => o.RulePhaseScope = value), RulePhaseLabel)
+            @Gap()
+            @Check("mark-pattern", T("Mark the entire signal pattern", "Označiť celý vzor signálu"),
+                Settings.Marking == SpcSignalMarkingMode.EntirePattern,
+                (o, v) => o.Marking = v ? SpcSignalMarkingMode.EntirePattern : SpcSignalMarkingMode.TerminalPointOnly)
+        }
+        @if (Settings.RulePreset == SpcRulePreset.Custom)
+        {
+            @for (int i = 0; i < Draft.Rules.Count; i++)
+            {
+                var index = i;
+                var rule = Draft.Rules[i];
+                var key = $"rule-{index}-";
+                <fieldset @key="rule">
+                    <legend>@T("Rule", "Pravidlo") @(i + 1)</legend>
+                    <label for="@($"spc-{key}code")">@T("Rule code", "Kód pravidla")</label>
+                    <input id="@($"spc-{key}code")" value="@rule.Code" @onchange="e => Draft.Change(_ => rule.Code = Value(e))" />
+                    @Numeric(key + "number", T("Rule number", "Číslo pravidla"), rule.Number,
+                        v => Draft.Change(_ => rule.Number = (int)v!.Value), whole: true, minimum: 1, maximum: 1000000)
+                    @Choice(key + "kind", T("Pattern", "Vzor"), rule.Kind, Enum.GetValues<SpcRuleKind>(),
+                        value => Draft.Change(_ => rule.Kind = value), RuleKindLabel)
+                    @Numeric(key + "window", T("Window size", "Veľkosť okna"), rule.Window,
+                        v => Draft.Change(_ => rule.Window = (int)v!.Value), whole: true, minimum: 1, maximum: 1000)
+                    @Numeric(key + "min", T("Minimum points", "Minimálny počet bodov"), rule.MinimumPoints,
+                        v => Draft.Change(_ => rule.MinimumPoints = (int)v!.Value), whole: true, minimum: 1, maximum: 1000)
+                    @Numeric(key + "sigma", T("Sigma threshold", "Prah sigma"), rule.Sigma,
+                        v => Draft.Change(_ => rule.Sigma = v!.Value), minimum: 0)
+                    @Choice(key + "side", T("Side", "Strana"), rule.Side, Enum.GetValues<SpcRuleSide>(), value => Draft.Change(_ => rule.Side = value),
+                        value => value switch { SpcRuleSide.UpperSideOnly => T("Upper", "Horná"), SpcRuleSide.LowerSideOnly => T("Lower", "Dolná"),
+                            _ => T("Either", "Obe") })
+                    @Choice(key + "scope", T("Panels", "Panely"), rule.Scope,
+                        new[] { SpcRuleScope.AllShewhartPanels, SpcRuleScope.LocationAndAttributePanels, SpcRuleScope.LocationPanels, SpcRuleScope.DispersionPanels, SpcRuleScope.AttributePanels },
+                        value => Draft.Change(_ => rule.Scope = value), RuleScopeLabel)
+                    <button type="button" @onclick="() => Draft.RemoveRule(index, rule)">@T("Remove rule", "Odstrániť pravidlo")</button>
+                </fieldset>
+            }
+            <button type="button" @onclick="Draft.AddRule">@T("Add rule", "Pridať pravidlo")</button>
+        }
+    </fieldset>
+}
+
+<fieldset disabled="@Busy">
+    <legend>@T("Report", "Výstup")</legend>
+    @Check("include-chart", T("Include chart panels", "Zahrnúť panely grafu"), Settings.IncludePlot, (o, v) => o.IncludePlot = v)
+    @if (Settings.IncludePlot && Settings.LabelColumn > 0)
+    {
+        @Check("point-labels", T("Show measurement point labels", "Zobraziť označenia meraných bodov"),
+            Settings.ShowPointLabels, (o, v) => o.ShowPointLabels = v)
+    }
+    @if (!Draft.Multivariate && !Draft.TimeWeighted && Draft.Chart != SpcChartType.MovingRange)
+    {
+        @Check("capability", T("Include Phase I capability", "Zahrnúť spôsobilosť fázy I"), Settings.IncludeCapability, (o, v) => o.IncludeCapability = v)
+        @if (Settings.IncludeCapability)
+        {
+            @Numeric("confidence", T("Capability confidence level", "Úroveň spoľahlivosti spôsobilosti"), Settings.CapabilityConfidence,
+                v => Draft.Change(o => o.CapabilityConfidence = v!.Value), minimum: double.Epsilon, maximum: double.BitDecrement(1))
+            @if (!Draft.Attribute)
+            {
+                @Choice("capability-method", T("Capability method", "Metóda spôsobilosti"), Settings.CapabilityMethod, Enum.GetValues<SpcContinuousCapabilityMethod>(),
+                    value => Draft.Change(o => o.CapabilityMethod = value),
+                    value => value == SpcContinuousCapabilityMethod.Normal ? T("Normal", "Normálne rozdelenie") : T("Nonnormal percentiles", "Nenormálne percentily"))
+            }
+        }
+    }
+    @if (Draft.UsesSpecifications)
+    {
+        @Numeric("lsl", T("Lower specification limit", "Dolná špecifikačná medza"), Settings.LowerSpecification,
+            v => Draft.Change(o => o.LowerSpecification = v), optional: true)
+        @Numeric("usl", T("Upper specification limit", "Horná špecifikačná medza"), Settings.UpperSpecification,
+            v => Draft.Change(o => o.UpperSpecification = v), optional: true)
+        @Numeric("target", T("Target", "Cieľ"), Settings.Target, v => Draft.Change(o => o.Target = v), optional: true)
+    }
+</fieldset>
+
+@if (Draft.Error is { } error)
+{
+    <p role="alert" class="option-error">@(error switch
+        {
+            "roles" => T("Assign the required subgroup or denominator column.", "Priraďte požadovaný stĺpec podskupiny alebo menovateľa."),
+            "stages" => T("Complete the stage ranges and required reference IDs.", "Vyplňte rozsahy etáp a požadované referenčné ID."),
+            "rules" => T("Enter a custom rule with a distinct code and number.", "Zadajte vlastné pravidlo s jedinečným kódom a číslom."),
+            _ => T("Check numeric settings and column numbers.", "Skontrolujte číselné nastavenia a čísla stĺpcov.")
+        })</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public SpcOptionDraft Draft { get; set; } = default!;
+    [Parameter] public bool Busy { get; set; }
+
+    private SpcWorksheetOptions Settings => Draft.Settings;
+    private bool Slovak => Text.Culture.TwoLetterISOLanguageName == "sk";
+    private string T(string english, string slovak) => Slovak ? slovak : english;
+    private static string Value(ChangeEventArgs args) => args.Value?.ToString() ?? "";
+
+    private RenderFragment TextField(string key, string label, string current, Action<string> setter) => @<text>
+        <label for="@($"spc-{key}")">@label</label>
+        <input id="@($"spc-{key}")" value="@current" @onchange="e => setter(Value(e))" />
+    </text>;
+
+    private RenderFragment HistoricalFields(string key, SpcWorksheetHistory history, Action<Action<SpcWorksheetHistory>> edit) => @<text>
+        @if (Draft.Chart is SpcChartType.PChart or SpcChartType.NpChart)
+        {
+            @Numeric(key + "p", T("Historical nonconforming proportion", "Historický podiel nezhodných jednotiek"), history.Proportion,
+                v => edit(h => h.Proportion = v), optional: true, minimum: 0, maximum: 1)
+        }
+        else if (Draft.Chart == SpcChartType.CChart)
+        {
+            @Numeric(key + "c", T("Historical mean defect count", "Historický priemerný počet nezhôd"), history.MeanCount,
+                v => edit(h => h.MeanCount = v), optional: true, minimum: 0)
+        }
+        else if (Draft.Chart == SpcChartType.UChart)
+        {
+            @Numeric(key + "u", T("Historical mean defect rate", "Historická priemerná miera nezhôd"), history.MeanRate,
+                v => edit(h => h.MeanRate = v), optional: true, minimum: 0)
+        }
+        else
+        {
+            @Numeric(key + "mean", T("Historical mean", "Historický priemer"), history.Mean,
+                v => edit(h => h.Mean = v), optional: true)
+            @Numeric(key + "sigma", T("Historical process sigma", "Historická sigma procesu"), history.Sigma,
+                v => edit(h => h.Sigma = v), optional: true, minimum: double.Epsilon)
+        }
+    </text>;
+
+    private string SourceLabel(SpcParameterSource source) => source switch
+    {
+        SpcParameterSource.UseHistoricalParameters => T("Historical parameters", "Historické parametre"),
+        SpcParameterSource.DefinedByStage => T("Defined by stage", "Určené podľa etapy"),
+        _ => T("Estimate from Phase I", "Odhad z fázy I")
+    };
+
+    private string StageLimitLabel(SpcStageLimitMode mode) => mode switch
+    {
+        SpcStageLimitMode.UseReferenceStage => T("Freeze a reference stage's limits", "Zachovať medze referenčnej etapy"),
+        SpcStageLimitMode.UseHistoricalParameters => T("Use historical parameters", "Použiť historické parametre"),
+        _ => T("Estimate from this stage", "Odhadnúť z tejto etapy")
+    };
+
+    private RenderFragment Numeric(string key, string label, double? current, Action<double?> setter, bool optional = false,
+                                   bool whole = false, double minimum = double.NegativeInfinity, double maximum = double.PositiveInfinity) => @<text>
+        <label for="@($"spc-{key}")">@label</label>
+        <input id="@($"spc-{key}")" inputmode="@(whole ? "numeric" : "decimal")" value="@Draft.NumberText(key, current, Text.Culture)"
+               @onchange="e => Draft.SetNumber(key, Value(e), Text.Culture, setter, optional, whole, minimum, maximum)" />
+    </text>;
+
+    private RenderFragment Column(string key, string label, int current, Action<SpcWorksheetOptions, int> setter) =>
+        Numeric(key, label, current > 0 ? current : null, value => Draft.Change(o => setter(o, (int?)value ?? 0)),
+            optional: true, whole: true, minimum: 1, maximum: SpreadsheetRangeAddress.ExcelMaxColumns);
+
+    private RenderFragment Choice<TValue>(string key, string label, TValue current, IEnumerable<TValue> choices,
+                                          Action<TValue> setter, Func<TValue, string> caption) where TValue : struct => @<text>
+        <label for="@($"spc-{key}")">@label</label>
+        <select id="@($"spc-{key}")" value="@current.ToString()" @onchange="e => Select(Value(e), choices, setter)">
+            @foreach (var value in choices)
+            {
+                <option value="@value.ToString()">@caption(value)</option>
+            }
+        </select>
+    </text>;
+
+    private static void Select<TValue>(string text, IEnumerable<TValue> choices, Action<TValue> setter) where TValue : struct
+    {
+        foreach (var choice in choices)
+        {
+            if (choice.ToString() != text) continue;
+            setter(choice);
+            break;
+        }
+    }
+
+    private RenderFragment Check(string key, string label, bool current, Action<SpcWorksheetOptions, bool> setter) => @<label>
+        <input id="@($"spc-{key}")" type="checkbox" checked="@current" @onchange="e => Draft.Change(o => setter(o, e.Value is true))" /> @label
+    </label>;
+
+    private RenderFragment Gap() => Choice("gap", T("Missing point behavior", "Správanie pri chýbajúcom bode"), Settings.Gap,
+        Enum.GetValues<SpcSequenceGapBehavior>(), value => Draft.Change(o => o.Gap = value),
+        value => value == SpcSequenceGapBehavior.BreakSequence ? T("Break the sequence", "Prerušiť postupnosť") : T("Skip and continue", "Vynechať a pokračovať"));
+
+    private string MissingLabel(SpcMissingValuePolicy value) => value switch
+    {
+        SpcMissingValuePolicy.OmitPoint => T("Omit the point or subgroup", "Vynechať bod alebo podskupinu"),
+        SpcMissingValuePolicy.UseAvailableMeasurements => T("Use available measurements", "Použiť dostupné merania"),
+        _ => T("Reject", "Odmietnuť")
+    };
+
+    private string ExclusionLabel(SpcExclusionScope value) => value switch
+    {
+        SpcExclusionScope.RuleEvaluation => T("Signal evaluation", "Vyhodnotenia signálov"),
+        SpcExclusionScope.ParameterEstimation => T("Parameter estimation", "Odhadu parametrov"),
+        _ => T("Estimation and signals", "Odhadu a signálov")
+    };
+
+    private IEnumerable<SpcWithinSigmaEstimator> Estimators() => Draft.GroupChart
+        ? [SpcWithinSigmaEstimator.Automatic, SpcWithinSigmaEstimator.AverageRange, SpcWithinSigmaEstimator.AverageStandardDeviation, SpcWithinSigmaEstimator.PooledStandardDeviation]
+        : [SpcWithinSigmaEstimator.Automatic, SpcWithinSigmaEstimator.MovingRange, SpcWithinSigmaEstimator.MedianMovingRange,
+            SpcWithinSigmaEstimator.SampleStandardDeviation, SpcWithinSigmaEstimator.MedianAbsoluteDeviation];
+
+    private string EstimatorLabel(SpcWithinSigmaEstimator value) => value switch
+    {
+        SpcWithinSigmaEstimator.AverageRange => T("Average range", "Priemerné rozpätie"),
+        SpcWithinSigmaEstimator.AverageStandardDeviation => T("Average standard deviation", "Priemerná smerodajná odchýlka"),
+        SpcWithinSigmaEstimator.PooledStandardDeviation => T("Pooled standard deviation", "Združená smerodajná odchýlka"),
+        SpcWithinSigmaEstimator.MovingRange => T("Average moving range", "Priemerné kĺzavé rozpätie"),
+        SpcWithinSigmaEstimator.MedianMovingRange => T("Median moving range", "Medián kĺzavého rozpätia"),
+        SpcWithinSigmaEstimator.SampleStandardDeviation => T("Sample standard deviation", "Výberová smerodajná odchýlka"),
+        SpcWithinSigmaEstimator.MedianAbsoluteDeviation => T("Median absolute deviation", "Medián absolútnych odchýlok"),
+        _ => T("Automatic", "Automaticky")
+    };
+
+    private string PresetLabel(SpcRulePreset value) => value switch
+    {
+        SpcRulePreset.RuleOneOnly => T("Rule 1 only", "Iba pravidlo 1"),
+        SpcRulePreset.WesternElectric => "Western Electric",
+        SpcRulePreset.Nelson => "Nelson",
+        SpcRulePreset.PaperMontgomeryEightRules => "Paper/Montgomery",
+        SpcRulePreset.Custom => T("Custom", "Vlastné"),
+        _ => T("None", "Žiadne")
+    };
+
+    private string RulePhaseLabel(SpcRulePhaseScope value) => value switch
+    {
+        SpcRulePhaseScope.PhaseI => T("Phase I", "Fáze I"),
+        SpcRulePhaseScope.PhaseII => T("Phase II", "Fáze II"),
+        SpcRulePhaseScope.None => T("Neither phase", "Žiadnej fáze"),
+        _ => T("Both phases", "V oboch fázach")
+    };
+
+    private string RuleKindLabel(SpcRuleKind value) => value switch
+    {
+        SpcRuleKind.KOfMConsecutiveBeyondSigma => T("K of M beyond sigma", "K z M mimo pásma sigma"),
+        SpcRuleKind.RunOnOneSide => T("Run on one side", "Séria na jednej strane"),
+        SpcRuleKind.MonotonicTrend => T("Monotonic trend", "Monotónny trend"),
+        SpcRuleKind.Alternating => T("Alternating", "Striedanie"),
+        SpcRuleKind.AllWithinSigma => T("All within sigma", "Všetky v pásme sigma"),
+        SpcRuleKind.AllBeyondSigmaOnBothSides => T("Outside sigma on both sides", "Mimo pásma sigma na oboch stranách"),
+        _ => T("Beyond sigma", "Mimo pásma sigma")
+    };
+
+    private string RuleScopeLabel(SpcRuleScope value) => value switch
+    {
+        SpcRuleScope.LocationPanels => T("Location", "Poloha"),
+        SpcRuleScope.DispersionPanels => T("Dispersion", "Variabilita"),
+        SpcRuleScope.AttributePanels => T("Attributes", "Atribúty"),
+        SpcRuleScope.LocationAndAttributePanels => T("Location and attributes", "Poloha a atribúty"),
+        _ => T("All Shewhart panels", "Všetky Shewhartove panely")
+    };
+}

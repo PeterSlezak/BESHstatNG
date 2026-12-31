@@ -5,6 +5,7 @@ Option Infer On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
+Imports System.Threading
 
 Namespace CausalInference
 
@@ -58,24 +59,29 @@ Namespace CausalInference
     ''' the main Fit facade can be wired to them later when GUI/UDF options are introduced.
     ''' </summary>
     Public NotInheritable Class PsmAdvancedMatching
-        Private Const LargeCost As Double = 1.0E+100
-
         Private Sub New()
         End Sub
 
         ''' <summary>
-        ''' Optimal 1:1 pair matching without replacement. This minimizes the total selected-pair distance within each exact group.
+        ''' Optimal 1:1 pair matching without replacement. In each exact group, maximize the number of feasible pairs,
+        ''' then minimize the total distance among solutions of that size.
         ''' ATT matches treated focal units to controls. ATC matches control focal units to treated units.
         ''' ATE/ATO should use weighting, subclassification, or CEM weights instead.
         ''' </summary>
         Public Shared Function MatchOptimalPairs(input As PsmInputData, observations As List(Of PsmObservation), options As PsmOptions) As List(Of PsmMatchLink)
+            Return MatchOptimalPairs(input, observations, options, CancellationToken.None)
+        End Function
+
+        Public Shared Function MatchOptimalPairs(input As PsmInputData, observations As List(Of PsmObservation), options As PsmOptions,
+                                                 cancellation As CancellationToken) As List(Of PsmMatchLink)
+            cancellation.ThrowIfCancellationRequested()
             If input Is Nothing Then Throw New ArgumentNullException("input")
             If observations Is Nothing Then Throw New ArgumentNullException("observations")
             If options Is Nothing Then Throw New ArgumentNullException("options")
             If options.Estimand <> PsmEstimand.ATT AndAlso options.Estimand <> PsmEstimand.ATC Then Throw New ArgumentException("Optimal pair matching supports ATT and ATC.")
 
             Dim focalIsTreated As Boolean = (options.Estimand = PsmEstimand.ATT)
-            Dim eligible As List(Of PsmObservation) = observations.Where(Function(o) o.IncludedByCommonSupport AndAlso o.IncludedByTrimming).ToList()
+            Dim eligible As List(Of PsmObservation) = observations.Where(Function(o) o.IsEligible).ToList()
             If eligible.Count = 0 Then Return New List(Of PsmMatchLink)()
 
             Dim invCov As Double(,) = Nothing
@@ -83,16 +89,17 @@ Namespace CausalInference
                 invCov = BuildInverseCovariance(eligible, input.CovariateCount)
             End If
 
-            Dim caliperDenom As Double = CaliperDenominator(eligible, options)
+            Dim caliperDenom As Double = PsmEligibility.CaliperDivisor(eligible, options.CaliperScale, optimal:=True).GetValueOrDefault(1.0R)
             Dim matches As New List(Of PsmMatchLink)()
             Dim nextSetId As Integer = 0
 
-            For Each exactGroup In eligible.GroupBy(Function(o) If(o.ExactGroupLabel, ""))
+            For Each exactGroup In eligible.GroupBy(Function(o) o.ExactGroupKey, StringComparer.Ordinal)
+                cancellation.ThrowIfCancellationRequested()
                 Dim focal As List(Of PsmObservation) = exactGroup.Where(Function(o) o.Treated = focalIsTreated).OrderBy(Function(o) o.RowIndex).ToList()
                 Dim candidates As List(Of PsmObservation) = exactGroup.Where(Function(o) o.Treated <> focalIsTreated).OrderBy(Function(o) o.RowIndex).ToList()
                 If focal.Count = 0 OrElse candidates.Count = 0 Then Continue For
 
-                Dim groupMatches As List(Of PsmMatchLink) = MatchOptimalPairsWithinGroup(focal, candidates, options, invCov, caliperDenom, nextSetId)
+                Dim groupMatches = MatchOptimalPairsWithinGroup(focal, candidates, options, invCov, caliperDenom, nextSetId, cancellation)
                 matches.AddRange(groupMatches)
                 If groupMatches.Count > 0 Then nextSetId = matches.Max(Function(m) m.SetId)
             Next
@@ -112,13 +119,11 @@ Namespace CausalInference
 
             Dim n As Integer = input.RowCount
             Dim p As Integer = input.CovariateCount
-            Dim rowKeys(n - 1) As String
-            Dim strataByKey As New Dictionary(Of String, List(Of Integer))(StringComparer.Ordinal)
+            Dim strataByKey As New Dictionary(Of (Exact As String, Bins As String), List(Of Integer))
             Dim cutPoints As Double()() = BuildCutPoints(input, scores, spec)
 
             For i As Integer = 0 To n - 1
-                Dim key As String = BuildCemKey(input, scores, cutPoints, spec, i)
-                rowKeys(i) = key
+                Dim key = (input.ExactGroupKey(i), BuildCemBins(input, scores, cutPoints, spec, i))
                 If Not strataByKey.ContainsKey(key) Then strataByKey.Add(key, New List(Of Integer)())
                 strataByKey(key).Add(i)
             Next
@@ -131,7 +136,8 @@ Namespace CausalInference
             Next
 
             Dim stratumId As Integer = 0
-            For Each kvp In strataByKey.OrderBy(Function(k) k.Key)
+            For Each kvp In strataByKey.OrderBy(Function(k) CemLabel(input, k.Value(0), k.Key.Bins), StringComparer.Ordinal).
+                ThenBy(Function(k) k.Key.Exact, StringComparer.Ordinal)
                 stratumId += 1
                 Dim rows As List(Of Integer) = kvp.Value
                 Dim treatedRows As List(Of Integer) = rows.Where(Function(r) input.Treatment(r) >= 0.5).ToList()
@@ -157,7 +163,7 @@ Namespace CausalInference
 
                 result.Strata.Add(New PsmCemStratumRow With {
                     .StratumId = stratumId,
-                    .Key = kvp.Key,
+                    .Key = CemLabel(input, rows(0), kvp.Key.Bins),
                     .TreatedN = treatedRows.Count,
                     .ControlN = controlRows.Count,
                     .TotalN = rows.Count,
@@ -167,7 +173,13 @@ Namespace CausalInference
                 })
             Next
 
-            If spec.NormalizeWeightsToSampleSize Then NormalizeWeightsByTreatment(input, weights)
+            If spec.NormalizeWeightsToSampleSize Then
+                Dim scale = NormalizeWeightsByTreatment(input, weights)
+                For Each stratum In result.Strata
+                    stratum.WeightTreated *= scale.Treated
+                    stratum.WeightControl *= scale.Control
+                Next
+            End If
 
             result.Weights = weights
             result.RowStratumIds = rowStrata
@@ -187,48 +199,38 @@ Namespace CausalInference
             Return effect
         End Function
 
-        Private Shared Function MatchOptimalPairsWithinGroup(focal As List(Of PsmObservation), candidates As List(Of PsmObservation), options As PsmOptions, invCov As Double(,), caliperDenom As Double, setIdOffset As Integer) As List(Of PsmMatchLink)
+        Private Shared Function MatchOptimalPairsWithinGroup(focal As List(Of PsmObservation), candidates As List(Of PsmObservation),
+                                                             options As PsmOptions, invCov As Double(,), caliperDenom As Double,
+                                                             setIdOffset As Integer, cancellation As CancellationToken) As List(Of PsmMatchLink)
             Dim matches As New List(Of PsmMatchLink)()
-            Dim fCount As Integer = focal.Count
-            Dim cCount As Integer = candidates.Count
-            Dim pairCost(fCount - 1, cCount - 1) As Double
-            For i As Integer = 0 To fCount - 1
-                For j As Integer = 0 To cCount - 1
-                    Dim distanceInfo As Tuple(Of Double, Double, Double, Boolean) = ComputeDistance(focal(i), candidates(j), options, invCov, caliperDenom)
-                    pairCost(i, j) = If(distanceInfo.Item4, distanceInfo.Item1, LargeCost)
+            Dim transposed = focal.Count > candidates.Count
+            Dim rows = If(transposed, candidates, focal)
+            Dim columns = If(transposed, focal, candidates)
+            Dim pairCost(rows.Count - 1, columns.Count - 1) As Double
+            For i As Integer = 0 To rows.Count - 1
+                cancellation.ThrowIfCancellationRequested()
+                For j As Integer = 0 To columns.Count - 1
+                    Dim focalPoint = If(transposed, columns(j), rows(i))
+                    Dim candidatePoint = If(transposed, rows(i), columns(j))
+                    Dim distanceInfo = ComputeDistance(focalPoint, candidatePoint, options, invCov, caliperDenom)
+                    pairCost(i, j) = If(distanceInfo.Item4, distanceInfo.Item1, Double.PositiveInfinity)
                 Next
             Next
 
-            If fCount <= cCount Then
-                Dim assignment As Integer() = SolveRectangularAssignment(pairCost)
-                For i As Integer = 0 To assignment.Length - 1
-                    Dim j As Integer = assignment(i)
-                    If j < 0 OrElse j >= cCount Then Continue For
-                    Dim distanceInfo As Tuple(Of Double, Double, Double, Boolean) = ComputeDistance(focal(i), candidates(j), options, invCov, caliperDenom)
-                    If Not distanceInfo.Item4 Then Continue For
-                    matches.Add(BuildMatchLink(focal(i), candidates(j), options, setIdOffset + matches.Count + 1, distanceInfo))
-                Next
-            Else
-                Dim transposed(cCount - 1, fCount - 1) As Double
-                For i As Integer = 0 To fCount - 1
-                    For j As Integer = 0 To cCount - 1
-                        transposed(j, i) = pairCost(i, j)
-                    Next
-                Next
-                Dim assignment As Integer() = SolveRectangularAssignment(transposed)
-                For j As Integer = 0 To assignment.Length - 1
-                    Dim i As Integer = assignment(j)
-                    If i < 0 OrElse i >= fCount Then Continue For
-                    Dim distanceInfo As Tuple(Of Double, Double, Double, Boolean) = ComputeDistance(focal(i), candidates(j), options, invCov, caliperDenom)
-                    If Not distanceInfo.Item4 Then Continue For
-                    matches.Add(BuildMatchLink(focal(i), candidates(j), options, setIdOffset + matches.Count + 1, distanceInfo))
-                Next
-            End If
+            Dim assignment = SolveRectangularAssignment(pairCost, cancellation)
+            For i As Integer = 0 To assignment.Length - 1
+                Dim j As Integer = assignment(i)
+                If j < 0 Then Continue For
+                Dim focalPoint = If(transposed, columns(j), rows(i))
+                Dim candidatePoint = If(transposed, rows(i), columns(j))
+                Dim distanceInfo = ComputeDistance(focalPoint, candidatePoint, options, invCov, caliperDenom)
+                matches.Add(BuildMatchLink(focalPoint, candidatePoint, setIdOffset + matches.Count + 1, distanceInfo))
+            Next
 
             Return matches
         End Function
 
-        Private Shared Function BuildMatchLink(focal As PsmObservation, candidate As PsmObservation, options As PsmOptions, setId As Integer, distanceInfo As Tuple(Of Double, Double, Double, Boolean)) As PsmMatchLink
+        Private Shared Function BuildMatchLink(focal As PsmObservation, candidate As PsmObservation, setId As Integer, distanceInfo As Tuple(Of Double, Double, Double, Boolean)) As PsmMatchLink
             Dim treatedIndex As Integer = If(focal.Treated, focal.RowIndex, candidate.RowIndex)
             Dim controlIndex As Integer = If(focal.Treated, candidate.RowIndex, focal.RowIndex)
             Return New PsmMatchLink With {
@@ -256,7 +258,7 @@ Namespace CausalInference
             If options.DistanceMetric = PsmDistanceMetric.Mahalanobis OrElse options.DistanceMetric = PsmDistanceMetric.MahalanobisWithinPropensityCaliper Then
                 If invCov Is Nothing Then
                     eligible = False
-                    distance = LargeCost
+                    distance = Double.PositiveInfinity
                 Else
                     mahal = MahalanobisDistance(a, b, invCov)
                     distance = mahal
@@ -273,31 +275,19 @@ Namespace CausalInference
                 Case PsmCaliperScale.RawPropensityScore
                     d = Math.Abs(a.PropensityScore - b.PropensityScore)
                 Case PsmCaliperScale.StandardizedPropensityScore
-                    d = Math.Abs(a.PropensityScore - b.PropensityScore) / Math.Max(denom, 0.000000000001)
+                    d = Math.Abs(a.PropensityScore - b.PropensityScore) / denom
                 Case PsmCaliperScale.LogitPropensityScore
                     d = Math.Abs(a.LogitPropensityScore - b.LogitPropensityScore)
                 Case PsmCaliperScale.StandardizedLogitPropensityScore
-                    d = Math.Abs(a.LogitPropensityScore - b.LogitPropensityScore) / Math.Max(denom, 0.000000000001)
+                    d = Math.Abs(a.LogitPropensityScore - b.LogitPropensityScore) / denom
                 Case Else
                     d = 0.0
             End Select
             Return d <= options.Caliper
         End Function
 
-        Private Shared Function CaliperDenominator(observations As List(Of PsmObservation), options As PsmOptions) As Double
-            Dim values As IEnumerable(Of Double)
-            If options.CaliperScale = PsmCaliperScale.StandardizedLogitPropensityScore Then
-                values = observations.Select(Function(o) o.LogitPropensityScore)
-            Else
-                values = observations.Select(Function(o) o.PropensityScore)
-            End If
-            Dim sd As Double = PsmMath.StandardDeviation(values)
-            If Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(sd) OrElse sd <= 0.0 Then Return 1.0
-            Return sd
-        End Function
-
         Private Shared Function BuildInverseCovariance(observations As List(Of PsmObservation), p As Integer) As Double(,)
-            Dim rows As List(Of PsmObservation) = observations.Where(Function(o) o.IncludedByCommonSupport AndAlso o.IncludedByTrimming).ToList()
+            Dim rows As List(Of PsmObservation) = observations.Where(Function(o) o.IsEligible).ToList()
             If rows.Count < 2 Then Return Nothing
             Dim x(rows.Count - 1, p - 1) As Double
             For i As Integer = 0 To rows.Count - 1
@@ -331,55 +321,60 @@ Namespace CausalInference
         End Function
 
         ''' <summary>
-        ''' Hungarian assignment solver for a rows .le. columns rectangular cost matrix.
-        ''' Returns the selected column index for each row, or -1 if no column was selected.
+        ''' Rectangular Hungarian assignment over lexicographically ordered costs (unmatched rows, distance).
+        ''' A row has one private unmatched column with cost (1, 0). A feasible real edge costs (0, distance).
+        ''' Forbidden real edges are absent. Every partial matching extends to a full assignment by using the
+        ''' private columns, so minimizing the first cost component maximizes the pair count. Only among equal
+        ''' counts does distance affect the result. Unmatched columns do not enlarge the stored distance matrix.
         ''' </summary>
-        Private Shared Function SolveRectangularAssignment(cost As Double(,)) As Integer()
+        Private Shared Function SolveRectangularAssignment(cost As Double(,), cancellation As CancellationToken) As Integer()
             Dim n As Integer = cost.GetLength(0)
-            Dim m As Integer = cost.GetLength(1)
-            If n = 0 Then Return New Integer() {}
-            If m < n Then Throw New ArgumentException("Assignment solver requires rows <= columns.")
-
-            Dim u(n) As Double
-            Dim v(m) As Double
+            Dim realColumns As Integer = cost.GetLength(1)
+            Dim m As Integer = realColumns + n
+            Dim u(n) As AssignmentCost
+            Dim v(m) As AssignmentCost
             Dim p(m) As Integer
             Dim way(m) As Integer
 
             For i As Integer = 1 To n
+                cancellation.ThrowIfCancellationRequested()
                 p(0) = i
                 Dim j0 As Integer = 0
-                Dim minv(m) As Double
+                Dim minv(m) As AssignmentCost
                 Dim used(m) As Boolean
-                For j As Integer = 0 To m
-                    minv(j) = Double.PositiveInfinity
-                    used(j) = False
+                For j As Integer = 1 To m
+                    minv(j) = AssignmentCost.Unreachable
                 Next
 
                 Do
+                    cancellation.ThrowIfCancellationRequested()
                     used(j0) = True
                     Dim i0 As Integer = p(j0)
-                    Dim delta As Double = Double.PositiveInfinity
+                    Dim delta = AssignmentCost.Unreachable
                     Dim j1 As Integer = 0
                     For j As Integer = 1 To m
-                        If Not used(j) Then
-                            Dim cur As Double = cost(i0 - 1, j - 1) - u(i0) - v(j)
-                            If cur < minv(j) Then
+                        If used(j) Then Continue For
+                        Dim distance = If(j <= realColumns, cost(i0 - 1, j - 1), Double.PositiveInfinity)
+                        If Not Double.IsPositiveInfinity(distance) OrElse j = realColumns + i0 Then
+                            Dim edge = If(j <= realColumns, New AssignmentCost(0, distance), New AssignmentCost(1, 0.0))
+                            Dim cur = edge.Subtract(u(i0)).Subtract(v(j))
+                            If cur.Precedes(minv(j)) Then
                                 minv(j) = cur
                                 way(j) = j0
                             End If
-                            If minv(j) < delta Then
-                                delta = minv(j)
-                                j1 = j
-                            End If
+                        End If
+                        If minv(j).Precedes(delta) Then
+                            delta = minv(j)
+                            j1 = j
                         End If
                     Next
-                    If Double.IsPositiveInfinity(delta) Then Exit Do
+                    If j1 = 0 Then Throw New InvalidOperationException("No reachable assignment column.")
                     For j As Integer = 0 To m
                         If used(j) Then
-                            u(p(j)) += delta
-                            v(j) -= delta
-                        Else
-                            minv(j) -= delta
+                            u(p(j)) = u(p(j)).Add(delta)
+                            v(j) = v(j).Subtract(delta)
+                        ElseIf minv(j).Reachable Then
+                            minv(j) = minv(j).Subtract(delta)
                         End If
                     Next
                     j0 = j1
@@ -396,11 +391,40 @@ Namespace CausalInference
             For i As Integer = 0 To n - 1
                 assignment(i) = -1
             Next
-            For j As Integer = 1 To m
+            For j As Integer = 1 To realColumns
                 If p(j) > 0 AndAlso p(j) <= n Then assignment(p(j) - 1) = j - 1
             Next
             Return assignment
         End Function
+
+        Private Structure AssignmentCost
+            Public Shared ReadOnly Unreachable As New AssignmentCost(Long.MaxValue, 0.0)
+            Private ReadOnly unmatched As Long
+            Private ReadOnly distance As Double
+
+            Public Sub New(unmatched As Long, distance As Double)
+                Me.unmatched = unmatched
+                Me.distance = distance
+            End Sub
+
+            Public ReadOnly Property Reachable As Boolean
+                Get
+                    Return unmatched <> Long.MaxValue
+                End Get
+            End Property
+
+            Public Function Precedes(other As AssignmentCost) As Boolean
+                Return unmatched < other.unmatched OrElse (unmatched = other.unmatched AndAlso distance < other.distance)
+            End Function
+
+            Public Function Add(other As AssignmentCost) As AssignmentCost
+                Return New AssignmentCost(unmatched + other.unmatched, distance + other.distance)
+            End Function
+
+            Public Function Subtract(other As AssignmentCost) As AssignmentCost
+                Return New AssignmentCost(unmatched - other.unmatched, distance - other.distance)
+            End Function
+        End Structure
 
         Private Shared Function BuildCutPoints(input As PsmInputData, scores As Double(), spec As PsmCoarseningSpec) As Double()()
             Dim p As Integer = input.CovariateCount
@@ -449,9 +473,13 @@ Namespace CausalInference
             Return scores
         End Function
 
-        Private Shared Function BuildCemKey(input As PsmInputData, scores As Double(), cutPoints As Double()(), spec As PsmCoarseningSpec, rowIndex As Integer) As String
+        Private Shared Function CemLabel(input As PsmInputData, rowIndex As Integer, bins As String) As String
+            If input.ExactGroupLabels Is Nothing Then Return bins
+            Return "E=" & If(input.ExactGroupLabels(rowIndex), "") & "|" & bins
+        End Function
+
+        Private Shared Function BuildCemBins(input As PsmInputData, scores As Double(), cutPoints As Double()(), spec As PsmCoarseningSpec, rowIndex As Integer) As String
             Dim parts As New List(Of String)()
-            If input.ExactGroupLabels IsNot Nothing Then parts.Add("E=" & If(input.ExactGroupLabels(rowIndex), ""))
             For j As Integer = 0 To input.CovariateCount - 1
                 parts.Add("X" & j.ToString() & "=" & BinIndex(input.Covariates(rowIndex, j), cutPoints(j)).ToString())
             Next
@@ -469,25 +497,35 @@ Namespace CausalInference
             Return cuts.Length
         End Function
 
-        Private Shared Function ComputeCemCellWeights(nT As Integer, nC As Integer, estimand As PsmEstimand) As Tuple(Of Double, Double)
-            If nT <= 0 OrElse nC <= 0 Then Return Tuple.Create(0.0, 0.0)
+        Friend Shared Function ComputeCemCellWeights(nT As Integer, nC As Integer, estimand As PsmEstimand) As Tuple(Of Double, Double)
+            Dim mass = CellTargetMass(nT, nC, estimand)
+            If mass = 0.0R Then Return Tuple.Create(0.0R, 0.0R)
+            Return Tuple.Create(mass / nT, mass / nC)
+        End Function
+
+        ''' <summary>Raw mass contributed by each arm of a retained quantile subclass or CEM cell.</summary>
+        Friend Shared Function CellTargetMass(nT As Integer, nC As Integer, estimand As PsmEstimand) As Double
+            If nT <= 0 OrElse nC <= 0 Then Return 0.0R
+            Dim treated = CDbl(nT)
+            Dim control = CDbl(nC)
             Select Case estimand
                 Case PsmEstimand.ATT
-                    Return Tuple.Create(1.0, Convert.ToDouble(nT) / Convert.ToDouble(nC))
+                    Return treated
                 Case PsmEstimand.ATC
-                    Return Tuple.Create(Convert.ToDouble(nC) / Convert.ToDouble(nT), 1.0)
+                    Return control
                 Case PsmEstimand.ATE
-                    Dim total As Double = Convert.ToDouble(nT + nC)
-                    Return Tuple.Create(total / Convert.ToDouble(2 * nT), total / Convert.ToDouble(2 * nC))
+                    'Keep the established factor of one half in cell ATE weights.
+                    Return (treated + control) / 2.0R
                 Case PsmEstimand.ATO
-                    Dim minCell As Double = Convert.ToDouble(Math.Min(nT, nC))
-                    Return Tuple.Create(minCell / Convert.ToDouble(nT), minCell / Convert.ToDouble(nC))
+                    Return treated * control / (treated + control)
+                Case PsmEstimand.ATM
+                    Return Math.Min(treated, control)
                 Case Else
-                    Return Tuple.Create(1.0, 1.0)
+                    Throw New ArgumentOutOfRangeException(NameOf(estimand))
             End Select
         End Function
 
-        Private Shared Sub NormalizeWeightsByTreatment(input As PsmInputData, weights As Double())
+        Friend Shared Function NormalizeWeightsByTreatment(input As PsmInputData, weights As Double()) As (Treated As Double, Control As Double)
             Dim sumT As Double = 0.0
             Dim sumC As Double = 0.0
             Dim nT As Integer = 0
@@ -510,7 +548,8 @@ Namespace CausalInference
                     weights(i) *= scaleC
                 End If
             Next
-        End Sub
+            Return (scaleT, scaleC)
+        End Function
     End Class
 
     Public NotInheritable Class PsmAdvancedMatchingTables
@@ -537,11 +576,16 @@ Namespace CausalInference
         End Function
 
         Public Shared Function CoarsenedExactWeightsTable(input As PsmInputData, result As PsmCoarsenedExactResult) As Object(,)
+            Return CoarsenedExactWeightsTable(input, result, Nothing)
+        End Function
+
+        Public Shared Function CoarsenedExactWeightsTable(input As PsmInputData, result As PsmCoarsenedExactResult,
+                                                         sourceRows As Integer()) As Object(,)
             If input Is Nothing OrElse result Is Nothing OrElse result.Weights Is Nothing Then Return PsmResult.EmptyTable("No coarsened exact weights available")
             Dim table(input.RowCount, 5) As Object
             table(0, 0) = "Row" : table(0, 1) = "ID" : table(0, 2) = "Treatment" : table(0, 3) = "Stratum" : table(0, 4) = "Weight" : table(0, 5) = "Retained"
             For i As Integer = 0 To input.RowCount - 1
-                table(i + 1, 0) = i + 1
+                table(i + 1, 0) = If(sourceRows Is Nothing, i + 1, sourceRows(i))
                 table(i + 1, 1) = input.GetId(i)
                 table(i + 1, 2) = input.Treatment(i)
                 table(i + 1, 3) = If(result.RowStratumIds Is Nothing OrElse i >= result.RowStratumIds.Length, -1, result.RowStratumIds(i))

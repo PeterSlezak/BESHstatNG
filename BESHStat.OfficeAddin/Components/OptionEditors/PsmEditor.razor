@@ -1,0 +1,285 @@
+@using BESHStatNG.Core.CausalInference
+@using BESHStatNG.Excel.Common
+@implements IAnalysisOptionEditor<PsmOptionDraft>
+@inject OfficeStrings Text
+
+<fieldset disabled="@Busy">
+    <legend>@L("Options")</legend>
+    <p id="psm-columns-hint">@L("Hint")</p>
+    @foreach (var role in Roles().Where(role => role.Key != "exact" || Draft.CanUseExact))
+    {
+        <label for="@($"psm-{role.Key}")">@role.Label</label>
+        <input id="@($"psm-{role.Key}")" aria-describedby="psm-columns-hint" value="@role.Value" @onchange="e => role.Change(Value(e))" />
+    }
+    <label for="psm-treated-label">@L("TreatedLabel")</label>
+    <input id="psm-treated-label" @bind="Draft.TreatedLabel" />
+    <label><input id="psm-reverse" type="checkbox" @bind="Draft.Reverse" /> @L("Reverse")</label>
+
+    <label for="psm-score-method">@L("ScoreMethod")</label>
+    <select id="psm-score-method" @bind="Draft.ScoreMethod">
+        <option value="@PsmScoreMethod.LogisticRegression">@L("Logistic")</option>
+        <option value="@PsmScoreMethod.Supplied">@L("Supplied")</option>
+    </select>
+    @if (Draft.Supplied)
+    {
+        <label for="psm-score">@L("Score")</label>
+        <input id="psm-score" inputmode="numeric" @bind="Draft.Score" />
+        <label for="psm-score-arm">@L("ScoreArm")</label>
+        <select id="psm-score-arm" @bind="Draft.SuppliedProbabilityArm" aria-describedby="psm-score-hint">
+            <option value="@PsmSuppliedProbabilityArm.FinalTreated">@L("ScoreFinalArm")</option>
+            <option value="@PsmSuppliedProbabilityArm.OriginalTreated">@L("ScoreOriginalArm")</option>
+        </select>
+        <p id="psm-score-hint">@L("ScoreHint")</p>
+    }
+    else
+    {
+        <label><input id="psm-intercept" type="checkbox" @bind="Draft.Intercept" /> @L("Intercept")</label>
+        <label><input id="psm-standardize" type="checkbox" @bind="Draft.Standardize" /> @L("Standardize")</label>
+        <label for="psm-iterations">@L("Iterations")</label>
+        <input id="psm-iterations" inputmode="numeric" @bind="Draft.Iterations" />
+        <label for="psm-tolerance">@L("Tolerance")</label>
+        <input id="psm-tolerance" inputmode="decimal" value="@Draft.ToleranceText(Text.Culture)" @onchange="e => Draft.SetTolerance(Value(e), Text.Culture)" />
+        <label for="psm-ridge">@L("Ridge")</label>
+        <input id="psm-ridge" inputmode="decimal" value="@Draft.RidgeText(Text.Culture)" @onchange="e => Draft.SetRidge(Value(e), Text.Culture)" />
+        <details>
+            <summary>@L("ModelTerms")</summary>
+            <p id="psm-model-terms-hint">@L("ModelTermsHint")</p>
+            @if (Draft.Intercept)
+            {
+                @foreach (var column in Draft.CategoricalColumns)
+                {
+                    var referenceId = $"psm-reference-{column + 1}";
+                    var suggestions = Draft.ReferenceSuggestions(column);
+                    var listId = suggestions.Count == 0 ? null : $"{referenceId}-levels";
+                    <label for="@referenceId">@string.Format(Text.Culture, L("ReferenceLevel"), column + 1)</label>
+                    <input id="@referenceId" list="@listId" aria-describedby="psm-reference-hint" maxlength="32767"
+                           placeholder="@L("AutomaticReference")" value="@Draft.ReferenceLevel(column)" @onchange="e => Draft.SetReferenceLevel(column, Value(e))" />
+                    @if (listId is not null)
+                    {
+                        <datalist id="@listId">
+                            @foreach (var level in suggestions)
+                            {
+                                <option value="@level"></option>
+                            }
+                        </datalist>
+                    }
+                }
+                @if (Draft.CategoricalColumns.Length > 0)
+                {
+                    <p id="psm-reference-hint">@L("ReferenceHint")</p>
+                }
+            }
+            <button type="button" disabled="@(!Draft.CanAddTerm)" @onclick="() => Draft.AddTerm(PsmModelTermKind.Polynomial)">@L("AddPolynomial")</button>
+            <button type="button" disabled="@(!Draft.CanAddTerm)" @onclick="() => Draft.AddTerm(PsmModelTermKind.Interaction)">@L("AddInteraction")</button>
+            @foreach (var term in Draft.Terms)
+            {
+                var termId = $"psm-term-{term.Id}";
+                <fieldset @key="term.Id">
+                    <legend>@L(term.Kind == PsmModelTermKind.Polynomial ? "Polynomial" : "Interaction")</legend>
+                    <label for="@($"{termId}-columns")">@L(term.Kind == PsmModelTermKind.Polynomial ? "PolynomialColumn" : "InteractionColumns")</label>
+                    <input id="@($"{termId}-columns")" aria-describedby="psm-model-terms-hint" maxlength="32"
+                           value="@term.Columns" @onchange="e => Draft.ChangeTerm(term with { Columns = Value(e) })" />
+                    @if (term.Kind == PsmModelTermKind.Polynomial)
+                    {
+                        <label for="@($"{termId}-degree")">@L("Degree")</label>
+                        <input id="@($"{termId}-degree")" inputmode="numeric" maxlength="1"
+                               value="@term.Degree" @onchange="e => Draft.ChangeTerm(term with { Degree = Value(e) })" />
+                    }
+                    <button type="button" @onclick="() => Draft.RemoveTerm(term.Id)">@L("RemoveTerm")</button>
+                </fieldset>
+            }
+            <label><input id="psm-design-matrix" type="checkbox" @bind="Draft.IncludeDesignMatrix" /> @L("DesignMatrix")</label>
+        </details>
+    }
+
+    <label for="psm-method">@L("Method")</label>
+    <select id="psm-method" @bind="Draft.Method">
+        <option value="@PsmBackendRunMethod.StandardNearestNeighbor">@L("Nearest")</option>
+        <option value="@PsmBackendRunMethod.OptimalPairMatching">@L("Optimal")</option>
+        <option value="@PsmBackendRunMethod.StandardSubclassification">@L("Subclass")</option>
+        <option value="@PsmBackendRunMethod.WeightingOnly">@L("Weights")</option>
+        <option value="@PsmBackendRunMethod.CoarsenedExactMatching">@L("Cem")</option>
+    </select>
+    @if (Draft.Intent.Subclassification)
+    {
+        <label for="psm-strata">@L("Strata")</label>
+        <input id="psm-strata" inputmode="numeric" @bind="Draft.Strata" />
+    }
+    @if (Draft.Intent.Cem)
+    {
+        <label for="psm-cem-bins">@L("CemBins")</label>
+        <input id="psm-cem-bins" inputmode="numeric" @bind="Draft.CemBins" />
+    }
+    <label for="psm-estimand">@L("Estimand")</label>
+    <select id="psm-estimand" @bind="Draft.Estimand">
+        <option value="@PsmEstimand.ATT">@L("Att")</option>
+        <option value="@PsmEstimand.ATC">@L("Atc")</option>
+        @if (PsmMethodCapabilities.SupportsEstimand(Draft.Method, PsmEstimand.ATE))
+        {
+            <option value="@PsmEstimand.ATE">@L("Ate")</option>
+            <option value="@PsmEstimand.ATO">@L("Ato")</option>
+        }
+        @if (PsmMethodCapabilities.SupportsEstimand(Draft.Method, PsmEstimand.ATM))
+        {
+            <option value="@PsmEstimand.ATM">@L("Atm")</option>
+        }
+    </select>
+    @if (Draft.Intent.Matching)
+    {
+        <label for="psm-distance">@L("Distance")</label>
+        <select id="psm-distance" @bind="Draft.Distance">
+            <option value="@PsmDistanceMetric.PropensityScore">@L("Probability")</option>
+            <option value="@PsmDistanceMetric.LogitPropensityScore">Logit</option>
+            <option value="@PsmDistanceMetric.Mahalanobis">@L("Mahalanobis")</option>
+            <option value="@PsmDistanceMetric.MahalanobisWithinPropensityCaliper">@L("MahalanobisWithin")</option>
+        </select>
+        <label for="psm-caliper-scale">@L("CaliperScale")</label>
+        <select id="psm-caliper-scale" @bind="Draft.CaliperScale">
+            <option value="@PsmCaliperScale.None">@L("None")</option>
+            <option value="@PsmCaliperScale.RawPropensityScore">@L("RawScore")</option>
+            <option value="@PsmCaliperScale.StandardizedPropensityScore">@L("SdScore")</option>
+            <option value="@PsmCaliperScale.LogitPropensityScore">Logit</option>
+            <option value="@PsmCaliperScale.StandardizedLogitPropensityScore">@L("SdLogit")</option>
+        </select>
+        @if (Draft.CaliperScale != PsmCaliperScale.None)
+        {
+            <label for="psm-caliper">@L("Caliper")</label>
+            <input id="psm-caliper" inputmode="decimal" value="@Draft.CaliperText(Text.Culture)" @onchange="e => Draft.SetCaliper(Value(e), Text.Culture)" />
+        }
+    }
+    <label for="psm-support">@L("Support")</label>
+    <select id="psm-support" @bind="Draft.CommonSupport" aria-describedby="@(Draft.CommonSupport == PsmCommonSupportMode.None ? null : "psm-support-hint")">
+        <option value="@PsmCommonSupportMode.None">@L("NoSupport")</option>
+        <option value="@PsmCommonSupportMode.DropOutsideOverlapRange">@L("Overlap")</option>
+        <option value="@PsmCommonSupportMode.DropTreatedOutsideControlRange">@L("KeepT")</option>
+        <option value="@PsmCommonSupportMode.DropControlsOutsideTreatedRange">@L("KeepC")</option>
+    </select>
+    @if (Draft.CommonSupport != PsmCommonSupportMode.None)
+    {
+        <p id="psm-support-hint">@L("SupportHint")</p>
+    }
+    @if (Draft.Intent.NearestNeighbor)
+    {
+        <label for="psm-order">@L("Order")</label>
+        <select id="psm-order" @bind="Draft.Order">
+            <option value="@PsmMatchingOrder.AsInput">@L("InputOrder")</option>
+            <option value="@PsmMatchingOrder.PropensityAscending">@L("Asc")</option>
+            <option value="@PsmMatchingOrder.PropensityDescending">@L("Desc")</option>
+            <option value="@PsmMatchingOrder.HardestFirst">@L("Hardest")</option>
+            <option value="@PsmMatchingOrder.Random">@L("Random")</option>
+        </select>
+        @if (Draft.Order == PsmMatchingOrder.Random)
+        {
+            <label for="psm-seed">@L("Seed")</label>
+            <input id="psm-seed" inputmode="numeric" @bind="Draft.Seed" />
+        }
+        <label for="psm-ratio">@L("Ratio")</label>
+        <input id="psm-ratio" inputmode="numeric" @bind="Draft.Ratio" />
+        <label><input id="psm-replacement" type="checkbox" @bind="Draft.Replacement" /> @L("Replacement")</label>
+    }
+    <label for="psm-trim-lower">@L("TrimLower")</label>
+    <input id="psm-trim-lower" inputmode="decimal" value="@Draft.LowerTrimText(Text.Culture)" @onchange="e => Draft.SetLowerTrim(Value(e), Text.Culture)" />
+    <label for="psm-trim-upper">@L("TrimUpper")</label>
+    <input id="psm-trim-upper" inputmode="decimal" value="@Draft.UpperTrimText(Text.Culture)" @onchange="e => Draft.SetUpperTrim(Value(e), Text.Culture)" />
+    @if (Draft.CanRefit)
+    {
+        <label><input id="psm-refit" type="checkbox" @bind="Draft.RefitAfterTrimming" aria-describedby="psm-refit-hint" /> @L("Refit")</label>
+        <p id="psm-refit-hint">@L("RefitHint")</p>
+    }
+    @if (!Draft.Intent.Matching)
+    {
+        <label><input id="psm-normalize" type="checkbox" @bind="Draft.Normalize" /> @L("Normalize")</label>
+    }
+    <label><input id="psm-overlap" type="checkbox" @bind="Draft.IncludeOverlap" /> @L("OverlapOutput")</label>
+    @if (Draft.IncludeOverlap)
+    {
+        <label for="psm-overlap-bins">@L("OverlapBins")</label>
+        <input id="psm-overlap-bins" inputmode="numeric" @bind="Draft.OverlapBins" />
+    }
+    <label><input id="psm-balance" type="checkbox" @bind="Draft.IncludeBalance" /> @L("Balance")</label>
+    <label><input id="psm-love" type="checkbox" @bind="Draft.IncludeLove" /> @L("Love")</label>
+    @if (Draft.IncludeBalance || Draft.IncludeLove)
+    {
+        <label for="psm-threshold">@L("Threshold")</label>
+        <input id="psm-threshold" inputmode="decimal" value="@Draft.ThresholdText(Text.Culture)" @onchange="e => Draft.SetThreshold(Value(e), Text.Culture)" />
+    }
+    <label><input id="psm-weights" type="checkbox" @bind="Draft.IncludeWeights" /> @L("WeightDiagnostics")</label>
+    @if (Draft.IncludeWeights)
+    {
+        <label for="psm-extreme">@L("Extreme")</label>
+        <input id="psm-extreme" inputmode="decimal" value="@Draft.ExtremeText(Text.Culture)" @onchange="e => Draft.SetExtreme(Value(e), Text.Culture)" />
+    }
+    @if (Draft.CanAipw)
+    {
+        <label><input id="psm-aipw" type="checkbox" @bind="Draft.IncludeAipw" /> @L("Aipw")</label>
+    }
+    else if (Draft.CanBootstrap)
+    {
+        <p>@L("AipwEligibility")</p>
+    }
+    @if (Draft.CanBootstrap)
+    {
+        <label for="psm-bootstrap">@L("Bootstrap")</label>
+        <input id="psm-bootstrap" inputmode="numeric" @bind="Draft.Bootstrap" />
+        @if (!string.IsNullOrWhiteSpace(Draft.Bootstrap))
+        {
+            <label for="psm-bootstrap-seed">@L("BootstrapSeed")</label>
+            <input id="psm-bootstrap-seed" inputmode="numeric" @bind="Draft.BootstrapSeed" />
+        }
+    }
+    @if (Draft.CanUseSensitivity)
+    {
+        <label><input id="psm-sensitivity" type="checkbox" @bind="Draft.IncludeSensitivity" /> @L("Sensitivity")</label>
+        @if (Draft.IncludeSensitivity)
+        {
+            <label for="psm-gamma">@L("MaxGamma")</label>
+            <input id="psm-gamma" inputmode="decimal" value="@Draft.MaxGammaText(Text.Culture)" @onchange="e => Draft.SetMaxGamma(Value(e), Text.Culture)" />
+            <label for="psm-gamma-step">@L("GammaStep")</label>
+            <input id="psm-gamma-step" inputmode="decimal" value="@Draft.GammaStepText(Text.Culture)" @onchange="e => Draft.SetGammaStep(Value(e), Text.Culture)" />
+            <label for="psm-sensitivity-tail">@L("SensitivityTail")</label>
+            <select id="psm-sensitivity-tail" @bind="Draft.SensitivityAlternative">
+                @foreach (var value in Enum.GetValues<PsmSensitivityAlternative>())
+                {
+                    <option value="@value">@Alternative(value)</option>
+                }
+            </select>
+        }
+    }
+    @if (Draft.ErrorKey is { } error)
+    {
+        <p role="alert" class="option-error">@L(error)</p>
+    }
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public PsmOptionDraft Draft { get; set; } = default!;
+    [Parameter] public bool Busy { get; set; }
+
+    private static readonly System.Resources.ResourceManager English =
+        new("BESHStat.OfficeAddin.Resources.Psm", typeof(PsmOptionDraft).Assembly);
+    private static readonly System.Resources.ResourceManager Slovak =
+        new("BESHStat.OfficeAddin.Resources.PsmSlovak", typeof(PsmOptionDraft).Assembly);
+
+    private string L(string key)
+    {
+        var resources = Text.Culture.TwoLetterISOLanguageName == "sk" ? Slovak : English;
+        return resources.GetString(key, System.Globalization.CultureInfo.InvariantCulture) ?? key;
+    }
+    private static string Value(ChangeEventArgs args) => args.Value?.ToString() ?? "";
+    private string Alternative(PsmSensitivityAlternative value) => value.ToString() switch
+    {
+        "Greater" => L("Greater"),
+        "Less" => L("Less"),
+        _ => L("TwoSided")
+    };
+
+    private (string Key, string Label, string Value, Action<string> Change)[] Roles() =>
+    [
+        ("treatment", L("Treatment"), Draft.Treatment, value => Draft.Treatment = value),
+        ("covariates", L("Covariates"), Draft.Covariates, value => Draft.Covariates = value),
+        ("categorical", L("Categorical"), Draft.Categorical, value => Draft.Categorical = value),
+        ("outcome", L("Outcome"), Draft.Outcome, value => Draft.Outcome = value),
+        ("id", L("Id"), Draft.Id, value => Draft.Id = value),
+        ("exact", L("Exact"), Draft.Exact, value => Draft.Exact = value)
+    ];
+}

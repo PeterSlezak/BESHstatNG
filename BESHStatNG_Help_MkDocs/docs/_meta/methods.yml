@@ -110,9 +110,10 @@ methods:
   categories:
   - Nonparametric
 - key: ControlCharts
+  analysisId: spc.control-charts
   title: Control Charts
   slug: control-charts
-  short: "**Includes:** Individuals, moving-range, I–MR, X-bar, R, S, X-bar–R, X-bar–S, p, np, c, u, CUSUM, EWMA, and moving-average charts; Phase I and Phase II stages; historical or stage-specific limits; wide and stacked subgroup layouts; exact probability limits for attribute charts; special-cause rule presets and custom rules; explicit exclusions; specification and target lines; detailed chart data, signals, settings, and audit output."
+  short: "**Includes:** Individuals, moving-range, I–MR, X-bar, R, S, X-bar–R, X-bar–S, p, np, c, u, CUSUM, EWMA, and moving-average charts; Phase I and Phase II stages; historical or stage-specific limits; wide and stacked subgroup layouts; exact probability limits for attribute charts; special-cause rule presets and custom rules; point-specific exclusion scopes; specification and target lines; detailed chart data, signals, settings, and audit output. The private Office pane supports control charts and process capability from a complete worksheet range."
   ribbonIds:
   - btm12_1ControlCharts
   onActions:
@@ -594,9 +595,10 @@ methods:
   categories:
   - Regression
 - key: MultivariateControlCharts
+  analysisId: spc.multivariate-control-charts
   title: Multivariate Control Charts
   slug: multivariate-control-charts
-  short: "**Includes:** Hotelling T-squared charts for individual observations and rational subgroups, generalized-variance charts for subgroup dispersion, PCA T-squared and PCA Q charts, multivariate EWMA (MEWMA), Crosier multivariate CUSUM (MCUSUM), Phase I and Phase II stages, historical mean/covariance models, exclusions, covariance regularization, rank-deficiency handling, point diagnostics, variable contributions, chart data, signals, settings, and audit output.."
+  short: "**Includes:** Hotelling T-squared charts for individual observations and rational subgroups, generalized-variance charts for subgroup dispersion, PCA T-squared and PCA Q charts, multivariate EWMA (MEWMA), Crosier multivariate CUSUM (MCUSUM), Phase I and Phase II stages, historical mean/covariance models, point-specific exclusion scopes, covariance regularization, rank-deficiency handling, point diagnostics, variable contributions, chart data, signals, settings, and audit output. The private Office pane uses shared process chart calculations in a dedicated editor."
   ribbonIds:
   - btm12_2MultControlCharts
   onActions:
@@ -731,9 +733,10 @@ methods:
   categories:
     - Regression
 - key: PropensityScoreMatching
+  analysisId: causal.propensity-score-matching
   title: Propensity Score Matching
   slug: propensity-score-matching
-  short: "**Includes:** Propensity score estimation by GLM logistic regression or supplied scores; nearest-neighbor, optimal pair, subclassification, weighting, coarsened exact matching, exact matching restrictions, calipers, common support and trimming; ATT / ATC / ATE / ATO estimands; balance diagnostics, Love-plot data, overlap and weight diagnostics, AIPW doubly robust estimates, bootstrap summaries, and Rosenbaum-style matched-pair sensitivity analysis.  \nEstimate treatment effects for observational studies by balancing treated and control groups using propensity-score-based matching, weighting, and diagnostics."
+  short: "**Includes:** Propensity score estimation by logistic regression or supplied scores; nearest-neighbor matching, constrained optimal pairs, subclassification, weighting and coarsened exact matching; exact groups, calipers, support and trimming; design-only results without an outcome; ATT, ATC, ATE, overlap weighting (ATO) and matching weighting (ATM), according to design; balance, Love-plot, overlap and weight diagnostics; and qualified augmented, resampling and matched-pair sensitivity results. The method guide describes eligibility, score refitting and inference availability."
   ribbonIds:
   - btmCausal_PSM
   onActions:

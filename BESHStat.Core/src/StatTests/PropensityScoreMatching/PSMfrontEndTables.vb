@@ -45,6 +45,7 @@ Namespace CausalInference
             rows.Add(New Object() {"Trim propensity lower", o.TrimPropensityLower})
             rows.Add(New Object() {"Trim propensity upper", o.TrimPropensityUpper})
             rows.Add(New Object() {"Include doubly robust AIPW", fitOptions.IncludeDoublyRobustEstimate})
+            If o.RefitAfterTrimming Then rows.Add(New Object() {"Refit propensity after trimming", True})
             rows.Add(New Object() {"Include overlap diagnostics", fitOptions.IncludeOverlapDiagnostics})
             rows.Add(New Object() {"Include weight diagnostics", fitOptions.IncludeWeightDiagnostics})
             rows.Add(New Object() {"Include Love-plot rows", fitOptions.IncludeLovePlotRows})

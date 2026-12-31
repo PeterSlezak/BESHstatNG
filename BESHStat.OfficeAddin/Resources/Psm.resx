@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="Aipw" xml:space="preserve">
+    <value>Augmented inverse-probability weighting (AIPW)</value>
+  </data>
+  <data name="AipwEligibility" xml:space="preserve"><value>AIPW requires weighting on the full cohort with default trimming limits and unrestricted support.</value></data>
+  <data name="Asc" xml:space="preserve">
+    <value>Increasing score</value>
+  </data>
+  <data name="Atc" xml:space="preserve">
+    <value>ATC · control units</value>
+  </data>
+  <data name="Ate" xml:space="preserve">
+    <value>ATE · whole cohort</value>
+  </data>
+  <data name="Ato" xml:space="preserve">
+    <value>ATO · overlap population</value>
+  </data>
+  <data name="Att" xml:space="preserve">
+    <value>ATT · treated units</value>
+  </data>
+  <data name="Balance" xml:space="preserve">
+    <value>Covariate balance table</value>
+  </data>
+  <data name="BinsError" xml:space="preserve">
+    <value>Choose 2 to 1,000 bins or subclasses.</value>
+  </data>
+  <data name="Bootstrap" xml:space="preserve">
+    <value>Weighting bootstrap replicates (optional)</value>
+  </data>
+  <data name="BootstrapError" xml:space="preserve">
+    <value>Enter 2 to 1,000 replicates and an integer seed.</value>
+  </data>
+  <data name="BootstrapSeed" xml:space="preserve">
+    <value>Bootstrap random seed</value>
+  </data>
+  <data name="Caliper" xml:space="preserve">
+    <value>Caliper width (inclusive)</value>
+  </data>
+  <data name="CaliperError" xml:space="preserve">
+    <value>Select a caliper scale and enter a nonnegative width.</value>
+  </data>
+  <data name="CaliperScale" xml:space="preserve">
+    <value>Caliper scale</value>
+  </data>
+  <data name="Categorical" xml:space="preserve">
+    <value>Categorical covariates</value>
+  </data>
+  <data name="Cem" xml:space="preserve">
+    <value>Coarsened exact matching</value>
+  </data>
+  <data name="CemBins" xml:space="preserve">
+    <value>CEM quantile bins</value>
+  </data>
+  <data name="ColumnsError" xml:space="preserve">
+    <value>Enter valid column positions and keep each list free of duplicates.</value>
+  </data>
+  <data name="Covariates" xml:space="preserve">
+    <value>Covariate columns</value>
+  </data>
+  <data name="Desc" xml:space="preserve">
+    <value>Decreasing score</value>
+  </data>
+  <data name="DiagnosticsError" xml:space="preserve">
+    <value>Enter positive finite diagnostic thresholds.</value>
+  </data>
+  <data name="Distance" xml:space="preserve">
+    <value>Matching distance</value>
+  </data>
+  <data name="Estimand" xml:space="preserve">
+    <value>Target effect</value>
+  </data>
+  <data name="Exact" xml:space="preserve">
+    <value>Exact-match columns (optional)</value>
+  </data>
+  <data name="Extreme" xml:space="preserve">
+    <value>Extreme weight threshold</value>
+  </data>
+  <data name="GammaStep" xml:space="preserve">
+    <value>Gamma step</value>
+  </data>
+  <data name="Greater" xml:space="preserve">
+    <value>Greater</value>
+  </data>
+  <data name="Hardest" xml:space="preserve">
+    <value>Hardest to match first</value>
+  </data>
+  <data name="Hint" xml:space="preserve">
+    <value>Use column positions within the selected range, starting at 1. Separate positions with commas. Blank covariates use the unassigned columns.</value>
+  </data>
+  <data name="Id" xml:space="preserve">
+    <value>Subject label column (optional)</value>
+  </data>
+  <data name="InputOrder" xml:space="preserve">
+    <value>Worksheet order</value>
+  </data>
+  <data name="Intercept" xml:space="preserve">
+    <value>Include intercept</value>
+  </data>
+  <data name="Iterations" xml:space="preserve">
+    <value>Maximum iterations</value>
+  </data>
+  <data name="KeepC" xml:space="preserve">
+    <value>Restrict controls to treated range</value>
+  </data>
+  <data name="KeepT" xml:space="preserve">
+    <value>Restrict treated to control range</value>
+  </data>
+  <data name="Less" xml:space="preserve">
+    <value>Less</value>
+  </data>
+  <data name="Logistic" xml:space="preserve">
+    <value>Fit binary logistic model</value>
+  </data>
+  <data name="Love" xml:space="preserve">
+    <value>Love plot and data</value>
+  </data>
+  <data name="Mahalanobis" xml:space="preserve">
+    <value>Mahalanobis</value>
+  </data>
+  <data name="MahalanobisWithin" xml:space="preserve">
+    <value>Mahalanobis within propensity caliper</value>
+  </data>
+  <data name="MatchingError" xml:space="preserve">
+    <value>Enter a positive matching ratio and an integer seed.</value>
+  </data>
+  <data name="MaxGamma" xml:space="preserve">
+    <value>Maximum gamma</value>
+  </data>
+  <data name="Method" xml:space="preserve">
+    <value>Design</value>
+  </data>
+  <data name="ModelError" xml:space="preserve">
+    <value>Enter valid logistic iteration, tolerance and ridge settings.</value>
+  </data>
+  <data name="Nearest" xml:space="preserve">
+    <value>Nearest-neighbour matching</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Normalize" xml:space="preserve">
+    <value>Normalize final weights within each arm</value>
+  </data>
+  <data name="NoSupport" xml:space="preserve">
+    <value>No restriction</value>
+  </data>
+  <data name="Optimal" xml:space="preserve">
+    <value>Optimal 1:1 pair matching</value>
+  </data>
+  <data name="Options" xml:space="preserve">
+    <value>Propensity score matching</value>
+  </data>
+  <data name="Order" xml:space="preserve">
+    <value>Matching order</value>
+  </data>
+  <data name="Outcome" xml:space="preserve">
+    <value>Outcome column (optional)</value>
+  </data>
+  <data name="Overlap" xml:space="preserve">
+    <value>Keep overlap in both groups</value>
+  </data>
+  <data name="OverlapBins" xml:space="preserve">
+    <value>Distribution bins</value>
+  </data>
+  <data name="OverlapOutput" xml:space="preserve">
+    <value>Report score distributions and overlap</value>
+  </data>
+  <data name="Probability" xml:space="preserve">
+    <value>Probability</value>
+  </data>
+  <data name="Random" xml:space="preserve">
+    <value>Seeded random order</value>
+  </data>
+  <data name="Ratio" xml:space="preserve">
+    <value>Partners per focal unit</value>
+  </data>
+  <data name="RawScore" xml:space="preserve">
+    <value>Probability</value>
+  </data>
+  <data name="Replacement" xml:space="preserve">
+    <value>Allow partner reuse</value>
+  </data>
+  <data name="Reverse" xml:space="preserve">
+    <value>Reverse treatment and control</value>
+  </data>
+  <data name="Ridge" xml:space="preserve">
+    <value>Logistic ridge penalty</value>
+  </data>
+  <data name="Score" xml:space="preserve">
+    <value>Supplied score column</value>
+  </data>
+  <data name="ScoreHint" xml:space="preserve">
+    <value>When treatment is reversed, original-treatment probabilities are complemented once. Final-treatment probabilities are used as supplied.</value>
+  </data>
+  <data name="ScoreMethod" xml:space="preserve">
+    <value>Propensity scores</value>
+  </data>
+  <data name="SdLogit" xml:space="preserve">
+    <value>Logit in SD units</value>
+  </data>
+  <data name="SdScore" xml:space="preserve">
+    <value>Probability in SD units</value>
+  </data>
+  <data name="Seed" xml:space="preserve">
+    <value>Random seed</value>
+  </data>
+  <data name="Sensitivity" xml:space="preserve">
+    <value>Rosenbaum matched-pair sensitivity</value>
+  </data>
+  <data name="SensitivityError" xml:space="preserve">
+    <value>Enter a maximum gamma of at least 1 and a positive step, with at most 1,001 levels.</value>
+  </data>
+  <data name="SensitivityTail" xml:space="preserve">
+    <value>Sensitivity alternative</value>
+  </data>
+  <data name="Standardize" xml:space="preserve">
+    <value>Standardize the expanded model columns</value>
+  </data>
+  <data name="Strata" xml:space="preserve">
+    <value>Number of subclasses</value>
+  </data>
+  <data name="Subclass" xml:space="preserve">
+    <value>Subclassification</value>
+  </data>
+  <data name="Supplied" xml:space="preserve">
+    <value>Use supplied probabilities</value>
+  </data>
+  <data name="Support" xml:space="preserve">
+    <value>Common support</value>
+  </data>
+  <data name="Threshold" xml:space="preserve">
+    <value>Absolute SMD guideline</value>
+  </data>
+  <data name="Tolerance" xml:space="preserve">
+    <value>Logistic tolerance</value>
+  </data>
+  <data name="TreatedLabel" xml:space="preserve">
+    <value>Treated label for text treatment (exact)</value>
+  </data>
+  <data name="Treatment" xml:space="preserve">
+    <value>Treatment column</value>
+  </data>
+  <data name="TrimError" xml:space="preserve">
+    <value>Enter a lower bound from 0 to below 0.5 and an upper bound above 0.5 through 1.</value>
+  </data>
+  <data name="TrimLower" xml:space="preserve">
+    <value>Lower trimming bound</value>
+  </data>
+  <data name="TrimUpper" xml:space="preserve">
+    <value>Upper trimming bound</value>
+  </data>
+  <data name="TwoSided" xml:space="preserve">
+    <value>Two-sided</value>
+  </data>
+  <data name="WeightDiagnostics" xml:space="preserve">
+    <value>Weight diagnostics and effective sample size</value>
+  </data>
+  <data name="Weights" xml:space="preserve">
+    <value>Propensity weighting</value>
+  </data>
+  <data name="Atm" xml:space="preserve"><value>ATM · matching-weight population</value></data>
+  <data name="ScoreArm" xml:space="preserve"><value>Supplied probabilities describe</value></data>
+  <data name="ScoreFinalArm" xml:space="preserve"><value>Treated arm after coding and reversal</value></data>
+  <data name="ScoreOriginalArm" xml:space="preserve"><value>Treated arm before reversal</value></data>
+  <data name="ModelTerms" xml:space="preserve"><value>Model terms and category references</value></data>
+  <data name="ModelTermsHint" xml:space="preserve"><value>Use covariate column positions. A polynomial uses one continuous covariate. An interaction uses 2 to 4 distinct covariates separated by commas.</value></data>
+  <data name="TermsError" xml:space="preserve"><value>Check term columns, remove duplicates and use polynomial degrees from 2 to 6.</value></data>
+  <data name="ReferenceLevel" xml:space="preserve"><value>Reference level for column {0}</value></data>
+  <data name="AutomaticReference" xml:space="preserve"><value>Automatic reference</value></data>
+  <data name="ReferenceHint" xml:space="preserve"><value>Choose a suggested level after validating the range or enter the exact worksheet value. Leave blank for the first retained level.</value></data>
+  <data name="ReferenceError" xml:space="preserve"><value>Enter a reference value of at most 32,767 characters.</value></data>
+  <data name="AddPolynomial" xml:space="preserve"><value>Add polynomial</value></data>
+  <data name="AddInteraction" xml:space="preserve"><value>Add interaction</value></data>
+  <data name="Polynomial" xml:space="preserve"><value>Polynomial term</value></data>
+  <data name="Interaction" xml:space="preserve"><value>Interaction term</value></data>
+  <data name="PolynomialColumn" xml:space="preserve"><value>Continuous covariate column</value></data>
+  <data name="InteractionColumns" xml:space="preserve"><value>Covariate columns in the interaction</value></data>
+  <data name="Degree" xml:space="preserve"><value>Degree (2 to 6)</value></data>
+  <data name="RemoveTerm" xml:space="preserve"><value>Remove term</value></data>
+  <data name="DesignMatrix" xml:space="preserve"><value>Include expanded design matrix</value></data>
+  <data name="SupportHint" xml:space="preserve"><value>Common support is assessed after trimming within each selected exact group.</value></data>
+  <data name="Refit" xml:space="preserve"><value>Refit the model after trimming</value></data>
+  <data name="RefitHint" xml:space="preserve"><value>Fit once more on the retained cohort with trimming, support and exact groups held fixed.</value></data>
+</root>

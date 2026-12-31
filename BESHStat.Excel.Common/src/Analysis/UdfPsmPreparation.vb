@@ -45,6 +45,18 @@ Imports BESHStatNG.Excel.Common.PropensityScoreUDFsOptions
 
         Public Shared Sub ApplyOption(fitOptions As PsmComprehensiveFitOptions, key As String, value As String)
             Dim o As PsmOptions = fitOptions.StandardOptions
+            If key = "refitaftertrimming" Then
+                o.RefitAfterTrimming = ParseBoolean(value, o.RefitAfterTrimming)
+                Return
+            End If
+            If key = "bootstrapreplicates" Then
+                fitOptions.BootstrapReplicates = ParseInteger(value, fitOptions.BootstrapReplicates)
+                Return
+            End If
+            If key = "bootstrapseed" Then
+                fitOptions.BootstrapSeed = ParseInteger(value, fitOptions.BootstrapSeed)
+                Return
+            End If
             Select Case LegacyUdfText.CaseToken(key, New String() {"method", "runmethod", "estimand", "scoremethod", "score", "distance", "distancemetric", "ratio", "matchingratio", "k", "replacement", "withreplacement", "caliperscale", "calipertype", "caliper", "order", "matchingorder", "support", "commonsupport", "seed", "randomseed", "intercept", "includeintercept", "standardize", "standardizecovariates", "maxiter", "logisticmaxiterations", "tol", "tolerance", "logistictolerance", "ridge", "ridgepenalty", "logisticridgepenalty", "smd", "smdthreshold", "balancesmdthreshold", "vrlower", "varianceratiolower", "vrupper", "varianceratioupper", "strata", "subclasses", "subclassificationstrata", "normalize", "normalizeweights", "normalizeweightstosamplesize", "trimlower", "trimpropensitylower", "trimupper", "trimpropensityupper", "dr", "aipw", "doublyrobust", "overlap", "overlapdiagnostics", "weightdiagnostics", "loveplot", "loveplotrows", "overlapbins", "overlapbincount", "extremeweight", "extremeweightcutoff", "cembins", "bins", "defaultcovariatebins", "psbins", "propensityscorebins", "includeps", "includepropensityscore"})
                 Case "method", "runmethod"
                     fitOptions.RunMethod = ParseRunMethod(value, fitOptions.RunMethod)

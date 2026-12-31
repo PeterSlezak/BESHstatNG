@@ -11,13 +11,14 @@ Namespace CausalInference
     ''' <summary>
     ''' Target estimand for propensity-score methods.
     ''' ATT/ATC are directly supported by nearest-neighbour matching.
-    ''' ATE/ATO are primarily supported through weighting and diagnostics.
+    ''' ATE/ATO are primarily supported through weighting and diagnostics. ATM targets the smaller arm in each retained cell.
     ''' </summary>
     Public Enum PsmEstimand
         ATT = 0
         ATC = 1
         ATE = 2
         ATO = 3
+        ATM = 4
     End Enum
 
     Public Enum PsmScoreMethod
@@ -100,6 +101,8 @@ Namespace CausalInference
         Public Property NormalizeWeightsToSampleSize As Boolean = True
         Public Property TrimPropensityLower As Double = 0.0
         Public Property TrimPropensityUpper As Double = 1.0
+        Public Property RefitAfterTrimming As Boolean
+        Public Property RequireFullScoreRank As Boolean
 
         Public Sub Validate()
             If MatchingRatio < 1 Then Throw New ArgumentOutOfRangeException("MatchingRatio", "Matching ratio must be at least 1.")
@@ -110,6 +113,10 @@ Namespace CausalInference
             If TrimPropensityLower < 0 OrElse TrimPropensityLower >= 0.5 Then Throw New ArgumentOutOfRangeException("TrimPropensityLower", "Lower trimming bound must be in [0, 0.5).")
             If TrimPropensityUpper > 1 OrElse TrimPropensityUpper <= 0.5 Then Throw New ArgumentOutOfRangeException("TrimPropensityUpper", "Upper trimming bound must be in (0.5, 1].")
             If TrimPropensityLower >= TrimPropensityUpper Then Throw New ArgumentException("Lower trimming bound must be less than upper trimming bound.")
+            If RefitAfterTrimming AndAlso (ScoreMethod <> PsmScoreMethod.LogisticRegression OrElse
+                (TrimPropensityLower = 0.0R AndAlso TrimPropensityUpper = 1.0R)) Then
+                Throw New ArgumentException("Refitting requires estimated scores and non-default trimming limits.")
+            End If
             If CaliperScale <> PsmCaliperScale.None Then
                 If Double.IsNaN(Caliper) OrElse Caliper < 0 Then Throw New ArgumentOutOfRangeException("Caliper", "Caliper must be non-negative when a caliper scale is selected.")
             End If
@@ -131,6 +138,13 @@ Namespace CausalInference
         Public Property CovariateNames As String()
         Public Property SuppliedPropensityScores As Double()
         Public Property ExactGroupLabels As String()
+        ''' <summary>Optional ordinal identities distinct from the aligned report labels.</summary>
+        Public Property ExactGroupKeys As String()
+
+        Friend Function ExactGroupKey(row As Integer) As String
+            If ExactGroupKeys IsNot Nothing Then Return ExactGroupKeys(row)
+            Return If(ExactGroupLabels Is Nothing, "", If(ExactGroupLabels(row), ""))
+        End Function
 
         Public ReadOnly Property RowCount As Integer
             Get
@@ -156,6 +170,10 @@ Namespace CausalInference
             If Ids IsNot Nothing AndAlso Ids.Length <> Treatment.Length Then Throw New ArgumentException("Ids length must match treatment length.")
             If Outcome IsNot Nothing AndAlso Outcome.Length <> Treatment.Length Then Throw New ArgumentException("Outcome length must match treatment length.")
             If ExactGroupLabels IsNot Nothing AndAlso ExactGroupLabels.Length <> Treatment.Length Then Throw New ArgumentException("Exact group labels length must match treatment length.")
+            If ExactGroupKeys IsNot Nothing AndAlso (ExactGroupLabels Is Nothing OrElse
+                ExactGroupKeys.Length <> Treatment.Length OrElse ExactGroupKeys.Any(Function(key) String.IsNullOrEmpty(key))) Then
+                Throw New ArgumentException("Exact group keys require one nonempty identity and a display label per row.")
+            End If
             If CovariateNames IsNot Nothing AndAlso CovariateNames.Length <> Covariates.GetLength(1) Then Throw New ArgumentException("Covariate names length must match covariate column count.")
             If options.ScoreMethod = PsmScoreMethod.Supplied Then
                 If SuppliedPropensityScores Is Nothing OrElse SuppliedPropensityScores.Length <> Treatment.Length Then Throw New ArgumentException("Supplied propensity scores are required and must match treatment length.")
@@ -207,18 +225,34 @@ Namespace CausalInference
         Public Property PropensityScore As Double = Double.NaN
         Public Property LogitPropensityScore As Double = Double.NaN
         Public Property ExactGroupLabel As String = ""
+        Friend Property ExactGroupIdentity As String
+        Friend ReadOnly Property ExactGroupKey As String
+            Get
+                Return If(ExactGroupIdentity, If(ExactGroupLabel, ""))
+            End Get
+        End Property
         Public Property IncludedByCommonSupport As Boolean = True
         Public Property IncludedByTrimming As Boolean = True
+        Public Property IncludedByExactRestriction As Boolean = True
+        Public ReadOnly Property IsEligible As Boolean
+            Get
+                Return IncludedByTrimming AndAlso IncludedByCommonSupport AndAlso IncludedByExactRestriction
+            End Get
+        End Property
     End Class
 
     Public Class PsmScoreModelResult
         Public Property Method As PsmScoreMethod
         Public Property Scores As Double()
+        Public Property UnclippedScores As Double()
+        Public Property PredictorCenters As Double()
+        Public Property PredictorScales As Double()
         Public Property LinearPredictor As Double()
         Public Property Coefficients As Double()
         Public Property StandardErrors As Double()
         Public Property VariableNames As String()
         Public Property Converged As Boolean
+        Public Property SeparationDetected As Boolean
         Public Property Iterations As Integer
         Public Property LogLikelihood As Double
         Public Property Warnings As New List(Of String)()
@@ -298,6 +332,11 @@ Namespace CausalInference
     End Class
 
     Public Class PsmResult
+        Public Property OriginalScoreModel As PsmScoreModelResult
+        Public Property RefittedScoreModel As PsmScoreModelResult
+        Public Property SubclassWeights As Double()
+        Public Property SubclassIds As Integer()
+        Public Property StandardizedCaliperDivisor As Double?
         Public Property Options As PsmOptions
         Public Property Observations As List(Of PsmObservation)
         Public Property ScoreModel As PsmScoreModelResult

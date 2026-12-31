@@ -17,7 +17,11 @@ public sealed class OfficeUsabilityRouteMatrixTests
             [AnalysisIds.KMeans] = typeof(ClusteringAnalysisOptions),
             [AnalysisIds.HierarchicalClustering] = typeof(ClusteringAnalysisOptions),
             [AnalysisIds.FactorAnalysis] = typeof(FactorInputAnalysisOptions),
-            [AnalysisIds.DiscriminantAnalysis] = typeof(DiscriminantInputAnalysisOptions)
+            [AnalysisIds.DiscriminantAnalysis] = typeof(DiscriminantInputAnalysisOptions),
+            [AnalysisIds.Ancova] = typeof(AncovaOptions),
+            [AnalysisIds.ControlCharts] = typeof(SpcWorksheetOptions),
+            [AnalysisIds.MultivariateControlCharts] = typeof(SpcWorksheetOptions),
+            [AnalysisIds.PropensityScoreMatching] = typeof(PsmAnalysisOptions)
         };
 
     public static IEnumerable<object[]> PublicIds => AnalysisCatalog.All
@@ -28,17 +32,17 @@ public sealed class OfficeUsabilityRouteMatrixTests
     public void RunnableCatalogueKeepsItsExactRegistrationAndMenuMultiplicity()
     {
         var catalogue = AnalysisCatalog.All.Select(method => method.Id).ToArray();
-        Assert.AreEqual(68, catalogue.Length);
+        Assert.AreEqual(72, catalogue.Length);
         Assert.AreEqual(0, AnalysisCatalog.InputReviews.Count);
         var registrations = AnalysisHandlerRegistry.All.GroupBy(handler => handler.AnalysisId, StringComparer.Ordinal).ToArray();
-        Assert.AreEqual(128, AnalysisHandlerRegistry.All.Count);
+        Assert.AreEqual(132, AnalysisHandlerRegistry.All.Count);
         CollectionAssert.AreEquivalent(catalogue, registrations.Select(group => group.Key).ToArray());
         CollectionAssert.AreEquivalent(SingleRegistrationOptions.Keys.ToArray(), registrations.Where(group => group.Count() == 1).Select(group => group.Key).ToArray());
         Assert.AreEqual(60, registrations.Count(group => group.Count() == 2));
 
         var menu = new AnalysisNavigationMenu(new AnalysisNavigationCatalog(), new());
         var enabled = menu.Groups.SelectMany(group => group.Methods).Where(method => method.CanEdit).ToArray();
-        Assert.AreEqual(69, enabled.Length);
+        Assert.AreEqual(73, enabled.Length);
         CollectionAssert.AreEquivalent(catalogue, enabled.Select(method => method.AnalysisId).Distinct(StringComparer.Ordinal).ToArray());
         var repeated = enabled.GroupBy(method => method.AnalysisId, StringComparer.Ordinal).Single(group => group.Count() > 1);
         Assert.AreEqual(AnalysisIds.CorrespondenceAnalysis, repeated.Key);

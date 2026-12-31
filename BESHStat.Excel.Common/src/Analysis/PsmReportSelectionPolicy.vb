@@ -31,17 +31,29 @@ Imports BESHStatNG.Core.CausalInference
                 Case PsmReportSection.InputData
                     Return New List(Of ResultTable) From {PsmFormattedResultTables.AnalyzedInputDataTable(input, sourceRows)}
                 Case PsmReportSection.Results
-                    Return PsmFormattedResultTables.GeneralResultTables(result, options, summary)
+                    Dim tables = PsmFormattedResultTables.GeneralResultTables(result, options, summary,
+                        includeOutcome:=input Is Nothing OrElse input.Outcome IsNot Nothing)
+                    If result?.Result?.RefittedScoreModel IsNot Nothing Then
+                        tables.Add(PsmFormattedResultTables.MatrixToResultTable("Propensity score refit by source row",
+                            PsmFormattedResultTables.RefitScoreAudit(result.Result, sourceRows)))
+                    End If
+                    If result?.Bootstrap IsNot Nothing Then
+                        tables.Add(PsmFormattedResultTables.MatrixToResultTable("Weighting bootstrap",
+                            PsmBootstrapWorksheetTables.Summary(result)))
+                        tables.Add(PsmFormattedResultTables.MatrixToResultTable("Bootstrap draws",
+                            PsmBootstrapWorksheetTables.Draws(result)))
+                    End If
+                    Return tables
                 Case PsmReportSection.Diagnostics
                     Return PsmFormattedResultTables.DiagnosticsTables(input, result, includeDefaultSensitivity:=True)
                 Case PsmReportSection.RowAudit
                     Return PsmFormattedResultTables.RowAuditTables(input, result, sourceRows)
                 Case PsmReportSection.MatchedPairs
-                    Return PsmFormattedResultTables.MatchedPairsTables(input, result)
+                    Return PsmFormattedResultTables.MatchedPairsTables(input, result, sourceRows)
                 Case PsmReportSection.MatchedData
                     Return PsmFormattedResultTables.MatchedDatasetTables(input, result, sourceRows)
                 Case PsmReportSection.Cem
-                    Return PsmFormattedResultTables.CoarsenedExactTables(input, result)
+                    Return PsmFormattedResultTables.CoarsenedExactTables(input, result, sourceRows)
                 Case Else
                     Return New List(Of ResultTable)
             End Select
@@ -50,8 +62,7 @@ Imports BESHStatNG.Core.CausalInference
     Public NotInheritable Class PsmReportSelectionPolicy
         Private Sub New()
         End Sub
-        ''' <summary>Phase selections allow the native handler to read checkboxes at its original
-        ''' boundaries, including its second BuildFitOptions call. No re-entrant state fix is applied.</summary>
+        ''' <summary>Phase selections allow the native handler to read output checkboxes at its publication boundaries.</summary>
         Public Shared Function Plan(diagnostics As Boolean, matches As Boolean, love As Boolean, hasLoveRows As Boolean, hasCem As Boolean) As IReadOnlyList(Of PsmReportSheet)
             Dim sheets As New List(Of PsmReportSheet) From {New PsmReportSheet(PsmReportSection.InputData, "Input Data"), New PsmReportSheet(PsmReportSection.Results, "Results")}
             sheets.AddRange(DiagnosticSheets(diagnostics))

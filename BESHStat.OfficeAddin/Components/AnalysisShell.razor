@@ -9,13 +9,33 @@
 <section aria-labelledby="analysis-navigation-title" lang="@Text.Culture.Name">
     <h2 id="analysis-navigation-title">@Text["ChooseAnalysis"]</h2>
     <div class="analysis-navigation">
+        <label for="analysis-search">@Text["AnalysisSearch"]</label>
+        <input id="analysis-search" type="search" maxlength="120" @bind="search" @bind:event="oninput" disabled="@(pilotBusy || switching)" />
+        @if (!string.IsNullOrWhiteSpace(search))
+        {
+            var matches = Menu.Search(search, Text).ToArray();
+            @if (matches.Length == 0)
+            {
+                <p role="status">@Text["AnalysisSearchEmpty"]</p>
+            }
+            else
+            {
+                <ul aria-label="@Text["AnalysisSearchResults"]">
+                    @foreach (var match in matches)
+                    {
+                        <li @key="match.Key"><button type="button" disabled="@(pilotBusy || switching)"
+                            @onclick="() => ChooseSearchMatch(match.AnalysisId)">@Text.AnalysisTitle(match.AnalysisId, match.DisplayName)</button></li>
+                    }
+                </ul>
+            }
+        }
         <label for="analysis-group">@Text["AnalysisGroup"]</label>
         <select id="analysis-group" value="@(state?.SelectedGroup?.Category ?? "")" @onchange="ChangeGroup" disabled="@(pilotBusy || switching)"
                 aria-describedby="analysis-availability">
             <option value="">@Text["SelectAnalysisGroup"]</option>
             @foreach (var group in Menu.Groups)
             {
-                <option @key="group.Category" value="@group.Category">@(group.Category == "Survival Analysis" ? Text["SurvivalCategory"] : group.Category == "Multivariate Analysis" ? Text["MultivariateCategory"] : group.Category)</option>
+                <option @key="group.Category" value="@group.Category">@Text.AnalysisCategory(group.Category)</option>
             }
         </select>
         <label for="analysis-method">@Text["StatisticalMethod"]</label>
@@ -46,7 +66,7 @@
                     @if (editor.Draft is not CompetingRiskOptionDraft)
                     {
                         @if (selected.Availability != BESHStatNG.Excel.Common.AnalysisAvailability.InputReviewInCommon &&
-                            editor.Draft is not (DistributionPlotDraft or CorrespondenceOptionDraft or ClusteringOptionDraft or FactorInputOptionDraft))
+                            editor.Draft is not (DistributionPlotDraft or CorrespondenceOptionDraft or ClusteringOptionDraft or FactorInputOptionDraft or SpcOptionDraft or PsmOptionDraft))
                         {
                             <p role="status">@Text[editor.Draft.AlphaInherited ? "Inherited" : "Explicit"]</p>
                         }
@@ -63,11 +83,16 @@
 
 @code {
     private AnalysisNavigationState? state;
+    private string search = "";
     [Parameter] public bool HostAvailable { get; set; }
     [Parameter] public int ReadinessGeneration { get; set; }
     [Parameter] public EventCallback<bool> BusyChanged { get; set; }
     private bool pilotBusy;
     private bool switching;
+    private async Task ChooseSearchMatch(string id)
+    {
+        if (await NavigateFromCommandAsync(id)) search = "";
+    }
     public async Task<bool> NavigateFromCommandAsync(string analysisId)
     {
         if (disposed || pilotBusy || switching || Preferences.Applying || !Catalog.TryGet(analysisId,out var descriptor)) return false;

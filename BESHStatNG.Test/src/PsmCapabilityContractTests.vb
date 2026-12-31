@@ -66,9 +66,12 @@ Public Class PsmCapabilityContractTests
     Public Sub CapabilityContract_ExposesOnlyImplementedEstimands()
         AssertEstimands(PsmBackendRunMethod.StandardNearestNeighbor, PsmEstimand.ATT, PsmEstimand.ATC)
         AssertEstimands(PsmBackendRunMethod.OptimalPairMatching, PsmEstimand.ATT, PsmEstimand.ATC)
-        AssertEstimands(PsmBackendRunMethod.StandardSubclassification, PsmEstimand.ATT, PsmEstimand.ATC, PsmEstimand.ATE, PsmEstimand.ATO)
+        AssertEstimands(PsmBackendRunMethod.StandardSubclassification, PsmEstimand.ATT, PsmEstimand.ATC, PsmEstimand.ATE, PsmEstimand.ATO, PsmEstimand.ATM)
         AssertEstimands(PsmBackendRunMethod.WeightingOnly, PsmEstimand.ATT, PsmEstimand.ATC, PsmEstimand.ATE, PsmEstimand.ATO)
-        AssertEstimands(PsmBackendRunMethod.CoarsenedExactMatching, PsmEstimand.ATT, PsmEstimand.ATC, PsmEstimand.ATE, PsmEstimand.ATO)
+        AssertEstimands(PsmBackendRunMethod.CoarsenedExactMatching, PsmEstimand.ATT, PsmEstimand.ATC, PsmEstimand.ATE, PsmEstimand.ATO, PsmEstimand.ATM)
+        Assert.AreEqual(3, CInt(PsmEstimand.ATO))
+        Assert.AreEqual(4, CInt(PsmEstimand.ATM))
+        Assert.IsFalse(PsmMethodCapabilities.SupportsDoublyRobust(PsmBackendRunMethod.CoarsenedExactMatching, PsmEstimand.ATM))
     End Sub
 
     <TestMethod()>

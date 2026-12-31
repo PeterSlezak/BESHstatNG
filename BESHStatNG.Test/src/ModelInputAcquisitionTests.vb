@@ -99,6 +99,32 @@ Public Class ModelInputAcquisitionTests
         End If
     End Sub
 
+    <TestMethod>
+    Public Sub PreparedWorksheetExactRoleRetainsNumericTextAndCaseIdentity()
+        Dim model As Object(,) = {{"t", "x"}, {1.0R, 1.0R}, {0.0R, 2.0R}, {1.0R, 3.0R}, {0.0R, 4.0R},
+            {1.0R, 5.0R}, {0.0R, 6.0R}}
+        Dim exact As Object(,) = {{"site", "code"}, {"A | B", 1}, {"A | B", 1.0R}, {"A | B", "1"}, {"A | B", "1"},
+            {"a | b", 1.0R}, {"A | B ", 1.0R}}
+        Dim spec As New PsmDataImportSpec With {.TreatmentKey = "t",
+            .ExactGroupKeys = New List(Of String) From {"site", "code"}}
+        Dim data As New psmData With {.RawCovariateKeys = New List(Of String) From {"x"},
+            .EffectiveEffectItems = New List(Of Object) From {"x"}, .PropensityTermSpecs = New Dictionary(Of String, TermSpec)}
+        Dim operation As New WindowsImportOperation(2, Function(role)
+            If role = 0 Then Return Legacy({"A11:A17", "B11:B17"}, model)
+            Return Legacy({"C11:C17", "D11:D17"}, exact)
+        End Function, Nothing)
+        data.ImportPreparedWorksheetRoles(spec, operation)
+        Dim keys = data.Input.ExactGroupKeys
+        Assert.AreEqual(keys(0), keys(1))
+        Assert.AreEqual(keys(2), keys(3))
+        Assert.AreEqual(4, keys.Distinct(StringComparer.Ordinal).Count())
+        Assert.AreEqual("""A | B"" | 1", data.Input.ExactGroupLabels(0))
+        Assert.AreEqual("""A | B"" | ""1""", data.Input.ExactGroupLabels(2))
+        Assert.AreNotEqual(PsmExactGroup.FromCells({9007199254740992L}).Key, PsmExactGroup.FromCells({9007199254740993L}).Key)
+        Assert.AreEqual(PsmExactGroup.FromCells({0.0R}).Key, PsmExactGroup.FromCells({-0.0R}).Key)
+        Assert.AreEqual(PsmExactGroup.FromCells({0.125D}).Key, PsmExactGroup.FromCells({0.125R}).Key)
+    End Sub
+
     <DataTestMethod><DataRow("A:A", "B:B")><DataRow("$A:$A", "$B:$B")>
     <DataRow("$A$1:$A$1048576", "$B$1:$B$1048576")><DataRow("A1:A7", "B1:B7")>
     Public Sub SurvivalFormReferenceUsesOneOwnerAndPreservesRoleOrder(time As String, status As String)

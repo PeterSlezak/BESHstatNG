@@ -69,6 +69,317 @@ Public Class PropensityScoreWorkflowAdapterTests
         Assert.IsTrue(import.Any(Function(m) m.DeclaringType = GetType(PsmAlignedInputAxis) AndAlso m.IsConstructor))
     End Sub
     <TestMethod>
+    Public Sub UdfRawDesignOnlyKeepsOptimalAssignmentAndBalanceWithoutOutcome()
+        Dim imported As psmData = Nothing
+        Dim treatment As Object(,) = {{1.0R}, {1.0R}, {0.0R}, {0.0R}}
+        Dim covariates As Object(,) = {{0.0R}, {1.0R}, {2.0R}, {3.0R}}
+        Dim scores As Object(,) = {{0.25R}, {0.375R}, {0.375R}, {0.875R}}
+        Dim ids As Object(,) = {{"12"}, {"13"}, {"14"}, {"15"}}
+        Assert.IsTrue(Global.BESHStatNG.UdfDataImport.TryGetPsmData(ids, treatment, Nothing, covariates, Nothing,
+            PsmScoreMethod.Supplied, scores, Nothing, Nothing, Nothing, imported))
+        Assert.IsNull(imported.Input.Outcome)
+        Assert.AreEqual(4, imported.Input.RowCount)
+        Dim options As New PsmComprehensiveFitOptions With {.RunMethod = PsmBackendRunMethod.OptimalPairMatching,
+            .IncludeDoublyRobustEstimate = False,
+            .StandardOptions = New PsmOptions With {.ScoreMethod = PsmScoreMethod.Supplied, .Caliper = 0.25R,
+                .CaliperScale = PsmCaliperScale.RawPropensityScore}}
+        Dim fit = PsmComprehensiveBackend.Fit(imported.Input, options)
+        Dim link = fit.Result.Matches.Single()
+        Assert.AreEqual("13", imported.Input.Ids(link.TreatedRowIndex))
+        Assert.AreEqual("14", imported.Input.Ids(link.ControlRowIndex))
+        Assert.AreEqual(0.0R, link.Distance, 1.0E-12)
+        Assert.IsNull(fit.Result.MatchedEffect)
+        Assert.IsTrue(fit.LovePlotRows.Count > 0)
+        Dim matches = UdfPsmDataPreparation.BuildNamedTable(fit, options, Function() imported.Input,
+                                                           Function() imported.RowIds, "matches", Function() Nothing)
+        Assert.AreEqual(2, matches.GetLength(0))
+        Dim effects = UdfPsmDataPreparation.BuildNamedTable(fit, options, Function() imported.Input,
+                                                           Function() imported.RowIds, "effect", Function() Nothing)
+        Assert.AreEqual("No effect estimates available", CStr(effects(0, 0)))
+    End Sub
+
+    <TestMethod>
+    Public Sub ExactTupleDelimitersDoNotCreateCrossGroupPartners()
+        Dim imported As New psmData()
+        imported.DataImportFromRawMatrices(New PsmDataRawMatrixSpec With {
+            .ModelRawInput = New Object(,) {{1, 1}, {0, 2}, {1, 3}, {0, 4}},
+            .ModelVariableNames = {"t", "x"}, .TreatmentKey = "t", .SelectedCovariateKeys = New List(Of String) From {"x"},
+            .SuppliedScoreRawInput = New Object(,) {{0.2R}, {0.8R}, {0.8R}, {0.2R}},
+            .SuppliedScoreVariableNames = {"e"}, .ScoreMethod = PsmScoreMethod.Supplied,
+            .ExactGroupRawInput = New Object(,) {{"A | B", "C"}, {"A | B", "C"}, {"A", "B | C"}, {"A", "B | C"}},
+            .ExactGroupVariableNames = {"Exact1", "Exact2"}, .FirstSourceRow = 12})
+        Assert.IsNull(imported.Input.Outcome)
+        Dim input = imported.Input
+        CollectionAssert.AreEqual({12, 13, 14, 15}, imported.RowIds)
+        Assert.AreEqual(input.ExactGroupKeys(0), input.ExactGroupKeys(1))
+        Assert.AreNotEqual(input.ExactGroupKeys(0), input.ExactGroupKeys(2))
+        Assert.AreEqual(input.ExactGroupKeys(2), input.ExactGroupKeys(3))
+        Dim roles = New PsmBackendRunMethod() {PsmBackendRunMethod.StandardNearestNeighbor, PsmBackendRunMethod.OptimalPairMatching}
+        For Each role In roles
+            Dim options As New PsmComprehensiveFitOptions With {.RunMethod = role, .StandardOptions = New PsmOptions With {
+                .ScoreMethod = PsmScoreMethod.Supplied, .CaliperScale = PsmCaliperScale.RawPropensityScore, .Caliper = 0.1R}}
+            Dim fit = PsmComprehensiveBackend.Fit(input, options)
+            Assert.AreEqual(0, fit.Result.Matches.Count)
+            Assert.IsTrue(fit.FinalDesign.Weights.All(Function(weight) weight = 0.0R))
+            Assert.IsNull(fit.FinalDesign.Effect)
+            Assert.AreEqual("No matches available", CachedPsmTable(imported, options, fit, "matches")(0, 0))
+
+            options.StandardOptions.Caliper = 0.7R
+            fit = PsmComprehensiveBackend.Fit(input, options)
+            AssertPairLinks(fit, imported.RowIds, {"12->13", "14->15"}, 0.6R)
+            Dim table = CachedPsmTable(imported, options, fit, "matches")
+            CollectionAssert.AreEquivalent(input.ExactGroupLabels.Distinct().ToArray(),
+                {CStr(table(1, 8)), CStr(table(2, 8))})
+            CollectionAssert.AreEquivalent({"12->13", "14->15"},
+                {$"{table(1, 1)}->{table(1, 3)}", $"{table(2, 1)}->{table(2, 3)}"})
+            Dim worksheet = PsmReportSelectionPolicy.MatchSheets(True)(0).
+                BuildTables(input, imported.RowIds, fit, options, Nothing).Single().returnSelf()
+            CollectionAssert.AreEquivalent({"12->13", "14->15"},
+                {$"{worksheet(2, 1)}->{worksheet(2, 3)}", $"{worksheet(3, 1)}->{worksheet(3, 3)}"})
+
+            options.StandardOptions.CommonSupport = PsmCommonSupportMode.DropOutsideOverlapRange
+            fit = PsmComprehensiveBackend.Fit(input, options)
+            Assert.AreEqual(0, fit.Result.Matches.Count)
+            Assert.IsFalse(fit.Result.Observations.Any(Function(row) row.IsEligible))
+            options.StandardOptions.CommonSupport = PsmCommonSupportMode.None
+
+            Dim permutation = {3, 0, 2, 1}
+            Dim permuted As New PsmInputData With {
+                .Treatment = permutation.Select(Function(i) input.Treatment(i)).ToArray(),
+                .Covariates = New Double(,) {{4}, {1}, {3}, {2}},
+                .SuppliedPropensityScores = permutation.Select(Function(i) input.SuppliedPropensityScores(i)).ToArray(),
+                .ExactGroupKeys = permutation.Select(Function(i) input.ExactGroupKeys(i)).ToArray(),
+                .ExactGroupLabels = permutation.Select(Function(i) input.ExactGroupLabels(i)).ToArray()}
+            fit = PsmComprehensiveBackend.Fit(permuted, options)
+            AssertPairLinks(fit, permutation.Select(Function(i) imported.RowIds(i)).ToArray(), {"12->13", "14->15"}, 0.6R)
+            permuted.ExactGroupKeys = Nothing
+            permuted.ExactGroupLabels = Nothing
+            options.StandardOptions.Caliper = 0.1R
+            fit = PsmComprehensiveBackend.Fit(permuted, options)
+            AssertPairLinks(fit, permutation.Select(Function(i) imported.RowIds(i)).ToArray(), {"12->15", "14->13"}, 0.0R)
+        Next
+    End Sub
+
+    <TestMethod>
+    Public Sub UdfExactTupleMembershipDrivesSubclassAndCemWeights()
+        Dim treated As Object(,) = {{1}, {1}, {0}, {1}, {0}, {0}, {1}}
+        Dim x As Object(,) = {{1}, {2}, {3}, {4}, {5}, {6}, {7}}
+        Dim scores As Object(,) = {{0.5R}, {0.5R}, {0.5R}, {0.5R}, {0.5R}, {0.5R}, {0.05R}}
+        Dim exact As Object(,) = {{"A | B", "C"}, {"A | B", "C"}, {"A | B", "C"}, {"A", "B | C"},
+            {"A", "B | C"}, {"A", "B | C"}, {"a", "B | C"}}
+        Dim imported As psmData = Nothing
+        Assert.IsTrue(Global.BESHStatNG.UdfDataImport.TryGetPsmData(Nothing, treated, Nothing, x, Nothing,
+            PsmScoreMethod.Supplied, scores, exact, Nothing, Nothing, imported))
+        Dim options As New PsmComprehensiveFitOptions With {.RunMethod = PsmBackendRunMethod.StandardSubclassification,
+            .StandardOptions = New PsmOptions With {.ScoreMethod = PsmScoreMethod.Supplied,
+            .NormalizeWeightsToSampleSize = False, .TrimPropensityLower = 0.1R, .SubclassificationStrata = 2}}
+        Dim fit = PsmComprehensiveBackend.Fit(imported.Input, options)
+        CollectionAssert.AreEqual({1.0R, 1.0R, 2.0R, 1.0R, 0.5R, 0.5R, 0.0R}, fit.FinalDesign.Weights)
+        Dim subclass = fit.Result.SubclassIds
+        CollectionAssert.AreEqual({subclass(0), subclass(0), subclass(0), subclass(3), subclass(3), subclass(3), 0}, subclass)
+        Assert.IsTrue(subclass(0) > 0 AndAlso subclass(3) > 0)
+        Assert.AreNotEqual(subclass(0), subclass(3))
+        options.RunMethod = PsmBackendRunMethod.CoarsenedExactMatching
+        options.CoarseningSpec = New PsmCoarseningSpec With {.CutPoints = {New Double() {0, 10}},
+            .NormalizeWeightsToSampleSize = False}
+        fit = PsmComprehensiveBackend.Fit(imported.Input, options)
+        Dim cem = fit.CoarsenedExactResult
+        CollectionAssert.AreEqual({1.0R, 1.0R, 2.0R, 1.0R, 0.5R, 0.5R, 0.0R}, cem.Weights)
+        Assert.AreEqual(cem.RowStratumIds(0), cem.RowStratumIds(2))
+        Assert.AreEqual(cem.RowStratumIds(3), cem.RowStratumIds(5))
+        Assert.AreNotEqual(cem.RowStratumIds(0), cem.RowStratumIds(3))
+        Assert.AreEqual(-1, cem.RowStratumIds(6))
+        Assert.AreEqual(2, cem.Strata.Count)
+        Assert.IsTrue(cem.Strata.All(Function(cell) cell.Key.StartsWith("E=""", StringComparison.Ordinal)))
+        options.RunMethod = PsmBackendRunMethod.WeightingOnly
+        Dim disallowed = Assert.ThrowsException(Of PsmEligibilityException)(Sub() PsmComprehensiveBackend.Fit(imported.Input, options))
+        Assert.AreEqual("weighting-exact", disallowed.Code)
+    End Sub
+
+    <TestMethod>
+    Public Sub AipwReportAndCacheShareCorrectedEstimateAndUnavailableLimits()
+        Dim treated As Object(,) = {{1}, {1}, {1}, {1}, {0}, {0}, {0}, {0}}
+        Dim x As Object(,) = {{-1}, {-1}, {1}, {1}, {-1}, {-1}, {1}, {1}}
+        Dim y As Object(,) = {{7}, {9}, {9}, {7}, {4}, {6}, {4}, {6}}
+        Dim scores As Object(,) = {{0.5R}, {0.5R}, {0.5R}, {0.5R}, {0.5R}, {0.5R}, {0.5R}, {0.5R}}
+        Dim imported As psmData = Nothing
+        Assert.IsTrue(Global.BESHStatNG.UdfDataImport.TryGetPsmData(Nothing, treated, y, x, Nothing,
+            PsmScoreMethod.Supplied, scores, Nothing, Nothing, Nothing, imported))
+        Dim options As New PsmComprehensiveFitOptions With {.RunMethod = PsmBackendRunMethod.WeightingOnly,
+            .StandardOptions = New PsmOptions With {.ScoreMethod = PsmScoreMethod.Supplied}}
+        Dim diagnostic = PsmReportSelectionPolicy.DiagnosticSheets(True)(0)
+        Dim fit = PsmComprehensiveBackend.Fit(imported.Input, options)
+        Dim cached = CachedPsmTable(imported, options, fit, "aipw")
+        Dim worksheet = diagnostic.BuildTables(imported.Input, imported.RowIds, fit, options, Nothing).
+            Select(Function(table) table.returnSelf()).Single(Function(table) CStr(table(0, 0)) = "Doubly robust AIPW estimate")
+        Assert.AreEqual(3.0R, CDbl(cached(1, 2)), 1.0E-12)
+        Assert.AreEqual(Math.Sqrt(4.0R / 7.0R), CDbl(cached(1, 3)), 1.0E-12)
+        For i = 2 To 5
+            Assert.AreEqual(cached(1, i), worksheet(2, i))
+        Next
+        options.StandardOptions.ScoreMethod = PsmScoreMethod.LogisticRegression
+        fit = PsmComprehensiveBackend.Fit(imported.Input, options)
+        cached = CachedPsmTable(imported, options, fit, "aipw")
+        Assert.AreEqual(3.0R, CDbl(cached(1, 2)), 1.0E-12)
+        For i = 3 To 5
+            Assert.IsNull(cached(1, i))
+        Next
+        Assert.IsTrue(fit.Warnings.Contains(PsmDoublyRobustEstimator.FittedScoreUncertainty))
+        fit.DoublyRobustResult.Effect = Nothing
+        Assert.AreEqual("No doubly robust effect estimate available", CachedPsmTable(imported, options, fit, "aipw")(0, 0))
+    End Sub
+
+    Private Shared Function CachedPsmTable(imported As psmData, options As PsmComprehensiveFitOptions,
+                                            fit As PsmComprehensiveResult, name As String) As Object(,)
+        Dim owner = GetType(Global.BESHStatNG.WorksheetFunctions.PropensityScoreUDFs)
+        Dim handleType = owner.GetNestedType("PsmUdfHandle", BindingFlags.NonPublic)
+        Dim entry = Activator.CreateInstance(handleType, True)
+        handleType.GetProperty("Data").SetValue(entry, imported)
+        handleType.GetProperty("FitOptions").SetValue(entry, options)
+        handleType.GetProperty("Result").SetValue(entry, fit)
+        Dim cache = DirectCast(owner.GetField("_psmCache", BindingFlags.NonPublic Or BindingFlags.Static).GetValue(Nothing),
+            System.Collections.IDictionary)
+        Dim key As String = "PSM:" & Guid.NewGuid().ToString("N")
+        cache.Add(key, entry)
+        Try
+            Dim lookup As Object() = {key, Nothing}
+            Assert.AreEqual(True, owner.GetMethod("TryGetPsmHandle", BindingFlags.NonPublic Or BindingFlags.Static).Invoke(Nothing, lookup))
+            Return DirectCast(owner.GetMethod("ResolveNamedTable", BindingFlags.NonPublic Or BindingFlags.Static).
+                Invoke(Nothing, New Object() {lookup(1), name}), Object(,))
+        Finally
+            cache.Remove(key)
+        End Try
+    End Function
+
+    Private Shared Sub AssertPairLinks(fit As PsmComprehensiveResult, rows As Integer(), expected As String(), distance As Double)
+        Dim links = fit.Result.Matches.Select(Function(link) $"{rows(link.TreatedRowIndex)}->{rows(link.ControlRowIndex)}").ToArray()
+        CollectionAssert.AreEquivalent(expected, links)
+        For Each link In fit.Result.Matches
+            Assert.AreEqual(distance, link.Distance, 1.0E-12)
+        Next
+    End Sub
+
+    <TestMethod>
+    Public Sub RawImporterOmittedOutcomeKeepsPhysicalRowsForWorksheetReport()
+        Dim spec As New PsmDataRawMatrixSpec With {
+            .ModelRawInput = New Object(,) {{1.0R, 1.0R}, {1.0R, Nothing}, {0.0R, 2.0R}, {0.0R, 3.0R}},
+            .ModelVariableNames = {"t", "x"}, .TreatmentKey = "t", .SelectedCovariateKeys = New List(Of String) From {"x"},
+            .SuppliedScoreRawInput = New Object(,) {{0.2R}, {0.6R}, {0.18R}, {0.4R}}, .SuppliedScoreVariableNames = {"p"},
+            .ScoreMethod = PsmScoreMethod.Supplied, .FirstSourceRow = 12}
+        Dim imported As New psmData()
+        imported.DataImportFromRawMatrices(spec)
+        Assert.IsNull(imported.OutcomeData)
+        Assert.IsNull(imported.Input.Outcome)
+        CollectionAssert.AreEqual({12, 14, 15}, imported.AlignedAxis.SourceRowIds())
+        Dim options As New PsmComprehensiveFitOptions With {.IncludeDoublyRobustEstimate = False,
+            .StandardOptions = New PsmOptions With {.ScoreMethod = PsmScoreMethod.Supplied}}
+        Dim fit = PsmComprehensiveBackend.Fit(imported.Input, options)
+        Dim plan = PsmReportSelectionPolicy.Plan(False, False, False, False, False)
+        Dim results = plan(1).BuildTables(imported.Input, imported.RowIds, fit, options, Nothing)
+        Assert.AreEqual(6, results.Count)
+        Assert.IsTrue(fit.LovePlotRows.Count > 0)
+    End Sub
+
+    <TestMethod>
+    Public Sub UdfRefitOptionsRetainSourceRowsAndSeparateOriginalFromNewScores()
+        Dim data As Object(,) = {{1.0R, 0.0R}, {0.0R, 0.0R}, {0.0R, 0.0R}, {0.0R, 0.0R},
+            {1.0R, 1.0R}, {1.0R, 1.0R}, {0.0R, 1.0R}, {0.0R, 1.0R},
+            {1.0R, 2.0R}, {1.0R, 2.0R}, {1.0R, 2.0R}, {0.0R, 2.0R}}
+        Dim imported As New psmData()
+        imported.DataImportFromRawMatrices(New PsmDataRawMatrixSpec With {.ModelRawInput = data,
+            .ModelVariableNames = {"t", "x"}, .TreatmentKey = "t", .SelectedCovariateKeys = New List(Of String) From {"x"},
+            .FirstSourceRow = 12})
+        Dim options As New PsmComprehensiveFitOptions With {.RunMethod = PsmBackendRunMethod.WeightingOnly}
+        UdfPsmPreparation.ApplyOptionText(options, "refitAfterTrimming=true;trimupper=0.6;ridge=0;standardize=false")
+        Assert.IsTrue(options.StandardOptions.RefitAfterTrimming)
+        Dim fit = PsmComprehensiveBackend.Fit(imported.Input, options)
+        Dim audit = UdfPsmDataPreparation.BuildNamedTable(fit, options, Function() imported.Input,
+                                                         Function() imported.RowIds, "refitScores", Function() Nothing)
+        Assert.AreEqual(13, audit.GetLength(0))
+        Assert.AreEqual(12, CInt(audit(1, 0)))
+        Assert.AreEqual(0.25R, CDbl(audit(1, 2)), 1.0E-6)
+        Assert.AreEqual(0.5R, CDbl(audit(5, 2)), 1.0E-6)
+        Assert.AreEqual(0.75R, CDbl(audit(9, 1)), 1.0E-6)
+        Assert.AreEqual(20, CInt(audit(9, 0)))
+        Assert.IsNull(audit(9, 2))
+        Assert.AreEqual(False, CBool(audit(9, 3)))
+        Assert.AreEqual(0.0R, fit.FinalDesign.Weights(8), 1.0E-12)
+    End Sub
+
+    <TestMethod>
+    Public Sub CachedAndWorksheetBootstrapPreserveDiagnosticsWithoutAnInterval()
+        Dim imported As psmData = Nothing
+        Dim scores As Object(,) = {{0.5R}, {0.5R}}
+        Assert.IsTrue(Global.BESHStatNG.UdfDataImport.TryGetPsmData(Nothing, New Object(,) {{1}, {0}},
+            New Object(,) {{8}, {5}}, New Object(,) {{0}, {1}}, Nothing, PsmScoreMethod.Supplied,
+            scores, Nothing, Nothing, Nothing, imported))
+        Dim owner = GetType(Global.BESHStatNG.WorksheetFunctions.PropensityScoreUDFs)
+        Dim optionReader = owner.GetMethod("BuildFitOptions", BindingFlags.NonPublic Or BindingFlags.Static)
+        Dim options = DirectCast(optionReader.Invoke(Nothing, New Object() {"weighting", "ATT", "supplied", Nothing,
+            "bootstrapReplicates=5;bootstrapSeed=12345"}), PsmComprehensiveFitOptions)
+        options = New PsmRequestSelection(options).CreateEffectiveOptions()
+        Dim fit = PsmComprehensiveBackend.Fit(imported.Input, options)
+        Assert.AreEqual(3.0R, fit.FinalDesign.Effect.Estimate, 1.0E-12)
+        Dim handleType = owner.GetNestedType("PsmUdfHandle", BindingFlags.NonPublic)
+        Dim value = Activator.CreateInstance(handleType, True)
+        handleType.GetProperty("Data").SetValue(value, imported)
+        handleType.GetProperty("FitOptions").SetValue(value, options)
+        handleType.GetProperty("Result").SetValue(value, fit)
+        Dim cache = DirectCast(owner.GetField("_psmCache", BindingFlags.NonPublic Or BindingFlags.Static).GetValue(Nothing),
+            System.Collections.IDictionary)
+        Dim key As String = "PSM:" & Guid.NewGuid().ToString("N")
+        cache.Add(key, value)
+        Try
+            Dim getHandle = owner.GetMethod("TryGetPsmHandle", BindingFlags.NonPublic Or BindingFlags.Static)
+            Dim lookup As Object() = {key, Nothing}
+            Assert.AreEqual(True, getHandle.Invoke(Nothing, lookup))
+            Dim resolve = owner.GetMethod("ResolveNamedTable", BindingFlags.NonPublic Or BindingFlags.Static)
+            Dim summary = DirectCast(resolve.Invoke(Nothing, New Object() {lookup(1), "bootstrap"}), Object(,))
+            Dim draws = DirectCast(resolve.Invoke(Nothing, New Object() {lookup(1), "bootstrapDraws"}), Object(,))
+            Assert.AreEqual(5, CInt(summary(9, 1)))
+            Assert.AreEqual(2, CInt(summary(10, 1)))
+            Assert.AreEqual(3, CInt(summary(11, 1)))
+            Assert.AreEqual(0.0R, CDbl(summary(14, 1)), 1.0E-12)
+            Assert.IsNull(summary(15, 1))
+            Assert.IsNull(summary(16, 1))
+            Assert.AreEqual(6, draws.GetLength(0))
+            Assert.AreEqual(2, Enumerable.Range(1, 5).Count(Function(i) Object.Equals(3.0R, draws(i, 1))))
+            Assert.AreEqual(3, Enumerable.Range(1, 5).Count(Function(i) Object.Equals("MissingArm", draws(i, 2))))
+            Dim report = PsmReportSelectionPolicy.Plan(False, False, False, False, False)(1)
+            Dim tables = report.BuildTables(imported.Input, imported.RowIds, fit, options, Nothing)
+            Assert.AreEqual("Weighting bootstrap", CStr(tables(tables.Count - 2).returnSelf()(0, 0)))
+            Assert.AreEqual("Bootstrap draws", CStr(tables.Last().returnSelf()(0, 0)))
+        Finally
+            cache.Remove(key)
+        End Try
+    End Sub
+
+    <DataTestMethod, DataRow("ATO", 6.0R, 0.8R, 1.2R), DataRow("ATM", 6.333333333333333R, 1.0R, 2.0R)>
+    Public Sub UdfSubclassEffectsUseSelectedCellMasses(target As String, effect As Double, firstMass As Double, secondMass As Double)
+        Dim treated As Object(,) = {{1.0R}, {1.0R}, {1.0R}, {1.0R}, {0.0R}, {1.0R}, {1.0R}, {0.0R}, {0.0R}, {0.0R}}
+        Dim scores As Object(,) = {{0.1R}, {0.15R}, {0.2R}, {0.25R}, {0.3R}, {0.7R}, {0.75R}, {0.8R}, {0.85R}, {0.9R}}
+        Dim outcomes As Object(,) = {{4.0R}, {4.0R}, {6.0R}, {6.0R}, {2.0R}, {13.0R}, {15.0R}, {5.0R}, {6.0R}, {7.0R}}
+        Dim imported As psmData = Nothing
+        Assert.IsTrue(Global.BESHStatNG.UdfDataImport.TryGetPsmData(Nothing, treated, outcomes, scores, Nothing,
+            PsmScoreMethod.Supplied, scores, Nothing, Nothing, Nothing, imported))
+        Dim options = UdfPsmDataPreparation.CreateFitOptionsPrepared()
+        UdfPsmPreparation.ApplyOptionText(options, $"method=subclassification;estimand={target};score=supplied;strata=2;normalize=false")
+        UdfPsmDataPreparation.CompleteFitOptionsPrepared(options)
+        Dim fit = PsmComprehensiveBackend.Fit(imported.Input, options)
+        Dim weights = fit.FinalDesign.Weights
+        Assert.AreEqual(firstMass, weights.Take(4).Sum(), 1.0E-12)
+        Assert.AreEqual(firstMass, weights(4), 1.0E-12)
+        Assert.AreEqual(secondMass, weights.Skip(5).Take(2).Sum(), 1.0E-12)
+        Assert.AreEqual(secondMass, weights.Skip(7).Sum(), 1.0E-12)
+        Dim table = UdfPsmDataPreparation.BuildNamedTable(fit, options, Function() imported.Input,
+                                                         Function() imported.RowIds, "effect", Function() Nothing)
+        Assert.AreEqual(2, table.GetLength(0))
+        Assert.AreEqual(target, CStr(table(1, 1)))
+        Assert.AreEqual(effect, CDbl(table(1, 2)), 1.0E-12)
+        Assert.IsTrue(Double.IsNaN(CDbl(table(1, 3))))
+    End Sub
+
+    <TestMethod>
     Public Sub CompiledWriterUsesPhasePlansSourceRowsAndOneSharedLoveProjection()
         Dim owner = GetType(Ui20PropensityScoreMatching), flags = BindingFlags.NonPublic Or BindingFlags.Instance
         Dim writer = Calls(owner.GetMethod("WritePsmResults", flags))
@@ -181,10 +492,11 @@ Public Class PropensityScoreWorkflowAdapterTests
     End Sub
     <TestMethod>
     Public Sub ExactLabelRetainsOriginalColumnOrderNothingBlankUnicodeAndDelimiter()
-        Dim method = GetType(psmData).GetMethod("BuildExactLabel", BindingFlags.NonPublic Or BindingFlags.Static)
-        Dim data As Object(,) = {{"Ω", Nothing, "B | C"}, {"", "", ""}}
-        Assert.AreEqual("Ω |  | B | C", CStr(method.Invoke(Nothing, New Object() {data, 0})))
-        Assert.AreEqual(" |  | ", CStr(method.Invoke(Nothing, New Object() {data, 1})))
+        Dim group = PsmExactGroup.FromCells({"Ω", Nothing, "B | C"})
+        Assert.AreEqual("""Ω"" |  | ""B | C""", group.Label)
+        Assert.AreNotEqual(group.Key, PsmExactGroup.FromCells({"Ω", "", "B | C"}).Key)
+        Assert.AreEqual(""""" | """" | """"", PsmExactGroup.FromCells({"", "", ""}).Label)
+        Assert.AreEqual("A | B", PsmExactGroup.FromCells({"A | B"}).Label)
     End Sub
     <DataTestMethod><DataRow("")><DataRow("sk-SK")>
     Public Sub WindowsCultureParsingFeedsTypedOptionsUnchanged(culture As String)

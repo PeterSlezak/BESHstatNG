@@ -5,6 +5,7 @@ Option Infer On
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
+Imports System.Threading
 
 Namespace CausalInference
 
@@ -31,13 +32,17 @@ Namespace CausalInference
         Public Property OverlapBinCount As Integer = 20
         Public Property LovePlotThreshold As Double = 0.1
         Public Property ExtremeWeightCutoff As Double = 10.0
+        Public Property BootstrapReplicates As Integer
+        Public Property BootstrapSeed As Integer = 12345
     End Class
 
     Public Class PsmComprehensiveResult
         Public Property RunMethod As PsmBackendRunMethod
         Public Property Result As PsmResult
+        Public Property FinalDesign As PsmFinalDesign
         Public Property CoarsenedExactResult As PsmCoarsenedExactResult
         Public Property DoublyRobustResult As PsmDoublyRobustResult
+        Public Property Bootstrap As PsmBootstrapResult
         Public Property OverlapDiagnostics As PsmOverlapDiagnosticsResult
         Public Property WeightDiagnostics As New List(Of PsmWeightDiagnosticsRow)()
         Public Property LovePlotRows As New List(Of PsmLovePlotRow)()
@@ -70,6 +75,12 @@ Namespace CausalInference
         End Sub
 
         Public Shared Function Fit(input As PsmInputData, Optional fitOptions As PsmComprehensiveFitOptions = Nothing) As PsmComprehensiveResult
+            Return Fit(input, fitOptions, CancellationToken.None)
+        End Function
+
+        Public Shared Function Fit(input As PsmInputData, fitOptions As PsmComprehensiveFitOptions,
+                                   token As CancellationToken) As PsmComprehensiveResult
+            token.ThrowIfCancellationRequested()
             If input Is Nothing Then Throw New ArgumentNullException("input")
             If fitOptions Is Nothing Then fitOptions = New PsmComprehensiveFitOptions()
             If fitOptions.StandardOptions Is Nothing Then fitOptions.StandardOptions = New PsmOptions()
@@ -77,61 +88,79 @@ Namespace CausalInference
             Dim options As PsmOptions = CloneOptions(fitOptions.StandardOptions)
             PsmMethodCapabilities.ValidateFitOptions(fitOptions)
             input.Validate(options)
+            If fitOptions.BootstrapReplicates > 0 Then
+                If input.Outcome Is Nothing Then Throw New ArgumentException("Weighting bootstrap requires an outcome.")
+                If CLng(fitOptions.BootstrapReplicates) * input.RowCount > PsmBootstrapRunner.MaximumRowDraws Then
+                    Throw New ArgumentException("Reduce the bootstrap count or select a smaller complete cohort.")
+                End If
+            End If
 
             Dim output As New PsmComprehensiveResult With {.RunMethod = fitOptions.RunMethod}
             Select Case fitOptions.RunMethod
                 Case PsmBackendRunMethod.StandardNearestNeighbor
                     options.MatchingMethod = PsmMatchingMethod.NearestNeighbor
-                    output.Result = PsmBackend.Fit(input, options)
+                    output.Result = PsmBackend.Fit(input, options, token)
                 Case PsmBackendRunMethod.StandardSubclassification
                     options.MatchingMethod = PsmMatchingMethod.Subclassification
-                    output.Result = PsmBackend.Fit(input, options)
+                    output.Result = PsmBackend.Fit(input, options, token)
                 Case PsmBackendRunMethod.WeightingOnly
                     options.MatchingMethod = PsmMatchingMethod.None
-                    output.Result = PsmBackend.Fit(input, options)
+                    output.Result = PsmBackend.Fit(input, options, token)
                 Case PsmBackendRunMethod.OptimalPairMatching
-                    output.Result = FitOptimalPairMatching(input, options)
+                    output.Result = FitOptimalPairMatching(input, options, token)
                 Case PsmBackendRunMethod.CoarsenedExactMatching
-                    output.Result = FitCoarsenedExactMatching(input, options, fitOptions.CoarseningSpec, output)
+                    output.Result = FitCoarsenedExactMatching(input, options, fitOptions.CoarseningSpec, output, token)
                 Case Else
                     Throw New ArgumentOutOfRangeException("RunMethod", "Unsupported PSM backend run method.")
             End Select
 
-            If output.Result IsNot Nothing AndAlso output.Result.Warnings IsNot Nothing Then output.Warnings.AddRange(output.Result.Warnings)
+            Dim result = output.Result
+            output.FinalDesign = PsmFinalDesign.Create(input, output, result.SubclassWeights, result.SubclassIds)
+            If output.FinalDesign.PairMatching Then
+                result.BalancingWeights = Nothing
+                result.WeightedEffect = Nothing
+            ElseIf output.RunMethod = PsmBackendRunMethod.StandardSubclassification Then
+                result.BalancingWeights = output.FinalDesign.Weights
+                result.WeightedEffect = Nothing
+                result.SubclassificationEffect = output.FinalDesign.Effect
+            End If
+            If output.FinalDesign.Effect IsNot Nothing AndAlso output.FinalDesign.InferenceUnavailableReason IsNot Nothing Then
+                result.Warnings.Add(output.FinalDesign.InferenceUnavailableReason)
+            End If
+            result.Balance.RemoveAll(Function(row) row.Sample <> PsmBalanceSample.Before AndAlso row.Sample <> output.FinalDesign.BalanceSample)
+            If result.Warnings IsNot Nothing Then output.Warnings.AddRange(result.Warnings)
             AddRequestedDiagnostics(input, fitOptions, output)
+            If fitOptions.BootstrapReplicates > 0 Then
+                If output.FinalDesign.Effect Is Nothing OrElse Not result.ScoreModel.Converged OrElse result.ScoreModel.SeparationDetected Then
+                    output.Warnings.Add("Bootstrap is unavailable because the final weighting design has no outcome contrast.")
+                Else
+                    output.Bootstrap = PsmBootstrapRunner.BootstrapRetainedWeighting(input, result.Options,
+                        output.FinalDesign.Effect.Estimate, fitOptions.BootstrapReplicates, fitOptions.BootstrapSeed, token)
+                End If
+            End If
             Return output
         End Function
 
-        Private Shared Function FitOptimalPairMatching(input As PsmInputData, options As PsmOptions) As PsmResult
+        Private Shared Function FitOptimalPairMatching(input As PsmInputData, options As PsmOptions, token As CancellationToken) As PsmResult
             If options.Estimand <> PsmEstimand.ATT AndAlso options.Estimand <> PsmEstimand.ATC Then Throw New ArgumentException("Optimal pair matching supports ATT and ATC only.")
 
-            Dim result As New PsmResult With {.Options = options}
-            result.ScoreModel = PsmPropensityEstimator.Estimate(input, options)
-            If result.ScoreModel.Warnings IsNot Nothing Then result.Warnings.AddRange(result.ScoreModel.Warnings)
-            result.Observations = PsmMatchingEngine.BuildObservations(input, result.ScoreModel, options)
-            result.BalancingWeights = PsmWeightEngine.ComputeBalancingWeights(input, result.ScoreModel.Scores, options)
+            Dim result = PsmEligibility.Prepare(input, options, token)
             result.Balance.AddRange(PsmBalanceDiagnostics.ComputeBalance(input, Global.BESHStatNG.Core.Matrix.MatrixArithmeticCore.ConstantVector(input.RowCount - 1), PsmBalanceSample.Before, options))
-            result.Balance.AddRange(PsmBalanceDiagnostics.ComputeBalance(input, result.BalancingWeights, PsmBalanceSample.AfterWeighting, options))
-            result.Matches = PsmAdvancedMatching.MatchOptimalPairs(input, result.Observations, options)
+            result.StandardizedCaliperDivisor = PsmEligibility.CaliperDivisor(result.Observations.Where(Function(row) row.IsEligible),
+                options.CaliperScale, optimal:=True)
+            result.Matches = PsmAdvancedMatching.MatchOptimalPairs(input, result.Observations, options, token)
             result.MatchingWeights = PsmMatchingEngine.ComputeMatchingWeights(input, result.Matches, options)
             result.Balance.AddRange(PsmBalanceDiagnostics.ComputeBalance(input, result.MatchingWeights, PsmBalanceSample.AfterMatching, options))
             result.MatchedEffect = PsmOutcomeAnalysis.EstimateMatchedEffect(input, result.Matches, options)
-            result.WeightedEffect = PsmOutcomeAnalysis.EstimateWeightedEffect(input, result.BalancingWeights, options)
             result.SampleSize = BuildSampleSummary(input, result)
             If result.Matches.Count = 0 Then result.Warnings.Add("Optimal pair matching found no eligible pairs. Check common support, exact groups, and caliper settings.")
             Return result
         End Function
 
-        Private Shared Function FitCoarsenedExactMatching(input As PsmInputData, options As PsmOptions, spec As PsmCoarseningSpec, output As PsmComprehensiveResult) As PsmResult
-            If spec Is Nothing Then spec = New PsmCoarseningSpec With {.Estimand = options.Estimand, .NormalizeWeightsToSampleSize = options.NormalizeWeightsToSampleSize}
-            spec.Estimand = options.Estimand
-            spec.NormalizeWeightsToSampleSize = options.NormalizeWeightsToSampleSize
-
-            Dim result As New PsmResult With {.Options = options}
-            result.ScoreModel = PsmPropensityEstimator.Estimate(input, options)
-            If result.ScoreModel.Warnings IsNot Nothing Then result.Warnings.AddRange(result.ScoreModel.Warnings)
-            result.Observations = PsmMatchingEngine.BuildObservations(input, result.ScoreModel, options)
-            output.CoarsenedExactResult = PsmAdvancedMatching.BuildCoarsenedExactWeights(input, result.ScoreModel.Scores, spec)
+        Private Shared Function FitCoarsenedExactMatching(input As PsmInputData, options As PsmOptions, spec As PsmCoarseningSpec,
+                                                           output As PsmComprehensiveResult, token As CancellationToken) As PsmResult
+            Dim result = PsmEligibility.Prepare(input, options, token)
+            output.CoarsenedExactResult = PsmEligibility.BuildCem(input, result, spec)
             If output.CoarsenedExactResult.Warnings IsNot Nothing Then result.Warnings.AddRange(output.CoarsenedExactResult.Warnings)
 
             result.BalancingWeights = output.CoarsenedExactResult.Weights
@@ -149,16 +178,24 @@ Namespace CausalInference
             Dim options As PsmOptions = result.Options
 
             If fitOptions.IncludeDoublyRobustEstimate AndAlso input.Outcome IsNot Nothing AndAlso result.ScoreModel.Scores IsNot Nothing Then
-                Try
-                    output.DoublyRobustResult = PsmDoublyRobustEstimator.EstimateAipw(input, result.ScoreModel.Scores, options)
-                Catch ex As Exception
-                    output.Warnings.Add("Doubly robust estimate could not be computed: " & ex.Message)
-                End Try
+                Dim unavailable = PsmFinalDesign.AipwUnavailableReason(input, output)
+                If unavailable Is Nothing Then
+                    Try
+                        output.DoublyRobustResult = PsmDoublyRobustEstimator.EstimateAipw(input, result.ScoreModel.Scores, options)
+                        output.Warnings.AddRange(output.DoublyRobustResult.Warnings)
+                    Catch ex As ArgumentException
+                        output.Warnings.Add("Doubly robust estimate could not be computed: " & ex.Message)
+                    Catch ex As InvalidOperationException
+                        output.Warnings.Add("Doubly robust estimate could not be computed: " & ex.Message)
+                    End Try
+                Else
+                    output.Warnings.Add(unavailable)
+                End If
             End If
 
             If fitOptions.IncludeOverlapDiagnostics AndAlso result.ScoreModel.Scores IsNot Nothing Then
                 Try
-                    output.OverlapDiagnostics = PsmAdvancedDiagnostics.ComputeOverlapDiagnostics(input, result.ScoreModel.Scores, result.BalancingWeights, fitOptions.OverlapBinCount)
+                    output.OverlapDiagnostics = PsmAdvancedDiagnostics.ComputeOverlapDiagnostics(input, result.ScoreModel.Scores, output.FinalDesign.Weights, fitOptions.OverlapBinCount)
                 Catch ex As Exception
                     output.Warnings.Add("Overlap diagnostics could not be computed: " & ex.Message)
                 End Try
@@ -166,7 +203,7 @@ Namespace CausalInference
 
             If fitOptions.IncludeWeightDiagnostics Then
                 Try
-                    Dim weights As Double() = If(result.BalancingWeights, result.MatchingWeights)
+                    Dim weights As Double() = output.FinalDesign.Weights
                     If weights IsNot Nothing Then output.WeightDiagnostics = PsmAdvancedDiagnostics.ComputeWeightDiagnostics(input, weights, output.RunMethod.ToString(), fitOptions.ExtremeWeightCutoff)
                 Catch ex As Exception
                     output.Warnings.Add("Weight diagnostics could not be computed: " & ex.Message)
@@ -197,8 +234,8 @@ Namespace CausalInference
                 .TotalRows = input.RowCount,
                 .TreatedRows = treatedRows,
                 .ControlRows = controlRows,
-                .EligibleTreatedRows = System.Linq.Enumerable.Count(obs, Function(o) o.Treated AndAlso o.IncludedByCommonSupport AndAlso o.IncludedByTrimming),
-                .EligibleControlRows = System.Linq.Enumerable.Count(obs, Function(o) Not o.Treated AndAlso o.IncludedByCommonSupport AndAlso o.IncludedByTrimming),
+                .EligibleTreatedRows = System.Linq.Enumerable.Count(obs, Function(o) o.Treated AndAlso o.IsEligible),
+                .EligibleControlRows = System.Linq.Enumerable.Count(obs, Function(o) Not o.Treated AndAlso o.IsEligible),
                 .MatchedTreatedRows = matchedT,
                 .MatchedControlRows = matchedC,
                 .MatchedSets = If(result.Matches Is Nothing, 0, result.Matches.Select(Function(m) m.SetId).Distinct().Count()),
@@ -242,6 +279,8 @@ Namespace CausalInference
                 .RandomSeed = options.RandomSeed,
                 .IncludeIntercept = options.IncludeIntercept,
                 .StandardizeCovariates = options.StandardizeCovariates,
+                .RequireFullScoreRank = options.RequireFullScoreRank,
+                .RefitAfterTrimming = options.RefitAfterTrimming,
                 .LogisticMaxIterations = options.LogisticMaxIterations,
                 .LogisticTolerance = options.LogisticTolerance,
                 .LogisticRidgePenalty = options.LogisticRidgePenalty,

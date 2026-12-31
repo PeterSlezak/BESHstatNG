@@ -187,8 +187,8 @@ Public Class Ui20PropensityScoreMatching
             Exit Sub
         End If
 
-        If Me.lbOutcome.Items.Count <> 1 Then
-            strWarning = "Please select exactly one outcome variable."
+        If Me.lbOutcome.Items.Count > 1 Then
+            strWarning = "Please select at most one outcome variable."
             bWait = True
             Exit Sub
         End If
@@ -310,13 +310,16 @@ Public Class Ui20PropensityScoreMatching
 
         Dim fitOptions As PsmComprehensiveFitOptions = BuildFitOptions()
         Dim fitResult As PsmComprehensiveResult = PsmComprehensiveBackend.Fit(myData.Input, fitOptions)
+        If Not fitResult.Result.ScoreModel.Converged OrElse fitResult.Result.ScoreModel.SeparationDetected Then
+            Throw New InvalidOperationException("The propensity model did not converge or detected separation. Revise the covariates or supply independently fitted scores.")
+        End If
 
         Me.lblProgress.Text = "Writing propensity score matching output..."
         Windows.Forms.Application.DoEvents()
 
         If Me.IsDisposed Then Throw New OperationCanceledException("Input acquisition cancelled.")
         myData.RawModelData.WorksheetInputOperation.Verify()
-        WritePsmResults(myData, fitResult)
+        WritePsmResults(myData, fitResult, fitOptions)
     End Sub
 
     Private Function GetData() As PsmGuiData
@@ -327,7 +330,7 @@ Public Class Ui20PropensityScoreMatching
             .Worksheet = pWorksheet,
             .VariableColumnsInfo = Me.pColumnInfo,
             .TreatmentKey = CStr(Me.lbTreatment.Items(0)),
-            .OutcomeKey = CStr(Me.lbOutcome.Items(0)),
+            .OutcomeKey = If(Me.lbOutcome.Items.Count = 1, CStr(Me.lbOutcome.Items(0)), String.Empty),
             .SelectedCovariateKeys = GetListBoxItems(Me.lbCovariates),
             .EffectItems = Me.lbSelectedEffectsList.Items,
             .TermSpecs = Me.TermSpecs,
@@ -482,6 +485,7 @@ Public Class Ui20PropensityScoreMatching
             .CommonSupport = ParseEnum(Of PsmCommonSupportMode)(cbCommonSupport.Text),
             .IncludeIntercept = ckIntercept.Checked,
             .StandardizeCovariates = chkStandardizeCovariates.Checked,
+            .RefitAfterTrimming = chkRefitAfterTrimming.Checked,
             .LogisticMaxIterations = Math.Max(1, ParseUiInteger(tbMaxIterations.Text, "maximum iterations")),
             .LogisticTolerance = ParseUiDouble(tbTolerance.Text, "tolerance"),
             .LogisticRidgePenalty = Math.Max(0.0, ParseUiDouble(tbRidgePenalty.Text, "ridge penalty")),
@@ -500,7 +504,10 @@ Public Class Ui20PropensityScoreMatching
             .IncludeLovePlotRows = chkLovePlot.Checked,
             .OverlapBinCount = Math.Max(2, ParseUiInteger(tbOverlapBins.Text, "overlap bins")),
             .LovePlotThreshold = ParseUiDouble(tbLoveThreshold.Text, "Love-plot threshold"),
-            .ExtremeWeightCutoff = ParseUiDouble(tbExtremeWeight.Text, "extreme weight cutoff")
+            .ExtremeWeightCutoff = ParseUiDouble(tbExtremeWeight.Text, "extreme weight cutoff"),
+            .BootstrapReplicates = If(tbBootstrapReplicates.Enabled,
+                ParseUiInteger(tbBootstrapReplicates.Text, "weighting bootstrap draws"), 0),
+            .BootstrapSeed = If(tbBootstrapSeed.Enabled, ParseUiInteger(tbBootstrapSeed.Text, "bootstrap seed"), 12345)
         }
 
         If fitOptions.RunMethod = PsmBackendRunMethod.CoarsenedExactMatching Then
@@ -524,6 +531,8 @@ Public Class Ui20PropensityScoreMatching
         Me.tbOverlapBins.Text = PsmSelectionDefaults.OverlapBins.ToString()
         Me.tbExtremeWeight.Text = FormatUiDouble(PsmSelectionDefaults.ExtremeWeightCutoff)
         Me.tbCaliper.Text = String.Empty
+        Me.tbBootstrapReplicates.Text = "0"
+        Me.tbBootstrapSeed.Text = "12345"
 
         PopulateEnumCombo(Me.cbScoreMethod, GetType(PsmScoreMethod), PsmScoreMethod.LogisticRegression.ToString())
         PopulateEnumCombo(Me.cbRunMethod, GetType(PsmBackendRunMethod), PsmBackendRunMethod.StandardNearestNeighbor.ToString())
@@ -535,6 +544,7 @@ Public Class Ui20PropensityScoreMatching
 
         Me.chkWithReplacement.Checked = False
         Me.chkStandardizeCovariates.Checked = True
+        Me.chkRefitAfterTrimming.Checked = False
         Me.chkDoublyRobust.Checked = True
         Me.chkOverlapDiagnostics.Checked = True
         Me.chkWeightDiagnostics.Checked = True
@@ -623,6 +633,11 @@ Public Class Ui20PropensityScoreMatching
         End Try
 
         Dim intent As New PsmControlIntent(runMethod, estimand, scoreMethod)
+        Dim weighting = runMethod = PsmBackendRunMethod.WeightingOnly
+        Me.tbBootstrapReplicates.Enabled = weighting
+        Me.lblBootstrapReplicates.Enabled = weighting
+        Me.tbBootstrapSeed.Enabled = weighting
+        Me.lblBootstrapSeed.Enabled = weighting
         Dim supplied As Boolean = intent.Supplied
         Me.lbScore.Enabled = supplied
         Me.btAddScore.Enabled = supplied
@@ -638,6 +653,8 @@ Public Class Ui20PropensityScoreMatching
         Me.lblTolerance.Enabled = Not supplied
         Me.tbRidgePenalty.Enabled = Not supplied
         Me.lblRidgePenalty.Enabled = Not supplied
+        Me.chkRefitAfterTrimming.Enabled = Not supplied
+        If supplied Then Me.chkRefitAfterTrimming.Checked = False
 
         Dim matching As Boolean = intent.Matching
         Dim nearestNeighbor As Boolean = intent.NearestNeighbor
@@ -706,8 +723,7 @@ Public Class Ui20PropensityScoreMatching
         PsmRequestSelection.Normalize(fitOptions)
     End Sub
 
-    Private Sub WritePsmResults(myData As PsmGuiData, fitResult As PsmComprehensiveResult)
-        Dim fitOptions As PsmComprehensiveFitOptions = BuildFitOptions()
+    Private Sub WritePsmResults(myData As PsmGuiData, fitResult As PsmComprehensiveResult, fitOptions As PsmComprehensiveFitOptions)
         Dim report As New DeferredWorksheetWorkbook
         Dim presentation As New PsmResultPresentation(myData.Input.RowCount, fitResult)
         Dim sourceRows As Integer() = myData.AlignedAxis.SourceRowIds()
@@ -770,7 +786,7 @@ Public Class Ui20PropensityScoreMatching
         rows.Add(New Object() {"Rows used", If(myData.Input Is Nothing, 0, myData.Input.RowCount)})
         rows.Add(New Object() {"Rows dropped while aligning outcome/score/exact/ID", myData.DroppedRowsDuringAlignment})
         rows.Add(New Object() {"Treatment", CStr(Me.lbTreatment.Items(0))})
-        rows.Add(New Object() {"Outcome", CStr(Me.lbOutcome.Items(0))})
+        If Me.lbOutcome.Items.Count = 1 Then rows.Add(New Object() {"Outcome", CStr(Me.lbOutcome.Items(0))})
         rows.Add(New Object() {"Supplied score", If(Me.lbScore.Items.Count = 1, CStr(Me.lbScore.Items(0)), "")})
         rows.Add(New Object() {"ID", If(Me.lbId.Items.Count = 1, CStr(Me.lbId.Items(0)), "Excel row number")})
         rows.Add(New Object() {"Exact group(s)", String.Join(", ", GetListBoxItems(Me.lbExact).ToArray())})

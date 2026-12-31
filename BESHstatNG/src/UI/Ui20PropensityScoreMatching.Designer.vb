@@ -106,6 +106,11 @@ Partial Class Ui20PropensityScoreMatching
         Me.lblTolerance = New System.Windows.Forms.Label()
         Me.tbTolerance = New System.Windows.Forms.TextBox()
         Me.chkStandardizeCovariates = New System.Windows.Forms.CheckBox()
+        Me.chkRefitAfterTrimming = New System.Windows.Forms.CheckBox()
+        Me.lblBootstrapReplicates = New System.Windows.Forms.Label()
+        Me.tbBootstrapReplicates = New System.Windows.Forms.TextBox()
+        Me.lblBootstrapSeed = New System.Windows.Forms.Label()
+        Me.tbBootstrapSeed = New System.Windows.Forms.TextBox()
         Me.TabPage4_DiagnosticsOutputs = New System.Windows.Forms.TabPage()
         Me.grpOutputs = New System.Windows.Forms.GroupBox()
         Me.chkWriteDiagnostics = New System.Windows.Forms.CheckBox()
@@ -410,7 +415,7 @@ Partial Class Ui20PropensityScoreMatching
         Me.lblOutcome.Name = "lblOutcome"
         Me.lblOutcome.Size = New System.Drawing.Size(80, 16)
         Me.lblOutcome.TabIndex = 33
-        Me.lblOutcome.Text = "Outcome**"
+        Me.lblOutcome.Text = "Outcome (optional)"
         '
         'btRemoveOutcome
         '
@@ -633,6 +638,7 @@ Partial Class Ui20PropensityScoreMatching
         Me.TabPage3_Options.Controls.Add(Me.grpAdjustmentMethod)
         Me.TabPage3_Options.Controls.Add(Me.grpIterOptions)
         Me.TabPage3_Options.Controls.Add(Me.chkStandardizeCovariates)
+        Me.TabPage3_Options.Controls.Add(Me.chkRefitAfterTrimming)
         Me.TabPage3_Options.Location = New System.Drawing.Point(4, 25)
         Me.TabPage3_Options.Name = "TabPage3_Options"
         Me.TabPage3_Options.Size = New System.Drawing.Size(829, 428)
@@ -1019,11 +1025,41 @@ Partial Class Ui20PropensityScoreMatching
         Me.chkStandardizeCovariates.Text = "Standardize covariates for propensity model"
         Me.chkStandardizeCovariates.UseVisualStyleBackColor = True
         '
+        'chkRefitAfterTrimming
+        '
+        Me.chkRefitAfterTrimming.AutoSize = True
+        Me.chkRefitAfterTrimming.Location = New System.Drawing.Point(12, 299)
+        Me.chkRefitAfterTrimming.Name = "chkRefitAfterTrimming"
+        Me.chkRefitAfterTrimming.Size = New System.Drawing.Size(272, 20)
+        Me.chkRefitAfterTrimming.TabIndex = 41
+        Me.chkRefitAfterTrimming.Text = "Refit estimated scores after trimming"
+        Me.chkRefitAfterTrimming.UseVisualStyleBackColor = True
+        '
         'TabPage4_DiagnosticsOutputs
         '
         Me.TabPage4_DiagnosticsOutputs.Controls.Add(Me.grpOutputs)
         Me.TabPage4_DiagnosticsOutputs.Controls.Add(Me.grpDiagnostics)
         Me.TabPage4_DiagnosticsOutputs.Location = New System.Drawing.Point(4, 25)
+        Me.TabPage4_DiagnosticsOutputs.Controls.Add(Me.lblBootstrapReplicates)
+        Me.TabPage4_DiagnosticsOutputs.Controls.Add(Me.tbBootstrapReplicates)
+        Me.TabPage4_DiagnosticsOutputs.Controls.Add(Me.lblBootstrapSeed)
+        Me.TabPage4_DiagnosticsOutputs.Controls.Add(Me.tbBootstrapSeed)
+        Me.lblBootstrapReplicates.AutoSize = True
+        Me.lblBootstrapReplicates.Location = New System.Drawing.Point(14, 319)
+        Me.lblBootstrapReplicates.Name = "lblBootstrapReplicates"
+        Me.lblBootstrapReplicates.Text = "Weighting bootstrap draws (0 = off)"
+        Me.tbBootstrapReplicates.Location = New System.Drawing.Point(253, 316)
+        Me.tbBootstrapReplicates.Name = "tbBootstrapReplicates"
+        Me.tbBootstrapReplicates.Size = New System.Drawing.Size(110, 22)
+        Me.tbBootstrapReplicates.TabIndex = 12
+        Me.lblBootstrapSeed.AutoSize = True
+        Me.lblBootstrapSeed.Location = New System.Drawing.Point(14, 349)
+        Me.lblBootstrapSeed.Name = "lblBootstrapSeed"
+        Me.lblBootstrapSeed.Text = "Bootstrap seed"
+        Me.tbBootstrapSeed.Location = New System.Drawing.Point(253, 346)
+        Me.tbBootstrapSeed.Name = "tbBootstrapSeed"
+        Me.tbBootstrapSeed.Size = New System.Drawing.Size(110, 22)
+        Me.tbBootstrapSeed.TabIndex = 13
         Me.TabPage4_DiagnosticsOutputs.Name = "TabPage4_DiagnosticsOutputs"
         Me.TabPage4_DiagnosticsOutputs.Size = New System.Drawing.Size(829, 428)
         Me.TabPage4_DiagnosticsOutputs.TabIndex = 3
@@ -1328,6 +1364,11 @@ Partial Class Ui20PropensityScoreMatching
     Friend WithEvents lbSelectedEffectsList As Windows.Forms.ListBox
     Friend WithEvents lblSelectedEffectsList As Windows.Forms.Label
     Friend WithEvents chkStandardizeCovariates As Windows.Forms.CheckBox
+    Friend WithEvents chkRefitAfterTrimming As Windows.Forms.CheckBox
+    Friend WithEvents lblBootstrapReplicates As Windows.Forms.Label
+    Friend WithEvents tbBootstrapReplicates As Windows.Forms.TextBox
+    Friend WithEvents lblBootstrapSeed As Windows.Forms.Label
+    Friend WithEvents tbBootstrapSeed As Windows.Forms.TextBox
     Friend WithEvents grpIterOptions As Windows.Forms.GroupBox
     Friend WithEvents cbCommonSupport As Windows.Forms.ComboBox
     Friend WithEvents lblCommonSupport As Windows.Forms.Label

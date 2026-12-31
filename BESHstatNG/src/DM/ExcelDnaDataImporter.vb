@@ -58,7 +58,8 @@ Public Class ExcelDnaDataImporter
                                          Optional referenceVectorFirst As Boolean = False,
                                          Optional runInput As WorksheetCellAllowance = Nothing,
                                          Optional collectivePositionalRoles As Boolean = False,
-                                         Optional preserveLegacyTypedCells As Boolean = False) As WindowsImportOperation
+                                         Optional preserveLegacyTypedCells As Boolean = False,
+                                         Optional unformattedLegacyRole As Integer = -1) As WindowsImportOperation
         Try
         Dim allowance = If(runInput, WindowsWorksheetIo.Capture().Input)
         Dim maximum = allowance.Maximum
@@ -221,6 +222,11 @@ Public Class ExcelDnaDataImporter
                 table = ImportLegacySelection(references(index), planned(index), sheets(index).Name,
                     Function(column, row)
                         Dim cell = ranges(index)(column).Cells.Item(row, 1)
+                        If index = unformattedLegacyRole Then
+                            Dim raw = cell.Value2
+                            Return If(ExcelDnaSharedApplicationAdapter.ToSnapshotCell(raw, Nothing, 0, 0).Kind = SpreadsheetCellKind.CellError,
+                                      Nothing, raw)
+                        End If
                         Return If(preserveLegacyTypedCells, cell.Value2, cell.Value)
                     End Function, verify, elapsed, limits, allowance, prefix,
                     If(maximum.HasValue, WindowsWorksheetIo.Identity(book), Nothing),

@@ -28,6 +28,9 @@ Imports BESHStatNG.Core.CausalInference
         CemStrata
         CemWeights
         Warnings
+        RefitScores
+        Bootstrap
+        BootstrapDraws
     End Enum
 
     Public NotInheritable Class UdfPsmDataPreparation
@@ -48,6 +51,9 @@ Imports BESHStatNG.Core.CausalInference
 
         Public Shared Function ResolveTableKindPrepared(requested As String) As PsmUdfTableKind
             Dim name As String = PropensityScoreUDFsOptions.NormalizeOptionKey(requested)
+            If name = "refitscores" Then Return PsmUdfTableKind.RefitScores
+            If name = "bootstrap" Then Return PsmUdfTableKind.Bootstrap
+            If name = "bootstrapdraws" Then Return PsmUdfTableKind.BootstrapDraws
             Select Case LegacyUdfText.CaseToken(name, New String() {"summary", "runsummary", "options", "import", "dataimport", "sample", "samplesize", "samplesizesummary", "scoremodel", "model", "scores", "audit", "rowaudit", "weights", "matches", "matchedpairs", "matcheddata", "matcheddataset", "balance", "diagnostics", "effect", "effects", "dr", "aipw", "doublyrobust", "weightdiagnostics", "overlap", "overlapsummary", "overlapbins", "overlaphistogram", "loveplot", "loveplotdata", "subclasses", "subclassification", "cemstrata", "cemweights", "warnings"})
                 Case "summary", "runsummary"
                     Return PsmUdfTableKind.RunSummary
@@ -143,7 +149,7 @@ Imports BESHStatNG.Core.CausalInference
                 Case Global.BESHStatNG.Excel.Common.PsmUdfTableKind.RowAudit
                     Return PsmFrontEndTables.RowLevelAuditTable(readInput(), result.Result, readRowIds())
                 Case Global.BESHStatNG.Excel.Common.PsmUdfTableKind.Matches
-                    Return PsmBackendTables.MatchesTable(result.Result, readInput())
+                    Return PsmBackendTables.MatchesTable(result.Result, readInput(), readRowIds())
                 Case Global.BESHStatNG.Excel.Common.PsmUdfTableKind.MatchedData
                     Return PsmFrontEndTables.MatchedDatasetTable(readInput(), result.Result, readRowIds())
                 Case Global.BESHStatNG.Excel.Common.PsmUdfTableKind.Balance
@@ -165,9 +171,15 @@ Imports BESHStatNG.Core.CausalInference
                 Case Global.BESHStatNG.Excel.Common.PsmUdfTableKind.CemStrata
                     Return PsmAdvancedMatchingTables.CoarsenedExactStrataTable(result.CoarsenedExactResult)
                 Case Global.BESHStatNG.Excel.Common.PsmUdfTableKind.CemWeights
-                    Return PsmAdvancedMatchingTables.CoarsenedExactWeightsTable(readInput(), result.CoarsenedExactResult)
+                    Return PsmAdvancedMatchingTables.CoarsenedExactWeightsTable(readInput(), result.CoarsenedExactResult, readRowIds())
                 Case Global.BESHStatNG.Excel.Common.PsmUdfTableKind.Warnings
                     Return PsmComprehensiveTables.WarningsTable(result)
+                Case Global.BESHStatNG.Excel.Common.PsmUdfTableKind.RefitScores
+                    Return PsmFormattedResultTables.RefitScoreAudit(result.Result, readRowIds())
+                Case Global.BESHStatNG.Excel.Common.PsmUdfTableKind.Bootstrap
+                    Return PsmBootstrapWorksheetTables.Summary(result)
+                Case Global.BESHStatNG.Excel.Common.PsmUdfTableKind.BootstrapDraws
+                    Return PsmBootstrapWorksheetTables.Draws(result)
                 Case Else
                     Return PsmResult.EmptyTable("Unknown PSM table: " & If(requested, String.Empty))
             End Select

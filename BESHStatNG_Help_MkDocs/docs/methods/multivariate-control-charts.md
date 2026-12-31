@@ -5,6 +5,17 @@
 
 ---
 
+## Office development pane
+
+Open **Multivariate Control Charts** and select a complete rectangular range. Specify the measurement columns in the required model order. Assign a subgroup ID column for grouped Hotelling and for generalized variance. The same entry also offers PCA T-squared, PCA Q, MEWMA and Crosier MCUSUM. The editor displays chart-specific settings such as the number of PCA components, smoothing, decision intervals and sequential state resets.
+
+For a historical model, type the means in variable order and use one line per covariance row, separating numbers with spaces. Generalized variance uses the covariance matrix alone. For a fitted model, check the eligible Phase I population, covariance settings and model diagnostics. Record the effective rank and any explicitly enabled regularization. The pane refuses incomplete selections before fitting. Review the plotted points, thresholds and contribution tables together before publishing.
+
+Use the [point exclusion scope column](control-charts.md#point-specific-exclusions) to vary estimation and signal eligibility within the same fit. For individual Hotelling with historical mean `(0, 0)`, identity covariance and alpha `0.20`, record `(0, 0)` with blank scope, then four copies of `(1, 2)`. Give those copies scopes `estimation`, `rules`, `both` and blank. Assign the first four points to Phase I and the last to Phase II. The four copies have T² = 5, while the upper limit is approximately 4.60517. Only points 2 and 5 signal. The other excluded points retain their statistics and source rows in the chart data and audit.
+
+!!! note "Slovensky · súkromný vývojový panel Office"
+    Vyberte jeden súvislý rozsah a zachovajte poradie meracích stĺpcov. Pri historickom modeli zadajte hodnoty oddelené medzerami a každý riadok kovariančnej matice zapíšte na nový riadok. Pri zovšeobecnenom rozptyle stačí kovariančná matica. Skúste zadať rozsahy `odhad`, `pravidlá` a `oboje` podľa príkladu. Overte T² = 5, signály v bodoch 2 a 5 a zdrojové riadky v prehľade vylúčení.
+
 ## Overview
 
 A multivariate control chart reduces several related measurements to a single monitoring statistic while retaining their covariance structure. This is useful when a process can move in a combination of variables even though no individual variable appears unusual on its own.
@@ -103,6 +114,17 @@ The supplied result workbooks are:
     The synthetic data demonstrate several types of multivariate change, including changes inside and outside a retained PCA model. Consequently, some Phase I points signal in the supplied results. In a real analysis, investigate those points and document any assignable causes before accepting the Phase I model for routine monitoring.
 
 ---
+
+## Small examples for checking historical and fitted limits
+
+Enter `X` and `Y` in `A1:B1` and observations (0, 0), (1, 0) and (1, 2) in `A2:B4`. Choose individual Hotelling T-squared, historical mean (0, 0), identity covariance, alpha 0.20, no ridge and no lower limit. Preserve the variable order `X`, `Y` when entering the mean and both covariance axes. The squared distances are 0, 1 and 5. The upper limit is the 0.90 quantile of chi-square with two degrees of freedom, 4.605170. The third observation signals. Its distance is \(1^2+2^2\), and the signed variable contributions are 1 and 4 for this diagonal covariance.
+
+To check subgroup scaling, use stacked observations (0, 1) and (2, 3) in one subgroup with the same historical mean and covariance. The subgroup mean is (1, 2) and its statistic is 10 because the squared distance is multiplied by the subgroup size of two. At upper-tail alpha 0.05 the limit is 5.991465.
+
+For a fitted model, enter six Phase I pairs in order (1, 0), (−1, 0), (0, 1), (0, −1), (1, 1), (−1, −1). Add (3, 3) as the first Phase II observation. Use individual Hotelling T-squared with alpha 0.20. The baseline mean is (0, 0), the sample covariance has diagonal 0.8 and off-diagonal 0.4, and the effective rank is two. The upper limits are 3.268986 in Phase I and 12.613286 in Phase II. The Phase II statistic is 15 and signals. A change to the Phase II point leaves the baseline covariance unchanged. Collinear baseline columns require explicit handling. Check the effective rank and any accepted regularization in the report before interpreting the distances.
+
+!!! note "Slovensky · viacrozmerný signál"
+    Pri historickom priemere (0, 0) a jednotkovej kovariančnej matici sú hodnoty Hotellingovho T² 0, 1 a 5. Tretie pozorovanie prekročí hornú medzu 4,605170. Dodržte poradie premenných v údajoch, vektore priemerov aj kovariančnej matici. Pri odhade modelu z fázy I skontrolujte hodnosť matice a odlišné medze v oboch fázach.
 
 ## Shared settings for the individual-observation examples
 
@@ -609,7 +631,7 @@ For subgroup analyses, point numbers refer to subgroup points rather than worksh
 
 Subgroup IDs are trimmed and compared with case preserved: A and  identify different subgroups. The first appearance of an ID determines its chart-point order, and later rows with that ID belong to the same point even when they are not adjacent. Labels and sequence values must agree within each subgroup; worksheet source-row lists remain separate from the displayed point number.
 
-Signal markers and the signalled-points diagnostics filter use the fitted point signal flags. An explicit exclusion remains distinct from a missing statistic and can retain a plotted value. Stage boundaries follow changes in stage ID (ignoring case), rather than a phase change alone. These are existing Windows chart semantics; reusable request/result contracts do not make an Office.js, WASM or Mac multivariate SPC dialog available.
+Signal markers and the signalled-points diagnostics filter use the fitted point signal flags. An explicit exclusion remains distinct from a missing statistic and can retain a plotted value. A stage boundary marks a change in stage ID (ignoring case). The sequential state reset settings separately control the effect of phase changes.
 
 #### Exclusion scopes
 
@@ -856,7 +878,7 @@ Contributions are diagnostic aids, not independent hypothesis tests or proof of 
 
 Records the complete request, stage definitions, exclusions and reasons, historical parameters, method-specific settings, output and appearance choices, source-row information, timestamps, execution time, and calculation warnings.
 
-Warnings retain their original wording and first occurrence, considering result warnings before panel warnings. The selected outputs retain the sheet order shown above. Portable report and chart-data preparation does not provide an Office.js or Mac multivariate SPC dialog; native chart creation remains part of the Windows Excel-DNA workflow.
+Warnings retain their original wording and first occurrence, considering result warnings before panel warnings. The selected Windows outputs retain the sheet order shown above. The private Office pane presents the retained report and checks the available chart format at the worksheet destination.
 
 ---
 

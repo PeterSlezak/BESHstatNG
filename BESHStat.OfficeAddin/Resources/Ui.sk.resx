@@ -2126,4 +2126,17 @@
   <data name="CorrespondenceTransferDeadline" xml:space="preserve"><value>Počas prenosu výsledkov z výpočtu na pozadí vypršal celkový časový limit. Výsledky sa neuchovali a hárok sa nezmenil. Skúste znova, keď bude aplikácia menej vyťažená, alebo vyberte menší vstup.</value></data>
   <data name="CorrespondenceTransferProtocol" xml:space="preserve"><value>Údaje výsledkov z výpočtu na pozadí sa nepodarilo overiť. Výsledky sa neuchovali a hárok sa nezmenil. Opätovným spustením začnete nový výpočet.</value></data>
   <data name="CorrespondenceChartWindowUnavailable" xml:space="preserve"><value>Výsledok výpočtu je stále dostupný. Pre tento výber sa nepodarilo pripraviť úplný graf s prepojenými údajmi v hárku. Vyberte tabuľku alebo iný dostupný graf a znova skontrolujte výstup.</value></data>
+  <data name="ProcessControlTitle" xml:space="preserve"><value>Regulačné diagramy</value></data>
+  <data name="MultivariateProcessControlTitle" xml:space="preserve"><value>Viacrozmerné regulačné diagramy</value></data>
+  <data name="PropensityScoreMatchingTitle" xml:space="preserve"><value>Párovanie podľa skóre propensity</value></data>
+  <data name="ProcessControlCategory" xml:space="preserve"><value>Štatistická regulácia procesov</value></data>
+  <data name="CausalInferenceCategory" xml:space="preserve"><value>Kauzálna inferencia</value></data>
+  <data name="ProcessMatchingInput" xml:space="preserve"><value>Údaje z hárka</value></data>
+  <data name="ProcessMatchingRange" xml:space="preserve"><value>Úplný vstupný rozsah</value></data>
+  <data name="ProcessMatchingValidate" xml:space="preserve"><value>Skontrolovať vstupné údaje</value></data>
+  <data name="ProcessMatchingCompleteRange" xml:space="preserve"><value>Limit čítania skracuje vybraný rozsah. Vyberte menšiu úplnú sériu alebo kohortu, prípadne upravte limit čítania z hárka.</value></data>
+  <data name="ProcessMatchingResultPreview" xml:space="preserve"><value>Ukážka výsledkov analýzy</value></data>
+  <data name="AnalysisSearch" xml:space="preserve"><value>Vyhľadať analýzu</value></data>
+  <data name="AnalysisSearchEmpty" xml:space="preserve"><value>Vyhľadávaniu nezodpovedá žiadna dostupná analýza.</value></data>
+  <data name="AnalysisSearchResults" xml:space="preserve"><value>Nájdené analýzy</value></data>
 </root>

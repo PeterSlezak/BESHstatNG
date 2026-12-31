@@ -15,23 +15,30 @@ Namespace CausalInference
         Public Shared Function EstimateMatchedEffect(input As PsmInputData, matches As List(Of PsmMatchLink), options As PsmOptions) As PsmEffectResult
             If input.Outcome Is Nothing OrElse matches Is Nothing OrElse matches.Count = 0 Then Return Nothing
             Dim setDiffs As New List(Of Double)()
+            Dim treatedMeans As New List(Of Double)()
+            Dim controlMeans As New List(Of Double)()
             For Each g In matches.GroupBy(Function(m) m.SetId)
                 Dim treatedRows = g.Select(Function(m) m.TreatedRowIndex).Distinct().ToList()
                 Dim controlRows = g.Select(Function(m) m.ControlRowIndex).Distinct().ToList()
                 If treatedRows.Count = 0 OrElse controlRows.Count = 0 Then Continue For
                 Dim mt As Double = treatedRows.Select(Function(i) input.Outcome(i)).Average()
                 Dim mc As Double = controlRows.Select(Function(i) input.Outcome(i)).Average()
-                If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(mt) AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(mc) Then setDiffs.Add(mt - mc)
+                If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(mt) AndAlso Global.BESHStatNG.Core.AppInfrastructure.IsFinite(mc) Then
+                    setDiffs.Add(mt - mc)
+                    treatedMeans.Add(mt)
+                    controlMeans.Add(mc)
+                End If
             Next
             If setDiffs.Count = 0 Then Return Nothing
 
             Dim est As Double = setDiffs.Average()
             Dim se As Double = Double.NaN
-            If setDiffs.Count > 1 Then se = Math.Sqrt(PsmMath.Variance(setDiffs, True) / Convert.ToDouble(setDiffs.Count))
+            Dim reuse = HasReusedSubjects(matches)
+            If Not reuse AndAlso setDiffs.Count > 1 Then se = Math.Sqrt(PsmMath.Variance(setDiffs, True) / Convert.ToDouble(setDiffs.Count))
             Dim lower As Double = If(Global.BESHStatNG.Core.AppInfrastructure.IsFinite(se), est - 1.95996398454005 * se, Double.NaN)
             Dim upper As Double = If(Global.BESHStatNG.Core.AppInfrastructure.IsFinite(se), est + 1.95996398454005 * se, Double.NaN)
-
-            Return New PsmEffectResult With {
+            Dim weights = PsmMatchingEngine.ComputeMatchingWeights(input, matches, options)
+            Dim result As New PsmEffectResult With {
                 .Estimand = options.Estimand,
                 .Method = "Matched mean difference",
                 .OutcomeType = InferOutcomeType(input.Outcome),
@@ -39,12 +46,33 @@ Namespace CausalInference
                 .StandardError = se,
                 .LowerConfidenceLimit = lower,
                 .UpperConfidenceLimit = upper,
-                .TreatedMean = matches.Select(Function(m) input.Outcome(m.TreatedRowIndex)).Average(),
-                .ControlMean = matches.Select(Function(m) input.Outcome(m.ControlRowIndex)).Average(),
-                .EffectiveTreatedN = matches.Select(Function(m) m.TreatedRowIndex).Distinct().Count(),
-                .EffectiveControlN = matches.Select(Function(m) m.ControlRowIndex).Distinct().Count(),
+                .TreatedMean = treatedMeans.Average(),
+                .ControlMean = controlMeans.Average(),
+                .EffectiveTreatedN = MatchedEffectiveSize(input, weights, True),
+                .EffectiveControlN = MatchedEffectiveSize(input, weights, False),
                 .MatchedSets = setDiffs.Count
             }
+            If reuse Then PsmFinalDesign.WithholdUncertainty(result, PsmFinalDesign.ReusedSubjectReason)
+            Return result
+        End Function
+
+        Public Shared Function HasReusedSubjects(matches As IEnumerable(Of PsmMatchLink)) As Boolean
+            If matches Is Nothing Then Return False
+            Dim seen As New HashSet(Of Integer)()
+            For Each group In matches.GroupBy(Function(link) link.SetId)
+                Dim subjects = group.Select(Function(link) link.TreatedRowIndex).
+                    Concat(group.Select(Function(link) link.ControlRowIndex)).Distinct()
+                For Each subject In subjects
+                    If Not seen.Add(subject) Then Return True
+                Next
+            Next
+            Return False
+        End Function
+
+        Private Shared Function MatchedEffectiveSize(input As PsmInputData, weights As Double(), treated As Boolean) As Double
+            Return PsmMath.EffectiveSampleSize(Enumerable.Range(0, weights.Length).
+                Where(Function(row) (input.Treatment(row) >= 0.5) = treated AndAlso weights(row) > 0).
+                Select(Function(row) weights(row)).ToArray())
         End Function
 
         Public Shared Function EstimateWeightedEffect(input As PsmInputData, weights As Double(), options As PsmOptions) As PsmEffectResult

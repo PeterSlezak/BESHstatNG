@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="Aipw" xml:space="preserve">
+    <value>Rozšírené váženie inverznou pravdepodobnosťou (AIPW)</value>
+  </data>
+  <data name="AipwEligibility" xml:space="preserve"><value>AIPW vyžaduje váženie celej skupiny s predvolenými hranicami orezania a bez obmedzenia podpory.</value></data>
+  <data name="Asc" xml:space="preserve">
+    <value>Vzostupne podľa skóre</value>
+  </data>
+  <data name="Atc" xml:space="preserve">
+    <value>ATC · kontrolné jednotky</value>
+  </data>
+  <data name="Ate" xml:space="preserve">
+    <value>ATE · celá skupina</value>
+  </data>
+  <data name="Ato" xml:space="preserve">
+    <value>ATO · populácia v prekrytí</value>
+  </data>
+  <data name="Att" xml:space="preserve">
+    <value>ATT · liečené jednotky</value>
+  </data>
+  <data name="Balance" xml:space="preserve">
+    <value>Tabuľka rovnováhy kovariát</value>
+  </data>
+  <data name="BinsError" xml:space="preserve">
+    <value>Zvoľte 2 až 1 000 intervalov alebo podtried.</value>
+  </data>
+  <data name="Bootstrap" xml:space="preserve">
+    <value>Počet bootstrap opakovaní váženia (voliteľné)</value>
+  </data>
+  <data name="BootstrapError" xml:space="preserve">
+    <value>Zadajte 2 až 1 000 opakovaní a celočíselné počiatočné číslo.</value>
+  </data>
+  <data name="BootstrapSeed" xml:space="preserve">
+    <value>Počiatočné číslo bootstrap generátora</value>
+  </data>
+  <data name="Caliper" xml:space="preserve">
+    <value>Tolerancia vzdialenosti (vrátane hranice)</value>
+  </data>
+  <data name="CaliperError" xml:space="preserve">
+    <value>Vyberte mierku tolerancie a zadajte nezápornú hodnotu.</value>
+  </data>
+  <data name="CaliperScale" xml:space="preserve">
+    <value>Mierka tolerancie vzdialenosti</value>
+  </data>
+  <data name="Categorical" xml:space="preserve">
+    <value>Kategorické kovariáty</value>
+  </data>
+  <data name="Cem" xml:space="preserve">
+    <value>Hrubozrnné presné párovanie</value>
+  </data>
+  <data name="CemBins" xml:space="preserve">
+    <value>Kvantílové intervaly CEM</value>
+  </data>
+  <data name="ColumnsError" xml:space="preserve">
+    <value>Zadajte platné pozície stĺpcov bez opakovaní v zozname.</value>
+  </data>
+  <data name="Covariates" xml:space="preserve">
+    <value>Stĺpce kovariát</value>
+  </data>
+  <data name="Desc" xml:space="preserve">
+    <value>Zostupne podľa skóre</value>
+  </data>
+  <data name="DiagnosticsError" xml:space="preserve">
+    <value>Zadajte kladné konečné hranice diagnostiky.</value>
+  </data>
+  <data name="Distance" xml:space="preserve">
+    <value>Vzdialenosť párovania</value>
+  </data>
+  <data name="Estimand" xml:space="preserve">
+    <value>Cieľový efekt</value>
+  </data>
+  <data name="Exact" xml:space="preserve">
+    <value>Stĺpce pre presnú zhodu (voliteľné)</value>
+  </data>
+  <data name="Extreme" xml:space="preserve">
+    <value>Hranica extrémnej váhy</value>
+  </data>
+  <data name="GammaStep" xml:space="preserve">
+    <value>Krok gama</value>
+  </data>
+  <data name="Greater" xml:space="preserve">
+    <value>Väčšia</value>
+  </data>
+  <data name="Hardest" xml:space="preserve">
+    <value>Najťažšie párovanie ako prvé</value>
+  </data>
+  <data name="Hint" xml:space="preserve">
+    <value>Zadajte pozície stĺpcov vo vybranom rozsahu od 1. Pozície oddeľte čiarkami. Ak kovariáty nezadáte, použijú sa nezaradené stĺpce.</value>
+  </data>
+  <data name="Id" xml:space="preserve">
+    <value>Stĺpec s označením subjektu (voliteľný)</value>
+  </data>
+  <data name="InputOrder" xml:space="preserve">
+    <value>Poradie riadkov hárka</value>
+  </data>
+  <data name="Intercept" xml:space="preserve">
+    <value>Zahrnúť konštantu</value>
+  </data>
+  <data name="Iterations" xml:space="preserve">
+    <value>Maximálny počet iterácií</value>
+  </data>
+  <data name="KeepC" xml:space="preserve">
+    <value>Obmedziť kontroly na rozsah liečených</value>
+  </data>
+  <data name="KeepT" xml:space="preserve">
+    <value>Obmedziť liečených na rozsah kontrol</value>
+  </data>
+  <data name="Less" xml:space="preserve">
+    <value>Menšia</value>
+  </data>
+  <data name="Logistic" xml:space="preserve">
+    <value>Odhadnúť binárny logistický model</value>
+  </data>
+  <data name="Love" xml:space="preserve">
+    <value>Love graf a údaje</value>
+  </data>
+  <data name="Mahalanobis" xml:space="preserve">
+    <value>Mahalanobisova</value>
+  </data>
+  <data name="MahalanobisWithin" xml:space="preserve">
+    <value>Mahalanobisova s toleranciou skóre</value>
+  </data>
+  <data name="MatchingError" xml:space="preserve">
+    <value>Zadajte kladný pomer párovania a celočíselné počiatočné číslo.</value>
+  </data>
+  <data name="MaxGamma" xml:space="preserve">
+    <value>Najvyššia hodnota gama</value>
+  </data>
+  <data name="Method" xml:space="preserve">
+    <value>Dizajn</value>
+  </data>
+  <data name="ModelError" xml:space="preserve">
+    <value>Zadajte platný počet iterácií, toleranciu a hodnotu penalizácie.</value>
+  </data>
+  <data name="Nearest" xml:space="preserve">
+    <value>Párovanie s najbližším susedom</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>Žiadna</value>
+  </data>
+  <data name="Normalize" xml:space="preserve">
+    <value>Normalizovať konečné váhy v každej skupine</value>
+  </data>
+  <data name="NoSupport" xml:space="preserve">
+    <value>Bez obmedzenia</value>
+  </data>
+  <data name="Optimal" xml:space="preserve">
+    <value>Optimálne párovanie 1:1</value>
+  </data>
+  <data name="Options" xml:space="preserve">
+    <value>Párovanie podľa skóre náchylnosti</value>
+  </data>
+  <data name="Order" xml:space="preserve">
+    <value>Poradie párovania</value>
+  </data>
+  <data name="Outcome" xml:space="preserve">
+    <value>Stĺpec výsledku (voliteľný)</value>
+  </data>
+  <data name="Overlap" xml:space="preserve">
+    <value>Ponechať prekrytie v oboch skupinách</value>
+  </data>
+  <data name="OverlapBins" xml:space="preserve">
+    <value>Intervaly rozdelenia</value>
+  </data>
+  <data name="OverlapOutput" xml:space="preserve">
+    <value>Zobraziť rozdelenie skóre a prekrytie</value>
+  </data>
+  <data name="Probability" xml:space="preserve">
+    <value>Pravdepodobnosť</value>
+  </data>
+  <data name="Random" xml:space="preserve">
+    <value>Náhodné poradie s počiatočným číslom</value>
+  </data>
+  <data name="Ratio" xml:space="preserve">
+    <value>Partneri na jednu cieľovú jednotku</value>
+  </data>
+  <data name="RawScore" xml:space="preserve">
+    <value>Pravdepodobnosť</value>
+  </data>
+  <data name="Replacement" xml:space="preserve">
+    <value>Povoliť opakované použitie partnera</value>
+  </data>
+  <data name="Reverse" xml:space="preserve">
+    <value>Zameniť liečenú a kontrolnú skupinu</value>
+  </data>
+  <data name="Ridge" xml:space="preserve">
+    <value>Ridge penalizácia logistického modelu</value>
+  </data>
+  <data name="Score" xml:space="preserve">
+    <value>Stĺpec so zadaným skóre</value>
+  </data>
+  <data name="ScoreHint" xml:space="preserve">
+    <value>Pri zámene skupín sa použije doplnok pravdepodobnosti pôvodnej liečby. Pravdepodobnosť konečnej liečby sa použije v zadanej podobe.</value>
+  </data>
+  <data name="ScoreMethod" xml:space="preserve">
+    <value>Skóre náchylnosti</value>
+  </data>
+  <data name="SdLogit" xml:space="preserve">
+    <value>Logit v jednotkách SD</value>
+  </data>
+  <data name="SdScore" xml:space="preserve">
+    <value>Pravdepodobnosť v jednotkách SD</value>
+  </data>
+  <data name="Seed" xml:space="preserve">
+    <value>Počiatočné číslo generátora</value>
+  </data>
+  <data name="Sensitivity" xml:space="preserve">
+    <value>Rosenbaumova citlivosť párov</value>
+  </data>
+  <data name="SensitivityError" xml:space="preserve">
+    <value>Zadajte maximálnu hodnotu gama aspoň 1 a kladný krok, najviac 1 001 úrovní.</value>
+  </data>
+  <data name="SensitivityTail" xml:space="preserve">
+    <value>Alternatíva citlivosti</value>
+  </data>
+  <data name="Standardize" xml:space="preserve">
+    <value>Štandardizovať rozšírené stĺpce modelu</value>
+  </data>
+  <data name="Strata" xml:space="preserve">
+    <value>Počet podtried</value>
+  </data>
+  <data name="Subclass" xml:space="preserve">
+    <value>Podtriedy</value>
+  </data>
+  <data name="Supplied" xml:space="preserve">
+    <value>Použiť zadané pravdepodobnosti</value>
+  </data>
+  <data name="Support" xml:space="preserve">
+    <value>Spoločná podpora</value>
+  </data>
+  <data name="Threshold" xml:space="preserve">
+    <value>Hranica absolútneho SMD</value>
+  </data>
+  <data name="Tolerance" xml:space="preserve">
+    <value>Tolerancia logistického modelu</value>
+  </data>
+  <data name="TreatedLabel" xml:space="preserve">
+    <value>Označenie liečenej skupiny pri texte (presné)</value>
+  </data>
+  <data name="Treatment" xml:space="preserve">
+    <value>Stĺpec liečby</value>
+  </data>
+  <data name="TrimError" xml:space="preserve">
+    <value>Dolná hranica musí byť od 0 do menej ako 0,5 a horná nad 0,5 až do 1.</value>
+  </data>
+  <data name="TrimLower" xml:space="preserve">
+    <value>Dolná hranica orezania</value>
+  </data>
+  <data name="TrimUpper" xml:space="preserve">
+    <value>Horná hranica orezania</value>
+  </data>
+  <data name="TwoSided" xml:space="preserve">
+    <value>Obojstranná</value>
+  </data>
+  <data name="WeightDiagnostics" xml:space="preserve">
+    <value>Diagnostika váh a efektívna veľkosť vzorky</value>
+  </data>
+  <data name="Weights" xml:space="preserve">
+    <value>Váženie podľa skóre</value>
+  </data>
+  <data name="Atm" xml:space="preserve"><value>ATM · populácia vážená podľa zhody</value></data>
+  <data name="ScoreArm" xml:space="preserve"><value>Zadané pravdepodobnosti opisujú</value></data>
+  <data name="ScoreFinalArm" xml:space="preserve"><value>Liečenú skupinu po kódovaní a zámene</value></data>
+  <data name="ScoreOriginalArm" xml:space="preserve"><value>Liečenú skupinu pred zámenou</value></data>
+  <data name="ModelTerms" xml:space="preserve"><value>Členy modelu a referenčné úrovne</value></data>
+  <data name="ModelTermsHint" xml:space="preserve"><value>Použite pozície stĺpcov kovariát. Polynóm používa jednu spojitú kovariátu. Pre interakciu uveďte 2 až 4 rôzne kovariáty oddelené čiarkou.</value></data>
+  <data name="TermsError" xml:space="preserve"><value>Skontrolujte stĺpce členov, odstráňte opakovania a použite stupne polynómov od 2 do 6.</value></data>
+  <data name="ReferenceLevel" xml:space="preserve"><value>Referenčná úroveň stĺpca {0}</value></data>
+  <data name="AutomaticReference" xml:space="preserve"><value>Automatická referencia</value></data>
+  <data name="ReferenceHint" xml:space="preserve"><value>Po overení rozsahu vyberte navrhnutú úroveň alebo zadajte presnú hodnotu z hárka. Prázdne pole použije prvú zachovanú úroveň.</value></data>
+  <data name="ReferenceError" xml:space="preserve"><value>Zadajte referenčnú hodnotu s najviac 32 767 znakmi.</value></data>
+  <data name="AddPolynomial" xml:space="preserve"><value>Pridať polynóm</value></data>
+  <data name="AddInteraction" xml:space="preserve"><value>Pridať interakciu</value></data>
+  <data name="Polynomial" xml:space="preserve"><value>Polynómový člen</value></data>
+  <data name="Interaction" xml:space="preserve"><value>Interakčný člen</value></data>
+  <data name="PolynomialColumn" xml:space="preserve"><value>Stĺpec spojitej kovariáty</value></data>
+  <data name="InteractionColumns" xml:space="preserve"><value>Stĺpce kovariát v interakcii</value></data>
+  <data name="Degree" xml:space="preserve"><value>Stupeň (2 až 6)</value></data>
+  <data name="RemoveTerm" xml:space="preserve"><value>Odstrániť člen</value></data>
+  <data name="DesignMatrix" xml:space="preserve"><value>Zahrnúť rozšírenú maticu modelu</value></data>
+  <data name="SupportHint" xml:space="preserve"><value>Spoločná podpora sa posúdi po orezaní v každej vybranej presnej skupine.</value></data>
+  <data name="Refit" xml:space="preserve"><value>Znovu odhadnúť model po orezaní</value></data>
+  <data name="RefitHint" xml:space="preserve"><value>Model sa odhadne ešte raz v zachovanej skupine pri rovnakom orezaní, podpore a presných skupinách.</value></data>
+</root>

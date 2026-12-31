@@ -67,7 +67,8 @@ Imports BESHStatNG.Core.CausalInference
                 .RunMethod = source.RunMethod, .IncludeDoublyRobustEstimate = source.IncludeDoublyRobustEstimate,
                 .IncludeOverlapDiagnostics = source.IncludeOverlapDiagnostics, .IncludeWeightDiagnostics = source.IncludeWeightDiagnostics,
                 .IncludeLovePlotRows = source.IncludeLovePlotRows, .OverlapBinCount = source.OverlapBinCount,
-                .LovePlotThreshold = source.LovePlotThreshold, .ExtremeWeightCutoff = source.ExtremeWeightCutoff}
+                .LovePlotThreshold = source.LovePlotThreshold, .ExtremeWeightCutoff = source.ExtremeWeightCutoff,
+                .BootstrapReplicates = source.BootstrapReplicates, .BootstrapSeed = source.BootstrapSeed}
             Dim spec = source.CoarseningSpec
             If spec IsNot Nothing Then
                 output.CoarseningSpec = New PsmCoarseningSpec With {

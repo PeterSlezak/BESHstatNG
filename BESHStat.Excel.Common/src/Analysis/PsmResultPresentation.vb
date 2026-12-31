@@ -55,7 +55,7 @@ Imports BESHStatNG.Core.CausalInference
                 RunMethod = result.RunMethod : HasCem = result.CoarsenedExactResult IsNot Nothing
                 HasLoveRows = result.LovePlotRows IsNot Nothing AndAlso result.LovePlotRows.Count > 0
                 HasOverlapDiagnostics = result.OverlapDiagnostics IsNot Nothing
-                HasDoublyRobust = result.DoublyRobustResult IsNot Nothing
+                HasDoublyRobust = result.DoublyRobustResult?.Effect IsNot Nothing
                 HasWeightDiagnostics = result.WeightDiagnostics IsNot Nothing AndAlso result.WeightDiagnostics.Count > 0
                 If HasCem Then CemStrata = Array.AsReadOnly(If(result.CoarsenedExactResult.Strata, New List(Of PsmCemStratumRow)).Where(Function(s) s IsNot Nothing).Select(Function(s) New PsmStratumIdentity(s)).ToArray())
                 Warnings = Array.AsReadOnly(If(result.Warnings, New List(Of String)).ToArray())

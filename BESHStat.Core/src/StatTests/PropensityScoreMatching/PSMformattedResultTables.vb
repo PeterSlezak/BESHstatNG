@@ -32,14 +32,23 @@ Namespace CausalInference
         Public Shared Function GeneralResultTables(fitResult As PsmComprehensiveResult,
                                                    fitOptions As PsmComprehensiveFitOptions,
                                                    dataImportSummary As Object(,)) As List(Of Global.BESHStatNG.Core.ResultTable)
+            Return GeneralResultTables(fitResult, fitOptions, dataImportSummary, includeOutcome:=True)
+        End Function
+
+        Public Shared Function GeneralResultTables(fitResult As PsmComprehensiveResult,
+                                                   fitOptions As PsmComprehensiveFitOptions,
+                                                   dataImportSummary As Object(,),
+                                                   includeOutcome As Boolean) As List(Of Global.BESHStatNG.Core.ResultTable)
             Dim tables As New List(Of Global.BESHStatNG.Core.ResultTable)()
 
             tables.Add(MatrixToResultTable("Propensity score analysis - run summary", PsmComprehensiveTables.RunSummaryTable(fitResult)))
             tables.Add(MatrixToResultTable("Analysis options", PsmFrontEndTables.OptionsTable(fitOptions)))
             tables.Add(MatrixToResultTable("Data import summary", dataImportSummary))
             tables.Add(MatrixToResultTable("Sample-size summary", PsmFrontEndTables.SampleSizeTable(If(fitResult Is Nothing, Nothing, fitResult.Result))))
-            tables.Add(MatrixToResultTable("Effect estimates", PsmBackendTables.EffectTable(If(fitResult Is Nothing, Nothing, fitResult.Result))))
-            tables.Add(MatrixToResultTable("Effect sensitivity summary", PsmFrontEndTables.EffectSensitivitySummaryTable(fitResult)))
+            If includeOutcome Then
+                tables.Add(MatrixToResultTable("Effect estimates", PsmBackendTables.EffectTable(If(fitResult Is Nothing, Nothing, fitResult.Result))))
+                tables.Add(MatrixToResultTable("Effect sensitivity summary", PsmFrontEndTables.EffectSensitivitySummaryTable(fitResult)))
+            End If
             tables.Add(MatrixToResultTable("Propensity score model", PsmBackendTables.ScoreModelTable(If(fitResult Is Nothing, Nothing, fitResult.Result))))
             tables.Add(MatrixToResultTable("Warnings", PsmComprehensiveTables.WarningsTable(fitResult)))
 
@@ -53,7 +62,9 @@ Namespace CausalInference
             Dim result As PsmResult = If(fitResult Is Nothing, Nothing, fitResult.Result)
 
             tables.Add(MatrixToResultTable("Balance diagnostics", PsmBackendTables.BalanceTable(result)))
-            tables.Add(MatrixToResultTable("Doubly robust AIPW estimate", PsmAdvancedTables.DoublyRobustEffectTable(If(fitResult Is Nothing, Nothing, fitResult.DoublyRobustResult))))
+            If input Is Nothing OrElse input.Outcome IsNot Nothing Then
+                tables.Add(MatrixToResultTable("Doubly robust AIPW estimate", PsmAdvancedTables.DoublyRobustEffectTable(If(fitResult Is Nothing, Nothing, fitResult.DoublyRobustResult))))
+            End If
             tables.Add(MatrixToResultTable("Weight diagnostics", PsmAdvancedTables.WeightDiagnosticsTable(If(fitResult Is Nothing, Nothing, fitResult.WeightDiagnostics))))
             tables.Add(MatrixToResultTable("Overlap summary", PsmAdvancedTables.OverlapSummaryTable(If(fitResult Is Nothing, Nothing, fitResult.OverlapDiagnostics))))
             tables.Add(MatrixToResultTable("Overlap histogram bins", PsmAdvancedTables.OverlapBinsTable(If(fitResult Is Nothing, Nothing, fitResult.OverlapDiagnostics))))
@@ -77,10 +88,38 @@ Namespace CausalInference
             Return tables
         End Function
 
+        Public Shared Function RefitScoreAudit(result As PsmResult, sourceRowIds As Integer()) As Object(,)
+            If result Is Nothing OrElse result.RefittedScoreModel Is Nothing Then Return PsmResult.EmptyTable("No refitted scores available")
+            Dim original = If(result.OriginalScoreModel.UnclippedScores, result.OriginalScoreModel.Scores)
+            Dim final = If(result.ScoreModel.UnclippedScores, result.ScoreModel.Scores)
+            If sourceRowIds Is Nothing OrElse sourceRowIds.Length <> original.Length OrElse
+                final.Length <> original.Length OrElse result.Observations.Count <> original.Length Then
+                Throw New ArgumentException("The score refit results do not align with the worksheet rows.")
+            End If
+            Dim values(original.Length, 3) As Object
+            values(0, 0) = "Source row"
+            values(0, 1) = "Original propensity"
+            values(0, 2) = "Refitted propensity"
+            values(0, 3) = "Retained for refit"
+            For i As Integer = 0 To original.Length - 1
+                Dim included = result.Observations(i).IsEligible
+                values(i + 1, 0) = sourceRowIds(i)
+                values(i + 1, 1) = original(i)
+                values(i + 1, 2) = If(included, CObj(final(i)), Nothing)
+                values(i + 1, 3) = included
+            Next
+            Return values
+        End Function
+
         Public Shared Function MatchedPairsTables(input As PsmInputData,
                                                   fitResult As PsmComprehensiveResult) As List(Of Global.BESHStatNG.Core.ResultTable)
+            Return MatchedPairsTables(input, fitResult, Nothing)
+        End Function
+
+        Public Shared Function MatchedPairsTables(input As PsmInputData, fitResult As PsmComprehensiveResult,
+                                                  sourceRows As Integer()) As List(Of Global.BESHStatNG.Core.ResultTable)
             Dim tables As New List(Of Global.BESHStatNG.Core.ResultTable)()
-            tables.Add(MatrixToResultTable("Matched pairs", PsmBackendTables.MatchesTable(If(fitResult Is Nothing, Nothing, fitResult.Result), input)))
+            tables.Add(MatrixToResultTable("Matched pairs", PsmBackendTables.MatchesTable(If(fitResult Is Nothing, Nothing, fitResult.Result), input, sourceRows)))
             Return tables
         End Function
 
@@ -96,11 +135,16 @@ Namespace CausalInference
 
         Public Shared Function CoarsenedExactTables(input As PsmInputData,
                                                     fitResult As PsmComprehensiveResult) As List(Of Global.BESHStatNG.Core.ResultTable)
+            Return CoarsenedExactTables(input, fitResult, Nothing)
+        End Function
+
+        Public Shared Function CoarsenedExactTables(input As PsmInputData, fitResult As PsmComprehensiveResult,
+                                                    sourceRows As Integer()) As List(Of Global.BESHStatNG.Core.ResultTable)
             Dim tables As New List(Of Global.BESHStatNG.Core.ResultTable)()
             If fitResult Is Nothing OrElse fitResult.CoarsenedExactResult Is Nothing Then Return tables
 
             tables.Add(MatrixToResultTable("Coarsened exact matching strata", PsmAdvancedMatchingTables.CoarsenedExactStrataTable(fitResult.CoarsenedExactResult)))
-            tables.Add(MatrixToResultTable("Coarsened exact matching weights", PsmAdvancedMatchingTables.CoarsenedExactWeightsTable(input, fitResult.CoarsenedExactResult)))
+            tables.Add(MatrixToResultTable("Coarsened exact matching weights", PsmAdvancedMatchingTables.CoarsenedExactWeightsTable(input, fitResult.CoarsenedExactResult, sourceRows)))
             Return tables
         End Function
 

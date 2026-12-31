@@ -99,16 +99,53 @@ Namespace CausalInference
         Public Property Warnings As New List(Of String)()
     End Class
 
+    Public Enum PsmBootstrapIntervalStatus
+        Unavailable = 0
+        Qualified = 1
+        UnsupportedTarget = 2
+        InsufficientSuccesses = 3
+        LowSuccessRate = 4
+        Degenerate = 5
+    End Enum
+
+    Public Enum PsmBootstrapFailure
+        MissingArm = 0
+        UnsupportedResample = 1
+        UnqualifiedEffect = 2
+    End Enum
+
+    Public NotInheritable Class PsmBootstrapDraw
+        Friend Sub New(number As Integer, estimate As Double?, failure As PsmBootstrapFailure?)
+            Me.Number = number
+            Me.Estimate = estimate
+            Me.Failure = failure
+        End Sub
+        Public ReadOnly Property Number As Integer
+        Public ReadOnly Property Estimate As Double?
+        Public ReadOnly Property Failure As PsmBootstrapFailure?
+    End Class
+
     Public Class PsmBootstrapResult
         Public Property Target As PsmBootstrapTarget
         Public Property ReplicationsRequested As Integer
+        Public Property ReplicationsAttempted As Integer
         Public Property ReplicationsUsed As Integer
+        Public ReadOnly Property ReplicationsFailed As Integer
+            Get
+                Return ReplicationsAttempted - ReplicationsUsed
+            End Get
+        End Property
+        Public Property Seed As Integer
+        Public Property RefitsLogisticScore As Boolean
+        Public Property IntervalStatus As PsmBootstrapIntervalStatus
         Public Property EstimateOriginal As Double
-        Public Property BootstrapMean As Double
-        Public Property BootstrapStandardError As Double
-        Public Property PercentileLower95 As Double
-        Public Property PercentileUpper95 As Double
+        Public Property BootstrapMean As Double = Double.NaN
+        Public Property BootstrapStandardError As Double = Double.NaN
+        Public Property PercentileLower95 As Double = Double.NaN
+        Public Property PercentileUpper95 As Double = Double.NaN
         Public Property ReplicateEstimates As Double()
+        Public Property Draws As IReadOnlyList(Of PsmBootstrapDraw)
+        Public Property FailureCounts As New Dictionary(Of PsmBootstrapFailure, Integer)
         Public Property Warnings As New List(Of String)()
     End Class
 
@@ -310,6 +347,10 @@ Namespace CausalInference
     ''' without adding Excel/GUI dependencies. For binary outcomes this is a linear-probability outcome model.
     ''' </summary>
     Public NotInheritable Class PsmDoublyRobustEstimator
+        Public Const InvalidContribution As String = "Augmented weighting is unavailable because a required contribution or the cohort total is invalid."
+        Public Const InvalidUncertainty As String = "Analytic uncertainty is unavailable because the augmented weighting variance or interval is invalid."
+        Public Const FittedScoreUncertainty As String = "Analytic uncertainty is unavailable for augmented weighting with fitted propensity scores."
+
         Private Sub New()
         End Sub
 
@@ -317,9 +358,16 @@ Namespace CausalInference
             If input Is Nothing Then Throw New ArgumentNullException("input")
             If input.Outcome Is Nothing Then Throw New ArgumentException("Outcome is required for doubly robust estimation.")
             If scores Is Nothing OrElse scores.Length <> input.RowCount Then Throw New ArgumentException("Scores length must match input row count.")
+            If input.Outcome.Length <> input.RowCount Then Throw New ArgumentException("Outcome length must match the cohort.")
             If options Is Nothing Then options = New PsmOptions()
 
             Dim result As New PsmDoublyRobustResult()
+            If scores.Any(Function(score) Not IsFinite(score)) OrElse
+                input.Outcome.Any(Function(value) Not IsFinite(value)) OrElse
+                input.Treatment.Any(Function(value) Not IsFinite(value)) Then
+                result.Warnings.Add(InvalidContribution)
+                Return result
+            End If
             Dim treatedModel As PsmOutcomeModelResult = FitOutcomeModel(input, True, options.LogisticRidgePenalty)
             Dim controlModel As PsmOutcomeModelResult = FitOutcomeModel(input, False, options.LogisticRidgePenalty)
             result.TreatedOutcomeModel = treatedModel
@@ -327,75 +375,68 @@ Namespace CausalInference
             result.Warnings.AddRange(treatedModel.Warnings)
             result.Warnings.AddRange(controlModel.Warnings)
 
-            Dim m1(input.RowCount - 1) As Double
-            Dim m0(input.RowCount - 1) As Double
+            Dim numerator(input.RowCount - 1) As Double
+            Dim denominator(input.RowCount - 1) As Double
             For i As Integer = 0 To input.RowCount - 1
-                m1(i) = PredictOutcome(input, treatedModel.Coefficients, i)
-                m0(i) = PredictOutcome(input, controlModel.Coefficients, i)
+                Dim treated = input.Treatment(i) >= 0.5R
+                Dim e = PsmMath.Clamp(scores(i), 0.00000001R, 0.99999999R)
+                Dim m1 = PredictOutcome(input, treatedModel.Coefficients, i)
+                Dim m0 = PredictOutcome(input, controlModel.Coefficients, i)
+                Dim y = input.Outcome(i)
+                Select Case options.Estimand
+                    Case PsmEstimand.ATE
+                        numerator(i) = m1 - m0 + If(treated, (y - m1) / e, -(y - m0) / (1.0R - e))
+                        denominator(i) = 1.0R
+                    Case PsmEstimand.ATT
+                        numerator(i) = If(treated, y - m0, -e / (1.0R - e) * (y - m0))
+                        denominator(i) = If(treated, 1.0R, 0.0R)
+                    Case PsmEstimand.ATC
+                        numerator(i) = If(treated, (1.0R - e) / e * (y - m1), -(y - m1))
+                        denominator(i) = If(treated, 0.0R, 1.0R)
+                    Case PsmEstimand.ATO
+                        Dim mass = e * (1.0R - e)
+                        numerator(i) = mass * (m1 - m0) + If(treated, (1.0R - e) * (y - m1), -e * (y - m0))
+                        denominator(i) = mass
+                    Case Else
+                        Throw New ArgumentException("Augmented weighting is unavailable for the selected estimand.")
+                End Select
             Next
 
-            Dim contributions As New List(Of Double)()
-            Select Case options.Estimand
-                Case PsmEstimand.ATE
-                    For i As Integer = 0 To input.RowCount - 1
-                        Dim t As Double = If(input.Treatment(i) >= 0.5, 1.0, 0.0)
-                        Dim e As Double = PsmMath.Clamp(scores(i), 0.00000001, 0.99999999)
-                        Dim y As Double = input.Outcome(i)
-                        contributions.Add(m1(i) - m0(i) + t * (y - m1(i)) / e - (1.0 - t) * (y - m0(i)) / (1.0 - e))
-                    Next
-                Case PsmEstimand.ATO
-                    'Overlap-targeted augmented estimator.  This uses the usual
-                    'balancing-weight tilting function h(x)=e(x)*(1-e(x)), so the
-                    'estimand is the average treatment effect in the overlap
-                    'population rather than an ATE fallback.
-                    Dim overlapSum As Double = 0.0
-                    Dim numerators(input.RowCount - 1) As Double
-                    For i As Integer = 0 To input.RowCount - 1
-                        Dim t As Double = If(input.Treatment(i) >= 0.5, 1.0, 0.0)
-                        Dim e As Double = PsmMath.Clamp(scores(i), 0.00000001, 0.99999999)
-                        Dim y As Double = input.Outcome(i)
-                        Dim h As Double = e * (1.0 - e)
-                        overlapSum += h
-                        numerators(i) = h * (m1(i) - m0(i)) + (1.0 - e) * t * (y - m1(i)) - e * (1.0 - t) * (y - m0(i))
-                    Next
-                    If overlapSum <= 0 OrElse Not Global.BESHStatNG.Core.AppInfrastructure.IsFinite(overlapSum) Then Throw New ArgumentException("AIPW ATO could not be estimated because the overlap weights sum to zero.")
-                    Dim scale As Double = Convert.ToDouble(input.RowCount) / overlapSum
-                    For i As Integer = 0 To input.RowCount - 1
-                        contributions.Add(numerators(i) * scale)
-                    Next
-                Case PsmEstimand.ATT
-                    Dim nT As Integer = System.Linq.Enumerable.Count(input.Treatment, Function(v) v >= 0.5)
-                    For i As Integer = 0 To input.RowCount - 1
-                        Dim t As Double = If(input.Treatment(i) >= 0.5, 1.0, 0.0)
-                        Dim e As Double = PsmMath.Clamp(scores(i), 0.00000001, 0.99999999)
-                        Dim y As Double = input.Outcome(i)
-                        Dim c As Double = t * (y - m0(i)) - (1.0 - t) * e / (1.0 - e) * (y - m0(i))
-                        contributions.Add(c * Convert.ToDouble(input.RowCount) / Convert.ToDouble(Math.Max(1, nT)))
-                    Next
-                Case PsmEstimand.ATC
-                    Dim nC As Integer = System.Linq.Enumerable.Count(input.Treatment, Function(v) v < 0.5)
-                    For i As Integer = 0 To input.RowCount - 1
-                        Dim t As Double = If(input.Treatment(i) >= 0.5, 1.0, 0.0)
-                        Dim e As Double = PsmMath.Clamp(scores(i), 0.00000001, 0.99999999)
-                        Dim y As Double = input.Outcome(i)
-                        Dim c As Double = t * (1.0 - e) / e * (y - m1(i)) - (1.0 - t) * (y - m1(i))
-                        contributions.Add(c * Convert.ToDouble(input.RowCount) / Convert.ToDouble(Math.Max(1, nC)))
-                    Next
-            End Select
-
-            Dim vals As Double() = contributions.Where(Function(v) Global.BESHStatNG.Core.AppInfrastructure.IsFinite(v)).ToArray()
-            If vals.Length = 0 Then Return result
-            Dim est As Double = vals.Average()
-            Dim se As Double = If(vals.Length > 1, Math.Sqrt(PsmMath.Variance(vals, True) / Convert.ToDouble(vals.Length)), Double.NaN)
-            result.IndividualContributions = vals
+            Dim totalMass = denominator.Sum()
+            Dim est = numerator.Sum() / totalMass
+            If treatedModel.N = 0 OrElse controlModel.N = 0 OrElse totalMass <= 0.0R OrElse
+                Not IsFinite(est) OrElse numerator.Any(Function(value) Not IsFinite(value)) Then
+                result.Warnings.Add(InvalidContribution)
+                Return result
+            End If
+            Dim meanMass = totalMass / input.RowCount
+            Dim contributions = numerator.Select(Function(value) value / meanMass).ToArray()
+            If contributions.All(AddressOf IsFinite) Then result.IndividualContributions = contributions
+            Dim se As Double = Double.NaN, lower As Double = Double.NaN, upper As Double = Double.NaN
+            If options.ScoreMethod = PsmScoreMethod.Supplied Then
+                Dim centered = numerator.Select(Function(value, i) (value - est * denominator(i)) / meanMass).ToArray()
+                If centered.Length > 1 AndAlso centered.All(AddressOf IsFinite) Then
+                    se = Math.Sqrt(PsmMath.Variance(centered, True) / centered.Length)
+                    lower = est - 1.95996398454005R * se
+                    upper = est + 1.95996398454005R * se
+                End If
+                If Not IsFinite(se) OrElse Not IsFinite(lower) OrElse Not IsFinite(upper) Then
+                    se = Double.NaN
+                    lower = Double.NaN
+                    upper = Double.NaN
+                    result.Warnings.Add(InvalidUncertainty)
+                End If
+            Else
+                result.Warnings.Add(FittedScoreUncertainty)
+            End If
             result.Effect = New PsmEffectResult With {
                 .Estimand = options.Estimand,
                 .Method = "Doubly robust AIPW",
                 .OutcomeType = PsmOutcomeAnalysis.InferOutcomeType(input.Outcome),
                 .Estimate = est,
                 .StandardError = se,
-                .LowerConfidenceLimit = If(Global.BESHStatNG.Core.AppInfrastructure.IsFinite(se), est - 1.95996398454005 * se, Double.NaN),
-                .UpperConfidenceLimit = If(Global.BESHStatNG.Core.AppInfrastructure.IsFinite(se), est + 1.95996398454005 * se, Double.NaN),
+                .LowerConfidenceLimit = lower,
+                .UpperConfidenceLimit = upper,
                 .TreatedMean = MeanByGroup(input, True),
                 .ControlMean = MeanByGroup(input, False),
                 .EffectiveTreatedN = System.Linq.Enumerable.Count(input.Treatment, Function(v) v >= 0.5),
@@ -404,6 +445,10 @@ Namespace CausalInference
                 .Warnings = result.Warnings
             }
             Return result
+        End Function
+
+        Private Shared Function IsFinite(value As Double) As Boolean
+            Return Global.BESHStatNG.Core.AppInfrastructure.IsFinite(value)
         End Function
 
         Private Shared Function FitOutcomeModel(input As PsmInputData, treated As Boolean, ridge As Double) As PsmOutcomeModelResult
@@ -598,9 +643,11 @@ Namespace CausalInference
             table(1, 0) = e.Method
             table(1, 1) = e.Estimand.ToString()
             table(1, 2) = e.Estimate
-            table(1, 3) = e.StandardError
-            table(1, 4) = e.LowerConfidenceLimit
-            table(1, 5) = e.UpperConfidenceLimit
+            If Global.BESHStatNG.Core.AppInfrastructure.IsFinite(e.StandardError) Then
+                table(1, 3) = e.StandardError
+                table(1, 4) = e.LowerConfidenceLimit
+                table(1, 5) = e.UpperConfidenceLimit
+            End If
             table(1, 6) = e.TreatedMean
             table(1, 7) = e.ControlMean
             table(1, 8) = e.EffectiveTreatedN
@@ -610,16 +657,22 @@ Namespace CausalInference
 
         Public Shared Function BootstrapTable(result As PsmBootstrapResult) As Object(,)
             If result Is Nothing Then Return PsmResult.EmptyTable("No bootstrap result available")
-            Dim table(1, 7) As Object
+            Dim table(1, 11) As Object
             table(0, 0) = "Target" : table(0, 1) = "Original estimate" : table(0, 2) = "Bootstrap mean" : table(0, 3) = "Bootstrap SE" : table(0, 4) = "Lower 95%" : table(0, 5) = "Upper 95%" : table(0, 6) = "Replications used" : table(0, 7) = "Replications requested"
             table(1, 0) = result.Target.ToString()
             table(1, 1) = result.EstimateOriginal
-            table(1, 2) = result.BootstrapMean
-            table(1, 3) = result.BootstrapStandardError
-            table(1, 4) = result.PercentileLower95
-            table(1, 5) = result.PercentileUpper95
+            If Not Double.IsNaN(result.BootstrapMean) Then table(1, 2) = result.BootstrapMean
+            If Not Double.IsNaN(result.BootstrapStandardError) Then table(1, 3) = result.BootstrapStandardError
+            If result.IntervalStatus = PsmBootstrapIntervalStatus.Qualified Then
+                table(1, 4) = result.PercentileLower95
+                table(1, 5) = result.PercentileUpper95
+            End If
             table(1, 6) = result.ReplicationsUsed
             table(1, 7) = result.ReplicationsRequested
+            table(0, 8) = "Replications attempted" : table(1, 8) = result.ReplicationsAttempted
+            table(0, 9) = "Replications failed" : table(1, 9) = result.ReplicationsFailed
+            table(0, 10) = "Seed" : table(1, 10) = result.Seed
+            table(0, 11) = "Percentile interval" : table(1, 11) = PsmBootstrapRunner.IntervalStatusMessage(result.IntervalStatus)
             Return table
         End Function
 

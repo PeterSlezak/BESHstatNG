@@ -126,8 +126,11 @@ Public Class psmData
         modelKeys.Add(spec.TreatmentKey)
         modelKeys.AddRange(RawCovariateKeys)
         ModelReference = BuildExcelRefList(spec.Worksheet, modelKeys, spec.VariableColumnsInfo)
-        OutcomeReference = BuildExcelRefList(spec.Worksheet, New List(Of String) From {spec.OutcomeKey}, spec.VariableColumnsInfo)
-        Dim references As New List(Of String) From {ModelReference, OutcomeReference}
+        Dim references As New List(Of String) From {ModelReference}
+        If Not String.IsNullOrWhiteSpace(spec.OutcomeKey) Then
+            OutcomeReference = BuildExcelRefList(spec.Worksheet, New List(Of String) From {spec.OutcomeKey}, spec.VariableColumnsInfo)
+            references.Add(OutcomeReference)
+        End If
         If spec.ScoreMethod = PsmScoreMethod.Supplied Then
             SuppliedScoreReference = BuildExcelRefList(spec.Worksheet, New List(Of String) From {spec.SuppliedScoreKey}, spec.VariableColumnsInfo)
             references.Add(SuppliedScoreReference)
@@ -142,7 +145,8 @@ Public Class psmData
             references.Add(ExactGroupReference)
         End If
         Dim operation = ExcelDnaDataImporter.PrepareImports(references.ToArray(),
-            references.Select(Function(reference) False).ToArray(), DirectCast(spec.Worksheet.Parent, Workbook))
+            references.Select(Function(reference) False).ToArray(), DirectCast(spec.Worksheet.Parent, Workbook),
+            unformattedLegacyRole:=If(exactKeys.Count > 0, references.Count - 1, -1))
         WorksheetInputOperation = operation
         ImportPreparedWorksheetRoles(spec, operation)
     End Sub
@@ -154,9 +158,12 @@ Public Class psmData
         If operation Is Nothing Then Throw New ArgumentNullException(NameOf(operation))
         operation.ImportInto(0, Me)
         If Me.bZeroValid Then Return
-        OutcomeData = New DataObj()
-        operation.ImportInto(1, OutcomeData)
-        Dim roleIndex As Integer = 2
+        Dim roleIndex As Integer = 1
+        If Not String.IsNullOrWhiteSpace(spec.OutcomeKey) Then
+            OutcomeData = New DataObj()
+            operation.ImportInto(roleIndex, OutcomeData)
+            roleIndex += 1
+        End If
         If spec.ScoreMethod = PsmScoreMethod.Supplied Then
             SuppliedScoreData = New DataObj()
             operation.ImportInto(roleIndex, SuppliedScoreData)
@@ -201,12 +208,11 @@ Public Class psmData
         ModelReference = "RawMatrix: model"
         If Me.bZeroValid Then Return
 
-        OutcomeData = ImportRawDataObject(spec.OutcomeRawInput,
-                                          spec.OutcomeVariableNames,
-                                          spec.FirstSourceRow,
-                                          spec.SourceInfo,
-                                          charCols:=-1)
-        OutcomeReference = "RawMatrix: outcome"
+        If spec.OutcomeRawInput IsNot Nothing Then
+            OutcomeData = ImportRawDataObject(spec.OutcomeRawInput, spec.OutcomeVariableNames,
+                                              spec.FirstSourceRow, spec.SourceInfo, charCols:=-1)
+            OutcomeReference = "RawMatrix: outcome"
+        End If
 
         If spec.SuppliedScoreRawInput IsNot Nothing Then
             SuppliedScoreData = ImportRawDataObject(spec.SuppliedScoreRawInput,
@@ -273,7 +279,6 @@ Public Class psmData
         If spec.Worksheet Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(spec.Worksheet)))
         If spec.VariableColumnsInfo Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(spec.VariableColumnsInfo)))
         If String.IsNullOrWhiteSpace(spec.TreatmentKey) Then CoreServices.Errors.LogAndThrow(New ArgumentException("Treatment variable is required."))
-        If String.IsNullOrWhiteSpace(spec.OutcomeKey) Then CoreServices.Errors.LogAndThrow(New ArgumentException("Outcome variable is required."))
         If spec.ScoreMethod = PsmScoreMethod.Supplied AndAlso String.IsNullOrWhiteSpace(spec.SuppliedScoreKey) Then
             CoreServices.Errors.LogAndThrow(New ArgumentException("Supplied propensity score variable is required when score method is Supplied."))
         End If
@@ -284,8 +289,9 @@ Public Class psmData
         If spec.ModelRawInput Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(spec.ModelRawInput)))
         If spec.ModelVariableNames Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(spec.ModelVariableNames)))
         If String.IsNullOrWhiteSpace(spec.TreatmentKey) Then CoreServices.Errors.LogAndThrow(New ArgumentException("Treatment variable is required."))
-        If spec.OutcomeRawInput Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(spec.OutcomeRawInput)))
-        If spec.OutcomeVariableNames Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(spec.OutcomeVariableNames)))
+        If spec.OutcomeRawInput IsNot Nothing AndAlso spec.OutcomeVariableNames Is Nothing Then
+            CoreServices.Errors.LogAndThrow(New ArgumentNullException(NameOf(spec.OutcomeVariableNames)))
+        End If
         If spec.ScoreMethod = PsmScoreMethod.Supplied AndAlso spec.SuppliedScoreRawInput Is Nothing Then
             CoreServices.Errors.LogAndThrow(New ArgumentException("Supplied propensity score data is required when score method is Supplied."))
         End If
@@ -404,7 +410,6 @@ Public Class psmData
                               Optional allowAbsoluteColumnLetters As Boolean = False,
                               Optional allowQuotedVariableNames As Boolean = True)
         If Me.bZeroValid Then Return
-        If OutcomeData Is Nothing Then CoreServices.Errors.LogAndThrow(New ArgumentException("Outcome data was not imported."))
 
         If Not String.IsNullOrWhiteSpace(formulaText) Then
             Dim designBuild As RegressionFormulaRegressionDataBuildResult = Nothing
@@ -440,7 +445,7 @@ Public Class psmData
         Dim n As Integer = ExpandedData.GetLength(0)
         Dim p As Integer = ExpandedData.GetLength(1) - 1
         Dim treatment(n - 1) As Double
-        Dim outcome(n - 1) As Double
+        Dim outcome As Double() = If(OutcomeData Is Nothing, Nothing, New Double(n - 1) {})
         Dim covariates(n - 1, p - 1) As Double
         Dim covariateNames(p - 1) As String
 
@@ -450,7 +455,7 @@ Public Class psmData
 
         For i As Integer = 0 To n - 1
             treatment(i) = ExpandedData(i, 0)
-            outcome(i) = CDbl(OutcomeData.FinalData(i, 0))
+            If outcome IsNot Nothing Then outcome(i) = CDbl(OutcomeData.FinalData(i, 0))
             For j As Integer = 0 To p - 1
                 covariates(i, j) = ExpandedData(i, j + 1)
             Next
@@ -478,10 +483,18 @@ Public Class psmData
         End If
 
         Dim exactLabels As String() = Nothing
+        Dim exactKeys As String() = Nothing
         If ExactGroupData IsNot Nothing Then
             ReDim exactLabels(n - 1)
+            ReDim exactKeys(n - 1)
+            Dim values(ExactGroupData.nCols - 1) As Object
             For i As Integer = 0 To n - 1
-                exactLabels(i) = BuildExactLabel(ExactGroupData.FinalData, i)
+                For j As Integer = 0 To values.Length - 1
+                    values(j) = ExactGroupData.RawData(ExactGroupData.RowIds(i), j)
+                Next
+                Dim group = PsmExactGroup.FromCells(values)
+                exactKeys(i) = group.Key
+                exactLabels(i) = If(values.Length = 1, CStr(ExactGroupData.FinalData(i, 0)), group.Label)
             Next
         End If
 
@@ -492,17 +505,11 @@ Public Class psmData
             .Covariates = covariates,
             .CovariateNames = covariateNames,
             .SuppliedPropensityScores = scores,
-            .ExactGroupLabels = exactLabels
+            .ExactGroupLabels = exactLabels,
+            .ExactGroupKeys = exactKeys
         }
         AlignedAxis = New PsmAlignedInputAxis(Input, Me.RowIds, RawCovariateKeys,
             EffectiveEffectItems.Select(Function(item) If(item Is Nothing, Nothing, item.ToString())), DroppedRowsDuringAlignment)
     End Sub
 
-    Private Shared Function BuildExactLabel(data(,) As Object, rowIndex As Integer) As String
-        Dim parts As New List(Of String)()
-        For j As Integer = 0 To data.GetLength(1) - 1
-            parts.Add(If(data(rowIndex, j) Is Nothing, "", CStr(data(rowIndex, j))))
-        Next
-        Return String.Join(" | ", parts.ToArray())
-    End Function
 End Class
