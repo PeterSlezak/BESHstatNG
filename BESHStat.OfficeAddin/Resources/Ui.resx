@@ -2045,4 +2045,48 @@
   <data name="ChartExportFailed" xml:space="preserve"><value>The chart file could not be prepared. Try again or choose another format.</value></data>
   <data name="ChartReviewInnerUnits" xml:space="preserve"><value>Equal axis units depend on Excel's inner plot area. Excel may limit that adjustment, and a manual resize can change the scale.</value></data>
   <data name="ChartDownloadBlocked" xml:space="preserve"><value>Excel blocked downloads from this pane. Check the host's download settings and prepare the file again.</value></data>
+  <data name="ManovaTitle" xml:space="preserve"><value>MANOVA (one-way and two-way)</value></data>
+  <data name="ManovaRange" xml:space="preserve"><value>Worksheet data range</value></data>
+  <data name="ManovaLoadHelp" xml:space="preserve"><value>Load the worksheet columns, then assign factor and response roles.</value></data>
+  <data name="ManovaSubject" xml:space="preserve"><value>Subject ID (optional)</value></data>
+  <data name="ManovaOccasions" xml:space="preserve"><value>Measurement columns</value></data>
+  <data name="ManovaResponses" xml:space="preserve"><value>Response columns</value></data>
+  <data name="ManovaUp" xml:space="preserve"><value>Move up</value></data>
+  <data name="ManovaDown" xml:space="preserve"><value>Move down</value></data>
+  <data name="ManovaOrder" xml:space="preserve"><value>Selected column order</value></data>
+  <data name="ManovaRepeated" xml:space="preserve"><value>Repeated columns use measurements of the same quantity</value></data>
+  <data name="ManovaPrimary" xml:space="preserve"><value>Primary criterion</value></data>
+  <data name="ManovaFollowUps" xml:space="preserve"><value>Follow-up tests and contrasts</value></data>
+  <data name="ManovaResponseTests" xml:space="preserve"><value>Per-response ANOVAs</value></data>
+  <data name="ManovaPairs" xml:space="preserve"><value>Recommended comparisons for this design</value></data>
+  <data name="ManovaTukey" xml:space="preserve"><value>Tukey–Kramer per-response all-pair tests</value></data>
+  <data name="ManovaContrasts" xml:space="preserve"><value>Planned contrasts. Paste the worksheet template with tab-separated coefficients.</value></data>
+  <data name="ManovaDiagnostics" xml:space="preserve"><value>Diagnostics</value></data>
+  <data name="ManovaDiagnosticTables" xml:space="preserve"><value>Box’s M, Brown–Forsythe, Henze–Zirkler and Mahalanobis screening</value></data>
+  <data name="ManovaMatrices" xml:space="preserve"><value>SSCP, covariance and correlation tables</value></data>
+  <data name="ManovaMeanCharts" xml:space="preserve"><value>Editable fitted profiles and selected diagnostics</value></data>
+  <data name="ManovaIntervals" xml:space="preserve"><value>Editable contrast interval charts</value></data>
+  <data name="ManovaObservedWeights" xml:space="preserve"><value>Observed-proportion fitted margins</value></data>
+  <data name="ManovaSwapAxes" xml:space="preserve"><value>Plot factor B on the horizontal axis</value></data>
+  <data name="manova.roles" xml:space="preserve"><value>Choose distinct factors and at least two response or occasion columns.</value></data>
+  <data name="manova.stale" xml:space="preserve"><value>The retained MANOVA fit is unavailable. Run the model again.</value></data>
+  <data name="ManovaCanonical" xml:space="preserve"><value>Canonical scores and cell centroids</value></data>
+  <data name="ManovaHE" xml:space="preserve"><value>Hypothesis and error contours</value></data>
+  <data name="ManovaPlotEffect" xml:space="preserve"><value>Plotted effect</value></data>
+  <data name="ManovaOccasion" xml:space="preserve"><value>Occasion</value></data>
+  <data name="ManovaPlotX" xml:space="preserve"><value>Horizontal coordinate number</value></data>
+  <data name="ManovaPlotY" xml:space="preserve"><value>Vertical coordinate number</value></data>
+  <data name="ManovaTukeyScope" xml:space="preserve"><value>Tukey–Kramer applies to ordinary one-way and complete crossed designs.</value></data>
+  <data name="ManovaDiagnosticCharts" xml:space="preserve"><value>Diagnostic plots</value></data>
+  <data name="ManovaDiagnosticX" xml:space="preserve"><value>Observed pair horizontal response number</value></data>
+  <data name="ManovaDiagnosticY" xml:space="preserve"><value>Observed pair vertical response number</value></data>
+  <data name="ManovaRecoveryTitle" xml:space="preserve"><value>MANOVA worksheet output stopped before all charts were verified.</value></data>
+  <data name="ManovaRecoveryAction" xml:space="preserve"><value>Check worksheet and retry</value></data>
+  <data name="ManovaRecoveryDecline" xml:space="preserve"><value>Leave worksheet as is</value></data>
+  <data name="ManovaRecoveryOffer" xml:space="preserve"><value>Written MANOVA tables may remain. The check verifies the source, the written tables, and removal of this attempt’s charts and chart data. It makes no worksheet changes. For an unchanged fit, you can then inspect a destination again.</value></data>
+  <data name="ManovaRecoveryConflict" xml:space="preserve"><value>The source or worksheet footprint could not be verified. Writes remain blocked. Review the workbook before reopening the pane.</value></data>
+  <data name="ManovaRecoveryBusy" xml:space="preserve"><value>Excel is still settling the previous operation. Wait and check again.</value></data>
+  <data name="ManovaRecoveryVerified" xml:space="preserve"><value>The tables remain. The attempt’s charts and chart data were cleared. The source and fit are unchanged. Inspect the same destination or choose a new one and confirm a fresh write.</value></data>
+  <data name="ManovaRecoveryDeclined" xml:space="preserve"><value>The worksheet was left as is. Writes remain blocked until you check it.</value></data>
+  <data name="ManovaRecoveryChecked" xml:space="preserve"><value>MANOVA worksheet check complete.</value></data>
 </root>

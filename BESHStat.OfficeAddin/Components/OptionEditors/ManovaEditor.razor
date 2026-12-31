@@ -1,0 +1,188 @@
+@implements IAnalysisOptionEditor<ManovaOptionDraft>
+@implements IDisposable
+@using BESHStatNG.Core
+@using BESHStatNG.Excel.Common
+@inject OfficeStrings Text
+
+<fieldset>
+    <legend>@Text["AncovaRoles"]</legend>
+    @if (Draft.Columns.Count == 0) { <p>@Text["ManovaLoadHelp"]</p> }
+    @Role("manova-a", "AncovaA", Draft.FactorA, value => Draft.FactorA = value)
+    @if (Draft.Design != ManovaDesign.OneWay)
+    {
+        @Role("manova-b", "AncovaB", Draft.FactorB, value => Draft.FactorB = value)
+    }
+    @Role("manova-id", Draft.Repeated ? "ManovaSubject" : "AncovaLabel", Draft.RowLabel, value => Draft.RowLabel = value)
+    <BooleanOption Id="manova-skip" Label="@Text["AncovaSkip"]" @bind-Value="Draft.SkipIncomplete" />
+    @if (Draft.Columns.Count > 0)
+    {
+        <fieldset>
+            <legend>@Text[Draft.Repeated ? "ManovaOccasions" : "ManovaResponses"]</legend>
+            @foreach (var column in Draft.Columns)
+            {
+                <BooleanOption @key="column.WorksheetColumn" Id="@($"manova-response-{column.WorksheetColumn}")"
+                    Label="@column.Name" Value="@Draft.Responses.Contains(column.Index)"
+                    ValueChanged="enabled => Draft.SelectResponse(column.Index, enabled)" />
+            }
+            @if (Draft.Responses.Count > 0)
+            {
+                <ol aria-label="@Text["ManovaOrder"]">
+                @foreach (var columnIndex in Draft.Responses)
+                {
+                    var column = Draft.Columns.FirstOrDefault(c => c.Index == columnIndex);
+                    if (column is null) continue;
+                    <li @key="column.WorksheetColumn">
+                        @column.Name
+                        <button type="button" aria-label="@(Text["ManovaUp"] + " " + column.Name)"
+                            disabled="@(Draft.Responses[0] == columnIndex)" @onclick="() => Draft.MoveResponse(columnIndex, -1)">↑</button>
+                        <button type="button" aria-label="@(Text["ManovaDown"] + " " + column.Name)"
+                            disabled="@(Draft.Responses[^1] == columnIndex)" @onclick="() => Draft.MoveResponse(columnIndex, 1)">↓</button>
+                    </li>
+                }
+                </ol>
+            }
+        </fieldset>
+    }
+</fieldset>
+<fieldset>
+    <legend>@Text["AncovaModel"]</legend>
+    <label for="manova-design">@Text["AncovaDesign"]</label>
+    <select id="manova-design" @bind="Draft.Design">
+        <option value="@ManovaDesign.OneWay">@Text["AncovaOneWay"]</option>
+        <option value="@ManovaDesign.Crossed">@Text["AncovaCrossed"]</option>
+        <option value="@ManovaDesign.Additive">@Text["AncovaAdditive"]</option>
+    </select>
+    <BooleanOption Id="manova-repeated" Label="@Text["ManovaRepeated"]" @bind-Value="Draft.Repeated" />
+    <label for="manova-ss">@Text["AncovaSS"]</label>
+    <select id="manova-ss" @bind="Draft.SumOfSquares">
+        <option value="@ManovaSumsOfSquares.TypeI">I</option>
+        <option value="@ManovaSumsOfSquares.TypeII">II</option>
+        <option value="@ManovaSumsOfSquares.TypeIII">III</option>
+    </select>
+    <label for="manova-primary">@Text["ManovaPrimary"]</label>
+    <select id="manova-primary" @bind="Draft.Primary">
+        <option value="@ManovaCriterion.Pillai">Pillai</option>
+        <option value="@ManovaCriterion.Wilks">Wilks</option>
+        <option value="@ManovaCriterion.HotellingLawley">Hotelling–Lawley</option>
+        <option value="@ManovaCriterion.Roy">Roy</option>
+    </select>
+    <AlphaEditor Draft="Draft" />
+</fieldset>
+<details>
+    <summary>@Text["ManovaFollowUps"]</summary>
+    @Choice(ManovaOutput.ResponseTests, "ManovaResponseTests")
+    @Choice(ManovaOutput.DefaultPairs, "ManovaPairs")
+    @if (!Draft.Repeated)
+    {
+        @if (Draft.Design != ManovaDesign.OneWay)
+        {
+            @Choice(ManovaOutput.MarginalPairs, "AncovaMarginal")
+            @if (Draft.Design == ManovaDesign.Crossed) { @Choice(ManovaOutput.CellPairs, "AncovaCells") }
+        }
+        <label for="manova-contrasts">@Text["ManovaContrasts"]</label>
+        <textarea id="manova-contrasts" rows="5" spellcheck="false" @bind="Draft.Contrasts"></textarea>
+    }
+    @if (Draft.Repeated || Draft.Design == ManovaDesign.Additive)
+    {
+        <p>@Text["ManovaTukeyScope"]</p>
+    }
+    else
+    {
+        @Choice(ManovaOutput.Tukey, "ManovaTukey")
+    }
+    <label for="manova-adjustment">@Text["AncovaAdjustment"]</label>
+    <select id="manova-adjustment" @bind="Draft.Adjustment">
+        <option value="@ManovaAdjustment.Holm">Holm</option>
+        <option value="@ManovaAdjustment.Bonferroni">Bonferroni</option>
+        <option value="@ManovaAdjustment.Unadjusted">@Text["AncovaUnadjusted"]</option>
+    </select>
+</details>
+<details>
+    <summary>@Text["ManovaDiagnostics"]</summary>
+    @Choice(ManovaOutput.Diagnostics, "ManovaDiagnosticTables")
+    @Choice(ManovaOutput.DiagnosticCharts, "ManovaDiagnosticCharts")
+    @if (Draft.OutputEnabled(ManovaOutput.DiagnosticCharts))
+    {
+        <label for="manova-diagnostic-x">@Text["ManovaDiagnosticX"]</label>
+        <input type="number" id="manova-diagnostic-x" min="1" max="@Draft.Responses.Count" @bind="DiagnosticX" />
+        <label for="manova-diagnostic-y">@Text["ManovaDiagnosticY"]</label>
+        <input type="number" id="manova-diagnostic-y" min="1" max="@Draft.Responses.Count" @bind="DiagnosticY" />
+    }
+</details>
+<details>
+    <summary>@Text["AncovaOutputOptions"]</summary>
+    @Choice(ManovaOutput.Covariance, "ManovaMatrices")
+    @Choice(ManovaOutput.SourceRows, "AncovaResiduals")
+    @Choice(ManovaOutput.MeanCharts, "ManovaMeanCharts")
+    @if (!Draft.Repeated) { @Choice(ManovaOutput.IntervalCharts, "ManovaIntervals") }
+    @Choice(ManovaOutput.CanonicalChart, "ManovaCanonical")
+    @Choice(ManovaOutput.HypothesisErrorChart, "ManovaHE")
+    @if (Draft.OutputEnabled(ManovaOutput.CanonicalChart) || Draft.OutputEnabled(ManovaOutput.HypothesisErrorChart))
+    {
+        <label for="manova-plot-effect">@Text["ManovaPlotEffect"]</label>
+        <select id="manova-plot-effect" @bind="Draft.PlotEffect">
+            <option value="@(Draft.Repeated ? "Occasion" : "A")">@(Draft.Repeated ? Text["ManovaOccasion"] : "A")</option>
+            @if (Draft.Repeated) { <option value="Occasion:A">@Text["ManovaOccasion"] × A</option> }
+            @if (Draft.Design != ManovaDesign.OneWay)
+            {
+                <option value="@(Draft.Repeated ? "Occasion:B" : "B")">@(Draft.Repeated ? Text["ManovaOccasion"] + " × B" : "B")</option>
+                @if (Draft.Design == ManovaDesign.Crossed)
+                {
+                    <option value="@(Draft.Repeated ? "Occasion:A:B" : "A:B")">@(Draft.Repeated ? Text["ManovaOccasion"] + " × A × B" : "A × B")</option>
+                }
+            }
+        </select>
+    }
+    @if (Draft.OutputEnabled(ManovaOutput.HypothesisErrorChart))
+    {
+        <label for="manova-plot-x">@Text["ManovaPlotX"]</label>
+        <input type="number" id="manova-plot-x" min="1" max="@CoordinateCount" @bind="PlotX" />
+        <label for="manova-plot-y">@Text["ManovaPlotY"]</label>
+        <input type="number" id="manova-plot-y" min="1" max="@CoordinateCount" @bind="PlotY" />
+    }
+    @if (Draft.Design != ManovaDesign.OneWay)
+    {
+        @Choice(ManovaOutput.ObservedMargins, "ManovaObservedWeights")
+        @if (!Draft.Repeated) { @Choice(ManovaOutput.SwapAxes, "ManovaSwapAxes") }
+    }
+</details>
+
+@code {
+    [Parameter, EditorRequired] public ManovaOptionDraft Draft { get; set; } = default!;
+    private ManovaOptionDraft? subscribed;
+    private int CoordinateCount => Math.Max(1, Draft.Responses.Count - (Draft.Repeated ? 1 : 0));
+    private int DiagnosticX { get => Draft.DiagnosticX + 1; set => Draft.DiagnosticX = value - 1; }
+    private int DiagnosticY { get => Draft.DiagnosticY + 1; set => Draft.DiagnosticY = value - 1; }
+    private int PlotX { get => Draft.PlotX + 1; set => Draft.PlotX = value - 1; }
+    private int PlotY { get => Draft.PlotY + 1; set => Draft.PlotY = value - 1; }
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(Draft, subscribed)) return;
+        Dispose();
+        subscribed = Draft;
+        subscribed.ColumnsChanged += Refresh;
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    private RenderFragment Role(string id, string label, int current, Action<int> select) => @<div>
+        <label for="@id">@Text[label]</label>
+        <select id="@id" value="@current" @onchange="e => select(int.TryParse(e.Value?.ToString(), out var value) ? value : -1)">
+            <option value="-1">@Text[id == "manova-id" ? "AncovaWorksheetRow" : "AncovaSelectColumn"]</option>
+            @foreach (var column in Draft.Columns)
+            {
+                <option value="@column.Index">@column.Name</option>
+            }
+        </select>
+    </div>;
+
+    private RenderFragment Choice(ManovaOutput flag, string key) => @<BooleanOption Id="@($"manova-{flag}")"
+        Label="@Text[key]" Value="@Draft.OutputEnabled(flag)" ValueChanged="value => Draft.SelectOutput(flag, value)" />;
+
+    public void Dispose()
+    {
+        if (subscribed is not null) subscribed.ColumnsChanged -= Refresh;
+        subscribed = null;
+    }
+}

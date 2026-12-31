@@ -11,11 +11,12 @@ public sealed partial class AnalysisPilotState
 
     private string AncovaReportCulture => strings?.Culture.Name ?? "en-US";
 
-    private async Task CaptureAncovaAsync(AncovaOptionDraft ancova, PhysicalSource physical, RangeCaptureReply? resolved,
-        long preferenceRevision, CancellationToken token, long version, bool reviewOnly)
+    private async Task CaptureColumnRoleAsync(PhysicalSource physical, RangeCaptureReply? resolved,
+        long preferenceRevision, CancellationToken token, long version, bool reviewOnly,
+        PilotReply? pinned = null, bool pinnedAreas = false)
     {
         var snapshot = physical.Snapshot;
-        var pin = physical.Handle.Length > 0 && host is IRangeCaptureHost rangeHost
+        var pin = pinnedAreas ? pinned : physical.Handle.Length > 0 && host is IRangeCaptureHost rangeHost
             ? await rangeHost.PinReferenceSourceAsync(snapshot, physical.Handle, token)
             : await host.PinSourceAsync(snapshot, token);
         if (!Accept(version, token)) return;
@@ -23,7 +24,21 @@ public sealed partial class AnalysisPilotState
         if (pin?.Code != "workbook.ok" || string.IsNullOrEmpty(pin.SourceToken) || string.IsNullOrEmpty(pin.SessionIdentity)) return;
         snapshot.WorkbookId = pin.WorkbookIdentity ?? snapshot.WorkbookId;
         snapshot.SelectionRevision = pin.SourceToken;
-        ancova.Discover(snapshot, Header, strings?.DetectedCulture ?? CultureInfo.GetCultureInfo("en-US"));
+        var culture = strings?.DetectedCulture ?? CultureInfo.GetCultureInfo("en-US");
+        bool chosen;
+        if (draft is ManovaOptionDraft manova)
+        {
+            manova.Discover(snapshot, Header, culture);
+            manovaSourceBinding = manova.Binding(Header);
+            manovaFitIdentity = null;
+            chosen = manova.RolesChosen;
+        }
+        else
+        {
+            var ancova = (AncovaOptionDraft)draft;
+            ancova.Discover(snapshot, Header, culture);
+            chosen = ancova.RolesChosen;
+        }
         source = snapshot;
         sourceToken = pin.SourceToken;
         session = pin.SessionIdentity;
@@ -31,11 +46,11 @@ public sealed partial class AnalysisPilotState
         sourcePreferenceRevision = preferenceRevision;
         InputRole = null;
         if (resolved is not null) InputReference.RememberSelection(resolved);
-        else if (InputTruncationNotice is null) InputReference.FromSnapshot(snapshot, pin.SourceToken);
+        else if (!pinnedAreas && InputTruncationNotice is null) InputReference.FromSnapshot(snapshot, pin.SourceToken);
         SetDefaultOutput(snapshot);
-        if (!ancova.RolesChosen)
+        if (!chosen)
         {
-            Code = "ancova.roles";
+            Code = IsManova ? "manova.roles" : "ancova.roles";
             return;
         }
         if (InputTruncationNotice is not null)
@@ -46,15 +61,16 @@ public sealed partial class AnalysisPilotState
             SetStage(ExecutionStage.Confirmation);
             return;
         }
-        await ValidateAncovaAsync(snapshot, token, version);
+        await ValidateColumnRoleAsync(snapshot, token, version);
     }
 
-    private async Task ValidateAncovaAsync(SpreadsheetRangeData snapshot, CancellationToken token, long version)
+    private async Task ValidateColumnRoleAsync(SpreadsheetRangeData snapshot, CancellationToken token, long version)
     {
         if (!await CheckPreparedSourceAsync(token, version)) return;
         SetStage(ExecutionStage.Validation);
-        var options = ((AncovaOptionDraft)draft).Capture(Header, AncovaReportCulture);
-        var report = await ExecuteAncovaAsync(snapshot, options, true, token, version);
+        var report = draft is ManovaOptionDraft manova
+            ? await ExecuteManovaAsync(snapshot, manova.Capture(Header, AncovaReportCulture), true, token, version)
+            : await ExecuteAncovaAsync(snapshot, ((AncovaOptionDraft)draft).Capture(Header, AncovaReportCulture), true, token, version);
         if (!Accept(version, token) || report is null || !await CheckPreparedSourceAsync(token, version)) return;
         AncovaReview = report.Artifacts.OfType<OutputTableArtifact>().ToArray();
         var validation = new SpreadsheetValidationReport(report.Artifacts.OfType<OutputDiagnosticArtifact>().Select(issue =>

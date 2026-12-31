@@ -13,6 +13,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
     <PackageReference Include="MSTest" Version="3.6.4" />
+    <None Include="..\BESHStat.Core.Tests\TestData\ManovaRepeated\*" Link="ManovaRepeated\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
@@ -65,4 +66,7 @@
   </ItemGroup>
   <ItemGroup><None Update="TestData\IndependentMeanReferences\*" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
   <ItemGroup><None Update="TestData\MannWhitneyReferences\*" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+  <ItemGroup>
+    <None Include="..\BESHStatNG_Help_MkDocs\docs\assets\data\manova\*.csv" Link="Manova\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

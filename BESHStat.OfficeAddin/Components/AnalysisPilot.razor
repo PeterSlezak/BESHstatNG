@@ -65,6 +65,26 @@
         {
             <p id="unexpected-cell-warning" role="status">@Text.Format(s.UnexpectedCellWarningCount == 1 ? "UnexpectedCellIgnored" : "UnexpectedCellsIgnored", s.UnexpectedCellWarningCount)</p>
         }
+        @if (s.CanCheckManovaRecovery || s.Code == "output.manova-recovery-verified")
+        {
+            <section id="manova-recovery" aria-label="@Text["ManovaRecoveryAction"]">
+                <p>@Text[s.Code switch
+                {
+                    "output.manova-recovery-verified" => "ManovaRecoveryVerified",
+                    "output.manova-recovery-conflict" => "ManovaRecoveryConflict",
+                    "host.busy" => "ManovaRecoveryBusy",
+                    _ => s.ManovaRecoveryDeclined ? "ManovaRecoveryDeclined" : "ManovaRecoveryOffer"
+                }]</p>
+                @if (s.CanCheckManovaRecovery)
+                {
+                    <button id="manova-recovery-check" type="button" disabled="@s.Busy" @onclick="s.CheckManovaRecoveryAsync">@Text["ManovaRecoveryAction"]</button>
+                    @if (!s.ManovaRecoveryDeclined)
+                    {
+                        <button id="manova-recovery-decline" type="button" disabled="@s.Busy" @onclick="s.DeclineManovaRecovery">@Text["ManovaRecoveryDecline"]</button>
+                    }
+                }
+            </section>
+        }
         <details>
             <summary>@Text["Technical"]</summary>
             <p id="pilot-status"><code>@s.Code</code></p>
@@ -667,7 +687,9 @@
 
     private string OperationMessage(AnalysisPilotState state)
     {
-        if (state.RequiresRecovery) return Text.ActionMessage("output.mutation-uncertain");
+        if (state.RequiresRecovery && !state.CanCheckManovaRecovery) return Text.ActionMessage("output.mutation-uncertain");
+        if (state.CanCheckManovaRecovery) return Text["ManovaRecoveryTitle"];
+        if (state.Code == "output.manova-recovery-verified") return Text["ManovaRecoveryChecked"];
         if (state.ProcessOrMatchingFault is { } fault && state.Code is not ("workbook.ok" or "user.cancelled"))
             return Text.InputIssueMessage(state.Code, fault);
         if (state.CorrespondenceOperationNotice(Text) is { } correspondenceNotice) return correspondenceNotice;

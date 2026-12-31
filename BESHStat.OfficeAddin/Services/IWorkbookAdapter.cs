@@ -83,6 +83,7 @@ public sealed class WriteReply
     [JsonRequired]
     public bool? OverwriteApproved { get; set; }
     public bool? DisclosureSaved { get; set; }
+    public string? RecoveryAttempt { get; set; }
 }
 
 public interface IWorkbookTransport : IAsyncDisposable

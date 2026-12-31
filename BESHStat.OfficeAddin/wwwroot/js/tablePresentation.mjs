@@ -29,6 +29,13 @@ export function applyPresentation(cell, style) {
     return { format, borders };
 }
 
+export function readPresentation(cell) {
+    const format = cell.format;
+    const borders = ["EdgeTop", "EdgeBottom", "EdgeLeft", "EdgeRight", "DiagonalDown", "DiagonalUp"]
+        .map(edge => ({ border: format.borders.getItem(edge) }));
+    return { format, borders };
+}
+
 export function loadPresentation(item) {
     item.format.font.load("bold,color,name,size"); item.format.load("horizontalAlignment");
     item.format.fill.load("pattern,color"); item.borders.forEach(({border}) => border.load("style,weight,color"));

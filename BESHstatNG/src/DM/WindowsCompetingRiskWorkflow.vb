@@ -929,8 +929,7 @@ Friend NotInheritable Class WindowsCompetingRiskWorkflow
             .Identities = Function(writer) Tuple.Create(ExcelDnaOutputTargetAdapter.TargetIdentity(writer.wb),
                                                         ExcelDnaOutputTargetAdapter.TargetIdentity(writer.ws)),
             .Inspect = Function(writer, intent) ExcelDnaOutputTargetAdapter.InspectWrite(intent, writer.wb, writer.ws),
-            .Confirm = Function(observed) MessageBox.Show("The planned output contains cells with data. Overwrite?", "Overwrite",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Warning) = DialogResult.Yes
+            .Confirm = Function(observed) StatisticalOutputSession.ConfirmOverwriteOutput()
         }
         Return New CompetingRiskDestination With {
             .Target = target, .SourceBounds = occupiedByInput, .WriterHost = host,

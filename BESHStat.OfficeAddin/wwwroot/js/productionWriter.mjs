@@ -1,5 +1,5 @@
 import { createRangeCapture } from "./rangeCapture.mjs";
-import { tablePresenter, applyPresentation, loadPresentation, presentationMatches } from "./tablePresentation.mjs";
+import { tablePresenter, applyPresentation, loadPresentation, readPresentation, presentationMatches } from "./tablePresentation.mjs";
 import { allocateWorksheetName, validWorksheetName, worksheetNameKey } from "./worksheetNames.mjs";
 import { isPngImage, isWorksheetPlot, renderWorksheetPlot } from "./worksheetPlotImages.mjs";
 import { worksheetArea, plotGeometryProperties as plotProperties, measurePlotLane,
@@ -95,12 +95,17 @@ export function validateProductionPlan(plan, intent, plots = []) {
     const linearPlots = Array.isArray(plots) && plots.length === 4 && plots.every((plot, i) =>
         plot?.artifactId === ["plot-regression-observed-fitted", "plot-regression-residual-fitted",
             "plot-regression-weighted-residual-fitted", "plot-regression-influence"][i]);
+    const manovaPlots = Array.isArray(plots) && plots.length > 0 && Array.isArray(plan?.tables) &&
+        ["table-manova-primary", "table-manova-model", "table-manova-counts"].every(id =>
+            plan.tables.some(table => table?.artifactId === id)) &&
+        plots.every(plot => plot?.manovaReport === true && plot.artifactScoped === true &&
+            ["office.xy", "office.png"].includes(plot.renderer));
     if (![1, 2].includes(plan?.schemaVersion) || !intent || ![0, 1].includes(intent.destination) || plan.target?.destination !== intent.destination ||
         plan.target?.worksheetName !== intent.worksheetName || plan.target?.startRow !== intent.startRow || plan.target?.startColumn !== intent.startColumn ||
         !boundedText(intent.planIdentity) || !boundedText(intent.targetIdentity, 1024) || !boundedText(intent.workbookIdentity, 1024) ||
         !boundedText(intent.worksheetName, 31) || !Array.isArray(intent.regions) || !Array.isArray(plan.tables) || !plan.tables.length ||
         plan.tables.length > 64 || plan.tableCount !== plan.tables.length || !Array.isArray(plots) ||
-        (plots.length >= 4 && !correspondencePlots && !linearPlots &&
+        (plots.length >= 4 && !correspondencePlots && !linearPlots && !manovaPlots &&
             (plots.length !== 4 || !plots.every((plot, index) => plot?.artifactId === ordinalPlotIds[index]))) ||
         plan.tables.length + plots.length !== intent.regions.length || (intent.guards?.length ?? 0) !== plots.length ||
         intent.reservations?.length) fail("output.rejected");
@@ -138,7 +143,7 @@ export function validateProductionPlan(plan, intent, plots = []) {
         (plots[0]?.placement != null && ![0, 1, 2].includes(plots[0].placement))) fail("output.rejected");
     for (let i = 0; i < plots.length; i++) {
         const plot = plots[i], region = intent.regions[plan.tables.length + i];
-        if (!isWorksheetPlot(plot) || !box(plot.bounds) || ids.has(plot.artifactId) ||
+        if (plot?.manovaReport === true && !manovaPlots || !isWorksheetPlot(plot) || !box(plot.bounds) || ids.has(plot.artifactId) ||
             (requiresRouteReview(plot) && (plot.placement == null || typeof plot.allowStaticImage !== "boolean" ||
                 plot.renderer === "office.png" && !plot.allowStaticImage ||
                 plot.legacyImageOnly === true && (plot.renderer != null || !plot.allowStaticImage))) ||
@@ -162,6 +167,18 @@ function requiresRouteReview(plot) {
     return plot?.artifactScoped === true || plot?.reviewRoute === true;
 }
 
+function exceedsChartTableBatch(plan) {
+    return plan.tables.reduce((total, table) =>
+        total + table.cells.reduce((bytes, cell) =>
+            bytes + 1200 + 8 * ((cell.value.textValue?.length ?? 0) + cell.numberFormat.length), 0), 0) > 2_500_000;
+}
+
+// After plan validation, the MANOVA marker belongs to a scoped chart and report.
+function tileOutputTables(plan, plots) {
+    if (plots[0]?.manovaReport === true && exceedsChartTableBatch(plan)) return true;
+    return plan.tables.reduce((total, table) => total + table.cells.length, 0) > MAX;
+}
+
 function* outputTiles(table) {
     const height = Math.max(1, Math.floor(OUTPUT_TILE_CELLS / table.columnCount));
     for (let row = 0; row < table.rowCount; row += height)
@@ -176,6 +193,7 @@ export function createProductionWriter(scope = globalThis, {
     timeoutMs = 30000, renderPlot = renderWorksheetPlot, getWorksheetViewport = null
 } = {}) {
     let disposed = false, busy = false, uncertain = false, epoch = 0, source = null, prepared = null, operation = null;
+    let recovery = null;
     let outputUpload = null;
     let listeners = [], pickingOutput = false, outputRevision = 0;
     const workbookIdentities = new WeakMap();
@@ -216,10 +234,10 @@ export function createProductionWriter(scope = globalThis, {
         if (disposed || op.cancelled || op.timedOut) fail("user.cancelled");
         if (!pinned || pinned.epoch !== epoch || document() !== pinned.document) fail("user.document-changed");
     }
-    async function guarded(action, writing = false, capture = false) {
+    async function guarded(action, writing = false, capture = false, recoveryRead = false) {
         if (capture) trace(operation, "capture.guard", uncertain ? "uncertain" : busy ? "busy" : disposed ? "disposed" : "available");
         if (disposed || busy) return writing ? outcome(2, "output.rejected") : { code: disposed ? "user.cancelled" : "host.busy" };
-        if (uncertain) return writing ? outcome(2, "output.rejected") : { code: "output.mutation-uncertain" };
+        if (uncertain && !recoveryRead) return writing ? outcome(2, "output.rejected") : { code: "output.mutation-uncertain" };
         busy = true;
         const op = { cancelled: false, mutation: false, required: null, approved: null, started: performance.now() };
         operation = op;
@@ -242,7 +260,13 @@ export function createProductionWriter(scope = globalThis, {
             if (writing && op.completed) { traceResult(op, op.completed); return op.completed; }
             if (writing) { uncertain ||= op.mutation; const why = code(e); const result = outcome(op.mutation ? 4 : 2, op.mutation ? "output.mutation-uncertain" :
                 why.startsWith("output.") ? why : ["user.document-changed", "input.preview-stale"].includes(why) ? "output.consent-stale" : "output.rejected", op.mutation, op.confirmed ?? [], op.required, op.approved);
-                if (op.mutation) { source = null; clearOutput(); epoch++; ranges.retire(); }
+                if (op.mutation) {
+                    clearOutput();
+                    if (op.recovery && !op.invalidated && source === op.recovery.pinned) {
+                        recovery = op.recovery;
+                        result.recoveryAttempt = recovery.id;
+                    } else { source = null; epoch++; ranges.retire(); }
+                }
                 traceResult(op, result); return result; }
             return { code: code(e), ...(e?.chartArtifactId && { chartArtifactId: e.chartArtifactId }) };
         } finally { clearTimeout(timer); if (settled) release(); }
@@ -908,7 +932,7 @@ export function createProductionWriter(scope = globalThis, {
         const overlapsSource = bounds => sourceBoxes.some(sourceBounds => intersects(bounds, sourceBounds));
         const inspectedRegions = placement == null ? intent.regions : intent.regions.slice(0, plan.tables.length);
         if (inspectedRegions.some(region => overlapsSource(region.bounds))) fail("output.target-invalid");
-        const extended = plan.tables.reduce((total, table) => total + table.cells.length, 0) > MAX;
+        const extended = tileOutputTables(plan, plots);
         const tableCount = extended ? 0 : plan.tables.length;
         const regions = extended ? inspectedRegions.slice(plan.tables.length) : inspectedRegions;
         const ranges = regions.map((region, index) => inspectRange(sheet, region.bounds, index >= tableCount || placement != null));
@@ -1199,12 +1223,11 @@ export function createProductionWriter(scope = globalThis, {
             const pinned = source;
             if (ranges.armed || pinned?.token !== id) fail("user.document-changed");
             const renderedPlots = [];
-            // The chart-bearing write reads styles and values back in one Office.js batch.
-            // Keep its transfer budget independent of cell limits and SVG frame size.
-            if (plots.some(plot => plot.artifactScoped === true || plot.renderer != null ||
-                plot.artifactId === "plot-regression-weighted-residual-fitted") && plan.tables.reduce((total, table) =>
-                total + table.cells.reduce((bytes, cell) =>
-                    bytes + 1200 + 8 * ((cell.value.textValue?.length ?? 0) + cell.numberFormat.length), 0), 0) > 2_500_000)
+            // MANOVA can verify its tables in tiles before creating any drawings.
+            // Keep the transfer guard for routes that verify all tables in a single batch.
+            if (plots[0]?.manovaReport !== true && plots.some(plot => plot.artifactScoped === true ||
+                plot.renderer != null || plot.artifactId === "plot-regression-weighted-residual-fitted") &&
+                exceedsChartTableBatch(plan))
                 chartFailure(plots.at(-1)?.artifactScoped ? "output.chart-request-capacity" : "output.chart-placement-unavailable", plots.at(-1));
             if (plots.length && scope.Office?.context?.requirements?.isSetSupported?.("ExcelApi", "1.9") !== true)
                 fail("office.unsupported-api");
@@ -1383,10 +1406,80 @@ export function createProductionWriter(scope = globalThis, {
             });
         } catch { trace(op, "owned-plot.cleanup", "uncertain"); }
     }
+    async function recoveryFootprint(context, op, candidate) {
+        const workbook = context.workbook, sheet = workbook.worksheets.getItem(candidate.sheetId);
+        sheet.load("id,name");
+        sheet.protection.load("protected");
+        workbook.protection.load("protected");
+        loadDrawingInventory(sheet);
+        await context.sync();
+        checkpoint(op, candidate.pinned);
+        if (document()?.mode !== scope.Office?.DocumentMode?.ReadWrite || sheet.id !== candidate.sheetId ||
+            sheet.name !== candidate.sheetName || sheet.protection.protected !== false || workbook.protection.protected !== false)
+            fail("output.manova-recovery-conflict");
+        const inventory = drawingInventory(sheet);
+        const fingerprints = [];
+        for (const { report, bounds } of candidate.areas) {
+            for (const tile of outputTiles({ bounds, rowCount: bounds.endRow - bounds.startRow + 1,
+                columnCount: bounds.endColumn - bounds.startColumn + 1 })) {
+                const item = inspectRange(sheet, tile.bounds, true);
+                const styles = [];
+                if (report) {
+                    for (let r = 0; r < tile.rows; r++) for (let c = 0; c < tile.cols; c++)
+                        styles.push(readPresentation(item.range.getCell(r, c)));
+                    styles.forEach(loadPresentation);
+                }
+                await context.sync();
+                checkpoint(op, candidate.pinned);
+                if (obstructed(item)) fail("output.manova-recovery-conflict");
+                fingerprints.push(await fragmentDigest(JSON.stringify([tile.bounds, item.range.values, item.range.formulas,
+                    item.range.valueTypes, item.range.numberFormat, plotBounds(item.range), styles.map(({format, borders}) =>
+                        [format.font.bold, format.font.color, format.font.name, format.font.size, format.horizontalAlignment,
+                            format.fill.pattern, format.fill.color, borders.map(({border}) => [border.style, border.weight, border.color])])])));
+            }
+        }
+        let disclosure = null;
+        if (candidate.note && noteFeature()) {
+            const note = sheet.notes.getItemOrNullObject(candidate.note);
+            note.load("content");
+            await context.sync();
+            checkpoint(op, candidate.pinned);
+            disclosure = note.isNullObject ? null : note.content;
+            if (disclosure !== candidate.disclosure) fail("output.manova-recovery-conflict");
+        }
+        return { inventory, fingerprints, disclosure };
+    }
+
+    async function reconcileManovaWrite(id, lease) {
+        return guarded(async op => {
+            const candidate = recovery;
+            if (!uncertain || !candidate || id !== candidate.id || lease !== candidate.pinned.token)
+                fail("output.manova-recovery-conflict");
+            if (source !== candidate.pinned) fail("input.preview-stale");
+            const revision = outputRevision;
+            await observe(op, candidate.pinned);
+            const current = await scope.Excel.run(context => recoveryFootprint(context, op, candidate));
+            if (!equal(current, candidate.expected)) fail("output.manova-recovery-conflict");
+            await observe(op, candidate.pinned);
+            checkpoint(op, candidate.pinned);
+            checkOutputRevision(revision);
+            // The async write including any owned cleanup has settled before guarded admits this check.
+            if (recovery !== candidate || source !== candidate.pinned) fail("output.manova-recovery-conflict");
+            clearOutput();
+            recovery = null;
+            uncertain = false;
+            return { code: "output.manova-recovery-verified", recoveryAttempt: id };
+        }, false, false, true);
+    }
+    function cancelManovaWrite(id) {
+        if (id && operation?.manovaWriteId === id) operation.cancelled = true;
+    }
+
     async function execute(plan, intent, consent) {
         return guarded(async op => {
             const bound = prepared; prepared = null; // Single-use, including refusals and failed attempts.
             const plots = bound?.renderedPlots.map(plot => plot.spec) ?? [];
+            if (plots[0]?.manovaReport === true) op.manovaWriteId = intent.planIdentity;
             if (!bound || bound.intent !== JSON.stringify(intent)) fail("output.consent-stale");
             checkOutputRevision(bound.revision);
             try { validateProductionPlan(plan, intent, plots); }
@@ -1450,7 +1543,8 @@ export function createProductionWriter(scope = globalThis, {
                     }
                 }
                 const written = [];
-                if (plan.tables.reduce((total, table) => total + table.cells.length, 0) > MAX && !plots.length) {
+                const tiled = (!plots.length || plots[0].manovaReport === true) && tileOutputTables(plan, plots);
+                if (tiled) {
                     op.confirmed = [];
                     sheet.load("id,name");
                     if (intent.destination === 1) await mutationSync(context, op, "worksheet-identity");
@@ -1501,12 +1595,14 @@ export function createProductionWriter(scope = globalThis, {
                         op.confirmed.push(table.artifactId);
                     }
                     if (op.timedOut) fail("output.mutation-uncertain");
-                    const disclosureSaved = await publishDisclosure(context, op, bound, sheet, plan);
-                    op.completed = { ...outcome(0, "output.completed", true, op.confirmed, op.required, op.approved),
-                        ...(disclosureSaved === undefined ? {} : { disclosureSaved }) };
-                    return op.completed;
+                    if (!plots.length) {
+                        const disclosureSaved = await publishDisclosure(context, op, bound, sheet, plan);
+                        op.completed = { ...outcome(0, "output.completed", true, op.confirmed, op.required, op.approved),
+                            ...(disclosureSaved === undefined ? {} : { disclosureSaved }) };
+                        return op.completed;
+                    }
                 }
-                for (const table of plan.tables) {
+                for (const table of tiled ? [] : plan.tables) {
                     const range = sheet.getRange(area(table.bounds));
                     const values = [], formats = [];
                     for (let r = 0; r < table.rowCount; r++) {
@@ -1596,11 +1692,23 @@ export function createProductionWriter(scope = globalThis, {
                 }
                 let disclosureSaved;
                 if (portable) {
-                    loadTables();
-                    await mutationSync(context, op, "table-readback");
-                    verifyTables();
+                    if (!tiled) {
+                        loadTables();
+                        await mutationSync(context, op, "table-readback");
+                        verifyTables();
+                    }
                     disclosureSaved = await publishDisclosure(context, op, bound, sheet, plan);
                     checkpoint(op, bound.pinned);
+                    if (op.manovaWriteId && (!bound.disclosure || disclosureSaved)) {
+                        const candidate = { id: op.manovaWriteId, pinned: bound.pinned, sheetId: sheet.id,
+                            sheetName: intent.worksheetName, disclosure: bound.disclosure,
+                            note: disclosureSaved ? disclosureAddress(plan) : null,
+                            areas: [...plan.tables.map(({bounds}) => ({bounds, report: true})),
+                                ...[...(fresh.plotBoxes ?? []), ...fresh.backing.flatMap(item => item?.bounds ? [item.bounds] : [])]
+                                    .map(bounds => ({bounds}))] };
+                        candidate.expected = await recoveryFootprint(context, op, candidate);
+                        op.recovery = candidate;
+                    }
                 }
                 const artifacts = [];
                 for (const [index, { spec, png }] of bound.renderedPlots.entries()) {
@@ -1730,8 +1838,13 @@ export function createProductionWriter(scope = globalThis, {
                 return op.completed;
                 });
             } catch (error) {
-                for (const plot of owned)
-                    if (plot.phase !== "verified") await reconcileOwnedPlot(op, bound, plot);
+                if (plots[0]?.manovaReport === true) {
+                    // Each ownership snapshot includes the drawings created before it.
+                    for (const plot of owned.reverse()) await reconcileOwnedPlot(op, bound, plot);
+                } else {
+                    for (const plot of owned)
+                        if (plot.phase !== "verified") await reconcileOwnedPlot(op, bound, plot);
+                }
                 throw error;
             }
             // A verified write consumes the destination observation. Keep the physical source
@@ -1752,7 +1865,7 @@ export function createProductionWriter(scope = globalThis, {
         pinRegressionSources: (sources, callback) => pinSources(sources, callback, true, true),
         readPairedSources: (sources, callback = null) => readPhysicalSources(sources, callback, "pair"),
         readAgreementSources: (sources, paired, callback = null) => readPhysicalSources(sources, callback, paired === true ? "agreement-pairs" : "icc"),
-        checkSource, probeCharts, resolveNewWorksheetName, prepareOutput, execute,
+        checkSource, probeCharts, resolveNewWorksheetName, prepareOutput, execute, reconcileManovaWrite, cancelManovaWrite,
         beginOutputPlan, appendOutputPlan, finishOutputPlan, abortOutputPlan,
         resolveReference: (reference, handle) => guarded(() => ranges.resolve(reference, handle), false, true),
         captureSelection: single => guarded(() => ranges.selection(single), false, true),

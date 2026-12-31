@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "sources": {
-    "ribbonSha256": "fa179e0dd14035c86c1fe85716d74d0613ee5f7abe5b8e25f986af0b1387afc9",
-    "catalogSha256": "3b241a475d9fc8e40fb0fcb5620896a22221b43ff20f2495755b2c8d6997fe5a"
+    "ribbonSha256": "cc2ca7a7f14009e1da7ed40a89f12b97a1a4f3b6289338d75923aa8cdb40eb2e",
+    "catalogSha256": "6916bc2a3a51fca9fadd91d15610e322e231e0e59def755812c8d5294b2f26f8"
   },
   "categories": [
     "Assumptions",
@@ -1006,6 +1006,23 @@
       "disposition": "disabled; no execution"
     },
     {
+      "windowsId": "btn8_9Manova",
+      "category": "Multivariate Analysis",
+      "caption": "MANOVA (one-way and two-way)",
+      "callback": "OnbtmManovaPressed",
+      "catalogKey": "Manova",
+      "analysisId": "multivariate.manova",
+      "kind": "method",
+      "commandId": "method.Manova",
+      "manifestId": "Besh.btn8_9Manova",
+      "officeGroup": "Besh.Analysis2",
+      "function": "BeshUnavailable",
+      "destination": "analysis",
+      "available": false,
+      "capability": "not-implemented",
+      "disposition": "disabled; no execution"
+    },
+    {
       "windowsId": "btn8_2PCA",
       "category": "Multivariate Analysis",
       "caption": "Principal Component Analysis",
@@ -1568,9 +1585,9 @@
     }
   ],
   "summary": {
-    "buttons": 87,
-    "methodOccurrences": 82,
-    "methods": 79,
+    "buttons": 88,
+    "methodOccurrences": 83,
+    "methods": 80,
     "officeOnlyMethods": 4,
     "utilities": 5,
     "categories": 12

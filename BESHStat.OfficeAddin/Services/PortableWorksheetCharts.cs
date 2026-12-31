@@ -348,6 +348,10 @@ internal static class PortableWorksheetCharts
         }
     }
 
+    internal static bool HasManovaReportTables(OfficeOutputPlan plan) =>
+        new[] { "table-manova-primary", "table-manova-model", "table-manova-counts" }
+            .All(id => plan.Tables.Any(table => table.ArtifactId == id));
+
     private sealed record Candidate(BlockedPlotPreview Preview, string? Renderer, bool LegacyImageOnly = false,
         bool SizeInPoints = false, bool ExactSize = false);
 
@@ -355,7 +359,7 @@ internal static class PortableWorksheetCharts
         string resultId, OfficeChartProbe? probe, long? remaining, bool allowImage, OfficeStrings? strings,
         ChartPlacement placement, CancellationToken token, IReadOnlyDictionary<string, string>? exclusions = null,
         Func<OutputPlotArtifact, BlockedPlotPreview?>? legacyPreview = null, CdfWorksheetAppearance? cdfAppearance = null,
-        Func<OutputPlotArtifact, ChartViewport?>? chartSize = null)
+        Func<OutputPlotArtifact, ChartViewport?>? chartSize = null, bool manovaReport = false)
     {
         var document = prefix.SourceDocument;
         var artifacts = document.Artifacts.OfType<OutputPlotArtifact>().ToArray();
@@ -375,7 +379,11 @@ internal static class PortableWorksheetCharts
         var candidates = new List<Candidate>();
         var outcomes = new List<ChartOutcome>();
         var available = remaining;
-        var plotLimit = artifacts.All(artifact => IsCorrespondencePlot(artifact.ReferenceKey))
+        // MANOVA emits response-dependent chart sets. Apply the worksheet layout,
+        // dependency and helper-budget checks to every prepared chart.
+        var manovaCharts = manovaReport && HasManovaReportTables(wire) && artifacts.All(artifact =>
+            artifact.Purpose == "MANOVA" && artifact.Id == artifact.ReferenceKey && artifact.Data is not null);
+        var plotLimit = manovaCharts ? Math.Min(artifacts.Length, 256 - wire.Tables.Count) : artifacts.All(artifact => IsCorrespondencePlot(artifact.ReferenceKey))
             ? MaximumCorrespondencePlots : BlockedWorksheetPlots.MaximumPlots;
         foreach (var artifact in artifacts)
         {
@@ -404,7 +412,7 @@ internal static class PortableWorksheetCharts
                 var plots = BlockedWorksheetPlots.PlacePreviews(candidates.Select(item => item.Preview).ToArray(), wire, plotLimit)
                     .Select((plot, index) => plot with
                     {
-                        ArtifactScoped = true, AllowStaticImage = allowImage, Placement = placement,
+                        ArtifactScoped = true, ManovaReport = manovaCharts, AllowStaticImage = allowImage, Placement = placement,
                         LegacyImageOnly = candidates[index].LegacyImageOnly,
                         SizeInPoints = candidates[index].SizeInPoints,
                         ExactSize = candidates[index].ExactSize,

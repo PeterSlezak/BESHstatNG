@@ -19,7 +19,7 @@ internal abstract class WorksheetWorkerRequest(string workflow, string? reportPr
         new TypedRequest<T>(workflow, request, type, reportProfile);
 
     internal static bool Supports(string workflow) => workflow is
-        DistributionWorkerContract.Workflow or DistributionCurveWorkerContract.Workflow or MultivariateWorkerContract.Workflow or AncovaWorkerContract.Workflow or
+        DistributionWorkerContract.Workflow or DistributionCurveWorkerContract.Workflow or MultivariateWorkerContract.Workflow or AncovaWorkerContract.Workflow or ManovaWorkerContract.Workflow or
         KruskalWallisWorkerContract.Workflow or SpcWorkerContract.Workflow or PsmWorkerContract.Workflow or
         "categorical-logit" or "basic-regression" or "normality" or "blocked" or "survival" or "cox" or "mmrm" or "lmm";
 

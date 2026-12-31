@@ -455,6 +455,9 @@ Imports System.Threading
                         Return AncovaApplicationService.Run(input, If(options, New AncovaOptions()), token)
                     End Function,
                     Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.Ancova, detail, detail.Output)),
+                New TypedAnalysisHandler(Of SpreadsheetRangeData, ManovaOptions, ManovaResult)(
+                    AnalysisIds.Manova, Function(input, options, token) ManovaApplicationService.Run(input, If(options, New ManovaOptions()), token),
+                    Function(detail) WrapMultivariate(SpreadsheetAnalysisKind.Manova, detail, detail.Output)),
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, SpcWorksheetOptions, OutputDocument)(
                     AnalysisIds.ControlCharts, Function(input, options, token)
                         Return RunProcessChart(input, If(options, New SpcWorksheetOptions()), False, token)

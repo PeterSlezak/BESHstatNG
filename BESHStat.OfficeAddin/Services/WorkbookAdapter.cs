@@ -591,8 +591,9 @@ public sealed class WorkbookAdapter : IWorkbookAdapter
                     "plot-regression-observed-fitted", "plot-regression-residual-fitted",
                     "plot-regression-weighted-residual-fitted", "plot-regression-influence"
                 });
+            var manovaPlotSet = transport is WorkbookTransport concrete && concrete.HasPreparedManovaCharts(plan, intent);
             if (plan.Tables.Count + intent.Guards.Count != intent.Regions.Count ||
-                (intent.Guards.Count > BlockedWorksheetPlots.MaximumPlots && !ordinalPlotSet && !correspondencePlotSet && !weightedLinearPlotSet) ||
+                (intent.Guards.Count > BlockedWorksheetPlots.MaximumPlots && !ordinalPlotSet && !correspondencePlotSet && !weightedLinearPlotSet && !manovaPlotSet) ||
                 intent.Reservations.Count != 0 ||
                 plan.Tables.Where((table, index) => intent.Regions[index].ArtifactId != table.ArtifactId ||
                     !SameBounds(table.Bounds, intent.Regions[index])).Any() ||

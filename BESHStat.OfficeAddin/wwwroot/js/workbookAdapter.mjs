@@ -362,6 +362,8 @@ export function createWorkbookTransport(scope = globalThis, { now = () => perfor
         captureSelection: single => pilot("captureSelection", single),
         beginCapture: (owner, output, callback, linear = false) => pilot("beginCapture", owner, output, callback, linear),
         endCapture: (owner, cancel) => pilot("endCapture", owner, cancel), checkSource: id => pilot("checkSource", id),
+        reconcileManovaWrite: (attempt, sourceToken) => pilot("reconcileManovaWrite", attempt, sourceToken),
+        cancelManovaWrite: attempt => { writer?.cancelManovaWrite?.(attempt); return { code: "workbook.ok" }; },
         prepareOutput: (plan, intent, id, plots, disclosure = null) => pilot("prepareOutput", plan, intent, id, plots, disclosure),
         beginOutputPlan: (...args) => pilot("beginOutputPlan", ...args),
         appendOutputPlan: (...args) => pilot("appendOutputPlan", ...args),

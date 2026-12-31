@@ -30,5 +30,7 @@
     <RazorComponent Include="..\_Imports.razor" Link="_Imports.razor" />
     <RazorComponent Include="..\App.razor" Link="App.razor" />
     <RazorComponent Include="..\Components\**\*.razor" Link="Components\%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Include="..\..\BESHStatNG_Help_MkDocs\docs\assets\data\manova\*.csv" Link="Manova\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\BESHStat.Core.Tests\TestData\ManovaRepeated\*" Link="ManovaRepeated\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

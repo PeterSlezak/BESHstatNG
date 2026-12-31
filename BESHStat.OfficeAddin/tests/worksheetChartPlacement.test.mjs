@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { createProductionWriter, enableWriterTrace, getWriterTrace } from "../wwwroot/js/productionWriter.mjs";
+import { createProductionWriter, enableWriterTrace, getWriterTrace, validateProductionPlan } from "../wwwroot/js/productionWriter.mjs";
 import { pilotWorkbook } from "./helpers/pilotWorkbook.mjs";
 import { chartCanvas } from "./helpers/chartCanvas.mjs";
 import { makeChartFile } from "../wwwroot/js/chartExport.mjs";
@@ -371,6 +371,165 @@ async function portableScatter(options = {}) {
     x.state.expectChartSeed = true;
     return x;
 }
+
+test("MANOVA verifies four scoped plots and refuses unbound or partial helper plans", async () => {
+    const x = await portableScatter({ destination: 1 });
+    const reportIds = ["table-manova-primary", "table-manova-model", "table-manova-counts"];
+    const expected = ["manova-means-0", "manova-means-1", "manova-canonical", "manova-hypothesis-error"];
+    const first = x.plan.tables[0], template = x.plots[0];
+    x.plan.tables = reportIds.map((artifactId, i) => ({
+        ...first, artifactId, bounds: bounds(9 + 2 * i, 7, 9 + 2 * i, 8)
+    }));
+    x.plan.tableCount = reportIds.length;
+    x.plots.splice(0, x.plots.length, ...expected.map((artifactId, i) => ({
+        ...template, artifactId, manovaReport: true, artifactScoped: true, allowStaticImage: false,
+        bounds: bounds(15+i*29, 7, 38+i*29, 22), helperAllowance: 1000
+    })));
+    x.intent.regions = [...x.plan.tables, ...x.plots].map(({ artifactId, bounds }) => ({ artifactId, bounds, mayMutate: true }));
+    x.intent.guards = x.plots.map(plot => plot.bounds);
+    assert.doesNotThrow(() => validateProductionPlan(x.plan, x.intent, x.plots));
+    const reject = (plan, intent, plots) =>
+        assert.throws(() => validateProductionPlan(plan, intent, plots), error => error.safeCode === "output.rejected");
+    reject(x.plan, x.intent, x.plots.map(plot => ({ ...plot, manovaReport: false })));
+    const wrongReport = structuredClone(x.plan), wrongIntent = structuredClone(x.intent);
+    wrongReport.tables[2].artifactId = wrongIntent.regions[2].artifactId = "unrelated-report";
+    reject(wrongReport, wrongIntent, x.plots);
+    const wrongRange = structuredClone(x.intent);
+    wrongRange.guards[3].endRow++;
+    reject(x.plan, wrongRange, x.plots);
+    x.plots.forEach(plot => { plot.helperAllowance = 1; });
+    const short = await x.inspect();
+    assert.equal(short.code, "output.chart-helper-budget");
+    assert.equal(short.chartArtifactId, expected[0]);
+    assert.equal(x.state.mutations, 0);
+    x.plots.forEach(plot => { plot.helperAllowance = 1000; });
+    const checked = await x.inspect();
+    assert.equal(checked.code, "workbook.ok");
+    assert.deepEqual(Object.keys(checked.chartRoutes), expected);
+    assert.equal(x.state.mutations, 0);
+    x.writer.clearOutput();
+    assert.equal((await x.writer.execute(x.plan, x.intent, null)).code, "output.consent-stale");
+    assert.equal(x.state.mutations, 0);
+    assert.equal((await x.inspect()).code, "workbook.ok");
+    assert.equal((await x.writer.execute(x.plan, x.intent, null)).code, "output.completed");
+    assert.equal(x.charts.length, 4);
+    assert.ok(x.charts.every(chart => chart.series.items.every(series => series.xRange && series.yRange)));
+    await x.writer.dispose();
+});
+
+for (const variant of ["retry", "source", "helper", "destination", "note", "cancel", "late"]) test(
+    variant === "retry" ? "MANOVA verifies tiled tables before linked drawings and retries after a second helper failure" :
+        `MANOVA reconciles only the settled worksheet attempt: ${variant}`, async () => {
+    const x = await portableScatter({ placement: 2 });
+    const main = x.plan.tables[0], rowCount = 1100;
+    main.artifactId = "table-manova-primary";
+    main.bounds.endRow = main.bounds.startRow + rowCount - 1;
+    main.rowCount = rowCount;
+    main.cells = Array.from({ length: rowCount * 2 }, (_, index) =>
+        ({ ...cell, row: Math.floor(index / 2), column: index % 2, value: { ...cell.value, numberValue: index + 1 } }));
+    const end = main.bounds.endRow;
+    for (const [i, artifactId] of ["table-manova-model", "table-manova-counts"].entries())
+        x.plan.tables.push({ ...main, artifactId, rowCount: 1, cells: main.cells.slice(0, 2), bounds: bounds(end + i + 1, 7, end + i + 1, 8) });
+    x.plan.tableCount = 3;
+    const template = x.plots[0];
+    x.plots.splice(0, x.plots.length, ...["manova-means-0", "manova-means-1"].map((artifactId, i) => ({
+        ...template, artifactId, artifactScoped: true, manovaReport: true, allowStaticImage: false,
+        bounds: bounds(end + 4 + 30 * i, 7, end + 27 + 30 * i, 22)
+    })));
+    x.intent.regions = [...x.plan.tables, ...x.plots].map(({ artifactId, bounds }) => ({ artifactId, bounds, mayMutate: true }));
+    x.intent.guards = x.plots.map(plot => plot.bounds);
+    x.state.worksheetNotes = variant === "note";
+    const checked = variant === "note" ? await x.writer.prepareOutput(x.plan,x.intent,x.pin.sourceToken,x.plots,"MANOVA reduced input") :
+        await x.inspect();
+    assert.equal(checked.code, "workbook.ok");
+    assert.equal(x.state.mutations, 0);
+    const initialAddress = "existing:9:7", finalAddress = "existing:" + end + ":8";
+    const [first, second] = checked.chartDataBounds;
+    const helperAddress = bounds => "existing:" + bounds.startRow + ":" + bounds.startColumn;
+    let injected = false;
+    let entered, finish;
+    const secondHelper = new Promise(resolve => { entered = resolve; });
+    const resume = new Promise(resolve => { finish = resolve; });
+    enableWriterTrace();
+    x.state.hookAfter = async () => {
+        if (!injected && x.charts.length === 1 && getWriterTrace().at(-1)?.stage === "chart-helper.sync.start") {
+            injected = true;
+            entered();
+            if (variant === "late") await resume;
+            if (variant === "cancel") x.writer.cancelManovaWrite(x.intent.planIdentity);
+            else throw new Error("Injected second helper failure");
+        }
+    };
+    try {
+        const writing = x.writer.execute(x.plan, x.intent, null);
+        if (variant === "late") {
+            await secondHelper;
+            assert.equal((await x.writer.reconcileManovaWrite(x.intent.planIdentity, x.pin.sourceToken)).code, "host.busy");
+            finish();
+        }
+        const failed = await writing;
+        assert.equal(injected, true);
+        assert.equal(failed.code, "output.mutation-uncertain");
+        assert.equal(x.cells.get(initialAddress).value, 1);
+        assert.equal(x.cells.get(finalAddress).value, rowCount * 2);
+        assert.equal(x.charts.length, 0);
+        for (const block of [first, second]) assert.equal(x.cells.get(helperAddress(block)), undefined);
+        assert.ok(getWriterTrace().filter(entry => entry.stage === "table-tile.sync.start").length >= 5);
+        x.state.hookAfter = async () => {};
+        assert.equal((await x.inspect()).code, "output.mutation-uncertain");
+        assert.equal(failed.recoveryAttempt, x.intent.planIdentity);
+        if (variant === "source") x.state.setCell(2, 1, 1234);
+        if (variant === "helper") x.cells.set(helperAddress(first), {value:"user edit", type:"String", formula:"user edit", format:"General"});
+        if (variant === "destination") x.sheets.get("existing").name = "Edited";
+        if (variant === "note") {
+            assert.equal(x.notes.get(initialAddress),"MANOVA reduced input");
+            x.notes.set(initialAddress,"User has changed the worksheet note");
+        }
+        const mutationCount = x.state.mutations;
+        const reconcile = () => x.writer.reconcileManovaWrite(failed.recoveryAttempt, x.pin.sourceToken);
+        assert.equal((await x.writer.reconcileManovaWrite("another-attempt", x.pin.sourceToken)).code, "output.manova-recovery-conflict");
+        const checkedAgain = await reconcile();
+        if (["source", "helper", "destination", "note"].includes(variant)) {
+            assert.ok(["output.manova-recovery-conflict", "input.preview-stale", "user.document-changed"].includes(checkedAgain.code), checkedAgain.code);
+            assert.equal((await x.inspect()).code, "output.mutation-uncertain");
+            assert.equal(x.state.mutations, mutationCount);
+            return;
+        }
+        assert.equal(checkedAgain.code, "output.manova-recovery-verified");
+        assert.equal(x.state.mutations, mutationCount);
+        assert.equal((await reconcile()).code, "output.manova-recovery-conflict");
+        assert.equal((await x.writer.execute(x.plan, x.intent, null)).code, "output.consent-stale");
+        const retry = await x.inspect();
+        assert.equal(retry.code, "workbook.ok");
+        assert.equal(retry.state, 1);
+        assert.equal((await x.writer.execute(x.plan, x.intent, { inspection: retry, approved: false })).code, "output.cancelled");
+        assert.equal(x.state.mutations, mutationCount);
+        const accepted = await x.inspect();
+        assert.notEqual(accepted.observationIdentity, retry.observationIdentity);
+        if (variant === "retry") {
+            // A second failed write owns a new plan and must pass a new check.
+            x.intent.planIdentity = "retry-plan";
+            const reissued = await x.inspect();
+            injected = false;
+            x.state.hookAfter = async () => {
+                if (!injected && x.charts.length === 1 && getWriterTrace().at(-1)?.stage === "chart-helper.sync.start") {
+                    injected = true;
+                    throw new Error("Injected second write failure");
+                }
+            };
+            const failedAgain = await x.writer.execute(x.plan,x.intent,{inspection:reissued,approved:true});
+            assert.equal(failedAgain.recoveryAttempt,"retry-plan");
+            assert.equal(x.charts.length,0);
+            assert.equal((await reconcile()).code,"output.manova-recovery-conflict");
+            assert.equal((await x.writer.reconcileManovaWrite("retry-plan", x.pin.sourceToken)).code,"output.manova-recovery-verified");
+            x.state.hookAfter = async () => {};
+        }
+        const final = await x.inspect();
+        assert.equal((await x.writer.execute(x.plan, x.intent, { inspection: final, approved: true })).code, "output.completed");
+        assert.equal(x.charts.length, 2);
+        assert.ok(x.charts.every(chart => chart.series.items.every(series => series.xRange && series.yRange)));
+    } finally { enableWriterTrace(false); await x.writer.dispose(); }
+});
 
 for (const [id, counts, helperPositions] of [
     ["mca-map", [200], 1616], ["ca-map", [250, 2000], 9036]

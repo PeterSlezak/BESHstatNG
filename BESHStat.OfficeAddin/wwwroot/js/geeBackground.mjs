@@ -6,13 +6,14 @@ const documentLimit = 8 * 1024 * 1024;
 const queuedResultCharacters = 64 * 1024 * 1024;
 const workerErrors = new Set(['gee.worker.protocol', 'gee.worker.version', 'gee.worker.startup', 'gee.worker.execution']);
 const geePhases = ['decode-start', 'decode-end', 'prepare-start', 'prepare-end', 'encode-start', 'encode-end'];
-const workflows = new Set(['gee', 'categorical-logit', 'basic-regression', 'normality', 'distribution', 'distribution-curve', 'blocked', 'kruskal-wallis', 'survival', 'competing-risk', 'cox', 'mmrm', 'lmm', 'multivariate', 'ancova', 'spc', 'psm']);
+const workflows = new Set(['gee', 'categorical-logit', 'basic-regression', 'normality', 'distribution', 'distribution-curve', 'blocked', 'kruskal-wallis', 'survival', 'competing-risk', 'cox', 'mmrm', 'lmm', 'multivariate', 'ancova', 'manova', 'spc', 'psm']);
 
 export function createGeeBackground(createWorker = workflow => new Worker(workflow === 'competing-risk'
     ? new URL('./competingRiskWorker.mjs', import.meta.url) : new URL('./geeWorker.mjs', import.meta.url),
     { type: 'module', name: 'beshstat-gee' }), timeoutMs = 30000, normalityTimeoutMs = 180000) {
     let active;
     let retainedCompetingRisk;
+    let retainedManova;
     let completedPages;
     let worksheetFault;
     let correspondenceTiming;
@@ -33,6 +34,7 @@ export function createGeeBackground(createWorker = workflow => new Worker(workfl
         run.page?.complete({ code });
         if (code === 'gee.worker.ok' && run.workflow === 'competing-risk')
             retainedCompetingRisk = run.worker;
+        else if (code === 'gee.worker.ok' && run.workflow === 'manova') retainedManova = run.worker;
         else run.worker.terminate();
         if (pages && run.pullPages) completedPages = { id: run.id, pages, next: 0, progress: run.progress };
         run.complete({ code, document, ...(pages && (run.pullPages ? { pageCount: pages.length } : { pages })),
@@ -43,7 +45,7 @@ export function createGeeBackground(createWorker = workflow => new Worker(workfl
         run.progress++;
         clearTimeout(run.timer);
         run.timer = setTimeout(() => stop(run, 'gee.worker.timeout'),
-            run.workflow === 'normality' || run.workflow === 'kruskal-wallis' ? normalityTimeoutMs : timeoutMs);
+            ['normality', 'kruskal-wallis', 'manova'].includes(run.workflow) ? normalityTimeoutMs : timeoutMs);
     }
 
     function progress(id) {
@@ -69,6 +71,9 @@ export function createGeeBackground(createWorker = workflow => new Worker(workfl
                 if (workflow === 'competing-risk' && retainedCompetingRisk) {
                     worker = retainedCompetingRisk;
                     retainedCompetingRisk = undefined;
+                } else if (workflow === 'manova' && retainedManova) {
+                    worker = retainedManova;
+                    retainedManova = undefined;
                 } else worker = createWorker(workflow);
             }
             catch { complete({ code: 'gee.worker.startup' }); return; }
@@ -124,7 +129,7 @@ export function createGeeBackground(createWorker = workflow => new Worker(workfl
                         if (run.paged || run.workflow === 'competing-risk') advance(run);
                         return;
                     case 'projection':
-                        if (run.workflow !== 'competing-risk' || !run.ready || run.fit || run.projected) { run.invalid(); return; }
+                        if (!['competing-risk', 'manova'].includes(run.workflow) || !run.ready || run.fit || run.projected || run.streaming && !run.inputComplete) { run.invalid(); return; }
                         run.projected = true;
                         advance(run);
                         return;
@@ -135,7 +140,7 @@ export function createGeeBackground(createWorker = workflow => new Worker(workfl
                         run.total = data.total;
                         run.nextResult = 0;
                         advance(run);
-                        run.complete({ code: 'gee.worker.ok', pageCount: run.total, fitted: run.fit });
+                        run.complete({ code: 'gee.worker.ok', pageCount: run.total, fitted: run.fit, ...(run.projected && { projected: true }) });
                         return;
                     case 'result-page':
                         if ((run.workflow !== 'competing-risk' && !run.paged) || run.paged && !run.inputComplete || !run.ready ||
@@ -174,7 +179,7 @@ export function createGeeBackground(createWorker = workflow => new Worker(workfl
             worker.addEventListener('error', run.error);
             worker.addEventListener('messageerror', run.invalid);
             run.timer = setTimeout(() => stop(run, 'gee.worker.timeout'),
-                workflow === 'normality' ? normalityTimeoutMs : timeoutMs);
+                workflow === 'normality' || workflow === 'manova' ? normalityTimeoutMs : timeoutMs);
             try { worker.postMessage({ version, id, build, request, workflow, ...(paged && { kind: 'gee-input-start' }),
                 ...(correspondenceTiming && { correspondenceTiming: true }) }); }
             catch { stop(run, 'gee.worker.protocol'); }
@@ -287,11 +292,16 @@ export function createGeeBackground(createWorker = workflow => new Worker(workfl
         retainedCompetingRisk = undefined;
     }
 
+    function releaseManova() {
+        retainedManova?.terminate();
+        retainedManova = undefined;
+    }
+
     return { start, beginGeeInput, appendGeeInput, finishGeeInput, takeResultPage, takeWorksheetResultPage,
         takeCorrespondenceResultPage, correspondenceTransferTimingEnabled, publishCorrespondenceTransferTiming,
-        progress, cancel, releaseCompetingRisk };
+        progress, cancel, releaseCompetingRisk, releaseManova };
 }
 
 export const { start, beginGeeInput, appendGeeInput, finishGeeInput, takeResultPage, takeWorksheetResultPage,
     takeCorrespondenceResultPage, correspondenceTransferTimingEnabled, publishCorrespondenceTransferTiming,
-    progress, cancel, releaseCompetingRisk } = createGeeBackground();
+    progress, cancel, releaseCompetingRisk, releaseManova } = createGeeBackground();

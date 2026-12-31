@@ -60,6 +60,7 @@ public static class GeneratedRibbonCommands { public static readonly System.Coll
     new("btm7_7MultiLogit", "Regression", "Multinomial Logistic Regression", "OnbtmMultiLogitPressed", "MultinomialLogisticRegression", "method.MultinomialLogisticRegression", "Besh.btm7_7MultiLogit"),
     new("btm7_8OrdLogit", "Regression", "Ordinal Logistic Regression", "OnbtmOrdLogitPressed", "OrdinalLogisticRegression", "method.OrdinalLogisticRegression", "Besh.btm7_8OrdLogit"),
     new("btn8_1Hotteling", "Multivariate Analysis", "Hotelling's T-Squared Test", "OnbtmHottelingPressed", "HotellingSTSquaredTest", "method.HotellingSTSquaredTest", "Besh.btn8_1Hotteling"),
+    new("btn8_9Manova", "Multivariate Analysis", "MANOVA (one-way and two-way)", "OnbtmManovaPressed", "Manova", "method.Manova", "Besh.btn8_9Manova"),
     new("btn8_2PCA", "Multivariate Analysis", "Principal Component Analysis", "OnbtmPCAPressed", "PrincipalComponentAnalysis", "method.PrincipalComponentAnalysis", "Besh.btn8_2PCA"),
     new("btm8_3CA", "Multivariate Analysis", "Correspondence Analysis", "OnbtmCAPressed", "CorrespondenceAnalysis", "method.CorrespondenceAnalysis", "Besh.btm8_3CA"),
     new("btm8_4MCA", "Multivariate Analysis", "Multiple Correspondence Analysis", "OnbtmMCAPressed", "MultipleCorrespondenceAnalysis", "method.MultipleCorrespondenceAnalysis", "Besh.btm8_4MCA"),

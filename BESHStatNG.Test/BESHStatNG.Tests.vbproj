@@ -730,6 +730,15 @@
   <Import Project="$(VSToolsPath)\TeamTest\Microsoft.TestTools.targets" Condition="Exists('$(VSToolsPath)\TeamTest\Microsoft.TestTools.targets')" />
   <ItemGroup>
     <Compile Include="src\AncovaWindowsTests.vb" />
+    <Compile Include="src\ManovaWindowsTests.vb" />
+    <None Include="..\BESHStat.Core.Tests\TestData\ManovaRepeated\*.csv">
+      <Link>Manova\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="..\BESHStatNG_Help_MkDocs\docs\assets\data\manova\*.csv">
+      <Link>Manova\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.VisualBasic.targets" />
   <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">

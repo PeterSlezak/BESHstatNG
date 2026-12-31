@@ -1,6 +1,7 @@
 # What's New
 
 ## version 1.3.5.0 (2027-xx-xx)
+- Added [MANOVA](methods/manova.md) for one or two factors, with repeated columns, fitted contrasts, diagnostics and worksheet charts.
 - Multiple Linear Regression: Added automatic weighted least squares (WLS), UCLA-compatible weighting methods, robust standard errors (HC0–HC3), and observation-level weight diagnostics.
 - Added new post-hoc tests to the Kruskal–Wallis tests: Conover–Iman, DSCF, Holm.
 - New normality tests added - Shapiro–Francia, and Cramér–von Mises test.

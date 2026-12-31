@@ -129,6 +129,7 @@ nav:
     - Ordinal Logistic Regression: methods/ordinal-logistic-regression.md
   - Multivariate Analysis:
     - Hotelling's T-Squared Test: methods/hotellings-t-squared-test.md
+    - MANOVA (one-way and two-way): methods/manova.md
     - Principal Component Analysis: methods/principal-component-analysis.md
     - Correspondence Analysis: methods/correspondence-analysis.md
     - Multiple Correspondence Analysis: methods/multiple-correspondence-analysis.md

@@ -1,10 +1,12 @@
 import { sealCorrespondencePage } from './correspondencePageIntegrity.mjs';
 
 const schema = 1;
-const workflows = new Set(['gee', 'categorical-logit', 'basic-regression', 'normality', 'distribution', 'distribution-curve', 'blocked', 'kruskal-wallis', 'survival', 'cox', 'mmrm', 'lmm', 'multivariate', 'ancova', 'spc', 'psm']);
-const pagedOnly = new Set(['distribution', 'distribution-curve', 'multivariate', 'ancova', 'spc', 'psm', 'kruskal-wallis']);
+const workflows = new Set(['gee', 'categorical-logit', 'basic-regression', 'normality', 'distribution', 'distribution-curve', 'blocked', 'kruskal-wallis', 'survival', 'cox', 'mmrm', 'lmm', 'multivariate', 'ancova', 'manova', 'spc', 'psm']);
+const pagedOnly = new Set(['distribution', 'distribution-curve', 'multivariate', 'ancova', 'manova', 'spc', 'psm', 'kruskal-wallis']);
 let used = false;
 let input;
+let manovaRuntime;
+let operationSend;
 
 globalThis.addEventListener('message', async ({ data }) => {
     if (used) {
@@ -33,6 +35,7 @@ globalThis.addEventListener('message', async ({ data }) => {
                         const final = sequence === total - 1;
                         if (final) {
                             input = undefined;
+                            if (workflow === 'manova') used = false;
                             const summary = timing && api.CollectCorrespondenceTransferTiming();
                             send('phase', { phase: 'encode-end', ...(summary && {
                                 correspondenceTiming: { ...timing, worker: JSON.parse(summary) }
@@ -87,14 +90,23 @@ globalThis.addEventListener('message', async ({ data }) => {
 
     let api;
     try {
-        const { dotnet } = await import('../_framework/dotnet.js');
-        const runtime = await dotnet.withApplicationEnvironment('Production').create();
-        runtime.setModuleImports('beshstat.gee.worker', { fitEntered: () => send('fit'), fitFinished: () => send('fit-finished'),
-            fitProgress: completed => send('fit-progress', { completed }),
-            phase: phase => send('phase', { phase }),
-            resultPage: (sequence, total, document) => send('result-page', { sequence, total, document, final: sequence === total - 1 }) });
-        const exports = await runtime.getAssemblyExports('BESHStat.OfficeAddin');
-        api = exports.BESHStat.OfficeAddin.Services.GeeWorkerEntry;
+        operationSend = send;
+        if (workflow === 'manova' && manovaRuntime) api = manovaRuntime;
+        else {
+            const { dotnet } = await import('../_framework/dotnet.js');
+            const runtime = await dotnet.withApplicationEnvironment('Production').create();
+            runtime.setModuleImports('beshstat.gee.worker', {
+                fitEntered: () => operationSend('fit'), fitFinished: () => operationSend('fit-finished'),
+                projectionEntered: () => operationSend('projection'),
+                fitProgress: completed => operationSend('fit-progress', { completed }),
+                phase: phase => operationSend('phase', { phase }),
+                resultPage: (sequence, total, document) =>
+                    operationSend('result-page', { sequence, total, document, final: sequence === total - 1 })
+            });
+            const exports = await runtime.getAssemblyExports('BESHStat.OfficeAddin');
+            api = exports.BESHStat.OfficeAddin.Services.GeeWorkerEntry;
+            if (workflow === 'manova') manovaRuntime = api;
+        }
         const identity = api.BuildIdentity();
         if (identity !== build) { send('error', { code: 'gee.worker.version' }); return; }
         if (paged) {

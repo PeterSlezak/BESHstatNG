@@ -408,6 +408,8 @@ Imports System.Collections.Generic
                     Function() New ClusteringAnalysisOptions With {.Hierarchical = True}, charts:=True),
                 PreparedDescriptor(AnalysisIds.Ancova, SpreadsheetAnalysisKind.Ancova, "ancova.long.v1",
                     {GetType(SpreadsheetRangeData)}, GetType(AncovaOptions), Function() New AncovaOptions(), charts:=True),
+                PreparedDescriptor(AnalysisIds.Manova, SpreadsheetAnalysisKind.Manova, "manova.worksheet.v1",
+                    {GetType(SpreadsheetRangeData)}, GetType(ManovaOptions), Function() New ManovaOptions(), charts:=True),
                 PreparedDescriptor(AnalysisIds.ControlCharts, SpreadsheetAnalysisKind.ControlCharts, "spc.worksheet.v1",
                     {GetType(SpreadsheetRangeData)}, GetType(SpcWorksheetOptions), Function() New SpcWorksheetOptions(), charts:=True),
                 PreparedDescriptor(AnalysisIds.MultivariateControlCharts, SpreadsheetAnalysisKind.MultivariateControlCharts, "spc.multivariate-worksheet.v1",

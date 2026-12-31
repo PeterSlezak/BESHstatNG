@@ -18,12 +18,54 @@ public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagno
     private string? activeSourceToken;
     private long sourceGeneration;
     private DotNetObjectReference<WorkbookTransport>? callback;
+    private WriteIntent? pendingManovaRecovery;
+    private WriteResult? recoverableManovaWrite;
     public bool RequiresRecovery { get; private set; }
     public WriteResult? LastWriteOutcome { get; private set; }
     public void RecordWriteOutcome(WriteResult outcome)
     {
+        var partial = outcome.State == OutputWriteState.PartiallyWritten && outcome.MutationMayHaveOccurred;
+        if (partial)
+        {
+            recoverableManovaWrite = !RequiresRecovery && ReferenceEquals(pendingManovaRecovery, outcome.Intent) ? outcome : null;
+            RequiresRecovery = true;
+        }
+        pendingManovaRecovery = null;
         LastWriteOutcome = outcome;
-        RequiresRecovery |= outcome.State == OutputWriteState.PartiallyWritten && outcome.MutationMayHaveOccurred;
+    }
+
+    internal bool CanReconcileManova(WriteResult outcome) =>
+        RequiresRecovery && ReferenceEquals(recoverableManovaWrite, outcome);
+
+    private sealed class ManovaRecoveryReply
+    {
+        public string? Code { get; set; }
+        public string? RecoveryAttempt { get; set; }
+    }
+
+    internal async Task<string> ReconcileManovaAsync(WriteResult outcome, string sourceToken, CancellationToken token)
+    {
+        if (!CanReconcileManova(outcome)) return "output.manova-recovery-conflict";
+        var version = sourceGeneration;
+        var reply = await InvokeAsync<ManovaRecoveryReply>("reconcileManovaWrite", token, outcome.Intent.PlanIdentity, sourceToken);
+        if (reply is not { Code: "output.manova-recovery-verified" }) return reply?.Code ?? "output.manova-recovery-conflict";
+        if (!CanReconcileManova(outcome) || sourceGeneration != version || disposed ||
+            reply.RecoveryAttempt != outcome.Intent.PlanIdentity || token.IsCancellationRequested)
+            return "output.manova-recovery-conflict";
+        activeSourceToken = sourceToken;
+        recoverableManovaWrite = null;
+        RequiresRecovery = false;
+        return reply.Code;
+    }
+
+    internal async Task CancelManovaWriteAsync(string planIdentity)
+    {
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await InvokeAsync<PilotReply>("cancelManovaWrite", timeout.Token, planIdentity);
+        }
+        catch (Exception) { /* Keep awaiting the original native write outcome. */ }
     }
     public event Action? Invalidated;
     public event Action<RangeCaptureReply>? RangeCaptured;
@@ -111,6 +153,11 @@ public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagno
         InvokeAsync<ReadReply>("readNext", token, id, true);
     public Task<ReadReply?> FinishReadAsync(string id, CancellationToken token) => InvokeAsync<ReadReply>("finishRead", token, id);
     private (string Plan, bool? Saved)? disclosureReceipt;
+    private (OfficeOutputPlan Plan, WriteIntent Intent)? preparedManovaCharts;
+
+    internal bool HasPreparedManovaCharts(OfficeOutputPlan plan, WriteIntent intent) =>
+        preparedManovaCharts is { } prepared && ReferenceEquals(prepared.Plan, plan) &&
+        ReferenceEquals(prepared.Intent, intent);
 
     public bool? DisclosureSavedFor(string planIdentity) =>
         disclosureReceipt is { } receipt && receipt.Plan == planIdentity ? receipt.Saved : null;
@@ -118,6 +165,9 @@ public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagno
     public async Task<WriteReply?> WriteAsync(OfficeOutputPlan plan, WriteIntent intent, WriteConsent? consent, CancellationToken token)
     {
         disclosureReceipt = null;
+        var manovaPrepared = HasPreparedManovaCharts(plan, intent);
+        preparedManovaCharts = null;
+        pendingManovaRecovery = null;
         activeSourceToken = null;
         sourceGeneration++;
         var reply = UseOutputFragments(plan)
@@ -125,6 +175,9 @@ public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagno
             : await InvokeAsync<WriteReply>("write", token, plan, intent, consent);
         if (reply is { Code: "output.completed", State: OutputWriteState.Completed })
             disclosureReceipt = (intent.PlanIdentity, reply.DisclosureSaved);
+        if (manovaPrepared && reply is { Code: "output.mutation-uncertain", MutationMayHaveOccurred: true,
+            State: OutputWriteState.PartiallyWritten } && reply.RecoveryAttempt == intent.PlanIdentity)
+            pendingManovaRecovery = intent;
         return reply;
     }
     public Task<PilotReply?> PinSourceAsync(SpreadsheetRangeData snapshot, CancellationToken token)
@@ -255,11 +308,20 @@ public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagno
     private static bool UseOutputFragments(OfficeOutputPlan plan) => plan.Tables.Sum(table => (long)table.Cells.Count) > 160000 ||
         plan.Tables.SelectMany(table => table.Cells).Sum(cell => (long)(cell.Value.TextValue?.Length ?? 0)) > 2 * 1024 * 1024;
 
-    private Task<PilotReply?> PrepareOutputCoreAsync(OfficeOutputPlan plan, WriteIntent intent, string sourceToken,
-        IReadOnlyList<WorksheetPlot> plots, string? disclosure, CancellationToken token) =>
-        UseOutputFragments(plan)
-            ? TransferOutputAsync<PilotReply>("prepare", plan, intent, sourceToken, plots, disclosure, null, token)
-            : InvokeAsync<PilotReply>("prepareOutput", token, plan, intent, sourceToken, plots, disclosure);
+    private async Task<PilotReply?> PrepareOutputCoreAsync(OfficeOutputPlan plan, WriteIntent intent, string sourceToken,
+        IReadOnlyList<WorksheetPlot> plots, string? disclosure, CancellationToken token)
+    {
+        preparedManovaCharts = null;
+        var reply = UseOutputFragments(plan)
+            ? await TransferOutputAsync<PilotReply>("prepare", plan, intent, sourceToken, plots, disclosure, null, token)
+            : await InvokeAsync<PilotReply>("prepareOutput", token, plan, intent, sourceToken, plots, disclosure);
+        if (!disposed && !token.IsCancellationRequested && reply?.Code == "workbook.ok" &&
+            plots.Count == intent.Guards.Count && plots.Count > BlockedWorksheetPlots.MaximumPlots &&
+            plots.All(plot => plot.ManovaReport && plot.ArtifactScoped) &&
+            PortableWorksheetCharts.HasManovaReportTables(plan))
+            preparedManovaCharts = (plan, intent);
+        return reply;
+    }
 
     private async Task<T?> TransferOutputAsync<T>(string method, OfficeOutputPlan plan, WriteIntent intent, string? sourceToken,
         IReadOnlyList<WorksheetPlot> plots, string? disclosure, WriteConsent? consent, CancellationToken token) where T : class
@@ -324,7 +386,11 @@ public sealed class WorkbookTransport(IJSRuntime js, WorkbookDiagnostics? diagno
         sourceGeneration++;
         return QueueRetirement("invalidate");
     }
-    public Task InvalidateOutputAsync() => QueueRetirement("clearOutput");
+    public Task InvalidateOutputAsync()
+    {
+        preparedManovaCharts = null;
+        return QueueRetirement("clearOutput");
+    }
     private Task QueueRetirement(string method)
     {
         lock (gate)

@@ -381,6 +381,7 @@ internal static partial class GeeWorkerEntry
                 DistributionWorkerContract.Workflow => Prepare(DistributionWorkerContract.DecodeFragments(bytes), ComputeDistribution),
                 DistributionCurveWorkerContract.Workflow => Prepare(DistributionCurveWorkerContract.DecodeFragments(bytes), ComputeDistributionCurve),
                 MultivariateWorkerContract.Workflow => Prepare(MultivariateWorkerContract.DecodeFragments(bytes), ComputeMultivariate),
+                ManovaWorkerContract.Workflow => Prepare(ManovaWorkerContract.DecodeFragments(bytes), ComputeManova),
                 AncovaWorkerContract.Workflow => Prepare(AncovaWorkerContract.DecodeFragments(bytes), ComputeAncova),
                 SpcWorkerContract.Workflow => Prepare(SpcWorkerContract.DecodeFragments(bytes), ComputeSpc),
                 PsmWorkerContract.Workflow => Prepare(PsmWorkerContract.DecodeFragments(bytes), ComputePsm),
@@ -434,6 +435,17 @@ internal static partial class GeeWorkerEntry
         if (pages is null) return string.Empty;
         try { return pages.Take(sequence); }
         finally { if (pages.IsClosed) worksheetPages = null; }
+    }
+
+    private static readonly ManovaWorkerSession manovaSession = new();
+
+    private static OutputDocument ComputeManova(ManovaWorkerRequest request)
+    {
+        var fitting = OperatingSystem.IsBrowser() && !request.ValidateOnly && request.Source is not null;
+        if (fitting) FitEntered();
+        else if (OperatingSystem.IsBrowser()) ProjectionEntered();
+        try { return manovaSession.Run(request); }
+        finally { if (fitting) FitFinished(); }
     }
 
     private static OutputDocument ComputeAncova(AncovaWorkerRequest request)

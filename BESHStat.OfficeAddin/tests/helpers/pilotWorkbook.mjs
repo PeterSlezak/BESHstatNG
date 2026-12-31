@@ -185,8 +185,10 @@ export function pilotWorkbook() {
                     add: state.nativeCharts ? ((type, seed) => nativeChart(data, type, seed)) : undefined },
                 notes: {
                     getItemOrNullObject(address) {
-                        const reply = {}, anchor = obj.getRange(address);
-                        queue.push(() => { reply.isNullObject = !notes.has(key(data.id, anchor.rowIndex + 1, anchor.columnIndex + 1)); });
+                        const anchor = obj.getRange(address);
+                        const identity = key(data.id, anchor.rowIndex + 1, anchor.columnIndex + 1);
+                        const reply = { load() { queue.push(() => { reply.content = notes.get(identity); }); return reply; } };
+                        queue.push(() => { reply.isNullObject = !notes.has(identity); });
                         return reply;
                     },
                     add(anchor, content) {

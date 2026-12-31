@@ -249,6 +249,11 @@ Public Class Ribbon
         Dim mwForm As New Ui0OneRefeditMulticol("One-Way Repeated-Measures ANOVA", HelpTopic.OneWayRepeatedMeasuresANOVA)
         mwForm.Show()
     End Sub
+    Public Sub OnbtmManovaPressed(control As IRibbonControl)
+        Dim form As New UiManova()
+        form.Show()
+    End Sub
+
     Public Sub OnbtmAncovaPressed(control As IRibbonControl)
         Dim form As New UiAncova()
         form.Show()

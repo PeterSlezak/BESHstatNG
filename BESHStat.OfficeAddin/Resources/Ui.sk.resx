@@ -2240,4 +2240,48 @@
   <data name="ChartExportFailed" xml:space="preserve"><value>Súbor grafu sa nepodarilo pripraviť. Skúste znova alebo zvoľte iný formát.</value></data>
   <data name="ChartReviewInnerUnits" xml:space="preserve"><value>Rovnaká mierka osí závisí od vnútornej plochy grafu. Excel môže jej úpravu obmedziť a ručná zmena rozmerov môže zmeniť mierku.</value></data>
   <data name="ChartDownloadBlocked" xml:space="preserve"><value>Excel zablokoval sťahovanie z tohto panela. Skontrolujte nastavenia sťahovania v hostiteľskom prostredí a pripravte súbor znova.</value></data>
+  <data name="ManovaTitle" xml:space="preserve"><value>MANOVA (jednofaktorová a dvojfaktorová)</value></data>
+  <data name="ManovaRange" xml:space="preserve"><value>Rozsah údajov hárka</value></data>
+  <data name="ManovaLoadHelp" xml:space="preserve"><value>Načítajte stĺpce hárka a potom priraďte faktory a odozvy.</value></data>
+  <data name="ManovaSubject" xml:space="preserve"><value>Identifikátor subjektu (nepovinný)</value></data>
+  <data name="ManovaOccasions" xml:space="preserve"><value>Stĺpce meraní</value></data>
+  <data name="ManovaResponses" xml:space="preserve"><value>Stĺpce odoziev</value></data>
+  <data name="ManovaUp" xml:space="preserve"><value>Presunúť nahor</value></data>
+  <data name="ManovaDown" xml:space="preserve"><value>Presunúť nadol</value></data>
+  <data name="ManovaOrder" xml:space="preserve"><value>Poradie vybratých stĺpcov</value></data>
+  <data name="ManovaRepeated" xml:space="preserve"><value>Opakované stĺpce obsahujú merania tej istej veličiny</value></data>
+  <data name="ManovaPrimary" xml:space="preserve"><value>Primárne kritérium</value></data>
+  <data name="ManovaFollowUps" xml:space="preserve"><value>Následné testy a kontrasty</value></data>
+  <data name="ManovaResponseTests" xml:space="preserve"><value>ANOVA pre jednotlivé odozvy</value></data>
+  <data name="ManovaPairs" xml:space="preserve"><value>Odporúčané porovnania pre toto usporiadanie</value></data>
+  <data name="ManovaTukey" xml:space="preserve"><value>Tukeyove–Kramerove testy všetkých dvojíc pre každú odozvu</value></data>
+  <data name="ManovaContrasts" xml:space="preserve"><value>Plánované kontrasty. Vložte šablónu hárka s koeficientmi oddelenými tabulátormi.</value></data>
+  <data name="ManovaDiagnostics" xml:space="preserve"><value>Diagnostika</value></data>
+  <data name="ManovaDiagnosticTables" xml:space="preserve"><value>Boxov M, Brownov–Forsytheov, Henzeho–Zirklerov a Mahalanobisov skríning</value></data>
+  <data name="ManovaMatrices" xml:space="preserve"><value>Matice SSCP, kovariancie a korelácie</value></data>
+  <data name="ManovaMeanCharts" xml:space="preserve"><value>Upraviteľné vyrovnané profily a zvolená diagnostika</value></data>
+  <data name="ManovaIntervals" xml:space="preserve"><value>Upraviteľné grafy intervalov kontrastov</value></data>
+  <data name="ManovaObservedWeights" xml:space="preserve"><value>Vyrovnané marginálne priemery s pozorovanými podielmi</value></data>
+  <data name="ManovaSwapAxes" xml:space="preserve"><value>Zobraziť faktor B na vodorovnej osi</value></data>
+  <data name="manova.roles" xml:space="preserve"><value>Vyberte odlišné faktory a aspoň dva stĺpce odoziev alebo meraní.</value></data>
+  <data name="manova.stale" xml:space="preserve"><value>Zachovaný model MANOVA nie je dostupný. Spustite model znova.</value></data>
+  <data name="ManovaCanonical" xml:space="preserve"><value>Kanonické skóre a centroidy kombinácií</value></data>
+  <data name="ManovaHE" xml:space="preserve"><value>Kontúry hypotézy a chyby</value></data>
+  <data name="ManovaPlotEffect" xml:space="preserve"><value>Zobrazený efekt</value></data>
+  <data name="ManovaOccasion" xml:space="preserve"><value>Meranie</value></data>
+  <data name="ManovaPlotX" xml:space="preserve"><value>Číslo vodorovnej súradnice</value></data>
+  <data name="ManovaPlotY" xml:space="preserve"><value>Číslo zvislej súradnice</value></data>
+  <data name="ManovaTukeyScope" xml:space="preserve"><value>Tukeyov–Kramerov test sa používa pri bežnom jednofaktorovom alebo úplnom kríženom modeli.</value></data>
+  <data name="ManovaDiagnosticCharts" xml:space="preserve"><value>Diagnostické grafy</value></data>
+  <data name="ManovaDiagnosticX" xml:space="preserve"><value>Číslo vodorovnej odozvy v pozorovanej dvojici</value></data>
+  <data name="ManovaDiagnosticY" xml:space="preserve"><value>Číslo zvislej odozvy v pozorovanej dvojici</value></data>
+  <data name="ManovaRecoveryTitle" xml:space="preserve"><value>Zápis výsledkov MANOVA sa zastavil pred overením všetkých grafov.</value></data>
+  <data name="ManovaRecoveryAction" xml:space="preserve"><value>Skontrolovať hárok a skúsiť znova</value></data>
+  <data name="ManovaRecoveryDecline" xml:space="preserve"><value>Ponechať hárok bez zmien</value></data>
+  <data name="ManovaRecoveryOffer" xml:space="preserve"><value>Zapísané tabuľky MANOVA môžu zostať v hárku. Kontrola overí zdroj, zapísané tabuľky a odstránenie grafov a ich údajov z tohto pokusu. Hárok nezmení. Ak sa model nezmenil, môžete cieľ znova skontrolovať.</value></data>
+  <data name="ManovaRecoveryConflict" xml:space="preserve"><value>Zdroj alebo dotknutú oblasť hárka sa nepodarilo overiť. Zápis zostáva zablokovaný. Pred opätovným otvorením panela skontrolujte zošit.</value></data>
+  <data name="ManovaRecoveryBusy" xml:space="preserve"><value>Excel ešte dokončuje predchádzajúcu operáciu. Počkajte a spustite kontrolu znova.</value></data>
+  <data name="ManovaRecoveryVerified" xml:space="preserve"><value>Tabuľky zostali v hárku. Grafy a ich údaje z tohto pokusu boli odstránené. Zdroj a model sa nezmenili. Skontrolujte ten istý cieľ alebo vyberte nový a potvrďte nový zápis.</value></data>
+  <data name="ManovaRecoveryDeclined" xml:space="preserve"><value>Hárok zostal bez zmien. Zápis zostáva zablokovaný až do kontroly.</value></data>
+  <data name="ManovaRecoveryChecked" xml:space="preserve"><value>Kontrola hárka s výsledkami MANOVA je hotová.</value></data>
 </root>

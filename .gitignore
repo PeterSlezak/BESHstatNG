@@ -114,6 +114,7 @@ evidence/
 !/BESHStatNG_Help_MkDocs/docs/methods/
 /BESHStatNG_Help_MkDocs/docs/methods/*
 !/BESHStatNG_Help_MkDocs/docs/methods/ancova.md
+!/BESHStatNG_Help_MkDocs/docs/methods/manova.md
 !/BESHStatNG_Help_MkDocs/docs/developer-implementation-names.md
 !/BESHStatNG_Help_MkDocs/docs/help-resolver/
 /BESHStatNG_Help_MkDocs/docs/help-resolver/*
@@ -126,6 +127,10 @@ evidence/
 !/BESHStatNG_Help_MkDocs/docs/assets/javascripts/help-routes.mjs
 !/BESHStatNG_Help_MkDocs/docs/assets/images/
 /BESHStatNG_Help_MkDocs/docs/assets/images/*
+!/BESHStatNG_Help_MkDocs/docs/assets/images/manova/
+/BESHStatNG_Help_MkDocs/docs/assets/images/manova/*
+!/BESHStatNG_Help_MkDocs/docs/assets/images/manova/windows.png
+!/BESHStatNG_Help_MkDocs/docs/assets/images/manova/office.png
 !/BESHStatNG_Help_MkDocs/docs/assets/images/020kruskalwallis/
 /BESHStatNG_Help_MkDocs/docs/assets/images/020kruskalwallis/*
 !/BESHStatNG_Help_MkDocs/docs/assets/images/020kruskalwallis/kruskal-wallis-post-hoc-options.png
@@ -146,6 +151,12 @@ evidence/
 !/BESHStatNG_Help_MkDocs/docs/assets/data/normality-five/normality.csv
 !/BESHStatNG_Help_MkDocs/docs/assets/data/normality-five/normality.py
 !/BESHStatNG_Help_MkDocs/docs/assets/data/normality-five/normality.R
+!/BESHStatNG_Help_MkDocs/docs/assets/data/manova/
+/BESHStatNG_Help_MkDocs/docs/assets/data/manova/*
+!/BESHStatNG_Help_MkDocs/docs/assets/data/manova/*.csv
+!/BESHStatNG_Help_MkDocs/docs/assets/data/manova/expected.json
+!/BESHStatNG_Help_MkDocs/docs/assets/data/manova/reference.R
+!/BESHStatNG_Help_MkDocs/docs/assets/data/manova/reference.py
 !/BESHStatNG_Help_MkDocs/docs/assets/data/ancova/
 /BESHStatNG_Help_MkDocs/docs/assets/data/ancova/*
 !/BESHStatNG_Help_MkDocs/docs/assets/data/ancova/treatment-site.csv

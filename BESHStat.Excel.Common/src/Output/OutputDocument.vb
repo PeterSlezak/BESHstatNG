@@ -352,6 +352,11 @@ Imports System.Globalization
             Dim categoricalLogit As CategoricalLogitResult = Nothing
             Dim survival As SurvivalAnalysisResult = Nothing
             If source.TypedDetail IsNot Nothing Then
+                Dim manova As ManovaResult = Nothing
+                If source.TypedDetail.TryGet(manova) Then
+                    If trailingArtifacts Is Nothing Then Return manova.Output
+                    Return New OutputDocument(manova.Output.Artifacts.Concat(trailingArtifacts))
+                End If
                 Dim ancova As AncovaResult = Nothing
                 If source.TypedDetail.TryGet(ancova) Then
                     If trailingArtifacts Is Nothing Then Return ancova.Output

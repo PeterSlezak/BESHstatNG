@@ -391,6 +391,22 @@ methods:
     analysisTitle: Hotelling's T-Squared Test
   categories:
   - Multivariate Analysis
+- key: Manova
+  title: MANOVA (one-way and two-way)
+  slug: manova
+  analysisId: multivariate.manova
+  appendHelpTopic: true
+  short: Compare response vectors across one or two categorical factors or analyze ordered repeated measurements on wide subject rows.
+  ribbonIds:
+  - btn8_9Manova
+  onActions:
+  - OnbtmManovaPressed
+  forms:
+  - handler: OnbtmManovaPressed
+    form: UiManova
+    analysisTitle: MANOVA (one-way and two-way)
+  categories:
+  - Multivariate Analysis
 - key: IndependentProportions
   title: Sample Size – Independent Proportions
   slug: sample-size-independent-proportions
@@ -1516,6 +1532,10 @@ categories:
     ribbonId: btn8_1Hotteling
     title: Hotelling's T-Squared Test
     slug: hotellings-t-squared-test
+  - ref: Manova
+    ribbonId: btn8_9Manova
+    title: MANOVA (one-way and two-way)
+    slug: manova
   - ref: PrincipalComponentAnalysis
     ribbonId: btn8_2PCA
     title: Principal Component Analysis

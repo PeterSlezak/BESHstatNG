@@ -506,17 +506,28 @@ Public Class AncovaWindowsTests
         Friend ReadOnly Application As InteropExcel.Application
         Friend ReadOnly AccessThreads As New HashSet(Of Integer)
         Friend ReadOnly SourceReads As New List(Of String)
+        Friend Property SourceReadLastColumn As Integer = 4
+        Friend Property SourceReadLastRow As Integer = 25
         Friend ReadOnly Values As New Dictionary(Of (Row As Integer, Column As Integer), Object)
         Friend ReadOnly Charts As New List(Of RecordedChart)
         Friend ReadOnly Created As New List(Of AncovaWorkbookProbe)
         Friend Property Mutations As Integer
         Friend Property FailCreation As Boolean
         Friend Property FailBinding As Boolean
+        Friend Property FailBindingOnChart As Integer
+        Friend Property ChartAdds As Integer
         Friend Property DeletedCharts As Integer
         Private ReadOnly book As InteropExcel.Workbook
         Private ReadOnly sheet As InteropExcel.Worksheet
         Private ReadOnly rectangles As New Dictionary(Of Object, SpreadsheetRangeAddress)(New ProxyReferences())
         Private ReadOnly rangeOwners As New Dictionary(Of Object, AncovaWorkbookProbe)(New ProxyReferences())
+
+        Friend Function AddUnrelatedDrawing() As RecordedChart
+            Dim drawing As New RecordedChart With {.Geometry = {2400.0F, 60.0F, 60.0F, 40.0F}}
+            drawing.Shape = Proxy(GetType(InteropExcel.Shape), Function(kind, message) DrawCall(drawing, message))
+            Charts.Add(drawing)
+            Return drawing
+        End Function
 
         Friend NotInheritable Class RecordedChart
             Friend Shape As Object
@@ -642,6 +653,7 @@ Public Class AncovaWindowsTests
                     End If
                     Return Reply(sheet)
                 Case "AddChart"
+                    primary.ChartAdds += 1
                     If FailCreation Then
                         FailCreation = False
                         Throw New Runtime.InteropServices.COMException("Controlled chart creation failure")
@@ -665,6 +677,26 @@ Public Class AncovaWindowsTests
                         If Text.RegularExpressions.Regex.IsMatch(addressText, "^[A-Z]+:[A-Z]+$") Then
                             Dim endpoints = addressText.Split(":"c)
                             addressText = endpoints(0) & "1:" & endpoints(1) & "1048576"
+                        End If
+                        If addressText.Contains(",") Then
+                            Dim areas = addressText.Split(","c).Select(Function(area) Rectangle(area)).ToArray()
+                            Return Reply(Proxy(GetType(InteropExcel.Range),
+                                Function(rangeKind, message)
+                                    Select Case message.MethodName
+                                        Case "get_Worksheet" : Return Reply(sheet)
+                                        Case "get_Areas"
+                                            Return Reply(Proxy(GetType(InteropExcel.Areas),
+                                                Function(areaKind, areaCall)
+                                                    Select Case areaCall.MethodName
+                                                        Case "get_Count" : Return Reply(areas.Length)
+                                                        Case "GetEnumerator", "_NewEnum", "get__NewEnum"
+                                                            Return Reply(areas.GetEnumerator())
+                                                        Case Else : Return Nothing
+                                                    End Select
+                                                End Function))
+                                        Case Else : Return Nothing
+                                    End Select
+                                End Function))
                         End If
                         Return Reply(Rectangle(addressText))
                     End If
@@ -700,7 +732,8 @@ Public Class AncovaWindowsTests
                     chart.Series += 1
                     Return Reply(Proxy(GetType(InteropExcel.Series), Function(type, message) DrawCall(chart, message)))
                 Case "set_XValues", "set_Values"
-                    If FailBinding Then
+                    If FailBinding OrElse primary.FailBindingOnChart = primary.ChartAdds Then
+                        primary.FailBindingOnChart = 0
                         FailBinding = False
                         Throw New Runtime.InteropServices.COMException("Controlled series binding failure")
                     End If
@@ -790,7 +823,7 @@ Public Class AncovaWindowsTests
         End Function
 
         Private Function ReadValues(box As SpreadsheetRangeAddress, valueRead As Boolean) As Object
-            If valueRead AndAlso Me Is primary AndAlso box.EndColumn <= 4 AndAlso box.EndRow <= 25 Then SourceReads.Add(box.Address)
+            If valueRead AndAlso Me Is primary AndAlso box.EndColumn <= SourceReadLastColumn AndAlso box.EndRow <= SourceReadLastRow Then SourceReads.Add(box.Address)
             Dim dims = {box.EndRow - box.StartRow + 1, box.EndColumn - box.StartColumn + 1}
             Dim valuesInRange = Array.CreateInstance(GetType(Object), dims, {1, 1})
             For row = 1 To dims(0)

@@ -17,6 +17,8 @@ public sealed record WorksheetPlot(string ArtifactId, string Caption, string Des
     public bool ArtifactScoped { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool ReviewRoute { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ManovaReport { get; init; }
     public bool SizeInPoints { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool ExactSize { get; init; }

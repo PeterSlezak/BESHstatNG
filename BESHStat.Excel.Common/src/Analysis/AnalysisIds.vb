@@ -14,6 +14,7 @@ Option Strict On
 
         Public Const OneWayAnova As String = "anova.oneway"
         Public Const Ancova As String = "anova.ancova"
+        Public Const Manova As String = "multivariate.manova"
         Public Const ControlCharts As String = "spc.control-charts"
         Public Const MultivariateControlCharts As String = "spc.multivariate-control-charts"
         Public Const PropensityScoreMatching As String = "causal.propensity-score-matching"

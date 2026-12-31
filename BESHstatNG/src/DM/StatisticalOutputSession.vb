@@ -160,9 +160,19 @@ Friend NotInheritable Class StatisticalOutputSession
         End Using
     End Sub
 
+    <ThreadStatic>
+    Friend Shared ManagedOutputConfirmation As Func(Of String, Boolean)
+
     Friend Shared Function ConfirmWorksheetOutput(owner As System.Windows.Forms.IWin32Window, preview As String) As Boolean
+        If ManagedOutputConfirmation IsNot Nothing Then Return ManagedOutputConfirmation("extract")
         Return System.Windows.Forms.MessageBox.Show(owner, preview, "Confirm worksheet output",
             System.Windows.Forms.MessageBoxButtons.OKCancel, System.Windows.Forms.MessageBoxIcon.Warning) = System.Windows.Forms.DialogResult.OK
+    End Function
+
+    Friend Shared Function ConfirmOverwriteOutput() As Boolean
+        If ManagedOutputConfirmation IsNot Nothing Then Return ManagedOutputConfirmation("overwrite")
+        Return System.Windows.Forms.MessageBox.Show("The planned output contains cells with data. Overwrite?", "Overwrite",
+            System.Windows.Forms.MessageBoxButtons.YesNo, System.Windows.Forms.MessageBoxIcon.Warning) = System.Windows.Forms.DialogResult.Yes
     End Function
 
     Friend Sub EnsureCurrent()

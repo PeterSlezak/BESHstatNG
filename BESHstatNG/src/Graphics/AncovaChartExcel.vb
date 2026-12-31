@@ -18,7 +18,9 @@ Friend NotInheritable Class AncovaChartExcel
         Friend Legend As Boolean
     End Structure
 
-    Friend Shared Function Prepare(output As OutputDocument, ByRef drawings As IReadOnlyList(Of NativeWorksheetDrawing)) As OutputDocument
+    Friend Shared Function Prepare(output As OutputDocument, ByRef drawings As IReadOnlyList(Of NativeWorksheetDrawing),
+                                   Optional registerDrawing As Action(Of Action) = Nothing,
+                                   Optional drawingFailed As Action = Nothing) As OutputDocument
         Dim artifacts = output.Artifacts.ToList()
         Dim requests As New List(Of NativeWorksheetDrawing)
         For Each plot In output.Artifacts.OfType(Of OutputPlotArtifact)()
@@ -38,7 +40,7 @@ Friend NotInheritable Class AncovaChartExcel
             artifacts.Add(helper)
             requests.Add(New NativeWorksheetDrawing(plot.Caption, Nothing, rows:=28, columns:=14,
                 pointSize:=New SizeF(560, 310),
-                resolveDependencies:=Function(layout) Bind(chart, segments, helper, layout), measureAnchoredFootprint:=True))
+                resolveDependencies:=Function(layout) Bind(chart, segments, helper, layout, registerDrawing, drawingFailed), measureAnchoredFootprint:=True))
         Next
         drawings = requests.AsReadOnly()
         Return New OutputDocument(artifacts)
@@ -80,7 +82,8 @@ Friend NotInheritable Class AncovaChartExcel
     End Function
 
     Private Shared Function Bind(chart As ChartDescription, segments As Segment(), helper As OutputTableArtifact,
-                                 layout As OutputLayoutPlan) As RenderWorksheetDrawing
+                                 layout As OutputLayoutPlan, registerDrawing As Action(Of Action),
+                                 drawingFailed As Action) As RenderWorksheetDrawing
         Dim placement = layout.Placements.FirstOrDefault(Function(block) block.ArtifactId = helper.Id)
         If placement Is Nothing OrElse Not placement.IsPlaced OrElse placement.RowCount <> helper.RowCount OrElse
             placement.ColumnCount <> helper.ColumnCount OrElse chart.Dependencies.Any(
@@ -88,11 +91,12 @@ Friend NotInheritable Class AncovaChartExcel
                     block.RowCount >= required.LastRow AndAlso block.ColumnCount >= required.LastColumn)) Then
             Throw New ArgumentException("The retained report does not include all linked chart cells.")
         End If
-        Return Sub(sheet, drawing, notice) Render(sheet, drawing, placement.Bounds, chart, segments)
+        Return Sub(sheet, drawing, notice) Render(sheet, drawing, placement.Bounds, chart, segments, registerDrawing, drawingFailed)
     End Function
 
     Private Shared Sub Render(sheet As InteropExcel.Worksheet, drawing As OutputRectangle, data As OutputRectangle,
-                              description As ChartDescription, segments As Segment())
+                              description As ChartDescription, segments As Segment(),
+                              registerDrawing As Action(Of Action), drawingFailed As Action)
         Dim anchor = DirectCast(sheet.Cells(drawing.StartRow, drawing.StartColumn), InteropExcel.Range)
         Dim owned As OwnedStatisticalChart = Nothing
         Dim shape As InteropExcel.Shape = Nothing
@@ -144,7 +148,9 @@ Friend NotInheritable Class AncovaChartExcel
             End If
             owned.ApplyDescription(description.Description)
             chart.Refresh()
+            registerDrawing?.Invoke(AddressOf owned.Delete)
         Catch ex As Exception
+            drawingFailed?.Invoke()
             If shape IsNot Nothing Then
                 Try
                     If owned IsNot Nothing Then

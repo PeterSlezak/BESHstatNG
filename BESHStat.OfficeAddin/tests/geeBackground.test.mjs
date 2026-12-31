@@ -6,7 +6,7 @@ import { sealCorrespondencePage } from '../wwwroot/js/correspondencePageIntegrit
 
 const first = '1'.repeat(32), second = '2'.repeat(32), build = '1/build';
 
-function fixture(deadline) {
+function fixture(deadline, longDeadline) {
     const workers = [];
     const runner = createGeeBackground(() => {
         const listeners = new Map();
@@ -20,7 +20,7 @@ function fixture(deadline) {
         };
         workers.push(worker);
         return worker;
-    }, deadline);
+    }, deadline, longDeadline);
     return { ...runner, workers };
 }
 
@@ -28,6 +28,69 @@ function assertClosed(worker) {
     assert.equal(worker.stops, 1);
     assert.equal(worker.listeners.size, 0);
 }
+
+test('MANOVA reuses a completed worker for projections and discards a cancelled fit', async () => {
+    const f = fixture(3000);
+    async function prepare(id, kind) {
+        const opening = f.beginGeeInput(id, build, 'manova');
+        const worker = f.workers.at(-1);
+        assert.equal(worker.request.id, id);
+        worker.send('ready', { build });
+        assert.equal((await opening).code, 'gee.worker.ready');
+        const acceptance = f.appendGeeInput(id, 0, 'e30=');
+        worker.send('input-accepted', { sequence: 0 });
+        assert.equal((await acceptance).code, 'gee.worker.ready');
+        const pending = f.finishGeeInput(id, 1);
+        worker.send(kind);
+        return { worker, pending };
+    }
+    async function consume(run, id, fitted) {
+        if (fitted) run.worker.send('fit-finished');
+        run.worker.send('phase', { phase: 'encode-start' });
+        run.worker.send('worksheet-result-ready', { total: 1 });
+        assert.deepEqual(await run.pending, { code: 'gee.worker.ok', pageCount: 1, fitted,
+            ...(!fitted && { projected: true }) });
+        const page = f.takeWorksheetResultPage(id, 0);
+        run.worker.send('result-page', { sequence: 0, total: 1, document: 'fresh', final: true });
+        assert.equal((await page).document, 'fresh');
+        assert.equal(run.worker.stops, 0);
+    }
+    const fit = await prepare(first, 'fit');
+    await consume(fit, first, true);
+    const projection = await prepare(second, 'projection');
+    assert.equal(projection.worker, fit.worker);
+    await consume(projection, second, false);
+    const next = await prepare(first, 'fit');
+    const obsolete = next.worker.listeners.get('message');
+    f.cancel(first);
+    assert.equal((await next.pending).code, 'gee.worker.cancelled');
+    assertClosed(next.worker);
+    const retried = await prepare(second, 'fit');
+    assert.notEqual(retried.worker, next.worker);
+    obsolete({ data: { id: first, version: 1, kind: 'result-page', sequence: 0, total: 1, final: true, document: 'stale' } });
+    await consume(retried, second, true);
+    f.releaseManova();
+    assertClosed(retried.worker);
+});
+
+test("MANOVA keeps the extended calculation deadline and still cancels immediately", async t => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const f = fixture(30, 180);
+    const opening = f.beginGeeInput(first, build, "manova");
+    const worker = f.workers[0];
+    worker.send("ready", { build });
+    assert.equal((await opening).code, "gee.worker.ready");
+    const input = f.appendGeeInput(first, 0, "e30=");
+    worker.send("input-accepted", { sequence: 0 });
+    assert.equal((await input).code, "gee.worker.ready");
+    const done = f.finishGeeInput(first, 1);
+    worker.send("fit");
+    t.mock.timers.tick(31);
+    assert.equal(worker.stops, 0);
+    f.cancel(first);
+    assert.equal((await done).code, "gee.worker.cancelled");
+    assertClosed(worker);
+});
 
 test('phase 09 worksheet workflows cancel a pending fit and discard obsolete worker pages', async () => {
     const f = fixture(30000);

@@ -230,6 +230,7 @@ public sealed class OfficeStrings : IDisposable
         AnalysisIds.ControlCharts => this["ProcessControlTitle"],
         AnalysisIds.MultivariateControlCharts => this["MultivariateProcessControlTitle"],
         AnalysisIds.PropensityScoreMatching => this["PropensityScoreMatchingTitle"],
+        AnalysisIds.Manova => this["ManovaTitle"],
         AnalysisIds.Hotelling => this["HotellingTitle"],
         AnalysisIds.KMeans => this["ClusterKMeansTitle"],
         AnalysisIds.HierarchicalClustering => this["ClusterHierarchicalTitle"],

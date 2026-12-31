@@ -29,8 +29,8 @@ public sealed partial class AnalysisPilotState
         DestinationEdited();
     }
 
-    private async Task<bool> TryAcquireLinearTrainingAreasAsync(LinearModelOptionDraft options,
-        ILinearRangeCaptureHost linearHost, WorkbookAdapter adapter, bool allowSelection,
+    private async Task<bool> TryAcquireAlignedAreasAsync(LinearModelOptionDraft? options,
+        ILinearRangeCaptureHost linearHost, WorkbookAdapter adapter, bool allowSelection, bool reviewOnly,
         CancellationToken token, long version)
     {
         if (host is not IRangeCaptureHost rangeHost) return false;
@@ -134,9 +134,19 @@ public sealed partial class AnalysisPilotState
         SetStage(ExecutionStage.Validation);
         await ReportAsync("diagnostic.stage.entered", "validation");
         if (!Accept(version, token)) return true;
-        await ValidateRegressionCaptureAsync(options, new(assembled, ""), null, preferenceSession?.InputRevision ?? 0,
-            token, version, remainingInput: allowance.Remaining, retainedTrainingFragments: parts.Select(part => part.Snapshot).ToArray(),
-            linearParts: parts);
+        if (options is not null)
+        {
+            await ValidateRegressionCaptureAsync(options, new(assembled, ""), null, preferenceSession?.InputRevision ?? 0,
+                token, version, remainingInput: allowance.Remaining, retainedTrainingFragments: parts.Select(part => part.Snapshot).ToArray(),
+                linearParts: parts);
+        }
+        else
+        {
+            var revision = preferenceSession?.InputRevision ?? 0;
+            var pin = await linearHost.PinLinearTrainingAreasAsync(parts, token);
+            if (!Accept(version, token)) return true;
+            await CaptureColumnRoleAsync(new(assembled, ""), null, revision, token, version, reviewOnly, pin, pinnedAreas: true);
+        }
         return true;
     }
 }
