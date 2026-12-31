@@ -56,6 +56,60 @@ End Function
         Dim targetTop As Double = MapY(targetTopValue, plotTop, plotHeight)
         Dim targetBottom As Double = MapY(targetTopValue + thickness, plotTop, plotHeight)
 
+        Return RibbonSegment(sourceX, targetX, sourceTop, sourceBottom, targetTop, targetBottom, curvature)
+    End Function
+
+    ''' <summary>Normalized top of the highest real node in each stage, or positive infinity for an empty stage.</summary>
+    Public Function SankeyNodeCeilings(result As SankeyPlotResult) As Double()
+        Dim ceilings = Enumerable.Repeat(Double.PositiveInfinity, result.StageCount).ToArray()
+        For Each node In result.Nodes
+            ceilings(node.StageIndex) = Math.Min(ceilings(node.StageIndex), node.Y)
+        Next
+        Return ceilings
+    End Function
+
+    ''' <summary>One route per logical link. Its middle segments remain horizontal across each
+    ''' intervening column plus outline clearance. All other segments run in the clear gaps.</summary>
+    Public Function SankeyRibbonRoute(source As SankeyNode, target As SankeyNode, link As SankeyLink,
+                                      stageX As Double(), ceilings As Double(), nodeWidth As Double,
+                                      curvature As Double, plotTop As Double, plotHeight As Double,
+                                      nodeStroke As Double, ribbonStroke As Double) As SankeyRibbonGeometry()
+        Dim span = target.StageIndex - source.StageIndex - 1
+        If span < 0 OrElse span <> link.TransitTops.Count OrElse Not (link.Thickness > 0) Then Return Nothing
+        Dim segments As New List(Of SankeyRibbonGeometry)(2 * span + 1)
+        Dim x = stageX(source.StageIndex) + nodeWidth / 2.0R
+        Dim top = MapY(link.SourceTop, plotTop, plotHeight)
+        Dim bottom = MapY(link.SourceTop + link.Thickness, plotTop, plotHeight)
+        Dim clearance = (nodeStroke + ribbonStroke) / 2.0R + 0.5R
+        For index = 0 To span - 1
+            Dim stage = source.StageIndex + index + 1
+            Dim lane = link.TransitTops(index)
+            Dim laneTop = MapY(lane, plotTop, plotHeight)
+            Dim laneBottom = MapY(lane + link.Thickness, plotTop, plotHeight)
+            ' Allow the default SVG miter limit of four half-stroke widths at
+            ' straight joins. Even the outline of a transition stays off the node.
+            Dim edge = nodeWidth / 2.0R + nodeStroke / 2.0R + 2.0R * ribbonStroke + 0.5R
+            Dim entry = stageX(stage) - edge
+            Dim exitX = stageX(stage) + edge
+            If Not Double.IsPositiveInfinity(ceilings(stage)) AndAlso
+                MapY(ceilings(stage), plotTop, plotHeight) - laneBottom <= clearance Then Return Nothing
+            If Not (entry > x AndAlso laneBottom > laneTop AndAlso bottom > top) Then Return Nothing
+            segments.Add(RibbonSegment(x, entry, top, bottom, laneTop, laneBottom, curvature))
+            segments.Add(RibbonSegment(entry, exitX, laneTop, laneBottom, laneTop, laneBottom, curvature))
+            x = exitX
+            top = laneTop
+            bottom = laneBottom
+        Next
+        Dim t = stageX(target.StageIndex) - nodeWidth / 2.0R
+        Dim endTop = MapY(link.TargetTop, plotTop, plotHeight)
+        Dim endBottom = MapY(link.TargetTop + link.Thickness, plotTop, plotHeight)
+        If Not (t > x AndAlso bottom > top AndAlso endBottom > endTop) Then Return Nothing
+        segments.Add(RibbonSegment(x, t, top, bottom, endTop, endBottom, curvature))
+        Return segments.ToArray()
+    End Function
+
+    Private Function RibbonSegment(sourceX As Double, targetX As Double, sourceTop As Double, sourceBottom As Double,
+                                   targetTop As Double, targetBottom As Double, curvature As Double) As SankeyRibbonGeometry
         Dim dx As Double = targetX - sourceX
         Dim controlOffset As Double = dx * curvature
         Dim c1x As Double = sourceX + controlOffset

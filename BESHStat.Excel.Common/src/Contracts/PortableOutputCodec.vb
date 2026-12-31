@@ -622,6 +622,13 @@ Partial Public NotInheritable Class PortableOutputCodec
         Dim ksGroup As Integer = -1
         Dim ksCount As Integer = 0
         Select Case kind
+            Case OutputPlotData.SankeyKind
+                If id <> "plot-sankey" OrElse referenceKey <> SankeyWorksheetApplication.PlotKey OrElse geometry <> "" OrElse sources.Any() OrElse
+                    (available AndAlso diagnostic <> "") OrElse
+                    (Not available AndAlso (payload <> "" OrElse diagnostic <> OutputPlotData.SankeyCapacity)) Then
+                    Throw Invalid("Invalid Sankey plot envelope.")
+                End If
+                If available Then SankeyPlotTransport.Read(payload)
             Case OutputPlotData.PreparedXYKind, OutputPlotData.PreparedCategoricalKind
                 Dim document = ReadChartDocument({payload})
                 Dim isXY = kind = OutputPlotData.PreparedXYKind

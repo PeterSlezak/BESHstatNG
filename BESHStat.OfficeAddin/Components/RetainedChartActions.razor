@@ -10,7 +10,7 @@
     @if (Chart is { } chart)
     {
         <p>@Text.Format(chart.SizeInPoints ? "ChartWorksheetDimensions" : "ChartSceneDimensions", chart.Width, chart.Height)</p>
-        @if (Plot is null ? State.HasCustomCoxSize : State.ChartSize(Plot) is not null)
+        @if (Plot is null ? State.HasCustomCoxSize : State.ChartSize(Plot) is not null || SankeySvg.IsSankey(Plot))
         {
             <p>@Text.Format("ChartWorksheetDimensions", chart.Width * ChartViewport.PointsPerPixel, chart.Height * ChartViewport.PointsPerPixel)</p>
         }
@@ -76,19 +76,23 @@ else if (download is { } result)
     private readonly string id = "chart-" + Guid.NewGuid().ToString("N");
     private IJSObjectReference? module;
     private BlockedPlotPreview? scene;
+    private ChartViewport? requestedSize;
     private Download? download;
     private string width = "", height = "", format = "svg";
     private int density = 1;
     private long revision;
-    private bool busy, sizeError, disposed;
+    private bool busy, sizeError, disposed, initialized;
 
     protected override async Task OnParametersSetAsync()
     {
         var chart = Chart;
-        if (scene == chart) return;
+        var fallback = Plot is not null && SankeySvg.IsSankey(Plot) ? State.ChartSize(Plot) ?? SankeySvg.DefaultSize : (ChartViewport?)null;
+        if (initialized && scene == chart && requestedSize == fallback) return;
+        initialized = true;
         scene = chart;
-        width = chart?.Width.ToString("0", CultureInfo.InvariantCulture) ?? "";
-        height = chart?.Height.ToString("0", CultureInfo.InvariantCulture) ?? "";
+        requestedSize = fallback;
+        width = (chart?.Width ?? fallback?.Width)?.ToString("0", CultureInfo.InvariantCulture) ?? "";
+        height = (chart?.Height ?? fallback?.Height)?.ToString("0", CultureInfo.InvariantCulture) ?? "";
         sizeError = false;
         await Retire();
     }

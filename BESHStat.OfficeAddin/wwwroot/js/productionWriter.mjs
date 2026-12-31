@@ -687,7 +687,7 @@ export function createProductionWriter(scope = globalThis, {
             await ranges.stop(); invalidate(); op.cancelled = false; op.invalidated = false;
             ranges.retire();
             if (scope.Office?.context?.requirements?.isSetSupported("ExcelApi", "1.17") !== true || !scope.crypto?.randomUUID) fail("office.unsupported-api");
-            if (!Array.isArray(sources) || (worksheetPrefix ? sources.length < 1 || sources.length > (linear ? 65 : 4) : sources.length !== 2))
+            if (!Array.isArray(sources) || (worksheetPrefix ? sources.length < 1 || sources.length > (linear ? 65 : 5) : sources.length !== 2))
                 fail("input.invalid-reference");
             const parts = sources.map(({ snapshot: s, handle }) => {
                 if (!s || ((regression || worksheetPrefix) ? !integer(s.columnCount, 16384) : s.columnCount !== 1) ||
@@ -701,6 +701,10 @@ export function createProductionWriter(scope = globalThis, {
                     startColumn: s.startColumn, rowCount: s.rowCount, columnCount: s.columnCount } };
             });
             const [a, b] = parts.map(p => p.meta);
+            if (!linear && parts.length === 5 && (new Set(parts.map(p => p.meta.startColumn)).size !== 5 ||
+                parts.some(({ meta: m }) => m.columnCount !== 1 || m.worksheetId !== a.worksheetId ||
+                    m.worksheetName !== a.worksheetName || m.startRow !== a.startRow || m.rowCount !== a.rowCount)))
+                fail("input.long-alignment");
             if (!independent && (a.worksheetId !== b.worksheetId || a.worksheetName !== b.worksheetName || a.startColumn === b.startColumn ||
                 Math.max(a.startRow, b.startRow) > Math.min(a.startRow + a.rowCount - 1, b.startRow + b.rowCount - 1))) fail("input.long-alignment");
             if (regression && (b.rowCount > 513 || b.rowCount * b.columnCount > 8192)) fail("input.range-cells");

@@ -3,11 +3,94 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync, inflateSync } from "node:zlib";
 import { chartCanvas } from "./helpers/chartCanvas.mjs";
+import { sankeyPainter } from "./helpers/sankeyRaster.mjs";
 import { readStaticPlotSvg } from "../wwwroot/js/worksheetPlotImages.mjs";
 import { createChartDownloads, makeChartFile } from "../wwwroot/js/chartExport.mjs";
 
 const evidence = process.env.BESH_1008_EVIDENCE;
 const correctionEvidence = process.env.BESH_1008_EX_EVIDENCE;
+const sankeyEvidence = process.env.BESH_1009_EVIDENCE;
+const sankeyCorrection = process.env.BESH_1009_SK_EVIDENCE;
+
+test("managed Sankey ribbons survive validation and retained file export", { skip: !sankeyEvidence }, async t => {
+    const { export: plot } = JSON.parse(readFileSync(sankeyEvidence + (sankeyCorrection ? "/sk-worksheet-resized.json" : "/worksheet-resized.json"), "utf8"));
+    const paint = sankeyPainter();
+    const edge = chartCanvas(false, paint);
+    const file = (format, density, scene = plot) => makeChartFile(edge.scope, scene, format, density, new AbortController().signal);
+    const root = readStaticPlotSvg(edge.scope, plot);
+    const paths = root.querySelectorAll("*").filter(node => node.getAttribute("data-role") === "sankey-ribbon");
+    assert.equal(paths.length, sankeyCorrection ? 3 : 7);
+    const band = paths.find(path => path.getAttribute("data-value") === (sankeyCorrection ? "8" : "4")).getAttribute("d");
+    const tokens = band.split(" ");
+    assert.equal(tokens.filter(t => t === "C").length, sankeyCorrection ? 6 : 2);
+    await assert.rejects(file("svg", 1, { ...plot, svg: plot.svg.replace(band, band.slice(0, -2)) }),
+        /unsupported content/);
+    await assert.rejects(file("svg", 1, { ...plot, svg: plot.svg.replace(band,
+        band.replace(/^M \S+/, "M 99999")) }), /unsupported content/);
+    if (sankeyCorrection) {
+        const wrongJoin = [...tokens];
+        wrongJoin[12] = String(Number(wrongJoin[12]) + 0.1);
+        await assert.rejects(file("svg", 1, { ...plot, svg: plot.svg.replace(band, wrongJoin.join(" ")) }),
+            /unsupported content/);
+        const straight = readFileSync(sankeyCorrection + "/sk-managed-straight-resized.svg", "utf8");
+        const vector = await (await file("svg", 1, { ...plot, svg: straight })).blob.text();
+        const lineBand = /data-value="8" d="([^"]+)"/.exec(vector)[1].split(" ");
+        assert.equal(lineBand.filter(t => t === "L").length, 7);
+        assert.equal(lineBand.filter(t => t === "C").length, 0);
+    }
+    await assert.rejects(file("png", 2, { ...plot, height: 1900 }), /limit/);
+    assert.equal(edge.canvases, 0);
+
+    const svg = await (await file("svg", 1)).blob.text();
+    assert.match(svg, /viewBox="0 0 932 437"[^>]+width="932" height="437"/);
+    assert.match(svg, /Žilina &amp; &lt;Sever&gt;/);
+    assert.equal([...svg.matchAll(/data-role="sankey-ribbon"/g)].length, sankeyCorrection ? 3 : 7);
+    const png = Buffer.from(await (await file("png", 2)).blob.arrayBuffer());
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1864, 874]);
+    const rows = inflateSync(png.subarray(41, 41 + png.readUInt32BE(33)));
+    const pngPixel = (x, y) => [...rows.subarray(y * (1864 * 3 + 1) + 1 + x * 3, y * (1864 * 3 + 1) + 4 + x * 3)];
+    assert.deepEqual(pngPixel(0, 0), [255, 255, 255]);
+    const mark = edge.last.mark;
+    const nodePoint = [Math.floor((mark.x + mark.width / 2) / 2), Math.floor((mark.y + mark.height / 2) / 2)];
+    assert.deepEqual(pngPixel(nodePoint[0] * 2, nodePoint[1] * 2), mark.rgb);
+    const cubic = (a, b, c, d) => .9 ** 3 * a + 3 * .9 ** 2 * .1 * b + 3 * .9 * .1 ** 2 * c + .1 ** 3 * d;
+    const n = i => Number(tokens[i]);
+    const depth = n(tokens.length - 2) - n(2);
+    const ribbonPoint = sankeyCorrection ? [Math.round((n(8) + n(15)) / 2), Math.floor(n(9) + depth / 2)] :
+        [Math.round(cubic(...[1, 4, 6, 8].map(n))), Math.floor(cubic(...[2, 5, 7, 9].map(n)) + depth / 2)];
+    if (paint) {
+        const rgb = pngPixel(ribbonPoint[0] * 2, ribbonPoint[1] * 2);
+        assert.ok(rgb[0] < rgb[1] && rgb[1] < rgb[2] && rgb[0] > 45, String(rgb));
+    }
+
+    const pdf = Buffer.from(await (await file("pdf", 1)).blob.arrayBuffer());
+    const ascii = pdf.toString("latin1");
+    assert.match(ascii, /\/MediaBox \[0 0 735 363\.75\]/);
+    assert.match(ascii, /699 0 0 327\.75 18 18 cm\n\/Chart Do/);
+    const image = /\/Subtype \/Image [^>]+\/Width 932 \/Height 437 \/Length (\d+) >>\nstream\n/.exec(ascii);
+    assert.ok(image);
+    const start = image.index + image[0].length;
+    const rgb = inflateSync(pdf.subarray(start, start + Number(image[1])));
+    assert.equal(rgb.length, 932 * 437 * 3);
+    const pdfPixel = ([x, y]) => [...rgb.subarray((y * 932 + x) * 3, (y * 932 + x) * 3 + 3)];
+    assert.deepEqual(pdfPixel(nodePoint), mark.rgb);
+    assert.deepEqual(pdfPixel([0, 0]), [255, 255, 255]);
+    if (sankeyCorrection) {
+        assert.ok(paint, "The routed release evidence must use the local GDI+ raster adapter.");
+        const b = root.querySelectorAll("*").find(node => node.localName === "rect" &&
+            node.getAttribute("data-value") === "2" &&
+            Math.abs(Number(node.getAttribute("x")) + Number(node.getAttribute("width")) / 2 - ribbonPoint[0]) < 2);
+        const gap = [ribbonPoint[0], Math.floor((n(9) + depth + Number(b.getAttribute("y"))) / 2)];
+        assert.deepEqual(pdfPixel(gap), [255, 255, 255]);
+        assert.deepEqual(pngPixel(gap[0] * 2, gap[1] * 2), [255, 255, 255]);
+        assert.deepEqual(pdfPixel(ribbonPoint), pngPixel(ribbonPoint[0] * 2, ribbonPoint[1] * 2));
+    }
+    t.diagnostic(JSON.stringify({ raster: paint ? "GDI+" : "single-mark simulation", png: [1864, 874],
+        pagePt: [735, 363.75], imagePt: [18, 18, 699, 327.75], nodePoint, ribbonPoint, ribbonRgb: pdfPixel(ribbonPoint) }));
+    writeFileSync(sankeyEvidence + "/sankey.svg", svg);
+    writeFileSync(sankeyEvidence + "/sankey-2x.png", png);
+    writeFileSync(sankeyEvidence + "/sankey-raster.pdf", pdf);
+});
 
 function retained() {
     return JSON.parse(readFileSync(evidence ? evidence + "/retained-chart.json"

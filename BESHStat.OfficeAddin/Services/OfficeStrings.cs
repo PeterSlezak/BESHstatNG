@@ -222,6 +222,7 @@ public sealed class OfficeStrings : IDisposable
         AnalysisIds.SurvivalLogRank => this["SurvivalLogRank"],
         AnalysisIds.CoxPh => this["CoxTitle"],
         AnalysisIds.CumulativeDistributionPlot => this["DistributionCdfMenu"],
+        AnalysisIds.SankeyPlot => this["SankeyMenu"],
         AnalysisIds.RocCurve => this["DistributionRocMenu"],
         AnalysisIds.NormalPlot => this["DistributionNormalMenu"],
         AnalysisIds.Pca => this["PcaTitle"],

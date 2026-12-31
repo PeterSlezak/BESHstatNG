@@ -70,7 +70,8 @@ Imports System.Threading
                 Return New AnalysisResultDocument(analysisId, {}, {}, Nothing, faults:=ex.Report.Issues.
                     Where(Function(issue) issue.Severity = SpreadsheetValidationSeverity.[Error]).
                     Select(Function(issue) ProcessOrMatchingFault(issue, TryCast(options, PsmAnalysisOptions))))
-            Catch ex As SpreadsheetInputValidationException When analysisId = AnalysisIds.DiscriminantAnalysis AndAlso ex.Report.HasErrors
+            Catch ex As SpreadsheetInputValidationException When (analysisId = AnalysisIds.DiscriminantAnalysis OrElse
+                analysisId = AnalysisIds.SankeyPlot) AndAlso ex.Report.HasErrors
                 Dim issue = ex.Report.Issues.First(Function(item) item.Severity = SpreadsheetValidationSeverity.[Error])
                 Return AnalysisResultDocument.Failure(safeId, New AnalysisFault(issue.Code, issue.Message, issue.FieldPath))
             Catch ex As SpreadsheetInputValidationException When (analysisId = AnalysisIds.NegativeBinomial2 OrElse

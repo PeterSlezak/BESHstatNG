@@ -44,7 +44,12 @@ Public Module SankeyChartPreparation
     Public Function FormatNodeLabel(node As SankeyNode,
                                             result As SankeyPlotResult,
                                             appearance As SankeyChartSettings) As String
-        Dim valueText As String = node.Value.ToString(appearance.ValueNumberFormat, CultureInfo.CurrentCulture)
+        Return FormatNodeLabel(node, result, appearance, CultureInfo.CurrentCulture)
+    End Function
+
+    Public Function FormatNodeLabel(node As SankeyNode, result As SankeyPlotResult,
+                                    appearance As SankeyChartSettings, culture As CultureInfo) As String
+        Dim valueText As String = node.Value.ToString(appearance.ValueNumberFormat, culture)
         Dim denominator As Double
 
         Select Case appearance.PercentageBasis
@@ -58,7 +63,7 @@ Public Module SankeyChartPreparation
         End Select
 
         Dim percentage As Double = If(denominator > 0.0R, node.Value / denominator, 0.0R)
-        Dim percentageText As String = percentage.ToString(appearance.PercentageNumberFormat, CultureInfo.CurrentCulture)
+        Dim percentageText As String = percentage.ToString(appearance.PercentageNumberFormat, culture)
 
         Select Case appearance.NodeLabelMode
             Case SankeyNodeLabelMode.NameOnly

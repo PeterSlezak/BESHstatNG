@@ -18,7 +18,48 @@ function drawingPath(value) {
         if ((k && tokens[k] !== "L") || !number(tokens[k + 1]) || !number(tokens[k + 2])) return false;
     return true;
 }
-const isAllowedAttribute = (element, { name, value }) =>
+function ribbonPath(value, width, height) {
+    const tokens = value.trim().split(/\s+/);
+    const curved = tokens[3] === "C";
+    const stride = curved ? 7 : 3;
+    const count = (tokens.length - 7) / (2 * stride);
+    if (!Number.isInteger(count) || count < 1 || count > 255 || count % 2 !== 1 ||
+        tokens[0] !== "M" || tokens[3 + count * stride] !== "L" || tokens.at(-1) !== "Z") return false;
+    const point = index => {
+        if (!number(tokens[index]) || !number(tokens[index + 1])) return null;
+        const x = Number(tokens[index]), y = Number(tokens[index + 1]);
+        return x >= 0 && x <= width && y >= 0 && y <= height ? [x, y] : null;
+    };
+    const close = (a, b) => Math.abs(a - b) <= 1e-9;
+    let a = point(1), d = point(tokens.length - 3);
+    if (!a || !d) return false;
+    const thickness = d[1] - a[1];
+    if (thickness <= 0) return false;
+    for (let i = 0; i < count; i++) {
+        const forward = 3 + i * stride;
+        const backward = tokens.length - 1 - (i + 1) * stride;
+        const command = curved ? "C" : "L";
+        if (tokens[forward] !== command || tokens[backward] !== command) return false;
+        const b = point(forward + stride - 2);
+        const c = point(backward - 2);
+        if (!b || !c || a[0] !== d[0] || b[0] !== c[0] || a[0] >= b[0] || c[1] <= b[1] ||
+            !close(d[1] - a[1], thickness) || !close(c[1] - b[1], thickness) ||
+            (i % 2 === 1 && (a[1] !== b[1] || d[1] !== c[1]))) return false;
+        if (curved) {
+            const p = point(forward + 1), q = point(forward + 3);
+            const r = point(backward + 1), s = point(backward + 3);
+            if (!p || !q || !r || !s || p[0] !== s[0] || q[0] !== r[0] ||
+                p[1] !== a[1] || q[1] !== b[1] || r[1] !== c[1] || s[1] !== d[1] ||
+                p[0] < a[0] || p[0] > b[0] || q[0] < a[0] || q[0] > b[0] ||
+                !close(p[0] + q[0], a[0] + b[0])) return false;
+        }
+        a = b;
+        d = c;
+    }
+    return true;
+}
+const isRibbon = element => element.getAttribute("data-role") === "sankey-ribbon";
+const isAllowedAttribute = (element, { name, value }, geometry) =>
     name === "data-row" ? element.localName === "g" && element.getAttribute("data-role") === "covariate-label" && number(value) :
     numeric.has(name) ? number(value) :
     name === "fill-opacity" ? number(value) && Number(value) >= 0 && Number(value) <= 1 :
@@ -35,7 +76,7 @@ const isAllowedAttribute = (element, { name, value }) =>
     name === "text-anchor" ? /^(?:start|middle|end)$/.test(value) :
     name === "lengthAdjust" ? value === "spacingAndGlyphs" :
     name === "clip-path" ? /^url\(#chart-clip-[A-F0-9]{16}\)$/.test(value) :
-    name === "d" ? drawingPath(value) :
+    name === "d" ? isRibbon(element) ? ribbonPath(value, geometry[2], geometry[3]) : drawingPath(value) :
     name === "transform" ? /^(rotate|translate)\([^)]+\)$/.test(value) && numericList(value.slice(value.indexOf("(") + 1, -1)) ||
         /^scale\(\d+(?:\.\d+)?\)$/.test(value) && Number(value.slice(6, -1)) > 0 && Number(value.slice(6, -1)) <= 1000 :
     name === "style" && value === "background:#ffffff";
@@ -72,8 +113,10 @@ export function readStaticPlotSvg(scope, plot) {
     const elements = [root, ...descendants];
     if (elements.length > 20000 || elements.some(element => element.namespaceURI !== svgNamespace ||
         !tags.has(element.localName) || (element !== root && element.localName === "svg") ||
+        (isRibbon(element) && (element.localName !== "path" || element.getAttribute("d") === null ||
+            !/^#[a-f\d]{6}$/i.test(element.getAttribute("fill") ?? ""))) ||
         [...(element.childNodes ?? [])].some(node => node.nodeType === 7) ||
-        [...element.attributes].some(attribute => !isAllowedAttribute(element, attribute))))
+        [...element.attributes].some(attribute => !isAllowedAttribute(element, attribute, geometry))))
         throw new TypeError("Worksheet plot contains unsupported content.");
     const clips = elements.filter(element => element.localName === "clipPath");
     if (clips.length > 1 || clips.some(element => element.parentElement?.localName !== "defs" ||

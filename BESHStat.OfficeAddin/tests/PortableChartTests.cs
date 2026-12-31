@@ -9,7 +9,7 @@ namespace BESHStat.OfficeAddin.Tests;
 [TestClass]
 public sealed class PortableChartTests
 {
-    internal sealed class ChartHost(OfficeChartProbe probe) : AnalysisPilotTests.Host, IOfficeChartHost, IPilotPlotHost, IPilotHost
+    internal class ChartHost(OfficeChartProbe probe) : AnalysisPilotTests.Host, IOfficeChartHost, IPilotPlotHost, IPilotHost
     {
         public OfficeChartProbe Probe { get; set; } = probe;
         public int Probes { get; private set; }

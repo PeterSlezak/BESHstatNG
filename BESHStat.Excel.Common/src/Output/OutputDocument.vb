@@ -518,6 +518,7 @@ Imports System.Globalization
                 Dim descriptive As DescriptiveStatisticsApplicationResult = Nothing
                 Dim unpaired As UnpairedTTestApplicationResult = Nothing
                 Dim distribution As DistributionPlotResult = Nothing
+                Dim sankey As SankeyWorksheetResult = Nothing
                 Dim mannWhitney As MannWhitneyApplicationResult = Nothing
                 Dim normality As NormalityAnalysisResult = Nothing
                 Dim outliers As UnivariateOutliersResult = Nothing
@@ -532,6 +533,8 @@ Imports System.Globalization
                     items.AddRange(unpaired.PlotArtifacts)
                 ElseIf source.TypedDetail.TryGet(distribution) Then
                     items.AddRange(distribution.Plots)
+                ElseIf includePreparedPlots AndAlso source.TypedDetail.TryGet(sankey) Then
+                    items.Add(sankey.Plot)
                 ElseIf source.TypedDetail.TryGet(mannWhitney) Then
                     items.AddRange(mannWhitney.PlotArtifacts)
                 ElseIf source.TypedDetail.TryGet(normality) Then

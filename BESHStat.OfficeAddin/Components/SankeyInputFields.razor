@@ -1,0 +1,41 @@
+@inject OfficeStrings Text
+
+<fieldset disabled="@State.Busy">
+    <legend>@Text["SankeyInput"]</legend>
+    <label for="sankey-input-mode">@Text["SankeyMode"]</label>
+    <select id="sankey-input-mode" value="@(Draft.LinkMode ? "links" : "staged")" @onchange="ChooseMode">
+        <option value="staged">@Text["SankeyStagedMode"]</option>
+        <option value="links">@Text["SankeyLinkMode"]</option>
+    </select>
+    <RangeReferencePicker State="State.InputReference" Id="sankey-primary" Label="@Text[Draft.LinkMode ? "SankeySource" : "SankeyStages"]"
+        PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
+    @if (Draft.LinkMode)
+    {
+        <RangeReferencePicker State="State.CategoryReference" Id="sankey-target" Label="@Text["SankeyTarget"]"
+            PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
+    }
+    <RangeReferencePicker State="State.ValueReference" Id="sankey-weight" Label="@Text["SankeyWeight"]"
+        PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
+    @if (Draft.LinkMode)
+    {
+        <RangeReferencePicker State="State.TestSdReference" Id="sankey-source-stage" Label="@Text["SankeySourceStage"]"
+            PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
+        <RangeReferencePicker State="State.PredictionReference" Id="sankey-target-stage" Label="@Text["SankeyTargetStage"]"
+            PickLabel="@Text["SurvivalSelectRange"]" HostAvailable="HostAvailable" />
+    }
+    <label><input type="checkbox" @bind="Draft.Headings" /> @Text["SankeyInputHeadings"]</label>
+    @if (!Draft.LinkMode)
+    {
+        <label><input type="checkbox" @bind="Draft.Bridge" /> @Text["SankeyBridge"]</label>
+    }
+    <p class="option-hint">@Text[Draft.LinkMode ? "SankeyLinkHint" : "SankeyStagesHint"]</p>
+    <button type="button" disabled="@(!HostAvailable || State.Picking || State.RequiresRecovery)" @onclick="State.ValidateAsync">@Text["SankeyValidate"]</button>
+    <button type="button" @onclick="State.Reset">@Text["SurvivalReset"]</button>
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public AnalysisPilotState State { get; set; } = default!;
+    [Parameter] public bool HostAvailable { get; set; }
+    private SankeyDraft Draft => State.Sankey!;
+    private void ChooseMode(ChangeEventArgs args) => Draft.LinkMode = args.Value as string == "links";
+}

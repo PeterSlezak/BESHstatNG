@@ -1181,7 +1181,7 @@ public sealed class WorkbookAdapterTests
         if (!dispose) { fake.PendingStage = null; Assert.AreEqual("workbook.ok", (await adapter.ReadSelectionAsync()).Code); }
     }
 
-    private sealed class Ready : IOfficeHostReadiness
+    internal sealed class Ready : IOfficeHostReadiness
     {
         public HostStatus Status { get; set; } = new(HostState.Excel, "office.excel-ready", "OfficeOnline");
         public int Calls, Disposals;
@@ -1288,7 +1288,7 @@ public sealed class WorkbookAdapterTests
         Assert.ThrowsException<JsonException>(() => Decode(wire.Replace("\"CompactCells\":true,", "", StringComparison.Ordinal)));
     }
 
-    private sealed class Transport(int fixture = 0) : IWorkbookTransport
+    internal sealed class Transport(int fixture = 0) : IWorkbookTransport
     {
         public int Begins, Tiles, Cancelled, Disposals, Writes;
         public bool Hang;

@@ -68,6 +68,11 @@ Public Class SankeyPlotOptions
     ''' not prevent a later-stage source from being used.
     ''' </summary>
     Public Property ConnectAcrossMissingStages As Boolean = False
+    Friend Property CaptureSourceRows As Boolean
+    Friend Property AllowUnscaledResult As Boolean
+    Friend Property DeferTransitLayout As Boolean
+    Friend Property LabelCulture As CultureInfo
+    Friend Property Cancellation As Threading.CancellationToken
 
     Friend Function Copy() As SankeyPlotOptions
         Return New SankeyPlotOptions With {
@@ -75,7 +80,12 @@ Public Class SankeyPlotOptions
             .NodeOrder = NodeOrder,
             .CrossingReductionPasses = CrossingReductionPasses,
             .VerticalAlignment = VerticalAlignment,
-            .ConnectAcrossMissingStages = ConnectAcrossMissingStages
+            .ConnectAcrossMissingStages = ConnectAcrossMissingStages,
+            .CaptureSourceRows = CaptureSourceRows,
+            .AllowUnscaledResult = AllowUnscaledResult,
+            .DeferTransitLayout = DeferTransitLayout,
+            .LabelCulture = LabelCulture,
+            .Cancellation = Cancellation
         }
     End Function
 End Class
@@ -231,7 +241,9 @@ Public NotInheritable Class SankeyLink
                    thickness As Double,
                    sourceTop As Double,
                    targetTop As Double,
-                   firstAppearanceIndex As Integer)
+                   firstAppearanceIndex As Integer,
+                   Optional sourceRows As IEnumerable(Of Integer) = Nothing,
+                   Optional transitTops As IEnumerable(Of Double) = Nothing)
         _sourceNodeId = sourceNodeId
         _targetNodeId = targetNodeId
         _value = value
@@ -239,7 +251,13 @@ Public NotInheritable Class SankeyLink
         _sourceTop = sourceTop
         _targetTop = targetTop
         _firstAppearanceIndex = firstAppearanceIndex
+        Me.SourceRows = Array.AsReadOnly(If(sourceRows, Enumerable.Empty(Of Integer)()).ToArray())
+        Me.TransitTops = Array.AsReadOnly(If(transitTops, Enumerable.Empty(Of Double)()).ToArray())
     End Sub
+
+    ''' <summary>Zero-based input row offsets, when requested by the worksheet preparation.</summary>
+    Public ReadOnly Property SourceRows As IReadOnlyList(Of Integer)
+    Friend ReadOnly Property TransitTops As IReadOnlyList(Of Double)
 
     Public ReadOnly Property SourceNodeId As String
         Get
@@ -433,7 +451,7 @@ Public NotInheritable Class SankeyPlotCore
         Friend Weight As Double
         Friend SourceStage As Nullable(Of Integer)
         Friend TargetStage As Nullable(Of Integer)
-        Friend AppearanceIndex As Integer
+        Friend ObservationIndex As Integer
     End Class
 
     Private NotInheritable Class WorkingNode
@@ -463,6 +481,8 @@ Public NotInheritable Class SankeyPlotCore
         Friend SourceTop As Double
         Friend TargetTop As Double
         Friend Thickness As Double
+        Friend SourceRows As List(Of Integer)
+        Friend TransitTops As Double()
     End Class
 
     Private NotInheritable Class BuildContext
@@ -538,6 +558,7 @@ Public NotInheritable Class SankeyPlotCore
         Dim maximumExplicitStage As Integer = Integer.MinValue
 
         For i As Integer = 0 To source.Length - 1
+            resolvedOptions.Cancellation.ThrowIfCancellationRequested()
             Dim sourceValue As Object = source.GetValue(sourceLower + i)
             Dim targetValue As Object = target.GetValue(targetLower + i)
 
@@ -561,7 +582,7 @@ Public NotInheritable Class SankeyPlotCore
                 .SourceValue = sourceValue,
                 .TargetValue = targetValue,
                 .Weight = weight,
-                .AppearanceIndex = i
+                .ObservationIndex = i
             }
 
             If hasSourceStages Then
@@ -597,7 +618,9 @@ Public NotInheritable Class SankeyPlotCore
                 row.SourceStage = row.SourceStage.Value - minimumExplicitStage
                 row.TargetStage = row.TargetStage.Value - minimumExplicitStage
             Next
-            explicitStageCount = maximumExplicitStage - minimumExplicitStage + 1
+            Dim span = CLng(maximumExplicitStage) - minimumExplicitStage + 1L
+            If span > Integer.MaxValue Then Throw New ArgumentException("The explicit Sankey stage span is too large.")
+            explicitStageCount = CInt(span)
         End If
 
         Return ComputeFromInputRows(inputRows,
@@ -644,6 +667,7 @@ Public NotInheritable Class SankeyPlotCore
         Dim rawLinkCount As Integer = 0
 
         For rowOffset As Integer = 0 To rowCount - 1
+            resolvedOptions.Cancellation.ThrowIfCancellationRequested()
             Dim weight As Double = If(weights Is Nothing, 1.0R, weights(rowOffset))
             If Double.IsNaN(weight) Then
                 excludedObservationCount += 1
@@ -672,7 +696,7 @@ Public NotInheritable Class SankeyPlotCore
                             .Weight = weight,
                             .SourceStage = previousStage,
                             .TargetStage = stageOffset,
-                            .AppearanceIndex = rawLinkCount
+                            .ObservationIndex = rowOffset
                         })
                         rawLinkCount += 1
                         generatedForRow += 1
@@ -693,7 +717,7 @@ Public NotInheritable Class SankeyPlotCore
                         .Weight = weight,
                         .SourceStage = stageOffset,
                         .TargetStage = stageOffset + 1,
-                        .AppearanceIndex = rawLinkCount
+                        .ObservationIndex = rowOffset
                     })
                     rawLinkCount += 1
                     generatedForRow += 1
@@ -733,23 +757,25 @@ Public NotInheritable Class SankeyPlotCore
         Dim hasExplicitStages As Boolean = explicitStageCount.HasValue
 
         For Each row As DirectInputRow In inputRows
+            options.Cancellation.ThrowIfCancellationRequested()
             Dim sourceStage As Nullable(Of Integer) = row.SourceStage
             Dim targetStage As Nullable(Of Integer) = row.TargetStage
 
             Dim sourceNode As WorkingNode = GetOrCreateNode(context,
                                                             row.SourceValue,
                                                             sourceStage,
-                                                            hasExplicitStages)
+                                                            hasExplicitStages, options.LabelCulture)
             Dim targetNode As WorkingNode = GetOrCreateNode(context,
                                                             row.TargetValue,
                                                             targetStage,
-                                                            hasExplicitStages)
+                                                            hasExplicitStages, options.LabelCulture)
 
             If hasExplicitStages AndAlso targetNode.StageIndex <= sourceNode.StageIndex Then
                 Throw New ArgumentException("Every Sankey link must move to a later stage.")
             End If
 
-            AddOrAggregateLink(context, sourceNode, targetNode, row.Weight)
+            AddOrAggregateLink(context, sourceNode, targetNode, row.Weight,
+                               If(options.CaptureSourceRows, row.ObservationIndex, -1))
         Next
 
         If context.Links.Count = 0 Then
@@ -768,11 +794,47 @@ Public NotInheritable Class SankeyPlotCore
         Dim resolvedStageNames() As String = ResolveStageNames(stageNames, stageCount)
 
         ComputeNodeWeights(context)
+        Return LayoutResult(context, resolvedStageNames, sourceObservationCount, usableObservationCount,
+                            excludedObservationCount, rawLinkCount, options)
+    End Function
+
+    ''' <summary>Reorders and repositions an existing resolved graph without preparing any input rows again.</summary>
+    Public Shared Function Relayout(result As SankeyPlotResult, options As SankeyPlotOptions) As SankeyPlotResult
+        If result Is Nothing Then Throw New ArgumentNullException(NameOf(result))
+        Dim resolved = If(options, New SankeyPlotOptions()).Copy()
+        ValidateOptions(resolved)
+        Dim context As New BuildContext()
+        Dim byId As New Dictionary(Of String, WorkingNode)(StringComparer.Ordinal)
+        For Each node In result.Nodes
+            Dim vertex As New WorkingNode With {.Id = node.Id, .ColorKey = node.ColorKey, .Label = node.Label,
+                .StageIndex = node.StageIndex, .FirstAppearanceIndex = node.FirstAppearanceIndex,
+                .IncomingWeight = node.IncomingWeight, .OutgoingWeight = node.OutgoingWeight, .Value = node.Value}
+            context.Nodes.Add(vertex)
+            byId.Add(vertex.Id, vertex)
+        Next
+        For Each link In result.Links
+            Dim edge As New WorkingLink With {.Source = byId(link.SourceNodeId), .Target = byId(link.TargetNodeId),
+                .Weight = link.Value, .FirstAppearanceIndex = link.FirstAppearanceIndex,
+                .SourceRows = If(link.SourceRows.Count = 0, Nothing, link.SourceRows.ToList())}
+            edge.Source.Outgoing.Add(edge)
+            edge.Target.Incoming.Add(edge)
+            context.Links.Add(edge)
+        Next
+        Return LayoutResult(context, result.StageNames, result.SourceObservationCount, result.UsableObservationCount,
+                            result.ExcludedObservationCount, result.RawLinkCount, resolved)
+    End Function
+
+    Private Shared Function LayoutResult(context As BuildContext, resolvedStageNames As String(),
+                                          sourceObservationCount As Integer, usableObservationCount As Integer,
+                                          excludedObservationCount As Integer, rawLinkCount As Integer,
+                                          options As SankeyPlotOptions) As SankeyPlotResult
+        Dim stageCount = resolvedStageNames.Length
         Dim stageNodes As List(Of WorkingNode)() = BuildStageNodeLists(context, stageCount)
         OrderNodes(stageNodes, context.Links, options)
 
         Dim stageTotals(stageCount - 1) As Double
-        Dim weightScale As Double = ComputeNormalizedLayout(stageNodes, stageTotals, options)
+        Dim transit = If(options.DeferTransitLayout, Nothing, BuildTransitSlots(stageCount, context.Links, options.Cancellation))
+        Dim weightScale As Double = ComputeNormalizedLayout(stageNodes, stageTotals, options, transit)
         ComputeLinkOffsets(context.Links, weightScale)
 
         Dim outputNodes As SankeyNode() = context.Nodes _
@@ -799,7 +861,7 @@ Public NotInheritable Class SankeyPlotCore
                                               l.Thickness,
                                               l.SourceTop,
                                               l.TargetTop,
-                                              l.FirstAppearanceIndex)).ToArray()
+                                              l.FirstAppearanceIndex, l.SourceRows, l.TransitTops)).ToArray()
 
         Return New SankeyPlotResult(outputNodes,
                                     outputLinks,
@@ -815,8 +877,15 @@ Public NotInheritable Class SankeyPlotCore
     Private Shared Function GetOrCreateNode(context As BuildContext,
                                             value As Object,
                                             stage As Nullable(Of Integer),
-                                            stageIsExplicit As Boolean) As WorkingNode
-        Dim categoryKey As String = BuildCategoryKey(value)
+                                            stageIsExplicit As Boolean, labelCulture As CultureInfo) As WorkingNode
+        Dim numericValue As Double, whole As Boolean
+        Dim kind = SankeyNumbers.Read(value, numericValue, whole)
+        If kind = SankeyNumberKind.InvalidNumber Then
+            Throw New ArgumentException("Use a finite Excel number or unambiguous text for numeric Sankey categories.")
+        End If
+        Dim categoryKey As String = If(kind = SankeyNumberKind.Number,
+            "N:" & numericValue.ToString("R", CultureInfo.InvariantCulture),
+            "S:" & Convert.ToString(value, CultureInfo.InvariantCulture).Trim())
         Dim nodeKey As String
         If stageIsExplicit Then
             If Not stage.HasValue Then Throw New ArgumentException("An explicit stage is required for every node.")
@@ -832,7 +901,8 @@ Public NotInheritable Class SankeyPlotCore
             .Id = "N" & context.NextNodeNumber.ToString(CultureInfo.InvariantCulture),
             .Key = nodeKey,
             .ColorKey = categoryKey,
-            .Label = FormatCategoryName(value),
+            .Label = If(kind = SankeyNumberKind.Number, numericValue.ToString(If(labelCulture, CultureInfo.CurrentCulture)),
+                        Convert.ToString(value, If(labelCulture, CultureInfo.CurrentCulture)).Trim()),
             .StageIndex = If(stage.HasValue, stage.Value, 0),
             .StageIsExplicit = stageIsExplicit,
             .FirstAppearanceIndex = context.NextNodeAppearance
@@ -847,7 +917,7 @@ Public NotInheritable Class SankeyPlotCore
     Private Shared Sub AddOrAggregateLink(context As BuildContext,
                                           source As WorkingNode,
                                           target As WorkingNode,
-                                          weight As Double)
+                                          weight As Double, observationIndex As Integer)
         If source Is target Then
             Throw New ArgumentException("A Sankey link cannot connect a node to itself ('" & source.Label & "').")
         End If
@@ -856,6 +926,7 @@ Public NotInheritable Class SankeyPlotCore
         Dim link As WorkingLink = Nothing
         If context.LinksByKey.TryGetValue(key, link) Then
             link.Weight += weight
+            If observationIndex >= 0 Then link.SourceRows.Add(observationIndex)
             Return
         End If
 
@@ -865,6 +936,7 @@ Public NotInheritable Class SankeyPlotCore
             .Weight = weight,
             .FirstAppearanceIndex = context.NextLinkAppearance
         }
+        If observationIndex >= 0 Then link.SourceRows = New List(Of Integer) From {observationIndex}
         context.NextLinkAppearance += 1
         context.Links.Add(link)
         context.LinksByKey.Add(key, link)
@@ -999,6 +1071,7 @@ Public NotInheritable Class SankeyPlotCore
         If options.NodeOrder <> SankeyNodeOrderMode.Automatic Then Return
 
         For pass As Integer = 1 To options.CrossingReductionPasses
+            options.Cancellation.ThrowIfCancellationRequested()
             For stage As Integer = 1 To stageNodes.Length - 1
                 ReorderStageByBarycenter(stageNodes(stage), useIncoming:=True)
             Next
@@ -1045,17 +1118,18 @@ Public NotInheritable Class SankeyPlotCore
                                                         ByRef hasNeighbors As Boolean) As Double
         Dim relevant As IEnumerable(Of WorkingLink) = If(useIncoming, node.Incoming, node.Outgoing)
         Dim weightedSum As Double = 0.0R
-        Dim totalWeight As Double = 0.0R
+        Dim totalWeight = If(useIncoming, node.IncomingWeight, node.OutgoingWeight)
+        hasNeighbors = totalWeight > 0.0R
+        If Not hasNeighbors Then Return 0.0R
+        ' Normalize before multiplying for extreme but finite edge weights.
+        Dim normalize = totalWeight > Double.MaxValue / Integer.MaxValue
 
         For Each link As WorkingLink In relevant
             Dim neighbor As WorkingNode = If(useIncoming, link.Source, link.Target)
-            weightedSum += link.Weight * Convert.ToDouble(neighbor.OrderInStage, CultureInfo.InvariantCulture)
-            totalWeight += link.Weight
+            weightedSum += If(normalize, link.Weight / totalWeight, link.Weight) * neighbor.OrderInStage
         Next
 
-        hasNeighbors = totalWeight > 0.0R
-        If Not hasNeighbors Then Return 0.0R
-        Return weightedSum / totalWeight
+        Return If(normalize, weightedSum, weightedSum / totalWeight)
     End Function
 
     Private Shared Sub AssignStageOrder(nodes As List(Of WorkingNode))
@@ -1064,37 +1138,71 @@ Public NotInheritable Class SankeyPlotCore
         Next
     End Sub
 
+    Private Shared Function BuildTransitSlots(stageCount As Integer, links As List(Of WorkingLink),
+                                              cancellation As Threading.CancellationToken) As List(Of WorkingLink)()
+        Dim slots(stageCount - 1) As List(Of WorkingLink)
+        Dim total = 0
+        ' A forward segment enters the first consistently ordered lane at each intermediate
+        ' stage. Ordering the lanes independently of the real nodes leaves scientific order intact.
+        For Each link In links.OrderBy(Function(item) item.FirstAppearanceIndex)
+            cancellation.ThrowIfCancellationRequested()
+            Dim span = link.Target.StageIndex - link.Source.StageIndex - 1
+            If span <= 0 Then Continue For
+            If span > 127 OrElse total > 50000 - span Then
+                Throw New InvalidOperationException("The Sankey route exceeds the intermediate-stage capacity.")
+            End If
+            total += span
+            link.TransitTops = New Double(span - 1) {}
+            For stage = link.Source.StageIndex + 1 To link.Target.StageIndex - 1
+                If slots(stage) Is Nothing Then slots(stage) = New List(Of WorkingLink)()
+                slots(stage).Add(link)
+            Next
+        Next
+        Return slots
+    End Function
+
     Private Shared Function ComputeNormalizedLayout(stageNodes As List(Of WorkingNode)(),
                                                     ByRef stageTotals As Double(),
-                                                    options As SankeyPlotOptions) As Double
+                                                    options As SankeyPlotOptions, transit As List(Of WorkingLink)()) As Double
         Dim stageCount As Integer = stageNodes.Length
         Dim globalWeightScale As Double = Double.PositiveInfinity
+        Dim transitGap = Math.Max(0.02R, options.NodeGapFraction)
+        Dim drawingWeights(stageCount - 1) As Double
+        Dim gaps(stageCount - 1) As Double
 
         For stage As Integer = 0 To stageCount - 1
             Dim nodes As List(Of WorkingNode) = stageNodes(stage)
             Dim total As Double = nodes.Sum(Function(n) n.Value)
+            If Not IsFinite(total) Then Throw New InvalidOperationException("The Sankey stage total is not finite.")
             stageTotals(stage) = total
-            If nodes.Count = 0 OrElse total <= 0.0R Then Continue For
-
-            Dim totalGap As Double = options.NodeGapFraction * Convert.ToDouble(Math.Max(0, nodes.Count - 1), CultureInfo.InvariantCulture)
-            Dim availableForNodes As Double = 1.0R - totalGap
+            Dim lanes = transit?(stage)
+            Dim laneCount = If(lanes?.Count, 0)
+            drawingWeights(stage) = total + If(lanes?.Sum(Function(link) link.Weight), 0.0R)
+            If drawingWeights(stage) <= 0.0R Then Continue For
+            gaps(stage) = options.NodeGapFraction * Math.Max(0, nodes.Count - 1) +
+                          transitGap * Math.Max(0, laneCount - If(nodes.Count = 0, 1, 0))
+            Dim availableForNodes As Double = 1.0R - gaps(stage)
             If availableForNodes <= 0.0R Then
                 Throw New ArgumentException("NodeGapFraction is too large for the number of nodes in stage " &
                                             (stage + 1).ToString(CultureInfo.CurrentCulture) & ".")
             End If
-            globalWeightScale = Math.Min(globalWeightScale, availableForNodes / total)
+            globalWeightScale = Math.Min(globalWeightScale, availableForNodes / drawingWeights(stage))
         Next
 
         If Double.IsInfinity(globalWeightScale) OrElse Not IsFinitePositive(globalWeightScale) Then
+            ' Worksheet reports can retain the finite accounting even when a height per unit
+            ' cannot be represented, for example when every positive weight is subnormal.
+            If options.AllowUnscaledResult Then Return 0.0R
             Throw New InvalidOperationException("Unable to calculate a positive Sankey weight scale.")
         End If
 
         For stage As Integer = 0 To stageCount - 1
             Dim nodes As List(Of WorkingNode) = stageNodes(stage)
-            If nodes.Count = 0 Then Continue For
+            Dim lanes = transit?(stage)
+            If nodes.Count = 0 AndAlso lanes Is Nothing Then Continue For
 
             Dim usedHeight As Double = nodes.Sum(Function(n) n.Value * globalWeightScale) +
-                                       options.NodeGapFraction * Convert.ToDouble(Math.Max(0, nodes.Count - 1), CultureInfo.InvariantCulture)
+                                       If(lanes?.Sum(Function(link) link.Weight * globalWeightScale), 0.0R) + gaps(stage)
             Dim startY As Double
             Select Case options.VerticalAlignment
                 Case SankeyVerticalAlignment.Top
@@ -1108,6 +1216,12 @@ Public NotInheritable Class SankeyPlotCore
             End Select
 
             Dim currentY As Double = startY
+            If lanes IsNot Nothing Then
+                For Each link In lanes
+                    link.TransitTops(stage - link.Source.StageIndex - 1) = currentY
+                    currentY += link.Weight * globalWeightScale + transitGap
+                Next
+            End If
             For Each node As WorkingNode In nodes.OrderBy(Function(n) n.OrderInStage)
                 node.X = If(stageCount = 1, 0.5R, Convert.ToDouble(stage, CultureInfo.InvariantCulture) / Convert.ToDouble(stageCount - 1, CultureInfo.InvariantCulture))
                 node.Y = currentY
@@ -1208,49 +1322,6 @@ Public NotInheritable Class SankeyPlotCore
         If value Is Nothing OrElse Convert.IsDBNull(value) Then Return True
         If TypeOf value Is String Then Return String.IsNullOrWhiteSpace(DirectCast(value, String))
         Return False
-    End Function
-
-    ''' <summary>
-    ''' Typed CLR numeric values and parseable numeric text use one stable numeric
-    ''' category key. Strings are evaluated with the current culture first, then
-    ''' the invariant culture, without referencing VB runtime numeric helpers.
-    ''' </summary>
-    Private Shared Function TryCategoryNumber(value As Object, ByRef number As Double) As Boolean
-        number = 0.0R
-        If value Is Nothing Then Return False
-
-        Select Case Type.GetTypeCode(value.GetType())
-            Case TypeCode.Byte, TypeCode.SByte, TypeCode.Int16, TypeCode.UInt16,
-                 TypeCode.Int32, TypeCode.UInt32, TypeCode.Int64, TypeCode.UInt64,
-                 TypeCode.Single, TypeCode.Double, TypeCode.Decimal
-                number = Convert.ToDouble(value, CultureInfo.InvariantCulture)
-                Return True
-            Case TypeCode.String
-                Dim text As String = DirectCast(value, String).Trim()
-                Dim styles As NumberStyles = NumberStyles.Float Or NumberStyles.AllowThousands
-                Return Double.TryParse(text, styles, CultureInfo.CurrentCulture, number) OrElse
-                       Double.TryParse(text, styles, CultureInfo.InvariantCulture, number)
-        End Select
-        Return False
-    End Function
-
-    Private Shared Function BuildCategoryKey(value As Object) As String
-        Dim numericValue As Double
-        If TryCategoryNumber(value, numericValue) Then
-            If Double.IsNaN(numericValue) OrElse Double.IsInfinity(numericValue) Then
-                Throw New ArgumentException("Numeric Sankey categories must be finite.")
-            End If
-            Return "N:" & numericValue.ToString("R", CultureInfo.InvariantCulture)
-        End If
-        Return "S:" & Convert.ToString(value, CultureInfo.InvariantCulture).Trim()
-    End Function
-
-    Private Shared Function FormatCategoryName(value As Object) As String
-        Dim numericValue As Double
-        If TryCategoryNumber(value, numericValue) Then
-            Return numericValue.ToString(CultureInfo.CurrentCulture)
-        End If
-        Return Convert.ToString(value, CultureInfo.CurrentCulture).Trim()
     End Function
 
     Private Shared Function IsFinite(value As Double) As Boolean

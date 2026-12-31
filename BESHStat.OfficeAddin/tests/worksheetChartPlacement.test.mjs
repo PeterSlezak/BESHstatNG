@@ -1506,6 +1506,110 @@ test("resized category writer moves the backing and publishes the inspected dime
 });
 
 const exEvidence = process.env.BESH_1008_EX_EVIDENCE;
+const sankeyEvidence = process.env.BESH_1009_EVIDENCE;
+
+test("managed Sankey worksheet picture needs consent and fresh measured dimensions", { skip: !sankeyEvidence }, async t => {
+    const prefix = process.env.BESH_1009_SK_EVIDENCE ? "/sk-" : "/";
+    const original = JSON.parse(readFileSync(sankeyEvidence + prefix + "worksheet-default.json", "utf8"));
+    const current = JSON.parse(readFileSync(sankeyEvidence + prefix + "worksheet-resized.json", "utf8"));
+    const { plan, intent, plots, export: retained } = current;
+    assert.equal(plots.length, 1);
+    const plot = plots[0];
+    assert.equal(retained.svg, plot.svg);
+    assert.equal(plot.renderer, "office.png");
+    const fake = pilotWorkbook();
+    const browser = chartCanvas(true);
+    Object.assign(fake.scope, browser.scope);
+    fake.state.nativeCharts = true;
+    const writer = createProductionWriter(fake.scope);
+    try {
+        const parts = [];
+        for (let column = 1; column <= 5; column++) {
+            const letter = String.fromCharCode(64 + column);
+            const snapshot = { address: `${letter}7:${letter}8`, worksheetId: "sheet-1", worksheetName: "Input",
+                addressDialect: 1, startRow: 7, startColumn: column, rowCount: 2, columnCount: 1,
+                rows: [7, 8].map(row => {
+                    fake.state.setCell(row, column, row + column);
+                    return [{ kind: 1, numberValue: row + column, textValue: "", booleanValue: false, numberFormat: "General" }];
+                }) };
+            const lease = await writer.resolveReference(snapshot, null);
+            assert.equal(lease.code, "workbook.ok");
+            parts.push({ snapshot, handle: lease.handle });
+        }
+        fake.state.setCell(9, 5, 14);
+        const shifted = { ...parts[4].snapshot, address: "E8:E9", startRow: 8,
+            rows: [parts[4].snapshot.rows[1], [{ ...parts[4].snapshot.rows[1][0], numberValue: 14 }]] };
+        const shiftedLease = await writer.resolveReference(shifted, null);
+        assert.equal(shiftedLease.code, "workbook.ok");
+        const trainingAreas = [...parts.slice(0, 4), { snapshot: shifted, handle: shiftedLease.handle }];
+        assert.equal((await writer.pinLinearTrainingAreas(trainingAreas)).code, "workbook.ok");
+        assert.equal((await writer.pinWorksheetPrefixes(trainingAreas)).code, "input.long-alignment");
+        const pin = await writer.pinWorksheetPrefixes(parts);
+        assert.equal(pin.code, "workbook.ok");
+        assert.equal((await writer.checkSource(pin.sourceToken)).code, "workbook.ok");
+        intent.workbookIdentity = original.intent.workbookIdentity = pin.sessionIdentity;
+        const denied = [{ ...plot, allowStaticImage: false }];
+        const refusal = await writer.prepareOutput(plan, plotIntent(intent, plan, denied, "pictures-off"), pin.sourceToken, denied);
+        assert.equal(refusal.code, "output.rejected");
+        assert.equal(browser.encodes, 0);
+        const tableIntent = plotIntent(intent, plan, [], "tables-only");
+        const tables = await writer.prepareOutput(plan, tableIntent, pin.sourceToken, []);
+        assert.equal(tables.code, "workbook.ok");
+        assert.equal(tables.chartRoutes, undefined);
+        assert.equal(fake.state.mutations, 0);
+        const before = await writer.prepareOutput(original.plan, original.intent, pin.sourceToken, original.plots);
+        assert.equal(before.code, "workbook.ok");
+        assert.deepEqual(before.plotDimensions, [{ width: 759.75, height: 459.75 }]);
+        const resized = await writer.prepareOutput(plan, intent, pin.sourceToken, plots);
+        assert.equal(resized.code, "workbook.ok");
+        assert.deepEqual(resized.plotDimensions, [{ width: 699, height: 327.75 }]);
+        assert.deepEqual(resized.chartRoutes, { [plot.artifactId]: "office.png" });
+        assert.deepEqual(resized.chartSeriesSources ?? {}, {});
+        assert.equal((await writer.execute(original.plan, original.intent, null)).code, "output.consent-stale");
+        assert.equal(fake.state.mutations, 0);
+        const fresh = await writer.prepareOutput(plan, intent, pin.sourceToken, plots);
+        assert.equal(fresh.code, "workbook.ok");
+        assert.notEqual(fresh.observationIdentity, resized.observationIdentity);
+        assert.equal(fake.state.mutations, 0);
+        assert.equal((await writer.execute(plan, intent, null)).code, "output.completed");
+        assert.equal(fake.images.length, 1);
+        assert.deepEqual([fake.images[0].width, fake.images[0].height], [699, 327.75]);
+        assert.deepEqual([browser.worksheetPng.readUInt32BE(16), browser.worksheetPng.readUInt32BE(20)], [1398, 656]);
+        assert.match(browser.last.svg, /sankey-ribbon/);
+        if (prefix === "/sk-") {
+            const band = /data-value="8" d="([^"]+)"/.exec(browser.last.svg)[1];
+            assert.equal(band.split(" ").filter(t => t === "C").length, 6);
+        }
+        t.diagnostic(JSON.stringify({ refusal: refusal.code, before: before.plotDimensions, after: fresh.plotDimensions,
+            tableOnly: tables.code, worksheetRaster: [1398, 656], simulatedMutations: fake.state.mutations }));
+        writeFileSync(sankeyEvidence + "/worksheet-reply.json", JSON.stringify(fresh, null, 2));
+        writeFileSync(sankeyEvidence + "/worksheet-canvas-mock.png", browser.worksheetPng);
+        const nextTarget = { ...plan, target: { ...plan.target, worksheetName: "Sankey tables only" } };
+        const nextIntent = { ...tableIntent, worksheetName: nextTarget.target.worksheetName };
+        const tablesOnly = await writer.prepareOutput(nextTarget, nextIntent, pin.sourceToken, []);
+        assert.equal(tablesOnly.code, "workbook.ok");
+        assert.equal((await writer.execute(nextTarget, nextIntent, null)).code, "output.completed");
+        assert.equal(fake.images.length, 1);
+        if (prefix === "/sk-") {
+            fake.sheets.set("overwrite", { id: "overwrite", name: "Overwrite" });
+            const first = plan.tables[0].bounds;
+            const key = "overwrite:" + first.startRow + ":" + first.startColumn;
+            fake.cells.set(key, { value: "Keep me", type: "String", formula: "Keep me", format: "General" });
+            const existing = { ...plan, target: { ...plan.target, destination: 0, worksheetName: "Overwrite" } };
+            const target = { ...intent, ...existing.target, worksheetIdentity: "overwrite", targetIdentity: "occupied-sankey" };
+            const mutations = fake.state.mutations;
+            const occupied = await writer.prepareOutput(existing, target, pin.sourceToken, plots);
+            assert.equal(occupied.code, "workbook.ok");
+            assert.equal(occupied.state, 1);
+            assert.equal((await makeChartFile(browser.scope, retained, "svg", 1, new AbortController().signal)).blob.type, "image/svg+xml");
+            assert.equal((await writer.execute(existing, target, null)).code, "output.consent-stale");
+            assert.equal(fake.state.mutations, mutations);
+            assert.equal(fake.cells.get(key).value, "Keep me");
+        }
+        fake.state.setCell(8, 5, 999);
+        assert.equal((await writer.checkSource(pin.sourceToken)).code, "user.document-changed");
+    } finally { await writer.dispose(); }
+});
 
 function reviewedRequest(name) {
     const bytes = exEvidence ? readFileSync(exEvidence + "/" + name + ".json")

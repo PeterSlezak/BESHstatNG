@@ -1,0 +1,88 @@
+@using BESHStatNG.Core
+@using BESHStatNG.Excel.Common.ChartPreparation
+@implements IAnalysisOptionEditor<SankeyDraft>
+@inject OfficeStrings Text
+
+<details>
+    <summary>@Text["SankeyAppearance"]</summary>
+    <label for="sankey-title">@Text["SankeyTitle"]</label>
+    <input id="sankey-title" type="text" maxlength="160" placeholder="@Text["SankeyDefaultTitle"]" value="@A.Title"
+        @onchange="e => Set(A with { Title = e.Value?.ToString() ?? string.Empty })" />
+    <label for="sankey-order">@Text["SankeyOrder"]</label>
+    <select id="sankey-order" value="@A.Order" @onchange="e => Choice<SankeyNodeOrderMode>(e, v => A with { Order = v })">
+        @foreach (var value in Enum.GetValues<SankeyNodeOrderMode>())
+        { <option value="@value">@Text["SankeyOrder" + value]</option> }
+    </select>
+    @if (A.Order == SankeyNodeOrderMode.Automatic)
+    {
+        <label for="sankey-passes">@Text["SankeyPasses"]</label>
+        <input id="sankey-passes" type="number" min="1" max="50" value="@A.Passes" @onchange="e => Number(e, 1, 50, v => A with { Passes = v })" />
+    }
+    <label for="sankey-alignment">@Text["SankeyAlignment"]</label>
+    <select id="sankey-alignment" value="@A.Alignment" @onchange="e => Choice<SankeyVerticalAlignment>(e, v => A with { Alignment = v })">
+        @foreach (var value in Enum.GetValues<SankeyVerticalAlignment>())
+        { <option value="@value">@Text["SankeyAlign" + value]</option> }
+    </select>
+    <label for="sankey-gap">@Text["SankeyGap"]</label>
+    <input id="sankey-gap" type="number" min="0" max="49" value="@A.Gap" @onchange="e => Number(e, 0, 49, v => A with { Gap = v })" />
+    <label for="sankey-width">@Text["SankeyNodeWidth"]</label>
+    <input id="sankey-width" type="number" min="4" max="100" value="@A.NodeWidth" @onchange="e => Number(e, 4, 100, v => A with { NodeWidth = v })" />
+    <label for="sankey-curvature">@Text["SankeyCurvature"]</label>
+    <input id="sankey-curvature" type="number" min="0" max="100" value="@A.Curvature" @onchange="e => Number(e, 0, 100, v => A with { Curvature = v })" />
+    <label for="sankey-palette">@Text["SankeyPalette"]</label>
+    <select id="sankey-palette" value="@A.Palette" @onchange="e => Choice<SankeyPalette>(e, v => A with { Palette = v })">
+        <option value="@SankeyPalette.Tableau">Tableau 10</option>
+        <option value="@SankeyPalette.OkabeIto">Okabe–Ito</option>
+        <option value="@SankeyPalette.Set1">ColorBrewer Set1</option>
+        <option value="@SankeyPalette.Grayscale">@Text["SankeyGrayscale"]</option>
+    </select>
+    <label for="sankey-ribbon-color">@Text["SankeyRibbonColor"]</label>
+    <select id="sankey-ribbon-color" value="@A.RibbonColor" @onchange="e => Choice<SankeyRibbonColor>(e, v => A with { RibbonColor = v })">
+        @foreach (var value in Enum.GetValues<SankeyRibbonColor>())
+        { <option value="@value">@Text["SankeyColor" + value]</option> }
+    </select>
+    <label for="sankey-transparency">@Text["SankeyTransparency"]</label>
+    <input id="sankey-transparency" type="number" min="0" max="100" value="@A.Transparency" @onchange="e => Number(e, 0, 100, v => A with { Transparency = v })" />
+    <label><input type="checkbox" checked="@A.Outline" @onchange="e => Set(A with { Outline = e.Value is true })" /> @Text["SankeyOutline"]</label>
+    <label><input type="checkbox" checked="@A.Labels" @onchange="e => Set(A with { Labels = e.Value is true })" /> @Text["SankeyLabels"]</label>
+    @if (A.Labels)
+    {
+        <label for="sankey-label-mode">@Text["SankeyLabelMode"]</label>
+        <select id="sankey-label-mode" value="@A.LabelMode" @onchange="e => Choice<SankeyNodeLabelMode>(e, v => A with { LabelMode = v })">
+            @foreach (var value in Enum.GetValues<SankeyNodeLabelMode>())
+            { <option value="@value">@Text["SankeyLabel" + value]</option> }
+        </select>
+        @if (A.LabelMode is SankeyNodeLabelMode.NameAndPercentage or SankeyNodeLabelMode.NamePercentageAndValue)
+        {
+            <label for="sankey-basis">@Text["SankeyBasis"]</label>
+            <select id="sankey-basis" value="@A.Basis" @onchange="e => Choice<SankeyPercentageBasis>(e, v => A with { Basis = v })">
+                <option value="@SankeyPercentageBasis.ReferenceTotal">@Text["SankeyOverall"]</option>
+                <option value="@SankeyPercentageBasis.StageTotal">@Text["SankeyWithinStage"]</option>
+            </select>
+        }
+    }
+    <label><input type="checkbox" checked="@A.Headings" @onchange="e => Set(A with { Headings = e.Value is true })" /> @Text["SankeyStageLabels"]</label>
+    <label><input type="checkbox" checked="@A.Legend" @onchange="e => Set(A with { Legend = e.Value is true })" /> @Text["SankeyLegend"]</label>
+    <button type="button" @onclick="() => Set(new())">@Text["SankeyResetAppearance"]</button>
+    @if (invalid) { <p role="alert">@Text["SankeyAppearanceRange"]</p> }
+</details>
+
+@code {
+    [Parameter, EditorRequired] public SankeyDraft Draft { get; set; } = default!;
+    private SankeyAppearance A => Draft.Appearance;
+    private bool invalid;
+    private void Set(SankeyAppearance replacement)
+    {
+        invalid = false;
+        Draft.UpdateAppearance(replacement);
+    }
+    private void Number(ChangeEventArgs args, int minimum, int maximum, Func<int, SankeyAppearance> edit)
+    {
+        if (int.TryParse(args.Value?.ToString(), out var value) && value >= minimum && value <= maximum) Set(edit(value));
+        else invalid = true;
+    }
+    private void Choice<T>(ChangeEventArgs args, Func<T, SankeyAppearance> edit) where T : struct, Enum
+    {
+        if (Enum.TryParse<T>(args.Value?.ToString(), out var value) && Enum.IsDefined(value)) Set(edit(value));
+    }
+}

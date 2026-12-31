@@ -410,6 +410,8 @@ Imports System.Threading
                     AnalysisIds.ViolinPlot, Function(input, options, token) DistributionPlotApplication.RunRange(input, options, SpreadsheetAnalysisKind.ViolinPlot, token), AddressOf WrapDistribution),
                 New TypedAnalysisHandler(Of GroupedNumericData, DistributionPlotOptions, DistributionPlotResult)(
                     AnalysisIds.ViolinPlot, Function(input, options, token) DistributionPlotApplication.Run(input, options, SpreadsheetAnalysisKind.ViolinPlot, token), AddressOf WrapDistribution),
+                New TypedAnalysisHandler(Of SankeyWorksheetInput, SankeyWorksheetOptions, SankeyWorksheetResult)(
+                    AnalysisIds.SankeyPlot, AddressOf SankeyWorksheetApplication.Run, AddressOf WrapSankey),
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, DistributionCurveOptions, DistributionPlotResult)(
                     AnalysisIds.CumulativeDistributionPlot, Function(input, options, token) DistributionCurveApplication.RunRange(input, options, SpreadsheetAnalysisKind.CumulativeDistributionPlot, token), AddressOf WrapDistribution),
                 New TypedAnalysisHandler(Of GroupedNumericData, DistributionCurveOptions, DistributionPlotResult)(
@@ -520,6 +522,11 @@ Imports System.Threading
 
         Private Shared Function WrapDistribution(detail As DistributionPlotResult) As SpreadsheetAnalysisResult
             Return New SpreadsheetAnalysisResult(detail.Kind, detail.Tables.ToList(),
+                New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
+        End Function
+
+        Private Shared Function WrapSankey(detail As SankeyWorksheetResult) As SpreadsheetAnalysisResult
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.SankeyPlot, detail.Tables.ToList(),
                 New Dictionary(Of String, Double)(StringComparer.Ordinal), detail, detail.Warnings)
         End Function
 

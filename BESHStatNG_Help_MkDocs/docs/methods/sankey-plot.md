@@ -54,7 +54,69 @@ Avoid it when:
 
 ---
 
-## Selecting whole columns
+## Office development pane
+
+Open **Graphics → Sankey Plot**. You can use the development pane in English or Slovak.
+
+1. Choose **Staged Data** to read an ordered block of at least two adjacent stage columns. Select an optional weight column alongside it. **First row contains headings** skips that row in every selected range and uses the stage headings where available. Blank headings receive a stage number. Rows can enter late or end early. A missing intermediate cell breaks the connection. Turn on **Connect across missing intermediate stages** to join successive available categories across the gap.
+2. Choose **Source / Target** for a link table. Select one source column and one target column. Weight is optional. Leave both stage fields blank for automatic placement of an acyclic directed graph. To place links explicitly, select both stage columns with nonnegative whole numbers. The target stage must be greater than the source stage. Gaps between stage numbers remain in the diagram. You can use the same category name at different explicit stages.
+3. Use the same worksheet and row boundaries for all selected fields. Bounded A1 selections such as `'Study data'!A1:D22` let you choose the exact rows. Whole columns are narrowed to populated bounds. If the role boundaries differ, select matching explicit ranges. If a limit truncates a capture, confirm the listed subset of complete aligned rows to calculate that subset.
+4. Choose **Validate input** to check the ranges and data, or choose **Run analysis** and open the retained results. **Nodes** lists inbound and outbound weight, the larger of the two, and both percentage denominators as stage total and reference total. **Links** lists the resolved endpoints and aggregate weights. **Worksheet rows** explains row exclusions. **Row contributions** maps the original worksheet rows to their represented transitions.
+
+With no weight column each usable row has weight one. Positive fractions are allowed. Zero, blank or error weights are excluded. Negative, nonfinite or nonnumeric weights require correction. Blank and error categories are treated as missing. A Source / Target row with a missing endpoint is excluded. Numeric values and unambiguous numeric text use the same category identity. Other text is trimmed and compared case-sensitively. In staged and explicit input, the stage is part of each node identity. The same [rules for numeric text](#numeric-text-in-both-hosts) apply in the Office pane and Windows dialog.
+
+Node value is the larger of incoming and outgoing weight. The **stage total** sums those values within the stage. **Largest stage total** uses the largest of the stage totals as the overall reference, and **Own stage total** uses the node's stage. In the bundled examples Web has 62, which is 41.89% of the reference 148 or 47.69% of stage one's 130. Summing all ribbons counts every represented transition, so a path spanning three stages contributes its weight twice.
+
+Open **Diagram appearance** to change ordering, crossing reduction, alignment, gap, node width, curvature, palette, ribbon colouring, transparency and outlines. You can choose the node-label content and percentage basis, stage headings, legend and title. Those edits use the retained flow. At the default size the diagram is 1,013 × 613 CSS px, approximately 760 × 460 pt. Change the size under the retained chart, then inspect the new geometry. Increase the size, reduce spacing or hide labels or the legend if the whole drawing cannot fit. You can still use the tables.
+
+For insertion, inspect the **Auto**, **Right** or **Below** worksheet layout. Choose **Allow eligible pictures** for the static Sankey picture, or choose **Tables only**. Review the effective size and confirm the applicable write or overwrite. The picture can be moved and scaled in Excel, including after saving and reopening. Its ribbons and labels are baked into the image. For reflow or appearance changes, use the retained pane and insert an updated picture after reviewing it again. If the source changed, reselect and run the analysis before publishing the replacement.
+
+Use the retained chart controls to prepare **SVG**, **PNG** or **PDF (raster)** locally. PNG and PDF offer 1× and 2× raster density. PDF adds 18 pt margins. SVG keeps vector ribbons and text. Download uses the current retained geometry, independently of worksheet permission and later edits to the inserted picture. See [Export Chart](../export-chart.md#office-development-pane) for limits and dimensions.
+
+### Worked three-stage check
+
+Paste this table into `A1:D6`. Select `A1:C6` as stages and `D1:D6` as weight. Leave headings on and bridging off.
+
+| Stage 1 | Stage 2 | Stage 3 | Weight |
+|---|---|---|---:|
+| A | B | D | 2.5 |
+| A | B | D | 1.5 |
+| A | C | D | 2 |
+| E | C | F | 3 |
+| | B | F | 1 |
+
+The duplicate A → B → D paths give weight 4 to each of A → B and B → D. B receives 4 and sends 5, so its node value is 5. Stage totals are 9, 10 and 10. The reference is 10, and A's share is 60% overall or approximately 66.67% within its stage. The seven links sum to 19. For the equivalent **Source / Target** check, enter the seven links A → B 4, A → C 2, E → C 3, B → D 4, B → F 1, C → D 2 and C → F 3. Use source and target stages 1 and 2 for the first three rows, and 2 and 3 for the final four.
+
+### Stručný postup v slovenčine
+
+Otvorte **Grafika → Sankeyov diagram**. V režime **Údaje po etapách** vyberte susedné stĺpce etáp a prípadný stĺpec váh. V režime **Zdroj / cieľ** vyberte oba stĺpce kategórií. Pre automatické rozloženie nechajte oba stĺpce etáp prázdne. Pri výslovnom rozložení použite nezáporné celé čísla a cieľovú etapu väčšiu ako zdrojovú. Všetky rozsahy musia pokrývať rovnaké riadky hárka. Prázdne a chybové bunky kategórií sa považujú za chýbajúce. Prepojenie cez medzeru zapnite len vtedy, keď má tok pokračovať do najbližšej dostupnej etapy.
+
+Hodnota uzla je väčšia z prítoku a odtoku. Menovateľ percent je najväčší súčet etapy alebo súčet vlastnej etapy. Po výpočte skontrolujte tabuľky tokov a v náhľade upravte vzhľad alebo rozmery. Ak chcete vložiť statický obrázok, povoľte obrázky, skontrolujte umiestnenie a potvrďte zápis. Môžete zvoliť aj iba tabuľky. Obrázok možno v Exceli premiestniť či zmenšiť, na nové rozloženie však použite náhľad v paneli. SVG, PNG a rastrové PDF sa sťahujú nezávisle od povolenia na zápis.
+
+### Worked example with a skipped stage
+
+Enter the following values in `A1:D3`, leaving B2 empty. Select `A1:C3` as stages and `D1:D3` as weight. Enable headings, bridging, and first-appearance order.
+
+| Stage 1 | Stage 2 | Stage 3 | Weight |
+|---|---|---|---:|
+| A | | C | 8 |
+| D | B | E | 2 |
+
+The band from A to C passes through the space above B. Only D → B and B → E visit B, each with weight 2. B has incoming and outgoing weight 2. Stage totals are 10, 2 and 10, the reference is 10, and the sum of the three represented transitions is 12. Turning bridging off leaves just D → B and B → E. In **Source / Target**, enter A → C 8 at stages 1 → 3, D → B 2 at 1 → 2 and B → E 2 at 2 → 3. Explicit links apply independently of the staged-data bridging option.
+
+If the diagram cannot fit with clear bands, the Office pane keeps the result tables and withholds the picture and chart downloads. Enlarge the diagram, adjust node spacing or width, or hide labels or the legend. Review the new picture before publishing. In Windows, enlarging the embedded chart redraws the bands after a size refusal.
+
+Pri prepojení cez prázdnu bunku prechádza pás A → C voľným priestorom nad uzlom B. Do uzla B vchádza a vychádza len váha 2. Ak sa pásy a popisy nezmestia, zväčšite diagram alebo upravte medzery, šírku uzlov či popisy. V paneli môžete použiť iba tabuľky.
+
+### Numeric text in both hosts
+
+Use genuine Excel numbers when possible. Text `1,5` and `1.5` both mean 1.5 in either language, and `0,5` means 0.5. Signs and scientific notation such as `+5e-1` are supported. Grouped text must use groups of three digits, and the meaning must be unique. For example, `1,000.5` and `1.000,5` both mean 1000.5. Text `1,000` and `1.000` can mean either 1 or 1000. Correct the named worksheet cell by entering an Excel number or unambiguous text such as `1000`. Malformed numeric text, for example `1,2,3`, also requires correction.
+
+Stage numbers must be nonnegative whole numbers. Text `1,5` cannot be a stage number. In a category column, text `1,5` matches numeric 1.5 and has a different identity from 15. Use a descriptive label if an identifier would otherwise look like an ambiguous number.
+
+V oboch prostrediach znamenajú texty `1,5` a `1.5` rovnaké číslo. Pri nejednoznačnom texte `1,000` alebo `1.000` použite v označenej bunke skutočné číslo v Exceli alebo jednoznačný text, napríklad `1000`. Text `1,2,3` má neplatný formát. Číslo etapy musí byť nezáporné celé číslo.
+
+## Windows Excel-DNA selection and whole columns
 
 Select **Graphics → Sankey Plot**, then choose the input tab. Mouse column-header selections and typed forms such as `A:D`, `$A:$D`, and `'Study data'!A:D` are supported. Controls retain their selected workbook and worksheet after an active-sheet switch; reselect an unavailable or closed source.
 

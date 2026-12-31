@@ -868,6 +868,7 @@ methods:
   categories:
   - Contingency Table Analysis
 - key: SankeyPlot
+  analysisId: graphics.sankey-plot
   title: Sankey Plot
   slug: sankey-plot
   short: "**Includes:** Sankey Plot. Weighted Sankey/alluvial diagrams, staged row-by-row pathways, Source/Target link tables, optional frequency or continuous positive weights, automatic or explicit stage placement. Visualize how counts, frequencies, or other non-negative quantities flow between categorical states across two or more stages."

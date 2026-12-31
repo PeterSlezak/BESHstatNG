@@ -85,6 +85,7 @@ Imports System.Collections.Generic
         MultivariateControlCharts = 71
         PropensityScoreMatching = 72
         Manova = 73
+        SankeyPlot = 74
     End Enum
 
     ''' <summary>

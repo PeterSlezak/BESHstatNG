@@ -12,6 +12,20 @@ Imports BESHStatNG.Core.parametric
 Public NotInheritable Class OutputPlotData
     Friend Const PreparedXYKind As String = "prepared-xy"
     Friend Const PreparedCategoricalKind As String = "prepared-categorical"
+    Friend Const SankeyKind As String = "sankey-topology-v1"
+    Friend Const SankeyCapacity As String = "sankey.drawing-limit"
+
+    Friend Shared Function FromSankey(flow As SankeyPlotResult) As OutputPlotData
+        Dim payload = SankeyPlotTransport.Write(flow)
+        Return New OutputPlotData(SankeyKind, payload, "", payload.Length > 0, If(payload.Length > 0, "", SankeyCapacity))
+    End Function
+
+    Public ReadOnly Property Sankey As SankeyPlotResult
+        Get
+            If Kind <> SankeyKind OrElse Not Available OrElse Not TransportAvailable Then Return Nothing
+            Return SankeyPlotTransport.Read(Payload)
+        End Get
+    End Property
     Private ReadOnly _box As BoxPlotSeriesData
     Private ReadOnly _comparison As MultipleComparisonPlotData
     Private ReadOnly _scatter As StatisticalPlotSpec

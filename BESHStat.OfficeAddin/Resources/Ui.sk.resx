@@ -2284,4 +2284,65 @@
   <data name="ManovaRecoveryVerified" xml:space="preserve"><value>Tabuľky zostali v hárku. Grafy a ich údaje z tohto pokusu boli odstránené. Zdroj a model sa nezmenili. Skontrolujte ten istý cieľ alebo vyberte nový a potvrďte nový zápis.</value></data>
   <data name="ManovaRecoveryDeclined" xml:space="preserve"><value>Hárok zostal bez zmien. Zápis zostáva zablokovaný až do kontroly.</value></data>
   <data name="ManovaRecoveryChecked" xml:space="preserve"><value>Kontrola hárka s výsledkami MANOVA je hotová.</value></data>
+  <data name="SankeyMenu" xml:space="preserve"><value>Sankeyov diagram</value></data>
+  <data name="SankeyInput" xml:space="preserve"><value>Vstupné údaje toku</value></data>
+  <data name="SankeyMode" xml:space="preserve"><value>Režim vstupu</value></data>
+  <data name="SankeyStagedMode" xml:space="preserve"><value>Údaje po etapách</value></data>
+  <data name="SankeyLinkMode" xml:space="preserve"><value>Zdroj / cieľ</value></data>
+  <data name="SankeySource" xml:space="preserve"><value>Stĺpec zdroja</value></data>
+  <data name="SankeyTarget" xml:space="preserve"><value>Stĺpec cieľa</value></data>
+  <data name="SankeyStages" xml:space="preserve"><value>Stĺpce etáp</value></data>
+  <data name="SankeyWeight" xml:space="preserve"><value>Stĺpec váh (voliteľný)</value></data>
+  <data name="SankeySourceStage" xml:space="preserve"><value>Stĺpec etapy zdroja (voliteľný)</value></data>
+  <data name="SankeyTargetStage" xml:space="preserve"><value>Stĺpec etapy cieľa (voliteľný)</value></data>
+  <data name="SankeyInputHeadings" xml:space="preserve"><value>Prvý riadok obsahuje názvy</value></data>
+  <data name="SankeyBridge" xml:space="preserve"><value>Prepojiť cez chýbajúce medziľahlé etapy</value></data>
+  <data name="SankeyLinkHint" xml:space="preserve"><value>Vo všetkých stĺpcoch použite rovnaké riadky hárka. Pre výslovné rastúce etapy vyberte oba stĺpce etáp alebo oba nechajte prázdne pre automatické umiestnenie.</value></data>
+  <data name="SankeyStagesHint" xml:space="preserve"><value>Vyberte aspoň dva susedné stĺpce v poradí etáp. Ak vyberiete váhy, použite rovnaké riadky hárka.</value></data>
+  <data name="SankeyValidate" xml:space="preserve"><value>Overiť vstup</value></data>
+  <data name="SankeyAppearance" xml:space="preserve"><value>Vzhľad diagramu</value></data>
+  <data name="SankeyTitle" xml:space="preserve"><value>Názov diagramu</value></data>
+  <data name="SankeyDefaultTitle" xml:space="preserve"><value>Sankeyov diagram</value></data>
+  <data name="SankeyOrder" xml:space="preserve"><value>Poradie uzlov</value></data>
+  <data name="SankeyOrderAutomatic" xml:space="preserve"><value>Automatická redukcia krížení</value></data>
+  <data name="SankeyOrderFirstAppearance" xml:space="preserve"><value>Prvý výskyt</value></data>
+  <data name="SankeyOrderAlphabetical" xml:space="preserve"><value>Abecedné</value></data>
+  <data name="SankeyOrderWeightDescending" xml:space="preserve"><value>Od najväčšej hodnoty</value></data>
+  <data name="SankeyPasses" xml:space="preserve"><value>Počet prechodov na redukciu krížení</value></data>
+  <data name="SankeyAlignment" xml:space="preserve"><value>Zvislé zarovnanie</value></data>
+  <data name="SankeyAlignTop" xml:space="preserve"><value>Hore</value></data>
+  <data name="SankeyAlignCenter" xml:space="preserve"><value>Na stred</value></data>
+  <data name="SankeyAlignBottom" xml:space="preserve"><value>Dole</value></data>
+  <data name="SankeyGap" xml:space="preserve"><value>Medzera medzi uzlami (%)</value></data>
+  <data name="SankeyNodeWidth" xml:space="preserve"><value>Šírka uzla (b)</value></data>
+  <data name="SankeyCurvature" xml:space="preserve"><value>Zakrivenie pásov (%)</value></data>
+  <data name="SankeyPalette" xml:space="preserve"><value>Paleta uzlov</value></data>
+  <data name="SankeyGrayscale" xml:space="preserve"><value>Odtiene sivej</value></data>
+  <data name="SankeyRibbonColor" xml:space="preserve"><value>Farba pásov</value></data>
+  <data name="SankeyColorSource" xml:space="preserve"><value>Zdrojový uzol</value></data>
+  <data name="SankeyColorTarget" xml:space="preserve"><value>Cieľový uzol</value></data>
+  <data name="SankeyColorNeutral" xml:space="preserve"><value>Neutrálna sivá</value></data>
+  <data name="SankeyTransparency" xml:space="preserve"><value>Priehľadnosť pásov (%)</value></data>
+  <data name="SankeyOutline" xml:space="preserve"><value>Zobraziť obrysy pásov</value></data>
+  <data name="SankeyLabels" xml:space="preserve"><value>Zobraziť popisy uzlov</value></data>
+  <data name="SankeyLabelMode" xml:space="preserve"><value>Obsah popisu uzla</value></data>
+  <data name="SankeyLabelNameOnly" xml:space="preserve"><value>Názov</value></data>
+  <data name="SankeyLabelNameAndValue" xml:space="preserve"><value>Názov a hodnota</value></data>
+  <data name="SankeyLabelNameAndPercentage" xml:space="preserve"><value>Názov a percento</value></data>
+  <data name="SankeyLabelNamePercentageAndValue" xml:space="preserve"><value>Názov, percento a hodnota</value></data>
+  <data name="SankeyBasis" xml:space="preserve"><value>Menovateľ percent</value></data>
+  <data name="SankeyOverall" xml:space="preserve"><value>Najväčší súčet etapy</value></data>
+  <data name="SankeyWithinStage" xml:space="preserve"><value>Súčet vlastnej etapy</value></data>
+  <data name="SankeyStageLabels" xml:space="preserve"><value>Zobraziť názvy etáp</value></data>
+  <data name="SankeyLegend" xml:space="preserve"><value>Zobraziť legendu</value></data>
+  <data name="SankeyResetAppearance" xml:space="preserve"><value>Obnoviť vzhľad</value></data>
+  <data name="SankeyAppearanceRange" xml:space="preserve"><value>Zadajte celé číslo v zobrazenom rozsahu.</value></data>
+  <data name="SankeyDrawingFit" xml:space="preserve"><value>Pri týchto rozmeroch sa celý diagram nezmestí s voľným priestorom pre pásy a popisy. Zväčšite rozmery, upravte medzeru alebo šírku uzlov, skryte popisy či legendu alebo ponechajte tabuľky.</value></data>
+  <data name="SankeyDrawingCapacity" xml:space="preserve"><value>Tento tok prekračuje kapacitu vykreslenia. Skontrolujte tok v tabuľkách alebo vyberte menší vstup.</value></data>
+  <data name="SankeyTruncated" xml:space="preserve"><value>Limit vstupu pokrýva iba prvých {1} z {2} zarovnaných riadkov v {0}, počnúc riadkom hárka {3}. Potvrďte výpočet tejto podmnožiny alebo zmeňte výber či limit vstupu.</value></data>
+  <data name="sankey.stage-pair" xml:space="preserve"><value>Vyberte oba stĺpce etáp alebo oba nechajte prázdne.</value></data>
+  <data name="sankey.reference" xml:space="preserve"><value>Vyberte platný rozsah hárka pre položku {0}.</value></data>
+  <data name="sankey.shape" xml:space="preserve"><value>Skontrolujte počet vybraných stĺpcov pre položku {0}.</value></data>
+  <data name="sankey.alignment" xml:space="preserve"><value>Vo všetkých poliach použite rovnaký hárok a rovnaké hranice riadkov.</value></data>
+  <data name="sankey.no-data" xml:space="preserve"><value>Vyberte aspoň jeden dátový riadok okrem prípadného riadka názvov.</value></data>
 </root>

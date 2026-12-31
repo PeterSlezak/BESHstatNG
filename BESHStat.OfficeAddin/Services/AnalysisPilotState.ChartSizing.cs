@@ -29,6 +29,15 @@ public sealed partial class AnalysisPilotState
         }
         if (size == ChartSize(plot)) return true;
 
+        if (SankeySvg.IsSankey(plot))
+        {
+            // A valid viewport can be too small for a faithful route. Keep that
+            // requested size and retire the previous picture and confirmation.
+            sizedPlots.Remove(plot);
+            sizedPlots.Add(plot, new(size));
+            RetireChartSize(plot);
+            return true;
+        }
         var preview = host is IOfficeChartHost && PortableWorksheetCharts.Supports(plot)
             ? PortableWorksheetCharts.Preview(plot, strings, CdfAppearance, lifetime.Token, out _, size)
             : ResizeLegacy(LegacyPreviewPlot(plot), size);

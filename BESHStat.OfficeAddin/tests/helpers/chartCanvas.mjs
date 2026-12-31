@@ -5,7 +5,7 @@ const ns = "http://www.w3.org/2000/svg";
 
 // A DOM/Canvas mock for the two browser boundaries. It records the actual SVG handed to the
 // decoder and paints one filled chart mark over the white background to exercise file transport.
-export function chartCanvas(worksheet = false) {
+export function chartCanvas(worksheet = false, paint = null) {
     let encodes = 0, canvases = 0, last, worksheetPng;
     let fail = false, finishImage = true;
     const elements = source => Array.from(source.matchAll(/<([\w:]+)\b([^<>]*)>/g), ([, localName, raw]) => {
@@ -49,7 +49,7 @@ export function chartCanvas(worksheet = false) {
                 createElement(kind) {
                     assert.equal(kind, "canvas");
                     canvases++;
-                    let mark, background;
+                    let mark, background, pixels;
                     const canvas = {
                         width: 0, height: 0,
                         getContext: type => { assert.equal(type, "2d"); return ctx; },
@@ -92,8 +92,8 @@ export function chartCanvas(worksheet = false) {
                             const [, , sceneWidth, sceneHeight] = root.getAttribute("viewBox").split(" ").map(Number);
                             assert.equal(root.getAttribute("width"), String(worksheet ? sceneWidth : width));
                             assert.equal(root.getAttribute("height"), String(worksheet ? sceneHeight : height));
-                            const translation = /translate\(([^ ]+) ([^)]+)\)/.exec(image.markup).slice(1).map(Number);
-                            const scale = Number(/scale\(([^)]+)\)/.exec(image.markup)[1]);
+                            const translation = /translate\(([^ ]+) ([^)]+)\)/.exec(image.markup)?.slice(1).map(Number) ?? [0, 0];
+                            const scale = Number(/scale\(([^)]+)\)/.exec(image.markup)?.[1] ?? 1);
                             const dot = nodes.find(node => node.localName === "circle");
                             const shape = dot ?? nodes.find(node => node.localName === "rect" && /^#[0-9a-f]{6}$/i.test(node.values.fill) &&
                                 node.values.fill !== "#ffffff");
@@ -106,10 +106,18 @@ export function chartCanvas(worksheet = false) {
                                 y: (top * scale + translation[1]) * height / sceneHeight,
                                 width: w * scale * width / sceneWidth, height: h * scale * height / sceneHeight, rgb: [r, g, b] };
                             last = { width, height, background, mark, svg: image.markup };
+                            pixels = paint?.(image.markup, width, height);
                         },
                         getImageData(left, top, width, height) {
                             assert.equal(background, "#ffffff");
                             const data = new Uint8ClampedArray(width * height * 4).fill(255);
+                            if (pixels) {
+                                for (let y = 0; y < height; y++) {
+                                    const start = ((y + top) * canvas.width + left) * 4;
+                                    data.set(pixels.subarray(start, start + width * 4), y * width * 4);
+                                }
+                                return { data };
+                            }
                             for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
                                 if (x + left >= mark.x && x + left < mark.x + mark.width &&
                                     y + top >= mark.y && y + top < mark.y + mark.height)

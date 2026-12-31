@@ -2089,4 +2089,65 @@
   <data name="ManovaRecoveryVerified" xml:space="preserve"><value>The tables remain. The attempt’s charts and chart data were cleared. The source and fit are unchanged. Inspect the same destination or choose a new one and confirm a fresh write.</value></data>
   <data name="ManovaRecoveryDeclined" xml:space="preserve"><value>The worksheet was left as is. Writes remain blocked until you check it.</value></data>
   <data name="ManovaRecoveryChecked" xml:space="preserve"><value>MANOVA worksheet check complete.</value></data>
+  <data name="SankeyMenu" xml:space="preserve"><value>Sankey Plot</value></data>
+  <data name="SankeyInput" xml:space="preserve"><value>Flow input</value></data>
+  <data name="SankeyMode" xml:space="preserve"><value>Input mode</value></data>
+  <data name="SankeyStagedMode" xml:space="preserve"><value>Staged Data</value></data>
+  <data name="SankeyLinkMode" xml:space="preserve"><value>Source / Target</value></data>
+  <data name="SankeySource" xml:space="preserve"><value>Source column</value></data>
+  <data name="SankeyTarget" xml:space="preserve"><value>Target column</value></data>
+  <data name="SankeyStages" xml:space="preserve"><value>Stage columns</value></data>
+  <data name="SankeyWeight" xml:space="preserve"><value>Weight column (optional)</value></data>
+  <data name="SankeySourceStage" xml:space="preserve"><value>Source stage column (optional)</value></data>
+  <data name="SankeyTargetStage" xml:space="preserve"><value>Target stage column (optional)</value></data>
+  <data name="SankeyInputHeadings" xml:space="preserve"><value>First row contains headings</value></data>
+  <data name="SankeyBridge" xml:space="preserve"><value>Connect across missing intermediate stages</value></data>
+  <data name="SankeyLinkHint" xml:space="preserve"><value>Use matching worksheet rows for all columns. Select both stage columns for explicit forward stages, or leave both empty for automatic placement.</value></data>
+  <data name="SankeyStagesHint" xml:space="preserve"><value>Select two or more adjacent stage columns in order. If you select weights, use the same worksheet rows.</value></data>
+  <data name="SankeyValidate" xml:space="preserve"><value>Validate input</value></data>
+  <data name="SankeyAppearance" xml:space="preserve"><value>Diagram appearance</value></data>
+  <data name="SankeyTitle" xml:space="preserve"><value>Chart title</value></data>
+  <data name="SankeyDefaultTitle" xml:space="preserve"><value>Sankey chart</value></data>
+  <data name="SankeyOrder" xml:space="preserve"><value>Node order</value></data>
+  <data name="SankeyOrderAutomatic" xml:space="preserve"><value>Automatic crossing reduction</value></data>
+  <data name="SankeyOrderFirstAppearance" xml:space="preserve"><value>First appearance</value></data>
+  <data name="SankeyOrderAlphabetical" xml:space="preserve"><value>Alphabetical</value></data>
+  <data name="SankeyOrderWeightDescending" xml:space="preserve"><value>Largest first</value></data>
+  <data name="SankeyPasses" xml:space="preserve"><value>Crossing reduction passes</value></data>
+  <data name="SankeyAlignment" xml:space="preserve"><value>Vertical alignment</value></data>
+  <data name="SankeyAlignTop" xml:space="preserve"><value>Top</value></data>
+  <data name="SankeyAlignCenter" xml:space="preserve"><value>Center</value></data>
+  <data name="SankeyAlignBottom" xml:space="preserve"><value>Bottom</value></data>
+  <data name="SankeyGap" xml:space="preserve"><value>Node gap (%)</value></data>
+  <data name="SankeyNodeWidth" xml:space="preserve"><value>Node width (pt)</value></data>
+  <data name="SankeyCurvature" xml:space="preserve"><value>Ribbon curvature (%)</value></data>
+  <data name="SankeyPalette" xml:space="preserve"><value>Node palette</value></data>
+  <data name="SankeyGrayscale" xml:space="preserve"><value>Grayscale</value></data>
+  <data name="SankeyRibbonColor" xml:space="preserve"><value>Ribbon colour</value></data>
+  <data name="SankeyColorSource" xml:space="preserve"><value>Source node</value></data>
+  <data name="SankeyColorTarget" xml:space="preserve"><value>Target node</value></data>
+  <data name="SankeyColorNeutral" xml:space="preserve"><value>Neutral grey</value></data>
+  <data name="SankeyTransparency" xml:space="preserve"><value>Ribbon transparency (%)</value></data>
+  <data name="SankeyOutline" xml:space="preserve"><value>Show ribbon outlines</value></data>
+  <data name="SankeyLabels" xml:space="preserve"><value>Show node labels</value></data>
+  <data name="SankeyLabelMode" xml:space="preserve"><value>Node label content</value></data>
+  <data name="SankeyLabelNameOnly" xml:space="preserve"><value>Name</value></data>
+  <data name="SankeyLabelNameAndValue" xml:space="preserve"><value>Name and value</value></data>
+  <data name="SankeyLabelNameAndPercentage" xml:space="preserve"><value>Name and percentage</value></data>
+  <data name="SankeyLabelNamePercentageAndValue" xml:space="preserve"><value>Name, percentage and value</value></data>
+  <data name="SankeyBasis" xml:space="preserve"><value>Percentage denominator</value></data>
+  <data name="SankeyOverall" xml:space="preserve"><value>Largest stage total</value></data>
+  <data name="SankeyWithinStage" xml:space="preserve"><value>Own stage total</value></data>
+  <data name="SankeyStageLabels" xml:space="preserve"><value>Show stage headings</value></data>
+  <data name="SankeyLegend" xml:space="preserve"><value>Show legend</value></data>
+  <data name="SankeyResetAppearance" xml:space="preserve"><value>Reset appearance</value></data>
+  <data name="SankeyAppearanceRange" xml:space="preserve"><value>Enter a whole number within the displayed bounds.</value></data>
+  <data name="SankeyDrawingFit" xml:space="preserve"><value>The full diagram cannot fit with clear ribbons and labels at this size. Enlarge it, adjust the node gap or width, hide labels or the legend, or keep the tables.</value></data>
+  <data name="SankeyDrawingCapacity" xml:space="preserve"><value>This flow exceeds the drawing capacity. Use the tables to review the flow or select a smaller input.</value></data>
+  <data name="SankeyTruncated" xml:space="preserve"><value>The input limit covers only the first {1} of {2} aligned rows in {0}, starting at worksheet row {3}. Confirm to calculate this subset or change the selection or input limit.</value></data>
+  <data name="sankey.stage-pair" xml:space="preserve"><value>Select both stage columns or leave both empty.</value></data>
+  <data name="sankey.reference" xml:space="preserve"><value>Select a valid worksheet range for {0}.</value></data>
+  <data name="sankey.shape" xml:space="preserve"><value>Check the number of columns selected for {0}.</value></data>
+  <data name="sankey.alignment" xml:space="preserve"><value>Use the same worksheet and the same row boundaries for all roles.</value></data>
+  <data name="sankey.no-data" xml:space="preserve"><value>Select at least one data row in addition to any heading row.</value></data>
 </root>

@@ -657,9 +657,9 @@ Public NotInheritable Class SankeyPlotExcel
         Return Nothing
     End Function
 
-    Private Shared Sub DrawSankey(chart As Chart,
-                                  result As SankeyPlotResult,
-                                  appearance As SankeyPlotAppearance)
+    Private Shared Function DrawSankey(chart As Chart,
+                                       result As SankeyPlotResult,
+                                       appearance As SankeyPlotAppearance) As Boolean
         Dim legendItems As List(Of LegendItem) = Nothing
         Dim styles As Dictionary(Of String, ResolvedCategoryStyle) = ResolveCategoryStyles(result, appearance, legendItems)
         Dim layout As DrawingLayout = BuildDrawingLayout(chart, result, appearance, legendItems)
@@ -667,14 +667,26 @@ Public NotInheritable Class SankeyPlotExcel
         Dim chartObject As Object = chart
         Dim chartShapes As Object = chartObject.Shapes
 
-        DrawTitle(chartShapes, appearance, layout)
-
         Dim nodes As SankeyNode() = result.Nodes
         Dim links As SankeyLink() = result.Links
         Dim nodeById As New Dictionary(Of String, SankeyNode)(StringComparer.Ordinal)
         For Each node As SankeyNode In nodes
             nodeById(node.Id) = node
         Next
+
+        Dim stageX As Double() = BuildStageCentres(result.StageCount, layout)
+        Dim ceilings As Double() = SankeyMeasuredGeometryCore.SankeyNodeCeilings(result)
+        Dim routes As SankeyRibbonGeometry()() = New SankeyRibbonGeometry(links.Length - 1)() {}
+        For index As Integer = 0 To links.Length - 1
+            Dim link = links(index)
+            routes(index) = SankeyMeasuredGeometryCore.SankeyRibbonRoute(
+                nodeById(link.SourceNodeId), nodeById(link.TargetNodeId), link, stageX, ceilings,
+                appearance.NodeWidth, appearance.RibbonCurvature, layout.PlotTop, layout.PlotHeight,
+                appearance.NodeOutlineWeight, If(appearance.ShowRibbonOutline, appearance.RibbonOutlineWeight, 0.0F))
+            If routes(index) Is Nothing Then Return False
+        Next
+
+        DrawTitle(chartShapes, appearance, layout)
 
         'Ribbons first, then node blocks and text. This ensures labels remain legible
         'and node edges stay crisp even where many flows meet.
@@ -688,7 +700,7 @@ Public NotInheritable Class SankeyPlotExcel
                        targetNode,
                        styles,
                        appearance,
-                       layout,
+                       routes(linkIndex),
                        linkIndex)
         Next
 
@@ -702,7 +714,6 @@ Public NotInheritable Class SankeyPlotExcel
         Next
 
         If appearance.ShowNodeLabels Then
-            Dim stageX As Double() = BuildStageCentres(result.StageCount, layout)
             For nodeIndex As Integer = 0 To nodes.Length - 1
                 DrawNodeLabel(chartShapes,
                               nodes(nodeIndex),
@@ -721,7 +732,8 @@ Public NotInheritable Class SankeyPlotExcel
         If appearance.ShowLegend AndAlso legendItems.Count > 0 Then
             DrawLegend(chartShapes, legendItems, appearance, layout)
         End If
-    End Sub
+        Return True
+    End Function
 
     Private Shared Sub DrawTitle(chartShapes As Object,
                                  appearance As SankeyPlotAppearance,
@@ -749,46 +761,28 @@ Public NotInheritable Class SankeyPlotExcel
                                   targetNode As SankeyNode,
                                   styles As Dictionary(Of String, ResolvedCategoryStyle),
                                   appearance As SankeyPlotAppearance,
-                                  layout As DrawingLayout,
+                                  route As SankeyRibbonGeometry(),
                                   linkIndex As Integer)
-        Dim geometry As SankeyRibbonGeometry = SankeyMeasuredGeometryCore.SankeyRibbon(sourceNode.X, targetNode.X, appearance.NodeWidth, link.SourceTop, link.TargetTop, link.Thickness, appearance.RibbonCurvature, layout.StageCentreLeft, layout.StageCentreRight, layout.PlotTop, layout.PlotHeight)
-        If geometry Is Nothing Then Return
-        Dim sourceX As Double = geometry.SourceX
-        Dim targetX As Double = geometry.TargetX
-        Dim sourceTop As Double = geometry.SourceTop
-        Dim sourceBottom As Double = geometry.SourceBottom
-        Dim targetTop As Double = geometry.TargetTop
-        Dim targetBottom As Double = geometry.TargetBottom
-        Dim c1x As Double = geometry.C1x
-        Dim c2x As Double = geometry.C2x
+        Dim first = route(0)
+        Dim last = route(route.Length - 1)
+        Dim builder As Object = chartShapes.BuildFreeform(MsoEditingCorner, CSng(first.SourceX), CSng(first.SourceTop))
 
-        Dim builder As Object = chartShapes.BuildFreeform(MsoEditingCorner,
-                                                           CSng(sourceX),
-                                                           CSng(sourceTop))
+        For Each part As SankeyRibbonGeometry In route
+            builder.AddNodes(MsoSegmentCurve, MsoEditingCorner,
+                             CSng(part.C1x), CSng(part.SourceTop),
+                             CSng(part.C2x), CSng(part.TargetTop),
+                             CSng(part.TargetX), CSng(part.TargetTop))
+        Next
+        builder.AddNodes(MsoSegmentLine, MsoEditingCorner, CSng(last.TargetX), CSng(last.TargetBottom))
 
-        'Upper Bezier edge: source -> target.
-        builder.AddNodes(MsoSegmentCurve,
-                         MsoEditingCorner,
-                         CSng(c1x), CSng(sourceTop),
-                         CSng(c2x), CSng(targetTop),
-                         CSng(targetX), CSng(targetTop))
-
-        'Target-side vertical edge.
-        builder.AddNodes(MsoSegmentLine,
-                         MsoEditingCorner,
-                         CSng(targetX), CSng(targetBottom))
-
-        'Lower Bezier edge: target -> source.
-        builder.AddNodes(MsoSegmentCurve,
-                         MsoEditingCorner,
-                         CSng(c2x), CSng(targetBottom),
-                         CSng(c1x), CSng(sourceBottom),
-                         CSng(sourceX), CSng(sourceBottom))
-
-        'Close along the source-side node edge.
-        builder.AddNodes(MsoSegmentLine,
-                         MsoEditingCorner,
-                         CSng(sourceX), CSng(sourceTop))
+        For index As Integer = route.Length - 1 To 0 Step -1
+            Dim part As SankeyRibbonGeometry = route(index)
+            builder.AddNodes(MsoSegmentCurve, MsoEditingCorner,
+                             CSng(part.C2x), CSng(part.TargetBottom),
+                             CSng(part.C1x), CSng(part.SourceBottom),
+                             CSng(part.SourceX), CSng(part.SourceBottom))
+        Next
+        builder.AddNodes(MsoSegmentLine, MsoEditingCorner, CSng(first.SourceX), CSng(first.SourceTop))
 
         Dim ribbonShape As Object = builder.ConvertToShape()
         ChartAccessibility.Apply(LegacyChartDescriptions.SankeyLink(sourceNode, targetNode, link), Sub(value) ribbonShape.AlternativeText = value)
@@ -1147,15 +1141,23 @@ Public NotInheritable Class SankeyPlotExcel
             pChart = Nothing
         End Sub
 
-        Friend Sub Draw()
+        Friend Sub Draw(Optional resizing As Boolean = False)
             If pChart Is Nothing OrElse pIsDrawing Then Exit Sub
 
             pIsDrawing = True
             Try
                 DeleteSankeyShapes(pChart)
-                DrawSankey(pChart, pResult, pAppearance)
+                Dim fits As Boolean = DrawSankey(pChart, pResult, pAppearance)
                 pChart.Refresh()
                 SuppressAnchorChartFurniture(pChart)
+                If Not fits Then
+                    Dim message As String = If(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName = "sk",
+                        "Sankeyho diagram sa nezmestí bez prekrytia. Zväčšite graf alebo zmenšite šírku uzlov.",
+                        "The Sankey diagram cannot fit without overlap. Enlarge the chart or reduce the node width.")
+                    If Not resizing Then Throw New InvalidOperationException(message)
+                    pChart.HasTitle = True
+                    pChart.ChartTitle.Text = message
+                End If
             Finally
                 pIsDrawing = False
             End Try
@@ -1165,7 +1167,7 @@ Public NotInheritable Class SankeyPlotExcel
             If pChart Is Nothing OrElse pIsDrawing Then Exit Sub
 
             Try
-                Draw()
+                Draw(resizing:=True)
             Catch
                 'During workbook close/delete or very rapid resize, Excel can briefly
                 'invalidate ChartArea/Shapes COM objects. A later resize or explicit

@@ -3,6 +3,7 @@ Option Strict On
 Option Infer On
 Imports System.Linq
 Imports BESHStatNG.Core
+Imports BESHStatNG.Excel.Common
 
 Imports System
 Imports System.Globalization
@@ -480,8 +481,11 @@ Public Class Ui01SankeyPlot
             stageNames = Me.GetDefaultStageNames(stages.GetLength(1))
         End If
 
+        Dim headings = If(Me.ckStagedFirstRowLabels.Checked, 1, 0)
+        Dim stageRange = acquisition.ReferenceAt(0)
+        AdmitCategories(stages, stageRange.StartRow + headings, stageRange.StartColumn, SankeyWorksheetRole.StagedCategory, SlovakDiagnostics())
         Dim weights As Double() = Nothing
-        If Not String.IsNullOrWhiteSpace(Me.RefEdit_StagedWeight.Address) Then
+        If hasWeights Then
             Dim weightMatrix As Object(,) = acquisition.ReadMatrix(1)
             If Me.ckStagedFirstRowLabels.Checked Then
                 weightMatrix = Me.RemoveFirstRow(weightMatrix, "weight / frequency data")
@@ -493,7 +497,8 @@ Public Class Ui01SankeyPlot
                                             " data rows, while the staged-data range contains " &
                                             stages.GetLength(0).ToString(CultureInfo.InvariantCulture) & ".")
             End If
-            weights = Me.ToWeightVector(weightMatrix, "Weight / frequency")
+            Dim weightRange = acquisition.ReferenceAt(1)
+            weights = ReadSankeyWeights(weightMatrix, weightRange.StartRow + headings, weightRange.StartColumn, SlovakDiagnostics())
         End If
 
         Return Global.BESHStatNG.Core.SankeyPlotCore.ComputeStaged(stages,
@@ -526,6 +531,11 @@ Public Class Ui01SankeyPlot
             Throw New ArgumentException("Source and Target do not contain the same number of data rows.")
         End If
 
+        Dim headings = If(Me.ckLinkFirstRowLabels.Checked, 1, 0)
+        Dim sourceRange = acquisition.ReferenceAt(0), targetRange = acquisition.ReferenceAt(1)
+        Dim slovak = SlovakDiagnostics()
+        AdmitCategories(sourceMatrix, sourceRange.StartRow + headings, sourceRange.StartColumn, SankeyWorksheetRole.Source, slovak)
+        AdmitCategories(targetMatrix, targetRange.StartRow + headings, targetRange.StartColumn, SankeyWorksheetRole.Target, slovak)
         Dim sourceValues As Object() = Me.ToObjectVector(sourceMatrix, "Source")
         Dim targetValues As Object() = Me.ToObjectVector(targetMatrix, "Target")
 
@@ -538,7 +548,8 @@ Public Class Ui01SankeyPlot
             If weightMatrix.GetLength(0) <> sourceValues.Length Then
                 Throw New ArgumentException("The weight / frequency range does not contain the same number of data rows as Source and Target.")
             End If
-            weights = Me.ToWeightVector(weightMatrix, "Weight / frequency")
+            Dim weightRange = acquisition.ReferenceAt(weightIndex)
+            weights = ReadSankeyWeights(weightMatrix, weightRange.StartRow + headings, weightRange.StartColumn, slovak)
         End If
 
         Dim sourceStages As Integer() = Nothing
@@ -559,14 +570,20 @@ Public Class Ui01SankeyPlot
                 Throw New ArgumentException("Source stage and Target stage must contain the same number of data rows as Source and Target.")
             End If
 
-            sourceStages = Me.ToStageVector(sourceStageMatrix,
-                                            sourceValues,
-                                            targetValues,
-                                            "Source stage")
-            targetStages = Me.ToStageVector(targetStageMatrix,
-                                            sourceValues,
-                                            targetValues,
-                                            "Target stage")
+            Dim sourceStageRange = acquisition.ReferenceAt(sourceStageIndex), targetStageRange = acquisition.ReferenceAt(targetStageIndex)
+            ReDim sourceStages(sourceValues.Length - 1)
+            ReDim targetStages(sourceValues.Length - 1)
+            For i = 0 To sourceValues.Length - 1
+                If sourceValues(i) Is Nothing OrElse targetValues(i) Is Nothing OrElse
+                    (weights IsNot Nothing AndAlso (Double.IsNaN(weights(i)) OrElse weights(i) = 0)) Then Continue For
+                Dim sourceRow = sourceStageRange.StartRow + headings + i
+                Dim targetRow = targetStageRange.StartRow + headings + i
+                sourceStages(i) = SankeyWorksheetConversion.ReadStage(RawSankeyCell(sourceStageMatrix(i, 0)),
+                    SankeyWorksheetRole.SourceStage, sourceRow, sourceStageRange.StartColumn, slovak)
+                targetStages(i) = SankeyWorksheetConversion.ReadStage(RawSankeyCell(targetStageMatrix(i, 0)),
+                    SankeyWorksheetRole.TargetStage, targetRow, targetStageRange.StartColumn, slovak)
+                SankeyWorksheetConversion.RequireForward(sourceStages(i), targetStages(i), targetRow, targetStageRange.StartColumn, slovak)
+            Next
         End If
 
         Return Global.BESHStatNG.Core.SankeyPlotCore.Compute(sourceValues,
@@ -637,124 +654,34 @@ Public Class Ui01SankeyPlot
         Return result
     End Function
 
-    Private Function ToWeightVector(values As Object(,), displayName As String) As Double()
+    Friend Shared Function ReadSankeyWeights(values As Object(,), firstRow As Integer, column As Integer, slovak As Boolean) As Double()
         If values Is Nothing Then Throw New ArgumentNullException(NameOf(values))
-        If values.GetLength(1) <> 1 Then
-            Throw New ArgumentException(displayName & " must contain exactly one column.")
-        End If
-
+        If values.GetLength(1) <> 1 Then Throw New ArgumentException("Select exactly one weight column.")
         Dim result(values.GetLength(0) - 1) As Double
-        For i As Integer = 0 To result.Length - 1
-            Dim value As Object = values(i, 0)
-            If CoreDataTable.IsMissingValue(value) Then
-                result(i) = Double.NaN
-            Else
-                Dim number As Double
-                If Not Me.TryConvertToDouble(value, number) Then
-                    Throw New ArgumentException(displayName & " contains a non-numeric value at data row " &
-                                                (i + 1).ToString(CultureInfo.CurrentCulture) & ".")
-                End If
-                result(i) = number
-            End If
+        For i = 0 To result.Length - 1
+            result(i) = SankeyWorksheetConversion.ReadWeight(RawSankeyCell(values(i, 0)), firstRow + i, column, slovak)
         Next
         Return result
     End Function
 
-    ''' <summary>
-    ''' Converts an explicit stage column to integers.  Missing stage cells are tolerated
-    ''' only on rows whose Source or Target is already missing because those rows are
-    ''' excluded by the backend before stage validation.
-    ''' </summary>
-    Private Function ToStageVector(values As Object(,),
-                                   sourceValues As Object(),
-                                   targetValues As Object(),
-                                   displayName As String) As Integer()
-        If values Is Nothing Then Throw New ArgumentNullException(NameOf(values))
-        If values.GetLength(1) <> 1 Then
-            Throw New ArgumentException(displayName & " must contain exactly one column.")
-        End If
-        If values.GetLength(0) <> sourceValues.Length OrElse targetValues.Length <> sourceValues.Length Then
-            Throw New ArgumentException(displayName & " must contain the same number of data rows as Source and Target.")
-        End If
-
-        Dim result(values.GetLength(0) - 1) As Integer
-        For i As Integer = 0 To result.Length - 1
-            Dim sourceMissing As Boolean = Me.IsMissingCategory(sourceValues(i))
-            Dim targetMissing As Boolean = Me.IsMissingCategory(targetValues(i))
-            Dim value As Object = values(i, 0)
-
-            If sourceMissing OrElse targetMissing Then
-                'The backend ignores this link row before consulting the stage arrays.
-                result(i) = 0
-                Continue For
-            End If
-
-            If CoreDataTable.IsMissingValue(value) Then
-                Throw New ArgumentException(displayName & " is missing at data row " &
-                                            (i + 1).ToString(CultureInfo.CurrentCulture) & ".")
-            End If
-
-            Dim number As Double
-            If Not Me.TryConvertToDouble(value, number) OrElse
-               Double.IsNaN(number) OrElse
-               Double.IsInfinity(number) OrElse
-               number < 0.0R OrElse
-               number > Integer.MaxValue OrElse
-               Math.Abs(number - Math.Round(number)) > 0.000000001R Then
-                Throw New ArgumentException(displayName & " must contain non-negative whole-number stage values. " &
-                                            "Invalid value at data row " &
-                                            (i + 1).ToString(CultureInfo.CurrentCulture) & ".")
-            End If
-
-            result(i) = CInt(Math.Round(number))
+    Friend Shared Sub AdmitCategories(values As Object(,), firstRow As Integer, firstColumn As Integer,
+                                      role As SankeyWorksheetRole, slovak As Boolean)
+        For row = 0 To values.GetLength(0) - 1
+            For column = 0 To values.GetLength(1) - 1
+                values(row, column) = SankeyWorksheetConversion.ReadCategory(RawSankeyCell(values(row, column)),
+                    role, firstRow + row, firstColumn + column, slovak)
+            Next
         Next
-        Return result
+    End Sub
+
+    Private Shared Function RawSankeyCell(value As Object) As Object
+        ' ObjectMatrix and Value2 both retain strings. ErrorWrapper is a COM error, not a category or zero weight.
+        If TypeOf value Is System.Runtime.InteropServices.ErrorWrapper Then Return Nothing
+        Return ExcelDnaDataImporter.NormalizeExcelValue(value)
     End Function
 
-    Private Function TryConvertToDouble(value As Object, ByRef result As Double) As Boolean
-        result = Double.NaN
-        If value Is Nothing OrElse Convert.IsDBNull(value) Then Return False
-        If TypeOf value Is Boolean OrElse TypeOf value Is Date Then Return False
-
-        Try
-            If TypeOf value Is Byte OrElse
-               TypeOf value Is SByte OrElse
-               TypeOf value Is Short OrElse
-               TypeOf value Is UShort OrElse
-               TypeOf value Is Integer OrElse
-               TypeOf value Is UInteger OrElse
-               TypeOf value Is Long OrElse
-               TypeOf value Is ULong OrElse
-               TypeOf value Is Single OrElse
-               TypeOf value Is Double OrElse
-               TypeOf value Is Decimal Then
-                result = Convert.ToDouble(value, CultureInfo.InvariantCulture)
-                Return True
-            End If
-
-            Dim text As String = Convert.ToString(value, CultureInfo.CurrentCulture).Trim()
-            If text = String.Empty Then Return False
-
-            If Double.TryParse(text,
-                               NumberStyles.Float Or NumberStyles.AllowThousands,
-                               CultureInfo.CurrentCulture,
-                               result) Then
-                Return True
-            End If
-
-            Return Double.TryParse(text,
-                                   NumberStyles.Float Or NumberStyles.AllowThousands,
-                                   CultureInfo.InvariantCulture,
-                                   result)
-        Catch
-            Return False
-        End Try
-    End Function
-
-    Private Function IsMissingCategory(value As Object) As Boolean
-        If value Is Nothing OrElse Convert.IsDBNull(value) Then Return True
-        Dim text As String = TryCast(value, String)
-        Return text IsNot Nothing AndAlso String.IsNullOrWhiteSpace(text)
+    Private Shared Function SlovakDiagnostics() As Boolean
+        Return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName = "sk"
     End Function
 
     Private Function GetPlotOptions() As SankeyPlotOptions
