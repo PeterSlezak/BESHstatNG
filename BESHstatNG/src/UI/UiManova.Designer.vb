@@ -749,30 +749,28 @@ Partial Public Class UiManova
         '
         Me.inputRange.Address = ""
         Me.inputRange.BackColor = System.Drawing.Color.Transparent
-        Me.inputRange.Enabled = False
         Me.inputRange.ExcelConnector = Nothing
-        Me.inputRange.ImageMaximized = Global.BESHStatNG.My.Resources.Resources.imgMaximized
+        Me.inputRange.ImageMaximized = CType(resources.GetObject("inputRange.ImageMaximized"), System.Drawing.Image)
         Me.inputRange.ImageMinimized = CType(resources.GetObject("inputRange.ImageMinimized"), System.Drawing.Image)
-        Me.inputRange.Location = New System.Drawing.Point(20, 33)
+        Me.inputRange.Location = New System.Drawing.Point(20, 38)
         Me.inputRange.Margin = New System.Windows.Forms.Padding(4, 5, 4, 5)
         Me.inputRange.Name = "inputRange"
-        Me.inputRange.RefEditFont = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.inputRange.Size = New System.Drawing.Size(480, 40)
+        Me.inputRange.RefEditFont = New System.Drawing.Font("Segoe UI", 9.0!)
+        Me.inputRange.Size = New System.Drawing.Size(480, 32)
         Me.inputRange.TabIndex = 20
         '
         'outputRange
         '
         Me.outputRange.Address = ""
         Me.outputRange.BackColor = System.Drawing.Color.Transparent
-        Me.outputRange.Enabled = False
         Me.outputRange.ExcelConnector = Nothing
-        Me.outputRange.ImageMaximized = Global.BESHStatNG.My.Resources.Resources.imgMaximized
+        Me.outputRange.ImageMaximized = CType(resources.GetObject("outputRange.ImageMaximized"), System.Drawing.Image)
         Me.outputRange.ImageMinimized = CType(resources.GetObject("outputRange.ImageMinimized"), System.Drawing.Image)
-        Me.outputRange.Location = New System.Drawing.Point(258, 40)
+        Me.outputRange.Location = New System.Drawing.Point(255, 42)
         Me.outputRange.Margin = New System.Windows.Forms.Padding(4, 5, 4, 5)
         Me.outputRange.Name = "outputRange"
-        Me.outputRange.RefEditFont = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.outputRange.Size = New System.Drawing.Size(408, 40)
+        Me.outputRange.RefEditFont = New System.Drawing.Font("Segoe UI", 9.0!)
+        Me.outputRange.Size = New System.Drawing.Size(408, 32)
         Me.outputRange.TabIndex = 14
         '
         'UiManova

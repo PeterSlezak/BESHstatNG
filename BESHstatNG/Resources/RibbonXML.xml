@@ -78,7 +78,7 @@
 						</menu>
 						<menu id='subMenu_Multivariate' label='Multivariate Analysis' >
 							<button id="btn8_1Hotteling" label="Hotelling's T-Squared Test" onAction='OnbtmHottelingPressed' imageMso="T" />
-							<button id="btn8_9Manova" label="MANOVA (one-way and two-way)" onAction='OnbtmManovaPressed' imageMso="ChartTypeScatterInsertGallery" />
+							<button id="btn8_9Manova" label="MANOVA (one-way and two-way)" onAction='OnbtmManovaPressed' imageMso="ControlLayoutStacked" />
 							<button id="btn8_2PCA" label="Principal Component Analysis" onAction='OnbtmPCAPressed' imageMso="ChartTypeOtherInsertGallery" />
 							<button id="btm8_3CA" label="Correspondence Analysis" onAction='OnbtmCAPressed' imageMso='TableInsertExcel'/>
 							<button id="btm8_4MCA" label="Multiple Correspondence Analysis" onAction='OnbtmMCAPressed' imageMso='PivotTableOptions' />
