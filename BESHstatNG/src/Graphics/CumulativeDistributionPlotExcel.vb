@@ -809,15 +809,7 @@ Public NotInheritable Class CumulativeDistributionPlotExcel
 
         'Keep the Cartesian axes at the lower/left plot boundaries.
         '
-        'Excel's CrossesAt value belongs to the axis being crossed, not to the
-        'axis that is moved. Therefore the value axis controls where the
-        'horizontal (category/X) axis crosses, while the category/X axis controls
-        'where the vertical (value/Y) axis crosses. Keep these assignments in this
-        'order so the horizontal axis is always drawn at YMinimum (0% or 0.0).
-        Try
-            yAxis.CrossesAt = axisContext.YMinimum
-        Catch
-        End Try
+        ExcelChartAxes.PlaceBottom(xAxis, yAxis)
         Try
             xAxis.CrossesAt = axisContext.XMinimum
         Catch

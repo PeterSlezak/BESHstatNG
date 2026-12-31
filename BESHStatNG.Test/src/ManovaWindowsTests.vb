@@ -9,6 +9,7 @@ Imports System.Threading
 Imports System.Windows.Forms
 Imports BESHStatNG.AppInfrastructure
 Imports BESHStatNG.Excel.Common
+Imports InteropExcel = Microsoft.Office.Interop.Excel
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -109,6 +110,32 @@ Public Class ManovaWindowsTests
     <TestMethod>
     Public Sub RibbonManovaEditorDesignSequencePublishesAndResets()
         RibbonManovaPublishesLinkedWorksheetFromOwnerSta(True, "repeated-crossed", -6.0)
+    End Sub
+
+    <TestMethod>
+    Public Sub IntervalChartsKeepTheirLinkedZeroReferenceAboveTheBottomTicks()
+        RunOnSta("one", Sub(form, workbook, size)
+                            workbook.SourceReadLastColumn = size.Columns
+                            workbook.SourceReadLastRow = size.Rows
+                            form.inputRange.Address = $"'Trials'' data'!A1:D{size.Rows}"
+                            form.btnReadColumns.PerformClick()
+                            form.cboA.SelectedIndex = 1
+                            form.lstAvailable.SetSelected(2, True)
+                            form.lstAvailable.SetSelected(3, True)
+                            form.btnAdd.PerformClick()
+                            form.chkIntervals.Checked = True
+                            form.cboDestination.SelectedIndex = 0
+                            form.outputRange.Address = "'Trials'' data'!G1"
+                            Click(form.btnCompute, True)
+                            Assert.AreEqual(2, workbook.Charts.Count, form.txtSummary.Text)
+                            For i = 0 To 1
+                                Dim plot = workbook.Charts(i)
+                                plot.AssertBottomAxis()
+                                Dim reference = plot.Links.Count \ 2 - 1
+                                CollectionAssert.AreEqual({0.5R, 3.5R}, workbook.LinkedValues(i, reference, False))
+                                CollectionAssert.AreEqual({0.0R, 0.0R}, workbook.LinkedValues(i, reference, True))
+                            Next
+                        End Sub)
     End Sub
 
     <TestMethod>
@@ -331,6 +358,7 @@ Public Class ManovaWindowsTests
             Assert.IsNotNull(firstWrite)
             RecordCells(workbook, example, firstWrite.Intent)
             Assert.AreEqual(1, workbook.Charts.Count)
+            workbook.Charts(0).AssertBottomAxis()
             Dim links = workbook.Charts(0).Links
             Assert.IsTrue(links.All(Function(link) link.EndRow - link.StartRow + 1 = 3 OrElse link.EndRow - link.StartRow + 1 = 2))
             Assert.AreEqual(If(crossed,12,4),links.AsEnumerable().Count(Function(link) link.EndRow - link.StartRow + 1 = 3))
@@ -377,10 +405,18 @@ Public Class ManovaWindowsTests
         End If
         Assert.AreEqual(If(repeated, 1, If(example = "two", 4, 2)), workbook.Charts.Count, form.txtSummary.Text)
         Assert.IsTrue(workbook.Charts.All(Function(chart) chart.Links.Count >= 2))
+        For Each chart In workbook.Charts
+            chart.AssertBottomAxis()
+        Next
         Assert.AreEqual(If(repeated, 13.0, 0.0) + If(example = "repeated-offset", 57000000000000.0, 0.0),
                         workbook.LinkedValues(0, 0, True)(0), If(example = "repeated-offset", 0.01, 1.0E-10))
         If example = "two" Then
             Assert.AreEqual(4, workbook.Charts(3).Links.Count)
+            Dim contours = workbook.Charts(3)
+            Assert.AreEqual(InteropExcel.XlAxisCrosses.xlAxisCrossesMinimum, contours.Horizontal.Crossing)
+            Assert.AreEqual(InteropExcel.XlTickLabelPosition.xlTickLabelPositionLow, contours.Vertical.Labels)
+            Assert.AreEqual(InteropExcel.XlTickMark.xlTickMarkOutside, contours.Vertical.MajorTicks)
+            Assert.AreEqual(CType(0, InteropExcel.XlAxisCrosses), workbook.Charts(2).Horizontal.Crossing)
             Assert.AreEqual(65, workbook.LinkedValues(3, 0, False).Length)
             Assert.AreEqual(65, workbook.LinkedValues(3, 0, True).Length)
             Assert.AreEqual(2, workbook.LinkedValues(3, 1, False).Length)
@@ -488,6 +524,9 @@ Public Class ManovaWindowsTests
                 Assert.AreEqual(expected, fits, form.txtSummary.Text)
                 Assert.AreEqual(prior + 1, workbook.Created.Count, form.txtSummary.Text)
                 Dim target = workbook.Created.Last()
+                For Each chart In target.Charts
+                    chart.AssertBottomAxis()
+                Next
                 Assert.IsTrue(target.Values.Values.Any(Function(value) CStr(value) = "'" & formula), form.txtSummary.Text)
                 Return target
             End Function
@@ -499,6 +538,7 @@ Public Class ManovaWindowsTests
         Assert.AreEqual("", form.txtContrasts.Text)
         Assert.AreEqual("A", form.cboPlotEffect.Text)
         Dim one = publish(2, "Y ~ A")
+        Assert.IsTrue(one.Charts.Count > 3, "Expected diagnostics alongside the profiles.")
         Assert.IsFalse(one.Values.Values.Any(Function(value) CStr(value) = "'A×B"))
         form.cboDesign.SelectedIndex = 2
         form.cboB.SelectedIndex = 2

@@ -7,6 +7,32 @@ Imports System.Linq
 Imports BESHStatNG.Excel.Common
 Imports Microsoft.Office.Interop.Excel
 
+' Configure only real, visible Cartesian axes on charts created by this add-in.
+' Excel stores each crossing on the perpendicular axis. Low labels alone leave ticks at zero.
+Friend NotInheritable Class ExcelChartAxes
+    Private Sub New()
+    End Sub
+
+    Friend Shared Sub PlaceBottom(chart As Chart)
+        PlaceBottom(DirectCast(chart.Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary), Axis),
+                    DirectCast(chart.Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary), Axis))
+    End Sub
+
+    Friend Shared Sub PlaceBottom(horizontal As Axis, vertical As Axis, Optional leftLabels As Boolean = False)
+        vertical.Crosses = XlAxisCrosses.xlAxisCrossesMinimum
+        OuterTicks(horizontal)
+        If leftLabels Then
+            horizontal.Crosses = XlAxisCrosses.xlAxisCrossesMinimum
+            OuterTicks(vertical)
+        End If
+    End Sub
+
+    Private Shared Sub OuterTicks(target As Axis)
+        target.TickLabelPosition = XlTickLabelPosition.xlTickLabelPositionLow
+        target.MajorTickMark = XlTickMark.xlTickMarkOutside
+    End Sub
+End Class
+
 ''' <summary>Typed native adapter for prepared scatter points and CI/reference segments.
 ''' It does not calculate statistics, identify an outlier or change a stored interval.</summary>
 Public NotInheritable Class StatisticalPlotExcel
@@ -126,7 +152,7 @@ Public NotInheritable Class StatisticalPlotExcel
         vertical.MinimumScale = spec.YMinimum
         vertical.MaximumScale = spec.YMaximum
         vertical.MajorUnit = spec.YMajorUnit
-        vertical.CrossesAt = spec.YMinimum
+        ExcelChartAxes.PlaceBottom(horizontal, vertical)
         vertical.HasTitle = True
         vertical.AxisTitle.Text = spec.YAxisTitle
         vertical.TickLabels.NumberFormat = "0.#########"

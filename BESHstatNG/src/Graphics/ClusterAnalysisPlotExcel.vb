@@ -289,6 +289,7 @@ Namespace graphics
                     heightAxis.TickLabels.NumberFormat = scale.NumberFormat
                     heightAxis.CrossesAt = 0
                 End If
+                If geometry.IsSideways Then ExcelChartAxes.PlaceBottom(figure)
                 ApplyDendrogramAxisTitles(figure, presentation, labelMode, distanceAxisTitle)
                 If geometry.UsesZeroBasedHeight AndAlso leafSeries IsNot Nothing Then
                     ReserveLeafLabelMargin(figure, geometry, leafSeries.Labels)

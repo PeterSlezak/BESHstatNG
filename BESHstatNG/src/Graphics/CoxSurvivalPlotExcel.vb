@@ -97,6 +97,7 @@ Namespace graphics
                     Catch
                     End Try
                 End With
+                ExcelChartAxes.PlaceBottom(chartShape.Chart)
                 ChartAccessibility.Apply(LegacyChartDescriptions.Cox(False), Sub(value) chartShape.AlternativeText = value)
             End With
             Return chartShape.Chart

@@ -184,6 +184,7 @@ Namespace graphics
                         .Legend.LegendEntries(i).Delete
                     Next
 
+                    ExcelChartAxes.PlaceBottom(chartShape.Chart)
                     ChartAccessibility.Apply(LegacyChartDescriptions.KaplanMeier(plotData, bPlotCI, SurvivalChartPresentation.KmTimeTitle(sXaxisUnit)),
                         Sub(value) chartShape.AlternativeText = value)
 

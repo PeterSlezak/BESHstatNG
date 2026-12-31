@@ -263,6 +263,8 @@ Namespace graphics
                 .MaximumScale = xScale.Max
                 .MajorUnit = xScale.Scale
                 .CrossesAt = xScale.Min
+                .TickLabelPosition = XlTickLabelPosition.xlTickLabelPositionLow
+                .MajorTickMark = XlTickMark.xlTickMarkOutside
                 .HasTitle = True
                 .AxisTitle.Text = Global.BESHStatNG.Excel.Common.ComparisonChartPolicy.AxisTitle(data)
             End With

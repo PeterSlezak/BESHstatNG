@@ -84,6 +84,7 @@ Namespace graphics
                 .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.Text = MultivariateChartPresentation.FactorAxisTitle
                 .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.Font.Size = 16
                 .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).TickLabels.Font.Size = 14
+                ExcelChartAxes.PlaceBottom(figure)
                 .HasTitle = False
                 .HasTitle = True
                 .ChartTitle.Text = MultivariateChartPresentation.ScreeName
@@ -136,7 +137,6 @@ Namespace graphics
                     .MajorGridlines.Delete
                 End With
                 With .Axes(XlAxisType.xlValue)
-                    .CrossesAt = -1.0E+100
                     .MinimumScale = udAxisY.Min
                     .MaximumScale = udAxisY.Max
                     .MajorUnit = udAxisY.Scale
@@ -208,6 +208,7 @@ Namespace graphics
                 .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.Text = MultivariateChartPresentation.FactorCaption(factorNames(0), factorPct(0))
                 .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.Font.Size = 16
                 .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).TickLabels.Font.Size = 14
+                ExcelChartAxes.PlaceBottom(figure)
                 .HasTitle = False
                 .HasTitle = True
                 .ChartTitle.Text = MultivariateChartPresentation.FactorLoadingTitle

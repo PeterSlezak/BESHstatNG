@@ -576,6 +576,7 @@ Namespace graphics
                 .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.text = xTitle
                 .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.Font.Size = 16
                 .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).TickLabels.Font.Size = 14
+                ExcelChartAxes.PlaceBottom(chart)
                 .HasTitle = False
                 .HasTitle = True
                 .ChartTitle.Text = chartTitle

@@ -515,7 +515,6 @@ Namespace graphics
                     .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = True
                     .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.text = pYName
                 End If
-                .Axes(XlAxisType.xlValue).CrossesAt = -1.0E+50
 
                 With .Axes(XlAxisType.xlValue)
                     .MinimumScale = udBoxPlotAxis.Min
@@ -576,6 +575,11 @@ Namespace graphics
                         End If
                     Next i
                 End If
+                .Axes(XlAxisType.xlValue).CrossesAt = udBoxPlotAxis.Min
+                With .Axes(XlAxisType.xlCategory)
+                    .TickLabelPosition = XlTickLabelPosition.xlTickLabelPositionLow
+                    .MajorTickMark = XlTickMark.xlTickMarkOutside
+                End With
             End With
             ChartAccessibility.Apply(ChartDescription(appearance),Sub(value) chartShape.AlternativeText=value)
         End Sub

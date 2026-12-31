@@ -303,6 +303,8 @@ Namespace graphics
                         .MajorGridlines.Delete
                     End With
                     With .Axes(XlAxisType.xlCategory)
+                        .TickLabelPosition = XlTickLabelPosition.xlTickLabelPositionLow
+                        .MajorTickMark = XlTickMark.xlTickMarkOutside
                         .MaximumScale = 1
                         .MinimumScale = 0
                         .CrossesAt = 0

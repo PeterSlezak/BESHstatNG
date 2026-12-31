@@ -178,6 +178,7 @@ Namespace graphics
                 vertical.MinimumScale = probabilityMinimum
                 vertical.MaximumScale = probabilityMaximum
                 vertical.MajorUnit = probabilityTick
+                ExcelChartAxes.PlaceBottom(chart)
             End Sub
 
             Public Sub SetDescription(description As String) Implements ICumulativeIncidenceChart.SetDescription

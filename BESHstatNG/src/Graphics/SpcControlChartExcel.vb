@@ -645,17 +645,19 @@ Namespace graphics
             Dim showHorizontal As Boolean =
                 options.ShowHorizontalAxisOnEveryPanel OrElse panelIndex = panelCount - 1
             If showHorizontal Then
-                categoryAxis.TickLabelPosition =
-                    XlTickLabelPosition.xlTickLabelPositionNextToAxis
+                ExcelChartAxes.PlaceBottom(categoryAxis, valueAxis)
                 categoryAxis.HasTitle = options.HorizontalAxisTitle.Length > 0
                 If categoryAxis.HasTitle Then
                     categoryAxis.AxisTitle.Text = options.HorizontalAxisTitle
                     categoryAxis.AxisTitle.Font.Size = options.AxisTitleFontSize
                 End If
             Else
+                valueAxis.Crosses = XlAxisCrosses.xlAxisCrossesMinimum
                 categoryAxis.TickLabelPosition =
                     XlTickLabelPosition.xlTickLabelPositionNone
                 categoryAxis.HasTitle = False
+                categoryAxis.MajorTickMark = XlTickMark.xlTickMarkNone
+                categoryAxis.MinorTickMark = XlTickMark.xlTickMarkNone
             End If
         End Sub
 

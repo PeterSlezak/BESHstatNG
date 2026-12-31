@@ -7,9 +7,20 @@ Imports System.IO
 Imports System.Linq
 Imports BESHStatNG.Core, BESHStatNG
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
+Imports InteropExcel = Microsoft.Office.Interop.Excel
 
 <TestClass>
 Public Class HistogramRenderCommandTests
+    <TestMethod>
+    Public Sub SignedHistogramMarksFollowBinBoundariesAndResize()
+        CollectionAssert.AreEqual({10.0R, 50.0R, 90.0R, 130.0R}, HistogramFloorTicks.Positions(10, 120, 3))
+        CollectionAssert.AreEqual({24.0R, 264.0R}, HistogramFloorTicks.Positions(24, 240, 1))
+        Dim dense = HistogramFloorTicks.Positions(25, 300, 10000)
+        Assert.AreEqual(51, dense.Length)
+        Assert.AreEqual(25.0R, dense.First())
+        Assert.AreEqual(325.0R, dense.Last())
+    End Sub
+
     Public Class HistogramColorRecord
         Public Property RGB As Integer
     End Class
@@ -85,6 +96,7 @@ Public Class HistogramRenderCommandTests
         Public Property MajorUnit As Double
         Public Property CrossesAt As Double
         Public Property MajorTickMark As Integer
+        Public Property MinorTickMark As Integer
         Public Property TickLabelPosition As Integer
         Public ReadOnly Property TickLabels As New HistogramLabelsRecord
         Public ReadOnly Property AxisTitle As New HistogramTitleRecord
@@ -172,6 +184,11 @@ Public Class HistogramRenderCommandTests
         Assert.AreEqual(payload.ClassificationEdges.Last(), chart.Axes(1, 2).MaximumScale)
         Assert.AreEqual(payload.ClassificationEdges.First(), bounds(0)) : Assert.AreEqual(payload.ClassificationEdges.Last(), bounds(1))
         Assert.AreEqual(payload.Axis.YMinimum, chart.Axes(2, 1).MinimumScale)
+        Assert.IsTrue(payload.Axis.YMinimum < 0)
+        Assert.AreEqual(0.0R, chart.Axes(2, 1).CrossesAt)
+        Assert.AreEqual(CInt(InteropExcel.XlTickLabelPosition.xlTickLabelPositionLow), chart.Axes(1, 1).TickLabelPosition)
+        Assert.AreEqual(CInt(InteropExcel.XlTickMark.xlTickMarkNone), chart.Axes(1, 1).MajorTickMark)
+        Assert.AreEqual(CInt(InteropExcel.XlTickLabelPosition.xlTickLabelPositionNone), chart.Axes(1, 2).TickLabelPosition)
         Assert.AreEqual(chart.Axes(2, 1).MinimumScale, chart.Axes(2, 2).MinimumScale)
         Assert.AreEqual(chart.Axes(2, 1).MaximumScale, chart.Axes(2, 2).MaximumScale)
         StringAssert.Contains(chart.ChartTitle.Text, "[raw bins")

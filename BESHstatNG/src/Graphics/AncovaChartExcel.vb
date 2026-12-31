@@ -135,8 +135,11 @@ Friend NotInheritable Class AncovaChartExcel
             Next
             chart.HasTitle = True
             chart.ChartTitle.Text = description.Title
-            SetAxis(DirectCast(chart.Axes(InteropExcel.XlAxisType.xlCategory), InteropExcel.Axis), description.XAxis)
-            SetAxis(DirectCast(chart.Axes(InteropExcel.XlAxisType.xlValue), InteropExcel.Axis), description.YAxis)
+            Dim horizontal = DirectCast(chart.Axes(InteropExcel.XlAxisType.xlCategory), InteropExcel.Axis)
+            Dim vertical = DirectCast(chart.Axes(InteropExcel.XlAxisType.xlValue), InteropExcel.Axis)
+            SetAxis(horizontal, description.XAxis)
+            SetAxis(vertical, description.YAxis)
+            ExcelChartAxes.PlaceBottom(horizontal, vertical, leftLabels:=description.Id = "manova-hypothesis-error")
             chart.HasLegend = description.ShowLegend
             If chart.HasLegend Then
                 For i = segments.Length - 1 To 0 Step -1

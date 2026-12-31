@@ -7,6 +7,7 @@ Imports System.IO
 Imports System.Linq
 Imports BESHStatNG.Core, BESHStatNG
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
+Imports InteropExcel = Microsoft.Office.Interop.Excel
 
 <TestClass>
 Public Class StandardBoxPlotCommandTests
@@ -99,6 +100,8 @@ Public Class StandardBoxPlotCommandTests
         Public Property MaximumScale As Double
         Public Property MajorUnit As Double
         Public Property CrossesAt As Double
+        Public Property TickLabelPosition As Integer
+        Public Property MajorTickMark As Integer
         Public Property HasTitle As Boolean
         Public Property HasMajorGridlines As Boolean
         Public ReadOnly Property AxisTitle As New RecordedTitle
@@ -111,8 +114,11 @@ Public Class StandardBoxPlotCommandTests
         Public ReadOnly Property SeriesCollection As New RecordedBoxSeriesCollection
         Public ReadOnly Property Legend As New RecordedDeletion
         Public ReadOnly Property VerticalAxis As New RecordedBoxAxis
+        Public ReadOnly Property HorizontalAxis As New RecordedBoxAxis
         Public Function Axes(axisType As Integer, Optional group As Integer = 1) As RecordedBoxAxis
-            Assert.AreEqual(2, axisType) : Assert.AreEqual(1, group)
+            Assert.AreEqual(1, group)
+            If axisType = 1 Then Return HorizontalAxis
+            Assert.AreEqual(2, axisType)
             Return VerticalAxis
         End Function
     End Class
@@ -155,6 +161,9 @@ Public Class StandardBoxPlotCommandTests
             Dim invalid = shape.Chart.SeriesCollection(0)
         End Sub)
         box.RenderAllocatedBox(shape, Nothing, If(paired, plot.Axis, BoxPlotDataCore.Axis({1.0R}, {50.0R})))
+        Assert.AreEqual(shape.Chart.VerticalAxis.MinimumScale, shape.Chart.VerticalAxis.CrossesAt)
+        Assert.AreEqual(CInt(InteropExcel.XlTickLabelPosition.xlTickLabelPositionLow), shape.Chart.HorizontalAxis.TickLabelPosition)
+        Assert.AreEqual(CInt(InteropExcel.XlTickMark.xlTickMarkOutside), shape.Chart.HorizontalAxis.MajorTickMark)
         Dim series = shape.Chart.SeriesCollection
         Assert.AreEqual(If(paired, 11, 10), series.Count)
         CollectionAssert.AreEqual(New Double() {2}, DirectCast(series(7).Values, Double()))

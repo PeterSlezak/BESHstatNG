@@ -118,7 +118,12 @@ Public NotInheritable Class CategoricalHistogramExcel
 
             ConfigureChart(chart, result, resolvedAppearance)
             ChartAccessibility.Apply(ChartDescription(result,resolvedAppearance),Sub(value) chartShape.AlternativeText=value)
-            chart.Refresh()
+            If result.Options.PlotType = CategoricalHistogramPlotType.Comparative AndAlso
+                result.Options.ComparativeOrientation = CategoricalHistogramComparativeOrientation.Vertical Then
+                HistogramFloorTicks.Attach(chart, result.BinMidpoints.Length)
+            Else
+                chart.Refresh()
+            End If
             Return chartShape
         Catch ex As Exception
             If chartShape IsNot Nothing Then
@@ -170,6 +175,16 @@ Public NotInheritable Class CategoricalHistogramExcel
             ConfigureComparativeAxes(categoryAxis, valueAxis, result)
         Else
             valueAxis.MinimumScale = 0.0R
+        End If
+
+        ' For horizontal bars the percentage (value) axis runs along the bottom.
+        If ResolveChartType(result.Options) = XlChartType.xlBarClustered Then
+            ExcelChartAxes.PlaceBottom(DirectCast(valueAxis, Axis), categoryAxis)
+        ElseIf result.Options.PlotType = CategoricalHistogramPlotType.Comparative Then
+            categoryAxis.MajorTickMark = XlTickMark.xlTickMarkNone
+            categoryAxis.MinorTickMark = XlTickMark.xlTickMarkNone
+        Else
+            ExcelChartAxes.PlaceBottom(categoryAxis, DirectCast(valueAxis, Axis))
         End If
 
         If valueAxis.HasMajorGridlines Then
@@ -280,12 +295,8 @@ Public NotInheritable Class CategoricalHistogramExcel
         'percentages, as is conventional for back-to-back histograms.
         valueAxis.TickLabels.NumberFormat = "0.##;0.##;0"
 
-        'Keep bin labels at the outer edge (bottom for columns, left for bars) even
-        'though the category-axis line itself crosses through zero in the centre.
+        ' A nonzero baseline would change the length and direction of the mirrored bars.
         categoryAxis.TickLabelPosition = XlTickLabelPosition.xlTickLabelPositionLow
-
-        'CrossesAt is set on the value axis and controls where the category/baseline
-        'axis crosses it. Keeping this at zero produces the central mirror baseline.
         valueAxis.CrossesAt = 0.0R
     End Sub
 
@@ -438,4 +449,77 @@ Public NotInheritable Class CategoricalHistogramExcel
     Private Shared Function IsFiniteFraction(value As Single) As Boolean
         Return Not Single.IsNaN(value) AndAlso Not Single.IsInfinity(value) AndAlso value >= 0.0F AndAlso value <= 1.0F
     End Function
+End Class
+
+' A column chart's crossing also sets its bar origin. In a signed chart or a chart
+' with a box beneath zero, keep that origin and use chart-owned marks at the floor.
+' Category labels remain native. No extra data series, worksheet shapes or cells.
+Friend NotInheritable Class HistogramFloorTicks
+    Private WithEvents owner As Chart
+    Private ReadOnly bins As Integer
+    Private ReadOnly marks As New List(Of Object)
+    Private busy As Boolean
+
+    Private Sub New(count As Integer)
+        bins = count
+    End Sub
+
+    Friend Shared Sub Attach(target As Chart, count As Integer)
+        Dim ticks As New HistogramFloorTicks(count)
+        target.Refresh()
+        ticks.Draw(target)
+        ' The chart's event connection retains this handler for the life of the chart.
+        ticks.owner = target
+    End Sub
+
+    Friend Shared Function Positions(left As Double, width As Double, count As Integer) As Double()
+        If count < 1 OrElse width <= 0 Then Return Array.Empty(Of Double)()
+        ' Space marks at bin boundaries. Limit the number of shapes on dense histograms.
+        Dim stepSize = Math.Max(1, CInt(Math.Ceiling(count / Math.Max(1.0R, Math.Min(120.0R, width / 6.0R)))))
+        Dim values As New List(Of Double)
+        For i As Integer = 0 To count - 1 Step stepSize
+            values.Add(left + width * i / count)
+        Next
+        values.Add(left + width)
+        Return values.ToArray()
+    End Function
+
+    Private Sub Draw(target As Chart)
+        Dim area = target.PlotArea
+        Dim left = CDbl(area.InsideLeft), width = CDbl(area.InsideWidth)
+        Dim bottom = CDbl(area.InsideTop) + CDbl(area.InsideHeight)
+        If width <= 0 OrElse area.InsideHeight <= 0 Then Return
+        Dim positionsX = Positions(left, width, bins)
+        Dim container As Object = target
+        ' Only remove lines created by this instance. Never enumerate user drawings.
+        While marks.Count > positionsX.Length
+            marks(marks.Count - 1).Delete()
+            marks.RemoveAt(marks.Count - 1)
+        End While
+        For i As Integer = 0 To positionsX.Length - 1
+            Dim x = CSng(positionsX(i))
+            If i = marks.Count Then
+                Dim tick As Object = container.Shapes.AddLine(x, CSng(bottom), x, CSng(bottom + 3))
+                tick.Line.ForeColor.RGB = RGB(100, 100, 100)
+                tick.Line.Weight = 0.75F
+                marks.Add(tick)
+            Else
+                marks(i).Left = x
+                marks(i).Top = CSng(bottom)
+                marks(i).Height = 3.0F
+            End If
+        Next
+    End Sub
+
+    Private Sub Resized() Handles owner.Resize
+        If busy OrElse owner Is Nothing Then Return
+        busy = True
+        Try
+            Draw(owner)
+        Catch ex As System.Runtime.InteropServices.COMException
+            ' An Excel resize can coincide with chart deletion.
+        Finally
+            busy = False
+        End Try
+    End Sub
 End Class

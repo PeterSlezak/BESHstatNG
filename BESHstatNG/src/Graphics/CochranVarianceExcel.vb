@@ -64,6 +64,7 @@ Namespace graphics
                     .HasTitle=True : .AxisTitle.Text="Group / batch [identity]"
                     .CategoryType=2 : .TickLabelSpacing=1 : .TickMarkSpacing=1
                     .TickLabelPosition=XlTickLabelPosition.xlTickLabelPositionLow
+                    .MajorTickMark=XlTickMark.xlTickMarkOutside
                     .TickLabels.Font.Size=9
                 End With
                 With chart.Axes(XlAxisType.xlValue,XlAxisGroup.xlPrimary)

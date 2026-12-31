@@ -137,7 +137,6 @@ Namespace graphics
                 With .Axes(XlAxisType.xlValue)
                     .MinimumScale = axis.Min
                     .MaximumScale = axis.Max
-                    .CrossesAt = 0
                     .MajorUnit = axis.Scale
                     .HasTitle = False
                     .HasTitle = True
@@ -158,6 +157,7 @@ Namespace graphics
                 .ChartTitle.Text = Me.pTitle
             End With
 
+            ExcelChartAxes.PlaceBottom(shp.Chart)
             ChartAccessibility.Apply(ChartSemanticDescription.Create(If(String.IsNullOrWhiteSpace(pTitle), "Calibration plot", pTitle), "Mean predicted probability", "Observed event rate",
                 "The identity diagonal represents perfect calibration; points are the existing observed bin summaries, not confidence intervals."),
                 Sub(value) shp.AlternativeText = value)

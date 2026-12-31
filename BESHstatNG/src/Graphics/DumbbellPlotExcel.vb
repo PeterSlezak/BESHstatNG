@@ -578,6 +578,7 @@ Public NotInheritable Class DumbbellPlotExcel
                 .AxisTitle.Font.Color = appearance.TextColor
             End If
             .TickLabelPosition = XlTickLabelPosition.xlTickLabelPositionLow
+            .MajorTickMark = XlTickMark.xlTickMarkOutside
             .TickLabels.Font.Size = appearance.XAxisLabelFontSize
             .TickLabels.Font.Color = appearance.TextColor
             .TickLabels.NumberFormat = axisContext.XNumberFormat

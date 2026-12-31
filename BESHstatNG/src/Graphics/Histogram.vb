@@ -178,6 +178,7 @@ Namespace graphics
                     AttachBoxPlotOverlay(DirectCast(chart, Chart), q1, median, q3, low, high, outliers,
                                          xmin, xmax, ymin, ymax, centre, halfHeight, preparedRawPlot IsNot Nothing)
                 End Sub,Sub(value) chartShape.AlternativeText=value)
+            If dYMin < 0 Then HistogramFloorTicks.Attach(chartShape.Chart, iNoBins)
             Catch
                 Try : chartShape.Delete() : Catch : End Try
                 Throw
@@ -236,7 +237,6 @@ Namespace graphics
                     .MinimumScale = dYMin
                     .MaximumScale = dYMax
                     .MajorUnit = dYMajor
-                    .CrossesAt = 0.0R
                     .TickLabels.NumberFormat = "0.##;;0"
                     Try
                         .MajorGridlines.Delete()
@@ -283,6 +283,14 @@ Namespace graphics
                         .Format.Line.Visible = False
                     End With
                 End If
+
+                ' The box extends the Y domain below zero. Keep the frequency bars based at zero.
+                .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).CrossesAt = 0.0R
+                With .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary)
+                    .TickLabelPosition = XlTickLabelPosition.xlTickLabelPositionLow
+                    .MajorTickMark = If(dYMin < 0, XlTickMark.xlTickMarkNone, XlTickMark.xlTickMarkOutside)
+                    .MinorTickMark = XlTickMark.xlTickMarkNone
+                End With
 
                 'Draw the box plot only after Excel has finalized both axis scales.
                 'Unlike the previous thick-line approximation, this uses chart-contained

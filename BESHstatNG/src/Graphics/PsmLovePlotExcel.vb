@@ -153,6 +153,8 @@ Namespace graphics
                     .MajorUnitIsAuto = True
                     .HasTitle = True
                     .AxisTitle.Text = spec.XAxisTitle
+                    .TickLabelPosition = XlTickLabelPosition.xlTickLabelPositionLow
+                    .MajorTickMark = XlTickMark.xlTickMarkOutside
                     Try
                         .MajorGridlines.Border.Color = RGB(230, 230, 230)
                     Catch
@@ -164,6 +166,8 @@ Namespace graphics
                     .MaximumScale = spec.MaximumY
                     .MajorUnit = 1
                     .ReversePlotOrder = spec.ReverseY
+                    ' On a reversed scale, the largest Y value is at the bottom.
+                    .CrossesAt = If(spec.ReverseY, spec.MaximumY, spec.MinimumY)
                     .HasTitle = False
                     Try
                         .TickLabelPosition = XlTickLabelPosition.xlTickLabelPositionNone

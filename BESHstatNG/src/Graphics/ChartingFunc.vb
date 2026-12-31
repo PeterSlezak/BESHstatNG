@@ -169,7 +169,6 @@ Namespace graphics
                         .Axes(XlAxisType.xlCategory).MinimumScale = udPlotAxis.Min
                         .Axes(XlAxisType.xlCategory).MaximumScale = udPlotAxis.Max
                         .Axes(XlAxisType.xlCategory).MajorUnit = udPlotAxis.Scale
-                        .Axes(XlAxisType.xlValue).CrossesAt = -1.0E+100
                         .Axes(XlAxisType.xlCategory).CrossesAt = -1.0E+100
 
                         .SeriesCollection.NewSeries
@@ -185,6 +184,7 @@ Namespace graphics
                     End With
                     'Mandatory supported axis/title setters remain within this owned transaction.
                     ApplyScatterAxisTitles(shp.Chart, strYname, strXname, strTitle)
+                    ExcelChartAxes.PlaceBottom(shp.Chart)
                     ChartAccessibility.Apply(ScatterDescription(strTitle, strXname, strYname), Sub(text) shp.AlternativeText = text)
                     Return shp.Chart
                 End With

@@ -79,6 +79,7 @@ Namespace graphics
                 .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = False
                 .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).HasTitle = True
                 .Axes(XlAxisType.xlValue, XlAxisGroup.xlPrimary).AxisTitle.Text = MultivariateChartPresentation.ContributionAxisTitle
+                ExcelChartAxes.PlaceBottom(figure)
                 .ChartTitle.Font.Bold = True
             End With
             If chartShape IsNot Nothing Then ChartAccessibility.Apply(ChartSemanticDescription.Create(
@@ -213,7 +214,6 @@ Namespace graphics
                 .Axes(XlAxisType.xlCategory).MinimumScale = udPlotAxisX.Min
                 .Axes(XlAxisType.xlCategory).MaximumScale = udPlotAxisX.Max
                 .Axes(XlAxisType.xlCategory).MajorUnit = udPlotAxisX.Scale
-                .Axes(XlAxisType.xlValue).CrossesAt = -1.0E+100
                 .Axes(XlAxisType.xlCategory).CrossesAt = -1.0E+100
                 .Axes(XlAxisType.xlValue).MinimumScale = udPlotAxisY.Min
                 .Axes(XlAxisType.xlValue).MaximumScale = udPlotAxisY.Max
@@ -240,6 +240,7 @@ Namespace graphics
                 .ChartTitle.Text = MultivariateChartPresentation.CorrespondenceTitle
                 .ChartTitle.Font.Bold = True
             End With
+            ExcelChartAxes.PlaceBottom(figure)
             FitEqualPlotUnits(figure, udPlotAxisX.Max - udPlotAxisX.Min, udPlotAxisY.Max - udPlotAxisY.Min)
             If chartShape IsNot Nothing Then ChartAccessibility.Apply(ChartSemanticDescription.Create(
                 MultivariateChartPresentation.CorrespondenceTitle, "Axis 1", "Axis 2",

@@ -180,6 +180,7 @@ Namespace graphics
                         .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).HasTitle = True
                         .Axes(XlAxisType.xlCategory, XlAxisGroup.xlPrimary).AxisTitle.text = "Upper distance to median"
                 End With
+                ExcelChartAxes.PlaceBottom(chartShape.Chart)
                 ChartAccessibility.Apply(ChartSemanticDescription.Create("Symmetry plot - " & If(strTitle, String.Empty),
                     "Upper distance to median", "Lower distance to median",
                     "Paired ordered distances from the sample median. The identity reference y = x compares upper and lower spread descriptively; it is not a confidence interval or a hypothesis decision threshold."),

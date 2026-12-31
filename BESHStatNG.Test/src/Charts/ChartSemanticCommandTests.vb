@@ -9,6 +9,7 @@ Imports BESHStatNG.Core
 Imports BESHStatNG.Core.Agreement
 Imports BESHStatNG.Core.CausalInference
 Imports BESHStatNG.Excel.Common
+Imports InteropExcel = Microsoft.Office.Interop.Excel
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
 <TestClass>
@@ -298,6 +299,9 @@ Public Class ChartSemanticCommandTests
         CollectionAssert.AreEqual({"X", "Nula", "Chýbajúca Ω"}, series(3).Labels.Select(Function(point) point.DataLabel.Text).ToArray())
         Assert.IsTrue(shape.Chart.Legend.Entries(4).Deleted)
         Assert.IsTrue(shape.Chart.Y.ReversePlotOrder)
+        Assert.AreEqual(shape.Chart.Y.MaximumScale, shape.Chart.Y.CrossesAt)
+        Assert.AreEqual(CInt(InteropExcel.XlTickLabelPosition.xlTickLabelPositionLow), shape.Chart.X.TickLabelPosition)
+        Assert.AreEqual(CInt(InteropExcel.XlTickMark.xlTickMarkOutside), shape.Chart.X.MajorTickMark)
     End Sub
 
     <DataTestMethod><DataRow(75,False)><DataRow(76,True)><DataRow(1,False)>

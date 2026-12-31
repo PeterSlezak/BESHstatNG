@@ -4,6 +4,7 @@ Imports System.Collections.Generic
 Imports System.Linq
 Imports System.Xml.Linq
 Imports BESHStatNG.Excel.Common
+Imports InteropExcel = Microsoft.Office.Interop.Excel
 Imports BESHStatNG.Core.parametric
 Imports Microsoft.VisualStudio.TestTools.UnitTesting
 
@@ -80,6 +81,7 @@ Public Class DunnettMcpFollowupTests
         Public Property MajorUnitIsAuto As Boolean
         Public Property ReversePlotOrder As Boolean
         Public Property TickLabelPosition As Integer
+        Public Property MajorTickMark As Integer
         Public Property AxisTitle As New DunnettPlotTitle
         Public Property MajorGridlines As New DunnettPlotGrid
     End Class
@@ -232,6 +234,9 @@ Public Class DunnettMcpFollowupTests
         Assert.IsFalse(shape.Chart.HasLegend)
         Assert.AreEqual("Two-sided single-step Dunnett simultaneous " & ((1-alpha)*100).ToString("0") & "% CIs" & vbLf & "Treatment minus control; null = 0",shape.Chart.ChartTitle.Text)
         Assert.AreEqual("Treatment minus control",shape.Chart.X.AxisTitle.Text)
+        Assert.AreEqual(CInt(InteropExcel.XlTickLabelPosition.xlTickLabelPositionLow), shape.Chart.X.TickLabelPosition)
+        Assert.AreEqual(CInt(InteropExcel.XlTickMark.xlTickMarkOutside), shape.Chart.X.MajorTickMark)
+        Assert.AreEqual(shape.Chart.Y.MinimumScale, shape.Chart.Y.CrossesAt)
         For i=0 To data.Estimates.Length-1
             Dim row=prepared.Result.Comparisons(i)
             Assert.AreEqual(row.Difference,DirectCast(points.XValues,Double())(i))

@@ -470,7 +470,6 @@ Namespace graphics
                     .Axes(XlAxisType.xlValue).MinimumScale = plan.YScale.Min
                     .Axes(XlAxisType.xlValue).MaximumScale = plan.YScale.Max
                     .Axes(XlAxisType.xlValue).MajorUnit = plan.YScale.Scale
-                    .Axes(XlAxisType.xlValue).CrossesAt = -1.0E+100
                     .Axes(XlAxisType.xlCategory).CrossesAt = -1.0E+100
 
                     .SeriesCollection.NewSeries()
@@ -499,6 +498,7 @@ Namespace graphics
                     End With
 
                     ApplyTitles(ch, plan)
+                    ExcelChartAxes.PlaceBottom(ch)
                 End With
                 ChartAccessibility.Apply(Global.BESHStatNG.Excel.Common.ChartSemanticDescription.Create(plan.ChartTitle & " / " & plan.ChartSubtitle,
                     plan.XAxisTitle,plan.YAxisTitle,"Descriptive signed deviation: stored normal score minus the selected reference value at observed x. Zero reference means zero deviation; no confidence band or normality-test decision is plotted."),

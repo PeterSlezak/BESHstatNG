@@ -201,6 +201,7 @@ Public NotInheritable Class KiteChartExcel
             Next
 
             ConfigureAxes(chart, result, resolvedAppearance)
+            ExcelChartAxes.PlaceBottom(chart)
             ConfigureLegend(chart,
                             legendSeriesIndices,
                             resolvedAppearance.ShowLegend,

@@ -239,6 +239,9 @@ Public Class LegacyInteropChartCommandTests
                 Case "set_HasTitle"
                     If kind Is GetType(InteropExcel.Chart) Then TitleVisibility.Add(CBool(callInfo.Args(0)))
                     Return Done(Nothing)
+                Case "set_Crosses", "set_TickLabelPosition", "set_MajorTickMark"
+                    AxisValues(seriesOrdinal & ":" & name) = CDbl(callInfo.Args(0))
+                    Return Done(Nothing)
                 Case "set_MinimumScale", "set_MaximumScale", "set_MajorUnit", "set_CrossesAt"
                     Dim key = seriesOrdinal & ":" & name
                     Dim requestedAxisValue = CDbl(callInfo.Args(0))
@@ -271,6 +274,35 @@ Public Class LegacyInteropChartCommandTests
             Return Array.IndexOf(New String() {"InsideLeft", "InsideTop", "InsideWidth", "InsideHeight"}, member.Substring(4))
         End Function
     End Class
+
+    Private Shared Sub AssertBottom(commands As NativeCommands)
+        Assert.AreEqual(CDbl(InteropExcel.XlAxisCrosses.xlAxisCrossesMinimum), commands.AxisValues("-2:set_Crosses"))
+        Assert.AreEqual(CDbl(InteropExcel.XlTickLabelPosition.xlTickLabelPositionLow), commands.AxisValues("-1:set_TickLabelPosition"))
+        Assert.AreEqual(CDbl(InteropExcel.XlTickMark.xlTickMarkOutside), commands.AxisValues("-1:set_MajorTickMark"))
+    End Sub
+
+    <TestMethod>
+    Public Sub BottomPlacementDoesNotPinTheScaleOrChangeTheOtherAxis()
+        Dim commands As New NativeCommands()
+        ExcelChartAxes.PlaceBottom(commands.Native(Of InteropExcel.Chart)())
+        AssertBottom(commands)
+        Assert.AreEqual(3, commands.AxisValues.Count)
+    End Sub
+
+    <TestMethod>
+    Public Sub HorizontalBarsUseTheValueAxisForBottomTicks()
+        Dim commands As New NativeCommands()
+        Dim chart = commands.Native(Of InteropExcel.Chart)()
+        Dim percent = DirectCast(chart.Axes(InteropExcel.XlAxisType.xlValue), InteropExcel.Axis)
+        Dim bins = DirectCast(chart.Axes(InteropExcel.XlAxisType.xlCategory), InteropExcel.Axis)
+        percent.CrossesAt = 0.0R
+        ExcelChartAxes.PlaceBottom(percent, bins)
+        Assert.AreEqual(CDbl(InteropExcel.XlAxisCrosses.xlAxisCrossesMinimum), commands.AxisValues("-1:set_Crosses"))
+        Assert.AreEqual(CDbl(InteropExcel.XlTickLabelPosition.xlTickLabelPositionLow), commands.AxisValues("-2:set_TickLabelPosition"))
+        Assert.AreEqual(CDbl(InteropExcel.XlTickMark.xlTickMarkOutside), commands.AxisValues("-2:set_MajorTickMark"))
+        Assert.AreEqual(0.0R, commands.AxisValues("-2:set_CrossesAt"))
+        Assert.IsFalse(commands.AxisValues.ContainsKey("-2:set_Crosses"))
+    End Sub
 
     Friend Shared Sub Capture(name As String,commands As NativeCommands)
         Dim folder=Environment.GetEnvironmentVariable("BESH_CHART_SEMANTIC_CAPTURE")
@@ -321,6 +353,7 @@ Public Class LegacyInteropChartCommandTests
             Next
             Assert.AreEqual(0.0R,commands.AxisValues("-2:set_MinimumScale"))
             Assert.AreEqual(1.0R,commands.AxisValues("-2:set_MaximumScale"))
+            AssertBottom(commands)
             Capture("km-native-commands-" & plotCi & ".txt",commands)
         End If
         Assert.AreEqual(1,commands.Allocations)
@@ -411,6 +444,7 @@ Public Class LegacyInteropChartCommandTests
         Bits(expectedY, commands.Series(0).Y)
         If chartType <> "loading" Then CollectionAssert.AreEqual(labels,
             commands.Series(0).Labels.OrderBy(Function(entry) entry.Key).Select(Function(entry) entry.Value).ToArray())
+        AssertBottom(commands)
         Dim xSpan = commands.AxisValues("-1:set_MaximumScale") - commands.AxisValues("-1:set_MinimumScale")
         Dim ySpan = commands.AxisValues("-2:set_MaximumScale") - commands.AxisValues("-2:set_MinimumScale")
         Dim physicalUnit = Math.Min(432.0R / xSpan, 173.0R / ySpan)

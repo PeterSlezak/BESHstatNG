@@ -102,6 +102,7 @@ Public Class AncovaWindowsTests
                                         CollectionAssert.AreEqual(New Integer() {7, 4, 2},
                                             workbook.Charts.Select(Function(chart) chart.Links.Count \ 2).ToArray())
                                         For Each chart In workbook.Charts
+                                            chart.AssertBottomAxis()
                                             Assert.IsTrue(chart.Links.All(Function(link) link.EndColumn = link.StartColumn))
                                             Assert.IsTrue(chart.Links.All(Function(link) link.StartColumn >= 5))
                                             Trace("Chart geometry " & String.Join(", ", chart.Geometry) &
@@ -529,7 +530,34 @@ Public Class AncovaWindowsTests
             Return drawing
         End Function
 
+        Friend NotInheritable Class RecordedAxis
+            Friend Crossing As InteropExcel.XlAxisCrosses
+            Friend Labels As InteropExcel.XlTickLabelPosition
+            Friend MajorTicks As InteropExcel.XlTickMark
+
+            Friend Function Record(kind As Type, message As IMethodCallMessage) As Tuple(Of Boolean, Object)
+                Select Case message.MethodName
+                    Case "set_Crosses"
+                        Crossing = CType(CInt(message.Args(0)), InteropExcel.XlAxisCrosses)
+                    Case "set_TickLabelPosition"
+                        Labels = CType(CInt(message.Args(0)), InteropExcel.XlTickLabelPosition)
+                    Case "set_MajorTickMark"
+                        MajorTicks = CType(CInt(message.Args(0)), InteropExcel.XlTickMark)
+                End Select
+                Return Nothing
+            End Function
+        End Class
+
         Friend NotInheritable Class RecordedChart
+            Friend ReadOnly Horizontal As New RecordedAxis()
+            Friend ReadOnly Vertical As New RecordedAxis()
+
+            Friend Sub AssertBottomAxis()
+                Assert.AreEqual(InteropExcel.XlAxisCrosses.xlAxisCrossesMinimum, Vertical.Crossing)
+                Assert.AreEqual(InteropExcel.XlTickLabelPosition.xlTickLabelPositionLow, Horizontal.Labels)
+                Assert.AreEqual(InteropExcel.XlTickMark.xlTickMarkOutside, Horizontal.MajorTicks)
+            End Sub
+
             Friend Shape As Object
             Friend Geometry As Single()
             Friend Series As Integer
@@ -708,6 +736,9 @@ Public Class AncovaWindowsTests
 
         Private Function DrawCall(chart As RecordedChart, callInfo As IMethodCallMessage) As Tuple(Of Boolean, Object)
             Select Case callInfo.MethodName
+                Case "Axes"
+                    Dim axis = If(CInt(callInfo.Args(0)) = CInt(InteropExcel.XlAxisType.xlCategory), chart.Horizontal, chart.Vertical)
+                    Return Reply(Proxy(GetType(InteropExcel.Axis), AddressOf axis.Record))
                 Case "get_Left" : Return Reply(chart.Geometry(0))
                 Case "get_Top" : Return Reply(chart.Geometry(1))
                 Case "get_Width" : Return Reply(chart.Geometry(2))

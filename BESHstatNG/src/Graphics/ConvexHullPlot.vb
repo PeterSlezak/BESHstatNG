@@ -178,6 +178,7 @@ Public NotInheritable Class ConvexHullPlotExcel
             End If
 
             ConfigureAxes(chart, resolvedAppearance)
+            ExcelChartAxes.PlaceBottom(chart)
             ConfigureLegend(chart,
                             legendSeriesIndices,
                             resolvedAppearance.ShowLegend OrElse (result.HasGrouping AndAlso resolvedAppearance.ShowGroupLegend))
