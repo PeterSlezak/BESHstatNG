@@ -1,6 +1,7 @@
 # What's New
 
 ## version 1.3.5.0 (2027-xx-xx)
+- Added new post-hoc tests to the Kruskal–Wallis tests: Conover–Iman, DSCF, Holm.
 - New normality tests added - Shapiro–Francia, and Cramér–von Mises test.
 - Added dedicated one and two-way ANOCOVA interface.
 - Dunnett's MCP after one-way ANOVA numerical precision defect in the one-way ANOVA implementation in specific input datasets resolved. 
