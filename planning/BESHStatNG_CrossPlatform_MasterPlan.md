@@ -1,14 +1,16 @@
 # BESHStatNG cross-platform master plan
 
-**Phase 09 closed by the owner · 197 of 276 batches accepted (71.4%) · 77 planned · 2 historical closures**
+**31 December 2026 · 198 of 276 batches accepted (71.7%) · 76 planned · 2 historical closures**
 
-[Progress](#progress) · [Phase 07](#phase-07) · [Phase 09](#phase-09) · [Next work](#next-work) · [Planned batches](#planned-batches) · [Phase 10A · PK/PD](#phase-10a) · [Phase 11A · Meta-analysis and forecasting](#phase-11a) · [Delivery checks](#delivery-checks) · [Earlier batches](#earlier-batches)
+**Current work** — The owner accepted corrected 10.06, including CF1–CF3. Phase 10 is **6/15 accepted**. The next batch is [10.07 · Preview and fallback choices](#next-work).
+
+[Progress](#progress) · [Acceptance history](#acceptance-history) · [Phase 10](#phase-10) · [Next work](#next-work) · [Planned batches](#planned-batches) · [Phase 10A · PK/PD](#phase-10a) · [Phase 11A · Meta-analysis and forecasting](#phase-11a) · [Delivery checks](#delivery-checks) · [Earlier batches](#earlier-batches) · [Phase 07](#phase-07) · [Phase 09](#phase-09)
 
 The goal is to bring BESHStatNG analyses to Excel on Windows, the web and Mac while keeping one statistical implementation. Windows Excel-DNA is the supported product. Phase 09 adds the Office workflows for Control Charts, Multivariate Control Charts and Propensity Score Matching alongside the Windows workflows. Factor Analysis and Discriminant Analysis each offer optional input review. The earlier native inventory recorded 274 worksheet exports, 1,006 argument identities and 81 Help topics. Deployment and live cross-platform qualification remain ahead.
 
 ## Progress
 
-Each numbered batch counts once, regardless of effort. **79** entries fall outside the accepted total. Of these, **77** are planned batches and **2** are historical closures. Maintenance corrections and extensions stay with their original batches.
+Each numbered batch counts once, regardless of effort. The **78** entries outside the accepted total comprise **76** planned batches and **2** historical closures. Maintenance corrections and extensions stay with their original batches.
 
 | Phase | Scope | Accepted | Pending or planned | Closed without a pass |
 |---|---|---:|---:|---:|
@@ -23,61 +25,46 @@ Each numbered batch counts once, regardless of effort. **79** entries fall outsi
 | 07 | Survival and mixed models | 11/11 | 0 | 0 |
 | 08 | Multivariate analysis | 7/7 | 0 | 0 |
 | 09 | Process control and propensity scores | 6/6 | 0 | 0 |
-| 10 | Charts, rendering and export | 5/15 | 10 | 0 |
+| 10 | Charts, rendering and export | 6/15 | 9 | 0 |
 | 10A | Pharmacokinetics, pharmacodynamics and bioequivalence | 0/20 | 20 | 0 |
 | 11 | Excel Custom Functions | 0/19 | 19 | 0 |
 | 11A | Meta-analysis, time-series forecasting and seasonal decomposition | 0/16 | 16 | 0 |
 | 12 | Deployment and versioning | 0/6 | 6 | 0 |
 | 13 | Cross-platform release verification | 0/6 | 6 | 0 |
-| **Total** | **17 phases including 04A, 10A and 11A** | **197/276** | **77** | **2** |
+| **Total** | **17 phases including 04A, 10A and 11A** | **198/276** | **76** | **2** |
 
-The original plan contained 240 batches. Phase 10A added 20 PK/PD batches and Phase 11A adds 16 meta-analysis and time-series batches. All 191 prior acceptances stand. Progress was 79.6% under the original scope and 73.5% after adding Phase 10A.
+The original plan contained 240 batches. Phase 10A added 20 PK/PD batches and Phase 11A added 16 meta-analysis and time-series batches. At the time of expansion, the 191 accepted batches represented 79.6% of 240, then 73.5% of 260. Phase 09 added six acceptances and 10.06 added one.
+
+**Integration status.** The last confirmed integration covers 197/276 batches through Phase 09. The owner has also accepted the private 10.06 candidate. Its integration into `main` remains unconfirmed. The progress table counts owner acceptances.
 
 Phase 04A remains closed by owner decision. **04A.48** stopped incomplete. **04A.74** was closed administratively. Neither counts as a verified pass or pending implementation. Existing limitations, historical failed checks and scoped exceptions retain their original status.
 
-## Phase 07
+## Acceptance history
 
-**11/11 complete (100%).** The Windows and Office workflows use shared model results. Feature availability still depends on the selected model, fit quality and host.
+All 11 [Phase 07](#phase-07) batches and all seven [multivariate analysis](#multivariate-analysis) batches are accepted. The owner closed [Phase 09](#phase-09) after accepting all six batches and corrections P9C1–P9C10.
 
-| Batch | Delivered capability | Boundary to preserve |
-|---|---|---|
-| 07.01 | Kaplan–Meier and log-rank analysis | Preserve censoring, tie handling and group identities. |
-| 07.02 | Cox proportional hazards regression | Preserve fit defaults, coefficient ordering, strata and tie choices. |
-| 07.03 | Mixed models for repeated measures (MMRM) | Preserve subject and visit alignment and covariance structure. |
-| 07.04 | Linear mixed models (LMM) | Keep fit and inference availability explicit. |
-| 07.05 | Survival and mixed-model post-estimation | Bind predictions, comparisons and diagnostics to the fitted data. |
-| 07.06 | MMRM contrasts, covariance and inference | Retain qualified REML inference and the safeguards on unsupported ML or unstable fits. |
-| 07.07 | LMM random effects and fit summaries | Preserve optimizer restrictions and comparison eligibility. |
-| 07.08 | Aalen–Johansen estimates | Include undisplayed competing causes in risk accounting. Uncertainty for these curves is unavailable. |
-| 07.09 | Fine–Gray regression | Preserve the point fit, baseline, profile predictions and explicit refusal of unsupported fits. |
-| 07.10 | Competing-risk interfaces, Gray’s test, eligible Fine–Gray coefficient inference and shared worksheet limits | Windows has editable cumulative incidence charts. 10.04 added Office observed and predicted cumulative incidence curves. |
-| 07.11 | Optional Cox proportional hazards score tests | Depends on 07.02 and 07.05. Identity, log, rank and pooled Kaplan–Meier time transforms. Joint GLOBAL inference with coefficient and authored term tests. Preserve Cox fits and residual definitions. |
+## Phase 10
 
-The accepted 07.10 changes are integrated through commit `9f2215dd3e661068bc8f6e699f6d18c92c44582a`, including the shared I/O and worker paging changes and the owner's Cox options-tab guards. The archived 1,551-row ASCII-stratum paging check passed with PH enabled. A heavier Unicode-stratum case with residual output timed out both before and after the PH correction.
+**Charts, rendering and export · 6/15 accepted (40%) · 9 planned.** The owner accepted batches 10.01–10.06. See the [accepted chart batches](#charts) for the earlier work.
 
-### Scientific checks to retain
+### Corrected 10.06 · Multivariate, SPC, agreement and comparison plots
 
-- **MMRM** — preserve all 136 denominator-df comparisons at absolute tolerance 0.0005. On incomplete panels, retain qualified REML inference for unstructured Kenward–Roger or Satterthwaite and homogeneous AR(1) Satterthwaite. ML Satterthwaite in those cases keeps estimates and ordinary variances only. A Kenward–Roger request converted to REML follows REML eligibility.
-- **Office LMM** — compare fits only on the same captured rows. Simple correlated REML requires Projected BFGS. Preserve the expanded Kenward–Roger restrictions and the documented random-effect and residual precision differences.
-- **Competing risks** — retain Fine–Gray point results when group-specific censoring adjustments prevent qualified coefficient inference. Baseline and prediction uncertainty remain unavailable.
-- **Cox** — compare transformed times, test statistics, degrees of freedom and p-values with a pinned `survival::cox.zph` reference. Recheck ties, censoring, strata, robust fits, exact ties and singular designs. Preserve explicit limits on unsupported cases.
-- **Earlier methods** — retain the Fisher–Freeman–Halton ordering limitation. Ill-conditioned zero-inflated Poisson fits may be unstable even after reported convergence. With nonunit Gaussian prior weights, preserve the native summary convention and Office restrictions on tests, likelihood criteria and Cook’s distance.
+The owner accepted the software on 31 December 2026, including CF1–CF3. The prerequisites were 08.05, 09.04 and 10.02. This high-risk batch covered intervals, panels and labels, including PCA, CA and Love plots.
 
-**Workbook behaviour.** Read and write limits are independent. Windows defaults to Unlimited and the Office pane to 100,000 positions each. Input truncation requires review before fitting. Output truncation preserves the fitted result. Plan worksheet values and drawings before creating destinations. Keep native placement checks, chart dependencies, result reuse and paged Office transfers intact.
+- **Multivariate plots.** Office can switch the retained PCA loading view to a 2D biplot at scaling 0, 0.5 or 1. CF3 links each loading ray and its tip to the same editable X/Y coordinates. Preserve equal physical units, typed groups and worksheet links.
+- **Process control.** Paired panels share the point axis. Traces break at phase and stage boundaries. A point can show both an exclusion and a signal.
+- **Agreement and comparisons.** Passing–Bablok retains editable links. Eligible Bland–Altman and Deming charts use native XY output. CF2 distinguishes lower-only, upper-only, missing and unbounded limits. A zero-width interval has one visible cap. Static worksheet images require permission.
+- **Propensity scores.** CF1 displays each Love plot row caption once. Zero retains a marker and an undefined standardized mean difference has none. Declining the image preserves the table and eligible editable score distribution.
+
+**Accepted tree** — `c99304222b2d74771bf15ffee9e2295f7d4f9422` on private branch `10.06-cf-1e42cc`. At handoff the changes were unstaged, uncommitted and unpushed. Verify the accepted tree or its integrated equivalent before continuing. The branch HEAD alone did not contain the accepted changes.
+
+**Verification.** The initial 10.06 candidate passed 58 focused Debug cases. The correction passed eight managed and eight Node cases with no final failures or skips. These were separate runs. Worksheet behavior was simulated. Browser, live Excel-DNA, desktop Office.js, Excel Online and real workbook save/reopen checks remain unrun. Mac remains unobserved. Live appearance, recalculation, resizing and persistence still require qualification.
 
 ## Next work
 
-Phase 08 is closed by the owner with recorded limitations. The owner accepted corrected 08.06 including DL3 and FA1–FA7 at tree `a0e3ce3b1a58bb23449a86fc233900c796444337`. The historical FA1–FA4 patch start was `83d090f21b0705ddb227720ad1c994cda15b2b5d`. The earlier acceptances were `62263a3f392894ee6c0fc73378399a2c47c3d6d1` for DL3 and FA1–FA4, `0c9b5b9162a1c82b2667e32da243d151f8f6b715` for FA5 and `ba0600557c6fedf201cebe7ff1428538e78d612f` for FA6.
+**10.07 · Preview and fallback choices** is next. Its formal prerequisite 10.02 is accepted. A single-agent implementation prompt has been prepared. No implementation result or owner acceptance has been recorded for 10.07.
 
-Local main integrates the accepted 08.06 tree in `d8843b219c1af6e7e712b2a5601c62f93e05246c`. At the time, the local tracking ref agreed and the noninteractive GitHub query could not reach port 443. Corrected 08.05 including DL1 and DL2 remains integrated in `5bbdeb588336b270459ed4c040523377efbb8bbb` at tree `4a60fd924dca4cf0dda7ebb97f07aaedddf2c577`.
-
-The owner accepted DA4 and corrected 08.07 at tree `330f354055e4a0ad410a26ed9884b4a06a866cba`. All seven Phase 08 batches are accepted. Local main integrates that exact tree in `1817c03ce04b3a24f32b8b09865eb28c5c5e8b`. At the time, the local tracking ref pointed to the same commit and the live remote query was blocked on port 443.
-
-08.07 adds Office discriminant fitting and keeps optional input review for Factor Analysis and Discriminant Analysis. Both graphical interfaces share retained-sample K-fold feasibility, typed class collision checks and explicit prior validation. Each subsequent batch requires separate approval. 10.06 is the next eligible batch. Its prerequisites 08.05, 09.04 and 10.02 are accepted.
-
-The owner accepted P8C1–P8C19 and closed Phase 08 with recorded limitations. The accepted corrections cover PCA streaming and concurrency, hierarchical clustering, CA and MCA fitting and retained worksheet output, bilingual diagnostics, generated Help and verification tools. All seven batches remain accepted. The corrections add no batch credit, and the original 26 Excel-DNA release-note entries are retained.
-
-The closing campaign passed 32,798 of 32,823 managed tests, 2,165 Node tests and all 526 active Scripts checks. The Debug wrapper stopped after Common. The owner accepted the recorded ANOVA and Common chart-cutoff failures, two Help Python source-literal failures, numeric differences in 15 Windows recordings and the historical Python and Ribbon findings. The full simulated CA and MCA workflows passed with high latency at extreme inputs. Live Excel-DNA, desktop Office.js, Excel Online and real workbook save/reopen were unrun. Mac was unobserved.
+Before insertion, show the selected worksheet renderer for each plot, explain any fidelity limits and let the user review eligible editable charts, permitted static images or tables only. Preserve the accepted 10.06 behavior in mixed reports. Run only directly affected Debug unit tests for 10.07. General insertion, resize and export work belongs to 10.08.
 
 | Workstream | Practical order |
 |---|---|
@@ -88,32 +75,14 @@ The closing campaign passed 32,798 of 32,823 managed tests, 2,165 Node tests and
 | Meta-analysis and forecasting | After Phase 11, deliver the meta-analysis and time-series suites in 11A, then verify both together before production registration. |
 | Distribution | 12.01 can start independently. Keep development sideloading separate from production distribution. |
 
-MV4 preserves captured workbook names and the explicit unavailable fallback. P8C6 resolved the measured large-PCA overlap timeout. Retain the successful PCA and hierarchical controls during 13.05, alongside CA/MCA capacity, memory, cancellation and recovery checks.
-
-## Phase 09
-
-**Process control and propensity scores.** The owner closed Phase 09 on 2026-12-31 with all six batches and P9C1–P9C10 accepted. The integrated baseline is 197/276. Corrections add no batch credit.
-
-Integration verification was limited to directly affected Debug tests and metadata consistency checks. Browser, live Excel-DNA, desktop Office.js, Excel Online and real workbook save/reopen were unrun. Mac remains unobserved.
-
-| ID | Deliverable | Depends on | Risk | Acceptance check |
-|---|---|---|---|---|
-| 09.01 | Shewhart charts | 01.08, 10.01 | High | Match X-bar and range limits, sample order and rule flags. |
-| 09.02 | Multivariate and time-weighted charts | 09.01 | High | Verify T², CUSUM, covariance and rule diagnostics. |
-| 09.03 | Nearest-neighbour propensity matching | 01.08, 06.02, 03.03 | High | Retain source rows, fitted scores and reproducible seeded matches. |
-| 09.04 | Matching inference and balance | 09.03, 10.02 | High | Check weights, strata, bootstrap inference, sensitivity and Love plot data. |
-| 09.05 | Process capability and univariate variants | 09.01 | High | Preserve process limits, phase boundaries and each rule flag. |
-| 09.06 | Matching options and overlap | 09.03 | High | Reproduce calipers, trimming, common support and match identities. |
-
 ## Planned batches
 
-The 77 planned batches comprise 41 from the original schedule, 20 in Phase 10A and 16 in Phase 11A. A range includes both endpoints. Existing work can supply a starting implementation. Acceptance still requires the listed result.
+The 76 planned batches comprise 40 from the original schedule, 20 in Phase 10A and 16 in Phase 11A. A range includes both endpoints. Existing work can supply a starting implementation. Acceptance still requires the listed result.
 
 ### 10 · Charts, rendering and export
 
 | ID | Deliverable | Depends on | Risk | Acceptance check |
 |---|---|---|---|---|
-| 10.06 | Multivariate, SPC, agreement and comparison plots | 08.05, 09.04, 10.02 | High | Verify intervals, panels and labels, including PCA, CA and Love plots. |
 | 10.07 | Preview and fallback choices | 10.02 | High | Explain the selected renderer and any fidelity limits before insertion. |
 | 10.08 | Insertion, resize and export | 10.03–10.07 | High | Verify dimensions and fidelity for SVG, PNG and the PDF provider. |
 | 10.09 | Sankey diagrams | 10.05 | High | Preserve flow totals and ribbon geometry. |
@@ -389,7 +358,7 @@ Run directly affected Debug unit tests during development, followed by one full 
 2. **Preserve boundaries.** Core owns statistics. Common owns typed requests and results. Hosts own selection, UI, rendering and publication. Keep the .NET Standard 2.0 boundary while Windows requires .NET Framework 4.8.
 3. **Prove the calculation.** Match inputs, coding, estimator and conventions to an independent reference. Cover edge cases, refusals and unavailable output. Preserve historical comparisons and justify any new expectations.
 4. **Prove the workflow.** Check source identity, consent, cancellation, limits and result reuse. Report managed, simulated workbook and live Excel evidence separately. A release claim requires testing on the named host.
-5. **Deliver and record.** Run the [verification suites](../scripts/README.md), update Help and examples, and preserve the original outcomes. Record the owner’s decision and integration before advancing a count. Keep the Windows installer and Office deployment independent.
+5. **Deliver and record.** Follow the owner’s verification scope for each batch using the [verification suites](../scripts/README.md). Update Help and examples, and preserve the original outcomes. Record owner acceptance and integration separately. Advance the integrated count only after both are confirmed. Keep the Windows installer and Office deployment independent.
 
 ## Earlier batches
 
@@ -641,12 +610,77 @@ The index below preserves every earlier ID. Open a phase to look up a feature. F
 | 08.02 | Correspondence analysis and multiple correspondence analysis. The owner accepted corrected CA1–CA4 at tree `0c2977f36455c1a6667665f77c03918f6cc8f832`. MV4 remains accepted. Local main integrates that exact tree in `8da8d022`. |
 | 08.01 | Correlation and covariance PCA with source-linked scores and loadings, plus one-sample, paired and pooled independent Hotelling T² with simultaneous intervals. Office provides basic XY and scree plots. Windows covariance PCA retains exact constant variables when total variance is positive, displays `N/A` for their undefined standardized values and draws advanced views when the fitted directions support them. Integrated in `38a65caf`. |
 
+<details>
+<summary>Multivariate acceptance history and verification limits</summary>
+
+The owner accepted corrected 08.06 including DL3 and FA1–FA7 at tree `a0e3ce3b1a58bb23449a86fc233900c796444337`. The historical FA1–FA4 patch start was `83d090f21b0705ddb227720ad1c994cda15b2b5d`. The earlier acceptances were `62263a3f392894ee6c0fc73378399a2c47c3d6d1` for DL3 and FA1–FA4, `0c9b5b9162a1c82b2667e32da243d151f8f6b715` for FA5 and `ba0600557c6fedf201cebe7ff1428538e78d612f` for FA6.
+
+Local main integrates the accepted 08.06 tree in `d8843b219c1af6e7e712b2a5601c62f93e05246c`. At the time, the local tracking ref agreed and the noninteractive GitHub query could not reach port 443. Corrected 08.05 including DL1 and DL2 remains integrated in `5bbdeb588336b270459ed4c040523377efbb8bbb` at tree `4a60fd924dca4cf0dda7ebb97f07aaedddf2c577`.
+
+The owner accepted DA4 and corrected 08.07 at tree `330f354055e4a0ad410a26ed9884b4a06a866cba`. All seven Phase 08 batches are accepted. Local main integrates that exact tree in `1817c03ce04b3a24f32b8b09865eb28c5c5e8b`. At the time, the local tracking ref pointed to the same commit and the live remote query was blocked on port 443.
+
+08.07 adds Office discriminant fitting and keeps optional input review for Factor Analysis and Discriminant Analysis. Both graphical interfaces share retained-sample K-fold feasibility, typed class collision checks and explicit prior validation.
+
+The owner accepted P8C1–P8C19 and closed Phase 08 with recorded limitations. The accepted corrections cover PCA streaming and concurrency, hierarchical clustering, CA and MCA fitting and retained worksheet output, bilingual diagnostics, generated Help and verification tools. All seven batches remain accepted. The corrections add no batch credit, and the original 26 Excel-DNA release-note entries are retained.
+
+The closing campaign passed 32,798 of 32,823 managed tests, 2,165 Node tests and all 526 active Scripts checks. The Debug wrapper stopped after Common. The owner accepted the recorded ANOVA and Common chart-cutoff failures, two Help Python source-literal failures, numeric differences in 15 Windows recordings and the historical Python and Ribbon findings. The full simulated CA and MCA workflows passed with high latency at extreme inputs. Live Excel-DNA, desktop Office.js, Excel Online and real workbook save/reopen were unrun. Mac was unobserved.
+
+MV4 preserves captured workbook names and the explicit unavailable fallback. P8C6 resolved the measured large-PCA overlap timeout. Retain the successful PCA and hierarchical controls during 13.05, alongside CA/MCA capacity, memory, cancellation and recovery checks.
+
+</details>
+
 ### Charts
 
-| Batch | Integrated scope |
+| Batch | Accepted scope and integration status |
 |---|---|
 | 10.01 | Portable chart document, geometry validation, transport and renderer capability selection |
 | 10.02 | Native Office charts, SVG preview, permitted PNG fallback and recovery for mixed worksheet reports. Verified in software with simulated Office interop. Live Excel qualification remains pending. |
 | 10.03 | Histograms, categorical histograms, box-and-whisker plots and violin plots in Office, with editable charts or permitted PNG fallback where eligible. Integrated in `6a129752`. |
 | 10.04 | Office CDF, ECDF, ROC, normal Q–Q, Kaplan–Meier, Cox and observed and predicted cumulative incidence plots. Includes the Dunnett Help example. Integrated in `a27a14c7`. |
 | 10.05 | Shared vector chart geometry and CDF callout placement that preserves nearby curve jumps in SVG previews and PNG output. Integrated in `deea9225`. |
+| 10.06 | Multivariate, SPC, agreement and comparison plots, including CF1–CF3. [Accepted software and verification limits](#phase-10). Integration pending confirmation. |
+
+## Phase 07
+
+**11/11 complete (100%).** The Windows and Office workflows use shared model results. Feature availability still depends on the selected model, fit quality and host.
+
+| Batch | Delivered capability | Boundary to preserve |
+|---|---|---|
+| 07.01 | Kaplan–Meier and log-rank analysis | Preserve censoring, tie handling and group identities. |
+| 07.02 | Cox proportional hazards regression | Preserve fit defaults, coefficient ordering, strata and tie choices. |
+| 07.03 | Mixed models for repeated measures (MMRM) | Preserve subject and visit alignment and covariance structure. |
+| 07.04 | Linear mixed models (LMM) | Keep fit and inference availability explicit. |
+| 07.05 | Survival and mixed-model post-estimation | Bind predictions, comparisons and diagnostics to the fitted data. |
+| 07.06 | MMRM contrasts, covariance and inference | Retain qualified REML inference and the safeguards on unsupported ML or unstable fits. |
+| 07.07 | LMM random effects and fit summaries | Preserve optimizer restrictions and comparison eligibility. |
+| 07.08 | Aalen–Johansen estimates | Include undisplayed competing causes in risk accounting. Uncertainty for these curves is unavailable. |
+| 07.09 | Fine–Gray regression | Preserve the point fit, baseline, profile predictions and explicit refusal of unsupported fits. |
+| 07.10 | Competing-risk interfaces, Gray’s test, eligible Fine–Gray coefficient inference and shared worksheet limits | Windows has editable cumulative incidence charts. 10.04 added Office observed and predicted cumulative incidence curves. |
+| 07.11 | Optional Cox proportional hazards score tests | Depends on 07.02 and 07.05. Identity, log, rank and pooled Kaplan–Meier time transforms. Joint GLOBAL inference with coefficient and authored term tests. Preserve Cox fits and residual definitions. |
+
+The accepted 07.10 changes are integrated through commit `9f2215dd3e661068bc8f6e699f6d18c92c44582a`, including the shared I/O and worker paging changes and the owner's Cox options-tab guards. The archived 1,551-row ASCII-stratum paging check passed with PH enabled. A heavier Unicode-stratum case with residual output timed out both before and after the PH correction.
+
+### Scientific checks to retain
+
+- **MMRM** — preserve all 136 denominator-df comparisons at absolute tolerance 0.0005. On incomplete panels, retain qualified REML inference for unstructured Kenward–Roger or Satterthwaite and homogeneous AR(1) Satterthwaite. ML Satterthwaite in those cases keeps estimates and ordinary variances only. A Kenward–Roger request converted to REML follows REML eligibility.
+- **Office LMM** — compare fits only on the same captured rows. Simple correlated REML requires Projected BFGS. Preserve the expanded Kenward–Roger restrictions and the documented random-effect and residual precision differences.
+- **Competing risks** — retain Fine–Gray point results when group-specific censoring adjustments prevent qualified coefficient inference. Baseline and prediction uncertainty remain unavailable.
+- **Cox** — compare transformed times, test statistics, degrees of freedom and p-values with a pinned `survival::cox.zph` reference. Recheck ties, censoring, strata, robust fits, exact ties and singular designs. Preserve explicit limits on unsupported cases.
+- **Earlier methods** — retain the Fisher–Freeman–Halton ordering limitation. Ill-conditioned zero-inflated Poisson fits may be unstable even after reported convergence. With nonunit Gaussian prior weights, preserve the native summary convention and Office restrictions on tests, likelihood criteria and Cook’s distance.
+
+**Workbook behaviour.** Read and write limits are independent. Windows defaults to Unlimited and the Office pane to 100,000 positions each. Input truncation requires review before fitting. Output truncation preserves the fitted result. Plan worksheet values and drawings before creating destinations. Keep native placement checks, chart dependencies, result reuse and paged Office transfers intact.
+
+## Phase 09
+
+**Process control and propensity scores.** The owner closed Phase 09 on 2026-12-31 with all six batches and P9C1–P9C10 accepted. At closure, 197/276 batches were integrated. The six batches and their corrections were committed, pushed and synchronized at `4a68308ed9ea64818a162c754915f5aaf36f7b83`, tree `8b27483a0aaa91c7eab10934098c518996c69a54`. Corrections add no batch credit.
+
+All 13 directly affected Debug tests, both Debug builds and four generator consistency checks passed at integration. Browser, live Excel-DNA, desktop Office.js, Excel Online and real workbook save/reopen were unrun. Mac remains unobserved.
+
+| ID | Deliverable | Depends on | Risk | Acceptance check |
+|---|---|---|---|---|
+| 09.01 | Shewhart charts | 01.08, 10.01 | High | Match X-bar and range limits, sample order and rule flags. |
+| 09.02 | Multivariate and time-weighted charts | 09.01 | High | Verify T², CUSUM, covariance and rule diagnostics. |
+| 09.03 | Nearest-neighbour propensity matching | 01.08, 06.02, 03.03 | High | Retain source rows, fitted scores and reproducible seeded matches. |
+| 09.04 | Matching inference and balance | 09.03, 10.02 | High | Check weights, strata, bootstrap inference, sensitivity and Love plot data. |
+| 09.05 | Process capability and univariate variants | 09.01 | High | Preserve process limits, phase boundaries and each rule flag. |
+| 09.06 | Matching options and overlap | 09.03 | High | Reproduce calipers, trimming, common support and match identities. |
