@@ -15,7 +15,8 @@ Public Class GroupedAnalysisSourceSuccessorTests
     <TestMethod>
     Public Sub AncovaEnumOnlyAppendsToTheIntegratedEntryContract()
         Dim contractPath = Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), GroupedAnalysisSourceLineage.ContractsPath)
-        Dim candidate = File.ReadAllBytes(contractPath)
+        Dim candidate = GroupedAnalysisSourceSuccessor.ResolveAncovaContracts(Predecessor())
+        CollectionAssert.AreEqual(File.ReadAllBytes(contractPath), GroupedAnalysisSourceSuccessor.ApplyKruskalPostHocOptions(GroupedAnalysisSourceSuccessor.AppendPhase09Enums(candidate)))
         Dim text = Encoding.UTF8.GetString(candidate)
         Dim insertion = text.IndexOf(GroupedAnalysisSourceSuccessor.AncovaMember, StringComparison.Ordinal)
         Assert.IsTrue(insertion >= 0)
@@ -68,9 +69,18 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Dim factor = GroupedAnalysisSourceSuccessor.AppendFactorEnum(clustering)
         Dim discriminant = GroupedAnalysisSourceSuccessor.AppendDiscriminantEnum(factor)
         Dim ancova = GroupedAnalysisSourceSuccessor.AppendAncovaEnum(discriminant)
+        CollectionAssert.AreEqual(ancova, GroupedAnalysisSourceSuccessor.ResolveAncovaContracts(old))
+        Dim phase09 = GroupedAnalysisSourceSuccessor.AppendPhase09Enums(ancova)
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.AppendPhase09Enums(phase09))
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.ApplyKruskalPostHocOptions(ancova))
+        Dim kruskalOptions = GroupedAnalysisSourceSuccessor.ApplyKruskalPostHocOptions(phase09)
         CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(),
-            GroupedAnalysisSourceLineage.ContractsPath)), ancova)
-        CollectionAssert.AreEqual(ancova, GroupedAnalysisSourceSuccessor.Resolve(GroupedAnalysisSourceLineage.ContractsPath, old))
+            GroupedAnalysisSourceLineage.ContractsPath)), kruskalOptions)
+        CollectionAssert.AreEqual(kruskalOptions, GroupedAnalysisSourceSuccessor.Resolve(GroupedAnalysisSourceLineage.ContractsPath, old))
+        Assert.ThrowsException(Of InvalidDataException)(
+            Sub() GroupedAnalysisSourceSuccessor.ApplyKruskalPostHocOptions(phase09.Concat(New Byte() {10}).ToArray()))
+        Assert.ThrowsException(Of InvalidDataException)(
+            Sub() GroupedAnalysisSourceSuccessor.ApplyKruskalPostHocOptions(kruskalOptions))
         Assert.ThrowsException(Of InvalidDataException)(
             Sub() GroupedAnalysisSourceSuccessor.AppendFactorEnum(clustering.Concat(New Byte() {10}).ToArray()))
         Assert.ThrowsException(Of InvalidDataException)(
@@ -319,7 +329,10 @@ Public Class GroupedAnalysisSourceSuccessorTests
         Assert.IsFalse(GroupedAnalysisSourceLineage.MatchesSource(GroupedAnalysisSourceLineage.ContractsPath, "7c6ff02d9810d23e702ef07af8a6facc0d38920d97f58ea75971bbac180a5bae", old), "The authenticated old stage is no longer the current successor.")
         Dim snapshots = HistoricalSnapshots()
         Dim kruskal = GroupedAnalysisSourceLineage.KruskalPath
-        Assert.AreSame(snapshots(kruskal), GroupedAnalysisSourceSuccessor.Resolve(kruskal, snapshots(kruskal)))
+        Dim kruskalSuccessor = GroupedAnalysisSourceSuccessor.Resolve(kruskal, snapshots(kruskal))
+        Assert.AreEqual("ebe3db59650422175e79b16802c2441b1ab6661077eb40b53566f237558d5d10", Digest(kruskalSuccessor))
+        CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SpreadsheetTableReferenceFixture.SourceRoot(), kruskal)), kruskalSuccessor)
+        Assert.ThrowsException(Of InvalidDataException)(Sub() GroupedAnalysisSourceSuccessor.Resolve(kruskal, kruskalSuccessor))
 
         Dim anova = GroupedAnalysisSourceLineage.AnovaPath
         Dim corrected = snapshots(anova)

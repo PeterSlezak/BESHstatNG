@@ -30,12 +30,13 @@ Public NotInheritable Class WindowsAnovaWorkflowAdapter
     Public Shared Function CaptureDunnettInput(data As MultiGroupsUnpairedData) As AssumptionReportInput
         Dim captured = ExcelDnaSharedApplicationAdapter.ToGroupedNumericData(data)
         Dim original = WindowsUnivariateInputAdapter.GetOriginalSelection(data)
-        Dim sources As IEnumerable(Of UnivariateObservationSource) = Nothing
         If original IsNot Nothing AndAlso original.Names.SequenceEqual(captured.GroupNames) Then
             Dim values = original.Groups
-            If values.Length = captured.Groups.Length AndAlso Enumerable.Range(0, values.Length).All(Function(g) values(g).SequenceEqual(captured.Groups(g))) Then sources = original.Sources
+            If values.Length = captured.Groups.Length AndAlso Enumerable.Range(0, values.Length).All(Function(g) values(g).SequenceEqual(captured.Groups(g))) Then
+                Return original
+            End If
         End If
-        Return New AssumptionReportInput(captured.Groups, captured.GroupNames, sources)
+        Return New AssumptionReportInput(captured.Groups, captured.GroupNames)
     End Function
 
     Public Shared Function PrepareSupplements(data As MultiGroupsUnpairedData, options As AnovaGroupedWorkflowOptions,

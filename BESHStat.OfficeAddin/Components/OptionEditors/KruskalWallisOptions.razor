@@ -1,15 +1,35 @@
 @implements IAnalysisOptionEditor<KruskalWallisOptionDraft>
 @implements IDisposable
 @inject OfficeStrings Text
+@using BESHStatNG.Core.nonparametric
 <fieldset>
     <legend>@Text["StatisticalOptions"]</legend>
     <AlphaEditor Draft="Draft" />
-    <BooleanOption Id="kw-dunn" Label="@Text["IncludeDunn"]" @bind-Value="Draft.IncludeDunnComparisons" />
+    <label for="kw-posthoc-method">@Text["KwPostHocMethod"]</label>
+    <select id="kw-posthoc-method" @bind="Draft.PostHocMethod" aria-describedby="kw-posthoc-hint">
+        <option value="@KruskalWallisPostHocMethod.None">@Text["KwNone"]</option>
+        <option value="@KruskalWallisPostHocMethod.Dunn">Dunn</option>
+        <option value="@KruskalWallisPostHocMethod.ConoverIman">Conover–Iman</option>
+        <option value="@KruskalWallisPostHocMethod.Dscf">Dwass–Steel–Critchlow–Fligner (DSCF)</option>
+    </select>
+    <label for="kw-adjustment">@Text["KwAdjustment"]</label>
+    <select id="kw-adjustment" @bind="Draft.Adjustment" disabled="@(!Draft.AdjustmentEnabled)" aria-describedby="kw-posthoc-hint">
+        @if (Draft.AdjustmentEnabled)
+        {
+            <option value="@KruskalWallisAdjustment.Holm">Holm</option>
+            <option value="@KruskalWallisAdjustment.Bonferroni">Bonferroni</option>
+        }
+        else
+        {
+            <option value="">@Text[Draft.PostHocMethod == KruskalWallisPostHocMethod.Dscf ? "KwSingleStep" : "KwNone"]</option>
+        }
+    </select>
+    <p id="kw-posthoc-hint" class="option-hint">@Text["KwPostHocHint"]</p>
     <GroupedSupplementaryOptions Draft="Draft" Prefix="kw" />
 </fieldset>
 @code {
     [Parameter, EditorRequired] public KruskalWallisOptionDraft Draft { get; set; } = default!;
-    protected override void OnInitialized() => Text.Changed += Refresh;
+    protected override void OnInitialized() { Text.Changed += Refresh; Draft.Changed += Refresh; }
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
-    public void Dispose() => Text.Changed -= Refresh;
+    public void Dispose() { Text.Changed -= Refresh; Draft.Changed -= Refresh; }
 }

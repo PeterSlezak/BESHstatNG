@@ -1,4 +1,4 @@
-﻿Option Explicit On
+Option Explicit On
 Option Strict On
 
 ''' <summary>
@@ -100,6 +100,23 @@ Friend NotInheritable Class StatisticalSpecialFunctions
             Return If(upperTail, 1.0 - probability, probability)
         End If
 
+        Dim upperProbability As Double = Math.Exp(UpperGammaFractionLog(a, x, logPrefactor))
+        If Double.IsNaN(upperProbability) OrElse Double.IsInfinity(upperProbability) Then Return Double.NaN
+        upperProbability = Math.Min(1.0, Math.Max(0.0, upperProbability))
+        Return If(upperTail, upperProbability, 1.0 - upperProbability)
+    End Function
+
+    Friend Shared Function UpperIncompleteGammaLog(a As Double, x As Double) As Double
+        If Double.IsNaN(a) OrElse Double.IsInfinity(a) OrElse a <= 0.0 OrElse
+           Double.IsNaN(x) OrElse Double.IsInfinity(x) OrElse x < 0.0 Then Return Double.NaN
+        If x < a + 1.0 Then
+            Dim p = UpperIncompleteGamma(a, x)
+            Return If(p > 0.0, Math.Log(p), Double.NaN)
+        End If
+        Return UpperGammaFractionLog(a, x, GammaLogPrefactor(a, x))
+    End Function
+
+    Private Shared Function UpperGammaFractionLog(a As Double, x As Double, logPrefactor As Double) As Double
         Const minimum As Double = 1.0E-300
         Dim b As Double = x + 1.0 - a
         Dim c As Double = 1.0 / minimum
@@ -124,10 +141,7 @@ Friend NotInheritable Class StatisticalSpecialFunctions
             End If
         Next
         If Not fractionConverged Then Return Double.NaN
-        Dim upperProbability As Double = Math.Exp(logPrefactor + Math.Log(h))
-        If Double.IsNaN(upperProbability) OrElse Double.IsInfinity(upperProbability) Then Return Double.NaN
-        upperProbability = Math.Min(1.0, Math.Max(0.0, upperProbability))
-        Return If(upperTail, upperProbability, 1.0 - upperProbability)
+        Return logPrefactor + Math.Log(h)
     End Function
 
     Friend Shared Function GammaLogPrefactor(a As Double, x As Double) As Double

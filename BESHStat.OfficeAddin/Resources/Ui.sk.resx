@@ -126,7 +126,11 @@
   <data name="IncludeBonferroni" xml:space="preserve"><value>Zahrnúť Bonferroniho porovnania</value></data>
   <data name="IncludeTukey" xml:space="preserve"><value>Zahrnúť Tukeyho–Kramerove porovnania</value></data>
   <data name="IncludeGamesHowell" xml:space="preserve"><value>Zahrnúť Gamesove–Howellove porovnania</value></data>
-  <data name="IncludeDunn" xml:space="preserve"><value>Zahrnúť Dunnove porovnania</value></data>
+  <data name="KwPostHocMethod" xml:space="preserve"><value>Metóda následného porovnania</value></data>
+  <data name="KwAdjustment" xml:space="preserve"><value>Korekcia p-hodnôt</value></data>
+  <data name="KwNone" xml:space="preserve"><value>Žiadna</value></data>
+  <data name="KwSingleStep" xml:space="preserve"><value>Jednokroková (vstavaná)</value></data>
+  <data name="KwPostHocHint" xml:space="preserve"><value>Zvoľte postup vopred. Pre bežné porovnania odporúčame Dunnov test s Holmovou korekciou.</value></data>
   <data name="ControlAndBestComparisons" xml:space="preserve"><value>Porovnania s kontrolou alebo najlepšou skupinou</value></data>
   <data name="IncludeDunnett" xml:space="preserve"><value>Zahrnúť Dunnettove porovnania s vybranou kontrolou</value></data>
   <data name="DunnettControl" xml:space="preserve"><value>Kontrolná skupina pre Dunnettov test</value></data>

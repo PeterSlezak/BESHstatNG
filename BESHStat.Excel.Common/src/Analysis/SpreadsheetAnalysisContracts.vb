@@ -140,19 +140,30 @@ Imports System.Collections.Generic
 
 
     ''' <summary>
-    ''' Options for the Kruskal-Wallis workflow. The Windows GUI historically always
-    ''' produces Dunn's Bonferroni-adjusted pairwise comparisons, while other hosts can
-    ''' choose whether to request that supplementary table.
+    ''' Kruskal-Wallis options with opt-in post hoc reporting. Omitted PostHoc
+    ''' preserves the original Boolean and four-column report contract.
     ''' </summary>
     Public Class KruskalWallisAnalysisOptions
         Inherits SpreadsheetAnalysisOptions
 
+        Private _includeLegacyDunn As Boolean = True
+
         Public Sub New()
-            IncludeDunnComparisons = True
             Alpha = 0.05
         End Sub
 
+        Public Property PostHoc As Global.BESHStatNG.Core.nonparametric.KruskalWallisPostHocOptions
+
         Public Property IncludeDunnComparisons As Boolean
+            Get
+                Return If(PostHoc Is Nothing, _includeLegacyDunn,
+                    PostHoc.Method = Global.BESHStatNG.Core.nonparametric.KruskalWallisPostHocMethod.Dunn)
+            End Get
+            Set(value As Boolean)
+                PostHoc = Nothing
+                _includeLegacyDunn = value
+            End Set
+        End Property
         Friend Property PreparationCancellation As System.Threading.CancellationToken
         Public Property Homogeneity As HomogeneityMethods
         Public Property IncludeDescriptive As Boolean

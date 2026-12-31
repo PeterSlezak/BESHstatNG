@@ -140,6 +140,40 @@ test('multivariate requested pages release a timed-out run and admit a clean ret
     assertClosed(badDigest);
 });
 
+test('Kruskal-Wallis ignores a late worker result and fails closed on a duplicate page', async () => {
+    const f = fixture(3000);
+    async function fit(id) {
+        const opening = f.beginGeeInput(id, build, 'kruskal-wallis');
+        const worker = f.workers.at(-1);
+        worker.send('ready', { build });
+        assert.equal((await opening).code, 'gee.worker.ready');
+        const accepted = f.appendGeeInput(id, 0, 'e30=');
+        worker.send('input-accepted', { sequence: 0 });
+        assert.equal((await accepted).code, 'gee.worker.ready');
+        const pending = f.finishGeeInput(id, 1);
+        worker.send('fit');
+        return { worker, pending };
+    }
+    const cancelled = await fit(first);
+    const stale = cancelled.worker.listeners.get('message');
+    f.cancel(first);
+    assert.equal((await cancelled.pending).code, 'gee.worker.cancelled');
+    assertClosed(cancelled.worker);
+    const live = await fit(second);
+    stale({ data: { version: 1, id: first, kind: 'worksheet-result-ready', total: 1 } });
+    live.worker.send('fit-finished');
+    live.worker.send('phase', { phase: 'encode-start' });
+    live.worker.send('worksheet-result-ready', { total: 2 });
+    assert.equal((await live.pending).code, 'gee.worker.ok');
+    const page = f.takeWorksheetResultPage(second, 0);
+    live.worker.send('result-page', { sequence: 0, total: 2, document: 'first', final: false });
+    assert.equal((await page).document, 'first');
+    const next = f.takeWorksheetResultPage(second, 1);
+    live.worker.send('result-page', { sequence: 0, total: 2, document: 'first', final: false });
+    assert.equal((await next).code, 'gee.worker.protocol');
+    assertClosed(live.worker);
+});
+
 test('ordinary worksheet results are pulled in order and a stalled or cancelled pull retires the run', async () => {
     const f = fixture(35);
     async function prepare(id, workflow) {

@@ -90,7 +90,8 @@ try {
     assert.equal(await evaluate("__pilotFake.state.mutations>0"), true);
     summary.stage = "kw-new-sheet";
     await choose("Nonparametric", "nonparametric.kruskal-wallis");
-    assert.equal(await evaluate("document.querySelector('#kw-dunn').checked"), true);
+    assert.equal(await evaluate("document.querySelector('#kw-posthoc-method').value"), "Dunn");
+    assert.equal(await evaluate("document.querySelector('#kw-adjustment').value"), "Bonferroni");
     await change("input-reference", "'Input'!A1:C4", "input");
     await click("Run analysis"); await wait("document.querySelector('#pilot-status code')?.textContent==='analysis.completed'");
     await screenshot("kw-preview"); await change("output-destination", "1");

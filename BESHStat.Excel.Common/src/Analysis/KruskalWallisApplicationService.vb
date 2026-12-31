@@ -5,6 +5,7 @@ Imports BESHStatNG.Core.nonparametric
 
 Imports System.Collections.Generic
 Imports System.Linq
+Imports System.Threading
 
 
 
@@ -46,9 +47,27 @@ Imports System.Linq
             End Get
         End Property
         Private _supplements As GroupedAnalysisSupplementaryResult
-        Friend Sub Complete(supplements As GroupedAnalysisSupplementaryResult)
+        Private _postHoc As KruskalWallisPostHocResult
+        Public ReadOnly Property PostHoc As KruskalWallisPostHocResult
+            Get
+                Return _postHoc
+            End Get
+        End Property
+
+        Private _groupKeys As IReadOnlyList(Of String) = Array.Empty(Of String)()
+        Public ReadOnly Property GroupKeys As IReadOnlyList(Of String)
+            Get
+                Return _groupKeys
+            End Get
+        End Property
+
+        Friend Sub Complete(supplements As GroupedAnalysisSupplementaryResult,
+                            postHoc As KruskalWallisPostHocResult, groupKeys As IReadOnlyList(Of String))
             If _supplements IsNot Nothing Then Throw New InvalidOperationException("KW preparation is already complete.")
-            _primaryTables = Tables.ToList() : _supplements = supplements
+            _primaryTables = Tables.ToList()
+            _supplements = supplements
+            _postHoc = postHoc
+            _groupKeys = groupKeys
             supplements.CapturePlots(Nothing)
             Tables.AddRange(supplements.AppendTables(Array.Empty(Of Global.BESHStatNG.Core.ResultTableOutputModel)()))
         End Sub
@@ -65,13 +84,25 @@ Imports System.Linq
         Public ReadOnly Property TieCorrectedPValue As Double
         Public ReadOnly Property GroupNames As String()
         Public ReadOnly Property GroupCounts As Integer()
+        Friend Iterator Function PostHocWarnings() As IEnumerable(Of AnalysisWarning)
+            If PostHoc Is Nothing Then Return
+            If Not Double.IsNaN(TieCorrectedHStatistic) AndAlso TieCorrectedPValue = 0.0 Then
+                Yield New AnalysisWarning("kruskal-wallis.omnibus.underflow",
+                    "The tie-corrected omnibus probability is below the representable numeric range.")
+            ElseIf Double.IsNaN(TieCorrectedPValue) Then
+                Yield New AnalysisWarning("kruskal-wallis.omnibus.undefined", "Tie-corrected omnibus inference is undefined.")
+            End If
+            If PostHoc.FamilyReason IsNot Nothing Then
+                Yield New AnalysisWarning("kruskal-wallis.post-hoc.family-unavailable", PostHoc.FamilyReason, "options.postHoc")
+            End If
+            If PostHoc.Pairs.Any(Function(pair) pair.UnavailableReason IsNot Nothing) Then
+                Yield New AnalysisWarning("kruskal-wallis.post-hoc.pairs-unavailable",
+                    "Some pairwise probabilities are unavailable. See the post hoc table for details.", "options.postHoc")
+            End If
+        End Function
     End Class
 
-    ''' <summary>
-    ''' Shared Kruskal-Wallis application service. It owns the host-neutral test and optional
-    ''' Dunn/Bonferroni post-hoc orchestration so Excel-DNA and Office.js hosts submit the same
-    ''' grouped-data contract and receive the same ResultTable output.
-    ''' </summary>
+    ''' <summary>Shared orchestration for the omnibus test, selected post hoc family and grouped supplements.</summary>
     Public NotInheritable Class KruskalWallisApplicationService
 
         Private Sub New()
@@ -83,7 +114,13 @@ Imports System.Linq
 
         Public Shared Function Run(input As SpreadsheetRangeData,
                                    options As KruskalWallisAnalysisOptions) As KruskalWallisApplicationResult
-            Return Run(SourcedGroupedNumericData.FromLegacyRange(input), options)
+            Return Run(input, options, CancellationToken.None)
+        End Function
+
+        Public Shared Function Run(input As SpreadsheetRangeData, options As KruskalWallisAnalysisOptions,
+                                   cancellation As CancellationToken) As KruskalWallisApplicationResult
+            cancellation.ThrowIfCancellationRequested()
+            Return Run(SourcedGroupedNumericData.FromLegacyRange(input), options, cancellation)
         End Function
 
         Public Shared Function Run(grouped As GroupedNumericData) As KruskalWallisApplicationResult
@@ -92,27 +129,40 @@ Imports System.Linq
 
         Public Shared Function Run(grouped As GroupedNumericData,
                                    options As KruskalWallisAnalysisOptions) As KruskalWallisApplicationResult
+            Return Run(grouped, options, CancellationToken.None)
+        End Function
+
+        Public Shared Function Run(grouped As GroupedNumericData, options As KruskalWallisAnalysisOptions,
+                                   cancellation As CancellationToken) As KruskalWallisApplicationResult
             If grouped Is Nothing Then Throw New ArgumentNullException(NameOf(grouped))
+            If Not cancellation.CanBeCanceled AndAlso options IsNot Nothing Then cancellation = options.PreparationCancellation
+            cancellation.ThrowIfCancellationRequested()
 
             Dim safeOptions As KruskalWallisAnalysisOptions = NormalizeOptions(options)
-            Dim snapshot As New AssumptionReportInput(grouped.Groups, grouped.GroupNames, SourcedGroupedNumericData.SourcesOf(grouped))
+            Dim sourced = TryCast(grouped, SourcedGroupedNumericData)
+            Dim snapshot As New AssumptionReportInput(grouped.Groups, grouped.GroupNames, SourcedGroupedNumericData.SourcesOf(grouped),
+                                                     If(sourced Is Nothing, Nothing, sourced.GroupKeys))
             AnovaWorkflowPolicy.ValidateGroupedInput(snapshot)
-            Dim model As New Global.BESHStatNG.Core.nonparametric.KruskallWalis(snapshot.Groups, snapshot.Names)
-            Dim testResult As Global.BESHStatNG.Core.TestResult = model.compute()
+            Dim names = snapshot.Names
+            Dim groups = snapshot.Groups
+            Dim counts = groups.Select(Function(g) g.Length).ToArray()
+            Dim model As New KruskallWalis(groups, names)
+            Dim testResult = model.compute(cancellation)
+            Dim postHoc As KruskalWallisPostHocResult = Nothing
 
-            If safeOptions.IncludeDunnComparisons Then
-                model.MCP(safeOptions.Alpha)
+            If safeOptions.PostHoc IsNot Nothing Then
+                postHoc = model.Compare(safeOptions.PostHoc, safeOptions.Alpha, cancellation)
+            ElseIf safeOptions.IncludeDunnComparisons Then
+                model.MCP(safeOptions.Alpha, cancellation)
             End If
 
-            Dim resultTables As List(Of Global.BESHStatNG.Core.ResultTable) = model.wrapResults()
-            If resultTables Is Nothing OrElse resultTables.Count = 0 Then
-                Throw New InvalidOperationException("Kruskal-Wallis did not produce a ResultTable.")
+            Dim outputTables = model.wrapResults(postHoc IsNot Nothing).Select(Function(table) table.ToOutputModel()).ToList()
+            If postHoc IsNot Nothing Then
+                KruskalWallisPostHocReport.ProjectOmnibusProbabilities(outputTables(0))
+                If postHoc.Options.Method <> KruskalWallisPostHocMethod.None Then
+                    outputTables.Add(KruskalWallisPostHocReport.Build(postHoc, names, counts, cancellation))
+                End If
             End If
-
-            Dim outputTables As New List(Of Global.BESHStatNG.Core.ResultTableOutputModel)(resultTables.Count)
-            For Each table As Global.BESHStatNG.Core.ResultTable In resultTables
-                outputTables.Add(table.ToOutputModel())
-            Next
 
             Dim result As New KruskalWallisApplicationResult(
                 outputTables,
@@ -120,12 +170,12 @@ Imports System.Linq
                 testResult.TestStatistics2,
                 testResult.Pvalue,
                 testResult.Pvalue2,
-                snapshot.Names,
-                snapshot.Groups.Select(Function(g) g.Length).ToArray())
+                names,
+                counts)
             Dim workflow As New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.KruskalWallis, alpha:=safeOptions.Alpha,
                 dunn:=safeOptions.IncludeDunnComparisons, homogeneity:=safeOptions.Homogeneity,
                 descriptive:=safeOptions.IncludeDescriptive, boxSummary:=safeOptions.IncludeBoxPlot)
-            result.Complete(GroupedAnalysisSupplementaryResult.Prepare(snapshot, workflow, safeOptions.PreparationCancellation))
+            result.Complete(GroupedAnalysisSupplementaryResult.Prepare(snapshot, workflow, cancellation), postHoc, snapshot.GroupKeys)
             Return result
         End Function
 
@@ -140,7 +190,7 @@ Imports System.Linq
 
             Return New KruskalWallisAnalysisOptions With {
                 .IncludeDunnComparisons = source.IncludeDunnComparisons,
-                .PreparationCancellation = source.PreparationCancellation,
+                .PostHoc = source.PostHoc,
                 .Homogeneity = source.Homogeneity, .IncludeDescriptive = source.IncludeDescriptive, .IncludeBoxPlot = source.IncludeBoxPlot,
                 .Alpha = safeAlpha
             }

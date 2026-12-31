@@ -297,13 +297,23 @@ public sealed class AnalysisComponentTests
             Assert.AreEqual(0, workbook.Calls);
             await renderer.Choose(AnalysisIds.KruskalWallis);
             Assert.IsFalse(renderer.Has("id", "anova-welch"));
-            Assert.AreEqual(true, renderer.Attribute("id", "kw-dunn", "checked"));
-            Assert.IsTrue(renderer.Has("for", "kw-dunn"));
+            Assert.AreEqual("Dunn", renderer.Attribute("id", "kw-posthoc-method", "value"));
+            Assert.AreEqual("Bonferroni", renderer.Attribute("id", "kw-adjustment", "value"));
+            Assert.IsTrue(renderer.Labelled("kw-posthoc-method"));
+            Assert.IsTrue(renderer.Labelled("kw-adjustment"));
             Assert.AreEqual("0.05", renderer.Attribute("id", "analysis-alpha", "value"));
-            await renderer.Event("id", "kw-dunn", "onchange", new ChangeEventArgs { Value = false });
-            Assert.AreNotEqual(true, renderer.Attribute("id", "kw-dunn", "checked"));
+            await renderer.Change("kw-posthoc-method", "ConoverIman");
+            Assert.AreEqual("Holm", renderer.Attribute("id", "kw-adjustment", "value"));
+            await renderer.Change("kw-adjustment", "Bonferroni");
+            await renderer.Change("kw-posthoc-method", "Dscf");
+            Assert.AreEqual(true, renderer.Attribute("id", "kw-adjustment", "disabled"));
+            Assert.AreEqual("Single-step (built in)", renderer.Options("kw-adjustment").Single().Label);
+            await renderer.Change("kw-posthoc-method", "None");
+            Assert.AreEqual(true, renderer.Attribute("id", "kw-adjustment", "disabled"));
+            await renderer.Change("kw-posthoc-method", "ConoverIman");
+            Assert.AreEqual("Bonferroni", renderer.Attribute("id", "kw-adjustment", "value"));
             await renderer.Choose(AnalysisIds.OneWayAnova);
-            Assert.IsFalse(renderer.Has("id", "kw-dunn"));
+            Assert.IsFalse(renderer.Has("id", "kw-posthoc-method"));
             Assert.AreEqual("0.05", renderer.Attribute("id", "analysis-alpha", "value"));
             Assert.AreEqual(0, workbook.Calls);
         }
@@ -314,12 +324,13 @@ public sealed class AnalysisComponentTests
         Assert.IsFalse(reopened.Has("id", "analysis-alpha"));
         Assert.AreEqual("", reopened.Attribute("id", "analysis-group", "value"));
         await reopened.Choose(AnalysisIds.KruskalWallis);
-        Assert.AreEqual(true, reopened.Attribute("id", "kw-dunn", "checked"));
+        Assert.AreEqual("Dunn", reopened.Attribute("id", "kw-posthoc-method", "value"));
+        Assert.AreEqual("Bonferroni", reopened.Attribute("id", "kw-adjustment", "value"));
         Assert.AreEqual(0, workbook.Calls);
     }
 
     [TestMethod]
-    public async Task AlphaAndCheckboxHtmlHaveExplicitLabelsValidationAndFieldset()
+    public async Task AlphaAndPostHocHtmlHaveExplicitLabelsValidationAndFieldset()
     {
         await using var services = Services().BuildServiceProvider();
         using var draft = new KruskalWallisOptionDraft(new());
@@ -330,7 +341,7 @@ public sealed class AnalysisComponentTests
                 new Dictionary<string, object?> { ["Draft"] = draft }))).ToHtmlString());
         foreach (var expected in new[] { "<fieldset>", "<legend>Statistical options</legend>", "for=\"analysis-alpha\"",
             "aria-invalid=\"true\"", "aria-describedby=\"alpha-hint alpha-error\"", "id=\"alpha-error\"",
-            "value=\"NaN\"", "for=\"kw-dunn\"", "type=\"checkbox\"", "Include Dunn comparisons" })
+            "value=\"NaN\"", "for=\"kw-posthoc-method\"", "for=\"kw-adjustment\"", "Post hoc method", "P-value adjustment" })
             StringAssert.Contains(html, expected);
     }
 
@@ -401,7 +412,7 @@ public sealed class AnalysisComponentTests
         var controls = new Dictionary<string, string[]>
         {
             [AnalysisIds.OneWayAnova] = ["anova-welch", "anova-fisher", "anova-bonferroni", "anova-tukey", "anova-games", .. grouped.Select(k => "anova-" + k)],
-            [AnalysisIds.KruskalWallis] = ["kw-dunn", .. grouped.Select(k => "kw-" + k)],
+            [AnalysisIds.KruskalWallis] = [.. grouped.Select(k => "kw-" + k)],
             [AnalysisIds.DescriptiveStatistics] = ["descriptive-box", "descriptive-shapirowilk", .. DescriptiveOptionDraft.Choices.Select(DescriptiveOptionDraft.ControlId)],
             [AnalysisIds.UnpairedTTest] = ["unpaired-descriptive", "unpaired-box"],
             [AnalysisIds.MannWhitney] = ["mann-whitney-shift", "mann-whitney-descriptive", "mann-whitney-box"],
@@ -430,6 +441,11 @@ public sealed class AnalysisComponentTests
             }
             await renderer.ClickText("Reset form");
             Assert.IsTrue(ids.All(IsChecked), method);
+            if (method == AnalysisIds.KruskalWallis)
+            {
+                Assert.AreEqual("Dunn", renderer.Attribute("id", "kw-posthoc-method", "value"));
+                Assert.AreEqual("Bonferroni", renderer.Attribute("id", "kw-adjustment", "value"));
+            }
             if (method == AnalysisIds.OneWayAnova) Assert.IsTrue(uncheckedOnReset.All(id => !IsChecked(id)));
         }
 

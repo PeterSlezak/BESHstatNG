@@ -1,6 +1,7 @@
 using System.Globalization;
 using BESHStat.OfficeAddin.Components.OptionEditors;
 using BESHStat.OfficeAddin.Services;
+using BESHStatNG.Core.nonparametric;
 using BESHStatNG.Excel.Common;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -215,15 +216,35 @@ public sealed class AnalysisNavigationTests
     }
 
     [TestMethod]
-    public void DunnRoundTripsWithoutAliasingCommonDefaults()
+    public void KruskalPostHocRoundTripsWithoutAliasingCommonDefaults()
     {
         var options = new KruskalWallisAnalysisOptions();
         using var draft = new KruskalWallisOptionDraft(options);
-        draft.IncludeDunnComparisons = false;
-        Assert.IsFalse(((KruskalWallisAnalysisOptions)draft.Snapshot()).IncludeDunnComparisons);
+        Assert.IsNull(((KruskalWallisAnalysisOptions)draft.Snapshot()).PostHoc);
+        draft.PostHocMethod = KruskalWallisPostHocMethod.None;
+        var none = (KruskalWallisAnalysisOptions)draft.Snapshot();
+        Assert.AreEqual(KruskalWallisPostHocMethod.None, none.PostHoc.Method);
+        Assert.IsFalse(none.IncludeDunnComparisons);
         Assert.IsTrue(options.IncludeDunnComparisons);
-        draft.IncludeDunnComparisons = true;
-        Assert.IsTrue(((KruskalWallisAnalysisOptions)draft.Snapshot()).IncludeDunnComparisons);
+        draft.PostHocMethod = KruskalWallisPostHocMethod.Dunn;
+        draft.Adjustment = KruskalWallisAdjustment.Holm;
+        var dunn = (KruskalWallisAnalysisOptions)draft.Snapshot();
+        Assert.AreEqual(KruskalWallisAdjustment.Holm, dunn.PostHoc.Adjustment);
+        draft.PostHocMethod = KruskalWallisPostHocMethod.ConoverIman;
+        Assert.AreEqual(KruskalWallisAdjustment.Holm, draft.Adjustment);
+        draft.Adjustment = KruskalWallisAdjustment.Bonferroni;
+        draft.PostHocMethod = KruskalWallisPostHocMethod.Dscf;
+        Assert.IsNull(draft.Adjustment);
+        draft.PostHocMethod = KruskalWallisPostHocMethod.Dunn;
+        Assert.AreEqual(KruskalWallisAdjustment.Holm, draft.Adjustment);
+        draft.Reset();
+        Assert.AreEqual(KruskalWallisPostHocMethod.Dunn, draft.PostHocMethod);
+        Assert.AreEqual(KruskalWallisAdjustment.Bonferroni, draft.Adjustment);
+        draft.PostHocMethod = KruskalWallisPostHocMethod.ConoverIman;
+        Assert.AreEqual(KruskalWallisAdjustment.Holm, draft.Adjustment);
+        Assert.AreEqual(KruskalWallisAdjustment.Holm, dunn.PostHoc.Adjustment);
+        Assert.ThrowsException<ArgumentOutOfRangeException>(() => draft.PostHocMethod = (KruskalWallisPostHocMethod)99);
+        Assert.ThrowsException<ArgumentOutOfRangeException>(() => draft.Adjustment = (KruskalWallisAdjustment)99);
     }
 
     [TestMethod]
@@ -240,7 +261,7 @@ public sealed class AnalysisNavigationTests
         Assert.ThrowsException<InvalidOperationException>(() => anova.Snapshot());
         var kw = (KruskalWallisOptionDraft)state.Editor!.Draft;
         Assert.AreEqual(.05, ((KruskalWallisAnalysisOptions)kw.Snapshot()).Alpha);
-        kw.IncludeDunnComparisons = false;
+        kw.PostHocMethod = KruskalWallisPostHocMethod.None;
         kw.SetAlpha("invalid");
         Select(state, AnalysisIds.OneWayAnova);
         Assert.AreNotSame(anova, state.Editor!.Draft);
@@ -254,7 +275,7 @@ public sealed class AnalysisNavigationTests
         using var reopened = State();
         Assert.IsNull(reopened.Selected);
         Select(reopened, AnalysisIds.KruskalWallis);
-        Assert.IsTrue(((KruskalWallisOptionDraft)reopened.Editor!.Draft).IncludeDunnComparisons);
+        Assert.AreEqual(KruskalWallisPostHocMethod.Dunn, ((KruskalWallisOptionDraft)reopened.Editor!.Draft).PostHocMethod);
     }
 
     private static bool[] Flags(OneWayAnovaAnalysisOptions o) =>

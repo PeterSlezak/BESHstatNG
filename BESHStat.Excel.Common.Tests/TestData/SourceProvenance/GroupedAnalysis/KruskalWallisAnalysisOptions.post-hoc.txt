@@ -1,0 +1,39 @@
+    ''' <summary>
+    ''' Kruskal-Wallis options with opt-in post hoc reporting. Omitted PostHoc
+    ''' preserves the original Boolean and four-column report contract.
+    ''' </summary>
+    Public Class KruskalWallisAnalysisOptions
+        Inherits SpreadsheetAnalysisOptions
+
+        Private _includeLegacyDunn As Boolean = True
+
+        Public Sub New()
+            Alpha = 0.05
+        End Sub
+
+        Public Property PostHoc As Global.BESHStatNG.Core.nonparametric.KruskalWallisPostHocOptions
+
+        Public Property IncludeDunnComparisons As Boolean
+            Get
+                Return If(PostHoc Is Nothing, _includeLegacyDunn,
+                    PostHoc.Method = Global.BESHStatNG.Core.nonparametric.KruskalWallisPostHocMethod.Dunn)
+            End Get
+            Set(value As Boolean)
+                PostHoc = Nothing
+                _includeLegacyDunn = value
+            End Set
+        End Property
+        Friend Property PreparationCancellation As System.Threading.CancellationToken
+        Public Property Homogeneity As HomogeneityMethods
+        Public Property IncludeDescriptive As Boolean
+        Public Property IncludeBoxPlot As Boolean
+        Public Property Alpha As Double
+
+        Public Overrides Function GetWarnings() As IEnumerable(Of AnalysisWarning)
+            If Not Double.IsNaN(Alpha) AndAlso Not Double.IsInfinity(Alpha) AndAlso Alpha > 0.0 AndAlso Alpha < 1.0 Then
+                Return Array.Empty(Of AnalysisWarning)()
+            End If
+            Return New AnalysisWarning() {New AnalysisWarning(AnalysisWarningCodes.AlphaDefaulted,
+                "Invalid alpha was replaced by the existing default (0.05).", "options.alpha")}
+        End Function
+    End Class

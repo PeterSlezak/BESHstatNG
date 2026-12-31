@@ -1,5 +1,6 @@
 using System.Globalization;
 using BESHStatNG.Excel.Common;
+using BESHStatNG.Core.nonparametric;
 using BESHStatNG.Core.parametric;
 
 namespace BESHStat.OfficeAddin.Services;
@@ -193,20 +194,85 @@ public sealed class KruskalWallisOptionDraft : GroupedSupplementaryDraft
 {
     internal static KruskalWallisAnalysisOptions OfficeDefaults(double alpha) => new()
     {
-        Alpha = alpha, IncludeDunnComparisons = true, Homogeneity = HomogeneityMethods.All,
+        Alpha = alpha, PostHoc = new(KruskalWallisPostHocMethod.Dunn), Homogeneity = HomogeneityMethods.All,
         IncludeDescriptive = true, IncludeBoxPlot = true
     };
 
-    private bool dunn;
-    public KruskalWallisOptionDraft(KruskalWallisAnalysisOptions options) : base(options.Alpha, options.Homogeneity, options.IncludeDescriptive, options.IncludeBoxPlot) => dunn = options.IncludeDunnComparisons;
-    public bool IncludeDunnComparisons { get => dunn; set => SetFlag(ref dunn, value); }
+    private (KruskalWallisPostHocMethod Method, bool ExplicitReport,
+        KruskalWallisAdjustment Dunn, KruskalWallisAdjustment Conover) postHoc =
+        (KruskalWallisPostHocMethod.Dunn, true, KruskalWallisAdjustment.Bonferroni, KruskalWallisAdjustment.Holm);
+
+    public KruskalWallisOptionDraft(KruskalWallisAnalysisOptions options)
+        : base(options.Alpha, options.Homogeneity, options.IncludeDescriptive, options.IncludeBoxPlot)
+    {
+        var choice = options.PostHoc;
+        if (choice is null)
+        {
+            postHoc.Method = options.IncludeDunnComparisons ? KruskalWallisPostHocMethod.Dunn : KruskalWallisPostHocMethod.None;
+            postHoc.ExplicitReport = false;
+        }
+        else
+        {
+            postHoc.Method = choice.Method;
+            if (choice.Method == KruskalWallisPostHocMethod.Dunn) postHoc.Dunn = choice.Adjustment!.Value;
+            if (choice.Method == KruskalWallisPostHocMethod.ConoverIman) postHoc.Conover = choice.Adjustment!.Value;
+        }
+    }
+
+    public KruskalWallisPostHocMethod PostHocMethod
+    {
+        get => postHoc.Method;
+        set
+        {
+            if (!Enum.IsDefined(value)) throw new ArgumentOutOfRangeException(nameof(value));
+            var next = postHoc;
+            next.Method = value;
+            next.ExplicitReport = true;
+            SetChoice(ref postHoc, next);
+        }
+    }
+
+    public bool AdjustmentEnabled => PostHocMethod is KruskalWallisPostHocMethod.Dunn or KruskalWallisPostHocMethod.ConoverIman;
+    internal override bool PreviewValues => postHoc.ExplicitReport;
+
+    public KruskalWallisAdjustment? Adjustment
+    {
+        get => PostHocMethod switch
+        {
+            KruskalWallisPostHocMethod.Dunn => postHoc.Dunn,
+            KruskalWallisPostHocMethod.ConoverIman => postHoc.Conover,
+            _ => null
+        };
+        set
+        {
+            if (!AdjustmentEnabled) return;
+            if (value is not (KruskalWallisAdjustment.Holm or KruskalWallisAdjustment.Bonferroni))
+                throw new ArgumentOutOfRangeException(nameof(value));
+            var next = postHoc;
+            if (PostHocMethod == KruskalWallisPostHocMethod.Dunn) next.Dunn = value.Value;
+            else next.Conover = value.Value;
+            next.ExplicitReport = true;
+            SetChoice(ref postHoc, next);
+        }
+    }
+
     public override void Reset()
     {
         RestoreInheritedAlpha();
         var defaults = OfficeDefaults(ValidAlpha);
         ResetSupplementary(defaults.Homogeneity, defaults.IncludeDescriptive, defaults.IncludeBoxPlot);
-        IncludeDunnComparisons = defaults.IncludeDunnComparisons;
+        SetChoice(ref postHoc, (KruskalWallisPostHocMethod.Dunn, true,
+            KruskalWallisAdjustment.Bonferroni, KruskalWallisAdjustment.Holm));
     }
-    public override SpreadsheetAnalysisOptions Snapshot() => new KruskalWallisAnalysisOptions
-    { Alpha = ValidAlpha, IncludeDunnComparisons = dunn, Homogeneity = Homogeneity, IncludeDescriptive = IncludeDescriptive, IncludeBoxPlot = IncludeBoxPlot };
+
+    public override SpreadsheetAnalysisOptions Snapshot()
+    {
+        var options = new KruskalWallisAnalysisOptions
+        {
+            Alpha = ValidAlpha, Homogeneity = Homogeneity, IncludeDescriptive = IncludeDescriptive, IncludeBoxPlot = IncludeBoxPlot
+        };
+        if (postHoc.ExplicitReport) options.PostHoc = new(PostHocMethod, Adjustment);
+        else options.IncludeDunnComparisons = PostHocMethod == KruskalWallisPostHocMethod.Dunn;
+        return options;
+    }
 }

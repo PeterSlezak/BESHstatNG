@@ -85,7 +85,15 @@ Public Class AnovaWorkflowAdapterTests
             Using form As New UibyID(If(kw, HelpTopic.KruskalWallisTest, HelpTopic.OneWayANOVA))
                 Dim data = CatalystFixture(form, byId:=scenario = "by-id", unequal:=scenario = "unequal")
                 SelectCatalystOptions(form, cochran, supplements:=scenario <> "only")
+                If kw Then
+                    form.ckBoxPlot_KruskalWallis.Checked = False
+                    form.ckFlignerKilleen_KruskalWallis.Checked = False
+                    form.ckLevene_KruskalWallis.Checked = False
+                    form.ckSquaredRanks_KruskalWallis.Checked = False
+                    form.ckBartlett_KruskalWallis.Checked = False
+                End If
                 Dim captured = WindowsAnovaWorkflowAdapter.CaptureDunnettInput(data)
+                Assert.AreSame(WindowsUnivariateInputAdapter.GetOriginalSelection(data), captured)
                 If scenario = "co-selected" Then
                     form.ckDunnett.Checked = True
                     form.DunnettChoiceAcquisition = Function(ByRef errorText As String) captured
@@ -462,7 +470,8 @@ Public Class AnovaWorkflowAdapterTests
             Assert.IsTrue(captured.Descriptive) : Assert.IsTrue(captured.BoxSummary)
             Assert.IsNull(captured.Dunnett) : Assert.IsNull(captured.HsuMcb) : Assert.IsNull(captured.CochranC)
             If kruskal Then
-                Assert.IsTrue(captured.Dunn)
+                Assert.AreEqual(Global.BESHStatNG.Core.nonparametric.KruskalWallisPostHocMethod.Dunn, captured.KruskalWallisPostHoc.Method)
+                Assert.AreEqual(Global.BESHStatNG.Core.nonparametric.KruskalWallisAdjustment.Bonferroni, captured.KruskalWallisPostHoc.Adjustment.Value)
                 Assert.IsFalse(captured.Welch OrElse captured.Lsd OrElse captured.Bonferroni OrElse captured.Tukey OrElse captured.GamesHowell)
             Else
                 Assert.IsTrue(captured.Welch AndAlso captured.Lsd AndAlso captured.Bonferroni AndAlso captured.Tukey AndAlso captured.GamesHowell)
@@ -472,6 +481,17 @@ Public Class AnovaWorkflowAdapterTests
             form.ckLevene.Checked = False : form.ckBartlett.Checked = False
             form.ckSquaredRanks.Checked = False : form.ckFlignerKilleen.Checked = False
             form.ckDescriptiveStatistics.Checked = False : form.ckBoxPlot.Checked = False
+            If kruskal Then
+                Dim dedicated = form.CaptureGroupedAnalysisOptions(0.2)
+                Assert.AreEqual(HomogeneityMethods.All, dedicated.Homogeneity)
+                Assert.IsTrue(dedicated.Descriptive AndAlso dedicated.BoxSummary)
+                form.ckFlignerKilleen_KruskalWallis.Checked = False
+                form.ckLevene_KruskalWallis.Checked = False
+                form.ckSquaredRanks_KruskalWallis.Checked = False
+                form.ckBartlett_KruskalWallis.Checked = False
+                form.ckDescriptiveStatistics_KruskalWallis.Checked = False
+                form.ckBoxPlot_KruskalWallis.Checked = False
+            End If
             Dim changed = form.CaptureGroupedAnalysisOptions(0.2)
             Assert.AreEqual(0.01, captured.Alpha)
             Assert.AreEqual(HomogeneityMethods.All, captured.Homogeneity)
@@ -481,7 +501,11 @@ Public Class AnovaWorkflowAdapterTests
             Assert.IsFalse(changed.Welch OrElse changed.Lsd OrElse changed.Bonferroni OrElse changed.Tukey OrElse changed.GamesHowell)
             'Selecting a box independently does not silently re-enable descriptive
             'tables, variance tests or any post-hoc procedure.
-            form.ckBoxPlot.Checked = True
+            If kruskal Then
+                form.ckBoxPlot_KruskalWallis.Checked = True
+            Else
+                form.ckBoxPlot.Checked = True
+            End If
             Dim boxOnly = form.CaptureGroupedAnalysisOptions(0.2)
             Assert.IsTrue(boxOnly.BoxSummary) : Assert.IsFalse(boxOnly.Descriptive)
             Assert.AreEqual(HomogeneityMethods.None, boxOnly.Homogeneity)

@@ -574,6 +574,25 @@ Public Class NonparametricUdfTests
 
     <TestMethod>
     <TestCategory("UDF")>
+    Public Sub KwMcpPreservesFourColumnsPairOrderAbsoluteZAndBonferroni()
+        Dim groups(,) As Object = {{"A", "B", "C"}, {1.0R, 2.0R, 4.0R}, {2.0R, 3.0R, 4.0R}, {2.0R, 4.0R, 5.0R}}
+        Dim table = UdfAssert.AsTable(Udfs.NonparametricUDFs.KW_MCP(groups, "Zeta,A!,Check", 0.05R))
+        Dim otherAlpha = UdfAssert.AsTable(Udfs.NonparametricUDFs.KW_MCP(groups, "Zeta,A!,Check", 0.01R))
+        Assert.AreEqual(4, table.GetLength(0))
+        Assert.AreEqual(4, table.GetLength(1))
+        CollectionAssert.AreEqual({"Dunn's multiple comparison test", "Mean rank diff.", "Z", "Two sided P-value"},
+                                  Enumerable.Range(0, 4).Select(Function(column) CStr(table(0, column))).ToArray())
+        CollectionAssert.AreEqual({"Zeta vs A!", "Zeta vs Check", "A! vs Check"},
+                                  Enumerable.Range(1, 3).Select(Function(row) CStr(table(row, 0))).ToArray())
+        Assert.AreEqual(-16.0R / 3.0R, UdfAssert.AsDouble(table(2, 1)), 1.0E-11R)
+        Assert.AreEqual(2.468853599393471R, UdfAssert.AsDouble(table(2, 2)), 1.0E-11R)
+        Dim presented = PValuePresentation.FormatForDisplay(0.040663998194446535R, Global.BESHStatNG.AppInfrastructure.AppGlobals.PValuePresentation)
+        Assert.AreEqual(presented, table(2, 3))
+        CollectionAssert.AreEqual(table.Cast(Of Object)().ToArray(), otherAlpha.Cast(Of Object)().ToArray())
+    End Sub
+
+    <TestMethod>
+    <TestCategory("UDF")>
     Public Sub FRIEDMAN_STAT_and_P_return_valid_values_and_MCP_method_selector_works()
         Dim data As Object(,) = StatisticalUdfTestData.RepeatedMeasuresDataWithHeaders()
 

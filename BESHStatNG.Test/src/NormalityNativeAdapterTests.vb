@@ -116,9 +116,10 @@ Public Class NormalityNativeAdapterTests
                         Next
                     End Using
                 Next
-                For Each topic In {HelpTopic.OneWayANOVA, HelpTopic.KruskalWallisTest, HelpTopic.MannWhitneyTest, HelpTopic.ROCCurve, HelpTopic.HomogeneityOfVariance}
+                For Each topic In {HelpTopic.OneWayANOVA, HelpTopic.MannWhitneyTest, HelpTopic.ROCCurve, HelpTopic.HomogeneityOfVariance}
                     Using form As New UibyID(topic.ToString(), topic)
                         Assert.IsNull(form.TabPage_OptionsNormality.Parent)
+                        Assert.IsNull(form.TabPage_OptionsKruskalWallis.Parent)
                         Assert.AreSame(form.TabPage1, form.TabControl1.SelectedTab)
                         Assert.AreEqual(2, form.TabControl1.TabPages.Count)
                         Assert.AreSame(form.TabPage_Options, form.TabControl1.TabPages(1))
@@ -341,7 +342,7 @@ Public Class NormalityNativeAdapterTests
     End Function
 
 
-    Private Shared Sub CheckFooter(form As UibyID)
+    Friend Shared Sub CheckFooter(form As UibyID)
         Dim controls As Control() = {form.progressBarExactCalc, form.btnHelp, form.btCompute}
         For i = 0 To controls.Length - 1
             Dim control = controls(i)
@@ -352,7 +353,7 @@ Public Class NormalityNativeAdapterTests
             Next
         Next
 
-        For Each panel In form.Controls.OfType(Of TableLayoutPanel)()
+        For Each panel In form.Controls.OfType(Of TableLayoutPanel)().Where(Function(control) control.Visible)
             Assert.IsTrue(form.ClientRectangle.Contains(panel.Bounds))
             Assert.IsTrue(controls.All(Function(control) control.Bottom <= panel.Top))
             CheckBounds(panel)
@@ -393,7 +394,7 @@ Public Class NormalityNativeAdapterTests
     End Sub
 
 
-    Private Shared Sub CheckBounds(parent As Control)
+    Friend Shared Sub CheckBounds(parent As Control)
         Dim siblings = parent.Controls.Cast(Of Control)().ToArray()
         For i = 0 To siblings.Length - 1
             Dim control = siblings(i)
@@ -404,7 +405,7 @@ Public Class NormalityNativeAdapterTests
         Next
     End Sub
 
-    Private Shared Sub OnSta(run As Action)
+    Friend Shared Sub OnSta(run As Action)
         Dim failure As Exception = Nothing
         Dim worker As New Thread(
             Sub()

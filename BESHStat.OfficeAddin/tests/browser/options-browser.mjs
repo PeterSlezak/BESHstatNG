@@ -125,21 +125,25 @@ try {
     assert.equal(await evaluate("document.querySelector('#analysis-alpha')===null && document.querySelector('#alpha-error')===null"), true);
     await change("analysis-method", "nonparametric.kruskal-wallis");
     await wait("document.querySelector('#option-schema')?.textContent==='nonparametric.kruskal-wallis.options.v1'");
-    assert.equal(await evaluate("document.querySelectorAll('.boolean-option').length"), 1);
-    assert.equal(await evaluate("document.querySelector('#kw-dunn').checked"), true);
+    assert.equal(await evaluate("document.querySelector('#kw-posthoc-method').value"), "Dunn");
+    assert.equal(await evaluate("document.querySelector('#kw-adjustment').value"), "Bonferroni");
     assert.equal(await evaluate("document.querySelector('#analysis-alpha').value"), "0.05");
     await alpha("0.025");
-    await evaluate("document.querySelector('#kw-dunn').click()");
-    // Native Space operates a focused checkbox.
-    await evaluate("document.querySelector('#kw-dunn').focus()");
-    await key(" ", "Space");
-    await wait("document.querySelector('#kw-dunn').checked");
+    await change("kw-posthoc-method", "None");
+    await wait("document.querySelector('#kw-adjustment').disabled");
+    // Native keyboard selection returns to Dunn.
+    await evaluate("document.querySelector('#kw-posthoc-method').focus()");
+    await key("ArrowDown");
+    await key("Enter");
+    await key("Escape");
+    await wait("document.querySelector('#kw-posthoc-method').value==='Dunn'");
     await screenshot("kw");
     summary.stage = "retry-and-reset";
     await evaluate("document.querySelector('#retry-initialization').click()");
     await wait(`document.querySelector('#host-code')?.textContent==='${expected}' && !document.querySelector('#retry-initialization')?.disabled`);
     assert.equal(await evaluate("document.querySelector('#analysis-alpha').value"), "0.025");
-    assert.equal(await evaluate("document.querySelector('#kw-dunn').checked"), true);
+    assert.equal(await evaluate("document.querySelector('#kw-posthoc-method').value"), "Dunn");
+    assert.equal(await evaluate("document.querySelector('#kw-adjustment').value"), "Bonferroni");
     // Same-group/method events retain the draft rather than recreate it.
     await change("analysis-group", "Nonparametric");
     await change("analysis-method", "nonparametric.kruskal-wallis");

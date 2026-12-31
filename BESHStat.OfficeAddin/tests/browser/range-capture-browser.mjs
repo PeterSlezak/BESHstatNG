@@ -138,7 +138,8 @@ try {
     await change("group-arrangement","2");
     await change("category-reference","'Study O''Brien \u0394'!E8:E17","input");await change("values-reference","'Study O''Brien \u0394'!J8:J17","input");
     await click("Run analysis");await wait("document.querySelector('#pilot-status code')?.textContent==='analysis.completed'");
-    assert.equal(await evaluate("document.querySelector('#kw-dunn').checked"),true);
+    assert.equal(await evaluate("document.querySelector('#kw-posthoc-method').value"),"Dunn");
+    assert.equal(await evaluate("document.querySelector('#kw-adjustment').value"),"Bonferroni");
     assert.equal(await evaluate("[...document.querySelectorAll('dt')].find(d=>d.textContent==='HStatistic').nextElementSibling.textContent"),"5.955555556");
     await screenshot("long-kw");
     summary.stage="new-sheet-custom-cell";

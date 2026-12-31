@@ -1,6 +1,7 @@
 Imports BESHStatNG.Core
 Imports BESHStatNG.Core.DataManagement
 Imports BESHStatNG.Core.equivalencetests
+Imports BESHStatNG.Core.nonparametric
 Imports BESHStatNG.Core.parametric
 Imports System.Runtime.InteropServices.ComTypes
 Imports System.Security.Cryptography
@@ -169,9 +170,6 @@ Public Class UibyID
     End Property
     Private optionalChartRun As OptionalChartInputGuard
     Private executionRun As WindowsExecutionRun
-    Private executionPanel As System.Windows.Forms.TableLayoutPanel
-    Private executionCancel As System.Windows.Forms.Button
-    Private executionLabel As System.Windows.Forms.Label
     Private executionToolTip As System.Windows.Forms.ToolTip
     Private lastPilotFault As UserFault
     Private pilotWorkbook As Workbook
@@ -235,6 +233,10 @@ Public Class UibyID
         Me.ckCochranC.Checked = False
         Me.ckCochranC.Enabled = tagn = HelpTopic.OneWayANOVA OrElse tagn = HelpTopic.HomogeneityOfVariance
         Me.ckCochranC.Visible = Me.ckCochranC.Enabled
+        If tagn = HelpTopic.KruskalWallisTest Then
+            ResetKruskalWallisPostHoc()
+            UpdateKruskalWallisAlpha()
+        End If
     End Sub
 
     Sub New(analysis As String, tagn As Integer)
@@ -245,29 +247,11 @@ Public Class UibyID
         Me.RefEditOutput.ExcelConnector = AppGlobals.app
         Me.Text = analysis
         If tagn = HelpTopic.OneWayANOVA OrElse tagn = HelpTopic.KruskalWallisTest Then
-            ' Real WinForms controls (rather than unbordered ToolStrip text items) make
-            ' cancellation discoverable in the Excel-DNA modeless form.
-            executionCancel = New System.Windows.Forms.Button With {
-                .Text = "&Cancel execution", .Enabled = False, .Dock = DockStyle.Fill,
-                .UseVisualStyleBackColor = True}
-            executionLabel = New System.Windows.Forms.Label With {
-                .Text = "Ready", .Dock = DockStyle.Fill, .AutoEllipsis = True,
-                .TextAlign = System.Drawing.ContentAlignment.MiddleLeft}
-            executionPanel = New System.Windows.Forms.TableLayoutPanel With {
-                .Dock = DockStyle.Bottom, .ColumnCount = 2, .RowCount = 1,
-                .Height = 36, .Padding = New Padding(6, 4, 6, 4), .TabIndex = 100}
-            executionPanel.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 152))
-            executionPanel.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100))
-            executionPanel.RowStyles.Add(New RowStyle(SizeType.Percent, 100))
-            executionPanel.Controls.Add(executionCancel, 0, 0)
-            executionPanel.Controls.Add(executionLabel, 1, 0)
-            ' Reserve only the operational Cancel/status row without moving designer controls.
-            ClientSize = New System.Drawing.Size(ClientSize.Width, ClientSize.Height + 36)
-            Controls.Add(executionPanel)
-            AddHandler executionCancel.Click, Sub() executionRun?.Execution.RequestCancellation()
+            ClientSize = New System.Drawing.Size(ClientSize.Width, ClientSize.Height + executionPanel.Height)
+            executionPanel.Visible = True
             executionToolTip = New ToolTip()
             executionToolTip.SetToolTip(executionCancel,
-                "Cancellation is observed at the next checkpoint. Synchronous calculations and writes cannot be interrupted.")
+                "Cancellation is observed at the next checkpoint. Worksheet writes already in progress cannot be interrupted.")
             AddHandler Me.Disposed, Sub() executionToolTip.Dispose()
         End If
         Me.spinBtnAlpha.Value = AppGlobals.GetDefaultAlphaDecimal(Me.spinBtnAlpha.Minimum, Me.spinBtnAlpha.Maximum)
@@ -277,6 +261,7 @@ Public Class UibyID
         'options for other outputs https://stackoverflow.com/questions/12740073/programmatically-hide-remove-tabpages-in-vb-net
         Me.TabPage_Options.Parent = Nothing
         Me.TabPage_OptionsNormality.Parent = Nothing
+        Me.TabPage_OptionsKruskalWallis.Parent = Nothing
         Me.TabPage_OptionsDescriptive.Parent = Nothing
         Me.TabPage_OptionsHistogram.Parent = Nothing
         Me.TabPage_OptionsNormalPlot.Parent = Nothing
@@ -290,10 +275,8 @@ Public Class UibyID
         Me.TabPage_CDFplotAppearance.Parent = Nothing
 
         If Me.Tag = HelpTopic.KruskalWallisTest Then
-            Me.TabPage_Options.Parent = Me.TabControl1
-            Me.ckDescriptiveStatistics.Visible = True
-            Me.ckBoxPlot.Visible = True
-            Me.grpHomogeneityVariances.Visible = True
+            Me.TabPage_OptionsKruskalWallis.Parent = Me.TabControl1
+            Me.TabControl1.SelectedTab = Me.TabPage1
 
         ElseIf Me.Tag = HelpTopic.BoxAndWhiskers Then
             Me.TabPage_OptionsBoxPlot.Parent = Me.TabControl1
@@ -1033,8 +1016,14 @@ Public Class UibyID
         If optionalChartRun IsNot Nothing OrElse inputContextCheck IsNot Nothing Then Return
         Using worksheetOperation = WindowsWorksheetIo.BeginCommand()
         Try
+            If Me.Tag = HelpTopic.KruskalWallisTest Then UpdateKruskalWallisAlpha()
             If fittedWorksheetReport.CanReplay() Then
-                ReplayPreparedReport()
+                If Me.Tag = HelpTopic.KruskalWallisTest Then
+                    LastSharedWriteOutcome = Nothing
+                    ReplayPreparedReport(KruskalWallisOverwriteConfirmation, Sub(outcome) LastSharedWriteOutcome = outcome)
+                Else
+                    ReplayPreparedReport()
+                End If
                 Return
             End If
             If Me.Tag = HelpTopic.OneWayANOVA OrElse Me.Tag = HelpTopic.KruskalWallisTest Then
@@ -1101,6 +1090,8 @@ Public Class UibyID
             Dim readOptions As Func(Of IEnumerable(Of Object))
             If Me.Tag = HelpTopic.NormalityTests Then
                 readOptions = AddressOf NormalityOptionValues
+            ElseIf Me.Tag = HelpTopic.KruskalWallisTest Then
+                readOptions = AddressOf KruskalWallisOptionValues
             Else
                 readOptions = Function() WorksheetReportSession.ControlOptions(Me, excluded)
             End If
@@ -1167,7 +1158,7 @@ Public Class UibyID
 
                 'Run analysis
                 If Me.Tag = HelpTopic.KruskalWallisTest Then
-                    Me.RunKruskallWalis(data, diagnostic)
+                    Await Me.RunKruskallWalis(data, diagnostic)
                 ElseIf Me.Tag = HelpTopic.BoxAndWhiskers Then
                     Me.RunBoxAndWhiskers(data)
                 ElseIf Me.Tag = HelpTopic.OneWayANOVA Then
@@ -1787,11 +1778,84 @@ Public Class UibyID
     End Function
     Private Function GetHomogeneityMethods() As HomogeneityMethods
         Dim selected As HomogeneityMethods = HomogeneityMethods.None
-        If Me.ckFlignerKilleen.Checked Then selected = selected Or HomogeneityMethods.FlignerKilleen
-        If Me.ckLevene.Checked Then selected = selected Or HomogeneityMethods.LeveneMedian
-        If Me.ckSquaredRanks.Checked Then selected = selected Or HomogeneityMethods.SquaredRanks
-        If Me.ckBartlett.Checked Then selected = selected Or HomogeneityMethods.Bartlett
+        Dim kruskal = Me.Tag = HelpTopic.KruskalWallisTest
+        If If(kruskal, Me.ckFlignerKilleen_KruskalWallis, Me.ckFlignerKilleen).Checked Then selected = selected Or HomogeneityMethods.FlignerKilleen
+        If If(kruskal, Me.ckLevene_KruskalWallis, Me.ckLevene).Checked Then selected = selected Or HomogeneityMethods.LeveneMedian
+        If If(kruskal, Me.ckSquaredRanks_KruskalWallis, Me.ckSquaredRanks).Checked Then selected = selected Or HomogeneityMethods.SquaredRanks
+        If If(kruskal, Me.ckBartlett_KruskalWallis, Me.ckBartlett).Checked Then selected = selected Or HomogeneityMethods.Bartlett
         Return selected
+    End Function
+
+    Private dunnAdjustment As KruskalWallisAdjustment = KruskalWallisAdjustment.Bonferroni
+    Private conoverAdjustment As KruskalWallisAdjustment = KruskalWallisAdjustment.Holm
+    Private updatingKruskalWallisAdjustment As Boolean
+    Friend Property KruskalWallisOverwriteConfirmation As Func(Of Boolean)
+
+    Private Sub ExecutionCancelClicked(sender As Object, e As System.EventArgs) Handles executionCancel.Click
+        executionRun?.Execution.RequestCancellation()
+    End Sub
+
+    Private Sub UpdateKruskalWallisAlpha()
+        lblKruskalWallisAlpha.Text = "Effective alpha = " & AppGlobals.DefaultAlpha.ToString("G", Globalization.CultureInfo.CurrentCulture)
+    End Sub
+
+    Private Sub KruskalWallisFormActivated(sender As Object, e As System.EventArgs) Handles Me.Activated
+        If Me.Tag = HelpTopic.KruskalWallisTest Then UpdateKruskalWallisAlpha()
+    End Sub
+
+    Private Sub ResetKruskalWallisPostHoc()
+        dunnAdjustment = KruskalWallisAdjustment.Bonferroni
+        conoverAdjustment = KruskalWallisAdjustment.Holm
+        cmbKruskalWallisMethod.SelectedIndex = CInt(KruskalWallisPostHocMethod.Dunn)
+        UpdateKruskalWallisAdjustment()
+    End Sub
+
+    Private Sub KruskalWallisResetClicked(sender As Object, e As System.EventArgs) Handles btKruskalWallisReset.Click
+        ResetKruskalWallisPostHoc()
+    End Sub
+
+    Private Sub KruskalWallisMethodChanged(sender As Object, e As System.EventArgs) Handles cmbKruskalWallisMethod.SelectedIndexChanged
+        If Me.Tag = HelpTopic.KruskalWallisTest Then UpdateKruskalWallisAdjustment()
+    End Sub
+
+    Private Sub UpdateKruskalWallisAdjustment()
+        Dim method = CType(cmbKruskalWallisMethod.SelectedIndex, KruskalWallisPostHocMethod)
+        Dim adjustable = method = KruskalWallisPostHocMethod.Dunn OrElse method = KruskalWallisPostHocMethod.ConoverIman
+        updatingKruskalWallisAdjustment = True
+        Try
+            cmbKruskalWallisAdjustment.Enabled = adjustable
+            cmbKruskalWallisAdjustment.SelectedIndex = If(adjustable, CInt(If(method = KruskalWallisPostHocMethod.Dunn, dunnAdjustment, conoverAdjustment)), -1)
+            lblKruskalWallisAdjustmentNote.Text = If(adjustable, "Holm is recommended.",
+                                                    If(method = KruskalWallisPostHocMethod.Dscf, "Single-step (built in)", ""))
+        Finally
+            updatingKruskalWallisAdjustment = False
+        End Try
+    End Sub
+
+    Private Sub KruskalWallisAdjustmentChanged(sender As Object, e As System.EventArgs) Handles cmbKruskalWallisAdjustment.SelectedIndexChanged
+        If Me.Tag <> HelpTopic.KruskalWallisTest OrElse updatingKruskalWallisAdjustment Then Return
+        Dim adjustment = CType(cmbKruskalWallisAdjustment.SelectedIndex, KruskalWallisAdjustment)
+        If adjustment <> KruskalWallisAdjustment.Holm AndAlso adjustment <> KruskalWallisAdjustment.Bonferroni Then Return
+        Select Case CType(cmbKruskalWallisMethod.SelectedIndex, KruskalWallisPostHocMethod)
+            Case KruskalWallisPostHocMethod.Dunn
+                dunnAdjustment = adjustment
+            Case KruskalWallisPostHocMethod.ConoverIman
+                conoverAdjustment = adjustment
+        End Select
+    End Sub
+
+    Private Function ReadKruskalWallisPostHoc() As KruskalWallisPostHocOptions
+        Dim method = CType(cmbKruskalWallisMethod.SelectedIndex, KruskalWallisPostHocMethod)
+        If method = KruskalWallisPostHocMethod.Dunn OrElse method = KruskalWallisPostHocMethod.ConoverIman Then
+            Return New KruskalWallisPostHocOptions(method, CType(cmbKruskalWallisAdjustment.SelectedIndex, KruskalWallisAdjustment))
+        End If
+        Return New KruskalWallisPostHocOptions(method)
+    End Function
+
+    Private Function KruskalWallisOptionValues() As IEnumerable(Of Object)
+        Dim options = CaptureGroupedAnalysisOptions(AppGlobals.DefaultAlpha)
+        Return New Object() {Me.optByID.Checked, Me.optByColumn.Checked, options.Alpha, options.KruskalWallisPostHoc.Method,
+                              options.KruskalWallisPostHoc.Adjustment, options.Descriptive, options.BoxSummary, options.Homogeneity}
     End Function
 
     Private Function ComputeVarianceHomogeneity(data As MultiGroupsUnpairedData) As ResultTable
@@ -1814,10 +1878,10 @@ Public Class UibyID
                 dunnett:=CreateDunnettGuiOptions(), hsuMcb:=CreateHsuMcbGuiOptions(), cochranC:=CreateCochranGuiOptions())
         End If
         If Me.Tag = HelpTopic.KruskalWallisTest Then
-            Return New AnovaGroupedWorkflowOptions(SpreadsheetAnalysisKind.KruskalWallis,
-                alpha:=alpha, dunn:=True,
-                homogeneity:=GetHomogeneityMethods(), descriptive:=Me.ckDescriptiveStatistics.Checked,
-                boxSummary:=Me.ckBoxPlot.Checked)
+            Return AnovaGroupedWorkflowOptions.CreateKruskalWallis(
+                kruskalWallisPostHoc:=ReadKruskalWallisPostHoc(), alpha:=alpha,
+                homogeneity:=GetHomogeneityMethods(), descriptive:=Me.ckDescriptiveStatistics_KruskalWallis.Checked,
+                boxSummary:=Me.ckBoxPlot_KruskalWallis.Checked)
         End If
         Throw New InvalidOperationException("Grouped ANOVA options require the one-way ANOVA or Kruskal-Wallis form.")
     End Function
@@ -1944,11 +2008,15 @@ Public Class UibyID
         }
     End Function
 
-    Private Sub RunKruskallWalis(data As MultiGroupsUnpairedData, diagnostic As WindowsDiagnosticRun)
+    Private Async Function RunKruskallWalis(data As MultiGroupsUnpairedData, diagnostic As WindowsDiagnosticRun) As System.Threading.Tasks.Task
         Dim alpha As Double = AppGlobals.DefaultAlpha
-        Dim box As graphics.BoxPlot = Nothing
         Dim options = CaptureGroupedAnalysisOptions(alpha)
-        Dim workflow = WindowsAnovaWorkflowAdapter.AnalyzeGrouped(data, options, executionRun.Execution.Token)
+        Dim captured = WindowsAnovaWorkflowAdapter.CaptureDunnettInput(data)
+        Dim token = executionRun.Execution.Token
+        Dim workflow = Await System.Threading.Tasks.Task.Run(
+            Function() WindowsAnovaWorkflowAdapter.AnalyzeCapturedGrouped(captured, options, token), token)
+        inputContextCheck?.Invoke()
+        executionRun.Lifecycle.EnsureCurrent()
         Dim analysisResult = workflow.LegacyAnalysis
 
         executionRun.Checkpoint(ExecutionStage.Analysis, 60)
@@ -1957,14 +2025,13 @@ Public Class UibyID
         If sharedResult Is Nothing Then
             Throw New InvalidOperationException("The shared Kruskal-Wallis dispatcher did not return its typed detail result.")
         End If
-        Dim prepared = WindowsAnovaWorkflowAdapter.PrepareSupplements(workflow, executionRun.Execution.Token)
-        Dim res = prepared.Tables
-        box = prepared.Box
+        Dim prepared = WindowsAnovaWorkflowAdapter.PrepareSupplements(workflow, token)
+        Dim box = prepared.Box
 
         Dim drawings As New List(Of NativeWorksheetDrawing)
         If box IsNot Nothing Then drawings.Add(New NativeWorksheetDrawing("Box plot", AddressOf box.AddBoxPlotAt, rows:=28, columns:=16))
-        RunSharedOutput(workflow, res, alpha, drawings, diagnostic)
-    End Sub
+        RunSharedOutput(workflow, prepared.Tables, alpha, drawings, diagnostic)
+    End Function
 
     Friend Function AcquireGuardedMannWhitney(ByRef errorText As String) As TwoGroupsData
         optionalChartRun.EnsureCurrent()
@@ -2075,6 +2142,7 @@ Public Class UibyID
         Dim document = ComposeGroupedWorksheetDocument(workflow, supplementary)
         executionRun.Write(Function()
             PublishPreparedReport(document, drawings, alpha,
+                overwriteConsent:=If(Me.Tag = HelpTopic.KruskalWallisTest, KruskalWallisOverwriteConfirmation, Nothing),
                 observeWrite:=Sub(outcome) LastSharedWriteOutcome = outcome,
                 verify:=Sub()
                     executionRun.Execution.ThrowIfCancellationRequested()

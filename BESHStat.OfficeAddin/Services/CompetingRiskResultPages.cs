@@ -20,6 +20,14 @@ internal static class CompetingRiskResultPages
     private const int TargetCharacters = 1 << 20;
     private const long WorksheetResultBytes = 128L * 1024 * 1024;
     private const int StoredCellBytes = 64;
+    // Keep the entire KW family through transport. The host still applies the
+    // ordinary worksheet staging and user output limits to the visible prefix.
+    private const int KruskalRetainedCells = 3_000_000;
+    private const long KruskalRetainedBytes = 384L * 1024 * 1024;
+    private static int RetainedCells(string? workflow) => workflow == KruskalWallisWorkerContract.Workflow
+        ? KruskalRetainedCells : OfficeOutputPlanAdapter.MaximumPreparedCells;
+    private static long RetainedBytes(string? workflow) => workflow == KruskalWallisWorkerContract.Workflow
+        ? KruskalRetainedBytes : WorksheetResultBytes;
     private const string Prefix = "competing-risk-fragment-v1/";
     private static readonly CompetingRiskPageJson Json = new(new JsonSerializerOptions
         { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow, AllowDuplicateProperties = false,
@@ -52,11 +60,11 @@ internal static class CompetingRiskResultPages
                 model.IsResultTable, model.PvalueColumns.ToArray()));
         }).ToArray();
         if (sources.Length > ArtifactLimit(receipt.Code) || sources.Sum(source => source.Table is { } table ? (long)table.Rows * table.Columns : 0)
-            > OfficeOutputPlanAdapter.MaximumPreparedCells)
+            > RetainedCells(receipt.Code))
             throw new ArgumentException("Competing-risk result exceeds the retained report staging budget.");
         var worksheetReply = receiptId == WorksheetReceiptId;
         var fragments = new List<Slice>();
-        var remaining = WorksheetResultBytes;
+        var remaining = RetainedBytes(receipt.Code);
         for (int ordinal = 0; ordinal < sources.Length; ordinal++)
         {
             if (sources[ordinal].Model is not { } model)
@@ -182,7 +190,7 @@ internal static class CompetingRiskResultPages
         var roles = new List<ResultTableCellAddress>();
         int offset = 0;
         long stagedCells = 0, characters = 0;
-        var remaining = WorksheetResultBytes;
+        var remaining = RetainedBytes(workflow);
         for (int sequence = 0; sequence < count; sequence++)
         {
             var page = await take(sequence);
@@ -228,7 +236,7 @@ internal static class CompetingRiskResultPages
             if (parent is null)
             {
                 stagedCells += (long)schema.Rows * schema.Columns;
-                if (stagedCells > OfficeOutputPlanAdapter.MaximumPreparedCells || !ids.Add(header.Id) ||
+                if (stagedCells > RetainedCells(workflow) || !ids.Add(header.Id) ||
                     worksheetReply && (remaining -= (long)StoredCellBytes * schema.Rows * schema.Columns) < 0 ||
                     schema.ProbabilityColumns.Any(column => column < 1 || column > schema.Columns - schema.Left) ||
                     schema.ProbabilityColumns.Distinct().Count() != schema.ProbabilityColumns.Length)

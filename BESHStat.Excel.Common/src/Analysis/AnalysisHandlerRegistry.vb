@@ -159,11 +159,11 @@ Imports System.Threading
                     AddressOf WrapAnova),
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, KruskalWallisAnalysisOptions, KruskalWallisApplicationResult)(
                     AnalysisIds.KruskalWallis,
-                    Function(input, options) KruskalWallisApplicationService.Run(input, options),
+                    Function(input, options, cancellation) KruskalWallisApplicationService.Run(input, options, cancellation),
                     AddressOf WrapKruskalWallis),
                 New TypedAnalysisHandler(Of GroupedNumericData, KruskalWallisAnalysisOptions, KruskalWallisApplicationResult)(
                     AnalysisIds.KruskalWallis,
-                    Function(input, options) KruskalWallisApplicationService.Run(input, options),
+                    Function(input, options, cancellation) KruskalWallisApplicationService.Run(input, options, cancellation),
                     AddressOf WrapKruskalWallis),
                 New TypedAnalysisHandler(Of SpreadsheetRangeData, DescriptiveStatisticsAnalysisOptions, DescriptiveStatisticsApplicationResult)(
                     AnalysisIds.DescriptiveStatistics,
@@ -512,7 +512,7 @@ Imports System.Threading
                 {AnalysisMetricNames.PValue, detail.PValue},
                 {AnalysisMetricNames.TieCorrectedPValue, detail.TieCorrectedPValue}
             }
-            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.KruskalWallis, detail.Tables, metrics, detail, SupplementaryWarnings(detail.Supplements))
+            Return New SpreadsheetAnalysisResult(SpreadsheetAnalysisKind.KruskalWallis, detail.Tables, metrics, detail, detail.PostHocWarnings.Concat(SupplementaryWarnings(detail.Supplements)))
         End Function
 
         Private Shared Function WrapDistribution(detail As DistributionPlotResult) As SpreadsheetAnalysisResult

@@ -59,7 +59,8 @@ public sealed class GroupedSupplementaryTests
         Assert.IsTrue(snapshot.IncludeDescriptive && snapshot.IncludeBoxPlot); Assert.AreEqual(HomogeneityMethods.All, snapshot.Homogeneity);
         Assert.AreEqual(BestDirection.LowestMean, snapshot.HsuMcb.Direction); Assert.IsTrue(snapshot.HsuMcb.SimultaneousBoundPlot); Assert.IsNotNull(snapshot.CochranC);
         Assert.IsNull(original.Dunnett); Assert.IsNull(original.HsuMcb); Assert.IsNull(original.CochranC);
-        Assert.AreEqual(HomogeneityMethods.All, anova.Homogeneity); Assert.IsFalse(anova.IncludeHsuMcb || anova.IncludeCochranC); Assert.IsTrue(kw.IncludeDunnComparisons);
+        Assert.AreEqual(HomogeneityMethods.All, anova.Homogeneity); Assert.IsFalse(anova.IncludeHsuMcb || anova.IncludeCochranC);
+        Assert.IsTrue(((KruskalWallisAnalysisOptions)kw.Snapshot()).IncludeDunnComparisons);
     }
 
     [DataTestMethod]
@@ -219,7 +220,7 @@ public sealed class GroupedSupplementaryTests
         Assert.IsTrue(renderer.Has("id", "chart-placement"));
         Assert.IsTrue(renderer.Has("text", "Complete plot geometry available."));
         await renderer.Change("anova-box", false); Assert.IsFalse(renderer.Has("text", "Write results")); Assert.AreEqual(0, workbook.Writes);
-        await renderer.Choose(AnalysisIds.KruskalWallis); foreach (var id in new[] { "kw-dunn", "kw-descriptive", "kw-box", "kw-fligner", "kw-levene", "kw-squared-ranks", "kw-bartlett" }) Assert.IsTrue(renderer.Labelled(id));
+        await renderer.Choose(AnalysisIds.KruskalWallis); foreach (var id in new[] { "kw-posthoc-method", "kw-adjustment", "kw-descriptive", "kw-box", "kw-fligner", "kw-levene", "kw-squared-ranks", "kw-bartlett" }) Assert.IsTrue(renderer.Labelled(id));
         Assert.IsFalse(renderer.Has("id", "anova-control")); Assert.IsFalse(renderer.Has("id", "anova-hsu-direction"));
     }
 

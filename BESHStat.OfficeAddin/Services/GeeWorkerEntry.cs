@@ -207,6 +207,14 @@ internal static partial class GeeWorkerEntry
         return PortableOutputCodec.WriteDocument(ComputeBlocked(request));
     }
 
+    private static OutputDocument ComputeKruskalWallis(KruskalWallisWorkerInput request)
+    {
+        if (OperatingSystem.IsBrowser()) FitEntered();
+        var output = KruskalWallisWorkerContract.Compute(request);
+        if (OperatingSystem.IsBrowser()) FitFinished();
+        return output;
+    }
+
     private static OutputDocument ComputeBlocked(BlockedWorkerRequest request)
     {
         var started = false;
@@ -377,6 +385,7 @@ internal static partial class GeeWorkerEntry
                 SpcWorkerContract.Workflow => Prepare(SpcWorkerContract.DecodeFragments(bytes), ComputeSpc),
                 PsmWorkerContract.Workflow => Prepare(PsmWorkerContract.DecodeFragments(bytes), ComputePsm),
                 "blocked" => Prepare(BlockedWorkerContract.DecodeFragments(bytes), ComputeBlocked),
+                KruskalWallisWorkerContract.Workflow => Prepare(KruskalWallisWorkerContract.Decode(bytes), ComputeKruskalWallis),
                 "survival" => Prepare(SurvivalWorkerContract.DecodeFragments(bytes), ComputeSurvival),
                 "cox" => Prepare(CoxWorkerContract.DecodeFragments(bytes), ComputeCox),
                 "mmrm" => Prepare(MmrmWorkerContract.DecodeFragments(bytes), ComputeMmrm),

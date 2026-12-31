@@ -39,6 +39,15 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
             "0e4bf7d6a27b528f76c328e4c48a9c3f342e3ea39510ad0bee6c09c2b71e9562")
     End Function
 
+    ' The intervening Phase 09 publication appends exactly these three identities.
+    Friend Shared Function AppendPhase09Enums(predecessor As Byte()) As Byte()
+        Const additions As String = "        ControlCharts = 70" & vbLf &
+            "        MultivariateControlCharts = 71" & vbLf & "        PropensityScoreMatching = 72" & vbLf
+        Return AppendPinnedEnum(predecessor, AncovaMember, additions,
+            "0e4bf7d6a27b528f76c328e4c48a9c3f342e3ea39510ad0bee6c09c2b71e9562",
+            "3b7999f8edcc7fc01d2f508ac78e0333520cacbaa43281198739a3eb5398325a")
+    End Function
+
     Private Shared Function AppendPinnedEnum(predecessor As Byte(), former As String, member As String,
                                              beforeHash As String, afterHash As String) As Byte()
         Require(predecessor IsNot Nothing AndAlso Hash(predecessor) = beforeHash, "Retain the exact enum predecessor: " & former.Trim())
@@ -59,8 +68,13 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
             Dim historical = GroupedAnalysisSourceLineage.ValidateRegistry(GroupedAnalysisSourceLineage.ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot)
             Require(predecessor IsNot Nothing AndAlso predecessor.SequenceEqual(historical(relative)), "Untouched source must retain its exact corrected stage")
             If relative = GroupedAnalysisSourceLineage.AnovaPath Then Return AppendAnovaClassicalResidual(predecessor)
-            Return predecessor
+            Return ApplyKruskalPostHocService(predecessor)
         End If
+        Return ApplyKruskalPostHocOptions(AppendPhase09Enums(ResolveAncovaContracts(predecessor)))
+    End Function
+
+    Friend Shared Function ResolveAncovaContracts(predecessor As Byte()) As Byte()
+        Dim relative = GroupedAnalysisSourceLineage.ContractsPath
         Dim descriptive = ValidateRegistry(ReadManifest(), AddressOf GroupedAnalysisSourceLineage.ReadSnapshot, predecessor)
         Dim unpaired = UnpairedAnalysisSourceSuccessor.Resolve(relative, descriptive)
         Dim mannWhitney = MannWhitneySourceSuccessor.Resolve(relative, unpaired)
@@ -73,6 +87,33 @@ Friend NotInheritable Class GroupedAnalysisSourceSuccessor
         Dim multivariate = AppendMultivariateEnums(AppendDistributionCurveEnums(distribution))
         Dim clustering = AppendClusteringEnums(AppendCorrespondenceEnums(multivariate))
         Return AppendAncovaEnum(AppendDiscriminantEnum(AppendFactorEnum(clustering)))
+    End Function
+
+    ' Exact, scoped source identity edges for the existing KW handler and KW options.
+    ' The unchanged numerical fixtures still compare against their original admitted observations.
+    Private Const KruskalSnapshotDirectory As String = "BESHStat.Excel.Common.Tests/TestData/SourceProvenance/GroupedAnalysis/"
+
+    Private Shared Function ApplyKruskalPostHocService(predecessor As Byte()) As Byte()
+        Require(Hash(predecessor) = "e1ddcde8d41039d55a15bb62e375c2ff8b22bd08ae8cd170b00e8069a5c94da7",
+                "Exact Kruskal-Wallis service before post hoc selection")
+        Dim successor = GroupedAnalysisSourceLineage.ReadSnapshot(KruskalSnapshotDirectory & "KruskalWallisApplicationService.post-hoc.txt")
+        Require(Hash(successor) = "ebe3db59650422175e79b16802c2441b1ab6661077eb40b53566f237558d5d10",
+                "Exact Kruskal-Wallis post hoc service")
+        Return successor
+    End Function
+
+    Friend Shared Function ApplyKruskalPostHocOptions(predecessor As Byte()) As Byte()
+        Require(Hash(predecessor) = "3b7999f8edcc7fc01d2f508ac78e0333520cacbaa43281198739a3eb5398325a",
+                "Exact Phase 09 contracts before Kruskal-Wallis post hoc options")
+        Dim source = Encoding.UTF8.GetString(predecessor)
+        Dim first = source.IndexOf("    ''' <summary>" & vbLf & "    ''' Options for the Kruskal-Wallis workflow.", StringComparison.Ordinal)
+        Dim last = source.IndexOf("    ''' <summary>" & vbLf & "    ''' Generic request crossing", StringComparison.Ordinal)
+        Require(first >= 0 AndAlso last > first, "Kruskal-Wallis options replacement bounds")
+        Dim fragment = GroupedAnalysisSourceLineage.ReadSnapshot(KruskalSnapshotDirectory & "KruskalWallisAnalysisOptions.post-hoc.txt")
+        Dim successor = Encoding.UTF8.GetBytes(source.Remove(first, last - first).Insert(first, Encoding.UTF8.GetString(fragment) & vbLf))
+        Require(Hash(successor) = "a60108e28fb969d415261c15c5597de2971abc027ddf9d12d1abe93027f365e7",
+                "Exact contracts with only Kruskal-Wallis post hoc options changed")
+        Return successor
     End Function
 
     ' The two source edits in 7c54296e7a4a78fbbdd6d24a9d9f38589907787a.

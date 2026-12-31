@@ -1847,10 +1847,16 @@ Namespace distributions
             If Double.IsNaN(x) OrElse Double.IsNaN(df) OrElse Double.IsInfinity(df) Then Return Double.NaN
             If x = 0.0 Then Return 0.5
             If Double.IsPositiveInfinity(x) Then Return 0.0
+            Return Math.Exp(TwoSidedStudentLogTail(x, df) - Math.Log(2.0))
+        End Function
+
+        Friend Function TwoSidedStudentLogTail(x As Double, df As Double) As Double
+            If Not NumericGuards.IsFinite(x) OrElse Not NumericGuards.IsFinite(df) OrElse df <= 0.0 Then Return Double.NaN
+            If x = 0.0 Then Return 0.0
             Dim logDf As Double = Math.Log(df)
-            Dim logSquare As Double = 2.0 * Math.Log(x)
+            Dim logSquare As Double = 2.0 * Math.Log(Math.Abs(x))
             Dim denominator As Double = LogSumExp(logDf, logSquare)
-            Return Math.Exp(LogBetaProbability(logDf - denominator, logSquare - denominator, df / 2.0, 0.5) - Math.Log(2.0))
+            Return LogBetaProbability(logDf - denominator, logSquare - denominator, df / 2.0, 0.5)
         End Function
 
         Private Function InverseBetaWithLogs(p As Double, a As Double, b As Double,

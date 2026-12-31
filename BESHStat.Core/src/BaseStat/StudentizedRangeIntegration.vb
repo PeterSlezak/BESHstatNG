@@ -3,6 +3,7 @@ Option Strict On
 
 Imports System
 Imports System.Collections.Generic
+Imports System.Threading
 Imports BESHStatNG.Core.AppInfrastructure
 
 Namespace distributions
@@ -93,6 +94,7 @@ Namespace distributions
 
         Friend NotInheritable Class Context
             Friend Evaluations As Integer
+            Friend Cancellation As CancellationToken
             Friend Success As Boolean = True
             Friend ReadOnly NormalNodes As New Dictionary(Of Double, NormalNode)()
             Friend ReadOnly NormalCdfValues As New Dictionary(Of Double, Probability)()
@@ -143,8 +145,9 @@ Namespace distributions
                 End If
                 Evaluations += 1
                 If Evaluations > MaximumEvaluations Then Success = False
-                If (Evaluations And 511) = 0 AndAlso CoreServices.Regression.IsCancellationRequested() Then
-                    Throw New OperationCanceledException("Studentized range calculation cancelled by user.")
+                If (Evaluations And 511) = 0 Then
+                    Cancellation.ThrowIfCancellationRequested()
+                    CheckCancellation()
                 End If
             End Sub
         End Class
@@ -806,6 +809,13 @@ Namespace distributions
         Friend Shared Function EvaluateProbability(q As Double, degreesOfFreedom As Double,
                                                     groups As Double, upperTail As Boolean) As Result
             Return EvaluateProbabilityCore(q, degreesOfFreedom, groups, upperTail, New Context(), FinalRelativeBudget)
+        End Function
+
+        Friend Shared Function EvaluateProbability(q As Double, degreesOfFreedom As Double, groups As Double,
+                                                    upperTail As Boolean, cancellation As CancellationToken) As Result
+            cancellation.ThrowIfCancellationRequested()
+            Return EvaluateProbabilityCore(q, degreesOfFreedom, groups, upperTail,
+                                           New Context With {.Cancellation = cancellation}, FinalRelativeBudget)
         End Function
 
         Friend Shared Function EvaluateRepeatedMeasuresTail(q As Double, degreesOfFreedom As Double,

@@ -104,7 +104,7 @@ Choose a method below. Each page explains what the method does, what data it exp
 ### Nonparametric
 - [Mann-Whitney Test](methods/mann-whitney-test.md) — *Exact p-values (when available) • Normal approximation (ties + continuity correction) • Hodges–Lehmann shift estimate (optional).* Nonparametric alternative to the two-sample t-test for comparing two independent groups.
 - [Wilcoxon Signed Rank Test](methods/wilcoxon-signed-rank-test.md) — *Exact p-values (when available) • Normal approximation (ties + continuity correction) • Hodges–Lehmann shift estimate • Sign test (optional).* Nonparametric paired comparison test for matched samples or before/after measurements.
-- [Kruskal-Wallis Test](methods/kruskal-wallis-test.md) — *H statistic (uncorrected) • H statistic (tie-corrected) • Dunn’s post-hoc comparisons (optional).* Nonparametric one-way ANOVA alternative for comparing more than two independent groups.
+- [Kruskal-Wallis Test](methods/kruskal-wallis-test.md) — Compare two or more independent groups with optional Dunn, Conover–Iman or DSCF pairwise comparisons.
 - [Friedman Test](methods/friedman-test.md) — *Friedman test • Post-hoc multiple comparisons (MCP) • Descriptive stats (optional) • Box plot (optional).* Nonparametric repeated-measures alternative to one-way RM ANOVA for ranked data across conditions.
 - [Cochran's Q Test](methods/cochrans-q-test.md) — *Cochran’s Q • Percent of 1’s per condition.* Test differences in matched binary outcomes across three or more conditions (extension of McNemar).
 - [Skillings-Mack Test](methods/skillings-mack-test.md) — *Skillings–Mack test (handles missing values).* Nonparametric test for block designs like Friedman, but robust to missing observations.

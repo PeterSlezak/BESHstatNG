@@ -1312,8 +1312,7 @@ Namespace nonparametric
         ''' </summary>
         Private pMCP(,) As Object = Nothing
 
-        ''' <summary>Rank sums Rᵢ for each group.</summary>
-        Private rankSums() As Double
+        Private pooledRanks As KruskalWallisRanks
 
         ''' <summary>
         ''' Initializes a new Kruskal–Wallis test instance.
@@ -1342,15 +1341,21 @@ Namespace nonparametric
         ''' </summary>
         ''' <returns>A list of <see cref="ResultTable"/> objects.</returns>
         Public Function wrapResults() As List(Of ResultTable)
+            Return wrapResults(False)
+        End Function
+
+        Public Function wrapResults(useTextForUnavailable As Boolean) As List(Of ResultTable)
             Dim out = New List(Of ResultTable)
             Dim t = New ResultTable
 
+            Dim correctionNote = If(useTextForUnavailable AndAlso Double.IsNaN(Me.KWResult.TestStatistics2),
+                                    "ties corrected; all pooled ranks identical", "ties corrected")
             t.SetBody({{"n", Me.N, ""},
                   {"Number of groups", Me.NoGroups, ""},
-                  {"Test statistics H", Me.KWResult.TestStatistics1, ""},
-                  {"Two sided P-value", Me.KWResult.Pvalue, "ties un-corrected"},
-                  {"Test statistics Hcor", Me.KWResult.TestStatistics2, ""},
-                  {"Two sided p-value", Me.KWResult.Pvalue2, "ties corrected"}
+                  {"Test statistics H", ReportValue(Me.KWResult.TestStatistics1, useTextForUnavailable), ""},
+                  {If(useTextForUnavailable, "P-value (uncorrected)", "Two sided P-value"), ReportProbability(Me.KWResult.Pvalue, useTextForUnavailable), "ties un-corrected"},
+                  {"Test statistics Hcor", ReportValue(Me.KWResult.TestStatistics2, useTextForUnavailable), ""},
+                  {If(useTextForUnavailable, "P-value (tie-corrected)", "Two sided p-value"), ReportProbability(Me.KWResult.Pvalue2, useTextForUnavailable), correctionNote}
                  })
             t.AddPvalueCellToFormat(4, 2)
             t.AddPvalueCellToFormat(6, 2)
@@ -1368,128 +1373,81 @@ Namespace nonparametric
             Return out
         End Function
 
-        ''' <summary>
-        ''' Computes the Kruskal–Wallis H statistic and tie‑corrected H<sub>cor</sub>.
-        '''
-        ''' Steps:
-        ''' <list type="number">
-        '''   <item><description>Combine all values and compute average ranks.</description></item>
-        '''   <item><description>Compute rank sums Rᵢ for each group.</description></item>
-        '''   <item><description>Compute H using the standard formula.</description></item>
-        '''   <item><description>Apply tie correction using T = Σ(tⱼ³ − tⱼ).</description></item>
-        '''   <item><description>Compute chi‑square p-values with df = k − 1.</description></item>
-        ''' </list>
-        '''
-        ''' External dependencies:
-        ''' <list type="bullet">
-        '''   <item><description><c>ComputeAvgRanks</c></description></item>
-        '''   <item><description><c>TiesCorrection</c></description></item>
-        '''   <item><description><c>ChiSquareCDF</c></description></item>
-        ''' </list>
-        ''' </summary>
-        ''' <returns>A <see cref="TestResult"/> containing H, H<sub>cor</sub>, and p-values.</returns>
+        Private Shared Function ReportValue(value As Double, useTextForUnavailable As Boolean) As Object
+            If useTextForUnavailable AndAlso Not NumericGuards.IsFinite(value) Then Return "Unavailable"
+            Return value
+        End Function
+
+        Private Shared Function ReportProbability(value As Double, useTextForUnavailable As Boolean) As Object
+            If useTextForUnavailable AndAlso value = 0.0 Then Return "Below worksheet numeric range"
+            Return ReportValue(value, useTextForUnavailable)
+        End Function
+
         Public Function compute() As TestResult
-            KWResult = New TestResult
-            Dim H As Double
-            Dim allValues As New List(Of Double)
-            Dim groupMap As New List(Of Integer)
-
-            For g = 0 To Me.NoGroups - 1
-                'For Each v In Me.data(g)
-                For i = 0 To Me.data(g).Length - 1
-                    allValues.Add(Me.data(g)(i))
-                    groupMap.Add(g)
-                Next
-            Next
-            Me.N = allValues.Count
-
-            ' Compute ranks with tie handling
-            Dim ranks = ComputeAvgRanks(allValues.ToArray())
-
-            ' Sum ranks per group
-            ReDim Me.rankSums(NoGroups - 1)
-            For i = 0 To N - 1
-                Dim g = groupMap(i)
-                rankSums(g) += ranks(i)
-            Next
-
-            For g = 0 To NoGroups - 1
-                Dim n_g = Me.data(g).Length
-                H += (rankSums(g) ^ 2) / n_g
-            Next
-            H = (12.0 / (N * (N + 1))) * H - (3.0 * (N + 1))
-
-            'ties correction
-            Dim sumTIES3 As Double = TiesCorrection(allValues.ToArray())
-            Dim Hcor As Double = H / (1 - (sumTIES3 / (N ^ 3 - N)))
-
-            'output
-            KWResult.TestStatistics1 = H
-            KWResult.TestStatistics2 = Hcor
-            KWResult.Pvalue = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(H, NoGroups - 1)
-            KWResult.Pvalue2 = 1.0 - Global.BESHStatNG.Core.distributions.ChiSquareCDF(Hcor, NoGroups - 1)
-
-            Return KWResult
+            Return compute(CancellationToken.None)
         End Function
 
-        ''' <summary>
-        ''' Computes Dunn’s post‑hoc pairwise comparisons following a significant
-        ''' Kruskal–Wallis test.
-        '''
-        ''' For each pair of groups (i, j), computes:
-        ''' <list type="bullet">
-        '''   <item><description>Mean rank difference</description></item>
-        '''   <item><description>Z statistic</description></item>
-        '''   <item><description>Bonferroni‑adjusted p-value</description></item>
-        ''' </list>
-        '''
-        ''' Z statistic:
-        ''' <code>
-        ''' Z = |mean rank diff| / √( a (1/nᵢ + 1/nⱼ) )
-        ''' </code>
-        ''' where:
-        ''' <code>
-        ''' a = N(N+1)/12 − T/(12(N−1))
-        ''' </code>
-        '''
-        ''' External dependency:
-        ''' <c>PNorm</c> — normal CDF.
-        ''' </summary>
-        '''  <param name="alpha">
-        ''' Reserved for API consistency with other multiple-comparison methods.
-        ''' This method currently reports Bonferroni-adjusted p-values only and does
-        ''' not compute confidence intervals, so <paramref name="alpha"/> is not yet used.
-        ''' </param>
-        ''' <returns>A matrix of contrasts and test results.</returns>
-        Public Function MCP(Optional alpha As Double = 0.05) As Object(,)
+        Public Function compute(cancellation As CancellationToken) As TestResult
+            If data Is Nothing OrElse data.Length <> NoGroups OrElse NoGroups < 2 Then
+                Throw New ArgumentException("At least two groups and matching names are required.")
+            End If
+            Dim ranks As New KruskalWallisRanks(data, cancellation)
+            Dim df As Double = (NoGroups - 1) / 2.0
+            Dim result As New TestResult With {
+                .TestStatistics1 = ranks.HStatistic,
+                .TestStatistics2 = ranks.CorrectedHStatistic,
+                .Pvalue = StatisticalSpecialFunctions.UpperIncompleteGamma(df, ranks.HStatistic / 2.0),
+                .Pvalue2 = StatisticalSpecialFunctions.UpperIncompleteGamma(df, ranks.CorrectedHStatistic / 2.0)
+            }
+            pooledRanks = ranks
+            N = ranks.Count
+            KWResult = result
+            pMCP = Nothing
+            Return result
+        End Function
+
+        Public Function Compare(options As KruskalWallisPostHocOptions, alpha As Double,
+                                Optional cancellation As CancellationToken = Nothing) As KruskalWallisPostHocResult
+            If options Is Nothing Then Throw New ArgumentNullException(NameOf(options))
             NumericGuards.ValidateAlpha(alpha)
-            Dim allValues As New List(Of Double)
-            ' Compute ranks with tie handling
-            For g = 0 To Me.NoGroups - 1
-                For Each v In Me.data(g)
-                    allValues.Add(v)
-                Next
-            Next
-
-            'ties correction
-            Dim sumTIES3 As Double = TiesCorrection(allValues.ToArray())
-            Dim a As Double = (N * (N + 1) / 12) - (sumTIES3 / (12 * (N - 1)))
-            ReDim Me.pMCP((NoGroups * (NoGroups - 1)) / 2 - 1, 3)
-            Dim ii As Integer = 0
-            For i = 0 To NoGroups - 1
-                For j = i + 1 To NoGroups - 1
-                    pMCP(ii, 0) = varNames(i) & " vs " & varNames(j)  'contrast name
-                    pMCP(ii, 1) = (Me.rankSums(i) / data(i).Length) - (Me.rankSums(j) / data(j).Length) 'mean rank difference
-                    pMCP(ii, 2) = Math.Abs(Convert.ToDouble(pMCP(ii, 1))) / Math.Sqrt(a * (1 / data(i).Length + 1 / data(j).Length))
-                    pMCP(ii, 3) = 2.0 * (1.0 - Global.BESHStatNG.Core.distributions.PNorm(Convert.ToDouble(pMCP(ii, 2)))) * (NoGroups * (NoGroups - 1) / 2)
-                    If Convert.ToDouble(pMCP(ii, 3)) >= 1.0 Then pMCP(ii, 3) = 1.0
-                    ii += 1
-                Next
-            Next
-
-            Return pMCP
+            If pooledRanks Is Nothing Then compute(cancellation)
+            Return KruskalWallisPairwise.Compute(pooledRanks, KWResult, options, alpha, cancellation)
         End Function
 
+        ' Preserve the UDF and implicit typed callers' four-column Dunn-Bonferroni report.
+        Public Function MCP(Optional alpha As Double = 0.05) As Object(,)
+            Return MCP(alpha, CancellationToken.None)
+        End Function
+
+        Public Function MCP(alpha As Double, cancellation As CancellationToken) As Object(,)
+            NumericGuards.ValidateAlpha(alpha)
+            If pooledRanks Is Nothing Then compute(cancellation)
+            Dim pairCount As Long = CLng(NoGroups) * (NoGroups - 1) \ 2
+            If pairCount > KruskalWallisPairwise.MaximumPairs Then
+                Throw New ArgumentException("The number of pairs exceeds the post hoc computation limit.")
+            End If
+            Dim table(CInt(pairCount) - 1, 3) As Object
+            Dim row As Integer = 0
+            For i As Integer = 0 To NoGroups - 2
+                For j As Integer = i + 1 To NoGroups - 1
+                    cancellation.ThrowIfCancellationRequested()
+                    Dim pair = KruskalWallisPairwise.PooledPair(pooledRanks, i, j, pooledRanks.Variance, Nothing)
+                    table(row, 0) = varNames(i) & " vs " & varNames(j)
+                    table(row, 1) = pair.RankDifference
+                    table(row, 2) = If(pair.Statistic.HasValue, Math.Abs(pair.Statistic.Value), Double.NaN)
+                    If pair.RawTail.HasValue Then
+                        Dim adjusted = pair.RawTail.Value.Multiply(CInt(pairCount)).Value
+                        table(row, 3) = If(adjusted.HasValue, CObj(adjusted.Value), "Below worksheet numeric range")
+                        If adjusted.HasValue AndAlso adjusted.Value < KruskalWallisTail.MinimumNormal Then table(row, 3) = "Below worksheet numeric range"
+                    Else
+                        table(row, 3) = Double.NaN
+                    End If
+                    row += 1
+                Next
+            Next
+            Me.pMCP = table
+            Return table
+        End Function
     End Class
 
 

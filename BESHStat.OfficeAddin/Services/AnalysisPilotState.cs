@@ -1,4 +1,5 @@
 using BESHStatNG.Excel.Common;
+using BESHStatNG.Core.nonparametric;
 
 namespace BESHStat.OfficeAddin.Services;
 
@@ -103,7 +104,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         if (IsCox) return "cox.worker." + code[prefix.Length..];
         if (IsMmrm) return "mmrm.worker." + code[prefix.Length..];
         if (IsLmm) return "lmm.worker." + code[prefix.Length..];
-        if (draft is NormalityOptionDraft || IsBlockedInput || IsSurvivalInput || IsCompetingRisk || IsMultivariate || IsProcessOrMatching) return "analysis.worker." + code[prefix.Length..];
+        if (draft is NormalityOptionDraft or KruskalWallisOptionDraft || IsBlockedInput || IsSurvivalInput || IsCompetingRisk || IsMultivariate || IsProcessOrMatching) return "analysis.worker." + code[prefix.Length..];
         return code;
     }
     private GroupedNumericData? grouped;
@@ -726,7 +727,8 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             if (VersionsCurrent(version))
             {
                 var fitDeadline = (UseRegressionWorker || UseSurvivalWorker || IsCompetingRisk || IsBlockedInput || IsMultivariate || IsProcessOrMatching ||
-                    draft is NormalityOptionDraft { IncludeKs: true }) && Stage == ExecutionStage.Analysis ||
+                    draft is NormalityOptionDraft { IncludeKs: true } or
+                        KruskalWallisOptionDraft { PostHocMethod: not KruskalWallisPostHocMethod.None }) && Stage == ExecutionStage.Analysis ||
                     IsProcessOrMatching && Stage == ExecutionStage.Validation;
                 if (usesDestination || fitDeadline) { ClearOutput(); QueueRetirement(true); }
                 else Invalidate();
@@ -773,7 +775,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         token.ThrowIfCancellationRequested();
         if (!Accept(version, token) || pending is null || pending.Token != token)
             throw new OperationCanceledException(token);
-        // The bridge enforces 30 seconds, or 180 for normality simulations.
+        // The bridge allows longer runs for normality simulations and Kruskal-Wallis families.
         // Keep five seconds for invoking the bridge and releasing a timed-out worker.
         pending.CancelAfter(TimeSpan.FromSeconds(normality ? 185 : 35));
     }
@@ -2094,7 +2096,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         };
         runPortableErrors = draft.UsePortableErrors || (options switch {
             OneWayAnovaAnalysisOptions a => a.IncludeDescriptive || a.IncludeBoxPlot || a.Homogeneity != HomogeneityMethods.None || a.Dunnett is not null || a.HsuMcb is not null || a.CochranC is not null,
-            KruskalWallisAnalysisOptions k => k.IncludeDescriptive || k.IncludeBoxPlot || k.Homogeneity != HomogeneityMethods.None,
+            KruskalWallisAnalysisOptions k => k.PostHoc is not null || k.IncludeDescriptive || k.IncludeBoxPlot || k.Homogeneity != HomogeneityMethods.None,
             _ => false
         });
         SetStage(ExecutionStage.Analysis);
@@ -2106,7 +2108,28 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
         OutputDocument? workerDocument = null;
         var offload = geeBackground?.UsesWorker == true && options is
             (NormalityAnalysisOptions { KolmogorovSmirnov: not null } or RepeatedMeasuresAnovaAnalysisOptions or FriedmanAnalysisOptions);
-        if (options is AncovaOptions ancovaOptions)
+        var kruskalOffload = options is KruskalWallisAnalysisOptions { PostHoc.Method: not KruskalWallisPostHocMethod.None } &&
+            (OperatingSystem.IsBrowser() || geeBackground?.UsesWorker == true);
+        if (kruskalOffload)
+        {
+            if (geeBackground is not GeeBackgroundExecution browser || !browser.UsesWorker)
+            { Code = WorkerStatus("gee.worker.startup"); return; }
+            var request = KruskalWallisWorkerContract.Capture((GroupedNumericData)preparedInput, (KruskalWallisAnalysisOptions)options);
+            void Progress() => StartWorkerDeadline(version, token, true);
+            Progress();
+            var background = await browser.RunWorksheetAsync(KruskalWallisWorkerContract.Prepare(request), token, Progress);
+            if (!Accept(version, token)) return;
+            pending?.CancelAfter(TimeSpan.FromSeconds(30));
+            if (background.Document is null) { Code = WorkerStatus(background.Code); return; }
+            try
+            {
+                var response = KruskalWallisWorkerContract.ReadCompleted(background.Document, request);
+                workerDocument = response.Output;
+                computed = ResultFromWorker(workerDocument, response.Metrics);
+            }
+            catch (FormatException) { Code = WorkerStatus("gee.worker.protocol"); return; }
+        }
+        else if (options is AncovaOptions ancovaOptions)
         {
             workerDocument = await ExecuteAncovaAsync((SpreadsheetRangeData)preparedInput, ancovaOptions, false, token, version);
             if (!Accept(version, token) || workerDocument is null) return;
@@ -2218,7 +2241,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             if (!Accept(version, token)) return;
         }
         if (IsScalarInput && !await ScalarContextCurrentAsync(token, version)) return;
-        if (fitId is not null || IsGee || IsNegativeBinomial2 || IsBinomialGlm || IsGammaGlm || IsSurvivalInput || IsMultivariate || IsProcessOrMatching || draft.RequiresObservationBinding)
+        if (fitId is not null || IsGee || IsNegativeBinomial2 || IsBinomialGlm || IsGammaGlm || IsSurvivalInput || IsMultivariate || kruskalOffload || IsProcessOrMatching || draft.RequiresObservationBinding)
         {
             var after = await host.CheckSourceAsync(sourceToken!, token);
             if (!Accept(version, token)) return;
@@ -2366,10 +2389,10 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             ? SurvivalWorksheetPlots.PreviewCox(geometry, strings) : null;
     }
 
-    private AnalysisResultDocument ResultFromWorker(OutputDocument output)
+    private AnalysisResultDocument ResultFromWorker(OutputDocument output, IReadOnlyList<KeyValuePair<string, double>>? metrics = null)
     {
         var diagnostics = output.Artifacts.OfType<OutputDiagnosticArtifact>().ToArray();
-        return new AnalysisResultDocument(descriptor.Id, [], [], null,
+        return new AnalysisResultDocument(descriptor.Id, [], metrics ?? [], null,
             diagnostics.Where(i => i.Severity == OutputDiagnosticSeverity.Warning)
                 .Select(i => new AnalysisWarning(i.Code, i.Message, i.FieldPath)),
             diagnostics.Where(i => i.Severity == OutputDiagnosticSeverity.Fault && (!IsRegressionModel || !IsRegressionWriteBlock(i.Code)))

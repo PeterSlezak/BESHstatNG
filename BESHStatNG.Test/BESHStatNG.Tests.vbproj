@@ -241,6 +241,7 @@
     </Compile>
     <Compile Include="src\SampleSizeNativeFrameworkTests.vb" />
     <Compile Include="src\NormalityNativeAdapterTests.vb" />
+    <Compile Include="src\KruskalWallisNativeTests.vb" />
     <Compile Include="..\BESHStat.Excel.Common.Tests\src\NormalityWorkflowTests.vb">
       <Link>PortableCommon\NormalityWorkflowTests.vb</Link>
     </Compile>

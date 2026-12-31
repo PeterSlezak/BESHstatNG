@@ -62,7 +62,9 @@ Imports System.Globalization
                 New List(Of UnivariateObservationSource)(sources))
             If range IsNot Nothing Then
                 _binding = New GroupedObservationBinding(range)
-                AdmittedSnapshot = New AssumptionReportInput(data.Groups, data.GroupNames, ObservationSources)
+                Dim sourced = TryCast(data, SourcedGroupedNumericData)
+                AdmittedSnapshot = New AssumptionReportInput(data.Groups, data.GroupNames, ObservationSources,
+                                                          If(sourced Is Nothing, Nothing, sourced.GroupKeys))
             End If
         End Sub
         Friend ReadOnly Property AdmittedSnapshot As AssumptionReportInput

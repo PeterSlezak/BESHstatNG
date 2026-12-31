@@ -479,7 +479,7 @@ methods:
   - BESH.NP.KW_MCP
   title: Kruskal-Wallis Test
   slug: kruskal-wallis-test
-  short: "**Includes:** H statistic (uncorrected), H statistic (tie-corrected), Dunn’s post-hoc comparisons (optional).  \nNonparametric one-way ANOVA alternative for comparing more than two independent groups. Shared production Office options include independent variance checks, descriptives and box data; existing typed defaults are preserved. Complete neutral plot data is distinct from chart rendering: native Office chart rendering, New Workbook and Chart Export are unavailable; actual host certification remains pending."
+  short: "**Includes:** Uncorrected and tie-corrected H, optional Dunn, Conover–Iman, or Dwass–Steel–Critchlow–Fligner (DSCF) comparisons, and optional descriptive statistics, variance checks, and box output.  \nCompare two or more independent groups. Dunn with Holm is recommended for routine comparisons. Dunn with Bonferroni is the initial choice."
   ribbonIds:
   - btm4_3KruskallWalis
   onActions:

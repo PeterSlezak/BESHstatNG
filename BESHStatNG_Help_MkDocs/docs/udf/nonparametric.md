@@ -239,6 +239,12 @@ A labeled Dunn multiple-comparison table as a dynamic array.
 Returns `#VALUE!` for invalid input.
 Returns `#NUM!` for invalid alpha or too few groups.
 
+### Notes
+
+This function reports Dunn comparisons with Bonferroni adjustment for all pairs. The four-column spill includes the pair label, signed pooled mean rank difference, nonnegative Z and adjusted two-sided p-value.
+
+For Holm adjustment, Conover–Iman or DSCF, use the [interactive Kruskal–Wallis analysis](../methods/kruskal-wallis-test.md#options).
+
 ## BESH.NP.KW_P
 
 Kruskal-Wallis p-value for comparing 2 or more independent groups.

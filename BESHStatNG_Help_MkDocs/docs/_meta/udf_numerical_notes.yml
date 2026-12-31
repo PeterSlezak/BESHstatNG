@@ -395,3 +395,8 @@ BESH.REGR.GLMNB_FIT:
     If too few valid rows remain, or if the resulting design has no estimable parameters, the function returns an Excel error.
 
     If `formulaAddressing="absolute"` is used, the `x` argument should be supplied as a direct worksheet range so that absolute worksheet column letters can be resolved.
+BESH.NP.KW_MCP:
+  remarks: |
+    This function reports Dunn comparisons with Bonferroni adjustment for all pairs. The four-column spill includes the pair label, signed pooled mean rank difference, nonnegative Z and adjusted two-sided p-value.
+
+    For Holm adjustment, Conover–Iman or DSCF, use the [interactive Kruskal–Wallis analysis](../methods/kruskal-wallis-test.md#options).

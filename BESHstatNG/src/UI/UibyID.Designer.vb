@@ -40,6 +40,24 @@ Partial Class UibyID
         Me.optByID = New System.Windows.Forms.RadioButton()
         Me.optByColumn = New System.Windows.Forms.RadioButton()
         Me.TabPage_Options = New System.Windows.Forms.TabPage()
+        Me.TabPage_OptionsKruskalWallis = New System.Windows.Forms.TabPage()
+        Me.lblKruskalWallisMethod = New System.Windows.Forms.Label()
+        Me.cmbKruskalWallisMethod = New System.Windows.Forms.ComboBox()
+        Me.lblKruskalWallisAdjustment = New System.Windows.Forms.Label()
+        Me.cmbKruskalWallisAdjustment = New System.Windows.Forms.ComboBox()
+        Me.lblKruskalWallisAdjustmentNote = New System.Windows.Forms.Label()
+        Me.lblKruskalWallisAlpha = New System.Windows.Forms.Label()
+        Me.btKruskalWallisReset = New System.Windows.Forms.Button()
+        Me.ckDescriptiveStatistics_KruskalWallis = New System.Windows.Forms.CheckBox()
+        Me.ckBoxPlot_KruskalWallis = New System.Windows.Forms.CheckBox()
+        Me.grpHomogeneity_KruskalWallis = New System.Windows.Forms.GroupBox()
+        Me.ckFlignerKilleen_KruskalWallis = New System.Windows.Forms.CheckBox()
+        Me.ckSquaredRanks_KruskalWallis = New System.Windows.Forms.CheckBox()
+        Me.ckLevene_KruskalWallis = New System.Windows.Forms.CheckBox()
+        Me.ckBartlett_KruskalWallis = New System.Windows.Forms.CheckBox()
+        Me.executionPanel = New System.Windows.Forms.TableLayoutPanel()
+        Me.executionCancel = New System.Windows.Forms.Button()
+        Me.executionLabel = New System.Windows.Forms.Label()
         Me.TabPage_OptionsNormality = New System.Windows.Forms.TabPage()
         Me.ckDescriptiveStatistics_Normality = New System.Windows.Forms.CheckBox()
         Me.ckBoxPlot_Normality = New System.Windows.Forms.CheckBox()
@@ -250,6 +268,9 @@ Partial Class UibyID
         Me.grpOutput.SuspendLayout()
         Me.grpInput.SuspendLayout()
         Me.TabPage_Options.SuspendLayout()
+        Me.TabPage_OptionsKruskalWallis.SuspendLayout()
+        Me.grpHomogeneity_KruskalWallis.SuspendLayout()
+        Me.executionPanel.SuspendLayout()
         Me.TabPage_OptionsNormality.SuspendLayout()
         Me.grpKolmogorovSmirnov.SuspendLayout()
         CType(Me.spinBtnAlpha, System.ComponentModel.ISupportInitialize).BeginInit()
@@ -325,6 +346,7 @@ Partial Class UibyID
         Me.TabControl1.Controls.Add(Me.TabPage1)
         Me.TabControl1.Controls.Add(Me.TabPage_Options)
         Me.TabControl1.Controls.Add(Me.TabPage_OptionsNormality)
+        Me.TabControl1.Controls.Add(Me.TabPage_OptionsKruskalWallis)
         Me.TabControl1.Controls.Add(Me.TabPage_OptionsDescriptive)
         Me.TabControl1.Controls.Add(Me.TabPage_OptionsHistogram)
         Me.TabControl1.Controls.Add(Me.TabPage_OptionsNormalPlot)
@@ -494,6 +516,174 @@ Partial Class UibyID
         Me.optByColumn.TabIndex = 0
         Me.optByColumn.Text = "Group by Column"
         Me.optByColumn.UseVisualStyleBackColor = True
+        '
+        'TabPage_OptionsKruskalWallis
+        '
+        Me.TabPage_OptionsKruskalWallis.Controls.Add(Me.lblKruskalWallisMethod)
+        Me.TabPage_OptionsKruskalWallis.Controls.Add(Me.cmbKruskalWallisMethod)
+        Me.TabPage_OptionsKruskalWallis.Controls.Add(Me.lblKruskalWallisAdjustment)
+        Me.TabPage_OptionsKruskalWallis.Controls.Add(Me.cmbKruskalWallisAdjustment)
+        Me.TabPage_OptionsKruskalWallis.Controls.Add(Me.lblKruskalWallisAdjustmentNote)
+        Me.TabPage_OptionsKruskalWallis.Controls.Add(Me.lblKruskalWallisAlpha)
+        Me.TabPage_OptionsKruskalWallis.Controls.Add(Me.btKruskalWallisReset)
+        Me.TabPage_OptionsKruskalWallis.Controls.Add(Me.ckDescriptiveStatistics_KruskalWallis)
+        Me.TabPage_OptionsKruskalWallis.Controls.Add(Me.ckBoxPlot_KruskalWallis)
+        Me.TabPage_OptionsKruskalWallis.Controls.Add(Me.grpHomogeneity_KruskalWallis)
+        Me.TabPage_OptionsKruskalWallis.Location = New System.Drawing.Point(4, 25)
+        Me.TabPage_OptionsKruskalWallis.Name = "TabPage_OptionsKruskalWallis"
+        Me.TabPage_OptionsKruskalWallis.Size = New System.Drawing.Size(458, 335)
+        Me.TabPage_OptionsKruskalWallis.TabIndex = 14
+        Me.TabPage_OptionsKruskalWallis.Text = "Options"
+        Me.TabPage_OptionsKruskalWallis.UseVisualStyleBackColor = True
+        '
+        'lblKruskalWallisMethod
+        '
+        Me.lblKruskalWallisMethod.Location = New System.Drawing.Point(12, 12)
+        Me.lblKruskalWallisMethod.Name = "lblKruskalWallisMethod"
+        Me.lblKruskalWallisMethod.Size = New System.Drawing.Size(430, 20)
+        Me.lblKruskalWallisMethod.TabIndex = 0
+        Me.lblKruskalWallisMethod.Text = "Post hoc &method"
+        '
+        'cmbKruskalWallisMethod
+        '
+        Me.cmbKruskalWallisMethod.AccessibleName = "Post hoc method"
+        Me.cmbKruskalWallisMethod.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.cmbKruskalWallisMethod.FormattingEnabled = True
+        Me.cmbKruskalWallisMethod.Items.AddRange(New Object() {"None", "Dunn", "Conover–Iman", "Dwass–Steel–Critchlow–Fligner (DSCF)"})
+        Me.cmbKruskalWallisMethod.Location = New System.Drawing.Point(12, 34)
+        Me.cmbKruskalWallisMethod.Name = "cmbKruskalWallisMethod"
+        Me.cmbKruskalWallisMethod.Size = New System.Drawing.Size(430, 24)
+        Me.cmbKruskalWallisMethod.TabIndex = 1
+        '
+        'lblKruskalWallisAdjustment
+        '
+        Me.lblKruskalWallisAdjustment.Location = New System.Drawing.Point(12, 70)
+        Me.lblKruskalWallisAdjustment.Name = "lblKruskalWallisAdjustment"
+        Me.lblKruskalWallisAdjustment.Size = New System.Drawing.Size(430, 20)
+        Me.lblKruskalWallisAdjustment.TabIndex = 2
+        Me.lblKruskalWallisAdjustment.Text = "P-value &adjustment"
+        '
+        'cmbKruskalWallisAdjustment
+        '
+        Me.cmbKruskalWallisAdjustment.AccessibleName = "P-value adjustment"
+        Me.cmbKruskalWallisAdjustment.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.cmbKruskalWallisAdjustment.FormattingEnabled = True
+        Me.cmbKruskalWallisAdjustment.Items.AddRange(New Object() {"Holm", "Bonferroni"})
+        Me.cmbKruskalWallisAdjustment.Location = New System.Drawing.Point(12, 92)
+        Me.cmbKruskalWallisAdjustment.Name = "cmbKruskalWallisAdjustment"
+        Me.cmbKruskalWallisAdjustment.Size = New System.Drawing.Size(170, 24)
+        Me.cmbKruskalWallisAdjustment.TabIndex = 3
+        '
+        'lblKruskalWallisAdjustmentNote
+        '
+        Me.lblKruskalWallisAdjustmentNote.Location = New System.Drawing.Point(193, 94)
+        Me.lblKruskalWallisAdjustmentNote.Name = "lblKruskalWallisAdjustmentNote"
+        Me.lblKruskalWallisAdjustmentNote.Size = New System.Drawing.Size(249, 21)
+        Me.lblKruskalWallisAdjustmentNote.TabIndex = 4
+        Me.lblKruskalWallisAdjustmentNote.Text = "Holm is recommended."
+        '
+        'lblKruskalWallisAlpha
+        '
+        Me.lblKruskalWallisAlpha.Location = New System.Drawing.Point(12, 128)
+        Me.lblKruskalWallisAlpha.Name = "lblKruskalWallisAlpha"
+        Me.lblKruskalWallisAlpha.Size = New System.Drawing.Size(246, 20)
+        Me.lblKruskalWallisAlpha.TabIndex = 5
+        Me.lblKruskalWallisAlpha.Text = "Effective alpha"
+        '
+        'btKruskalWallisReset
+        '
+        Me.btKruskalWallisReset.AccessibleName = "Reset post hoc options"
+        Me.btKruskalWallisReset.Location = New System.Drawing.Point(265, 126)
+        Me.btKruskalWallisReset.Name = "btKruskalWallisReset"
+        Me.btKruskalWallisReset.Size = New System.Drawing.Size(177, 24)
+        Me.btKruskalWallisReset.TabIndex = 6
+        Me.btKruskalWallisReset.Text = "&Reset post hoc options"
+        Me.btKruskalWallisReset.UseVisualStyleBackColor = True
+        '
+        'ckDescriptiveStatistics_KruskalWallis
+        '
+        Me.ckDescriptiveStatistics_KruskalWallis.AccessibleName = "Full descriptive statistics"
+        Me.ckDescriptiveStatistics_KruskalWallis.Checked = True
+        Me.ckDescriptiveStatistics_KruskalWallis.CheckState = System.Windows.Forms.CheckState.Checked
+        Me.ckDescriptiveStatistics_KruskalWallis.Location = New System.Drawing.Point(12, 162)
+        Me.ckDescriptiveStatistics_KruskalWallis.Name = "ckDescriptiveStatistics_KruskalWallis"
+        Me.ckDescriptiveStatistics_KruskalWallis.Size = New System.Drawing.Size(430, 22)
+        Me.ckDescriptiveStatistics_KruskalWallis.TabIndex = 7
+        Me.ckDescriptiveStatistics_KruskalWallis.Text = "Full Descriptive Statistics"
+        Me.ckDescriptiveStatistics_KruskalWallis.UseVisualStyleBackColor = True
+        '
+        'ckBoxPlot_KruskalWallis
+        '
+        Me.ckBoxPlot_KruskalWallis.AccessibleName = "Box and whiskers plot"
+        Me.ckBoxPlot_KruskalWallis.Checked = True
+        Me.ckBoxPlot_KruskalWallis.CheckState = System.Windows.Forms.CheckState.Checked
+        Me.ckBoxPlot_KruskalWallis.Location = New System.Drawing.Point(12, 188)
+        Me.ckBoxPlot_KruskalWallis.Name = "ckBoxPlot_KruskalWallis"
+        Me.ckBoxPlot_KruskalWallis.Size = New System.Drawing.Size(430, 22)
+        Me.ckBoxPlot_KruskalWallis.TabIndex = 8
+        Me.ckBoxPlot_KruskalWallis.Text = "Box and Whiskers Plot"
+        Me.ckBoxPlot_KruskalWallis.UseVisualStyleBackColor = True
+        '
+        'grpHomogeneity_KruskalWallis
+        '
+        Me.grpHomogeneity_KruskalWallis.Controls.Add(Me.ckFlignerKilleen_KruskalWallis)
+        Me.grpHomogeneity_KruskalWallis.Controls.Add(Me.ckSquaredRanks_KruskalWallis)
+        Me.grpHomogeneity_KruskalWallis.Controls.Add(Me.ckLevene_KruskalWallis)
+        Me.grpHomogeneity_KruskalWallis.Controls.Add(Me.ckBartlett_KruskalWallis)
+        Me.grpHomogeneity_KruskalWallis.Location = New System.Drawing.Point(12, 220)
+        Me.grpHomogeneity_KruskalWallis.Name = "grpHomogeneity_KruskalWallis"
+        Me.grpHomogeneity_KruskalWallis.Size = New System.Drawing.Size(430, 91)
+        Me.grpHomogeneity_KruskalWallis.TabIndex = 9
+        Me.grpHomogeneity_KruskalWallis.TabStop = False
+        Me.grpHomogeneity_KruskalWallis.Text = "Homogeneity of Variances"
+        '
+        'ckFlignerKilleen_KruskalWallis
+        '
+        Me.ckFlignerKilleen_KruskalWallis.AccessibleName = "Fligner-Killeen test"
+        Me.ckFlignerKilleen_KruskalWallis.Checked = True
+        Me.ckFlignerKilleen_KruskalWallis.CheckState = System.Windows.Forms.CheckState.Checked
+        Me.ckFlignerKilleen_KruskalWallis.Location = New System.Drawing.Point(12, 25)
+        Me.ckFlignerKilleen_KruskalWallis.Name = "ckFlignerKilleen_KruskalWallis"
+        Me.ckFlignerKilleen_KruskalWallis.Size = New System.Drawing.Size(192, 22)
+        Me.ckFlignerKilleen_KruskalWallis.TabIndex = 0
+        Me.ckFlignerKilleen_KruskalWallis.Text = "Fligner-Killeen Test"
+        Me.ckFlignerKilleen_KruskalWallis.UseVisualStyleBackColor = True
+        '
+        'ckSquaredRanks_KruskalWallis
+        '
+        Me.ckSquaredRanks_KruskalWallis.AccessibleName = "Squared ranks test"
+        Me.ckSquaredRanks_KruskalWallis.Checked = True
+        Me.ckSquaredRanks_KruskalWallis.CheckState = System.Windows.Forms.CheckState.Checked
+        Me.ckSquaredRanks_KruskalWallis.Location = New System.Drawing.Point(213, 25)
+        Me.ckSquaredRanks_KruskalWallis.Name = "ckSquaredRanks_KruskalWallis"
+        Me.ckSquaredRanks_KruskalWallis.Size = New System.Drawing.Size(192, 22)
+        Me.ckSquaredRanks_KruskalWallis.TabIndex = 1
+        Me.ckSquaredRanks_KruskalWallis.Text = "Squared Ranks"
+        Me.ckSquaredRanks_KruskalWallis.UseVisualStyleBackColor = True
+        '
+        'ckLevene_KruskalWallis
+        '
+        Me.ckLevene_KruskalWallis.AccessibleName = "Levene's test"
+        Me.ckLevene_KruskalWallis.Checked = True
+        Me.ckLevene_KruskalWallis.CheckState = System.Windows.Forms.CheckState.Checked
+        Me.ckLevene_KruskalWallis.Location = New System.Drawing.Point(12, 56)
+        Me.ckLevene_KruskalWallis.Name = "ckLevene_KruskalWallis"
+        Me.ckLevene_KruskalWallis.Size = New System.Drawing.Size(192, 22)
+        Me.ckLevene_KruskalWallis.TabIndex = 2
+        Me.ckLevene_KruskalWallis.Text = "Levene's Test"
+        Me.ckLevene_KruskalWallis.UseVisualStyleBackColor = True
+        '
+        'ckBartlett_KruskalWallis
+        '
+        Me.ckBartlett_KruskalWallis.AccessibleName = "Bartlett's test"
+        Me.ckBartlett_KruskalWallis.Checked = True
+        Me.ckBartlett_KruskalWallis.CheckState = System.Windows.Forms.CheckState.Checked
+        Me.ckBartlett_KruskalWallis.Location = New System.Drawing.Point(213, 56)
+        Me.ckBartlett_KruskalWallis.Name = "ckBartlett_KruskalWallis"
+        Me.ckBartlett_KruskalWallis.Size = New System.Drawing.Size(192, 22)
+        Me.ckBartlett_KruskalWallis.TabIndex = 3
+        Me.ckBartlett_KruskalWallis.Text = "Bartlett's Test"
+        Me.ckBartlett_KruskalWallis.UseVisualStyleBackColor = True
         '
         'TabPage_OptionsNormality
         '
@@ -2949,11 +3139,53 @@ Partial Class UibyID
         Me.cmbHsuMcbBest.TabIndex = 14
         Me.cmbHsuMcbBest.AccessibleName = "Hsu MCB best direction"
         '
+        'executionPanel
+        '
+        Me.executionPanel.ColumnCount = 2
+        Me.executionPanel.ColumnStyles.Add(New System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 152.0!))
+        Me.executionPanel.ColumnStyles.Add(New System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100.0!))
+        Me.executionPanel.Controls.Add(Me.executionCancel, 0, 0)
+        Me.executionPanel.Controls.Add(Me.executionLabel, 1, 0)
+        Me.executionPanel.Dock = System.Windows.Forms.DockStyle.Bottom
+        Me.executionPanel.Location = New System.Drawing.Point(0, 410)
+        Me.executionPanel.Name = "executionPanel"
+        Me.executionPanel.Padding = New System.Windows.Forms.Padding(6, 4, 6, 4)
+        Me.executionPanel.RowCount = 1
+        Me.executionPanel.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100.0!))
+        Me.executionPanel.Size = New System.Drawing.Size(474, 36)
+        Me.executionPanel.TabIndex = 100
+        Me.executionPanel.Visible = False
+        '
+        'executionCancel
+        '
+        Me.executionCancel.AccessibleName = "Cancel execution"
+        Me.executionCancel.Dock = System.Windows.Forms.DockStyle.Fill
+        Me.executionCancel.Enabled = False
+        Me.executionCancel.Location = New System.Drawing.Point(9, 7)
+        Me.executionCancel.Name = "executionCancel"
+        Me.executionCancel.Size = New System.Drawing.Size(146, 22)
+        Me.executionCancel.TabIndex = 0
+        Me.executionCancel.Text = "&Cancel execution"
+        Me.executionCancel.UseVisualStyleBackColor = True
+        '
+        'executionLabel
+        '
+        Me.executionLabel.AccessibleName = "Execution status"
+        Me.executionLabel.AutoEllipsis = True
+        Me.executionLabel.Dock = System.Windows.Forms.DockStyle.Fill
+        Me.executionLabel.Location = New System.Drawing.Point(161, 4)
+        Me.executionLabel.Name = "executionLabel"
+        Me.executionLabel.Size = New System.Drawing.Size(304, 28)
+        Me.executionLabel.TabIndex = 1
+        Me.executionLabel.Text = "Ready"
+        Me.executionLabel.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
+        '
         'UibyID
         '
         Me.AutoScaleDimensions = New System.Drawing.SizeF(8.0!, 16.0!)
         Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font
         Me.ClientSize = New System.Drawing.Size(474, 410)
+        Me.Controls.Add(Me.executionPanel)
         Me.Controls.Add(Me.progressBarExactCalc)
         Me.Controls.Add(Me.TabControl1)
         Me.Controls.Add(Me.btnHelp)
@@ -2972,6 +3204,9 @@ Partial Class UibyID
         Me.grpInput.PerformLayout()
         Me.TabPage_Options.ResumeLayout(False)
         Me.TabPage_Options.PerformLayout()
+        Me.TabPage_OptionsKruskalWallis.ResumeLayout(False)
+        Me.grpHomogeneity_KruskalWallis.ResumeLayout(False)
+        Me.executionPanel.ResumeLayout(False)
         Me.TabPage_OptionsNormality.ResumeLayout(False)
         Me.TabPage_OptionsNormality.PerformLayout()
         Me.grpKolmogorovSmirnov.ResumeLayout(False)
@@ -3066,6 +3301,24 @@ Partial Class UibyID
     Friend WithEvents optByID As Windows.Forms.RadioButton
     Friend WithEvents optByColumn As Windows.Forms.RadioButton
     Friend WithEvents TabPage_Options As Windows.Forms.TabPage
+    Friend WithEvents TabPage_OptionsKruskalWallis As Windows.Forms.TabPage
+    Friend WithEvents lblKruskalWallisMethod As Windows.Forms.Label
+    Friend WithEvents cmbKruskalWallisMethod As Windows.Forms.ComboBox
+    Friend WithEvents lblKruskalWallisAdjustment As Windows.Forms.Label
+    Friend WithEvents cmbKruskalWallisAdjustment As Windows.Forms.ComboBox
+    Friend WithEvents lblKruskalWallisAdjustmentNote As Windows.Forms.Label
+    Friend WithEvents lblKruskalWallisAlpha As Windows.Forms.Label
+    Friend WithEvents btKruskalWallisReset As Windows.Forms.Button
+    Friend WithEvents ckDescriptiveStatistics_KruskalWallis As Windows.Forms.CheckBox
+    Friend WithEvents ckBoxPlot_KruskalWallis As Windows.Forms.CheckBox
+    Friend WithEvents grpHomogeneity_KruskalWallis As Windows.Forms.GroupBox
+    Friend WithEvents ckFlignerKilleen_KruskalWallis As Windows.Forms.CheckBox
+    Friend WithEvents ckSquaredRanks_KruskalWallis As Windows.Forms.CheckBox
+    Friend WithEvents ckLevene_KruskalWallis As Windows.Forms.CheckBox
+    Friend WithEvents ckBartlett_KruskalWallis As Windows.Forms.CheckBox
+    Friend WithEvents executionPanel As Windows.Forms.TableLayoutPanel
+    Friend WithEvents executionCancel As Windows.Forms.Button
+    Friend WithEvents executionLabel As Windows.Forms.Label
     Friend WithEvents TabPage_OptionsNormality As Windows.Forms.TabPage
     Friend WithEvents ckDescriptiveStatistics_Normality As Windows.Forms.CheckBox
     Friend WithEvents ckBoxPlot_Normality As Windows.Forms.CheckBox

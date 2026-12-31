@@ -3,6 +3,7 @@ Option Strict On
 Imports BESHStatNG.Core
 Imports BESHStatNG.Core.DataManagement
 Imports BESHStatNG.Core.assumptions
+Imports BESHStatNG.Core.nonparametric
 Imports BESHStatNG.Core.parametric
 Imports System
 Imports System.Collections.Generic
@@ -58,6 +59,22 @@ Imports System.Threading
             Me.Dunnett = dunnett
             Me.HsuMcb = hsuMcb
         End Sub
+        Private Sub New(kruskalWallisPostHoc As KruskalWallisPostHocOptions, alpha As Double,
+                        homogeneity As HomogeneityMethods, descriptive As Boolean, boxSummary As Boolean)
+            Me.New(SpreadsheetAnalysisKind.KruskalWallis, alpha:=alpha,
+                   dunn:=kruskalWallisPostHoc.Method = KruskalWallisPostHocMethod.Dunn,
+                   homogeneity:=homogeneity, descriptive:=descriptive, boxSummary:=boxSummary)
+            Me.KruskalWallisPostHoc = kruskalWallisPostHoc
+        End Sub
+        Public Shared Function CreateKruskalWallis(kruskalWallisPostHoc As KruskalWallisPostHocOptions,
+                                                  Optional alpha As Double = 0.05,
+                                                  Optional homogeneity As HomogeneityMethods = HomogeneityMethods.None,
+                                                  Optional descriptive As Boolean = False,
+                                                  Optional boxSummary As Boolean = False) As AnovaGroupedWorkflowOptions
+            If kruskalWallisPostHoc Is Nothing Then Throw New ArgumentNullException(NameOf(kruskalWallisPostHoc))
+            Return New AnovaGroupedWorkflowOptions(kruskalWallisPostHoc, alpha, homogeneity, descriptive, boxSummary)
+        End Function
+        Public ReadOnly Property KruskalWallisPostHoc As KruskalWallisPostHocOptions
         Public ReadOnly Property Kind As SpreadsheetAnalysisKind
         Public ReadOnly Property Alpha As Double
         Public ReadOnly Property Welch As Boolean
@@ -79,8 +96,11 @@ Imports System.Threading
                     .Homogeneity = Homogeneity, .IncludeDescriptive = Descriptive, .IncludeBoxPlot = BoxSummary,
                     .Dunnett = Dunnett, .HsuMcb = HsuMcb, .CochranC = CochranC}
             End If
-            If Kind = SpreadsheetAnalysisKind.KruskalWallis Then Return New KruskalWallisAnalysisOptions With {.Alpha = Alpha, .IncludeDunnComparisons = Dunn,
-                .Homogeneity = Homogeneity, .IncludeDescriptive = Descriptive, .IncludeBoxPlot = BoxSummary}
+            If Kind = SpreadsheetAnalysisKind.KruskalWallis Then
+                Return New KruskalWallisAnalysisOptions With {.Alpha = Alpha, .IncludeDunnComparisons = Dunn,
+                    .Homogeneity = Homogeneity, .IncludeDescriptive = Descriptive, .IncludeBoxPlot = BoxSummary,
+                    .PostHoc = KruskalWallisPostHoc}
+            End If
             Throw New ArgumentOutOfRangeException(NameOf(Kind))
         End Function
     End Class
@@ -340,7 +360,7 @@ Imports System.Threading
                 End If
                 Dim kwOptions = TryCast(typedOptions, KruskalWallisAnalysisOptions)
                 If kwOptions IsNot Nothing Then kwOptions.PreparationCancellation = cancellation
-                result = SharedAnalysisApplicationService.Run(New SpreadsheetAnalysisRequest(options.Kind, New SourcedGroupedNumericData(names, groups, input.Sources), typedOptions))
+                result = SharedAnalysisApplicationService.Run(New SpreadsheetAnalysisRequest(options.Kind, New SourcedGroupedNumericData(names, groups, input.Sources, input.GroupKeys), typedOptions))
                 Dim detail = TryCast(result.Detail, OneWayAnovaApplicationResult)
                 If detail IsNot Nothing Then
                     dunnett = detail.Supplements.Dunnett

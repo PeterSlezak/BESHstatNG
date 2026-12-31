@@ -118,10 +118,17 @@ Imports System.Threading
         Private ReadOnly _names As String()
         Private ReadOnly _sources As IReadOnlyList(Of UnivariateObservationSource)
         Public Sub New(groups As Double()(), names As String(), Optional sources As IEnumerable(Of UnivariateObservationSource) = Nothing)
+            Me.New(groups, names, sources, Nothing)
+        End Sub
+
+        Friend Sub New(groups As Double()(), names As String(), sources As IEnumerable(Of UnivariateObservationSource),
+                       groupKeys As IEnumerable(Of String))
             _groups = CopyGroups(groups)
             _names = If(names Is Nothing, Nothing, DirectCast(names.Clone(), String()))
             _sources = New ReadOnlyCollection(Of UnivariateObservationSource)(If(sources, Array.Empty(Of UnivariateObservationSource)()).ToList())
+            Me.GroupKeys = Array.AsReadOnly(If(groupKeys, Array.Empty(Of String)()).ToArray())
         End Sub
+        Friend ReadOnly Property GroupKeys As IReadOnlyList(Of String)
         Public ReadOnly Property Groups As Double()()
             Get
                 Return CopyGroups(_groups)

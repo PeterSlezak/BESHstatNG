@@ -474,7 +474,8 @@
             @foreach (var table in (s.HasBoundedCorrespondenceReport ? Array.Empty<BESHStatNG.Excel.Common.OutputTableArtifact>() : s.ValueTables)
                 .Where(table => table.Id != s.SelectedFittedTable?.Id && table.Id != s.LmmComparison?.Table?.Id))
             {
-                <PreparedTablePreview Table="table" ColumnLimit="@(FittedModelReceipt.IsMmrmFamily(table.Id) ? 32 : s.IsLmm || s.IsCox ? 16 : 9)"
+                <PreparedTablePreview Table="table" ColumnLimit="@(FittedModelReceipt.IsMmrmFamily(table.Id) ? 32 : s.IsLmm || s.IsCox ? 16 :
+                    Draft is KruskalWallisOptionDraft && table.ColumnCount > 9 ? 11 : 9)"
                     Caption="@(s.IsScalarInput ? Text["SizingResultTable"] :
                     s.IsMultivariate ? Text.MultivariateTableCaption(table) :
                     s.IsLmm || s.IsCox ? Text.LmmTableCaption(table) :
@@ -518,7 +519,7 @@
                 {
                     if (DistributionCurveText.Warning(warning.Code, warning.Message, warning.FieldPath, Text) is { } curveWarning)
                     { <p role="status">@curveWarning</p> }
-                    else if (s.IsMultivariate)
+                    else if (s.IsMultivariate || Descriptor.Id == BESHStatNG.Excel.Common.AnalysisIds.KruskalWallis)
                     { <p role="status">@Text.InputIssueMessage(warning.Code, warning.Message)</p> }
                     else
                     { <p>Warning: <code>@warning.Code</code></p> }

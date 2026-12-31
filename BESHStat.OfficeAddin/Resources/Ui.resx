@@ -126,7 +126,11 @@
   <data name="IncludeBonferroni" xml:space="preserve"><value>Include Bonferroni comparisons</value></data>
   <data name="IncludeTukey" xml:space="preserve"><value>Include Tukey–Kramer comparisons</value></data>
   <data name="IncludeGamesHowell" xml:space="preserve"><value>Include Games–Howell comparisons</value></data>
-  <data name="IncludeDunn" xml:space="preserve"><value>Include Dunn comparisons</value></data>
+  <data name="KwPostHocMethod" xml:space="preserve"><value>Post hoc method</value></data>
+  <data name="KwAdjustment" xml:space="preserve"><value>P-value adjustment</value></data>
+  <data name="KwNone" xml:space="preserve"><value>None</value></data>
+  <data name="KwSingleStep" xml:space="preserve"><value>Single-step (built in)</value></data>
+  <data name="KwPostHocHint" xml:space="preserve"><value>Choose the procedure in advance. Dunn with Holm is recommended for routine comparisons.</value></data>
   <data name="ControlAndBestComparisons" xml:space="preserve"><value>Comparisons with a control or the best</value></data>
   <data name="IncludeDunnett" xml:space="preserve"><value>Include Dunnett comparisons with an explicit control</value></data>
   <data name="DunnettControl" xml:space="preserve"><value>Dunnett control group</value></data>
