@@ -140,6 +140,10 @@ evidence/
 !/BESHStatNG_Help_MkDocs/docs/assets/data/
 /BESHStatNG_Help_MkDocs/docs/assets/data/*
 !/BESHStatNG_Help_MkDocs/docs/assets/data/pk-nca/
+!/BESHStatNG_Help_MkDocs/docs/assets/data/stepwise-block-reference.py
+!/BESHStatNG_Help_MkDocs/docs/assets/data/stepwise-pure-interaction.csv
+!/BESHStatNG_Help_MkDocs/docs/assets/data/stepwise-pure-quadratic.csv
+!/BESHStatNG_Help_MkDocs/docs/assets/data/stepwise-pure-triple.csv
 !/BESHStatNG_Help_MkDocs/docs/assets/data/kruskal-wallis-post-hoc/
 /BESHStatNG_Help_MkDocs/docs/assets/data/kruskal-wallis-post-hoc/*
 !/BESHStatNG_Help_MkDocs/docs/assets/data/kruskal-wallis-post-hoc/example-a-wide.csv

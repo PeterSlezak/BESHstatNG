@@ -152,6 +152,7 @@ Public NotInheritable Class BinomialGlmApplicationService
             .MaximumExpandedColumns = Math.Min(128, Math.Min(model.MaximumExpandedColumns,
                 CInt(MaximumCells \ Math.Max(1, If(input?.RowCount, 1))))),
             .MinimumCompleteRows = Math.Max(2, model.MinimumCompleteRows), .RejectRankDeficiency = Not model.SelectionScope, .SelectionScope = model.SelectionScope,
+            .SelectionPreparation = model.SelectionPreparation,
             .BinomialGlmDesign = True, .WeightColumnIndex = weightColumn, .OffsetColumnIndex = offsetColumn,
             .Cancellation = cancellation,
             .CellPolicy = New SpreadsheetCellPolicyOptions With {

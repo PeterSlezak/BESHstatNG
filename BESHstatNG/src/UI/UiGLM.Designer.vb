@@ -192,6 +192,16 @@ Partial Class UiGLM
         Me.numSelectionEntry = New Windows.Forms.NumericUpDown()
         Me.numSelectionRemoval = New Windows.Forms.NumericUpDown()
         Me.gridSelection = New Windows.Forms.DataGridView()
+        Me.grpSelectionCandidates = New Windows.Forms.GroupBox()
+        Me.ckSelectionPairs = New Windows.Forms.CheckBox()
+        Me.ckSelectionTriples = New Windows.Forms.CheckBox()
+        Me.ckSelectionPowers = New Windows.Forms.CheckBox()
+        Me.ckSelectionBlock = New Windows.Forms.CheckBox()
+        Me.numSelectionDegree = New Windows.Forms.NumericUpDown()
+        Me.listSelectionPool = New Windows.Forms.CheckedListBox()
+        Me.txtSelectionPreview = New Windows.Forms.TextBox()
+        Dim degreeLabel As New Windows.Forms.Label()
+        Dim poolLabel As New Windows.Forms.Label()
         Dim directionLabel As New Windows.Forms.Label()
         Dim criterionLabel As New Windows.Forms.Label()
         Dim stepsLabel As New Windows.Forms.Label()
@@ -268,7 +278,7 @@ Partial Class UiGLM
         Me.ckSelectionCustomStart.Text = "Use a custom starting model"
         Me.ckSelectionCustomStart.SetBounds(317, 11, 330, 23)
         Me.gridSelection.Name = "gridSelection"
-        Me.gridSelection.SetBounds(317, 40, 490, 255)
+        Me.gridSelection.SetBounds(317, 40, 490, 200)
         Me.gridSelection.Anchor = Windows.Forms.AnchorStyles.Top Or Windows.Forms.AnchorStyles.Left Or Windows.Forms.AnchorStyles.Right
         Me.gridSelection.AllowUserToAddRows = False
         Me.gridSelection.AllowUserToDeleteRows = False
@@ -280,13 +290,42 @@ Partial Class UiGLM
         Me.gridSelection.Columns.Add(New Windows.Forms.DataGridViewCheckBoxColumn() With {.HeaderText = "Protect", .FillWeight = 18.0F})
         Me.gridSelection.Columns.Add(New Windows.Forms.DataGridViewCheckBoxColumn() With {.HeaderText = "Start", .FillWeight = 17.0F})
         selectionWarning.Name = "selectionWarning"
-        selectionWarning.SetBounds(14, 318, 785, 76)
+        selectionWarning.SetBounds(14, 455, 785, 55)
         selectionWarning.Anchor = Windows.Forms.AnchorStyles.Top Or Windows.Forms.AnchorStyles.Left Or Windows.Forms.AnchorStyles.Right
         selectionWarning.Text = "Stepwise selection is exploratory. The chosen model can change with the sample or starting model. Ordinary p-values and intervals ignore the selection process. Validate predictions on independent data and retain scientifically required variables."
+        Me.grpSelectionCandidates.Text = "Candidate terms"
+        Me.grpSelectionCandidates.SetBounds(14, 303, 793, 146)
+        Me.grpSelectionCandidates.Anchor = Windows.Forms.AnchorStyles.Top Or Windows.Forms.AnchorStyles.Left Or Windows.Forms.AnchorStyles.Right
+        Me.ckSelectionPairs.Text = "Generate two-way interactions"
+        Me.ckSelectionPairs.SetBounds(9, 21, 245, 23)
+        Me.ckSelectionTriples.Text = "Generate three-way interactions (includes two-way)"
+        Me.ckSelectionTriples.SetBounds(9, 44, 315, 23)
+        Me.ckSelectionPowers.Text = "Generate polynomial terms"
+        Me.ckSelectionPowers.SetBounds(9, 67, 245, 23)
+        degreeLabel.Text = "Maximum degree"
+        degreeLabel.SetBounds(28, 93, 120, 23)
+        Me.numSelectionDegree.SetBounds(150, 90, 55, 24)
+        Me.numSelectionDegree.Minimum = 2D
+        Me.numSelectionDegree.Maximum = 16D
+        Me.numSelectionDegree.Value = 2D
+        Me.ckSelectionBlock.Text = "Allow hierarchical block entry"
+        Me.ckSelectionBlock.SetBounds(9, 117, 280, 23)
+        poolLabel.Text = "Predictors for generation"
+        poolLabel.SetBounds(327, 22, 185, 23)
+        Me.listSelectionPool.SetBounds(327, 45, 170, 94)
+        Me.listSelectionPool.CheckOnClick = True
+        Me.txtSelectionPreview.SetBounds(505, 22, 278, 117)
+        Me.txtSelectionPreview.AccessibleName = "Candidate preview"
+        Me.txtSelectionPreview.Anchor = Windows.Forms.AnchorStyles.Top Or Windows.Forms.AnchorStyles.Left Or Windows.Forms.AnchorStyles.Right
+        Me.txtSelectionPreview.Multiline = True
+        Me.txtSelectionPreview.ReadOnly = True
+        Me.txtSelectionPreview.ScrollBars = Windows.Forms.ScrollBars.Vertical
+        Me.grpSelectionCandidates.Controls.AddRange(New Windows.Forms.Control() {Me.ckSelectionPairs, Me.ckSelectionTriples,
+            Me.ckSelectionPowers, Me.ckSelectionBlock, degreeLabel, Me.numSelectionDegree, poolLabel, Me.listSelectionPool, Me.txtSelectionPreview})
         Me.TabPageSelection.Controls.AddRange(New Windows.Forms.Control() {Me.ckModelSelection, directionLabel, Me.cbSelectionDirection,
             criterionLabel, Me.cbSelectionCriterion, stepsLabel, Me.numSelectionSteps, budgetLabel, Me.numSelectionBudget,
             penaltyLabel, Me.numSelectionPenalty, entryLabel, Me.numSelectionEntry, removalLabel, Me.numSelectionRemoval,
-            Me.ckSelectionTrace, Me.ckSelectionCustomStart, Me.gridSelection, selectionWarning})
+            Me.ckSelectionTrace, Me.ckSelectionCustomStart, Me.gridSelection, Me.grpSelectionCandidates, selectionWarning})
         Me.TabPageSelection.ResumeLayout(False)
         CType(Me.gridSelection, System.ComponentModel.ISupportInitialize).EndInit()
         Me.TabControl1.Controls.Add(Me.TabPageSelection)
@@ -1619,5 +1658,13 @@ Partial Class UiGLM
     Friend WithEvents numSelectionEntry As Windows.Forms.NumericUpDown
     Friend WithEvents numSelectionRemoval As Windows.Forms.NumericUpDown
     Friend WithEvents gridSelection As Windows.Forms.DataGridView
+    Friend WithEvents grpSelectionCandidates As Windows.Forms.GroupBox
+    Friend WithEvents ckSelectionPairs As Windows.Forms.CheckBox
+    Friend WithEvents ckSelectionTriples As Windows.Forms.CheckBox
+    Friend WithEvents ckSelectionPowers As Windows.Forms.CheckBox
+    Friend WithEvents ckSelectionBlock As Windows.Forms.CheckBox
+    Friend WithEvents numSelectionDegree As Windows.Forms.NumericUpDown
+    Friend WithEvents listSelectionPool As Windows.Forms.CheckedListBox
+    Friend WithEvents txtSelectionPreview As Windows.Forms.TextBox
     Friend WithEvents btInterrupt As Windows.Forms.Button
 End Class

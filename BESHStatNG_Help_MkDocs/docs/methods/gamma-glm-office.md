@@ -1,6 +1,6 @@
 # Gamma GLM in Office
 
-[Stepwise model selection](multiple-linear-regression-lm.md#stepwise-model-selection) compares authored terms on one retained sample. It is off by default. The Gamma inverse link uses the reciprocal of the actual positive linear predictor, including any offset. Rescaling the response with consistently scaled offsets preserves the AIC differences. Selection estimates the Gamma shape by maximum likelihood.
+[Stepwise model selection](multiple-linear-regression-lm.md#stepwise-model-selection) compares authored terms on one retained sample. It is off by default. The Gamma inverse link uses the reciprocal of the actual positive linear predictor, including any offset. Rescaling the response with consistently scaled offsets preserves the AIC differences. Selection estimates the Gamma shape by maximum likelihood. The [candidate generation and block entry controls](multiple-linear-regression-lm.md#candidate-generation-and-hierarchical-block-entry) are separate opt-ins for the modeled predictors.
 
 Use **Regression → Gamma GLM** to fit an expected value for a strictly positive continuous response. Select **Inverse** for a reciprocal-mean predictor, or **Log** for a log-mean predictor. The workflow estimates Pearson dispersion.
 

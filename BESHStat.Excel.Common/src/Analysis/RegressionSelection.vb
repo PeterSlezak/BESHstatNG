@@ -17,16 +17,18 @@ Public NotInheritable Class RegressionSelection
     Public Const InferenceWarning As String = "Stepwise selection is exploratory. The chosen model can change with the sample or starting model. Ordinary p-values and intervals ignore the selection process. Validate predictions on independent data and retain scientifically required variables."
 
     Friend Sub New(upper As RegressionEffectModel, options As StepwiseOptions, result As StepwiseResult,
-                   fixedComponent As RegressionEffectModel, settings As RegressionOptions)
+                   fixedComponent As RegressionEffectModel, settings As RegressionOptions, candidateScope As RegressionCandidateScope)
         Me.Upper = upper
         Me.Options = options
         Me.Result = result
         Me.FixedComponent = fixedComponent
+        Me.CandidateScope = candidateScope
         If fixedComponent Is Nothing AndAlso settings?.Family = RegressionFamily.NegativeBinomial AndAlso
             settings.Dispersion.HasValue Then FixedDispersion = settings.Dispersion
         If settings?.Link = RegressionLink.Power Then FixedPower = settings.Power
     End Sub
     Public ReadOnly Property FixedComponent As RegressionEffectModel
+    Public ReadOnly Property CandidateScope As RegressionCandidateScope
     Public ReadOnly Property FixedDispersion As Double?
     Public ReadOnly Property FixedPower As Double?
     Public ReadOnly Property Upper As RegressionEffectModel
@@ -36,7 +38,13 @@ Public NotInheritable Class RegressionSelection
         Get
             If Not Result.Complete Then Throw New InvalidOperationException("The selection did not complete.")
             Dim selectedKeys = New HashSet(Of String)(Result.Path.Last().Terms, StringComparer.Ordinal)
-            Return New RegressionEffectModel(Upper.Effects.Where(Function(term) selectedKeys.Contains(term.Key)), Upper.IncludeIntercept)
+            Dim orderedEffects = Upper.Effects.Where(Function(term) selectedKeys.Contains(term.Key)).Select(
+                Function(term, index)
+                    Dim spec = term.Spec
+                    spec.Order = index
+                    Return New RegressionAuthoredEffect(term.Key, spec)
+                End Function)
+            Return New RegressionEffectModel(orderedEffects, Upper.IncludeIntercept)
         End Get
     End Property
 End Class
@@ -136,6 +144,14 @@ Public NotInheritable Class RegressionSelectionPolicy
                                Optional cancellation As CancellationToken = Nothing, Optional progress As Action(Of Integer) = Nothing,
                                Optional fixedComponent As RegressionEffectModel = Nothing,
                                Optional settings As RegressionOptions = Nothing) As RegressionSelection
+        Return Run(upper, options, evaluate, cancellation, progress, fixedComponent, settings, Nothing)
+    End Function
+
+    Public Shared Function Run(upper As RegressionEffectModel, options As StepwiseOptions,
+                               evaluate As Func(Of IReadOnlyList(Of String), RegressionFitEvaluation),
+                               cancellation As CancellationToken, progress As Action(Of Integer),
+                               fixedComponent As RegressionEffectModel, settings As RegressionOptions,
+                               candidateScope As RegressionCandidateScope) As RegressionSelection
         Dim result = StepwiseSearch.Run(SelectionTerms(upper), upper.IncludeIntercept, options, evaluate, cancellation, progress)
         If Not result.Complete Then
             Dim moves = result.Path.Concat(result.Trace).Where(Function(move) move.Reason IsNot Nothing AndAlso move.Fit IsNot Nothing).
@@ -161,7 +177,7 @@ Public NotInheritable Class RegressionSelectionPolicy
             report.RelatedFaults = detail.AsReadOnly()
             Throw New SpreadsheetInputValidationException(report)
         End If
-        Return New RegressionSelection(upper, options, result, fixedComponent, settings)
+        Return New RegressionSelection(upper, options, result, fixedComponent, settings, candidateScope)
     End Function
 
     Private Shared Function FailureReasonCode(move As StepwiseMove) As String
@@ -183,10 +199,11 @@ Public NotInheritable Class RegressionSelectionPolicy
     End Function
 
     Private Shared Function SelectionTerms(upper As RegressionEffectModel) As IEnumerable(Of StepwiseTerm)
-        Return upper.Effects.Select(Function(effect) New StepwiseTerm(effect.Key, Parents(effect, upper.Effects)))
+        Dim byIdentity = upper.Effects.ToLookup(Function(effect) RegressionCandidateScope.Identity(effect.Spec), StringComparer.Ordinal)
+        Return upper.Effects.Select(Function(effect) New StepwiseTerm(effect.Key, Parents(effect, byIdentity)))
     End Function
 
-    Private Shared Function Parents(effect As RegressionAuthoredEffect, upper As IReadOnlyList(Of RegressionAuthoredEffect)) As IEnumerable(Of String)
+    Private Shared Function Parents(effect As RegressionAuthoredEffect, upper As ILookup(Of String, RegressionAuthoredEffect)) As IEnumerable(Of String)
         Dim spec = effect.Spec
         If spec Is Nothing OrElse spec.BaseVarKeys Is Nothing OrElse spec.BaseVarKeys.Count = 0 Then
             Throw New ArgumentException("The authored effect has no valid definition.")
@@ -206,16 +223,15 @@ Public NotInheritable Class RegressionSelectionPolicy
         Return result
     End Function
 
-    Private Shared Function FindParent(upper As IReadOnlyList(Of RegressionAuthoredEffect), keys As IEnumerable(Of String),
+    Private Shared Function FindParent(upper As ILookup(Of String, RegressionAuthoredEffect), keys As IEnumerable(Of String),
                                        kind As String, degree As Integer) As String
-        Dim bases As New HashSet(Of String)(keys, StringComparer.Ordinal)
-        Dim matches = upper.Where(Function(effect)
-            Dim spec = effect.Spec
-            Return spec IsNot Nothing AndAlso spec.Kind = kind AndAlso spec.Degree = degree AndAlso bases.SetEquals(spec.BaseVarKeys)
-        End Function).ToArray()
+        Dim bases = keys.ToArray()
+        Dim matches = upper(RegressionCandidateScope.Identity(kind, bases, degree)).ToArray()
         If matches.Length = 1 Then Return matches(0).Key
         If matches.Length > 1 Then Throw New ArgumentException("A hierarchy parent has ambiguous coding. Use one authored definition for " & String.Join(":", keys) & ".")
-        Return If(kind = "Polynomial", RegressionDesignCore.MakePolynomialEffectKey(bases.First(), degree), String.Join(":", keys))
+        If kind = "Polynomial" Then Return RegressionDesignCore.MakePolynomialEffectKey(bases.First(), degree)
+        If kind = "Interaction" Then Return RegressionDesignCore.MakeInteractionEffectKey(bases.OrderBy(Function(key) key, StringComparer.Ordinal))
+        Return bases.First()
     End Function
 
     Public Shared Function EvaluateLinear(data As Double(,), names As String(), rows As Integer(), intercept As Boolean,
@@ -226,6 +242,29 @@ Public NotInheritable Class RegressionSelectionPolicy
             Return fit.FitForEvaluation(intercept)
         End Function)
     End Function
+
+    Public Shared Function EvaluateCandidate(raw As Double(,), rawKeys As IEnumerable(Of String), ids As IEnumerable(Of String),
+                                             specs As Dictionary(Of String, TermSpec), intercept As Boolean,
+                                             kind As RegressionAnalysisKind, settings As RegressionOptions, fixedWidth As Integer,
+                                             evaluate As Func(Of RegressionFitEvaluation)) As RegressionFitEvaluation
+        Dim n = raw.GetLength(0)
+        Return TryFit(n, Function()
+            Dim width = RegressionDesignCore.CountGlmParameters(raw, rawKeys, ids, specs, intercept, 2048)
+            CheckExpandedCandidateSize(n, width)
+            If kind = RegressionAnalysisKind.NegativeBinomial2 Then
+                NegativeBinomial2ApplicationService.RequireDimensions(n, width, settings.MaximumIterations)
+            ElseIf kind = RegressionAnalysisKind.ZeroInflatedPoisson Then
+                ZeroInflatedPoissonApplicationService.RequireWorkspace(n, width, fixedWidth, settings.MaximumIterations, settings.EmIterations)
+            End If
+            Return evaluate()
+        End Function)
+    End Function
+
+    Friend Shared Sub CheckExpandedCandidateSize(n As Integer, width As Integer)
+        If width < 1 OrElse width >= n OrElse CLng(n) * width > 4000000L Then
+            Throw New ArgumentException("Use more observations than coefficients and at most 4,000,000 expanded design cells.")
+        End If
+    End Sub
 
     Public Shared Function EvaluateGlm(data As Double(,), names As String(), rows As Integer(), intercept As Boolean,
                                        offsets As Double(), weights As Double(), settings As RegressionOptions,

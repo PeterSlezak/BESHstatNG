@@ -1,4 +1,5 @@
 @using BESHStatNG.Core.regression
+@using BESHStatNG.Excel.Common
 @inject OfficeStrings Text
 
 <fieldset>
@@ -18,6 +19,67 @@
                 <option value="@value">@Text["Stepwise" + value]</option>
             }
         </select>
+        <fieldset>
+            <legend>@Text["StepwiseCandidates"]</legend>
+            <label><input id="stepwise-pairs" type="checkbox" disabled="@Selection.Triples" @bind="Selection.Pairs" /> @Text["StepwisePairs"]</label>
+            <label><input id="stepwise-triples" type="checkbox" @bind="Selection.Triples" /> @Text["StepwiseTriples"]</label>
+            @if (Selection.Triples)
+            {
+                <p>@Text["StepwisePairsImplied"]</p>
+            }
+            <label><input id="stepwise-powers" type="checkbox" @bind="Selection.Powers" /> @Text["StepwisePowers"]</label>
+            <label for="stepwise-degree">@Text["StepwiseDegree"]</label>
+            <input id="stepwise-degree" type="number" min="2" max="@RegressionGenerationOptions.MaximumSupportedDegree"
+                   disabled="@(!Selection.Powers)" @bind="Selection.Degree" />
+            <label><input id="stepwise-block" type="checkbox" disabled="@(Selection.Direction == StepwiseDirection.Backward)"
+                          @bind="Selection.BlockEntry" /> @Text["StepwiseBlock"]</label>
+            <p>@Text["StepwiseHierarchy"]</p>
+            @if (Selection.BlockEntry)
+            {
+                <p>@Text["StepwiseBlockStart"]</p>
+            }
+            @if (Selection.Pairs || Selection.Powers)
+            {
+                @if (Draft.HasAuthoredTerms && Draft.ManualSelectionModel is { } manual)
+                {
+                    <details>
+                        <summary>@Text["StepwisePool"]</summary>
+                        @foreach (var effect in RegressionCandidateScope.MainEffects(manual))
+                        {
+                            var key = effect.Spec.BaseVarKeys[0];
+                            <label @key="key"><input type="checkbox" checked="@Selection.InPool(key)"
+                                @onchange="e => Selection.SetPool(key, e.Value is true)" /> @effect.Spec.DisplayNameForCoef</label>
+                        }
+                    </details>
+                }
+                else
+                {
+                    @if (Draft.Specification.Predictors.Count > 0 && !Draft.Specification.ManualFormula)
+                    {
+                        <button type="button" @onclick="AddMainEffects">@Text["StepwiseAddMain"]</button>
+                    }
+                }
+            }
+            @if (Draft.SelectionPreviewError is { } error)
+            {
+                <p role="alert">@StepwiseOptionDraft.PreviewInstruction(error, Text)</p>
+            }
+            @if (Selection.RemovedChoices > 0)
+            {
+                <p role="status">@Text["StepwiseRemovedChoices"]</p>
+            }
+            @if (Draft.SelectionPreview is { } scope && (scope.Generation is not null || Selection.BlockEntry))
+            {
+                <details open>
+                    <summary>@Text["StepwisePreview"]</summary>
+                    <p>@PreviewSize(scope)</p>
+                    @if (scope.Generated.Count > 0)
+                    {
+                        <p>@Text["StepwiseGenerated"] @string.Join(" + ", scope.Generated.Select(effect => effect.Spec.DisplayNameForCoef))</p>
+                    }
+                </details>
+            }
+        </fieldset>
         <label for="stepwise-criterion">@Text["StepwiseCriterion"]</label>
         <select id="stepwise-criterion" @bind="Selection.Criterion">
             @foreach (var value in Criteria)
@@ -88,6 +150,36 @@
 @code {
     [Parameter, EditorRequired] public RegressionModelOptionDraft Draft { get; set; } = default!;
     private StepwiseOptionDraft Selection => Draft.Selection;
+    private void AddMainEffects()
+    {
+        foreach (var column in Draft.Specification.Predictors)
+            Draft.Specification.AddTerm(new(SpecificationTermKind.Main, column));
+    }
+
+    private string PreviewSize(RegressionCandidateScope scope)
+    {
+        bool estimated = false;
+        var counts = Draft.PreviewLevels.ToDictionary(level => FormattableString.Invariant($"V{level.SelectedColumn}"), level => level.Levels.Count);
+        var columns = scope.CountColumns(counts, ref estimated);
+        var free = columns + (scope.Model.IncludeIntercept ? 1 : 0);
+        if (Draft is LinearModelOptionDraft or GaussianIdentityOptionDraft or GammaGlmOptionDraft or NegativeBinomial2OptionDraft)
+            free++;
+        if (Draft is ZeroInflatedPoissonOptionDraft zip)
+        {
+            bool inflationEstimated = false;
+            var inflation = StepwiseTermChoice.ManualModel(zip.ZeroSpecification, Draft.Columns);
+            if (inflation is not null)
+                free += RegressionCandidateScope.Create(inflation, null).CountColumns(null, ref inflationEstimated) +
+                        (inflation.IncludeIntercept ? 1 : 0);
+            else
+                inflationEstimated = true;
+            estimated |= inflationEstimated;
+            return Text.Format(estimated ? "StepwisePreviewZipEstimate" : "StepwisePreviewZipCounts", scope.Model.Effects.Count,
+                scope.Generated.Count, columns, free);
+        }
+        return Text.Format(estimated ? "StepwisePreviewEstimate" : "StepwisePreviewCounts", scope.Model.Effects.Count,
+            scope.Generated.Count, columns, free);
+    }
     private IEnumerable<StepwiseCriterion> Criteria
     {
         get

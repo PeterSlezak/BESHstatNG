@@ -147,6 +147,7 @@ Public NotInheritable Class LinearModelApplicationService
             .AllowRelativeColumnLetters = model.AllowRelativeColumnLetters, .AllowAbsoluteColumnLetters = model.AllowAbsoluteColumnLetters,
             .AllowQuotedVariableNames = model.AllowQuotedVariableNames, .MaximumExpandedColumns = Math.Min(128, model.MaximumExpandedColumns),
             .MinimumCompleteRows = Math.Max(2, model.MinimumCompleteRows), .RejectRankDeficiency = Not model.SelectionScope, .SelectionScope = model.SelectionScope,
+            .SelectionPreparation = model.SelectionPreparation,
             .UseLinearModelDesign = True, .WeightColumnIndex = weightColumn,
             .LinearWeightPredictors = weighting.Predictors.ToArray(), .Cancellation = cancellation,
             .CellPolicy = New SpreadsheetCellPolicyOptions With {

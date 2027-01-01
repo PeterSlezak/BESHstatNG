@@ -13,16 +13,24 @@ public abstract class RegressionModelOptionDraft : AnalysisOptionDraft
     protected RegressionModelOptionDraft(double alpha) : base(alpha)
     {
         Specification = new() { Response = -1, Missing = SpreadsheetIncompleteObservationPolicy.Skip };
-        Selection = new(NotifyChanged);
+        Selection = new(NotifySelectionChanged);
         Specification.Changed += NotifySpecificationChanged;
     }
 
     public SpecificationDraft Specification { get; }
     public StepwiseOptionDraft Selection { get; }
-    public IReadOnlyList<StepwiseTermChoice> SelectionTerms => StepwiseTermChoice.ForDraft(Specification, Columns);
-    public override bool IsValid => base.IsValid && Selection.IsValid;
+    internal RegressionEffectModel? ManualSelectionModel => StepwiseTermChoice.ManualModel(Specification, Columns);
+    internal bool HasAuthoredTerms => Specification.ManualFormula
+        ? !string.IsNullOrWhiteSpace(Specification.FormulaText) : Specification.Terms.Count > 0;
+    public IReadOnlyList<StepwiseTermChoice> SelectionTerms => SelectionPreview?.Model.Effects
+        .Select(effect => new StepwiseTermChoice(effect.Key, effect.Spec.DisplayNameForCoef ?? effect.Key)).ToArray() ?? [];
+    internal RegressionCandidateScope? SelectionPreview { get; private set; }
+    internal ArgumentException? SelectionPreviewError { get; private set; }
+    public override bool IsValid => base.IsValid && Selection.IsValid && SelectionPreviewError is null;
     public IReadOnlyList<SpecificationColumn> Columns { get; private set; } = [];
     public IReadOnlyList<SpreadsheetModelCategoricalColumn> Levels { get; private set; } = [];
+    private long levelsRevision = -1;
+    internal IReadOnlyList<SpreadsheetModelCategoricalColumn> PreviewLevels => levelsRevision == Specification.Revision ? Levels : [];
     public int Weight { get => weight; set => SetChoice(ref weight, value); }
     public bool FittedOutput { get => fittedOutput; set => SetFlag(ref fittedOutput, value); }
     public bool DiagnosticPlots { get => diagnosticPlots; set => SetFlag(ref diagnosticPlots, value); }
@@ -51,15 +59,50 @@ public abstract class RegressionModelOptionDraft : AnalysisOptionDraft
             finally { capturing = false; }
         }
         Columns = columns;
+        RefreshSelectionPreview();
     }
 
-    internal void CaptureLevels(IReadOnlyList<SpreadsheetModelCategoricalColumn> levels) => Levels = levels;
+    internal void CaptureLevels(IReadOnlyList<SpreadsheetModelCategoricalColumn> levels)
+    {
+        Levels = levels;
+        levelsRevision = Specification.Revision;
+    }
 
     protected void NotifySpecificationChanged()
     {
         if (capturing) return;
-        if (Selection.Enabled) Selection.Reconcile(SelectionTerms.Select(term => term.Id).ToArray());
+        RefreshSelectionPreview();
         NotifyChanged();
+    }
+
+    private void NotifySelectionChanged()
+    {
+        RefreshSelectionPreview();
+        NotifyChanged();
+    }
+
+    private void RefreshSelectionPreview()
+    {
+        SelectionPreview = null;
+        SelectionPreviewError = null;
+        if (!Selection.Enabled || ManualSelectionModel is not { } manual) return;
+        try
+        {
+            var generation = Selection.Generation(manual, HasAuthoredTerms);
+            var authored = HasAuthoredTerms || !Selection.Pairs && !Selection.Powers
+                ? manual : new RegressionEffectModel(includeIntercept: manual.IncludeIntercept);
+            SelectionPreview = RegressionCandidateScope.Create(authored, generation);
+            Selection.RememberGeneration(SelectionPreview);
+            Selection.Reconcile(SelectionPreview.Model.Effects.Select(effect => effect.Key).ToArray());
+        }
+        catch (ArgumentException ex) { SelectionPreviewError = ex; }
+    }
+
+    internal void ConfigureSelection(SpreadsheetModelParseOptions config)
+    {
+        if (SelectionPreviewError is { } error) throw error;
+        var manual = ManualSelectionModel;
+        config.PrepareSelection(Selection.Snapshot(), manual is null ? null : Selection.Generation(manual, HasAuthoredTerms));
     }
 
     protected virtual void ClearAdditionalRoles() { }

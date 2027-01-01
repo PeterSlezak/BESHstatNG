@@ -120,6 +120,7 @@ Public NotInheritable Class GammaGlmApplicationService
             .MaximumExpandedColumns = Math.Min(128, Math.Min(model.MaximumExpandedColumns,
                 CInt(MaximumCells \ Math.Max(1, If(input?.RowCount, 1))))),
             .MinimumCompleteRows = Math.Max(2, model.MinimumCompleteRows), .RejectRankDeficiency = Not model.SelectionScope, .SelectionScope = model.SelectionScope,
+            .SelectionPreparation = model.SelectionPreparation,
             .GammaGlmDesign = True, .WeightColumnIndex = weightColumn, .OffsetColumnIndex = offsetColumn,
             .CellPolicy = New SpreadsheetCellPolicyOptions With {
                 .MissingText = SpreadsheetMissingTextPolicy.BlankOrWhitespaceText, .NumericText = SpreadsheetNumericTextPolicy.Invariant}

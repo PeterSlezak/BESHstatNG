@@ -2650,4 +2650,56 @@
   <data name="nca.ineligible" xml:space="preserve"><value>Skontrolujte diagnostiku vstupov a po oprave zopakujte overenie.</value></data>
   <data name="nca.validation-required" xml:space="preserve"><value>Pred spustením overte aktuálne vstupy.</value></data>
   <data name="nca.run-refused" xml:space="preserve"><value>Skontrolujte spôsobilosť vstupov a zopakujte overenie.</value></data>
+  <data name="StepwiseCandidates" xml:space="preserve"><value>Kandidátske členy</value></data>
+  <data name="StepwisePairs" xml:space="preserve"><value>Generovať dvojité interakcie</value></data>
+  <data name="StepwiseTriples" xml:space="preserve"><value>Generovať trojité interakcie</value></data>
+  <data name="StepwisePairsImplied" xml:space="preserve"><value>Trojité interakcie zahŕňajú aj príslušné dvojité interakcie.</value></data>
+  <data name="StepwisePowers" xml:space="preserve"><value>Generovať polynómové členy</value></data>
+  <data name="StepwiseDegree" xml:space="preserve"><value>Najvyšší stupeň</value></data>
+  <data name="StepwiseBlock" xml:space="preserve"><value>Povoliť spoločný vstup hierarchického bloku</value></data>
+  <data name="StepwiseHierarchy" xml:space="preserve"><value>Povinné členy nižšieho rádu zostávajú v modeli, kým obsahuje ich závislý člen.</value></data>
+  <data name="StepwiseBlockStart" xml:space="preserve"><value>Spoločný vstup bloku najlepšie uvidíte pri doprednom výbere alebo zmenšenom vlastnom počiatočnom modeli.</value></data>
+  <data name="StepwisePool" xml:space="preserve"><value>Prediktory na generovanie</value></data>
+  <data name="StepwiseAddMain" xml:space="preserve"><value>Pridať vybrané prediktory ako hlavné efekty</value></data>
+  <data name="StepwiseScopeInvalid" xml:space="preserve"><value>Skontrolujte nastavenia kandidátov.</value></data>
+  <data name="StepwiseRemovedChoices" xml:space="preserve"><value>Odstránené členy boli vyradené z chránených a počiatočných členov.</value></data>
+  <data name="StepwisePreview" xml:space="preserve"><value>Náhľad kandidátov</value></data>
+  <data name="StepwiseGenerated" xml:space="preserve"><value>Generovaní kandidáti</value></data>
+  <data name="StepwisePreviewCounts" xml:space="preserve"><value>Počet členov {0}, generovaných {1}, kódovaných stĺpcov {2}, odhadovaných parametrov pri plnej hodnosti {3}.</value></data>
+  <data name="StepwisePreviewEstimate" xml:space="preserve"><value>Počet členov {0}, generovaných {1}. Odhad kódovaných stĺpcov {2} a odhadovaných parametrov {3} predpokladá plnú hodnosť a dve úrovne neznámych faktorov.</value></data>
+  <data name="StepwisePreviewZipCounts" xml:space="preserve"><value>Počet členov početnostnej časti {0}, generovaných {1}, kódovaných stĺpcov {2}, odhadovaných parametrov v oboch rovniciach pri plnej hodnosti {3}.</value></data>
+  <data name="StepwisePreviewZipEstimate" xml:space="preserve"><value>Počet členov početnostnej časti {0}, generovaných {1}. Odhad stĺpcov {2} a odhadovaných parametrov v oboch rovniciach {3} predpokladá plnú hodnosť a dve úrovne neznámych faktorov.</value></data>
+  <data name="StepwiseReportPairs" xml:space="preserve"><value>Dvojité interakcie</value></data>
+  <data name="StepwiseReportTriples" xml:space="preserve"><value>Trojité interakcie</value></data>
+  <data name="StepwiseReportPowers" xml:space="preserve"><value>Polynómové členy</value></data>
+  <data name="StepwiseReportGenerationCount" xml:space="preserve"><value>Počet generovaných kandidátov</value></data>
+  <data name="StepwiseReportBlock" xml:space="preserve"><value>Spoločný vstup hierarchického bloku</value></data>
+  <data name="StepwiseReportEffectCount" xml:space="preserve"><value>Počet členov horného modelu</value></data>
+  <data name="StepwiseReportOn" xml:space="preserve"><value>Zapnuté</value></data>
+  <data name="StepwiseReportOff" xml:space="preserve"><value>Vypnuté</value></data>
+  <data name="StepwiseReportAddBlock" xml:space="preserve"><value>Pridať blok</value></data>
+  <data name="StepwiseReportAddedTerms" xml:space="preserve"><value>Pridané členy</value></data>
+  <data name="StepwiseReportAddedIds" xml:space="preserve"><value>ID pridaných členov</value></data>
+  <data name="StepwiseReportProposal" xml:space="preserve"><value>Návrh</value></data>
+  <data name="StepwiseReportBlocked" xml:space="preserve"><value>Blokovaný</value></data>
+  <data name="StepwiseReportEvaluated" xml:space="preserve"><value>Vyhodnotený</value></data>
+  <data name="StepwiseReportUnavailable" xml:space="preserve"><value>Nedostupný</value></data>
+  <data name="StepwiseReportBlockWarning" xml:space="preserve"><value>Pri vstupe bloku môžu zostať povinné členy so slabými individuálnymi efektmi. Hladové vyhľadávanie porovnáva iba prípustné susedné modely.</value></data>
+  <data name="StepwiseGenerationAuthoredMainsRequired" xml:space="preserve"><value>Pridajte hlavné efekty v zostavovači modelu alebo ich zadajte do vzorca.</value></data>
+  <data name="StepwiseGenerationEmptyPool" xml:space="preserve"><value>Vyberte aspoň jednu premennú na generovanie členov.</value></data>
+  <data name="StepwiseGenerationInvalidPool" xml:space="preserve"><value>Vyberte rôzne prediktory zo zadaných hlavných efektov.</value></data>
+  <data name="StepwiseGenerationInvalidDegree" xml:space="preserve"><value>Zvoľte najvyšší stupeň polynómu od {0} do {1}.</value></data>
+  <data name="StepwiseGenerationDegreeDisabled" xml:space="preserve"><value>Pred zmenou najvyššieho stupňa zapnite generovanie polynómových členov.</value></data>
+  <data name="StepwiseGenerationProposalLimit" xml:space="preserve"><value>Generovanie by navrhlo {0:N0} členov. Zúžte výber prediktorov alebo znížte stupeň, aby ste neprekročili limit {1:N0}.</value></data>
+  <data name="StepwiseGenerationScopeLimit" xml:space="preserve"><value>Rozsah výberu presahuje {0:N0} efektov. Zúžte výber prediktorov alebo znížte stupeň.</value></data>
+  <data name="StepwiseGenerationIdentityLimit" xml:space="preserve"><value>Identifikátor efektu presahuje {0:N0} znakov. Skráťte názvy stĺpcov použitých v efekte.</value></data>
+  <data name="StepwiseGenerationInvalidIdentity" xml:space="preserve"><value>Obnovte výber prediktorov zo zadaných efektov.</value></data>
+  <data name="StepwiseContinuationTitle" xml:space="preserve"><value>Podrobnosti textu výberu</value></data>
+  <data name="StepwiseContinuationTable" xml:space="preserve"><value>Tabuľka výsledkov</value></data>
+  <data name="StepwiseContinuationRow" xml:space="preserve"><value>Riadok tabuľky</value></data>
+  <data name="StepwiseContinuationColumn" xml:space="preserve"><value>Stĺpec tabuľky</value></data>
+  <data name="StepwiseContinuationPart" xml:space="preserve"><value>Časť textu</value></data>
+  <data name="StepwiseContinuationText" xml:space="preserve"><value>Pokračovanie textu</value></data>
+  <data name="StepwiseContinuationNotice" xml:space="preserve"><value>Tabuľka Podrobnosti textu výberu obsahuje pokračovanie dlhých buniek. Vyhľadajte tabuľku, riadok a stĺpec a spojte pôvodnú bunku s očíslovanými časťami bez oddeľovačov.</value></data>
+  <data name="StepwiseContinuationLimit" xml:space="preserve"><value>Zvýšte limit výstupu do hárka, aby sa zmestili podrobnosti textu výberu.</value></data>
 </root>

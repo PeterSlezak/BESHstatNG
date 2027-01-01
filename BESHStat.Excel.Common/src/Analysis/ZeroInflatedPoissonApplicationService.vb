@@ -351,6 +351,7 @@ Public NotInheritable Class ZeroInflatedPoissonApplicationService
             .PredictorColumnIndices = model.PredictorColumnIndices?.ToArray(),
             .CategoricalColumnIndices = model.CategoricalColumnIndices?.ToArray(),
             .FormulaText = model.FormulaText, .IncludeIntercept = model.IncludeIntercept, .Missing = model.Missing, .SelectionScope = model.SelectionScope,
+            .SelectionPreparation = model.SelectionPreparation,
             .IgnoreCategoryCase = model.IgnoreCategoryCase, .MinimumCompleteRows = model.MinimumCompleteRows,
             .MaximumExpandedColumns = model.MaximumExpandedColumns,
             .AllowRelativeColumnLetters = model.AllowRelativeColumnLetters,

@@ -39,8 +39,19 @@ Namespace regression
                        Optional penalty As Double = 2.0R, Optional entry As Double = 0.05R, Optional removal As Double = 0.1R,
                        Optional maximumSteps As Integer = 1000, Optional fitBudget As Integer = 1000,
                        Optional fullTrace As Boolean = False)
+            Me.New(direction, False, criterion, forced, start, penalty, entry, removal, maximumSteps, fitBudget, fullTrace)
+        End Sub
+
+        Public Sub New(direction As StepwiseDirection, blockEntry As Boolean, Optional criterion As StepwiseCriterion = StepwiseCriterion.Aic,
+                       Optional forced As IEnumerable(Of String) = Nothing, Optional start As IEnumerable(Of String) = Nothing,
+                       Optional penalty As Double = 2.0R, Optional entry As Double = 0.05R, Optional removal As Double = 0.1R,
+                       Optional maximumSteps As Integer = 1000, Optional fitBudget As Integer = 1000,
+                       Optional fullTrace As Boolean = False)
             If Not [Enum].IsDefined(GetType(StepwiseDirection), direction) OrElse
                 Not [Enum].IsDefined(GetType(StepwiseCriterion), criterion) Then Throw New ArgumentException("Choose a recognized direction and criterion.")
+            If blockEntry AndAlso direction = StepwiseDirection.Backward Then
+                Throw New ArgumentException("Hierarchical block entry requires Forward or Both directions.")
+            End If
             If criterion = StepwiseCriterion.CustomPenalty AndAlso (Not NumericGuards.IsFinite(penalty) OrElse penalty <= 0.0R) Then
                 Throw New ArgumentException("Enter a finite, positive coefficient penalty.")
             End If
@@ -62,6 +73,7 @@ Namespace regression
             Me.MaximumSteps = maximumSteps
             Me.FitBudget = fitBudget
             Me.FullTrace = fullTrace
+            Me.BlockEntry = blockEntry
         End Sub
 
         Public ReadOnly Property Direction As StepwiseDirection
@@ -74,6 +86,7 @@ Namespace regression
         Public ReadOnly Property MaximumSteps As Integer
         Public ReadOnly Property FitBudget As Integer
         Public ReadOnly Property FullTrace As Boolean
+        Public ReadOnly Property BlockEntry As Boolean
     End Class
 
     Public NotInheritable Class StepwiseTerm
@@ -89,7 +102,7 @@ Namespace regression
     Public NotInheritable Class StepwiseMove
         Friend Sub New(stepNumber As Integer, term As String, adding As Boolean, terms As String(),
                        fit As RegressionFitEvaluation, score As Double, difference As Double, df As Integer,
-                       statistic As Double, probability As Double, reason As String)
+                       statistic As Double, probability As Double, reason As String, Optional addedTerms As String() = Nothing)
             Me.StepNumber = stepNumber
             Me.Term = term
             Me.Adding = adding
@@ -101,6 +114,7 @@ Namespace regression
             Me.Statistic = statistic
             Me.Probability = probability
             Me.Reason = reason
+            Me.AddedTerms = Array.AsReadOnly(If(addedTerms, If(adding AndAlso fit IsNot Nothing, {term}, Array.Empty(Of String)())))
         End Sub
         Public ReadOnly Property StepNumber As Integer
         Public ReadOnly Property Term As String
@@ -113,6 +127,7 @@ Namespace regression
         Public ReadOnly Property Statistic As Double
         Public ReadOnly Property Probability As Double
         Public ReadOnly Property Reason As String
+        Public ReadOnly Property AddedTerms As IReadOnlyList(Of String)
     End Class
 
     Public NotInheritable Class StepwiseResult
@@ -142,6 +157,7 @@ Namespace regression
     Public NotInheritable Class StepwiseSearch
         Private Const TieTolerance As Double = 1.0E-8R
         Private Const MaximumTraceEntries As Integer = 5000
+        Private Const AiccSampleRequirement As String = "AICc requires n > K + 1."
         Private ReadOnly options As StepwiseOptions
         Private ReadOnly upper As StepwiseTerm()
         Private ReadOnly evaluator As Func(Of IReadOnlyList(Of String), RegressionFitEvaluation)
@@ -210,11 +226,13 @@ Namespace regression
                 End If
             End If
             Dim visited As New HashSet(Of String)(StringComparer.Ordinal) From {Key(start)}
+            Dim termsById = If(options.BlockEntry, upper.ToDictionary(Function(term) term.Id, StringComparer.Ordinal), Nothing)
             For stepNumber As Integer = 1 To options.MaximumSteps
                 cancellation.ThrowIfCancellationRequested()
                 Dim present As New HashSet(Of String)(current.Terms, StringComparer.Ordinal)
                 Dim best As StepwiseMove = Nothing
                 Dim unresolved = False, legal = False
+                Dim proposed = If(options.BlockEntry, New HashSet(Of String)(StringComparer.Ordinal), Nothing)
                 If options.FullTrace Then Record(trace, New StepwiseMove(stepNumber, Nothing, False, current.Terms.ToArray(),
                     current.Fit, current.Score, 0.0R, 0, Double.NaN, Double.NaN, Nothing))
                 Dim deletionFirst = options.Criterion = StepwiseCriterion.Threshold AndAlso options.Direction = StepwiseDirection.Both
@@ -226,13 +244,15 @@ Namespace regression
                         If (adding AndAlso options.Direction = StepwiseDirection.Backward) OrElse
                             (Not adding AndAlso options.Direction = StepwiseDirection.Forward) Then Continue For
                         Dim blocked As String = Nothing
-                        If adding Then
+                        If adding AndAlso Not options.BlockEntry Then
                             Dim missing = term.Parents.Where(Function(parent) Not present.Contains(parent)).ToArray()
                             If missing.Length > 0 Then blocked = "Requires " & String.Join(", ", missing)
-                        ElseIf forced.Contains(term.Id) Then
-                            blocked = "Protected term."
-                        ElseIf upper.Any(Function(child) present.Contains(child.Id) AndAlso child.Parents.Contains(term.Id)) Then
-                            blocked = "Required by a retained term."
+                        ElseIf Not adding Then
+                            If forced.Contains(term.Id) Then
+                                blocked = "Protected term."
+                            ElseIf upper.Any(Function(child) present.Contains(child.Id) AndAlso child.Parents.Contains(term.Id)) Then
+                                blocked = "Required by a retained term."
+                            End If
                         End If
                         If blocked IsNot Nothing Then
                             If options.FullTrace Then Record(trace, New StepwiseMove(stepNumber, term.Id, adding, current.Terms.ToArray(),
@@ -240,13 +260,22 @@ Namespace regression
                             Continue For
                         End If
                         legal = True
-                        Dim terms = If(adding, Ordered(present.Concat({term.Id})), Ordered(present.Where(Function(id) id <> term.Id)))
+                        Dim added As String() = Nothing
+                        Dim terms As String()
+                        If adding AndAlso options.BlockEntry Then
+                            terms = WithAncestors(present, term, termsById)
+                            added = terms.Where(Function(id) Not present.Contains(id)).ToArray()
+                        Else
+                            terms = If(adding, Ordered(present.Concat({term.Id})), Ordered(present.Where(Function(id) id <> term.Id)))
+                        End If
+                        If proposed IsNot Nothing AndAlso Not proposed.Add(Key(terms)) Then Continue For
                         Dim candidate = Fit(terms)
                         If candidate Is Nothing Then Return Finish(path, trace, StepwiseStop.FitBudget)
-                        Dim move = Compare(stepNumber, current.Fit, candidate, term.Id, adding, terms)
+                        Dim move = Compare(stepNumber, current.Fit, candidate, term.Id, adding, terms, added)
                         If options.FullTrace OrElse move.Reason IsNot Nothing Then Record(trace, move)
                         If move.Reason IsNot Nothing Then
-                            If Not AiccOutsideSample(candidate) OrElse candidate.Failure IsNot Nothing Then unresolved = True
+                            If Not AiccOutsideSample(candidate) OrElse candidate.Failure IsNot Nothing OrElse
+                                (added IsNot Nothing AndAlso added.Length > 1 AndAlso move.Reason <> AiccSampleRequirement) Then unresolved = True
                         ElseIf Improves(move, best) Then
                             best = move
                         End If
@@ -283,6 +312,22 @@ Namespace regression
         Private Function Ordered(ids As IEnumerable(Of String)) As String()
             Dim keys As New HashSet(Of String)(ids, StringComparer.Ordinal)
             Return upper.Where(Function(term) keys.Contains(term.Id)).Select(Function(term) term.Id).ToArray()
+        End Function
+
+        Private Function WithAncestors(present As HashSet(Of String), target As StepwiseTerm,
+                                       termsById As Dictionary(Of String, StepwiseTerm)) As String()
+            Dim model As New HashSet(Of String)(present, StringComparer.Ordinal)
+            Dim remaining As New Stack(Of String)
+            remaining.Push(target.Id)
+            While remaining.Count > 0
+                cancellation.ThrowIfCancellationRequested()
+                Dim id = remaining.Pop()
+                If Not model.Add(id) Then Continue While
+                For Each parent In termsById(id).Parents
+                    remaining.Push(parent)
+                Next
+            End While
+            Return Ordered(model)
         End Function
 
         Private Shared Function Key(terms As IEnumerable(Of String)) As String
@@ -324,7 +369,7 @@ Namespace regression
 
         Private Function FitFault(fit As RegressionFitEvaluation) As String
             If fit.Failure IsNot Nothing Then Return fit.Failure
-            If AiccOutsideSample(fit) Then Return "AICc requires n > K + 1."
+            If AiccOutsideSample(fit) Then Return AiccSampleRequirement
             If options.Criterion <> StepwiseCriterion.Threshold AndAlso Not NumericGuards.IsFinite(Score(fit)) Then
                 Return "The criterion is undefined, including zero RSS or unavailable likelihood."
             End If
@@ -358,11 +403,17 @@ Namespace regression
         End Function
 
         Private Function Compare(stepNumber As Integer, current As RegressionFitEvaluation, candidate As RegressionFitEvaluation,
-                                 term As String, adding As Boolean, terms As String()) As StepwiseMove
+                                 term As String, adding As Boolean, terms As String(), added As String()) As StepwiseMove
             Dim reason = FitFault(candidate)
             Dim df = If(adding, candidate.Rank - current.Rank, current.Rank - candidate.Rank)
-            If reason Is Nothing AndAlso candidate.Observations <> current.Observations Then reason = "The estimation cohort changed."
-            If reason Is Nothing AndAlso df <= 0 Then reason = "The move did not change rank in the expected direction."
+            Dim block = added IsNot Nothing AndAlso added.Length > 1
+            If reason Is Nothing OrElse (block AndAlso reason = AiccSampleRequirement) Then
+                If candidate.Observations <> current.Observations Then
+                    reason = "The estimation cohort changed."
+                ElseIf df <= 0 OrElse (block AndAlso df < added.Length) Then
+                    reason = "The move did not change rank in the expected direction."
+                End If
+            End If
             Dim scoreValue = Score(candidate), difference = Double.NaN, statistic = Double.NaN, probability = Double.NaN
             If reason Is Nothing Then
                 Dim gaussian = NumericGuards.IsFinite(current.LogResidualSum) AndAlso NumericGuards.IsFinite(candidate.LogResidualSum)
@@ -373,6 +424,8 @@ Namespace regression
                     Dim lr = If(adding, -devianceChange, devianceChange)
                     If lr < -TieTolerance Then
                         reason = "The larger fit is worse than its nested reduced fit."
+                    ElseIf gaussian AndAlso full.ResidualDegrees <= 0 AndAlso block Then
+                        reason = "The nested test is undefined."
                     ElseIf gaussian Then
                         Dim delta = Math.Max(0.0R, reduced.LogResidualSum - full.LogResidualSum)
                         ' exp(delta) - 1 without cancellation near zero.
@@ -383,14 +436,15 @@ Namespace regression
                         statistic = Math.Max(0.0R, lr)
                         probability = PoissonLogDiagnostics.Survival(statistic, df)
                     End If
-                    If reason Is Nothing AndAlso Not NumericGuards.IsFinite(probability) Then reason = "The nested test is undefined."
+                    If reason Is Nothing AndAlso (Not NumericGuards.IsFinite(probability) OrElse
+                        (block AndAlso Not NumericGuards.IsFinite(statistic))) Then reason = "The nested test is undefined."
                 ElseIf options.Criterion = StepwiseCriterion.AdjustedRSquared Then
                     difference = scoreValue - Score(current)
                 Else
                     difference = devianceChange + Penalty(candidate) - Penalty(current)
                 End If
             End If
-            Return New StepwiseMove(stepNumber, term, adding, terms, candidate, scoreValue, difference, df, statistic, probability, reason)
+            Return New StepwiseMove(stepNumber, term, adding, terms, candidate, scoreValue, difference, df, statistic, probability, reason, added)
         End Function
 
         Private Function Improves(move As StepwiseMove, best As StepwiseMove) As Boolean

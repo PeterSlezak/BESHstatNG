@@ -34,10 +34,10 @@ Friend NotInheritable Class RegressionSelectionDesign
         keys = model.StepwiseKeys.ToList()
         names = model.RawPredictorNames.ToList()
         rows = model.SourceRows.Select(AddressOf RegressionDiagnosticOutput.SourceRow).ToArray()
-        upper = If(model.LinearDesign?.Effects, model.CountDesign?.Effects)
+        upper = If(model.CandidateScope?.Model, If(model.LinearDesign?.Effects, model.CountDesign?.Effects))
         Me.weights = If(weights, model.CountDesign?.Weights)
         config = New SpreadsheetModelParseOptions With {.IncludeIntercept = model.IncludesIntercept, .SelectionScope = True,
-            .MaximumExpandedColumns = If(model.IncludesIntercept, Math.Max(1, model.DesignColumnCount), 2048),
+            .MaximumExpandedColumns = model.SelectionColumnLimit.GetValueOrDefault(If(model.IncludesIntercept, Math.Max(1, model.DesignColumnCount), 2048)),
             .BinomialGlmDesign = (settings.Family = RegressionFamily.Binomial).GetValueOrDefault(),
             .GammaGlmDesign = (settings.Family = RegressionFamily.Gamma).GetValueOrDefault()}
     End Sub
@@ -82,14 +82,15 @@ Friend NotInheritable Class RegressionSelectionDesign
     End Sub
 
     Private Sub ValidateCandidateSize(ids As IEnumerable(Of String), zero As SpreadsheetModelInput)
-        If zero Is Nothing AndAlso kind <> RegressionAnalysisKind.NegativeBinomial2 Then Return
+        If zero Is Nothing AndAlso kind <> RegressionAnalysisKind.NegativeBinomial2 AndAlso model.CandidateScope Is Nothing Then Return
         Dim spec = MakeSpec(ids)
         Dim width = RegressionDesignCore.CountGlmParameters(raw, keys, spec.EffectItems, spec.TermSpecs,
             model.IncludesIntercept, config.MaximumExpandedColumns)
+        If model.CandidateScope IsNot Nothing Then RegressionSelectionPolicy.CheckExpandedCandidateSize(rows.Length, width)
         If zero IsNot Nothing Then
             ZeroInflatedPoissonApplicationService.RequireWorkspace(rows.Length, width, zero.DesignColumnCount,
                 settings.MaximumIterations, settings.EmIterations)
-        Else
+        ElseIf kind = RegressionAnalysisKind.NegativeBinomial2 Then
             NegativeBinomial2ApplicationService.RequireDimensions(rows.Length, width, settings.MaximumIterations)
         End If
     End Sub
@@ -100,7 +101,8 @@ Friend NotInheritable Class RegressionSelectionDesign
         Validate(options, covariance, zero)
         Dim chosen As RegressionSelection
         Using scope = CoreServices.Regression.UseRequestCancellation(cancellation)
-            chosen = RegressionSelectionPolicy.Run(upper, options, Function(ids) Evaluate(ids, zero), cancellation, progress, zero?.CountDesign.Effects, settings)
+            chosen = RegressionSelectionPolicy.Run(upper, options, Function(ids) Evaluate(ids, zero), cancellation, progress,
+                zero?.CountDesign.Effects, settings, model.CandidateScope)
         End Using
         Dim selected = chosen.Selected
         Dim selectedIds = selected.Effects.Select(Function(term) term.Key).ToArray()
@@ -168,6 +170,9 @@ Friend NotInheritable Class RegressionSelectionDesign
 
     Private Function MakeSpec(ids As IEnumerable(Of String)) As RegressionFormulaDesignSpec
         Dim spec As New RegressionFormulaDesignSpec With {.EffectItems = ids.ToList(), .TermSpecs = upper.ToTermSpecs()}
+        For index = 0 To spec.EffectItems.Count - 1
+            spec.TermSpecs(spec.EffectItems(index)).Order = index
+        Next
         spec.RequiredRawVarKeys = RegressionDesignCore.GetRequiredRawVarKeys(spec.EffectItems, spec.TermSpecs)
         Return spec
     End Function

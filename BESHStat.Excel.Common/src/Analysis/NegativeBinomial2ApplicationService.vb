@@ -111,6 +111,7 @@ Public NotInheritable Class NegativeBinomial2ApplicationService
             .AllowQuotedVariableNames = model.AllowQuotedVariableNames,
             .MaximumExpandedColumns = Math.Min(16, model.MaximumExpandedColumns),
             .MinimumCompleteRows = Math.Max(2, model.MinimumCompleteRows), .RejectRankDeficiency = Not model.SelectionScope, .SelectionScope = model.SelectionScope,
+            .SelectionPreparation = model.SelectionPreparation,
             .NegativeBinomial2Design = True, .WeightColumnIndex = weightColumn, .OffsetColumnIndex = offsetColumn,
             .Cancellation = cancellation,
             .CellPolicy = New SpreadsheetCellPolicyOptions With {

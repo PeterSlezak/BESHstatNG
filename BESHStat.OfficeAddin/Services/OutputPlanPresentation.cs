@@ -59,6 +59,32 @@ internal static class OutputPlanPresentation
         ["The move did not change rank in the expected direction."] = "StepwiseReportRankUnchanged",
         ["The larger fit is worse than its nested reduced fit."] = "StepwiseReportNestedReversal",
         ["The nested test is undefined."] = "StepwiseReportNestedUndefined",
+        ["Two-way interactions"] = "StepwiseReportPairs",
+        ["Three-way interactions"] = "StepwiseReportTriples",
+        ["Polynomial terms"] = "StepwiseReportPowers",
+        ["Maximum degree"] = "StepwiseDegree",
+        ["Generation pool"] = "StepwisePool",
+        ["Generated candidate count"] = "StepwiseReportGenerationCount",
+        ["Generated candidates"] = "StepwiseGenerated",
+        ["Hierarchical block entry"] = "StepwiseReportBlock",
+        ["Upper effect count"] = "StepwiseReportEffectCount",
+        ["On"] = "StepwiseReportOn",
+        ["Off"] = "StepwiseReportOff",
+        ["Add block"] = "StepwiseReportAddBlock",
+        ["Added terms"] = "StepwiseReportAddedTerms",
+        ["Added term IDs"] = "StepwiseReportAddedIds",
+        ["Proposal"] = "StepwiseReportProposal",
+        ["Blocked"] = "StepwiseReportBlocked",
+        ["Evaluated"] = "StepwiseReportEvaluated",
+        ["Unavailable"] = "StepwiseReportUnavailable",
+        ["Model selection"] = "StepwiseTitle",
+        ["Accepted selection path"] = "StepwiseReportPathTitle",
+        ["Considered moves"] = "StepwiseReportTraceTitle",
+        ["Report table"] = "StepwiseContinuationTable",
+        ["Table row"] = "StepwiseContinuationRow",
+        ["Table column"] = "StepwiseContinuationColumn",
+        ["Text part"] = "StepwiseContinuationPart",
+        ["Continued text"] = "StepwiseContinuationText",
     };
 
     internal static OutputDocument LocalizeStepwise(OutputDocument document, OfficeStrings? strings)
@@ -75,6 +101,7 @@ internal static class OutputPlanPresentation
                 "table-regression-selection" => "StepwiseTitle",
                 "table-regression-selection-path" => "StepwiseReportPathTitle",
                 "table-regression-selection-trace" => "StepwiseReportTraceTitle",
+                RegressionSelectionReport.ContinuationId => "StepwiseContinuationTitle",
                 _ => null
             };
             if (captionKey is null) return item;
@@ -94,6 +121,8 @@ internal static class OutputPlanPresentation
                         if (label == "Direction" && cells[row, 1] is string direction) cells[row, 1] = strings["Stepwise" + direction];
                         if (label == "Criterion" && cells[row, 1] is string criterion) cells[row, 1] = LocalizeCriterion(criterion, strings);
                         if (label is "Convention" or "Stopped" or "Working sample") cells[row, 1] = TranslateStepwiseLabel(cells[row, 1], strings);
+                        if (label is "Two-way interactions" or "Three-way interactions" or "Polynomial terms" or "Hierarchical block entry")
+                            cells[row, 1] = TranslateStepwiseLabel(cells[row, 1], strings);
                         if (label == "Omitted trace entries" && cells[row, 1] is int count) omittedEntries = count;
                     }
                 }
@@ -101,12 +130,17 @@ internal static class OutputPlanPresentation
                 {
                     for (var col = 0; col < table.ColumnCount; col++) cells[row, col] = TranslateStepwiseLabel(cells[row, col], strings);
                 }
+                else if (table.Id == RegressionSelectionReport.ContinuationId)
+                {
+                    cells[row, 0] = TranslateStepwiseLabel(cells[row, 0], strings);
+                }
                 else
                 {
                     cells[row, 1] = TranslateStepwiseLabel(cells[row, 1], strings);
                     cells[row, 12] = cells[row, 12] is string reason && reason.StartsWith("Requires ", StringComparison.Ordinal)
                         ? strings.Format("StepwiseReportRequires", reason["Requires ".Length..])
                         : TranslateStepwiseLabel(cells[row, 12], strings);
+                    if (table.ColumnCount > 15) cells[row, 15] = TranslateStepwiseLabel(cells[row, 15], strings);
                 }
             }
             for (var row = table.RowCount - model.FooterRows; row < table.RowCount; row++)
@@ -114,6 +148,8 @@ internal static class OutputPlanPresentation
                 for (var col = 0; col < table.ColumnCount; col++)
                 {
                     if (Equals(cells[row, col], RegressionSelection.InferenceWarning)) cells[row, col] = strings["StepwiseWarning"];
+                    else if (Equals(cells[row, col], RegressionSelectionReport.BlockWarning)) cells[row, col] = strings["StepwiseReportBlockWarning"];
+                    else if (Equals(cells[row, col], RegressionSelectionReport.ContinuationNotice)) cells[row, col] = strings["StepwiseContinuationNotice"];
                     else if (omittedEntries > 0 && cells[row, col] is string text &&
                         text.StartsWith(omittedEntries.ToString(CultureInfo.InvariantCulture) + " further trace entries ", StringComparison.Ordinal))
                         cells[row, col] = strings.Format("StepwiseReportOmittedDetail", omittedEntries);

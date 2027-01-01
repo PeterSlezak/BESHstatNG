@@ -751,6 +751,15 @@ Partial Friend NotInheritable Class DeferredWorksheetWorkbook
     Friend Shared Function PlanSheetValues(sheet As WorksheetReportSheet, ByRef remaining As Long?,
                                            ByRef requested As Long, ByRef retained As Long,
                                            ByRef firstOmission As String) As List(Of OutputBlockPlacement)
+        If remaining.HasValue Then
+            Dim throughSelectionDetails As Long = 0
+            For Each block In sheet.Blocks
+                throughSelectionDetails += CLng(block.Model.RowCount) * block.Model.ColumnCount
+                If block.Model.TitleRows = 0 OrElse Not Equals(block.Model.Values(0, 0), RegressionSelectionReport.ContinuationTitle) Then Continue For
+                If remaining.Value < throughSelectionDetails Then Throw New RegressionSelectionOutputLimitException()
+                Exit For
+            Next
+        End If
         Dim placements As New List(Of OutputBlockPlacement)
         For index = 0 To sheet.Blocks.Count - 1
             Dim block = sheet.Blocks(index)

@@ -21,21 +21,37 @@ internal sealed record StepwiseWorkerOptions(
     [property: JsonRequired] StepwiseDirection Direction,
     [property: JsonRequired] StepwiseCriterion Criterion,
     [property: JsonRequired] string[] Forced, string[]? Start, double Penalty, double Entry, double Removal,
-    [property: JsonRequired] int MaximumSteps, [property: JsonRequired] int FitBudget, bool FullTrace)
+    [property: JsonRequired] int MaximumSteps, [property: JsonRequired] int FitBudget, bool FullTrace,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool BlockEntry = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RegressionGenerationWorkerOptions? Generation = null)
 {
-    internal static StepwiseWorkerOptions? Capture(StepwiseOptions? options) => options is null ? null :
+    internal static StepwiseWorkerOptions? Capture(StepwiseOptions? options, RegressionGenerationOptions? generation = null) => options is null ? null :
         new(options.Direction, options.Criterion, options.Forced.ToArray(), options.Start?.ToArray(), options.Penalty,
-            options.Entry, options.Removal, options.MaximumSteps, options.FitBudget, options.FullTrace);
+            options.Entry, options.Removal, options.MaximumSteps, options.FitBudget, options.FullTrace, options.BlockEntry,
+            generation is not { Active: true } ? null : new(generation.Pairs, generation.Triples, generation.Powers,
+                generation.Degree, generation.Pool?.ToArray(), generation.RetainedParents.ToArray()));
 
     internal StepwiseOptions Bind()
     {
         if (Forced is null || InvalidScope(Forced) || Start is not null && InvalidScope(Start))
             throw new JsonException("Invalid stepwise term identities.");
-        try { return new(Direction, Criterion, Forced, Start, Penalty, Entry, Removal, MaximumSteps, FitBudget, FullTrace); }
+        try { return new(Direction, BlockEntry, Criterion, Forced, Start, Penalty, Entry, Removal, MaximumSteps, FitBudget, FullTrace); }
         catch (ArgumentException ex) { throw new JsonException("Invalid stepwise selection options.", ex); }
     }
 
     private static bool InvalidScope(string[] ids) => ids.Length > 2048 || ids.Any(id => string.IsNullOrEmpty(id) || id.Length > 2048);
+}
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+internal sealed record RegressionGenerationWorkerOptions(bool Pairs, bool Triples, bool Powers, int Degree, string[]? Pool, string[]? RetainedParents)
+{
+    internal RegressionGenerationOptions Bind()
+    {
+        if (Triples && !Pairs || !Powers && Degree != 2 || !Pairs && !Powers && RetainedParents is null or { Length: 0 })
+            throw new JsonException("Inconsistent candidate generation options.");
+        try { return new(Pairs, Triples, Powers, Degree, Pool, RetainedParents); }
+        catch (ArgumentException ex) { throw new JsonException("Invalid candidate generation options.", ex); }
+    }
 }
 
 internal sealed record BasicLinearOptions(double Alpha, LinearModelSumOfSquares SumOfSquares, bool Residuals, bool Covariance,
@@ -143,7 +159,7 @@ internal static class BasicRegressionWorkerContract
             _ => throw new JsonException()
         };
         return WorksheetWorkerRequest.Create("basic-regression", request with {
-            Selection = StepwiseWorkerOptions.Capture(options.Selection)
+            Selection = StepwiseWorkerOptions.Capture(options.Selection, model?.GetSelectionGeneration())
         }, Json.BasicRegressionWorkerRequest);
     }
 
@@ -160,6 +176,7 @@ internal static class BasicRegressionWorkerContract
     {
         if (request is not { Version: 1, Source: not null }) throw new JsonException();
         request.Selection?.Bind();
+        request.Selection?.Generation?.Bind();
         if (request.Selection is not null && request.Kind != BasicRegressionKind.ZeroInflatedPoisson && request.Model is null)
             throw new JsonException("Stepwise selection requires prepared model roles.");
         if (request.Kind == BasicRegressionKind.ZeroInflatedPoisson)
@@ -228,7 +245,7 @@ internal static class BasicRegressionWorkerContract
         zip.ValidateEnvelope();
         if (!Enum.IsDefined(shape)) throw new JsonException();
         var request = new BasicRegressionWorkerRequest(1, shape, BasicRegressionKind.ZeroInflatedPoisson, source, null,
-            prediction, null, null, -1, -1, Zip: zip, Selection: StepwiseWorkerOptions.Capture(options.Selection));
+            prediction, null, null, -1, -1, Zip: zip, Selection: StepwiseWorkerOptions.Capture(options.Selection, countModel.GetSelectionGeneration()));
         return WorksheetWorkerRequest.Create("basic-regression", request, Json.BasicRegressionWorkerRequest);
     }
 
@@ -249,9 +266,10 @@ internal static class BasicRegressionWorkerContract
         {
             var prediction = RegressionWorkerPrediction.Bind(request.Prediction);
             var selection = request.Selection?.Bind();
+            var generation = request.Selection?.Generation?.Bind();
             if (request.Kind == BasicRegressionKind.ZeroInflatedPoisson)
-                return request.Zip!.Compute(request.Source, request.Shape, prediction, selection, progress);
-            if (request.Model is not null) request.Model.SetSelectionScope(selection is not null);
+                return request.Zip!.Compute(request.Source, request.Shape, prediction, selection, progress, generation);
+            request.Model?.PrepareSelection(selection, generation);
             RegressionSpreadsheetAnalysisOptions options;
             if (request.Linear is { } linear)
                 options = new LinearModelAnalysisOptions(linear.Alpha, linear.SumOfSquares, linear.Residuals, linear.Covariance,

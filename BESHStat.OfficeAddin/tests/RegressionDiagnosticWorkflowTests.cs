@@ -5,12 +5,444 @@ using BESHStatNG.Core.AppInfrastructure;
 using BESHStatNG.Core.regression;
 using BESHStatNG.Excel.Common;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using System.Net;
 
 namespace BESHStat.OfficeAddin.Tests;
 
 [TestClass, DoNotParallelize]
 public sealed class RegressionDiagnosticWorkflowTests
 {
+    [TestMethod]
+    public void OfficeDirectAndWorkerUseAuthoredTieOrderAndPrediction()
+    {
+        var rows = new List<object?[]> { new object?[] { "Y", "Z", "A", "B" } };
+        for (int i = 0; i < 8; i++)
+        {
+            int a = (i & 1) == 0 ? 1 : -1, d = (i & 2) == 0 ? 1 : -1, z = (i & 4) == 0 ? 1 : -1;
+            for (int j = 0; j < 6; j++)
+            {
+                int b = j == 5 ? -z : z;
+                rows.Add([100 + 5*a*z + 5*a*b + 10*d, z, a, b]);
+            }
+        }
+        var source = SpecificationBuilderTests.Source(rows.ToArray());
+        var profiles = SpecificationBuilderTests.Source(["Z", "A"], [1.0, 1.0], [2.0, 1.0]);
+        profiles.WorksheetName = "Prediction";
+        profiles.WorksheetId = "sheet-2";
+        profiles.StartRow = 40;
+        profiles.Address = "B40:C42";
+        profiles.SelectionId = "prediction-fixture";
+        profiles.SelectionRevision = "prediction-revision";
+        var selection = new StepwiseOptions(StepwiseDirection.Forward, true, StepwiseCriterion.CustomPenalty, penalty: 5);
+        var config = new SpreadsheetModelParseOptions { FormulaText = "'Z' + 'A' + 'B'" };
+        config.PrepareSelection(selection, new(true, false, false));
+        var options = new LinearModelAnalysisOptions().WithDiagnostics(new(true, false)).WithSelection(selection)
+            .WithPrediction(new RegressionPredictionRequest(profiles));
+        var prepared = LinearModelApplicationService.Prepare(source, config);
+        Assert.IsTrue(prepared.Success);
+        var completed = SharedAnalysisApplicationService.RunDocument(AnalysisIds.LinearModel, prepared.Data, options);
+        Assert.AreEqual(AnalysisDocumentStatus.Succeeded, completed.Status, string.Join(" | ", completed.Faults.Select(fault => fault.Message)));
+        LinearModelAnalysisResult? selected = null;
+        Assert.IsTrue(completed.TryGetDetail(ref selected));
+        CollectionAssert.AreEqual(new[] { "Z", "A" }, selected!.Input.Model.RequiredPredictorNames.ToArray());
+        var selectedFit = selected.Input.Model.Selection.Result.Path.Last().Fit;
+        Assert.AreEqual(4, selectedFit.Rank);
+        Assert.AreEqual(16400.0 / 3, Math.Exp(selectedFit.LogResidualSum), 1e-8);
+        var direct = OutputDocument.FromPreparedAnalysis(completed);
+
+        var packet = BasicRegressionWorkerContract.Decode(BasicRegressionWorkerContract.Capture(source, config, options));
+        Assert.AreEqual(GeeWorkerShape.Prepared, packet.Shape);
+        Assert.AreEqual("'Z' + 'A' + 'B'", packet.Model!.FormulaText);
+        Assert.IsNotNull(packet.Selection);
+        Assert.AreEqual(StepwiseDirection.Forward, packet.Selection.Direction);
+        Assert.AreEqual(StepwiseCriterion.CustomPenalty, packet.Selection.Criterion);
+        Assert.AreEqual(5.0, packet.Selection.Penalty);
+        Assert.IsTrue(packet.Selection.BlockEntry);
+        Assert.AreEqual(0, packet.Selection.Forced.Length);
+        Assert.IsNull(packet.Selection.Start);
+        Assert.IsTrue(packet.Selection.Generation is { Pairs: true, Triples: false, Powers: false });
+        Assert.IsTrue(packet.Linear is { FittedOutput: true, Plots: false });
+        Assert.AreEqual(49, packet.Source.RowCount);
+        var transported = packet.Prediction;
+        Assert.IsNotNull(transported);
+        Assert.AreEqual(packet.Source.WorkbookId, transported.WorkbookId);
+        Assert.AreNotEqual(packet.Source.WorksheetId, transported.WorksheetId);
+        Assert.AreEqual(profiles.WorksheetId, transported.WorksheetId);
+        Assert.AreEqual(profiles.WorksheetName, transported.WorksheetName);
+        Assert.AreEqual(profiles.SelectionId, transported.SelectionId);
+        Assert.AreEqual(profiles.SelectionRevision, transported.SelectionRevision);
+        Assert.AreEqual("B40:C42", transported.Address);
+        Assert.AreEqual(40, transported.StartRow);
+        Assert.AreEqual(2, transported.StartColumn);
+        Assert.AreEqual(2, transported.ColumnCount);
+        Assert.AreEqual(3, transported.RowCount);
+        CollectionAssert.AreEqual(new[] { "Z", "A" }, transported.Rows[0].Select(cell => cell.TextValue).ToArray());
+        Assert.IsTrue(transported.Rows.Skip(1).SelectMany(row => row).All(cell => cell.Kind == SpreadsheetCellKind.Number));
+        CollectionAssert.AreEqual(new[] { 1.0, 1.0, 2.0, 1.0 }, transported.Rows.Skip(1).SelectMany(row => row).Select(cell => cell.NumberValue).ToArray());
+        var worker = BasicRegressionWorkerContract.Compute(packet);
+        Assert.IsFalse(worker.Artifacts.OfType<OutputDiagnosticArtifact>().Any(artifact => artifact.Severity == OutputDiagnosticSeverity.Fault));
+        const string pathId = "table-regression-selection-path";
+        const string fittedId = "table-regression-diagnostic-rows";
+        const string forecastId = "table-regression-new-predictions";
+        foreach (var id in new[] { pathId, fittedId, forecastId })
+            CollectionAssert.AreEqual(Table(direct, id).Values.Cast<object>().ToArray(), Table(worker, id).Values.Cast<object>().ToArray());
+        var path = Table(worker, pathId).Values;
+        Assert.AreEqual(4, path.GetLength(0));
+        Assert.AreEqual("Start", path[2, 1]);
+        Assert.AreEqual("Add block", path[3, 1]);
+        Assert.AreEqual("Z:A", path[3, 2]);
+        Assert.AreEqual("Z + A + Z:A", path[3, 4]);
+        Assert.AreEqual(48, path[3, 5]);
+        Assert.AreEqual(5, path[3, 6]); // Four coefficients and the residual variance.
+        Assert.AreEqual("Z + A + Z:A", path[3, 13]);
+        Assert.AreEqual("V2 | V3 | \"V2\":\"V3\"", path[3, 14]);
+        Assert.AreEqual(-7.8519684155, (double)path[3, 9], 1e-9);
+        var fitted = Table(worker, fittedId).Values;
+        int column = Enumerable.Range(0, fitted.GetLength(1)).Single(index => Equals(fitted[0, index], "Fitted response"));
+        Assert.AreEqual(49, fitted.GetLength(0));
+        Assert.AreEqual(325.0 / 3, (double)fitted[6, column], 1e-9);
+
+        foreach (var (route, output) in new[] { ("Office direct", direct), ("Office worker", worker) })
+        {
+            var forecast = Table(output, forecastId);
+            Assert.AreEqual(3, forecast.RowCount);
+            Assert.AreEqual(4, forecast.ColumnCount);
+            CollectionAssert.AreEqual(new[] { "Prediction worksheet", "Worksheet row", "Selected row", "Predicted response" },
+                Enumerable.Range(0, forecast.ColumnCount).Select(index => (string)forecast.Values[0, index]).ToArray());
+            double[] expected = [325.0 / 3, 350.0 / 3];
+            for (int row = 1; row <= 2; row++)
+            {
+                Assert.AreEqual("Prediction", forecast.Values[row, 0]);
+                Assert.AreEqual(40 + row, forecast.Values[row, 1]);
+                Assert.AreEqual(1 + row, forecast.Values[row, 2]);
+                Assert.IsInstanceOfType(forecast.Values[row, 3], typeof(double));
+                double response = (double)forecast.Values[row, 3];
+                Console.WriteLine(FormattableString.Invariant($"{route} worksheet row {forecast.Values[row, 1]} | predicted response {response:R}"));
+                Assert.AreEqual(expected[row - 1], response, 1e-9);
+            }
+        }
+    }
+
+    [TestMethod]
+    public async Task OfficeLongSelectionTextSurvivesLocalizedProjectionAndRetry()
+    {
+        string[] names = ["Y", .. Enumerable.Range(1, 8).Select(i => "X" + i + new string('a', 148))];
+        var rows = new List<object?[]> { names };
+        for (int i = 0; i < 16; i++)
+        {
+            int Sign(int j) => System.Numerics.BitOperations.PopCount((uint)(i & j)) % 2 == 0 ? 1 : -1;
+            rows.Add([100 + Sign(15), .. Enumerable.Range(1, 8).Select(j => (object)Sign(j))]);
+        }
+        var source = SpecificationBuilderTests.Source(rows.ToArray());
+        var selection = new StepwiseOptions(StepwiseDirection.Forward);
+        var config = new SpreadsheetModelParseOptions();
+        config.PrepareSelection(selection, new(false, true, false));
+        var options = new LinearModelAnalysisOptions().WithSelection(selection);
+        var fits = new List<int>();
+        var document = BasicRegressionWorkerContract.Compute(
+            BasicRegressionWorkerContract.Decode(BasicRegressionWorkerContract.Capture(source, config, options)), fits.Add);
+        CollectionAssert.AreEqual(Enumerable.Range(1, 9).ToArray(), fits);
+        using var preferences = new OfficePreferenceSession(new OfficePreferenceStore(new OfficePreferenceTests.Storage
+        { Saved = PreferenceSnapshot.Defaults().ToData(), SavedForceEnglish = false }));
+        using var slovak = new OfficeStrings(new OfficePreferenceTests.Browser("sk-SK"), preferences);
+        await slovak.InitializeAsync();
+        var localized = OutputPlanPresentation.LocalizeStepwise(document, slovak);
+        var target = new SpreadsheetOutputTarget { WorksheetName = "Output", StartRow = 9, StartColumn = 5 };
+        var limit = PreferenceSnapshot.Normalize(new PreferenceData { WorksheetOutputCells = "90" }).Snapshot;
+        Assert.ThrowsException<RegressionSelectionOutputLimitException>(() => OutputPlanPresentation.Prepare(localized, target, .05, limit));
+        var allowed = PreferenceSnapshot.Normalize(new PreferenceData { WorksheetOutputCells = "100000" }).Snapshot;
+        var plan = OutputPlanPresentation.Prepare(localized, target, .05, allowed);
+        Assert.AreEqual(9, fits.Count);
+        var summary = plan.Tables.Single(table => table.ArtifactId == "table-regression-selection");
+        var continuation = plan.Tables.Single(table => table.ArtifactId == RegressionSelectionReport.ContinuationId);
+        Assert.AreEqual(9, summary.Bounds.StartRow);
+        Assert.AreEqual(5, continuation.Bounds.StartColumn);
+        Assert.IsTrue(continuation.Bounds.StartRow > summary.Bounds.EndRow);
+        OfficeOutputValue Cell(OfficeOutputTable table, int row, int col) =>
+            table.Cells.Single(cell => cell.Row == row && cell.Column == col).Value;
+        Assert.AreEqual("Podrobnosti textu výberu", Cell(continuation, 0, 0).TextValue);
+        Assert.IsTrue(plan.Tables.SelectMany(table => table.Cells).All(cell => cell.Value.TextValue is not { Length: > 32767 }));
+        var original = Table(document, "table-regression-selection").Values;
+        string Reconstruct(string label)
+        {
+            int row = Enumerable.Range(0, original.GetLength(0)).Single(index => Equals(original[index, 0], label));
+            var parts = Enumerable.Range(2, continuation.RowCount - 2)
+                .Where(index => Cell(continuation, index, 1).NumberValue == row + 1 && Cell(continuation, index, 2).NumberValue == 2)
+                .OrderBy(index => Cell(continuation, index, 3).NumberValue).Select(index => Cell(continuation, index, 4).TextValue);
+            return Cell(summary, row, 1).TextValue + string.Concat(parts);
+        }
+        var combinations = Enumerable.Range(1, 8).SelectMany(i => Enumerable.Range(i + 1, 8 - i).Select(j => $"{names[i]}:{names[j]}"))
+            .Concat(Enumerable.Range(1, 8).SelectMany(i => Enumerable.Range(i + 1, 8 - i)
+                .SelectMany(j => Enumerable.Range(j + 1, 8 - j).Select(k => $"{names[i]}:{names[j]}:{names[k]}"))));
+        Assert.AreEqual(33989, Reconstruct("Generated candidates").Length);
+        Assert.AreEqual(35213, Reconstruct("Upper terms").Length);
+        Assert.AreEqual(string.Join(" + ", combinations), Reconstruct("Generated candidates"));
+        Assert.AreEqual(string.Join(" + ", names.Skip(1).Concat(combinations)), Reconstruct("Upper terms"));
+    }
+
+    [TestMethod]
+    public async Task EmptyAutomaticPoolRendersActionableLocalizedInstructions()
+    {
+        var source = SpecificationBuilderTests.Source(["Y", "A", "B"], [1, 0, 0], [2, 1, 0], [4, 0, 1]);
+        var draft = new LinearModelOptionDraft(new());
+        draft.Discover(source, SpreadsheetHeaderMode.Required, [new(0, "Y", 1), new(1, "A", 2), new(2, "B", 3)]);
+        draft.Specification.Response = 0;
+        draft.Specification.SetPredictors([1, 2]);
+        draft.Specification.AddTerm(new(SpecificationTermKind.Main, 1));
+        draft.Specification.AddTerm(new(SpecificationTermKind.Main, 2));
+        draft.Selection.Enabled = true;
+        draft.Selection.Pairs = true;
+        draft.Selection.SetPool("V2", false);
+        draft.Selection.SetPool("V3", false);
+        var manual = draft.Specification.Rhs(draft.Columns);
+        foreach (var (locale, expected) in new[] {
+            ("sk-SK", "Vyberte aspoň jednu premennú na generovanie členov."),
+            ("en-US", "Select at least one predictor for term generation.")
+        })
+        {
+            var storage = new OfficePreferenceTests.Storage { Saved = PreferenceSnapshot.Defaults().ToData(), SavedForceEnglish = false };
+            await using var services = AnalysisComponentTests.Services()
+                .AddSingleton<IOfficeWorkspaceBrowser>(new OfficePreferenceTests.Browser(locale))
+                .AddSingleton<IOfficePreferenceStorage>(storage).BuildServiceProvider();
+            await services.GetRequiredService<OfficeStrings>().InitializeAsync();
+            await using var renderer = new HtmlRenderer(services, services.GetRequiredService<ILoggerFactory>());
+            var html = await renderer.Dispatcher.InvokeAsync(async () =>
+                (await renderer.RenderComponentAsync<BESHStat.OfficeAddin.Components.OptionEditors.StepwiseEditor>(
+                    ParameterView.FromDictionary(new Dictionary<string, object?> { ["Draft"] = draft }))).ToHtmlString());
+            StringAssert.Contains(WebUtility.HtmlDecode(html), $"<p role=\"alert\">{expected}</p>");
+            var missing = new LinearModelOptionDraft(new());
+            missing.Discover(source, SpreadsheetHeaderMode.Required, draft.Columns);
+            missing.Specification.SetPredictors([1, 2]);
+            missing.Selection.Enabled = true;
+            missing.Selection.Pairs = true;
+            Assert.AreEqual(RegressionGenerationIssue.AuthoredMainsRequired, ((RegressionGenerationException)missing.SelectionPreviewError!).Issue);
+            var text = services.GetRequiredService<OfficeStrings>();
+            Assert.AreEqual(locale.StartsWith("sk", StringComparison.Ordinal)
+                ? "Pridajte hlavné efekty v zostavovači modelu alebo ich zadajte do vzorca."
+                : "Add main effects in the model builder or enter them in the formula.",
+                StepwiseOptionDraft.PreviewInstruction(missing.SelectionPreviewError!, text));
+            var scopeLimit = GenerationFault(24);
+            Assert.AreEqual(RegressionGenerationIssue.ScopeLimit, scopeLimit.Issue);
+            CollectionAssert.AreEqual(new object[] { 2048 }, scopeLimit.Arguments.ToArray());
+            string scope = 2048.ToString("N0", text.Culture);
+            Assert.AreEqual(locale.StartsWith("sk", StringComparison.Ordinal)
+                ? $"Rozsah výberu presahuje {scope} efektov. Zúžte výber prediktorov alebo znížte stupeň."
+                : $"The selection scope exceeds {scope} effects. Narrow the predictor pool or reduce the degree.",
+                StepwiseOptionDraft.PreviewInstruction(scopeLimit, text));
+            var proposalLimit = GenerationFault(41);
+            Assert.AreEqual(RegressionGenerationIssue.ProposalLimit, proposalLimit.Issue);
+            CollectionAssert.AreEqual(new object[] { 11480m, 10000 }, proposalLimit.Arguments.ToArray());
+            string proposals = 11480.ToString("N0", text.Culture), maximum = 10000.ToString("N0", text.Culture);
+            Assert.AreEqual(locale.StartsWith("sk", StringComparison.Ordinal)
+                ? $"Generovanie by navrhlo {proposals} členov. Zúžte výber prediktorov alebo znížte stupeň, aby ste neprekročili limit {maximum}."
+                : $"Generation would propose {proposals} terms. Narrow the predictor pool or reduce the degree to stay within the limit of {maximum}.",
+                StepwiseOptionDraft.PreviewInstruction(proposalLimit, text));
+            draft.Selection.Powers = true;
+            draft.Selection.Degree = 17;
+            Assert.AreEqual(locale.StartsWith("sk", StringComparison.Ordinal)
+                ? "Zvoľte najvyšší stupeň polynómu od 2 do 16."
+                : "Choose a maximum polynomial degree from 2 to 16.",
+                StepwiseOptionDraft.PreviewInstruction(draft.SelectionPreviewError!, text));
+            draft.Selection.Degree = 2;
+            draft.Selection.Powers = false;
+        }
+        Assert.IsFalse(draft.IsValid);
+        Assert.AreEqual(RegressionGenerationIssue.EmptyPool, ((RegressionGenerationException)draft.SelectionPreviewError!).Issue);
+        Assert.ThrowsException<RegressionGenerationException>(() => draft.ConfigureSelection(draft.Specification.ModelOptions(draft.Columns)));
+        var workbook = new AnalysisPilotTests.Workbook(source);
+        var host = new AnalysisPilotTests.Host();
+        await using var state = new AnalysisPilotState(AnalysisCatalog.GetById(AnalysisIds.LinearModel), draft, workbook, host);
+        state.InputReference.Edit("'Input'!A1:C4");
+        Assert.IsFalse(state.CanRun);
+        await state.RunAsync();
+        Assert.AreEqual("input.validation-failed", state.Code);
+        Assert.IsNull(state.PreparedDocument);
+        Assert.AreEqual(0, workbook.Reads);
+        Assert.AreEqual(0, workbook.Writes);
+        Assert.AreEqual(0, host.Inspections);
+        draft.Selection.SetPool("V2", true);
+        Assert.IsNull(draft.SelectionPreviewError);
+        Assert.AreEqual(manual, draft.Specification.Rhs(draft.Columns));
+    }
+
+    private static RegressionGenerationException GenerationFault(int predictors)
+    {
+        var columns = Enumerable.Range(0, predictors + 1).Select(i => new SpecificationColumn(i, "X" + i, i + 1)).ToArray();
+        var source = SpecificationBuilderTests.Source(columns.Select(column => (object?)column.Name).ToArray());
+        var draft = new LinearModelOptionDraft(new());
+        draft.Discover(source, SpreadsheetHeaderMode.Required, columns);
+        draft.Specification.Response = 0;
+        draft.Specification.SetPredictors(Enumerable.Range(1, predictors));
+        draft.Specification.ManualFormula = true;
+        draft.Specification.FormulaText = string.Join(" + ", columns.Skip(1).Select(column => $"'{column.Name}'"));
+        draft.Selection.Enabled = true;
+        draft.Selection.Triples = true;
+        return (RegressionGenerationException)draft.SelectionPreviewError!;
+    }
+    [TestMethod]
+    public async Task AutomaticPairAndBlockRoundTripAndReportWithLocalizedLabels()
+    {
+        var rows = new List<object?[]> { new object?[] { "Y", "A", "B" } };
+        for (var i = 0; i < 16; i++)
+        {
+            double a = 2 * (i & 1) - 1, b = 2 * ((i >> 1) & 1) - 1, c = 2 * ((i >> 2) & 1) - 1;
+            rows.Add([100 + 5*a*b + 2*c, a, b]);
+        }
+        var source = SpecificationBuilderTests.Source(rows.ToArray());
+        var draft = new LinearModelOptionDraft(new());
+        draft.Discover(source, SpreadsheetHeaderMode.Required, [new(0, "Y", 1), new(1, "A", 2), new(2, "B", 3)]);
+        draft.Specification.Response = 0;
+        draft.Specification.SetPredictors([1, 2]);
+        draft.Selection.Enabled = true;
+        draft.Selection.Pairs = true;
+        Assert.IsNotNull(draft.SelectionPreviewError);
+        draft.Specification.AddTerm(new(SpecificationTermKind.Main, 1));
+        draft.Specification.AddTerm(new(SpecificationTermKind.Main, 2));
+        var manual = draft.Specification.Rhs(draft.Columns);
+        Assert.AreEqual(3, draft.SelectionTerms.Count);
+        var id = draft.SelectionTerms.Last().Id;
+        draft.Selection.SetForced(id, true);
+        draft.Selection.SetPool("V3", false);
+        Assert.AreEqual(2, draft.SelectionTerms.Count);
+        Assert.IsFalse(draft.Selection.Forced(id));
+        Assert.AreEqual(1, draft.Selection.RemovedChoices);
+        draft.Selection.SetPool("V3", true);
+        Assert.AreEqual(3, draft.SelectionTerms.Count);
+        Assert.AreEqual(manual, draft.Specification.Rhs(draft.Columns));
+
+        using var preferences = new OfficePreferenceSession(new OfficePreferenceStore(new OfficePreferenceTests.Storage
+        {
+            Saved = OfficePreferenceTests.Snapshot().ToData(), SavedForceEnglish = false
+        }));
+        using var slovak = new OfficeStrings(new OfficePreferenceTests.Browser("sk-SK"), preferences);
+        using var english = new OfficeStrings(new OfficePreferenceTests.Browser("en-US"), preferences);
+        await slovak.InitializeAsync();
+        await english.InitializeAsync();
+        foreach (bool block in new[] { false, true })
+        {
+            draft.Selection.BlockEntry = block;
+            draft.Selection.FitBudget = 4;
+            draft.Selection.FullTrace = true;
+            var config = draft.Specification.ModelOptions(draft.Columns);
+            draft.ConfigureSelection(config);
+            var opts = (LinearModelAnalysisOptions)draft.Snapshot();
+            var parsed = LinearModelApplicationService.Prepare(source, config);
+            Assert.IsTrue(parsed.Success);
+            CollectionAssert.AreEqual(draft.SelectionTerms.Select(term => term.Id).ToArray(),
+                parsed.Data.Model.SelectionEffects.Select(term => term.Key).ToArray());
+            var direct = OutputDocument.FromPreparedAnalysis(SharedAnalysisApplicationService.RunDocument(AnalysisIds.LinearModel, parsed.Data, opts));
+            var wire = BasicRegressionWorkerContract.Capture(source, config, opts);
+            var request = BasicRegressionWorkerContract.Decode(wire);
+            Assert.AreEqual(block, request.Selection!.BlockEntry);
+            Assert.IsTrue(request.Selection!.Generation!.Pairs);
+            var worker = BasicRegressionWorkerContract.Compute(request);
+            const string pathId = "table-regression-selection-path";
+            var path = Table(worker, pathId).Values.Cast<object>().ToArray();
+            CollectionAssert.AreEqual(Table(direct, pathId).Values.Cast<object>().ToArray(), path);
+            Assert.AreEqual(block, path.Contains("Add block"));
+            Assert.AreEqual(block, path.Contains("A + B + A:B"));
+            if (block) Assert.IsTrue(path.OfType<double>().Any(value => Math.Abs(value - 77.5867428405) < 1e-9));
+            Assert.AreSame(worker, OutputPlanPresentation.LocalizeStepwise(worker, english));
+            var localized = Table(OutputPlanPresentation.LocalizeStepwise(worker, slovak), pathId).Values.Cast<object>().ToArray();
+            Assert.AreEqual(block, localized.Contains("Pridať blok"));
+            if (block) Assert.IsTrue(localized.Contains("V2 | V3 | " + id));
+            if (block)
+            {
+                var invalid = JsonNode.Parse(wire)!.AsObject();
+                var spec = invalid.Single(item => item.Key.Equals("selection", StringComparison.OrdinalIgnoreCase)).Value!.AsObject();
+                var generation = spec.Single(item => item.Key.Equals("generation", StringComparison.OrdinalIgnoreCase)).Value!.AsObject();
+                var pairs = generation.Single(item => item.Key.Equals("pairs", StringComparison.OrdinalIgnoreCase)).Key;
+                var triples = generation.Single(item => item.Key.Equals("triples", StringComparison.OrdinalIgnoreCase)).Key;
+                generation[pairs] = false;
+                generation[triples] = true;
+                Assert.ThrowsException<JsonException>(() => BasicRegressionWorkerContract.Decode(invalid.ToJsonString()));
+            }
+        }
+        draft.Selection.Direction = StepwiseDirection.Backward;
+        Assert.IsFalse(draft.Selection.Snapshot()!.BlockEntry);
+        draft.Selection.Enabled = false;
+        Assert.IsFalse(draft.Selection.Pairs);
+        Assert.AreEqual(2, draft.Selection.Degree);
+        Assert.AreEqual(manual, draft.Specification.Rhs(draft.Columns));
+
+        var manualConfig = draft.Specification.ModelOptions(draft.Columns);
+        manualConfig.FormulaText = "'A' + 'B' + 'B':'A'";
+        var manualSelection = new StepwiseOptions(StepwiseDirection.Forward, true);
+        manualConfig.PrepareSelection(manualSelection, null);
+        var manualFit = new LinearModelAnalysisOptions().WithSelection(manualSelection);
+        var explicitWorker = BasicRegressionWorkerContract.Decode(BasicRegressionWorkerContract.Capture(source, manualConfig, manualFit));
+        Assert.IsNull(explicitWorker.Selection!.Generation);
+        var explicitPath = Table(BasicRegressionWorkerContract.Compute(explicitWorker), "table-regression-selection-path");
+        CollectionAssert.Contains(explicitPath.Values.Cast<object>().ToArray(), "Add block");
+    }
+
+    [TestMethod]
+    public void CountWorkersFitGeneratedPowersAndHoldInflationFormulaFixed()
+    {
+        var rows = new List<object?[]> { new object?[] { "Y", "X", "Z" } };
+        int[] low = [0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8];
+        int[] high = [0, 0, 0, 0, 4, 6, 7, 8, 9, 10, 11, 13];
+        for (int x = -1; x <= 1; x++)
+            foreach (int z in new[] { -1, 1 })
+                for (int replicate = 0; replicate < 2; replicate++)
+                    foreach (int y in x == 0 ? low : high)
+                        rows.Add([y, x, z]);
+        var source = SpecificationBuilderTests.Source(rows.ToArray());
+        var selection = new StepwiseOptions(StepwiseDirection.Forward, true);
+        var generation = new RegressionGenerationOptions(false, false, true);
+        var config = new SpreadsheetModelParseOptions { FormulaText = "'X'", PredictorColumnIndices = [1] };
+        config.PrepareSelection(selection, generation);
+        var nbOptions = new NegativeBinomial2AnalysisOptions().WithSelection(selection);
+        var nb = BasicRegressionWorkerContract.Compute(
+            BasicRegressionWorkerContract.Decode(BasicRegressionWorkerContract.Capture(source, config, nbOptions)));
+        var nbPath = Table(nb, "table-regression-selection-path").Values.Cast<object>().ToArray();
+        CollectionAssert.Contains(nbPath, "Add block");
+        CollectionAssert.Contains(nbPath, "X + X^2");
+        Assert.IsTrue(nbPath.OfType<double>().Any(value => Math.Abs(value - 762.8540207979913) < 1e-6));
+
+        var zero = new SpreadsheetModelParseOptions { FormulaText = "'Z'", PredictorColumnIndices = [2] };
+        var zipOptions = (ZeroInflatedPoissonAnalysisOptions)new ZeroInflatedPoissonAnalysisOptions().WithSelection(selection);
+        var parsed = ZeroInflatedPoissonApplicationService.Prepare(source, config, zero);
+        Assert.IsTrue(parsed.Success);
+        var zip = BasicRegressionWorkerContract.Compute(
+            BasicRegressionWorkerContract.Decode(BasicRegressionWorkerContract.CaptureZip(source, config, zero, zipOptions)));
+        var direct = OutputDocument.FromPreparedAnalysis(SharedAnalysisApplicationService.RunDocument(AnalysisIds.ZeroInflatedPoisson, parsed.Data, zipOptions));
+        const string pathId = "table-regression-selection-path";
+        var path = Table(zip, pathId).Values.Cast<object>().ToArray();
+        CollectionAssert.AreEqual(Table(direct, pathId).Values.Cast<object>().ToArray(), path);
+        CollectionAssert.Contains(path, "Add block");
+        Assert.IsTrue(path.OfType<double>().Any(value => Math.Abs(value - 645.8385159395593) < 1e-6));
+        CollectionAssert.Contains(Table(zip, "table-regression-selection").Values.Cast<object>().ToArray(), "1 + Z");
+        Assert.IsFalse(path.Contains("Z"));
+    }
+
+    [TestMethod]
+    public void BernoulliWorkerReportsTheJointLikelihoodRatioForTheGeneratedPair()
+    {
+        var rows = new List<object?[]> { new object?[] { "Y", "A", "B" } };
+        foreach (int a in new[] { -1, 1 })
+            foreach (int b in new[] { -1, 1 })
+                for (int i = 0; i < 10; i++)
+                    rows.Add([i < (a == b ? 8 : 2) ? 1 : 0, a, b]);
+        var source = SpecificationBuilderTests.Source(rows.ToArray());
+        var selection = new StepwiseOptions(StepwiseDirection.Forward, true, StepwiseCriterion.Threshold);
+        var config = new SpreadsheetModelParseOptions { FormulaText = "'A' + 'B'" };
+        config.PrepareSelection(selection, new(true, false, false));
+        var fit = new BinomialGlmAnalysisOptions().WithSelection(selection);
+        var result = BasicRegressionWorkerContract.Compute(
+            BasicRegressionWorkerContract.Decode(BasicRegressionWorkerContract.Capture(source, config, fit)));
+        var path = Table(result, "table-regression-selection-path").Values;
+        var selected = path.GetLength(0) - 1;
+        Assert.AreEqual("Add block", path[selected, 1]);
+        Assert.AreEqual(3, path[selected, 7]);
+        Assert.AreEqual(2 * (32 * Math.Log(.8) + 8 * Math.Log(.2) - 40 * Math.Log(.5)),
+            (double)path[selected, 10], 1e-9);
+    }
+
     [TestMethod]
     public void StepwisePreparedAndWorkerReportsRetainTypedPathAndRejectUnknownOptions()
     {

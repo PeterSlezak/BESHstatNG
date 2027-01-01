@@ -373,6 +373,7 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             : InputReference.Text.Length > 0);
     public bool CanRun => Nca is not null ? CanRunNca :
         !IsMultivariateInputReview && CanStartOperation && !RequiresInputConsent && Supported && HasInputDraft &&
+        draft is not RegressionModelOptionDraft { SelectionPreviewError: not null } &&
         (!(IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate || UsesColumnRoleReview || IsProcessOrMatching) || !HasBlockingRunResult);
     private bool HasBlockingRunResult => result is not null && (!(IsDiscriminant || UsesColumnRoleReview || IsProcessOrMatching) || result.Faults.Count == 0);
     public bool CanRequestWrite => !IsMultivariateInputReview && CanStartOperation && Current && AgreementWriteBlockReason is null &&
@@ -1299,7 +1300,12 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             InputReference.FromSnapshot(snapshot);
         var spec = options.Specification;
         var config = spec.ModelOptions(columns);
-        config.SetSelectionScope(options.Selection.Enabled);
+        if (options.Selection.Enabled && (!options.Selection.IsValid || options.SelectionPreviewError is not null))
+        {
+            Code = "input.validation-failed";
+            return;
+        }
+        options.ConfigureSelection(config);
         SpreadsheetModelInput? model;
         SpreadsheetAnalysisInput? prepared;
         SpreadsheetValidationReport validation;
@@ -2139,6 +2145,12 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             await RunNcaAsync(nca, token, version);
             return;
         }
+        if (draft is RegressionModelOptionDraft { SelectionPreviewError: not null })
+        {
+            Code = "input.validation-failed";
+            ShowPreview = true;
+            return;
+        }
         if ((IsRegressionModel || IsSurvivalInput || IsCompetingRisk || IsMultivariate || UsesColumnRoleReview || IsProcessOrMatching) && HasBlockingRunResult && Current) return;
         if (diagnosticRun is not null) await diagnosticRun.EndAsync();
         preferences = preferenceSession?.Effective ?? preferences;
@@ -2832,6 +2844,12 @@ public sealed partial class AnalysisPilotState : IAsyncDisposable
             ChartDiagnostic = exception.Code;
             ChartNotice = strings?["CorrespondenceChartWindowUnavailable"];
             Code = "correspondence.chart-unavailable";
+        }
+        catch (RegressionSelectionOutputLimitException exception)
+        {
+            ClearOutput();
+            OutputTruncationNotice = strings?["StepwiseContinuationLimit"] ?? exception.Message;
+            Code = "output.rejected";
         }
         catch (ArgumentException)
         {

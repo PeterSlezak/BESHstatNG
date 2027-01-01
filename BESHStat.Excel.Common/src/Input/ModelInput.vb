@@ -4,6 +4,7 @@ Option Strict On
 Imports System
 Imports System.Collections.Generic
 Imports System.Collections.ObjectModel
+Imports BESHStatNG.Core.regression
 
 
 
@@ -29,10 +30,22 @@ Imports System.Collections.ObjectModel
         Public Property AllowAbsoluteColumnLetters As Boolean = False
         Public Property AllowQuotedVariableNames As Boolean = True
         Friend Property SelectionScope As Boolean
+        Friend Property SelectionPreparation As (Options As StepwiseOptions, Generation As RegressionGenerationOptions)
 
         Public Sub SetSelectionScope(enabled As Boolean)
             SelectionScope = enabled
+            SelectionPreparation = Nothing
         End Sub
+
+        Public Sub PrepareSelection(options As StepwiseOptions, generation As RegressionGenerationOptions)
+            If options Is Nothing AndAlso generation?.Active Then Throw New ArgumentException("Candidate generation requires model selection.")
+            SelectionScope = options IsNot Nothing
+            SelectionPreparation = (options, generation)
+        End Sub
+
+        Public Function GetSelectionGeneration() As RegressionGenerationOptions
+            Return SelectionPreparation.Generation
+        End Function
         Friend Property UseLinearModelDesign As Boolean
         Friend Property LinearWeightPredictors As Integer() = Array.Empty(Of Integer)()
         Friend Property WeightColumnIndex As Integer = -1
@@ -117,6 +130,8 @@ Imports System.Collections.ObjectModel
         Private ReadOnly _rows As ReadOnlyCollection(Of SpreadsheetModelSourceRow)
         Private ReadOnly _categories As ReadOnlyCollection(Of SpreadsheetModelCategoricalColumn)
         Friend Property StepwiseKeys As String()
+        Friend Property CandidateScope As RegressionCandidateScope
+        Friend Property SelectionColumnLimit As Integer?
         Friend Property StepwiseSelection As RegressionSelection
         Public ReadOnly Property Selection As RegressionSelection
             Get
@@ -125,7 +140,7 @@ Imports System.Collections.ObjectModel
         End Property
         Public ReadOnly Property SelectionEffects As IReadOnlyList(Of RegressionAuthoredEffect)
             Get
-                Return If(LinearDesign?.Effects, CountDesign?.Effects)?.Effects
+                Return If(CandidateScope?.Model, If(LinearDesign?.Effects, CountDesign?.Effects))?.Effects
             End Get
         End Property
 

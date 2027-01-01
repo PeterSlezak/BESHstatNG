@@ -166,6 +166,8 @@ Imports System.Linq
             Next
             Dim spec As Global.BESHStatNG.Core.RegressionFormulaDesignSpec = Nothing
             Dim formulaError As String = Nothing
+            Dim candidateScope As RegressionCandidateScope = Nothing
+            Dim candidateStart As String() = Nothing
             Try
                 If (gee IsNot Nothing OrElse categoryModel OrElse config.SelectionScope OrElse config.AllowsInterceptOnlyGlm OrElse mixed IsNot Nothing) AndAlso predictors.Count = 0 AndAlso
                     (String.IsNullOrWhiteSpace(config.FormulaText) OrElse config.FormulaText = "1") Then
@@ -181,6 +183,17 @@ Imports System.Linq
                         If(formulaError, "Invalid regression formula."), "options.formula")
                     Return Finish(Nothing, issues)
                 End If
+                End If
+                Dim selection = config.SelectionPreparation
+                If selection.Options IsNot Nothing AndAlso (selection.Options.BlockEntry OrElse
+                    (selection.Generation IsNot Nothing AndAlso selection.Generation.Active)) Then
+                    candidateScope = RegressionCandidateScope.Create(
+                        RegressionEffectModel.FromProjection(spec.EffectItems, spec.TermSpecs, config.IncludeIntercept),
+                        selection.Generation, config.Cancellation)
+                    candidateStart = RegressionSelectionPolicy.InitialTerms(candidateScope.Model, selection.Options)
+                    spec.EffectItems = candidateScope.Model.Effects.Select(Function(effect) effect.Key).ToList()
+                    spec.TermSpecs = candidateScope.Model.ToTermSpecs()
+                    spec.RequiredRawVarKeys = RegressionDesignCore.GetRequiredRawVarKeys(spec.EffectItems, spec.TermSpecs)
                 End If
             Catch ex As ArgumentException
                 Add(issues, Nothing, "model.formula", SpreadsheetValidationSeverity.[Error], ex.Message, "options.formula")
@@ -539,6 +552,13 @@ Imports System.Linq
             Dim linear As LinearModelDesign = Nothing
             Dim countDesign As GlmModelDesign = Nothing
             Try
+                If candidateStart IsNot Nothing Then
+                    spec.EffectItems = candidateStart.ToList()
+                    spec.RequiredRawVarKeys = RegressionDesignCore.GetRequiredRawVarKeys(spec.EffectItems, spec.TermSpecs)
+                    Dim startWidth = RegressionDesignCore.CountGlmParameters(raw, keys, spec.EffectItems, spec.TermSpecs,
+                        config.IncludeIntercept, config.MaximumExpandedColumns)
+                    RegressionSelectionPolicy.CheckExpandedCandidateSize(complete.Count, startWidth)
+                End If
                 If config.UseLinearModelDesign Then
                     linear = LinearModelDesign.Expand(raw, keys, names, responses, frame.Columns(responseColumn).Name,
                         spec, config, levels, weights, omissions)
@@ -692,6 +712,8 @@ Imports System.Linq
                 config.FormulaText, spec.NormalizedFormulaText, config.IncludeIntercept, rank,
                 frame.WorkbookId, frame.WorksheetId, frame.SelectionRevision)
             model.StepwiseKeys = keys.ToArray()
+            model.CandidateScope = candidateScope
+            If candidateScope IsNot Nothing Then model.SelectionColumnLimit = config.MaximumExpandedColumns
             model.LinearDesign = linear
             If weightingPredictors.Length > 0 Then
                 Dim auxiliary(complete.Count - 1, weightingPredictors.Length - 1) As Double

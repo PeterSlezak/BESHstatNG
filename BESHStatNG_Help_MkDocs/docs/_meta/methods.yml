@@ -323,7 +323,7 @@ methods:
   analysisId: regression.poisson-log
   title: Generalized Linear Models (GLM)
   slug: generalized-linear-models-glm
-  short: "**Includes:** GLM families: Gaussian, Binomial, Poisson, Negative Binomial, Gamma, Links per family (selectable), categorical factors, polynomial terms, continuous and categorical-factor interactions, optional starting values, optional weights and offset, IRLS with user-set iterations/ε, optional covariance matrix and residuals.  \nFit generalized linear models to a wide range of outcome types with configurable link functions. Only logit-linked Binomial exponentiated coefficients are odds ratios; other Binomial links use an explicit exponentiated-coefficient label. Optional stepwise selection compares whole terms within a qualified family and link. A blank fixed negative binomial dispersion uses α = 1."
+  short: "**Includes:** GLM families: Gaussian, Binomial, Poisson, Negative Binomial, Gamma, Links per family (selectable), categorical factors, polynomial terms, continuous and categorical-factor interactions, optional starting values, optional weights and offset, IRLS with user-set iterations/ε, optional covariance matrix and residuals.  \nFit generalized linear models to a wide range of outcome types with configurable link functions. Only logit-linked Binomial exponentiated coefficients are odds ratios; other Binomial links use an explicit exponentiated-coefficient label. Optional stepwise selection compares whole effects within a qualified family and link, with separate controls for automatic candidates and hierarchical block entry. A blank fixed negative binomial dispersion uses α = 1."
   ribbonIds:
   - btm7_2GLM
   onActions:
@@ -604,7 +604,7 @@ methods:
   analysisId: regression.linear-model
   title: Multiple Linear Regression (LM)
   slug: multiple-linear-regression-lm
-  short: "Fit an ordinary linear model or use supplied or estimated precision weights. Choose model-based or HC0–HC3 coefficient inference. Inspect observation weights, ANOVA, residuals and influence diagnostics. Windows supports Type I and Type III term tests. The Office workflow also supports Type II. Optional stepwise selection compares whole terms on the same retained observations."
+  short: "Fit an ordinary linear model or use supplied or estimated precision weights. Choose model-based or HC0–HC3 coefficient inference. Inspect observation weights, ANOVA, residuals and influence diagnostics. Windows supports Type I and Type III term tests. The Office workflow also supports Type II. Optional stepwise selection compares whole effects on the same retained observations. Automatic interactions, powers and hierarchical block entry are separate opt-ins. Tied generated candidates follow authored main-effect order."
   ribbonIds:
   - btm7_1LM
   onActions:
@@ -633,7 +633,7 @@ methods:
 - key: NegativeBinomialRegressionNB2
   title: Negative Binomial Regression (NB2)
   slug: negative-binomial-regression-nb2
-  short: "**Includes:** Log-link NB2 regression with fitted dispersion, categorical factors and interactions, optional starts/offsets/weights, covariance and residual output.  \nSee the method guide for data limits, numerical convergence and availability of inference."
+  short: "**Includes:** Log-link NB2 regression with fitted dispersion, categorical factors and interactions, optional starts/offsets/weights, covariance and residual output.  \nSee the method guide for numerical convergence and inference. Model Selection offers optional automatic candidates and hierarchical block entry."
   ribbonIds:
   - btm7_3GLM_NB2
   onActions:
@@ -1161,7 +1161,7 @@ methods:
   title: Zero-Inflated Poisson Regression
   slug: zero-inflated-poisson-regression
   analysisId: regression.zero-inflated-poisson
-  short: "**Includes:** ZIP model (Poisson count + logistic inflation part), separate authored effects for the Poisson and Logistic components, categorical factors, polynomial terms, continuous and categorical-factor interactions, EM-style fitting (with iterations/ε), optional starting values for both parts.  \nModel count data with excess zeros by combining a Poisson model with a separate zero-inflation process. Certified boundaries and unresolved fits withhold joint inference."
+  short: "**Includes:** ZIP model (Poisson count + logistic inflation part), separate authored effects for the Poisson and Logistic components, categorical factors, polynomial terms, continuous and categorical-factor interactions, EM-style fitting (with iterations/ε), optional starting values for both parts.  \nModel count data with excess zeros by combining a Poisson model with a separate zero-inflation process. Certified boundaries and unresolved fits withhold joint inference. Model Selection offers automatic count candidates and hierarchical block entry with a fixed inflation formula."
   ribbonIds:
   - btm7_6ZIP
   onActions:
@@ -1298,28 +1298,28 @@ officeMethods:
   analysisId: regression.gaussian-identity
   title: Gaussian GLM (identity link)
   slug: gaussian-identity-glm-office
-  short: Fit continuous responses with a Gaussian identity-link GLM, optional prior weights and additive offsets.
+  short: Fit continuous responses with a Gaussian identity-link GLM, optional prior weights and additive offsets. Stepwise selection can generate effects and enter hierarchical blocks.
   categories:
   - Regression
 - key: NegativeBinomial2GLM
   analysisId: regression.negative-binomial-2
   title: Negative Binomial Regression (NB2, log link)
   slug: negative-binomial-2-office
-  short: Fit count responses with a log link and estimated NB2 dispersion.
+  short: Fit count responses with a log link and estimated NB2 dispersion. Stepwise selection can generate effects and enter hierarchical blocks.
   categories:
   - Regression
 - key: BinomialGLM
   analysisId: regression.binomial-glm
   title: Binomial GLM (binary event)
   slug: binomial-glm-office
-  short: Model the probability of event 1 with a logit or probit link, factor contrasts and optional classification.
+  short: Model the probability of event 1 with a logit or probit link, factor contrasts and optional classification. Stepwise selection can generate effects and enter hierarchical blocks.
   categories:
   - Regression
 - key: GammaGLM
   analysisId: regression.gamma-glm
   title: Gamma GLM
   slug: gamma-glm-office
-  short: Model positive continuous responses with an inverse or log link and estimated Pearson dispersion.
+  short: Model positive continuous responses with an inverse or log link and estimated Pearson dispersion. Stepwise selection can generate effects and enter hierarchical blocks.
   categories:
   - Regression
 categories:

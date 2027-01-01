@@ -23,11 +23,12 @@ internal sealed record ZipWorkerOptions(SpreadsheetModelParseOptions CountDesign
     private static bool ValidDesign(SpreadsheetModelParseOptions design) =>
         Enum.IsDefined(design.Header) && Enum.IsDefined(design.Missing);
 
-    internal OutputDocument Compute(SpreadsheetRangeData source, GeeWorkerShape shape, RegressionPredictionRequest? prediction, StepwiseOptions? selection = null, Action<int>? progress = null)
+    internal OutputDocument Compute(SpreadsheetRangeData source, GeeWorkerShape shape, RegressionPredictionRequest? prediction,
+        StepwiseOptions? selection = null, Action<int>? progress = null, RegressionGenerationOptions? generation = null)
     {
         var options = new ZeroInflatedPoissonAnalysisOptions(Alpha, Iterations, EmIterations, Tolerance,
             Residuals, Covariance, IterationDetails, CountStarts, ZeroStarts);
-        CountDesign.SetSelectionScope(selection is not null);
+        CountDesign.PrepareSelection(selection, generation);
         var execution = options.WithDiagnostics(new(FittedOutput, Plots)).WithPrediction(prediction).WithSelection(selection, progress);
         if (shape == GeeWorkerShape.Range)
         {

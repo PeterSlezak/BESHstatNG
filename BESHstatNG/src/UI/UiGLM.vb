@@ -918,6 +918,7 @@ Public Class UiGLM
             End If
 
             inputs.ConfirmInput()
+            If selectionRevision <> SelectionStamp() Then Throw New DocumentLifecycleException(DocumentInvalidationReason.SelectionChanged)
             If Me.Tag = HelpTopic.GeneralizedLinearModelsGLM Then
                 Me.RunGLM(MyData, bInitialValues, inputs)
             ElseIf Me.Tag = HelpTopic.NegativeBinomialRegressionNB2 Then
@@ -1028,11 +1029,12 @@ Public Class UiGLM
         Dim reduced As glmData = Nothing
         Dim selection = SelectNativeModel(MyData, RegressionAnalysisKind.LinearModel, New RegressionOptions(), reduced, linearOptions)
         Dim effects = If(selection Is Nothing, lbSelectedEffectsList.Items.Cast(Of String)().ToArray(), selection.Result.Path.Last().Terms.ToArray())
+        Dim fitSpecs = If(selection?.Selected.ToTermSpecs(), Me.TermSpecs)
 
         RegressionDesignCore.BuildExpandedLmDataMatrix(raw:=reduced,
                                        yKey:=CStr(Me.lbY.Items(0)),
                                        effectItems:=effects,
-                                       termSpecs:=Me.TermSpecs,
+                                       termSpecs:=fitSpecs,
                                        includeIntercept:=Me.ckIntercept.Checked,
                                        outData:=expanded,
                                        outVarNames:=expandedNames,
@@ -1048,7 +1050,7 @@ Public Class UiGLM
         Dim codingNotes As List(Of String) = RegressionDesignCore.BuildCategoricalReferenceFootnotesForLm(
                                                                     raw:=reduced,
                                                                     effectItems:=effects,
-                                                                    termSpecs:=Me.TermSpecs,
+                                                                    termSpecs:=fitSpecs,
                                                                     includeIntercept:=Me.ckIntercept.Checked)
         lm.bReturnCov = options.Covariance
         lm.bComputeResiduals = options.Residuals

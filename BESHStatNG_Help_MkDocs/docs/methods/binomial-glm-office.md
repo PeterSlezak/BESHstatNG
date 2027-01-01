@@ -1,6 +1,6 @@
 # Binomial GLM in Office
 
-[Stepwise model selection](multiple-linear-regression-lm.md#stepwise-model-selection) compares authored terms on one retained sample. It is off by default.
+[Stepwise model selection](multiple-linear-regression-lm.md#stepwise-model-selection) compares authored terms on one retained sample. It is off by default. The [candidate generation and block entry controls](multiple-linear-regression-lm.md#candidate-generation-and-hierarchical-block-entry) are separate opt-ins for the modeled predictors.
 
 Use **Regression → Binomial GLM (binary event)** to estimate the probability of event **1**. Enter a numeric **1** for an event and **0** for a non-event. This workflow accepts individual binary observations. A prior weight controls a row's contribution to the fit and carries no trial count. The model uses unit Binomial dispersion.
 

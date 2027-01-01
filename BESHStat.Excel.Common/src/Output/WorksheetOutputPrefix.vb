@@ -103,6 +103,13 @@ Public NotInheritable Class WorksheetOutputPrefix
             Return New WorksheetOutputPrefix(document, document, OutputLayoutPlanner.Create(document, target, options),
                                              requested, requested, Nothing, 0, 0)
         End If
+        Dim throughSelectionDetails As Long = 0
+        For Each table In document.Artifacts.OfType(Of OutputTableArtifact)()
+            throughSelectionDetails += CLng(table.RowCount) * table.ColumnCount
+            If table.Id <> RegressionSelectionReport.ContinuationId Then Continue For
+            If maximum.Value < throughSelectionDetails Then Throw New RegressionSelectionOutputLimitException()
+            Exit For
+        Next
         If document.Artifacts.OfType(Of OutputDiagnosticArtifact)().Any(Function(item) item.Severity = OutputDiagnosticSeverity.Fault) Then
             Throw New ArgumentException("A report with a fault cannot be projected as a worksheet extract.")
         End If

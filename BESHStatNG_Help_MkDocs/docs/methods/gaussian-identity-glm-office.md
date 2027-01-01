@@ -1,6 +1,6 @@
 # Gaussian GLM (identity link) in Office
 
-[Stepwise model selection](multiple-linear-regression-lm.md#stepwise-model-selection) compares authored terms on one retained sample. It is off by default.
+[Stepwise model selection](multiple-linear-regression-lm.md#stepwise-model-selection) compares authored terms on one retained sample. It is off by default. The [candidate generation and block entry controls](multiple-linear-regression-lm.md#candidate-generation-and-hierarchical-block-entry) are separate opt-ins for the modeled predictors.
 
 Fit a continuous response using **Regression → Gaussian GLM (identity link)**. Negative, zero and fractional outcomes and fitted means are valid. An offset adds once to the fitted mean in the same units as the response. A prior weight controls a row's contribution to IRLS. A complete row with zero weight stays in the source audit and physical degrees of freedom and contributes zero to the weighted score.
 
