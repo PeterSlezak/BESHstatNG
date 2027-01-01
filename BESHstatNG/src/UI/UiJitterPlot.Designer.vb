@@ -7,74 +7,234 @@ Partial Friend Class UiJitterPlot
 
     <Diagnostics.DebuggerStepThrough()>
     Private Sub InitializeComponent()
-        Dim resources As New ComponentModel.ComponentResourceManager(GetType(UiJitterPlot))
-        Me.ReportTabs = New Windows.Forms.TabControl()
-        Me.DataTab = New Windows.Forms.TabPage()
-        Me.OptionsTab = New Windows.Forms.TabPage()
-        Me.InputBox = New Windows.Forms.GroupBox()
-        Me.GroupByColumn = New Windows.Forms.RadioButton()
-        Me.GroupById = New Windows.Forms.RadioButton()
-        Me.GroupIdsLabel = New Windows.Forms.Label()
-        Me.GroupIds = New Global.BESHStatNG.Excel2007RefEdit()
-        Me.MeasurementsLabel = New Windows.Forms.Label()
-        Me.Measurements = New Global.BESHStatNG.Excel2007RefEdit()
-        Me.HeadingsLabel = New Windows.Forms.Label()
-        Me.Headings = New Windows.Forms.ComboBox()
-        Me.DestinationBox = New Windows.Forms.GroupBox()
-        Me.NewSheet = New Windows.Forms.RadioButton()
-        Me.NewBook = New Windows.Forms.RadioButton()
-        Me.ExistingSheet = New Windows.Forms.RadioButton()
-        Me.OutputRange = New Global.BESHStatNG.Excel2007RefEdit()
-        Me.LayoutLabel = New Windows.Forms.Label()
-        Me.LayoutChoice = New Windows.Forms.ComboBox()
-        Me.Hint = New Windows.Forms.Label()
-        Me.OrientationLabel = New Windows.Forms.Label()
-        Me.Orientation = New Windows.Forms.ComboBox()
-        Me.SpreadLabel = New Windows.Forms.Label()
-        Me.Spread = New Windows.Forms.TextBox()
-        Me.MarkerLabel = New Windows.Forms.Label()
-        Me.MarkerSize = New Windows.Forms.NumericUpDown()
-        Me.PaletteLabel = New Windows.Forms.Label()
-        Me.Palette = New Windows.Forms.ComboBox()
-        Me.TitleLabel = New Windows.Forms.Label()
-        Me.ChartTitle = New Windows.Forms.TextBox()
-        Me.WidthLabel = New Windows.Forms.Label()
-        Me.ChartWidth = New Windows.Forms.NumericUpDown()
-        Me.HeightLabel = New Windows.Forms.Label()
-        Me.ChartHeight = New Windows.Forms.NumericUpDown()
-        Me.Grid = New Windows.Forms.CheckBox()
-        Me.Counts = New Windows.Forms.CheckBox()
-        Me.TablesOnly = New Windows.Forms.CheckBox()
-        Me.ComputeButton = New Windows.Forms.Button()
-        Me.ResetButton = New Windows.Forms.Button()
-        Me.HelpButtonControl = New Windows.Forms.Button()
+        Dim resources As System.ComponentModel.ComponentResourceManager = New System.ComponentModel.ComponentResourceManager(GetType(UiJitterPlot))
+        Me.ReportTabs = New System.Windows.Forms.TabControl()
+        Me.DataTab = New System.Windows.Forms.TabPage()
+        Me.InputBox = New System.Windows.Forms.GroupBox()
+        Me.GroupByColumn = New System.Windows.Forms.RadioButton()
+        Me.GroupById = New System.Windows.Forms.RadioButton()
+        Me.GroupIdsLabel = New System.Windows.Forms.Label()
+        Me.GroupIds = New BESHStatNG.Excel2007RefEdit()
+        Me.MeasurementsLabel = New System.Windows.Forms.Label()
+        Me.Measurements = New BESHStatNG.Excel2007RefEdit()
+        Me.HeadingsLabel = New System.Windows.Forms.Label()
+        Me.Headings = New System.Windows.Forms.ComboBox()
+        Me.DestinationBox = New System.Windows.Forms.GroupBox()
+        Me.NewSheet = New System.Windows.Forms.RadioButton()
+        Me.NewBook = New System.Windows.Forms.RadioButton()
+        Me.ExistingSheet = New System.Windows.Forms.RadioButton()
+        Me.OutputRange = New BESHStatNG.Excel2007RefEdit()
+        Me.OptionsTab = New System.Windows.Forms.TabPage()
+        Me.LayoutLabel = New System.Windows.Forms.Label()
+        Me.LayoutChoice = New System.Windows.Forms.ComboBox()
+        Me.Hint = New System.Windows.Forms.Label()
+        Me.OrientationLabel = New System.Windows.Forms.Label()
+        Me.Orientation = New System.Windows.Forms.ComboBox()
+        Me.SpreadLabel = New System.Windows.Forms.Label()
+        Me.Spread = New System.Windows.Forms.TextBox()
+        Me.MarkerLabel = New System.Windows.Forms.Label()
+        Me.MarkerSize = New System.Windows.Forms.NumericUpDown()
+        Me.PaletteLabel = New System.Windows.Forms.Label()
+        Me.Palette = New System.Windows.Forms.ComboBox()
+        Me.TitleLabel = New System.Windows.Forms.Label()
+        Me.ChartTitle = New System.Windows.Forms.TextBox()
+        Me.WidthLabel = New System.Windows.Forms.Label()
+        Me.ChartWidth = New System.Windows.Forms.NumericUpDown()
+        Me.HeightLabel = New System.Windows.Forms.Label()
+        Me.ChartHeight = New System.Windows.Forms.NumericUpDown()
+        Me.Grid = New System.Windows.Forms.CheckBox()
+        Me.Counts = New System.Windows.Forms.CheckBox()
+        Me.TablesOnly = New System.Windows.Forms.CheckBox()
+        Me.ComputeButton = New System.Windows.Forms.Button()
+        Me.ResetButton = New System.Windows.Forms.Button()
+        Me.HelpButtonControl = New System.Windows.Forms.Button()
         Me.ReportTabs.SuspendLayout()
         Me.DataTab.SuspendLayout()
-        Me.OptionsTab.SuspendLayout()
         Me.InputBox.SuspendLayout()
         Me.DestinationBox.SuspendLayout()
-        CType(Me.MarkerSize, ComponentModel.ISupportInitialize).BeginInit()
-        CType(Me.ChartWidth, ComponentModel.ISupportInitialize).BeginInit()
-        CType(Me.ChartHeight, ComponentModel.ISupportInitialize).BeginInit()
+        Me.OptionsTab.SuspendLayout()
+        CType(Me.MarkerSize, System.ComponentModel.ISupportInitialize).BeginInit()
+        CType(Me.ChartWidth, System.ComponentModel.ISupportInitialize).BeginInit()
+        CType(Me.ChartHeight, System.ComponentModel.ISupportInitialize).BeginInit()
         Me.SuspendLayout()
-
+        '
+        'ReportTabs
+        '
         Me.ReportTabs.Controls.Add(Me.DataTab)
         Me.ReportTabs.Controls.Add(Me.OptionsTab)
-        Me.ReportTabs.Location = New Drawing.Point(12, 12)
+        Me.ReportTabs.Location = New System.Drawing.Point(14, 13)
         Me.ReportTabs.Name = "ReportTabs"
-        Me.ReportTabs.Size = New Drawing.Size(532, 430)
-        Me.ReportTabs.TabIndex = 0
         Me.ReportTabs.SelectedIndex = 0
-
+        Me.ReportTabs.Size = New System.Drawing.Size(608, 459)
+        Me.ReportTabs.TabIndex = 0
+        '
+        'DataTab
+        '
         Me.DataTab.Controls.Add(Me.InputBox)
         Me.DataTab.Controls.Add(Me.DestinationBox)
-        Me.DataTab.Location = New Drawing.Point(4, 22)
+        Me.DataTab.Location = New System.Drawing.Point(4, 25)
         Me.DataTab.Name = "DataTab"
-        Me.DataTab.Size = New Drawing.Size(524, 404)
+        Me.DataTab.Size = New System.Drawing.Size(600, 430)
         Me.DataTab.TabIndex = 0
-        Me.DataTab.Text = resources.GetString("DataTab")
+        Me.DataTab.Text = "Data"
         Me.DataTab.UseVisualStyleBackColor = True
-
+        '
+        'InputBox
+        '
+        Me.InputBox.Controls.Add(Me.GroupByColumn)
+        Me.InputBox.Controls.Add(Me.GroupById)
+        Me.InputBox.Controls.Add(Me.GroupIdsLabel)
+        Me.InputBox.Controls.Add(Me.GroupIds)
+        Me.InputBox.Controls.Add(Me.MeasurementsLabel)
+        Me.InputBox.Controls.Add(Me.Measurements)
+        Me.InputBox.Controls.Add(Me.HeadingsLabel)
+        Me.InputBox.Controls.Add(Me.Headings)
+        Me.InputBox.Location = New System.Drawing.Point(11, 11)
+        Me.InputBox.Name = "InputBox"
+        Me.InputBox.Size = New System.Drawing.Size(574, 187)
+        Me.InputBox.TabIndex = 0
+        Me.InputBox.TabStop = False
+        Me.InputBox.Text = "Input"
+        '
+        'GroupByColumn
+        '
+        Me.GroupByColumn.Location = New System.Drawing.Point(15, 26)
+        Me.GroupByColumn.Name = "GroupByColumn"
+        Me.GroupByColumn.Size = New System.Drawing.Size(257, 26)
+        Me.GroupByColumn.TabIndex = 0
+        Me.GroupByColumn.Text = "Group by Column"
+        Me.GroupByColumn.UseVisualStyleBackColor = True
+        '
+        'GroupById
+        '
+        Me.GroupById.Location = New System.Drawing.Point(279, 26)
+        Me.GroupById.Name = "GroupById"
+        Me.GroupById.Size = New System.Drawing.Size(277, 26)
+        Me.GroupById.TabIndex = 1
+        Me.GroupById.Text = "Group by ID"
+        Me.GroupById.UseVisualStyleBackColor = True
+        '
+        'GroupIdsLabel
+        '
+        Me.GroupIdsLabel.Location = New System.Drawing.Point(15, 64)
+        Me.GroupIdsLabel.Name = "GroupIdsLabel"
+        Me.GroupIdsLabel.Size = New System.Drawing.Size(208, 25)
+        Me.GroupIdsLabel.TabIndex = 2
+        Me.GroupIdsLabel.Text = "Group IDs"
+        '
+        'GroupIds
+        '
+        Me.GroupIds.AccessibleName = "Group IDs"
+        Me.GroupIds.Address = ""
+        Me.GroupIds.BackColor = System.Drawing.Color.Transparent
+        Me.GroupIds.ExcelConnector = Nothing
+        Me.GroupIds.ImageMaximized = CType(resources.GetObject("GroupIds.ImageMaximized"), System.Drawing.Image)
+        Me.GroupIds.ImageMinimized = CType(resources.GetObject("GroupIds.ImageMinimized"), System.Drawing.Image)
+        Me.GroupIds.Location = New System.Drawing.Point(231, 58)
+        Me.GroupIds.Margin = New System.Windows.Forms.Padding(5, 4, 5, 4)
+        Me.GroupIds.Name = "GroupIds"
+        Me.GroupIds.RefEditFont = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.GroupIds.Size = New System.Drawing.Size(327, 33)
+        Me.GroupIds.TabIndex = 3
+        '
+        'MeasurementsLabel
+        '
+        Me.MeasurementsLabel.Location = New System.Drawing.Point(15, 103)
+        Me.MeasurementsLabel.Name = "MeasurementsLabel"
+        Me.MeasurementsLabel.Size = New System.Drawing.Size(208, 25)
+        Me.MeasurementsLabel.TabIndex = 4
+        Me.MeasurementsLabel.Text = "Measurements"
+        '
+        'Measurements
+        '
+        Me.Measurements.AccessibleName = "Measurements"
+        Me.Measurements.Address = ""
+        Me.Measurements.BackColor = System.Drawing.Color.Transparent
+        Me.Measurements.ExcelConnector = Nothing
+        Me.Measurements.ImageMaximized = CType(resources.GetObject("Measurements.ImageMaximized"), System.Drawing.Image)
+        Me.Measurements.ImageMinimized = CType(resources.GetObject("Measurements.ImageMinimized"), System.Drawing.Image)
+        Me.Measurements.Location = New System.Drawing.Point(231, 97)
+        Me.Measurements.Margin = New System.Windows.Forms.Padding(5, 4, 5, 4)
+        Me.Measurements.Name = "Measurements"
+        Me.Measurements.RefEditFont = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.Measurements.Size = New System.Drawing.Size(327, 33)
+        Me.Measurements.TabIndex = 5
+        '
+        'HeadingsLabel
+        '
+        Me.HeadingsLabel.Location = New System.Drawing.Point(15, 146)
+        Me.HeadingsLabel.Name = "HeadingsLabel"
+        Me.HeadingsLabel.Size = New System.Drawing.Size(208, 25)
+        Me.HeadingsLabel.TabIndex = 6
+        Me.HeadingsLabel.Text = "Headings"
+        '
+        'Headings
+        '
+        Me.Headings.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.Headings.Location = New System.Drawing.Point(231, 141)
+        Me.Headings.Name = "Headings"
+        Me.Headings.Size = New System.Drawing.Size(310, 24)
+        Me.Headings.TabIndex = 7
+        '
+        'DestinationBox
+        '
+        Me.DestinationBox.Controls.Add(Me.NewSheet)
+        Me.DestinationBox.Controls.Add(Me.NewBook)
+        Me.DestinationBox.Controls.Add(Me.ExistingSheet)
+        Me.DestinationBox.Controls.Add(Me.OutputRange)
+        Me.DestinationBox.Location = New System.Drawing.Point(11, 211)
+        Me.DestinationBox.Name = "DestinationBox"
+        Me.DestinationBox.Size = New System.Drawing.Size(574, 139)
+        Me.DestinationBox.TabIndex = 1
+        Me.DestinationBox.TabStop = False
+        Me.DestinationBox.Text = "Output"
+        '
+        'NewSheet
+        '
+        Me.NewSheet.Checked = True
+        Me.NewSheet.Location = New System.Drawing.Point(15, 60)
+        Me.NewSheet.Name = "NewSheet"
+        Me.NewSheet.Size = New System.Drawing.Size(206, 26)
+        Me.NewSheet.TabIndex = 0
+        Me.NewSheet.TabStop = True
+        Me.NewSheet.Text = "New Worksheet"
+        Me.NewSheet.UseVisualStyleBackColor = True
+        '
+        'NewBook
+        '
+        Me.NewBook.Location = New System.Drawing.Point(15, 92)
+        Me.NewBook.Name = "NewBook"
+        Me.NewBook.Size = New System.Drawing.Size(206, 26)
+        Me.NewBook.TabIndex = 1
+        Me.NewBook.Text = "New Workbook"
+        Me.NewBook.UseVisualStyleBackColor = True
+        '
+        'ExistingSheet
+        '
+        Me.ExistingSheet.Location = New System.Drawing.Point(15, 28)
+        Me.ExistingSheet.Name = "ExistingSheet"
+        Me.ExistingSheet.Size = New System.Drawing.Size(206, 26)
+        Me.ExistingSheet.TabIndex = 2
+        Me.ExistingSheet.Text = "Output Range"
+        Me.ExistingSheet.UseVisualStyleBackColor = True
+        '
+        'OutputRange
+        '
+        Me.OutputRange.AccessibleName = "Selected range"
+        Me.OutputRange.Address = ""
+        Me.OutputRange.BackColor = System.Drawing.Color.Transparent
+        Me.OutputRange.ExcelConnector = Nothing
+        Me.OutputRange.ImageMaximized = CType(resources.GetObject("OutputRange.ImageMaximized"), System.Drawing.Image)
+        Me.OutputRange.ImageMinimized = CType(resources.GetObject("OutputRange.ImageMinimized"), System.Drawing.Image)
+        Me.OutputRange.Location = New System.Drawing.Point(231, 22)
+        Me.OutputRange.Margin = New System.Windows.Forms.Padding(5, 4, 5, 4)
+        Me.OutputRange.Name = "OutputRange"
+        Me.OutputRange.RefEditFont = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
+        Me.OutputRange.Size = New System.Drawing.Size(327, 33)
+        Me.OutputRange.TabIndex = 3
+        '
+        'OptionsTab
+        '
         Me.OptionsTab.Controls.Add(Me.LayoutLabel)
         Me.OptionsTab.Controls.Add(Me.LayoutChoice)
         Me.OptionsTab.Controls.Add(Me.Hint)
@@ -95,291 +255,235 @@ Partial Friend Class UiJitterPlot
         Me.OptionsTab.Controls.Add(Me.Grid)
         Me.OptionsTab.Controls.Add(Me.Counts)
         Me.OptionsTab.Controls.Add(Me.TablesOnly)
-        Me.OptionsTab.Location = New Drawing.Point(4, 22)
+        Me.OptionsTab.Location = New System.Drawing.Point(4, 25)
         Me.OptionsTab.Name = "OptionsTab"
-        Me.OptionsTab.Size = New Drawing.Size(524, 404)
+        Me.OptionsTab.Size = New System.Drawing.Size(600, 430)
         Me.OptionsTab.TabIndex = 1
-        Me.OptionsTab.Text = resources.GetString("OptionsTab")
+        Me.OptionsTab.Text = "Options"
         Me.OptionsTab.UseVisualStyleBackColor = True
-
-        Me.InputBox.Controls.Add(Me.GroupByColumn)
-        Me.InputBox.Controls.Add(Me.GroupById)
-        Me.InputBox.Controls.Add(Me.GroupIdsLabel)
-        Me.InputBox.Controls.Add(Me.GroupIds)
-        Me.InputBox.Controls.Add(Me.MeasurementsLabel)
-        Me.InputBox.Controls.Add(Me.Measurements)
-        Me.InputBox.Controls.Add(Me.HeadingsLabel)
-        Me.InputBox.Controls.Add(Me.Headings)
-        Me.InputBox.Location = New Drawing.Point(10, 10)
-        Me.InputBox.Name = "InputBox"
-        Me.InputBox.Size = New Drawing.Size(502, 175)
-        Me.InputBox.TabIndex = 0
-        Me.InputBox.Text = resources.GetString("InputBox")
-        Me.InputBox.TabStop = False
-
-        Me.GroupByColumn.Location = New Drawing.Point(13, 24)
-        Me.GroupByColumn.Name = "GroupByColumn"
-        Me.GroupByColumn.Size = New Drawing.Size(225, 24)
-        Me.GroupByColumn.TabIndex = 0
-        Me.GroupByColumn.Text = resources.GetString("Columns")
-        Me.GroupByColumn.UseVisualStyleBackColor = True
-
-        Me.GroupById.Location = New Drawing.Point(244, 24)
-        Me.GroupById.Name = "GroupById"
-        Me.GroupById.Size = New Drawing.Size(242, 24)
-        Me.GroupById.TabIndex = 1
-        Me.GroupById.Text = resources.GetString("Ids")
-        Me.GroupById.UseVisualStyleBackColor = True
-
-        Me.GroupIdsLabel.Location = New Drawing.Point(13, 60)
-        Me.GroupIdsLabel.Name = "GroupIdsLabel"
-        Me.GroupIdsLabel.Size = New Drawing.Size(182, 23)
-        Me.GroupIdsLabel.TabIndex = 2
-        Me.GroupIdsLabel.Text = resources.GetString("GroupIdsLabel")
-
-        Me.GroupIds.Location = New Drawing.Point(202, 54)
-        Me.GroupIds.Name = "GroupIds"
-        Me.GroupIds.Size = New Drawing.Size(286, 31)
-        Me.GroupIds.TabIndex = 3
-        Me.GroupIds.AccessibleName = resources.GetString("GroupIdsLabel")
-
-        Me.MeasurementsLabel.Location = New Drawing.Point(13, 97)
-        Me.MeasurementsLabel.Name = "MeasurementsLabel"
-        Me.MeasurementsLabel.Size = New Drawing.Size(182, 23)
-        Me.MeasurementsLabel.TabIndex = 4
-        Me.MeasurementsLabel.Text = resources.GetString("MeasurementsLabel")
-
-        Me.Measurements.Location = New Drawing.Point(202, 91)
-        Me.Measurements.Name = "Measurements"
-        Me.Measurements.Size = New Drawing.Size(286, 31)
-        Me.Measurements.TabIndex = 5
-        Me.Measurements.AccessibleName = resources.GetString("MeasurementsLabel")
-
-        Me.HeadingsLabel.Location = New Drawing.Point(13, 137)
-        Me.HeadingsLabel.Name = "HeadingsLabel"
-        Me.HeadingsLabel.Size = New Drawing.Size(182, 23)
-        Me.HeadingsLabel.TabIndex = 6
-        Me.HeadingsLabel.Text = resources.GetString("HeadingsLabel")
-
-        Me.Headings.Location = New Drawing.Point(202, 132)
-        Me.Headings.Name = "Headings"
-        Me.Headings.Size = New Drawing.Size(272, 24)
-        Me.Headings.TabIndex = 7
-        Me.Headings.DropDownStyle = Windows.Forms.ComboBoxStyle.DropDownList
-
-        Me.DestinationBox.Controls.Add(Me.NewSheet)
-        Me.DestinationBox.Controls.Add(Me.NewBook)
-        Me.DestinationBox.Controls.Add(Me.ExistingSheet)
-        Me.DestinationBox.Controls.Add(Me.OutputRange)
-        Me.DestinationBox.Location = New Drawing.Point(10, 198)
-        Me.DestinationBox.Name = "DestinationBox"
-        Me.DestinationBox.Size = New Drawing.Size(502, 130)
-        Me.DestinationBox.TabIndex = 1
-        Me.DestinationBox.Text = resources.GetString("DestinationBox")
-        Me.DestinationBox.TabStop = False
-
-        Me.NewSheet.Location = New Drawing.Point(13, 23)
-        Me.NewSheet.Name = "NewSheet"
-        Me.NewSheet.Size = New Drawing.Size(180, 24)
-        Me.NewSheet.TabIndex = 0
-        Me.NewSheet.Text = resources.GetString("NewSheet")
-        Me.NewSheet.UseVisualStyleBackColor = True
-
-        Me.NewBook.Location = New Drawing.Point(13, 56)
-        Me.NewBook.Name = "NewBook"
-        Me.NewBook.Size = New Drawing.Size(180, 24)
-        Me.NewBook.TabIndex = 1
-        Me.NewBook.Text = resources.GetString("NewBook")
-        Me.NewBook.UseVisualStyleBackColor = True
-
-        Me.ExistingSheet.Location = New Drawing.Point(13, 89)
-        Me.ExistingSheet.Name = "ExistingSheet"
-        Me.ExistingSheet.Size = New Drawing.Size(180, 24)
-        Me.ExistingSheet.TabIndex = 2
-        Me.ExistingSheet.Text = resources.GetString("ExistingSheet")
-        Me.ExistingSheet.UseVisualStyleBackColor = True
-
-        Me.OutputRange.Location = New Drawing.Point(202, 86)
-        Me.OutputRange.Name = "OutputRange"
-        Me.OutputRange.Size = New Drawing.Size(286, 31)
-        Me.OutputRange.TabIndex = 3
-        Me.OutputRange.AccessibleName = resources.GetString("ExistingSheet")
-
-        Me.LayoutLabel.Location = New Drawing.Point(13, 17)
+        '
+        'LayoutLabel
+        '
+        Me.LayoutLabel.Location = New System.Drawing.Point(15, 18)
         Me.LayoutLabel.Name = "LayoutLabel"
-        Me.LayoutLabel.Size = New Drawing.Size(184, 23)
+        Me.LayoutLabel.Size = New System.Drawing.Size(210, 25)
         Me.LayoutLabel.TabIndex = 0
-        Me.LayoutLabel.Text = resources.GetString("LayoutLabel")
-
-        Me.LayoutChoice.Location = New Drawing.Point(202, 12)
+        Me.LayoutLabel.Text = "Layout"
+        '
+        'LayoutChoice
+        '
+        Me.LayoutChoice.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.LayoutChoice.Location = New System.Drawing.Point(231, 13)
         Me.LayoutChoice.Name = "LayoutChoice"
-        Me.LayoutChoice.Size = New Drawing.Size(272, 24)
+        Me.LayoutChoice.Size = New System.Drawing.Size(310, 24)
         Me.LayoutChoice.TabIndex = 1
-        Me.LayoutChoice.DropDownStyle = Windows.Forms.ComboBoxStyle.DropDownList
-
-        Me.Hint.Location = New Drawing.Point(13, 48)
+        '
+        'Hint
+        '
+        Me.Hint.Location = New System.Drawing.Point(15, 51)
         Me.Hint.Name = "Hint"
-        Me.Hint.Size = New Drawing.Size(486, 44)
+        Me.Hint.Size = New System.Drawing.Size(555, 47)
         Me.Hint.TabIndex = 2
-        Me.Hint.Text = resources.GetString("Hint")
-
-        Me.OrientationLabel.Location = New Drawing.Point(13, 103)
+        Me.Hint.Text = "Jitter spreads all points. Centered stacks spreads exact ties. Spread moves point" &
+    "s along the group axis only."
+        '
+        'OrientationLabel
+        '
+        Me.OrientationLabel.Location = New System.Drawing.Point(15, 110)
         Me.OrientationLabel.Name = "OrientationLabel"
-        Me.OrientationLabel.Size = New Drawing.Size(184, 23)
+        Me.OrientationLabel.Size = New System.Drawing.Size(210, 25)
         Me.OrientationLabel.TabIndex = 3
-        Me.OrientationLabel.Text = resources.GetString("OrientationLabel")
-
-        Me.Orientation.Location = New Drawing.Point(202, 98)
+        Me.OrientationLabel.Text = "Orientation"
+        '
+        'Orientation
+        '
+        Me.Orientation.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.Orientation.Location = New System.Drawing.Point(231, 105)
         Me.Orientation.Name = "Orientation"
-        Me.Orientation.Size = New Drawing.Size(272, 24)
+        Me.Orientation.Size = New System.Drawing.Size(310, 24)
         Me.Orientation.TabIndex = 4
-        Me.Orientation.DropDownStyle = Windows.Forms.ComboBoxStyle.DropDownList
-
-        Me.SpreadLabel.Location = New Drawing.Point(13, 137)
+        '
+        'SpreadLabel
+        '
+        Me.SpreadLabel.Location = New System.Drawing.Point(15, 146)
         Me.SpreadLabel.Name = "SpreadLabel"
-        Me.SpreadLabel.Size = New Drawing.Size(184, 23)
+        Me.SpreadLabel.Size = New System.Drawing.Size(210, 25)
         Me.SpreadLabel.TabIndex = 5
-        Me.SpreadLabel.Text = resources.GetString("SpreadLabel")
-
-        Me.Spread.Location = New Drawing.Point(202, 132)
+        Me.SpreadLabel.Text = "Spread (0–0.45)"
+        '
+        'Spread
+        '
+        Me.Spread.Location = New System.Drawing.Point(231, 141)
         Me.Spread.Name = "Spread"
-        Me.Spread.Size = New Drawing.Size(93, 24)
+        Me.Spread.Size = New System.Drawing.Size(106, 22)
         Me.Spread.TabIndex = 6
-
-        Me.MarkerLabel.Location = New Drawing.Point(13, 171)
+        '
+        'MarkerLabel
+        '
+        Me.MarkerLabel.Location = New System.Drawing.Point(15, 182)
         Me.MarkerLabel.Name = "MarkerLabel"
-        Me.MarkerLabel.Size = New Drawing.Size(184, 23)
+        Me.MarkerLabel.Size = New System.Drawing.Size(210, 25)
         Me.MarkerLabel.TabIndex = 7
-        Me.MarkerLabel.Text = resources.GetString("MarkerLabel")
-
-        Me.MarkerSize.Location = New Drawing.Point(202, 166)
+        Me.MarkerLabel.Text = "Marker size (pt)"
+        '
+        'MarkerSize
+        '
+        Me.MarkerSize.Location = New System.Drawing.Point(231, 177)
+        Me.MarkerSize.Maximum = New Decimal(New Integer() {12, 0, 0, 0})
+        Me.MarkerSize.Minimum = New Decimal(New Integer() {2, 0, 0, 0})
         Me.MarkerSize.Name = "MarkerSize"
-        Me.MarkerSize.Size = New Drawing.Size(78, 24)
+        Me.MarkerSize.Size = New System.Drawing.Size(89, 22)
         Me.MarkerSize.TabIndex = 8
-        Me.MarkerSize.Minimum = 2D
-        Me.MarkerSize.Maximum = 12D
-        Me.MarkerSize.Value = 5D
-
-        Me.PaletteLabel.Location = New Drawing.Point(13, 205)
+        Me.MarkerSize.Value = New Decimal(New Integer() {5, 0, 0, 0})
+        '
+        'PaletteLabel
+        '
+        Me.PaletteLabel.Location = New System.Drawing.Point(15, 219)
         Me.PaletteLabel.Name = "PaletteLabel"
-        Me.PaletteLabel.Size = New Drawing.Size(184, 23)
+        Me.PaletteLabel.Size = New System.Drawing.Size(210, 25)
         Me.PaletteLabel.TabIndex = 9
-        Me.PaletteLabel.Text = resources.GetString("PaletteLabel")
-
-        Me.Palette.Location = New Drawing.Point(202, 200)
+        Me.PaletteLabel.Text = "Group palette"
+        '
+        'Palette
+        '
+        Me.Palette.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.Palette.Location = New System.Drawing.Point(231, 213)
         Me.Palette.Name = "Palette"
-        Me.Palette.Size = New Drawing.Size(272, 24)
+        Me.Palette.Size = New System.Drawing.Size(310, 24)
         Me.Palette.TabIndex = 10
-        Me.Palette.DropDownStyle = Windows.Forms.ComboBoxStyle.DropDownList
-
-        Me.TitleLabel.Location = New Drawing.Point(13, 239)
+        '
+        'TitleLabel
+        '
+        Me.TitleLabel.Location = New System.Drawing.Point(15, 255)
         Me.TitleLabel.Name = "TitleLabel"
-        Me.TitleLabel.Size = New Drawing.Size(184, 23)
+        Me.TitleLabel.Size = New System.Drawing.Size(210, 25)
         Me.TitleLabel.TabIndex = 11
-        Me.TitleLabel.Text = resources.GetString("TitleLabel")
-
-        Me.ChartTitle.Location = New Drawing.Point(202, 234)
-        Me.ChartTitle.Name = "ChartTitle"
-        Me.ChartTitle.Size = New Drawing.Size(286, 24)
-        Me.ChartTitle.TabIndex = 12
+        Me.TitleLabel.Text = "Chart title"
+        '
+        'ChartTitle
+        '
+        Me.ChartTitle.Location = New System.Drawing.Point(231, 250)
         Me.ChartTitle.MaxLength = 200
-
-        Me.WidthLabel.Location = New Drawing.Point(13, 273)
+        Me.ChartTitle.Name = "ChartTitle"
+        Me.ChartTitle.Size = New System.Drawing.Size(326, 22)
+        Me.ChartTitle.TabIndex = 12
+        '
+        'WidthLabel
+        '
+        Me.WidthLabel.Location = New System.Drawing.Point(15, 291)
         Me.WidthLabel.Name = "WidthLabel"
-        Me.WidthLabel.Size = New Drawing.Size(102, 23)
+        Me.WidthLabel.Size = New System.Drawing.Size(117, 25)
         Me.WidthLabel.TabIndex = 13
-        Me.WidthLabel.Text = resources.GetString("WidthLabel")
-
-        Me.ChartWidth.Location = New Drawing.Point(118, 268)
+        Me.WidthLabel.Text = "Width (pt)"
+        '
+        'ChartWidth
+        '
+        Me.ChartWidth.Location = New System.Drawing.Point(135, 286)
+        Me.ChartWidth.Maximum = New Decimal(New Integer() {1200, 0, 0, 0})
+        Me.ChartWidth.Minimum = New Decimal(New Integer() {320, 0, 0, 0})
         Me.ChartWidth.Name = "ChartWidth"
-        Me.ChartWidth.Size = New Drawing.Size(78, 24)
+        Me.ChartWidth.Size = New System.Drawing.Size(89, 22)
         Me.ChartWidth.TabIndex = 14
-        Me.ChartWidth.Minimum = 320D
-        Me.ChartWidth.Maximum = 1200D
-        Me.ChartWidth.Value = 720D
-
-        Me.HeightLabel.Location = New Drawing.Point(224, 273)
+        Me.ChartWidth.Value = New Decimal(New Integer() {720, 0, 0, 0})
+        '
+        'HeightLabel
+        '
+        Me.HeightLabel.Location = New System.Drawing.Point(256, 291)
         Me.HeightLabel.Name = "HeightLabel"
-        Me.HeightLabel.Size = New Drawing.Size(108, 23)
+        Me.HeightLabel.Size = New System.Drawing.Size(123, 25)
         Me.HeightLabel.TabIndex = 15
-        Me.HeightLabel.Text = resources.GetString("HeightLabel")
-
-        Me.ChartHeight.Location = New Drawing.Point(339, 268)
+        Me.HeightLabel.Text = "Height (pt)"
+        '
+        'ChartHeight
+        '
+        Me.ChartHeight.Location = New System.Drawing.Point(387, 286)
+        Me.ChartHeight.Maximum = New Decimal(New Integer() {900, 0, 0, 0})
+        Me.ChartHeight.Minimum = New Decimal(New Integer() {240, 0, 0, 0})
         Me.ChartHeight.Name = "ChartHeight"
-        Me.ChartHeight.Size = New Drawing.Size(78, 24)
+        Me.ChartHeight.Size = New System.Drawing.Size(89, 22)
         Me.ChartHeight.TabIndex = 16
-        Me.ChartHeight.Minimum = 240D
-        Me.ChartHeight.Maximum = 900D
-        Me.ChartHeight.Value = 440D
-
-        Me.Grid.Location = New Drawing.Point(13, 306)
+        Me.ChartHeight.Value = New Decimal(New Integer() {440, 0, 0, 0})
+        '
+        'Grid
+        '
+        Me.Grid.Location = New System.Drawing.Point(15, 326)
         Me.Grid.Name = "Grid"
-        Me.Grid.Size = New Drawing.Size(230, 25)
+        Me.Grid.Size = New System.Drawing.Size(263, 27)
         Me.Grid.TabIndex = 17
-        Me.Grid.Text = resources.GetString("Grid")
+        Me.Grid.Text = "Measurement gridlines"
         Me.Grid.UseVisualStyleBackColor = True
-
-        Me.Counts.Location = New Drawing.Point(252, 306)
+        '
+        'Counts
+        '
+        Me.Counts.Location = New System.Drawing.Point(288, 326)
         Me.Counts.Name = "Counts"
-        Me.Counts.Size = New Drawing.Size(238, 25)
+        Me.Counts.Size = New System.Drawing.Size(272, 27)
         Me.Counts.TabIndex = 18
-        Me.Counts.Text = resources.GetString("Counts")
+        Me.Counts.Text = "Show sample sizes"
         Me.Counts.UseVisualStyleBackColor = True
-
-        Me.TablesOnly.Location = New Drawing.Point(13, 341)
+        '
+        'TablesOnly
+        '
+        Me.TablesOnly.Location = New System.Drawing.Point(15, 364)
         Me.TablesOnly.Name = "TablesOnly"
-        Me.TablesOnly.Size = New Drawing.Size(230, 25)
+        Me.TablesOnly.Size = New System.Drawing.Size(263, 27)
         Me.TablesOnly.TabIndex = 19
-        Me.TablesOnly.Text = resources.GetString("TablesOnly")
+        Me.TablesOnly.Text = "Tables only"
         Me.TablesOnly.UseVisualStyleBackColor = True
-
-        Me.ComputeButton.Location = New Drawing.Point(439, 454)
+        '
+        'ComputeButton
+        '
+        Me.ComputeButton.Location = New System.Drawing.Point(502, 484)
         Me.ComputeButton.Name = "ComputeButton"
-        Me.ComputeButton.Size = New Drawing.Size(105, 29)
+        Me.ComputeButton.Size = New System.Drawing.Size(120, 31)
         Me.ComputeButton.TabIndex = 1
-        Me.ComputeButton.Text = resources.GetString("ComputeButton")
+        Me.ComputeButton.Text = "Compute"
         Me.ComputeButton.UseVisualStyleBackColor = True
-
-        Me.ResetButton.Location = New Drawing.Point(213, 454)
+        '
+        'ResetButton
+        '
+        Me.ResetButton.Location = New System.Drawing.Point(243, 484)
         Me.ResetButton.Name = "ResetButton"
-        Me.ResetButton.Size = New Drawing.Size(105, 29)
+        Me.ResetButton.Size = New System.Drawing.Size(120, 31)
         Me.ResetButton.TabIndex = 2
-        Me.ResetButton.Text = resources.GetString("ResetButton")
+        Me.ResetButton.Text = "Reset"
         Me.ResetButton.UseVisualStyleBackColor = True
-
-        Me.HelpButtonControl.Location = New Drawing.Point(326, 454)
+        '
+        'HelpButtonControl
+        '
+        Me.HelpButtonControl.Location = New System.Drawing.Point(373, 484)
         Me.HelpButtonControl.Name = "HelpButtonControl"
-        Me.HelpButtonControl.Size = New Drawing.Size(105, 29)
+        Me.HelpButtonControl.Size = New System.Drawing.Size(120, 31)
         Me.HelpButtonControl.TabIndex = 3
-        Me.HelpButtonControl.Text = resources.GetString("HelpButtonControl")
+        Me.HelpButtonControl.Text = "Help"
         Me.HelpButtonControl.UseVisualStyleBackColor = True
-
+        '
+        'UiJitterPlot
+        '
         Me.AcceptButton = Me.ComputeButton
-        Me.AutoScaleDimensions = New Drawing.SizeF(7.0!, 15.0!)
-        Me.AutoScaleMode = Windows.Forms.AutoScaleMode.Font
-        Me.ClientSize = New Drawing.Size(556, 495)
+        Me.AutoScaleDimensions = New System.Drawing.SizeF(8.0!, 16.0!)
+        Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font
+        Me.ClientSize = New System.Drawing.Size(635, 528)
         Me.Controls.Add(Me.ReportTabs)
         Me.Controls.Add(Me.ComputeButton)
         Me.Controls.Add(Me.ResetButton)
         Me.Controls.Add(Me.HelpButtonControl)
-        Me.FormBorderStyle = Windows.Forms.FormBorderStyle.FixedDialog
+        Me.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog
         Me.MaximizeBox = False
         Me.MinimizeBox = False
         Me.Name = "UiJitterPlot"
-        Me.Text = resources.GetString("Text")
-        CType(Me.MarkerSize, ComponentModel.ISupportInitialize).EndInit()
-        CType(Me.ChartWidth, ComponentModel.ISupportInitialize).EndInit()
-        CType(Me.ChartHeight, ComponentModel.ISupportInitialize).EndInit()
-        Me.DestinationBox.ResumeLayout(False)
-        Me.DestinationBox.PerformLayout()
+        Me.Text = "Jitter Plot"
+        Me.ReportTabs.ResumeLayout(False)
+        Me.DataTab.ResumeLayout(False)
         Me.InputBox.ResumeLayout(False)
-        Me.InputBox.PerformLayout()
+        Me.DestinationBox.ResumeLayout(False)
         Me.OptionsTab.ResumeLayout(False)
         Me.OptionsTab.PerformLayout()
-        Me.DataTab.ResumeLayout(False)
-        Me.DataTab.PerformLayout()
-        Me.ReportTabs.ResumeLayout(False)
+        CType(Me.MarkerSize, System.ComponentModel.ISupportInitialize).EndInit()
+        CType(Me.ChartWidth, System.ComponentModel.ISupportInitialize).EndInit()
+        CType(Me.ChartHeight, System.ComponentModel.ISupportInitialize).EndInit()
         Me.ResumeLayout(False)
+
     End Sub
 
     Friend WithEvents ReportTabs As Windows.Forms.TabControl
